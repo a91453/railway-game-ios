@@ -48,10 +48,14 @@ extension Map3DScene {
     /// decision 1028, JR Kyushu's conventional lines (20 kV); decision
     /// 1029, the Sanyo Shinkansen (25 kV); decision 1041, the Kumamoto
     /// City Tram (600 V); decision 1102, the Nagasaki Electric Tramway
-    /// (600 V); decision 1119, the Kagoshima City Tram (600 V).
+    /// (600 V); decision 1119, the Kagoshima City Tram (600 V). Decision
+    /// 1262: Kansai's Tokaido Shinkansen (25 kV), JR West's conventional
+    /// lines and Hankyu (1,500 V); not Osaka Metro's Midosuji Line, which
+    /// takes 750 V from a third rail.
     static let wiredSystems: Set<String> = ["tra_sched", "thsr_sched", "ntdlrt", "ntalrt",
                                             "kyushushinkansen", "jrkyushu", "sanyoshinkansen", "fksubway", "hkmtr", "vr",
-                                            "kumamotocity", "nagasakitram", "kagoshimatram"]
+                                            "kumamotocity", "nagasakitram", "kagoshimatram",
+                                            "tokaidoshinkansen", "jrwest", "hankyu"]
     /// TRA's lines run by diesel railcars (`DIESEL_BRANCH_IDS`: pingxi,
     /// shenao, jiji, neiwan), by the start of their names; the Neiwan Line
     /// only past Zhuzhong, where the Liujia Line's wires end.

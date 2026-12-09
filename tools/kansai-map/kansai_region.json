@@ -6,7 +6,7 @@
   "portalMarginDegrees": 0.04,
   "portals": [
     {"id": "portal-sanyo-kansai", "neighbour": "jp-sanyo", "wave": "first",
-     "line": {"system": "sanyoshinkansen", "lineID": "SY"}, "station": "新神戸"},
+     "line": {"system": "sanyoshinkansen", "lineID": "SYK"}, "station": "新神戸"},
     {"id": "portal-tokaido-central", "neighbour": "jp-nagoya", "wave": "first",
      "line": {"system": "tokaidoshinkansen", "lineID": "TK"}, "station": "米原"},
     {"id": "portal-hokuriku-south", "neighbour": "jp-hokuriku", "wave": "later", "line": null,

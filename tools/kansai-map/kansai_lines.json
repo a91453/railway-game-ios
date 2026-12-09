@@ -13,7 +13,8 @@
       "sections": [
         {
           "system": "sanyoshinkansen",
-          "lineID": "SY",
+          "lineID": "SYK",
+          "lineIDNote": "Decision 1262: not SY, which is this system's line on Fukuoka's map (Hakata to Shin-Iwakuni): a game that reads both maps' packs reads both lines of the one system.",
           "ja": "山陽新幹線",
           "zh": "山陽新幹線",
           "en": "Sanyo Shinkansen",
@@ -67,7 +68,7 @@
         "firstTrain": {"at": "京都", "toward": "新大阪", "time": "06:55", "grade": "single"},
         "lastTrain": {"at": "京都", "toward": "新大阪", "time": "23:32", "grade": "single"},
         "headwaySec": {
-          "SY": {"peak": 450, "offpeak": 450, "grade": "estimate", "note": "No source for the hour west of Shin-Osaka: eight an hour is this project's estimate until the trains there are counted."},
+          "SYK": {"peak": 450, "offpeak": 450, "grade": "estimate", "note": "No source for the hour west of Shin-Osaka: eight an hour is this project's estimate until the trains there are counted."},
           "TK": {"peak": 212, "offpeak": 327, "grade": "single", "note": "17 an hour at most (13 Nozomi, 2 Hikari, 2 Kodama) and 11 counted at midday."}
         },
         "gaps": ["trains an hour between Shin-Osaka and Shin-Kobe", "the last train's time west of Shin-Osaka"]
@@ -101,7 +102,8 @@
           "ja": "JR京都線・JR神戸線",
           "zh": "JR 京都・神戶線",
           "en": "JR Kyoto and Kobe Lines",
-          "colour": "#0072BC",
+          "colour": "#2D9CDB",
+          "colourNote": "Decision 1262: the operator's line colour for the JR Kyoto and Kobe Lines is its own blue, #0072BC, which is also the Sanyo Shinkansen's here; drawn beside it from Shin-Osaka to Kobe the two could not be told apart. The game draws these lines a lighter blue of the same family (this project's, no operator's), which also stays apart from the Tokaido Shinkansen's #0F4C9C.",
           "operator": "西日本旅客鉄道",
           "n02Lines": ["東海道線"],
           "osm": {"relations": [11808754, 15640456], "kind": "route",

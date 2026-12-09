@@ -22,7 +22,7 @@ extension OverseasMap {
     /// Rovaniemi's, which is whole.
     public var buysLand: Bool {
         switch self {
-        case .hongKong, .fukuoka: true
+        case .hongKong, .fukuoka, .kansai: true
         case .rovaniemi: false
         }
     }
@@ -40,7 +40,7 @@ extension OverseasMap {
     public func pickerName(in language: DisplayLanguage) -> String {
         switch self {
         case .fukuoka: language.text("Japan", "日本")
-        case .hongKong, .rovaniemi: name(in: language)
+        case .hongKong, .rovaniemi, .kansai: name(in: language)
         }
     }
 
@@ -80,6 +80,13 @@ extension OverseasMap {
             return language == .english ? "\(pick(region)) (\(prefectures))" : "\(pick(region))（\(prefectures)）"
         }
         let all = list(groups)
+        // Decision 1262: Kansai's base is Osaka's.
+        if self == .kansai {
+            return language.text(
+                "\(all): Osaka base pack required; other prefectures download on demand.",
+                "含\(all)，大阪為基礎包，其餘各府縣可分別下載與刪除。"
+            )
+        }
         return language.text(
             "\(all): Fukuoka base pack required; other prefectures download on demand.",
             "含\(all)，福岡為基礎包，其餘各縣可分別下載與刪除。"
@@ -105,8 +112,14 @@ extension OverseasMap {
     /// `pack.json`'s `starts`, or `nil` when that start lies in the base pack
     /// (or the map has no optional parts). Order matches `fukuoka/pack.json`:
     /// 0 Fukuoka (base), 1 Saga, 2 Kumamoto, 3 Nagasaki, 4 Kagoshima,
-    /// 5 Shimonoseki (Yamaguchi), 6 Oita, 7 Miyazaki.
+    /// 5 Shimonoseki (Yamaguchi), 6 Oita, 7 Miyazaki. Decision 1262:
+    /// Kansai's, in the order of `kansai/pack.json`: 0 Osaka (base),
+    /// 1 Kyoto, 2 Kobe (Hyogo), 3 Nara, 4 Otsu (Shiga), 5 Wakayama.
     public func partFolder(forStartIndex index: Int) -> String? {
+        if self == .kansai {
+            let folders = ["kansai-kyoto", "kansai-hyogo", "kansai-nara", "kansai-shiga", "kansai-wakayama"]
+            return folders.indices.contains(index - 1) ? folders[index - 1] : nil
+        }
         guard self == .fukuoka else { return nil }
         switch index {
         case 1: return "fukuoka-saga"
@@ -152,6 +165,31 @@ extension OverseasMap {
             MapPack.Extent(north: 32.55, south: 31.36, west: 130.78, east: 131.86),
             MapPack.Extent(north: 32.84, south: 32.50, west: 131.12, east: 131.86),
         ]),
+        // Decision 1262: Kansai's five, each prefecture's land within the
+        // map (N35.80 S34.15 W135.00 E136.46) clear of Osaka Prefecture's,
+        // by eye from the prefectures' borders; to be cut again from the
+        // boundaries the ground's tiles are cut along once they are made.
+        ("kansai-kyoto", [
+            MapPack.Extent(north: 35.30, south: 34.93, west: 135.68, east: 135.82),
+            MapPack.Extent(north: 35.80, south: 35.10, west: 135.40, east: 135.80),
+            MapPack.Extent(north: 34.93, south: 34.76, west: 135.76, east: 135.93),
+        ]),
+        ("kansai-hyogo", [
+            MapPack.Extent(north: 34.80, south: 34.60, west: 135.00, east: 135.42),
+            MapPack.Extent(north: 35.30, south: 34.80, west: 135.00, east: 135.33),
+        ]),
+        ("kansai-nara", [
+            MapPack.Extent(north: 34.72, south: 34.40, west: 135.72, east: 136.05),
+            MapPack.Extent(north: 34.40, south: 34.15, west: 135.70, east: 136.05),
+        ]),
+        ("kansai-shiga", [
+            MapPack.Extent(north: 35.70, south: 34.95, west: 135.90, east: 136.40),
+            MapPack.Extent(north: 35.10, south: 34.93, west: 135.845, east: 135.90),
+            MapPack.Extent(north: 34.95, south: 34.85, west: 135.95, east: 136.40),
+        ]),
+        ("kansai-wakayama", [
+            MapPack.Extent(north: 34.29, south: 34.15, west: 135.00, east: 135.68),
+        ]),
     ]
 
     private static func extentsIntersect(_ a: MapPack.Extent, _ b: MapPack.Extent) -> Bool {
@@ -161,9 +199,10 @@ extension OverseasMap {
     /// Decision 1229: the optional part folders whose compact inland
     /// geographic regions contain (`latitude`, `longitude`).
     public func partFolders(atLatitude latitude: Double, longitude: Double) -> Set<String> {
-        guard self == .fukuoka else { return [] }
+        let own = partFolders
+        guard !own.isEmpty else { return [] }
         var matched: Set<String> = []
-        for region in Self.partRegions where region.extents.contains(where: { $0.holds(latitude: latitude, longitude: longitude) }) {
+        for region in Self.partRegions where own.contains(region.folder) && region.extents.contains(where: { $0.holds(latitude: latitude, longitude: longitude) }) {
             matched.insert(region.folder)
         }
         return matched
@@ -177,7 +216,8 @@ extension OverseasMap {
         in frame: RealWorldFrame,
         bounds: WorldBounds? = nil
     ) -> Set<String> {
-        guard self == .fukuoka else { return [] }
+        let own = partFolders
+        guard !own.isEmpty else { return [] }
         let length = Double(MapExpansion.tileLength)
         var matched: Set<String> = []
         for tile in tiles {
@@ -193,7 +233,7 @@ extension OverseasMap {
                 north: northWest.latitude, south: southEast.latitude,
                 west: northWest.longitude, east: southEast.longitude
             )
-            for region in Self.partRegions where !matched.contains(region.folder) {
+            for region in Self.partRegions where own.contains(region.folder) && !matched.contains(region.folder) {
                 if region.extents.contains(where: { Self.extentsIntersect(tileBox, $0) }) {
                     matched.insert(region.folder)
                 }
@@ -229,6 +269,7 @@ extension OverseasMap {
 
     private static let kyushu: PackPlaceNames = ("Kyushu", "九州", "九州")
     private static let honshu: PackPlaceNames = ("Honshu", "本州", "本州")
+    private static let kansaiRegion: PackPlaceNames = ("Kansai", "關西", "関西")
 
     /// JAPAN-MAP-NAME: the region and prefecture each map pack folder
     /// holds, in the order ``mapPackPlaces(in:)`` lists them. Yamaguchi's
@@ -245,6 +286,13 @@ extension OverseasMap {
         // Yamaguchi's so the list keeps the order the parts were added in.
         ("fukuoka-oita", kyushu, ("Oita", "大分", "大分")),
         ("fukuoka-miyazaki", kyushu, ("Miyazaki", "宮崎", "宮崎")),
+        // Decision 1262: Kansai's map, Osaka's the base.
+        ("kansai", kansaiRegion, ("Osaka", "大阪", "大阪")),
+        ("kansai-kyoto", kansaiRegion, ("Kyoto", "京都", "京都")),
+        ("kansai-hyogo", kansaiRegion, ("Hyogo", "兵庫", "兵庫")),
+        ("kansai-nara", kansaiRegion, ("Nara", "奈良", "奈良")),
+        ("kansai-shiga", kansaiRegion, ("Shiga", "滋賀", "滋賀")),
+        ("kansai-wakayama", kansaiRegion, ("Wakayama", "和歌山", "和歌山")),
     ]
 
     /// What the row of its whole map says (``buysLand``); `nil` for a map
@@ -258,6 +306,10 @@ extension OverseasMap {
         case .fukuoka: language.text(
             "The whole of the Japan map, the Fukuoka, Saga, Nagasaki, Kumamoto, Kagoshima, Oita, Miyazaki and Yamaguchi prefectures, all open from the start with no land to buy. Achievements and rankings do not count it. With a large network, older devices may slow down.",
             "日本整張地圖，福岡、佐賀、長崎、熊本、鹿兒島、大分、宮崎、山口八縣，一開始全部開放、不用買地。不計成就與排名。路網蓋得大時，較舊的裝置可能變慢。"
+        )
+        case .kansai: language.text(
+            "The whole of the Kansai map, Osaka with Kyoto, Kobe, Nara, Otsu and Wakayama, all open from the start with no land to buy. Achievements and rankings do not count it. With a large network, older devices may slow down.",
+            "京阪神整張地圖，大阪與京都、神戶、奈良、大津、和歌山一帶，一開始全部開放、不用買地。不計成就與排名。路網蓋得大時，較舊的裝置可能變慢。"
         )
         case .rovaniemi: nil
         }

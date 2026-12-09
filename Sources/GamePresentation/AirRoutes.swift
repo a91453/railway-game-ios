@@ -20,6 +20,7 @@ extension OverseasMap {
         case .hongKong: language.text("Hong Kong", "香港")
         case .rovaniemi: language.text("Rovaniemi", "羅瓦涅米")
         case .fukuoka: language.text("Fukuoka", "福岡")
+        case .kansai: language.text("Kansai", "京阪神")
         }
     }
 
@@ -30,6 +31,9 @@ extension OverseasMap {
         case .hongKong: "香港"
         case .rovaniemi: "羅瓦涅米"
         case .fukuoka: "福岡"
+        // Decision 1262: the airports' tables call Kansai International
+        // Airport Osaka.
+        case .kansai: "大阪"
         }
     }
 }
@@ -49,6 +53,10 @@ extension OverseasMap {
         case .fukuoka: language.text(
             "Japan's Fukuoka, Saga, Nagasaki, Kumamoto, Kagoshima, Oita, Miyazaki and Yamaguchi prefectures: you start with about 33 by 33 km round Fukuoka and buy the rest as your railway grows. You can buy Fukuoka's three subway lines, the high-speed lines from Hakata to Kumamoto and Kagoshima-Chuo and from Takeo-Onsen to Nagasaki, and the limited express from Hakata to Takeo-Onsen; with realistic rules, the high-speed line from Hakata to Shin-Iwakuni too.",
             "日本的福岡、佐賀、長崎、熊本、鹿兒島、大分、宮崎、山口八縣：一開始是福岡市一帶約 33 × 33 公里，其餘用買的。可以收購福岡的地鐵三條路線、博多—熊本—鹿兒島中央與武雄溫泉—長崎的高速鐵路、博多—武雄溫泉的特急；寫實規則下還有博多—新岩國的高速鐵路。"
+        )
+        case .kansai: language.text(
+            "Japan's Kansai, Osaka with Kyoto, Kobe, Nara, Otsu and Wakayama: you start with about 33 by 33 km round Osaka and buy the rest as your railway grows. You can buy the JR line from Kyoto to Kobe and the Hankyu line from Osaka-umeda to Kyoto-kawaramachi.",
+            "日本的京阪神，大阪與京都、神戶、奈良、大津、和歌山一帶：一開始是大阪市一帶約 33 × 33 公里，其餘用買的。可以收購京都—神戶的 JR 線與大阪梅田—京都河原町的阪急線。"
         )
         }
     }

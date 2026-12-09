@@ -1,0 +1,492 @@
+#!/usr/bin/env python3
+"""The Kansai map pack's railway files (decision 1262), from `staged/`
+(decision 1257): the five systems' lines side by side in one folder, each
+line's day of trips, the runs the game buys a line with, and the pack's
+`pack.json`.
+
+    python3 -I tools/kansai-map/extract_kansai_runs.py RailwayGameApp/Resources/MapPacks/kansai
+
+It is `tools/fukuoka-map/extract_fukuoka_runs.py` for Kansai, with the
+steps Kyushu's lines take one tool each for (`build_kyushu_shinkansen.py
+merge`, each line's `times`) in one place, because `staged/` already holds
+every system in the pack's format:
+
+1. **The lines side by side** (`merge`): `<system>.json` as staged, and the
+   five systems' `track_lines.geojson`, `track_stations.geojson`,
+   `station_names.json` and `rail_structures.json` joined, in
+   `kansai_lines.json`'s order.
+2. **Each line's day** (`write_times`): `<system>_times.json`, laid out
+   from `SERVICE` below. No operator of the five publishes an open
+   timetable, so every trip is this project's, from the headways and stops
+   `kansai_lines.json` records with their grades; each file says so.
+3. **The runs** (`runs`): `metro_runs.json`, by
+   `tools/real-timetables/extract_metro_runs.py` with Kansai's lines, as
+   Fukuoka's: where the trains stand overnight, the positioning runs, each
+   station's tracks. A line that does not pass is left out and the tool
+   prints why.
+4. **The manifest** (`write_manifest`): `pack.json`, its first fields from
+   `staged/pack_header.json`, then every file the folder (and its parts'
+   folders beside it) holds with its size and where it comes from. The
+   ground's files are listed when `build_kansai_ground.py` has made them.
+
+What this first pack runs, and what it leaves for later (decision 1262):
+
+- **Every trip calls at every station of its way.** The Special Rapid,
+  the Rapid and Hankyu's limited expresses overtake the stopping trains on
+  the real lines' four tracks and passing loops; the game lays two tracks,
+  so they wait for a timetable with its overtakes worked out.
+  `staged/service_patterns.json` keeps their stops.
+- **The Shinkansen**: the Sanyo section's trains run Shin-Kobe to
+  Shin-Osaka; the Tokaido's Nozomi run Shin-Osaka to Kyoto and turn there
+  (they do not call at Maibara), the Hikari and Kodama run on to Maibara.
+  Through running over Shin-Osaka is a later step.
+- **The Osaka Loop Line** is in the pack (track, stations, a day of laps)
+  but not in `metro_runs.json`: the game buys a ring with its depot beside
+  it, and the line's depot (Morinomiya) has no site in the game yet.
+- **Two lines are on sale, the JR Kyoto and Kobe Lines and the Hankyu
+  Kyoto Main Line** (`kansai_contracts.ON_SALE`); the Midosuji Line and
+  the two Shinkansen are in the pack with their days of trips and are held
+  back (`HELD_BACK`, each with what the game answered when it was bought
+  beside the others). `--held` after the folder gives them runs too, for
+  whoever works on those stations: the pack it writes is not the one to
+  commit, and `kansai_contracts.py` says so.
+"""
+import importlib.util
+import json
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import kansai_contracts as kc  # noqa: E402
+
+STAGED = os.path.join(HERE, "staged")
+DECISION = 1262
+MLIT = "National Land Numerical Information (railway data N02, 2025), MLIT"
+OSM, OURS = "OpenStreetMap", "this project"
+GSI_RAIL = "GSI optimal vector tiles"
+
+# Weekday peaks, as Fukuoka's (`build_fukuoka_rail.PEAKS`).
+PEAKS = [[7 * 3600, 9 * 3600 + 30 * 60], [17 * 3600, 19 * 3600 + 30 * 60]]
+
+# Each line's day, by `<system>:<line>`. Every number is this project's
+# estimate unless its note names `kansai_lines.json`'s grade.
+#
+# - `first`, `last`: the first and last trains from each end, seconds of
+#   the day. `kansai_lines.json` has no operator's first or last train for
+#   any of the five from the ends the game lays (its `gaps`), so: the
+#   Shinkansen 6:00 to 23:30 (trains may not run from midnight to 6:00),
+#   the others 5:00 to 24:00.
+# - `peak`, `offpeak`: seconds between trains.
+# - `kinds`: for a line whose trains do not all run its whole way, each
+#   kind's name, the stations it runs between and how many of them an
+#   hour; a slot of the line's headway goes to the kind furthest behind
+#   its share.
+SERVICE = {
+    # Eight an hour all day (`kansai_lines.json`: an estimate, no source
+    # counts the hour west of Shin-Osaka).
+    "sanyoshinkansen:SYK": {"first": 6 * 3600, "last": 23 * 3600 + 30 * 60, "peak": 450, "offpeak": 450},
+    # 11 an hour all day, the count at midday (grade single): every 327 s.
+    # The Hikari and Kodama, four an hour, run to Maibara; the Nozomi,
+    # the other seven, turn at Kyoto. Not the peak's 17 an hour (every
+    # 212 s): turning them needs Kyoto's real four tracks, and the game
+    # lays a station between a line's ends three until the line has a
+    # table of its real stations' tracks (decision 1262's next steps).
+    "tokaidoshinkansen:TK": {"first": 6 * 3600, "last": 23 * 3600 + 30 * 60, "peak": 327, "offpeak": 327,
+                             "kinds": [{"name": "Nozomi", "between": ("新大阪", "京都"), "share": None},
+                                       {"name": "Hikari, Kodama", "between": ("新大阪", "米原"), "share": 900}]},
+    # The Local's eight an hour by day (grade single); its own peak is a
+    # gap, so the day's stands all day.
+    "jrwest:A": {"first": 5 * 3600, "last": 24 * 3600, "peak": 450, "offpeak": 450},
+    # 16 an hour in the morning and 12 by day, counted at Osaka on the
+    # operator's station timetable (grade official).
+    "jrwest:O": {"first": 5 * 3600, "last": 24 * 3600, "peak": 225, "offpeak": 300},
+    # Every 4 min 30 s in the morning and 8 min by day (grade single), the
+    # whole line's; the short workings between Shin-Osaka and Tennoji,
+    # which halve it, are left for later.
+    "osakametro:M": {"first": 5 * 3600, "last": 24 * 3600, "peak": 270, "offpeak": 480},
+    # The Local's three and the Semi-Express's six an hour by day (grade
+    # single), each run as a train calling everywhere; the peak's is a gap.
+    "hankyu:HK": {"first": 5 * 3600, "last": 24 * 3600, "peak": 400, "offpeak": 400},
+}
+
+# The lines `metro_runs.json` holds, in `kansai_lines.json`'s order: the
+# ones on sale. Not the Osaka Loop Line (the module's note), nor the lines
+# held back.
+RUN_LINES = kc.ON_SALE
+# In the pack, with runs only when asked (`--held`): what the game answered
+# on 2026-12-09, each line bought on a map without heights beside the
+# others, in both orders (`KANSAI_ORDERS`, KansaiRailwaysTests).
+HELD_BACK = {
+    "sanyoshinkansen:SYK": "at Shin-Osaka its viaduct crosses the JR Kyoto Line's platforms and the Midosuji Line's at "
+                           "a right angle, as the real station's three levels do; the game stands two lines of a "
+                           "station side by side at one height (decision 848), and lays these over one another",
+    "tokaidoshinkansen:TK": "GameCore's table of real lines' track (TrackGauge.ofRealLine) has no Tokaido Shinkansen, "
+                            "so its sixteen cars are refused on the track the purchase lays; and bought after another "
+                            "line its track crosses that line's within 8 m of its height",
+    "osakametro:M": "at Shin-Osaka its platforms are at another height than the JR Kyoto Line's or the Sanyo "
+                    "Shinkansen's, and bought before the Hankyu line, Hankyu's Osaka-Umeda is laid as platforms of "
+                    "its Umeda at another height",
+}
+ORDER = ["sanyoshinkansen:SYK", "tokaidoshinkansen:TK", "jrwest:A", "osakametro:M", "hankyu:HK"]
+LEFT_OUT = {"jrwest:O": "a ring is bought with its depot beside it, and the Osaka Loop Line's (Morinomiya) has no "
+                        "site in the game yet"}
+# The least tracks a station is laid with, for `extract_metro_runs.py`:
+# none asks for more than its timetable stands there (Kyoto's Shinkansen
+# station has four in reality and three here, `SERVICE`'s note).
+TRACKS_AT_LEAST = {}
+
+TIMES_NOTE = ("No open timetable ({operator} publishes no GTFS and its timetable pages may not be reused): each day's "
+              "trips are laid out from headways, first and last trains this project estimated "
+              "(tools/kansai-map/kansai_lines.json records each number's source and grade) and the time between "
+              "stations worked out from the distance; every trip calls at every station of its way; not the "
+              "operator's timetable.")
+
+
+def read(folder, name):
+    with open(os.path.join(folder, name), encoding="utf-8") as f:
+        return json.load(f)
+
+
+def write(folder, name, value):
+    with open(os.path.join(folder, name), "w", encoding="utf-8") as f:
+        json.dump(value, f, ensure_ascii=False, separators=(",", ":"))
+        f.write("\n")
+
+
+def sections():
+    """`kansai_lines.json`'s sections in order, each with its line."""
+    return [(line, section) for line in kc.load("kansai_lines.json")["lines"] for section in line["sections"]]
+
+
+def systems():
+    """The pack's systems: its own first (`kansai_packs.json`'s `system`),
+    then the others in `kansai_lines.json`'s order."""
+    own = kc.load("kansai_packs.json")["system"]
+    found = [own]
+    for _, section in sections():
+        if section["system"] not in found:
+            found.append(section["system"])
+    return found
+
+
+# MARK: - 1. The lines side by side
+
+def merge(pack):
+    """The staged systems' files in `pack`: each `<system>.json` as it is,
+    and the four files every system shares, joined in
+    `kansai_lines.json`'s order."""
+    os.makedirs(pack, exist_ok=True)
+    order = []
+    for _, section in sections():
+        if section["system"] not in order:
+            order.append(section["system"])
+    lines, stations, names, routes, structures = [], [], {}, {}, []
+    # One credit for the joined files: the staged ones' own, and after it
+    # the sentence `snap_kansai_to_gsi.py` adds to the lines it moved.
+    credits = {system: read(os.path.join(STAGED, system), "track_lines.geojson") for system in order}
+    source = min((c["source"] for c in credits.values()), key=len)
+    osm = credits[order[0]]["osm"]
+    moved = sorted({c["source"][len(source):] for c in credits.values()} - {""})
+    for system, credit in credits.items():
+        if not credit["source"].startswith(source) or credit["osm"] != osm or len(moved) > 1:
+            sys.exit(f"{system}: its staged files were not made in one run with the others'")
+    if moved:
+        on_gsi = [f["properties"]["name"] for system in order for f in credits[system]["features"]
+                  if credits[system]["source"] != source]
+        source += moved[0].rstrip(".") + ": " + ", ".join(on_gsi) + "."
+    for system in order:
+        folder = os.path.join(STAGED, system)
+        write(pack, f"{system}.json", read(folder, f"{system}.json"))
+        tracks = credits[system]
+        lines += [dict(f, properties=dict(f["properties"], sortKey=len(lines) + n)) for n, f in enumerate(tracks["features"])]
+        stations += read(folder, "track_stations.geojson")["features"]
+        named = read(folder, "station_names.json")
+        names.update(named["systems"])
+        routes.update(named["routes"])
+        structures += read(folder, "rail_structures.json")["structures"]
+    write(pack, "track_lines.geojson", {"type": "FeatureCollection", "source": source, "osm": osm, "features": lines})
+    write(pack, "track_stations.geojson", {"type": "FeatureCollection", "source": source, "osm": osm, "features": stations})
+    write(pack, "station_names.json", {"source": source, "systems": names, "routes": routes})
+    write(pack, "rail_structures.json", {
+        "_readme": "Where the lines of track_lines.geojson are on viaducts and bridges (bridge) or in tunnels (tunnel), "
+                   "one OpenStreetMap way each; the rest is on the ground. Made by tools/kansai-map/build_kansai_lines.py; "
+                   "the two Shinkansen lines' centre lines moved onto 国土地理院最適化ベクトルタイル "
+                   "(tools/kansai-map/snap_kansai_to_gsi.py, 国土地理院コンテンツ利用規約).",
+        "source": {"openStreetMap": osm},
+        "structures": structures,
+    })
+    return order
+
+
+# MARK: - 2. Each line's day
+
+def leaves(service):
+    """The seconds of the day a train leaves at, from `first` to `last`,
+    `peak` apart in the peaks and `offpeak` otherwise
+    (`build_fukuoka_rail.trips`' `leaves`)."""
+    at, times = service["first"], []
+    while at <= service["last"]:
+        times.append(at)
+        at += service["peak"] if any(a <= at < b for a, b in PEAKS) else service["offpeak"]
+    return times
+
+
+def kinds_of(service, times):
+    """Which kind of `service` each of `times` is, by its index: a kind
+    with a `share` (seconds between its trains) takes the first slot that
+    long after its last, the kind without one the rest."""
+    kinds = service.get("kinds")
+    if not kinds:
+        return [None] * len(times)
+    timed = [k for k in kinds if k["share"]]
+    rest = next(k for k in kinds if not k["share"])
+    last = {k["name"]: None for k in timed}
+    out = []
+    for at in times:
+        due = next((k for k in timed if last[k["name"]] is None or at - last[k["name"]] >= k["share"]), None)
+        if due:
+            last[due["name"]] = at
+        out.append(due or rest)
+    return out
+
+
+def day_trips(line, service):
+    """The day's trips both ways: each a list of station index and the
+    second of the day it leaves (the last, arrives). From one station to
+    the next is the staged run and the next station's dwell. A kind's
+    trains run between its two stations only; the trains toward the
+    line's first station are timed where every kind is on the line (the
+    last station all of them call at), so two kinds never leave it
+    together."""
+    stations = [s["name"] for s in line["stations"]]
+    hop = [seg["run"] + dwell for seg, dwell in zip(line["segs"], line["dwellSec"][1:])]
+    times = leaves(service)
+    kinds = kinds_of(service, times)
+    ranges = [(stations.index(k["between"][0]), stations.index(k["between"][1])) if k else (0, len(stations) - 1) for k in kinds]
+    # Where every train toward the first station is on the line.
+    shared = min(b for _, b in ranges)
+
+    def trip(order, at):
+        out = []
+        for n, index in enumerate(order):
+            if n:
+                at += hop[min(index, order[n - 1])]
+            out += [index, at]
+        return out
+
+    out = []
+    for at, (a, b) in zip(times, ranges):
+        out.append(trip(list(range(a, b + 1)), at))
+    for at, (a, b) in zip(times, ranges):
+        out.append(trip(list(range(b, a - 1, -1)), at - sum(hop[shared:b])))
+    return out
+
+
+def ring_trips(line, service):
+    """A ring's day: a lap each way from its first station at each of the
+    day's times, calling at every station and ending where it began."""
+    count = len(line["stations"])
+    hop = [seg["run"] + dwell for seg, dwell in zip(line["segs"], line["dwellSec"][1:] + line["dwellSec"][:1])]
+    if len(hop) != count:
+        sys.exit(f"{line['id']}: a ring of {count} stations has {len(hop)} runs between them")
+    out = []
+    for way in (1, -1):
+        for at in leaves(service):
+            trip, index = [0, at], 0
+            for _ in range(count):
+                at += hop[index if way == 1 else (index - 1) % count]
+                index = (index + way) % count
+                trip += [index, at]
+            out.append(trip)
+    return out
+
+
+def write_times(pack):
+    """`<system>_times.json` for each system of `pack`."""
+    operators = {section["system"]: section["operator"] for _, section in sections()}
+    counts = {}
+    for system in systems():
+        network = read(pack, f"{system}.json")
+        lines = {}
+        for line in network["lines"]:
+            key = f"{system}:{line['id']}"
+            trips = ring_trips(line, SERVICE[key]) if line.get("loop") else day_trips(line, SERVICE[key])
+            lines[line["id"]] = {"days": ["每日"] * 7, "holiday": "每日", "sets": {"每日": trips}}
+            counts[key] = len(trips)
+        write(pack, f"{system}_times.json", {
+            "system": system.upper(), "estimated": True,
+            "source_notes": TIMES_NOTE.format(operator=operators[system]),
+            "lines": lines,
+        })
+    return counts
+
+
+# MARK: - 3. The runs
+
+def runs(pack, lines=RUN_LINES):
+    """`metro_runs.json`, by `extract_metro_runs.py` with Kansai's lines
+    (`extract_fukuoka_runs.py`'s settings where they are not Kyushu's
+    own)."""
+    path = os.path.join(HERE, "..", "real-timetables", "extract_metro_runs.py")
+    spec = importlib.util.spec_from_file_location("extract_metro_runs", path)
+    tool = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(tool)
+    tool.LINES = [tuple(key.split(":")) + (None, None) for key in lines]
+    tool.METROS = set(systems())
+    # Decision 712 (Hong Kong's, kept by Fukuoka): a train standing
+    # overnight at a station between the ends leaves before the morning's
+    # first train the same way reaches it.
+    tool.OUT_BEFORE_FIRST = True
+    tool.TRACKS_AT_LEAST = dict(tool.TRACKS_AT_LEAST, **TRACKS_AT_LEAST)
+    for key, why in LEFT_OUT.items():
+        print(f"{key}: left out: {why}")
+    for key, why in HELD_BACK.items():
+        if key not in lines:
+            print(f"{key}: held back: {why}")
+    out = os.path.join(pack, "metro_runs.json")
+    tool.main(pack, out)
+    with open(out, encoding="utf-8") as f:
+        text = f.read()
+    head, rest = text.split(',"lines":[', 1)
+    head = json.dumps({
+        "source": "Trips laid out from headways this project estimated and times between stations worked out from "
+                  "the distance, via " + ", ".join(f"{s}_times.json" for s in systems()) + "; not the operators' "
+                  "timetables",
+        "licence": "this project's estimate; stations: National Land Numerical Information N02 (MLIT), CC BY 4.0",
+    }, ensure_ascii=False, separators=(",", ":"))[:-1]
+    text = head + ',"lines":[' + rest
+    found = [line["id"] for line in json.loads(text)["lines"]]
+    with open(out, "w", encoding="utf-8") as f:
+        f.write(text)
+    if found != lines:
+        sys.exit(f"metro_runs.json holds {found}, not {lines}")
+    return found
+
+
+# MARK: - 4. The manifest
+
+LICENCES = {
+    OSM: "© OpenStreetMap contributors, ODbL 1.0",
+    MLIT: "「国土数値情報（鉄道データ）」（国土交通省）https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N02-2025.html を加工して作成, CC BY 4.0",
+    GSI_RAIL: "出典：国土地理院最適化ベクトルタイル (国土地理院コンテンツ利用規約, compatible with CC BY 4.0)",
+}
+# The ground's licences, listed once its files are in the pack
+# (`build_kansai_ground.py`); the words are Kyushu's `pack.json`'s.
+GROUND_LICENCES = {
+    "e-Stat (Statistics Bureau of Japan)": "「令和2年国勢調査」「令和3年経済センサス‐活動調査」（総務省統計局）（政府統計の総合窓口（e-Stat））を加工して作成 "
+                                           "(e-Stat terms of use, Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0)",
+    "GSI elevation tiles": "国土地理院の標高タイルを加工して作成 (国土地理院コンテンツ利用規約, compatible with CC BY 4.0)",
+}
+RAIL_SOURCES = {
+    "track_lines.geojson": {"geometry": OSM, "the two Shinkansen lines' centre lines": GSI_RAIL, "id, name, color": OURS},
+    "track_stations.geojson": {"geometry (N02's station, on OpenStreetMap's track)": MLIT,
+                               "code (the operator's numbering; the Shinkansen's is this project's)": OURS,
+                               "name (Chinese)": OURS, "color": OURS},
+    "station_names.json": {"ja (N02's station name)": MLIT, "en (checked against OpenStreetMap's name:en)": OURS, "routes": OURS},
+    "rail_structures.json": {"structures": OSM, "bridges OpenStreetMap does not mark on the Tokaido Shinkansen": GSI_RAIL},
+    "metro_runs.json": {"runs (each system's _times.json's trips)": OURS, "overnight, tracks, positioning runs": OURS},
+}
+SYSTEM_SOURCES = {"stations": MLIT, "shape": OSM, "segs.run, dwellSec (estimated from distance and the line's top speed)": OURS}
+TIMES_SOURCES = {"sets (laid out from estimated headways)": OURS}
+# The ground's files (`kansai_packs.json`'s `sharedFiles` and `partFiles`
+# that are not the railways'), as Kyushu's `pack.json` words them.
+GROUND_SOURCES = {
+    "heights.dat": {"heights (the mean of the model's pixels in each 1.875 arc-second cell)": "GSI elevation tiles"},
+    "terrain.pmtiles": {"heights (heights.dat, Terrarium-encoded)": "GSI elevation tiles"},
+    "water.json": {"water (the sea, rivers and ponds)": OSM, "steep (slopes over 30 %)": "GSI elevation tiles"},
+    "population.json": {"runs (residents, 2020 Population Census, 500 m grid, spread over 7.5 arc-second cells)": "e-Stat (Statistics Bureau of Japan)",
+                        "jobs (workers, 2021 Economic Census for Business Activity, 500 m grid, by industry)": "e-Stat (Statistics Bureau of Japan)"},
+    "no_build.json": {"the airports, military land, cemeteries, golf courses, railway land and the airports' buildings "
+                      "(tools/no-build-land/build_no_build.py)": OSM},
+    "airfields.json": {"runways, taxiways, aprons, stands, control tower (tools/airfields/build_airfields.py)": OSM},
+    "basemap.pmtiles": {"roads, water, land cover, parks, boundaries, place names (build_kansai_ground.py basemap)": OSM,
+                        "the coast closed along the extract's edge": OURS},
+    "buildings.pmtiles": {"outlines, uses, tagged storeys and heights (build_kansai_ground.py buildings)": OSM,
+                          "storeys not tagged (from the tagged buildings and population.json)": OURS},
+    "road_levels.dat": {"elevations along each street (GSI 1 m / 5 m / 10 m elevation tiles)": "GSI elevation tiles",
+                        "which roads are drawn": OSM, "the smoothing, the 0.00008 degree cells and the fade": OURS},
+}
+
+
+def sources_of(name, prefecture=None):
+    """Where the pack's file `name` comes from (`pack.json`'s `sources`);
+    a part's file (`prefecture` its prefecture) says which tiles it holds."""
+    base = os.path.basename(name)
+    if base in RAIL_SOURCES:
+        return RAIL_SOURCES[base]
+    if base in GROUND_SOURCES:
+        found = dict(GROUND_SOURCES[base])
+        if prefecture and base != "road_levels.dat":
+            found[f"the tiles whose middle {prefecture} holds, or is nearest (tools/fukuoka-map/split_prefectures.py)"] = OSM
+        return found
+    if base.endswith("_times.json"):
+        return TIMES_SOURCES
+    if base.endswith(".json") and base[:-5] in systems():
+        return SYSTEM_SOURCES
+    sys.exit(f"{name}: no source is written for it")
+
+
+def write_manifest(pack):
+    """`pack.json`: `staged/pack_header.json`'s fields, then what the
+    folder and its parts' folders hold."""
+    packs = kc.load("kansai_packs.json")
+    header = dict(read(STAGED, "pack_header.json"), decision=DECISION)
+    files = {}
+    for name in sorted(os.listdir(pack)):
+        if name != "pack.json" and not name.startswith("."):
+            files[name] = {"bytes": os.path.getsize(os.path.join(pack, name)), "sources": sources_of(name)}
+    # The base pack's share of the files cut by prefecture.
+    for name in packs["partFiles"]:
+        if name in files:
+            files[name]["sources"] = sources_of(name, packs["base"]["prefecture"])
+    for part in packs["parts"]:
+        folder = os.path.join(os.path.dirname(os.path.abspath(pack)), part["folder"])
+        if not os.path.isdir(folder):
+            continue
+        for name in sorted(os.listdir(folder)):
+            if not name.startswith("."):
+                files[f"{part['folder']}/{name}"] = {"bytes": os.path.getsize(os.path.join(folder, name)),
+                                                    "sources": sources_of(name, part["prefecture"])}
+    ground = any(os.path.basename(name) in GROUND_SOURCES for name in files)
+    manifest = {
+        "id": header["id"], "system": header["system"], "decision": header["decision"],
+        "english": header["english"], "chinese": header["chinese"],
+        "_readme": "Kansai's map pack: the first five lines of Japan's second map (the Sanyo and Tokaido Shinkansen, the JR "
+                   "Kyoto and Kobe Lines, the Osaka Loop Line, the Osaka Metro Midosuji Line and the Hankyu Kyoto Main "
+                   "Line), with estimated headways, in the formats and under the file names of Taiwan's real railways, "
+                   "read from this folder alone. Made by tools/kansai-map (README.md there).",
+        "bytes": sum(entry["bytes"] for entry in files.values()),
+        "extent": header["extent"], "starts": header["starts"],
+        "licences": dict(LICENCES, **(GROUND_LICENCES if ground else {})),
+        "files": files,
+        "parts": header["parts"],
+        "borderPortals": header["borderPortals"], "connectedRegionIDs": header["connectedRegionIDs"],
+    }
+    with open(os.path.join(pack, "pack.json"), "w", encoding="utf-8") as f:
+        json.dump(manifest, f, ensure_ascii=False, separators=(",", ":"))
+        f.write("\n")
+    return manifest
+
+
+def main(pack, *flags):
+    if set(flags) - {"--held"}:
+        sys.exit(__doc__)
+    held = "--held" in flags
+    merge(pack)
+    counts = write_times(pack)
+    for key, count in counts.items():
+        print(f"{key}: {count} trips a day")
+    runs(pack, [key for key in ORDER if key in RUN_LINES or (held and key in HELD_BACK)])
+    manifest = write_manifest(pack)
+    print(f"{os.path.join(pack, 'pack.json')}: {len(manifest['files'])} files, {manifest['bytes']} bytes")
+    problems = kc.check_pack(pack)
+    if held:
+        print("With the lines held back: a pack to try purchases on, not the one to commit.")
+        problems = [problem for problem in problems if not problem.startswith("metro_runs.json: on sale")]
+    if problems:
+        sys.exit("\n".join(problems))
+
+
+if __name__ == "__main__":
+    main(*sys.argv[1:])

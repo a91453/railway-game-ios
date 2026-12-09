@@ -115,7 +115,7 @@ public struct CurrentPlaceName: Equatable, Hashable, Sendable {
 
     private static func isHighSpeedRealSystem(_ system: String) -> Bool {
         switch system.lowercased() {
-        case "thsr", "thsr_sched", "kyushushinkansen", "sanyoshinkansen":
+        case "thsr", "thsr_sched", "kyushushinkansen", "sanyoshinkansen", "tokaidoshinkansen":
             true
         default:
             false

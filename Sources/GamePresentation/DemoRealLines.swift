@@ -98,6 +98,14 @@ public struct DemoRealLines: Sendable {
         // Decision 1029: the Sanyo Shinkansen's sixteen, the N700S's and
         // the 700 series' (the Nozomi and Hikari sets).
         case "sanyoshinkansen": 16
+        // Decision 1262: the Tokaido Shinkansen's sixteen (every set of
+        // the line); the Midosuji Line's ten; Hankyu's Kyoto Main Line's
+        // eight; JR West's Kyoto and Kobe Lines' stopping trains' seven
+        // (the Osaka Loop Line's eight, ``cars(ofLine:system:)``).
+        case "tokaidoshinkansen": 16
+        case "osakametro": 10
+        case "hankyu": 8
+        case "jrwest": 7
         // Decision 1041: the Kumamoto City Tram's one, its low-floor
         // trams two sections joined, 18.4 m.
         case "kumamotocity": 1
@@ -126,6 +134,8 @@ public struct DemoRealLines: Sendable {
         // Decision 1147: the Nichirin's four south of Oita (the Sonic's
         // six north of it, the system's).
         case "jrkyushu|NS": 4
+        // Decision 1262: the Osaka Loop Line's eight (the 323 series).
+        case "jrwest|O": 8
         default: cars(ofSystem: system)
         }
     }
@@ -142,7 +152,7 @@ public struct DemoRealLines: Sendable {
     /// own, and on a system this does not name.
     static func trainType(ofLine key: String, system: String) -> TrainType? {
         switch system {
-        case "thsr_sched", "kyushushinkansen", "sanyoshinkansen": .highSpeed
+        case "thsr_sched", "kyushushinkansen", "sanyoshinkansen", "tokaidoshinkansen": .highSpeed
         case "afr_sched": .alishan
         case "mrt": key == "mrt|BR" ? .apm : key == "mrt|Y" ? .b : .a
         case "krtc": key == "krtc|C" ? .c : .a

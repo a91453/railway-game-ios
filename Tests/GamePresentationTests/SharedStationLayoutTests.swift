@@ -263,12 +263,45 @@ final class SharedStationLayoutTests: XCTestCase {
         }
     }
 
+    // MARK: - Kansai
+
+    /// Decision 1262: Kansai's lines on sale, each another system's, all
+    /// bought on one map, in the order they are listed and the other way
+    /// round: no platform of a station lies over another of it, and a
+    /// station two purchases laid platforms at has them at one height.
+    /// Shin-Osaka (the Midosuji Line, the two Shinkansen and the JR Kyoto
+    /// Line) and Kyoto (the Tokaido Shinkansen and the JR Kyoto Line) stay
+    /// one station each, every line of theirs on sale stopping there.
+    func testKansaisInterchangesStackNoPlatforms() throws {
+        let interchanges = [
+            ("新大阪", ["osakametro:M", "sanyoshinkansen:SYK", "tokaidoshinkansen:TK", "jrwest:A"]),
+            ("京都", ["tokaidoshinkansen:TK", "jrwest:A"]),
+        ]
+        for order in [KansaiRailwaysTests.onSale, KansaiRailwaysTests.onSale.reversed()] {
+            let session = try KansaiRailwaysTests.kansai()
+            let laidBy = try Self.buy(order, on: session)
+            let world = session.world
+            let laid = Self.platforms(of: world, laidBy: laidBy)
+            XCTAssertEqual(Self.stacked(laid, in: world), [], "\(order)")
+            XCTAssertEqual(Self.uneven(laid, in: world), [], "\(order)")
+            for (name, ids) in interchanges where ids.contains(where: order.contains) {
+                let stations = world.stations.filter { $0.name == name }
+                XCTAssertEqual(stations.count, 1, "\(order): one \(name)")
+                let station = try XCTUnwrap(stations.first?.id)
+                for id in ids where order.contains(id) {
+                    let line = try XCTUnwrap(world.line(id: try XCTUnwrap(world.acquisition(of: id)?.line)))
+                    XCTAssertTrue(line.stops.contains(station), "\(order): \(id) stops at \(name)")
+                }
+            }
+        }
+    }
+
     // MARK: - Every map
 
     /// The maps this file buys every shared station of. A new
     /// ``OverseasMap`` needs its own test above before it is added here
     /// (real-line-laying §2): decision 854 left Fukuoka's out at first.
-    static let mapsChecked: Set<OverseasMap> = [.hongKong, .rovaniemi, .fukuoka]
+    static let mapsChecked: Set<OverseasMap> = [.hongKong, .rovaniemi, .fukuoka, .kansai]
 
     func testEveryOverseasMapHasItsSharedStationsChecked() {
         XCTAssertEqual(Set(OverseasMap.allCases), Self.mapsChecked,

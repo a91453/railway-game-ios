@@ -100,7 +100,7 @@ class Staged(unittest.TestCase):
                 self.assertLess(abs(real["measuredKm"] - real["realKm"]), real["realKm"] * 0.01, (m["id"], real))
         # The Shinkansen west of Shin-Osaka is half tunnels (the Rokko
         # Tunnel) and the Midosuji Line a subway but for its north end.
-        self.assertGreater(measured["SY"]["tunnelKm"], 15)
+        self.assertGreater(measured["SYK"]["tunnelKm"], 15)
         self.assertGreater(measured["M"]["tunnelKm"], 19)
         self.assertGreater(measured["M"]["viaductKm"], 4)
         self.assertGreater(measured["O"]["viaductKm"], 15)
@@ -121,7 +121,7 @@ class Staged(unittest.TestCase):
         self.assertEqual(len(other["segs"]), len(other["stations"]) - 1)
 
     def test_shin_osaka_is_one_place_on_both_shinkansen(self):
-        west = self.line("sanyoshinkansen", "SY")["stations"][-1]
+        west = self.line("sanyoshinkansen", "SYK")["stations"][-1]
         east = self.line("tokaidoshinkansen", "TK")["stations"][0]
         self.assertEqual((west["name"], east["name"]), ("新大阪", "新大阪"))
         self.assertLess(kg.metres((west["lon"], west["lat"]), (east["lon"], east["lat"])), 50)
@@ -223,7 +223,7 @@ class Staged(unittest.TestCase):
         def move(doc):
             doc["lines"][0]["stations"][0]["lat"] += 0.01
         rewrite(os.path.join(self.staged, "tokaidoshinkansen"), "tokaidoshinkansen.json", move)
-        self.found(kc.check_shared_stations(self.lines, self.staged), "新大阪: SY's and TK's are")
+        self.found(kc.check_shared_stations(self.lines, self.staged), "新大阪: SYK's and TK's are")
 
     # MARK: The portals
 
@@ -267,7 +267,7 @@ class Staged(unittest.TestCase):
         stored = {a["portal"]: a for a in kc.load("portal_approaches.json", kc.STAGED)["approaches"]}
         west = [tuple(p) for p in stored["portal-sanyo-kansai"]["points"]]
         east = [tuple(p) for p in stored["portal-tokaido-central"]["points"]]
-        sanyo = [(p[1], p[0]) for p in self.line("sanyoshinkansen", "SY")["shape"]]
+        sanyo = [(p[1], p[0]) for p in self.line("sanyoshinkansen", "SYK")["shape"]]
         tokaido = [(p[1], p[0]) for p in self.line("tokaidoshinkansen", "TK")["shape"]]
         self.assertEqual(west[-1], sanyo[0])
         self.assertLess(kg.metres(sanyo[-1], tokaido[0]), 50)
@@ -480,7 +480,7 @@ class OntoGSIsTrack(unittest.TestCase):
                          [f"{s['system']}|{s['lineID']}" for _, s in kc.sections(self.lines)])
         closed = {f"{s['system']}|{s['lineID']}" for _, s in kc.sections(self.lines) if s.get("closed")}
         moved = [entry["lineKey"] for entry in gsi["lines"] if entry["applied"]]
-        self.assertEqual(moved, ["sanyoshinkansen|SY", "tokaidoshinkansen|TK"])
+        self.assertEqual(moved, ["sanyoshinkansen|SYK", "tokaidoshinkansen|TK"])
         for entry in gsi["lines"]:
             clean = (entry["match"]["fallback_probes"] == 0 and entry["match"]["gap_jumps"] == 0
                      and entry["after"]["max_m"] <= gsi["movedWhen"]["maxM"]

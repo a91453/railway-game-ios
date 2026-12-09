@@ -135,7 +135,7 @@ class Specifications(unittest.TestCase):
         self.assertEqual([line["key"] for line in self.lines["lines"]],
                          ["shinkansen", "jr-kyoto-kobe", "osaka-loop", "midosuji", "hankyu-kyoto"])
         pairs = [(s["system"], s["lineID"], len(s["stations"])) for _, s in kc.sections(self.lines)]
-        self.assertEqual(pairs, [("sanyoshinkansen", "SY", 2), ("tokaidoshinkansen", "TK", 3), ("jrwest", "A", 33),
+        self.assertEqual(pairs, [("sanyoshinkansen", "SYK", 2), ("tokaidoshinkansen", "TK", 3), ("jrwest", "A", 33),
                                  ("jrwest", "O", 19), ("osakametro", "M", 20), ("hankyu", "HK", 28)])
         waves = {line["key"]: (line["firstWave"]["from"], line["firstWave"]["to"]) for line in self.lines["lines"]}
         self.assertEqual(waves["shinkansen"], ("新神戸", "京都"))
@@ -145,7 +145,7 @@ class Specifications(unittest.TestCase):
 
     def test_station_codes_follow_the_operators(self):
         by_line = {s["lineID"]: s["stations"] for _, s in kc.sections(self.lines)}
-        self.assertEqual([by_line["SY"][0][0], by_line["SY"][-1][0]], ["SY18", "SY19"])
+        self.assertEqual([by_line["SYK"][0][0], by_line["SYK"][-1][0]], ["SY18", "SY19"])
         self.assertEqual([s[0] for s in by_line["TK"]], ["TK17", "TK16", "TK15"])
         self.assertEqual([s[0] for s in by_line["A"]], [f"JR-A{n}" for n in range(31, 64)])
         self.assertEqual([s[0] for s in by_line["O"]], [f"JR-O{n:02d}" for n in range(1, 20)])
