@@ -562,35 +562,41 @@ fun AlongActionButton(
     modifier: Modifier = Modifier,
     style: CtaStyle = CtaStyle.GOLD,
     leadingGlyph: AlongGlyph? = null,
+    enabled: Boolean = true,
     onClick: () -> Unit = {},
 ) {
     val c = AlongTheme.colors
     val interactionSource = remember { MutableInteractionSource() }
     val hovered by interactionSource.collectIsHoveredAsState()
-    val (baseBg, fg, baseBorder) = when (style) {
-        CtaStyle.GOLD -> Triple(c.accentGoldCta, c.onAccentGoldCta, c.accentGoldCta)
-        CtaStyle.TEAL -> Triple(c.accentTeal, c.onAccentTeal, c.accentTeal)
-        CtaStyle.SECONDARY -> Triple(c.surfaceInset, c.textPrimary, c.borderStrong)
+    val (baseBg, fg, baseBorder) = if (!enabled) {
+        Triple(c.surfaceChip, c.textTertiary, c.divider)
+    } else {
+        when (style) {
+            CtaStyle.GOLD -> Triple(c.accentGoldCta, c.onAccentGoldCta, c.accentGoldCta)
+            CtaStyle.TEAL -> Triple(c.accentTeal, c.onAccentTeal, c.accentTeal)
+            CtaStyle.SECONDARY -> Triple(c.surfaceInset, c.textPrimary, c.borderStrong)
+        }
     }
-    val bg = if (hovered && style == CtaStyle.SECONDARY) {
+    val bg = if (enabled && hovered && style == CtaStyle.SECONDARY) {
         c.accentTeal.copy(alpha = 0.12f).compositeOver(baseBg)
     } else {
         baseBg
     }
-    val border = if (hovered) c.accentTeal else baseBorder
+    val border = if (enabled && hovered) c.accentTeal else baseBorder
     Surface(
         modifier = modifier
             .defaultMinSize(minHeight = 42.dp)
             .clip(RoundedCornerShape(10.dp))
-            .alongPointerHover(interactionSource)
+            .then(if (enabled) Modifier.alongPointerHover(interactionSource) else Modifier)
             .clickable(
+                enabled = enabled,
                 interactionSource = interactionSource,
                 indication = null,
                 onClick = onClick,
             ),
         shape = RoundedCornerShape(10.dp),
         color = bg,
-        border = BorderStroke(if (hovered) 1.5.dp else 1.dp, border),
+        border = BorderStroke(if (enabled && hovered) 1.5.dp else 1.dp, border),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
@@ -607,6 +613,7 @@ fun AlongActionButton(
                 style = AlongTheme.typography.cardTitle.copy(fontSize = 13.sp, fontWeight = FontWeight.Bold),
                 maxLines = 1,
                 softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }

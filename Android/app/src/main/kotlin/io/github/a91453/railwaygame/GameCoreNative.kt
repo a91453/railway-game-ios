@@ -81,6 +81,15 @@ object GameCoreNative {
     const val LINE_STOP_STRIDE = 6
     const val STATION_DETAIL_STRIDE = 16
     const val STATION_ARRIVAL_STRIDE = 8
+    const val CATALOG_LINE_STRIDE = 8
+    const val LINE_DISPATCH_STRIDE = 8
+
+    const val STATUS_OK = 0
+    const val STATUS_ALREADY_OWNED = 1
+    const val STATUS_INSUFFICIENT_FUNDS = 2
+    const val STATUS_INVALID_TARGET = 3
+    const val STATUS_FAILED = 4
+    const val STATUS_LOCKED = 5
 
     @JvmStatic external fun sceneMeshCounts(world: Long, centerX: Float, centerZ: Float, radius: Float): IntArray?
 
@@ -106,4 +115,40 @@ object GameCoreNative {
     ): Boolean
     @JvmStatic external fun stationLines(world: Long, stationIndex: Int): IntArray?
     @JvmStatic external fun stationArrivals(world: Long, stationIndex: Int, maxArrivals: Int): LongArray?
+
+    /** Encodes the world as a standard `SavedGame` JSON byte array. */
+    @JvmStatic external fun saveWorld(world: Long): ByteArray?
+
+    /** Creates a fresh Taipei–Taoyuan Taiwan `GameWorld` handle. */
+    @JvmStatic external fun createTaiwanNewWorld(managementMode: Boolean): Long
+
+    /** Number of real Taiwan corridors in the build catalog for [world]. */
+    @JvmStatic external fun catalogCount(world: Long): Int
+
+    /**
+     * Writes [CATALOG_LINE_STRIDE] metrics into [outMetrics] and returns NUL-delimited
+     * UTF-8 bytes `"key\u0000name\u0000code"`, or `null` when out of bounds.
+     */
+    @JvmStatic external fun catalogInfo(world: Long, index: Int, outMetrics: LongArray): ByteArray?
+
+    /**
+     * Atomically constructs & buys the catalog line identified by [key].
+     * Returns `[statusCode, spentCents, lineIndex]`.
+     */
+    @JvmStatic external fun buyLine(world: Long, key: String): LongArray?
+
+    /** Writes [LINE_DISPATCH_STRIDE] dispatch & fleet metrics for [lineIndex]. */
+    @JvmStatic external fun lineDispatchInfo(world: Long, lineIndex: Int): LongArray?
+
+    /** Suspends (`false`) or resumes (`true`) service on [lineIndex]. Returns status code. */
+    @JvmStatic external fun lineSetOperating(world: Long, lineIndex: Int, operating: Boolean): Int
+
+    /** Purchases, places, and assigns one consist to [lineIndex]. Returns `[statusCode, costCents]`. */
+    @JvmStatic external fun lineAddTrain(world: Long, lineIndex: Int): LongArray?
+
+    /** Unassigns, unplaces, and sells one consist from [lineIndex]. Returns `[statusCode, refundCents]`. */
+    @JvmStatic external fun lineRemoveTrain(world: Long, lineIndex: Int): LongArray?
+
+    /** Sets target headway in minutes (`2..60`) on a headway-based line. Returns status code. */
+    @JvmStatic external fun lineSetHeadway(world: Long, lineIndex: Int, headwayMinutes: Int): Int
 }

@@ -1,0 +1,140 @@
+package io.github.a91453.railwaygame
+
+import android.content.Context
+import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
+import java.util.Properties
+
+/**
+ * Persists real `SavedGame` JSON files inside Android `filesDir/saves/` alongside
+ * compact `.meta` sidecars for instant slot enumeration without parsing full world JSONs.
+ */
+class SaveSlotRepository(filesRootDir: File) {
+    constructor(context: Context) : this(context.applicationContext.filesDir)
+
+    private val savesDir: File = File(filesRootDir, "saves").apply {
+        mkdirs()
+    }
+
+    fun listSlots(): List<SaveSlotSummary> {
+        val files = savesDir.listFiles { file ->
+            file.isFile && file.name.endsWith(SAVE_EXT)
+        } ?: return emptyList()
+
+        val summaries = files.mapNotNull { saveFile ->
+            val id = saveFile.name.removeSuffix(SAVE_EXT)
+            val metaFile = File(savesDir, "$id$META_EXT")
+            val props = Properties()
+            if (metaFile.isFile) {
+                try {
+                    FileInputStream(metaFile).use { props.load(it) }
+                } catch (_: Exception) {
+                    // Fall back to file metadata when sidecar is missing or unreadable.
+                }
+            }
+            val isAuto = props.getProperty("isAutosave")?.toBooleanStrictOrNull() ?: (id == AUTOSAVE_ID)
+            val name = props.getProperty("name")?.takeIf { it.isNotBlank() } ?: id
+            val savedAt = props.getProperty("savedAt")?.toLongOrNull() ?: saveFile.lastModified()
+            val day = props.getProperty("dayNumber")?.toIntOrNull() ?: 1
+            val balance = props.getProperty("balanceCents")?.toLongOrNull() ?: 0L
+            val lines = props.getProperty("lineCount")?.toIntOrNull() ?: 0
+            val stations = props.getProperty("stationCount")?.toIntOrNull() ?: 0
+            val trains = props.getProperty("trainCount")?.toIntOrNull() ?: 0
+
+            SaveSlotSummary(
+                id = id,
+                name = name,
+                isAutosave = isAuto,
+                savedAtEpochMillis = savedAt,
+                dayNumber = day,
+                balanceCents = balance,
+                lineCount = lines,
+                stationCount = stations,
+                trainCount = trains,
+                fileSizeBytes = saveFile.length(),
+            )
+        }
+        return sortSaveSlots(summaries)
+    }
+
+    fun saveSlot(
+        name: String,
+        isAutosave: Boolean,
+        bytes: ByteArray,
+        dayNumber: Int,
+        balanceCents: Long,
+        lineCount: Int,
+        stationCount: Int,
+        trainCount: Int,
+    ): SaveSlotSummary {
+        savesDir.mkdirs()
+        val now = System.currentTimeMillis()
+        val id = if (isAutosave) AUTOSAVE_ID else "slot_$now"
+        val saveFile = File(savesDir, "$id$SAVE_EXT")
+        val tmpSave = File(savesDir, "$id$SAVE_EXT.tmp")
+        FileOutputStream(tmpSave).use { it.write(bytes) }
+        if (!tmpSave.renameTo(saveFile)) {
+            tmpSave.copyTo(saveFile, overwrite = true)
+            tmpSave.delete()
+        }
+
+        val props = Properties().apply {
+            setProperty("name", name)
+            setProperty("isAutosave", isAutosave.toString())
+            setProperty("savedAt", now.toString())
+            setProperty("dayNumber", dayNumber.toString())
+            setProperty("balanceCents", balanceCents.toString())
+            setProperty("lineCount", lineCount.toString())
+            setProperty("stationCount", stationCount.toString())
+            setProperty("trainCount", trainCount.toString())
+        }
+        val metaFile = File(savesDir, "$id$META_EXT")
+        val tmpMeta = File(savesDir, "$id$META_EXT.tmp")
+        FileOutputStream(tmpMeta).use { props.store(it, "AlongTheLine Android save metadata") }
+        if (!tmpMeta.renameTo(metaFile)) {
+            tmpMeta.copyTo(metaFile, overwrite = true)
+            tmpMeta.delete()
+        }
+
+        return SaveSlotSummary(
+            id = id,
+            name = name,
+            isAutosave = isAutosave,
+            savedAtEpochMillis = now,
+            dayNumber = dayNumber,
+            balanceCents = balanceCents,
+            lineCount = lineCount,
+            stationCount = stationCount,
+            trainCount = trainCount,
+            fileSizeBytes = saveFile.length(),
+        )
+    }
+
+    fun readSlotBytes(id: String): ByteArray? {
+        val safeId = sanitizeId(id) ?: return null
+        val saveFile = File(savesDir, "$safeId$SAVE_EXT")
+        if (!saveFile.isFile) return null
+        return runCatching { saveFile.readBytes() }.getOrNull()
+    }
+
+    fun deleteSlot(id: String): Boolean {
+        val safeId = sanitizeId(id) ?: return false
+        val saveFile = File(savesDir, "$safeId$SAVE_EXT")
+        val metaFile = File(savesDir, "$safeId$META_EXT")
+        val deletedSave = !saveFile.exists() || saveFile.delete()
+        if (metaFile.exists()) metaFile.delete()
+        return deletedSave
+    }
+
+    private fun sanitizeId(id: String): String? {
+        if (id.isBlank() || id.contains('/') || id.contains('\\') || id.contains("..")) return null
+        return id
+    }
+
+    companion object {
+        const val AUTOSAVE_ID = "autosave"
+        private const val SAVE_EXT = ".railway.json"
+        private const val META_EXT = ".meta"
+    }
+}

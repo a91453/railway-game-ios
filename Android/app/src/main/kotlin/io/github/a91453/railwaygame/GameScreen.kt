@@ -1,6 +1,5 @@
 package io.github.a91453.railwaygame
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -16,7 +15,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -32,7 +30,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -65,7 +62,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.github.a91453.railwaygame.ui.components.AlongActionButton
 import io.github.a91453.railwaygame.ui.components.AlongFloatingCard
 import io.github.a91453.railwaygame.ui.components.AlongGlyph
 import io.github.a91453.railwaygame.ui.components.AlongGlyphIcon
@@ -74,12 +70,13 @@ import io.github.a91453.railwaygame.ui.components.AlongHudPill
 import io.github.a91453.railwaygame.ui.components.AlongLineBadge
 import io.github.a91453.railwaygame.ui.components.AlongSafeHudBox
 import io.github.a91453.railwaygame.ui.components.AlongStatusBadge
-import io.github.a91453.railwaygame.ui.components.CtaStyle
 import io.github.a91453.railwaygame.ui.components.StatusTone
 import io.github.a91453.railwaygame.ui.components.alongPointerHover
+import io.github.a91453.railwaygame.ui.panels.BuildPanelLeaf
 import io.github.a91453.railwaygame.ui.panels.FinancePanelLeaf
 import io.github.a91453.railwaygame.ui.panels.FinanceStatusPillLeaf
 import io.github.a91453.railwaygame.ui.panels.LinesPanelLeaf
+import io.github.a91453.railwaygame.ui.panels.SettingsSavesPanelContent
 import io.github.a91453.railwaygame.ui.panels.StationPanelLeaf
 import io.github.a91453.railwaygame.ui.theme.AlongTheme
 import io.github.a91453.railwaygame.ui.theme.TransitLineColors
@@ -92,13 +89,17 @@ enum class ViewMode { MAP_2D, MAP_3D }
 
 enum class ThemePreference { SYSTEM, LIGHT, DARK }
 
-enum class HudPanel { NONE, CAMERA, LINES, STATIONS, TRAINS, FINANCE, SETTINGS }
+enum class HudPanel { NONE, CAMERA, LINES, STATIONS, BUILD, TRAINS, FINANCE, SETTINGS }
 
 private object EmptyOperationalFlows {
     val economy: StateFlow<WorldEconomySummary?> = MutableStateFlow(null)
     val lines: StateFlow<List<LineSummary>> = MutableStateFlow(emptyList())
     val lineDetail: StateFlow<LineDetail?> = MutableStateFlow(null)
+    val lineDispatch: StateFlow<LineDispatchState?> = MutableStateFlow(null)
     val stationDetail: StateFlow<StationDetail?> = MutableStateFlow(null)
+    val buyableLines: StateFlow<List<BuyableLineSummary>> = MutableStateFlow(emptyList())
+    val saveSlots: StateFlow<List<SaveSlotSummary>> = MutableStateFlow(emptyList())
+    val actionFeedback: StateFlow<InteractiveActionFeedback?> = MutableStateFlow(null)
 }
 
 private class OperationalHudProps(
@@ -106,14 +107,30 @@ private class OperationalHudProps(
     val economyFlow: StateFlow<WorldEconomySummary?>,
     val linesFlow: StateFlow<List<LineSummary>>,
     val lineDetailFlow: StateFlow<LineDetail?>,
+    val lineDispatchFlow: StateFlow<LineDispatchState?>,
     val stationDetailFlow: StateFlow<StationDetail?>,
+    val buyableLinesFlow: StateFlow<List<BuyableLineSummary>>,
+    val saveSlotsFlow: StateFlow<List<SaveSlotSummary>>,
+    val actionFeedbackFlow: StateFlow<InteractiveActionFeedback?>,
     val selectedLineIndex: Int?,
     val selectedStationIndex: Int?,
+    val settingsInitialTab: Int,
     val onSelectLine: (Int?) -> Unit,
     val onSelectStation: (Int?) -> Unit,
     val onOpenLineFromStation: (Int) -> Unit,
     val onOpenStationFromLine: (Int) -> Unit,
     val onFocusStation3D: (StationPlace) -> Unit,
+    val onBuyCatalogLine: (String, String) -> Unit,
+    val onSetLineOperating: (Int, Boolean, String) -> Unit,
+    val onAddTrainToLine: (Int, String) -> Unit,
+    val onRemoveTrainFromLine: (Int, String) -> Unit,
+    val onSetLineHeadway: (Int, Int, String) -> Unit,
+    val onSaveCurrentGame: (String, Boolean) -> Unit,
+    val onLoadSaveSlot: (SaveSlotSummary) -> Unit,
+    val onDeleteSaveSlot: (SaveSlotSummary) -> Unit,
+    val onStartFreshDemo: (String) -> Unit,
+    val onStartTaiwanNewGame: (String) -> Unit,
+    val onDismissFeedback: () -> Unit,
 )
 
 /**
@@ -139,7 +156,10 @@ fun GameScreen(
     initialPreset: CameraPreset3D = CameraPreset3D.TAIPEI,
     initialPanel: HudPanel = HudPanel.NONE,
     initialLowPower3D: Boolean = false,
+    initialRenderTier3D: RenderTier3D = if (initialLowPower3D) RenderTier3D.LOW_POWER else RenderTier3D.AUTO,
+    onRenderTier3DChange: (RenderTier3D) -> Unit = {},
     initialShowDevTelemetry: Boolean = false,
+    onShowDevTelemetryChange: (Boolean) -> Unit = {},
     preferOpenGL3D: Boolean = false,
     initialFocusX: Float? = null,
     initialFocusZ: Float? = null,
@@ -153,7 +173,8 @@ fun GameScreen(
     var mode by remember { mutableStateOf(initialMode) }
     var preset by remember { mutableStateOf(initialPreset) }
     var activePanel by remember { mutableStateOf(initialPanel) }
-    var lowPower3D by remember { mutableStateOf(initialLowPower3D) }
+    var renderTier by remember { mutableStateOf(initialRenderTier3D) }
+    val lowPower3D = renderTier == RenderTier3D.LOW_POWER
     var showDevTelemetry by remember { mutableStateOf(initialShowDevTelemetry) }
     var hudHidden by remember { mutableStateOf(false) }
     var trackedTrainIndex by remember { mutableStateOf<Int?>(null) }
@@ -176,11 +197,23 @@ fun GameScreen(
         if (chosen != Speed.PAUSED) lastActiveSpeed = chosen
         session.setSpeed(chosen)
     }
+    val updateRenderTier: (RenderTier3D) -> Unit = { nextTier ->
+        renderTier = nextTier
+        onRenderTier3DChange(nextTier)
+    }
+    val resetSelectionForWorldSwap: () -> Unit = {
+        selectedLineIndex = null
+        selectedStationIndex = null
+        trackedTrainIndex = null
+        if (preset == CameraPreset3D.LIVE_TRAIN) {
+            preset = CameraPreset3D.TAIPEI
+        }
+    }
     val togglePanel: (HudPanel) -> Unit = { target ->
         if (hudHidden) hudHidden = false
         val next = if (activePanel == target) HudPanel.NONE else target
         activePanel = next
-        if (next == HudPanel.LINES || next == HudPanel.STATIONS || next == HudPanel.FINANCE) {
+        if (next == HudPanel.LINES || next == HudPanel.STATIONS || next == HudPanel.FINANCE || next == HudPanel.BUILD) {
             session.requestOperationalRefresh()
         }
     }
@@ -275,6 +308,7 @@ fun GameScreen(
                     Key.Three, Key.NumPad3 -> if (isInitialPress) { setSpeedTrackingLast(Speed.X60); true } else false
                     Key.Four, Key.NumPad4 -> if (isInitialPress) { setSpeedTrackingLast(Speed.X600); true } else false
                     Key.C -> if (isInitialPress) { togglePanel(HudPanel.CAMERA); true } else false
+                    Key.E -> if (isInitialPress) { togglePanel(HudPanel.BUILD); true } else false
                     Key.L -> if (isInitialPress) { togglePanel(HudPanel.LINES); true } else false
                     Key.P -> if (isInitialPress) { togglePanel(HudPanel.STATIONS); true } else false
                     Key.T -> if (isInitialPress) { togglePanel(HudPanel.TRAINS); true } else false
@@ -345,6 +379,7 @@ fun GameScreen(
                         sceneMesh = scene3d,
                         preset = preset,
                         lowPowerMode = lowPower3D,
+                        renderTier = renderTier,
                         trackedTrainIndex = trackedTrainIndex,
                         dark = dark,
                         preferOpenGL = preferOpenGL3D,
@@ -375,6 +410,7 @@ fun GameScreen(
                     activePanel = activePanel,
                     themePreference = themePreference,
                     lowPower3D = lowPower3D,
+                    renderTier = renderTier,
                     showDevTelemetry = showDevTelemetry,
                     hudHidden = hudHidden,
                     isFollowingTrain = isFollowingTrain,
@@ -383,7 +419,11 @@ fun GameScreen(
                     economyFlow = session.economy,
                     linesFlow = session.lines,
                     lineDetailFlow = session.selectedLineDetail,
+                    lineDispatchFlow = session.selectedLineDispatch,
                     stationDetailFlow = session.selectedStationDetail,
+                    buyableLinesFlow = session.buyableLines,
+                    saveSlotsFlow = session.saveSlots,
+                    actionFeedbackFlow = session.actionFeedback,
                     selectedLineIndex = selectedLineIndex,
                     selectedStationIndex = selectedStationIndex,
                     onSelectLine = selectLine,
@@ -391,6 +431,26 @@ fun GameScreen(
                     onOpenLineFromStation = openLineFromStation,
                     onOpenStationFromLine = openStationFromMapOrLine,
                     onFocusStation3D = focusStationIn3D,
+                    onBuyCatalogLine = { key, name -> session.buyCatalogLine(key, name) },
+                    onSetLineOperating = { idx, op, name -> session.setLineOperating(idx, op, name) },
+                    onAddTrainToLine = { idx, name -> session.addTrainToLine(idx, name) },
+                    onRemoveTrainFromLine = { idx, name -> session.removeTrainFromLine(idx, name) },
+                    onSetLineHeadway = { idx, mins, name -> session.setLineHeadway(idx, mins, name) },
+                    onSaveCurrentGame = { slotName, isAutosave -> session.saveCurrentGame(slotName, isAutosave) },
+                    onLoadSaveSlot = { slot ->
+                        resetSelectionForWorldSwap()
+                        session.loadSaveSlot(slot)
+                    },
+                    onDeleteSaveSlot = { slot -> session.deleteSaveSlot(slot) },
+                    onStartFreshDemo = { label ->
+                        resetSelectionForWorldSwap()
+                        session.startFreshDemo(label)
+                    },
+                    onStartTaiwanNewGame = { label ->
+                        resetSelectionForWorldSwap()
+                        session.startTaiwanNewGame(label, managementMode = true)
+                    },
+                    onDismissFeedback = { session.clearActionFeedback() },
                     onSpeed = setSpeedTrackingLast,
                     onPreset = selectPreset,
                     onTogglePanel = togglePanel,
@@ -402,8 +462,14 @@ fun GameScreen(
                         trackedTrainIndex = null
                     },
                     onThemePreferenceChange = onThemePreferenceChange,
-                    onLowPower3DChange = { lowPower3D = it },
-                    onShowDevTelemetryChange = { showDevTelemetry = it },
+                    onLowPower3DChange = { eco ->
+                        updateRenderTier(if (eco) RenderTier3D.LOW_POWER else RenderTier3D.AUTO)
+                    },
+                    onRenderTierChange = updateRenderTier,
+                    onShowDevTelemetryChange = { enabled ->
+                        showDevTelemetry = enabled
+                        onShowDevTelemetryChange(enabled)
+                    },
                     onLegacy2DChange = { use2d ->
                         mode = if (use2d) ViewMode.MAP_2D else ViewMode.MAP_3D
                     },
@@ -441,14 +507,31 @@ fun GameHudOverlay(
     economyFlow: StateFlow<WorldEconomySummary?> = EmptyOperationalFlows.economy,
     linesFlow: StateFlow<List<LineSummary>> = EmptyOperationalFlows.lines,
     lineDetailFlow: StateFlow<LineDetail?> = EmptyOperationalFlows.lineDetail,
+    lineDispatchFlow: StateFlow<LineDispatchState?> = EmptyOperationalFlows.lineDispatch,
     stationDetailFlow: StateFlow<StationDetail?> = EmptyOperationalFlows.stationDetail,
+    buyableLinesFlow: StateFlow<List<BuyableLineSummary>> = EmptyOperationalFlows.buyableLines,
+    saveSlotsFlow: StateFlow<List<SaveSlotSummary>> = EmptyOperationalFlows.saveSlots,
+    actionFeedbackFlow: StateFlow<InteractiveActionFeedback?> = EmptyOperationalFlows.actionFeedback,
     selectedLineIndex: Int? = null,
     selectedStationIndex: Int? = null,
+    settingsInitialTab: Int = 0,
+    renderTier: RenderTier3D = if (lowPower3D) RenderTier3D.LOW_POWER else RenderTier3D.AUTO,
     onSelectLine: (Int?) -> Unit = {},
     onSelectStation: (Int?) -> Unit = {},
     onOpenLineFromStation: (Int) -> Unit = { idx -> onSelectLine(idx) },
     onOpenStationFromLine: (Int) -> Unit = { idx -> onSelectStation(idx) },
     onFocusStation3D: (StationPlace) -> Unit = {},
+    onBuyCatalogLine: (String, String) -> Unit = { _, _ -> },
+    onSetLineOperating: (Int, Boolean, String) -> Unit = { _, _, _ -> },
+    onAddTrainToLine: (Int, String) -> Unit = { _, _ -> },
+    onRemoveTrainFromLine: (Int, String) -> Unit = { _, _ -> },
+    onSetLineHeadway: (Int, Int, String) -> Unit = { _, _, _ -> },
+    onSaveCurrentGame: (String, Boolean) -> Unit = { _, _ -> },
+    onLoadSaveSlot: (SaveSlotSummary) -> Unit = {},
+    onDeleteSaveSlot: (SaveSlotSummary) -> Unit = {},
+    onStartFreshDemo: (String) -> Unit = {},
+    onStartTaiwanNewGame: (String) -> Unit = {},
+    onDismissFeedback: () -> Unit = {},
     onSpeed: (Speed) -> Unit = {},
     onPreset: (CameraPreset3D) -> Unit = {},
     onTogglePanel: (HudPanel) -> Unit = {},
@@ -458,6 +541,7 @@ fun GameHudOverlay(
     onStopFollow: () -> Unit = {},
     onThemePreferenceChange: (ThemePreference) -> Unit = {},
     onLowPower3DChange: (Boolean) -> Unit = {},
+    onRenderTierChange: (RenderTier3D) -> Unit = { tier -> onLowPower3DChange(tier == RenderTier3D.LOW_POWER) },
     onShowDevTelemetryChange: (Boolean) -> Unit = {},
     onLegacy2DChange: (Boolean) -> Unit = {},
     onHideHud: () -> Unit = {},
@@ -473,14 +557,30 @@ fun GameHudOverlay(
         economyFlow = economyFlow,
         linesFlow = linesFlow,
         lineDetailFlow = lineDetailFlow,
+        lineDispatchFlow = lineDispatchFlow,
         stationDetailFlow = stationDetailFlow,
+        buyableLinesFlow = buyableLinesFlow,
+        saveSlotsFlow = saveSlotsFlow,
+        actionFeedbackFlow = actionFeedbackFlow,
         selectedLineIndex = selectedLineIndex,
         selectedStationIndex = selectedStationIndex,
+        settingsInitialTab = settingsInitialTab,
         onSelectLine = onSelectLine,
         onSelectStation = onSelectStation,
         onOpenLineFromStation = onOpenLineFromStation,
         onOpenStationFromLine = onOpenStationFromLine,
         onFocusStation3D = onFocusStation3D,
+        onBuyCatalogLine = onBuyCatalogLine,
+        onSetLineOperating = onSetLineOperating,
+        onAddTrainToLine = onAddTrainToLine,
+        onRemoveTrainFromLine = onRemoveTrainFromLine,
+        onSetLineHeadway = onSetLineHeadway,
+        onSaveCurrentGame = onSaveCurrentGame,
+        onLoadSaveSlot = onLoadSaveSlot,
+        onDeleteSaveSlot = onDeleteSaveSlot,
+        onStartFreshDemo = onStartFreshDemo,
+        onStartTaiwanNewGame = onStartTaiwanNewGame,
+        onDismissFeedback = onDismissFeedback,
     )
 
     AlongSafeHudBox(simulatedSafePadding = simulatedSafePadding) {
@@ -536,6 +636,7 @@ fun GameHudOverlay(
                         activePanel = activePanel,
                         themePreference = themePreference,
                         lowPower3D = lowPower3D,
+                        renderTier = renderTier,
                         showDevTelemetry = showDevTelemetry,
                         isFollowingTrain = isFollowingTrain,
                         trackedTrainIndex = trackedTrainIndex,
@@ -543,11 +644,11 @@ fun GameHudOverlay(
                         onPreset = onPreset,
                         onTogglePanel = onTogglePanel,
                         onClosePanel = onClosePanel,
-                        onToggleFollow = onToggleFollow,
                         onFollowTrain = onFollowTrain,
                         onStopFollow = onStopFollow,
                         onThemePreferenceChange = onThemePreferenceChange,
                         onLowPower3DChange = onLowPower3DChange,
+                        onRenderTierChange = onRenderTierChange,
                         onShowDevTelemetryChange = onShowDevTelemetryChange,
                         onLegacy2DChange = onLegacy2DChange,
                         onHideHud = onHideHud,
@@ -565,6 +666,7 @@ fun GameHudOverlay(
                         activePanel = activePanel,
                         themePreference = themePreference,
                         lowPower3D = lowPower3D,
+                        renderTier = renderTier,
                         showDevTelemetry = showDevTelemetry,
                         isFollowingTrain = isFollowingTrain,
                         trackedTrainIndex = trackedTrainIndex,
@@ -577,6 +679,7 @@ fun GameHudOverlay(
                         onStopFollow = onStopFollow,
                         onThemePreferenceChange = onThemePreferenceChange,
                         onLowPower3DChange = onLowPower3DChange,
+                        onRenderTierChange = onRenderTierChange,
                         onShowDevTelemetryChange = onShowDevTelemetryChange,
                         onLegacy2DChange = onLegacy2DChange,
                         onHideHud = onHideHud,
@@ -595,6 +698,7 @@ fun GameHudOverlay(
                         activePanel = activePanel,
                         themePreference = themePreference,
                         lowPower3D = lowPower3D,
+                        renderTier = renderTier,
                         showDevTelemetry = showDevTelemetry,
                         isFollowingTrain = isFollowingTrain,
                         trackedTrainIndex = trackedTrainIndex,
@@ -607,6 +711,7 @@ fun GameHudOverlay(
                         onStopFollow = onStopFollow,
                         onThemePreferenceChange = onThemePreferenceChange,
                         onLowPower3DChange = onLowPower3DChange,
+                        onRenderTierChange = onRenderTierChange,
                         onShowDevTelemetryChange = onShowDevTelemetryChange,
                         onLegacy2DChange = onLegacy2DChange,
                         onHideHud = onHideHud,
@@ -641,6 +746,7 @@ private fun TabletFoldableHudLayout(
     activePanel: HudPanel,
     themePreference: ThemePreference,
     lowPower3D: Boolean,
+    renderTier: RenderTier3D,
     showDevTelemetry: Boolean,
     isFollowingTrain: Boolean,
     trackedTrainIndex: Int?,
@@ -653,6 +759,7 @@ private fun TabletFoldableHudLayout(
     onStopFollow: () -> Unit,
     onThemePreferenceChange: (ThemePreference) -> Unit,
     onLowPower3DChange: (Boolean) -> Unit,
+    onRenderTierChange: (RenderTier3D) -> Unit,
     onShowDevTelemetryChange: (Boolean) -> Unit,
     onLegacy2DChange: (Boolean) -> Unit,
     onHideHud: () -> Unit,
@@ -807,6 +914,7 @@ private fun TabletFoldableHudLayout(
                         preset = preset,
                         themePreference = themePreference,
                         lowPower3D = lowPower3D,
+                        renderTier = renderTier,
                         showDevTelemetry = showDevTelemetry,
                         trackedTrainIndex = trackedTrainIndex,
                         showKeyboardHints = true,
@@ -814,6 +922,7 @@ private fun TabletFoldableHudLayout(
                         onFollowTrain = onFollowTrain,
                         onThemePreferenceChange = onThemePreferenceChange,
                         onLowPower3DChange = onLowPower3DChange,
+                        onRenderTierChange = onRenderTierChange,
                         onShowDevTelemetryChange = onShowDevTelemetryChange,
                         onLegacy2DChange = onLegacy2DChange,
                         onTogglePanel = onTogglePanel,
@@ -841,7 +950,7 @@ private fun TabletFoldableHudLayout(
                     modifier = Modifier.widthIn(min = 230.dp, max = 280.dp),
                 )
                 TabletBottomDock(
-                    compactButtons = maxWidth < 780.dp,
+                    compactButtons = maxWidth < 840.dp,
                     activePanel = activePanel,
                     isFollowingTrain = true,
                     onTogglePanel = onTogglePanel,
@@ -856,7 +965,7 @@ private fun TabletFoldableHudLayout(
                     .padding(horizontal = 14.dp, vertical = 12.dp),
             ) {
                 TabletBottomDock(
-                    compactButtons = maxWidth < 740.dp,
+                    compactButtons = maxWidth < 780.dp,
                     activePanel = activePanel,
                     isFollowingTrain = false,
                     onTogglePanel = onTogglePanel,
@@ -887,6 +996,7 @@ private fun PhoneLandscapeRailHudLayout(
     activePanel: HudPanel,
     themePreference: ThemePreference,
     lowPower3D: Boolean,
+    renderTier: RenderTier3D,
     showDevTelemetry: Boolean,
     isFollowingTrain: Boolean,
     trackedTrainIndex: Int?,
@@ -899,6 +1009,7 @@ private fun PhoneLandscapeRailHudLayout(
     onStopFollow: () -> Unit,
     onThemePreferenceChange: (ThemePreference) -> Unit,
     onLowPower3DChange: (Boolean) -> Unit,
+    onRenderTierChange: (RenderTier3D) -> Unit,
     onShowDevTelemetryChange: (Boolean) -> Unit,
     onLegacy2DChange: (Boolean) -> Unit,
     onHideHud: () -> Unit,
@@ -1007,6 +1118,7 @@ private fun PhoneLandscapeRailHudLayout(
                             preset = preset,
                             themePreference = themePreference,
                             lowPower3D = lowPower3D,
+                            renderTier = renderTier,
                             showDevTelemetry = showDevTelemetry,
                             trackedTrainIndex = trackedTrainIndex,
                             showKeyboardHints = false,
@@ -1014,6 +1126,7 @@ private fun PhoneLandscapeRailHudLayout(
                             onFollowTrain = onFollowTrain,
                             onThemePreferenceChange = onThemePreferenceChange,
                             onLowPower3DChange = onLowPower3DChange,
+                            onRenderTierChange = onRenderTierChange,
                             onShowDevTelemetryChange = onShowDevTelemetryChange,
                             onLegacy2DChange = onLegacy2DChange,
                             onTogglePanel = onTogglePanel,
@@ -1068,6 +1181,7 @@ private fun NarrowBottomSheetHudLayout(
     activePanel: HudPanel,
     themePreference: ThemePreference,
     lowPower3D: Boolean,
+    renderTier: RenderTier3D,
     showDevTelemetry: Boolean,
     isFollowingTrain: Boolean,
     trackedTrainIndex: Int?,
@@ -1075,11 +1189,11 @@ private fun NarrowBottomSheetHudLayout(
     onPreset: (CameraPreset3D) -> Unit,
     onTogglePanel: (HudPanel) -> Unit,
     onClosePanel: () -> Unit,
-    onToggleFollow: () -> Unit,
     onFollowTrain: (Int?) -> Unit,
     onStopFollow: () -> Unit,
     onThemePreferenceChange: (ThemePreference) -> Unit,
     onLowPower3DChange: (Boolean) -> Unit,
+    onRenderTierChange: (RenderTier3D) -> Unit,
     onShowDevTelemetryChange: (Boolean) -> Unit,
     onLegacy2DChange: (Boolean) -> Unit,
     onHideHud: () -> Unit,
@@ -1253,6 +1367,7 @@ private fun NarrowBottomSheetHudLayout(
                             preset = preset,
                             themePreference = themePreference,
                             lowPower3D = lowPower3D,
+                            renderTier = renderTier,
                             showDevTelemetry = showDevTelemetry,
                             trackedTrainIndex = trackedTrainIndex,
                             showKeyboardHints = false,
@@ -1260,6 +1375,7 @@ private fun NarrowBottomSheetHudLayout(
                             onFollowTrain = onFollowTrain,
                             onThemePreferenceChange = onThemePreferenceChange,
                             onLowPower3DChange = onLowPower3DChange,
+                            onRenderTierChange = onRenderTierChange,
                             onShowDevTelemetryChange = onShowDevTelemetryChange,
                             onLegacy2DChange = onLegacy2DChange,
                             onTogglePanel = onTogglePanel,
@@ -1279,9 +1395,7 @@ private fun NarrowBottomSheetHudLayout(
 
             PortraitBottomDock(
                 activePanel = activePanel,
-                isFollowingTrain = isFollowingTrain,
                 onTogglePanel = onTogglePanel,
-                onToggleFollow = onToggleFollow,
             )
         }
     }
@@ -1299,6 +1413,14 @@ private fun TrailingToolRail(
         verticalArrangement = Arrangement.spacedBy(4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        AlongHudIconTile(
+            glyph = AlongGlyph.Build,
+            contentDescription = stringResource(R.string.tool_build),
+            circular = true,
+            isActive = activePanel == HudPanel.BUILD,
+            tileSize = 36.dp,
+            onClick = { onTogglePanel(HudPanel.BUILD) },
+        )
         AlongHudIconTile(
             glyph = AlongGlyph.Lines,
             contentDescription = stringResource(R.string.tool_lines),
@@ -1322,14 +1444,6 @@ private fun TrailingToolRail(
             isActive = activePanel == HudPanel.TRAINS,
             tileSize = 36.dp,
             onClick = { onTogglePanel(HudPanel.TRAINS) },
-        )
-        AlongHudIconTile(
-            glyph = AlongGlyph.Camera3D,
-            contentDescription = stringResource(R.string.tool_camera),
-            circular = true,
-            isActive = activePanel == HudPanel.CAMERA,
-            tileSize = 36.dp,
-            onClick = { onTogglePanel(HudPanel.CAMERA) },
         )
         AlongHudIconTile(
             glyph = AlongGlyph.Target,
@@ -1363,13 +1477,13 @@ private fun TabletBottomDock(
     onToggleFollow: () -> Unit,
     onHideHud: () -> Unit,
 ) {
-    val minBtnW = if (compactButtons) 46.dp else 52.dp
+    val minBtnW = if (compactButtons) 42.dp else 50.dp
     AlongFloatingCard(
         modifier = Modifier.wrapContentWidth(),
         contentPadding = PaddingValues(horizontal = 6.dp, vertical = 5.dp),
     ) {
         Row(
-            horizontalArrangement = Arrangement.spacedBy(if (compactButtons) 3.dp else 5.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (compactButtons) 3.dp else 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             DockButton(
@@ -1384,6 +1498,13 @@ private fun TabletBottomDock(
                 label = stringResource(R.string.tool_stations),
                 active = activePanel == HudPanel.STATIONS,
                 onClick = { onTogglePanel(HudPanel.STATIONS) },
+                modifier = Modifier.widthIn(min = minBtnW),
+            )
+            DockButton(
+                glyph = AlongGlyph.Build,
+                label = stringResource(R.string.tool_build),
+                active = activePanel == HudPanel.BUILD,
+                onClick = { onTogglePanel(HudPanel.BUILD) },
                 modifier = Modifier.widthIn(min = minBtnW),
             )
             DockButton(
@@ -1428,9 +1549,7 @@ private fun TabletBottomDock(
 @Composable
 private fun PortraitBottomDock(
     activePanel: HudPanel,
-    isFollowingTrain: Boolean,
     onTogglePanel: (HudPanel) -> Unit,
-    onToggleFollow: () -> Unit,
 ) {
     AlongFloatingCard(
         modifier = Modifier.fillMaxWidth(),
@@ -1456,6 +1575,13 @@ private fun PortraitBottomDock(
                 modifier = Modifier.weight(1f),
             )
             DockButton(
+                glyph = AlongGlyph.Build,
+                label = stringResource(R.string.tool_build),
+                active = activePanel == HudPanel.BUILD,
+                onClick = { onTogglePanel(HudPanel.BUILD) },
+                modifier = Modifier.weight(1f),
+            )
+            DockButton(
                 glyph = AlongGlyph.Train,
                 label = stringResource(R.string.tool_trains),
                 active = activePanel == HudPanel.TRAINS,
@@ -1467,13 +1593,6 @@ private fun PortraitBottomDock(
                 label = stringResource(R.string.tool_camera),
                 active = activePanel == HudPanel.CAMERA,
                 onClick = { onTogglePanel(HudPanel.CAMERA) },
-                modifier = Modifier.weight(1f),
-            )
-            DockButton(
-                glyph = AlongGlyph.Target,
-                label = stringResource(R.string.tool_follow),
-                active = isFollowingTrain,
-                onClick = onToggleFollow,
                 modifier = Modifier.weight(1f),
             )
         }
@@ -1962,6 +2081,7 @@ private fun PanelBody(
     preset: CameraPreset3D,
     themePreference: ThemePreference,
     lowPower3D: Boolean,
+    renderTier: RenderTier3D,
     showDevTelemetry: Boolean,
     trackedTrainIndex: Int?,
     showKeyboardHints: Boolean,
@@ -1969,6 +2089,7 @@ private fun PanelBody(
     onFollowTrain: (Int?) -> Unit,
     onThemePreferenceChange: (ThemePreference) -> Unit,
     onLowPower3DChange: (Boolean) -> Unit,
+    onRenderTierChange: (RenderTier3D) -> Unit,
     onShowDevTelemetryChange: (Boolean) -> Unit,
     onLegacy2DChange: (Boolean) -> Unit,
     onTogglePanel: (HudPanel) -> Unit,
@@ -1991,6 +2112,13 @@ private fun PanelBody(
             onSelectLine = ops.onSelectLine,
             onOpenStation = ops.onOpenStationFromLine,
             onClose = onClose,
+            lineDispatchFlow = ops.lineDispatchFlow,
+            feedbackFlow = ops.actionFeedbackFlow,
+            onSetLineOperating = ops.onSetLineOperating,
+            onAddTrain = ops.onAddTrainToLine,
+            onRemoveTrain = ops.onRemoveTrainFromLine,
+            onSetLineHeadway = ops.onSetLineHeadway,
+            onDismissFeedback = ops.onDismissFeedback,
         )
         HudPanel.STATIONS -> StationPanelLeaf(
             stationDetailFlow = ops.stationDetailFlow,
@@ -2002,6 +2130,16 @@ private fun PanelBody(
             onFocusStation3D = ops.onFocusStation3D,
             onClose = onClose,
         )
+        HudPanel.BUILD -> BuildPanelLeaf(
+            economyFlow = ops.economyFlow,
+            buyableLinesFlow = ops.buyableLinesFlow,
+            linesFlow = ops.linesFlow,
+            feedbackFlow = ops.actionFeedbackFlow,
+            onBuyLine = ops.onBuyCatalogLine,
+            onOpenOwnedLine = ops.onOpenLineFromStation,
+            onDismissFeedback = ops.onDismissFeedback,
+            onClose = onClose,
+        )
         HudPanel.TRAINS -> TrainListPanelLeaf(
             frameFlow = frameFlow,
             followedIndex = if (mode == ViewMode.MAP_3D && preset == CameraPreset3D.LIVE_TRAIN) trackedTrainIndex else null,
@@ -2011,18 +2149,29 @@ private fun PanelBody(
         HudPanel.FINANCE -> FinancePanelLeaf(
             economyFlow = ops.economyFlow,
             onOpenLines = { onTogglePanel(HudPanel.LINES) },
+            onOpenBuild = { onTogglePanel(HudPanel.BUILD) },
             onClose = onClose,
         )
-        HudPanel.SETTINGS -> SettingsPanelContent(
+        HudPanel.SETTINGS -> SettingsSavesPanelContent(
             themePreference = themePreference,
-            lowPower3D = lowPower3D,
+            renderTier = renderTier,
             showDevTelemetry = showDevTelemetry,
             legacy2DEnabled = mode == ViewMode.MAP_2D,
             showKeyboardHints = showKeyboardHints,
+            saveSlotsFlow = ops.saveSlotsFlow,
+            feedbackFlow = ops.actionFeedbackFlow,
+            initialTab = ops.settingsInitialTab,
+            currentDayProvider = { ((frameFlow.value?.seconds ?: 0L) / 86_400L + 1L).toInt().coerceAtLeast(1) },
             onThemePreferenceChange = onThemePreferenceChange,
-            onLowPower3DChange = onLowPower3DChange,
+            onRenderTierChange = onRenderTierChange,
             onShowDevTelemetryChange = onShowDevTelemetryChange,
             onLegacy2DChange = onLegacy2DChange,
+            onSaveCurrentGame = ops.onSaveCurrentGame,
+            onLoadSaveSlot = ops.onLoadSaveSlot,
+            onDeleteSaveSlot = ops.onDeleteSaveSlot,
+            onStartFreshDemo = ops.onStartFreshDemo,
+            onStartTaiwanNewGame = ops.onStartTaiwanNewGame,
+            onDismissFeedback = ops.onDismissFeedback,
             onClose = onClose,
         )
         HudPanel.NONE -> Unit
@@ -2270,218 +2419,6 @@ private fun TrainListPanelLeaf(
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun SettingsPanelContent(
-    themePreference: ThemePreference,
-    lowPower3D: Boolean,
-    showDevTelemetry: Boolean,
-    legacy2DEnabled: Boolean,
-    showKeyboardHints: Boolean,
-    onThemePreferenceChange: (ThemePreference) -> Unit,
-    onLowPower3DChange: (Boolean) -> Unit,
-    onShowDevTelemetryChange: (Boolean) -> Unit,
-    onLegacy2DChange: (Boolean) -> Unit,
-    onClose: () -> Unit,
-) {
-    val c = AlongTheme.colors
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        PanelHeader(
-            glyph = AlongGlyph.Settings,
-            title = stringResource(R.string.panel_settings_title),
-            subtitle = stringResource(R.string.panel_settings_subtitle),
-            onClose = onClose,
-        )
-
-        Text(
-            text = stringResource(R.string.settings_theme_heading),
-            color = c.textSecondary,
-            style = AlongTheme.typography.cardTitle.copy(fontSize = 12.sp),
-        )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            ThemeOptionTile(
-                title = stringResource(R.string.theme_system),
-                subtitle = stringResource(R.string.theme_system_sub),
-                swatchBg = Color(0xFFEEF1F6),
-                swatchSplitRight = Color(0xFF111F2C),
-                swatchAccent = Color(0xFF0D766A),
-                selected = themePreference == ThemePreference.SYSTEM,
-                onClick = { onThemePreferenceChange(ThemePreference.SYSTEM) },
-                modifier = Modifier.weight(1f),
-            )
-            ThemeOptionTile(
-                title = stringResource(R.string.theme_light),
-                subtitle = stringResource(R.string.theme_light_sub),
-                swatchBg = Color(0xFFEEF1F6),
-                swatchSplitRight = null,
-                swatchAccent = Color(0xFF0D766A),
-                selected = themePreference == ThemePreference.LIGHT,
-                onClick = { onThemePreferenceChange(ThemePreference.LIGHT) },
-                modifier = Modifier.weight(1f),
-            )
-            ThemeOptionTile(
-                title = stringResource(R.string.theme_dark),
-                subtitle = stringResource(R.string.theme_dark_sub),
-                swatchBg = Color(0xFF111F2C),
-                swatchSplitRight = null,
-                swatchAccent = Color(0xFF38C6B4),
-                selected = themePreference == ThemePreference.DARK,
-                onClick = { onThemePreferenceChange(ThemePreference.DARK) },
-                modifier = Modifier.weight(1f),
-            )
-        }
-
-        Text(
-            text = stringResource(R.string.settings_graphics_heading),
-            color = c.textSecondary,
-            style = AlongTheme.typography.cardTitle.copy(fontSize = 12.sp),
-        )
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(c.surfaceInset, RoundedCornerShape(12.dp))
-                .border(1.dp, c.divider, RoundedCornerShape(12.dp))
-                .padding(horizontal = 10.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            SettingsSwitchRow(
-                title = stringResource(R.string.setting_low_power_title),
-                subtitle = stringResource(R.string.setting_low_power_sub),
-                pillText = if (lowPower3D) stringResource(R.string.toggle_on) else stringResource(R.string.toggle_off),
-                isOn = lowPower3D,
-                onToggle = { onLowPower3DChange(!lowPower3D) },
-            )
-            Box(Modifier.fillMaxWidth().height(1.dp).background(c.divider))
-            SettingsSwitchRow(
-                title = stringResource(R.string.setting_telemetry_title),
-                subtitle = stringResource(R.string.setting_telemetry_sub),
-                pillText = if (showDevTelemetry) stringResource(R.string.toggle_on) else stringResource(R.string.toggle_off),
-                isOn = showDevTelemetry,
-                onToggle = { onShowDevTelemetryChange(!showDevTelemetry) },
-            )
-            Box(Modifier.fillMaxWidth().height(1.dp).background(c.divider))
-            SettingsSwitchRow(
-                title = stringResource(R.string.setting_legacy_2d_title),
-                subtitle = stringResource(R.string.setting_legacy_2d_sub),
-                pillText = if (legacy2DEnabled) stringResource(R.string.mode_2d) else stringResource(R.string.mode_3d),
-                isOn = legacy2DEnabled,
-                onToggle = { onLegacy2DChange(!legacy2DEnabled) },
-            )
-        }
-
-        if (showKeyboardHints) {
-            Text(
-                text = stringResource(R.string.input_shortcuts_hint),
-                color = c.textTertiary,
-                style = AlongTheme.typography.microLabel,
-            )
-        }
-
-        AlongActionButton(
-            text = stringResource(R.string.action_close),
-            style = CtaStyle.TEAL,
-            leadingGlyph = AlongGlyph.Check,
-            onClick = onClose,
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
-}
-
-@Composable
-private fun ThemeOptionTile(
-    title: String,
-    subtitle: String,
-    swatchBg: Color,
-    swatchSplitRight: Color?,
-    swatchAccent: Color,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val c = AlongTheme.colors
-    val interactionSource = remember { MutableInteractionSource() }
-    val hovered by interactionSource.collectIsHoveredAsState()
-    val shape = RoundedCornerShape(10.dp)
-    Surface(
-        modifier = modifier
-            .clip(shape)
-            .alongPointerHover(interactionSource)
-            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick),
-        shape = shape,
-        color = when {
-            selected -> c.surfaceChip
-            hovered -> c.accentTeal.copy(alpha = 0.08f).compositeOver(c.surfaceInset)
-            else -> c.surfaceInset
-        },
-        border = BorderStroke(
-            if (selected || hovered) 1.5.dp else 1.dp,
-            when {
-                selected -> c.accentTeal
-                hovered -> c.accentTeal.copy(alpha = 0.65f)
-                else -> c.divider
-            },
-        ),
-    ) {
-        Column(
-            modifier = Modifier.padding(8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(width = 32.dp, height = 16.dp)
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(swatchBg, RoundedCornerShape(4.dp))
-                        .border(1.dp, c.borderStrong, RoundedCornerShape(4.dp)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (swatchSplitRight != null) {
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.CenterEnd)
-                                .fillMaxHeight()
-                                .fillMaxWidth(0.5f)
-                                .background(swatchSplitRight),
-                        )
-                    }
-                    Box(Modifier.size(width = 14.dp, height = 4.dp).background(swatchAccent, RoundedCornerShape(2.dp)))
-                }
-                if (selected) {
-                    Box(
-                        modifier = Modifier
-                            .size(14.dp)
-                            .clip(CircleShape)
-                            .background(c.accentTeal, CircleShape),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        AlongGlyphIcon(glyph = AlongGlyph.Check, tint = c.onAccentTeal, size = 9.dp)
-                    }
-                }
-            }
-            Text(
-                text = title,
-                color = c.textPrimary,
-                style = AlongTheme.typography.chipLabel.copy(fontWeight = FontWeight.Bold),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = subtitle,
-                color = c.textTertiary,
-                style = AlongTheme.typography.microLabel.copy(fontSize = 9.sp, lineHeight = 11.sp),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
         }
     }
 }
