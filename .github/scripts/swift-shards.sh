@@ -1904,6 +1904,10 @@ relevant_paths() {
       # The package's tests read the app's bundled data (the real-world
       # grids, the railways and their timetables, the licences).
       RailwayGameApp/Resources/*) echo true; return ;;
+      # The app's own code, shaders and project (decision 1269): source scans
+      # among the GamePresentation tests read them as text; the plan says
+      # which (none when no test does).
+      RailwayGameApp/*) echo true; return ;;
       .github/workflows/ci.yml | .github/scripts/swift-shards.sh | .github/scripts/swift-shards-selftest.sh) echo true; return ;;
       # A tool's file a test reads (the tourism catalogue, the railways'
       # OSM exceptions).
@@ -1989,10 +1993,15 @@ push_base() {
 #                 GameCore test can see GamePresentation.
 #   fixtures      the test classes that read GoldenScenarios/, SaveFixtures/
 #                 or ReplayFixtures/ (fixture_readers), for a change there.
+#                 A file of the app outside RailwayGameApp/Resources (its
+#                 Swift code, the Metal shaders, the Xcode project;
+#                 decision 1269) selects only the GamePresentation test
+#                 classes that read it as text (app_plans).
 #   tests-only    the XCTestCase classes a changed GameCore test file
 #                 declares, when no other test file uses it.
-#   none          nothing the package builds or tests (the app's code, docs,
-#                 tools, other workflows): the Swift jobs are skipped.
+#   none          nothing the package builds or tests (docs, tools, other
+#                 workflows, an app file no test reads): the Swift jobs are
+#                 skipped.
 #
 # A pull request's tier is its largest file's. Below full, the tests of every
 # file are run together (the union), so a pull request that changes
@@ -2291,6 +2300,11 @@ path_plan() {
       else
         echo "presentation GamePresentationTests.*"
       fi ;;
+    RailwayGameApp/*)
+      # The app's code, shaders and project (decision 1269): the test
+      # classes that read it as text, as app_plans found them; every
+      # GamePresentation test when that could not be worked out.
+      echo "${APP_PLANS[$path]:-presentation GamePresentationTests.*}" ;;
     GoldenScenarios/* | SaveFixtures/* | ReplayFixtures/*)
       dir="${path%%/*}"
       if [[ -z "${FIXTURE_PLANS[$dir]:-}" ]]; then
@@ -2332,11 +2346,34 @@ path_plan() {
 #   parts=<how many jobs share it (SELECTED_PART)>
 # with one line per file on stderr: its tier and why.
 declare -A FIXTURE_PLANS=()
+declare -A APP_PLANS=()
+# The plans of the app's own files on stdin (decision 1269; #3276 changed
+# only RailwayGameApp/Views and skipped every Linux test, and main turned red
+# on two source scans): affected-tests.py --app-plans reads the test files
+# once for all of them, the same way it finds a narrowed pull request's path
+# readers. Leaves APP_PLANS empty when it fails, so path_plan falls back to
+# every GamePresentation test.
+app_plans() {
+  local out path line
+  out="$(python3 -I "$(dirname "${BASH_SOURCE[0]}")/affected-tests.py" --app-plans)" || {
+    echo "::warning::Could not find the tests that read the app's files; every GamePresentation test runs for them." >&2
+    return 0
+  }
+  while IFS=$'\t' read -r path line; do
+    if [[ -n "$path" && "$line" =~ ^(none|full|presentation\ [A-Za-z0-9_.*\ ]+)$ ]]; then
+      APP_PLANS["$path"]="$line"
+    fi
+  done <<<"$out"
+}
+
 PRESENTATION_PARTS=12
 pr_plan() {
-  local path line tier rank best=0 tests="" edited="" plans
+  local path line tier rank best=0 tests="" edited="" plans files app
   code_cache
   plans="$WORK/plans.txt"
+  files="$(cat)"
+  app="$(grep -E '^RailwayGameApp/' <<<"$files" | grep -v -E '^RailwayGameApp/Resources/' || true)"
+  [[ -z "$app" ]] || app_plans <<<"$app"
   while IFS= read -r path; do
     [[ -n "$path" ]] || continue
     path_plan "$path" >"$plans"
@@ -2347,7 +2384,7 @@ pr_plan() {
     [[ "$rank" -le "$best" ]] || best="$rank"
     [[ "$line" != *" "* ]] || tests+=" ${line#* }"
     [[ "$tier" != tests-only ]] || edited+=" ${line#* }"
-  done
+  done <<<"$files"
   tier="${TIERS[$best]}"
   local parts=1
   if [[ "$tier" == full || "$tier" == none ]]; then

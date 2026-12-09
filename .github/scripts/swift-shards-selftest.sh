@@ -506,7 +506,9 @@ relevant() { printf '%s\n' "$@" | "$script" relevant; }
 for path in Package.swift Sources/GameCore/World/GameWorld.swift Tests/GameCoreTests/X.swift \
   GoldenScenarios/line-dispatch.json SaveFixtures/v1-demo-90-minutes.json ReplayFixtures/kernel.json .github/workflows/ci.yml .github/scripts/swift-shards.sh \
   .github/scripts/swift-shards-selftest.sh RailwayGameApp/Resources/RealWorld/taiwan_places.json \
-  RailwayGameApp/Resources/RealRailways/tra_pingxi_runs.json; do
+  RailwayGameApp/Resources/RealRailways/tra_pingxi_runs.json RailwayGameApp/Views/MapView.swift \
+  RailwayGameApp/Views/Map3D/Map3DShaders.metal RailwayGameApp/App/GameAudio.swift \
+  RailwayGameApp/RailwayGame.xcodeproj/project.pbxproj; do
   if [[ "$(relevant docs/ROADMAP.md "$path")" == true ]]; then
     echo "ok   pass  $path is relevant"
   else
@@ -514,7 +516,7 @@ for path in Package.swift Sources/GameCore/World/GameWorld.swift Tests/GameCoreT
     failures=$((failures + 1))
   fi
 done
-for path in README.md docs/ROADMAP.md CLAUDE.md RailwayGameApp/Views/MapView.swift \
+for path in README.md docs/ROADMAP.md CLAUDE.md \
   .github/workflows/testflight.yml .github/scripts/testflight-archive.sh .github/workflows/ios-build.yml; do
   if [[ "$(relevant "$path")" == false ]]; then
     echo "ok   pass  $path is not relevant"
@@ -828,13 +830,77 @@ expect_plan full "" "a file of two campaigns, which one job cannot hold" Tests/G
 expect_plan tests-only DeadlockPropertyTests "another campaign file" Tests/GameCoreTests/DeadlockPropertyTests.swift
 expect_plan full "" "two campaign files" Tests/GameCoreTests/ServiceRepeatingPropertyTests.swift Tests/GameCoreTests/DeadlockPropertyTests.swift
 expect_plan full "" "a campaign file beside GamePresentation" Tests/GameCoreTests/ServiceRepeatingPropertyTests.swift "${pr414[@]}"
+# Decision 1269: a file of the app outside its bundled data (its Swift code,
+# the Metal shaders, the Xcode project) runs the GamePresentation tests that
+# read it as text, by its path, a folder above it, the start of an
+# interpolated path, or the end of its path from the file name on; none when
+# no test reads it; full when a GameCore test does. #3276 changed only
+# RailwayGameApp/Views, ran no Linux test, and main turned red on two source
+# scans.
+cat >"$tree/Tests/GamePresentationTests/ViewsScanTests.swift" <<'SWIFT'
+import XCTest
+
+final class ViewsScanTests: XCTestCase {
+    func testEveryView() { _ = URL(fileURLWithPath: #filePath).appendingPathComponent("RailwayGameApp/Views") }
+}
+SWIFT
+cat >"$tree/Tests/GamePresentationTests/ShaderScanTests.swift" <<'SWIFT'
+import XCTest
+
+final class ShaderScanTests: XCTestCase {
+    func testTheShaders() { _ = Map3DSources.file("Map3DShaders.metal") }
+}
+SWIFT
+cat >"$tree/Tests/GamePresentationTests/SpeakerScanTests.swift" <<'SWIFT'
+import XCTest
+
+final class SpeakerScanTests: XCTestCase {
+    func testTheSpeaker() { _ = AppSources.root.appendingPathComponent("App/Speaker.swift") }
+}
+SWIFT
+cat >"$tree/Tests/GamePresentationTests/ProjectScanTests.swift" <<'SWIFT'
+import XCTest
+
+final class ProjectScanTests: XCTestCase {
+    func testBundled() { _ = "RailwayGameApp/RailwayGame.xcodeproj/project.pbxproj" }
+}
+SWIFT
+cat >"$tree/Tests/GamePresentationTests/PackScanTests.swift" <<'SWIFT'
+import XCTest
+
+final class PackScanTests: XCTestCase {
+    func testEveryPack(part: String) { _ = "RailwayGameApp/AssetPacks/\(part).json" }
+}
+SWIFT
+cat >"$tree/Tests/GameCoreTests/PlistScanTests.swift" <<'SWIFT'
+import XCTest
+
+final class PlistScanTests: XCTestCase {
+    func testTheVersion() { _ = "RailwayGameApp/Info.plist" }
+}
+SWIFT
+expect_plan presentation ViewsScanTests "an app view only (#3276)" RailwayGameApp/Views/MapView.swift
+expect_plan presentation "ShaderScanTests ViewsScanTests" "the Metal shaders only" RailwayGameApp/Views/Map3D/Map3DShaders.metal
+expect_plan presentation SpeakerScanTests "an app file a test names from its folder" RailwayGameApp/App/Speaker.swift
+expect_plan presentation ProjectScanTests "the Xcode project only" RailwayGameApp/RailwayGame.xcodeproj/project.pbxproj
+expect_plan presentation PackScanTests "an app file a test reads through an interpolated path" RailwayGameApp/AssetPacks/kansai.json
+expect_plan none "" "an app file no test reads" RailwayGameApp/App/GameAudio.swift
+expect_plan none "" "unrelated docs" docs/foo.md
+expect_plan presentation "ShaderScanTests SpeakerScanTests ViewsScanTests" "app files and docs together" \
+  RailwayGameApp/Views/MapView.swift RailwayGameApp/Views/Map3D/Map3DShaders.metal RailwayGameApp/App/Speaker.swift docs/foo.md
+expect_plan presentation "$present ViewsScanTests" "an app view beside GamePresentation" RailwayGameApp/Views/MapView.swift "${pr414[@]}"
+expect_plan full "" "an app file a GameCore test reads" RailwayGameApp/Info.plist
+# Gone again: the bundled data's rule (any GameCore test naming the app is
+# full) would otherwise move every later Resources case.
+rm "$tree/Tests/GameCoreTests/PlistScanTests.swift"
 # Every path `relevant` counts runs some tests, and none it does not count does.
 for path in Package.swift Sources/GameCore/World/GameWorld.swift Tests/GameCoreTests/FreightTests.swift \
   GoldenScenarios/line-dispatch.json SaveFixtures/v1-demo-90-minutes.json ReplayFixtures/kernel.json .github/workflows/ci.yml \
   .github/scripts/swift-shards-selftest.sh RailwayGameApp/Resources/RealWorld/taiwan_places.json \
   Sources/GamePresentation/GameSession.swift Sources/Map3DMeshData/Map3DFukuokaDomeMesh.swift \
   Tests/GamePresentationTests/FinanceHistoryTests.swift \
-  tools/tourism-spots/taiwan_attractions.json; do
+  tools/tourism-spots/taiwan_attractions.json RailwayGameApp/Views/MapView.swift \
+  RailwayGameApp/Views/Map3D/Map3DShaders.metal RailwayGameApp/RailwayGame.xcodeproj/project.pbxproj; do
   tier="$(cd "$tree" && echo "$path" | "$script" plan 2>/dev/null | sed -n 's/^tier=//p')"
   if [[ "$(relevant "$path")" == true && -n "$tier" && "$tier" != none ]]; then
     echo "ok   pass  plan: $path is tested ($tier)"
@@ -947,6 +1013,14 @@ expect_decision true full full "a pull request labelled full-ci with only docs" 
 expect_decision true presentation 'GamePresentationTests' "a label that only looks like full-ci" EVENT=pull_request LISTED=true \
   LABELS="no-full-ci full-cid" -- "${pr414[@]}"
 expect_decision false none none "a pull request of docs skips" EVENT=pull_request LISTED=true -- docs/ROADMAP.md README.md
+# Decision 1269: a pull request or push of the app's code alone runs the
+# source scans that read it, in one job; an app file nothing reads skips.
+expect_decision true presentation '{"include":[{"shard":"selected","tests":"ViewsScanTests","part":"1/1"}]}' \
+  "a pull request of an app view only runs the tests that read it (#3276)" EVENT=pull_request LISTED=true -- RailwayGameApp/Views/MapView.swift
+expect_decision true presentation '{"include":[{"shard":"selected","tests":"ShaderScanTests ViewsScanTests","part":"1/1"}]}' \
+  "a push to main of the Metal shaders only" EVENT=push LISTED=true -- RailwayGameApp/Views/Map3D/Map3DShaders.metal
+expect_decision false none none "a pull request of an app file nothing reads skips" EVENT=pull_request LISTED=true -- \
+  RailwayGameApp/App/GameAudio.swift docs/foo.md
 expect_decision true full full "a pull request whose files could not be listed" EVENT=pull_request LISTED=false --
 
 # Decision 1017: a pull request that changes only the release notes (the
