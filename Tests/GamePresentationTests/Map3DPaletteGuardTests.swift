@@ -240,5 +240,6 @@ final class Map3DPaletteGuardTests: XCTestCase {
         XCTAssertNotEqual(Map3DScene.Builder.walkwayGreen, Map3DProp.greens[1])
         XCTAssertEqual(Map3DScene.Builder.Airfield.terminalRoof, Map3DColor.rgb(0x6F86A6))
         XCTAssertNotEqual(Map3DScene.Builder.Airfield.terminalRoof, Map3DPalette.paneSky)
+        XCTAssertEqual(Map3DPalette.hankyuMaroon, Map3DColor.rgb(0x561A29))
     }
 }
