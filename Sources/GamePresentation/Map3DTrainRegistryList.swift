@@ -44,5 +44,8 @@ extension Map3DTrainRegistry {
         Map3DKyushu883.registration,
         Map3DKyushuKiha185.registration,
         Map3DKyushuKiha200.registration,
+        Map3DJRWest223.registration,
+        Map3DHankyu2300.registration,
+        Map3DOsakaMetro30000.registration,
     ]
 }

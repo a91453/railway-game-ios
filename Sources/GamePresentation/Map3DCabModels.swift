@@ -552,6 +552,7 @@ public enum Map3DCabModels {
              "circular610", "taichunggreen", "danhailrt", "ankenglrt", "kaohsiung",
              "klrtcaf", "klrtcitadis", "redcommuter",
              "emu500", "emu700", "emu800", "emu900", "keikyunew1000", "kyushu815",
+             "jrwest223", "hankyu2300", "osakametro30000",
              "mtrurbanline", "mtrtuenmaline", "mtreastrailline", "mtrtungchung",
              "fukuokaairportline", "fukuokakaizukaline", "fukuokananakumaline":
             return .slim

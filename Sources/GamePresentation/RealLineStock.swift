@@ -127,6 +127,10 @@ public enum RealLineStock {
         // Decision 1164: the Hohi Line's local railcars.
         case Map3DKyushuKiha200.key: language.text("KiHa 200 series", "キハ200 系")
         case Map3DKyushuKiha200.key220: language.text("KiHa 220", "キハ220 形")
+        // Decision 1274: Kansai's three lines' trains.
+        case Map3DJRWest223.key: language.text("Series 223-2000", "223 系 2000 番台")
+        case Map3DHankyu2300.key: language.text("Hankyu Series 2300", "阪急 2300 系")
+        case Map3DOsakaMetro30000.key: language.text("Series 30000", "30000 系")
         // Decision 1041 (continued): the Kumamoto City Tram's.
         case Map3DKumamotoTram.key: language.text("Kumamoto low-floor tram", "熊本市電低地板電車")
         // Decision 1116: the Nagasaki trams' three types.

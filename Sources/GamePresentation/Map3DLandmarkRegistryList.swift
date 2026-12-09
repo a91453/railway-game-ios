@@ -207,5 +207,11 @@ extension Map3DLandmarkRegistry {
         Map3DMiyazakiStation.registration,
         Map3DBeppuStation.registration,
         Map3DSaseboStation.registration,
+        Map3DOsakaCastleKeep.registration,
+        Map3DOsakaTsutenkaku.registration,
+        Map3DKyotoTower.registration,
+        Map3DKyotoKiyomizuDera.registration,
+        Map3DKyotoFushimiInari.registration,
+        Map3DKobePortTower.registration,
     ]
 }
