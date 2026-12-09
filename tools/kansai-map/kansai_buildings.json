@@ -1,0 +1,46 @@
+{
+ "decision": 1262,
+ "extract": {
+  "file": "kansai-map.pbf",
+  "sha256": "740bf5f5fe57e6a13be3ecc51e2aa5cd3a63e75809b9fb3d13882e03a3ff53a4",
+  "from": "https://osmtoday.com/asia/japan/kansai.pbf and chubu.pbf (osmium merge), cut with osmium extract -b 134.96,34.11,136.5,35.84 -s smart",
+  "licence": "ODbL 1.0, © OpenStreetMap contributors",
+  "newestBuildingEdit": "2026-12-08T23:58:10Z",
+  "buildingsRead": 4439268
+ },
+ "buildings": 3875333,
+ "leftOut": {
+  "small": 563800
+ },
+ "tiles": 22415,
+ "storeysFrom": {
+  "guess": 3317033,
+  "tags": 558435
+ },
+ "uses": {
+  "agricultural": 4514,
+  "civic": 7558,
+  "commercial": 37699,
+  "education": 8706,
+  "entertainment": 305,
+  "industrial": 20316,
+  "medical": 991,
+  "none": 3300472,
+  "outbuilding": 3110,
+  "religious": 3933,
+  "residential": 485848,
+  "service": 197,
+  "transportation": 1819
+ },
+ "storeys": {
+  "median": 2,
+  "tallest": 93,
+  "of1": 243379,
+  "of2": 1810841,
+  "of3to5": 1750313,
+  "of6andMore": 70935
+ },
+ "rawBytes": 61048628,
+ "archiveBytes": 45809519,
+ "sha256": "0999e8836aba22ecfa24c493b81a228e5c63e49b2bc286d3f875604b172e6a26"
+}

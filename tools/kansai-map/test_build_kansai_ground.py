@@ -123,6 +123,41 @@ class StepTests(unittest.TestCase):
             f.write(b"abc")
         self.assertEqual(bg.sha256(path), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
 
+    def test_step_people_retargets_census_record_and_restores_it(self):
+        import japan_census_grid
+        original = japan_census_grid.RECORD
+        seen = []
+
+        def fake_main(argv):
+            seen.append((argv[0], japan_census_grid.RECORD))
+            if argv[0] == "build":
+                with open(japan_census_grid.RECORD, "w", encoding="utf-8") as f:
+                    json.dump({"residents": 123}, f)
+
+        record = os.path.join(self.work, "sources.json")
+        with mock.patch.object(bg, "RECORD", record), mock.patch.object(japan_census_grid, "main", side_effect=fake_main):
+            bg.step_people(self.work, os.path.join(self.work, "pack"))
+        self.assertEqual(japan_census_grid.RECORD, original)
+        expected_record = os.path.join(self.work, "estat", "japan_sources.json")
+        self.assertEqual(seen, [("fetch", expected_record), ("build", expected_record)])
+        with open(record, encoding="utf-8") as f:
+            sources = json.load(f)
+        self.assertEqual(sources["inputs"]["e-Stat census"], {"residents": 123})
+
+    def test_retarget_points_ground_tools_at_kansai(self):
+        try:
+            ground, rail, split = bg.retarget()
+        except (ImportError, ModuleNotFoundError) as error:
+            self.skipTest(str(error))
+        self.assertEqual(ground.TITLE, "Kansai")
+        self.assertEqual(ground.CHECKS, bg.CHECKS)
+        self.assertEqual(ground.BOX, bg.box())
+        self.assertEqual(ground.GRID_CORNER, bg.grid_corner())
+        self.assertEqual(ground.RECORD, bg.RECORD)
+        self.assertNotEqual(ground.DOWNLOADED, "2026-12-03")
+        self.assertEqual(rail.EXTENT, bg.extent())
+        self.assertEqual(split.PARTS, bg.parts())
+
 
 class PlanTests(unittest.TestCase):
     def test_the_plan_touches_nothing(self):
@@ -138,6 +173,7 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertIn("The map: N35.8 S34.15 W135.0 E136.46", done.stdout)
         self.assertIn("kansai-wakayama (和歌山県)", done.stdout)
+        self.assertIn("shapely ", done.stdout)
         for step in bg.STEPS:
             self.assertIn(f"  {step}: ", done.stdout)
         self.assertFalse(os.path.exists(work))

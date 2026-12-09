@@ -116,7 +116,7 @@ python3 -I tools/kansai-map/kansai_contracts.py                                 
 | 工具 | 做什麼 | 需要 |
 |---|---|---|
 | `extract_kansai_runs.py` | 把 `staged/` 五個系統併成一個地圖包：各系統的 `<系統>.json` 原樣，`track_lines.geojson`、`track_stations.geojson`、`station_names.json`、`rail_structures.json` 照 `kansai_lines.json` 的順序接起來；每條線一天的班次 `<系統>_times.json`；收購用的 `metro_runs.json`（共用 `tools/real-timetables/extract_metro_runs.py`）；`pack.json` | 只用標準庫 |
-| `build_kansai_ground.py` | 地面：底圖、建物、人口、水域、地形、高度、不可建地、機場（關西、伊丹、神戶、八尾），照 `kansai_packs.json` 切成大阪府的底包與五個府縣包。共用 `tools/overseas-map/`、`tools/census-grid/`、`tools/fukuoka-map/` 的工具；`plan` 先印出要讀、要抓、要寫什麼。地名（`place_names.json`）與道路層級（`road_levels.dat`）之後另做。**這一步只在雲端跑過 `plan`，其餘各步還沒有實際跑過** | `osmium`、`numpy`、`pillow`、`imagecodecs`、`osmium-tool`（`osmium` 指令） |
+| `build_kansai_ground.py` | 地面：底圖、建物、人口、水域、地形、高度、不可建地、機場（關西、伊丹、神戶；八尾無 IATA 碼僅入不可建地），照 `kansai_packs.json` 切成大阪府的底包與五個府縣包。共用 `tools/overseas-map/`、`tools/census-grid/`、`tools/fukuoka-map/` 的工具；`plan` 先印出要讀、要抓、要寫什麼。地名（`place_names.json`）與道路層級（`road_levels.dat`）之後另做。**決策 1271 已首次完整實跑九步並交付 6 個府縣包** | `osmium`、`numpy`、`pillow`、`imagecodecs`、`shapely`、`osmium-tool`（`osmium` 指令） |
 
 兩件和決策 1257 不同的事：
 
