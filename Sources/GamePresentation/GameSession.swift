@@ -130,6 +130,12 @@ public final class GameSession {
     /// Decision 471: the followed train's trip progress, in thousandths
     /// (``FollowBarFacts/progress(of:)``), apart from ``followBar``.
     public internal(set) var followProgress: Double = 0
+    /// Decision 1260: the stop the followed train runs to and the minutes
+    /// to it (``FollowBarFacts/nextStopText(of:in:)``), `nil` at the last
+    /// stop, on no trip or following no train. Apart from ``followBar``,
+    /// as the progress is: at the higher speeds the minutes change at
+    /// every tick, and only the bar's line for it looks again.
+    public internal(set) var followNextStop: String?
     /// Decision 377: the game hour the station master's corner last looked
     /// at (``stationMasterRefreshKey``), changed only when a new hour
     /// begins, so the corner is not told to look again at every tick.

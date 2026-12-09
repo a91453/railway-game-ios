@@ -31,7 +31,8 @@ final class WindowLayoutTests: XCTestCase {
     /// folded (`466×678`) ↔ unfolded (`669×951` / `951×669`, `regular ×
     /// regular`) transitions while keeping large landscape phones (`regular
     /// × compact`, e.g. Pro Max) `.narrow`, and degrading portrait side
-    /// panels below 700 pt to a bottom drawer so the map is never squeezed.
+    /// panels below 680 pt (decision 1260; 700 before) to a bottom drawer
+    /// so the map is never squeezed.
     func testIPhoneDuoSizeClassesAndBottomDrawerDegradation() throws {
         // Folded iPhone Duo cover portrait (466×678, compact × regular)
         XCTAssertEqual(WindowLayout(compactWidth: true, compactHeight: false), .narrow)
@@ -58,7 +59,7 @@ final class WindowLayoutTests: XCTestCase {
         XCTAssertTrue(StartMenuPlacement.centres(in: duoPortrait))
         XCTAssertEqual(SheetHeight.offered(in: duoPortrait), [.full])
         XCTAssertEqual(SidePanelWidth.placement(screenWidth: 669, compactHeight: false), .bottomDrawer,
-                       "portrait < 700 pt degrades side panels to a bottom drawer")
+                       "portrait < 680 pt degrades side panels to a bottom drawer")
         XCTAssertEqual(SidePanelWidth.bottomDrawerWidth(screenWidth: 669, margin: 10), 560)
         XCTAssertEqual(SidePanelWidth.bottomDrawerHeight(availableHeight: 780, expanded: false), 359)
         XCTAssertEqual(SidePanelWidth.bottomDrawerHeight(availableHeight: 780, expanded: true), 562)
@@ -67,12 +68,15 @@ final class WindowLayoutTests: XCTestCase {
         let duoLandscape = WindowLayout(compactWidth: false, compactHeight: false)
         XCTAssertEqual(duoLandscape, .wide)
         XCTAssertEqual(SidePanelWidth.placement(screenWidth: 951, compactHeight: false), .trailing,
-                       "width >= 700 pt keeps the wide trailing sidebar")
-        XCTAssertEqual(SidePanelWidth.panel(screenWidth: 951, compactHeight: false), 420)
+                       "width >= 680 pt keeps the wide trailing sidebar")
+        // Decision 1260: at most 380 points and 45 % of the width.
+        XCTAssertEqual(SidePanelWidth.panel(screenWidth: 951, compactHeight: false), 380)
         XCTAssertEqual(SidePanelWidth.card(screenWidth: 951, compactHeight: false), 340)
 
-        // Boundary at 700 pt and iPad Split View / Slide Over narrow windows
-        XCTAssertEqual(SidePanelWidth.placement(screenWidth: 699, compactHeight: false), .bottomDrawer)
+        // Boundary at 680 pt (decision 1260, the Android app's; 700
+        // before) and iPad Split View / Slide Over narrow windows
+        XCTAssertEqual(SidePanelWidth.placement(screenWidth: 679, compactHeight: false), .bottomDrawer)
+        XCTAssertEqual(SidePanelWidth.placement(screenWidth: 680, compactHeight: false), .trailing)
         XCTAssertEqual(SidePanelWidth.placement(screenWidth: 700, compactHeight: false), .trailing)
         XCTAssertEqual(SidePanelWidth.placement(screenWidth: 320, compactHeight: false), .bottomDrawer)
         XCTAssertEqual(SidePanelWidth.placement(screenWidth: 507, compactHeight: false), .bottomDrawer)
@@ -81,8 +85,10 @@ final class WindowLayoutTests: XCTestCase {
 
         // On unfolded iPhone Duo portrait (669×951) with a bottom drawer, the
         // map keeps 577 pt clear width instead of being squeezed to 167 pt
-        // by a 420 pt trailing sidebar. Compare against unfolded landscape
-        // (951×669) where a 420 pt trailing sidebar still keeps 449 pt clear.
+        // by a 420 pt trailing sidebar (a panel's width before decision
+        // 1260). Compare against unfolded landscape (951×669) where a
+        // 420 pt trailing sidebar still keeps 449 pt clear (the panel is
+        // 380 pt since decision 1260, which keeps more).
         let (session, region) = try lessonRegion()
         let duoPortraitCamera = PlanCamera(
             bounds: session.world.bounds,

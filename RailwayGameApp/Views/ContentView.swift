@@ -786,10 +786,14 @@ struct ContentView: View {
             let margin = Self.margin
             // Decision 106, later: narrower on a phone on its side, so the
             // map keeps about two thirds of the screen.
-            // Decision 1194: portrait windows narrower than 700 pt
-            // (unfolded iPhone Duo 669×951, folded cover 466×678, narrow
-            // iPad Split View) automatically degrade trailing panels and the
-            // details card to a bottom drawer so the map keeps full width.
+            // Decision 1194: portrait windows narrower than 680 pt (700
+            // before decision 1260; unfolded iPhone Duo 669×951, folded
+            // cover 466×678, narrow iPad Split View) automatically degrade
+            // trailing panels and the details card to a bottom drawer so
+            // the map keeps full width.
+            // Decision 1260: from 680 pt a panel beside the map is at most
+            // 380 pt and 45 % of the width (``SidePanelWidth``), so the map
+            // keeps more than half of an iPad's screen.
             let compactHeight = verticalSizeClass == .compact
             let panelPlacement = SidePanelWidth.placement(screenWidth: Double(hudSize.width), compactHeight: compactHeight)
             let isBottomDrawer = panelPlacement == .bottomDrawer
@@ -879,7 +883,7 @@ struct ContentView: View {
             // starts under that row, not behind it.
             let mapTop = pillDepth + (showsTopRow ? margin + stripHeight : 0)
             // Decision 1194: bottom drawer placement & heights when degraded
-            // on portrait windows < 700 pt wide.
+            // on portrait windows < 680 pt wide (decision 1260; 700 before).
             let drawerBaseBottom = strip + dockBottom
             let availableDrawerHeight = max(180, hudSize.height - mapTop - drawerBaseBottom - margin)
             let sideDrawerHeight = CGFloat(SidePanelWidth.bottomDrawerHeight(availableHeight: Double(availableDrawerHeight), expanded: drawerExpanded))
@@ -1187,8 +1191,7 @@ struct ContentView: View {
                             }
                             .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
                             .overlay {
-                                RoundedRectangle(cornerRadius: 24, style: .continuous)
-                                    .strokeBorder(Theme.panelBorder, lineWidth: 1)
+                                HUDHairline(shape: RoundedRectangle(cornerRadius: 24, style: .continuous))
                             }
                             .hudFrameMark("hud.panel")
                             // The tutorial's card keeps clear of it.
@@ -1418,8 +1421,31 @@ private struct StatusPill: View {
             // top leading corner instead of at their buttons.
             .background {
                 Color.clear.glassBackground(cornerRadius: 22)
+                    // Decision 1260: the hairline the panel beside the map
+                    // and the follow bar have, behind the bar with its glass.
+                    .overlay {
+                        HUDHairline(shape: ConcentricRectangle(corners: .concentric(minimum: .fixed(22)), isUniform: true))
+                    }
             }
             .hudFrameMark("hud.bar")
+    }
+}
+
+/// Decision 1260: the hairline round a control that floats over the map
+/// (the status pill, the dock, a panel beside the map), in ``AlongTheme``'s
+/// `borderSubtle`, so the three read as one set on any map under their
+/// glass. Twice the hairline's width clipped to the shape, which draws it
+/// inside any shape (``AlongFloatingCard`` draws its border the same way).
+private struct HUDHairline<S: Shape>: View {
+    let shape: S
+    @Environment(\.alongTheme) private var theme
+
+    var body: some View {
+        shape
+            .stroke(theme.colors.borderSubtle, lineWidth: theme.dimens.hairlineWidth * 2)
+            .clipShape(shape)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }
 
@@ -1448,6 +1474,10 @@ private struct ControlDock: View {
         .fixedSize()
         .padding(8)
         .glassBackground(cornerRadius: 22)
+        // Decision 1260: the status pill's hairline.
+        .overlay {
+            HUDHairline(shape: ConcentricRectangle(corners: .concentric(minimum: .fixed(22)), isUniform: true))
+        }
     }
 }
 
@@ -1711,6 +1741,10 @@ private struct DetailsCard: View {
             kept = nil
         }
         .glassBackground(cornerRadius: 24)
+        // Decision 1260: the hairline of the panel that takes its place.
+        .overlay {
+            HUDHairline(shape: ConcentricRectangle(corners: .concentric(minimum: .fixed(24)), isUniform: true))
+        }
         .hudFrameMark("hud.card")
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("details.card")

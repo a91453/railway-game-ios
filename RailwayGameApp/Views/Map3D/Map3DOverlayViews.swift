@@ -173,6 +173,7 @@ final class Map3DCompassEdgeLabelsState {
 struct Map3DCompassEdgeLabelsOverlay: View {
     let state: Map3DCompassEdgeLabelsState
     let language: DisplayLanguage
+    @Environment(\.alongTheme) private var theme
 
     var body: some View {
         let labels = state.labels
@@ -204,17 +205,17 @@ struct Map3DCompassEdgeLabelsOverlay: View {
             if label.edge != .right {
                 Image(systemName: label.edge.symbolName)
                     .font(.caption2.weight(.semibold))
-                    .foregroundStyle(Theme.textSecondary)
+                    .foregroundStyle(theme.colors.textSecondary)
             }
             Text(verbatim: label.text)
                 .font(.caption2.weight(.medium))
-                .foregroundStyle(Theme.textPrimary)
+                .foregroundStyle(theme.colors.textPrimary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
             if label.edge == .right {
                 Image(systemName: label.edge.symbolName)
                     .font(.caption2.weight(.semibold))
-                    .foregroundStyle(Theme.textSecondary)
+                    .foregroundStyle(theme.colors.textSecondary)
             }
         }
         .padding(.horizontal, 8)
@@ -971,6 +972,9 @@ enum Map3DQuickBuildTool: Equatable {
 /// Playable 3D (Steps 1–3): compact management and quick-build pills along the
 /// bottom edge so players can lay track, place stations, develop the city, and
 /// manage Lines or Finance directly over the 3D scene without bouncing back to 2D.
+/// Decision 1260: its icons in ``AlongTheme``'s `accentTeal` and its words
+/// in `textPrimary`, as the status bar's buttons are; no gold, which is kept
+/// for a build being confirmed.
 struct Map3DManageDock: View {
     let language: DisplayLanguage
     let startTrack: () -> Void
@@ -978,6 +982,7 @@ struct Map3DManageDock: View {
     let startCity: () -> Void
     let openLines: () -> Void
     let openEconomy: () -> Void
+    @Environment(\.alongTheme) private var theme
 
     var body: some View {
         HStack(spacing: 5) {
@@ -1019,8 +1024,10 @@ struct Map3DManageDock: View {
             HStack(spacing: 4) {
                 Image(systemName: systemImage)
                     .font(.caption.weight(.semibold))
+                    .foregroundStyle(theme.colors.accentTeal)
                 Text(verbatim: title)
                     .font(.caption.weight(.semibold))
+                    .foregroundStyle(theme.colors.textPrimary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
             }
