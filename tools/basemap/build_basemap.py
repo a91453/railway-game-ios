@@ -29,7 +29,8 @@ OpenFreeMap's tiles outside Taiwan alike:
   only, its line drawn that way, decision 474) and
   `transportation_name` (name, ref, class): no railways (the game draws
   the real ones), paths, tracks or parking aisles.
-- `place` (class city … hamlet, island; name) and `boundary` (admin_level
+- `place` (class city … hamlet, island; name; an island's name once, on
+  the largest of its rings, decision 1252) and `boundary` (admin_level
   4 and 7, maritime).
 
 Not in them: buildings (the game draws its own city, decision 126), points
@@ -41,6 +42,10 @@ Tiles are cut as geojson-vt (ISC licence, Copyright (c) 2015, Mapbox;
 https://github.com/mapbox/geojson-vt) does: each feature's points ranked
 once for simplification (its `simplify.js`), then each tile clipped into
 its four children with a buffer (its `clip.js`), ported to Python here.
+A polygon cut that way keeps each ring by itself, so a hole that crosses
+the tile's edge runs along its outer ring there: no valid polygon, and
+MapLibre fills such a sea whole (decision 1252); `mended` makes each one
+the polygons it stands for as the tile is written.
 The tiles are Mapbox Vector Tiles 2.1 (extent 4096; no minor roads at zoom
 13, written last by `slim_tiles.py`, decision 1005),
 gzipped, in a PMTiles
@@ -97,6 +102,8 @@ PLACES = {
     'neighbourhood': 13, 'hamlet': 14, 'island': 8, 'islet': 12,
 }
 BOUNDARIES = {4: 5, 7: 10}
+# The places drawn as areas, named once each (decision 1252).
+ISLANDS = ('island', 'islet')
 
 
 # --- projection ------------------------------------------------------------
@@ -392,13 +399,16 @@ def read(path):
             continue
         if obj.is_area():
             water, cover, park = water_class(tags), landcover_class(tags), park_class(tags)
-            island = tags.get('place') in ('island', 'islet') and tags.get('name')
+            island = tags.get('place') in ISLANDS and tags.get('name')
             if not (water or cover or park or island):
                 continue
+            largest = None
             for outer in obj.outer_rings():
                 rings = [[(n.lon, n.lat) for n in outer]]
                 rings += [[(n.lon, n.lat) for n in inner] for inner in obj.inner_rings(outer)]
                 area = km2(rings)
+                if largest is None or area > largest[0]:
+                    largest = (area, rings[0])
                 if water:
                     zoom = area_zoom(area, [(10, 6), (1, 8), (0.1, 10), (0.01, 12), (0, 13)])
                     f = polygon_feature('water', zoom, {'class': water}, rings)
@@ -412,13 +422,54 @@ def read(path):
                     f = None
                 if f:
                     features.append(f)
-                if island:
-                    lon, lat = label_point(rings[0])
-                    cls = tags.get('place')
-                    zoom = area_zoom(area, [(50, 7), (5, 9), (0.5, 11), (0, PLACES[cls])])
-                    features.append(point_feature('place', zoom, {'class': cls, **names(tags)}, lon, lat))
+            if island and largest:
+                features.append(island_label(tags, *largest))
             stamp(obj)
     return features, newest[0]
+
+
+def island_label(tags, area, ring):
+    """An island's or an islet's name (decision 1252): one for the whole
+    of it, on the largest of its rings (`ring`, of `area` km²). An island
+    drawn as several rings (Hong Kong Island's relation has 39, the
+    island and the rocks off its shore) had a name on each."""
+    lon, lat = label_point(ring)
+    cls = tags.get('place')
+    zoom = area_zoom(area, [(50, 7), (5, 9), (0.5, 11), (0, PLACES[cls])])
+    return point_feature('place', zoom, {'class': cls, **names(tags)}, lon, lat)
+
+
+def island_labels(path):
+    """The names `read` gives the extract's islands and islets, nodes and
+    areas, alone, and the newest edit among them: for a file made before
+    decision 1252 (`mend_tiles.py islands`)."""
+    import osmium  # pyosmium.
+    features, newest = [], None
+    processor = osmium.FileProcessor(path).with_locations().with_areas(osmium.filter.KeyFilter('place')) \
+        .with_filter(osmium.filter.EmptyTagFilter())
+    for obj in processor:
+        tags = obj.tags
+        if tags.get('place') not in ISLANDS or not tags.get('name'):
+            continue
+        if obj.is_node():
+            features.append(point_feature('place', PLACES[tags.get('place')], {'class': tags.get('place'), **names(tags)},
+                                          obj.location.lon, obj.location.lat))
+        elif obj.is_area():
+            largest = None
+            for outer in obj.outer_rings():
+                rings = [[(n.lon, n.lat) for n in outer]]
+                rings += [[(n.lon, n.lat) for n in inner] for inner in obj.inner_rings(outer)]
+                area = km2(rings)
+                if largest is None or area > largest[0]:
+                    largest = (area, rings[0])
+            if not largest:
+                continue
+            features.append(island_label(tags, *largest))
+        else:
+            continue
+        stamp = obj.timestamp.strftime('%Y-%m-%dT%H:%M:%SZ')
+        newest = max(newest or stamp, stamp)
+    return features, newest
 
 
 def label_point(points):
@@ -704,7 +755,7 @@ def encode_geometry(f, z, tx, ty, n, sq_tol):
                 continue
             cx, cy = path(out, points, cx, cy, False)
         return out or None
-    outer_ok = False
+    rings = []
     for i, (ring, area) in enumerate(f[5]):
         if area < sq_tol and i == 0:
             return None
@@ -729,10 +780,159 @@ def encode_geometry(f, z, tx, ty, n, sq_tol):
         # the other way (MVT 2.1 §4.3.4.4).
         if (i == 0) != (signed > 0):
             points.reverse()
-        if i == 0:
-            outer_ok = True
-        cx, cy = path(out, points, cx, cy, True)
-    return out if outer_ok else None
+        rings.append(points)
+    # Decision 1252: no hole along the outer ring.
+    polygons = mended(rings)
+    for polygon in [rings] if polygons is None else polygons:
+        for points in polygon:
+            cx, cy = path(out, points, cx, cy, True)
+    return out or None
+
+
+# --- valid polygons (decision 1252) -----------------------------------------
+
+def mended(rings, low=-BUFFER, high=EXTENT + BUFFER):
+    """A polygon as `clip` leaves it in a tile, as the polygons it stands
+    for, [[outer, hole, …], …]. `rings`: lists of (x, y) in tile units, the
+    outer ring first, clockwise as drawn (y down), its holes the other
+    way, as `encode_geometry` turns them.
+
+    `clip` cuts each ring by itself to the tile's square, from `low` to
+    `high` (BUFFER past its edges). A hole that crosses the square's edge
+    then runs along it, where the outer ring, cut at the same edge, runs
+    too: the sea, a box with the land as holes, in every tile a shore
+    crosses the edge of. That is no valid polygon (the rings of one may
+    meet at points, never along a line), and MapLibre Native fills it
+    wrong: of the sea of such a tile it loses the holes and fills the
+    whole square.
+
+    Every ring has the polygon's inside on its right. A ring's steps along
+    the square's edge are left out; what is left of it is runs, each from
+    one point of the edge to another, and each run's end is joined to the
+    start of the run next clockwise round the square: the edge between
+    them is the polygon's. Rings that have no step along the edge stay as
+    they are, a hole in the piece that holds it. A point of a hole, or the
+    middle of a run, that only touches the edge moves one unit in, so
+    nothing but the outer rings' own steps is on it (the edge is BUFFER
+    outside what is drawn).
+
+    `[rings]`, the same lists, when no hole reaches the edge; [] when a
+    hole takes the whole square; None when the runs do not close into
+    outer rings (left as it is; none in Taiwan's or the packs' tiles)."""
+    def on_edge(p):
+        return p[0] == low or p[0] == high or p[1] == low or p[1] == high
+
+    if not any(on_edge(p) for ring in rings[1:] for p in ring):
+        return [rings]
+
+    def along(a, b):
+        return (a[0] == b[0] and (a[0] == low or a[0] == high)) or (a[1] == b[1] and (a[1] == low or a[1] == high))
+
+    def inward(p):
+        return (min(max(p[0], low + 1), high - 1), min(max(p[1], low + 1), high - 1))
+
+    def tidy(ring):
+        """Without a point twice running."""
+        out = [p for i, p in enumerate(ring) if p != ring[i - 1]]
+        return out if len(out) >= 3 else None
+
+    side = high - low
+    around = 4 * side
+    corners = [(0, (low, low)), (side, (high, low)), (2 * side, (high, high)), (3 * side, (low, high))]
+
+    def turn(p):
+        """How far round the square `p` is, clockwise from its top left."""
+        if p[1] == low:
+            return p[0] - low
+        if p[0] == high:
+            return side + p[1] - low
+        if p[1] == high:
+            return 2 * side + high - p[0]
+        return 3 * side + high - p[1]
+
+    runs, outers, holes, whole = [], [], [], False
+
+    def hole(ring):
+        ring = tidy([inward(p) for p in ring])
+        if ring and shoelace(ring) < 0:
+            holes.append(ring)
+
+    for index, ring in enumerate(rings):
+        count = len(ring)
+        steps = [along(ring[i], ring[(i + 1) % count]) for i in range(count)]
+        if all(steps):
+            # The whole square: the outer ring, or a hole that leaves nothing.
+            if index > 0 and shoelace(ring) != 0:
+                return []
+            continue
+        if not any(steps):
+            if index == 0:
+                outers.append(ring)
+                whole = True
+            else:
+                hole(ring)
+            continue
+        for first in range(count):
+            if steps[first - 1] and not steps[first]:
+                run, at = [ring[first]], first
+                while not steps[at % count]:
+                    at += 1
+                    run.append(ring[at % count])
+                if run[0] != run[-1]:
+                    runs.append([run[0]] + [inward(p) for p in run[1:-1]] + [run[-1]])
+                    continue
+                # Out from a point of the edge and back to it: a ring of
+                # its own (a spike, when it has no area: nothing).
+                loop = tidy([run[0]] + [inward(p) for p in run[1:-1]])
+                if loop and shoelace(loop) > 0:
+                    outers.append(loop)
+                elif loop:
+                    hole(loop)
+    if runs and whole:
+        return None
+    starts = sorted((turn(run[0]), index) for index, run in enumerate(runs))
+    if len({start for start, _ in starts}) < len(starts):
+        return None
+    used = [False] * len(runs)
+    for first in range(len(runs)):
+        if used[first]:
+            continue
+        piece, index = [], first
+        while True:
+            used[index] = True
+            piece += runs[index]
+            end = turn(runs[index][-1])
+            gap, index = min(((start - end) % around, other) for start, other in starts)
+            piece += [corner for ahead, corner in sorted(((at - end) % around, corner) for at, corner in corners) if 0 < ahead < gap]
+            if index == first:
+                break
+            if used[index]:
+                return None
+        piece = tidy(piece)
+        if piece is None or shoelace(piece) == 0:
+            continue
+        if shoelace(piece) < 0:
+            return None
+        outers.append(piece)
+    if not outers:
+        # Nothing but the square, and holes inside it.
+        outers.append(rings[0])
+    polygons = [[outer] for outer in outers]
+    for hole in holes:
+        for polygon in polygons:
+            if holds(polygon[0], hole[0]):
+                polygon.append(hole)
+                break
+    return polygons
+
+
+def holds(ring, p):
+    """Whether `p` is inside `ring` (even-odd)."""
+    inside = False
+    for (x1, y1), (x2, y2) in zip(ring, ring[1:] + ring[:1]):
+        if (y1 > p[1]) != (y2 > p[1]) and p[0] < x1 + (p[1] - y1) * (x2 - x1) / (y2 - y1):
+            inside = not inside
+    return inside
 
 
 def tile_points(coords, n, tx, ty, sq_tol):
