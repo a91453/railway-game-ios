@@ -325,6 +325,8 @@ Five original 3/4 departure melody presets are now in the Melody Workshop and So
 Fixed	修正
 Fixed Hakata's station building disappearing in 3D when adjacent tracks overlap and prevented THSR train tails from drifting off curves.	隣接線路が重なった際に博多駅舎が消える問題と、台湾高鉄の後尾車がカーブでずれる問題を修正しました。
 Fixed floating shadows beneath trains on viaducts and bridges, and added sloped coastal plinths so elevated stations like Beppu sit flush with the ground.	高架・橋上の列車の地面影が浮く不具合を修正し、別府駅など傾斜地の高架駅に基壇を設けて1階が地面に揃うようにしました。
+Fixed square sea seams and repeated island labels on Hong Kong's 2D base map (takes effect once the Hong Kong map pack updates).	香港2Dマップのビクトリア・ハーバーやラマ島周辺で見られた海の四角い継ぎ目と島名の重複を修正しました（香港パック更新後に反映）。
+Fixed the 3D manual-driving view menu flickering on FPS updates, improved high-speed location labels, and fixed 2D map reload after deleting a Japan pack.	3D手動運転の視点メニューのちらつき、高速列車追従時の現在地表示、日本の県パック削除後に2D地図が再読込されない不具合を修正しました。
 Flat	平坦
 Flat ground: track on this map is always level. Change it in New Game Options.	平坦な地形：この地図の線路は常に水平です。「ニューゲームの設定」で変更できます。
 Flat ground: track stays level whatever the heights here.	平坦な地形：ここの標高に関係なく線路は水平です。
@@ -570,6 +572,7 @@ Hong Kong's Penny's Bay resort line terminus now has its Victorian iron-and-glas
 Hong Kong's Penny's Bay waterfront now has three resort hotels beside the fairy-tale park: Victorian, expedition courtyard and modern Art Deco.	香港ペニーズ・ベイの海沿いに、ヴィクトリア様式・探検家の中庭風・モダンなアール・デコ風のリゾートホテル3軒を追加しました。
 Hong Kong's Penny's Bay waterfront now has three resort hotels beside the fairy-tale park: Victorian, expedition courtyard, and modern Art Deco.	香港・ランタオ島竹篙湾の海浜に、童話パーク隣の3棟のリゾートホテル（ヴィクトリア様式・探検中庭様式・モダンアールデコ様式）が加わりました。
 Hong Kong's South Island Line and Tung Chung Line depot leads no longer hold up outgoing morning trains or overnight stabling.	香港の南港島線・東涌線で車庫連絡線に回送列車が滞留する不具合を修正し、夜間入庫と始発出庫が円滑になりました。
+Hong Kong, Lapland and Kyushu maps now show real local districts and place names for current location, station naming and city requests.	香港・ラップランド・九州の実景マップに地域の行政区や地名を追加し、現在地表示・駅名付け・都市からの依頼に反映しました。
 Hong Kong: you start with about 33 by 33 km round Kowloon and buy the rest of its 63 by 45 km as your railway grows. You can buy the MTR's lines.	香港：最初は九龍周辺の約33×33 kmで始まり、鉄道の成長に合わせて約63×45 kmの残りを購入します。MTRの路線を買収できます。
 Hong Kong’s Railways	香港の鉄道
 Hong Kong’s buildings	香港の建物
@@ -731,6 +734,7 @@ Kagoshima City Tram 1000 / 7000 / 7500 types	鹿児島市電 1000・7000・7500�
 Kagoshima City Tram 1000 type	鹿児島市電 1000形
 Kagoshima City Tram 7000 type	鹿児島市電 7000形
 Kagoshima City Tram 7500 type	鹿児島市電 7500形
+Kagoshima City Tram Route 2 under realistic rules now departs Korimoto on schedule during the evening peak.	リアルルールの鹿児島市電2系統で、夕方ラッシュの郡元発便が遅れていた不具合を修正し、時刻表どおりの間隔にしました。
 Kagoshima City Transportation Bureau	鹿児島市交通局
 Kagoshima's Kamō Hachiman Shrine now has the giant camphor tree Kamō no Ōkusu, and Hong Kong's Victoria Park the seated bronze statue of Queen Victoria.	鹿児島の蒲生八幡神社に巨樹「蒲生の大クス」、香港のヴィクトリア公園にヴィクトリア女王の座像を追加しました。
 Kansai	関西

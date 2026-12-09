@@ -39,6 +39,50 @@ public enum WhatsNew {
     /// The released builds' news, the newest first. The next build's lines
     /// wait in `WhatsNewNext/` until its release.
     public static let entries: [Entry] = [
+        // 166: Large-save 2D/3D performance & memory relief (decisions 1236, 1239, 1244, 1250, 1254), iOS UI alignment & 3D camera framing shift (1256, 1260, 1261, 1263, 1267), pre-synthesized bilingual station cab announcements & natural system voice selection (1237, 1240), 3D ambient/rail SFX & 4 melody timbres (1243), overseas local place names (1248), vaulted underground stations with sloped glass exits (1241); Hong Kong 2D basemap sea seams & island labels (1252), Kagoshima City Tram evening peak departure (1258), 3D manual-drive view menu & Japan pack 2D reload (1238, 1242).
+        Entry(
+            id: "2026-12-09-166",
+            items: [
+                Line(
+                    english: "Large saves stall far less at 6000× when selecting stations or lines, and 3D draws far-off streets more lightly for smoother, steadier rides.",
+                    chinese: "上百站大存檔在平面 6000× 選站選線大幅減少卡頓與記憶體用量，3D 跟車遠景建築更省資源、切換進出更穩定。"
+                ),
+                Line(
+                    english: "Refreshed the HUD, economy panel, build rail, follow bar and Settings appearance cards; opening a panel in 3D gently shifts the camera aside.",
+                    chinese: "介面全面整理：精簡底部建造列、翻新經濟面板與跟車列、設定新增外觀卡片，在 3D 開面板時鏡頭會自動平滑讓位。"
+                ),
+                Line(
+                    english: "Cab announcements now play pre-synthesized local and English station names across Taiwan, Kyushu, Hong Kong and Rovaniemi, avoiding robotic voices.",
+                    chinese: "車內廣播新增台灣、九州、香港與羅瓦涅米全真實車站雙語自然站名語音，避開機械合成音並支援來電中斷後自動復原。"
+                ),
+                Line(
+                    english: "3D routes add landscape ambience, tunnel, crossing and curve rail SFX, and four shared melody voices selectable in Settings.",
+                    chinese: "3D 地圖新增路線自然音景、隧道／平交道／彎道鐵道音效，設定頁可切換四款旋律與提示音音色。"
+                ),
+                Line(
+                    english: "Hong Kong, Lapland and Kyushu maps now show real local districts and place names for current location, station naming and city requests.",
+                    chinese: "香港、拉普蘭與九州實景地圖新增在地行政區與聚落地名，用於目前位置顯示、車站命名與城市委託。"
+                ),
+                Line(
+                    english: "Underground stations now feature vaulted concourses, B1/B2 escalators and glass street exits fitted cleanly to sloped terrain.",
+                    chinese: "地下車站改採圓拱月台與 B1/B2 穿堂電扶梯零件組，地面出口升級為依斜坡貼地開孔的玻璃雨遮亭。"
+                ),
+            ],
+            fixes: [
+                Line(
+                    english: "Fixed square sea seams and repeated island labels on Hong Kong's 2D base map (takes effect once the Hong Kong map pack updates).",
+                    chinese: "修正香港 2D 底圖維多利亞港與南丫島一帶的海面方塊接縫與島名重複問題（更新香港地圖包後生效）。"
+                ),
+                Line(
+                    english: "Kagoshima City Tram Route 2 under realistic rules now departs Korimoto on schedule during the evening peak.",
+                    chinese: "修正鹿兒島市電在寫實規則下，傍晚尖峰 2 系統自郡元發車的班次延誤，使班距更貼近時刻表。"
+                ),
+                Line(
+                    english: "Fixed the 3D manual-driving view menu flickering on FPS updates, improved high-speed location labels, and fixed 2D map reload after deleting a Japan pack.",
+                    chinese: "修正 3D 手駕視角選單閃爍跳頂、高鐵跟車改顯示車站與雙語鄉鎮，並修好刪掉日本縣份包未重開時 2D 底圖無法重載。"
+                ),
+            ]
+        ),
         // 165: 5-language cab announcements shared audio pack (87 common phrases + device voice for station names), Japan prefecture-split on-demand map packs, default 3D start for real-world maps, Sasebo station, 3D camera tunnel guard / near-lens tree fade / two-stage map jump, realistic manual drive physics + WSP + ATS-P + predicted stop, Taiwan peak rush-hour simulation speedup (decision 1235); 3D live build entity refresh at 6000x.
         Entry(
             id: "2026-12-08-165",

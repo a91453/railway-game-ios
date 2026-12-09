@@ -1,2 +1,0 @@
-en: 3D routes add landscape ambience, rail SFX, and four shared melody voices.
-zh: 3D 地圖新增路線自然音景、進隧道／平交道／彎道鐵道音效與四款旋律音色。

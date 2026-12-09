@@ -1,2 +1,0 @@
-en: Fixed the 3D manual-driving view menu flickering and resetting scroll on FPS updates; following or driving high-speed trains now shows stations and bilingual townships.
-zh: 3D 手駕視角選單不再隨 FPS 閃爍跳頂；跟隨或手駕高鐵時，目前位置改顯示車站與雙語鄉鎮市區。

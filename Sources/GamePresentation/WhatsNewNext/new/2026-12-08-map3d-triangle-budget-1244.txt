@@ -1,2 +1,0 @@
-en: Following a train on a large map, the 3D view draws far-off streets and houses more lightly, so the ride stays smoother.
-zh: 在大地圖跟車時，3D 遠處的街道與房屋畫得更省，畫面更順。

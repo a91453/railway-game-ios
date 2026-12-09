@@ -205,6 +205,7 @@ extension TranslationTable {
 3D map panning compensates for oblique tilt, train cameras gently bank into curves, aircraft land with a smooth flare and tight take-off tracking, and station crowds stay clear of tracks.	3Dマップの斜め移動に遠近補正を加え、列車カメラのカーブ傾斜や航空機の自然なフレア着陸、ホーム上の線路離隔を強化しました。
 3D map: {0}	3D地図：{0}
 3D roads across Taiwan, Kyushu, Hong Kong and Rovaniemi now follow surveyed ground elevations for smoother hillsides and fewer floating roads.	台湾・九州・香港・ロヴァニエミの3D道路が実測標高に沿うようになり、坂道がなめらかで浮きや埋まりが減りました。
+3D routes add landscape ambience, tunnel, crossing and curve rail SFX, and four shared melody voices selectable in Settings.	3Dマップに沿線の自然環境音やトンネル・踏切・カーブの走行音を追加し、設定で4種類のメロディ音色を選べるようになりました。
 3D scene builds (oldest first):	3Dシーン構築（古い順）：
 4 Tracks	4線
 4.033 km · 4 stations and 2 angle stations	4.033 km · 4駅と角度変更所2か所
