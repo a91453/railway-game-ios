@@ -66,6 +66,8 @@ final class Map3DStatsState {
 struct Map3DStatsButton: View {
     let state: Map3DStatsState
     @State private var showsDetails = false
+    /// The fps pill's height, measured, which the details card opens under.
+    @State private var pillHeight: CGFloat = 0
 
     var body: some View {
         if let stats = state.stats {
@@ -78,13 +80,14 @@ struct Map3DStatsButton: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("map3D.stats")
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { pillHeight = $0 }
             // Decision 1256: the timing lines open as a card under the
             // pill, over the map rather than in the top bar's row, so
             // opening them no longer widens the row: the speed capsule
             // stays where it was and the card, held to the trailing side,
             // keeps clear of the edge label ahead at the top's middle
             // (iPad portrait, "往中山").
-            .overlay(alignment: .bottomTrailing) {
+            .overlay(alignment: .topTrailing) {
                 if showsDetails {
                     Button {
                         showsDetails = false
@@ -92,7 +95,7 @@ struct Map3DStatsButton: View {
                         statsDetails(stats)
                     }
                     .buttonStyle(.plain)
-                    .alignmentGuide(.bottom) { $0[.top] - 6 }
+                    .offset(y: pillHeight + 6)
                     .accessibilityIdentifier("map3D.statsDetails")
                 }
             }

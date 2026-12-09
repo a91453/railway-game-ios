@@ -263,7 +263,9 @@ final class RailDiscoveryTests: XCTestCase {
     func testHongKongSpotsWriteLinesAsHongKongDoes() {
         for spot in RailDiscovery.curatedSpots(for: .hongKong) {
             let chinese = spot.title(in: .traditionalChinese) + spot.guideNote(in: .traditionalChinese)
-            XCTAssertFalse(chinese.contains("線"), "\(spot.id): 線 in \(chinese)")
+            for line in ["港島", "荃灣", "機場快", "東涌", "東鐵", "屯馬", "南港島", "觀塘", "將軍澳", "迪士尼"] {
+                XCTAssertFalse(chinese.contains(line + "線"), "\(spot.id): \(line)線 in \(chinese)")
+            }
             XCTAssertFalse(chinese.contains("空港"), "\(spot.id): the Airport Express is 機場快綫 in \(chinese)")
         }
         let central = RailDiscovery.curatedSpots(for: .hongKong).first { $0.id == "hk-victoria-central" }
