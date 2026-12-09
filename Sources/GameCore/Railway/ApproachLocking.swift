@@ -199,7 +199,8 @@ extension GameWorld {
     /// the two ends took turns as on a single line.
     func homeLimit(of train: Train, _ envelopes: AuthorityEnvelopes) -> Int64? {
         let length = envelopes.length
-        guard !train.isDeadheading, case .travellingToStop(let stop, let cycle)? = train.execution,
+        if train.isDeadheading { return pullOutHomeLimit(of: train, envelopes) }
+        guard case .travellingToStop(let stop, let cycle)? = train.execution,
               train.timetable[stop].reverses || train.call(after: stop, cycle: cycle) == nil,
               !blockSections || !startedBeyondApproachReach(train, remaining: length),
               let line = lines.first(where: { $0.hasRuns && $0.trains.contains(train.id) }), line.runs.allSatisfy({ $0.passes.isEmpty }),
@@ -216,6 +217,29 @@ extension GameWorld {
         let distance = limit + travelledOnLeg(train, upTo: .max)
         guard distance > Self.shortestHomeLeg, limit > Self.homeReach(over: distance) else { return nil }
         return limit
+    }
+
+    /// Decision 1249 (KAGOSHIMA-DEPOT-THROAT-LOCK): how far along its
+    /// route `train`, an empty run, may hold now, with block sections, or
+    /// `nil` when it may hold all of it. An empty run to a station that is
+    /// not a depot (a train out of a depot, or one moved to a line's end,
+    /// to take a run there), on a line whose runs call at every stop, is
+    /// sent to stand there ``LineRun/earliestDispatch`` before its run,
+    /// and took its whole way at once when it was free: on the Kagoshima
+    /// tram's Route 2 the train out of the depot for Korimoto's 18:48 run
+    /// held Korimoto's crossover from 18:38 to 18:43, and the tram that
+    /// had turned back there for the 18:41 left at 18:43:42. So it stops
+    /// at that station's home signal as a service does: it holds only to
+    /// the throat while it is more than the fixed kilometre away
+    /// (``throatLimit(of:)``).
+    private func pullOutHomeLimit(of train: Train, _ envelopes: AuthorityEnvelopes) -> Int64? {
+        guard blockSections, case .travellingToStop(let stop, let cycle)? = train.execution,
+              train.call(after: stop, cycle: cycle) == nil,
+              let station = station(id: train.timetable[stop].station), !station.isDepot,
+              !startedBeyondApproachReach(train, remaining: envelopes.length),
+              let line = lines.first(where: { $0.hasRuns && $0.trains.contains(train.id) }), line.runs.allSatisfy({ $0.passes.isEmpty })
+        else { return nil }
+        return throatLimit(of: envelopes)
     }
 
     /// The first junction or crossing along `envelopes` within

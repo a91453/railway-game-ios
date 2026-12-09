@@ -155,18 +155,32 @@ extension GameWorld {
     /// the whole map with network routing, a search a stop, so the map
     /// works it out off the main actor. `nil` for a line the world does
     /// not have.
-    public func journeyTrace(ofLine id: LineID) -> JourneyTrace? {
-        guard let line = line(id: id) else { return nil }
+    /// Decision 1250: builds one shared `DailyDemandContext` (including any
+    /// matching `PassengerRouteMemo`) across the line's stops, scopes queries
+    /// to stops on the line, and stops early, returning `nil`, if
+    /// `shouldContinue()` turns `false`.
+    public func journeyTrace(ofLine id: LineID, shouldContinue: () -> Bool = { true }) -> JourneyTrace? {
+        guard shouldContinue(), let line = line(id: id) else { return nil }
         var stops: [StationID] = []
         for stop in line.stops where !stops.contains(stop) { stops.append(stop) }
+        guard stops.filter({ stationDemand(of: $0) != nil }).count >= 2 else {
+            return JourneyTrace(line: id, pairs: [])
+        }
+        guard let context = dailyDemandContext(shouldContinue: shouldContinue) else { return nil }
         var pairs: [(from: StationID, pair: StationDemandPair)] = []
         // CRASH-STATION (decision 644): each station's day once for the
         // whole line, not again for every stop that trades with it.
-        var days: [StationID: [StationID: Int64]] = [:]
+        var days: [StationID: [StationID: Int64]]? = [:]
         for (index, stop) in stops.enumerated() {
+            guard shouldContinue() else { return nil }
             let later = Set(stops.dropFirst(index + 1))
             guard !later.isEmpty else { continue }
-            pairs += stationDemandPairs(of: stop, days: &days).filter { later.contains($0.station) }.map { (from: stop, pair: $0) }
+            guard let stopPairs = stationDemandPairs(
+                of: stop, onlyTo: later, days: &days, context: context, shouldContinue: shouldContinue
+            ) else {
+                return nil
+            }
+            pairs += stopPairs.map { (from: stop, pair: $0) }
         }
         return JourneyTrace(line: id, pairs: pairs)
     }
@@ -175,6 +189,22 @@ extension GameWorld {
     /// ``stationDemandPairs(of:)``. Searches the whole map with network
     /// routing, so the map works it out off the main actor.
     public func journeyTrace(of id: StationID) -> JourneyTrace {
-        JourneyTrace(station: id, pairs: stationDemandPairs(of: id))
+        journeyTrace(of: id) { true }!
+    }
+
+    /// Decision 1250: like ``journeyTrace(of:)``, building one shared
+    /// `DailyDemandContext` and using single-destination queries for
+    /// `other -> id`; returns `nil` early if `shouldContinue()` turns `false`.
+    public func journeyTrace(of id: StationID, shouldContinue: () -> Bool) -> JourneyTrace? {
+        guard shouldContinue() else { return nil }
+        guard stationDemand(of: id) != nil else { return JourneyTrace(station: id, pairs: []) }
+        guard let context = dailyDemandContext(shouldContinue: shouldContinue) else { return nil }
+        var noDays: [StationID: [StationID: Int64]]? = nil
+        guard let pairs = stationDemandPairs(
+            of: id, days: &noDays, context: context, shouldContinue: shouldContinue
+        ) else {
+            return nil
+        }
+        return JourneyTrace(station: id, pairs: pairs)
     }
 }

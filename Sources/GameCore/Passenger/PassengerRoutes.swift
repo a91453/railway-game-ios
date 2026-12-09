@@ -1240,6 +1240,23 @@ extension GameWorld {
         return routes.filter { $0.totalMinutes - fastest <= allowance && $0.legs.count <= 32 }
             .map { PassengerRouteChoice(route: $0, weight: max(1, 10_000 / max(1, $0.totalMinutes))) }
     }
+
+    /// Returns whether `origin` can reach `destination` in
+    /// ``passengerRouteChoices(from:to:searches:)``.
+    ///
+    /// Uses the unbanned shortest path when it has at most 32 legs (its
+    /// part-rounded `totalMinutes` exceeds the fastest choice's by at most 2 <=
+    /// `allowance` 5, so it is guaranteed to survive the filter) and falls back
+    /// to full choice enumeration only above 32 legs.
+    func hasPassengerRouteChoice(from origin: StationID, to destination: StationID,
+                                 searches: inout PassengerRouteSearches) -> Bool {
+        guard origin != destination, station(id: origin) != nil, station(id: destination) != nil,
+              let first = searches.shortest(from: origin, to: destination, banning: []) else {
+            return false
+        }
+        return (!first.0.legs.isEmpty && first.0.legs.count <= 32)
+            || !passengerRouteChoices(from: origin, to: destination, searches: &searches).isEmpty
+    }
 }
 
 /// The route choices already worked out, by the connected part of the

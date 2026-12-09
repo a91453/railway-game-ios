@@ -139,6 +139,9 @@ struct Map3DView: UIViewRepresentable {
         cameraLink.view = view
         // Decision 421 (V2): the fixed test circles its camera.
         FrameTimeBenchRunner.shared.view3D = view
+        #if DEBUG || QA_HARNESS
+        QACommandRunner.shared.view3D = view
+        #endif
         // Decision 358: the chunks ahead of the camera, built as it moves.
         context.coordinator.streamer.view = view
         view.onCamera = { [weak coordinator = context.coordinator] camera, time in

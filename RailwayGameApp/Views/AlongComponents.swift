@@ -1,3 +1,4 @@
+import GameCore
 import GamePresentation
 import SwiftUI
 
@@ -657,7 +658,7 @@ private struct AlongDesignShowcase: View {
             AlongMetricItem(label: "Headway", value: "7 min"),
             AlongMetricItem(label: "Active Trains", value: "8 / 10"),
             AlongMetricItem(label: "Load Factor", value: "84%", valueColor: c.accentTeal, progress: 0.84),
-            AlongMetricItem(label: "Today Net", value: "+$482K", valueColor: c.statusGreen),
+            AlongMetricItem(label: "Today Net", value: Money(48_200_000).signedText, valueColor: c.statusGreen),
         ]
 
         ZStack {
@@ -675,7 +676,7 @@ private struct AlongDesignShowcase: View {
                                 Rectangle()
                                     .fill(c.divider)
                                     .frame(width: 1, height: 14)
-                                Text(verbatim: "$128.4M")
+                                Text(verbatim: TrainRoster.shortMoney(Money(12_840_000_000), in: .english))
                                     .font(theme.typography.chipLabel)
                                     .foregroundStyle(c.statusGreen)
                             }
@@ -780,23 +781,25 @@ private struct TokenPaletteStrip: View {
             Text(verbatim: "AlongTheme Tokens")
                 .font(theme.typography.cardTitle)
                 .foregroundStyle(c.textPrimary)
-            LazyVGrid(
-                columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 4),
-                spacing: 6
-            ) {
-                ForEach(swatches, id: \.0) { name, color in
-                    VStack(spacing: 3) {
-                        RoundedRectangle(cornerRadius: 6, style: .continuous)
-                            .fill(color)
-                            .frame(height: 20)
-                            .overlay {
+            Grid(horizontalSpacing: 6, verticalSpacing: 6) {
+                ForEach(Array(stride(from: 0, to: swatches.count, by: 4)), id: \.self) { rowStart in
+                    let rowEnd = min(rowStart + 4, swatches.count)
+                    GridRow {
+                        ForEach(swatches[rowStart..<rowEnd], id: \.0) { name, color in
+                            VStack(spacing: 3) {
                                 RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                    .strokeBorder(c.borderSubtle, lineWidth: 1)
+                                    .fill(color)
+                                    .frame(height: 20)
+                                    .overlay {
+                                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                            .strokeBorder(c.borderSubtle, lineWidth: 1)
+                                    }
+                                Text(verbatim: name)
+                                    .font(theme.typography.microLabel)
+                                    .foregroundStyle(c.textSecondary)
+                                    .lineLimit(1)
                             }
-                        Text(verbatim: name)
-                            .font(theme.typography.microLabel)
-                            .foregroundStyle(c.textSecondary)
-                            .lineLimit(1)
+                        }
                     }
                 }
             }

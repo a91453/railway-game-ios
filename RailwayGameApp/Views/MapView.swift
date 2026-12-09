@@ -1337,7 +1337,7 @@ struct MapView: View {
         .onChange(of: MapWeatherKey(world: session.world), initial: true) { _, _ in
             FrameCostMeter.shared.measure(.mapTick) { mapWeather = MapWeather(world: session.world) }
         }
-        .task(id: JourneyTraceKey(world: session.world, station: tracedStationID, line: tracedLineID)) {
+        .task(id: JourneyTraceKey(world: session.world, station: tracedStationID, line: tracedLineID, active: !screen.showsMap3D)) {
             await workOutJourneyTrace()
         }
         .task(id: LineMapKey(world: session.world)) {
@@ -1367,15 +1367,20 @@ struct MapView: View {
             landTiles = session.world.geoAnchor == nil ? LandMap.tiles(of: land) : []
             landTilesVersion &+= 1
         }
-        .task(id: TravelDemandKey(world: session.world, isShown: mapLayers.popTravelMode?.usesHour == true)) {
+        .task(id: TravelDemandKey(world: session.world, isShown: !screen.showsMap3D && mapLayers.popTravelMode?.usesHour == true)) {
             // Every station's day of demand, each a search over the whole
             // map with network routing: too slow for a frame on a large map.
-            guard mapLayers.popTravelMode?.usesHour == true else { return }
+            guard !screen.showsMap3D, mapLayers.popTravelMode?.usesHour == true else { return }
             let world = session.world
-            let demand = await Task.detached(priority: .userInitiated) {
-                world.travelDemandMap()
-            }.value
-            if !Task.isCancelled {
+            let task = Task.detached(priority: .userInitiated) {
+                world.travelDemandMap { !Task.isCancelled }
+            }
+            let demand = await withTaskCancellationHandler {
+                await task.value
+            } onCancel: {
+                task.cancel()
+            }
+            if !Task.isCancelled, let demand {
                 travelDemand = demand
             }
         }
@@ -1911,16 +1916,26 @@ struct MapView: View {
     /// then draws the arcs out. The same station's or line's trace worked
     /// out again (its demand or the lines changed) replaces the arcs
     /// without drawing them out again.
+    /// Decision 1250: skips work while the 3D cover is shown and forwards task
+    /// cancellation to the detached worker so selection changes or entering 3D
+    /// stop route queries immediately.
     private func workOutJourneyTrace() async {
         let station = tracedStationID, line = tracedLineID
         guard station != nil || line != nil else {
             journeyTrace = nil
             return
         }
+        guard !screen.showsMap3D else { return }
         let world = session.world
-        let trace = await Task.detached(priority: .userInitiated) {
-            station.map { world.journeyTrace(of: $0) } ?? line.flatMap { world.journeyTrace(ofLine: $0) }
-        }.value
+        let task = Task.detached(priority: .userInitiated) {
+            station.flatMap { world.journeyTrace(of: $0) { !Task.isCancelled } }
+                ?? line.flatMap { world.journeyTrace(ofLine: $0) { !Task.isCancelled } }
+        }
+        let trace = await withTaskCancellationHandler {
+            await task.value
+        } onCancel: {
+            task.cancel()
+        }
         guard !Task.isCancelled else { return }
         let redraws = journeyTrace?.station != station || journeyTrace?.line != line
         journeyTrace = trace
@@ -3316,13 +3331,16 @@ private struct JourneyTraceKey: Equatable {
     /// Decision 276: the traced line, and its stops.
     let line: LineID?
     let stops: [StationID]?
+    let active: Bool
     let inputs: RidershipInputs?
 
-    init(world: GameWorld, station: StationID?, line: LineID? = nil) {
+    init(world: GameWorld, station: StationID?, line: LineID? = nil, active: Bool) {
         self.station = station
         self.line = line
-        stops = line.flatMap { world.line(id: $0)?.stops }
-        inputs = station == nil && line == nil ? nil : RidershipInputs(world: world)
+        self.active = active
+        let shown = active && (station != nil || line != nil)
+        stops = shown ? line.flatMap { world.line(id: $0)?.stops } : nil
+        inputs = shown ? RidershipInputs(world: world) : nil
     }
 }
 

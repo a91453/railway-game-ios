@@ -628,9 +628,10 @@ jobs:
             --title "The app's 20 largest stack frames (Debug, iOS Simulator, arm64)" "${binaries[@]}" \
             | tee -a "$GITHUB_STEP_SUMMARY"
 
-      # release-archive.yml proves no Debug-only launch argument code is in
-      # the Release binary by not finding this marker there. Prove it finds
-      # the marker where the code is, or that check would pass vacuously.
+      # release-archive.yml proves no Debug-only launch argument code or
+      # QA-harness command runner (decision 1251) is in the Release binary by
+      # not finding these markers there. Prove they exist in the Debug app, or
+      # those Release checks would pass vacuously.
       - name: Check the Debug app carries the Debug-only marker
         run: |
           app="$RUNNER_TEMP/DerivedData/Build/Products/Debug-iphonesimulator/RailwayGame.app"
@@ -639,7 +640,12 @@ jobs:
             echo "::error::The Debug app does not contain \"$marker\" (see DebugLaunch in RailwayGameApp.swift); the Release archive check that looks for it would prove nothing."
             exit 1
           fi
-          echo "The Debug app carries the Debug-only marker."
+          qa_marker="RailwayGame QA-harness command runner"
+          if ! grep -rqF -- "$qa_marker" "$app"; then
+            echo "::error::The Debug app does not contain \"$qa_marker\" (see QACommandRunner in QACommandRunner.swift); the Release archive check that looks for it would prove nothing."
+            exit 1
+          fi
+          echo "The Debug app carries both the Debug-only and QA-harness markers."
 
       # Decision 257: the app carries both languages (release-archive.yml
       # checks the Release archive the same way).
