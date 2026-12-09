@@ -126,16 +126,38 @@ extension GameWorld {
     /// station's trips in each hour (``stationFlow(of:)``'s entries) in the
     /// square it stands in.
     public func travelDemandMap() -> TravelDemandMap {
+        travelDemandMap { true }!
+    }
+
+    /// Decision 1250: like ``travelDemandMap()``, sharing one
+    /// `DailyDemandContext` across every station and stopping early,
+    /// returning `nil`, if `shouldContinue()` turns `false`.
+    public func travelDemandMap(shouldContinue: () -> Bool) -> TravelDemandMap? {
+        guard shouldContinue() else { return nil }
+        let demandStations = stations.filter { stationDemand(of: $0.id) != nil }
+        guard !demandStations.isEmpty else { return TravelDemandMap(trips: [:]) }
+        guard let context = dailyDemandContext(shouldContinue: shouldContinue) else { return nil }
         // Each station's day once, not again for every station it trades
         // with: with network routing each is a search over the whole map,
         // and the real-world demo's dozen stations took seconds.
-        var days: [StationID: [StationID: Int64]] = [:]
-        for station in stations where stationDemand(of: station.id) != nil {
-            days[station.id] = dailyDemands(from: station.id)
+        var days: [StationID: [StationID: Int64]]? = [:]
+        days!.reserveCapacity(demandStations.count)
+        for station in demandStations {
+            guard shouldContinue() else { return nil }
+            guard let worked = dailyDemands(from: station.id, context: context, shouldContinue: shouldContinue) else {
+                return nil
+            }
+            days![station.id] = worked
         }
         var trips: [TravelDemandMap.Cell: [Int64]] = [:]
-        for station in stations {
-            guard let flow = stationRidership(of: station.id, days: days).flow, flow.entries.count == 24 else { continue }
+        for station in demandStations {
+            guard shouldContinue() else { return nil }
+            guard let ridership = stationRidership(
+                of: station.id, days: &days, context: context, shouldContinue: shouldContinue
+            ) else {
+                return nil
+            }
+            guard let flow = ridership.flow, flow.entries.count == 24 else { continue }
             let cell = TravelDemandMap.cell(atX: station.location.x, y: station.location.y)
             var hours = trips[cell] ?? Array(repeating: 0, count: 24)
             for hour in 0..<24 {

@@ -143,7 +143,7 @@ struct StationPanel: View {
         }
         .onAppear(perform: renameIfAsked)
         .onChange(of: screen.renamesStationOnOpen) { _, _ in renameIfAsked() }
-        .task(id: RidershipKey(world: session.world, station: session.selectedStationID)) {
+        .task(id: RidershipKey(world: session.world, station: session.selectedStationID, active: !screen.showsMap3D)) {
             await workOutRidership()
         }
         .task(id: journeyInputs) {
@@ -496,14 +496,28 @@ struct StationPanel: View {
 
     /// Works out the selected station's ridership for the world as it is,
     /// off the main actor; kept until what it depends on changes.
+    /// Decision 1250: skips work while the 3D cover is open, shares one
+    /// `DailyDemandContext` between ridership and mode-shift queries, and
+    /// forwards task cancellation to the detached worker.
     private func workOutRidership() async {
-        let key = RidershipKey(world: session.world, station: session.selectedStationID)
-        guard let id = key.station else { return }
+        let key = RidershipKey(world: session.world, station: session.selectedStationID, active: !screen.showsMap3D)
+        guard key.active, let id = key.station else { return }
         let world = session.world
-        let (value, modeShift) = await Task.detached(priority: .userInitiated) {
-            (world.stationRidership(of: id), world.stationModeShift(of: id))
-        }.value
-        guard !Task.isCancelled else { return }
+        let task = Task.detached(priority: .userInitiated) { () -> (StationRidership, ModeShiftSummary?)? in
+            guard let context = world.dailyDemandContext(shouldContinue: { !Task.isCancelled }) else { return nil }
+            guard let value = world.stationRidership(of: id, context: context, shouldContinue: { !Task.isCancelled }) else {
+                return nil
+            }
+            let modeShift = world.stationModeShift(of: id, context: context, shouldContinue: { !Task.isCancelled })
+            guard !Task.isCancelled else { return nil }
+            return (value, modeShift)
+        }
+        let result = await withTaskCancellationHandler {
+            await task.value
+        } onCancel: {
+            task.cancel()
+        }
+        guard !Task.isCancelled, let (value, modeShift) = result else { return }
         ridership = (key, value, modeShift)
     }
 
@@ -2423,11 +2437,13 @@ extension StationPanel {
 
 private struct RidershipKey: Equatable {
     let station: StationID?
-    let inputs: RidershipInputs
+    let active: Bool
+    let inputs: RidershipInputs?
 
-    init(world: GameWorld, station: StationID?) {
+    init(world: GameWorld, station: StationID?, active: Bool) {
         self.station = station
-        inputs = RidershipInputs(world: world)
+        self.active = active
+        inputs = active && station != nil ? RidershipInputs(world: world) : nil
     }
 }
 
