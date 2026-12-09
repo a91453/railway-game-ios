@@ -2817,6 +2817,18 @@ extension RealLineLaying {
         func water(_ point: WorldVector) -> Bool {
             mapped && around(point).contains(where: wet)
         }
+        // Decision 1268: a track's own ground and water, at its own
+        // points only: a passing loop stands beside the line at its own
+        // offset, and is not a second track's offset wide on every side
+        // again (Kumamoto's Line A at Tasakibashi, 6 m off its track, was
+        // checked for the Tsuboi River's water 11 m off once the Kyushu
+        // Shinkansen had read the land round it in, and refused).
+        func pointGround(_ point: WorldVector) -> Double {
+            Double(planning.groundHeight(at: point.plan) ?? 0)
+        }
+        func pointWater(_ point: WorldVector) -> Bool {
+            mapped && wet(point)
+        }
 
         // Each station level, its loops' stretch with it. On a double track
         // a station between the ends has the second track's platform too,
@@ -3155,12 +3167,43 @@ extension RealLineLaying {
             let marks = RealLineDepotLayout.marks(at: depot.j, ramp: depot.site.rampLength)
             return (marks[0] - gap)...(marks[marks.count - 1] + gap)
         }
+        // Decision 1268: the line along each station's passing loops laid
+        // over the loops' own ground and water as well as its own: a loop
+        // is laid at the line's height there, so the line stands as high
+        // over the water and the ground as its loop must (Tasakibashi's
+        // loop over the Tsuboi River's water, held at a platform on the
+        // ground, did not fit).
+        let loopFootprints: [(minX: Double, maxX: Double, minY: Double, maxY: Double, reach: Double, points: [WorldVector])] = loopSpans.map { loop in
+            let base = loop.onSecond ? -HighSpeedDemo.trackOffset : 0
+            let points = path.offset(from: loop.a, to: loop.b, by: loop.offset, ramp: loop.ramp, from: base).points
+            let reach = abs(base) + abs(loop.offset) + 8 * RealLineAcquisition.metre
+            let xs = points.map(\.x), ys = points.map(\.y)
+            return ((xs.min() ?? 0) - reach, (xs.max() ?? 0) + reach, (ys.min() ?? 0) - reach, (ys.max() ?? 0) + reach, reach, points)
+        }
+        func loopPoint(beside point: WorldVector) -> WorldVector? {
+            var best: (point: WorldVector, away: Double)?
+            for loop in loopFootprints where loop.minX <= point.x && point.x <= loop.maxX && loop.minY <= point.y && point.y <= loop.maxY {
+                for candidate in loop.points {
+                    let away = (candidate - point).length
+                    if away <= loop.reach, away < best?.away ?? .infinity { best = (candidate, away) }
+                }
+            }
+            return best?.point
+        }
+        func lineGround(_ point: WorldVector) -> Double {
+            let own = ground(point)
+            guard let beside = loopPoint(beside: point) else { return own }
+            return max(own, pointGround(beside))
+        }
+        func lineWater(_ point: WorldVector) -> Bool {
+            water(point) || (loopPoint(beside: point).map(pointWater) ?? false)
+        }
         func laidRise(
             levels: [TrackRise.Level], grades: [Double] = line.risingGrades, gentler: [(range: ClosedRange<Double>, share: Double)] = []
         ) -> (rise: TrackRise, grade: Double)? {
             for grade in grades {
                 if let rise = TrackRise(
-                    path: path, ground: ground, water: water, levels: levels, grade: grade, carried: carried, slack: line.stationSlack, sunk: true,
+                    path: path, ground: lineGround, water: lineWater, levels: levels, grade: grade, carried: carried, slack: line.stationSlack, sunk: true,
                     smooth: line.trainType == .highSpeed, taut: true, held: depotTurnouts, gentler: gentler
                 ) { return (rise, grade) }
             }
@@ -3278,7 +3321,7 @@ extension RealLineLaying {
                     return ((WorldVector(node.point) + path.tangent(at: distance).normal * base).plan, node.direction)
                 }
                 guard let loopRise = TrackRise(
-                    path: loopPath, ground: ground, water: water, levels: [TrackRise.Level(0...loopPath.length, at: Double(rise.node(at: loop.a)))]
+                    path: loopPath, ground: pointGround, water: pointWater, levels: [TrackRise.Level(0...loopPath.length, at: Double(rise.node(at: loop.a)))]
                 ), let startNode = shifted(main.node(at: loop.a), at: loop.a), let endNode = shifted(main.node(at: loop.b), at: loop.b),
                     let mainA = main.distances.firstIndex(where: { abs($0 - loop.a) < 1 }), let mainB = main.distances.firstIndex(where: { abs($0 - loop.b) < 1 }),
                     let a = loop.onSecond ? besideNodes.firstIndex(of: mainA) : mainA, let b = loop.onSecond ? besideNodes.firstIndex(of: mainB) : mainB

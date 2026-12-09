@@ -538,6 +538,52 @@ jobs:
           { echo "### Timetable checkup: ${{ matrix.group }}"; echo '```'; grep -E '^(TIMETABLE_CHECKUP|  )' "$RUNNER_TEMP/checkup.log" || true; echo '```'; } >>"$GITHUB_STEP_SUMMARY"
           exit "$status"
 
+  # Decision 1268 (BUILD-166-REAL-LINE-DUAL-GROUND-FIX): every real line on
+  # sale on Taiwan's map and on Fukuoka's (Kyushu) bought one after another
+  # in one world, on the real ground and on flat ground (decision 198),
+  # Kyushu's with the Kyushu and Sanyo Shinkansen before Kumamoto's trams
+  # (Build 166 refused Line A after the Shinkansen, and Alishan on flat
+  # ground). Hong Kong's and Rovaniemi's take seconds and run with every
+  # pull request's GamePresentation tests. Nightly and by hand only
+  # (EVERY_LINE=1); the gate does not wait for it; a red job turns the
+  # nightly run red. Measured on Linux, debug (2026-12-09): Taiwan 180 s
+  # real and 166 s flat, Kyushu 367 s and 313 s; 30 minutes a job.
+  every-line:
+    name: Every line bought (${{ matrix.group }})
+    needs: [changes, swift-build]
+    if: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && needs.swift-build.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    container: swift:6.4-noble
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - group: taiwan-real
+            test: TaiwanEveryLineTests
+          - group: taiwan-flat
+            test: TaiwanEveryLineFlatTests
+          - group: kyushu-real
+            test: FukuokaEveryLineTests
+          - group: kyushu-flat
+            test: FukuokaEveryLineFlatTests
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Download the build
+        uses: actions/download-artifact@v8
+        with:
+          name: swift-build
+          path: ${{ runner.temp }}/swift-build
+
+      - name: Unpack the build
+        run: .github/scripts/swift-shards.sh unpack "$RUNNER_TEMP/swift-build/swift-build.tar.gz"
+
+      - name: Buy every line
+        env:
+          EVERY_LINE: '1'
+        run: swift test --skip-build --filter "GamePresentationTests\.${{ matrix.test }}/"
+
   # PLACEMENT-AUDIT (phase 0 of the road and rail placement repair plan):
   # the whole placement audit, every line on sale in each country bought,
   # the road audit's regions and every station's platforms, counted
