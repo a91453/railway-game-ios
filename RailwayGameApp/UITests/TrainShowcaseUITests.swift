@@ -15,11 +15,11 @@ final class TrainShowcaseUITests: XCTestCase {
         let settings = app.buttons["start.settings"]
         XCTAssertTrue(settings.appears(within: 30), "Missing start.settings")
         settings.tap()
-        XCTAssertTrue(app.switches["settings.music"].appears(within: 10), "Missing the settings")
+        XCTAssertTrue(app.buttons["settings.done"].appears(within: 10), "Missing the settings")
 
         // Decision 492: the garage's row, for every player.
         let showcase = app.buttons["settings.trainGarage"]
-        XCTAssertTrue(app.dragUntilWhollyOnScreen(showcase, clearOf: .slider), "Missing the garage row")
+        XCTAssertTrue(app.scrollSettings(to: showcase), "Missing the garage row")
         showcase.tap()
 
         let hide = app.buttons["trainShowcase.hide"]
@@ -78,8 +78,9 @@ final class TrainShowcaseUITests: XCTestCase {
         let settings = app.buttons["start.settings"]
         XCTAssertTrue(settings.appears(within: 30), "Missing start.settings")
         settings.tap()
+        XCTAssertTrue(app.buttons["settings.done"].appears(within: 10), "Missing the settings")
         let showcase = app.buttons["settings.trainGarage"]
-        XCTAssertTrue(app.dragUntilWhollyOnScreen(showcase, clearOf: .slider), "Missing the garage row")
+        XCTAssertTrue(app.scrollSettings(to: showcase), "Missing the garage row")
         showcase.tap()
 
         let badge = app.buttons["trainShowcase.storyBadge"]
@@ -127,8 +128,9 @@ final class TrainShowcaseUITests: XCTestCase {
         let settings = app.buttons["start.settings"]
         XCTAssertTrue(settings.appears(within: 30), "Missing start.settings")
         settings.tap()
+        XCTAssertTrue(app.buttons["settings.done"].appears(within: 10), "Missing the settings")
         let garage = app.buttons["settings.trainGarage"]
-        XCTAssertTrue(app.dragUntilWhollyOnScreen(garage, clearOf: .slider), "Missing the garage row")
+        XCTAssertTrue(app.scrollSettings(to: garage), "Missing the garage row")
         for page in ["Trains", "Ferries", "Cable Cars"] {
             XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", page)).firstMatch.appears(within: 10),
                           "Missing the \(page) page")
@@ -160,8 +162,9 @@ final class TrainShowcaseUITests: XCTestCase {
         let settings = app.buttons["start.settings"]
         XCTAssertTrue(settings.appears(within: 30), "Missing start.settings")
         settings.tap()
+        XCTAssertTrue(app.buttons["settings.done"].appears(within: 10), "Missing the settings")
         let garage = app.buttons["settings.trainGarage"]
-        XCTAssertTrue(app.dragUntilWhollyOnScreen(garage, clearOf: .slider), "Missing the garage row")
+        XCTAssertTrue(app.scrollSettings(to: garage), "Missing the garage row")
         let aircraft = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Aircraft")).firstMatch
         XCTAssertTrue(aircraft.becomesHittable(within: 10), "Missing the Aircraft page")
         aircraft.tap()
