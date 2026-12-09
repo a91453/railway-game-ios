@@ -82,10 +82,16 @@ struct RailwayGameApp: App {
         }
         // And silently: the music and sounds only take the runner's CPU
         // (``GameAudio/init(defaults:plays:)``); no test listens to them.
-        let plays = !DebugLaunch.isSet("-ui-testing")
+        let uiTestingSilent = DebugLaunch.isSet("-ui-testing")
         #else
-        let plays = true
+        let uiTestingSilent = false
         #endif
+        #if DEBUG || QA_HARNESS
+        let qaSilent = QACommandRunner.isRequested
+        #else
+        let qaSilent = false
+        #endif
+        let plays = !uiTestingSilent && !qaSilent
         // Decision 418: what the system records of freezes and exits, kept
         // on the device for a problem report.
         DeviceDiagnosticsRecorder.shared.start()
@@ -105,10 +111,16 @@ struct RailwayGameApp: App {
         let gameCenter = GameCenterLink()
         #if DEBUG
         // UI tests play signed out: no sign-in to come up over a test.
-        let signsIn = !DebugLaunch.isSet("-ui-testing")
+        let uiTestingSignedOut = DebugLaunch.isSet("-ui-testing")
         #else
-        let signsIn = true
+        let uiTestingSignedOut = false
         #endif
+        #if DEBUG || QA_HARNESS
+        let qaSignedOut = QACommandRunner.isRequested
+        #else
+        let qaSignedOut = false
+        #endif
+        let signsIn = !uiTestingSignedOut && !qaSignedOut
         if signsIn {
             gameCenter.start(launcher: launcher)
         }
@@ -160,6 +172,16 @@ struct RailwayGameApp: App {
         // start screen shows at once; its real-world maps wait for it.
         launcher.loadRealWorldData { RailwayGameApp.bundledRealWorldData() }
         RailwayGameApp.readMapPacksThatArrive(into: launcher)
+        #if DEBUG || QA_HARNESS
+        if QACommandRunner.isRequested {
+            if QACommandRunner.shouldIsolateSaves() {
+                launcher.cloudSaveFolder = nil
+            }
+            launcher.dismissFirstGameCard()
+            launcher.showsFirstLineOffer = false
+            GameSession.showsSpeedLagHint = false
+        }
+        #endif
         #if DEBUG
         // UI tests keep their cleared save folder on the Simulator alone.
         if DebugLaunch.isSet("-ui-testing") {
@@ -692,6 +714,11 @@ struct RailwayGameApp: App {
             }
         }
         #endif
+        #if DEBUG || QA_HARNESS
+        if QACommandRunner.isRequested, QACommandRunner.shouldIsolateSaves() {
+            return QACommandRunner.makeIsolatedSaveLibrary()
+        }
+        #endif
         return (try? SaveLibrary.standard())
             ?? SaveLibrary(directory: FileManager.default.temporaryDirectory.appendingPathComponent("Saves", isDirectory: true))
     }
@@ -1206,6 +1233,11 @@ private struct RootView: View {
             }
         }
         .overlay(alignment: .topLeading) { Map3DModelsWarmUpMarker() }
+        #endif
+        #if DEBUG || QA_HARNESS
+        .onAppear {
+            QACommandRunner.shared.startIfRequested(launcher: launcher)
+        }
         #endif
     }
 }
