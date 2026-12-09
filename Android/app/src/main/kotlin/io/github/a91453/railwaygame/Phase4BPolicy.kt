@@ -1,0 +1,146 @@
+package io.github.a91453.railwaygame
+
+import java.text.DateFormat
+import java.util.Date
+import java.util.Locale
+
+enum class BuildCatalogFilter {
+    ALL,
+    AVAILABLE,
+    OWNED,
+}
+
+data class BuyableLineSummary(
+    val key: String,
+    val code: String,
+    val defaultName: String,
+    val colorRgb: Int,
+    val stationCount: Int,
+    val trackLengthMetres: Long,
+    val costCents: Long,
+    val isOwned: Boolean,
+    val isAffordable: Boolean,
+    val isElevated: Boolean,
+    val isLightRail: Boolean,
+    val isUnderground: Boolean,
+    val initialTrains: Int,
+    val carsPerTrain: Int,
+    val defaultHeadwayMinutes: Int,
+)
+
+data class LineDispatchState(
+    val lineIndex: Int,
+    val isOperating: Boolean,
+    val canAdjustHeadway: Boolean,
+    val targetHeadwayMinutes: Int,
+    val minHeadwayMinutes: Int,
+    val maxHeadwayMinutes: Int,
+    val addTrainCostCents: Long,
+    val canAffordAddTrain: Boolean,
+    val assignedTrainCount: Int,
+)
+
+data class SaveSlotSummary(
+    val id: String,
+    val name: String,
+    val isAutosave: Boolean,
+    val savedAtEpochMillis: Long,
+    val dayNumber: Int,
+    val balanceCents: Long,
+    val lineCount: Int,
+    val stationCount: Int,
+    val trainCount: Int,
+    val fileSizeBytes: Long,
+)
+
+enum class FeedbackKind {
+    LINE_BUILT,
+    LINE_ALREADY_OWNED,
+    LINE_INSUFFICIENT_FUNDS,
+    LINE_BUILD_FAILED,
+    DISPATCH_RESUMED,
+    DISPATCH_SUSPENDED,
+    DISPATCH_TRAIN_ADDED,
+    DISPATCH_TRAIN_REMOVED,
+    DISPATCH_HEADWAY_UPDATED,
+    DISPATCH_INSUFFICIENT_FUNDS,
+    DISPATCH_FAILED,
+    SAVE_CREATED,
+    SAVE_LOADED,
+    SAVE_DELETED,
+    SAVE_FAILED,
+    NEW_GAME_STARTED,
+}
+
+enum class FeedbackTone {
+    SUCCESS,
+    WARNING,
+    ERROR,
+}
+
+data class InteractiveActionFeedback(
+    val kind: FeedbackKind,
+    val tone: FeedbackTone,
+    val subject: String = "",
+    val amountCents: Long = 0L,
+    val numericValue: Int = 0,
+    val nonce: Long = 0L,
+)
+
+fun filterCatalogLines(
+    lines: List<BuyableLineSummary>,
+    filter: BuildCatalogFilter,
+): List<BuyableLineSummary> = when (filter) {
+    BuildCatalogFilter.ALL -> lines
+    BuildCatalogFilter.AVAILABLE -> lines.filter { !it.isOwned }
+    BuildCatalogFilter.OWNED -> lines.filter { it.isOwned }
+}
+
+fun canPurchaseCatalogLine(
+    line: BuyableLineSummary,
+    balanceCents: Long,
+    unlimitedFunds: Boolean,
+): Boolean {
+    if (line.isOwned) return false
+    return unlimitedFunds || balanceCents >= line.costCents
+}
+
+fun stepHeadwayMinutes(
+    currentMinutes: Int,
+    deltaMinutes: Int,
+    minMinutes: Int = 2,
+    maxMinutes: Int = 60,
+): Int {
+    val safeMin = minMinutes.coerceAtLeast(2)
+    val safeMax = maxMinutes.coerceAtLeast(safeMin)
+    val base = if (currentMinutes in safeMin..safeMax) currentMinutes else safeMin
+    return (base + deltaMinutes).coerceIn(safeMin, safeMax)
+}
+
+fun canAddTrainToLine(dispatch: LineDispatchState): Boolean =
+    dispatch.canAffordAddTrain && dispatch.assignedTrainCount < 64
+
+fun canRemoveTrainFromLine(dispatch: LineDispatchState): Boolean =
+    dispatch.assignedTrainCount > 0
+
+/**
+ * Sorts saved game slots deterministically: autosave pinned first, then most recently
+ * saved manual slots descending, tie-breaking cleanly by slot identifier.
+ */
+fun sortSaveSlots(slots: List<SaveSlotSummary>): List<SaveSlotSummary> =
+    slots.sortedWith(
+        compareByDescending<SaveSlotSummary> { it.isAutosave }
+            .thenByDescending { it.savedAtEpochMillis }
+            .thenBy { it.id },
+    )
+
+fun formatTrackLengthKm(metres: Long, locale: Locale = Locale.getDefault()): String {
+    val km = metres.coerceAtLeast(0L).toDouble() / 1000.0
+    return String.format(locale, "%.1f km", km)
+}
+
+fun formatSaveTimestamp(epochMillis: Long, locale: Locale = Locale.getDefault()): String {
+    if (epochMillis <= 0L) return "—"
+    val formatter = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT, locale)
+    return formatter.format(Date(epochMillis))
+}

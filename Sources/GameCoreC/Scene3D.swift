@@ -342,6 +342,16 @@ public enum Scene3DBuilder {
         if let first = world.stations.first {
             return (Double(first.point.x), Double(first.point.y))
         }
+        // Keep fresh Taipei-Taoyuan games aligned with Taipei Main Station (x=0, z=0)
+        // so bundled Taipei 3D landmarks match newly built rail lines immediately.
+        if let frame = WorldFrame(world: world),
+           (120.5...122.2).contains(frame.anchorLongitude),
+           (24.5...25.6).contains(frame.anchorLatitude) {
+            let taipeiMain = frame.planPoint(latitude: 25.048545, longitude: 121.514122)
+            if world.bounds.contains(taipeiMain) {
+                return (Double(taipeiMain.x), Double(taipeiMain.y))
+            }
+        }
         return (Double(world.bounds.width) / 2.0, Double(world.bounds.height) / 2.0)
     }
 

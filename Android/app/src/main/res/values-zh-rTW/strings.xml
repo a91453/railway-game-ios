@@ -32,7 +32,7 @@
     <string name="camera_desc_101">信義區天際線與台北101</string>
     <string name="camera_desc_train">鎖定線上行駛列車即時跟拍</string>
     <string name="camera_gesture_hint">單指／觸控筆旋轉視角 · 雙指或滾輪縮放 · 雙指拖曳平移</string>
-    <string name="input_shortcuts_hint">快捷鍵：Space 暫停 · 1–4 倍速 · L/P/T/B/C/F/M/H 面板（Shift+S 設定）· WASD／方向鍵平移 · +/- 縮放 · Esc 關閉</string>
+    <string name="input_shortcuts_hint">快捷鍵：Space 暫停 · 1–4 倍速 · E 建設 · L/P/T/B/C/F/M/H 面板（Shift+S 設定）· WASD／方向鍵平移 · +/- 縮放 · Esc 關閉</string>
 
     <string name="panel_trains_title">線上列車</string>
     <string name="panel_trains_subtitle">點選任一列車即刻進入 3D 跟車</string>
@@ -48,7 +48,7 @@
     <string name="follow_card_header">3D 即時跟車</string>
 
     <string name="panel_settings_title">顯示與設定</string>
-    <string name="panel_settings_subtitle">介面主題、省電低畫質 3D 與診斷</string>
+    <string name="panel_settings_subtitle">主題、3D 效能分級、存讀檔與新局</string>
     <string name="settings_theme_heading">介面配色主題</string>
     <string name="theme_system">跟隨系統</string>
     <string name="theme_system_sub">日間柔和／夜間行控</string>
@@ -155,4 +155,92 @@
     <string name="station_commerce_arcade">地下街商圈</string>
     <string name="station_commerce_mall">站前共構商場</string>
     <string name="station_flow_breakdown_fmt">進站上車 %1$d · 下車出站 %2$d · 站內轉乘 %3$d</string>
+
+    <string name="tool_build">建設</string>
+    <string name="panel_build_title">路網擴建與建設</string>
+    <string name="panel_build_subtitle">興建真實台北—桃園路線並立即派車營運</string>
+    <string name="build_filter_all">全部</string>
+    <string name="build_filter_available">可興建</string>
+    <string name="build_filter_owned">已通車</string>
+    <string name="build_empty_state">此篩選條件下尚無路線</string>
+    <string name="build_cash_banner_fmt">公司資金 %1$s · 今日 %2$s</string>
+    <string name="build_specs_fmt">%1$d 站 · %2$s · %3$d 列 %4$d 節 · 班距 %5$d 分</string>
+    <string name="build_tag_elevated">高架</string>
+    <string name="build_tag_underground">地下</string>
+    <string name="build_tag_light_rail">輕軌</string>
+    <string name="build_tag_metro">捷運</string>
+    <string name="build_buy_cta_fmt">興建通車 · %1$s</string>
+    <string name="build_insufficient_cta_fmt">資金不足 · %1$s</string>
+    <string name="build_owned_badge">已通車</string>
+    <string name="build_inspect_line_action">查看營運</string>
+    <string name="finance_expand_network_action">擴建新路線</string>
+
+    <string name="catalog_line_tymc_a">桃園機場捷運</string>
+    <string name="catalog_line_trtc_bl">台北捷運 板南線</string>
+    <string name="catalog_line_trtc_r">台北捷運 淡水信義線</string>
+    <string name="catalog_line_trtc_g">台北捷運 松山新店線</string>
+    <string name="catalog_line_trtc_br">台北捷運 文湖線</string>
+    <string name="catalog_line_trtc_y">新北捷運 環狀線</string>
+    <string name="catalog_line_ntdlrt_v">淡海輕軌 綠山線</string>
+    <string name="catalog_line_ntalrt_k">安坑輕軌</string>
+    <string name="catalog_line_sanying_lb">新北捷運 三鶯線</string>
+
+    <string name="dispatch_heading">行控調度與配車</string>
+    <string name="dispatch_status_operating">營運中</string>
+    <string name="dispatch_status_suspended">暫停營運</string>
+    <string name="dispatch_action_suspend">暫停營運</string>
+    <string name="dispatch_action_resume">恢復營運</string>
+    <string name="dispatch_fleet_label">配屬編組</string>
+    <string name="dispatch_fleet_count_fmt">%1$d 列</string>
+    <string name="dispatch_add_train_fmt">+ 增購 · %1$s</string>
+    <string name="dispatch_remove_train">− 回收</string>
+    <string name="dispatch_headway_label">目標班距</string>
+    <string name="dispatch_headway_value_fmt">每 %1$d 分發車</string>
+    <string name="dispatch_timetable_locked">真實時刻表</string>
+    <string name="dispatch_timetable_hint">此路線依真實時刻表班次排點發車</string>
+
+    <string name="feedback_line_built_fmt">%1$s 已通車營運！（%2$s）</string>
+    <string name="feedback_line_already_owned_fmt">%1$s 已在目前路網中</string>
+    <string name="feedback_line_insufficient_fmt">資金不足，無法興建 %1$s</string>
+    <string name="feedback_line_build_failed_fmt">暫時無法興建 %1$s</string>
+    <string name="feedback_dispatch_resumed_fmt">%1$s 已恢復營運</string>
+    <string name="feedback_dispatch_suspended_fmt">%1$s 已暫停營運</string>
+    <string name="feedback_train_added_fmt">已為 %1$s 增購 1 列（%2$s）</string>
+    <string name="feedback_train_removed_fmt">已回收 %1$s 1 列（+%2$s）</string>
+    <string name="feedback_headway_updated_fmt">%1$s 班距已調整為 %2$d 分</string>
+    <string name="feedback_dispatch_insufficient_fmt">資金不足，無法為 %1$s 增購列車</string>
+    <string name="feedback_dispatch_failed_fmt">無法更新 %1$s 調度狀態</string>
+    <string name="feedback_save_created_fmt">已儲存「%1$s」</string>
+    <string name="feedback_save_loaded_fmt">已載入「%1$s」</string>
+    <string name="feedback_save_deleted_fmt">已刪除「%1$s」</string>
+    <string name="feedback_save_failed_fmt">「%1$s」存讀檔失敗</string>
+    <string name="feedback_new_game_started_fmt">已啟動「%1$s」</string>
+
+    <string name="settings_tab_display">顯示與效能</string>
+    <string name="settings_tab_saves">存檔與新局</string>
+    <string name="settings_render_tier_heading">3D 渲染效能分級</string>
+    <string name="tier_auto">自動標準</string>
+    <string name="tier_auto_sub">1.0× 陰影與反鋸齒</string>
+    <string name="tier_balanced">平衡省電</string>
+    <string name="tier_balanced_sub">0.85× 穩定流暢</string>
+    <string name="tier_low_power">極致省電</string>
+    <string name="tier_low_power_sub">0.72× 30 fps 省電</string>
+
+    <string name="saves_section_heading">本機存檔槽位</string>
+    <string name="saves_save_current_action">儲存進度</string>
+    <string name="saves_autosave_action">自動存檔</string>
+    <string name="saves_default_slot_name_fmt">台北路網 第%1$d日</string>
+    <string name="saves_autosave_label">自動存檔</string>
+    <string name="saves_empty_state">尚無本機存檔，點擊上方按鈕即可隨時保存路網進度。</string>
+    <string name="saves_slot_meta_fmt">第 %1$d 日 · %2$s · %3$d 線 · %4$d 站</string>
+    <string name="saves_load_action">載入</string>
+    <string name="saves_delete_action">刪除</string>
+    <string name="saves_delete_confirm">確認刪除</string>
+
+    <string name="new_game_heading">開展全新世界</string>
+    <string name="new_game_demo_title">桃園機捷實景示範</string>
+    <string name="new_game_demo_sub">載入完整桃園機場捷運真實時刻表與 32 列實景車</string>
+    <string name="new_game_taiwan_title">台灣經營新局</string>
+    <string name="new_game_taiwan_sub">從台北盆地 NT$ 1.5 億創業資金開始自由擴建路網</string>
+    <string name="new_game_start_action">啟動</string>
 </resources>

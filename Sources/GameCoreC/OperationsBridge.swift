@@ -44,6 +44,22 @@ private func stationScenePositions(_ box: WorldBox) -> [Float] {
     return positions
 }
 
+/// Single source of truth for whether `line` is actively operating at `now`:
+/// requires its service window to cover `now`, plus non-zero headway/train plan
+/// for headway-based lines (suspended headway lines clear both to `.none`).
+func isLineOperatingNow(_ line: ServiceLine, at now: GameTime) -> Bool {
+    guard line.window.contains(minuteOfDay: now.minuteOfDay) else { return false }
+    if line.hasRuns {
+        return true
+    }
+    return line.trainsInService.peak > 0
+        || line.trainsInService.offPeak > 0
+        || line.trainsInService.low > 0
+        || line.targetHeadways.peak != nil
+        || line.targetHeadways.offPeak != nil
+        || line.targetHeadways.low != nil
+}
+
 private func timetableHeadwayMinutes(for box: WorldBox, line: ServiceLine, level: ServiceLevel?) -> Int64? {
     if line.hasRuns {
         let outboundCount = line.runs.count { run in
@@ -419,7 +435,7 @@ public func rg_world_line_info(
         punctualityPermille = -1
     }
 
-    let isOpenNow = line.window.contains(minuteOfDay: now.minuteOfDay)
+    let isOpenNow = isLineOperatingNow(line, at: now)
     var flags: Int64 = 0
     if line.isRing { flags |= 1 }
     if line.isFreight { flags |= 2 }

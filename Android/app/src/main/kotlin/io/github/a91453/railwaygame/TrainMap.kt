@@ -54,7 +54,10 @@ fun TrainMap(
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var trains by remember { mutableStateOf<GeoJsonSource?>(null) }
+    var trackSource by remember { mutableStateOf<GeoJsonSource?>(null) }
+    var stationSource by remember { mutableStateOf<GeoJsonSource?>(null) }
     val latestOnStationTap by rememberUpdatedState(onStationTap)
+    val latestMap by rememberUpdatedState(map)
 
     val view = remember {
         MapLibre.getInstance(context)
@@ -80,11 +83,15 @@ fun TrainMap(
 
     LaunchedEffect(view, dark) {
         trains = null
+        trackSource = null
+        stationSource = null
         view.getMapAsync { mapLibre ->
             mapLibre.setStyle(Style.Builder().fromJson(styleJson(context, dark))) { style ->
                 val colors = if (dark) MapColors.dark else MapColors.light
-                style.addSource(GeoJsonSource(TRACK, trackFeatures(map)))
-                style.addSource(GeoJsonSource(STATIONS, stationFeatures(map)))
+                val trkSrc = GeoJsonSource(TRACK, trackFeatures(latestMap))
+                val stnSrc = GeoJsonSource(STATIONS, stationFeatures(latestMap))
+                style.addSource(trkSrc)
+                style.addSource(stnSrc)
                 val source = GeoJsonSource(TRAINS, FeatureCollection.fromFeatures(emptyList()))
                 style.addSource(source)
 
@@ -133,7 +140,7 @@ fun TrainMap(
                     ),
                 )
 
-                bounds(map)?.let { mapLibre.moveCamera(CameraUpdateFactory.newLatLngBounds(it, 96)) }
+                bounds(latestMap)?.let { mapLibre.moveCamera(CameraUpdateFactory.newLatLngBounds(it, 96)) }
                 val tapRadiusPx = 44f * context.resources.displayMetrics.density.coerceAtLeast(1f)
                 mapLibre.addOnMapClickListener { clickedLatLng ->
                     val tapHandler = latestOnStationTap ?: return@addOnMapClickListener false
@@ -142,7 +149,7 @@ fun TrainMap(
                     var bestIdx: Int? = null
                     var bestDist = tapRadiusPx
                     var bestDepot = true
-                    for (st in map.stations) {
+                    for (st in latestMap.stations) {
                         val pt = projection.toScreenLocation(LatLng(st.latitude, st.longitude))
                         val d = hypot(pt.x - tapScreen.x, pt.y - tapScreen.y)
                         if (d <= tapRadiusPx) {
@@ -162,9 +169,16 @@ fun TrainMap(
                         false
                     }
                 }
+                trackSource = trkSrc
+                stationSource = stnSrc
                 trains = source
             }
         }
+    }
+
+    LaunchedEffect(trackSource, stationSource, map.revision) {
+        trackSource?.setGeoJson(trackFeatures(map))
+        stationSource?.setGeoJson(stationFeatures(map))
     }
 
     LaunchedEffect(trains, frameFlow) {

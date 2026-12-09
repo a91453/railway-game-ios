@@ -123,6 +123,7 @@ fun FilamentMap3D(
     sceneMesh: Scene3DMeshData?,
     preset: CameraPreset3D,
     lowPowerMode: Boolean = false,
+    renderTier: RenderTier3D = if (lowPowerMode) RenderTier3D.LOW_POWER else RenderTier3D.AUTO,
     trackedTrainIndex: Int? = null,
     @Suppress("UNUSED_PARAMETER") dark: Boolean = false,
     preferOpenGL: Boolean = false,
@@ -163,8 +164,8 @@ fun FilamentMap3D(
     LaunchedEffect(controller, stations) {
         controller.updateStations(stations)
     }
-    LaunchedEffect(controller, lowPowerMode) {
-        controller.setLowPowerMode(lowPowerMode)
+    LaunchedEffect(controller, renderTier) {
+        controller.setRenderTier(renderTier)
     }
     LaunchedEffect(controller, framingShiftX, framingShiftY) {
         controller.setFramingShift(framingShiftX, framingShiftY)
@@ -630,27 +631,34 @@ private class FilamentTaipeiController(
         maybeRequestCorridor(x, z)
     }
 
-    fun setLowPowerMode(enabled: Boolean) {
+    fun setRenderTier(tier: RenderTier3D) {
         if (destroyed) return
-        lowPowerMode = enabled
-        view.isShadowingEnabled = !enabled
-        view.antiAliasing = if (enabled) View.AntiAliasing.NONE else View.AntiAliasing.FXAA
-        view.dithering = if (enabled) View.Dithering.NONE else View.Dithering.TEMPORAL
+        val eco = tier == RenderTier3D.LOW_POWER
+        val balanced = tier == RenderTier3D.BALANCED
+        lowPowerMode = eco
+        view.isShadowingEnabled = !eco
+        view.antiAliasing = if (eco) View.AntiAliasing.NONE else View.AntiAliasing.FXAA
+        view.dithering = if (eco) View.Dithering.NONE else View.Dithering.TEMPORAL
         view.multiSampleAntiAliasingOptions = View.MultiSampleAntiAliasingOptions().apply {
             this.enabled = false
             sampleCount = 1
         }
+        val scale = when (tier) {
+            RenderTier3D.AUTO -> 1.0f
+            RenderTier3D.BALANCED -> 0.85f
+            RenderTier3D.LOW_POWER -> 0.72f
+        }
         view.dynamicResolutionOptions = View.DynamicResolutionOptions().apply {
-            this.enabled = enabled
-            minScale = if (enabled) 0.72f else 1.0f
-            maxScale = if (enabled) 0.72f else 1.0f
+            this.enabled = eco || balanced
+            minScale = scale
+            maxScale = scale
             homogeneousScaling = true
-            quality = View.QualityLevel.LOW
+            quality = if (eco) View.QualityLevel.LOW else View.QualityLevel.MEDIUM
         }
         renderer.frameRateOptions = renderer.frameRateOptions.apply {
-            interval = if (enabled) 2 else 1
+            interval = if (eco) 2 else 1
         }
-        Log.i(TAG, "Low-power 3D tier: enabled=$enabled (shadows=${!enabled}, aa=${view.antiAliasing}, scale=${if (enabled) 0.72f else 1.0f}, interval=${if (enabled) 2 else 1})")
+        Log.i(TAG, "3D render tier=$tier (shadows=${!eco}, aa=${view.antiAliasing}, scale=$scale, interval=${if (eco) 2 else 1})")
     }
 
     fun applyPreset(preset: CameraPreset3D, requestedTrainIndex: Int? = null) {
