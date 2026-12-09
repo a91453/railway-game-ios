@@ -165,30 +165,42 @@ extension OverseasMap {
             MapPack.Extent(north: 32.55, south: 31.36, west: 130.78, east: 131.86),
             MapPack.Extent(north: 32.84, south: 32.50, west: 131.12, east: 131.86),
         ]),
-        // Decision 1262: Kansai's five, each prefecture's land within the
-        // map (N35.80 S34.15 W135.00 E136.46) clear of Osaka Prefecture's,
-        // by eye from the prefectures' borders; to be cut again from the
-        // boundaries the ground's tiles are cut along once they are made.
+        // Decision 1266: Kansai's five, measured from OpenStreetMap's
+        // prefecture borders (`tools/kansai-map/measure_kansai_prefectures.py
+        // --regions`, which exits 1 when these differ from what it
+        // measures): up to four boxes of 0.01° cells each wholly inside
+        // its prefecture, so none reaches Osaka Prefecture's or another's,
+        // chosen to hold every cell with a station of the pack or a place
+        // a game begins at first, then the most land.
         ("kansai-kyoto", [
-            MapPack.Extent(north: 35.30, south: 34.93, west: 135.68, east: 135.82),
-            MapPack.Extent(north: 35.80, south: 35.10, west: 135.40, east: 135.80),
-            MapPack.Extent(north: 34.93, south: 34.76, west: 135.76, east: 135.93),
+            MapPack.Extent(north: 35.31, south: 34.89, west: 135.68, east: 135.81),
+            MapPack.Extent(north: 35.80, south: 35.27, west: 135.06, east: 135.44),
+            MapPack.Extent(north: 35.34, south: 35.01, west: 135.42, east: 135.78),
+            MapPack.Extent(north: 35.80, south: 35.61, west: 135.00, east: 135.57),
         ]),
         ("kansai-hyogo", [
-            MapPack.Extent(north: 34.80, south: 34.60, west: 135.00, east: 135.42),
-            MapPack.Extent(north: 35.30, south: 34.80, west: 135.00, east: 135.33),
+            MapPack.Extent(north: 34.95, south: 34.67, west: 135.00, east: 135.37),
+            MapPack.Extent(north: 34.79, south: 34.72, west: 135.00, east: 135.44),
+            MapPack.Extent(north: 35.16, south: 34.55, west: 135.00, east: 135.27),
+            MapPack.Extent(north: 35.23, south: 34.48, west: 135.00, east: 135.10),
         ]),
         ("kansai-nara", [
-            MapPack.Extent(north: 34.72, south: 34.40, west: 135.72, east: 136.05),
-            MapPack.Extent(north: 34.40, south: 34.15, west: 135.70, east: 136.05),
+            MapPack.Extent(north: 34.70, south: 34.15, west: 135.73, east: 136.04),
+            MapPack.Extent(north: 34.71, south: 34.28, west: 135.69, east: 135.84),
+            MapPack.Extent(north: 34.37, south: 34.15, west: 135.73, east: 136.09),
+            MapPack.Extent(north: 34.54, south: 34.45, west: 135.69, east: 136.16),
         ]),
         ("kansai-shiga", [
-            MapPack.Extent(north: 35.70, south: 34.95, west: 135.90, east: 136.40),
-            MapPack.Extent(north: 35.10, south: 34.93, west: 135.845, east: 135.90),
-            MapPack.Extent(north: 34.95, south: 34.85, west: 135.95, east: 136.40),
+            MapPack.Extent(north: 35.47, south: 34.91, west: 135.92, east: 136.36),
+            MapPack.Extent(north: 35.12, south: 35.00, west: 135.85, east: 136.41),
+            MapPack.Extent(north: 35.52, south: 35.25, west: 136.03, east: 136.38),
+            MapPack.Extent(north: 35.39, south: 34.97, west: 135.86, east: 136.37),
         ]),
         ("kansai-wakayama", [
-            MapPack.Extent(north: 34.29, south: 34.15, west: 135.00, east: 135.68),
+            MapPack.Extent(north: 34.27, south: 34.15, west: 135.01, east: 135.59),
+            MapPack.Extent(north: 34.32, south: 34.22, west: 135.33, east: 135.66),
+            MapPack.Extent(north: 34.30, south: 34.16, west: 135.21, east: 135.62),
+            MapPack.Extent(north: 34.33, south: 34.20, west: 135.00, east: 135.07),
         ]),
     ]
 

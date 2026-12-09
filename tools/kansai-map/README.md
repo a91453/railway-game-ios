@@ -31,7 +31,7 @@
 | `kansai_contracts.py` | 所有檢查：規格三個檔彼此、對 GameCore 的 `RegionID` 與 `BorderPortalCatalog`（直接讀 `MultiRegionContracts.swift`）、對九州分包的檔案清單、暫存線對規格、門戶端點、停站、來源紀錄 | 只用標準庫 |
 | `build_kansai_lines.py` | 從 N02 與 OpenStreetMap 產生 `staged/` 與 `kansai_sources.json` | pyosmium |
 | `snap_kansai_to_gsi.py` | 量暫存線離國土地理院軌道中心線（`RailCL`）多遠；量測乾淨的系統移到中心線上 | 只用標準庫（讀 `tools/jp-gsi`） |
-| `measure_kansai_prefectures.py` | 從 OpenStreetMap 的府縣界量每個分包的範圍與府縣廳所在市的位置，和兩個 JSON 對照 | pyosmium |
+| `measure_kansai_prefectures.py` | 從 OpenStreetMap 的府縣界量每個分包的範圍與府縣廳所在市的位置，和兩個 JSON 對照；`--regions` 量遊戲判斷要不要下載分包的方框（`OverseasStartLand.partRegions`，決策 1266），和 Swift 檔對照 | pyosmium |
 
 ## 來源
 
@@ -62,6 +62,7 @@ pip install osmium
 python3 -I <repo>/tools/kansai-map/build_kansai_lines.py n02/N02-25_GML/UTF-8/N02-25_Station.geojson kansai.pbf chubu.pbf
 # 2. 分包範圍與起點是不是還和府縣界一樣（不一樣會印出來並回 1）。
 python3 -I <repo>/tools/kansai-map/measure_kansai_prefectures.py kansai.pbf
+python3 -I <repo>/tools/kansai-map/measure_kansai_prefectures.py kansai.pbf --regions   # 決策 1266，約 15 秒
 # 3. 對國土地理院中心線：只量（什麼都不改；第一次要連線，約 4 分鐘）。
 python3 -I <repo>/tools/kansai-map/snap_kansai_to_gsi.py --cache /tmp/optbv-cache --report-json /tmp/kansai-snap.json
 # 4. 量測乾淨的系統移到中心線上，並把結果記進 kansai_sources.json（`--offline` 只讀快取）。
@@ -77,7 +78,7 @@ python3 -I tools/kansai-map/kansai_contracts.py          # 所有檔彼此一致
 python3 -B -m unittest discover -s tools/kansai-map       # 離線測試，不連線
 ```
 
-CI：`.github/workflows/kansai-map-tools.yml`，改到這個資料夾、`MultiRegionContracts.swift`、九州的 `pack.json` 或這裡讀的別的工具時跑。測試只讀這個 repo 的檔；`test_build_kansai_lines.py` 要 pyosmium，沒裝就跳過。
+CI：`.github/workflows/kansai-map-tools.yml`，改到這個資料夾、`MultiRegionContracts.swift`、九州的 `pack.json` 或這裡讀的別的工具時跑。測試只讀這個 repo 的檔；`test_build_kansai_lines.py` 與 `test_measure_kansai_prefectures.py` 要 pyosmium，沒裝就跳過。`test_extract_kansai_runs.py` 從 `staged/` 重做包裡的鐵道檔，和遊戲包逐位元組比對；`test_build_kansai_ground.py` 只測步驟的安排與 `plan`，不跑下載（決策 1266）。
 
 檢查的重點：
 

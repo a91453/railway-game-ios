@@ -341,26 +341,62 @@ final class RealLineSharedCorridorTests: XCTestCase {
     // MARK: - Shin-Osaka: three levels
 
     /// Shin-Osaka as surveyed (the national land numerical data's railway
-    /// lines of 2025 and OpenStreetMap): the JR Kyoto Line on the ground,
-    /// the Midosuji Line 365 m west of it on its viaduct, and the Tokaido
-    /// and San'yo Shinkansen across both.
+    /// lines of 2025 and OpenStreetMap), read from Kansai's map pack
+    /// (decision 1266; before it was merged the points were written here):
+    /// the JR Kyoto Line on the ground, the Midosuji Line 365 m west of it
+    /// on its viaduct, and the Tokaido and San'yo Shinkansen across both.
+    /// Each line's way is its track's in the pack 100 m either side of the
+    /// station (to the station's end where the line ends there).
     private static func shinOsaka() throws -> [VerticalInterchangeRule.Line] {
-        let frame = try RealLineDrawing.frame(at: RealRailways.Coordinate(latitude: 34.734292, longitude: 135.502243))
-        func point(_ longitude: Double, _ latitude: Double) -> WorldVector {
-            RealLineDrawing.point(latitude: latitude, longitude: longitude, in: frame)
-        }
-        func line(_ id: String, at: WorldVector, from: WorldVector, to: WorldVector, extent: Double) throws -> VerticalInterchangeRule.Line {
+        let railways = try KansaiRailwaysTests.railways()
+        let jrStation = try kansaiStation(railways, "jrwest", "新大阪")
+        let frame = try RealLineDrawing.frame(at: jrStation)
+        func line(_ id: String, extent: Double) throws -> VerticalInterchangeRule.Line {
             let real = try XCTUnwrap(RealTrackLevel.declared(line: id, station: "新大阪"), id)
-            return VerticalInterchangeRule.Line(id: id, at: at, way: to - from, level: real.level, tier: real.tier, extent: extent * metre)
+            let system = String(id.prefix { $0 != ":" })
+            let at = RealLineDrawing.point(latitude: try kansaiStation(railways, system, "新大阪").latitude,
+                                           longitude: try kansaiStation(railways, system, "新大阪").longitude, in: frame)
+            let way = try kansaiWay(railways, id.replacingOccurrences(of: ":", with: "|"), through: at, in: frame, reach: 100 * metre)
+            return VerticalInterchangeRule.Line(id: id, at: at, way: way, level: real.level, tier: real.tier, extent: extent * metre)
         }
         // A Shinkansen station: half its 410 m platforms and its turnouts.
-        let tokaido = point(135.501077, 34.733709), sanyo = point(135.500964, 34.733988)
         return [
-            try line("jrwest:A", at: point(135.502243, 34.734292), from: point(135.502614, 34.735604), to: point(135.501966, 34.732964), extent: 150),
-            try line("osakametro:M", at: point(135.498618, 34.7329), from: point(135.498602, 34.734247), to: point(135.498594, 34.731553), extent: 110),
-            try line("tokaidoshinkansen:TK", at: tokaido, from: tokaido, to: point(135.502565, 34.734274), extent: 260),
-            try line("sanyoshinkansen:SYK", at: sanyo, from: point(135.499448, 34.733475), to: sanyo, extent: 260),
+            try line("jrwest:A", extent: 150),
+            try line("osakametro:M", extent: 110),
+            try line("tokaidoshinkansen:TK", extent: 260),
+            try line("sanyoshinkansen:SYK", extent: 260),
         ]
+    }
+
+    /// The pack's station `name` of `system` (the first of that name in
+    /// it, as ``RealRailways/stations`` keeps).
+    private static func kansaiStation(_ railways: RealRailways, _ system: String, _ name: String) throws -> RealRailways.Coordinate {
+        try XCTUnwrap(railways.stations.first { $0.system.id == system && $0.chinese == name }, "\(system) \(name)").coordinate
+    }
+
+    /// The way of the line `lineKey` through `station`: from its track
+    /// `reach` before the vertex nearest the station to `reach` after it,
+    /// along the piece of the line that passes closest.
+    private static func kansaiWay(_ railways: RealRailways, _ lineKey: String, through station: WorldVector, in frame: RealWorldFrame, reach: Double) throws -> WorldVector {
+        let pieces = railways.lines.filter { $0.lineKey == lineKey }.map { piece in
+            piece.points.map { RealLineDrawing.point(latitude: $0.latitude, longitude: $0.longitude, in: frame) }
+        }
+        var best: (piece: [WorldVector], index: Int, distance: Double)?
+        for piece in pieces {
+            for (index, point) in piece.enumerated() where best == nil || (point - station).length < best!.distance {
+                best = (piece, index, (point - station).length)
+            }
+        }
+        let (piece, index, _) = try XCTUnwrap(best, lineKey)
+        func walk(_ step: Int) -> WorldVector {
+            var at = index, gone = 0.0
+            while piece.indices.contains(at + step), gone < reach {
+                gone += (piece[at + step] - piece[at]).length
+                at += step
+            }
+            return piece[at]
+        }
+        return walk(1) - walk(-1)
     }
 
     /// The Shinkansen crosses JR's lines at 54° and the Midosuji Line at
@@ -478,18 +514,21 @@ final class RealLineSharedCorridorTests: XCTestCase {
     /// and in a tunnel (Hakata) is one station on two levels, and a
     /// station the player built has no real name to differ by.
     func testUmedaAndOsakaUmedaAreTwoStations() throws {
-        let frame = try RealLineDrawing.frame(at: RealRailways.Coordinate(latitude: 34.703417, longitude: 135.497614))
-        func face(_ line: String, _ station: String, _ english: String, _ longitude: Double, _ latitude: Double) throws -> RealStationIdentity.Face {
+        // Decision 1266: where each stands, from Kansai's map pack.
+        let railways = try KansaiRailwaysTests.railways()
+        let frame = try RealLineDrawing.frame(at: try Self.kansaiStation(railways, "osakametro", "梅田"))
+        func face(_ line: String, _ station: String, _ english: String) throws -> RealStationIdentity.Face {
             let real = try XCTUnwrap(RealTrackLevel.declared(line: line, station: station), line)
             let system = String(line.prefix { $0 != ":" })
+            let coordinate = try Self.kansaiStation(railways, system, station)
             return RealStationIdentity.Face(
                 system: system, realNames: [station, english], level: real.level,
-                at: RealLineDrawing.point(latitude: latitude, longitude: longitude, in: frame)
+                at: RealLineDrawing.point(latitude: coordinate.latitude, longitude: coordinate.longitude, in: frame)
             )
         }
-        let umeda = try face("osakametro:M", "梅田", "Umeda", 135.497614, 34.703417)
-        let osakaUmeda = try face("hankyu:HK", "大阪梅田", "Osaka-umeda", 135.498484, 34.706077)
-        let osaka = try face("jrwest:A", "大阪", "Osaka", 135.495648, 34.702127)
+        let umeda = try face("osakametro:M", "梅田", "Umeda")
+        let osakaUmeda = try face("hankyu:HK", "大阪梅田", "Osaka-umeda")
+        let osaka = try face("jrwest:A", "大阪", "Osaka")
         XCTAssertEqual([umeda.level, osakaUmeda.level, osaka.level], [.underground, .elevated, .elevated])
 
         // Near enough that the reach alone would make them one.
