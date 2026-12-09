@@ -169,6 +169,14 @@ final class StateTrackTests: XCTestCase {
         var loaded = try JSONDecoder().decode(SavedGame.self, from: data).world
         XCTAssertTrue(loaded.farDemand)
         XCTAssertEqual(loaded.acquisition(of: kemijarvi)?.stateTrack, true)
+        // Decision 1270: this build also keeps the first day the line
+        // runs (tomorrow's: bought at 05:00). The save, made before, has
+        // none and reads without one; nothing else differs.
+        XCTAssertEqual(world.acquisitions.first?.firstServiceDay, 1)
+        XCTAssertNil(loaded.acquisitions.first?.firstServiceDay)
+        world.acquisitions = world.acquisitions.map {
+            LineAcquisition(realLine: $0.realLine, line: main, day: $0.day, value: $0.value, track: $0.track, stateTrack: $0.stateTrack, monthlyFee: $0.monthlyFee)
+        }
         XCTAssertEqual(loaded, world, "the save is the world this build makes the same way")
         var running = world
         try loaded.advance(ticks: 600)
