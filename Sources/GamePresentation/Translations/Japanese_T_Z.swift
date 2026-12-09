@@ -692,6 +692,7 @@ Trains on time	定刻率
 Trains only stop at a signal station to turn back or wait: it takes no passengers, shops or expansion.	信号場では列車は折り返しか待ち合わせのためだけに停まります。旅客の乗降も、店や拡張もできません。
 Trains run all night. Turn it off to set the first and last train.	夜通し列車が走ります。オフにすると始発と終電を設定できます。
 Trains run nearly empty	列車がほぼ空
+Trains running	運行中の列車
 Trains running late often wait for each other: add passing loops or a second track, or run them less often.	遅れる列車は互いを待つことが多いです：待避線や複線を追加するか、運転間隔を延ばしましょう。
 Trains start at 06:00. Tap the speed beside ▶︎ to go faster.	列車は06:00から走ります。▶︎の横の速度をタップすると速くなります。
 Trains stop at {0} on a platform track that does not lead to {1}, though another platform does: join the two tracks (select the track, then Add X crossover).	列車が{0}で止まるホームの線路は{1}方面につながっていません（別のホームはつながっています）：線路を選んで「X形渡り線を追加」で2本をつないでください。
@@ -836,6 +837,7 @@ Wan Chai–Tsim Sha Tsui	湾仔〜尖沙咀
 Warm D Dorian evening descent	柔らかなDドリアンの夕暮れの帰路
 Warm rising four-note cue	発車向けの明るく上行する4音
 Warm, clear station piano	温かく澄んだ駅ピアノ
+Watch the next train in 3D	次の列車を3Dで見る
 Watches the train arrive from the platform of its next stop.	次の停車駅のホームから列車の到着を見ます。
 Water	水域
 We're in the red, and a short line can't pay for itself. Extend it to a bigger town{0} instead of raising fares.	赤字ですが、短い路線では採算が取れません。運賃を上げるより、もっと大きな町へ延伸しましょう{0}。

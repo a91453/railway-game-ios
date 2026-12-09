@@ -75,6 +75,19 @@ final class DepartureBoardTests: XCTestCase {
         XCTAssertTrue(sawBoarding, "a train calls at Central within 400 ticks")
     }
 
+    /// Decision 1258: the station panel's 3D button shows the soonest
+    /// train that calls, never one passing or a run not yet sent out.
+    func testTheNextCallingTrainIsTheSoonestThatStopsHere() throws {
+        let world = try playedDemo()
+        let board = DepartureBoard(world: world, station: try central(in: world))
+        let next = try XCTUnwrap(board.nextCalling)
+        XCTAssertNotNil(next.train)
+        XCTAssertFalse(next.passes)
+        XCTAssertEqual(next, board.rows.first { $0.train != nil && !$0.passes })
+        XCTAssertTrue(board.rows.prefix { $0.id != next.id }.allSatisfy { $0.train == nil || $0.passes })
+        XCTAssertNil(DepartureBoard(station: board.station, directions: []).nextCalling)
+    }
+
     func testAStationOffTheLinesHasAnEmptyBoard() throws {
         let world = try playedDemo()
         XCTAssertTrue(DepartureBoard(world: world, station: StationID(rawValue: 9_999)).isEmpty)

@@ -693,6 +693,7 @@ On this device only	この端末のみ
 On this line, about {0} riders a day pay this train's fixed cost (its trips cost more).	この路線では、1日約{0}人の運賃でこの列車の固定費をまかなえます（走行費は別）。
 On time	定刻率
 On time {0}: {1} of {2} trips over {3} min late	定時率{0}：{2}便中{1}便が{3}分超の遅れ
+On time, 7 days	7日間の定時率
 On time, last {0} days: {1} (Taiwan Railway, past year: {2})	直近{0}日の定時率：{1}（台鉄の過去1年：{2}）
 On to Hsinchu! This is as far as the Qing railway reached, as in 1893.	新竹まで開通！清代の鉄道はここまででした。1893年と同じです。
 On track {0}, before the hall	館前の{0}番展示線

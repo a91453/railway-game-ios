@@ -13,6 +13,8 @@ struct StationLineChips: View {
     let session: GameSession
     let station: Station
     @Environment(GameScreenState.self) private var screen
+    /// Decision 1258: the tags in the shared palette (``AlongTheme``).
+    @Environment(\.alongTheme) private var theme
 
     /// Decision 216: redraws the tags when the line palette changes.
     @AppStorage(LinePalette.key) private var linePalette: LinePalette = .standard
@@ -40,19 +42,24 @@ struct StationLineChips: View {
                 LineCodeBadge(code: codes[line.id] ?? "", color: color, size: .small)
                 Text(verbatim: line.name)
                     .font(.caption.weight(.bold))
-                    .foregroundStyle(Theme.textPrimary)
+                    .foregroundStyle(theme.colors.textPrimary)
                     .lineLimit(1)
                 // Decision 168: a high-speed line's tag carries a bolt.
                 if line.isHighSpeed {
                     Image(systemName: "bolt.fill")
                         .font(.caption2.weight(.bold))
-                        .foregroundStyle(Theme.textPrimary)
+                        .foregroundStyle(theme.colors.textPrimary)
                         .accessibilityHidden(true)
                 }
+                // Decision 1258: a jump, as the inspector's line chips.
+                Image(systemName: "chevron.right")
+                    .font(.caption2.weight(.bold))
+                    .foregroundStyle(theme.colors.textTertiary)
+                    .accessibilityHidden(true)
             }
             .padding(.horizontal, 10)
             .frame(minHeight: 32)
-            .background(Theme.panel, in: Capsule())
+            .background(theme.colors.surfaceChip, in: Capsule())
             .overlay(Capsule().strokeBorder(color, lineWidth: 2))
             .contentShape(Capsule())
         }
