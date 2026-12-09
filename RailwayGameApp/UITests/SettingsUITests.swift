@@ -162,7 +162,13 @@ final class SettingsUITests: XCTestCase {
         let attached = app.staticTexts["settings.report.attached"]
         XCTAssertTrue(attached.appears(within: 30), "What is attached is not said")
         XCTAssertTrue(attached.label.contains("command-log.json"), attached.label)
-        XCTAssertTrue(app.buttons["settings.report"].isEnabled, "Report a Problem shares with the file")
+        // Turning attach on inserts the footnote row beneath it, which can push
+        // Report a Problem below the bottom of a phone on its side so the lazy
+        // List drops its cell until scrolled into view (run 48252687874).
+        let report = app.buttons["settings.report"]
+        XCTAssertTrue(app.scrollSettings(to: report), "Report a Problem never came into view")
+        XCTAssertTrue(report.isEnabled, "Report a Problem shares with the file")
+        XCTAssertTrue(app.scrollSettings(to: attach), "The attach switch left view")
         XCTAssertTrue(flip(attach, from: "1"), "The attach switch did not turn off")
         XCTAssertFalse(attached.exists)
     }
