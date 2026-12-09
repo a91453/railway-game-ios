@@ -200,7 +200,7 @@
           "ja": "大阪環状線",
           "zh": "大阪環狀線",
           "en": "Osaka Loop Line",
-          "colour": "#E80000",
+          "colour": "#EB6100",
           "operator": "西日本旅客鉄道",
           "n02Lines": ["大阪環状線"],
           "osm": {"relations": [10073683], "kind": "route"},

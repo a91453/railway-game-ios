@@ -410,8 +410,9 @@ public enum StationStampCounties {
             let key = RealRailways.stationKey(station.chinese)
             guard seen.insert(key).inserted else { continue }
             // Decision 712: a station of a city outside Taiwan is in that
-            // city's group, after Taiwan's counties.
-            if let city = OverseasMap.map(ofSystem: station.system.id) {
+            // city's group, after Taiwan's counties; decision 1266: by
+            // the station, for a system two maps share.
+            if let city = OverseasMap.map(ofSystem: station.system.id, station: station.chinese) {
                 found[key] = city.name(in: .traditionalChinese)
             } else if let county = places.county(containing: station.coordinate) {
                 found[key] = county

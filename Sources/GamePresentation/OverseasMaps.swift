@@ -73,6 +73,33 @@ public enum OverseasMap: String, CaseIterable, Sendable, Hashable {
         allCases.first { $0.systems.contains(id) }
     }
 
+    /// Decision 1266: the map the real station `name` of the system `id`
+    /// is on. For a system only one map holds, that map, as
+    /// ``map(ofSystem:)``; for one two maps hold a section of each (the
+    /// Sanyo Shinkansen: Hakata and Kokura on Fukuoka's, Shin-Osaka to
+    /// Himeji on Kansai's), the map whose section lists the station, or
+    /// ``map(ofSystem:)``'s when none does.
+    public static func map(ofSystem id: String, station name: String) -> OverseasMap? {
+        let holders = allCases.filter { $0.systems.contains(id) }
+        guard holders.count > 1 else { return holders.first }
+        let key = RealRailways.stationKey(name)
+        return holders.first { sectionStationKeys[$0]?[id]?.contains(key) ?? false } ?? holders.first
+    }
+
+    /// Decision 1266: the stations of a system two maps share that lie on
+    /// a map other than the first holding it (``map(ofSystem:)``'s). The
+    /// Sanyo Shinkansen's on Kansai's map: the pack's Shin-Osaka and
+    /// Shin-Kobe, and Nishi-Akashi and Himeji west of its edge, all in
+    /// Hyogo and Osaka; every other of its stations (Kokura, Hakata, and
+    /// those between) is Fukuoka's. Both the Chinese and the Japanese
+    /// spellings, as a stamp keeps whichever its pack wrote.
+    static let sectionStations: [OverseasMap: [String: [String]]] = [
+        .kansai: ["sanyoshinkansen": ["新大阪", "新神戶", "新神戸", "西明石", "姬路", "姫路"]],
+    ]
+
+    private static let sectionStationKeys: [OverseasMap: [String: Set<String>]] =
+        sectionStations.mapValues { $0.mapValues { Set($0.map(RealRailways.stationKey)) } }
+
     /// Its map pack's folder (`MapPacks/hongkong`).
     public var packFolder: String {
         switch self {
@@ -889,10 +916,12 @@ extension RealRailways.System {
         // JR West's conventional lines: the Kyoto and Kobe Lines a
         // lighter blue of the company's family, so they read apart from
         // the Sanyo Shinkansen's beside them (the lines' own blue is the
-        // Shinkansen's, decision 1262 §1), and the Osaka Loop Line's red.
+        // Shinkansen's, decision 1262 §1), and the Osaka Loop Line's
+        // orange (decision 1266: JR West's orange vermilion, apart from
+        // the Midosuji Line's red).
         RealRailways.System(id: "jrwest", english: "JR West conventional lines", chinese: "JR西日本在來線", lineColors: [
             "jrwest|A": RealRailways.RGB(0x2D9CDB),
-            "jrwest|O": RealRailways.RGB(0xE80000),
+            "jrwest|O": RealRailways.RGB(0xEB6100),
         ]),
         // Hankyu's Kyoto Main Line, the line's green.
         RealRailways.System(id: "hankyu", english: "Hankyu Railway", chinese: "阪急電鐵", lineColors: [
