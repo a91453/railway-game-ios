@@ -358,9 +358,9 @@ python3 -I tools/fukuoka-map/build_kitakyushu_monorail.py /tmp/fk/n02/N02-25_GML
   /tmp/fk/osm/kyushu.pbf tools/fukuoka-map/kitakyushu-monorail
 # 對國土地理院 RailCL 量線形精度（要連網；結果寫進來源紀錄）。
 python3 -I tools/fukuoka-map/build_kitakyushu_monorail.py gsi tools/fukuoka-map/kitakyushu-monorail /tmp/fk/gsi
-# 小倉駅單軌門洞對位（讀私有素材庫 jp-station-kokura-2026-12/revision-1 的 GLB）。
+# 小倉駅單軌門洞對位（傳入決策 1200 對應之小倉駅源 GLB 檔）。
 python3 -I tools/fukuoka-map/build_kitakyushu_monorail.py portal \
-  ../railway-assets-private-2/game-art-previews/docs/art/jp-station-kokura-2026-12/revision-1/jp-station-kokura.glb \
+  <path/to/jp-station-kokura.glb> \
   tools/fukuoka-map/kitakyushu-monorail RailwayGameApp/Resources/MapPacks/fukuoka/track_lines.geojson
 # 只重排班次與票價。
 python3 -I tools/fukuoka-map/build_kitakyushu_monorail.py times tools/fukuoka-map/kitakyushu-monorail

@@ -44,7 +44,8 @@ Where each part comes from:
   sources record (`forcedBridgeWays`).
 - **Chinese and English names, the colour**: this project's, from the
   operator's station pages (study 47 of the private assets repository,
-  `duet-ultra-1129/results/47-KITAKYUSHU-KOKURA-MONORAIL-SPECS-2026-12.md`);
+  official Kitakyushu Monorail / MLIT Kyushu Transport Bureau / Kitakyushu City
+  public specifications compiled in 2026-12);
   the colour is OpenStreetMap's route relations' (`#3333FF`).
 - **Times**: there is no open timetable (no GTFS, GTFS-JP or ODPT feed;
   the operator's timetable pages carry no licence). Each day's trips are
