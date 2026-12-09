@@ -147,7 +147,11 @@ final class CabStationAudioLibraryTests: XCTestCase {
                 let systems: [String: [String: [String: String]]]
             }
             let names = try JSONDecoder().decode(OverseasNamesFile.self, from: pack.file("station_names", "json"))
-            for (systemID, stations) in names.systems {
+            // Decision 1272: the Kitakyushu Monorail joined the Fukuoka pack
+            // after the clips were made; its stations fall back to the
+            // system voice until the library is rebuilt with them.
+            let awaitingClips: Set<String> = ["kitakyushumonorail"]
+            for (systemID, stations) in names.systems where !awaitingClips.contains(systemID) {
                 for (stationName, _) in stations {
                     let context = CabStationAudioContext(region: item.region, systemID: systemID)
                     XCTAssertNotNil(
