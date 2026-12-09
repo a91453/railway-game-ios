@@ -1,2 +1,0 @@
-en: Cab announcements now play pre-synthesized local and English station names across Taiwan, Kyushu, Hong Kong, and Rovaniemi.
-zh: 車內廣播現支援台灣、九州、香港與羅瓦涅米全部真實車站的雙語預先合成站名播報。

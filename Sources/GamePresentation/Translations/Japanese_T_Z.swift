@@ -766,6 +766,7 @@ Unconstrained by surface	地上の地形に左右されない
 Under CC0 1.0 (public domain dedication).	CC0 1.0（パブリックドメイン提供）で利用。
 Under realistic rules, Kyushu Shinkansen trains no longer get stuck at Kagoshima-Chuo at dawn, and the Kagoshima tram's line 2 sends out its early trams.	リアルルールでは、九州新幹線が明け方に鹿児島中央で動けなくなることがなくなり、鹿児島市電2系統の早朝の電車もきちんと出ます。
 Under realistic rules, a non-stop train far down the line no longer holds up trains leaving a depot ahead of it, so Kyushu Shinkansen, High Speed Rail and Yilan Line trains run closer to time.	リアルルールで、遠くの直通列車が、その先の車両基地から出庫する列車を止めなくなりました。九州新幹線、高鉄、宜蘭線の列車が定刻に近づきます。
+Underground stations now feature vaulted concourses, B1/B2 escalators and glass street exits fitted cleanly to sloped terrain.	地下駅にドーム天井コンコースとB1/B2エスカレーターを備え、地上出入口は斜面に沿って収まるガラス庇へと刷新しました。
 Undid the last edit.	直前の編集を取り消しました。
 Undo	取り消す
 Undo is off during the tutorial.	チュートリアル中は取り消せません。

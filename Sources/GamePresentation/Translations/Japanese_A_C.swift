@@ -561,6 +561,7 @@ Cab Announcements	車内放送
 Cab Chime	車内チャイム
 Cab Visible	運転台を表示
 Cab announcements are muted. Tap to turn on.	車内放送はミュート中です。タップしてオンにします。
+Cab announcements now play pre-synthesized local and English station names across Taiwan, Kyushu, Hong Kong and Rovaniemi, avoiding robotic voices.	車内放送で台湾・九州・香港・ロヴァニエミの全実在駅名を自然な二言語音声で再生し、機械音声を避けて割り込み後も自動復帰します。
 Cab chime (1 bar)	車内チャイム（1小節）
 Cab chime: {0}	車内チャイム: {0}
 Cabin	ゴンドラ

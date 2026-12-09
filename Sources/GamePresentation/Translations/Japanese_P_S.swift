@@ -232,6 +232,7 @@ Redid the edit.	編集をやり直しました。
 Redo	やり直す
 Redo is off during the tutorial.	チュートリアル中はやり直せません。
 Reference photograph	参考写真
+Refreshed the HUD, economy panel, build rail, follow bar and Settings appearance cards; opening a panel in 3D gently shifts the camera aside.	HUD・収支パネル・建設レール・列車追従バーと設定の外観カードを刷新し、3Dでパネルを開くとカメラが滑らかに譲るようになりました。
 Regulars along the line: about {0} a day	沿線の常連客：1日約{0}人
 Relay Kamome	リレーかもめ
 Released	発生

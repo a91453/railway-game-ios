@@ -1,2 +1,0 @@
-en: On large networks, opening a line's rider-switching summary and the station master's hint uses far less CPU and stops immediately when you switch lines or close the panel.
-zh: 大路網開啟路線的改騎車摘要與站長提醒更省電、反應更快，切換路線或關閉面板時會立即停止背景計算。
