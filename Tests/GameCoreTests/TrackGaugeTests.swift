@@ -118,6 +118,37 @@ final class TrackGaugeTests: XCTestCase {
         XCTAssertNil(TrackGauge.ofRealLine("nowhere:X"))
     }
 
+    /// Kansai's systems (decision 1265), with and without a line code.
+    func testAKansaiLinesGauge() {
+        for name in ["tokaidoshinkansen", "tokaidoshinkansen:TK", "hokurikushinkansen", "hokurikushinkansen:HK"] {
+            XCTAssertEqual(TrackGauge.ofRealLine(name), .shinkansen, name)
+        }
+        for name in ["jrwest", "jrwest:A", "jrwest:O", "nankai", "nankai:NK"] {
+            XCTAssertEqual(TrackGauge.ofRealLine(name), .cape, name)
+        }
+        for name in ["osakametro", "osakametro:M", "hankyu", "hankyu:HK", "hanshin:HS", "keihan:KH",
+                     "kyotosubway:K", "kintetsu", "kintetsu:A", "kintetsu:B", "kintetsu:D"] {
+            XCTAssertEqual(TrackGauge.ofRealLine(name), .standard, name)
+        }
+        for line in ["F", "N", "O", "P"] {
+            XCTAssertEqual(TrackGauge.ofRealLine("kintetsu:\(line)"), .cape, "Kintetsu's 1,067 mm line \(line)")
+        }
+    }
+
+    /// Every system registered before decision 1265 still answers what it did.
+    func testKansaiLeavesEarlierSystemsAlone() {
+        let before: [String: TrackGauge] = [
+            "tra": .cape, "tra_sched": .cape, "jrkyushu": .cape,
+            "thsr": .shinkansen, "thsr_sched": .shinkansen, "kyushushinkansen": .shinkansen, "sanyoshinkansen:SYK": .shinkansen,
+            "afr": .forest, "afr_sched": .forest,
+            "trtc": .standard, "mrt": .standard, "tmrt": .standard, "krtc": .standard, "tymc": .standard,
+            "ntdlrt": .standard, "ntalrt": .standard, "sanying": .standard, "hkmtr": .standard,
+            "kumamotocity": .standard, "nagasakitram": .standard, "kagoshimatram": .standard,
+            "vr": .broad, "fksubway:N": .standard, "fksubway:K": .cape, "fksubway:H": .cape,
+        ]
+        for (name, gauge) in before { XCTAssertEqual(TrackGauge.ofRealLine(name), gauge, name) }
+    }
+
     func testACodeNamesAGauge() {
         for gauge in TrackGauge.offered + [TrackGauge(rails: [.forest, .cape])] {
             XCTAssertEqual(TrackGauge(code: gauge.code), gauge, gauge.code)
