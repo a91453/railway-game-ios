@@ -53,6 +53,18 @@ struct WorldFrame {
         return (latitude, longitude)
     }
 
+    /// Exact inverse of ``coordinate(of:)``: turns WGS-84 `(latitude, longitude)`
+    /// in degrees into a `PlanPoint` in `world`'s coordinate frame.
+    func planPoint(latitude: Double, longitude: Double) -> PlanPoint {
+        let clampedLat = min(max(latitude, -85.0), 85.0)
+        let mercatorX = (longitude + 180.0) / 360.0 * Self.worldPoints
+        let sine = sin(clampedLat * .pi / 180.0)
+        let mercatorY = (0.5 - log((1.0 + sine) / (1.0 - sine)) / (4.0 * Double.pi)) * Self.worldPoints
+        let x = middleX + (mercatorX - anchorMercatorX) / pointsPerUnit
+        let y = middleY + (mercatorY - anchorMercatorY) / pointsPerUnit
+        return PlanPoint(x: Int64(x.rounded()), y: Int64(y.rounded()))
+    }
+
     /// The compass bearing of `direction` (x east, y south), in degrees
     /// clockwise from north, from 0 up to 360.
     static func bearing(of direction: PlanVector) -> Double {

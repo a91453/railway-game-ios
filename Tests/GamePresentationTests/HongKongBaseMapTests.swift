@@ -102,6 +102,89 @@ final class HongKongBaseMapTests: XCTestCase {
         XCTAssertGreaterThan(scene.triangleCount, bare.triangleCount + 10_000, "bare \(bare.triangleCount), with the base map \(scene.triangleCount)")
     }
 
+    /// The pack's own tiles of `zoom` over the map's extent, decoded.
+    static func packTiles(zoom: Int, layers: Set<String>) throws -> [(x: Int, y: Int, tile: VectorTile)] {
+        let archive = try PMTilesArchive(data: XCTUnwrap(ground().baseMap, "the pack's base map"))
+        let extent = try XCTUnwrap(HongKongRailwaysTests.pack(.hongKong)).extent()
+        let count = Double(1 << zoom)
+        func column(_ longitude: Double) -> Int { Int(((longitude + 180) / 360 * count).rounded(.down)) }
+        func row(_ latitude: Double) -> Int {
+            let radians = latitude * .pi / 180
+            return Int(((1 - log(tan(radians) + 1 / cos(radians)) / .pi) / 2 * count).rounded(.down))
+        }
+        var tiles: [(x: Int, y: Int, tile: VectorTile)] = []
+        for x in column(extent.west)...column(extent.east) {
+            for y in row(extent.north)...row(extent.south) {
+                guard let bytes = try archive.tile(zoom: zoom, x: x, y: y) else { continue }
+                tiles.append((x, y, try VectorTile(bytes, layers: layers)))
+            }
+        }
+        return tiles
+    }
+
+    /// Decision 1252: an island has its name once. The tool gave one to
+    /// every ring of an island's outline, the rocks off its shore too:
+    /// Hong Kong Island was named 39 times at zoom 12, Lamma 10, Cheung
+    /// Chau 5.
+    func testAnIslandIsNamedOnce() throws {
+        let islands = ["香港島 Hong Kong Island", "南丫島 Lamma Island", "長洲 Cheung Chau", "喜靈洲 Hei Ling Chau", "坪洲 Peng Chau", "大嶼山 Lantau Island"]
+        for zoom in 9...14 {
+            var counts: [String: Int] = [:]
+            for (_, _, tile) in try Self.packTiles(zoom: zoom, layers: ["place"]) {
+                for feature in tile.layers["place"]?.features ?? [] where feature.string("class") == "island" || feature.string("class") == "islet" {
+                    counts[feature.string("name") ?? "", default: 0] += 1
+                }
+            }
+            for name in islands {
+                XCTAssertLessThanOrEqual(counts[name] ?? 0, 1, "\(name) at zoom \(zoom)")
+            }
+            if zoom >= 12 {
+                for name in islands { XCTAssertEqual(counts[name], 1, "\(name) at zoom \(zoom)") }
+            }
+        }
+    }
+
+    /// Decision 1252: no polygon has a hole on its tile's buffered edge.
+    /// The sea is a box with the land as holes; cut to a tile ring by
+    /// ring, a shore that crossed the tile's edge left a hole running
+    /// along the outer ring there, which is no valid polygon, and the 2D
+    /// map filled such a tile's sea whole: squares of sea over Kowloon
+    /// and Hong Kong Island (tiles 12/3347/1787 and 12/3346/1786), a
+    /// straight seam down the harbour. The tool now writes the valid
+    /// polygons it stands for; the harbour's tiles still have their sea.
+    func testNoHoleRunsAlongATilesEdge() throws {
+        let layers: Set<String> = ["water", "landcover", "park"]
+        var polygons = 0
+        for zoom in 6...14 {
+            for (x, y, tile) in try Self.packTiles(zoom: zoom, layers: layers) {
+                for layer in tile.layers.values {
+                    let low = Int32(-64), high = Int32(layer.extent + 64)
+                    for feature in layer.features where feature.kind == .polygon {
+                        for polygon in feature.polygons {
+                            polygons += 1
+                            let onEdge = polygon.dropFirst().contains { ring in ring.contains { $0.x == low || $0.x == high || $0.y == low || $0.y == high } }
+                            XCTAssertFalse(onEdge, "\(layer.name) of \(zoom)/\(x)/\(y)")
+                        }
+                    }
+                }
+            }
+        }
+        XCTAssertGreaterThan(polygons, 50_000)
+        // The harbour and the sea to the south-west: still there, in
+        // pieces with the shore as their outline.
+        let harbour = try Self.packTiles(zoom: 12, layers: ["water"])
+        for (x, y) in [(3346, 1787), (3347, 1787), (3345, 1787), (3345, 1788), (3346, 1786)] {
+            let tile = try XCTUnwrap(harbour.first { $0.x == x && $0.y == y }, "12/\(x)/\(y)").tile
+            let sea = (tile.layers["water"]?.features ?? []).filter { $0.string("class") == "ocean" }.flatMap(\.polygons)
+            XCTAssertFalse(sea.isEmpty, "12/\(x)/\(y) has sea")
+            // Twice the area, as the surveyor's formula gives it.
+            let area = sea.reduce(Int64(0)) { $0 + $1.reduce(Int64(0)) { $0 + VectorTile.Feature.signedArea($1) } }
+            let square = 2 * Int64(4_224) * 4_224
+            XCTAssertGreaterThan(area, 0, "12/\(x)/\(y)")
+            XCTAssertLessThan(area, square * 9 / 10, "12/\(x)/\(y) is not all sea")
+        }
+    }
+
     /// The box a city's map covers holds its own middle and not Taipei.
     func testTheExtentHoldsItsMap() throws {
         let extent = try XCTUnwrap(HongKongRailwaysTests.pack(.hongKong)).extent()

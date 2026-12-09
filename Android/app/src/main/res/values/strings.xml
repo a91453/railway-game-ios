@@ -32,7 +32,7 @@
     <string name="camera_desc_101">Xinyi skyline &amp; Taipei 101</string>
     <string name="camera_desc_train">Track a moving consist in 3D</string>
     <string name="camera_gesture_hint">Drag to orbit · pinch or scroll wheel to zoom · two-finger drag to pan</string>
-    <string name="input_shortcuts_hint">Keyboard: Space pause · 1–4 speed · L/P/T/B/C/F/M/H panels (Shift+S settings) · WASD/Arrows pan · +/- zoom · Esc close</string>
+    <string name="input_shortcuts_hint">Keyboard: Space pause · 1–4 speed · E build · L/P/T/B/C/F/M/H panels (Shift+S settings) · WASD/Arrows pan · +/- zoom · Esc close</string>
 
     <string name="panel_trains_title">Live Trains</string>
     <string name="panel_trains_subtitle">Select a train to follow in 3D</string>
@@ -48,7 +48,7 @@
     <string name="follow_card_header">3D Live Follow</string>
 
     <string name="panel_settings_title">Display &amp; Settings</string>
-    <string name="panel_settings_subtitle">Theme, 3D power tier &amp; diagnostics</string>
+    <string name="panel_settings_subtitle">Theme, 3D tier, saves &amp; new game</string>
     <string name="settings_theme_heading">Interface Theme</string>
     <string name="theme_system">System</string>
     <string name="theme_system_sub">Day pastel / Night</string>
@@ -155,4 +155,92 @@
     <string name="station_commerce_arcade">Arcade</string>
     <string name="station_commerce_mall">Mall</string>
     <string name="station_flow_breakdown_fmt">Boarded %1$d · Alighted %2$d · Transfer %3$d</string>
+
+    <string name="tool_build">Build</string>
+    <string name="panel_build_title">Expand Network</string>
+    <string name="panel_build_subtitle">Build real Taipei–Taoyuan corridors with live trains</string>
+    <string name="build_filter_all">All</string>
+    <string name="build_filter_available">Available</string>
+    <string name="build_filter_owned">Owned</string>
+    <string name="build_empty_state">No corridors match this filter</string>
+    <string name="build_cash_banner_fmt">Treasury %1$s · Today %2$s</string>
+    <string name="build_specs_fmt">%1$d stn · %2$s · %3$d×%4$d-car · %5$d min</string>
+    <string name="build_tag_elevated">Elevated</string>
+    <string name="build_tag_underground">Underground</string>
+    <string name="build_tag_light_rail">Light Rail</string>
+    <string name="build_tag_metro">Metro</string>
+    <string name="build_buy_cta_fmt">Buy Line · %1$s</string>
+    <string name="build_insufficient_cta_fmt">Need %1$s</string>
+    <string name="build_owned_badge">Built</string>
+    <string name="build_inspect_line_action">Inspect Line</string>
+    <string name="finance_expand_network_action">Expand Network</string>
+
+    <string name="catalog_line_tymc_a">Taoyuan Airport MRT</string>
+    <string name="catalog_line_trtc_bl">Bannan Line</string>
+    <string name="catalog_line_trtc_r">Tamsui–Xinyi Line</string>
+    <string name="catalog_line_trtc_g">Songshan–Xindian Line</string>
+    <string name="catalog_line_trtc_br">Wenhu Line</string>
+    <string name="catalog_line_trtc_y">Circular Line</string>
+    <string name="catalog_line_ntdlrt_v">Danhai Light Rail</string>
+    <string name="catalog_line_ntalrt_k">Ankeng Light Rail</string>
+    <string name="catalog_line_sanying_lb">Sanying Line</string>
+
+    <string name="dispatch_heading">Live Dispatch &amp; Fleet</string>
+    <string name="dispatch_status_operating">In Service</string>
+    <string name="dispatch_status_suspended">Suspended</string>
+    <string name="dispatch_action_suspend">Suspend</string>
+    <string name="dispatch_action_resume">Resume</string>
+    <string name="dispatch_fleet_label">Assigned Fleet</string>
+    <string name="dispatch_fleet_count_fmt">%1$d trains</string>
+    <string name="dispatch_add_train_fmt">+ Add · %1$s</string>
+    <string name="dispatch_remove_train">− Remove</string>
+    <string name="dispatch_headway_label">Target Headway</string>
+    <string name="dispatch_headway_value_fmt">Every %1$d min</string>
+    <string name="dispatch_timetable_locked">Real Timetable</string>
+    <string name="dispatch_timetable_hint">Departures follow authentic scheduled runs</string>
+
+    <string name="feedback_line_built_fmt">%1$s opened! (%2$s)</string>
+    <string name="feedback_line_already_owned_fmt">%1$s is already built</string>
+    <string name="feedback_line_insufficient_fmt">Not enough funds for %1$s</string>
+    <string name="feedback_line_build_failed_fmt">Could not build %1$s right now</string>
+    <string name="feedback_dispatch_resumed_fmt">%1$s service resumed</string>
+    <string name="feedback_dispatch_suspended_fmt">%1$s service suspended</string>
+    <string name="feedback_train_added_fmt">Added train to %1$s (%2$s)</string>
+    <string name="feedback_train_removed_fmt">Removed train from %1$s (+%2$s)</string>
+    <string name="feedback_headway_updated_fmt">%1$s headway set to %2$d min</string>
+    <string name="feedback_dispatch_insufficient_fmt">Not enough funds to add a train to %1$s</string>
+    <string name="feedback_dispatch_failed_fmt">Dispatch update unavailable for %1$s</string>
+    <string name="feedback_save_created_fmt">Saved \"%1$s\"</string>
+    <string name="feedback_save_loaded_fmt">Loaded \"%1$s\"</string>
+    <string name="feedback_save_deleted_fmt">Deleted \"%1$s\"</string>
+    <string name="feedback_save_failed_fmt">Save action failed for \"%1$s\"</string>
+    <string name="feedback_new_game_started_fmt">Started %1$s</string>
+
+    <string name="settings_tab_display">Display</string>
+    <string name="settings_tab_saves">Saves &amp; Game</string>
+    <string name="settings_render_tier_heading">3D Rendering Tier</string>
+    <string name="tier_auto">Auto</string>
+    <string name="tier_auto_sub">1.0× shadows + AA</string>
+    <string name="tier_balanced">Balanced</string>
+    <string name="tier_balanced_sub">0.85× smooth 60 fps</string>
+    <string name="tier_low_power">Low-Power</string>
+    <string name="tier_low_power_sub">0.72× 30 fps eco</string>
+
+    <string name="saves_section_heading">Saved Worlds</string>
+    <string name="saves_save_current_action">Save Game</string>
+    <string name="saves_autosave_action">Autosave</string>
+    <string name="saves_default_slot_name_fmt">Taipei Day %1$d</string>
+    <string name="saves_autosave_label">Autosave</string>
+    <string name="saves_empty_state">No saved worlds yet. Save your network above to resume anytime.</string>
+    <string name="saves_slot_meta_fmt">Day %1$d · %2$s · %3$d lines · %4$d stn</string>
+    <string name="saves_load_action">Load</string>
+    <string name="saves_delete_action">Delete</string>
+    <string name="saves_delete_confirm">Confirm?</string>
+
+    <string name="new_game_heading">Start Fresh World</string>
+    <string name="new_game_demo_title">Taipei–Taoyuan Live Demo</string>
+    <string name="new_game_demo_sub">Active Airport MRT timetable with 32 live trains</string>
+    <string name="new_game_taiwan_title">Taiwan New Game</string>
+    <string name="new_game_taiwan_sub">Fresh Taipei basin with NT$ 150M capital to build</string>
+    <string name="new_game_start_action">Start</string>
 </resources>

@@ -125,6 +125,52 @@ int32_t rg_world_station_arrivals(
     int32_t max_arrivals
 );
 
+// Decision 1253 (Android Phase 4B): interactive build catalog, line dispatch,
+// fleet control, SavedGame export, and Taiwan new-game world creation.
+#define RG_CATALOG_LINE_STRIDE 8
+#define RG_LINE_DISPATCH_STRIDE 8
+
+#define RG_STATUS_OK 0
+#define RG_STATUS_ALREADY_OWNED 1
+#define RG_STATUS_INSUFFICIENT_FUNDS 2
+#define RG_STATUS_INVALID_TARGET 3
+#define RG_STATUS_FAILED 4
+#define RG_STATUS_LOCKED 5
+
+int64_t rg_world_save(void *world, uint8_t *out, int64_t capacity);
+void *rg_world_create_taiwan_new(int32_t management_mode);
+
+int32_t rg_world_catalog_count(void *world);
+int32_t rg_world_catalog_info(
+    void *world,
+    int32_t index,
+    int64_t *out,
+    int32_t out_count,
+    char *key_out,
+    int32_t key_cap,
+    char *name_out,
+    int32_t name_cap,
+    char *code_out,
+    int32_t code_cap
+);
+int32_t rg_world_buy_line(
+    void *world,
+    const char *key,
+    int64_t *out_spent_cents,
+    int32_t *out_line_index
+);
+
+int32_t rg_world_line_dispatch_info(
+    void *world,
+    int32_t line_index,
+    int64_t *out,
+    int32_t out_count
+);
+int32_t rg_world_line_set_operating(void *world, int32_t line_index, int32_t operating);
+int32_t rg_world_line_add_train(void *world, int32_t line_index, int64_t *out_cost_cents);
+int32_t rg_world_line_remove_train(void *world, int32_t line_index, int64_t *out_refund_cents);
+int32_t rg_world_line_set_headway(void *world, int32_t line_index, int32_t headway_minutes);
+
 #ifdef __cplusplus
 }
 #endif

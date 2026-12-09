@@ -32,7 +32,7 @@
     <string name="camera_desc_101">信義エリアと台北101</string>
     <string name="camera_desc_train">走行中の列車を3Dで追尾</string>
     <string name="camera_gesture_hint">ドラッグで回転 · ピンチ／ホイールで拡大縮小 · 2本指で移動</string>
-    <string name="input_shortcuts_hint">ショートカット：Space 停止 · 1–4 速度 · L/P/T/B/C/F/M/H パネル（Shift+S 設定）· WASD／矢印で移動 · +/- 拡大縮小 · Esc 閉じる</string>
+    <string name="input_shortcuts_hint">ショートカット：Space 停止 · 1–4 速度 · E 建設 · L/P/T/B/C/F/M/H パネル（Shift+S 設定）· WASD／矢印で移動 · +/- 拡大縮小 · Esc 閉じる</string>
 
     <string name="panel_trains_title">運行中の列車</string>
     <string name="panel_trains_subtitle">列車を選んで3D追尾を開始</string>
@@ -48,7 +48,7 @@
     <string name="follow_card_header">3D リアルタイム追尾</string>
 
     <string name="panel_settings_title">表示と設定</string>
-    <string name="panel_settings_subtitle">テーマ・3D省電力モード・診断</string>
+    <string name="panel_settings_subtitle">テーマ・3D画質・セーブ・新規開始</string>
     <string name="settings_theme_heading">インターフェーステーマ</string>
     <string name="theme_system">システム連動</string>
     <string name="theme_system_sub">昼パステル／夜間</string>
@@ -155,4 +155,92 @@
     <string name="station_commerce_arcade">駅地下街</string>
     <string name="station_commerce_mall">駅ビル商業施設</string>
     <string name="station_flow_breakdown_fmt">乗車 %1$d · 降車 %2$d · 乗換 %3$d</string>
+
+    <string name="tool_build">建設</string>
+    <string name="panel_build_title">路線建設・ネットワーク拡張</string>
+    <string name="panel_build_subtitle">台北・桃園の実在路線を建設し即座に運行開始</string>
+    <string name="build_filter_all">すべて</string>
+    <string name="build_filter_available">建設可能</string>
+    <string name="build_filter_owned">開業済</string>
+    <string name="build_empty_state">条件に一致する路線はありません</string>
+    <string name="build_cash_banner_fmt">資金 %1$s · 本日 %2$s</string>
+    <string name="build_specs_fmt">%1$d 駅 · %2$s · %3$d編成(%4$d両) · %5$d分間隔</string>
+    <string name="build_tag_elevated">高架</string>
+    <string name="build_tag_underground">地下</string>
+    <string name="build_tag_light_rail">LRT</string>
+    <string name="build_tag_metro">メトロ</string>
+    <string name="build_buy_cta_fmt">建設する · %1$s</string>
+    <string name="build_insufficient_cta_fmt">資金不足 · %1$s</string>
+    <string name="build_owned_badge">開業済</string>
+    <string name="build_inspect_line_action">路線を見る</string>
+    <string name="finance_expand_network_action">新路線を建設</string>
+
+    <string name="catalog_line_tymc_a">桃園空港メトロ</string>
+    <string name="catalog_line_trtc_bl">台北メトロ 板南線</string>
+    <string name="catalog_line_trtc_r">台北メトロ 淡水信義線</string>
+    <string name="catalog_line_trtc_g">台北メトロ 松山新店線</string>
+    <string name="catalog_line_trtc_br">台北メトロ 文湖線</string>
+    <string name="catalog_line_trtc_y">新北メトロ 環状線</string>
+    <string name="catalog_line_ntdlrt_v">淡海LRT 緑山線</string>
+    <string name="catalog_line_ntalrt_k">安坑LRT</string>
+    <string name="catalog_line_sanying_lb">新北メトロ 三鶯線</string>
+
+    <string name="dispatch_heading">運行指令・編成管理</string>
+    <string name="dispatch_status_operating">運行中</string>
+    <string name="dispatch_status_suspended">運休中</string>
+    <string name="dispatch_action_suspend">運休にする</string>
+    <string name="dispatch_action_resume">運行再開</string>
+    <string name="dispatch_fleet_label">配属編成</string>
+    <string name="dispatch_fleet_count_fmt">%1$d 編成</string>
+    <string name="dispatch_add_train_fmt">+ 増備 · %1$s</string>
+    <string name="dispatch_remove_train">− 減車</string>
+    <string name="dispatch_headway_label">目標運転間隔</string>
+    <string name="dispatch_headway_value_fmt">%1$d 分間隔</string>
+    <string name="dispatch_timetable_locked">実ダイヤ運行</string>
+    <string name="dispatch_timetable_hint">実在ダイヤに基づき発車します</string>
+
+    <string name="feedback_line_built_fmt">%1$s が開業しました！（%2$s）</string>
+    <string name="feedback_line_already_owned_fmt">%1$s はすでに開業しています</string>
+    <string name="feedback_line_insufficient_fmt">%1$s の建設資金が不足しています</string>
+    <string name="feedback_line_build_failed_fmt">%1$s を建設できませんでした</string>
+    <string name="feedback_dispatch_resumed_fmt">%1$s の運行を再開しました</string>
+    <string name="feedback_dispatch_suspended_fmt">%1$s を運休にしました</string>
+    <string name="feedback_train_added_fmt">%1$s に1編成を増備しました（%2$s）</string>
+    <string name="feedback_train_removed_fmt">%1$s から1編成を売却しました（+%2$s）</string>
+    <string name="feedback_headway_updated_fmt">%1$s の運転間隔を %2$d 分に設定</string>
+    <string name="feedback_dispatch_insufficient_fmt">%1$s の車両購入資金が不足しています</string>
+    <string name="feedback_dispatch_failed_fmt">%1$s の運行操作を実行できません</string>
+    <string name="feedback_save_created_fmt">「%1$s」を保存しました</string>
+    <string name="feedback_save_loaded_fmt">「%1$s」を読み込みました</string>
+    <string name="feedback_save_deleted_fmt">「%1$s」を削除しました</string>
+    <string name="feedback_save_failed_fmt">「%1$s」の保存・読込に失敗しました</string>
+    <string name="feedback_new_game_started_fmt">「%1$s」を開始しました</string>
+
+    <string name="settings_tab_display">表示・画質</string>
+    <string name="settings_tab_saves">セーブ・新規</string>
+    <string name="settings_render_tier_heading">3D レンダリング品質</string>
+    <string name="tier_auto">自動</string>
+    <string name="tier_auto_sub">1.0× 影・AA有効</string>
+    <string name="tier_balanced">バランス</string>
+    <string name="tier_balanced_sub">0.85× 快適動作</string>
+    <string name="tier_low_power">省電力</string>
+    <string name="tier_low_power_sub">0.72× 30 fps 駆動</string>
+
+    <string name="saves_section_heading">セーブデータ</string>
+    <string name="saves_save_current_action">セーブ保存</string>
+    <string name="saves_autosave_action">クイック</string>
+    <string name="saves_default_slot_name_fmt">台北路線網 %1$d日目</string>
+    <string name="saves_autosave_label">オートセーブ</string>
+    <string name="saves_empty_state">セーブデータがありません。上のボタンから現在の路線網を保存できます。</string>
+    <string name="saves_slot_meta_fmt">%1$d日目 · %2$s · %3$d路線 · %4$d駅</string>
+    <string name="saves_load_action">読込</string>
+    <string name="saves_delete_action">削除</string>
+    <string name="saves_delete_confirm">削除確定</string>
+
+    <string name="new_game_heading">新しいゲームを開始</string>
+    <string name="new_game_demo_title">桃園空港メトロ・ライブデモ</string>
+    <string name="new_game_demo_sub">32編成が稼働する桃園空港メトロの実ダイヤ世界</string>
+    <string name="new_game_taiwan_title">台湾ニューゲーム</string>
+    <string name="new_game_taiwan_sub">台北盆地から資金 NT$ 150M で路線網を建設</string>
+    <string name="new_game_start_action">開始</string>
 </resources>
