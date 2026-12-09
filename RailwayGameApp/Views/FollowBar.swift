@@ -11,6 +11,10 @@ import SwiftUI
 /// (`取消跟隨`, "Stop following") at the end. Its content is what the
 /// session keeps of the world for it (``GameSession/followBar``, decision
 /// 471), so a tick that changes nothing it shows does not rebuild it.
+/// Decision 1260: in ``AlongTheme``'s colours (`accentTeal` for the speed
+/// the game runs at, the status capsule's green and orange), with the stop
+/// the train runs to and the minutes to it under its name
+/// (``FollowBarNextStop``, a view of its own, as the progress is).
 struct FollowBar: View {
     let facts: FollowBarFacts
     let session: GameSession
@@ -19,6 +23,7 @@ struct FollowBar: View {
     var open3D: (() -> Void)? = nil
     let onUnfollow: () -> Void
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.alongTheme) private var theme
 
     var body: some View {
         let language = session.language
@@ -29,11 +34,11 @@ struct FollowBar: View {
         ViewThatFits(in: .horizontal) {
             row {
                 badge
-                name
+                title
                 if let detail = facts.detail, !detail.isEmpty {
                     Text(verbatim: detail)
                         .font(.footnote.monospacedDigit())
-                        .foregroundStyle(Theme.textPrimary)
+                        .foregroundStyle(theme.colors.textSecondary)
                         .lineLimit(2)
                         .minimumScaleFactor(0.85)
                 }
@@ -51,7 +56,7 @@ struct FollowBar: View {
             }
             row {
                 badge
-                name
+                title
                 if let trip = facts.trip {
                     times(trip)
                     status(trip)
@@ -62,7 +67,7 @@ struct FollowBar: View {
             }
             row {
                 badge
-                name
+                title
                 speeds(language)
                 threeD
                 unfollow(short: true)
@@ -96,7 +101,7 @@ struct FollowBar: View {
         .glassBackground(in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(Theme.panelBorder, lineWidth: 1)
+                .strokeBorder(theme.colors.borderSubtle, lineWidth: theme.dimens.hairlineWidth)
         )
     }
 
@@ -117,21 +122,27 @@ struct FollowBar: View {
         }
     }
 
-    private var name: some View {
-        Text(verbatim: facts.name)
-            .font(.subheadline.weight(.bold))
-            .foregroundStyle(Theme.textPrimary)
-            .monospacedDigit()
-            .lineLimit(1)
+    /// Decision 1260: the name, and under it the stop the train runs to.
+    /// The bar's buttons are 44 points tall, so the second line adds no
+    /// height at the usual text sizes.
+    private var title: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(verbatim: facts.name)
+                .font(.subheadline.weight(.bold))
+                .foregroundStyle(theme.colors.textPrimary)
+                .monospacedDigit()
+                .lineLimit(1)
+            FollowBarNextStop(session: session)
+        }
     }
 
     /// Decision 223: the trip's times, the arrival struck through when late.
     private func times(_ trip: FollowBarFacts.Trip) -> some View {
         HStack(spacing: 3) {
             Text(verbatim: trip.departure + "–")
-                .foregroundStyle(Theme.textPrimary)
+                .foregroundStyle(theme.colors.textPrimary)
             LateTimeText(scheduled: trip.arrival, expected: trip.expectedArrival)
-                .foregroundStyle(Theme.textPrimary)
+                .foregroundStyle(theme.colors.textPrimary)
         }
         .font(.footnote.monospacedDigit())
         .lineLimit(1)
@@ -165,7 +176,7 @@ struct FollowBar: View {
                     .resizable()
                     .renderingMode(.template)
                     .frame(width: 18, height: 18)
-                    .foregroundStyle(Theme.textPrimary)
+                    .foregroundStyle(theme.colors.textPrimary)
                     .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())
             }
@@ -185,19 +196,20 @@ struct FollowBar: View {
                     Image(systemName: "xmark")
                         .font(.caption.weight(.heavy))
                         .frame(width: 26, height: 26)
-                        .background(Theme.chip, in: Circle())
-                        .overlay(Circle().strokeBorder(Theme.panelBorder, lineWidth: 1))
+                        .background(theme.colors.surfaceChip, in: Circle())
+                        .overlay(Circle().strokeBorder(theme.colors.borderSubtle, lineWidth: theme.dimens.hairlineWidth))
                 } else {
                     Text(verbatim: unfollowText)
                         .font(.caption.weight(.bold))
                         .padding(.horizontal, 9)
                         .padding(.vertical, 3)
-                        .background(Theme.chip, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(Theme.panelBorder, lineWidth: 1))
+                        .background(theme.colors.surfaceChip, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            .strokeBorder(theme.colors.borderSubtle, lineWidth: theme.dimens.hairlineWidth))
                 }
             }
             // Stopping following loses nothing, so it is not red (UI health check O).
-            .foregroundStyle(Theme.textPrimary)
+            .foregroundStyle(theme.colors.textPrimary)
             .frame(minWidth: 44, minHeight: 44)
             .contentShape(Rectangle())
         }
@@ -219,6 +231,36 @@ private struct FollowBarProgress: View {
 
     var body: some View {
         TrainTripProgressBar(progress: session.followProgress, height: 6, marker: 16)
+    }
+}
+
+/// Decision 1260: the stop the followed train runs to and the minutes to
+/// it ("→ Taoyuan · 3 min"), under its name, with digits of one width so
+/// the minutes count down in place. A view of its own, read from
+/// ``GameSession/followNextStop``, which is apart from
+/// ``GameSession/followBar`` as the progress is: at the higher speeds the
+/// minutes change at every tick, and only this line looks again. Nothing
+/// at the last stop or while the train is on no trip.
+private struct FollowBarNextStop: View {
+    let session: GameSession
+    @Environment(\.alongTheme) private var theme
+
+    var body: some View {
+        if let text = session.followNextStop {
+            HStack(spacing: 3) {
+                Image(systemName: "arrow.right")
+                    .font(.caption2.weight(.bold))
+                    .foregroundStyle(theme.colors.accentTeal)
+                Text(verbatim: text)
+                    .font(.caption.weight(.medium).monospacedDigit())
+                    .foregroundStyle(theme.colors.textSecondary)
+                    .lineLimit(1)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: session.language.text("Next stop", "下一站")))
+            .accessibilityValue(Text(verbatim: text))
+            .accessibilityIdentifier("follow.nextStop")
+        }
     }
 }
 
@@ -251,13 +293,16 @@ private struct FollowSpeedButton: View {
 
 private struct FollowSpeedButtonStyle: ButtonStyle {
     let isCurrent: Bool
+    @Environment(\.alongTheme) private var theme
 
     func makeBody(configuration: Configuration) -> some View {
+        // Decision 1260: the speed the game runs at is the chosen one, in
+        // `accentTeal`.
         configuration.label
             .padding(.horizontal, 4)
             .frame(minWidth: 38, minHeight: 26)
-            .background(isCurrent ? Theme.primary : Theme.chip, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-            .foregroundStyle(isCurrent ? Theme.onPrimary : Theme.textPrimary)
+            .background(isCurrent ? theme.colors.accentTeal : theme.colors.surfaceChip, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .foregroundStyle(isCurrent ? theme.colors.onAccentTeal : theme.colors.textPrimary)
             .opacity(configuration.isPressed ? 0.6 : 1)
             // 3 points out each side and 9 up and down: 44 by 44.
             .padding(.horizontal, 3)

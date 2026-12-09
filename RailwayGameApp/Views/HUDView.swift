@@ -8,8 +8,11 @@ import UniformTypeIdentifiers
 /// game menu (Stage C4: save, export, back to the start screen), in the
 /// status pill at the top of the screen (``ContentView``, decision 106);
 /// the lines are in the dock. Everything shown is read from the world, so
-/// it updates as soon as a command or a tick changes it. Its controls have
-/// no backgrounds of their own: the pill it sits in is glass.
+/// it updates as soon as a command or a tick changes it. The pill it sits
+/// in is glass; decision 1260: its colours are ``AlongTheme``'s
+/// (`@Environment(\.alongTheme)`), and the cash, the one part that opens a
+/// panel of figures, stands in a capsule of its own, outlined in
+/// `accentTeal` while that panel is open.
 struct HUDView: View {
     let session: GameSession
     let launcher: GameLauncher
@@ -216,6 +219,7 @@ struct HUDView: View {
 private struct HUDCash: View {
     let session: GameSession
     @Environment(GameScreenState.self) private var screen
+    @Environment(\.alongTheme) private var theme
 
     /// The balance in dollars; it opens the economy panel. Decision 200:
     /// with unlimited funds an "∞" capsule instead, in the text colour (not
@@ -231,10 +235,14 @@ private struct HUDCash: View {
             } label: {
                 Text(verbatim: "∞")
                     .font(.body.weight(.bold))
-                    .foregroundStyle(Theme.textPrimary)
+                    .foregroundStyle(theme.colors.textPrimary)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 2)
-                    .background(Capsule().stroke(Theme.textSecondary, lineWidth: 1))
+                    // Decision 1260: outlined in teal while its panel is open.
+                    .background(Capsule().stroke(
+                        screen.panel == .economy ? theme.colors.accentTeal : theme.colors.borderStrong,
+                        lineWidth: screen.panel == .economy ? 1.5 : 1
+                    ))
                     .padding(.vertical, 3)
                     .contentShape(Rectangle())
             }
@@ -254,19 +262,22 @@ private struct HUDCash: View {
         let currency = session.displayCurrency
         let text = session.world.economy.balance.compactText(in: session.language, currency: currency)
         let isNegative = session.world.economy.balance < .zero
+        let colors = theme.colors
         return Button {
             screen.panel = .economy
         } label: {
             HStack(spacing: 6) {
                 Image(systemName: "banknote.fill")
                     .font(.caption.weight(.bold))
-                    .foregroundStyle(isNegative ? Theme.error : Theme.success)
+                    .foregroundStyle(isNegative ? colors.statusRed : colors.statusGreen)
                 Text(text)
-                    .foregroundStyle(isNegative ? Theme.error : Theme.textPrimary)
+                    .foregroundStyle(isNegative ? colors.statusRed : colors.textPrimary)
                     // Decision 251: until the amount gains an eighth digit.
                     .modifier(WidestTextRoom(StatusBarWidths.moneyText(session.world.economy.balance, in: session.language, currency: currency)))
                 // Decision 175: a challenge that is lost to the red says how
-                // long is left.
+                // long is left. It keeps ``Theme``'s `error` pair (decision
+                // 1260): the theme's red on its tinted fill is under 4.5:1
+                // in dark for text this small.
                 if let days = session.world.insolvencyCountdown {
                     Text(verbatim: insolvencyCountdownText(days, in: session.language))
                         .font(.caption2.weight(.bold))
@@ -279,6 +290,8 @@ private struct HUDCash: View {
             }
             .padding(.horizontal, 4)
             .padding(.vertical, 5)
+            // Decision 1260: the capsule that says the cash can be tapped.
+            .background { HUDCashCapsule(isOpen: screen.panel == .economy) }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -293,12 +306,41 @@ private struct HUDCash: View {
     }
 }
 
+/// Decision 1260: the capsule behind the cash, which says it can be tapped
+/// (the clock beside it opens only a forecast). A chip's fill and a
+/// hairline, in `accentTeal` while the economy panel is open, as a chosen
+/// tab is. It is drawn ``reach`` points past the cash on each side, into
+/// the bar's own spacing, so the bar keeps the width, and the layout,
+/// it had (decision 251).
+private struct HUDCashCapsule: View {
+    let isOpen: Bool
+    @Environment(\.alongTheme) private var theme
+
+    static let reach: CGFloat = 4
+
+    var body: some View {
+        let colors = theme.colors
+        Capsule()
+            .fill(colors.surfaceChip.opacity(0.6))
+            .overlay {
+                Capsule().strokeBorder(
+                    isOpen ? colors.accentTeal : colors.borderSubtle,
+                    lineWidth: isOpen ? 1.5 : theme.dimens.hairlineWidth
+                )
+            }
+            .padding(.horizontal, -Self.reach)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
 private struct HUDTime: View {
     let session: GameSession
     /// The shorter date (decision 226).
     let short: Bool
     /// Whether the forecast of the next days is open (decision 175).
     @State private var showsForecast = false
+    @Environment(\.alongTheme) private var theme
 
     /// The date and time (decision 175), today's weather and holiday; it
     /// opens the forecast of the next days. `short`: the board's shorter
@@ -320,11 +362,11 @@ private struct HUDTime: View {
                 // the forecast and VoiceOver say which holiday.
                 Image(systemName: holiday == nil ? "clock.fill" : "flag.fill")
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(holiday == nil ? Theme.primary : Theme.warning)
+                    .foregroundStyle(holiday == nil ? theme.colors.accentTeal : theme.colors.statusOrange)
                     .frame(width: StatusBarIcon.width)
                     .accessibilityIdentifier(holiday == nil ? "hud.clock" : "hud.holiday")
                 Text(text)
-                    .foregroundStyle(Theme.textPrimary)
+                    .foregroundStyle(theme.colors.textPrimary)
                     // Decision 251: any day of the year, with the seconds'
                     // room while they can show.
                     .modifier(WidestTextRoom(key: "date \(clock.now.date.year) \(short) \(StatusBarWidths.showsSeconds(clock)) \(language)") {
@@ -341,7 +383,7 @@ private struct HUDTime: View {
                 // 2026-10-16: says that a tap opens more, the forecast.
                 Image(systemName: "chevron.down")
                     .font(.caption2.weight(.bold))
-                    .foregroundStyle(Theme.textSecondary)
+                    .foregroundStyle(theme.colors.textSecondary)
                     .accessibilityHidden(true)
             }
             .padding(.horizontal, 4)
@@ -366,6 +408,7 @@ private struct HUDTime: View {
 private struct HUDRequestsButton: View {
     let session: GameSession
     @Environment(GameScreenState.self) private var screen
+    @Environment(\.alongTheme) private var theme
 
     /// Decision 246: the city's requests, one tap from the status bar,
     /// with the number in hand; tinted while offers wait that the company
@@ -381,15 +424,15 @@ private struct HUDRequestsButton: View {
                     .resizable()
                     .scaledToFit()
                     .frame(width: 16, height: 16)
-                    .foregroundStyle(offers ? Theme.warning : Theme.primary)
+                    .foregroundStyle(offers ? theme.colors.statusOrange : theme.colors.accentTeal)
                     .frame(width: 34, height: 32)
                     .overlay(alignment: .topTrailing) {
                         if held > 0 {
                             Text(verbatim: "\(held)")
-                                .font(.system(size: 9, weight: .bold))
-                                .foregroundStyle(Theme.onPrimary)
+                                .font(.system(size: 9, weight: .bold).monospacedDigit())
+                                .foregroundStyle(theme.colors.onAccentTeal)
                                 .padding(.horizontal, 4)
-                                .background(Capsule().fill(Theme.primary))
+                                .background(Capsule().fill(theme.colors.accentTeal))
                                 .offset(x: 4, y: -2)
                         }
                     }
@@ -407,6 +450,7 @@ private struct HUDRequestsButton: View {
 private struct HUDSightsButton: View {
     let session: GameSession
     @Environment(GameScreenState.self) private var screen
+    @Environment(\.alongTheme) private var theme
 
     /// The sights (decision 174), one tap from the status bar in a game
     /// with them (decision 336, later); also under the game menu's More.
@@ -419,7 +463,7 @@ private struct HUDSightsButton: View {
             } label: {
                 Image(systemName: "star.fill")
                     .font(.subheadline.weight(.bold))
-                    .foregroundStyle(Theme.primary)
+                    .foregroundStyle(theme.colors.accentTeal)
                     .frame(width: 34, height: 32)
             }
             .buttonStyle(TouchTargetButtonStyle(size: CGSize(width: 34, height: 32)))
@@ -432,6 +476,7 @@ private struct HUDSightsButton: View {
 private struct HUDNewsBell: View {
     let session: GameSession
     @Environment(GameScreenState.self) private var screen
+    @Environment(\.alongTheme) private var theme
 
     /// The news log's bell (decision 175), with the number of items not
     /// yet seen.
@@ -443,12 +488,15 @@ private struct HUDNewsBell: View {
         } label: {
             Image(systemName: unread > 0 ? "bell.badge.fill" : "bell.fill")
                 .font(.subheadline.weight(.bold))
-                .foregroundStyle(unread > 0 ? Theme.warning : Theme.primary)
+                .foregroundStyle(unread > 0 ? theme.colors.statusOrange : theme.colors.accentTeal)
                 .frame(width: 34, height: 32)
                 .overlay(alignment: .topTrailing) {
                     if unread > 0 {
+                        // The red count keeps ``Theme``'s `error` pair,
+                        // whose text keeps 4.5:1 on the solid fill in
+                        // both appearances (decision 1260).
                         Text(verbatim: unread > 99 ? "99+" : "\(unread)")
-                            .font(.system(size: 9, weight: .bold))
+                            .font(.system(size: 9, weight: .bold).monospacedDigit())
                             .foregroundStyle(Theme.onError)
                             .padding(.horizontal, 4)
                             .background(Capsule().fill(Theme.error))
@@ -493,6 +541,7 @@ private struct GameMenu: View, Equatable {
     /// Compact height: a phone, held on its side, where the rows side by
     /// side show icons alone (decision 498).
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.alongTheme) private var theme
 
     nonisolated static func == (lhs: GameMenu, rhs: GameMenu) -> Bool {
         lhs.session === rhs.session
@@ -519,7 +568,7 @@ private struct GameMenu: View, Equatable {
         } label: {
             Image(systemName: "line.3.horizontal")
                 .font(.subheadline.weight(.bold))
-                .foregroundStyle(Theme.primary)
+                .foregroundStyle(theme.colors.accentTeal)
                 .frame(width: 38, height: 32)
                 // Touched over 44 by 44 points: a menu is touched over its
                 // label's own frame, not a larger content shape (run
@@ -865,6 +914,7 @@ private struct GameMenu: View, Equatable {
 /// 175), from GameCore's own queries.
 private struct ForecastView: View {
     let session: GameSession
+    @Environment(\.alongTheme) private var theme
 
     // Decision 379: timed for the frame readout.
     var body: some View { timed(.hudBody) { timedBody } }
@@ -881,20 +931,21 @@ private struct ForecastView: View {
                     "這一局沒有連假和天氣。在設定裡打開「連假與事件」。"
                 ))
                 .font(.footnote)
-                .foregroundStyle(Theme.textSecondary)
+                .foregroundStyle(theme.colors.textSecondary)
                 .frame(maxWidth: 260, alignment: .leading)
             } else {
                 ForEach(Array(days.enumerated()), id: \.offset) { index, day in
                     HStack(spacing: 8) {
                         Text(verbatim: index == 0 ? language.text("Today", "今天") : day.date.shortText(in: language))
-                            .font(.footnote.weight(.semibold))
+                            .font(.footnote.weight(.semibold).monospacedDigit())
+                            .foregroundStyle(theme.colors.textPrimary)
                             .frame(width: 84, alignment: .leading)
                         Image(systemName: day.typhoonBlowing ? "tropicalstorm" : day.weather.symbolName)
                             .symbolRenderingMode(.multicolor)
                             .frame(width: 22)
                         Text(verbatim: day.text(in: language))
                             .font(.footnote)
-                            .foregroundStyle(day.holiday != nil || day.typhoonBlowing ? Theme.textPrimary : Theme.textSecondary)
+                            .foregroundStyle(day.holiday != nil || day.typhoonBlowing ? theme.colors.textPrimary : theme.colors.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -963,6 +1014,7 @@ struct SpeedControl: View {
 private struct ViewingReadout: View {
     let session: GameSession
     @State private var showsLag = false
+    @Environment(\.alongTheme) private var theme
 
     // Decision 379: timed for the frame readout.
     var body: some View { timed(.hudBody) { timedBody } }
@@ -980,7 +1032,7 @@ private struct ViewingReadout: View {
                     showsLag = true
                 } label: {
                     Circle()
-                        .fill(Theme.warning)
+                        .fill(theme.colors.statusOrange)
                         .frame(width: 8, height: 8)
                         .frame(width: 16, height: 32)
                 }
@@ -1002,8 +1054,8 @@ private struct ViewingReadout: View {
                             .onAppear { session.noteSpeedLagHintSeen() }
                     } else {
                         Text(verbatim: viewing.lagText(in: language) ?? viewing.actualText(in: language) ?? "")
-                            .font(.subheadline)
-                            .foregroundStyle(Theme.textPrimary)
+                            .font(.subheadline.monospacedDigit())
+                            .foregroundStyle(theme.colors.textPrimary)
                             .padding()
                             .presentationCompactAdaptation(.popover)
                     }
@@ -1026,12 +1078,12 @@ private struct ViewingReadout: View {
                 // of their widest while the train is followed.
                 VStack(alignment: .leading, spacing: 0) {
                     Text(verbatim: train)
-                        .foregroundStyle(Theme.textPrimary)
+                        .foregroundStyle(theme.colors.textPrimary)
                         .modifier(WidestTextRoom(StatusBarWidths.trainSpeedText))
                         .font(.caption.weight(.semibold))
                     if let curve {
                         Text(verbatim: curve)
-                            .foregroundStyle(Theme.textSecondary)
+                            .foregroundStyle(theme.colors.textSecondary)
                             .modifier(WidestTextRoom(key: "curve \(language)") { StatusBarWidths.curveTexts(in: language) })
                             .font(.caption2)
                     }
@@ -1051,12 +1103,13 @@ private struct SpeedLagHintCard: View {
     let session: GameSession
     let hint: SpeedLagHint
     let language: DisplayLanguage
+    @Environment(\.alongTheme) private var theme
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(verbatim: hint.text(in: language))
-                .font(.subheadline)
-                .foregroundStyle(Theme.textPrimary)
+                .font(.subheadline.monospacedDigit())
+                .foregroundStyle(theme.colors.textPrimary)
                 // Mac playtest 2026-11-08, A6: the status bar keeps its
                 // words to one line (`lineLimit(1)`), and its popover took
                 // that too and cut the sentence short; here it wraps.
@@ -1105,6 +1158,7 @@ private struct SpeedMenu: View, Equatable {
     /// decision 686: driving one by hand, 1×.
     let cap: GameSpeed?
     let language: DisplayLanguage
+    @Environment(\.alongTheme) private var theme
 
     nonisolated static func == (lhs: SpeedMenu, rhs: SpeedMenu) -> Bool {
         lhs.session === rhs.session
@@ -1138,10 +1192,10 @@ private struct SpeedMenu: View, Equatable {
                 // and the label has the room of the widest speed, so pausing
                 // or changing the speed moves nothing beside it.
                 Circle()
-                    .fill(isPaused ? Theme.warning : Color.clear)
+                    .fill(isPaused ? theme.colors.statusOrange : Color.clear)
                     .frame(width: 6, height: 6)
                 Text(runningSpeed.label(in: language))
-                    .foregroundStyle(Theme.primary)
+                    .foregroundStyle(theme.colors.accentTeal)
                     .modifier(WidestTextRoom(key: "speed \(language)") {
                         StatusBarWidths.speedLabels(in: language).filter { $0 != GameSpeed.paused.label(in: language) }
                     })

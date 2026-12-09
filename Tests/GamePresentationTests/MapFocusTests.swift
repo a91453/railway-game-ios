@@ -14,11 +14,53 @@ final class MapFocusTests: XCTestCase {
         XCTAssertEqual(SidePanelWidth.card(screenWidth: 734, compactHeight: true), 257)
         XCTAssertEqual(SidePanelWidth.panel(screenWidth: 932, compactHeight: true), 300)
         XCTAssertEqual(SidePanelWidth.card(screenWidth: 932, compactHeight: true), 300)
-        // Otherwise as before.
-        XCTAssertEqual(SidePanelWidth.panel(screenWidth: 734, compactHeight: false), 367)
-        XCTAssertEqual(SidePanelWidth.panel(screenWidth: 1_180, compactHeight: false), 420)
+        // On a regular height the details card as before; decision 1260:
+        // a panel at most 380 points and 45 % of the width (420 and half
+        // before).
+        XCTAssertEqual(SidePanelWidth.panel(screenWidth: 734, compactHeight: false), 330)
+        XCTAssertEqual(SidePanelWidth.panel(screenWidth: 1_180, compactHeight: false), 380)
         XCTAssertEqual(SidePanelWidth.card(screenWidth: 734, compactHeight: false), 294)
         XCTAssertEqual(SidePanelWidth.card(screenWidth: 1_180, compactHeight: false), 340)
+    }
+
+    /// Decision 1260: on every wide window (a regular height, from 680
+    /// points: iPads upright and on their sides, their Split View and
+    /// Stage Manager windows, an unfolded iPhone Duo on its side) the one
+    /// panel beside the map is at most 380 points and never more than
+    /// 45 % of the width, the Android app's tablet rule, so the map keeps
+    /// more than half of the window; the details card, 340 points and
+    /// 40 %, was within it already.
+    func testAWidePanelIsAtMost380PointsAnd45PercentOfTheWidth() {
+        XCTAssertEqual(SidePanelWidth.trailingMinimumWidth, 680)
+        XCTAssertEqual(SidePanelWidth.widePanelMaximum, 380)
+        XCTAssertEqual(SidePanelWidth.widePanelShare, 0.45)
+        for width in stride(from: 680.0, through: 1_600, by: 1) {
+            XCTAssertEqual(SidePanelWidth.placement(screenWidth: width, compactHeight: false), .trailing, "\(width)")
+            let panel = SidePanelWidth.panel(screenWidth: width, compactHeight: false)
+            XCTAssertLessThanOrEqual(panel, 380, "\(width)")
+            XCTAssertLessThanOrEqual(panel, width * 0.45, "\(width)")
+            XCTAssertEqual(panel, min(380, (width * 0.45).rounded(.down)), "\(width)")
+            XCTAssertGreaterThan(width - panel, width / 2, "the map keeps more than half of \(width)")
+            XCTAssertLessThanOrEqual(SidePanelWidth.card(screenWidth: width, compactHeight: false), panel, "\(width)")
+        }
+        // The Android app's own rows: 680, 768, 802, 1,024, 1,480 dp.
+        XCTAssertEqual(SidePanelWidth.panel(screenWidth: 680, compactHeight: false), 306)
+        XCTAssertEqual(SidePanelWidth.panel(screenWidth: 768, compactHeight: false), 345)
+        XCTAssertEqual(SidePanelWidth.panel(screenWidth: 802, compactHeight: false), 360)
+        XCTAssertEqual(SidePanelWidth.panel(screenWidth: 1_024, compactHeight: false), 380)
+        XCTAssertEqual(SidePanelWidth.panel(screenWidth: 1_480, compactHeight: false), 380)
+        // iPads: a mini upright (744), an 11-inch upright (834) and on its
+        // side (1,210), a 13-inch on its side (1,376).
+        XCTAssertEqual(SidePanelWidth.panel(screenWidth: 744, compactHeight: false), 334)
+        XCTAssertEqual(SidePanelWidth.panel(screenWidth: 834, compactHeight: false), 375)
+        XCTAssertEqual(SidePanelWidth.panel(screenWidth: 1_210, compactHeight: false), 380)
+        XCTAssertEqual(SidePanelWidth.panel(screenWidth: 1_376, compactHeight: false), 380)
+        // Under 680 points a drawer, as wide as the window less its margins.
+        XCTAssertEqual(SidePanelWidth.placement(screenWidth: 679, compactHeight: false), .bottomDrawer)
+        // A phone on its side keeps decision 106's narrower rule, and
+        // decision 892's column beside it.
+        XCTAssertEqual(SidePanelWidth.placement(screenWidth: 679, compactHeight: true), .trailing)
+        XCTAssertEqual(SidePanelWidth.panel(screenWidth: 956, compactHeight: true), 300)
     }
 
     /// IPHLAND (review L2-2): on a phone on its side a panel page's title
@@ -61,9 +103,9 @@ final class MapFocusTests: XCTestCase {
         // An iPad on its side (1,180 points) and upright (820): in the
         // corner beside the panel, which leaves the map room for them.
         XCTAssertEqual(place(compactHeight: false, cover: 0, width: 1_180), .corner)
-        XCTAssertEqual(place(compactHeight: false, cover: 420 + 12, width: 1_180), .corner)
+        XCTAssertEqual(place(compactHeight: false, cover: 380 + 12, width: 1_180), .corner)
         XCTAssertEqual(place(compactHeight: false, cover: 0, width: 820), .corner)
-        XCTAssertEqual(place(compactHeight: false, cover: 410 + 12, width: 820), .corner, "Beside the lines panel on an iPad held upright")
+        XCTAssertEqual(place(compactHeight: false, cover: 369 + 12, width: 820), .corner, "Beside the lines panel on an iPad held upright")
         XCTAssertEqual(place(compactHeight: false, cover: 328 + 12, width: 820), .corner, "Beside the details card on an iPad held upright")
         // The narrowest iPad split view (320 points): beside a panel the
         // map has no room for them; a pinch still zooms. Not in the

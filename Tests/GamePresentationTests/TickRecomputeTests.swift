@@ -62,6 +62,7 @@ final class TickRecomputeTests: XCTestCase {
     func testTheFactsAreWhatTheWorldSays() throws {
         for language in [DisplayLanguage.english, .traditionalChinese] {
             let session = try Self.followingATrain(language: language)
+            var sawNextStop = false
             func check(_ step: String, line: UInt = #line) throws {
                 let train = try XCTUnwrap(session.followedTrain, step, line: line)
                 let card = session.world.trainCard(of: train.id, in: language)
@@ -78,6 +79,9 @@ final class TickRecomputeTests: XCTestCase {
                 XCTAssertEqual(facts.runningSpeed, session.world.clock.isPaused ? nil : session.world.clock.speed, step, line: line)
                 XCTAssertEqual(session.followProgress, card.map { ($0.progress * 1000).rounded() / 1000 } ?? 0, step, line: line)
                 XCTAssertEqual(session.followProgress, card?.progress ?? 0, accuracy: 0.0005, step, line: line)
+                // Decision 1260: the stop it runs to, as its card says it.
+                XCTAssertEqual(session.followNextStop, card?.nextStop == nil ? nil : card?.nextStopText(in: language), step, line: line)
+                sawNextStop = sawNextStop || session.followNextStop != nil
             }
             try check("following")
             var sawTrip = false
@@ -90,9 +94,41 @@ final class TickRecomputeTests: XCTestCase {
                 sawTrip = sawTrip || session.followBar?.trip != nil
             }
             XCTAssertTrue(sawTrip, "the train ran a trip")
+            XCTAssertTrue(sawNextStop, "and the bar named the stop it ran to")
             session.stopFollowingTrain()
             XCTAssertNil(session.followBar)
             XCTAssertEqual(session.followProgress, 0)
+            XCTAssertNil(session.followNextStop)
+        }
+    }
+
+    /// Decision 1260: the stop the train runs to, with the minutes to it,
+    /// is apart from the bar's facts, as the progress is: its minutes
+    /// count down while the bar's own facts stay, so a tick that only
+    /// moves them tells the bar's line for it, not the bar's five layouts.
+    func testTheNextStopIsApartFromTheBar() throws {
+        let session = try Self.followingATrain()
+        var minutesMoved = 0, barStayed = 0
+        for _ in 0..<300 {
+            let bar = session.followBar, next = session.followNextStop
+            let barLooks = ScreenFactsTests.lookAgain(over: 1, session) { Self.followBarReads(session) }
+            if session.followNextStop != next {
+                minutesMoved += 1
+                if session.followBar == bar {
+                    barStayed += 1
+                    XCTAssertEqual(barLooks, 0, "the bar is not told of the minutes")
+                }
+            }
+        }
+        print("[follow-bar] of 300 ticks at 600×, the next stop's line changed at \(minutesMoved), the bar's facts staying at \(barStayed) of them")
+        XCTAssertGreaterThan(minutesMoved, 0, "the minutes count down")
+        XCTAssertGreaterThan(barStayed, 0, "at ticks that change nothing else the bar shows")
+        // Nothing without a card, or at the trip's last stop.
+        XCTAssertNil(FollowBarFacts.nextStopText(of: nil, in: .english))
+        let train = try XCTUnwrap(session.followedTrain)
+        if let card = session.world.trainCard(of: train.id, in: .english), card.nextStop != nil {
+            XCTAssertEqual(FollowBarFacts.nextStopText(of: card, in: .english), card.nextStopText(in: .english))
+            XCTAssertNotEqual(FollowBarFacts.nextStopText(of: card, in: .english), "—")
         }
     }
 

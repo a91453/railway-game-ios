@@ -120,7 +120,8 @@ final class StationPairDrawerLayoutTests: XCTestCase {
 
     // Decision 491 (TestFlight 95.1): iPads held upright, a new line's
     // stations picked with the line panel open beside the map. The panel
-    // takes half the width (``SidePanelWidth``), the map's coverage, 3D and
+    // takes up to 45 % of the width (``SidePanelWidth``; half before
+    // decision 1260), the map's coverage, 3D and
     // zoom buttons stand beside it at the foot of the map, and the
     // building tools run down the leading edge.
     private struct Upright {
@@ -215,15 +216,36 @@ final class StationPairDrawerLayoutTests: XCTestCase {
     }
 
     func testWithNoRoomEvenBesideThePanelTheDrawerStaysAway() {
-        // An iPad mini held upright: beside its panel and the building
-        // tools, less than the drawer needs; the ✓ pill's words still give
-        // the line's length and time.
+        // A window just wide enough for a panel beside the map (decision
+        // 1260: from 680 points): beside its panel and the building tools,
+        // less than the drawer needs; the ✓ pill's words still give the
+        // line's length and time.
+        for width in [680.0, 700, 710] {
+            let panel = SidePanelWidth.panel(screenWidth: width, compactHeight: false) + margin
+            XCTAssertNil(StationPairDrawerLayout.insets(
+                screenWidth: width, margin: margin, leading: 0, rail: ToolColumn.railWidth + margin,
+                panel: panel, card: 0, corner: panel + 152, cornerHeight: 154, bottom: uprightBottom
+            ), "\(width)")
+        }
+    }
+
+    func testOnAnUprightIPadMiniTheDrawerStandsAboveTheCornerButtons() {
+        // Decision 1260: the panel is 45 % of the width (334 of an iPad
+        // mini's 744 points, half of it before), which leaves the drawer
+        // its narrowest band beside the panel, above the corner buttons as
+        // on the larger iPads (decision 491). Before, it had no room there.
         let width = 744.0
         let panel = SidePanelWidth.panel(screenWidth: width, compactHeight: false) + margin
-        XCTAssertNil(StationPairDrawerLayout.insets(
+        let insets = StationPairDrawerLayout.insets(
             screenWidth: width, margin: margin, leading: 0, rail: ToolColumn.railWidth + margin,
             panel: panel, card: 0, corner: panel + 152, cornerHeight: 154, bottom: uprightBottom
+        )
+        XCTAssertEqual(insets, StationPairDrawerLayout.Insets(
+            leading: ToolColumn.railWidth + margin, trailing: panel, bottom: 154 + margin
         ))
+        XCTAssertGreaterThanOrEqual(
+            width - ToolColumn.railWidth - margin - panel - 2 * margin, StationPairDrawerLayout.minimumWidth
+        )
     }
 
     // Decision 491, revised (#1513 REV-2): an iPhone held upright takes the

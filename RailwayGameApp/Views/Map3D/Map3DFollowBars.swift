@@ -4,7 +4,22 @@ import GamePresentation
 import SwiftUI
 import UIKit
 
-/// One of ``Map3DFollowBar``'s places to follow the train from.
+/// Decision 1260: the hairline round a 3D follow bar's glass, in
+/// ``AlongTheme``'s `borderSubtle`, as the 2D map's follow bar has it.
+private struct Map3DFollowBarHairline: View {
+    @Environment(\.alongTheme) private var theme
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: 12, style: .continuous)
+            .strokeBorder(theme.colors.borderSubtle, lineWidth: theme.dimens.hairlineWidth)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
+/// One of ``Map3DFollowBar``'s places to follow the train from. Decision
+/// 1260: the chosen one in ``AlongTheme``'s `accentTeal`, the colour of
+/// what is chosen.
 private struct Map3DFollowChoice: View {
     let option: Map3DFollow.View
     @Binding var selection: Map3DFollow.View
@@ -20,6 +35,7 @@ private struct Map3DFollowChoice: View {
     /// Decision 1142 (FOLLOW-WINDOW-SIDE): a train's window side; tapping
     /// the chosen window button again turns to the other side.
     var windowSide: Binding<Map3DFollow.WindowSide>?
+    @Environment(\.alongTheme) private var theme
 
     /// The window side this button shows and turns, when it is the chosen
     /// window view of a train.
@@ -46,8 +62,8 @@ private struct Map3DFollowChoice: View {
                 .fixedSize()
                 .padding(.horizontal, 8)
                 .frame(minHeight: 26)
-                .background(selection == option ? Theme.primary : Theme.chip, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-                .foregroundStyle(selection == option ? Theme.onPrimary : Theme.textPrimary)
+                .background(selection == option ? theme.colors.accentTeal : theme.colors.surfaceChip, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                .foregroundStyle(selection == option ? theme.colors.onAccentTeal : theme.colors.textPrimary)
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
         }
@@ -78,6 +94,7 @@ struct Map3DFollowBar: View {
     @AppStorage(Map3DCabViewMode.storageKey) private var showsCabInterior = Map3DCabViewMode.defaultShowsCabInterior
     /// Decision 1190 (`TRAIN-SIM-CAB-ANNOUNCER`): quick mute toggle for in-train announcements.
     @AppStorage(CabAnnouncerMode.storageKey) private var cabAnnouncerEnabled = CabAnnouncerMode.defaultEnabled
+    @Environment(\.alongTheme) private var theme
 
     var body: some View {
         // Decision 403 (續): five views; where they do not fit beside the
@@ -105,6 +122,7 @@ struct Map3DFollowBar: View {
         .padding(.horizontal, 13)
         .padding(.vertical, 2)
         .glassBackground(in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay { Map3DFollowBarHairline() }
         .accessibilityElement(children: .contain)
         .hudFrameMark("map3D.followBar")
         .accessibilityHint(Text(verbatim: session.language.text("Pinch to move closer or farther.", "兩指縮放，拉近或拉遠。")))
@@ -117,7 +135,7 @@ struct Map3DFollowBar: View {
         }
         Text(verbatim: train.name)
             .font(.subheadline.weight(.bold))
-            .foregroundStyle(Theme.textPrimary)
+            .foregroundStyle(theme.colors.textPrimary)
             .monospacedDigit()
             .lineLimit(1)
     }
@@ -167,8 +185,8 @@ struct Map3DFollowBar: View {
                     .fixedSize()
                     .padding(.horizontal, 10)
                     .frame(minHeight: 26)
-                    .background(Theme.primary, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-                    .foregroundStyle(Theme.onPrimary)
+                    .background(theme.colors.accentTeal, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                    .foregroundStyle(theme.colors.onAccentTeal)
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())
             }
@@ -226,8 +244,8 @@ struct Map3DFollowBar: View {
         Image(systemName: name)
             .font(.caption.weight(.heavy))
             .frame(width: 26, height: 26)
-            .background(Theme.chip, in: Circle())
-            .foregroundStyle(Theme.textPrimary)
+            .background(theme.colors.surfaceChip, in: Circle())
+            .foregroundStyle(theme.colors.textPrimary)
             .frame(minWidth: 44, minHeight: 44)
             .contentShape(Rectangle())
     }
@@ -259,6 +277,7 @@ struct Map3DBusFollowBar: View {
     let session: GameSession
     @Binding var view: Map3DFollow.View
     let takePhoto: () -> Void
+    @Environment(\.alongTheme) private var theme
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
@@ -280,6 +299,7 @@ struct Map3DBusFollowBar: View {
         .padding(.horizontal, 13)
         .padding(.vertical, 2)
         .glassBackground(in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay { Map3DFollowBarHairline() }
         .accessibilityElement(children: .contain)
         .hudFrameMark("map3D.busFollowBar")
         .accessibilityHint(Text(verbatim: session.language.text("Pinch to move closer or farther.", "兩指縮放，拉近或拉遠。")))
@@ -292,12 +312,12 @@ struct Map3DBusFollowBar: View {
                 .frame(width: 9, height: 9)
             VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: facts.routeName + " · " + facts.directionText)
-                    .font(.subheadline.weight(.bold))
-                    .foregroundStyle(Theme.textPrimary)
+                    .font(.subheadline.weight(.bold).monospacedDigit())
+                    .foregroundStyle(theme.colors.textPrimary)
                     .lineLimit(1)
                 Text(verbatim: facts.stopText)
-                    .font(.footnote)
-                    .foregroundStyle(Theme.textSecondary)
+                    .font(.footnote.monospacedDigit())
+                    .foregroundStyle(theme.colors.textSecondary)
                     .lineLimit(1)
             }
         }
@@ -334,8 +354,8 @@ struct Map3DBusFollowBar: View {
         Image(systemName: name)
             .font(.caption.weight(.heavy))
             .frame(width: 26, height: 26)
-            .background(Theme.chip, in: Circle())
-            .foregroundStyle(Theme.textPrimary)
+            .background(theme.colors.surfaceChip, in: Circle())
+            .foregroundStyle(theme.colors.textPrimary)
             .frame(minWidth: 44, minHeight: 44)
             .contentShape(Rectangle())
     }
@@ -349,6 +369,7 @@ struct Map3DCabinFollowBar: View {
     let session: GameSession
     @Binding var view: Map3DFollow.View
     let takePhoto: () -> Void
+    @Environment(\.alongTheme) private var theme
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
@@ -370,6 +391,7 @@ struct Map3DCabinFollowBar: View {
         .padding(.horizontal, 13)
         .padding(.vertical, 2)
         .glassBackground(in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay { Map3DFollowBarHairline() }
         .accessibilityElement(children: .contain)
         .hudFrameMark("map3D.cabinFollowBar")
         .accessibilityHint(Text(verbatim: session.language.text("Pinch to move closer or farther.", "兩指縮放，拉近或拉遠。")))
@@ -383,11 +405,11 @@ struct Map3DCabinFollowBar: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: ([facts.name, facts.kind].compactMap { $0 } + [facts.directionText]).joined(separator: " · "))
                     .font(.subheadline.weight(.bold))
-                    .foregroundStyle(Theme.textPrimary)
+                    .foregroundStyle(theme.colors.textPrimary)
                     .lineLimit(1)
                 Text(verbatim: facts.stopText)
-                    .font(.footnote)
-                    .foregroundStyle(Theme.textSecondary)
+                    .font(.footnote.monospacedDigit())
+                    .foregroundStyle(theme.colors.textSecondary)
                     .lineLimit(1)
             }
         }
@@ -425,8 +447,8 @@ struct Map3DCabinFollowBar: View {
         Image(systemName: name)
             .font(.caption.weight(.heavy))
             .frame(width: 26, height: 26)
-            .background(Theme.chip, in: Circle())
-            .foregroundStyle(Theme.textPrimary)
+            .background(theme.colors.surfaceChip, in: Circle())
+            .foregroundStyle(theme.colors.textPrimary)
             .frame(minWidth: 44, minHeight: 44)
             .contentShape(Rectangle())
     }
@@ -440,6 +462,7 @@ struct Map3DFerryFollowBar: View {
     let session: GameSession
     @Binding var view: Map3DFollow.View
     let takePhoto: () -> Void
+    @Environment(\.alongTheme) private var theme
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
@@ -461,6 +484,7 @@ struct Map3DFerryFollowBar: View {
         .padding(.horizontal, 13)
         .padding(.vertical, 2)
         .glassBackground(in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay { Map3DFollowBarHairline() }
         .accessibilityElement(children: .contain)
         .hudFrameMark("map3D.ferryFollowBar")
         .accessibilityHint(Text(verbatim: session.language.text("Pinch to move closer or farther.", "兩指縮放，拉近或拉遠。")))
@@ -474,11 +498,11 @@ struct Map3DFerryFollowBar: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: [facts.name, facts.directionText].joined(separator: " · "))
                     .font(.subheadline.weight(.bold))
-                    .foregroundStyle(Theme.textPrimary)
+                    .foregroundStyle(theme.colors.textPrimary)
                     .lineLimit(1)
                 Text(verbatim: facts.stopText)
-                    .font(.footnote)
-                    .foregroundStyle(Theme.textSecondary)
+                    .font(.footnote.monospacedDigit())
+                    .foregroundStyle(theme.colors.textSecondary)
                     .lineLimit(1)
             }
         }
@@ -516,8 +540,8 @@ struct Map3DFerryFollowBar: View {
         Image(systemName: name)
             .font(.caption.weight(.heavy))
             .frame(width: 26, height: 26)
-            .background(Theme.chip, in: Circle())
-            .foregroundStyle(Theme.textPrimary)
+            .background(theme.colors.surfaceChip, in: Circle())
+            .foregroundStyle(theme.colors.textPrimary)
             .frame(minWidth: 44, minHeight: 44)
             .contentShape(Rectangle())
     }
@@ -645,6 +669,7 @@ struct Map3DAircraftFollowBar: View {
     @Binding var view: Map3DFollow.View
     let takePhoto: () -> Void
     var onStop: (() -> Void)? = nil
+    @Environment(\.alongTheme) private var theme
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
@@ -666,6 +691,7 @@ struct Map3DAircraftFollowBar: View {
         .padding(.horizontal, 13)
         .padding(.vertical, 2)
         .glassBackground(in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay { Map3DFollowBarHairline() }
         .accessibilityElement(children: .contain)
         .hudFrameMark("map3D.aircraftFollowBar")
         .accessibilityHint(Text(verbatim: session.language.text("Pinch to move closer or farther.", "兩指縮放，拉近或拉遠。")))
@@ -675,16 +701,16 @@ struct Map3DAircraftFollowBar: View {
         HStack(spacing: 7) {
             Image(systemName: santa ? "gift.fill" : "airplane")
                 .font(.footnote.weight(.bold))
-                .foregroundStyle(Theme.textSecondary)
+                .foregroundStyle(theme.colors.textSecondary)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: [facts.name, facts.directionText].joined(separator: " · "))
                     .font(.subheadline.weight(.bold))
-                    .foregroundStyle(Theme.textPrimary)
+                    .foregroundStyle(theme.colors.textPrimary)
                     .lineLimit(1)
                 Text(verbatim: facts.stopText)
-                    .font(.footnote)
-                    .foregroundStyle(Theme.textSecondary)
+                    .font(.footnote.monospacedDigit())
+                    .foregroundStyle(theme.colors.textSecondary)
                     .lineLimit(1)
             }
         }
@@ -728,8 +754,8 @@ struct Map3DAircraftFollowBar: View {
         Image(systemName: name)
             .font(.caption.weight(.heavy))
             .frame(width: 26, height: 26)
-            .background(Theme.chip, in: Circle())
-            .foregroundStyle(Theme.textPrimary)
+            .background(theme.colors.surfaceChip, in: Circle())
+            .foregroundStyle(theme.colors.textPrimary)
             .frame(minWidth: 44, minHeight: 44)
             .contentShape(Rectangle())
     }
