@@ -47,6 +47,16 @@ public struct LineAcquisition: Hashable, Sendable {
     /// fee pay back in some years. Zero for every other line, a bus
     /// route's and a purchase saved before it.
     public private(set) var monthlyFee = Money.zero
+    /// Decision 1270: the first day whose runs the line runs, when that is
+    /// after ``day``: a line bought from ``sameDayCutoff`` on runs from the
+    /// next day's first train, and until then no run of its timetable has
+    /// left. `nil` for a line that ran from the day it was bought, a bus
+    /// route's and a purchase saved before it.
+    public private(set) var firstServiceDay: Int64?
+
+    /// Decision 1270: the first day whose runs the line runs: ``day``, or
+    /// ``firstServiceDay`` when it is kept. No run of a day before it left.
+    public var opens: Int64 { firstServiceDay ?? day }
 
     /// Decision 993: the largest monthly fee a line bought may pay,
     /// NT$100,000,000,000.
@@ -135,8 +145,12 @@ public struct LineAcquisition: Hashable, Sendable {
     }
 
     /// Railway `realLine`, bought as `line`, laying `track`, on the
-    /// state's track if `stateTrack` (decision 828).
-    public init(realLine: String, line: LineID, day: Int64, value: Money, track: [TrackEdgeID]? = nil, stateTrack: Bool = false, monthlyFee: Money = .zero) {
+    /// state's track if `stateTrack` (decision 828), running from
+    /// `firstServiceDay` when that is after `day` (decision 1270).
+    public init(
+        realLine: String, line: LineID, day: Int64, value: Money, track: [TrackEdgeID]? = nil, stateTrack: Bool = false,
+        monthlyFee: Money = .zero, firstServiceDay: Int64? = nil
+    ) {
         kind = .railway
         self.realLine = realLine
         self.line = line
@@ -146,6 +160,7 @@ public struct LineAcquisition: Hashable, Sendable {
         self.track = track
         self.stateTrack = stateTrack
         self.monthlyFee = monthlyFee
+        self.firstServiceDay = firstServiceDay.flatMap { $0 > day ? $0 : nil }
     }
 
     /// Bus route `realLine`, bought as `busRoute`.
@@ -170,7 +185,8 @@ public struct LineAcquisition: Hashable, Sendable {
     var isValid: Bool {
         !realLine.isEmpty && realLine.count <= Self.maximumNameLength && day >= 0 && value >= .zero
             && (kind == .railway) == (line != nil) && (kind == .bus) == (busRoute != nil)
-            && (kind == .railway || (track == nil && !stateTrack && monthlyFee == .zero))
+            && (kind == .railway || (track == nil && !stateTrack && monthlyFee == .zero && firstServiceDay == nil))
+            && firstServiceDay.map { $0 > day } ?? true
             && monthlyFee >= .zero && monthlyFee <= Self.maximumMonthlyFee && monthlyFee.amount % 100 == 0
             && track.map { !$0.isEmpty && Set($0).count == $0.count } ?? true
     }
@@ -178,7 +194,7 @@ public struct LineAcquisition: Hashable, Sendable {
 
 extension LineAcquisition: Codable {
     private enum CodingKeys: String, CodingKey {
-        case kind, realLine, line, busRoute, day, value, track, stateTrack, monthlyFee
+        case kind, realLine, line, busRoute, day, value, track, stateTrack, monthlyFee, firstServiceDay
     }
 
     /// A railway's without `"kind"` (saves before version 73), a bus
@@ -194,6 +210,7 @@ extension LineAcquisition: Codable {
         track = try container.decodeIfPresent([Int].self, forKey: .track)?.map(TrackEdgeID.edge)
         stateTrack = try container.decodeIfPresent(Bool.self, forKey: .stateTrack) ?? false
         monthlyFee = try container.decodeIfPresent(Money.self, forKey: .monthlyFee) ?? .zero
+        firstServiceDay = try container.decodeIfPresent(Int64.self, forKey: .firstServiceDay)
         guard isValid else {
             throw DecodingError.dataCorruptedError(forKey: .realLine, in: container, debugDescription: "A line bought has a name, a day and a value of at least 0.")
         }
@@ -216,6 +233,7 @@ extension LineAcquisition: Codable {
         if monthlyFee > .zero {
             try container.encode(monthlyFee, forKey: .monthlyFee)
         }
+        try container.encodeIfPresent(firstServiceDay, forKey: .firstServiceDay)
     }
 }
 
@@ -308,9 +326,13 @@ extension GameWorld {
         }
         let value = LineAcquisition.value(ofDailyRiders: dailyRiders, tier: tier)
         try economy.spend(value)
-        let lastDayDone = LineAcquisition.firstServiceDay(at: clock.now) - 1
+        let firstDay = LineAcquisition.firstServiceDay(at: clock.now)
+        let lastDayDone = firstDay - 1
         setRunsDone(ofLine: index, through: lastDayDone >= 0 ? lastDayDone : nil)
-        acquisitions.append(LineAcquisition(realLine: realLine, line: id, day: dayIndex(of: clock.now), value: value, track: track, stateTrack: stateTrack, monthlyFee: monthlyFee))
+        acquisitions.append(LineAcquisition(
+            realLine: realLine, line: id, day: dayIndex(of: clock.now), value: value, track: track, stateTrack: stateTrack,
+            monthlyFee: monthlyFee, firstServiceDay: firstDay
+        ))
         acquireAsset(.acquiredLine, owner: id.rawValue, cost: value)
         leftTrack = leftTrack.compactMap { left in
             let standing = left.edges.filter { network.edge($0) != nil }

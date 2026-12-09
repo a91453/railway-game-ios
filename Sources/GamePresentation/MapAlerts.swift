@@ -141,8 +141,9 @@ extension GameWorld {
 
     /// The bubbles decision 184 adds, after ``mapAlerts()``: each train in
     /// a deadlock or waiting for a train standing still (decision 497,
-    /// P2-7), each train with no way on or waiting for a depot siding
-    /// (``GameWorld/heldDeparture(of:)``), each sight of ``alertedSightStars`` or more without a
+    /// P2-7), each train with no way on, or waiting for a depot siding
+    /// while another train waits for it (``GameWorld/heldDeparture(of:)``,
+    /// decision 1270), each sight of ``alertedSightStars`` or more without a
     /// station once a passenger line runs, and a challenge's days left in
     /// the red. Apart from ``mapAlerts()``, which the station master asks
     /// at every step: a deadlock is worked out from every waiting train.
@@ -170,8 +171,18 @@ extension GameWorld {
         // Under traffic control, `waits` already names every train with
         // `trainHoldingRoute(of:) != nil`; without traffic control,
         // `trainHoldingRoute(of:)` is always `nil`.
+        //
+        // Decision 1270: a train waiting for a depot siding, only while
+        // another train waits for it. One in nobody's way stands where
+        // it is for the night as on a siding (two depots of 15 sidings
+        // keep the Kyushu Shinkansen's 20 sets, so five stand at
+        // platforms every night), and its bubble called it stuck for
+        // hours, which at 60× or faster also slowed the game to 10×
+        // (decision 1206). Its card still says what it waits for.
         let heldByTrain: Set<TrainID> = isTrafficControlEnabled ? Set(waits.map(\.train)) : []
+        let inTheWay = Set(waits.map(\.holder))
         for id in held.keys.sorted() where !stuck.contains(id) && !heldByTrain.contains(id) {
+            if case .depotFull? = held[id], !inTheWay.contains(id) { continue }
             guard let head = bodyPath(of: id).first else { continue }
             alerts.append(MapAlert(kind: .trainStuck(id), station: nil, location: PlanPoint(x: head.x, y: head.y)))
         }

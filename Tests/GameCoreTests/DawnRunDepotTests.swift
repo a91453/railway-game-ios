@@ -1,3 +1,4 @@
+import Foundation
 @testable import GameCore
 import XCTest
 
@@ -34,10 +35,14 @@ final class DawnRunDepotTests: XCTestCase {
     /// `arriving`, a run from C arrives at B at 05:20 too, in time for the
     /// 05:30. The line runs at 12 km/h, so B is half an hour's empty run
     /// from D, more than ``GameWorld/dawnKeepDepotRun``.
-    private func makeScene(blocks: Bool = true, arriving: Bool = false) throws -> Scene {
+    ///
+    /// Decision 1270: at `hour` o'clock, and when `noon`, a run from C
+    /// arrives at B at 12:00 every day too: after the 05:30, so B keeps T1
+    /// for it.
+    private func makeScene(blocks: Bool = true, arriving: Bool = false, hour: Int64 = 23, noon: Bool = false) throws -> Scene {
         var world = try GameWorld(
             bounds: WorldBounds(width: 362_496, height: 16_384), economy: GameEconomy(balance: 100_000_000, costs: testCosts),
-            clock: GameClock(now: GameTime(minutes: 23 * 60), speed: .normal)
+            clock: GameClock(now: GameTime(minutes: hour * 60), speed: .normal)
         )
         let start = try world.buildTrackNode(at: WorldCoordinate(x: 1_024, y: 8_192))
         let j = try world.buildTrackNode(at: WorldCoordinate(x: 288_768, y: 8_192))
@@ -68,6 +73,7 @@ final class DawnRunDepotTests: XCTestCase {
         }
         var runs = [run(at: 5 * 60 + 30)]
         if arriving { runs.append(run(at: 5 * 60 + 4, back: true)) }
+        if noon { runs.append(run(at: 11 * 60 + 44, back: true)) }
         try world.setLineRuns(line, to: runs)
         try world.setLineDepots(line, to: [depot])
         // At 12 km/h B is half an hour from D: an end far from its depot.
@@ -109,6 +115,56 @@ final class DawnRunDepotTests: XCTestCase {
         var scene = try makeScene(blocks: false)
         for _ in 0..<(5 * 60) { try scene.world.advance(ticks: 1) } // 04:00
         XCTAssertTrue(scene.world.stationsStoppedAt(by: scene.train).contains(scene.depot), "T1 went into the depot")
+    }
+
+    /// Decision 1270: a line bought at 05:00 runs from tomorrow's first
+    /// train: no run of today left, so no train comes into B at 12:00
+    /// today, and T1, placed at B for tomorrow's 05:30, waits there for it.
+    /// (Before, today's 12:00 was counted on for the 05:30, and T1 was one
+    /// too many: it went into the depot at 05:00.)
+    func testALineBoughtForTomorrowKeepsTheTrainForItsFirstRun() throws {
+        var scene = try makeScene(hour: 5, noon: true)
+        try scene.world.recordLineAcquisition(line: scene.line, realLine: "test:MAIN", dailyRiders: 0)
+        XCTAssertEqual(scene.world.acquisitions.first?.firstServiceDay, 1)
+        for _ in 0..<(4 * 60) { try scene.world.advance(ticks: 1) } // 09:00
+        XCTAssertTrue(scene.world.stationsStoppedAt(by: scene.train).contains(scene.b), "T1 stayed at B")
+        XCTAssertEqual(scene.world.heldDepartures(), [:])
+        for _ in 0..<(21 * 60) { try scene.world.advance(ticks: 1) } // 06:00 tomorrow
+        XCTAssertEqual(try XCTUnwrap(scene.world.line(id: scene.line)).runDays[0], 1, "the 05:30 left")
+        XCTAssertEqual(WorldInvariants.violations(in: scene.world), [])
+    }
+
+    /// Decision 1270: the same purchase read from a save made before the
+    /// first day was kept (no `"firstServiceDay"`) is as it was: today's
+    /// 12:00 is counted on, and T1 goes in.
+    func testAPurchaseSavedBeforeTheFirstDayWasKeptIsAsItWas() throws {
+        var scene = try makeScene(hour: 5, noon: true)
+        try scene.world.recordLineAcquisition(line: scene.line, realLine: "test:MAIN", dailyRiders: 0)
+        var object = try XCTUnwrap(try JSONSerialization.jsonObject(with: JSONEncoder().encode(scene.world)) as? [String: Any])
+        var bought = try XCTUnwrap((object["acquisitions"] as? [[String: Any]])?.first)
+        XCTAssertEqual(bought["firstServiceDay"] as? Int, 1)
+        bought["firstServiceDay"] = nil
+        object["acquisitions"] = [bought]
+        var old = try JSONDecoder().decode(GameWorld.self, from: JSONSerialization.data(withJSONObject: object))
+        XCTAssertNil(old.acquisitions.first?.firstServiceDay)
+        XCTAssertEqual(old.acquisitions.first?.opens, 0)
+        for _ in 0..<(4 * 60) { try old.advance(ticks: 1) } // 09:00
+        XCTAssertTrue(old.stationsStoppedAt(by: scene.train).contains(scene.depot), "T1 went into the depot")
+    }
+
+    /// Decision 1270: a line bought before 04:00 runs today: today's 12:00
+    /// comes, as on any day (the purchase keeps no first day).
+    func testALineBoughtForTodayCountsOnTodaysRuns() throws {
+        var scene = try makeScene(hour: 3, noon: true)
+        try scene.world.recordLineAcquisition(line: scene.line, realLine: "test:MAIN", dailyRiders: 0)
+        XCTAssertNil(scene.world.acquisitions.first?.firstServiceDay)
+        var plain = try makeScene(hour: 3, noon: true).world
+        for _ in 0..<(8 * 60) {
+            try scene.world.advance(ticks: 1)
+            try plain.advance(ticks: 1)
+        }
+        XCTAssertEqual(scene.world.train(id: scene.train), plain.train(id: scene.train))
+        XCTAssertEqual(try XCTUnwrap(scene.world.line(id: scene.line)).runDays[0], 0, "the 05:30 left")
     }
 
     /// A batch ends where minute by minute does.

@@ -54,7 +54,8 @@ final class LineAcquisitionTests: XCTestCase {
         try world.recordLineAcquisition(line: main, realLine: pingxi, dailyRiders: 2)
 
         XCTAssertEqual(world.economy.balance, before - Money(6_000_000))
-        XCTAssertEqual(world.acquisitions, [LineAcquisition(realLine: pingxi, line: main, day: 0, value: Money(6_000_000))])
+        XCTAssertEqual(world.acquisitions, [LineAcquisition(realLine: pingxi, line: main, day: 0, value: Money(6_000_000), firstServiceDay: 1)])
+        XCTAssertEqual(world.acquisitions.first?.opens, 1)
         XCTAssertEqual(world.acquisition(of: pingxi)?.line, main)
         XCTAssertNil(world.acquisition(of: "tra:JIJI"))
         let asset = try XCTUnwrap(world.accounts.assets.last)
@@ -95,6 +96,8 @@ final class LineAcquisitionTests: XCTestCase {
         try world.recordLineAcquisition(line: main, realLine: pingxi, dailyRiders: 0)
         XCTAssertEqual(world.line(id: main)?.runDays, [nil])
         XCTAssertEqual(world.acquisitions.first?.value, .zero)
+        XCTAssertNil(world.acquisitions.first?.firstServiceDay)
+        XCTAssertEqual(world.acquisitions.first?.opens, 0)
         try world.advance(ticks: 166)
         XCTAssertNotNil(world.train(id: blue)?.execution)
     }
@@ -389,6 +392,12 @@ final class LineAcquisitionTests: XCTestCase {
         let object = try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [String: Any])
         XCTAssertEqual(object["saveVersion"] as? Int, 66)
         let loaded = try JSONDecoder().decode(SavedGame.self, from: data).world
+        // Decision 1270: this build also keeps the first day the line
+        // runs (tomorrow's: bought at 05:00). A save made before does not
+        // and reads without one; nothing else differs.
+        XCTAssertEqual(world.acquisitions.first?.firstServiceDay, 1)
+        XCTAssertNil(loaded.acquisitions.first?.firstServiceDay)
+        world.acquisitions = [LineAcquisition(realLine: pingxi, line: main, day: 0, value: world.acquisitions[0].value)]
         try XCTAssertSameButRounding(loaded, world, cents: 2_500)
         XCTAssertEqual(loaded.acquisition(of: pingxi)?.value, Money(6_000_000))
         XCTAssertNotNil(loaded.train(id: blue)?.execution)
@@ -470,5 +479,35 @@ final class LineAcquisitionTests: XCTestCase {
         try plain.recordLineAcquisition(line: main, realLine: pingxi, dailyRiders: 0)
         let plainObject = try XCTUnwrap(try JSONSerialization.jsonObject(with: JSONEncoder().encode(plain)) as? [String: Any])
         XCTAssertNil((plainObject["acquisitions"] as? [[String: Any]])?.first?["monthlyFee"])
+    }
+
+    /// Decision 1270: the first day a line runs is saved only when it is
+    /// after the day it was bought, and a save with one not after it is
+    /// refused.
+    func testTheFirstServiceDayIsSavedAndChecked() throws {
+        var world = try world()
+        try world.recordLineAcquisition(line: main, realLine: pingxi, dailyRiders: 0)
+        let data = try JSONEncoder().encode(world)
+        XCTAssertEqual(try JSONDecoder().decode(GameWorld.self, from: data), world)
+        let object = try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let bought = try XCTUnwrap((object["acquisitions"] as? [[String: Any]])?.first)
+        XCTAssertEqual(bought["firstServiceDay"] as? Int, 1)
+        func decodes(_ day: Any?) -> Bool {
+            var edited = object
+            var purchase = bought
+            purchase["firstServiceDay"] = day
+            edited["acquisitions"] = [purchase]
+            guard let data = try? JSONSerialization.data(withJSONObject: edited) else { return false }
+            return (try? JSONDecoder().decode(GameWorld.self, from: data)) != nil
+        }
+        XCTAssertTrue(decodes(nil))
+        XCTAssertTrue(decodes(2))
+        XCTAssertFalse(decodes(0))
+        XCTAssertFalse(decodes(-1))
+
+        var early = try self.world(at: 200)
+        try early.recordLineAcquisition(line: main, realLine: pingxi, dailyRiders: 0)
+        let earlyObject = try XCTUnwrap(try JSONSerialization.jsonObject(with: JSONEncoder().encode(early)) as? [String: Any])
+        XCTAssertNil((earlyObject["acquisitions"] as? [[String: Any]])?.first?["firstServiceDay"])
     }
 }
