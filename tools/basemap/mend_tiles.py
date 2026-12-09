@@ -302,6 +302,14 @@ def selftest():
     out = base.mended([box, touch])
     valid(out)
     assert out == [[box, [(low + 1, 500), (300, 700), (300, 300)]]]
+    # An islet that reaches a little over the shore (simplified) stays, a
+    # hole in the sea that holds most of it; one all on the land is gone.
+    islet = [(1990, 1500), (2100, 1600), (2100, 1400)]
+    inland = [(500, 1500), (700, 1600), (700, 1400)]
+    assert base.shoelace(islet) < 0 and base.shoelace(inland) < 0
+    out = base.mended([box, west, islet, inland])
+    valid(out)
+    assert len(out) == 1 and out[0][1:] == [islet]
     # All land: nothing; a lake cut at the edge with its island cut too.
     assert base.mended([box, box[::-1]]) == []
     lake = [(low, 100), (2000, 100), (2000, 2000), (low, 2000)]

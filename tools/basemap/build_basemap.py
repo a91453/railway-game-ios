@@ -919,10 +919,11 @@ def mended(rings, low=-BUFFER, high=EXTENT + BUFFER):
         outers.append(rings[0])
     polygons = [[outer] for outer in outers]
     for hole in holes:
-        for polygon in polygons:
-            if holds(polygon[0], hole[0]):
-                polygon.append(hole)
-                break
+        # In the piece that holds most of its points: simplified, an islet
+        # may reach a little over its sea's shore, and is drawn still.
+        most, home = max(((sum(holds(polygon[0], p) for p in hole), -at) for at, polygon in enumerate(polygons)))
+        if most:
+            polygons[-home].append(hole)
     return polygons
 
 
