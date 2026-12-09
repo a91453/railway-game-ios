@@ -84,6 +84,10 @@ extension Map3DRealTrains {
             // (``Map3DKagoshimaTram/unit(number:)``), where Kumamoto's
             // low-floor tram stood in for them (KAGOSHIMA-TRAM-MODEL).
             return Formation(key: Map3DKagoshimaTram.lineKey, cars: 1)
+        case "kitakyushumonorail":
+            // Decision 1272: the game's straddle monorail (decision 930),
+            // four cars as the real 1000 type's; no livery of its own yet.
+            return Formation(key: Map3DGuidedMonorail.key, cars: 4)
         default:
             return nil
         }

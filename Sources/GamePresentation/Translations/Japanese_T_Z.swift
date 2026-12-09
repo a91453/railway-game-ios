@@ -271,6 +271,7 @@ The Japan map now reaches Yamaguchi Prefecture, with a Shimonoseki start, two ai
 The Japan map's introduction now tells of Fukuoka, Saga, Nagasaki and Kumamoto and the lines you can buy there.	日本地図の紹介文を、福岡・佐賀・長崎・熊本の4県と今買える路線の内容に書き直しました。
 The Kagoshima City Tram’s Routes 1 and 2, with their stops’ names in Chinese, English and Japanese, to its timetable.	鹿児島市電の1系統と2系統。電停名は中国語・英語・日本語で、電車は時刻表どおりに走ります。
 The Kagoshima tram's Routes 1 and 2 are on sale together on the Japan map, running to their real timetable from their own depots.	日本地図で鹿児島市電の1系統・2系統をまとめて買収できます。電車は実際の時刻表どおりに自分の車庫から出発します。
+The Kitakyushu Monorail from Kokura to Kikugaoka, with its stations’ names in Chinese, English and Japanese, at estimated times.	小倉〜企救丘間の北九州モノレールで、駅名は中国語・英語・日本語です。列車は推定の時刻で走ります。
 The Kumamoto City Tram's Lines A and B are on sale together on the Japan map: white and wine-red low-floor trams run to their real timetable from their own depots.	日本地図で熊本市電のA系統・B系統をまとめて買えます。白とワインレッドの超低床電車が、実際の時刻表どおりに自前の車庫から出庫します。
 The Kumamoto City Tram’s Lines A and B, with their stops’ names in Chinese, English and Japanese and their trams’ real timetable.	熊本市電のA系統とB系統。電停名は中国語・英語・日本語で、電車は実際の時刻表どおりに走ります。
 The Kyushu Shinkansen from Hakata to Kagoshima-Chuo, with its twelve stations’ names in Chinese, English and Japanese, running Mizuho, Sakura and Tsubame patterns at estimated times.	博多〜鹿児島中央間の九州新幹線全線で、12駅の駅名は中国語・英語・日本語です。みずほ・さくら・つばめの停車パターンを含み、推定の時刻で走ります。

@@ -562,6 +562,26 @@ struct RealLineDepotSite: Sendable {
         sidings: 28, beyond: "谷山", compact: true
     )
 
+    /// Decision 1272 (KITAKYUSHU-KOKURA-MONORAIL-STAGE2): the Kitakyushu
+    /// Monorail's Kikugaoka depot (企救丘総合基地, OpenStreetMap's area
+    /// 687710735) past Kikugaoka, its end (`tools/fukuoka-map/`
+    /// `kitakyushu-monorail/depot.json`, decision 1259 §3). Its real leads
+    /// run on east from the ends of Kikugaoka's platforms (ways 1551301989
+    /// and 1551301990) to the depot's viaduct (687710745) and down a
+    /// spiral to the yard, north-east of the station. The game's leads
+    /// leave where the real ones do (``junction``, the second lead's end
+    /// at the platforms) and its yard runs from the foot of the viaduct
+    /// north-east along it, as the real yard lies, with no spiral: a yard
+    /// of the game's own on the real one's ground. Every one of the nine
+    /// sets stands there overnight (`extract_metro_runs.STABLED_AT`), one
+    /// a siding; none at Kokura, as the real ones (decision 1259 §3).
+    static let kikugaoka = RealLineDepotSite(
+        line: "kitakyushumonorail:KM", english: "Kikugaoka Depot", chinese: "企救丘總合基地",
+        junction: (33.819634, 130.877631),
+        yard: ((33.819152, 130.879156), (33.821525, 130.880819)),
+        sidings: 9, beyond: "企救丘", compact: true
+    )
+
     /// THSR-SALE (decision 993): the High Speed Rail's depot past Nangang,
     /// its north end, on from its track there along the real line's way
     /// east, where the real Nangang sidings (南港留置線, ``HighSpeedDemo/realDepots``)
@@ -650,7 +670,7 @@ struct RealLineDepotSite: Sendable {
         [
             sanxia, danhai, muzha, neihu, ankeng, luzhu, qingpu, klrt,
             wongChukHang, siuHoWan, hashimoto, tomiai, sendai, kumamotoBefore1082, tomiaiBefore1082, oe, kamiKumamoto, urakami, hotarujaya,
-            kagoshimaKotsukyoku, taniyama,
+            kagoshimaKotsukyoku, taniyama, kikugaoka,
             thsrNangang, thsrWuri, thsrZuoying,
             yilanBadu, yilanDepot, yilanSuaoxin,
         ].filter { $0.line == line }

@@ -581,6 +581,12 @@ SOURCES = {
     "kagoshimatram.json": {"routes and stops": KAGOSHIMA_CITY, "stops' places, shape": OSM,
                            "segs.run (the operator's minutes spread by length), dwellSec": OURS},
     "kagoshimatram_times.json": {"sets": KAGOSHIMA_CITY},
+    # KITAKYUSHU-KOKURA-MONORAIL-STAGE2 (decision 1272):
+    # `build_kitakyushu_monorail.py` (decision 1259), merged by
+    # `build_kyushu_shinkansen.py merge`.
+    "kitakyushumonorail.json": {"stations": MLIT, "shape": OSM,
+                                "segs.run (the operator's 19 minutes spread by length), dwellSec": OURS},
+    "kitakyushumonorail_times.json": {"sets (laid out from the operator's first and last trains and headways)": OURS},
 }
 MLIT_CREDIT = ("「国土数値情報（鉄道データ）」（国土交通省）"
                "https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N02-2025.html を加工して作成, CC BY 4.0")

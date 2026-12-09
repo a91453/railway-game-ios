@@ -62,7 +62,14 @@ enum Map3DKokuraStation {
         // Shinkansen island platforms sit at 13.25 m and monorail portal
         // clears 18.60 m over 12.00 m beam tops, while conventional platforms
         // remain game-laid at ground level (`suppressesPlatforms: .elevated`).
-        station: Map3DStationLandmark(railHeight: 12.3, suppressesPlatforms: .elevated),
+        // Decision 1272: and the Kitakyushu Monorail's two beams through
+        // its fourth-floor portal, built round its own: the west beam's
+        // middle line (u −97.738 m across the station's axis, taken at
+        // v −40 m along it), running 14.036° east of north, its drawn
+        // line 10.70 m over the foot (beam tops 12.00 m, less the running
+        // surface's 1.3 m; decision 1259 §4).
+        station: Map3DStationLandmark(railHeight: 12.3, suppressesPlatforms: .elevated,
+                                      guideway: .init(x: -104.521, z: 15.101, bearing: 14.036, line: 10.70)),
         // 401.63 m east–west by 197.60 m north–south, 58.46 m tall.
         size: (401.63, 197.60, 58.46))
 }

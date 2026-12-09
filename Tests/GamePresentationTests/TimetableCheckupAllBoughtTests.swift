@@ -206,10 +206,12 @@ final class TimetableCheckupAllBoughtTests: XCTestCase {
         // Akasako to Nagasaki Station), which `testNagasakiTram` plays
         // together. Decision 1119: and the Kagoshima tram's Routes 1 and
         // 2, sold together (they share Kagoshima-ekimae to Takamibaba and
-        // Kōrimoto), which `testKagoshimaTram` plays together.
+        // Kōrimoto), which `testKagoshimaTram` plays together. Decision
+        // 1272: and the Kitakyushu Monorail, sold alone, whose whole day
+        // under both rules `KitakyushuMonorailSaleTests` plays.
         XCTAssertEqual(fukuoka, ["fksubway:K", "fksubway:H", "fksubway:N", "kyushushinkansen:KS", "kyushushinkansen:NK", "jrkyushu:RK",
                                  "jrkyushu:HH", "jrkyushu:NP", "jrkyushu:NS", "kumamotocity:A", "kumamotocity:B", "nagasakitram:1", "nagasakitram:3",
-                                 "kagoshimatram:1", "kagoshimatram:2"])
+                                 "kagoshimatram:1", "kagoshimatram:2", "kitakyushumonorail:KM"])
         let realisticFukuoka = Set(try Self.fukuoka(rules: .realistic).buyableRealLines.map(\.id))
         XCTAssertEqual(realisticFukuoka.subtracting(fukuoka), ["sanyoshinkansen:SY"], "the Sanyo Shinkansen under the realistic rules")
     }
