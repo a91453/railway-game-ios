@@ -294,16 +294,50 @@ def append_runs_before_1082(out, name=os.path.join("kyushu-shinkansen", "runs_be
 # halves of trams that run on as Line A (or back to Ōe): played as a line
 # of their own they stand 5 to 10 trams at Kengunmachi's three tracks all
 # day, and some 30 a week turn back at Shin-Suizenji-ekimae,
-# Kōtsūkyoku-mae and Karashimachō on Line A's main tracks. Laid out as the
-# Hakozaki Line's through trains are (decision 1067): the real trips'
-# running times between stops (their medians, with the game's dwell),
-# every `KUMAMOTO_B_HEADWAY` from Kami-Kumamoto, as the real line runs
-# four an hour, each tram turning at Kengunmachi `KUMAMOTO_B_TURN` after it
-# is in; the first and last near the real first and last.
-KUMAMOTO_B_HEADWAY = 900
-KUMAMOTO_B_TURN = 300
-KUMAMOTO_B_FIRST = 5 * 3600 + 50 * 60
-KUMAMOTO_B_LAST = 22 * 3600
+# Kōtsūkyoku-mae and Karashimachō on Line A's main tracks. The through
+# line keeps the operator's own trips at the operator's own times, which
+# lie between Line A's all the way (a tram of each, turn about, out of
+# Kengunmachi), but only those a tram of Line B's own can run: the trips
+# from end to end, and of those each one out of Kengunmachi with the one
+# in before it that it turns from, `KUMAMOTO_B_TURN_LEAST` to
+# `KUMAMOTO_B_TURN_MOST` on (3 to 12 minutes; most of the real trams turn
+# in 7), so no more than two trams of Line B stand at Kengunmachi at once.
+# A trip in that no trip out follows so (its real tram ran on as Line A),
+# or one out with none in before it (its real tram came off Line A), is
+# left out: of the 124 or 125 trips from end to end a day, 106 on a Sunday
+# or a holiday, as many on a Saturday and 84 on a weekday, for eight trams.
+# (A timetable every 15 minutes, as decision 1067's, was tried first: its
+# trams left Kengunmachi in the same second as Line A's and came in between
+# two of them, and under the realistic rules eight trams stood deadlocked
+# round Kengunmachi at 10:14. With a turn of at least 6 minutes, 165 trips,
+# a tram of Line B's stood idle at Kengunmachi long enough for the game to
+# send it empty to its depot as one in the way, decisions 297 and 1125,
+# and its trip out at 09:20 was not sent.)
+KUMAMOTO_B_TURN_LEAST = 180
+KUMAMOTO_B_TURN_MOST = 720
+
+
+def kumamoto_b_through_trips(trips, count):
+    """Decision 1255: of a day's `trips` of Line B (each `[stop, second,
+    stop, second, …]`, Kengunmachi stop 0 and Kami-Kumamoto the last of
+    `count`), those from end to end a tram of the line's own runs: each
+    one out of Kengunmachi with the latest one in that it can turn from
+    (`KUMAMOTO_B_TURN_LEAST` to `KUMAMOTO_B_TURN_MOST` before it), in
+    order."""
+    whole = [trip for trip in trips if sorted(trip[0::2]) == list(range(count))]
+    east = sorted((trip for trip in whole if trip[0] == count - 1), key=lambda trip: trip[-1])
+    west = sorted((trip for trip in whole if trip[0] == 0), key=lambda trip: trip[1])
+    kept, n, came = [], 0, None
+    for out in west:
+        # The latest in by then: one in before it is left out (its real
+        # tram had left as Line A's).
+        while n < len(east) and east[n][-1] + KUMAMOTO_B_TURN_LEAST <= out[1]:
+            came = east[n]
+            n += 1
+        if came is not None and out[1] - came[-1] <= KUMAMOTO_B_TURN_MOST:
+            kept += [came, out]
+        came = None
+    return kept
 
 
 def append_kumamoto_b_through(folder, out, tool):
@@ -314,44 +348,23 @@ def append_kumamoto_b_through(folder, out, tool):
         network = json.load(f)
     b = next(l for l in network["lines"] if l["id"] == "B")
     stops = [s["name"] for s in b["stations"]]
-    count = len(stops)
     with open(os.path.join(folder, f"{TRAM}_times.json"), encoding="utf-8") as f:
-        sets = json.load(f)["lines"]["B"]["sets"]
-    # The real whole-line trips' times between stops, each way: the median
-    # of each, the call's dwell raised to the game's (`GAME_DWELL`).
-    legs = {True: collections.defaultdict(list), False: collections.defaultdict(list)}
-    for trips in sets.values():
-        for trip in trips:
-            order, times = trip[0::2], trip[1::2]
-            if sorted(order) != list(range(count)):
-                continue
-            east = order[0] == count - 1
-            for n in range(1, count):
-                legs[east][min(order[n], order[n - 1])].append(times[n] - times[n - 1])
-    extra = tool.GAME_DWELL - min(b["dwellSec"])
-
-    def trip_at(east, leave):
-        order = list(range(count - 1, -1, -1)) if east else list(range(count))
-        t, trip = leave, []
-        for n, index in enumerate(order):
-            if n:
-                t += int(statistics.median(legs[east][min(index, order[n - 1])])) + (extra if n < count - 1 else 0)
-            trip += [index, t]
-        return trip
-
-    trips = []
-    leave = KUMAMOTO_B_FIRST
-    while leave <= KUMAMOTO_B_LAST:
-        east = trip_at(True, leave)
-        trips += [east, trip_at(False, east[-1] + KUMAMOTO_B_TURN)]
-        leave += KUMAMOTO_B_HEADWAY
-    timetable = {"days": ["每日"] * 7, "holiday": "每日", "sets": {"每日": trips}}
+        real = json.load(f)["lines"]["B"]
+    timetable = dict(real, sets={name: kumamoto_b_through_trips(trips, len(stops)) for name, trips in real["sets"].items()})
     branch = tool.branch_tool()
     branch.OUT_BEFORE_FIRST = False
+    # Its trams counted by the game's dwell, as the lines with a depot are
+    # (decision 898): one is ready at Kami-Kumamoto that much later than
+    # the timetable brings it in. Not at Kengunmachi, where each turns
+    # for the trip out it is paired with above, as the real one does.
+    branch.LATE_PER_CALL = max(0, tool.GAME_DWELL - tool.DWELL)
+    branch.RECOVERY = {stops[0]: -branch.LATE_PER_CALL * (len(stops) - 2)}
     found, days = tool.trains(timetable, stops, "輕軌", passing=False)
     line, problem = tool.stabled(branch, found, days, stops, "上熊本")
     if problem:
         sys.exit(f"{TRAM}:B through {TRAM}:A: left out: {problem}")
+    if any(run.get("positioning") for run in line["runs"]):
+        sys.exit(f"{TRAM}:B through {TRAM}:A: a trip with no tram of its own at its end")
     real = [r for r in line["runs"] if not r.get("positioning")]
     line["tracks"] = tool.depot_tracks(branch, real, line["overnight"], stops, ("上熊本",))
     # As the whole line's (`kumamotocity:B`): two tracks a stop, three at

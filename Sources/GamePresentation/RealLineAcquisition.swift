@@ -4241,6 +4241,13 @@ extension RealLineLaying {
         // place of its own station's.
         var onTrack = try acquisition.joins.map { joins throws(GameError) in try Self.routesOnTrack(of: joins, stations: stations, keepingRight: keepsRight, in: world) } ?? []
         var ownPlatformsOf = platformsOf
+        // Decision 1255: the joined line's runs that start or end where
+        // this line leaves its track, taken off its timetable.
+        if RealBranchLine.leavesToTheRight(realLine: acquisition.realLine), let joins = acquisition.joins, stations.indices.contains(joins.stop),
+           let theirs = world.acquisition(of: joins.line)?.line.flatMap({ world.line(id: $0) }) {
+            let taken = Self.runsTurning(at: stations[joins.stop], of: theirs)
+            if !taken.isEmpty, taken.count < theirs.runs.count { try world.removeLineRuns(theirs.id, at: taken) }
+        }
         // Decision 1120: Kokura the line's first stop (its terminal) on
         // the old map, the second on the line to Shin-Iwakuni.
         let kokura = acquisition.through.map { last - ($0.ownStops.first ?? 1) }

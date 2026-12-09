@@ -140,13 +140,17 @@ extension TimetableCheckupBudgets {
         // (+4.0 min, 24.0 vs 20.0 at Karashimacho 19:29); realistic holds
         // at 0/9/5/+0.
         // Decision 1255 (KUMAMOTO-TRAM-THROUGH): Line B run through onto
-        // Line A to Kengunmachi, every quarter of an hour (130 runs, 9
-        // trams): simple holds at 0/12/6/+4 (A 10 late, worst 30.7 min;
-        // B 2, worst 10.8 min; B's peak gap +3.8 min at Kengunmachi 07:58);
-        // realistic 0/9/5/+0 → 0/8/4/+0 (A 5 late, worst 26.7 min; B 3,
-        // worst 20.8 min).
-        "fukuoka kumamotocity:A+B simple": .init(notSent: 0, late: 12, lateOutOfDepot: 6, peakGapMinutes: 4),
-        "fukuoka kumamotocity:A+B realistic": .init(notSent: 0, late: 8, lateOutOfDepot: 4, peakGapMinutes: 0),
+        // Line A to Kengunmachi on the operator's own trips from end to
+        // end (84 a weekday, 8 trams), and Line A's runs that start or
+        // end at Karashimacho taken off its timetable (252 a weekday):
+        // simple 0/12/6/+4 → 0/7/3/+1 (A 6 late, worst 10.7 min, its
+        // peak gap +1.0 min, 11.0 against 10.0 at Kengunmachi 08:23; B 1
+        // late, 12.7 min); realistic 0/9/5/+0 → 0/6/3/+1 (A 6 late,
+        // worst 13.1 min, its peak gap +0.7 min, 10.7 against 10.0 at
+        // Kengunmachi 08:16, where Line B's trams now turn among its own;
+        // B none late, worst 2.7 min).
+        "fukuoka kumamotocity:A+B simple": .init(notSent: 0, late: 7, lateOutOfDepot: 3, peakGapMinutes: 1),
+        "fukuoka kumamotocity:A+B realistic": .init(notSent: 0, late: 6, lateOutOfDepot: 3, peakGapMinutes: 1),
         // Decision 1102: the Nagasaki tram's Routes 1 and 3, bought
         // together from a game begun round Nagasaki (2026-12-01): every run
         // sent; the timetable is laid out from first and last trams and

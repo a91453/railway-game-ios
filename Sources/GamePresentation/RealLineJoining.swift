@@ -595,6 +595,38 @@ extension RealBranchLine {
     }
 }
 
+extension RealLineLaying {
+    /// Decision 1255: the runs of `other`, the line a line runs through
+    /// onto, that start or end at `station`, where that line leaves its
+    /// track, by their place in its runs. With the line bought they are
+    /// taken off `other`'s timetable (``GameWorld/removeLineRuns(_:at:)``,
+    /// as decision 1126 took the Kyushu Shinkansen's through runs).
+    ///
+    /// The Kumamoto tram's Line A has six with their days at Karashimachō
+    /// (three to it on a weekday; one to it and two from it on a rest
+    /// day): the real trams go on to Kami-Kumamoto as Line B's, or come
+    /// from there. In the game a tram that ended there stood on the main
+    /// line's westbound platform, 2.8 km from its depot at Ōe, and its
+    /// empty run there is one leg, back over the crossover onto the
+    /// eastbound track: it follows the trams ahead only while each of them
+    /// is moving with its own route held. With Line A's trams alone a gap
+    /// came within a minute; with Line B's on the same track, in the
+    /// morning peak, none came (Wednesday 07:53, under the realistic
+    /// rules), the trams behind it stood, and after six minutes the
+    /// deadlock rescue sent one of them along the other track against the
+    /// trams coming: 27 trams stood by noon. And a tram out of the depot
+    /// for a run from there, one leg the other way, came too late for the
+    /// second of a rest day's two (17 minutes late with Line A's trams
+    /// alone, not sent with Line B's among them).
+    static func runsTurning(at station: StationID, of other: ServiceLine) -> [Int] {
+        other.runs.indices.filter { index in
+            let run = other.runs[index]
+            guard run.from != run.to, other.stops.indices.contains(run.from), other.stops.indices.contains(run.to) else { return false }
+            return other.stops[run.from] == station || other.stops[run.to] == station
+        }
+    }
+}
+
 extension RealLineAcquisition.Piece {
     /// Decision 1255: the piece with its first node taken from `start` and
     /// its last from `end` (another piece's nodes), all else as it is.
