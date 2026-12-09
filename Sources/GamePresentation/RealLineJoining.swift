@@ -36,6 +36,191 @@ extension RealLineAcquisition {
 }
 
 extension RealLineLaying {
+    /// Decision 1255 (KUMAMOTO-TRAM-THROUGH): Kumamoto's Line B, laid
+    /// from Karashimacho onto Line A's track (``RealBranchLine/leavesToTheRight``),
+    /// shares Line A's street some 190 m west of the station before it
+    /// leaves it north: its first track leaves Line A's near track this far
+    /// along its drawing,
+    static let throughNear = 120 * RealLineAcquisition.metre
+    /// its second Line A's far track this far along, crossing the near
+    /// track on a diamond,
+    static let throughAcross = 180 * RealLineAcquisition.metre
+    /// its first track running this far off the drawing beside Line A's,
+    static let throughOffset = 10 * RealLineAcquisition.metre
+    /// easing out over this much,
+    static let throughEase = 45 * RealLineAcquisition.metre
+    /// the whole way off as far as this along (where Line A has turned
+    /// away south),
+    static let throughShared = 211 * RealLineAcquisition.metre
+    /// and back on its drawing this far along.
+    static let throughBack = 280 * RealLineAcquisition.metre
+
+    /// Decision 1255 (KUMAMOTO-TRAM-THROUGH): where on the company's track
+    /// `theirs` a line leaving it to the right leaves it, past the
+    /// station whose platform tracks end at `near` (the one its drawing
+    /// runs on from, `traced`, which starts there) and `across`: its first
+    /// track's turnout on the near track ``throughNear`` along the
+    /// drawing, its second's on the far track ``throughAcross`` along,
+    /// and the first track's way (`path`, on to `end`): along the
+    /// drawing, easing out ``throughOffset`` to the side it leaves to over
+    /// ``throughEase``, back in to the drawing by ``throughBack`` once the
+    /// other line has turned away. `crossed`: the near track's edges, which
+    /// the second track crosses. `nil` where a turnout falls within a
+    /// junction's reach of a node, or not on the company's track.
+    static func throughSplit(
+        traced: WorldPath, near: WorldCoordinate, across: WorldCoordinate, theirs: Set<TrackEdgeID>, end: [WorldVector], in world: GameWorld
+    ) -> (path: WorldPath, first: (at: WorldCoordinate, way: WorldVector), second: (at: WorldCoordinate, way: WorldVector), crossed: Set<TrackEdgeID>)? {
+        let m = RealLineAcquisition.metre
+        let s0 = throughNear, s1 = throughAcross, off = throughOffset, ease = throughEase, shared = throughShared, back = throughBack
+        guard traced.length > back + 60 * m else { return nil }
+        let start = WorldVector(near.plan)
+        // The side it leaves to: away from the far track.
+        let side: Double = traced.tangent(at: 0).normal.dot(WorldVector(across.plan) - start) > 0 ? -1 : 1
+        guard let first = onTrack(nearest: traced.point(at: s0), among: theirs, in: world),
+              let second = onTrack(nearest: traced.point(at: s1) - traced.tangent(at: s1).normal * (side * HighSpeedDemo.trackOffset), among: theirs, in: world),
+              first.edge != second.edge
+        else { return nil }
+        // The near track's edges: those within the stretch whose middle
+        // lies on the drawing.
+        let nearEdges = Set(theirs.filter { id in
+            guard let geometry = world.trackGeometry(of: id), let middle = geometry.points.dropFirst(geometry.points.count / 2).first else { return false }
+            let point = WorldVector(middle.plan)
+            return (point - start).length < back + 60 * m && traced.nearest(point).away < 1.5 * m
+        })
+        guard nearEdges.contains(first.edge), !nearEdges.contains(second.edge) else { return nil }
+        let out = stride(from: s0 + 12 * m, through: back, by: 10 * m).map { distance -> WorldVector in
+            let share = distance < s0 + ease ? (distance - s0) / ease : distance <= shared ? 1 : max(0, (back - distance) / (back - shared))
+            return traced.point(at: distance) + traced.tangent(at: distance).normal * (side * off * share)
+        }
+        let path = WorldPath([WorldVector(first.at.plan)] + out + zip(traced.points, traced.distances).filter { $0.1 > back }.map(\.0) + end)
+        return (path, (first.at, first.way), (second.at, second.way), nearEdges)
+    }
+
+    /// Decision 1255: the point of the company's track `among` nearest
+    /// `point`, at the track's height, the way the track runs there (as
+    /// its edge is drawn), and its edge; `nil` within a junction's reach
+    /// of either of the edge's ends, or more than 3 m off.
+    static func onTrack(nearest point: WorldVector, among edges: Set<TrackEdgeID>, in world: GameWorld) -> (at: WorldCoordinate, way: WorldVector, edge: TrackEdgeID)? {
+        var best: (distance: Double, at: WorldCoordinate, way: WorldVector, edge: TrackEdgeID, chainage: Int64, length: Int64)?
+        for id in edges {
+            guard let geometry = world.trackGeometry(of: id) else { continue }
+            var chainage: Int64 = -32
+            while chainage + 32 <= geometry.length {
+                chainage += 32
+                let location = geometry.location(at: chainage)
+                let distance = (WorldVector(location.position.plan) - point).length
+                if distance < best?.distance ?? .infinity {
+                    let way = WorldVector(x: Double(location.direction.dx), y: Double(location.direction.dy)).unit
+                    best = (distance, location.position, way, id, chainage, geometry.length)
+                }
+            }
+        }
+        guard let best, best.distance <= 3 * RealLineAcquisition.metre,
+              best.chainage >= GameWorld.minimumSplitPiece, best.length - best.chainage >= GameWorld.minimumSplitPiece else { return nil }
+        return (best.at, best.way, best.edge)
+    }
+
+    /// Decision 1255 (KUMAMOTO-TRAM-THROUGH): the second track `piece` of
+    /// a line leaving the other's track to the right, laid from `start`
+    /// (its turnout on the other line's far track, ``throughSplit``):
+    /// from there over one of the other line's edges `crossed` (its near
+    /// track), on a diamond, onto the piece at the first point of it 20
+    /// to 80 m on that it reaches so at a crossing a diamond may be laid
+    /// at, then on as the piece runs, its tangent kept there. `kept`: the
+    /// index of the first of the piece's nodes the new piece keeps, which
+    /// it has as its fourth (after `start`, the crossing and the point it
+    /// meets the piece at). `nil` where none is reached so.
+    static func crossingFromAcross(
+        _ piece: RealLineAcquisition.Piece, from start: (at: WorldCoordinate, way: WorldVector), over crossed: Set<TrackEdgeID>, in world: GameWorld
+    ) -> (piece: RealLineAcquisition.Piece, kept: Int)? {
+        let from = WorldVector(start.at.plan), m = RealLineAcquisition.metre
+        func bezier(_ p: [WorldVector], _ t: Double) -> WorldVector {
+            let u = 1 - t
+            return p[0] * (u * u * u) + p[1] * (3 * u * u * t) + p[2] * (3 * u * t * t) + p[3] * (t * t * t)
+        }
+        for edge in piece.nodes.indices.dropLast() where edge < piece.curves.count {
+            let a = WorldVector(piece.nodes[edge].plan), b = WorldVector(piece.nodes[edge + 1].plan)
+            let controls: [WorldVector]
+            switch piece.curves[edge] {
+            case .cubic(let c1, let c2): controls = [a, WorldVector(c1), WorldVector(c2), b]
+            case .straight: controls = [a, a + (b - a) * (1.0 / 3), a + (b - a) * (2.0 / 3), b]
+            }
+            for step in 1..<40 {
+                let t = Double(step) / 40
+                let onto = bezier(controls, t)
+                let ahead = (onto - from).length
+                guard ahead >= 20 * m, ahead <= 80 * m else { continue }
+                let tangent = (bezier(controls, min(1, t + 0.001)) - bezier(controls, max(0, t - 0.001))).unit
+                let way = (onto - from).dot(start.way) > 0 ? start.way : start.way.reversed
+                guard tangent.dot(way) > 0 else { continue }
+                let reach = ahead / 3
+                let p = [from, from + way * reach, onto - tangent * reach, onto]
+                let z = piece.nodes[edge].z + Int64(Double(piece.nodes[edge + 1].z - piece.nodes[edge].z) * t)
+                let ontoAt = WorldCoordinate(x: Int64(onto.x.rounded()), y: Int64(onto.y.rounded()), z: z)
+                guard let geometry = TrackGeometry(from: start.at, to: ontoAt, curve: .cubic(p[1].plan, p[2].plan)) else { continue }
+                let drawn = WorldPath(geometry.points.map { WorldVector($0.plan) })
+                var found: (along: Double, at: WorldCoordinate)?
+                for id in crossed.sorted() {
+                    if let crossing = flatCrossing(of: drawn, with: id, in: world), crossing.along > 2 * m, crossing.along < drawn.length - 2 * m {
+                        found = crossing
+                        break
+                    }
+                }
+                guard let found else { continue }
+                // Split each curve where the new piece meets it.
+                func split(_ q: [WorldVector], _ s: Double) -> (left: [WorldVector], right: [WorldVector]) {
+                    func lerp(_ x: WorldVector, _ y: WorldVector) -> WorldVector { x + (y - x) * s }
+                    let a1 = lerp(q[0], q[1]), b1 = lerp(q[1], q[2]), c1 = lerp(q[2], q[3])
+                    let a2 = lerp(a1, b1), b2 = lerp(b1, c1), mid = lerp(a2, b2)
+                    return ([q[0], a1, a2, mid], [mid, b2, c1, q[3]])
+                }
+                // The Bézier parameter at the crossing (its arc length's
+                // share is not it): the nearest of fine samples, so the two
+                // halves meet there with one tangent, as a diamond's legs do.
+                let target = WorldVector(found.at.plan)
+                var s = 0.5, best = Double.infinity
+                for k in 0...4000 {
+                    let u = Double(k) / 4000
+                    let d = (bezier(p, u) - target).length
+                    if d < best { best = d; s = u }
+                }
+                let over = split(p, s), rest = split(controls, t)
+                // Both halves' handles on one line through the crossing as
+                // laid (on the crossed track, a few decimetres off the
+                // curve): a kink there over 1 in 16 and no train may run
+                // on across it (``TrackNodeEnd/exits``).
+                var cross = found.at
+                if let under = Self.edge(under: found.at, in: world), let crossedGeometry = world.trackGeometry(of: under.edge) {
+                    let point = crossedGeometry.location(at: under.distance).position
+                    cross = WorldCoordinate(x: point.x, y: point.y, z: found.at.z)
+                }
+                let x = WorldVector(cross.plan)
+                let through = (over.right[1] - over.left[2]).unit
+                let inHandle = x - through * (over.left[3] - over.left[2]).length
+                let outHandle = x + through * (over.right[1] - over.right[0]).length
+                let curves: [TrackCurve] = [
+                    .cubic(over.left[1].plan, inHandle.plan), .cubic(outHandle.plan, over.right[2].plan),
+                    .cubic(rest.right[1].plan, rest.right[2].plan),
+                ]
+                let surveyed = NetworkBuilding.groundCover(of: geometry)
+                let base = piece.distances.first ?? 0
+                let at = WorldVector(found.at.plan)
+                var laid = RealLineAcquisition.Piece(
+                    nodes: [start.at, cross, ontoAt] + piece.nodes[(edge + 1)...], start: nil, end: piece.end,
+                    curves: curves + piece.curves[(edge + 1)...],
+                    distances: [base, base + (at - from).length, base + drawn.length] + piece.distances[(edge + 1)...],
+                    structure: piece.structure, together: piece.together,
+                    ground: [start.at.plan, cross.plan, ontoAt.plan] + surveyed + piece.ground
+                )
+                laid.crossings = [0, 1]
+                laid.structures = piece.structures.map { [$0[edge], $0[edge], $0[edge]] + $0[(edge + 1)...] }
+                laid.mountain = piece.mountain
+                return (laid, edge + 1)
+            }
+        }
+        return nil
+    }
+
     /// SHALUN-ONE-ISLAND: where a line leaves the company's station
     /// nearest `point` toward `next`: the far end of one of its platform
     /// tracks there, the one on the side the line leaves toward from the
@@ -407,5 +592,53 @@ extension RealBranchLine {
             }
         }
         return joined
+    }
+}
+
+extension RealLineLaying {
+    /// Decision 1255: the runs of `other`, the line a line runs through
+    /// onto, that start or end at `station`, where that line leaves its
+    /// track, by their place in its runs. With the line bought they are
+    /// taken off `other`'s timetable (``GameWorld/removeLineRuns(_:at:)``,
+    /// as decision 1126 took the Kyushu Shinkansen's through runs).
+    ///
+    /// The Kumamoto tram's Line A has six with their days at Karashimachō
+    /// (three to it on a weekday; one to it and two from it on a rest
+    /// day): the real trams go on to Kami-Kumamoto as Line B's, or come
+    /// from there. In the game a tram that ended there stood on the main
+    /// line's westbound platform, 2.8 km from its depot at Ōe, and its
+    /// empty run there is one leg, back over the crossover onto the
+    /// eastbound track: it follows the trams ahead only while each of them
+    /// is moving with its own route held. With Line A's trams alone a gap
+    /// came within a minute; with Line B's on the same track, in the
+    /// morning peak, none came (Wednesday 07:53, under the realistic
+    /// rules), the trams behind it stood, and after six minutes the
+    /// deadlock rescue sent one of them along the other track against the
+    /// trams coming: 27 trams stood by noon. And a tram out of the depot
+    /// for a run from there, one leg the other way, came too late for the
+    /// second of a rest day's two (17 minutes late with Line A's trams
+    /// alone, not sent with Line B's among them).
+    static func runsTurning(at station: StationID, of other: ServiceLine) -> [Int] {
+        other.runs.indices.filter { index in
+            let run = other.runs[index]
+            guard run.from != run.to, other.stops.indices.contains(run.from), other.stops.indices.contains(run.to) else { return false }
+            return other.stops[run.from] == station || other.stops[run.to] == station
+        }
+    }
+}
+
+extension RealLineAcquisition.Piece {
+    /// Decision 1255: the piece with its first node taken from `start` and
+    /// its last from `end` (another piece's nodes), all else as it is.
+    func with(start: RealLineAcquisition.NodeAt?, end: RealLineAcquisition.NodeAt?) -> RealLineAcquisition.Piece {
+        var piece = RealLineAcquisition.Piece(
+            nodes: nodes, start: start, end: end, curves: curves, distances: distances,
+            structure: structure, together: together, ground: ground, startsOnTrack: startsOnTrack
+        )
+        piece.crossings = crossings
+        piece.structures = structures
+        piece.mountain = mountain
+        piece.folds = folds
+        return piece
     }
 }

@@ -73,6 +73,11 @@
 /// Japan's last R2 (2 → 0, Nagasaki street tram stops 體育場城市北 and
 /// 螢茶屋) and D3 (2 → 0, 博多站／福岡都市高速／鹿兒島本線 viaduct piers)
 /// without regressing any other category across whole Japan.
+///
+/// Decision 1255 (KUMAMOTO-TRAM-THROUGH, 2026-12-09): Line B run through
+/// onto Line A past Karashimacho, with no end of its own there: the
+/// sample's D5 3 → 1 and D6 13 → 12 (CI, `Swift 6.4 (Linux) / selected-3`);
+/// whole Japan not measured again.
 extension Map3DPlacementAuditBaseline {
     static let sampleJapan = CountryCounts(
         // R1: Japan's 4 are on Kumamoto's city tram.
@@ -84,8 +89,8 @@ extension Map3DPlacementAuditBaseline {
         d2: 1,
         d3: 0,
         d4: 2,
-        d5: 3,
-        d6: 13,
+        d5: 1,
+        d6: 12,
         d7: 2,
         d8: 0,
         d9: 7,

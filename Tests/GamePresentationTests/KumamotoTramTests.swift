@@ -45,6 +45,52 @@ final class KumamotoTramTests: XCTestCase {
         XCTAssertEqual(fromKarashimacho.stops.first, "辛島町", "after Line A, from where they part")
         XCTAssertEqual(fromKarashimacho.stops.count, 10)
         XCTAssertEqual(fromKarashimacho.overnight, ["上熊本": 9])
+        // Decision 1255 (KUMAMOTO-TRAM-THROUGH): Line B through onto Line A
+        // from Karashimacho to Kengunmachi: the operator's own trips from
+        // end to end at the operator's own times, which lie between Line
+        // A's all the way, but only those a tram of Line B's own turns
+        // for at Kengunmachi (each trip out with the trip in 3 to 12
+        // minutes before it; the real trams of the others run on as Line
+        // A's): 84 a weekday, 106 a Saturday, a Sunday or a holiday (186
+        // with their days); its eight trams overnight in the
+        // Kami-Kumamoto depot; no trip turning back on Line A's track
+        // between the ends, and never more than two of its trams at
+        // Kengunmachi at once by the timetable.
+        let through = try XCTUnwrap(railways.metroRuns["\(Self.b) through \(Self.a)"])
+        XCTAssertEqual(through.stops, lineB.stops)
+        XCTAssertEqual(through.overnight, ["上熊本": 8])
+        XCTAssertEqual(through.runs.filter { !$0.positioning }.count, 186)
+        XCTAssertEqual((0..<7).map { day in through.runs.count { $0.days.contains(day) } }, [106, 84, 84, 84, 84, 84, 106], "Sunday first")
+        XCTAssertFalse(through.runs.contains(where: \.positioning), "every tram at its end for its trip")
+        XCTAssertTrue(through.runs.allSatisfy { run in
+            [["上熊本", "健軍町"], ["健軍町", "上熊本"]].contains([run.calls.first?.station ?? "", run.calls.last?.station ?? ""])
+        }, "every trip from end to end")
+        for day in 0..<7 {
+            // At Kengunmachi each tram goes out 3 to 12 minutes after it
+            // came in, the first in the first out, and a third never
+            // comes in while two stand there.
+            let turns = through.runs.filter { $0.days.contains(day) }.compactMap { run -> (at: Int64, out: Bool)? in
+                run.calls.first?.station == "健軍町" ? run.calls.first.map { ($0.departure, true) } : run.calls.last.map { ($0.arrival, false) }
+            }.sorted { $0.at < $1.at }
+            var standing: [Int64] = []
+            for turn in turns {
+                guard turn.out else {
+                    standing.append(turn.at)
+                    XCTAssertLessThanOrEqual(standing.count, 2, "weekday \(day), in at \(turn.at)")
+                    continue
+                }
+                guard let came = standing.first else { XCTFail("weekday \(day): no tram for the trip out at \(turn.at)"); continue }
+                standing.removeFirst()
+                XCTAssertTrue((180...720).contains(turn.at - came), "weekday \(day), in at \(came), out at \(turn.at)")
+            }
+            XCTAssertEqual(standing, [], "weekday \(day): every tram in goes out again")
+        }
+        // Line A's trips that start or end at Karashimacho, where Line B
+        // leaves its track: six with their days (three to it on a
+        // weekday; one to it and two from it on a rest day), kept in its
+        // own timetable for when it is bought alone.
+        XCTAssertEqual(lineA.runs.filter { !$0.positioning && [$0.calls.first?.station, $0.calls.last?.station].contains("辛島町") }.map(\.train).sorted(),
+                       ["211", "26", "267", "301", "33", "438"])
 
         for id in [Self.a, Self.b] {
             XCTAssertEqual(TrackGauge.ofRealLine(id), .standard, id)
@@ -57,8 +103,18 @@ final class KumamotoTramTests: XCTestCase {
     }
 
     /// A new game begun round Kumamoto buys the two together: Line A with 22 trams and the Ōe
-    /// depot's 22 tracks, Line B from Karashimacho with 9 trams and the
-    /// Kami-Kumamoto depot's 9; every track of both on standard gauge;
+    /// depot's 22 tracks, Line B with 8 trams and the Kami-Kumamoto
+    /// depot's 9 (as its own track from Karashimacho is laid, one to
+    /// spare), run through onto Line A from Karashimacho to
+    /// Kengunmachi (decision 1255), its tracks leaving Line A's past
+    /// Karashimacho on a turnout each and the one toward Kami-Kumamoto
+    /// crossing Line A's other track on a diamond; Line A's trips that
+    /// start or end at Karashimacho taken off its timetable (their real
+    /// trams go on as Line B's or come as them; in the game one that
+    /// ended there stood on the main line, its way back to the Ōe depot
+    /// never free in the morning peak);
+    /// Line A not removed
+    /// while Line B runs on it; every track of both on standard gauge;
     /// and a whole day with every run of both sent and no deadlock of more
     /// than one tram or past four minutes.
     func testANewGameBuysThemTogether() throws {
@@ -71,7 +127,8 @@ final class KumamotoTramTests: XCTestCase {
         XCTAssertEqual(acquisitions.map(\.realLine), [Self.a, Self.b])
         XCTAssertEqual(acquisitions.map { $0.depot?.name }, ["大江車庫", "上熊本車庫"])
         XCTAssertEqual(acquisitions.map { $0.depot?.platforms.count }, [22, 9])
-        XCTAssertEqual(acquisitions.map(\.trains.count), [22, 9])
+        XCTAssertEqual(acquisitions.map(\.trains.count), [22, 8])
+        XCTAssertEqual(acquisitions.last?.joins?.line, Self.a, "Line B joins Line A's track at Karashimacho")
         XCTAssertTrue(session.acquireRealLines(offer), session.message?.text ?? "")
 
         let world = session.world
@@ -84,10 +141,17 @@ final class KumamotoTramTests: XCTestCase {
         }
         let lineA = try XCTUnwrap(world.line(id: try XCTUnwrap(world.acquisition(of: Self.a)?.line)))
         let lineB = try XCTUnwrap(world.line(id: try XCTUnwrap(world.acquisition(of: Self.b)?.line)))
-        let karashimacho = try XCTUnwrap(lineB.stops.first { world.station(id: $0)?.name == "辛島町" })
-        XCTAssertTrue([lineB.stops.first, lineB.stops.last].contains(karashimacho), "Line B ends at Karashimacho")
-        XCTAssertTrue(lineA.stops.contains(karashimacho), "Line B ends at Line A's Karashimacho")
-        XCTAssertEqual(lineB.stops.count, 10)
+        let names = lineB.stops.map { world.station(id: $0)?.name ?? "" }
+        XCTAssertEqual(lineB.stops.count, 28)
+        XCTAssertEqual(Set([names.first, names.last]), ["上熊本", "健軍町"], "Line B runs through from Kami-Kumamoto to Kengunmachi")
+        let shared = Set(lineB.stops).intersection(lineA.stops)
+        XCTAssertEqual(shared.count, 19, "Line B calls at Line A's stops from Karashimacho to Kengunmachi")
+        XCTAssertTrue(shared.contains { world.station(id: $0)?.name == "辛島町" })
+        let karashimacho = try XCTUnwrap(shared.first { world.station(id: $0)?.name == "辛島町" })
+        XCTAssertEqual(RealLineLaying.runsTurning(at: karashimacho, of: lineA), [], "none of Line A's runs starts or ends where Line B leaves its track")
+        XCTAssertEqual(lineA.runs.count, 494 - 6, "its timetable's trips but the six at Karashimacho")
+        XCTAssertNotNil(session.lineRemovalRefusal(lineA.id), "Line A not removed while Line B runs on its track")
+        XCTAssertNil(session.lineRemovalRefusal(lineB.id))
 
         // A tram turning back between the ends, or one standing at an end
         // between runs, holds the next one a while: on 2026-11-27, 21 such
