@@ -756,29 +756,48 @@ extension XCUIApplication {
     /// fail the second).
     private func drag(in area: CGRect, at x: CGFloat, from: CGFloat, to: CGFloat, clearOf controls: XCUIElement.ElementType? = nil) {
         var (from, to) = (from, to)
-        if let controls, let tree = try? snapshot() {
+        let dragX = clearOfScreenEdges(x)
+        if let controls {
             // A drag that starts on a segmented control never scrolls the
             // list (the settings' collection picker held the ferry
             // screenshot's 24 drags in place, run 41867792873), so it is
-            // kept clear of as well as the controls asked for.
-            func controlFrames(in element: any XCUIElementSnapshot) -> [CGRect] {
-                ([controls, .segmentedControl].contains(element.elementType) ? [element.frame] : [])
-                    + element.children.flatMap(controlFrames(in:))
+            // kept clear of as well as the controls asked for. Query the
+            // matching descendants directly (root `app.snapshot()` returned
+            // empty children, letting drags grab the Music Volume slider
+            // repeatedly in runs 48222971417 and 48244713441) and read each
+            // frame via `try? snapshot()` so a recycled row cannot throw.
+            let types: [XCUIElement.ElementType] = controls == .segmentedControl ? [controls] : [controls, .segmentedControl]
+            var frames = types.flatMap { type in
+                descendants(matching: type).allElementsBoundByIndex.compactMap { try? $0.snapshot().frame }
             }
-            let frames = controlFrames(in: tree)
-            let shifts: [CGFloat] = [0, 0.1, -0.1, 0.2, -0.2]
-            let within: ClosedRange<CGFloat> = 0.05...0.95
-            let shift = shifts.first { shift in
-                let start = CGPoint(x: x, y: area.minY + area.height * (from + shift))
-                return within.contains(min(from, to) + shift) && within.contains(max(from, to) + shift)
-                    && !frames.contains { $0.insetBy(dx: -8, dy: -8).contains(start) }
-            } ?? 0
-            (from, to) = (from + shift, to + shift)
+            if frames.isEmpty, let tree = try? snapshot() {
+                func controlFrames(in element: any XCUIElementSnapshot) -> [CGRect] {
+                    ([controls, .segmentedControl].contains(element.elementType) ? [element.frame] : [])
+                        + element.children.flatMap(controlFrames(in:))
+                }
+                frames = controlFrames(in: tree)
+            }
+            let shifts: [CGFloat] = [0, -0.1, 0.1, -0.2, 0.2, -0.3, 0.3, -0.4, 0.4]
+            let startBounds: ClosedRange<CGFloat> = 0.08...0.95
+            let endBounds: ClosedRange<CGFloat> = 0.05...0.95
+            let originalDelta = to - from
+            if let chosen = shifts.lazy.compactMap({ shift -> (CGFloat, CGFloat)? in
+                let candidateFrom = from + shift
+                guard startBounds.contains(candidateFrom) else { return nil }
+                let candidateTo = min(max(to + shift, endBounds.lowerBound), endBounds.upperBound)
+                let delta = candidateTo - candidateFrom
+                guard delta * originalDelta > 0, abs(delta) >= 0.15 else { return nil }
+                let start = CGPoint(x: dragX, y: area.minY + area.height * candidateFrom)
+                guard !frames.contains(where: { $0.insetBy(dx: -16, dy: -24).contains(start) }) else { return nil }
+                return (candidateFrom, candidateTo)
+            }).first {
+                (from, to) = chosen
+            }
         }
         let origin = coordinate(withNormalizedOffset: .zero)
-        let x = clearOfScreenEdges(x) - frame.minX
-        let start = origin.withOffset(CGVector(dx: x, dy: area.minY - frame.minY + area.height * from))
-        let end = origin.withOffset(CGVector(dx: x, dy: area.minY - frame.minY + area.height * to))
+        let localX = dragX - frame.minX
+        let start = origin.withOffset(CGVector(dx: localX, dy: area.minY - frame.minY + area.height * from))
+        let end = origin.withOffset(CGVector(dx: localX, dy: area.minY - frame.minY + area.height * to))
         start.press(forDuration: 0.1, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.3)
     }
 
