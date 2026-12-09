@@ -102,12 +102,12 @@ final class CabStationAudioLibraryTests: XCTestCase {
         }
     }
 
-    func testOverseasPackedBinaryLibrariesExtractReuseCacheAndMatchAll650Clips() throws {
+    func testOverseasPackedBinaryLibrariesExtractReuseCacheAndMatchAll674Clips() throws {
         let cacheDir = try makeTempDirectory(prefix: "CabStationOverseasCache")
         let library = try makeLibrary(cacheDir: cacheDir)
 
         let expectations: [(region: RailDiscoveryRegion, city: OverseasMap, localLang: CabSpeechLanguage, count: Int, audioBytes: Int64)] = [
-            (.kyushu, .fukuoka, .jaJP, 448, 4_208_624),
+            (.kyushu, .fukuoka, .jaJP, 472, 4_493_387),
             (.hongKong, .hongKong, .zhHK, 194, 1_510_593),
             (.rovaniemi, .rovaniemi, .fiFI, 8, 57_617),
         ]
@@ -147,11 +147,7 @@ final class CabStationAudioLibraryTests: XCTestCase {
                 let systems: [String: [String: [String: String]]]
             }
             let names = try JSONDecoder().decode(OverseasNamesFile.self, from: pack.file("station_names", "json"))
-            // Decision 1272: the Kitakyushu Monorail joined the Fukuoka pack
-            // after the clips were made; its stations fall back to the
-            // system voice until the library is rebuilt with them.
-            let awaitingClips: Set<String> = ["kitakyushumonorail"]
-            for (systemID, stations) in names.systems where !awaitingClips.contains(systemID) {
+            for (systemID, stations) in names.systems {
                 for (stationName, _) in stations {
                     let context = CabStationAudioContext(region: item.region, systemID: systemID)
                     XCTAssertNotNil(
