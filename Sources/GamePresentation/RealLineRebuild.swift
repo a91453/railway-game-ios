@@ -300,7 +300,8 @@ extension GameSession {
                     }
                 }
                 edges.append(try world.buildTrackEdges(piece.curves.enumerated().map { index, curve in
-                    TrackEdgePlan(from: ids[index], to: ids[index + 1], curve: curve, structure: piece.structure(ofEdge: index), gauge: TrackGauge.ofRealLine(rebuild.realLine))
+                    TrackEdgePlan(from: ids[index], to: ids[index + 1], curve: curve, structure: piece.structure(ofEdge: index),
+                                  system: RealBranchLine.guideway(ofRealLine: rebuild.realLine), gauge: TrackGauge.ofRealLine(rebuild.realLine))
                 }))
                 nodes.append(ids)
             }

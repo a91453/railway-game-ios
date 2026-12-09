@@ -472,7 +472,8 @@ extension RealLineLaying {
                     }
                 }
                 edges.append(try world.buildTrackEdges(piece.curves.enumerated().map { index, curve in
-                    TrackEdgePlan(from: ids[index], to: ids[index + 1], curve: curve, structure: piece.structure(ofEdge: index), gauge: TrackGauge.ofRealLine(addition.realLine))
+                    TrackEdgePlan(from: ids[index], to: ids[index + 1], curve: curve, structure: piece.structure(ofEdge: index),
+                                  system: RealBranchLine.guideway(ofRealLine: addition.realLine), gauge: TrackGauge.ofRealLine(addition.realLine))
                 }))
                 nodes.append(ids)
             }

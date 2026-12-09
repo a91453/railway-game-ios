@@ -115,7 +115,9 @@ public struct DemoRealLines: Sendable {
         // Decision 1119: the Kagoshima City Tram's one, its trams single
         // cars or low-floor sections joined, at most 30 m (the 7000 type).
         case "kagoshimatram": 1
-        case "tymc", "afr_sched": 4
+        // Decision 1272: the Kitakyushu Monorail's four, the 1000 type's
+        // (decision 1259's `rollingStock`).
+        case "tymc", "afr_sched", "kitakyushumonorail": 4
         case "krtc", "sanying": 3
         default: 2
         }
@@ -158,6 +160,8 @@ public struct DemoRealLines: Sendable {
         case "krtc": key == "krtc|C" ? .c : .a
         case "tymc", "sanying", "tmrt": .b
         case "ntdlrt", "ntalrt", "kumamotocity", "nagasakitram", "kagoshimatram": .c
+        // Decision 1272: the straddle monorail on the Kitakyushu Monorail.
+        case "kitakyushumonorail": .monorail
         default: nil
         }
     }

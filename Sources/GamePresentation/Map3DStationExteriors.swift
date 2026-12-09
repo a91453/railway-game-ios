@@ -289,6 +289,10 @@ struct Map3DTrainRoom {
     struct Stretch {
         let a: Map3DPoint, b: Map3DPoint
         let half: Float, below: Float, above: Float
+        /// Decision 1272: whether it is a guideway's (``TrackSystem/isGuideway``),
+        /// whose drawn line is its beam's running surface, not rails a
+        /// station landmark's deck stands at (``railHeight(near:within:)``).
+        var guideway = false
     }
 
     /// Either side of a track's middle: a car's half width (1.7 m) and an
@@ -313,14 +317,14 @@ struct Map3DTrainRoom {
     /// `ground`: under it too where it runs `raised` over that; or, given
     /// `below` (decision 1020's station room), that far under the rails
     /// whatever their height.
-    mutating func add(line: [Map3DPoint], half: Float, above: Float, ground: Float = 0, below fixed: Float? = nil) {
+    mutating func add(line: [Map3DPoint], half: Float, above: Float, ground: Float = 0, below fixed: Float? = nil, guideway: Bool = false) {
         // In long straight stretches, a few centimetres off the line: the
         // track is drawn every metre or two, and each stretch cuts.
         let line = Self.simplified(line, within: 0.1)
         for (a, b) in zip(line, line.dropFirst()) {
             let below = fixed ?? (min(a.y, b.y) - ground > Self.raised ? max(a.y, b.y) - ground + 1 : 0.3)
             let index = stretches.count
-            stretches.append(Stretch(a: a, b: b, half: half, below: below, above: above))
+            stretches.append(Stretch(a: a, b: b, half: half, below: below, above: above, guideway: guideway))
             let reach = half + 1
             let x0 = Int(((min(a.x, b.x) - reach) / Self.cell).rounded(.down)), x1 = Int(((max(a.x, b.x) + reach) / Self.cell).rounded(.down))
             let z0 = Int(((min(a.z, b.z) - reach) / Self.cell).rounded(.down)), z1 = Int(((max(a.z, b.z) + reach) / Self.cell).rounded(.down))

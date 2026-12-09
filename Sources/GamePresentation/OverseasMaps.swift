@@ -52,7 +52,8 @@ public enum OverseasMap: String, CaseIterable, Sendable, Hashable {
     /// (decision 1029) JR West's Sanyo Shinkansen's (`sanyoshinkansen.json`)
     /// and (decision 1041) the Kumamoto City Tram's (`kumamotocity.json`)
     /// and (decision 1102) the Nagasaki Electric Tramway's (`nagasakitram.json`)
-    /// and (decision 1119) the Kagoshima City Tram's (`kagoshimatram.json`).
+    /// and (decision 1119) the Kagoshima City Tram's (`kagoshimatram.json`)
+    /// and (decision 1272) the Kitakyushu Monorail's (`kitakyushumonorail.json`).
     /// Decision 1262: Kansai's map has Osaka Metro's, the Sanyo
     /// Shinkansen's own section (the same system as on Fukuoka's map, its
     /// file there another line's: ``RealRailways/joinedLines(_:_:)``),
@@ -61,7 +62,8 @@ public enum OverseasMap: String, CaseIterable, Sendable, Hashable {
     public var systems: [String] {
         switch self {
         case .hongKong, .rovaniemi: [system]
-        case .fukuoka: [system, "kyushushinkansen", "jrkyushu", "sanyoshinkansen", "kumamotocity", "nagasakitram", "kagoshimatram"]
+        case .fukuoka: [system, "kyushushinkansen", "jrkyushu", "sanyoshinkansen", "kumamotocity", "nagasakitram", "kagoshimatram",
+                        "kitakyushumonorail"]
         case .kansai: [system, "sanyoshinkansen", "tokaidoshinkansen", "jrwest", "hankyu"]
         }
     }
@@ -907,6 +909,12 @@ extension RealRailways.System {
             "kagoshimatram|1": RealRailways.RGB(0x0888C4),
             "kagoshimatram|2": RealRailways.RGB(0xE04C2A),
         ]),
+        // Decision 1272: the Kitakyushu Monorail (北九州高速鉄道), a
+        // straddle monorail, a system of its own. The colour is the
+        // line's on OpenStreetMap's route relations (decision 1259).
+        RealRailways.System(id: "kitakyushumonorail", english: "Kitakyushu Monorail", chinese: "北九州單軌電車", lineColors: [
+            "kitakyushumonorail|KM": RealRailways.RGB(0x3333FF),
+        ]),
         // Decision 1262: Kansai's other systems
         // (`tools/kansai-map/kansai_lines.json`). JR Central's Tokaido
         // Shinkansen, its deep blue beside the Sanyo's.
@@ -1052,6 +1060,14 @@ extension RealBranchLine {
         // meets it again.
         ("kagoshimatram", "1", "Kagoshima Tram Route 1", "鹿兒島市電1系統", nil, .lightRail, false),
         ("kagoshimatram", "2", "Kagoshima Tram Route 2", "鹿兒島市電2系統", "kagoshimatram:1", .lightRail, false),
+        // Decision 1272 (KITAKYUSHU-KOKURA-MONORAIL-STAGE2): the
+        // Kitakyushu Monorail's Kokura Line, Kokura to Kikugaoka, a
+        // straddle monorail bought as a metro (its trains `MONORAIL` on
+        // their beam, ``RealBranchLine/guideway``), to a day laid out from
+        // the operator's first and last trains and headways
+        // (`build_kitakyushu_monorail.py`, decision 1259), its nine sets
+        // standing overnight in the Kikugaoka depot past its end.
+        ("kitakyushumonorail", "KM", "Kitakyushu Monorail", "北九州單軌電車", nil, .metro, false),
         // Decision 1262 (KANSAI-DAY3-BUILD-LOADABLE-PACK): Kansai's first
         // lines, each another system's, so each sold on its own
         // (``RealLineBundle/groups(of:)``), every trip calling at every

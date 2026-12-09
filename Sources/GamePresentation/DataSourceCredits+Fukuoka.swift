@@ -196,6 +196,26 @@ extension DataSourceCredits {
                         DataSourceCredit.Link(title: language.text("GSI terms of use", "國土地理院使用條款"), url: "https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html"),
                     ]
                 ),
+                // Decision 1272: the Kitakyushu Monorail's Kokura Line
+                // (`MapPacks/fukuoka/kitakyushumonorail.json`, decision 1259's
+                // data), its times estimated from the operator's.
+                DataSourceCredit(
+                    id: "kitakyushuMonorail",
+                    title: language.text("Kitakyushu Monorail", "北九州單軌電車"),
+                    detail: language.text(
+                        "The Kitakyushu Monorail from Kokura to Kikugaoka, with its stations’ names in Chinese, English and Japanese, at estimated times.",
+                        "北九州單軌電車小倉到企救丘，車站有中文、英文與日文站名，照估計的時刻行駛。"
+                    ),
+                    notice: language.text(
+                        "Stations and their Japanese names: made by processing “National Land Numerical Information (Railway Data)” (Ministry of Land, Infrastructure, Transport and Tourism), CC BY 4.0 (「国土数値情報（鉄道データ）」（国土交通省）を加工して作成). Track, viaducts and depot: © OpenStreetMap contributors, ODbL 1.0. The game is not affiliated with Kitakyushu Rapid Railway Company or the Government of Japan.",
+                        "車站與日文站名：「国土数値情報（鉄道データ）」（国土交通省）を加工して作成，CC BY 4.0。軌道、高架與機廠：© OpenStreetMap 貢獻者，ODbL 1.0。本遊戲與北九州高速鐵道、日本政府沒有任何關係。"
+                    ),
+                    links: [
+                        landNumericalRailwayData(in: language),
+                        ccByLicense,
+                        openStreetMapCopyright(in: language),
+                    ]
+                ),
                 // FUKUOKA-GROUND: the pack's base map, buildings, heights and people.
                 DataSourceCredit(
                     id: "fukuokaMap",

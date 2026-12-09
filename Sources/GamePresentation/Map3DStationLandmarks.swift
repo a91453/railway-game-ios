@@ -91,8 +91,11 @@ extension Map3DScene.Builder {
     /// (``stationPlatformAbove``). Under the rails only their own 30 cm: a
     /// viaduct's deck may run through a station's floor under its
     /// platforms.
+    /// Decision 1272: without `guideways`, a guideway's track and its
+    /// platforms are left out (a landmark built round the guideway,
+    /// ``Map3DStationLandmark/guideway``).
     func stationRoom(_ snapshot: RailwaySnapshot?, within box: (min: Map3DPoint, max: Map3DPoint),
-                     above: Float = Map3DTrainRoom.trackAbove) -> Map3DTrainRoom {
+                     above: Float = Map3DTrainRoom.trackAbove, guideways: Bool = true) -> Map3DTrainRoom {
         var room = Map3DTrainRoom()
         func reaches(_ a: Map3DPoint, _ b: Map3DPoint) -> Bool {
             max(a.x, b.x) > box.min.x - 20 && min(a.x, b.x) < box.max.x + 20 && max(a.z, b.z) > box.min.z - 20 && min(a.z, b.z) < box.max.z + 20
@@ -114,16 +117,21 @@ extension Map3DScene.Builder {
             let past = (Double(20) + 1) * Self.metre
             let near = WorldRegion(minX: originX + Double(box.min.x) * Self.metre, minY: originY + Double(box.min.z) * Self.metre,
                                    maxX: originX + Double(box.max.x) * Self.metre, maxY: originY + Double(box.max.z) * Self.metre)
-            for spans in shared.samples(of: snapshot).edges {
+            var guided: Set<TrackEdgeID> = []
+            for (alignment, spans) in zip(snapshot.edges, shared.samples(of: snapshot).edges) {
+                let guideway = alignment.edge.system.isGuideway
+                if guideway { guided.insert(alignment.edge.id) }
+                if guideway && !guideways { continue }
                 for span in spans where span.end > span.start && span.kind != .tunnel && span.reaches(near, by: past) {
                     for run in runs(span.line.map { point($0) + Self.lifted }) {
-                        room.add(line: run, half: Self.stationCarHalf, above: above, ground: 0, below: 0.3)
+                        room.add(line: run, half: Self.stationCarHalf, above: above, ground: 0, below: 0.3, guideway: guideway)
                     }
                 }
             }
             let island = Float(PlatformTrackLayout.island.spacing) / Float(WorldCoordinate.unitsPerMetre) / 2
             let platformHalf = max(Self.highSpeedPlatformEdge + Self.platformWidth, island)
-            for platform in snapshot.platforms where platform.structure != .tunnel && platform.points.count > 1 {
+            for platform in snapshot.platforms where platform.structure != .tunnel && platform.points.count > 1
+                && (guideways || !guided.contains(platform.platform.edge)) {
                 for run in runs(platform.points.map { point($0) + Self.lifted }) {
                     room.add(line: run, half: platformHalf, above: Self.stationPlatformAbove, ground: 0, below: 0.3)
                 }
@@ -137,6 +145,50 @@ extension Map3DScene.Builder {
         return room
     }
 
+    /// Decision 1272: the drawn lines of `snapshot`'s guideways
+    /// (``TrackSystem/isGuideway``, not in a tunnel) within `box`.
+    func guidewayLines(_ snapshot: RailwaySnapshot, within box: (min: Map3DPoint, max: Map3DPoint)) -> [[Map3DPoint]] {
+        let near = WorldRegion(minX: originX + Double(box.min.x) * Self.metre, minY: originY + Double(box.min.z) * Self.metre,
+                               maxX: originX + Double(box.max.x) * Self.metre, maxY: originY + Double(box.max.z) * Self.metre)
+        var lines: [[Map3DPoint]] = []
+        for (alignment, spans) in zip(snapshot.edges, shared.samples(of: snapshot).edges) where alignment.edge.system.isGuideway {
+            for span in spans where span.end > span.start && span.kind != .tunnel && span.reaches(near, by: Self.metre) {
+                lines.append(span.line.map { point($0) + Self.lifted })
+            }
+        }
+        return lines
+    }
+
+    /// Decision 1272: where the guideway `beam` of a landmark standing at
+    /// `centre` comes nearest a line of `lines` running its way (within
+    /// 15°) no further than ``guidewayReach`` across it: how far across
+    /// (along the beam's right-hand normal) and the line's drawn height
+    /// there; `nil` where none does.
+    static func guideway(_ beam: Map3DStationLandmark.Guideway, at centre: Map3DPoint, lines: [[Map3DPoint]]) -> (across: Float, height: Float)? {
+        let p = Map3DPoint(centre.x + beam.x, 0, centre.z + beam.z)
+        let normal = Map3DPoint(-beam.way.z, 0, beam.way.x)
+        var best: (distance: Float, across: Float, height: Float)?
+        for line in lines {
+            for (a, b) in zip(line, line.dropFirst()) {
+                let ab = Map3DPoint(b.x - a.x, 0, b.z - a.z)
+                guard let along = ab.normalized, abs(along.x * beam.way.x + along.z * beam.way.z) > 0.9659258 /* cos 15° */ else { continue }
+                let ap = Map3DPoint(p.x - a.x, 0, p.z - a.z)
+                let share = min(max(ab.dot(ap) / max(ab.dot(ab), 1e-6), 0), 1)
+                let q = Map3DPoint(a.x + ab.x * share, 0, a.z + ab.z * share)
+                let distance = (Map3DPoint(p.x - q.x, 0, p.z - q.z)).length
+                guard distance <= guidewayReach, distance < best?.distance ?? .greatestFiniteMagnitude else { continue }
+                best = (distance, (q - p).dot(normal), a.y + (b.y - a.y) * share)
+            }
+        }
+        return best.map { ($0.across, $0.height) }
+    }
+
+    /// Decision 1272: how far across its beam a landmark built round a
+    /// guideway is moved onto the game's: the game draws a real line's
+    /// track where its map's projection puts it, a metre or so off a
+    /// model a hundred metres from its origin (Kokura's beams, 1.0 m).
+    static let guidewayReach: Float = 4
+
     /// Where `landmark` (a station landmark) stands and whether it does:
     /// on the lowest ground under it, its rails
     /// (``Map3DStationLandmark/railHeight``) on those of the track drawn
@@ -146,14 +198,21 @@ extension Map3DScene.Builder {
                                        frame: RealWorldFrame) -> StationLandmarkPlace {
         if let held = state.landmarks.stationPlaces[landmark.id] { return held }
         let place = frame.worldPosition(latitude: landmark.latitude, longitude: landmark.longitude)
-        let real = point(x: place.x, y: place.y, height: 0)
+        var real = point(x: place.x, y: place.y, height: 0)
         let near = landmark.model(full: true), far = landmark.model(full: false)
         let half = Map3DHongKongLandmark.body(of: near)
         let body = LandmarkMesh.corners(half, origin: real, rotation: 0)
         let reach = Self.stationShift
         let box = (min: Map3DPoint(body.map(\.x).min()! - reach, 0, body.map(\.z).min()! - reach),
                    max: Map3DPoint(body.map(\.x).max()! + reach, 0, body.map(\.z).max()! + reach))
-        let room = stationRoom(snapshot, within: box)
+        let beam = landmark.station?.guideway
+        let room = stationRoom(snapshot, within: box, guideways: beam == nil)
+        // Decision 1272: across onto the game's guideway where it runs
+        // along the model's beam, and that guideway's height there.
+        let guidewayLines = beam != nil ? snapshot.map { guidewayLines($0, within: box) } ?? [] : []
+        if let beam, let found = Self.guideway(beam, at: real, lines: guidewayLines) {
+            real = real + Map3DPoint(-beam.way.z, 0, beam.way.x) * found.across
+        }
         func placed(at centre: Map3DPoint) -> StationLandmarkPlace {
             let corners = LandmarkMesh.corners(half, origin: centre, rotation: 0)
             var found = landmark.sink > 0 ? drawnGround(x: centre.x, z: centre.z) : corners.map { drawnGround(x: $0.x, z: $0.z) }.min() ?? 0
@@ -176,6 +235,14 @@ extension Map3DScene.Builder {
                     rails = (model, height - ground)
                 } else {
                     ground = height - model
+                }
+            } else if let beam, let height = Self.guideway(beam, at: centre, lines: guidewayLines)?.height {
+                // Decision 1272: with no rails under it, its guideway on
+                // the game's, as its rails would be.
+                if height - ground > beam.line {
+                    rails = (beam.line, height - ground)
+                } else {
+                    ground = height - beam.line
                 }
             }
             let stood = StationLandmarkPlace(centre: centre, ground: ground, plinths: plinths, rails: rails, room: room, intrusion: 0, share: 0,
@@ -263,9 +330,17 @@ extension Map3DTrainRoom {
     /// acquiring a lower conventional line never sinks the station building
     /// down through the upper viaduct; single-level sloped stations keep the
     /// nearest stretch.
+    ///
+    /// Decision 1272 (KITAKYUSHU-KOKURA-MONORAIL-STAGE2): a guideway's
+    /// stretches are not read: a landmark's deck stands at rails, and a
+    /// beam's running surface (``Map3DGuideway/Kind/runningSurface``) is
+    /// no rail. Kokura's, with only the Kitakyushu Monorail bought there,
+    /// set its 12.3 m Shinkansen deck on the monorail's line, 1.6 m under
+    /// where its own beams stand over the ground; the monorail is laid to
+    /// the model's beams instead (``RealBranchLine/landmarkGuideway(system:network:name:)``).
     func railHeight(near point: Map3DPoint, within reach: Float) -> Float? {
         var candidates: [(distance: Float, height: Float)] = []
-        for s in stretches where s.half == Map3DScene.Builder.stationCarHalf {
+        for s in stretches where s.half == Map3DScene.Builder.stationCarHalf && !s.guideway {
             let ab = Map3DPoint(s.b.x - s.a.x, 0, s.b.z - s.a.z), ap = Map3DPoint(point.x - s.a.x, 0, point.z - s.a.z)
             let share = min(max(ab.dot(ap) / max(ab.dot(ab), 1e-6), 0), 1)
             let distance = (ap - ab * share).length

@@ -187,9 +187,41 @@ public struct Map3DStationLandmark: Sendable {
     /// with its own geometry when standing over a game station.
     public let suppressesPlatforms: PlatformSuppression
 
-    public init(railHeight: Float? = nil, suppressesPlatforms: PlatformSuppression = .none) {
+    /// Decision 1272 (KITAKYUSHU-KOKURA-MONORAIL-STAGE2): a guideway the
+    /// model was built round, its beams its own (Kokura's two straddle
+    /// monorail beams into its fourth floor): one of its beams' middle
+    /// lines, by a point on it and its way, in metres from the model's
+    /// origin (x east, z south), and the drawn line of the guideway over
+    /// the model's foot (its beams' top less the running surface,
+    /// ``Map3DGuideway/Kind/runningSurface``).
+    public struct Guideway: Sendable {
+        public let x: Float
+        public let z: Float
+        /// The beam's way on the ground, a unit length.
+        public let way: (x: Float, z: Float)
+        public let line: Float
+
+        public init(x: Float, z: Float, bearing: Double, line: Float) {
+            self.x = x
+            self.z = z
+            let angle = bearing * Double.pi / 180
+            way = (Float(sin(angle)), Float(-cos(angle)))
+            self.line = line
+        }
+    }
+
+    /// Decision 1272: the guideway the model was built round, `nil` for
+    /// none. A guideway's track does not move it (its room is the
+    /// model's own: neither its height, its cut nor where it stands is
+    /// read from that track), but where the game's guideway runs along
+    /// the model's beam it stands across onto it, and, with no rails
+    /// under it (``railHeight``), its guideway on the game's.
+    public let guideway: Guideway?
+
+    public init(railHeight: Float? = nil, suppressesPlatforms: PlatformSuppression = .none, guideway: Guideway? = nil) {
         self.railHeight = railHeight
         self.suppressesPlatforms = suppressesPlatforms
+        self.guideway = guideway
     }
 }
 

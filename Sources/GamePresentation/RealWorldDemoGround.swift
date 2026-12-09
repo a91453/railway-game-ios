@@ -614,6 +614,9 @@ struct TrackRise {
         /// stand further down than it asks (``TrackRise/slack``), never
         /// further up, out of the tunnel.
         var staysUnder = false
+        /// Decision 1272: a level the stations' slack does not widen
+        /// either way (a guideway's clearance over a track it crosses).
+        var firm = false
 
         /// Level at exactly `height`.
         init(_ range: ClosedRange<Double>, at height: Double) {
@@ -838,7 +841,7 @@ struct TrackRise {
             var low = [Double](repeating: -.infinity, count: distances.count)
             var high = ground.map { $0 + Self.highest }
             for level in levels {
-                let widen = level.low < level.high ? slack : 0
+                let widen = level.low < level.high && !level.firm ? slack : 0
                 for index in distances.indices where level.range.contains(distances[index]) {
                     low[index] = max(low[index], level.low - widen)
                     high[index] = min(high[index], level.high + (level.staysUnder ? 0 : widen))

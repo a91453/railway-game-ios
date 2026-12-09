@@ -662,13 +662,15 @@ PACK_FILES = (f"{SYSTEM}.json", f"{SYSTEM}_times.json")
 # Decision 1119: the Kagoshima City Tram's Routes 1 and 2
 # (`build_kagoshima_tram.py`), whose note in the files the systems share is
 # named with its system (`NOTE_BY_SYSTEM`): its line ids are Nagasaki's.
-LINE_ORDER = ("KS", "NK", "RK", "HH", "NP", "NS", "SY", "A", "B", "1", "2", "3", "5", "kagoshimatram:1")
+# Decision 1272: the Kitakyushu Monorail's Kokura Line (`KM`), last.
+LINE_ORDER = ("KS", "NK", "RK", "HH", "NP", "NS", "SY", "A", "B", "1", "2", "3", "5", "kagoshimatram:1", "KM")
 LINE_NOTES = {"KS": " Kyushu Shinkansen: ", "NK": " Nishi-Kyushu Shinkansen: ", "RK": " Relay Kamome: ", "HH": " Hohi Line: ",
               "NP": " Nippo Line: ",
               "SY": " Sanyo Shinkansen: ", "KS2": " Kyushu Shinkansen south of Kumamoto: ",
               "A": " Kumamoto City Tram: ", "1": " Nagasaki Electric Tramway: ",
-              "kagoshimatram:1": " Kagoshima City Tram: "}
-MERGED_SYSTEMS = (SYSTEM, "jrkyushu", "sanyoshinkansen", "kumamotocity", "nagasakitram", "kagoshimatram")
+              "kagoshimatram:1": " Kagoshima City Tram: ", "KM": " Kitakyushu Monorail: "}
+# Decision 1272: the Kitakyushu Monorail's Kokura Line (`build_kitakyushu_monorail.py`).
+MERGED_SYSTEMS = (SYSTEM, "jrkyushu", "sanyoshinkansen", "kumamotocity", "nagasakitram", "kagoshimatram", "kitakyushumonorail")
 NOTE_BY_SYSTEM = {"kagoshimatram"}
 
 

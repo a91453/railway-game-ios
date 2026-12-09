@@ -35,6 +35,9 @@ NAGASAKI = "nagasakitram"
 # Decision 1119: the Kagoshima City Tram's Routes 1 and 2, run to the
 # operator's timetable.
 KAGOSHIMA = "kagoshimatram"
+# Decision 1272: the Kitakyushu Monorail's Kokura Line, run to a day laid
+# out from the operator's first and last trains and headways (decision 1259).
+MONORAIL = "kitakyushumonorail"
 
 
 def main(folder):
@@ -44,7 +47,7 @@ def main(folder):
     tool = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(tool)
     tool.LINES = []
-    for system in (SYSTEM, SHINKANSEN, CONVENTIONAL, SANYO, TRAM, NAGASAKI, KAGOSHIMA):
+    for system in (SYSTEM, SHINKANSEN, CONVENTIONAL, SANYO, TRAM, NAGASAKI, KAGOSHIMA, MONORAIL):
         # The Shinkansen's file is there once `build_kyushu_shinkansen.py
         # merge` has run.
         if not os.path.exists(os.path.join(folder, f"{system}.json")):
@@ -69,7 +72,7 @@ def main(folder):
         # Takamibaba to Korimoto, where it ends on Route 1 again.
         if system == KAGOSHIMA:
             tool.LINES.append((KAGOSHIMA, "2", "高見馬場", "1"))
-    tool.METROS = {SYSTEM, SHINKANSEN, CONVENTIONAL, SANYO}
+    tool.METROS = {SYSTEM, SHINKANSEN, CONVENTIONAL, SANYO, MONORAIL}
     # Decision 712 (Hong Kong's, kept): a train standing overnight at a station between the
     # ends leaves before the morning's first train the same way reaches it.
     tool.OUT_BEFORE_FIRST = True
@@ -89,8 +92,12 @@ def main(folder):
     # Route 1, whose real trams come out of it by the Korimoto–Nakagori
     # link the game does not lay, in a yard past Taniyama, its end
     # (`RealLineDepotSite.taniyama`).
+    # Decision 1272: the Kitakyushu Monorail's nine sets all stand overnight
+    # in the Kikugaoka depot past Kikugaoka, its end, as the real ones do
+    # (`RealLineDepotSite.kikugaoka`); none at Kokura.
     tool.STABLED_AT = {f"{TRAM}:A": "交通局前", f"{TRAM}:B": "上熊本", f"{NAGASAKI}:1": "浦上車庫",
-                       f"{NAGASAKI}:3": "螢茶屋", f"{KAGOSHIMA}:1": "谷山", f"{KAGOSHIMA}:2": "神田（交通局前）"}
+                       f"{NAGASAKI}:3": "螢茶屋", f"{KAGOSHIMA}:1": "谷山", f"{KAGOSHIMA}:2": "神田（交通局前）",
+                       f"{MONORAIL}:KM": "企救丘"}
     # KAGOSHIMA-REALISTIC (decision 1119's later note): Route 1's trams
     # that end at Kagoshima-ekimae and leave it, in the real timetable, as
     # Route 2 or out of service (8 to 11 a weekday from 08:00) go back to

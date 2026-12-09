@@ -455,6 +455,17 @@ public struct RealBranchLine: Hashable, Sendable {
         // a third level on the right for the fifth; a single track's
         // station has two levels either side, four loops, and the
         // timetable stands six trains there at once.
+        // Decision 1272 (KITAKYUSHU-KOKURA-MONORAIL-STAGE2): the Kitakyushu
+        // Monorail's Kokura, an island between two beams that run into
+        // Kokura Station's fourth floor (``Map3DKokuraStation``): the
+        // line comes in along the west beam, and its second track is the
+        // east beam, the model's 14.142 m to the left going up the line
+        // (decision 1259 §4), not the 11 m of every island
+        // (``RealLineAcquisition/islandSpacing``), which drew the game's
+        // beam beside the model's.
+        if system == "kitakyushumonorail", network == "KM", end, name == "小倉" {
+            return [(-kokuraMonorailBeams, 1, false)]
+        }
         if system == "jrkyushu", network == "NS", end, name == "延岡" {
             let offset = RealWorldDemo.groundLoopOffset
             return [(offset, 1, false), (-offset, 1, false), (2 * offset, 2, false), (-2 * offset, 2, false), (3 * offset, 3, false)]
@@ -519,6 +530,50 @@ public struct RealBranchLine: Hashable, Sendable {
         default: nil
         }
     }
+
+    /// Decision 1272: a station whose platforms stand at a guideway a
+    /// station landmark was built round (``Map3DStationLandmark/guideway``),
+    /// by its name in the timetable: the landmark's place, the half of
+    /// its body east–west and north–south (``Map3DHongKongLandmark/body(of:)``,
+    /// over whose corners' lowest ground it stands) and how far over that
+    /// its guideway's track is laid, metres, the drawn line
+    /// (``Map3DScene/railLift`` over the track) at the model's beams once
+    /// stood on its rails. Kokura's Kitakyushu Monorail: 11.663 m drawn
+    /// (decision 1259 §4), the beams' 12.963 m tops less the running
+    /// surface's 1.3 m. `nil` for every other.
+    static func landmarkGuideway(system: String, network: String, name: String)
+        -> (latitude: Double, longitude: Double, half: (east: Double, south: Double), line: Double)? {
+        guard system == "kitakyushumonorail", network == "KM", name == "小倉" else { return nil }
+        let landmark = Map3DKokuraStation.registration
+        return (landmark.latitude, landmark.longitude, kokuraBody, kokuraMonorailLine - Double(Map3DScene.railLift))
+    }
+
+    /// Decision 1272: the four corners of the station landmark
+    /// ``landmarkGuideway(system:network:name:)`` names, in the world; none
+    /// for every other station.
+    static func landmarkFeet(system: String, network: String, name: String, frame: RealWorldFrame) -> [WorldVector] {
+        guard let stood = landmarkGuideway(system: system, network: network, name: name) else { return [] }
+        let centre = WorldVector(frame.worldPosition(latitude: stood.latitude, longitude: stood.longitude))
+        let metre = RealLineAcquisition.metre
+        return [(-1.0, -1.0), (1, -1), (1, 1), (-1, 1)].map { sx, sz in
+            WorldVector(x: centre.x + sx * stood.half.east * metre, y: centre.y + sz * stood.half.south * metre)
+        }
+    }
+
+    /// Decision 1272: Kokura Station's body, half its model's extent east–west
+    /// and north–south (``Map3DHongKongLandmark/body(of:)``, pinned by
+    /// `KitakyushuMonorailSaleTests`).
+    static let kokuraBody = (east: 200.815, south: 98.8)
+
+    /// Decision 1272: the Kitakyushu Monorail's drawn line at Kokura over
+    /// the station's foot, metres (decision 1259 §4).
+    static let kokuraMonorailLine = 11.663
+
+    /// Decision 1272: how far apart the Kitakyushu Monorail's two beams
+    /// stand at Kokura, centre to centre, as Kokura Station's model has
+    /// them (`tools/fukuoka-map/kitakyushu-monorail/kokura_portal.json`,
+    /// decision 1259 §4): 14.142 m.
+    static let kokuraMonorailBeams = 14.142 * RealLineAcquisition.metre
 
     /// THSR-ZUOYING-ISLANDS (decision 993, 2026-11-29): the Taiwan High
     /// Speed Rail's Zuoying, three islands and six tracks as the railway's
@@ -610,6 +665,10 @@ public struct RealBranchLine: Hashable, Sendable {
         // four as the end of the line sold on the old map.
         case "sanyoshinkansen:SY": ["小倉": 4, "新岩國": 5]
         case "sanyoshinkansen:SY to 小倉": ["小倉": 4]
+        // Decision 1272: the Kitakyushu Monorail's Kokura, its two beams
+        // (島式 1 面 2 線), where the timetable would stand three at
+        // once with the game's dwell.
+        case "kitakyushumonorail:KM": ["小倉": 2]
         default: [:]
         }
     }
@@ -729,6 +788,16 @@ public struct RealBranchLine: Hashable, Sendable {
     /// short of Kōrimoto, heading for Route 1's track some 180 m on.
     var runsOnOnlyPastItsLoops: Bool { system == "kagoshimatram" }
 
+    /// Decision 1272: whether the line's tracks stop at its platforms at
+    /// its end `name`, with no run-on past them and its loops not joined
+    /// back beyond them: the Kitakyushu Monorail's at Kokura, whose two
+    /// beams end inside Kokura Station's building, short of JR's tracks
+    /// through it (some 77 m past the stop, where a run-on crossed them
+    /// at their height).
+    func endsAtItsPlatforms(_ name: String) -> Bool {
+        system == "kitakyushumonorail" && network == "KM" && name == "小倉"
+    }
+
     /// KAGOSHIMA-REALISTIC-2 (decision 1119's later note): whether, bought
     /// with a depot between its ends, it keeps the timetable's positioning
     /// runs that take trains away from its ends (decision 479 has the
@@ -788,13 +857,36 @@ public struct RealBranchLine: Hashable, Sendable {
     var trainType: TrainType? {
         // Decision 1149: mountain trains on the Alishan Forest Railway.
         if isForestRailway { return .alishan }
-        return switch tier {
-        case .branch: nil
-        case .lightRail: .c
+        switch tier {
+        case .branch: return nil
+        case .lightRail: return .c
         // SHINKANSEN-SALE (decision 975): high-speed sets on the Kyushu
         // Shinkansen, which makes the line a high-speed one (decision 168).
-        case .metro: isWenhu ? .apm : system == "mrt" ? .a : DemoRealLines.trainType(ofLine: "\(system)|\(network)", system: system) == .highSpeed ? .highSpeed : .b
+        case .metro:
+            if isWenhu { return .apm }
+            if system == "mrt" { return .a }
+            // Decision 1272: the straddle monorail on the Kitakyushu
+            // Monorail, as the demo draws it.
+            let type = DemoRealLines.trainType(ofLine: "\(system)|\(network)", system: system)
+            return type == .highSpeed || type == .monorail ? type : .b
         }
+    }
+
+    /// Decision 1272 (KITAKYUSHU-KOKURA-MONORAIL-STAGE2): the guideway its
+    /// track is laid as (``TrackSystem``, decision 951), its trains' own:
+    /// the straddle monorail's beam on the Kitakyushu Monorail; `nil` for
+    /// a line on rails, whose track takes the system of the track it
+    /// joins (``TrackEdgePlan/system``), ordinary track where it joins
+    /// none, as before.
+    var guideway: TrackSystem? { Self.guideway(ofRealLine: id) }
+
+    /// ``guideway`` of the line bought as `realLine` (its ``id``).
+    static func guideway(ofRealLine realLine: String) -> TrackSystem? {
+        let parts = realLine.split(separator: ":", maxSplits: 1).map(String.init)
+        guard parts.count == 2 else { return nil }
+        let network = parts[1].split(separator: " ").first.map(String.init) ?? parts[1]
+        let system = DemoRealLines.trainType(ofLine: "\(parts[0])|\(network)", system: parts[0])?.trackSystem ?? .conventional
+        return system.isGuideway ? system : nil
     }
 
     /// The light rails and metro lines on sale (decision 400, 10j-2 and
@@ -848,6 +940,8 @@ public struct RealBranchLine: Hashable, Sendable {
         "nagasakitram|3": "長崎電気軌道3号系統",
         "kagoshimatram|1": "鹿児島市電1系統",
         "kagoshimatram|2": "鹿児島市電2系統",
+        // Decision 1272: N02's name of the line.
+        "kitakyushumonorail|KM": "北九州モノレール小倉線",
     ]
 
     /// Decision 400: the runs of the light rail or metro `id`, from where
@@ -2412,6 +2506,9 @@ extension RealLineLaying {
         func runOnLength(at stop: Int) -> Double {
             let layout = longer[stop] ? layouts[stop] : line.stationLayout
             let past = layout.reach(level: layout.endLevels) + 60 * RealLineAcquisition.metre
+            // Decision 1272: an end whose tracks stop at its platforms,
+            // only as far as their margin.
+            if line.endsAtItsPlatforms(runs.stops[stop]) { return halves[stop] + RealWorldDemo.platformMargin }
             return line.runsOnOnlyPastItsLoops ? past : max(RealLineAcquisition.runOn, past)
         }
         func runOn(from end: WorldVector, leaving way: WorldVector, at stop: Int) -> [WorldVector] {
@@ -2661,6 +2758,10 @@ extension RealLineLaying {
         let sharedReach: Double? = (line.isYilanLine || line.id == "tra:SHENAO") ? 1_100 * RealLineAcquisition.metre : nil
         let besideShared = whereItStood || joined != nil ? nil : sharedEnds(
             of: inItsLane, points: points, through: besideThrough, alongReach: sharedReach, shared: { index in
+                // Decision 1272: not one at a landmark's guideway, which
+                // stays where the landmark was built round it (Kokura's
+                // monorail, not moved beside JR's platforms).
+                guard RealBranchLine.landmarkGuideway(system: line.system, network: line.network, name: runs.stops[index]) == nil else { return nil }
                 let station = (index == 0 ? junctionStation?.id : nil) ?? sameName(index)
                 return station.flatMap { standsOverATunnel(index, $0) ? nil : $0 }
             },
@@ -2788,7 +2889,13 @@ extension RealLineLaying {
                 GameSession.readLand(roundStationsOf: &draft, population: population, places: places, water: self.water, coverage: coverage)
             }
         }
-        try? draft.readGround(under: samples + yardSamples, from: heights)
+        // Decision 1272: and the ground under the corners of a station
+        // landmark a guideway is laid through, its foot (Kokura's, read
+        // but not bought: the 3D map stands the building on the lowest).
+        let landmarkSamples = runs.stops.flatMap { name in
+            RealBranchLine.landmarkFeet(system: line.system, network: line.network, name: name, frame: frame)
+        }
+        try? draft.readGround(under: samples + yardSamples + landmarkSamples.map(\.plan), from: heights)
         let mapped = draft.ground.isMapped
         let planning = draft
         // Decision 753: under an overseas line, the ground and water under
@@ -2842,9 +2949,15 @@ extension RealLineLaying {
         // GRADE-CROSSING-SHALUN: at the crossed track's height where it
         // crosses it.
         var levels: [TrackRise.Level] = crossing.map { [TrackRise.Level($0.along...$0.along, at: Double($0.at.z))] } ?? []
+        // Decision 1272: a landmark's guideway station's level (by its
+        // index in `levels`), and the level it would have had without.
+        var landmarkLevels: [Int: TrackRise.Level] = [:]
         var zones: [ClosedRange<Double>] = []
         var spans: [ClosedRange<Double>] = []
-        var loopSpans: [(stop: Int, a: Double, b: Double, offset: Double, ramp: Double, onSecond: Bool)] = []
+        // Decision 1272: `open`, a loop at an end whose tracks stop at its
+        // platforms (``RealBranchLine/endsAtItsPlatforms``), not joined
+        // past them: -1 at its start, 1 at its end, 0 for every other.
+        var loopSpans: [(stop: Int, a: Double, b: Double, offset: Double, ramp: Double, onSecond: Bool, open: Int)] = []
         // Decision 809: whether one of its stations is the company's
         // already, which ``StationRaising/viaductsAndShared`` stands up.
         func sharesAStation() -> Bool { junctionStation != nil || runs.stops.indices.contains { sameName($0) != nil } }
@@ -2945,11 +3058,16 @@ extension RealLineLaying {
             let span: ClosedRange<Double>
             if loops > 0 {
                 let deepest = sides.prefix(loops).map(\.1).max() ?? 1
-                span = (at - layout.reach(level: deepest))...(at + layout.reach(level: deepest))
+                // Decision 1272: at an end whose tracks stop at its
+                // platforms, its loops stop where the line does.
+                let open = !line.endsAtItsPlatforms(name) ? 0 : index == 0 ? -1 : index == runs.stops.count - 1 ? 1 : 0
+                let low = open < 0 ? 0.0 : -Double.infinity, high = open > 0 ? path.length : .infinity
+                span = max(low, at - layout.reach(level: deepest))...min(high, at + layout.reach(level: deepest))
                 for (side, level, onSecond) in sides.prefix(loops) {
                     let reach = layout.reach(level: level)
-                    loopSpans.append((index, at - reach, at + reach, side, layout.ramp(level: level), onSecond))
-                    forced += [at - reach, at + reach]
+                    let a = max(low, at - reach), b = min(high, at + reach)
+                    loopSpans.append((index, a, b, side, layout.ramp(level: level), onSecond, open))
+                    forced += [a, b]
                 }
             } else if leaving {
                 span = at...max(at + RealLineAcquisition.joinLead, (crossing?.along ?? at) + RealWorldDemo.shortestEdge)
@@ -2979,6 +3097,15 @@ extension RealLineLaying {
                 ? height + (stoodUp ? RealLineAcquisition.raisedStation : RealLineAcquisition.viaductStation)
                 : sunk ? height - RealLineAcquisition.sunkStation - 2 * RealWorldDemo.stationReach : height - RealWorldDemo.stationReach
             var level = TrackRise.Level(span, from: low, to: low + 2 * RealWorldDemo.stationReach)
+            // Decision 1272: at the guideway a station landmark was built
+            // round, over the lowest ground under it, as it stands.
+            let stood = RealBranchLine.landmarkGuideway(system: line.system, network: line.network, name: name)
+            let regular = level
+            if let stood {
+                let foot = RealBranchLine.landmarkFeet(system: line.system, network: line.network, name: name, frame: frame)
+                    .map(pointGround).min() ?? height
+                level = TrackRise.Level(span, at: foot + stood.line * RealLineAcquisition.metre)
+            }
             // SHARED-STATION-LEVEL: laid beside the company's station, at
             // the height of its platforms there. SHARED-STATION-THROUGH: at
             // any station of the company's, laid beside it or not (Fukuoka's
@@ -2991,7 +3118,10 @@ extension RealLineLaying {
             // Nakasu-Kawabata) down at the company's underground platforms.
             let under = (height - RealLineAcquisition.sunkStation - 2 * RealWorldDemo.stationReach)...(height + RealWorldDemo.stationReach)
             let station = index == 0 ? junctionStation?.id ?? sameName(index) : sameName(index)
-            if !raised, let station, let there = sharedPlatformHeight(of: station),
+            // Decision 1272: not one at a landmark's guideway, which
+            // stands as the landmark was built (Kokura's monorail, 10 m over
+            // JR's platforms beside it).
+            if stood == nil, !raised, let station, let there = sharedPlatformHeight(of: station),
                (level.low...level.high).contains(there) || under.contains(there) {
                 level = TrackRise.Level(span, at: there)
             }
@@ -3004,7 +3134,7 @@ extension RealLineLaying {
             // (the Blue Coast Line's at Binhai Shalun, at the Green
             // Mountain Line's 5 m over falling ground). Not one stood up
             // to clear them (decision 809), nor one in its real tunnel.
-            if following?.contains(index) ?? true, !stoodUp, !sunk, let station, let there = sharedPlatformHeight(of: station, onViaduct: true),
+            if stood == nil, following?.contains(index) ?? true, !stoodUp, !sunk, let station, let there = sharedPlatformHeight(of: station, onViaduct: true),
                raised || sharedPlatformHeight(of: station) == nil {
                 level = TrackRise.Level(span, at: there)
                 followed.insert(index)
@@ -3019,6 +3149,7 @@ extension RealLineLaying {
             if foldedStops[index] != nil, let fold = folds.first(where: { ($0.turnout...$0.tail).contains(at) }) {
                 level = TrackRise.Level(fold.turnout...fold.onward, from: level.low, to: level.high)
             }
+            if stood != nil { landmarkLevels[levels.count] = regular }
             levels.append(level)
         }
         // A double track's second track, for the trains toward the
@@ -3175,7 +3306,7 @@ extension RealLineLaying {
         // ground, did not fit).
         let loopFootprints: [(minX: Double, maxX: Double, minY: Double, maxY: Double, reach: Double, points: [WorldVector])] = loopSpans.map { loop in
             let base = loop.onSecond ? -HighSpeedDemo.trackOffset : 0
-            let points = path.offset(from: loop.a, to: loop.b, by: loop.offset, ramp: loop.ramp, from: base).points
+            let points = path.offset(from: loop.a, to: loop.b, by: loop.offset, ramp: loop.ramp, from: base, open: loop.open).points
             let reach = abs(base) + abs(loop.offset) + 8 * RealLineAcquisition.metre
             let xs = points.map(\.x), ys = points.map(\.y)
             return ((xs.min() ?? 0) - reach, (xs.max() ?? 0) + reach, (ys.min() ?? 0) - reach, (ys.max() ?? 0) + reach, reach, points)
@@ -3216,7 +3347,28 @@ extension RealLineLaying {
             )
         }
         if clearingTrack {
-            let crossings = RealLineLaying.crossingLevels(of: world.network, along: path, rise: rise)
+            var crossings = RealLineLaying.crossingLevels(of: world.network, along: path, rise: rise)
+            // Decision 1272: a guideway's clearance where it lies short of
+            // GameCore's not widened by its stations' slack (the Kitakyushu
+            // Monorail's over the Nippo Line north of Jono was laid 4 m
+            // short of it, and GameCore refused the crossing); one it
+            // clears already as before (at Kokura its station's own level,
+            // 9.8 m over JR's track there, within the margin).
+            if line.trainType?.trackSystem.isGuideway == true {
+                let margin = RealLineLaying.crossingMargin
+                for index in crossings.indices {
+                    let level = crossings[index], height = rise.height(at: level.range.lowerBound)
+                    crossings[index].firm = height < level.low - margin && level.low.isFinite || height > level.high + margin && level.high.isFinite
+                }
+                // A track the company has laid through a landmark's
+                // guideway station without that clearance (Fukuoka's
+                // Nippo Line, bought after the Kagoshima Line at JR's
+                // Kokura, 14.4 m up under the monorail's platforms): the
+                // station gives way, as any other station would stand.
+                for (index, regular) in landmarkLevels where crossings.contains(where: { $0.firm && levels[index].range.contains($0.range.lowerBound) }) {
+                    levels[index] = regular
+                }
+            }
             guard !crossings.isEmpty,
                   let clear = laidRise(levels: levels + crossings) else {
                 return refused(
@@ -3315,16 +3467,23 @@ extension RealLineLaying {
                 // Decision 605: a loop beside the second track leaves and
                 // rejoins it, the second track's offset from the first.
                 let base = loop.onSecond ? -HighSpeedDemo.trackOffset : 0
-                let loopPath = path.offset(from: loop.a, to: loop.b, by: offset, ramp: loop.ramp, from: base)
+                let loopPath = path.offset(from: loop.a, to: loop.b, by: offset, ramp: loop.ramp, from: base, open: loop.open)
                 func shifted(_ node: (point: PlanPoint, direction: WorldVector)?, at distance: Double) -> (point: PlanPoint, direction: WorldVector)? {
                     guard let node, base != 0 else { return node }
                     return ((WorldVector(node.point) + path.tangent(at: distance).normal * base).plan, node.direction)
                 }
+                // Decision 1272: an open loop joins the line at one end only.
+                func joined(at distance: Double) -> (node: (point: PlanPoint, direction: WorldVector), at: Int)? {
+                    guard let node = shifted(main.node(at: distance), at: distance),
+                          let index = main.distances.firstIndex(where: { abs($0 - distance) < 1 }),
+                          let at = loop.onSecond ? besideNodes.firstIndex(of: index) : index else { return nil }
+                    return (node, at)
+                }
+                let startJoin = loop.open < 0 ? nil : joined(at: loop.a), endJoin = loop.open > 0 ? nil : joined(at: loop.b)
                 guard let loopRise = TrackRise(
-                    path: loopPath, ground: pointGround, water: pointWater, levels: [TrackRise.Level(0...loopPath.length, at: Double(rise.node(at: loop.a)))]
-                ), let startNode = shifted(main.node(at: loop.a), at: loop.a), let endNode = shifted(main.node(at: loop.b), at: loop.b),
-                    let mainA = main.distances.firstIndex(where: { abs($0 - loop.a) < 1 }), let mainB = main.distances.firstIndex(where: { abs($0 - loop.b) < 1 }),
-                    let a = loop.onSecond ? besideNodes.firstIndex(of: mainA) : mainA, let b = loop.onSecond ? besideNodes.firstIndex(of: mainB) : mainB
+                    path: loopPath, ground: pointGround, water: pointWater,
+                    levels: [TrackRise.Level(0...loopPath.length, at: Double(rise.node(at: loop.open < 0 ? loop.b : loop.a)))]
+                ), loop.open < 0 || startJoin != nil, loop.open > 0 || endJoin != nil
                 else {
                     return refused("A passing loop does not fit here.", "這裡放不下待避線。")
                 }
@@ -3335,16 +3494,18 @@ extension RealLineLaying {
                 // its short loop and leave no room for a node at either
                 // ramp's end (the loop laid as one edge along the track).
                 let shortest = RealBranchLine.streetTramStop(system: line.system) != nil
-                let middle = loopPath.length / 2
+                let middle = loop.open == 0 ? loopPath.length / 2
+                    : loop.open > 0 ? along[loop.stop].along - loop.a : loopPath.length - (loop.b - along[loop.stop].along)
                 let loopHalf = shortest ? halves[loop.stop] : max(halves[loop.stop], Double(RealWorldDemo.platformLength) / 2)
                 let zone = (middle - loopHalf)...(middle + loopHalf)
                 offPath.insert(plans.count)
                 plans.append((
                     RealWorldDemo.TrackPlan(
                         loopPath, forced: [0, loopPath.length], avoiding: [zone], close: [0...loopPath.length],
-                        start: startNode, end: endNode, rise: loopRise, structure: .automatic
+                        start: startJoin?.node, end: endJoin?.node, rise: loopRise, structure: .automatic
                     ),
-                    RealLineAcquisition.NodeAt(piece: loop.onSecond ? 1 : 0, node: a), RealLineAcquisition.NodeAt(piece: loop.onSecond ? 1 : 0, node: b), true
+                    startJoin.map { RealLineAcquisition.NodeAt(piece: loop.onSecond ? 1 : 0, node: $0.at) },
+                    endJoin.map { RealLineAcquisition.NodeAt(piece: loop.onSecond ? 1 : 0, node: $0.at) }, true
                 ))
                 platformsAt.append((loop.stop, plans.count - 1, zone))
             }
@@ -4134,7 +4295,7 @@ extension RealLineLaying {
                     edges.append(try world.buildTrackEdges(piece.curves.enumerated().map { index, curve in
                         TrackEdgePlan(
                             from: ids[index], to: ids[index + 1], curve: handled(curve, index), structure: piece.structure(ofEdge: index), mountain: piece.mountain == true,
-                            gauge: TrackGauge.ofRealLine(acquisition.realLine)
+                            system: RealBranchLine.guideway(ofRealLine: acquisition.realLine), gauge: TrackGauge.ofRealLine(acquisition.realLine)
                         )
                     }))
                 } else {
@@ -4149,7 +4310,8 @@ extension RealLineLaying {
                             continue
                         }
                         built.append(try world.buildTrackEdge(from: ids[index], to: ids[index + 1], curve: handled(curve, index), structure: piece.structure(ofEdge: index),
-                                                             mountain: piece.mountain == true, gauge: TrackGauge.ofRealLine(acquisition.realLine)))
+                                                             mountain: piece.mountain == true, system: RealBranchLine.guideway(ofRealLine: acquisition.realLine),
+                                                             gauge: TrackGauge.ofRealLine(acquisition.realLine)))
                     }
                     edges.append(built)
                 }

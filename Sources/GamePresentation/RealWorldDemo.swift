@@ -996,12 +996,14 @@ struct WorldPath: Sendable {
     /// rejoins).
     /// Decision 605: `base` is where it leaves from and rejoins, off the
     /// path (a second track's offset); 0 for the path itself.
-    func offset(from start: Double, to end: Double, by offset: Double, ramp: Double, from base: Double = 0) -> WorldPath {
+    /// Decision 1272: with `open`, the offset not eased back at that end
+    /// (-1 the start, 1 the end): a track ending there beside the path.
+    func offset(from start: Double, to end: Double, by offset: Double, ramp: Double, from base: Double = 0, open: Int = 0) -> WorldPath {
         let count = max(8, Int(((end - start) / (10 * Double(WorldCoordinate.unitsPerMetre))).rounded()))
         var points: [WorldVector] = []
         for step in 0...count {
             let distance = start + (end - start) * Double(step) / Double(count)
-            let edge = min(distance - start, end - distance)
+            let edge = open > 0 ? distance - start : open < 0 ? end - distance : min(distance - start, end - distance)
             let t = min(1, max(0, edge / ramp))
             let smooth = t * t * (3 - 2 * t)
             points.append(point(at: distance) + tangent(at: distance).normal * (base + offset * smooth))
