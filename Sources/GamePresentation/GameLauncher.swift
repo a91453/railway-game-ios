@@ -2060,7 +2060,11 @@ public final class GameLauncher {
         // Decision 409: set again by ``play(_:as:)`` when only looking.
         isLookingAtSharedNetwork = false
         lookedAtCompany = nil
-        let started = GameSession(world: world, language: language)
+        let started = GameSession(
+            world: world,
+            language: language,
+            worksOutInitialMapReadsOffTheMainActor: worksOutPreviewsOnTheNextTurn
+        )
         let overseasGround = overseasGrounds.first { $0.holds(world) }
         started.overseasCity = overseasGround?.city
         started.population = self.population(for: world)

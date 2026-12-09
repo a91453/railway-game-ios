@@ -183,18 +183,63 @@ public enum PassingLoopHint {
     /// the owner's Mac playtest D2). A line in `skipping` is left out: the
     /// demo mode's real lines (decision 643). `nil` for none.
     public static func waitingLine(_ waits: [TrafficOverlay.Wait], in world: GameWorld, skipping: Set<LineID> = []) -> LineID? {
-        var single: [LineID: Bool] = [:]
+        var profiles: [LineID: GameWorld.LinePassingProfile] = [:]
+        var edges: [LineID: Set<TrackEdgeID>] = [:]
+        var evaluated = 0
+        return waitingLine(waits, in: world, skipping: skipping, profiles: &profiles, edges: &edges, evaluatedCount: &evaluated)
+    }
+
+    /// Decision 1254: shared evaluator reusing cached topology-dependent
+    /// ``GameWorld/LinePassingProfile`` entries and journey edge sets, with
+    /// optional cooperative cancellation between lines.
+    static func trainToLineMap(in world: GameWorld) -> [TrainID: ServiceLine] {
+        var map: [TrainID: ServiceLine] = [:]
+        for line in world.lines {
+            for id in line.trains where map[id] == nil { map[id] = line }
+        }
+        return map
+    }
+
+    static func waitingLine(
+        _ waits: [TrafficOverlay.Wait],
+        in world: GameWorld,
+        skipping: Set<LineID> = [],
+        profiles: inout [LineID: GameWorld.LinePassingProfile],
+        edges: inout [LineID: Set<TrackEdgeID>],
+        evaluatedCount: inout Int,
+        shouldContinue: () -> Bool = { true }
+    ) -> LineID? {
+        var trainToLine: [TrainID: ServiceLine]?
         for wait in waits where !wait.isDeadlocked {
-            guard let line = world.lines.first(where: { $0.trains.contains(wait.train) }), !skipping.contains(line.id) else { continue }
-            let isSingle = single[line.id] ?? (
-                (world.lineTrackCounts(line.id) ?? []).contains(1)
-                    && world.passingPlaceShortfall(of: line.id, trains: max(2, world.trainsOnTrack(of: line))) != nil
-            )
-            single[line.id] = isSingle
-            if isSingle { return line.id }
+            guard shouldContinue() else { return nil }
+            if trainToLine == nil { trainToLine = trainToLineMap(in: world) }
+            guard let line = trainToLine?[wait.train], !skipping.contains(line.id) else { continue }
+            let profile: GameWorld.LinePassingProfile
+            if let cached = profiles[line.id] {
+                profile = cached
+            } else {
+                guard shouldContinue() else { return nil }
+                evaluatedCount += 1
+                let computed = world.linePassingProfile(of: line.id, edges: &edges)
+                profiles[line.id] = computed
+                profile = computed
+            }
+            if profile.hasShortfall(forTrains: max(2, world.trainsOnTrack(of: line))) {
+                return line.id
+            }
         }
         return nil
     }
+}
+
+/// Decision 1254: topology-dependent passing-loop profiles kept per
+/// ``GameSession/commandRevision`` (and preserved across speed-only commands)
+/// so waiting trains at high speed or during 3D transitions never re-run
+/// max-flow and dominator searches on every tick.
+struct PassingLoopHintMemo: Sendable {
+    var revision: Int
+    var profiles: [LineID: GameWorld.LinePassingProfile] = [:]
+    var edges: [LineID: Set<TrackEdgeID>] = [:]
 }
 
 extension GameSession {
@@ -210,7 +255,104 @@ extension GameSession {
     func watchPassingLoopHint(waits: [TrafficOverlay.Wait]) {
         guard tutorial == nil, passingLoopHint == nil, routeHint == nil, passingLoopOffer == nil else { return }
         guard !waits.isEmpty else { return }
-        passingLoopHint = PassingLoopHint.waitingLine(waits, in: world, skipping: linesLaidByTheDemo)
+        var memo = passingLoopHintMemo?.revision == commandRevision
+            ? passingLoopHintMemo!
+            : PassingLoopHintMemo(revision: commandRevision)
+        let found = PassingLoopHint.waitingLine(
+            waits,
+            in: world,
+            skipping: linesLaidByTheDemo,
+            profiles: &memo.profiles,
+            edges: &memo.edges,
+            evaluatedCount: &passingLoopHintEvaluations
+        )
+        passingLoopHintMemo = memo
+        passingLoopHint = found
+    }
+
+    /// Decision 1254: ``watchPassingLoopHint()`` with topology caching and
+    /// off-main-actor evaluation on cache misses so `lineTrackCounts` /
+    /// `UnitFlow` and dominator searches never stall `@MainActor` during
+    /// high-speed ticking or 3D transitions. Cancels cooperatively when the
+    /// enclosing SwiftUI `.task` cancels (for example on entering 3D or
+    /// when a topology edit arrives).
+    public func watchPassingLoopHintOffTheMainActor() async {
+        guard tutorial == nil, passingLoopHint == nil, routeHint == nil, passingLoopOffer == nil, !isMap3DOpen else { return }
+        await watchPassingLoopHintOffTheMainActor(waits: trafficOverlay.waits)
+    }
+
+    func watchPassingLoopHintOffTheMainActor(waits: [TrafficOverlay.Wait]) async {
+        guard tutorial == nil, passingLoopHint == nil, routeHint == nil, passingLoopOffer == nil, !isMap3DOpen else { return }
+        guard !waits.isEmpty else { return }
+
+        let revision = commandRevision
+        let skipping = linesLaidByTheDemo
+        let currentMemo = passingLoopHintMemo?.revision == revision
+            ? passingLoopHintMemo!
+            : PassingLoopHintMemo(revision: revision)
+
+        // Fast path: if every non-deadlocked waiting train's candidate line is
+        // already cached for this topology revision, resolve in O(waits) with
+        // zero background task overhead.
+        var allCached = true
+        var trainToLine: [TrainID: ServiceLine]?
+        for wait in waits where !wait.isDeadlocked {
+            if trainToLine == nil { trainToLine = PassingLoopHint.trainToLineMap(in: world) }
+            guard let line = trainToLine?[wait.train], !skipping.contains(line.id) else { continue }
+            if let profile = currentMemo.profiles[line.id] {
+                if profile.hasShortfall(forTrains: max(2, world.trainsOnTrack(of: line))) {
+                    passingLoopHint = line.id
+                    return
+                }
+            } else {
+                allCached = false
+                break
+            }
+        }
+        if allCached {
+            passingLoopHintMemo = currentMemo
+            return
+        }
+
+        let worldSnapshot = world
+        let detached = Task.detached(priority: .utility) { () -> (line: LineID?, profiles: [LineID: GameWorld.LinePassingProfile], edges: [LineID: Set<TrackEdgeID>], evaluated: Int)? in
+            guard !Task.isCancelled else { return nil }
+            var profiles = currentMemo.profiles
+            var edges = currentMemo.edges
+            var evaluated = 0
+            let found = PassingLoopHint.waitingLine(
+                waits,
+                in: worldSnapshot,
+                skipping: skipping,
+                profiles: &profiles,
+                edges: &edges,
+                evaluatedCount: &evaluated,
+                shouldContinue: { !Task.isCancelled }
+            )
+            guard !Task.isCancelled else { return nil }
+            return (found, profiles, edges, evaluated)
+        }
+        let outcome = await withTaskCancellationHandler {
+            await detached.value
+        } onCancel: {
+            detached.cancel()
+        }
+        guard !Task.isCancelled, let outcome, commandRevision == revision else { return }
+
+        var merged = passingLoopHintMemo?.revision == revision
+            ? passingLoopHintMemo!
+            : PassingLoopHintMemo(revision: revision)
+        for (lineID, profile) in outcome.profiles {
+            merged.profiles[lineID] = profile
+        }
+        for (lineID, lineEdges) in outcome.edges {
+            merged.edges[lineID] = lineEdges
+        }
+        passingLoopHintMemo = merged
+        passingLoopHintEvaluations += outcome.evaluated
+
+        guard tutorial == nil, passingLoopHint == nil, routeHint == nil, passingLoopOffer == nil, !isMap3DOpen else { return }
+        passingLoopHint = outcome.line
     }
 
     /// The card's button: the network tool's passing-loop mode.

@@ -130,10 +130,55 @@ extension GameWorld {
         return found
     }
 
-    private func passingPlaceShortfall(
-        of id: LineID, trains wanted: Int, readyFor: Int, edges cache: inout [LineID: Set<TrackEdgeID>]
-    ) -> PassingPlaceShortfall? {
-        guard let line = line(id: id), !line.isRing, let journey = lineJourney(id), let tracks = lineTrackCounts(id) else { return nil }
+    /// Topology-dependent single-track passing capacity for a line
+    /// (decision 1254): independent of train positions or simulation ticks,
+    /// invalidated only when tracks, stations, lines, or assigned trains
+    /// change.
+    public struct LinePassingProfile: Equatable, Sendable {
+        /// Number of intermediate passing stops (stations between ends with
+        /// at least two platforms), or `nil` when the line has no qualifying
+        /// single-track leg (ring, undrivable, or all legs double-track).
+        public let passingStops: Int?
+        /// Total trains assigned to other lines sharing any qualifying
+        /// single-track edge with this line.
+        public let sharedOtherTrains: Int
+
+        public init(passingStops: Int?, sharedOtherTrains: Int) {
+            self.passingStops = passingStops
+            self.sharedOtherTrains = sharedOtherTrains
+        }
+
+        /// Returns whether running `wanted` trains on this line (with room
+        /// for `readyFor` in all) falls short of passing places, matching
+        /// ``GameWorld/passingPlaceShortfall(of:trains:readyFor:) != nil``.
+        public func hasShortfall(forTrains wanted: Int, readyFor: Int = 0) -> Bool {
+            guard let passingStops else { return false }
+            return max(wanted + sharedOtherTrains, readyFor) - 1 > passingStops
+        }
+    }
+
+    private struct SingleTrackShortfallFacts {
+        let single: [(leg: LineLeg, edges: [TrackEdgeID])]
+        let shared: Set<TrackEdgeID>
+        let others: [LineID]
+        let sharedOtherTrains: Int
+        let passing: Int
+    }
+
+    /// Computes the topology-dependent single-track shortfall profile of line
+    /// `id`, reusing `edges` across lines (decision 1254).
+    func linePassingProfile(of id: LineID, edges cache: inout [LineID: Set<TrackEdgeID>]) -> LinePassingProfile {
+        guard let facts = singleTrackShortfallFacts(of: id, edges: &cache) else {
+            return LinePassingProfile(passingStops: nil, sharedOtherTrains: 0)
+        }
+        return LinePassingProfile(passingStops: facts.passing, sharedOtherTrains: facts.sharedOtherTrains)
+    }
+
+    private func singleTrackShortfallFacts(
+        of id: LineID, edges cache: inout [LineID: Set<TrackEdgeID>]
+    ) -> SingleTrackShortfallFacts? {
+        guard let line = line(id: id), !line.isRing, let tracks = lineTrackCounts(id), tracks.contains(1),
+              let journey = lineJourney(id) else { return nil }
         // The single-track legs out, each with its edges: one track between
         // the stops, and most of the way single, not just a station's
         // throat (``singleTrackLength(of:from:to:)``).
@@ -146,27 +191,40 @@ extension GameWorld {
         // The other lines over the same single track, and their trains.
         var shared = Set<TrackEdgeID>()
         var others: [LineID] = []
-        var trains = wanted
+        var sharedOtherTrains = 0
         for other in lines where other.id != id && !other.assignedTrains.isEmpty {
             let edges = journeyEdges(of: other.id, in: &cache).intersection(singleEdges)
             guard !edges.isEmpty else { continue }
             shared.formUnion(edges)
             others.append(other.id)
-            trains += other.assignedTrains.count
+            sharedOtherTrains += other.assignedTrains.count
         }
         // The stops between the ends with a track each way.
         let passing = line.stops.dropFirst().dropLast().filter { trackPlatforms(of: $0).count >= 2 }.count
-        guard max(trains, readyFor) - 1 > passing else { return nil }
-        let ordered = single.sorted { a, b in
-            let aShared = a.edges.contains { shared.contains($0) }
-            let bShared = b.edges.contains { shared.contains($0) }
+        return SingleTrackShortfallFacts(
+            single: single,
+            shared: shared,
+            others: others,
+            sharedOtherTrains: sharedOtherTrains,
+            passing: passing
+        )
+    }
+
+    private func passingPlaceShortfall(
+        of id: LineID, trains wanted: Int, readyFor: Int, edges cache: inout [LineID: Set<TrackEdgeID>]
+    ) -> PassingPlaceShortfall? {
+        guard let facts = singleTrackShortfallFacts(of: id, edges: &cache),
+              max(wanted + facts.sharedOtherTrains, readyFor) - 1 > facts.passing else { return nil }
+        let ordered = facts.single.sorted { a, b in
+            let aShared = a.edges.contains { facts.shared.contains($0) }
+            let bShared = b.edges.contains { facts.shared.contains($0) }
             if aShared != bShared { return aShared }
             return a.leg.path.distance > b.leg.path.distance
         }
         return PassingPlaceShortfall(
             line: id,
             legs: ordered.map { .init(from: $0.leg.from, to: $0.leg.to, edges: $0.edges, distance: $0.leg.path.distance) },
-            others: others.sorted()
+            others: facts.others.sorted()
         )
     }
 

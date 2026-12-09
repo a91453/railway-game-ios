@@ -168,6 +168,26 @@ extension GameWorld {
         /// ``RailwayNetwork/edgeIndex(_:)`` (bit 0 = `from` is a fouling end,
         /// bit 1 = `to` is a fouling end), derived from the network alone.
         var foulingEnds: [UInt8] = []
+        /// Decision 1254: depot platform edges indexed once per ``PathMemo`` so
+        /// ``GameWorld/sidings(except:cache:)`` avoids re-scanning every station
+        /// and platform on every shortest-path query. Reference-boxed (8-byte
+        /// nullable pointer) so ``GameWorld`` / ``PathMemo`` stack frames stay minimal.
+        final class DepotSidings: Sendable {
+            struct Platform: Sendable {
+                let station: StationID
+                let edge: TrackEdgeID
+            }
+            let all: Set<TrackEdgeID>
+            let platforms: [Platform]
+            let stationsByEdge: [TrackEdgeID: Set<StationID>]
+
+            init(all: Set<TrackEdgeID>, platforms: [Platform], stationsByEdge: [TrackEdgeID: Set<StationID>]) {
+                self.all = all
+                self.platforms = platforms
+                self.stationsByEdge = stationsByEdge
+            }
+        }
+        var depotSidings: DepotSidings? = nil
     }
 
     /// ``path(from:toStation:length:)``, kept in `memo`.
@@ -176,7 +196,7 @@ extension GameWorld {
         case .onEdge(let traversal, let offset):
             let query = PathMemo.Query(start: traversal, offset: offset, station: id, length: length, eligible: nil, keepingLeft: true)
             if let known = memo.found[query] { return known }
-            let found = networkPath(from: traversal, offset: offset, toStation: id, length: length, loopCache: &memo.passingLoops)
+            let found = networkPath(from: traversal, offset: offset, toStation: id, length: length, loopCache: &memo.passingLoops, depotSidings: &memo.depotSidings)
             memo.found[query] = .some(found)
             return found
         }
@@ -192,7 +212,7 @@ extension GameWorld {
         case .onEdge(let traversal, let offset):
             let query = PathMemo.Query(start: traversal, offset: offset, station: id, length: length, eligible: eligible, keepingLeft: keepingLeft)
             if let known = memo.found[query] { return known }
-            let found = networkPath(from: traversal, offset: offset, toStation: id, length: length, eligible: eligible, keepingLeft: keepingLeft, loopCache: &memo.passingLoops)
+            let found = networkPath(from: traversal, offset: offset, toStation: id, length: length, eligible: eligible, keepingLeft: keepingLeft, loopCache: &memo.passingLoops, depotSidings: &memo.depotSidings)
             memo.found[query] = .some(found)
             return found
         }
@@ -252,10 +272,11 @@ extension GameWorld {
     /// one. Only a step from the start can be 0.
     private func networkPath(from start: TrackTraversal, offset: Int64, toStation id: StationID, length: Int64, clear: ((TrackStretch) -> Bool)? = nil, forbidden: Set<TrackTraversal> = [], forbids: ((TrackTraversal) -> Bool)? = nil, berthPenalty: [Berth: Int64] = [:], edgePenalty: [TrackEdgeID: Int64] = [:], only: Berth? = nil, eligible: Set<Berth>? = nil, keepingLeft: Bool = true) -> TrainPath? {
         var loopCache: [TrackEdgeID: Bool] = [:]
-        return networkPath(from: start, offset: offset, toStation: id, length: length, clear: clear, forbidden: forbidden, forbids: forbids, berthPenalty: berthPenalty, edgePenalty: edgePenalty, only: only, eligible: eligible, keepingLeft: keepingLeft, loopCache: &loopCache)
+        var depotSidings: PathMemo.DepotSidings?
+        return networkPath(from: start, offset: offset, toStation: id, length: length, clear: clear, forbidden: forbidden, forbids: forbids, berthPenalty: berthPenalty, edgePenalty: edgePenalty, only: only, eligible: eligible, keepingLeft: keepingLeft, loopCache: &loopCache, depotSidings: &depotSidings)
     }
 
-    private func networkPath(from start: TrackTraversal, offset: Int64, toStation id: StationID, length: Int64, clear: ((TrackStretch) -> Bool)? = nil, forbidden: Set<TrackTraversal> = [], forbids: ((TrackTraversal) -> Bool)? = nil, berthPenalty: [Berth: Int64] = [:], edgePenalty: [TrackEdgeID: Int64] = [:], only: Berth? = nil, eligible: Set<Berth>? = nil, keepingLeft: Bool = true, loopCache: inout [TrackEdgeID: Bool]) -> TrainPath? {
+    private func networkPath(from start: TrackTraversal, offset: Int64, toStation id: StationID, length: Int64, clear: ((TrackStretch) -> Bool)? = nil, forbidden: Set<TrackTraversal> = [], forbids: ((TrackTraversal) -> Bool)? = nil, berthPenalty: [Berth: Int64] = [:], edgePenalty: [TrackEdgeID: Int64] = [:], only: Berth? = nil, eligible: Set<Berth>? = nil, keepingLeft: Bool = true, loopCache: inout [TrackEdgeID: Bool], depotSidings: inout PathMemo.DepotSidings?) -> TrainPath? {
         guard isOnNetwork(start, offset: offset) else { return nil }
         let keepsLeft = keepLeft && keepingLeft
         // Decision 564: to a station of lines keeping right, keeping right,
@@ -277,9 +298,10 @@ extension GameWorld {
         // Decision 209: a way to any other station keeps off the depots'
         // sidings, but for those of the depot the train starts in
         // (`topology.js`'s `shortestPath` with `allowYard=false`).
-        let yard = station(id: id)?.isDepot == true ? [] : sidings(except: start.edge)
+        let yard = station(id: id)?.isDepot == true ? [] : sidings(except: start.edge, cache: &depotSidings)
         // Decision 716, continued: a train on track being closed runs out
         // of it; no other finds a way along it.
+        let network = self.network
         let leaving = network.isClosing(start.edge)
         let route = TrainRoute.shortest(from: BerthSearch.start, isDestination: { place in
             if case .berth = place { true } else { false }

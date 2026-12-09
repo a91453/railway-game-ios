@@ -107,6 +107,7 @@ final class QACommandRunner {
     private var activeStepName = "init"
     private var activeStepPeakMemoryMB = 0.0
     private var activeStepMinAvailableMB: Double?
+    private var activeWatchdog: QAStallWatchdog?
 
     private init() {}
 
@@ -233,6 +234,8 @@ final class QACommandRunner {
         let runStartWall = CACurrentMediaTime()
         let binary = QAProcessTelemetry.binaryImageInfo
         let watchdog = QAStallWatchdog()
+        activeWatchdog = watchdog
+        defer { activeWatchdog = nil }
         watchdog.start(thresholdMs: script.hangThresholdMs, runStart: runStartWall)
 
         log("[QA-HARNESS] START script=\(script.name) steps=\(script.steps.count)")
@@ -1103,6 +1106,15 @@ final class QACommandRunner {
     // MARK: - Screenshot Capture
 
     private func captureScreenshot(named rawName: String, runDirectory: URL, runFolderName: String) async -> String? {
+        if let activeWatchdog {
+            return await activeWatchdog.withSuspended {
+                await self.captureScreenshotUnprotected(named: rawName, runDirectory: runDirectory, runFolderName: runFolderName)
+            }
+        }
+        return await captureScreenshotUnprotected(named: rawName, runDirectory: runDirectory, runFolderName: runFolderName)
+    }
+
+    private func captureScreenshotUnprotected(named rawName: String, runDirectory: URL, runFolderName: String) async -> String? {
         let stem = QAHarnessParsers.sanitizedFileStem(rawName)
         let folder = runDirectory.appendingPathComponent("screenshots", isDirectory: true)
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
