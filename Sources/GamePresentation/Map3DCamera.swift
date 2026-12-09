@@ -42,6 +42,13 @@ public struct Map3DCamera: Hashable, Sendable {
     /// rolls clockwise / right side down into a right-hand curve). 0 (the
     /// default) keeps the horizon level.
     public var roll: Float = 0
+    /// Decision 1263: how far the whole picture moves aside on the screen,
+    /// in the view's −1…1 across and up (``CameraFramingShift``), so the
+    /// subject stands clear of a panel open over part of the map. The
+    /// point looked at (``target``) is drawn there instead of in the
+    /// middle; the lens and the eye do not change. ``CameraFramingShift/none``
+    /// (the default) is the picture as before.
+    public var framingShift: CameraFramingShift = .none
 
     public static let nearest: Float = 60
     public static let farthest: Float = 12_000
@@ -74,7 +81,7 @@ public struct Map3DCamera: Hashable, Sendable {
 
     public static func == (a: Map3DCamera, b: Map3DCamera) -> Bool {
         a.target == b.target && a.distance == b.distance && a.heading == b.heading && a.tiltsFrom == b.tiltsFrom && a.pitch == b.pitch
-            && a.lens == b.lens && a.lean == b.lean && a.roll == b.roll
+            && a.lens == b.lens && a.lean == b.lean && a.roll == b.roll && a.framingShift == b.framingShift
             && a.viewport.width == b.viewport.width && a.viewport.height == b.viewport.height
     }
 
@@ -87,6 +94,7 @@ public struct Map3DCamera: Hashable, Sendable {
         hasher.combine(lens)
         hasher.combine(lean)
         hasher.combine(roll)
+        hasher.combine(framingShift)
     }
 
     /// The tilt from straight down at `distance`, in radians: 0 from
@@ -146,8 +154,10 @@ public struct Map3DCamera: Hashable, Sendable {
         let look = -back
         let tall = tanf(fieldOfViewTall / 2), wide = tall * max(viewport.width, 1) / max(viewport.height, 1)
         let far = depthRange.far
+        let shiftX = Float(framingShift.x), shiftY = Float(framingShift.y)
         return [(-1, -1), (1, -1), (-1, 1), (1, 1)].map { (x: Float, y: Float) in
-            let ray = look + side * (x * wide) + up * (y * tall)
+            // Decision 1263: the screen's corners, before the picture moved aside.
+            let ray = look + side * ((x - shiftX) * wide) + up * ((y - shiftY) * tall)
             let along = ray.y < -1e-6 ? (target.y - eye.y) / ray.y : .infinity
             let length = ray.length
             return eye + ray * min(along, far / max(length, 1e-6))
@@ -197,6 +207,9 @@ public struct Map3DCamera: Hashable, Sendable {
     /// and 0 at the far one ("reversed Z"), so the depth buffer's floats,
     /// finest near 0, fall where the perspective leaves the fewest steps:
     /// afar. The Metal view clears the depth to 0 and keeps the greater.
+    /// Decision 1263: the third column moves the picture by
+    /// ``framingShift`` (the view looks along −z, so `w` is the depth and
+    /// `−shift · z` adds the shift to x / w and y / w).
     public var projection: Map3DMatrix {
         let aspect = max(viewport.width, 1) / max(viewport.height, 1)
         let f = 1 / tanf(fieldOfViewTall / 2)
@@ -204,7 +217,7 @@ public struct Map3DCamera: Hashable, Sendable {
         return Map3DMatrix(columns: [
             f / aspect, 0, 0, 0,
             0, f, 0, 0,
-            0, 0, near / (far - near), -1,
+            -Float(framingShift.x), -Float(framingShift.y), near / (far - near), -1,
             0, 0, near * far / (far - near), 0,
         ])
     }
@@ -513,10 +526,12 @@ extension Map3DCamera {
         let near = Double(depthRange.near), far = Double(depthRange.far)
         let scale = Double(depthScale ?? 1)
         let a = scale * (near / (far - near)), b = scale * (near * far / (far - near))
+        // Decision 1263: the picture moved aside, as ``projection`` does.
+        let shiftX = framingShift.x, shiftY = framingShift.y
         var columns = [Float](repeating: 0, count: 16)
         for column in 0..<4 {
-            columns[column * 4] = Float(f / aspect * across[column])
-            columns[column * 4 + 1] = Float(f * over[column])
+            columns[column * 4] = Float(f / aspect * across[column] - shiftX * behind[column])
+            columns[column * 4 + 1] = Float(f * over[column] - shiftY * behind[column])
             columns[column * 4 + 2] = Float(a * behind[column] + (column == 3 ? b : 0))
             columns[column * 4 + 3] = Float(-behind[column])
         }

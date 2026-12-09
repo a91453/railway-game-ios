@@ -94,6 +94,9 @@ struct Map3DView: UIViewRepresentable {
     /// 3D map, and whether the simulation clock is paused, for frame pacing.
     var isCoveredBySheet = false
     var isGamePaused = false
+    /// Decision 1263: how far the picture moves aside for the panel open
+    /// over the map (``CameraFramingShift``).
+    var framingShift: CameraFramingShift = .none
     /// Decision 1080 (SMALLSF-BUILDING-WIREFRAME): 3D wireframe highlight for
     /// a tapped building, landmark, station or track-laying demolition preview.
     let buildingWireframe: Map3DBuildingWireframe.Mesh?
@@ -180,6 +183,7 @@ struct Map3DView: UIViewRepresentable {
         view.quality = quality
         view.setFramePacing(coveredBySheet: isCoveredBySheet, isPaused: isGamePaused)
         view.reduceMotion = context.environment.accessibilityReduceMotion
+        view.framingShiftGoal = framingShift
         // Decision 429: the junctions' signals change with the game clock.
         // Decision 732: Hong Kong's signals on its map.
         view.signalClock = Map3DSignalTiming.Clock(world.clock, region: Map3DStreetRegion(world: world))
