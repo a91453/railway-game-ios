@@ -1,0 +1,44 @@
+# The Kitakyushu Monorail's staged data (decision 1259,
+# tools/fukuoka-map/README.md): the 13 stations and their kilometres, the
+# line on its viaduct, the estimated day's trips, the 2026 fares, Kikugaoka
+# depot and Kokura Station's monorail portal, checked offline. Reads files of
+# this repository alone; nothing is fetched or installed. No secrets, no macOS.
+name: Kitakyushu monorail tools
+
+on:
+  pull_request:
+    paths:
+      - "tools/fukuoka-map/build_kitakyushu_monorail.py"
+      - "tools/fukuoka-map/test_kitakyushu_monorail.py"
+      - "tools/fukuoka-map/kitakyushu_monorail_sources.json"
+      - "tools/fukuoka-map/kitakyushu-monorail/**"
+      - "RailwayGameApp/Resources/MapPacks/fukuoka/track_lines.geojson"
+      - ".github/workflows/kitakyushu-monorail-tools.yml"
+  push:
+    branches: [main]
+    paths:
+      - "tools/fukuoka-map/build_kitakyushu_monorail.py"
+      - "tools/fukuoka-map/test_kitakyushu_monorail.py"
+      - "tools/fukuoka-map/kitakyushu_monorail_sources.json"
+      - "tools/fukuoka-map/kitakyushu-monorail/**"
+      - "RailwayGameApp/Resources/MapPacks/fukuoka/track_lines.geojson"
+      - ".github/workflows/kitakyushu-monorail-tools.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kitakyushu-monorail-tools-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Offline tests
+        run: python3 -B -m unittest discover -s tools/fukuoka-map -p 'test_kitakyushu_monorail.py' -v
