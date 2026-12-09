@@ -620,6 +620,8 @@ struct TrainStatusCapsule: View {
     /// The icon alone, where the words do not fit (the station's board on
     /// a narrow card); VoiceOver still reads the words.
     var symbolOnly = false
+    /// Decision 1258: the palette's status pairs (``AlongTheme``).
+    @Environment(\.alongTheme) private var theme
 
     init(text: String, kind: Kind) {
         self.text = text
@@ -685,17 +687,25 @@ struct TrainStatusCapsule: View {
         }
     }
 
+    /// Decision 1258: each status's tinted ground under its own colour,
+    /// as ``AlongStatusBadge`` (AA in light and dark); a train boarding in
+    /// the railway teal, as the palette's selected state.
     private var fill: Color {
         switch kind {
-        case .onTime: Theme.success
-        case .late, .lateBehind: Theme.warning
-        case .boarding: Theme.primary
+        case .onTime: theme.colors.statusGreenBg
+        case .late, .lateBehind: theme.colors.statusOrangeBg
+        case .boarding: theme.colors.accentTeal
         case .neutral: Theme.chip
         }
     }
 
     private var foreground: Color {
-        kind == .neutral ? Theme.textSecondary : Theme.onPrimary
+        switch kind {
+        case .onTime: theme.colors.statusGreen
+        case .late, .lateBehind: theme.colors.statusOrange
+        case .boarding: theme.colors.onAccentTeal
+        case .neutral: Theme.textSecondary
+        }
     }
 }
 

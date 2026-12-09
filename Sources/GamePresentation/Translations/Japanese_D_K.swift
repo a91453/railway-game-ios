@@ -38,6 +38,7 @@ Deadlocked with {0}	{0}と互いに動けません
 Debt ratio	負債比率
 Decrease	減少
 Deep Navy	ディープネイビー
+Delayed	遅延
 Delete	削除
 Delete "{0}"	「{0}」を削除
 Delete ({0})	削除（{0}）
@@ -507,6 +508,7 @@ Handle	ハンドル
 Harbour	港
 Heading to {0}	{0}へ向かう
 Heading to {0}, {1} to go	{0}へ向かう、あと{1}
+Headway	運転間隔
 Headway and trains	運転間隔と列車数
 Hear voice cabin announcements for next stops, transfers and terminal arrivals while following or driving trains at 1× or 10×.	1倍・10倍速での追従や手動運転中に、次の駅・乗り換え・終点を案内する車内放送を追加しました。いつでもミュートできます。
 Height and steep slopes	標高と急斜面

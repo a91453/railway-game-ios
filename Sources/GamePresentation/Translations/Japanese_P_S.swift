@@ -324,7 +324,9 @@ Riders level with the week before	利用者 前週と横ばい
 Riders of this line's trains pay {0} the fare · the trains fill to {1} of their room	この路線の列車の運賃は通常の{0} · 定員の{1}まで乗車
 Riders pay {0} the fare and fewer ride. It sells only its seats: best where they fill anyway.	運賃は通常の{0}で、利用者は少なめになります。座席分しか販売しません：もともと席が埋まる路線向きです。
 Riders pay {0} the fare and fewer ride: best where its seats fill anyway.	運賃は通常の{0}で、利用者は少なめになります：もともと席が埋まる路線向きです。
+Riders today	本日の利用者
 Riders up {0}% on the week before	利用者 前週比 +{0}%
+Riders yesterday	昨日の利用者
 Riders yesterday per kilometre of route	路線1 kmあたりの昨日の利用者
 Riders yesterday, all day	昨日の終日利用者
 Riders −{0}%	利用者 −{0}%
@@ -621,6 +623,7 @@ Sold outside (hourly)	域外販売（毎時）
 Sold outside: {0} t ({1} t today).	域外販売：累計{0} t（今日{1} t）。
 Sold {0} for {1}.	{0}を{1}で売却しました。
 Sold {0} to the city for {1}. {2}.	{0}を{1}で都市に売却しました。{2}。
+Some delays	一部遅延
 Some riders find a scooter quicker. More trains will win them back.	スクーターの方が速いと感じる乗客もいます。増発すれば取り戻せます。
 Some saves could not be put in your iCloud yet. They are all still on this device.	一部のセーブデータをまだiCloudに保存できていません。すべてこの端末には残っています。
 Songkran	ソンクラーン

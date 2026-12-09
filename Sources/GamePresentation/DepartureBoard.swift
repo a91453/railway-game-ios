@@ -147,6 +147,13 @@ public struct DepartureBoard: Equatable, Sendable {
 
     public var isEmpty: Bool { directions.isEmpty }
 
+    /// Decision 1258: the soonest train that calls here (not one passing,
+    /// not a run not yet sent out), the one the station panel's 3D button
+    /// shows at its platform; `nil` with none.
+    public var nextCalling: Row? {
+        rows.first { $0.train != nil && !$0.passes }
+    }
+
     public init(station: StationID, directions: [Direction], rows: [Row]? = nil) {
         self.station = station
         self.directions = directions
