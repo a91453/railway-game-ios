@@ -149,6 +149,46 @@ final class Map3DPlayableStep1Tests: XCTestCase {
         XCTAssertTrue(tracker.isStill(camera: cam2, at: 14.3))
     }
 
+    /// Decision 1267: the picture easing aside for a panel wakes full FPS,
+    /// and once it has landed the camera is still again after the delay.
+    func testIdleCameraTrackerWakesOnFramingShiftAndRestsAfterItLands() {
+        var tracker = Map3DIdleCameraTracker()
+        var camera = Map3DCamera(target: Map3DPoint(0, 0, 0), distance: 300, viewport: (width: 800, height: 600))
+
+        XCTAssertFalse(tracker.isStill(camera: camera, at: 10.0))
+        XCTAssertTrue(tracker.isStill(camera: camera, at: 11.3))
+
+        // A panel opens: the shift eases toward its goal frame by frame.
+        let goal = CameraFramingShift(x: -0.22, y: 0)
+        var time = 11.3
+        for _ in 0..<5 {
+            time += 0.05
+            camera.framingShift = camera.framingShift.eased(toward: goal, elapsed: 0.05)
+            XCTAssertFalse(tracker.isStill(camera: camera, at: time), "easing shift at \(time) must wake full FPS")
+        }
+        XCTAssertEqual(
+            Map3DFramePacing.targetFramesPerSecond(base: 60, coveredBySheet: false, isPaused: true,
+                                                   isCameraStill: tracker.isStill(camera: camera, at: time), isFollowing: false),
+            60
+        )
+
+        // Landed: still again only after the idle delay.
+        camera.framingShift = goal
+        time += 0.05
+        XCTAssertFalse(tracker.isStill(camera: camera, at: time))
+        XCTAssertFalse(tracker.isStill(camera: camera, at: time + 1.0))
+        XCTAssertTrue(tracker.isStill(camera: camera, at: time + Map3DFramePacing.idleDelaySeconds + 0.05))
+
+        // A change below the threshold is not motion.
+        camera.framingShift = CameraFramingShift(x: goal.x + 5e-5, y: goal.y)
+        XCTAssertTrue(tracker.isStill(camera: camera, at: time + 1.5))
+
+        // Closing the panel moves it back toward the middle: awake again.
+        camera.framingShift = camera.framingShift.eased(toward: .none, elapsed: 0.05)
+        XCTAssertFalse(tracker.isStill(camera: camera, at: time + 2.0))
+        XCTAssertTrue(tracker.isStill(camera: camera, at: time + 2.0 + Map3DFramePacing.idleDelaySeconds + 0.05))
+    }
+
     func testStartIn3DGateRespectsTutorialAndAutomatedTests() {
         XCTAssertTrue(Map3DPlayableSettings.defaultStartIn3D)
         XCTAssertTrue(Map3DPlayableSettings.shouldStartIn3D(
