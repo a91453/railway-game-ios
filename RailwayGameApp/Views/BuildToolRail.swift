@@ -108,7 +108,8 @@ struct BuildToolButton: View {
         } label: {
             TabLabel(systemImage: button.systemImage, title: button.title(in: session.language), isActive: isActive)
         }
-        .buttonStyle(ToolColumnStyle.touchStyle(isActive: isActive))
+        // Decision 1261: the chosen tool in railway teal.
+        .buttonStyle(ToolColumnStyle.alongTouchStyle(isActive: isActive, tone: .teal))
         .accessibilityLabel(button.accessibilityName(in: session.language))
         // Stable across localizations for the Traditional Chinese toolbar UI test.
         .accessibilityIdentifier(button.identifier)
@@ -122,6 +123,7 @@ struct BuildDoneButton: View {
     let session: GameSession
     @Environment(GameScreenState.self) private var screen: GameScreenState?
     @Environment(\.toolColumnStyle) private var column
+    @Environment(\.alongTheme) private var theme
 
     var body: some View {
         let isActive = session.tool == .select
@@ -139,7 +141,7 @@ struct BuildDoneButton: View {
                         .font(.subheadline.weight(.bold))
                         .lineLimit(1)
                 }
-                .foregroundStyle(Theme.primary)
+                .foregroundStyle(theme.colors.accentTeal)
                 .padding(.horizontal, 6)
                 .frame(minHeight: 32)
             } else {
@@ -152,7 +154,7 @@ struct BuildDoneButton: View {
                 )
             }
         }
-        .buttonStyle(ToolColumnStyle.touchStyle(isActive: isActive))
+        .buttonStyle(ToolColumnStyle.alongTouchStyle(isActive: isActive, tone: .teal))
         .accessibilityLabel(Text(verbatim: returnsTo3D
             ? session.language.text("Back to 3D", "回到 3D 地圖")
             : session.language.text("Done building", "完成建設")))
@@ -183,7 +185,8 @@ struct BuildEntry: View {
         } label: {
             TabLabel(systemImage: "hammer.fill", title: session.language.text("Build", "建設"), isActive: isActive)
         }
-        .buttonStyle(ToolColumnStyle.touchStyle(isActive: isActive))
+        // Decision 1261: building under way is the one tool in gold.
+        .buttonStyle(ToolColumnStyle.alongTouchStyle(isActive: isActive, tone: .gold))
         .accessibilityLabel(Text(verbatim: session.language.text("Construction", "建設")))
         .accessibilityHint(Text(verbatim: session.language.text(
             "Shows the track, train and building tools at the map's edge.",
@@ -192,5 +195,74 @@ struct BuildEntry: View {
         .accessibilityIdentifier("dock.build")
         .accessibilityAddTraits(isActive ? .isSelected : [])
         .tutorialTarget(.buildEntry)
+    }
+}
+
+// MARK: - AlongTheme (decision 1261)
+
+/// Decision 1261: an on/off button of the building tools and the build
+/// card in ``AlongTheme`` colours, as ``ThemeSelectableButtonStyle``: on,
+/// filled (railway teal for a chosen tool, gold only for building under
+/// way); off, its label in ``AlongColors/textPrimary`` in a
+/// ``AlongColors/borderSubtle`` outline, so the state does not rest on
+/// colour alone.
+struct AlongSelectableButtonStyle: ButtonStyle {
+    enum Tone: Hashable, Sendable {
+        case teal
+        case gold
+    }
+
+    let isActive: Bool
+    var tone = Tone.teal
+    @Environment(\.alongTheme) private var theme
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
+        let colors = theme.colors
+        let (fill, text): (Color, Color) = switch tone {
+        case .teal: (colors.accentTeal, colors.onAccentTeal)
+        case .gold: (colors.accentGoldCta, colors.onAccentGoldCta)
+        }
+        configuration.label
+            .padding(.vertical, 4)
+            .foregroundStyle(!isEnabled ? colors.textTertiary : isActive ? text : colors.textPrimary)
+            .background(isActive ? fill : Color.clear, in: shape)
+            .overlay(shape.strokeBorder(isActive ? Color.clear : colors.borderSubtle, lineWidth: theme.dimens.hairlineWidth))
+            // Decision 253: with Reduce Motion it only dims.
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1.0)
+            .opacity(configuration.isPressed ? 0.85 : 1)
+            .animation(MotionRule.press.running(reduceMotion: reduceMotion)?.animation, value: configuration.isPressed)
+            .contentShape(shape)
+            .pressSound(.uiToggle, isPressed: configuration.isPressed)
+    }
+}
+
+/// ``AlongSelectableButtonStyle`` drawn at `size`, touched over at least 44
+/// by 44 (``ThemeSelectableTouchTargetButtonStyle``'s rule).
+struct AlongSelectableTouchTargetButtonStyle: ButtonStyle {
+    let isActive: Bool
+    let tone: AlongSelectableButtonStyle.Tone
+    let size: CGSize
+    var reach: CGFloat = .infinity
+
+    func makeBody(configuration: Configuration) -> some View {
+        AlongSelectableButtonStyle(isActive: isActive, tone: tone)
+            .makeBody(configuration: configuration)
+            .touchTarget(around: size, reach: reach)
+    }
+}
+
+extension ToolColumnStyle {
+    /// ``touchStyle(isActive:)`` in ``AlongTheme`` colours (decision 1261):
+    /// the same size and reach.
+    static func alongTouchStyle(isActive: Bool, tone: AlongSelectableButtonStyle.Tone) -> AlongSelectableTouchTargetButtonStyle {
+        AlongSelectableTouchTargetButtonStyle(
+            isActive: isActive,
+            tone: tone,
+            size: CGSize(width: ToolColumn.buttonWidth, height: ToolColumn.compactButtonHeight),
+            reach: CGFloat(ToolColumn.touchReach)
+        )
     }
 }

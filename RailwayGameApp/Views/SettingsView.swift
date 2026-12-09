@@ -80,6 +80,9 @@ struct SettingsView: View {
     /// Decision 1079 (LOCAL-CURRENCY): show local map currency automatically
     /// or always New Taiwan dollars, on the device.
     @AppStorage(CurrencyDisplayMode.key) private var currencyDisplayMode: CurrencyDisplayMode = .automatic
+    /// Decision 1261: the game's colours, read and applied at the window's
+    /// root (``View/alongAppearanceFromSettings()``).
+    @AppStorage(AppearancePreference.key) private var appearance: AppearancePreference = .standard
     /// Decision 427: the pack's E1000 look for the push-pull Tze-Chiang.
     @AppStorage(TrainPack.pushPullE1000Key) private var trainPackPushPullE1000 = false
     /// Decision 351: the demo mode's hidden switch, in a test build, and
@@ -123,6 +126,7 @@ struct SettingsView: View {
         NavigationStack {
             List {
                 languageSection
+                appearanceSection
                 currencySection
                 soundSection
                 mapSection
@@ -241,6 +245,19 @@ struct SettingsView: View {
             }
             languageChoice = choice
             choice.save()
+        }
+    }
+
+    /// Decision 1261: three cards, Daylight Route Map, Night Control Room
+    /// and Match Device, as the Android version's appearance setting.
+    private var appearanceSection: some View {
+        let language = session?.language ?? DisplayLanguage.app
+        return Section {
+            AppearanceChoiceCards(selection: $appearance, language: language, screen: "settings")
+        } header: {
+            Text(verbatim: AppearancePreference.settingTitle(in: language))
+        } footer: {
+            Text(verbatim: AppearancePreference.footer(in: language))
         }
     }
 
@@ -1551,4 +1568,147 @@ private protocol ReceiptLocating {
 extension Bundle: ReceiptLocating {
     @available(iOS, deprecated: 18.0, message: "Decision 676: see ReceiptLocating")
     fileprivate var receiptURL: URL? { appStoreReceiptURL }
+}
+
+/// Decision 1261: the appearance's three cards, in the settings and the new
+/// game's options: a small picture of the look's colours, its name and a
+/// line on it; the chosen one in ``AlongColors/accentTeal`` with a tick.
+/// Side by side, or one under another at the accessibility text sizes.
+/// Written out one by one, not in a `ForEach` (CRASH101's row closures).
+struct AppearanceChoiceCards: View {
+    @Binding var selection: AppearancePreference
+    let language: DisplayLanguage
+    /// The screen's identifier prefix: `<screen>.appearance.<look>`.
+    let screen: String
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        let order = AppearancePreference.shownOrder
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 8))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: 8))
+        layout {
+            AppearanceChoiceCard(look: order[0], selection: $selection, language: language, screen: screen)
+            AppearanceChoiceCard(look: order[1], selection: $selection, language: language, screen: screen)
+            AppearanceChoiceCard(look: order[2], selection: $selection, language: language, screen: screen)
+        }
+        .padding(.vertical, 4)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("\(screen).appearance")
+    }
+}
+
+private struct AppearanceChoiceCard: View {
+    let look: AppearancePreference
+    @Binding var selection: AppearancePreference
+    let language: DisplayLanguage
+    let screen: String
+    @Environment(\.alongTheme) private var theme
+
+    var body: some View {
+        let chosen = selection == look
+        let colors = theme.colors
+        let shape = RoundedRectangle(cornerRadius: theme.dimens.cornerControl, style: .continuous)
+        Button {
+            selection = look
+        } label: {
+            VStack(alignment: .leading, spacing: 6) {
+                AppearanceSwatch(look: look)
+                    .frame(height: 40)
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Image(systemName: look.systemImage)
+                        .font(theme.typography.microLabel.weight(.bold))
+                        .foregroundStyle(colors.accentTeal)
+                    Text(verbatim: look.title(in: language))
+                        .font(theme.typography.cardTitle)
+                        .foregroundStyle(colors.textPrimary)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.85)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                    if chosen {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(theme.typography.cardTitle)
+                            .foregroundStyle(colors.accentTeal)
+                    }
+                }
+                Text(verbatim: look.detail(in: language))
+                    .font(theme.typography.microLabel)
+                    .foregroundStyle(colors.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(8)
+            .frame(maxWidth: .infinity, minHeight: theme.dimens.touchTargetMin, alignment: .topLeading)
+            .background(colors.surfaceInset, in: shape)
+            .overlay {
+                shape.strokeBorder(
+                    chosen ? colors.accentTeal : colors.borderSubtle,
+                    lineWidth: chosen ? 2 : theme.dimens.hairlineWidth
+                )
+            }
+            .contentShape(shape)
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: look.title(in: language)))
+        .accessibilityValue(Text(verbatim: look.detail(in: language)))
+        .accessibilityAddTraits(chosen ? [.isButton, .isSelected] : .isButton)
+        .accessibilityIdentifier(look.identifier(on: screen))
+    }
+}
+
+/// The look's colours in small: its ground, a teal line with a gold
+/// station and a card; "Match Device" half light and half dark. Fills
+/// only, no text.
+private struct AppearanceSwatch: View {
+    let look: AppearancePreference
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
+        Group {
+            switch look {
+            case .daylightTransit:
+                AppearanceSwatchPicture(colors: AlongTheme.lightColors)
+            case .slateCockpit:
+                AppearanceSwatchPicture(colors: AlongTheme.darkColors)
+            case .system:
+                HStack(spacing: 0) {
+                    AppearanceSwatchPicture(colors: AlongTheme.lightColors)
+                    AppearanceSwatchPicture(colors: AlongTheme.darkColors)
+                }
+            }
+        }
+        .clipShape(shape)
+        .overlay { shape.strokeBorder(AlongTheme.colors.borderStrong, lineWidth: 1) }
+        .accessibilityHidden(true)
+    }
+}
+
+private struct AppearanceSwatchPicture: View {
+    let colors: AlongColors
+
+    var body: some View {
+        ZStack {
+            colors.canvasBackdrop
+            VStack(spacing: 4) {
+                Capsule()
+                    .fill(colors.accentTeal)
+                    .frame(height: 4)
+                    .overlay {
+                        Circle()
+                            .fill(colors.badgeStationGold)
+                            .overlay { Circle().strokeBorder(colors.badgeStationInk, lineWidth: 1) }
+                            .frame(width: 9, height: 9)
+                    }
+                RoundedRectangle(cornerRadius: 2, style: .continuous)
+                    .fill(colors.surfaceCard)
+                    .frame(height: 9)
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 2, style: .continuous)
+                            .strokeBorder(colors.borderSubtle, lineWidth: 1)
+                    }
+            }
+            .padding(.horizontal, 6)
+        }
+    }
 }

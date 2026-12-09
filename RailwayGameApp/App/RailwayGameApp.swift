@@ -1180,6 +1180,8 @@ private struct AppRoot: View {
             )
             .environment(audio)
             .environment(gameCenter)
+            // Decision 1261: the look chosen in the settings, at once.
+            .alongAppearanceFromSettings()
             // Sendable: SwiftUI keeps it and calls it when a tap comes.
             .sensoryFeedback(trigger: audio.haptic) { @Sendable _, pulse in pulse?.feedback }
     }

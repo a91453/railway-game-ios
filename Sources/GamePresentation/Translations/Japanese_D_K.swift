@@ -13,6 +13,7 @@ Dajia Mazu Pilgrimage	大甲媽祖巡礼
 Danhai Light Rail and Taoyuan Airport MRT trains keep better time: trains going back to the depot no longer hold up the others.	淡海ライトレールと桃園空港MRTの定時性が向上しました。車庫へ戻る回送列車がほかの列車を妨げなくなりました。
 Danhai light rail train	淡海ライトレール車両
 Dark	ダーク
+Dark, easy on the eyes at night.	暗い配色。夜でも目にやさしい。
 Darker means a bigger change	濃いほど変化が大きい
 Darker: more people live and work nearby, so a station there gets more riders.	色が濃いほど近くに住み働く人が多く、そこに駅を作ると利用者が増えます。
 Darker: more riders from your stations would go there. Places a station already reaches are paler.	色が濃いほど、あなたの駅からそこへ向かう利用者が多くなります。すでに駅が届いている場所は薄く表示されます。
@@ -30,6 +31,7 @@ Day passes sell once the company keeps accounts and the map has sights.	1日乗�
 Day {0}	{0}日目
 Day {0} of {1} · {2}	{0}/{1}日目 · {2}
 Day {0} · {1}	{0}日目 · {1}
+Daylight Route Map	デイライト路線図
 Days {0}–{1}	{0}〜{1}日目
 Daytime	日中
 Dazaifu Tenmangu's main hall and gate no longer sink into the slope.	太宰府天満宮の本殿と楼門が斜面に埋まらなくなりました。

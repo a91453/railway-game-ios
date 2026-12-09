@@ -33,6 +33,9 @@ struct MapConstructionHUD: View {
     /// kept on the device, not in the save.
     @AppStorage(HeightSlideHint.seenKey) private var heightHintSeen = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Decision 1261: the row's colours (``AlongTheme``): teal marks,
+    /// the warning in the status orange, figures in tabular digits.
+    @Environment(\.alongTheme) private var theme
 
     private var showsHeightHint: Bool {
         HeightSlideHint.shows(seen: heightHintSeen, card: heights, tutorialRuns: tutorialRuns)
@@ -63,12 +66,12 @@ struct MapConstructionHUD: View {
                 Image(systemName: "chevron.up").font(.system(size: 8, weight: .bold))
                 Image(systemName: "chevron.down").font(.system(size: 8, weight: .bold))
             }
-            .foregroundStyle(Theme.primary)
+            .foregroundStyle(theme.colors.accentTeal)
             .accessibilityHidden(true)
             .allowsHitTesting(false)
             Text(verbatim: HeightSlideHint.text(in: language))
                 .font(.caption.weight(.medium))
-                .foregroundStyle(Theme.textPrimary)
+                .foregroundStyle(theme.colors.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
                 .allowsHitTesting(false)
                 .accessibilityIdentifier("map.constructionHUD.heightHint")
@@ -77,7 +80,7 @@ struct MapConstructionHUD: View {
             } label: {
                 Image(systemName: "xmark")
                     .font(.caption.weight(.bold))
-                    .foregroundStyle(Theme.textSecondary)
+                    .foregroundStyle(theme.colors.textSecondary)
             }
             .buttonStyle(TouchTargetButtonStyle(size: CGSize(width: 24, height: 24)))
             .accessibilityLabel(Text(verbatim: HeightSlideHint.dismissLabel(in: language)))
@@ -96,7 +99,7 @@ struct MapConstructionHUD: View {
         let shape = RoundedRectangle(cornerRadius: 17, style: .continuous)
         return Color.clear
             .glassBackground(in: shape)
-            .overlay { shape.strokeBorder(Theme.panelBorder, lineWidth: 1) }
+            .overlay { shape.strokeBorder(theme.colors.borderSubtle, lineWidth: 1) }
             .padding(.vertical, inset)
             .allowsHitTesting(false)
     }
@@ -139,7 +142,7 @@ struct MapConstructionHUD: View {
                     .transition(.opacity)
             }
         }
-        .foregroundStyle(Theme.textPrimary)
+        .foregroundStyle(theme.colors.textPrimary)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("map.constructionHUD")
     }
@@ -155,14 +158,14 @@ struct MapConstructionHUD: View {
         case .joins:
             Image(systemName: "link")
                 .font(.caption.weight(.bold))
-                .foregroundStyle(Theme.textSecondary)
+                .foregroundStyle(theme.colors.textSecondary)
                 .allowsHitTesting(false)
                 .accessibilityLabel(Text(verbatim: continuityText))
                 .accessibilityIdentifier("map.constructionHUD.joins")
         case .refused:
             Image(systemName: "exclamationmark.triangle.fill")
                 .font(.caption.weight(.bold))
-                .foregroundStyle(Theme.warning)
+                .foregroundStyle(theme.colors.statusOrange)
                 .allowsHitTesting(false)
                 .accessibilityLabel(Text(verbatim: text("Problem: \(preview.problem ?? "")", "問題：\(preview.problem ?? "")")))
                 .accessibilityIdentifier("map.constructionHUD.problem")
@@ -177,7 +180,7 @@ struct MapConstructionHUD: View {
         HStack(spacing: 4) {
             Image(systemName: "ruler")
                 .font(.caption2.weight(.bold))
-                .foregroundStyle(Theme.primary)
+                .foregroundStyle(theme.colors.accentTeal)
             Text(NetworkBuilding.lengthText(preview.length, in: language))
                 .font(.subheadline.weight(.semibold))
                 .monospacedDigit()
@@ -219,7 +222,7 @@ struct MapConstructionHUD: View {
                 Image(systemName: "chevron.up").font(.system(size: 8, weight: .bold))
                 Image(systemName: "chevron.down").font(.system(size: 8, weight: .bold))
             }
-            .foregroundStyle(Theme.primary)
+            .foregroundStyle(theme.colors.accentTeal)
             Text(verbatim: reading)
                 .font(.subheadline.weight(.semibold))
                 .monospacedDigit()
@@ -232,7 +235,7 @@ struct MapConstructionHUD: View {
         .padding(.horizontal, 8)
         .frame(minHeight: 44)
         .background {
-            Capsule().fill(hold.isHeld ? Theme.primary.opacity(0.18) : Color.clear)
+            Capsule().fill(hold.isHeld ? theme.colors.accentTeal.opacity(0.18) : Color.clear)
                 .padding(.vertical, showsStepper ? 0 : 7)
         }
         .contentShape(Rectangle())
@@ -261,7 +264,7 @@ struct MapConstructionHUD: View {
                 .font(.body.weight(.bold))
                 .frame(width: 44, height: 44)
         }
-        .buttonStyle(ThemeSelectableButtonStyle(isActive: false))
+        .buttonStyle(AlongSelectableButtonStyle(isActive: false))
         .disabled(!enabled)
         .accessibilityLabel(Text(verbatim: label))
         .accessibilityIdentifier(identifier)
@@ -271,7 +274,7 @@ struct MapConstructionHUD: View {
         HStack(spacing: 4) {
             Image(systemName: "arrow.up.and.down")
                 .font(.caption2.weight(.bold))
-                .foregroundStyle(Theme.primary)
+                .foregroundStyle(theme.colors.accentTeal)
             if preview.startHeight == preview.endHeight {
                 Text(NetworkBuilding.lengthText(preview.startHeight, in: language))
                     .font(.subheadline.weight(.semibold))
