@@ -1,0 +1,103 @@
+{
+  "id": "kansai",
+  "system": "osakametro",
+  "decision": 1257,
+  "english": "Kansai",
+  "chinese": "京阪神",
+  "extent": {
+    "north": 35.8,
+    "south": 34.15,
+    "west": 135.0,
+    "east": 136.46
+  },
+  "starts": [
+    {
+      "name": "大阪",
+      "english": "Osaka",
+      "latitude": 34.694,
+      "longitude": 135.501
+    },
+    {
+      "name": "京都",
+      "english": "Kyoto",
+      "latitude": 35.012,
+      "longitude": 135.768
+    },
+    {
+      "name": "神戶",
+      "english": "Kobe",
+      "latitude": 34.693,
+      "longitude": 135.194
+    },
+    {
+      "name": "奈良",
+      "english": "Nara",
+      "latitude": 34.685,
+      "longitude": 135.805
+    },
+    {
+      "name": "大津",
+      "english": "Otsu",
+      "latitude": 35.018,
+      "longitude": 135.855
+    },
+    {
+      "name": "和歌山",
+      "english": "Wakayama",
+      "latitude": 34.234,
+      "longitude": 135.178
+    }
+  ],
+  "parts": {
+    "kansai-kyoto": "京都府",
+    "kansai-hyogo": "兵庫県",
+    "kansai-nara": "奈良県",
+    "kansai-shiga": "滋賀県",
+    "kansai-wakayama": "和歌山県"
+  },
+  "borderPortals": [
+    {
+      "id": "portal-sanyo-kansai",
+      "fromRegion": "jp-sanyo",
+      "toRegion": "jp-kansai",
+      "latitude": 346978189,
+      "longitude": 1351523830,
+      "headingDegrees": 80,
+      "systemIDs": [
+        "sanyoshinkansen"
+      ],
+      "tunnelSectionID": "sanyo-kobe-tunnel",
+      "handoverSpeedLimitKmh": 275
+    },
+    {
+      "id": "portal-tokaido-central",
+      "fromRegion": "jp-kansai",
+      "toRegion": "jp-nagoya",
+      "latitude": 353610561,
+      "longitude": 1364133866,
+      "headingDegrees": 95,
+      "systemIDs": [
+        "tokaidoshinkansen"
+      ],
+      "handoverSpeedLimitKmh": 285
+    },
+    {
+      "id": "portal-hokuriku-south",
+      "fromRegion": "jp-kansai",
+      "toRegion": "jp-hokuriku",
+      "latitude": 357476813,
+      "longitude": 1361350306,
+      "headingDegrees": 17,
+      "systemIDs": [
+        "hokurikushinkansen"
+      ],
+      "tunnelSectionID": "hokuriku-shin-hokuriku-tunnel",
+      "handoverSpeedLimitKmh": 260
+    }
+  ],
+  "connectedRegionIDs": [
+    "jp-nagoya",
+    "jp-sanyo",
+    "jp-hokuriku"
+  ]
+}
