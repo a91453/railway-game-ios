@@ -10,7 +10,8 @@ import GameCore
 ///
 /// The trip's progress, which moves at almost every tick, is apart
 /// (``GameSession/followProgress``), so only the bar's progress bar looks
-/// again for it.
+/// again for it; so is the stop the train runs to with the minutes to it
+/// (``GameSession/followNextStop``, decision 1260).
 public struct FollowBarFacts: Equatable, Sendable {
     /// The trip's times and status, the follow bar's part of the train's
     /// card (``TrainCard``); `nil` while the train has no card.
@@ -75,15 +76,26 @@ public struct FollowBarFacts: Equatable, Sendable {
         guard let card else { return 0 }
         return (card.progress * 1000).rounded() / 1000
     }
+
+    /// Decision 1260: "Taoyuan · 3 min", the stop the train runs to and
+    /// the minutes to it, as its card says them
+    /// (``TrainCard/nextStopText(in:)``); `nil` without a card or at the
+    /// trip's last stop, where the bar has no line for it (the card's "—").
+    public static func nextStopText(of card: TrainCard?, in language: DisplayLanguage) -> String? {
+        guard let card, card.nextStop != nil else { return nil }
+        return card.nextStopText(in: language)
+    }
 }
 
 extension GameSession {
-    /// Works ``followBar`` and ``followProgress`` out again after the world
-    /// or the followed train changed, and sets each only when it differs.
+    /// Works ``followBar``, ``followProgress`` and ``followNextStop`` out
+    /// again after the world or the followed train changed, and sets each
+    /// only when it differs.
     func refreshFollowBar() {
         guard let train = followedTrain else {
             if followBar != nil { followBar = nil }
             if followProgress != 0 { followProgress = 0 }
+            if followNextStop != nil { followNextStop = nil }
             return
         }
         let card = world.trainCard(of: train.id, in: language)
@@ -91,5 +103,7 @@ extension GameSession {
         if facts != followBar { followBar = facts }
         let progress = FollowBarFacts.progress(of: card)
         if progress != followProgress { followProgress = progress }
+        let nextStop = FollowBarFacts.nextStopText(of: card, in: language)
+        if nextStop != followNextStop { followNextStop = nextStop }
     }
 }

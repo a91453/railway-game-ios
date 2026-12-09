@@ -27,9 +27,8 @@ extension GameWorld {
     /// decision 280). Derived on every call, never saved.
     public func heldDeparture(of id: TrainID) -> HeldDeparture? {
         guard let train = train(id: id) else { return nil }
-        var memo = questionMemo()
-        if let station = stranding(train, memo: &memo) { return .noRoute(to: station) }
-        var dispatch = DispatchMemo()
+        var dispatch = questionDispatchMemo()
+        if let station = stranding(train, memo: &dispatch.directions) { return .noRoute(to: station) }
         return waitsForDepotRoom(train, memo: &dispatch).map(HeldDeparture.depotFull)
     }
 
@@ -37,13 +36,26 @@ extension GameWorld {
     /// together for a map to draw at once: each line's depot candidates
     /// once, not once a train.
     public func heldDepartures() -> [TrainID: HeldDeparture] {
+        var dispatch = questionDispatchMemo()
+        return heldDepartures(dispatch: &dispatch)
+    }
+
+    /// Decision 1254: evaluates ``heldDepartures()`` and ``routeWaits()``
+    /// together against a single shared query memo so ``trafficPlan`` and
+    /// shortest paths are built once instead of separately.
+    public func heldDeparturesAndRouteWaits() -> (held: [TrainID: HeldDeparture], waits: [RouteWait]) {
+        var dispatch = questionDispatchMemo()
+        let held = heldDepartures(dispatch: &dispatch)
+        let waits = routeWaits(memo: &dispatch.directions)
+        return (held, waits)
+    }
+
+    func heldDepartures(dispatch: inout DispatchMemo) -> [TrainID: HeldDeparture] {
         var held: [TrainID: HeldDeparture] = [:]
-        var memo = questionMemo()
         for train in trains {
-            if let station = stranding(train, memo: &memo) { held[train.id] = .noRoute(to: station) }
+            if let station = stranding(train, memo: &dispatch.directions) { held[train.id] = .noRoute(to: station) }
         }
         guard isTrafficControlEnabled else { return held }
-        var dispatch = DispatchMemo()
         for line in lines where !line.depots.isEmpty {
             for index in depotCandidates(of: line, memo: &dispatch) where held[trains[index].id] == nil {
                 if let depot = fullDepot(for: trains[index], of: line, memo: &dispatch) { held[trains[index].id] = .depotFull(depot) }
@@ -110,7 +122,7 @@ extension GameWorld {
     /// The depot of `line` that `train`'s empty run would go to, when it
     /// has no siding left for it (see ``depotHasRoom(_:for:)``).
     private func fullDepot(for train: Train, of line: ServiceLine, memo: inout DispatchMemo) -> StationID? {
-        guard let depot = emptyRun(of: line, for: train, to: line.depots)?.deadhead?.to,
+        guard let depot = emptyRun(of: line, for: train, to: line.depots, paths: &memo.directions.paths)?.deadhead?.to,
               !depotHasRoom(depot, for: train) else { return nil }
         // Decision 556, continued (TYMCLIST9): a line with runs sends a
         // train in a waiting service's way into another depot with room

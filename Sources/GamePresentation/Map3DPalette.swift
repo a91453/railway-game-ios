@@ -133,6 +133,10 @@ public enum Map3DPalette {
     /// ``Map3DRedCommuter``): near its flat texture's #711604 but redder
     /// and a shade lighter, which under the map's light read as brown.
     public static let trainRed = Map3DColor.rgb(0x8C1C1C)
+    /// Hankyu Railway's traditional deep maroon livery ("Hankyu Maroon"),
+    /// calibrated from daylight photographs of the 2300/9300 series (CIELAB
+    /// L* ≈ 19.5, C* ≈ 29.5, inside the stylized train gamut).
+    public static let hankyuMaroon = Map3DColor.rgb(0x561A29)
     public static let roof = Map3DColor.rgb(0xC4C8D6)
     /// The five colours of the local studio's t001 palette that the owner's
     /// old textures use and the lists here did not have

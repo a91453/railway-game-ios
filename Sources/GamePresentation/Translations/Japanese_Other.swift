@@ -626,6 +626,7 @@ extension TranslationTable {
 {0}: +{1}% demand, starts in {2} day{3}, lasts {4} day{5}{6}	{0}：需要+{1}%、{2}日後から{4}日間{6}
 {0}: +{1}% demand, {2} more day{3}{4}	{0}：需要+{1}%、あと{2}日{4}
 {0}: Fukuoka base pack required; other prefectures download on demand.	{0}（福岡が基本パック、他の県は必要に応じて個別にダウンロード・削除できます）。
+{0}: Osaka base pack required; other prefectures download on demand.	{0}（大阪が基本パック、他の府県は必要に応じて個別にダウンロード・削除できます）。
 {0}: a {1} passing loop, for {2}. Add it to a line's stops for its trains to pass there.	{0}：{1}の待避線を{2}で設けました。列車がここで行き違えるよう、路線の停車駅に加えてください。
 {0}: about every {1} min	{0}：約{1}分間隔
 {0}: cost {1}, written down {2}	{0}：取得原価 {1}、減価償却累計 {2}

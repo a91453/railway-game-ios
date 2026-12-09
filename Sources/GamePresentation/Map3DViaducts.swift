@@ -46,8 +46,8 @@ enum Map3DViaduct: Sendable, Hashable {
     /// 1029: the Sanyo Shinkansen the High Speed Rail's.
     init(system: String) {
         switch system {
-        case "thsr_sched", "kyushushinkansen", "sanyoshinkansen": self = .highSpeed
-        case "tra_sched", "afr_sched", "jrkyushu": self = .railway
+        case "thsr_sched", "kyushushinkansen", "sanyoshinkansen", "tokaidoshinkansen": self = .highSpeed
+        case "tra_sched", "afr_sched", "jrkyushu", "jrwest": self = .railway
         default: self = .metro
         }
     }

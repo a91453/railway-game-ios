@@ -318,6 +318,129 @@ static jlongArray station_arrivals(JNIEnv *env, jclass type, jlong world, jint s
     return result;
 }
 
+static jbyteArray save_world(JNIEnv *env, jclass type, jlong world) {
+    (void)type;
+    int64_t needed = rg_world_save(world_of(world), NULL, 0);
+    if (needed <= 0) return NULL;
+    uint8_t *buf = malloc((size_t)needed);
+    if (buf == NULL) return NULL;
+    int64_t written = rg_world_save(world_of(world), buf, needed);
+    jbyteArray result = NULL;
+    if (written > 0) {
+        result = (*env)->NewByteArray(env, (jsize)written);
+        if (result != NULL) {
+            (*env)->SetByteArrayRegion(env, result, 0, (jsize)written, (const jbyte *)buf);
+        }
+    }
+    free(buf);
+    return result;
+}
+
+static jlong create_taiwan_new_world(JNIEnv *env, jclass type, jboolean management_mode) {
+    (void)env; (void)type;
+    void *world = rg_world_create_taiwan_new(management_mode ? 1 : 0);
+    return (jlong)(intptr_t)world;
+}
+
+static jint catalog_count(JNIEnv *env, jclass type, jlong world) {
+    (void)env; (void)type;
+    return rg_world_catalog_count(world_of(world));
+}
+
+static jbyteArray catalog_info(JNIEnv *env, jclass type, jlong world, jint index, jlongArray out_metrics) {
+    (void)type;
+    if (out_metrics == NULL || (*env)->GetArrayLength(env, out_metrics) < RG_CATALOG_LINE_STRIDE) return NULL;
+    int64_t raw[RG_CATALOG_LINE_STRIDE] = {0};
+    char key[64] = "";
+    char name[256] = "";
+    char code[32] = "";
+    int32_t key_len = rg_world_catalog_info(
+        world_of(world), index, raw, RG_CATALOG_LINE_STRIDE,
+        key, sizeof key, name, sizeof name, code, sizeof code
+    );
+    if (key_len < 0) return NULL;
+    jlong metrics[RG_CATALOG_LINE_STRIDE];
+    for (int32_t i = 0; i < RG_CATALOG_LINE_STRIDE; i++) metrics[i] = (jlong)raw[i];
+    (*env)->SetLongArrayRegion(env, out_metrics, 0, RG_CATALOG_LINE_STRIDE, metrics);
+
+    jsize klen = 0;
+    while (key[klen] != 0) klen++;
+    jsize nlen = 0;
+    while (name[nlen] != 0) nlen++;
+    jsize clen = 0;
+    while (code[clen] != 0) clen++;
+
+    jsize total_len = klen + 1 + nlen + 1 + clen;
+    jbyte packed[360];
+    jsize pos = 0;
+    for (jsize i = 0; i < klen; i++) packed[pos++] = (jbyte)key[i];
+    packed[pos++] = 0;
+    for (jsize i = 0; i < nlen; i++) packed[pos++] = (jbyte)name[i];
+    packed[pos++] = 0;
+    for (jsize i = 0; i < clen; i++) packed[pos++] = (jbyte)code[i];
+
+    jbyteArray result = (*env)->NewByteArray(env, total_len);
+    if (result != NULL) (*env)->SetByteArrayRegion(env, result, 0, total_len, packed);
+    return result;
+}
+
+static jlongArray buy_line(JNIEnv *env, jclass type, jlong world, jstring key_str) {
+    (void)type;
+    if (key_str == NULL) return NULL;
+    const char *key = (*env)->GetStringUTFChars(env, key_str, NULL);
+    if (key == NULL) return NULL;
+    int64_t spent = 0;
+    int32_t line_index = -1;
+    int32_t status = rg_world_buy_line(world_of(world), key, &spent, &line_index);
+    (*env)->ReleaseStringUTFChars(env, key_str, key);
+    jlong out[3] = {(jlong)status, (jlong)spent, (jlong)line_index};
+    jlongArray result = (*env)->NewLongArray(env, 3);
+    if (result != NULL) (*env)->SetLongArrayRegion(env, result, 0, 3, out);
+    return result;
+}
+
+static jlongArray line_dispatch_info(JNIEnv *env, jclass type, jlong world, jint line_index) {
+    (void)type;
+    int64_t raw[RG_LINE_DISPATCH_STRIDE] = {0};
+    int32_t n = rg_world_line_dispatch_info(world_of(world), line_index, raw, RG_LINE_DISPATCH_STRIDE);
+    if (n <= 0) return NULL;
+    jlong vals[RG_LINE_DISPATCH_STRIDE];
+    for (int32_t i = 0; i < n; i++) vals[i] = (jlong)raw[i];
+    jlongArray result = (*env)->NewLongArray(env, (jsize)n);
+    if (result != NULL) (*env)->SetLongArrayRegion(env, result, 0, (jsize)n, vals);
+    return result;
+}
+
+static jint line_set_operating(JNIEnv *env, jclass type, jlong world, jint line_index, jboolean operating) {
+    (void)env; (void)type;
+    return rg_world_line_set_operating(world_of(world), line_index, operating ? 1 : 0);
+}
+
+static jlongArray line_add_train(JNIEnv *env, jclass type, jlong world, jint line_index) {
+    (void)type;
+    int64_t cost = 0;
+    int32_t status = rg_world_line_add_train(world_of(world), line_index, &cost);
+    jlong out[2] = {(jlong)status, (jlong)cost};
+    jlongArray result = (*env)->NewLongArray(env, 2);
+    if (result != NULL) (*env)->SetLongArrayRegion(env, result, 0, 2, out);
+    return result;
+}
+
+static jlongArray line_remove_train(JNIEnv *env, jclass type, jlong world, jint line_index) {
+    (void)type;
+    int64_t refund = 0;
+    int32_t status = rg_world_line_remove_train(world_of(world), line_index, &refund);
+    jlong out[2] = {(jlong)status, (jlong)refund};
+    jlongArray result = (*env)->NewLongArray(env, 2);
+    if (result != NULL) (*env)->SetLongArrayRegion(env, result, 0, 2, out);
+    return result;
+}
+
+static jint line_set_headway(JNIEnv *env, jclass type, jlong world, jint line_index, jint headway_minutes) {
+    (void)env; (void)type;
+    return rg_world_line_set_headway(world_of(world), line_index, headway_minutes);
+}
+
 static const JNINativeMethod methods[] = {
     {"load", "([B)J", (void *)load},
     {"free", "(J)V", (void *)release},
@@ -342,6 +465,16 @@ static const JNINativeMethod methods[] = {
     {"stationDetail", "(JI[J[F)Z", (void *)station_detail},
     {"stationLines", "(JI)[I", (void *)station_lines},
     {"stationArrivals", "(JII)[J", (void *)station_arrivals},
+    {"saveWorld", "(J)[B", (void *)save_world},
+    {"createTaiwanNewWorld", "(Z)J", (void *)create_taiwan_new_world},
+    {"catalogCount", "(J)I", (void *)catalog_count},
+    {"catalogInfo", "(JI[J)[B", (void *)catalog_info},
+    {"buyLine", "(JLjava/lang/String;)[J", (void *)buy_line},
+    {"lineDispatchInfo", "(JI)[J", (void *)line_dispatch_info},
+    {"lineSetOperating", "(JIZ)I", (void *)line_set_operating},
+    {"lineAddTrain", "(JI)[J", (void *)line_add_train},
+    {"lineRemoveTrain", "(JI)[J", (void *)line_remove_train},
+    {"lineSetHeadway", "(JII)I", (void *)line_set_headway},
 };
 
 JNIEXPORT jint JNI_OnLoad(JavaVM *vm, void *reserved) {

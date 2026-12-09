@@ -1,0 +1,1390 @@
+package io.github.a91453.railwaygame.ui.panels
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.os.ConfigurationCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.a91453.railwaygame.BuildCatalogFilter
+import io.github.a91453.railwaygame.BuyableLineSummary
+import io.github.a91453.railwaygame.FeedbackKind
+import io.github.a91453.railwaygame.FeedbackTone
+import io.github.a91453.railwaygame.InteractiveActionFeedback
+import io.github.a91453.railwaygame.LineDispatchState
+import io.github.a91453.railwaygame.LineSummary
+import io.github.a91453.railwaygame.PanelHeader
+import io.github.a91453.railwaygame.R
+import io.github.a91453.railwaygame.RenderTier3D
+import io.github.a91453.railwaygame.SaveSlotSummary
+import io.github.a91453.railwaygame.ThemePreference
+import io.github.a91453.railwaygame.WorldEconomySummary
+import io.github.a91453.railwaygame.canAddTrainToLine
+import io.github.a91453.railwaygame.canPurchaseCatalogLine
+import io.github.a91453.railwaygame.canRemoveTrainFromLine
+import io.github.a91453.railwaygame.filterCatalogLines
+import io.github.a91453.railwaygame.formatCompactMoney
+import io.github.a91453.railwaygame.formatSaveTimestamp
+import io.github.a91453.railwaygame.formatTrackLengthKm
+import io.github.a91453.railwaygame.sortSaveSlots
+import io.github.a91453.railwaygame.stepHeadwayMinutes
+import io.github.a91453.railwaygame.ui.components.AlongActionButton
+import io.github.a91453.railwaygame.ui.components.AlongGlyph
+import io.github.a91453.railwaygame.ui.components.AlongGlyphIcon
+import io.github.a91453.railwaygame.ui.components.AlongLineBadge
+import io.github.a91453.railwaygame.ui.components.AlongStatusBadge
+import io.github.a91453.railwaygame.ui.components.AlongUnderlineTabs
+import io.github.a91453.railwaygame.ui.components.CtaStyle
+import io.github.a91453.railwaygame.ui.components.StatusTone
+import io.github.a91453.railwaygame.ui.components.alongPointerHover
+import io.github.a91453.railwaygame.ui.theme.AlongTheme
+import kotlinx.coroutines.flow.StateFlow
+import java.util.Locale
+
+private val BUILD_FEEDBACK_KINDS = setOf(
+    FeedbackKind.LINE_BUILT,
+    FeedbackKind.LINE_ALREADY_OWNED,
+    FeedbackKind.LINE_INSUFFICIENT_FUNDS,
+    FeedbackKind.LINE_BUILD_FAILED,
+)
+
+private val DISPATCH_FEEDBACK_KINDS = setOf(
+    FeedbackKind.DISPATCH_RESUMED,
+    FeedbackKind.DISPATCH_SUSPENDED,
+    FeedbackKind.DISPATCH_TRAIN_ADDED,
+    FeedbackKind.DISPATCH_TRAIN_REMOVED,
+    FeedbackKind.DISPATCH_HEADWAY_UPDATED,
+    FeedbackKind.DISPATCH_INSUFFICIENT_FUNDS,
+    FeedbackKind.DISPATCH_FAILED,
+)
+
+private val SAVE_FEEDBACK_KINDS = setOf(
+    FeedbackKind.SAVE_CREATED,
+    FeedbackKind.SAVE_LOADED,
+    FeedbackKind.SAVE_DELETED,
+    FeedbackKind.SAVE_FAILED,
+    FeedbackKind.NEW_GAME_STARTED,
+)
+
+@Composable
+private fun rememberPanelLocale(): Locale {
+    val configuration = LocalConfiguration.current
+    return ConfigurationCompat.getLocales(configuration).get(0) ?: Locale.getDefault()
+}
+
+@Composable
+private fun localizedCatalogLineName(line: BuyableLineSummary): String = when (line.key) {
+    "tymc:A" -> stringResource(R.string.catalog_line_tymc_a)
+    "trtc:BL" -> stringResource(R.string.catalog_line_trtc_bl)
+    "trtc:R" -> stringResource(R.string.catalog_line_trtc_r)
+    "trtc:G" -> stringResource(R.string.catalog_line_trtc_g)
+    "trtc:BR" -> stringResource(R.string.catalog_line_trtc_br)
+    "trtc:Y" -> stringResource(R.string.catalog_line_trtc_y)
+    "ntdlrt:V" -> stringResource(R.string.catalog_line_ntdlrt_v)
+    "ntalrt:K" -> stringResource(R.string.catalog_line_ntalrt_k)
+    "sanying:LB" -> stringResource(R.string.catalog_line_sanying_lb)
+    else -> line.defaultName
+}
+
+@Composable
+private fun formatFeedbackMessage(feedback: InteractiveActionFeedback, locale: Locale): String = when (feedback.kind) {
+    FeedbackKind.LINE_BUILT -> stringResource(
+        R.string.feedback_line_built_fmt,
+        feedback.subject,
+        formatCompactMoney(feedback.amountCents, locale),
+    )
+    FeedbackKind.LINE_ALREADY_OWNED -> stringResource(R.string.feedback_line_already_owned_fmt, feedback.subject)
+    FeedbackKind.LINE_INSUFFICIENT_FUNDS -> stringResource(R.string.feedback_line_insufficient_fmt, feedback.subject)
+    FeedbackKind.LINE_BUILD_FAILED -> stringResource(R.string.feedback_line_build_failed_fmt, feedback.subject)
+    FeedbackKind.DISPATCH_RESUMED -> stringResource(R.string.feedback_dispatch_resumed_fmt, feedback.subject)
+    FeedbackKind.DISPATCH_SUSPENDED -> stringResource(R.string.feedback_dispatch_suspended_fmt, feedback.subject)
+    FeedbackKind.DISPATCH_TRAIN_ADDED -> stringResource(
+        R.string.feedback_train_added_fmt,
+        feedback.subject,
+        formatCompactMoney(feedback.amountCents, locale),
+    )
+    FeedbackKind.DISPATCH_TRAIN_REMOVED -> stringResource(
+        R.string.feedback_train_removed_fmt,
+        feedback.subject,
+        formatCompactMoney(feedback.amountCents, locale),
+    )
+    FeedbackKind.DISPATCH_HEADWAY_UPDATED -> stringResource(
+        R.string.feedback_headway_updated_fmt,
+        feedback.subject,
+        feedback.numericValue,
+    )
+    FeedbackKind.DISPATCH_INSUFFICIENT_FUNDS -> stringResource(R.string.feedback_dispatch_insufficient_fmt, feedback.subject)
+    FeedbackKind.DISPATCH_FAILED -> stringResource(R.string.feedback_dispatch_failed_fmt, feedback.subject)
+    FeedbackKind.SAVE_CREATED -> stringResource(R.string.feedback_save_created_fmt, feedback.subject)
+    FeedbackKind.SAVE_LOADED -> stringResource(R.string.feedback_save_loaded_fmt, feedback.subject)
+    FeedbackKind.SAVE_DELETED -> stringResource(R.string.feedback_save_deleted_fmt, feedback.subject)
+    FeedbackKind.SAVE_FAILED -> stringResource(R.string.feedback_save_failed_fmt, feedback.subject)
+    FeedbackKind.NEW_GAME_STARTED -> stringResource(R.string.feedback_new_game_started_fmt, feedback.subject)
+}
+
+@Composable
+internal fun ActionFeedbackBanner(
+    feedback: InteractiveActionFeedback?,
+    allowedKinds: Set<FeedbackKind>,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val active = feedback?.takeIf { it.kind in allowedKinds } ?: return
+    val c = AlongTheme.colors
+    val locale = rememberPanelLocale()
+    val (fg, bg) = when (active.tone) {
+        FeedbackTone.SUCCESS -> c.statusGreen to c.statusGreenBg
+        FeedbackTone.WARNING -> c.statusOrange to c.statusOrangeBg
+        FeedbackTone.ERROR -> c.statusRed to c.statusRedBg
+    }
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(10.dp),
+        color = bg,
+        border = BorderStroke(1.dp, fg.copy(alpha = 0.45f)),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = formatFeedbackMessage(active, locale),
+                color = fg,
+                style = AlongTheme.typography.chipLabel.copy(fontWeight = FontWeight.SemiBold),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).padding(end = 6.dp),
+            )
+            Box(
+                modifier = Modifier
+                    .size(22.dp)
+                    .clip(CircleShape)
+                    .clickable(onClick = onDismiss),
+                contentAlignment = Alignment.Center,
+            ) {
+                AlongGlyphIcon(glyph = AlongGlyph.Close, tint = fg, size = 11.dp)
+            }
+        }
+    }
+}
+
+/**
+ * Interactive Build / Expand Network panel (Decision 1253): lists real Taipei–Taoyuan
+ * corridors from `GameCoreC`, shows treasury & daily net banner, filter chips, and
+ * gold primary CTAs that construct track, stations, and live trains atomically.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun BuildPanelLeaf(
+    economyFlow: StateFlow<WorldEconomySummary?>,
+    buyableLinesFlow: StateFlow<List<BuyableLineSummary>>,
+    linesFlow: StateFlow<List<LineSummary>>,
+    feedbackFlow: StateFlow<InteractiveActionFeedback?>,
+    onBuyLine: (key: String, displayName: String) -> Unit,
+    onOpenOwnedLine: (Int) -> Unit,
+    onDismissFeedback: () -> Unit,
+    onClose: () -> Unit,
+) {
+    val economy by economyFlow.collectAsStateWithLifecycle()
+    val catalog by buyableLinesFlow.collectAsStateWithLifecycle()
+    val activeLines by linesFlow.collectAsStateWithLifecycle()
+    val feedback by feedbackFlow.collectAsStateWithLifecycle()
+    val c = AlongTheme.colors
+    val locale = rememberPanelLocale()
+    var filter by remember { mutableStateOf(BuildCatalogFilter.ALL) }
+
+    val filtered = remember(catalog, filter) { filterCatalogLines(catalog, filter) }
+    val ownedCount = remember(catalog) { catalog.count { it.isOwned } }
+    val availableCount = catalog.size - ownedCount
+    val balanceCents = economy?.balanceCents ?: 0L
+    val unlimitedFunds = economy?.unlimitedFunds == true
+
+    Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        PanelHeader(
+            glyph = AlongGlyph.Build,
+            title = stringResource(R.string.panel_build_title),
+            subtitle = stringResource(R.string.panel_build_subtitle),
+            onClose = onClose,
+        )
+
+        // Treasury + Net Cashflow banner
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(10.dp),
+            color = c.surfaceInset,
+            border = BorderStroke(1.dp, c.divider),
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val cashStr = if (unlimitedFunds) {
+                    stringResource(R.string.finance_unlimited_funds)
+                } else {
+                    formatCompactMoney(balanceCents, locale)
+                }
+                val netStr = formatCompactMoney(economy?.todayNetCents ?: 0L, locale, signed = true)
+                Text(
+                    text = stringResource(R.string.build_cash_banner_fmt, cashStr, netStr),
+                    color = if (unlimitedFunds || balanceCents >= 0L) c.statusGreen else c.statusRed,
+                    style = AlongTheme.typography.chipLabel.copy(fontWeight = FontWeight.Bold),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f).padding(end = 8.dp),
+                )
+                Text(
+                    text = "$ownedCount/${catalog.size}",
+                    color = c.accentTeal,
+                    style = AlongTheme.typography.chipLabel.copy(fontWeight = FontWeight.Bold),
+                    maxLines = 1,
+                    softWrap = false,
+                )
+            }
+        }
+
+        ActionFeedbackBanner(
+            feedback = feedback,
+            allowedKinds = BUILD_FEEDBACK_KINDS,
+            onDismiss = onDismissFeedback,
+        )
+
+        // Filter chips (horizontally scrollable so narrow cards never clip)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            InteractiveFilterChip(
+                label = "${stringResource(R.string.build_filter_all)} (${catalog.size})",
+                selected = filter == BuildCatalogFilter.ALL,
+                onClick = { filter = BuildCatalogFilter.ALL },
+            )
+            InteractiveFilterChip(
+                label = "${stringResource(R.string.build_filter_available)} ($availableCount)",
+                selected = filter == BuildCatalogFilter.AVAILABLE,
+                onClick = { filter = BuildCatalogFilter.AVAILABLE },
+            )
+            InteractiveFilterChip(
+                label = "${stringResource(R.string.build_filter_owned)} ($ownedCount)",
+                selected = filter == BuildCatalogFilter.OWNED,
+                onClick = { filter = BuildCatalogFilter.OWNED },
+            )
+        }
+
+        if (filtered.isEmpty()) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(10.dp),
+                color = c.surfaceInset,
+                border = BorderStroke(1.dp, c.divider),
+            ) {
+                Text(
+                    text = stringResource(R.string.build_empty_state),
+                    color = c.textTertiary,
+                    style = AlongTheme.typography.microLabel,
+                    modifier = Modifier.padding(10.dp),
+                )
+            }
+            return
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            filtered.forEach { item ->
+                val accent = if (item.colorRgb >= 0) Color(0xFF000000L or item.colorRgb.toLong()) else c.accentTeal
+                val displayName = localizedCatalogLineName(item)
+                val affordable = canPurchaseCatalogLine(item, balanceCents, unlimitedFunds)
+                val costFormatted = formatCompactMoney(item.costCents, locale)
+                val matchingLineIndex = remember(activeLines, item.code, item.defaultName) {
+                    activeLines.firstOrNull { line ->
+                        line.code.equals(item.code, ignoreCase = true) ||
+                            line.name.contains(item.defaultName, ignoreCase = true)
+                    }?.index
+                }
+
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    color = c.surfaceInset,
+                    border = BorderStroke(1.dp, if (item.isOwned) accent.copy(alpha = 0.50f) else c.divider),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(7.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Row(
+                                modifier = Modifier.weight(1f).padding(end = 6.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                AlongLineBadge(code = item.code, color = accent)
+                                Text(
+                                    text = displayName,
+                                    color = c.textPrimary,
+                                    style = AlongTheme.typography.cardTitle.copy(fontWeight = FontWeight.Bold),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            if (item.isOwned) {
+                                AlongStatusBadge(
+                                    text = stringResource(R.string.build_owned_badge),
+                                    tone = StatusTone.ON_TIME,
+                                )
+                            }
+                        }
+
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            CompactTagPill(
+                                text = stringResource(
+                                    if (item.isLightRail) R.string.build_tag_light_rail else R.string.build_tag_metro,
+                                ),
+                                color = accent,
+                            )
+                            if (item.isElevated) {
+                                CompactTagPill(
+                                    text = stringResource(R.string.build_tag_elevated),
+                                    color = c.accentTeal,
+                                )
+                            }
+                            if (item.isUnderground) {
+                                CompactTagPill(
+                                    text = stringResource(R.string.build_tag_underground),
+                                    color = c.textSecondary,
+                                )
+                            }
+                        }
+
+                        Text(
+                            text = stringResource(
+                                R.string.build_specs_fmt,
+                                item.stationCount,
+                                formatTrackLengthKm(item.trackLengthMetres, locale),
+                                item.initialTrains,
+                                item.carsPerTrain,
+                                item.defaultHeadwayMinutes,
+                            ),
+                            color = c.textSecondary,
+                            style = AlongTheme.typography.microLabel,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+
+                        if (item.isOwned) {
+                            if (matchingLineIndex != null) {
+                                AlongActionButton(
+                                    text = stringResource(R.string.build_inspect_line_action),
+                                    style = CtaStyle.SECONDARY,
+                                    leadingGlyph = AlongGlyph.Lines,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    onClick = { onOpenOwnedLine(matchingLineIndex) },
+                                )
+                            }
+                        } else {
+                            AlongActionButton(
+                                text = if (affordable) {
+                                    stringResource(R.string.build_buy_cta_fmt, costFormatted)
+                                } else {
+                                    stringResource(R.string.build_insufficient_cta_fmt, costFormatted)
+                                },
+                                style = CtaStyle.GOLD,
+                                leadingGlyph = AlongGlyph.Build,
+                                enabled = affordable,
+                                modifier = Modifier.fillMaxWidth(),
+                                onClick = { onBuyLine(item.key, displayName) },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Live interactive dispatch & fleet controls embedded inside the `LINES` detail panel.
+ * Bound strictly to real `GameWorld` mutators via `GameCoreC` (Suspend/Resume,
+ * Buy/Remove consist, Target Headway stepper or Real Timetable lock indicator).
+ */
+@Composable
+fun LineDispatchControlCard(
+    dispatchFlow: StateFlow<LineDispatchState?>,
+    feedbackFlow: StateFlow<InteractiveActionFeedback?>,
+    onSetOperating: (Boolean) -> Unit,
+    onAddTrain: () -> Unit,
+    onRemoveTrain: () -> Unit,
+    onSetHeadway: (Int) -> Unit,
+    onDismissFeedback: () -> Unit,
+) {
+    val dispatch by dispatchFlow.collectAsStateWithLifecycle()
+    val feedback by feedbackFlow.collectAsStateWithLifecycle()
+    val state = dispatch ?: return
+    val c = AlongTheme.colors
+    val locale = rememberPanelLocale()
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        color = c.surfaceInset,
+        border = BorderStroke(1.dp, c.borderSubtle),
+    ) {
+        Column(
+            modifier = Modifier.padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            // Service operating toggle row
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f).padding(end = 6.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.dispatch_heading),
+                        color = c.textPrimary,
+                        style = AlongTheme.typography.cardTitle.copy(fontSize = 12.sp, fontWeight = FontWeight.Bold),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    AlongStatusBadge(
+                        text = stringResource(
+                            if (state.isOperating) R.string.dispatch_status_operating else R.string.dispatch_status_suspended,
+                        ),
+                        tone = if (state.isOperating) StatusTone.ON_TIME else StatusTone.WARNING,
+                    )
+                }
+
+                val toggleColor = if (state.isOperating) c.statusOrange else c.statusGreen
+                val toggleBg = if (state.isOperating) c.statusOrangeBg else c.statusGreenBg
+                val interactionSource = remember { MutableInteractionSource() }
+                val hovered by interactionSource.collectIsHoveredAsState()
+                val shape = RoundedCornerShape(8.dp)
+                Row(
+                    modifier = Modifier
+                        .clip(shape)
+                        .background(toggleBg, shape)
+                        .border(if (hovered) 1.5.dp else 1.dp, toggleColor.copy(alpha = 0.65f), shape)
+                        .alongPointerHover(interactionSource)
+                        .clickable(interactionSource = interactionSource, indication = null) {
+                            onSetOperating(!state.isOperating)
+                        }
+                        .padding(horizontal = 9.dp, vertical = 5.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    AlongGlyphIcon(
+                        glyph = if (state.isOperating) AlongGlyph.Pause else AlongGlyph.Play,
+                        tint = toggleColor,
+                        size = 11.dp,
+                    )
+                    Text(
+                        text = stringResource(
+                            if (state.isOperating) R.string.dispatch_action_suspend else R.string.dispatch_action_resume,
+                        ),
+                        color = toggleColor,
+                        style = AlongTheme.typography.chipLabel.copy(fontWeight = FontWeight.Bold),
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
+            }
+
+            ActionFeedbackBanner(
+                feedback = feedback,
+                allowedKinds = DISPATCH_FEEDBACK_KINDS,
+                onDismiss = onDismissFeedback,
+            )
+
+            Box(Modifier.fillMaxWidth().height(1.dp).background(c.divider))
+
+            // Fleet add / remove row
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.dispatch_fleet_label),
+                    color = c.textSecondary,
+                    style = AlongTheme.typography.microLabel,
+                    maxLines = 1,
+                )
+                Text(
+                    text = stringResource(R.string.dispatch_fleet_count_fmt, state.assignedTrainCount),
+                    color = c.textPrimary,
+                    style = AlongTheme.typography.chipLabel.copy(fontWeight = FontWeight.Bold),
+                    maxLines = 1,
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                val canRemove = canRemoveTrainFromLine(state)
+                val canAdd = canAddTrainToLine(state)
+                AlongActionButton(
+                    text = stringResource(R.string.dispatch_remove_train),
+                    style = CtaStyle.SECONDARY,
+                    enabled = canRemove,
+                    modifier = Modifier.weight(0.95f),
+                    onClick = onRemoveTrain,
+                )
+                AlongActionButton(
+                    text = stringResource(
+                        R.string.dispatch_add_train_fmt,
+                        formatCompactMoney(state.addTrainCostCents, locale),
+                    ),
+                    style = CtaStyle.GOLD,
+                    enabled = canAdd,
+                    modifier = Modifier.weight(1.35f),
+                    onClick = onAddTrain,
+                )
+            }
+
+            Box(Modifier.fillMaxWidth().height(1.dp).background(c.divider))
+
+            // Headway stepper (headway lines) or authentic timetable lock indicator
+            if (state.canAdjustHeadway) {
+                val minusTarget = stepHeadwayMinutes(
+                    state.targetHeadwayMinutes,
+                    deltaMinutes = -1,
+                    minMinutes = state.minHeadwayMinutes,
+                    maxMinutes = state.maxHeadwayMinutes,
+                )
+                val plusTarget = stepHeadwayMinutes(
+                    state.targetHeadwayMinutes,
+                    deltaMinutes = +1,
+                    minMinutes = state.minHeadwayMinutes,
+                    maxMinutes = state.maxHeadwayMinutes,
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(R.string.dispatch_headway_label),
+                        color = c.textSecondary,
+                        style = AlongTheme.typography.microLabel,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f).padding(end = 6.dp),
+                    )
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        StepperButton(
+                            label = "−",
+                            enabled = state.targetHeadwayMinutes > state.minHeadwayMinutes,
+                            onClick = { onSetHeadway(minusTarget) },
+                        )
+                        Text(
+                            text = stringResource(R.string.dispatch_headway_value_fmt, state.targetHeadwayMinutes),
+                            color = c.accentTeal,
+                            style = AlongTheme.typography.chipLabel.copy(fontWeight = FontWeight.Bold),
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                        StepperButton(
+                            label = "+",
+                            enabled = state.targetHeadwayMinutes < state.maxHeadwayMinutes,
+                            onClick = { onSetHeadway(plusTarget) },
+                        )
+                    }
+                }
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.dispatch_headway_label),
+                            color = c.textSecondary,
+                            style = AlongTheme.typography.microLabel,
+                            maxLines = 1,
+                        )
+                        CompactTagPill(
+                            text = stringResource(R.string.dispatch_timetable_locked),
+                            color = c.accentTeal,
+                        )
+                    }
+                    Text(
+                        text = stringResource(R.string.dispatch_timetable_hint),
+                        color = c.textTertiary,
+                        style = AlongTheme.typography.microLabel,
+                        maxLines = 2,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Unified Settings, 3D Tier, Save Slots & New Game panel (Decision 1253).
+ * Uses two clean underline tabs (`Display` | `Saves & Game`) so all controls stay
+ * scannable inside tablet floating cards and portrait bottom sheets.
+ */
+@Composable
+fun SettingsSavesPanelContent(
+    themePreference: ThemePreference,
+    renderTier: RenderTier3D,
+    showDevTelemetry: Boolean,
+    legacy2DEnabled: Boolean,
+    showKeyboardHints: Boolean,
+    saveSlotsFlow: StateFlow<List<SaveSlotSummary>>,
+    feedbackFlow: StateFlow<InteractiveActionFeedback?>,
+    initialTab: Int = 0,
+    currentDayProvider: () -> Int = { 1 },
+    onThemePreferenceChange: (ThemePreference) -> Unit,
+    onRenderTierChange: (RenderTier3D) -> Unit,
+    onShowDevTelemetryChange: (Boolean) -> Unit,
+    onLegacy2DChange: (Boolean) -> Unit,
+    onSaveCurrentGame: (slotName: String, isAutosave: Boolean) -> Unit,
+    onLoadSaveSlot: (SaveSlotSummary) -> Unit,
+    onDeleteSaveSlot: (SaveSlotSummary) -> Unit,
+    onStartFreshDemo: (label: String) -> Unit,
+    onStartTaiwanNewGame: (label: String) -> Unit,
+    onDismissFeedback: () -> Unit,
+    onClose: () -> Unit,
+) {
+    val c = AlongTheme.colors
+    val locale = rememberPanelLocale()
+    val saveSlots by saveSlotsFlow.collectAsStateWithLifecycle()
+    val feedback by feedbackFlow.collectAsStateWithLifecycle()
+    var selectedTab by remember(initialTab) { mutableIntStateOf(initialTab.coerceIn(0, 1)) }
+    var pendingDeleteId by remember { mutableStateOf<String?>(null) }
+
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        PanelHeader(
+            glyph = AlongGlyph.Settings,
+            title = stringResource(R.string.panel_settings_title),
+            subtitle = stringResource(R.string.panel_settings_subtitle),
+            onClose = onClose,
+        )
+
+        AlongUnderlineTabs(
+            tabs = listOf(
+                stringResource(R.string.settings_tab_display),
+                stringResource(R.string.settings_tab_saves),
+            ),
+            selectedIndex = selectedTab,
+            onSelect = { selectedTab = it },
+        )
+
+        if (selectedTab == 0) {
+            Text(
+                text = stringResource(R.string.settings_theme_heading),
+                color = c.textSecondary,
+                style = AlongTheme.typography.cardTitle.copy(fontSize = 12.sp),
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                ThemeSwatchTile(
+                    title = stringResource(R.string.theme_system),
+                    subtitle = stringResource(R.string.theme_system_sub),
+                    swatchBg = Color(0xFFEEF1F6),
+                    swatchSplitRight = Color(0xFF111F2C),
+                    swatchAccent = Color(0xFF0D766A),
+                    selected = themePreference == ThemePreference.SYSTEM,
+                    onClick = { onThemePreferenceChange(ThemePreference.SYSTEM) },
+                    modifier = Modifier.weight(1f),
+                )
+                ThemeSwatchTile(
+                    title = stringResource(R.string.theme_light),
+                    subtitle = stringResource(R.string.theme_light_sub),
+                    swatchBg = Color(0xFFEEF1F6),
+                    swatchSplitRight = null,
+                    swatchAccent = Color(0xFF0D766A),
+                    selected = themePreference == ThemePreference.LIGHT,
+                    onClick = { onThemePreferenceChange(ThemePreference.LIGHT) },
+                    modifier = Modifier.weight(1f),
+                )
+                ThemeSwatchTile(
+                    title = stringResource(R.string.theme_dark),
+                    subtitle = stringResource(R.string.theme_dark_sub),
+                    swatchBg = Color(0xFF111F2C),
+                    swatchSplitRight = null,
+                    swatchAccent = Color(0xFF38C6B4),
+                    selected = themePreference == ThemePreference.DARK,
+                    onClick = { onThemePreferenceChange(ThemePreference.DARK) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+
+            Text(
+                text = stringResource(R.string.settings_render_tier_heading),
+                color = c.textSecondary,
+                style = AlongTheme.typography.cardTitle.copy(fontSize = 12.sp),
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                RenderTierTile(
+                    title = stringResource(R.string.tier_auto),
+                    subtitle = stringResource(R.string.tier_auto_sub),
+                    selected = renderTier == RenderTier3D.AUTO,
+                    onClick = { onRenderTierChange(RenderTier3D.AUTO) },
+                    modifier = Modifier.weight(1f),
+                )
+                RenderTierTile(
+                    title = stringResource(R.string.tier_balanced),
+                    subtitle = stringResource(R.string.tier_balanced_sub),
+                    selected = renderTier == RenderTier3D.BALANCED,
+                    onClick = { onRenderTierChange(RenderTier3D.BALANCED) },
+                    modifier = Modifier.weight(1f),
+                )
+                RenderTierTile(
+                    title = stringResource(R.string.tier_low_power),
+                    subtitle = stringResource(R.string.tier_low_power_sub),
+                    selected = renderTier == RenderTier3D.LOW_POWER,
+                    onClick = { onRenderTierChange(RenderTier3D.LOW_POWER) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(c.surfaceInset, RoundedCornerShape(12.dp))
+                    .border(1.dp, c.divider, RoundedCornerShape(12.dp))
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                InteractiveSwitchRow(
+                    title = stringResource(R.string.setting_telemetry_title),
+                    subtitle = stringResource(R.string.setting_telemetry_sub),
+                    pillText = if (showDevTelemetry) stringResource(R.string.toggle_on) else stringResource(R.string.toggle_off),
+                    isOn = showDevTelemetry,
+                    onToggle = { onShowDevTelemetryChange(!showDevTelemetry) },
+                )
+                Box(Modifier.fillMaxWidth().height(1.dp).background(c.divider))
+                InteractiveSwitchRow(
+                    title = stringResource(R.string.setting_legacy_2d_title),
+                    subtitle = stringResource(R.string.setting_legacy_2d_sub),
+                    pillText = if (legacy2DEnabled) stringResource(R.string.mode_2d) else stringResource(R.string.mode_3d),
+                    isOn = legacy2DEnabled,
+                    onToggle = { onLegacy2DChange(!legacy2DEnabled) },
+                )
+            }
+
+            if (showKeyboardHints) {
+                Text(
+                    text = stringResource(R.string.input_shortcuts_hint),
+                    color = c.textTertiary,
+                    style = AlongTheme.typography.microLabel,
+                )
+            }
+        } else {
+            ActionFeedbackBanner(
+                feedback = feedback,
+                allowedKinds = SAVE_FEEDBACK_KINDS,
+                onDismiss = onDismissFeedback,
+            )
+
+            val context = LocalContext.current
+            val autosaveLabel = stringResource(R.string.saves_autosave_label)
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                AlongActionButton(
+                    text = stringResource(R.string.saves_save_current_action),
+                    style = CtaStyle.GOLD,
+                    leadingGlyph = AlongGlyph.Check,
+                    modifier = Modifier.weight(1.25f),
+                    onClick = {
+                        val liveDay = currentDayProvider().coerceAtLeast(1)
+                        val resolvedName = context.getString(R.string.saves_default_slot_name_fmt, liveDay)
+                        onSaveCurrentGame(resolvedName, false)
+                    },
+                )
+                AlongActionButton(
+                    text = stringResource(R.string.saves_autosave_action),
+                    style = CtaStyle.SECONDARY,
+                    leadingGlyph = AlongGlyph.Timetable,
+                    modifier = Modifier.weight(1f),
+                    onClick = { onSaveCurrentGame(autosaveLabel, true) },
+                )
+            }
+
+            Text(
+                text = stringResource(R.string.saves_section_heading),
+                color = c.textSecondary,
+                style = AlongTheme.typography.cardTitle.copy(fontSize = 12.sp),
+            )
+            val orderedSlots = remember(saveSlots) { sortSaveSlots(saveSlots) }
+            if (orderedSlots.isEmpty()) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(10.dp),
+                    color = c.surfaceInset,
+                    border = BorderStroke(1.dp, c.divider),
+                ) {
+                    Text(
+                        text = stringResource(R.string.saves_empty_state),
+                        color = c.textTertiary,
+                        style = AlongTheme.typography.microLabel,
+                        modifier = Modifier.padding(10.dp),
+                    )
+                }
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    orderedSlots.forEach { slot ->
+                        val isConfirmingDelete = pendingDeleteId == slot.id
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(10.dp),
+                            color = c.surfaceInset,
+                            border = BorderStroke(1.dp, c.divider),
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(9.dp),
+                                verticalArrangement = Arrangement.spacedBy(5.dp),
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.weight(1f).padding(end = 6.dp),
+                                    ) {
+                                        Text(
+                                            text = slot.name,
+                                            color = c.textPrimary,
+                                            style = AlongTheme.typography.cardTitle.copy(fontSize = 13.sp, fontWeight = FontWeight.Bold),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f, fill = false),
+                                        )
+                                        if (slot.isAutosave && !slot.name.equals(autosaveLabel, ignoreCase = true)) {
+                                            CompactTagPill(
+                                                text = autosaveLabel,
+                                                color = c.accentTeal,
+                                            )
+                                        }
+                                    }
+                                    Text(
+                                        text = formatSaveTimestamp(slot.savedAtEpochMillis, locale),
+                                        color = c.textTertiary,
+                                        style = AlongTheme.typography.microLabel,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                    )
+                                }
+
+                                Text(
+                                    text = stringResource(
+                                        R.string.saves_slot_meta_fmt,
+                                        slot.dayNumber,
+                                        formatCompactMoney(slot.balanceCents, locale),
+                                        slot.lineCount,
+                                        slot.stationCount,
+                                    ),
+                                    color = c.textSecondary,
+                                    style = AlongTheme.typography.microLabel,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    CompactActionPill(
+                                        label = stringResource(R.string.saves_load_action),
+                                        accent = c.accentTeal,
+                                        bg = c.accentTeal.copy(alpha = 0.14f),
+                                        onClick = {
+                                            pendingDeleteId = null
+                                            onLoadSaveSlot(slot)
+                                        },
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    CompactActionPill(
+                                        label = stringResource(
+                                            if (isConfirmingDelete) R.string.saves_delete_confirm else R.string.saves_delete_action,
+                                        ),
+                                        accent = if (isConfirmingDelete) c.statusRed else c.textSecondary,
+                                        bg = if (isConfirmingDelete) c.statusRedBg else c.surfaceCard,
+                                        onClick = {
+                                            if (isConfirmingDelete) {
+                                                pendingDeleteId = null
+                                                onDeleteSaveSlot(slot)
+                                            } else {
+                                                pendingDeleteId = slot.id
+                                            }
+                                        },
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Text(
+                text = stringResource(R.string.new_game_heading),
+                color = c.textSecondary,
+                style = AlongTheme.typography.cardTitle.copy(fontSize = 12.sp),
+            )
+            val demoTitle = stringResource(R.string.new_game_demo_title)
+            val taiwanTitle = stringResource(R.string.new_game_taiwan_title)
+            NewGameLauncherRow(
+                title = demoTitle,
+                subtitle = stringResource(R.string.new_game_demo_sub),
+                actionLabel = stringResource(R.string.new_game_start_action),
+                onStart = { onStartFreshDemo(demoTitle) },
+            )
+            NewGameLauncherRow(
+                title = taiwanTitle,
+                subtitle = stringResource(R.string.new_game_taiwan_sub),
+                actionLabel = stringResource(R.string.new_game_start_action),
+                onStart = { onStartTaiwanNewGame(taiwanTitle) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun InteractiveFilterChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val c = AlongTheme.colors
+    val shape = RoundedCornerShape(8.dp)
+    Box(
+        modifier = Modifier
+            .clip(shape)
+            .background(if (selected) c.accentTeal else c.surfaceInset, shape)
+            .border(1.dp, if (selected) c.accentTeal else c.divider, shape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 5.dp),
+    ) {
+        Text(
+            text = label,
+            color = if (selected) c.onAccentTeal else c.textSecondary,
+            style = AlongTheme.typography.chipLabel,
+            maxLines = 1,
+            softWrap = false,
+        )
+    }
+}
+
+@Composable
+private fun CompactTagPill(text: String, color: Color) {
+    val isDark = AlongTheme.colors.isDark
+    val fg = if (isDark) lerp(color, Color.White, 0.42f) else color
+    Box(
+        modifier = Modifier
+            .background(color.copy(alpha = if (isDark) 0.24f else 0.14f), RoundedCornerShape(6.dp))
+            .border(1.dp, fg.copy(alpha = 0.45f), RoundedCornerShape(6.dp))
+            .padding(horizontal = 6.dp, vertical = 2.dp),
+    ) {
+        Text(
+            text = text,
+            color = fg,
+            style = AlongTheme.typography.microLabel.copy(fontWeight = FontWeight.Bold),
+            maxLines = 1,
+            softWrap = false,
+        )
+    }
+}
+
+@Composable
+private fun StepperButton(
+    label: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    val c = AlongTheme.colors
+    val shape = RoundedCornerShape(7.dp)
+    Box(
+        modifier = Modifier
+            .size(28.dp)
+            .clip(shape)
+            .background(if (enabled) c.surfaceCard else c.surfaceChip, shape)
+            .border(1.dp, if (enabled) c.borderStrong else c.divider, shape)
+            .clickable(enabled = enabled, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            color = if (enabled) c.textPrimary else c.textTertiary,
+            style = AlongTheme.typography.cardTitle.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold),
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
+private fun CompactActionPill(
+    label: String,
+    accent: Color,
+    bg: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val shape = RoundedCornerShape(8.dp)
+    val interactionSource = remember { MutableInteractionSource() }
+    val hovered by interactionSource.collectIsHoveredAsState()
+    Box(
+        modifier = modifier
+            .defaultMinSize(minHeight = 32.dp)
+            .clip(shape)
+            .background(bg, shape)
+            .border(if (hovered) 1.5.dp else 1.dp, accent.copy(alpha = 0.65f), shape)
+            .alongPointerHover(interactionSource)
+            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 5.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            color = accent,
+            style = AlongTheme.typography.chipLabel.copy(fontWeight = FontWeight.Bold),
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun NewGameLauncherRow(
+    title: String,
+    subtitle: String,
+    actionLabel: String,
+    onStart: () -> Unit,
+) {
+    val c = AlongTheme.colors
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(10.dp),
+        color = c.surfaceInset,
+        border = BorderStroke(1.dp, c.divider),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(
+                modifier = Modifier.weight(1f).padding(end = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = title,
+                    color = c.textPrimary,
+                    style = AlongTheme.typography.cardTitle.copy(fontSize = 13.sp, fontWeight = FontWeight.Bold),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = subtitle,
+                    color = c.textTertiary,
+                    style = AlongTheme.typography.microLabel,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            CompactActionPill(
+                label = actionLabel,
+                accent = c.accentTeal,
+                bg = c.accentTeal.copy(alpha = 0.14f),
+                onClick = onStart,
+            )
+        }
+    }
+}
+
+@Composable
+private fun RenderTierTile(
+    title: String,
+    subtitle: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val c = AlongTheme.colors
+    val interactionSource = remember { MutableInteractionSource() }
+    val hovered by interactionSource.collectIsHoveredAsState()
+    val shape = RoundedCornerShape(10.dp)
+    Surface(
+        modifier = modifier
+            .clip(shape)
+            .alongPointerHover(interactionSource)
+            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick),
+        shape = shape,
+        color = when {
+            selected -> c.surfaceChip
+            hovered -> c.accentTeal.copy(alpha = 0.08f).compositeOver(c.surfaceInset)
+            else -> c.surfaceInset
+        },
+        border = BorderStroke(
+            if (selected || hovered) 1.5.dp else 1.dp,
+            when {
+                selected -> c.accentTeal
+                hovered -> c.accentTeal.copy(alpha = 0.65f)
+                else -> c.divider
+            },
+        ),
+    ) {
+        Column(
+            modifier = Modifier.padding(8.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = title,
+                    color = if (selected) c.accentTeal else c.textPrimary,
+                    style = AlongTheme.typography.chipLabel.copy(fontWeight = FontWeight.Bold),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                if (selected) {
+                    Box(
+                        modifier = Modifier
+                            .size(14.dp)
+                            .clip(CircleShape)
+                            .background(c.accentTeal, CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        AlongGlyphIcon(glyph = AlongGlyph.Check, tint = c.onAccentTeal, size = 9.dp)
+                    }
+                }
+            }
+            Text(
+                text = subtitle,
+                color = c.textTertiary,
+                style = AlongTheme.typography.microLabel.copy(fontSize = 9.sp, lineHeight = 11.sp),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ThemeSwatchTile(
+    title: String,
+    subtitle: String,
+    swatchBg: Color,
+    swatchSplitRight: Color?,
+    swatchAccent: Color,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val c = AlongTheme.colors
+    val interactionSource = remember { MutableInteractionSource() }
+    val hovered by interactionSource.collectIsHoveredAsState()
+    val shape = RoundedCornerShape(10.dp)
+    Surface(
+        modifier = modifier
+            .clip(shape)
+            .alongPointerHover(interactionSource)
+            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick),
+        shape = shape,
+        color = when {
+            selected -> c.surfaceChip
+            hovered -> c.accentTeal.copy(alpha = 0.08f).compositeOver(c.surfaceInset)
+            else -> c.surfaceInset
+        },
+        border = BorderStroke(
+            if (selected || hovered) 1.5.dp else 1.dp,
+            when {
+                selected -> c.accentTeal
+                hovered -> c.accentTeal.copy(alpha = 0.65f)
+                else -> c.divider
+            },
+        ),
+    ) {
+        Column(
+            modifier = Modifier.padding(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(width = 32.dp, height = 16.dp)
+                        .clip(RoundedCornerShape(4.dp))
+                        .background(swatchBg, RoundedCornerShape(4.dp))
+                        .border(1.dp, c.borderStrong, RoundedCornerShape(4.dp)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (swatchSplitRight != null) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.CenterEnd)
+                                .fillMaxHeight()
+                                .fillMaxWidth(0.5f)
+                                .background(swatchSplitRight),
+                        )
+                    }
+                    Box(Modifier.size(width = 14.dp, height = 4.dp).background(swatchAccent, RoundedCornerShape(2.dp)))
+                }
+                if (selected) {
+                    Box(
+                        modifier = Modifier
+                            .size(14.dp)
+                            .clip(CircleShape)
+                            .background(c.accentTeal, CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        AlongGlyphIcon(glyph = AlongGlyph.Check, tint = c.onAccentTeal, size = 9.dp)
+                    }
+                }
+            }
+            Text(
+                text = title,
+                color = c.textPrimary,
+                style = AlongTheme.typography.chipLabel.copy(fontWeight = FontWeight.Bold),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = subtitle,
+                color = c.textTertiary,
+                style = AlongTheme.typography.microLabel.copy(fontSize = 9.sp, lineHeight = 11.sp),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun InteractiveSwitchRow(
+    title: String,
+    subtitle: String,
+    pillText: String,
+    isOn: Boolean,
+    onToggle: () -> Unit,
+) {
+    val c = AlongTheme.colors
+    val interactionSource = remember { MutableInteractionSource() }
+    val hovered by interactionSource.collectIsHoveredAsState()
+    val shape = RoundedCornerShape(8.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .alongPointerHover(interactionSource)
+            .clickable(interactionSource = interactionSource, indication = null, onClick = onToggle)
+            .padding(vertical = 2.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(end = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = title,
+                color = if (hovered) c.accentTeal else c.textPrimary,
+                style = AlongTheme.typography.cardTitle.copy(fontSize = 12.sp),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = subtitle,
+                color = c.textTertiary,
+                style = AlongTheme.typography.microLabel,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Box(
+            modifier = Modifier
+                .background(if (isOn) c.accentTeal.copy(alpha = 0.20f) else c.surfaceCard, shape)
+                .border(1.dp, if (isOn || hovered) c.accentTeal else c.divider, shape)
+                .padding(horizontal = 9.dp, vertical = 5.dp),
+        ) {
+            Text(
+                text = pillText,
+                color = if (isOn) c.accentTeal else c.textTertiary,
+                style = AlongTheme.typography.chipLabel,
+                maxLines = 1,
+            )
+        }
+    }
+}

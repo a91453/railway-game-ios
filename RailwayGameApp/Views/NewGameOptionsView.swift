@@ -9,13 +9,17 @@ import SwiftUI
 /// the towns beyond the map's edge and buying the map are on; a real-world
 /// map's ground, real or flat (decision 198); the funds, standard or
 /// unlimited (decision 200); and the map's
-/// seed, to share a map. The choices are kept on the device
+/// seed, to share a map; and the game's colours (decision 1261, kept apart
+/// from the game, as in the settings). The choices are kept on the device
 /// (``GameLauncher/newGameOptions``) and used by every new game until
 /// changed; a line at the bottom says what they change.
 struct NewGameOptionsView: View {
     let launcher: GameLauncher
     @Environment(\.dismiss) private var dismiss
     @State private var seedText = ""
+    /// Decision 1261: the game's colours, as in the settings; kept on the
+    /// device, not in the game, and shown at once.
+    @AppStorage(AppearancePreference.key) private var appearance: AppearancePreference = .standard
 
     private var language: DisplayLanguage { launcher.language }
 
@@ -175,18 +179,28 @@ struct NewGameOptionsView: View {
                         "相同的種子會產生相同的城鎮與事件，可以和朋友分享地圖。只能輸入數字，最多 10 位。"
                     ))
                 }
+                // Decision 1261: the same three cards as the settings.
+                Section {
+                    AppearanceChoiceCards(selection: $appearance, language: language, screen: "newGameOptions")
+                } header: {
+                    Text(verbatim: AppearancePreference.settingTitle(in: language))
+                } footer: {
+                    Text(verbatim: AppearancePreference.footer(in: language))
+                }
                 Section {
                     Text(verbatim: launcher.newGameOptions.summary(in: language))
                         .font(.footnote)
                         .accessibilityIdentifier("newGameOptions.summary")
-                    Button {
+                    // Decision 1261: the screen's one main action, in gold.
+                    AlongActionButton(
+                        language.text("Start New Game", "開始新遊戲"),
+                        systemImage: "play.fill",
+                        style: .gold,
+                        expands: true
+                    ) {
                         dismiss()
                         launcher.startNewGame()
-                    } label: {
-                        Text(verbatim: language.text("Start New Game", "開始新遊戲"))
-                            .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent)
                     .accessibilityIdentifier("newGameOptions.start")
                 } header: {
                     Text(verbatim: language.text("What this changes", "這些設定的效果"))

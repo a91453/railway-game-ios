@@ -115,6 +115,8 @@ Light blue	水色
 Light green	薄緑
 Light metro	小型地下鉄
 Light monorail	小型モノレール
+Light or dark with your device.	端末のライト／ダーク設定に合わせて切り替わります。
+Light, like a printed route map.	明るい配色。印刷された路線図のように。
 Line	路線
 Line #{0}	路線 #{0}
 Line & Train	路線・種別
@@ -228,6 +230,7 @@ Market	商店街
 Market square	市場広場
 Mass Rapid Transit (data.gov.tw)	捷運（data.gov.tw）
 Master Lin	林親方
+Match Device	端末に合わせる
 Match map (auto)	マップに合わせる（自動）
 Materials (realistic rules only): towns need them to grow. Outside connections: riders arrive from beyond the map's edge. Transfers (real-world maps): a station within 450 m of a real station gets riders changing from the real trains. Buying the map applies to a blank map; real-world maps decide for themselves.	建材（リアルルールのみ）：町の成長に必要です。地図外との接続：地図の外から旅客が来ます。乗り換え（実在の地図）：実在の駅から450 m以内の駅に、実在の列車から乗り換える旅客が来ます。地図の購入は白紙の地図に適用され、実在の地図は独自に決まります。
 Mayor Chen	陳町長
@@ -424,6 +427,7 @@ Next: {0} · {1}/{2}	次：{0} · {1}／{2}
 Next: {0}, due {1}	次は{0}、{1}着
 Ngong Ping Cable Car	昂坪ロープウェイ
 Night	夜間
+Night Control Room	ナイト指令室
 Night High-Contrast	夜間ハイコントラスト
 Night market	夜市
 Nippo Line	日豊本線
@@ -693,6 +697,7 @@ On this device only	この端末のみ
 On this line, about {0} riders a day pay this train's fixed cost (its trips cost more).	この路線では、1日約{0}人の運賃でこの列車の固定費をまかなえます（走行費は別）。
 On time	定刻率
 On time {0}: {1} of {2} trips over {3} min late	定時率{0}：{2}便中{1}便が{3}分超の遅れ
+On time, 7 days	7日間の定時率
 On time, last {0} days: {1} (Taiwan Railway, past year: {2})	直近{0}日の定時率：{1}（台鉄の過去1年：{2}）
 On to Hsinchu! This is as far as the Qing railway reached, as in 1893.	新竹まで開通！清代の鉄道はここまででした。1893年と同じです。
 On track {0}, before the hall	館前の{0}番展示線
@@ -767,6 +772,7 @@ Orange	オレンジ
 Ordinary track	普通の線路
 Original 3/4 white-key motifs you can preview, share, or customize in Compose.	試聴・共有コードのコピー・作曲でのアレンジがそのままできる3/4拍子の白鍵オリジナル旋律です。
 Original Presets	オリジナルプリセット
+Osaka Metro’s Midosuji Line, the Sanyo Shinkansen from Shin-Kobe to Shin-Osaka, the Tokaido Shinkansen from Shin-Osaka to Maibara, JR West’s Kyoto and Kobe Lines and Osaka Loop Line and Hankyu’s Kyoto Main Line, with their stations’ names in Chinese, English and Japanese. There is no published timetable, so their trains run at estimated intervals and call at every station.	Osaka Metro御堂筋線、山陽新幹線の新神戸〜新大阪、東海道新幹線の新大阪〜米原、JR西日本のJR京都線・JR神戸線と大阪環状線、阪急京都本線で、駅名は中国語・英語・日本語です。公開された時刻表がないため、列車は推定の運転間隔で走り、各駅に停車します。
 Other	その他
 Other Americas	その他の南北アメリカ
 Other Asia	その他のアジア

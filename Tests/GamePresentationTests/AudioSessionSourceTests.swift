@@ -31,6 +31,53 @@ final class AudioSessionSourceTests: XCTestCase {
         XCTAssertEqual(problems, [], "set the audio session on GameAudio's sessionQueue, not the main thread")
     }
 
+    /// Decision 1256 (`[AVAudioSession Hang Risk]`): the cab announcer's
+    /// PA engine is prepared, started, paused and stopped on its own
+    /// `sessionQueue`, since starting it makes the audio session active.
+    func testTheCabAnnouncerEngineIsStartedOffTheMainThread() throws {
+        let source = try String(contentsOf: Self.app.appendingPathComponent("App/CabAnnouncerSpeaker.swift"), encoding: .utf8)
+        let found = Self.engineCalls(in: source)
+        XCTAssertGreaterThanOrEqual(found.calls, 4, "the scan finds the engine's start, prepare, pause and stop")
+        XCTAssertEqual(found.problems, [], "start, pause and stop the PA engine on sessionQueue, not the main thread")
+        let bad = Self.engineCalls(in: """
+            func play() {
+                try bus.engine.start()
+                audioEngine?.pause()
+            }
+            """)
+        XCTAssertEqual(bad.calls, 2)
+        XCTAssertEqual(bad.problems.count, 2)
+    }
+
+    /// Each engine start, prepare, pause or stop in `source`, and those
+    /// neither inside a `sessionQueue.async` block nor sent there by
+    /// `onEngineQueue` on the same line.
+    private static func engineCalls(in source: String) -> (calls: Int, problems: [String]) {
+        let lines = source.components(separatedBy: "\n")
+        let verbs = ["start()", "prepare()", "pause()", "stop()"]
+        var calls = 0
+        var problems: [String] = []
+        for (index, line) in lines.enumerated() {
+            let code = line.components(separatedBy: "//")[0]
+            guard verbs.contains(where: { code.contains("engine.\($0)") || code.contains("Engine?.\($0)") || code.contains("engine?.\($0)") })
+            else { continue }
+            calls += 1
+            if code.contains("onEngineQueue") { continue }
+            var inside = false
+            var depth = 0
+            for earlier in lines[..<index].reversed() {
+                depth += earlier.filter { $0 == "}" }.count - earlier.filter { $0 == "{" }.count
+                if earlier.contains("func ") { break }
+                if earlier.contains("sessionQueue.async") {
+                    inside = depth < 0
+                    break
+                }
+            }
+            if !inside { problems.append("line \(index + 1): \(line.trimmingCharacters(in: .whitespaces))") }
+        }
+        return (calls, problems)
+    }
+
     /// The scan itself: a use inside the queue's block passes, one in a
     /// function of its own does not.
     func testTheScanFindsWhatItLooksFor() {

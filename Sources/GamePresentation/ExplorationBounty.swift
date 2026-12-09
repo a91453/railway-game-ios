@@ -92,10 +92,14 @@ public enum ExplorationBountyRegion: String, CaseIterable, Hashable, Sendable, I
         var counts: [ExplorationBountyRegion: Int] = [:]
         for stamp in stamps {
             let region: ExplorationBountyRegion
-            if let overseas = OverseasMap.map(ofSystem: stamp.system) {
+            // Decision 1266: by the station, for a system two maps share
+            // (the Sanyo Shinkansen's Kansai stations are Kansai's).
+            if let overseas = OverseasMap.map(ofSystem: stamp.system, station: stamp.chinese) {
                 switch overseas {
                 case .hongKong: region = .hongKong
-                case .fukuoka: region = .kyushu
+                // Decision 1262: Kansai has no region of bounties yet;
+                // its stamps count with Japan's other map's.
+                case .fukuoka, .kansai: region = .kyushu
                 case .rovaniemi: region = .rovaniemi
                 }
             } else {

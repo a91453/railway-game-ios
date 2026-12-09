@@ -35,6 +35,9 @@ final class MapGrowthLayoutTests: XCTestCase {
         let expected: [OverseasMap: (latitude: Int64, longitude: Int64, width: Int64, height: Int64)] = [
             .hongKong: (223_543_496, 1_141_375_000, 4_008_773, 2_909_631),
             .rovaniemi: (665_512_574, 264_000_000, 6_804_050, 3_562_176),
+            // Decision 1262: Kansai's first extent, the one decision 1257
+            // fixed (35.80 to 34.15°N, 135.00 to 136.46°E).
+            .kansai: (349_791_555, 1_357_300_000, 8_522_739, 11_755_547),
         ]
         for city in OverseasMap.allCases where city != .fukuoka {
             let ground = try OverseasGround(city: city, pack: try XCTUnwrap(HongKongRailwaysTests.pack(city)))

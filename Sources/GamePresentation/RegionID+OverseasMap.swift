@@ -14,6 +14,8 @@ extension OverseasMap {
         case .hongKong: .hongKong
         case .rovaniemi: .rovaniemi
         case .fukuoka: .fukuoka
+        // Decision 1262: Kansai's map, not open yet.
+        case .kansai: .jpKansai
         }
     }
 }
@@ -27,7 +29,8 @@ extension RegionID {
         case .hongKong: .hongKong
         case .rovaniemi: .rovaniemi
         case .fukuoka: .fukuoka
-        case .jpKansai, .jpNagoya, .jpTokyo, .jpSanyo, .jpHokuriku: nil
+        case .jpKansai: .kansai
+        case .jpNagoya, .jpTokyo, .jpSanyo, .jpHokuriku: nil
         }
     }
 }

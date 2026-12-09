@@ -31,6 +31,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         applyEdgeToEdgeCutoutWindow()
 
+        val prefsStore = AppPreferencesStore(applicationContext)
+        val saveRepository = SaveSlotRepository(applicationContext.filesDir)
         val assets = applicationContext.assets
         val initialMode = when {
             intent?.hasExtra("map3d") == true ->
@@ -48,14 +50,30 @@ class MainActivity : ComponentActivity() {
             "camera" -> HudPanel.CAMERA
             "lines" -> HudPanel.LINES
             "stations" -> HudPanel.STATIONS
+            "build" -> HudPanel.BUILD
             "trains" -> HudPanel.TRAINS
             "finance" -> HudPanel.FINANCE
             "settings" -> HudPanel.SETTINGS
             else -> HudPanel.NONE
         }
         val preferOpenGL3D = intent?.getBooleanExtra("opengl3d", false) == true
-        val initialLowPower3D = intent?.getBooleanExtra("lowPower3d", false) == true
-        val initialShowDevTelemetry = intent?.getBooleanExtra("devTelemetry", false) == true
+        val initialRenderTier3D = when {
+            intent?.hasExtra("lowPower3d") == true ->
+                if (intent.getBooleanExtra("lowPower3d", false)) RenderTier3D.LOW_POWER else RenderTier3D.AUTO
+            intent?.hasExtra("renderTier") == true ->
+                parseRenderTier3D(intent.getStringExtra("renderTier"))
+            else -> prefsStore.loadRenderTier3D()
+        }
+        val initialShowDevTelemetry = if (intent?.hasExtra("devTelemetry") == true) {
+            intent.getBooleanExtra("devTelemetry", false)
+        } else {
+            prefsStore.loadShowDevTelemetry()
+        }
+        val initialThemePreference = if (intent?.hasExtra("theme") == true) {
+            parseThemePreference(intent.getStringExtra("theme"))
+        } else {
+            prefsStore.loadThemePreference()
+        }
         val initialSpeed = intent?.getIntExtra("speed", 10)?.let { req ->
             Speed.entries.firstOrNull { it.tenthsPerTick == req }
         } ?: Speed.X10
@@ -71,9 +89,10 @@ class MainActivity : ComponentActivity() {
             save = { assets.open(SAVE).use { it.readBytes() } },
             initialSpeed = initialSpeed,
             initialAdvanceTicks = initialAdvanceTicks,
+            saveRepository = saveRepository,
         )
         setContent {
-            var themePreference by rememberSaveable { mutableStateOf(ThemePreference.SYSTEM) }
+            var themePreference by rememberSaveable { mutableStateOf(initialThemePreference) }
             val systemDark = isSystemInDarkTheme()
             val darkTheme = when (themePreference) {
                 ThemePreference.SYSTEM -> systemDark
@@ -92,12 +111,17 @@ class MainActivity : ComponentActivity() {
                     GameScreen(
                         session = session,
                         themePreference = themePreference,
-                        onThemePreferenceChange = { themePreference = it },
+                        onThemePreferenceChange = { chosen ->
+                            themePreference = chosen
+                            prefsStore.saveThemePreference(chosen)
+                        },
                         initialMode = initialMode,
                         initialPreset = initialPreset,
                         initialPanel = initialPanel,
-                        initialLowPower3D = initialLowPower3D,
+                        initialRenderTier3D = initialRenderTier3D,
+                        onRenderTier3DChange = { tier -> prefsStore.saveRenderTier3D(tier) },
                         initialShowDevTelemetry = initialShowDevTelemetry,
+                        onShowDevTelemetryChange = { enabled -> prefsStore.saveShowDevTelemetry(enabled) },
                         preferOpenGL3D = preferOpenGL3D,
                         initialFocusX = initialFocusX,
                         initialFocusZ = initialFocusZ,

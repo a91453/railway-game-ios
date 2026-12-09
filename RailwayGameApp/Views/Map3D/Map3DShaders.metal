@@ -1320,7 +1320,9 @@ static float map3dSkyHash(float2 p) {
 }
 
 fragment half4 map3dSkyFragment(Map3DSkyOut in [[stage_in]], constant Map3DSkyUniforms &sky [[buffer(3)]]) {
-    float3 d = normalize(sky.look.xyz + sky.side.xyz * (in.screen.x * sky.lens.x) + sky.up.xyz * (in.screen.y * sky.lens.y));
+    // Decision 1263: lens.zw is how far the picture moved aside (Map3DCamera.framingShift).
+    float2 screen = in.screen - sky.lens.zw;
+    float3 d = normalize(sky.look.xyz + sky.side.xyz * (screen.x * sky.lens.x) + sky.up.xyz * (screen.y * sky.lens.y));
     float high = max(d.y, 0.0);
     half3 colour = half3(mix(sky.horizon.rgb, sky.zenith.rgb, sqrt(high)));
     float towardSun = max(dot(d, sky.sun.xyz), 0.0);

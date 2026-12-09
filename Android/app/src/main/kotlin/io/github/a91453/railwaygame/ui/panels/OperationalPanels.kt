@@ -45,7 +45,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.os.ConfigurationCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.a91453.railwaygame.InteractiveActionFeedback
 import io.github.a91453.railwaygame.LineDetail
+import io.github.a91453.railwaygame.LineDispatchState
 import io.github.a91453.railwaygame.LineOperationalHealth
 import io.github.a91453.railwaygame.LineSummary
 import io.github.a91453.railwaygame.PanelHeader
@@ -69,6 +71,7 @@ import io.github.a91453.railwaygame.ui.components.CtaStyle
 import io.github.a91453.railwaygame.ui.components.StatusTone
 import io.github.a91453.railwaygame.ui.components.alongPointerHover
 import io.github.a91453.railwaygame.ui.theme.AlongTheme
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.util.Locale
 
@@ -192,6 +195,7 @@ fun FinanceStatusPillLeaf(
 fun FinancePanelLeaf(
     economyFlow: StateFlow<WorldEconomySummary?>,
     onOpenLines: () -> Unit,
+    onOpenBuild: (() -> Unit)? = null,
     onClose: () -> Unit,
 ) {
     val economy by economyFlow.collectAsStateWithLifecycle()
@@ -320,13 +324,30 @@ fun FinancePanelLeaf(
             }
         }
 
-        AlongActionButton(
-            text = stringResource(R.string.finance_open_lines_action),
-            style = CtaStyle.GOLD,
-            leadingGlyph = AlongGlyph.Lines,
-            modifier = Modifier.fillMaxWidth(),
-            onClick = onOpenLines,
-        )
+        if (onOpenBuild != null) {
+            AlongActionButton(
+                text = stringResource(R.string.finance_expand_network_action),
+                style = CtaStyle.GOLD,
+                leadingGlyph = AlongGlyph.Build,
+                modifier = Modifier.fillMaxWidth(),
+                onClick = onOpenBuild,
+            )
+            AlongActionButton(
+                text = stringResource(R.string.finance_open_lines_action),
+                style = CtaStyle.SECONDARY,
+                leadingGlyph = AlongGlyph.Lines,
+                modifier = Modifier.fillMaxWidth(),
+                onClick = onOpenLines,
+            )
+        } else {
+            AlongActionButton(
+                text = stringResource(R.string.finance_open_lines_action),
+                style = CtaStyle.TEAL,
+                leadingGlyph = AlongGlyph.Lines,
+                modifier = Modifier.fillMaxWidth(),
+                onClick = onOpenLines,
+            )
+        }
     }
 }
 
@@ -360,6 +381,11 @@ private fun FinanceKeyValueRow(
     }
 }
 
+private object EmptyDispatchFlows {
+    val dispatch: StateFlow<LineDispatchState?> = MutableStateFlow(null)
+    val feedback: StateFlow<InteractiveActionFeedback?> = MutableStateFlow(null)
+}
+
 @Composable
 fun LinesPanelLeaf(
     linesFlow: StateFlow<List<LineSummary>>,
@@ -369,6 +395,13 @@ fun LinesPanelLeaf(
     onSelectLine: (Int?) -> Unit,
     onOpenStation: (Int) -> Unit,
     onClose: () -> Unit,
+    lineDispatchFlow: StateFlow<LineDispatchState?> = EmptyDispatchFlows.dispatch,
+    feedbackFlow: StateFlow<InteractiveActionFeedback?> = EmptyDispatchFlows.feedback,
+    onSetLineOperating: (Int, Boolean, String) -> Unit = { _, _, _ -> },
+    onAddTrain: (Int, String) -> Unit = { _, _ -> },
+    onRemoveTrain: (Int, String) -> Unit = { _, _ -> },
+    onSetLineHeadway: (Int, Int, String) -> Unit = { _, _, _ -> },
+    onDismissFeedback: () -> Unit = {},
 ) {
     val lines by linesFlow.collectAsStateWithLifecycle()
     val detail by lineDetailFlow.collectAsStateWithLifecycle()
@@ -378,6 +411,13 @@ fun LinesPanelLeaf(
         LineDetailContent(
             detail = activeDetail,
             stations = stations,
+            lineDispatchFlow = lineDispatchFlow,
+            feedbackFlow = feedbackFlow,
+            onSetLineOperating = onSetLineOperating,
+            onAddTrain = onAddTrain,
+            onRemoveTrain = onRemoveTrain,
+            onSetLineHeadway = onSetLineHeadway,
+            onDismissFeedback = onDismissFeedback,
             onBackToList = { onSelectLine(null) },
             onSelectStation = onOpenStation,
             onClose = onClose,
@@ -507,6 +547,13 @@ private fun LinesOverviewList(
 private fun LineDetailContent(
     detail: LineDetail,
     stations: List<StationPlace>,
+    lineDispatchFlow: StateFlow<LineDispatchState?>,
+    feedbackFlow: StateFlow<InteractiveActionFeedback?>,
+    onSetLineOperating: (Int, Boolean, String) -> Unit,
+    onAddTrain: (Int, String) -> Unit,
+    onRemoveTrain: (Int, String) -> Unit,
+    onSetLineHeadway: (Int, Int, String) -> Unit,
+    onDismissFeedback: () -> Unit,
     onBackToList: () -> Unit,
     onSelectStation: (Int) -> Unit,
     onClose: () -> Unit,
@@ -623,6 +670,17 @@ private fun LineDetailContent(
                 modifier = Modifier.weight(1f),
             )
         }
+
+        // Live Interactive Dispatch & Fleet Controls (Decision 1253)
+        LineDispatchControlCard(
+            dispatchFlow = lineDispatchFlow,
+            feedbackFlow = feedbackFlow,
+            onSetOperating = { operating -> onSetLineOperating(line.index, operating, line.name) },
+            onAddTrain = { onAddTrain(line.index, line.name) },
+            onRemoveTrain = { onRemoveTrain(line.index, line.name) },
+            onSetHeadway = { minutes -> onSetLineHeadway(line.index, minutes, line.name) },
+            onDismissFeedback = onDismissFeedback,
+        )
 
         // Revenue / Cost / Boardings strip
         Surface(

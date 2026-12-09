@@ -480,6 +480,7 @@ The way ahead is taken: waits for it to clear	前方が使用中：空くのを�
 The whole of Hong Kong, about 63 by 45 km, all open from the start with no land to buy. Achievements and rankings do not count it.	香港全域、約63 × 45 km。最初からすべて開放され、土地の購入は不要です。実績とランキングの対象外です。
 The whole of Taiwan	台湾全土
 The whole of the Japan map, the Fukuoka, Saga, Nagasaki, Kumamoto, Kagoshima, Oita, Miyazaki and Yamaguchi prefectures, all open from the start with no land to buy. Achievements and rankings do not count it. With a large network, older devices may slow down.	日本の地図全体（福岡・佐賀・長崎・熊本・鹿児島・大分・宮崎・山口の8県）。最初からすべて開放され、土地の購入は不要です。実績とランキングの対象外です。路線網が大きいと古い端末では重くなることがあります。
+The whole of the Kansai map, Osaka with Kyoto, Kobe, Nara, Otsu and Wakayama, all open from the start with no land to buy. Achievements and rankings do not count it. With a large network, older devices may slow down.	関西の地図全体（大阪と京都・神戸・奈良・大津・和歌山の一帯）。最初からすべて開放され、土地の購入は不要です。実績とランキングの対象外です。路線網が大きいと古い端末では重くなることがあります。
 The yard is full: twelve types stand on its tracks. Later ones are kept in the hall.	展示線は満杯です：12種類が線路に並んでいます。以降は館内に収蔵します。
 Theatre	劇場
 Theatre · about {0} {1} here today, to the evening show and home after ten	劇場 · 今日は約{0}人が夜の公演に来て10時過ぎに帰宅
@@ -692,6 +693,7 @@ Trains on time	定刻率
 Trains only stop at a signal station to turn back or wait: it takes no passengers, shops or expansion.	信号場では列車は折り返しか待ち合わせのためだけに停まります。旅客の乗降も、店や拡張もできません。
 Trains run all night. Turn it off to set the first and last train.	夜通し列車が走ります。オフにすると始発と終電を設定できます。
 Trains run nearly empty	列車がほぼ空
+Trains running	運行中の列車
 Trains running late often wait for each other: add passing loops or a second track, or run them less often.	遅れる列車は互いを待つことが多いです：待避線や複線を追加するか、運転間隔を延ばしましょう。
 Trains start at 06:00. Tap the speed beside ▶︎ to go faster.	列車は06:00から走ります。▶︎の横の速度をタップすると速くなります。
 Trains stop at {0} on a platform track that does not lead to {1}, though another platform does: join the two tracks (select the track, then Add X crossover).	列車が{0}で止まるホームの線路は{1}方面につながっていません（別のホームはつながっています）：線路を選んで「X形渡り線を追加」で2本をつないでください。
@@ -836,6 +838,7 @@ Wan Chai–Tsim Sha Tsui	湾仔〜尖沙咀
 Warm D Dorian evening descent	柔らかなDドリアンの夕暮れの帰路
 Warm rising four-note cue	発車向けの明るく上行する4音
 Warm, clear station piano	温かく澄んだ駅ピアノ
+Watch the next train in 3D	次の列車を3Dで見る
 Watches the train arrive from the platform of its next stop.	次の停車駅のホームから列車の到着を見ます。
 Water	水域
 We're in the red, and a short line can't pay for itself. Extend it to a bigger town{0} instead of raising fares.	赤字ですが、短い路線では採算が取れません。運賃を上げるより、もっと大きな町へ延伸しましょう{0}。

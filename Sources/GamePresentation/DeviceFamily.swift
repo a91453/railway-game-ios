@@ -51,7 +51,7 @@ public enum DeviceFamily: CaseIterable, Hashable, Sendable {
 /// iPad's window in Split View, Slide Over or a small Stage Manager window
 /// is as narrow as an iPhone's, and is laid out as one; an unfolded iPhone
 /// Duo is `regular × regular` and lays out as `.wide` (with side panels
-/// degraded below 700 pt, ``SidePanelWidth/placement(screenWidth:compactHeight:)``),
+/// degraded below 680 pt, ``SidePanelWidth/placement(screenWidth:compactHeight:)``),
 /// while an ordinary large iPhone held sideways (`regular × compact`) keeps
 /// `.narrow`.
 public enum WindowLayout: CaseIterable, Hashable, Sendable {

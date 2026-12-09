@@ -178,7 +178,7 @@ final class CabAnnouncerSpeaker {
 
         audioCallbackToken &+= 1
         playerNode?.stop()
-        audioEngine?.pause()
+        Self.onEngineQueue(audioEngine) { engine in engine.pause() }
 
         activeUtteranceID = nil
         if let synthesizer, synthesizer.isSpeaking || synthesizer.isPaused {
@@ -455,7 +455,8 @@ final class CabAnnouncerSpeaker {
         engine.connect(player, to: eq, format: format)
         engine.connect(eq, to: reverb, format: format)
         engine.connect(reverb, to: engine.mainMixerNode, format: format)
-        engine.prepare()
+        // Decision 1256: prepared and started on ``sessionQueue``
+        // (``startOffMain(_:)``), not here on the main thread.
 
         engineGeneration &+= 1
         let expectedEngineGeneration = engineGeneration
@@ -480,17 +481,58 @@ final class CabAnnouncerSpeaker {
         return (engine, player, format)
     }
 
+    /// Decision 1256 (`[AVAudioSession Hang Risk]`): the PA engine is
+    /// prepared, started, paused and stopped only on this serial queue.
+    /// Starting it makes the audio session active, which waits for the
+    /// system's audio server, as ``GameAudio``'s session does on its own
+    /// queue (MENUSTALL); one queue keeps a pause sent first ahead of the
+    /// next start.
+    private nonisolated static let sessionQueue = DispatchQueue(label: "RailwayGame.cabAnnouncerEngine", qos: .userInitiated)
+
+    /// The engine handed to ``sessionQueue``, touched only there.
+    private struct EngineHandle: @unchecked Sendable {
+        let engine: AVAudioEngine
+    }
+
+    private nonisolated static func onEngineQueue(_ engine: AVAudioEngine?, _ work: @escaping @Sendable (AVAudioEngine) -> Void) {
+        guard let engine else { return }
+        let handle = EngineHandle(engine: engine)
+        sessionQueue.async { work(handle.engine) }
+    }
+
+    /// Prepares and starts `engine` on ``sessionQueue`` unless it runs;
+    /// whether it runs afterwards.
+    private nonisolated static func startOffMain(_ engine: AVAudioEngine) async -> Bool {
+        let handle = EngineHandle(engine: engine)
+        return await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
+            sessionQueue.async {
+                let engine = handle.engine
+                if engine.isRunning {
+                    continuation.resume(returning: true)
+                    return
+                }
+                engine.prepare()
+                do {
+                    try engine.start()
+                    continuation.resume(returning: true)
+                } catch {
+                    continuation.resume(returning: false)
+                }
+            }
+        }
+    }
+
     private func pauseEngineIfIdle() {
         guard activeAudioContinuation == nil else { return }
         playerNode?.stop()
-        audioEngine?.pause()
+        Self.onEngineQueue(audioEngine) { engine in engine.pause() }
     }
 
     private func resetAudioEngine() {
         engineGeneration &+= 1
         engineObservers.removeAll()
         playerNode?.stop()
-        audioEngine?.stop()
+        Self.onEngineQueue(audioEngine) { engine in engine.stop() }
         audioEngine = nil
         playerNode = nil
         eqUnit = nil
@@ -570,15 +612,16 @@ final class CabAnnouncerSpeaker {
         }
 
         guard let bus = ensurePAEngine() else { return false }
-        if !bus.engine.isRunning {
-            do {
-                try bus.engine.start()
-            } catch {
-                // Reset cached engine graph so a subsequent call after an audio
-                // route change or interruption rebuilds cleanly.
-                resetAudioEngine()
-                return false
-            }
+        // Decision 1256: started on ``sessionQueue`` (starting the engine
+        // makes the audio session active and waits for the audio server),
+        // after any pause or stop already sent there.
+        let started = await Self.startOffMain(bus.engine)
+        guard audioEngine === bus.engine else { return false }
+        if !started {
+            // Reset cached engine graph so a subsequent call after an audio
+            // route change or interruption rebuilds cleanly.
+            resetAudioEngine()
+            return false
         }
         guard !Task.isCancelled, playbackGeneration == generation else { return false }
 

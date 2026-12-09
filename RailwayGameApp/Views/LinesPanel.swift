@@ -115,6 +115,9 @@ struct LinesPanel: View {
     /// Decision 779: the line page's width, measured; `nil` until it is.
     @State private var linePageWidth: CGFloat?
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// Decision 1258: the line page's figures and stops in the shared
+    /// palette (``AlongTheme``): its metric tiles, status colours and badge.
+    @Environment(\.alongTheme) private var theme
     /// Decision 196, later: the player's choice for the "Advanced" switch,
     /// or `nil` for the device's default (folded on a phone).
     @AppStorage("linesPanel.showsAdvanced") private var storedShowsAdvanced: Bool?
@@ -687,7 +690,19 @@ struct LinesPanel: View {
     /// and after it are over the page (``lineDetailBar``), on every page.
     private func lineSummarySection(_ line: ServiceLine) -> some View {
         let status = session.world.lineStatusText(line.id, at: session.world.clock.now, in: session.language)
+        // Decision 1258: the headway only once the page's memo has it
+        // (Mac playtest C2: worked out off the main actor first).
+        let prepared = preparedPage == line.id || memo.hasPrepared(line.id)
+        let metrics = session.world.lineDetailMetrics(
+            line.id,
+            headway: prepared ? memo.runningHeadway(line.id, of: session) : nil,
+            at: session.world.clock.now,
+            in: session.language
+        )
         return Section {
+            if let metrics {
+                lineMetrics(metrics)
+            }
             Text(verbatim: "\(line.stops.map { name(of: $0) }.joined(separator: " – ")) · \(status)")
                 .font(.footnote)
                 .foregroundStyle(Theme.textSecondary)
@@ -706,6 +721,59 @@ struct LinesPanel: View {
                 lineBlockRow(row)
             }
         }
+    }
+
+    /// Decision 1258: how the line stands, in a badge, over its headway,
+    /// trains, riders and punctuality, two tiles a row (one at the
+    /// accessibility sizes), as the Android version's line detail.
+    private func lineMetrics(_ metrics: LineDetailMetrics) -> some View {
+        let colors = theme.colors
+        func color(_ tone: LineDetailMetrics.Tone) -> Color? {
+            switch tone {
+            case .plain: nil
+            case .good: colors.statusGreen
+            case .warning: colors.statusOrange
+            case .bad: colors.statusRed
+            }
+        }
+        let items = metrics.tiles.map { tile in
+            AlongMetricItem(
+                id: tile.id,
+                label: tile.title,
+                value: tile.value,
+                valueColor: color(tile.tone),
+                progress: tile.fraction,
+                progressColor: color(tile.tone)
+            )
+        }
+        // An icon beside the words: never by colour alone.
+        let badge: (tone: AlongStatusTone, symbol: String)? = metrics.health.map { (health) -> (tone: AlongStatusTone, symbol: String) in
+            switch health {
+            case .onTime: (.onTime, "checkmark")
+            case .minorDelay: (.minorDelay, "clock")
+            case .delayed: (.delayed, "exclamationmark.triangle.fill")
+            case .closed: (.suspended, "moon.zzz.fill")
+            }
+        }
+        return VStack(alignment: .leading, spacing: 8) {
+            if let health = metrics.health, let badge {
+                AlongStatusBadge(text: health.text(in: session.language), tone: badge.tone, systemImage: badge.symbol)
+                    .accessibilityIdentifier("line.metric.status")
+            }
+            AlongMetricGrid(items: items, columns: dynamicTypeSize.isAccessibilitySize ? 1 : 2)
+        }
+        .padding(.vertical, 4)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("line.metrics")
+    }
+
+    /// Decision 1258: closes the line's page on stop `station`: selected,
+    /// the map at it and its panel open, as the mode shift's row does.
+    private func showStop(_ station: StationID) {
+        guard let place = session.world.station(id: station) else { return }
+        session.selectStation(station)
+        session.lookAt(place.point)
+        screen.panel = .station
     }
 
     /// Goes to the line before or after on the same page: what the page
@@ -2174,17 +2242,52 @@ struct LinesPanel: View {
                 }
             }
             .accessibilityIdentifier("line.trainRoster")
+            // Decision 1258: the stops on the line's spine, in its colour,
+            // a train calling at one ringed in the station gold (the
+            // train's own marker, AlongTrainProgressBar), each name a way
+            // to its station.
+            let lineColor = Palette.lineColor(line.id, custom: line.color)
+            let calling = Set(session.world.lineTrainDots(line.id).compactMap { dot in
+                dot.position == dot.position.rounded() ? Int(dot.position) : nil
+            })
             ForEach(Array(line.stops.enumerated()), id: \.offset) { index, station in
-                HStack {
-                    Text(verbatim: "\(index + 1). \(name(of: station))")
-                        .font(.subheadline)
-                    Spacer(minLength: 8)
+                HStack(spacing: 8) {
+                    Button {
+                        showStop(station)
+                    } label: {
+                        Text(verbatim: "\(index + 1). \(name(of: station))")
+                            .font(.subheadline)
+                            .foregroundStyle(theme.colors.textPrimary)
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            .contentShape(Rectangle())
+                    }
+                    // A row with two controls: each answers its own touch.
+                    .buttonStyle(.borderless)
+                    .accessibilityHint(Text(verbatim: session.language.text("Shows the station's details.", "顯示車站的詳細資料。")))
+                    .accessibilityIdentifier("line.stop.\(index)")
                     // TestFlight 54.1: menus of every station, built from
                     // their names alone, so a running game's ticks leave an
                     // open one alone.
                     StopMenu(session: session, index: index, count: line.stops.count, stationName: name(of: station), choices: stations)
                         .equatable()
                 }
+                .padding(.leading, 26)
+                .frame(minHeight: 44)
+                // The spine fills the row's whole height: rows meet, so it
+                // runs on unbroken (a background, not a measured guide).
+                .background(alignment: .leading) {
+                    LineStopSpine(
+                        isFirst: index == 0,
+                        isLast: index == line.stops.count - 1 && !line.isRing,
+                        hasTrain: calling.contains(index),
+                        lineColor: lineColor,
+                        trainFill: theme.colors.badgeStationGold,
+                        trainRing: theme.colors.badgeStationInk,
+                        ground: Color(uiColor: .secondarySystemGroupedBackground)
+                    )
+                }
+                .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
+                .listRowSeparator(.hidden)
             }
             // Decision 196: the station selected on the map, where it fits.
             if let station = session.selectedStation, !line.stops.contains(station.id) {
@@ -3546,6 +3649,44 @@ extension LinesPanel {
             get: { confirmingPanelRemoval == removal },
             set: { if !$0, confirmingPanelRemoval == removal { confirmingPanelRemoval = nil } }
         )
+    }
+}
+
+/// Decision 1258: a stop's piece of a line's spine (the Android version's
+/// stop spine): the line's colour above and below its dot, none above the
+/// first or below the last; a train calling there in the station gold
+/// ringed in ink, larger. Drawn in its own size, the row's height.
+private struct LineStopSpine: View {
+    let isFirst: Bool
+    let isLast: Bool
+    let hasTrain: Bool
+    let lineColor: Color
+    let trainFill: Color
+    let trainRing: Color
+    let ground: Color
+
+    var body: some View {
+        let (first, last, train) = (self.isFirst, self.isLast, self.hasTrain)
+        let (line, fill, ring, ground) = (self.lineColor, self.trainFill, self.trainRing, self.ground)
+        // Ring then dot: the train's larger, in ink and gold.
+        let dots: [(radius: CGFloat, color: Color)] = train ? [(7.5, ring), (5.5, fill)] : [(5.5, ground), (4, line)]
+        Canvas { @Sendable context, size in
+            let x = size.width / 2
+            let y = size.height / 2
+            let width: CGFloat = 3.5
+            if !first {
+                context.fill(Path(CGRect(x: x - width / 2, y: 0, width: width, height: y)), with: .color(line))
+            }
+            if !last {
+                context.fill(Path(CGRect(x: x - width / 2, y: y, width: width, height: size.height - y)), with: .color(line))
+            }
+            for dot in dots {
+                let r = dot.radius
+                context.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)), with: .color(dot.color))
+            }
+        }
+        .frame(width: 18)
+        .accessibilityHidden(true)
     }
 }
 

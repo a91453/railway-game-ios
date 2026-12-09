@@ -66,65 +66,95 @@ final class Map3DStatsState {
 struct Map3DStatsButton: View {
     let state: Map3DStatsState
     @State private var showsDetails = false
+    /// The fps pill's height, measured, which the details card opens under.
+    @State private var pillHeight: CGFloat = 0
 
     var body: some View {
         if let stats = state.stats {
             Button {
                 showsDetails.toggle()
             } label: {
-                statsLabel(stats)
+                Text(verbatim: "\(Int(stats.framesPerSecond.rounded())) fps")
+                    .font(.headline.monospacedDigit())
+                    .statsCard()
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("map3D.stats")
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { pillHeight = $0 }
+            // Decision 1256: the timing lines open as a card under the
+            // pill, over the map rather than in the top bar's row, so
+            // opening them no longer widens the row: the speed capsule
+            // stays where it was and the card, held to the trailing side,
+            // keeps clear of the edge label ahead at the top's middle
+            // (iPad portrait, "往中山").
+            .overlay(alignment: .topTrailing) {
+                if showsDetails {
+                    Button {
+                        showsDetails = false
+                    } label: {
+                        statsDetails(stats)
+                    }
+                    .buttonStyle(.plain)
+                    .offset(y: pillHeight + 6)
+                    .accessibilityIdentifier("map3D.statsDetails")
+                }
+            }
+            .zIndex(1)
         }
     }
 
-    private func statsLabel(_ stats: Map3DMetalView.Stats) -> some View {
+    private func statsDetails(_ stats: Map3DMetalView.Stats) -> some View {
         VStack(alignment: .trailing, spacing: 2) {
-            Text(verbatim: "\(Int(stats.framesPerSecond.rounded())) fps")
-                .font(.headline.monospacedDigit())
-            if showsDetails {
-                Group {
-                    Text(verbatim: String(format: "CPU %.1f ms · GPU %.1f ms", stats.cpuMilliseconds, stats.gpuMilliseconds))
-                    // Decision 485: the main thread's busy time a frame
-                    // and its longest stretch, the game loop's ticks with it.
-                    Text(verbatim: String(format: "main %.1f ms · longest %.0f ms", stats.mainMilliseconds, stats.mainLongestMilliseconds))
-                    // The CPU waiting for the screen, apart from its work
-                    // (the far view's 16.6 ms, 2026-10-21), and the pixels a
-                    // point drawn (Map3DDrawScale).
-                    Text(verbatim: String(format: "wait %.1f ms · %.0f×", stats.waitMilliseconds, stats.drawScale))
-                    Text(verbatim: "\(stats.drawCalls) draws · \(stats.triangles.formatted()) triangles")
-                    // Decision 1244: the frame's triangles taken apart, to
-                    // set beside the two budgets below: the still scene, the
-                    // rest (what moves, the closest detail, the sky), and the
-                    // sun's shadow map each time it is drawn again.
-                    Text(verbatim: "scene budgeted \(stats.sceneTriangles.formatted()) · rest \(stats.restTriangles.formatted())"
-                        + " · sun map \(stats.sunMapTriangles.formatted()) a redraw")
-                    Text(verbatim: "\(stats.people) people · \(stats.vehicles) vehicles · \(stats.streetDetail)")
-                    // Decision 417: the rung climbed to; decision 1062: its
-                    // two budgets, and Low Power Mode.
-                    if let level = stats.level { Text(verbatim: level.debugLine(lowPower: stats.lowPower)) }
-                    // Decision 394: the cab deep in a tunnel draws only
-                    // what is under the ground.
-                    if stats.underground { Text(verbatim: "underground") }
-                    // Decision 645 (D6): the light the last frame drew.
-                    // Decision 750: the models on the GPU so far.
-                    Text(verbatim: String(format: "models %d/%d · %.0f MB", stats.modelsMade, stats.models, stats.modelMegabytes))
-                    // WURI-FPS (decision 1027): the still scene held, and the
-                    // longest handing over of its chunks on the main thread.
-                    Text(verbatim: String(format: "scene %d chunks · %.0f MB · placing %.0f ms", stats.sceneChunks, stats.sceneMegabytes,
-                                          stats.placingLongestMilliseconds))
-                    Text(verbatim: String(format: "light %02d:%02d · night %.2f · lights %.2f", Int(stats.drawnHour) % 24,
-                                          Int(stats.drawnHour * 60) % 60, stats.drawnNight, stats.drawnLights))
-                }
-                .font(.caption.monospacedDigit())
+            Group {
+                Text(verbatim: String(format: "CPU %.1f ms · GPU %.1f ms", stats.cpuMilliseconds, stats.gpuMilliseconds))
+                // Decision 485: the main thread's busy time a frame
+                // and its longest stretch, the game loop's ticks with it.
+                Text(verbatim: String(format: "main %.1f ms · longest %.0f ms", stats.mainMilliseconds, stats.mainLongestMilliseconds))
+                // The CPU waiting for the screen, apart from its work
+                // (the far view's 16.6 ms, 2026-10-21), and the pixels a
+                // point drawn (Map3DDrawScale).
+                Text(verbatim: String(format: "wait %.1f ms · %.0f×", stats.waitMilliseconds, stats.drawScale))
+                Text(verbatim: "\(stats.drawCalls) draws · \(stats.triangles.formatted()) triangles")
+                // Decision 1244: the frame's triangles taken apart, to
+                // set beside the two budgets below: the still scene, the
+                // rest (what moves, the closest detail, the sky), and the
+                // sun's shadow map each time it is drawn again.
+                Text(verbatim: "scene budgeted \(stats.sceneTriangles.formatted()) · rest \(stats.restTriangles.formatted())"
+                    + " · sun map \(stats.sunMapTriangles.formatted()) a redraw")
+                Text(verbatim: "\(stats.people) people · \(stats.vehicles) vehicles · \(stats.streetDetail)")
+                // Decision 417: the rung climbed to; decision 1062: its
+                // two budgets, and Low Power Mode.
+                if let level = stats.level { Text(verbatim: level.debugLine(lowPower: stats.lowPower)) }
+                // Decision 394: the cab deep in a tunnel draws only
+                // what is under the ground.
+                if stats.underground { Text(verbatim: "underground") }
+                // Decision 645 (D6): the light the last frame drew.
+                // Decision 750: the models on the GPU so far.
+                Text(verbatim: String(format: "models %d/%d · %.0f MB", stats.modelsMade, stats.models, stats.modelMegabytes))
+                // WURI-FPS (decision 1027): the still scene held, and the
+                // longest handing over of its chunks on the main thread.
+                Text(verbatim: String(format: "scene %d chunks · %.0f MB · placing %.0f ms", stats.sceneChunks, stats.sceneMegabytes,
+                                      stats.placingLongestMilliseconds))
+                Text(verbatim: String(format: "light %02d:%02d · night %.2f · lights %.2f", Int(stats.drawnHour) % 24,
+                                      Int(stats.drawnHour * 60) % 60, stats.drawnNight, stats.drawnLights))
             }
+            .font(.caption2.monospacedDigit())
+            .multilineTextAlignment(.trailing)
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        // Decision 677: stays a material, so the frame rate read here
-        // compares with the readings before it.
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+        // A set width: an overlay is offered the pill's own small width.
+        .frame(width: 280, alignment: .trailing)
+        .fixedSize(horizontal: false, vertical: true)
+        .statsCard()
+    }
+}
+
+private extension View {
+    /// Decision 677: stays a material, so the frame rate read here compares
+    /// with the readings before it.
+    func statsCard() -> some View {
+        padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
     }
 }
 
@@ -143,6 +173,7 @@ final class Map3DCompassEdgeLabelsState {
 struct Map3DCompassEdgeLabelsOverlay: View {
     let state: Map3DCompassEdgeLabelsState
     let language: DisplayLanguage
+    @Environment(\.alongTheme) private var theme
 
     var body: some View {
         let labels = state.labels
@@ -174,17 +205,17 @@ struct Map3DCompassEdgeLabelsOverlay: View {
             if label.edge != .right {
                 Image(systemName: label.edge.symbolName)
                     .font(.caption2.weight(.semibold))
-                    .foregroundStyle(Theme.textSecondary)
+                    .foregroundStyle(theme.colors.textSecondary)
             }
             Text(verbatim: label.text)
                 .font(.caption2.weight(.medium))
-                .foregroundStyle(Theme.textPrimary)
+                .foregroundStyle(theme.colors.textPrimary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
             if label.edge == .right {
                 Image(systemName: label.edge.symbolName)
                     .font(.caption2.weight(.semibold))
-                    .foregroundStyle(Theme.textSecondary)
+                    .foregroundStyle(theme.colors.textSecondary)
             }
         }
         .padding(.horizontal, 8)
@@ -941,6 +972,9 @@ enum Map3DQuickBuildTool: Equatable {
 /// Playable 3D (Steps 1–3): compact management and quick-build pills along the
 /// bottom edge so players can lay track, place stations, develop the city, and
 /// manage Lines or Finance directly over the 3D scene without bouncing back to 2D.
+/// Decision 1260: its icons in ``AlongTheme``'s `accentTeal` and its words
+/// in `textPrimary`, as the status bar's buttons are; no gold, which is kept
+/// for a build being confirmed.
 struct Map3DManageDock: View {
     let language: DisplayLanguage
     let startTrack: () -> Void
@@ -948,6 +982,7 @@ struct Map3DManageDock: View {
     let startCity: () -> Void
     let openLines: () -> Void
     let openEconomy: () -> Void
+    @Environment(\.alongTheme) private var theme
 
     var body: some View {
         HStack(spacing: 5) {
@@ -989,8 +1024,10 @@ struct Map3DManageDock: View {
             HStack(spacing: 4) {
                 Image(systemName: systemImage)
                     .font(.caption.weight(.semibold))
+                    .foregroundStyle(theme.colors.accentTeal)
                 Text(verbatim: title)
                     .font(.caption.weight(.semibold))
+                    .foregroundStyle(theme.colors.textPrimary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
             }

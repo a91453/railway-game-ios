@@ -1166,7 +1166,8 @@ extension OverseasMap {
     public var downloadsOnDemand: Bool {
         switch self {
         case .hongKong, .rovaniemi: false
-        case .fukuoka: true
+        // Decision 1262: Kansai's too, once it is open.
+        case .fukuoka, .kansai: true
         }
     }
 
@@ -1236,6 +1237,11 @@ extension OverseasMap {
         // Kagoshima's, the fifth; decision 1115: Yamaguchi's, the sixth;
         // decision 1128: Oita's and Miyazaki's, the seventh and eighth.
         case .fukuoka: ["fukuoka-saga", "fukuoka-kumamoto", "fukuoka-nagasaki", "fukuoka-kagoshima", "fukuoka-yamaguchi", "fukuoka-oita", "fukuoka-miyazaki"]
+        // Decision 1262: Kansai's map, cut the same way: Osaka
+        // Prefecture's tiles and everything the map shares in its own
+        // folder, the other five prefectures' in theirs
+        // (`tools/kansai-map/kansai_packs.json`).
+        case .kansai: ["kansai-kyoto", "kansai-hyogo", "kansai-nara", "kansai-shiga", "kansai-wakayama"]
         }
     }
 

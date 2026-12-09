@@ -178,7 +178,8 @@ public struct Map3DSky: Equatable, Sendable {
 
     /// The floats `map3dSkyFragment` reads (`Map3DSkyUniforms` in
     /// `Map3DShaders.metal`): the camera's way, its right and its up, the
-    /// lens's half width and height as tangents, then the horizon, the
+    /// lens's half width and height as tangents and (decision 1263) how
+    /// far the picture moved aside (``Map3DCamera/framingShift``), then the horizon, the
     /// zenith, the sun and how much it shows, the moon and how much, and
     /// the stars, then (decision 349) the eye's height and the haze's
     /// density and height (``Map3DGrade``), then how much of the aurora
@@ -188,7 +189,8 @@ public struct Map3DSky: Equatable, Sendable {
     public func floats(camera: Map3DCamera, seconds: Float = 0) -> [Float] {
         let view = camera.view.columns
         let tall = tanf(camera.fieldOfViewTall / 2), wide = tall * camera.viewport.width / max(camera.viewport.height, 1)
-        return [-view[2], -view[6], -view[10], 0, view[0], view[4], view[8], 0, view[1], view[5], view[9], 0, wide, tall, 0, 0,
+        return [-view[2], -view[6], -view[10], 0, view[0], view[4], view[8], 0, view[1], view[5], view[9], 0, wide, tall,
+                Float(camera.framingShift.x), Float(camera.framingShift.y),
                 horizon.x, horizon.y, horizon.z, 0, zenith.x, zenith.y, zenith.z, 0,
                 sun.x, sun.y, sun.z, sunShown, moon.x, moon.y, moon.z, moonShown,
                 stars, camera.eye.y, Map3DGrade.hazeDensity, Map3DGrade.hazeHeight,

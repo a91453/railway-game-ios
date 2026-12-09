@@ -125,6 +125,13 @@ extension GameWorld {
             return spacingDeadlock().sorted { $0.key < $1.key }.map { RouteWait(train: $0.key, holder: $0.value, contested: [], isDeadlocked: true) }
         }
         var memo = questionMemo()
+        return routeWaits(memo: &memo)
+    }
+
+    func routeWaits(memo: inout DirectionMemo) -> [RouteWait] {
+        guard isTrafficControlEnabled else {
+            return spacingDeadlock().sorted { $0.key < $1.key }.map { RouteWait(train: $0.key, holder: $0.value, contested: [], isDeadlocked: true) }
+        }
         let deadlocked = Set(deadlock(memo: &memo).keys)
         return trains.sorted { $0.id < $1.id }.compactMap { train in
             guard let wait = awaitedRoute(of: train.id, memo: &memo) else { return nil }

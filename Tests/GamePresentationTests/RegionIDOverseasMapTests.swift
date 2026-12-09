@@ -5,26 +5,43 @@ import XCTest
 
 /// Decision 1245: every ``OverseasMap`` is one ``RegionID`` and back, and a
 /// `pack.json` without `borderPortals` or `connectedRegionIDs` (every pack
-/// the game has) reads as having none (``MapPack/RegionLinks``).
+/// the game has but Kansai's, decision 1262) reads as having none
+/// (``MapPack/RegionLinks``).
 final class RegionIDOverseasMapTests: XCTestCase {
     private static let packs = BundledRealData.directory.deletingLastPathComponent().appendingPathComponent("MapPacks")
 
     func testEachMapIsOneRegionAndBack() {
         for map in OverseasMap.allCases {
             XCTAssertEqual(map.regionID.overseasMap, map, "\(map)")
-            XCTAssertEqual(map.regionID.rawValue, map.rawValue, "a map's region keeps its name: \(map)")
-            XCTAssertTrue(map.regionID.isOpenForGameplay, "\(map)")
+            // Decision 1262: Kansai's region was named before its map
+            // (decision 1245's `jp-kansai`), and is closed with it.
+            XCTAssertEqual(map.regionID.rawValue, map == .kansai ? "jp-kansai" : map.rawValue, "a map's region keeps its name: \(map)")
+            XCTAssertEqual(map.regionID.isOpenForGameplay, map != .kansai, "\(map)")
         }
+        XCTAssertFalse(OverseasMaps.open.contains(.kansai))
         for region in RegionID.allCases {
             if let map = region.overseasMap { XCTAssertEqual(map.regionID, region) }
         }
         XCTAssertNil(RegionID.taiwan.overseasMap, "Taiwan's map is the game's own")
-        XCTAssertEqual(RegionID.allCases.filter { $0.overseasMap == nil }, [.taiwan, .jpKansai, .jpNagoya, .jpTokyo, .jpSanyo, .jpHokuriku])
+        XCTAssertEqual(RegionID.allCases.filter { $0.overseasMap == nil }, [.taiwan, .jpNagoya, .jpTokyo, .jpSanyo, .jpHokuriku])
         XCTAssertEqual(Set(OverseasMap.allCases.map(\.regionID)).count, OverseasMap.allCases.count, "no two maps are one region")
     }
 
+    /// Decision 1262: Kansai's pack is the first with links, the portals
+    /// of decision 1245's table that touch its region and the regions on
+    /// their other sides.
+    func testKansaisPackHasItsPortals() throws {
+        let manifest = Self.packs.appendingPathComponent(OverseasMap.kansai.packFolder).appendingPathComponent("pack.json")
+        let links = try MapPack.RegionLinks(manifest: try Data(contentsOf: manifest))
+        XCTAssertEqual(links.borderPortals, BorderPortalCatalog.portals(touching: .jpKansai))
+        XCTAssertEqual(links.borderPortals.count, 3)
+        XCTAssertEqual(links.connectedRegionIDs, BorderPortalCatalog.neighbours(of: .jpKansai))
+        XCTAssertEqual(MapPack(root: manifest.deletingLastPathComponent()).regionLinks, links)
+        XCTAssertNotNil(MapPack.Layout(manifest: try Data(contentsOf: manifest)))
+    }
+
     func testThePacksTheGameHasHaveNoLinksYet() throws {
-        for map in OverseasMap.allCases {
+        for map in OverseasMap.allCases where map != .kansai {
             let manifest = Self.packs.appendingPathComponent(map.packFolder).appendingPathComponent("pack.json")
             let data = try Data(contentsOf: manifest)
             XCTAssertEqual(try MapPack.RegionLinks(manifest: data), .empty, "\(map)")

@@ -149,17 +149,26 @@ public struct TrackGauge: Hashable, Sendable {
     /// 1,067; JR West's Sanyo Shinkansen (decision 1029) the
     /// Shinkansen's; the Kumamoto City Tram (decision 1041), the
     /// Nagasaki Electric Tramway (decision 1102) and the Kagoshima City
-    /// Tram (decision 1119) 1,435. `nil`
+    /// Tram (decision 1119) 1,435; Kansai's (decision 1265): the Tokaido
+    /// and Hokuriku Shinkansen the Shinkansen's, JR West's conventional
+    /// lines and Nankai 1,067, Osaka Metro, Hankyu, Hanshin, Keihan and
+    /// the Kyoto Municipal Subway 1,435, and Kintetsu 1,435 but its
+    /// Minami Osaka, Yoshino (both `F`), Dōmyōji (`N`), Nagano (`O`) and
+    /// Gose (`P`) Lines 1,067. `nil`
     /// for a name of a system the game does not know.
     public static func ofRealLine(_ name: String) -> TrackGauge? {
         let parts = name.split(separator: ":", maxSplits: 1).map(String.init)
         guard let system = parts.first else { return nil }
         switch system {
         case "tra", "tra_sched", "jrkyushu": return .cape
-        case "thsr", "thsr_sched", "kyushushinkansen", "sanyoshinkansen": return .shinkansen
+        case "thsr", "thsr_sched", "kyushushinkansen", "sanyoshinkansen", "tokaidoshinkansen", "hokurikushinkansen":
+            return .shinkansen
+        case "jrwest", "nankai": return .cape
         case "afr", "afr_sched": return .forest
-        case "trtc", "mrt", "tmrt", "krtc", "tymc", "ntdlrt", "ntalrt", "sanying", "hkmtr", "kumamotocity", "nagasakitram", "kagoshimatram":
+        case "trtc", "mrt", "tmrt", "krtc", "tymc", "ntdlrt", "ntalrt", "sanying", "hkmtr", "kumamotocity", "nagasakitram", "kagoshimatram",
+             "osakametro", "hankyu", "hanshin", "keihan", "kyotosubway":
             return .standard
+        case "kintetsu": return parts.count > 1 && ["F", "N", "O", "P"].contains(parts[1]) ? .cape : .standard
         case "vr": return .broad
         case "fksubway": return parts.count > 1 && parts[1] == "N" ? .standard : .cape
         default: return nil

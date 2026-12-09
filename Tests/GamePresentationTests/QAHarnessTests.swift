@@ -474,4 +474,106 @@ final class QAHarnessTests: XCTestCase {
         XCTAssertTrue(md.contains("legacy-step"))
         XCTAssertTrue(md.contains("new-inspect"))
     }
+
+    // MARK: - Multi-Sample Hang Events (Decision 1254)
+
+    func testHangEventMultiSampleRoundTripAndMarkdownSummary() throws {
+        let multiSample = QAHangEvent(
+            elapsedSeconds: 4.25,
+            stepIndex: 2,
+            stepName: "high-speed-2d",
+            durationMs: 285.4,
+            timestampISO8601: "2026-12-09T02:00:00Z",
+            callStackAddresses: ["0x100001000", "0x100002000"],
+            symbolicatedFrames: ["RailwayGame Foo", "RailwayGame Bar"],
+            sampleCount: 3,
+            stackSamples: [
+                ["0x100001000", "0x100002000"],
+                ["0x100001040", "0x100002000"],
+                ["0x100001080", "0x100002020"],
+            ],
+            symbolicatedSamples: [
+                ["RailwayGame Foo", "RailwayGame Bar"],
+                ["RailwayGame Foo", "RailwayGame Bar"],
+                ["RailwayGame Baz", "RailwayGame Bar"],
+            ]
+        )
+        let singleSample = QAHangEvent(
+            elapsedSeconds: 5.0,
+            stepIndex: 2,
+            stepName: "high-speed-2d",
+            durationMs: 62.0,
+            timestampISO8601: "2026-12-09T02:00:01Z",
+            callStackAddresses: ["0x100003000"],
+            symbolicatedFrames: ["RailwayGame Qux"],
+            sampleCount: 1,
+            stackSamples: [["0x100003000"]],
+            symbolicatedSamples: [["RailwayGame Qux"]]
+        )
+
+        let encoder = JSONEncoder()
+        let decoded = try JSONDecoder().decode([QAHangEvent].self, from: encoder.encode([multiSample, singleSample]))
+        XCTAssertEqual(decoded, [multiSample, singleSample])
+        XCTAssertEqual(decoded[0].sampleCount, 3)
+        XCTAssertEqual(decoded[0].stackSamples?.count, 3)
+        XCTAssertEqual(decoded[0].symbolicatedSamples?.count, 3)
+        XCTAssertEqual(decoded[0].callStackAddresses, decoded[0].stackSamples?.first)
+        XCTAssertEqual(decoded[0].symbolicatedFrames, decoded[0].symbolicatedSamples?.first)
+
+        let step = QAStepReport(
+            index: 2,
+            name: "high-speed-2d",
+            actionSummary: "wait(5.0s)",
+            status: .warn,
+            durationSeconds: 5.0,
+            hangCount: 2,
+            maxHangMs: 285.4
+        )
+        let (overall, summary) = QAHarnessEvaluator.summarize(steps: [step], memoryTimeline: [], hangs: [multiSample, singleSample])
+        let report = QARunReport(
+            scriptName: "hang-profile",
+            startedAtISO8601: "2026-12-09T02:00:00Z",
+            finishedAtISO8601: "2026-12-09T02:00:05Z",
+            durationSeconds: 5.0,
+            buildConfiguration: "Debug",
+            deviceModel: "iPad16,3",
+            osVersion: "iPadOS 26.0",
+            isSimulator: false,
+            physicalMemoryMB: 8192,
+            activeProcessorCount: 10,
+            binaryImageUUID: "AAAA",
+            binarySlideHex: "0x1000",
+            overallStatus: overall,
+            summary: summary,
+            steps: [step],
+            hangs: [multiSample, singleSample]
+        )
+        let md = report.markdownSummary()
+        XCTAssertTrue(md.contains("**285.4 ms** (3 samples)"), "Multi-sample hangs should report sample count in markdown")
+        XCTAssertTrue(md.contains("**62.0 ms** at "), "Single-sample hangs should keep concise markdown format")
+    }
+
+    func testHangEventBackwardCompatibleDecodingWhenMultiSampleFieldsOmitted() throws {
+        let legacyJSON = """
+        {
+          "elapsedSeconds": 1.75,
+          "stepIndex": 0,
+          "stepName": "open-save",
+          "durationMs": 1950.2,
+          "timestampISO8601": "2026-12-09T01:00:00Z",
+          "callStackAddresses": ["0x100004000", "0x100005000"],
+          "symbolicatedFrames": ["RailwayGame refreshMapMarks", "RailwayGame GameSession.init"]
+        }
+        """
+        let decoded = try JSONDecoder().decode(QAHangEvent.self, from: Data(legacyJSON.utf8))
+        XCTAssertEqual(decoded.elapsedSeconds, 1.75, accuracy: 1e-6)
+        XCTAssertEqual(decoded.stepIndex, 0)
+        XCTAssertEqual(decoded.stepName, "open-save")
+        XCTAssertEqual(decoded.durationMs, 1950.2, accuracy: 1e-6)
+        XCTAssertEqual(decoded.callStackAddresses, ["0x100004000", "0x100005000"])
+        XCTAssertEqual(decoded.symbolicatedFrames, ["RailwayGame refreshMapMarks", "RailwayGame GameSession.init"])
+        XCTAssertNil(decoded.sampleCount)
+        XCTAssertNil(decoded.stackSamples)
+        XCTAssertNil(decoded.symbolicatedSamples)
+    }
 }

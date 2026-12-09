@@ -35,11 +35,27 @@ final class WorldBox {
     var cachedScene3DKey: Scene3DCacheKey?
     var cachedLineHeadway: [Int: (level: ServiceLevel?, assignedCount: Int, minutes: Int64?)] = [:]
     var cachedStationSceneXYZ: [Float]?
+    var cachedSaveData: Data?
+    var cachedCatalogQuotes: [String: CatalogLineQuote] = [:]
+    var suspendedLineSnapshots: [LineID: SuspendedLineSnapshot] = [:]
 
     init(world: GameWorld) {
         self.world = world
         frame = WorldFrame(world: world)
         sceneOrigin = Scene3DBuilder.sceneOrigin(of: world)
+    }
+
+    func invalidateSaveCache() {
+        cachedSaveData = nil
+    }
+
+    func invalidateGeometryAndTelemetryCaches() {
+        cachedScene3D = nil
+        cachedScene3DKey = nil
+        cachedStationSceneXYZ = nil
+        cachedLineHeadway.removeAll(keepingCapacity: true)
+        cachedCatalogQuotes.removeAll(keepingCapacity: true)
+        cachedSaveData = nil
     }
 
     static func from(_ handle: UnsafeMutableRawPointer?) -> WorldBox? {
@@ -111,6 +127,7 @@ public func worldSetSpeed(_ handle: UnsafeMutableRawPointer?, _ tenthsPerTick: I
     guard let box = WorldBox.from(handle),
           let speed = GameSpeed.allCases.first(where: { $0.tenthsPerTick == Int64(tenthsPerTick) }) else { return 0 }
     box.world.setSpeed(speed)
+    box.invalidateSaveCache()
     return 1
 }
 
@@ -122,6 +139,7 @@ public func worldAdvance(_ handle: UnsafeMutableRawPointer?, _ ticks: Int32) -> 
     guard let box = WorldBox.from(handle), ticks >= 0 else { return 0 }
     do {
         try box.world.advance(ticks: Int(ticks))
+        box.invalidateSaveCache()
         return 1
     } catch {
         return 0

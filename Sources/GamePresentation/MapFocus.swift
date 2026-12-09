@@ -19,10 +19,25 @@ public enum SidePanelPlacement: Equatable, Sendable {
 /// than ``trailingMinimumWidth`` (e.g. unfolded iPhone Duo 669×951, folded
 /// cover 466×678, or iPad narrow Split View) automatically degrade to a
 /// bottom drawer so the map is never squeezed narrow.
+///
+/// Decision 1260: on a wide window (a regular height, from
+/// ``trailingMinimumWidth``) the one panel floating beside the map is at
+/// most ``widePanelMaximum`` points and ``widePanelShare`` of the width,
+/// the same rule as the Android app's tablet layout, so the map keeps more
+/// than half of the screen; the breakpoint is that layout's 680 points
+/// (700 before).
 public enum SidePanelWidth {
     /// Minimum portrait / regular-height width, in points, that keeps
-    /// panels beside the map instead of degrading to a bottom drawer.
-    public static let trailingMinimumWidth: Double = 700
+    /// panels beside the map instead of degrading to a bottom drawer
+    /// (decision 1260: 680, the Android app's breakpoint; decision 1194
+    /// had 700; both keep an unfolded iPhone Duo's 669 a drawer).
+    public static let trailingMinimumWidth: Double = 680
+
+    /// Decision 1260: the widest a panel beside the map is on a regular
+    /// height, in points (420 before).
+    public static let widePanelMaximum: Double = 380
+    /// Decision 1260: the most of the width it takes there (half before).
+    public static let widePanelShare: Double = 0.45
 
     /// Where a side panel or details card sits for `screenWidth` and
     /// `compactHeight`. Landscape phones (`compactHeight == true`) keep
@@ -48,10 +63,13 @@ public enum SidePanelWidth {
         return min(availableHeight, max(min(180, availableHeight), min(cap, (availableHeight * ratio).rounded())))
     }
 
-    /// A panel beside the map: 420 points, at most half the width; on a
-    /// compact height 300 points, at most 36 %.
+    /// A panel beside the map: ``widePanelMaximum`` points, at most
+    /// ``widePanelShare`` of the width, never rounded past it (decision
+    /// 1260); on a compact height 300 points, at most 36 %.
     public static func panel(screenWidth: Double, compactHeight: Bool) -> Double {
-        compactHeight ? min(300, (screenWidth * 0.36).rounded()) : min(420, (screenWidth * 0.5).rounded())
+        compactHeight
+            ? min(300, (screenWidth * 0.36).rounded())
+            : min(widePanelMaximum, (screenWidth * widePanelShare).rounded(.down))
     }
 
     /// The details card: 340 points, at most 40 % of the width; on a

@@ -13,6 +13,7 @@ Dajia Mazu Pilgrimage	大甲媽祖巡礼
 Danhai Light Rail and Taoyuan Airport MRT trains keep better time: trains going back to the depot no longer hold up the others.	淡海ライトレールと桃園空港MRTの定時性が向上しました。車庫へ戻る回送列車がほかの列車を妨げなくなりました。
 Danhai light rail train	淡海ライトレール車両
 Dark	ダーク
+Dark, easy on the eyes at night.	暗い配色。夜でも目にやさしい。
 Darker means a bigger change	濃いほど変化が大きい
 Darker: more people live and work nearby, so a station there gets more riders.	色が濃いほど近くに住み働く人が多く、そこに駅を作ると利用者が増えます。
 Darker: more riders from your stations would go there. Places a station already reaches are paler.	色が濃いほど、あなたの駅からそこへ向かう利用者が多くなります。すでに駅が届いている場所は薄く表示されます。
@@ -30,6 +31,7 @@ Day passes sell once the company keeps accounts and the map has sights.	1日乗�
 Day {0}	{0}日目
 Day {0} of {1} · {2}	{0}/{1}日目 · {2}
 Day {0} · {1}	{0}日目 · {1}
+Daylight Route Map	デイライト路線図
 Days {0}–{1}	{0}〜{1}日目
 Daytime	日中
 Dazaifu Tenmangu's main hall and gate no longer sink into the slope.	太宰府天満宮の本殿と楼門が斜面に埋まらなくなりました。
@@ -38,6 +40,7 @@ Deadlocked with {0}	{0}と互いに動けません
 Debt ratio	負債比率
 Decrease	減少
 Deep Navy	ディープネイビー
+Delayed	遅延
 Delete	削除
 Delete "{0}"	「{0}」を削除
 Delete ({0})	削除（{0}）
@@ -507,6 +510,7 @@ Handle	ハンドル
 Harbour	港
 Heading to {0}	{0}へ向かう
 Heading to {0}, {1} to go	{0}へ向かう、あと{1}
+Headway	運転間隔
 Headway and trains	運転間隔と列車数
 Hear voice cabin announcements for next stops, transfers and terminal arrivals while following or driving trains at 1× or 10×.	1倍・10倍速での追従や手動運転中に、次の駅・乗り換え・終点を案内する車内放送を追加しました。いつでもミュートできます。
 Height and steep slopes	標高と急斜面
@@ -711,6 +715,7 @@ Japan Post postal data	日本郵便 郵便番号データ
 Japan's 3D streets now feature newly modelled horizontal traffic signals and five concrete utility pole types with transformers and street lights.	日本の3D街並みに横型信号機と、変圧器・がいし・街灯付きなど5種のコンクリート電柱を新設しました。
 Japan's Fukuoka, Saga, Nagasaki and Kumamoto prefectures: you start with about 33 by 33 km round Fukuoka and buy the rest as your railway grows. You can buy Fukuoka's three subway lines, the high-speed lines from Hakata to Kumamoto and Shin-Minamata and from Takeo-Onsen to Nagasaki, and the limited express from Hakata to Takeo-Onsen; with realistic rules, the high-speed line from Hakata to Kokura too.	日本の福岡・佐賀・長崎・熊本の4県：最初は福岡周辺の約33×33 kmで始まり、鉄道の成長に合わせて残りを購入します。福岡の地下鉄3路線、博多〜熊本〜新水俣と武雄温泉〜長崎の高速鉄道、博多〜武雄温泉の特急を買収できます。リアルルールでは博多〜小倉の高速鉄道も加わります。
 Japan's Fukuoka, Saga, Nagasaki, Kumamoto, Kagoshima, Oita, Miyazaki and Yamaguchi prefectures: you start with about 33 by 33 km round Fukuoka and buy the rest as your railway grows. You can buy Fukuoka's three subway lines, the high-speed lines from Hakata to Kumamoto and Kagoshima-Chuo and from Takeo-Onsen to Nagasaki, and the limited express from Hakata to Takeo-Onsen; with realistic rules, the high-speed line from Hakata to Shin-Iwakuni too.	日本の福岡・佐賀・長崎・熊本・鹿児島・大分・宮崎・山口の8県：最初は福岡周辺の約33×33 kmで始まり、鉄道の成長に合わせて残りを購入します。福岡の地下鉄3路線、博多〜熊本〜鹿児島中央と武雄温泉〜長崎の高速鉄道、博多〜武雄温泉の特急を買収できます。リアルルールでは博多〜新岩国の高速鉄道も加わります。
+Japan's Kansai, Osaka with Kyoto, Kobe, Nara, Otsu and Wakayama: you start with about 33 by 33 km round Osaka and buy the rest as your railway grows. You can buy the JR line from Kyoto to Kobe and the Hankyu line from Osaka-umeda to Kyoto-kawaramachi.	日本の関西（大阪と京都・神戸・奈良・大津・和歌山の一帯）：最初は大阪周辺の約33×33 kmで始まり、鉄道の成長に合わせて残りを購入します。京都〜神戸のJR線と大阪梅田〜京都河原町の阪急線を買収できます。
 Japanese interface translations now reach 100% coverage across all screens, including 3D building info, photo filters, and data credits.	3D建物情報・写真フィルター・データ出典など残り全ての画面を網羅し、日本語UI翻訳が100%完了しました。
 Japanese tall-box kei wagons and kei trucks now drive along roads on Japan maps.	日本マップの道路にトールワゴン軽自動車と軽トラックが走るようになりました。
 Japanese yen	日本円
@@ -728,6 +733,8 @@ Kagoshima City Tram 7000 type	鹿児島市電 7000形
 Kagoshima City Tram 7500 type	鹿児島市電 7500形
 Kagoshima City Transportation Bureau	鹿児島市交通局
 Kagoshima's Kamō Hachiman Shrine now has the giant camphor tree Kamō no Ōkusu, and Hong Kong's Victoria Park the seated bronze statue of Queen Victoria.	鹿児島の蒲生八幡神社に巨樹「蒲生の大クス」、香港のヴィクトリア公園にヴィクトリア女王の座像を追加しました。
+Kansai	関西
+Kansai’s Railways	関西の鉄道
 Kaohsiung Metro	高雄MRT
 Kaohsiung Metro entries and exits	高雄MRTの駅別入場・出場
 Kaohsiung light rail CAF / Citadis	高雄ライトレール CAF／Citadis

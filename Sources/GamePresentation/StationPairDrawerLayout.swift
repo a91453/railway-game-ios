@@ -48,7 +48,7 @@ public enum StationPairDrawerLayout {
     /// beside it) and the widest of `panel`, `card` and `corner` (as
     /// ``trailingInset(panel:card:corner:)``), as before. Where that band
     /// is narrower than ``minimumWidth`` (an iPad held upright, the panel
-    /// beside the map taking half of it and the map's coverage, 3D and
+    /// beside the map taking up to 45 % of it and the map's coverage, 3D and
     /// zoom buttons beside the panel), it stands above those buttons
     /// instead (`cornerHeight` up from the screen's bottom edge), reaching
     /// to the panel or the card, and clear of `rail`, the building tools

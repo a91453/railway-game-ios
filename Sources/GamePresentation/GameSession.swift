@@ -130,6 +130,12 @@ public final class GameSession {
     /// Decision 471: the followed train's trip progress, in thousandths
     /// (``FollowBarFacts/progress(of:)``), apart from ``followBar``.
     public internal(set) var followProgress: Double = 0
+    /// Decision 1260: the stop the followed train runs to and the minutes
+    /// to it (``FollowBarFacts/nextStopText(of:in:)``), `nil` at the last
+    /// stop, on no trip or following no train. Apart from ``followBar``,
+    /// as the progress is: at the higher speeds the minutes change at
+    /// every tick, and only the bar's line for it looks again.
+    public internal(set) var followNextStop: String?
     /// Decision 377: the game hour the station master's corner last looked
     /// at (``stationMasterRefreshKey``), changed only when a new hour
     /// begins, so the corner is not told to look again at every tick.
@@ -207,6 +213,13 @@ public final class GameSession {
     /// The line whose train waits on single track, for the one-time card
     /// about passing loops (``PassingLoopHint``).
     public internal(set) var passingLoopHint: LineID?
+    /// Decision 1254: topology-dependent single-track passing profiles kept
+    /// per ``commandRevision`` (and across speed-only changes) so waiting
+    /// trains do not re-run max-flow/dominator searches on every tick.
+    @ObservationIgnored var passingLoopHintMemo: PassingLoopHintMemo?
+    /// How many times ``PassingLoopHint`` computed a fresh line topology
+    /// profile (for tests).
+    @ObservationIgnored var passingLoopHintEvaluations = 0
     /// The track preview of the picked ends, kept for the draft and command
     /// it was worked out for (see ``networkPreview``).
     @ObservationIgnored var networkPreviewMemo: NetworkPreviewMemo?
@@ -223,6 +236,12 @@ public final class GameSession {
     /// updates (112.1). The app's sessions only (``GameLauncher``); tests
     /// and the headless game read them at once.
     @ObservationIgnored public var worksOutPreviewsOnTheNextTurn = false
+    /// Decision 1254: whether initial save-open ``situationAlerts`` and
+    /// ``trafficOverlay`` reads (plus period rollovers without precomputed
+    /// tick alerts) run off the main actor instead of blocking session init
+    /// or the first frame. Enabled by ``GameLauncher`` for live app sessions;
+    /// defaults to `false` so synchronous unit tests remain deterministic.
+    @ObservationIgnored public var worksOutInitialMapReadsOffTheMainActor = false
     /// Decision 590: the previews waiting for the next turn.
     @ObservationIgnored var previewsWaiting: Set<WaitingPreview> = []
     /// Decision 590: counts the previews worked out on a later turn; read
@@ -337,9 +356,13 @@ public final class GameSession {
     /// actor after a command once each is in: the map takes
     /// ``trafficOverlay`` again when it changes.
     public internal(set) var trafficReadingsTaken = 0
-    /// Decision 497 (P2-3): the map's bubbles worked out off the main
-    /// actor after a command, and for which ``commandRevision``.
-    @ObservationIgnored var situationAlertsTask: (revision: Int, task: Task<Void, Never>)?
+    /// Decision 497 (P2-3) & Decision 1254: the map's bubbles worked out off
+    /// the main actor after init, a command, or a period rollover, keyed by
+    /// ``commandRevision`` and ``situationAlertsPeriod``.
+    @ObservationIgnored var situationAlertsTask: (revision: Int, period: Int64, task: Task<Void, Never>)?
+    /// Decision 1254: ``worldRevision`` whose initial ``trafficMemo`` is
+    /// already being populated by the in-flight ``situationAlertsTask``.
+    @ObservationIgnored var initialTrafficCoveredRevision: Int?
     /// Decision 379: the trains' glide the map last showed
     /// (``trainMotion(after:at:)``), which the game loop's tick glides on
     /// from off the main actor; `nil` while no map shows them.
@@ -1639,7 +1662,11 @@ public final class GameSession {
     /// A managed company's stations without ridership get the city's
     /// (``StationDemand/cityDefault``), as stations built since do; saves
     /// from before ARCHITECTURE decision 46 may have such stations.
-    public init(world: GameWorld, language: DisplayLanguage = .english) {
+    public init(
+        world: GameWorld,
+        language: DisplayLanguage = .english,
+        worksOutInitialMapReadsOffTheMainActor: Bool = false
+    ) {
         // Decision 695: a free game on a real-world map saved before there
         // were airports gets its map's.
         // Decision 880: and one saved before its map had sights gets them.
@@ -1647,6 +1674,7 @@ public final class GameSession {
         // gets its own holidays and weather.
         let world = CountryLookup.withMapCountry(AttractionCatalog.withSights(AirportCatalog.withAirports(Self.withCityRidership(world))))
         self.storedWorld = world
+        self.worksOutInitialMapReadsOffTheMainActor = worksOutInitialMapReadsOffTheMainActor
         self.displayCurrency = CurrencyDisplayMode.saved.resolved(for: DisplayCurrency.forMap(of: world))
         self.commandLog = CommandLog(start: world)
         self.language = language

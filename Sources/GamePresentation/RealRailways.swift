@@ -430,7 +430,12 @@ public struct RealRailways: Sendable {
         for city in overseas {
             lineFeatures += try decoder.decode(FeatureCollection<LineProperties, LineGeometry>.self, from: city.lines).features
             stationFeatures += try decoder.decode(FeatureCollection<StationProperties, PointGeometry>.self, from: city.stations).features
-            names.merge(try decoder.decode(NameFile.self, from: city.names).systems) { taiwan, _ in taiwan }
+            // Decision 1262: a system two maps hold a section of each (the
+            // Sanyo Shinkansen) keeps both maps' names, the first's where
+            // both name a station.
+            names.merge(try decoder.decode(NameFile.self, from: city.names).systems) { first, second in
+                first.merging(second) { own, _ in own }
+            }
         }
 
         lines = try lineFeatures.enumerated().map { index, feature in
@@ -813,9 +818,23 @@ extension RealRailways {
                   let names = packed("station_names", "json") else { continue }
             overseasFiles.append(OverseasFiles(lines: lines, stations: stations, names: names))
             // SHINKANSEN-SALE (decision 975): each of its systems' files.
+            // Decision 1262: a system an earlier city's pack has a
+            // section of too keeps both (``joinedLines(_:_:)``).
             for key in city.systems {
-                systems[key] = packed(key, "json")
-                timetables[key] = { try pack.file("\(key)_times", "json") }
+                let own: @Sendable () throws -> Data = { try pack.file("\(key)_times", "json") }
+                guard let earlier = systems[key] else {
+                    systems[key] = packed(key, "json")
+                    timetables[key] = own
+                    continue
+                }
+                if let data = packed(key, "json") {
+                    systems[key] = parse("MapPacks/\(folder)/\(key).json") { try joinedLines(earlier, data) } ?? earlier
+                }
+                if let before = timetables[key] {
+                    timetables[key] = { try RealRailways.joinedLines(try before(), try own()) }
+                } else {
+                    timetables[key] = own
+                }
             }
             if let data = packed("metro_runs", "json"),
                let runs = parse("MapPacks/\(folder)/metro_runs.json", { try RealLineRuns.metroLines(data: data) }) {

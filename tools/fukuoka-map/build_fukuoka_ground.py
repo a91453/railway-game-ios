@@ -77,13 +77,19 @@ KINPOZAN = (32.8140, 130.6388, 665)
 DOWNLOADED = '2026-12-03'
 CHECK_METRES = 25
 RECORD = os.path.join(HERE, 'fukuoka_sources.json')
+# Decision 1262: what another map of Japan made with these steps names of
+# its own (`tools/kansai-map/build_kansai_ground.py` sets them, with
+# GRID_CORNER, BOX and `build_fukuoka_rail`'s EXTENT and `write_manifest`):
+# the title of its tiles and the summits its heights are checked at.
+TITLE = 'Fukuoka'
+CHECKS = None
 
 
 def record(name, entry):
     with open(RECORD, encoding='utf-8') as f:
         sources = json.load(f)
     sources['inputs'][name] = entry
-    overseas_ground.write_json(HERE, 'fukuoka_sources.json', sources)
+    overseas_ground.write_json(os.path.dirname(RECORD), os.path.basename(RECORD), sources)
 
 
 def basemap(extract, folder):
@@ -223,7 +229,7 @@ def grids(tiles_folder, extract, folder):
 
     # The checks.
     tops = {}
-    for name, (a_lat, a_lon, a_height) in (('Atagoyama', ATAGOYAMA), ('Kinpozan', KINPOZAN)):
+    for name, (a_lat, a_lon, a_height) in CHECKS or (('Atagoyama', ATAGOYAMA), ('Kinpozan', KINPOZAN)):
         a_row, a_column = int((north - a_lat) / step), int((a_lon - west) / step)
         top = int(heights[max(0, a_row - 3):a_row + 4, max(0, a_column - 3):a_column + 4].max())
         if abs(top - a_height) > CHECK_METRES:
@@ -238,7 +244,7 @@ def grids(tiles_folder, extract, folder):
     size = overseas_ground.write_ground(
         folder, extract, stamp, (north, west, step, rows, columns), heights, water, steep,
         'GSI elevation tiles (DEM5A/5B/5C, DEM10B), ' + GSI_CREDIT,
-        'Fukuoka terrain', 'GSI elevation tiles, ' + GSI_CREDIT)
+        TITLE + ' terrain', 'GSI elevation tiles, ' + GSI_CREDIT)
     build_fukuoka_rail.write_manifest(folder)
     record('GSI elevation tiles', {'sha256 of the tiles (names and digests, sorted)': digest,
                                    'tiles': {'5 m (zoom 15)': len(five), '10 m (zoom 14)': len(ten)},

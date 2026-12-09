@@ -4,7 +4,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.thread
+import kotlin.concurrent.withLock
 
 /** A station of the loaded world. */
 class StationPlace(
@@ -152,8 +156,14 @@ data class StationDetail(
     val sceneZ: Float,
 )
 
-/** What does not change while the game runs: where the map is, the track and the stations. */
-class WorldMap(val longitude: Double, val latitude: Double, val tracks: DoubleArray, val stations: List<StationPlace>)
+/** What stays steady between builds/loads: map anchor, track polylines, and stations. */
+class WorldMap(
+    val longitude: Double,
+    val latitude: Double,
+    val tracks: DoubleArray,
+    val stations: List<StationPlace>,
+    val revision: Long = 0L,
+)
 
 /** The world at one moment: the trains as GameCore wrote them ([GameCoreNative.trains] and [GameCoreNative.trains3d]). */
 class WorldFrame(
@@ -201,6 +211,7 @@ class GameSession(
     private val save: () -> ByteArray,
     initialSpeed: Speed = Speed.X10,
     private val initialAdvanceTicks: Int = 0,
+    private val saveRepository: SaveSlotRepository? = null,
 ) {
     private val _state = MutableStateFlow<SessionState>(SessionState.Loading)
     val state: StateFlow<SessionState> = _state
@@ -216,10 +227,31 @@ class GameSession(
     val lines: StateFlow<List<LineSummary>> = _lines
     private val _selectedLineDetail = MutableStateFlow<LineDetail?>(null)
     val selectedLineDetail: StateFlow<LineDetail?> = _selectedLineDetail
+    private val _selectedLineDispatch = MutableStateFlow<LineDispatchState?>(null)
+    val selectedLineDispatch: StateFlow<LineDispatchState?> = _selectedLineDispatch
     private val _selectedStationDetail = MutableStateFlow<StationDetail?>(null)
     val selectedStationDetail: StateFlow<StationDetail?> = _selectedStationDetail
+    private val _buyableLines = MutableStateFlow<List<BuyableLineSummary>>(emptyList())
+    val buyableLines: StateFlow<List<BuyableLineSummary>> = _buyableLines
+    private val _saveSlots = MutableStateFlow<List<SaveSlotSummary>>(emptyList())
+    val saveSlots: StateFlow<List<SaveSlotSummary>> = _saveSlots
+    private val _actionFeedback = MutableStateFlow<InteractiveActionFeedback?>(null)
+    val actionFeedback: StateFlow<InteractiveActionFeedback?> = _actionFeedback
 
     private class Scene3DRequest(val centerX: Float, val centerZ: Float, val radius: Float)
+
+    private class LoopContext(
+        var world: Long,
+        var stations: List<StationPlace>,
+        var mapRevision: Long,
+        var lastSceneRequest: Scene3DRequest,
+        var appliedSpeed: Speed?,
+    )
+
+    private val wakeLock = ReentrantLock()
+    private val wakeCondition = wakeLock.newCondition()
+    private val pendingCommands = ConcurrentLinkedQueue<(LoopContext) -> Unit>()
+    private val feedbackNonce = AtomicLong(0L)
 
     @Volatile private var closed = false
     @Volatile private var foreground = true
@@ -230,15 +262,51 @@ class GameSession(
 
     private val loop = thread(name = "GameCore") { run() }
 
-    fun setSpeed(speed: Speed) {
-        _speed.value = speed
+    private fun wakeLoop() {
+        wakeLock.withLock { wakeCondition.signalAll() }
     }
 
-    /** Selects a line index to stream detailed stop & train status for (~1 Hz + immediate). */
+    private fun enqueueCommand(block: (LoopContext) -> Unit) {
+        if (closed) return
+        pendingCommands.add(block)
+        wakeLoop()
+    }
+
+    private fun emitFeedback(
+        kind: FeedbackKind,
+        tone: FeedbackTone,
+        subject: String = "",
+        amountCents: Long = 0L,
+        numericValue: Int = 0,
+    ) {
+        _actionFeedback.value = InteractiveActionFeedback(
+            kind = kind,
+            tone = tone,
+            subject = subject,
+            amountCents = amountCents,
+            numericValue = numericValue,
+            nonce = feedbackNonce.incrementAndGet(),
+        )
+    }
+
+    fun clearActionFeedback() {
+        _actionFeedback.value = null
+    }
+
+    fun setSpeed(speed: Speed) {
+        _speed.value = speed
+        wakeLoop()
+    }
+
+    /** Selects a line index to stream detailed stop, dispatch & train status for (~1 Hz + immediate). */
     fun selectLine(index: Int?) {
         selectedLineIndex = index
-        if (index == null) _selectedLineDetail.value = null
+        if (index == null) {
+            _selectedLineDetail.value = null
+            _selectedLineDispatch.value = null
+        }
         operationalDirty = true
+        wakeLoop()
     }
 
     /** Selects a station index to stream flow, facility, serving-line and PIDS arrival details for. */
@@ -246,29 +314,249 @@ class GameSession(
         selectedStationIndex = index
         if (index == null) _selectedStationDetail.value = null
         operationalDirty = true
+        wakeLoop()
     }
 
     fun requestOperationalRefresh() {
         operationalDirty = true
+        wakeLoop()
     }
 
     /** Schedules a rebuild of the static 3D corridor mesh around ([centerX], [centerZ]) on the GameCore thread. */
     fun requestScene3D(centerX: Float, centerZ: Float, radius: Float = 6500f) {
         pendingScene3D = Scene3DRequest(centerX, centerZ, radius)
+        wakeLoop()
+    }
+
+    /** Purchases & constructs a real Taiwan catalog corridor atomically on the GameCore thread. */
+    fun buyCatalogLine(key: String, displayName: String, onBuiltLineIndex: ((Int) -> Unit)? = null) {
+        enqueueCommand { ctx ->
+            val result = GameCoreNative.buyLine(ctx.world, key)
+            val status = result?.getOrNull(0)?.toInt() ?: GameCoreNative.STATUS_FAILED
+            val spent = result?.getOrNull(1) ?: 0L
+            val lineIdx = result?.getOrNull(2)?.toInt() ?: -1
+            when (status) {
+                GameCoreNative.STATUS_OK -> {
+                    rebuildWorldGeometry(ctx)
+                    refreshOperationalTelemetry(ctx.world, ctx.stations, includeCatalog = true)
+                    emitFeedback(FeedbackKind.LINE_BUILT, FeedbackTone.SUCCESS, subject = displayName, amountCents = spent)
+                    if (lineIdx >= 0) onBuiltLineIndex?.invoke(lineIdx)
+                }
+                GameCoreNative.STATUS_ALREADY_OWNED -> {
+                    refreshCatalogLines(ctx.world)
+                    emitFeedback(FeedbackKind.LINE_ALREADY_OWNED, FeedbackTone.WARNING, subject = displayName)
+                }
+                GameCoreNative.STATUS_INSUFFICIENT_FUNDS -> {
+                    refreshOperationalTelemetry(ctx.world, ctx.stations, includeCatalog = true)
+                    emitFeedback(FeedbackKind.LINE_INSUFFICIENT_FUNDS, FeedbackTone.ERROR, subject = displayName)
+                }
+                else -> {
+                    emitFeedback(FeedbackKind.LINE_BUILD_FAILED, FeedbackTone.ERROR, subject = displayName)
+                }
+            }
+        }
+    }
+
+    /** Suspends or resumes service on [lineIndex] via real GameWorld service controls. */
+    fun setLineOperating(lineIndex: Int, operating: Boolean, lineName: String) {
+        enqueueCommand { ctx ->
+            val status = GameCoreNative.lineSetOperating(ctx.world, lineIndex, operating)
+            refreshOperationalTelemetry(ctx.world, ctx.stations, includeCatalog = false)
+            if (status == GameCoreNative.STATUS_OK) {
+                emitFeedback(
+                    kind = if (operating) FeedbackKind.DISPATCH_RESUMED else FeedbackKind.DISPATCH_SUSPENDED,
+                    tone = if (operating) FeedbackTone.SUCCESS else FeedbackTone.WARNING,
+                    subject = lineName,
+                )
+            } else {
+                emitFeedback(FeedbackKind.DISPATCH_FAILED, FeedbackTone.ERROR, subject = lineName)
+            }
+        }
+    }
+
+    /** Buys, places, and assigns one consist to [lineIndex] atomically. */
+    fun addTrainToLine(lineIndex: Int, lineName: String) {
+        enqueueCommand { ctx ->
+            val res = GameCoreNative.lineAddTrain(ctx.world, lineIndex)
+            val status = res?.getOrNull(0)?.toInt() ?: GameCoreNative.STATUS_FAILED
+            val cost = res?.getOrNull(1) ?: 0L
+            refreshOperationalTelemetry(ctx.world, ctx.stations, includeCatalog = true)
+            when (status) {
+                GameCoreNative.STATUS_OK -> emitFeedback(
+                    FeedbackKind.DISPATCH_TRAIN_ADDED, FeedbackTone.SUCCESS, subject = lineName, amountCents = cost,
+                )
+                GameCoreNative.STATUS_INSUFFICIENT_FUNDS -> emitFeedback(
+                    FeedbackKind.DISPATCH_INSUFFICIENT_FUNDS, FeedbackTone.ERROR, subject = lineName,
+                )
+                else -> emitFeedback(FeedbackKind.DISPATCH_FAILED, FeedbackTone.ERROR, subject = lineName)
+            }
+        }
+    }
+
+    /** Unassigns, removes from track, and sells one consist from [lineIndex] atomically. */
+    fun removeTrainFromLine(lineIndex: Int, lineName: String) {
+        enqueueCommand { ctx ->
+            val res = GameCoreNative.lineRemoveTrain(ctx.world, lineIndex)
+            val status = res?.getOrNull(0)?.toInt() ?: GameCoreNative.STATUS_FAILED
+            val refund = res?.getOrNull(1) ?: 0L
+            refreshOperationalTelemetry(ctx.world, ctx.stations, includeCatalog = true)
+            if (status == GameCoreNative.STATUS_OK) {
+                emitFeedback(
+                    FeedbackKind.DISPATCH_TRAIN_REMOVED, FeedbackTone.SUCCESS, subject = lineName, amountCents = refund,
+                )
+            } else {
+                emitFeedback(FeedbackKind.DISPATCH_FAILED, FeedbackTone.ERROR, subject = lineName)
+            }
+        }
+    }
+
+    /** Updates target headway in minutes for headway-based lines. */
+    fun setLineHeadway(lineIndex: Int, headwayMinutes: Int, lineName: String) {
+        enqueueCommand { ctx ->
+            val status = GameCoreNative.lineSetHeadway(ctx.world, lineIndex, headwayMinutes)
+            refreshOperationalTelemetry(ctx.world, ctx.stations, includeCatalog = false)
+            if (status == GameCoreNative.STATUS_OK) {
+                emitFeedback(
+                    FeedbackKind.DISPATCH_HEADWAY_UPDATED, FeedbackTone.SUCCESS, subject = lineName, numericValue = headwayMinutes,
+                )
+            } else {
+                emitFeedback(FeedbackKind.DISPATCH_FAILED, FeedbackTone.ERROR, subject = lineName)
+            }
+        }
+    }
+
+    /** Exports real `SavedGame` JSON from GameCore and writes it to [SaveSlotRepository]. */
+    fun saveCurrentGame(slotName: String, isAutosave: Boolean = false) {
+        val repo = saveRepository ?: return
+        enqueueCommand { ctx ->
+            val bytes = GameCoreNative.saveWorld(ctx.world)
+            if (bytes == null || bytes.isEmpty()) {
+                emitFeedback(FeedbackKind.SAVE_FAILED, FeedbackTone.ERROR, subject = slotName)
+                return@enqueueCommand
+            }
+            val eco = readEconomySummary(ctx.world)
+            val day = (GameCoreNative.seconds(ctx.world) / 86_400L + 1L).toInt().coerceAtLeast(1)
+            val saved = runCatching {
+                repo.saveSlot(
+                    name = slotName,
+                    isAutosave = isAutosave,
+                    bytes = bytes,
+                    dayNumber = day,
+                    balanceCents = eco?.balanceCents ?: 0L,
+                    lineCount = eco?.lineCount ?: 0,
+                    stationCount = eco?.passengerStationCount ?: 0,
+                    trainCount = eco?.trainCount ?: 0,
+                )
+            }.getOrNull()
+            if (saved != null) {
+                _saveSlots.value = repo.listSlots()
+                emitFeedback(FeedbackKind.SAVE_CREATED, FeedbackTone.SUCCESS, subject = saved.name)
+            } else {
+                emitFeedback(FeedbackKind.SAVE_FAILED, FeedbackTone.ERROR, subject = slotName)
+            }
+        }
+    }
+
+    /** Loads a previously saved slot from disk and hot-swaps the active native GameWorld. */
+    fun loadSaveSlot(slot: SaveSlotSummary, onLoaded: (() -> Unit)? = null) {
+        val repo = saveRepository ?: return
+        enqueueCommand { ctx ->
+            val bytes = repo.readSlotBytes(slot.id)
+            if (bytes == null || bytes.isEmpty()) {
+                emitFeedback(FeedbackKind.SAVE_FAILED, FeedbackTone.ERROR, subject = slot.name)
+                return@enqueueCommand
+            }
+            val loadedWorld = runCatching { GameCoreNative.load(bytes) }.getOrNull()
+            if (loadedWorld == null || loadedWorld == 0L) {
+                emitFeedback(FeedbackKind.SAVE_FAILED, FeedbackTone.ERROR, subject = slot.name)
+                return@enqueueCommand
+            }
+            swapActiveWorld(ctx, loadedWorld)
+            emitFeedback(FeedbackKind.SAVE_LOADED, FeedbackTone.SUCCESS, subject = slot.name)
+            onLoaded?.invoke()
+        }
+    }
+
+    /** Deletes a saved slot from disk and refreshes [saveSlots]. */
+    fun deleteSaveSlot(slot: SaveSlotSummary) {
+        val repo = saveRepository ?: return
+        enqueueCommand { _ ->
+            if (repo.deleteSlot(slot.id)) {
+                _saveSlots.value = repo.listSlots()
+                emitFeedback(FeedbackKind.SAVE_DELETED, FeedbackTone.WARNING, subject = slot.name)
+            } else {
+                emitFeedback(FeedbackKind.SAVE_FAILED, FeedbackTone.ERROR, subject = slot.name)
+            }
+        }
+    }
+
+    /** Restarts the bundled Taipei–Taoyuan Airport MRT live demo world. */
+    fun startFreshDemo(label: String, onStarted: (() -> Unit)? = null) {
+        enqueueCommand { ctx ->
+            val fresh = runCatching { GameCoreNative.load(save()) }.getOrNull()
+            if (fresh == null || fresh == 0L) {
+                emitFeedback(FeedbackKind.SAVE_FAILED, FeedbackTone.ERROR, subject = label)
+                return@enqueueCommand
+            }
+            swapActiveWorld(ctx, fresh)
+            emitFeedback(FeedbackKind.NEW_GAME_STARTED, FeedbackTone.SUCCESS, subject = label)
+            onStarted?.invoke()
+        }
+    }
+
+    /** Starts a fresh Taipei–Taoyuan Taiwan game with NT$ 150M management capital (or free play). */
+    fun startTaiwanNewGame(label: String, managementMode: Boolean = true, onStarted: (() -> Unit)? = null) {
+        enqueueCommand { ctx ->
+            val fresh = GameCoreNative.createTaiwanNewWorld(managementMode)
+            if (fresh == 0L) {
+                emitFeedback(FeedbackKind.SAVE_FAILED, FeedbackTone.ERROR, subject = label)
+                return@enqueueCommand
+            }
+            swapActiveWorld(ctx, fresh)
+            emitFeedback(FeedbackKind.NEW_GAME_STARTED, FeedbackTone.SUCCESS, subject = label)
+            onStarted?.invoke()
+        }
     }
 
     /** The app left the screen or came back: game time stands still meanwhile. */
     fun setForeground(foreground: Boolean) {
         this.foreground = foreground
+        wakeLoop()
     }
 
     fun close() {
         closed = true
+        wakeLoop()
         loop.interrupt()
     }
 
+    private fun rebuildWorldGeometry(ctx: LoopContext) {
+        val anchor = GameCoreNative.anchor(ctx.world) ?: return
+        ctx.stations = stations(ctx.world)
+        ctx.mapRevision += 1L
+        _state.value = SessionState.Running(
+            WorldMap(anchor[0], anchor[1], GameCoreNative.tracks(ctx.world), ctx.stations, ctx.mapRevision),
+        )
+        buildScene3D(ctx.world, ctx.lastSceneRequest)?.let { _scene3d.value = it }
+    }
+
+    private fun swapActiveWorld(ctx: LoopContext, newWorld: Long) {
+        GameCoreNative.free(ctx.world)
+        ctx.world = newWorld
+        ctx.appliedSpeed = null
+        selectedLineIndex = null
+        selectedStationIndex = null
+        _selectedLineDetail.value = null
+        _selectedLineDispatch.value = null
+        _selectedStationDetail.value = null
+        ctx.lastSceneRequest = Scene3DRequest(0f, 0f, 6500f)
+        rebuildWorldGeometry(ctx)
+        refreshOperationalTelemetry(ctx.world, ctx.stations, includeCatalog = true)
+    }
+
     private fun run() {
-        val world = try {
+        saveRepository?.let { _saveSlots.value = it.listSlots() }
+        val initialWorld = try {
             GameCoreNative.load(save())
         } catch (failure: Exception) {
             _state.value = SessionState.Failed(failure.message ?: failure.toString())
@@ -277,69 +565,81 @@ class GameSession(
             _state.value = SessionState.Failed(failure.message ?: failure.toString())
             return
         }
+        val initialReq = pendingScene3D ?: Scene3DRequest(0f, 0f, 6500f)
+        pendingScene3D = null
+        val ctx = LoopContext(
+            world = initialWorld,
+            stations = emptyList(),
+            mapRevision = 0L,
+            lastSceneRequest = initialReq,
+            appliedSpeed = null,
+        )
         try {
-            val anchor = GameCoreNative.anchor(world)
+            val anchor = GameCoreNative.anchor(ctx.world)
             if (anchor == null) {
                 _state.value = SessionState.Failed("The save has no place on the Earth.")
                 return
             }
-            val loadedStations = stations(world)
+            ctx.stations = stations(ctx.world)
+            ctx.mapRevision = 1L
             _state.value = SessionState.Running(
-                WorldMap(anchor[0], anchor[1], GameCoreNative.tracks(world), loadedStations)
+                WorldMap(anchor[0], anchor[1], GameCoreNative.tracks(ctx.world), ctx.stations, ctx.mapRevision),
             )
-
-            pendingScene3D?.let { req ->
-                pendingScene3D = null
-                buildScene3D(world, req)?.let { _scene3d.value = it }
-            }
+            buildScene3D(ctx.world, ctx.lastSceneRequest)?.let { _scene3d.value = it }
 
             if (initialAdvanceTicks > 0) {
-                GameCoreNative.setSpeed(world, 6000)
-                GameCoreNative.advance(world, initialAdvanceTicks)
+                GameCoreNative.setSpeed(ctx.world, 6000)
+                GameCoreNative.advance(ctx.world, initialAdvanceTicks)
             }
 
-            refreshOperationalTelemetry(world, loadedStations)
+            refreshOperationalTelemetry(ctx.world, ctx.stations, includeCatalog = true)
             operationalDirty = false
 
             var capacity = 64
             var buffer = trainBuffer(capacity)
             var buffer3d = train3dBuffer(capacity)
             val lightingBuf = FloatArray(GameCoreNative.LIGHTING_3D_FLOATS)
-            var applied: Speed? = null
             var telemetryTicks = 0
             var next = System.nanoTime()
             while (!closed) {
+                // Drain queued interactive mutations immediately on the single GameCore thread.
+                while (!closed) {
+                    val cmd = pendingCommands.poll() ?: break
+                    cmd(ctx)
+                }
+
                 pendingScene3D?.let { req ->
                     pendingScene3D = null
-                    buildScene3D(world, req)?.let { _scene3d.value = it }
+                    ctx.lastSceneRequest = req
+                    buildScene3D(ctx.world, req)?.let { _scene3d.value = it }
                 }
 
                 val speed = _speed.value
-                if (speed != applied) {
-                    GameCoreNative.setSpeed(world, speed.tenthsPerTick)
-                    applied = speed
+                if (speed != ctx.appliedSpeed) {
+                    GameCoreNative.setSpeed(ctx.world, speed.tenthsPerTick)
+                    ctx.appliedSpeed = speed
                 }
                 val start = System.nanoTime()
-                if (foreground && speed != Speed.PAUSED) GameCoreNative.advance(world, 1)
+                if (foreground && speed != Speed.PAUSED) GameCoreNative.advance(ctx.world, 1)
                 val advanced = System.nanoTime()
-                var count = GameCoreNative.trains(world, buffer)
+                var count = GameCoreNative.trains(ctx.world, buffer)
                 if (count > capacity) {
                     capacity = count * 2
                     buffer = trainBuffer(capacity)
                     buffer3d = train3dBuffer(capacity)
-                    count = GameCoreNative.trains(world, buffer)
+                    count = GameCoreNative.trains(ctx.world, buffer)
                 }
-                val count3d = GameCoreNative.trains3d(world, buffer3d)
+                val count3d = GameCoreNative.trains3d(ctx.world, buffer3d)
                 val read = System.nanoTime()
                 val trains = DoubleArray(count * GameCoreNative.TRAIN_STRIDE)
                 buffer.asDoubleBuffer().get(trains)
                 val safe3d = minOf(count3d, capacity)
                 val trains3d = FloatArray(safe3d * GameCoreNative.TRAIN_3D_STRIDE)
                 buffer3d.asFloatBuffer().get(trains3d)
-                val tod = GameCoreNative.timeOfDay(world)
-                GameCoreNative.lighting3d(world, lightingBuf)
+                val tod = GameCoreNative.timeOfDay(ctx.world)
+                GameCoreNative.lighting3d(ctx.world, lightingBuf)
                 _frame.value = WorldFrame(
-                    seconds = GameCoreNative.seconds(world),
+                    seconds = GameCoreNative.seconds(ctx.world),
                     timeOfDaySeconds = tod,
                     lighting3d = lightingBuf.copyOf(),
                     tenthsPerTick = speed.tenthsPerTick,
@@ -353,20 +653,27 @@ class GameSession(
 
                 telemetryTicks += 1
                 if (operationalDirty || telemetryTicks >= TELEMETRY_DIVISOR) {
+                    val includeCatalog = operationalDirty
                     operationalDirty = false
                     telemetryTicks = 0
-                    refreshOperationalTelemetry(world, loadedStations)
+                    refreshOperationalTelemetry(ctx.world, ctx.stations, includeCatalog = includeCatalog)
                 }
 
-                // A tick every tenth of a second; a slow tick does not pile up more.
+                // A tick every tenth of a second; wakes immediately if an interactive command arrives.
                 next = maxOf(next + TICK_NANOS, System.nanoTime())
                 val wait = next - System.nanoTime()
-                if (wait > 0) Thread.sleep(wait / 1_000_000, (wait % 1_000_000).toInt())
+                if (wait > 0 && pendingCommands.isEmpty()) {
+                    wakeLock.withLock {
+                        if (!closed && pendingCommands.isEmpty() && !operationalDirty) {
+                            wakeCondition.awaitNanos(wait)
+                        }
+                    }
+                }
             }
         } catch (_: InterruptedException) {
             // Closed.
         } finally {
-            GameCoreNative.free(world)
+            GameCoreNative.free(ctx.world)
         }
     }
 
@@ -406,16 +713,22 @@ class GameSession(
         }
     }
 
-    private fun refreshOperationalTelemetry(world: Long, stations: List<StationPlace>) {
+    private fun refreshOperationalTelemetry(
+        world: Long,
+        stations: List<StationPlace>,
+        includeCatalog: Boolean = false,
+    ) {
         readEconomySummary(world)?.let { _economy.value = it }
         val linesSnapshot = readLineSummaries(world)
         _lines.value = linesSnapshot
 
         val lineIdx = selectedLineIndex
-        _selectedLineDetail.value = if (lineIdx != null && lineIdx in linesSnapshot.indices) {
-            readLineDetail(world, linesSnapshot[lineIdx])
+        if (lineIdx != null && lineIdx in linesSnapshot.indices) {
+            _selectedLineDetail.value = readLineDetail(world, linesSnapshot[lineIdx])
+            _selectedLineDispatch.value = readLineDispatchState(world, lineIdx)
         } else {
-            null
+            _selectedLineDetail.value = null
+            _selectedLineDispatch.value = null
         }
 
         val stationIdx = selectedStationIndex
@@ -424,6 +737,78 @@ class GameSession(
         } else {
             null
         }
+
+        if (includeCatalog || _buyableLines.value.isEmpty()) {
+            refreshCatalogLines(world)
+        }
+    }
+
+    private fun refreshCatalogLines(world: Long) {
+        val count = GameCoreNative.catalogCount(world)
+        if (count <= 0) {
+            _buyableLines.value = emptyList()
+            return
+        }
+        val metrics = LongArray(GameCoreNative.CATALOG_LINE_STRIDE)
+        _buyableLines.value = (0 until count).mapNotNull { idx ->
+            val packed = GameCoreNative.catalogInfo(world, idx, metrics) ?: return@mapNotNull null
+            val firstNul = packed.indexOf(0.toByte())
+            val secondNul = if (firstNul >= 0) {
+                var found = -1
+                for (i in (firstNul + 1) until packed.size) {
+                    if (packed[i] == 0.toByte()) {
+                        found = i
+                        break
+                    }
+                }
+                found
+            } else -1
+            val key = if (firstNul >= 0) String(packed, 0, firstNul, Charsets.UTF_8) else String(packed, Charsets.UTF_8)
+            val name = if (firstNul >= 0 && secondNul > firstNul) {
+                String(packed, firstNul + 1, secondNul - firstNul - 1, Charsets.UTF_8)
+            } else {
+                key
+            }
+            val code = if (secondNul >= 0 && secondNul + 1 < packed.size) {
+                String(packed, secondNul + 1, packed.size - secondNul - 1, Charsets.UTF_8)
+            } else {
+                ""
+            }
+            val flags = metrics[4]
+            BuyableLineSummary(
+                key = key,
+                code = code,
+                defaultName = name,
+                colorRgb = metrics[0].toInt(),
+                stationCount = metrics[1].toInt(),
+                trackLengthMetres = metrics[2],
+                costCents = metrics[3],
+                isOwned = (flags and 1L) != 0L,
+                isAffordable = (flags and 2L) != 0L,
+                isElevated = (flags and 4L) != 0L,
+                isLightRail = (flags and 8L) != 0L,
+                isUnderground = (flags and 16L) != 0L,
+                initialTrains = metrics[5].toInt(),
+                carsPerTrain = metrics[6].toInt(),
+                defaultHeadwayMinutes = metrics[7].toInt(),
+            )
+        }
+    }
+
+    private fun readLineDispatchState(world: Long, lineIndex: Int): LineDispatchState? {
+        val raw = GameCoreNative.lineDispatchInfo(world, lineIndex) ?: return null
+        if (raw.size < GameCoreNative.LINE_DISPATCH_STRIDE) return null
+        return LineDispatchState(
+            lineIndex = lineIndex,
+            isOperating = raw[0] != 0L,
+            canAdjustHeadway = raw[1] != 0L,
+            targetHeadwayMinutes = raw[2].toInt(),
+            minHeadwayMinutes = raw[3].toInt().coerceAtLeast(2),
+            maxHeadwayMinutes = raw[4].toInt().coerceAtLeast(2),
+            addTrainCostCents = raw[5],
+            canAffordAddTrain = raw[6] != 0L,
+            assignedTrainCount = raw[7].toInt(),
+        )
     }
 
     private fun readEconomySummary(world: Long): WorldEconomySummary? {

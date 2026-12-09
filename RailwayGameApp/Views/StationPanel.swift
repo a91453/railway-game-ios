@@ -19,6 +19,9 @@ struct StationPanel: View {
     /// Closes it (decision 106: shown beside the map, not presented, so
     /// the environment's dismiss would do nothing).
     @Environment(GameScreenState.self) private var screen
+    /// Decision 1258: the board's figures and its 3D button in the shared
+    /// palette (``AlongTheme``).
+    @Environment(\.alongTheme) private var theme
     /// The name being typed for the station, while its rename alert is up.
     @State private var renaming: String?
     /// Whether the demolish confirmation is up.
@@ -574,6 +577,22 @@ struct StationPanel: View {
                 }
             }
             .accessibilityIdentifier("station.board")
+            // Decision 1258: the board's one main action, in the gold kept
+            // for main actions: the soonest train calling here, in 3D at
+            // its platform (what a tap on its row does).
+            if shows3D, let train = board.nextCalling?.train {
+                AlongActionButton(
+                    language.text("Watch the next train in 3D", "在 3D 看下一班車"),
+                    systemImage: "view.3d",
+                    style: .gold,
+                    expands: true
+                ) {
+                    showInThreeD(train, at: board.station)
+                }
+                .accessibilityHint(Text(verbatim: language.text("Shows the train at its platform in 3D.", "在 3D 看這班車停的月台。")))
+                .accessibilityIdentifier("station.board.next3D")
+                .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+            }
             Button {
                 showsPIDSBoard = true
             } label: {
@@ -823,9 +842,12 @@ struct StationPanel: View {
                         .font(.subheadline.weight(.semibold))
                         .lineLimit(1)
                     Spacer(minLength: 4)
+                    // Decision 1258: the minutes in the palette's status
+                    // colours: at the platform green, late orange (the
+                    // capsule beside the time says it in words).
                     Text(verbatim: row.awayText(in: language))
-                        .font(.subheadline.monospacedDigit().weight(.semibold))
-                        .foregroundStyle(row.isBoarding ? Theme.primary : Theme.textPrimary)
+                        .font(theme.typography.metricValue)
+                        .foregroundStyle(row.isBoarding ? theme.colors.statusGreen : row.status.isLate ? theme.colors.statusOrange : theme.colors.textPrimary)
                         .fixedSize()
                         .accessibilityIdentifier("station.board.row.away")
                     if opens3D {

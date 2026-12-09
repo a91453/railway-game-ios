@@ -301,7 +301,8 @@ extension Map3DCamera {
     public func ray(throughX x: Float, y: Float) -> Map3DRay {
         let width = max(viewport.width, 1), height = max(viewport.height, 1)
         // The simulator's −1…1: right and up.
-        let across = x / width * 2 - 1, up = 1 - y / height * 2
+        // Decision 1263: less the picture's move aside (``framingShift``).
+        let across = x / width * 2 - 1 - Float(framingShift.x), up = 1 - y / height * 2 - Float(framingShift.y)
         let eye = eye
         let look = (target - eye).normalized ?? Map3DPoint(0, -1, 0)
         let side = right

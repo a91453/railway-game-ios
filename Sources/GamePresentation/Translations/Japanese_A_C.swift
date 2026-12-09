@@ -628,6 +628,7 @@ Change the line's trains to {0}	路線の列車を{0}に変更
 Change train type	車種を変更
 Changed: {0}.	変更：{0}。
 Changes how this line's trains look on the 3D map. Kept on this device.	3D地図でのこの路線の列車の見た目を変えます。この端末に記録されます。
+Changes the game's colours at once, for every game on this device.	すぐに反映され、この端末のすべてのゲームに適用されます。
 Changing here from {0}: about {1} a day	{0}からの乗り換え：1日約{1}人
 Changing lines here is quickest across one island platform. Pick each line's platforms on its page. Passengers walk between the stations of a group to change trains, however far apart, at 5 km/h. Without one they walk only to stations under 450 m away.	この駅での乗り換えは、同じ島式ホームの向かい側が最速です。各路線の停車ホームは路線ページで選びます。同じグループの駅の間は、距離に関係なく乗客が時速5 kmで歩いて乗り換えます。グループがないと450 m以内の駅にしか歩きません。
 Changing {0}	{0}を変更中

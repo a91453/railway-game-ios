@@ -46,6 +46,9 @@ public struct Map3DIdleCameraTracker: Equatable, Sendable {
     private var lastEye: Map3DPoint?
     private var lastDistance: Float?
     private var lastHeading: Float?
+    /// Decision 1267: the picture's move aside for an open panel
+    /// (``Map3DCamera/framingShift``); its easing is camera motion too.
+    private var lastFramingShift: CameraFramingShift?
     private var lastActivityTime: Double = 0
     private var hasRecorded = false
 
@@ -69,13 +72,16 @@ public struct Map3DIdleCameraTracker: Equatable, Sendable {
         if let prevTarget = lastTarget,
            let prevEye = lastEye,
            let prevDist = lastDistance,
-           let prevHeading = lastHeading {
+           let prevHeading = lastHeading,
+           let prevShift = lastFramingShift {
             let dt = camera.target - prevTarget
             let de = eye - prevEye
             moved = (dt.x * dt.x + dt.y * dt.y + dt.z * dt.z) > 1e-4
                 || (de.x * de.x + de.y * de.y + de.z * de.z) > 1e-4
                 || abs(camera.distance - prevDist) > 0.05
                 || abs(camera.heading - prevHeading) > 1e-4
+                || abs(camera.framingShift.x - prevShift.x) > 1e-4
+                || abs(camera.framingShift.y - prevShift.y) > 1e-4
         } else {
             moved = true
         }
@@ -84,6 +90,7 @@ public struct Map3DIdleCameraTracker: Equatable, Sendable {
         lastEye = eye
         lastDistance = camera.distance
         lastHeading = camera.heading
+        lastFramingShift = camera.framingShift
 
         if moved || !hasRecorded {
             lastActivityTime = time

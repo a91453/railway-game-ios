@@ -492,32 +492,52 @@ extension GameSession {
                 return FrameCostMeter.shared.measure(.step) {
                     Result { () throws(GameError) in
                         var step = try GameSession.advanced(world, by: 1, listening: tick.listening)
-                        if tick.readsTraffic {
-                            step.traffic = TrafficReading(world: step.world, train: tick.train, in: tick.language, previous: tick.previousTraffic)
-                        }
-                        // Decision 330: some 40 ms on the Yilan Line, once
-                        // a game hour.
-                        step.advice = tick.advice?.advice(of: step.world)
-                        // Decision 379: the map's glide, tens of ms on the
-                        // High Speed Rail at 6000×; its time is given when
-                        // it is shown.
-                        step.glide = tick.glide.flatMap { previous in
-                            previous.source.map { ($0, TrainMotion(world: step.world, previous: previous, time: previous.time)) }
-                        }
-                        // Decision 485: the 3D map's train heights, tens of
-                        // ms with 35 trains, when the tick moved a train.
-                        if tick.trainHeights, step.world.trains != world.trains {
-                            step.trainHeights = Map3DTrains.Heights(world: step.world)
-                        }
-                        // The map's bubbles, whose deadlock search took the
-                        // bought Sanying Line's main actor 70–100 ms (Linux
-                        // release) at every tick at 6000x.
-                        let period = step.world.clock.now.seconds / GameSession.situationAlertsPeriod
-                        if period != tick.alertsPeriod { step.alerts = (period, step.world.situationAlerts()) }
+                        tick.enrich(&step, previousTrains: world.trains)
                         return step
                     }
                 }
             }.value
+        }
+
+        /// Decision 1254: populates post-tick readouts (`traffic`, `alerts`,
+        /// `advice`, `glide`, `trainHeights`) in a separate frame so they do
+        /// not inflate the stack frame active while ``GameSession/advanced(_:by:listening:)``
+        /// runs on the 512 KB cooperative pool thread.
+        @inline(never)
+        private func enrich(_ step: inout TickStep, previousTrains: [Train]) {
+            let world = step.world
+            let period = world.clock.now.seconds / GameSession.situationAlertsPeriod
+            let needsAlerts = period != alertsPeriod
+            if readsTraffic, needsAlerts {
+                // Share a single query memo between TrafficReading and situationAlerts.
+                let (held, waits) = world.heldDeparturesAndRouteWaits()
+                step.traffic = TrafficReading(world: world, waits: waits, train: train, in: language, previous: previousTraffic)
+                step.alerts = (period, world.situationAlerts(held: held, waits: waits))
+            } else {
+                if readsTraffic {
+                    step.traffic = TrafficReading(world: world, train: train, in: language, previous: previousTraffic)
+                }
+                // The map's bubbles, whose deadlock search took the
+                // bought Sanying Line's main actor 70–100 ms (Linux
+                // release) at every tick at 6000x.
+                if needsAlerts {
+                    step.alerts = (period, world.situationAlerts())
+                }
+            }
+            // Decision 330: some 40 ms on the Yilan Line, once
+            // a game hour.
+            step.advice = advice?.advice(of: world)
+            // Decision 379: the map's glide, tens of ms on the
+            // High Speed Rail at 6000×; its time is given when
+            // it is shown.
+            step.glide = glide.flatMap { previous in
+                previous.source.map { ($0, TrainMotion(world: world, previous: previous, time: previous.time)) }
+            }
+            // Decision 485: the 3D map's train heights, tens of
+            // ms with 35 trains, when the tick moved a train.
+            if trainHeights, world.trains != previousTrains {
+                step.trainHeights = Map3DTrains.Heights(world: world)
+            }
         }
     }
 
@@ -622,12 +642,20 @@ extension GameSession {
     private func trafficReading() -> TrafficReading {
         if let memo = trafficMemo, memo.revision == worldRevision { return memo.reading }
         // Decision 497 (P2-3): after a command, the last reading until the
-        // new one, worked out off the main actor, is in. Only the game as
-        // it opens is read here.
+        // new one, worked out off the main actor, is in.
         if let last = trafficMemo?.reading {
             // Mac playtest C1: the step's last tick brings the next one.
             if trafficComesWithStepAt != worldRevision { readTrafficOffTheMainActor(after: last) }
             return last
+        }
+        // Decision 1254: in live app sessions, avoid blocking the first frame
+        // on save open; reuse the in-flight initial alerts task when it already
+        // covers this worldRevision, otherwise start a background traffic read.
+        if worksOutInitialMapReadsOffTheMainActor {
+            if initialTrafficCoveredRevision != worldRevision, trafficComesWithStepAt != worldRevision {
+                readTrafficOffTheMainActor(after: nil)
+            }
+            return .empty
         }
         trafficReadOnTheMainActor += 1
         let reading = TrafficReading(world: world, in: language)
@@ -638,39 +666,87 @@ extension GameSession {
     /// Works out the reading of traffic control of the world as it is
     /// now off the main actor, as the game loop's tick does, and keeps it
     /// if the world is still as it was then. Once for each world.
-    private func readTrafficOffTheMainActor(after last: TrafficReading) {
+    private func readTrafficOffTheMainActor(after last: TrafficReading?) {
         let revision = worldRevision
         guard trafficReadTask?.revision != revision else { return }
+        trafficReadTask?.task.cancel()
         trafficReadsStarted += 1
         let (world, train, language) = (world, selectedTrainID, language)
         let task = Task { [weak self] in
-            let reading = await Task.detached(priority: .userInitiated) {
-                TrafficReading(world: world, train: train, in: language, previous: last)
-            }.value
-            guard let self, worldRevision == revision else { return }
-            trafficMemo = (revision, reading)
-            trafficReadingsTaken &+= 1
+            let detached = Task.detached(priority: .userInitiated) { () -> TrafficReading? in
+                guard !Task.isCancelled else { return nil }
+                return TrafficReading(world: world, train: train, in: language, previous: last)
+            }
+            let reading = await withTaskCancellationHandler {
+                await detached.value
+            } onCancel: {
+                detached.cancel()
+            }
+            guard let self, !Task.isCancelled, let reading, self.worldRevision == revision else { return }
+            self.trafficMemo = (revision, reading)
+            self.trafficReadingsTaken &+= 1
         }
         trafficReadTask = (revision, task)
     }
 
     /// Works out ``situationAlerts`` of the world as it is now off the
-    /// main actor (decision 497, P2-3), and puts them on the map if no
-    /// command changed the world meanwhile and no tick brought fresher
-    /// ones. Once for each command.
+    /// main actor (decision 497, P2-3; decision 1254), and puts them on the
+    /// map if no command changed the world meanwhile and no tick brought
+    /// fresher ones. Cancels superseded background reads and, on initial
+    /// live save open, populates the first ``trafficMemo`` from the same
+    /// shared ``GameWorld/heldDeparturesAndRouteWaits()`` evaluation.
     func workOutSituationAlertsOffTheMainActor() {
         let revision = commandRevision
-        guard situationAlertsTask?.revision != revision else { return }
-        let world = world
-        let task = Task { [weak self] in
-            let (period, alerts) = await Task.detached(priority: .userInitiated) {
-                (world.clock.now.seconds / GameSession.situationAlertsPeriod, world.situationAlerts())
-            }.value
-            guard let self, commandRevision == revision, situationAlertsMemo?.revision != revision else { return }
-            situationAlertsMemo = SituationAlertsMemo(revision: revision, period: period, alerts: alerts)
-            refreshMapMarks()
+        let period = world.clock.now.seconds / GameSession.situationAlertsPeriod
+        if let active = situationAlertsTask, active.revision == revision, active.period == period {
+            return
         }
-        situationAlertsTask = (revision, task)
+        situationAlertsTask?.task.cancel()
+        initialTrafficCoveredRevision = nil
+        let world = world
+        let worldRevisionAtStart = worldRevision
+        let includeInitialTraffic = worksOutInitialMapReadsOffTheMainActor && trafficMemo == nil && trafficReadTask == nil
+        let train = selectedTrainID
+        let language = language
+        if includeInitialTraffic {
+            initialTrafficCoveredRevision = worldRevisionAtStart
+        }
+        let task = Task { [weak self] in
+            let detached = Task.detached(priority: .userInitiated) { () -> (alerts: [MapAlert], traffic: TrafficReading?)? in
+                guard !Task.isCancelled else { return nil }
+                let (held, waits) = world.heldDeparturesAndRouteWaits()
+                guard !Task.isCancelled else { return nil }
+                let alerts = world.situationAlerts(held: held, waits: waits)
+                guard !Task.isCancelled else { return nil }
+                let traffic = includeInitialTraffic
+                    ? TrafficReading(world: world, waits: waits, train: train, in: language, previous: nil)
+                    : nil
+                return (alerts, traffic)
+            }
+            let result = await withTaskCancellationHandler {
+                await detached.value
+            } onCancel: {
+                detached.cancel()
+            }
+            guard let self else { return }
+            if self.situationAlertsTask?.revision == revision && self.situationAlertsTask?.period == period {
+                self.initialTrafficCoveredRevision = nil
+            }
+            guard !Task.isCancelled, let result else { return }
+            if let initialTraffic = result.traffic, self.worldRevision == worldRevisionAtStart, self.trafficMemo == nil {
+                self.trafficMemo = (worldRevisionAtStart, initialTraffic)
+                self.trafficReadingsTaken &+= 1
+            }
+            guard self.commandRevision == revision else { return }
+            let currentPeriod = self.world.clock.now.seconds / GameSession.situationAlertsPeriod
+            if let existing = self.situationAlertsMemo, existing.revision == revision, existing.period == currentPeriod {
+                return
+            }
+            guard period == currentPeriod || self.situationAlertsMemo == nil || self.situationAlertsMemo?.revision != revision else { return }
+            self.situationAlertsMemo = SituationAlertsMemo(revision: revision, period: period, alerts: result.alerts)
+            self.refreshMapMarks()
+        }
+        situationAlertsTask = (revision, period, task)
     }
 
     /// Returns once the map's readings begun off the main actor are in.
@@ -824,6 +900,11 @@ extension GameSession {
     public func stopGameLoop() {
         gameLoop?.cancel()
         gameLoop = nil
+        situationAlertsTask?.task.cancel()
+        situationAlertsTask = nil
+        initialTrafficCoveredRevision = nil
+        trafficReadTask?.task.cancel()
+        trafficReadTask = nil
         loopTickRevision = nil
         // Decision 379 續四 (review P3 d): no step goes on.
         if stepGoesOnAtRevision != nil { stepGoesOnAtRevision = nil }

@@ -225,6 +225,10 @@ extension GameSession {
         guard revision != commandRevision else { return }
         lineLossLeaderMemo.keep(from: revision, to: commandRevision)
         placeToPassMemo.keep(from: revision, to: commandRevision)
+        if var memo = passingLoopHintMemo, memo.revision == revision {
+            memo.revision = commandRevision
+            passingLoopHintMemo = memo
+        }
         if let kept = hourAdvice, kept.revision == revision {
             hourAdvice = HourAdvice(hour: kept.hour, revision: commandRevision, advice: kept.advice)
         }

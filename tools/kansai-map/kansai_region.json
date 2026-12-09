@@ -1,0 +1,31 @@
+{
+  "_readme": "The Kansai map (decision 1257): the box its first pack is laid in, the portals its railways leave it by (decision 1245's, in GameCore's BorderPortalCatalog, which holds their places), where a new game may begin, and decision 1245's two questions about the regions' edges as they are now settled. tools/kansai-map/kansai_contracts.py checks it against the game's contracts.",
+  "decision": 1257,
+  "regionID": "jp-kansai",
+  "extent": {"north": 35.80, "south": 34.15, "west": 135.00, "east": 136.46},
+  "portalMarginDegrees": 0.04,
+  "portals": [
+    {"id": "portal-sanyo-kansai", "neighbour": "jp-sanyo", "wave": "first",
+     "line": {"system": "sanyoshinkansen", "lineID": "SYK"}, "station": "新神戸"},
+    {"id": "portal-tokaido-central", "neighbour": "jp-nagoya", "wave": "first",
+     "line": {"system": "tokaidoshinkansen", "lineID": "TK"}, "station": "米原"},
+    {"id": "portal-hokuriku-south", "neighbour": "jp-hokuriku", "wave": "later", "line": null,
+     "note": "Inside the box, so the map need not grow north when the Hokuriku Shinkansen from Tsuruga is laid; no line of the first wave reaches it."}
+  ],
+  "boundaryRulings": [
+    {"id": "mishima", "portal": "portal-tokaido-east",
+     "ruling": "Atami is Tokyo's and Mishima Nagoya's: the portal stays in the Shin-Tanna Tunnel.",
+     "touchesKansai": false},
+    {"id": "tsuruga", "portal": "portal-hokuriku-south",
+     "ruling": "Tsuruga is Kansai's for now: the portal stays in the Shin-Hokuriku Tunnel north of it, and the box reaches 35.80°N to hold it.",
+     "touchesKansai": true}
+  ],
+  "starts": [
+    {"name": "大阪", "english": "Osaka", "latitude": 34.694, "longitude": 135.501},
+    {"name": "京都", "english": "Kyoto", "latitude": 35.012, "longitude": 135.768},
+    {"name": "神戶", "english": "Kobe", "latitude": 34.693, "longitude": 135.194},
+    {"name": "奈良", "english": "Nara", "latitude": 34.685, "longitude": 135.805},
+    {"name": "大津", "english": "Otsu", "latitude": 35.018, "longitude": 135.855},
+    {"name": "和歌山", "english": "Wakayama", "latitude": 34.234, "longitude": 135.178}
+  ]
+}

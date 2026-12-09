@@ -13,9 +13,12 @@ final class SettingsUITests: XCTestCase {
         defer { app.terminate() }
 
         tap(app.buttons["start.settings"], name: "start.settings")
+        XCTAssertTrue(app.buttons["settings.done"].appears(within: 10), "The settings did not open")
         let music = app.switches["settings.music"]
         let sounds = app.switches["settings.sounds"]
-        XCTAssertTrue(music.appears(within: 10), "Missing the music switch")
+        // Decision 1261 added the appearance cards above Sound; on a phone on
+        // its side the music switch can start below the fold.
+        XCTAssertTrue(app.dragUntilWhollyOnScreen(music, clearOf: .slider), "Missing the music switch")
         // The music volume sits under the music switch, above the music
         // mood's two rows (decision 1088): checked before the list goes
         // on to the sound effects switch, since a List drops a row once it
@@ -86,7 +89,7 @@ final class SettingsUITests: XCTestCase {
         defer { app.terminate() }
 
         tap(app.buttons["start.settings"], name: "start.settings")
-        XCTAssertTrue(app.switches["settings.sounds"].appears(within: 10), "The settings did not open")
+        XCTAssertTrue(app.buttons["settings.done"].appears(within: 10), "The settings did not open")
         // A phone on its side shows only the first sections, and a List
         // makes a row only once it scrolls into view: since the Map section
         // (decision 182) the preview starts below the fold. On its side
@@ -97,7 +100,7 @@ final class SettingsUITests: XCTestCase {
         // frame, as openSettingsFromTheGameMenu taps the menu's Settings.
         // The drags pass the volume sliders and must not start on one.
         let preview = app.buttons["settings.cityView"]
-        XCTAssertTrue(app.dragUntilWhollyOnScreen(preview, clearOf: .slider), "The 3D city preview never came into view")
+        XCTAssertTrue(app.scrollSettings(to: preview), "The 3D city preview never came into view")
         let frame = preview.frame
         app.coordinate(withNormalizedOffset: .zero)
             .withOffset(CGVector(dx: frame.midX - app.frame.minX, dy: frame.midY - app.frame.minY))
@@ -147,17 +150,25 @@ final class SettingsUITests: XCTestCase {
 
         openSettingsFromTheGameMenu(app)
         let attach = app.switches["settings.report.attach"]
-        // The screen's drags reached it after 21 of their 24 before
-        // decision 381 lengthened the settings, and ran out after it (full
-        // lane 40026341039). Drags on the list's own left edge, on a phone
-        // on its side, moved nothing (run 40044305336).
-        XCTAssertTrue(app.dragUntilWhollyOnScreen(attach, drags: 40, clearOf: .slider), "The attach switch never came into view")
+        // The screen's short drags reached it after 21 of 24 before decision
+        // 381 lengthened settings (run 40026341039), and ran out of 40 after
+        // decisions 1243 and 1261 added the timbre picker and appearance
+        // cards (full lane 48222971417). Scroll the settings list itself down
+        // its middle column (run 40044305336: the list's left edge moved
+        // nothing on a phone on its side) so long drags reach the bottom.
+        XCTAssertTrue(app.scrollSettings(to: attach), "The attach switch never came into view")
         XCTAssertEqual(switchValue(attach), "0", "off until the player turns it on")
         XCTAssertTrue(flip(attach, from: "0"), "The attach switch did not turn on")
         let attached = app.staticTexts["settings.report.attached"]
         XCTAssertTrue(attached.appears(within: 30), "What is attached is not said")
         XCTAssertTrue(attached.label.contains("command-log.json"), attached.label)
-        XCTAssertTrue(app.buttons["settings.report"].isEnabled, "Report a Problem shares with the file")
+        // Turning attach on inserts the footnote row beneath it, which can push
+        // Report a Problem below the bottom of a phone on its side so the lazy
+        // List drops its cell until scrolled into view (run 48252687874).
+        let report = app.buttons["settings.report"]
+        XCTAssertTrue(app.scrollSettings(to: report), "Report a Problem never came into view")
+        XCTAssertTrue(report.isEnabled, "Report a Problem shares with the file")
+        XCTAssertTrue(app.scrollSettings(to: attach), "The attach switch left view")
         XCTAssertTrue(flip(attach, from: "1"), "The attach switch did not turn off")
         XCTAssertFalse(attached.exists)
     }
@@ -343,10 +354,10 @@ final class SettingsUITests: XCTestCase {
         let point = app.coordinate(withNormalizedOffset: .zero)
             .withOffset(CGVector(dx: frame.midX - bounds.minX, dy: frame.midY - bounds.minY))
         point.tap()
-        if !app.switches["settings.music"].appears(within: 10), action.exists, action.isHittable {
+        if !app.buttons["settings.done"].appears(within: 10), action.exists, action.isHittable {
             point.tap()
         }
-        XCTAssertTrue(app.switches["settings.music"].appears(within: 10), "Missing the music switch")
+        XCTAssertTrue(app.buttons["settings.done"].appears(within: 10), "The settings did not open")
     }
 
     private func tap(_ element: XCUIElement, name: String) {
@@ -381,5 +392,24 @@ final class SettingsUITests: XCTestCase {
             Thread.sleep(forTimeInterval: 0.25)
         } while Date() < deadline
         return false
+    }
+}
+
+extension XCUIApplication {
+    /// Scrolls the settings list down its middle column (run 40044305336:
+    /// drags on the list's leading edge moved nothing on a phone on its side)
+    /// so long drags reach sections near the bottom after decisions 1243 and
+    /// 1261 lengthened settings (full lane 48222971417).
+    @MainActor
+    func scrollSettings(to element: XCUIElement) -> Bool {
+        let list: XCUIElement? = collectionViews.firstMatch.exists
+            ? collectionViews.firstMatch
+            : (tables.firstMatch.exists ? tables.firstMatch : nil)
+        if let list {
+            let done = buttons["settings.done"]
+            let barBottom = done.exists ? done.frame.maxY : nil
+            return dragUntilWhollyOnScreen(element, in: list, below: barBottom, drags: 40, at: list.frame.midX, clearOf: .slider)
+        }
+        return dragUntilWhollyOnScreen(element, drags: 80, clearOf: .slider)
     }
 }
