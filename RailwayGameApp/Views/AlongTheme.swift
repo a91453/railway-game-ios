@@ -1,3 +1,4 @@
+import GamePresentation
 import SwiftUI
 import UIKit
 
@@ -232,6 +233,65 @@ enum AlongTheme {
 
 extension EnvironmentValues {
     @Entry var alongTheme: AlongThemeValues = .system
+}
+
+// MARK: - The player's choice (decision 1261)
+
+extension AlongAppearance {
+    /// The look the player chose (``AppearancePreference``, kept on the
+    /// device under ``AppearancePreference/key``).
+    init(_ preference: AppearancePreference) {
+        switch preference {
+        case .system: self = .system
+        case .daylightTransit: self = .daylightTransit
+        case .slateCockpit: self = .slateCockpit
+        }
+    }
+
+    /// The window's own light or dark: `.unspecified` follows the device.
+    var interfaceStyle: UIUserInterfaceStyle {
+        switch self {
+        case .system: .unspecified
+        case .daylightTransit: .light
+        case .slateCockpit: .dark
+        }
+    }
+}
+
+extension View {
+    /// Decision 1261: the look chosen in the settings or the new game's
+    /// options, from the window's root, taking effect at once: the
+    /// ``AlongThemeValues`` in the environment, and the window's light or
+    /// dark, so the system's glass, sheets, the 2D map's colours and the
+    /// 3D view follow it too. "Match Device" leaves the window to the device.
+    func alongAppearanceFromSettings() -> some View {
+        modifier(AlongAppearanceFromSettings())
+    }
+}
+
+private struct AlongAppearanceFromSettings: ViewModifier {
+    @AppStorage(AppearancePreference.key) private var preference: AppearancePreference = .standard
+
+    func body(content: Content) -> some View {
+        let appearance = AlongAppearance(preference)
+        content
+            .environment(\.alongTheme, AlongThemeValues.values(for: appearance))
+            .onChange(of: preference, initial: true) { _, chosen in
+                Self.apply(AlongAppearance(chosen).interfaceStyle)
+            }
+    }
+
+    /// Every window of the app: a sheet or a second iPad window takes the
+    /// look at once, and `.preferredColorScheme(nil)` is not relied on to
+    /// give a window back to the device.
+    @MainActor
+    private static func apply(_ style: UIUserInterfaceStyle) {
+        for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+            for window in scene.windows where window.overrideUserInterfaceStyle != style {
+                window.overrideUserInterfaceStyle = style
+            }
+        }
+    }
 }
 
 extension View {

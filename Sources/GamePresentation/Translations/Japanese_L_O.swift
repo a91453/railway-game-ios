@@ -115,6 +115,8 @@ Light blue	水色
 Light green	薄緑
 Light metro	小型地下鉄
 Light monorail	小型モノレール
+Light or dark with your device.	端末のライト／ダーク設定に合わせて切り替わります。
+Light, like a printed route map.	明るい配色。印刷された路線図のように。
 Line	路線
 Line #{0}	路線 #{0}
 Line & Train	路線・種別
@@ -228,6 +230,7 @@ Market	商店街
 Market square	市場広場
 Mass Rapid Transit (data.gov.tw)	捷運（data.gov.tw）
 Master Lin	林親方
+Match Device	端末に合わせる
 Match map (auto)	マップに合わせる（自動）
 Materials (realistic rules only): towns need them to grow. Outside connections: riders arrive from beyond the map's edge. Transfers (real-world maps): a station within 450 m of a real station gets riders changing from the real trains. Buying the map applies to a blank map; real-world maps decide for themselves.	建材（リアルルールのみ）：町の成長に必要です。地図外との接続：地図の外から旅客が来ます。乗り換え（実在の地図）：実在の駅から450 m以内の駅に、実在の列車から乗り換える旅客が来ます。地図の購入は白紙の地図に適用され、実在の地図は独自に決まります。
 Mayor Chen	陳町長
@@ -424,6 +427,7 @@ Next: {0} · {1}/{2}	次：{0} · {1}／{2}
 Next: {0}, due {1}	次は{0}、{1}着
 Ngong Ping Cable Car	昂坪ロープウェイ
 Night	夜間
+Night Control Room	ナイト指令室
 Night High-Contrast	夜間ハイコントラスト
 Night market	夜市
 Nippo Line	日豊本線

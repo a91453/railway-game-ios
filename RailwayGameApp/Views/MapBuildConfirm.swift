@@ -30,6 +30,8 @@ struct MapBuildConfirm: View {
     @Environment(GameScreenState.self) private var screen
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    /// Decision 1261: the card's colours (``AlongTheme``): gold only on ✓.
+    @Environment(\.alongTheme) private var theme
     @State private var pillSize = CGSize(width: 160, height: 44)
     /// How wide ✕ ✓ are, measured: whether the words fit beside them
     /// (``BuildConfirmLayout/arrangement(compactHeight:hasWords:ridesWithDrawer:hasFixes:roomBeside:)``).
@@ -247,7 +249,7 @@ struct MapBuildConfirm: View {
             Text(verbatim: heights.noteBrief ?? note)
                 .font(.caption)
                 .multilineTextAlignment(.center)
-                .foregroundStyle(Theme.textSecondary)
+                .foregroundStyle(theme.colors.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 8)
                 .accessibilityLabel(Text(verbatim: note))
@@ -263,7 +265,7 @@ struct MapBuildConfirm: View {
             .font(.caption.weight(.semibold))
             .monospacedDigit()
             .multilineTextAlignment(beside ? .leading : .center)
-            .foregroundStyle(Theme.textPrimary)
+            .foregroundStyle(theme.colors.textPrimary)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 8)
             .accessibilityIdentifier("map.build.catchment")
@@ -285,11 +287,11 @@ struct MapBuildConfirm: View {
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .foregroundStyle(Theme.warning)
+        .foregroundStyle(theme.colors.statusOrange)
         .padding(.horizontal, 10)
         .padding(.vertical, slim ? 3 : 4)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.panel, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .background(theme.colors.statusOrangeBg, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
         .accessibilityElement(children: .combine)
         .accessibilityLabel(Text(verbatim: session.language.text("Problem: \(spoken)", "問題：\(spoken)")))
         .accessibilityIdentifier("map.build.problem")
@@ -330,7 +332,7 @@ struct MapBuildConfirm: View {
             // The selectable style's 4 above and below make up `height`.
             .frame(maxWidth: .infinity, minHeight: height - 8)
         }
-        .buttonStyle(ThemeSelectableButtonStyle(isActive: false))
+        .buttonStyle(AlongSelectableButtonStyle(isActive: false))
         .accessibilityLabel(Text(verbatim: [fix.title(in: language), BuildConfirmLayout.priceText(of: fix.cost, in: language)]
                 .compactMap(\.self).joined(separator: " ")))
         .accessibilityIdentifier(fix.change > 0 ? "map.build.fixUp" : "map.build.fixDown")
@@ -348,7 +350,7 @@ struct MapBuildConfirm: View {
                         .font(.body.weight(.bold))
                         .frame(width: 44, height: height - 8)
                 }
-                .buttonStyle(ThemeSelectableButtonStyle(isActive: false))
+                .buttonStyle(AlongSelectableButtonStyle(isActive: false))
                 .accessibilityLabel(Text(verbatim: session.language.text("Take Back the Last Stop", "取消上一站")))
                 .accessibilityIdentifier("map.build.undo")
             }
@@ -368,7 +370,7 @@ struct MapBuildConfirm: View {
                     .padding(.horizontal, 6)
                     .frame(minHeight: height - 8)
                 }
-                .buttonStyle(ThemeSelectableButtonStyle(isActive: false))
+                .buttonStyle(AlongSelectableButtonStyle(isActive: false))
                 .accessibilityIdentifier("map.build.expandMap")
             }
             if build.buysLine {
@@ -384,7 +386,7 @@ struct MapBuildConfirm: View {
                     .padding(.horizontal, 6)
                     .frame(minHeight: height - 8)
                 }
-                .buttonStyle(ThemeSelectableButtonStyle(isActive: false))
+                .buttonStyle(AlongSelectableButtonStyle(isActive: false))
                 .accessibilityIdentifier("map.build.buyLine")
             }
             Button {
@@ -394,7 +396,7 @@ struct MapBuildConfirm: View {
                     .font(.body.weight(.bold))
                     .frame(width: 44, height: height - 8)
             }
-            .buttonStyle(ThemeSelectableButtonStyle(isActive: false))
+            .buttonStyle(AlongSelectableButtonStyle(isActive: false))
             .accessibilityLabel(Text(verbatim: session.language.text("Cancel", "取消")))
             .accessibilityIdentifier("map.build.cancel")
             Button {
@@ -422,7 +424,9 @@ struct MapBuildConfirm: View {
                 // not the smallest.
                 .frame(minWidth: 44, minHeight: height)
             }
-            .buttonStyle(ThemeProminentButtonStyle(isPurchase: build.kind == .mapTile))
+            // Decision 1261: the build's ✓ is the card's one gold; a tile
+            // of the map, a purchase, in teal so it is not taken for it.
+            .buttonStyle(AlongConfirmButtonStyle(isPurchase: build.kind == .mapTile))
             .disabled(!build.canConfirm)
             // Not "Build Track …": the details card's button has that name,
             // and the tutorial's UI test finds it, alone, by it
@@ -938,5 +942,33 @@ private struct MapLineDraftPath: View {
             .background(Theme.panel, in: Circle())
             .overlay(Circle().strokeBorder(Theme.textPrimary, lineWidth: 2))
             .offset(x: point.x - 12, y: point.y - 12)
+    }
+}
+
+/// Decision 1261: the build card's main action in ``AlongTheme``:
+/// ``AlongColors/accentGoldCta`` for a build's ✓ (the screen's one gold),
+/// ``AlongColors/accentTeal`` for buying a tile of the map; a quiet fill
+/// while it cannot be used. Sized as ``ThemeProminentButtonStyle``.
+private struct AlongConfirmButtonStyle: ButtonStyle {
+    let isPurchase: Bool
+    @Environment(\.alongTheme) private var theme
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 13, style: .continuous)
+        let colors = theme.colors
+        let fill = isPurchase ? colors.accentTeal : colors.accentGoldCta
+        let text = isPurchase ? colors.onAccentTeal : colors.onAccentGoldCta
+        configuration.label
+            .padding(.horizontal, 14)
+            .foregroundStyle(isEnabled ? text : colors.textSecondary)
+            .background(isEnabled ? fill : colors.surfaceChip, in: shape)
+            .overlay(shape.strokeBorder(isEnabled ? Color.clear : colors.borderSubtle, lineWidth: theme.dimens.hairlineWidth))
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.98 : 1.0)
+            .opacity(configuration.isPressed ? 0.85 : 1)
+            .animation(MotionRule.press.running(reduceMotion: reduceMotion)?.animation, value: configuration.isPressed)
+            .contentShape(shape)
+            .pressSound(.uiConfirm, isPressed: configuration.isPressed)
     }
 }
