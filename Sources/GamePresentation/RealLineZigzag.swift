@@ -141,6 +141,70 @@ extension RealLineLaying {
         return found
     }
 
+    /// Decision 1268: the heights a leg is laid at where it crosses
+    /// itself (`self`, by the distances along it of the earlier passage
+    /// and the later) or a leg laid before it (`legs`, the distance along
+    /// this one and the other's height there), when `rise` leaves any of
+    /// those passages less than `keep` over or under the other; `nil`
+    /// when it leaves none (on the real ground, as a rule).
+    ///
+    /// Where the leg climbs through its crossings (`rise` higher at the
+    /// later passages, or as high: flat ground), it is put in tiers going
+    /// up: each later passage at least `keep` over the earlier one, no
+    /// passage lower than one before it, and none so much lower than one
+    /// after it that the line cannot climb between them within three
+    /// quarters of `grade` (the rest for the bends): until nothing
+    /// changes. Where it falls, the same going down. A passage over a
+    /// leg laid before it is held at least `keep` over it, one under it
+    /// at least `keep` under. Each level is exact, its `around` either
+    /// way, so no station's slack lets go of it.
+    static func zigzagTiers(
+        self crossings: [(along: Double, other: Double)], legs: [(along: Double, height: Double)], rise: TrackRise,
+        keep: Double, around: Double, grade: Double, length: Double
+    ) -> [TrackRise.Level]? {
+        let short = keep - RealLineAcquisition.metre / 8
+        let clear = crossings.allSatisfy { abs(rise.height(at: $0.other) - rise.height(at: $0.along)) >= short }
+            && legs.allSatisfy { abs(rise.height(at: $0.along) - $0.height) >= short }
+        guard !clear else { return nil }
+        let points = Array(Set(crossings.flatMap { [$0.along, $0.other] } + legs.map(\.along))).sorted()
+        var index: [Double: Int] = [:]
+        for (number, point) in points.enumerated() { index[point] = number }
+        // Worked out going up: heights times `sign`.
+        let climbing = crossings.filter { rise.height(at: $0.other) >= rise.height(at: $0.along) }.count * 2 >= crossings.count
+        let sign = climbing ? 1.0 : -1.0
+        var height = points.map { sign * rise.height(at: $0) }
+        let legBounds = legs.map { crossing -> (at: Int, low: Double?, high: Double?) in
+            let other = sign * crossing.height, at = index[crossing.along] ?? 0
+            return height[at] >= other ? (at, other + keep, nil) : (at, nil, other - keep)
+        }
+        let climb = grade * 0.75
+        for _ in 0..<(2 * points.count + 8) {
+            let before = height
+            for crossing in crossings {
+                guard let a = index[crossing.along], let b = index[crossing.other] else { continue }
+                height[b] = max(height[b], height[a] + keep)
+            }
+            for bound in legBounds {
+                if let low = bound.low { height[bound.at] = max(height[bound.at], low) }
+            }
+            for i in points.indices.dropFirst() {
+                height[i] = max(height[i], height[i - 1])
+            }
+            for i in points.indices {
+                for j in points.indices where j > i {
+                    height[i] = max(height[i], height[j] - climb * max(0, points[j] - points[i] - 2 * around))
+                }
+            }
+            for bound in legBounds {
+                if let high = bound.high { height[bound.at] = min(height[bound.at], high) }
+            }
+            if height == before { break }
+        }
+        return points.indices.map { i in
+            TrackRise.Level(max(0, points[i] - around)...min(length, points[i] + around), at: sign * height[i])
+        }
+    }
+
     /// Decision 1149: the offer of `line`, laid with its zigzags, its
     /// stations at `points` (in the order of its stops): or why it cannot be.
     func zigzagOffer(
@@ -419,59 +483,83 @@ extension RealLineLaying {
             let legCrossings = (0..<leg).flatMap { earlier in
                 Self.zigzagCrossings(of: path, with: paths[earlier]).map { (along: $0.along, other: $0.other, leg: earlier) }
             }.filter { $0.leg != leg - 1 || $0.along > 2 * Self.zigzagRunOn }
-            var crossed = selfCrossings.isEmpty && legCrossings.isEmpty
             let keep = Double(TrackStructure.clearance) + Self.crossingMargin, around = Self.crossingReach
-            var gentler: [(range: ClosedRange<Double>, share: Double)] = []
-            var laid: RealWorldDemo.TrackPlan?
-            var laidRise: TrackRise?
-            for _ in 0...(RealLineAcquisition.gradeRelays + 1) {
-                guard let rise = TrackRise(path: path, ground: ground, water: water, levels: levels, grade: line.rulingGrade, slack: Self.zigzagSlack, gentler: gentler) else {
-                    break
-                }
-                if !crossed {
-                    crossed = true
-                    func clear(_ along: Double, of other: Double, over: Bool) -> TrackRise.Level {
-                        let range = max(0, along - around)...min(path.length, along + around)
-                        // Open the far way: a passage held within a few
-                        // tens of metres of the other would hold the line
-                        // up out of the station before it (Zhangnaoliao's).
-                        return over
-                            ? TrackRise.Level(range, from: other + keep, to: other + keep + Self.zigzagOpen)
-                            : TrackRise.Level(range, from: other - keep - Self.zigzagOpen, to: other - keep)
+            let legLevels = levels
+            func layLeg(_ given: [TrackRise.Level], splitting: Bool) -> (plan: RealWorldDemo.TrackPlan, rise: TrackRise)? {
+                var levels = given
+                var crossed = !splitting
+                var gentler: [(range: ClosedRange<Double>, share: Double)] = []
+                var laid: RealWorldDemo.TrackPlan?
+                var laidRise: TrackRise?
+                for _ in 0...(RealLineAcquisition.gradeRelays + 1) {
+                    guard let rise = TrackRise(path: path, ground: ground, water: water, levels: levels, grade: line.rulingGrade, slack: Self.zigzagSlack, gentler: gentler) else {
+                        break
                     }
-                    for crossing in selfCrossings {
-                        // The later passage over the earlier one where the
-                        // line climbs, under it where it falls, the two
-                        // split about the middle of their heights.
-                        let low = rise.height(at: crossing.along), high = rise.height(at: crossing.other)
-                        let middle = (low + high) / 2, climbs = high >= low
-                        levels.append(clear(crossing.along, of: middle + (climbs ? keep / 2 : -keep / 2) , over: !climbs))
-                        levels.append(clear(crossing.other, of: middle - (climbs ? keep / 2 : -keep / 2), over: climbs))
+                    if !crossed {
+                        crossed = true
+                        func clear(_ along: Double, of other: Double, over: Bool) -> TrackRise.Level {
+                            let range = max(0, along - around)...min(path.length, along + around)
+                            // Open the far way: a passage held within a few
+                            // tens of metres of the other would hold the line
+                            // up out of the station before it (Zhangnaoliao's).
+                            return over
+                                ? TrackRise.Level(range, from: other + keep, to: other + keep + Self.zigzagOpen)
+                                : TrackRise.Level(range, from: other - keep - Self.zigzagOpen, to: other - keep)
+                        }
+                        for crossing in selfCrossings {
+                            // The later passage over the earlier one where the
+                            // line climbs, under it where it falls, the two
+                            // split about the middle of their heights.
+                            let low = rise.height(at: crossing.along), high = rise.height(at: crossing.other)
+                            let middle = (low + high) / 2, climbs = high >= low
+                            levels.append(clear(crossing.along, of: middle + (climbs ? keep / 2 : -keep / 2) , over: !climbs))
+                            levels.append(clear(crossing.other, of: middle - (climbs ? keep / 2 : -keep / 2), over: climbs))
+                        }
+                        for crossing in legCrossings {
+                            let other = rises[crossing.leg].height(at: crossing.other)
+                            levels.append(clear(crossing.along, of: other, over: rise.height(at: crossing.along) >= other))
+                        }
+                        continue
                     }
-                    for crossing in legCrossings {
-                        let other = rises[crossing.leg].height(at: crossing.other)
-                        levels.append(clear(crossing.along, of: other, over: rise.height(at: crossing.along) >= other))
+                    let start: (point: PlanPoint, direction: WorldVector)? = leg > 0
+                        ? plans[leg - 1].plan.node(at: turnouts[leg - 1]).map { ($0.point, $0.direction.reversed) } : nil
+                    let plan = RealWorldDemo.TrackPlan(path, forced: forced, avoiding: avoiding, close: close, start: start, rise: rise, structure: .automatic)
+                    // Mountain track's cap refuses the line; its own ruling
+                    // grade is kept to as TRACK-GRADE-CAP does for every other
+                    // line (decision 1045): an edge cuts across the drawing's
+                    // corners and is steeper than the path it was risen along
+                    // (Alishan's 194 edges at 66.1–66.7 in 1000 on its 66), so
+                    // the stretch is laid again gentler, and where that no
+                    // longer fits, the last laying within the cap stands.
+                    if RealLineAcquisition.steeperThan(steepest - 0.002, plan).isEmpty {
+                        laid = plan
+                        laidRise = rise
                     }
-                    continue
+                    let steep = RealLineAcquisition.steeperThan(min(steepest - 0.002, line.rulingGrade), plan)
+                    guard !steep.isEmpty else { break }
+                    gentler += steep
                 }
-                let start: (point: PlanPoint, direction: WorldVector)? = leg > 0
-                    ? plans[leg - 1].plan.node(at: turnouts[leg - 1]).map { ($0.point, $0.direction.reversed) } : nil
-                let plan = RealWorldDemo.TrackPlan(path, forced: forced, avoiding: avoiding, close: close, start: start, rise: rise, structure: .automatic)
-                // Mountain track's cap refuses the line; its own ruling
-                // grade is kept to as TRACK-GRADE-CAP does for every other
-                // line (decision 1045): an edge cuts across the drawing's
-                // corners and is steeper than the path it was risen along
-                // (Alishan's 194 edges at 66.1–66.7 in 1000 on its 66), so
-                // the stretch is laid again gentler, and where that no
-                // longer fits, the last laying within the cap stands.
-                if RealLineAcquisition.steeperThan(steepest - 0.002, plan).isEmpty {
-                    laid = plan
-                    laidRise = rise
-                }
-                let steep = RealLineAcquisition.steeperThan(min(steepest - 0.002, line.rulingGrade), plan)
-                guard !steep.isEmpty else { break }
-                gentler += steep
+                return laid.flatMap { plan in laidRise.map { (plan, $0) } }
             }
+            var result = layLeg(legLevels, splitting: !(selfCrossings.isEmpty && legCrossings.isEmpty))
+            // Decision 1268: on flat ground every track starts level at
+            // 0 m, so the split above, about the middle of two passages'
+            // heights, asks a spiral's three tiers (Dulishan's, which
+            // crosses itself ten times) for heights a few metres apart,
+            // which the stations' slack lets go of: the line was laid
+            // level through its own crossings and refused. Where a
+            // passage is not yet clear of the one it crosses, the
+            // passages are put in tiers instead, each at least `keep`
+            // over (or under) the one it crosses, the others near them
+            // within the grade, and laid at those heights exactly.
+            if let rise = result?.rise,
+               let tiers = Self.zigzagTiers(
+                   self: selfCrossings, legs: legCrossings.map { ($0.along, rises[$0.leg].height(at: $0.other)) }, rise: rise,
+                   keep: keep, around: around, grade: line.rulingGrade, length: path.length
+               ) {
+                result = layLeg(legLevels + tiers, splitting: false) ?? result
+            }
+            let laid = result?.plan, laidRise = result?.rise
             guard let plan = laid else { return climbRefusal }
             if leg < legCount - 1 {
                 guard let node = plan.distances.firstIndex(where: { abs($0 - turnouts[leg]) < 1 }) else { return followRefusal }
