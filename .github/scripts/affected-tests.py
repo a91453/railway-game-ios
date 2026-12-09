@@ -40,6 +40,13 @@ declaration starts in column 0, the style of every Swift file here):
 - Any changed file: the test classes whose files spell its path, or a folder
   above it, in a string (`"Sources/GamePresentation"`: a test that scans
   every source file for a pattern) run too.
+- A file of the app outside its bundled data (RailwayGameApp/App, Views,
+  the Metal shaders, the Xcode project; decision 1269): the package does not
+  build it, so only the tests that read it as text are reached: those whose
+  code spells its path or a folder above it in a string (also as the start
+  of an interpolated one, `"RailwayGameApp/AssetPacks/\\(part).json"`), or
+  the end of its path, from the file name on (`"Map3DShaders.metal"`,
+  `"App/CabAnnouncerSpeaker.swift"`). Nothing reads it: nothing runs for it.
 - Package.swift, Package.resolved, the CI scripts, ci.yml, a deleted Swift
   file, a file whose declarations cannot be followed by name (a top-level
   operator, statements at the top level): the broad tier.
@@ -73,6 +80,14 @@ FULL_PATHS = re.compile(r"^(Package\.swift|Package\.resolved|\.github/scripts/|\
 # A path in a test's string literal, as a test that reads files spells it.
 PATH_LITERAL = re.compile(r'"((?:Sources|Tests|RailwayGameApp|GoldenScenarios|SaveFixtures|ReplayFixtures)(?:/[^"\\\s]*)?)"')
 PACKAGE_PATHS = re.compile(r"^(Sources/|Tests/|GoldenScenarios/|SaveFixtures/|ReplayFixtures/|RailwayGameApp/Resources/)")
+# The app's own files outside its bundled data (decision 1269): the package
+# does not build them, but source scans read them as text.
+APP_PATHS = re.compile(r"^RailwayGameApp/(?!Resources/)")
+# The start of an interpolated path: "RailwayGameApp/AssetPacks/\(part).json".
+PATH_PREFIX_LITERAL = re.compile(r'"((?:Sources|Tests|RailwayGameApp|GoldenScenarios|SaveFixtures|ReplayFixtures)(?:/[^"\\\s]*)?)/\\\(')
+# The end of a path from its file name on, as a test that reads one file of
+# a folder it already holds spells it: "Map3DShaders.metal".
+TAIL_LITERAL = re.compile(r'"([^"\\\s]*\.[A-Za-z0-9]+)"')
 
 MODIFIERS = r"(?:(?:public|internal|open|final|nonisolated|private|fileprivate|package|indirect)\s+)*"
 ATTRIBUTES = r"(?:@\w+(?:\([^)]*\))?\s+)*"
@@ -309,11 +324,16 @@ class Repository:
         (a test that scans every source file of a module for a pattern)."""
         if self.literals is None:
             self.literals = {
-                f: set(PATH_LITERAL.findall(f.text)) for f in self.tests
+                f: (set(PATH_LITERAL.findall(f.text)), set(PATH_PREFIX_LITERAL.findall(f.text)),
+                    set(TAIL_LITERAL.findall(f.text)))
+                for f in self.tests
             }
+        app = bool(APP_PATHS.match(path))
         return [
-            f for f, found in self.literals.items()
+            f for f, (found, prefixes, tails) in self.literals.items()
             if any(path == lit or path.startswith(lit.rstrip("/") + "/") for lit in found)
+            or any(path.startswith(lit + "/") for lit in prefixes)
+            or (app and any(path.endswith("/" + tail.lstrip("/")) for tail in tails))
         ]
 
     def followed_names(self, f):
@@ -371,6 +391,13 @@ def plan(paths, repo, log):
             if hits:
                 test_files.update(f.path for f in hits)
                 log(f"  {path}: read by {', '.join(f.path for f in hits)}")
+            continue
+        if APP_PATHS.match(path):
+            # Decision 1269: the tests that read it as text, and what their
+            # names reach; nothing else of the package can see it.
+            readers = repo.path_readers(path)
+            test_files.update(f.path for f in readers)
+            log(f"  {path}: read as text by {', '.join(f.path for f in readers) or 'no test'}")
             continue
         if not PACKAGE_PATHS.match(path):
             continue
@@ -455,8 +482,38 @@ def plan(paths, repo, log):
     return classes
 
 
+def app_plans(paths, repo):
+    """swift-shards.sh path_plan's line for each app file (decision 1269),
+    as "<path>\t<tier>[ <test>...]": the GamePresentation test classes that
+    read it (presentation), full when a test of another module does, none
+    when no test does, and every GamePresentation test when its readers
+    cannot be followed."""
+    def quiet(message):
+        pass
+
+    for path in paths:
+        if not APP_PATHS.match(path):
+            continue
+        try:
+            classes = plan([path], repo, quiet)
+        except Unfollowed:
+            line = "presentation GamePresentationTests.*"
+        else:
+            modules = {repo.all_classes[c].module for c in classes if c in repo.all_classes}
+            if modules - {"GamePresentationTests"}:
+                line = "full"
+            elif classes:
+                line = "presentation " + " ".join(sorted(classes))
+            else:
+                line = "none"
+        print(f"{path}\t{line}")
+    return 0
+
+
 def main():
     paths = [line.strip() for line in sys.stdin if line.strip()]
+    if sys.argv[1:] == ["--app-plans"]:
+        return app_plans(paths, Repository())
     weights = weights_from(os.environ.get("CLASS_WEIGHTS", ""))
     default = int(os.environ.get("CLASS_WEIGHT_DEFAULT", "1"))
     broad_tier = os.environ.get("BROAD_TIER", "full")
