@@ -45,6 +45,19 @@ final class KumamotoTramTests: XCTestCase {
         XCTAssertEqual(fromKarashimacho.stops.first, "辛島町", "after Line A, from where they part")
         XCTAssertEqual(fromKarashimacho.stops.count, 10)
         XCTAssertEqual(fromKarashimacho.overnight, ["上熊本": 9])
+        // Decision 1255 (KUMAMOTO-TRAM-THROUGH): Line B through onto Line A
+        // from Karashimacho to Kengunmachi, laid out as the Hakozaki
+        // Line's through trips (decision 1067): every quarter of an hour
+        // from Kami-Kumamoto, each tram turning at Kengunmachi; its nine
+        // trams overnight in the Kami-Kumamoto depot; no trip turning
+        // back on Line A's track between the ends.
+        let through = try XCTUnwrap(railways.metroRuns["\(Self.b) through \(Self.a)"])
+        XCTAssertEqual(through.stops, lineB.stops)
+        XCTAssertEqual(through.overnight, ["上熊本": 9])
+        XCTAssertEqual(through.runs.filter { !$0.positioning }.count, 130)
+        XCTAssertTrue(through.runs.allSatisfy { run in
+            [["上熊本", "健軍町"], ["健軍町", "上熊本"]].contains([run.calls.first?.station ?? "", run.calls.last?.station ?? ""])
+        }, "every trip from end to end")
 
         for id in [Self.a, Self.b] {
             XCTAssertEqual(TrackGauge.ofRealLine(id), .standard, id)
@@ -57,8 +70,12 @@ final class KumamotoTramTests: XCTestCase {
     }
 
     /// A new game begun round Kumamoto buys the two together: Line A with 22 trams and the Ōe
-    /// depot's 22 tracks, Line B from Karashimacho with 9 trams and the
-    /// Kami-Kumamoto depot's 9; every track of both on standard gauge;
+    /// depot's 22 tracks, Line B with 9 trams and the Kami-Kumamoto
+    /// depot's 9, run through onto Line A from Karashimacho to
+    /// Kengunmachi (decision 1255), its tracks leaving Line A's past
+    /// Karashimacho on a turnout each and the one toward Kami-Kumamoto
+    /// crossing Line A's other track on a diamond; Line A not removed
+    /// while Line B runs on it; every track of both on standard gauge;
     /// and a whole day with every run of both sent and no deadlock of more
     /// than one tram or past four minutes.
     func testANewGameBuysThemTogether() throws {
@@ -72,6 +89,7 @@ final class KumamotoTramTests: XCTestCase {
         XCTAssertEqual(acquisitions.map { $0.depot?.name }, ["大江車庫", "上熊本車庫"])
         XCTAssertEqual(acquisitions.map { $0.depot?.platforms.count }, [22, 9])
         XCTAssertEqual(acquisitions.map(\.trains.count), [22, 9])
+        XCTAssertEqual(acquisitions.last?.joins?.line, Self.a, "Line B joins Line A's track at Karashimacho")
         XCTAssertTrue(session.acquireRealLines(offer), session.message?.text ?? "")
 
         let world = session.world
@@ -84,10 +102,14 @@ final class KumamotoTramTests: XCTestCase {
         }
         let lineA = try XCTUnwrap(world.line(id: try XCTUnwrap(world.acquisition(of: Self.a)?.line)))
         let lineB = try XCTUnwrap(world.line(id: try XCTUnwrap(world.acquisition(of: Self.b)?.line)))
-        let karashimacho = try XCTUnwrap(lineB.stops.first { world.station(id: $0)?.name == "辛島町" })
-        XCTAssertTrue([lineB.stops.first, lineB.stops.last].contains(karashimacho), "Line B ends at Karashimacho")
-        XCTAssertTrue(lineA.stops.contains(karashimacho), "Line B ends at Line A's Karashimacho")
-        XCTAssertEqual(lineB.stops.count, 10)
+        let names = lineB.stops.map { world.station(id: $0)?.name ?? "" }
+        XCTAssertEqual(lineB.stops.count, 28)
+        XCTAssertEqual(Set([names.first, names.last]), ["上熊本", "健軍町"], "Line B runs through from Kami-Kumamoto to Kengunmachi")
+        let shared = Set(lineB.stops).intersection(lineA.stops)
+        XCTAssertEqual(shared.count, 19, "Line B calls at Line A's stops from Karashimacho to Kengunmachi")
+        XCTAssertTrue(shared.contains { world.station(id: $0)?.name == "辛島町" })
+        XCTAssertNotNil(session.lineRemovalRefusal(lineA.id), "Line A not removed while Line B runs on its track")
+        XCTAssertNil(session.lineRemovalRefusal(lineB.id))
 
         // A tram turning back between the ends, or one standing at an end
         // between runs, holds the next one a while: on 2026-11-27, 21 such

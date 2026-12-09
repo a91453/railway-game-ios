@@ -12,9 +12,11 @@ positioning runs, each station's tracks), so a line is in the file only if
 the game can lay and run it as it does a Taiwan metro. A line that does not
 pass is left out and the tool prints why. As Hong Kong's (`extract_hk_runs.py`).
 """
+import collections
 import importlib.util
 import json
 import os
+import statistics
 import sys
 
 SYSTEM = "fksubway"
@@ -164,6 +166,8 @@ def main(folder):
     # 15 min off-peak) staggered midway between Kuko Line trains so the
     # shared Meinohama–Nakasu-Kawabata stretch flows without bunching.
     append_hakozaki_through(folder, out, tool)
+    # Decision 1255 (KUMAMOTO-TRAM-THROUGH): Line B run through onto Line A.
+    append_kumamoto_b_through(folder, out, tool)
     # KS-OLD-SAVE-SOUTH (decision 1082's later note): the Kyushu
     # Shinkansen's runs as they were before decision 1082, for a game on
     # the map laid before decision 1070 (its south edge between
@@ -276,6 +280,91 @@ def append_runs_before_1082(out, name=os.path.join("kyushu-shinkansen", "runs_be
     snippet = legacy.split(',"lines":[\n', 1)[1]
     assert snippet.endswith("\n]}\n")
     snippet = snippet[:-4]
+    with open(out, encoding="utf-8") as f:
+        text = f.read()
+    assert text.endswith("\n]}\n")
+    text = text[:-4] + ",\n" + snippet + "\n]}\n"
+    json.loads(text)
+    with open(out, "w", encoding="utf-8") as f:
+        f.write(text)
+
+
+# Decision 1255 (KUMAMOTO-TRAM-THROUGH): Line B's through runs onto Line A
+# from Kami-Kumamoto to Kengunmachi (28 stops). The operator's B trips are
+# halves of trams that run on as Line A (or back to Ōe): played as a line
+# of their own they stand 5 to 10 trams at Kengunmachi's three tracks all
+# day, and some 30 a week turn back at Shin-Suizenji-ekimae,
+# Kōtsūkyoku-mae and Karashimachō on Line A's main tracks. Laid out as the
+# Hakozaki Line's through trains are (decision 1067): the real trips'
+# running times between stops (their medians, with the game's dwell),
+# every `KUMAMOTO_B_HEADWAY` from Kami-Kumamoto, as the real line runs
+# four an hour, each tram turning at Kengunmachi `KUMAMOTO_B_TURN` after it
+# is in; the first and last near the real first and last.
+KUMAMOTO_B_HEADWAY = 900
+KUMAMOTO_B_TURN = 300
+KUMAMOTO_B_FIRST = 5 * 3600 + 50 * 60
+KUMAMOTO_B_LAST = 22 * 3600
+
+
+def append_kumamoto_b_through(folder, out, tool):
+    """Decision 1255: append `kumamotocity:B` with `through:
+    kumamotocity:A` (Kami-Kumamoto–Karashimachō–Kengunmachi) to
+    `metro_runs.json`."""
+    with open(os.path.join(folder, f"{TRAM}.json"), encoding="utf-8") as f:
+        network = json.load(f)
+    b = next(l for l in network["lines"] if l["id"] == "B")
+    stops = [s["name"] for s in b["stations"]]
+    count = len(stops)
+    with open(os.path.join(folder, f"{TRAM}_times.json"), encoding="utf-8") as f:
+        sets = json.load(f)["lines"]["B"]["sets"]
+    # The real whole-line trips' times between stops, each way: the median
+    # of each, the call's dwell raised to the game's (`GAME_DWELL`).
+    legs = {True: collections.defaultdict(list), False: collections.defaultdict(list)}
+    for trips in sets.values():
+        for trip in trips:
+            order, times = trip[0::2], trip[1::2]
+            if sorted(order) != list(range(count)):
+                continue
+            east = order[0] == count - 1
+            for n in range(1, count):
+                legs[east][min(order[n], order[n - 1])].append(times[n] - times[n - 1])
+    extra = tool.GAME_DWELL - min(b["dwellSec"])
+
+    def trip_at(east, leave):
+        order = list(range(count - 1, -1, -1)) if east else list(range(count))
+        t, trip = leave, []
+        for n, index in enumerate(order):
+            if n:
+                t += int(statistics.median(legs[east][min(index, order[n - 1])])) + (extra if n < count - 1 else 0)
+            trip += [index, t]
+        return trip
+
+    trips = []
+    leave = KUMAMOTO_B_FIRST
+    while leave <= KUMAMOTO_B_LAST:
+        east = trip_at(True, leave)
+        trips += [east, trip_at(False, east[-1] + KUMAMOTO_B_TURN)]
+        leave += KUMAMOTO_B_HEADWAY
+    timetable = {"days": ["每日"] * 7, "holiday": "每日", "sets": {"每日": trips}}
+    branch = tool.branch_tool()
+    branch.OUT_BEFORE_FIRST = False
+    found, days = tool.trains(timetable, stops, "輕軌", passing=False)
+    line, problem = tool.stabled(branch, found, days, stops, "上熊本")
+    if problem:
+        sys.exit(f"{TRAM}:B through {TRAM}:A: left out: {problem}")
+    real = [r for r in line["runs"] if not r.get("positioning")]
+    line["tracks"] = tool.depot_tracks(branch, real, line["overnight"], stops, ("上熊本",))
+    # As the whole line's (`kumamotocity:B`): two tracks a stop, three at
+    # each end.
+    for station in stops:
+        line["tracks"][station] = tool.STABLED_END_TRACKS if station in (stops[0], stops[-1]) else 2
+    print(f"{TRAM}:B through {TRAM}:A: {stops[0]}–{stops[-1]}, {len(real)} real trips, "
+          f"{len(line['runs']) - len(real)} positioning runs, {sum(line['overnight'].values())} trainsets, "
+          f"overnight {line['overnight']}, tracks {{{', '.join(f'{k} {v}' for k, v in line['tracks'].items() if v > 1)}}}")
+    entry = {"id": f"{TRAM}:B", "network": "B", "through": f"{TRAM}:A", **line}
+    head = json.dumps({k: v for k, v in entry.items() if k != "runs"}, ensure_ascii=False, separators=(",", ":"))
+    body = ",\n".join(json.dumps(run, ensure_ascii=False, separators=(",", ":")) for run in entry["runs"])
+    snippet = head[:-1] + ',"runs":[\n' + body + "\n]}"
     with open(out, encoding="utf-8") as f:
         text = f.read()
     assert text.endswith("\n]}\n")

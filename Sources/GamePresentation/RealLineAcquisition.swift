@@ -674,9 +674,24 @@ public struct RealBranchLine: Hashable, Sendable {
         case ("ntdlrt", "VB"): "濱海沙崙"
         case ("sanyoshinkansen", "SY"): "博多"
         case ("fksubway", "H"): "中洲川端"
+        // Decision 1255 (KUMAMOTO-TRAM-THROUGH): Kumamoto's Line B, whose
+        // real trams run from Kengunmachi over Line A's track and leave
+        // it past Karashimacho for Kami-Kumamoto.
+        case ("kumamotocity", "B"): "辛島町"
         default: nil
         }
     }
+
+    /// Decision 1255 (KUMAMOTO-TRAM-THROUGH): whether the line, bought
+    /// after the one whose track it runs on (``leavesAt``), leaves that
+    /// track to the right: Kumamoto's Line B, which turns north off Line
+    /// A's track past Karashimacho toward Kami-Kumamoto as Line A runs on
+    /// west. Its trams keep left, so those bound for Kami-Kumamoto cross
+    /// Line A's other track on the flat there, as those of the lines that
+    /// leave to the left and keep right do (Danhai's Blue Coast Line).
+    var leavesToTheRight: Bool { Self.leavesToTheRight(realLine: id) }
+
+    static func leavesToTheRight(realLine: String) -> Bool { realLine == "kumamotocity:B" }
 
     /// SANYO-HAKATA-SHARED (decision 1032): the lines on sale only once the
     /// line whose track they run onto (``leavesAt``, the line their
@@ -2254,6 +2269,13 @@ extension RealLineLaying {
         // its trains turn back at the other line's platforms, and its
         // second track leaves its first past the lead, as at any end.
         var joined: (station: StationID, node: WorldCoordinate, way: WorldVector, full: RealLineRuns, stop: Int, inbound: WorldCoordinate?, crossed: TrackEdgeID?)?
+        // Decision 1255: the other line's edge the second track crosses
+        // on the flat, for a line leaving to the right.
+        var secondCrosses: Set<TrackEdgeID>?
+        // Decision 1255: the ends of the platform tracks at the station
+        // it leaves the other's track past (near, across), where its
+        // tracks themselves leave the other's further on.
+        var joinedPlatformEnds: (near: WorldCoordinate, across: WorldCoordinate)?
         if joining {
             guard let name = line.leavesAt, runs.stops.first == name, points.count > 1, line.isDoubleTrack,
                   let full = line.after.flatMap({ railways.metroRuns["\(line.id) through \($0)"] }) ?? railways.metroRuns[line.id],
@@ -2271,11 +2293,23 @@ extension RealLineLaying {
                 // Decision 1067: works for both right-hand (Danhai) and
                 // left-hand (Fukuoka) double-track lines leaving to the
                 // left of the parent line (`second` is on the left).
+                // Decision 1255: Kumamoto's Line B leaves Line A to the
+                // right (``RealBranchLine/leavesToTheRight``).
                 guard let leaving = Self.leavingNode(at: points[0], toward: points[1], in: world),
-                      (WorldVector(leaving.node.plan) - WorldVector(leaving.across.node.plan)).dot(leaving.way.normal) < 0 else {
+                      (WorldVector(leaving.node.plan) - WorldVector(leaving.across.node.plan)).dot(leaving.way.normal) * (line.leavesToTheRight ? -1 : 1) < 0 else {
                     return refused("The line cannot join the track it runs on here.", "這條線在這裡接不上它要行駛的軌道。")
                 }
-                joined = (leaving.station, leaving.across.node, leaving.across.way, full, stop, leaving.node, leaving.onward)
+                // Decision 1255: a line leaving to the right (Kumamoto's
+                // Line B) lays its first track from the near platform
+                // track, onto which it runs straight out, and its second,
+                // inside it, from the one across the station: that one
+                // crosses the near track's way on (``secondCrosses``).
+                if line.leavesToTheRight {
+                    joined = (leaving.station, leaving.node, leaving.way, full, stop, leaving.across.node, nil)
+                    joinedPlatformEnds = (leaving.node, leaving.across.node)
+                } else {
+                    joined = (leaving.station, leaving.across.node, leaving.across.way, full, stop, leaving.node, leaving.onward)
+                }
                 points[0] = WorldVector(leaving.across.node.plan)
                 // Decision 1067: size the line's own stations (e.g. its
                 // terminal) for the full through-service timetable's tracks.
@@ -2414,9 +2448,38 @@ extension RealLineLaying {
         let end = runOn(from: traced.point(at: traced.length), leaving: endDirection, at: runs.stops.count - 1)
         // SHALUN-ONE-ISLAND: from the node it leaves, straight on along
         // the track's way there, onto its own drawing.
+        // Decision 1255 (KUMAMOTO-TRAM-THROUGH): Line B's drawing lies on
+        // Line A's near track for some 190 m past Karashimacho, round its
+        // bend west, to where Line A turns south and Line B goes on west.
+        // Its tracks leave Line A's there, not at the platforms' ends,
+        // where Line A's two tracks, 5 m apart, bend at once: its first
+        // from the near track on a turnout, out to the side it leaves to
+        // and along Line A ``throughOffset`` off it, back onto its own
+        // drawing once Line A has turned away; its second, inside it,
+        // from the far track on a turnout further on, over the near one on
+        // a diamond.
+        var throughSplit: (path: WorldPath, at: WorldCoordinate)?
+        var throughSplitSecondWay: WorldVector?
+        if line.leavesToTheRight, let ends = joinedPlatformEnds, let theirs = line.after.flatMap({ world.acquisition(of: $0)?.track }) {
+            guard let split = Self.throughSplit(traced: traced, near: ends.near, across: ends.across, theirs: Set(theirs), end: end, in: world) else {
+                return refused("The line cannot join the track it runs on here.", "這條線在這裡接不上它要行駛的軌道。")
+            }
+            throughSplit = (split.path, split.first.at)
+            joined?.node = split.first.at
+            joined?.way = split.first.way
+            joined?.inbound = split.second.at
+            throughSplitSecondWay = split.second.way
+            secondCrosses = split.crossed
+        }
         let laid = joined.map { joined in
             let start = WorldVector(joined.node.plan), lead = RealLineAcquisition.joinLead
             let direct = WorldPath([start, start + joined.way * (lead / 2)] + zip(traced.points, traced.distances).filter { $0.1 > lead }.map(\.0) + end)
+            // Decision 1255 (KUMAMOTO-TRAM-THROUGH): from its turnout on
+            // the other line's near track, out to the side it leaves to
+            // (``RealLineLaying/throughSplit``).
+            if let split = throughSplit {
+                return split.path
+            }
             if let crossed = joined.crossed, Self.flatCrossing(of: direct, with: crossed, in: world) == nil {
                 // Decision 1067 (HAKOZAKI-THROUGH): where the parent line runs
                 // straight alongside the branch past the station (Kuko Line
@@ -3352,14 +3415,41 @@ extension RealLineLaying {
             }
             first = RealLineAcquisition.Piece(
                 nodes: nodes, start: first.start, end: first.end, curves: first.curves, distances: first.distances,
-                structure: first.structure, together: first.together, ground: first.ground, startsOnTrack: true
+                structure: first.structure, together: first.together, ground: first.ground, startsOnTrack: throughSplit == nil ? true : nil
             )
-            first.crossings = crossings
+            // Decision 1255: its first node splits the other line's near
+            // track there, a turnout.
+            first.crossings = throughSplit == nil ? crossings : [0]
             first.structures = pieces[0].structures
             pieces[0] = first
             // GRADE-CROSSING-SHALUN: its second track from the near
             // platform track's end, to the unit, along its way there.
-            if second != nil, pieces.count > 1, plans[1].start == nil, let inbound = joined.inbound, let next = pieces[1].nodes.dropFirst().first,
+            if let secondCrosses, let across = joined.inbound {
+                let across = (at: across, way: throughSplitSecondWay ?? joined.way)
+                // Decision 1255: the second track of a line leaving to the
+                // right, from the platform track across the station
+                // straight over the near one's way on, on a diamond, to
+                // the first of its own nodes it reaches so, and on as laid.
+                guard second != nil, pieces.count > 1, plans[1].start == nil,
+                      let laid = Self.crossingFromAcross(pieces[1], from: across, over: secondCrosses, in: world) else {
+                    return refused("The line cannot join the track it runs on here.", "這條線在這裡接不上它要行駛的軌道。")
+                }
+                pieces[1] = laid.piece
+                for index in pieces.indices {
+                    func moved(_ at: RealLineAcquisition.NodeAt?) -> RealLineAcquisition.NodeAt?? {
+                        guard let at, at.piece == 1 else { return .some(at) }
+                        if at.node == 0 { return .some(at) }
+                        guard at.node >= laid.kept else { return nil }
+                        return .some(RealLineAcquisition.NodeAt(piece: 1, node: at.node - laid.kept + 3))
+                    }
+                    guard let start = moved(pieces[index].start), let end = moved(pieces[index].end) else {
+                        return refused("The line cannot join the track it runs on here.", "這條線在這裡接不上它要行駛的軌道。")
+                    }
+                    if start != pieces[index].start || end != pieces[index].end {
+                        pieces[index] = pieces[index].with(start: start, end: end)
+                    }
+                }
+            } else if second != nil, pieces.count > 1, plans[1].start == nil, let inbound = joined.inbound, let next = pieces[1].nodes.dropFirst().first,
                case .cubic(_, let c2)? = pieces[1].curves.first {
                 let piece = pieces[1], start = WorldVector(inbound.plan)
                 let handle = (WorldVector(next.plan) - start).length / 3
@@ -3530,7 +3620,16 @@ extension RealLineLaying {
             }
         }
         let onOwnTrack = joined.map { joined in
-            Self.overnightOnOwnTrack(joined.full, stops: runs.stops, tracks: runs.tracks, elsewhere: standingOnTrack.values.reduce(0, +))
+            // Decision 1255 (KUMAMOTO-TRAM-THROUGH): a depot past its far
+            // end (Kumamoto's Line B, Kami-Kumamoto's) holds that end's
+            // trains as well as its tracks, so they stand there, as the
+            // real ones do, not one at each stop before it. The other
+            // lines that join a track (Danhai's, Fukuoka's, the Sanyo
+            // Shinkansen) have no such depot and stand as they did.
+            var tracks = runs.tracks
+            let held = depotsLaid.indices.filter { depotsLaid[$0].stop == lastStop }.reduce(0) { $0 + depotRooms[$1].count }
+            if held > 0, let last = runs.stops.last { tracks[last] = (tracks[last] ?? 1) + held }
+            return Self.overnightOnOwnTrack(joined.full, stops: runs.stops, tracks: tracks, elsewhere: standingOnTrack.values.reduce(0, +))
         }
         for (name, overnight) in (onOwnTrack ?? runs.overnight).sorted(by: { $0.key < $1.key }) {
             guard let stop = runs.stops.firstIndex(of: name) else { continue }
@@ -3638,8 +3737,8 @@ extension RealLineLaying {
                 moreDepots: depotsLaid.count > 1 ? depotsLaid.dropFirst().map(\.depot) : nil,
                 joins: joined.flatMap { joined in
                     line.after.map {
-                        var joins = RealLineAcquisition.Joining(line: $0, stop: joined.stop, at: joined.node)
-                        joins.inbound = joined.inbound
+                        var joins = RealLineAcquisition.Joining(line: $0, stop: joined.stop, at: joinedPlatformEnds?.near ?? joined.node)
+                        joins.inbound = joinedPlatformEnds?.across ?? joined.inbound
                         return joins
                     }
                 },
@@ -3944,6 +4043,7 @@ extension RealLineLaying {
             for piece in acquisition.pieces {
                 try world.readGround(under: piece.ground, from: heights)
                 var ids: [TrackNodeID] = []
+                var moved: [Int: (x: Int64, y: Int64)] = [:]
                 for (index, position) in piece.nodes.enumerated() {
                     if index == 0, piece.startsOnTrack == true {
                         // SHALUN-ONE-ISLAND: the node of the track it leaves.
@@ -3958,7 +4058,16 @@ extension RealLineLaying {
                             continue
                         }
                         guard let under = Self.edge(under: position, in: world) else { throw .invalidTrackGeometry }
-                        ids.append(try world.splitTrackEdge(under.edge, at: under.distance))
+                        let split = try world.splitTrackEdge(under.edge, at: under.distance)
+                        ids.append(split)
+                        // Decision 1255: the node lands where the crossed
+                        // edge's own curve is cut, some centimetres off the
+                        // planned point; the handles either side move with
+                        // it, so the line runs on straight across (with no
+                        // kink over 1 in 16, ``TrackNodeEnd/exits``).
+                        if RealBranchLine.leavesToTheRight(realLine: acquisition.realLine), let at = world.network.node(split)?.position {
+                            moved[index] = (at.x - position.x, at.y - position.y)
+                        }
                     } else if index == 0, let start = piece.start {
                         ids.append(nodes[start.piece][start.node])
                     } else if index == piece.nodes.count - 1, let end = piece.end {
@@ -3971,12 +4080,17 @@ extension RealLineLaying {
                         ids.append(try world.buildTrackNode(at: position))
                     }
                 }
+                func handled(_ curve: TrackCurve, _ index: Int) -> TrackCurve {
+                    guard case .cubic(let first, let second) = curve, moved[index] != nil || moved[index + 1] != nil else { return curve }
+                    let a = moved[index] ?? (0, 0), b = moved[index + 1] ?? (0, 0)
+                    return .cubic(PlanPoint(x: first.x + a.x, y: first.y + a.y), PlanPoint(x: second.x + b.x, y: second.y + b.y))
+                }
                 if piece.together {
                     // Decision 1161: only a track laid edge by edge folds.
                     guard piece.folds == nil else { throw .invalidTrackGeometry }
                     edges.append(try world.buildTrackEdges(piece.curves.enumerated().map { index, curve in
                         TrackEdgePlan(
-                            from: ids[index], to: ids[index + 1], curve: curve, structure: piece.structure(ofEdge: index), mountain: piece.mountain == true,
+                            from: ids[index], to: ids[index + 1], curve: handled(curve, index), structure: piece.structure(ofEdge: index), mountain: piece.mountain == true,
                             gauge: TrackGauge.ofRealLine(acquisition.realLine)
                         )
                     }))
@@ -3991,7 +4105,7 @@ extension RealLineLaying {
                             built.append(before)
                             continue
                         }
-                        built.append(try world.buildTrackEdge(from: ids[index], to: ids[index + 1], curve: curve, structure: piece.structure(ofEdge: index),
+                        built.append(try world.buildTrackEdge(from: ids[index], to: ids[index + 1], curve: handled(curve, index), structure: piece.structure(ofEdge: index),
                                                              mountain: piece.mountain == true, gauge: TrackGauge.ofRealLine(acquisition.realLine)))
                     }
                     edges.append(built)
