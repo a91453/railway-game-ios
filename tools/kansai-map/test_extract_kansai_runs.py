@@ -128,8 +128,10 @@ class RemadeTests(unittest.TestCase):
     game bundles, so a hand edit to either shows."""
 
     def setUp(self):
-        self.pack = tempfile.mkdtemp()
-        self.addCleanup(shutil.rmtree, self.pack)
+        self.root = tempfile.mkdtemp()
+        self.pack = os.path.join(self.root, "kansai")
+        os.makedirs(self.pack)
+        self.addCleanup(shutil.rmtree, self.root)
 
     def test_the_lines_days_runs_and_manifest_are_the_bundled_ones(self):
         er.merge(self.pack)
@@ -139,12 +141,24 @@ class RemadeTests(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()), warnings.catch_warnings():
             warnings.simplefilter("ignore", ResourceWarning)
             self.assertEqual(er.runs(self.pack), list(kc.ON_SALE))
-        er.write_manifest(self.pack)
-        made = sorted(os.listdir(self.pack))
-        for name in made:
+        railway = sorted(os.listdir(self.pack))
+        for name in railway:
             self.assertTrue(filecmp.cmp(os.path.join(self.pack, name), os.path.join(BUNDLED, name), shallow=False), name)
         bundled = sorted(name for name in os.listdir(BUNDLED) if not name.startswith("."))
-        self.assertEqual(made, bundled)
+        ground = sorted(set(bundled) - set(railway) - {"pack.json"})
+        self.assertTrue(set(ground) <= set(er.GROUND_SOURCES), ground)
+        # Link the bundled ground and prefecture parts beside `self.pack` so
+        # `write_manifest` remakes the bundled `pack.json` byte for byte.
+        for name in ground:
+            os.symlink(os.path.join(BUNDLED, name), os.path.join(self.pack, name))
+        beside = os.path.dirname(os.path.abspath(BUNDLED))
+        for part in kc.load("kansai_packs.json")["parts"]:
+            src = os.path.join(beside, part["folder"])
+            if os.path.isdir(src):
+                os.symlink(src, os.path.join(self.root, part["folder"]))
+        er.write_manifest(self.pack)
+        self.assertTrue(filecmp.cmp(os.path.join(self.pack, "pack.json"), os.path.join(BUNDLED, "pack.json"), shallow=False),
+                        "pack.json")
 
     def test_the_options_are_checked(self):
         with self.assertRaises(SystemExit):

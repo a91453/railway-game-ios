@@ -47,6 +47,7 @@ census's cells lie on). The checks: Mount Ikoma (生駒山, 642 m) and Mount
 Rokko (六甲山, 931 m) within 25 m of GSI's heights; of the model's pixels
 above 1 m, at least 97 % land by OpenStreetMap's coastline.
 """
+import datetime
 import hashlib
 import json
 import os
@@ -134,6 +135,7 @@ def retarget():
     build_fukuoka_ground.BOX = box()
     build_fukuoka_ground.TITLE = "Kansai"
     build_fukuoka_ground.CHECKS = CHECKS
+    build_fukuoka_ground.DOWNLOADED = datetime.date.today().isoformat()
     build_fukuoka_ground.RECORD = RECORD
     build_fukuoka_ground.record = record
     split_prefectures.PARTS = parts()
@@ -181,8 +183,17 @@ def step_people(work, pack):
     import japan_census_grid
     zips = os.path.join(work, "estat")
     os.makedirs(zips, exist_ok=True)
-    japan_census_grid.main(["fetch", pack, zips])
-    japan_census_grid.main(["build", zips, pack])
+    census_record = os.path.join(zips, "japan_sources.json")
+    previous = japan_census_grid.RECORD
+    japan_census_grid.RECORD = census_record
+    try:
+        japan_census_grid.main(["fetch", pack, zips])
+        japan_census_grid.main(["build", zips, pack])
+    finally:
+        japan_census_grid.RECORD = previous
+    if os.path.exists(census_record):
+        with open(census_record, encoding="utf-8") as f:
+            record("e-Stat census", json.load(f))
 
 
 def step_basemap(work, pack):
@@ -279,7 +290,7 @@ def plan(work, pack):
     ten, five = dem_tiles()
     print(f"GSI's elevation tiles: at most {ten} of 10 m and {five} of 5 m (the sea's are not asked for)")
     needs = {"osmium (the command)": shutil.which("osmium") is not None}
-    for module in ("osmium", "numpy", "PIL", "imagecodecs"):
+    for module in ("osmium", "numpy", "PIL", "imagecodecs", "shapely"):
         try:
             __import__(module)
             needs[module] = True
