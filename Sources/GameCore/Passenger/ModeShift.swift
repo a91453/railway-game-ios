@@ -169,8 +169,20 @@ extension GameWorld {
     /// Decision 1236: pass a shared `context` from ``dailyDemandContext()``
     /// when querying multiple stations on the same world snapshot.
     public func modeShiftLosses(from origin: StationID, context: DailyDemandContext? = nil) -> [ModeShiftLoss] {
+        modeShiftLosses(from: origin, context: context) { true } ?? []
+    }
+
+    /// Decision 1250: like ``modeShiftLosses(from:context:)``, returning `nil`
+    /// early if `shouldContinue()` turns `false`.
+    public func modeShiftLosses(from origin: StationID, context: DailyDemandContext? = nil, shouldContinue: () -> Bool) -> [ModeShiftLoss]? {
+        guard shouldContinue() else { return nil }
         guard modeShift != nil else { return [] }
-        return dailyDemandDetails(from: origin, context: context).map { detail in
+        guard let details = dailyDemandDetailsOrNil(
+            from: origin, context: context, onlyDestination: nil, shouldContinue: shouldContinue
+        ) else {
+            return nil
+        }
+        return details.map { detail in
             let metres = modeShiftMetres(from: origin, to: detail.destination)
             let road = metres.map(ModeShift.vehicleMinutes(metres:))
             let waiting = detail.route.map { $0.waitMinutes + $0.transferMinutes } ?? 0

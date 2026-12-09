@@ -89,6 +89,57 @@ struct ContentView: View {
             withTransaction(cut) { screen.showsMap3D = true }
         }
         runner.close3D = { withTransaction(cut) { screen.showsMap3D = false } }
+        #if DEBUG || QA_HARNESS
+        let qa = QACommandRunner.shared
+        let session = session
+        qa.camera2D = { camera.wrappedValue }
+        qa.move2D = { camera.wrappedValue = $0 }
+        qa.open3D = {
+            screen.map3DHandoff = nil
+            screen.map3DOpenedAt = camera.wrappedValue.map {
+                Map3DHandoff.Plan(x: $0.centerX, y: $0.centerY, referenceSize: $0.referenceSize)
+            }
+            withTransaction(cut) { screen.showsMap3D = true }
+        }
+        qa.close3D = { withTransaction(cut) { screen.showsMap3D = false } }
+        qa.isShowing3D = { screen.showsMap3D }
+        qa.activePanelName = { screen.panel?.rawValue }
+        qa.openPanel = { name in
+            let normalized = name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+                .replacingOccurrences(of: "-", with: "")
+                .replacingOccurrences(of: "_", with: "")
+            let target: GameScreenState.Panel? = switch normalized {
+            case "lines", "line": .lines
+            case "economy", "finance": .economy
+            case "station", "stations": .station
+            case "timetable": .timetable
+            case "fleet", "trains": .fleet
+            case "maplayers", "layers": .mapLayers
+            case "datasources": .dataSources
+            case "settings", "diagnostics": .settings
+            case "yearend": .yearEnd
+            case "goals": .goals
+            case "news": .news
+            case "monthend": .monthEnd
+            case "tourism", "sights": .tourism
+            case "museum": .museum
+            case "help": .help
+            case "postcard": .postcard
+            case "achievements": .achievements
+            case "networkflow", "flow": .networkFlow
+            default: GameScreenState.Panel(rawValue: name)
+            }
+            guard let target else { return false }
+            screen.panel = target
+            return true
+        }
+        qa.closePanel = {
+            if session.linePageCoversScreen { session.closeLineDetails() }
+            screen.panel = nil
+            screen.showsTrainGarage = false
+            screen.cityPreview = nil
+        }
+        #endif
     }
 
     /// Decision 313: the 3D map's Build, onto the 2D map at `plan` with
@@ -559,7 +610,13 @@ struct ContentView: View {
         guard !screen.didAutoOpen3D else { return }
         screen.didAutoOpen3D = true
         let args = ProcessInfo.processInfo.arguments
+        #if DEBUG || QA_HARNESS
+        let qaRequested = QACommandRunner.isRequested
+        #else
+        let qaRequested = false
+        #endif
         let isAutomated = FrameTimeBenchRunner.shared.running != nil
+            || qaRequested
             || args.contains(where: { $0.hasPrefix("-ui-test") || $0.hasPrefix("-screenshot") || $0.hasPrefix("-profile-") })
         guard Map3DPlayableSettings.shouldStartIn3D(
             settingEnabled: startIn3D,

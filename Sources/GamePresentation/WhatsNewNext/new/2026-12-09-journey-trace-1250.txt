@@ -1,0 +1,2 @@
+en: On large networks, station demand, journey traces, and travel demand map layers use far less CPU and memory and stop immediately when switching selections or entering 3D.
+zh: 大路網查看車站客流、旅次弧線與需求圖層更省電與省記憶體，切換選擇或進 3D 時立即停止背景計算。
