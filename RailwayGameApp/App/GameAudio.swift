@@ -170,8 +170,23 @@ final class GameAudio {
             guard let raw, AVAudioSession.InterruptionType(rawValue: raw) == .ended, let self else { return }
             // Delivered on the main queue.
             MainActor.assumeIsolated {
-                self.updateMusic()
+                self.interruptionEnded()
             }
+        }
+    }
+
+    /// Decision 1256 (`[AVAudioSession Hang Risk]`): after an interruption
+    /// the session is made active again on ``sessionQueue`` before the
+    /// music resumes, so the player's `play()` does not make it active on
+    /// the main thread itself.
+    private func interruptionEnded() {
+        guard plays, isActive else {
+            updateMusic()
+            return
+        }
+        Self.sessionQueue.async {
+            _ = try? AVAudioSession.sharedInstance().setActive(true)
+            Task { @MainActor in self.updateMusic() }
         }
     }
 

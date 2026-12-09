@@ -256,4 +256,17 @@ final class RailDiscoveryTests: XCTestCase {
         }
         XCTAssertTrue(RailDiscovery.curatedSpots(for: world, region: nil).isEmpty)
     }
+
+    /// Decision 1256: Hong Kong's lines are 綫 in Chinese, as the lines
+    /// for sale write them (港島綫, 機場快綫), in the tour's titles and
+    /// guides too; the Japanese text keeps its own 線.
+    func testHongKongSpotsWriteLinesAsHongKongDoes() {
+        for spot in RailDiscovery.curatedSpots(for: .hongKong) {
+            let chinese = spot.title(in: .traditionalChinese) + spot.guideNote(in: .traditionalChinese)
+            XCTAssertFalse(chinese.contains("線"), "\(spot.id): 線 in \(chinese)")
+            XCTAssertFalse(chinese.contains("空港"), "\(spot.id): the Airport Express is 機場快綫 in \(chinese)")
+        }
+        let central = RailDiscovery.curatedSpots(for: .hongKong).first { $0.id == "hk-victoria-central" }
+        XCTAssertEqual(central?.guideNote(in: .traditionalChinese).contains("港島綫"), true)
+    }
 }

@@ -1170,7 +1170,7 @@ public enum RailDiscovery {
             titleZH: "中環與維港跨海幹線",
             titleEN: "Central & Victoria Harbour",
             titleJA: "セントラル・ビクトリア港",
-            guideZH: "港島線、荃灣線與機場快線交織於摩天樓與維多利亞港岸之間，展現極致高密度軌道都會。",
+            guideZH: "港島綫、荃灣綫與機場快綫交織於摩天樓與維多利亞港岸之間，展現極致高密度軌道都會。",
             guideEN: "High-density MTR lines and Airport Express link Central's skyline across Victoria Harbour.",
             guideJA: "超高層ビル群とビクトリア港を結ぶ、香港MTRの中枢ネットワークを一望できます。"
         ),
@@ -1183,10 +1183,10 @@ public enum RailDiscovery {
             distance: 780,
             headingDegrees: 280,
             pitchDegrees: 62,
-            titleZH: "青馬大橋空港快線",
+            titleZH: "青馬大橋機場快綫",
             titleEN: "Tsing Ma Airport Express",
             titleJA: "青馬大橋エアポートエクスプレス",
-            guideZH: "雙層公路鐵路懸索橋橫跨馬灣海峽，機場快線與東涌線列車疾馳於蔚藍海面之上。",
+            guideZH: "雙層公路鐵路懸索橋橫跨馬灣海峽，機場快綫與東涌綫列車疾馳於蔚藍海面之上。",
             guideEN: "Double-deck suspension bridge carrying the Airport Express and Tung Chung Line over Ma Wan Channel.",
             guideJA: "馬湾海峡を跨ぐ二層吊り橋を、エアポートエクスプレスと東涌線が駆け抜けます。"
         ),
@@ -1218,7 +1218,7 @@ public enum RailDiscovery {
             titleZH: "紅磡跨界鐵道樞紐",
             titleEN: "Hung Hom Rail Junction",
             titleJA: "紅磡鉄道ジャンクション",
-            guideZH: "百年九廣鐵路南端要衝，如今東鐵線與屯馬線多股軌道在此立體交會並延伸過海。",
+            guideZH: "百年九廣鐵路南端要衝，如今東鐵綫與屯馬綫多股軌道在此立體交會並延伸過海。",
             guideEN: "Historic Kowloon-Canton Railway hub where the East Rail and Tuen Ma Lines cross toward the harbour.",
             guideJA: "伝統ある九広鉄道の要衝。東鉄線と屯馬線が立体交差して港を越えます。"
         ),
