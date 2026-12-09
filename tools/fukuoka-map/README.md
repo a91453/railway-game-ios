@@ -347,6 +347,40 @@ python3 -I tools/fukuoka-map/extract_fukuoka_runs.py RailwayGameApp/Resources/Ma
 - **顏色** `#0072BC`：JR 西日本的藍，本專案選的（OSM 沒有色）。
 - **節數**：16 節（N700S，隔一組 700 系），沒有機廠，晚上博多 3、新岩國 5 組；新岩國鋪 5 股（決策 1120 §4）。
 
+## 北九州單軌電車（小倉—企救丘，決策 1259；還沒併進地圖包）
+
+北九州高速鐵道小倉線（北九州モノレール）的資料放在 `tools/fukuoka-map/kitakyushu-monorail/`，**只暫存、沒有併進地圖包**，
+遊戲還讀不到（Stage 2 才併、才賣）。系統 `kitakyushumonorail`、線 `KM`，跨座式單軌，全線高架。指令都在 repo 根目錄跑：
+
+```sh
+# 從 N02 與 OSM 重做暫存資料夾（九州一包，約 15 秒）。
+python3 -I tools/fukuoka-map/build_kitakyushu_monorail.py /tmp/fk/n02/N02-25_GML/UTF-8/N02-25_Station.geojson \
+  /tmp/fk/osm/kyushu.pbf tools/fukuoka-map/kitakyushu-monorail
+# 對國土地理院 RailCL 量線形精度（要連網；結果寫進來源紀錄）。
+python3 -I tools/fukuoka-map/build_kitakyushu_monorail.py gsi tools/fukuoka-map/kitakyushu-monorail /tmp/fk/gsi
+# 小倉駅單軌門洞對位（讀私有素材庫 jp-station-kokura-2026-12/revision-1 的 GLB）。
+python3 -I tools/fukuoka-map/build_kitakyushu_monorail.py portal \
+  ../railway-assets-private-2/game-art-previews/docs/art/jp-station-kokura-2026-12/revision-1/jp-station-kokura.glb \
+  tools/fukuoka-map/kitakyushu-monorail RailwayGameApp/Resources/MapPacks/fukuoka/track_lines.geojson
+# 只重排班次與票價。
+python3 -I tools/fukuoka-map/build_kitakyushu_monorail.py times tools/fukuoka-map/kitakyushu-monorail
+# 離線測試（不連網、不用 pyosmium）。
+python3 -B -m unittest discover -s tools/fukuoka-map -p 'test_kitakyushu_monorail.py'
+```
+
+每次讀了什麼、量到多少寫在 `kitakyushu_monorail_sources.json`。
+
+- **線形**：OSM `railway=monorail`、名字是「北九州高速鉄道小倉線」的路（志井—企救丘那兩條標成 `service=siding`，也是正線）。
+  小倉—企救丘量到 8.84 km（官方營業キロ 8.8 km），每站和官方一位小數的キロ差 0.12 km 以內。全線高架：OSM 沒標 `bridge` 的 1 條也寫成 `bridge`
+  （`forcedBridgeWays`）。小倉站點放在 OSM 的停車位置（`KOKURA_STOPS`，月台中段），不是 `line_of` 為了線最短挑的站外節點。
+- **車站**：N02 的 13 站；站號 `KM01`–`KM13` 是本專案的（業者只用 01–13）。中文名：德力公團前、德力嵐山口、守恆，其餘同日文。
+- **班次是估計**（沒有 GTFS／ODPT，官網時刻表沒標授權）：照官網的首末班、班距、每日班數（平日每向 106、土日祝 101）與全程 19 分排，
+  `kitakyushumonorail_times.json` 寫明是估計；尖峰 8 組在線（在籍 9 組）。
+- **票價**：2026-04-01 起五區 200／230／290／340／380 円（兒童半價），`kitakyushumonorail_fares.json`。
+- **機廠**：企救丘總合基地（OSM 區域 687710735）在企救丘站東北 272 m；入出庫線從企救丘月台過去、繞螺旋下到地面約 1.33 km，`depot.json`。
+- **小倉門洞**：`kokura_portal.json`，對接參數在決策 1259 §4。
+- **顏色** `#3333FF`：OSM 路線關係的。
+
 ## 九州新幹線熊本—新水俣（決策 1030）
 
 九州新幹線熊本以南的資料放在 `tools/fukuoka-map/kyushu-shinkansen-south/`，已併進地圖包：九州新幹線系統的第三條線 `KS2`，
