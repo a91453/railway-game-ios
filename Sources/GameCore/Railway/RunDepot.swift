@@ -183,11 +183,21 @@ extension GameWorld {
         // When a train coming in on a run from the other end, by the
         // timetable, could take a run out: a terminal's least dwell
         // after it arrives.
+        //
+        // Decision 1270: not on a run of a day before the line's first
+        // (``LineAcquisition/opens``): a line bought from 04:00 on runs
+        // from tomorrow, its runs of today are marked done and none of
+        // them left. Counted, the Mizuho and Sakura through trains'
+        // runs of the day into Kokura made the two sets placed there
+        // for the first runs of the next morning two too many: they
+        // were sent 150 km to Kumamoto's depot, or waited for a siding
+        // there all day, marked stuck.
         let today = GameTime.floorDivide(now, GameTime.secondsPerDay)
+        let opens = max(0, acquisitions.first { $0.line == line.id }?.opens ?? 0)
         var arrivals: [Int64] = []
         for run in line.runs where line.stops[run.to] == station && line.stops[run.from] == other && line.sends(run) {
             guard let arrival = run.times.last?.arrival else { continue }
-            for day in (today - 1)...(today + 1) where day >= 0 && run.runs(onDay: day) && run.fits(onDay: day) {
+            for day in (today - 1)...(today + 1) where day >= opens && run.runs(onDay: day) && run.fits(onDay: day) {
                 arrivals.append(day * GameTime.secondsPerDay + arrival + ServiceDwell.terminalMinimum)
             }
         }
