@@ -1,12 +1,12 @@
-# 京阪神的地圖資料（決策 1257）
+# 京阪神的地圖資料（決策 1257、1262）
 
-日本的第二張地圖 `jp-kansai`（決策 1245 的 `RegionID.jpKansai`）的資料管線，照 `tools/fukuoka-map/` 與 `tools/jp-gsi/` 的做法。這一步做**首波五條線**的站線資料、門戶端點、府縣分包清單與它們的檢查；還**沒有**產生遊戲會載入的地圖包（`RailwayGameApp/Resources/MapPacks/` 一個檔都沒動），遊戲也還不讀這裡的任何檔。決策與理由在 `docs/decisions/1257.md`。
+日本的第二張地圖 `jp-kansai`（決策 1245 的 `RegionID.jpKansai`）的資料管線，照 `tools/fukuoka-map/` 與 `tools/jp-gsi/` 的做法。決策 1257 做**首波五條線**的站線資料、門戶端點、府縣分包清單與它們的檢查（`docs/decisions/1257.md`）；決策 1262 把它們併成遊戲讀得懂的地圖包 `RailwayGameApp/Resources/MapPacks/kansai/`（鐵道的檔；地面的檔由 `build_kansai_ground.py` 產生），並在遊戲裡加上 `OverseasMap.kansai`。地圖**還沒開放**（`OverseasMaps.open` 沒有它），玩家看不到（`docs/decisions/1262.md`，下面「可載入的地圖包」一節）。
 
 首波五條線：
 
 | 線 | 系統／線 | 站 | 量到的長度 | 真實長度 |
 |---|---|---|---|---|
-| 東海道・山陽新幹線（新神戶—新大阪—京都，暫存到米原） | `sanyoshinkansen` `SY`、`tokaidoshinkansen` `TK` | 2 ＋ 3 | 32.61、106.96 km | 新神戶—新大阪 32.6、新大阪—京都 39.1 |
+| 東海道・山陽新幹線（新神戶—新大阪—京都，暫存到米原） | `sanyoshinkansen` `SYK`、`tokaidoshinkansen` `TK` | 2 ＋ 3 | 32.61、106.96 km | 新神戶—新大阪 32.6、新大阪—京都 39.1 |
 | JR 京都・神戶線（京都—神戶） | `jrwest` `A` | 33 | 75.80 km | 京都—大阪 42.8、大阪—三之宮 30.6 |
 | JR 大阪環狀線 | `jrwest` `O` | 19 | 一圈 21.73 km | 21.7 |
 | 大阪 Metro 御堂筋線（江坂—中百舌鳥） | `osakametro` `M` | 20 | 24.59 km | 24.5 |
@@ -95,7 +95,7 @@ CI：`.github/workflows/kansai-map-tools.yml`，改到這個資料夾、`MultiRe
 
 | 線 | 移之前（中位數／95%／最大） | 移之後 | 結果 |
 |---|---|---|---|
-| `SY` | 2.24／4.47／17.1 m | 0.09／0.52／0.92 m | **已移** |
+| `SYK` | 2.24／4.47／17.1 m | 0.09／0.52／0.92 m | **已移** |
 | `TK` | 2.19／8.54／27.0 m | 0.10／0.54／1.07 m | **已移**，另補 34 座 OSM 沒標的橋 |
 | `A` | 5.84／13.7／24.3 m | 0.04／0.33／22.9 m，一處轉 63° | 留在 OSM：2,758 個探測點有 4 個對不到；在加島、尼崎附近會在並行的幾股軌道之間跳 |
 | `O` | 2.92／13.7／30.2 m | 0.04／0.35／0.50 m | 留在 OSM：環狀線，移的時候最後一站（新今宮）會被放到起點（天王寺）上 |
@@ -103,3 +103,47 @@ CI：`.github/workflows/kansai-map-tools.yml`，改到這個資料夾、`MultiRe
 | `HK` | 1.81／6.11／52.3 m | 0.06／0.34／52.3 m，一處轉 18° | 留在 OSM：2 個探測點對不到 |
 
 留在 OSM 的四條線離中心線的中位數是 2 到 6 公尺，遊戲裡看不出來；要移得先處理上面寫的原因（`docs/decisions/1257.md` §7）。移過的系統，站間秒數照新的距離重算，門戶那一段的站端接到移過的站上，其餘仍是 OSM 的軌道。
+
+## 可載入的地圖包（決策 1262）
+
+```sh
+python3 -I tools/kansai-map/extract_kansai_runs.py RailwayGameApp/Resources/MapPacks/kansai   # 鐵道的檔與 pack.json
+python3 -I tools/kansai-map/build_kansai_ground.py all /tmp/kansai-data                        # 地面的檔（下載多、時間長）
+python3 -I tools/kansai-map/kansai_contracts.py                                                # 規格、暫存線、地圖包一起檢查
+```
+
+| 工具 | 做什麼 | 需要 |
+|---|---|---|
+| `extract_kansai_runs.py` | 把 `staged/` 五個系統併成一個地圖包：各系統的 `<系統>.json` 原樣，`track_lines.geojson`、`track_stations.geojson`、`station_names.json`、`rail_structures.json` 照 `kansai_lines.json` 的順序接起來；每條線一天的班次 `<系統>_times.json`；收購用的 `metro_runs.json`（共用 `tools/real-timetables/extract_metro_runs.py`）；`pack.json` | 只用標準庫 |
+| `build_kansai_ground.py` | 地面：底圖、建物、人口、水域、地形、高度、不可建地、機場（關西、伊丹、神戶、八尾），照 `kansai_packs.json` 切成大阪府的底包與五個府縣包。共用 `tools/overseas-map/`、`tools/census-grid/`、`tools/fukuoka-map/` 的工具；`plan` 先印出要讀、要抓、要寫什麼。地名（`place_names.json`）與道路層級（`road_levels.dat`）之後另做。**這一步只在雲端跑過 `plan`，其餘各步還沒有實際跑過** | `osmium`、`numpy`、`pillow`、`imagecodecs`、`osmium-tool`（`osmium` 指令） |
+
+兩件和決策 1257 不同的事：
+
+- **山陽新幹線這一段的線碼是 `SYK`，不是 `SY`。** `sanyoshinkansen` 這個系統在九州的地圖包裡已經有一條 `SY`（博多—新岩國）。兩張地圖同時讀進來時是同一個系統的兩條線，線碼要分開；遊戲把兩包的 `sanyoshinkansen.json` 與班次檔接成一份（`RealRailways.joinedLines`）。
+- **JR 京都・神戶線畫成 `#2D9CDB`。** 業者給這兩條線的顏色就是 JR 西日本的藍 `#0072BC`，和山陽新幹線一樣，新大阪到神戶兩條線並排時分不出來。改用同一個藍色系裡較淺的一色（本專案自己定的，不是業者的顏色），和東海道新幹線的 `#0F4C9C` 也分得開。
+
+第一版的班次（`extract_kansai_runs.py` 的 `SERVICE`）：
+
+| 線 | 首末班 | 班距（尖峰／離峰） | 一天幾班 | 列車 |
+|---|---|---|---|---|
+| `SYK` 山陽新幹線 | 6:00–23:30 | 450／450 秒 | 282 | 4（暫不賣） |
+| `TK` 東海道新幹線 | 6:00–23:30 | 327／327 秒 | 386 | 9（暫不賣） |
+| `A` JR 京都・神戶線 | 5:00–24:00 | 450／450 秒 | 306 | 24 |
+| `O` 大阪環狀線 | 5:00–24:00 | 225／300 秒 | 498 | （不在 `metro_runs.json`） |
+| `M` 御堂筋線 | 5:00–24:00 | 270／480 秒 | 346 | 20（暫不賣） |
+| `HK` 阪急京都本線 | 5:00–24:00 | 400／400 秒 | 344 | 22 |
+
+- **每班車都是各站停車。** 新快速、快速、阪急特急在真實的複複線與待避線上超車；遊戲鋪的是複線，要先排出含待避的時刻表才能加。它們停哪些站留在 `staged/service_patterns.json`。
+- **新幹線**：東海道的「希望號」只跑新大阪—京都、在京都折返（不停米原），「光號」「回聲號」一小時四班跑到米原。全天都是離峰數到的每小時 11 班（327 秒一班）；尖峰的 17 班要京都站真實的四股才折返得過來，遊戲現在給中間站最多三股，等這條線有自己的站股數表再加。山陽這一段跑新神戶—新大阪，和東海道在新大阪各自折返，直通留到之後。
+- **大阪環狀線**在包裡（軌道、車站、一天的班次），但不在 `metro_runs.json`、也不賣：環狀線要和它旁邊的機廠一起買，森之宮的機廠在遊戲裡還沒有位置。
+- 沒有任何一家業者公開時刻表，所以每個數字都是照 `kansai_lines.json` 記的班距估的，檔裡寫明 `estimated`。
+
+**賣哪些線**：`metro_runs.json` 裡有排班的線才賣。現在是 JR 京都・神戶線與阪急京都本線兩條（`kansai_contracts.ON_SALE`，CI 檢查交進來的包就是這兩條）。御堂筋線與兩條新幹線在包裡但先不賣：一起買時新大阪的月台會疊在一起或一高一低（真實是三層垂直交會，遊戲現在只會並排同高）、阪急的大阪梅田會被併進御堂筋線的梅田、東海道新幹線的車被軌道等級擋下。每條的原因寫在 `extract_kansai_runs.HELD_BACK` 與 `docs/decisions/1262.md` §5。
+
+要試那幾條線（修新大阪的人用）：
+
+```sh
+python3 -I tools/kansai-map/extract_kansai_runs.py RailwayGameApp/Resources/MapPacks/kansai --held   # 含暫不賣的線；只用來試，不要交
+KANSAI_ORDERS="sanyoshinkansen:SYK,jrwest:A;jrwest:A,osakametro:M" swift test --skip-build --filter KansaiRailwaysTests/testTheOrdersAsked
+python3 -I tools/kansai-map/extract_kansai_runs.py RailwayGameApp/Resources/MapPacks/kansai          # 做回要交的包
+```

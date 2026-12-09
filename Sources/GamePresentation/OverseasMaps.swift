@@ -24,6 +24,14 @@ public enum OverseasMap: String, CaseIterable, Sendable, Hashable {
     /// Open since FUKUOKA-OPEN, reached by flights to Fukuoka Airport as
     /// Hong Kong is (``AirRoutes``).
     case fukuoka
+    /// Decision 1262: Kansai (京阪神), Japan's second map: Osaka, Kyoto,
+    /// Hyogo, Nara, Shiga and Wakayama prefectures, with the Midosuji
+    /// Line, the Sanyo and Tokaido Shinkansen, JR West's Kyoto and Kobe
+    /// Lines and Osaka Loop Line and Hankyu's Kyoto Main Line, their
+    /// trips laid out from estimated headways (no operator publishes an
+    /// open timetable). Not open (``OverseasMaps/open``): the game reads,
+    /// offers and credits nothing of it yet.
+    case kansai
 
     /// The system its lines are (``RealRailways/System/id``, and the key of
     /// its `<key>.json` and `<key>_times.json`).
@@ -32,6 +40,7 @@ public enum OverseasMap: String, CaseIterable, Sendable, Hashable {
         case .hongKong: "hkmtr"
         case .rovaniemi: "vr"
         case .fukuoka: "fksubway"
+        case .kansai: "osakametro"
         }
     }
 
@@ -44,15 +53,22 @@ public enum OverseasMap: String, CaseIterable, Sendable, Hashable {
     /// and (decision 1041) the Kumamoto City Tram's (`kumamotocity.json`)
     /// and (decision 1102) the Nagasaki Electric Tramway's (`nagasakitram.json`)
     /// and (decision 1119) the Kagoshima City Tram's (`kagoshimatram.json`).
+    /// Decision 1262: Kansai's map has Osaka Metro's, the Sanyo
+    /// Shinkansen's own section (the same system as on Fukuoka's map, its
+    /// file there another line's: ``RealRailways/joinedLines(_:_:)``),
+    /// the Tokaido Shinkansen's, JR West's conventional lines' and
+    /// Hankyu's.
     public var systems: [String] {
         switch self {
         case .hongKong, .rovaniemi: [system]
         case .fukuoka: [system, "kyushushinkansen", "jrkyushu", "sanyoshinkansen", "kumamotocity", "nagasakitram", "kagoshimatram"]
+        case .kansai: [system, "sanyoshinkansen", "tokaidoshinkansen", "jrwest", "hankyu"]
         }
     }
 
     /// The map the lines of the system `id` are on, or `nil` for one of
-    /// Taiwan's.
+    /// Taiwan's. Decision 1262: the first of them for a system two maps
+    /// hold a section of each (the Sanyo Shinkansen's: Fukuoka's).
     public static func map(ofSystem id: String) -> OverseasMap? {
         allCases.first { $0.systems.contains(id) }
     }
@@ -63,6 +79,7 @@ public enum OverseasMap: String, CaseIterable, Sendable, Hashable {
         case .hongKong: "hongkong"
         case .rovaniemi: "rovaniemi"
         case .fukuoka: "fukuoka"
+        case .kansai: "kansai"
         }
     }
 
@@ -75,6 +92,9 @@ public enum OverseasMap: String, CaseIterable, Sendable, Hashable {
         case .rovaniemi: false
         // Decision 854: Fukuoka Airport's station is on the Kuko Line.
         case .fukuoka: true
+        // Decision 1262: by flights to Kansai International Airport, as
+        // Fukuoka's.
+        case .kansai: true
         }
     }
 
@@ -87,6 +107,7 @@ public enum OverseasMap: String, CaseIterable, Sendable, Hashable {
         case .rovaniemi: true
         // Its names are Japanese, in kanji: the second name is English.
         case .fukuoka: false
+        case .kansai: false
         }
     }
 
@@ -101,6 +122,10 @@ public enum OverseasMap: String, CaseIterable, Sendable, Hashable {
         // Fukuoka Airport's station on the Kuko Line, where the flights
         // will land (the pack's own point).
         case .fukuoka: RealRailways.Coordinate(latitude: 33.597347, longitude: 130.448069)
+        // Decision 1262: Umeda on the Midosuji Line, in the middle of
+        // Osaka (the pack's own point): the airport's railways are not
+        // in the pack yet.
+        case .kansai: RealRailways.Coordinate(latitude: 34.703417, longitude: 135.497614)
         }
     }
 }
@@ -747,7 +772,8 @@ public enum OverseasMaps {
     /// (decision 712, ``AirRoutes``); Rovaniemi's is offered from the start
     /// (decision 818, ``OverseasMap/opensByFlights``); Fukuoka's by flights,
     /// as Hong Kong's (decision 854). A city not listed here is not
-    /// read, offered or credited at all.
+    /// read, offered or credited at all: Kansai's (decision 1262), whose
+    /// pack has its railways and waits for its ground.
     public static let open: Set<OverseasMap> = [.hongKong, .rovaniemi, .fukuoka]
 }
 
@@ -785,6 +811,12 @@ extension RealRailways.System {
             "fksubway|K": RealRailways.RGB(0xFF4500), "fksubway|H": RealRailways.RGB(0x0077CC),
             "fksubway|N": RealRailways.RGB(0x008000),
         ]),
+        // Decision 1262: the Midosuji Line's red, the operator's line
+        // colour (`tools/kansai-map/kansai_lines.json` records each
+        // colour's source).
+        .kansai: RealRailways.System(id: "osakametro", english: "Osaka Metro", chinese: "大阪地鐵", lineColors: [
+            "osakametro|M": RealRailways.RGB(0xE5171F),
+        ]),
     ]
 
     /// SHINKANSEN-SALE (decision 975): the systems of a map that has more
@@ -821,6 +853,10 @@ extension RealRailways.System {
         // (`build_sanyo_shinkansen.py`'s `COLOUR`).
         RealRailways.System(id: "sanyoshinkansen", english: "JR West", chinese: "JR西日本", lineColors: [
             "sanyoshinkansen|SY": RealRailways.RGB(0x0072BC),
+            // Decision 1262: its section on Kansai's map, Shin-Kobe to
+            // Shin-Osaka, a line of its own (`SYK`): the two maps' packs
+            // each hold their own.
+            "sanyoshinkansen|SYK": RealRailways.RGB(0x0072BC),
         ]),
         // Decision 1041: the Kumamoto City Tram (熊本市交通局), street
         // trams, a system of their own. The colours are the operator's
@@ -843,6 +879,24 @@ extension RealRailways.System {
         RealRailways.System(id: "kagoshimatram", english: "Kagoshima City Tram", chinese: "鹿兒島市電", lineColors: [
             "kagoshimatram|1": RealRailways.RGB(0x0888C4),
             "kagoshimatram|2": RealRailways.RGB(0xE04C2A),
+        ]),
+        // Decision 1262: Kansai's other systems
+        // (`tools/kansai-map/kansai_lines.json`). JR Central's Tokaido
+        // Shinkansen, its deep blue beside the Sanyo's.
+        RealRailways.System(id: "tokaidoshinkansen", english: "JR Central", chinese: "JR東海", lineColors: [
+            "tokaidoshinkansen|TK": RealRailways.RGB(0x0F4C9C),
+        ]),
+        // JR West's conventional lines: the Kyoto and Kobe Lines a
+        // lighter blue of the company's family, so they read apart from
+        // the Sanyo Shinkansen's beside them (the lines' own blue is the
+        // Shinkansen's, decision 1262 §1), and the Osaka Loop Line's red.
+        RealRailways.System(id: "jrwest", english: "JR West conventional lines", chinese: "JR西日本在來線", lineColors: [
+            "jrwest|A": RealRailways.RGB(0x2D9CDB),
+            "jrwest|O": RealRailways.RGB(0xE80000),
+        ]),
+        // Hankyu's Kyoto Main Line, the line's green.
+        RealRailways.System(id: "hankyu", english: "Hankyu Railway", chinese: "阪急電鐵", lineColors: [
+            "hankyu|HK": RealRailways.RGB(0x21AB36),
         ]),
     ]
 
@@ -969,6 +1023,26 @@ extension RealBranchLine {
         // meets it again.
         ("kagoshimatram", "1", "Kagoshima Tram Route 1", "鹿兒島市電1系統", nil, .lightRail, false),
         ("kagoshimatram", "2", "Kagoshima Tram Route 2", "鹿兒島市電2系統", "kagoshimatram:1", .lightRail, false),
+        // Decision 1262 (KANSAI-DAY3-BUILD-LOADABLE-PACK): Kansai's first
+        // lines, each another system's, so each sold on its own
+        // (``RealLineBundle/groups(of:)``), every trip calling at every
+        // station (`tools/kansai-map/extract_kansai_runs.py`): the
+        // Midosuji Line, Esaka to Nakamozu; the Sanyo Shinkansen's
+        // section on this map, Shin-Kobe to Shin-Osaka; the Tokaido
+        // Shinkansen, Shin-Osaka to Maibara, its Nozomi turning at Kyoto;
+        // JR West's Kyoto and Kobe Lines, Kyoto to Kobe; Hankyu's Kyoto
+        // Main Line. A line is sold when the pack's `metro_runs.json` has
+        // its runs: the two last are (`kansai_contracts.ON_SALE`); the
+        // Midosuji Line and the two Shinkansen are held back until
+        // Shin-Osaka's three crossing levels and the Tokaido Shinkansen's
+        // track can be laid (decision 1262 §5), and their rows wait here.
+        // The Osaka Loop Line is in the pack but not on sale: a ring is
+        // bought with its depot, which has no site yet.
+        ("osakametro", "M", "Midosuji Line", "御堂筋線", nil, .metro, false),
+        ("sanyoshinkansen", "SYK", "Sanyo Shinkansen (Shin-Kobe–Shin-Osaka)", "山陽新幹線（新神戶—新大阪）", nil, .metro, false),
+        ("tokaidoshinkansen", "TK", "Tokaido Shinkansen", "東海道新幹線", nil, .metro, false),
+        ("jrwest", "A", "JR Kyoto and Kobe Lines", "JR 京都・神戶線", nil, .metro, false),
+        ("hankyu", "HK", "Hankyu Kyoto Main Line", "阪急京都本線", nil, .metro, false),
     ]
 
     /// Decision 753: the lines of the cities outside Taiwan drawn along
@@ -1001,5 +1075,28 @@ extension RealBranchLine {
     /// is laid beside its own (``overseasLanes``).
     var sharesALane: Bool {
         Self.overseasLanes[id] != nil || Self.overseasLanes.values.contains { $0.beside == id }
+    }
+}
+
+extension RealRailways {
+    /// Decision 1262: one system's file (`<system>.json`,
+    /// `<system>_times.json`) from two maps' packs as one: `first` with
+    /// the lines of `second` it does not have after its own (`lines` a
+    /// list in the one, by line id in the other), everything else
+    /// `first`'s. The Sanyo Shinkansen is on Fukuoka's map (Hakata to
+    /// Shin-Iwakuni, `SY`) and on Kansai's (Shin-Kobe to Shin-Osaka,
+    /// `SYK`), each pack holding its own section and read without the
+    /// other; a game that reads both keeps both.
+    static func joinedLines(_ first: Data, _ second: Data) throws -> Data {
+        guard var joined = try JSONSerialization.jsonObject(with: first) as? [String: Any],
+              let other = try JSONSerialization.jsonObject(with: second) as? [String: Any]
+        else { throw LoadError.unknownSystem("lines") }
+        if let lines = joined["lines"] as? [[String: Any]], let more = other["lines"] as? [[String: Any]] {
+            let held = Set(lines.compactMap { $0["id"] as? String })
+            joined["lines"] = lines + more.filter { line in (line["id"] as? String).map { !held.contains($0) } ?? false }
+        } else if let lines = joined["lines"] as? [String: Any], let more = other["lines"] as? [String: Any] {
+            joined["lines"] = lines.merging(more) { own, _ in own }
+        }
+        return try JSONSerialization.data(withJSONObject: joined, options: [.sortedKeys])
     }
 }

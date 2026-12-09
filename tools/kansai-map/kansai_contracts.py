@@ -762,6 +762,134 @@ def check_patterns(lines, staged=STAGED):
     return problems
 
 
+# MARK: - The pack
+
+PACK = os.path.join(REPO, "RailwayGameApp", "Resources", "MapPacks", "kansai")
+
+
+# The ground's files `build_kansai_ground.py` does not make yet.
+LATER_GROUND = {"place_names.json", "road_levels.dat"}
+
+
+# Decision 1262: the lines the pack sells (the ones `metro_runs.json`
+# holds), in `kansai_lines.json`'s order. The others are in the pack and
+# held back, `extract_kansai_runs.HELD_BACK` and `LEFT_OUT` say why.
+ON_SALE = ["jrwest:A", "hankyu:HK"]
+
+
+def check_pack(pack=PACK, staged=STAGED):
+    """Decision 1262: the map pack the game reads against `kansai_packs.json`
+    and `staged/`: its `pack.json` begins as `staged/pack_header.json`
+    does and lists what the folder and its parts' folders hold, no file
+    more or less, with each file's size; the base pack's files are
+    `sharedFiles`' and `partFiles`' and a part's `partFiles`'; the
+    railways' files are all there, the ground's either all or none (a pack
+    made before `build_kansai_ground.py` has run has the railways only;
+    `LATER_GROUND`, the place names and the street levels, whose tools are
+    made per map, may come after the rest);
+    each system's file is the staged one, and the lines `metro_runs.json`
+    holds are lines of the systems' files, the ones on sale (`ON_SALE`)."""
+    problems = []
+    packs = load("kansai_packs.json")
+    try:
+        with open(os.path.join(pack, "pack.json"), encoding="utf-8") as f:
+            manifest = json.load(f)
+        header = load("pack_header.json", staged)
+    except (OSError, ValueError) as error:
+        return [f"pack.json: {error}"]
+    for key, value in header.items():
+        if key != "decision" and manifest.get(key) != value:
+            problems.append(f"pack.json: its {key} is not staged/pack_header.json's")
+    if manifest.get("id") != packs["base"]["folder"] or os.path.basename(os.path.normpath(pack)) != packs["base"]["folder"]:
+        problems.append("the pack's folder and id are the base pack's folder")
+    listed = manifest.get("files", {})
+    held = {name for name in os.listdir(pack) if name != "pack.json" and not name.startswith(".")}
+    beside = os.path.dirname(os.path.abspath(pack))
+    part_folders = [part["folder"] for part in packs["parts"]]
+    for folder in part_folders:
+        if os.path.isdir(os.path.join(beside, folder)):
+            held |= {f"{folder}/{name}" for name in os.listdir(os.path.join(beside, folder)) if not name.startswith(".")}
+    if set(listed) != held:
+        problems.append(f"pack.json lists {sorted(set(listed) - held)} it does not hold and leaves out {sorted(held - set(listed))}")
+    total = 0
+    for name in sorted(set(listed) & held):
+        path = os.path.join(beside, name) if "/" in name else os.path.join(pack, name)
+        size = os.path.getsize(path)
+        total += size
+        if listed[name].get("bytes") != size:
+            problems.append(f"pack.json: {name} is {size} bytes")
+        if not listed[name].get("sources"):
+            problems.append(f"pack.json: {name} has no source")
+        used = set(listed[name].get("sources", {}).values())
+        unknown = sorted(used - set(manifest.get("licences", {})) - {"this project"})
+        if unknown:
+            problems.append(f"pack.json: {name} names {', '.join(unknown)}, which its licences do not")
+    if manifest.get("bytes") != total and set(listed) == held:
+        problems.append(f"pack.json: its files are {total} bytes")
+    allowed = set(packs["sharedFiles"]) | set(packs["partFiles"])
+    own = {name for name in listed if "/" not in name} | {"pack.json"}
+    if not own <= allowed:
+        problems.append(f"the base pack holds {sorted(own - allowed)}, which kansai_packs.json does not list")
+    for name in listed:
+        if "/" in name:
+            folder, file = name.split("/", 1)
+            if folder not in part_folders or file not in packs["partFiles"]:
+                problems.append(f"{name}: not a part's file")
+    systems = sorted({name[:-len("_times.json")] for name in packs["sharedFiles"] if name.endswith("_times.json")})
+    railway = {"pack.json", "track_lines.geojson", "track_stations.geojson", "rail_structures.json", "station_names.json", "metro_runs.json"}
+    railway |= {f"{s}.json" for s in systems} | {f"{s}_times.json" for s in systems}
+    missing = sorted(railway - own)
+    if missing:
+        problems.append(f"the pack has no {', '.join(missing)}")
+    ground = allowed - railway
+    there = {name for name in ground if name in own}
+    for folder in part_folders:
+        there |= {f"{folder}/{name}" for name in packs["partFiles"] if f"{folder}/{name}" in listed}
+    everything = ground | {f"{folder}/{name}" for folder in part_folders for name in packs["partFiles"]}
+    needed = {name for name in everything if os.path.basename(name) not in LATER_GROUND}
+    if there and not needed <= there:
+        problems.append(f"the ground is there in part: no {', '.join(sorted(needed - there))}")
+    lines_of = {}
+    for system in systems:
+        try:
+            with open(os.path.join(pack, f"{system}.json"), encoding="utf-8") as f:
+                doc = json.load(f)
+            with open(os.path.join(pack, f"{system}_times.json"), encoding="utf-8") as f:
+                times = json.load(f)
+        except (OSError, ValueError) as error:
+            problems.append(f"{system}: {error}")
+            continue
+        if doc != load(f"{system}.json", os.path.join(staged, system)):
+            problems.append(f"{system}.json is not the staged one (run extract_kansai_runs.py)")
+        lines_of[system] = {line["id"]: line for line in doc["lines"]}
+        if set(times.get("lines", {})) != set(lines_of[system]):
+            problems.append(f"{system}_times.json: its lines are not {system}.json's")
+        for line_id, table in times.get("lines", {}).items():
+            count = len(lines_of[system].get(line_id, {}).get("stations", []))
+            for trip in table["sets"]["每日"]:
+                calls = trip[0::2]
+                if len(trip) < 4 or any(not 0 <= index < count for index in calls) or trip[1::2] != sorted(trip[1::2]):
+                    problems.append(f"{system}_times.json: a trip of {line_id} is out of shape")
+                    break
+    try:
+        with open(os.path.join(pack, "metro_runs.json"), encoding="utf-8") as f:
+            runs = json.load(f)["lines"]
+    except (OSError, ValueError) as error:
+        return problems + [f"metro_runs.json: {error}"]
+    for line in runs:
+        system, _, line_id = line["id"].partition(":")
+        stored = lines_of.get(system, {}).get(line_id)
+        if stored is None:
+            problems.append(f"metro_runs.json: {line['id']} is no line of the pack")
+        elif line["stops"] != [s["name"] for s in stored["stations"]]:
+            problems.append(f"metro_runs.json: {line['id']}'s stops are not the line's stations")
+        elif not line["runs"]:
+            problems.append(f"metro_runs.json: {line['id']} has no runs")
+    if [line["id"] for line in runs] != ON_SALE:
+        problems.append(f"metro_runs.json: on sale are {ON_SALE}, and it holds {[line['id'] for line in runs]}")
+    return problems
+
+
 def check_all():
     names = region_ids()
     catalog = portal_catalog()
@@ -782,6 +910,9 @@ def check_all():
         problems += check_sources(lines, load("kansai_sources.json"))
     except (OSError, ValueError) as error:
         problems.append(f"kansai_sources.json: {error}")
+    # Decision 1262: the pack, once extract_kansai_runs.py has made it.
+    if os.path.isdir(PACK):
+        problems += check_pack()
     return problems
 
 

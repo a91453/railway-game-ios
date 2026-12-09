@@ -360,8 +360,9 @@ extension DataSourceCredits {
         )
     }
 
-    /// National Land Numerical Information's railway data (MLIT).
-    private static func landNumericalRailwayData(in language: DisplayLanguage) -> DataSourceCredit.Link {
+    /// National Land Numerical Information's railway data (MLIT); Kansai's
+    /// section credits it too (decision 1262).
+    static func landNumericalRailwayData(in language: DisplayLanguage) -> DataSourceCredit.Link {
         DataSourceCredit.Link(title: language.text("National Land Numerical Information: Railway Data", "国土数値情報 鉄道データ"), url: "https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N02-2025.html")
     }
 }

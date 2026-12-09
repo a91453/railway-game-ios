@@ -95,7 +95,9 @@ public enum ExplorationBountyRegion: String, CaseIterable, Hashable, Sendable, I
             if let overseas = OverseasMap.map(ofSystem: stamp.system) {
                 switch overseas {
                 case .hongKong: region = .hongKong
-                case .fukuoka: region = .kyushu
+                // Decision 1262: Kansai has no region of bounties yet;
+                // its stamps count with Japan's other map's.
+                case .fukuoka, .kansai: region = .kyushu
                 case .rovaniemi: region = .rovaniemi
                 }
             } else {

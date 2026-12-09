@@ -1,4 +1,4 @@
-# The Kansai map's data tools (decision 1257, tools/kansai-map/README.md):
+# The Kansai map's data tools (decisions 1257 and 1262, tools/kansai-map/README.md):
 # the line, region and pack specifications against the game's contracts
 # (GameCore's RegionID and BorderPortalCatalog, the parts a pack of Japan's
 # map has), the staged lines against the specifications, and each portal's
@@ -18,6 +18,8 @@ on:
       - "Sources/GamePresentation/Map3DN700S.swift"
       - "Sources/GamePresentation/Map3DKyushuN700.swift"
       - "RailwayGameApp/Resources/MapPacks/fukuoka/pack.json"
+      - "RailwayGameApp/Resources/MapPacks/kansai/**"
+      - "tools/real-timetables/extract_metro_runs.py"
       - ".github/workflows/kansai-map-tools.yml"
   push:
     branches: [main]
@@ -30,6 +32,8 @@ on:
       - "Sources/GamePresentation/Map3DN700S.swift"
       - "Sources/GamePresentation/Map3DKyushuN700.swift"
       - "RailwayGameApp/Resources/MapPacks/fukuoka/pack.json"
+      - "RailwayGameApp/Resources/MapPacks/kansai/**"
+      - "tools/real-timetables/extract_metro_runs.py"
       - ".github/workflows/kansai-map-tools.yml"
   workflow_dispatch:
 

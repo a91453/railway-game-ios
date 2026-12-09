@@ -270,10 +270,15 @@ final class Map3DOverheadLineTests: XCTestCase {
     /// KYUSHU-OVERHEAD-LINE: every line of the maps outside Taiwan runs
     /// under an overhead line (a bought Kyushu Shinkansen had none, as
     /// every real line of a system not named was taken for one without).
+    /// But Osaka Metro's (decision 1262): the Midosuji Line takes its
+    /// power from a third rail.
     func testTheMapsOutsideTaiwanAreWired() {
         for map in OverseasMap.allCases {
-            for system in map.systems { XCTAssertTrue(Map3DScene.wiredSystems.contains(system), "\(map) \(system)") }
+            for system in map.systems where system != "osakametro" {
+                XCTAssertTrue(Map3DScene.wiredSystems.contains(system), "\(map) \(system)")
+            }
         }
+        XCTAssertFalse(Map3DScene.wiredSystems.contains("osakametro"))
     }
 
     // MARK: - OHL-MAST-ON-DECK

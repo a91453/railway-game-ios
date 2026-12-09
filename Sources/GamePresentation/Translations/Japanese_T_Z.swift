@@ -480,6 +480,7 @@ The way ahead is taken: waits for it to clear	前方が使用中：空くのを�
 The whole of Hong Kong, about 63 by 45 km, all open from the start with no land to buy. Achievements and rankings do not count it.	香港全域、約63 × 45 km。最初からすべて開放され、土地の購入は不要です。実績とランキングの対象外です。
 The whole of Taiwan	台湾全土
 The whole of the Japan map, the Fukuoka, Saga, Nagasaki, Kumamoto, Kagoshima, Oita, Miyazaki and Yamaguchi prefectures, all open from the start with no land to buy. Achievements and rankings do not count it. With a large network, older devices may slow down.	日本の地図全体（福岡・佐賀・長崎・熊本・鹿児島・大分・宮崎・山口の8県）。最初からすべて開放され、土地の購入は不要です。実績とランキングの対象外です。路線網が大きいと古い端末では重くなることがあります。
+The whole of the Kansai map, Osaka with Kyoto, Kobe, Nara, Otsu and Wakayama, all open from the start with no land to buy. Achievements and rankings do not count it. With a large network, older devices may slow down.	関西の地図全体（大阪と京都・神戸・奈良・大津・和歌山の一帯）。最初からすべて開放され、土地の購入は不要です。実績とランキングの対象外です。路線網が大きいと古い端末では重くなることがあります。
 The yard is full: twelve types stand on its tracks. Later ones are kept in the hall.	展示線は満杯です：12種類が線路に並んでいます。以降は館内に収蔵します。
 Theatre	劇場
 Theatre · about {0} {1} here today, to the evening show and home after ten	劇場 · 今日は約{0}人が夜の公演に来て10時過ぎに帰宅
