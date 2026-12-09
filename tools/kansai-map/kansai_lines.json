@@ -1,0 +1,429 @@
+{
+  "_readme": "The first five lines of the Kansai map (decision 1257): what each is, its stations in order, where its track and its stations are read from, how often its trains run and which trains they are. tools/kansai-map/build_kansai_lines.py reads this and writes tools/kansai-map/staged/. A station is [code, N02's name, the Japanese name shown, the game's Chinese name, the English name]. A number with grade 'official' is the operator's, 'double' has two sources that agree, 'single' has one, 'estimate' is this project's; null is a gap nobody found a source for.",
+  "decision": 1257,
+  "region": "jp-kansai",
+  "asOf": "2026-12",
+  "lines": [
+    {
+      "key": "shinkansen",
+      "ja": "東海道・山陽新幹線",
+      "zh": "東海道・山陽新幹線",
+      "en": "Tokaido and Sanyo Shinkansen",
+      "firstWave": {"from": "新神戸", "to": "京都"},
+      "sections": [
+        {
+          "system": "sanyoshinkansen",
+          "lineID": "SY",
+          "ja": "山陽新幹線",
+          "zh": "山陽新幹線",
+          "en": "Sanyo Shinkansen",
+          "colour": "#0072BC",
+          "operator": "西日本旅客鉄道",
+          "n02Lines": ["山陽新幹線"],
+          "osm": {"relations": [1837932], "kind": "infrastructure"},
+          "start": {"portal": "portal-sanyo-kansai"},
+          "track": {"gaugeMm": 1435, "loadingGauge": "shinkansen", "electrification": "AC 25 kV 60 Hz overhead", "maxSpeedKmh": 300, "singleTrack": false},
+          "run": {"topSpeedKmh": 300, "rate": 0.45, "slack": 1.10, "dwellSec": 60},
+          "realKm": [{"from": "新神戸", "to": "新大阪", "km": 32.6, "grade": "single"}],
+          "stations": [
+            ["SY18", "新神戸", "新神戸", "新神戶", "Shin-Kobe"],
+            ["SY19", "新大阪", "新大阪", "新大阪", "Shin-Osaka"]
+          ]
+        },
+        {
+          "system": "tokaidoshinkansen",
+          "lineID": "TK",
+          "ja": "東海道新幹線",
+          "zh": "東海道新幹線",
+          "en": "Tokaido Shinkansen",
+          "colour": "#0F4C9C",
+          "operator": "東海旅客鉄道",
+          "n02Lines": ["東海道新幹線"],
+          "osm": {"relations": [5263977], "kind": "infrastructure"},
+          "end": {"portal": "portal-tokaido-central"},
+          "track": {"gaugeMm": 1435, "loadingGauge": "shinkansen", "electrification": "AC 25 kV 60 Hz overhead", "maxSpeedKmh": 285, "singleTrack": false},
+          "run": {"topSpeedKmh": 285, "rate": 0.45, "slack": 1.10, "dwellSec": 60},
+          "realKm": [{"from": "新大阪", "to": "京都", "km": 39.1, "grade": "single"}],
+          "stations": [
+            ["TK17", "新大阪", "新大阪", "新大阪", "Shin-Osaka"],
+            ["TK16", "京都", "京都", "京都", "Kyoto"],
+            ["TK15", "米原", "米原", "米原", "Maibara"]
+          ]
+        }
+      ],
+      "service": {
+        "tiers": [
+          {"ja": "のぞみ", "en": "Nozomi", "stops": ["新神戸", "新大阪", "京都"], "tph": {"peak": 13, "offpeak": null}, "grade": "double",
+           "note": "Tokyo to Shin-Osaka, at most 13 an hour since 2026-03-14; fewer run on west of Shin-Osaka."},
+          {"ja": "ひかり", "en": "Hikari", "stops": ["新神戸", "新大阪", "京都", "米原"], "tph": {"peak": 2, "offpeak": 2}, "grade": "single",
+           "note": "Some call at Maibara."},
+          {"ja": "こだま", "en": "Kodama", "stops": "all", "tph": {"peak": 2, "offpeak": 2}, "grade": "single"},
+          {"ja": "みずほ・さくら", "en": "Mizuho and Sakura", "stops": ["新神戸", "新大阪"], "tph": {"peak": null, "offpeak": null}, "grade": "single",
+           "note": "From Kyushu over the Sanyo Shinkansen; they end at Shin-Osaka."}
+        ],
+        "counted": [
+          {"what": "Kyoto to Shin-Osaka, trains leaving Kyoto between 12:00 and 13:00", "trains": 11, "grade": "single"}
+        ],
+        "firstTrain": {"at": "京都", "toward": "新大阪", "time": "06:55", "grade": "single"},
+        "lastTrain": {"at": "京都", "toward": "新大阪", "time": "23:32", "grade": "single"},
+        "headwaySec": {
+          "SY": {"peak": 450, "offpeak": 450, "grade": "estimate", "note": "No source for the hour west of Shin-Osaka: eight an hour is this project's estimate until the trains there are counted."},
+          "TK": {"peak": 212, "offpeak": 327, "grade": "single", "note": "17 an hour at most (13 Nozomi, 2 Hikari, 2 Kodama) and 11 counted at midday."}
+        },
+        "gaps": ["trains an hour between Shin-Osaka and Shin-Kobe", "the last train's time west of Shin-Osaka"]
+      },
+      "rollingStock": [
+        {"series": "N700S", "tiers": ["のぞみ", "ひかり", "こだま"], "cars": 16, "capacity": 1323, "capacityGrade": "single", "maxSpeedKmh": 300,
+         "model": {"status": "shared", "gameRecipe": "Map3DN700S.swift", "note": "The game's N700S is drawn at eight cars for Kyushu; a 16-car Tokaido set is a formation, not a new model."}},
+        {"series": "N700A", "tiers": ["のぞみ", "ひかり", "こだま"], "cars": 16, "capacity": null, "maxSpeedKmh": 300,
+         "model": {"status": "shared", "gameRecipe": "Map3DKyushuN700.swift", "note": "The N700's body; the Tokaido livery (white with a blue band) is a repaint."}},
+        {"series": "N700 series 7000 / 8000", "tiers": ["みずほ・さくら"], "cars": 8, "capacity": null, "maxSpeedKmh": 300,
+         "model": {"status": "shared", "gameRecipe": "Map3DKyushuN700.swift"}}
+      ],
+      "sources": [
+        {"what": "lengths between stations, trains an hour", "url": "https://en.wikipedia.org/wiki/Tokaido_Shinkansen", "kind": "wiki"},
+        {"what": "Shin-Osaka to Shin-Kobe 32.6 km", "url": "https://en.wikipedia.org/wiki/Sanyo_Shinkansen", "kind": "wiki"},
+        {"what": "top speeds, N700S seats, every train calling at Shin-Kobe", "url": "https://ja.wikipedia.org/wiki/東海道新幹線", "kind": "wiki"},
+        {"what": "13 Nozomi an hour from 2026-03-14", "url": "https://travel.watch.impress.co.jp/docs/news/2092600.html", "kind": "press"},
+        {"what": "13 Nozomi an hour from 2026-03-14", "url": "https://tabiris.com/archives/tokaido-dia202603/", "kind": "press"}
+      ]
+    },
+    {
+      "key": "jr-kyoto-kobe",
+      "ja": "JR京都線・JR神戸線",
+      "zh": "JR 京都・神戶線",
+      "en": "JR Kyoto and Kobe Lines",
+      "firstWave": {"from": "京都", "to": "神戸"},
+      "sections": [
+        {
+          "system": "jrwest",
+          "lineID": "A",
+          "ja": "JR京都線・JR神戸線",
+          "zh": "JR 京都・神戶線",
+          "en": "JR Kyoto and Kobe Lines",
+          "colour": "#0072BC",
+          "operator": "西日本旅客鉄道",
+          "n02Lines": ["東海道線"],
+          "osm": {"relations": [11808754, 15640456], "kind": "route",
+                  "note": "The Local's relation from Kyoto to Osaka and the Rapid's from Osaka on: the Local's own from Osaka (16784421) leaves from a platform track OpenStreetMap does not join to the first."},
+          "track": {"gaugeMm": 1067, "loadingGauge": "conventional", "electrification": "DC 1500 V overhead", "maxSpeedKmh": 130, "singleTrack": false},
+          "run": {"topSpeedKmh": 120, "rate": 0.7, "slack": 1.10, "dwellSec": 30},
+          "realKm": [
+            {"from": "京都", "to": "大阪", "km": 42.8, "grade": "double"},
+            {"from": "大阪", "to": "三ノ宮", "km": 30.6, "grade": "single"}
+          ],
+          "stations": [
+            ["JR-A31", "京都", "京都", "京都", "Kyoto"],
+            ["JR-A32", "西大路", "西大路", "西大路", "Nishioji"],
+            ["JR-A33", "桂川", "桂川", "桂川", "Katsuragawa"],
+            ["JR-A34", "向日町", "向日町", "向日町", "Mukomachi"],
+            ["JR-A35", "長岡京", "長岡京", "長岡京", "Nagaokakyo"],
+            ["JR-A36", "山崎", "山崎", "山崎", "Yamazaki"],
+            ["JR-A37", "島本", "島本", "島本", "Shimamoto"],
+            ["JR-A38", "高槻", "高槻", "高槻", "Takatsuki"],
+            ["JR-A39", "摂津富田", "摂津富田", "攝津富田", "Settsu-Tonda"],
+            ["JR-A40", "JR総持寺", "JR総持寺", "JR總持寺", "JR-Sojiji"],
+            ["JR-A41", "茨木", "茨木", "茨木", "Ibaraki"],
+            ["JR-A42", "千里丘", "千里丘", "千里丘", "Senrioka"],
+            ["JR-A43", "岸辺", "岸辺", "岸邊", "Kishibe"],
+            ["JR-A44", "吹田", "吹田", "吹田", "Suita"],
+            ["JR-A45", "東淀川", "東淀川", "東淀川", "Higashi-Yodogawa"],
+            ["JR-A46", "新大阪", "新大阪", "新大阪", "Shin-Osaka"],
+            ["JR-A47", "大阪", "大阪", "大阪", "Osaka"],
+            ["JR-A48", "塚本", "塚本", "塚本", "Tsukamoto"],
+            ["JR-A49", "尼崎", "尼崎", "尼崎", "Amagasaki"],
+            ["JR-A50", "立花", "立花", "立花", "Tachibana"],
+            ["JR-A51", "甲子園口", "甲子園口", "甲子園口", "Koshienguchi"],
+            ["JR-A52", "西宮", "西宮", "西宮", "Nishinomiya"],
+            ["JR-A53", "さくら夙川", "さくら夙川", "櫻夙川", "Sakura-Shukugawa"],
+            ["JR-A54", "芦屋", "芦屋", "蘆屋", "Ashiya"],
+            ["JR-A55", "甲南山手", "甲南山手", "甲南山手", "Konan-Yamate"],
+            ["JR-A56", "摂津本山", "摂津本山", "攝津本山", "Settsu-Motoyama"],
+            ["JR-A57", "住吉", "住吉", "住吉", "Sumiyoshi"],
+            ["JR-A58", "六甲道", "六甲道", "六甲道", "Rokkomichi"],
+            ["JR-A59", "摩耶", "摩耶", "摩耶", "Maya"],
+            ["JR-A60", "灘", "灘", "灘", "Nada"],
+            ["JR-A61", "三ノ宮", "三ノ宮", "三之宮", "Sannomiya"],
+            ["JR-A62", "元町", "元町", "元町", "Motomachi"],
+            ["JR-A63", "神戸", "神戸", "神戶", "Kobe"]
+          ]
+        }
+      ],
+      "service": {
+        "tiers": [
+          {"ja": "新快速", "en": "Special Rapid", "osmRelations": [19148302, 15640455],
+           "stops": ["京都", "高槻", "新大阪", "大阪", "尼崎", "芦屋", "三ノ宮", "神戸"], "tph": {"peak": 8, "offpeak": 4},
+           "grade": "single", "maxSpeedKmh": 130, "cars": [8, 12]},
+          {"ja": "快速", "en": "Rapid", "osmRelations": [11830271, 15640456], "tph": {"peak": null, "offpeak": 4}, "grade": "single", "cars": [8, 12],
+           "note": "The morning rapid's stops between Kyoto and Osaka; by day it calls at every station from Kyoto to Takatsuki."},
+          {"ja": "普通", "en": "Local", "stops": "all", "tph": {"peak": null, "offpeak": 8}, "grade": "single", "cars": [7]}
+        ],
+        "counted": [
+          {"what": "Special Rapid, Kyoto to Osaka", "minutes": 28, "grade": "official"},
+          {"what": "Special Rapid, Osaka to Sannomiya", "minutes": 21, "grade": "official"}
+        ],
+        "firstTrain": null,
+        "lastTrain": null,
+        "headwaySec": {
+          "A": {"peak": 180, "offpeak": 225, "grade": "estimate", "note": "Every train on the line: 16 an hour by day (4 Special Rapid, 4 Rapid, 8 Local); 20 in the peak is the Special Rapid's 8 with the day's others, the Rapid's and Local's own peak being gaps."}
+        },
+        "gaps": ["first and last trains", "the Rapid's and the Local's trains an hour in the peak", "the Local's seats and standing room"]
+      },
+      "rollingStock": [
+        {"series": "223 series 2000", "tiers": ["新快速", "快速"], "cars": 8, "capacity": 1102, "capacityGrade": "official", "maxSpeedKmh": 130,
+         "model": {"status": "new", "gameRecipe": null, "standIn": "generic commuter car", "note": "One body with the 225; the Special Rapid's four-colour band below the windows."}},
+        {"series": "225 series 0 / 100", "tiers": ["新快速", "快速"], "cars": 8, "capacity": 1091, "capacityGrade": "official", "maxSpeedKmh": 130,
+         "model": {"status": "new", "gameRecipe": null, "standIn": "generic commuter car"}},
+        {"series": "207 / 321 series", "tiers": ["普通"], "cars": 7, "capacity": null, "maxSpeedKmh": 120,
+         "model": {"status": "new", "gameRecipe": null, "standIn": "generic commuter car"}}
+      ],
+      "sources": [
+        {"what": "Kyoto to Osaka 42.8 km, 17 stations, station numbers, speeds", "url": "https://ja.wikipedia.org/wiki/JR京都線", "kind": "wiki"},
+        {"what": "Osaka to Sannomiya 30.6 km, station numbers, the Special Rapid's stops", "url": "https://ja.wikipedia.org/wiki/JR神戸線", "kind": "wiki"},
+        {"what": "a Special Rapid's times and platforms", "url": "https://timetable.jr-odekake.net/train-timetable/206671?date=20261120", "kind": "official"},
+        {"what": "223 and 225 series' capacity", "url": "https://www.westjr.co.jp/company/info/issue/data/pdf/data2026_15.pdf", "kind": "official"},
+        {"what": "station numbering (Osaka is JR-A47)", "url": "https://www.westjr.co.jp/travel-information/en/train-usage-guide/howto/howtosign/", "kind": "official"}
+      ]
+    },
+    {
+      "key": "osaka-loop",
+      "ja": "大阪環状線",
+      "zh": "大阪環狀線",
+      "en": "Osaka Loop Line",
+      "firstWave": {"from": "天王寺", "to": "天王寺"},
+      "sections": [
+        {
+          "system": "jrwest",
+          "lineID": "O",
+          "ja": "大阪環状線",
+          "zh": "大阪環狀線",
+          "en": "Osaka Loop Line",
+          "colour": "#E80000",
+          "operator": "西日本旅客鉄道",
+          "n02Lines": ["大阪環状線"],
+          "osm": {"relations": [10073683], "kind": "route"},
+          "closed": true,
+          "track": {"gaugeMm": 1067, "loadingGauge": "conventional", "electrification": "DC 1500 V overhead", "maxSpeedKmh": 100, "singleTrack": false},
+          "run": {"topSpeedKmh": 100, "rate": 0.7, "slack": 1.10, "dwellSec": 30},
+          "realKm": [{"from": "天王寺", "to": "天王寺", "km": 21.7, "grade": "double"}],
+          "stations": [
+            ["JR-O01", "天王寺", "天王寺", "天王寺", "Tennoji"],
+            ["JR-O02", "寺田町", "寺田町", "寺田町", "Teradacho"],
+            ["JR-O03", "桃谷", "桃谷", "桃谷", "Momodani"],
+            ["JR-O04", "鶴橋", "鶴橋", "鶴橋", "Tsuruhashi"],
+            ["JR-O05", "玉造", "玉造", "玉造", "Tamatsukuri"],
+            ["JR-O06", "森ノ宮", "森ノ宮", "森之宮", "Morinomiya"],
+            ["JR-O07", "大阪城公園", "大阪城公園", "大阪城公園", "Osakajokoen"],
+            ["JR-O08", "京橋", "京橋", "京橋", "Kyobashi"],
+            ["JR-O09", "桜ノ宮", "桜ノ宮", "櫻之宮", "Sakuranomiya"],
+            ["JR-O10", "天満", "天満", "天滿", "Temma"],
+            ["JR-O11", "大阪", "大阪", "大阪", "Osaka"],
+            ["JR-O12", "福島", "福島", "福島", "Fukushima"],
+            ["JR-O13", "野田", "野田", "野田", "Noda"],
+            ["JR-O14", "西九条", "西九条", "西九條", "Nishikujo"],
+            ["JR-O15", "弁天町", "弁天町", "弁天町", "Bentencho"],
+            ["JR-O16", "大正", "大正", "大正", "Taisho"],
+            ["JR-O17", "芦原橋", "芦原橋", "蘆原橋", "Ashiharabashi"],
+            ["JR-O18", "今宮", "今宮", "今宮", "Imamiya"],
+            ["JR-O19", "新今宮", "新今宮", "新今宮", "Shin-Imamiya"]
+          ]
+        }
+      ],
+      "service": {
+        "tiers": [
+          {"ja": "普通", "en": "Local", "stops": "all", "tph": {"peak": 12, "offpeak": 4}, "grade": "official", "cars": [8],
+           "note": "Counted at Osaka toward Nishikujo: 12 of the 15 trains between 8:00 and 9:00, 4 of the 12 between 12:00 and 13:00."},
+          {"ja": "大和路快速・関空快速・紀州路快速", "en": "Yamatoji, Kansai Airport and Kishuji Rapid", "passes": ["野田", "芦原橋", "今宮"],
+           "between": ["天王寺", "大阪"], "tph": {"peak": 3, "offpeak": 8}, "grade": "official", "cars": [8],
+           "note": "They come in from the Yamatoji and Hanwa Lines at Tennoji and go round by Osaka; lines of a later wave."}
+        ],
+        "counted": [
+          {"what": "Osaka toward Nishikujo, 8:00 to 9:00", "trains": 15, "grade": "official"},
+          {"what": "Osaka toward Kyobashi, 8:00 to 9:00", "trains": 17, "grade": "official"},
+          {"what": "Osaka, each way, 12:00 to 13:00", "trains": 12, "grade": "official"},
+          {"what": "once round", "minutes": 40, "grade": "official"}
+        ],
+        "firstTrain": null,
+        "lastTrain": null,
+        "headwaySec": {
+          "O": {"peak": 225, "offpeak": 300, "grade": "official", "note": "16 an hour in the morning (the mean of 15 and 17) and 12 by day, counted at Osaka on the operator's station timetable."}
+        },
+        "gaps": ["first and last trains", "the line's colour as the operator gives it"]
+      },
+      "rollingStock": [
+        {"series": "323 series", "tiers": ["普通"], "cars": 8, "capacity": 1197, "capacityGrade": "official", "maxSpeedKmh": 100,
+         "model": {"status": "new", "gameRecipe": null, "standIn": "generic commuter car", "note": "Stainless steel, vermilion at the doors; it does not run to the airport."}},
+        {"series": "221 / 223 / 225 series", "tiers": ["大和路快速・関空快速・紀州路快速"], "cars": 8, "capacity": null, "maxSpeedKmh": 120,
+         "model": {"status": "new", "gameRecipe": null, "standIn": "generic commuter car"}}
+      ],
+      "sources": [
+        {"what": "21.7 km and 19 stations, 40 minutes round", "url": "https://www.westjr.co.jp/company/info/issue/bsignal/11_vol_136/area/index.html", "kind": "official"},
+        {"what": "trains an hour at Osaka toward Nishikujo", "url": "https://timetable.jr-odekake.net/station-timetable/2796017001", "kind": "official"},
+        {"what": "trains an hour at Osaka toward Kyobashi", "url": "https://timetable.jr-odekake.net/station-timetable/2796018001", "kind": "official"},
+        {"what": "gauge, wire, speed, the stations the rapids pass", "url": "https://ja.wikipedia.org/wiki/大阪環状線", "kind": "wiki"},
+        {"what": "the stations counterclockwise from Tennoji", "url": "https://en.wikipedia.org/wiki/Osaka_Loop_Line", "kind": "wiki"},
+        {"what": "323 series' capacity", "url": "https://www.westjr.co.jp/company/info/issue/data/pdf/data2026_15.pdf", "kind": "official"}
+      ]
+    },
+    {
+      "key": "midosuji",
+      "ja": "御堂筋線",
+      "zh": "御堂筋線",
+      "en": "Midosuji Line",
+      "firstWave": {"from": "江坂", "to": "中百舌鳥"},
+      "sections": [
+        {
+          "system": "osakametro",
+          "lineID": "M",
+          "ja": "御堂筋線",
+          "zh": "御堂筋線",
+          "en": "Midosuji Line",
+          "colour": "#E5171F",
+          "operator": "大阪市高速電気軌道",
+          "n02Lines": ["1号線(御堂筋線)"],
+          "osm": {"relations": [2411153], "kind": "route"},
+          "track": {"gaugeMm": 1435, "loadingGauge": "metro", "electrification": "DC 750 V third rail", "maxSpeedKmh": 70, "singleTrack": false},
+          "run": {"topSpeedKmh": 70, "rate": 0.9, "slack": 1.10, "dwellSec": 30},
+          "realKm": [{"from": "江坂", "to": "中百舌鳥", "km": 24.5, "grade": "double"}],
+          "stations": [
+            ["M11", "江坂", "江坂", "江坂", "Esaka"],
+            ["M12", "東三国", "東三国", "東三國", "Higashi-Mikuni"],
+            ["M13", "新大阪", "新大阪", "新大阪", "Shin-Osaka"],
+            ["M14", "西中島南方", "西中島南方", "西中島南方", "Nishinakajima-Minamigata"],
+            ["M15", "中津", "中津", "中津", "Nakatsu"],
+            ["M16", "梅田", "梅田", "梅田", "Umeda"],
+            ["M17", "淀屋橋", "淀屋橋", "淀屋橋", "Yodoyabashi"],
+            ["M18", "本町", "本町", "本町", "Hommachi"],
+            ["M19", "心斎橋", "心斎橋", "心齋橋", "Shinsaibashi"],
+            ["M20", "難波", "なんば", "難波", "Namba"],
+            ["M21", "大国町", "大国町", "大國町", "Daikokucho"],
+            ["M22", "動物園前", "動物園前", "動物園前", "Dobutsuen-mae"],
+            ["M23", "天王寺", "天王寺", "天王寺", "Tennoji"],
+            ["M24", "昭和町", "昭和町", "昭和町", "Showacho"],
+            ["M25", "西田辺", "西田辺", "西田邊", "Nishitanabe"],
+            ["M26", "長居", "長居", "長居", "Nagai"],
+            ["M27", "我孫子", "あびこ", "我孫子", "Abiko"],
+            ["M28", "北花田", "北花田", "北花田", "Kitahanada"],
+            ["M29", "新金岡", "新金岡", "新金岡", "Shinkanaoka"],
+            ["M30", "中百舌鳥", "なかもず", "中百舌鳥", "Nakamozu"]
+          ]
+        }
+      ],
+      "service": {
+        "tiers": [
+          {"ja": "全線", "en": "Whole line", "stops": "all", "tph": {"peak": 13.33, "offpeak": 7.5}, "grade": "single", "cars": [10],
+           "note": "Every 4 min 30 s in the morning and 8 min by day."},
+          {"ja": "区間運転", "en": "Short workings", "between": ["新大阪", "天王寺"], "stops": "all", "tph": {"peak": 13.33, "offpeak": 7.5}, "grade": "single", "cars": [10],
+           "note": "Between Shin-Osaka or Nakatsu and Tennoji the trains are twice as many: every 2 min 15 s in the morning, 4 min by day."}
+        ],
+        "counted": [
+          {"what": "Minoh-kayano to Umeda over the Kita-Osaka Kyuko", "minutes": 25, "grade": "single"}
+        ],
+        "firstTrain": {"at": "箕面萱野", "toward": "中百舌鳥", "time": "05:19", "grade": "single"},
+        "lastTrain": {"at": "箕面萱野", "toward": "中百舌鳥", "time": "23:42", "grade": "single"},
+        "headwaySec": {
+          "M": {"peak": 270, "offpeak": 480, "grade": "single", "note": "The whole line's; the short workings halve it between Shin-Osaka and Tennoji."}
+        },
+        "through": [{"operator": "北大阪急行電鉄", "ja": "南北線", "from": "江坂", "to": "箕面萱野", "wave": "later"}],
+        "gaps": ["a train's capacity", "the first and last trains from Esaka and Nakamozu"]
+      },
+      "rollingStock": [
+        {"series": "30000 series (31 series)", "tiers": ["全線", "区間運転"], "cars": 10, "capacity": null, "trainLengthM": 180.4, "maxSpeedKmh": 70,
+         "model": {"status": "new", "gameRecipe": null, "standIn": "generic metro car", "note": "22 sets of ten cars, no pantograph (third rail)."}},
+        {"series": "21 series", "tiers": ["全線", "区間運転"], "cars": 10, "capacity": null, "maxSpeedKmh": 70,
+         "model": {"status": "new", "gameRecipe": null, "standIn": "generic metro car"}}
+      ],
+      "sources": [
+        {"what": "24.5 km and 20 stations, gauge, third rail, headways, ten cars", "url": "https://ja.wikipedia.org/wiki/Osaka_Metro御堂筋線", "kind": "wiki"},
+        {"what": "24.5 km and 20 stations, gauge, third rail", "url": "https://en.wikipedia.org/wiki/Midōsuji_Line", "kind": "wiki"},
+        {"what": "the 30000 series' length and speed", "url": "https://en.wikipedia.org/wiki/Osaka_Municipal_Subway_30000_series", "kind": "wiki"}
+      ]
+    },
+    {
+      "key": "hankyu-kyoto",
+      "ja": "阪急京都本線",
+      "zh": "阪急京都本線",
+      "en": "Hankyu Kyoto Main Line",
+      "firstWave": {"from": "大阪梅田", "to": "京都河原町"},
+      "sections": [
+        {
+          "system": "hankyu",
+          "lineID": "HK",
+          "ja": "阪急京都本線",
+          "zh": "阪急京都本線",
+          "en": "Hankyu Kyoto Main Line",
+          "colour": "#21AB36",
+          "operator": "阪急電鉄",
+          "n02Lines": ["京都線", "宝塚線", "神戸線"],
+          "osm": {"relations": [10255877], "kind": "route"},
+          "track": {"gaugeMm": 1435, "loadingGauge": "conventional", "electrification": "DC 1500 V overhead", "maxSpeedKmh": 115, "singleTrack": false},
+          "run": {"topSpeedKmh": 100, "rate": 0.7, "slack": 1.10, "dwellSec": 30},
+          "realKm": [{"from": "大阪梅田", "to": "京都河原町", "km": 47.7, "grade": "single"}],
+          "stations": [
+            ["HK-01", "大阪梅田", "大阪梅田", "大阪梅田", "Osaka-umeda"],
+            ["HK-03", "十三", "十三", "十三", "Juso"],
+            ["HK-61", "南方", "南方", "南方", "Minamikata"],
+            ["HK-62", "崇禅寺", "崇禅寺", "崇禪寺", "Sozenji"],
+            ["HK-63", "淡路", "淡路", "淡路", "Awaji"],
+            ["HK-64", "上新庄", "上新庄", "上新庄", "Kami-Shinjo"],
+            ["HK-65", "相川", "相川", "相川", "Aikawa"],
+            ["HK-66", "正雀", "正雀", "正雀", "Shojaku"],
+            ["HK-67", "摂津市", "摂津市", "攝津市", "Settsu-shi"],
+            ["HK-68", "南茨木", "南茨木", "南茨木", "Minami-Ibaraki"],
+            ["HK-69", "茨木市", "茨木市", "茨木市", "Ibaraki-shi"],
+            ["HK-70", "総持寺", "総持寺", "總持寺", "Sojiji"],
+            ["HK-71", "富田", "富田", "富田", "Tonda"],
+            ["HK-72", "高槻市", "高槻市", "高槻市", "Takatsuki-shi"],
+            ["HK-73", "上牧", "上牧", "上牧", "Kammaki"],
+            ["HK-74", "水無瀬", "水無瀬", "水無瀨", "Minase"],
+            ["HK-75", "大山崎", "大山崎", "大山崎", "Oyamazaki"],
+            ["HK-76", "西山天王山", "西山天王山", "西山天王山", "Nishiyama-Tennozan"],
+            ["HK-77", "長岡天神", "長岡天神", "長岡天神", "Nagaoka-Tenjin"],
+            ["HK-78", "西向日", "西向日", "西向日", "Nishi-Muko"],
+            ["HK-79", "東向日", "東向日", "東向日", "Higashi-Muko"],
+            ["HK-80", "洛西口", "洛西口", "洛西口", "Rakusaiguchi"],
+            ["HK-81", "桂", "桂", "桂", "Katsura"],
+            ["HK-82", "西京極", "西京極", "西京極", "Nishi-Kyogoku"],
+            ["HK-83", "西院", "西院", "西院", "Saiin"],
+            ["HK-84", "大宮", "大宮", "大宮", "Omiya"],
+            ["HK-85", "烏丸", "烏丸", "烏丸", "Karasuma"],
+            ["HK-86", "京都河原町", "京都河原町", "京都河原町", "Kyoto-kawaramachi"]
+          ]
+        }
+      ],
+      "service": {
+        "tiers": [
+          {"ja": "特急", "en": "Limited Express", "osmRelations": [20712582], "tph": {"peak": null, "offpeak": 6}, "grade": "single", "cars": [8]},
+          {"ja": "通勤特急", "en": "Commuter Limited Express", "osmRelations": [20712584], "tph": {"peak": null, "offpeak": null}, "grade": "single", "cars": [8],
+           "note": "Outside the daytime pattern (peaks, evenings or late night)."},
+          {"ja": "準特急", "en": "Semi Limited Express", "osmRelations": [20712586], "tph": {"peak": null, "offpeak": null}, "grade": "single", "cars": [8],
+           "note": "Outside the daytime pattern (peaks, evenings or late night)."},
+          {"ja": "急行", "en": "Express", "osmRelations": [20712580], "tph": {"peak": null, "offpeak": null}, "grade": "single", "cars": [8],
+           "note": "Outside the daytime pattern (peaks, evenings or late night)."},
+          {"ja": "準急", "en": "Semi-Express", "osmRelations": [20712588], "tph": {"peak": null, "offpeak": 6}, "grade": "single", "cars": [8]},
+          {"ja": "普通", "en": "Local", "stops": "all", "tph": {"peak": null, "offpeak": 3}, "grade": "single", "cars": [8]}
+        ],
+        "counted": [],
+        "firstTrain": null,
+        "lastTrain": null,
+        "headwaySec": {
+          "HK": {"peak": 240, "offpeak": 240, "grade": "estimate", "note": "Every train on the line by day, 15 an hour (6 Limited Express, 6 Semi-Express, 3 Local); nobody found the peak's, so it stands at the day's until it is counted."}
+        },
+        "legal": {"from": "十三", "to": "京都河原町", "km": 45.3, "note": "The line begins at Juso by law; every train runs from Osaka-umeda over the Takarazuka Main Line's tracks."},
+        "gaps": ["trains an hour in the peak", "first and last trains", "a whole train's capacity"]
+      },
+      "rollingStock": [
+        {"series": "2300 series", "tiers": ["特急", "通勤特急", "準特急"], "cars": 8, "capacity": null, "maxSpeedKmh": 115,
+         "model": {"status": "new", "gameRecipe": null, "standIn": "generic commuter car", "note": "Maroon; one car of reserved seats (PRiVACE, 40 seats), a middle car 124."}},
+        {"series": "9300 series", "tiers": ["特急", "通勤特急", "準特急", "急行"], "cars": 8, "capacity": null, "maxSpeedKmh": 115,
+         "model": {"status": "new", "gameRecipe": null, "standIn": "generic commuter car"}},
+        {"series": "1300 series", "tiers": ["準急", "普通"], "cars": 8, "capacity": null, "maxSpeedKmh": 115,
+         "model": {"status": "new", "gameRecipe": null, "standIn": "generic commuter car"}}
+      ],
+      "sources": [
+        {"what": "47.7 km in service and 45.3 km by law, gauge, wire, 115 km/h, the kinds of train and how many an hour by day", "url": "https://ja.wikipedia.org/wiki/阪急京都本線", "kind": "wiki"},
+        {"what": "gauge, wire, speed", "url": "https://en.wikipedia.org/wiki/Hankyu_Kyoto_Main_Line", "kind": "wiki"}
+      ]
+    }
+  ]
+}

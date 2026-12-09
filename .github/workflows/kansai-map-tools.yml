@@ -1,0 +1,56 @@
+# The Kansai map's data tools (decision 1257, tools/kansai-map/README.md):
+# the line, region and pack specifications against the game's contracts
+# (GameCore's RegionID and BorderPortalCatalog, the parts a pack of Japan's
+# map has), the staged lines against the specifications, and each portal's
+# approach against decision 1245's place. Reads files of this repository
+# alone; nothing is fetched but pyosmium, which the builder's own tests
+# import (they are skipped without it). No secrets, no macOS.
+name: Kansai map tools
+
+on:
+  pull_request:
+    paths:
+      - "tools/kansai-map/**"
+      - "tools/jp-gsi/snap_fukuoka_to_gsi.py"
+      - "tools/jp-gsi/optbv_query.py"
+      - "tools/fukuoka-map/build_fukuoka_rail.py"
+      - "Sources/GameCore/World/MultiRegionContracts.swift"
+      - "Sources/GamePresentation/Map3DN700S.swift"
+      - "Sources/GamePresentation/Map3DKyushuN700.swift"
+      - "RailwayGameApp/Resources/MapPacks/fukuoka/pack.json"
+      - ".github/workflows/kansai-map-tools.yml"
+  push:
+    branches: [main]
+    paths:
+      - "tools/kansai-map/**"
+      - "tools/jp-gsi/snap_fukuoka_to_gsi.py"
+      - "tools/jp-gsi/optbv_query.py"
+      - "tools/fukuoka-map/build_fukuoka_rail.py"
+      - "Sources/GameCore/World/MultiRegionContracts.swift"
+      - "Sources/GamePresentation/Map3DN700S.swift"
+      - "Sources/GamePresentation/Map3DKyushuN700.swift"
+      - "RailwayGameApp/Resources/MapPacks/fukuoka/pack.json"
+      - ".github/workflows/kansai-map-tools.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kansai-map-tools-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Install pyosmium (the builder's tests; decision 93)
+        run: python3 -m pip install 'osmium==4.3.2'
+      - name: The files agree
+        run: python3 -I tools/kansai-map/kansai_contracts.py
+      - name: Tests
+        run: python3 -B -m unittest discover -s tools/kansai-map

@@ -1,0 +1,28 @@
+{
+  "_readme": "The Kansai map's packs (decision 1257), cut as Kyushu's are (decisions 991 and 1229): the base pack holds Osaka Prefecture's tiles and everything the whole map shares, and each other prefecture is a part of its own, downloaded when the player's land, stations or lines reach it. A part's box is its prefecture's inside the map's (tools/kansai-map/measure_kansai_prefectures.py). Tiles whose middle none of the six holds (the sea, and the corners of Fukui, Gifu, Mie, Tokushima and Okayama the box reaches) go to the nearest, as tools/fukuoka-map/split_prefectures.py cuts them.",
+  "decision": 1257,
+  "system": "osakametro",
+  "english": "Kansai",
+  "chinese": "京阪神",
+  "base": {"folder": "kansai", "assetPackID": "mappack-kansai", "prefecture": "大阪府", "chinese": "大阪府", "english": "Osaka", "start": 0,
+           "box": {"north": 35.06, "south": 34.27, "west": 135.02, "east": 135.75}},
+  "parts": [
+    {"folder": "kansai-kyoto", "assetPackID": "mappack-kansai-kyoto", "prefecture": "京都府", "chinese": "京都府", "english": "Kyoto", "start": 1,
+     "box": {"north": 35.80, "south": 34.70, "west": 135.00, "east": 136.06}},
+    {"folder": "kansai-hyogo", "assetPackID": "mappack-kansai-hyogo", "prefecture": "兵庫県", "chinese": "兵庫縣", "english": "Hyogo", "start": 2,
+     "box": {"north": 35.55, "south": 34.18, "west": 135.00, "east": 135.47}},
+    {"folder": "kansai-nara", "assetPackID": "mappack-kansai-nara", "prefecture": "奈良県", "chinese": "奈良縣", "english": "Nara", "start": 3,
+     "box": {"north": 34.79, "south": 34.15, "west": 135.59, "east": 136.23}},
+    {"folder": "kansai-shiga", "assetPackID": "mappack-kansai-shiga", "prefecture": "滋賀県", "chinese": "滋賀縣", "english": "Shiga", "start": 4,
+     "box": {"north": 35.71, "south": 34.79, "west": 135.76, "east": 136.46}},
+    {"folder": "kansai-wakayama", "assetPackID": "mappack-kansai-wakayama", "prefecture": "和歌山県", "chinese": "和歌山縣", "english": "Wakayama", "start": 5,
+     "box": {"north": 34.40, "south": 34.15, "west": 135.00, "east": 135.74}}
+  ],
+  "partFiles": ["basemap.pmtiles", "buildings.pmtiles", "road_levels.dat"],
+  "sharedFiles": [
+    "pack.json", "heights.dat", "terrain.pmtiles", "water.json", "population.json", "place_names.json", "no_build.json", "airfields.json",
+    "track_lines.geojson", "track_stations.geojson", "rail_structures.json", "station_names.json", "metro_runs.json",
+    "sanyoshinkansen.json", "sanyoshinkansen_times.json", "tokaidoshinkansen.json", "tokaidoshinkansen_times.json",
+    "jrwest.json", "jrwest_times.json", "osakametro.json", "osakametro_times.json", "hankyu.json", "hankyu_times.json"
+  ]
+}
