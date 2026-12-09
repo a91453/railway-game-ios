@@ -22,6 +22,9 @@ struct EconomyPanel: View {
     /// Closes it: the screen's panel is what presents it.
     @Environment(GameScreenState.self) private var screen
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// Decision 1256: the overview's first cards in the shared palette
+    /// (``AlongTheme``): its status colours and metric tiles.
+    @Environment(\.alongTheme) private var theme
     /// The page picked; shown while the world still has it
     /// (``EconomyLayout/showing(_:)``).
     @State private var page: EconomyPage
@@ -179,16 +182,20 @@ struct EconomyPanel: View {
     private func todaySection(_ today: TodayAccount) -> some View {
         let language = session.language
         let rows = today.rows(in: language)
+        // Decision 1256: the same three lines as metric tiles, two a row,
+        // the result in the palette's gain or loss colour.
+        let items = rows.enumerated().map { index, row in
+            AlongMetricItem(
+                id: "economy.today.\(index)",
+                label: row.title,
+                value: row.value,
+                valueColor: index == rows.count - 1 ? (today.result < .zero ? theme.colors.statusRed : theme.colors.statusGreen) : nil
+            )
+        }
         return Section {
-            ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
-                LabeledContent {
-                    Text(verbatim: row.value)
-                        .foregroundStyle(index == rows.count - 1 ? (today.result < .zero ? Theme.error : Theme.success) : Theme.textPrimary)
-                } label: {
-                    Text(verbatim: row.title)
-                }
-                .font(index == rows.count - 1 ? .body.weight(.semibold) : .body)
-                .monospacedDigit()
+            if !items.isEmpty {
+                AlongMetricGrid(items: items, columns: dynamicTypeSize.isAccessibilitySize ? 1 : 2)
+                    .padding(.vertical, 4)
             }
         } header: {
             Text(verbatim: today.title(in: language))
@@ -275,31 +282,33 @@ struct EconomyPanel: View {
         let currency = session.displayCurrency
         return Section {
             HStack(spacing: 12) {
+                // Decision 1256: the palette's status pair, its tinted
+                // ground under its own colour (AlongTheme).
+                let inTheRed = session.world.economy.showsInTheRed
                 ZStack {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill((session.world.economy.showsInTheRed ? Theme.error : Theme.success).opacity(0.14))
+                    RoundedRectangle(cornerRadius: theme.dimens.cornerControl, style: .continuous)
+                        .fill(inTheRed ? theme.colors.statusRedBg : theme.colors.statusGreenBg)
                         .frame(width: 44, height: 44)
                     Image(systemName: "banknote.fill")
                         .font(.body.weight(.bold))
-                        .foregroundStyle(session.world.economy.showsInTheRed ? Theme.error : Theme.success)
+                        .foregroundStyle(inTheRed ? theme.colors.statusRed : theme.colors.statusGreen)
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Balance")
                         .font(.caption)
-                        .foregroundStyle(Theme.textSecondary)
+                        .foregroundStyle(theme.colors.textSecondary)
                     // Decision 200: "∞" with unlimited funds. Decision 523,
                     // continued: in 萬 or 億 in Chinese, every dollar under it.
                     Text(verbatim: session.world.economy.cashText(in: session.language, currency: currency))
-                        .font(.title3.weight(.bold))
-                        .foregroundStyle(session.world.economy.showsInTheRed ? Theme.error : Theme.textPrimary)
-                        .monospacedDigit()
+                        .font(theme.typography.metricValueLarge)
+                        .foregroundStyle(inTheRed ? theme.colors.statusRed : theme.colors.textPrimary)
                     // Decision 523: a rough US dollar figure under the
                     // balance, English only (when showing NT$).
                     if !session.world.economy.unlimitedFunds,
                        let reference = session.world.economy.balance.usDollarReferenceText(in: session.language, currency: currency) {
                         Text(verbatim: reference)
                             .font(.caption)
-                            .foregroundStyle(Theme.textSecondary)
+                            .foregroundStyle(theme.colors.textSecondary)
                             .monospacedDigit()
                             .accessibilityIdentifier("economy.balance.usd")
                     }
@@ -307,7 +316,7 @@ struct EconomyPanel: View {
                        session.world.economy.balance.compactText(in: session.language, currency: currency) != session.world.economy.balance.moneyText(in: currency) {
                         Text(verbatim: session.world.economy.balance.moneyText(in: currency))
                             .font(.caption)
-                            .foregroundStyle(Theme.textSecondary)
+                            .foregroundStyle(theme.colors.textSecondary)
                             .monospacedDigit()
                             .accessibilityIdentifier("economy.balance.exact")
                     }
