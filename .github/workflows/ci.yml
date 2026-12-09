@@ -546,13 +546,14 @@ jobs:
   # ground). Hong Kong's and Rovaniemi's take seconds and run with every
   # pull request's GamePresentation tests. Nightly and by hand only
   # (EVERY_LINE=1); the gate does not wait for it; a red job turns the
-  # nightly run red.
+  # nightly run red. Measured on Linux, debug (2026-12-09): Taiwan 180 s
+  # real and 166 s flat, Kyushu 367 s and 313 s; 30 minutes a job.
   every-line:
     name: Every line bought (${{ matrix.group }})
     needs: [changes, swift-build]
     if: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && needs.swift-build.result == 'success' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: EVERY_LINE_MINUTES
+    timeout-minutes: 30
     container: swift:6.4-noble
     strategy:
       fail-fast: false
