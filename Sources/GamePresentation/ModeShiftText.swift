@@ -107,8 +107,16 @@ extension GameWorld {
     /// Decision 332: what kept the riders from station `id` off the trains,
     /// or `nil` without riders switching to scooters and cars or when
     /// nothing did.
-    public func stationModeShift(of id: StationID) -> ModeShiftSummary? {
-        ModeShiftSummary(modeShiftLosses(from: id))
+    /// Decision 1250: accepts a shared `context` from ``dailyDemandContext()``
+    /// and stops early, returning `nil`, if `shouldContinue()` turns `false`.
+    public func stationModeShift(
+        of id: StationID,
+        context: DailyDemandContext? = nil,
+        shouldContinue: () -> Bool = { true }
+    ) -> ModeShiftSummary? {
+        guard modeShift != nil, shouldContinue() else { return nil }
+        guard let losses = modeShiftLosses(from: id, context: context, shouldContinue: shouldContinue) else { return nil }
+        return ModeShiftSummary(losses)
     }
 
     /// Decision 332: what kept riders off line `id`, the pairs whose

@@ -335,4 +335,134 @@ final class ModeShiftTests: XCTestCase {
         XCTAssertNil(stoppedDuringTourists)
         XCTAssertGreaterThanOrEqual(midChecks, 4)
     }
+
+    // MARK: - Precomputed memo & single-destination queries (decision 1250)
+
+    func testPrecomputedMemoAndSingleDestinationMatchFullBaselineWithTourismAndModeShift() throws {
+        var (world, stations, local, _) = try multiStationTourismCorridor(stationCount: 10)
+        // Add an isolated station (> 450 m past the last stop, inside world bounds)
+        // so unreachable pairs are exercised too.
+        let isolated = try world.buildStation(
+            named: "Isolated",
+            at: PlanPoint(x: (10 * 22 + 12) * TestLine.tile, y: 4 * TestLine.tile)
+        ).id
+        try world.setStationDemand(isolated, to: StationDemand(kind: .office, dailyTrips: 3_000))
+        let allStations = stations + [isolated]
+
+        for mode in [PassengerRoutingMode.network, .direct] {
+            var current = world
+            current.setPassengerRoutingMode(mode)
+
+            // 1. Before advance(): passengerRouteMemo.graph is nil -> precomputedMemo must be nil.
+            let preAdvanceContext = current.dailyDemandContext()
+            XCTAssertNil(preAdvanceContext.precomputedMemo)
+            for origin in allStations {
+                let full = current.dailyDemands(from: origin)
+                XCTAssertEqual(current.dailyDemands(from: origin, context: preAdvanceContext) { true }, full)
+                for destination in allStations {
+                    let singleWithContext = current.dailyDemand(from: origin, to: destination, context: preAdvanceContext) { true }
+                    XCTAssertEqual(singleWithContext, full[destination] ?? 0, "pre-advance mode=\(mode) \(origin)->\(destination)")
+                    let singleNoContext = current.dailyDemand(from: origin, to: destination)
+                    XCTAssertEqual(singleNoContext, full[destination] ?? 0, "pre-advance no-context mode=\(mode) \(origin)->\(destination)")
+                    let trips = full[destination] ?? 0
+                    XCTAssertEqual(
+                        current.hourlyDemand(of: trips, from: origin, to: destination, context: preAdvanceContext),
+                        current.hourlyDemand(of: trips, from: origin, to: destination)
+                    )
+                }
+            }
+
+            // 2. After advance(ticks: 1): network mode populates passengerRouteMemo matching graph.
+            current.setSpeed(.normal)
+            try current.advance(ticks: 1)
+            let postAdvanceContext = current.dailyDemandContext()
+            if mode == .network {
+                let memo = try XCTUnwrap(postAdvanceContext.precomputedMemo)
+                XCTAssertEqual(memo.graph, postAdvanceContext.graph)
+            } else {
+                XCTAssertNil(postAdvanceContext.precomputedMemo)
+            }
+
+            var fresh = current
+            fresh.passengerRouteMemo = PassengerRouteMemo()
+            XCTAssertEqual(
+                current.currentTouristFlows(graph: postAdvanceContext.graph, precomputedMemo: postAdvanceContext.precomputedMemo),
+                fresh.currentTouristFlows()
+            )
+            for origin in allStations {
+                let freshDetails = fresh.dailyDemandDetails(from: origin)
+                XCTAssertEqual(current.dailyDemandDetails(from: origin, context: postAdvanceContext), freshDetails)
+                let freshFull = fresh.dailyDemands(from: origin)
+                XCTAssertEqual(current.dailyDemands(from: origin, context: postAdvanceContext) { true }, freshFull)
+                XCTAssertEqual(current.modeShiftLosses(from: origin, context: postAdvanceContext), fresh.modeShiftLosses(from: origin))
+                let sharedTotals = current.modeShiftTotals(from: origin, context: postAdvanceContext)
+                let freshTotals = fresh.modeShiftTotals(from: origin)
+                XCTAssertEqual(sharedTotals.switched, freshTotals.switched)
+                XCTAssertEqual(sharedTotals.riding, freshTotals.riding)
+                for destination in allStations {
+                    let single = current.dailyDemand(from: origin, to: destination, context: postAdvanceContext) { true }
+                    XCTAssertEqual(single, freshFull[destination] ?? 0, "post-advance mode=\(mode) \(origin)->\(destination)")
+                    let trips = freshFull[destination] ?? 0
+                    XCTAssertEqual(
+                        current.hourlyDemand(of: trips, from: origin, to: destination, context: postAdvanceContext),
+                        fresh.hourlyDemand(of: trips, from: origin, to: destination)
+                    )
+                }
+            }
+
+            // 3. After an edit without advance(), graph != passengerRouteMemo.graph -> precomputedMemo must be nil.
+            if mode == .network {
+                try current.setLineTargetHeadways(local, to: TargetHeadways(peak: 25, offPeak: 25, low: 25))
+                let staleContext = current.dailyDemandContext()
+                XCTAssertNil(staleContext.precomputedMemo)
+                var freshAfterEdit = current
+                freshAfterEdit.passengerRouteMemo = PassengerRouteMemo()
+                for origin in allStations {
+                    XCTAssertEqual(
+                        current.dailyDemands(from: origin, context: staleContext),
+                        freshAfterEdit.dailyDemands(from: origin)
+                    )
+                }
+            }
+        }
+    }
+
+    func testSingleDestinationAndDailyDemandsStopEarlyWhenCancelled() throws {
+        let (world, stations, _, _) = try multiStationTourismCorridor(stationCount: 8)
+        let origin = stations[0]
+        let target = stations[stations.count - 1]
+        let context = world.dailyDemandContext()
+
+        XCTAssertNil(world.dailyDemands(from: origin, context: context) { false })
+        XCTAssertNil(world.dailyDemand(from: origin, to: target, context: context) { false })
+        XCTAssertNil(world.modeShiftLosses(from: origin, context: context) { false })
+
+        var fullDemandsChecks = 0
+        XCTAssertNotNil(world.dailyDemands(from: origin, context: context) {
+            fullDemandsChecks += 1
+            return true
+        })
+        let stopDemandsAt = max(2, fullDemandsChecks / 2)
+        var cancelledDemandsChecks = 0
+        XCTAssertNil(world.dailyDemands(from: origin, context: context) {
+            cancelledDemandsChecks += 1
+            return cancelledDemandsChecks < stopDemandsAt
+        })
+        XCTAssertEqual(cancelledDemandsChecks, stopDemandsAt)
+        XCTAssertLessThan(cancelledDemandsChecks, fullDemandsChecks)
+
+        var fullSingleChecks = 0
+        XCTAssertNotNil(world.dailyDemand(from: origin, to: target, context: context) {
+            fullSingleChecks += 1
+            return true
+        })
+        let stopSingleAt = max(2, fullSingleChecks / 2)
+        var cancelledSingleChecks = 0
+        XCTAssertNil(world.dailyDemand(from: origin, to: target, context: context) {
+            cancelledSingleChecks += 1
+            return cancelledSingleChecks < stopSingleAt
+        })
+        XCTAssertEqual(cancelledSingleChecks, stopSingleAt)
+        XCTAssertLessThan(cancelledSingleChecks, fullSingleChecks)
+    }
 }

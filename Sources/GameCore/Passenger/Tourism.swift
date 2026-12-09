@@ -1436,7 +1436,10 @@ extension GameWorld {
     /// stations do not rebuild ``PassengerRouteGraph`` per station, reuses a
     /// single ``PassengerRouteSearches`` with pair memoization, and stops
     /// searching early when `shouldContinue()` turns `false`.
+    /// Decision 1250: also accepts `precomputedMemo` on `sharedGraph` so pairs
+    /// already solved in `GameWorld.passengerRouteMemo` resolve in O(1).
     func currentTouristFlows(graph sharedGraph: PassengerRouteGraph? = nil,
+                             precomputedMemo: PassengerRouteMemo? = nil,
                              shouldContinue: () -> Bool = { true }) -> TouristFlows {
         var stopped = false
         func keepsGoing() -> Bool {
@@ -1463,16 +1466,10 @@ extension GameWorld {
             let pair = PassengerRouteMemo.Pair(origin: from, destination: to)
             if let known = reached[pair] { return known }
             let answer: Bool
-            if from != to, world.station(id: from) != nil, world.station(id: to) != nil,
-               let first = searches.shortest(from: from, to: to, banning: []) {
-                // `first` minimizes rounded-up total seconds, so its part-rounded
-                // totalMinutes is at most 2 above the fastest choice's (<= allowance 5).
-                // It therefore survives `passengerRouteChoices`'s filter whenever its leg
-                // count is within the 32-leg cap; only above 32 legs can an alternative differ.
-                answer = first.0.legs.count <= 32
-                    || !world.passengerRouteChoices(from: from, to: to, searches: &searches).isEmpty
+            if let cached = precomputedMemo?[pair] {
+                answer = !cached.isEmpty
             } else {
-                answer = false
+                answer = world.hasPassengerRouteChoice(from: from, to: to, searches: &searches)
             }
             reached[pair] = answer
             return answer

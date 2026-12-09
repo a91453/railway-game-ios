@@ -218,6 +218,16 @@ final class ModeShiftTextTests: XCTestCase {
             XCTAssertEqual(shared, baseline, "lineModeShift must be bit-identical for line \(line)")
         }
 
+        let context = world.dailyDemandContext()
+        for station in world.stations {
+            XCTAssertEqual(
+                world.stationModeShift(of: station.id, context: context) { true },
+                world.stationModeShift(of: station.id),
+                "stationModeShift with shared context must be bit-identical for \(station.id)"
+            )
+            XCTAssertNil(world.stationModeShift(of: station.id, context: context) { false })
+        }
+
         let sharedHint = world.modeShiftHint()
         let baselineHint = unsharedModeShiftHint(in: world)
         XCTAssertNotNil(sharedHint, "modeShiftHint should trigger on slow corridor")

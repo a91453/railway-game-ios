@@ -323,26 +323,56 @@ extension GameWorld {
     /// for every hour. On a real-world map of hundreds of stations, with
     /// network routing, asking pair by pair took seconds.
     public func stationRidership(of id: StationID) -> StationRidership {
-        stationRidership(of: id, days: nil)
+        var noDays: [StationID: [StationID: Int64]]? = nil
+        return stationRidership(of: id, days: &noDays, context: nil) { true }!
+    }
+
+    /// Decision 1250: like ``stationRidership(of:)``, reusing a shared `context`
+    /// from ``dailyDemandContext()`` and single-destination queries for
+    /// `other -> id`, returning `nil` early if `shouldContinue()` turns `false`.
+    public func stationRidership(
+        of id: StationID,
+        context: DailyDemandContext? = nil,
+        shouldContinue: () -> Bool
+    ) -> StationRidership? {
+        var noDays: [StationID: [StationID: Int64]]? = nil
+        return stationRidership(of: id, days: &noDays, context: context, shouldContinue: shouldContinue)
     }
 
     /// The same, reading each station's day (``dailyDemands(from:)``) from
-    /// `days` when it is there: what ``travelDemandMap()`` asks of every
-    /// station, each day worked out once for all of them.
-    func stationRidership(of id: StationID, days: [StationID: [StationID: Int64]]?) -> StationRidership {
+    /// `days` when non-nil (used by ``travelDemandMap(shouldContinue:)``) or
+    /// using single-destination queries for `other -> id` when `days == nil`.
+    func stationRidership(
+        of id: StationID,
+        days: inout [StationID: [StationID: Int64]]?,
+        context givenContext: DailyDemandContext?,
+        shouldContinue: () -> Bool
+    ) -> StationRidership? {
+        guard shouldContinue() else { return nil }
         guard let demand = stationDemand(of: id) else { return StationRidership(flow: nil, pairs: []) }
         let civic = days == nil ? civicRiders(at: id) : []
+        guard shouldContinue() else { return nil }
         let airports = days == nil ? airportDays(at: id) : []
+        guard shouldContinue() else { return nil }
         let coaches = days == nil ? coachDays(at: id) : []
-        let outbound = days?[id] ?? dailyDemands(from: id)
+        guard shouldContinue() else { return nil }
+        guard let context = givenContext ?? dailyDemandContext(shouldContinue: shouldContinue) else { return nil }
+        guard let outbound = cachedDailyDemands(from: id, days: &days, context: context, shouldContinue: shouldContinue) else {
+            return nil
+        }
         var entries = Array(repeating: Int64(0), count: 24)
         var exits = entries
         var pairs: [StationDemandPair] = []
         for other in stations where other.id != id && stationDemand(of: other.id) != nil {
+            guard shouldContinue() else { return nil }
             let there = outbound[other.id] ?? 0
-            let back = (days?[other.id] ?? dailyDemands(from: other.id))[id] ?? 0
-            let leaving = hourlyDemand(of: there, from: id, to: other.id)
-            let coming = hourlyDemand(of: back, from: other.id, to: id)
+            guard let back = inboundDailyDemand(
+                from: other.id, to: id, days: &days, context: context, shouldContinue: shouldContinue
+            ) else {
+                return nil
+            }
+            let leaving = hourlyDemand(of: there, from: id, to: other.id, context: context)
+            let coming = hourlyDemand(of: back, from: other.id, to: id, context: context)
             for hour in 0..<24 {
                 entries[hour] += leaving[hour]
                 exits[hour] += coming[hour]
@@ -410,35 +440,74 @@ extension GameWorld {
     /// exchanges any with (``dailyDemand(from:to:)`` both ways), by
     /// ascending station ID.
     public func stationDemandPairs(of id: StationID) -> [StationDemandPair] {
-        var days: [StationID: [StationID: Int64]] = [:]
-        return stationDemandPairs(of: id, days: &days)
+        var noDays: [StationID: [StationID: Int64]]? = nil
+        return stationDemandPairs(of: id, days: &noDays, context: nil) { true } ?? []
     }
 
-    /// The same, reading each station's day (``dailyDemands(from:)``)
-    /// from `days` and keeping there the ones it works out, for a caller
-    /// asking for several stations' pairs (a line's journey trace).
+    /// The same, sharing `context` (built once when `nil`), optionally
+    /// filtering to `destinations`, reading or caching each station's full day
+    /// in `days` when non-nil (for a line's trace) or querying only `other -> id`
+    /// when `days == nil` (for a single station), and returning `nil` early if
+    /// `shouldContinue()` turns `false`.
     /// CRASH-STATION (decision 644): the pairs alone, not through
     /// ``stationRidership(of:)``, which shares every pair among the hours,
     /// and each share works the day's tourists out again: on Taipei with
     /// the Wenhu Line bought that was half of a station's ten seconds.
-    func stationDemandPairs(of id: StationID, days: inout [StationID: [StationID: Int64]]) -> [StationDemandPair] {
+    func stationDemandPairs(
+        of id: StationID,
+        onlyTo destinations: Set<StationID>? = nil,
+        days: inout [StationID: [StationID: Int64]]?,
+        context givenContext: DailyDemandContext? = nil,
+        shouldContinue: () -> Bool = { true }
+    ) -> [StationDemandPair]? {
+        guard shouldContinue() else { return nil }
         guard stationDemand(of: id) != nil else { return [] }
-        func day(_ station: StationID) -> [StationID: Int64] {
-            if let known = days[station] { return known }
-            let worked = dailyDemands(from: station)
-            days[station] = worked
-            return worked
+        guard let context = givenContext ?? dailyDemandContext(shouldContinue: shouldContinue) else { return nil }
+        guard let outbound = cachedDailyDemands(from: id, days: &days, context: context, shouldContinue: shouldContinue) else {
+            return nil
         }
-        let outbound = day(id)
         var pairs: [StationDemandPair] = []
-        for other in stations where other.id != id && stationDemand(of: other.id) != nil {
+        for other in stations where other.id != id && (destinations?.contains(other.id) ?? true) && stationDemand(of: other.id) != nil {
+            guard shouldContinue() else { return nil }
             let there = outbound[other.id] ?? 0
-            let back = day(other.id)[id] ?? 0
+            guard let back = inboundDailyDemand(
+                from: other.id, to: id, days: &days, context: context, shouldContinue: shouldContinue
+            ) else {
+                return nil
+            }
             if there > 0 || back > 0 {
                 pairs.append(StationDemandPair(station: other.id, outbound: there, inbound: back))
             }
         }
         return pairs
+    }
+
+    private func cachedDailyDemands(
+        from id: StationID,
+        days: inout [StationID: [StationID: Int64]]?,
+        context: DailyDemandContext,
+        shouldContinue: () -> Bool
+    ) -> [StationID: Int64]? {
+        if let known = days?[id] { return known }
+        guard let worked = dailyDemands(from: id, context: context, shouldContinue: shouldContinue) else { return nil }
+        if days != nil { days![id] = worked }
+        return worked
+    }
+
+    private func inboundDailyDemand(
+        from origin: StationID,
+        to destination: StationID,
+        days: inout [StationID: [StationID: Int64]]?,
+        context: DailyDemandContext,
+        shouldContinue: () -> Bool
+    ) -> Int64? {
+        if days != nil {
+            guard let worked = cachedDailyDemands(from: origin, days: &days, context: context, shouldContinue: shouldContinue) else {
+                return nil
+            }
+            return worked[destination] ?? 0
+        }
+        return dailyDemand(from: origin, to: destination, context: context, shouldContinue: shouldContinue)
     }
 
     /// One pair as the station panel lists it: "Beta · 6,000 there · 4,000
