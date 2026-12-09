@@ -147,20 +147,31 @@ extension GameWorld {
     /// the red. Apart from ``mapAlerts()``, which the station master asks
     /// at every step: a deadlock is worked out from every waiting train.
     public func situationAlerts() -> [MapAlert] {
+        let (held, waits) = heldDeparturesAndRouteWaits()
+        return situationAlerts(held: held, waits: waits)
+    }
+
+    /// Decision 1254: ``situationAlerts()`` from precomputed ``heldDepartures()``
+    /// and ``routeWaits()`` so callers (such as a loop tick or initial background
+    /// load) never compute ``trafficPlan`` or ``routeWaits()`` twice.
+    func situationAlerts(held: [TrainID: HeldDeparture], waits: [RouteWait]) -> [MapAlert] {
         var alerts: [MapAlert] = []
         // Decision 497 (P2-7): also each train waiting for one that will
         // not move off by itself (``standingStill(_:)``), which is not a
         // deadlock but waits as long.
-        let held = heldDepartures()
         var stuck: Set<TrainID> = []
-        for wait in routeWaits() where wait.isDeadlocked || standingStill(wait.holder, held: held[wait.holder]) != nil {
+        for wait in waits where wait.isDeadlocked || standingStill(wait.holder, held: held[wait.holder]) != nil {
             guard let head = bodyPath(of: wait.train).first else { continue }
             stuck.insert(wait.train)
             alerts.append(MapAlert(kind: .trainStuck(wait.train), station: nil, location: PlanPoint(x: head.x, y: head.y)))
         }
         // And each train held by no train but by the track or a full
         // depot (``GameWorld/heldDeparture(of:)``), by ascending ID.
-        for id in held.keys.sorted() where !stuck.contains(id) && trainHoldingRoute(of: id) == nil {
+        // Under traffic control, `waits` already names every train with
+        // `trainHoldingRoute(of:) != nil`; without traffic control,
+        // `trainHoldingRoute(of:)` is always `nil`.
+        let heldByTrain: Set<TrainID> = isTrafficControlEnabled ? Set(waits.map(\.train)) : []
+        for id in held.keys.sorted() where !stuck.contains(id) && !heldByTrain.contains(id) {
             guard let head = bodyPath(of: id).first else { continue }
             alerts.append(MapAlert(kind: .trainStuck(id), station: nil, location: PlanPoint(x: head.x, y: head.y)))
         }
@@ -215,6 +226,13 @@ extension GameSession {
         if let memo = situationAlertsMemo, memo.revision != commandRevision {
             workOutSituationAlertsOffTheMainActor()
             return memo.alerts
+        }
+        // Decision 1254: in live app sessions, initial save-open evaluation
+        // and period rollovers without a precomputed tick also run off the
+        // main actor so opening a large save never stalls the UI thread.
+        if worksOutInitialMapReadsOffTheMainActor {
+            workOutSituationAlertsOffTheMainActor()
+            return situationAlertsMemo?.alerts ?? []
         }
         let alerts = world.situationAlerts()
         situationAlertsWorkedOut += 1

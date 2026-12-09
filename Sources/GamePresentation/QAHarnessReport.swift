@@ -648,6 +648,16 @@ public struct QAHangEvent: Codable, Hashable, Sendable {
     public var timestampISO8601: String
     public var callStackAddresses: [String]
     public var symbolicatedFrames: [String]
+    /// Number of continuous stack samples captured while the main thread stayed
+    /// unresponsive (decision 1254). Optional for backward compatibility with
+    /// single-sample reports.
+    public var sampleCount: Int?
+    /// Raw hexadecimal PC/return-address frames for each sample taken during
+    /// the hang (first sample matches ``callStackAddresses``).
+    public var stackSamples: [[String]]?
+    /// Symbolicated frames corresponding to ``stackSamples`` (first sample
+    /// matches ``symbolicatedFrames``).
+    public var symbolicatedSamples: [[String]]?
 
     public init(
         elapsedSeconds: Double,
@@ -656,7 +666,10 @@ public struct QAHangEvent: Codable, Hashable, Sendable {
         durationMs: Double,
         timestampISO8601: String,
         callStackAddresses: [String] = [],
-        symbolicatedFrames: [String] = []
+        symbolicatedFrames: [String] = [],
+        sampleCount: Int? = nil,
+        stackSamples: [[String]]? = nil,
+        symbolicatedSamples: [[String]]? = nil
     ) {
         self.elapsedSeconds = QAMath.round2(elapsedSeconds)
         self.stepIndex = stepIndex
@@ -665,6 +678,9 @@ public struct QAHangEvent: Codable, Hashable, Sendable {
         self.timestampISO8601 = timestampISO8601
         self.callStackAddresses = callStackAddresses
         self.symbolicatedFrames = symbolicatedFrames
+        self.sampleCount = sampleCount
+        self.stackSamples = stackSamples
+        self.symbolicatedSamples = symbolicatedSamples
     }
 }
 
@@ -950,7 +966,8 @@ public struct QARunReport: Codable, Hashable, Sendable {
             lines.append("")
             for hang in summary.topHangs {
                 let topFrame = hang.symbolicatedFrames.first ?? hang.callStackAddresses.first ?? "-"
-                lines.append(String(format: "- **%.1f ms** at `%.1fs` in `%@` — `%@`", hang.durationMs, hang.elapsedSeconds, hang.stepName, topFrame))
+                let sampleNote = hang.sampleCount.map { $0 > 1 ? " (\($0) samples)" : "" } ?? ""
+                lines.append(String(format: "- **%.1f ms**%@ at `%.1fs` in `%@` — `%@`", hang.durationMs, sampleNote, hang.elapsedSeconds, hang.stepName, topFrame))
             }
         }
         if !screenshots.isEmpty {

@@ -327,12 +327,28 @@ public struct TrafficReading: Sendable {
     /// for the next reading.
     let kinds: ScheduledWaitKinds
 
+    /// Empty placeholder reading returned while the initial off-main-actor
+    /// traffic read is in flight on save open (decision 1254).
+    static let empty = TrafficReading()
+
+    private init() {
+        overlay = TrafficOverlay()
+        waiting = []
+        blocked = [:]
+        kinds = ScheduledWaitKinds()
+    }
+
     /// The reading of `world`, with the words of `train`'s wait if it has
     /// one, and the kinds of scheduled waits `previous` (the last
     /// reading) already knew.
     public init(world: GameWorld, train: TrainID? = nil, in language: DisplayLanguage, previous: TrafficReading? = nil) {
+        self.init(world: world, waits: world.routeWaits(), train: train, in: language, previous: previous)
+    }
+
+    /// Decision 1254: ``init(world:train:in:previous:)`` reusing precomputed
+    /// `waits` from ``GameWorld/heldDeparturesAndRouteWaits()``.
+    init(world: GameWorld, waits: [RouteWait], train: TrainID? = nil, in language: DisplayLanguage, previous: TrafficReading? = nil) {
         // Decision 805: with traffic control off, those of a ring.
-        let waits = world.routeWaits()
         blocked = world.isTrafficControlEnabled ? [:] : Dictionary(waits.map { ($0.train, $0.holder) }, uniquingKeysWith: { first, _ in first })
         var kinds = previous?.kinds ?? ScheduledWaitKinds()
         overlay = world.trafficOverlay(waits, kinds: &kinds)

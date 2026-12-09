@@ -4,12 +4,20 @@ import Foundation
 import GamePresentation
 import QuartzCore
 
-// Decision 1251 (QA-COMMAND-HARNESS): dedicated background main-thread stall
-// watchdog. Pings the main queue every 25 ms; when responsiveness exceeds the
-// configured hang threshold, captures the main thread's call stack safely
-// without allocating while the main thread is suspended.
+// Decision 1251 (QA-COMMAND-HARNESS) & Decision 1254: dedicated background
+// main-thread stall watchdog. Pings the main queue every 25 ms; when
+// responsiveness exceeds the configured hang threshold, continuously samples
+// the main thread's arm64 call stack every 50 ms (capped cleanly, zero heap
+// allocations while the main thread is suspended). Supports nested suspension
+// so harness-induced work such as screenshot rendering never pollutes hang
+// telemetry.
 
 final class QAStallWatchdog: @unchecked Sendable {
+    private static let pollIntervalSeconds: CFTimeInterval = 0.025
+    private static let continuousSampleIntervalSeconds: CFTimeInterval = 0.050
+    private static let maxSamplesPerHang = 20
+    private static let maxFramesPerSample = 64
+
     private let lock = NSLock()
     private var running = false
     private var thresholdSeconds = 0.05
@@ -18,6 +26,8 @@ final class QAStallWatchdog: @unchecked Sendable {
     private var currentStepName = "init"
     private var pingAcked = true
     private var pingAckTime: CFTimeInterval = 0
+    private var suspendCount = 0
+    private var pingInvalidatedBySuspend = false
     private var events: [QAHangEvent] = []
     private var symbolCache: [UInt: String] = [:]
 
@@ -50,6 +60,8 @@ final class QAStallWatchdog: @unchecked Sendable {
             currentStepName = "init"
             pingAcked = true
             pingAckTime = CACurrentMediaTime()
+            suspendCount = 0
+            pingInvalidatedBySuspend = false
             events = []
             return true
         }
@@ -70,6 +82,43 @@ final class QAStallWatchdog: @unchecked Sendable {
         }
     }
 
+    /// Suspends hang detection and stack sampling (supports nested calls).
+    /// Also invalidates any currently in-flight ping so harness-induced main
+    /// thread work never generates synthetic hang events.
+    func suspend() {
+        lock.withLock {
+            suspendCount += 1
+            pingInvalidatedBySuspend = true
+        }
+    }
+
+    /// Balances a previous ``suspend()`` call.
+    func resume() {
+        lock.withLock {
+            if suspendCount > 0 {
+                suspendCount -= 1
+            }
+        }
+    }
+
+    /// Executes `body` while hang detection is suspended.
+    func withSuspended<T>(_ body: () throws -> T) rethrows -> T {
+        suspend()
+        defer { resume() }
+        return try body()
+    }
+
+    /// Executes async `body` while hang detection is suspended, preserving
+    /// caller actor isolation.
+    func withSuspended<T>(
+        isolation: isolated (any Actor)? = #isolation,
+        _ body: () async throws -> T
+    ) async rethrows -> T {
+        suspend()
+        defer { resume() }
+        return try await body()
+    }
+
     func eventsForStep(index: Int) -> [QAHangEvent] {
         lock.withLock {
             events.filter { $0.stepIndex == index }
@@ -88,25 +137,34 @@ final class QAStallWatchdog: @unchecked Sendable {
     }
 
     private func loop(target: MainThreadTarget?) {
-        let pollInterval = 0.025
+        let pollInterval = Self.pollIntervalSeconds
         #if arch(arm64)
         // Allocated once so zero heap allocation occurs while the main thread
         // is suspended (avoids colliding with the malloc lock).
         let stateBuffer = UnsafeMutablePointer<UInt64>.allocate(capacity: 34)
-        let frameBuffer = UnsafeMutablePointer<UInt>.allocate(capacity: 64)
+        let frameBuffer = UnsafeMutablePointer<UInt>.allocate(capacity: Self.maxFramesPerSample)
         defer {
             stateBuffer.deallocate()
             frameBuffer.deallocate()
         }
         #endif
 
-        while lock.withLock({ running }) {
-            let pingSentAt = CACurrentMediaTime()
-            lock.withLock {
+        while true {
+            let (isRunning, shouldPing): (Bool, Bool) = lock.withLock {
+                guard running else { return (false, false) }
+                guard suspendCount == 0 else { return (true, false) }
                 pingAcked = false
                 pingAckTime = 0
+                pingInvalidatedBySuspend = false
+                return (true, true)
+            }
+            guard isRunning else { break }
+            guard shouldPing else {
+                Thread.sleep(forTimeInterval: pollInterval)
+                continue
             }
 
+            let pingSentAt = CACurrentMediaTime()
             DispatchQueue.main.async { [weak self] in
                 guard let self else { return }
                 let now = CACurrentMediaTime()
@@ -116,16 +174,23 @@ final class QAStallWatchdog: @unchecked Sendable {
                 }
             }
 
-            var capturedStack: [UInt] = []
-            var hangRecordedForPing = false
+            var capturedSamples: [[UInt]] = []
+            var sampleAttempts = 0
+            var nextSampleAt: CFTimeInterval?
 
             while true {
                 Thread.sleep(forTimeInterval: pollInterval)
-                let (isRunning, acked, ackTime, threshold, stepIndex, stepName, start) = lock.withLock {
-                    (running, pingAcked, pingAckTime, thresholdSeconds, currentStepIndex, currentStepName, runStart)
+                let (stillRunning, acked, ackTime, isSuspended, invalidated, threshold, stepIndex, stepName, start) = lock.withLock {
+                    (running, pingAcked, pingAckTime, suspendCount > 0, pingInvalidatedBySuspend, thresholdSeconds, currentStepIndex, currentStepName, runStart)
                 }
 
                 let now = CACurrentMediaTime()
+                if isSuspended || invalidated {
+                    if acked { break }
+                    if !stillRunning { return }
+                    continue
+                }
+
                 if acked {
                     let duration = (ackTime > 0 ? ackTime : now) - pingSentAt
                     if duration >= threshold {
@@ -134,13 +199,13 @@ final class QAStallWatchdog: @unchecked Sendable {
                             stepIndex: stepIndex,
                             stepName: stepName,
                             durationMs: duration * 1_000.0,
-                            addresses: capturedStack
+                            sampleStacks: capturedSamples
                         )
                     }
                     break
                 }
 
-                if !isRunning {
+                if !stillRunning {
                     let duration = now - pingSentAt
                     if duration >= threshold {
                         recordHang(
@@ -148,19 +213,30 @@ final class QAStallWatchdog: @unchecked Sendable {
                             stepIndex: stepIndex,
                             stepName: stepName,
                             durationMs: duration * 1_000.0,
-                            addresses: capturedStack
+                            sampleStacks: capturedSamples
                         )
                     }
                     return
                 }
 
-                if !hangRecordedForPing, (now - pingSentAt) >= threshold {
-                    hangRecordedForPing = true
+                let dueAt = nextSampleAt ?? (pingSentAt + threshold)
+                if sampleAttempts < Self.maxSamplesPerHang, now >= dueAt {
+                    sampleAttempts += 1
+                    var advanced = dueAt + Self.continuousSampleIntervalSeconds
+                    while advanced <= now {
+                        advanced += Self.continuousSampleIntervalSeconds
+                    }
+                    nextSampleAt = advanced
                     #if arch(arm64)
                     if let target {
-                        let count = Self.sampleMainThread(target, state: stateBuffer, frames: frameBuffer, maxFrames: 64)
+                        let count = Self.sampleMainThread(
+                            target,
+                            state: stateBuffer,
+                            frames: frameBuffer,
+                            maxFrames: Self.maxFramesPerSample
+                        )
                         if count > 0 {
-                            capturedStack = Array(UnsafeBufferPointer(start: frameBuffer, count: count))
+                            capturedSamples.append(Array(UnsafeBufferPointer(start: frameBuffer, count: count)))
                         }
                     }
                     #endif
@@ -174,20 +250,33 @@ final class QAStallWatchdog: @unchecked Sendable {
         stepIndex: Int,
         stepName: String,
         durationMs: Double,
-        addresses: [UInt]
+        sampleStacks: [[UInt]]
     ) {
-        let hexAddresses = addresses.map { String(format: "0x%llx", UInt64($0)) }
-        let frames = addresses.enumerated().map { idx, addr in
-            symbolName(for: idx == 0 || addr == 0 ? addr : addr - 1)
+        var hexSamples: [[String]] = []
+        var frameSamples: [[String]] = []
+        hexSamples.reserveCapacity(sampleStacks.count)
+        frameSamples.reserveCapacity(sampleStacks.count)
+        for addresses in sampleStacks {
+            let hexAddresses = addresses.map { String(format: "0x%llx", UInt64($0)) }
+            let frames = addresses.enumerated().map { idx, addr in
+                symbolName(for: idx == 0 || addr == 0 ? addr : addr - 1)
+            }
+            hexSamples.append(hexAddresses)
+            frameSamples.append(frames)
         }
+        let primaryAddresses = hexSamples.first ?? []
+        let primaryFrames = frameSamples.first ?? []
         let event = QAHangEvent(
             elapsedSeconds: elapsedSeconds,
             stepIndex: stepIndex,
             stepName: stepName,
             durationMs: durationMs,
             timestampISO8601: QAProcessTelemetry.iso8601Now(),
-            callStackAddresses: hexAddresses,
-            symbolicatedFrames: frames
+            callStackAddresses: primaryAddresses,
+            symbolicatedFrames: primaryFrames,
+            sampleCount: hexSamples.isEmpty ? nil : hexSamples.count,
+            stackSamples: hexSamples.isEmpty ? nil : hexSamples,
+            symbolicatedSamples: frameSamples.isEmpty ? nil : frameSamples
         )
         lock.withLock {
             events.append(event)

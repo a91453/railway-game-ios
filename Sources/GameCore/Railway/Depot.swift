@@ -272,18 +272,48 @@ extension GameWorld {
     /// but those of a depot with a platform on `edge`, where a train
     /// starts: no way to another station runs over them.
     func sidings(except edge: TrackEdgeID) -> Set<TrackEdgeID> {
-        guard stations.contains(where: \.isDepot) else { return [] }
+        var cache: PathMemo.DepotSidings?
+        return sidings(except: edge, cache: &cache)
+    }
+
+    /// Decision 1254: ``sidings(except:)`` reusing a per-``PathMemo`` depot
+    /// platform index so repeated path queries skip scanning all stations and
+    /// platforms on every search.
+    func sidings(except edge: TrackEdgeID, cache: inout PathMemo.DepotSidings?) -> Set<TrackEdgeID> {
+        let index: PathMemo.DepotSidings
+        if let cached = cache {
+            index = cached
+        } else {
+            index = makeDepotSidingsIndex()
+            cache = index
+        }
+        guard !index.all.isEmpty else { return [] }
+        guard let starting = index.stationsByEdge[edge] else { return index.all }
+        var result: Set<TrackEdgeID> = []
+        for platform in index.platforms where !starting.contains(platform.station) {
+            result.insert(platform.edge)
+        }
+        return result
+    }
+
+    private func makeDepotSidingsIndex() -> PathMemo.DepotSidings {
+        guard stations.contains(where: \.isDepot) else {
+            return PathMemo.DepotSidings(all: [], platforms: [], stationsByEdge: [:])
+        }
         // Decision 878, later (TICK-TAIWAN): whether each platform's
         // station is a depot, as ``station(id:)`` (the first station of
-        // that ID) has it, looked up once for all of them, not by
-        // searching the stations again for each platform: every path
-        // search asks this, and with 161 stations and thousands of
-        // platforms the searching was a fifth of a tick.
+        // that ID) has it, looked up once for all of them.
         var isDepot: [StationID: Bool] = [:]
         for station in stations where isDepot[station.id] == nil { isDepot[station.id] = station.isDepot }
-        let depots = network.platforms.filter { isDepot[$0.station] == true }
-        let starting = Set(depots.filter { $0.edge == edge }.map(\.station))
-        return Set(depots.filter { !starting.contains($0.station) }.map(\.edge))
+        var all: Set<TrackEdgeID> = []
+        var platforms: [PathMemo.DepotSidings.Platform] = []
+        var stationsByEdge: [TrackEdgeID: Set<StationID>] = [:]
+        for platform in network.platforms where isDepot[platform.station] == true {
+            all.insert(platform.edge)
+            platforms.append(.init(station: platform.station, edge: platform.edge))
+            stationsByEdge[platform.edge, default: []].insert(platform.station)
+        }
+        return PathMemo.DepotSidings(all: all, platforms: platforms, stationsByEdge: stationsByEdge)
     }
 
     /// The fastest empty run that takes `train`, stopped at a station, to

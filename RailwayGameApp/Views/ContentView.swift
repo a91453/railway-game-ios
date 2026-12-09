@@ -2258,16 +2258,23 @@ private struct RouteHintCard: ViewModifier {
 /// one-time card the first time a line's train waits on single track
 /// (``PassingLoopHint``), seen once per device.
 private struct PassingLoopCards: ViewModifier {
+    private struct WatchKey: Equatable {
+        let revision: Int
+        let waitingTrains: [TrainID]
+    }
+
     let session: GameSession
     let screen: GameScreenState
     @AppStorage(PassingLoopHint.seenKey) private var seen = false
 
     func body(content: Content) -> some View {
         content
-            // The waiting trains, read with each tick (the map reads them
-            // too); looked at only until the card has been seen.
-            .onChange(of: seen ? nil : session.trafficOverlay.waits.map(\.train)) { _, waiting in
-                if let waiting, !waiting.isEmpty { session.watchPassingLoopHint() }
+            // Decision 1254: evaluate waiting single-track lines with topology
+            // caching off the main actor, gated out while the 3D view is open
+            // and automatically cancelled on 3D entry or topology edits.
+            .task(id: watchKey) {
+                guard watchKey != nil else { return }
+                await session.watchPassingLoopHintOffTheMainActor()
             }
             .alert(
                 Text(verbatim: PassingLoopOffer.title(in: session.language)),
@@ -2307,6 +2314,18 @@ private struct PassingLoopCards: ViewModifier {
             } message: { line in
                 Text(verbatim: PassingLoopHint.message(line: line, in: session.world, language: session.language))
             }
+    }
+
+    private var watchKey: WatchKey? {
+        guard !seen, !screen.showsMap3D,
+              session.tutorial == nil,
+              session.passingLoopHint == nil,
+              session.routeHint == nil,
+              session.passingLoopOffer == nil
+        else { return nil }
+        let waiting = session.trafficOverlay.waits.map(\.train)
+        guard !waiting.isEmpty else { return nil }
+        return WatchKey(revision: session.commandRevision, waitingTrains: waiting)
     }
 
     private var offerShown: Binding<Bool> {

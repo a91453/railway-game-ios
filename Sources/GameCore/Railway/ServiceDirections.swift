@@ -14,6 +14,18 @@ extension GameWorld {
         return memo
     }
 
+    /// Decision 1254: a ``DispatchMemo`` for read-only questions asked of the
+    /// world as it is, lent both ``questionMemo()`` and any service/journey
+    /// memos ``routeMemo`` kept for the current topology.
+    func questionDispatchMemo() -> DispatchMemo {
+        var memo = DispatchMemo()
+        routeMemo.lend(toQuestion: &memo.directions, of: self)
+        if routeMemo.keepsServices {
+            routeMemo.lend(to: &memo, for: RouteMemo.ServiceKey(self))
+        }
+        return memo
+    }
+
     struct DirectionMemo {
         struct Call: Hashable {
             let station: StationID

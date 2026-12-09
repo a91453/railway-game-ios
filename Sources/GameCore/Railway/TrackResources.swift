@@ -307,34 +307,52 @@ extension GameWorld {
     /// whose edge joins its edge.
     private func networkParallelTracks(between a: StationID, and b: StationID) -> Int {
         guard a != b else { return 0 }
-        let platforms = network.platforms.filter { $0.station == a || $0.station == b }
-        guard platforms.contains(where: { $0.station == a }), platforms.contains(where: { $0.station == b }) else { return 0 }
-        var graph = UnitFlow()
+        var hasA = false
+        var hasB = false
+        var cutsByEdge: [TrackEdgeID: [TrackPlatform]] = [:]
+        var totalCuts = 0
+        for platform in network.platforms where platform.station == a || platform.station == b {
+            if platform.station == a { hasA = true } else { hasB = true }
+            cutsByEdge[platform.edge, default: []].append(platform)
+            totalCuts += 1
+        }
+        guard hasA, hasB else { return 0 }
+        let edgeCount = network.edges.count
+        let totalStretches = edgeCount + totalCuts
+        var graph = UnitFlow(vertexCount: 2 + 2 * totalStretches)
         // The stretches of each edge in order along it, from its `from` node:
         // one more than the platforms of `a` and `b` on it.
-        var first: [TrackEdgeID: Int] = [:]
+        var firstStretch = [Int](repeating: 0, count: edgeCount)
+        var lastStretch = [Int](repeating: 0, count: edgeCount)
         var stretches = 0
-        for edge in network.edges {
-            let cuts = platforms.filter { $0.edge == edge.id }
-            first[edge.id] = stretches
-            for (index, platform) in cuts.enumerated() {
-                for stretch in [stretches + index, stretches + index + 1] {
+        for (edgeIdx, edge) in network.edges.enumerated() {
+            firstStretch[edgeIdx] = stretches
+            if let cuts = cutsByEdge[edge.id] {
+                for (index, platform) in cuts.enumerated() {
+                    let left = stretches + index
+                    let right = left + 1
                     if platform.station == a {
-                        graph.add(from: UnitFlow.source, to: UnitFlow.entry(stretch), capacity: UnitFlow.unlimited)
+                        graph.add(from: UnitFlow.source, to: UnitFlow.entry(left), capacity: UnitFlow.unlimited)
+                        graph.add(from: UnitFlow.source, to: UnitFlow.entry(right), capacity: UnitFlow.unlimited)
                     } else {
-                        graph.add(from: UnitFlow.exit(stretch), to: UnitFlow.sink, capacity: UnitFlow.unlimited)
+                        graph.add(from: UnitFlow.exit(left), to: UnitFlow.sink, capacity: UnitFlow.unlimited)
+                        graph.add(from: UnitFlow.exit(right), to: UnitFlow.sink, capacity: UnitFlow.unlimited)
                     }
                 }
+                lastStretch[edgeIdx] = stretches + cuts.count
+                stretches += cuts.count + 1
+            } else {
+                lastStretch[edgeIdx] = stretches
+                stretches += 1
             }
-            stretches += cuts.count + 1
         }
         for stretch in 0..<stretches {
             graph.add(from: UnitFlow.entry(stretch), to: UnitFlow.exit(stretch), capacity: 1)
         }
         // The stretch of `edge` that reaches `node`.
         func stretch(of edge: TrackEdgeID, at node: TrackNodeID) -> Int? {
-            guard let start = first[edge], let track = network.edge(edge) else { return nil }
-            return track.from == node ? start : start + platforms.count { $0.edge == edge }
+            guard let edgeIdx = network.edgeIndex(edge) else { return nil }
+            return network.edges[edgeIdx].from == node ? firstStretch[edgeIdx] : lastStretch[edgeIdx]
         }
         for node in network.nodes {
             for end in node.ends {
@@ -380,10 +398,20 @@ private struct UnitFlow {
     private var targets: [Int] = []
     private var room: [Int] = []
     /// The arcs leaving each vertex.
-    private var arcs: [[Int]] = [[], []]
+    private var arcs: [[Int]]
+
+    init(vertexCount: Int) {
+        let count = max(2, vertexCount)
+        arcs = Array(repeating: [], count: count)
+        targets.reserveCapacity(count * 3)
+        room.reserveCapacity(count * 3)
+    }
 
     mutating func add(from: Int, to: Int, capacity: Int) {
-        while arcs.count <= max(from, to) { arcs.append([]) }
+        let needed = max(from, to) + 1
+        if arcs.count < needed {
+            arcs.append(contentsOf: repeatElement([], count: needed - arcs.count))
+        }
         arcs[from].append(targets.count)
         targets.append(to)
         room.append(capacity)
@@ -395,25 +423,36 @@ private struct UnitFlow {
     /// The most flow from the source to the sink, found one unit at a time
     /// along the shortest path with room left.
     mutating func maximumFlow() -> Int {
+        let vertexCount = arcs.count
+        var arrivedBy = [Int](repeating: -1, count: vertexCount)
+        var seenStamp = [Int](repeating: 0, count: vertexCount)
+        var queue: [Int] = []
+        queue.reserveCapacity(vertexCount)
+        var stamp = 0
         var flow = 0
         while true {
-            var arrivedBy = [Int?](repeating: nil, count: arcs.count)
-            var seen = [Bool](repeating: false, count: arcs.count)
-            seen[Self.source] = true
-            var queue = [Self.source]
+            stamp += 1
+            seenStamp[Self.source] = stamp
+            arrivedBy[Self.source] = -1
+            queue.removeAll(keepingCapacity: true)
+            queue.append(Self.source)
             var index = 0
-            while index < queue.count, !seen[Self.sink] {
+            while index < queue.count, seenStamp[Self.sink] != stamp {
                 let here = queue[index]
                 index += 1
-                for arc in arcs[here] where room[arc] > 0 && !seen[targets[arc]] {
-                    seen[targets[arc]] = true
-                    arrivedBy[targets[arc]] = arc
-                    queue.append(targets[arc])
+                for arc in arcs[here] where room[arc] > 0 {
+                    let target = targets[arc]
+                    if seenStamp[target] != stamp {
+                        seenStamp[target] = stamp
+                        arrivedBy[target] = arc
+                        queue.append(target)
+                    }
                 }
             }
-            guard seen[Self.sink] else { return flow }
+            guard seenStamp[Self.sink] == stamp else { return flow }
             var vertex = Self.sink
-            while let arc = arrivedBy[vertex] {
+            while arrivedBy[vertex] != -1 {
+                let arc = arrivedBy[vertex]
                 room[arc] -= 1
                 room[arc ^ 1] += 1
                 vertex = targets[arc ^ 1]
