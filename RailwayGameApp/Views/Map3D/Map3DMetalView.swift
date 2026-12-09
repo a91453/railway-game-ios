@@ -88,6 +88,13 @@ final class Map3DMetalView: MTKView {
     }
 
     var camera = Map3DCamera()
+    /// Decision 1263: how far the picture is to move aside for the panel
+    /// open over the map (``CameraFramingShift``); the camera eases to it
+    /// a frame at a time (``easeFramingShift(at:)``), at once with Reduce
+    /// Motion.
+    var framingShiftGoal: CameraFramingShift = .none
+    /// When the picture's move aside last eased.
+    private var lastFramingStep: CFTimeInterval?
     /// Decision 333: the train the camera follows, from behind
     /// (``Map3DFollow``); set with ``follow(_:reduceMotion:)``.
     private(set) var following: Map3DFollow?
@@ -1617,6 +1624,17 @@ final class Map3DMetalView: MTKView {
         self.flying = nil
     }
 
+    /// Decision 1263: the picture's move aside this frame, eased from the
+    /// last one toward ``framingShiftGoal``, set on the camera after its
+    /// flight or follow step made it, so neither puts it back in the
+    /// middle.
+    private func easeFramingShift(at now: CFTimeInterval) {
+        let elapsed = lastFramingStep.map { now - $0 } ?? 0
+        lastFramingStep = now
+        let still = reduceMotion || UIAccessibility.isReduceMotionEnabled
+        camera.framingShift = camera.framingShift.eased(toward: framingShiftGoal, elapsed: elapsed, reduceMotion: still)
+    }
+
     /// Decision 333: a pinch while following moves the camera in or out.
     func zoomFollow(by factor: Float) {
         following = following?.zoomed(by: factor)
@@ -1957,6 +1975,7 @@ final class Map3DMetalView: MTKView {
         // Decision 449: their lamps and windows as the city's lights come on.
         if let pack = models?.pack, frame != nil { Map3DTrainLights.add(to: &frame!, pack: pack, lights: shown.lights) }
         moveCamera(heads: frame?.heads ?? [], at: start)
+        easeFramingShift(at: start)
         updateIdleFramePacing(at: start)
         onCamera?(camera, start)
         // Decision 394: deep in a tunnel, the cab sees nothing on the

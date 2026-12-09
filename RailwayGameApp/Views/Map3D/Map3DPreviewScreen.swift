@@ -143,6 +143,10 @@ struct Map3DPreviewScreen: View {
     @State private var looksAtStop = false
     /// Additional safe-area insets from iOS 27 `ReservedRegion` (decision 1194).
     @State private var reservedInsets = EdgeInsets()
+    /// Decision 1263: the screen's width, for how far the picture moves
+    /// aside while a panel is open over the map.
+    @State private var screenWidth: CGFloat = 0
+    @Environment(\.layoutDirection) private var layoutDirection
 
     var body: some View {
         let language = DisplayLanguage.app
@@ -163,6 +167,7 @@ struct Map3DPreviewScreen: View {
                       stationTag: stationTag, airportMarks: airportMarks, alertBubbles: alertBubbles, transitMarks: transitMarks, showsUnderground: effectiveShowsUnderground,
                       showsCabInterior: showsCabInterior,
                       isCoveredBySheet: isCoveredBySheet, isGamePaused: session.map3DWorld.clock.isPaused,
+                      framingShift: framingShift,
                       buildingWireframe: activeBuilding.card?.wireframe,
                       buildingWireframeRevision: activeBuilding.revision,
                       buildPreview: activePreview.mesh,
@@ -311,6 +316,7 @@ struct Map3DPreviewScreen: View {
         // Decision 987: the map's own controls go as the photo mode's come.
         .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: photoMode.isOpen)
         .onGeometryChange(for: EdgeInsets.self) { $0.reservedRegionInsets } action: { reservedInsets = $0 }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { screenWidth = $0 }
         .task(id: Map3DSceneKey(world: session.map3DWorld, hasHeights: session.heights != nil, hasRailways: session.railways != nil, focus: focus, palette: linePalette, facades: Map3DQuality.scenesKeepFacades, vintageLines: session.vintageLineIDs, mapPackChanges: MapPackDownloads.changes).pinningWeek(to: quickBuildTool != nil ? built?.key : nil)) {
             let built = await Map3DSceneCache.shared.scene(for: session, focus: focus, palette: linePalette, base: built, pinWeek: quickBuildTool != nil)
             // A newer world or the heights file started another build: a
@@ -1294,6 +1300,13 @@ struct Map3DPreviewScreen: View {
     }
 
     // MARK: - Playable 3D (Step 1): in-3D management, train tap & alerts
+
+    /// Decision 1263: the picture moved aside while a panel is open over
+    /// the map, so the train or place looked at stays in sight beside it.
+    private var framingShift: CameraFramingShift {
+        CameraFramingShift.forSidePanel(open: map3DScreen.panel != nil, screenWidth: Double(screenWidth),
+                                        compactHeight: verticalSizeClass == .compact, rightToLeft: layoutDirection == .rightToLeft)
+    }
 
     private var isCoveredBySheet: Bool {
         map3DScreen.panel != nil || showsCameraSpots || photo.snapshot != nil

@@ -666,7 +666,7 @@ extension Map3DCamera {
         return Map3DMatrix(columns: [
             f / aspect, 0, 0, 0,
             0, f, 0, 0,
-            0, 0, depthScale * (near / (far - near)), -1,
+            -Float(framingShift.x), -Float(framingShift.y), depthScale * (near / (far - near)), -1,
             0, 0, depthScale * (near * far / (far - near)), 0,
         ])
     }
@@ -684,7 +684,8 @@ extension Map3DCamera {
         let proj = Map3DMatrix(columns: [
             f / aspect, 0, 0, 0,
             0, f, 0, 0,
-            0, 0, depthScale * (near / (far - near)) - depthBias, -1,
+            // Decision 1263: moved aside with the world behind it.
+            -Float(framingShift.x), -Float(framingShift.y), depthScale * (near / (far - near)) - depthBias, -1,
             0, 0, depthScale * (near * far / (far - near)), 0,
         ])
         return proj * eyeOriginView
