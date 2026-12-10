@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark hk-airport-atc-tower: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "hk-airport-atc-tower" : {
+      "hash" : "5997d826f6ce0416",
+      "triangles" : 2130
+    },
+    "hk-airport-atc-tower-far" : {
+      "hash" : "3a5ebf75b6ba1dd3",
+      "triangles" : 542
+    }
+  }
+}

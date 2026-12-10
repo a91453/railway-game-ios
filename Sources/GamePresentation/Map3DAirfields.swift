@@ -145,6 +145,12 @@ extension Map3DScene.Builder {
             for tower in field.towers {
                 let at = place(tower.at)
                 guard inside(at) else { continue }
+                // Decision 1290: not where the airport's own tower stands
+                // as a landmark (Hong Kong's, 93 m).
+                guard !Self.towerLandmarks.contains(where: { landmark in
+                    let stands = place(RealAirfields.Point(latitude: landmark.latitude, longitude: landmark.longitude))
+                    return hypot(stands.x - at.x, stands.z - at.z) < Self.towerLandmarkReach
+                }) else { continue }
                 let foot = Map3DPoint(Float(at.x), drawnGround(x: Float(at.x), z: Float(at.z)), Float(at.z))
                 let model = Self.controlTower(height: tower.height)
                 mesh(at: foot) { $0.append(model, at: foot, forward: Map3DPoint(1, 0, 0)) }
@@ -469,6 +475,13 @@ extension Map3DScene.Builder {
     }
 
     private static let towerMeshes = Map3DLocked<[Float: Map3DMesh]>([:])
+
+    /// Decision 1290: the landmarks that are an airport's own control
+    /// tower. The map's tower within ``towerLandmarkReach`` of one is not
+    /// drawn as decision 698's: Hong Kong's (OpenStreetMap's point 40 m
+    /// from the landmark's middle).
+    static let towerLandmarks: [Map3DLandmarkRegistration] = [Map3DHKAirport.controlTower]
+    static let towerLandmarkReach = 100.0
 }
 
 /// A value behind a lock, for a cache several scene builds share.

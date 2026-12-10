@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark hk-airport-north-satellite: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "hk-airport-north-satellite" : {
+      "hash" : "7f619f5785af482d",
+      "triangles" : 2428
+    },
+    "hk-airport-north-satellite-far" : {
+      "hash" : "d8c02288d7d45c44",
+      "triangles" : 656
+    }
+  }
+}
