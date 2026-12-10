@@ -44,6 +44,14 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // The Grand Hotel (decision 1162's later note): its entrance on the
         // ground, its back in Yuanshan's slope, which falls 13.1 m under it.
         "grandHotel",
+        // Decision 1274, Kansai's three on their slopes (`sink`), measured
+        // 2026-12-09: Osaka Castle's keep, whose stone base (17 m) takes
+        // the 2.9 m its terrace rises to the south-east, the keep itself
+        // 8 m clear of it; Kiyomizu's main hall, its stage on stilts out
+        // over the valley, its back 4.1 m into the hill to the north, the
+        // floor 8.7 m over that; Fushimi Inari's gate, its torii rows
+        // climbing the hill east, the ground 1.2 m up at their far end.
+        "kansai-osaka-castle-keep", "kansai-kiyomizu-dera", "kansai-fushimi-inari",
     ]).union(Map3DPlacementAuditLandmarksTests.stillSunk)
 
     /// The registered landmarks (no station) and how far the drawn ground

@@ -1,0 +1,87 @@
+{
+  "comment" : "Decision 782: the models of the registered train hankyu2300 (Map3DHankyu2300): FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
+  "lampCount" : 10,
+  "lamps" : "2a230247a7f12fe7",
+  "models" : {
+    "light-set-hankyu2300-car" : {
+      "hash" : "c791c53fd6dc6fd",
+      "triangles" : 72
+    },
+    "light-set-hankyu2300-centre" : {
+      "hash" : "c01bbe95f4685d1d",
+      "triangles" : 164
+    },
+    "light-set-hankyu2300-head" : {
+      "hash" : "c8240e9b98c52e0d",
+      "triangles" : 64
+    },
+    "light-set-hankyu2300-panto" : {
+      "hash" : "c791c53fd6dc6fd",
+      "triangles" : 72
+    },
+    "light-set-hankyu2300-tail" : {
+      "hash" : "f6b857d72415720d",
+      "triangles" : 64
+    },
+    "light-set-hankyu2300Far-car" : {
+      "hash" : "1792661bb7cf1fd",
+      "triangles" : 72
+    },
+    "light-set-hankyu2300Far-centre" : {
+      "hash" : "ebd644f00a3649ed",
+      "triangles" : 60
+    },
+    "light-set-hankyu2300Far-head" : {
+      "hash" : "f2da33db7c448af5",
+      "triangles" : 64
+    },
+    "light-set-hankyu2300Far-panto" : {
+      "hash" : "1792661bb7cf1fd",
+      "triangles" : 72
+    },
+    "light-set-hankyu2300Far-tail" : {
+      "hash" : "6c282b84d7c1e8f5",
+      "triangles" : 64
+    },
+    "set-hankyu2300-car" : {
+      "hash" : "cac6026f82aad405",
+      "triangles" : 2396
+    },
+    "set-hankyu2300-centre" : {
+      "hash" : "58c562f7331ab287",
+      "triangles" : 2884
+    },
+    "set-hankyu2300-head" : {
+      "hash" : "8699798ebe2ba228",
+      "triangles" : 3818
+    },
+    "set-hankyu2300-panto" : {
+      "hash" : "87e0464419e2986b",
+      "triangles" : 2764
+    },
+    "set-hankyu2300-tail" : {
+      "hash" : "9a2f42da4beea5b7",
+      "triangles" : 3818
+    },
+    "set-hankyu2300Far-car" : {
+      "hash" : "592852496e1f0709",
+      "triangles" : 996
+    },
+    "set-hankyu2300Far-centre" : {
+      "hash" : "6829d57ec853ab1",
+      "triangles" : 940
+    },
+    "set-hankyu2300Far-head" : {
+      "hash" : "90de0a8def0164ee",
+      "triangles" : 1536
+    },
+    "set-hankyu2300Far-panto" : {
+      "hash" : "150125bb0cb6a0fd",
+      "triangles" : 1140
+    },
+    "set-hankyu2300Far-tail" : {
+      "hash" : "ea6550f97ad7a407",
+      "triangles" : 1536
+    }
+  }
+}

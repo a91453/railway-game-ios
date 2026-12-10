@@ -1,6 +1,8 @@
 // SPLIT-HOTSPOTS-2 (REAL-TRAINS-PER-REGION): which of the game's train
 // sets Japan's real lines run (the Fukuoka City Subway, the Kyushu and
-// Nishi-Kyushu Shinkansen, the Relay Kamome and the Sanyo Shinkansen), split from Map3DRealTrains.swift's ``Map3DRealTrains/formation(system:id:name:)``
+// Nishi-Kyushu Shinkansen, the Relay Kamome and the Sanyo Shinkansen;
+// decision 1274: Kansai's JR Kyoto and Kobe Lines, Hankyu Kyoto Main Line
+// and Midosuji Line), split from Map3DRealTrains.swift's ``Map3DRealTrains/formation(system:id:name:)``
 // so that a pull request adding one place's trains changes only its file.
 
 extension Map3DRealTrains {
@@ -88,6 +90,18 @@ extension Map3DRealTrains {
             // Decision 1272: the game's straddle monorail (decision 930),
             // four cars as the real 1000 type's; no livery of its own yet.
             return Formation(key: Map3DGuidedMonorail.key, cars: 4)
+        case "jrwest":
+            // Decision 1274: the JR Kyoto and Kobe Lines' 223 series 2000,
+            // a W set's eight cars (the Special Rapid Service's); the
+            // Osaka Loop Line has no model of its own yet.
+            return id == "A" ? Formation(key: Map3DJRWest223.key, cars: Map3DJRWest223.cars) : nil
+        case "hankyu":
+            // Decision 1274: the Kyoto Main Line's 2300 series, eight cars
+            // with the PRiVACE fourth.
+            return id == "HK" ? Formation(key: Map3DHankyu2300.key, cars: Map3DHankyu2300.cars) : nil
+        case "osakametro":
+            // Decision 1274: the Midosuji Line's 30000 series, ten cars.
+            return id == "M" ? Formation(key: Map3DOsakaMetro30000.key, cars: Map3DOsakaMetro30000.cars) : nil
         default:
             return nil
         }

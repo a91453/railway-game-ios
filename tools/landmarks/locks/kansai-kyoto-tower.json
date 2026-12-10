@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark kansai-kyoto-tower: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "kansai-kyoto-tower" : {
+      "hash" : "66cc43411deee2c0",
+      "triangles" : 3016
+    },
+    "kansai-kyoto-tower-far" : {
+      "hash" : "607d6b96802f4e59",
+      "triangles" : 1392
+    }
+  }
+}

@@ -488,6 +488,8 @@ Sell · {0}	売却 · {0}
 Send {0} Here	{0}をここへ送る
 Sends	発送
 Sent {0} to {1}, {2} along the track.	{0}を{1}へ送りました（線路沿いに{2}）。
+Series 223-2000	223系2000番台
+Series 30000	30000系
 Series 700	700系
 Series 787	787系
 Series 800	800系

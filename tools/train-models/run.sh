@@ -36,10 +36,16 @@ else
   objects="${modules%/GamePresentation.swiftmodule}"; objects="${objects%/Modules}"
   coremodules="$(find .build/out/Intermediates.noindex -path '*/GameCore-t.build/Objects-normal/*/GameCore.swiftmodule' | head -1)"
   coreobjects="${coremodules%/GameCore.swiftmodule}"; coreobjects="${coreobjects%/Modules}"
-  extra="$(find "$objects/Modules" "$coreobjects/Modules" -name '*.o' 2>/dev/null || true)"
+  # Decision 1220 moved the encoded meshes to their own target,
+  # Map3DMeshData, which GamePresentation imports (decision 1274: the
+  # exporter did not link without it).
+  meshmodules="$(find .build/out/Intermediates.noindex -path '*/Map3DMeshData-t.build/Objects-normal/*/Map3DMeshData.swiftmodule' | head -1)"
+  meshobjects="${meshmodules%/Map3DMeshData.swiftmodule}"; meshobjects="${meshobjects%/Modules}"
+  extra="$(find "$objects/Modules" "$coreobjects/Modules" "$meshobjects/Modules" -name '*.o' 2>/dev/null || true)"
   # shellcheck disable=SC2086
   swiftc -swift-version 6 -warnings-as-errors -I "$objects" -I "$objects/Modules" -I "$coreobjects" -I "$coreobjects/Modules" \
-    tools/train-models/export.swift "$objects"/*.o "$coreobjects"/*.o $extra -o "$work/export"
+    -I "$meshobjects" -I "$meshobjects/Modules" \
+    tools/train-models/export.swift "$objects"/*.o "$coreobjects"/*.o "$meshobjects"/*.o $extra -o "$work/export"
   "$work/export" "$@"
   if [ -n "$assembly_spec" ]; then node tools/train-models/assemble.mjs "$out" "$assembly_spec"; fi
   exit
