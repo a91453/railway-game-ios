@@ -87,6 +87,20 @@ struct Map3DUniforms {
     float4 glint;
     float4x4 sunMatrix;
     float4 sunShadow;
+    // Decision 1285: what the weather has left on the surfaces
+    // (Map3DSurfaceWeather.rows): how wet they are (x), how much fresh snow
+    // lies on them (y), and how far the depth map is trusted as the rain's
+    // shelter (z: the map is then drawn from straight above, not from the
+    // sun, and sunShadow.x is 0).
+    float4 surface;
+    // Decision 1285: for a draw of trees (Map3DFoliage.rows), how far its
+    // top sways now, in metres (x), the sway's seconds (y), the model's
+    // height (z) and the share of it its crown starts at (w); all 0 for
+    // any other draw.
+    float4 foliage;
+    // Decision 1285: for a draw of trees, the season's leaf colour at a
+    // brightness of 1 (rgb) and how far the crown turns toward it (a).
+    float4 leafTint;
     // Decision 1083 (SMALLSF-NIGHT-GLOW): global RGB colour temperature
     // multiplier (xyz) and warm-amber ground glow intensity (w).
     float4 colourGrade;
@@ -245,12 +259,49 @@ static inline float3 map3dInstanceNormal(Map3DInstance inst, float3 n) {
     return float3(inst.c0) * n.x + float3(inst.c1) * n.y + float3(inst.c2) * n.z;
 }
 
+// Decision 1285: the trees in the wind, as Map3DFoliage holds the same
+// numbers: the sway's clock runs round every foliageClock seconds and each
+// motion a whole number of times in it (the sway, the gust over it, the
+// leaves' tremble), so nothing jumps when it starts again; how much of the
+// gust is laid over the sway and how large the tremble is beside it; the
+// level way the wind blows; and how the phase runs over the ground (turns
+// a metre), so a wood's trees lean one after another.
+constant float foliageClock = 60.0;
+constant float3 foliageTurns = {9.0, 17.0, 50.0};
+constant float foliageGust = 0.5;
+constant float foliageFlutter = 0.2;
+constant float2 foliageWind = {0.8, 0.6};
+constant float2 foliagePhaseRuns = {0.0137, 0.0091};
+
 vertex Map3DVertexOut map3dInstancedVertex(Map3DPackedVertexIn in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]],
                                            const device Map3DInstance *instances [[buffer(2)]],
                                            const device Map3DPaintSwap *paintLUT [[buffer(3)]],
                                            uint instance [[instance_id]]) {
     Map3DInstance car = instances[instance];
     float3 world = map3dInstancePoint(car, in.position);
+    // Decision 1285: a draw of trees (foliage.z, the model's height, is set
+    // for no other) sways in the wind, here in the vertex stage, so no
+    // mesh is rebuilt and nothing but the trees moves: the foot stays, the
+    // top leans most (the square of how far up), and the leaves tremble.
+    // Paused or with Reduce Motion the sway (foliage.x) eases to 0. `leaf`
+    // is how much of a leaf the corner is, for the season's tint below: the
+    // corners that take the instance's colour (alpha 0), or for a model
+    // whose leaves are its own colours, those in its crown.
+    float leaf = 0.0;
+    if (uniforms.foliage.z > 0.0) {
+        float up = saturate(in.position.z / uniforms.foliage.z);
+        leaf = in.color.a < 0.5 ? 1.0 : smoothstep(uniforms.foliage.w, uniforms.foliage.w + 0.25, up);
+        if (uniforms.foliage.x > 0.0) {
+            float3 stands = float3(car.c3);
+            float turn = 2.0 * M_PI_F / foliageClock;
+            float phase = fract(dot(stands.xz, foliagePhaseRuns)) * 2.0 * M_PI_F;
+            float t = uniforms.foliage.y * turn;
+            float lean = sin(t * foliageTurns.x + phase) + foliageGust * sin(t * foliageTurns.y + phase * 1.6);
+            float tremble = sin(t * foliageTurns.z + phase * 3.1 + in.position.x * 2.3 + in.position.y * 1.9) * up * foliageFlutter;
+            float reach = uniforms.foliage.x * length(float3(car.c0));
+            world.xz += (foliageWind * (lean * up * up) + float2(-foliageWind.y, foliageWind.x) * tremble) * reach;
+        }
+    }
     // Decision 1233 (nearTreeClearance): a tree right by the eye filled the
     // view with leaves. Here, in the vertex stage (no discard in the
     // fragment's, so the early depth test stays), it draws in to its foot
@@ -270,6 +321,15 @@ vertex Map3DVertexOut map3dInstancedVertex(Map3DPackedVertexIn in [[stage_in]], 
     Map3DVertexOut out;
     out.position = map3dClip(uniforms, world);
     float3 rgb = mix(stripe.rgb, in.color.rgb, in.color.a);
+    // Decision 1285: a tree's crown turned toward the season's colour at
+    // the leaf's own brightness (Map3DSeason.tintRow), so it is never
+    // brighter than it was; a pale leaf's (blossom) dimmed where the
+    // season's colour would pass what the screen shows.
+    if (uniforms.leafTint.a > 0.0 && leaf > 0.0) {
+        float3 turned = uniforms.leafTint.rgb * dot(rgb, float3(0.2126, 0.7152, 0.0722));
+        turned /= max(1.0, max(turned.r, max(turned.g, turned.b)));
+        rgb = mix(rgb, turned, uniforms.leafTint.a * leaf);
+    }
     out.normal = map3dInstanceNormal(car, normal);
     out.world = world;
     out.wrapped = map3dWrapped(uniforms, world);
@@ -440,6 +500,26 @@ static inline float map3dSunSeenImpl(float3 world, float3 normal, constant Map3D
 
 float map3dSunSeen(float3 world, float3 normal, constant Map3DUniforms &uniforms, depth2d<float> sunShadow) {
     return map3dSunSeenImpl(world, normal, uniforms, sunShadow, kEnableSunShadow, kShadowSingleTap);
+}
+
+// Decision 1285: how much of the rain or the snow reaches `world`, 0 (under
+// a roof, a canopy, a viaduct) to 1 (open to the sky). While it rains or
+// snows, and until the ground has dried, the sun's shadow map is drawn from
+// straight above instead (Map3DShelter): an overcast sky casts no hard
+// shadows, so the one map serves, and what stands over a place is what
+// keeps it dry. One compare, the sampler's own two-by-two, faded out at the
+// square's edge as the shadows are; `surface.z` is how far the map is
+// trusted (0 while it is the sun's, or none is drawn: everything open).
+static inline float map3dOpenSky(float3 world, constant Map3DUniforms &uniforms, depth2d<float> shelter, bool enableSunShadow) {
+    float trusted = uniforms.surface.z;
+    if (!enableSunShadow || trusted <= 0.0) { return 1.0; }
+    float4 at = uniforms.sunMatrix * float4(world, 1.0);
+    float edge = max(abs(at.x), abs(at.y));
+    if (edge >= 1.0 || at.z <= 0.0 || at.z >= 1.0) { return 1.0; }
+    constexpr sampler s(coord::normalized, filter::linear, address::clamp_to_edge, compare_func::less_equal);
+    float2 uv = float2(at.x * 0.5 + 0.5, 0.5 - at.y * 0.5);
+    float reached = shelter.sample_compare(s, uv, at.z - uniforms.sunShadow.w);
+    return mix(1.0, reached, trusted * (1.0 - smoothstep(0.85, 1.0, edge)));
 }
 
 // Decision 721: the night. As the city's lights come on (shade.y) the
@@ -681,6 +761,94 @@ static inline Map3DNightWindowSample map3dNightWindow(uint surface, float2 surfa
     return result;
 }
 
+// Decision 1285: a face under rain or fresh snow, as Map3DWetSurface holds
+// the same numbers. How much darker a wet smooth face and a wet porous one
+// are; how much deeper in colour a wet porous one; the share of the wet a
+// wall takes; the sheen's Fresnel head on and how much of a mirror a wet
+// smooth face is at the edge of sight; the share of the day's darkening
+// left after dark. Fresh snow's colour, and how much of it the open ground
+// and the roofs, a platform's paving, a road and the track's bed hold. A
+// rail's top (Map3DPalette.railTop), known by its colour.
+constant float2 wetDarkening = {0.34, 0.24};
+constant float wetSaturation = 0.12;
+constant float wetWall = 0.35;
+constant float2 wetSheen = {0.03, 0.55};
+constant float wetNight = 0.5;
+constant float3 snowColour = {0.929412, 0.949020, 0.972549};
+constant float4 snowHeld = {0.85, 0.6, 0.45, 0.25};
+constant float3 railTop = {0.788235, 0.807843, 0.831373};
+
+struct Map3DWeathered {
+    half3 base;
+    half4 mirrored;
+};
+
+// Decision 1285: `base` and what it mirrors as the weather leaves them
+// (`surface`: how wet, how much snow). Smooth faces (asphalt, a platform's
+// paving, concrete, roofs, sheet metal, a slab track's bed, a rail's top)
+// darken and, with `sheen`, mirror a little of the sky toward the edge of
+// sight; porous ones (ballast, grass, soil, a tree's crown) only darken and
+// deepen, with no sheen. Glass, water, lamps and trains (`lit`) are left as
+// they are. Nothing under a roof (map3dOpenSky), and less on a wall than on
+// what faces up. After dark what the night keeps lit (`kept`, decision 721:
+// the player's track bed) is not darkened at all, and the rest by half, so
+// the line is no harder to see in the rain than on a dry night. Snow lies
+// on what faces up, least on the track's bed and none on the rails.
+static inline Map3DWeathered map3dWeathered(half3 base, half4 mirrored, float layer, float lit, float kept, float3 normal, float3 world,
+                                            float3 toEye, constant Map3DUniforms &uniforms, depth2d<float> sunShadow,
+                                            bool enableSunShadow, bool sheen) {
+    Map3DWeathered weathered = { base, mirrored };
+    float wetness = uniforms.surface.x, snowCover = uniforms.surface.y;
+    if (wetness + snowCover <= 0.0 || lit > 0.5) { return weathered; }
+    float glossy = 0.0, held = snowHeld.x;
+    if (layer >= 0.0) {
+        uint surface = uint(layer + 0.5) % 64u;
+        if (surface == 1u || surface == 3u || surface == 4u || surface == 12u || surface == 22u || surface == 23u) { glossy = 1.0; }
+        held = surface == 2u ? snowHeld.w : (surface == 22u || surface == 23u) ? snowHeld.z : surface == 1u ? snowHeld.y : snowHeld.x;
+    } else if (layer < -10.5 && layer > -11.5) {
+        glossy = 1.0;
+        held = snowHeld.z;
+    } else if (layer < -19.5 && layer > -20.5) {
+        glossy = 1.0;
+        held = snowHeld.w;
+    } else if (layer < -7.5 && layer > -9.5) {
+        glossy = 1.0;
+    } else if (layer < -3.5 && layer > -4.5) {
+        held = snowHeld.z;
+    } else if (layer < -0.5 && layer > -1.5) {
+        float3 off = abs(float3(base) - railTop);
+        if (max(off.x, max(off.y, off.z)) < 0.012) {
+            // The rails are the line: as the night keeps its bed lit, wet
+            // rails are no darker after dark than dry ones.
+            glossy = 1.0;
+            held = 0.0;
+            kept = 1.0;
+        }
+    } else {
+        return weathered;
+    }
+    float reached = map3dOpenSky(world, uniforms, sunShadow, enableSunShadow);
+    if (reached <= 0.0) { return weathered; }
+    float night = map3dNightFall(uniforms.shade.y);
+    float3 colour = float3(base);
+    float wet = wetness * reached * smoothstep(-0.2, 0.0, normal.y) * mix(wetWall, 1.0, smoothstep(0.25, 0.8, normal.y));
+    if (wet > 0.0) {
+        float darkening = mix(wetDarkening.y, wetDarkening.x, glossy) * wet * (1.0 - kept * night) * mix(1.0, wetNight, night);
+        float grey = dot(colour, float3(0.2126, 0.7152, 0.0722));
+        colour = mix(float3(grey), colour, 1.0 + wetSaturation * wet * (1.0 - glossy)) * (1.0 - darkening);
+        if (sheen && glossy > 0.0 && normal.y > 0.5 && uniforms.mirror.x > 0.0) {
+            float away = 1.0 - max(dot(toEye, normal), 0.0);
+            float share = (wetSheen.x + (1.0 - wetSheen.x) * away * away * away * away * away) * wetSheen.y * wet * uniforms.mirror.x;
+            if (share > float(weathered.mirrored.a)) {
+                weathered.mirrored = half4(map3dSeen(reflect(-toEye, normal), uniforms), half(share));
+            }
+        }
+    }
+    float snow = snowCover * reached * held * smoothstep(0.35, 0.8, normal.y);
+    weathered.base = half3(mix(max(colour, float3(0.0)), snowColour, snow));
+    return weathered;
+}
+
 // FP16 (2026-12-03): the face's colour, its own light and what it mirrors
 // in half precision; where it is, the textures' coordinates, the hashes,
 // the sun's shadow and the glints' sharp lobes (pow up to 1400) in float.
@@ -908,6 +1076,13 @@ static inline half4 map3dShadeCore(Map3DVertexOut in, constant Map3DUniforms &un
         }
     }
     glow += base * stockLit * in.lit * map3dNightFall(lights);
+    // Decision 1285: the rain and the snow on it, after every light of its
+    // own was worked out from its dry colour (the track's, the lamps'
+    // pools: a wet road shows its lamps the more).
+    Map3DWeathered weathered = map3dWeathered(base, mirrored, in.layer, in.lit, kept, normal, in.world, toEye, uniforms, sunShadow,
+                                              enableSunShadow, enableReflections);
+    base = weathered.base;
+    mirrored = weathered.mirrored;
     return map3dLit(base, glow, mirrored, normal, in.world, sunSeen, uniforms, true, kept);
 }
 
@@ -1004,6 +1179,11 @@ half4 map3dFarShade(Map3DVertexOut in, constant Map3DUniforms &uniforms, texture
             }
         }
     }
+    // Decision 1285: wet or under snow as the city near by is, with no sheen.
+    Map3DWeathered weathered = map3dWeathered(base, mirrored, in.layer, 0.0, 0.0, normal, in.world, float3(0.0, 1.0, 0.0), uniforms, sunShadow,
+                                              kEnableSunShadow, false);
+    base = weathered.base;
+    mirrored = weathered.mirrored;
     return map3dLit(base, glow, mirrored, normal, in.world, sunSeen, uniforms, true, 0.0);
 }
 
@@ -1099,19 +1279,29 @@ fragment half4 map3dFarSeeThroughFragment(Map3DVertexOut in [[stage_in]], consta
 // Decision 357: the sun's shadow map, the city's depth seen from the sun
 // (Map3DSunShadow.Region.matrix), no colour: the chunks' meshes, and the
 // street furniture through its instances.
+// Decision 1285: whether the map is being drawn from straight above, as
+// the rain's shelter (Map3DShelter): its depth then runs straight down, so
+// the row of the matrix that makes the depth has nothing across x or z.
+// The sun's own way is never that (Map3DSunShadow.sunWay). A glass roof
+// casts no shadow but keeps the rain off, so glass is drawn into the
+// shelter and left out of the sun's map as before.
+static inline bool map3dLooksDown(float4x4 sun) {
+    return sun[0].z == 0.0 && sun[2].z == 0.0;
+}
+
 vertex float4 map3dSunDepthVertex(Map3DVertexIn in [[stage_in]], constant float4x4 &sun [[buffer(1)]]) {
-    if (map3dIsTransparentGlass(in.texture.z)) { return float4(2.0, 2.0, 2.0, 1.0); }
+    if (map3dIsTransparentGlass(in.texture.z) && !map3dLooksDown(sun)) { return float4(2.0, 2.0, 2.0, 1.0); }
     return sun * float4(in.position, 1.0);
 }
 
 vertex float4 map3dPackedSunDepthVertex(Map3DPackedVertexIn in [[stage_in]], constant float4x4 &sun [[buffer(1)]]) {
-    if (map3dIsTransparentGlass(float(in.layer))) { return float4(2.0, 2.0, 2.0, 1.0); }
+    if (map3dIsTransparentGlass(float(in.layer)) && !map3dLooksDown(sun)) { return float4(2.0, 2.0, 2.0, 1.0); }
     return sun * float4(in.position, 1.0);
 }
 
 vertex float4 map3dSunDepthInstancedVertex(Map3DPackedVertexIn in [[stage_in]], constant float4x4 &sun [[buffer(1)]],
                                            const device Map3DInstance *instances [[buffer(2)]], uint instance [[instance_id]]) {
-    if (map3dIsTransparentGlass(float(in.layer))) { return float4(2.0, 2.0, 2.0, 1.0); }
+    if (map3dIsTransparentGlass(float(in.layer)) && !map3dLooksDown(sun)) { return float4(2.0, 2.0, 2.0, 1.0); }
     return sun * float4(map3dInstancePoint(instances[instance], in.position), 1.0);
 }
 
@@ -1633,6 +1823,8 @@ fragment half4 map3dSignGlowFragment(Map3DSignGlowOut in [[stage_in]]) {
 // corner 2). Laid out as Map3DRain.uniforms writes it: the screen's width
 // and height in points, the seconds and the slant; the streaks' colour and
 // opacity; the lightning's; half the line width in points and the count.
+// Decision 1285: it also reads the frame's uniforms, the camera's rows and
+// the shelter map (below), so a streak stays out from under a roof.
 struct Map3DRainUniforms {
     float4 screen;
     float4 colour;
@@ -1645,12 +1837,33 @@ struct Map3DRainOut {
     half4 colour;
 };
 
+// Decision 1285: the camera, as Map3DRain.cameraRows writes it (the sky's
+// first four rows): the way it looks, its right and its up, one metre long
+// each; half the view's width and height at one metre and how far the
+// picture is moved aside.
+struct Map3DRainCamera {
+    float4 look;
+    float4 side;
+    float4 up;
+    float4 lens;
+};
+
+// Decision 1285: how far from the eye a streak is taken to fall, the
+// nearest and the farthest, in metres, and the two numbers its seed's start
+// is hashed with for where between them (Map3DRain.reach).
+constant float2 rainReach = {1.5, 12.0};
+constant float2 rainReachHash = {7.31, 3.17};
+
 vertex Map3DRainOut map3dRainVertex(uint corner [[vertex_id]], uint instance [[instance_id]],
-                                    const device float4 *seeds [[buffer(2)]], constant Map3DRainUniforms &rain [[buffer(3)]]) {
+                                    constant Map3DUniforms &uniforms [[buffer(1)]],
+                                    const device float4 *seeds [[buffer(2)]], constant Map3DRainUniforms &rain [[buffer(3)]],
+                                    constant Map3DRainCamera &camera [[buffer(4)]], depth2d<float> sunShadow [[texture(1)]]) {
     Map3DRainOut out;
     if (instance >= uint(rain.line.y)) {
         float2 c = float2(corner == 1 ? 3.0 : -1.0, corner >= 2 ? 3.0 : -1.0);
-        out.position = float4(c, 0.0, 1.0);
+        // Decision 1285: nearest of all (the streaks are now tested against
+        // the scene's depth, and the flash lies over everything).
+        out.position = float4(c, 1.0, 1.0);
         out.colour = half4(rain.flash);
         return out;
     }
@@ -1662,8 +1875,30 @@ vertex Map3DRainOut map3dRainVertex(uint corner [[vertex_id]], uint instance [[i
     float2 along = float2(slant, 1.0) * seed.z;
     float2 side = normalize(float2(1.0, -slant)) * rain.line.x;
     float2 p = head + (corner >= 2 ? along : float2(0.0)) + ((corner & 1) != 0 ? side : -side);
-    out.position = float4(p.x / size.x * 2.0 - 1.0, 1.0 - p.y / size.y * 2.0, 0.0, 1.0);
+    // Decision 1285: the streaks are a curtain over the screen, but each is
+    // taken to fall at a place of its own in the scene, a few metres from
+    // the eye along the line of sight through its head. It is drawn at that
+    // place's depth and tested against the scene's, so none shows over a
+    // wall nearer than it; and it is left out when that place is under a
+    // roof (the shelter map: something stands over it), so no rain falls
+    // under a platform's canopy or a viaduct. From high over the map every
+    // place is in the open air and the rain is as it was.
+    float2 screen = float2(head.x / size.x * 2.0 - 1.0, 1.0 - head.y / size.y * 2.0) - camera.lens.zw;
+    float3 way = normalize(camera.look.xyz + camera.side.xyz * (screen.x * camera.lens.x) + camera.up.xyz * (screen.y * camera.lens.y));
+    float3 place = uniforms.eye.xyz + way * (rainReach.x * pow(rainReach.y / rainReach.x, fract(dot(seed.xy, rainReachHash))));
+    float4 clip = map3dClip(uniforms, place);
+    float depth = clamp(clip.z / max(clip.w, 1e-6), 0.0, 1.0);
+    out.position = float4(p.x / size.x * 2.0 - 1.0, 1.0 - p.y / size.y * 2.0, depth, 1.0);
     out.colour = half4(rain.colour);
+    if (uniforms.surface.z > 0.5) {
+        float4 at = uniforms.sunMatrix * float4(place, 1.0);
+        if (max(abs(at.x), abs(at.y)) < 1.0 && at.z > 0.0 && at.z < 1.0) {
+            constexpr sampler s(coord::normalized, filter::nearest, address::clamp_to_edge);
+            float2 uv = float2(at.x * 0.5 + 0.5, 0.5 - at.y * 0.5);
+            // Every corner at one point past the far plane: nothing drawn.
+            if (sunShadow.sample(s, uv, level(0)) < at.z - uniforms.sunShadow.w) { out.position = float4(0.0, 0.0, -1.0, 1.0); }
+        }
+    }
     return out;
 }
 

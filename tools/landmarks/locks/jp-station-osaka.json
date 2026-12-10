@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark jp-station-osaka: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "jp-station-osaka" : {
+      "hash" : "205a67f86330f1f1",
+      "triangles" : 5980
+    },
+    "jp-station-osaka-far" : {
+      "hash" : "c1db0b8d8bc0ee0c",
+      "triangles" : 2840
+    }
+  }
+}

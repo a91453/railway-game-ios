@@ -240,6 +240,7 @@ That turns too sharply: from the track it continues, new track may turn at most 
 That way of sending trains out does not work on this line.	その発車方式はこの路線では使えません。
 That would stand on another building.	ほかの建物と重なります。
 The 2D and 3D maps now show the nearest station, street or place name under the camera focus.	2D・3Dマップで視点を動かすと、中央付近の最寄り駅・通り・地名が画面隅に表示されます。
+The 3D buildings of Osaka, Shin-Osaka, Kyoto and Hankyu’s Osaka-umeda Stations.	大阪駅、新大阪駅、京都駅、阪急大阪梅田駅の3D駅舎。
 The 3D city did not load: 	3D都市を読み込めませんでした：
 The 3D city loads from the game's website: connect to the internet and try again.	3D都市はゲームのウェブサイトから読み込みます：インターネットに接続して再試行してください。
 The 3D map now shows subtle directional place labels along the screen edges as you rotate the camera, alongside one-tap compass reset to north.	3Dマップを回転すると画面端に各方面の地名案内が淡く表示され、コンパスからワンタップで真北へ戻せます。

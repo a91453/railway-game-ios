@@ -232,7 +232,7 @@ public enum DataSourceCredits {
         case .hongKong: hongKongSection(in: language)
         case .rovaniemi: rovaniemiSection(in: language)
         case .fukuoka: fukuokaSection(in: language)
-        case .kansai: kansaiSection(in: language)
+        case .kansai: kansaiSectionWithStations(in: language)
         }
     }
 

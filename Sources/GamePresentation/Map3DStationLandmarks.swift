@@ -42,6 +42,11 @@ extension Map3DScene.Builder {
     /// metres from the real one (Duoliang's 3.6 m).
     static let stationShift: Float = 6
     static let stationShiftStep: Float = 0.5
+    /// Decision 1284: the least share of its own rails' height
+    /// (``Map3DStationLandmark/railHeight``) over its ground the drawn
+    /// rails under a station landmark must have for it to stand on them;
+    /// lower ones are another storey's.
+    static let stationRailsShare: Float = 0.5
 
     /// Where a station landmark stands: its middle on its ground, its
     /// ground, its rails and the drawn ones over that, the room it is cut
@@ -52,6 +57,10 @@ extension Map3DScene.Builder {
         let ground: Float
         let plinths: [(ring: [LandmarkMesh.P2], top: Float, bottom: Float, colour: UInt32)]
         let rails: (model: Float, drawn: Float)?
+        /// Decision 1284: how high over its foot it keeps its own heights
+        /// while its rails are put on the drawn ones
+        /// (``Map3DStationLandmark/keepsBelow``).
+        var keeps: Float = 0
         let room: Map3DTrainRoom
         let intrusion: Float
         let share: Float
@@ -64,20 +73,23 @@ extension Map3DScene.Builder {
             room.carved(stood(model))
         }
 
-        /// `model` stood here, not cut.
+        /// `model` stood here, not cut: what is under its rails stretched
+        /// (or, decision 1284, squeezed) onto the drawn ones from
+        /// ``keeps`` up, what is over them raised (or lowered) as much.
         func stood(_ model: LandmarkMesh) -> Map3DMesh {
             var model = model
             for plinth in plinths {
                 model.addPlinth(plinth.ring, top: plinth.top, bottom: plinth.bottom, colour: plinth.colour)
             }
             let mesh = model.placed(origin: centre, ground: ground, rotation: 0)
-            guard let rails, rails.drawn > rails.model else { return mesh }
-            let ground = ground
+            guard let rails, rails.drawn != rails.model else { return mesh }
+            let ground = ground, keeps = min(keeps, rails.model / 2)
+            let scale = (rails.drawn - keeps) / (rails.model - keeps)
             return Map3DMesh(vertices: mesh.vertices.map { vertex in
                 var vertex = vertex
                 let up = vertex.y - ground
-                if up > 0 {
-                    vertex.y = ground + (up < rails.model ? up * rails.drawn / rails.model : up + rails.drawn - rails.model)
+                if up > keeps {
+                    vertex.y = ground + (up < rails.model ? keeps + (up - keeps) * scale : up + rails.drawn - rails.model)
                 }
                 return vertex
             }, indices: mesh.indices)
@@ -230,11 +242,16 @@ extension Map3DScene.Builder {
             }
             var ground = max(found, landmark.baseHeight) - landmark.sink
             var rails: (model: Float, drawn: Float)?
+            // Decision 1284: rails under half its own height over its
+            // ground are a lower storey's (JR's on the ground under Kyoto's
+            // Shinkansen), not the ones it was built round, and leave it on
+            // the ground; and where the drawn rails are lower than its own
+            // it is squeezed down onto them rather than set into the ground
+            // (decision 1162's half metre; Hakata's 12.3 m over the
+            // viaduct's 10 m had stood 2.3 m deep).
             if let model = landmark.station?.railHeight, let height = room.railHeight(near: centre, within: max(half.x, half.y)) {
-                if height - ground > model {
+                if height - ground >= model * Self.stationRailsShare {
                     rails = (model, height - ground)
-                } else {
-                    ground = height - model
                 }
             } else if let beam, let height = Self.guideway(beam, at: centre, lines: guidewayLines)?.height {
                 // Decision 1272: with no rails under it, its guideway on
@@ -245,11 +262,12 @@ extension Map3DScene.Builder {
                     ground = height - beam.line
                 }
             }
-            let stood = StationLandmarkPlace(centre: centre, ground: ground, plinths: plinths, rails: rails, room: room, intrusion: 0, share: 0,
-                                             plan: LandmarkPlan(far.placed(origin: centre, ground: ground, rotation: 0)))
+            let keeps = landmark.station?.keepsBelow ?? 0
+            let stood = StationLandmarkPlace(centre: centre, ground: ground, plinths: plinths, rails: rails, keeps: keeps, room: room,
+                                             intrusion: 0, share: 0, plan: LandmarkPlan(far.placed(origin: centre, ground: ground, rotation: 0)))
             let mesh = stood.stood(near)
             let intrusion = room.intrusion(of: mesh)
-            return StationLandmarkPlace(centre: centre, ground: ground, plinths: plinths, rails: rails, room: room, intrusion: intrusion,
+            return StationLandmarkPlace(centre: centre, ground: ground, plinths: plinths, rails: rails, keeps: keeps, room: room, intrusion: intrusion,
                                         share: intrusion / max(Map3DTrainRoom.area(of: mesh), 1), plan: stood.plan)
         }
         var made = placed(at: real)
@@ -300,7 +318,10 @@ extension Map3DScene.Builder {
                 && place.y > region.minY - margin && place.y < region.maxY + margin else { return nil }
             let placed = stationLandmarkPlace(landmark, snapshot: snapshot, frame: frame)
             guard placed.stands else { return nil }
-            return (placed, station.suppressesPlatforms)
+            // Decision 1284: one built round rails but standing on the
+            // ground (the drawn rails under it another storey's, or none)
+            // has no platforms of its own where the game's stop: theirs stay.
+            return (placed, station.railHeight != nil && placed.rails == nil ? .none : station.suppressesPlatforms)
         }
         guard !stood.isEmpty else { return [:] }
         var covered: [StationID: Map3DStationLandmark.PlatformSuppression] = [:]
