@@ -312,10 +312,12 @@ extension RealBranchLine {
 extension RealLineLaying {
     /// The same laying on `world`.
     func on(_ world: GameWorld) -> RealLineLaying {
-        RealLineLaying(
+        var laying = RealLineLaying(
             world: world, railways: railways, traces: traces, language: language, population: population, places: places, water: water,
             coverage: coverage, heights: heights
         )
+        laying.sharesCorridors = sharesCorridors
+        return laying
     }
 
     /// Lays out and prices `bundle` (decision 862): its lines one after
@@ -330,7 +332,15 @@ extension RealLineLaying {
         }
         let landProblem = GameSession.landProblem(in: language)
         var built = world.pricingCopy()
-        var left = bundle.lines
+        // SHARED-CORRIDOR-AEL-WIRING (decision 1281): a line that runs on
+        // the track of another of the bundle is laid after it, onto its
+        // track (the Airport Express after the Tung Chung Line), where
+        // lines are laid so (``RealLineLaying/corridorPlan``).
+        let ids = Set(bundle.lines.map(\.id))
+        func runsOnAnother(_ line: RealBranchLine) -> Bool {
+            sharesCorridors && built.blockSections && SharedCorridorSpec.declared(of: line.id).contains { ids.contains($0.host) }
+        }
+        var left = bundle.lines.filter { !runsOnAnother($0) } + bundle.lines.filter(runsOnAnother)
         var offers: [RealLineOffer] = []
         while !left.isEmpty {
             let laying = on(built)
