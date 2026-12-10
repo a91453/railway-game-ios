@@ -30,6 +30,26 @@ extension DataSourceCredits {
                         DataSourceCredit.Link(title: language.text("GSI terms of use", "國土地理院使用條款"), url: "https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html"),
                     ]
                 ),
+                // Decision 1280: the levels Kansai's streets keep across all
+                // six prefectures (`<part>/road_levels.dat`), sampled from
+                // GSI 1 m / 5 m / 10 m elevation tiles along OpenStreetMap's
+                // ground streets.
+                DataSourceCredit(
+                    id: "kansaiStreetLevels",
+                    title: language.text("Kansai’s street levels", "京阪神的街道高度"),
+                    detail: language.text(
+                        "On Kansai’s 3D map, how the roads rise and fall along the hills.",
+                        "京阪神的 3D 地圖上，道路沿山坡的起伏。"
+                    ),
+                    notice: language.text(
+                        "Made by processing the Geospatial Information Authority of Japan’s elevation tiles (国土地理院の標高タイルを加工して作成) along streets from © OpenStreetMap contributors, under the Open Database License (ODbL) 1.0; smoothed along each street.",
+                        "国土地理院の標高タイルを加工して作成（以日本國土地理院的標高圖磚沿 © OpenStreetMap 貢獻者〔依 ODbL 1.0 授權〕的道路中心線加工製作並平滑）。"
+                    ),
+                    links: [
+                        DataSourceCredit.Link(title: language.text("GSI terms of use", "國土地理院使用條款"), url: "https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html"),
+                        openStreetMapCopyright(in: language),
+                    ]
+                ),
                 // Decision 1276: Kansai six-prefecture municipalities, wards and
                 // settlements (`MapPacks/kansai/place_names.json`).
                 DataSourceCredit(

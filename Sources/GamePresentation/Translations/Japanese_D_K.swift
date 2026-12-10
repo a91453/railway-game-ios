@@ -752,6 +752,7 @@ Kansai has its own trains, six landmarks such as Osaka Castle and Kiyomizu-dera,
 Kansai place names	京阪神の地名
 Kansai’s Railways	関西の鉄道
 Kansai’s station buildings	京阪神の駅舎
+Kansai’s street levels	京阪神の道路の高さ
 Kaohsiung Metro	高雄MRT
 Kaohsiung Metro entries and exits	高雄MRTの駅別入場・出場
 Kaohsiung light rail CAF / Citadis	高雄ライトレール CAF／Citadis

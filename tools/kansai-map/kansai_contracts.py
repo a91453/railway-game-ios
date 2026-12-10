@@ -767,8 +767,9 @@ def check_patterns(lines, staged=STAGED):
 PACK = os.path.join(REPO, "RailwayGameApp", "Resources", "MapPacks", "kansai")
 
 
-# The ground's files `build_kansai_ground.py` does not make yet.
-LATER_GROUND = {"road_levels.dat"}
+# Decision 1280: every ground file — including all six packs' `road_levels.dat`
+# — is now bundled and required whenever the ground is present.
+LATER_GROUND: set[str] = set()
 
 
 # Decision 1262: the lines the pack sells (the ones `metro_runs.json`
