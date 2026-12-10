@@ -171,6 +171,52 @@ int32_t rg_world_line_add_train(void *world, int32_t line_index, int64_t *out_co
 int32_t rg_world_line_remove_train(void *world, int32_t line_index, int64_t *out_refund_cents);
 int32_t rg_world_line_set_headway(void *world, int32_t line_index, int32_t headway_minutes);
 
+// Decision 1283 (Android Phase 5A bridge): a paused line's earlier service
+// saved beside the save, and read-only questions for a camera that follows
+// a train and for the world's region.
+#define RG_SUSPENDED_UNREADABLE (-1)
+#define RG_SUSPENDED_OTHER_SAVE (-2)
+#define RG_TRAIN_FOLLOW_STRIDE 16
+#define RG_REGION_INFO_STRIDE 9
+#define RG_REGION_PORTAL_STRIDE 8
+
+// The paused lines' file (JSON) of the world as rg_world_save would save it
+// now; call right after rg_world_save. Pass out == NULL first for its length.
+int64_t rg_world_suspended_export(void *world, uint8_t *out, int64_t capacity);
+// Reads a paused lines' file into a world from rg_world_load: how many lines
+// it holds now, RG_SUSPENDED_UNREADABLE or RG_SUSPENDED_OTHER_SAVE (the
+// world is left as it was).
+int32_t rg_world_suspended_import(void *world, const uint8_t *json, int64_t length);
+int32_t rg_world_suspended_count(void *world);
+// 1 when the line keeps an earlier service it resumes to, else 0.
+int32_t rg_world_line_suspended(void *world, int32_t line_index);
+
+// Writes at most `count` of RG_TRAIN_FOLLOW_STRIDE doubles for train
+// `train_id`: id, x, y, z (scene metres), yaw radians, bearing degrees,
+// speed km/h, state, line index, current station index, next station index,
+// next arrival (game seconds), lateness seconds, cars, car pitch metres,
+// waiting. Gives how many it wrote; 0 for no such placed train.
+int32_t rg_world_train_follow(void *world, int64_t train_id, double *out, int32_t count);
+
+// The world's region: known, Japan, open, bounds width and height (world
+// units), anchor latitude and longitude (1e-7 degrees), portal count,
+// neighbour count; its id ("taiwan", "jp-kansai"; empty for none) into
+// `id_out`. Gives how many numbers it wrote.
+int32_t rg_world_region(void *world, int64_t *out, int32_t count, char *id_out, int32_t id_capacity);
+// Border portal `index` of the world's region: latitude, longitude, scene x,
+// scene z, heading leaving (degrees), handover km/h, in a tunnel, on the
+// map; its id and the region it leads to. Gives how many doubles it wrote.
+int32_t rg_world_region_portal(
+    void *world,
+    int32_t index,
+    double *out,
+    int32_t count,
+    char *id_out,
+    int32_t id_capacity,
+    char *to_region_out,
+    int32_t to_region_capacity
+);
+
 #ifdef __cplusplus
 }
 #endif

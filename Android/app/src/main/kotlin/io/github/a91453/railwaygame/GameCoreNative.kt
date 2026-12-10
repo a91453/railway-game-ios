@@ -151,4 +151,55 @@ object GameCoreNative {
 
     /** Sets target headway in minutes (`2..60`) on a headway-based line. Returns status code. */
     @JvmStatic external fun lineSetHeadway(world: Long, lineIndex: Int, headwayMinutes: Int): Int
+
+    // Decision 1283 (Android Phase 5A bridge).
+
+    /** [suspendedImport]: the file is not a paused lines' file, or holds a value GameCore refuses. */
+    const val SUSPENDED_UNREADABLE = -1
+    /** [suspendedImport]: the file was written beside another save. */
+    const val SUSPENDED_OTHER_SAVE = -2
+    /** How many doubles [trainFollow] writes: `RG_TRAIN_FOLLOW_STRIDE`. */
+    const val TRAIN_FOLLOW_STRIDE = 16
+    /** How many longs [region] writes: `RG_REGION_INFO_STRIDE`. */
+    const val REGION_INFO_STRIDE = 9
+    /** How many doubles [regionPortal] writes: `RG_REGION_PORTAL_STRIDE`. */
+    const val REGION_PORTAL_STRIDE = 8
+
+    /**
+     * The paused lines' file (JSON) of the world as [saveWorld] saves it now: call it
+     * right after [saveWorld], before the world changes, and keep it beside that save.
+     */
+    @JvmStatic external fun suspendedExport(world: Long): ByteArray?
+
+    /**
+     * Reads a paused lines' file into a world just read with [load] from the save it
+     * lay beside. How many paused lines it holds now, or [SUSPENDED_UNREADABLE] /
+     * [SUSPENDED_OTHER_SAVE], when the world is left as it was.
+     */
+    @JvmStatic external fun suspendedImport(world: Long, sidecar: ByteArray): Int
+
+    /** How many paused lines keep the service they resume to. */
+    @JvmStatic external fun suspendedCount(world: Long): Int
+
+    /** Whether the line at [lineIndex] is paused and keeps the service it resumes to. */
+    @JvmStatic external fun lineSuspended(world: Long, lineIndex: Int): Boolean
+
+    /**
+     * Writes [TRAIN_FOLLOW_STRIDE] doubles of train [trainId] for a following camera
+     * into [out] ([TrainFollowState.fromFields] reads them); 0 for no such placed train.
+     */
+    @JvmStatic external fun trainFollow(world: Long, trainId: Long, out: DoubleArray): Int
+
+    /**
+     * Writes [REGION_INFO_STRIDE] longs of the world's region into [out] and gives its
+     * id in UTF-8 (empty for none); `null` without a world ([WorldRegionInfo.from]).
+     */
+    @JvmStatic external fun region(world: Long, out: LongArray): ByteArray?
+
+    /**
+     * Writes [REGION_PORTAL_STRIDE] doubles of border portal [index] of the world's
+     * region into [out] and gives `"id\u0000toRegion"` in UTF-8; `null` for none
+     * ([RegionPortalInfo.from]).
+     */
+    @JvmStatic external fun regionPortal(world: Long, index: Int, out: DoubleArray): ByteArray?
 }
