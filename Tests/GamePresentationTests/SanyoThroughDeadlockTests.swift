@@ -129,15 +129,12 @@ final class SanyoThroughDeadlockTests: XCTestCase {
 
     /// `TIMETABLE_CHECKUP=1` (some 25 minutes of debug GamePresentation):
     /// the same game to the end of its second day of trains (the day it
-    /// was bought, then days 1 and 2). The day it was bought and day 1
-    /// have no minute with a train marked stuck or a deadlock. Day 2 has
-    /// one, at 12:20, which is not this decision's: the through train into
-    /// Kagoshima-Chuo meets the Kyushu Shinkansen's spare set standing at
-    /// its platform, which leaves for Sendai's sidings the minute after
-    /// (decision 1242 found it in the game bought at 00:00, on the second
-    /// day as here; to be mended with that decision's other dispatch
-    /// debts, and this budget then lowered to none). No train is marked
-    /// stuck but in that deadlock, asking the held departures and the
+    /// was bought, then days 1 and 2): no minute with a train marked stuck
+    /// or a deadlock on any of them. Decision 1279: day 2's minute at 12:20
+    /// (the through train into Kagoshima-Chuo behind the Kyushu
+    /// Shinkansen's train ending its run at the same platform, decision
+    /// 1242) is gone, the through trains taking the other three platforms
+    /// there first. Asking the held departures and the
     /// waits together is asking each by itself every minute, and the first
     /// two through runs out of Kokura left on day 2.
     func testTheFirstTwoDaysOfLinesBoughtForTomorrow() throws {
@@ -149,15 +146,11 @@ final class SanyoThroughDeadlockTests: XCTestCase {
             + "(first \(seen.firstStuck ?? "none"); \(seen.stuckWithoutDeadlock) in no deadlock), deadlocks \(seen.deadlocks), "
             + "shared differs \(seen.sharedDiffers.count)\n"
         FileHandle.standardError.write(Data(text.utf8))
-        for day in [Int64(0), 1] {
+        for day in [Int64(0), 1, 2] {
             XCTAssertEqual(seen.stuckMinutes[day] ?? 0, 0, "day \(day): marked stuck first at \(seen.firstStuck ?? "")")
             XCTAssertEqual(seen.deadlockMinutes[day] ?? 0, 0, "day \(day): deadlocked at \(seen.deadlocks)")
         }
         XCTAssertEqual(seen.stuckWithoutDeadlock, 0, "marked stuck in no deadlock, first at \(seen.firstStuck ?? "")")
-        XCTAssertLessThanOrEqual(seen.deadlockMinutes[2] ?? 0, 1, "day 2: deadlocked at \(seen.deadlocks); main has the minute at 12:20 (decision 1242)")
-        if seen.deadlockMinutes[2] == nil {
-            FileHandle.standardError.write(Data("  better than main: day 2 has no deadlock; make its budget 0 (decision 1270)\n".utf8))
-        }
         XCTAssertEqual(seen.sharedDiffers, [], "held departures and waits asked together differ from each asked by itself")
         let world = session.world
         let through = try XCTUnwrap(world.acquisition(of: ShinkansenThroughRuns.realLineID)?.line.flatMap { world.line(id: $0) })
