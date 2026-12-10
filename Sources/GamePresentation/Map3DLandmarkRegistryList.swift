@@ -213,5 +213,10 @@ extension Map3DLandmarkRegistry {
         Map3DKyotoKiyomizuDera.registration,
         Map3DKyotoFushimiInari.registration,
         Map3DKobePortTower.registration,
+        // Decision 1284: Kansai's four hero stations.
+        Map3DOsakaStation.registration,
+        Map3DShinOsakaStation.registration,
+        Map3DKyotoStation.registration,
+        Map3DHankyuOsakaUmedaStation.registration,
     ]
 }

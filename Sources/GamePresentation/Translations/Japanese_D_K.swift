@@ -751,6 +751,7 @@ Kansai has its own scenic spots for the 3D tour and its own exploration missions
 Kansai has its own trains, six landmarks such as Osaka Castle and Kiyomizu-dera, and cab announcements for all 99 stations in Japanese and English.	京阪神には専用の車両と、大阪城や清水寺など6つのランドマークがあり、全99駅で日英の車内放送が流れます。
 Kansai place names	京阪神の地名
 Kansai’s Railways	関西の鉄道
+Kansai’s station buildings	京阪神の駅舎
 Kaohsiung Metro	高雄MRT
 Kaohsiung Metro entries and exits	高雄MRTの駅別入場・出場
 Kaohsiung light rail CAF / Citadis	高雄ライトレール CAF／Citadis

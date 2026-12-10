@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark jp-station-hankyu-osaka-umeda: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "jp-station-hankyu-osaka-umeda" : {
+      "hash" : "d9ed236f11da2fc8",
+      "triangles" : 5868
+    },
+    "jp-station-hankyu-osaka-umeda-far" : {
+      "hash" : "8a01f3495b0a0e7c",
+      "triangles" : 1392
+    }
+  }
+}
