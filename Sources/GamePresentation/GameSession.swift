@@ -1177,6 +1177,18 @@ public final class GameSession {
     /// has read, and those blocks: never saved, read again after a load.
     @ObservationIgnored var highways: (blocks: Set<LandBlock>, cells: Set<CellPosition>) = ([], [])
 
+    /// SHARED-CORRIDOR-AEL-WIRING (decision 1281): whether a line that
+    /// runs on another line's track between stations (Hong Kong's
+    /// Airport Express on the Tung Chung Line's) is laid onto that
+    /// track when it is bought with that line the company's. Off: with
+    /// the two lines' tracks joined, a Tung Chung Line train sent empty
+    /// out of its depot to Hong Kong went up the Airport Express's track
+    /// to that line's platform there (an empty run stops at any free
+    /// platform of its station), and 82 of the line's runs a day were
+    /// late, against 1. It waits for the rule that keeps an empty run
+    /// to its own line's platforms; the tests lay it with this on.
+    @ObservationIgnored var sharesCorridors = false
+
     /// Taiwan's real railways (stations and lines) for real-world maps.
     /// Handed to each session by the launcher; never saved. Once they are
     /// there, a station name still as first suggested is suggested again

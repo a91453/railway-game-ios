@@ -1165,6 +1165,17 @@ public struct RealLineAcquisition: Hashable, Sendable, Codable {
         /// TATENO-ZIGZAG (decision 1161): its folds, in order; `nil` for
         /// none (and in the logs of before).
         public var folds: [Fold]? = nil
+        /// SHARED-CORRIDOR-AEL-WIRING (decision 1281): a stretch of it
+        /// that is not built, the line's trains running there on another
+        /// line's track: no edge from node `from` on to node `to`, and
+        /// none of the nodes between them.
+        public struct Gap: Hashable, Sendable, Codable {
+            public let from: Int
+            public let to: Int
+        }
+        /// SHARED-CORRIDOR-AEL-WIRING (decision 1281): its gaps, in
+        /// order; `nil` for none (and in the logs of before).
+        public var gaps: [Gap]? = nil
     }
 
     /// SHALUN-ONE-ISLAND: a line whose trains run on the track of the
@@ -1781,10 +1792,12 @@ extension GameSession {
     /// What laying out and pricing a real line reads of the session, taken
     /// as it is now (decision 497).
     var realLineLaying: RealLineLaying {
-        RealLineLaying(
+        var laying = RealLineLaying(
             world: world, railways: railways, traces: realRailwayTraces, language: language, population: population, places: places,
             water: water, coverage: coverage, heights: heights
         )
+        laying.sharesCorridors = sharesCorridors
+        return laying
     }
 
     /// ``RealLineLaying/offer(for:)`` on the world as it is now, on the
@@ -1835,6 +1848,13 @@ struct RealLineLaying: Sendable {
     /// them (``RealRailways/platformEnds``), not round the station's
     /// point; a line refused so is laid round the points as before.
     var alignsPlatforms = true
+    /// SHARED-CORRIDOR-AEL-WIRING (decision 1281): whether a line that
+    /// runs on another line's track between stations is laid onto that
+    /// track where that line is the company's
+    /// (``corridorPlan(for:runs:path:spans:busy:second:ramp:railways:frame:traces:)``);
+    /// a line refused so is laid on a way of its own as before. Off but
+    /// where the session has it on (``GameSession/sharesCorridors``).
+    var sharesCorridors = false
 
     static func realPoint(of name: String, system: String, railways: RealRailways, frame: RealWorldFrame) -> WorldVector? {
         railways.stations.first { $0.id == "\(system)|\(name)" }.map {
@@ -1888,10 +1908,11 @@ extension RealLineLaying {
             } catch {
                 return (refusal(error), nil)
             }
-            let laying = RealLineLaying(
+            var laying = RealLineLaying(
                 world: cleared, railways: railways, traces: traces, language: language, population: population, places: places, water: water,
                 coverage: coverage, heights: heights
             )
+            laying.sharesCorridors = sharesCorridors
             let again = laying.laidOffer(for: line)
             // LIUJIA-REBUY (decision 528, later): still refused, the line
             // is laid where it stood, on its real way, no station moved
@@ -1967,6 +1988,20 @@ extension RealLineLaying {
     /// With `whereItStood`, on its real way, no station moved beside the
     /// company's track (decision 528, later).
     private func laidOffer(for line: RealBranchLine, whereItStood: Bool = false) -> (offer: RealLineOffer, laid: RealLineAcquisition?) {
+        let laid = laidOfferOnItsWay(for: line, whereItStood: whereItStood)
+        // SHARED-CORRIDOR-AEL-WIRING (decision 1281): refused onto the
+        // track of the line it runs on (that line's track taken where a
+        // junction would cut it, a train of its on the way), laid on a
+        // way of its own as before.
+        guard laid.offer.acquisition == nil, sharesCorridors, !landCheckOnly,
+              SharedCorridorSpec.declared(of: line.id).contains(where: { world.acquisition(of: $0.host) != nil }) else { return laid }
+        var plain = self
+        plain.sharesCorridors = false
+        let again = plain.laidOfferOnItsWay(for: line, whereItStood: whereItStood)
+        return again.offer.acquisition == nil ? laid : again
+    }
+
+    private func laidOfferOnItsWay(for line: RealBranchLine, whereItStood: Bool) -> (offer: RealLineOffer, laid: RealLineAcquisition?) {
         let laid = laidOfferAligned(for: line, whereItStood: whereItStood)
         // STATION-ALIGN-APPLY (decision 1022): refused with its platforms
         // along the real ones (a station moved onto a curve or a slope its
@@ -2061,7 +2096,7 @@ extension RealLineLaying {
 
     /// ``drawnWay(of:frame:railways:traces:)``, with the line's runs and
     /// where each of its stops stands, in the runs' order.
-    private func drawnWayAndStops(
+    func drawnWayAndStops(
         of id: String, frame: RealWorldFrame, railways: RealRailways, traces: RealRailwayTraces
     ) -> (way: WorldPath, runs: RealLineRuns, points: [WorldVector], system: String)? {
         guard let rail = RealBranchLine.overseasLines.first(where: { "\($0.system):\($0.network)" == id }),
@@ -3343,6 +3378,22 @@ extension RealLineLaying {
             let marks = RealLineDepotLayout.marks(at: depot.j, ramp: depot.site.rampLength)
             return (marks[0] - gap)...(marks[marks.count - 1] + gap)
         }
+        // SHARED-CORRIDOR-AEL-WIRING (decision 1281): the stretch the
+        // line runs on another line's track, that line the company's: a
+        // node of its own track at each end, at the height of the other
+        // line's track at the junction there.
+        let corridor: CorridorPlan? = second.flatMap { second in
+            guard joined == nil, folds.isEmpty else { return nil }
+            return corridorPlan(
+                for: line, runs: runs, path: path, spans: spans, busy: taken + loopSpans.map { $0.a...$0.b } + secondLeads.map { $0.a...$0.b },
+                second: (second.a, second.b), ramp: ramp, railways: railways, frame: frame, traces: traces
+            )
+        }
+        if let corridor {
+            forced += [corridor.from, corridor.to]
+            levels.append(TrackRise.Level(corridor.from...corridor.from, at: Double(corridor.merge.height)))
+            levels.append(TrackRise.Level(corridor.to...corridor.to, at: Double(corridor.diverge.height)))
+        }
         // Decision 1268: the line along each station's passing loops laid
         // over the loops' own ground and water as well as its own: a loop
         // is laid at the line's height there, so the line stands as high
@@ -3752,6 +3803,54 @@ extension RealLineLaying {
             }
             pieces += laid.pieces
             depotsLaid.append((end, laid.depot))
+        }
+        // SHARED-CORRIDOR-AEL-WIRING (decision 1281): its two tracks not
+        // built along the stretch it runs on the other line's, and a
+        // double junction onto that line's two at each end of it.
+        if let corridor {
+            func refusedToJoin() -> (offer: RealLineOffer, crossesTrack: Bool, laid: RealLineAcquisition?) {
+                refused("The line cannot join the track it runs on here.", "這條線在這裡接不上它要行駛的軌道。")
+            }
+            guard pieces.count > 1, let a = mainNode(corridor.from), let b = mainNode(corridor.to), a > 0, a < b, b < pieces[0].nodes.count - 1,
+                  let secondA = besideNodes.firstIndex(of: a), let secondB = besideNodes.firstIndex(of: b), secondA > 0, secondB < pieces[1].nodes.count - 1,
+                  !platformsAt.contains(where: { $0.piece < 2 && $0.zone.overlaps(corridor.from...corridor.to) }),
+                  !pieces.dropFirst(2).contains(where: { piece in
+                      [piece.start, piece.end].compactMap(\.self).contains {
+                          $0.piece == 0 && $0.node >= a && $0.node <= b || $0.piece == 1 && $0.node >= secondA && $0.node <= secondB
+                      }
+                  })
+            else { return refusedToJoin() }
+            // The way a piece's track runs at one of its nodes, going up
+            // the line: as its edge into it ends, or its edge out starts.
+            func way(of piece: RealLineAcquisition.Piece, at node: Int, into: Bool) -> WorldVector {
+                let here = WorldVector(piece.nodes[node].plan), other = WorldVector(piece.nodes[into ? node - 1 : node + 1].plan)
+                let along = into ? here - other : other - here
+                guard case .cubic(let first, let last) = piece.curves[into ? node - 1 : node] else { return along.unit }
+                let handle = into ? here - WorldVector(last) : WorldVector(first) - here
+                return handle.length > 1 ? handle.unit : along.unit
+            }
+            func ends(_ node: Int, _ secondNode: Int, into: Bool) -> (
+                first: (at: WorldCoordinate, way: WorldVector, node: RealLineAcquisition.NodeAt),
+                second: (at: WorldCoordinate, way: WorldVector, node: RealLineAcquisition.NodeAt)
+            ) {
+                let firstWay = way(of: pieces[0], at: node, into: into), secondWay = way(of: pieces[1], at: secondNode, into: into)
+                return (
+                    (pieces[0].nodes[node], into ? firstWay : firstWay.reversed, RealLineAcquisition.NodeAt(piece: 0, node: node)),
+                    (pieces[1].nodes[secondNode], into ? secondWay : secondWay.reversed, RealLineAcquisition.NodeAt(piece: 1, node: secondNode))
+                )
+            }
+            var joining: [RealLineAcquisition.Piece] = []
+            for (node, secondNode, into) in [(a, secondA, true), (b, secondB, false)] {
+                let ends = ends(node, secondNode, into: into)
+                guard let junction = Self.corridorJunction(
+                    first: WorldVector(ends.first.at.plan), second: WorldVector(ends.second.at.plan), way: ends.first.way, tracks: corridor.tracks
+                ), junction.nearIsFirst == corridor.merge.nearIsFirst,
+                      let laid = Self.corridorPieces(junction, first: ends.first, second: ends.second, like: pieces[0]) else { return refusedToJoin() }
+                joining += laid
+            }
+            pieces[0].gaps = [RealLineAcquisition.Piece.Gap(from: a, to: b)]
+            pieces[1].gaps = [RealLineAcquisition.Piece.Gap(from: secondA, to: secondB)]
+            pieces += joining
         }
 
         // Decision 1115: a stop whose 64 m cell is water (a stop at the end
@@ -4302,8 +4401,18 @@ extension RealLineLaying {
                 try world.readGround(under: piece.ground, from: heights)
                 var ids: [TrackNodeID] = []
                 var moved: [Int: (x: Int64, y: Int64)] = [:]
+                // Decision 1281: no node inside a gap, nor an edge across it.
+                let inGap = { (node: Int) in piece.gaps?.contains { $0.from < node && node < $0.to } == true }
+                let acrossGap = { (edge: Int) in piece.gaps?.contains { $0.from <= edge && edge < $0.to } == true }
+                // Decision 1281: a line joining another's track between
+                // stations has its turnouts' and diamonds' handles moved
+                // with their nodes too (below).
+                let movesHandles = RealBranchLine.leavesToTheRight(realLine: acquisition.realLine) || acquisition.pieces.contains { $0.gaps != nil }
                 for (index, position) in piece.nodes.enumerated() {
-                    if index == 0, piece.startsOnTrack == true {
+                    if inGap(index), let before = ids.last {
+                        // Decision 1281: a place kept for it, never used.
+                        ids.append(before)
+                    } else if index == 0, piece.startsOnTrack == true {
                         // SHALUN-ONE-ISLAND: the node of the track it leaves.
                         guard let node = world.network.nodes.first(where: { $0.position == position }) else { throw .invalidTrackGeometry }
                         ids.append(node.id)
@@ -4323,7 +4432,7 @@ extension RealLineLaying {
                         // planned point; the handles either side move with
                         // it, so the line runs on straight across (with no
                         // kink over 1 in 16, ``TrackNodeEnd/exits``).
-                        if RealBranchLine.leavesToTheRight(realLine: acquisition.realLine), let at = world.network.node(split)?.position {
+                        if movesHandles, let at = world.network.node(split)?.position {
                             moved[index] = (at.x - position.x, at.y - position.y)
                         }
                     } else if index == 0, let start = piece.start {
@@ -4343,7 +4452,42 @@ extension RealLineLaying {
                     let a = moved[index] ?? (0, 0), b = moved[index + 1] ?? (0, 0)
                     return .cubic(PlanPoint(x: first.x + a.x, y: first.y + a.y), PlanPoint(x: second.x + b.x, y: second.y + b.y))
                 }
-                if piece.together {
+                if piece.together, piece.gaps != nil {
+                    // Decision 1281: each stretch between its gaps built
+                    // as one; an edge across a gap is not built, and the
+                    // edge before it (or the first after) stands in its
+                    // place, so the edges stay one to each stretch of
+                    // ``Piece/distances`` (nothing stands in a gap).
+                    guard piece.folds == nil else { throw .invalidTrackGeometry }
+                    var built: [TrackEdgeID?] = Array(repeating: nil, count: piece.curves.count)
+                    var stretch: [Int] = []
+                    func buildStretch() throws(GameError) {
+                        guard !stretch.isEmpty else { return }
+                        let laid = try world.buildTrackEdges(stretch.map { index in
+                            TrackEdgePlan(
+                                from: ids[index], to: ids[index + 1], curve: handled(piece.curves[index], index), structure: piece.structure(ofEdge: index),
+                                mountain: piece.mountain == true,
+                                system: RealBranchLine.guideway(ofRealLine: acquisition.realLine), gauge: TrackGauge.ofRealLine(acquisition.realLine)
+                            )
+                        })
+                        for (index, edge) in zip(stretch, laid) { built[index] = edge }
+                        stretch = []
+                    }
+                    for index in piece.curves.indices {
+                        if acrossGap(index) {
+                            try buildStretch()
+                        } else {
+                            stretch.append(index)
+                        }
+                    }
+                    try buildStretch()
+                    guard let any = built.compactMap(\.self).first else { throw .invalidTrackGeometry }
+                    var last = any
+                    edges.append(built.map { edge in
+                        if let edge { last = edge }
+                        return last
+                    })
+                } else if piece.together {
                     // Decision 1161: only a track laid edge by edge folds.
                     guard piece.folds == nil else { throw .invalidTrackGeometry }
                     edges.append(try world.buildTrackEdges(piece.curves.enumerated().map { index, curve in
@@ -4360,6 +4504,11 @@ extension RealLineLaying {
                         // place, so the edges stay one to each stretch of
                         // ``Piece/distances`` (nothing stands on a fold).
                         if piece.folds?.contains(where: { $0.edge == index }) == true, let before = built.last {
+                            built.append(before)
+                            continue
+                        }
+                        // Decision 1281: nor across a gap.
+                        if acrossGap(index), let before = built.last {
                             built.append(before)
                             continue
                         }
@@ -4581,6 +4730,21 @@ extension RealLineLaying {
         }
         try world.setLineRoutePreferences(line.id, to: preferences)
         if keepsRight { try world.setLineKeepsRight(line.id, to: true) }
+        // SHARED-CORRIDOR-AEL-WIRING (decision 1281): joined to the track
+        // of the line it runs on, each of the two keeps to its own
+        // platforms at the stations they share.
+        if acquisition.pieces.contains(where: { $0.gaps != nil }) {
+            let hosts = SharedCorridorSpec.declared(of: acquisition.realLine).compactMap { world.acquisition(of: $0.host)?.line }
+            for id in [line.id] + hosts {
+                guard let joined = world.line(id: id) else { continue }
+                try world.setLineRoutePreferences(id, to: RealLineLaying.keptToOwnPlatforms(joined.routePreferences, stops: joined.stops, in: world.network))
+                for (index, pattern) in joined.patterns.enumerated() {
+                    try world.setLineRoutePreferences(
+                        id, to: RealLineLaying.keptToOwnPlatforms(pattern.routePreferences, stops: joined.stops, in: world.network), pattern: index
+                    )
+                }
+            }
+        }
         // Decision 479: the depot, a platform along each siding, the line's.
         // Decision 535: and its others, the Wenhu Line's two.
         var depots: [StationID] = []
