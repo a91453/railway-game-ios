@@ -51,22 +51,30 @@ extension TimetableCheckupBudgets {
         "hk TCL simple": .init(notSent: 1, late: 67, lateOutOfDepot: 8, peakGapMinutes: 19),
         "hk TCL realistic": .init(notSent: 0, late: 4, lateOutOfDepot: 1, peakGapMinutes: 2),
         "hk TCL+AEL+DRL simple": .init(notSent: 1, late: 67, lateOutOfDepot: 8, peakGapMinutes: 19),
-        "hk TCL+AEL+DRL realistic": .init(notSent: 0, late: 5, lateOutOfDepot: 1, peakGapMinutes: 4),
+        // Decision 1289: with the Airport Express on the Tung Chung Line's
+        // track (below), 1 late, 0 late out of a depot and +3.
+        "hk TCL+AEL+DRL realistic": .init(notSent: 0, late: 1, lateOutOfDepot: 0, peakGapMinutes: 3),
         // Decision 1058 (BUNDLE-SHARED-TRACK): the Disneyland Resort Line
         // is sold by itself, so the two it meets without it, and with it
         // bought first (2026-11-29, `main` `92f626b`). Under a new game's
         // rules both are the three's numbers. Under the realistic rules
         // decision 1064 lowered both to 5 late, 1 late out of a depot and +4.
         "hk TCL+AEL simple": .init(notSent: 1, late: 67, lateOutOfDepot: 8, peakGapMinutes: 19),
-        "hk TCL+AEL realistic": .init(notSent: 0, late: 5, lateOutOfDepot: 1, peakGapMinutes: 4),
+        "hk TCL+AEL realistic": .init(notSent: 0, late: 1, lateOutOfDepot: 0, peakGapMinutes: 3),
         "hk DRL+TCL+AEL simple": .init(notSent: 1, late: 67, lateOutOfDepot: 8, peakGapMinutes: 19),
-        "hk DRL+TCL+AEL realistic": .init(notSent: 0, late: 5, lateOutOfDepot: 1, peakGapMinutes: 4),
-        // Decision 1286 (CORE-EMPTY-RUN-OWN-PLATFORMS): the Airport Express
-        // on the Tung Chung Line's track west of Tsing Yi (decision 1281,
-        // off in the game), held to the budget of the two apart. Measured
-        // 0 not sent, 1 late, 0 late out of a depot and +3 (2026-12-10);
-        // before the empty runs kept to their own line's platforms, 82
-        // late, 3 late out of a depot and +5.
-        "hk TCL+AEL shared realistic": .init(notSent: 0, late: 5, lateOutOfDepot: 1, peakGapMinutes: 4),
+        "hk DRL+TCL+AEL realistic": .init(notSent: 0, late: 1, lateOutOfDepot: 0, peakGapMinutes: 3),
+        // Decisions 1286 and 1289 (AEL-CORRIDOR-ON): the three realistic
+        // rows above with the Tung Chung Line and the Airport Express are
+        // now played with the Airport Express on the Tung Chung Line's
+        // track west of Tsing Yi (decision 1281, on in the game since
+        // 1289). Measured 0 not sent, 1 late, 0 late out of a depot and +3
+        // each (2026-12-11), from 5 / 1 / +4 budgeted apart; before the
+        // empty runs kept to their own line's platforms (decision 1286),
+        // 82 late, 3 late out of a depot and +5.
+        // This row is the two apart, as a game has them that bought the
+        // Airport Express first, or either before decision 1289: what
+        // "hk TCL+AEL realistic" played before. Measured 0 not sent, 1
+        // late, 1 late out of a depot and +0 (2026-12-11).
+        "hk TCL+AEL apart realistic": .init(notSent: 0, late: 1, lateOutOfDepot: 1, peakGapMinutes: 0),
     ]
 }

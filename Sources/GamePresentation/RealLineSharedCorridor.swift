@@ -186,6 +186,18 @@ extension SharedCorridorSpec {
     static func declared(of line: String) -> [SharedCorridorSpec] {
         declared.filter { $0.line == line }
     }
+
+    /// The stations its junctions are named by: the shared track begins
+    /// or ends beside them.
+    var junctionStops: [String] {
+        [merge, diverge].flatMap { junction -> [String] in
+            switch junction {
+            case .lineStart, .lineEnd: []
+            case .past(let name), .before(let name): [name]
+            case .tracesMeet(let after, let before): [after, before]
+            }
+        }
+    }
 }
 
 /// A line as it is drawn in the plan: its way and where its stations are.

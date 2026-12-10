@@ -668,6 +668,7 @@ On the 3D map, buses and cars keep to the road on hills and flyovers instead of 
 On the Alishan Forest Railway, the locomotive now stays at the same end of the train through each zigzag, pushing uphill and pulling downhill as the real one does, instead of the whole train flipping round.	阿里山森林鉄道のスイッチバックで、機関車は列車の同じ端に付いたまま、実物どおり上りは押し、下りは引きます。列車全体が向きを変えなくなりました。
 On the Fukuoka map, Hakozaki Line trains now run straight through onto the Kuko Line at Nakasu-Kawabata all the way to Meinohama.	福岡マップの箱崎線列車が中洲川端から空港線へ直通し、姪浜まで乗り換えなしで運行するようになりました。
 On the Hong Kong map, Wong Tai Sin Temple, Chi Lin Nunnery and Che Kung Temple now stand where they are.	香港の地図に黄大仙祠・志蓮浄苑・車公廟が実際の場所に加わりました。
+On the Hong Kong map, the Airport Express bought with or after the Tung Chung Line shares its track west of Tsing Yi, across the Tsing Ma Bridge.	香港マップ：東涌線と一緒に、または東涌線の後にエアポート・エクスプレスを買うと、青衣より西は両線が同じ線路を走り、青馬大橋を渡ります。
 On the Hong Kong map, the cable car mode can lay the Peak Tram on its real track: two cars climb to The Peak every day from 7:30 to 23:00.	香港の地図では、ロープウェイモードでピークトラムを実際のルートに敷けます。2両の車両が毎日7:30〜23:00にザ・ピークへ上り下りします。
 On the Japan map you can buy the Kitakyushu Monorail from Kokura to Kikugaoka; its trains enter Kokura Station's building and sleep at the Kikugaoka depot.	日本の地図で北九州モノレール（小倉〜企救丘）を買収できます。列車は小倉駅ビルに乗り入れ、夜は企救丘車両基地に戻ります。
 On the Japan map, Beppu Tower, the upper shrine of Usa Jingū, Miyazaki's Prefectural Office, Aoshima Shrine, the Takachiho Bridge and the Bungo-Mori roundhouse now stand.	日本地図に別府タワー、宇佐神宮上宮、宮崎県庁本館、青島神社、高千穂鉄橋、豊後森機関庫が加わりました。

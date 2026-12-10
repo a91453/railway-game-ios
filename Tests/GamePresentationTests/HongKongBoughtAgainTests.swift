@@ -11,12 +11,17 @@ import XCTest
 final class HongKongBoughtAgainTests: XCTestCase {
     /// The Airport Express, the Tung Chung Line and the Disneyland Resort
     /// Line bought together, the Airport Express is removed in its panel:
-    /// it is on sale again alone and is bought again, taking up the lane
-    /// it left, which no train of the other two can get onto. Then the
-    /// Tung Chung Line, the same. Each was refused (「這裡不能建軌道…」): at
-    /// Hong Kong, Kowloon and Tsing Yi, which the other lines still call
-    /// at, the platforms on the lane left counted as theirs, were kept,
-    /// and the line laid again came onto them.
+    /// it is on sale again alone and is bought again, taking up the track
+    /// it left, which no train of the other two runs onto. It was refused
+    /// (「這裡不能建軌道…」): at Hong Kong, Kowloon and Tsing Yi, which the
+    /// other lines still call at, the platforms on the lane left counted
+    /// as theirs, were kept, and the line laid again came onto them.
+    ///
+    /// Decision 1289: the Airport Express is laid onto the Tung Chung
+    /// Line's track west of Tsing Yi (decision 1281), so what it leaves
+    /// is joined to that line's track and still is none of its; and the
+    /// Tung Chung Line is not removed while the Airport Express runs on
+    /// its track (it was removed and bought again here before).
     func testALineOfTheAirportThreeRemovedIsBoughtAgain() throws {
         let ids = ["hkmtr:AEL", "hkmtr:TCL", "hkmtr:DRL"]
         let session = try HongKongMapTests.hongKong()
@@ -24,7 +29,14 @@ final class HongKongBoughtAgainTests: XCTestCase {
         // together, the Disneyland Resort Line by itself.
         try TimetableCheckupAllBoughtTests.buyAsSold(["hkmtr:TCL", "hkmtr:AEL", "hkmtr:DRL"], in: session)
 
-        for id in ["hkmtr:AEL", "hkmtr:TCL"] {
+        let local = try XCTUnwrap(session.world.acquisition(of: "hkmtr:TCL")?.line)
+        let refusal = try XCTUnwrap(session.lineRemovalRefusal(local), "the Airport Express runs on the Tung Chung Line's track")
+        session.selectLine(local)
+        session.removeSelectedLine()
+        XCTAssertNotNil(session.world.line(id: local))
+        XCTAssertEqual(session.message?.text, refusal)
+
+        for id in ["hkmtr:AEL"] {
             let others = ids.filter { $0 != id }
             let theirs = Set(others.flatMap { session.world.acquisition(of: $0)?.track ?? [] })
             XCTAssertFalse(theirs.isEmpty, id)
@@ -41,7 +53,7 @@ final class HongKongBoughtAgainTests: XCTestCase {
             XCTAssertNil(session.world.line(id: removed), "\(id): \(session.message?.text ?? "")")
             let left = Set(session.world.trackLeft(by: id))
             XCTAssertFalse(left.isEmpty, "\(id): its track stays")
-            XCTAssertTrue(left.isDisjoint(with: theirs), "\(id): a lane of its own")
+            XCTAssertTrue(left.isDisjoint(with: theirs), "\(id): track of its own")
             // The stations it shared are still called at, but by trains
             // that cannot get onto the lane it left.
             let used = RealLineClearing.edgesInUse(in: session.world)
@@ -67,5 +79,6 @@ final class HongKongBoughtAgainTests: XCTestCase {
                 XCTAssertFalse(try XCTUnwrap(session.world.line(id: bought)).assignedTrains.isEmpty, "\(id) \(line)")
             }
         }
+        XCTAssertNotNil(session.lineRemovalRefusal(local), "bought again, the Airport Express is on the Tung Chung Line's track again")
     }
 }

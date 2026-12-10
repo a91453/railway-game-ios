@@ -6,9 +6,9 @@ import XCTest
 /// Decision 1281 (SHARED-CORRIDOR-AEL-WIRING): Hong Kong's Airport Express
 /// on the Tung Chung Line's track from west of Tsing Yi to where it turns
 /// off for the airport, where the session lays lines so
-/// (``GameSession/sharesCorridors``, off in the game). Decision 1286:
-/// empty runs keep to their own line's platforms and running direction
-/// there.
+/// (``GameSession/sharesCorridors``, on in the game since decision 1289).
+/// Decision 1286: empty runs keep to their own line's platforms and
+/// running direction there.
 @MainActor
 final class HongKongSharedCorridorTests: XCTestCase {
     static let express = "hkmtr:AEL", local = "hkmtr:TCL"
@@ -90,14 +90,19 @@ final class HongKongSharedCorridorTests: XCTestCase {
         try joins(flat: true)
     }
 
-    /// In the game the session does not lay lines so yet: bought after the
-    /// Tung Chung Line, the Airport Express has all its own track.
-    func testOffInTheGame() throws {
+    /// AEL-CORRIDOR-ON (decision 1289): the game lays lines so. On a
+    /// session as the launcher makes it, bought after the Tung Chung Line,
+    /// the Airport Express's two tracks stop for the shared stretch; with
+    /// the setting off, it has all its own track, as before the decision.
+    func testOnInTheGame() throws {
         let session = try RealLineDualGroundTests.game(.hongKong, flat: true, everything: true)
-        XCTAssertFalse(session.sharesCorridors)
+        XCTAssertTrue(session.sharesCorridors)
         try RealLineDualGroundTests.buy([Self.local], in: session)
         let laid = try XCTUnwrap(try expressOffer(in: session).acquisition)
-        XCTAssertTrue(laid.pieces.allSatisfy { $0.gaps == nil })
+        XCTAssertEqual(laid.pieces.prefix(2).compactMap { $0.gaps?.first }.count, 2)
+        session.sharesCorridors = false
+        let apart = try XCTUnwrap(try expressOffer(in: session).acquisition)
+        XCTAssertTrue(apart.pieces.allSatisfy { $0.gaps == nil })
     }
 
     /// Alone, before the Tung Chung Line, or without block sections (the
