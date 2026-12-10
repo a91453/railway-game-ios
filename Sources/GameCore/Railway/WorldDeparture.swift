@@ -232,22 +232,26 @@ extension GameWorld {
         // Decision 1071: out of a depot to an intermediate stop under traffic
         // control, prefer a free berth on the platform matching the direction
         // of the next pending run there, falling back to any free berth.
+        // Decision 1286: an empty run to a stop of its line, to one of the
+        // line's own berths there, along the line's own way.
+        let own = train.isDeadheading ? ownBerths(of: train, at: call, memo: &memo) : nil
         if let preferred = intermediatePullOutBerths(of: train, leaving: stop, to: call, memo: &memo),
-           let path = path(from: start, toStation: call, length: train.length, eligible: preferred, keepingLeft: true, memo: &memo) {
+           let path = own == nil
+            ? path(from: start, toStation: call, length: train.length, eligible: preferred, keepingLeft: true, memo: &memo)
+            : ownWay(from: start, toStation: call, for: train, eligible: preferred, memo: &memo) {
             return (path, nil)
         }
         // Decision 290: out of a depot under traffic control, a free
         // berth of the stop.
         if let free = pullOutBerths(of: train, leaving: stop, to: call, memo: &memo),
-           let path = path(from: start, toStation: call, length: train.length, eligible: free, keepingLeft: true, memo: &memo) {
+           let path = own == nil
+            ? path(from: start, toStation: call, length: train.length, eligible: free, keepingLeft: true, memo: &memo)
+            : ownWay(from: start, toStation: call, for: train, eligible: free, memo: &memo) {
             return (path, nil)
         }
         guard var nearest = path(from: start, toStation: call, length: train.length, memo: &memo) else { return nil }
         // Decision 735: asked only whether there is a way, there is.
         guard lookingOn else { return (nearest, nil) }
-        // Decision 1286: an empty run to a stop of its line, to one of the
-        // line's own berths there.
-        let own = train.isDeadheading ? ownBerths(of: train, at: call, memo: &memo) : nil
         nearest = keptToOwnBerths(nearest, from: start, toStation: call, for: train, own: own, memo: &memo)
         // Decision 735: not into a berth with no way on from it to the
         // call after (the Western Trunk Line train that went into the

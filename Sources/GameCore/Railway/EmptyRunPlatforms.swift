@@ -130,11 +130,44 @@ extension GameWorld {
     /// `own` (``ownBerths(of:at:memo:)``) when it ends at none of them and
     /// one is reached; `path` itself with no `own`.
     func keptToOwnBerths(_ path: TrainPath, from start: TrainPosition, toStation id: StationID, for train: Train, own: Set<Berth>?, memo: inout PathMemo) -> TrainPath {
-        guard let own, case .onEdge(let first, _) = start, path.distance > 0,
-              let ends = berth(endingAt: path, from: first), !own.contains(ends),
-              let kept = self.path(from: start, toStation: id, length: train.length, eligible: own, keepingLeft: true, memo: &memo)
-        else { return path }
+        guard let own, path.distance > 0, let kept = ownWay(from: start, toStation: id, for: train, eligible: own, memo: &memo) else { return path }
         return kept
+    }
+
+    /// Decision 1286: the way from `start` to one of `eligible`, own
+    /// berths of `train`'s line at station `id`
+    /// (``ownBerths(of:at:memo:)``): the shortest that keeps off the track
+    /// its line takes only the other way (decision 527's
+    /// ``oneWayAgainst(_:length:)``), and where none does the shortest,
+    /// keeping left either way. Kept in `memo`.
+    ///
+    /// The line's own platforms are reached along the line's own track,
+    /// and the shortest way there may be the other way's track: out of a
+    /// depot beside the line to its end 30 km off, 8 m shorter than the
+    /// way its services take. Where another line's trains run that track
+    /// too, never calling on it, nothing kept them from setting off
+    /// toward such a train as it followed the one ahead (decision 562
+    /// holds only a train that stops on a follower's way), and neither
+    /// moved again.
+    func ownWay(from start: TrainPosition, toStation id: StationID, for train: Train, eligible: Set<Berth>, memo: inout PathMemo) -> TrainPath? {
+        guard case .onEdge(let traversal, let offset) = start else { return nil }
+        if let index = assignedLineIndex(of: train.id, known: &memo.trainLines) {
+            let line = lines[index]
+            let query = PathMemo.Query(start: traversal, offset: offset, station: id, length: train.length, eligible: eligible, keepingLeft: true, withLine: line.id)
+            let found: TrainPath?
+            if let known = memo.found[query] { found = known } else {
+                let key = PathMemo.LineAgainst(line: line.id, length: train.length)
+                let against: Set<TrackTraversal>
+                if let known = memo.against[key] { against = known } else {
+                    against = oneWayAgainst(line, length: train.length)
+                    memo.against[key] = against
+                }
+                found = against.isEmpty ? nil : trafficPath(from: start, toStation: id, length: train.length, berthPenalty: [:], edgePenalty: [:], eligible: eligible, forbidden: against)
+                memo.found[query] = .some(found)
+            }
+            if let found { return found }
+        }
+        return path(from: start, toStation: id, length: train.length, eligible: eligible, keepingLeft: true, memo: &memo)
     }
 
     /// Decision 1286: whether `path` from `start` ends at one of `own`;
@@ -168,8 +201,7 @@ extension GameWorld {
         }
         for berth in berths(of: station, length: candidate.length) where own.contains(berth) && tried.insert(berth.traversal.edge).inserted {
             let there = own.filter { $0.traversal.edge == berth.traversal.edge }
-            guard let path = path(from: position, toStation: station, length: candidate.length, eligible: there, keepingLeft: true, memo: &memo),
-                  path.distance > 0
+            guard let path = ownWay(from: position, toStation: station, for: candidate, eligible: there, memo: &memo), path.distance > 0
             else { continue }
             departures.append(rerouted(candidate, along: path, stop: stop, cycle: cycle))
         }

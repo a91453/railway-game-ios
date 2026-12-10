@@ -61,5 +61,12 @@ extension TimetableCheckupBudgets {
         "hk TCL+AEL realistic": .init(notSent: 0, late: 5, lateOutOfDepot: 1, peakGapMinutes: 4),
         "hk DRL+TCL+AEL simple": .init(notSent: 1, late: 67, lateOutOfDepot: 8, peakGapMinutes: 19),
         "hk DRL+TCL+AEL realistic": .init(notSent: 0, late: 5, lateOutOfDepot: 1, peakGapMinutes: 4),
+        // Decision 1286 (CORE-EMPTY-RUN-OWN-PLATFORMS): the Airport Express
+        // on the Tung Chung Line's track west of Tsing Yi (decision 1281,
+        // off in the game), held to the budget of the two apart. Measured
+        // 0 not sent, 1 late, 0 late out of a depot and +3 (2026-12-10);
+        // before the empty runs kept to their own line's platforms, 82
+        // late, 3 late out of a depot and +5.
+        "hk TCL+AEL shared realistic": .init(notSent: 0, late: 5, lateOutOfDepot: 1, peakGapMinutes: 4),
     ]
 }

@@ -665,12 +665,13 @@ extension RealLineAcquisition.Piece {
 // stands on its way to its next stop, and the express's way passes Sunny
 // Bay's platforms.
 //
-// On in the game since decision 1286 (``GameSession/sharesCorridors``).
-// Before it, with the two lines' tracks joined, a train sent empty out of
-// a depot to a station the two share stopped at any free platform there,
-// the other line's too, and was then on the wrong track for its run (82
-// Tung Chung Line runs a day late against 1); the core now keeps an
-// empty run to its own line's platforms.
+// Off in the game (``GameSession/sharesCorridors``): with the two lines'
+// tracks joined, a train sent empty out of a depot to a station the two
+// share stops at any free platform there, the other line's too, and is
+// then on the wrong track for its run (82 Tung Chung Line runs a day late
+// against 1). The core keeps an empty run to its own line's platforms
+// since decision 1286; turned on once a line of the pair, removed, can
+// be bought again.
 //
 // Neither reference lays a bought line onto another's track: native.
 

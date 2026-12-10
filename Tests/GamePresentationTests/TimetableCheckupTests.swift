@@ -29,8 +29,8 @@ enum TimetableCheckupWorlds {
     }
 
     /// Hong Kong's MTR lines `ids` (`"SIL"`, ...) bought on its map.
-    static func hongKong(_ ids: [String], rules: NewGameRules) throws -> GameWorld {
-        try DepotReturnReportTests.hongKongBought(ids, rules: rules)
+    static func hongKong(_ ids: [String], rules: NewGameRules, sharingCorridors: Bool = false) throws -> GameWorld {
+        try DepotReturnReportTests.hongKongBought(ids, rules: rules, sharingCorridors: sharingCorridors)
     }
 
     /// Both of Rovaniemi's lines, bought on its map as the launcher opens
@@ -266,6 +266,10 @@ final class TimetableCheckupFullTests: XCTestCase {
             try check("hk TCL+AEL \(label)", TimetableCheckupWorlds.hongKong(["TCL", "AEL"], rules: rules))
             try check("hk DRL+TCL+AEL \(label)", TimetableCheckupWorlds.hongKong(["DRL", "TCL", "AEL"], rules: rules))
         }
+        // Decisions 1281 and 1286: the Airport Express on the Tung Chung
+        // Line's track (``GameSession/sharesCorridors``, off in the game),
+        // which only the realistic rules' block sections lay.
+        try check("hk TCL+AEL shared realistic", TimetableCheckupWorlds.hongKong(["TCL", "AEL"], rules: .realistic, sharingCorridors: true))
     }
 
     func testRovaniemiLines() throws {

@@ -138,6 +138,9 @@ extension GameWorld {
             let length: Int64
             let eligible: Set<Berth>?
             let keepingLeft: Bool
+            /// Decision 1286: the line whose running direction the way
+            /// keeps to (``GameWorld/ownWay(from:toStation:for:eligible:memo:)``).
+            var withLine: LineID?
         }
         var found: [Query: TrainPath?] = [:]
         /// Decision 527: by line and train length, the traversals the line

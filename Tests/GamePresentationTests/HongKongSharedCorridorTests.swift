@@ -6,7 +6,9 @@ import XCTest
 /// Decision 1281 (SHARED-CORRIDOR-AEL-WIRING): Hong Kong's Airport Express
 /// on the Tung Chung Line's track from west of Tsing Yi to where it turns
 /// off for the airport, where the session lays lines so
-/// (``GameSession/sharesCorridors``, off in the game).
+/// (``GameSession/sharesCorridors``, off in the game). Decision 1286:
+/// empty runs keep to their own line's platforms and running direction
+/// there.
 @MainActor
 final class HongKongSharedCorridorTests: XCTestCase {
     static let express = "hkmtr:AEL", local = "hkmtr:TCL"
@@ -137,6 +139,15 @@ final class HongKongSharedCorridorTests: XCTestCase {
     /// shared track: no train deadlocked, the Airport Express's trains
     /// seen on the Tung Chung Line's track, and none of the Tung Chung
     /// Line's in service off its own.
+    ///
+    /// Decision 1286: nor does any train of either line, in service or
+    /// empty, stop at a platform of the other (the empty trains out of
+    /// Siu Ho Wan for the runs from Hong Kong took the Airport Express's
+    /// platforms there, at Kowloon and at Tsing Yi), and no empty train
+    /// of the Tung Chung Line bound for Hong Kong runs on track its line
+    /// takes only the other way (the shortest way from the depot to its
+    /// own platforms there is the westbound track, where the Airport
+    /// Express's trains came at it).
     func testMorningOnTheSharedTrackHasNoDeadlock() throws {
         let session = try Self.game(flat: false)
         try RealLineDualGroundTests.buy([Self.local, Self.express], in: session)
@@ -145,12 +156,27 @@ final class HongKongSharedCorridorTests: XCTestCase {
         let hostTrack = Set(world.acquisition(of: Self.local)?.track ?? [])
         let expressLine = try XCTUnwrap(world.acquisition(of: Self.express)?.line)
         let localLine = try XCTUnwrap(world.acquisition(of: Self.local)?.line)
+        let expressTrack = Set(world.acquisition(of: Self.express)?.track ?? [])
+        let against = world.oneWayAgainst(try XCTUnwrap(world.line(id: localLine)), length: try XCTUnwrap(world.trains.first).length)
         var shared: Set<TrainID> = [], strayed: Set<String> = [], deadlocked = 0
+        var guests: Set<String> = [], wrongWay: Set<String> = [], emptyRuns: Set<TrainID> = []
         while world.clock.now.minute < 9 * 60 {
             try world.advance(ticks: 1)
             if !world.deadlockedTrains().isEmpty { deadlocked += 1 }
             for train in world.trains {
                 guard case .onEdge(let traversal, _)? = train.position else { continue }
+                let ofLocal = world.line(id: localLine)?.trains.contains(train.id) == true
+                // Stopped at a platform that is only the other line's.
+                if case .travellingToStop? = train.execution {} else if !world.network.platforms(on: traversal.edge).isEmpty {
+                    let (own, other) = ofLocal ? (hostTrack, expressTrack) : (expressTrack, hostTrack)
+                    if other.contains(traversal.edge), !own.contains(traversal.edge) { guests.insert(train.name) }
+                }
+                // Empty to Hong Kong, where the line keeps to its own
+                // platforms (Tung Chung has no others to keep off).
+                if ofLocal, train.isDeadheading, train.execution != nil, train.timetable.last.map({ world.station(id: $0.station)?.name }) == "香港" {
+                    emptyRuns.insert(train.id)
+                    if against.contains(traversal) { wrongWay.insert(train.name) }
+                }
                 if world.line(id: expressLine)?.trains.contains(train.id) == true, hostTrack.contains(traversal.edge) { shared.insert(train.id) }
                 if world.line(id: localLine)?.trains.contains(train.id) == true, !hostTrack.contains(traversal.edge), !train.isDeadheading, train.execution != nil {
                     strayed.insert(train.name)
@@ -160,5 +186,8 @@ final class HongKongSharedCorridorTests: XCTestCase {
         XCTAssertEqual(deadlocked, 0, "minutes with a deadlock")
         XCTAssertGreaterThanOrEqual(shared.count, 4, "Airport Express trains on the Tung Chung Line's track")
         XCTAssertEqual(strayed, [], "Tung Chung Line trains in service on the Airport Express's track")
+        XCTAssertEqual(guests, [], "trains stopped at the other line's platforms")
+        XCTAssertGreaterThanOrEqual(emptyRuns.count, 4, "empty trains of the Tung Chung Line out of Siu Ho Wan for Hong Kong")
+        XCTAssertEqual(wrongWay, [], "empty Tung Chung Line trains on track the line takes only the other way")
     }
 }
