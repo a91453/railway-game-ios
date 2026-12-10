@@ -9,9 +9,15 @@ import Map3DMeshData
 /// `game-art-previews/docs/art/jp-train-jr-west-223-2000-2026-12/revision-3`,
 /// its `tools/build.py`; reviewed three rounds) and written here by
 /// `tools/train-models/glb_to_swift.py` (``encoded``, millimetres).
+/// Decision 1291 (KANSAI-6-TRAINS-INTEGRATE): its fourth round
+/// (`revision-4`), the cab front's upper face painted again from the
+/// photographs: the black mask inside silver A-pillars and a thin silver
+/// brow, the gangway door's two steel posts up to the brow, where the
+/// third round's whole upper face was one flat black shape; everything
+/// else as the third round.
 ///
 /// The real cars' size: 20 m each with half the gap to the next (the cab
-/// car's body from 9.75 m behind its middle to its coupler 10.10 m ahead),
+/// car's body from 10.00 m behind its middle to its coupler 10.10 m ahead),
 /// 2.95 m wide, on the 1,067 mm gauge, the WPS27D pantograph raised over
 /// the motor cars. Unpainted stainless with JR West's brown window band
 /// and its thin brown, white, blue and beige stripes; a black mask with
@@ -70,7 +76,8 @@ public enum Map3DJRWest223 {
     }
 
     /// Decision 782: its set, near and far, its showcase row (eight cars)
-    /// and its cars' triangles (1,152 to 3,894) and lengths.
+    /// and its cars' triangles (1,152 to 3,986, decision 1291's fourth
+    /// round) and lengths (20.00 m, the cab cars 20.10 m).
     static let registration = Map3DTrainRegistration(
         id: "jrWest223",
         sets: [Map3DTrainSet.jrWest223(), .jrWest223(far: true)],
@@ -78,7 +85,7 @@ public enum Map3DJRWest223 {
             Map3DShowcase.Entry(key, "JR West 223 series 2000", "JR 西日本 223 系 2000 番台", .japan, cars: cars, fixed: true,
                                 gauge: 1.067),
         ],
-        triangles: 1_100...3_900, length: 19.8...20.1)
+        triangles: 1_100...4_000, length: 19.9...20.15)
 }
 
 extension Map3DTrainSet {

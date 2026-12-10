@@ -47,5 +47,10 @@ extension Map3DTrainRegistry {
         Map3DJRWest223.registration,
         Map3DHankyu2300.registration,
         Map3DOsakaMetro30000.registration,
+        Map3DJRWest225.registration,
+        Map3DKeihan8000.registration,
+        Map3DHanshin1000.registration,
+        Map3DShinkansen500.registration,
+        Map3DJRWest271.registration,
     ]
 }

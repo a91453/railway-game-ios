@@ -1,0 +1,87 @@
+{
+  "comment" : "Decision 782: the models of the registered train jrWest225: FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
+  "lampCount" : 10,
+  "lamps" : "d8f2352decc163dc",
+  "models" : {
+    "light-set-jrWest225-car" : {
+      "hash" : "b8d9f0e2e17efec5",
+      "triangles" : 96
+    },
+    "light-set-jrWest225-centre" : {
+      "hash" : "b8d9f0e2e17efec5",
+      "triangles" : 96
+    },
+    "light-set-jrWest225-head" : {
+      "hash" : "88a32fc1ff666591",
+      "triangles" : 88
+    },
+    "light-set-jrWest225-panto" : {
+      "hash" : "b8d9f0e2e17efec5",
+      "triangles" : 96
+    },
+    "light-set-jrWest225-tail" : {
+      "hash" : "b5a3e05339ad7f91",
+      "triangles" : 88
+    },
+    "light-set-jrWest225Far-car" : {
+      "hash" : "b8d9f0e2e17efec5",
+      "triangles" : 96
+    },
+    "light-set-jrWest225Far-centre" : {
+      "hash" : "b8d9f0e2e17efec5",
+      "triangles" : 96
+    },
+    "light-set-jrWest225Far-head" : {
+      "hash" : "88a32fc1ff666591",
+      "triangles" : 88
+    },
+    "light-set-jrWest225Far-panto" : {
+      "hash" : "b8d9f0e2e17efec5",
+      "triangles" : 96
+    },
+    "light-set-jrWest225Far-tail" : {
+      "hash" : "b5a3e05339ad7f91",
+      "triangles" : 88
+    },
+    "set-jrWest225-car" : {
+      "hash" : "4fd430cc36952a99",
+      "triangles" : 3096
+    },
+    "set-jrWest225-centre" : {
+      "hash" : "b81c890bd619655c",
+      "triangles" : 3400
+    },
+    "set-jrWest225-head" : {
+      "hash" : "82753a78446176c6",
+      "triangles" : 4720
+    },
+    "set-jrWest225-panto" : {
+      "hash" : "370686a39269ef4a",
+      "triangles" : 3692
+    },
+    "set-jrWest225-tail" : {
+      "hash" : "ee255b4b364fe0df",
+      "triangles" : 5012
+    },
+    "set-jrWest225Far-car" : {
+      "hash" : "3e9a0eab45b538dd",
+      "triangles" : 1176
+    },
+    "set-jrWest225Far-centre" : {
+      "hash" : "7a262b0cfa7603fe",
+      "triangles" : 1272
+    },
+    "set-jrWest225Far-head" : {
+      "hash" : "aaf760976620f142",
+      "triangles" : 1762
+    },
+    "set-jrWest225Far-panto" : {
+      "hash" : "2c84132817dc7c84",
+      "triangles" : 1356
+    },
+    "set-jrWest225Far-tail" : {
+      "hash" : "df79a78cad72bde9",
+      "triangles" : 1846
+    }
+  }
+}

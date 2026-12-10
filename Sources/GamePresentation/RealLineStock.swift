@@ -131,6 +131,13 @@ public enum RealLineStock {
         case Map3DJRWest223.key: language.text("Series 223-2000", "223 系 2000 番台")
         case Map3DHankyu2300.key: language.text("Hankyu Series 2300", "阪急 2300 系")
         case Map3DOsakaMetro30000.key: language.text("Series 30000", "30000 系")
+        // Decision 1291: the JR Kyoto and Kobe Lines' other fleet, and
+        // Kansai's trains for the lines not yet on sale.
+        case Map3DJRWest225.key: language.text("Series 225-100", "225 系 100 番台")
+        case Map3DKeihan8000.key: language.text("Keihan Series 8000", "京阪 8000 系")
+        case Map3DHanshin1000.key: language.text("Hanshin Series 1000", "阪神 1000 系")
+        case Map3DShinkansen500.key: language.text("Series 500", "500 系")
+        case Map3DJRWest271.key: language.text("Series 271 Haruka", "271 系 HARUKA")
         // Decision 1041 (continued): the Kumamoto City Tram's.
         case Map3DKumamotoTram.key: language.text("Kumamoto low-floor tram", "熊本市電低地板電車")
         // Decision 1116: the Nagasaki trams' three types.

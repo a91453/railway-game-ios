@@ -5,7 +5,9 @@ import XCTest
 
 /// Decision 1274 (KANSAI-INITIAL-MODELS-AND-LANDMARKS): the Kansai map's
 /// first trains (``Map3DJRWest223``, ``Map3DHankyu2300``,
-/// ``Map3DOsakaMetro30000``) and landmarks (``Map3DOsakaCastleKeep``,
+/// ``Map3DOsakaMetro30000``; decision 1291's ``Map3DJRWest225``,
+/// ``Map3DKeihan8000``, ``Map3DHanshin1000``, ``Map3DShinkansen500`` and
+/// ``Map3DJRWest271``) and landmarks (``Map3DOsakaCastleKeep``,
 /// ``Map3DOsakaTsutenkaku``, ``Map3DKyotoTower``,
 /// ``Map3DKyotoKiyomizuDera``, ``Map3DKyotoFushimiInari``,
 /// ``Map3DKobePortTower``). `Map3DTrainRegistryTests`,
@@ -15,7 +17,7 @@ import XCTest
 final class Map3DKansaiModelsTests: XCTestCase {
     typealias Car = (name: String, model: Map3DModelPack.Model?, registration: Map3DTrainRegistration, width: Float, gauge: Float)
 
-    /// Every car of the three trains, near and far.
+    /// Every car of the eight trains, near and far.
     static func cars() -> [Car] {
         var cars: [Car] = []
         for far in [false, true] {
@@ -29,6 +31,25 @@ final class Map3DKansaiModelsTests: XCTestCase {
             cars += Map3DOsakaMetro30000.Unit.allCases.map {
                 ($0.rawValue + suffix, Map3DOsakaMetro30000.model($0, far: far), Map3DOsakaMetro30000.registration, 2.88, 1.435)
             }
+            // Decision 1291: the 225's cab cars 2.99 m over their side
+            // boards; the Keihan 8000's near cab cars 2.955 m over their
+            // handrails.
+            cars += Map3DJRWest225.Unit.allCases.map {
+                ($0.rawValue + suffix, Map3DJRWest225.model($0, far: far), Map3DJRWest225.registration, $0.isCab ? 2.99 : 2.95, 1.067)
+            }
+            cars += Map3DKeihan8000.Unit.allCases.map {
+                ($0.rawValue + suffix, Map3DKeihan8000.model($0, far: far), Map3DKeihan8000.registration,
+                 $0.isCab && !far ? 2.955 : 2.78, 1.435)
+            }
+            cars += Map3DHanshin1000.Unit.allCases.map {
+                ($0.rawValue + suffix, Map3DHanshin1000.model($0, far: far), Map3DHanshin1000.registration, 2.80, 1.435)
+            }
+            cars += Map3DShinkansen500.Unit.allCases.map {
+                ($0.rawValue + suffix, Map3DShinkansen500.model($0, far: far), Map3DShinkansen500.registration, 3.38, 1.435)
+            }
+            cars += Map3DJRWest271.Unit.allCases.map {
+                ($0.rawValue + suffix, Map3DJRWest271.model($0, far: far), Map3DJRWest271.registration, 2.915, 1.067)
+            }
         }
         return cars
     }
@@ -37,7 +58,7 @@ final class Map3DKansaiModelsTests: XCTestCase {
     /// within its registration's triangles; the wheels stand on its gauge.
     func testEveryCarDecodesAtTheRealSize() throws {
         let cars = Self.cars()
-        XCTAssertEqual(cars.count, 20)
+        XCTAssertEqual(cars.count, 66)
         for car in cars {
             let model = try XCTUnwrap(car.model, car.name)
             XCTAssertEqual(model.maximum.y - model.minimum.y, car.width, accuracy: 0.02, "\(car.name) width")
@@ -68,6 +89,7 @@ final class Map3DKansaiModelsTests: XCTestCase {
     func testTheSetsAreTheRealFormations() throws {
         let sets: [(Map3DTrainSet, Int, Set<Int>, Set<Int>)] = [
             (.jrWest223(), 8, [1, 4], []), (.hankyu2300(), 8, [1, 5], [3]), (.osakaMetro30000(), 10, [], []),
+            (.jrWest225(), 8, [1], [4]), (.jrWest271(), 3, [], []),
         ]
         for (set, count, pantographs, centres) in sets {
             XCTAssertEqual(set.fixedCars, count, set.key)
@@ -89,6 +111,107 @@ final class Map3DKansaiModelsTests: XCTestCase {
         // The 223's pantograph cab car is at the back, its pantograph up.
         let tail = try XCTUnwrap(Map3DTrainSet.jrWest223().build().tail)
         XCTAssertGreaterThan(tail.maximum.z, try XCTUnwrap(Map3DJRWest223.model(.cab)).maximum.z + 0.5)
+        // Decision 1291: the 225's I set, its two-pantograph car second
+        // and its one-pantograph car fifth; the 271's car 9 with its
+        // pantograph leading, car 7 with the toilet at the back.
+        let i = Map3DTrainSet.jrWest225().build()
+        XCTAssertEqual(i.pantograph?.name, Map3DJRWest225.Unit.middleTwoPantographs.rawValue)
+        XCTAssertEqual(i.centre?.name, Map3DJRWest225.Unit.middlePantograph.rawValue)
+        XCTAssertEqual(i.tail?.name, Map3DJRWest225.Unit.cabPantograph.rawValue)
+        let haruka = Map3DTrainSet.jrWest271().build()
+        XCTAssertEqual(haruka.head.name, Map3DJRWest271.Unit.cab.rawValue)
+        XCTAssertEqual(haruka.tail?.name, Map3DJRWest271.Unit.cabToilet.rawValue)
+        XCTAssertGreaterThan(haruka.head.maximum.z, try XCTUnwrap(haruka.tail).maximum.z + 0.4, "car 9's pantograph")
+    }
+
+    /// The model names of a fixed set's cars from the front, by its
+    /// ``Map3DTrainSet/cycle`` (decision 541's ``cycleFromFront``).
+    static func order(of set: Map3DTrainSet) throws -> [String] {
+        let cars = set.build()
+        let between = try set.cycle.map { slot -> String in
+            switch slot {
+            case .middle: try XCTUnwrap(cars.middle).name
+            case .pantograph: try XCTUnwrap(cars.pantograph).name
+            case .centre: try XCTUnwrap(cars.centre).name
+            case .fourth: try XCTUnwrap(cars.fourth).name
+            }
+        }
+        return [cars.head.name] + between + [try XCTUnwrap(cars.tail).name]
+    }
+
+    /// Decision 1291: the three sets laid car by car from the front: the
+    /// Keihan 8000's double-deck car fourth and Premium Car sixth, the
+    /// Hanshin 1000's two-car set coupled nose to nose with its six-car
+    /// set, the 500 series' V set with car 7 turned round.
+    func testTheCycledSetsAreTheRealFormations() throws {
+        let sets: [(Map3DTrainSet, [String])] = [
+            (.keihan8000(), ["cab-panto", "mid", "mid", "dd", "mid", "prem", "mid-panto", "cab"].map { "keihan-8000-" + $0 }),
+            (.hanshin1000(), ["cab", "cab-panto", "cab", "mid-panto", "mid", "mid-panto", "mid-panto", "cab"].map { "hanshin-1000-" + $0 }),
+            (.shinkansen500(), ["cab", "mid-panto", "mid", "mid", "mid", "mid-car6", "mid-panto-car7", "cab"].map { "shinkansen-500-" + $0 }),
+        ]
+        for (set, order) in sets {
+            XCTAssertTrue(set.cycleFromFront, set.key)
+            XCTAssertEqual(set.fixedCars, order.count, set.key)
+            XCTAssertEqual(set.far, set.key + "Far")
+            XCTAssertEqual(try Self.order(of: set), order, set.key)
+        }
+        // Turned round: the Hanshin two-car set's Mc and the six-car set's
+        // last cab car, the 500's car 7, each one's back (its cab or its
+        // pantograph) at +x; the cab cars leading keep their noses at +x.
+        let hanshin = Map3DTrainSet.hanshin1000().build()
+        let mc = try XCTUnwrap(hanshin.centre), mcModel = try XCTUnwrap(Map3DHanshin1000.model(.cabPantograph))
+        XCTAssertEqual(mc.minimum.x, -mcModel.maximum.x, accuracy: 0.001, "the Mc turned nose to nose")
+        let car7 = try XCTUnwrap(Map3DTrainSet.shinkansen500().build().fourth)
+        let car7Model = try XCTUnwrap(Map3DShinkansen500.model(.car7))
+        XCTAssertEqual(car7.minimum.x, -car7Model.maximum.x, accuracy: 0.001, "car 7 turned")
+        // The Keihan and 500 lamps as the other sets': white at the front,
+        // red at the back.
+        for set in [Map3DTrainSet.keihan8000(), .shinkansen500()] {
+            let cars = set.build()
+            let headGlow = cars.head.vertices.filter { $0.layer == Map3DVertex.glowing }
+            XCTAssertFalse(headGlow.isEmpty, set.key)
+            XCTAssertTrue(headGlow.allSatisfy { $0.color == Map3DTrainStyle.headlamp && $0.x > 8 }, "\(set.key): white at the front")
+            let tailGlow = try XCTUnwrap(cars.tail).vertices.filter { $0.layer == Map3DVertex.glowing }
+            XCTAssertFalse(tailGlow.isEmpty, set.key)
+            XCTAssertTrue(tailGlow.allSatisfy { $0.color == Map3DPalette.lantern && $0.x < -8 }, "\(set.key): red at the back")
+        }
+    }
+
+    /// Decision 1291 (decision 1282's note): the Hanshin 1000's vermilion
+    /// doors and cab frame are the other trains' tail lamps' red, so its
+    /// lamps are its lit lenses alone: white headlamps and its own darker
+    /// red tail lamps at each cab end, and nothing vermilion lit by day or
+    /// taken for a lamp at night.
+    func testTheHanshinVermilionNeverLights() throws {
+        XCTAssertTrue(Map3DTrainLights.marksOwnLamps("set-\(Map3DHanshin1000.key)-head"))
+        XCTAssertTrue(Map3DTrainLights.marksOwnLamps("set-\(Map3DHanshin1000.key)Far-tail"))
+        XCTAssertFalse(Map3DTrainLights.marksOwnLamps("set-\(Map3DKeihan8000.key)-head"))
+        for far in [false, true] {
+            for unit in Map3DHanshin1000.Unit.allCases {
+                let model = try XCTUnwrap(Map3DHanshin1000.model(unit, far: far), unit.rawValue)
+                let vermilion = model.vertices.filter { $0.color == Map3DPalette.lantern }
+                XCTAssertGreaterThan(vermilion.count, 300, "\(unit.rawValue): its doors")
+                XCTAssertFalse(vermilion.contains { $0.glows }, "\(unit.rawValue): its vermilion lit")
+                let lit = model.vertices.filter(\.glows)
+                XCTAssertEqual(!lit.isEmpty, unit.isCab, unit.rawValue)
+                XCTAssertTrue(lit.allSatisfy { [Map3DTrainStyle.headlamp, Map3DPalette.nagasakiRed].contains($0.color) && $0.x > 8 },
+                              "\(unit.rawValue): only the lenses at the cab")
+            }
+        }
+        // Its leading car at night: the headlamps white and the tail lamps
+        // its own red at its cab end, none at the vermilion doors.
+        let head = Map3DTrainLights.car(Map3DModelPack.Model(name: "set-\(Map3DHanshin1000.key)-head",
+                                                              vertices: try XCTUnwrap(Map3DHanshin1000.model(.cab)).vertices,
+                                                              minimum: try XCTUnwrap(Map3DHanshin1000.model(.cab)).minimum,
+                                                              maximum: try XCTUnwrap(Map3DHanshin1000.model(.cab)).maximum))
+        XCTAssertFalse(head.front.head.isEmpty)
+        XCTAssertFalse(head.front.tail.isEmpty)
+        XCTAssertTrue(head.front.head.allSatisfy { $0.color == Map3DTrainStyle.headlamp && $0.x > 8 })
+        XCTAssertTrue(head.front.tail.allSatisfy { $0.color == Map3DPalette.nagasakiRed && $0.x > 8 })
+        // The same car taken by its colours, as an ordinary set's: its
+        // vermilion would be red lamps all along it.
+        let byColour = Map3DTrainLights.car(try XCTUnwrap(Map3DHanshin1000.model(.cab)))
+        XCTAssertTrue(byColour.back.tail.contains { $0.x < -5 }, "the doors taken for tail lamps without its own lamps")
     }
 
     /// The Kansai lines on sale run them: the JR Kyoto and Kobe Lines the
@@ -102,6 +225,10 @@ final class Map3DKansaiModelsTests: XCTestCase {
         XCTAssertEqual(Map3DRealTrains.formation(system: "osakametro", id: "M", name: "").cars, 10)
         XCTAssertEqual(Map3DRealTrains.formation(system: "jrwest", id: "O", name: "大阪環狀線").key, "")
         XCTAssertEqual(Map3DRealTrains.formation(system: "sanyoshinkansen", id: "SYK", name: "").key, Map3DN700S.key)
+        // Decision 1291: the JR Kyoto and Kobe Lines' odd-numbered trains
+        // the 225 series 100, the Sanyo Shinkansen's fleets as they were.
+        XCTAssertEqual(Map3DRealTrains.formation(system: "jrwest", id: "A", name: "").alternate, Map3DJRWest225.key)
+        XCTAssertEqual(Map3DRealTrains.formation(system: "sanyoshinkansen", id: "SYK", name: "").alternate, Map3DSeries700.key)
     }
 
     /// Each set's name in all three languages, and its showcase row's.
@@ -110,6 +237,11 @@ final class Map3DKansaiModelsTests: XCTestCase {
             (Map3DJRWest223.key, "Series 223-2000", "223 系 2000 番台", "223系2000番台"),
             (Map3DHankyu2300.key, "Hankyu Series 2300", "阪急 2300 系", "阪急2300系"),
             (Map3DOsakaMetro30000.key, "Series 30000", "30000 系", "30000系"),
+            (Map3DJRWest225.key, "Series 225-100", "225 系 100 番台", "225系100番台"),
+            (Map3DKeihan8000.key, "Keihan Series 8000", "京阪 8000 系", "京阪8000系"),
+            (Map3DHanshin1000.key, "Hanshin Series 1000", "阪神 1000 系", "阪神1000系"),
+            (Map3DShinkansen500.key, "Series 500", "500 系", "500系"),
+            (Map3DJRWest271.key, "Series 271 Haruka", "271 系 HARUKA", "271系はるか"),
         ]
         for (key, english, chinese, japanese) in names {
             XCTAssertEqual(RealLineStock.name(ofSet: key, in: .english), english)
@@ -119,6 +251,9 @@ final class Map3DKansaiModelsTests: XCTestCase {
         let rows: [(String, String)] = [
             (Map3DJRWest223.key, "JR西日本 223系2000番台"), (Map3DHankyu2300.key, "阪急 2300系"),
             (Map3DOsakaMetro30000.key, "Osaka Metro 30000系"),
+            (Map3DJRWest225.key, "JR西日本 225系100番台"), (Map3DKeihan8000.key, "京阪 8000系"),
+            (Map3DHanshin1000.key, "阪神 1000系"), (Map3DShinkansen500.key, "JR西日本 500系7000番台"),
+            (Map3DJRWest271.key, "JR西日本 271系「はるか」"),
         ]
         for (key, japanese) in rows {
             XCTAssertEqual(Map3DShowcase.entry(key)?.name(in: .japanese), japanese)
