@@ -4,7 +4,9 @@
 Covers cross-tile MVT clipping & stitching, T-junction splitting, intersection
 direction filtering, Y-junction branch continuity, double-track co-linear
 convergence, max-offset guardrail, safe orthogonal station projection with
-strictly monotonic `d`, profile filtering, and end-to-end synthetic calibration.
+strictly monotonic `d`, profile filtering, end-to-end synthetic calibration,
+and closed rings (`"loop": true`): exact closure, the last station kept before
+the closing point, `loopLen`, and structures across the closing point.
 
 Run:
     python3 -I -m unittest discover -s tools/jp-gsi -p "test_*.py" -v
@@ -515,6 +517,351 @@ class TestSnapFukuokaToGSI(unittest.TestCase):
         self.assertEqual(stats["gap_jumps"], 0)
         for _, y in out:
             self.assertAlmostEqual(y, 15.0, places=2)
+
+
+# --- Closed rings (`"loop": true`) ---------------------------------------------
+
+RING_LAT0, RING_LON0 = 34.65, 135.50
+
+
+def ring_xy(radius_m: float, n: int = 64, start_deg: float = 0.0, cx: float = 0.0, cy: float = 0.0) -> list[tuple[float, float]]:
+    """A closed counter-clockwise ring of `n` sides in local metres, starting
+    (and ending exactly) at angle `start_deg`."""
+    pts = []
+    for k in range(n):
+        a = math.radians(start_deg + 360.0 * k / n)
+        pts.append((cx + radius_m * math.cos(a), cy + radius_m * math.sin(a)))
+    pts.append(pts[0])
+    return pts
+
+
+def to_ll(xy: list[tuple[float, float]], lat0: float = RING_LAT0, lon0: float = RING_LON0) -> list[list[float]]:
+    return [[round(la, 6), round(lo, 6)] for la, lo in (oq.local_to_latlon(x, y, lat0, lon0) for x, y in xy)]
+
+
+def shape_km(shape_ll: list[list[float]]) -> float:
+    return sum(sn.haversine_m(a[0], a[1], b[0], b[1]) for a, b in zip(shape_ll, shape_ll[1:])) / 1000.0
+
+
+def lonlat_len_m(points: list[list[float]]) -> float:
+    return sum(sn.haversine_m(a[1], a[0], b[1], b[0]) for a, b in zip(points, points[1:]))
+
+
+def arc_lonlat(radius_m: float, a0_deg: float, a1_deg: float, step_deg: float = 2.0) -> list[list[float]]:
+    """[lon, lat] points of a ring's arc from `a0_deg` to `a1_deg` (a1 > a0, may pass 360)."""
+    n = max(2, int(round((a1_deg - a0_deg) / step_deg)) + 1)
+    xy = []
+    for k in range(n):
+        a = math.radians(a0_deg + (a1_deg - a0_deg) * k / (n - 1))
+        xy.append((radius_m * math.cos(a), radius_m * math.sin(a)))
+    return [[p[1], p[0]] for p in to_ll(xy)]
+
+
+class TestClosedRing(unittest.TestCase):
+    """A ring (e.g. a loop line from its first station round to it again)."""
+
+    R = 300.0  # metres; the way round is some 1.885 km
+
+    def ring_stations(self, shape_ll: list[list[float]], angles: list[float], radius_m: float) -> list[dict]:
+        sts = []
+        for i, ang in enumerate(angles):
+            la, lo = oq.local_to_latlon(radius_m * math.cos(math.radians(ang)), radius_m * math.sin(math.radians(ang)),
+                                        RING_LAT0, RING_LON0)
+            sts.append({"name": f"R{i}", "lat": round(la, 6), "lon": round(lo, 6),
+                        "d": round(2.0 * math.pi * radius_m * ang / 360.0 / 1000.0, 4)})
+        return sts
+
+    def test_close_ring_snaps_or_joins_the_end_onto_the_start(self) -> None:
+        near = [(0.0, 0.0), (100.0, 0.0), (100.0, 100.0), (0.3, 0.2)]
+        closed = sn.close_ring(near)
+        self.assertEqual(closed[0], closed[-1])
+        self.assertEqual(len(closed), len(near))
+        far = [(0.0, 0.0), (100.0, 0.0), (100.0, 100.0), (3.0, 0.0)]
+        closed = sn.close_ring(far)
+        self.assertEqual(closed[0], closed[-1])
+        self.assertEqual(closed[-2], (3.0, 0.0))
+        # A vertex a few centimetres short of the closing point is dropped.
+        stub = [(0.0, 0.0), (100.0, 0.0), (100.0, 100.0), (0.03, 0.0), (0.0, 0.0)]
+        self.assertEqual(sn.close_ring(stub), [(0.0, 0.0), (100.0, 0.0), (100.0, 100.0), (0.0, 0.0)])
+
+    def test_ring_intervals_follow_the_ring_round_the_closing_point(self) -> None:
+        self.assertEqual(sn.ring_intervals(100.0, 300.0, 1000.0, False), [(100.0, 300.0)])
+        self.assertEqual(sn.ring_intervals(900.0, 50.0, 1000.0, False), [(50.0, 900.0)])
+        # On a ring, a 150 m way from 900 round to 50 is the two pieces either side of the closing point.
+        self.assertEqual(sn.ring_intervals(900.0, 50.0, 1000.0, True, 150.0), [(900.0, 1000.0), (0.0, 50.0)])
+        self.assertEqual(sn.ring_intervals(900.0, 50.0, 1000.0, True), [(900.0, 1000.0), (0.0, 50.0)])
+        # A structure ending on the closing point from the ring's end side.
+        self.assertEqual(sn.ring_intervals(850.0, 0.0, 1000.0, True, 150.0), [(850.0, 1000.0)])
+        # An ordinary span inside the ring stays as it is.
+        self.assertEqual(sn.ring_intervals(100.0, 300.0, 1000.0, True, 200.0), [(100.0, 300.0)])
+
+    def test_ring_last_station_stays_before_the_closing_point(self) -> None:
+        ring = ring_xy(self.R)
+        shape_ll = to_ll(ring)
+        loop_km = round(shape_km(shape_ll), 4)
+        # The last station 40 degrees (some 209 m) before the line returns to its first.
+        orig = self.ring_stations(shape_ll, [0.0, 100.0, 200.0, 320.0], self.R + 2.0)
+
+        new_shape, new_sts, stats = sn.project_stations_and_insert_vertices(
+            ring, orig, RING_LAT0, RING_LON0, max_offset_m=8.0, loop=True, loop_len_km=loop_km
+        )
+        self.assertEqual(new_shape[0], new_shape[-1], "the ring must end exactly where it began")
+        self.assertEqual([new_sts[0]["lat"], new_sts[0]["lon"]], new_shape[0])
+        ds = [s["d"] for s in new_sts]
+        self.assertEqual(ds[0], 0.0)
+        self.assertTrue(all(b > a for a, b in zip(ds, ds[1:])), ds)
+        self.assertLess(ds[-1], stats["loop_len_km"])
+        self.assertAlmostEqual(ds[-1], stats["loop_len_km"] * 320.0 / 360.0, delta=0.01)
+        last, first = new_sts[-1], new_sts[0]
+        self.assertNotEqual((last["lat"], last["lon"]), (first["lat"], first["lon"]))
+        self.assertGreater(sn.haversine_m(last["lat"], last["lon"], first["lat"], first["lon"]), 150.0)
+        self.assertLessEqual(stats["max_station_shift_m"], 2.5)
+        self.assertLessEqual(abs(stats["loop_len_km"] - shape_km(new_shape)), 0.001)
+        shape_set = {(p[0], p[1]) for p in new_shape}
+        for st in new_sts:
+            self.assertIn((st["lat"], st["lon"]), shape_set)
+
+        # What an open line's rule does to a ring: its last station put on the first.
+        _, open_sts, _ = sn.project_stations_and_insert_vertices(ring, orig, RING_LAT0, RING_LON0, max_offset_m=8.0)
+        self.assertEqual((open_sts[-1]["lat"], open_sts[-1]["lon"]), (open_sts[0]["lat"], open_sts[0]["lon"]))
+
+    def test_ring_last_station_close_to_the_closing_point(self) -> None:
+        ring = ring_xy(self.R)
+        loop_km = round(shape_km(to_ll(ring)), 4)
+        # Only 6 degrees (some 31 m) before the closing point, still its own place.
+        orig = self.ring_stations(to_ll(ring), [0.0, 120.0, 240.0, 354.0], self.R)
+        new_shape, new_sts, stats = sn.project_stations_and_insert_vertices(
+            ring, orig, RING_LAT0, RING_LON0, max_offset_m=8.0, min_segment_m=5.0, loop=True, loop_len_km=loop_km
+        )
+        self.assertEqual(new_shape[0], new_shape[-1])
+        self.assertLess(new_sts[-1]["d"], stats["loop_len_km"])
+        self.assertAlmostEqual(stats["loop_len_km"] - new_sts[-1]["d"], 2.0 * math.pi * self.R * 6.0 / 360.0 / 1000.0,
+                               delta=0.003)
+
+    def test_ring_needs_a_closed_shape_and_its_length(self) -> None:
+        ring = ring_xy(self.R)
+        orig = self.ring_stations(to_ll(ring), [0.0, 180.0], self.R)
+        with self.assertRaises(ValueError):
+            sn.project_stations_and_insert_vertices(ring[:-1], orig, RING_LAT0, RING_LON0, 8.0, loop=True, loop_len_km=1.9)
+        with self.assertRaises(ValueError):
+            sn.project_stations_and_insert_vertices(ring, orig, RING_LAT0, RING_LON0, 8.0, loop=True)
+
+    def test_ring_structure_across_the_closing_point_follows_the_ring(self) -> None:
+        shape_ll = to_ll(ring_xy(self.R))
+        across = arc_lonlat(self.R + 1.5, -20.0, 20.0)  # some 210 m, across the closing point
+        ending = arc_lonlat(self.R + 1.5, 330.0, 360.0)  # ends on the closing point
+        inside = arc_lonlat(self.R + 1.5, 150.0, 170.0)
+        backwards = list(reversed(across))
+        structures = [
+            {"way": 1, "system": "ringrail", "kind": "bridge", "line": "O", "points": across},
+            {"way": 2, "system": "ringrail", "kind": "tunnel", "line": "O", "points": ending},
+            {"way": 3, "system": "ringrail", "kind": "bridge", "line": "O", "points": inside},
+            {"way": 4, "system": "ringrail", "kind": "bridge", "line": "O", "points": backwards},
+        ]
+        snapped = sn.snap_structures_for_line(structures, "O", shape_ll, RING_LAT0, RING_LON0, 8.0, loop=True)
+        closing = shape_ll[0]
+        for st, orig in zip(snapped, structures):
+            pts = st["points"]
+            own = lonlat_len_m(orig["points"])
+            self.assertAlmostEqual(lonlat_len_m(pts), own, delta=0.05 * own, msg=st["way"])
+            # Every point stays on the ring (never a chord across it).
+            for lon, lat in pts:
+                r = math.hypot(*oq.latlon_to_local(lat, lon, RING_LAT0, RING_LON0))
+                self.assertAlmostEqual(r, self.R, delta=1.0, msg=st["way"])
+            # The ends keep their places and order.
+            self.assertLess(sn.haversine_m(pts[0][1], pts[0][0], orig["points"][0][1], orig["points"][0][0]), 3.0)
+            self.assertLess(sn.haversine_m(pts[-1][1], pts[-1][0], orig["points"][-1][1], orig["points"][-1][0]), 3.0)
+        for st in (snapped[0], snapped[1], snapped[3]):
+            far = max(sn.haversine_m(lat, lon, closing[0], closing[1]) for lon, lat in st["points"])
+            self.assertLess(far, 220.0, st["way"])
+
+        # An open line's rule draws the bridge across the closing point the long way round.
+        long_way = sn.snap_structures_for_line(structures[:1], "O", shape_ll, RING_LAT0, RING_LON0, 8.0)
+        self.assertGreater(lonlat_len_m(long_way[0]["points"]), 1500.0)
+
+    def test_ring_bridge_recovered_across_the_closing_point_is_one_bridge(self) -> None:
+        shape_ll = to_ll(ring_xy(self.R))
+        # GSI bridge round the closing point (-15..+15 degrees, some 157 m), in two tile pieces.
+        gsi_a = ring_xy(self.R, n=360, start_deg=-15.0)[:16]
+        gsi_b = ring_xy(self.R, n=360, start_deg=0.0)[:16]
+        feats = [
+            sn.ClippedRailFeature(xy=gsi_a, railstate="橋・高架", sngldbl="複線以上", rtcode="JR"),
+            sn.ClippedRailFeature(xy=gsi_b, railstate="橋・高架", sngldbl="複線以上", rtcode="JR"),
+        ]
+        updated, stats = sn.recover_missing_bridges_for_line(
+            [], "ringrail", "O", shape_ll, feats, RING_LAT0, RING_LON0, min_bridge_len_m=20.0, loop=True
+        )
+        self.assertEqual(stats["recovered_count"], 1)
+        self.assertAlmostEqual(stats["recovered_total_m"], 2.0 * math.pi * self.R * 30.0 / 360.0, delta=4.0)
+        pts = updated[0]["points"]
+        self.assertAlmostEqual(lonlat_len_m(pts), stats["recovered_total_m"], delta=2.0)
+        for lon, lat in pts:
+            r = math.hypot(*oq.latlon_to_local(lat, lon, RING_LAT0, RING_LON0))
+            self.assertAlmostEqual(r, self.R, delta=1.0)
+        # Again: the recovered bridge (across the closing point) now covers it.
+        _, stats2 = sn.recover_missing_bridges_for_line(
+            updated, "ringrail", "O", shape_ll, feats, RING_LAT0, RING_LON0, min_bridge_len_m=20.0, loop=True
+        )
+        self.assertEqual(stats2["recovered_count"], 0)
+
+    def test_single_edge_ring_is_followed_round_its_node(self) -> None:
+        # GSI draws the ring as one closed polyline: one edge from a node back to itself.
+        gsi = ring_xy(self.R, n=96, start_deg=90.0)
+        graph = sn.build_railcl_graph([gsi], stitch_tol_m=1.5, simplify_tol_m=0.2)
+        self.assertEqual(len(graph.edges), 1)
+        self.assertEqual(graph.edges[0].u, graph.edges[0].v)
+        # The line starts mid-edge (at 0 degrees) and passes the node at 90 degrees.
+        orig = ring_xy(self.R + 2.0, n=64, start_deg=0.0)
+        snapped, stats = sn.snap_polyline_to_graph(orig, graph, max_offset_m=8.0, probe_step_m=15.0)
+        self.assertEqual(stats["fallback_probes"], 0)
+        self.assertEqual(stats["gap_jumps"], 0)
+        for x, y in snapped:
+            self.assertAlmostEqual(math.hypot(x, y), self.R, delta=0.3)
+        self.assertAlmostEqual(sn.polyline_length(snapped), 2.0 * math.pi * self.R, delta=10.0)
+        closed = sn.close_ring(snapped)
+        self.assertEqual(closed[0], closed[-1])
+
+    def test_end_to_end_ring_calibration_keeps_files_in_step(self) -> None:
+        z = 16
+        tx, ty = oq.latlon_to_tile(RING_LAT0, RING_LON0, z)
+        c_lat, c_lon = oq.tile_pixel_to_latlon(z, tx, ty, 2048, 2048, 4096)
+        east_lat, east_lon = oq.tile_pixel_to_latlon(z, tx, ty, 3048, 2048, 4096)
+        north_lat, _ = oq.tile_pixel_to_latlon(z, tx, ty, 2048, 1048, 4096)
+        m_per_px_x = oq.latlon_to_local(east_lat, east_lon, c_lat, c_lon)[0] / 1000.0
+        m_per_px_y = oq.latlon_to_local(north_lat, c_lon, c_lat, c_lon)[1] / 1000.0
+        radius = 180.0  # metres, inside one tile
+
+        def gsi_px(a_deg: float) -> tuple[int, int]:
+            a = math.radians(a_deg)
+            return (int(round(2048 + radius * math.cos(a) / m_per_px_x)),
+                    int(round(2048 - radius * math.sin(a) / m_per_px_y)))
+
+        bridge = [gsi_px(-24.0 + 48.0 * k / 12) for k in range(13)]  # -24..+24 degrees
+        normal = [gsi_px(24.0 + 312.0 * k / 84) for k in range(85)]  # 24..336 degrees, meeting the bridge
+        mvt = build_synthetic_mvt([
+            {
+                "name": "RailCL",
+                "features": [
+                    {"id": 1, "type": 2, "props": {"vt_rtcode": "JR", "vt_railstate": "橋・高架", "vt_sngldbl": "複線以上"},
+                     "geom": [bridge]},
+                    {"id": 2, "type": 2, "props": {"vt_rtcode": "JR", "vt_railstate": "通常部", "vt_sngldbl": "複線以上"},
+                     "geom": [normal]},
+                ],
+            }
+        ])
+
+        def osm_ll(a_deg: float, r: float) -> list[float]:
+            a = math.radians(a_deg)
+            la, lo = oq.local_to_latlon(r * math.cos(a), r * math.sin(a), c_lat, c_lon)
+            return [round(la, 6), round(lo, 6)]
+
+        # OpenStreetMap's ring lies 2.5 m outside GSI's, starting and ending at its first station.
+        osm_r = radius + 2.5
+        shape = [osm_ll(360.0 * k / 72, osm_r) for k in range(72)] + [osm_ll(0.0, osm_r)]
+        loop_km = round(shape_km(shape), 4)
+        angles = [0.0, 95.0, 190.0, 300.0]  # the last station 60 degrees before the first again
+        stations = []
+        for i, ang in enumerate(angles):
+            la, lo = osm_ll(ang, osm_r)
+            stations.append({"name": f"R{i}", "lat": la, "lon": lo, "d": round(loop_km * ang / 360.0, 4)})
+        line = {
+            "id": "O", "name": "Ring", "color": "#E80000", "loop": True, "loopLen": loop_km,
+            "stations": stations, "shape": shape,
+            "segs": [{"run": 60} for _ in stations], "dwellSec": [20 for _ in stations],
+        }
+
+        def osm_arc(a0: float, a1: float) -> list[list[float]]:
+            n = int(round((a1 - a0) / 2.0)) + 1
+            return [[p[1], p[0]] for p in (osm_ll(a0 + (a1 - a0) * k / (n - 1), osm_r) for k in range(n))]
+
+        structures = [
+            # OpenStreetMap's own bridge across the closing point, as GSI's.
+            {"way": 11, "system": "ringrail", "kind": "bridge", "line": "O", "points": osm_arc(-24.0, 24.0)},
+            {"way": 12, "system": "ringrail", "kind": "tunnel", "line": "O", "points": osm_arc(140.0, 160.0)},
+        ]
+
+        profile = sn.SystemProfile(
+            name="ring-test", staged_subdir="ring", system_id="ringrail", category="jr", rtcodes=("JR",),
+            max_offset_m=8.0, probe_step_m=15.0, recover_missing_bridges=True, min_recovered_bridge_m=20.0,
+        )
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            cache = root / "cache"
+            cache.mkdir()
+            (cache / f"z{z}_{tx}_{ty}.mvt").write_bytes(mvt)
+            staged = root / "staged" / "ring"
+            staged.mkdir(parents=True)
+            (staged / "ringrail.json").write_text(json.dumps({"system": "RINGRAIL", "lines": [line]}), encoding="utf-8")
+            (staged / "track_lines.geojson").write_text(json.dumps({
+                "type": "FeatureCollection",
+                "features": [{"type": "Feature", "properties": {"sys": "ringrail", "id": "O"},
+                              "geometry": {"type": "LineString", "coordinates": [[p[1], p[0]] for p in shape]}}],
+            }), encoding="utf-8")
+            (staged / "track_stations.geojson").write_text(json.dumps({
+                "type": "FeatureCollection",
+                "features": [{"type": "Feature", "properties": {"sys": "ringrail", "lineId": "O", "name": s["name"]},
+                              "geometry": {"type": "Point", "coordinates": [s["lon"], s["lat"]]}} for s in stations],
+            }), encoding="utf-8")
+            (staged / "rail_structures.json").write_text(json.dumps({"structures": structures}), encoding="utf-8")
+
+            def calibrate() -> dict:
+                return sn.calibrate_system(profile, staged_root=root / "staged", mappack_dir=root / "pack",
+                                           reader=sn.OfflineTileCacheReader(cache), dry_run=False)
+
+            rep = calibrate()
+            lr = rep["lines"][0]
+            self.assertTrue(lr["loop"])
+            self.assertEqual(lr["match"]["fallback_probes"], 0)
+            self.assertEqual(lr["match"]["gap_jumps"], 0)
+            self.assertLessEqual(lr["after"]["max_m"], 0.3)
+            self.assertLess(lr["after"]["max_turn_deg"], 15.0, "no kink at the closing point")
+            self.assertEqual(lr["bridge_recovery"]["recovered_count"], 0, "OSM's bridge across the closing point covers GSI's")
+
+            out = json.loads((staged / "ringrail.json").read_text(encoding="utf-8"))["lines"][0]
+            new_shape, new_sts = out["shape"], out["stations"]
+            # 1. Closed exactly, on the first station.
+            self.assertEqual(new_shape[0], new_shape[-1])
+            self.assertEqual([new_sts[0]["lat"], new_sts[0]["lon"]], new_shape[0])
+            # 2. The last station on the final stretch, not on the first.
+            ds = [s["d"] for s in new_sts]
+            self.assertEqual(ds[0], 0.0)
+            self.assertTrue(all(b > a for a, b in zip(ds, ds[1:])), ds)
+            self.assertLess(ds[-1], out["loopLen"])
+            self.assertAlmostEqual(ds[-1] / out["loopLen"], 300.0 / 360.0, delta=0.01)
+            self.assertGreater(sn.haversine_m(new_sts[-1]["lat"], new_sts[-1]["lon"], new_sts[0]["lat"], new_sts[0]["lon"]), 150.0)
+            # 3. `loopLen` the way round, within 1 m of the shape; GSI's ring, not OSM's wider one.
+            self.assertLessEqual(abs(out["loopLen"] - shape_km(new_shape)), 0.001)
+            self.assertAlmostEqual(out["loopLen"], 2.0 * math.pi * radius / 1000.0, delta=0.005)
+            self.assertLess(out["loopLen"], loop_km)
+            self.assertTrue(out["loop"])
+            self.assertEqual(len(out["segs"]), len(out["stations"]))
+            # 4. The other files in step with it.
+            tl = json.loads((staged / "track_lines.geojson").read_text(encoding="utf-8"))
+            self.assertEqual(tl["features"][0]["geometry"]["coordinates"], [[p[1], p[0]] for p in new_shape])
+            ts = json.loads((staged / "track_stations.geojson").read_text(encoding="utf-8"))
+            self.assertEqual([f["geometry"]["coordinates"] for f in ts["features"]], [[s["lon"], s["lat"]] for s in new_sts])
+            # 5. The bridge across the closing point follows the ring round it, not across the ring.
+            rs = {s["way"]: s for s in json.loads((staged / "rail_structures.json").read_text(encoding="utf-8"))["structures"]}
+            self.assertEqual(sorted(rs), [11, 12])
+            for way, orig in ((11, structures[0]), (12, structures[1])):
+                pts = rs[way]["points"]
+                self.assertAlmostEqual(lonlat_len_m(pts), lonlat_len_m(orig["points"]) * radius / osm_r, delta=5.0)
+                for lon, lat in pts:
+                    r = math.hypot(*oq.latlon_to_local(lat, lon, c_lat, c_lon))
+                    self.assertAlmostEqual(r, radius, delta=1.0)
+            first = new_shape[0]
+            self.assertLess(max(sn.haversine_m(lat, lon, first[0], first[1]) for lon, lat in rs[11]["points"]), 80.0)
+
+            # 6. Snapping the snapped ring again changes nothing that matters.
+            rep2 = calibrate()
+            again = json.loads((staged / "ringrail.json").read_text(encoding="utf-8"))["lines"][0]
+            self.assertEqual(again["shape"][0], again["shape"][-1])
+            self.assertLessEqual(abs(again["loopLen"] - out["loopLen"]), 0.001)
+            self.assertEqual(len(again["stations"]), len(new_sts))
+            self.assertLess(again["stations"][-1]["d"], again["loopLen"])
+            self.assertLessEqual(abs(again["stations"][-1]["d"] - ds[-1]), 0.001)
+            self.assertEqual(rep2["lines"][0]["bridge_recovery"]["recovered_count"], 0)
 
 
 if __name__ == "__main__":

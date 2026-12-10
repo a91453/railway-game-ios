@@ -31,6 +31,14 @@ Algorithm overview:
      and recompute strictly monotonic `d` (km, 4 decimal places).
   6. Re-align `rail_structures.json` ways onto the snapped centerline and write
      updated staged files ready for `build_kyushu_shinkansen.py merge`.
+
+Closed rings (a line with `"loop": true`, e.g. a loop line whose shape starts
+and ends at the same station): the snapped shape is closed again exactly
+(`shape[0] == shape[-1]`), the last station is projected onto the final
+stretch before the line returns to its first station (never onto the first
+station itself), `loopLen` is recomputed from the closed shape, and a bridge or
+tunnel whose ends lie on either side of the closing point follows the ring
+round that point rather than being drawn across the whole ring.
 """
 
 from __future__ import annotations
@@ -1290,11 +1298,21 @@ def snap_polyline_to_graph(
                     cand_mid: list[tuple[int, int]] | None = None
                 elif prev.edge_id == cur.edge_id and prev.direction == cur.direction:
                     delta = cur.along_m - prev.along_m
-                    if delta < -2.0 or delta > max_graph_step:
+                    edge = graph.edges[cur.edge_id]
+                    if delta < -2.0 and edge.u == edge.v:
+                        # A ring GSI draws as one edge from a node back to
+                        # itself: go on round past that node.
+                        wrap = edge.length - prev.along_m + cur.along_m
+                        if wrap > max_graph_step:
+                            continue
+                        trans = abs(wrap - ds_orig)
+                        cand_mid = []
+                    elif delta < -2.0 or delta > max_graph_step:
                         continue
-                    back_pen = 6.0 * abs(delta) if delta < 0.0 else 0.0
-                    trans = abs(max(0.0, delta) - ds_orig) + back_pen
-                    cand_mid = []
+                    else:
+                        back_pen = 6.0 * abs(delta) if delta < 0.0 else 0.0
+                        trans = abs(max(0.0, delta) - ds_orig) + back_pen
+                        cand_mid = []
                 else:
                     rem_prev = graph.edges[prev.edge_id].length - prev.along_m
                     rem_budget = max_graph_step - rem_prev - cur.along_m
@@ -1384,6 +1402,13 @@ def snap_polyline_to_graph(
             continue
 
         if prev.edge_id == cur.edge_id and prev.direction == cur.direction:
+            edge = graph.edges[cur.edge_id]
+            if edge.u == edge.v and cur.along_m < prev.along_m - 2.0:
+                # Round a single-edge ring past its node (see the Viterbi step).
+                flush_edge_span(edge.length)
+                cur_span_start = 0.0
+                cur_span_end = cur.along_m
+                continue
             cur_span_end = max(cur_span_end, cur.along_m)
             continue
 
@@ -1421,6 +1446,69 @@ def snap_polyline_to_graph(
         "gap_jumps": gap_jumps,
     }
     return out_pts, stats
+
+
+# --- Closed Rings ---------------------------------------------------------------
+
+RING_CLOSE_SNAP_M = 0.5
+
+
+def close_ring(pts: list[tuple[float, float]], snap_m: float = RING_CLOSE_SNAP_M) -> list[tuple[float, float]]:
+    """Close a snapped ring exactly on its first point.
+
+    The ring's two ends come from the same original point, so they normally
+    land on the same foot; an end within `snap_m` of the start is moved onto
+    it, a farther one is joined to it, and a vertex left a few centimetres
+    short of the closing point is dropped."""
+    if len(pts) < 3:
+        return list(pts)
+    out = list(pts)
+    first = out[0]
+    if math.hypot(out[-1][0] - first[0], out[-1][1] - first[1]) <= snap_m:
+        out[-1] = first
+    else:
+        out.append(first)
+    while len(out) > 3 and math.hypot(out[-2][0] - first[0], out[-2][1] - first[1]) < 0.08:
+        out.pop(-2)
+    return out
+
+
+def ring_span(
+    pts: list[tuple[float, float]], cum: list[float], s_from: float, s_to: float
+) -> list[tuple[float, float]]:
+    """The stretch of a closed ring from `s_from` forward through its closing
+    point to `s_to` (`s_to < s_from`), following the track round."""
+    total = cum[-1]
+    tail = extract_subpolyline(pts, cum, s_from, total)
+    head = extract_subpolyline(pts, cum, 0.0, s_to)
+    out = list(tail)
+    for p in head:
+        if math.hypot(p[0] - out[-1][0], p[1] - out[-1][1]) > 1e-4:
+            out.append(p)
+    return out
+
+
+def ring_intervals(
+    s0: float, s1: float, total: float, loop: bool, own_length_m: float | None = None
+) -> list[tuple[float, float]]:
+    """The along-track pieces `[a, b]` a span between `s0` and `s1` covers.
+
+    On an open line that is `[min, max]`. On a closed ring the span may
+    instead run round the closing point: it does when the way round is nearer
+    the span's own length (or, without one, shorter than the way inside),
+    and then it is the two pieces `[max, total]` and `[0, min]`."""
+    lo, hi = min(s0, s1), max(s0, s1)
+    if not loop or total <= 0.0:
+        return [(lo, hi)]
+    inside = hi - lo
+    around = total - inside
+    if own_length_m is None:
+        wraps = around < inside
+    else:
+        wraps = abs(around - own_length_m) < abs(inside - own_length_m)
+    if not wraps:
+        return [(lo, hi)]
+    return [(a, b) for a, b in ((hi, total), (0.0, lo)) if b - a > 1e-6]
 
 
 # --- Station Projection & Monotonic Distance Recomputation --------------------
@@ -1473,6 +1561,9 @@ def project_stations_and_insert_vertices(
     lon0: float,
     max_offset_m: float,
     min_segment_m: float = 0.0,
+    *,
+    loop: bool = False,
+    loop_len_km: float | None = None,
 ) -> tuple[list[list[float]], list[dict[str, Any]], dict[str, Any]]:
     """Orthogonally project stations onto `snapped_xy`, insert them as exact vertices,
     and recompute strictly monotonic `d` (km, 4 dp).
@@ -1480,7 +1571,18 @@ def project_stations_and_insert_vertices(
     Stations are never pulled longitudinally to distant stops: each intermediate
     station searches only within a local along-track window around its original
     cumulative distance.
+
+    With `loop`, `snapped_xy` is a closed ring (`snapped_xy[0] == snapped_xy[-1]`)
+    and `loop_len_km` the original way round: only the first station sits on
+    the closing point, the last station is projected like any other onto the
+    final stretch before the ring returns, the returned shape stays exactly
+    closed, and `st_stats["loop_len_km"]` is the new way round.
     """
+    if loop:
+        if len(snapped_xy) < 3 or snapped_xy[0] != snapped_xy[-1]:
+            raise ValueError("a ring's snapped shape must end exactly where it began")
+        if loop_len_km is None:
+            raise ValueError("a ring needs its original loopLen")
     cum = cumulative_lengths(snapped_xy)
     total_len = cum[-1]
     n_st = len(orig_stations)
@@ -1491,8 +1593,14 @@ def project_stations_and_insert_vertices(
         ]
         return shape_ll, [], {"station_shifts_m": [], "max_station_shift_m": 0.0}
 
-    orig_total_m = float(orig_stations[-1]["d"]) * 1000.0 if n_st > 1 else total_len
+    if loop:
+        orig_total_m = float(loop_len_km) * 1000.0
+    else:
+        orig_total_m = float(orig_stations[-1]["d"]) * 1000.0 if n_st > 1 else total_len
     scale = (total_len / orig_total_m) if orig_total_m > 1.0 else 1.0
+    # Stretches still to come after station `idx` before the line's end: on a
+    # ring the last station has one more, back to the first.
+    after = 1 if loop else 0
     window_m = max(45.0, max_offset_m * 3.0)
 
     projected_s: list[float] = []
@@ -1505,23 +1613,24 @@ def project_stations_and_insert_vertices(
             s_val = 0.0
             foot = snapped_xy[0]
             shift = math.hypot(st_xy[0] - foot[0], st_xy[1] - foot[1])
-        elif idx == n_st - 1:
+        elif idx == n_st - 1 and not loop:
             s_val = total_len
             foot = snapped_xy[-1]
             shift = math.hypot(st_xy[0] - foot[0], st_xy[1] - foot[1])
         else:
+            next_d = float(orig_stations[idx + 1]["d"]) if idx + 1 < n_st else float(loop_len_km)
             prev_gap_m = max(10.0, (float(st["d"]) - float(orig_stations[idx - 1]["d"])) * 1000.0)
-            next_gap_m = max(10.0, (float(orig_stations[idx + 1]["d"]) - float(st["d"])) * 1000.0)
+            next_gap_m = max(10.0, (next_d - float(st["d"])) * 1000.0)
             expected_s = projected_s[-1] + prev_gap_m * scale
             local_win = max(
                 window_m,
                 min(0.4 * min(prev_gap_m, next_gap_m), max(250.0, prev_gap_m * 0.08)),
             )
             lo_s = max(projected_s[-1] + 1.0, expected_s - local_win)
-            hi_s = min(total_len - 1.0 * (n_st - 1 - idx), expected_s + local_win)
+            hi_s = min(total_len - 1.0 * (n_st - 1 - idx + after), expected_s + local_win)
             if hi_s <= lo_s:
                 lo_s = projected_s[-1] + 0.5
-                hi_s = total_len - 0.5 * (n_st - 1 - idx)
+                hi_s = total_len - 0.5 * (n_st - 1 - idx + after)
             d_m, s_val, foot, _ = project_point_to_polyline(st_xy, snapped_xy, cum, min_s=lo_s, max_s=hi_s)
             shift = d_m
         projected_s.append(s_val)
@@ -1559,6 +1668,20 @@ def project_stations_and_insert_vertices(
                 if math.hypot(pt[0] - merged_xy[-1][0], pt[1] - merged_xy[-1][1]) >= 0.15:
                     merged_xy.append(pt)
 
+    if loop:
+        # The closing vertex can be swallowed by a vertex a few centimetres
+        # before it; the ring ends exactly on its first point again.
+        first = merged_xy[0]
+        last_i = len(merged_xy) - 1
+        if merged_xy[-1] != first:
+            if (
+                math.hypot(merged_xy[-1][0] - first[0], merged_xy[-1][1] - first[1]) < 0.15
+                and last_i not in station_vertex_idx.values()
+            ):
+                merged_xy[-1] = first
+            else:
+                merged_xy.append(first)
+
     if min_segment_m > 0.0:
         merged_xy, station_vertex_idx = clean_micro_segments(merged_xy, station_vertex_idx, min_segment_m)
 
@@ -1593,6 +1716,16 @@ def project_stations_and_insert_vertices(
         "orig_total_km": round(float(orig_stations[-1]["d"]), 4) if n_st else 0.0,
         "new_total_km": new_stations[-1]["d"] if new_stations else 0.0,
     }
+    if loop:
+        if shape_latlon[0] != shape_latlon[-1]:
+            raise ValueError("a ring's shape no longer ends where it began")
+        new_loop_km = round(along_m[-1] / 1000.0, 4)
+        if new_stations and new_stations[-1]["d"] >= new_loop_km:
+            raise ValueError("a ring's last station reached its first")
+        st_stats["loop"] = True
+        st_stats["orig_total_km"] = round(float(loop_len_km), 4)
+        st_stats["new_total_km"] = new_loop_km
+        st_stats["loop_len_km"] = new_loop_km
     return shape_latlon, new_stations, st_stats
 
 
@@ -1729,6 +1862,7 @@ def recover_missing_bridges_for_line(
     max_angle_deg: float = 25.0,
     min_bridge_len_m: float = 20.0,
     seam_gap_m: float = 3.0,
+    loop: bool = False,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Append missing GSI `橋・高架` bridge spans along a snapped centerline without
     removing or modifying existing `rail_structures.json` entries (preserving benign
@@ -1738,6 +1872,11 @@ def recover_missing_bridges_for_line(
     tangent angle <= `max_angle_deg` relative to the snapped centerline, preventing
     parallel viaducts (e.g. Kyushu Shinkansen beside Kagoshima Main Line) or overhead
     crossings from being misattributed to this line.
+
+    With `loop` (a closed ring), spans are measured round the closing point:
+    a GSI bridge or an existing structure across it counts on both sides, and
+    a recovered bridge across it follows the ring round rather than being
+    split in two or drawn across the ring.
     """
     shape_xy = [oq.latlon_to_local(p[0], p[1], lat0, lon0) for p in shape_latlon]
     cum = cumulative_lengths(shape_xy)
@@ -1768,6 +1907,24 @@ def recover_missing_bridges_for_line(
             win_hi = min(total, sm + slen + 10.0)
             da, sa, _, _ = project_point_to_polyline(a, shape_xy, cum, min_s=win_lo, max_s=win_hi)
             db, sb, _, _ = project_point_to_polyline(b, shape_xy, cum, min_s=win_lo, max_s=win_hi)
+            if loop:
+                # Near the closing point the window wraps round to the
+                # ring's other end.
+                if sm - slen - 10.0 < 0.0 or sm + slen + 10.0 > total:
+                    wrap_lo = (sm - slen - 10.0) % total
+                    wrap_hi = (sm + slen + 10.0) % total
+                    for wlo, whi in ((wrap_lo, total), (0.0, wrap_hi)):
+                        da2, sa2, _, _ = project_point_to_polyline(a, shape_xy, cum, min_s=wlo, max_s=whi)
+                        db2, sb2, _, _ = project_point_to_polyline(b, shape_xy, cum, min_s=wlo, max_s=whi)
+                        if da2 < da - 1e-6:
+                            da, sa = da2, sa2
+                        if db2 < db - 1e-6:
+                            db, sb = db2, sb2
+                if da <= match_tol_m and db <= match_tol_m:
+                    pieces = ring_intervals(sa, sb, total, True, slen)
+                    if sum(y - x for x, y in pieces) >= 0.5:
+                        gsi_bridge_ivs.extend(pieces)
+                continue
             if da <= match_tol_m and db <= match_tol_m and abs(sb - sa) >= 0.5:
                 gsi_bridge_ivs.append((min(sa, sb), max(sa, sb)))
 
@@ -1787,20 +1944,35 @@ def recover_missing_bridges_for_line(
         p1 = oq.latlon_to_local(pts_lonlat[-1][1], pts_lonlat[-1][0], lat0, lon0)
         d0, s0, _, _ = project_point_to_polyline(p0, shape_xy, cum)
         d1, s1, _, _ = project_point_to_polyline(p1, shape_xy, cum)
+        if loop:
+            own_m = sum(haversine_m(a[1], a[0], b[1], b[0]) for a, b in zip(pts_lonlat, pts_lonlat[1:]))
+            pieces = ring_intervals(s0, s1, total, True, own_m)
+            if d0 <= 25.0 and d1 <= 25.0 and sum(b - a for a, b in pieces) >= 0.5:
+                existing_ivs.extend(pieces)
+            continue
         if d0 <= 25.0 and d1 <= 25.0 and abs(s1 - s0) >= 0.5:
             existing_ivs.append((min(s0, s1), max(s0, s1)))
     existing_merged = _merge_along_intervals(existing_ivs, gap_m=2.0)
 
     uncovered = _subtract_intervals(gsi_merged, existing_merged)
+    # On a ring, a span ending at the closing point and one starting there are
+    # one bridge across it: (start, end) with start > end runs round.
+    spans: list[tuple[float, float]] = list(uncovered)
+    if loop and len(spans) >= 2:
+        spans.sort()
+        head, tail = spans[0], spans[-1]
+        if head[0] <= seam_gap_m and tail[1] >= total - seam_gap_m:
+            spans = spans[1:-1] + [(tail[0], head[1])]
     out = list(structures)
     recovered_spans: list[dict[str, Any]] = []
     recovered_total = 0.0
 
-    for pa, pb in uncovered:
-        span_len = pb - pa
+    for pa, pb in spans:
+        wraps = pa > pb
+        span_len = (total - pa + pb) if wraps else (pb - pa)
         if span_len < min_bridge_len_m:
             continue
-        sub = extract_subpolyline(shape_xy, cum, pa, pb)
+        sub = ring_span(shape_xy, cum, pa, pb) if wraps else extract_subpolyline(shape_xy, cum, pa, pb)
         sub = douglas_peucker(sub, 0.25)
         if len(sub) < 2:
             continue
@@ -1839,10 +2011,16 @@ def snap_structures_for_line(
     lat0: float,
     lon0: float,
     max_offset_m: float,
+    *,
+    loop: bool = False,
 ) -> list[dict[str, Any]]:
-    """Orthogonally re-center rail_structures.json points onto the snapped shape."""
+    """Orthogonally re-center rail_structures.json points onto the snapped shape.
+
+    With `loop` (a closed ring), a structure whose ends lie either side of the
+    ring's closing point follows the ring round that point."""
     shape_xy = [oq.latlon_to_local(p[0], p[1], lat0, lon0) for p in shape_latlon]
     cum = cumulative_lengths(shape_xy)
+    total = cum[-1]
     out: list[dict[str, Any]] = []
     reach = max_offset_m + 6.0
     for st in structures:
@@ -1857,10 +2035,23 @@ def snap_structures_for_line(
         end_xy = oq.latlon_to_local(pts_lonlat[-1][1], pts_lonlat[-1][0], lat0, lon0)
         d0, s0, _, _ = project_point_to_polyline(start_xy, shape_xy, cum)
         d1, s1, _, _ = project_point_to_polyline(end_xy, shape_xy, cum)
-        if d0 <= reach and d1 <= reach and abs(s1 - s0) >= 1.0:
-            sub = extract_subpolyline(shape_xy, cum, min(s0, s1), max(s0, s1))
-            if s1 < s0:
-                sub = list(reversed(sub))
+        own_m = None
+        if loop:
+            own_m = sum(
+                haversine_m(a[1], a[0], b[1], b[0]) for a, b in zip(pts_lonlat, pts_lonlat[1:])
+            )
+        pieces = ring_intervals(s0, s1, total, loop, own_m)
+        covered = sum(b - a for a, b in pieces)
+        if d0 <= reach and d1 <= reach and covered >= 1.0:
+            if len(pieces) == 1 and pieces[0] == (min(s0, s1), max(s0, s1)):
+                sub = extract_subpolyline(shape_xy, cum, min(s0, s1), max(s0, s1))
+                if s1 < s0:
+                    sub = list(reversed(sub))
+            elif s0 > s1:
+                # Forward round the closing point: s0 -> end -> start -> s1.
+                sub = ring_span(shape_xy, cum, s0, s1)
+            else:
+                sub = list(reversed(ring_span(shape_xy, cum, s1, s0)))
             sub = douglas_peucker(sub, 0.25)
             new_pts = []
             for x, y in sub:
@@ -1889,8 +2080,11 @@ def evaluate_line_against_railcl(
     lat0: float,
     lon0: float,
     sample_step_m: float = 5.0,
+    loop: bool = False,
 ) -> dict[str, Any]:
-    """Compute RailCL offset distribution and turn-angle smoothness diagnostics."""
+    """Compute RailCL offset distribution and turn-angle smoothness diagnostics.
+
+    With `loop` and a closed shape, the turn at the closing point counts too."""
     coords_lonlat = [[p[1], p[0]] for p in shape_latlon]
     samples_ll = oq._sample_polyline_latlon(coords_lonlat, sample_step_m)
     samples_xy = [oq.latlon_to_local(la, lo, lat0, lon0) for la, lo in samples_ll]
@@ -1920,6 +2114,11 @@ def evaluate_line_against_railcl(
     for i in range(1, len(verts_xy) - 1):
         u = unit_vec(verts_xy[i][0] - verts_xy[i - 1][0], verts_xy[i][1] - verts_xy[i - 1][1])
         v = unit_vec(verts_xy[i + 1][0] - verts_xy[i][0], verts_xy[i + 1][1] - verts_xy[i][1])
+        if u is not None and v is not None:
+            turns.append(angle_deg(u, v))
+    if loop and len(verts_xy) >= 4 and shape_latlon[0] == shape_latlon[-1]:
+        u = unit_vec(verts_xy[-1][0] - verts_xy[-2][0], verts_xy[-1][1] - verts_xy[-2][1])
+        v = unit_vec(verts_xy[1][0] - verts_xy[0][0], verts_xy[1][1] - verts_xy[0][1])
         if u is not None and v is not None:
             turns.append(angle_deg(u, v))
 
@@ -2239,8 +2438,16 @@ def calibrate_system(
         calibrated_ids.add(lid)
         orig_shape = line["shape"]
         orig_xy = [oq.latlon_to_local(p[0], p[1], lat0, lon0) for p in orig_shape]
+        is_loop = line.get("loop") is True
+        orig_loop_km: float | None = None
+        if is_loop:
+            if orig_shape[0] != orig_shape[-1]:
+                raise ValueError(f"{profile.system_id}|{lid}: a ring whose shape does not end where it began")
+            orig_loop_km = float(line["loopLen"]) if "loopLen" in line else round(
+                sum(haversine_m(a[0], a[1], b[0], b[1]) for a, b in zip(orig_shape, orig_shape[1:])) / 1000.0, 4
+            )
 
-        before_eval = evaluate_line_against_railcl(orig_shape, raw_polylines, lat0, lon0)
+        before_eval = evaluate_line_against_railcl(orig_shape, raw_polylines, lat0, lon0, loop=is_loop)
         snapped_xy, match_stats = snap_polyline_to_graph(
             orig_xy,
             graph,
@@ -2253,19 +2460,32 @@ def calibrate_system(
         snapped_xy = apply_lateral_offsets(snapped_xy, lid, profile.lateral_offsets, lat0, lon0)
         if profile.lock_start_m > 0.0:
             snapped_xy = apply_start_anchor_lock(orig_xy, snapped_xy, profile.lock_start_m, profile.blend_start_m)
+        if is_loop:
+            snapped_xy = close_ring(snapped_xy)
         new_shape, new_stations, st_stats = project_stations_and_insert_vertices(
-            snapped_xy, line["stations"], lat0, lon0, max_offset_m=max_off, min_segment_m=profile.min_segment_m
+            snapped_xy,
+            line["stations"],
+            lat0,
+            lon0,
+            max_offset_m=max_off,
+            min_segment_m=profile.min_segment_m,
+            loop=is_loop,
+            loop_len_km=orig_loop_km,
         )
-        after_eval = evaluate_line_against_railcl(new_shape, raw_polylines, lat0, lon0)
+        after_eval = evaluate_line_against_railcl(new_shape, raw_polylines, lat0, lon0, loop=is_loop)
 
         updated = dict(line)
         updated["shape"] = new_shape
         updated["stations"] = new_stations
+        if is_loop:
+            updated["loopLen"] = st_stats["loop_len_km"]
         updated_lines.append(updated)
 
         bridge_rec: dict[str, Any] = {"recovered_count": 0, "recovered_total_m": 0.0, "recovered_spans": []}
         if rs_doc is not None:
-            new_structures = snap_structures_for_line(new_structures, lid, new_shape, lat0, lon0, max_offset_m=max_off)
+            new_structures = snap_structures_for_line(
+                new_structures, lid, new_shape, lat0, lon0, max_offset_m=max_off, loop=is_loop
+            )
             if profile.recover_missing_bridges:
                 new_structures, bridge_rec = recover_missing_bridges_for_line(
                     new_structures,
@@ -2276,12 +2496,14 @@ def calibrate_system(
                     lat0,
                     lon0,
                     min_bridge_len_m=profile.min_recovered_bridge_m,
+                    loop=is_loop,
                 )
 
         line_reports.append({
             "lineKey": f"{profile.system_id}|{lid}",
             "id": lid,
             "name": line["name"],
+            "loop": is_loop,
             "stations": len(new_stations),
             "match": match_stats,
             "before": before_eval,
