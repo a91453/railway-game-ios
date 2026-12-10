@@ -703,6 +703,7 @@ Start crossover	始点側渡り線
 Start from	元にするメロディ
 Started slowly ({0}) at {1}	{1}に起動が遅延（{0}）
 Starting cash	初期資金
+Starts once the map downloading now has finished.	いまダウンロード中の地図が終わると始まります。
 Starts with {0}. 	開始資金{0}。
 Statement	財務諸表
 Station	駅

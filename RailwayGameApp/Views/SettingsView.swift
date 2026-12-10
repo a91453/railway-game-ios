@@ -112,6 +112,9 @@ struct SettingsView: View {
     /// Decision 1118: counts the news of a download's progress
     /// (``MapPackDownloads/progressChanged``), so its row is read afresh.
     @State private var mapPackProgress = 0
+    /// Decision 1288: bumped when a download joins or leaves the waiting
+    /// line (its status stays downloading), so its row is read afresh.
+    @State private var mapPackQueueChanges = 0
     /// MAP-PACK-MANAGE: the city whose map pack the player asked to remove,
     /// while the question is shown.
     @State private var removingMapPack: OverseasMap?
@@ -470,13 +473,30 @@ struct SettingsView: View {
                 }
                 .accessibilityIdentifier("settings.festiveDecorations")
             }
+            // Decision 1288: the system's cache of the map packs broke when
+            // the app was updated; only reinstalling the app mends it.
+            let _ = mapPackQueueChanges
+            if MapPackDownloads.needsReinstall() {
+                Label {
+                    Text(verbatim: MapPackTrouble.reinstallNote(in: DisplayLanguage.app))
+                        .font(.footnote)
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.orange)
+                }
+                .accessibilityIdentifier("settings.mapPack.reinstall")
+            }
             // Decision 776, later: how each open city's map pack stands.
             ForEach(OverseasMap.allCases.filter(OverseasMaps.open.contains), id: \.self) { city in
                 let status = mapPackStatuses[city] ?? MapPackDownloads.status(city)
                 LabeledContent {
                     // Decision 1118: with how much of a download has come.
                     let _ = mapPackProgress
-                    Text(verbatim: status.text(in: DisplayLanguage.app, carried: city.isCarried, percent: MapPackDownloads.percent(city)))
+                    let _ = mapPackQueueChanges
+                    Text(verbatim: status.text(
+                        in: DisplayLanguage.app, carried: city.isCarried, percent: MapPackDownloads.percent(city),
+                        queued: MapPackDownloads.isQueued(city)
+                    ))
                 } label: {
                     Label {
                         VStack(alignment: .leading, spacing: 2) {
@@ -509,6 +529,7 @@ struct SettingsView: View {
                         mapPackPartUpdateStillEarlier[part] = MapPackDownloads.updateStillEarlier(part)
                     }
                 }
+                mapPackQueueChanges += 1
             }
             .onReceive(NotificationCenter.default.publisher(for: MapPackDownloads.progressChanged).receive(on: DispatchQueue.main)) { _ in
                 mapPackProgress += 1
@@ -545,7 +566,10 @@ struct SettingsView: View {
     private func mapPackAction(_ city: OverseasMap, status: MapPackStatus) -> some View {
         let language = DisplayLanguage.app
         let playing = session.map { open in launcher.overseasGrounds.contains { $0.city == city && $0.holds(open.world) } } ?? false
-        let offer = MapPackChoices.offer(city, status: status, carried: city.isCarried, playing: playing)
+        let _ = mapPackQueueChanges
+        let offer = MapPackChoices.offer(
+            city, status: status, carried: city.isCarried, playing: playing, queued: MapPackDownloads.isQueued(city)
+        )
         if offer == .update, let title = MapPackChoices.buttonTitle(.update, in: language) {
             Button {
                 // With no game on its map open, a new version that does not
@@ -560,11 +584,14 @@ struct SettingsView: View {
         // Beside Update, removing it, when no game on its map is open.
         let removal = offer == .update ? (playing ? MapPackChoices.Offer.none : .remove) : offer
         if let title = MapPackChoices.buttonTitle(removal, in: language) {
-            // Decision 1118: or download it for the first time.
-            let downloads = removal == .download || removal == .get
-            Button(role: downloads ? nil : .destructive) {
+            // Decision 1118: or download it for the first time. Decision
+            // 1288: or try again after it stopped, or leave the waiting line.
+            let downloads = removal == .download || removal == .get || removal == .retry
+            Button(role: downloads || removal == .cancel ? nil : .destructive) {
                 if downloads {
                     MapPackDownloader.download(city)
+                } else if removal == .cancel {
+                    MapPackDownloader.cancel(city)
                 } else {
                     removingMapPack = city
                 }
@@ -591,6 +618,12 @@ struct SettingsView: View {
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }
+        // Decision 1288: why it stopped.
+        if offer == .retry, let trouble = MapPackDownloads.trouble(city) {
+            Text(verbatim: trouble.note(in: language))
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
     }
 
     /// Decision 1229: collapsible prefecture pack list and bulk controls for
@@ -610,7 +643,11 @@ struct SettingsView: View {
                 let partStatus = mapPackPartStatuses[part] ?? MapPackDownloads.status(part)
                 LabeledContent {
                     let _ = mapPackProgress
-                    Text(verbatim: partStatus.text(in: language, carried: city.isCarried, percent: MapPackDownloads.percent(part)))
+                    let _ = mapPackQueueChanges
+                    Text(verbatim: partStatus.text(
+                        in: language, carried: city.isCarried, percent: MapPackDownloads.percent(part),
+                        queued: MapPackDownloads.isQueued(part)
+                    ))
                 } label: {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(verbatim: city.partTitle(part.folder, in: language))
@@ -628,7 +665,7 @@ struct SettingsView: View {
                 let hasDownloadable = parts.contains { part in
                     let st = mapPackPartStatuses[part] ?? MapPackDownloads.status(part)
                     let offer = MapPackChoices.offer(part, status: st, carried: false, playing: playing)
-                    return offer == .get || offer == .download
+                    return offer == .get || offer == .download || offer == .retry
                 }
                 if hasDownloadable {
                     Button {
@@ -682,7 +719,10 @@ struct SettingsView: View {
     @ViewBuilder
     private func mapPackPartAction(_ part: MapPackPart, status: MapPackStatus, playing: Bool) -> some View {
         let language = DisplayLanguage.app
-        let offer = MapPackChoices.offer(part, status: status, carried: part.city.isCarried, playing: playing)
+        let _ = mapPackQueueChanges
+        let offer = MapPackChoices.offer(
+            part, status: status, carried: part.city.isCarried, playing: playing, queued: MapPackDownloads.isQueued(part)
+        )
         if offer == .update, let title = MapPackChoices.buttonTitle(.update, in: language) {
             Button {
                 MapPackDownloader.update(part, refetch: !playing)
@@ -693,10 +733,12 @@ struct SettingsView: View {
         }
         let removal = offer == .update ? (playing ? MapPackChoices.Offer.none : .remove) : offer
         if let title = MapPackChoices.buttonTitle(removal, in: language) {
-            let downloads = removal == .download || removal == .get
-            Button(role: downloads ? nil : .destructive) {
+            let downloads = removal == .download || removal == .get || removal == .retry
+            Button(role: downloads || removal == .cancel ? nil : .destructive) {
                 if downloads {
                     MapPackDownloader.download(part)
+                } else if removal == .cancel {
+                    MapPackDownloader.cancel(part)
                 } else {
                     removingMapPackPart = part
                 }
@@ -720,6 +762,12 @@ struct SettingsView: View {
         let stillEarlier = mapPackPartUpdateStillEarlier[part] ?? MapPackDownloads.updateStillEarlier(part)
         if let note = MapPackChoices.note(offer, part, in: language, megabytes: nil, updateStillEarlier: stillEarlier) {
             Text(verbatim: note)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+        // Decision 1288: why it stopped.
+        if offer == .retry, let trouble = MapPackDownloads.trouble(part) {
+            Text(verbatim: trouble.note(in: language))
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }

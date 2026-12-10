@@ -1,0 +1,265 @@
+import Foundation
+@testable import GamePresentation
+import XCTest
+
+/// Decision 1288 (MAPPACK-DOWNLOADER-513-GUARD): one map pack asked of the
+/// system at a time, a download standing still at its start given up on,
+/// error codes first, and the system's broken cache (0.6.0 (167),
+/// DEBUG-167 §4.1) told to the player.
+final class MapPackDownloadQueueTests: XCTestCase {
+    override func tearDown() {
+        for city in OverseasMap.allCases {
+            MapPackDownloads.forget(city)
+            for part in city.parts { MapPackDownloads.forget(part) }
+        }
+        super.tearDown()
+    }
+
+    // MARK: - MapPackDownloadQueue
+
+    /// Six Kansai packs asked at once: the first runs, the others wait in
+    /// the order they asked, and each one done wakes the next.
+    func testOnePackRunsAtATimeAndTheRestFollowInOrder() {
+        var queue = MapPackDownloadQueue<String>()
+        let packs = ["kansai", "kansai-kyoto", "kansai-hyogo", "kansai-nara", "kansai-shiga", "kansai-wakayama"]
+        XCTAssertTrue(queue.ask(packs[0]))
+        for pack in packs.dropFirst() { XCTAssertFalse(queue.ask(pack), pack) }
+        XCTAssertEqual(queue.running, "kansai")
+        XCTAssertEqual(queue.waiting, Array(packs.dropFirst()))
+        XCTAssertEqual(queue.position(of: "kansai-hyogo"), 1)
+        XCTAssertNil(queue.position(of: "kansai"), "running, not waiting")
+        // Asking again changes nothing: one place in the line each.
+        XCTAssertFalse(queue.ask("kansai-kyoto"))
+        XCTAssertFalse(queue.ask("kansai"))
+        XCTAssertEqual(queue.waiting.count, 5)
+        var order = ["kansai"]
+        var current = "kansai"
+        while let next = queue.finish(current) {
+            order.append(next)
+            current = next
+        }
+        XCTAssertEqual(order, packs)
+        XCTAssertNil(queue.running)
+        XCTAssertTrue(queue.ask("hongkong"), "free again")
+    }
+
+    /// A pack taken out of the line (cancelled, or its map removed) is
+    /// skipped; finishing one that is not running changes nothing.
+    func testAPackTakenOutOfTheLineIsSkipped() {
+        var queue = MapPackDownloadQueue<String>()
+        XCTAssertTrue(queue.ask("a"))
+        XCTAssertFalse(queue.ask("b"))
+        XCTAssertFalse(queue.ask("c"))
+        XCTAssertTrue(queue.isWaiting("b"))
+        XCTAssertTrue(queue.cancel("b"))
+        XCTAssertFalse(queue.cancel("b"), "once")
+        XCTAssertFalse(queue.cancel("a"), "the running one is not in the line")
+        XCTAssertFalse(queue.isWaiting("b"))
+        XCTAssertNil(queue.finish("c"), "not running")
+        XCTAssertEqual(queue.running, "a")
+        XCTAssertEqual(queue.finish("a"), "c")
+        XCTAssertNil(queue.finish("c"))
+        XCTAssertNil(queue.running)
+    }
+
+    // MARK: - MapPackStallWatch
+
+    /// 0.6.0 (167): 363,072 of 24,263,140 bytes (1%) and then nothing.
+    /// Stood still a minute at its start, the download is stalled.
+    func testADownloadStandingStillAtItsStartStalls() {
+        var watch = MapPackStallWatch(startedAt: 1000)
+        XCTAssertNil(watch.stall(now: 1059))
+        XCTAssertEqual(watch.stall(now: 1060), MapPackStall(seconds: 60, percent: 0), "nothing heard at all")
+        watch.noteProgress(363_072.0 / 24_263_140.0, at: 1001)
+        XCTAssertNil(watch.stall(now: 1060), "it moved at 1001")
+        let stall = watch.stall(now: 1061)
+        XCTAssertEqual(stall, MapPackStall(seconds: 60, percent: 1))
+        XCTAssertEqual(stall?.description, "stalled: no progress for 60 s at 1%")
+        // The same fraction again, or less, is not a move.
+        watch.noteProgress(0.01, at: 1050)
+        watch.noteProgress(.nan, at: 1050)
+        XCTAssertNotNil(watch.stall(now: 1061))
+    }
+
+    /// A download that moves, or that the system says something new of,
+    /// or that has come past its start, does not stall.
+    func testADownloadThatMovesOrIsPastItsStartDoesNotStall() {
+        var moving = MapPackStallWatch(startedAt: 0)
+        for second in stride(from: 10.0, through: 600, by: 10) {
+            moving.noteProgress(second / 100_000, at: second)
+            XCTAssertNil(moving.stall(now: second + 5), "\(second)")
+        }
+        var paused = MapPackStallWatch(startedAt: 0)
+        paused.noteActivity(at: 50)
+        XCTAssertNil(paused.stall(now: 100))
+        XCTAssertNotNil(paused.stall(now: 110))
+        paused.noteActivity(at: 20)
+        XCTAssertNotNil(paused.stall(now: 110), "an older word does not move it back")
+        var past = MapPackStallWatch(startedAt: 0)
+        past.noteProgress(0.03, at: 1)
+        XCTAssertNil(past.stall(now: 3600), "past its start: the system may be unpacking it")
+        XCTAssertEqual(MapPackStallWatch.seconds, 60)
+        XCTAssertEqual(MapPackStallWatch.lowWater, 0.02)
+    }
+
+    // MARK: - MapPackErrorText
+
+    /// Every written form of a code, each once, in order.
+    func testTheCodesAnErrorNames() {
+        XCTAssertEqual(MapPackErrorText.code(domain: "NSCocoaErrorDomain", code: 513), "NSCocoaErrorDomain (513)")
+        XCTAssertEqual(
+            MapPackErrorText.codes(in: #"ensure(kansai-kyoto v1, latest=false): BAErrorDomain(2) failed; underlying=NSCocoaErrorDomain (513) no permission; Error Domain=ASDErrorDomain Code=-88404 "x"; again NSCocoaErrorDomain(513)"#),
+            ["BAErrorDomain (2)", "NSCocoaErrorDomain (513)", "ASDErrorDomain (-88404)"]
+        )
+        XCTAssertEqual(MapPackErrorText.codes(in: "assetPack(mappack-fukuoka): v(3) and size(12)"), [], "not error names")
+        XCTAssertEqual(MapPackErrorText.codes(in: "no network"), [])
+    }
+
+    /// The code first, so a line cut at 200 characters (a 16-pack manifest
+    /// before it on 167) still says it.
+    func testTheCodesComeFirstSoACutLineKeepsThem() {
+        let manifest = (1...16).map { "pack\($0):v\($0)" }.joined(separator: ",")
+        let text = "ensure(kansai-kyoto v1, latest=true): manifest=[\(manifest)] BAErrorDomain (2) the download failed"
+        XCTAssertFalse(String(text.prefix(200)).contains("BAErrorDomain"), "the case 167 lost")
+        let first = MapPackErrorText.codesFirst(text)
+        XCTAssertTrue(first.hasPrefix("BAErrorDomain (2): ensure("))
+        XCTAssertTrue(String(first.prefix(40)).contains("BAErrorDomain (2)"))
+        XCTAssertEqual(MapPackErrorText.codesFirst(first), first, "not twice")
+        XCTAssertEqual(MapPackErrorText.codesFirst("no network"), "no network")
+        let many = (1...6).map { "E\($0)Domain (\($0))" }.joined(separator: " ")
+        XCTAssertTrue(MapPackErrorText.codesFirst(many).hasPrefix("E1Domain (1), E2Domain (2), E3Domain (3), E4Domain (4): "), "four at most")
+    }
+
+    // MARK: - MapPackTrouble
+
+    /// The signs of the system's broken cache seen on 166 and 167, and a
+    /// stall that is only a stall.
+    func testWhatEachFailureTellsOf() {
+        let cache: [String] = [
+            "NSCocoaErrorDomain (513): checkForUpdates: NSCocoaErrorDomain (513) you don't have permission to save Manifest.json",
+            "Error Domain=NSCocoaErrorDomain Code=513 \"Staged\"",
+            "ensure(fukuoka v15, latest=false): ASDErrorDomain (-88404) license",
+            "fetch error: something -88404",
+            "[0x90008000] archive stream read error (header)",
+            "url(for:) said Staged Subpaths.plist could not be saved",
+        ]
+        for text in cache { XCTAssertEqual(MapPackTrouble(failure: text), .systemCache, text) }
+        let stall = MapPackStall(seconds: 61, percent: 1).description
+        XCTAssertEqual(MapPackTrouble(failure: "ensure(kansai v1, latest=false): \(stall)"), .stalled)
+        XCTAssertEqual(MapPackTrouble(failure: "\(stall); checkForUpdates: NSCocoaErrorDomain (513) x"), .systemCache, "the stronger sign")
+        XCTAssertNil(MapPackTrouble(failure: "NSURLErrorDomain (-1009) offline"))
+        XCTAssertNil(MapPackTrouble(failure: "NSCocoaErrorDomain (514) other"))
+    }
+
+    /// Reinstalling is said when one failure shows the broken cache, or
+    /// two downloads stalled; one stall alone may be the network.
+    func testWhenTheSettingsSayToReinstall() {
+        let stall = MapPackStall(seconds: 60, percent: 1).description
+        XCTAssertFalse(MapPackTrouble.needsReinstall([]))
+        XCTAssertFalse(MapPackTrouble.needsReinstall(["no network", stall]))
+        XCTAssertTrue(MapPackTrouble.needsReinstall([stall, "x \(stall)"]))
+        XCTAssertTrue(MapPackTrouble.needsReinstall(["ASDErrorDomain (-88404)"]))
+    }
+
+    /// The store tells it of a city's and a part's downloads: failed, and
+    /// read from an earlier version after a failed fetch (Japan's base pack
+    /// on 167, v15 and -88404).
+    func testTheDownloadsTellOfTheBrokenCache() throws {
+        let kansai = try XCTUnwrap(OverseasMap.kansai.parts.first)
+        let other = try XCTUnwrap(OverseasMap.kansai.parts.dropFirst().first)
+        let stall = MapPackStall(seconds: 60, percent: 1).description
+        XCTAssertFalse(MapPackDownloads.needsReinstall())
+        MapPackDownloads.note(kansai, .failed(stall))
+        XCTAssertEqual(MapPackDownloads.trouble(kansai), .stalled)
+        XCTAssertFalse(MapPackDownloads.needsReinstall(), "one stall")
+        MapPackDownloads.note(other, .failed(stall))
+        XCTAssertTrue(MapPackDownloads.needsReinstall(), "two")
+        XCTAssertFalse(MapPackDownloads.needsReinstall([.hongKong]))
+        MapPackDownloads.note(kansai, .downloaded)
+        MapPackDownloads.note(other, .downloaded)
+        XCTAssertFalse(MapPackDownloads.needsReinstall())
+        MapPackDownloads.noteWay(.fukuoka, "fetch error: ASDErrorDomain (-88404): ensure(fukuoka v15, latest=false)")
+        MapPackDownloads.note(.fukuoka, .earlier)
+        XCTAssertEqual(MapPackDownloads.trouble(.fukuoka), .systemCache)
+        XCTAssertTrue(MapPackDownloads.needsReinstall())
+        MapPackDownloads.noteWay(.fukuoka, nil)
+        XCTAssertNil(MapPackDownloads.trouble(.fukuoka))
+    }
+
+    // MARK: - What the settings say and offer
+
+    /// A download waiting for its turn says so, is reported so, and can be
+    /// taken out of the line when the player asked for it.
+    func testAWaitingDownloadSaysSoAndCanBeCancelled() throws {
+        let part = try XCTUnwrap(OverseasMap.kansai.parts.first)
+        MapPackDownloads.noteQueued(part, true)
+        XCTAssertFalse(MapPackDownloads.isQueued(part), "only while downloading")
+        MapPackDownloads.note(part, .downloading)
+        let heard = expectation(forNotification: MapPackDownloads.statusChanged, object: nil)
+        MapPackDownloads.noteQueued(part, true)
+        wait(for: [heard], timeout: 1)
+        XCTAssertTrue(MapPackDownloads.isQueued(part))
+        XCTAssertEqual(MapPackStatus.downloading.text(in: .english, carried: false, queued: true), "Waiting to download")
+        XCTAssertEqual(MapPackStatus.downloading.text(in: .traditionalChinese, carried: false, percent: 1, queued: true), "排隊等待下載")
+        XCTAssertEqual(MapPackStatus.downloading.text(in: .traditionalChinese, carried: false, percent: 1), "下載中 1%")
+        XCTAssertTrue(try XCTUnwrap(MapPackDownloads.report(of: [.kansai])).contains("downloading (queued)"))
+        XCTAssertEqual(MapPackChoices.offer(part, status: .downloading, carried: false, playing: false, queued: true), .cancel)
+        XCTAssertEqual(MapPackChoices.offer(part, status: .downloading, carried: false, playing: false), .none)
+        XCTAssertEqual(MapPackChoices.offer(part, status: .downloading, carried: true, playing: false, queued: true), .none)
+        XCTAssertEqual(MapPackChoices.offer(.kansai, status: .downloading, carried: false, playing: false, queued: true), .cancel)
+        XCTAssertEqual(MapPackChoices.offer(.hongKong, status: .downloading, carried: false, playing: false, queued: true), .none, "comes with the app: not cancelled")
+        XCTAssertEqual(MapPackChoices.buttonTitle(.cancel, in: .traditionalChinese), "取消下載")
+        XCTAssertEqual(MapPackChoices.note(.cancel, part, in: .traditionalChinese), "等目前這張地圖下載完就會開始。")
+        XCTAssertEqual(MapPackChoices.note(.cancel, .kansai, in: .english), "Starts once the map downloading now has finished.")
+        // Its turn over, or any other status, it no longer waits.
+        MapPackDownloads.note(part, .downloaded)
+        XCTAssertFalse(MapPackDownloads.isQueued(part))
+        MapPackDownloads.note(.kansai, .downloading)
+        MapPackDownloads.noteQueued(.kansai, true)
+        XCTAssertTrue(MapPackDownloads.isQueued(.kansai))
+        MapPackDownloads.noteQueued(.kansai, false)
+        XCTAssertFalse(MapPackDownloads.isQueued(.kansai))
+    }
+
+    /// A download that stopped says so and offers Try Again; one that
+    /// failed for want of a network still says what it did.
+    func testAStoppedDownloadOffersTryAgain() {
+        let stopped = MapPackStatus.failed(MapPackStall(seconds: 60, percent: 1).description)
+        XCTAssertEqual(stopped.text(in: .english, carried: false), "Download stopped")
+        XCTAssertEqual(stopped.text(in: .traditionalChinese, carried: false), "下載停住了")
+        XCTAssertEqual(stopped.text(in: .traditionalChinese, carried: true), "使用內建資料")
+        XCTAssertEqual(MapPackStatus.failed("no network").text(in: .traditionalChinese, carried: false), "尚未下載")
+        XCTAssertEqual(MapPackChoices.offer(.kansai, status: stopped, carried: false, playing: false), .retry)
+        XCTAssertEqual(MapPackChoices.offer(.kansai, status: .failed("no network"), carried: false, playing: false), .download)
+        XCTAssertEqual(MapPackChoices.buttonTitle(.retry, in: .traditionalChinese), "再試一次")
+        XCTAssertEqual(MapPackChoices.buttonTitle(.retry, in: .english), "Try Again")
+        XCTAssertNil(MapPackChoices.note(.retry, .kansai, in: .english))
+        XCTAssertTrue(OverseasMap.kansai.notDownloadedText(stopped, in: .traditionalChinese).hasSuffix("的地圖下載停住了，請到設定按「再試一次」。"))
+        XCTAssertTrue(stopped.canBeAsked, "asking for its map tries again")
+    }
+
+    /// The player reads every sentence in each of the three languages,
+    /// the reinstall one saying what restarting cannot do.
+    func testTheWordsInEachLanguage() {
+        let zh = MapPackTrouble.reinstallNote(in: .traditionalChinese)
+        XCTAssertTrue(zh.hasPrefix("系統的地圖包快取在版本更新後出現權限異常，重新開機也清不掉。請先刪除 App 再重新安裝"))
+        XCTAssertTrue(MapPackTrouble.reinstallNote(in: .english).contains("Delete the app and install it again"))
+        let texts: [(DisplayLanguage) -> String] = [
+            MapPackTrouble.reinstallNote(in:),
+            MapPackTrouble.stalled.note(in:),
+            MapPackTrouble.systemCache.note(in:),
+            MapPackChoices.queuedNote(in:),
+            { MapPackChoices.buttonTitle(.retry, in: $0) ?? "" },
+            { MapPackChoices.buttonTitle(.cancel, in: $0) ?? "" },
+            { MapPackStatus.downloading.text(in: $0, carried: false, queued: true) },
+            { MapPackStatus.failed(MapPackStall(seconds: 60, percent: 1).description).text(in: $0, carried: false) },
+            { OverseasMap.kansai.notDownloadedText(.failed(MapPackStall(seconds: 60, percent: 1).description), in: $0) },
+        ]
+        for text in texts {
+            let english = text(.english), japanese = text(.japanese)
+            XCTAssertFalse(japanese.isEmpty)
+            XCTAssertNotEqual(japanese, english, "Japanese, not English: \(english)")
+            XCTAssertNotEqual(text(.traditionalChinese), english)
+        }
+    }
+}

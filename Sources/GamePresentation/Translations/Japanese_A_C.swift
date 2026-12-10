@@ -589,6 +589,7 @@ Can't branch off where the slope changes	勾配の変わる所では分岐でき
 Can't cross other track on the level	他の線路と平面交差できません
 Can't trace this stretch	この区間はトレース不可
 Cancel	キャンセル
+Cancel Download	ダウンロードをキャンセル
 Cancel building site	建設予定地を取り消す
 Cancel closing	閉鎖を取り消す
 Cancel station placement	駅の配置を取り消す
