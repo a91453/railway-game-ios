@@ -75,6 +75,12 @@ struct RealLineDepotSite: Sendable {
     /// junction, the yard lay west of it and the lead would have crossed
     /// the line. `false`: read at the junction, as the depots of before.
     var sidedAtTheYard = false
+    /// Decision 1279 (HAKATA-SHINKANSEN-DOUBLE-THROAT): how many cars its
+    /// sidings hold, where they hold trains longer than the line's own:
+    /// the Hakata General Depot's the Sanyo Shinkansen's 16-car sets
+    /// (some 400 m), beside the Kyushu Shinkansen's 8-car ones. `nil`: as
+    /// long as the line's platforms, as the depots of before.
+    var sidingCars: Int? = nil
 
     /// Decision 602: where a fanned yard's lead runs and how its sidings
     /// split. The lead goes on from the line's end through `leads` (the
@@ -388,6 +394,28 @@ struct RealLineDepotSite: Sendable {
         sidings: 5, beyond: nil, compact: false, stablesFor: "鹿兒島中央"
     )
 
+    /// Decision 1279 (HAKATA-SHINKANSEN-DOUBLE-THROAT): the Hakata General
+    /// Rolling Stock Depot (博多総合車両所), at the end of the Hakata-Minami
+    /// Line, whose lead (ways 549393292 and 549393290, 博多南線) leaves the
+    /// Kyushu Shinkansen's track 7.1 km south of Hakata, where the ways
+    /// tagged 博多南線・九州新幹線 part (33.5267169, 130.4338370), and runs
+    /// south beside it to the stabling tracks, which run from round
+    /// 33.5197, 130.4366 to 33.5139, 130.4385 (ways 111062757 and the
+    /// others, some 650 m each; OpenStreetMap, ODbL, osmtoday's whole
+    /// extract of Kyushu). It stables the sets that stand at Hakata
+    /// overnight: the Kyushu Shinkansen's one and the Sanyo Shinkansen's
+    /// three, which before stood on Hakata's platforms; five sidings of a
+    /// 16-car set's length (some 400 m)
+    /// (of the real 21 arrival and departure tracks), each holding a
+    /// 16-car set, one spare. The Hakata-Minami Line's passengers and its
+    /// station are a later ticket's (docs/decisions/1279.md §3).
+    static let hakataGeneral = RealLineDepotSite(
+        line: "kyushushinkansen:KS", english: "Hakata General Rolling Stock Depot", chinese: "博多綜合車輛所",
+        junction: (33.5267169, 130.4338370),
+        yard: ((33.5197, 130.4366), (33.5139, 130.4385)),
+        sidings: 5, beyond: nil, compact: false, stablesFor: "博多", sidingCars: 16
+    )
+
     /// KS-OLD-SAVE-SOUTH (decision 1082's later note): the yard past
     /// Kumamoto of the Kyushu Shinkansen sold to Kumamoto on a game's map
     /// laid before decision 1070 (``RealBranchLine/endsAt``), as decision
@@ -669,7 +697,7 @@ struct RealLineDepotSite: Sendable {
     static func sites(of line: String) -> [RealLineDepotSite] {
         [
             sanxia, danhai, muzha, neihu, ankeng, luzhu, qingpu, klrt,
-            wongChukHang, siuHoWan, hashimoto, tomiai, sendai, kumamotoBefore1082, tomiaiBefore1082, oe, kamiKumamoto, urakami, hotarujaya,
+            wongChukHang, siuHoWan, hashimoto, tomiai, sendai, hakataGeneral, kumamotoBefore1082, tomiaiBefore1082, oe, kamiKumamoto, urakami, hotarujaya,
             kagoshimaKotsukyoku, taniyama, kikugaoka,
             thsrNangang, thsrWuri, thsrZuoying,
             yilanBadu, yilanDepot, yilanSuaoxin,

@@ -317,7 +317,9 @@ extension RealLineLaying {
             // first, head on. With the walk named, a train joins it on
             // the lead (decision 228), and the plan's way under block
             // sections keeps left too.
-            if let leaving = leavingWalk(from: joins.at, off: joins.line, to: stations[1], leg: (end, end - 1), in: world) { routes.append(leaving) }
+            // Decision 1279: from the end its second track starts on, where
+            // both of that line's tracks run on past its station.
+            if let leaving = leavingWalk(from: joins.inbound ?? joins.at, off: joins.line, to: stations[1], leg: (end, end - 1), in: world) { routes.append(leaving) }
             return routes
         }
         func platform(at node: WorldCoordinate) -> TrackPlatform? {
@@ -378,9 +380,17 @@ extension RealLineLaying {
     /// node, and the way the track runs out there. `nil` where no end of
     /// the company's track within ``continuingReach`` of the station runs
     /// toward `next` and back to one of its platforms.
+    ///
+    /// Decision 1279 (HAKATA-SHINKANSEN-DOUBLE-THROAT): `inbound`, where
+    /// both of that line's tracks run on past the station
+    /// (``RealBranchLine/bothTracksRunOnPast``), the end of the other one,
+    /// beside it on the left of the way (where a line's second track is
+    /// laid), for the joining line's second track; `node` is then the end
+    /// of the one on the right, for its first. `nil` with one track
+    /// running on, as every end laid before.
     static func continuingNode(
         at point: WorldVector, toward next: WorldVector, on track: Set<TrackEdgeID>? = nil, in world: GameWorld
-    ) -> (station: StationID, node: WorldCoordinate, way: WorldVector)? {
+    ) -> (station: StationID, node: WorldCoordinate, way: WorldVector, inbound: WorldCoordinate?)? {
         guard let station = world.stations
             .filter({ !$0.isDepot && (WorldVector($0.location) - point).length <= RealLineAcquisition.junctionReach })
             .min(by: { (WorldVector($0.location) - point).length < (WorldVector($1.location) - point).length })
@@ -409,6 +419,7 @@ extension RealLineLaying {
             return false
         }
         var best: (node: WorldCoordinate, way: WorldVector, away: Double)?
+        var ends: [(node: WorldCoordinate, way: WorldVector)] = []
         for node in world.network.nodes where node.ends.count == 1 && near(node.id) {
             guard let end = node.ends.first, let edge = world.network.edge(end.edge), !platformEdges.contains(edge.id), track?.contains(edge.id) ?? true,
                   let geometry = world.trackGeometry(of: edge.id) else { continue }
@@ -420,17 +431,48 @@ extension RealLineLaying {
             // Out of the station toward the next stop.
             guard toward.length > 0, way.dot(toward.unit) > 0.5, (position - centre).dot(toward.unit) > 0 else { continue }
             let away = (position - centre).length
-            guard away < best?.away ?? .infinity, reachesPlatform(from: node.id) else { continue }
+            guard reachesPlatform(from: node.id) else { continue }
+            ends.append((node.position, way))
+            guard away < best?.away ?? .infinity else { continue }
             best = (node.position, way, away)
         }
-        return best.map { (station.id, $0.node, $0.way) }
+        guard let best else { return nil }
+        // Decision 1279: the other track's end, a track's spacing or so
+        // across the way from it.
+        let at = WorldVector(best.node.plan)
+        let beside = ends.filter { end in
+            let across = WorldVector(end.node.plan) - at
+            return end.node != best.node && abs(across.dot(best.way)) < 30 * RealLineAcquisition.metre
+                && abs(across.dot(best.way.normal)) < 3 * HighSpeedDemo.trackOffset
+        }.min { (WorldVector($0.node.plan) - at).length < (WorldVector($1.node.plan) - at).length }
+        guard let other = beside else { return (station.id, best.node, best.way, nil) }
+        // The second track is laid on the left of the way (a negative
+        // offset along its normal), so it starts from the end on that side.
+        let otherOnTheLeft = (WorldVector(other.node.plan) - at).dot(best.way.normal) < 0
+        return otherOnTheLeft
+            ? (station.id, best.node, best.way, other.node)
+            : (station.id, other.node, other.way, best.node)
     }
 
     /// SANYO-HAKATA-SHARED: how far from its station's point the track
     /// run out past its platforms may end, for
     /// ``continuingNode(at:toward:in:)``: past a high-speed end's deepest
     /// loops and its run-on (Hakata's ends 559 m out).
-    static let continuingReach = 800 * RealLineAcquisition.metre
+    /// Decision 1279: on past the crossover on the run-on there too
+    /// (some 880 m out).
+    static let continuingReach = 1_000 * RealLineAcquisition.metre
+
+    /// Decision 1279 (HAKATA-SHINKANSEN-DOUBLE-THROAT): `line`'s depots
+    /// that stable the trains of its end `name` overnight
+    /// (``RealLineDepotSite/stablesFor``): the Hakata General Depot, where
+    /// the Sanyo Shinkansen's Hakata sets go for the night, rather than
+    /// stand on the Kyushu Shinkansen's platforms there.
+    static func depotsStabling(_ name: String, of line: LineID, in world: GameWorld) -> [StationID] {
+        guard let realLine = world.acquisitions.first(where: { $0.line == line })?.realLine,
+              let depots = world.line(id: line)?.depots else { return [] }
+        let names = Set(RealLineDepotSite.sites(of: realLine).filter { $0.stablesFor == name }.flatMap { [$0.english, $0.chinese] })
+        return depots.filter { depot in world.stations.contains { $0.id == depot && names.contains($0.name) } }
+    }
 
     /// SANYO-HAKATA-SHARED (decision 1032): the platforms of `station`
     /// that the trains of a line joining line `line`'s track there take,
