@@ -448,7 +448,8 @@ final class RunDepotTests: XCTestCase {
             ScheduledStop(station: bStation, arrival: GameTime(minutes: 352), departure: GameTime(minutes: 352)),
         ]
         pullOut.isDeadheading = true
-        let offered = try XCTUnwrap(world.intermediatePullOutBerths(of: pullOut, leaving: 0, to: bStation))
+        var memo = GameWorld.PathMemo()
+        let offered = try XCTUnwrap(world.intermediatePullOutBerths(of: pullOut, leaving: 0, to: bStation, memo: &memo))
         XCTAssertEqual(Set(offered.map(\.traversal)), [TrackTraversal(edge: betaWest.edge, direction: .backward)])
         XCTAssertEqual(world.berths(of: bStation, length: pullOut.length).filter { $0.traversal.edge == betaWest.edge }.count, 2,
                        "the westbound platform has a berth facing each way")
@@ -457,7 +458,8 @@ final class RunDepotTests: XCTestCase {
         // calls at; there it takes the nearest free berth (decision 290).
         let other = try world.createLine(named: "Other", stops: [bStation, cStation]).id
         try world.setLineRuns(other, to: [run(0, 1, at: 400, taking: 5)])
-        XCTAssertNil(world.intermediatePullOutBerths(of: pullOut, leaving: 0, to: bStation), "Beta is Other's stop too")
+        memo = GameWorld.PathMemo()
+        XCTAssertNil(world.intermediatePullOutBerths(of: pullOut, leaving: 0, to: bStation, memo: &memo), "Beta is Other's stop too")
     }
 
     /// Decision 1071, continued: T1 runs east out of the depot for the
