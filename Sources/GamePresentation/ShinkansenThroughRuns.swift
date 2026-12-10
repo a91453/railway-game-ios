@@ -259,9 +259,17 @@ public enum ShinkansenThroughRuns {
         guard !runs.isEmpty, taken.count < kyushuLine.runs.count else { return nil }
 
         let carLength = RealBranchLine.platformLength(cars: 8, of: .highSpeed, real: world.realCarLengths)
-        let standing = Set(world.trains.compactMap { train -> TrackEdgeID? in
-            if case .onEdge(let traversal, _)? = train.position { return traversal.edge }
-            return nil
+        // Decision 1279: nor where a train on its way holds the track (its
+        // path, what it has reserved, the cars behind it): a set put there
+        // was refused (07:00, a Kyushu Shinkansen train on its way into
+        // its depot), and the Sanyo Shinkansen was bought without them.
+        let standing = Set(world.trains.flatMap { train -> [TrackEdgeID] in
+            guard case .onEdge(let traversal, _)? = train.position else { return [] }
+            let reserved = train.reservation.compactMap { resource -> TrackEdgeID? in
+                if case .span(let span) = resource { return span.edge }
+                return nil
+            }
+            return [traversal.edge] + train.trailEdges + train.movement.remainingEdges + reserved
         })
         func free(at station: StationID, onTrack track: Set<TrackEdgeID>?) -> [TrackPlatform] {
             world.network.platforms(of: station)
@@ -273,7 +281,10 @@ public enum ShinkansenThroughRuns {
 
         // The Kyushu Shinkansen's depots nearest Kagoshima-Chuo first
         // (Sendai, decision 1082), then Kagoshima-Chuo's own platforms.
-        let depots = kyushuLine.depots
+        // Decision 1279: not the Hakata General Depot, which stables the
+        // Sanyo Shinkansen's Hakata sets and the line's own there.
+        let hakataDepots = Set(RealLineLaying.depotsStabling("博多", of: kyushuLineID, in: world))
+        let depots = kyushuLine.depots.filter { !hakataDepots.contains($0) }
             .compactMap { id -> (id: StationID, dist: Double)? in
                 guard let depot = world.station(id: id) else { return nil }
                 return (id, (WorldVector(depot.location) - WorldVector(kagoshimaStation.location)).length)
@@ -330,7 +341,11 @@ public enum ShinkansenThroughRuns {
             // The Kyushu Shinkansen's depots, nearest first, as a set with
             // nothing to run for a while at Kagoshima-Chuo goes in to the
             // one it reaches soonest (Sendai) and out again for its run.
-            depots: depots.isEmpty ? nil : depots.map(\.id),
+            // Decision 1279: and last the Hakata General Depot, which a
+            // set sent in from Kokura (in the way of a Sanyo Shinkansen
+            // train there) reaches soonest: to Kumamoto's, 150 km off, it
+            // was not back for its runs from Kokura (four a day fewer).
+            depots: depots.isEmpty ? nil : depots.map(\.id) + kyushuLine.depots.filter(hakataDepots.contains),
             takesRuns: taken
         )
     }
@@ -533,7 +548,24 @@ public enum ShinkansenThroughRuns {
             return (list[0], Array(list.dropFirst()))
         }
         let southHakata = pick([2, 3, 1, 0]) // 15, 16, 14, 13
-        let northHakata = pick([1, 0, 2, 3]) // 14, 13, 15, 16
+        var northHakata = pick([1, 0, 2, 3]) // 14, 13, 15, 16
+        // Decision 1279 (HAKATA-SHINKANSEN-DOUBLE-THROAT): where both of
+        // the Kyushu Shinkansen's tracks run on past Hakata, northbound at
+        // its own platforms (11, 12) on the track the Sanyo Shinkansen's
+        // second one runs on from: out to Kokura straight ahead, never on
+        // the track beside it that the Sanyo Shinkansen's trains come in
+        // and go out on (13 to 16), which they waited for 20 minutes and
+        // more; 14 and 13 when both are taken.
+        if joins.inbound != nil {
+            let kyushuOwn = (kyushuLine.routePreferences + kyushuLine.patterns.flatMap(\.routePreferences))
+                .flatMap { [$0.platform] + $0.alternates }
+                .filter { $0.station == hakata && !sanyoHakata.contains($0) }
+            var own: [TrackPlatform] = []
+            for platform in kyushuOwn where !own.contains(platform) { own.append(platform) }
+            if let first = own.first {
+                northHakata = (first, Array((own.dropFirst() + [northHakata.0] + northHakata.1).prefix(LineRoutePreference.maximumAlternates)))
+            }
+        }
 
         // Into Hakata northbound from the stop each run calls at before it
         // (decision 1066: Shin-Tosu for Sakura, Kumamoto for Mizuho).
@@ -573,7 +605,7 @@ public enum ShinkansenThroughRuns {
             // to the main platforms.
             let main = kokuraPlatforms[1], loop = kokuraPlatforms[3]
             routes.append(LineRoutePreference(from: hakataIndex, to: kokuraIndex, platform: loop, alternates: [kokuraPlatforms[2], main]))
-        } else if let leaving = RealLineLaying.leavingWalk(from: joins.at, off: joins.line, to: kokura, leg: (hakataIndex, kokuraIndex), in: world) {
+        } else if let leaving = RealLineLaying.leavingWalk(from: joins.inbound ?? joins.at, off: joins.line, to: kokura, leg: (hakataIndex, kokuraIndex), in: world) {
             let kokuraThrough = kokuraPlatforms.count >= 4
                 ? (kokuraPlatforms.dropFirst(2).first(where: { $0 != leaving.platform }) ?? kokuraPlatforms[2])
                 : leaving.platform
@@ -610,9 +642,40 @@ public enum ShinkansenThroughRuns {
             }
             for pref in kyushuLine.routePreferences {
                 guard let from = mapped(pref.from), let to = mapped(pref.to), to != hakataIndex else { continue }
+                // Decision 1279: into Kagoshima-Chuo, below.
+                guard to != 0 else { continue }
                 routes.append(LineRoutePreference(
                     from: from, to: to, tracks: from == hakataIndex ? [] : pref.tracks, platform: pref.platform, alternates: pref.alternates
                 ))
+            }
+            // Decision 1279: into Kagoshima-Chuo at the platforms the
+            // Kyushu Shinkansen's own trains do not end their runs at, the
+            // furthest from them first, theirs last: at its one platform
+            // (a list of none), the through set came in behind the Kyushu
+            // Shinkansen's train ending its run there and stood on its way
+            // out to the depot, a deadlock (11:06, and 12:20 on the second
+            // day, decision 1270).
+            let kyushuTrack = Set(world.acquisition(of: joins.line)?.track ?? [])
+            let theirs = Set(kyushuLine.routePreferences.filter { $0.to == kyushuEnd }.flatMap { [$0.platform] + $0.alternates })
+            func middle(_ platform: TrackPlatform) -> WorldVector? {
+                world.trackGeometry(of: platform.edge).map { WorldVector($0.location(at: (platform.start + platform.end) / 2).position.plan) }
+            }
+            let all = world.network.platforms(of: throughStops[0]).filter { kyushuTrack.contains($0.edge) }
+            let anchors = all.filter(theirs.contains).compactMap(middle)
+            func away(_ platform: TrackPlatform) -> Double {
+                guard let at = middle(platform) else { return 0 }
+                return anchors.map { ($0 - at).length }.min() ?? 0
+            }
+            let into = all.filter { !theirs.contains($0) }.sorted { away($0) > away($1) } + all.filter(theirs.contains)
+            let froms = Set(runs.compactMap { run -> Int? in
+                let calls = run.calls
+                guard run.to == 0, calls.count >= 2 else { return nil }
+                return calls[calls.count - 2]
+            })
+            if let first = into.first {
+                for from in froms.sorted() {
+                    routes.append(LineRoutePreference(from: from, to: 0, platform: first, alternates: Array(into.dropFirst().prefix(LineRoutePreference.maximumAlternates))))
+                }
             }
             return routes
         }

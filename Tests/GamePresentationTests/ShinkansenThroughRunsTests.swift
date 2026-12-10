@@ -120,4 +120,22 @@ final class ShinkansenThroughRunsTests: XCTestCase {
         XCTAssertNil(session.world.acquisition(of: ShinkansenThroughRuns.realLineID))
         XCTAssertEqual(session.world.lines.count, 1)
     }
+
+    /// Decision 1279: the Sanyo Shinkansen bought at 07:00, with the Kyushu
+    /// Shinkansen's trains already running, still brings the through
+    /// service. Before it, the through line's first set at Kagoshima-Chuo
+    /// was given a platform a Kyushu train had already set its route into
+    /// (it was not standing there yet), the offer failed with the track
+    /// reserved, and the Sanyo Shinkansen was laid on its own.
+    func testBuyingSanyoShinkansenAtSevenStillBringsTheThroughService() throws {
+        let session = try TimetableCheckupAllBoughtTests.fukuoka(rules: .realistic)
+        XCTAssertTrue(session.perform { (world: inout GameWorld) throws(GameError) in world.setSpeed(.normal); return "" })
+        try TimetableCheckupAllBoughtTests.buyAsSold([KyushuShinkansenTests.id], in: session)
+        XCTAssertTrue(session.perform { (world: inout GameWorld) throws(GameError) in
+            while world.clock.now.seconds < 7 * 3_600 { try world.advance(ticks: 1) }
+            return ""
+        })
+        try TimetableCheckupAllBoughtTests.buyAsSold(["sanyoshinkansen:SY"], in: session)
+        XCTAssertNotNil(session.world.acquisition(of: ShinkansenThroughRuns.realLineID))
+    }
 }

@@ -74,7 +74,9 @@ final class KyushuShinkansenTests: XCTestCase {
         XCTAssertEqual(runs.tracks["鹿兒島中央"], 4)
 
         XCTAssertEqual(TrackGauge.ofRealLine(Self.id), .shinkansen)
-        XCTAssertEqual(RealLineDepotSite.sites(of: Self.id).map(\.chinese), ["熊本綜合車輛所", "川內留置線"])
+        // Decision 1279: and the Hakata General Depot, where Hakata's sets
+        // stand overnight.
+        XCTAssertEqual(RealLineDepotSite.sites(of: Self.id).map(\.chinese), ["熊本綜合車輛所", "川內留置線", "博多綜合車輛所"])
     }
 
     /// A high-speed set's platform is as long as the train with real car
@@ -117,8 +119,13 @@ final class KyushuShinkansenTests: XCTestCase {
         XCTAssertEqual(acquisition.cars, 8)
         XCTAssertEqual(acquisition.trainType, .highSpeed)
         let depots = ([acquisition.depot].compactMap { $0 }) + (acquisition.moreDepots ?? [])
-        XCTAssertEqual(depots.map(\.name), ["熊本綜合車輛所", "川內留置線"])
-        XCTAssertEqual(depots.map(\.platforms.count), [10, 5])
+        XCTAssertEqual(depots.map(\.name), ["熊本綜合車輛所", "川內留置線", "博多綜合車輛所"])
+        XCTAssertEqual(depots.map(\.platforms.count), [10, 5, 5])
+        // Decision 1279: the Hakata General Depot's sidings hold a 16-car
+        // Sanyo Shinkansen set, twice the line's own.
+        let eight = RealBranchLine.platformLength(cars: 8, of: .highSpeed, real: session.world.realCarLengths)
+        let sixteen = RealBranchLine.platformLength(cars: 16, of: .highSpeed, real: session.world.realCarLengths)
+        XCTAssertEqual(depots.map(\.length), [eight, eight, sixteen])
         XCTAssertTrue(session.acquireRealLine(offer), session.message?.text ?? "")
 
         let world = session.world
@@ -128,7 +135,7 @@ final class KyushuShinkansenTests: XCTestCase {
         XCTAssertEqual(line.stops.compactMap { world.station(id: $0)?.name }.sorted(), Self.stops.sorted())
         XCTAssertEqual(line.trains.count, 13)
         XCTAssertEqual(line.runs.count, 108)
-        XCTAssertEqual(line.depots.compactMap { world.station(id: $0)?.name }, ["熊本綜合車輛所", "川內留置線"])
+        XCTAssertEqual(line.depots.compactMap { world.station(id: $0)?.name }, ["熊本綜合車輛所", "川內留置線", "博多綜合車輛所"])
         for id in line.trains {
             let train = try XCTUnwrap(world.train(id: id))
             XCTAssertEqual(train.type, .highSpeed, train.name)
@@ -173,7 +180,7 @@ final class KyushuShinkansenTests: XCTestCase {
             XCTAssertEqual(laid.count, real.tracks, "\(station.name): a platform beside every track")
             XCTAssertTrue(drawn == (real.islands, real.sides), "\(station.name): \(drawn) drawn, \(real) real")
         }
-        XCTAssertEqual(line.depots.map { world.network.platforms(of: $0).count }, [10, 5])
+        XCTAssertEqual(line.depots.map { world.network.platforms(of: $0).count }, [10, 5, 5])
 
         // All 66 station-pair official 2025-04-01 fares populated in GameWorld.
         XCTAssertEqual(world.accounts.highSpeedFares.count, 66)

@@ -77,9 +77,16 @@ extension TimetableCheckupBudgets {
         // Yilan Line's 39 (decision 1093, later): KS-SIMPLE-NOT-SENT-10
         // is to be found and mended, not kept. Not decision 1071's empty
         // runs into a depot: without that rule the day is the same.
-        "fukuoka kyushushinkansen:KS simple": .init(notSent: 10, late: 28, lateOutOfDepot: 6, peakGapMinutes: 34),
+        // Decision 1279: with the Hakata General Depot keeping the trains
+        // that stay overnight at Hakata, 10／31／7／+24 (peak gap 34→24, 3
+        // more late); still KS-SIMPLE-NOT-SENT-10.
+        "fukuoka kyushushinkansen:KS simple": .init(notSent: 10, late: 31, lateOutOfDepot: 7, peakGapMinutes: 24),
         // Decision 1125: 0／17／6／+3 on `main` since the Sanyo Shinkansen ran to Shin-Iwakuni (decision 1120).
-        "fukuoka kyushushinkansen:KS realistic": .init(notSent: 0, late: 11, lateOutOfDepot: 1, peakGapMinutes: 1),
+        // Decision 1279: 0／3／2／+1 with the Hakata General Depot: late 11→3,
+        // but runs 87 (due 19:40, 29 min) and 96 (21:08, 14 min) leave a
+        // depot late, where `main` had run 60 (5 min); left in
+        // `docs/decisions/1279.md` §7.
+        "fukuoka kyushushinkansen:KS realistic": .init(notSent: 0, late: 3, lateOutOfDepot: 2, peakGapMinutes: 1),
         // Decision 998: the Nishi-Kyushu Shinkansen bought alone from Nagasaki (2026-11-26: all 0).
         "fukuoka kyushushinkansen:NK simple": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 0),
         "fukuoka kyushushinkansen:NK realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 0),
@@ -117,7 +124,13 @@ extension TimetableCheckupBudgets {
         // 1 not sent (run 11, Kokura 11:01) and 2 late out of depot (runs
         // 35 at 19:54 14 min, 36 at 20:35 8 min); see `docs/decisions/1242.md`
         // for the full trace including the Day 1 12:20 1-min deadlock.
-        "fukuoka kyushushinkansen:KS+sanyoshinkansen:SY realistic": .init(notSent: 1, late: 10, lateOutOfDepot: 7, peakGapMinutes: 16),
+        // Decision 1279: Hakata's double throat, the through trains north
+        // from Hakata's own platform 12 and the Hakata General Depot as
+        // their last berth: no deadlock, KS 68 runs 0 not sent 2 late, SY
+        // 98 runs 0/0/0, Mizuho/Sakura 40 runs 2 not sent (a set sent to a
+        // depot at Kokura, decision 297) 9 late, peak gap +10.7 min at
+        // Kokura 08:07 (`docs/decisions/1279.md` §4).
+        "fukuoka kyushushinkansen:KS+sanyoshinkansen:SY realistic": .init(notSent: 2, late: 11, lateOutOfDepot: 7, peakGapMinutes: 11),
         // Decision 1041: the Kumamoto City Tram's Lines A and B, bought
         // together from a game begun round Kumamoto (2026-11-27): every run
         // sent; the operator's timetable is to the minute with no time at
