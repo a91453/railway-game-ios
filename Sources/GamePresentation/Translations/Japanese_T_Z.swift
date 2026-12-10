@@ -894,6 +894,7 @@ Where a double line enters a tunnel, no slope of earth stands across the track a
 Where many people live and work: a station there would have many riders.	住む人・働く人が多い場所：ここに駅があれば利用者が多くなります。
 Where people are	人の多い場所
 Where people live and where they work on Fukuoka’s map, for how many ride from each station and where they go.	福岡の地図で人が住む場所と働く場所。各駅の利用者数と行き先の計算に使います。
+Where people live and where they work on Kansai’s map, for how many ride from each station and where they go.	京阪神の地図で人が住む場所と働く場所。各駅の利用者数と行き先の計算に使います。
 Where people live and work on Rovaniemi’s map, for how many ride from each station.	ロヴァニエミの地図で人が住む場所と働く場所。各駅の利用者数の計算に使います。
 Where real-world 3D maps keep houses off airports, military land, cemeteries, golf courses, railway land and ports, and the airports’ terminals, hangars, runways, taxiways, aprons and stands, from OpenStreetMap.	実在の3D地図で家を建てない範囲（空港、軍用地、墓地、ゴルフ場、鉄道用地、港湾）と、空港のターミナル、格納庫、滑走路、誘導路、エプロン、駐機場。OpenStreetMap によります。
 Where the main stations of many cities in the real-world map’s city list stand.	実在の地図の都市リストにある多くの都市の主要駅の位置。

@@ -4,20 +4,20 @@
   "lamps" : "81b7dba5242888a1",
   "models" : {
     "light-set-kyushuKiha185-head" : {
-      "hash" : "902790a33026e163",
-      "triangles" : 70
+      "hash" : "119116f2af53b60e",
+      "triangles" : 118
     },
     "light-set-kyushuKiha185-tail" : {
-      "hash" : "158e8f9a3b68cb63",
-      "triangles" : 70
+      "hash" : "b2a7403515cdf70e",
+      "triangles" : 118
     },
     "light-set-kyushuKiha185Far-head" : {
-      "hash" : "6369935515bc2dca",
-      "triangles" : 64
+      "hash" : "b2d1676520e4f1d9",
+      "triangles" : 76
     },
     "light-set-kyushuKiha185Far-tail" : {
-      "hash" : "6d8cbb67b150dca",
-      "triangles" : 64
+      "hash" : "59015d67fcaa5fd9",
+      "triangles" : 76
     },
     "set-kyushuKiha185-head" : {
       "hash" : "2864014e0a65ad73",

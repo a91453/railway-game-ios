@@ -6,7 +6,7 @@
 /// fixing a bug lower its world's numbers.
 enum TimetableCheckupBudgets {
     /// Every line's whole second day, alone (``TimetableCheckupFullTests``).
-    static let full = merged([taiwanFull, hongKongFull])
+    static let full = merged([taiwanFull, hongKongFull, kansaiFull])
     /// The lines that share a station, bought together
     /// (``TimetableCheckupAllBoughtTests``).
     static let allBought = merged([taiwanAllBought, fukuokaAllBought])
