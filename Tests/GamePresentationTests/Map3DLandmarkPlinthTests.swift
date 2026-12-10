@@ -81,7 +81,11 @@ final class Map3DLandmarkPlinthTests: XCTestCase {
     /// was set and the lowest of what was built under it, the highest and
     /// lowest drawn ground under its foot, and its colours.
     static func built(_ landmark: Map3DLandmarkRegistration) throws -> (foot: Float, lowest: Float, high: Float, low: Float, colours: Set<UInt32>) {
-        let ground = landmark.map == "hongkong" ? try HongKongMapTests.ground() : try FukuokaRailwaysTests.ground()
+        let ground = switch landmark.map {
+        case "hongkong": try HongKongMapTests.ground()
+        case "kansai": try KansaiRailwaysTests.ground()
+        default: try FukuokaRailwaysTests.ground()
+        }
         var world = GameWorld.newOverseasGame(ground)
         try world.mapGround()
         let frame = try XCTUnwrap(RealWorldFrame(world: world))
@@ -102,7 +106,11 @@ final class Map3DLandmarkPlinthTests: XCTestCase {
         }
         // Where its model's foot was set: its top's height less the model's.
         let placed = try XCTUnwrap(built.map(\.y).max()) - top
-        let heights = LandmarkMesh.plinthSamples(foot.ring, step: 1).map { builder.drawnGround(x: $0.x, z: -$0.y) }
+        // A station landmark stands on its separate parts' ground, not on
+        // the open tracks between them (decision 1284: Shin-Osaka's hull
+        // spans the JR lines beside its concourse).
+        let rings = landmark.station == nil ? [foot.ring] : model.footConnectedParts()?.rings ?? [foot.ring]
+        let heights = rings.flatMap { LandmarkMesh.plinthSamples($0, step: 1) }.map { builder.drawnGround(x: $0.x, z: -$0.y) }
         return (placed + foot.z, try XCTUnwrap(built.map(\.y).min()), try XCTUnwrap(heights.max()), try XCTUnwrap(heights.min()),
                 Set(built.map(\.color)))
     }
