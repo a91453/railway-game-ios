@@ -470,13 +470,57 @@ extension RealLineLaying {
     /// SHALUN-ONE-ISLAND: another line whose trains stop at a platform on
     /// the track bought with line `id` (the Blue Coast Line's at the Green
     /// Mountain Line's stations), if any.
+    ///
+    /// CORRIDOR-REMOVE-REBUY (decision 1289): or one laid onto that track
+    /// between its own stations (decision 1281: Hong Kong's Airport
+    /// Express on the Tung Chung Line's from west of Tsing Yi), whose
+    /// trains pass over it and stop at none of its platforms.
     static func lineRunning(onTrackOf id: LineID, in world: GameWorld) -> ServiceLine? {
-        guard let track = world.acquisitions.first(where: { $0.line == id })?.track.map(Set.init), !track.isEmpty else { return nil }
-        return world.lines.first { other in
+        guard let bought = world.acquisitions.first(where: { $0.line == id }), let track = bought.track.map(Set.init), !track.isEmpty else { return nil }
+        let stopping = world.lines.first { other in
             other.id != id && (other.routePreferences + other.patterns.flatMap(\.routePreferences)).contains { route in
                 track.contains(route.platform.edge)
             }
         }
+        if let stopping { return stopping }
+        for guest in world.acquisitions {
+            let specs = SharedCorridorSpec.declared(of: guest.realLine).filter { $0.host == bought.realLine }
+            guard !specs.isEmpty, let line = guest.line.flatMap({ world.line(id: $0) }), line.id != id, let own = guest.track.map(Set.init),
+                  passes(line, laidOn: own, over: track, first: specs.flatMap(\.junctionStops), in: world) else { continue }
+            return line
+        }
+        return nil
+    }
+
+    /// Decision 1289: whether the trains of `line`, whose purchase laid
+    /// the track `own`, run over `track` (another line's) between two of
+    /// its stops next to each other, either way: from each of its own
+    /// platforms at the one, the way to the other. Asked only where the
+    /// two lines' tracks meet at a node (a junction onto the other's):
+    /// lines each on a lane of their own, as nearly all are, cost no way
+    /// found. The stops named `first` (those the line comes onto the
+    /// track after, or leaves it before) are tried first, so a line that
+    /// does run over it is found in a way or two (the removal's
+    /// confirmation asks each time it is drawn).
+    static func passes(
+        _ line: ServiceLine, laidOn own: Set<TrackEdgeID>, over track: Set<TrackEdgeID>, first: [String] = [], in world: GameWorld
+    ) -> Bool {
+        let meet = world.network.nodes.contains { node in
+            node.ends.contains { own.contains($0.edge) } && node.ends.contains { track.contains($0.edge) }
+        }
+        guard meet else { return false }
+        let named = Set(line.stops.filter { stop in world.station(id: stop).map { first.contains($0.name) } == true })
+        let legs = zip(line.stops, line.stops.dropFirst()).flatMap { [($0, $1), ($1, $0)] }
+        for (from, to) in legs.filter({ named.contains($0.0) }) + legs.filter({ !named.contains($0.0) }) {
+            for platform in world.network.platforms(of: from) where own.contains(platform.edge) {
+                for direction in [TrackEdgeDirection.forward, .backward] {
+                    let offset = direction == .forward ? platform.end : (world.network.edge(platform.edge)?.length ?? 0) - platform.start
+                    let start = TrainPosition.onEdge(TrackTraversal(edge: platform.edge, direction: direction), offset: offset)
+                    if world.path(from: start, toStation: to)?.traversals.contains(where: { track.contains($0.edge) }) == true { return true }
+                }
+            }
+        }
+        return false
     }
 }
 
@@ -665,13 +709,16 @@ extension RealLineAcquisition.Piece {
 // stands on its way to its next stop, and the express's way passes Sunny
 // Bay's platforms.
 //
-// Off in the game (``GameSession/sharesCorridors``): with the two lines'
-// tracks joined, a train sent empty out of a depot to a station the two
-// share stops at any free platform there, the other line's too, and is
-// then on the wrong track for its run (82 Tung Chung Line runs a day late
-// against 1). The core keeps an empty run to its own line's platforms
-// since decision 1286; turned on once a line of the pair, removed, can
-// be bought again.
+// On in the game since decision 1289 (``GameSession/sharesCorridors``).
+// With the two lines' tracks joined, a train sent empty out of a depot to
+// a station the two share stopped at any free platform there, the other
+// line's too, and was then on the wrong track for its run (82 Tung Chung
+// Line runs a day late against 1): the core keeps an empty run to its own
+// line's platforms since decision 1286. And a line of the pair, removed,
+// is bought again since decision 1289: the line whose track the other
+// runs on is not removed while it does (``lineRunning(onTrackOf:in:)``),
+// and the track the other leaves is taken up
+// (``RealLineClearing/corridorTrackLeft(in:)``).
 //
 // Neither reference lays a bought line onto another's track: native.
 

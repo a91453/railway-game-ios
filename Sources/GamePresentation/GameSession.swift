@@ -1180,18 +1180,16 @@ public final class GameSession {
     /// SHARED-CORRIDOR-AEL-WIRING (decision 1281): whether a line that
     /// runs on another line's track between stations (Hong Kong's
     /// Airport Express on the Tung Chung Line's) is laid onto that
-    /// track when it is bought with that line the company's. Off: with
-    /// the two lines' tracks joined, a Tung Chung Line train sent empty
-    /// out of its depot to Hong Kong went up the Airport Express's track
-    /// to that line's platform there (an empty run stops at any free
-    /// platform of its station), and 82 of the line's runs a day were
-    /// late, against 1. Decision 1286 (CORE-EMPTY-RUN-OWN-PLATFORMS)
-    /// keeps an empty run to its own line's platforms, and with this on
-    /// the day is 1 run late again; it stays off until either line of
-    /// the pair, removed, can be bought again (the track one leaves is
-    /// joined to the other's, and counts as in use). The tests lay it
-    /// with this on.
-    @ObservationIgnored var sharesCorridors = false
+    /// track when it is bought with that line the company's. On since
+    /// decision 1289 (AEL-CORRIDOR-ON). It waited for two things: an
+    /// empty run kept to its own line's platforms (decision 1286; before
+    /// it a Tung Chung Line train sent empty out of its depot to Hong
+    /// Kong stopped at the Airport Express's platform there, and 82 of
+    /// the line's runs a day were late, against 1), and the pair removed
+    /// and bought again (decision 1289: the line whose track the other
+    /// runs on stays while it does, and the track the other leaves is
+    /// taken up though it is joined to that line's).
+    @ObservationIgnored var sharesCorridors = true
 
     /// Taiwan's real railways (stations and lines) for real-world maps.
     /// Handed to each session by the launcher; never saved. Once they are

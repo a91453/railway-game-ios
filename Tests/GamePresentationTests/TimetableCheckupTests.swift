@@ -29,7 +29,7 @@ enum TimetableCheckupWorlds {
     }
 
     /// Hong Kong's MTR lines `ids` (`"SIL"`, ...) bought on its map.
-    static func hongKong(_ ids: [String], rules: NewGameRules, sharingCorridors: Bool = false) throws -> GameWorld {
+    static func hongKong(_ ids: [String], rules: NewGameRules, sharingCorridors: Bool = true) throws -> GameWorld {
         try DepotReturnReportTests.hongKongBought(ids, rules: rules, sharingCorridors: sharingCorridors)
     }
 
@@ -266,10 +266,12 @@ final class TimetableCheckupFullTests: XCTestCase {
             try check("hk TCL+AEL \(label)", TimetableCheckupWorlds.hongKong(["TCL", "AEL"], rules: rules))
             try check("hk DRL+TCL+AEL \(label)", TimetableCheckupWorlds.hongKong(["DRL", "TCL", "AEL"], rules: rules))
         }
-        // Decisions 1281 and 1286: the Airport Express on the Tung Chung
-        // Line's track (``GameSession/sharesCorridors``, off in the game),
-        // which only the realistic rules' block sections lay.
-        try check("hk TCL+AEL shared realistic", TimetableCheckupWorlds.hongKong(["TCL", "AEL"], rules: .realistic, sharingCorridors: true))
+        // Decisions 1281, 1286 and 1289: under the realistic rules the
+        // worlds above have the Airport Express on the Tung Chung Line's
+        // track, as the game lays it (``GameSession/sharesCorridors``).
+        // Each on its own track, as a game has them that bought the
+        // Airport Express first, or either before decision 1289.
+        try check("hk TCL+AEL apart realistic", TimetableCheckupWorlds.hongKong(["TCL", "AEL"], rules: .realistic, sharingCorridors: false))
     }
 
     func testRovaniemiLines() throws {

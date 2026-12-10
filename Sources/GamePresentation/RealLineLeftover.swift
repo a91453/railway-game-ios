@@ -73,7 +73,15 @@ public struct RealLineClearing: Hashable, Sendable, Codable {
     /// piece. Two edges are of one piece when edges meeting at nodes join
     /// them, whichever way trains may run over them: a train on one piece
     /// never gets onto another.
+    ///
+    /// CORRIDOR-REMOVE-REBUY (decision 1289): but for the track a removed
+    /// line left that was laid onto another line's track between its
+    /// stations (``corridorTrackLeft(in:)``), which is pieces of its own:
+    /// its junctions join it to that line's track, yet that line's trains
+    /// have no run onto it, each line keeping to its own platforms
+    /// (decisions 1281 and 1286).
     static func pieces(in world: GameWorld) -> [TrackEdgeID: Int] {
+        let apart = corridorTrackLeft(in: world)
         var meeting: [TrackNodeID: [TrackEdge]] = [:]
         for edge in world.network.edges {
             meeting[edge.from, default: []].append(edge)
@@ -86,11 +94,26 @@ public struct RealLineClearing: Hashable, Sendable, Codable {
             while let edge = reached.popLast() {
                 guard pieces[edge.id] == nil else { continue }
                 pieces[edge.id] = count
-                reached += (meeting[edge.from] ?? []) + (meeting[edge.to] ?? [])
+                let next = (meeting[edge.from] ?? []) + (meeting[edge.to] ?? [])
+                reached += apart.isEmpty ? next : next.filter { apart.contains($0.id) == apart.contains(edge.id) }
             }
             count += 1
         }
         return pieces
+    }
+
+    /// Decision 1289: the track still standing that removed lines left
+    /// which were laid onto another line's track between their stations
+    /// (decision 1281; ``SharedCorridorSpec/declared``, those calling
+    /// nowhere on it: Hong Kong's Airport Express). Only theirs: every
+    /// other line's track, and a save's of before the decision, is of
+    /// one piece with what it joins, as before.
+    static func corridorTrackLeft(in world: GameWorld) -> Set<TrackEdgeID> {
+        var left: Set<TrackEdgeID> = []
+        for spec in SharedCorridorSpec.declared where spec.calls.isEmpty && world.acquisition(of: spec.line) == nil {
+            left.formUnion(world.trackLeft(by: spec.line))
+        }
+        return left
     }
 
     /// The edges some line or train runs over in `world`: those holding
@@ -140,6 +163,10 @@ public struct RealLineClearing: Hashable, Sendable, Codable {
                     let offset = direction == .forward ? platform.end : (world.network.edge(platform.edge)?.length ?? 0) - platform.start
                     let start = TrainPosition.onEdge(TrackTraversal(edge: platform.edge, direction: direction), offset: offset)
                     for traversal in world.path(from: start, toStation: to)?.traversals ?? [] {
+                        // Decision 1289: not the way over track a removed
+                        // line left joined to this one's, which is no
+                        // piece these trains run on.
+                        if let reach, let piece = pieces[traversal.edge], !reach.contains(piece) { continue }
                         used.insert(traversal.edge)
                     }
                 }
@@ -188,16 +215,33 @@ public struct RealLineClearing: Hashable, Sendable, Codable {
     /// The track `line` (`own`) and the lines sharing its first stations
     /// (`shared`) left when they were removed, but for the edges a line
     /// or train runs over; `nil` for none.
-    static func left(in world: GameWorld, for line: RealBranchLine) -> (own: [TrackEdgeID], shared: [TrackEdgeID])? {
+    ///
+    /// CORRIDOR-REMOVE-REBUY (decision 1289): and (`hung`) the track left
+    /// by lines that were laid onto `line`'s track between their stations
+    /// (``corridorTrackLeft(in:)``: the Airport Express's, for the Tung
+    /// Chung Line), where it is still joined to what `line` left: their
+    /// junctions end on track that is taken up, and laid again the line
+    /// runs through where they ended (it was refused there), so all of it
+    /// goes with `line`'s, and those lines are laid whole when bought.
+    static func left(in world: GameWorld, for line: RealBranchLine) -> (own: [TrackEdgeID], shared: [TrackEdgeID], hung: [TrackEdgeID])? {
         let used = edgesInUse(in: world)
         let own = world.trackLeft(by: line.id).filter { !used.contains($0) }
+        var hung: [TrackEdgeID] = []
+        if !own.isEmpty {
+            let ends = Set(own.compactMap { world.network.edge($0) }.flatMap { [$0.from, $0.to] })
+            for spec in SharedCorridorSpec.declared where spec.host == line.id && spec.calls.isEmpty && world.acquisition(of: spec.line) == nil {
+                let theirs = world.trackLeft(by: spec.line).filter { !used.contains($0) && !own.contains($0) && !hung.contains($0) }
+                let joined = theirs.contains { id in world.network.edge(id).map { ends.contains($0.from) || ends.contains($0.to) } == true }
+                if joined { hung += theirs }
+            }
+        }
         var shared: [TrackEdgeID] = []
         for name in sharingLines(of: line) {
-            for edge in world.trackLeft(by: name) where !used.contains(edge) && !own.contains(edge) && !shared.contains(edge) {
+            for edge in world.trackLeft(by: name) where !used.contains(edge) && !own.contains(edge) && !hung.contains(edge) && !shared.contains(edge) {
                 shared.append(edge)
             }
         }
-        return own.isEmpty && shared.isEmpty ? nil : (own, shared)
+        return own.isEmpty && shared.isEmpty ? nil : (own, shared, hung)
     }
 
     /// What buying `line` in `world` takes up at most: all the track
@@ -205,7 +249,7 @@ public struct RealLineClearing: Hashable, Sendable, Codable {
     /// sharing lines' that is in the way (``RealLineLaying/offer(for:)``).
     static func clearing(in world: GameWorld, for line: RealBranchLine) -> RealLineClearing? {
         guard let left = left(in: world, for: line) else { return nil }
-        return clearing(in: world, taking: left.own + left.shared, shared: !left.shared.isEmpty)
+        return clearing(in: world, taking: left.own + left.hung + left.shared, shared: !left.shared.isEmpty || !left.hung.isEmpty)
     }
 
     /// Taking up `edges` in `world`, with their platforms, the nodes only

@@ -1894,7 +1894,9 @@ extension RealLineLaying {
         // track, which is taken up first. A first purchase, or one nothing
         // is in the way of, takes nothing up.
         guard laid.offer.acquisition == nil, let left = RealLineClearing.left(in: world, for: line),
-              var clearing = RealLineClearing.clearing(in: world, taking: left.own + left.shared, shared: !left.shared.isEmpty)
+              var clearing = RealLineClearing.clearing(
+                  in: world, taking: left.own + left.hung + left.shared, shared: !left.shared.isEmpty || !left.hung.isEmpty
+              )
         else { return laid.offer }
         func refusal(_ error: GameError) -> RealLineOffer {
             RealLineOffer(line: line, acquisition: nil, price: nil, problem: language.text(
@@ -1950,7 +1952,7 @@ extension RealLineLaying {
             // where something else refuses the purchase.
             var narrowed = clearing
             narrowing: for _ in 0...left.shared.count {
-                let tried = RealLineClearing.clearing(in: world, taking: left.own + taking, shared: !taking.isEmpty)
+                let tried = RealLineClearing.clearing(in: world, taking: left.own + left.hung + taking, shared: !taking.isEmpty || !left.hung.isEmpty)
                 var probe = world.pricingCopy()
                 do throws(GameError) {
                     try tried?.apply(to: &probe)
