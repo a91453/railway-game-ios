@@ -207,6 +207,7 @@ extension TranslationTable {
 3D roads across Taiwan, Kyushu, Hong Kong and Rovaniemi now follow surveyed ground elevations for smoother hillsides and fewer floating roads.	台湾・九州・香港・ロヴァニエミの3D道路が実測標高に沿うようになり、坂道がなめらかで浮きや埋まりが減りました。
 3D routes add landscape ambience, tunnel, crossing and curve rail SFX, and four shared melody voices selectable in Settings.	3Dマップに沿線の自然環境音やトンネル・踏切・カーブの走行音を追加し、設定で4種類のメロディ音色を選べるようになりました。
 3D scene builds (oldest first):	3Dシーン構築（古い順）：
+3D trees now sway in the breeze and shift leaf colors through the seasons; roofs and roads glisten in rain while staying dry under canopies.	3Dの樹木が風で揺れて季節ごとに葉の色が変わり、雨天時は屋根や路面が濡れて反射し、ホーム屋根や高架下は乾いたままになります。
 4 Tracks	4線
 4.033 km · 4 stations and 2 angle stations	4.033 km · 4駅と角度変更所2か所
 5 min earlier	5分早める
