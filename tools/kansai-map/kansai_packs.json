@@ -21,6 +21,7 @@
   "partFiles": ["basemap.pmtiles", "buildings.pmtiles", "road_levels.dat"],
   "sharedFiles": [
     "pack.json", "heights.dat", "terrain.pmtiles", "water.json", "population.json", "place_names.json", "no_build.json", "airfields.json",
+    "cab_stations.bin", "cab_stations_index.json",
     "track_lines.geojson", "track_stations.geojson", "rail_structures.json", "station_names.json", "metro_runs.json",
     "sanyoshinkansen.json", "sanyoshinkansen_times.json", "tokaidoshinkansen.json", "tokaidoshinkansen_times.json",
     "jrwest.json", "jrwest_times.json", "osakametro.json", "osakametro_times.json", "hankyu.json", "hankyu_times.json"

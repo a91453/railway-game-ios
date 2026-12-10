@@ -20,14 +20,33 @@ extension DataSourceCredits {
                         "大阪地鐵御堂筋線、山陽新幹線新神戶到新大阪、東海道新幹線新大阪到米原、JR西日本的京都・神戶線與大阪環狀線，以及阪急京都本線，車站有中文、英文與日文站名。沒有公開的時刻表，所以列車照估計的班距行駛，每站都停。"
                     ),
                     notice: language.text(
-                        "Stations and their Japanese names: made by processing “National Land Numerical Information (Railway Data)” (Ministry of Land, Infrastructure, Transport and Tourism), CC BY 4.0 (「国土数値情報（鉄道データ）」（国土交通省）を加工して作成). Track, tunnels and viaducts: © OpenStreetMap contributors, ODbL 1.0; the two Shinkansen lines’ track centrelines aligned with the Geospatial Information Authority of Japan’s Optimized Vector Tiles (国土地理院最適化ベクトルタイルを加工して作成). The game is not affiliated with Osaka Metro, West Japan Railway Company, Central Japan Railway Company, Hankyu Corporation or the Government of Japan.",
-                        "車站與日文站名：「国土数値情報（鉄道データ）」（国土交通省）を加工して作成，CC BY 4.0。軌道、隧道與高架：© OpenStreetMap 貢獻者，ODbL 1.0；兩條新幹線的軌道中心線以国土地理院最適化ベクトルタイルを加工して作成（日本國土地理院最適化向量圖磚加工校準）。本遊戲與 Osaka Metro、西日本旅客鐵道、東海旅客鐵道、阪急電鐵、日本政府沒有任何關係。"
+                        "Stations and their Japanese names: made by processing “National Land Numerical Information (Railway Data)” (Ministry of Land, Infrastructure, Transport and Tourism), CC BY 4.0 (「国土数値情報（鉄道データ）」（国土交通省）を加工して作成). Track, tunnels and viaducts: © OpenStreetMap contributors, ODbL 1.0; track centrelines and missing bridges of the two Shinkansen lines, JR Kyoto and Kobe Lines, Midosuji Line and Hankyu Kyoto Main Line aligned with the Geospatial Information Authority of Japan’s Optimized Vector Tiles (国土地理院最適化ベクトルタイルを加工して作成). The game is not affiliated with Osaka Metro, West Japan Railway Company, Central Japan Railway Company, Hankyu Corporation or the Government of Japan.",
+                        "車站與日文站名：「国土数値情報（鉄道データ）」（国土交通省）を加工して作成，CC BY 4.0。軌道、隧道與高架：© OpenStreetMap 貢獻者，ODbL 1.0；兩條新幹線、JR 京都・神戶線、御堂筋線與阪急京都本線的軌道中心線與漏標橋梁以国土地理院最適化ベクトルタイルを加工して作成（日本國土地理院最適化向量圖磚加工校準）。本遊戲與 Osaka Metro、西日本旅客鐵道、東海旅客鐵道、阪急電鐵、日本政府沒有任何關係。"
                     ),
                     links: [
                         landNumericalRailwayData(in: language),
                         ccByLicense,
                         openStreetMapCopyright(in: language),
                         DataSourceCredit.Link(title: language.text("GSI terms of use", "國土地理院使用條款"), url: "https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html"),
+                    ]
+                ),
+                // Decision 1276: Kansai six-prefecture municipalities, wards and
+                // settlements (`MapPacks/kansai/place_names.json`).
+                DataSourceCredit(
+                    id: "kansaiPlaceNames",
+                    title: language.text("Kansai place names", "京阪神的地名"),
+                    detail: language.text(
+                        "Municipalities, designated-city wards and local district names across Shiga, Kyoto, Osaka, Hyogo, Nara and Wakayama for the current location label, station naming and city requests.",
+                        "滋賀、京都、大阪、兵庫、奈良、和歌山六府縣的市區町村、政令指定都市行政區與各地名，用於目前位置顯示、車站命名與城市委託。"
+                    ),
+                    notice: language.text(
+                        "Municipality and ward boundaries and locality centroids: made by processing 2020 Population Census small-area boundaries (Statistics Bureau, Ministry of Internal Affairs and Communications) from e-Stat (「令和2年国勢調査」小地域境界（総務省統計局）（政府統計の総合窓口（e-Stat））を加工して作成). Municipal codes and readings: Ministry of Internal Affairs and Communications (PDL 1.0). Locality romanizations: Japan Post postal code data. Multilingual labels: Wikidata (CC0).",
+                        "「令和2年国勢調査」小地域境界（総務省統計局）（政府統計の総合窓口（e-Stat））を加工して作成（以日本總務省統計局 2020 年國勢調查小地域邊界與中心點溶解並簡化製作，資料取自政府統計入口網站 e-Stat）。地方公共團體代碼與讀音：總務省（PDL 1.0）。地名羅馬字：日本郵便郵遞區號資料。多語對照：Wikidata（CC0）。"
+                    ),
+                    links: [
+                        DataSourceCredit.Link(title: language.text("e-Stat terms of use", "e-Stat 使用條款"), url: "https://www.e-stat.go.jp/terms-of-use"),
+                        DataSourceCredit.Link(title: language.text("MIC municipal codes", "總務省地方公共團體代碼"), url: "https://www.soumu.go.jp/denshijiti/code.html"),
+                        DataSourceCredit.Link(title: language.text("Japan Post postal data", "日本郵便郵遞區號資料"), url: "https://www.post.japanpost.jp/zipcode/dl/readme_ro.html"),
                     ]
                 ),
             ]

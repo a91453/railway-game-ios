@@ -480,26 +480,42 @@ class OntoGSIsTrack(unittest.TestCase):
                          [f"{s['system']}|{s['lineID']}" for _, s in kc.sections(self.lines)])
         closed = {f"{s['system']}|{s['lineID']}" for _, s in kc.sections(self.lines) if s.get("closed")}
         moved = [entry["lineKey"] for entry in gsi["lines"] if entry["applied"]]
-        self.assertEqual(moved, ["sanyoshinkansen|SYK", "tokaidoshinkansen|TK"])
+        self.assertEqual(moved, ["sanyoshinkansen|SYK", "tokaidoshinkansen|TK", "jrwest|A", "osakametro|M", "hankyu|HK"])
         for entry in gsi["lines"]:
-            clean = (entry["match"]["fallback_probes"] == 0 and entry["match"]["gap_jumps"] == 0
-                     and entry["after"]["max_m"] <= gsi["movedWhen"]["maxM"]
-                     and entry["after"]["max_turn_deg"] <= gsi["movedWhen"]["maxTurnDeg"] and entry["lineKey"] not in closed)
+            allow = snap.LINE_ALLOWANCES.get(entry["lineKey"], {})
+            max_fallback = allow.get("maxFallback", 0)
+            max_m = allow.get("maxM", gsi["movedWhen"]["maxM"])
+            max_turn = allow.get("maxTurnDeg", gsi["movedWhen"]["maxTurnDeg"])
+            clean = (entry["match"]["gap_jumps"] == 0
+                     and entry["match"]["fallback_probes"] <= max_fallback
+                     and entry["after"]["max_m"] <= max_m
+                     and entry["after"]["max_turn_deg"] <= max_turn
+                     and entry["lineKey"] not in closed)
             if entry["applied"]:
                 self.assertTrue(clean, entry["lineKey"])
                 self.assertEqual(entry["left"], [])
-                # Within a metre or so of GSI's track everywhere.
+                if entry["lineKey"] in snap.LINE_ALLOWANCES:
+                    self.assertTrue(entry.get("allowance"), entry["lineKey"])
+                # Within a metre or so of GSI's track almost everywhere.
                 self.assertLess(entry["after"]["p95_m"], 1.0)
             else:
                 self.assertTrue(entry["left"], entry["lineKey"])
             # OpenStreetMap's track was already near: a few metres.
             self.assertLess(entry["before"]["median_m"], 10.0, entry["lineKey"])
-        for system in ("sanyoshinkansen", "tokaidoshinkansen"):
+        for system in ("sanyoshinkansen", "tokaidoshinkansen", "jrwest", "osakametro", "hankyu"):
             doc = kc.load(f"{system}.json", os.path.join(kc.STAGED, system))
             self.assertIn("国土地理院", doc["source_notes"])
-        for system in ("jrwest", "osakametro", "hankyu"):
-            doc = kc.load(f"{system}.json", os.path.join(kc.STAGED, system))
-            self.assertNotIn("国土地理院", doc["source_notes"])
+
+    def test_documented_allowances_and_ring_refusal(self):
+        # Strict defaults reject 34° urban subway turn, while documented allowance accepts it.
+        metro = self.report("M", fallback=0, gaps=0, worst=0.38, turn=34.3)
+        metro["lines"][0]["lineKey"] = "osakametro|M"
+        self.assertTrue(snap.refusals(metro, [{"lineID": "M"}]))
+        self.assertEqual(snap.refusals(metro, [{"lineID": "M"}], allowances=snap.LINE_ALLOWANCES), [])
+        # Closed ring is always refused even with allowances.
+        ring = self.report("O")
+        ring["lines"][0]["lineKey"] = "jrwest|O"
+        self.assertTrue(snap.refusals(ring, [{"lineID": "O", "closed": True}], allowances=snap.LINE_ALLOWANCES))
 
     def test_after_a_move_times_and_approach_follow_the_line(self):
         folder = tempfile.mkdtemp()
@@ -537,14 +553,14 @@ class OntoGSIsTrack(unittest.TestCase):
 
         # And the record follows the files.
         measured = [{"lineKey": "tokaidoshinkansen|TK", "applied": False, "left": ["again"]},
-                    {"lineKey": "hankyu|HK", "applied": False, "left": ["new"]}]
+                    {"lineKey": "jrwest|O", "applied": False, "left": ["new"]}]
         snap.record(self.lines, measured, "credit", folder=folder, staged=staged)
         sources = kc.load("kansai_sources.json", folder)
         self.assertEqual(kc.check_sources(self.lines, sources, staged), [])
         by_key = {entry["lineKey"]: entry for entry in sources["gsi"]["lines"]}
         # A line already moved keeps the record of the day it was moved.
         self.assertTrue(by_key["tokaidoshinkansen|TK"]["applied"])
-        self.assertEqual(by_key["hankyu|HK"]["left"], ["new"])
+        self.assertEqual(by_key["jrwest|O"]["left"], ["new"])
         self.assertEqual(len(by_key), 6)
 
 

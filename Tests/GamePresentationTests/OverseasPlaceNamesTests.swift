@@ -115,6 +115,36 @@ final class OverseasPlaceNamesTests: XCTestCase {
         XCTAssertEqual(chikugo?.name.chinese, "筑後市")
     }
 
+    func testKansaiPlaceNamesTrilingualMunicipalitiesWardsAndDistricts() throws {
+        let kansai = try Self.bundledOverseas(.kansai)
+        XCTAssertFalse(kansai.namesInLatin)
+        XCTAssertEqual(kansai.townships.count, 201)
+        XCTAssertGreaterThan(kansai.settlements.count, 2_500)
+        XCTAssertGreaterThan(kansai.wards.count, 6_000)
+
+        // Coarse mode in Kita Ward, Osaka: displays all three scripts natively.
+        let umeda = RealRailways.Coordinate(latitude: 34.7024, longitude: 135.4959)
+        var hint: Int? = nil
+        let coarseZh = CurrentPlaceName.resolve(coordinate: umeda, railways: nil, placeNames: kansai, language: .traditionalChinese, granularity: .coarse, townshipHintIndex: &hint)
+        XCTAssertEqual(coarseZh?.primary, "大阪市北區")
+        XCTAssertEqual(coarseZh?.secondary, "Kita Ward, Osaka")
+
+        let coarseEn = CurrentPlaceName.resolve(coordinate: umeda, railways: nil, placeNames: kansai, language: .english, granularity: .coarse, townshipHintIndex: &hint)
+        XCTAssertEqual(coarseEn?.primary, "Kita Ward, Osaka")
+        XCTAssertEqual(coarseEn?.secondary, "大阪市北区")
+
+        let coarseJa = CurrentPlaceName.resolve(coordinate: umeda, railways: nil, placeNames: kansai, language: .japanese, granularity: .coarse, townshipHintIndex: &hint)
+        XCTAssertEqual(coarseJa?.primary, "大阪市北区")
+        XCTAssertEqual(coarseJa?.secondary, "Kita Ward, Osaka")
+
+        // All six Kansai prefectures present with Traditional Chinese names.
+        let counties = Set(kansai.townships.compactMap(\.county))
+        XCTAssertEqual(counties, ["滋賀縣", "京都府", "大阪府", "兵庫縣", "奈良縣", "和歌山縣"])
+
+        let ground = try KansaiRailwaysTests.ground()
+        XCTAssertEqual(ground.placeNames?.townships.count, 201)
+    }
+
     func testOverseasGroundLoadsPlaceNamesAndLauncherSelectsPerWorld() throws {
         let pack = try XCTUnwrap(HongKongRailwaysTests.pack(.hongKong))
         let ground = try OverseasGround(city: .hongKong, pack: pack)
@@ -147,6 +177,9 @@ final class OverseasPlaceNamesTests: XCTestCase {
 
             let jpCredits = DataSourceCredits.sections(in: language, overseas: [.fukuoka]).flatMap(\.credits)
             XCTAssertTrue(jpCredits.contains { $0.id == "fukuokaPlaceNames" && $0.notice.contains("e-Stat") && $0.notice.contains("PDL 1.0") }, "\(language)")
+
+            let kansaiCredits = DataSourceCredits.sections(in: language, overseas: [.kansai]).flatMap(\.credits)
+            XCTAssertTrue(kansaiCredits.contains { $0.id == "kansaiPlaceNames" && $0.notice.contains("e-Stat") && $0.notice.contains("PDL 1.0") }, "\(language)")
         }
     }
 }

@@ -76,6 +76,7 @@ FI_PLACENAMES_URL = (
 )
 
 JP_PREFS = ("35", "40", "41", "42", "43", "44", "45", "46")
+KANSAI_PREFS = ("25", "26", "27", "28", "29", "30")
 JP_ESTAT_URL = (
     "https://www.e-stat.go.jp/gis/statmap-search/data"
     "?dlserveyId=A002005212020&code={pref}&coordSys=1&format=shape&downloadType=5&datum=2000"
@@ -83,17 +84,25 @@ JP_ESTAT_URL = (
 JP_MIC_XLSX_URL = "https://www.soumu.go.jp/main_content/000925835.xlsx"
 JP_POST_UTF_URL = "https://www.post.japanpost.jp/service/search/zipcode/download/utf/zip/utf_ken_all.zip"
 JP_POST_ROME_URL = "https://www.post.japanpost.jp/service/search/zipcode/download/roman/KEN_ALL_ROME.zip"
-JP_WIKIDATA_SPARQL = (
-    'SELECT ?code ?labelJa ?labelTw ?labelHant ?labelEn WHERE { '
-    '?item wdt:P429 ?code . FILTER(REGEX(?code, "^(35|40|41|42|43|44|45|46)")) '
-    'OPTIONAL { ?item rdfs:label ?labelJa FILTER(LANG(?labelJa)="ja") } '
-    'OPTIONAL { ?item rdfs:label ?labelTw FILTER(LANG(?labelTw)="zh-tw") } '
-    'OPTIONAL { ?item rdfs:label ?labelHant FILTER(LANG(?labelHant)="zh-hant") } '
-    'OPTIONAL { ?item rdfs:label ?labelEn FILTER(LANG(?labelEn)="en") } }'
-)
+
+
+def jp_wikidata_sparql(prefs: tuple[str, ...]) -> str:
+    regex = "^(" + "|".join(prefs) + ")"
+    return (
+        'SELECT ?code ?labelJa ?labelTw ?labelHant ?labelEn WHERE { '
+        f'?item wdt:P429 ?code . FILTER(REGEX(?code, "{regex}")) '
+        'OPTIONAL { ?item rdfs:label ?labelJa FILTER(LANG(?labelJa)="ja") } '
+        'OPTIONAL { ?item rdfs:label ?labelTw FILTER(LANG(?labelTw)="zh-tw") } '
+        'OPTIONAL { ?item rdfs:label ?labelHant FILTER(LANG(?labelHant)="zh-hant") } '
+        'OPTIONAL { ?item rdfs:label ?labelEn FILTER(LANG(?labelEn)="en") } }'
+    )
+
+
+JP_WIKIDATA_SPARQL = jp_wikidata_sparql(JP_PREFS)
 
 # Matching RailwayGameApp/Resources/MapPacks/*/pack.json extents.
 FUKUOKA_EXTENT = dict(south=30.98, north=34.70, west=129.34, east=132.25)
+KANSAI_EXTENT = dict(south=34.15, north=35.80, west=135.00, east=136.46)
 
 LAPLAND_MUNICIPALITIES = {
     "047": ("Enontekiö", "埃農泰基厄"),
@@ -130,6 +139,12 @@ LAPLAND_PLACE_CHINESE = {
 }
 
 JP_PREF_ZH = {
+    "滋賀県": "滋賀縣",
+    "京都府": "京都府",
+    "大阪府": "大阪府",
+    "兵庫県": "兵庫縣",
+    "奈良県": "奈良縣",
+    "和歌山県": "和歌山縣",
     "山口県": "山口縣",
     "福岡県": "福岡縣",
     "佐賀県": "佐賀縣",
@@ -610,26 +625,35 @@ def build_rovaniemi(cache_dir: str, output_path: str) -> dict:
 
 # MARK: - Fukuoka (Kyushu 7 prefectures + Yamaguchi)
 
-def fetch_fukuoka(cache_dir: str) -> None:
-    d = os.path.join(cache_dir, "fukuoka")
+def fetch_japan_region(cache_dir: str, city: str, prefs: tuple[str, ...]) -> None:
+    d = os.path.join(cache_dir, city)
     os.makedirs(d, exist_ok=True)
-    for pref in JP_PREFS:
+    for pref in prefs:
         out = os.path.join(d, f"r2ka{pref}.zip")
         data = fetch_bytes(JP_ESTAT_URL.format(pref=pref), timeout=90)
         with open(out, "wb") as f:
             f.write(data)
         print(f"Saved {out} ({len(data)} bytes)")
+    sparql = jp_wikidata_sparql(prefs)
     for fname, url in [
         ("mic_000925835.xlsx", JP_MIC_XLSX_URL),
         ("utf_ken_all.zip", JP_POST_UTF_URL),
         ("KEN_ALL_ROME.zip", JP_POST_ROME_URL),
-        ("wikidata_p429.json", "https://query.wikidata.org/sparql?format=json&query=" + urllib.parse.quote(JP_WIKIDATA_SPARQL)),
+        ("wikidata_p429.json", "https://query.wikidata.org/sparql?format=json&query=" + urllib.parse.quote(sparql)),
     ]:
         out = os.path.join(d, fname)
         data = fetch_bytes(url, timeout=90)
         with open(out, "wb") as f:
             f.write(data)
         print(f"Saved {out} ({len(data)} bytes)")
+
+
+def fetch_fukuoka(cache_dir: str) -> None:
+    fetch_japan_region(cache_dir, "fukuoka", JP_PREFS)
+
+
+def fetch_kansai(cache_dir: str) -> None:
+    fetch_japan_region(cache_dir, "kansai", KANSAI_PREFS)
 
 
 def norm_jp_admin(s: str) -> str:
@@ -677,17 +701,61 @@ def format_japan_town_romanization(raw_upper: str) -> str:
     return " ".join(formatted)
 
 
-def build_fukuoka(cache_dir: str, output_path: str) -> dict:
-    from osgeo import ogr
+def _iter_estat_shapefile(shp_path: str):
+    """Yield (fields_dict, shapely_geom_or_None) from an e-Stat shapefile using GDAL or pyshp."""
+    import shapely.geometry
+    import shapely.wkb
+
+    try:
+        from osgeo import ogr  # type: ignore
+
+        ds = ogr.Open(shp_path)
+        lyr = ds.GetLayer(0)
+        for f in lyr:
+            g = f.GetGeometryRef()
+            geom = shapely.wkb.loads(bytes(g.ExportToWkb())).buffer(0) if g is not None else None
+            yield {
+                "HCODE": f.GetField("HCODE"),
+                "PREF": f.GetField("PREF"),
+                "CITY": f.GetField("CITY"),
+                "PREF_NAME": f.GetField("PREF_NAME"),
+                "CITY_NAME": f.GetField("CITY_NAME"),
+                "S_NAME": f.GetField("S_NAME"),
+                "X_CODE": f.GetField("X_CODE"),
+                "Y_CODE": f.GetField("Y_CODE"),
+                "JINKO": f.GetField("JINKO"),
+            }, geom
+        return
+    except ImportError:
+        pass
+
+    import shapefile  # type: ignore
+
+    cpg_path = os.path.splitext(shp_path)[0] + ".cpg"
+    encoding = "cp932"
+    if os.path.exists(cpg_path):
+        raw_enc = open(cpg_path, "r", encoding="ascii", errors="ignore").read().strip().lower()
+        if "utf" in raw_enc:
+            encoding = "utf-8"
+    sf = shapefile.Reader(shp_path, encoding=encoding, encodingErrors="replace")
+    field_names = [fld[0] for fld in sf.fields[1:]]
+    for sr in sf.iterShapeRecords():
+        rec = dict(zip(field_names, sr.record))
+        geom = None
+        if sr.shape.shapeType != shapefile.NULL and sr.shape.points:
+            geom = shapely.geometry.shape(sr.shape.__geo_interface__).buffer(0)
+        yield rec, geom
+
+
+def build_japan_region(cache_dir: str, output_path: str, city: str, prefs: tuple[str, ...], ext: dict) -> dict:
     import openpyxl
     import shapely.geometry
     import shapely.ops
-    import shapely.wkb
 
-    d = os.path.join(cache_dir, "fukuoka")
+    d = os.path.join(cache_dir, city)
     shp_dir = os.path.join(d, "shp")
     os.makedirs(shp_dir, exist_ok=True)
-    for pref in JP_PREFS:
+    for pref in prefs:
         pdir = os.path.join(shp_dir, pref)
         os.makedirs(pdir, exist_ok=True)
         with zipfile.ZipFile(os.path.join(d, f"r2ka{pref}.zip")) as zf:
@@ -746,31 +814,25 @@ def build_fukuoka(cache_dir: str, output_path: str) -> dict:
                     kana_by_city[(pn, cn)].append((tn, k))
 
     # 4. Read & dissolve e-Stat small areas (HCODE == 8101 land only) by 5-digit code
-    ext = FUKUOKA_EXTENT
     raw_feats = []
     town_groups: dict[tuple[str, str, str, str], list[tuple[float, float, int]]] = defaultdict(list)
 
-    for pref in JP_PREFS:
-        ds = ogr.Open(os.path.join(shp_dir, pref, f"r2ka{pref}.shp"))
-        lyr = ds.GetLayer(0)
+    for pref in prefs:
         by_code: dict[str, list] = defaultdict(list)
         meta: dict[str, tuple[str, str]] = {}
-        for f in lyr:
-            if f.GetField("HCODE") != 8101:
+        for rec, geom in _iter_estat_shapefile(os.path.join(shp_dir, pref, f"r2ka{pref}.shp")):
+            if rec["HCODE"] != 8101:
                 continue
-            code = f.GetField("PREF") + f.GetField("CITY")
-            pn = f.GetField("PREF_NAME")
-            cn = f.GetField("CITY_NAME")
+            code = str(rec["PREF"]) + str(rec["CITY"])
+            pn = rec["PREF_NAME"]
+            cn = rec["CITY_NAME"]
             meta[code] = (pn, cn)
-            g = f.GetGeometryRef()
-            if g is not None:
-                geom = shapely.wkb.loads(bytes(g.ExportToWkb())).buffer(0)
-                if not geom.is_empty:
-                    by_code[code].append(geom)
-            sn = (f.GetField("S_NAME") or "").strip()
-            xc = f.GetField("X_CODE")
-            yc = f.GetField("Y_CODE")
-            jinko = f.GetField("JINKO") or 0
+            if geom is not None and not geom.is_empty:
+                by_code[code].append(geom)
+            sn = (rec["S_NAME"] or "").strip()
+            xc = rec["X_CODE"]
+            yc = rec["Y_CODE"]
+            jinko = rec["JINKO"] or 0
             if sn and xc and yc and ext["south"] <= yc <= ext["north"] and ext["west"] <= xc <= ext["east"]:
                 disp = clean_town_display(sn)
                 if disp:
@@ -921,6 +983,14 @@ def build_fukuoka(cache_dir: str, output_path: str) -> dict:
     return out
 
 
+def build_fukuoka(cache_dir: str, output_path: str) -> dict:
+    return build_japan_region(cache_dir, output_path, "fukuoka", JP_PREFS, FUKUOKA_EXTENT)
+
+
+def build_kansai(cache_dir: str, output_path: str) -> dict:
+    return build_japan_region(cache_dir, output_path, "kansai", KANSAI_PREFS, KANSAI_EXTENT)
+
+
 def write_place_names_json(path: str, payload: dict) -> None:
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
@@ -967,7 +1037,7 @@ def main(argv: list[str] | None = None) -> int:
 
     for name in ("fetch", "build"):
         p = sub.add_parser(name)
-        p.add_argument("city", choices=("hongkong", "rovaniemi", "fukuoka", "all"))
+        p.add_argument("city", choices=("hongkong", "rovaniemi", "fukuoka", "kansai", "all"))
         p.add_argument("cache_dir")
         if name == "build":
             p.add_argument("output", help="Output path (or MapPacks root when city=all)")
@@ -981,14 +1051,14 @@ def main(argv: list[str] | None = None) -> int:
         parser.print_help()
         return 2
 
-    cities = ("hongkong", "rovaniemi", "fukuoka") if args.city == "all" else (args.city,)
+    cities = ("hongkong", "rovaniemi", "fukuoka", "kansai") if args.city == "all" else (args.city,)
     if args.cmd == "fetch":
         for c in cities:
-            {"hongkong": fetch_hongkong, "rovaniemi": fetch_rovaniemi, "fukuoka": fetch_fukuoka}[c](args.cache_dir)
+            {"hongkong": fetch_hongkong, "rovaniemi": fetch_rovaniemi, "fukuoka": fetch_fukuoka, "kansai": fetch_kansai}[c](args.cache_dir)
     elif args.cmd == "build":
         for c in cities:
             out_path = os.path.join(args.output, c, "place_names.json") if args.city == "all" else args.output
-            {"hongkong": build_hongkong, "rovaniemi": build_rovaniemi, "fukuoka": build_fukuoka}[c](args.cache_dir, out_path)
+            {"hongkong": build_hongkong, "rovaniemi": build_rovaniemi, "fukuoka": build_fukuoka, "kansai": build_kansai}[c](args.cache_dir, out_path)
     return 0
 
 

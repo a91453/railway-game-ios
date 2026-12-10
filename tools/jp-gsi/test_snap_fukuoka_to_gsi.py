@@ -495,6 +495,27 @@ class TestSnapFukuokaToGSI(unittest.TestCase):
             cos_a = max(-1.0, min(1.0, (v1[0] * v2[0] + v1[1] * v2[1]) / (n1 * n2)))
             self.assertLess(math.degrees(math.acos(cos_a)), 5.0)
 
+    def test_high_fallback_cost_stays_on_continuous_corridor_over_disconnected_stub(self) -> None:
+        # Continuous main track at y=15 m from x=0..1000 m; a disconnected parallel
+        # stub sits closer to orig_xy (y=0) over x=200..700 m. With high
+        # fallback_emission_cost, Viterbi stays on the continuous main track
+        # instead of teleporting onto the stub and back via fallback=-1.
+        main_line = [(0.0, 15.0), (1000.0, 15.0)]
+        stub = [(200.0, 2.0), (700.0, 2.0)]
+        graph = sn.build_railcl_graph([main_line, stub], stitch_tol_m=1.0, simplify_tol_m=0.2)
+        orig_xy = [(0.0, 15.0), (150.0, 15.0), (250.0, 0.0), (650.0, 0.0), (750.0, 15.0), (1000.0, 15.0)]
+        out, stats = sn.snap_polyline_to_graph(
+            orig_xy,
+            graph,
+            max_offset_m=30.0,
+            probe_step_m=25.0,
+            fallback_emission_cost=2000.0,
+        )
+        self.assertEqual(stats["fallback_probes"], 0)
+        self.assertEqual(stats["gap_jumps"], 0)
+        for _, y in out:
+            self.assertAlmostEqual(y, 15.0, places=2)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -109,6 +109,7 @@ class SystemProfile:
     min_segment_m: float = 0.0
     lock_start_m: float = 0.0
     blend_start_m: float = 0.0
+    fallback_emission_cost: float | None = None
 
 
 # Extensible registry for Wave 1A + future Wave 1B / 1C / 2 / 3 systems.
@@ -1170,6 +1171,7 @@ def _candidates_for_probe(
     graph: RailCLGraph,
     max_offset_m: float,
     max_angle_deg: float,
+    fallback_emission_cost: float | None = None,
 ) -> list[ProbeCandidate]:
     """Generate angle-compatible directed-edge projection candidates within max_offset_m."""
     px, py = pt
@@ -1224,7 +1226,7 @@ def _candidates_for_probe(
             foot_xy=pt,
             offset_m=0.0,
             angle_diff_deg=0.0,
-            emission_cost=max_offset_m + 60.0,
+            emission_cost=(max_offset_m + 60.0) if fallback_emission_cost is None else fallback_emission_cost,
         )
     )
     return cands
@@ -1238,6 +1240,7 @@ def snap_polyline_to_graph(
     probe_step_m: float = 15.0,
     max_angle_deg: float = 75.0,
     max_node_turn_deg: float = 130.0,
+    fallback_emission_cost: float | None = None,
 ) -> tuple[list[tuple[float, float]], dict[str, Any]]:
     """Map-match `orig_xy` continuously onto `graph` and reconstruct exact centerline path."""
     if len(orig_xy) < 2 or not graph.edges:
@@ -1245,7 +1248,14 @@ def snap_polyline_to_graph(
 
     probes = _probe_original_polyline(orig_xy, probe_step_m=probe_step_m)
     all_cands = [
-        _candidates_for_probe(xy, tan, graph, max_offset_m=max_offset_m, max_angle_deg=max_angle_deg)
+        _candidates_for_probe(
+            xy,
+            tan,
+            graph,
+            max_offset_m=max_offset_m,
+            max_angle_deg=max_angle_deg,
+            fallback_emission_cost=fallback_emission_cost,
+        )
         for _, xy, tan in probes
     ]
 
@@ -2182,8 +2192,10 @@ def calibrate_system(
     dry_run: bool = False,
     svg_dir: Path | None = None,
     max_offset_override: float | None = None,
+    line_ids: set[str] | None = None,
 ) -> dict[str, Any]:
-    """Calibrate all lines in one system profile and optionally write back to staged dir."""
+    """Calibrate lines in one system profile (all lines, or only `line_ids` when given)
+    and optionally write back to staged dir."""
     t0 = time.perf_counter()
     target_dir = (staged_root / profile.staged_subdir) if profile.staged_subdir else mappack_dir
     sys_json_path = target_dir / f"{profile.system_id}.json"
@@ -2199,12 +2211,13 @@ def calibrate_system(
     max_off = max_offset_override if max_offset_override is not None else profile.max_offset_m
 
     lines_before = [json.loads(json.dumps(line)) for line in sys_doc["lines"]]
-    all_lats = [p[0] for line in lines_before for p in line["shape"]]
-    all_lons = [p[1] for line in lines_before for p in line["shape"]]
+    active_before = [line for line in lines_before if line_ids is None or line["id"] in line_ids]
+    all_lats = [p[0] for line in active_before for p in line["shape"]]
+    all_lons = [p[1] for line in active_before for p in line["shape"]]
     lat0 = sum(all_lats) / len(all_lats)
     lon0 = sum(all_lons) / len(all_lons)
 
-    tiles = collect_tiles_for_lines([line["shape"] for line in lines_before], buffer_m=profile.tile_buffer_m, z=16)
+    tiles = collect_tiles_for_lines([line["shape"] for line in active_before], buffer_m=profile.tile_buffer_m, z=16)
     raw_features = load_clipped_railcl_features(tiles, reader, profile, lat0, lon0, z=16)
     raw_polylines = [f.xy for f in raw_features]
     graph = build_railcl_graph(
@@ -2215,10 +2228,15 @@ def calibrate_system(
 
     line_reports: list[dict[str, Any]] = []
     updated_lines: list[dict[str, Any]] = []
+    calibrated_ids: set[str] = set()
     new_structures = list(rs_doc["structures"]) if rs_doc is not None else []
 
     for line in sys_doc["lines"]:
         lid = line["id"]
+        if line_ids is not None and lid not in line_ids:
+            updated_lines.append(dict(line))
+            continue
+        calibrated_ids.add(lid)
         orig_shape = line["shape"]
         orig_xy = [oq.latlon_to_local(p[0], p[1], lat0, lon0) for p in orig_shape]
 
@@ -2230,6 +2248,7 @@ def calibrate_system(
             probe_step_m=profile.probe_step_m,
             max_angle_deg=profile.max_angle_deg,
             max_node_turn_deg=profile.max_node_turn_deg,
+            fallback_emission_cost=profile.fallback_emission_cost,
         )
         snapped_xy = apply_lateral_offsets(snapped_xy, lid, profile.lateral_offsets, lat0, lon0)
         if profile.lock_start_m > 0.0:
@@ -2316,7 +2335,7 @@ def calibrate_system(
 
     # Write back to staged directory when not --dry-run
     if not dry_run:
-        by_id = {line["id"]: line for line in updated_lines}
+        by_id = {line["id"]: line for line in updated_lines if line["id"] in calibrated_ids}
         sys_doc["lines"] = updated_lines
         if "source_notes" in sys_doc:
             sys_doc["source_notes"] = _append_gsi_note(sys_doc["source_notes"])

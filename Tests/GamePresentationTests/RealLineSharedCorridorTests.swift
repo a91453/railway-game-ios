@@ -399,7 +399,7 @@ final class RealLineSharedCorridorTests: XCTestCase {
         return walk(1) - walk(-1)
     }
 
-    /// The Shinkansen crosses JR's lines at 54° and the Midosuji Line at
+    /// The Shinkansen crosses JR's lines at 57° and the Midosuji Line at
     /// 65°: over both, 8 m over the Midosuji Line's viaduct, which stands
     /// 10 m over the ground JR's lines are on. Three levels, not one
     /// height side by side.
@@ -408,10 +408,10 @@ final class RealLineSharedCorridorTests: XCTestCase {
         let jr = lines[0], midosuji = lines[1], tokaido = lines[2], sanyo = lines[3]
         let rule = VerticalInterchangeRule.standard
         func degrees(_ a: VerticalInterchangeRule.Line, _ b: VerticalInterchangeRule.Line) -> Double { rule.angle(a, b) * 180 / .pi }
-        XCTAssertEqual(degrees(tokaido, jr), 54, accuracy: 1)
+        XCTAssertEqual(degrees(tokaido, jr), 57.2, accuracy: 1)
         XCTAssertEqual(degrees(tokaido, midosuji), 65, accuracy: 1)
         XCTAssertEqual(degrees(sanyo, midosuji), 67.5, accuracy: 1)
-        XCTAssertEqual(degrees(jr, midosuji), 11.5, accuracy: 1.5)
+        XCTAssertEqual(degrees(jr, midosuji), 8.4, accuracy: 1.5)
         XCTAssertEqual((jr.at - midosuji.at).length / Self.metre, 366, accuracy: 5)
 
         for shinkansen in [tokaido, sanyo] {
@@ -446,10 +446,10 @@ final class RealLineSharedCorridorTests: XCTestCase {
         // On a hill the whole station goes up with the ground.
         XCTAssertEqual(rule.heights(of: lines, ground: 5 * Self.metre).height(of: "tokaidoshinkansen:TK"), 23 * Self.metre)
 
-        // A rule that asked for more than 55° would miss the Shinkansen
+        // A rule that asked for more than 60° would miss the Shinkansen
         // over JR's lines.
         var strict = rule
-        strict.crossingAngle = 55 * .pi / 180
+        strict.crossingAngle = 60 * .pi / 180
         XCTAssertEqual(strict.relation(tokaido, jr), .apart)
         XCTAssertEqual(strict.relation(tokaido, midosuji), .stacked)
     }

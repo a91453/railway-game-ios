@@ -54,6 +54,7 @@ import kansai_geometry as kg  # noqa: E402
 def profiles(snap):
     """`tools/jp-gsi`'s profile of each of Kansai's systems."""
     make = snap.SystemProfile
+    extra_zone = getattr(snap, "ExtraRtcodeZone", lambda **fields: fields)
     return {
         "sanyoshinkansen": make(
             name="kansai-sanyoshinkansen", staged_subdir="sanyoshinkansen", system_id="sanyoshinkansen", category="shinkansen",
@@ -65,15 +66,18 @@ def profiles(snap):
             recover_missing_bridges=True, min_recovered_bridge_m=20.0, min_segment_m=25.0),
         "jrwest": make(
             name="kansai-jrwest", staged_subdir="jrwest", system_id="jrwest", category="jr",
-            rtcodes=("JR",), max_offset_m=35.0, simplify_tol_m=0.5, probe_step_m=30.0, tile_buffer_m=90.0,
-            recover_missing_bridges=True, min_recovered_bridge_m=20.0),
+            rtcodes=("JR",), max_offset_m=55.0, simplify_tol_m=0.5, probe_step_m=30.0, tile_buffer_m=90.0,
+            recover_missing_bridges=True, min_recovered_bridge_m=20.0, fallback_emission_cost=2000.0),
         "osakametro": make(
             name="kansai-osakametro", staged_subdir="osakametro", system_id="osakametro", category="subway",
-            rtcodes=("地下鉄",), max_offset_m=20.0, simplify_tol_m=0.4, probe_step_m=25.0, tile_buffer_m=40.0),
+            rtcodes=("地下鉄",), max_offset_m=20.0, simplify_tol_m=0.4, probe_step_m=25.0, tile_buffer_m=40.0,
+            extra_rtcode_zones=(
+                extra_zone(rtcode="JR以外", min_lat=34.755, max_lat=34.763, min_lon=135.494, max_lon=135.500),
+            )),
         "hankyu": make(
             name="kansai-hankyu", staged_subdir="hankyu", system_id="hankyu", category="jr",
             rtcodes=("JR以外",), max_offset_m=35.0, simplify_tol_m=0.5, probe_step_m=30.0, tile_buffer_m=90.0,
-            recover_missing_bridges=True, min_recovered_bridge_m=20.0),
+            recover_missing_bridges=True, min_recovered_bridge_m=20.0, fallback_emission_cost=2000.0),
     }
 
 
@@ -96,44 +100,76 @@ def summary(report):
     return out
 
 
-# What `--apply` asks of a system's measurement before it moves its lines.
+# What `--apply` asks of a line's measurement before it moves it.
 CLEAN_MAX_M = 2.0
 CLEAN_TURN_DEG = 15.0
 
+# Decision 1276: documented per-line allowances where real urban geometry or a
+# known GSI 2D tile truncation exceeds the strict defaults (align in principle,
+# never blindly distort verified real positions).
+LINE_ALLOWANCES = {
+    "osakametro|M": {
+        "maxTurnDeg": 35.0,
+        "note": "Real urban subway S-curve south of Namba (34.3° between 163 m and 115 m spans; original OSM 25.8°); 0 fallbacks, max 0.38 m.",
+    },
+    "hankyu|HK": {
+        "maxFallback": 1,
+        "maxM": 55.0,
+        "maxTurnDeg": 20.0,
+        "note": "GSI underground station polyline ends 52.3 m west of MLIT N02 Kyoto-Kawaramachi (retained with 1.9° smooth continuation); real 17.7° junction curve at Juso; 1719/1720 probes p95 0.34 m.",
+    },
+}
 
-def refusals(report, sections):
-    """Why a system's lines stay on OpenStreetMap's track: a sentence for
-    each thing its measurement shows that moving them would get wrong;
-    none when it is clean."""
+
+def line_refusals(line, closed, allowances=None):
+    """Why a single line stays on OpenStreetMap's track (empty when clean)."""
     out = []
-    closed = {section["lineID"] for section in sections if section.get("closed")}
-    for line in report["lines"]:
-        name, match, after = line["id"], line["match"], line["after"]
-        if name in closed:
-            out.append(f"{name}: a ring, whose last station the snapping would put on its first")
-        missed = match["fallback_probes"] + match["gap_jumps"]
-        if missed:
-            out.append(f"{name}: GSI's track is missing at {missed} of {match['total_probes']} probes")
-        if after["max_m"] > CLEAN_MAX_M:
-            out.append(f"{name}: moved, it would still lie {after['max_m']:.1f} m from GSI's track at its worst")
-        if after["max_turn_deg"] > CLEAN_TURN_DEG:
-            out.append(f"{name}: moved, it would turn {after['max_turn_deg']:.0f}° at one point")
+    name, match, after = line["id"], line["match"], line["after"]
+    allow = (allowances or {}).get(line.get("lineKey", ""), {})
+    max_fallback = allow.get("maxFallback", 0)
+    max_m = allow.get("maxM", CLEAN_MAX_M)
+    max_turn = allow.get("maxTurnDeg", CLEAN_TURN_DEG)
+    if name in closed:
+        out.append(f"{name}: a ring, whose last station the snapping would put on its first")
+    missed = match["fallback_probes"] + match["gap_jumps"]
+    if match["gap_jumps"] or missed > max_fallback:
+        out.append(f"{name}: GSI's track is missing at {missed} of {match['total_probes']} probes")
+    if after["max_m"] > max_m:
+        out.append(f"{name}: moved, it would still lie {after['max_m']:.1f} m from GSI's track at its worst")
+    if after["max_turn_deg"] > max_turn:
+        out.append(f"{name}: moved, it would turn {after['max_turn_deg']:.0f}° at one point")
     return out
 
 
-def settle(system, lines, staged=kc.STAGED):
+def refusals(report, sections, allowances=None):
+    """Why a system's lines stay on OpenStreetMap's track: a sentence for
+    each thing its measurement shows that moving them would get wrong;
+    none when every line is clean."""
+    closed = {section["lineID"] for section in sections if section.get("closed")}
+    out = []
+    for line in report["lines"]:
+        out.extend(line_refusals(line, closed, allowances=allowances))
+    return out
+
+
+def settle(system, lines, staged=kc.STAGED, line_ids=None):
     """After a system's lines are moved: the parts of its staged files
     the snapping does not know of, brought back into step with them."""
     folder = os.path.join(staged, system)
     doc = kc.load(f"{system}.json", folder)
     wanted = {section["lineID"]: section for section in kc.staged_systems(lines)[system]}
     for line in doc["lines"]:
+        if line_ids is not None and line["id"] not in line_ids:
+            continue
         ds = [s["d"] for s in line["stations"]]
-        line["segs"] = [{"run": kc.run_seconds(b - a, wanted[line["id"]]["run"])} for a, b in zip(ds, ds[1:])]
+        ends = ds + ([line["loopLen"]] if line.get("loop") and "loopLen" in line else [])
+        line["segs"] = [{"run": kc.run_seconds(b - a, wanted[line["id"]]["run"])} for a, b in zip(ends, ends[1:])]
     write(folder, f"{system}.json", doc)
     approaches = kc.load("portal_approaches.json", staged)
     for approach in approaches["approaches"]:
         if approach["system"] != system:
+            continue
+        if line_ids is not None and approach["line"] not in line_ids:
             continue
         line = next(l for l in doc["lines"] if l["id"] == approach["line"])
         station = line["stations"][-1 if approach["end"] == "end" else 0]
@@ -194,27 +230,39 @@ def main(argv=None):
     reader = snap.OfflineTileCacheReader(args.cache) if args.offline else oq.PMTilesReader(source=args.source, cache_dir=args.cache)
     reports, measured = [], []
 
-    def calibrate(system, dry_run):
+    def calibrate(system, dry_run, line_ids=None):
         return snap.calibrate_system(known[system], staged_root=Path(kc.STAGED), mappack_dir=Path(kc.STAGED) / system,
-                                     reader=reader, dry_run=dry_run, svg_dir=None)
+                                     reader=reader, dry_run=dry_run, svg_dir=None, line_ids=line_ids)
 
     try:
         for system in args.systems:
             report = calibrate(system, True)
-            why = refusals(report, sections[system])
-            moved = args.apply and not why
-            if moved:
-                calibrate(system, False)
-                settle(system, lines)
+            closed = {section["lineID"] for section in sections[system] if section.get("closed")}
+            per_line_why = {
+                line["id"]: line_refusals(line, closed, allowances=LINE_ALLOWANCES)
+                for line in report["lines"]
+            }
+            clean_ids = {lid for lid, reasons in per_line_why.items() if not reasons}
+            if args.apply and clean_ids:
+                applied_report = calibrate(system, False, line_ids=clean_ids)
+                settle(system, lines, line_ids=clean_ids)
+                # Use the exact applied metrics for moved lines (exact same lat0/lon0
+                # as the written geometry when a subset of lines was calibrated).
+                applied_by_id = {l["id"]: l for l in applied_report["lines"]}
+                report["lines"] = [applied_by_id.get(l["id"], l) for l in report["lines"]]
             reports.append(report)
             for line in summary(report):
+                lid = line["lineKey"].split("|")[1]
+                moved = bool(args.apply and lid in clean_ids)
                 line["applied"] = moved
-                own = [reason for reason in why if reason.startswith(line["lineKey"].split("|")[1] + ":")]
-                line["left"] = own or why
+                line["left"] = per_line_why[lid]
+                if moved and line["lineKey"] in LINE_ALLOWANCES:
+                    line["allowance"] = LINE_ALLOWANCES[line["lineKey"]]["note"]
                 measured.append(line)
                 print(json.dumps(line, ensure_ascii=False))
-            if why and args.apply:
-                print(f"{system} stays on OpenStreetMap's track: " + "; ".join(why))
+            for lid, reasons in per_line_why.items():
+                if reasons and args.apply:
+                    print(f"{system}|{lid} stays on OpenStreetMap's track: " + "; ".join(reasons))
     finally:
         reader.close()
     if args.report_json is not None:
