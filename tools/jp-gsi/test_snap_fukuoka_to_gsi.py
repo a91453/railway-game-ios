@@ -474,6 +474,27 @@ class TestSnapFukuokaToGSI(unittest.TestCase):
         self.assertAlmostEqual(cleaned[1][0], 506.0, places=2)
         self.assertAlmostEqual(cleaned[1][1], 1.1, places=2)
 
+    def test_start_anchor_lock_preserves_prefix_and_smoothly_blends(self) -> None:
+        orig_xy = [(0.0, 0.0), (0.0, -65.0), (0.0, -300.0), (0.0, -600.0)]
+        snapped_xy = [(6.0, 0.0), (6.0, -300.0), (6.0, -600.0)]
+        out = sn.apply_start_anchor_lock(orig_xy, snapped_xy, lock_start_m=70.0, blend_start_m=200.0)
+        # Prefix 0..70 m matches orig_xy exactly (x == 0.0).
+        self.assertEqual(out[0], (0.0, 0.0))
+        self.assertEqual(out[1], (0.0, -65.0))
+        self.assertAlmostEqual(out[2][0], 0.0, places=6)
+        self.assertAlmostEqual(out[2][1], -70.0, places=6)
+        # Suffix beyond 270 m lies squarely on snapped_xy (x == 6.0).
+        self.assertAlmostEqual(out[-1][0], 6.0, places=6)
+        self.assertAlmostEqual(out[-1][1], -600.0, places=6)
+        # No sharp turn anywhere through the cosine blend.
+        for a, b, c in zip(out, out[1:], out[2:]):
+            v1 = (b[0] - a[0], b[1] - a[1])
+            v2 = (c[0] - b[0], c[1] - b[1])
+            n1 = math.hypot(*v1)
+            n2 = math.hypot(*v2)
+            cos_a = max(-1.0, min(1.0, (v1[0] * v2[0] + v1[1] * v2[1]) / (n1 * n2)))
+            self.assertLess(math.degrees(math.acos(cos_a)), 5.0)
+
 
 if __name__ == "__main__":
     unittest.main()

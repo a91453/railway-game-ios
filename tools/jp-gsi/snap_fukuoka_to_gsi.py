@@ -107,6 +107,8 @@ class SystemProfile:
     min_recovered_bridge_m: float = 20.0
     lateral_offsets: tuple[LateralOffsetRule, ...] = ()
     min_segment_m: float = 0.0
+    lock_start_m: float = 0.0
+    blend_start_m: float = 0.0
 
 
 # Extensible registry for Wave 1A + future Wave 1B / 1C / 2 / 3 systems.
@@ -260,6 +262,25 @@ SYSTEM_PROFILES: dict[str, SystemProfile] = {
             ),
         ),
     ),
+    "kitakyushu-monorail": SystemProfile(
+        name="kitakyushu-monorail",
+        staged_subdir="kitakyushu-monorail",
+        system_id="kitakyushumonorail",
+        category="monorail",
+        rtcodes=("JR以外",),
+        max_offset_m=10.0,
+        simplify_tol_m=0.25,
+        probe_step_m=20.0,
+        tile_buffer_m=40.0,
+        # Keep Kokura Station's 4F PLATEAU portal beams locked (d = 0..70 m
+        # covers kokuraPoint v=-40.6 through islandSouth v=-84.0, portalFace
+        # v=-95.0, modelCut v=-101.0) because GSI's station-internal endpoint
+        # pulls 3.8 m west to touch JR's transfer node. Smoothly blend onto
+        # GSI RailCL over d = 70..270 m (well north of Heiwa-dori at 482 m) so
+        # the remaining 8.57 km (Heiwa-dori..Kikugaoka) sits dead-center on GSI.
+        lock_start_m=70.0,
+        blend_start_m=200.0,
+    ),
 }
 
 # Default QA focus locations for Wave 1A visual verification.
@@ -328,6 +349,11 @@ WAVE1A_QA_SPOTS: dict[str, list[dict[str, Any]]] = {
         {"slug": "fks_nakasu_kawabata", "title": "fksubway K/H: 中洲川端地下交會段", "lat": 33.5945, "lon": 130.4062, "radius_m": 420.0},
         {"slug": "fks_hakata_nanakuma", "title": "fksubway K/N: 博多地下段 (避免吸附地面 JR)", "lat": 33.5898, "lon": 130.4196, "radius_m": 450.0},
         {"slug": "fks_kaizuka", "title": "fksubway H: 貝塚終點段", "lat": 33.6315, "lon": 130.4254, "radius_m": 420.0},
+    ],
+    "kitakyushu-monorail": [
+        {"slug": "km_kokura_portal", "title": "KM: 小倉站 4F 穿樓口鎖定＋出站平滑接 GSI RailCL", "lat": 33.8855, "lon": 130.8818, "radius_m": 320.0},
+        {"slug": "km_jono_bridge", "title": "KM: 城野北側跨越日豐本線高架段", "lat": 33.8615, "lon": 130.8755, "radius_m": 420.0},
+        {"slug": "km_kikugaoka", "title": "KM: 企救丘終點站與機廠入出庫口", "lat": 33.8200, "lon": 130.8775, "radius_m": 320.0},
     ],
 }
 
@@ -1600,6 +1626,49 @@ def apply_lateral_offsets(
     return out
 
 
+def apply_start_anchor_lock(
+    orig_xy: list[tuple[float, float]],
+    snapped_xy: list[tuple[float, float]],
+    lock_start_m: float,
+    blend_start_m: float,
+) -> list[tuple[float, float]]:
+    """Lock the opening `0..lock_start_m` prefix to `orig_xy` and smoothly cosine-blend
+    onto `snapped_xy` across the following `blend_start_m` metres (C1-continuous)."""
+    if lock_start_m <= 0.0 or len(orig_xy) < 2 or len(snapped_xy) < 2:
+        return snapped_xy
+    orig_cum = cumulative_lengths(orig_xy)
+    snap_cum = cumulative_lengths(snapped_xy)
+    orig_total = orig_cum[-1]
+    snap_total = snap_cum[-1]
+    if orig_total <= lock_start_m + 1.0 or snap_total <= lock_start_m + 1.0:
+        return snapped_xy
+
+    locked = extract_subpolyline(orig_xy, orig_cum, 0.0, lock_start_m)
+    lock_pt = locked[-1]
+    _, s_snap_lock, _, _ = project_point_to_polyline(lock_pt, snapped_xy, snap_cum, max_s=min(snap_total, lock_start_m + 80.0))
+
+    blend_len = max(0.0, min(blend_start_m, orig_total - lock_start_m, snap_total - s_snap_lock))
+    s_snap_end = min(snap_total, s_snap_lock + blend_len)
+
+    blended: list[tuple[float, float]] = list(locked)
+    if blend_len >= 1.0:
+        steps = max(6, int(round(blend_len / 20.0)))
+        for k in range(1, steps):
+            t = k / steps
+            w = 0.5 - 0.5 * math.cos(math.pi * t)
+            po = interpolate_along(orig_xy, orig_cum, lock_start_m + t * blend_len)
+            ps = interpolate_along(snapped_xy, snap_cum, s_snap_lock + t * (s_snap_end - s_snap_lock))
+            pt = ((1.0 - w) * po[0] + w * ps[0], (1.0 - w) * po[1] + w * ps[1])
+            if math.hypot(pt[0] - blended[-1][0], pt[1] - blended[-1][1]) >= 0.2:
+                blended.append(pt)
+
+    suffix = extract_subpolyline(snapped_xy, snap_cum, s_snap_end, snap_total)
+    for pt in suffix:
+        if math.hypot(pt[0] - blended[-1][0], pt[1] - blended[-1][1]) >= 0.2:
+            blended.append(pt)
+    return blended
+
+
 def _merge_along_intervals(intervals: list[tuple[float, float]], gap_m: float = 3.0) -> list[tuple[float, float]]:
     if not intervals:
         return []
@@ -2163,6 +2232,8 @@ def calibrate_system(
             max_node_turn_deg=profile.max_node_turn_deg,
         )
         snapped_xy = apply_lateral_offsets(snapped_xy, lid, profile.lateral_offsets, lat0, lon0)
+        if profile.lock_start_m > 0.0:
+            snapped_xy = apply_start_anchor_lock(orig_xy, snapped_xy, profile.lock_start_m, profile.blend_start_m)
         new_shape, new_stations, st_stats = project_stations_and_insert_vertices(
             snapped_xy, line["stations"], lat0, lon0, max_offset_m=max_off, min_segment_m=profile.min_segment_m
         )

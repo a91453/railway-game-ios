@@ -207,13 +207,14 @@ extension DataSourceCredits {
                         "北九州單軌電車小倉到企救丘，車站有中文、英文與日文站名，照估計的時刻行駛。"
                     ),
                     notice: language.text(
-                        "Stations and their Japanese names: made by processing “National Land Numerical Information (Railway Data)” (Ministry of Land, Infrastructure, Transport and Tourism), CC BY 4.0 (「国土数値情報（鉄道データ）」（国土交通省）を加工して作成). Track, viaducts and depot: © OpenStreetMap contributors, ODbL 1.0. The game is not affiliated with Kitakyushu Rapid Railway Company or the Government of Japan.",
-                        "車站與日文站名：「国土数値情報（鉄道データ）」（国土交通省）を加工して作成，CC BY 4.0。軌道、高架與機廠：© OpenStreetMap 貢獻者，ODbL 1.0。本遊戲與北九州高速鐵道、日本政府沒有任何關係。"
+                        "Stations and their Japanese names: made by processing “National Land Numerical Information (Railway Data)” (Ministry of Land, Infrastructure, Transport and Tourism), CC BY 4.0 (「国土数値情報（鉄道データ）」（国土交通省）を加工して作成). Track, viaducts and depot: © OpenStreetMap contributors, ODbL 1.0; track centrelines aligned with the Geospatial Information Authority of Japan’s Optimized Vector Tiles (国土地理院最適化ベクトルタイルを加工して作成). The game is not affiliated with Kitakyushu Rapid Railway Company or the Government of Japan.",
+                        "車站與日文站名：「国土数値情報（鉄道データ）」（国土交通省）を加工して作成，CC BY 4.0。軌道、高架與機廠：© OpenStreetMap 貢獻者，ODbL 1.0；軌道中心線以国土地理院最適化ベクトルタイルを加工して作成（日本國土地理院最適化向量圖磚加工校準）。本遊戲與北九州高速鐵道、日本政府沒有任何關係。"
                     ),
                     links: [
                         landNumericalRailwayData(in: language),
                         ccByLicense,
                         openStreetMapCopyright(in: language),
+                        DataSourceCredit.Link(title: language.text("GSI terms of use", "國土地理院使用條款"), url: "https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html"),
                     ]
                 ),
                 // FUKUOKA-GROUND: the pack's base map, buildings, heights and people.
