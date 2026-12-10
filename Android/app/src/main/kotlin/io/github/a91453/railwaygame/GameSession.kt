@@ -237,6 +237,12 @@ class GameSession(
     val saveSlots: StateFlow<List<SaveSlotSummary>> = _saveSlots
     private val _actionFeedback = MutableStateFlow<InteractiveActionFeedback?>(null)
     val actionFeedback: StateFlow<InteractiveActionFeedback?> = _actionFeedback
+    /** Decision 1283: the loaded world's region, read when a world is loaded or swapped. */
+    private val _region = MutableStateFlow<WorldRegionInfo?>(null)
+    val region: StateFlow<WorldRegionInfo?> = _region
+    /** Decision 1283: the followed train ([followTrain]) each tick, `null` while none is followed or it left the track. */
+    private val _followedTrain = MutableStateFlow<TrainFollowState?>(null)
+    val followedTrain: StateFlow<TrainFollowState?> = _followedTrain
 
     private class Scene3DRequest(val centerX: Float, val centerZ: Float, val radius: Float)
 
@@ -258,6 +264,7 @@ class GameSession(
     @Volatile private var pendingScene3D: Scene3DRequest? = Scene3DRequest(0f, 0f, 6500f)
     @Volatile private var selectedLineIndex: Int? = null
     @Volatile private var selectedStationIndex: Int? = null
+    @Volatile private var followedTrainId: Long? = null
     @Volatile private var operationalDirty = true
 
     private val loop = thread(name = "GameCore") { run() }
@@ -434,6 +441,8 @@ class GameSession(
                 emitFeedback(FeedbackKind.SAVE_FAILED, FeedbackTone.ERROR, subject = slotName)
                 return@enqueueCommand
             }
+            // Decision 1283: the paused lines' file names this very save; read it before the world changes.
+            val suspendedLines = GameCoreNative.suspendedExport(ctx.world)
             val eco = readEconomySummary(ctx.world)
             val day = (GameCoreNative.seconds(ctx.world) / 86_400L + 1L).toInt().coerceAtLeast(1)
             val saved = runCatching {
@@ -446,6 +455,7 @@ class GameSession(
                     lineCount = eco?.lineCount ?: 0,
                     stationCount = eco?.passengerStationCount ?: 0,
                     trainCount = eco?.trainCount ?: 0,
+                    suspendedLines = suspendedLines,
                 )
             }.getOrNull()
             if (saved != null) {
@@ -471,6 +481,9 @@ class GameSession(
                 emitFeedback(FeedbackKind.SAVE_FAILED, FeedbackTone.ERROR, subject = slot.name)
                 return@enqueueCommand
             }
+            // Decision 1283: paused lines resume to what they ran before; a file from
+            // another save is refused by GameCore and the lines resume as before 1283.
+            repo.readSuspendedLines(slot.id)?.let { GameCoreNative.suspendedImport(loadedWorld, it) }
             swapActiveWorld(ctx, loadedWorld)
             emitFeedback(FeedbackKind.SAVE_LOADED, FeedbackTone.SUCCESS, subject = slot.name)
             onLoaded?.invoke()
@@ -518,6 +531,16 @@ class GameSession(
         }
     }
 
+    /**
+     * Decision 1283: follows train [trainId] ([followedTrain] each tick), or stops
+     * following with `null`. Read-only: the world does not change.
+     */
+    fun followTrain(trainId: Long?) {
+        followedTrainId = trainId
+        if (trainId == null) _followedTrain.value = null
+        wakeLoop()
+    }
+
     /** The app left the screen or came back: game time stands still meanwhile. */
     fun setForeground(foreground: Boolean) {
         this.foreground = foreground
@@ -530,7 +553,14 @@ class GameSession(
         loop.interrupt()
     }
 
+    private fun readRegion(world: Long): WorldRegionInfo? {
+        val fields = LongArray(GameCoreNative.REGION_INFO_STRIDE)
+        val id = GameCoreNative.region(world, fields) ?: return null
+        return WorldRegionInfo.from(fields, id)
+    }
+
     private fun rebuildWorldGeometry(ctx: LoopContext) {
+        _region.value = readRegion(ctx.world)
         val anchor = GameCoreNative.anchor(ctx.world) ?: return
         ctx.stations = stations(ctx.world)
         ctx.mapRevision += 1L
@@ -546,6 +576,8 @@ class GameSession(
         ctx.appliedSpeed = null
         selectedLineIndex = null
         selectedStationIndex = null
+        followedTrainId = null
+        _followedTrain.value = null
         _selectedLineDetail.value = null
         _selectedLineDispatch.value = null
         _selectedStationDetail.value = null
@@ -580,6 +612,7 @@ class GameSession(
                 _state.value = SessionState.Failed("The save has no place on the Earth.")
                 return
             }
+            _region.value = readRegion(ctx.world)
             ctx.stations = stations(ctx.world)
             ctx.mapRevision = 1L
             _state.value = SessionState.Running(
@@ -599,6 +632,7 @@ class GameSession(
             var buffer = trainBuffer(capacity)
             var buffer3d = train3dBuffer(capacity)
             val lightingBuf = FloatArray(GameCoreNative.LIGHTING_3D_FLOATS)
+            val followBuf = DoubleArray(GameCoreNative.TRAIN_FOLLOW_STRIDE)
             var telemetryTicks = 0
             var next = System.nanoTime()
             while (!closed) {
@@ -650,6 +684,11 @@ class GameSession(
                     advanceNanos = advanced - start,
                     readNanos = read - advanced,
                 )
+
+                followedTrainId?.let { id ->
+                    val written = GameCoreNative.trainFollow(ctx.world, id, followBuf)
+                    _followedTrain.value = TrainFollowState.fromFields(followBuf, written)
+                }
 
                 telemetryTicks += 1
                 if (operationalDirty || telemetryTicks >= TELEMETRY_DIVISOR) {

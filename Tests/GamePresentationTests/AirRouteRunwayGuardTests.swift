@@ -43,7 +43,7 @@ final class AirRouteRunwayGuardTests: XCTestCase {
     /// Iki's and Iwakuni's airfields are not in the map packs.
     func testTheRunwaysAgreeWithTheAirfieldsDrawn() throws {
         let files = ["RailwayGameApp/Resources/BaseMap/taiwan_airfields.json", "RailwayGameApp/Resources/MapPacks/hongkong/airfields.json",
-                     "RailwayGameApp/Resources/MapPacks/fukuoka/airfields.json"]
+                     "RailwayGameApp/Resources/MapPacks/fukuoka/airfields.json", "RailwayGameApp/Resources/MapPacks/kansai/airfields.json"]
         let fields = try files.flatMap { try RealAirfields(data: Data(contentsOf: Self.root.appendingPathComponent($0))).fields }
         func metres(_ line: [RealAirfields.Point]) -> Double {
             zip(line, line.dropFirst()).reduce(0) { sum, pair in
@@ -62,7 +62,8 @@ final class AirRouteRunwayGuardTests: XCTestCase {
             XCTAssertTrue((0.95...1.2).contains(drawn / published), "\(iata): \(Int(drawn)) m drawn, \(Int(published)) m published")
             checked += 1
         }
-        XCTAssertEqual(checked, 24)
+        // Decision 1282: and Kansai International's and Itami's.
+        XCTAssertEqual(checked, 26)
     }
 
     /// The sizes' runways are the 3D map's for the types they are drawn
