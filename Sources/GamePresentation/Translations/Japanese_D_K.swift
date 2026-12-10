@@ -741,6 +741,7 @@ Kagoshima City Tram Route 2 under realistic rules now departs Korimoto on schedu
 Kagoshima City Transportation Bureau	鹿児島市交通局
 Kagoshima's Kamō Hachiman Shrine now has the giant camphor tree Kamō no Ōkusu, and Hong Kong's Victoria Park the seated bronze statue of Queen Victoria.	鹿児島の蒲生八幡神社に巨樹「蒲生の大クス」、香港のヴィクトリア公園にヴィクトリア女王の座像を追加しました。
 Kansai	関西
+Kansai place names	京阪神の地名
 Kansai’s Railways	関西の鉄道
 Kaohsiung Metro	高雄MRT
 Kaohsiung Metro entries and exits	高雄MRTの駅別入場・出場

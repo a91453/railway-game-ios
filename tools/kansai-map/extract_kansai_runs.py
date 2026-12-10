@@ -218,8 +218,8 @@ def merge(pack):
     write(pack, "rail_structures.json", {
         "_readme": "Where the lines of track_lines.geojson are on viaducts and bridges (bridge) or in tunnels (tunnel), "
                    "one OpenStreetMap way each; the rest is on the ground. Made by tools/kansai-map/build_kansai_lines.py; "
-                   "the two Shinkansen lines' centre lines moved onto 国土地理院最適化ベクトルタイル "
-                   "(tools/kansai-map/snap_kansai_to_gsi.py, 国土地理院コンテンツ利用規約).",
+                   "the five non-ring lines' centre lines moved onto 国土地理院最適化ベクトルタイル "
+                   "(tools/kansai-map/snap_kansai_to_gsi.py, 国土地理院コンテンツ利用規約; Osaka Loop Line ring kept on OSM).",
         "source": {"openStreetMap": osm},
         "structures": structures,
     })
@@ -388,16 +388,26 @@ GROUND_LICENCES = {
                                            "(e-Stat terms of use, Government of Japan Standard Terms of Use 2.0, compatible with CC BY 4.0)",
     "GSI elevation tiles": "国土地理院の標高タイルを加工して作成 (国土地理院コンテンツ利用規約, compatible with CC BY 4.0)",
 }
+PLACE_NAME_LICENCES = {
+    "Ministry of Internal Affairs and Communications": "National Local Government Codes (000925835.xlsx), Ministry of Internal Affairs and Communications, PDL 1.0",
+    "Japan Post": "Postal code romanizations and kana readings (utf_ken_all.zip, KEN_ALL_ROME.zip), Japan Post (copyright waived)",
+    "Wikidata": "Wikidata municipality labels (P429), CC0 1.0",
+}
 RAIL_SOURCES = {
-    "track_lines.geojson": {"geometry": OSM, "the two Shinkansen lines' centre lines": GSI_RAIL, "id, name, color": OURS},
-    "track_stations.geojson": {"geometry (N02's station, on OpenStreetMap's track)": MLIT,
+    "track_lines.geojson": {"geometry": OSM, "centre lines (all non-ring lines)": GSI_RAIL, "id, name, color": OURS},
+    "track_stations.geojson": {"geometry (N02's station, on the line's calibrated track)": MLIT,
                                "code (the operator's numbering; the Shinkansen's is this project's)": OURS,
                                "name (Chinese)": OURS, "color": OURS},
     "station_names.json": {"ja (N02's station name)": MLIT, "en (checked against OpenStreetMap's name:en)": OURS, "routes": OURS},
-    "rail_structures.json": {"structures": OSM, "bridges OpenStreetMap does not mark on the Tokaido Shinkansen": GSI_RAIL},
+    "rail_structures.json": {"structures": OSM, "bridges OpenStreetMap does not mark on the calibrated lines": GSI_RAIL},
     "metro_runs.json": {"runs (each system's _times.json's trips)": OURS, "overnight, tracks, positioning runs": OURS},
 }
-SYSTEM_SOURCES = {"stations": MLIT, "shape": OSM, "segs.run, dwellSec (estimated from distance and the line's top speed)": OURS}
+SYSTEM_SOURCES = {
+    "stations": MLIT,
+    "shape": OSM,
+    "centre lines (all non-ring lines)": GSI_RAIL,
+    "segs.run, dwellSec (estimated from distance and the line's top speed)": OURS,
+}
 TIMES_SOURCES = {"sets (laid out from estimated headways)": OURS}
 # The ground's files (`kansai_packs.json`'s `sharedFiles` and `partFiles`
 # that are not the railways'), as Kyushu's `pack.json` words them.
@@ -407,6 +417,15 @@ GROUND_SOURCES = {
     "water.json": {"water (the sea, rivers and ponds)": OSM, "steep (slopes over 30 %)": "GSI elevation tiles"},
     "population.json": {"runs (residents, 2020 Population Census, 500 m grid, spread over 7.5 arc-second cells)": "e-Stat (Statistics Bureau of Japan)",
                         "jobs (workers, 2021 Economic Census for Business Activity, 500 m grid, by industry)": "e-Stat (Statistics Bureau of Japan)"},
+    "place_names.json": {
+        "municipality and ward boundaries and locality centroids (2020 Population Census small-area boundaries, dissolved by code)": "e-Stat (Statistics Bureau of Japan)",
+        "municipal codes and official kana readings": "Ministry of Internal Affairs and Communications",
+        "locality romanizations and kana readings": "Japan Post",
+        "multilingual municipality labels (P429)": "Wikidata",
+        "dissolve, Hepburn conversion, Traditional Chinese conversion and simplification": OURS,
+    },
+    "cab_stations.bin": {"offline pre-synthesized station name audio (open-weight MIT/Apache 2.0 and author-owned synthetic voice)": OURS},
+    "cab_stations_index.json": {"offline pre-synthesized station name audio (open-weight MIT/Apache 2.0 and author-owned synthetic voice)": OURS},
     "no_build.json": {"the airports, military land, cemeteries, golf courses, railway land and the airports' buildings "
                       "(tools/no-build-land/build_no_build.py)": OSM},
     "airfields.json": {"runways, taxiways, aprons, stands, control tower (tools/airfields/build_airfields.py)": OSM},
@@ -459,6 +478,11 @@ def write_manifest(pack):
                 files[f"{part['folder']}/{name}"] = {"bytes": os.path.getsize(os.path.join(folder, name)),
                                                     "sources": sources_of(name, part["prefecture"])}
     ground = any(os.path.basename(name) in GROUND_SOURCES for name in files)
+    licences = dict(LICENCES)
+    if ground:
+        licences.update(GROUND_LICENCES)
+    if "place_names.json" in files:
+        licences.update(PLACE_NAME_LICENCES)
     manifest = {
         "id": header["id"], "system": header["system"], "decision": header["decision"],
         "english": header["english"], "chinese": header["chinese"],
@@ -468,7 +492,7 @@ def write_manifest(pack):
                    "read from this folder alone. Made by tools/kansai-map (README.md there).",
         "bytes": sum(entry["bytes"] for entry in files.values()),
         "extent": header["extent"], "starts": header["starts"],
-        "licences": dict(LICENCES, **(GROUND_LICENCES if ground else {})),
+        "licences": licences,
         "files": files,
         "parts": header["parts"],
         "borderPortals": header["borderPortals"], "connectedRegionIDs": header["connectedRegionIDs"],

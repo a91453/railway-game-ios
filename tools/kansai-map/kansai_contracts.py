@@ -768,7 +768,7 @@ PACK = os.path.join(REPO, "RailwayGameApp", "Resources", "MapPacks", "kansai")
 
 
 # The ground's files `build_kansai_ground.py` does not make yet.
-LATER_GROUND = {"place_names.json", "road_levels.dat"}
+LATER_GROUND = {"road_levels.dat"}
 
 
 # Decision 1262: the lines the pack sells (the ones `metro_runs.json`
