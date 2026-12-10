@@ -257,7 +257,7 @@ final class DepotReturnReportTests: XCTestCase {
         }())
     }
 
-    static func hongKongBought(_ ids: [String], rules: NewGameRules? = nil) throws -> GameWorld {
+    static func hongKongBought(_ ids: [String], rules: NewGameRules? = nil, sharingCorridors: Bool = false) throws -> GameWorld {
         let simple = ProcessInfo.processInfo.environment["DEPOT_RETURN_SIMPLE"] != nil
         let ground = try HongKongMapTests.ground()
         var world = GameWorld.newOverseasGame(ground, balance: Money(1_000_000_000_000))
@@ -266,6 +266,8 @@ final class DepotReturnReportTests: XCTestCase {
         options.apply(to: &world)
         try world.mapGround()
         let session = GameSession(world: world, language: .traditionalChinese)
+        // Decision 1281: lines laid onto the track they run on, where asked.
+        if sharingCorridors { session.sharesCorridors = true }
         session.railways = try HongKongRailwaysTests.railways()
         session.population = ground.population
         session.water = ground.water

@@ -1185,8 +1185,12 @@ public final class GameSession {
     /// out of its depot to Hong Kong went up the Airport Express's track
     /// to that line's platform there (an empty run stops at any free
     /// platform of its station), and 82 of the line's runs a day were
-    /// late, against 1. It waits for the rule that keeps an empty run
-    /// to its own line's platforms; the tests lay it with this on.
+    /// late, against 1. Decision 1286 (CORE-EMPTY-RUN-OWN-PLATFORMS)
+    /// keeps an empty run to its own line's platforms, and with this on
+    /// the day is 1 run late again; it stays off until either line of
+    /// the pair, removed, can be bought again (the track one leaves is
+    /// joined to the other's, and counts as in use). The tests lay it
+    /// with this on.
     @ObservationIgnored var sharesCorridors = false
 
     /// Taiwan's real railways (stations and lines) for real-world maps.

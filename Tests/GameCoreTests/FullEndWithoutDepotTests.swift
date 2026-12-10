@@ -99,6 +99,7 @@ final class FullEndWithoutDepotTests: XCTestCase {
         XCTAssertEqual(train.timetable.count, 2)
         let end = try XCTUnwrap(train.timetable.last?.station)
         XCTAssertEqual(world.station(id: end)?.name, "海怡半島")
-        XCTAssertEqual(world.pullOutBerths(of: train, leaving: 0, to: end).map { !$0.isEmpty }, true)
+        var memo = GameWorld.PathMemo()
+        XCTAssertEqual(world.pullOutBerths(of: train, leaving: 0, to: end, memo: &memo).map { !$0.isEmpty }, true)
     }
 }

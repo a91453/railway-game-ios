@@ -669,8 +669,9 @@ extension RealLineAcquisition.Piece {
 // tracks joined, a train sent empty out of a depot to a station the two
 // share stops at any free platform there, the other line's too, and is
 // then on the wrong track for its run (82 Tung Chung Line runs a day late
-// against 1). Turned on once the core keeps an empty run to its own
-// line's platforms.
+// against 1). The core keeps an empty run to its own line's platforms
+// since decision 1286; turned on once a line of the pair, removed, can
+// be bought again.
 //
 // Neither reference lays a bought line onto another's track: native.
 

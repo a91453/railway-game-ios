@@ -66,11 +66,13 @@ extension GameWorld {
     /// setting off for a stop, for a leg without a list, and where none of
     /// the list's platforms can be reached (the leg then goes anywhere, as
     /// a preference whose track is gone does).
+    ///
+    /// Decision 1286: so too an empty run to a stop of its line where it
+    /// keeps to its own platforms (see ``ownDepartures(of:stop:cycle:memo:)``).
     func listedDepartures(of candidate: Train, memo: inout PathMemo) -> [Train]? {
-        guard isTrafficControlEnabled, case .travellingToStop(let stop, let cycle)? = candidate.execution,
-              let listed = listedDepartures(of: candidate, stop: stop, cycle: cycle, memo: &memo), !listed.isEmpty
-        else { return nil }
-        return listed
+        guard isTrafficControlEnabled, case .travellingToStop(let stop, let cycle)? = candidate.execution else { return nil }
+        if let listed = listedDepartures(of: candidate, stop: stop, cycle: cycle, memo: &memo), !listed.isEmpty { return listed }
+        return ownDepartures(of: candidate, stop: stop, cycle: cycle, memo: &memo)
     }
 }
 

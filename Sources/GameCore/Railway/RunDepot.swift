@@ -579,7 +579,7 @@ extension GameWorld {
                 guard Self.runsWithoutTrains(reachable.filter { $0 - LineRun.earliestDispatch - lead <= now }, ready: covering) > 0 else { continue }
                 // Decision 290: under traffic control, only with a berth there
                 // for it; without one it stays in the depot.
-                if isTrafficControlEnabled, !endHasRoom(station, for: trains[index]) { continue }
+                if isTrafficControlEnabled, !endHasRoom(station, for: trains[index], memo: &memo.directions.paths) { continue }
                 if isTrafficControlEnabled, let leaving = firstDeparture(of: trains[index], on: trip, calling: line.stops),
                    case .held = reservingDeparture(leaving, memo: &memo.directions) {
                     continue
@@ -819,7 +819,10 @@ extension GameWorld {
     /// are free for it: no part of another train stands on their track,
     /// and no train on its way to the station is bound for it (its route
     /// ends there).
-    func freeEndBerths(_ station: StationID, for train: Train) -> [Berth] {
+    ///
+    /// Decision 1286: of its line's own berths there, where an empty run
+    /// of the line keeps to them (``ownBerths(of:at:memo:)``).
+    func freeEndBerths(_ station: StationID, for train: Train, memo: inout PathMemo) -> [Berth] {
         var taken: Set<TrackEdgeID> = []
         for other in trains where other.id != train.id {
             for stretch in bodyStretches(of: other) { taken.insert(stretch.traversal.edge) }
@@ -828,7 +831,8 @@ extension GameWorld {
                 taken.insert(last)
             }
         }
-        return berths(of: station, length: train.length).filter { !taken.contains($0.traversal.edge) }
+        let own = ownBerths(of: train, at: station, memo: &memo)
+        return berths(of: station, length: train.length).filter { !taken.contains($0.traversal.edge) && own?.contains($0) != false }
     }
 
     /// Decision 1157: whether `station`, an end of `line`, off a ring and
@@ -876,13 +880,21 @@ extension GameWorld {
     /// there are such trains. Asked under traffic control: a set sent out
     /// to a terminus with every track taken stood on the depot's single
     /// lead waiting for one, and the sets there could not go in past it.
-    func endHasRoom(_ station: StationID, for train: Train) -> Bool {
-        let free = Set(freeEndBerths(station, for: train).map(\.traversal.edge))
-        let coming = trains.count { other in
+    ///
+    /// Decision 1286: where `train`'s line keeps its empty runs to its own
+    /// berths there, the room is theirs, and a train sent out to berths
+    /// that are none of them takes none of it.
+    func endHasRoom(_ station: StationID, for train: Train, memo: inout PathMemo) -> Bool {
+        let free = Set(freeEndBerths(station, for: train, memo: &memo).map(\.traversal.edge))
+        let own = ownBerths(of: train, at: station, memo: &memo)
+        var coming = 0
+        for other in trains {
             guard other.id != train.id, other.isDeadheading, case .waitingAtStop(0, _)? = other.execution,
-                  other.timetable.count > 1, other.timetable.last?.station == station
-            else { return false }
-            return self.station(id: other.timetable[0].station)?.isDepot == true
+                  other.timetable.count > 1, other.timetable.last?.station == station,
+                  self.station(id: other.timetable[0].station)?.isDepot == true
+            else { continue }
+            if let own, let theirs = ownBerths(of: other, at: station, memo: &memo), own.isDisjoint(with: theirs) { continue }
+            coming += 1
         }
         return free.count > coming
     }
@@ -895,12 +907,12 @@ extension GameWorld {
     ///
     /// Decision 816: so too a train run empty between the stops of a line
     /// with runs and no depot (see ``runTrainToAnotherEnd(in:memo:)``).
-    func pullOutBerths(of train: Train, leaving stop: Int, to call: StationID) -> Set<Berth>? {
+    func pullOutBerths(of train: Train, leaving stop: Int, to call: StationID, memo: inout PathMemo) -> Set<Berth>? {
         guard isTrafficControlEnabled, train.isDeadheading, station(id: call)?.isDepot == false, followsRealTimetable(train),
               station(id: train.timetable[stop].station)?.isDepot == true
                 || lines.contains(where: { $0.hasRuns && $0.depots.isEmpty && $0.trains.contains(train.id) })
         else { return nil }
-        let free = freeEndBerths(call, for: train)
+        let free = freeEndBerths(call, for: train, memo: &memo)
         return free.isEmpty ? nil : Set(free)
     }
 
@@ -925,7 +937,7 @@ extension GameWorld {
     /// runs, with the Kyushu Shinkansen's pull-outs out of Kumamoto's yard
     /// on that side, left the trains southbound held outside Kumamoto
     /// for twenty minutes of the day.
-    func intermediatePullOutBerths(of train: Train, leaving stop: Int, to call: StationID) -> Set<Berth>? {
+    func intermediatePullOutBerths(of train: Train, leaving stop: Int, to call: StationID, memo: inout PathMemo) -> Set<Berth>? {
         guard isTrafficControlEnabled, blockSections, train.isDeadheading, station(id: train.timetable[stop].station)?.isDepot == true,
               station(id: call)?.isDepot == false,
               let line = lines.first(where: { $0.hasRuns && !$0.isRing && $0.trains.contains(train.id) }),
@@ -952,7 +964,7 @@ extension GameWorld {
         }
         guard !edges.isEmpty else { return nil }
         let ahead = line.stops[outbound ? stopIndex + 1 : stopIndex - 1], behind = line.stops[outbound ? stopIndex - 1 : stopIndex + 1]
-        let free = freeEndBerths(call, for: train).filter { berth in
+        let free = freeEndBerths(call, for: train, memo: &memo).filter { berth in
             guard edges.contains(berth.traversal.edge) else { return false }
             let at = TrainPosition.onEdge(berth.traversal, offset: berth.offset)
             guard let there = path(from: at, toStation: ahead, length: train.length) else { return false }
@@ -1020,7 +1032,7 @@ extension GameWorld {
                 // As it leaves: empty, so bound for a free berth there
                 // (``pullOutBerths(of:leaving:to:)``).
                 train.isDeadheading = true
-                for end in endsWithRoom(of: line, besides: here, for: train) {
+                for end in endsWithRoom(of: line, besides: here, for: train, memo: &memo.directions.paths) {
                     guard let trip = emptyRun(of: line, for: train, to: [end]),
                           let leaving = firstDeparture(of: train, on: trip, calling: line.stops),
                           case .granted = reservingDeparture(leaving, memo: &memo.directions)
@@ -1039,12 +1051,12 @@ extension GameWorld {
     /// then the line's first. Not a stop between: a train left on a
     /// through platform there stands in every later train's way, and
     /// faces only one way out.
-    private func endsWithRoom(of line: ServiceLine, besides here: StationID, for train: Train) -> [StationID] {
+    private func endsWithRoom(of line: ServiceLine, besides here: StationID, for train: Train, memo: inout PathMemo) -> [StationID] {
         guard !line.isRing, let first = line.stops.first, let last = line.stops.last, first != last else { return [] }
         var ends: [(station: StationID, room: Int)] = []
         for station in [first, last] where station != here {
             let coming = trains.count { $0.id != train.id && $0.execution != nil && $0.timetable.last?.station == station }
-            let room = freeEndBerths(station, for: train).count - coming
+            let room = freeEndBerths(station, for: train, memo: &memo).count - coming
             if room > 0 { ends.append((station, room)) }
         }
         if ends.count == 2, ends[1].room > ends[0].room { ends.swapAt(0, 1) }

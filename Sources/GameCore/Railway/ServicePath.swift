@@ -138,6 +138,9 @@ extension GameWorld {
             let length: Int64
             let eligible: Set<Berth>?
             let keepingLeft: Bool
+            /// Decision 1286: the line whose running direction the way
+            /// keeps to (``GameWorld/ownWay(from:toStation:for:eligible:memo:)``).
+            var withLine: LineID?
         }
         var found: [Query: TrainPath?] = [:]
         /// Decision 527: by line and train length, the traversals the line
@@ -188,6 +191,16 @@ extension GameWorld {
             }
         }
         var depotSidings: DepotSidings? = nil
+        /// Decision 1286: by line, station and train length, the berths an
+        /// empty run of the line keeps to there
+        /// (``GameWorld/ownBerths(of:at:length:memo:)``); the lines do not
+        /// change within one advance or question.
+        var ownBerths: [OwnBerths: Set<Berth>?] = [:]
+        struct OwnBerths: Hashable {
+            let line: LineID
+            let station: StationID
+            let length: Int64
+        }
     }
 
     /// ``path(from:toStation:length:)``, kept in `memo`.
