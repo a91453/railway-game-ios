@@ -3,6 +3,20 @@
 /// Decision 1247 (`REVIEW-L47-JAPAN-R2-D3-PLACEMENT`, 2026-12-09): general
 /// viaduct pier slide + side/portal fallback also clears Hong Kong's lone
 /// remaining D3 (`1 → 0` in both sample and whole).
+///
+/// Decision 1289 (`AEL-CORRIDOR-ON`, 2026-12-11): the Airport Express
+/// bought with the Tung Chung Line runs on its track west of Tsing Yi,
+/// so its own track over that stretch is not laid. R3 `20 → 11` in both
+/// (the cells under that track are gone with it). R4 `0 → 1` in both:
+/// the Airport Express is laid in pieces now, its nodes fall elsewhere,
+/// AsiaWorld–Expo's platform lies 3 cm lower, and the last 99 m down to
+/// it in the shorter lane of the curve are 25.16 in 1000 (24.85 before;
+/// the other track's 100 m are 24.90). The flying junctions' ramps (15
+/// edges at 29 to 34 in 1000) are held to their own limit, not counted
+/// here (``Map3DPlacementAuditTests/overGrade(world:snapshot:grades:)``).
+/// D4 of the whole `8 → 5`: three roads the Airport Express's own
+/// viaduct stood low over on that stretch (with the switch off the
+/// whole audit still counts R3 20, R4 0, D4 8).
 extension Map3DPlacementAuditBaseline {
     static let sampleHongKong = CountryCounts(
         // R1: the height plan's phase 3 (#2893) hangs a platform's walls
@@ -10,8 +24,8 @@ extension Map3DPlacementAuditBaseline {
         // Kong 1 to 0.
         r1: 0,
         r2: 0,
-        r3: 20,
-        r4: 0,
+        r3: 11,
+        r4: 1,
         d1: 8,
         d2: 1,
         d3: 0,
@@ -28,12 +42,12 @@ extension Map3DPlacementAuditBaseline {
     static let wholeHongKong = CountryCounts(
         r1: 0,
         r2: 0,
-        r3: 20,
-        r4: 0,
+        r3: 11,
+        r4: 1,
         d1: 17,
         d2: 3,
         d3: 0,
-        d4: 8,
+        d4: 5,
         d5: 4,
         d6: 0,
         d7: 30,

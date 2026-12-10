@@ -24,7 +24,8 @@ import XCTest
 /// - R3: a 64 m cell under the track whose corner is at 0 m with no
 ///   water round that corner and a corner beside it over 20 m (cells).
 /// - R4: a track edge steeper than its line's ruling grade (a depot's
-///   lead: than the lead's 3 %) (edges).
+///   lead: than the lead's 3 %; a flying junction onto another line's
+///   track, decision 1281: than its ramp's 3.4 %) (edges).
 /// - R5: a station or a stretch more than 3 m off OpenStreetMap: not
 ///   counted here (CI has no OpenStreetMap extract), the audit's number.
 /// - D1: on a bridge, a rise over 12 m more than its class's grade × 12 m
@@ -508,12 +509,43 @@ final class Map3DPlacementAuditTests: XCTestCase {
     }
 
     /// R4: the edges steeper than the ruling grade of the lines laid on
-    /// them (the gentlest of them), or near a depot, than its lead's.
+    /// them (the gentlest of them), or near a depot, than its lead's, or
+    /// of a line's own at its flying junction with another's track
+    /// (decision 1281, on in the game since decision 1289), than the
+    /// junction's ramp: it climbs over a track that may itself climb at
+    /// the ruling grade (west of Tsing Yi, 25 in 1000 to the Lantau
+    /// Link), so it gains on it, ``RealLineLaying/corridorFlyover``'s
+    /// `steepest` at most, and a hundredth more in the shorter lane of
+    /// a curve.
     static func overGrade(world: GameWorld, snapshot: RailwaySnapshot, grades: [String: Double]) -> [String] {
         var limit: [TrackEdgeID: Double] = [:]
         for acquisition in world.acquisitions where acquisition.kind == .railway {
             let grade = grades[acquisition.realLine] ?? RealWorldDemo.rulingGrade
             for edge in acquisition.track ?? [] { limit[edge] = min(limit[edge] ?? .infinity, grade) }
+        }
+        // The junctions: where a line laid onto another's track
+        // (``SharedCorridorSpec``) meets it, and its own edges within a
+        // junction's length of there (the climb's strides, the crossing,
+        // the turnout).
+        let fly = RealLineLaying.corridorFlyover
+        let junction = Double(fly.strides) * fly.stride + fly.turnout + RealLineLaying.corridorApart.upperBound / RealLineLaying.corridorCrossing.halfTangent
+        var ramps: Set<TrackEdgeID> = []
+        for guest in world.acquisitions where guest.kind == .railway {
+            let own = Set(guest.track ?? [])
+            for spec in SharedCorridorSpec.declared(of: guest.realLine) {
+                guard let host = world.acquisition(of: spec.host).map({ Set($0.track ?? []) }) else { continue }
+                let joints = world.network.nodes.filter { node in
+                    node.ends.contains { own.contains($0.edge) } && node.ends.contains { host.contains($0.edge) }
+                }.map(\.position)
+                guard !joints.isEmpty else { continue }
+                for alignment in snapshot.edges where own.contains(alignment.edge.id) && !host.contains(alignment.edge.id) {
+                    guard let first = alignment.geometry.points.first, let last = alignment.geometry.points.last else { continue }
+                    let near = joints.contains { joint in
+                        [first, last].contains { hypot(Double($0.x - joint.x), Double($0.y - joint.y)) <= junction }
+                    }
+                    if near { ramps.insert(alignment.edge.id) }
+                }
+            }
         }
         let depots = world.stations.filter(\.isDepot).map(\.point)
         let reach = 800 * Double(WorldCoordinate.unitsPerMetre)
@@ -525,6 +557,7 @@ final class Map3DPlacementAuditTests: XCTestCase {
             guard let first = alignment.geometry.points.first, let last = alignment.geometry.points.last else { continue }
             var allowed = limit[alignment.edge.id] ?? RealWorldDemo.rulingGrade
             if nearDepot(first) || nearDepot(last) { allowed = max(allowed, RealLineDepotLayout.grade) }
+            if ramps.contains(alignment.edge.id) { allowed = max(allowed, fly.steepest * 1.01) }
             let grade = alignment.steepestGrade
             let steepest = abs(Double(grade.rise)) / Double(grade.run)
             if steepest > allowed + 1e-4 {
