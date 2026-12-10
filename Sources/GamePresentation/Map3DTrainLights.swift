@@ -154,7 +154,10 @@ public enum Map3DTrainLights {
     /// (``Map3DRedCommuter/decodedMesh(_:named:palette:glass:lamps:)``)
     /// and paint something else in a lens's colour: the Kaizuka line's red
     /// band is the tail lamps' red. Their lamps are their lit faces alone.
-    static let ownLampSets: Set<String> = [Map3DFukuokaKaizukaLine.key, Map3DFukuokaKaizukaLine.key + "Far"]
+    /// Decision 1291: and the Hanshin 1000 series' vermilion doors and cab
+    /// frame (``Map3DHanshin1000``).
+    static let ownLampSets: Set<String> = [Map3DFukuokaKaizukaLine.key, Map3DFukuokaKaizukaLine.key + "Far",
+                                           Map3DHanshin1000.key, Map3DHanshin1000.key + "Far"]
 
     /// Whether model `name` (a set's car, `set-<key>-…`) is one of
     /// ``ownLampSets``: its lamps its lit faces, not its lens colours.

@@ -1,0 +1,103 @@
+{
+  "comment" : "Decision 782: the models of the registered train shinkansen500: FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
+  "lampCount" : 12,
+  "lamps" : "1468dd3b1ead1033",
+  "models" : {
+    "light-set-shinkansen500-car" : {
+      "hash" : "229c150294ce56ff",
+      "triangles" : 248
+    },
+    "light-set-shinkansen500-centre" : {
+      "hash" : "e432ff84df0d988c",
+      "triangles" : 244
+    },
+    "light-set-shinkansen500-fourth" : {
+      "hash" : "793e027b33180e0e",
+      "triangles" : 176
+    },
+    "light-set-shinkansen500-head" : {
+      "hash" : "4e1945cfa6d8e42b",
+      "triangles" : 148
+    },
+    "light-set-shinkansen500-panto" : {
+      "hash" : "d0c4fd6d231a48a1",
+      "triangles" : 272
+    },
+    "light-set-shinkansen500-tail" : {
+      "hash" : "ba0892bd2078e32b",
+      "triangles" : 148
+    },
+    "light-set-shinkansen500Far-car" : {
+      "hash" : "d9edac9f46561be9",
+      "triangles" : 88
+    },
+    "light-set-shinkansen500Far-centre" : {
+      "hash" : "441d9ed2e144c769",
+      "triangles" : 84
+    },
+    "light-set-shinkansen500Far-fourth" : {
+      "hash" : "ce34675ffa8c3799",
+      "triangles" : 64
+    },
+    "light-set-shinkansen500Far-head" : {
+      "hash" : "5e40b56e82b01ac9",
+      "triangles" : 52
+    },
+    "light-set-shinkansen500Far-panto" : {
+      "hash" : "889a2a0bca94f425",
+      "triangles" : 96
+    },
+    "light-set-shinkansen500Far-tail" : {
+      "hash" : "43f0d5bfe8334dc9",
+      "triangles" : 52
+    },
+    "set-shinkansen500-car" : {
+      "hash" : "dd2eaeb50189ed49",
+      "triangles" : 2356
+    },
+    "set-shinkansen500-centre" : {
+      "hash" : "7919fd8a9b3df578",
+      "triangles" : 2212
+    },
+    "set-shinkansen500-fourth" : {
+      "hash" : "be8aec2cf2c7ee19",
+      "triangles" : 2460
+    },
+    "set-shinkansen500-head" : {
+      "hash" : "952f6c7c5c9a2025",
+      "triangles" : 2502
+    },
+    "set-shinkansen500-panto" : {
+      "hash" : "25a2d563b30c21d0",
+      "triangles" : 2764
+    },
+    "set-shinkansen500-tail" : {
+      "hash" : "249b41831559985d",
+      "triangles" : 2502
+    },
+    "set-shinkansen500Far-car" : {
+      "hash" : "519011b37a45b3f4",
+      "triangles" : 852
+    },
+    "set-shinkansen500Far-centre" : {
+      "hash" : "bd61d905c302e1a9",
+      "triangles" : 780
+    },
+    "set-shinkansen500Far-fourth" : {
+      "hash" : "6f08bdb38724def",
+      "triangles" : 1008
+    },
+    "set-shinkansen500Far-head" : {
+      "hash" : "d1d25d515f9460a7",
+      "triangles" : 1162
+    },
+    "set-shinkansen500Far-panto" : {
+      "hash" : "beaedb2b7924cf87",
+      "triangles" : 1048
+    },
+    "set-shinkansen500Far-tail" : {
+      "hash" : "11965e6c93335e42",
+      "triangles" : 1162
+    }
+  }
+}

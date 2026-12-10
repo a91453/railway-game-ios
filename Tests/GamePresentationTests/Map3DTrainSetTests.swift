@@ -220,6 +220,8 @@ final class Map3DTrainSetTests: XCTestCase {
                     : [Map3DKyushu883.key, Map3DKyushu883.key + "Far"].contains(set.key) ? 3.6...5.0
                     // Decision 1274: the Hankyu 2300's pantograph cars, their two pantographs raised to 4.77 m.
                     : [Map3DHankyu2300.key, Map3DHankyu2300.key + "Far"].contains(set.key) ? 3.6...4.8
+                    // Decision 1291: the Keihan 8000's car 1 and car 7, their two pantographs raised to 4.70 m.
+                    : [Map3DKeihan8000.key, Map3DKeihan8000.key + "Far"].contains(set.key) ? 3.6...4.8
                     // Decision 531: the forest railway's low cars, 3.05 and 3.22 m.
                     : alishan ? 3.0...3.3
                     : nanakuma ? 3.1...3.2

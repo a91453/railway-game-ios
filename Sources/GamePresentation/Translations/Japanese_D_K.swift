@@ -512,6 +512,8 @@ Handed {0} to the city.	{0}を都市に引き渡しました。
 Handle	ハンドル
 Hankyu 2300 series	阪急 2300系
 Hankyu Series 2300	阪急2300系
+Hanshin 1000 series	阪神 1000系
+Hanshin Series 1000	阪神1000系
 Harbour	港
 Heading to {0}	{0}へ向かう
 Heading to {0}, {1} to go	{0}へ向かう、あと{1}
@@ -714,6 +716,9 @@ JR Kyushu’s Hohi Line from Kumamoto over Aso to Oita, with its eleven stations
 JR Kyushu’s Nippo Line from Kokura to Oita and on to Miyazaki Airport, with its stations’ names in Chinese, English and Japanese. Its trains are the Sonic, the Nichirin and the Hyuga and run to JR Kyushu’s timetable of its limited expresses.	小倉から大分を経て宮崎空港へ向かうJR九州日豊本線で、駅名は中国語・英語・日本語です。列車はソニック・にちりん・ひゅうがで、JR九州の特急の時刻表どおりに走ります。
 JR Kyushu’s Relay Kamome from Hakata to Takeo-Onsen, with its six stations’ names in Chinese, English and Japanese. Its trains meet the Nishi-Kyushu Shinkansen across the platform at Takeo-Onsen, at estimated times.	博多〜武雄温泉間のJR九州リレーかもめで、6駅の駅名は中国語・英語・日本語です。武雄温泉で西九州新幹線と対面乗り換えで接続し、推定の時刻で走ります。
 JR West 223 series 2000	JR西日本 223系2000番台
+JR West 225 series 100	JR西日本 225系100番台
+JR West 271 series Haruka	JR西日本 271系「はるか」
+JR West 500 series 7000	JR西日本 500系7000番台
 JR West’s Sanyo Shinkansen from Hakata to Shin-Iwakuni, with its seven stations’ names in Chinese, English and Japanese, at estimated times.	博多〜新岩国間のJR西日本山陽新幹線で、7駅の駅名は中国語・英語・日本語です。列車は推定の時刻で走ります。
 Japan	日本
 Japan Meteorological Agency, normals of 1991–2020 at Fukuoka, Saga, Nagasaki and Kumamoto: days with 1.0 mm of precipitation or more and days with thunder (edited).	気象庁、福岡・佐賀・長崎・熊本の平年値（1991〜2020年）：日降水量1.0mm以上の日数と雷日数（加工して作成）。
@@ -771,6 +776,8 @@ Keelung to Twatutia is open, as in 1891!	基隆〜大稲埕が開通、1891年�
 Keep Playing	続ける
 Keep trains at the ends	列車を両端に留める
 Keep {0}'s trains at the depot {1}, nearer its ends? Its trains run there empty when they are not needed, a shorter way.	{0}の列車を、両端に近い車両基地{1}に置きますか？不要なときの回送が短くなります。
+Keihan 8000 series	京阪 8000系
+Keihan Series 8000	京阪8000系
 Keikyu New 1000	京急新1000形
 Kept a month, {0} of interest in all; kept a year, {1}, and {2} with the loan repaid. Repay it whenever you like.	1か月借りると利息は合計{0}、1年なら{1}、元金と合わせて{2}です。いつでも返済できます。
 Kept for your track and buildings: the city builds nothing new here.	線路や建物のために確保：都市はここに新しい建物を建てません。
