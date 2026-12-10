@@ -43,13 +43,19 @@ What this first pack runs, and what it leaves for later (decision 1262):
 - **The Osaka Loop Line** is in the pack (track, stations, a day of laps)
   but not in `metro_runs.json`: the game buys a ring with its depot beside
   it, and the line's depot (Morinomiya) has no site in the game yet.
-- **Two lines are on sale, the JR Kyoto and Kobe Lines and the Hankyu
-  Kyoto Main Line** (`kansai_contracts.ON_SALE`); the Midosuji Line and
-  the two Shinkansen are in the pack with their days of trips and are held
-  back (`HELD_BACK`, each with what the game answered when it was bought
-  beside the others). `--held` after the folder gives them runs too, for
-  whoever works on those stations: the pack it writes is not the one to
-  commit, and `kansai_contracts.py` says so.
+- **Three lines are on sale, the JR Kyoto and Kobe Lines, the Midosuji
+  Line and the Hankyu Kyoto Main Line** (`kansai_contracts.ON_SALE`;
+  decision 1273 put the Midosuji Line on sale once Shin-Osaka's lines
+  stood on their own levels and Umeda's three stations stayed three). The
+  two Shinkansen are in the pack with their days of trips and are held
+  back (`HELD_BACK`, each with its reason): their trains run through
+  Shin-Osaka from one onto the other, and the game sells no line that
+  runs through in two pieces. Their runs are written beside this tool, in
+  `held_runs.json` (`HELD_RUNS`), which no game reads: the tests
+  buy them from it to check Shin-Osaka with all four of its lines.
+  `--held` after the folder gives them runs in the pack too, for whoever
+  works on those stations: the pack it writes is not the one to commit,
+  and `kansai_contracts.py` says so.
 """
 import importlib.util
 import json
@@ -114,20 +120,21 @@ SERVICE = {
 # ones on sale. Not the Osaka Loop Line (the module's note), nor the lines
 # held back.
 RUN_LINES = kc.ON_SALE
-# In the pack, with runs only when asked (`--held`): what the game answered
-# on 2026-12-09, each line bought on a map without heights beside the
-# others, in both orders (`KANSAI_ORDERS`, KansaiRailwaysTests).
+# In the pack, with runs only when asked (`--held`), and in
+# `tools/kansai-map/held_runs.json` always (`HELD_RUNS`), each with why it is not
+# sold yet. Decision 1273: bought beside the others in any order, both
+# now stand at Shin-Osaka as the real station's three levels do
+# (KansaiShinOsakaTests); what holds them back is the through running.
 HELD_BACK = {
-    "sanyoshinkansen:SYK": "at Shin-Osaka its viaduct crosses the JR Kyoto Line's platforms and the Midosuji Line's at "
-                           "a right angle, as the real station's three levels do; the game stands two lines of a "
-                           "station side by side at one height (decision 848), and lays these over one another",
-    "tokaidoshinkansen:TK": "GameCore's table of real lines' track (TrackGauge.ofRealLine) has no Tokaido Shinkansen, "
-                            "so its sixteen cars are refused on the track the purchase lays; and bought after another "
-                            "line its track crosses that line's within 8 m of its height",
-    "osakametro:M": "at Shin-Osaka its platforms are at another height than the JR Kyoto Line's or the Sanyo "
-                    "Shinkansen's, and bought before the Hankyu line, Hankyu's Osaka-Umeda is laid as platforms of "
-                    "its Umeda at another height",
+    "sanyoshinkansen:SYK": "its trains run on through Shin-Osaka onto the Tokaido Shinkansen: sold by itself it would "
+                           "turn every train back there, and the game sells no line that runs through in two pieces; "
+                           "it goes on sale with the Tokaido Shinkansen once the two run through",
+    "tokaidoshinkansen:TK": "its trains run on through Shin-Osaka onto the Sanyo Shinkansen: as the Sanyo Shinkansen, "
+                            "on sale with it once the two run through",
 }
+# Where the held lines' runs are written: beside this tool, not in the
+# pack, so the game sells none of them.
+HELD_RUNS = os.path.join(HERE, "held_runs.json")
 ORDER = ["sanyoshinkansen:SYK", "tokaidoshinkansen:TK", "jrwest:A", "osakametro:M", "hankyu:HK"]
 LEFT_OUT = {"jrwest:O": "a ring is bought with its depot beside it, and the Osaka Loop Line's (Morinomiya) has no "
                         "site in the game yet"}
@@ -324,10 +331,11 @@ def write_times(pack):
 
 # MARK: - 3. The runs
 
-def runs(pack, lines=RUN_LINES):
+def runs(pack, lines=RUN_LINES, out=None):
     """`metro_runs.json`, by `extract_metro_runs.py` with Kansai's lines
     (`extract_fukuoka_runs.py`'s settings where they are not Kyushu's
-    own)."""
+    own); written to `out` where one is given (`HELD_RUNS`, the lines held
+    back), read from the pack all the same."""
     path = os.path.join(HERE, "..", "real-timetables", "extract_metro_runs.py")
     spec = importlib.util.spec_from_file_location("extract_metro_runs", path)
     tool = importlib.util.module_from_spec(spec)
@@ -339,12 +347,14 @@ def runs(pack, lines=RUN_LINES):
     # first train the same way reaches it.
     tool.OUT_BEFORE_FIRST = True
     tool.TRACKS_AT_LEAST = dict(tool.TRACKS_AT_LEAST, **TRACKS_AT_LEAST)
-    for key, why in LEFT_OUT.items():
-        print(f"{key}: left out: {why}")
-    for key, why in HELD_BACK.items():
-        if key not in lines:
-            print(f"{key}: held back: {why}")
-    out = os.path.join(pack, "metro_runs.json")
+    name = os.path.basename(out) if out else "metro_runs.json"
+    if out is None:
+        for key, why in LEFT_OUT.items():
+            print(f"{key}: left out: {why}")
+        for key, why in HELD_BACK.items():
+            if key not in lines:
+                print(f"{key}: held back: {why}")
+        out = os.path.join(pack, "metro_runs.json")
     tool.main(pack, out)
     with open(out, encoding="utf-8") as f:
         text = f.read()
@@ -360,7 +370,7 @@ def runs(pack, lines=RUN_LINES):
     with open(out, "w", encoding="utf-8") as f:
         f.write(text)
     if found != lines:
-        sys.exit(f"metro_runs.json holds {found}, not {lines}")
+        sys.exit(f"{name} holds {found}, not {lines}")
     return found
 
 
@@ -478,6 +488,7 @@ def main(pack, *flags):
     for key, count in counts.items():
         print(f"{key}: {count} trips a day")
     runs(pack, [key for key in ORDER if key in RUN_LINES or (held and key in HELD_BACK)])
+    runs(pack, [key for key in ORDER if key in HELD_BACK], out=HELD_RUNS)
     manifest = write_manifest(pack)
     print(f"{os.path.join(pack, 'pack.json')}: {len(manifest['files'])} files, {manifest['bytes']} bytes")
     problems = kc.check_pack(pack)

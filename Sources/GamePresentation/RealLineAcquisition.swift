@@ -827,11 +827,18 @@ public struct RealBranchLine: Hashable, Sendable {
     /// HIGH-SPEED-PROFILE (decision 1045): the Sanyo Shinkansen at its
     /// real 15‰, where a line within it fits the ground the game reads
     /// (``risingGrades``).
+    /// Decision 1273: Osaka's subway at 35‰, the steepest Japan's
+    /// standard gives a line of electric trains: the Midosuji Line comes
+    /// off its bridge over the Yodo River into the tunnel Nakatsu stands
+    /// in within 760 m, 19.1 m down, 25.2‰; at 25‰ no line reached, and
+    /// the game laid it under the river instead, Nishinakajima-Minamigata's
+    /// viaduct let down to 4 m, across Hankyu's track on the ground at
+    /// Minamikata (bought after Hankyu's line, it was refused).
     /// Decision 1149: the Alishan Forest Railway's 66 in 1000, its real
     /// 62.5 and the drawing's corners cut, under mountain track's 70
     /// (decision 515).
     var rulingGrade: Double {
-        isForestRailway ? 0.066 : isTaoyuanAirport ? 0.038 : system == "sanyoshinkansen" ? 0.015 : RealWorldDemo.rulingGrade
+        isForestRailway ? 0.066 : isTaoyuanAirport ? 0.038 : system == "sanyoshinkansen" ? 0.015 : system == "osakametro" ? 0.035 : RealWorldDemo.rulingGrade
     }
 
     /// Decision 1045: the grades its track is tried at in turn: its
@@ -2650,9 +2657,18 @@ extension RealLineLaying {
         // transfer to the company's line, or the line bought before): the
         // line's platforms join it.
         // Review BUGHUNT_BUILD P3-3: never a depot, which no line calls at.
+        // Decision 1273: nor another real station beside its first
+        // (``isAnotherRealStation``): Hankyu's Osaka-umeda, 307 m from the
+        // Midosuji Line's Umeda, was laid as platforms of Umeda.
         let junctionStation = world.stations
             .filter { !$0.isDepot && (WorldVector($0.location) - points[0]).length <= RealLineAcquisition.junctionReach }
+            .filter { !isAnotherRealStation($0, than: runs.stops[0], of: line, at: points[0], railways: railways, frame: frame) }
             .min { (WorldVector($0.location) - points[0]).length < (WorldVector($1.location) - points[0]).length }
+        // Decision 1273: its stops that are a storey of their station
+        // (``storey(of:at:railways:frame:traces:)``), by the stop's index.
+        let storeys: [Int: Storey] = joined != nil ? [:] : Dictionary(uniqueKeysWithValues: runs.stops.indices.compactMap { index in
+            storey(of: line, at: runs.stops[index], railways: railways, frame: frame, traces: traces).map { (index, $0) }
+        })
         func sameName(_ index: Int) -> StationID? {
             let real = railways.stations.first { $0.id == "\(line.system)|\(runs.stops[index])" }
             let names = Set([runs.stops[index], real?.name(in: language)].compactMap { $0 })
@@ -2774,7 +2790,7 @@ extension RealLineLaying {
                 let overtakes = line.isDoubleTrack && line.overtakeStations.contains(name) && runs.runs.contains { !$0.passes.isEmpty }
                 return Self.throughStationExtent(of: line, name: name, tracks: tracks, overtakes: overtakes, layout: layout)
             },
-            sunk: standsInATunnel, raised: standsOnAViaduct
+            sunk: standsInATunnel, raised: standsOnAViaduct, storey: { storeys[$0] != nil }
         )
         if besideThrough, besideShared?.moved.contains(where: { $0 > 0 && $0 < runs.stops.count - 1 }) != true {
             return refused("No station between the line's ends is beside the company's track.", "這條線中間沒有和公司軌道並排的共用車站。")
@@ -2895,7 +2911,10 @@ extension RealLineLaying {
         let landmarkSamples = runs.stops.flatMap { name in
             RealBranchLine.landmarkFeet(system: line.system, network: line.network, name: name, frame: frame)
         }
-        try? draft.readGround(under: samples + yardSamples + landmarkSamples.map(\.plan), from: heights)
+        // Decision 1273: and under each line's station at a station it is
+        // a storey of, whose highest ground the storeys stand over.
+        let storeySamples = storeys.values.flatMap(\.stations)
+        try? draft.readGround(under: samples + yardSamples + (landmarkSamples + storeySamples).map(\.plan), from: heights)
         let mapped = draft.ground.isMapped
         let planning = draft
         // Decision 753: under an overseas line, the ground and water under
@@ -2952,6 +2971,9 @@ extension RealLineLaying {
         // Decision 1272: a landmark's guideway station's level (by its
         // index in `levels`), and the level it would have had without.
         var landmarkLevels: [Int: TrackRise.Level] = [:]
+        // Decision 1273: the stretch and height of each stop that is a
+        // storey over or under the ground.
+        var storeyLevels: [(range: ClosedRange<Double>, height: Double)] = []
         var zones: [ClosedRange<Double>] = []
         var spans: [ClosedRange<Double>] = []
         // Decision 1272: `open`, a loop at an end whose tracks stop at its
@@ -3081,18 +3103,24 @@ extension RealLineLaying {
             // on it, clear over a station on the ground beside it (the
             // Liujia Line's platforms at Zhuzhong over the Neiwan Line's).
             let shared = (index == 0 ? junctionStation?.id : sameName(index)) != nil
+            // Decision 1273: a storey of its station stands where the
+            // rule says, not up to clear the others nor as its structure
+            // data says.
+            let storey = storeys[index]
             // Decision 809: stood up to clear the company's track there.
-            let stoodUp = raising == .viaductsAndShared && shared
-            let raised = switch raising {
-            case .none: false
-            case .viaducts, .viaductsAndShared:
-                stoodUp || RealLineAcquisition.isRaised(
-                    at: at, before: index > 0 ? along[index - 1].along : nil, after: index < along.count - 1 ? along[index + 1].along : nil, carried: carried
-                )
-            }
+            let stoodUp = raising == .viaductsAndShared && shared && storey == nil
+            let raised = storey.map { $0.level == .elevated } ?? {
+                switch raising {
+                case .none: false
+                case .viaducts, .viaductsAndShared:
+                    stoodUp || RealLineAcquisition.isRaised(
+                        at: at, before: index > 0 ? along[index - 1].along : nil, after: index < along.count - 1 ? along[index + 1].along : nil, carried: carried
+                    )
+                }
+            }()
             // Decision 678: one in its line's real tunnel stands down in
             // it (the Wenhu Line's Songshan Airport and Dazhi).
-            let sunk = !raised && sunkStations[index]
+            let sunk = storey.map { $0.level == .underground } ?? (!raised && sunkStations[index])
             let low = raised
                 ? height + (stoodUp ? RealLineAcquisition.raisedStation : RealLineAcquisition.viaductStation)
                 : sunk ? height - RealLineAcquisition.sunkStation - 2 * RealWorldDemo.stationReach : height - RealWorldDemo.stationReach
@@ -3121,7 +3149,7 @@ extension RealLineLaying {
             // Decision 1272: not one at a landmark's guideway, which
             // stands as the landmark was built (Kokura's monorail, 10 m over
             // JR's platforms beside it).
-            if stood == nil, !raised, let station, let there = sharedPlatformHeight(of: station),
+            if stood == nil, storey == nil, !raised, let station, let there = sharedPlatformHeight(of: station),
                (level.low...level.high).contains(there) || under.contains(there) {
                 level = TrackRise.Level(span, at: there)
             }
@@ -3134,10 +3162,27 @@ extension RealLineLaying {
             // (the Blue Coast Line's at Binhai Shalun, at the Green
             // Mountain Line's 5 m over falling ground). Not one stood up
             // to clear them (decision 809), nor one in its real tunnel.
-            if stood == nil, following?.contains(index) ?? true, !stoodUp, !sunk, let station, let there = sharedPlatformHeight(of: station, onViaduct: true),
+            if stood == nil, storey == nil, following?.contains(index) ?? true, !stoodUp, !sunk, let station,
+               let there = sharedPlatformHeight(of: station, onViaduct: true),
                raised || sharedPlatformHeight(of: station) == nil {
                 level = TrackRise.Level(span, at: there)
                 followed.insert(index)
+            }
+            // Decision 1273: a storey over or under the ground at the
+            // rule's height over the highest ground under the station's
+            // lines' stations, whichever of them is bought first; one on
+            // the ground as any station on the ground.
+            // Level as far as where the lines it crosses cross it.
+            if let storey, storey.level != .ground {
+                let base = storey.stations.map(pointGround).max() ?? height
+                var range = span
+                for crossing in storey.crossings {
+                    let there = path.nearest(crossing).along
+                    range = max(0, min(range.lowerBound, there - Self.storeyReach))...min(path.length, max(range.upperBound, there + Self.storeyReach))
+                }
+                level = TrackRise.Level(range, at: base + storey.over)
+                level.staysUnder = sunk
+                storeyLevels.append((range, base + storey.over))
             }
             // SHALUN-ONE-ISLAND: at the node it leaves the track from.
             if index == 0, let joined {
@@ -3368,6 +3413,15 @@ extension RealLineLaying {
                 for (index, regular) in landmarkLevels where crossings.contains(where: { $0.firm && levels[index].range.contains($0.range.lowerBound) }) {
                     levels[index] = regular
                 }
+            }
+            // Decision 1273: the track of another storey of a station,
+            // under or over this line's storey there, is clear of it by
+            // the rule (the track's crossing clearance, not the margin
+            // more this keeps of a track between stations): the Midosuji
+            // Line's viaduct 8 m under the Shinkansen's at Shin-Osaka.
+            let margin = RealLineLaying.crossingMargin
+            crossings.removeAll { crossing in
+                storeyLevels.contains { $0.range.contains(crossing.range.lowerBound) && $0.height >= crossing.low - margin && $0.height <= crossing.high + margin }
             }
             guard !crossings.isEmpty,
                   let clear = laidRise(levels: levels + crossings) else {

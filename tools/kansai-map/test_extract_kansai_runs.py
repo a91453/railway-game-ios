@@ -141,6 +141,12 @@ class RemadeTests(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()), warnings.catch_warnings():
             warnings.simplefilter("ignore", ResourceWarning)
             self.assertEqual(er.runs(self.pack), list(kc.ON_SALE))
+            # Decision 1273: and the runs of the lines held back, beside
+            # the tool and not in the pack.
+            held = os.path.join(self.root, "held_runs.json")
+            self.assertEqual(er.runs(self.pack, [key for key in er.ORDER if key in er.HELD_BACK], out=held), sorted(er.HELD_BACK))
+        self.assertTrue(filecmp.cmp(held, er.HELD_RUNS, shallow=False), "held_runs.json")
+        self.assertEqual(os.path.dirname(er.HELD_RUNS), er.HERE)
         railway = sorted(os.listdir(self.pack))
         for name in railway:
             self.assertTrue(filecmp.cmp(os.path.join(self.pack, name), os.path.join(BUNDLED, name), shallow=False), name)

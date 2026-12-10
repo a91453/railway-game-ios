@@ -774,7 +774,8 @@ LATER_GROUND = {"place_names.json", "road_levels.dat"}
 # Decision 1262: the lines the pack sells (the ones `metro_runs.json`
 # holds), in `kansai_lines.json`'s order. The others are in the pack and
 # held back, `extract_kansai_runs.HELD_BACK` and `LEFT_OUT` say why.
-ON_SALE = ["jrwest:A", "hankyu:HK"]
+# Decision 1273: the Midosuji Line with them.
+ON_SALE = ["jrwest:A", "osakametro:M", "hankyu:HK"]
 
 
 def check_pack(pack=PACK, staged=STAGED):
@@ -887,6 +888,18 @@ def check_pack(pack=PACK, staged=STAGED):
             problems.append(f"metro_runs.json: {line['id']} has no runs")
     if [line["id"] for line in runs] != ON_SALE:
         problems.append(f"metro_runs.json: on sale are {ON_SALE}, and it holds {[line['id'] for line in runs]}")
+    # Decision 1273: the runs of the lines held back, beside this tool
+    # for the tests that buy them: lines of the pack, none on sale.
+    held_path = os.path.join(HERE, "held_runs.json")
+    if os.path.exists(held_path):
+        with open(held_path, encoding="utf-8") as f:
+            held_lines = json.load(f).get("lines", [])
+        for line in held_lines:
+            system, _, line_id = line["id"].partition(":")
+            if line["id"] in ON_SALE:
+                problems.append(f"held_runs.json: {line['id']} is on sale")
+            elif lines_of.get(system, {}).get(line_id) is None:
+                problems.append(f"held_runs.json: {line['id']} is no line of the pack")
     return problems
 
 

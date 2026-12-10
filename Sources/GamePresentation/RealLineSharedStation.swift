@@ -110,10 +110,14 @@ extension RealLineLaying {
     /// (decision 1029), the other way round: where `raised` says a stop
     /// stands on its line's real viaduct, the company's track under the
     /// ground there (both its ends half a crossing's clearance under it or
-    /// more) is not counted either.
+    /// more) is not counted either. Decision 1273: where `storey` says a
+    /// stop is a storey of its station (``Storey``), the company's track
+    /// that crosses the way there at more than the rule's angle
+    /// (``VerticalInterchangeRule/crossingAngle``) is on another storey,
+    /// and not counted: only the track that runs along the way is.
     func sharedEnds(
         of path: WorldPath, points: [WorldVector], through: Bool = false, alongReach: Double? = nil, shared: (Int) -> StationID?, extent: (Int) -> ClosedRange<Double>,
-        sunk: (Int) -> Bool = { _ in false }, raised: (Int) -> Bool = { _ in false }
+        sunk: (Int) -> Bool = { _ in false }, raised: (Int) -> Bool = { _ in false }, storey: (Int) -> Bool = { _ in false }
     ) -> (path: WorldPath, moved: [Int])? {
         guard points.count >= 2 else { return nil }
         // The company's track near the way, sampled as the network tool
@@ -139,10 +143,16 @@ extension RealLineLaying {
             let box = alongReach ?? (RealLineAcquisition.runOn + RealLineAcquisition.junctionReach)
             let stopPoint = points[stop]
             let inATunnel = sunk(stop), onAViaduct = !inATunnel && raised(stop)
+            let ownStorey = storey(stop)
             for edge in world.network.edges {
                 guard let from = world.network.node(edge.from), let to = world.network.node(edge.to) else { continue }
                 let a = WorldVector(from.position.plan), b = WorldVector(to.position.plan)
                 guard min((a - stopPoint).length, (b - stopPoint).length) < box + Double(edge.length) else { continue }
+                // Decision 1273: on another storey of the station.
+                if ownStorey, (a - b).length > 0 {
+                    let angle = (b - a).angle(to: path.tangent(at: path.nearest((a + b) * 0.5).along))
+                    if min(angle, Double.pi - angle) > VerticalInterchangeRule.standard.crossingAngle { continue }
+                }
                 if inATunnel, [from, to].allSatisfy({ node in
                     world.groundHeight(at: node.position.plan).map { node.position.z - $0 >= TrackStructure.clearance / 2 } ?? false
                 }) { continue }
