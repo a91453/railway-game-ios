@@ -9,6 +9,12 @@ import java.util.Properties
 /**
  * Persists real `SavedGame` JSON files inside Android `filesDir/saves/` alongside
  * compact `.meta` sidecars for instant slot enumeration without parsing full world JSONs.
+ *
+ * Decision 1283: beside a save may lie its paused lines' file (`.suspended.json`,
+ * from [GameCoreNative.suspendedExport]), what each paused line ran before its
+ * pause. GameCore names the save it belongs to inside it, so a file left from an
+ * earlier save of the slot (or cut off by a crash between the two writes) is
+ * refused when read back, never applied to the wrong save.
  */
 class SaveSlotRepository(filesRootDir: File) {
     constructor(context: Context) : this(context.applicationContext.filesDir)
@@ -67,16 +73,18 @@ class SaveSlotRepository(filesRootDir: File) {
         lineCount: Int,
         stationCount: Int,
         trainCount: Int,
+        suspendedLines: ByteArray? = null,
     ): SaveSlotSummary {
         savesDir.mkdirs()
         val now = System.currentTimeMillis()
         val id = if (isAutosave) AUTOSAVE_ID else "slot_$now"
         val saveFile = File(savesDir, "$id$SAVE_EXT")
-        val tmpSave = File(savesDir, "$id$SAVE_EXT.tmp")
-        FileOutputStream(tmpSave).use { it.write(bytes) }
-        if (!tmpSave.renameTo(saveFile)) {
-            tmpSave.copyTo(saveFile, overwrite = true)
-            tmpSave.delete()
+        writeAtomically(saveFile, bytes)
+        val suspendedFile = File(savesDir, "$id$SUSPENDED_EXT")
+        if (suspendedLines != null && suspendedLines.isNotEmpty()) {
+            writeAtomically(suspendedFile, suspendedLines)
+        } else if (suspendedFile.exists()) {
+            suspendedFile.delete()
         }
 
         val props = Properties().apply {
@@ -118,13 +126,36 @@ class SaveSlotRepository(filesRootDir: File) {
         return runCatching { saveFile.readBytes() }.getOrNull()
     }
 
+    /**
+     * The paused lines' file saved beside slot [id], or `null` for none. Hand it to
+     * [GameCoreNative.suspendedImport] with the world read from the same slot.
+     */
+    fun readSuspendedLines(id: String): ByteArray? {
+        val safeId = sanitizeId(id) ?: return null
+        val file = File(savesDir, "$safeId$SUSPENDED_EXT")
+        if (!file.isFile) return null
+        return runCatching { file.readBytes() }.getOrNull()
+    }
+
     fun deleteSlot(id: String): Boolean {
         val safeId = sanitizeId(id) ?: return false
         val saveFile = File(savesDir, "$safeId$SAVE_EXT")
         val metaFile = File(savesDir, "$safeId$META_EXT")
+        val suspendedFile = File(savesDir, "$safeId$SUSPENDED_EXT")
         val deletedSave = !saveFile.exists() || saveFile.delete()
         if (metaFile.exists()) metaFile.delete()
+        if (suspendedFile.exists()) suspendedFile.delete()
         return deletedSave
+    }
+
+    /** Writes [bytes] to a temporary file beside [target], then puts it in [target]'s place. */
+    private fun writeAtomically(target: File, bytes: ByteArray) {
+        val tmp = File(target.parentFile, "${target.name}.tmp")
+        FileOutputStream(tmp).use { it.write(bytes) }
+        if (!tmp.renameTo(target)) {
+            tmp.copyTo(target, overwrite = true)
+            tmp.delete()
+        }
     }
 
     private fun sanitizeId(id: String): String? {
@@ -136,5 +167,6 @@ class SaveSlotRepository(filesRootDir: File) {
         const val AUTOSAVE_ID = "autosave"
         private const val SAVE_EXT = ".railway.json"
         private const val META_EXT = ".meta"
+        private const val SUSPENDED_EXT = ".suspended.json"
     }
 }

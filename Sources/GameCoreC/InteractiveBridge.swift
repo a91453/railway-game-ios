@@ -37,7 +37,7 @@ struct CatalogLineQuote {
     let valid: Bool
 }
 
-struct SuspendedLineSnapshot {
+struct SuspendedLineSnapshot: Equatable {
     let window: ServiceWindow
     let trainsInService: TrainsInService
     let targetHeadways: TargetHeadways
@@ -741,19 +741,7 @@ public func worldSave(
     _ out: UnsafeMutablePointer<UInt8>?,
     _ capacity: Int64
 ) -> Int64 {
-    guard let box = WorldBox.from(handle) else { return 0 }
-    let data: Data
-    if let cached = box.cachedSaveData {
-        data = cached
-    } else {
-        do {
-            let encoded = try JSONEncoder().encode(SavedGame(world: box.world))
-            box.cachedSaveData = encoded
-            data = encoded
-        } catch {
-            return 0
-        }
-    }
+    guard let box = WorldBox.from(handle), let data = box.saveData() else { return 0 }
     let count = Int64(data.count)
     guard let out, capacity >= count else { return count }
     data.withUnsafeBytes { raw in
@@ -966,6 +954,7 @@ public func worldLineSetOperating(
     var draft = box.world
     let line = draft.lines[idx]
     let wantOpen = operating != 0
+    box.pruneSuspendedLineSnapshots()
 
     do {
         if line.hasRuns {
@@ -1191,6 +1180,10 @@ public func worldLineSetHeadway(
             try draft.setLineServiceWindow(line.id, to: .allDay)
         }
         box.world = draft
+        // Decision 1283: a new headway runs the line again, so what it ran
+        // before a pause is no longer what it resumes to; a later pause
+        // keeps the new service instead.
+        box.suspendedLineSnapshots.removeValue(forKey: line.id)
         box.cachedLineHeadway.removeValue(forKey: line.id.rawValue)
         box.invalidateSaveCache()
         return rgStatusOk

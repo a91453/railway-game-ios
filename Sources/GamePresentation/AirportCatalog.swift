@@ -27,11 +27,17 @@ public enum AirportCatalog {
         let to: String
         let passengers: Int64
         let flights: Int64
+        /// Decision 1282: whether the route is domestic when the table of
+        /// destinations would say otherwise (a flight between two of
+        /// Japan's airports, which ``destinations`` lists as abroad);
+        /// `nil` to go by the table and the place.
+        let domestic: Bool?
 
-        init(_ to: String, _ passengers: Int64, _ flights: Int64) {
+        init(_ to: String, _ passengers: Int64, _ flights: Int64, domestic: Bool? = nil) {
             self.to = to
             self.passengers = passengers
             self.flights = flights
+            self.domestic = domestic
         }
     }
 
@@ -78,6 +84,8 @@ public enum AirportCatalog {
         "oka": ("沖繩", "Okinawa", false), "mfm": ("澳門", "Macau", false), "sgn": ("胡志明市", "Ho Chi Minh City", false),
         "sha": ("上海虹橋", "Shanghai Hongqiao", false), "tpe": ("臺北桃園", "Taipei Taoyuan", true),
         "fuk": ("福岡", "Fukuoka", false),
+        // Decision 1282: Itami's flights to Kyushu.
+        "kmj": ("熊本", "Kumamoto", false), "koj": ("鹿兒島", "Kagoshima", false), "ngs": ("長崎", "Nagasaki", false),
     ]
 
     /// Taoyuan's main destinations (table 50-1; Bangkok is its two
@@ -260,6 +268,36 @@ public enum AirportCatalog {
         Place(key: "kmi", chinese: "宮崎機場", english: "Miyazaki Airport",
               latitude: 31.873001, longitude: 131.441457, yearlyPassengers: 3_354_099, yearlyFlights: 44_460, firstHour: 7, lastHour: 22,
               isAbroad: true),
+        // Decision 1282 (KANSAI-AIRPORTS-AND-3-TRAINS): Kansai's two, after
+        // Kyushu's so those keep their numbers. Kansai International,
+        // open all day: 34,096,882 passengers in 2025 (the calendar year,
+        // Kansai Airports' figures as Aviation Wire reported them) and
+        // about 207,000 movements (Kansai Airports' fiscal year 2025, April
+        // to March, in its report on the Ministry of Land, Infrastructure,
+        // Transport and Tourism's site: the calendar year's is not
+        // published there). Its flights to Taiwan are tables 50-1 and
+        // 50-2's flights to Osaka, the same as Taiwan's end (Kansai
+        // International is Osaka's only airport with scheduled flights
+        // abroad). Osaka International (Itami) flies only within Japan,
+        // 07:00 to 21:00: 16,290,000 passengers and about 138,000
+        // movements in its fiscal year 2025 (the same report); its four
+        // flights to Kyushu's airports on the Fukuoka map are named, their
+        // passengers its fiscal year 2025's by route (the Ministry's air
+        // transport statistics) and their flights a week's as
+        // FlightConnections listed them in 2026, both ways, made a year's. Places: their
+        // stations under the terminals, Kansai Airport (JR West and
+        // Nankai) and Osaka Airport (the Osaka Monorail). Kobe Airport is
+        // left out: its flights abroad are charters.
+        Place(key: "kix", chinese: "關西國際機場", english: "Kansai International Airport",
+              latitude: 34.43607, longitude: 135.24347, yearlyPassengers: 34_096_882, yearlyFlights: 207_000, firstHour: 0, lastHour: 24,
+              routes: [Route("tpe", 2_925_614, 12_773), Route("khh", 562_164, 3_382)],
+              isAbroad: true),
+        Place(key: "itm", chinese: "大阪國際機場（伊丹）", english: "Osaka International Airport (Itami)",
+              latitude: 34.79556, longitude: 135.44167, yearlyPassengers: 16_290_000, yearlyFlights: 138_000, firstHour: 7, lastHour: 21,
+              domesticPassengers: 16_290_000, domesticFlights: 138_000,
+              routes: [Route("fuk", 727_805, 3_640, domestic: true), Route("koj", 694_859, 4_888, domestic: true),
+                       Route("kmj", 575_625, 6_552, domestic: true), Route("ngs", 394_423, 6_136, domestic: true)],
+              isAbroad: true),
     ]
 
     /// Decision 1277: each airport's longest runway, metres, by its key, as
@@ -278,6 +316,9 @@ public enum AirportCatalog {
         "ttt": 2_439, "tnn": 3_048, "cyi": 3_048, "cmj": 843, "kyd": 1_123, "gni": 992,
         "hkg": 3_800, "fuk": 2_800, "kmj": 3_000, "hsg": 2_000, "kkj": 2_500, "axj": 1_000, "ngs": 3_000, "iki": 1_200,
         "koj": 3_000, "ubj": 2_500, "iwk": 2_440, "oit": 3_000, "kmi": 2_500,
+        // Decision 1282: Kansai International's runway B (06L/24R) and
+        // Itami's runway B (14R/32L), the AIP of Japan.
+        "kix": 4_000, "itm": 3_000,
     ]
 
     /// Where `place`'s flights go: its main destinations in its order,
@@ -293,7 +334,7 @@ public enum AirportCatalog {
         for route in place.routes {
             guard let names = destinations[route.to] else { continue }
             let passengers = own(route.passengers), flights = own(route.flights)
-            let domestic = names.domestic && !place.isAbroad
+            let domestic = route.domestic ?? (names.domestic && !place.isAbroad)
             list.append(AirDestination(name: names.chinese, englishName: names.english, isDomestic: domestic,
                                        yearlyPassengers: passengers, yearlyFlights: flights))
             if domestic {
