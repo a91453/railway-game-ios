@@ -17,6 +17,7 @@ final class CabStationAudioLibraryTests: XCTestCase {
     override func tearDown() {
         MapPackDownloads.forget(.hongKong)
         MapPackDownloads.forget(.fukuoka)
+        MapPackDownloads.forget(.kansai)
         MapPackDownloads.forget(.rovaniemi)
         for dir in tempDirectories {
             try? FileManager.default.removeItem(at: dir)
@@ -108,6 +109,8 @@ final class CabStationAudioLibraryTests: XCTestCase {
 
         let expectations: [(region: RailDiscoveryRegion, city: OverseasMap, localLang: CabSpeechLanguage, count: Int, audioBytes: Int64)] = [
             (.kyushu, .fukuoka, .jaJP, 472, 4_493_387),
+            // Decision 1278: Kansai's 99 stations, in Japanese and English.
+            (.kansai, .kansai, .jaJP, 198, 1_534_501),
             (.hongKong, .hongKong, .zhHK, 194, 1_510_593),
             (.rovaniemi, .rovaniemi, .fiFI, 8, 57_617),
         ]

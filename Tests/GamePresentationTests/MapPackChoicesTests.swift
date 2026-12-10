@@ -73,13 +73,17 @@ final class MapPackChoicesTests: XCTestCase {
     /// prefectures; a one-piece city's pack keeps the city's name.
     func testJapansPackIsNamedForTheMapNotForFukuoka() {
         let zh = DisplayLanguage.traditionalChinese
-        XCTAssertEqual(OverseasMap.fukuoka.mapPackTitle(in: zh), "日本地圖")
-        XCTAssertEqual(OverseasMap.fukuoka.mapPackTitle(in: .english), "Japan Map")
-        XCTAssertEqual(OverseasMap.fukuoka.mapPackTitle(in: .japanese), "日本の地図")
+        XCTAssertEqual(OverseasMap.fukuoka.mapPackTitle(in: zh), "日本・九州地圖")
+        XCTAssertEqual(OverseasMap.fukuoka.mapPackTitle(in: .english), "Japan · Kyushu Map")
+        XCTAssertEqual(OverseasMap.fukuoka.mapPackTitle(in: .japanese), "日本・九州の地図")
+        // Decision 1278: Japan's second map says which part of Japan it is.
+        XCTAssertEqual(OverseasMap.kansai.mapPackTitle(in: zh), "日本・京阪神地圖")
+        XCTAssertEqual(OverseasMap.kansai.mapPackTitle(in: .japanese), "日本・京阪神の地図")
         XCTAssertEqual(OverseasMap.hongKong.mapPackTitle(in: zh), "香港地圖")
-        XCTAssertTrue(MapPackChoices.confirmation(.fukuoka, in: zh).contains("日本的地圖"))
-        XCTAssertTrue(OverseasMap.fukuoka.notDownloadedText(.removed, in: zh).contains("日本的地圖"))
-        XCTAssertEqual(AirMap(.fukuoka).rowName(in: zh), "日本")
+        XCTAssertTrue(MapPackChoices.confirmation(.fukuoka, in: zh).contains("日本・九州的地圖"))
+        XCTAssertTrue(OverseasMap.fukuoka.notDownloadedText(.removed, in: zh).contains("日本・九州的地圖"))
+        XCTAssertEqual(AirMap(.fukuoka).rowName(in: zh), "日本・九州")
+        XCTAssertEqual(AirMap(.kansai).rowName(in: zh), "日本・京阪神")
         XCTAssertEqual(AirMap(.fukuoka).name(in: zh), "福岡", "the flights still fly to Fukuoka")
 
         // Every part of the pack is named, in the map's order.

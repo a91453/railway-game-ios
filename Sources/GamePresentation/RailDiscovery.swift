@@ -7,10 +7,13 @@ import GameCore
 // CameraSpots (decision 1081) and CurrentPlaceName (decision 1074).
 // Pure presentation: GameCore and save files never read or write it.
 
-/// One of the four real-world regions with curated railway scenic viewpoints.
+/// One of the real-world regions with curated railway scenic viewpoints.
 public enum RailDiscoveryRegion: String, CaseIterable, Hashable, Sendable, Identifiable {
     case taiwan
     case kyushu
+    /// Decision 1278: Japan's Kansai map (Osaka, Kyoto, Kobe), apart from
+    /// Kyushu's.
+    case kansai
     case hongKong
     case rovaniemi
 
@@ -20,7 +23,7 @@ public enum RailDiscoveryRegion: String, CaseIterable, Hashable, Sendable, Ident
     public var countryCode: String {
         switch self {
         case .taiwan: "TW"
-        case .kyushu: "JP"
+        case .kyushu, .kansai: "JP"
         case .hongKong: "HK"
         case .rovaniemi: "FI"
         }
@@ -32,6 +35,8 @@ public enum RailDiscoveryRegion: String, CaseIterable, Hashable, Sendable, Ident
         switch self {
         case .taiwan: (21.8, 25.5, 119.3, 122.2)
         case .kyushu: (30.8, 34.2, 129.3, 132.1)
+        // Decision 1278: the Kansai map pack's extent (`pack.json`).
+        case .kansai: (34.1, 35.9, 134.9, 136.5)
         case .hongKong: (22.1, 22.6, 113.8, 114.5)
         case .rovaniemi: (66.1, 67.0, 25.0, 26.8)
         }
@@ -51,6 +56,12 @@ public enum RailDiscoveryRegion: String, CaseIterable, Hashable, Sendable, Ident
             case .traditionalChinese: "日本九州"
             case .english: "Kyushu, Japan"
             case .japanese: "日本・九州"
+            }
+        case .kansai:
+            switch language {
+            case .traditionalChinese: "日本京阪神"
+            case .english: "Kansai, Japan"
+            case .japanese: "日本・京阪神"
             }
         case .hongKong:
             switch language {
@@ -74,16 +85,22 @@ public enum RailDiscoveryRegion: String, CaseIterable, Hashable, Sendable, Ident
         return detect(for: anchor)
     }
 
-    /// Detects the discovery region for `anchor`.
+    /// Detects the discovery region for `anchor`. Decision 1278: Japan
+    /// has two maps, Kyushu's (with Yamaguchi, west of 132.5° E) and
+    /// Kansai's (east of 135° E), told apart by the longitude.
     public static func detect(for anchor: GeoAnchor) -> RailDiscoveryRegion? {
         switch CountryLookup.country(at: anchor) {
         case "TW": .taiwan
-        case "JP": .kyushu
+        case "JP": anchor.longitudeDegrees >= japanEastOfKyushu ? .kansai : .kyushu
         case "HK": .hongKong
         case "FI": .rovaniemi
         default: nil
         }
     }
+
+    /// Decision 1278: the longitude between Japan's two maps, halfway
+    /// between Kyushu's map's east edge (Yamaguchi) and Kansai's west edge.
+    static let japanEastOfKyushu = 133.75
 }
 
 /// Theme category for curated railway scenic viewpoints.
@@ -588,15 +605,16 @@ public enum RailDiscovery {
             .joined()
     }
 
-    /// All curated scenic viewpoints across Taiwan, Kyushu, Hong Kong, and Rovaniemi.
+    /// All curated scenic viewpoints across Taiwan, Kyushu, Kansai, Hong Kong, and Rovaniemi.
     public static let allScenicSpots: [RailScenicSpot] =
-        taiwanSpots + kyushuSpots + hongKongSpots + rovaniemiSpots
+        taiwanSpots + kyushuSpots + kansaiSpots + hongKongSpots + rovaniemiSpots
 
     /// Curated scenic viewpoints for `region`.
     public static func curatedSpots(for region: RailDiscoveryRegion) -> [RailScenicSpot] {
         switch region {
         case .taiwan: taiwanSpots
         case .kyushu: kyushuSpots
+        case .kansai: kansaiSpots
         case .hongKong: hongKongSpots
         case .rovaniemi: rovaniemiSpots
         }
@@ -1154,6 +1172,108 @@ public enum RailDiscovery {
             guideZH: "九州新幹線最南端總站與路面電車交織，向東望去便是錦江灣與雄偉的櫻島火山。",
             guideEN: "Southern terminus of the Kyushu Shinkansen with streetcars below and Sakurajima across the bay.",
             guideJA: "九州新幹線最南端の終着駅。東に錦江湾と雄大な桜島を望む絶景スポットです。"
+        ),
+    ]
+
+    /// Decision 1278: Kansai's map, round the three lines first on sale
+    /// (the Midosuji Line, JR's Kyoto and Kobe Lines, Hankyu's Kyoto Main
+    /// Line).
+    private static let kansaiSpots: [RailScenicSpot] = [
+        RailScenicSpot(
+            id: "jp-shin-osaka-three-levels",
+            region: .kansai,
+            category: .hub,
+            latitude: 34.7334,
+            longitude: 135.5002,
+            distance: 620,
+            headingDegrees: 30,
+            pitchDegrees: 55,
+            titleZH: "新大阪三層立體交會",
+            titleEN: "Shin-Osaka on Three Levels",
+            titleJA: "新大阪・三層の立体交差",
+            guideZH: "JR 京都線在地面、御堂筋線在高架、新幹線月台在最上層，三條路線在新大阪上下交會。",
+            guideEN: "JR's Kyoto Line on the ground, the Midosuji Line above it and the Shinkansen on top cross at Shin-Osaka.",
+            guideJA: "地上のJR京都線、高架の御堂筋線、最上階の新幹線ホームが新大阪で上下に交差します。"
+        ),
+        RailScenicSpot(
+            id: "jp-umeda-osaka",
+            region: .kansai,
+            category: .hub,
+            latitude: 34.7027,
+            longitude: 135.4970,
+            distance: 700,
+            headingDegrees: 350,
+            pitchDegrees: 58,
+            titleZH: "梅田・大阪站",
+            titleEN: "Umeda & Osaka Station",
+            titleJA: "梅田・大阪駅",
+            guideZH: "JR 大阪站、御堂筋線梅田站與阪急大阪梅田站緊鄰，是大阪北邊最大的轉乘樞紐。",
+            guideEN: "JR's Osaka, the Midosuji Line's Umeda and Hankyu's Osaka-umeda stand side by side in Osaka's busiest hub.",
+            guideJA: "JR大阪駅、御堂筋線梅田駅、阪急大阪梅田駅が隣り合う大阪最大のターミナルです。"
+        ),
+        RailScenicSpot(
+            id: "jp-midosuji-yodogawa",
+            region: .kansai,
+            category: .elevated,
+            latitude: 34.7188,
+            longitude: 135.4985,
+            distance: 560,
+            headingDegrees: 90,
+            pitchDegrees: 60,
+            titleZH: "御堂筋線跨越淀川",
+            titleEN: "Midosuji Line over the Yodo",
+            titleJA: "淀川を渡る御堂筋線",
+            guideZH: "地下鐵御堂筋線在中津與西中島南方之間鑽出地面，以長橋跨越淀川。",
+            guideEN: "Between Nakatsu and Nishinakajima-Minamigata the subway comes up and crosses the wide Yodo River on a long bridge.",
+            guideJA: "中津〜西中島南方間で地下鉄が地上に出て、長い橋で淀川を渡ります。"
+        ),
+        RailScenicSpot(
+            id: "jp-yamazaki-tennozan",
+            region: .kansai,
+            category: .scenic,
+            latitude: 34.8913,
+            longitude: 135.6792,
+            distance: 760,
+            headingDegrees: 240,
+            pitchDegrees: 60,
+            titleZH: "山崎・天王山並行路段",
+            titleEN: "Yamazaki below Tennozan",
+            titleJA: "山崎・天王山の並走区間",
+            guideZH: "天王山與淀川之間的狹窄走廊，JR 京都線與阪急京都本線緊貼著並行。",
+            guideEN: "In the narrow pass between Tennozan and the Yodo, JR's Kyoto Line and Hankyu's Kyoto Line run side by side.",
+            guideJA: "天王山と淀川に挟まれた狭い回廊を、JR京都線と阪急京都線が並んで走ります。"
+        ),
+        RailScenicSpot(
+            id: "jp-kyoto-station",
+            region: .kansai,
+            category: .heritage,
+            latitude: 34.9858,
+            longitude: 135.7587,
+            distance: 640,
+            headingDegrees: 0,
+            pitchDegrees: 56,
+            titleZH: "京都站與京都塔",
+            titleEN: "Kyoto Station & Kyoto Tower",
+            titleJA: "京都駅と京都タワー",
+            guideZH: "古都的玄關，JR 京都・神戶線從這裡出發，站前就是京都塔。",
+            guideEN: "The old capital's gateway, where JR's Kyoto and Kobe Lines begin, with Kyoto Tower across the square.",
+            guideJA: "古都の玄関口。JR京都・神戸線の起点で、駅前に京都タワーがそびえます。"
+        ),
+        RailScenicSpot(
+            id: "jp-kobe-rokko-sea",
+            region: .kansai,
+            category: .scenic,
+            latitude: 34.6946,
+            longitude: 135.1953,
+            distance: 720,
+            headingDegrees: 200,
+            pitchDegrees: 58,
+            titleZH: "三之宮：六甲山與神戶港之間",
+            titleEN: "Sannomiya between Rokko and the Sea",
+            titleJA: "三ノ宮・六甲山と神戸港のあいだ",
+            guideZH: "JR 神戶線夾在六甲山與大海之間，往南望去是神戶港與港塔。",
+            guideEN: "JR's Kobe Line threads between the Rokko mountains and the sea, with Kobe's harbour and Port Tower to the south.",
+            guideJA: "六甲山と海に挟まれてJR神戸線が走り、南に神戸港とポートタワーを望みます。"
         ),
     ]
 

@@ -30,7 +30,7 @@ public enum CabSpeechLanguage: String, CaseIterable, Codable, Hashable, Sendable
         fallback language: DisplayLanguage
     ) -> CabSpeechLanguage {
         switch region {
-        case .kyushu: return .jaJP
+        case .kyushu, .kansai: return .jaJP
         case .taiwan: return .zhTW
         case .hongKong: return .zhHK
         case .rovaniemi: return .fiFI
@@ -40,7 +40,7 @@ public enum CabSpeechLanguage: String, CaseIterable, Codable, Hashable, Sendable
 
     /// Ordered PA broadcast languages for a map region:
     /// - Real-world regions broadcast bilingually (`local + en-US`):
-    ///   Kyushu (`ja-JP` + `en-US`), Taiwan (`zh-TW` + `en-US`),
+    ///   Kyushu and Kansai (`ja-JP` + `en-US`), Taiwan (`zh-TW` + `en-US`),
     ///   Hong Kong (`zh-HK` + `en-US`), Rovaniemi (`fi-FI` + `en-US`).
     /// - Blank/custom maps broadcast in single-language mode matching `displayLanguage`.
     public static func languagePair(
@@ -48,7 +48,7 @@ public enum CabSpeechLanguage: String, CaseIterable, Codable, Hashable, Sendable
         displayLanguage: DisplayLanguage
     ) -> [CabSpeechLanguage] {
         switch region {
-        case .kyushu: return [.jaJP, .enUS]
+        case .kyushu, .kansai: return [.jaJP, .enUS]
         case .taiwan: return [.zhTW, .enUS]
         case .hongKong: return [.zhHK, .enUS]
         case .rovaniemi: return [.fiFI, .enUS]

@@ -142,6 +142,7 @@ final class ExplorationBountyTests: XCTestCase {
             ("Taiwan", try makeAnchor(latitude: 25.0478, longitude: 121.5170), .taiwan, .universal),
             ("Hong Kong", try makeAnchor(latitude: 22.2850, longitude: 114.1580), .hongKong, .universal),
             ("Kyushu", try makeAnchor(latitude: 33.5900, longitude: 130.4207), .kyushu, .universal),
+            ("Kansai", try makeAnchor(latitude: 34.7034, longitude: 135.4976), .kansai, .universal),
             ("Rovaniemi", try makeAnchor(latitude: 66.4979, longitude: 25.7061), .rovaniemi, .universal),
             ("Blank Map", nil, .universal, .taiwan),
         ]
@@ -190,6 +191,13 @@ final class ExplorationBountyTests: XCTestCase {
             makeStamp(key: "羅瓦涅米", chinese: "羅瓦涅米", english: "Rovaniemi", system: "vr"),
         ]
         XCTAssertEqual(ExplorationBountyRegion.inferFromStamps(fiStamps), .rovaniemi)
+
+        // Decision 1278: Kansai's stamps are Kansai's, not Kyushu's.
+        let kansaiStamps = [
+            makeStamp(key: "梅田", chinese: "梅田", english: "Umeda", system: "osakametro"),
+            makeStamp(key: "京都", chinese: "京都", english: "Kyoto", system: "jrwest"),
+        ]
+        XCTAssertEqual(ExplorationBountyRegion.inferFromStamps(kansaiStamps), .kansai)
         XCTAssertNil(ExplorationBountyRegion.inferFromStamps([]))
     }
 

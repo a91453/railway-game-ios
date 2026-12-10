@@ -36,11 +36,13 @@ extension OverseasMap {
 
     /// Decision 999: what the map picker's rows call its map: Japan for
     /// Fukuoka's, whose map is several prefectures since decision 991; the
-    /// city's name for the rest.
+    /// city's name for the rest. Decision 1278: Japan has two maps since
+    /// Kansai's opened, so each says which part of Japan it is.
     public func pickerName(in language: DisplayLanguage) -> String {
         switch self {
-        case .fukuoka: language.text("Japan", "日本")
-        case .hongKong, .rovaniemi, .kansai: name(in: language)
+        case .fukuoka: language.text("Japan · Kyushu", "日本・九州")
+        case .kansai: language.text("Japan · Kansai", "日本・京阪神")
+        case .hongKong, .rovaniemi: name(in: language)
         }
     }
 

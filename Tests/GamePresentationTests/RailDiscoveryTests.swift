@@ -61,6 +61,15 @@ final class RailDiscoveryTests: XCTestCase {
 
         XCTAssertEqual(RailDiscoveryRegion.detect(for: taipeiAnchor), .taiwan)
         XCTAssertEqual(RailDiscoveryRegion.detect(for: hakataAnchor), .kyushu)
+        // Decision 1278: Japan's two maps apart: Umeda and Shimonoseki.
+        let umedaAnchor = try XCTUnwrap(GeoAnchor(latitudeDegrees: 34.7034, longitudeDegrees: 135.4976))
+        let shimonosekiAnchor = try XCTUnwrap(GeoAnchor(latitudeDegrees: 33.9497, longitudeDegrees: 130.9216))
+        XCTAssertEqual(RailDiscoveryRegion.detect(for: umedaAnchor), .kansai)
+        XCTAssertEqual(RailDiscoveryRegion.detect(for: shimonosekiAnchor), .kyushu)
+        for map in [OverseasMap.fukuoka, .kansai] {
+            let start = try XCTUnwrap(GeoAnchor(latitudeDegrees: map.arrival.latitude, longitudeDegrees: map.arrival.longitude))
+            XCTAssertEqual(RailDiscoveryRegion.detect(for: start), map == .kansai ? .kansai : .kyushu, "\(map)")
+        }
         XCTAssertEqual(RailDiscoveryRegion.detect(for: hkAnchor), .hongKong)
         XCTAssertEqual(RailDiscoveryRegion.detect(for: rovaniemiAnchor), .rovaniemi)
 

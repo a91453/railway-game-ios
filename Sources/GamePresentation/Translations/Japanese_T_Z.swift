@@ -389,6 +389,7 @@ The map of {0} is downloading ({1}%). You can play here once it has.	{0}の地�
 The map of {0} is downloading. You can play here once it has.	{0}の地図をダウンロード中です。完了するとここで遊べます。
 The map of {0} is not on this device yet (about {1} MB). Tap here to download it.	{0}の地図はまだこの端末にありません（約{1} MB）。ここをタップするとダウンロードします。
 The map of {0} is not on this device yet. Tap here to download it.	{0}の地図はまだこの端末にありません。ここをタップするとダウンロードします。
+The map picker now names Japan's two maps Japan · Kyushu and Japan · Kansai.	地図の選択画面で、日本の2つの地図を「日本・九州」と「日本・京阪神」に分けて表示します。
 The morning and evening peaks run the same trains.	朝夕のラッシュは同じ本数の列車を運行します。
 The motors of an electric train you follow, pulling away and braking, which the game makes to sound like these recordings of a 313 series train in Japan.	追従中の電車のモーター音（発進とブレーキ）で、ゲームが日本の313系電車の次の録音に似せて作っています。
 The newest save could not be loaded. Continued from the save of {0}.	最新のセーブを読み込めませんでした。{0}のセーブから続けます。
@@ -691,6 +692,7 @@ Trains just right	列車がちょうど良い
 Trains keep their speed through curves, every train costs the same, and there is no weather or building materials.	列車はカーブでも減速せず、どの列車も同じ価格で、天気や建設資材はありません。
 Trains leave in pairs: the second {0} min after the first.	列車は2本1組で発車します：2本目は1本目の{0}分後です。
 Trains leave one after another, evenly apart.	列車は均等な間隔で次々に発車します。
+Trains of a line bought after 04:00 wait where they are for the next morning and are no longer marked stuck; neither are trains standing at a platform overnight.	4:00以降に買収した路線の列車はその場で翌朝の始発を待ち、「立ち往生」と表示されなくなりました。夜間にホームで待機する列車も同様です。
 Trains on time	定刻率
 Trains only stop at a signal station to turn back or wait: it takes no passengers, shops or expansion.	信号場では列車は折り返しか待ち合わせのためだけに停まります。旅客の乗降も、店や拡張もできません。
 Trains run all night. Turn it off to set the first and last train.	夜通し列車が走ります。オフにすると始発と終電を設定できます。

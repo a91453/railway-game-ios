@@ -29,8 +29,8 @@ public enum OverseasMap: String, CaseIterable, Sendable, Hashable {
     /// Line, the Sanyo and Tokaido Shinkansen, JR West's Kyoto and Kobe
     /// Lines and Osaka Loop Line and Hankyu's Kyoto Main Line, their
     /// trips laid out from estimated headways (no operator publishes an
-    /// open timetable). Not open (``OverseasMaps/open``): the game reads,
-    /// offers and credits nothing of it yet.
+    /// open timetable). Open since decision 1278 (KANSAI-OPEN), reached by
+    /// flights to Osaka as Fukuoka's is (``AirRoutes``).
     case kansai
 
     /// The system its lines are (``RealRailways/System/id``, and the key of
@@ -152,9 +152,10 @@ public enum OverseasMap: String, CaseIterable, Sendable, Hashable {
         // will land (the pack's own point).
         case .fukuoka: RealRailways.Coordinate(latitude: 33.597347, longitude: 130.448069)
         // Decision 1262: Umeda on the Midosuji Line, in the middle of
-        // Osaka (the pack's own point): the airport's railways are not
-        // in the pack yet.
-        case .kansai: RealRailways.Coordinate(latitude: 34.703417, longitude: 135.497614)
+        // Osaka: the airport's railways are not in the pack yet. Decision
+        // 1278: the station's point once its line was laid on the GSI's
+        // centreline (decision 1276).
+        case .kansai: RealRailways.Coordinate(latitude: 34.703411, longitude: 135.497588)
         }
     }
 }
@@ -800,10 +801,10 @@ public enum OverseasMaps {
     /// reaches Hong Kong's map only once an airport's flights opened it
     /// (decision 712, ``AirRoutes``); Rovaniemi's is offered from the start
     /// (decision 818, ``OverseasMap/opensByFlights``); Fukuoka's by flights,
-    /// as Hong Kong's (decision 854). A city not listed here is not
-    /// read, offered or credited at all: Kansai's (decision 1262), whose
-    /// pack has its railways and waits for its ground.
-    public static let open: Set<OverseasMap> = [.hongKong, .rovaniemi, .fukuoka]
+    /// as Hong Kong's (decision 854); Kansai's by flights to Osaka
+    /// (decision 1278, KANSAI-OPEN). A city not listed here is not read,
+    /// offered or credited at all.
+    public static let open: Set<OverseasMap> = [.hongKong, .rovaniemi, .fukuoka, .kansai]
 }
 
 extension RealRailways.System {

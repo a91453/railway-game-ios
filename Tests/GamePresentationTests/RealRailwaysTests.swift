@@ -361,7 +361,7 @@ final class RealRailwaysTests: XCTestCase {
         XCTAssertTrue(japanese.allSatisfy { !$0.title.isEmpty && ($0.id == "slopNewYork" ? $0.detail.isEmpty : !$0.detail.isEmpty) && !$0.notice.isEmpty })
         for language in [DisplayLanguage.english, .traditionalChinese] {
             let sections = DataSourceCredits.sections(in: language)
-            XCTAssertEqual(sections.map(\.id), ["railways", "railwayData", "population", "map", "map3D", "cityView", "sounds", "hongKongRailways", "rovaniemiRailways", "fukuokaRailways"])
+            XCTAssertEqual(sections.map(\.id), ["railways", "railwayData", "population", "map", "map3D", "cityView", "sounds", "hongKongRailways", "rovaniemiRailways", "fukuokaRailways", "kansaiRailways"])
             let credits = sections.flatMap(\.credits)
             XCTAssertEqual(credits.map(\.id), [
                 "realRailways", "tra", "thsr", "afr", "taipeiMetro", "newTaipeiMetro", "taoyuanMetro", "taichungMetro", "kaohsiungMetro", "operators",
@@ -378,6 +378,8 @@ final class RealRailwaysTests: XCTestCase {
                 "rovaniemiVR", "rovaniemiMap", "rovaniemiBuildings", "rovaniemiTerrain", "rovaniemiStreetLevels", "rovaniemiPopulation", "rovaniemiWeather", "rovaniemiPlaceNames",
                 // Decision 854 (FUKUOKA-OPEN): Fukuoka's.
                 "fukuokaSubway", "kyushuShinkansen", "relayKamome", "hohiLine", "nippoLine", "sanyoShinkansen", "kumamotoTram", "nagasakiTram", "kagoshimaTram", "kitakyushuMonorail", "fukuokaMap", "fukuokaBuildings", "fukuokaTerrain", "fukuokaStreetLevels", "fukuokaPopulation", "fukuokaWeather", "fukuokaAirport", "kyushuAirports", "fukuokaPlaceNames",
+                // Decision 1278 (KANSAI-OPEN): Kansai's.
+                "kansaiLines", "kansaiPlaceNames",
             ])
             XCTAssertEqual(Set(credits.map(\.id)).count, credits.count, "ids are unique")
             for credit in credits {

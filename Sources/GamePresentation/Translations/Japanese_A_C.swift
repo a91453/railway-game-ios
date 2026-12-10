@@ -253,6 +253,7 @@ Air routes	航空路線
 Air routes (daily)	航空路線（日次）
 Air routes ({0} flown)	航空路線（{0}路線運航中）
 Air routes for sale	購入できる航空路線
+Air routes now look at runway length, so a short island runway is no longer sold large jets, and planes no longer share a stand in 3D.	航路が滑走路の長さを考慮するようになり、短い滑走路の離島空港に大型機が売られなくなりました。3Dの駐機場でも同じスポットに飛行機が重ならなくなりました。
 Aircraft	機材
 Aircraft ({0})	機材（{0}）
 Aircraft running costs	航空機運航費

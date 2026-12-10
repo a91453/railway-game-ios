@@ -703,7 +703,7 @@ final class AirRoutesTests: XCTestCase {
 
         let japan = { try XCTUnwrap(launcher.overseasMapRows(in: .traditionalChinese).first { $0.city == .fukuoka }) }
         XCTAssertEqual(try japan(), OverseasMapRow(
-            city: .fukuoka, closed: "日本的地圖還沒下載。點這裡開始下載。", waitsForDownload: true, asksForDownload: true
+            city: .fukuoka, closed: "日本・九州的地圖還沒下載。點這裡開始下載。", waitsForDownload: true, asksForDownload: true
         ))
         let hongKong = try XCTUnwrap(launcher.overseasMapRows(in: .traditionalChinese).first { $0.city == .hongKong })
         XCTAssertEqual(hongKong, OverseasMapRow(city: .hongKong, closed: nil), "a map that is here is as ever")
@@ -711,18 +711,18 @@ final class AirRoutesTests: XCTestCase {
 
         XCTAssertTrue(launcher.askForMapPack(of: .fukuoka))
         XCTAssertEqual(asked.cities, [.fukuoka])
-        XCTAssertEqual(try japan(), OverseasMapRow(city: .fukuoka, closed: "日本的地圖下載中，下載完就可以玩。", waitsForDownload: true))
+        XCTAssertEqual(try japan(), OverseasMapRow(city: .fukuoka, closed: "日本・九州的地圖下載中，下載完就可以玩。", waitsForDownload: true))
         MapPackDownloads.noteProgress(.fukuoka, 0.425)
-        XCTAssertEqual(try japan().closed, "日本的地圖下載中（42%），下載完就可以玩。")
+        XCTAssertEqual(try japan().closed, "日本・九州的地圖下載中（42%），下載完就可以玩。")
         XCTAssertFalse(launcher.askForMapPack(of: .fukuoka), "not asked for twice")
         XCTAssertFalse(launcher.startOverseasMap(.fukuoka))
-        XCTAssertEqual(launcher.message?.text, "日本的地圖下載中（42%），下載完就可以玩。")
+        XCTAssertEqual(launcher.message?.text, "日本・九州的地圖下載中（42%），下載完就可以玩。")
         XCTAssertEqual(asked.cities, [.fukuoka])
 
         // No network: the row says so, and a tap tries again at once.
         MapPackDownloads.note(.fukuoka, .failed("offline"))
         XCTAssertEqual(try japan(), OverseasMapRow(
-            city: .fukuoka, closed: "日本的地圖還沒下載。連上網路後會自動下載。", waitsForDownload: true, asksForDownload: true
+            city: .fukuoka, closed: "日本・九州的地圖還沒下載。連上網路後會自動下載。", waitsForDownload: true, asksForDownload: true
         ))
         XCTAssertTrue(launcher.askForMapPack(of: .fukuoka))
         XCTAssertEqual(asked.cities, [.fukuoka, .fukuoka])
@@ -744,7 +744,7 @@ final class AirRoutesTests: XCTestCase {
         XCTAssertFalse(launcher.startOverseasMap(.fukuoka))
         XCTAssertNil(launcher.session)
         XCTAssertEqual(asked.cities, [.fukuoka])
-        XCTAssertEqual(launcher.message?.text, "日本的地圖下載中，下載完就可以玩。")
+        XCTAssertEqual(launcher.message?.text, "日本・九州的地圖下載中，下載完就可以玩。")
         XCTAssertEqual(launcher.preferences.airRoutesOpened ?? [], [], "no map is taken as the first before it starts")
 
         MapPackDownloads.note(.fukuoka, .notAsked)
@@ -807,7 +807,7 @@ final class AirRoutesTests: XCTestCase {
         XCTAssertNil(later.session)
         XCTAssertEqual(asked.cities, [.fukuoka])
         XCTAssertEqual(later.message?.kind, .failure)
-        XCTAssertEqual(later.message?.text, "日本的地圖下載中，下載完就可以玩。")
+        XCTAssertEqual(later.message?.text, "日本・九州的地圖下載中，下載完就可以玩。")
         XCTAssertEqual(later.entries.filter { $0.kind == .autosave }.count, saves, "the save is kept")
 
         await later.reloadRealWorldData {
@@ -840,24 +840,24 @@ final class AirRoutesTests: XCTestCase {
         MapPackDownloads.noteProgress(.fukuoka, 1)
         await later.continueGame()?.value
         XCTAssertNil(later.session)
-        XCTAssertEqual(later.message?.text, "日本的地圖下載中（99%），下載完就可以玩。")
+        XCTAssertEqual(later.message?.text, "日本・九州的地圖下載中（99%），下載完就可以玩。")
 
         // The new version's download begins, and moves.
         MapPackDownloads.restartProgress(.fukuoka)
         later.refreshMapPackMessage()
-        XCTAssertEqual(later.message?.text, "日本的地圖下載中，下載完就可以玩。")
+        XCTAssertEqual(later.message?.text, "日本・九州的地圖下載中，下載完就可以玩。")
         MapPackDownloads.noteProgress(.fukuoka, 0.305)
         later.refreshMapPackMessage()
-        XCTAssertEqual(later.message, StatusMessage(kind: .failure, text: "日本的地圖下載中（30%），下載完就可以玩。"))
+        XCTAssertEqual(later.message, StatusMessage(kind: .failure, text: "日本・九州的地圖下載中（30%），下載完就可以玩。"))
 
         // It is taken, and read without the app being opened again.
         MapPackDownloads.note(.fukuoka, .downloaded)
         later.refreshMapPackMessage()
-        XCTAssertEqual(later.message?.text, "日本的地圖下載中，下載完就可以玩。", "not read yet")
+        XCTAssertEqual(later.message?.text, "日本・九州的地圖下載中，下載完就可以玩。", "not read yet")
         await later.reloadRealWorldData {
             RealWorldData.load(overseas: [.hongKong, .fukuoka], pack: HongKongRailwaysTests.pack, manifest: Self.manifest, file: RealWorldDataLoadTests.file)
         }.value
-        XCTAssertEqual(later.message, StatusMessage(kind: .success, text: "日本的地圖下載好了，現在可以玩。"))
+        XCTAssertEqual(later.message, StatusMessage(kind: .success, text: "日本・九州的地圖下載好了，現在可以玩。"))
         await later.continueGame()?.value
         XCTAssertNotNil(later.session, later.message?.text ?? "")
     }
@@ -870,17 +870,17 @@ final class AirRoutesTests: XCTestCase {
         _ = asked()
         let launcher = await launcher(in: directory, japan: false)
         XCTAssertFalse(launcher.startOverseasMap(.fukuoka))
-        XCTAssertEqual(launcher.message?.text, "日本的地圖下載中，下載完就可以玩。")
+        XCTAssertEqual(launcher.message?.text, "日本・九州的地圖下載中，下載完就可以玩。")
         launcher.message = StatusMessage(kind: .failure, text: "別的事")
         MapPackDownloads.noteProgress(.fukuoka, 0.5)
         launcher.refreshMapPackMessage()
         XCTAssertEqual(launcher.message?.text, "別的事")
-        launcher.message = StatusMessage(kind: .failure, text: "日本的地圖下載中，下載完就可以玩。")
+        launcher.message = StatusMessage(kind: .failure, text: "日本・九州的地圖下載中，下載完就可以玩。")
         launcher.refreshMapPackMessage()
-        XCTAssertEqual(launcher.message?.text, "日本的地圖下載中，下載完就可以玩。", "forgotten once another message stood")
+        XCTAssertEqual(launcher.message?.text, "日本・九州的地圖下載中，下載完就可以玩。", "forgotten once another message stood")
 
-        XCTAssertEqual(OverseasMap.fukuoka.downloadedText(in: .english), "The map of Japan has downloaded. You can play here now.")
-        XCTAssertEqual(OverseasMap.fukuoka.downloadedText(in: .japanese), "日本の地図のダウンロードが完了しました。ここで遊べます。")
+        XCTAssertEqual(OverseasMap.fukuoka.downloadedText(in: .english), "The map of Japan · Kyushu has downloaded. You can play here now.")
+        XCTAssertEqual(OverseasMap.fukuoka.downloadedText(in: .japanese), "日本・九州の地図のダウンロードが完了しました。ここで遊べます。")
     }
 
     // MARK: - Decision 1229: per-prefecture lookup and on-demand triggers

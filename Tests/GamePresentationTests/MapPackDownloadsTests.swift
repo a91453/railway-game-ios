@@ -520,7 +520,7 @@ final class MapPackDownloadsTests: XCTestCase {
         // A long error is cut, not carried whole.
         XCTAssertEqual(MapPackStatus.failed(String(repeating: "x", count: 800)).reportText.count, "not fetched: ".count + 600)
         // The open cities are what a report lists unasked.
-        XCTAssertEqual(MapPackDownloads.report(), "mappack-hongkong not fetched: no network; mappack-rovaniemi bundled; mappack-fukuoka bundled")
+        XCTAssertEqual(MapPackDownloads.report(), "mappack-hongkong not fetched: no network; mappack-rovaniemi bundled; mappack-fukuoka bundled; mappack-kansai bundled")
         MapPackDownloads.note(.fukuoka, .notAsked)
         XCTAssertEqual(MapPackDownloads.report(of: [.fukuoka]), "mappack-fukuoka not asked for yet")
 
@@ -708,17 +708,17 @@ final class MapPackDownloadsTests: XCTestCase {
         XCTAssertEqual(MapPackStatus.downloading.text(in: .japanese, carried: false, percent: 42), "ダウンロード中 42%")
         XCTAssertEqual(MapPackStatus.downloaded.text(in: zh, carried: false, percent: 42), "已下載")
         XCTAssertEqual(
-            OverseasMap.fukuoka.notDownloadedText(.notAsked, in: zh, megabytes: 153), "日本的地圖還沒下載（約 153 MB）。點這裡開始下載。"
+            OverseasMap.fukuoka.notDownloadedText(.notAsked, in: zh, megabytes: 153), "日本・九州的地圖還沒下載（約 153 MB）。點這裡開始下載。"
         )
         XCTAssertEqual(
             OverseasMap.fukuoka.notDownloadedText(.notAsked, in: .english, megabytes: 153),
-            "The map of Japan is not on this device yet (about 153 MB). Tap here to download it."
+            "The map of Japan · Kyushu is not on this device yet (about 153 MB). Tap here to download it."
         )
-        XCTAssertEqual(OverseasMap.fukuoka.notDownloadedText(.notAsked, in: zh), "日本的地圖還沒下載。點這裡開始下載。")
+        XCTAssertEqual(OverseasMap.fukuoka.notDownloadedText(.notAsked, in: zh), "日本・九州的地圖還沒下載。點這裡開始下載。")
         XCTAssertEqual(
-            OverseasMap.fukuoka.notDownloadedText(.downloading, in: zh, percent: 7), "日本的地圖下載中（7%），下載完就可以玩。"
+            OverseasMap.fukuoka.notDownloadedText(.downloading, in: zh, percent: 7), "日本・九州的地圖下載中（7%），下載完就可以玩。"
         )
-        XCTAssertEqual(OverseasMap.fukuoka.notDownloadedText(.earlier, in: zh, percent: 7), "日本的地圖下載中，下載完就可以玩。")
+        XCTAssertEqual(OverseasMap.fukuoka.notDownloadedText(.earlier, in: zh, percent: 7), "日本・九州的地圖下載中，下載完就可以玩。")
         for language in [DisplayLanguage.japanese] {
             XCTAssertFalse(OverseasMap.fukuoka.notDownloadedText(.notAsked, in: language, megabytes: 153).contains("Tap here"))
             XCTAssertFalse(OverseasMap.fukuoka.notDownloadedText(.downloading, in: language, percent: 7).contains("downloading"))

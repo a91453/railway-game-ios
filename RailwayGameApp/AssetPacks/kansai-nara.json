@@ -1,0 +1,10 @@
+{
+  "assetPackID": "mappack-kansai-nara",
+  "downloadPolicy": {
+    "onDemand": {}
+  },
+  "fileSelectors": [
+    { "directory": "MapPacks/kansai-nara" }
+  ],
+  "platforms": ["iOS"]
+}
