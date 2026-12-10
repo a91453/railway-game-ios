@@ -748,7 +748,7 @@ Kagoshima's Kamō Hachiman Shrine now has the giant camphor tree Kamō no Ōkusu
 Kansai	関西
 Kansai Airports: traffic report	関西エアポート：利用状況
 Kansai International Airport	関西国際空港
-Kansai International and Osaka Itami airports are now open on the Kansai map for air routes between Kansai and Taiwan.	関西マップに関西国際空港と大阪伊丹空港を追加し、関西と台湾を結ぶ航空路線を開設できるようになりました。
+Kansai International and Osaka Itami airports are now open on the Kansai map: fly between Kansai and Taiwan via KIX, or to Kyushu via Itami.	関西マップに関西国際空港と大阪伊丹空港を追加しました。関西国際空港からは台湾路線、伊丹空港からは九州への国内線を開設できます。
 Kansai International, Osaka International (Itami) and Kobe Airports	関西国際空港、大阪国際空港（伊丹）、神戸空港
 Kansai has its own scenic spots for the 3D tour and its own exploration missions in the station stamp passport.	京阪神に3D巡りの名所と、駅スタンプ帳の沿線探索ミッションを追加しました。
 Kansai has its own trains, six landmarks such as Osaka Castle and Kiyomizu-dera, and cab announcements for all 99 stations in Japanese and English.	京阪神には専用の車両と、大阪城や清水寺など6つのランドマークがあり、全99駅で日英の車内放送が流れます。

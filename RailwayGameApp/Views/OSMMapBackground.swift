@@ -184,12 +184,23 @@ final class FollowingMapLibreView: MLNMapView {
         logoView.isHidden = true
         attributionButtonPosition = .bottomRight
         attributionButtonMargins = CGPoint(x: HUDMargins.edge, y: 6)
+        // MapLibre's built-in `showAttribution:` parses tile HTML via
+        // `NSHTMLReader` -> `WebKitLegacy` -> `JavaScriptCore`, whose bmalloc
+        // heap reservation can abort (`EXC_BREAKPOINT`) after leaving 3D under
+        // high memory pressure (DEBUG-167). Route `(i)` directly to the game's
+        // native data sources sheet instead.
+        attributionButton.removeTarget(nil, action: nil, for: .allEvents)
+        attributionButton.addTarget(self, action: #selector(openDataSources), for: .touchUpInside)
         // The game's camera places the map, not the safe area.
         automaticallyAdjustsContentInset = false
         contentInset = .zero
         let observer = StyleObserver { [weak self] in self?.styleDidLoad() }
         self.observer = observer
         delegate = observer
+    }
+
+    @objc private func openDataSources() {
+        credit.onTap?()
     }
 
     @available(*, unavailable)
