@@ -226,6 +226,71 @@ public struct Map3DRain: Hashable, Sendable {
     /// flash, as on the 2D map.
     public static let flashOpacity = 0.35
 
+    // MARK: - Decision 1285: no rain under a roof
+
+    /// Decision 1285: how strong the wind is on the day, for the trees'
+    /// sway (``Map3DFoliage``): 1 on a clear day, a little more under
+    /// rain, more in a thunderstorm, most in a typhoon, as its rain blows
+    /// across (``slant``).
+    public var wind: Float {
+        switch weather.sky {
+        case .clear: 1
+        case .rain: 1.25
+        case .thunderstorm: 1.6
+        case .typhoon: 2.5
+        }
+    }
+
+    /// Decision 1285: the streaks are a curtain over the screen, but each
+    /// is taken to fall at a place of its own in the scene, between
+    /// ``nearestReach`` and ``farthestReach`` metres from the eye along
+    /// the line of sight through its head (``reach(x:y:)``). The shader
+    /// (`map3dRainVertex`) leaves a streak out when that place is under a
+    /// roof (the shelter map, ``Map3DShelter``) and tests it against the
+    /// scene's depth there, so no rain falls under a platform's canopy or
+    /// a viaduct, and none is drawn over a wall nearer than it. From high
+    /// over the map every place is in the open air, and the rain is as it
+    /// was.
+    public static let nearestReach: Float = 1.5
+    public static let farthestReach: Float = 12
+    /// The two numbers a streak's start is hashed with for its reach.
+    public static let reachHash: (x: Float, y: Float) = (7.31, 3.17)
+
+    /// How far from the eye the streak whose seed starts at (`x`, `y`)
+    /// falls, in metres, worked out in `Float` as the shader does: spread
+    /// evenly by ratio between the nearest and the farthest.
+    public static func reach(x: Float, y: Float) -> Float {
+        let hashed = x * reachHash.x + y * reachHash.y
+        let share = hashed - hashed.rounded(.down)
+        return nearestReach * powf(farthestReach / nearestReach, share)
+    }
+
+    /// Decision 1285: the camera's rows `map3dRainVertex` reads beside the
+    /// rain's own (`Map3DRainCamera`), 16 floats: the way it looks, its
+    /// right and its up, one metre long each, then half the view's width
+    /// and height at one metre and how far the picture is moved aside
+    /// (``Map3DCamera/framingShift``); ``Map3DSky/floats(camera:seconds:)``'s
+    /// first four rows, so the rain's places and the sky's agree.
+    public static func cameraRows(_ camera: Map3DCamera) -> [Float] {
+        let view = camera.view.columns
+        let tall = tanf(camera.fieldOfViewTall / 2), wide = tall * camera.viewport.width / max(camera.viewport.height, 1)
+        return [-view[2], -view[6], -view[10], 0, view[0], view[4], view[8], 0, view[1], view[5], view[9], 0, wide, tall,
+                Float(camera.framingShift.x), Float(camera.framingShift.y)]
+    }
+
+    /// Where in the scene the streak that starts at (`x`, `y`) of its
+    /// seed falls when its head is at (`headX`, `headY`) points on a
+    /// `width` by `height` screen, as the shader works it out from
+    /// ``cameraRows(_:)`` and the `eye`.
+    static func place(headX: Float, headY: Float, width: Float, height: Float, seedX: Float, seedY: Float,
+                      cameraRows rows: [Float], eye: Map3DPoint) -> Map3DPoint {
+        let screenX = headX / width * 2 - 1 - rows[14], screenY = 1 - headY / height * 2 - rows[15]
+        let way = Map3DPoint(rows[0] + rows[4] * screenX * rows[12] + rows[8] * screenY * rows[13],
+                             rows[1] + rows[5] * screenX * rows[12] + rows[9] * screenY * rows[13],
+                             rows[2] + rows[6] * screenX * rows[12] + rows[10] * screenY * rows[13])
+        return eye + (way.normalized ?? .up) * reach(x: seedX, y: seedY)
+    }
+
     private static let salt: Int32 = 320
     private static let snowSalt: Int32 = 833
 

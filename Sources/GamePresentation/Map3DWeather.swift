@@ -130,3 +130,83 @@ public struct Map3DWeather: Hashable, Sendable {
         }
     }
 }
+
+// MARK: - Decision 1285: the ground wet, and fresh snow on it
+
+extension Map3DWeather {
+    /// Decision 1285: what the weather has left on the 3D map's surfaces:
+    /// how wet they are under rain, and how much fresh snow lies on them on
+    /// a map under snow. The light turns with the weather in two seconds
+    /// (``changeSeconds``); the ground does not: it wets as the rain goes on
+    /// and dries after it, and snow settles and melts, each at its own
+    /// steady pace (``advanced(toward:seconds:gameSeconds:)``). Only
+    /// drawing: what day it rains is GameCore's (``MapWeather``).
+    public struct Surface: Hashable, Sendable {
+        /// 0 dry to 1 wet through.
+        public var wetness: Float
+        /// 0 none to 1 the fresh snow settled.
+        public var snowCover: Float
+
+        public init(wetness: Float, snowCover: Float) {
+            self.wetness = min(max(wetness, 0), 1)
+            self.snowCover = min(max(snowCover, 0), 1)
+        }
+
+        /// A clear day's, once dried.
+        public static let dry = Surface(wetness: 0, snowCover: 0)
+
+        /// What `rain` brings the ground to if it goes on: wet through
+        /// under rain, a thunderstorm and a typhoon alike; under falling
+        /// snow (a map under snow, ``Map3DRain/snow``) covered and not
+        /// wet; dry on a clear day.
+        public static func settled(under rain: Map3DRain) -> Surface {
+            guard rain.amount > 0 else { return .dry }
+            return rain.snow ? Surface(wetness: 0, snowCover: 1) : Surface(wetness: 1, snowCover: 0)
+        }
+
+        /// How long the ground takes to wet through, to dry, for the snow
+        /// to settle and to melt, in seconds on the screen; and the same
+        /// in seconds of the game's clock, whichever comes first, so the
+        /// change is seen at 1× and is not still going hours of game time
+        /// later at 600×: a rain that ends at midnight has dried by 01:30,
+        /// before any sunrise.
+        public static let wettingSeconds = 40.0
+        public static let dryingSeconds = 90.0
+        public static let settlingSeconds = 60.0
+        public static let meltingSeconds = 120.0
+        public static let wettingGameSeconds = 20.0 * 60
+        public static let dryingGameSeconds = 90.0 * 60
+        public static let settlingGameSeconds = 60.0 * 60
+        public static let meltingGameSeconds = 180.0 * 60
+        /// The longest a frame counts for, in seconds on the screen: the
+        /// map left and opened again does not jump.
+        public static let longestStep = 0.5
+
+        /// The surfaces `seconds` on the screen and `gameSeconds` of the
+        /// game's clock later, on their way to `goal`: each number moves
+        /// toward it in a straight line at its own pace and stops there.
+        public func advanced(toward goal: Surface, seconds: Double, gameSeconds: Double = 0) -> Surface {
+            let real = min(max(seconds, 0), Self.longestStep), game = max(gameSeconds, 0)
+            func moved(_ value: Float, to goal: Float, up: (real: Double, game: Double), down: (real: Double, game: Double)) -> Float {
+                let pace = goal > value ? up : down
+                let step = Float(max(real / pace.real, game / pace.game))
+                return goal > value ? min(goal, value + step) : max(goal, value - step)
+            }
+            return Surface(wetness: moved(wetness, to: goal.wetness, up: (Self.wettingSeconds, Self.wettingGameSeconds),
+                                          down: (Self.dryingSeconds, Self.dryingGameSeconds)),
+                           snowCover: moved(snowCover, to: goal.snowCover, up: (Self.settlingSeconds, Self.settlingGameSeconds),
+                                            down: (Self.meltingSeconds, Self.meltingGameSeconds)))
+        }
+
+        /// As the shaders show it: each number eased at both ends
+        /// (`x²(3 − 2x)`), so neither the first drops nor the last damp
+        /// patch come or go at a step.
+        public var shown: Surface {
+            func eased(_ x: Float) -> Float { x * x * (3 - 2 * x) }
+            return Surface(wetness: eased(wetness), snowCover: eased(snowCover))
+        }
+
+        /// Whether anything of it shows.
+        public var isDry: Bool { wetness <= 0 && snowCover <= 0 }
+    }
+}

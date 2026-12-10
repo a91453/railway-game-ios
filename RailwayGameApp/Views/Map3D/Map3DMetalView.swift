@@ -540,6 +540,14 @@ final class Map3DMetalView: MTKView {
     /// while there is none, so the shaders always have one.
     private var sunMap: MTLTexture?
     private var sunDrawn: Map3DSunShadow.Region?
+    /// Decision 1285: what the weather has left on the surfaces (how wet,
+    /// how much snow), which way the depth map above is drawn (from the
+    /// sun, or from straight above as the rain's shelter) and how far the
+    /// trees sway, moved on once a frame.
+    private var surfaceWeather = Map3DSurfaceWeather()
+    /// Decision 1285: this frame's rows for each model of a tree
+    /// (``Map3DFoliage/table(wind:seconds:season:region:snow:)``).
+    private var foliageRows: [Int: [Float]] = [:]
     private var sunDrawnAt: CFTimeInterval = 0
     private var sunSceneChanged = true
     private var noSunMap: MTLTexture?
@@ -978,13 +986,15 @@ final class Map3DMetalView: MTKView {
         }
         // PERF_3D_RAIN (2026-10-30): decision 320's rain streaks and the
         // storm's lightning, blended over everything as the ground shadows
-        // are, neither tested against the depth nor writing it.
+        // are, not writing the depth. Decision 1285: tested against it, each
+        // streak at a place of its own a few metres from the eye, so none
+        // shows over a wall nearer than it (the lightning is nearest of all).
         if let rainVertex = library.makeFunction(name: "map3dRainVertex"), let rainFragment = library.makeFunction(name: "map3dRainFragment") {
             descriptor.vertexFunction = rainVertex
             descriptor.fragmentFunction = rainFragment
             descriptor.vertexDescriptor = nil
             let rainDepth = MTLDepthStencilDescriptor()
-            rainDepth.depthCompareFunction = .always
+            rainDepth.depthCompareFunction = .greaterEqual
             rainDepth.isDepthWriteEnabled = false
             if let rainPipeline = try? device.makeRenderPipelineState(descriptor: descriptor),
                let depth = device.makeDepthStencilState(descriptor: rainDepth) {
@@ -1112,12 +1122,16 @@ final class Map3DMetalView: MTKView {
     /// scene changed), not sooner than the plan's interval after the last
     /// drawing unless the square itself changed. None at night, on
     /// Saving, or out past ``Map3DSunShadow/farthestCamera``.
+    /// Decision 1285: while the rain or the snow falls and until the
+    /// ground has dried, the map is drawn from straight above instead, by
+    /// night too, and is the rain's shelter (``Map3DShelter``).
     private func wantedSunRegion(at now: CFTimeInterval) -> (drawn: Map3DSunShadow.Region?, redraw: Map3DSunShadow.Region?) {
-        guard sunDrawing != nil, let plan = sunPlan, Map3DSunShadow.strength(shown) > 0, let device,
-              let wanted = Map3DSunShadow.region(camera: camera, sun: shown.sunDirection, size: plan.size)
+        let down = surfaceWeather.shelter.looksDown
+        guard sunDrawing != nil, let plan = sunPlan, down || Map3DSunShadow.strength(shown) > 0, let device,
+              let wanted = Map3DSunShadow.region(camera: camera, sun: down ? Map3DShelter.overhead : shown.sunDirection, size: plan.size)
         else { return (nil, nil) }
         if let drawn = sunDrawn {
-            if !sunSceneChanged, !drawn.isStale(for: wanted) { return (drawn, nil) }
+            if !sunSceneChanged, !drawn.isStale(for: wanted), Map3DShelter.looksDown(drawn) == down { return (drawn, nil) }
             if drawn.size == wanted.size, drawn.extent == wanted.extent, now - sunDrawnAt < plan.interval { return (drawn, nil) }
         }
         if sunMap?.width != plan.size {
@@ -1213,6 +1227,7 @@ final class Map3DMetalView: MTKView {
         }
         if let models {
             let leftOut = Map3DProp.modelsLeftOut(quality, in: models.pack)
+            let shelters = Map3DShelter.looksDown(region)
             var shadowRuns: [Map3DPropBatch.Run] = []
             var shadowSources: [MTLBuffer] = []
             for chunk in seen where chunk.detailed {
@@ -1227,6 +1242,9 @@ final class Map3DMetalView: MTKView {
                 // and -far LOD swaps, then merge into .propShadowBatch (1 DC/model).
                 for run in props.shapes where run.model < models.buffers.count && !leftOut.contains(run.model) && (fine || !sunCastingNone.contains(run.model))
                     && walkModels?.places(run.model) != true {
+                    // Decision 1285: a tree is no roof: under it the ground
+                    // is as wet as beside it.
+                    if shelters, Map3DFoliage.models[run.model] != nil { continue }
                     var drawnModel = run.model
                     if let propLOD {
                         guard let lod = propLOD.drawn(model: run.model, chunkDistance: chunkDistance) else { continue }
@@ -1967,6 +1985,15 @@ final class Map3DMetalView: MTKView {
         var waited = 0.0
         shown = lighting
         shown.weather = weatherChange?.weather(at: start) ?? .clear
+        // Decision 1285: the ground wets and dries, the snow settles and
+        // melts, the depth map changes hands and the trees' sway eases, by
+        // the frame's clock and the game's (still while it is paused).
+        let stillTrees = reduceMotion || UIAccessibility.isReduceMotionEnabled
+        surfaceWeather.advance(to: start, rain: rain, gameSecond: signalClock?.second, paused: signalClock?.paused ?? framePacingPaused,
+                               reduceMotion: stillTrees, drawnLooksDown: sunDrawn.map { Map3DShelter.looksDown($0) })
+        foliageRows = Map3DFoliage.table(wind: surfaceWeather.wind.shown * rain.wind, seconds: start,
+                                         season: Map3DSeason(gameSecond: signalClock?.second ?? 0),
+                                         region: signalClock?.region ?? .taiwan, snow: rain.snow)
         let sky = shown.background
         clearColor = MTLClearColor(red: Double(sky.x), green: Double(sky.y), blue: Double(sky.z), alpha: 1)
         // Decision 333: the trains first, so the camera following one
@@ -2586,6 +2613,8 @@ final class Map3DMetalView: MTKView {
             // the fragment stage's uniforms stay the frame's.
             let clearsTrees = Map3DFollow.clearsNearTrees(from: following?.view)
             var treesTall: Float?
+            // Decision 1285: and its sway and season, the same way.
+            var treesRow: [Float]?
             func bindVertexUniforms(_ values: [Float]) {
                 values.withUnsafeBytes { bytes in
                     guard let base = bytes.baseAddress else { return }
@@ -2595,9 +2624,11 @@ final class Map3DMetalView: MTKView {
             for draw in activePropBatch.batch.draws {
                 guard let vertices = models.buffers[draw.model] else { continue }
                 let tall = clearsTrees ? Map3DTrackClearance.vegetationModelHeights[draw.model] : nil
-                if tall != treesTall {
-                    bindVertexUniforms(tall.map { Self.nearTreeUniforms(uniforms, height: $0) } ?? uniforms)
+                let row = foliageRows[draw.model]
+                if tall != treesTall || row != treesRow {
+                    bindVertexUniforms(Map3DFoliage.uniforms(uniforms, nearTree: tall.map { Map3DCamera.nearTreeRow(height: $0) }, foliage: row))
                     treesTall = tall
+                    treesRow = row
                 }
                 encoder.setCullMode(closedCCWModels.contains(draw.model) ? .back : .none)
                 encoder.setVertexBuffer(vertices, offset: 0, index: 0)
@@ -2608,7 +2639,7 @@ final class Map3DMetalView: MTKView {
                 triangles += models.pack.models[draw.model].triangleCount * draw.count
                 glowRun(activePropBatch.buffer, offset: draw.first * Self.instanceStride, model: draw.model, count: draw.count)
             }
-            if treesTall != nil { bindVertexUniforms(uniforms) }
+            if treesTall != nil { bindVertexUniforms(uniforms) } else if treesRow != nil { bindVertexUniforms(uniforms) }
             encoder.setCullMode(.none)
         }
         // Decision 352 + Decision 1212: merge visible detailed chunks' signs
@@ -2832,6 +2863,17 @@ final class Map3DMetalView: MTKView {
                 encoder.setRenderPipelineState(rainPipeline.pipeline)
                 encoder.setDepthStencilState(rainPipeline.depth)
                 encoder.setVertexBuffer(rainBuffer, offset: 0, index: 2)
+                // Decision 1285: the frame's uniforms, the camera's rows and
+                // the shelter map, for where each streak falls in the scene.
+                uniforms.withUnsafeBytes { bytes in
+                    guard let base = bytes.baseAddress else { return }
+                    encoder.setVertexBytes(base, length: bytes.count, index: 1)
+                }
+                Map3DRain.cameraRows(camera).withUnsafeBytes { bytes in
+                    guard let base = bytes.baseAddress else { return }
+                    encoder.setVertexBytes(base, length: bytes.count, index: 4)
+                }
+                encoder.setVertexTexture(sunRegion.drawn == nil ? noSunMap : sunMap, index: 1)
                 rain.uniforms(seconds: start, width: Double(bounds.width), height: Double(bounds.height), night: shown.night, flash: flash,
                               count: rainSeeds.count).withUnsafeBytes { bytes in
                     guard let base = bytes.baseAddress else { return }
@@ -2961,7 +3003,10 @@ final class Map3DMetalView: MTKView {
 
     /// Decision 1233: the last three rows are where the positions are
     /// counted from, where that is on the ground's patterns, and the near
-    /// trees' row, which only a draw of trees sets (``nearTreeUniforms(_:height:)``).
+    /// trees' row, which only a draw of trees sets (``Map3DFoliage/uniforms(_:nearTree:foliage:)``).
+    /// Decision 1285: after the sun's rows (their strength by how much of
+    /// the sun's shadows show, ``Map3DShelter``), the surfaces' row and the
+    /// two a draw of trees fills (``Map3DSurfaceWeather/rows(mapDrawn:)``).
     private func uniformValues(_ relative: Map3DCamera.Relative, seconds: Double, sun: Map3DSunShadow.Region?) -> [Float] {
         func padded(_ light: SIMD3<Float>) -> [Float] { [light.x, light.y, light.z, 0] }
         let eye = camera.eye
@@ -2976,23 +3021,18 @@ final class Map3DMetalView: MTKView {
             + padded(shown.fogColour)
             + [eye.x, eye.y, eye.z, 1]
             + [camera.distance * 1.6 * fog.near, far * 0.9 * fog.far, Map3DGrade.hazeDensity, Map3DGrade.hazeHeight]
-            + [Map3DSunShadow.blobStrength(shown, drawn: sun != nil), shown.lights, glowsNow ? Map3DGlow.windowGlow : 0, 0]
+            + [surfaceWeather.shelter.blobStrength(alone: Map3DSunShadow.blobStrength(shown, drawn: false),
+                                                   withSun: Map3DSunShadow.blobStrength(shown, drawn: sun != nil)),
+               shown.lights, glowsNow ? Map3DGlow.windowGlow : 0, 0]
             + Map3DLighting.nightWindowRows
             + Map3DReflection.rows(sky: Map3DSky(shown), sunLight: shown.sunLight, quality: quality, seconds: seconds, reduceMotion: reduceMotion,
                                      trains: trainMaterials)
-            + Map3DSunShadow.rows(sun, lighting: shown, taps: sunPlan?.taps ?? Map3DSunShadow.taps)
+            + surfaceWeather.shelter.sunRows(Map3DSunShadow.rows(sun, lighting: shown, taps: sunPlan?.taps ?? Map3DSunShadow.taps))
+            + surfaceWeather.rows(mapDrawn: sun != nil)
             + Map3DNightGlow.grade(for: shown).floats
             + [relative.origin.x, relative.origin.y, relative.origin.z, 0]
             + [relative.wrapped.x, relative.wrapped.z, 0, 0]
             + Map3DCamera.nearTreeRow(height: nil)
-    }
-
-    /// Decision 1233 (nearTreeClearance): `uniforms` for a draw of trees
-    /// `height` metres tall as modelled: its last row the near trees'.
-    private static func nearTreeUniforms(_ uniforms: [Float], height: Float) -> [Float] {
-        var cleared = uniforms
-        cleared.replaceSubrange(cleared.count - 4..<cleared.count, with: Map3DCamera.nearTreeRow(height: height))
-        return cleared
     }
 
     /// Decision 485: watches the main run loop while the view is in a
