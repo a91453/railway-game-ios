@@ -273,7 +273,10 @@ public enum ShinkansenThroughRuns {
 
         // The Kyushu Shinkansen's depots nearest Kagoshima-Chuo first
         // (Sendai, decision 1082), then Kagoshima-Chuo's own platforms.
-        let depots = kyushuLine.depots
+        // Decision 1279: not the Hakata General Depot, which stables the
+        // Sanyo Shinkansen's Hakata sets and the line's own there.
+        let hakataDepots = Set(RealLineLaying.depotsStabling("博多", of: kyushuLineID, in: world))
+        let depots = kyushuLine.depots.filter { !hakataDepots.contains($0) }
             .compactMap { id -> (id: StationID, dist: Double)? in
                 guard let depot = world.station(id: id) else { return nil }
                 return (id, (WorldVector(depot.location) - WorldVector(kagoshimaStation.location)).length)
