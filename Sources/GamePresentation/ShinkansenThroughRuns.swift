@@ -573,7 +573,7 @@ public enum ShinkansenThroughRuns {
             // to the main platforms.
             let main = kokuraPlatforms[1], loop = kokuraPlatforms[3]
             routes.append(LineRoutePreference(from: hakataIndex, to: kokuraIndex, platform: loop, alternates: [kokuraPlatforms[2], main]))
-        } else if let leaving = RealLineLaying.leavingWalk(from: joins.at, off: joins.line, to: kokura, leg: (hakataIndex, kokuraIndex), in: world) {
+        } else if let leaving = RealLineLaying.leavingWalk(from: joins.inbound ?? joins.at, off: joins.line, to: kokura, leg: (hakataIndex, kokuraIndex), in: world) {
             let kokuraThrough = kokuraPlatforms.count >= 4
                 ? (kokuraPlatforms.dropFirst(2).first(where: { $0 != leaving.platform }) ?? kokuraPlatforms[2])
                 : leaving.platform
