@@ -37,7 +37,15 @@ final class WorldBox {
     var cachedStationSceneXYZ: [Float]?
     var cachedSaveData: Data?
     var cachedCatalogQuotes: [String: CatalogLineQuote] = [:]
+    /// What each line the player paused ran before (decision 1253), kept
+    /// until it runs again. Decision 1283: written beside a save
+    /// (``rg_world_suspended_export``) and read back with it
+    /// (``rg_world_suspended_import``), so a reloaded line resumes as it ran.
     var suspendedLineSnapshots: [LineID: SuspendedLineSnapshot] = [:]
+    /// Decision 1283: the fingerprint of the save bytes this world was read
+    /// from (``saveFingerprint(_:)``), `nil` for a world made here; a
+    /// paused lines' file is read only beside the save it was written with.
+    var loadedSaveFingerprint: String?
 
     init(world: GameWorld) {
         self.world = world
@@ -47,6 +55,17 @@ final class WorldBox {
 
     func invalidateSaveCache() {
         cachedSaveData = nil
+    }
+
+    /// The world as a `SavedGame` JSON, encoded once until the world
+    /// changes (``invalidateSaveCache()``): what ``rg_world_save`` copies
+    /// out and decision 1283's paused lines' file names by its
+    /// fingerprint. `nil` when it cannot be encoded.
+    func saveData() -> Data? {
+        if let cachedSaveData { return cachedSaveData }
+        guard let encoded = try? JSONEncoder().encode(SavedGame(world: world)) else { return nil }
+        cachedSaveData = encoded
+        return encoded
     }
 
     func invalidateGeometryAndTelemetryCaches() {
@@ -105,7 +124,9 @@ public func worldLoad(
     do {
         let data = Data(bytes: json, count: Int(length))
         let saved = try JSONDecoder().decode(SavedGame.self, from: data)
-        return Unmanaged.passRetained(WorldBox(world: saved.world)).toOpaque()
+        let box = WorldBox(world: saved.world)
+        box.loadedSaveFingerprint = saveFingerprint(data)
+        return Unmanaged.passRetained(box).toOpaque()
     } catch let reason {
         _ = write("\(reason)", to: error, capacity: Int(errorCapacity))
         return nil

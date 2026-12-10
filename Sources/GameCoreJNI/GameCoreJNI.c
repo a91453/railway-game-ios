@@ -441,6 +441,97 @@ static jint line_set_headway(JNIEnv *env, jclass type, jlong world, jint line_in
     return rg_world_line_set_headway(world_of(world), line_index, headway_minutes);
 }
 
+// Decision 1283: the paused lines' file beside a save, and a followed
+// train's and the region's read-only state.
+static jbyteArray suspended_export(JNIEnv *env, jclass type, jlong world) {
+    (void)type;
+    int64_t needed = rg_world_suspended_export(world_of(world), NULL, 0);
+    if (needed <= 0) return NULL;
+    uint8_t *buf = malloc((size_t)needed);
+    if (buf == NULL) return NULL;
+    int64_t written = rg_world_suspended_export(world_of(world), buf, needed);
+    jbyteArray result = NULL;
+    if (written > 0 && written <= needed) {
+        result = (*env)->NewByteArray(env, (jsize)written);
+        if (result != NULL) {
+            (*env)->SetByteArrayRegion(env, result, 0, (jsize)written, (const jbyte *)buf);
+        }
+    }
+    free(buf);
+    return result;
+}
+
+static jint suspended_import(JNIEnv *env, jclass type, jlong world, jbyteArray json) {
+    (void)type;
+    if (json == NULL) return RG_SUSPENDED_UNREADABLE;
+    jsize length = (*env)->GetArrayLength(env, json);
+    jbyte *bytes = (*env)->GetByteArrayElements(env, json, NULL);
+    if (bytes == NULL) return RG_SUSPENDED_UNREADABLE;
+    int32_t status = rg_world_suspended_import(world_of(world), (const uint8_t *)bytes, length);
+    (*env)->ReleaseByteArrayElements(env, json, bytes, JNI_ABORT);
+    return status;
+}
+
+static jint suspended_count(JNIEnv *env, jclass type, jlong world) {
+    (void)env; (void)type;
+    return rg_world_suspended_count(world_of(world));
+}
+
+static jboolean line_suspended(JNIEnv *env, jclass type, jlong world, jint line_index) {
+    (void)env; (void)type;
+    return rg_world_line_suspended(world_of(world), line_index) != 0;
+}
+
+static jint train_follow(JNIEnv *env, jclass type, jlong world, jlong train_id, jdoubleArray out) {
+    (void)type;
+    if (out == NULL || (*env)->GetArrayLength(env, out) < RG_TRAIN_FOLLOW_STRIDE) return 0;
+    double raw[RG_TRAIN_FOLLOW_STRIDE] = {0};
+    int32_t n = rg_world_train_follow(world_of(world), train_id, raw, RG_TRAIN_FOLLOW_STRIDE);
+    if (n > 0) (*env)->SetDoubleArrayRegion(env, out, 0, (jsize)n, raw);
+    return n;
+}
+
+static jbyteArray region(JNIEnv *env, jclass type, jlong world, jlongArray out) {
+    (void)type;
+    if (out == NULL || (*env)->GetArrayLength(env, out) < RG_REGION_INFO_STRIDE) return NULL;
+    int64_t raw[RG_REGION_INFO_STRIDE] = {0};
+    char id[64] = "";
+    int32_t n = rg_world_region(world_of(world), raw, RG_REGION_INFO_STRIDE, id, sizeof id);
+    if (n <= 0) return NULL;
+    jlong vals[RG_REGION_INFO_STRIDE];
+    for (int32_t i = 0; i < n; i++) vals[i] = (jlong)raw[i];
+    (*env)->SetLongArrayRegion(env, out, 0, (jsize)n, vals);
+    jsize len = 0;
+    while (id[len] != 0) len++;
+    jbyteArray result = (*env)->NewByteArray(env, len);
+    if (result != NULL && len > 0) (*env)->SetByteArrayRegion(env, result, 0, len, (const jbyte *)id);
+    return result;
+}
+
+// The portal's id and the region it leads to, as "id\0region".
+static jbyteArray region_portal(JNIEnv *env, jclass type, jlong world, jint index, jdoubleArray out) {
+    (void)type;
+    if (out == NULL || (*env)->GetArrayLength(env, out) < RG_REGION_PORTAL_STRIDE) return NULL;
+    double raw[RG_REGION_PORTAL_STRIDE] = {0};
+    char id[128] = "";
+    char to[64] = "";
+    int32_t n = rg_world_region_portal(world_of(world), index, raw, RG_REGION_PORTAL_STRIDE, id, sizeof id, to, sizeof to);
+    if (n <= 0) return NULL;
+    (*env)->SetDoubleArrayRegion(env, out, 0, (jsize)n, raw);
+    jsize ilen = 0;
+    while (id[ilen] != 0) ilen++;
+    jsize tlen = 0;
+    while (to[tlen] != 0) tlen++;
+    jbyte packed[sizeof id + sizeof to];
+    jsize pos = 0;
+    for (jsize i = 0; i < ilen; i++) packed[pos++] = (jbyte)id[i];
+    packed[pos++] = 0;
+    for (jsize i = 0; i < tlen; i++) packed[pos++] = (jbyte)to[i];
+    jbyteArray result = (*env)->NewByteArray(env, pos);
+    if (result != NULL) (*env)->SetByteArrayRegion(env, result, 0, pos, packed);
+    return result;
+}
+
 static const JNINativeMethod methods[] = {
     {"load", "([B)J", (void *)load},
     {"free", "(J)V", (void *)release},
@@ -475,6 +566,13 @@ static const JNINativeMethod methods[] = {
     {"lineAddTrain", "(JI)[J", (void *)line_add_train},
     {"lineRemoveTrain", "(JI)[J", (void *)line_remove_train},
     {"lineSetHeadway", "(JII)I", (void *)line_set_headway},
+    {"suspendedExport", "(J)[B", (void *)suspended_export},
+    {"suspendedImport", "(J[B)I", (void *)suspended_import},
+    {"suspendedCount", "(J)I", (void *)suspended_count},
+    {"lineSuspended", "(JI)Z", (void *)line_suspended},
+    {"trainFollow", "(JJ[D)I", (void *)train_follow},
+    {"region", "(J[J)[B", (void *)region},
+    {"regionPortal", "(JI[D)[B", (void *)region_portal},
 };
 
 JNIEXPORT jint JNI_OnLoad(JavaVM *vm, void *reserved) {
