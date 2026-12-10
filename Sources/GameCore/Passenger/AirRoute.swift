@@ -114,6 +114,23 @@ public enum AircraftSize: String, CaseIterable, Hashable, Codable, Sendable {
         }
     }
 
+    /// The shortest runway it lands on and takes off from, metres
+    /// (decision 1277): the 3D map's figures for the type it is drawn as
+    /// (``Map3DAircraft``, decision 702), so a route's aircraft is never
+    /// drawn smaller than the one bought. A nineteen-seater any strip;
+    /// a seventy-seat turboprop 1,200 m, which Lanyu's 1,123 m and Green
+    /// Island's 992 m are not (only nineteen-seaters fly there); a
+    /// narrow-body jet 1,800 m; a wide-body jet 2,500 m, which Taitung's
+    /// 2,439 m and Saga's 2,000 m are not.
+    public var minimumRunwayMetres: Int64 {
+        switch self {
+        case .commuter: 0
+        case .regional: 1_200
+        case .narrowBody: 1_800
+        case .wideBody: 2_500
+        }
+    }
+
     /// What each landing pays the airport, by the aircraft's weight.
     public var landingFee: Money {
         switch self {
@@ -382,6 +399,9 @@ extension GameWorld {
     ///   has not or the same, no length for a place outside the map, a
     ///   length not 1 to ``AirRoute/maximumMetres`` m, or more aircraft
     ///   than ``AirRoute/maximumAircraft``;
+    ///   ``GameError/runwayTooShort(airport:size:)`` when the airport's
+    ///   runway, or the far airport's, is shorter than `size` needs, naming
+    ///   the shorter (decision 1277);
     ///   ``GameError/airRouteAlreadyBought`` when the company has it (or,
     ///   between two airports of the map, the route the other way), or
     ///   ``AirRoute/maximumRoutes``.
@@ -392,8 +412,10 @@ extension GameWorld {
               let place = origin.destinations.first(where: { !$0.isRest && $0.name == destination })
         else { throw .invalidAirRoute }
         var length = metres
+        var ends = [origin]
         if let farAirport {
             guard farAirport != airport, let far = airports.first(where: { $0.id == farAirport }) else { throw .invalidAirRoute }
+            ends.append(far)
             if length == nil {
                 let units = FixedPoint.roundedSquareRoot(Self.squaredDistance(origin.point, far.point))
                 length = max(1, (units + WorldCoordinate.unitsPerMetre / 2) / WorldCoordinate.unitsPerMetre)
@@ -405,6 +427,7 @@ extension GameWorld {
         let needed = AirRoute.aircraftNeeded(departures: departures, metres: length, size: size,
                                              minutes: Int64(origin.lastHour - origin.firstHour) * 60)
         guard needed <= Int64(AirRoute.maximumAircraft) else { throw .invalidAirRoute }
+        if let short = Self.shortest(ends.filter { !$0.takes(size) }) { throw .runwayTooShort(airport: short.id, size: size) }
         if airRoutes.count >= AirRoute.maximumRoutes || airRoutes.contains(where: { bought in
             (bought.airport == airport && bought.destination == destination)
                 || (farAirport != nil && bought.airport == farAirport && bought.farAirport == airport)
@@ -456,12 +479,16 @@ extension GameWorld {
     /// bought new at ``AircraftSize/price``, the old one sold for nothing.
     ///
     /// - Throws: ``GameError/unknownAirRoute(_:)``;
+    ///   ``GameError/runwayTooShort(airport:size:)`` when the route's
+    ///   airport, or its far airport, has a runway shorter than `size`
+    ///   needs (decision 1277);
     ///   ``GameError/invalidAirRoute`` for more aircraft than
     ///   ``AirRoute/maximumAircraft``;
     ///   ``GameError/insufficientFunds(required:available:)``.
     public mutating func setAirRouteSize(_ id: AirRouteID, to size: AircraftSize) throws(GameError) {
         let index = try airRouteIndex(of: id)
         guard size != airRoutes[index].size else { return }
+        if let short = airRouteShortRunway(airRoutes[index], size: size) { throw .runwayTooShort(airport: short, size: size) }
         var route = airRoutes[index]
         route.size = size
         let needed = try aircraftNeeded(by: route)
@@ -497,6 +524,21 @@ extension GameWorld {
         return hours.enumerated().flatMap { hour, count in
             (0..<count).map { Int64(hour) * 60 + ($0 + 1) * 60 / (count + 1) }
         }
+    }
+
+    /// The airport of `route` whose runway is too short for aircraft of
+    /// `size` (decision 1277), the shorter when both are, its own when
+    /// they are as long; `nil` when both take it or the map no longer has
+    /// them.
+    public func airRouteShortRunway(_ route: AirRoute, size: AircraftSize) -> Int? {
+        let ends = ([route.airport] + (route.farAirport.map { [$0] } ?? [])).compactMap { id in airports.first { $0.id == id } }
+        return Self.shortest(ends.filter { !$0.takes(size) })?.id
+    }
+
+    /// The first of `airports` with the shortest runway (one too short
+    /// always has a length).
+    private static func shortest(_ airports: [Airport]) -> Airport? {
+        airports.min { ($0.longestRunwayMetres ?? .max) < ($1.longestRunwayMetres ?? .max) }
     }
 
     // MARK: - Internals

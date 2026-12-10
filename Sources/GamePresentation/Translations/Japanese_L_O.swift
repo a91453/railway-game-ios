@@ -44,6 +44,7 @@ Large expense: uses {0}% of your cash.	高額支出：現在の資金の{0}%を�
 Large metro	大型地下鉄
 Large saves stall far less at 6000× when selecting stations or lines, and 3D draws far-off streets more lightly for smoother, steadier rides.	100駅を超える大きなセーブでも6000×で駅や路線を選んだときの引っかかりを大幅に減らし、3Dの遠景も軽く描いてより安定しました。
 Large-map simulation speeds up by up to a third at peak rush hour with identical timetables, routes and saves.	大規模マップのピーク時間帯のシミュレーション処理が最大約3分の1高速化されました（ダイヤ・運行ルート・セーブデータは完全一致）。
+Larger aircraft need a longer runway than this route's airports have.	これより大きい機体には、この路線の空港よりも長い滑走路が必要です。
 Largest first	多い順
 Last	前期
 Last 30 days	過去30日

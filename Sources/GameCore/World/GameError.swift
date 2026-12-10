@@ -443,6 +443,9 @@ public enum GameError: Error, Hashable, Sendable {
     /// The company already has the air route, or as many as
     /// ``AirRoute/maximumRoutes`` (decision 758).
     case airRouteAlreadyBought
+    /// Airport `airport`'s longest runway is shorter than aircraft of
+    /// `size` need (``AircraftSize/minimumRunwayMetres``, decision 1277).
+    case runwayTooShort(airport: Int, size: AircraftSize)
     /// A player melody's notes break ``PlayerMelody/isValid(_:)``
     /// (decision 883).
     case invalidMelody

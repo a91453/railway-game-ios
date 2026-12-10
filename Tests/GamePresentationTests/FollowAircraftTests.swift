@@ -295,30 +295,38 @@ final class FollowAircraftTests: XCTestCase {
         XCTAssertEqual(field.links.count, 3)
         XCTAssertEqual(Set(field.rotation), [0, 1, 2])
         let traffic = traffic(landings: 1, takeOffs: 1)
+        // Decision 1277: each hour of three gives out one of the three
+        // stands, to its landing and its take-off in turn; the hour's
+        // other flight is seen on the runway only.
+        var reached: Set<Bool> = []
         for northEast in [true, false] {
-            for flight in Map3DAircraft.Laid.flights(of: field, day: 0, hour: 10, traffic: traffic) {
-                XCTAssertEqual(flight.kind, .commuter19, "a seventy-seater needs 1,200 m")
-                XCTAssertNotNil(flight.stand, flight.landing ? "a landing" : "a take-off")
-                var phases: [Map3DAircraft.Phase] = [], last: Map3DAircraft.Drawn?
-                for second in stride(from: flight.time - 4_000, through: flight.time + 4_000, by: 1) {
-                    guard let pose = Map3DAircraft.Laid.pose(of: flight, on: field, second: second, northEast: northEast) else {
-                        last = nil
-                        continue
+            for hour in 9..<13 {
+                for flight in Map3DAircraft.Laid.flights(of: field, day: 0, hour: hour, traffic: traffic) {
+                    XCTAssertEqual(flight.kind, .commuter19, "a seventy-seater needs 1,200 m")
+                    guard flight.stand != nil else { continue }
+                    reached.insert(flight.landing)
+                    var phases: [Map3DAircraft.Phase] = [], last: Map3DAircraft.Drawn?
+                    for second in stride(from: flight.time - 4_000, through: flight.time + 4_000, by: 1) {
+                        guard let pose = Map3DAircraft.Laid.pose(of: flight, on: field, second: second, northEast: northEast) else {
+                            last = nil
+                            continue
+                        }
+                        if phases.last != pose.phase, let phase = pose.phase { phases.append(phase) }
+                        if pose.height == 0 {
+                            XCTAssertTrue((-5...1_005).contains(pose.ground.x), "on the field at \(second): \(pose.ground.x)")
+                            XCTAssertTrue((-15...100).contains(pose.ground.z), "at \(second): \(pose.ground.z)")
+                        }
+                        if let last, last.height == 0, pose.height == 0, abs(second - flight.time) > 45 {
+                            XCTAssertLessThan((pose.ground - last.ground).length, 10, "at \(second)")
+                        }
+                        last = pose
                     }
-                    if phases.last != pose.phase, let phase = pose.phase { phases.append(phase) }
-                    if pose.height == 0 {
-                        XCTAssertTrue((-5...1_005).contains(pose.ground.x), "on the field at \(second): \(pose.ground.x)")
-                        XCTAssertTrue((-15...100).contains(pose.ground.z), "at \(second): \(pose.ground.z)")
-                    }
-                    if let last, last.height == 0, pose.height == 0, abs(second - flight.time) > 45 {
-                        XCTAssertLessThan((pose.ground - last.ground).length, 10, "at \(second)")
-                    }
-                    last = pose
+                    XCTAssertEqual(phases, flight.landing ? [.approach, .landingRoll, .taxiIn, .parked]
+                                   : [.parked, .pushBack, .taxiOut, .lineUp, .takeOffRoll, .climb], "\(northEast)")
                 }
-                XCTAssertEqual(phases, flight.landing ? [.approach, .landingRoll, .taxiIn, .parked]
-                               : [.parked, .pushBack, .taxiOut, .lineUp, .takeOffRoll, .climb], "\(northEast)")
             }
         }
+        XCTAssertEqual(reached, [true, false], "landings and take-offs both reach the stands")
         // A field with taxiways keeps its own: nothing is added.
         var mapped = self.field()
         let links = mapped.links.count

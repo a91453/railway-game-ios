@@ -695,8 +695,9 @@ public enum Map3DAircraft {
         /// of day `day`, `traffic` saying how many: spread evenly over the
         /// hour, the take-offs between the landings and never within 75
         /// seconds of one on the same runway. Each takes the next stand of
-        /// the field's rotation, so none is given twice within an hour or
-        /// two, and is of a type that fits it.
+        /// its hour's lane of the field's rotation (decision 1277), so
+        /// none is given while another aircraft still stands at it, and is
+        /// of a type that fits it.
         ///
         /// Decision 771: the company's routes' flights of the hour land and
         /// leave at their own times, of their own type and in the
@@ -724,22 +725,35 @@ public enum Map3DAircraft {
             let salt = Int32(truncatingIfNeeded: hours)
             // Two runways side by side share the flights.
             let pair = field.runways.count > 1 && field.runways[1].length > field.runways[0].length * 0.7 ? 2 : 1
-            // The rotation: each hour has `slots` places in it.
-            // A third of the stands an hour, so none is given again while
-            // its aircraft is still there; a flight past them has none.
-            // Decision 702: a field of a few stands (an island's) gives
-            // out two an hour, one to its landing and one to its take-off.
-            let slots = min(128, max(field.rotation.count / 3, min(field.rotation.count, 2)))
+            // The rotation. Decision 1277: an aircraft holds its stand from
+            // up to an hour before its hour's start (a take-off: 45
+            // minutes standing, pushed back, taxiing out) to up to an hour
+            // after its end (a landing: taxiing in, 45 minutes standing),
+            // so the flights of hours one and two apart can meet at a
+            // stand and those three apart never. The rotation is dealt
+            // into three lanes, one for each hour of three in turn, and an
+            // hour gives out only its own lane's stands, each once; a
+            // flight past them has none. (Decision 702 gave an island's
+            // few stands out every hour, and the next hour's take-off
+            // stood where the last hour's landing still stood.)
+            let lane = Self.lane(of: field, hours: hours)
+            let slots = min(128, lane.count)
+            let turn = Self.floorDivide(hours, 3)
             func stand(_ slot: Int) -> Int? {
-                guard !field.rotation.isEmpty, slot < slots else { return nil }
-                let place = (hours &* Int64(slots) &+ Int64(slot)) % Int64(field.rotation.count)
-                return field.rotation[Int((place + Int64(field.rotation.count)) % Int64(field.rotation.count))]
+                guard slot < slots else { return nil }
+                return lane[Int(Self.floorModulo(turn &* Int64(slots) &+ Int64(slot), Int64(lane.count)))]
+            }
+            // A lane of one stand gives it to the landing and to the
+            // take-off in turn.
+            let takeOffFirst = lane.count == 1 && Self.floorModulo(turn, 2) == 1
+            func slot(_ index: Int, landing: Bool) -> Int {
+                index * 2 + (landing == takeOffFirst ? 1 : 0)
             }
             func flight(_ index: Int, landing: Bool, time: Double, runway: Int) -> Flight {
                 let r = { (n: Int32) in map3DRandom(field.seed, salt, salt: Int32(index) &* 8 &+ (landing ? 0 : 4) &+ n) }
                 // Decision 771: after the routes' flights, which take the
                 // first stands.
-                let stand = stand((index + (landing ? routeLandings : routeTakeOffs)) * 2 + (landing ? 0 : 1))
+                let stand = stand(slot(index + (landing ? routeLandings : routeTakeOffs), landing: landing))
                 return Flight(time: time, landing: landing, runway: runway,
                               kind: kind(field, share: r(0), runway: field.runways[runway].length, room: stand.map { field.stands[$0].room } ?? .infinity),
                               livery: Int(r(1) * Float(Map3DAircraft.liveries.count)) % Map3DAircraft.liveries.count, stand: stand,
@@ -761,7 +775,8 @@ public enum Map3DAircraft {
             // Decision 771: the routes' landings, at the first stands.
             var landed = 0, left = 0
             for found in legs where found.landing {
-                flights.append(routeFlight(found.route, leg: found.leg, landing: true, time: found.time, runway: (landings + landed) % pair, slot: landed * 2))
+                flights.append(routeFlight(found.route, leg: found.leg, landing: true, time: found.time, runway: (landings + landed) % pair,
+                                           slot: slot(landed, landing: true)))
                 landed += 1
             }
             let touchdowns = flights
@@ -776,12 +791,29 @@ public enum Map3DAircraft {
             }
             for found in legs where !found.landing {
                 let runway = (takeOffs + left + 1) % pair
-                var made = routeFlight(found.route, leg: found.leg, landing: false, time: clear(found.time, runway), runway: runway, slot: left * 2 + 1)
+                var made = routeFlight(found.route, leg: found.leg, landing: false, time: clear(found.time, runway), runway: runway,
+                                       slot: slot(left, landing: false))
                 made.target = target(of: found.route, leg: found.leg, origin: origin)
                 flights.append(made)
                 left += 1
             }
             return flights
+        }
+
+        /// Decision 1277: the stands of `field`'s rotation that the flights
+        /// of hour `hours` (counted from the game's first) turn round at:
+        /// every third of them, starting from the hour's place in three.
+        static func lane(of field: Field, hours: Int64) -> [Int] {
+            let lane = Int(floorModulo(hours, 3))
+            return field.rotation.enumerated().compactMap { $0.offset % 3 == lane ? $0.element : nil }
+        }
+
+        static func floorDivide(_ a: Int64, _ b: Int64) -> Int64 {
+            a >= 0 ? a / b : -((-a + b - 1) / b)
+        }
+
+        static func floorModulo(_ a: Int64, _ b: Int64) -> Int64 {
+            (a % b + b) % b
         }
 
         /// Whether the airfields land towards the north-east on game day

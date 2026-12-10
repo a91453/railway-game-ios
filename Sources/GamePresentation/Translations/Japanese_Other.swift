@@ -597,6 +597,7 @@ extension TranslationTable {
 {0}'s platform is taken by {1}.	{0}のホームは{1}が使用中です。
 {0}'s platform is taken. Once it is free, assign it again.	{0}のホームが使用中です。空いたらもう一度割り当ててください。
 {0}'s platform {1} is {2}, too short for {3}, {4} {5}, {6}. Pick a longer platform, or shorten it to {7} {8}.	{0}の{1}番線は{2}で、{3}（{4}両、{6}）には短すぎます。長いホームを選ぶか、{7}両に減らしてください。
+{0}'s runway is too short: this aircraft needs {1} m.	{0}の滑走路が短すぎます：この機体には{1} mの滑走路が必要です。
 {0}'s shops are gone.	{0}の店舗を撤去しました。
 {0}'s steam trains carry only 50 a car, and short ones lose money. Take a train off the track and give it {1} cars or more.	{0}の蒸気列車は1両50人しか乗れず、短い編成では赤字です。列車を線路から下ろし、{1}両以上にしましょう。
 {0}'s timetable repeats every {1}.	{0}の時刻表は{1}ごとに繰り返します。

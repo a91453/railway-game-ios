@@ -422,6 +422,7 @@ The road now costs {0}. Tap again to lay it.	道路の費用は現在{0}です�
 The roads could not be read for this part of the map.	地図のこの部分の道路を読み込めませんでした。
 The roads haven't grown this far yet: a station road reaches at most 512 m.	道路はまだここまで伸びていません：駅前道路は最長512 mです。
 The route menus are under Advanced in Lines.	経路メニューは「路線」の「詳細」にあります。
+The runway is too short for this aircraft: it needs {0} m. Pick a smaller one.	滑走路が短すぎます：この機体には{0} mが必要です。小さい機体を選んでください。
 The same seed draws the same towns and events, so a map can be shared. Digits only, up to 10 of them.	同じシードなら同じ町とイベントになるので、地図を共有できます。数字のみ、最大10桁。
 The save could not be read or written. Try again.	セーブデータを読み書きできませんでした。もう一度お試しください。
 The schools, hospitals, department stores and tower hotels you build have new looks on the 3D map.	自分で建てた小学校、病院、百貨店、タワーホテルが、3D地図で新しい外観になりました。
