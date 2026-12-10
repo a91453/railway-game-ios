@@ -1763,8 +1763,9 @@ extension StepOutcome: Codable {
         case .rejected(.unknownFerryRoute), .rejected(.invalidFerryRoute), .rejected(.pierNotBesideWater):
             try container.encode("ferryRouteRefused", forKey: .result)
         // Decision 758: no golden scenario buys an air route, and the
-        // golden schema reads none of these back.
-        case .rejected(.unknownAirRoute), .rejected(.invalidAirRoute), .rejected(.airRouteAlreadyBought):
+        // golden schema reads none of these back (decision 1277's runway
+        // check among them).
+        case .rejected(.unknownAirRoute), .rejected(.invalidAirRoute), .rejected(.airRouteAlreadyBought), .rejected(.runwayTooShort):
             try container.encode("airRouteRefused", forKey: .result)
         case .rejected(.invalidMelody), .rejected(.tooManyMelodies), .rejected(.unknownPlayerMelody):
             try container.encode("playerMelodyRefused", forKey: .result)

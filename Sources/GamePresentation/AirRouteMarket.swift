@@ -45,13 +45,31 @@ public struct AirRouteListing: Hashable, Sendable, Identifiable {
 public struct AirRouteEstimate: Hashable, Sendable {
     public let size: AircraftSize
     /// GameCore's offer, or `nil` when the size cannot fly the route (it
-    /// would need more aircraft than a route keeps).
+    /// would need more aircraft than a route keeps, or a runway is too
+    /// short).
     public let offer: AirRouteOffer?
+    /// Decision 1277: the airport of the route whose runway is too short
+    /// for the size, when that is why there is no offer.
+    public var shortRunway: Airport? = nil
     /// The passengers of an average day, both ways, as many as the seats
     /// hold.
     public let passengers: Int64
     /// Fares less the aircraft's upkeep, kilometres and landings.
     public let dailyNet: Money
+
+    /// Why the size cannot fly the route, for its row: the runway too
+    /// short at an airport (decision 1277), or too few seats for so many
+    /// flights; `nil` when it can.
+    public func refusal(in language: DisplayLanguage) -> String? {
+        guard offer == nil else { return nil }
+        if let shortRunway {
+            return language.text(
+                "\(shortRunway.englishName)'s runway is too short: this aircraft needs \(size.minimumRunwayMetres.groupedText) m.",
+                "\(shortRunway.name)跑道太短：這種飛機要 \(size.minimumRunwayMetres.groupedText) 公尺。"
+            )
+        }
+        return language.text("Too small to fly so many flights.", "太小，飛不了這麼多班。")
+    }
 
     /// The days the price takes to earn back, rounded up; `nil` when the
     /// route loses money.
@@ -70,6 +88,12 @@ public struct AirRouteCard: Hashable, Sendable, Identifiable {
     public let size: AircraftSize
     /// Whether it flew on its last day counted (a typhoon grounds it).
     public let flies: Bool
+    /// Decision 1277: the sizes its airports' runways take, its own
+    /// always among them, in ``AircraftSize/allCases``' order.
+    public var sizes: [AircraftSize] = AircraftSize.allCases
+    /// Decision 1277: a line under its aircraft when a runway leaves some
+    /// sizes out; `nil` when every size can fly it.
+    public var runwayNote: String?
 }
 
 /// The company's air routes on the 2D map (decision 759): a dashed line
@@ -216,9 +240,16 @@ extension AirRouteMarket {
     /// Each aircraft size's offer and average day for `listing` in `world`.
     public static func estimates(_ listing: AirRouteListing, frequency: AirRouteFrequency, in world: GameWorld) -> [AirRouteEstimate] {
         AircraftSize.allCases.map { size in
-            let offer = try? world.airRouteOffer(from: listing.airport, to: listing.destination.name, farAirport: listing.farAirport,
-                                                 metres: listing.metres, size: size, frequency: frequency)
-            guard let offer else { return AirRouteEstimate(size: size, offer: nil, passengers: 0, dailyNet: .zero) }
+            let offer: AirRouteOffer
+            do throws(GameError) {
+                offer = try world.airRouteOffer(from: listing.airport, to: listing.destination.name, farAirport: listing.farAirport,
+                                                metres: listing.metres, size: size, frequency: frequency)
+            } catch {
+                // Decision 1277: say which airport's runway is too short.
+                var refused = AirRouteEstimate(size: size, offer: nil, passengers: 0, dailyNet: .zero)
+                if case let .runwayTooShort(airport, _) = error { refused.shortRunway = world.airports.first { $0.id == airport } }
+                return refused
+            }
             let (passengers, net) = estimate(offer)
             return AirRouteEstimate(size: size, offer: offer, passengers: passengers, dailyNet: net)
         }
@@ -349,8 +380,14 @@ extension GameSession {
         } else {
             rows.append(language.text("Its first day is counted at midnight.", "第一天的帳在午夜結算。"))
         }
-        return AirRouteCard(id: id, title: airRouteTitle(route), rows: rows, frequency: route.frequency, size: route.size,
-                            flies: route.days.last?.closed != true)
+        var card = AirRouteCard(id: id, title: airRouteTitle(route), rows: rows, frequency: route.frequency, size: route.size,
+                                flies: route.days.last?.closed != true)
+        card.sizes = AircraftSize.allCases.filter { $0 == route.size || world.airRouteShortRunway(route, size: $0) == nil }
+        if card.sizes.count < AircraftSize.allCases.count {
+            card.runwayNote = language.text("Larger aircraft need a longer runway than this route's airports have.",
+                                            "更大的飛機要更長的跑道，這條航線的機場沒有。")
+        }
+        return card
     }
 
     /// The company's routes on the 2D map, or `nil` when it flies none.

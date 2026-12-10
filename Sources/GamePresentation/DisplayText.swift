@@ -687,6 +687,11 @@ extension GameError {
             language.text("This route can't be flown from this airport.", "這座機場飛不了這條航線。")
         case .airRouteAlreadyBought:
             language.text("You already fly this route, or as many routes as you can.", "這條航線你已經在飛了，或已經到了航線的上限。")
+        case let .runwayTooShort(_, size):
+            language.text(
+                "The runway is too short for this aircraft: it needs \(size.minimumRunwayMetres.groupedText) m. Pick a smaller one.",
+                "跑道太短，這種飛機要 \(size.minimumRunwayMetres.groupedText) 公尺。請選小一點的飛機。"
+            )
         case .invalidMelody:
             language.text("A melody needs at least one note, and at most \(PlayerMelody.maximumNotes).", "旋律至少要有一個音，最多 \(PlayerMelody.maximumNotes) 個。")
         case .tooManyMelodies:

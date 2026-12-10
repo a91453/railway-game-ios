@@ -606,8 +606,9 @@ struct AirRoutesPage: View {
             }
             .pickerStyle(.segmented)
             .accessibilityIdentifier("air.frequency")
+            // Decision 1277: only the sizes its airports' runways take.
             Picker(selection: Binding(get: { card.size }, set: { if $0 != card.size { resizing = (card.id, $0) } })) {
-                ForEach(AircraftSize.allCases, id: \.self) { size in
+                ForEach(card.sizes, id: \.self) { size in
                     Text(verbatim: size.name(in: language)).tag(size)
                 }
             } label: {
@@ -615,6 +616,12 @@ struct AirRoutesPage: View {
             }
             .pickerStyle(.menu)
             .accessibilityIdentifier("air.size")
+            if let note = card.runwayNote {
+                Text(verbatim: note)
+                    .font(.footnote)
+                    .foregroundStyle(Theme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("air.card")
@@ -745,10 +752,12 @@ struct AirRouteOfferSheet: View {
                                 .font(.footnote.monospacedDigit())
                                 .foregroundStyle(Theme.textSecondary)
                         }
-                    } else {
-                        Text(verbatim: language.text("Too small to fly so many flights.", "太小，飛不了這麼多班。"))
+                    } else if let refusal = estimate.refusal(in: language) {
+                        // Decision 1277: a runway too short, or too few seats.
+                        Text(verbatim: refusal)
                             .font(.footnote)
                             .foregroundStyle(Theme.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
             }

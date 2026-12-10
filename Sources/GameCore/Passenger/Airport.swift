@@ -24,6 +24,9 @@ public enum AirportRules {
     public static let maximumAirports = 16
     /// The most destinations an airport lists (decision 700).
     public static let maximumDestinations = 24
+    /// The longest runway an airport may list (decision 1277): 6 km,
+    /// longer than any civil runway's 5.5.
+    public static let maximumRunwayMetres: Int64 = 6_000
     /// The game's rail riders for every thousand air passengers, each way,
     /// before the stations within reach cap them: Taoyuan's two Airport
     /// MRT stations and Songshan Airport station count some 23,000 and
@@ -133,6 +136,11 @@ public struct Airport: Hashable, Sendable {
     /// the map does not say, and then every passenger keeps the
     /// international hours.
     public let destinations: [AirDestination]
+    /// Decision 1277: its longest runway, metres, as its aerodrome's
+    /// published figures say; `nil` when the map does not say (a save of
+    /// before, a scenario's airport), and then every aircraft size uses
+    /// it.
+    public let longestRunwayMetres: Int64?
     /// The flights, the air passengers and the riders on the company's
     /// trains (both ways together) of the day that last ended.
     public internal(set) var yesterdayFlights: Int64
@@ -140,7 +148,7 @@ public struct Airport: Hashable, Sendable {
     public internal(set) var yesterdayRiders: Int64
 
     public init(id: Int, name: String, englishName: String, point: PlanPoint, dailyPassengers: Int64, dailyFlights: Int64,
-                firstHour: Int = 0, lastHour: Int = 24, destinations: [AirDestination] = []) {
+                firstHour: Int = 0, lastHour: Int = 24, destinations: [AirDestination] = [], longestRunwayMetres: Int64? = nil) {
         self.id = id
         self.name = name
         self.englishName = englishName
@@ -150,6 +158,7 @@ public struct Airport: Hashable, Sendable {
         self.firstHour = firstHour
         self.lastHour = lastHour
         self.destinations = destinations
+        self.longestRunwayMetres = longestRunwayMetres
         yesterdayFlights = 0
         yesterdayPassengers = 0
         yesterdayRiders = 0
@@ -161,6 +170,14 @@ public struct Airport: Hashable, Sendable {
         let all = destinations.reduce(Int64(0)) { $0 + $1.yearlyPassengers }
         guard all > 0 else { return 0 }
         return destinations.reduce(Int64(0)) { $0 + ($1.isDomestic ? $1.yearlyPassengers : 0) } * 1_000 / all
+    }
+
+    /// Whether aircraft of `size` can land and take off here (decision
+    /// 1277): its longest runway is at least
+    /// ``AircraftSize/minimumRunwayMetres``, or the map does not say how
+    /// long it is.
+    public func takes(_ size: AircraftSize) -> Bool {
+        longestRunwayMetres.map { $0 >= size.minimumRunwayMetres } ?? true
     }
 }
 
@@ -227,7 +244,8 @@ extension GameWorld {
             var next = Airport(id: kept.count + 1, name: airport.name, englishName: airport.englishName, point: airport.point,
                                dailyPassengers: airport.dailyPassengers, dailyFlights: airport.dailyFlights,
                                firstHour: airport.firstHour, lastHour: airport.lastHour,
-                               destinations: Array(airport.destinations.filter(\.isValid).prefix(AirportRules.maximumDestinations)))
+                               destinations: Array(airport.destinations.filter(\.isValid).prefix(AirportRules.maximumDestinations)),
+                               longestRunwayMetres: airport.longestRunwayMetres.flatMap { (1...AirportRules.maximumRunwayMetres).contains($0) ? $0 : nil })
             if let old = airports.first(where: { $0.name == airport.name && $0.point == airport.point }) {
                 next.yesterdayFlights = old.yesterdayFlights
                 next.yesterdayPassengers = old.yesterdayPassengers
@@ -403,6 +421,9 @@ extension GameWorld {
             guard airport.destinations.count <= AirportRules.maximumDestinations, airport.destinations.allSatisfy(\.isValid) else {
                 return "An airport's destinations are too many or out of range."
             }
+            guard airport.longestRunwayMetres.map({ (1...AirportRules.maximumRunwayMetres).contains($0) }) ?? true else {
+                return "An airport's runway is 1 to \(AirportRules.maximumRunwayMetres) m long."
+            }
         }
         return nil
     }
@@ -413,7 +434,7 @@ extension GameWorld {
 extension Airport: Codable {
     private enum CodingKeys: String, CodingKey {
         case id, name, englishName, x, y, dailyPassengers, dailyFlights, firstHour, lastHour
-        case yesterdayFlights, yesterdayPassengers, yesterdayRiders, destinations
+        case yesterdayFlights, yesterdayPassengers, yesterdayRiders, destinations, runway
     }
 
     public init(from decoder: any Decoder) throws {
@@ -427,6 +448,8 @@ extension Airport: Codable {
         firstHour = try container.decodeIfPresent(Int.self, forKey: .firstHour) ?? 0
         lastHour = try container.decodeIfPresent(Int.self, forKey: .lastHour) ?? 24
         destinations = try container.decodeIfPresent([AirDestination].self, forKey: .destinations) ?? []
+        // Decision 1277: absent in a save of before, which every size then uses.
+        longestRunwayMetres = try container.decodeIfPresent(Int64.self, forKey: .runway)
         yesterdayFlights = try container.decodeIfPresent(Int64.self, forKey: .yesterdayFlights) ?? 0
         yesterdayPassengers = try container.decodeIfPresent(Int64.self, forKey: .yesterdayPassengers) ?? 0
         yesterdayRiders = try container.decodeIfPresent(Int64.self, forKey: .yesterdayRiders) ?? 0
@@ -447,6 +470,7 @@ extension Airport: Codable {
         if yesterdayPassengers != 0 { try container.encode(yesterdayPassengers, forKey: .yesterdayPassengers) }
         if yesterdayRiders != 0 { try container.encode(yesterdayRiders, forKey: .yesterdayRiders) }
         if !destinations.isEmpty { try container.encode(destinations, forKey: .destinations) }
+        try container.encodeIfPresent(longestRunwayMetres, forKey: .runway)
     }
 }
 

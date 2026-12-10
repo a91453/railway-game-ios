@@ -262,6 +262,24 @@ public enum AirportCatalog {
               isAbroad: true),
     ]
 
+    /// Decision 1277: each airport's longest runway, metres, by its key, as
+    /// its aerodrome's published figures give it: the Civil Aeronautics
+    /// Administration's AIP of Taiwan, the Airport Authority Hong Kong's
+    /// and the Ministry of Land, Infrastructure, Transport and Tourism's
+    /// airport pages for Japan's, read with each airport's own page (Iki's
+    /// 1,200 m and Iwakuni Kintaikyo's 2,440 m are the Ministry's, which
+    /// the 3D map's airfields do not hold). They decide which aircraft
+    /// sizes an air route from or to it can fly
+    /// (``AircraftSize/minimumRunwayMetres``); each is checked against
+    /// the runways the 3D map draws (OpenStreetMap, ODbL 1.0) by
+    /// `AirportCatalogTests`. Every place of the catalogue has one.
+    static let runways: [String: Int64] = [
+        "tpe1": 3_800, "tpe2": 3_800, "tsa": 2_605, "rmq": 3_659, "khh": 3_150, "mzg": 3_000, "hun": 2_750,
+        "ttt": 2_439, "tnn": 3_048, "cyi": 3_048, "cmj": 843, "kyd": 1_123, "gni": 992,
+        "hkg": 3_800, "fuk": 2_800, "kmj": 3_000, "hsg": 2_000, "kkj": 2_500, "axj": 1_000, "ngs": 3_000, "iki": 1_200,
+        "koj": 3_000, "ubj": 2_500, "iwk": 2_440, "oit": 3_000, "kmi": 2_500,
+    ]
+
     /// Where `place`'s flights go: its main destinations in its order,
     /// then the rest of its domestic and of its international ones, so
     /// they add up to its year.
@@ -308,7 +326,8 @@ public enum AirportCatalog {
                 id: list.count + 1, name: place.chinese, englishName: place.english,
                 point: PlanPoint(x: Int64(position.x.rounded()), y: Int64(position.y.rounded())),
                 dailyPassengers: place.yearlyPassengers / 365, dailyFlights: place.yearlyFlights / 365,
-                firstHour: place.firstHour, lastHour: place.lastHour, destinations: destinations(of: place)
+                firstHour: place.firstHour, lastHour: place.lastHour, destinations: destinations(of: place),
+                longestRunwayMetres: runways[place.key]
             ))
         }
         return list
