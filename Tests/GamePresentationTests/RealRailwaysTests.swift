@@ -378,8 +378,8 @@ final class RealRailwaysTests: XCTestCase {
                 "rovaniemiVR", "rovaniemiMap", "rovaniemiBuildings", "rovaniemiTerrain", "rovaniemiStreetLevels", "rovaniemiPopulation", "rovaniemiWeather", "rovaniemiPlaceNames",
                 // Decision 854 (FUKUOKA-OPEN): Fukuoka's.
                 "fukuokaSubway", "kyushuShinkansen", "relayKamome", "hohiLine", "nippoLine", "sanyoShinkansen", "kumamotoTram", "nagasakiTram", "kagoshimaTram", "kitakyushuMonorail", "fukuokaMap", "fukuokaBuildings", "fukuokaTerrain", "fukuokaStreetLevels", "fukuokaPopulation", "fukuokaWeather", "fukuokaAirport", "kyushuAirports", "fukuokaPlaceNames",
-                // Decision 1278 (KANSAI-OPEN): Kansai's.
-                "kansaiLines", "kansaiPlaceNames",
+                // Decision 1278 (KANSAI-OPEN) & 1280 (KANSAI-ROAD-LEVELS): Kansai's.
+                "kansaiLines", "kansaiStreetLevels", "kansaiPlaceNames",
             ])
             XCTAssertEqual(Set(credits.map(\.id)).count, credits.count, "ids are unique")
             for credit in credits {
