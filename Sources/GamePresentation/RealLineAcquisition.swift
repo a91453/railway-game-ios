@@ -4870,17 +4870,6 @@ extension RealLineLaying {
             depots.append(station.id)
         }
         if !depots.isEmpty { try world.setLineDepots(line.id, to: depots) }
-        // Decision 1279 (HAKATA-SHINKANSEN-DOUBLE-THROAT): a line joining
-        // another's track at an end whose trains a depot of that line
-        // stables (the Sanyo Shinkansen's Hakata, the Hakata General
-        // Depot) takes its trains in and out of that depot; they stand at
-        // the platforms there the first night, as before.
-        if depots.isEmpty, let joins = acquisition.joins, joins.stop == 0, let other = world.acquisition(of: joins.line)?.line,
-           case let parts = acquisition.realLine.split(separator: ":").map(String.init), parts.count == 2,
-           let end = RealBranchLine.leavesAt(system: parts[0], network: parts[1]) {
-            let stabling = Self.depotsStabling(end, of: other, in: world)
-            if !stabling.isEmpty { try world.setLineDepots(line.id, to: stabling) }
-        }
         // Review BUGHUNT_BUILD P3-4: after the depot, whose station and
         // platforms are building, not trains.
         let built = world.economy.balance
