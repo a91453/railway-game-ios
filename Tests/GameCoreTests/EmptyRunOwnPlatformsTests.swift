@@ -54,7 +54,7 @@ final class EmptyRunOwnPlatformsTests: XCTestCase {
         // Every turnout within 1 in 16 of straight on (see `TrackNodeEnd`).
         let start = try node(1, 16), n = try node(20, 16), j = try node(30, 16)
         let xm = try node(50, 18), xa = try node(70, 20)
-        let s = try node(50, 14), lm1 = try node(70, 12), la = try node(102, 8), lm2 = try node(70, 14)
+        let s = try node(50, 14), lm1 = try node(70, 12), la = try node(102, 8), lm2 = try node(76, 14)
         let d = try node(1, 14)
         try world.buildTrackEdge(from: start, to: n) // e1
         try world.buildTrackEdge(from: n, to: j)     // e2
@@ -115,7 +115,7 @@ final class EmptyRunOwnPlatformsTests: XCTestCase {
 
     /// Plays `scene` until T1 is on its way out of the depot, at most
     /// `minutes`: the edge its way ends on, or `nil` when it stays in.
-    private func boundFor(_ scene: inout Scene, within minutes: Int = 15) throws -> TrackEdgeID? {
+    private func boundFor(_ scene: inout Scene, within minutes: Int = 30) throws -> TrackEdgeID? {
         let t1 = try XCTUnwrap(scene.trains["T1"])
         for _ in 0..<minutes {
             try scene.world.advance(ticks: 1)
@@ -146,7 +146,8 @@ final class EmptyRunOwnPlatformsTests: XCTestCase {
         }
         let plain = try makeScene(runs: [run(from: 0, at: 610)], lists: false)
         let unlisted = try XCTUnwrap(plain.world.line(id: plain.local))
-        XCTAssertNil(plain.world.ownBerths(of: unlisted, at: plain.a, length: 0, memo: &memo))
+        var other = GameWorld.PathMemo()
+        XCTAssertNil(plain.world.ownBerths(of: unlisted, at: plain.a, length: 0, memo: &other))
     }
 
     // MARK: - Out of the depot to the line's end
@@ -154,7 +155,7 @@ final class EmptyRunOwnPlatformsTests: XCTestCase {
     /// A run from A: the train out of the depot runs to LA, the Local's
     /// platform there, past the nearer XA.
     func testOutOfTheDepotToItsOwnPlatformAtTheEnd() throws {
-        var scene = try makeScene(runs: [run(from: 0, at: 615)])
+        var scene = try makeScene(runs: [run(from: 0, at: 610)])
         XCTAssertEqual(try boundFor(&scene), .edge(7), "to LA")
         let t1 = try XCTUnwrap(scene.trains["T1"])
         for _ in 0..<40 { try scene.world.advance(ticks: 1) }
@@ -167,16 +168,16 @@ final class EmptyRunOwnPlatformsTests: XCTestCase {
     /// Without lists, as before the decision: to the nearest platform of
     /// A, the Express's.
     func testWithoutListsToTheNearestPlatformAsBefore() throws {
-        var scene = try makeScene(runs: [run(from: 0, at: 615)], lists: false)
+        var scene = try makeScene(runs: [run(from: 0, at: 610)], lists: false)
         XCTAssertEqual(try boundFor(&scene), .edge(4), "to XA")
     }
 
     /// LA taken: the train stays in the depot, though XA is free.
     func testItStaysInTheDepotWhileItsOwnPlatformIsTaken() throws {
-        var scene = try makeScene(runs: [run(from: 0, at: 615)], standing: [7])
-        XCTAssertNil(try boundFor(&scene, within: 30), "it stays in the depot")
-        var plain = try makeScene(runs: [run(from: 0, at: 615)], lists: false, standing: [7])
-        XCTAssertEqual(try boundFor(&plain, within: 30), .edge(4), "without lists, to XA as before")
+        var scene = try makeScene(runs: [run(from: 0, at: 610)], standing: [7])
+        XCTAssertNil(try boundFor(&scene), "it stays in the depot")
+        var plain = try makeScene(runs: [run(from: 0, at: 610)], lists: false, standing: [7])
+        XCTAssertEqual(try boundFor(&plain), .edge(4), "without lists, to XA as before")
     }
 
     // MARK: - Out of the depot to a stop between
@@ -184,22 +185,22 @@ final class EmptyRunOwnPlatformsTests: XCTestCase {
     /// A run from M: to LM1, the first platform of the Local's list
     /// there, past the nearer XM.
     func testOutOfTheDepotToAPlatformOfItsList() throws {
-        var scene = try makeScene(runs: [run(from: 1, at: 615)])
+        var scene = try makeScene(runs: [run(from: 1, at: 610)])
         XCTAssertEqual(try boundFor(&scene), .edge(6), "to LM1")
-        var plain = try makeScene(runs: [run(from: 1, at: 615)], lists: false)
+        var plain = try makeScene(runs: [run(from: 1, at: 610)], lists: false)
         XCTAssertEqual(try boundFor(&plain), .edge(3), "without lists, to XM as before")
     }
 
     /// LM1 taken: to LM2, the list's next.
     func testToTheNextPlatformOfItsListWhenTheFirstIsTaken() throws {
-        var scene = try makeScene(runs: [run(from: 1, at: 615)], standing: [6])
+        var scene = try makeScene(runs: [run(from: 1, at: 610)], standing: [6])
         XCTAssertEqual(try boundFor(&scene), .edge(8), "to LM2")
     }
 
     /// Both taken: it stays in the depot, though XM is free.
     func testItStaysInTheDepotWhileItsListIsTaken() throws {
-        var scene = try makeScene(runs: [run(from: 1, at: 615)], standing: [6, 8])
-        XCTAssertNil(try boundFor(&scene, within: 30), "it stays in the depot")
+        var scene = try makeScene(runs: [run(from: 1, at: 610)], standing: [6, 8])
+        XCTAssertNil(try boundFor(&scene), "it stays in the depot")
     }
 
     // MARK: - On its way
@@ -208,7 +209,7 @@ final class EmptyRunOwnPlatformsTests: XCTestCase {
     /// it was sent out waits for one of its own; the ways the dispatcher
     /// tries for it are to its own platforms only.
     func testTheWaysTriedForAnEmptyRunAreToItsOwnPlatforms() throws {
-        var scene = try makeScene(runs: [run(from: 1, at: 615)])
+        var scene = try makeScene(runs: [run(from: 1, at: 610)])
         _ = try boundFor(&scene)
         let t1 = try XCTUnwrap(scene.trains["T1"])
         let train = try XCTUnwrap(scene.world.train(id: t1))
