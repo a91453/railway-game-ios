@@ -1,0 +1,2 @@
+en: Map downloads now go one at a time; one that stops at its start says so and offers Try Again, and Settings says when reinstalling the app is needed.
+zh: 地圖下載改成一次一張；卡在開頭不動會停下並可「再試一次」，需要重裝 App 時設定頁會說明。

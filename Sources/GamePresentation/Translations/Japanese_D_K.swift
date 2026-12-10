@@ -128,6 +128,7 @@ Double, two sides	複線・相対式
 Download	ダウンロード
 Download Again	再ダウンロード
 Download All Prefectures	すべての県をダウンロード
+Download stopped	ダウンロード停止
 Downloaded	ダウンロード済み
 Downloading	ダウンロード中
 Downloading {0}%	ダウンロード中 {0}%

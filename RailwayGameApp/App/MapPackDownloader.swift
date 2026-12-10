@@ -235,6 +235,13 @@ enum MapPackDownloader {
         }
     }
 
+    private static func noteQueued(_ target: Target, _ queued: Bool) {
+        switch target {
+        case let .city(city): MapPackDownloads.noteQueued(city, queued)
+        case let .part(part): MapPackDownloads.noteQueued(part, queued)
+        }
+    }
+
     private static func clue(of target: Target) -> String? {
         switch target {
         case let .city(city): MapPackDownloads.clue(city)
@@ -326,6 +333,99 @@ enum MapPackDownloader {
         case earlier
         /// Nothing came (no network): asked again while the app is open.
         case failed
+        /// Decision 1288: the download stood still at its start
+        /// (``MapPackStallWatch``): not asked again until the player says
+        /// so (Try Again), nor does it hold up the packs waiting behind it.
+        case stalled
+    }
+
+    // MARK: - Decision 1288: one pack asked of the system at a time
+
+    /// The waiting line, and how each one waiting is woken: `true` when
+    /// its turn comes, `false` when it was taken out of the line.
+    private struct Turns: Sendable {
+        var queue = MapPackDownloadQueue<Target>()
+        var wakers: [Target: CheckedContinuation<Bool, Never>] = [:]
+    }
+
+    private static let turns = OSAllocatedUnfairLock(initialState: Turns())
+
+    /// Waits for `target`'s turn to ask the system for its pack: at once
+    /// when no other is asked, otherwise once those before it are done
+    /// (0.6.0 (167): six Kansai packs asked at once opened six extraction
+    /// pipelines in the system's daemon). `false` when it was taken out of
+    /// the line meanwhile (``cancel(_:)-swift.type.method``, or removed).
+    private static func waitForTurn(_ target: Target) async -> Bool {
+        await withCheckedContinuation { (waker: CheckedContinuation<Bool, Never>) in
+            let now = turns.withLock { state -> Bool in
+                if state.queue.ask(target) { return true }
+                state.wakers[target] = waker
+                return false
+            }
+            if now {
+                waker.resume(returning: true)
+            } else {
+                noteQueued(target, true)
+                log.notice("map pack \(target.assetPackID, privacy: .public) waits for its turn")
+            }
+        }
+    }
+
+    /// `target`'s turn is over; the next one waiting is woken.
+    private static func endTurn(_ target: Target) {
+        let next = turns.withLock { state -> (Target, CheckedContinuation<Bool, Never>)? in
+            guard let next = state.queue.finish(target) else { return nil }
+            guard let waker = state.wakers.removeValue(forKey: next) else { return nil }
+            return (next, waker)
+        }
+        guard let next else { return }
+        noteQueued(next.0, false)
+        next.1.resume(returning: true)
+    }
+
+    /// Takes `target` out of the waiting line. Whether it was waiting.
+    @discardableResult
+    private static func leaveQueue(_ target: Target) -> Bool {
+        let waker = turns.withLock { state -> CheckedContinuation<Bool, Never>? in
+            guard state.queue.cancel(target) else { return nil }
+            return state.wakers.removeValue(forKey: target)
+        }
+        guard let waker else { return false }
+        noteQueued(target, false)
+        waker.resume(returning: false)
+        return true
+    }
+
+    /// Decision 1288: the player cancels `city`'s download while it waits
+    /// for its turn: it is not fetched, nor at the next launch.
+    static func cancel(_ city: OverseasMap) {
+        guard leaveQueue(.city(city)) else { return }
+        settleCancelled(.city(city))
+        // Its prefectures waiting behind it do not come without it.
+        for part in city.parts where leaveQueue(.part(part)) { settleCancelled(.part(part)) }
+    }
+
+    /// Decision 1288: the player cancels `part`'s download while it waits.
+    static func cancel(_ part: MapPackPart) {
+        guard leaveQueue(.part(part)) else { return }
+        settleCancelled(.part(part))
+    }
+
+    /// How a target taken out of the line stands: the version on the device
+    /// when there is one, otherwise not asked for (and not wanted).
+    private static func settleCancelled(_ target: Target) {
+        if hasUsablePack(target) {
+            note(target, .earlier)
+        } else {
+            switch target {
+            case let .city(city):
+                MapPackChoices.set(city, wanted: false)
+            case let .part(part):
+                MapPackChoices.set(part, wanted: false)
+            }
+            note(target, .notAsked)
+        }
+        log.notice("map pack \(target.assetPackID, privacy: .public) taken out of the line by the player")
     }
 
     /// Fetches `target`'s pack, and again while it fails (no network): after
@@ -352,14 +452,28 @@ enum MapPackDownloader {
             var seconds: UInt64 = 15
             var earlierTries = 0
             while true {
+                // Decision 1288: one pack asked of the system at a time; one
+                // taken out of the line (or removed) meanwhile stops here.
+                let turn = await waitForTurn(target)
+                if !turn || isRemoved(target) {
+                    if turn { endTurn(target) }
+                    fetching.withLock { state in
+                        state.targets.remove(target)
+                        state.askedAgain.remove(target)
+                        state.refetch.remove(target)
+                        state.manualUpdate.remove(target)
+                    }
+                    return
+                }
                 let (refetching, updatingByPlayer) = fetching.withLock { state -> (Bool, Bool) in
                     state.askedAgain.remove(target)
                     return (state.refetch.remove(target) != nil, state.manualUpdate.remove(target) != nil)
                 }
                 let outcome = await fetch(target, refetch: refetching, manualUpdate: updatingByPlayer)
+                endTurn(target)
                 let removed = isRemoved(target)
                 if outcome == .earlier { earlierTries += 1 }
-                if removed || outcome == .done || earlierTries >= MapPackChoices.triesWhileEarlier {
+                if removed || outcome == .done || outcome == .stalled || earlierTries >= MapPackChoices.triesWhileEarlier {
                     // Asked again while it tried: once more, at once.
                     let stops = fetching.withLock { state -> Bool in
                         guard removed || !state.askedAgain.contains(target) else { return false }
@@ -448,6 +562,9 @@ enum MapPackDownloader {
     /// Whether it went.
     static func remove(_ city: OverseasMap) async -> Bool {
         guard isAvailable, !city.isCarried else { return false }
+        // Decision 1288: not fetched once its turn comes.
+        leaveQueue(.city(city))
+        for part in city.parts { leaveQueue(.part(part)) }
         do {
             try await AssetPackManager.shared.remove(assetPackWithID: city.assetPackID)
         } catch {
@@ -487,6 +604,7 @@ enum MapPackDownloader {
     /// device without disturbing the base pack or sibling prefectures.
     static func remove(_ part: MapPackPart) async -> Bool {
         guard isAvailable, !part.city.isCarried else { return false }
+        leaveQueue(.part(part))
         do {
             try await AssetPackManager.shared.remove(assetPackWithID: part.assetPackID)
         } catch {
@@ -591,8 +709,10 @@ enum MapPackDownloader {
     /// task dumps.
     private static func describeError(_ error: Error) -> String {
         if let fetchError = error as? FetchError { return fetchError.text }
+        if let stall = error as? MapPackStall { return stall.description }
         let ns = error as NSError
-        var parts = ["\(ns.domain)(\(ns.code)) \(ns.localizedDescription)"]
+        // Decision 1288: `domain (code)` first.
+        var parts = ["\(MapPackErrorText.code(domain: ns.domain, code: ns.code)) \(ns.localizedDescription)"]
         if let packID = ns.userInfo["BAAssetPackIdentifierErrorKey"] as? String {
             parts.append("pack=\(packID)")
         }
@@ -602,7 +722,7 @@ enum MapPackDownloader {
             parts.append("url=\(url)")
         }
         if let underlying = ns.userInfo[NSUnderlyingErrorKey] as? NSError {
-            parts.append("underlying=\(underlying.domain)(\(underlying.code)) \(underlying.localizedDescription)")
+            parts.append("underlying=\(MapPackErrorText.code(domain: underlying.domain, code: underlying.code)) \(underlying.localizedDescription)")
         }
         return parts.joined(separator: "; ")
     }
@@ -655,26 +775,92 @@ enum MapPackDownloader {
         var done = 0.0
         for pack in packs {
             let size = Double(pack.downloadSize)
+            // Decision 1288: how the system's download of this pack moves.
+            let stallWatch = OSAllocatedUnfairLock(initialState: MapPackStallWatch(startedAt: Date().timeIntervalSinceReferenceDate))
             let watch = Task.detached { [done] in
                 for await update in manager.statusUpdates(forAssetPackWithID: pack.id) {
+                    let now = Date().timeIntervalSinceReferenceDate
                     if case let .downloading(_, progress) = update {
-                        MapPackDownloader.noteProgress(target, (done + progress.fractionCompleted * size) / total)
+                        let fraction = progress.fractionCompleted
+                        stallWatch.withLock { $0.noteProgress(fraction, at: now) }
+                        MapPackDownloader.noteProgress(target, (done + fraction * size) / total)
+                    } else {
+                        stallWatch.withLock { $0.noteActivity(at: now) }
                     }
                 }
             }
             defer { watch.cancel() }
             do {
-                if #available(iOS 26.4, *) {
-                    try await manager.ensureLocalAvailability(of: pack, requireLatestVersion: latest)
-                } else {
-                    try await manager.ensureLocalAvailability(of: pack)
-                }
+                try await ensureWatched(pack, latest: latest, manager: manager, stallWatch: stallWatch)
             } catch {
                 let shortID = pack.id.replacingOccurrences(of: "mappack-", with: "")
-                throw FetchError(text: "ensure(\(shortID) v\(pack.version), latest=\(latest), manifest=[\(manifestSummary)]): \(describeError(error))")
+                // Decision 1288: the error before the 16 packs' versions,
+                // so a line cut short still says it.
+                throw FetchError(
+                    text: "ensure(\(shortID) v\(pack.version), latest=\(latest)): \(describeError(error)); manifest=[\(manifestSummary)]",
+                    stalled: error is MapPackStall || (error as? FetchError)?.stalled == true
+                )
             }
             done += size
             noteProgress(target, done / total)
+        }
+    }
+
+    /// Decision 1288: `ensureLocalAvailability`, given up on (throwing a
+    /// ``MapPackStall``) when `stallWatch` finds the download standing
+    /// still at its start: on 0.6.0 (167) it never returned. The system's
+    /// call is cancelled then, and left to end on its own if it does not
+    /// heed that.
+    private static func ensureWatched(
+        _ pack: AssetPack, latest: Bool, manager: AssetPackManager,
+        stallWatch: OSAllocatedUnfairLock<MapPackStallWatch>
+    ) async throws {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            let ended = OSAllocatedUnfairLock(initialState: false)
+            @Sendable func end(_ result: Result<Void, Error>) {
+                let first = ended.withLock { done -> Bool in
+                    defer { done = true }
+                    return !done
+                }
+                if first { continuation.resume(with: result) }
+            }
+            let work = Task.detached(priority: .userInitiated) {
+                do {
+                    if #available(iOS 26.4, *) {
+                        try await manager.ensureLocalAvailability(of: pack, requireLatestVersion: latest)
+                    } else {
+                        try await manager.ensureLocalAvailability(of: pack)
+                    }
+                    end(.success(()))
+                } catch {
+                    end(.failure(error))
+                }
+            }
+            Task.detached {
+                while !ended.withLock({ $0 }) {
+                    try? await Task.sleep(nanoseconds: 5_000_000_000)
+                    if let stall = stallWatch.withLock({ $0.stall(now: Date().timeIntervalSinceReferenceDate) }) {
+                        log.notice("map pack \(pack.id, privacy: .public) \(stall.description, privacy: .public); giving up on it")
+                        end(.failure(stall))
+                        work.cancel()
+                        return
+                    }
+                }
+            }
+        }
+    }
+
+    /// Decision 1288: asks the system for its packs' newest versions, and
+    /// says what went wrong rather than drop it (on 0.6.0 (167) this is
+    /// where the system could not write the app's `Manifest.json`).
+    private static func checkForUpdates(_ manager: AssetPackManager, for target: Target) async -> String? {
+        do {
+            _ = try await manager.checkForUpdates()
+            return nil
+        } catch {
+            let text = "checkForUpdates: \(MapPackErrorText.codesFirst(describeError(error)))"
+            log.notice("map pack \(target.assetPackID, privacy: .public) \(text, privacy: .public)")
+            return text
         }
     }
 
@@ -686,6 +872,8 @@ enum MapPackDownloader {
         var refetched = false
         var updateError: String?
         var refetchError: String?
+        // Decision 1288: what asking the system for new versions said.
+        var updateProblems: [String] = []
         let ids = target.fetchPackIDs
         do {
             let manager = AssetPackManager.shared
@@ -699,19 +887,16 @@ enum MapPackDownloader {
             } catch let initialError {
                 let initialText = describeError(initialError)
                 log.notice("map pack \(target.assetPackID, privacy: .public) initial ensure failed: \(initialText, privacy: .public); checking updates and retrying latest")
-                _ = try? await manager.checkForUpdates()
-                restartProgress(target)
-                do {
-                    try await ensure(ids, for: target, latest: true)
-                } catch let latestError {
-                    let latestText = describeError(latestError)
-                    // REVIEW-L47: short-circuit `refetch` before side-effectful `take(..., expected: nil)`.
-                    let shouldCleanRetry = !target.isCarried
-                        && (refetch || !(hasUsablePack(target) || take(target, from: manager, expected: nil) == nil))
-                    guard shouldCleanRetry else {
-                        throw FetchError(text: "initial: \(initialText) | retry-latest: \(latestText)")
+                if let problem = await checkForUpdates(manager, for: target) { updateProblems.append(problem) }
+                // Decision 1288: one that stood still is not asked twice more
+                // (each another minute holding up those behind it). At the
+                // player's word (Try Again, Update), it is removed and
+                // fetched whole once, at once.
+                if (initialError as? FetchError)?.stalled == true {
+                    guard refetch, !target.isCarried else {
+                        throw FetchError(text: ([initialText] + updateProblems).joined(separator: "; "), stalled: true)
                     }
-                    log.notice("map pack \(target.assetPackID, privacy: .public) retry-latest failed: \(latestText, privacy: .public); clearing local records and retrying")
+                    log.notice("map pack \(target.assetPackID, privacy: .public) stood still; removing it and fetching it whole at the player's word")
                     refetched = true
                     forgetForCleanRetry(target)
                     Copier(city: target.city, manager: manager, onlyFolder: target.folderName).removeCopies()
@@ -720,12 +905,48 @@ enum MapPackDownloader {
                     for id in ids {
                         try? await manager.remove(assetPackWithID: id)
                     }
-                    _ = try? await manager.checkForUpdates()
+                    if let problem = await checkForUpdates(manager, for: target) { updateProblems.append(problem) }
                     do {
                         try await ensure(ids, for: target, latest: true)
                     } catch let cleanError {
-                        let cleanText = describeError(cleanError)
-                        throw FetchError(text: "initial: \(initialText) | retry-latest: \(latestText) | retry-clean: \(cleanText)")
+                        let parts = ["initial: \(initialText)", "retry-clean: \(describeError(cleanError))"] + updateProblems
+                        throw FetchError(text: parts.joined(separator: "; "), stalled: (cleanError as? FetchError)?.stalled == true)
+                    }
+                } else {
+                    restartProgress(target)
+                    do {
+                        try await ensure(ids, for: target, latest: true)
+                    } catch let latestError {
+                        let latestText = describeError(latestError)
+                        // REVIEW-L47: short-circuit `refetch` before side-effectful `take(..., expected: nil)`.
+                        let shouldCleanRetry = !target.isCarried
+                            && (refetch || !(hasUsablePack(target) || take(target, from: manager, expected: nil) == nil))
+                        guard shouldCleanRetry else {
+                            throw FetchError(
+                                text: (["initial: \(initialText) | retry-latest: \(latestText)"] + updateProblems).joined(separator: "; "),
+                                stalled: (latestError as? FetchError)?.stalled == true
+                            )
+                        }
+                        log.notice("map pack \(target.assetPackID, privacy: .public) retry-latest failed: \(latestText, privacy: .public); clearing local records and retrying")
+                        refetched = true
+                        forgetForCleanRetry(target)
+                        Copier(city: target.city, manager: manager, onlyFolder: target.folderName).removeCopies()
+                        note(target, .downloading)
+                        restartProgress(target)
+                        for id in ids {
+                            try? await manager.remove(assetPackWithID: id)
+                        }
+                        if let problem = await checkForUpdates(manager, for: target) { updateProblems.append(problem) }
+                        do {
+                            try await ensure(ids, for: target, latest: true)
+                        } catch let cleanError {
+                            let cleanText = describeError(cleanError)
+                            throw FetchError(
+                                text: (["initial: \(initialText) | retry-latest: \(latestText) | retry-clean: \(cleanText)"] + updateProblems)
+                                    .joined(separator: "; "),
+                                stalled: (cleanError as? FetchError)?.stalled == true
+                            )
+                        }
                     }
                 }
             }
@@ -735,8 +956,13 @@ enum MapPackDownloader {
             // REVIEW-L47: skip redundant latest retry if clean retry already ran.
             if !refetched, refusal == .differsFromBundled {
                 restartProgress(target)
-                let updating = (try? await manager.checkForUpdates()).map { $0.0 } ?? []
-                let named = ids.filter(updating.contains)
+                var named: [String] = []
+                do {
+                    let updating = try await manager.checkForUpdates().0
+                    named = ids.filter(updating.contains)
+                } catch {
+                    updateProblems.append("checkForUpdates: \(MapPackErrorText.codesFirst(describeError(error)))")
+                }
                 var updateIDs = named
                 if #available(iOS 26.4, *) { updateIDs = ids }
                 log.notice("map pack \(target.assetPackID, privacy: .public) differs from the app's; updating: \(named.joined(separator: ", "), privacy: .public); asking for the newest of \(updateIDs.count)")
@@ -745,7 +971,7 @@ enum MapPackDownloader {
                     do {
                         try await ensure(updateIDs, for: target, latest: true)
                     } catch {
-                        updateError = "latest: \(describeError(error).prefix(200))"
+                        updateError = "latest: \(MapPackErrorText.codesFirst(describeError(error)).prefix(200))"
                         log.notice("map pack \(target.assetPackID, privacy: .public) latest update failed: \(describeError(error), privacy: .public)")
                     }
                     refusal = take(target, from: manager)
@@ -766,11 +992,11 @@ enum MapPackDownloader {
                 for id in ids {
                     try? await manager.remove(assetPackWithID: id)
                 }
-                _ = try? await manager.checkForUpdates()
+                if let problem = await checkForUpdates(manager, for: target) { updateProblems.append(problem) }
                 do {
                     try await ensure(ids, for: target, latest: true)
                 } catch {
-                    refetchError = "refetch latest: \(describeError(error).prefix(200))"
+                    refetchError = "refetch latest: \(MapPackErrorText.codesFirst(describeError(error)).prefix(200))"
                     log.notice("map pack \(target.assetPackID, privacy: .public) refetch latest failed, trying default: \(describeError(error), privacy: .public)")
                     try await ensure(ids, for: target, latest: false)
                 }
@@ -799,7 +1025,7 @@ enum MapPackDownloader {
                 for id in ids {
                     try? await manager.remove(assetPackWithID: id)
                 }
-                _ = try? await manager.checkForUpdates()
+                if let problem = await checkForUpdates(manager, for: target) { updateProblems.append(problem) }
                 try await ensure(ids, for: target, latest: true)
                 refusal = take(target, from: manager)
                 if refusal != nil {
@@ -831,10 +1057,11 @@ enum MapPackDownloader {
                     }
                     if let updateError { parts.append(updateError) }
                     if let refetchError { parts.append(refetchError) }
+                    parts += updateProblems
                     if let refusalClue { parts.append(refusalClue) }
                     if let currentWay = way(of: target) { parts.append(currentWay) }
                     if !parts.isEmpty {
-                        noteWay(target, parts.joined(separator: "; "))
+                        noteWay(target, MapPackErrorText.codesFirst(parts.joined(separator: "; ")))
                     }
                     if stillEarlier {
                         noteUpdateStillEarlier(target, true)
@@ -849,6 +1076,7 @@ enum MapPackDownloader {
                 if refetched { addToClue(target, "fetched whole at the player's word") }
                 if let updateError { addToClue(target, updateError) }
                 if let refetchError { addToClue(target, refetchError) }
+                for problem in updateProblems { addToClue(target, problem) }
                 note(target, .refused(refusal))
                 let clueText = clue(of: target) ?? ""
                 log.notice("map pack \(target.assetPackID, privacy: .public) not used: \(String(describing: refusal), privacy: .public) (\(clueText, privacy: .public))")
@@ -859,12 +1087,18 @@ enum MapPackDownloader {
             return .done
         } catch {
             log.notice("map pack \(target.assetPackID, privacy: .public) not fetched: \(String(describing: error), privacy: .public)")
+            let stalled = (error as? FetchError)?.stalled == true
+            // Decision 1288: what asking for new versions said goes with it
+            // (unless the error already carries it), codes first.
+            let errorText = describeError(error)
+            let problems = [errorText] + updateProblems.filter { !errorText.contains($0) }
+            let failure = MapPackErrorText.codesFirst(problems.joined(separator: "; "))
             // Decision 858: offline with another version of the pack on the
             // device, and no pack in the app: that one is read meanwhile
             // (taken once; asking again goes on).
             let existingPack = hasUsablePack(target)
             if !target.isCarried, existingPack || take(target, from: AssetPackManager.shared, expected: nil) == nil {
-                let errorText = "fetch error: \(describeError(error).prefix(240))"
+                let errorText = "fetch error: \(failure.prefix(240))"
                 let copied = way(of: target).flatMap { $0.hasPrefix("copied out:") ? $0 : nil }
                 let parts = [
                     refetched ? "fetched whole at the player's word" : (manualUpdate ? "update asked at the player's word" : nil),
@@ -873,12 +1107,12 @@ enum MapPackDownloader {
                     errorText,
                     copied,
                 ].compactMap { $0 }
-                noteWay(target, parts.joined(separator: "; "))
+                noteWay(target, MapPackErrorText.codesFirst(parts.joined(separator: "; ")))
                 note(target, .earlier)
-                return .failed
+                return stalled ? .stalled : .failed
             }
-            note(target, .failed(describeError(error)))
-            return .failed
+            note(target, .failed(failure))
+            return stalled ? .stalled : .failed
         }
     }
 
@@ -921,7 +1155,7 @@ enum MapPackDownloader {
             do {
                 return try manager.url(for: FilePath(path))
             } catch {
-                if refusals.count < 2 { refusals.append("\(path): \(String(describing: error).prefix(160))") }
+                if refusals.count < 2 { refusals.append("\(path): \(MapPackErrorText.codesFirst(String(describing: error)).prefix(160))") }
                 return nil
             }
         }
@@ -972,7 +1206,7 @@ enum MapPackDownloader {
         if needsDiagnostics {
             let said = refusals.isEmpty ? "url(for:) gave no error" : "url(for:) said \(refusals.joined(separator: " | "))"
             let copied = copier.errors.isEmpty ? "copy gave no error" : "copy said \(copier.errors.joined(separator: " | "))"
-            addToClue(target, "\(said); \(copied); \(MapPackDownloads.describeMapPackFiles(sharedFiles()))")
+            addToClue(target, MapPackErrorText.codesFirst("\(said); \(copied); \(MapPackDownloads.describeMapPackFiles(sharedFiles()))"))
         }
         return refusal
     }
@@ -1089,7 +1323,7 @@ enum MapPackDownloader {
                 return destination
             } catch {
                 try? fileManager.removeItem(at: staging)
-                if errors.count < 2 { errors.append("\(path): \(String(describing: error).prefix(160))") }
+                if errors.count < 2 { errors.append("\(path): \(MapPackErrorText.codesFirst(String(describing: error)).prefix(160))") }
                 return nil
             }
         }
@@ -1106,7 +1340,7 @@ enum MapPackDownloader {
                     try data.write(to: url)
                     return
                 } catch {
-                    throw CopyFailure(text: "descriptor: \(opening); contents: \(error)")
+                    throw CopyFailure(text: MapPackErrorText.codesFirst("descriptor: \(opening); contents: \(error)"))
                 }
             }
             defer { try? descriptor.close() }
@@ -1131,6 +1365,8 @@ enum MapPackDownloader {
 
     private struct FetchError: Error, CustomStringConvertible {
         let text: String
+        /// Decision 1288: it ends a download that stood still at its start.
+        var stalled = false
         var description: String { text }
     }
 }

@@ -1,0 +1,240 @@
+import Foundation
+
+// Decision 1288 (MAPPACK-DOWNLOADER-513-GUARD): the rules the app's map pack
+// downloader follows, kept here apart from Background Assets so Linux tests
+// can check them.
+//
+// 0.6.0 (167) on an iPhone updated from (166) over TestFlight (iOS 27.3,
+// DEBUG-167 §4.1): the system could not write the app's new `Manifest.json`
+// (NSCocoaErrorDomain 513), so the six new Kansai packs stood at 1% for
+// ever and the Japan base pack's update answered Commerce -88404. Asked all
+// at once, the six packs also opened six extraction pipelines in the
+// system's daemon. So: one pack is asked of the system at a time
+// (``MapPackDownloadQueue``); a download that does not move from its first
+// percent for a minute stops and says so (``MapPackStallWatch``); an error
+// summary starts with its domain and code (``MapPackErrorText``); and the
+// signs of the system's broken cache (``MapPackTrouble``) tell the player
+// that deleting and reinstalling the app mends it, as restarting does not.
+
+/// Decision 1288: the downloads waiting for their turn to be asked of the
+/// system, one running at a time, the rest first come, first served.
+public struct MapPackDownloadQueue<Key: Hashable & Sendable>: Sendable {
+    /// The one being asked of the system now.
+    public private(set) var running: Key?
+    /// Those waiting, in the order they asked.
+    public private(set) var waiting: [Key] = []
+
+    public init() {}
+
+    /// Asks for the turn for `key`: `true` when it runs now (nothing else
+    /// does); otherwise it waits behind the others (once, however often it
+    /// asks).
+    public mutating func ask(_ key: Key) -> Bool {
+        if running == nil {
+            running = key
+            return true
+        }
+        if running != key, !waiting.contains(key) { waiting.append(key) }
+        return false
+    }
+
+    /// Takes `key` out of the waiting line (the player cancelled it, or
+    /// removed its map). Whether it was waiting.
+    @discardableResult
+    public mutating func cancel(_ key: Key) -> Bool {
+        guard let index = waiting.firstIndex(of: key) else { return false }
+        waiting.remove(at: index)
+        return true
+    }
+
+    /// `key`'s turn is over: the next one waiting runs, and is returned.
+    /// Nothing changes when `key` was not the one running.
+    public mutating func finish(_ key: Key) -> Key? {
+        guard running == key else { return nil }
+        running = waiting.isEmpty ? nil : waiting.removeFirst()
+        return running
+    }
+
+    /// Whether `key` waits for its turn.
+    public func isWaiting(_ key: Key) -> Bool {
+        waiting.contains(key)
+    }
+
+    /// How many wait before `key` (0: next), `nil` when it does not wait.
+    public func position(of key: Key) -> Int? {
+        waiting.firstIndex(of: key)
+    }
+}
+
+/// Decision 1288: whether a download has stopped at its first percent.
+/// Fed with the system's progress and status changes of one asset pack; a
+/// download whose progress has not moved for ``seconds`` while at most
+/// ``lowWater`` of it has come is stalled (on 167 they stood at 1.5% for
+/// hours). Times are seconds on any one clock.
+public struct MapPackStallWatch: Equatable, Sendable {
+    /// How long a download may stand still at its start.
+    public static let seconds: TimeInterval = 60
+    /// Up to how much of a download (0 to 1) standing still counts.
+    public static let lowWater = 0.02
+
+    /// How much has come (0 to 1), the most heard.
+    public private(set) var fraction: Double = 0
+    /// When the download last moved: began, came further, or the system
+    /// said something new of it.
+    public private(set) var lastMove: TimeInterval
+
+    public init(startedAt time: TimeInterval) {
+        lastMove = time
+    }
+
+    /// The system says `fraction` of the download has come, at `time`.
+    public mutating func noteProgress(_ fraction: Double, at time: TimeInterval) {
+        guard fraction.isFinite, fraction > self.fraction else { return }
+        self.fraction = fraction
+        lastMove = time
+    }
+
+    /// The system said something else of the download (began, paused), at
+    /// `time`: it is not standing still.
+    public mutating func noteActivity(at time: TimeInterval) {
+        lastMove = max(lastMove, time)
+    }
+
+    /// The stall, when the download has stood still at its start for
+    /// ``seconds`` by `now`; `nil` while it moves, or once more than
+    /// ``lowWater`` of it has come.
+    public func stall(now: TimeInterval) -> MapPackStall? {
+        guard fraction <= Self.lowWater, now - lastMove >= Self.seconds else { return nil }
+        return MapPackStall(seconds: Int(now - lastMove), percent: Int(fraction * 100))
+    }
+}
+
+/// Decision 1288: a download that stood still at its start
+/// (``MapPackStallWatch``), as the error it ends with.
+public struct MapPackStall: Error, Equatable, Sendable, CustomStringConvertible {
+    /// How long it stood still, in seconds.
+    public let seconds: Int
+    /// How much of it had come, of 100.
+    public let percent: Int
+
+    public init(seconds: Int, percent: Int) {
+        self.seconds = seconds
+        self.percent = percent
+    }
+
+    /// The words that start a failure it ends (``MapPackTrouble``).
+    public static let marker = "stalled:"
+
+    public var description: String {
+        "\(Self.marker) no progress for \(seconds) s at \(percent)%"
+    }
+}
+
+/// Decision 1288: an error summary for a problem report or the settings,
+/// its domains and codes first, so a line cut short (a 600-character
+/// report, a row on the screen) still says which error it was. On 167 the
+/// code came after a list of all 16 packs' versions and was cut off.
+public enum MapPackErrorText {
+    /// `domain (code)` of one error.
+    public static func code(domain: String, code: Int) -> String {
+        "\(domain) (\(code))"
+    }
+
+    /// The `domain (code)` of each error named in `text`, each once, in
+    /// the order they come: written `Domain (N)`, `Domain(N)` (a domain or
+    /// error name, as ``code(domain:code:)`` and older reports wrote them)
+    /// or `Domain=… Code=N` (as Foundation describes an `NSError`).
+    public static func codes(in text: String) -> [String] {
+        var found: [(Int, String)] = []
+        let whole = NSRange(text.startIndex..., in: text)
+        for match in named.matches(in: text, range: whole) {
+            guard let domain = Range(match.range(at: 1), in: text), let number = Range(match.range(at: 2), in: text) else { continue }
+            let name = text[domain]
+            guard name.contains("Domain") || name.hasSuffix("Error") || name.hasSuffix("Errors") else { continue }
+            found.append((match.range.location, "\(name) (\(text[number]))"))
+        }
+        for match in described.matches(in: text, range: whole) {
+            guard let domain = Range(match.range(at: 1), in: text), let number = Range(match.range(at: 2), in: text) else { continue }
+            found.append((match.range.location, "\(text[domain]) (\(text[number]))"))
+        }
+        var seen: Set<String> = []
+        return found.sorted { $0.0 < $1.0 }.map(\.1).filter { seen.insert($0).inserted }
+    }
+
+    /// `text` with the codes it names (at most four) before it: `NSCocoaErrorDomain
+    /// (513): ensure(…): …`. Unchanged when it names none, or already
+    /// starts with them.
+    public static func codesFirst(_ text: String) -> String {
+        let leading = codes(in: text).prefix(4).joined(separator: ", ")
+        guard !leading.isEmpty, !text.hasPrefix(leading) else { return text }
+        return "\(leading): \(text)"
+    }
+
+    private static let named = try! NSRegularExpression(pattern: #"([A-Za-z][A-Za-z0-9_.]*) ?\((-?[0-9]+)\)"#)
+    private static let described = try! NSRegularExpression(pattern: #"Domain=([A-Za-z0-9_.]+) Code=(-?[0-9]+)"#)
+}
+
+/// Decision 1288: what went wrong with a download, as far as the player can
+/// do something about it.
+public enum MapPackTrouble: Equatable, Sendable {
+    /// It stood still at its start (``MapPackStall``); trying again may do.
+    case stalled
+    /// The system's cache of the app's packs cannot be written or read
+    /// since the app was updated (NSCocoaErrorDomain 513, Commerce -88404,
+    /// the archive's header unread): restarting the device does not mend
+    /// it, deleting and reinstalling the app does.
+    case systemCache
+
+    /// The trouble a failure's words (``MapPackStatus/failed(_:)``, or how
+    /// an earlier version came to be read) tell of, if any.
+    public init?(failure text: String) {
+        let codes = MapPackErrorText.codes(in: text)
+        if codes.contains(MapPackErrorText.code(domain: "NSCocoaErrorDomain", code: 513))
+            || codes.contains(where: { $0.hasSuffix("(-88404)") })
+            || Self.signs.contains(where: text.contains)
+        {
+            self = .systemCache
+        } else if text.contains(MapPackStall.marker) {
+            self = .stalled
+        } else {
+            return nil
+        }
+    }
+
+    /// Words of the system's broken cache seen in 166 and 167 (DEBUG-150,
+    /// DEBUG-167) when no code says it.
+    private static let signs = ["-88404", "0x90008000", "archive stream read error", "Staged Subpaths.plist"]
+
+    /// Whether the downloads' `failures` tell of the system's broken cache:
+    /// one says so, or two stood still at their start (one may be the
+    /// network; two in one run were, on 167, every new pack).
+    public static func needsReinstall(_ failures: [String]) -> Bool {
+        let troubles = failures.compactMap(MapPackTrouble.init(failure:))
+        return troubles.contains(.systemCache) || troubles.count(where: { $0 == .stalled }) >= 2
+    }
+
+    /// What the settings say under a pack's row that went wrong this way.
+    public func note(in language: DisplayLanguage) -> String {
+        switch self {
+        case .stalled:
+            language.text(
+                "The download stopped making progress. Tap Try Again.",
+                "下載一直沒有進度，已先停下。請按「再試一次」。"
+            )
+        case .systemCache:
+            language.text(
+                "The download could not continue. Tap Try Again; if it still stops, see the note above.",
+                "下載無法繼續。請按「再試一次」；仍然不行請看上方說明。"
+            )
+        }
+    }
+
+    /// What the settings say above the map packs when the system's cache
+    /// is broken (``needsReinstall(_:)``).
+    public static func reinstallNote(in language: DisplayLanguage) -> String {
+        language.text(
+            "The system's map data cache was damaged when the app was updated, and restarting the device does not clear it. Delete the app and install it again to download the maps normally. Saves in iCloud stay; saves kept only on this device are deleted with the app.",
+            "系統的地圖包快取在版本更新後出現權限異常，重新開機也清不掉。請先刪除 App 再重新安裝，就能恢復正常下載。存在 iCloud 的存檔會保留，只存在這台裝置的存檔會跟著 App 刪除。"
+        )
+    }
+}

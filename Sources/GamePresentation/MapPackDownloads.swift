@@ -56,6 +56,9 @@ public enum MapPackDownloads {
         var absent: Set<OverseasMap> = []
         var percents: [OverseasMap: Int] = [:]
         var updateStillEarlier: Set<OverseasMap> = []
+        // Decision 1288: those waiting for their turn to be asked of the system.
+        var queued: Set<OverseasMap> = []
+        var partQueued: Set<MapPackPart> = []
         var asker: (@Sendable (OverseasMap) -> Void)?
         // Decision 1229: per-part state for multi-part maps (Japan's prefectures).
         var partStatuses: [MapPackPart: MapPackStatus] = [:]
@@ -289,6 +292,8 @@ public enum MapPackDownloads {
         store.absent.remove(city)
         store.percents[city] = nil
         store.updateStillEarlier.remove(city)
+        store.queued.remove(city)
+        store.partQueued = store.partQueued.filter { $0.city != city }
         store.partStatuses = store.partStatuses.filter { $0.key.city != city }
         store.partClues = store.partClues.filter { $0.key.city != city }
         store.partWays = store.partWays.filter { $0.key.city != city }
@@ -335,6 +340,7 @@ public enum MapPackDownloads {
         store.partWays[part] = nil
         store.partPercents[part] = nil
         store.partUpdateStillEarlier.remove(part)
+        store.partQueued.remove(part)
         store.lock.unlock()
         if changed { NotificationCenter.default.post(name: statusChanged, object: nil) }
     }
@@ -456,6 +462,7 @@ public enum MapPackDownloads {
         let changed = (store.statuses[city] ?? .bundled) != status
         store.statuses[city] = status
         if status != .downloading { store.percents[city] = nil }
+        if status != .downloading { store.queued.remove(city) }
         if status != .downloading && status != .earlier { store.updateStillEarlier.remove(city) }
         store.lock.broadcast()
         store.lock.unlock()
@@ -555,6 +562,80 @@ public enum MapPackDownloads {
         return true
     }
 
+    // MARK: - Decision 1288: the waiting line and the system's broken cache
+
+    /// Decision 1288: whether `city`'s download waits for another to be
+    /// done before it is asked of the system.
+    public static func isQueued(_ city: OverseasMap) -> Bool {
+        store.lock.lock()
+        defer { store.lock.unlock() }
+        return store.queued.contains(city)
+    }
+
+    /// Decision 1288: keeps whether `city`'s download waits for its turn
+    /// (only while it is ``MapPackStatus/downloading``).
+    public static func noteQueued(_ city: OverseasMap, _ queued: Bool) {
+        store.lock.lock()
+        let changed = queued
+            ? (store.statuses[city] == .downloading && store.queued.insert(city).inserted)
+            : store.queued.remove(city) != nil
+        store.lock.unlock()
+        if changed { NotificationCenter.default.post(name: statusChanged, object: nil) }
+    }
+
+    /// Decision 1288: whether `part`'s download waits for its turn.
+    public static func isQueued(_ part: MapPackPart) -> Bool {
+        store.lock.lock()
+        defer { store.lock.unlock() }
+        return store.partQueued.contains(part)
+    }
+
+    /// Decision 1288: keeps whether `part`'s download waits for its turn.
+    public static func noteQueued(_ part: MapPackPart, _ queued: Bool) {
+        store.lock.lock()
+        let changed = queued
+            ? (store.partStatuses[part] == .downloading && store.partQueued.insert(part).inserted)
+            : store.partQueued.remove(part) != nil
+        store.lock.unlock()
+        if changed { NotificationCenter.default.post(name: statusChanged, object: nil) }
+    }
+
+    /// Decision 1288: what went wrong with `city`'s download, as its
+    /// failure, or how an earlier version came to be read, tells.
+    public static func trouble(_ city: OverseasMap) -> MapPackTrouble? {
+        failure(status(city), way: way(city), clue: clue(city)).flatMap(MapPackTrouble.init(failure:))
+    }
+
+    /// Decision 1288: what went wrong with `part`'s download.
+    public static func trouble(_ part: MapPackPart) -> MapPackTrouble? {
+        failure(status(part), way: way(part), clue: clue(part)).flatMap(MapPackTrouble.init(failure:))
+    }
+
+    /// Decision 1288: whether the downloads of `cities` (their parts too)
+    /// tell of the system's broken cache, so the settings say to delete and
+    /// reinstall the app (``MapPackTrouble/needsReinstall(_:)``).
+    public static func needsReinstall(_ cities: Set<OverseasMap> = OverseasMaps.open) -> Bool {
+        var failures: [String] = []
+        for city in OverseasMap.allCases where cities.contains(city) {
+            if let text = failure(status(city), way: way(city), clue: clue(city)) { failures.append(text) }
+            for part in city.parts {
+                if let text = failure(status(part), way: way(part), clue: clue(part)) { failures.append(text) }
+            }
+        }
+        return MapPackTrouble.needsReinstall(failures)
+    }
+
+    /// The words of a download that went wrong: its error, or what was
+    /// seen when an earlier version was read or the download not taken.
+    private static func failure(_ status: MapPackStatus, way: String?, clue: String?) -> String? {
+        switch status {
+        case let .failed(error): error
+        case .earlier: way
+        case .refused: clue
+        case .bundled, .downloading, .downloaded, .removed, .notAsked: nil
+        }
+    }
+
     // MARK: - Decision 1229: per-part download state
 
     /// How the download of `part` stands in this run of the app;
@@ -572,6 +653,7 @@ public enum MapPackDownloads {
         let changed = (store.partStatuses[part] ?? .bundled) != status
         store.partStatuses[part] = status
         if status != .downloading { store.partPercents[part] = nil }
+        if status != .downloading { store.partQueued.remove(part) }
         if status != .downloading && status != .earlier { store.partUpdateStillEarlier.remove(part) }
         store.lock.unlock()
         if changed { NotificationCenter.default.post(name: statusChanged, object: nil) }
@@ -710,6 +792,7 @@ public enum MapPackDownloads {
         let parts = OverseasMap.allCases.filter(cities.contains).map { city -> String in
             let cityStatus = status(city)
             var line = "\(city.assetPackID) \(cityStatus.reportText)"
+            if cityStatus == .downloading, isQueued(city) { line += " (queued)" }
             switch cityStatus {
             case .refused: if let clue = clue(city) { line = "\(line) (\(clue))" }
             case .downloaded: if let way = way(city) { line = "\(line) (\(way))" }
@@ -729,6 +812,7 @@ public enum MapPackDownloads {
                         ? String(part.folder.dropFirst(city.packFolder.count + 1))
                         : part.folder
                     var item = "\(short): \(partStatus.reportText)"
+                    if partStatus == .downloading, isQueued(part) { item += " (queued)" }
                     switch partStatus {
                     case .refused: if let clue = clue(part) { item += " (\(clue))" }
                     case .downloaded: if let way = way(part) { item += " (\(way))" }
@@ -1052,9 +1136,12 @@ public enum MapPackStatus: Equatable, Sendable {
     /// people install does not, so the map is there only once downloaded).
     /// Decision 1118: `percent` is how much of a download has come
     /// (``MapPackDownloads/percent(_:)``), said while it is downloading.
-    public func text(in language: DisplayLanguage, carried: Bool = true, percent: Int? = nil) -> String {
+    /// Decision 1288: `queued`, whether it waits for another download to
+    /// be done (``MapPackDownloads/isQueued(_:)-swift.type.method``).
+    public func text(in language: DisplayLanguage, carried: Bool = true, percent: Int? = nil, queued: Bool = false) -> String {
         switch self {
         case .downloading:
+            if queued { return language.text("Waiting to download", "排隊等待下載") }
             if let percent { return language.text("Downloading \(percent)%", "下載中 \(percent)%") }
             return language.text("Downloading", "下載中")
         case .downloaded: return language.text("Downloaded", "已下載")
@@ -1063,6 +1150,10 @@ public enum MapPackStatus: Equatable, Sendable {
         case .earlier: return language.text("Update available", "有新版")
         case .removed: return language.text("Removed", "已刪除")
         case .notAsked: return language.text("Not downloaded", "尚未下載")
+        // Decision 1288: a download that stopped, said so rather than
+        // "Not downloaded", beside its Try Again.
+        case let .failed(error) where !carried && MapPackTrouble(failure: error) != nil:
+            return language.text("Download stopped", "下載停住了")
         case .bundled, .refused, .failed:
             return carried ? language.text("Built-in data", "使用內建資料") : language.text("Not downloaded", "尚未下載")
         }
@@ -1127,6 +1218,11 @@ extension OverseasMap {
                 "The map of \(name) is not on this device yet. Tap here to download it.",
                 "\(name)的地圖還沒下載。點這裡開始下載。"
             )
+        // Decision 1288: one that stopped is tried again in the settings.
+        case let .failed(error) where MapPackTrouble(failure: error) != nil: return language.text(
+            "The map of \(name) stopped downloading. Tap Try Again for it in Settings.",
+            "\(name)的地圖下載停住了，請到設定按「再試一次」。"
+        )
         case .bundled, .refused, .failed: return language.text(
             "The map of \(name) has not downloaded yet. It downloads by itself once this device is online.",
             "\(name)的地圖還沒下載。連上網路後會自動下載。"
@@ -1420,16 +1516,25 @@ public enum MapPackChoices {
         /// download on the device is not the one the app lists); removing
         /// it is offered beside, when no game on its map is open.
         case update
+        /// Decision 1288: stop waiting for its turn (one the player asked for).
+        case cancel
+        /// Decision 1288: ask for it again: its download stopped
+        /// (``MapPackTrouble``).
+        case retry
     }
 
     /// What the row of `city` offers, its pack standing as `status`;
     /// `carried` whether the app carries it, `playing` whether the open
     /// game is on its map.
-    public static func offer(_ city: OverseasMap, status: MapPackStatus, carried: Bool, playing: Bool) -> Offer {
+    /// Decision 1288: `queued`, whether its download waits for its turn
+    /// (only one the player asked for can be taken out of the line).
+    public static func offer(_ city: OverseasMap, status: MapPackStatus, carried: Bool, playing: Bool, queued: Bool = false) -> Offer {
         if carried { return .none }
         switch status {
         case .downloaded: return playing ? .inUse : .remove
         case .earlier: return .update
+        case .downloading where queued && city.downloadsOnDemand: return .cancel
+        case let .failed(error) where MapPackTrouble(failure: error) != nil: return .retry
         case .removed, .failed, .refused: return .download
         case .notAsked: return .get
         case .bundled, .downloading: return .none
@@ -1444,6 +1549,8 @@ public enum MapPackChoices {
         case .download: language.text("Download Again", "重新下載")
         case .get: language.text("Download", "下載")
         case .update: language.text("Update", "更新")
+        case .cancel: language.text("Cancel Download", "取消下載")
+        case .retry: language.text("Try Again", "再試一次")
         }
     }
 
@@ -1482,8 +1589,17 @@ public enum MapPackChoices {
                 "A newer version of this map is out. Tap Update to download it.",
                 "這張地圖有新版，按「更新」下載。"
             )
-        case .none, .remove, .download: return nil
+        case .cancel: return queuedNote(in: language)
+        case .none, .remove, .download, .retry: return nil
         }
+    }
+
+    /// Decision 1288: what the row of a download waiting for its turn says.
+    public static func queuedNote(in language: DisplayLanguage) -> String {
+        language.text(
+            "Starts once the map downloading now has finished.",
+            "等目前這張地圖下載完就會開始。"
+        )
     }
 
     /// MAP-PACK-UPDATE: how many times in a row the app asks for the new
@@ -1521,8 +1637,11 @@ public enum MapPackChoices {
     // MARK: - Decision 1229: per-part Settings offers & prompts
 
     /// Decision 1229: what the settings row of `part` offers.
-    public static func offer(_ part: MapPackPart, status: MapPackStatus, carried: Bool, playing: Bool) -> Offer {
-        offer(part.city, status: status, carried: carried, playing: playing)
+    /// Decision 1288: a prefecture waiting for its turn can always be taken
+    /// out of the line (each comes only at the player's word).
+    public static func offer(_ part: MapPackPart, status: MapPackStatus, carried: Bool, playing: Bool, queued: Bool = false) -> Offer {
+        if !carried, status == .downloading, queued { return .cancel }
+        return offer(part.city, status: status, carried: carried, playing: playing)
     }
 
     /// Decision 1229: what the row of `part` says under its name for `offer`,
@@ -1556,7 +1675,9 @@ public enum MapPackChoices {
                 "A newer version of this prefecture pack is out. Tap Update to download it.",
                 "這個縣的地圖包有新版，按「更新」下載。"
             )
-        case .none, .remove, .download:
+        case .cancel:
+            return queuedNote(in: language)
+        case .none, .remove, .download, .retry:
             return nil
         }
     }

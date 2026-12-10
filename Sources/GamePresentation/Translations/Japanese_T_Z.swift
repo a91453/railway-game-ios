@@ -334,6 +334,8 @@ The data sources page no longer lists the author's own models.	データ出典�
 The dataset	データセット
 The day's service levels must start at 00:00 and change at later times within the day.	1日の運行区分は00:00から始め、同じ日のより後の時刻で切り替えてください。
 The device is warm, so the game slows down for now.	端末が熱くなっているため、しばらく速度を落とします。
+The download could not continue. Tap Try Again; if it still stops, see the note above.	ダウンロードを続けられませんでした。「再試行」をタップしてください。それでも止まる場合は、上の説明をご覧ください。
+The download stopped making progress. Tap Try Again.	ダウンロードが進まなくなったため、いったん止めました。「再試行」をタップしてください。
 The ends are too close	両端が近すぎる
 The ends' heights are too far apart	両端の高低差が大きすぎる
 The engine of a diesel train you follow, idling, pulling away and coasting, which the game makes to sound like these recordings of a KiHa 40 series railcar in Japan.	追従中の気動車のエンジン音（アイドリング、発進、惰行）で、ゲームが日本のキハ40系気動車の次の録音に似せて作っています。
@@ -390,6 +392,7 @@ The map of {0} is downloading ({1}%). You can play here once it has.	{0}の地�
 The map of {0} is downloading. You can play here once it has.	{0}の地図をダウンロード中です。完了するとここで遊べます。
 The map of {0} is not on this device yet (about {1} MB). Tap here to download it.	{0}の地図はまだこの端末にありません（約{1} MB）。ここをタップするとダウンロードします。
 The map of {0} is not on this device yet. Tap here to download it.	{0}の地図はまだこの端末にありません。ここをタップするとダウンロードします。
+The map of {0} stopped downloading. Tap Try Again for it in Settings.	{0}の地図のダウンロードが止まりました。設定で「再試行」をタップしてください。
 The map picker now names Japan's two maps Japan · Kyushu and Japan · Kansai.	地図の選択画面で、日本の2つの地図を「日本・九州」と「日本・京阪神」に分けて表示します。
 The morning and evening peaks run the same trains.	朝夕のラッシュは同じ本数の列車を運行します。
 The motors of an electric train you follow, pulling away and braking, which the game makes to sound like these recordings of a 313 series train in Japan.	追従中の電車のモーター音（発進とブレーキ）で、ゲームが日本の313系電車の次の録音に似せて作っています。
@@ -445,6 +448,7 @@ The station is at its largest.	駅は最大規模です。
 The station master's reminders, goals met, holidays and typhoons are kept here.	駅長からのお知らせ、達成した目標、祝日、台風がここに記録されます。
 The station page lists the stations within walking distance, with the minutes to walk and the lines there.	駅ページの「乗り換え」に、歩いて行ける駅と徒歩の分数、そこを通る路線が並びます。
 The station's shops are at their top level.	この駅の店舗は最高レベルです。
+The system's map data cache was damaged when the app was updated, and restarting the device does not clear it. Delete the app and install it again to download the maps normally. Saves in iCloud stay; saves kept only on this device are deleted with the app.	アプリのアップデート時にシステムの地図データキャッシュが壊れ、端末を再起動しても直りません。アプリを削除して再インストールすると、地図を正常にダウンロードできるようになります。iCloud のセーブデータは残りますが、この端末にだけあるセーブデータはアプリと一緒に削除されます。
 The ten railway lines of Hong Kong’s MTR, from the Airport Express to the Disneyland Resort Line, each in its own colour, with their stations’ Chinese and English names. Their trains run to times estimated from how often and how fast the real trains ran on the days they were watched.	香港MTRの10路線（エアポート・エクスプレスからディズニーランド・リゾート線まで）を各路線の色で描き、駅名は中国語と英語です。列車は、観測した日の実際の列車の運転間隔と所要時間から推定した時刻で走ります。
 The test game could not start.	テストゲームを開始できませんでした。
 The textures of the 3D city’s walls, roofs, roads, pavements and grass.	3D都市の壁、屋根、道路、歩道、芝生のテクスチャ。
@@ -835,6 +839,7 @@ Waiting for {0} to clear the route	{0}が進路を空けるのを待機
 Waiting half an hour or more now, by where they are going.	今30分以上待っている人を、行き先別に表示します。
 Waiting long	長時間待ち
 Waiting to be sent out	出庫待ち
+Waiting to download	ダウンロード待ち
 Waiting to sync	同期待ち
 Waiting to take off	離陸待ち
 Waiting: {0} opens at {1}	待機中：{0}は{1}に運行開始
