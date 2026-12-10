@@ -39,7 +39,7 @@ public enum WhatsNew {
     /// The released builds' news, the newest first. The next build's lines
     /// wait in `WhatsNewNext/` until its release.
     public static let entries: [Entry] = [
-        // 167: Kansai map opens (decision 1278: flights to Osaka, the Midosuji Line, JR's Kyoto and Kobe Lines and Hankyu's Kyoto Line on sale, Shin-Osaka on three levels 1273, its trains and six landmarks 1274, 99 stations' cab voices 1276, its own tour spots and missions, the map picker's two Japan rows), Kitakyushu Monorail (1272, 1275), Kumamoto Line B through (1255); lines bought after 04:00 wait for the morning (1270), Kumamoto trams after the Kyushu Shinkansen and Alishan on flat ground (1268), runway-length air routes and 3D stands (1277).
+        // 167: Kansai map opens (decision 1278: flights to Osaka, the Midosuji Line, JR's Kyoto and Kobe Lines and Hankyu's Kyoto Line on sale, Shin-Osaka on three levels 1273, its trains and six landmarks 1274, 99 stations' cab voices 1276, its own tour spots and missions, the map picker's two Japan rows, six-prefecture road levels 1280, KIX/ITM airports 1282, four hero stations 1284), Metal Phase 3B wind/seasons/wetness (1285), Kitakyushu Monorail (1272, 1275), Kumamoto Line B through (1255); lines bought after 04:00 wait for the morning (1270), Kumamoto trams after the Kyushu Shinkansen and Alishan on flat ground (1268), runway-length air routes and 3D stands (1277).
         Entry(
             id: "2026-12-10-167",
             items: [
@@ -56,6 +56,14 @@ public enum WhatsNew {
                     chinese: "京阪神有專屬列車與大阪城、清水寺等六座地標，99 站都有日英雙語車內站名廣播。"
                 ),
                 Line(
+                    english: "Osaka, Shin-Osaka, Kyoto and Hankyu Osaka-Umeda stations join in 3D, with surveyed elevated roads and bridges across Kansai's six prefectures.",
+                    chinese: "大阪、新大阪、京都與阪急大阪梅田四座實景 3D 車站上線，六府縣 3D 高架道路與橋梁同步分層顯示。"
+                ),
+                Line(
+                    english: "Kansai International and Osaka Itami airports are now open on the Kansai map for air routes between Kansai and Taiwan.",
+                    chinese: "京阪神地圖新增關西國際機場與大阪伊丹機場，可開闢京阪神與台灣之間的雙向航線。"
+                ),
+                Line(
                     english: "Kansai has its own scenic spots for the 3D tour and its own exploration missions in the station stamp passport.",
                     chinese: "京阪神有自己的 3D 巡禮景點與車站集章的巡線任務。"
                 ),
@@ -70,6 +78,10 @@ public enum WhatsNew {
                 Line(
                     english: "On the Japan map, Kumamoto's Line B trams now run through from Kami-Kumamoto past Karashimacho to Kengunmachi on Line A's track.",
                     chinese: "日本地圖的熊本市電 B 系統現在從上熊本經辛島町直通到健軍町，和 A 系統共用軌道。"
+                ),
+                Line(
+                    english: "3D trees now sway in the breeze and shift leaf colors through the seasons; roofs and roads glisten in rain while staying dry under canopies.",
+                    chinese: "3D 樹木會隨微風搖擺並隨四季變換葉色，下雨時屋頂與路面呈現濕潤反光，雨棚與高架下保持乾爽。"
                 ),
             ],
             fixes: [
