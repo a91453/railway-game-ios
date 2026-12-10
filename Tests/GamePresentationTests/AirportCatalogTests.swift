@@ -60,6 +60,61 @@ final class AirportCatalogTests: XCTestCase {
         XCTAssertFalse(AirportCatalog.places.contains { $0.chinese.contains("金門") || $0.chinese.contains("馬祖") })
     }
 
+    /// Decision 1287 (AIRPORTS-AUDIT-168): the airports of Japan's maps
+    /// carry their domestic part, so each one's flights add up to its year
+    /// with both kinds; those that fly only within Japan (Amakusa, Iki,
+    /// Iwakuni Kintaikyo, Itami) say so, and the rest count both. The
+    /// figures the audit moved are pinned.
+    func testJapansAirportsCountTheirDomesticFlights() throws {
+        let japan = AirportCatalog.overseasPlaces.filter { !["hkg", "rvn"].contains($0.key) }
+        XCTAssertEqual(japan.map(\.key), ["fuk", "kmj", "hsg", "kkj", "axj", "ngs", "iki", "koj", "ubj", "iwk", "oit", "kmi", "kix", "itm", "ukb"])
+        let onlyHome: Set<String> = ["axj", "iki", "iwk", "itm"]
+        for place in japan {
+            XCTAssertGreaterThan(place.domesticPassengers, 0, place.key)
+            XCTAssertLessThanOrEqual(place.domesticPassengers, place.yearlyPassengers, place.key)
+            XCTAssertLessThanOrEqual(place.domesticFlights, place.yearlyFlights, place.key)
+            XCTAssertEqual(place.domesticPassengers == place.yearlyPassengers, onlyHome.contains(place.key), place.key)
+            let list = AirportCatalog.destinations(of: place)
+            XCTAssertLessThanOrEqual(list.count, AirportRules.maximumDestinations, place.key)
+            let passengers = list.reduce(Int64(0)) { $0 + $1.yearlyPassengers }, flights = list.reduce(Int64(0)) { $0 + $1.yearlyFlights }
+            XCTAssertEqual(passengers, place.yearlyPassengers, place.key)
+            XCTAssertLessThanOrEqual(flights, place.yearlyFlights, place.key)
+            XCTAssertGreaterThan(flights * 10, place.yearlyFlights * 7, place.key)
+            let home = list.filter(\.isDomestic).reduce(Int64(0)) { $0 + $1.yearlyPassengers }
+            XCTAssertEqual(home, place.domesticPassengers, place.key)
+            let airport = Airport(id: 1, name: place.chinese, englishName: place.english, point: PlanPoint(x: 0, y: 0), dailyPassengers: 1,
+                                  dailyFlights: 1, destinations: list)
+            XCTAssertEqual(airport.domesticShare, place.domesticPassengers * 1_000 / place.yearlyPassengers, place.key)
+        }
+        func place(_ key: String) throws -> AirportCatalog.Place {
+            try XCTUnwrap(AirportCatalog.overseasPlaces.first { $0.key == key }, key)
+        }
+        // Fukuoka: the calendar year's passengers and the fiscal year's
+        // movements; Iwakuni Kintaikyo open to 22:30.
+        XCTAssertEqual(try place("fuk").yearlyPassengers, 28_384_582)
+        XCTAssertEqual(try place("fuk").yearlyFlights, 195_418)
+        XCTAssertEqual(try place("fuk").domesticPassengers, 19_261_945)
+        XCTAssertEqual(try place("iwk").lastHour, 23)
+        // Kansai International's and Itami's of 2025, the calendar year.
+        XCTAssertEqual(try place("kix").yearlyFlights, 212_224)
+        XCTAssertEqual(try place("kix").domesticPassengers, 6_571_307)
+        XCTAssertEqual(try place("kix").domesticFlights, 44_996)
+        XCTAssertEqual(try place("itm").yearlyPassengers, 16_175_135)
+        XCTAssertEqual(try place("itm").yearlyFlights, 138_352)
+        // Itami's four to Kyushu: the January 2026 timetable's flights a
+        // day, made a year's.
+        let daily: [Int64] = [19, 28, 22, 16]
+        XCTAssertEqual(try place("itm").routes.map(\.flights), daily.map { $0 * 365 })
+        // No named route in 2025 that did not fly: none to Taoyuan from
+        // Kitakyushu, none to Iki from Fukuoka.
+        XCTAssertTrue(try place("kkj").routes.isEmpty)
+        XCTAssertFalse(try place("fuk").routes.contains { $0.to == "iki" })
+        // Those that fly only at home list no flight abroad.
+        for key in onlyHome {
+            XCTAssertTrue(AirportCatalog.destinations(of: try place(key)).allSatisfy(\.isDomestic), key)
+        }
+    }
+
     func testTheWholeOfTaiwanHoldsThirteenAirports() {
         let airports = AirportCatalog.airports(in: RealWorldFrame(anchor: WholeTaiwan.anchor, bounds: WholeTaiwan.bounds), bounds: WholeTaiwan.bounds)
         XCTAssertEqual(airports.map(\.name), AirportCatalog.places.map(\.chinese))

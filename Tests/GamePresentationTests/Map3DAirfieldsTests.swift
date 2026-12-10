@@ -296,6 +296,134 @@ final class Map3DAirfieldsTests: XCTestCase {
         }
     }
 
+    // MARK: - Kansai's aprons (decision 1287)
+
+    /// What a type covers seen from above: its model's triangles laid on
+    /// the ground, cells of ``Silhouette/cell`` metres (+x its nose, +y its
+    /// left, its middle at 0).
+    private struct Silhouette {
+        static let cell: Float = 0.5
+        let cells: Set<SIMD2<Int32>>
+
+        init(_ kind: Map3DAircraft.Kind) {
+            let vertices = Map3DAircraftStudies.model(kind).vertices
+            var cells = Set<SIMD2<Int32>>()
+            for start in stride(from: 0, to: vertices.count - 2, by: 3) {
+                let a = vertices[start], b = vertices[start + 1], c = vertices[start + 2]
+                let area = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)
+                guard abs(area) > 1e-4 else { continue }
+                let lowX = Int32((min(a.x, b.x, c.x) / Self.cell).rounded(.down)), highX = Int32((max(a.x, b.x, c.x) / Self.cell).rounded(.up))
+                let lowY = Int32((min(a.y, b.y, c.y) / Self.cell).rounded(.down)), highY = Int32((max(a.y, b.y, c.y) / Self.cell).rounded(.up))
+                for i in lowX...highX {
+                    for j in lowY...highY {
+                        let px = (Float(i) + 0.5) * Self.cell, py = (Float(j) + 0.5) * Self.cell
+                        let u = ((b.x - px) * (c.y - py) - (b.y - py) * (c.x - px)) / area
+                        let v = ((c.x - px) * (a.y - py) - (c.y - py) * (a.x - px)) / area
+                        if u >= 0, v >= 0, u + v <= 1 { cells.insert(SIMD2(i, j)) }
+                    }
+                }
+            }
+            self.cells = cells
+        }
+
+        func contains(x: Float, y: Float) -> Bool {
+            cells.contains(SIMD2(Int32((x / Self.cell).rounded(.down)), Int32((y / Self.cell).rounded(.down))))
+        }
+    }
+
+    /// An aircraft parked at a stand: its middle on the ground (scene
+    /// metres), the way its nose points, and its type.
+    private struct Parked {
+        let stand: Int
+        let middle: Map3DPoint
+        let forward: Map3DPoint
+        let kind: Map3DAircraft.Kind
+
+        /// The scene point of the model's (`x`, `y`).
+        func scene(_ x: Float, _ y: Float) -> (x: Float, z: Float) {
+            (middle.x + forward.x * x + forward.z * y, middle.z + forward.z * x - forward.x * y)
+        }
+
+        /// The model's point at scene (`x`, `z`).
+        func local(_ x: Float, _ z: Float) -> (x: Float, y: Float) {
+            let dx = x - middle.x, dz = z - middle.z
+            return (dx * forward.x + dz * forward.z, dx * forward.z - dz * forward.x)
+        }
+    }
+
+    private static func inside(_ x: Float, _ z: Float, _ ring: [(x: Float, z: Float)]) -> Bool {
+        var into = false
+        for (index, q) in ring.enumerated() {
+            let r = ring[(index + 1) % ring.count]
+            if (q.z > z) != (r.z > z), x < (r.x - q.x) * (z - q.z) / (r.z - q.z) + q.x { into.toggle() }
+        }
+        return into
+    }
+
+    /// Kansai International's, Itami's and Kobe's stands on the 3D map
+    /// (``Map3DAircraft/Laid``): the largest type a stand takes
+    /// (``Map3DAircraft/Laid/giveRoom(to:seed:wide:propeller:runway:)``),
+    /// seen from above as its model draws it, covers no square metre of
+    /// a building the map has there, terminals and hangars too, nor of
+    /// the largest aircraft at another stand.
+    func testKansaisParkedAircraftClearTheBuildingsAndEachOther() throws {
+        let world = GameWorld.newOverseasGame(try KansaiRailwaysTests.ground())
+        let airfields = try RealAirfields(data: Data(contentsOf: Self.root.appendingPathComponent("RailwayGameApp/Resources/MapPacks/kansai/airfields.json")))
+        let flat = Map3DGroundGrid(originX: 0, originY: 0, firstRow: 0, firstColumn: 0, rows: 2, columns: 2, heights: [0, 0, 0, 0], file: nil)
+        let pack = try XCTUnwrap(HongKongRailwaysTests.pack(.kansai))
+        let tiles = try FootprintTiles(data: Data(contentsOf: HongKongBuildingsTests.taiwan, options: .alwaysMapped),
+                                       cities: pack.buildingsFiles.map { try Data(contentsOf: $0, options: .alwaysMapped) })
+        let laid = Map3DAircraft.Laid(world: world, ground: flat, originX: 0, originY: 0, airfields: airfields, footprints: tiles)
+        let frame = try XCTUnwrap(RealWorldFrame(world: world))
+        let metre = Double(WorldCoordinate.unitsPerMetre)
+        var shapes: [Map3DAircraft.Kind: Silhouette] = [:]
+        for kind in Map3DAircraft.Kind.allCases { shapes[kind] = Silhouette(kind) }
+        let square = Silhouette.cell * Silhouette.cell
+        var named: Set<String> = []
+        for field in laid.fields {
+            let name = field.airports.map { world.airports[$0].englishName }.joined(separator: ", ")
+            named.formUnion(field.airports.map { world.airports[$0].englishName })
+            var parked: [Parked] = []
+            for (index, stand) in field.stands.enumerated() where stand.room > 16 {
+                let fits = Map3DAircraft.Kind.allCases.filter {
+                    Map3DAircraftStudies.dimensions($0).wingspan <= stand.room && Map3DAircraft.figures($0).runway <= field.runways[0].length
+                }
+                guard let kind = fits.max(by: { Map3DAircraftStudies.dimensions($0).length < Map3DAircraftStudies.dimensions($1).length }) else { continue }
+                let middle = stand.nose - stand.forward * (Map3DAircraftStudies.dimensions(kind).length / 2)
+                parked.append(Parked(stand: index, middle: middle, forward: stand.forward, kind: kind))
+            }
+            XCTAssertGreaterThan(parked.count, 10, name)
+            let xs = parked.map(\.middle.x), zs = parked.map(\.middle.z)
+            let region = WorldRegion(minX: Double(xs.min()! - 200) * metre, minY: Double(zs.min()! - 200) * metre,
+                                     maxX: Double(xs.max()! + 200) * metre, maxY: Double(zs.max()! + 200) * metre)
+            let buildings = Map3DFootprints(tiles: tiles, frame: frame, region: region).buildings.compactMap { building in
+                building.rings.first.map { $0.map { (x: Float($0.x / metre), z: Float($0.y / metre)) } }
+            }
+            XCTAssertGreaterThan(buildings.count, 5, name)
+            var hits: [String] = []
+            for aircraft in parked {
+                let shape = shapes[aircraft.kind]!
+                let points = shape.cells.map { aircraft.scene((Float($0.x) + 0.5) * Silhouette.cell, (Float($0.y) + 0.5) * Silhouette.cell) }
+                let reach = Map3DAircraftStudies.dimensions(aircraft.kind).length
+                for building in buildings {
+                    guard building.contains(where: { abs($0.x - aircraft.middle.x) < reach + 300 && abs($0.z - aircraft.middle.z) < reach + 300 }) else { continue }
+                    let covered = Float(points.filter { Self.inside($0.x, $0.z, building) }.count) * square
+                    if covered > 1 { hits.append("stand \(aircraft.stand) \(aircraft.kind) building \(Int(covered)) m²") }
+                }
+                for other in parked where other.stand > aircraft.stand {
+                    let apart = Map3DPoint(other.middle.x - aircraft.middle.x, 0, other.middle.z - aircraft.middle.z).length
+                    guard apart < 80 else { continue }
+                    let theirs = shapes[other.kind]!
+                    let covered = Float(points.filter { let at = other.local($0.x, $0.z); return theirs.contains(x: at.x, y: at.y) }.count) * square
+                    if covered > 1 { hits.append("stands \(aircraft.stand)/\(other.stand) \(aircraft.kind)/\(other.kind) \(Int(covered)) m²") }
+                }
+            }
+            print("1287 \(name): \(parked.count) parked, \(buildings.count) buildings, \(hits.count) hits: \(hits)")
+            XCTAssertEqual(hits, [], name)
+        }
+        XCTAssertEqual(named, ["Kansai International Airport", "Osaka International Airport (Itami)", "Kobe Airport"])
+    }
+
     /// The pack has each type near and far, lighter far, its livery left
     /// clear for the tint.
     func testThePackHasTheAircraft() throws {
@@ -311,3 +439,4 @@ final class Map3DAirfieldsTests: XCTestCase {
         }
     }
 }
+

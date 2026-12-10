@@ -180,18 +180,22 @@ public enum AirportCatalog {
               latitude: 22.315901, longitude: 113.936517, yearlyPassengers: 61_000_000, yearlyFlights: 394_730, firstHour: 0, lastHour: 24,
               routes: [Route("tpe", 4_905_000, 27_044), Route("khh", 1_253_468, 7_512), Route("rmq", 438_977, 2_416), Route("hun", 35_466, 418)],
               isAbroad: true),
-        // FUKUOKA-OPEN: Fukuoka Airport, 28.4 million passengers in 2025
-        // (Fukuoka City's page on the airport, from the Ministry of Land,
-        // Infrastructure, Transport and Tourism's airport survey,
-        // preliminary) and about 195,000 movements (its fiscal year
-        // 2025, April to March: the calendar year's is not published);
-        // flights 07:00 to 22:00 (the airport's curfew). Its place is the
+        // FUKUOKA-OPEN: Fukuoka Airport, 28,384,582 passengers in 2025
+        // (decision 1287: the Osaka Regional Civil Aviation Bureau's
+        // preliminary figures for the calendar year, as Fukuoka City's
+        // page on the airport rounds them), 19,261,945 of them domestic,
+        // and 195,418 movements (its fiscal year 2025, April to March:
+        // the calendar year's is not published), 145,150 of them
+        // domestic (twice the domestic landings of the Ministry of Land,
+        // Infrastructure, Transport and Tourism's page on the airports it
+        // runs); flights 07:00 to 22:00 (the airport's curfew). Its place is the
         // Kuko Line's Fukuoka Airport station, under the domestic
         // terminal (the map pack's own point). Its flights to Taiwan are
         // tables 50-1 and 50-2's, the same as Taiwan's end (Songshan,
         // Taichung, Hualien and Tainan do not fly there).
         Place(key: "fuk", chinese: "福岡機場", english: "Fukuoka Airport",
-              latitude: 33.597347, longitude: 130.448069, yearlyPassengers: 28_400_000, yearlyFlights: 195_000, firstHour: 7, lastHour: 22,
+              latitude: 33.597347, longitude: 130.448069, yearlyPassengers: 28_384_582, yearlyFlights: 195_418, firstHour: 7, lastHour: 22,
+              domesticPassengers: 19_261_945, domesticFlights: 145_150,
               routes: [Route("tpe", 1_134_359, 5_238), Route("khh", 241_044, 1_566)],
               isAbroad: true),
         // Decision 991 (JAPAN-PREFECTURE-PACKS): the other airports with
@@ -206,31 +210,50 @@ public enum AirportCatalog {
         // open all day. Yamaguchi Ube's airport, in a corner of the map
         // outside the prefectures, was left out until decision 1115. Places: their passenger terminals in OpenStreetMap
         // (ODbL 1.0). Their flights to Taiwan are not named: they are part
-        // of their flights abroad.
+        // of their flights abroad. Decision 1287: each one's domestic
+        // part, which until then was left out, so every one of them read as
+        // flying only abroad: its domestic passengers of 2025 are the
+        // Osaka Regional Civil Aviation Bureau's preliminary figures for
+        // the calendar year (令和7年 管内空港の利用概況集計表), and its
+        // domestic movements the survey's movements in the share the
+        // domestic landings have of its fiscal year 2025 (the Ministry's
+        // pages on the airports, April to March), the calendar year's
+        // split not being published. Amakusa, Iki and Iwakuni Kintaikyo
+        // fly only within Japan.
         Place(key: "kmj", chinese: "熊本機場", english: "Aso Kumamoto Airport",
               latitude: 32.835798, longitude: 130.861338, yearlyPassengers: 3_854_269, yearlyFlights: 44_952, firstHour: 7, lastHour: 22,
+              domesticPassengers: 3_211_042, domesticFlights: 40_948,
               isAbroad: true),
         Place(key: "hsg", chinese: "佐賀機場", english: "Kyushu Saga International Airport",
               latitude: 33.153274, longitude: 130.303328, yearlyPassengers: 628_786, yearlyFlights: 7_884, firstHour: 7, lastHour: 22,
+              domesticPassengers: 471_746, domesticFlights: 6_871,
               isAbroad: true),
+        // Kitakyushu's flights abroad in 2025 were to Incheon and Cheongju
+        // (decision 1287: none to Taoyuan; scheduled flights there begin
+        // in September 2026).
         Place(key: "kkj", chinese: "北九州機場", english: "Kitakyushu Airport",
               latitude: 33.839572, longitude: 131.031804, yearlyPassengers: 1_236_950, yearlyFlights: 17_732, firstHour: 0, lastHour: 24,
+              domesticPassengers: 1_113_733, domesticFlights: 16_191,
               isAbroad: true),
         // Amakusa's flights are Amakusa Airlines' to Fukuoka and Kumamoto,
         // 08:00 to 20:00.
         Place(key: "axj", chinese: "天草機場", english: "Amakusa Airport",
               latitude: 32.48279, longitude: 130.155351, yearlyPassengers: 35_679, yearlyFlights: 2_660, firstHour: 8, lastHour: 20,
+              domesticPassengers: 35_679, domesticFlights: 2_660,
               isAbroad: true),
         // Decision 997 (NAGASAKI-PACK): Nagasaki Prefecture's two on the
         // map, from the same survey. Nagasaki's, on its island in Omura
-        // Bay, flies 07:00 to 22:00; Iki's, ORC's flights to Nagasaki and
-        // Fukuoka, 08:30 to 19:00 (its 2026 operating rules). Goto's and
-        // Tsushima's islands are off the map.
+        // Bay, flies 07:00 to 22:00; Iki's, ORC's flights to Nagasaki
+        // (decision 1287: none flew to Fukuoka in 2025), 08:30 to 19:00
+        // (its 2026 operating rules). Goto's and Tsushima's islands are off
+        // the map.
         Place(key: "ngs", chinese: "長崎機場", english: "Nagasaki Airport",
               latitude: 32.914029, longitude: 129.922458, yearlyPassengers: 3_215_977, yearlyFlights: 30_228, firstHour: 7, lastHour: 22,
+              domesticPassengers: 3_156_063, domesticFlights: 29_650,
               isAbroad: true),
         Place(key: "iki", chinese: "壹岐機場", english: "Iki Airport",
               latitude: 33.749943, longitude: 129.783969, yearlyPassengers: 30_859, yearlyFlights: 1_322, firstHour: 8, lastHour: 19,
+              domesticPassengers: 30_859, domesticFlights: 1_322,
               isAbroad: true),
         // Decision 1070 (KAGOSHIMA-PACK): Kagoshima Airport on the mainland,
         // from the same survey (5,820,535 passengers, 31,584 landings in 2025),
@@ -238,19 +261,23 @@ public enum AirportCatalog {
         // Tanegashima, Yakushima and Amami's island airports are off the map.
         Place(key: "koj", chinese: "鹿兒島機場", english: "Kagoshima Airport",
               latitude: 31.801238, longitude: 130.715993, yearlyPassengers: 5_820_535, yearlyFlights: 63_168, firstHour: 7, lastHour: 22,
+              domesticPassengers: 5_599_012, domesticFlights: 60_464,
               isAbroad: true),
         // Decision 1115 (YAMAGUCHI-PACK): Yamaguchi Prefecture's two, from
         // the same survey. Yamaguchi Ube (886,411 passengers, 4,075
         // landings in 2025; domestic terminal OpenStreetMap way 99270643)
         // is open 07:30 to 21:30 (its operating rules, 山口宇部空港供用規程).
         // Iwakuni Kintaikyo (543,964 passengers, 2,186 landings; terminal
-        // way 495023419) is the civil side of the Iwakuni air station, its
-        // flights taken as Yamaguchi Ube's hours (no published rule found).
+        // way 495023419) is the civil side of the Iwakuni air station, open
+        // 07:30 to 22:30 (decision 1287: the Ministry's page on the airport),
+        // taken outward to the hour as Oita's.
         Place(key: "ubj", chinese: "山口宇部機場", english: "Yamaguchi Ube Airport",
               latitude: 33.932963, longitude: 131.274946, yearlyPassengers: 886_411, yearlyFlights: 8_150, firstHour: 7, lastHour: 22,
+              domesticPassengers: 878_431, domesticFlights: 8_054,
               isAbroad: true),
         Place(key: "iwk", chinese: "岩國錦帶橋機場", english: "Iwakuni Kintaikyo Airport",
-              latitude: 34.15879, longitude: 132.23491, yearlyPassengers: 543_964, yearlyFlights: 4_372, firstHour: 7, lastHour: 22,
+              latitude: 34.15879, longitude: 132.23491, yearlyPassengers: 543_964, yearlyFlights: 4_372, firstHour: 7, lastHour: 23,
+              domesticPassengers: 543_964, domesticFlights: 4_372,
               isAbroad: true),
         // Decision 1128 (OITA-MIYAZAKI-PACK): Oita's and Miyazaki's, in the
         // map since decisions 1115 and 1070 but outside its prefectures
@@ -264,39 +291,53 @@ public enum AirportCatalog {
         // 21:30 (宮崎空港供用規程); terminal OpenStreetMap way 171972290.
         Place(key: "oit", chinese: "大分機場", english: "Oita Airport",
               latitude: 33.47708, longitude: 131.73247, yearlyPassengers: 1_940_837, yearlyFlights: 22_986, firstHour: 7, lastHour: 23,
+              domesticPassengers: 1_843_883, domesticFlights: 21_618,
               isAbroad: true),
         Place(key: "kmi", chinese: "宮崎機場", english: "Miyazaki Airport",
               latitude: 31.873001, longitude: 131.441457, yearlyPassengers: 3_354_099, yearlyFlights: 44_460, firstHour: 7, lastHour: 22,
+              domesticPassengers: 3_276_030, domesticFlights: 43_764,
               isAbroad: true),
         // Decision 1282 (KANSAI-AIRPORTS-AND-3-TRAINS): Kansai's two, after
-        // Kyushu's so those keep their numbers. Kansai International,
-        // open all day: 34,096,882 passengers in 2025 (the calendar year,
-        // Kansai Airports' figures as Aviation Wire reported them) and
-        // about 207,000 movements (Kansai Airports' fiscal year 2025, April
-        // to March, in its report on the Ministry of Land, Infrastructure,
-        // Transport and Tourism's site: the calendar year's is not
-        // published there). Its flights to Taiwan are tables 50-1 and
-        // 50-2's flights to Osaka, the same as Taiwan's end (Kansai
-        // International is Osaka's only airport with scheduled flights
-        // abroad). Osaka International (Itami) flies only within Japan,
-        // 07:00 to 21:00: 16,290,000 passengers and about 138,000
-        // movements in its fiscal year 2025 (the same report); its four
-        // flights to Kyushu's airports on the Fukuoka map are named, their
-        // passengers its fiscal year 2025's by route (the Ministry's air
-        // transport statistics) and their flights a week's as
-        // FlightConnections listed them in 2026, both ways, made a year's. Places: their
+        // Kyushu's so those keep their numbers. Decision 1287: their
+        // figures of 2025, the calendar year, from Kansai Airports' report
+        // on its three airports for December 2025 and the year. Kansai
+        // International, open all day: 34,096,882 passengers and 212,224
+        // movements, 6,571,307 and 44,996 of them domestic. Its flights to
+        // Taiwan are tables 50-1 and 50-2's flights to Osaka, the same as
+        // Taiwan's end (Kansai International is Osaka's only airport with
+        // scheduled flights abroad). Osaka International (Itami) flies
+        // only within Japan, 07:00 to 21:00: 16,175,135 passengers and
+        // 138,352 movements. Its four flights to Kyushu's airports on the
+        // Fukuoka map are named, their passengers the calendar year's by
+        // route (the Ministry of Land, Infrastructure, Transport and
+        // Tourism's air transport statistics) and their flights the day's
+        // takeoffs and landings in Toyonaka City's summary of the
+        // airport's January 2026 timetable, made a year's. Places: their
         // stations under the terminals, Kansai Airport (JR West and
-        // Nankai) and Osaka Airport (the Osaka Monorail). Kobe Airport is
-        // left out: its flights abroad are charters.
+        // Nankai) and Osaka Airport (the Osaka Monorail, OpenStreetMap
+        // node 6124550318: decision 1287 moved it 465 m onto the station).
         Place(key: "kix", chinese: "關西國際機場", english: "Kansai International Airport",
-              latitude: 34.43607, longitude: 135.24347, yearlyPassengers: 34_096_882, yearlyFlights: 207_000, firstHour: 0, lastHour: 24,
+              latitude: 34.43607, longitude: 135.24347, yearlyPassengers: 34_096_882, yearlyFlights: 212_224, firstHour: 0, lastHour: 24,
+              domesticPassengers: 6_571_307, domesticFlights: 44_996,
               routes: [Route("tpe", 2_925_614, 12_773), Route("khh", 562_164, 3_382)],
               isAbroad: true),
         Place(key: "itm", chinese: "大阪國際機場（伊丹）", english: "Osaka International Airport (Itami)",
-              latitude: 34.79556, longitude: 135.44167, yearlyPassengers: 16_290_000, yearlyFlights: 138_000, firstHour: 7, lastHour: 21,
-              domesticPassengers: 16_290_000, domesticFlights: 138_000,
-              routes: [Route("fuk", 727_805, 3_640, domestic: true), Route("koj", 694_859, 4_888, domestic: true),
-                       Route("kmj", 575_625, 6_552, domestic: true), Route("ngs", 394_423, 6_136, domestic: true)],
+              latitude: 34.791377, longitude: 135.442003, yearlyPassengers: 16_175_135, yearlyFlights: 138_352, firstHour: 7, lastHour: 21,
+              domesticPassengers: 16_175_135, domesticFlights: 138_352,
+              routes: [Route("fuk", 727_805, 6_935, domestic: true), Route("koj", 694_859, 10_220, domestic: true),
+                       Route("kmj", 575_625, 8_030, domestic: true), Route("ngs", 394_423, 5_840, domestic: true)],
+              isAbroad: true),
+        // Decision 1287: Kobe Airport, on its island off Kobe, after
+        // Kansai's other two: 4,059,855 passengers and 36,283 movements in
+        // 2025 (the same report), 3,654,610 and 33,524 of them domestic;
+        // its flights abroad, since April 2025, are all charters, so none
+        // is named and none opens Taiwan's map. Open 07:00 to 23:00 (Kobe
+        // City's page on the airport). Its place is Kobe Airport station
+        // of the Kobe New Transit, by the terminal (OpenStreetMap node
+        // 4044964909).
+        Place(key: "ukb", chinese: "神戶機場", english: "Kobe Airport",
+              latitude: 34.63727, longitude: 135.22911, yearlyPassengers: 4_059_855, yearlyFlights: 36_283, firstHour: 7, lastHour: 23,
+              domesticPassengers: 3_654_610, domesticFlights: 33_524,
               isAbroad: true),
     ]
 
@@ -317,8 +358,9 @@ public enum AirportCatalog {
         "hkg": 3_800, "fuk": 2_800, "kmj": 3_000, "hsg": 2_000, "kkj": 2_500, "axj": 1_000, "ngs": 3_000, "iki": 1_200,
         "koj": 3_000, "ubj": 2_500, "iwk": 2_440, "oit": 3_000, "kmi": 2_500,
         // Decision 1282: Kansai International's runway B (06L/24R) and
-        // Itami's runway B (14R/32L), the AIP of Japan.
-        "kix": 4_000, "itm": 3_000,
+        // Itami's runway B (14R/32L), the AIP of Japan; decision 1287:
+        // Kobe's one runway (Kobe City).
+        "kix": 4_000, "itm": 3_000, "ukb": 2_500,
     ]
 
     /// Where `place`'s flights go: its main destinations in its order,

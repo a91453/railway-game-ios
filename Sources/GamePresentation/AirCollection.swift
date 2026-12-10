@@ -68,15 +68,16 @@ public enum AirCollection {
     /// Fukuoka, Kagoshima; decision 1128: Miyazaki's flights to Tokyo).
     /// Decision 1282: Kansai International's jets, its long-haul ones
     /// too, and Itami's domestic fleet, its turboprops and regional jets
-    /// to Kyushu and its wide-bodies to Tokyo.
+    /// to Kyushu and its wide-bodies to Tokyo. Decision 1287: Kobe's
+    /// single-aisle jets and regional jets.
     static let airportKeys: [Kind: Set<String>] = [
         .commuter19: ["khh", "ttt", "mzg", "cmj", "wot", "kyd", "gni", "axj", "iki"],
         .regional70: ["tsa", "rmq", "khh", "tnn", "cyi", "hun", "ttt", "mzg", "knh", "lzn", "mfk",
                       "fuk", "kmj", "axj", "ngs", "iki", "koj", "oit", "kmi", "rvn", "itm"],
         .regionalJet100: ["tsa", "rmq", "khh", "tnn", "hun", "mzg", "knh",
-                          "fuk", "kmj", "hsg", "kkj", "ngs", "koj", "ubj", "iwk", "oit", "kmi", "rvn", "itm"],
+                          "fuk", "kmj", "hsg", "kkj", "ngs", "koj", "ubj", "iwk", "oit", "kmi", "rvn", "itm", "ukb"],
         .narrowJet: ["tpe1", "tpe2", "tsa", "rmq", "khh", "tnn", "hun", "mzg", "knh",
-                     "hkg", "fuk", "kmj", "hsg", "kkj", "ngs", "koj", "ubj", "iwk", "oit", "kmi", "rvn", "kix", "itm"],
+                     "hkg", "fuk", "kmj", "hsg", "kkj", "ngs", "koj", "ubj", "iwk", "oit", "kmi", "rvn", "kix", "itm", "ukb"],
         .wideJet: ["tpe1", "tpe2", "tsa", "khh", "hkg", "fuk", "koj", "kmi", "kix", "itm"],
         .longHaulWide: ["tpe1", "tpe2", "khh", "hkg", "kix"],
     ]
