@@ -160,4 +160,25 @@ final class Map3DKyushuKiha185Tests: XCTestCase {
         let relay = try XCTUnwrap(Map3DRealTrains.japanFormation(system: "jrkyushu", id: "RK", name: ""))
         XCTAssertTrue(relay.runs.isEmpty)
     }
+
+    /// Decision 1292: the front folding passenger door (1.78–2.46 m behind
+    /// the nose) lights synchronously with the rear door at night, while
+    /// the cab windshield (within 0.44 m of the nose) stays dark.
+    func testNightWindowsLightFrontAndRearDoorsWhileKeepingCabDark() throws {
+        let pack = Map3DModelPack.standard
+        for (modelName, sign) in [
+            ("set-kyushuKiha185-head", Float(1)),
+            ("set-kyushuKiha185Far-head", Float(1)),
+            ("set-kyushuKiha185-tail", Float(-1)),
+            ("set-kyushuKiha185Far-tail", Float(-1)),
+        ] {
+            let carIndex = try XCTUnwrap(pack.index(of: modelName), modelName)
+            let windowsIndex = try XCTUnwrap(pack.lights[carIndex]?.windows, modelName)
+            let windows = pack.models[windowsIndex]
+            let xs = windows.vertices.map { $0.x * sign }
+            XCTAssertTrue(xs.contains { $0 > 8.15 && $0 < 9.0 }, "\(modelName): front folding door should light")
+            XCTAssertTrue(xs.contains { $0 < -8.15 && $0 > -9.0 }, "\(modelName): rear folding door should light")
+            XCTAssertFalse(xs.contains { $0 > 9.5 }, "\(modelName): cab windshield must stay dark")
+        }
+    }
 }

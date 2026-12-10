@@ -30,6 +30,53 @@ extension DataSourceCredits {
                         DataSourceCredit.Link(title: language.text("GSI terms of use", "國土地理院使用條款"), url: "https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html"),
                     ]
                 ),
+                // Decision 1262 (KANSAI-GROUND) & Review L50 P2-2: the pack's base map,
+                // buildings, elevation terrain and census population.
+                DataSourceCredit(
+                    id: "kansaiMap",
+                    title: language.text("Kansai’s map", "京阪神的地圖"),
+                    detail: language.text(
+                        "On Kansai’s map, the sea, lakes and rivers, roads, parks, the airports and place names, on the flat map and the 3D map.",
+                        "京阪神地圖上的海、湖泊與河川、道路、公園、機場與地名，平面地圖與 3D 地圖都用。"
+                    ),
+                    notice: language.text(
+                        "© OpenMapTiles © OpenStreetMap contributors. The map data is © OpenStreetMap contributors, under the Open Database License (ODbL) 1.0, data to December 2026. The tiles’ layers follow the OpenMapTiles schema (CC BY 4.0).",
+                        "© OpenMapTiles © OpenStreetMap 貢獻者。地圖資料 © OpenStreetMap 貢獻者，依開放資料庫授權（ODbL）1.0 使用，資料到 2026 年 12 月。圖層照 OpenMapTiles 的格式（CC BY 4.0）。"
+                    ),
+                    links: [
+                        openStreetMapCopyright(in: language),
+                    ]
+                ),
+                DataSourceCredit(
+                    id: "kansaiBuildings",
+                    title: language.text("Kansai’s buildings", "京阪神的建物"),
+                    detail: language.text(
+                        "On Kansai’s map, the outlines and uses of the buildings on the 3D map, and their storeys where they are recorded.",
+                        "京阪神地圖上，3D 地圖裡建物的外形與用途，有記錄的還有樓層數。"
+                    ),
+                    notice: language.text(
+                        "© OpenStreetMap contributors, under the Open Database License (ODbL) 1.0, data to December 2026. Storeys that are not recorded are this game’s estimate.",
+                        "© OpenStreetMap 貢獻者，依開放資料庫授權（ODbL）1.0 使用，資料到 2026 年 12 月。沒有記錄的樓層數是本遊戲的估計。"
+                    ),
+                    links: [
+                        openStreetMapCopyright(in: language),
+                    ]
+                ),
+                DataSourceCredit(
+                    id: "kansaiTerrain",
+                    title: language.text("Kansai’s terrain", "京阪神的地形"),
+                    detail: language.text(
+                        "Kansai’s hills and plains: how high the ground is where track is laid, and the hill shading of the map.",
+                        "京阪神的山丘與平原：軌道鋪設處地面多高，以及地圖上山的陰影。"
+                    ),
+                    notice: language.text(
+                        "Made by processing the Geospatial Information Authority of Japan’s elevation tiles (国土地理院の標高タイルを加工して作成).",
+                        "国土地理院の標高タイルを加工して作成（以日本國土地理院的標高圖磚加工製作）。"
+                    ),
+                    links: [
+                        DataSourceCredit.Link(title: language.text("GSI terms of use", "國土地理院使用條款"), url: "https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html"),
+                    ]
+                ),
                 // Decision 1280: the levels Kansai's streets keep across all
                 // six prefectures (`<part>/road_levels.dat`), sampled from
                 // GSI 1 m / 5 m / 10 m elevation tiles along OpenStreetMap's
@@ -48,6 +95,21 @@ extension DataSourceCredits {
                     links: [
                         DataSourceCredit.Link(title: language.text("GSI terms of use", "國土地理院使用條款"), url: "https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html"),
                         openStreetMapCopyright(in: language),
+                    ]
+                ),
+                DataSourceCredit(
+                    id: "kansaiPopulation",
+                    title: language.text("Kansai’s people", "京阪神的人口"),
+                    detail: language.text(
+                        "Where people live and where they work on Kansai’s map, for how many ride from each station and where they go.",
+                        "京阪神地圖上的人住在哪裡、在哪裡上班，用來算每一站有多少人搭車、要去哪裡。"
+                    ),
+                    notice: language.text(
+                        "Made by processing the 2020 Population Census and the 2021 Economic Census for Business Activity, 500 m grids (Statistics Bureau, Ministry of Internal Affairs and Communications), from e-Stat, the portal site of official statistics of Japan (「令和2年国勢調査」「令和3年経済センサス‐活動調査」（総務省統計局）（政府統計の総合窓口（e-Stat））を加工して作成). Each 500 m cell’s people and workers are spread evenly over it.",
+                        "「令和2年国勢調査」「令和3年経済センサス‐活動調査」（総務省統計局）（政府統計の総合窓口（e-Stat））を加工して作成（以日本總務省統計局 2020 年國勢調查與 2021 年經濟普查的 500 公尺網格加工製作，資料取自政府統計入口網站 e-Stat）。每個 500 公尺格的人與上班的人平均分在格內。"
+                    ),
+                    links: [
+                        DataSourceCredit.Link(title: language.text("e-Stat terms of use", "e-Stat 使用條款"), url: "https://www.e-stat.go.jp/terms-of-use"),
                     ]
                 ),
                 // Decision 1287: Kansai's three airports

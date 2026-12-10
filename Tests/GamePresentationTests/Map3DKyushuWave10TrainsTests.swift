@@ -108,4 +108,24 @@ final class Map3DKyushuWave10TrainsTests: XCTestCase {
         XCTAssertEqual(RealLineStock.lineName(ofSet: Map3DKagoshimaTram.lineKey, in: .english),
                        "Kagoshima City Tram 1000 / 7000 / 7500 types")
     }
+
+    /// Decision 1292: the ASO BOY!'s high-deck cab side windows (more
+    /// than 4 m behind the nose, z = 3.61–3.95 m) stay dark at night
+    /// while its 1F saloon windows light.
+    func testAsoboyCabDeckWindowsStayDarkAtNight() throws {
+        let pack = Map3DModelPack.standard
+        for modelName in [
+            "set-kyushuAsoboy-head",
+            "set-kyushuAsoboy-tail",
+            "set-kyushuAsoboyFar-head",
+            "set-kyushuAsoboyFar-tail",
+        ] {
+            let carIndex = try XCTUnwrap(pack.index(of: modelName), modelName)
+            let windowsIndex = try XCTUnwrap(pack.lights[carIndex]?.windows, modelName)
+            let windows = pack.models[windowsIndex]
+            let maxZ = try XCTUnwrap(windows.vertices.map(\.z).max(), modelName)
+            XCTAssertLessThan(maxZ, 3.2, "\(modelName): 2F cab side windows must stay dark")
+            XCTAssertGreaterThanOrEqual(windows.triangleCount, 70, "\(modelName): 1F saloon windows still light")
+        }
+    }
 }

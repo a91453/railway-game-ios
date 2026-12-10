@@ -649,6 +649,8 @@ On Hong Kong’s map, how many people live and work round each station, which se
 On Hong Kong’s map, the land and the sea, roads, parks, woods and place names, on the flat map and the 3D map.	香港の地図の陸と海、道路、公園、森林、地名。平面地図と3D地図の両方で使います。
 On Kansai’s 3D map, how the roads rise and fall along the hills.	京阪神の3Dマップで、坂道に沿った道路の起伏を表すデータです。
 On Kansai’s map, how many passengers and flights each of these airports has in a day, and where their flights go.	関西の地図で、これらの空港それぞれの1日の旅客数と便数、および就航先。
+On Kansai’s map, the outlines and uses of the buildings on the 3D map, and their storeys where they are recorded.	京阪神の3D地図の建物の形と用途、および記録のある階数。
+On Kansai’s map, the sea, lakes and rivers, roads, parks, the airports and place names, on the flat map and the 3D map.	京阪神の地図の海と湖と川、道路、公園、空港、地名。平面地図と3D地図の両方で使います。
 On Rovaniemi’s 3D map, how the roads rise and fall along Lapland’s slopes and river valleys.	ロヴァニエミの3Dマップで、ラップランドの斜面や川谷に沿った道路の起伏を表すデータです。
 On Rovaniemi’s map, the outlines, uses and heights of the buildings on the 3D map, and the uses and newer buildings the survey does not have.	ロヴァニエミの3D地図の建物の形、用途、高さと、測量データにない用途や新しい建物。
 On Rovaniemi’s map, the rivers and lakes, roads, woods, the airport and place names, on the flat map and the 3D map.	ロヴァニエミの地図の川と湖、道路、森林、空港、地名。平面地図と3D地図の両方で使います。

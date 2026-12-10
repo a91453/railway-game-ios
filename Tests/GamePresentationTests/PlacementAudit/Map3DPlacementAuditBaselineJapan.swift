@@ -98,6 +98,7 @@ extension Map3DPlacementAuditBaseline {
         d11: 27
     )
 
+    /// Nightly `48492641199` on 2026-12-10 (`main`): D5 10 → 8, D6 20 → 19.
     static let wholeJapan = CountryCounts(
         r1: 54,
         r2: 0,
@@ -107,8 +108,8 @@ extension Map3DPlacementAuditBaseline {
         d2: 9,
         d3: 0,
         d4: 10,
-        d5: 10,
-        d6: 20,
+        d5: 8,
+        d6: 19,
         d7: 11,
         d8: 0,
         d9: 23,

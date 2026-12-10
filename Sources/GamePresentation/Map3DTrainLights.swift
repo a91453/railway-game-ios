@@ -33,6 +33,17 @@ public enum Map3DTrainLights {
     /// How far from a lamp end a window is the cab's, metres.
     static let cabReach: Float = 2.8
 
+    /// Cars whose front passenger door sits inside ``cabReach`` keep a
+    /// tighter cutoff so their front door lights symmetrically with the
+    /// rear door while their cab windshield stays dark.
+    private static let customCabReach: [(prefix: String, reach: Float)] = [
+        ("set-" + Map3DKyushuKiha185.key, 1.5),
+    ]
+
+    static func cabReach(for modelName: String) -> Float {
+        customCabReach.first { modelName.hasPrefix($0.prefix) }?.reach ?? cabReach
+    }
+
     /// One car's lights: its lamps at each end, and its windows' model.
     public struct Car: Sendable {
         /// The lamps at its front (+x) and back, model space: the
@@ -257,6 +268,7 @@ public enum Map3DTrainLights {
         let frontCab = lamps.contains { $0.x > model.maximum.x - model.length * 0.3 }
         let backCab = lamps.contains { $0.x < model.minimum.x + model.length * 0.3 }
         let middle = (model.minimum.x + model.maximum.x) / 2
+        let reach = cabReach(for: model.name)
         var saloon = false
         let bottom = model.maximum.z * 0.3, top = model.maximum.z * 0.92
         // A model that marks its glass face by face: those faces only.
@@ -271,8 +283,8 @@ public enum Map3DTrainLights {
             let xs = corners.map(\.x), zs = corners.map(\.z)
             let z = (zs.min()! + zs.max()!) / 2
             guard z >= bottom, z <= top else { continue }
-            if frontCab, xs.max()! > model.maximum.x - cabReach { continue }
-            if backCab, xs.min()! < model.minimum.x + cabReach { continue }
+            if frontCab, xs.max()! > model.maximum.x - reach { continue }
+            if backCab, xs.min()! < model.minimum.x + reach { continue }
             if abs((xs.min()! + xs.max()!) / 2 - middle) < model.length * 0.2 { saloon = true }
             for vertex in corners {
                 var pane = vertex
