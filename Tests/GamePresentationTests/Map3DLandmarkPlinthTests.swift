@@ -14,7 +14,8 @@ final class Map3DLandmarkPlinthTests: XCTestCase {
     func testDazaifusHallAndGateStandOnABase() {
         let ids = Set(Self.plinthed.map(\.id))
         XCTAssertTrue(ids.isSuperset(of: ["jp-dazaifu-honden", "jp-dazaifu-romon"]), "\(ids)")
-        XCTAssertTrue(Self.plinthed.allSatisfy { ["fukuoka", "hongkong"].contains($0.map) && $0.sink == 0 && $0.deck == nil })
+        // Decision 1284: three of Kansai's hero stations stand on a base too.
+        XCTAssertTrue(Self.plinthed.allSatisfy { ["fukuoka", "hongkong", "kansai"].contains($0.map) && $0.sink == 0 && $0.deck == nil })
     }
 
     func testNoFootIsSunkAndNoneFloats() throws {
