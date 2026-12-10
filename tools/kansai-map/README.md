@@ -131,7 +131,7 @@ python3 -I tools/kansai-map/kansai_contracts.py                                 
 | `TK` 東海道新幹線 | 6:00–23:30 | 327／327 秒 | 386 | 9（暫不賣） |
 | `A` JR 京都・神戶線 | 5:00–24:00 | 450／450 秒 | 306 | 24 |
 | `O` 大阪環狀線 | 5:00–24:00 | 225／300 秒 | 498 | （不在 `metro_runs.json`） |
-| `M` 御堂筋線 | 5:00–24:00 | 270／480 秒 | 346 | 20（暫不賣） |
+| `M` 御堂筋線 | 5:00–24:00 | 270／480 秒 | 346 | 20 |
 | `HK` 阪急京都本線 | 5:00–24:00 | 400／400 秒 | 344 | 22 |
 
 - **每班車都是各站停車。** 新快速、快速、阪急特急在真實的複複線與待避線上超車；遊戲鋪的是複線，要先排出含待避的時刻表才能加。它們停哪些站留在 `staged/service_patterns.json`。
@@ -139,12 +139,13 @@ python3 -I tools/kansai-map/kansai_contracts.py                                 
 - **大阪環狀線**在包裡（軌道、車站、一天的班次），但不在 `metro_runs.json`、也不賣：環狀線要和它旁邊的機廠一起買，森之宮的機廠在遊戲裡還沒有位置。
 - 沒有任何一家業者公開時刻表，所以每個數字都是照 `kansai_lines.json` 記的班距估的，檔裡寫明 `estimated`。
 
-**賣哪些線**：`metro_runs.json` 裡有排班的線才賣。現在是 JR 京都・神戶線與阪急京都本線兩條（`kansai_contracts.ON_SALE`，CI 檢查交進來的包就是這兩條）。御堂筋線與兩條新幹線在包裡但先不賣：一起買時新大阪的月台會疊在一起或一高一低（真實是三層垂直交會，遊戲現在只會並排同高）、阪急的大阪梅田會被併進御堂筋線的梅田、東海道新幹線的車被軌道等級擋下。每條的原因寫在 `extract_kansai_runs.HELD_BACK` 與 `docs/decisions/1262.md` §5。
+**賣哪些線**：`metro_runs.json` 裡有排班的線才賣。現在是 JR 京都・神戶線、御堂筋線與阪急京都本線三條（`kansai_contracts.ON_SALE`，CI 檢查交進來的包就是這三條；御堂筋線是決策 1273 加的，新大阪照真實分成三層、梅田三個站不再併在一起之後）。兩條新幹線在包裡但先不賣：它們的車在新大阪直通，分開賣會變成兩條各自折返的線，要等能直通時一起上架（`extract_kansai_runs.HELD_BACK`）。
 
-要試那幾條線（修新大阪的人用）：
+兩條新幹線的排班另外寫在 `held_runs.json`（不在地圖包裡，遊戲不讀）。`KansaiShinOsakaTests` 從這個檔把它們和賣的線一起買，檢查新大阪四條線三層都鋪得起來；`extract_kansai_runs.py` 每次都會重寫它，CI 檢查它和重做出來的一樣。
+
+要自己試某個購買順序（含新幹線）：
 
 ```sh
-python3 -I tools/kansai-map/extract_kansai_runs.py RailwayGameApp/Resources/MapPacks/kansai --held   # 含暫不賣的線；只用來試，不要交
 KANSAI_ORDERS="sanyoshinkansen:SYK,jrwest:A;jrwest:A,osakametro:M" swift test --skip-build --filter KansaiRailwaysTests/testTheOrdersAsked
-python3 -I tools/kansai-map/extract_kansai_runs.py RailwayGameApp/Resources/MapPacks/kansai          # 做回要交的包
+KANSAI_FLAT=1 KANSAI_ORDERS="hankyu:HK,osakametro:M" swift test --skip-build --filter KansaiRailwaysTests/testTheOrdersAsked   # 平地
 ```

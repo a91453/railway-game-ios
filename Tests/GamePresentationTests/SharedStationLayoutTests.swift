@@ -268,7 +268,10 @@ final class SharedStationLayoutTests: XCTestCase {
     /// Decision 1262: Kansai's lines on sale, each another system's, all
     /// bought on one map, in the order they are listed and the other way
     /// round: no platform of a station lies over another of it, and a
-    /// station two purchases laid platforms at has them at one height.
+    /// station two purchases laid platforms at has them at one height,
+    /// but Shin-Osaka, whose lines cross and stand on the real station's
+    /// levels (decision 1273, `KansaiShinOsakaTests`: JR on the ground,
+    /// the Midosuji Line's viaduct a block west of it 10 m up).
     /// Shin-Osaka (the Midosuji Line, the two Shinkansen and the JR Kyoto
     /// Line) and Kyoto (the Tokaido Shinkansen and the JR Kyoto Line) stay
     /// one station each, every line of theirs on sale stopping there.
@@ -283,7 +286,8 @@ final class SharedStationLayoutTests: XCTestCase {
             let world = session.world
             let laid = Self.platforms(of: world, laidBy: laidBy)
             XCTAssertEqual(Self.stacked(laid, in: world), [], "\(order)")
-            XCTAssertEqual(Self.uneven(laid, in: world), [], "\(order)")
+            let storeys = Set(order.compactMap { RealTrackLevel.declared(line: $0, station: "新大阪").map { "\($0.level) \($0.tier)" } })
+            XCTAssertEqual(Self.uneven(laid, in: world), storeys.count > 1 ? ["新大阪"] : [], "\(order)")
             for (name, ids) in interchanges where ids.contains(where: order.contains) {
                 let stations = world.stations.filter { $0.name == name }
                 XCTAssertEqual(stations.count, 1, "\(order): one \(name)")

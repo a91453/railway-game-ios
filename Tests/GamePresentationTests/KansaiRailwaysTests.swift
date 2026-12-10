@@ -25,18 +25,41 @@ final class KansaiRailwaysTests: XCTestCase {
         try OverseasGround(city: .kansai, pack: try XCTUnwrap(HongKongRailwaysTests.pack(.kansai)))
     }
 
+    /// Decision 1273: the railways with the runs of the lines held back
+    /// (the two Shinkansen, which wait for their through running) read
+    /// beside the ones on sale, from `tools/kansai-map/held_runs.json`
+    /// (`extract_kansai_runs.py`'s `HELD_RUNS`, which no game reads): what
+    /// a test buys all four of Shin-Osaka's lines from.
+    static func railwaysWithTheLinesHeldBack(file: StaticString = #filePath) throws -> RealRailways {
+        var railways = try railways()
+        let root = URL(fileURLWithPath: "\(file)").deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let held = try RealLineRuns.metroLines(data: Data(contentsOf: root.appendingPathComponent("tools/kansai-map/held_runs.json")))
+        XCTAssertTrue(Set(held.keys).isDisjoint(with: railways.metroRuns.keys), "a line held back is on sale too")
+        railways.metroRuns.merge(held) { sold, _ in sold }
+        return railways
+    }
+
     /// A game on Kansai's map with its railways, as the launcher would
     /// start it once the map is open, round the `start`th of its places to
-    /// begin (Osaka, Kyoto, Kobe, Nara, Otsu, Wakayama). The pack has its
-    /// railways and not yet its ground, so the map is flat, with no one
-    /// living on it, until `build_kansai_ground.py`'s files are in it:
-    /// the ground is mapped only once the pack has its heights.
-    static func kansai(start: Int = 0, balance: Money = Money(400_000_000_000)) throws -> GameSession {
+    /// begin (Osaka, Kyoto, Kobe, Nara, Otsu, Wakayama), on the pack's
+    /// real ground; with `flat`, on flat ground, as a player may choose
+    /// (decision 198); with `rules`, under those rules (the game's own
+    /// where none is given); with `held`, with the lines held back on
+    /// sale too (``railwaysWithTheLinesHeldBack(file:)``).
+    static func kansai(
+        start: Int = 0, balance: Money = Money(400_000_000_000), flat: Bool = false, rules: NewGameRules? = nil, held: Bool = false
+    ) throws -> GameSession {
         let ground = try Self.ground()
         var world = GameWorld.newOverseasGame(ground, balance: balance, start: start)
-        if ground.heights != nil { try world.mapGround() }
+        if flat || rules != nil {
+            var options = NewGameOptions()
+            options.rules = rules ?? .realistic
+            options.ground = flat ? .flat : .real
+            options.apply(to: &world)
+        }
+        if !flat, ground.heights != nil { try world.mapGround() }
         let session = GameSession(world: world, language: .traditionalChinese)
-        session.railways = try railways()
+        session.railways = held ? try railwaysWithTheLinesHeldBack() : try railways()
         session.population = ground.population
         session.water = ground.water
         session.heights = ground.heights
@@ -270,16 +293,18 @@ final class KansaiRailwaysTests: XCTestCase {
     // MARK: - Orders asked for
 
     /// A tool, not a check: `KANSAI_ORDERS="jrwest:A,sanyoshinkansen:SYK;tokaidoshinkansen:TK"`
-    /// buys each list in its order on a map of its own (any line of the
-    /// pack with runs, on sale or not) and prints what each purchase
-    /// answered and which platforms ended stacked or on two levels, for
-    /// whoever works on the stations two lines share (decision 1262 §5).
+    /// buys each list in its order on a map of its own (any line on sale
+    /// or held back; on flat ground with `KANSAI_FLAT=1`) and prints what
+    /// each purchase answered and which platforms ended stacked or on two
+    /// levels, for whoever works on the stations two lines share
+    /// (decisions 1262 §5 and 1273).
     func testTheOrdersAsked() throws {
         guard let asked = ProcessInfo.processInfo.environment["KANSAI_ORDERS"], !asked.isEmpty else {
             throw XCTSkip("KANSAI_ORDERS names no order")
         }
+        let flat = ProcessInfo.processInfo.environment["KANSAI_FLAT"] != nil
         for order in asked.split(separator: ";").map({ $0.split(separator: ",").map(String.init) }) {
-            let session = try Self.kansai()
+            let session = try Self.kansai(flat: flat, held: true)
             var laidBy: [TrackPlatform: String] = [:]
             var answers: [String] = []
             for id in order {
