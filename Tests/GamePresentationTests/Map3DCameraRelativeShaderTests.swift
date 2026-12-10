@@ -87,11 +87,18 @@ final class Map3DCameraRelativeShaderTests: XCTestCase {
         let world = functions("vertex", in: source).filter { $0.signature.contains("constant Map3DUniforms &uniforms") }
         XCTAssertEqual(world.map(\.name).sorted(), [
             "map3dBoxVertex", "map3dGlowVertex", "map3dInstancedVertex", "map3dPackedShadowVertex", "map3dPackedVertex",
-            "map3dShadowVertex", "map3dSignGlowVertex", "map3dSignVertex", "map3dSteamPuffVertex", "map3dVertex", "map3dXRayVertex",
+            "map3dRainVertex", "map3dShadowVertex", "map3dSignGlowVertex", "map3dSignVertex", "map3dSteamPuffVertex", "map3dVertex",
+            "map3dXRayVertex",
         ])
-        for vertex in world {
+        for vertex in world where vertex.name != "map3dRainVertex" {
             XCTAssertEqual(vertex.body.components(separatedBy: "out.position = map3dClip(uniforms, ").count - 1, 1, vertex.name)
         }
+        // Decision 1285: the rain is a curtain over the screen, not a place
+        // of the scene, but each streak's depth is that of a place a few
+        // metres from the eye, through the same helper.
+        let rain = try XCTUnwrap(world.first { $0.name == "map3dRainVertex" })
+        XCTAssertEqual(rain.body.components(separatedBy: "map3dClip(uniforms, ").count - 1, 1)
+        XCTAssertTrue(rain.body.contains("float4 clip = map3dClip(uniforms, place);"))
         // The sun's map is drawn and read with the scene's own places, as
         // before, so the two agree: its functions take no eye.
         for name in ["map3dSunDepthVertex", "map3dPackedSunDepthVertex", "map3dSunDepthInstancedVertex", "map3dSunDepthBoxVertex"] {
@@ -113,9 +120,10 @@ final class Map3DCameraRelativeShaderTests: XCTestCase {
             .filter { $0.hasPrefix("float4") }
         XCTAssertEqual(Array(fields.suffix(4)), ["float4 colourGrade;", "float4 cameraOrigin;", "float4 patternOrigin;", "float4 nearTree;"])
         XCTAssertEqual(fields.first, "float4x4 viewProjection;")
-        // 2 matrices, the night windows' 16 rows and 15 rows more: 160 floats.
+        // 2 matrices, the night windows' 16 rows and 18 rows more (decision
+        // 1285 added the surfaces' and the trees' two): 172 floats.
         let floats = fields.reduce(0) { $0 + ($1.hasPrefix("float4x4") ? 16 : $1.contains("[16]") ? 64 : 4) }
-        XCTAssertEqual(floats, 160)
+        XCTAssertEqual(floats, 172)
         let view = try metalView()
         XCTAssertTrue(view.contains("let relative = camera.relative(depthScale: cabVariant != nil ? Map3DCabViewMode.worldDepthScale : nil)"))
         XCTAssertTrue(view.contains("let uniforms = uniformValues(relative, seconds: start, sun: sunRegion.drawn)"))
