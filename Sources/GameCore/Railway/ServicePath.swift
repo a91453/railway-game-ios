@@ -188,6 +188,16 @@ extension GameWorld {
             }
         }
         var depotSidings: DepotSidings? = nil
+        /// Decision 1286: by line, station and train length, the berths an
+        /// empty run of the line keeps to there
+        /// (``GameWorld/ownBerths(of:at:length:memo:)``); the lines do not
+        /// change within one advance or question.
+        var ownBerths: [OwnBerths: Set<Berth>?] = [:]
+        struct OwnBerths: Hashable {
+            let line: LineID
+            let station: StationID
+            let length: Int64
+        }
     }
 
     /// ``path(from:toStation:length:)``, kept in `memo`.

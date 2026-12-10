@@ -222,7 +222,7 @@ extension GameWorld {
         // berth facing the way of the run it is for; under traffic
         // control a free one of those first (decision 290).
         if let facing = ringPullOutBerths(of: train, leaving: stop, to: call) {
-            let free = pullOutBerths(of: train, leaving: stop, to: call).map { $0.intersection(facing) } ?? []
+            let free = pullOutBerths(of: train, leaving: stop, to: call, memo: &memo).map { $0.intersection(facing) } ?? []
             for eligible in [free, facing] where !eligible.isEmpty {
                 if let path = path(from: start, toStation: call, length: train.length, eligible: eligible, keepingLeft: true, memo: &memo) {
                     return (path, nil)
@@ -232,19 +232,23 @@ extension GameWorld {
         // Decision 1071: out of a depot to an intermediate stop under traffic
         // control, prefer a free berth on the platform matching the direction
         // of the next pending run there, falling back to any free berth.
-        if let preferred = intermediatePullOutBerths(of: train, leaving: stop, to: call),
+        if let preferred = intermediatePullOutBerths(of: train, leaving: stop, to: call, memo: &memo),
            let path = path(from: start, toStation: call, length: train.length, eligible: preferred, keepingLeft: true, memo: &memo) {
             return (path, nil)
         }
         // Decision 290: out of a depot under traffic control, a free
         // berth of the stop.
-        if let free = pullOutBerths(of: train, leaving: stop, to: call),
+        if let free = pullOutBerths(of: train, leaving: stop, to: call, memo: &memo),
            let path = path(from: start, toStation: call, length: train.length, eligible: free, keepingLeft: true, memo: &memo) {
             return (path, nil)
         }
         guard var nearest = path(from: start, toStation: call, length: train.length, memo: &memo) else { return nil }
         // Decision 735: asked only whether there is a way, there is.
         guard lookingOn else { return (nearest, nil) }
+        // Decision 1286: an empty run to a stop of its line, to one of the
+        // line's own berths there.
+        let own = train.isDeadheading ? ownBerths(of: train, at: call, memo: &memo) : nil
+        nearest = keptToOwnBerths(nearest, from: start, toStation: call, for: train, own: own, memo: &memo)
         // Decision 735: not into a berth with no way on from it to the
         // call after (the Western Trunk Line train that went into the
         // Yilan Line's track at Badu and stood there for 37 hours), when
@@ -266,23 +270,17 @@ extension GameWorld {
         // only the other way; decision 547 (L6-4): and, out of a
         // depot, still off the track where other trains stand.
         let against = lineAgainst(for: train, memo: &memo)
-        if let against, let kept = lineDirectionPath(nearest, from: start, toStation: call, for: train, against: against, avoiding: standing) { nearest = kept }
+        if let against, let kept = lineDirectionPath(nearest, from: start, toStation: call, for: train, against: against, avoiding: standing),
+           endsAtOwnBerth(kept, from: start, own: own) { nearest = kept }
         // Decision 228: with traffic control off, a free platform first;
-        // decision 527: not one only that track reaches.
+        // decision 527: not one only that track reaches. Decision 1286:
+        // one of its line's own, for an empty run kept to them.
         if let next = train.call(after: stop, cycle: cycle),
-           let free = freePlatformPath(nearest, from: start, toStation: call, for: train, next: next, memo: &memo),
+           let free = freePlatformPath(nearest, from: start, toStation: call, for: train, next: next, among: own.map { Set($0.map(\.traversal.edge)) }, memo: &memo),
            !(against.map { against in free.traversals.contains(where: against.contains) && !nearest.traversals.contains(where: against.contains) } ?? false) {
             return (free, nil)
         }
         return (nearest, nil)
-    }
-
-    /// Decision 735: the berth `path`, starting along `first`, ends at;
-    /// `nil` when its edge is not on the network.
-    private func berth(endingAt path: TrainPath, from first: TrackTraversal) -> Berth? {
-        let last = path.traversals.last ?? first
-        guard let edge = network.edge(last.edge) else { return nil }
-        return Berth(traversal: last, offset: path.end ?? edge.length)
     }
 
     /// Decision 735: whether `train`, stopped at `berth` for its call
