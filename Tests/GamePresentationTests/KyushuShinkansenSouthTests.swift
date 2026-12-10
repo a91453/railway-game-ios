@@ -25,10 +25,13 @@ final class KyushuShinkansenSouthTests: XCTestCase {
         XCTAssertEqual(RealBranchLine.soldOnlyWhereShort["kyushushinkansen:KS2"], KyushuShinkansenTests.id, "KS2 retired into unified KS")
         XCTAssertTrue(railways.lines.filter { $0.lineKey == "kyushushinkansen|KS2" }.isEmpty)
         let sites = RealLineDepotSite.sites(of: KyushuShinkansenTests.id)
-        XCTAssertEqual(sites.map(\.chinese), ["熊本綜合車輛所", "川內留置線"])
+        // Decision 1279 added the Hakata General Depot, a real facility too,
+        // for the sets that stay overnight at Hakata.
+        XCTAssertEqual(sites.map(\.chinese), ["熊本綜合車輛所", "川內留置線", "博多綜合車輛所"])
         XCTAssertFalse(sites.contains { $0.chinese == "熊本車輛基地" }, "temporary Kumamoto yard removed")
         XCTAssertEqual(sites[0].beyond, nil)
         XCTAssertEqual(sites[1].stablesFor, "鹿兒島中央")
+        XCTAssertEqual(sites[2].stablesFor, "博多")
     }
 
     /// The 108 daily runs cover all three real service tiers (Mizuho nonstop &

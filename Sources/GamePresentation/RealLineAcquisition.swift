@@ -3428,6 +3428,13 @@ extension RealLineLaying {
                 return refused("A crossover does not fit here.", "這裡放不下渡線。")
             }
             forced += [crossover.low, crossover.high, throatJoin.at - throatJoin.ramp, throatJoin.at]
+            // A node at each end of its platforms, as the loops beside
+            // have: with the rejoin's nodes the first track's edge there
+            // otherwise ran on past the platforms, and its cubic bowed
+            // 0.7 m off the loops' line (KYUSHU-LOOPS-STRAIGHT).
+            if let zone = zones.first {
+                forced += [zone.lowerBound - RealWorldDemo.platformMargin, zone.upperBound + RealWorldDemo.platformMargin]
+            }
             throatTrack = (throatJoin.at, throatJoin.ramp, crossover)
             taken.append(reach)
         }
