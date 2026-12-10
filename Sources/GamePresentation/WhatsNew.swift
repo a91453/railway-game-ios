@@ -60,8 +60,8 @@ public enum WhatsNew {
                     chinese: "大阪、新大阪、京都與阪急大阪梅田四座實景 3D 車站上線，六府縣 3D 高架道路與橋梁同步分層顯示。"
                 ),
                 Line(
-                    english: "Kansai International and Osaka Itami airports are now open on the Kansai map for air routes between Kansai and Taiwan.",
-                    chinese: "京阪神地圖新增關西國際機場與大阪伊丹機場，可開闢京阪神與台灣之間的雙向航線。"
+                    english: "Kansai International and Osaka Itami airports are now open on the Kansai map: fly between Kansai and Taiwan via KIX, or to Kyushu via Itami.",
+                    chinese: "京阪神地圖新增關西國際機場與大阪伊丹機場：關西國際機場可開往返台灣航線，伊丹機場可飛九州國內線。"
                 ),
                 Line(
                     english: "Kansai has its own scenic spots for the 3D tour and its own exploration missions in the station stamp passport.",
