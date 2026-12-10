@@ -11,6 +11,8 @@ public enum ExplorationBountyRegion: String, CaseIterable, Hashable, Sendable, I
     case taiwan
     case hongKong
     case kyushu
+    /// Decision 1278: Japan's Kansai map, apart from Kyushu's.
+    case kansai
     case rovaniemi
     case universal
 
@@ -18,7 +20,7 @@ public enum ExplorationBountyRegion: String, CaseIterable, Hashable, Sendable, I
 
     /// Canonical order of real-world regions when no specific region is active.
     public static let realWorldRegions: [ExplorationBountyRegion] = [
-        .taiwan, .hongKong, .kyushu, .rovaniemi,
+        .taiwan, .hongKong, .kyushu, .kansai, .rovaniemi,
     ]
 
     /// Creates a bounty region corresponding to a ``RailDiscoveryRegion``.
@@ -27,6 +29,7 @@ public enum ExplorationBountyRegion: String, CaseIterable, Hashable, Sendable, I
         case .taiwan: self = .taiwan
         case .hongKong: self = .hongKong
         case .kyushu: self = .kyushu
+        case .kansai: self = .kansai
         case .rovaniemi: self = .rovaniemi
         }
     }
@@ -37,6 +40,7 @@ public enum ExplorationBountyRegion: String, CaseIterable, Hashable, Sendable, I
         case .taiwan: "tram.fill"
         case .hongKong: "ferry.fill"
         case .kyushu: "sparkles"
+        case .kansai: "building.columns.fill"
         case .rovaniemi: "snowflake"
         case .universal: "map.fill"
         }
@@ -62,6 +66,12 @@ public enum ExplorationBountyRegion: String, CaseIterable, Hashable, Sendable, I
             case .traditionalChinese: "日本九州"
             case .english: "Kyushu, Japan"
             case .japanese: "日本・九州"
+            }
+        case .kansai:
+            switch language {
+            case .traditionalChinese: "日本京阪神"
+            case .english: "Kansai, Japan"
+            case .japanese: "日本・京阪神"
             }
         case .rovaniemi:
             switch language {
@@ -97,9 +107,9 @@ public enum ExplorationBountyRegion: String, CaseIterable, Hashable, Sendable, I
             if let overseas = OverseasMap.map(ofSystem: stamp.system, station: stamp.chinese) {
                 switch overseas {
                 case .hongKong: region = .hongKong
-                // Decision 1262: Kansai has no region of bounties yet;
-                // its stamps count with Japan's other map's.
-                case .fukuoka, .kansai: region = .kyushu
+                case .fukuoka: region = .kyushu
+                // Decision 1278: Kansai's bounties are its own.
+                case .kansai: region = .kansai
                 case .rovaniemi: region = .rovaniemi
                 }
             } else {
@@ -608,6 +618,46 @@ public enum ExplorationBounty {
                 ExplorationStop(nameZH: "熊本", nameEN: "Kumamoto", nameJA: "熊本"),
                 ExplorationStop(nameZH: "熊本城・市役所前", nameEN: "Kumamoto Castle / City Hall", nameJA: "熊本城・市役所前"),
                 ExplorationStop(nameZH: "水前寺公園", nameEN: "Suizenji Park", nameJA: "水前寺公園"),
+            ], target: 4)
+        ),
+
+        // MARK: Japan Kansai (decision 1278)
+        ExplorationBountyMission(
+            id: "jp-kansai-three-cities",
+            region: .kansai,
+            symbolName: "building.columns.fill",
+            titleZH: "京阪神三都巡禮",
+            titleEN: "Kyoto, Osaka & Kobe",
+            titleJA: "京阪神・三都めぐり",
+            descriptionZH: "沿 JR 京都・神戶線串起三座城市，走訪京都、高槻、新大阪、大阪、三之宮與神戶六站中的任四站。",
+            descriptionEN: "Link the three cities along JR's Kyoto and Kobe Lines by serving or stamping 4 of 6 stations from Kyoto to Kobe.",
+            descriptionJA: "JR京都・神戸線で三都を結び、京都・高槻・新大阪・大阪・三ノ宮・神戸の6駅から4駅を達成しよう。",
+            requirement: .stations([
+                ExplorationStop(nameZH: "京都", nameEN: "Kyoto", nameJA: "京都"),
+                ExplorationStop(nameZH: "高槻", nameEN: "Takatsuki", nameJA: "高槻"),
+                ExplorationStop(nameZH: "新大阪", nameEN: "Shin-Osaka", nameJA: "新大阪"),
+                ExplorationStop(nameZH: "大阪", nameEN: "Osaka", nameJA: "大阪"),
+                ExplorationStop(nameZH: "三之宮", nameEN: "Sannomiya", nameJA: "三ノ宮"),
+                ExplorationStop(nameZH: "神戶", nameEN: "Kobe", nameJA: "神戸"),
+            ], target: 4)
+        ),
+        ExplorationBountyMission(
+            id: "jp-kansai-midosuji-hankyu",
+            region: .kansai,
+            symbolName: "tram.circle.fill",
+            titleZH: "御堂筋線與阪急京都線",
+            titleEN: "Midosuji Line & Hankyu to Kyoto",
+            titleJA: "御堂筋線と阪急京都線",
+            descriptionZH: "從難波沿御堂筋線北上梅田，再搭阪急到京都，走訪難波、梅田、大阪梅田、十三、桂與京都河原町六站中的任四站。",
+            descriptionEN: "Ride the Midosuji Line north to Umeda, then Hankyu to Kyoto: 4 of 6 stations from Namba to Kyoto-kawaramachi.",
+            descriptionJA: "御堂筋線で梅田へ、阪急で京都へ。なんば・梅田・大阪梅田・十三・桂・京都河原町の6駅から4駅を達成しよう。",
+            requirement: .stations([
+                ExplorationStop(nameZH: "難波", nameEN: "Namba", nameJA: "なんば", extraAliases: ["難波"]),
+                ExplorationStop(nameZH: "梅田", nameEN: "Umeda", nameJA: "梅田"),
+                ExplorationStop(nameZH: "大阪梅田", nameEN: "Osaka-umeda", nameJA: "大阪梅田"),
+                ExplorationStop(nameZH: "十三", nameEN: "Juso", nameJA: "十三"),
+                ExplorationStop(nameZH: "桂", nameEN: "Katsura", nameJA: "桂"),
+                ExplorationStop(nameZH: "京都河原町", nameEN: "Kyoto-kawaramachi", nameJA: "京都河原町"),
             ], target: 4)
         ),
 

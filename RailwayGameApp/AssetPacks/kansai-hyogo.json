@@ -1,0 +1,10 @@
+{
+  "assetPackID": "mappack-kansai-hyogo",
+  "downloadPolicy": {
+    "onDemand": {}
+  },
+  "fileSelectors": [
+    { "directory": "MapPacks/kansai-hyogo" }
+  ],
+  "platforms": ["iOS"]
+}

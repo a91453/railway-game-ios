@@ -666,10 +666,12 @@ On the Alishan Forest Railway, the locomotive now stays at the same end of the t
 On the Fukuoka map, Hakozaki Line trains now run straight through onto the Kuko Line at Nakasu-Kawabata all the way to Meinohama.	福岡マップの箱崎線列車が中洲川端から空港線へ直通し、姪浜まで乗り換えなしで運行するようになりました。
 On the Hong Kong map, Wong Tai Sin Temple, Chi Lin Nunnery and Che Kung Temple now stand where they are.	香港の地図に黄大仙祠・志蓮浄苑・車公廟が実際の場所に加わりました。
 On the Hong Kong map, the cable car mode can lay the Peak Tram on its real track: two cars climb to The Peak every day from 7:30 to 23:00.	香港の地図では、ロープウェイモードでピークトラムを実際のルートに敷けます。2両の車両が毎日7:30〜23:00にザ・ピークへ上り下りします。
+On the Japan map you can buy the Kitakyushu Monorail from Kokura to Kikugaoka; its trains enter Kokura Station's building and sleep at the Kikugaoka depot.	日本の地図で北九州モノレール（小倉〜企救丘）を買収できます。列車は小倉駅ビルに乗り入れ、夜は企救丘車両基地に戻ります。
 On the Japan map, Beppu Tower, the upper shrine of Usa Jingū, Miyazaki's Prefectural Office, Aoshima Shrine, the Takachiho Bridge and the Bungo-Mori roundhouse now stand.	日本地図に別府タワー、宇佐神宮上宮、宮崎県庁本館、青島神社、高千穂鉄橋、豊後森機関庫が加わりました。
 On the Japan map, Dazaifu Tenmangu, Munakata Taisha, Yutoku Inari and Aoi Aso shrines now stand where they are, with the Chikugo River Lift Bridge, the Tsujun Bridge and the Tenmon Bridge.	日本地図に太宰府天満宮・宗像大社・祐徳稲荷神社・青井阿蘇神社と、筑後川昇開橋・通潤橋・天門橋が加わりました。
 On the Japan map, Kagoshima now has the statue of Saigō Takamori at the foot of Shiroyama.	日本地図の鹿児島に、城山のふもとの西郷隆盛像が加わりました。
 On the Japan map, Kumamoto Castle's Nagabei wall and Kumamoto City Hall are added, and Fukuoka's gas holders, water towers and brick-yard coal bunkers have new looks.	日本地図に熊本城の長塀と熊本市役所が加わり、福岡の球形ガスタンク、給水塔、れんが工場の給炭台が新しい外観になりました。
+On the Japan map, Kumamoto's Line B trams now run through from Kami-Kumamoto past Karashimacho to Kengunmachi on Line A's track.	日本の地図で、熊本市電B系統が上熊本から辛島町を経てA系統の線路で健軍町まで直通するようになりました。
 On the Japan map, Kumamoto, Kokura and Karatsu Castles now stand where they are, and Kumamoto and Tara stations have their real station buildings.	日本地図に熊本城・小倉城・唐津城が実際の場所に建ち、熊本駅と多良駅は実際の駅舎になりました。
 On the Japan map, Mojiko station, the Former Moji Customs House and the Mitsui Club now stand in Mojiko, and Suizenji garden in Kumamoto has its Noh stage and two stone bridges.	日本地図の門司港に門司港駅・旧門司税関・旧門司三井倶楽部が建ち、熊本の水前寺成趣園には能楽殿と2つの石橋ができました。
 On the Japan map, Nagasaki now has Megane Bridge, Dejima's Front Gate and its bridge, the Peace Statue, the Fountain of Peace and the Mount Inasa observatory.	日本地図の長崎に、眼鏡橋、出島表門橋、平和祈念像、平和の泉、稲佐山展望台が加わりました。
@@ -681,6 +683,7 @@ On the Japan map, some small stations are now modern ones with a glass front and
 On the Japan map, the Fukuoka subway Nanakuma Line keeps to its timetable after the rush hours.	日本地図の福岡市地下鉄七隈線は、ラッシュ後も時刻表どおりに走ります。
 On the Japan map, the Kumamoto tram no longer leaves Kengunmachi without a tram for half an hour in the morning.	日本地図の熊本市電は、朝の健軍町で30分も電車が来ないことがなくなりました。
 On the Japan map, the main hall and watchtower of Yoshinogari and the Mandaken mine now stand.	日本地図に吉野ヶ里遺跡の主祭殿と物見櫓、万田坑が加わりました。
+On the Kansai map you can buy Osaka Metro's Midosuji Line, JR's Kyoto and Kobe Lines and Hankyu's Kyoto Line; at Shin-Osaka they cross on three levels.	京阪神の地図でOsaka Metro御堂筋線、JR京都線・神戸線、阪急京都線を買収できます。新大阪では3路線が立体交差します。
 On the Simulator the figures say little about a device.	シミュレータでの数値は実機の参考になりません。
 On the TRA Yilan Line under realistic rules, the 06:45 train from Yilan is sent out again instead of staying in the depot.	リアルなルールの台鉄宜蘭線で、宜蘭6:45発の始発列車が車庫に残らず、再び発車するようになりました。
 On the TRA Yilan Line under realistic rules, trains no longer come to a stand for good at Luodong in the evening, so the rest of the day's trains run.	リアルルールの台鉄宜蘭線で、夕方に羅東で列車が止まったままにならなくなり、その後の列車も通常どおり運行します。

@@ -2,14 +2,14 @@ import Foundation
 import GameCore
 
 /// Decision 1240 (PR-A0b): offline pre-synthesized real station-name audio
-/// library covering all four real-world regions (`taiwan`, `fukuoka`,
-/// `hongkong`, `rovaniemi`).
+/// library covering every real-world region (`taiwan`, `fukuoka`,
+/// `hongkong`, `rovaniemi`; decision 1278, `kansai`).
 ///
 /// Packaging strategy:
 /// - **Taiwan**: bundled in `GamePresentation`'s `Bundle.module` under
 ///   `CabStations/taiwan/` (`manifest.json` + 1,034 `.m4a` clips in `zh-TW`
 ///   and `en-US`), shared by SwiftPM tests and the iOS app.
-/// - **Overseas MapPacks (`fukuoka`, `hongkong`, `rovaniemi`)**: stored inside
+/// - **Overseas MapPacks (`fukuoka`, `kansai`, `hongkong`, `rovaniemi`)**: stored inside
 ///   each region's `MapPack` as two flat base files (`cab_stations.bin` and
 ///   `cab_stations_index.json`) so on-demand Background Assets delivery keeps
 ///   the main iOS binary small and avoids subfolder path rules. On first
@@ -295,10 +295,11 @@ public final class CabStationAudioLibrary: @unchecked Sendable {
         }
         switch language {
         case .zhTW: return [.taiwan]
-        case .jaJP: return [.kyushu]
+        // Decision 1278: Japan's two maps, Kyushu's and Kansai's.
+        case .jaJP: return [.kyushu, .kansai]
         case .zhHK: return [.hongKong]
         case .fiFI: return [.rovaniemi]
-        case .enUS: return [.taiwan, .hongKong, .kyushu, .rovaniemi]
+        case .enUS: return [.taiwan, .hongKong, .kyushu, .kansai, .rovaniemi]
         }
     }
 
@@ -308,6 +309,8 @@ public final class CabStationAudioLibrary: @unchecked Sendable {
             return loadTaiwanBackend()
         case .kyushu:
             return loadOverseasBackend(for: .fukuoka)
+        case .kansai:
+            return loadOverseasBackend(for: .kansai)
         case .hongKong:
             return loadOverseasBackend(for: .hongKong)
         case .rovaniemi:

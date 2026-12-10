@@ -55,8 +55,8 @@ extension OverseasMap {
             "日本的福岡、佐賀、長崎、熊本、鹿兒島、大分、宮崎、山口八縣：一開始是福岡市一帶約 33 × 33 公里，其餘用買的。可以收購福岡的地鐵三條路線、博多—熊本—鹿兒島中央與武雄溫泉—長崎的高速鐵路、博多—武雄溫泉的特急；寫實規則下還有博多—新岩國的高速鐵路。"
         )
         case .kansai: language.text(
-            "Japan's Kansai, Osaka with Kyoto, Kobe, Nara, Otsu and Wakayama: you start with about 33 by 33 km round Osaka and buy the rest as your railway grows. You can buy the JR line from Kyoto to Kobe and the Hankyu line from Osaka-umeda to Kyoto-kawaramachi.",
-            "日本的京阪神，大阪與京都、神戶、奈良、大津、和歌山一帶：一開始是大阪市一帶約 33 × 33 公里，其餘用買的。可以收購京都—神戶的 JR 線與大阪梅田—京都河原町的阪急線。"
+            "Japan's Kansai, Osaka with Kyoto, Kobe, Nara, Otsu and Wakayama: you start with about 33 by 33 km round Osaka and buy the rest as your railway grows. You can buy Osaka Metro's Midosuji Line, the JR line from Kyoto to Kobe and the Hankyu line from Osaka-umeda to Kyoto-kawaramachi.",
+            "日本的京阪神，大阪與京都、神戶、奈良、大津、和歌山一帶：一開始是大阪市一帶約 33 × 33 公里，其餘用買的。可以收購大阪地鐵御堂筋線、京都—神戶的 JR 線與大阪梅田—京都河原町的阪急線。"
         )
         }
     }

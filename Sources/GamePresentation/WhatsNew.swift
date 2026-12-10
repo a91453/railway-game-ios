@@ -39,6 +39,54 @@ public enum WhatsNew {
     /// The released builds' news, the newest first. The next build's lines
     /// wait in `WhatsNewNext/` until its release.
     public static let entries: [Entry] = [
+        // 167: Kansai map opens (decision 1278: flights to Osaka, the Midosuji Line, JR's Kyoto and Kobe Lines and Hankyu's Kyoto Line on sale, Shin-Osaka on three levels 1273, its trains and six landmarks 1274, 99 stations' cab voices 1276, its own tour spots and missions, the map picker's two Japan rows), Kitakyushu Monorail (1272, 1275), Kumamoto Line B through (1255); lines bought after 04:00 wait for the morning (1270), Kumamoto trams after the Kyushu Shinkansen and Alishan on flat ground (1268), runway-length air routes and 3D stands (1277).
+        Entry(
+            id: "2026-12-10-167",
+            items: [
+                Line(
+                    english: "Japan's second map, Kansai, is open: open flights from Taiwan to Osaka, then start round Osaka, Kyoto, Kobe, Nara, Otsu or Wakayama.",
+                    chinese: "日本第二張地圖「日本・京阪神」開放：開通台灣飛大阪的航線後，可從大阪、京都、神戶等六地開始。"
+                ),
+                Line(
+                    english: "On the Kansai map you can buy Osaka Metro's Midosuji Line, JR's Kyoto and Kobe Lines and Hankyu's Kyoto Line; at Shin-Osaka they cross on three levels.",
+                    chinese: "京阪神地圖可以買大阪地鐵御堂筋線、JR 京都・神戶線與阪急京都本線，三線在新大阪立體交會。"
+                ),
+                Line(
+                    english: "Kansai has its own trains, six landmarks such as Osaka Castle and Kiyomizu-dera, and cab announcements for all 99 stations in Japanese and English.",
+                    chinese: "京阪神有專屬列車與大阪城、清水寺等六座地標，99 站都有日英雙語車內站名廣播。"
+                ),
+                Line(
+                    english: "Kansai has its own scenic spots for the 3D tour and its own exploration missions in the station stamp passport.",
+                    chinese: "京阪神有自己的 3D 巡禮景點與車站集章的巡線任務。"
+                ),
+                Line(
+                    english: "The map picker now names Japan's two maps Japan · Kyushu and Japan · Kansai.",
+                    chinese: "地圖選單把日本的兩張地圖分成「日本・九州」與「日本・京阪神」。"
+                ),
+                Line(
+                    english: "On the Japan map you can buy the Kitakyushu Monorail from Kokura to Kikugaoka; its trains enter Kokura Station's building and sleep at the Kikugaoka depot.",
+                    chinese: "日本地圖可以買北九州單軌電車（小倉到企救丘），列車開進小倉車站大樓，晚上回企救丘基地。"
+                ),
+                Line(
+                    english: "On the Japan map, Kumamoto's Line B trams now run through from Kami-Kumamoto past Karashimacho to Kengunmachi on Line A's track.",
+                    chinese: "日本地圖的熊本市電 B 系統現在從上熊本經辛島町直通到健軍町，和 A 系統共用軌道。"
+                ),
+            ],
+            fixes: [
+                Line(
+                    english: "Trains of a line bought after 04:00 wait where they are for the next morning and are no longer marked stuck; neither are trains standing at a platform overnight.",
+                    chinese: "04:00 後買的路線，列車留在原地等隔天首班，不再被標「卡住了」；夜裡停月台的列車也不會。"
+                ),
+                Line(
+                    english: "Kumamoto's trams can be bought after the Kyushu Shinkansen, and the Alishan Forest Railway on flat ground.",
+                    chinese: "先買九州新幹線後也能買熊本市電，平坦地形也能買阿里山林業鐵路。"
+                ),
+                Line(
+                    english: "Air routes now look at runway length, so a short island runway is no longer sold large jets, and planes no longer share a stand in 3D.",
+                    chinese: "航線會看跑道長度，短跑道的離島機場不再能買大型客機；3D 機坪的飛機也不再停在同一個機位。"
+                ),
+            ]
+        ),
         // 166: Large-save 2D/3D performance & memory relief (decisions 1236, 1239, 1244, 1250, 1254), iOS UI alignment & 3D camera framing shift (1256, 1260, 1261, 1263, 1267), pre-synthesized bilingual station cab announcements & natural system voice selection (1237, 1240), 3D ambient/rail SFX & 4 melody timbres (1243), overseas local place names (1248), vaulted underground stations with sloped glass exits (1241); Hong Kong 2D basemap sea seams & island labels (1252), Kagoshima City Tram evening peak departure (1258), 3D manual-drive view menu & Japan pack 2D reload (1238, 1242).
         Entry(
             id: "2026-12-09-166",

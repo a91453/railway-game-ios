@@ -57,15 +57,16 @@ final class OverseasMapStationTests: XCTestCase {
         XCTAssertEqual(counties[RealRailways.stationKey("小倉")], OverseasMap.fukuoka.name(in: .traditionalChinese))
     }
 
-    /// The bounties count a Kansai Sanyo Shinkansen stamp with Japan's
-    /// (Kansai has no region of bounties of its own yet, decision 1262),
-    /// as they count Kokura's.
-    func testTheBountiesCountKansaiStampsWithJapans() {
+    /// Decision 1278: the bounties count a Kansai Sanyo Shinkansen stamp
+    /// with Kansai's own region of bounties, and Kokura's with Kyushu's.
+    func testTheBountiesCountKansaiStampsWithKansais() {
         let day = Date(timeIntervalSince1970: 1_792_603_800)
         let stamps = [
             StationStamp(key: "新大阪", chinese: "新大阪", english: "Shin-Osaka", system: "sanyoshinkansen", earned: day),
             StationStamp(key: "新神戶", chinese: "新神戶", english: "Shin-Kobe", system: "sanyoshinkansen", earned: day),
         ]
-        XCTAssertEqual(ExplorationBountyRegion.inferFromStamps(stamps), .kyushu)
+        XCTAssertEqual(ExplorationBountyRegion.inferFromStamps(stamps), .kansai)
+        let kokura = [StationStamp(key: "小倉", chinese: "小倉", english: "Kokura", system: "sanyoshinkansen", earned: day)]
+        XCTAssertEqual(ExplorationBountyRegion.inferFromStamps(kokura), .kyushu)
     }
 }

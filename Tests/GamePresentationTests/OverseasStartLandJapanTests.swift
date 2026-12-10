@@ -86,7 +86,7 @@ final class OverseasStartLandJapanTests: XCTestCase {
         launcher.rememberAirRoutes([AirMap.taiwan.id])
         let closed = try XCTUnwrap(launcher.overseasMapRows(in: .traditionalChinese).first { $0.city == .fukuoka })
         XCTAssertNotNil(closed.closed, "Japan waits for its flights")
-        XCTAssertEqual(launcher.overseasStartRows(for: closed, in: .traditionalChinese).map(\.name), ["日本"])
+        XCTAssertEqual(launcher.overseasStartRows(for: closed, in: .traditionalChinese).map(\.name), ["日本・九州"])
 
         launcher.rememberAirRoutes([OverseasMap.fukuoka.rawValue])
         let rows = launcher.overseasMapRows(in: .traditionalChinese)
@@ -95,13 +95,13 @@ final class OverseasStartLandJapanTests: XCTestCase {
         let starts = launcher.overseasStartRows(for: japan, in: .traditionalChinese)
         let list = OverseasStartLandJapanList.places.sorted { $0.start < $1.start }
         XCTAssertEqual(list.map(\.start), Array(list.indices), "one line a place, numbered from 0 with no gap or twin")
-        XCTAssertEqual(starts.map(\.name), list.map { "日本：從\($0.chinese)開始" })
+        XCTAssertEqual(starts.map(\.name), list.map { "日本・九州：從\($0.chinese)開始" })
         XCTAssertEqual(starts.map(\.id), list.map { $0.start == 0 ? "realWorld.overseas.fukuoka" : "realWorld.overseas.fukuoka.start.\($0.start)" })
         XCTAssertEqual(starts.map(\.start), list.map(\.start), "decision 997: Nagasaki the fourth")
         XCTAssertEqual(starts[0].summary, OverseasMap.fukuoka.mapSummary(in: .traditionalChinese))
         XCTAssertEqual(starts[2].summary, "一開始是熊本一帶約 33 × 33 公里，地圖其餘部分用買的。")
-        XCTAssertEqual(launcher.overseasStartRows(for: japan, in: .english).map(\.name), list.map { "Japan: start in \($0.english)" })
-        XCTAssertEqual(OverseasMap.fukuoka.wholeMapName(in: .traditionalChinese), "日本（整張全開）")
+        XCTAssertEqual(launcher.overseasStartRows(for: japan, in: .english).map(\.name), list.map { "Japan · Kyushu: start in \($0.english)" })
+        XCTAssertEqual(OverseasMap.fukuoka.wholeMapName(in: .traditionalChinese), "日本・九州（整張全開）")
         let hongKong = try XCTUnwrap(rows.first { $0.city == .hongKong })
         XCTAssertEqual(launcher.overseasStartRows(for: hongKong, in: .traditionalChinese).map(\.id), ["realWorld.overseas.hongKong"])
 

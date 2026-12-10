@@ -8,8 +8,8 @@ import XCTest
 /// Shinkansen, JR West's Kyoto and Kobe Lines and Osaka Loop Line and
 /// Hankyu's Kyoto Main Line (stations from the MLIT's National Land
 /// Numerical Information N02, track and tunnels from OpenStreetMap, every
-/// trip laid out from estimated headways). Not open: the game reads it only
-/// where a test asks for it.
+/// trip laid out from estimated headways). Open since decision 1278
+/// (KANSAI-OPEN).
 @MainActor
 final class KansaiRailwaysTests: XCTestCase {
     /// The bundled files read with Kansai open.
@@ -88,24 +88,41 @@ final class KansaiRailwaysTests: XCTestCase {
 
     // MARK: - The switch
 
-    /// The map is closed: the game as it ships reads, offers and credits
-    /// nothing of it, and no release uploads its pack (no asset pack
-    /// manifest); asked for, it is read and credited.
-    func testKansaiIsNotOpen() throws {
-        XCTAssertFalse(OverseasMaps.open.contains(.kansai))
+    /// Decision 1278 (KANSAI-OPEN): the map is open: the game as it ships
+    /// reads its railways and credits them, its pack and each prefecture's
+    /// part is an asset pack downloaded when the player asks for it, and
+    /// flights from Taiwan to Osaka open it, as Fukuoka's are.
+    func testKansaiIsOpen() throws {
+        XCTAssertTrue(OverseasMaps.open.contains(.kansai))
         let shipped = RealRailways.load(pack: HongKongRailwaysTests.pack) { try BundledRealData.file($0, $1) }
-        let systems = Set(try XCTUnwrap(shipped.railways).lines.map(\.system.id))
-        XCTAssertTrue(systems.isDisjoint(with: ["osakametro", "tokaidoshinkansen", "jrwest", "hankyu"]))
-        XCTAssertFalse(try XCTUnwrap(shipped.railways).lines.contains { $0.lineKey == "sanyoshinkansen|SYK" })
-        XCTAssertNil(try XCTUnwrap(shipped.railways).metroRuns["osakametro:M"])
+        XCTAssertEqual(shipped.issues.map(\.file), [], "every file of the open maps reads")
+        let railways = try XCTUnwrap(shipped.railways)
+        let systems = Set(railways.lines.map(\.system.id))
+        XCTAssertTrue(systems.isSuperset(of: ["osakametro", "jrwest", "hankyu"]))
+        XCTAssertTrue(railways.lines.contains { $0.lineKey == "sanyoshinkansen|SY" }, "Fukuoka's section stays")
+        XCTAssertTrue(railways.lines.contains { $0.lineKey == "sanyoshinkansen|SYK" }, "and Kansai's is read beside it")
+        for id in Self.onSale {
+            XCTAssertNotNil(railways.metroRuns[id], id)
+        }
         for language in [DisplayLanguage.english, .traditionalChinese, .japanese] {
-            XCTAssertFalse(DataSourceCredits.sections(in: language).contains { $0.id == "kansaiRailways" })
-            XCTAssertTrue(DataSourceCredits.sections(in: language, overseas: [.kansai]).contains { $0.id == "kansaiRailways" })
+            XCTAssertTrue(DataSourceCredits.sections(in: language).contains { $0.id == "kansaiRailways" })
         }
         let assetPacks = BundledRealData.directory.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("AssetPacks")
         for folder in [OverseasMap.kansai.packFolder] + OverseasMap.kansai.partFolders {
-            XCTAssertFalse(FileManager.default.fileExists(atPath: assetPacks.appendingPathComponent("\(folder).json").path), folder)
+            let object = try XCTUnwrap(
+                JSONSerialization.jsonObject(with: Data(contentsOf: assetPacks.appendingPathComponent("\(folder).json"))) as? [String: Any], folder
+            )
+            XCTAssertEqual(object["assetPackID"] as? String, "mappack-\(folder)")
+            XCTAssertEqual((object["downloadPolicy"] as? [String: Any]).map { Array($0.keys) }, ["onDemand"], folder)
         }
+        XCTAssertTrue(OverseasMap.kansai.downloadsOnDemand)
+        XCTAssertTrue(OverseasMap.kansai.opensByFlights)
+        let routes = AirRoutes(cities: OverseasMaps.open)
+        XCTAssertTrue(routes.offers(OverseasMap.kansai.rawValue))
+        XCTAssertEqual(routes.routes(to: OverseasMap.kansai.rawValue).map(\.from), [AirMap.taiwan.id])
+        XCTAssertEqual(OverseasMap.kansai.pickerName(in: .traditionalChinese), "日本・京阪神")
+        XCTAssertEqual(OverseasMap.fukuoka.pickerName(in: .traditionalChinese), "日本・九州")
+        XCTAssertEqual(OverseasMap.kansai.pickerName(in: .japanese), "日本・京阪神")
         XCTAssertEqual(OverseasMap.kansai.regionID, .jpKansai)
         XCTAssertEqual(RegionID.jpKansai.overseasMap, .kansai)
     }

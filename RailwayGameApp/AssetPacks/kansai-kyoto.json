@@ -1,0 +1,10 @@
+{
+  "assetPackID": "mappack-kansai-kyoto",
+  "downloadPolicy": {
+    "onDemand": {}
+  },
+  "fileSelectors": [
+    { "directory": "MapPacks/kansai-kyoto" }
+  ],
+  "platforms": ["iOS"]
+}

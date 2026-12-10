@@ -1,2 +1,0 @@
-en: Trains of a line bought after 04:00 wait where they are for the next morning and are no longer marked stuck; neither are trains standing at a platform overnight.
-zh: 04:00 後買的路線，列車留在原地等隔天首班，不再被標「卡住了」；夜裡停月台的列車也不會。

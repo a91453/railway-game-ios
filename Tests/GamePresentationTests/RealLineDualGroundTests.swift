@@ -15,6 +15,8 @@ import XCTest
 final class RealLineDualGroundTests: XCTestCase {
     enum Map: String, CaseIterable {
         case taiwan, hongKong, fukuoka, rovaniemi
+        /// Decision 1278: Kansai's map, open since KANSAI-OPEN.
+        case kansai
     }
 
     /// A game on `map` as the launcher starts it, with a trillion to
@@ -30,6 +32,7 @@ final class RealLineDualGroundTests: XCTestCase {
         case .hongKong: opened = GameWorld.newOverseasGame(try HongKongMapTests.ground(), wholeMap: everything, balance: balance)
         case .fukuoka: opened = GameWorld.newOverseasGame(try FukuokaRailwaysTests.ground(), wholeMap: everything, balance: balance, start: start)
         case .rovaniemi: opened = GameWorld.newOverseasGame(try RovaniemiRailwaysTests.ground(), wholeMap: everything, balance: balance)
+        case .kansai: opened = GameWorld.newOverseasGame(try KansaiRailwaysTests.ground(), wholeMap: everything, balance: balance, start: start)
         }
         var world = opened
         var options = NewGameOptions()
@@ -54,6 +57,10 @@ final class RealLineDualGroundTests: XCTestCase {
         case .rovaniemi:
             let ground = try RovaniemiRailwaysTests.ground()
             session.railways = try RovaniemiRailwaysTests.railways()
+            (session.population, session.water, session.heights) = (ground.population, ground.water, ground.heights)
+        case .kansai:
+            let ground = try KansaiRailwaysTests.ground()
+            session.railways = try KansaiRailwaysTests.railways()
             (session.population, session.water, session.heights) = (ground.population, ground.water, ground.heights)
         }
         XCTAssertEqual(session.world.ground.isMapped, !flat)

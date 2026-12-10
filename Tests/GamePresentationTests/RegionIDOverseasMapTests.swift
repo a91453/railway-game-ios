@@ -14,11 +14,13 @@ final class RegionIDOverseasMapTests: XCTestCase {
         for map in OverseasMap.allCases {
             XCTAssertEqual(map.regionID.overseasMap, map, "\(map)")
             // Decision 1262: Kansai's region was named before its map
-            // (decision 1245's `jp-kansai`), and is closed with it.
+            // (decision 1245's `jp-kansai`). Decision 1278: the map is
+            // open (``OverseasMaps/open``); GameCore's `isOpenForGameplay`,
+            // which no rule reads yet, still names only the four first.
             XCTAssertEqual(map.regionID.rawValue, map == .kansai ? "jp-kansai" : map.rawValue, "a map's region keeps its name: \(map)")
             XCTAssertEqual(map.regionID.isOpenForGameplay, map != .kansai, "\(map)")
         }
-        XCTAssertFalse(OverseasMaps.open.contains(.kansai))
+        XCTAssertTrue(OverseasMaps.open.contains(.kansai))
         for region in RegionID.allCases {
             if let map = region.overseasMap { XCTAssertEqual(map.regionID, region) }
         }
