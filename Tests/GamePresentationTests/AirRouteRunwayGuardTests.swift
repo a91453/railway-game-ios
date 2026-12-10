@@ -62,8 +62,9 @@ final class AirRouteRunwayGuardTests: XCTestCase {
             XCTAssertTrue((0.95...1.2).contains(drawn / published), "\(iata): \(Int(drawn)) m drawn, \(Int(published)) m published")
             checked += 1
         }
-        // Decision 1282: and Kansai International's and Itami's.
-        XCTAssertEqual(checked, 26)
+        // Decision 1282: and Kansai International's and Itami's;
+        // decision 1287: and Kobe's.
+        XCTAssertEqual(checked, 27)
     }
 
     /// The sizes' runways are the 3D map's for the types they are drawn

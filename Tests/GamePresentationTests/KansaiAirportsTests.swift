@@ -7,6 +7,8 @@ import XCTest
 /// Itami on the Kansai map (``AirportCatalog``): where they stand, their
 /// runways (decision 1277), the flights to Taiwan that open its map from
 /// Kansai's and back (decision 712), and Itami's domestic routes.
+/// Decision 1287 (AIRPORTS-AUDIT-168): Kobe's beside them, and each one's
+/// domestic part.
 @MainActor
 final class KansaiAirportsTests: XCTestCase {
     private func kansai() throws -> GameWorld {
@@ -17,11 +19,11 @@ final class KansaiAirportsTests: XCTestCase {
         try XCTUnwrap(world.airports.first { $0.englishName == english }, english)
     }
 
-    /// Both are on the Kansai map, after nothing else (the map has no
+    /// The three are on the Kansai map, after nothing else (the map has no
     /// other airport of the catalogue), with their published runways.
     func testBothAreOnTheKansaiMap() throws {
         let world = try kansai()
-        XCTAssertEqual(world.airports.map(\.englishName), ["Kansai International Airport", "Osaka International Airport (Itami)"])
+        XCTAssertEqual(world.airports.map(\.englishName), ["Kansai International Airport", "Osaka International Airport (Itami)", "Kobe Airport"])
         XCTAssertEqual(try airport(world, "Kansai International Airport").longestRunwayMetres, 4_000)
         XCTAssertEqual(try airport(world, "Osaka International Airport (Itami)").longestRunwayMetres, 3_000)
         let kix = try airport(world, "Kansai International Airport")
@@ -30,12 +32,17 @@ final class KansaiAirportsTests: XCTestCase {
         let itami = try airport(world, "Osaka International Airport (Itami)")
         XCTAssertEqual(itami.firstHour, 7)
         XCTAssertEqual(itami.lastHour, 21)
-        // Every wide-body runway (decision 1277): both take every size.
+        // Decision 1287: Kobe's 2,500 m, open 07:00 to 23:00.
+        let kobe = try airport(world, "Kobe Airport")
+        XCTAssertEqual(kobe.longestRunwayMetres, 2_500)
+        XCTAssertEqual(kobe.firstHour, 7)
+        XCTAssertEqual(kobe.lastHour, 23)
+        // Every wide-body runway (decision 1277): all three take every size.
         for size in AircraftSize.allCases {
-            XCTAssertTrue(kix.takes(size) && itami.takes(size), "\(size)")
+            XCTAssertTrue(kix.takes(size) && itami.takes(size) && kobe.takes(size), "\(size)")
         }
-        // Neither is on another map.
-        for name in ["關西國際機場", "大阪國際機場（伊丹）"] {
+        // None is on another map.
+        for name in ["關西國際機場", "大阪國際機場（伊丹）", "神戶機場"] {
             XCTAssertFalse(GameWorld.newWholeTaiwanGame().airports.contains { $0.name == name })
             XCTAssertFalse(GameWorld.newOverseasGame(try FukuokaRailwaysTests.ground()).airports.contains { $0.name == name })
         }
@@ -46,12 +53,20 @@ final class KansaiAirportsTests: XCTestCase {
     func testTheyStandByTheirAirfields() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let fields = try RealAirfields(data: Data(contentsOf: root.appendingPathComponent("RailwayGameApp/Resources/MapPacks/kansai/airfields.json"))).fields
-        for key in ["kix", "itm"] {
+        for key in ["kix", "itm", "ukb"] {
             let place = try XCTUnwrap(AirportCatalog.overseasPlaces.first { $0.key == key })
             let field = try XCTUnwrap(fields.first { $0.iata == key.uppercased() }, key)
             let metres = AirportCatalog.metres(from: (place.latitude, place.longitude), to: (field.at.latitude, field.at.longitude))
             XCTAssertLessThan(metres, 2_000, key)
         }
+        // Decision 1287: each on its station's OpenStreetMap node (Kansai
+        // Airport 6468743342, Osaka Airport 6124550318, Kobe Airport
+        // 4044964909); Itami's was 465 m off before.
+        for (key, node) in [("kix", (34.435926, 135.243413)), ("itm", (34.791377, 135.442003)), ("ukb", (34.63727, 135.22911))] {
+            let place = try XCTUnwrap(AirportCatalog.overseasPlaces.first { $0.key == key })
+            XCTAssertLessThan(AirportCatalog.metres(from: (place.latitude, place.longitude), to: node), 25, key)
+        }
+        XCTAssertEqual(Double(AirportCatalog.metres(from: (34.79556, 135.44167), to: (34.791377, 135.442003))), 465, accuracy: 5)
     }
 
     /// Taoyuan's two terminals and Kaohsiung fly to Osaka (tables 50-1 and
@@ -107,17 +122,23 @@ final class KansaiAirportsTests: XCTestCase {
         XCTAssertEqual(Double(fukuoka), 480_000, accuracy: 25_000)
         let taoyuan = try XCTUnwrap(list.first { $0.destination.name == "臺北桃園" }?.metres)
         XCTAssertEqual(Double(taoyuan), 1_700_000, accuracy: 60_000)
-        // Itami's are domestic, Kansai International's to Taiwan are not.
+        // Itami's are domestic, Kansai International's to Taiwan are not;
+        // decision 1287: its other flights are domestic in their share of
+        // 2025 (6,571,307 of 34,096,882 passengers), and Kobe's none is for
+        // sale (its flights abroad are charters).
         let itami = try airport(world, "Osaka International Airport (Itami)")
         XCTAssertEqual(itami.domesticShare, 1_000)
         XCTAssertTrue(itami.destinations.allSatisfy(\.isDomestic))
         let kix = try airport(world, "Kansai International Airport")
-        XCTAssertFalse(kix.destinations.contains(where: \.isDomestic))
+        XCTAssertFalse(kix.destinations.contains { !$0.isRest && $0.isDomestic })
+        XCTAssertEqual(kix.domesticShare, 6_571_307 * 1_000 / 34_096_882)
+        XCTAssertFalse(list.contains { $0.airportName == "神戶機場" })
+        let kobe = try airport(world, "Kobe Airport")
+        XCTAssertEqual(kobe.domesticShare, 3_654_610 * 1_000 / 4_059_855)
     }
 
-    /// The airport's row: Itami's flights all domestic, Kansai
-    /// International's all abroad, as the other airports of Japan on
-    /// their maps.
+    /// The airport's row: Itami's flights all domestic; decision 1287:
+    /// Kansai International's and Kobe's both, each kind counted.
     func testTheirDaysSayWhereTheyFly() throws {
         let world = try kansai()
         let days = world.airportDays()
@@ -128,8 +149,13 @@ final class KansaiAirportsTests: XCTestCase {
         let text = try XCTUnwrap(itami.destinationsText(in: .traditionalChinese))
         XCTAssertTrue(text.hasPrefix("都是國內線。"), text)
         XCTAssertTrue(text.contains("福岡"), text)
-        let abroad = try XCTUnwrap(kix.destinationsText(in: .traditionalChinese))
-        XCTAssertTrue(abroad.hasPrefix("都是國際及兩岸航線。"), abroad)
+        let both = try XCTUnwrap(kix.destinationsText(in: .traditionalChinese))
+        XCTAssertTrue(both.hasPrefix("國內線 "), both)
+        XCTAssertTrue(both.contains("臺北桃園"), both)
+        let kobe = try XCTUnwrap(days.first { $0.airport.englishName == "Kobe Airport" })
+        XCTAssertGreaterThan(kobe.flights, 80)
+        XCTAssertTrue(try XCTUnwrap(kobe.destinationsText(in: .traditionalChinese)).hasPrefix("國內線 "))
+        XCTAssertEqual(kobe.airport.title(in: .japanese), "神戸空港")
         XCTAssertEqual(kix.airport.title(in: .japanese), "関西国際空港")
         XCTAssertEqual(itami.airport.title(in: .japanese), "大阪国際空港（伊丹）")
     }

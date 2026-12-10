@@ -71,9 +71,9 @@ final class AirCollectionTests: XCTestCase {
                                                "fuk", "kmj", "axj", "ngs", "iki", "koj", "oit", "kmi", "rvn", "itm"]))
         XCTAssertEqual(Array(keys(.regional70).prefix(3)), ["tsa", "rmq", "khh"])
         XCTAssertEqual(keys(.regionalJet100), had(["tsa", "rmq", "khh", "tnn", "hun", "mzg", "knh",
-                                                   "fuk", "kmj", "hsg", "kkj", "ngs", "koj", "ubj", "iwk", "oit", "kmi", "rvn", "itm"]))
+                                                   "fuk", "kmj", "hsg", "kkj", "ngs", "koj", "ubj", "iwk", "oit", "kmi", "rvn", "itm", "ukb"]))
         XCTAssertEqual(keys(.narrowJet), had(["tpe1", "tpe2", "tsa", "rmq", "khh", "mzg", "hun", "tnn", "knh",
-                                              "hkg", "fuk", "kmj", "hsg", "kkj", "ngs", "koj", "ubj", "iwk", "oit", "kmi", "rvn", "kix", "itm"]))
+                                              "hkg", "fuk", "kmj", "hsg", "kkj", "ngs", "koj", "ubj", "iwk", "oit", "kmi", "rvn", "kix", "itm", "ukb"]))
         XCTAssertFalse(keys(.narrowJet).contains("cmj"))
         XCTAssertEqual(keys(.wideJet), ["tpe1", "tpe2", "tsa", "khh", "hkg", "fuk", "koj", "kmi", "kix", "itm"])
         XCTAssertEqual(keys(.longHaulWide), ["tpe1", "tpe2", "khh", "hkg", "kix"])
@@ -93,6 +93,8 @@ final class AirCollectionTests: XCTestCase {
         // Decision 1282: Kansai International's jets and Itami's domestic fleet.
         XCTAssertEqual(AirCollection.kinds(atAirportNamed: "關西國際機場"), [.narrowJet, .wideJet, .longHaulWide])
         XCTAssertEqual(AirCollection.kinds(atAirportNamed: "大阪國際機場（伊丹）"), [.regional70, .regionalJet100, .narrowJet, .wideJet])
+        // Decision 1287: Kobe's single-aisle and regional jets.
+        XCTAssertEqual(AirCollection.kinds(atAirportNamed: "神戶機場"), [.regionalJet100, .narrowJet])
         XCTAssertEqual(AirCollection.kinds(atAirportNamed: "羅瓦涅米機場"), [.regional70, .regionalJet100, .narrowJet])
         XCTAssertEqual(AirCollection.kinds(forAirportKey: "rvn"), [.regional70, .regionalJet100, .narrowJet])
         XCTAssertEqual(AirCollection.kinds(atAirportNamed: "No such airport"), [])

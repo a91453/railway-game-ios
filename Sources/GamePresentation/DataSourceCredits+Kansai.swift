@@ -50,6 +50,26 @@ extension DataSourceCredits {
                         openStreetMapCopyright(in: language),
                     ]
                 ),
+                // Decision 1287: Kansai's three airports
+                // (`AirportCatalog.overseasPlaces`).
+                DataSourceCredit(
+                    id: "kansaiAirports",
+                    title: language.text("Kansai International, Osaka International (Itami) and Kobe Airports", "關西國際、大阪國際（伊丹）與神戶機場"),
+                    detail: language.text(
+                        "On Kansai’s map, how many passengers and flights each of these airports has in a day, and where their flights go.",
+                        "京阪神地圖上這三座機場一天各有多少旅客與航班，以及飛往哪裡。"
+                    ),
+                    notice: language.text(
+                        "Passengers and flights of 2025: Kansai Airports. Itami’s flights to Kyushu: the Ministry of Land, Infrastructure, Transport and Tourism (Japan), air transport statistics, and Toyonaka City. Flights to Taiwan: Civil Aviation Administration, Ministry of Transportation and Communications (Taiwan), Civil Aviation Statistics annual report 2025. Positions: OpenStreetMap contributors. The game is not affiliated with the airports.",
+                        "2025 年的旅客與航班：關西機場公司。伊丹飛九州的航線：日本國土交通省航空輸送統計與豐中市。飛台灣的航線：交通部民用航空局《民航統計年報》2025 年。位置：OpenStreetMap 貢獻者。本遊戲與這三座機場沒有任何關係。"
+                    ),
+                    links: [
+                        DataSourceCredit.Link(title: language.text("Kansai Airports: traffic report", "關西機場公司：利用狀況"),
+                                              url: "https://assets.kansai-airports.co.jp/e7d7ab78-j_260126_trafficreport_december2025.pdf"),
+                        civilAviation(in: language),
+                        openStreetMapCopyright(in: language),
+                    ]
+                ),
                 // Decision 1276: Kansai six-prefecture municipalities, wards and
                 // settlements (`MapPacks/kansai/place_names.json`).
                 DataSourceCredit(

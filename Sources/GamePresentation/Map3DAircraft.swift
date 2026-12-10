@@ -487,12 +487,16 @@ public enum Map3DAircraft {
         /// `airfields` in `scene` of `world`: every airfield with a runway
         /// within the map.
         public init(world: GameWorld, scene: Map3DScene, airfields: RealAirfields) {
-            self.init(world: world, ground: scene.drawnGround, originX: scene.originX, originY: scene.originY, airfields: airfields)
+            self.init(world: world, ground: scene.drawnGround, originX: scene.originX, originY: scene.originY, airfields: airfields,
+                      footprints: scene.footprintTiles)
         }
 
         /// `airfields` of `world` on the kept `ground` of a scene whose
-        /// origin is the world point (`originX`, `originY`).
-        init(world: GameWorld, ground drawn: Map3DGroundGrid, originX: Double, originY: Double, airfields: RealAirfields) {
+        /// origin is the world point (`originX`, `originY`); decision
+        /// 1287: no aircraft parked over a building of `footprints` (the
+        /// scene's real buildings, ``Map3DScene/footprintTiles``).
+        init(world: GameWorld, ground drawn: Map3DGroundGrid, originX: Double, originY: Double, airfields: RealAirfields,
+             footprints: FootprintTiles? = nil) {
             let metre = Double(WorldCoordinate.unitsPerMetre)
             func scenePoint(_ x: Double, _ y: Double) -> Map3DPoint { Map3DPoint(Float((x - originX) / metre), 0, Float((y - originY) / metre)) }
             guard let frame = RealWorldFrame(world: world) else {
@@ -569,7 +573,20 @@ public enum Map3DAircraft {
                     propeller = each > 150 ? 0 : 0.35
                 }
                 let seed = Int32(truncatingIfNeeded: number &* 7_919 &+ 17)
-                Self.giveRoom(to: &stands, seed: seed, wide: wide, propeller: propeller, runway: runways[0].length)
+                // Decision 1287: the buildings round the stands (a terminal's
+                // pier, a hangar), which no parked aircraft may cover.
+                var buildings: [[Map3DPoint]] = []
+                if let footprints, !stands.isEmpty {
+                    let reach = 100.0
+                    let xs = stands.map { originX + Double($0.nose.x) * metre }, ys = stands.map { originY + Double($0.nose.z) * metre }
+                    let region = WorldRegion(minX: xs.min()! - reach * metre, minY: ys.min()! - reach * metre,
+                                             maxX: xs.max()! + reach * metre, maxY: ys.max()! + reach * metre)
+                    buildings = Map3DFootprints(tiles: footprints, frame: frame, region: region).buildings.compactMap { building in
+                        guard let ring = building.rings.first, ring.count >= 3 else { return nil }
+                        return ring.map { scenePoint($0.x, $0.y) }
+                    }
+                }
+                Self.giveRoom(to: &stands, seed: seed, wide: wide, propeller: propeller, runway: runways[0].length, buildings: buildings)
                 var laid = Field(seed: seed, airports: airports, stands: stands, runways: runways, wide: wide, propeller: propeller)
                 laid.layTaxiways(field.taxiways.map { $0.line.compactMap(place) })
                 laid.ground = Self.ground(under: laid, drawn: drawn, originX: originX, originY: originY, world: world)
@@ -621,19 +638,151 @@ public enum Map3DAircraft {
         /// 20 m apart; so the stands are taken in a fixed shuffled order,
         /// each given the type the airport's mix picks for it, or the
         /// largest smaller one that clears the wings already given (4 m
-        /// between wing tips), or none.
-        static func giveRoom(to stands: inout [Stand], seed: Int32, wide: Float, propeller: Float, runway: Float) {
+        /// between wing tips), or none. Decision 1287: and whose ground
+        /// seen from above (``plan``), with every smaller type's that may
+        /// stand there instead, covers none of the ground already given
+        /// (stands nose to tail, or turned to one another round a pier's
+        /// corner, 4 m between wing tips said nothing of) nor any of
+        /// `buildings` (scene outlines).
+        static func giveRoom(to stands: inout [Stand], seed: Int32, wide: Float, propeller: Float, runway: Float,
+                             buildings: [[Map3DPoint]] = []) {
             let order = stands.indices.sorted { map3DRandom(seed &+ 31, Int32($0)) < map3DRandom(seed &+ 31, Int32($1)) }
-            var given: [(nose: Map3DPoint, span: Float)] = []
+            let outlines = buildings.map(Outline.init)
+            var given: [(nose: Map3DPoint, span: Float, ground: [Box])] = []
             for index in order {
                 let nose = stands[index].nose
                 var room: Float = 80
                 for other in given { room = min(room, 2 * (Map3DPoint(other.nose.x - nose.x, 0, other.nose.z - nose.z).length - other.span / 2 - 4)) }
-                let kind = kind(wide: wide, propeller: propeller, share: map3DRandom(seed &+ 32, Int32(index)), runway: runway, room: room)
+                var kind = kind(wide: wide, propeller: propeller, share: map3DRandom(seed &+ 32, Int32(index)), runway: runway, room: room)
+                var ground: [Box]?
+                while Map3DAircraftStudies.dimensions(kind).wingspan <= room {
+                    let boxes = Self.ground(of: kind, at: stands[index])
+                    let reach = Map3DAircraftStudies.dimensions(kind).length
+                    let clear = !given.contains { other in
+                        Map3DPoint(other.nose.x - nose.x, 0, other.nose.z - nose.z).length < reach + 80
+                            && boxes.contains { box in other.ground.contains { box.overlaps($0) } }
+                    } && !outlines.contains { outline in boxes.contains { outline.overlaps($0) } }
+                    if clear {
+                        ground = boxes
+                        break
+                    }
+                    guard let next = smallerKind[kind] else { break }
+                    kind = next
+                }
+                guard let ground else { continue }
                 let span = Map3DAircraftStudies.dimensions(kind).wingspan
-                guard span <= room else { continue }
                 stands[index].room = span + 0.5
-                given.append((nose, span))
+                given.append((nose, span, ground))
+            }
+        }
+
+        /// Decision 1287: each type's ground seen from above, as boxes
+        /// along it: from and to, metres from its middle towards its nose,
+        /// and half their width; together they cover every triangle of
+        /// its model (``Map3DAircraftStudies/model(_:far:palette:)``) laid
+        /// flat: the fuselage, the wings and engines, the tailplane.
+        static let plan: [Kind: [(from: Float, to: Float, half: Float)]] = [
+            .commuter19: [(-8.5, -6.0, 3.3), (-6.0, -1.0, 0.9), (-1.0, 0.0, 1.8), (0.0, 3.0, 8.5), (3.0, 4.5, 3.7), (4.5, 8.5, 0.8)],
+            .regional70: [(-14.0, -11.5, 3.7), (-11.5, -2.5, 1.4), (-2.5, 0.0, 4.4), (0.0, 3.0, 13.6), (3.0, 6.0, 6.0), (6.0, 14.0, 1.5)],
+            .regionalJet100: [(-18.0, -13.0, 5.1), (-13.0, -2.0, 1.7), (-2.0, 1.5, 15.1), (1.5, 3.0, 9.6), (3.0, 8.0, 5.9), (8.0, 18.5, 1.9)],
+            .narrowJet: [(-22.5, -16.0, 6.3), (-16.0, -3.5, 2.0), (-3.5, 1.5, 18.0), (1.5, 4.0, 12.3), (4.0, 11.0, 7.4), (11.0, 22.5, 2.0)],
+            .wideJet: [(-33.5, -24.0, 9.4), (-24.0, -15.5, 2.8), (-15.5, -5.5, 32.4), (-5.5, 2.0, 23.5), (2.0, 10.5, 13.0), (10.5, 33.5, 3.0)],
+            .longHaulWide: [(-37.0, -27.0, 11.1), (-27.0, -11.0, 3.4), (-11.0, -2.0, 32.8), (-2.0, 4.0, 23.0), (4.0, 11.0, 12.9), (11.0, 37.0, 3.5)],
+        ]
+
+        /// Decision 1287: the ground an aircraft of `kind` parked at
+        /// `stand` covers, and that of each smaller type that may park
+        /// there in its place (its wings no wider), nose at the stand.
+        static func ground(of kind: Kind, at stand: Stand) -> [Box] {
+            let span = Map3DAircraftStudies.dimensions(kind).wingspan
+            var boxes: [Box] = []
+            for each in Kind.allCases where Map3DAircraftStudies.dimensions(each).wingspan <= span {
+                let middle = stand.nose - stand.forward * (Map3DAircraftStudies.dimensions(each).length / 2)
+                for part in plan[each] ?? [] {
+                    boxes.append(Box(middle: middle, forward: stand.forward, from: part.from, to: part.to, half: part.half))
+                }
+            }
+            return boxes
+        }
+
+        /// Decision 1287: a box on the ground, its corners in the scene.
+        struct Box: Sendable {
+            let corners: [(x: Float, z: Float)]
+            let low: (x: Float, z: Float)
+            let high: (x: Float, z: Float)
+
+            init(middle: Map3DPoint, forward: Map3DPoint, from: Float, to: Float, half: Float) {
+                let side = (x: -forward.z, z: forward.x)
+                let parts: [(along: Float, across: Float)] = [(from, -half), (to, -half), (to, half), (from, half)]
+                corners = parts.map { part in
+                    (middle.x + forward.x * part.along + side.x * part.across, middle.z + forward.z * part.along + side.z * part.across)
+                }
+                low = (corners.map(\.x).min()!, corners.map(\.z).min()!)
+                high = (corners.map(\.x).max()!, corners.map(\.z).max()!)
+            }
+
+            /// Whether `p` is inside it.
+            func contains(_ p: (x: Float, z: Float)) -> Bool {
+                var sides: Set<Bool> = []
+                for index in 0..<4 {
+                    let a = corners[index], b = corners[(index + 1) % 4]
+                    sides.insert((b.x - a.x) * (p.z - a.z) - (b.z - a.z) * (p.x - a.x) > 0)
+                }
+                return sides.count == 1
+            }
+
+            /// Whether it and `other` share ground: no side of either
+            /// keeps them apart.
+            func overlaps(_ other: Box) -> Bool {
+                guard low.x < other.high.x, other.low.x < high.x, low.z < other.high.z, other.low.z < high.z else { return false }
+                for shape in [corners, other.corners] {
+                    for index in 0..<2 {
+                        let a = shape[index], b = shape[index + 1]
+                        let axis = (x: a.z - b.z, z: b.x - a.x)
+                        let mine = corners.map { $0.x * axis.x + $0.z * axis.z }, theirs = other.corners.map { $0.x * axis.x + $0.z * axis.z }
+                        if mine.max()! <= theirs.min()! || theirs.max()! <= mine.min()! { return false }
+                    }
+                }
+                return true
+            }
+        }
+
+        /// Decision 1287: a building's outline in the scene.
+        struct Outline: Sendable {
+            let points: [(x: Float, z: Float)]
+            let low: (x: Float, z: Float)
+            let high: (x: Float, z: Float)
+
+            init(_ ring: [Map3DPoint]) {
+                points = ring.map { ($0.x, $0.z) }
+                low = (points.map(\.x).min() ?? 0, points.map(\.z).min() ?? 0)
+                high = (points.map(\.x).max() ?? 0, points.map(\.z).max() ?? 0)
+            }
+
+            func contains(_ p: (x: Float, z: Float)) -> Bool {
+                var into = false
+                for (index, q) in points.enumerated() {
+                    let r = points[(index + 1) % points.count]
+                    if (q.z > p.z) != (r.z > p.z), p.x < (r.x - q.x) * (p.z - q.z) / (r.z - q.z) + q.x { into.toggle() }
+                }
+                return into
+            }
+
+            /// Whether `box` covers any of it: a side of one crosses a side
+            /// of the other, or one stands inside the other.
+            func overlaps(_ box: Box) -> Bool {
+                guard points.count >= 3, low.x < box.high.x, box.low.x < high.x, low.z < box.high.z, box.low.z < high.z else { return false }
+                func side(_ p: (x: Float, z: Float), _ q: (x: Float, z: Float), _ r: (x: Float, z: Float)) -> Float {
+                    (q.x - p.x) * (r.z - p.z) - (q.z - p.z) * (r.x - p.x)
+                }
+                for (index, p) in points.enumerated() {
+                    let q = points[(index + 1) % points.count]
+                    for corner in 0..<4 {
+                        let r = box.corners[corner], t = box.corners[(corner + 1) % 4]
+                        if side(p, q, r) * side(p, q, t) < 0, side(r, t, p) * side(r, t, q) < 0 { return true }
+                    }
+                }
+                return contains(box.corners[0]) || box.contains(points[0])
             }
         }
 
