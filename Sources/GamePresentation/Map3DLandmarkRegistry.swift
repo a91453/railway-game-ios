@@ -218,10 +218,19 @@ public struct Map3DStationLandmark: Sendable {
     /// under it (``railHeight``), its guideway on the game's.
     public let guideway: Guideway?
 
-    public init(railHeight: Float? = nil, suppressesPlatforms: PlatformSuppression = .none, guideway: Guideway? = nil) {
+    /// Decision 1284: how high over its foot it keeps its own heights
+    /// when its rails (``railHeight``) are put on the drawn ones, what is
+    /// between that and its rails stretched instead (Shin-Osaka's JR
+    /// platforms on the ground stay level with JR's rails, under the
+    /// Midosuji Line's viaduct the game lays 10 m up); 0 for all of it.
+    public let keepsBelow: Float
+
+    public init(railHeight: Float? = nil, suppressesPlatforms: PlatformSuppression = .none, guideway: Guideway? = nil,
+                keepsBelow: Float = 0) {
         self.railHeight = railHeight
         self.suppressesPlatforms = suppressesPlatforms
         self.guideway = guideway
+        self.keepsBelow = keepsBelow
     }
 }
 

@@ -794,9 +794,17 @@ final class LayoutOverviewDumpTests: XCTestCase {
         guard let path = ProcessInfo.processInfo.environment[envKey] else {
             throw XCTSkip("\(envKey) not set")
         }
-        let directory = URL(fileURLWithPath: path)
+        try writeStationOnItsGround(directory: URL(fileURLWithPath: path), landmark: landmark,
+                                    session: try Map3DStationLandmarksTests.fukuokaSessionBuying(start: start, round: landmark,
+                                                                                                  coverTiles: coverTiles, bundles: bundles))
+    }
+
+    /// A station landmark on the drawn ground of `session`'s world, with
+    /// what is laid round it (`<id>-before.bin` with the game's own
+    /// platforms and station, `<id>-after.bin` with the landmark).
+    @MainActor
+    private func writeStationOnItsGround(directory: URL, landmark: Map3DLandmarkRegistration, session: GameSession) throws {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        let session = try Map3DStationLandmarksTests.fukuokaSessionBuying(start: start, round: landmark, coverTiles: coverTiles, bundles: bundles)
         let frame = try XCTUnwrap(RealWorldFrame(world: session.world))
         let place = frame.worldPosition(latitude: landmark.latitude, longitude: landmark.longitude)
         let metre = Double(WorldCoordinate.unitsPerMetre), reach = 450 * metre
@@ -925,6 +933,26 @@ final class LayoutOverviewDumpTests: XCTestCase {
         try writeBatch2StationOnItsGround(envKey: "MIYAZAKI_STATION_GROUND_DIR", landmark: Map3DMiyazakiStation.registration,
                                            start: 7,
                                            bundles: [[NippoLineTests.north, NippoLineTests.south]])
+    }
+
+    /// Decision 1284: Kansai's four hero stations on the Kansai map's real
+    /// ground with the three lines on sale bought
+    /// (`KANSAI_STATIONS_GROUND_DIR`).
+    @MainActor
+    func testWriteKansaiStationsOnTheirGround() throws {
+        guard let path = ProcessInfo.processInfo.environment["KANSAI_STATIONS_GROUND_DIR"] else {
+            throw XCTSkip("KANSAI_STATIONS_GROUND_DIR not set")
+        }
+        let jr = Map3DKansaiStationsTests.jr, midosuji = Map3DKansaiStationsTests.midosuji
+        let hankyu = Map3DKansaiStationsTests.hankyu
+        // Hankyu first at Hankyu's terminus: the order its rails stand on the landmark's own level.
+        for (landmark, start, lines) in [(Map3DOsakaStation.registration, 0, [jr, midosuji, hankyu]),
+                                         (Map3DShinOsakaStation.registration, 0, [jr, midosuji, hankyu]),
+                                         (Map3DHankyuOsakaUmedaStation.registration, 0, [hankyu, midosuji, jr]),
+                                         (Map3DKyotoStation.registration, 1, [jr, midosuji, hankyu])] {
+            try writeStationOnItsGround(directory: URL(fileURLWithPath: path), landmark: landmark,
+                                        session: try Map3DKansaiStationsTests.session(start: start, buying: lines))
+        }
     }
 
     @MainActor
