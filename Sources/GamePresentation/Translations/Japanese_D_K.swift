@@ -325,6 +325,7 @@ Fits {0} · {1} here (set: {2})	この区間は{0} · {1}まで（設定{2}両�
 Five original 3/4 departure melody presets are now in the Melody Workshop and Sound Hub to preview, customize, or share.	メロディ工房とサウンドハブに3/4拍子のオリジナル発車メロディ5種を追加し、試聴・編集・共有コード出力ができます。
 Fixed	修正
 Fixed Hakata's station building disappearing in 3D when adjacent tracks overlap and prevented THSR train tails from drifting off curves.	隣接線路が重なった際に博多駅舎が消える問題と、台湾高鉄の後尾車がカーブでずれる問題を修正しました。
+Fixed a crash on iPad when tapping the 2D map's (i) attribution button.	iPadで2Dマップ右下の「(i)」データ提供元ボタンをタップした際にクラッシュする問題を修正しました。
 Fixed floating shadows beneath trains on viaducts and bridges, and added sloped coastal plinths so elevated stations like Beppu sit flush with the ground.	高架・橋上の列車の地面影が浮く不具合を修正し、別府駅など傾斜地の高架駅に基壇を設けて1階が地面に揃うようにしました。
 Fixed square sea seams and repeated island labels on Hong Kong's 2D base map (takes effect once the Hong Kong map pack updates).	香港2Dマップのビクトリア・ハーバーやラマ島周辺で見られた海の四角い継ぎ目と島名の重複を修正しました（香港パック更新後に反映）。
 Fixed the 3D manual-driving view menu flickering on FPS updates, improved high-speed location labels, and fixed 2D map reload after deleting a Japan pack.	3D手動運転の視点メニューのちらつき、高速列車追従時の現在地表示、日本の県パック削除後に2D地図が再読込されない不具合を修正しました。
@@ -502,6 +503,7 @@ Gushan–Cijin	鼓山〜旗津
 Gushan–Cijin ferry	鼓山〜旗津フェリー
 HSR	高速鉄道
 Hai-Feng sightseeing train	海風号
+Hakata's Shinkansen platforms have two tracks north to the Sanyo Shinkansen, and the Hakata General Depot keeps trains overnight.	博多の新幹線ホームから山陽新幹線方面へ北側が複線になり、夜間の列車は博多総合車両所に留置できるようになりました。
 Half	2分音符
 Half the trains wait at the last station, and trains leave both ends at the same time.	半数の列車は最後の駅で待ち、両端から同時に発車します。
 Half-height	可動式ホーム柵
@@ -567,6 +569,7 @@ Homes	住宅
 Homes & Commerce	住宅・商業
 Hong Kong	香港
 Hong Kong International Airport	香港国際空港
+Hong Kong International Airport's terminals and control tower now stand on Hong Kong's 3D map.	香港の3Dマップに、香港国際空港のターミナルビルと管制塔が登場しました。
 Hong Kong Observatory	香港天文台
 Hong Kong Observatory: days with thunderstorms in its monthly normals of 1991–2020, and days with 1 mm of rain or more counted from its daily rainfall of 1991–2020.	香港天文台：1991〜2020年の月平年値の雷雨日数と、1991〜2020年の日降水量から数えた1mm以上の降水日数。
 Hong Kong dollars	香港ドル
@@ -754,6 +757,7 @@ Kagoshima City Tram Route 2 under realistic rules now departs Korimoto on schedu
 Kagoshima City Transportation Bureau	鹿児島市交通局
 Kagoshima's Kamō Hachiman Shrine now has the giant camphor tree Kamō no Ōkusu, and Hong Kong's Victoria Park the seated bronze statue of Queen Victoria.	鹿児島の蒲生八幡神社に巨樹「蒲生の大クス」、香港のヴィクトリア公園にヴィクトリア女王の座像を追加しました。
 Kansai	関西
+Kansai Airport, Nankai’s Namba, Shin-Imamiya and Tennoji Stations stand in 3D on the Kansai map.	京阪神マップの関西空港駅、南海なんば駅、新今宮駅、天王寺駅に実在の3D駅舎が登場しました。
 Kansai Airport, Nankai’s Namba, Shin-Imamiya and Tennoji Stations: drawn from OpenStreetMap outlines and track lines.	関西空港駅、南海なんば駅、新今宮駅、天王寺駅：OpenStreetMap の外形と線路データから作成。
 Kansai Airports: traffic report	関西エアポート：利用状況
 Kansai International Airport	関西国際空港
@@ -793,6 +797,7 @@ Kintetsu 80000 series Hinotori	近鉄 80000系「ひのとり」
 Kintetsu Series 80000 Hinotori	近鉄80000系ひのとり
 Kitakyushu Monorail	北九州モノレール
 Kobe Airport	神戸空港
+Kobe Airport is on the Kansai map, and Japan's airports count their domestic and international passengers apart.	京阪神マップに神戸空港を追加し、日本の各空港で国内線と国際線の旅客数を分けて集計するようになりました。
 Kokura Station in Kyushu now has its Shinkansen and monorail concourse, with surface local platforms below.	九州の小倉駅は新幹線とモノレールが通る高架駅舎になり、地上の在来線ホームもそのまま使えます。
 Kokura Station on Kyushu's map now has its elevated Shinkansen hall, monorail portal and south towers.	九州マップの小倉駅に、山陽新幹線高架駅舎・モノレール貫通ゲート・南口ツインタワーが加わりました。
 Kumamoto	熊本

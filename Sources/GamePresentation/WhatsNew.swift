@@ -39,6 +39,54 @@ public enum WhatsNew {
     /// The released builds' news, the newest first. The next build's lines
     /// wait in `WhatsNewNext/` until its release.
     public static let entries: [Entry] = [
+        // 168: Hakata north double-throat & Hakata General Depot (1279), Kobe Airport, Itami position & JP domestic/international split (1288), HK Airport Express shared track across Tsing Ma Bridge (1289), HKIA 10 terminals & control tower (1290), Kansai 6+4 trains (1291, 1294), Kansai 4 south hero stations (1293), sequential single map download queue & 1% stall recovery, iPad 2D (i) map attribution crash fix.
+        Entry(
+            id: "2026-12-11-168",
+            items: [
+                Line(
+                    english: "Hakata's Shinkansen platforms have two tracks north to the Sanyo Shinkansen, and the Hakata General Depot keeps trains overnight.",
+                    chinese: "博多新幹線月台往山陽新幹線改成雙線，夜間列車可停博多綜合車輛所。"
+                ),
+                Line(
+                    english: "Kobe Airport is on the Kansai map, and Japan's airports count their domestic and international passengers apart.",
+                    chinese: "京阪神地圖多了神戶機場；日本各機場分開算國內線與國際線旅客。"
+                ),
+                Line(
+                    english: "On the Hong Kong map, the Airport Express bought with or after the Tung Chung Line shares its track west of Tsing Yi, across the Tsing Ma Bridge.",
+                    chinese: "香港地圖：有了東涌綫再買機場快綫，青衣以西兩線共用軌道過青馬大橋。"
+                ),
+                Line(
+                    english: "Hong Kong International Airport's terminals and control tower now stand on Hong Kong's 3D map.",
+                    chinese: "香港 3D 地圖上有了香港國際機場的客運大樓與控制塔。"
+                ),
+                Line(
+                    english: "The train showcase has four more Kansai trains: the 281 series Haruka, the Osaka Loop Line's 323 series, the Kintetsu 80000 Hinotori and the Nankai 50000 Rapi:t.",
+                    chinese: "列車展示多了 281 系 HARUKA、大阪環狀線 323 系、近鐵 80000 系與南海 50000 系。"
+                ),
+                Line(
+                    english: "The JR Kyoto and Kobe Lines now also run the 225 series, and the train showcase has four more Kansai trains: the Keihan 8000, the Hanshin 1000, the 500 series Shinkansen and the 271 series Haruka.",
+                    chinese: "JR 京都・神戶線多了 225 系；列車展示多了京阪 8000、阪神 1000、500 系與 271 系 HARUKA。"
+                ),
+                Line(
+                    english: "Kansai Airport, Nankai’s Namba, Shin-Imamiya and Tennoji Stations stand in 3D on the Kansai map.",
+                    chinese: "京阪神地圖的關西機場、南海難波、新今宮與天王寺四座車站，3D 裡看得到真實的站房。"
+                ),
+                Line(
+                    english: "Map downloads now go one at a time; one that stops at its start says so and offers Try Again, and Settings says when reinstalling the app is needed.",
+                    chinese: "地圖下載改成一次一張；卡在開頭不動會停下並可「再試一次」，需要重裝 App 時設定頁會說明。"
+                ),
+            ],
+            fixes: [
+                Line(
+                    english: "Mizuho and Sakura through trains no longer get stuck at Kokura or Kagoshima-Chuo, and buying the Sanyo Shinkansen at any hour brings them.",
+                    chinese: "瑞穗、櫻花直通車不再卡在小倉或鹿兒島中央，任何時刻買山陽新幹線都有直通車。"
+                ),
+                Line(
+                    english: "Fixed a crash on iPad when tapping the 2D map's (i) attribution button.",
+                    chinese: "修正 iPad 點選 2D 地圖右下角「(i)」資料來源按鈕時閃退的問題。"
+                ),
+            ]
+        ),
         // 167: Kansai map opens (decision 1278: flights to Osaka, the Midosuji Line, JR's Kyoto and Kobe Lines and Hankyu's Kyoto Line on sale, Shin-Osaka on three levels 1273, its trains and six landmarks 1274, 99 stations' cab voices 1276, its own tour spots and missions, the map picker's two Japan rows, six-prefecture road levels 1280, KIX/ITM airports 1282, four hero stations 1284), Metal Phase 3B wind/seasons/wetness (1285), Kitakyushu Monorail (1272, 1275), Kumamoto Line B through (1255); lines bought after 04:00 wait for the morning (1270), Kumamoto trams after the Kyushu Shinkansen and Alishan on flat ground (1268), runway-length air routes and 3D stands (1277).
         Entry(
             id: "2026-12-10-167",
