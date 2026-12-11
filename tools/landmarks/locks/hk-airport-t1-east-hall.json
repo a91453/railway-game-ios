@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark hk-airport-t1-east-hall: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "hk-airport-t1-east-hall" : {
+      "hash" : "473be26b7581c3f5",
+      "triangles" : 4190
+    },
+    "hk-airport-t1-east-hall-far" : {
+      "hash" : "942425a2e39f5eab",
+      "triangles" : 2090
+    }
+  }
+}

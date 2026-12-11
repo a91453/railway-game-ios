@@ -52,6 +52,15 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // floor 8.7 m over that; Fushimi Inari's gate, its torii rows
         // climbing the hill east, the ground 1.2 m up at their far end.
         "kansai-osaka-castle-keep", "kansai-kiyomizu-dera", "kansai-fushimi-inari",
+        // Decision 1290, Hong Kong International Airport's terminals, all on
+        // one floor 7.2 m up (`baseHeight`, so no seam between two steps):
+        // in the game the airfield's levels (decision 1056) lay the ground
+        // under them at 6.9 to 7.6 m (`Map3DHKAirportTests`); read here
+        // without those levels, the surface model is up to 8 m. The east
+        // hall's east front stands against the departures forecourt (the
+        // surface model up to 15.6 m), as the real one does.
+        "hk-airport-t1-east-hall", "hk-airport-t1-south-wing", "hk-airport-t1-spine", "hk-airport-north-satellite",
+        "hk-airport-t1-nw-wing", "hk-airport-t1-sw-wing",
     ]).union(Map3DPlacementAuditLandmarksTests.stillSunk)
 
     /// The registered landmarks (no station) and how far the drawn ground

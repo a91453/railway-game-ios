@@ -218,5 +218,15 @@ extension Map3DLandmarkRegistry {
         Map3DShinOsakaStation.registration,
         Map3DKyotoStation.registration,
         Map3DHankyuOsakaUmedaStation.registration,
+        Map3DHKAirport.eastHall,
+        Map3DHKAirport.northWing,
+        Map3DHKAirport.southWing,
+        Map3DHKAirport.spine,
+        Map3DHKAirport.northSatellite,
+        Map3DHKAirport.northWestWing,
+        Map3DHKAirport.southWestWing,
+        Map3DHKAirport.controlTower,
+        Map3DHKAirport.midfieldNorth,
+        Map3DHKAirport.midfieldSouth,
     ]
 }

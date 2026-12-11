@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark hk-airport-t1-spine: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "hk-airport-t1-spine" : {
+      "hash" : "7ab34f530f7dd6d7",
+      "triangles" : 2022
+    },
+    "hk-airport-t1-spine-far" : {
+      "hash" : "c19b816f3222225c",
+      "triangles" : 920
+    }
+  }
+}
