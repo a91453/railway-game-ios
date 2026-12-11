@@ -168,6 +168,7 @@ object GameCoreNative {
     /**
      * The paused lines' file (JSON) of the world as [saveWorld] saves it now: call it
      * right after [saveWorld], before the world changes, and keep it beside that save.
+     * Returns `null` when no line is paused (decision 1296) or the world cannot be saved.
      */
     @JvmStatic external fun suspendedExport(world: Long): ByteArray?
 

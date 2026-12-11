@@ -42,9 +42,10 @@ final class WorldBox {
     /// (``rg_world_suspended_export``) and read back with it
     /// (``rg_world_suspended_import``), so a reloaded line resumes as it ran.
     var suspendedLineSnapshots: [LineID: SuspendedLineSnapshot] = [:]
-    /// Decision 1283: the fingerprint of the save bytes this world was read
-    /// from (``saveFingerprint(_:)``), `nil` for a world made here; a
-    /// paused lines' file is read only beside the save it was written with.
+    /// Decision 1283 / 1296: the fingerprint of the save bytes this world was
+    /// read from (``saveFingerprint(_:)``), `nil` for a world made here or
+    /// mutated since it was loaded; a paused lines' file is read only beside
+    /// the unmutated save it was written with.
     var loadedSaveFingerprint: String?
 
     init(world: GameWorld) {
@@ -55,6 +56,7 @@ final class WorldBox {
 
     func invalidateSaveCache() {
         cachedSaveData = nil
+        loadedSaveFingerprint = nil
     }
 
     /// The world as a `SavedGame` JSON, encoded once until the world
@@ -74,7 +76,7 @@ final class WorldBox {
         cachedStationSceneXYZ = nil
         cachedLineHeadway.removeAll(keepingCapacity: true)
         cachedCatalogQuotes.removeAll(keepingCapacity: true)
-        cachedSaveData = nil
+        invalidateSaveCache()
     }
 
     static func from(_ handle: UnsafeMutableRawPointer?) -> WorldBox? {

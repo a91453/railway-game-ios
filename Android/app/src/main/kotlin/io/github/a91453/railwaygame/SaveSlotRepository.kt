@@ -81,8 +81,8 @@ class SaveSlotRepository(filesRootDir: File) {
         val saveFile = File(savesDir, "$id$SAVE_EXT")
         writeAtomically(saveFile, bytes)
         val suspendedFile = File(savesDir, "$id$SUSPENDED_EXT")
-        if (suspendedLines != null && suspendedLines.isNotEmpty()) {
-            writeAtomically(suspendedFile, suspendedLines)
+        if (hasSuspendedLines(suspendedLines)) {
+            writeAtomically(suspendedFile, suspendedLines!!)
         } else if (suspendedFile.exists()) {
             suspendedFile.delete()
         }
@@ -158,6 +158,12 @@ class SaveSlotRepository(filesRootDir: File) {
         }
     }
 
+    private fun hasSuspendedLines(bytes: ByteArray?): Boolean {
+        if (bytes == null || bytes.isEmpty()) return false
+        val text = bytes.toString(Charsets.UTF_8)
+        return !EMPTY_LINES_REGEX.containsMatchIn(text)
+    }
+
     private fun sanitizeId(id: String): String? {
         if (id.isBlank() || id.contains('/') || id.contains('\\') || id.contains("..")) return null
         return id
@@ -168,5 +174,6 @@ class SaveSlotRepository(filesRootDir: File) {
         private const val SAVE_EXT = ".railway.json"
         private const val META_EXT = ".meta"
         private const val SUSPENDED_EXT = ".suspended.json"
+        private val EMPTY_LINES_REGEX = Regex("\"lines\"\\s*:\\s*\\[\\s*\\]")
     }
 }

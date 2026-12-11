@@ -136,11 +136,14 @@ final class Phase5ABridgeTests: XCTestCase {
         XCTAssertEqual(after.window, before.window)
         XCTAssertEqual(worldSuspendedCount(reloaded), 0)
 
-        // A save with no paused line writes a file with none, which clears.
-        let empty = pausedLines(reloaded)
-        let next = try load(save(reloaded))
-        defer { worldFree(next) }
-        XCTAssertEqual(read(empty, into: next), 0)
+        // Decision 1296: a save with no paused line emits no sidecar (returns 0).
+        XCTAssertEqual(worldSuspendedExport(reloaded, nil, 0), 0)
+        // Legacy sidecars with an empty `lines` array still import cleanly as 0.
+        let emptyLegacy = try edited(file) { $0["lines"] = [] }
+        let reloadedForEmpty = try load(paused)
+        defer { worldFree(reloadedForEmpty) }
+        XCTAssertEqual(read(emptyLegacy, into: reloadedForEmpty), 0)
+        XCTAssertEqual(worldSuspendedCount(reloadedForEmpty), 0)
     }
 
     func testAFileFromAnotherSaveOrOutOfShapeChangesNothing() throws {
@@ -216,12 +219,84 @@ final class Phase5ABridgeTests: XCTestCase {
         XCTAssertEqual(worldLineSetOperating(game.handle, game.line, 1), rgStatusOk)
         XCTAssertEqual(try world(game.handle).lines[Int(game.line)].targetHeadways, TargetHeadways(peak: 10, offPeak: 10, low: 12))
         XCTAssertEqual(worldSuspendedCount(game.handle), 0)
-        let file = try XCTUnwrap(JSONSerialization.jsonObject(with: pausedLines(game.handle)) as? [String: Any])
-        XCTAssertEqual((file["lines"] as? [Any])?.count, 0)
+        XCTAssertEqual(worldSuspendedExport(game.handle, nil, 0), 0, "no sidecar is emitted when no lines are paused")
 
         XCTAssertEqual(worldSuspendedCount(nil), 0)
         XCTAssertEqual(worldLineSuspended(game.handle, 99), 0)
         XCTAssertEqual(worldSuspendedExport(nil, nil, 0), 0)
+    }
+
+    /// Decision 1296 (SUSPENDED-SIDECAR-ALWAYS-WRITTEN): `rg_world_suspended_export`
+    /// returns 0 whenever no lines are paused, so callers do not write an empty
+    /// `lines:[]` sidecar on every save.
+    func testExportReturnsZeroWhenNoLinesAreSuspended() throws {
+        let loaded = try load(fixture())
+        defer { worldFree(loaded) }
+        XCTAssertEqual(worldSuspendedExport(loaded, nil, 0), 0)
+        var scratch = [UInt8](repeating: 0xAA, count: 64)
+        XCTAssertEqual(worldSuspendedExport(loaded, &scratch, Int64(scratch.count)), 0)
+        XCTAssertTrue(scratch.allSatisfy { $0 == 0xAA }, "nothing written when export returns 0")
+
+        let fresh = try XCTUnwrap(worldCreateTaiwanNew(0))
+        defer { worldFree(fresh) }
+        XCTAssertEqual(worldSuspendedExport(fresh, nil, 0), 0)
+
+        // Pausing emits a sidecar; resuming returns to 0.
+        XCTAssertEqual(worldLineSetOperating(loaded, 0, 0), rgStatusOk)
+        XCTAssertGreaterThan(worldSuspendedExport(loaded, nil, 0), 0)
+        XCTAssertEqual(worldLineSetOperating(loaded, 0, 1), rgStatusOk)
+        XCTAssertEqual(worldSuspendedExport(loaded, nil, 0), 0)
+    }
+
+    /// Decision 1296 (SUSPENDED-IMPORT-FINGERPRINT-NEVER-CLEARED): once a loaded
+    /// world is mutated (via speed change, tick advance, dispatch change, or buying
+    /// a line), its loaded-save fingerprint is cleared so a stale sidecar from the
+    /// original load is rejected with `rgSuspendedOtherSave`.
+    func testImportRejectedAfterWorldMutation() throws {
+        let source = try load(fixture())
+        XCTAssertEqual(worldLineSetOperating(source, 0, 0), rgStatusOk)
+        let paused = save(source)
+        let sidecar = pausedLines(source)
+        worldFree(source)
+
+        // 1. Speed change invalidates the loaded fingerprint.
+        let afterSpeed = try load(paused)
+        defer { worldFree(afterSpeed) }
+        XCTAssertEqual(worldSetSpeed(afterSpeed, 10), 1)
+        XCTAssertEqual(read(sidecar, into: afterSpeed), rgSuspendedOtherSave)
+        XCTAssertEqual(worldSuspendedCount(afterSpeed), 0)
+
+        // 2. Advancing the simulation invalidates the loaded fingerprint.
+        let afterAdvance = try load(paused)
+        defer { worldFree(afterAdvance) }
+        XCTAssertEqual(worldAdvance(afterAdvance, 1), 1)
+        XCTAssertEqual(read(sidecar, into: afterAdvance), rgSuspendedOtherSave)
+        XCTAssertEqual(worldSuspendedCount(afterAdvance), 0)
+
+        // 3. Resuming after an initial import invalidates the fingerprint, so
+        //    re-importing the old sidecar cannot resurrect the cleared snapshot.
+        let afterResume = try load(paused)
+        defer { worldFree(afterResume) }
+        XCTAssertEqual(read(sidecar, into: afterResume), 1)
+        XCTAssertEqual(worldLineSetOperating(afterResume, 0, 1), rgStatusOk)
+        XCTAssertEqual(worldSuspendedCount(afterResume), 0)
+        XCTAssertEqual(read(sidecar, into: afterResume), rgSuspendedOtherSave)
+        XCTAssertEqual(worldSuspendedCount(afterResume), 0)
+
+        // 4. Buying a catalog line (invalidateGeometryAndTelemetryCaches) also
+        //    invalidates the loaded fingerprint.
+        let game = try bannanGame()
+        XCTAssertEqual(worldLineSetOperating(game.handle, game.line, 0), rgStatusOk)
+        let bannanPaused = save(game.handle)
+        let bannanSidecar = pausedLines(game.handle)
+        worldFree(game.handle)
+
+        let afterBuy = try load(bannanPaused)
+        defer { worldFree(afterBuy) }
+        var spent: Int64 = 0, builtIndex: Int32 = -1
+        XCTAssertEqual(worldBuyLine(afterBuy, "ntalrt:K", &spent, &builtIndex), rgStatusOk)
+        XCTAssertEqual(read(bannanSidecar, into: afterBuy), rgSuspendedOtherSave)
+        XCTAssertEqual(worldSuspendedCount(afterBuy), 0)
     }
 
     // MARK: - Following a train

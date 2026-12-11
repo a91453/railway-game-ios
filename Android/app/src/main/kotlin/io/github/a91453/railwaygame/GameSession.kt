@@ -203,6 +203,37 @@ sealed interface SessionState {
 }
 
 /**
+ * Decision 1296 (FOLLOW-TRAIN-STALE-AFTER-STOP): keeps [followedTrainId] and the
+ * published [followedTrain] snapshot consistent across the UI and GameCore threads
+ * so a stale in-flight snapshot read before `followTrain(null)` (or a target switch)
+ * is never written back.
+ */
+internal class FollowedTrainTracker {
+    private val lock = Any()
+    @Volatile var followedTrainId: Long? = null
+        private set
+    private val _followedTrain = MutableStateFlow<TrainFollowState?>(null)
+    val followedTrain: StateFlow<TrainFollowState?> = _followedTrain
+
+    fun followTrain(trainId: Long?) {
+        synchronized(lock) {
+            followedTrainId = trainId
+            if (trainId == null) _followedTrain.value = null
+        }
+    }
+
+    fun publishIfMatching(id: Long, snapshot: TrainFollowState?): Boolean =
+        synchronized(lock) {
+            if (followedTrainId == id) {
+                _followedTrain.value = snapshot
+                true
+            } else {
+                false
+            }
+        }
+}
+
+/**
  * A game: GameCore's world on a thread of its own, a tick every tenth of a
  * second as on iOS. The world never leaves that thread; the screen reads
  * [state], [frame] and [scene3d].
@@ -240,9 +271,9 @@ class GameSession(
     /** Decision 1283: the loaded world's region, read when a world is loaded or swapped. */
     private val _region = MutableStateFlow<WorldRegionInfo?>(null)
     val region: StateFlow<WorldRegionInfo?> = _region
-    /** Decision 1283: the followed train ([followTrain]) each tick, `null` while none is followed or it left the track. */
-    private val _followedTrain = MutableStateFlow<TrainFollowState?>(null)
-    val followedTrain: StateFlow<TrainFollowState?> = _followedTrain
+    /** Decision 1283 / 1296: the followed train ([followTrain]) each tick, `null` while none is followed or it left the track. */
+    private val followTracker = FollowedTrainTracker()
+    val followedTrain: StateFlow<TrainFollowState?> = followTracker.followedTrain
 
     private class Scene3DRequest(val centerX: Float, val centerZ: Float, val radius: Float)
 
@@ -264,7 +295,6 @@ class GameSession(
     @Volatile private var pendingScene3D: Scene3DRequest? = Scene3DRequest(0f, 0f, 6500f)
     @Volatile private var selectedLineIndex: Int? = null
     @Volatile private var selectedStationIndex: Int? = null
-    @Volatile private var followedTrainId: Long? = null
     @Volatile private var operationalDirty = true
 
     private val loop = thread(name = "GameCore") { run() }
@@ -532,12 +562,11 @@ class GameSession(
     }
 
     /**
-     * Decision 1283: follows train [trainId] ([followedTrain] each tick), or stops
+     * Decision 1283 / 1296: follows train [trainId] ([followedTrain] each tick), or stops
      * following with `null`. Read-only: the world does not change.
      */
     fun followTrain(trainId: Long?) {
-        followedTrainId = trainId
-        if (trainId == null) _followedTrain.value = null
+        followTracker.followTrain(trainId)
         wakeLoop()
     }
 
@@ -576,8 +605,7 @@ class GameSession(
         ctx.appliedSpeed = null
         selectedLineIndex = null
         selectedStationIndex = null
-        followedTrainId = null
-        _followedTrain.value = null
+        followTracker.followTrain(null)
         _selectedLineDetail.value = null
         _selectedLineDispatch.value = null
         _selectedStationDetail.value = null
@@ -685,9 +713,10 @@ class GameSession(
                     readNanos = read - advanced,
                 )
 
-                followedTrainId?.let { id ->
+                followTracker.followedTrainId?.let { id ->
                     val written = GameCoreNative.trainFollow(ctx.world, id, followBuf)
-                    _followedTrain.value = TrainFollowState.fromFields(followBuf, written)
+                    val snapshot = TrainFollowState.fromFields(followBuf, written)
+                    followTracker.publishIfMatching(id, snapshot)
                 }
 
                 telemetryTicks += 1
