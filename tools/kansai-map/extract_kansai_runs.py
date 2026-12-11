@@ -124,16 +124,10 @@ SERVICE = {
 RUN_LINES = kc.ON_SALE
 # In the pack, with runs only when asked (`--held`), and in
 # `tools/kansai-map/held_runs.json` always (`HELD_RUNS`), each with why it is not
-# sold yet. Decision 1273: bought beside the others in any order, both
-# now stand at Shin-Osaka as the real station's three levels do
-# (KansaiShinOsakaTests); what holds them back is the through running.
-HELD_BACK = {
-    "sanyoshinkansen:SYK": "its trains run on through Shin-Osaka onto the Tokaido Shinkansen: sold by itself it would "
-                           "turn every train back there, and the game sells no line that runs through in two pieces; "
-                           "it goes on sale with the Tokaido Shinkansen once the two run through",
-    "tokaidoshinkansen:TK": "its trains run on through Shin-Osaka onto the Sanyo Shinkansen: as the Sanyo Shinkansen, "
-                            "on sale with it once the two run through",
-}
+# sold yet. Decision 1301: both Shinkansen are now on sale together with
+# Shin-Osaka through running and Torikai Depot / Shin-Osaka Sidings, so no
+# line of Kansai's first pack is held back.
+HELD_BACK = {}
 # Where the held lines' runs are written: beside this tool, not in the
 # pack, so the game sells none of them.
 HELD_RUNS = os.path.join(HERE, "held_runs.json")

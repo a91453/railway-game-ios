@@ -93,11 +93,22 @@ public struct RealLineBundle: Hashable, Sendable {
     /// its own, so each stays buyable on its own.
     static let interchangeOnly: Set<String> = ["fksubway:N", "hkmtr:DRL", RealBranchLine.yilanLine, "jrkyushu:HH", "jrwest:O"]
 
+    /// Decision 1301: lines of two different railway operators that run
+    /// through a shared junction station and are sold together as one bundle:
+    /// Kansai's Sanyo Shinkansen (`sanyoshinkansen:SYK`, JR West) and Tokaido
+    /// Shinkansen (`tokaidoshinkansen:TK`, JR Central), meeting at Shin-Osaka.
+    static let crossSystemGroup: [String: String] = [
+        "sanyoshinkansen:SYK": "kansaiShinkansen",
+        "tokaidoshinkansen:TK": "kansaiShinkansen",
+    ]
+
     /// What ``groups(of:)`` takes as the system of the line `id` of
-    /// `system`: its own id for a line of ``interchangeOnly``, which so
-    /// goes with no other.
+    /// `system`: its cross-system through group where declared (decision
+    /// 1301), its own id for a line of ``interchangeOnly`` (which so goes
+    /// with no other), otherwise `system`.
     static func groupingSystem(of id: String, system: String) -> String {
-        interchangeOnly.contains(id) ? id : system
+        if let group = crossSystemGroup[id] { return group }
+        return interchangeOnly.contains(id) ? id : system
     }
 
     /// Which of `lines` go together: the index of each line's group, the

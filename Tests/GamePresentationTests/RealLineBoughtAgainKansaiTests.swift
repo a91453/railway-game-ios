@@ -8,10 +8,13 @@ import XCTest
 /// ``RealLineBoughtAgainKyushuTests``.
 @MainActor
 final class RealLineBoughtAgainKansaiTests: XCTestCase {
-    /// Each line is another system's, so each is sold, removed and bought
-    /// again by itself.
+    /// Each standalone line on sale is sold, removed and bought again by
+    /// itself; the bundled Sanyo + Tokaido Shinkansen (decision 1301) are
+    /// tested in ``KansaiShinkansenThroughTests`` because their through
+    /// service runs across both lines' tracks.
     func testKansaisLinesAreBoughtAgain() throws {
-        for id in KansaiRailwaysTests.onSale {
+        let bundled: Set<String> = ["sanyoshinkansen:SYK", "tokaidoshinkansen:TK"]
+        for id in KansaiRailwaysTests.onSale where !bundled.contains(id) {
             try RealLineBoughtAgainTests.boughtAgain([id]) { try KansaiRailwaysTests.kansai() }
         }
     }

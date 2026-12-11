@@ -1,0 +1,121 @@
+import Foundation
+@testable import GameCore
+@testable import GamePresentation
+import XCTest
+
+/// Decision 1301: Kansai's Sanyo (`sanyoshinkansen:SYK`) and Tokaido
+/// (`tokaidoshinkansen:TK`) Shinkansen sold together as one bundle with
+/// Shin-Osaka double-throat through running (`tokaidoshinkansen:THROUGH`,
+/// Nozomi/Hikari between Shin-Kobe, Shin-Osaka and Kyoto), Torikai Depot
+/// and Shin-Osaka Sidings.
+@MainActor
+final class KansaiShinkansenThroughTests: XCTestCase {
+    static let sanyo = "sanyoshinkansen:SYK"
+    static let tokaido = "tokaidoshinkansen:TK"
+
+    /// Buying the Sanyo + Tokaido Shinkansen bundle on Kansai's real ground
+    /// builds both depots (Shin-Osaka Sidings and Torikai Depot), shares
+    /// Shin-Osaka's six double-throat platforms, creates the 16-car N700S
+    /// through service (36 runs/day, 2-min Shin-Osaka dwell, taking 36 runs
+    /// off Sanyo), refuses removing either host while through trains run, and
+    /// runs a full 24h day with 0 deadlocks.
+    func testNozomiAndHikariRunThroughBetweenShinKobeShinOsakaAndKyoto() throws {
+        let session = try KansaiRailwaysTests.kansai(flat: false, rules: .realistic)
+        let bundle = try XCTUnwrap(session.realLineBundles.first { $0.lines.map(\.id) == [Self.sanyo, Self.tokaido] })
+        let offer = session.realLineBundleOffer(for: bundle)
+        XCTAssertNil(offer.problemText(in: .traditionalChinese), "\(offer.problemText(in: .traditionalChinese) ?? "")")
+        XCTAssertTrue(session.acquireRealLines(offer), "\(session.message?.text ?? "")")
+
+        let world = session.world
+        let syAcq = try XCTUnwrap(world.acquisition(of: Self.sanyo))
+        let tkAcq = try XCTUnwrap(world.acquisition(of: Self.tokaido))
+        let throughAcq = try XCTUnwrap(world.acquisition(of: KansaiShinkansenThroughRuns.realLineID))
+        let syLine = try XCTUnwrap(world.line(id: try XCTUnwrap(syAcq.line)))
+        let tkLine = try XCTUnwrap(world.line(id: try XCTUnwrap(tkAcq.line)))
+        let throughLine = try XCTUnwrap(world.line(id: try XCTUnwrap(throughAcq.line)))
+
+        XCTAssertTrue(throughLine.isHighSpeed)
+        XCTAssertEqual(throughLine.stops.compactMap { world.station(id: $0)?.name }, ["新神戶", "新大阪", "京都"])
+        XCTAssertEqual(throughLine.runs.count, KansaiShinkansenThroughRuns.runsEachWay * 2)
+        XCTAssertEqual(throughLine.runs.filter { $0.from == 0 }.count, KansaiShinkansenThroughRuns.runsEachWay)
+        XCTAssertEqual(throughLine.trains.count, 3)
+
+        // Every through run stops at Shin-Osaka for at least 2 minutes.
+        for run in throughLine.runs {
+            XCTAssertTrue((run.from == 0 && run.to == 2) || (run.from == 2 && run.to == 0))
+            let calls = run.calls(stopCount: throughLine.stops.count)
+            let pos = try XCTUnwrap(calls.firstIndex(of: 1))
+            XCTAssertGreaterThanOrEqual(run.times[pos].departure - run.times[pos].arrival, KansaiShinkansenThroughRuns.shinOsakaDwellSeconds)
+        }
+
+        // Sixteen-car N700S sets on the through service.
+        for id in throughLine.trains {
+            let train = try XCTUnwrap(world.train(id: id))
+            XCTAssertEqual(train.type, .highSpeed)
+            XCTAssertEqual(train.cars, 16)
+        }
+        XCTAssertEqual(RealLineStock.setKey(ofRealLine: KansaiShinkansenThroughRuns.realLineID), Map3DN700S.key)
+
+        // Both real depots exist and are attached.
+        let depotNames = Set(world.stations.filter(\.isDepot).map(\.name))
+        XCTAssertTrue(depotNames.contains("鳥飼車輛基地"), "Torikai Depot built: \(depotNames)")
+        XCTAssertTrue(depotNames.contains("新大阪引上線"), "Shin-Osaka Sidings built: \(depotNames)")
+        XCTAssertFalse(syLine.depots.isEmpty)
+        XCTAssertFalse(tkLine.depots.isEmpty)
+        XCTAssertGreaterThanOrEqual(throughLine.depots.count, 2)
+
+        // Removing either host line is refused while the through service runs on its tracks.
+        XCTAssertNotNil(session.lineRemovalRefusal(syLine.id))
+        XCTAssertNotNil(session.lineRemovalRefusal(tkLine.id))
+
+        // Full 24h day with 0 deadlocks and every line running.
+        var played = world
+        var stuck = 0
+        var firstDeadlock = ""
+        for minute in 0..<(24 * 60) {
+            try played.advance(ticks: 1)
+            let dead = played.deadlockedTrains()
+            if !dead.isEmpty {
+                stuck += 1
+                if firstDeadlock.isEmpty {
+                    let details = dead.compactMap { id -> String? in
+                        guard let t = played.train(id: id) else { return nil }
+                        let at = played.stationsStoppedAt(by: id).compactMap { played.station(id: $0)?.name }.joined(separator: "/")
+                        let next = t.execution.flatMap { exec -> String? in
+                            guard t.timetable.indices.contains(exec.stop) else { return nil }
+                            return played.station(id: t.timetable[exec.stop].station)?.name
+                        } ?? "idle"
+                        return "\(t.name)@\(at)->\(next) pos=\(String(describing: t.position)) res=\(t.reservation.count) rem=\(t.movement.remainingEdges.count)"
+                    }.joined(separator: " | ")
+                    firstDeadlock = "min=\(minute): \(details)"
+                }
+            }
+        }
+        let summary = [syLine.id, tkLine.id, throughLine.id].map { id -> String in
+            let l = played.line(id: id)!
+            let sent = zip(l.runs, l.runDays).filter { $0.1 != nil }.count
+            return "\(l.name): \(sent)/\(l.runs.count)"
+        }.joined(separator: ", ")
+        FileHandle.standardError.write(Data("KANSAI_SHINKANSEN_THROUGH: stuck=\(stuck); \(summary)\n".utf8))
+        XCTAssertEqual(stuck, 0, "deadlock minutes=\(stuck); first=\(firstDeadlock); \(summary)")
+        for id in [syLine.id, tkLine.id, throughLine.id] {
+            let after = try XCTUnwrap(played.line(id: id))
+            let sent = zip(after.runs, after.runDays).filter { $0.1 != nil }.count
+            XCTAssertGreaterThan(sent, 0, "\(after.name): \(summary)")
+        }
+    }
+
+    /// Both Shinkansen are on sale only under realistic rules (block sections),
+    /// matching Taiwan HSR and Kyushu's Sanyo Shinkansen.
+    func testOnSaleUnderRealisticRulesOnly() throws {
+        let simple = try KansaiRailwaysTests.kansai(rules: .simple)
+        let simpleIDs = Set(simple.buyableRealLines.map(\.id))
+        XCTAssertFalse(simpleIDs.contains(Self.sanyo))
+        XCTAssertFalse(simpleIDs.contains(Self.tokaido))
+
+        let realistic = try KansaiRailwaysTests.kansai(rules: .realistic)
+        let realisticIDs = Set(realistic.buyableRealLines.map(\.id))
+        XCTAssertTrue(realisticIDs.contains(Self.sanyo))
+        XCTAssertTrue(realisticIDs.contains(Self.tokaido))
+    }
+}

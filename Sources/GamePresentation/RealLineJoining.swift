@@ -397,12 +397,25 @@ extension RealLineLaying {
             .filter({ !$0.isDepot && (WorldVector($0.location) - point).length <= RealLineAcquisition.junctionReach })
             .min(by: { (WorldVector($0.location) - point).length < (WorldVector($1.location) - point).length })
         else { return nil }
-        let centre = WorldVector(station.location)
         // Only `track`'s where given (the line run onto's): Hakata's
         // subway lines, bought before, end there too, the Nanakuma Line's
         // tunnel pointing on toward Kokura.
         let platformEdges = Set(world.network.platforms(of: station.id).map(\.edge).filter { track?.contains($0) ?? true })
         guard !platformEdges.isEmpty else { return nil }
+        // Decision 1301: measure `continuingReach` from the joined line's own
+        // platforms (falling back to `station.location`) so an interchange
+        // created earlier by a crossing line a block away (Osaka Metro Midosuji
+        // Shin-Osaka, 246 m west of the Shinkansen platforms) does not push the
+        // ~880 m double-throat run-on past `continuingReach` (1,000 m).
+        let platformCentres = platformEdges.compactMap { edgeID -> WorldVector? in
+            guard let edge = world.network.edge(edgeID),
+                  let from = world.network.node(edge.from),
+                  let to = world.network.node(edge.to) else { return nil }
+            return (WorldVector(from.position.plan) + WorldVector(to.position.plan)) * 0.5
+        }
+        let centre = platformCentres.isEmpty
+            ? WorldVector(station.location)
+            : platformCentres.reduce(WorldVector(x: 0, y: 0), +) * (1 / Double(platformCentres.count))
         func near(_ id: TrackNodeID) -> Bool {
             world.network.node(id).map { (WorldVector($0.position.plan) - centre).length <= continuingReach } ?? false
         }

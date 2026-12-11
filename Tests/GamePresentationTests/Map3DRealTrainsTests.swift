@@ -118,6 +118,17 @@ final class Map3DRealTrainsTests: XCTestCase {
         XCTAssertEqual(Map3DRealTrains.formation(system: "jrwest", id: "O", name: "大阪環狀線"), .init(key: Map3DJRWest323.key, cars: 8))
         XCTAssertEqual(RealLineStock.setKey(ofRealLine: "jrwest:O"), Map3DJRWest323.key)
         XCTAssertNotNil(Map3DModelPack.standard.models(forType: Map3DJRWest323.key))
+        // Decision 1301: Kansai Sanyo (N700S/700 + 8-car Kyushu N700 & 500 series
+        // background runs) and Tokaido / through Shinkansen (16-car N700S/700).
+        let syk = Map3DRealTrains.formation(system: "sanyoshinkansen", id: "SYK", name: "SYK")
+        XCTAssertEqual(syk.key, Map3DN700S.key)
+        XCTAssertEqual(syk.cars, 16)
+        XCTAssertEqual(syk.alternate, Map3DSeries700.key)
+        XCTAssertEqual(Map3DRealTrains.formation(of: syk, system: "sanyoshinkansen", number: 2), .init(key: Map3DKyushuN700.key, cars: Map3DKyushuN700.cars))
+        XCTAssertEqual(Map3DRealTrains.formation(of: syk, system: "sanyoshinkansen", number: 6), .init(key: Map3DShinkansen500.key, cars: Map3DShinkansen500.cars))
+        XCTAssertEqual(Map3DRealTrains.formation(system: "tokaidoshinkansen", id: "TK", name: "TK"), .init(key: Map3DN700S.key, cars: 16, alternate: Map3DSeries700.key))
+        XCTAssertEqual(Map3DRealTrains.formation(system: "tokaidoshinkansen", id: "THROUGH", name: "THROUGH"), .init(key: Map3DN700S.key, cars: 16))
+        XCTAssertEqual(RealLineStock.setKey(ofRealLine: KansaiShinkansenThroughRuns.realLineID), Map3DN700S.key)
         // Every MTR line the game sells is in the table, drawn by a set the game has.
         for line in RealBranchLine.overseasLines where line.system == "hkmtr" {
             XCTAssertNotNil(Map3DRealTrains.hongKongCars[line.network], line.network)

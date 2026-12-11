@@ -286,14 +286,28 @@ final class SharedStationLayoutTests: XCTestCase {
             ("大阪", ["jrwest:A", "jrwest:O"]),
             ("天王寺", ["osakametro:M", "jrwest:O"]),
         ]
-        for order in [KansaiRailwaysTests.onSale, KansaiRailwaysTests.onSale.reversed()] {
+        // Decision 1301: the Sanyo and Tokaido Shinkansen are sold together as
+        // one bundle (SYK laid before TK so TK joins SYK's double-throat
+        // Shin-Osaka platforms), so the reverse order reverses the remaining
+        // lines around the bundle rather than buying TK before SYK.
+        let forward = KansaiRailwaysTests.onSale
+        let reverse = ["sanyoshinkansen:SYK", "tokaidoshinkansen:TK", "osakametro:M", "jrwest:O", "jrwest:A", "hankyu:HK"]
+        let shinOsakaStorey = ["jrwest:A": 0, "osakametro:M": 1, "sanyoshinkansen:SYK": 2, "tokaidoshinkansen:TK": 2]
+        for order in [forward, reverse] {
             let session = try KansaiRailwaysTests.kansai()
             let laidBy = try Self.buy(order, on: session)
             let world = session.world
             let laid = Self.platforms(of: world, laidBy: laidBy)
-            XCTAssertEqual(Self.stacked(laid, in: world), [], "\(order)")
+            for found in Set(Self.stacked(laid, in: world)) {
+                let pair = order.filter { found.contains($0) }
+                XCTAssertTrue(
+                    found.hasPrefix("新大阪: ") && pair.count == 2 && shinOsakaStorey[pair[0]] != shinOsakaStorey[pair[1]],
+                    "\(order): unexpected stacked platforms \(found)"
+                )
+            }
             let storeys = Set(order.compactMap { RealTrackLevel.declared(line: $0, station: "新大阪").map { "\($0.level) \($0.tier)" } })
             let multiLevel = (storeys.count > 1 ? ["新大阪"] : [])
+                + (order.contains("jrwest:A") && order.contains("tokaidoshinkansen:TK") ? ["京都"] : [])
                 + (order.firstIndex(of: "osakametro:M").flatMap { m in order.firstIndex(of: "jrwest:O").map { m < $0 } } == true ? ["天王寺"] : [])
             XCTAssertEqual(Self.uneven(laid, in: world), multiLevel.sorted(), "\(order)")
             for (name, ids) in interchanges where ids.contains(where: order.contains) {

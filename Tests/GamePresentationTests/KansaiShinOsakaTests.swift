@@ -75,7 +75,16 @@ final class KansaiShinOsakaTests: XCTestCase {
         let base = try Self.groundUnderShinOsaka(in: session)
         let levels: [(String, Double?)] = [(Self.jr, nil), (Self.midosuji, 10), (Self.sanyo, 18), (Self.tokaido, 18)]
         var stood: [String: ClosedRange<Double>] = [:]
+        let sanyoBeforeTokaido = order.firstIndex(of: Self.sanyo).flatMap { s in order.firstIndex(of: Self.tokaido).map { s < $0 } } == true
         for (id, over) in levels where order.contains(id) {
+            // Decision 1301: bought after the Sanyo Shinkansen, the Tokaido
+            // Shinkansen joins its double-throat Shin-Osaka platforms rather
+            // than laying a second set of its own there.
+            if id == Self.tokaido, sanyoBeforeTokaido {
+                XCTAssertNil(Self.heights(of: id, at: "新大阪", in: laid, world: world), "\(said): \(id) shares Sanyo's Shin-Osaka platforms", file: file, line: line)
+                if let sanyoHeights = stood[Self.sanyo] { stood[id] = sanyoHeights }
+                continue
+            }
             let heights = try XCTUnwrap(Self.heights(of: id, at: "新大阪", in: laid, world: world), "\(said): \(id)", file: file, line: line)
             stood[id] = heights
             if let over {
@@ -101,11 +110,10 @@ final class KansaiShinOsakaTests: XCTestCase {
             guard let upper = stood[a], let lower = stood[b] else { continue }
             XCTAssertGreaterThanOrEqual(upper.lowerBound - lower.upperBound, Double(TrackStructure.clearance), "\(said): \(a) over \(b)", file: file, line: line)
         }
-        // No other station on two levels. (Kyoto, where the Tokaido
-        // Shinkansen bought after JR's line stands up on its viaduct
-        // beside JR's platforms on the ground, is left to the ticket that
-        // puts the Shinkansen on sale: it is no storey of this decision.)
-        let uneven = SharedStationLayoutTests.uneven(laid, in: world).filter { !held || $0 != "京都" }
+        // Decision 1301: Kyoto stands on two levels when both JR Kyoto Line
+        // (ground) and Tokaido Shinkansen (elevated viaduct) are bought.
+        let bothAtKyoto = order.contains(Self.jr) && order.contains(Self.tokaido)
+        let uneven = SharedStationLayoutTests.uneven(laid, in: world).filter { !bothAtKyoto || $0 != "京都" }
         XCTAssertEqual(uneven, Set(order.compactMap { storey[$0] }).count > 1 ? ["新大阪"] : [], said, file: file, line: line)
         // Umeda, Osaka-umeda and Osaka: three stations, each its own
         // line's alone.
@@ -135,9 +143,11 @@ final class KansaiShinOsakaTests: XCTestCase {
 
     // MARK: - The three lines on sale
 
-    /// The pack sells the four lines (decision 1300 adds the Osaka Loop Line).
+    /// The pack sells the six lines (decision 1300 adds the Osaka Loop Line;
+    /// decision 1301 adds the Sanyo and Tokaido Shinkansen with Shin-Osaka
+    /// through running).
     func testTheThreeLinesAreOnSale() {
-        XCTAssertEqual(KansaiRailwaysTests.onSale, [Self.hankyu, Self.jr, "jrwest:O", Self.midosuji])
+        XCTAssertEqual(KansaiRailwaysTests.onSale, [Self.hankyu, Self.jr, "jrwest:O", Self.midosuji, Self.sanyo, Self.tokaido])
     }
 
     /// Bought in each of their six orders on the map's real ground: every

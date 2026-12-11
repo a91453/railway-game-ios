@@ -777,7 +777,16 @@ LATER_GROUND: set[str] = set()
 # held back, `extract_kansai_runs.HELD_BACK` and `LEFT_OUT` say why.
 # Decision 1273: the Midosuji Line with them.
 # Decision 1300: the Osaka Loop Line with its Morinomiya depot.
-ON_SALE = ["jrwest:A", "jrwest:O", "osakametro:M", "hankyu:HK"]
+# Decision 1301: the Sanyo and Tokaido Shinkansen with Shin-Osaka through
+# running and their Torikai Depot and Shin-Osaka Sidings.
+ON_SALE = [
+    "sanyoshinkansen:SYK",
+    "tokaidoshinkansen:TK",
+    "jrwest:A",
+    "jrwest:O",
+    "osakametro:M",
+    "hankyu:HK",
+]
 
 
 def check_pack(pack=PACK, staged=STAGED):

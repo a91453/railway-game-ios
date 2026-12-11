@@ -1085,8 +1085,12 @@ extension RealBranchLine {
         // The Osaka Loop Line is in the pack but not on sale: a ring is
         // bought with its depot, which has no site yet.
         ("osakametro", "M", "Midosuji Line", "御堂筋線", nil, .metro, false),
+        // Decision 1301: Sanyo and Tokaido Shinkansen sold together as a
+        // Shin-Osaka through-running bundle (`RealLineBundle.crossSystemGroup`),
+        // Tokaido joining Sanyo's double-throat Shin-Osaka platforms and running
+        // through trains between Shin-Kobe, Shin-Osaka and Kyoto.
         ("sanyoshinkansen", "SYK", "Sanyo Shinkansen (Shin-Kobe–Shin-Osaka)", "山陽新幹線（新神戶—新大阪）", nil, .metro, false),
-        ("tokaidoshinkansen", "TK", "Tokaido Shinkansen", "東海道新幹線", nil, .metro, false),
+        ("tokaidoshinkansen", "TK", "Tokaido Shinkansen", "東海道新幹線", "sanyoshinkansen:SYK", .metro, false),
         ("jrwest", "A", "JR Kyoto and Kobe Lines", "JR 京都・神戶線", nil, .metro, false),
         // Decision 1300: the Osaka Loop Line, a 19-station closed ring
         // bought with its Morinomiya Depot (`RealLineDepotSite.morinomiya`),
