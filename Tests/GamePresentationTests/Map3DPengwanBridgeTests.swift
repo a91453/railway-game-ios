@@ -62,8 +62,8 @@ final class Map3DPengwanBridgeTests: XCTestCase {
         var station: Float = -110
         while station <= 110 {
             let top = try XCTUnwrap(road(&builder, bridge, at: station), "a road bridge \(station) m along")
-            // The road's top is this plus its kind's lift (tertiary's 0.32 m).
-            XCTAssertEqual(top, 17.5 + Map3DArchBridgeDeck.roadOver - 0.32, accuracy: 0.15, "\(station) m along")
+            // The road's top is this plus its kind's lift (tertiary).
+            XCTAssertEqual(top, 17.5 + Map3DArchBridgeDeck.roadOver - Map3DScene.Builder.lift(of: .tertiary), accuracy: 0.15, "\(station) m along")
             XCTAssertTrue(builder.standsOnArchBridge(x: bridge.point(along: station).x, z: bridge.point(along: station).z))
             station += 10
         }

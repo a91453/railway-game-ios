@@ -20,8 +20,9 @@ enum Map3DLevelCrossingDeck {
     /// (``Map3DLevelCrossing/ramp``), not a 1 in 7 kerb.
     static let referenceRamp: Float = 5
     static let referenceRaise: Float = 0.15
-    /// `LIFT`, metres: the reference's road over its ground, the game's
-    /// own for its tertiary roads and up (``Map3DScene/Builder/lift(of:)``).
+    /// `LIFT`, metres: the reference's road over its ground (before
+    /// decision 1299 tightened ``Map3DScene/Builder/lift(of:)`` with
+    /// Reversed-Z depth bias).
     static let referenceLift: Float = 0.32
 
     /// The hatching's lines, metres: `G` apart along the street, `W2`

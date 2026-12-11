@@ -195,7 +195,8 @@ static inline float4 map3dApplyRoadDepthBias(float4 clip, float layer) {
 
 vertex Map3DVertexOut map3dVertex(Map3DVertexIn in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]]) {
     Map3DVertexOut out;
-    out.position = map3dApplyRoadDepthBias(map3dClip(uniforms, in.position), in.texture.z);
+    out.position = map3dClip(uniforms, in.position);
+    out.position = map3dApplyRoadDepthBias(out.position, in.texture.z);
     out.color = half3(in.color.rgb);
     out.normal = in.normal;
     out.world = in.position;
@@ -210,7 +211,8 @@ vertex Map3DVertexOut map3dVertex(Map3DVertexIn in [[stage_in]], constant Map3DU
 vertex Map3DVertexOut map3dPackedVertex(Map3DPackedVertexIn in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]]) {
     float3 normal = map3dDecodeOctNormal(in.octNormal);
     Map3DVertexOut out;
-    out.position = map3dApplyRoadDepthBias(map3dClip(uniforms, in.position), float(in.layer));
+    out.position = map3dClip(uniforms, in.position);
+    out.position = map3dApplyRoadDepthBias(out.position, float(in.layer));
     out.color = half3(in.color.rgb);
     out.normal = normal;
     out.world = in.position;
@@ -928,11 +930,12 @@ static inline half4 map3dShadeCore(Map3DVertexOut in, constant Map3DUniforms &un
         float sky = dot(uniforms.ambientSky.rgb, float3(0.2126, 0.7152, 0.0722));
         float3 lampColour = mix(float3(1.0, 0.84, 0.60), amberPoolTint, uniforms.colourGrade.w * streetAmberMix);
         streetLight = half3(lampColour * roadLamp * lights * (1.0 - smoothstep(roadLampSky.x, roadLampSky.y, sky)));
-        if (in.layer < -10.5 && in.layer > -11.5) {
-            float overhead = lights > 0.0 ? map3dRoadPoolOverhead(in.world, uniforms, sunShadow, enableSunShadow) : 1.0;
-            glow += base * streetLight * (map3dRoadPool(in.wrapped) * overhead);
-        } else if (in.layer < -20.5 && in.layer > -21.5) {
-            base = mix(base, half3(roadMarkFadeAsphalt), half(roadMarkFade));
+        bool isPlainRoad = in.layer < -10.5 && in.layer > -11.5;
+        bool isRoadMarking = in.layer < -20.5 && in.layer > -21.5;
+        if (isPlainRoad || isRoadMarking) {
+            if (isRoadMarking) {
+                base = mix(base, half3(roadMarkFadeAsphalt), half(roadMarkFade));
+            }
             float overhead = lights > 0.0 ? map3dRoadPoolOverhead(in.world, uniforms, sunShadow, enableSunShadow) : 1.0;
             glow += base * streetLight * (map3dRoadPool(in.wrapped) * overhead);
         }
