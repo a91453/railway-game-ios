@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark jp-station-tennoji: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "jp-station-tennoji" : {
+      "hash" : "4674448c1c7dc951",
+      "triangles" : 5526
+    },
+    "jp-station-tennoji-far" : {
+      "hash" : "6f58d77b1c35ecde",
+      "triangles" : 2686
+    }
+  }
+}

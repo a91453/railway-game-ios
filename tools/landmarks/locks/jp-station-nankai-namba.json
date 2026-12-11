@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark jp-station-nankai-namba: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "jp-station-nankai-namba" : {
+      "hash" : "1bfc281d0798885f",
+      "triangles" : 5872
+    },
+    "jp-station-nankai-namba-far" : {
+      "hash" : "77c0e41aef47ce8a",
+      "triangles" : 2764
+    }
+  }
+}

@@ -218,6 +218,11 @@ extension Map3DLandmarkRegistry {
         Map3DShinOsakaStation.registration,
         Map3DKyotoStation.registration,
         Map3DHankyuOsakaUmedaStation.registration,
+        // Decision 1293: four stations of Kansai's south.
+        Map3DKansaiAirportStation.registration,
+        Map3DNankaiNambaStation.registration,
+        Map3DShinImamiyaStation.registration,
+        Map3DTennojiStation.registration,
         Map3DHKAirport.eastHall,
         Map3DHKAirport.northWing,
         Map3DHKAirport.southWing,

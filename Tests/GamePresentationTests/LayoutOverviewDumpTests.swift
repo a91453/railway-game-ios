@@ -949,7 +949,15 @@ final class LayoutOverviewDumpTests: XCTestCase {
         for (landmark, start, lines) in [(Map3DOsakaStation.registration, 0, [jr, midosuji, hankyu]),
                                          (Map3DShinOsakaStation.registration, 0, [jr, midosuji, hankyu]),
                                          (Map3DHankyuOsakaUmedaStation.registration, 0, [hankyu, midosuji, jr]),
-                                         (Map3DKyotoStation.registration, 1, [jr, midosuji, hankyu])] {
+                                         (Map3DKyotoStation.registration, 1, [jr, midosuji, hankyu]),
+                                         // Decision 1293: Kansai's south, the Midosuji Line under three of them.
+                                         (Map3DKansaiAirportStation.registration, 0, [midosuji]),
+                                         (Map3DNankaiNambaStation.registration, 0, [midosuji]),
+                                         (Map3DShinImamiyaStation.registration, 0, [midosuji]),
+                                         (Map3DTennojiStation.registration, 0, [midosuji])] {
+            if let only = ProcessInfo.processInfo.environment["KANSAI_STATIONS_ONLY"], !only.split(separator: ",").contains(Substring(landmark.id)) {
+                continue
+            }
             try writeStationOnItsGround(directory: URL(fileURLWithPath: path), landmark: landmark,
                                         session: try Map3DKansaiStationsTests.session(start: start, buying: lines))
         }
