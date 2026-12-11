@@ -718,6 +718,8 @@ JR Kyushu’s Relay Kamome from Hakata to Takeo-Onsen, with its six stations’ 
 JR West 223 series 2000	JR西日本 223系2000番台
 JR West 225 series 100	JR西日本 225系100番台
 JR West 271 series Haruka	JR西日本 271系「はるか」
+JR West 281 series Haruka	JR西日本 281系「はるか」
+JR West 323 series	JR西日本 323系
 JR West 500 series 7000	JR西日本 500系7000番台
 JR West’s Sanyo Shinkansen from Hakata to Shin-Iwakuni, with its seven stations’ names in Chinese, English and Japanese, at estimated times.	博多〜新岩国間のJR西日本山陽新幹線で、7駅の駅名は中国語・英語・日本語です。列車は推定の時刻で走ります。
 Japan	日本
@@ -786,6 +788,8 @@ KiHa 200 series	キハ200系
 KiHa 220	キハ220
 Kind	種類
 Kindergarten	幼稚園
+Kintetsu 80000 series Hinotori	近鉄 80000系「ひのとり」
+Kintetsu Series 80000 Hinotori	近鉄80000系ひのとり
 Kitakyushu Monorail	北九州モノレール
 Kobe Airport	神戸空港
 Kokura Station in Kyushu now has its Shinkansen and monorail concourse, with surface local platforms below.	九州の小倉駅は新幹線とモノレールが通る高架駅舎になり、地上の在来線ホームもそのまま使えます。

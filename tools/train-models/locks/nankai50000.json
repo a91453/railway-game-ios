@@ -1,0 +1,103 @@
+{
+  "comment" : "Decision 782: the models of the registered train nankai50000: FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
+  "lampCount" : 12,
+  "lamps" : "8efbb18872d4e58f",
+  "models" : {
+    "light-set-nankai50000-car" : {
+      "hash" : "e13c57dc3a6fb0b1",
+      "triangles" : 364
+    },
+    "light-set-nankai50000-centre" : {
+      "hash" : "cab3ac594e6f66b1",
+      "triangles" : 364
+    },
+    "light-set-nankai50000-fourth" : {
+      "hash" : "d8f0010af8fbe73d",
+      "triangles" : 448
+    },
+    "light-set-nankai50000-head" : {
+      "hash" : "698ad0122508fec1",
+      "triangles" : 336
+    },
+    "light-set-nankai50000-panto" : {
+      "hash" : "838146286cd6b13d",
+      "triangles" : 448
+    },
+    "light-set-nankai50000-tail" : {
+      "hash" : "c1973487b476864d",
+      "triangles" : 252
+    },
+    "light-set-nankai50000Far-car" : {
+      "hash" : "84eeb251abbaff91",
+      "triangles" : 156
+    },
+    "light-set-nankai50000Far-centre" : {
+      "hash" : "d8b772f0003eb891",
+      "triangles" : 156
+    },
+    "light-set-nankai50000Far-fourth" : {
+      "hash" : "11da8dda70b17561",
+      "triangles" : 192
+    },
+    "light-set-nankai50000Far-head" : {
+      "hash" : "c178ef0215207ad5",
+      "triangles" : 144
+    },
+    "light-set-nankai50000Far-panto" : {
+      "hash" : "eb8e134bf2d73f61",
+      "triangles" : 192
+    },
+    "light-set-nankai50000Far-tail" : {
+      "hash" : "ce1c9d4b937584d1",
+      "triangles" : 108
+    },
+    "set-nankai50000-car" : {
+      "hash" : "6fc4fe0a817fea67",
+      "triangles" : 3172
+    },
+    "set-nankai50000-centre" : {
+      "hash" : "c066f0a1b525ebd",
+      "triangles" : 3172
+    },
+    "set-nankai50000-fourth" : {
+      "hash" : "30242daba51ffde",
+      "triangles" : 4340
+    },
+    "set-nankai50000-head" : {
+      "hash" : "21123e0d36277f8",
+      "triangles" : 5320
+    },
+    "set-nankai50000-panto" : {
+      "hash" : "18a45efda3ba8465",
+      "triangles" : 4340
+    },
+    "set-nankai50000-tail" : {
+      "hash" : "e18e30405ab3db2c",
+      "triangles" : 4936
+    },
+    "set-nankai50000Far-car" : {
+      "hash" : "a32638c3c1195d9a",
+      "triangles" : 1092
+    },
+    "set-nankai50000Far-centre" : {
+      "hash" : "8baf0de1aeef7be4",
+      "triangles" : 1092
+    },
+    "set-nankai50000Far-fourth" : {
+      "hash" : "704758fecf622e77",
+      "triangles" : 1740
+    },
+    "set-nankai50000Far-head" : {
+      "hash" : "f3f0229249477706",
+      "triangles" : 1958
+    },
+    "set-nankai50000Far-panto" : {
+      "hash" : "4ccfda0817d416a2",
+      "triangles" : 1740
+    },
+    "set-nankai50000Far-tail" : {
+      "hash" : "8cb988d3704855bd",
+      "triangles" : 1862
+    }
+  }
+}
