@@ -26,6 +26,8 @@ final class Map3DStationLandmarksTests: XCTestCase {
             "jp-station-saga", "jp-station-miyazaki", "jp-station-beppu", "jp-station-sasebo",
             // Decision 1284: Kansai's four (Map3DKansaiStationsTests).
             "jp-station-osaka", "jp-station-shin-osaka", "jp-station-kyoto", "jp-station-hankyu-osaka-umeda",
+            // Decision 1293: four of Kansai's south (Map3DKansaiStationsTests).
+            "jp-station-kansai-airport", "jp-station-nankai-namba", "jp-station-shin-imamiya", "jp-station-tennoji",
         ])
         XCTAssertNil(Map3DKumamotoStationTower.registration.station)
         XCTAssertEqual(Map3DDuoliangStation.registration.station?.railHeight, 2.5)
@@ -58,11 +60,21 @@ final class Map3DStationLandmarksTests: XCTestCase {
         XCTAssertEqual(Map3DShinOsakaStation.registration.station?.suppressesPlatforms, .elevated)
         XCTAssertEqual(Map3DKyotoStation.registration.station?.suppressesPlatforms, .elevated)
         XCTAssertEqual(Map3DHankyuOsakaUmedaStation.registration.station?.suppressesPlatforms, .all)
+        XCTAssertNil(Map3DKansaiAirportStation.registration.station?.railHeight)
+        XCTAssertEqual(Map3DNankaiNambaStation.registration.station?.railHeight, 10.0)
+        XCTAssertEqual(Map3DShinImamiyaStation.registration.station?.railHeight, 6.0)
+        XCTAssertEqual(Map3DTennojiStation.registration.station?.railHeight, 5.0)
+        XCTAssertEqual(Map3DTennojiStation.registration.station?.keepsBelow, 1.2)
+        XCTAssertEqual(Map3DKansaiAirportStation.registration.station?.suppressesPlatforms, .all)
+        XCTAssertEqual(Map3DNankaiNambaStation.registration.station?.suppressesPlatforms, .elevated)
+        XCTAssertEqual(Map3DShinImamiyaStation.registration.station?.suppressesPlatforms, .elevated)
+        XCTAssertEqual(Map3DTennojiStation.registration.station?.suppressesPlatforms, .elevated)
         let suppressing: Set<String> = [
             "jp-station-kokura", "jp-station-tosu", "jp-station-kagoshima-chuo",
             "jp-station-nagasaki", "jp-station-oita",
             "jp-station-saga", "jp-station-miyazaki", "jp-station-beppu", "jp-station-sasebo",
             "jp-station-osaka", "jp-station-shin-osaka", "jp-station-kyoto", "jp-station-hankyu-osaka-umeda",
+            "jp-station-kansai-airport", "jp-station-nankai-namba", "jp-station-shin-imamiya", "jp-station-tennoji",
         ]
         for landmark in Map3DLandmarkRegistry.landmarks where landmark.station != nil && !suppressing.contains(landmark.id) {
             XCTAssertEqual(landmark.station?.suppressesPlatforms, Map3DStationLandmark.PlatformSuppression.none, landmark.id)

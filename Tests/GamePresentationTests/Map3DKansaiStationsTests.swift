@@ -14,6 +14,14 @@ import XCTest
 /// ones where it has them, the game's station under it without a
 /// building of its own; and the four keep clear of each other and of
 /// Kyoto Tower.
+///
+/// Decision 1293 (KANSAI-4-STATIONS-SOUTH-INTEGRATE): four of Kansai's
+/// south (``Map3DKansaiAirportStation``, ``Map3DNankaiNambaStation``,
+/// ``Map3DShinImamiyaStation``, ``Map3DTennojiStation``), whose own lines
+/// (JR's Osaka Loop, Yamatoji, Hanwa and Kansai Airport Lines, Nankai's)
+/// are not on sale: each stands on its ground before anything is bought
+/// and once the Midosuji Line, which runs under three of them, is; and
+/// Shin-Imamiya keeps clear of Tsutenkaku.
 @MainActor
 final class Map3DKansaiStationsTests: XCTestCase {
     static let jr = KansaiShinOsakaTests.jr, midosuji = KansaiShinOsakaTests.midosuji, hankyu = KansaiShinOsakaTests.hankyu
@@ -121,6 +129,59 @@ final class Map3DKansaiStationsTests: XCTestCase {
             XCTAssertTrue(m.built, landmark.id)
             XCTAssertNil(m.place.rails, landmark.id)
             XCTAssertLessThan(m.sunk, Map3DLandmarkGroundTests.sunk, "\(landmark.id): the ground over its floor")
+        }
+    }
+
+    // MARK: - Kansai's south (decision 1293)
+
+    /// The four of the south, with the start each is measured from.
+    static let south: [(landmark: Map3DLandmarkRegistration, start: Int)] = [
+        (Map3DKansaiAirportStation.registration, southAirportStart), (Map3DNankaiNambaStation.registration, 0),
+        (Map3DShinImamiyaStation.registration, 0), (Map3DTennojiStation.registration, 0),
+    ]
+    static let southAirportStart = 0
+
+    /// Before anything is bought each of the south stands on its ground
+    /// as scenery, its floor not under it, its rails on nothing.
+    func testTheSouthStandsOnTheGroundBeforeAnyLineIsBought() throws {
+        for (landmark, start) in Self.south {
+            for flat in [false, true] {
+                let m = try Self.measure(landmark, in: try Self.session(start: start, buying: [], flat: flat))
+                Self.report(landmark, "nothing bought" + (flat ? ", flat" : ""), m)
+                XCTAssertTrue(m.built, landmark.id)
+                XCTAssertTrue(m.place.stands, landmark.id)
+                XCTAssertNil(m.place.rails, landmark.id)
+                XCTAssertLessThan(m.sunk, Map3DLandmarkGroundTests.sunk, "\(landmark.id): the ground over its floor")
+                XCTAssertEqual(m.place.share, 0, landmark.id)
+            }
+        }
+    }
+
+    /// With the Midosuji Line bought (its Namba, Dobutsuen-mae and
+    /// Tennoji under the ground, out of the trains' room the stations are
+    /// cut clear of) each still stands on its ground, uncut: none of its
+    /// own rails on the subway's, and no game platform left out, the
+    /// subway's being underground.
+    func testTheSouthStandsOverTheMidosujiLine() throws {
+        for flat in [false, true] {
+            let session = try Self.session(buying: [Self.midosuji], flat: flat)
+            for (landmark, start) in Self.south where start == 0 {
+                let m = try Self.measure(landmark, in: session)
+                Self.report(landmark, Self.midosuji + (flat ? ", flat" : ""), m)
+                XCTAssertTrue(m.built, landmark.id)
+                XCTAssertTrue(m.place.stands, landmark.id)
+                XCTAssertNil(m.place.rails, "\(landmark.id): nothing of the subway's in its room")
+                XCTAssertLessThan(m.sunk, Map3DLandmarkGroundTests.sunk, "\(landmark.id): the ground over its floor")
+                XCTAssertLessThan(m.nearCut, 0.01, landmark.id)
+                XCTAssertLessThan(m.farCut, 0.01, landmark.id)
+                let snapshot = session.world.railwaySnapshot()
+                for station in session.world.stations where m.builder.state.stations.underStationLandmarks.contains(station.id) {
+                    let laid = m.builder.state.platforms.laidPlatforms.filter { $0.station == station.id }
+                    let snap = snapshot.platforms.filter { $0.platform.station == station.id && $0.structure != .tunnel }
+                    print("KANSAI-STATION \(landmark.id) [\(Self.midosuji)] over \(station.name): snapshot \(snap.map(\.structure)), laid \(laid.map(\.structure))")
+                    XCTAssertEqual(laid.count, snap.count, "\(station.name) under \(landmark.id): its platforms stay")
+                }
+            }
         }
     }
 
@@ -233,5 +294,36 @@ final class Map3DKansaiStationsTests: XCTestCase {
         let kyotoTower = Self.apart(kyotoPlace.stood(Map3DKyotoStation.registration.model(full: true)), kyotoPlace.plan, towerMesh, towerPlan)
         print("KANSAI-STATION apart: jp-station-kyoto to kansai-kyoto-tower \(kyotoTower) m")
         XCTAssertGreaterThan(kyotoTower, 5)
+    }
+
+    /// Decision 1293: the south's three in Osaka's Minami (Nankai's Namba,
+    /// Shin-Imamiya and Tennoji, some 1.3 km apart) stand apart, and
+    /// Shin-Imamiya clear of Tsutenkaku (decision 1274) across Shinsekai.
+    func testTheSouthStandsClearOfItsNeighbours() throws {
+        let session = try Self.session(buying: [])
+        let frame = try XCTUnwrap(RealWorldFrame(world: session.world))
+        var (builder, _) = try Map3DStationLandmarksTests.built(round: Map3DShinImamiyaStation.registration, world: session.world,
+                                                                 heights: session.heights, reach: 1_500)
+        let snapshot = session.world.railwaySnapshot()
+        func placed(_ landmark: Map3DLandmarkRegistration) -> (Map3DMesh, LandmarkPlan) {
+            let place = builder.stationLandmarkPlace(landmark, snapshot: snapshot, frame: frame)
+            return (place.stood(landmark.model(full: true)), place.plan)
+        }
+        let namba = placed(Map3DNankaiNambaStation.registration), shinImamiya = placed(Map3DShinImamiyaStation.registration)
+        let tennoji = placed(Map3DTennojiStation.registration)
+        for (name, a, b) in [("jp-station-nankai-namba to jp-station-shin-imamiya", namba, shinImamiya),
+                             ("jp-station-shin-imamiya to jp-station-tennoji", shinImamiya, tennoji)] {
+            let apart = Self.apart(a.0, a.1, b.0, b.1)
+            print("KANSAI-STATION apart: \(name) \(apart) m")
+            XCTAssertGreaterThan(apart, 5, name)
+        }
+        let tower = Map3DOsakaTsutenkaku.registration
+        let at = frame.worldPosition(latitude: tower.latitude, longitude: tower.longitude)
+        let centre = builder.point(x: at.x, y: at.y, height: 0)
+        let towerMesh = tower.model(full: true).placed(origin: centre, ground: 0, rotation: 0)
+        let towerPlan = LandmarkPlan(tower.model(full: false).placed(origin: centre, ground: 0, rotation: 0))
+        let apart = Self.apart(shinImamiya.0, shinImamiya.1, towerMesh, towerPlan)
+        print("KANSAI-STATION apart: jp-station-shin-imamiya to kansai-tsutenkaku \(apart) m")
+        XCTAssertGreaterThan(apart, 5)
     }
 }

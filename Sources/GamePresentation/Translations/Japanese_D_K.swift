@@ -754,6 +754,7 @@ Kagoshima City Tram Route 2 under realistic rules now departs Korimoto on schedu
 Kagoshima City Transportation Bureau	鹿児島市交通局
 Kagoshima's Kamō Hachiman Shrine now has the giant camphor tree Kamō no Ōkusu, and Hong Kong's Victoria Park the seated bronze statue of Queen Victoria.	鹿児島の蒲生八幡神社に巨樹「蒲生の大クス」、香港のヴィクトリア公園にヴィクトリア女王の座像を追加しました。
 Kansai	関西
+Kansai Airport, Nankai’s Namba, Shin-Imamiya and Tennoji Stations: drawn from OpenStreetMap outlines and track lines.	関西空港駅、南海なんば駅、新今宮駅、天王寺駅：OpenStreetMap の外形と線路データから作成。
 Kansai Airports: traffic report	関西エアポート：利用状況
 Kansai International Airport	関西国際空港
 Kansai International and Osaka Itami airports are now open on the Kansai map: fly between Kansai and Taiwan via KIX, or to Kyushu via Itami.	関西マップに関西国際空港と大阪伊丹空港を追加しました。関西国際空港からは台湾路線、伊丹空港からは九州への国内線を開設できます。
