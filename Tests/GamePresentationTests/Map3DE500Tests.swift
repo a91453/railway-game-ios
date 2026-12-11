@@ -35,8 +35,9 @@ final class Map3DE500Tests: XCTestCase {
     /// Decision 1137: the studio's locomotive (assets-2 #1007), the real
     /// E500's width and length, its pantograph raised.
     func testTheStudiosLocomotiveNearAndFar() {
-        XCTAssertEqual(Map3DE500.model().triangleCount, 5_060)
-        XCTAssertEqual(Map3DE500.model(far: true).triangleCount, 2_060)
+        // Decision 1302: its third round (#1355).
+        XCTAssertEqual(Map3DE500.model().triangleCount, 5_344)
+        XCTAssertEqual(Map3DE500.model(far: true).triangleCount, 2_572)
         for far in [false, true] {
             let m = Map3DE500.model(far: far)
             XCTAssertEqual(m.minimum.z, 0, accuracy: 0.00001, "its wheels on the rail")

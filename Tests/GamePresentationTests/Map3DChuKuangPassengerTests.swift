@@ -1,12 +1,13 @@
 import XCTest
 @testable import GamePresentation
 
-/// Decision 1137: the studio's Chu-Kuang coach (assets-2 #1007).
+/// Decision 1137: the studio's Chu-Kuang coach (assets-2 #1007); decision
+/// 1302: its third round (#1355), 4,028 and 1,732 triangles.
 final class Map3DChuKuangPassengerTests: XCTestCase {
     func testTheStudiosCoachNearAndFar() {
         let near = Map3DChuKuangPassenger.model(), far = Map3DChuKuangPassenger.model(far: true)
-        XCTAssertEqual(near.triangleCount, 3_988)
-        XCTAssertEqual(far.triangleCount, 1_260)
+        XCTAssertEqual(near.triangleCount, 4_028)
+        XCTAssertEqual(far.triangleCount, 1_732)
         for m in [near, far] {
             XCTAssertEqual(m.minimum.z, 0, accuracy: 0.0001, "its wheels on the rail")
             XCTAssertEqual(m.length, 20, accuracy: 0.001)

@@ -394,12 +394,12 @@
       "triangles": 3048
     },
     "e1000": {
-      "hash": "4fb5616026597f1d",
-      "triangles": 4754
+      "hash": "a7f5df0b669cb9ab",
+      "triangles": 5474
     },
     "e1000-far": {
-      "hash": "f868d98b403d125",
-      "triangles": 2342
+      "hash": "82641711e3c45c91",
+      "triangles": 2586
     },
     "emu500-em": {
       "hash": "5669b6ccffe98382",
@@ -1334,44 +1334,44 @@
       "triangles": 8
     },
     "light-set-BLUE-car": {
-      "hash": "7a406dbaba9bc23d",
-      "triangles": 208
+      "hash": "ceacee08c0076251",
+      "triangles": 256
     },
     "light-set-BLUE-fourth": {
-      "hash": "47789547fd1c82f9",
-      "triangles": 224
+      "hash": "743c1e8c4809e2e1",
+      "triangles": 264
     },
     "light-set-BLUE-panto": {
-      "hash": "7a406dbaba9bc23d",
-      "triangles": 208
+      "hash": "111f40a7e55240a1",
+      "triangles": 256
     },
     "light-set-BLUE-tail": {
-      "hash": "7a406dbaba9bc23d",
-      "triangles": 208
+      "hash": "bc7b9bc511af1a0b",
+      "triangles": 232
     },
     "light-set-BLUEFar-car": {
-      "hash": "efa78741a25cb70d",
-      "triangles": 64
+      "hash": "a150c9e2006116a9",
+      "triangles": 76
     },
     "light-set-BLUEFar-fourth": {
-      "hash": "64144cc65a245785",
-      "triangles": 56
+      "hash": "2ce24fe414eaa6e9",
+      "triangles": 72
     },
     "light-set-BLUEFar-panto": {
-      "hash": "efa78741a25cb70d",
-      "triangles": 64
+      "hash": "bdb2b8a8bde0a9e5",
+      "triangles": 76
     },
     "light-set-BLUEFar-tail": {
-      "hash": "efa78741a25cb70d",
-      "triangles": 64
+      "hash": "b89b64734febe108",
+      "triangles": 70
     },
     "light-set-E200CK-car": {
-      "hash": "1b51703bf0891cbc",
-      "triangles": 250
+      "hash": "62c5673e2fe85287",
+      "triangles": 176
     },
     "light-set-E200CK-tail": {
-      "hash": "424f27d61b24324",
-      "triangles": 210
+      "hash": "3cce3b71b15c833b",
+      "triangles": 148
     },
     "light-set-E200CKFar-car": {
       "hash": "df0bb45fef9974e6",
@@ -1382,12 +1382,12 @@
       "triangles": 38
     },
     "light-set-E500CK-car": {
-      "hash": "1b51703bf0891cbc",
-      "triangles": 250
+      "hash": "62c5673e2fe85287",
+      "triangles": 176
     },
     "light-set-E500CK-tail": {
-      "hash": "424f27d61b24324",
-      "triangles": 210
+      "hash": "3cce3b71b15c833b",
+      "triangles": 148
     },
     "light-set-E500CKFar-car": {
       "hash": "df0bb45fef9974e6",
@@ -1430,12 +1430,12 @@
       "triangles": 80
     },
     "light-set-MINGRI-car": {
-      "hash": "1b51703bf0891cbc",
-      "triangles": 250
+      "hash": "62c5673e2fe85287",
+      "triangles": 176
     },
     "light-set-MINGRI-tail": {
-      "hash": "424f27d61b24324",
-      "triangles": 210
+      "hash": "3cce3b71b15c833b",
+      "triangles": 148
     },
     "light-set-MINGRIFar-car": {
       "hash": "df0bb45fef9974e6",
@@ -1446,12 +1446,12 @@
       "triangles": 38
     },
     "light-set-R100CK-car": {
-      "hash": "1b51703bf0891cbc",
-      "triangles": 250
+      "hash": "62c5673e2fe85287",
+      "triangles": 176
     },
     "light-set-R100CK-tail": {
-      "hash": "424f27d61b24324",
-      "triangles": 210
+      "hash": "3cce3b71b15c833b",
+      "triangles": 148
     },
     "light-set-R100CKFar-car": {
       "hash": "df0bb45fef9974e6",
@@ -1462,12 +1462,12 @@
       "triangles": 38
     },
     "light-set-R200CK-car": {
-      "hash": "1b51703bf0891cbc",
-      "triangles": 250
+      "hash": "62c5673e2fe85287",
+      "triangles": 176
     },
     "light-set-R200CK-tail": {
-      "hash": "424f27d61b24324",
-      "triangles": 210
+      "hash": "3cce3b71b15c833b",
+      "triangles": 148
     },
     "light-set-R200CKFar-car": {
       "hash": "df0bb45fef9974e6",
@@ -1510,12 +1510,12 @@
       "triangles": 80
     },
     "light-set-STAR-car": {
-      "hash": "1b51703bf0891cbc",
-      "triangles": 250
+      "hash": "62c5673e2fe85287",
+      "triangles": 176
     },
     "light-set-STAR-tail": {
-      "hash": "424f27d61b24324",
-      "triangles": 210
+      "hash": "3cce3b71b15c833b",
+      "triangles": 148
     },
     "light-set-STARFar-car": {
       "hash": "df0bb45fef9974e6",
@@ -1526,12 +1526,12 @@
       "triangles": 38
     },
     "light-set-SUMMER-car": {
-      "hash": "1b51703bf0891cbc",
-      "triangles": 250
+      "hash": "62c5673e2fe85287",
+      "triangles": 176
     },
     "light-set-SUMMER-tail": {
-      "hash": "424f27d61b24324",
-      "triangles": 210
+      "hash": "3cce3b71b15c833b",
+      "triangles": 148
     },
     "light-set-SUMMERFar-car": {
       "hash": "df0bb45fef9974e6",
@@ -2802,12 +2802,12 @@
       "triangles": 3328
     },
     "pp-ppt1000": {
-      "hash": "5635bbec14aaa65b",
-      "triangles": 3132
+      "hash": "3a5d681c4cc4a23e",
+      "triangles": 3204
     },
     "pp-ppt1000-far": {
-      "hash": "6106ab079f9101cf",
-      "triangles": 1488
+      "hash": "6dac8da12702e694",
+      "triangles": 1584
     },
     "prop-busStop": {
       "hash": "8f8a77422e678144",
@@ -3038,92 +3038,92 @@
       "triangles": 1372
     },
     "set-BLUE-car": {
-      "hash": "e705cb03343f6ee",
-      "triangles": 3932
+      "hash": "69dbf083af8487b4",
+      "triangles": 4036
     },
     "set-BLUE-fourth": {
-      "hash": "45acfcc2b948e936",
-      "triangles": 3692
+      "hash": "905adff7bcf6e1d9",
+      "triangles": 3784
     },
     "set-BLUE-head": {
-      "hash": "2bc37856af5c6905",
-      "triangles": 9544
+      "hash": "97f5d475aa190461",
+      "triangles": 10984
     },
     "set-BLUE-panto": {
-      "hash": "46648c4e809db5a5",
-      "triangles": 3920
+      "hash": "db05a5c7a94ba8ec",
+      "triangles": 4024
     },
     "set-BLUE-tail": {
-      "hash": "337fadb880d6dc2c",
-      "triangles": 3932
+      "hash": "b030408a25f0cad6",
+      "triangles": 4036
     },
     "set-BLUEFar-car": {
-      "hash": "42d32c61554eacb0",
-      "triangles": 1676
+      "hash": "107f46509111272c",
+      "triangles": 1748
     },
     "set-BLUEFar-fourth": {
-      "hash": "36b50fd015ca5251",
-      "triangles": 1580
+      "hash": "1c9093115287a328",
+      "triangles": 1640
     },
     "set-BLUEFar-head": {
-      "hash": "25961b92fd2dc13b",
-      "triangles": 4664
+      "hash": "7093f61328872b09",
+      "triangles": 4648
     },
     "set-BLUEFar-panto": {
-      "hash": "c2c5baed7016e3c0",
-      "triangles": 1664
+      "hash": "5714cd11cf6ce839",
+      "triangles": 1736
     },
     "set-BLUEFar-tail": {
-      "hash": "67818b4fcaaf988a",
-      "triangles": 1676
+      "hash": "e57cfc01f7ddf11",
+      "triangles": 1748
     },
     "set-E200CK-car": {
-      "hash": "1780ab9de721bca1",
-      "triangles": 3988
+      "hash": "f3e030979ebffd7c",
+      "triangles": 4028
     },
     "set-E200CK-head": {
       "hash": "400f38e913a726a6",
       "triangles": 4894
     },
     "set-E200CK-tail": {
-      "hash": "33464fd541ab63f8",
-      "triangles": 4012
+      "hash": "b5e13dcec0146983",
+      "triangles": 4052
     },
     "set-E200CKFar-car": {
-      "hash": "94dfa95d2a431f1e",
-      "triangles": 1260
+      "hash": "90e08ee90916d9cf",
+      "triangles": 1732
     },
     "set-E200CKFar-head": {
       "hash": "7a3ce9ff62b1b5e6",
       "triangles": 1218
     },
     "set-E200CKFar-tail": {
-      "hash": "bda00bcf1beb3fec",
-      "triangles": 1284
+      "hash": "c47a13a6e8ac0bb4",
+      "triangles": 1756
     },
     "set-E500CK-car": {
-      "hash": "1780ab9de721bca1",
-      "triangles": 3988
+      "hash": "f3e030979ebffd7c",
+      "triangles": 4028
     },
     "set-E500CK-head": {
-      "hash": "7b9dd7d242744333",
-      "triangles": 5060
+      "hash": "afbab1c1a3a0bf70",
+      "triangles": 5344
     },
     "set-E500CK-tail": {
-      "hash": "33464fd541ab63f8",
-      "triangles": 4012
+      "hash": "b5e13dcec0146983",
+      "triangles": 4052
     },
     "set-E500CKFar-car": {
-      "hash": "94dfa95d2a431f1e",
-      "triangles": 1260
+      "hash": "90e08ee90916d9cf",
+      "triangles": 1732
     },
     "set-E500CKFar-head": {
-      "hash": "354a6e687dc3e76c",
-      "triangles": 2060
+      "hash": "c7aa0e62743ad99",
+      "triangles": 2572
     },
     "set-E500CKFar-tail": {
-      "hash": "bda00bcf1beb3fec",
-      "triangles": 1284
+      "hash": "c47a13a6e8ac0bb4",
+      "triangles": 1756
     },
     "set-FREIGHT-car": {
       "hash": "e37d38a3c42bc04f",
@@ -3190,76 +3190,76 @@
       "triangles": 2788
     },
     "set-MINGRI-car": {
-      "hash": "5af511c8fdd51896",
-      "triangles": 3988
+      "hash": "99c3a4a47246d943",
+      "triangles": 4028
     },
     "set-MINGRI-head": {
-      "hash": "7b9dd7d242744333",
-      "triangles": 5060
+      "hash": "afbab1c1a3a0bf70",
+      "triangles": 5344
     },
     "set-MINGRI-tail": {
-      "hash": "ccad98ad58430024",
-      "triangles": 4012
+      "hash": "8099d8dfcb69cf6",
+      "triangles": 4052
     },
     "set-MINGRIFar-car": {
-      "hash": "726e401b4fe1bfce",
-      "triangles": 1260
+      "hash": "f82062b971c59c57",
+      "triangles": 1732
     },
     "set-MINGRIFar-head": {
-      "hash": "354a6e687dc3e76c",
-      "triangles": 2060
+      "hash": "c7aa0e62743ad99",
+      "triangles": 2572
     },
     "set-MINGRIFar-tail": {
-      "hash": "ec4198825c808b15",
-      "triangles": 1284
+      "hash": "a5be941ae91b76d5",
+      "triangles": 1756
     },
     "set-R100CK-car": {
-      "hash": "1780ab9de721bca1",
-      "triangles": 3988
+      "hash": "f3e030979ebffd7c",
+      "triangles": 4028
     },
     "set-R100CK-head": {
-      "hash": "e6116d5f851a647a",
-      "triangles": 4772
+      "hash": "626f6bd17e64cbbc",
+      "triangles": 5492
     },
     "set-R100CK-tail": {
-      "hash": "33464fd541ab63f8",
-      "triangles": 4012
+      "hash": "b5e13dcec0146983",
+      "triangles": 4052
     },
     "set-R100CKFar-car": {
-      "hash": "94dfa95d2a431f1e",
-      "triangles": 1260
+      "hash": "90e08ee90916d9cf",
+      "triangles": 1732
     },
     "set-R100CKFar-head": {
-      "hash": "2c7d930f2864cb58",
-      "triangles": 2332
+      "hash": "42274933953eb0ba",
+      "triangles": 2324
     },
     "set-R100CKFar-tail": {
-      "hash": "bda00bcf1beb3fec",
-      "triangles": 1284
+      "hash": "c47a13a6e8ac0bb4",
+      "triangles": 1756
     },
     "set-R200CK-car": {
-      "hash": "1780ab9de721bca1",
-      "triangles": 3988
+      "hash": "f3e030979ebffd7c",
+      "triangles": 4028
     },
     "set-R200CK-head": {
-      "hash": "ed170bf0698f6d4c",
-      "triangles": 3836
+      "hash": "6d2b25add4b29cd1",
+      "triangles": 5364
     },
     "set-R200CK-tail": {
-      "hash": "33464fd541ab63f8",
-      "triangles": 4012
+      "hash": "b5e13dcec0146983",
+      "triangles": 4052
     },
     "set-R200CKFar-car": {
-      "hash": "94dfa95d2a431f1e",
-      "triangles": 1260
+      "hash": "90e08ee90916d9cf",
+      "triangles": 1732
     },
     "set-R200CKFar-head": {
-      "hash": "c3bdb9db7b6e362b",
-      "triangles": 1724
+      "hash": "f9f73e410d363a38",
+      "triangles": 2548
     },
     "set-R200CKFar-tail": {
-      "hash": "bda00bcf1beb3fec",
-      "triangles": 1284
+      "hash": "c47a13a6e8ac0bb4",
+      "triangles": 1756
     },
     "set-SHANLAN-car": {
       "hash": "9b6a069c2abb1579",
@@ -3294,56 +3294,56 @@
       "triangles": 2788
     },
     "set-STAR-car": {
-      "hash": "19d4c898d81860",
-      "triangles": 3988
+      "hash": "d349ed8335ef2f19",
+      "triangles": 4028
     },
     "set-STAR-head": {
-      "hash": "7b9dd7d242744333",
-      "triangles": 5060
+      "hash": "afbab1c1a3a0bf70",
+      "triangles": 5344
     },
     "set-STAR-tail": {
-      "hash": "c85ac4ff6e59d117",
-      "triangles": 4012
+      "hash": "274061b6327c9b6d",
+      "triangles": 4052
     },
     "set-STARFar-car": {
-      "hash": "51f5190dac0800ce",
-      "triangles": 1260
+      "hash": "f826460b9c235f93",
+      "triangles": 1732
     },
     "set-STARFar-head": {
-      "hash": "354a6e687dc3e76c",
-      "triangles": 2060
+      "hash": "c7aa0e62743ad99",
+      "triangles": 2572
     },
     "set-STARFar-tail": {
-      "hash": "3ec5ba85041cb390",
-      "triangles": 1284
+      "hash": "1a25fd9d19f02ed4",
+      "triangles": 1756
     },
     "set-SUMMER-car": {
-      "hash": "1780ab9de721bca1",
-      "triangles": 3988
+      "hash": "f3e030979ebffd7c",
+      "triangles": 4028
     },
     "set-SUMMER-head": {
       "hash": "c28ba869775b9dad",
       "triangles": 5370
     },
     "set-SUMMER-tail": {
-      "hash": "33464fd541ab63f8",
-      "triangles": 4012
+      "hash": "b5e13dcec0146983",
+      "triangles": 4052
     },
     "set-SUMMER-tender": {
       "hash": "392b7ba12743f298",
       "triangles": 2044
     },
     "set-SUMMERFar-car": {
-      "hash": "94dfa95d2a431f1e",
-      "triangles": 1260
+      "hash": "90e08ee90916d9cf",
+      "triangles": 1732
     },
     "set-SUMMERFar-head": {
       "hash": "eb9d1b617b7db867",
       "triangles": 1654
     },
     "set-SUMMERFar-tail": {
-      "hash": "bda00bcf1beb3fec",
-      "triangles": 1284
+      "hash": "c47a13a6e8ac0bb4",
+      "triangles": 1756
     },
     "set-SUMMERFar-tender": {
       "hash": "fc03cacaedad38de",
@@ -4054,36 +4054,36 @@
       "triangles": 2360
     },
     "set-pushPull-car": {
-      "hash": "5635bbec14aaa65b",
-      "triangles": 3132
+      "hash": "3a5d681c4cc4a23e",
+      "triangles": 3204
     },
     "set-pushPull-head": {
-      "hash": "7b9dd7d242744333",
-      "triangles": 5060
+      "hash": "afbab1c1a3a0bf70",
+      "triangles": 5344
     },
     "set-pushPullE1000-car": {
-      "hash": "5635bbec14aaa65b",
-      "triangles": 3132
+      "hash": "3a5d681c4cc4a23e",
+      "triangles": 3204
     },
     "set-pushPullE1000-head": {
-      "hash": "baa6ee7c3fc01a",
-      "triangles": 4754
+      "hash": "4540e5f2d990375f",
+      "triangles": 5474
     },
     "set-pushPullE1000Far-car": {
-      "hash": "6106ab079f9101cf",
-      "triangles": 1488
+      "hash": "6dac8da12702e694",
+      "triangles": 1584
     },
     "set-pushPullE1000Far-head": {
-      "hash": "a3b7e42a38e4bb00",
-      "triangles": 2342
+      "hash": "6471afe5d25a598a",
+      "triangles": 2586
     },
     "set-pushPullFar-car": {
-      "hash": "6106ab079f9101cf",
-      "triangles": 1488
+      "hash": "6dac8da12702e694",
+      "triangles": 1584
     },
     "set-pushPullFar-head": {
-      "hash": "354a6e687dc3e76c",
-      "triangles": 2060
+      "hash": "c7aa0e62743ad99",
+      "triangles": 2572
     },
     "set-puyuma-car": {
       "hash": "17cb85999b976f40",
@@ -4562,36 +4562,36 @@
       "triangles": 1964
     },
     "tra-breezy-blue-coach-exhibition": {
-      "hash": "46648c4e809db5a5",
-      "triangles": 3920
+      "hash": "db05a5c7a94ba8ec",
+      "triangles": 4024
     },
     "tra-breezy-blue-coach-exhibition-far": {
-      "hash": "c2c5baed7016e3c0",
-      "triangles": 1664
+      "hash": "5714cd11cf6ce839",
+      "triangles": 1736
     },
     "tra-breezy-blue-coach-long-seat": {
-      "hash": "46648c4e809db5a5",
-      "triangles": 3920
+      "hash": "db05a5c7a94ba8ec",
+      "triangles": 4024
     },
     "tra-breezy-blue-coach-long-seat-far": {
-      "hash": "c2c5baed7016e3c0",
-      "triangles": 1664
+      "hash": "5714cd11cf6ce839",
+      "triangles": 1736
     },
     "tra-breezy-blue-coach-mixed": {
-      "hash": "e705cb03343f6ee",
-      "triangles": 3932
+      "hash": "69dbf083af8487b4",
+      "triangles": 4036
     },
     "tra-breezy-blue-coach-mixed-far": {
-      "hash": "42d32c61554eacb0",
-      "triangles": 1676
+      "hash": "107f46509111272c",
+      "triangles": 1748
     },
     "tra-breezy-blue-coach-rotating-seat": {
-      "hash": "45acfcc2b948e936",
-      "triangles": 3692
+      "hash": "905adff7bcf6e1d9",
+      "triangles": 3784
     },
     "tra-breezy-blue-coach-rotating-seat-far": {
-      "hash": "36b50fd015ca5251",
-      "triangles": 1580
+      "hash": "1c9093115287a328",
+      "triangles": 1640
     },
     "tra-dr3100-cab": {
       "hash": "b4dd13964222228a",
@@ -4642,28 +4642,28 @@
       "triangles": 1592
     },
     "tra-r100-r122-orange-locomotive": {
-      "hash": "e6116d5f851a647a",
-      "triangles": 4772
+      "hash": "626f6bd17e64cbbc",
+      "triangles": 5492
     },
     "tra-r100-r122-orange-locomotive-far": {
-      "hash": "2c7d930f2864cb58",
-      "triangles": 2332
+      "hash": "42274933953eb0ba",
+      "triangles": 2324
     },
     "tra-r100-r123-breezy-blue-locomotive": {
-      "hash": "4709ea8fa283c547",
-      "triangles": 4772
+      "hash": "9e9c1981c85539c0",
+      "triangles": 5492
     },
     "tra-r100-r123-breezy-blue-locomotive-far": {
-      "hash": "1e2b7daaa7932e02",
-      "triangles": 2332
+      "hash": "85ea703f8bcfdcd0",
+      "triangles": 2324
     },
     "tra-r200-r216-locomotive": {
-      "hash": "71f61cdf55f3758c",
-      "triangles": 3836
+      "hash": "a06a20d0bbe2acaa",
+      "triangles": 5364
     },
     "tra-r200-r216-locomotive-far": {
-      "hash": "45de0c6a5782796b",
-      "triangles": 1724
+      "hash": "8c7197d0adb3d2",
+      "triangles": 2548
     },
     "trtc-wenhu-370-a": {
       "hash": "eda056cdef73d6b8",

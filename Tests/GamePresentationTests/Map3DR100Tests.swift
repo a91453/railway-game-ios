@@ -8,8 +8,8 @@ final class Map3DR100Tests: XCTestCase {
             let near=Map3DR100.model(livery:livery),far=Map3DR100.model(livery:livery,far:true)
             XCTAssertEqual(near.name,livery.identifier)
             XCTAssertEqual(far.name,livery.identifier+"-far")
-            XCTAssertEqual(near.triangleCount,4_772)
-            XCTAssertEqual(far.triangleCount,2_332)
+            XCTAssertEqual(near.triangleCount,5_492) // decision 1302: revision-2
+            XCTAssertEqual(far.triangleCount,2_324)
             for m in [near,far] {
                 XCTAssertEqual(m.minimum.x,-Map3DR100.length/2,accuracy:0.001)
                 XCTAssertEqual(m.maximum.x,Map3DR100.length/2,accuracy:0.001)

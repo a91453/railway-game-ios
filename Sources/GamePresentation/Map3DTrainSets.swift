@@ -683,14 +683,22 @@ public struct Map3DTrainSet: Sendable {
     }
 
     /// Decision 541: the Blue Train's last coach, a mixed one, its two red
-    /// tail lamps at the back end lit (decision 1130: the studio's coach,
-    /// its lenses already ``Map3DPalette/lantern``).
+    /// tail lamps at the back end lit. Decision 1302: the studio's second
+    /// round makes each marker a red reflector ring (``Map3DPalette/lantern``,
+    /// lit by the scene, not of itself) round a raised dark lamp; the two
+    /// lamps at the back end are lit red (and so drawn red by day too), the
+    /// rings left as they are. The set marks its own lamps
+    /// (``Map3DTrainLights/ownLampSets``), so the rings' red is not taken
+    /// for lamps.
     static func breezyBlueTail(far: Bool) -> Map3DModelPack.Model {
         let coach = Map3DBreezyBlueCoaches.model(.mixed, far: far)
         var vertices = coach.vertices
-        for start in stride(from: 0, to: vertices.count, by: 3) where vertices[start].color == Map3DPalette.lantern {
-            guard vertices[start ..< start + 3].allSatisfy({ $0.x < 0 }) else { continue }
-            for i in start ..< start + 3 { vertices[i].layer = Map3DVertex.glowing }
+        for start in stride(from: 0, to: vertices.count, by: 3) where Map3DBreezyBlueCoaches.isMarkerLamp(coach, at: start) {
+            guard vertices[start].x < 0 else { continue }
+            for i in start ..< start + 3 {
+                vertices[i].color = Map3DPalette.lantern
+                vertices[i].layer = Map3DVertex.glowing
+            }
         }
         return Map3DModelPack.Model(name: coach.name, vertices: vertices, minimum: coach.minimum, maximum: coach.maximum)
     }

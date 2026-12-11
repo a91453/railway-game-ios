@@ -28,7 +28,8 @@ public enum Map3DPPPassenger {
     /// Decision 1131: the PPT1000, the one coach the push-pull sets run,
     /// is the local studio's (`a91453/railway-assets-private-2`
     /// `game-art-previews/docs/art/tra-e1000-r100-2026-12/revision-1`,
-    /// #999; lessons in `docs/studio/lessons/tra-e1000-r100.md`), written
+    /// #999; decision 1302: its `revision-2`, #1339, door frames and
+    /// bands through the doors; lessons in `docs/studio/lessons/tra-e1000-r100.md`), written
     /// in with `tools/train-models/glb_to_swift.py` (``encoded``): the
     /// orange round the windows only, two red lines under it, its four
     /// plug doors. The other three roles stay this file's recipe.

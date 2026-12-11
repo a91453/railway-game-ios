@@ -7,7 +7,9 @@ import Map3DMeshData
 /// Decision 1131: the local studio's locomotive
 /// (`a91453/railway-assets-private-2`
 /// `game-art-previews/docs/art/tra-e1000-r100-2026-12/revision-1`, #999,
-/// reviewed three rounds; lessons in `docs/studio/lessons/tra-e1000-r100.md`),
+/// reviewed three rounds; decision 1302: its `revision-2`, #1339, the
+/// exhaust behind the cab, solid pilots, its black parts all `dark`;
+/// lessons in `docs/studio/lessons/tra-e1000-r100.md`),
 /// written in with `tools/train-models/glb_to_swift.py` (``encoded``), in
 /// place of the drawn recipe: the cab at x 4.42–6.36, the short hood's
 /// visible 1.00 m, the long hood's top at 3.70 m, from `r100-side.jpg`.

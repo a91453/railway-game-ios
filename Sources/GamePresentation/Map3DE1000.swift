@@ -5,7 +5,9 @@ import Map3DMeshData
 /// +X. Decision 1131: the local studio's car
 /// (`a91453/railway-assets-private-2`
 /// `game-art-previews/docs/art/tra-e1000-r100-2026-12/revision-1`, #999,
-/// reviewed three rounds; lessons in `docs/studio/lessons/tra-e1000-r100.md`),
+/// reviewed three rounds; decision 1302: its `revision-2`, #1339, the
+/// round nose's lamp recesses, two separate windscreens on a silver
+/// pillar, the bogies redrawn; lessons in `docs/studio/lessons/tra-e1000-r100.md`),
 /// written in with `tools/train-models/glb_to_swift.py` (``encoded``), in
 /// place of the drawn recipe of `docs/art/e1000-pp-2026-10-26`. Metres,
 /// +Y left, +Z up, the rail at z 0; 17.211 m between the couplers, its
