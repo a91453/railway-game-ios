@@ -77,6 +77,12 @@ final class RealLineBundleTests: XCTestCase {
         let fukuoka = try FukuokaRailwaysTests.fukuoka()
         checkEveryLineIsSoldOnce(fukuoka)
         XCTAssertEqual(bundles(of: fukuoka), [["fksubway:K", "fksubway:H"], ["fksubway:N"], ["kyushushinkansen:KS"], ["kyushushinkansen:NK"], ["jrkyushu:RK"], ["jrkyushu:HH"], ["jrkyushu:NP", "jrkyushu:NS"], ["sanyoshinkansen:SY"], ["kumamotocity:A", "kumamotocity:B"], ["nagasakitram:1", "nagasakitram:3"], ["kagoshimatram:1", "kagoshimatram:2"], ["kitakyushumonorail:KM"]])
+
+        // Decision 1301: Kansai's Sanyo and Tokaido Shinkansen run through
+        // Shin-Osaka and are sold together as one cross-system bundle.
+        let kansai = try KansaiRailwaysTests.kansai()
+        checkEveryLineIsSoldOnce(kansai)
+        XCTAssertEqual(bundles(of: kansai), [["osakametro:M"], ["sanyoshinkansen:SYK", "tokaidoshinkansen:TK"], ["jrwest:A"], ["jrwest:O"], ["hankyu:HK"]])
     }
 
     func testABundleIsNamedAfterItsFirstLine() throws {

@@ -1376,7 +1376,7 @@ CLASS_WEIGHTS="HongKongSharedTrackBuyOrderTests:96
   SanyoThroughDeadlockTests:103 KansaiEveryLineFlatTests:96
   Map3DKansaiStationsTests:479 HongKongSharedCorridorTests:162
   HongKongCorridorBoughtAgainTests:241 RealLineDualGroundTests:58 Map3DClosedMeshCCWTests:17
-  OsakaLoopLineTests:99 Map3DBusRegistryTests:14 RealLineStoreysTests:13 HongKongEveryLineFlatTests:13 LandPriceGridTests:12"
+  OsakaLoopLineTests:99 KansaiShinkansenThroughTests:220 Map3DBusRegistryTests:14 RealLineStoreysTests:13 HongKongEveryLineFlatTests:13 LandPriceGridTests:12"
 CLASS_WEIGHT_DEFAULT=1
 
 # With SELECTED_PART=k/n, the test IDs on stdin of the k-th of n parts. Each

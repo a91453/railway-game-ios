@@ -801,7 +801,7 @@ extension Map3DScene.Builder {
         // each window would be pulled between its own ends.
         let smooth = viaduct == .highSpeed
         let embedded = Self.embeddedRealSystems.contains(system)
-        let grades = system == "sanyoshinkansen" ? [0.015, RealWorldDemo.rulingGrade] : [RealWorldDemo.rulingGrade]
+        let grades = system == "sanyoshinkansen" || system == "tokaidoshinkansen" ? [0.015, RealWorldDemo.rulingGrade] : [RealWorldDemo.rulingGrade]
         var rise: TrackRise?
         for grade in grades where rise == nil {
             rise = TrackRise(path: path, ground: { Double(ground(x: $0.x, y: $0.y)) * Self.metre }, water: { _ in false }, levels: [],

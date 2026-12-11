@@ -70,6 +70,12 @@ enum RealTrackLevel: Int, Hashable, Sendable, Comparable {
         "hankyu:HK|大阪梅田": (.elevated, 0),
         "jrwest:A|大阪": (.elevated, 0),
         "jrwest:O|大阪": (.elevated, 0),
+        // Decision 1301: Kyoto Station, where JR Kyoto Line (tracks 0–10)
+        // stands on the ground parallel 66 m north of the Tokaido Shinkansen's
+        // elevated viaduct (tracks 11–14). Parallel (not crossing), so not a
+        // storey, but keeps JR on the ground whichever line is bought first.
+        "jrwest:A|京都": (.ground, 0),
+        "tokaidoshinkansen:TK|京都": (.elevated, 0),
     ]
 
     /// ``declared`` for the station `station` of line `line`.

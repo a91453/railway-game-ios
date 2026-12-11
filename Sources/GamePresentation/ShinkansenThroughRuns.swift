@@ -760,3 +760,257 @@ public enum ShinkansenThroughRuns {
         return routes
     }
 }
+
+// MARK: - Decision 1301: Kansai Sanyo–Tokaido Shinkansen through service (Shin-Kobe–Shin-Osaka–Kyoto)
+
+/// Decision 1301: Nozomi / Hikari through service between Shin-Kobe and Kyoto
+/// across the Sanyo Shinkansen (`sanyoshinkansen:SYK`) and Tokaido Shinkansen
+/// (`tokaidoshinkansen:TK`) over Shin-Osaka's shared double-throat platforms.
+public enum KansaiShinkansenThroughRuns {
+    /// The ``LineAcquisition/realLine`` recorded for the Kansai Shinkansen
+    /// through service, drawing 16-car N700S sets
+    /// (``Map3DRealTrains/japanFormation(system:id:name:)``).
+    public static let realLineID = "tokaidoshinkansen:THROUGH"
+
+    /// Every through train stops at Shin-Osaka for two minutes.
+    public static let shinOsakaDwellSeconds: Int64 = 120
+
+    /// Running time between Shin-Kobe and Shin-Osaka (from `sanyoshinkansen.json`: 634 s + 60 s dwell-equivalent slack = 694 s; run = 634 s).
+    static let shinKobeToShinOsakaSeconds: Int64 = 694
+
+    /// Running time between Shin-Osaka and Kyoto (from `tokaidoshinkansen.json`: 734 s + 60 s = 794 s).
+    static let shinOsakaToKyotoSeconds: Int64 = 794
+
+    /// Number of through runs each way per day (hourly 06:15–23:15 eastbound, 06:20–23:20 westbound).
+    public static let runsEachWay = 18
+
+    /// Display name of the through service line.
+    static func lineName(in language: DisplayLanguage) -> String {
+        switch language {
+        case .english: "Tokaido–Sanyo Shinkansen (Nozomi / Hikari)"
+        case .traditionalChinese: "東海道・山陽新幹線（希望／光）"
+        case .japanese: "東海道・山陽新幹線（のぞみ・ひかり）"
+        }
+    }
+
+    /// Colour of the through service line (Shinkansen through deep royal blue).
+    static let color = LineColor(rgb: 0x005BAC)
+
+    /// Hourly Nozomi/Hikari through runs along `[新神戶(0), 新大阪(1), 京都(2)]`:
+    /// 18 eastbound (06:15..23:15 from Shin-Kobe) and 18 westbound (06:20..23:20
+    /// from Kyoto), each calling at Shin-Osaka for 2 minutes.
+    static func makeRuns() -> [LineRun] {
+        var runs: [LineRun] = []
+        for hour in 6..<(6 + runsEachWay) {
+            let tEast = Int64(hour) * 3_600 + 15 * 60
+            let arrSOEast = tEast + shinKobeToShinOsakaSeconds
+            let depSOEast = arrSOEast + shinOsakaDwellSeconds
+            let arrKyoto = depSOEast + shinOsakaToKyotoSeconds
+            runs.append(LineRun(from: 0, to: 2, times: [
+                LineRunTime(arrival: tEast, departure: tEast),
+                LineRunTime(arrival: arrSOEast, departure: depSOEast),
+                LineRunTime(arrival: arrKyoto, departure: arrKyoto),
+            ]))
+
+            let tWest = Int64(hour) * 3_600 + 20 * 60
+            let arrSOWest = tWest + shinOsakaToKyotoSeconds
+            let depSOWest = arrSOWest + shinOsakaDwellSeconds
+            let arrShinKobe = depSOWest + shinKobeToShinOsakaSeconds
+            runs.append(LineRun(from: 2, to: 0, times: [
+                LineRunTime(arrival: tWest, departure: tWest),
+                LineRunTime(arrival: arrSOWest, departure: depSOWest),
+                LineRunTime(arrival: arrShinKobe, departure: arrShinKobe),
+            ]))
+        }
+        return runs.sorted { ($0.times[0].departure, $0.from, $0.to) < ($1.times[0].departure, $1.from, $1.to) }
+    }
+
+    /// Indices of the Sanyo Shinkansen (`sanyoshinkansen:SYK`) runs replaced by
+    /// the hourly through trains (18 eastbound at `:15`, 18 westbound at `:30`).
+    static func replacedSanyoRuns(of sanyoLine: ServiceLine, shinKobe: Int, shinOsaka: Int) -> [Int] {
+        var taken: [Int] = []
+        let eastTargets = Set((6..<(6 + runsEachWay)).map { Int64($0) * 3_600 + 15 * 60 })
+        let westTargets = Set((6..<(6 + runsEachWay)).map { Int64($0) * 3_600 + 30 * 60 })
+        for (index, run) in sanyoLine.runs.enumerated() {
+            guard run.way == nil, let first = run.times.first else { continue }
+            if run.from == shinKobe, run.to == shinOsaka, eastTargets.contains(first.departure) {
+                taken.append(index)
+            } else if run.from == shinOsaka, run.to == shinKobe, westTargets.contains(first.departure) {
+                taken.append(index)
+            }
+        }
+        return taken.sorted()
+    }
+
+    /// Plans the Shin-Kobe–Shin-Osaka–Kyoto through service when the Tokaido
+    /// Shinkansen (`tokaidoshinkansen:TK`) joins `sanyoshinkansen:SYK` at
+    /// Shin-Osaka (`joins.stop == 0`), placing 3 sixteen-car N700S sets (1 on a
+    /// free Shin-Kobe platform or Shin-Osaka Sidings, 2 in Torikai Depot's
+    /// spare sidings).
+    static func plan(
+        sanyoRealLine: String,
+        torikaiSpareBerths: [RealLineAcquisition.PieceAt],
+        language: DisplayLanguage,
+        in world: GameWorld
+    ) -> RealLineAcquisition.ThroughService? {
+        guard let sanyoLineID = world.acquisition(of: sanyoRealLine)?.line,
+              let sanyoLine = world.line(id: sanyoLineID),
+              let shinKobeIdx = sanyoLine.stops.firstIndex(where: { world.station(id: $0)?.name == "新神戶" }),
+              let shinOsakaIdx = sanyoLine.stops.firstIndex(where: { world.station(id: $0)?.name == "新大阪" }),
+              shinKobeIdx != shinOsakaIdx,
+              let shinKobeStation = world.station(id: sanyoLine.stops[shinKobeIdx]),
+              let shinOsakaStation = world.station(id: sanyoLine.stops[shinOsakaIdx]),
+              torikaiSpareBerths.count >= 2
+        else { return nil }
+
+        let beforeJoin = [sanyoLine.stops[shinKobeIdx], sanyoLine.stops[shinOsakaIdx]]
+        let taken = replacedSanyoRuns(of: sanyoLine, shinKobe: shinKobeIdx, shinOsaka: shinOsakaIdx)
+        guard taken.count < sanyoLine.runs.count else { return nil }
+
+        let carLength = RealBranchLine.platformLength(cars: 16, of: .highSpeed, real: world.realCarLengths)
+        let occupied = Set(world.trains.flatMap { train -> [TrackEdgeID] in
+            guard case .onEdge(let traversal, _)? = train.position else { return [] }
+            let reserved = train.reservation.compactMap { resource -> TrackEdgeID? in
+                if case .span(let span) = resource { return span.edge }
+                return nil
+            }
+            return [traversal.edge] + train.trailEdges + train.movement.remainingEdges + reserved
+        })
+        let sanyoTrack = Set(world.acquisition(of: sanyoRealLine)?.track ?? [])
+        let freeShinKobe = world.network.platforms(of: sanyoLine.stops[shinKobeIdx])
+            .filter { sanyoTrack.contains($0.edge) && !occupied.contains($0.edge) && $0.end - $0.start >= carLength }
+            .sorted { $0.edge == $1.edge ? $0.start < $1.start : $0.edge < $1.edge }
+
+        let name = lineName(in: language)
+        var starts: [RealLineAcquisition.Start] = []
+        if let berth = freeShinKobe.last, let geometry = world.trackGeometry(of: berth.edge) {
+            let direction = geometry.location(at: (berth.start + berth.end) / 2).direction
+            let eastWay = WorldVector(shinOsakaStation.location) - WorldVector(shinKobeStation.location)
+            let forward = Double(direction.dx) * eastWay.x + Double(direction.dy) * eastWay.y > 0
+            var start = RealLineAcquisition.Start(
+                name: RealWorldDemo.trainName(line: name, number: 1, in: language),
+                at: RealLineAcquisition.PieceAt(piece: 0, distance: 0),
+                forward: forward
+            )
+            start.onPlatform = berth
+            starts.append(start)
+        } else if torikaiSpareBerths.count >= 3 {
+            starts.append(RealLineAcquisition.Start(
+                name: RealWorldDemo.trainName(line: name, number: 1, in: language),
+                at: torikaiSpareBerths[2],
+                forward: true
+            ))
+        } else {
+            return nil
+        }
+
+        for berth in torikaiSpareBerths.prefix(2) {
+            starts.append(RealLineAcquisition.Start(
+                name: RealWorldDemo.trainName(line: name, number: starts.count + 1, in: language),
+                at: berth,
+                forward: true
+            ))
+        }
+
+        return RealLineAcquisition.ThroughService(
+            realLine: realLineID,
+            lineName: name,
+            color: color,
+            beforeJoin: beforeJoin,
+            ownStops: [1],
+            runs: makeRuns(),
+            cars: 16,
+            trainType: .highSpeed,
+            trains: starts,
+            depots: sanyoLine.depots.isEmpty ? nil : sanyoLine.depots,
+            takesRuns: taken.isEmpty ? nil : taken
+        )
+    }
+
+    /// Route preferences for `[新神戶(0), 新大阪(1), 京都(2)]`:
+    /// - Eastbound into Shin-Osaka (`0 -> 1`): Tokaido-side platforms on the
+    ///   double-throat NW track (`platformsAtJoinedEnd`), departing straight NE
+    ///   toward Kyoto without crossing westbound trains.
+    /// - Eastbound into Kyoto (`1 -> 2`): outer eastbound loop (`kyotoPlatforms[3]`)
+    ///   with main eastbound (`kyotoPlatforms[1]`) as alternate so through sets
+    ///   turning at Kyoto keep the through tracks clear for Maibara trains.
+    /// - Westbound into Shin-Osaka (`2 -> 1`): Sanyo-side SE platforms
+    ///   (`sanyoOwn`), continuing straight SW toward Shin-Kobe without crossing
+    ///   eastbound trains, with Tokaido-side platforms as alternates.
+    /// - Westbound into Shin-Kobe (`1 -> 0`): Sanyo's Shin-Kobe platforms.
+    static func routePreferences(
+        of throughStops: [StationID],
+        joins: RealLineAcquisition.Joining,
+        kyotoPlatforms: [TrackPlatform],
+        in world: GameWorld
+    ) throws(GameError) -> [LineRoutePreference] {
+        guard throughStops.count == 3,
+              let sanyoLineID = world.acquisition(of: joins.line)?.line,
+              let sanyoLine = world.line(id: sanyoLineID)
+        else { throw .invalidTrackGeometry }
+
+        let shinKobe = throughStops[0], shinOsaka = throughStops[1]
+        let tokaidoShinOsaka = RealLineLaying.platformsAtJoinedEnd(station: shinOsaka, line: sanyoLineID, in: world)
+        guard let eastFirst = tokaidoShinOsaka.first else { throw .invalidTrackGeometry }
+
+        let sanyoTrack = Set(world.acquisition(of: joins.line)?.track ?? [])
+        let allShinOsaka = world.network.platforms(of: shinOsaka).filter { sanyoTrack.contains($0.edge) }
+        let sanyoOwn = allShinOsaka.filter { !tokaidoShinOsaka.contains($0) }
+        let westOrdered = (sanyoOwn + tokaidoShinOsaka)
+        guard let westFirst = westOrdered.first else { throw .invalidTrackGeometry }
+
+        let shinKobePlatforms = world.network.platforms(of: shinKobe)
+            .filter { sanyoTrack.contains($0.edge) }
+            .sorted { $0.edge == $1.edge ? $0.start < $1.start : $0.edge < $1.edge }
+
+        // Decision 1301: Sanyo (`SYK`) has only 2 stations and its westbound
+        // `main` track lies on the inside of the Shin-Kobe–Shin-Osaka curve
+        // (metres shorter than eastbound `second`, with 0 crossovers on both).
+        // Give `0 -> 1` an explicit `keepingLeft: true` walk from the through
+        // platform so both the primary platform and every alternate stay on
+        // eastbound `second` (PlatformList decision 1066) instead of meeting
+        // westbound Sanyo trains head-on on `main`.
+        let eastWalk: [TrackTraversal] = {
+            guard let sk = shinKobePlatforms.last else { return [] }
+            let throughLen = RealBranchLine.platformLength(cars: 16, of: .highSpeed, real: world.realCarLengths)
+            let start = TrackTraversal(edge: sk.edge, direction: .forward)
+            guard let base = world.path(from: .onEdge(start, offset: sk.end), toStation: shinOsaka, length: throughLen) else { return [] }
+            let full = [start] + base.traversals
+            return ShinkansenThroughRuns.walk(to: eastFirst, from: full, in: world) ?? (full.last?.edge == eastFirst.edge ? full : [])
+        }()
+
+        var routes: [LineRoutePreference] = [
+            LineRoutePreference(
+                from: 0, to: 1, tracks: eastWalk, platform: eastFirst,
+                alternates: Array(tokaidoShinOsaka.dropFirst().prefix(LineRoutePreference.maximumAlternates))
+            ),
+            LineRoutePreference(
+                from: 2, to: 1, platform: westFirst,
+                alternates: Array(westOrdered.dropFirst().prefix(LineRoutePreference.maximumAlternates))
+            ),
+        ]
+
+        if kyotoPlatforms.count >= 4 {
+            // Kyoto 4-track station: [main0(west), main1(east), loopRight(west), loopLeft(east)].
+            // Prefer outer eastbound loop (3) then main eastbound (1), never
+            // westbound loop (2), keeping main tracks free for Tokaido to Maibara.
+            routes.append(LineRoutePreference(from: 1, to: 2, platform: kyotoPlatforms[3], alternates: [kyotoPlatforms[1]]))
+        } else if let first = kyotoPlatforms.first {
+            routes.append(LineRoutePreference(from: 1, to: 2, platform: first, alternates: Array(kyotoPlatforms.dropFirst().prefix(LineRoutePreference.maximumAlternates))))
+        }
+
+        if !shinKobePlatforms.isEmpty {
+            // Reserve the dedicated 4th outer platform exclusively for through
+            // sets so Sanyo's own spares on 0–2 never block westbound arrivals.
+            if shinKobePlatforms.count >= 4 {
+                routes.append(LineRoutePreference(from: 1, to: 0, platform: shinKobePlatforms[3], alternates: []))
+            } else {
+                let ordered = Array(shinKobePlatforms.reversed())
+                routes.append(LineRoutePreference(from: 1, to: 0, platform: ordered[0], alternates: Array(ordered.dropFirst().prefix(LineRoutePreference.maximumAlternates))))
+            }
+        }
+
+        _ = sanyoLine
+        return routes
+    }
+}

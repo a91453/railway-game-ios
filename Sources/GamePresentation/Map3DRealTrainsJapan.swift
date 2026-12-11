@@ -66,6 +66,24 @@ extension Map3DRealTrains {
             // its odd-numbered trains the 700 series' sixteen (the
             // garage's, first drawn on a line here), the line's two
             // fleets as the game has them.
+            // Decision 1301: on Kansai's `SYK` section, background real
+            // traffic also includes 8-car Kyushu N700 (Mizuho/Sakura) and
+            // 500 series V-sets (Kodama) on selected runs while keeping
+            // 16-car N700S / 700 series as the primary and alternate fleets.
+            if id == "SYK" {
+                let kyushuN700 = Formation(key: Map3DKyushuN700.key, cars: Map3DKyushuN700.cars)
+                let series500 = Formation(key: Map3DShinkansen500.key, cars: Map3DShinkansen500.cars)
+                var runs: [Int: Formation] = [:]
+                for run in stride(from: 2, to: 282, by: 8) { runs[run] = kyushuN700 }
+                for run in stride(from: 6, to: 282, by: 16) { runs[run] = series500 }
+                return Formation(key: Map3DN700S.key, cars: 16, alternate: Map3DSeries700.key, runs: runs)
+            }
+            return Formation(key: Map3DN700S.key, cars: 16, alternate: Map3DSeries700.key)
+        case "tokaidoshinkansen":
+            // Decision 1301: the Tokaido Shinkansen runs strictly 16-car
+            // sets — N700S (primary) and 700 series (alternate); through
+            // Nozomi/Hikari sets (`THROUGH`) run 16-car N700S formations.
+            if id == "THROUGH" { return Formation(key: Map3DN700S.key, cars: 16) }
             return Formation(key: Map3DN700S.key, cars: 16, alternate: Map3DSeries700.key)
         case "kumamotocity":
             // Decision 1041: the Kumamoto City Tram's low-floor trams,

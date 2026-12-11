@@ -709,6 +709,42 @@ struct RealLineDepotSite: Sendable {
         strip: Strip(banks: 2)
     )
 
+    /// Decision 1301: JR Central's Torikai Rolling Stock Depot (鳥飼車両基地,
+    /// OSM `landuse=railway` way 85807345, centre 34.778211, 135.573805,
+    /// bounds 34.770600..34.785823, 135.564407..135.583202; ODbL 1.0),
+    /// north-west of the Tokaido Shinkansen (`tokaidoshinkansen:TK`) in Settsu
+    /// between Shin-Osaka and Kyoto, along the dry embankment gap between
+    /// viaduct ways 665118963 and 665119177 (clear of Kanzaki, Ai and Yodo
+    /// rivers and > 2 km from all conventional railways). Its 1,435 mm yard
+    /// tracks (ways 665119051, 665118989, 665119093, 665118928, 665118996,
+    /// 665119001, 665119017, 665119003, 665118931, 665118933) run NE parallel
+    /// to the main line; its 8 sixteen-car sidings (400 m each) stable the
+    /// Tokaido Shinkansen's Shin-Osaka (3) and Kyoto (2) overnight sets plus
+    /// spare berths for Shin-Osaka through-service sets.
+    static let torikai = RealLineDepotSite(
+        line: "tokaidoshinkansen:TK", english: "Torikai Depot", chinese: "鳥飼車輛基地",
+        junction: (34.773800, 135.569180),
+        yard: ((34.776297, 135.570794), (34.781961, 135.577818)),
+        sidings: 8, beyond: nil, compact: false, stablesFor: "新大阪", sidingCars: 16
+    )
+
+    /// Decision 1301: JR Central's Osaka Inspection & Maintenance Depot
+    /// Shin-Osaka Branch / Hakata-side 4 pull-back sidings (大阪仕業検査車両所
+    /// 新大阪支所／博多方引上線, OSM 1,435 mm `service=yard` ways 1021548579–
+    /// 1021548582, 428–459 m; ODbL 1.0), west of Shin-Osaka along the Sanyo
+    /// Shinkansen (`sanyoshinkansen:SYK`). Placed on the dry north-west side
+    /// of the line ~1.06 km SW of Shin-Osaka, clear of Shin-Osaka's platforms
+    /// and ramps, Osaka Metro Midosuji Line, Hankyu Kyoto Main Line, JR Kyoto
+    /// Line, and strictly separated from JR West's 1,067 mm Miyahara Depot
+    /// (way 111469783) on the south side. Its 4 sixteen-car sidings stable
+    /// the Sanyo Shinkansen's Shin-Osaka overnight sets (2) with 2 spares.
+    static let shinOsakaSidings = RealLineDepotSite(
+        line: "sanyoshinkansen:SYK", english: "Shin-Osaka Sidings", chinese: "新大阪引上線",
+        junction: (34.728692, 135.484708),
+        yard: ((34.731337, 135.484200), (34.728995, 135.477335)),
+        sidings: 4, beyond: nil, compact: false, stablesFor: "新大阪", sidingCars: 16
+    )
+
     /// The real depots line `line` is bought with (decision 535: the
     /// Wenhu Line has one past each end; its continuation, the Ankeng LRT
     /// one past Shuangcheng; decision 556, the Taoyuan Airport MRT two
@@ -722,7 +758,7 @@ struct RealLineDepotSite: Sendable {
         [
             sanxia, danhai, muzha, neihu, ankeng, luzhu, qingpu, klrt,
             wongChukHang, siuHoWan, hashimoto, tomiai, sendai, hakataGeneral, kumamotoBefore1082, tomiaiBefore1082, oe, kamiKumamoto, urakami, hotarujaya,
-            kagoshimaKotsukyoku, taniyama, kikugaoka, morinomiya,
+            kagoshimaKotsukyoku, taniyama, kikugaoka, morinomiya, torikai, shinOsakaSidings,
             thsrNangang, thsrWuri, thsrZuoying,
             yilanBadu, yilanDepot, yilanSuaoxin,
         ].filter { $0.line == line }
@@ -731,8 +767,11 @@ struct RealLineDepotSite: Sendable {
     /// Decision 556: whether its sidings fan out away from the line, not
     /// toward its junction: the Taoyuan Airport MRT's yards run almost
     /// alongside it, and fanned toward the junction the Qingpu yard's
-    /// crossed the line's own track.
-    var fansAwayFromLine: Bool { line == "tymc:A" }
+    /// crossed the line's own track. Decision 1301: Kansai's Shinkansen
+    /// yards (`torikai` and `shinOsakaSidings`) also run parallel north-west
+    /// of their main lines and fan away from the main line (keeping clear of
+    /// the main line and of 1,067 mm Miyahara Depot to the south).
+    var fansAwayFromLine: Bool { line == "tymc:A" || line == "tokaidoshinkansen:TK" || line == "sanyoshinkansen:SYK" }
 
     /// Decision 829: whether its wye may leave the line's first track,
     /// where its yard lies on that side of the line; the depots of before

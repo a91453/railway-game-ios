@@ -1001,8 +1001,12 @@ struct WorldPath: Sendable {
     /// Decision 1279: with `endBase`, rejoining there rather than at
     /// `base` (a loop leaving a track beside the path and rejoining the
     /// path itself), `offset` still from `base`.
+    /// Decision 1301: with `startBase`, the mirror for a double-throat end at
+    /// the line's far end (leaving the path itself and rejoining the track
+    /// beside it).
     func offset(
-        from start: Double, to end: Double, by offset: Double, ramp: Double, from base: Double = 0, open: Int = 0, endBase: Double? = nil
+        from start: Double, to end: Double, by offset: Double, ramp: Double, from base: Double = 0, open: Int = 0,
+        endBase: Double? = nil, startBase: Double? = nil
     ) -> WorldPath {
         let count = max(8, Int(((end - start) / (10 * Double(WorldCoordinate.unitsPerMetre))).rounded()))
         var points: [WorldVector] = []
@@ -1011,7 +1015,9 @@ struct WorldPath: Sendable {
             let edge = open > 0 ? distance - start : open < 0 ? end - distance : min(distance - start, end - distance)
             let t = min(1, max(0, edge / ramp))
             let smooth = t * t * (3 - 2 * t)
-            let from = endBase.map { open == 0 && end - distance < distance - start ? $0 : base } ?? base
+            let from = endBase.map { open == 0 && end - distance < distance - start ? $0 : base }
+                ?? startBase.map { open == 0 && distance - start < end - distance ? $0 : base }
+                ?? base
             points.append(point(at: distance) + tangent(at: distance).normal * (from + (base + offset - from) * smooth))
         }
         return WorldPath(points)

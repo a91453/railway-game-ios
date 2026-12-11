@@ -191,10 +191,15 @@ public struct RealBranchLine: Hashable, Sendable {
     /// acceleration, braking and coast so ``TrainPerformance/isHighSpeed`` stays
     /// `true`.
     static func highSpeedPerformance(system: String) -> TrainPerformance {
-        guard system == "kyushushinkansen" else { return .highSpeed }
+        let topSpeed: Int64
+        switch system {
+        case "kyushushinkansen": topSpeed = 260
+        case "tokaidoshinkansen": topSpeed = 285
+        default: return .highSpeed
+        }
         let base = TrainPerformance.highSpeed
         return TrainPerformance(
-            acceleration: base.acceleration, braking: base.braking, topSpeed: 260,
+            acceleration: base.acceleration, braking: base.braking, topSpeed: topSpeed,
             alternativeAcceleration: base.alternativeAcceleration,
             alternativeBraking: base.alternativeBraking,
             coast: base.coast
@@ -250,6 +255,7 @@ public struct RealBranchLine: Hashable, Sendable {
     /// (``othersTurnBackAt``).
     var turnsBackBetween: Bool {
         isTaoyuanAirport || isTaiwanHighSpeedRail || isYilanLine || (id == "kyushushinkansen:KS" && endsAt == nil)
+            || id == "tokaidoshinkansen:TK"
             || Self.streetTramStop(system: system) != nil || !othersTurnBackAt.isEmpty
     }
 
@@ -271,7 +277,13 @@ public struct RealBranchLine: Hashable, Sendable {
     /// the platform (``RealLineLayout/ends(of:at:)``).
     /// KS-OLD-SAVE-SOUTH: and Kumamoto to Shin-Minamata, sold on the old
     /// map (decision 1030).
-    var straightensItsLoops: Bool { id == "kyushushinkansen:KS" || id == Self.kyushuShinkansenToShinMinamata }
+    /// Decision 1301: and Kansai's Sanyo (`SYK`) and Tokaido (`TK`)
+    /// Shinkansen, whose 16-car (400 m) platforms also reach past their
+    /// loops' straight without the extra margin and tangent reach.
+    var straightensItsLoops: Bool {
+        id == "kyushushinkansen:KS" || id == Self.kyushuShinkansenToShinMinamata
+            || id == "sanyoshinkansen:SYK" || id == "tokaidoshinkansen:TK"
+    }
 
     /// THSR-SALE (decision 993): the Taiwan High Speed Rail's name in the
     /// data.
@@ -302,7 +314,13 @@ public struct RealBranchLine: Hashable, Sendable {
     /// next stop is taken whole, both stations' turnouts with it): a whole
     /// day under simple rules sent each of its sets only once the train
     /// coming the other way was in, 131 of 148 runs late and 8 not sent.
-    static let onSaleInBlockSectionsOnly: Set<String> = [taiwanHighSpeedRail, "sanyoshinkansen:SY"]
+    static let onSaleInBlockSectionsOnly: Set<String> = [
+        taiwanHighSpeedRail, "sanyoshinkansen:SY",
+        // Decision 1301: Kansai's Sanyo (32.6 km) and Tokaido (38.9 / 68.1 km)
+        // Shinkansen sections run 5–7.5 min headways over long inter-station
+        // stretches and require block sections (realistic rules).
+        "sanyoshinkansen:SYK", "tokaidoshinkansen:TK",
+    ]
 
     /// Decision 993: what the Taiwan High Speed Rail pays a month for its
     /// upkeep once bought, NT$10,000,000. It is sold with realistic rules
@@ -446,6 +464,30 @@ public struct RealBranchLine: Hashable, Sendable {
             return switch (name, end) {
             case ("小倉", true): [(island, 1, false), (-between, 1, false), (-(between + island), 2, false)]
             case ("小倉", false): [(island, 1, false), (-island, 1, true)]
+            default: nil
+            }
+        }
+        // Decision 1301: Shin-Osaka Shinkansen (three islands and six tracks,
+        // mirroring Hakata: south island tracks 20–21 for Sanyo, north four
+        // tracks 22–25 for Tokaido and through trains) and Kyoto Shinkansen
+        // (two islands and four tracks, 11–14番線, as Shin-Tosu).
+        if system == "sanyoshinkansen", network == "SYK" {
+            return switch (name, end) {
+            case ("新神戶", true): [(island, 1, false), (-between, 1, false), (-(between + island), 2, false)]
+            case ("新大阪", true): [
+                (island, 1, false), (-between, 1, false), (-(between + island), 2, false),
+                (-(2 * between + island), 3, false), (-(2 * (between + island)), 4, false),
+            ]
+            default: nil
+            }
+        }
+        if system == "tokaidoshinkansen", network == "TK" {
+            return switch (name, end) {
+            case ("新大阪", true): [
+                (island, 1, false), (-between, 1, false), (-(between + island), 2, false),
+                (-(2 * between + island), 3, false), (-(2 * (between + island)), 4, false),
+            ]
+            case ("京都", false): [(island, 1, false), (-island, 1, true)]
             default: nil
             }
         }
@@ -667,6 +709,12 @@ public struct RealBranchLine: Hashable, Sendable {
         // four as the end of the line sold on the old map.
         case "sanyoshinkansen:SY": ["小倉": 4, "新岩國": 5]
         case "sanyoshinkansen:SY to 小倉": ["小倉": 4]
+        // Decision 1301: Shin-Kobe's four (three for Sanyo's own turnarounds +
+        // one outer track reserved for Shin-Osaka–Kyoto through sets),
+        // Shin-Osaka's six shared Shinkansen platforms (three islands), and
+        // Kyoto's four (two islands, 11–14番線) plus Maibara's four.
+        case "sanyoshinkansen:SYK": ["新神戶": 4, "新大阪": 6]
+        case "tokaidoshinkansen:TK": ["新大阪": 6, "京都": 4, "米原": 4]
         // Decision 1272: the Kitakyushu Monorail's Kokura, its two beams
         // (島式 1 面 2 線), where the timetable would stand three at
         // once with the game's dwell.
@@ -734,6 +782,10 @@ public struct RealBranchLine: Hashable, Sendable {
         switch (system, network) {
         case ("ntdlrt", "VB"): "濱海沙崙"
         case ("sanyoshinkansen", "SY"): "博多"
+        // Decision 1301: Tokaido Shinkansen joins Sanyo Shinkansen's double-
+        // throat platforms at Shin-Osaka for Shin-Kobe–Shin-Osaka–Kyoto through
+        // running.
+        case ("tokaidoshinkansen", "TK"): "新大阪"
         case ("fksubway", "H"): "中洲川端"
         // Decision 1255 (KUMAMOTO-TRAM-THROUGH): Kumamoto's Line B, whose
         // real trams run from Kengunmachi over Line A's track and leave
@@ -769,7 +821,14 @@ public struct RealBranchLine: Hashable, Sendable {
     /// every end's: all six tracks on one ladder, the second track leaving
     /// the first past it. Every other end has its station on the first
     /// track alone and one track running on past it, as before.
-    var bothTracksRunOnPast: String? { system == "kyushushinkansen" && network == "KS" ? "博多" : nil }
+    var bothTracksRunOnPast: String? {
+        if system == "kyushushinkansen", network == "KS" { return "博多" }
+        // Decision 1301: Sanyo Shinkansen's east end at Shin-Osaka runs both
+        // tracks out toward Kyoto so Tokaido Shinkansen joins cleanly with a
+        // double-track throat (mirroring Hakata, decision 1279).
+        if system == "sanyoshinkansen", network == "SYK" { return "新大阪" }
+        return nil
+    }
 
     /// SANYO-HAKATA-SHARED (decision 1032): the lines on sale only once the
     /// line whose track they run onto (``leavesAt``, the line their
@@ -970,6 +1029,9 @@ public struct RealBranchLine: Hashable, Sendable {
         "kitakyushumonorail|KM": "北九州モノレール小倉線",
         // Decision 1300: the Osaka Loop Line.
         "jrwest|O": "大阪環状線",
+        // Decision 1301: Kansai's Sanyo and Tokaido Shinkansen.
+        "sanyoshinkansen|SYK": "山陽新幹線（新神戸〜新大阪）",
+        "tokaidoshinkansen|TK": "東海道新幹線",
     ]
 
     /// Decision 400: the runs of the light rail or metro `id`, from where
@@ -2066,6 +2128,16 @@ extension RealLineLaying {
                 // decision 1029 laid it, where that was bought before its
                 // platforms there held sixteen cars.
                 if joined.offer.problem == nil { return (joined.offer, joined.laid) }
+                // Decision 1301: a joining line that crosses another company's
+                // track further along its route (e.g. Tokaido Shinkansen over
+                // Hankyu Kyoto Main Line) retries with `clearingTrack: true`
+                // while staying joined at its double-throat end.
+                if joined.crossesTrack {
+                    for raising in [StationRaising.viaducts, .viaductsAndShared] {
+                        let clear = self.offer(for: line, raising: raising, depot: depot, clearingTrack: true, whereItStood: whereItStood, joining: true)
+                        if clear.offer.problem == nil { return (clear.offer, clear.laid) }
+                    }
+                }
             }
             let laid = self.offer(for: line, raising: .viaducts, depot: depot, whereItStood: whereItStood)
             guard laid.crossesTrack else { return (laid.offer, laid.laid) }
@@ -2572,18 +2644,39 @@ extension RealLineLaying {
         // loops need (``RealBranchLine/runsOnOnlyPastItsLoops``).
         // Decision 1279 (HAKATA-SHINKANSEN-DOUBLE-THROAT): an end past
         // which both its tracks run on (``RealBranchLine/bothTracksRunOnPast``),
-        // the line's first stop.
-        let throat = joined == nil && line.isDoubleTrack && runs.stops.first != nil && line.bothTracksRunOnPast == runs.stops.first
+        // either the line's first stop (Hakata) or its last stop (decision
+        // 1301: Shin-Osaka on `sanyoshinkansen:SYK` when `tokaidoshinkansen:TK`
+        // is not yet laid).
+        // Decision 1301: when `tokaidoshinkansen:TK` is bought before
+        // `sanyoshinkansen:SYK` (e.g. starting from Kyoto or reversed buy
+        // order), `SYK` ends at its Shin-Osaka platforms (`endsAtPlatforms`)
+        // so its east run-on never crosses `TK`'s curve 347 m east of
+        // Shin-Osaka.
+        let sanyoAfterTokaido = line.id == "sanyoshinkansen:SYK" && world.acquisition(of: "tokaidoshinkansen:TK") != nil
+        func endsAtPlatforms(_ name: String) -> Bool {
+            line.endsAtItsPlatforms(name) || (sanyoAfterTokaido && name == "新大阪")
+        }
+        let throatStop: Int? = {
+            guard joined == nil, line.isDoubleTrack, let target = line.bothTracksRunOnPast, !endsAtPlatforms(target) else { return nil }
+            if runs.stops.first == target { return 0 }
+            if runs.stops.last == target { return runs.stops.count - 1 }
+            return nil
+        }()
         func runOnLength(at stop: Int) -> Double {
-            let layout = longer[stop] ? layouts[stop] : line.stationLayout
+            // Decision 1301: a double-throat end (`throatStop == stop`) or
+            // Kansai's 16-car Shinkansen ends (`SYK`/`TK`, 400 m platforms
+            // with 4-level Shin-Osaka loops) use `layouts[stop]` so the run-on
+            // fits both the deepest loop and any throat crossover.
+            let layout = longer[stop] || throatStop == stop || line.id == "sanyoshinkansen:SYK" || line.id == "tokaidoshinkansen:TK"
+                ? layouts[stop] : line.stationLayout
             // Decision 1279: and on past the crossover there, which takes
             // the trains out from the second track's platforms over to the
             // first (``throatCrossovers``).
-            let crossover = throat && stop == 0 ? HighSpeedDemo.rampLength + 2 * RealWorldDemo.shortestEdge : 0
+            let crossover = throatStop == stop ? HighSpeedDemo.rampLength + 2 * RealWorldDemo.shortestEdge : 0
             let past = layout.reach(level: layout.endLevels) + 60 * RealLineAcquisition.metre + crossover
-            // Decision 1272: an end whose tracks stop at its platforms,
+            // Decision 1272 / 1301: an end whose tracks stop at its platforms,
             // only as far as their margin.
-            if line.endsAtItsPlatforms(runs.stops[stop]) { return halves[stop] + RealWorldDemo.platformMargin }
+            if endsAtPlatforms(runs.stops[stop]) { return halves[stop] + RealWorldDemo.platformMargin }
             return line.runsOnOnlyPastItsLoops ? past : max(RealLineAcquisition.runOn, past)
         }
         func runOn(from end: WorldVector, leaving way: WorldVector, at stop: Int) -> [WorldVector] {
@@ -2645,6 +2738,24 @@ extension RealLineLaying {
         }
         let laid = joined.map { joined in
             let start = WorldVector(joined.node.plan), lead = RealLineAcquisition.joinLead
+            // Decision 1301: when a line joining a double-throat end starts
+            // offset from its traced curve (Shin-Osaka's straight 833 m
+            // double-throat run-on ends 77 m SE of the Tokaido Shinkansen's
+            // curve north), blend smoothly onto the real alignment over a
+            // gentle Hermite curve instead of hooking back to `traced(lead)`.
+            let startOffset = (traced.point(at: 0) - start).length
+            if joined.stop == 0, startOffset > 20 * RealLineAcquisition.metre {
+                let p0 = start + joined.way * lead
+                let rejoin = min(traced.length - 60 * RealLineAcquisition.metre, max(lead * 4, startOffset * 14))
+                let target = traced.point(at: rejoin), endWay = traced.tangent(at: rejoin)
+                let handle = (target - p0).length / 3
+                let c1 = p0 + joined.way * handle, c2 = target - endWay * handle
+                let blend = (1...16).map { step -> WorldVector in
+                    let t = Double(step) / 16, u = 1 - t
+                    return p0 * (u * u * u) + c1 * (3 * u * u * t) + c2 * (3 * u * t * t) + target * (t * t * t)
+                }
+                return WorldPath([start, start + joined.way * (lead / 2), p0] + blend + zip(traced.points, traced.distances).filter { $0.1 > rejoin }.map(\.0) + end)
+            }
             let direct = WorldPath([start, start + joined.way * (lead / 2)] + zip(traced.points, traced.distances).filter { $0.1 > lead }.map(\.0) + end)
             // Decision 1255 (KUMAMOTO-TRAM-THROUGH): from its turnout on
             // the other line's near track, out to the side it leaves to
@@ -3145,16 +3256,16 @@ extension RealLineLaying {
             var sides: [(Double, Int, Bool)] = real ?? (overtakes
                 ? [(offset, 1, false), (-offset, 1, true)]
                 : between ? [(offset, 1, false)] : endSides(index, name: name, loops: loops))
-            // Decision 1279: at an end both tracks run on past, the loop a
-            // track's spacing to the left is the track beside the first
+            // Decision 1279 / 1301: at an end both tracks run on past, the loop
+            // a track's spacing to the left is the track beside the first
             // there (``throatTrack``), rejoining the first where the loop
             // did past the station; the loops beyond it leave that track
             // on the run-on's side and rejoin the first on the other.
-            if throat, index == 0, let second = sides.prefix(loops).firstIndex(where: { abs($0.0 + HighSpeedDemo.trackOffset) < RealLineAcquisition.metre }) {
+            if throatStop == index, let second = sides.prefix(loops).firstIndex(where: { abs($0.0 + HighSpeedDemo.trackOffset) < RealLineAcquisition.metre }) {
                 let level = sides[second].1
-                throatJoin = (at + layout.reach(level: level), layout.ramp(level: level))
+                throatJoin = (index == 0 ? at + layout.reach(level: level) : at - layout.reach(level: level), layout.ramp(level: level))
                 sides.remove(at: second)
-                // Its offset then from that track (``WorldPath/offset(from:to:by:ramp:from:open:endBase:)``).
+                // Its offset then from that track (``WorldPath/offset(from:to:by:ramp:from:open:endBase:startBase:)``).
                 sides = sides.map { $0.0 < 0 ? ($0.0 + HighSpeedDemo.trackOffset, $0.1, true) : $0 }
                 loops -= 1
             }
@@ -3164,9 +3275,9 @@ extension RealLineLaying {
             let span: ClosedRange<Double>
             if loops > 0 {
                 let deepest = sides.prefix(loops).map(\.1).max() ?? 1
-                // Decision 1272: at an end whose tracks stop at its
+                // Decision 1272 / 1301: at an end whose tracks stop at its
                 // platforms, its loops stop where the line does.
-                let open = !line.endsAtItsPlatforms(name) ? 0 : index == 0 ? -1 : index == runs.stops.count - 1 ? 1 : 0
+                let open = !endsAtPlatforms(name) ? 0 : index == 0 ? -1 : index == runs.stops.count - 1 ? 1 : 0
                 let low = open < 0 ? 0.0 : -Double.infinity, high = open > 0 ? path.length : .infinity
                 span = max(low, at - layout.reach(level: deepest))...min(high, at + layout.reach(level: deepest))
                 for (side, level, onSecond) in sides.prefix(loops) {
@@ -3246,7 +3357,11 @@ extension RealLineLaying {
             // (the Blue Coast Line's at Binhai Shalun, at the Green
             // Mountain Line's 5 m over falling ground). Not one stood up
             // to clear them (decision 809), nor one in its real tunnel.
-            if stood == nil, storey == nil, following?.contains(index) ?? true, !stoodUp, !sunk, let station,
+            // Decision 1301: a station explicitly declared on the ground
+            // (Kyoto JR Kyoto Line beside the Tokaido Shinkansen's viaduct)
+            // stays on the ground even when bought after the elevated line.
+            if stood == nil, storey == nil, following?.contains(index) ?? true, !stoodUp, !sunk,
+               RealTrackLevel.declared(line: line.id, station: name)?.level != .ground, let station,
                let there = sharedPlatformHeight(of: station, onViaduct: true),
                raised || sharedPlatformHeight(of: station) == nil {
                 level = TrackRise.Level(span, at: there)
@@ -3280,6 +3395,21 @@ extension RealLineLaying {
             }
             if stood != nil { landmarkLevels[levels.count] = regular }
             levels.append(level)
+        }
+        // Decision 1301: Tokaido Shinkansen crosses Hankyu Kyoto Main Line's
+        // Kami-Shinjo viaduct (~8.8–11.3 m depending on ground & buy order)
+        // 3.35 km NE of Shin-Osaka; hold TK's viaduct at least 21 m over the
+        // crossing (firm lower bound, open upward to `TrackRise.highest`) so
+        // every buy order clears by >= 8 m on real and flat ground while still
+        // allowing `clearingTrack` to lift higher if needed.
+        if line.id == "tokaidoshinkansen:TK" {
+            let crossing = WorldVector(frame.worldPosition(latitude: 34.74688, longitude: 135.53262))
+            let there = path.nearest(crossing).along
+            let reach = max(0, there - 120 * RealLineAcquisition.metre)...min(path.length, there + 120 * RealLineAcquisition.metre)
+            let groundHere = pointGround(crossing)
+            var kamiShinjo = TrackRise.Level(reach, from: groundHere + 21 * RealLineAcquisition.metre, to: groundHere + TrackRise.highest)
+            kamiShinjo.firm = true
+            levels.append(kamiShinjo)
         }
         // A double track's second track, for the trains toward the
         // terminal, on their left (Taiwan's trains keep left, and the
@@ -3417,31 +3547,34 @@ extension RealLineLaying {
                 }
             }
         }
-        // Decision 1279 (HAKATA-SHINKANSEN-DOUBLE-THROAT): at an end both
-        // tracks run on past, the track beside the first there
-        // (``throatTrack``), joining it past the station's other side where
-        // the loop it stands for did (``throatJoin``), and a crossover on
-        // the run-on from the first track nearer the end to that track
-        // further from it: the trains out from its platforms cross over to
-        // the first track, the way the trains keep to (decision 202), and
-        // those in on it pass the crossover trailing.
-        var throatTrack: (joins: Double, ramp: Double, crossover: (low: Double, high: Double))?
-        if throat, let first = spans.first, let throatJoin {
-            let north = first.lowerBound - 2 * gap
-            let crossover = (low: north - ramp, high: north)
+        // Decision 1279 (HAKATA-SHINKANSEN-DOUBLE-THROAT) & decision 1301:
+        // at an end both tracks run on past (`throatStop` == 0 or last), the
+        // track beside the first there (``throatTrack``), joining it past the
+        // station's other side where the loop it stands for did
+        // (``throatJoin``), and a crossover on the run-on between the first
+        // track and that track.
+        var throatTrack: (stop: Int, joins: Double, ramp: Double, crossover: (low: Double, high: Double))?
+        if let throatStop, spans.indices.contains(throatStop), let throatJoin {
+            let endSpan = spans[throatStop]
+            let crossover: (low: Double, high: Double) = throatStop == 0
+                ? (low: endSpan.lowerBound - 2 * gap - ramp, high: endSpan.lowerBound - 2 * gap)
+                : (low: endSpan.upperBound + 2 * gap, high: endSpan.upperBound + 2 * gap + ramp)
             let reach = (crossover.low - gap)...(crossover.high + gap)
-            guard crossover.low > gap, !spans.contains(where: { $0.overlaps(reach) }), !taken.contains(where: { $0.overlaps(reach) }) else {
+            guard crossover.low > gap, crossover.high < path.length - gap,
+                  !spans.contains(where: { $0.overlaps(reach) }), !taken.contains(where: { $0.overlaps(reach) }) else {
                 return refused("A crossover does not fit here.", "這裡放不下渡線。")
             }
-            forced += [crossover.low, crossover.high, throatJoin.at - throatJoin.ramp, throatJoin.at]
+            let rampBoundary = throatStop == 0 ? throatJoin.at - throatJoin.ramp : throatJoin.at + throatJoin.ramp
+            forced += [crossover.low, crossover.high, rampBoundary, throatJoin.at]
             // A node at each end of its platforms, as the loops beside
             // have: with the rejoin's nodes the first track's edge there
             // otherwise ran on past the platforms, and its cubic bowed
             // 0.7 m off the loops' line (KYUSHU-LOOPS-STRAIGHT).
-            if let zone = zones.first {
+            if zones.indices.contains(throatStop) {
+                let zone = zones[throatStop]
                 forced += [zone.lowerBound - RealWorldDemo.platformMargin, zone.upperBound + RealWorldDemo.platformMargin]
             }
-            throatTrack = (throatJoin.at, throatJoin.ramp, crossover)
+            throatTrack = (throatStop, throatJoin.at, throatJoin.ramp, crossover)
             taken.append(reach)
         }
         // Decision 1045: at each of its grades in turn, planned above the
@@ -3478,10 +3611,11 @@ extension RealLineLaying {
         // ground, did not fit).
         let loopFootprints: [(minX: Double, maxX: Double, minY: Double, maxY: Double, reach: Double, points: [WorldVector])] = loopSpans.map { loop in
             let base = loop.onSecond ? -HighSpeedDemo.trackOffset : 0
-            // Decision 1279: one leaving the track beside the first at an
-            // end both tracks run on past rejoins the first.
-            let endBase: Double? = throat && loop.stop == 0 && loop.onSecond ? 0 : nil
-            let points = path.offset(from: loop.a, to: loop.b, by: loop.offset, ramp: loop.ramp, from: base, open: loop.open, endBase: endBase).points
+            // Decision 1279 / 1301: one leaving the track beside the first at
+            // an end both tracks run on past rejoins the first.
+            let endBase: Double? = throatStop == 0 && loop.stop == 0 && loop.onSecond ? 0 : nil
+            let startBase: Double? = throatStop != nil && throatStop != 0 && loop.stop == throatStop && loop.onSecond ? 0 : nil
+            let points = path.offset(from: loop.a, to: loop.b, by: loop.offset, ramp: loop.ramp, from: base, open: loop.open, endBase: endBase, startBase: startBase).points
             let reach = abs(base) + abs(loop.offset) + 8 * RealLineAcquisition.metre
             let xs = points.map(\.x), ys = points.map(\.y)
             return ((xs.min() ?? 0) - reach, (xs.max() ?? 0) + reach, (ys.min() ?? 0) - reach, (ys.max() ?? 0) + reach, reach, points)
@@ -3551,7 +3685,8 @@ extension RealLineLaying {
             // Line's viaduct 8 m under the Shinkansen's at Shin-Osaka.
             let margin = RealLineLaying.crossingMargin
             crossings.removeAll { crossing in
-                storeyLevels.contains { $0.range.contains(crossing.range.lowerBound) && $0.height >= crossing.low - margin && $0.height <= crossing.high + margin }
+                (joined != nil && crossing.range.lowerBound <= RealLineAcquisition.joinLead)
+                    || storeyLevels.contains { $0.range.contains(crossing.range.lowerBound) && $0.height >= crossing.low - margin && $0.height <= crossing.high + margin }
             }
             guard !crossings.isEmpty,
                   let clear = laidRise(levels: levels + crossings) else {
@@ -3647,48 +3782,70 @@ extension RealLineLaying {
         // tracks run on past, the track beside the first where the second
         // runs, from the far end of its run-on (a second end there, for the
         // line that joins it) through the station, with a platform there,
-        // joining the first over a ramp past the station's other side
-        // (``throatTrack``); the loops on its side leave and rejoin it.
+        // Decision 1279 / 1301: the track beside the first at `throatStop`
+        // (start end 0 or far end), joining the first over a ramp past the
+        // station's other side (``throatTrack``); the loops on its side leave
+        // it on the run-on's side and rejoin the first on the other.
         var throatPiece: Int?
         var throatNodes: [Int] = []
         if let throatTrack {
-            guard let join = main.distances.firstIndex(where: { abs($0 - throatTrack.joins) < 1 }), join > 0 else {
+            guard let join = main.distances.firstIndex(where: { abs($0 - throatTrack.joins) < 1 }) else {
                 return refused("A station of the line has no room for its tracks here.", "這條線有一站放不下它要的股道。")
             }
-            throatNodes = Array(0...join)
-            let offsets = throatNodes.map { index -> Double in
-                let t = min(1, max(0, (throatTrack.joins - main.distances[index]) / throatTrack.ramp))
-                return -HighSpeedDemo.trackOffset * t * t * (3 - 2 * t)
+            if throatTrack.stop == 0 {
+                guard join > 0 else {
+                    return refused("A station of the line has no room for its tracks here.", "這條線有一站放不下它要的股道。")
+                }
+                throatNodes = Array(0...join)
+                let offsets = throatNodes.map { index -> Double in
+                    let t = min(1, max(0, (throatTrack.joins - main.distances[index]) / throatTrack.ramp))
+                    return -HighSpeedDemo.trackOffset * t * t * (3 - 2 * t)
+                }
+                plans.append((
+                    RealWorldDemo.TrackPlan(beside: main, at: throatNodes, offsets: offsets, following: true),
+                    nil, RealLineAcquisition.NodeAt(piece: 0, node: join), true
+                ))
+            } else {
+                guard join < main.nodes.count - 1 else {
+                    return refused("A station of the line has no room for its tracks here.", "這條線有一站放不下它要的股道。")
+                }
+                throatNodes = Array(join...(main.nodes.count - 1))
+                let offsets = throatNodes.map { index -> Double in
+                    let t = min(1, max(0, (main.distances[index] - throatTrack.joins) / throatTrack.ramp))
+                    return -HighSpeedDemo.trackOffset * t * t * (3 - 2 * t)
+                }
+                plans.append((
+                    RealWorldDemo.TrackPlan(beside: main, at: throatNodes, offsets: offsets, following: true),
+                    RealLineAcquisition.NodeAt(piece: 0, node: join), nil, true
+                ))
             }
-            plans.append((
-                RealWorldDemo.TrackPlan(beside: main, at: throatNodes, offsets: offsets, following: true),
-                nil, RealLineAcquisition.NodeAt(piece: 0, node: join), true
-            ))
             throatPiece = plans.count - 1
-            platformsAt.append((0, plans.count - 1, zones[0]))
+            platformsAt.append((throatTrack.stop, plans.count - 1, zones[throatTrack.stop]))
         }
         // Decision 950: the plans laid along their own path (the passing
         // loops), not along the line's.
         var offPath: Set<Int> = []
         for loop in loopSpans {
-            // Decision 1279: a loop on the track beside the first at an end
-            // both tracks run on past (``throatTrack``).
-            let onThroat = loop.stop == 0 && loop.onSecond && throatPiece != nil
+            // Decision 1279 / 1301: a loop on the track beside the first at an
+            // end both tracks run on past (``throatTrack``).
+            let onThroat = throatTrack != nil && loop.stop == throatTrack?.stop && loop.onSecond && throatPiece != nil
+            let throatAtStart = throatTrack?.stop == 0
             for offset in [loop.offset] {
                 // Decision 605: a loop beside the second track leaves and
                 // rejoins it, the second track's offset from the first.
                 let base = loop.onSecond ? -HighSpeedDemo.trackOffset : 0
-                // Decision 1279: rejoining the first track, past the station
-                // from the end both tracks run on past.
-                let endBase: Double? = onThroat ? 0 : nil
-                let loopPath = path.offset(from: loop.a, to: loop.b, by: offset, ramp: loop.ramp, from: base, open: loop.open, endBase: endBase)
+                // Decision 1279 / 1301: rejoining the first track, past the
+                // station from the end both tracks run on past.
+                let endBase: Double? = onThroat && throatAtStart ? 0 : nil
+                let startBase: Double? = onThroat && !throatAtStart ? 0 : nil
+                let loopPath = path.offset(from: loop.a, to: loop.b, by: offset, ramp: loop.ramp, from: base, open: loop.open, endBase: endBase, startBase: startBase)
                 func shifted(_ node: (point: PlanPoint, direction: WorldVector)?, at distance: Double, by base: Double) -> (point: PlanPoint, direction: WorldVector)? {
                     guard let node, base != 0 else { return node }
                     return ((WorldVector(node.point) + path.tangent(at: distance).normal * base).plan, node.direction)
                 }
                 // Decision 1272: an open loop joins the line at one end only.
                 func joined(at distance: Double, end: Bool) -> (node: (point: PlanPoint, direction: WorldVector), at: Int)? {
-                    let onFirst = end && endBase != nil
+                    let onFirst = (end && endBase != nil) || (!end && startBase != nil)
                     guard let node = shifted(main.node(at: distance), at: distance, by: onFirst ? 0 : base),
                           let index = main.distances.firstIndex(where: { abs($0 - distance) < 1 }),
                           let at = onFirst ? index : onThroat ? throatNodes.firstIndex(of: index) : loop.onSecond ? besideNodes.firstIndex(of: index) : index
@@ -3720,8 +3877,8 @@ extension RealLineLaying {
                         loopPath, forced: [0, loopPath.length], avoiding: [zone], close: [0...loopPath.length],
                         start: startJoin?.node, end: endJoin?.node, rise: loopRise, structure: .automatic
                     ),
-                    startJoin.map { RealLineAcquisition.NodeAt(piece: onThroat ? throatPiece ?? 0 : loop.onSecond ? 1 : 0, node: $0.at) },
-                    endJoin.map { RealLineAcquisition.NodeAt(piece: onThroat ? 0 : loop.onSecond ? 1 : 0, node: $0.at) }, true
+                    startJoin.map { RealLineAcquisition.NodeAt(piece: onThroat ? (throatAtStart ? throatPiece ?? 0 : 0) : loop.onSecond ? 1 : 0, node: $0.at) },
+                    endJoin.map { RealLineAcquisition.NodeAt(piece: onThroat ? (throatAtStart ? 0 : throatPiece ?? 0) : loop.onSecond ? 1 : 0, node: $0.at) }, true
                 ))
                 platformsAt.append((loop.stop, plans.count - 1, zone))
             }
@@ -3773,15 +3930,29 @@ extension RealLineLaying {
                 RealLineAcquisition.NodeAt(piece: 0, node: a), RealLineAcquisition.NodeAt(piece: 1, node: secondB), true
             ))
         }
-        // Decision 1279: the crossover on the run-on past an end both
-        // tracks run on past, from the first track to the track beside it.
+        // Decision 1279 / 1301: the crossover on the run-on past an end both
+        // tracks run on past: at stop 0 (Hakata) from `main(low)` to
+        // `throat(high)` so northbound trains from 13–16 cross to the left-hand
+        // outbound track; at the far end (Shin-Osaka) from `throat(low)` to
+        // `main(high)` so westbound arrivals from Kyoto on `main` cross onto
+        // `throat`'s platforms 22–25 while eastbound departures leave straight
+        // out on `throat`.
         if let throatTrack, let throatPiece {
-            guard let a = mainNode(throatTrack.crossover.low), let b = mainNode(throatTrack.crossover.high), let beside = throatNodes.firstIndex(of: b)
-            else { return refused("A crossover does not fit here.", "這裡放不下渡線。") }
-            plans.append((
-                RealWorldDemo.TrackPlan(beside: main, at: [a, b], offsets: [0, -HighSpeedDemo.trackOffset]),
-                RealLineAcquisition.NodeAt(piece: 0, node: a), RealLineAcquisition.NodeAt(piece: throatPiece, node: beside), true
-            ))
+            if throatTrack.stop == 0 {
+                guard let a = mainNode(throatTrack.crossover.low), let b = mainNode(throatTrack.crossover.high), let beside = throatNodes.firstIndex(of: b)
+                else { return refused("A crossover does not fit here.", "這裡放不下渡線。") }
+                plans.append((
+                    RealWorldDemo.TrackPlan(beside: main, at: [a, b], offsets: [0, -HighSpeedDemo.trackOffset]),
+                    RealLineAcquisition.NodeAt(piece: 0, node: a), RealLineAcquisition.NodeAt(piece: throatPiece, node: beside), true
+                ))
+            } else {
+                guard let a = mainNode(throatTrack.crossover.low), let b = mainNode(throatTrack.crossover.high), let beside = throatNodes.firstIndex(of: a)
+                else { return refused("A crossover does not fit here.", "這裡放不下渡線。") }
+                plans.append((
+                    RealWorldDemo.TrackPlan(beside: main, at: [a, b], offsets: [-HighSpeedDemo.trackOffset, 0]),
+                    RealLineAcquisition.NodeAt(piece: throatPiece, node: beside), RealLineAcquisition.NodeAt(piece: 0, node: b), true
+                ))
+            }
         }
         // Decision 602: the second leads, after the pieces others name by
         // their index.
@@ -4075,8 +4246,14 @@ extension RealLineLaying {
         // leaves at the first stop, where it joins the other line's track,
         // at that line's platforms its trains take there
         // (``RealLineLaying/platformsAtJoinedEnd(station:line:in:)``),
-        // facing toward its next stop.
-        if let joined, joined.stop == 0, let name = runs.stops.first, let overnight = joined.full.overnight[name], overnight > 0,
+        // facing toward its next stop. Decision 1301: when the joining line
+        // itself brings a depot stabling that first stop (Tokaido Shinkansen's
+        // Torikai Depot stabling Shin-Osaka), keep those platforms clear and
+        // stable the sets in that depot below instead.
+        let joinedFirstStabledInOwnDepot = joined?.stop == 0 && (runs.stops.first.map { name in
+            depotsLaid.indices.contains { depotStablesFor[$0] == name }
+        } ?? false)
+        if let joined, joined.stop == 0, !joinedFirstStabledInOwnDepot, let name = runs.stops.first, let overnight = joined.full.overnight[name], overnight > 0,
            let other = line.after.flatMap({ world.acquisition(of: $0)?.line }) {
             let taken = Set(world.trains.compactMap { train -> TrackEdgeID? in
                 if case .onEdge(let traversal, _)? = train.position { return traversal.edge }
@@ -4099,7 +4276,11 @@ extension RealLineLaying {
                 standingOnTrack[name, default: 0] += 1
             }
         }
-        let onOwnTrack = joined.map { joined in
+        let onOwnTrack: [String: Int]? = joined.map { joined in
+            // Decision 1301: Tokaido Shinkansen joining at Shin-Osaka with its
+            // own Torikai Depot stables Shin-Osaka and Kyoto sets directly in
+            // Torikai Depot and Maibara sets at Maibara.
+            if joinedFirstStabledInOwnDepot { return joined.full.overnight }
             // Decision 1255 (KUMAMOTO-TRAM-THROUGH): a depot past its far
             // end (Kumamoto's Line B, Kami-Kumamoto's) holds that end's
             // trains as well as its tracks, so they stand there, as the
@@ -4195,19 +4376,31 @@ extension RealLineLaying {
         // Decision 1066 (SHINKANSEN-THROUGH): when the Sanyo Shinkansen joins
         // the Kyushu Shinkansen at Hakata, also plan Mizuho and Sakura through
         // trains running Kumamoto–Hakata–Kokura.
+        // Decision 1301: when the Tokaido Shinkansen (`tokaidoshinkansen:TK`)
+        // joins the Sanyo Shinkansen (`sanyoshinkansen:SYK`) at Shin-Osaka,
+        // plan Nozomi/Hikari through trains running Shin-Kobe–Shin-Osaka–Kyoto
+        // using Torikai Depot's remaining spare sidings.
         let throughService: RealLineAcquisition.ThroughService? = {
-            // Decision 1120: Kokura found by name, the line's end on the old
-            // map and a station between on the line to Shin-Iwakuni.
-            guard line.network == "SY", line.system == "sanyoshinkansen", let joined, joined.stop == 0, let other = line.after,
-                  let kokura = runs.stops.firstIndex(of: "小倉") else { return nil }
-            // The through set stands past Kokura's first two tracks: the
-            // line's own overnight berths on the old map, its two main tracks
-            // on the line to Shin-Iwakuni, where none of its sets stands.
-            let kokuraUsed = max((onOwnTrack ?? runs.overnight)["小倉"] ?? 0, 2)
-            let kokuraTracks = platformsAt.filter { $0.stop == kokura }.map { (piece: $0.piece, zone: $0.zone) }
-            return ShinkansenThroughRuns.plan(
-                kyushuRealLine: other, kokuraPlatforms: kokuraTracks, kokuraUsedCount: kokuraUsed, language: language, in: world
-            )
+            guard let joined, joined.stop == 0, let other = line.after else { return nil }
+            if line.network == "SY", line.system == "sanyoshinkansen", let kokura = runs.stops.firstIndex(of: "小倉") {
+                // Decision 1120: Kokura found by name, the line's end on the old
+                // map and a station between on the line to Shin-Iwakuni.
+                // The through set stands past Kokura's first two tracks: the
+                // line's own overnight berths on the old map, its two main tracks
+                // on the line to Shin-Iwakuni, where none of its sets stands.
+                let kokuraUsed = max((onOwnTrack ?? runs.overnight)["小倉"] ?? 0, 2)
+                let kokuraTracks = platformsAt.filter { $0.stop == kokura }.map { (piece: $0.piece, zone: $0.zone) }
+                return ShinkansenThroughRuns.plan(
+                    kyushuRealLine: other, kokuraPlatforms: kokuraTracks, kokuraUsedCount: kokuraUsed, language: language, in: world
+                )
+            }
+            if line.network == "TK", line.system == "tokaidoshinkansen", runs.stops.firstIndex(of: "京都") == 1 {
+                let spareTorikai = depotRooms.first ?? []
+                return KansaiShinkansenThroughRuns.plan(
+                    sanyoRealLine: other, torikaiSpareBerths: spareTorikai, language: language, in: world
+                )
+            }
+            return nil
         }()
         func acquisition(buying tiles: [MapTile]) -> RealLineAcquisition {
             RealLineAcquisition(
@@ -4781,7 +4974,9 @@ extension RealLineLaying {
         }
         // Decision 1120: Kokura the line's first stop (its terminal) on
         // the old map, the second on the line to Shin-Iwakuni.
-        let kokura = acquisition.through.map { last - ($0.ownStops.first ?? 1) }
+        let kokura = acquisition.through?.realLine == ShinkansenThroughRuns.realLineID
+            ? acquisition.through.map { last - ($0.ownStops.first ?? 1) }
+            : nil
         if let kokura, kokura > 0, let kokuraAll = platformsOf[kokura], kokuraAll.count >= 4 {
             // Decision 1120: Kokura between, laid as Shin-Tosu: the first
             // track's platform (the trains toward Hakata), the second's
@@ -4851,6 +5046,34 @@ extension RealLineLaying {
             preferences += Self.passingLegs(of: runs, preferences: preferences)
             preferences = Self.standingAlternates(of: runs, preferences: preferences, platformsOf: ownPlatformsOf, stops: stations.count)
         }
+        // Decision 1301: Sanyo Shinkansen (`sanyoshinkansen:SYK`) at Shin-Kobe
+        // (4 tracks): keep Sanyo's own arrivals on platforms 0–2 so platform 3
+        // stays exclusively free for Shin-Kobe–Shin-Osaka–Kyoto through sets.
+        if acquisition.realLine == "sanyoshinkansen:SYK", let shinKobeAll = platformsOf[1], shinKobeAll.count >= 4 {
+            preferences = preferences.map { pref in
+                guard pref.from == 0, pref.to == 1 else { return pref }
+                let tracks = pref.tracks.last?.edge == shinKobeAll[0].edge ? pref.tracks : []
+                return LineRoutePreference(from: pref.from, to: pref.to, tracks: tracks, platform: shinKobeAll[0], alternates: [shinKobeAll[1], shinKobeAll[2]])
+            }
+        }
+        // Decision 1301: Tokaido Shinkansen at Kyoto (4-track station:
+        // [main0(west), main1(east), loopRight(west), loopLeft(east)]): let
+        // trains arriving from either side also use their direction's outer
+        // loop so Nozomi short turns and Hikari/Kodama to Maibara never queue.
+        if acquisition.realLine == "tokaidoshinkansen:TK", let kyotoAll = platformsOf[1], kyotoAll.count >= 4 {
+            preferences = preferences.map { pref in
+                guard pref.to == 1 else { return pref }
+                if pref.from == 0 {
+                    let tracks = pref.tracks.last?.edge == kyotoAll[0].edge ? pref.tracks : []
+                    return LineRoutePreference(from: pref.from, to: pref.to, tracks: tracks, platform: kyotoAll[0], alternates: [kyotoAll[2]])
+                }
+                if pref.from == 2 {
+                    let tracks = pref.tracks.last?.edge == kyotoAll[1].edge ? pref.tracks : []
+                    return LineRoutePreference(from: pref.from, to: pref.to, tracks: tracks, platform: kyotoAll[1], alternates: [kyotoAll[3]])
+                }
+                return pref
+            }
+        }
         try world.setLineRoutePreferences(line.id, to: preferences)
         if keepsRight { try world.setLineKeepsRight(line.id, to: true) }
         // SHARED-CORRIDOR-AEL-WIRING (decision 1281): joined to the track
@@ -4916,8 +5139,9 @@ extension RealLineLaying {
             try world.setTrainMovementRate(train, to: 512)
             try world.assignTrain(train, to: line.id)
         }
-        // Decision 1066 (SHINKANSEN-THROUGH): build the Mizuho/Sakura through
-        // service line across the Kyushu and Sanyo Shinkansen when planned.
+        // Decision 1066 (SHINKANSEN-THROUGH) & decision 1301: build the
+        // Shinkansen through service line (Mizuho/Sakura at Hakata, or
+        // Nozomi/Hikari at Shin-Osaka) when planned.
         var throughBuilt: (line: LineID, realLine: String)?
         if let through = acquisition.through, let joins = acquisition.joins {
             let throughStops = through.beforeJoin + through.ownStops.map { stations[$0] }
@@ -4926,19 +5150,31 @@ extension RealLineLaying {
             try world.setLineServiceWindow(throughLine.id, to: .allDay)
             try world.setLinePerformance(throughLine.id, to: .highSpeed)
             try world.setLineRuns(throughLine.id, to: through.runs)
-            let kokuraPlatforms = kokura.flatMap { platformsOf[$0] } ?? []
-            let throughRoutes = try ShinkansenThroughRuns.routePreferences(
-                of: throughStops, joins: joins, kokuraPlatforms: kokuraPlatforms, kokuraBetween: (kokura ?? 0) > 0,
-                runs: through.runs, in: world
-            )
-            // Decision 1126: the Kyushu Shinkansen's Mizuho and Sakura the
-            // through trains now run, taken off its own timetable.
-            if let taken = through.takesRuns, !taken.isEmpty, let kyushuLine = world.acquisition(of: joins.line)?.line {
-                try world.removeLineRuns(kyushuLine, at: taken)
+            let throughRoutes: [LineRoutePreference]
+            if through.realLine == KansaiShinkansenThroughRuns.realLineID {
+                let kyotoStopIndex = last - (through.ownStops.first ?? 1)
+                let kyotoPlatforms = platformsOf[kyotoStopIndex] ?? []
+                throughRoutes = try KansaiShinkansenThroughRuns.routePreferences(
+                    of: throughStops, joins: joins, kyotoPlatforms: kyotoPlatforms, in: world
+                )
+            } else {
+                let kokuraPlatforms = kokura.flatMap { platformsOf[$0] } ?? []
+                throughRoutes = try ShinkansenThroughRuns.routePreferences(
+                    of: throughStops, joins: joins, kokuraPlatforms: kokuraPlatforms, kokuraBetween: (kokura ?? 0) > 0,
+                    runs: through.runs, in: world
+                )
+            }
+            // Decision 1126 / 1301: the host line's runs that the through
+            // trains now run, taken off its own timetable.
+            if let taken = through.takesRuns, !taken.isEmpty, let hostLine = world.acquisition(of: joins.line)?.line {
+                try world.removeLineRuns(hostLine, at: taken)
             }
             try world.setLineRoutePreferences(throughLine.id, to: throughRoutes)
-            if let throughDepots = through.depots, !throughDepots.isEmpty {
-                try world.setLineDepots(throughLine.id, to: throughDepots)
+            let combinedDepots: [StationID] = through.realLine == KansaiShinkansenThroughRuns.realLineID
+                ? depots + (through.depots ?? [])
+                : (through.depots ?? [])
+            if !combinedDepots.isEmpty {
+                try world.setLineDepots(throughLine.id, to: combinedDepots)
             }
             let throughCount = through.trains.count
             try world.setLineTrainsInService(throughLine.id, to: TrainsInService(peak: throughCount, offPeak: throughCount, low: throughCount))
