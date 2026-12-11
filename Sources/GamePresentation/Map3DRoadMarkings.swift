@@ -1144,15 +1144,15 @@ extension Map3DScene.Builder {
                 addMark(mark, colour: Map3DPalette.road(.primary), layer: Float(Map3DSurface.crosswalk.rawValue),
                         u: (0, max(1, (mark.width / Map3DRoadMarkings.crosswalkPitch).rounded())), v: (0, 1))
             case .stopLine, .scooterBox:
-                addMark(mark, colour: Self.paint, layer: Map3DVertex.plain, u: (0, 1), v: (0, 1))
+                addMark(mark, colour: Self.paint, layer: Map3DVertex.roadMarking, u: (0, 1), v: (0, 1))
             case .kerb(let red):
-                addMark(mark, colour: red ? Self.kerbRed : Map3DPalette.centreLine, layer: Map3DVertex.plain, u: (0, 1), v: (0, 1))
+                addMark(mark, colour: red ? Self.kerbRed : Map3DPalette.centreLine, layer: Map3DVertex.roadMarking, u: (0, 1), v: (0, 1))
             case .walkway(let line):
-                addMark(mark, colour: line ? Self.paint : Self.walkwayGreen, layer: Map3DVertex.plain, u: (0, 1), v: (0, 1))
+                addMark(mark, colour: line ? Self.paint : Self.walkwayGreen, layer: Map3DVertex.roadMarking, u: (0, 1), v: (0, 1))
             case .giveWay:
                 // Decision 846's second later note: a triangle, its point
                 // back toward the traffic coming.
-                addMark(mark, colour: Self.paint, layer: Map3DVertex.plain, u: (0, 1), v: (0, 1), pointed: true)
+                addMark(mark, colour: Self.paint, layer: Map3DVertex.roadMarking, u: (0, 1), v: (0, 1), pointed: true)
             case .arrow(let left, let mirrored):
                 // Decision 732: mirrored, the layer read right to left.
                 let u = left ? (0.5, 1.0) : (0, 0.5)

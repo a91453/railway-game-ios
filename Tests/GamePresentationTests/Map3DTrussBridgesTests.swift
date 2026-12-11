@@ -114,7 +114,7 @@ final class Map3DTrussBridgesTests: XCTestCase {
             }
             guard let top else { continue }
             found += 1
-            XCTAssertEqual(top, 8.5 + Map3DArchBridgeDeck.roadOver - 0.32, accuracy: 0.1, "\(station) m along")
+            XCTAssertEqual(top, 8.5 + Map3DArchBridgeDeck.roadOver - Map3DScene.Builder.lift(of: .tertiary), accuracy: 0.1, "\(station) m along")
             XCTAssertTrue(builder.standsOnArchBridge(x: line.point(along: station).x, z: line.point(along: station).z))
         }
         XCTAssertGreaterThan(found, 30, "the base map's road over the bridge")

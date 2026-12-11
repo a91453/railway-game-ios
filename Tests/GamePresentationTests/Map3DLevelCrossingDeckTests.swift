@@ -14,7 +14,8 @@ final class Map3DLevelCrossingDeckTests: XCTestCase {
         XCTAssertEqual(Map3DLevelCrossing.deckHalf, 3.2)
         XCTAssertEqual(Map3DLevelCrossingDeck.referenceRamp, 5)
         XCTAssertEqual(Map3DLevelCrossingDeck.referenceRaise, 0.15)
-        XCTAssertEqual(Map3DLevelCrossingDeck.referenceLift, Map3DScene.Builder.lift(of: .tertiary))
+        XCTAssertEqual(Map3DLevelCrossingDeck.referenceLift, 0.32)
+        XCTAssertEqual(Map3DScene.Builder.lift(of: .tertiary), 0.27)
         XCTAssertEqual(Map3DPalette.crossingHatch, Map3DColor.rgb(0xCDA019))
         XCTAssertTrue(Map3DLook.functional.contains(Map3DPalette.crossingHatch), "the look keeps the hatching's yellow")
     }

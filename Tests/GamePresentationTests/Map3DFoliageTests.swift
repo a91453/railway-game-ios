@@ -477,7 +477,7 @@ final class Map3DFoliageTests: XCTestCase {
             "private var drawUniformScratch: [Float] = []",
             "let stillTrees = reduceMotion || UIAccessibility.isReduceMotionEnabled",
             "surfaceWeather.advance(to: start, rain: rain, gameSecond: signalClock?.second, paused: signalClock?.paused ?? framePacingPaused,",
-            "reduceMotion: stillTrees, drawnLooksDown: sunDrawn.map { Map3DShelter.looksDown($0) })",
+            "reduceMotion: stillTrees, drawnLooksDown: sunDrawn.map { Map3DShelter.looksDown($0) }, nightOverhead: nightOverhead)",
             "Map3DFoliage.updateTable(&foliageRows, wind: surfaceWeather.wind.shown * rain.wind, seconds: start,",
             "season: Map3DSeason(gameSecond: signalClock?.second ?? 0),",
             "region: signalClock?.region ?? .taiwan, snow: rain.snow)",

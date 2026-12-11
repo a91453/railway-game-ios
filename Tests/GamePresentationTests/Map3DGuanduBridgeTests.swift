@@ -56,8 +56,8 @@ final class Map3DGuanduBridgeTests: XCTestCase {
         var station: Float = -260
         while station <= 260 {
             let top = try XCTUnwrap(road(&builder, bridge, at: station), "a road bridge \(station) m along")
-            // The road's top is this plus its kind's lift (0.28–0.36 m).
-            XCTAssertEqual(top, 16 + Map3DArchBridgeDeck.roadOver - 0.32, accuracy: 0.1, "\(station) m along")
+            // The road's top is this plus its kind's lift.
+            XCTAssertEqual(top, 16 + Map3DArchBridgeDeck.roadOver - Map3DScene.Builder.lift(of: .tertiary), accuracy: 0.1, "\(station) m along")
             XCTAssertTrue(builder.standsOnArchBridge(x: bridge.point(along: station).x, z: bridge.point(along: station).z))
             station += 20
         }

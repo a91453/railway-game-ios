@@ -114,24 +114,26 @@ public struct Map3DSurfaceWeather: Sendable {
     }
 
     /// Whether the depth map should be the shelter's: rain or snow is
-    /// falling, or what it left still shows.
-    public static func wantsShelter(rain: Map3DRain, surface: Map3DWeather.Surface) -> Bool {
-        rain.amount > 0 || !surface.isDry
+    /// falling, what it left still shows, or (decision 1299) at night when
+    /// sun shadows are off and road light pools check overhead bridge clearance.
+    public static func wantsShelter(rain: Map3DRain, surface: Map3DWeather.Surface, nightOverhead: Bool = false) -> Bool {
+        rain.amount > 0 || !surface.isDry || nightOverhead
     }
 
     /// One frame on, at `time` seconds (any clock): under `rain`, the
     /// game's clock at `gameSecond` (`nil`: unknown), `paused` or not,
     /// with Reduce Motion (`reduceMotion`), the depth map holding
-    /// `drawnLooksDown` (``Map3DShelter/advance(wantsShelter:drawnLooksDown:elapsed:)``).
+    /// `drawnLooksDown` (``Map3DShelter/advance(wantsShelter:drawnLooksDown:elapsed:)``),
+    /// and `nightOverhead` (decision 1299: clear-night overhead bridge clearance).
     /// The first frame shows the day's weather as it is by now: wet
     /// through on a day of rain, not wetting from dry. Paused, the ground
     /// neither wets nor dries, and the wind comes to rest.
-    public mutating func advance(to time: Double, rain: Map3DRain, gameSecond: Int64?, paused: Bool, reduceMotion: Bool, drawnLooksDown: Bool?) {
+    public mutating func advance(to time: Double, rain: Map3DRain, gameSecond: Int64?, paused: Bool, reduceMotion: Bool, drawnLooksDown: Bool?, nightOverhead: Bool = false) {
         let goal = Map3DWeather.Surface.settled(under: rain)
         let still = paused || reduceMotion
         guard let last else {
             surface = goal
-            shelter = Map3DShelter(wantsShelter: Self.wantsShelter(rain: rain, surface: goal))
+            shelter = Map3DShelter(wantsShelter: Self.wantsShelter(rain: rain, surface: goal, nightOverhead: nightOverhead))
             wind = Map3DFoliage.Wind(still: still)
             self.last = (time, gameSecond)
             return
@@ -140,7 +142,7 @@ public struct Map3DSurfaceWeather: Sendable {
         var game = 0.0
         if let gameSecond, let was = last.gameSecond, gameSecond > was { game = Double(gameSecond - was) }
         if !paused { surface = surface.advanced(toward: goal, seconds: elapsed, gameSeconds: game) }
-        shelter.advance(wantsShelter: Self.wantsShelter(rain: rain, surface: surface), drawnLooksDown: drawnLooksDown, elapsed: elapsed)
+        shelter.advance(wantsShelter: Self.wantsShelter(rain: rain, surface: surface, nightOverhead: nightOverhead), drawnLooksDown: drawnLooksDown, elapsed: elapsed)
         wind.advance(still: still, elapsed: elapsed)
         self.last = (time, gameSecond)
     }
