@@ -135,9 +135,9 @@ final class KansaiShinOsakaTests: XCTestCase {
 
     // MARK: - The three lines on sale
 
-    /// The pack sells the three lines.
+    /// The pack sells the four lines (decision 1300 adds the Osaka Loop Line).
     func testTheThreeLinesAreOnSale() {
-        XCTAssertEqual(KansaiRailwaysTests.onSale, [Self.hankyu, Self.jr, Self.midosuji])
+        XCTAssertEqual(KansaiRailwaysTests.onSale, [Self.hankyu, Self.jr, "jrwest:O", Self.midosuji])
     }
 
     /// Bought in each of their six orders on the map's real ground: every

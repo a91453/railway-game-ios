@@ -776,7 +776,8 @@ LATER_GROUND: set[str] = set()
 # holds), in `kansai_lines.json`'s order. The others are in the pack and
 # held back, `extract_kansai_runs.HELD_BACK` and `LEFT_OUT` say why.
 # Decision 1273: the Midosuji Line with them.
-ON_SALE = ["jrwest:A", "osakametro:M", "hankyu:HK"]
+# Decision 1300: the Osaka Loop Line with its Morinomiya depot.
+ON_SALE = ["jrwest:A", "jrwest:O", "osakametro:M", "hankyu:HK"]
 
 
 def check_pack(pack=PACK, staged=STAGED):

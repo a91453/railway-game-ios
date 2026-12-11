@@ -279,6 +279,12 @@ final class SharedStationLayoutTests: XCTestCase {
         let interchanges = [
             ("新大阪", ["osakametro:M", "sanyoshinkansen:SYK", "tokaidoshinkansen:TK", "jrwest:A"]),
             ("京都", ["tokaidoshinkansen:TK", "jrwest:A"]),
+            // Decision 1300: JR Osaka Loop Line meets JR Kyoto/Kobe at Osaka
+            // (both elevated on viaduct, one height) and Osaka Metro Midosuji
+            // at Tennoji (Midosuji underground, Loop Line on the ground, 113 m
+            // apart, never stacked).
+            ("大阪", ["jrwest:A", "jrwest:O"]),
+            ("天王寺", ["osakametro:M", "jrwest:O"]),
         ]
         for order in [KansaiRailwaysTests.onSale, KansaiRailwaysTests.onSale.reversed()] {
             let session = try KansaiRailwaysTests.kansai()
@@ -287,7 +293,9 @@ final class SharedStationLayoutTests: XCTestCase {
             let laid = Self.platforms(of: world, laidBy: laidBy)
             XCTAssertEqual(Self.stacked(laid, in: world), [], "\(order)")
             let storeys = Set(order.compactMap { RealTrackLevel.declared(line: $0, station: "新大阪").map { "\($0.level) \($0.tier)" } })
-            XCTAssertEqual(Self.uneven(laid, in: world), storeys.count > 1 ? ["新大阪"] : [], "\(order)")
+            let multiLevel = (storeys.count > 1 ? ["新大阪"] : [])
+                + (order.firstIndex(of: "osakametro:M").flatMap { m in order.firstIndex(of: "jrwest:O").map { m < $0 } } == true ? ["天王寺"] : [])
+            XCTAssertEqual(Self.uneven(laid, in: world), multiLevel.sorted(), "\(order)")
             for (name, ids) in interchanges where ids.contains(where: order.contains) {
                 let stations = world.stations.filter { $0.name == name }
                 XCTAssertEqual(stations.count, 1, "\(order): one \(name)")

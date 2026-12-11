@@ -685,6 +685,30 @@ struct RealLineDepotSite: Sendable {
         sidings: 10, beyond: nil, compact: true
     )
 
+    /// Decision 1300: JR West's Suita General Rolling Stock Depot
+    /// Morinomiya Branch (吹田総合車両所森ノ宮支所, OSM `landuse=railway`
+    /// way 360576803), beside the Osaka Loop Line (`jrwest:O`) east of it
+    /// between Morinomiya and Osakajokoen (centre 34.685633, 135.534747;
+    /// bounds 34.681799..34.689467, 135.533951..135.535543; 32 stabling
+    /// tracks >= 140 m, e.g. ways 132622511, 132622510, 132679645,
+    /// 132679647, mean ends N 34.687802, 135.534843 to S 34.684142,
+    /// 135.534810, length 407.5 m; ODbL 1.0). The real north lead (ways
+    /// 132622501 / 132622502) leaves south of Kyobashi and crosses the
+    /// Second Neya River; the game's wye leaves on the dry flat ground
+    /// stretch between Osakajokoen and Morinomiya so the lead stays clear
+    /// of the river and both stations' platforms, laid as a two-bank strip
+    /// yard (``RealLineDepotLayout/Strip``) along the real depot east of
+    /// the ring, as ``klrt`` is (decision 621). Its 22 sidings hold the
+    /// 22 eight-car 323 series sets (LS01–LS22) that run the ring's day
+    /// and stand here overnight.
+    static let morinomiya = RealLineDepotSite(
+        line: "jrwest:O", english: "Morinomiya Depot", chinese: "森ノ宮支所",
+        junction: (34.686000, 135.534210),
+        yard: ((34.687802, 135.534843), (34.684142, 135.534810)),
+        sidings: 22, beyond: nil, compact: true,
+        strip: Strip(banks: 2)
+    )
+
     /// The real depots line `line` is bought with (decision 535: the
     /// Wenhu Line has one past each end; its continuation, the Ankeng LRT
     /// one past Shuangcheng; decision 556, the Taoyuan Airport MRT two
@@ -698,7 +722,7 @@ struct RealLineDepotSite: Sendable {
         [
             sanxia, danhai, muzha, neihu, ankeng, luzhu, qingpu, klrt,
             wongChukHang, siuHoWan, hashimoto, tomiai, sendai, hakataGeneral, kumamotoBefore1082, tomiaiBefore1082, oe, kamiKumamoto, urakami, hotarujaya,
-            kagoshimaKotsukyoku, taniyama, kikugaoka,
+            kagoshimaKotsukyoku, taniyama, kikugaoka, morinomiya,
             thsrNangang, thsrWuri, thsrZuoying,
             yilanBadu, yilanDepot, yilanSuaoxin,
         ].filter { $0.line == line }

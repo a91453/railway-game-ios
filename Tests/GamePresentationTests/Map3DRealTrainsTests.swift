@@ -114,6 +114,10 @@ final class Map3DRealTrainsTests: XCTestCase {
         XCTAssertEqual(Map3DRealTrains.formation(system: "hkmtr", id: "SIL", name: "SIL"), .init(key: Map3DMTRSouthIslandLine.key, cars: 3))
         // Decision 852: the Disneyland Resort line its own.
         XCTAssertEqual(Map3DRealTrains.formation(system: "hkmtr", id: "DRL", name: "DRL"), .init(key: Map3DMTRDisneylandLine.key, cars: 4))
+        // Decision 1294 & 1300: the Osaka Loop Line's 323 series, eight cars.
+        XCTAssertEqual(Map3DRealTrains.formation(system: "jrwest", id: "O", name: "大阪環狀線"), .init(key: Map3DJRWest323.key, cars: 8))
+        XCTAssertEqual(RealLineStock.setKey(ofRealLine: "jrwest:O"), Map3DJRWest323.key)
+        XCTAssertNotNil(Map3DModelPack.standard.models(forType: Map3DJRWest323.key))
         // Every MTR line the game sells is in the table, drawn by a set the game has.
         for line in RealBranchLine.overseasLines where line.system == "hkmtr" {
             XCTAssertNotNil(Map3DRealTrains.hongKongCars[line.network], line.network)

@@ -105,8 +105,10 @@ SERVICE = {
     # gap, so the day's stands all day.
     "jrwest:A": {"first": 5 * 3600, "last": 24 * 3600, "peak": 450, "offpeak": 450},
     # 16 an hour in the morning and 12 by day, counted at Osaka on the
-    # operator's station timetable (grade official).
-    "jrwest:O": {"first": 5 * 3600, "last": 24 * 3600, "peak": 225, "offpeak": 300},
+    # operator's station timetable (grade official). Decision 1300: laps
+    # start and end at Osakajokoen (inner) and Morinomiya (outer), either
+    # side of Morinomiya Depot's wye.
+    "jrwest:O": {"first": 5 * 3600, "last": 24 * 3600, "peak": 225, "offpeak": 300, "home": "大阪城公園"},
     # Every 4 min 30 s in the morning and 8 min by day (grade single), the
     # whole line's; the short workings between Shin-Osaka and Tennoji,
     # which halve it, are left for later.
@@ -135,9 +137,8 @@ HELD_BACK = {
 # Where the held lines' runs are written: beside this tool, not in the
 # pack, so the game sells none of them.
 HELD_RUNS = os.path.join(HERE, "held_runs.json")
-ORDER = ["sanyoshinkansen:SYK", "tokaidoshinkansen:TK", "jrwest:A", "osakametro:M", "hankyu:HK"]
-LEFT_OUT = {"jrwest:O": "a ring is bought with its depot beside it, and the Osaka Loop Line's (Morinomiya) has no "
-                        "site in the game yet"}
+ORDER = ["sanyoshinkansen:SYK", "tokaidoshinkansen:TK", "jrwest:A", "jrwest:O", "osakametro:M", "hankyu:HK"]
+LEFT_OUT = {}
 # The least tracks a station is laid with, for `extract_metro_runs.py`:
 # none asks for more than its timetable stands there (Kyoto's Shinkansen
 # station has four in reality and three here, `SERVICE`'s note).
@@ -291,16 +292,19 @@ def day_trips(line, service):
 
 
 def ring_trips(line, service):
-    """A ring's day: a lap each way from its first station at each of the
-    day's times, calling at every station and ending where it began."""
-    count = len(line["stations"])
+    """A ring's day: a lap each way from its home station (first station
+    by default) at each of the day's times, calling at every station and
+    ending where it began."""
+    stations = [s["name"] for s in line["stations"]]
+    count = len(stations)
+    start = stations.index(service["home"]) if "home" in service else 0
     hop = [seg["run"] + dwell for seg, dwell in zip(line["segs"], line["dwellSec"][1:] + line["dwellSec"][:1])]
     if len(hop) != count:
         sys.exit(f"{line['id']}: a ring of {count} stations has {len(hop)} runs between them")
     out = []
     for way in (1, -1):
         for at in leaves(service):
-            trip, index = [0, at], 0
+            trip, index = [start, at], start
             for _ in range(count):
                 at += hop[index if way == 1 else (index - 1) % count]
                 index = (index + way) % count
@@ -342,6 +346,8 @@ def runs(pack, lines=RUN_LINES, out=None):
     spec.loader.exec_module(tool)
     tool.LINES = [tuple(key.split(":")) + (None, None) for key in lines]
     tool.METROS = set(systems())
+    tool.RINGS = set(tool.RINGS) | {"jrwest:O"}
+    tool.RING_HOME = dict(tool.RING_HOME, **{key: svc["home"] for key, svc in SERVICE.items() if "home" in svc})
     # Decision 712 (Hong Kong's, kept by Fukuoka): a train standing
     # overnight at a station between the ends leaves before the morning's
     # first train the same way reaches it.
