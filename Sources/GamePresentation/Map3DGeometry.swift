@@ -83,6 +83,11 @@ public struct Map3DVertex: Hashable, Sendable {
     /// night does not dim it and it is lit a little more (``Map3DNight``).
     /// A slab track's bed, a platform's edge line.
     public static let nightLit: Float = -20
+    /// Decision 1299: plain-geometry road paint (centre lines, lane dashes,
+    /// stop lines, boxes, kerbs, walkways, give-way triangles): gets the
+    /// road-marking depth bias, distant anti-shimmer fade back into asphalt,
+    /// night street-light pools and wet/snow weathering.
+    public static let roadMarking: Float = -21
 
     /// Whether the vertex is lit from within at night.
     public var glows: Bool {
@@ -874,6 +879,12 @@ public struct Map3DMesh: Sendable {
 
     public mutating func makeWater(from start: Int) {
         for index in start..<vertices.count { vertices[index].layer = Map3DVertex.water }
+    }
+
+    /// Decision 1299: marks plain road paint vertices added since `start`
+    /// with ``Map3DVertex/roadMarking``.
+    public mutating func makeRoadMarking(from start: Int) {
+        for index in start..<vertices.count { vertices[index].layer = Map3DVertex.roadMarking }
     }
 
     /// Night light on the ground (a street light's pool): `colour` at

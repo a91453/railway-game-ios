@@ -1,0 +1,149 @@
+import Foundation
+import GameCore
+@testable import GamePresentation
+import XCTest
+
+/// Decision 1299: 3D road presentation (Phase A) — tightened road/marking
+/// physical lifts paired with Reversed-Z clip-space depth bias, distant
+/// anti-shimmer marking fade (0.15–0.45 m/px), and night road-pool bridge
+/// clearance occlusion (16–26 m) reusing `Map3DShelter`.
+final class Map3DRoadPresentationTests: XCTestCase {
+    private static let map3DDirectory = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent()
+        .deletingLastPathComponent()
+        .deletingLastPathComponent()
+        .appendingPathComponent("RailwayGameApp/Views/Map3D")
+
+    private func shader() throws -> String {
+        try String(contentsOf: Self.map3DDirectory.appendingPathComponent("Map3DShaders.metal"), encoding: .utf8)
+    }
+
+    private func metalView() throws -> String {
+        try String(contentsOf: Self.map3DDirectory.appendingPathComponent("Map3DMetalView.swift"), encoding: .utf8)
+    }
+
+    private func constant(_ name: String, in source: String) throws -> [Float] {
+        let pattern = try NSRegularExpression(pattern: "constant float[234]? \(name) = ([^;]+);")
+        let match = try XCTUnwrap(pattern.firstMatch(in: source, range: NSRange(source.startIndex..., in: source)), name)
+        let text = String(source[try XCTUnwrap(Range(match.range(at: 1), in: source))])
+        return text.split(whereSeparator: { "{}, ".contains($0) }).compactMap { Float($0) }
+    }
+
+    func testTightenedRoadAndMarkingLiftsKeepLayerOrdering() {
+        typealias B = Map3DScene.Builder
+        XCTAssertLessThan(B.lift(of: .water), B.sidewalkLift)
+        XCTAssertLessThan(B.sidewalkLift, B.lift(of: .service))
+        XCTAssertLessThan(B.lift(of: .service), B.lift(of: .primary))
+        XCTAssertLessThan(B.lift(of: .primary), B.lift(of: .motorway))
+        XCTAssertLessThan(B.lift(of: .motorway), B.centreLineLift)
+        XCTAssertLessThan(B.centreLineLift, Map3DShadow.lift)
+        // Markings sit at most 1.5 cm above minor roads and 1.0 cm above main roads.
+        XCTAssertLessThanOrEqual(B.centreLineLift - B.lift(of: .minor), 0.016)
+        XCTAssertLessThanOrEqual(B.centreLineLift - B.lift(of: .primary), 0.011)
+        XCTAssertLessThan(2 * Map3DRoadBed.tolerance, B.sidewalkLift - Map3DRoadBed.slack)
+    }
+
+    func testReversedZDepthBiasOrdersMarkingsAheadOfRoadsWithSafeCap() {
+        typealias R = Map3DRoadPresentation
+        for distance: Float in [15, 60, 200, 1_500] {
+            let roadPush = R.depthPushMetres(layer: Map3DVertex.road, eyeDistance: distance)
+            let markPush = R.depthPushMetres(layer: Map3DVertex.roadMarking, eyeDistance: distance)
+            let crosswalkPush = R.depthPushMetres(layer: Float(Map3DSurface.crosswalk.rawValue), eyeDistance: distance)
+            let arrowPush = R.depthPushMetres(layer: Float(Map3DSurface.laneArrows.rawValue), eyeDistance: distance)
+            let groundPush = R.depthPushMetres(layer: Map3DVertex.plain, eyeDistance: distance)
+            XCTAssertEqual(groundPush, 0)
+            XCTAssertGreaterThan(roadPush, 0)
+            XCTAssertGreaterThan(markPush, roadPush)
+            XCTAssertEqual(markPush, crosswalkPush)
+            XCTAssertEqual(markPush, arrowPush)
+            XCTAssertLessThanOrEqual(roadPush, R.roadDepthMaxMetres)
+            XCTAssertLessThanOrEqual(markPush, R.markingDepthMaxMetres)
+        }
+        // Close up, tyres and kerbs are never eaten.
+        XCTAssertLessThan(R.depthPushMetres(layer: Map3DVertex.roadMarking, eyeDistance: 10), 0.02)
+    }
+
+    func testMarkingFadeAndNightRoadPoolOverheadMath() {
+        typealias R = Map3DRoadPresentation
+        XCTAssertEqual(R.markingFade(pixelMetres: 0.10), 0)
+        XCTAssertEqual(R.markingFade(pixelMetres: 0.15), 0)
+        XCTAssertEqual(R.markingFade(pixelMetres: 0.30), 0.5, accuracy: 1e-6)
+        XCTAssertEqual(R.markingFade(pixelMetres: 0.45), 1)
+        XCTAssertEqual(R.markingFade(pixelMetres: 1.00), 1)
+
+        // Open street (within 1.5 m of top depth) stays fully lit.
+        XCTAssertEqual(R.roadPoolOverheadFactor(overheadMetres: 0.2, trusted: 1), 1)
+        XCTAssertEqual(R.roadPoolOverheadFactor(overheadMetres: 1.5, trusted: 1), 1)
+        // Low flyover / viaduct (7 m, 16 m) extinguishes road pools cleanly.
+        XCTAssertEqual(R.roadPoolOverheadFactor(overheadMetres: 7.0, trusted: 1), 0)
+        XCTAssertEqual(R.roadPoolOverheadFactor(overheadMetres: 16.0, trusted: 1), 0)
+        // Mid-height bridge (21 m) transitions smoothly; tall bridge (>= 26 m) stays lit.
+        XCTAssertEqual(R.roadPoolOverheadFactor(overheadMetres: 21.0, trusted: 1), 0.5, accuracy: 1e-6)
+        XCTAssertEqual(R.roadPoolOverheadFactor(overheadMetres: 26.0, trusted: 1), 1)
+        XCTAssertEqual(R.roadPoolOverheadFactor(overheadMetres: 40.0, trusted: 1), 1)
+        // Untrusted shelter map leaves street lights untouched.
+        XCTAssertEqual(R.roadPoolOverheadFactor(overheadMetres: 7.0, trusted: 0), 1)
+    }
+
+    func testClearNightLendsOverheadShelterWithoutWettingSurfaces() {
+        var weather = Map3DSurfaceWeather()
+        XCTAssertTrue(Map3DRoadPresentation.wantsNightOverhead(lights: 0.8, sunStrength: 0))
+        XCTAssertFalse(Map3DRoadPresentation.wantsNightOverhead(lights: 0.8, sunStrength: 0.2))
+        XCTAssertFalse(Map3DRoadPresentation.wantsNightOverhead(lights: 0, sunStrength: 0))
+
+        // First frame on a clear night: asks the depth map to look straight down while keeping dry surfaces.
+        weather.advance(to: 0, rain: .none, gameSecond: 0, paused: false, reduceMotion: false, drawnLooksDown: nil, nightOverhead: true)
+        XCTAssertTrue(weather.shelter.looksDown)
+        XCTAssertTrue(weather.surface.isDry)
+        weather.advance(to: 1, rain: .none, gameSecond: 1, paused: false, reduceMotion: false, drawnLooksDown: true, nightOverhead: true)
+        XCTAssertEqual(weather.shelter.shelterShare, 1)
+        XCTAssertEqual(weather.rows(mapDrawn: true)[0], 0, "still dry")
+        XCTAssertEqual(weather.rows(mapDrawn: true)[2], 1, "overhead shelter trusted")
+
+        // Dawn: sun returns, shelter hands back cleanly.
+        weather.advance(to: 2, rain: .none, gameSecond: 2, paused: false, reduceMotion: false, drawnLooksDown: true, nightOverhead: false)
+        XCTAssertFalse(weather.shelter.looksDown)
+        XCTAssertEqual(weather.shelter.shelterShare, 0)
+    }
+
+    func testPlainRoadPaintUsesRoadMarkingLayer() {
+        var mesh = Map3DMesh()
+        mesh.addFlat([Map3DPoint(0, 0, 0), Map3DPoint(1, 0, 0), Map3DPoint(0, 0, 1)], triangles: [0, 1, 2], color: Map3DScene.Builder.paint, paint: nil)
+        mesh.makeRoadMarking(from: 0)
+        XCTAssertTrue(mesh.vertices.allSatisfy { $0.layer == Map3DVertex.roadMarking })
+        Map3DLook.restyle(&mesh)
+        XCTAssertTrue(mesh.vertices.allSatisfy { $0.layer == Map3DVertex.roadMarking }, "Map3DLook preserves roadMarking layer")
+        XCTAssertEqual(Map3DPackedVertex(mesh.vertices[0]).layer, Int16(Map3DVertex.roadMarking))
+    }
+
+    func testShaderAndMetalViewMatchRoadPresentationConstants() throws {
+        typealias R = Map3DRoadPresentation
+        let source = try shader()
+        XCTAssertEqual(try constant("roadDepthBias", in: source), [R.roadDepthSlope, R.roadDepthMaxMetres])
+        XCTAssertEqual(try constant("markingDepthBias", in: source), [R.markingDepthSlope, R.markingDepthMaxMetres])
+        XCTAssertEqual(try constant("roadMarkFadeRange", in: source), [R.markingFadeStartMetresPerPixel, R.markingFadeEndMetresPerPixel])
+        XCTAssertEqual(try constant("roadPoolBridgeHeight", in: source), [R.roadPoolBridgeMinMetres, R.roadPoolBridgeFadeStartMetres, R.roadPoolBridgeFadeEndMetres])
+        XCTAssertEqual(try constant("shelterDepthSpan", in: source), [R.shelterDepthSpanMetres])
+
+        let expectedAsphalt = [
+            Float((R.fadeAsphalt >> 16) & 0xFF) / 255,
+            Float((R.fadeAsphalt >> 8) & 0xFF) / 255,
+            Float(R.fadeAsphalt & 0xFF) / 255,
+        ]
+        let heldAsphalt = try constant("roadMarkFadeAsphalt", in: source)
+        XCTAssertEqual(heldAsphalt.count, 3)
+        for (one, other) in zip(heldAsphalt, expectedAsphalt) {
+            XCTAssertEqual(one, other, accuracy: 1e-5)
+        }
+        XCTAssertEqual(Map3DPalette.road(.primary), Map3DColor.rgb(R.fadeAsphalt))
+
+        XCTAssertTrue(source.contains("out.position = map3dApplyRoadDepthBias(map3dClip(uniforms, in.position), in.texture.z);"))
+        XCTAssertTrue(source.contains("out.position = map3dApplyRoadDepthBias(map3dClip(uniforms, in.position), float(in.layer));"))
+        XCTAssertTrue(source.contains("float roadPixelMetres = max(length(dfdx(in.wrapped)), length(dfdy(in.wrapped)));"))
+        XCTAssertTrue(source.contains("map3dRoadPoolOverhead(in.world, uniforms, sunShadow, enableSunShadow)"))
+
+        let view = try metalView()
+        XCTAssertTrue(view.contains("let nightOverhead = Map3DRoadPresentation.wantsNightOverhead(lights: shown.lights, sunStrength: Map3DSunShadow.strength(shown))"))
+        XCTAssertTrue(view.contains("nightOverhead: nightOverhead"))
+    }
+}

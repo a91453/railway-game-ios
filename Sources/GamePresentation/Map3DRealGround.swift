@@ -63,18 +63,22 @@ extension Map3DScene.Builder {
     static let islandCover = Map3DBaseMap.Cover.grass
     static let islandLift: Float = 0.0175
 
+    /// Decision 1299: paired with Reversed-Z clip-space depth bias in
+    /// `Map3DShaders.metal`, carriageway and marking layers sit tightly above
+    /// `sidewalkLift` (0.5–2.0 cm instead of 2–12 cm), cutting the floating
+    /// gap while keeping strict layer ordering under `Map3DShadow.lift`.
     static func lift(of road: Map3DBaseMap.RoadKind) -> Float {
         switch road {
-        case .service, .minor: 0.28
-        case .tertiary, .secondary, .primary: 0.32
-        case .trunk, .motorway: 0.36
+        case .service, .minor: 0.265
+        case .tertiary, .secondary, .primary: 0.270
+        case .trunk, .motorway: 0.275
         }
     }
 
     /// Decision 241: the sidewalks under the roads, over every cover, and
-    /// the centre lines over every road.
+    /// the centre lines over every road (tightened by decision 1299).
     static let sidewalkLift: Float = 0.26
-    static let centreLineLift: Float = 0.38
+    static let centreLineLift: Float = 0.280
 
     /// The sidewalk each side of a road, in metres: the 3D city preview's
     /// (`Web/CityView/tools/pipeline/taiwan.mjs`, `SIDEWALK`); none on a
@@ -300,12 +304,12 @@ extension Map3DScene.Builder {
                 if road.oneway {
                     for dash in Map3DRoadMarkings.laneLines(along: piece, width: Double(road.kind.width(ramp: road.isRamp)), region: streets) {
                         addStrip(dash, bounds: road.bounds, width: Float(Map3DRoadMarkings.laneLineWidth), lift: Self.centreLineLift, color: Self.paint,
-                                 paint: nil, raised: true, onDeck: road.bridgeLevel > 0, taking: &lines)
+                                 paint: nil, roadMarking: true, raised: true, onDeck: road.bridgeLevel > 0, taking: &lines)
                     }
                     continue
                 }
                 addStrip(piece, bounds: road.bounds, width: 0.3, lift: Self.centreLineLift, color: centreLine, paint: nil,
-                         raised: true, onDeck: road.bridgeLevel > 0, taking: &lines)
+                         roadMarking: true, raised: true, onDeck: road.bridgeLevel > 0, taking: &lines)
             }
         }
         mark("centre lines")
@@ -722,7 +726,7 @@ extension Map3DScene.Builder {
     /// slight to join, it runs on a half width so it meets the next way,
     /// past its own ends at their height.
     mutating func addStrip(_ points: [Map3DBaseMap.Point], bounds: Map3DBaseMap.Bounds, width: Float, lift: Float, color: UInt32,
-                           paint: Map3DPaint?, water: Bool = false, raised: Bool = false, onDeck: Bool = false, roadCuts: Bool = true,
+                           paint: Map3DPaint?, water: Bool = false, roadMarking: Bool = false, raised: Bool = false, onDeck: Bool = false, roadCuts: Bool = true,
                            taking taken: inout Set<Map3DScene.ChunkKey>) {
         guard points.count >= 2 else { return }
         let half = Double(width) / 2
@@ -853,6 +857,7 @@ extension Map3DScene.Builder {
                     let start = $0.vertices.count
                     $0.addFlat(corners, triangles: triangles, color: color, paint: paint)
                     if water { $0.makeWater(from: start) }
+                    if roadMarking { $0.makeRoadMarking(from: start) }
                 }
                 take(from: a, to: b, half: half, into: &taken)
             }
@@ -860,7 +865,7 @@ extension Map3DScene.Builder {
         for vertex in joined.indices where joined[vertex] {
             guard let before = laid[vertex - 1], let after = laid[vertex] else { continue }
             addStripJoin(at: points[vertex], before: before.along, after: after.along, half: half, lift: lift, color: color,
-                         paint: paint, water: water, lifted: raised && nearRaisedRoad(from: points[vertex], to: points[vertex]),
+                         paint: paint, water: water, roadMarking: roadMarking, lifted: raised && nearRaisedRoad(from: points[vertex], to: points[vertex]),
                          onDeck: onDeck, bridges: bridged[vertex - 1] || bridged[vertex], roadCuts: roadCuts, bedded: raised && !state.roadBed.isEmpty)
         }
     }
@@ -904,7 +909,7 @@ extension Map3DScene.Builder {
     /// sharp enough to show it, else a bevel. Cut to the ground's
     /// triangles, at each segment's height over it at the joint.
     mutating func addStripJoin(at joint: Map3DBaseMap.Point, before: (x: Double, z: Double), after: (x: Double, z: Double),
-                               half: Double, lift: Float, color: UInt32, paint: Map3DPaint?, water: Bool, lifted: Bool,
+                               half: Double, lift: Float, color: UInt32, paint: Map3DPaint?, water: Bool, roadMarking: Bool = false, lifted: Bool,
                                onDeck: Bool, bridges: Bool, roadCuts: Bool, bedded: Bool = false) {
         typealias Point = Map3DBaseMap.Point
         // The bend's outside: the side whose edge the next segment leaves.
@@ -982,6 +987,7 @@ extension Map3DScene.Builder {
             let start = $0.vertices.count
             $0.addFlat(points, triangles: triangles, color: color, paint: paint)
             if water { $0.makeWater(from: start) }
+            if roadMarking { $0.makeRoadMarking(from: start) }
         }
     }
 

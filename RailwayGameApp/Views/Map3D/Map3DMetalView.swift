@@ -1993,8 +1993,9 @@ final class Map3DMetalView: MTKView {
         // melts, the depth map changes hands and the trees' sway eases, by
         // the frame's clock and the game's (still while it is paused).
         let stillTrees = reduceMotion || UIAccessibility.isReduceMotionEnabled
+        let nightOverhead = Map3DRoadPresentation.wantsNightOverhead(lights: shown.lights, sunStrength: Map3DSunShadow.strength(shown))
         surfaceWeather.advance(to: start, rain: rain, gameSecond: signalClock?.second, paused: signalClock?.paused ?? framePacingPaused,
-                               reduceMotion: stillTrees, drawnLooksDown: sunDrawn.map { Map3DShelter.looksDown($0) })
+                               reduceMotion: stillTrees, drawnLooksDown: sunDrawn.map { Map3DShelter.looksDown($0) }, nightOverhead: nightOverhead)
         Map3DFoliage.updateTable(&foliageRows, wind: surfaceWeather.wind.shown * rain.wind, seconds: start,
                                  season: Map3DSeason(gameSecond: signalClock?.second ?? 0),
                                  region: signalClock?.region ?? .taiwan, snow: rain.snow)

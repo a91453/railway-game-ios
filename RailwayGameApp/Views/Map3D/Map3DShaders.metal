@@ -167,9 +167,35 @@ static inline float2 map3dWrappedCell(float2 cell, float cellsARepeat) {
 // Opt-in native glass only. Existing trainGlass/steel retain their old pass.
 static bool map3dIsTransparentGlass(float layer) { return layer < -15.5 && layer > -17.5; }
 
+// Decision 1299: Reversed-Z clip-space depth bias for road carriageways and
+// markings (Map3DRoadPresentation): fractional eye-distance slope and hard cap
+// in world metres so tightened physical lifts never Z-fight yet stay far below
+// vehicle tyres and bridge decks.
+constant float2 roadDepthBias = {0.0005, 0.14};
+constant float2 markingDepthBias = {0.0012, 0.30};
+
+static inline float map3dRoadDepthPushMetres(float layer, float eyeDistance) {
+    float d = max(eyeDistance, 0.0);
+    if (layer < -20.5 && layer > -21.5) { return min(d * markingDepthBias.x, markingDepthBias.y); }
+    if (layer >= 0.0) {
+        uint surface = uint(layer + 0.5) % 64u;
+        if (surface == 22u || surface == 23u) { return min(d * markingDepthBias.x, markingDepthBias.y); }
+    }
+    if (layer < -10.5 && layer > -11.5) { return min(d * roadDepthBias.x, roadDepthBias.y); }
+    return 0.0;
+}
+
+static inline float4 map3dApplyRoadDepthBias(float4 clip, float layer) {
+    float push = map3dRoadDepthPushMetres(layer, clip.w);
+    if (push > 0.0 && clip.w > 0.0 && clip.z > 0.0) {
+        clip.z = min(clip.w, clip.z + clip.z * (push / max(clip.w, 1.0)));
+    }
+    return clip;
+}
+
 vertex Map3DVertexOut map3dVertex(Map3DVertexIn in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]]) {
     Map3DVertexOut out;
-    out.position = map3dClip(uniforms, in.position);
+    out.position = map3dApplyRoadDepthBias(map3dClip(uniforms, in.position), in.texture.z);
     out.color = half3(in.color.rgb);
     out.normal = in.normal;
     out.world = in.position;
@@ -184,7 +210,7 @@ vertex Map3DVertexOut map3dVertex(Map3DVertexIn in [[stage_in]], constant Map3DU
 vertex Map3DVertexOut map3dPackedVertex(Map3DPackedVertexIn in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]]) {
     float3 normal = map3dDecodeOctNormal(in.octNormal);
     Map3DVertexOut out;
-    out.position = map3dClip(uniforms, in.position);
+    out.position = map3dApplyRoadDepthBias(map3dClip(uniforms, in.position), float(in.layer));
     out.color = half3(in.color.rgb);
     out.normal = normal;
     out.world = in.position;
@@ -522,6 +548,26 @@ static inline float map3dOpenSky(float3 world, constant Map3DUniforms &uniforms,
     return mix(1.0, reached, trusted * (1.0 - smoothstep(0.85, 1.0, edge)));
 }
 
+// Decision 1299: dim night road street-light pools beneath low bridges and
+// viaducts (<= 16 m clearance), smoothly restoring open lighting by 26 m.
+constant float3 roadPoolBridgeHeight = {1.5, 16.0, 26.0};
+constant float shelterDepthSpan = 8000.0;
+
+static inline float map3dRoadPoolOverhead(float3 world, constant Map3DUniforms &uniforms, depth2d<float> shelter, bool enableSunShadow) {
+    float trusted = uniforms.surface.z;
+    if (!enableSunShadow || trusted <= 0.0) { return 1.0; }
+    float4 at = uniforms.sunMatrix * float4(world, 1.0);
+    float edge = max(abs(at.x), abs(at.y));
+    if (edge >= 1.0 || at.z <= 0.0 || at.z >= 1.0) { return 1.0; }
+    constexpr sampler s(coord::normalized, filter::nearest, address::clamp_to_edge);
+    float2 uv = float2(at.x * 0.5 + 0.5, 0.5 - at.y * 0.5);
+    float topDepth = shelter.sample(s, uv, level(0));
+    float overheadM = (at.z - topDepth) * shelterDepthSpan;
+    if (overheadM <= roadPoolBridgeHeight.x) { return 1.0; }
+    float open = smoothstep(roadPoolBridgeHeight.y, roadPoolBridgeHeight.z, overheadM);
+    return mix(1.0, open, trusted * (1.0 - smoothstep(0.85, 1.0, edge)));
+}
+
 // Decision 721: the night. As the city's lights come on (shade.y) the
 // model look's light falls to nightDim of itself, so the lit windows and
 // the street lights' pools are what shows; the ballast of a track bed and
@@ -662,6 +708,10 @@ constant float roadLamp = 0.5;
 // as exp(-d² / roadPool.z) of the metres from it.
 constant float3 roadPool = {0.08, 1.6, 28.0};
 constant float roadPoolCell = 24.0;
+// Decision 1299: blend narrow road markings back into road asphalt between
+// 0.15 and 0.45 m/px so distant crosswalks and centre lines do not shimmer.
+constant float2 roadMarkFadeRange = {0.15, 0.45};
+constant float3 roadMarkFadeAsphalt = {0.607843, 0.603922, 0.647059};
 // Decision 721: more rooms lit after dark, and brighter: the share of lit
 // windows times nightWindowsMore.x, their light times nightWindowsMore.y;
 // the landmarks' bays lit where their hash passes nightBays.
@@ -808,6 +858,9 @@ static inline Map3DWeathered map3dWeathered(half3 base, half4 mirrored, float la
     } else if (layer < -10.5 && layer > -11.5) {
         glossy = 1.0;
         held = snowHeld.z;
+    } else if (layer < -20.5 && layer > -21.5) {
+        glossy = 1.0;
+        held = snowHeld.z;
     } else if (layer < -19.5 && layer > -20.5) {
         glossy = 1.0;
         held = snowHeld.w;
@@ -865,13 +918,23 @@ static inline half4 map3dShadeCore(Map3DVertexOut in, constant Map3DUniforms &un
     if ((in.layer < -1.5 && in.layer > -2.5) || (in.layer < -14.5 && in.layer > -15.5)) {
         glow = base * 1.3 * lights;
     }
+    // Decision 1299: compute pixel footprint in uniform control flow before
+    // per-layer branches so road-marking anti-shimmer fade never evaluates
+    // derivatives under divergent branching.
+    float roadPixelMetres = max(length(dfdx(in.wrapped)), length(dfdy(in.wrapped)));
+    float roadMarkFade = smoothstep(roadMarkFadeRange.x, roadMarkFadeRange.y, roadPixelMetres);
     half3 streetLight = half3(0.0h);
     if (enableSurfaceArray) {
         float sky = dot(uniforms.ambientSky.rgb, float3(0.2126, 0.7152, 0.0722));
         float3 lampColour = mix(float3(1.0, 0.84, 0.60), amberPoolTint, uniforms.colourGrade.w * streetAmberMix);
         streetLight = half3(lampColour * roadLamp * lights * (1.0 - smoothstep(roadLampSky.x, roadLampSky.y, sky)));
         if (in.layer < -10.5 && in.layer > -11.5) {
-            glow += base * streetLight * map3dRoadPool(in.wrapped);
+            float overhead = lights > 0.0 ? map3dRoadPoolOverhead(in.world, uniforms, sunShadow, enableSunShadow) : 1.0;
+            glow += base * streetLight * (map3dRoadPool(in.wrapped) * overhead);
+        } else if (in.layer < -20.5 && in.layer > -21.5) {
+            base = mix(base, half3(roadMarkFadeAsphalt), half(roadMarkFade));
+            float overhead = lights > 0.0 ? map3dRoadPoolOverhead(in.world, uniforms, sunShadow, enableSunShadow) : 1.0;
+            glow += base * streetLight * (map3dRoadPool(in.wrapped) * overhead);
         }
     }
     // Decision 721: what the night leaves lit: a train, and the line's
@@ -1022,12 +1085,14 @@ static inline half4 map3dShadeCore(Map3DVertexOut in, constant Map3DUniforms &un
             // Decision 721: the ballast (Map3DSurface.ballast, layer 2).
             if (packed == 2u) { kept = 1.0; glow += base * trackLit * map3dNightFall(lights); }
             // The road's paint (crosswalk 22, laneArrows 23): its own white on
-            // the road's colour, lit by the street lights as the road is; the
-            // model look's faint detail left the paint grey and the marks
-            // darker than the road around them.
+            // the road's colour, lit by the street lights as the road is;
+            // decision 1299 fades markings smoothly back into the road colour
+            // at distance (0.15–0.45 m/px) and dims night pools under bridges.
             if (packed == 22u || packed == 23u) {
-                base = mix(texel.rgb, in.color, texel.a);
-                glow += base * streetLight * map3dRoadPool(in.wrapped);
+                half3 painted = mix(texel.rgb, in.color, texel.a);
+                base = mix(painted, in.color, half(roadMarkFade));
+                float overhead = lights > 0.0 ? map3dRoadPoolOverhead(in.world, uniforms, sunShadow, enableSunShadow) : 1.0;
+                glow += base * streetLight * (map3dRoadPool(in.wrapped) * overhead);
             }
             // A lit window: its glass (untinted and dark enough, or a shop's
             // whole front) where the hash of its bay, floor and face says so.
