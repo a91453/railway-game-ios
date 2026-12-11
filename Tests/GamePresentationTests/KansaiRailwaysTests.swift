@@ -151,11 +151,17 @@ final class KansaiRailwaysTests: XCTestCase {
             let km = try XCTUnwrap((stations.last?["d"] as? NSNumber)?.doubleValue)
             XCTAssertTrue(line.km.contains(km), "\(line.id): \(km) km")
         }
-        // The Osaka Loop Line is in the pack, with no runs to buy it by.
-        XCTAssertNil(railways.metroRuns["jrwest:O"])
+        // Decision 1300: the Osaka Loop Line is on sale as a 19-station ring
+        // with its Morinomiya Depot.
+        let loopRuns = try XCTUnwrap(railways.metroRuns["jrwest:O"])
+        XCTAssertTrue(loopRuns.ring)
+        XCTAssertEqual(loopRuns.stops.count, 19)
+        XCTAssertEqual(loopRuns.stops.first, "天王寺")
+        XCTAssertEqual(loopRuns.stops.last, "新今宮")
         XCTAssertEqual(railways.stops["jrwest|O"]?.count, 19)
         XCTAssertFalse(Self.onSale.isEmpty)
-        XCTAssertTrue(Set(Self.onSale).isSubset(of: Set(Self.lines.map { "\($0.system):\($0.id)" })), "\(Self.onSale)")
+        let known = Set(Self.lines.map { "\($0.system):\($0.id)" }).union(["jrwest:O"])
+        XCTAssertTrue(Set(Self.onSale).isSubset(of: known), "\(Self.onSale)")
     }
 
     /// Every station has its English and Japanese names beside its Chinese

@@ -14,8 +14,9 @@ import XCTest
 final class KansaiEveryLineTests: XCTestCase {
     /// Shin-Osaka's two lines first, the Midosuji Line before JR, as
     /// decision 1273 found the order that once refused the subway (its
-    /// grade under the Yodo River), then Hankyu.
-    static let first = ["osakametro:M", "jrwest:A", "hankyu:HK"]
+    /// grade under the Yodo River), then the Osaka Loop Line (decision
+    /// 1300) and Hankyu.
+    static let first = ["osakametro:M", "jrwest:A", "jrwest:O", "hankyu:HK"]
 
     func testEveryLineOnSaleIsBoughtOnTheRealGroundAndRunsADay() throws {
         try Self.buysEveryLineAndRuns(flat: false, minutes: 24 * 60)
@@ -25,14 +26,14 @@ final class KansaiEveryLineTests: XCTestCase {
     /// round Osaka starts it under the realistic rules, each with its line
     /// and trains, nothing left on sale, the ground as chosen; then
     /// `minutes` played minute by minute from midnight, failing for each
-    /// minute a train is in a deadlock. A whole day of the three lines'
-    /// 66 trains takes some five minutes on Linux (Debug tests, GameCore
+    /// minute a train is in a deadlock. A whole day of the four lines'
+    /// 88 trains takes several minutes on Linux (Debug tests, GameCore
     /// optimised), so the flat ground plays the morning only.
     static func buysEveryLineAndRuns(flat: Bool, minutes: Int, file: StaticString = #filePath, line: UInt = #line) throws {
         let started = Date()
         let session = try KansaiRailwaysTests.kansai(flat: flat, rules: .realistic)
         let bought = RealLineDualGroundTests.buyEverything(in: session, first: first, file: file, line: line)
-        XCTAssertEqual(Set(bought), Set(first), "the three lines on sale", file: file, line: line)
+        XCTAssertEqual(Set(bought), Set(first), "the four lines on sale", file: file, line: line)
         XCTAssertEqual(session.world.ground.isMapped, !flat, "the ground as chosen", file: file, line: line)
         var played = session.world
         var stuck: [String] = []

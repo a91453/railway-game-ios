@@ -1088,6 +1088,10 @@ extension RealBranchLine {
         ("sanyoshinkansen", "SYK", "Sanyo Shinkansen (Shin-Kobe–Shin-Osaka)", "山陽新幹線（新神戶—新大阪）", nil, .metro, false),
         ("tokaidoshinkansen", "TK", "Tokaido Shinkansen", "東海道新幹線", nil, .metro, false),
         ("jrwest", "A", "JR Kyoto and Kobe Lines", "JR 京都・神戶線", nil, .metro, false),
+        // Decision 1300: the Osaka Loop Line, a 19-station closed ring
+        // bought with its Morinomiya Depot (`RealLineDepotSite.morinomiya`),
+        // running 8-car 323 series sets.
+        ("jrwest", "O", "Osaka Loop Line", "大阪環狀線", nil, .metro, false),
         ("hankyu", "HK", "Hankyu Kyoto Main Line", "阪急京都本線", nil, .metro, false),
     ]
 

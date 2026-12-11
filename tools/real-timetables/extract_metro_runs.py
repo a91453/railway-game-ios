@@ -186,6 +186,11 @@ BETWEEN_TRACKS = 3
 DEPOT_END_TRACKS = 7
 # Decision 535 (continued, KLRT): the rings, by their game id.
 RINGS = {"krtc:C"}
+# Decision 1300: the stop immediately past a ring's depot wye going inner
+# (+1 along `stops`), where inner laps start and end (and the stop before
+# it, where outer laps start and end). Default is `stops[0]` (`krtc:C`'s
+# Lizihnei, with Light Rail Depot station before it).
+RING_HOME = {}
 # How long a train waits at a station for its next run before the game
 # sends it to the depot instead (`GameWorld.runDepotLookahead`).
 LOOKAHEAD = 2 * 3600
@@ -338,7 +343,7 @@ def trains(timetable, names, kind="輕軌", passing=False):
     return out, days
 
 
-def ring_line(timetable, names):
+def ring_line(timetable, names, home_name=None, train_type="輕軌"):
     """Decision 535 (continued, KLRT): a ring's runs, each with its way
     round (`inner` along the stations' order), where its trains stand at
     midnight and each station's tracks; or why it does not fit. A trip
@@ -352,7 +357,8 @@ def ring_line(timetable, names):
             calls = tuple((trip[i], trip[i + 1]) for i in range(0, len(trip), 2))
             by_calls.setdefault(calls, set()).update(days)
     runs = []
-    home = names[0]
+    home_idx = names.index(home_name) if home_name else 0
+    home = names[home_idx]
     for number, (calls, running) in enumerate(by_calls.items()):
         if len(calls) < 2 or len(calls) > n + 1:
             return None, f"trip {number + 1} calls at {len(calls)} stations"
@@ -366,7 +372,7 @@ def ring_line(timetable, names):
             ends = position in (0, len(calls) - 1)
             out.append([names[index], second if ends else second - DWELL, second])
         runs.append({
-            "train": str(number + 1), "type": "輕軌", "way": "inner" if step == 1 else "outer",
+            "train": str(number + 1), "type": train_type, "way": "inner" if step == 1 else "outer",
             "calls": out, "days": sorted(running),
         })
     # The game sends a ring's trains out of its depot only to Lizihnei,
@@ -425,7 +431,7 @@ def ring_line(timetable, names):
     # that station, as long after as its own first leg took. At Lizihnei
     # an outer train then goes straight on, leaving as it arrives rather
     # than at the real departure the next train round makes.
-    depot_stop = names[-1]
+    depot_stop = names[(home_idx - 1) % n]
     turned = 0
     for run in runs:
         if run["way"] != "outer":
@@ -617,13 +623,15 @@ def main(folder, out):
         else:
             timetable = json.load(open(os.path.join(folder, f"{system}_times.json"), encoding="utf-8"))["lines"][line_id]
         if game_id in RINGS:
-            line, problem = ring_line(timetable, names)
+            home_name = RING_HOME.get(game_id)
+            line, problem = ring_line(timetable, names, home_name=home_name, train_type="捷運" if metro else "輕軌")
             if problem:
                 print(f"{game_id}: left out: {problem}")
                 continue
             ways = collections.Counter(r["way"] for r in line["runs"])
-            print(f"{game_id}: a ring of {len(names)} stations from {names[0]}, {len(line['runs'])} trips "
-                  f"({ways['inner']} inner, {ways['outer']} outer), {line['overnight'][names[0]]} trainsets, all in the depot overnight")
+            home_label = home_name or names[0]
+            print(f"{game_id}: a ring of {len(names)} stations from {home_label}, {len(line['runs'])} trips "
+                  f"({ways['inner']} inner, {ways['outer']} outer), {line['overnight'][home_label]} trainsets, all in the depot overnight")
             result["lines"].append({"id": game_id, "network": line_id, **line})
             continue
         if timetable is not None:

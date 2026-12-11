@@ -62,7 +62,7 @@ extension RealLineLaying {
     /// order of its stops): laid round with its depot, or why it cannot be.
     func ringOffer(
         for line: RealBranchLine, runs dataRuns: RealLineRuns, points dataPoints: [WorldVector], raising: StationRaising, depot: Bool,
-        railways: RealRailways, frame: RealWorldFrame
+        clearingTrack: Bool = false, railways: RealRailways, frame: RealWorldFrame
     ) -> (offer: RealLineOffer, crossesTrack: Bool, laid: RealLineAcquisition?) {
         func refused(_ english: String, _ chinese: String) -> (offer: RealLineOffer, crossesTrack: Bool, laid: RealLineAcquisition?) {
             (RealLineOffer(line: line, acquisition: nil, price: nil, problem: language.text(english, chinese)), false, nil)
@@ -244,7 +244,8 @@ extension RealLineLaying {
                     after: index < count - 1 ? stationsAt[index + 1].along : nil, carried: carried
                 )
             }
-            let low = raised ? height + Self.ringRaisedStation : height - RealWorldDemo.stationReach
+            let raisedHeight = line.tier == .metro ? RealLineAcquisition.viaductStation : Self.ringRaisedStation
+            let low = raised ? height + raisedHeight : height - RealWorldDemo.stationReach
             levels.append(TrackRise.Level(span, from: low, to: low + 2 * RealWorldDemo.stationReach))
         }
         guard let firstSpan = spans.first, let lastSpan = spans.last,
@@ -265,20 +266,51 @@ extension RealLineLaying {
             "The track cannot climb along this line within the steepest grade.",
             "沿這條線的高低差超過遊戲的坡度上限，鋪不上去。"
         )
-        guard let rise = TrackRise(
-            path: path, ground: ground, water: water, levels: levels, grade: line.rulingGrade, carried: carried, slack: line.stationSlack
-        ) else { return climbRefusal }
+        func solveSeam(for rise: TrackRise) -> TrackRise? {
+            TrackRise(
+                path: seamPath, ground: ground, water: water,
+                levels: [TrackRise.Level(0...0, at: Double(rise.node(at: path.length))), TrackRise.Level(seamPath.length...seamPath.length, at: Double(rise.node(at: 0)))],
+                grade: line.rulingGrade
+            )
+        }
+        func solveClosed(levels: [TrackRise.Level]) -> (rise: TrackRise, seam: TrackRise)? {
+            guard let open = TrackRise(
+                path: path, ground: ground, water: water, levels: levels, grade: line.rulingGrade, carried: carried, slack: line.stationSlack
+            ) else { return nil }
+            if let seam = solveSeam(for: open) { return (open, seam) }
+            // Decision 1300: `path` is solved open, so a viaduct transition across
+            // the seam can leave its two ends further apart in height than the
+            // 80 m seam can climb at `rulingGrade`. Tie both ends of `path` to
+            // one height (trying the higher first so water/viaduct clearance holds)
+            // and re-solve when the open solution does not close across the seam.
+            let startHeight = Double(open.node(at: 0)), endHeight = Double(open.node(at: path.length))
+            for height in [max(startHeight, endHeight), (startHeight + endHeight) / 2, min(startHeight, endHeight)] {
+                let tied = levels + [
+                    TrackRise.Level(0...0, at: height),
+                    TrackRise.Level(path.length...path.length, at: height),
+                ]
+                if let closed = TrackRise(
+                    path: path, ground: ground, water: water, levels: tied, grade: line.rulingGrade, carried: carried, slack: line.stationSlack
+                ), let seam = solveSeam(for: closed) {
+                    return (closed, seam)
+                }
+            }
+            return nil
+        }
+        guard var (rise, seamRise) = solveClosed(levels: levels) else { return climbRefusal }
+        // Decision 1300: as non-ring lines do (decision 552), when a ring
+        // crosses an existing track of the company's (e.g. Hankyu's run-on or
+        // JR West near Osaka), clear over or under it on the retry pass.
+        if clearingTrack {
+            let crossings = RealLineLaying.crossingLevels(of: world.network, along: path, rise: rise)
+            guard !crossings.isEmpty, let clear = solveClosed(levels: levels + crossings) else { return climbRefusal }
+            (rise, seamRise) = clear
+        }
         let main = RealWorldDemo.TrackPlan(path, forced: forced, avoiding: zones, rise: rise, structure: .automatic)
         // The second track beside the first all the way round, on its
         // left going up the line.
         let offset = -HighSpeedDemo.trackOffset
         let second = RealWorldDemo.TrackPlan(beside: main, at: Array(main.nodes.indices), offsets: main.nodes.map { _ in offset }, following: true)
-        // The seam: each track closed from its last node to its first.
-        guard let seamRise = TrackRise(
-            path: seamPath, ground: ground, water: water,
-            levels: [TrackRise.Level(0...0, at: Double(rise.node(at: path.length))), TrackRise.Level(seamPath.length...seamPath.length, at: Double(rise.node(at: 0)))],
-            grade: line.rulingGrade
-        ) else { return climbRefusal }
         let lastNode = main.nodes.count - 1
         let seam = RealWorldDemo.TrackPlan(
             seamPath, forced: [0, seamPath.length], avoiding: [], close: [0...seamPath.length], start: main.nodes[lastNode], end: main.nodes[0],
@@ -403,15 +435,18 @@ extension RealLineLaying {
     /// Decision 535 (continued, KLRT): where a ring's trains stop at each
     /// station, by the line's stops (``build(_:in:recording:)`` lists them
     /// the other way round from the ring as laid, each with its first
-    /// track's platform and then its second's): the trains keep right,
-    /// so those going the way the ring was laid (down the line's stops)
-    /// stop on the first track, those going the other way on the second.
-    /// The leg round from the last stop to the first, and back, too.
-    static func ringRoutePreferences(_ platformsOf: [Int: [TrackPlatform]], stops: Int) -> [LineRoutePreference] {
+    /// track's platform and then its second's): when `keepingRight` is
+    /// true (Taiwan's light rail), those going the way the ring was laid
+    /// (down the line's stops) stop on the first track and those going the
+    /// other way on the second; when false (decision 1300, Japan's Osaka
+    /// Loop Line keeping left), the two swap. The leg round from the last
+    /// stop to the first, and back, too.
+    static func ringRoutePreferences(_ platformsOf: [Int: [TrackPlatform]], stops: Int, keepingRight: Bool = true) -> [LineRoutePreference] {
         var routes: [LineRoutePreference] = []
+        let (up, down) = keepingRight ? (1, 0) : (0, 1)
         for (stop, platforms) in platformsOf.sorted(by: { $0.key < $1.key }) where platforms.count > 1 {
-            routes.append(LineRoutePreference(from: (stop + stops - 1) % stops, to: stop, platform: platforms[1]))
-            routes.append(LineRoutePreference(from: (stop + 1) % stops, to: stop, platform: platforms[0]))
+            routes.append(LineRoutePreference(from: (stop + stops - 1) % stops, to: stop, platform: platforms[up]))
+            routes.append(LineRoutePreference(from: (stop + 1) % stops, to: stop, platform: platforms[down]))
         }
         return routes
     }

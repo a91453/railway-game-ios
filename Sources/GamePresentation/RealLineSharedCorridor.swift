@@ -69,6 +69,7 @@ enum RealTrackLevel: Int, Hashable, Sendable, Comparable {
         "osakametro:M|梅田": (.underground, 0),
         "hankyu:HK|大阪梅田": (.elevated, 0),
         "jrwest:A|大阪": (.elevated, 0),
+        "jrwest:O|大阪": (.elevated, 0),
     ]
 
     /// ``declared`` for the station `station` of line `line`.

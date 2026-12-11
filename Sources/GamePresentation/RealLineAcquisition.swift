@@ -130,8 +130,10 @@ public struct RealBranchLine: Hashable, Sendable {
         guard isUrban else { return RealLineAcquisition.carsPerTrain }
         // Decision 535 (continued, KLRT): the Kaohsiung light rail's two,
         // its 34 m trains as long as Danhai's, not the Kaohsiung metro's
-        // three.
-        if isRing { return 2 }
+        // three. Decision 1300: scoped to `krtc:C` so heavy-rail rings such
+        // as the Osaka Loop Line (`jrwest:O`) use their own 8-car formation
+        // from ``DemoRealLines/cars(ofLine:system:)``.
+        if id == "krtc:C" { return 2 }
         return isWenhu ? 4 : DemoRealLines.cars(ofLine: "\(system)|\(network)", system: system)
     }
 
@@ -966,6 +968,8 @@ public struct RealBranchLine: Hashable, Sendable {
         "kagoshimatram|2": "鹿児島市電2系統",
         // Decision 1272: N02's name of the line.
         "kitakyushumonorail|KM": "北九州モノレール小倉線",
+        // Decision 1300: the Osaka Loop Line.
+        "jrwest|O": "大阪環状線",
     ]
 
     /// Decision 400: the runs of the light rail or metro `id`, from where
@@ -2483,7 +2487,7 @@ extension RealLineLaying {
         let leavesThrough = joined?.inbound != nil
         // Decision 535 (continued, KLRT): a ring is laid round, with no ends.
         if line.isRing {
-            return ringOffer(for: line, runs: runs, points: points, raising: raising, depot: depot, railways: railways, frame: frame)
+            return ringOffer(for: line, runs: runs, points: points, raising: raising, depot: depot, clearingTrack: clearingTrack, railways: railways, frame: frame)
         }
         // Decision 1149 (ZIGZAG-REVERSE): a line that climbs by zigzags
         // is laid leg by leg, each zigzag's station on its tail.
@@ -4838,7 +4842,7 @@ extension RealLineLaying {
                 )
             }
         }
-        var preferences = ring ? Self.ringRoutePreferences(ownPlatformsOf, stops: stations.count)
+        var preferences = ring ? Self.ringRoutePreferences(ownPlatformsOf, stops: stations.count, keepingRight: keepsRight)
             : Self.routePreferences(
                 ownPlatformsOf, stops: stations.count, keepingRight: keepsRight,
                 onLoops: acquisition.realLine == RealBranchLine.taiwanHighSpeedRail || acquisition.realLine == RealBranchLine.yilanLine

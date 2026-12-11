@@ -164,7 +164,9 @@ final class RealLineBundleTests: XCTestCase {
     func testALineThatOnlyMeetsTheOthersAtAnInterchangeIsSoldByItself() throws {
         // Decision 1147: and the Hohi Line, which meets the Nippo Line at
         // Oita (`NippoLineTests.testOitaIsOneStationEitherWay`).
-        XCTAssertEqual(RealLineBundle.interchangeOnly, ["fksubway:N", "hkmtr:DRL", RealBranchLine.yilanLine, "jrkyushu:HH"])
+        // Decision 1300: and the Osaka Loop Line, which meets the JR Kyoto
+        // and Kobe Lines at Osaka (`OsakaLoopLineTests.testOsakaInterchangeWithJRKyotoKobeInBothOrders`).
+        XCTAssertEqual(RealLineBundle.interchangeOnly, ["fksubway:N", "hkmtr:DRL", RealBranchLine.yilanLine, "jrkyushu:HH", "jrwest:O"])
         XCTAssertEqual(RealLineBundle.groupingSystem(of: "hkmtr:DRL", system: "hkmtr"), "hkmtr:DRL")
         XCTAssertEqual(RealLineBundle.groupingSystem(of: "hkmtr:TCL", system: "hkmtr"), "hkmtr")
         let worlds: [(String, () throws -> GameSession, String, [String])] = [

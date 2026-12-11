@@ -88,7 +88,10 @@ public struct RealLineBundle: Hashable, Sendable {
     /// Decision 1147: and the Hohi Line (`jrkyushu:HH`), which meets the
     /// Nippo Line at Oita on platforms of its own, so it stays buyable on
     /// its own as before.
-    static let interchangeOnly: Set<String> = ["fksubway:N", "hkmtr:DRL", RealBranchLine.yilanLine, "jrkyushu:HH"]
+    /// Decision 1300: and the Osaka Loop Line (`jrwest:O`), which meets
+    /// the JR Kyoto and Kobe Lines (`jrwest:A`) at Osaka on platforms of
+    /// its own, so each stays buyable on its own.
+    static let interchangeOnly: Set<String> = ["fksubway:N", "hkmtr:DRL", RealBranchLine.yilanLine, "jrkyushu:HH", "jrwest:O"]
 
     /// What ``groups(of:)`` takes as the system of the line `id` of
     /// `system`: its own id for a line of ``interchangeOnly``, which so
