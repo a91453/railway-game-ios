@@ -518,6 +518,8 @@ final class Map3DSurfaceWeatherTests: XCTestCase {
             "guard sunDrawing != nil, let plan = sunPlan, down || Map3DSunShadow.strength(shown) > 0, let device,",
             "let wanted = Map3DSunShadow.region(camera: camera, sun: down ? Map3DShelter.overhead : shown.sunDirection, size: plan.size)",
             "if !sunSceneChanged, !drawn.isStale(for: wanted), Map3DShelter.looksDown(drawn) == down { return (drawn, nil) }",
+            "let redrawInterval = Map3DShelter.redrawInterval(planInterval: plan.interval, looksDown: down, sunStrength: Map3DSunShadow.strength(shown))",
+            "if drawn.size == wanted.size, drawn.extent == wanted.extent, now - sunDrawnAt < redrawInterval { return (drawn, nil) }",
             "let shelters = Map3DShelter.looksDown(region)",
             "if shelters, Map3DFoliage.models[run.model] != nil { continue }",
             "+ surfaceWeather.shelter.sunRows(Map3DSunShadow.rows(sun, lighting: shown, taps: sunPlan?.taps ?? Map3DSunShadow.taps))",
@@ -535,6 +537,29 @@ final class Map3DSurfaceWeatherTests: XCTestCase {
         let advanced = try XCTUnwrap(view.range(of: "surfaceWeather.advance(to: start,"))
         let wanted = try XCTUnwrap(view.range(of: "wantedSunRegion(at: start)"))
         XCTAssertLessThan(advanced.lowerBound, wanted.lowerBound, "the frame's state before the map is asked for")
+    }
+
+    /// Decision 1295: night-only overhead shelter maps redraw at most once per
+    /// `Map3DSunShadow.loweredInterval` (1.0 s) while panning, whereas daytime
+    /// sun-shadow plans keep their own cadence (0.25 s) and already-throttled
+    /// plans are never sped up.
+    func testNightShelterRedrawIntervalThrottlesOnlyAtNight() {
+        XCTAssertEqual(
+            Map3DShelter.redrawInterval(planInterval: Map3DSunShadow.interval, looksDown: true, sunStrength: 0),
+            Map3DSunShadow.loweredInterval
+        )
+        XCTAssertEqual(
+            Map3DShelter.redrawInterval(planInterval: Map3DSunShadow.interval, looksDown: true, sunStrength: 0.4),
+            Map3DSunShadow.interval
+        )
+        XCTAssertEqual(
+            Map3DShelter.redrawInterval(planInterval: Map3DSunShadow.interval, looksDown: false, sunStrength: 0),
+            Map3DSunShadow.interval
+        )
+        XCTAssertEqual(
+            Map3DShelter.redrawInterval(planInterval: 2.0, looksDown: true, sunStrength: 0),
+            2.0
+        )
     }
 
     // MARK: No rain under a roof

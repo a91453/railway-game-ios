@@ -107,10 +107,10 @@ final class KansaiRailwaysTests: XCTestCase {
         for language in [DisplayLanguage.english, .traditionalChinese, .japanese] {
             XCTAssertTrue(DataSourceCredits.sections(in: language).contains { $0.id == "kansaiRailways" })
         }
-        let assetPacks = BundledRealData.directory.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("AssetPacks")
+        let repository = BundledRealData.directory.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         for folder in [OverseasMap.kansai.packFolder] + OverseasMap.kansai.partFolders {
             let object = try XCTUnwrap(
-                JSONSerialization.jsonObject(with: Data(contentsOf: assetPacks.appendingPathComponent("\(folder).json"))) as? [String: Any], folder
+                JSONSerialization.jsonObject(with: Data(contentsOf: repository.appendingPathComponent("RailwayGameApp/AssetPacks/\(folder).json"))) as? [String: Any], folder
             )
             XCTAssertEqual(object["assetPackID"] as? String, "mappack-\(folder)")
             XCTAssertEqual((object["downloadPolicy"] as? [String: Any]).map { Array($0.keys) }, ["onDemand"], folder)
