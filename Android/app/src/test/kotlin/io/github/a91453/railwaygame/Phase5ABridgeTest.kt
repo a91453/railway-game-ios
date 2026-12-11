@@ -32,7 +32,7 @@ class Phase5ABridgeTest {
     fun pausedLinesFile_isWrittenReadAndDeletedWithItsSave() {
         val root = tempDir.newFolder("files")
         val repo = SaveSlotRepository(root)
-        val sidecar = "{\"format\":1,\"lines\":[],\"save\":\"0123456789abcdef:42\"}".toByteArray(Charsets.UTF_8)
+        val sidecar = "{\"format\":1,\"lines\":[{\"line\":1}],\"save\":\"0123456789abcdef:42\"}".toByteArray(Charsets.UTF_8)
         val slot = save(repo, autosave = false, payload = "{\"saveVersion\":128}", suspended = sidecar)
 
         assertArrayEquals(sidecar, repo.readSuspendedLines(slot.id))
@@ -45,6 +45,70 @@ class Phase5ABridgeTest {
         assertTrue(repo.deleteSlot(slot.id))
         assertNull(repo.readSuspendedLines(slot.id))
         assertTrue(File(root, "saves").list()!!.isEmpty())
+    }
+
+    @Test
+    fun pausedLinesFile_skipsEmptyLinesPayloadAndDeletesStaleSidecar() {
+        val root = tempDir.newFolder("files")
+        val repo = SaveSlotRepository(root)
+        val emptySidecar = "{\"format\":1,\"lines\":[],\"save\":\"0123456789abcdef:42\"}".toByteArray(Charsets.UTF_8)
+        val manual = save(repo, autosave = false, payload = "{\"saveVersion\":128}", suspended = emptySidecar)
+        assertNull(repo.readSuspendedLines(manual.id))
+        val manualNames = File(root, "saves").list()!!.toSet()
+        assertFalse(manualNames.contains("${manual.id}.suspended.json"))
+
+        val nonEmptySidecar = "{\"format\":1,\"lines\":[{\"line\":1}],\"save\":\"0123456789abcdef:42\"}".toByteArray(Charsets.UTF_8)
+        val firstAuto = save(repo, autosave = true, payload = "{\"tag\":1}", suspended = nonEmptySidecar)
+        assertArrayEquals(nonEmptySidecar, repo.readSuspendedLines(firstAuto.id))
+
+        val secondAuto = save(repo, autosave = true, payload = "{\"tag\":2}", suspended = emptySidecar)
+        assertEquals(firstAuto.id, secondAuto.id)
+        assertNull(repo.readSuspendedLines(secondAuto.id))
+        assertFalse(File(root, "saves").list()!!.contains("${secondAuto.id}.suspended.json"))
+    }
+
+    @Test
+    fun followedTrainTracker_dropsStaleSnapshotAfterStopOrSwitch() {
+        val tracker = FollowedTrainTracker()
+        val train7 = TrainFollowState(
+            trainId = 7L,
+            sceneX = 1.0,
+            sceneY = 2.0,
+            sceneZ = 3.0,
+            yawRadians = 0.5,
+            bearingDegrees = 90.0,
+            speedKmh = 60.0,
+            state = 1,
+            lineIndex = 0,
+            currentStationIndex = 1,
+            nextStationIndex = 2,
+            nextArrivalSeconds = 3600L,
+            latenessSeconds = 0L,
+            cars = 4,
+            carPitchMetres = 20.0,
+            isWaitingAtStation = false,
+        )
+        val train8 = train7.copy(trainId = 8L, speedKmh = 72.0)
+
+        // Start following train 7, capture id in flight, then stop before publish.
+        tracker.followTrain(7L)
+        val inFlightId = tracker.followedTrainId!!
+        tracker.followTrain(null)
+        assertNull(tracker.followedTrainId)
+        assertNull(tracker.followedTrain.value)
+        assertFalse(tracker.publishIfMatching(inFlightId, train7))
+        assertNull(tracker.followedTrain.value)
+
+        // Active follow publishes matching snapshot, drops stale snapshot after switch.
+        tracker.followTrain(7L)
+        assertTrue(tracker.publishIfMatching(7L, train7))
+        assertEquals(train7, tracker.followedTrain.value)
+
+        tracker.followTrain(8L)
+        assertFalse(tracker.publishIfMatching(7L, train7.copy(speedKmh = 65.0)))
+        assertEquals(train7, tracker.followedTrain.value)
+        assertTrue(tracker.publishIfMatching(8L, train8))
+        assertEquals(train8, tracker.followedTrain.value)
     }
 
     @Test

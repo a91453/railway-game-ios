@@ -103,17 +103,18 @@ extension WorldBox {
 /// Writes the paused lines' file of the world as it would be saved now
 /// (``rg_world_save``'s bytes), as JSON: pass `out == NULL` first for its
 /// length, then a buffer at least that long. Lines the world no longer has
-/// are left out (and forgotten). 0 for no world or a world that cannot be
-/// saved. Call it right after ``rg_world_save``, before the world changes:
-/// it names that save.
+/// are left out (and forgotten). 0 when there is no world, no paused lines
+/// (decision 1296), or a world that cannot be saved. Call it right after
+/// ``rg_world_save``, before the world changes: it names that save.
 @c(rg_world_suspended_export)
 public func worldSuspendedExport(
     _ handle: UnsafeMutableRawPointer?,
     _ out: UnsafeMutablePointer<UInt8>?,
     _ capacity: Int64
 ) -> Int64 {
-    guard let box = WorldBox.from(handle), let save = box.saveData() else { return 0 }
+    guard let box = WorldBox.from(handle) else { return 0 }
     box.pruneSuspendedLineSnapshots()
+    guard !box.suspendedLineSnapshots.isEmpty, let save = box.saveData() else { return 0 }
     let entries = box.suspendedLineSnapshots
         .sorted { $0.key.rawValue < $1.key.rawValue }
         .map { id, snapshot in
@@ -144,7 +145,8 @@ public func worldSuspendedExport(
 /// service it ran before its pause. Gives how many lines it holds now
 /// (0 or more), ``rgSuspendedUnreadable`` (-1) for a file that is not one
 /// or holds a value GameCore refuses, ``rgSuspendedOtherSave`` (-2) for a
-/// file written beside another save (or a world not read from a save).
+/// file written beside another save (or a world not read from a save, or
+/// mutated since it was loaded, decision 1296).
 /// All or nothing: on a negative answer the world keeps what it had. A
 /// line the world does not have is skipped.
 @c(rg_world_suspended_import)
