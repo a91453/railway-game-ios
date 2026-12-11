@@ -1,0 +1,71 @@
+{
+  "comment" : "Decision 782: the models of the registered train jrWest281: FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
+  "lampCount" : 8,
+  "lamps" : "aac5fa5fb0eb3f20",
+  "models" : {
+    "light-set-jrWest281-car" : {
+      "hash" : "1b131ae29fc5828d",
+      "triangles" : 116
+    },
+    "light-set-jrWest281-head" : {
+      "hash" : "216218aa38b7c295",
+      "triangles" : 108
+    },
+    "light-set-jrWest281-panto" : {
+      "hash" : "176edd345b100899",
+      "triangles" : 116
+    },
+    "light-set-jrWest281-tail" : {
+      "hash" : "41daced7194aa295",
+      "triangles" : 76
+    },
+    "light-set-jrWest281Far-car" : {
+      "hash" : "e719edb0b1df1659",
+      "triangles" : 84
+    },
+    "light-set-jrWest281Far-head" : {
+      "hash" : "9973a943375a87fd",
+      "triangles" : 92
+    },
+    "light-set-jrWest281Far-panto" : {
+      "hash" : "fe66d47ae1ecc725",
+      "triangles" : 84
+    },
+    "light-set-jrWest281Far-tail" : {
+      "hash" : "3ca3f84bee1767fd",
+      "triangles" : 60
+    },
+    "set-jrWest281-car" : {
+      "hash" : "c6efc295fc6c9335",
+      "triangles" : 2972
+    },
+    "set-jrWest281-head" : {
+      "hash" : "be1a577b016982f7",
+      "triangles" : 3494
+    },
+    "set-jrWest281-panto" : {
+      "hash" : "745245fb63e6ea06",
+      "triangles" : 3316
+    },
+    "set-jrWest281-tail" : {
+      "hash" : "ed9a00e172cacfa",
+      "triangles" : 3174
+    },
+    "set-jrWest281Far-car" : {
+      "hash" : "5d6b8a7cf64282a5",
+      "triangles" : 1100
+    },
+    "set-jrWest281Far-head" : {
+      "hash" : "db860292a2508f95",
+      "triangles" : 1538
+    },
+    "set-jrWest281Far-panto" : {
+      "hash" : "562db354d65fe5a9",
+      "triangles" : 1316
+    },
+    "set-jrWest281Far-tail" : {
+      "hash" : "20b054e2f9dbc0ad",
+      "triangles" : 1378
+    }
+  }
+}

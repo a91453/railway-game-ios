@@ -71,6 +71,10 @@ enum Map3DTrainOwnGlassList {
         "set-hanshin1000", // Decision 1291: the Hanshin 1000 series, near and far.
         "set-shinkansen500", // Decision 1291: the 500 series 7000, near and far.
         "set-jrWest271", // Decision 1291: the 271 series, near and far.
+        "set-jrWest281", // Decision 1294: the 281 series, near and far.
+        "set-jrWest323", // Decision 1294: the 323 series, near and far.
+        "set-kintetsu80000", // Decision 1294: the Kintetsu 80000 series, near and far.
+        "set-nankai50000", // Decision 1294: the Nankai 50000 series, near and far.
         "set-emu700", // Decision 1106: the studio's EMU700, near and far.
         "set-danhaiLRT", // Decision 1122: the studio's Danhai light rail, near and far.
         "set-ankengLRT", // Decision 1122: the studio's Ankeng light rail, near and far.
@@ -160,6 +164,10 @@ enum Map3DTrainOwnGlassList {
         { far in Map3DHanshin1000.Unit.allCases.map { Map3DHanshin1000.model($0, far: far) } }, // Decision 1291: the Hanshin 1000 series.
         { far in Map3DShinkansen500.Unit.allCases.map { Map3DShinkansen500.model($0, far: far) } }, // Decision 1291: the 500 series 7000.
         { far in Map3DJRWest271.Unit.allCases.map { Map3DJRWest271.model($0, far: far) } }, // Decision 1291: the 271 series.
+        { far in Map3DJRWest281.Unit.allCases.map { Map3DJRWest281.model($0, far: far) } }, // Decision 1294: the 281 series.
+        { far in Map3DJRWest323.Unit.allCases.map { Map3DJRWest323.model($0, far: far) } }, // Decision 1294: the 323 series.
+        { far in Map3DKintetsu80000.Unit.allCases.map { Map3DKintetsu80000.model($0, far: far) } }, // Decision 1294: the Kintetsu 80000.
+        { far in Map3DNankai50000.Unit.allCases.map { Map3DNankai50000.model($0, far: far) } }, // Decision 1294: the Nankai 50000.
         { far in [Map3DKyushuKiha185.model(far: far)] }, // Decision 1152 (continued): the KiHa 185 series.
         { far in Map3DKyushuKiha200.Unit.allCases.map { Map3DKyushuKiha200.model($0, far: far) } }, // Decision 1164: the KiHa 200 and 220.
     ]
@@ -213,5 +221,9 @@ enum Map3DTrainOwnGlassList {
         "hanshin-1000-", // Decision 1291: the 1000's dark is its mask, headlamp pod, couplers, gangways, floor and reveals.
         "shinkansen-500-", // Decision 1291: the 500's dark is its canopy frame, wheels, floor, gangway covers and reveals.
         "jr-west-271-", // Decision 1291: the 271's dark is its lower nose, lamp wells, door seams, gangways, wheels and floor.
+        "jr-west-281-", // Decision 1294: the 281's dark is its mask, lamp wells, door frames, bogies, floor and gangways.
+        "jr-west-323-", // Decision 1294: the 323's dark is its waist line, lamp housings, door seams, coupler recess, floor and gangways.
+        "kintetsu-80000-", // Decision 1294: the 80000's dark is its mask, window band, frames, gangways, coupler recess and wheels.
+        "nankai-50000-", // Decision 1294: the 50000's dark is its ribs, louvres, lamp rims, door frames, crew door windows and floor.
     ]
 }

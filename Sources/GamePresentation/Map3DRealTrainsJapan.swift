@@ -2,7 +2,7 @@
 // sets Japan's real lines run (the Fukuoka City Subway, the Kyushu and
 // Nishi-Kyushu Shinkansen, the Relay Kamome and the Sanyo Shinkansen;
 // decision 1274: Kansai's JR Kyoto and Kobe Lines, Hankyu Kyoto Main Line
-// and Midosuji Line; decision 1291: the JR Kyoto and Kobe Lines' 225), split from Map3DRealTrains.swift's ``Map3DRealTrains/formation(system:id:name:)``
+// and Midosuji Line; decision 1291: the JR Kyoto and Kobe Lines' 225; decision 1294: the Osaka Loop Line's 323), split from Map3DRealTrains.swift's ``Map3DRealTrains/formation(system:id:name:)``
 // so that a pull request adding one place's trains changes only its file.
 
 extension Map3DRealTrains {
@@ -92,11 +92,16 @@ extension Map3DRealTrains {
             return Formation(key: Map3DGuidedMonorail.key, cars: 4)
         case "jrwest":
             // Decision 1274: the JR Kyoto and Kobe Lines' 223 series 2000,
-            // a W set's eight cars (the Special Rapid Service's); the
-            // Osaka Loop Line has no model of its own yet. Decision 1291:
+            // a W set's eight cars (the Special Rapid Service's). Decision 1291:
             // its odd-numbered trains the 225 series 100's I sets, eight
-            // cars, the line's two Special Rapid fleets.
-            return id == "A" ? Formation(key: Map3DJRWest223.key, cars: Map3DJRWest223.cars, alternate: Map3DJRWest225.key) : nil
+            // cars, the line's two Special Rapid fleets. Decision 1294: the
+            // Osaka Loop Line's 323 series, eight cars, ready for when the
+            // line goes on sale.
+            switch id {
+            case "A": return Formation(key: Map3DJRWest223.key, cars: Map3DJRWest223.cars, alternate: Map3DJRWest225.key)
+            case "O": return Formation(key: Map3DJRWest323.key, cars: Map3DJRWest323.cars)
+            default: return nil
+            }
         case "hankyu":
             // Decision 1274: the Kyoto Main Line's 2300 series, eight cars
             // with the PRiVACE fourth.
