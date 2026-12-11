@@ -99,6 +99,13 @@ extension Map3DPlacementAuditBaseline {
     )
 
     /// Nightly `48492641199` on 2026-12-10 (`main`): D5 10 → 8, D6 20 → 19.
+    ///
+    /// Decision 1298 (`HAKATA-THROAT-D4-BASELINE`, 2026-12-11): D4 10 → 12 after
+    /// Decision 1279 (`#3333`) laid Hakata's second northern throat track
+    /// (`throatTrack`, `edge(1459)`/`edge(1460)`) 5 m east of track 1 and branched
+    /// platform loops 15–16 (`edge(1476)`/`edge(1481)`) off it over the pre-existing
+    /// Mikasa River `minor` bridge's west ramp (`p=(137.6,-485.1)`), adding two 5 m
+    /// viaduct-clearance cells `(23,-94)` and `(24,-95)` (Hakata D4: 5 → 7).
     static let wholeJapan = CountryCounts(
         r1: 54,
         r2: 0,
@@ -107,7 +114,7 @@ extension Map3DPlacementAuditBaseline {
         d1: 10,
         d2: 9,
         d3: 0,
-        d4: 10,
+        d4: 12,
         d5: 8,
         d6: 19,
         d7: 11,
