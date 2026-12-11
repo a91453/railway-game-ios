@@ -55,10 +55,11 @@ final class Map3DTrainSetTests: XCTestCase {
                 let triangles = registered?.triangles ?? (set.key == "greenTram" ? 2_500...3_200
                     // Decision 1137: the studio's coach, 3,988 triangles near
                     // and 1,260 far (decision 430: #1306's was 6,476 and
-                    // 4,008); the last coach 24 more, for its two lamps.
+                    // 4,008); decision 1302: its third round, 4,028 and
+                    // 1,732; the last coach 24 more, for its two lamps.
                     : [set.middleName, set.tailName].contains(name) && chuKuang.contains(set.key)
-                        ? (set.key.hasSuffix("Far") ? (name == set.tailName ? 1_284...1_284 : 1_260...1_260)
-                                                    : (name == set.tailName ? 4_012...4_012 : 3_988...3_988))
+                        ? (set.key.hasSuffix("Far") ? (name == set.tailName ? 1_756...1_756 : 1_732...1_732)
+                                                    : (name == set.tailName ? 4_052...4_052 : 4_028...4_028))
                     : ["greenCommuter", "threeCarUrban", "fiveSectionLRT", "sevenSectionLRT"].contains(set.key) ? 2_000...6_000
                     // Decision 399: a steam locomotive, eight to ten thousand.
                     // Decision 930: the Midsummer Formosa's CT273, 5,370 near
@@ -73,8 +74,9 @@ final class Map3DTrainSetTests: XCTestCase {
                     // here until decision 979; the N700S in its place is a
                     // registered train).
                     : name == set.headName && ["E500CK", "MINGRI", "STAR", "pushPull", "pushPullE1000"].contains(set.key) ? 4_000...10_000
-                    // Decision 1131: the studio's PPT1000, 3,132 near.
-                    : name == set.middleName && ["pushPull", "pushPullE1000"].contains(set.key) ? 3_100...3_200
+                    // Decision 1131: the studio's PPT1000, 3,132 near;
+                    // decision 1302: its second round, 3,204.
+                    : name == set.middleName && ["pushPull", "pushPullE1000"].contains(set.key) ? 3_200...3_210
                     // Decision 1140: the studio's EMU3000, 5,276 a cab and 3,202 to
                     // 3,344 the others near (far: the generic ceiling).
                     : set.key == "emu3000" ? ([set.headName,set.tailName].contains(name) ? 5_276...5_276:3_202...3_344)
@@ -122,8 +124,9 @@ final class Map3DTrainSetTests: XCTestCase {
                     // 1146 (rounded corners and roof, hub caps gone): 4,894 and 1,218.
                     : name == set.headName && set.key == "E200CK" ? 4_800...6_000
                     : name == set.headName && set.key == "E200CKFar" ? 1_000...1_300
-                    // Decision 1130: the studio's R200, 3,836 near and 1,724 far.
-                    : name == set.headName && (["R200CK", "R200CKFar"] + Self.freight).contains(set.key) ? 1_700...3_900
+                    // Decision 1130: the studio's R200, 3,836 near and 1,724 far;
+                    // decision 1302: its second round, 5,364 and 2,548.
+                    : name == set.headName && (["R200CK", "R200CKFar"] + Self.freight).contains(set.key) ? 2_500...5_400
                     // Decision 554: #1539's EMC and EM, 8,076 near and 3,420 far;
                     // decision 1143: 5,660 and 2,788.
                     : Self.tourism.contains(set.key) && [set.headName, set.tailName].contains(name) ? 2_700...5_700

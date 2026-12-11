@@ -8,7 +8,8 @@ import Map3DMeshData
 /// Decision 1130: the local studio's coaches
 /// (`a91453/railway-assets-private-2`
 /// `game-art-previews/docs/art/tra-breezy-blue-r200-2026-12/revision-1`,
-/// #985, reviewed twice; lessons in
+/// #985, reviewed twice; decision 1302: its `revision-2`, #1349, the end
+/// markers a red reflector ring round a raised dark lamp; lessons in
 /// `docs/studio/lessons/tra-breezy-blue-r200.md`), written in with
 /// `tools/train-models/glb_to_swift.py` (``encoded``), in place of #1671's
 /// drawn recipe. Native metres: +X one end (which end is the lavatory end
@@ -53,14 +54,25 @@ public enum Map3DBreezyBlueCoaches {
     ]
     static let glassIndex = 5
 
-    /// `role`'s coach, near or `far` (from 500 m out), its red tail lamps
-    /// at both ends unlit.
+    /// `role`'s coach, near or `far` (from 500 m out), its end markers
+    /// unlit.
     public static func model(_ role: Role, far: Bool = false) -> Map3DModelPack.Model {
         let name = role.identifier + (far ? "-far" : ""), file = role.meshName + (far ? "-far" : "")
         guard let text = encoded[file], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
               let model = Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex)
         else { preconditionFailure("\(file): its mesh does not decode") }
         return model
+    }
+
+    /// Decision 1302: whether the triangle at `start` of `model` is one of
+    /// the end markers' raised lamps (the studio's `dark` core, 0.130 m
+    /// across, at |x| 9.71–9.78, |y| 1.00–1.12, z 1.60–1.72, inside the red
+    /// ring): the face a tail lamp lights, the ring being a reflector.
+    static func isMarkerLamp(_ model: Map3DModelPack.Model, at start: Int) -> Bool {
+        model.vertices[start ..< start + 3].allSatisfy { vertex in
+            vertex.color == Map3DPalette.mtrCharcoal && abs(vertex.x) > 9.69
+                && (0.98 ... 1.14).contains(abs(vertex.y)) && (1.58 ... 1.74).contains(vertex.z)
+        }
     }
 
     /// Photo-recorded rhythms; not a surveyed dimensional drawing. A TP/SPK

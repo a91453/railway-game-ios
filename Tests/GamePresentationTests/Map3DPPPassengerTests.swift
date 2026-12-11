@@ -64,7 +64,7 @@ final class Map3DPPPassengerTests: XCTestCase {
         for far in [false, true] {
             let m = Map3DPPPassenger.model(.ppt1000, far: far)
             XCTAssertEqual(m.name, "pp-ppt1000" + (far ? "-far" : ""))
-            XCTAssertEqual(m.triangleCount, far ? 1_488 : 3_132)
+            XCTAssertEqual(m.triangleCount, far ? 1_584 : 3_204) // decision 1302: revision-2
             XCTAssertEqual(m.minimum.x, -Map3DPPPassenger.couplingHalfLength, accuracy: 0.001)
             XCTAssertEqual(m.maximum.x, Map3DPPPassenger.couplingHalfLength, accuracy: 0.001)
             XCTAssertEqual(m.minimum.z, 0, accuracy: 0.001)

@@ -5,7 +5,9 @@ import Map3DMeshData
 /// 1-end at +X. Decision 1137: the local studio's coach
 /// (`a91453/railway-assets-private-2`
 /// `game-art-previews/docs/art/tra-e500-chukuang-2026-12/revision-1`,
-/// #1007, reviewed by another family; lessons in
+/// #1007, reviewed by another family; decision 1302: its `revision-3`,
+/// #1355, the same coach as the reviewed second round, with silver window
+/// frames, its aluminium transoms and three-tone bands; lessons in
 /// `docs/studio/lessons/tra-e500-chukuang.md`), written in with
 /// `tools/train-models/glb_to_swift.py` (``encoded``), in place of
 /// #1306's drawn recipe. Metres, +Y left, +Z up, the rail at z 0;
@@ -54,10 +56,13 @@ public enum Map3DChuKuangPassenger {
     /// `glb_to_swift.py --materials` gave them: ck_body, ck_waist,
     /// ck_upper (the three a ``Paint`` sets), roof_silver, dark_charcoal,
     /// steel, axlebox, mask, glass (decision 1137: the studio's
-    /// photo-matched colours, an existing colour where one is within ΔE 4).
+    /// photo-matched colours, an existing colour where one is within ΔE 4),
+    /// frame (decision 1302: the third round's silver window frames and
+    /// transoms, the studio's tankSteel; no paint changes it).
     static func meshPalette(_ paint: Paint) -> [UInt32] {
         [paint.body, paint.line, paint.upper, Map3DPalette.mtrSilver, Map3DPalette.tymetroDark,
-         Map3DPalette.tymetroSteel, Map3DPalette.roofSlate, Map3DPalette.tamatebakoBlack, glassColor]
+         Map3DPalette.tymetroSteel, Map3DPalette.roofSlate, Map3DPalette.tamatebakoBlack, glassColor,
+         Map3DPalette.tankSteel]
     }
     static let glassIndex = 8
 

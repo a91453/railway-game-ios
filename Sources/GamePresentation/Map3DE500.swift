@@ -5,7 +5,9 @@ import Map3DMeshData
 /// leading. Decision 1137: the local studio's locomotive
 /// (`a91453/railway-assets-private-2`
 /// `game-art-previews/docs/art/tra-e500-chukuang-2026-12/revision-1`,
-/// #1007, reviewed by another family; lessons in
+/// #1007, reviewed by another family; decision 1302: its `revision-3`,
+/// #1355, the cab roofs and their air-conditioner hoods lowered, louvres,
+/// lamps and bogies redrawn from the photographs; lessons in
 /// `docs/studio/lessons/tra-e500-chukuang.md`), written in with
 /// `tools/train-models/glb_to_swift.py` (``encoded``), in place of the
 /// drawn recipe of `tools/e500-refresh`. Metres, +Y left, +Z up, the rail

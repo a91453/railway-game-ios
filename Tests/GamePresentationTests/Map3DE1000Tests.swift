@@ -9,7 +9,7 @@ final class Map3DE1000Tests: XCTestCase {
             XCTAssertEqual(m.name, far ? "e1000-far" : "e1000")
             XCTAssertEqual(m.maximum.x-m.minimum.x,2*Map3DE1000.couplingHalfLength,accuracy:0.002)
             XCTAssertEqual(m.minimum.z,0,accuracy:0.00001)
-            XCTAssertEqual(m.triangleCount,far ? 2_342:4_754)
+            XCTAssertEqual(m.triangleCount,far ? 2_586:5_474) // decision 1302: revision-2
             for v in m.vertices {
                 XCTAssertTrue(v.x.isFinite && v.y.isFinite && v.z.isFinite)
                 XCTAssertEqual(v.nx*v.nx+v.ny*v.ny+v.nz*v.nz,1,accuracy:0.001)

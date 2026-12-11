@@ -57,6 +57,25 @@ final class Map3DBreezyBlueIntegrationTests: XCTestCase {
             XCTAssertFalse(lit.isEmpty)
             XCTAssertTrue(lit.allSatisfy { $0.x < -9 && $0.color == Map3DPalette.lantern })
             XCTAssertEqual(tail.vertices.map(\.x), mixed.vertices.map(\.x))
+            // Decision 1302: only the two raised lamps inside the rings
+            // (the studio's 12 faces a lamp near, 8 far), not the red
+            // reflector rings round them.
+            XCTAssertEqual(lit.count, 3 * (far ? 16 : 24), key)
+            XCTAssertTrue(lit.allSatisfy { (0.98 ... 1.14).contains(abs($0.y)) && (1.58 ... 1.74).contains($0.z) }, key)
+            let rings = mixed.vertices.filter { $0.color == Map3DPalette.lantern && $0.x < 0 }
+            XCTAssertFalse(rings.isEmpty, key)
+            // The rings are not taken for lamps by their colour: the set's
+            // tail lamps at night are the lit lamps alone.
+            let packed = Map3DModelPack.standard
+            let lights = try XCTUnwrap(packed.lights[try XCTUnwrap(packed.index(of: "set-\(key)-tail"))])
+            XCTAssertEqual(lights.lamps(atFront: false).tail.count, lit.count, key)
+            XCTAssertTrue(lights.lamps(atFront: false).tail.allSatisfy { (0.98 ... 1.14).contains(abs($0.y)) }, key)
+            for unit in ["car", "panto", "fourth"] {
+                let middle = try XCTUnwrap(packed.lights[try XCTUnwrap(packed.index(of: "set-\(key)-\(unit)"))])
+                // A middle coach's ends (never a train's end) have the made
+                // lamps (``Map3DTrainLights/madeLamps(of:atFront:)``), not its rings.
+                XCTAssertTrue(middle.lamps(atFront: false).tail.allSatisfy { abs(abs($0.y) - 0.82) <= 0.11 }, "\(key) \(unit)")
+            }
         }
     }
 
