@@ -392,24 +392,36 @@ def build(dem_dir, pack=PACK, qa_dir=None):
         print(f"  {part.folder:16s}: {len(roads):7d} roads ({time.time() - t_part:.1f}s) tiers={sampler.tier_counts}", flush=True)
 
     outputs, summary = rast.build_part_bytes([p.folder for p in parts])
-    for part in parts:
-        out = os.path.join(part.path, "road_levels.dat")
-        if part.folder not in outputs:
-            # A street level from an earlier run would not match the rest.
-            if os.path.exists(out):
-                os.remove(out)
-                print(f"  {part.folder:16s}: no streets now, removed its earlier road_levels.dat", flush=True)
-            continue
-        data, stats = outputs[part.folder]
-        with open(out, "wb") as f:
-            f.write(data)
-        print(f"  wrote {part.key}: {stats['bytes'] / 1e6:.1f} MB ({stats['cells']} cells, {stats['rows']}x{stats['cols']})", flush=True)
+    write_part_outputs(parts, outputs)
     manifest = refresh_manifest(pack)
     print(f"pack.json: {len(manifest['files'])} files, {manifest['bytes']} bytes; {summary} tiers={sampler.tier_counts} "
           f"({time.time() - t0:.0f}s)", flush=True)
     if qa_dir:
         print("QA:", render_qa(pack, qa_dir), flush=True)
     return outputs, summary
+
+
+def write_part_outputs(parts, outputs):
+    """Writes each part's `road_levels.dat` from `outputs`.
+
+    Decision 1297: `kansai_contracts.check_pack` requires every pack to ship
+    `road_levels.dat` once ground files are present (`LATER_GROUND` is empty),
+    so any discovered part missing from `outputs` fails fast before touching
+    any file or `pack.json` rather than silently removing `road_levels.dat`.
+    """
+    empty = [part.folder for part in parts if part.folder not in outputs]
+    if empty:
+        raise RuntimeError(
+            "no surveyed street levels produced for "
+            + ", ".join(empty)
+            + "; kansai_contracts requires road_levels.dat for every pack (check basemap.pmtiles and DEM coverage)"
+        )
+    for part in parts:
+        out = os.path.join(part.path, "road_levels.dat")
+        data, stats = outputs[part.folder]
+        with open(out, "wb") as f:
+            f.write(data)
+        print(f"  wrote {part.key}: {stats['bytes'] / 1e6:.1f} MB ({stats['cells']} cells, {stats['rows']}x{stats['cols']})", flush=True)
 
 
 # MARK: - The manifest
@@ -516,8 +528,14 @@ class StrlReader:
 
 
 def lookup_in(readers):
-    """(level, weight) from whichever of `readers` holds the point with the
-    most weight, as the game picks among a map's parts."""
+    """Single-cell QA lookup returning `(level, weight)` from whichever of
+    `readers` holds the cell containing `(lat, lon)` with the highest weight.
+    Note: this is a nearest-cell diagnostic check, not the game's full
+    `StreetLevelGrid.target` query (which bilinearly blends the four
+    surrounding cell centres across aligned parts, taking each corner from
+    the first covering part, and falls back to highest-weight only for
+    unaligned parts); because `BandedRoadRasterizer` assigns each cell to a
+    single owning part, populated cells across the six packs are disjoint."""
     def lookup(lat, lon):
         best = None
         for reader in readers:

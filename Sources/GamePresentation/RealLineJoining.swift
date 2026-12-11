@@ -100,9 +100,11 @@ extension RealLineLaying {
     /// `point`, at the track's height, the way the track runs there (as
     /// its edge is drawn), and its edge; `nil` within a junction's reach
     /// of either of the edge's ends, or more than 3 m off.
+    /// Decision 1297: iterate edges in `TrackEdgeID` order so exact
+    /// distance ties are deterministic.
     static func onTrack(nearest point: WorldVector, among edges: Set<TrackEdgeID>, in world: GameWorld) -> (at: WorldCoordinate, way: WorldVector, edge: TrackEdgeID)? {
         var best: (distance: Double, at: WorldCoordinate, way: WorldVector, edge: TrackEdgeID, chainage: Int64, length: Int64)?
-        for id in edges {
+        for id in edges.sorted() {
             guard let geometry = world.trackGeometry(of: id) else { continue }
             var chainage: Int64 = -32
             while chainage + 32 <= geometry.length {

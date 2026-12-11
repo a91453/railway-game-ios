@@ -787,8 +787,9 @@ def check_pack(pack=PACK, staged=STAGED):
     `sharedFiles`' and `partFiles`' and a part's `partFiles`'; the
     railways' files are all there, the ground's either all or none (a pack
     made before `build_kansai_ground.py` has run has the railways only;
-    `LATER_GROUND`, the place names and the street levels, whose tools are
-    made per map, may come after the rest);
+    `LATER_GROUND` is now empty since decision 1280, so every ground file,
+    including `place_names.json` and all six packs' `road_levels.dat`, is
+    required whenever ground files are present);
     each system's file is the staged one, and the lines `metro_runs.json`
     holds are lines of the systems' files, the ones on sale (`ON_SALE`)."""
     problems = []
@@ -848,6 +849,10 @@ def check_pack(pack=PACK, staged=STAGED):
     for folder in part_folders:
         there |= {f"{folder}/{name}" for name in packs["partFiles"] if f"{folder}/{name}" in listed}
     everything = ground | {f"{folder}/{name}" for folder in part_folders for name in packs["partFiles"]}
+    # Decision 1297: with `LATER_GROUND` empty (decision 1280), every pack's
+    # `road_levels.dat` is required whenever ground files are present;
+    # `build_kansai_road_levels.write_part_outputs` refuses empty-road parts
+    # rather than dropping a prefecture's `road_levels.dat`.
     needed = {name for name in everything if os.path.basename(name) not in LATER_GROUND}
     if there and not needed <= there:
         problems.append(f"the ground is there in part: no {', '.join(sorted(needed - there))}")

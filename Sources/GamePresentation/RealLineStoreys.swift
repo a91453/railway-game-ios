@@ -127,8 +127,11 @@ extension RealLineLaying {
     /// Whether `station`, a station of the company's, is another real
     /// station than `line`'s stop `name` (decision 1273): both declared
     /// (``RealTrackLevel/declared``), with no name the same
-    /// (``RealStationIdentity``). `station` is the real station of its
-    /// name within the reach a station joins at.
+    /// (``RealStationIdentity``). Decision 1297: `station` is identified
+    /// first from any acquired real line (or left track) serving it, then
+    /// by its real station name, then by its standing coordinate against
+    /// declared real stations within ``RealLineAcquisition/stationReach``,
+    /// so renaming a station in game keeps its separation intact.
     func isAnotherRealStation(_ station: Station, than name: String, of line: RealBranchLine, at point: WorldVector, railways: RealRailways, frame: RealWorldFrame) -> Bool {
         guard let level = RealTrackLevel.declared(line: line.id, station: name)?.level else { return false }
         func names(_ real: RealRailways.Station) -> Set<String> {
@@ -138,15 +141,59 @@ extension RealLineLaying {
             system: line.system, realNames: railways.stations.first { $0.id == "\(line.system)|\(name)" }.map(names) ?? [name], level: level, at: point
         )
         let stood = WorldVector(station.location)
-        // The real stations it is: of its name, where it stands, each
-        // declared on a line of its system.
-        let theirs = railways.stations.compactMap { real -> RealStationIdentity.Face? in
-            guard names(real).contains(station.name) else { return nil }
-            let at = WorldVector(frame.worldPosition(latitude: real.coordinate.latitude, longitude: real.coordinate.longitude))
-            guard (at - stood).length <= RealLineAcquisition.junctionReach,
-                  let declared = RealTrackLevel.declaredLines(at: real.chinese).first(where: { $0.hasPrefix("\(real.system.id):") }),
-                  let level = RealTrackLevel.declared(line: declared, station: real.chinese)?.level else { return nil }
-            return RealStationIdentity.Face(system: real.system.id, realNames: names(real), level: level, at: stood)
+        func declaredEntry(_ key: String, _ entry: (level: RealTrackLevel, tier: Int)) -> (realLine: String, system: String, chinese: String, at: WorldVector, face: RealStationIdentity.Face)? {
+            guard let bar = key.lastIndex(of: "|") else { return nil }
+            let realLine = String(key[..<bar])
+            let chinese = String(key[key.index(after: bar)...])
+            let parts = realLine.split(separator: ":", maxSplits: 1).map(String.init)
+            guard parts.count == 2 else { return nil }
+            let system = parts[0], network = parts[1]
+            let stop = railways.stops["\(system)|\(network)"]?.first { $0.chinese == chinese }
+            let real = railways.stations.first { $0.id == "\(system)|\(chinese)" }
+            guard let at = stop.map({ WorldVector(frame.worldPosition(latitude: $0.coordinate.latitude, longitude: $0.coordinate.longitude)) })
+                    ?? real.map({ WorldVector(frame.worldPosition(latitude: $0.coordinate.latitude, longitude: $0.coordinate.longitude)) })
+            else { return nil }
+            let face = RealStationIdentity.Face(system: system, realNames: real.map(names) ?? [chinese], level: entry.level, at: stood)
+            return (realLine, system, chinese, at, face)
+        }
+        let declaredEntries = RealTrackLevel.declared.keys.sorted().compactMap { key in
+            RealTrackLevel.declared[key].flatMap { declaredEntry(key, $0) }
+        }
+        // 1. Stable identity from acquired real lines (and left track) serving `station`.
+        let platformEdges = Set(world.network.platforms(of: station.id).map(\.edge))
+        var ownedRealLines: Set<String> = []
+        for bought in world.acquisitions where bought.kind == .railway {
+            let stopsHere = bought.line.flatMap { world.line(id: $0) }?.stops.contains(station.id) == true
+            let trackHere = bought.track.map { !platformEdges.isDisjoint(with: $0) } ?? false
+            if stopsHere || trackHere {
+                ownedRealLines.insert(bought.realLine)
+            }
+        }
+        for left in world.leftTrack where !platformEdges.isDisjoint(with: left.edges) {
+            ownedRealLines.insert(left.realLine)
+        }
+        var theirs: [RealStationIdentity.Face] = ownedRealLines.sorted().compactMap { realLine in
+            declaredEntries
+                .filter { $0.realLine == realLine && ($0.at - stood).length <= RealLineAcquisition.junctionReach }
+                .min { ($0.at - stood).length < ($1.at - stood).length }?
+                .face
+        }
+        // 2. Real-station name match within junction reach (for stations without an acquisition record).
+        if theirs.isEmpty {
+            theirs = railways.stations.compactMap { real -> RealStationIdentity.Face? in
+                guard names(real).contains(station.name) else { return nil }
+                let at = WorldVector(frame.worldPosition(latitude: real.coordinate.latitude, longitude: real.coordinate.longitude))
+                guard (at - stood).length <= RealLineAcquisition.junctionReach,
+                      let declared = RealTrackLevel.declaredLines(at: real.chinese).first(where: { $0.hasPrefix("\(real.system.id):") }),
+                      let level = RealTrackLevel.declared(line: declared, station: real.chinese)?.level else { return nil }
+                return RealStationIdentity.Face(system: real.system.id, realNames: names(real), level: level, at: stood)
+            }
+        }
+        // 3. Stable coordinate fallback within station reach (for renamed stations without an acquisition record).
+        if theirs.isEmpty {
+            theirs = declaredEntries
+                .filter { ($0.at - stood).length <= RealLineAcquisition.stationReach }
+                .map(\.face)
         }
         return !theirs.isEmpty && theirs.allSatisfy { RealStationIdentity.relation(own, $0) == .separate }
     }

@@ -403,6 +403,45 @@ class Specifications(unittest.TestCase):
         self.assertEqual(kc.run_seconds(0.0, run), 0)
         self.assertLess(kc.run_seconds(1.0, run), kc.run_seconds(2.0, run))
 
+    # MARK: Pack ground contract
+
+    def test_missing_prefecture_road_levels_is_rejected_by_check_pack(self):
+        # Decision 1297: `LATER_GROUND` is empty, so whenever ground files are
+        # present, every prefecture pack's `road_levels.dat` is required.
+        import json
+        import shutil
+        self.assertEqual(kc.LATER_GROUND, set())
+        with tempfile.TemporaryDirectory() as root:
+            base = os.path.join(root, "kansai")
+            os.makedirs(base)
+            part_folders = [p["folder"] for p in self.packs["parts"]]
+            for folder in part_folders:
+                os.makedirs(os.path.join(root, folder))
+            with open(os.path.join(kc.PACK, "pack.json"), encoding="utf-8") as f:
+                manifest = copy.deepcopy(json.load(f))
+            # Drop one prefecture's road_levels.dat from the manifest and disk.
+            dropped = "kansai-nara/road_levels.dat"
+            self.assertIn(dropped, manifest["files"])
+            manifest["files"].pop(dropped)
+            total = 0
+            for name, entry in manifest["files"].items():
+                dst = os.path.join(root, name) if "/" in name else os.path.join(base, name)
+                src = os.path.join(os.path.dirname(kc.PACK), name) if "/" in name else os.path.join(kc.PACK, name)
+                if name.endswith(".json") or name.endswith(".geojson"):
+                    shutil.copy2(src, dst)
+                else:
+                    with open(dst, "wb") as f:
+                        f.write(b"x")
+                size = os.path.getsize(dst)
+                entry["bytes"] = size
+                total += size
+            manifest["bytes"] = total
+            with open(os.path.join(base, "pack.json"), "w", encoding="utf-8") as f:
+                json.dump(manifest, f, ensure_ascii=False, separators=(",", ":"))
+                f.write("\n")
+            problems = kc.check_pack(pack=base, staged=kc.STAGED)
+            self.found(problems, f"the ground is there in part: no {dropped}")
+
 
 if __name__ == "__main__":
     unittest.main()
