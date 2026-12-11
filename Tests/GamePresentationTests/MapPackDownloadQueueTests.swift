@@ -151,19 +151,24 @@ final class MapPackDownloadQueueTests: XCTestCase {
         XCTAssertNil(MapPackTrouble(failure: "NSCocoaErrorDomain (514) other"))
     }
 
-    /// Reinstalling is said when one failure shows the broken cache, or
-    /// two downloads stalled; one stall alone may be the network.
+    /// Reinstalling is said only when a failure explicitly shows the broken
+    /// system cache (`.systemCache`); pure `.stalled` failures (even two or
+    /// more) may be the network and must not advise deleting the app
+    /// (REVIEW-L51 P2-1).
     func testWhenTheSettingsSayToReinstall() {
         let stall = MapPackStall(seconds: 60, percent: 1).description
         XCTAssertFalse(MapPackTrouble.needsReinstall([]))
         XCTAssertFalse(MapPackTrouble.needsReinstall(["no network", stall]))
-        XCTAssertTrue(MapPackTrouble.needsReinstall([stall, "x \(stall)"]))
+        XCTAssertFalse(MapPackTrouble.needsReinstall([stall, "x \(stall)"]), "two pure stalls may be the network")
         XCTAssertTrue(MapPackTrouble.needsReinstall(["ASDErrorDomain (-88404)"]))
+        XCTAssertTrue(MapPackTrouble.needsReinstall(["NSCocoaErrorDomain (513) no permission"]))
+        XCTAssertTrue(MapPackTrouble.needsReinstall(["[0x90008000] archive stream read error (header)"]))
+        XCTAssertTrue(MapPackTrouble.needsReinstall(["url(for:) said Staged Subpaths.plist could not be saved"]))
     }
 
-    /// The store tells it of a city's and a part's downloads: failed, and
-    /// read from an earlier version after a failed fetch (Japan's base pack
-    /// on 167, v15 and -88404).
+    /// The store tells it of a city's and a part's downloads: pure stalls do
+    /// not trigger reinstall advice, while explicit system cache errors
+    /// (such as 513 or Japan's base pack on 167, v15 and -88404) do.
     func testTheDownloadsTellOfTheBrokenCache() throws {
         let kansai = try XCTUnwrap(OverseasMap.kansai.parts.first)
         let other = try XCTUnwrap(OverseasMap.kansai.parts.dropFirst().first)
@@ -173,7 +178,10 @@ final class MapPackDownloadQueueTests: XCTestCase {
         XCTAssertEqual(MapPackDownloads.trouble(kansai), .stalled)
         XCTAssertFalse(MapPackDownloads.needsReinstall(), "one stall")
         MapPackDownloads.note(other, .failed(stall))
-        XCTAssertTrue(MapPackDownloads.needsReinstall(), "two")
+        XCTAssertFalse(MapPackDownloads.needsReinstall(), "two pure stalls must not ask to reinstall")
+        MapPackDownloads.note(kansai, .failed("NSCocoaErrorDomain (513) no permission"))
+        XCTAssertEqual(MapPackDownloads.trouble(kansai), .systemCache)
+        XCTAssertTrue(MapPackDownloads.needsReinstall(), "explicit system cache error")
         XCTAssertFalse(MapPackDownloads.needsReinstall([.hongKong]))
         MapPackDownloads.note(kansai, .downloaded)
         MapPackDownloads.note(other, .downloaded)

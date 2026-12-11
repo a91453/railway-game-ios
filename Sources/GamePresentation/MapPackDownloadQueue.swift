@@ -206,11 +206,14 @@ public enum MapPackTrouble: Equatable, Sendable {
     private static let signs = ["-88404", "0x90008000", "archive stream read error", "Staged Subpaths.plist"]
 
     /// Whether the downloads' `failures` tell of the system's broken cache:
-    /// one says so, or two stood still at their start (one may be the
-    /// network; two in one run were, on 167, every new pack).
+    /// only explicit system cache error signs (``.systemCache``, such as
+    /// `NSCocoaErrorDomain (513)`, `-88404`, `0x90008000`, `archive stream
+    /// read error`, or `Staged Subpaths.plist`) trigger reinstall advice.
+    /// Pure `.stalled` failures (even two or more) may simply be an offline
+    /// or congested network and must not tell the player to delete the app
+    /// and risk losing local-only saves (REVIEW-L51 P2-1).
     public static func needsReinstall(_ failures: [String]) -> Bool {
-        let troubles = failures.compactMap(MapPackTrouble.init(failure:))
-        return troubles.contains(.systemCache) || troubles.count(where: { $0 == .stalled }) >= 2
+        failures.compactMap(MapPackTrouble.init(failure:)).contains(.systemCache)
     }
 
     /// What the settings say under a pack's row that went wrong this way.
