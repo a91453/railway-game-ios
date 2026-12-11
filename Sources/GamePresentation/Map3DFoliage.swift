@@ -133,17 +133,24 @@ public struct Map3DSeason: Hashable, Sendable {
         }
     }
 
+    /// Stack-only version of ``tintRow(_:strength:)`` for zero-allocation
+    /// per-frame table updates (decision 1295).
+    public func tint(_ kind: Map3DFoliage.Kind, strength: Float) -> SIMD4<Float> {
+        let leaf = leaf(kind)
+        let share = min(max(leaf.share * strength, 0), 1)
+        guard share > 0 else { return SIMD4(1, 1, 1, 0) }
+        let brightness = max(Self.brightness(leaf.colour), 1e-3)
+        let colour = leaf.colour / brightness
+        return SIMD4(min(colour.x, Self.brightestChannel), min(colour.y, Self.brightestChannel), min(colour.z, Self.brightestChannel), share)
+    }
+
     /// The four floats the shader reads for a draw of `kind` (its
     /// `leafTint`): the colour taken to a brightness of 1 (so a leaf turned
     /// by it keeps its own brightness and nothing turns brighter than it
     /// was), each channel at most ``brightestChannel``, and the share.
     public func tintRow(_ kind: Map3DFoliage.Kind, strength: Float) -> [Float] {
-        let leaf = leaf(kind)
-        let share = min(max(leaf.share * strength, 0), 1)
-        guard share > 0 else { return [1, 1, 1, 0] }
-        let brightness = max(Self.brightness(leaf.colour), 1e-3)
-        let tint = leaf.colour / brightness
-        return [min(tint.x, Self.brightestChannel), min(tint.y, Self.brightestChannel), min(tint.z, Self.brightestChannel), share]
+        let v = tint(kind, strength: strength)
+        return [v.x, v.y, v.z, v.w]
     }
 
     public static let brightestChannel: Float = 1.8
@@ -315,21 +322,79 @@ public enum Map3DFoliage {
 
     /// This frame's rows for every vegetation model, by its index.
     public static func table(wind: Float, seconds: Double, season: Map3DSeason, region: Map3DStreetRegion, snow: Bool) -> [Int: [Float]] {
-        models.mapValues { rows($0, wind: wind, seconds: seconds, season: season, region: region, snow: snow) }
+        var out: [Int: [Float]] = Dictionary(minimumCapacity: models.count)
+        updateTable(&out, wind: wind, seconds: seconds, season: season, region: region, snow: snow)
+        return out
+    }
+
+    private static func writeRow(
+        _ row: inout [Float],
+        sway: Float,
+        time: Float,
+        height: Float,
+        crownFrom: Float,
+        tint: SIMD4<Float>
+    ) {
+        if row.count == uniformFloats {
+            row[0] = sway
+            row[1] = time
+            row[2] = height
+            row[3] = crownFrom
+            row[4] = tint.x
+            row[5] = tint.y
+            row[6] = tint.z
+            row[7] = tint.w
+        } else {
+            row = [sway, time, height, crownFrom, tint.x, tint.y, tint.z, tint.w]
+        }
+    }
+
+    /// Decision 1295: updates `table` in place with this frame's rows for
+    /// every vegetation model, reusing each entry's `[Float]` storage so
+    /// frames after warm-up do not reallocate the dictionary or row buffers.
+    public static func updateTable(
+        _ table: inout [Int: [Float]],
+        wind: Float,
+        seconds: Double,
+        season: Map3DSeason,
+        region: Map3DStreetRegion,
+        snow: Bool
+    ) {
+        let clampedWind = max(wind, 0)
+        let time = shaderSeconds(seconds)
+        for (index, model) in models {
+            let tint = season.tint(model.kind, strength: Map3DSeason.strength(region: region, snow: snow, kind: model.kind))
+            let sway = model.height * topPerMetre * model.kind.sway * clampedWind
+            writeRow(&table[index, default: []], sway: sway, time: time, height: model.height, crownFrom: model.crownFrom, tint: tint)
+        }
     }
 
     /// The frame's `uniforms` for one draw: its last row the near trees'
     /// (`nearTree`, decision 1233) and its foliage rows `foliage`, each
     /// left as the frame has it (all 0: not a draw of trees) when `nil`.
     public static func uniforms(_ uniforms: [Float], nearTree: [Float]?, foliage: [Float]?) -> [Float] {
-        var drawn = uniforms
+        var drawn: [Float] = []
+        writeUniforms(into: &drawn, base: uniforms, nearTree: nearTree, foliage: foliage)
+        return drawn
+    }
+
+    /// Decision 1295: writes the per-draw uniform floats into `drawn`,
+    /// reusing its buffer capacity across vegetation model switches so the
+    /// render loop avoids copying a fresh `[Float]` array on every switch.
+    public static func writeUniforms(
+        into drawn: inout [Float],
+        base uniforms: [Float],
+        nearTree: [Float]?,
+        foliage: [Float]?
+    ) {
+        drawn.removeAll(keepingCapacity: true)
+        drawn.append(contentsOf: uniforms)
         if let nearTree, nearTree.count == 4, drawn.count >= 4 {
             drawn.replaceSubrange(drawn.count - 4..<drawn.count, with: nearTree)
         }
         if let foliage, foliage.count == uniformFloats, drawn.count >= uniformOffset + uniformFloats {
             drawn.replaceSubrange(uniformOffset..<uniformOffset + uniformFloats, with: foliage)
         }
-        return drawn
     }
 
     /// How far a vertex `height` metres up a tree (as modelled, times the

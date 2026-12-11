@@ -84,6 +84,15 @@ public struct Map3DShelter: Hashable, Sendable {
         if sunShare <= 0 { return alone }
         return alone + (withSun - alone) * sunShare
     }
+
+    /// Decision 1295: how often the depth map is redrawn while the camera
+    /// moves. By night, the map is drawn solely from straight above as rain
+    /// shelter (no hard sun shadows and no rotating sun direction), so it
+    /// uses at least ``Map3DSunShadow/loweredInterval`` (1.0 s) instead of
+    /// the daytime 0.25 s shadow cadence.
+    public static func redrawInterval(planInterval: Double, looksDown: Bool, sunStrength: Float) -> Double {
+        looksDown && sunStrength <= 0 ? max(planInterval, Map3DSunShadow.loweredInterval) : planInterval
+    }
 }
 
 /// Decision 1285: everything the weather does to the 3D map that takes

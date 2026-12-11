@@ -469,20 +469,22 @@ final class Map3DFoliageTests: XCTestCase {
 
     /// The Metal view works the rows out once a frame from the game's own
     /// clock and weather, still when paused or with Reduce Motion, and
-    /// hands each draw of trees its own.
+    /// hands each draw of trees its own without reallocating per frame or draw.
     func testTheViewHandsEachTreeItsRows() throws {
         let view = try metalView()
         for line in [
             "private var surfaceWeather = Map3DSurfaceWeather()",
+            "private var drawUniformScratch: [Float] = []",
             "let stillTrees = reduceMotion || UIAccessibility.isReduceMotionEnabled",
             "surfaceWeather.advance(to: start, rain: rain, gameSecond: signalClock?.second, paused: signalClock?.paused ?? framePacingPaused,",
             "reduceMotion: stillTrees, drawnLooksDown: sunDrawn.map { Map3DShelter.looksDown($0) })",
-            "foliageRows = Map3DFoliage.table(wind: surfaceWeather.wind.shown * rain.wind, seconds: start,",
+            "Map3DFoliage.updateTable(&foliageRows, wind: surfaceWeather.wind.shown * rain.wind, seconds: start,",
             "season: Map3DSeason(gameSecond: signalClock?.second ?? 0),",
             "region: signalClock?.region ?? .taiwan, snow: rain.snow)",
             "let row = foliageRows[draw.model]",
             "if tall != treesTall || row != treesRow {",
-            "bindVertexUniforms(Map3DFoliage.uniforms(uniforms, nearTree: tall.map { Map3DCamera.nearTreeRow(height: $0) }, foliage: row))",
+            "Map3DFoliage.writeUniforms(into: &drawUniformScratch, base: uniforms, nearTree: tall.map { Map3DCamera.nearTreeRow(height: $0) }, foliage: row)",
+            "bindVertexUniforms(drawUniformScratch)",
             "if treesTall != nil { bindVertexUniforms(uniforms) } else if treesRow != nil { bindVertexUniforms(uniforms) }",
         ] {
             XCTAssertTrue(view.contains(line), line)
@@ -490,5 +492,28 @@ final class Map3DFoliageTests: XCTestCase {
         let bound = try XCTUnwrap(view.range(of: "let row = foliageRows[draw.model]"))
         let restored = try XCTUnwrap(view.range(of: "if treesTall != nil { bindVertexUniforms(uniforms) }"))
         XCTAssertLessThan(bound.lowerBound, restored.lowerBound, "the draws after the trees are not trees")
+    }
+
+    /// Decision 1295: in-place `updateTable` and `writeUniforms` produce the
+    /// exact same floats as `table` and `uniforms` while reusing storage.
+    func testInPlaceTableAndUniformsMatchValueCopies() {
+        var table: [Int: [Float]] = [:]
+        let seasonA = Map3DSeason(yearDay: 100)
+        let seasonB = Map3DSeason(yearDay: 310)
+        Map3DFoliage.updateTable(&table, wind: 0.7, seconds: 12.5, season: seasonA, region: .japan, snow: false)
+        XCTAssertEqual(table, Map3DFoliage.table(wind: 0.7, seconds: 12.5, season: seasonA, region: .japan, snow: false))
+        Map3DFoliage.updateTable(&table, wind: 1.4, seconds: 33.25, season: seasonB, region: .taiwan, snow: false)
+        XCTAssertEqual(table, Map3DFoliage.table(wind: 1.4, seconds: 33.25, season: seasonB, region: .taiwan, snow: false))
+
+        let base = [Float](repeating: 0.25, count: Map3DFoliage.uniformOffset + Map3DFoliage.uniformFloats + 8)
+        let nearTree: [Float] = [1, 2, 3, 4]
+        let sampleRow = table.values.first
+        var scratch: [Float] = []
+        Map3DFoliage.writeUniforms(into: &scratch, base: base, nearTree: nearTree, foliage: sampleRow)
+        XCTAssertEqual(scratch, Map3DFoliage.uniforms(base, nearTree: nearTree, foliage: sampleRow))
+        let warmedCapacity = scratch.capacity
+        Map3DFoliage.writeUniforms(into: &scratch, base: base, nearTree: nil, foliage: sampleRow)
+        XCTAssertEqual(scratch, Map3DFoliage.uniforms(base, nearTree: nil, foliage: sampleRow))
+        XCTAssertGreaterThanOrEqual(scratch.capacity, warmedCapacity)
     }
 }

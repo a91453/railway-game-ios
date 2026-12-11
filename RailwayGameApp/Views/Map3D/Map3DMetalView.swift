@@ -546,8 +546,11 @@ final class Map3DMetalView: MTKView {
     /// trees sway, moved on once a frame.
     private var surfaceWeather = Map3DSurfaceWeather()
     /// Decision 1285: this frame's rows for each model of a tree
-    /// (``Map3DFoliage/table(wind:seconds:season:region:snow:)``).
+    /// (``Map3DFoliage/updateTable(_:wind:seconds:season:region:snow:)``).
     private var foliageRows: [Int: [Float]] = [:]
+    /// Decision 1295: scratch uniform buffer reused across vegetation model
+    /// draws inside a frame so switching tree models does not allocate.
+    private var drawUniformScratch: [Float] = []
     private var sunDrawnAt: CFTimeInterval = 0
     private var sunSceneChanged = true
     private var noSunMap: MTLTexture?
@@ -1132,7 +1135,8 @@ final class Map3DMetalView: MTKView {
         else { return (nil, nil) }
         if let drawn = sunDrawn {
             if !sunSceneChanged, !drawn.isStale(for: wanted), Map3DShelter.looksDown(drawn) == down { return (drawn, nil) }
-            if drawn.size == wanted.size, drawn.extent == wanted.extent, now - sunDrawnAt < plan.interval { return (drawn, nil) }
+            let redrawInterval = Map3DShelter.redrawInterval(planInterval: plan.interval, looksDown: down, sunStrength: Map3DSunShadow.strength(shown))
+            if drawn.size == wanted.size, drawn.extent == wanted.extent, now - sunDrawnAt < redrawInterval { return (drawn, nil) }
         }
         if sunMap?.width != plan.size {
             sunMap = makeSunMap(device: device, side: plan.size)
@@ -1991,9 +1995,9 @@ final class Map3DMetalView: MTKView {
         let stillTrees = reduceMotion || UIAccessibility.isReduceMotionEnabled
         surfaceWeather.advance(to: start, rain: rain, gameSecond: signalClock?.second, paused: signalClock?.paused ?? framePacingPaused,
                                reduceMotion: stillTrees, drawnLooksDown: sunDrawn.map { Map3DShelter.looksDown($0) })
-        foliageRows = Map3DFoliage.table(wind: surfaceWeather.wind.shown * rain.wind, seconds: start,
-                                         season: Map3DSeason(gameSecond: signalClock?.second ?? 0),
-                                         region: signalClock?.region ?? .taiwan, snow: rain.snow)
+        Map3DFoliage.updateTable(&foliageRows, wind: surfaceWeather.wind.shown * rain.wind, seconds: start,
+                                 season: Map3DSeason(gameSecond: signalClock?.second ?? 0),
+                                 region: signalClock?.region ?? .taiwan, snow: rain.snow)
         let sky = shown.background
         clearColor = MTLClearColor(red: Double(sky.x), green: Double(sky.y), blue: Double(sky.z), alpha: 1)
         // Decision 333: the trains first, so the camera following one
@@ -2626,7 +2630,8 @@ final class Map3DMetalView: MTKView {
                 let tall = clearsTrees ? Map3DTrackClearance.vegetationModelHeights[draw.model] : nil
                 let row = foliageRows[draw.model]
                 if tall != treesTall || row != treesRow {
-                    bindVertexUniforms(Map3DFoliage.uniforms(uniforms, nearTree: tall.map { Map3DCamera.nearTreeRow(height: $0) }, foliage: row))
+                    Map3DFoliage.writeUniforms(into: &drawUniformScratch, base: uniforms, nearTree: tall.map { Map3DCamera.nearTreeRow(height: $0) }, foliage: row)
+                    bindVertexUniforms(drawUniformScratch)
                     treesTall = tall
                     treesRow = row
                 }
