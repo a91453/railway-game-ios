@@ -514,6 +514,38 @@ class ManifestTests(TempPacks):
         self.assertEqual(read["files"]["road_levels.dat"]["bytes"], 1500)
         self.assertEqual(read["bytes"], self.original["bytes"] + 1500 + 401 + 77)
 
+    def test_write_part_outputs_refuses_empty_prefecture_without_deleting_existing(self):
+        # Decision 1297: `kansai_contracts.check_pack` requires every pack to
+        # ship `road_levels.dat` once ground files are present, so an empty
+        # output for any prefecture fails fast before touching files on disk.
+        self.write_levels({folder: 32 for folder in ORDER})
+        parts = kr.discover_parts(self.pack)
+        incomplete = {
+            folder: (b"STRL" + bytes(20), {"bytes": 24, "cells": 1, "rows": 1, "cols": 1})
+            for folder in ORDER if folder != "kansai-nara"
+        }
+        with self.assertRaises(RuntimeError) as ctx:
+            kr.write_part_outputs(parts, incomplete)
+        self.assertIn("kansai-nara", str(ctx.exception))
+        self.assertIn("kansai_contracts", str(ctx.exception))
+        # Nothing on disk was deleted or partially overwritten.
+        for folder in ORDER:
+            path = os.path.join(self.root, folder, "road_levels.dat")
+            self.assertTrue(os.path.isfile(path), folder)
+            self.assertEqual(os.path.getsize(path), 32, folder)
+
+    def test_write_part_outputs_writes_all_parts_when_complete(self):
+        parts = kr.discover_parts(self.pack)
+        complete = {
+            folder: (b"STRL" + bytes(10 + idx), {"bytes": 14 + idx, "cells": idx + 1, "rows": 2, "cols": 2})
+            for idx, folder in enumerate(ORDER)
+        }
+        kr.write_part_outputs(parts, complete)
+        for idx, folder in enumerate(ORDER):
+            path = os.path.join(self.root, folder, "road_levels.dat")
+            self.assertTrue(os.path.isfile(path), folder)
+            self.assertEqual(os.path.getsize(path), 14 + idx, folder)
+
     def test_the_order_rule_is_the_bundled_pack_s(self):
         with open(os.path.join(BUNDLED, "pack.json"), encoding="utf-8") as f:
             names = list(json.load(f)["files"])
@@ -550,6 +582,22 @@ class QATests(unittest.TestCase):
         self.assertEqual(kr.ramp(0.0), "#2563eb")
         self.assertEqual(kr.ramp(1.0), "#ea580c")
         self.assertEqual(kr.ramp(2.0), kr.ramp(1.0))
+
+    def test_lookup_in_picks_highest_weight_cell_across_readers(self):
+        class FakeReader:
+            def __init__(self, cells):
+                self.cells = cells
+
+            def cell_at(self, lat, lon):
+                return self.cells.get((lat, lon))
+
+        a = FakeReader({(34.7, 135.5): (12.0, 0.5), (34.8, 135.6): (20.0, 1.0)})
+        b = FakeReader({(34.7, 135.5): (14.5, 1.0), (34.9, 135.7): (5.0, 0.25)})
+        lookup = kr.lookup_in([a, b])
+        self.assertEqual(lookup(34.7, 135.5), (14.5, 1.0))
+        self.assertEqual(lookup(34.8, 135.6), (20.0, 1.0))
+        self.assertEqual(lookup(34.9, 135.7), (5.0, 0.25))
+        self.assertIsNone(lookup(35.0, 135.0))
 
 
 if __name__ == "__main__":
