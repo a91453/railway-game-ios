@@ -55,13 +55,13 @@ final class Map3DPhotoModeState {
 
     private var notices = 0
 
-    func open(language: DisplayLanguage) {
+    func open(language: DisplayLanguage, mapView: Map3DMetalView? = nil) {
         cancelPreview()
         stopTrackside()
-        // Map3DView registers its Metal view weakly on creation. Bind once
-        // so switching maps can never apply these controls to the next view.
-        mapView = FrameTimeBenchRunner.shared.view3D
-        originalLens = mapView?.camera.lens
+        // Map3DView registers its Metal view weakly on creation. Prefer the
+        // live camera link when available, falling back to the shared view.
+        self.mapView = mapView ?? FrameTimeBenchRunner.shared.view3D
+        originalLens = self.mapView?.camera.lens
         isOpen = true
         showsControls = true
         tour = PhotoTour()
@@ -125,7 +125,43 @@ final class Map3DPhotoModeState {
         mapView.steerCamera = { [weak self] frame, camera, time in
             self?.turn(frame, from: camera, at: time) ?? camera
         }
+        mapView.onSteerCameraCleared = { [weak self] in
+            self?.handleSteeringCleared()
+        }
         return true
+    }
+
+    /// Decision 1348: resets the UI active flag when the Metal view drops
+    /// `steerCamera` (for example before an explicit camera flight).
+    private func handleSteeringCleared() {
+        _ = stopTrackside()
+    }
+
+    /// Decision 1348: keeps the photo mode bound to the live Metal view and
+    /// clears `tracksideTrain` whenever the 3D view was rebuilt or its
+    /// steering closure has already stopped.
+    func sync(with currentView: Map3DMetalView?, in world: GameWorld) {
+        let state = TracksideCameraSync.State(
+            isPhotoModeOpen: isOpen,
+            boundViewID: mapView.map(ObjectIdentifier.init),
+            tracksideTrain: tracksideTrain
+        )
+        let outcome = TracksideCameraSync.apply(
+            .viewSynced(currentViewID: currentView.map(ObjectIdentifier.init), isViewSteering: currentView?.steerCamera != nil),
+            to: state
+        )
+        if outcome.stopTrackside {
+            stopTrackside()
+        }
+        if mapView !== currentView {
+            preview?.stop()
+            preview = nil
+            mapView = currentView
+            originalLens = currentView?.camera.lens
+            if outcome.rebindPreview {
+                updatePreview(in: world)
+            }
+        }
     }
 
     /// The first frame looks straight at the train; the later ones turn
@@ -142,7 +178,8 @@ final class Map3DPhotoModeState {
     /// where it stands; what it goes back to, `nil` when it was not set up.
     @discardableResult
     func stopTrackside() -> TracksideReturn? {
-        guard spotter != nil || tracksideReturn != nil else { return nil }
+        guard spotter != nil || tracksideReturn != nil || tracksideTrain != nil else { return nil }
+        mapView?.onSteerCameraCleared = nil
         mapView?.steerCamera = nil
         spotter = nil
         spotterTurned = nil
@@ -401,7 +438,10 @@ struct Map3DPhotoBar: View {
         }
         .onChange(of: ObjectIdentifier(session)) { _, _ in state.close() }
         .onChange(of: CameraSpotStore.mapKey(for: session.map3DWorld)) { _, _ in state.close() }
-        .onDisappear { state.cancelPreview() }
+        .onDisappear {
+            state.cancelPreview()
+            state.stopTrackside()
+        }
         .accessibilityAction(.escape, leave)
         .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: state.showsControls)
         .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: state.notice?.id)

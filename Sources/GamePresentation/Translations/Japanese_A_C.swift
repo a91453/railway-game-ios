@@ -233,6 +233,7 @@ Add for {0}	増設（{0}）
 Add platform at {0}	{0}にホームを追加
 Add the loop to the lines?	待避線を路線に加えますか？
 Add the station to your line	新しい駅を路線に追加
+Add to Estimate	見積に追加
 Add to Lines	路線に追加
 Add to the line	路線に追加
 Add {0}	{0}を増設
@@ -329,6 +330,7 @@ An empty map and {0} to build with	白紙の地図と建設資金 {0}
 An empty map with unlimited funds	資金無制限の白紙の地図
 An estimate for the busiest door of one train, starting from the riders waiting now. Nothing at the station changes.	いまの待ち客数をもとに、1列車の最も混むドアで試算します。駅は何も変わりません。
 An estimate from today's riders and fares. Weather, holidays and late trains change the real day.	今日の利用者と運賃からの見積もりです。天気、休日、遅れで実際は変わります。
+An estimate only: nothing is built until you tap ✓.	見積のみです。✓を押すまで建設されません。
 An estimate with the trains spaced evenly; nothing on the line changes. After a change, the new spacing takes about {0} min to settle.	列車を等間隔で運転した場合の試算で、路線は変わりません。変更後、新しい間隔に落ち着くまで約 {0} 分かかります。
 Angle station	角度付きの駅
 Ankeng light rail train	安坑ライトレール車両
@@ -446,6 +448,7 @@ Borrowing {0} adds {1} of interest each day, paid at midnight.	{0}を借りる�
 Both directions share the ring's single track, which limits how many trains fit.	内回りと外回りが環状線の単線を共用しており、入れられる列車の数が限られます。
 Both ends are on track already, so their height cannot change. Tap a new point on each side and raise the stretch between them.	両端とも既存の線路につながっているため、高さを変えられません。両側に新しい点を置き、その間の区間を高くしてください。
 Both ends join track: heights can't change	両端が線路に接続：高さ変更不可
+Both feel about the same.	どちらも体感はほぼ同じです。
 Both maps start with these options.	どちらの地図もこの設定で始まります。
 Both · {0}, two sides	両方・{0}、両側
 Bought	買収済み
@@ -577,6 +580,9 @@ By date	日付順
 By distance · 1 step, {0}	距離制 · 1段階、{0}
 By distance · {0} steps from {1}	距離制 · {0}段階、{1}から
 By name	名前順
+By the clock it takes {0} less.	実時間では{0}少なく済みます。
+By the clock it takes {0} more.	実時間では{0}多くかかります。
+By the clock they take the same time.	実時間では同じです。
 By the water + {0}	水辺 + {0}
 CONCOURSE DEPARTURES	コンコース発車案内
 CSDI Portal Terms and Conditions of Use	CSDI Portal 利用規約
@@ -634,10 +640,15 @@ Cars: {0} a car · {1} doors	車両：1両 {0} 人 · ドア {1} か所
 Cash	現金
 Cash at the end	期末現金
 Cash at the start	期首現金
+Cash covers all of it	資金で全区間を建設できます
+Cash covers the stretches priced	見積済みの区間は資金で足ります
 Cash crisis	資金危機
 Cash flows	キャッシュフロー
+Cash in hand builds the first {0} of {1} stretches	手持ち資金で最初の{0}区間まで建設できます（全{1}区間）
+Cash in hand doesn't cover the first stretch	手持ち資金では最初の区間も建設できません
 Cash is below zero with {0} day{1} left before insolvency.	資金が赤字です。あと{0}日で破産します。
 Cash is below zero.	現金がマイナスです。
+Cash {0}	資金 {0}
 Catchment & Demographics	駅勢圏と人口
 Catchment coverage	駅勢圏のカバー
 Cell of land	土地のマス
@@ -657,6 +668,8 @@ Change when your line runs	路線の運行時間を変える
 Changed: {0}.	変更：{0}。
 Changes how this line's trains look on the 3D map. Kept on this device.	3D地図でのこの路線の列車の見た目を変えます。この端末に記録されます。
 Changes the game's colours at once, for every game on this device.	すぐに反映され、この端末のすべてのゲームに適用されます。
+Changing feels {0} longer than the direct train.	乗り換えは直通より体感で{0}長く感じます。
+Changing feels {0} shorter than the direct train.	乗り換えは直通より体感で{0}短く感じます。
 Changing here from {0}: about {1} a day	{0}からの乗り換え：1日約{1}人
 Changing lines here is quickest across one island platform. Pick each line's platforms on its page. Passengers walk between the stations of a group to change trains, however far apart, at 5 km/h. Without one they walk only to stations under 450 m away.	この駅での乗り換えは、同じ島式ホームの向かい側が最速です。各路線の停車ホームは路線ページで選びます。同じグループの駅の間は、距離に関係なく乗客が時速5 kmで歩いて乗り換えます。グループがないと450 m以内の駅にしか歩きません。
 Changing {0}	{0}を変更中
@@ -715,6 +728,7 @@ Class A Simple Station	甲種簡易駅
 Class B Simple Station	乙種簡易駅
 Clean View	クリア視界
 Clear	クリア
+Clear Estimate	見積をクリア
 Clear Timetable	時刻表をクリア
 Clear search	検索をクリア
 Clear the Results	結果をクリア

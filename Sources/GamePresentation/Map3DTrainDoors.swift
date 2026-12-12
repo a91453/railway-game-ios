@@ -283,8 +283,82 @@ public enum Map3DTrainDoors {
                                            "panto": "hanshin-1000-mid-panto", "centre": "hanshin-1000-cab-panto",
                                            "fourth": "hanshin-1000-cab", "tail": "hanshin-1000-cab"],
             turning: back.union(["centre"]))
+        // Decision 1353 (2B): the rest of the studio's cars whose meshes
+        // keep their doors as nodes, each role the mesh its set draws it
+        // with, as above.
+        add(Map3DKeihan8000.key, meshes: ["head": "keihan-8000-cab-panto", "car": "keihan-8000-mid",
+                                          "panto": "keihan-8000-mid-panto", "centre": "keihan-8000-dd",
+                                          "fourth": "keihan-8000-prem", "tail": "keihan-8000-cab"], turning: back)
+        add(Map3DKintetsu80000.key, meshes: ["head": "kintetsu-80000-cab", "car": "kintetsu-80000-mid",
+                                             "panto": "kintetsu-80000-mid-panto", "centre": "kintetsu-80000-mid-panto-front",
+                                             "tail": "kintetsu-80000-cab"], turning: back)
+        // The Rapi:t's cars 4 and 5 run turned round.
+        add(Map3DNankai50000.key, meshes: ["head": "nankai-50000-cab", "car": "nankai-50000-mid",
+                                           "panto": "nankai-50000-mid-panto", "centre": "nankai-50000-mid",
+                                           "fourth": "nankai-50000-mid-panto", "tail": "nankai-50000-cab-super"],
+            turning: back.union(["centre", "fourth"]))
+        // The 500's car 7 runs turned round.
+        add(Map3DShinkansen500.key, meshes: ["head": "shinkansen-500-cab", "car": "shinkansen-500-mid",
+                                             "panto": "shinkansen-500-mid-panto", "centre": "shinkansen-500-mid-car6",
+                                             "fourth": "shinkansen-500-mid-panto-car7", "tail": "shinkansen-500-cab"],
+            turning: back.union(["fourth"]))
+        add(Map3DKyushuTamatebako.key, meshes: ["head": "kyushu-tamatebako-kiha47-1", "tail": "kyushu-tamatebako-kiha47-2"],
+            turning: back)
+        // The Yufuin no Mori's cab cars' crew doors stay shut.
+        add(Map3DKyushuYufuinNoMori.key, meshes: ["head": "kyushu-yufuin-kiha72-cab", "car": "kyushu-yufuin-kiha72-mid",
+                                                  "centre": "kyushu-yufuin-kiha72-buffet", "tail": "kyushu-yufuin-kiha72-cab"],
+            turning: back)
+        add(Map3DKyushuAsoboy.key, meshes: ["head": "kyushu-asoboy-kiha183-cab", "car": "kyushu-asoboy-kiha182-mid",
+                                            "centre": "kyushu-asoboy-kiha182-kuro", "tail": "kyushu-asoboy-kiha183-cab"],
+            turning: back)
+        // The DR3100 and the 45DR1000 (``Map3DTrainSet/traDiesel(express:far:)``).
+        add("dieselExpress", meshes: ["head": "tra-dr3100-cab", "car": "tra-dr3150-mid", "tail": "tra-dr3100-cab"],
+            turning: back)
+        add("dieselRailcar", meshes: ["head": "tra-45dr1000", "car": "tra-45dr1000", "single": "tra-45dr1000",
+                                      "tail": "tra-45dr1000"], turning: back)
+        // The hauled sets' coaches, none turned round (the last one's
+        // lamps are its own); their locomotives, and the CT273's tender,
+        // have no passenger door.
+        for key in ["E200CK", "E500CK", "R100CK", "R200CK", "STAR", "MINGRI", "SUMMER"] {
+            add(key, meshes: ["car": "tra-chukuang-coach", "tail": "tra-chukuang-coach"], turning: [])
+        }
+        for power in [Map3DTrainSet.PushPullPower.e500, .e1000] {
+            add(power.key, meshes: ["car": "tra-pp-coach"], turning: [])
+        }
+        // The Blue Train's coaches (``Map3DTrainSet/breezyBlue(far:)``),
+        // each door a single leaf (``singleLeaf(_:)``).
+        add("BLUE", meshes: ["car": "tra-breezy-blue-tpk32200", "panto": "tra-breezy-blue-tp32850",
+                             "fourth": "tra-breezy-blue-spk32700", "tail": "tra-breezy-blue-tpk32200"], turning: [])
+        // A light rail train's two halves (``Map3DTrainDoorTable``).
+        for (key, mesh) in [(Map3DDanhaiLRT.key, "ntpc-lrt-danhai"), (Map3DAnkengLRT.key, "ntpc-lrt-ankeng"),
+                            (Map3DKaohsiungCAF.key, "klrt-caf-urbos3"), (Map3DKaohsiungCitadis.key, "klrt-alstom-citadis305")] {
+            add(key, meshes: ["head": mesh + "/front", "tail": mesh + "/back"], turning: [])
+        }
+        // A tram is one car, drawn as its head or alone.
+        for unit in Map3DNagasakiTram.Unit.allCases {
+            add(unit.key, meshes: ["head": unit.rawValue, "single": unit.rawValue], turning: [])
+        }
+        for unit in Map3DKagoshimaTram.Unit.allCases {
+            add(unit.key, meshes: ["head": unit.rawValue, "single": unit.rawValue], turning: [])
+        }
+        // The Wenhu line's A and B cars, none turned round
+        // (``Map3DTrainSet/wenhu(_:far:a:b:)``).
+        add(Map3DTrainSet.wenhuVAL256Key, meshes: ["head": "trtc-wenhu-val256-a", "car": "trtc-wenhu-val256-b",
+                                                   "centre": "trtc-wenhu-val256-a", "tail": "trtc-wenhu-val256-b"],
+            turning: [])
+        add(Map3DTrainSet.wenhu370Key, meshes: ["head": "trtc-wenhu-370-a", "car": "trtc-wenhu-370-b",
+                                                "centre": "trtc-wenhu-370-a", "tail": "trtc-wenhu-370-b"], turning: [])
         return table
     }()
+
+    /// Cars whose every door is one leaf, however wide: the 800's
+    /// middle car has a 1.162 m rear opening, but the single window and
+    /// its panel slide together just like the front. Decision 1353: and
+    /// the Blue Train's coaches, whose 1.28 m doors are one leaf, as an
+    /// old coach's door is.
+    static func singleLeaf(_ name: String) -> Bool {
+        [Map3DKyushu800.key, "BLUE"].contains { name.hasPrefix("set-\($0)-") }
+    }
 
     /// A single extra buffer per near model. Body, leaves and night
     /// panes are disjoint ranges; a closed side uses its original pose.
@@ -388,13 +462,11 @@ public enum Map3DTrainDoors {
         let paneIndex = Dictionary(uniqueKeysWithValues: zip(paneSources, stride(from: 0, to: panes.count, by: 3)))
         var panels: [(side: Sides, travel: Float, vertices: [Map3DVertex], windows: [Map3DVertex])] = []
         var backs: [Sides: [Map3DVertex]] = [:]
-        // The 800's middle car has a 1.162 m rear opening, but the
-        // single window and its panel slide together just like the front.
-        let singleLeaf = model.name.hasPrefix("set-\(Map3DKyushu800.key)-")
+        let oneLeaf = singleLeaf(model.name)
         for door in doors where !door.crew {
             let width = door.x.upperBound - door.x.lowerBound
             let mid = (door.x.upperBound + door.x.lowerBound) / 2
-            let double = !singleLeaf && width >= 1.15
+            let double = !oneLeaf && width >= 1.15
             for sign: Float in [1, -1] where door.side == 0 || door.side == sign {
                 let side: Sides = sign > 0 ? .left : .right
                 let first = panels.count
@@ -483,9 +555,9 @@ public enum Map3DTrainDoors {
         }
         let buffer = Map3DModelPack.Model(name: model.name, vertices: mesh, minimum: model.minimum, maximum: model.maximum)
         // All supported high-speed families use the pocket-door animation.
-        // Decision 1342: and the N700S Kamome.
-        let highSpeed = [Map3DN700S.key, Map3DN700ST.key, Map3DKyushuN700.key,
-                         Map3DSeries700.key, Map3DTHSR700T.key, Map3DKyushu800.key, Map3DN700SKamome.key]
+        // Decision 1342: and the N700S Kamome; decision 1353: and the 500.
+        let highSpeed = [Map3DN700S.key, Map3DN700ST.key, Map3DKyushuN700.key, Map3DSeries700.key,
+                         Map3DTHSR700T.key, Map3DKyushu800.key, Map3DN700SKamome.key, Map3DShinkansen500.key]
         let slidesInside = highSpeed.contains {
             model.name.hasPrefix("set-\($0)-")
         }

@@ -669,6 +669,7 @@ extension TranslationTable {
 {0}: {1} {2} re-formed into {3} of {4}, for {5}.	{0}：列車{1}本を{4}の{3}に組成変更しました（{5}）。
 {0}: {1} {2} re-formed into {3}, each keeping its type, for {4}.	{0}：列車{1}本を{3}に組成変更しました（車種はそのまま、{4}）。
 {0}: {1} {2}, for {3}.	{0}：留置線{1}本を{3}で敷設。
+{0}: {1}, feels like {2}	{0}：{1}、体感{2}
 {0}: {1}, {2} waiting	{0}：{1}、{2}人待ち
 {0}: {1}.	{0}：{1}。
 {0}; joins {1} of road already there, free	{0}、既存の道路{1}に接続（無料）

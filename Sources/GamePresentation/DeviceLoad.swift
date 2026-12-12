@@ -73,6 +73,16 @@ public struct Map3DMemoryWatch: Equatable, Sendable {
     /// What is left to the app below which the map steps down: a block of
     /// chunks built as the camera moves and the frame's buffers, with room.
     public static let least: UInt64 = 300 << 20
+    /// Decision 1359: allow for a dense city block and its upload on
+    /// devices that keep larger scenes resident.
+    public static func least(for tier: DeviceMemoryTier) -> UInt64 {
+        switch tier {
+        case .tight: least
+        case .roomy: 500 << 20
+        case .ample: 800 << 20
+        }
+    }
+
     /// Ten seconds between steps down.
     public static let waitWindows = 20
 
@@ -83,8 +93,12 @@ public struct Map3DMemoryWatch: Equatable, Sendable {
     /// Takes a half second's look at what is left to the app, `available`
     /// bytes (`nil` or 0: not known); whether to step down now.
     public mutating func record(available: UInt64?) -> Bool {
+        record(available: available, tier: .tight)
+    }
+
+    public mutating func record(available: UInt64?, tier: DeviceMemoryTier) -> Bool {
         if let wait = since { since = wait + 1 < Self.waitWindows ? wait + 1 : nil }
-        guard since == nil, let available, available > 0, available < Self.least else { return false }
+        guard since == nil, let available, available > 0, available < Self.least(for: tier) else { return false }
         since = 0
         return true
     }

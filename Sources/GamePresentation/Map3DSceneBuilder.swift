@@ -518,41 +518,53 @@ extension Map3DScene {
         }
 
         func chunks() -> [Chunk] {
+            var copy = self
+            return copy.takeChunks()
+        }
+
+        /// Decision 1359: finalise chunks in place, consuming per-chunk
+        /// geometry as each chunk is built (avoiding copy-on-write duplication
+        /// of all 14 dictionaries at once) and skipping apron chunks outside
+        /// `wanted` once viaducts and facade parts are laid.
+        mutating func takeChunks(keeping wanted: Set<ChunkKey>? = nil) -> [Chunk] {
             // Decision 407: the viaducts not yet drawn, drawn first.
-            guard state.elevated.viaducts.isEmpty else {
-                var drawn = self
-                drawn.addViaducts()
-                return drawn.chunks()
+            if !state.elevated.viaducts.isEmpty {
+                addViaducts()
             }
             // Decision 610: the street fronts not yet kept, kept first.
-            guard state.facades.facadeParts.isEmpty, state.facades.reliefParts.isEmpty else {
-                var drawn = self
-                drawn.addFacadeParts()
-                return drawn.chunks()
+            if !state.facades.facadeParts.isEmpty || !state.facades.reliefParts.isEmpty {
+                addFacadeParts()
             }
             let snowy = look.snow
-            return Set(meshes.keys).union(shadows.keys).union(nearMeshes.keys).union(farMeshes.keys).union(closeMeshes.keys).union(facadeMeshes.keys).union(standInMeshes.keys).union(ownColourNear.keys).union(ownColourFar.keys).union(props.keys).union(signs.keys).sorted().compactMap { key in
-                var mesh = meshes[key] ?? Map3DMesh()
+            var keys = Set(meshes.keys).union(shadows.keys).union(nearMeshes.keys).union(farMeshes.keys).union(closeMeshes.keys).union(facadeMeshes.keys).union(standInMeshes.keys).union(ownColourNear.keys).union(ownColourFar.keys).union(props.keys).union(signs.keys)
+            if let wanted { keys.formIntersection(wanted) }
+            let sortedKeys = keys.sorted()
+            var built: [Chunk] = []
+            built.reserveCapacity(sortedKeys.count)
+            for key in sortedKeys {
+                var mesh = meshes.removeValue(forKey: key) ?? Map3DMesh()
                 let baseIndexCount = mesh.indices.count
                 // Decision 709: the ground's lesser roads last.
-                let baseSteps = Map3DFarDetail.order(&mesh, parts: baseParts[key] ?? []).indices
-                mesh.append(nearMeshes[key] ?? Map3DMesh())
-                var far = farMeshes[key] ?? Map3DMesh(), close = closeMeshes[key] ?? Map3DMesh(), standIn = standInMeshes[key] ?? Map3DMesh()
+                let baseSteps = Map3DFarDetail.order(&mesh, parts: baseParts.removeValue(forKey: key) ?? []).indices
+                if let near = nearMeshes.removeValue(forKey: key) { mesh.append(near) }
+                var far = farMeshes.removeValue(forKey: key) ?? Map3DMesh()
+                var close = closeMeshes.removeValue(forKey: key) ?? Map3DMesh()
+                var standIn = standInMeshes.removeValue(forKey: key) ?? Map3DMesh()
                 // Decision 709: the simplified city and the shadows, the
                 // largest first.
-                var farSteps = Map3DFarDetail.order(&far, parts: farParts[key] ?? [])
+                var farSteps = Map3DFarDetail.order(&far, parts: farParts.removeValue(forKey: key) ?? [])
                 var farBoxes = far.boxes
                 far.boxes = []
                 far.collectsBoxes = false
-                var shadows = shadows[key] ?? Map3DMesh()
-                let shadowSteps = Map3DFarDetail.order(&shadows, parts: shadowParts[key] ?? []).indices
+                var chunkShadows = shadows.removeValue(forKey: key) ?? Map3DMesh()
+                let shadowSteps = Map3DFarDetail.order(&chunkShadows, parts: shadowParts.removeValue(forKey: key) ?? []).indices
                 // Decision 370: the city in the model look; decision 451:
                 // its closest detail nearer its own colours.
                 Map3DLook.restyle(&mesh, keeping: keptColours)
                 Map3DLook.restyle(&far, keeping: keptColours)
                 Map3DLook.restyle(&farBoxes, keeping: keptColours)
                 Map3DLook.restyle(&close, keeping: keptColours, strength: Map3DLook.close)
-                var facade = facadeMeshes[key] ?? Map3DMesh()
+                var facade = facadeMeshes.removeValue(forKey: key) ?? Map3DMesh()
                 Map3DLook.restyle(&facade, keeping: keptColours, strength: Map3DLook.close)
                 Map3DLook.restyle(&standIn, keeping: keptColours)
                 // Decision 799: a northern map's ground under snow.
@@ -560,38 +572,57 @@ extension Map3DScene {
                     Map3DSnowGround.cover(&mesh)
                     Map3DSnowGround.cover(&far)
                 }
-                if let own = ownColourNear[key] { mesh.append(own) }
+                if let own = ownColourNear.removeValue(forKey: key) { mesh.append(own) }
                 // Always drawn, whatever the far view leaves out of the
                 // city round it (REVIEW-L20 P2-1).
-                if let own = ownColourFar[key] { Map3DFarDetail.appendAlwaysDrawn(own, to: &far, steps: &farSteps.indices) }
+                if let own = ownColourFar.removeValue(forKey: key) { Map3DFarDetail.appendAlwaysDrawn(own, to: &far, steps: &farSteps.indices) }
+                let rawProps = props.removeValue(forKey: key) ?? []
+                let chunkSigns = signs.removeValue(forKey: key) ?? []
                 // The props too: the renderer leaves out a chunk whose box
                 // is off screen, which cut off a pole's top still in view.
-                let propBoxes = (props[key] ?? []).compactMap { $0.bounds(from: Map3DModelCatalog.standard) }
+                let propBoxes = rawProps.compactMap { $0.bounds(from: Map3DModelCatalog.standard) }
                 // And the signs, a rooftop board above its building.
-                let signBoxes = (signs[key] ?? []).map { sign in
+                let signBoxes = chunkSigns.map { sign in
                     sign.corners.reduce((min: sign.centre, max: sign.centre)) {
                         (Map3DPoint(min($0.min.x, $1.x), min($0.min.y, $1.y), min($0.min.z, $1.z)), Map3DPoint(max($0.max.x, $1.x), max($0.max.y, $1.y), max($0.max.z, $1.z)))
                     }
                 }
-                let boxes = [mesh.bounds, far.bounds, shadows.bounds, close.bounds, facade.bounds, standIn.bounds].compactMap { $0 } + farBoxes.map(\.bounds)
+                let boxes = [mesh.bounds, far.bounds, chunkShadows.bounds, close.bounds, facade.bounds, standIn.bounds].compactMap { $0 } + farBoxes.map(\.bounds)
                     + propBoxes + signBoxes
-                guard let first = boxes.first else { return nil }
+                guard let first = boxes.first else { continue }
                 let low = boxes.reduce(first.min) { Map3DPoint(min($0.x, $1.min.x), min($0.y, $1.min.y), min($0.z, $1.min.z)) }
                 let high = boxes.reduce(first.max) { Map3DPoint(max($0.x, $1.max.x), max($0.y, $1.max.y), max($0.z, $1.max.z)) }
                 // Decision 833: and its trees under snow.
-                let chunkProps = snowy ? Map3DSnowTrees.cover(props[key] ?? []) : props[key] ?? []
+                let chunkProps = snowy ? Map3DSnowTrees.cover(rawProps) : rawProps
                 var chunk = Chunk(column: key.column, row: key.row, mesh: mesh, baseIndexCount: baseIndexCount, far: far, farBoxes: farBoxes, close: close,
-                             standIn: standIn, shadows: shadows, props: chunkProps, minimum: low, maximum: high,
+                             standIn: standIn, shadows: chunkShadows, props: chunkProps, minimum: low, maximum: high,
                              cityTops: Map3DSeeThrough.tops(column: key.column, row: key.row, of: [(mesh, baseIndexCount), (far, 0), (standIn, 0)],
                                                             boxes: farBoxes),
-                             signs: signs[key] ?? [], coarse: isCoarse(key))
+                             signs: chunkSigns, coarse: isCoarse(key))
                 chunk.facade = facade
                 chunk.baseSteps = baseSteps
                 chunk.farSteps = farSteps.indices
                 chunk.farBoxSteps = farSteps.boxes
                 chunk.shadowSteps = shadowSteps
-                return chunk
+                built.append(chunk)
             }
+            if wanted != nil {
+                meshes.removeAll(keepingCapacity: false)
+                shadows.removeAll(keepingCapacity: false)
+                baseParts.removeAll(keepingCapacity: false)
+                farParts.removeAll(keepingCapacity: false)
+                shadowParts.removeAll(keepingCapacity: false)
+                nearMeshes.removeAll(keepingCapacity: false)
+                farMeshes.removeAll(keepingCapacity: false)
+                closeMeshes.removeAll(keepingCapacity: false)
+                facadeMeshes.removeAll(keepingCapacity: false)
+                standInMeshes.removeAll(keepingCapacity: false)
+                ownColourNear.removeAll(keepingCapacity: false)
+                ownColourFar.removeAll(keepingCapacity: false)
+                props.removeAll(keepingCapacity: false)
+                signs.removeAll(keepingCapacity: false)
+            }
+            return built
         }
     }
 }

@@ -1,0 +1,316 @@
+{
+ "version": 1,
+ "decision": 1357,
+ "task": "TAIWAN-EAST-SOUTH-DATA-PREP",
+ "about": "台鐵東部／南迴環島幹線（宜蘭線、北迴線、臺東線、南迴線）與四條支線（平溪線、內灣線、集集線、沙崙線）的資料合約：站序、站碼、里程、座標、三語站名、單雙線區間、共站、播報讀音，以及和遊戲現況的對帳。由 taiwan_contracts.py 對照遊戲的資料檔與 Swift 原始碼檢查；遊戲改了，這裡的 game 一節要跟著改。",
+ "sources": {
+  "station_order_km": "RailwayGameApp/Resources/RealRailways/tra.json 的 lines[].stations（站序；km 取 d 四捨五入到 0.01）",
+  "coordinates": "RailwayGameApp/Resources/RealRailways/track_stations.geojson（地圖上的站點；tra.json 的座標與它相差 50 m 內）",
+  "codes": "RailwayGameApp/Resources/RealRailways/tra_station_info.json 的 id（台鐵站碼）",
+  "names": "RailwayGameApp/Resources/RealRailways/station_names.json 的 systems.tra_sched（英文、日文）；names_pending 的三站遊戲沒有，值是台鐵英文站名與照同一份表的新字體寫法",
+  "tracks": "RailwayGameApp/Resources/RealRailways/tra_track_sections.json 的 pairs（站間股道數）",
+  "passing_tracks": "RailwayGameApp/Resources/RealRailways/tra_overtake_tracks.json 的 dirs（各方向可停股數的最大值）",
+  "sale": "Sources/GamePresentation/RealLineAcquisition.swift 的 RealBranchLine.names、doubleTrack 與 tra_branch_runs.json 的 stops、tracks",
+  "line_names": "已開賣的線取 RealBranchLine.names；北迴線、臺東線、南迴線的英文是台鐵的 North-Link、Taitung、South-Link Line；日文是候選，遊戲的日文介面現在顯示英文線名",
+  "double_track_real": "維基百科各線條目的正線數目（2026-12-13 讀）：北迴線複線；內灣線新竹–竹中雙線、竹中–內灣單線；沙崙線全線雙線；南迴線只有中央號誌–古莊號誌雙線"
+ },
+ "station_data_aliases": {"新城 (太魯閣)": "新城"},
+ "lines": [
+  {
+   "id": "宜蘭線",
+   "kind": "trunk",
+   "zh": "宜蘭線",
+   "en": "Yilan Line",
+   "ja": "宜蘭線",
+   "wave": 0,
+   "sale": {"network": "宜蘭線", "from": "八堵", "to": "蘇澳", "double_track": true, "platform_tracks": {"八堵": 7, "暖暖": 2, "四腳亭": 4, "瑞芳": 4, "猴硐": 4, "三貂嶺": 2, "牡丹": 2, "雙溪": 4, "貢寮": 2, "福隆": 4, "石城": 2, "大里": 4, "大溪": 2, "龜山": 4, "外澳": 2, "頭城": 4, "頂埔": 2, "礁溪": 4, "四城": 2, "宜蘭": 4, "二結": 2, "中里": 2, "羅東": 4, "冬山": 4, "新馬": 2, "蘇澳新": 4, "蘇澳": 3}},
+   "stations": [
+    {"name": "蘇澳", "code": "7120", "km": 0.0, "lat": 24.595004, "lon": 121.851467, "en": "Su'ao", "ja": "蘇澳", "passing_tracks": null},
+    {"name": "蘇澳新", "code": "7130", "km": 3.27, "lat": 24.608313, "lon": 121.828246, "en": "Su'aoxin", "ja": "蘇澳新", "passing_tracks": 2},
+    {"name": "新馬", "code": "7140", "km": 4.3, "lat": 24.615709, "lon": 121.822671, "en": "Xinma", "ja": "新馬", "names_pending": true, "passing_tracks": 1},
+    {"name": "冬山", "code": "7150", "km": 8.48, "lat": 24.636781, "lon": 121.792017, "en": "Dongshan", "ja": "冬山", "passing_tracks": 2},
+    {"name": "羅東", "code": "7160", "km": 13.46, "lat": 24.67798, "lon": 121.77449, "en": "Luodong", "ja": "羅東", "passing_tracks": 3},
+    {"name": "中里", "code": "7170", "km": 15.37, "lat": 24.695077, "lon": 121.775205, "en": "Zhongli_Yilan", "ja": "中里", "passing_tracks": 1},
+    {"name": "二結", "code": "7180", "km": 16.59, "lat": 24.706002, "lon": 121.77422, "en": "Erjie", "ja": "二結", "passing_tracks": 2},
+    {"name": "宜蘭", "code": "7190", "km": 22.37, "lat": 24.75458, "lon": 121.758248, "en": "Yilan", "ja": "宜蘭", "passing_tracks": 2},
+    {"name": "四城", "code": "7200", "km": 26.06, "lat": 24.786852, "lon": 121.762938, "en": "Sicheng", "ja": "四城", "passing_tracks": 1},
+    {"name": "礁溪", "code": "7210", "km": 30.74, "lat": 24.82685, "lon": 121.77542, "en": "Jiaoxi", "ja": "礁渓", "passing_tracks": 3},
+    {"name": "頂埔", "code": "7220", "km": 34.84, "lat": 24.843968, "lon": 121.808957, "en": "Dingpu", "ja": "頂埔", "passing_tracks": 1},
+    {"name": "頭城", "code": "7230", "km": 37.04, "lat": 24.859037, "lon": 121.822319, "en": "Toucheng", "ja": "頭城", "passing_tracks": 1},
+    {"name": "外澳", "code": "7240", "km": 40.69, "lat": 24.883723, "lon": 121.845435, "en": "Wai'ao", "ja": "外澳", "passing_tracks": 1},
+    {"name": "龜山", "code": "7250", "km": 44.29, "lat": 24.905139, "lon": 121.868707, "en": "Guishan", "ja": "亀山", "passing_tracks": 1},
+    {"name": "大溪", "code": "7260", "km": 48.87, "lat": 24.938467, "lon": 121.889715, "en": "Daxi", "ja": "大渓", "passing_tracks": 1},
+    {"name": "大里", "code": "7270", "km": 53.59, "lat": 24.966666, "lon": 121.922636, "en": "Dali", "ja": "大里", "passing_tracks": 2},
+    {"name": "石城", "code": "7280", "km": 56.28, "lat": 24.978363, "lon": 121.9454, "en": "Shicheng", "ja": "石城", "passing_tracks": 1},
+    {"name": "福隆", "code": "7290", "km": 61.69, "lat": 25.01571, "lon": 121.944583, "en": "Fulong", "ja": "福隆", "passing_tracks": 2},
+    {"name": "貢寮", "code": "7300", "km": 65.43, "lat": 25.021757, "lon": 121.908813, "en": "Gongliao", "ja": "貢寮", "passing_tracks": 1},
+    {"name": "雙溪", "code": "7310", "km": 70.82, "lat": 25.038841, "lon": 121.866885, "en": "Shuangxi", "ja": "双渓", "passing_tracks": 3},
+    {"name": "牡丹", "code": "7320", "km": 74.11, "lat": 25.058497, "lon": 121.852045, "en": "Mudan", "ja": "牡丹", "passing_tracks": 1},
+    {"name": "三貂嶺", "code": "7330", "km": 77.71, "lat": 25.066096, "lon": 121.822353, "en": "Sandiaoling", "ja": "三貂嶺", "passing_tracks": 1},
+    {"name": "猴硐", "code": "7350", "km": 80.19, "lat": 25.087033, "lon": 121.82719, "en": "Houtong", "ja": "侯硐", "passing_tracks": 3},
+    {"name": "瑞芳", "code": "7360", "km": 84.74, "lat": 25.108976, "lon": 121.80655, "en": "Ruifang", "ja": "瑞芳", "passing_tracks": 3},
+    {"name": "四腳亭", "code": "7380", "km": 89.83, "lat": 25.102607, "lon": 121.761818, "en": "Sijiaoting", "ja": "四脚亭", "passing_tracks": 3},
+    {"name": "暖暖", "code": "7390", "km": 92.09, "lat": 25.10221, "lon": 121.740306, "en": "Nuannuan", "ja": "暖暖", "passing_tracks": 1},
+    {"name": "八堵", "code": "0920", "km": 93.66, "lat": 25.108527, "lon": 121.728989, "en": "Badu", "ja": "八堵", "passing_tracks": 1}
+   ],
+   "segments": [
+    {"from": "蘇澳", "to": "八堵", "tracks": 2}
+   ]
+  },
+  {
+   "id": "北迴線",
+   "kind": "trunk",
+   "zh": "北迴線",
+   "en": "North-Link Line",
+   "ja": "北迴線",
+   "wave": 2,
+   "sale": null,
+   "stations": [
+    {"name": "花蓮", "code": "7000", "km": 0.0, "lat": 23.992667, "lon": 121.600862, "en": "Hualien", "ja": "花蓮", "passing_tracks": 2},
+    {"name": "北埔", "code": "7010", "km": 4.6, "lat": 24.032612, "lon": 121.601274, "en": "Beipu", "ja": "北埔", "passing_tracks": 2},
+    {"name": "景美", "code": "7020", "km": 11.12, "lat": 24.09041, "lon": 121.610549, "en": "Jingmei", "ja": "景美", "passing_tracks": 1},
+    {"name": "新城 (太魯閣)", "code": "7030", "km": 16.47, "lat": 24.12808, "lon": 121.640634, "en": "Xincheng (Taroko)", "ja": "新城（太魯閣）", "names_pending": true, "audio_en": "Xincheng, Taroko", "passing_tracks": 3},
+    {"name": "崇德", "code": "7040", "km": 21.7, "lat": 24.17173, "lon": 121.65571, "en": "Chongde", "ja": "崇徳", "passing_tracks": 2},
+    {"name": "和仁", "code": "7050", "km": 31.8, "lat": 24.241557, "lon": 121.71251, "en": "Heren", "ja": "和仁", "passing_tracks": 2},
+    {"name": "和平", "code": "7060", "km": 39.67, "lat": 24.29783, "lon": 121.754754, "en": "Heping", "ja": "和平", "passing_tracks": 3},
+    {"name": "漢本", "code": "7070", "km": 43.9, "lat": 24.333816, "lon": 121.768083, "en": "Hanben", "ja": "漢本", "passing_tracks": 1},
+    {"name": "武塔", "code": "7080", "km": 57.0, "lat": 24.448723, "lon": 121.775815, "en": "Wuta", "ja": "武塔", "passing_tracks": 2},
+    {"name": "南澳", "code": "7090", "km": 60.78, "lat": 24.46302, "lon": 121.80133, "en": "Nan'ao", "ja": "南澳", "passing_tracks": 4},
+    {"name": "東澳", "code": "7100", "km": 68.69, "lat": 24.517781, "lon": 121.830717, "en": "Dong'ao", "ja": "東澳", "passing_tracks": 2},
+    {"name": "永樂", "code": "7110", "km": 74.55, "lat": 24.568443, "lon": 121.844426, "en": "Yongle", "ja": "永楽", "passing_tracks": 2},
+    {"name": "蘇澳新", "code": "7130", "km": 79.62, "lat": 24.608313, "lon": 121.828246, "en": "Su'aoxin", "ja": "蘇澳新", "passing_tracks": 2}
+   ],
+   "segments": [
+    {"from": "花蓮", "to": "蘇澳新", "tracks": 2}
+   ]
+  },
+  {
+   "id": "臺東線",
+   "kind": "trunk",
+   "zh": "臺東線",
+   "en": "Taitung Line",
+   "ja": "台東線",
+   "wave": 3,
+   "sale": null,
+   "stations": [
+    {"name": "臺東", "code": "6000", "km": 0, "lat": 22.793468, "lon": 121.122361, "en": "Taitung", "ja": "台東", "passing_tracks": null},
+    {"name": "山里", "code": "6010", "km": 8.15, "lat": 22.861851, "lon": 121.13796, "en": "Shanli", "ja": "山里", "passing_tracks": 2},
+    {"name": "鹿野", "code": "6020", "km": 14.29, "lat": 22.912394, "lon": 121.137157, "en": "Luye", "ja": "鹿野", "passing_tracks": 2},
+    {"name": "瑞源", "code": "6030", "km": 19.84, "lat": 22.956027, "lon": 121.159226, "en": "Ruiyuan", "ja": "瑞源", "passing_tracks": 3},
+    {"name": "瑞和", "code": "6040", "km": 22.56, "lat": 22.97997, "lon": 121.156083, "en": "Ruihe", "ja": "瑞和", "passing_tracks": 1},
+    {"name": "關山", "code": "6050", "km": 30.14, "lat": 23.045617, "lon": 121.164506, "en": "Guanshan", "ja": "関山", "passing_tracks": 4},
+    {"name": "海端", "code": "6060", "km": 36.63, "lat": 23.102121, "lon": 121.177301, "en": "Haiduan", "ja": "海端", "passing_tracks": 2},
+    {"name": "池上", "code": "6070", "km": 42.2, "lat": 23.126317, "lon": 121.219434, "en": "Chishang", "ja": "池上", "passing_tracks": 2},
+    {"name": "富里", "code": "6080", "km": 49.11, "lat": 23.179156, "lon": 121.248439, "en": "Fuli", "ja": "富里", "passing_tracks": 3},
+    {"name": "東竹", "code": "6090", "km": 55.34, "lat": 23.225972, "lon": 121.278291, "en": "Dongzhu", "ja": "東竹", "passing_tracks": 2},
+    {"name": "東里", "code": "6100", "km": 61.3, "lat": 23.272427, "lon": 121.303999, "en": "Dongli", "ja": "東里", "passing_tracks": 2},
+    {"name": "玉里", "code": "6110", "km": 68.0, "lat": 23.331557, "lon": 121.311564, "en": "Yuli", "ja": "玉里", "passing_tracks": 2},
+    {"name": "三民", "code": "6120", "km": 79.02, "lat": 23.424658, "lon": 121.345258, "en": "Sanmin", "ja": "三民", "passing_tracks": 3},
+    {"name": "瑞穗", "code": "6130", "km": 88.36, "lat": 23.497744, "lon": 121.376599, "en": "Ruisui", "ja": "瑞穂", "passing_tracks": 4},
+    {"name": "富源", "code": "6140", "km": 97.59, "lat": 23.580322, "lon": 121.38025, "en": "Fuyuan", "ja": "富源", "passing_tracks": 4},
+    {"name": "大富", "code": "6150", "km": 100.65, "lat": 23.606031, "lon": 121.389474, "en": "Dafu", "ja": "大富", "passing_tracks": 1},
+    {"name": "光復", "code": "6160", "km": 108.3, "lat": 23.666401, "lon": 121.42098, "en": "Guangfu", "ja": "光復", "passing_tracks": 2},
+    {"name": "萬榮", "code": "6170", "km": 113.89, "lat": 23.711992, "lon": 121.418848, "en": "Wanrong", "ja": "萬栄", "passing_tracks": 1},
+    {"name": "鳳林", "code": "6180", "km": 118.72, "lat": 23.746272, "lon": 121.446767, "en": "Fenglin", "ja": "鳳林", "passing_tracks": 2},
+    {"name": "南平", "code": "6190", "km": 122.95, "lat": 23.782426, "lon": 121.458104, "en": "Nanping", "ja": "南平", "passing_tracks": 2},
+    {"name": "林榮新光", "code": "6200", "km": 125.23, "lat": 23.802586, "lon": 121.462028, "en": "Linrong Shin Kong", "ja": "林栄新光", "passing_tracks": 1},
+    {"name": "豐田", "code": "6210", "km": 131.42, "lat": 23.848484, "lon": 121.496061, "en": "Fengtian", "ja": "豊田", "passing_tracks": 1},
+    {"name": "壽豐", "code": "6220", "km": 134.14, "lat": 23.86895, "lon": 121.51076, "en": "Shoufeng", "ja": "寿豊", "passing_tracks": 2},
+    {"name": "平和", "code": "6230", "km": 135.97, "lat": 23.882676, "lon": 121.520725, "en": "Pinghe", "ja": "平和", "passing_tracks": 1},
+    {"name": "志學", "code": "6240", "km": 138.91, "lat": 23.907791, "lon": 121.529381, "en": "Zhixue", "ja": "志学", "passing_tracks": 2},
+    {"name": "吉安", "code": "6250", "km": 147.9, "lat": 23.967838, "lon": 121.582784, "en": "Ji'an", "ja": "吉安", "passing_tracks": 2},
+    {"name": "花蓮", "code": "7000", "km": 151.31, "lat": 23.992667, "lon": 121.600862, "en": "Hualien", "ja": "花蓮", "passing_tracks": 2}
+   ],
+   "segments": [
+    {"from": "臺東", "to": "山里", "tracks": 2},
+    {"from": "山里", "to": "東里", "tracks": 1, "passing": ["鹿野", "瑞源", "關山", "海端", "池上", "富里", "東竹"], "no_passing": ["瑞和"]},
+    {"from": "東里", "to": "玉里", "tracks": 2},
+    {"from": "玉里", "to": "三民", "tracks": 1, "passing": [], "no_passing": []},
+    {"from": "三民", "to": "瑞穗", "tracks": 2},
+    {"from": "瑞穗", "to": "光復", "tracks": 1, "passing": ["富源"], "no_passing": ["大富"]},
+    {"from": "光復", "to": "壽豐", "tracks": 2},
+    {"from": "壽豐", "to": "花蓮", "tracks": 1, "passing": ["志學", "吉安"], "no_passing": ["平和"]}
+   ]
+  },
+  {
+   "id": "南迴線",
+   "kind": "trunk",
+   "zh": "南迴線",
+   "en": "South-Link Line",
+   "ja": "南迴線",
+   "wave": 4,
+   "sale": null,
+   "stations": [
+    {"name": "枋寮", "code": "5120", "km": 0, "lat": 22.368247, "lon": 120.595286, "en": "Fangliao", "ja": "枋寮", "passing_tracks": 2},
+    {"name": "加祿", "code": "5130", "km": 5.36, "lat": 22.330951, "lon": 120.625001, "en": "Jialu", "ja": "加禄", "passing_tracks": 4},
+    {"name": "內獅", "code": "5140", "km": 8.71, "lat": 22.306246, "lon": 120.643621, "en": "Neishi", "ja": "内獅", "passing_tracks": 1},
+    {"name": "枋山", "code": "5160", "km": 13.63, "lat": 22.267236, "lon": 120.659567, "en": "Fangshan", "ja": "枋山", "passing_tracks": 2},
+    {"name": "枋野", "code": "5170", "km": 20.59, "lat": 22.280855, "lon": 120.717011, "en": "Fangye", "ja": "枋野", "names_pending": true, "passing_tracks": 3, "passenger": false},
+    {"name": "大武", "code": "5190", "km": 43.76, "lat": 22.365479, "lon": 120.900655, "en": "Dawu", "ja": "大武", "passing_tracks": 3},
+    {"name": "瀧溪", "code": "5200", "km": 55.45, "lat": 22.460902, "lon": 120.942036, "en": "Longxi", "ja": "瀧渓", "passing_tracks": 3},
+    {"name": "金崙", "code": "5210", "km": 63.75, "lat": 22.531328, "lon": 120.9675, "en": "Jinlun", "ja": "金崙", "passing_tracks": 3},
+    {"name": "太麻里", "code": "5220", "km": 74.71, "lat": 22.618985, "lon": 121.004662, "en": "Taimali", "ja": "太麻里", "passing_tracks": 2},
+    {"name": "知本", "code": "5230", "km": 86.49, "lat": 22.71, "lon": 121.061016, "en": "Zhiben", "ja": "知本", "passing_tracks": 2},
+    {"name": "康樂", "code": "5240", "km": 93.51, "lat": 22.764519, "lon": 121.093273, "en": "Kangle", "ja": "康楽", "passing_tracks": 2},
+    {"name": "臺東", "code": "6000", "km": 98.08, "lat": 22.793468, "lon": 121.122361, "en": "Taitung", "ja": "台東", "passing_tracks": null}
+   ],
+   "segments": [
+    {"from": "枋寮", "to": "枋野", "tracks": 1, "passing": ["加祿", "枋山"], "no_passing": ["內獅"]},
+    {"from": "枋野", "to": "大武", "tracks": 2, "partly": {"double": ["中央號誌", "古莊號誌"], "parallel_fraction": 0.739}},
+    {"from": "大武", "to": "臺東", "tracks": 1, "passing": ["瀧溪", "金崙", "太麻里", "知本", "康樂"], "no_passing": []}
+   ]
+  },
+  {
+   "id": "PINGXI",
+   "kind": "branch",
+   "zh": "平溪線",
+   "en": "Pingxi Line",
+   "ja": "平渓線",
+   "wave": 0,
+   "sale": {"network": "PINGXI", "from": "三貂嶺", "to": "菁桐", "double_track": false, "platform_tracks": {"三貂嶺": 3, "大華": 1, "十分": 2, "望古": 1, "嶺腳": 1, "平溪": 1, "菁桐": 1}},
+   "stations": [
+    {"name": "三貂嶺", "code": "7330", "km": 0, "lat": 25.066096, "lon": 121.822353, "en": "Sandiaoling", "ja": "三貂嶺", "passing_tracks": 1},
+    {"name": "大華", "code": "7331", "km": 3.64, "lat": 25.04992, "lon": 121.797315, "en": "Dahua", "ja": "大華", "passing_tracks": null},
+    {"name": "十分", "code": "7332", "km": 6.48, "lat": 25.041055, "lon": 121.7752, "en": "Shifen", "ja": "十分", "passing_tracks": null},
+    {"name": "望古", "code": "7333", "km": 8.19, "lat": 25.034471, "lon": 121.763482, "en": "Wanggu", "ja": "望古", "passing_tracks": null},
+    {"name": "嶺腳", "code": "7334", "km": 10.24, "lat": 25.030134, "lon": 121.747939, "en": "Lingjiao", "ja": "嶺脚", "passing_tracks": null},
+    {"name": "平溪", "code": "7335", "km": 11.22, "lat": 25.025673, "lon": 121.740198, "en": "Pingxi", "ja": "平渓", "passing_tracks": null},
+    {"name": "菁桐", "code": "7336", "km": 12.99, "lat": 25.023976, "lon": 121.723901, "en": "Jingtong", "ja": "菁桐", "passing_tracks": null}
+   ],
+   "segments": [
+    {"from": "三貂嶺", "to": "菁桐", "tracks": 1, "passing": ["十分"], "no_passing": ["大華", "望古", "嶺腳", "平溪"]}
+   ]
+  },
+  {
+   "id": "NEIWAN",
+   "kind": "branch",
+   "zh": "內灣線",
+   "en": "Neiwan Line",
+   "ja": "内湾線",
+   "wave": 0,
+   "sale": {"network": "NEIWAN", "from": "竹中", "to": "內灣", "double_track": false, "platform_tracks": {"竹中": 2, "上員": 1, "榮華": 1, "竹東": 2, "橫山": 1, "九讚頭": 2, "合興": 1, "富貴": 1, "內灣": 1}},
+   "stations": [
+    {"name": "新竹", "code": "1210", "km": 0, "lat": 24.801366, "lon": 120.971706, "en": "Hsinchu", "ja": "新竹", "passing_tracks": 5},
+    {"name": "北新竹", "code": "1190", "km": 1.45, "lat": 24.808658, "lon": 120.983773, "en": "North Hsinchu", "ja": "北新竹", "passing_tracks": 3},
+    {"name": "千甲", "code": "1191", "km": 3.61, "lat": 24.806594, "lon": 121.003412, "en": "Qianjia", "ja": "千甲", "passing_tracks": null},
+    {"name": "新莊", "code": "1192", "km": 6.58, "lat": 24.788107, "lon": 121.021946, "en": "Xinzhuang", "ja": "新荘", "passing_tracks": null},
+    {"name": "竹中", "code": "1193", "km": 7.95, "lat": 24.781465, "lon": 121.031413, "en": "Zhuzhong", "ja": "竹中", "passing_tracks": null},
+    {"name": "上員", "code": "1201", "km": 10.57, "lat": 24.77777, "lon": 121.055828, "en": "Shangyuan", "ja": "上員", "passing_tracks": null},
+    {"name": "榮華", "code": "1202", "km": 15.0, "lat": 24.748416, "lon": 121.083211, "en": "Ronghua", "ja": "栄華", "passing_tracks": null},
+    {"name": "竹東", "code": "1203", "km": 16.63, "lat": 24.738344, "lon": 121.094854, "en": "Zhudong", "ja": "竹東", "passing_tracks": null},
+    {"name": "橫山", "code": "1204", "km": 20.09, "lat": 24.720418, "lon": 121.117722, "en": "Hengshan", "ja": "横山", "passing_tracks": null},
+    {"name": "九讚頭", "code": "1205", "km": 22.14, "lat": 24.720399, "lon": 121.136068, "en": "Jiuzantou", "ja": "九讃頭", "passing_tracks": null},
+    {"name": "合興", "code": "1206", "km": 24.15, "lat": 24.716485, "lon": 121.154508, "en": "Hexing", "ja": "合興", "passing_tracks": null},
+    {"name": "富貴", "code": "1207", "km": 25.69, "lat": 24.71546, "lon": 121.167398, "en": "Fugui", "ja": "富貴", "passing_tracks": null},
+    {"name": "內灣", "code": "1208", "km": 27.96, "lat": 24.705388, "lon": 121.182642, "en": "Neiwan", "ja": "内湾", "passing_tracks": null}
+   ],
+   "segments": [
+    {"from": "新竹", "to": "竹中", "tracks": 2},
+    {"from": "竹中", "to": "內灣", "tracks": 1, "passing": ["竹東", "九讚頭"], "no_passing": ["上員", "榮華", "橫山", "合興", "富貴"]}
+   ]
+  },
+  {
+   "id": "JIJI",
+   "kind": "branch",
+   "zh": "集集線",
+   "en": "Jiji Line",
+   "ja": "集集線",
+   "wave": 0,
+   "sale": {"network": "JIJI", "from": "二水", "to": "車埕", "double_track": false, "platform_tracks": {"二水": 2, "源泉": 1, "濁水": 2, "龍泉": 1, "集集": 1, "水里": 1, "車埕": 1}},
+   "stations": [
+    {"name": "二水", "code": "3430", "km": 0.0, "lat": 23.813244, "lon": 120.618362, "en": "Ershui", "ja": "二水", "passing_tracks": 5},
+    {"name": "源泉", "code": "3431", "km": 2.95, "lat": 23.798513, "lon": 120.642107, "en": "Yuanquan", "ja": "源泉", "passing_tracks": null},
+    {"name": "濁水", "code": "3432", "km": 10.8, "lat": 23.834496, "lon": 120.704726, "en": "Zhuoshui", "ja": "濁水", "passing_tracks": null},
+    {"name": "龍泉", "code": "3433", "km": 15.7, "lat": 23.835215, "lon": 120.750142, "en": "Longquan", "ja": "龍泉", "passing_tracks": null},
+    {"name": "集集", "code": "3434", "km": 20.02, "lat": 23.826317, "lon": 120.78496, "en": "Jiji", "ja": "集集", "passing_tracks": null},
+    {"name": "水里", "code": "3435", "km": 27.33, "lat": 23.818602, "lon": 120.853204, "en": "Shuili", "ja": "水里", "passing_tracks": null},
+    {"name": "車埕", "code": "3436", "km": 29.48, "lat": 23.83263, "lon": 120.86572, "en": "Checheng", "ja": "車埕", "passing_tracks": null}
+   ],
+   "segments": [
+    {"from": "二水", "to": "車埕", "tracks": 1, "passing": ["濁水"], "no_passing": ["源泉", "龍泉", "集集", "水里"]}
+   ]
+  },
+  {
+   "id": "SHALUN",
+   "kind": "branch",
+   "zh": "沙崙線",
+   "en": "Shalun Line",
+   "ja": "沙崙線",
+   "wave": 0,
+   "sale": {"network": "SHALUN", "from": "中洲", "to": "沙崙", "double_track": true, "platform_tracks": {"中洲": 3, "長榮大學": 2, "沙崙": 3}},
+   "stations": [
+    {"name": "中洲", "code": "4270", "km": 0.0, "lat": 22.903902, "lon": 120.252613, "en": "Zhongzhou", "ja": "中洲", "passing_tracks": 2},
+    {"name": "長榮大學", "code": "4271", "km": 2.63, "lat": 22.907296, "lon": 120.272627, "en": "Chang Jung Christian University", "ja": "長栄大学", "passing_tracks": 1},
+    {"name": "沙崙", "code": "4272", "km": 5.72, "lat": 22.923849, "lon": 120.286427, "en": "Shalun", "ja": "沙崙", "passing_tracks": null}
+   ],
+   "segments": [
+    {"from": "中洲", "to": "沙崙", "tracks": 2}
+   ]
+  }
+ ],
+ "shared_stations": [
+  {"name": "蘇澳新", "lines": ["宜蘭線", "北迴線"]},
+  {"name": "花蓮", "lines": ["北迴線", "臺東線"]},
+  {"name": "臺東", "lines": ["臺東線", "南迴線"]},
+  {"name": "三貂嶺", "lines": ["宜蘭線", "PINGXI"]}
+ ],
+ "junctions_outside": [
+  {"name": "瑞芳", "line": "宜蘭線", "meets": ["SHENAO"]},
+  {"name": "八堵", "line": "宜蘭線", "meets": ["縱貫線北段"]},
+  {"name": "枋寮", "line": "南迴線", "meets": ["屏東線"]},
+  {"name": "新竹", "line": "NEIWAN", "meets": ["縱貫線北段"]},
+  {"name": "北新竹", "line": "NEIWAN", "meets": ["縱貫線北段"]},
+  {"name": "竹中", "line": "NEIWAN", "meets": ["LIUJIA"]},
+  {"name": "二水", "line": "JIJI", "meets": ["縱貫線南段"]},
+  {"name": "中洲", "line": "SHALUN", "meets": ["縱貫線南段"]}
+ ],
+ "homonyms": {"新竹": ["thsr_sched"], "新莊": ["mrt"], "景美": ["mrt"], "沙崙": ["ntdlrt"], "頂埔": ["mrt", "sanying"]},
+ "pronunciation": {
+  "zh_watch": [
+   {"name": "瀧溪", "bopomofo": "ㄌㄨㄥˊ ㄒㄧ", "risk": "「瀧」可能念成 ㄕㄨㄤ"},
+   {"name": "枋寮", "bopomofo": "ㄈㄤ ㄌㄧㄠˊ", "risk": "「枋」可能念成 ㄅㄧㄥˇ"},
+   {"name": "枋山", "bopomofo": "ㄈㄤ ㄕㄢ", "risk": "「枋」可能念成 ㄅㄧㄥˇ"},
+   {"name": "枋野", "bopomofo": "ㄈㄤ ㄧㄝˇ", "risk": "「枋」可能念成 ㄅㄧㄥˇ"},
+   {"name": "內獅", "bopomofo": "ㄋㄟˋ ㄕ", "risk": "低"},
+   {"name": "菁桐", "bopomofo": "ㄐㄧㄥ ㄊㄨㄥˊ", "risk": "「菁」可能念成 ㄑㄧㄥ"},
+   {"name": "車埕", "bopomofo": "ㄔㄜ ㄔㄥˊ", "risk": "「埕」罕用字"}
+  ],
+  "ja_policy": "undecided",
+  "ja_candidates": [
+   {"name": "花蓮", "onyomi": "かれん", "kunyomi": null},
+   {"name": "臺東", "onyomi": "たいとう", "kunyomi": null},
+   {"name": "池上", "onyomi": "ちじょう", "kunyomi": "いけがみ"},
+   {"name": "瑞穗", "onyomi": "ずいすい", "kunyomi": "みずほ"},
+   {"name": "豐田", "onyomi": "ほうでん", "kunyomi": "とよだ"},
+   {"name": "鹿野", "onyomi": "ろくや", "kunyomi": "しかの"},
+   {"name": "關山", "onyomi": "かんざん", "kunyomi": "せきやま"},
+   {"name": "山里", "onyomi": "さんり", "kunyomi": "やまざと"}
+  ],
+  "ja_needs_reading": ["富里", "東里", "玉里", "新城 (太魯閣)", "和平", "大富", "萬榮", "鳳林", "平和", "太麻里", "知本", "大武", "瀧溪", "金崙", "枋寮", "加祿"]
+ },
+ "planned": {
+  "depots": [
+   {"name": "花蓮機務段", "at": "花蓮", "serves": ["北迴線", "臺東線"], "sidings": [16, 20], "wave": 2},
+   {"name": "臺東機務分段", "at": "臺東", "serves": ["臺東線", "南迴線"], "sidings": [12, 16], "wave": 3},
+   {"name": "玉里留置線", "at": "玉里", "serves": ["臺東線"], "sidings": [3, 4], "wave": 3},
+   {"name": "枋寮留置線", "at": "枋寮", "serves": ["南迴線"], "sidings": [4, 6], "wave": 4}
+  ],
+  "timetables": [
+   {"line": "北迴線", "file": "tra-north-link-schedule.json", "wave": 2},
+   {"line": "臺東線", "file": "tra-taitung-schedule.json", "wave": 3},
+   {"line": "南迴線", "file": "tra-south-link-schedule.json", "wave": 4}
+  ]
+ },
+ "game": {
+  "on_sale": ["JIJI", "LIUJIA", "NEIWAN", "PINGXI", "SHALUN", "SHENAO", "宜蘭線"],
+  "double_track": ["LIUJIA", "SHALUN", "宜蘭線"],
+  "track_profiles": [],
+  "japanese_line_names": [],
+  "depots": {"tra:宜蘭線": ["yilanBadu", "yilanDepot", "yilanSuaoxin"]},
+  "stations_without_names": ["新城 (太魯閣)", "新馬", "枋野"],
+  "cab_audio_languages": ["en-US", "zh-TW"],
+  "zh_spoken": {"太麻里": "太麻李", "猴硐": "侯洞", "玉里": "玉李"},
+  "ja_spoken": {},
+  "en_spoken": {}
+ }
+}

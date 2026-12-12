@@ -1,0 +1,3837 @@
+{
+  "decision": 1358,
+  "region": "jp-kansai",
+  "lineKey": "jr-kyoto-kobe",
+  "realLineID": "jrwest:A",
+  "system": "jrwest",
+  "lineID": "A",
+  "layoutVersion": "quad-core-33-v1",
+  "mapRevision": "kansai-2026-12-base",
+  "scope": "core-kyoto-kobe",
+  "testDataOnly": true,
+  "arrangement": "directional",
+  "expressSide": "outer",
+  "defaultOrder": "directional_outer",
+  "defaultSlotOrder": [
+    "ED",
+    "LD",
+    "LU",
+    "EU"
+  ],
+  "gaugeMm": 1067,
+  "electrification": "DC 1500 V overhead",
+  "maxSpeedKmh": {
+    "E": 130,
+    "L": 120,
+    "lGrade": "single"
+  },
+  "directionConvention": {
+    "down": {
+      "code": "D",
+      "up": true,
+      "from": "JR-A31",
+      "to": "JR-A63",
+      "description": "Kyoto -> Kobe (increasing station code; left pair in left-hand running)"
+    },
+    "up": {
+      "code": "U",
+      "up": false,
+      "from": "JR-A63",
+      "to": "JR-A31",
+      "description": "Kobe -> Kyoto (decreasing station code; right pair in left-hand running)"
+    }
+  },
+  "trackRoles": {
+    "ED": {
+      "lane": "express",
+      "direction": "D",
+      "up": true,
+      "kind": "main",
+      "label": "外側列車線下行（往神戶）"
+    },
+    "LD": {
+      "lane": "local",
+      "direction": "D",
+      "up": true,
+      "kind": "main",
+      "label": "內側電車線下行（往神戶）"
+    },
+    "LU": {
+      "lane": "local",
+      "direction": "U",
+      "up": false,
+      "kind": "main",
+      "label": "內側電車線上行（往京都）"
+    },
+    "EU": {
+      "lane": "express",
+      "direction": "U",
+      "up": false,
+      "kind": "main",
+      "label": "外側列車線上行（往京都）"
+    },
+    "ED_STOP": {
+      "lane": "express",
+      "direction": "D",
+      "up": true,
+      "kind": "stopping_branch",
+      "label": "下行外側停車支線（蘆屋）"
+    },
+    "EU_STOP": {
+      "lane": "express",
+      "direction": "U",
+      "up": false,
+      "kind": "stopping_branch",
+      "label": "上行外側停車支線（蘆屋）"
+    },
+    "LD_LOOP": {
+      "lane": "local",
+      "direction": "D",
+      "up": true,
+      "kind": "passing_loop",
+      "label": "下行內側待避線"
+    },
+    "LU_LOOP": {
+      "lane": "local",
+      "direction": "U",
+      "up": false,
+      "kind": "passing_loop",
+      "label": "上行內側待避線"
+    },
+    "ED_LOOP": {
+      "lane": "express",
+      "direction": "D",
+      "up": true,
+      "kind": "passing_loop",
+      "label": "下行外側待避線"
+    },
+    "EU_LOOP": {
+      "lane": "express",
+      "direction": "U",
+      "up": false,
+      "kind": "passing_loop",
+      "label": "上行外側待避線"
+    },
+    "TURNBACK_U": {
+      "lane": "local",
+      "direction": "U",
+      "up": false,
+      "kind": "turnback",
+      "label": "上行折返／引上線（如甲子園口2番）"
+    },
+    "TURNBACK_D": {
+      "lane": "local",
+      "direction": "D",
+      "up": true,
+      "kind": "turnback",
+      "label": "下行折返／引上線"
+    },
+    "DEPOT_L": {
+      "lane": "local",
+      "direction": "D",
+      "up": true,
+      "kind": "depot_lead",
+      "label": "電車線側車庫出入庫支路"
+    }
+  },
+  "crossSections": {
+    "Q-L": {
+      "swiftSection": "through",
+      "offsetsM": [
+        -10.0,
+        -5.0,
+        0.0,
+        5.0
+      ],
+      "spacingsM": [
+        5.0,
+        5.0,
+        5.0
+      ],
+      "outerSpanM": 15.0,
+      "baseDeckWidthM": 20.0,
+      "islands": 0
+    },
+    "Q-I": {
+      "swiftSection": "singleIsland",
+      "offsetsM": [
+        -13.0,
+        -8.0,
+        3.0,
+        8.0
+      ],
+      "spacingsM": [
+        5.0,
+        11.0,
+        5.0
+      ],
+      "outerSpanM": 21.0,
+      "baseDeckWidthM": 26.0,
+      "islands": 1
+    },
+    "Q-II": {
+      "swiftSection": "twinIslands",
+      "offsetsM": [
+        -16.0,
+        -5.0,
+        0.0,
+        11.0
+      ],
+      "spacingsM": [
+        11.0,
+        5.0,
+        11.0
+      ],
+      "outerSpanM": 27.0,
+      "baseDeckWidthM": 32.0,
+      "islands": 2
+    },
+    "Q-III": {
+      "swiftSection": "tripleIslands",
+      "offsetsM": [
+        -19.0,
+        -8.0,
+        3.0,
+        14.0
+      ],
+      "spacingsM": [
+        11.0,
+        11.0,
+        11.0
+      ],
+      "outerSpanM": 33.0,
+      "baseDeckWidthM": 38.0,
+      "islands": 3
+    },
+    "Q-X": {
+      "swiftSection": "perStation",
+      "offsetsM": null,
+      "spacingsM": null,
+      "outerSpanM": null,
+      "baseDeckWidthM": null,
+      "islands": null
+    }
+  },
+  "orderedStopCodes": [
+    "JR-A31",
+    "JR-A32",
+    "JR-A33",
+    "JR-A34",
+    "JR-A35",
+    "JR-A36",
+    "JR-A37",
+    "JR-A38",
+    "JR-A39",
+    "JR-A40",
+    "JR-A41",
+    "JR-A42",
+    "JR-A43",
+    "JR-A44",
+    "JR-A45",
+    "JR-A46",
+    "JR-A47",
+    "JR-A48",
+    "JR-A49",
+    "JR-A50",
+    "JR-A51",
+    "JR-A52",
+    "JR-A53",
+    "JR-A54",
+    "JR-A55",
+    "JR-A56",
+    "JR-A57",
+    "JR-A58",
+    "JR-A59",
+    "JR-A60",
+    "JR-A61",
+    "JR-A62",
+    "JR-A63"
+  ],
+  "services": {
+    "specialRapid": {
+      "code": "S",
+      "ja": "新快速",
+      "en": "Special Rapid",
+      "lane": "express",
+      "trackGroup": "E",
+      "daytimeTphPerDir": 4,
+      "headwaySec": 900,
+      "designCars": [
+        12,
+        8
+      ],
+      "calls": [
+        "JR-A31",
+        "JR-A38",
+        "JR-A46",
+        "JR-A47",
+        "JR-A49",
+        "JR-A54",
+        "JR-A61",
+        "JR-A63"
+      ],
+      "note": "全核心段走外側列車線 E，蘆屋進外側停車支線 ED_STOP/EU_STOP。"
+    },
+    "daytimeRapid": {
+      "code": "R",
+      "ja": "快速",
+      "en": "Rapid (Daytime)",
+      "lane": "local",
+      "trackGroup": "L",
+      "daytimeTphPerDir": 4,
+      "headwaySec": 900,
+      "designCars": [
+        8,
+        12
+      ],
+      "displayChangeStation": "JR-A38",
+      "calls": [
+        "JR-A31",
+        "JR-A32",
+        "JR-A33",
+        "JR-A34",
+        "JR-A35",
+        "JR-A36",
+        "JR-A37",
+        "JR-A38",
+        "JR-A41",
+        "JR-A46",
+        "JR-A47",
+        "JR-A49",
+        "JR-A52",
+        "JR-A54",
+        "JR-A57",
+        "JR-A58",
+        "JR-A61",
+        "JR-A62",
+        "JR-A63"
+      ],
+      "note": "京都—高槻顯示普通並各站停靠，高槻以西顯示快速；更名不換車、不強制換股。"
+    },
+    "morningRapid": {
+      "code": "Rm",
+      "ja": "快速（晨間）",
+      "en": "Rapid (Morning)",
+      "lane": "local",
+      "trackGroup": "L",
+      "hasOuterExceptions": true,
+      "peakOnlyOuterStops": [
+        "JR-A41",
+        "JR-A52",
+        "JR-A58"
+      ],
+      "designCars": [
+        8,
+        12
+      ],
+      "calls": [
+        "JR-A31",
+        "JR-A35",
+        "JR-A38",
+        "JR-A41",
+        "JR-A46",
+        "JR-A47",
+        "JR-A49",
+        "JR-A52",
+        "JR-A54",
+        "JR-A57",
+        "JR-A58",
+        "JR-A61",
+        "JR-A62",
+        "JR-A63"
+      ],
+      "note": "對應 staged/service_patterns.json 的 14 站晨間停站模板；逐班切外線例外另表編譯，不當全日模板。"
+    },
+    "local": {
+      "code": "P",
+      "ja": "普通",
+      "en": "Local",
+      "lane": "local",
+      "trackGroup": "L",
+      "osakaSectionDaytimeTphPerDir": 8,
+      "osakaSectionHeadwaySec": 450,
+      "designCars": [
+        7
+      ],
+      "daytimePrimaryRange": {
+        "from": "JR-A38",
+        "to": "JR-A63"
+      },
+      "calls": [
+        "JR-A31",
+        "JR-A32",
+        "JR-A33",
+        "JR-A34",
+        "JR-A35",
+        "JR-A36",
+        "JR-A37",
+        "JR-A38",
+        "JR-A39",
+        "JR-A40",
+        "JR-A41",
+        "JR-A42",
+        "JR-A43",
+        "JR-A44",
+        "JR-A45",
+        "JR-A46",
+        "JR-A47",
+        "JR-A48",
+        "JR-A49",
+        "JR-A50",
+        "JR-A51",
+        "JR-A52",
+        "JR-A53",
+        "JR-A54",
+        "JR-A55",
+        "JR-A56",
+        "JR-A57",
+        "JR-A58",
+        "JR-A59",
+        "JR-A60",
+        "JR-A61",
+        "JR-A62",
+        "JR-A63"
+      ],
+      "note": "京都—高槻日中由快速提供每小時 4 班各停，不再疊加 8 班純普通；8 輛上限面僅派合長車。"
+    }
+  },
+  "stations": [
+    {
+      "index": 0,
+      "code": "JR-A31",
+      "n02": "京都",
+      "ja": "京都",
+      "zh": "京都",
+      "en": "Kyoto",
+      "dKm": 0.0,
+      "sectionCode": "Q-X",
+      "swiftForm": "perStation",
+      "layoutSummary": "3面6線＋1面1線合計（含琵琶湖・湖西系統）",
+      "evidence": "single",
+      "expressFaceStatus": "open",
+      "swiftExpressUse": "open",
+      "changeover": false,
+      "elevated": false,
+      "daytimeCalls": [
+        "S",
+        "R",
+        "P"
+      ],
+      "morningRapidCall": true,
+      "trackKeys": [
+        "ED",
+        "LD",
+        "LU",
+        "EU"
+      ],
+      "faces": [
+        {
+          "faceID": "A31-ED",
+          "trackKey": "ED",
+          "islandID": "I1",
+          "railSide": "right",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 12,
+          "publicNumber": 5
+        },
+        {
+          "faceID": "A31-LD",
+          "trackKey": "LD",
+          "islandID": "I1",
+          "railSide": "left",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 12,
+          "publicNumber": 4
+        },
+        {
+          "faceID": "A31-LU",
+          "trackKey": "LU",
+          "islandID": "I2",
+          "railSide": "right",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 12,
+          "publicNumber": null
+        },
+        {
+          "faceID": "A31-EU",
+          "trackKey": "EU",
+          "islandID": "I2",
+          "railSide": "left",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 12,
+          "publicNumber": null
+        }
+      ],
+      "extraTracks": [
+        {
+          "role": "passing_loop",
+          "note": "另含 6、7 番及琵琶湖／湖西系統股道"
+        }
+      ],
+      "notes": "含琵琶湖、湖西系統；下行普通 4 番、新／快 5 番，另有 6、7 番。核心截短版可折返，全段版東側接 A30 山科；與高架 TK 共站不同軌距。",
+      "specialCase": {
+        "kind": "core_eastern_terminus_hub",
+        "sharedWith": [
+          "tokaidoshinkansen:TK"
+        ],
+        "coreTurnbackAllowed": true,
+        "futureEastConnection": "JR-A30"
+      }
+    },
+    {
+      "index": 1,
+      "code": "JR-A32",
+      "n02": "西大路",
+      "ja": "西大路",
+      "zh": "西大路",
+      "en": "Nishioji",
+      "dKm": 2.5213,
+      "sectionCode": "Q-II",
+      "swiftForm": "twinIslands",
+      "layoutSummary": "2面4線",
+      "evidence": "verified",
+      "expressFaceStatus": "closed",
+      "swiftExpressUse": "closed",
+      "changeover": false,
+      "elevated": false,
+      "daytimeCalls": [
+        "R",
+        "P"
+      ],
+      "morningRapidCall": false,
+      "trackKeys": [
+        "ED",
+        "LD",
+        "LU",
+        "EU"
+      ],
+      "faces": [
+        {
+          "faceID": "A32-ED",
+          "trackKey": "ED",
+          "islandID": "I1",
+          "railSide": "right",
+          "boardRule": "closed",
+          "operational": false,
+          "daytimeEnabled": false,
+          "maxCars": 0,
+          "publicNumber": null
+        },
+        {
+          "faceID": "A32-LD",
+          "trackKey": "LD",
+          "islandID": "I1",
+          "railSide": "left",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 12,
+          "publicNumber": null
+        },
+        {
+          "faceID": "A32-LU",
+          "trackKey": "LU",
+          "islandID": "I2",
+          "railSide": "right",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 12,
+          "publicNumber": null
+        },
+        {
+          "faceID": "A32-EU",
+          "trackKey": "EU",
+          "islandID": "I2",
+          "railSide": "left",
+          "boardRule": "closed",
+          "operational": false,
+          "daytimeEnabled": false,
+          "maxCars": 0,
+          "publicNumber": null
+        }
+      ],
+      "extraTracks": [],
+      "notes": "內側 12 輛，外線可越行；鄰近東海道新幹線 TK（平面初篩最近約 13.95 m）。"
+    },
+    {
+      "index": 2,
+      "code": "JR-A33",
+      "n02": "桂川",
+      "ja": "桂川",
+      "zh": "桂川",
+      "en": "Katsuragawa",
+      "dKm": 5.2918,
+      "sectionCode": "Q-I",
+      "swiftForm": "localIsland",
+      "layoutSummary": "1面2線＋外側雙通過",
+      "evidence": "single",
+      "expressFaceStatus": "none",
+      "swiftExpressUse": "closed",
+      "changeover": false,
+      "elevated": false,
+      "daytimeCalls": [
+        "R",
+        "P"
+      ],
+      "morningRapidCall": false,
+      "trackKeys": [
+        "ED",
+        "LD",
+        "LU",
+        "EU"
+      ],
+      "faces": [
+        {
+          "faceID": "A33-LD",
+          "trackKey": "LD",
+          "islandID": "I1",
+          "railSide": "right",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 12,
+          "publicNumber": null
+        },
+        {
+          "faceID": "A33-LU",
+          "trackKey": "LU",
+          "islandID": "I1",
+          "railSide": "left",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 12,
+          "publicNumber": null
+        }
+      ],
+      "extraTracks": [],
+      "notes": "內側 12 輛，外線無停車邊與月台面。"
+    },
+    {
+      "index": 3,
+      "code": "JR-A34",
+      "n02": "向日町",
+      "ja": "向日町",
+      "zh": "向日町",
+      "en": "Mukomachi",
+      "dKm": 6.4125,
+      "sectionCode": "Q-II",
+      "swiftForm": "twinIslands",
+      "layoutSummary": "2面4線＋支路",
+      "evidence": "verified",
+      "expressFaceStatus": "closed",
+      "swiftExpressUse": "closed",
+      "changeover": false,
+      "elevated": false,
+      "daytimeCalls": [
+        "R",
+        "P"
+      ],
+      "morningRapidCall": false,
+      "trackKeys": [
+        "ED",
+        "LD",
+        "LU",
+        "EU"
+      ],
+      "faces": [
+        {
+          "faceID": "A34-ED",
+          "trackKey": "ED",
+          "islandID": "I1",
+          "railSide": "right",
+          "boardRule": "closed",
+          "operational": false,
+          "daytimeEnabled": false,
+          "maxCars": 0,
+          "publicNumber": null
+        },
+        {
+          "faceID": "A34-LD",
+          "trackKey": "LD",
+          "islandID": "I1",
+          "railSide": "left",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 12,
+          "publicNumber": 3
+        },
+        {
+          "faceID": "A34-LU",
+          "trackKey": "LU",
+          "islandID": "I2",
+          "railSide": "right",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 12,
+          "publicNumber": 2
+        },
+        {
+          "faceID": "A34-EU",
+          "trackKey": "EU",
+          "islandID": "I2",
+          "railSide": "left",
+          "boardRule": "closed",
+          "operational": false,
+          "daytimeEnabled": false,
+          "maxCars": 0,
+          "publicNumber": null
+        }
+      ],
+      "extraTracks": [
+        {
+          "role": "passing_loop",
+          "note": "待避線"
+        },
+        {
+          "role": "depot_lead",
+          "note": "京都總合運轉所出入庫支路（預留 L 側申請點）"
+        }
+      ],
+      "notes": "2、3 番上下客，另列待避與京都總合運轉所出入庫角色。"
+    },
+    {
+      "index": 4,
+      "code": "JR-A35",
+      "n02": "長岡京",
+      "ja": "長岡京",
+      "zh": "長岡京",
+      "en": "Nagaokakyo",
+      "dKm": 10.0391,
+      "sectionCode": "Q-II",
+      "swiftForm": "twinIslands",
+      "layoutSummary": "2面4線",
+      "evidence": "verified",
+      "expressFaceStatus": "closed",
+      "swiftExpressUse": "closed",
+      "changeover": false,
+      "elevated": false,
+      "daytimeCalls": [
+        "R",
+        "P"
+      ],
+      "morningRapidCall": true,
+      "trackKeys": [
+        "ED",
+        "LD",
+        "LU",
+        "EU"
+      ],
+      "faces": [
+        {
+          "faceID": "A35-ED",
+          "trackKey": "ED",
+          "islandID": "I1",
+          "railSide": "right",
+          "boardRule": "closed",
+          "operational": false,
+          "daytimeEnabled": false,
+          "maxCars": 0,
+          "publicNumber": null
+        },
+        {
+          "faceID": "A35-LD",
+          "trackKey": "LD",
+          "islandID": "I1",
+          "railSide": "left",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 12,
+          "publicNumber": null
+        },
+        {
+          "faceID": "A35-LU",
+          "trackKey": "LU",
+          "islandID": "I2",
+          "railSide": "right",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 12,
+          "publicNumber": null
+        },
+        {
+          "faceID": "A35-EU",
+          "trackKey": "EU",
+          "islandID": "I2",
+          "railSide": "left",
+          "boardRule": "closed",
+          "operational": false,
+          "daytimeEnabled": false,
+          "maxCars": 0,
+          "publicNumber": null
+        }
+      ],
+      "extraTracks": [],
+      "notes": "早晨快速停靠站，預設仍走可停的內側；不可推斷外側月台已開放。"
+    },
+    {
+      "index": 5,
+      "code": "JR-A36",
+      "n02": "山崎",
+      "ja": "山崎",
+      "zh": "山崎",
+      "en": "Yamazaki",
+      "dKm": 14.1577,
+      "sectionCode": "Q-II",
+      "swiftForm": "twinIslands",
+      "layoutSummary": "2面4線＋下行待避",
+      "evidence": "verified",
+      "expressFaceStatus": "closed",
+      "swiftExpressUse": "closed",
+      "changeover": false,
+      "elevated": false,
+      "daytimeCalls": [
+        "R",
+        "P"
+      ],
+      "morningRapidCall": false,
+      "trackKeys": [
+        "ED",
+        "LD",
+        "LU",
+        "EU"
+      ],
+      "faces": [
+        {
+          "faceID": "A36-ED",
+          "trackKey": "ED",
+          "islandID": "I1",
+          "railSide": "right",
+          "boardRule": "closed",
+          "operational": false,
+          "daytimeEnabled": false,
+          "maxCars": 0,
+          "publicNumber": null
+        },
+        {
+          "faceID": "A36-LD",
+          "trackKey": "LD",
+          "islandID": "I1",
+          "railSide": "left",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 12,
+          "publicNumber": null
+        },
+        {
+          "faceID": "A36-LU",
+          "trackKey": "LU",
+          "islandID": "I2",
+          "railSide": "right",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 12,
+          "publicNumber": null
+        },
+        {
+          "faceID": "A36-EU",
+          "trackKey": "EU",
+          "islandID": "I2",
+          "railSide": "left",
+          "boardRule": "closed",
+          "operational": false,
+          "daytimeEnabled": false,
+          "maxCars": 0,
+          "publicNumber": null
+        }
+      ],
+      "extraTracks": [
+        {
+          "role": "passing_loop",
+          "note": "下行待避線"
+        }
+      ],
+      "notes": "新快速可越過快速；鄰近阪急京都線淺角交叉（約 26.9°）。"
+    },
+    {
+      "index": 6,
+      "code": "JR-A37",
+      "n02": "島本",
+      "ja": "島本",
+      "zh": "島本",
+      "en": "Shimamoto",
+      "dKm": 16.2015,
+      "sectionCode": "Q-I",
+      "swiftForm": "localIsland",
+      "layoutSummary": "1面2線＋外側雙通過",
+      "evidence": "single",
+      "expressFaceStatus": "none",
+      "swiftExpressUse": "closed",
+      "changeover": false,
+      "elevated": false,
+      "daytimeCalls": [
+        "R",
+        "P"
+      ],
+      "morningRapidCall": false,
+      "trackKeys": [
+        "ED",
+        "LD",
+        "LU",
+        "EU"
+      ],
+      "faces": [
+        {
+          "faceID": "A37-LD",
+          "trackKey": "LD",
+          "islandID": "I1",
+          "railSide": "right",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 12,
+          "publicNumber": null
+        },
+        {
+          "faceID": "A37-LU",
+          "trackKey": "LU",
+          "islandID": "I1",
+          "railSide": "left",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 12,
+          "publicNumber": null
+        }
+      ],
+      "extraTracks": [],
+      "notes": "內側單島 12 輛，外側雙通過無停車面。"
+    },
+    {
+      "index": 7,
+      "code": "JR-A38",
+      "n02": "高槻",
+      "ja": "高槻",
+      "zh": "高槻",
+      "en": "Takatsuki",
+      "dKm": 21.6585,
+      "sectionCode": "Q-X",
+      "swiftForm": "perStation",
+      "layoutSummary": "4面6線（雙島＋兩側）",
+      "evidence": "verified",
+      "expressFaceStatus": "open",
+      "swiftExpressUse": "open",
+      "changeover": true,
+      "elevated": false,
+      "daytimeCalls": [
+        "S",
+        "R",
+        "P"
+      ],
+      "morningRapidCall": true,
+      "trackKeys": [
+        "ED",
+        "LD_LOOP",
+        "LD",
+        "LU",
+        "LU_LOOP",
+        "EU"
+      ],
+      "faces": [
+        {
+          "faceID": "A38-ED",
+          "trackKey": "ED",
+          "islandID": "S1",
+          "railSide": "left",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 12,
+          "publicNumber": 6
+        },
+        {
+          "faceID": "A38-LD_LOOP",
+          "trackKey": "LD_LOOP",
+          "islandID": "I1",
+          "railSide": "right",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 12,
+          "publicNumber": 5
+        },
+        {
+          "faceID": "A38-LD",
+          "trackKey": "LD",
+          "islandID": "I1",
+          "railSide": "left",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 12,
+          "publicNumber": 4
+        },
+        {
+          "faceID": "A38-LU",
+          "trackKey": "LU",
+          "islandID": "I2",
+          "railSide": "right",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 12,
+          "publicNumber": 3
+        },
+        {
+          "faceID": "A38-LU_LOOP",
+          "trackKey": "LU_LOOP",
+          "islandID": "I2",
+          "railSide": "left",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 12,
+          "publicNumber": 2
+        },
+        {
+          "faceID": "A38-EU",
+          "trackKey": "EU",
+          "islandID": "S2",
+          "railSide": "right",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 12,
+          "publicNumber": 1
+        }
+      ],
+      "extraTracks": [
+        {
+          "role": "passing_loop",
+          "note": "內側待避與普通短折 2、5 番"
+        },
+        {
+          "role": "turnback",
+          "note": "預留留置、普通短折及快速緩急接續"
+        }
+      ],
+      "notes": "外 1、6 側式供新快速，內 3、4 供快速，待避 2、5 供普通待避或短折；為種別轉換與換對候選點。",
+      "specialCase": {
+        "kind": "four_platform_six_track_changeover_hub",
+        "outerSidePlatforms": [
+          1,
+          6
+        ],
+        "innerMainPlatforms": [
+          3,
+          4
+        ],
+        "innerLoopPlatforms": [
+          2,
+          5
+        ],
+        "serviceLabelTransition": true
+      }
+    },
+    {
+      "index": 8,
+      "code": "JR-A39",
+      "n02": "摂津富田",
+      "ja": "摂津富田",
+      "zh": "攝津富田",
+      "en": "Settsu-Tonda",
+      "dKm": 24.397,
+      "sectionCode": "Q-II",
+      "swiftForm": "twinIslands",
+      "layoutSummary": "2面4線",
+      "evidence": "verified",
+      "expressFaceStatus": "closed",
+      "swiftExpressUse": "closed",
+      "changeover": false,
+      "elevated": false,
+      "daytimeCalls": [
+        "P"
+      ],
+      "morningRapidCall": false,
+      "trackKeys": [
+        "ED",
+        "LD",
+        "LU",
+        "EU"
+      ],
+      "faces": [
+        {
+          "faceID": "A39-ED",
+          "trackKey": "ED",
+          "islandID": "I1",
+          "railSide": "right",
+          "boardRule": "closed",
+          "operational": false,
+          "daytimeEnabled": false,
+          "maxCars": 0,
+          "publicNumber": null
+        },
+        {
+          "faceID": "A39-LD",
+          "trackKey": "LD",
+          "islandID": "I1",
+          "railSide": "left",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 8,
+          "publicNumber": null
+        },
+        {
+          "faceID": "A39-LU",
+          "trackKey": "LU",
+          "islandID": "I2",
+          "railSide": "right",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 8,
+          "publicNumber": null
+        },
+        {
+          "faceID": "A39-EU",
+          "trackKey": "EU",
+          "islandID": "I2",
+          "railSide": "left",
+          "boardRule": "closed",
+          "operational": false,
+          "daytimeEnabled": false,
+          "maxCars": 0,
+          "publicNumber": null
+        }
+      ],
+      "extraTracks": [],
+      "notes": "1、4 番外側通過封閉，內側停普通。"
+    },
+    {
+      "index": 9,
+      "code": "JR-A40",
+      "n02": "JR総持寺",
+      "ja": "JR総持寺",
+      "zh": "JR總持寺",
+      "en": "JR-Sojiji",
+      "dKm": 26.1639,
+      "sectionCode": "Q-I",
+      "swiftForm": "localIsland",
+      "layoutSummary": "1面2線＋外側雙通過",
+      "evidence": "single",
+      "expressFaceStatus": "none",
+      "swiftExpressUse": "closed",
+      "changeover": false,
+      "elevated": false,
+      "daytimeCalls": [
+        "P"
+      ],
+      "morningRapidCall": false,
+      "trackKeys": [
+        "ED",
+        "LD",
+        "LU",
+        "EU"
+      ],
+      "faces": [
+        {
+          "faceID": "A40-LD",
+          "trackKey": "LD",
+          "islandID": "I1",
+          "railSide": "right",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 8,
+          "publicNumber": null
+        },
+        {
+          "faceID": "A40-LU",
+          "trackKey": "LU",
+          "islandID": "I1",
+          "railSide": "left",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 8,
+          "publicNumber": null
+        }
+      ],
+      "extraTracks": [],
+      "notes": "快速（內側）、新快速（外側）分股通過。"
+    },
+    {
+      "index": 10,
+      "code": "JR-A41",
+      "n02": "茨木",
+      "ja": "茨木",
+      "zh": "茨木",
+      "en": "Ibaraki",
+      "dKm": 28.2236,
+      "sectionCode": "Q-II",
+      "swiftForm": "twinIslands",
+      "layoutSummary": "2面4線＋上下各1無台待避",
+      "evidence": "single",
+      "expressFaceStatus": "peak_only",
+      "swiftExpressUse": "peakOnly",
+      "changeover": false,
+      "elevated": false,
+      "daytimeCalls": [
+        "R",
+        "P"
+      ],
+      "morningRapidCall": true,
+      "trackKeys": [
+        "ED",
+        "LD",
+        "LU",
+        "EU"
+      ],
+      "faces": [
+        {
+          "faceID": "A41-ED",
+          "trackKey": "ED",
+          "islandID": "I1",
+          "railSide": "right",
+          "boardRule": "peak_only",
+          "operational": false,
+          "daytimeEnabled": false,
+          "maxCars": 12,
+          "publicNumber": 4,
+          "peakWindowOnly": true
+        },
+        {
+          "faceID": "A41-LD",
+          "trackKey": "LD",
+          "islandID": "I1",
+          "railSide": "left",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 12,
+          "publicNumber": 3
+        },
+        {
+          "faceID": "A41-LU",
+          "trackKey": "LU",
+          "islandID": "I2",
+          "railSide": "right",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 12,
+          "publicNumber": 2
+        },
+        {
+          "faceID": "A41-EU",
+          "trackKey": "EU",
+          "islandID": "I2",
+          "railSide": "left",
+          "boardRule": "peak_only",
+          "operational": false,
+          "daytimeEnabled": false,
+          "maxCars": 12,
+          "publicNumber": 1,
+          "peakWindowOnly": true
+        }
+      ],
+      "extraTracks": [
+        {
+          "role": "passing_loop",
+          "note": "上下行各 1 條無月台待避線"
+        }
+      ],
+      "notes": "1、4 番外側僅供部分平日早晨快速（靜態日中模式停用）；日中快速靠內側 2、3 番。",
+      "specialCase": {
+        "kind": "morning_peak_outer_face",
+        "peakOuterPublicTracks": [
+          1,
+          4
+        ],
+        "daytimeRapidUsesInner": true
+      }
+    },
+    {
+      "index": 11,
+      "code": "JR-A42",
+      "n02": "千里丘",
+      "ja": "千里丘",
+      "zh": "千里丘",
+      "en": "Senrioka",
+      "dKm": 31.0251,
+      "sectionCode": "Q-II",
+      "swiftForm": "twinIslands",
+      "layoutSummary": "2面4線",
+      "evidence": "verified",
+      "expressFaceStatus": "closed",
+      "swiftExpressUse": "closed",
+      "changeover": false,
+      "elevated": false,
+      "daytimeCalls": [
+        "P"
+      ],
+      "morningRapidCall": false,
+      "trackKeys": [
+        "ED",
+        "LD",
+        "LU",
+        "EU"
+      ],
+      "faces": [
+        {
+          "faceID": "A42-ED",
+          "trackKey": "ED",
+          "islandID": "I1",
+          "railSide": "right",
+          "boardRule": "closed",
+          "operational": false,
+          "daytimeEnabled": false,
+          "maxCars": 0,
+          "publicNumber": null
+        },
+        {
+          "faceID": "A42-LD",
+          "trackKey": "LD",
+          "islandID": "I1",
+          "railSide": "left",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 8,
+          "publicNumber": null
+        },
+        {
+          "faceID": "A42-LU",
+          "trackKey": "LU",
+          "islandID": "I2",
+          "railSide": "right",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 8,
+          "publicNumber": null
+        },
+        {
+          "faceID": "A42-EU",
+          "trackKey": "EU",
+          "islandID": "I2",
+          "railSide": "left",
+          "boardRule": "closed",
+          "operational": false,
+          "daytimeEnabled": false,
+          "maxCars": 0,
+          "publicNumber": null
+        }
+      ],
+      "extraTracks": [],
+      "notes": "1、4 番外側封閉。"
+    },
+    {
+      "index": 12,
+      "code": "JR-A43",
+      "n02": "岸辺",
+      "ja": "岸辺",
+      "zh": "岸邊",
+      "en": "Kishibe",
+      "dKm": 32.8642,
+      "sectionCode": "Q-II",
+      "swiftForm": "twinIslands",
+      "layoutSummary": "2面4線",
+      "evidence": "verified",
+      "expressFaceStatus": "closed",
+      "swiftExpressUse": "closed",
+      "changeover": false,
+      "elevated": false,
+      "daytimeCalls": [
+        "P"
+      ],
+      "morningRapidCall": false,
+      "trackKeys": [
+        "ED",
+        "LD",
+        "LU",
+        "EU"
+      ],
+      "faces": [
+        {
+          "faceID": "A43-ED",
+          "trackKey": "ED",
+          "islandID": "I1",
+          "railSide": "right",
+          "boardRule": "closed",
+          "operational": false,
+          "daytimeEnabled": false,
+          "maxCars": 0,
+          "publicNumber": null
+        },
+        {
+          "faceID": "A43-LD",
+          "trackKey": "LD",
+          "islandID": "I1",
+          "railSide": "left",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 8,
+          "publicNumber": null
+        },
+        {
+          "faceID": "A43-LU",
+          "trackKey": "LU",
+          "islandID": "I2",
+          "railSide": "right",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 8,
+          "publicNumber": null
+        },
+        {
+          "faceID": "A43-EU",
+          "trackKey": "EU",
+          "islandID": "I2",
+          "railSide": "left",
+          "boardRule": "closed",
+          "operational": false,
+          "daytimeEnabled": false,
+          "maxCars": 0,
+          "publicNumber": null
+        }
+      ],
+      "extraTracks": [],
+      "notes": "只用內側；吹田貨場股道獨立，勿併入客運股。"
+    },
+    {
+      "index": 13,
+      "code": "JR-A44",
+      "n02": "吹田",
+      "ja": "吹田",
+      "zh": "吹田",
+      "en": "Suita",
+      "dKm": 35.1632,
+      "sectionCode": "Q-II",
+      "swiftForm": "twinIslands",
+      "layoutSummary": "2面4線＋引上",
+      "evidence": "verified",
+      "expressFaceStatus": "closed",
+      "swiftExpressUse": "closed",
+      "changeover": false,
+      "elevated": false,
+      "daytimeCalls": [
+        "P"
+      ],
+      "morningRapidCall": false,
+      "trackKeys": [
+        "ED",
+        "LD",
+        "LU",
+        "EU"
+      ],
+      "faces": [
+        {
+          "faceID": "A44-ED",
+          "trackKey": "ED",
+          "islandID": "I1",
+          "railSide": "right",
+          "boardRule": "closed",
+          "operational": false,
+          "daytimeEnabled": false,
+          "maxCars": 0,
+          "publicNumber": null
+        },
+        {
+          "faceID": "A44-LD",
+          "trackKey": "LD",
+          "islandID": "I1",
+          "railSide": "left",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 8,
+          "publicNumber": null
+        },
+        {
+          "faceID": "A44-LU",
+          "trackKey": "LU",
+          "islandID": "I2",
+          "railSide": "right",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 8,
+          "publicNumber": null
+        },
+        {
+          "faceID": "A44-EU",
+          "trackKey": "EU",
+          "islandID": "I2",
+          "railSide": "left",
+          "boardRule": "closed",
+          "operational": false,
+          "daytimeEnabled": false,
+          "maxCars": 0,
+          "publicNumber": null
+        }
+      ],
+      "extraTracks": [
+        {
+          "role": "turnback",
+          "note": "岸邊側引上線"
+        },
+        {
+          "role": "crossover",
+          "note": "東淀川側兩組渡線"
+        },
+        {
+          "role": "depot_lead",
+          "note": "吹田庫線與貨物路徑獨立另計"
+        }
+      ],
+      "notes": "東淀川側兩組渡線、岸邊側引上；貨物線另計。"
+    },
+    {
+      "index": 14,
+      "code": "JR-A45",
+      "n02": "東淀川",
+      "ja": "東淀川",
+      "zh": "東淀川",
+      "en": "Higashi-Yodogawa",
+      "dKm": 38.4016,
+      "sectionCode": "Q-II",
+      "swiftForm": "twinIslands",
+      "layoutSummary": "2面4線",
+      "evidence": "verified",
+      "expressFaceStatus": "closed",
+      "swiftExpressUse": "closed",
+      "changeover": false,
+      "elevated": false,
+      "daytimeCalls": [
+        "P"
+      ],
+      "morningRapidCall": false,
+      "trackKeys": [
+        "ED",
+        "LD",
+        "LU",
+        "EU"
+      ],
+      "faces": [
+        {
+          "faceID": "A45-ED",
+          "trackKey": "ED",
+          "islandID": "I1",
+          "railSide": "right",
+          "boardRule": "closed",
+          "operational": false,
+          "daytimeEnabled": false,
+          "maxCars": 0,
+          "publicNumber": null
+        },
+        {
+          "faceID": "A45-LD",
+          "trackKey": "LD",
+          "islandID": "I1",
+          "railSide": "left",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 8,
+          "publicNumber": 3
+        },
+        {
+          "faceID": "A45-LU",
+          "trackKey": "LU",
+          "islandID": "I2",
+          "railSide": "right",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 8,
+          "publicNumber": 2
+        },
+        {
+          "faceID": "A45-EU",
+          "trackKey": "EU",
+          "islandID": "I2",
+          "railSide": "left",
+          "boardRule": "closed",
+          "operational": false,
+          "daytimeEnabled": false,
+          "maxCars": 0,
+          "publicNumber": null
+        }
+      ],
+      "extraTracks": [],
+      "notes": "2、3 番可停；至新大阪僅 594.8 m（需核對漸變段與新幹線交叉空間）。"
+    },
+    {
+      "index": 15,
+      "code": "JR-A46",
+      "n02": "新大阪",
+      "ja": "新大阪",
+      "zh": "新大阪",
+      "en": "Shin-Osaka",
+      "dKm": 38.9964,
+      "sectionCode": "Q-X",
+      "swiftForm": "perStation",
+      "layoutSummary": "在來線5面10線",
+      "evidence": "single",
+      "expressFaceStatus": "open",
+      "swiftExpressUse": "open",
+      "changeover": false,
+      "elevated": false,
+      "daytimeCalls": [
+        "S",
+        "R",
+        "P"
+      ],
+      "morningRapidCall": true,
+      "trackKeys": [
+        "ED",
+        "LD",
+        "LU",
+        "EU"
+      ],
+      "faces": [
+        {
+          "faceID": "A46-ED",
+          "trackKey": "ED",
+          "islandID": "I1",
+          "railSide": "right",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 12,
+          "publicNumber": 8
+        },
+        {
+          "faceID": "A46-LD",
+          "trackKey": "LD",
+          "islandID": "I1",
+          "railSide": "left",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 12,
+          "publicNumber": 7
+        },
+        {
+          "faceID": "A46-LU",
+          "trackKey": "LU",
+          "islandID": "I2",
+          "railSide": "right",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 12,
+          "publicNumber": 6
+        },
+        {
+          "faceID": "A46-EU",
+          "trackKey": "EU",
+          "islandID": "I2",
+          "railSide": "left",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 12,
+          "publicNumber": 5
+        }
+      ],
+      "extraTracks": [],
+      "notes": "1、2 番留其他系統不挪用；A 日中用 5–8 番（下行 S/R 8、P 7，上行 S/R 5、P 6），平日早晨部分改 4／9；地面 A 與高架 M 及新幹線 SYK/TK 分層。",
+      "excludedPublicTracks": [
+        1,
+        2
+      ],
+      "specialCase": {
+        "kind": "three_layer_interchange_hub",
+        "sharedWith": [
+          "osakametro:M",
+          "sanyoshinkansen:SYK",
+          "tokaidoshinkansen:TK"
+        ],
+        "aLevel": "ground",
+        "daytimePlatformRange": [
+          5,
+          6,
+          7,
+          8
+        ],
+        "peakOverflowPlatforms": [
+          4,
+          9
+        ]
+      }
+    },
+    {
+      "index": 16,
+      "code": "JR-A47",
+      "n02": "大阪",
+      "ja": "大阪",
+      "zh": "大阪",
+      "en": "Osaka",
+      "dKm": 42.8725,
+      "sectionCode": "Q-X",
+      "swiftForm": "perStation",
+      "layoutSummary": "主站6面11線（地下另2面4線不作備選）",
+      "evidence": "single",
+      "expressFaceStatus": "open",
+      "swiftExpressUse": "open",
+      "changeover": false,
+      "elevated": true,
+      "daytimeCalls": [
+        "S",
+        "R",
+        "P"
+      ],
+      "morningRapidCall": true,
+      "trackKeys": [
+        "ED",
+        "LD",
+        "LU",
+        "EU"
+      ],
+      "faces": [
+        {
+          "faceID": "A47-ED",
+          "trackKey": "ED",
+          "islandID": "I1",
+          "railSide": "right",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 12,
+          "publicNumber": 5
+        },
+        {
+          "faceID": "A47-LD",
+          "trackKey": "LD",
+          "islandID": "I1",
+          "railSide": "left",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 12,
+          "publicNumber": 6
+        },
+        {
+          "faceID": "A47-LU",
+          "trackKey": "LU",
+          "islandID": "I2",
+          "railSide": "right",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 12,
+          "publicNumber": 7
+        },
+        {
+          "faceID": "A47-EU",
+          "trackKey": "EU",
+          "islandID": "I2",
+          "railSide": "left",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 12,
+          "publicNumber": 8
+        }
+      ],
+      "extraTracks": [],
+      "notes": "主站高架與環狀線 O 同高不同股；日中下行 S/R 5、P 6，上行 P 7、S/R 8；晨間及 17 時後部分新快速改 3、4／9、10；地下 21–24 番不作備選。",
+      "excludedPublicTracks": [
+        21,
+        22,
+        23,
+        24
+      ],
+      "specialCase": {
+        "kind": "osaka_main_elevated_hub",
+        "sharedWith": [
+          "jrwest:O"
+        ],
+        "sameElevationSeparateTracksWithO": true,
+        "peakOverflowPlatforms": [
+          3,
+          4,
+          9,
+          10
+        ],
+        "forbidsUndergroundFallback": true
+      }
+    },
+    {
+      "index": 17,
+      "code": "JR-A48",
+      "n02": "塚本",
+      "ja": "塚本",
+      "zh": "塚本",
+      "en": "Tsukamoto",
+      "dKm": 46.1493,
+      "sectionCode": "Q-II",
+      "swiftForm": "twinIslands",
+      "layoutSummary": "2面4線（外側固定柵）",
+      "evidence": "verified",
+      "expressFaceStatus": "fixed_fence",
+      "swiftExpressUse": "closed",
+      "changeover": false,
+      "elevated": false,
+      "daytimeCalls": [
+        "P"
+      ],
+      "morningRapidCall": false,
+      "trackKeys": [
+        "ED",
+        "LD",
+        "LU",
+        "EU"
+      ],
+      "faces": [
+        {
+          "faceID": "A48-ED",
+          "trackKey": "ED",
+          "islandID": "I1",
+          "railSide": "right",
+          "boardRule": "closed",
+          "operational": false,
+          "daytimeEnabled": false,
+          "maxCars": 0,
+          "publicNumber": null,
+          "fenced": true
+        },
+        {
+          "faceID": "A48-LD",
+          "trackKey": "LD",
+          "islandID": "I1",
+          "railSide": "left",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 8,
+          "publicNumber": null
+        },
+        {
+          "faceID": "A48-LU",
+          "trackKey": "LU",
+          "islandID": "I2",
+          "railSide": "right",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 8,
+          "publicNumber": null
+        },
+        {
+          "faceID": "A48-EU",
+          "trackKey": "EU",
+          "islandID": "I2",
+          "railSide": "left",
+          "boardRule": "closed",
+          "operational": false,
+          "daytimeEnabled": false,
+          "maxCars": 0,
+          "publicNumber": null,
+          "fenced": true
+        }
+      ],
+      "extraTracks": [],
+      "notes": "內側限 8 輛，快車通過，外側設固定柵且不建可停月台面。",
+      "specialCase": {
+        "kind": "fixed_fence_outer_8car_inner",
+        "innerMaxCars": 8,
+        "outerFenced": true
+      }
+    },
+    {
+      "index": 18,
+      "code": "JR-A49",
+      "n02": "尼崎",
+      "ja": "尼崎",
+      "zh": "尼崎",
+      "en": "Amagasaki",
+      "dKm": 50.3365,
+      "sectionCode": "Q-X",
+      "swiftForm": "perStation",
+      "layoutSummary": "4面8線＋留置",
+      "evidence": "verified",
+      "expressFaceStatus": "open",
+      "swiftExpressUse": "open",
+      "changeover": false,
+      "elevated": false,
+      "daytimeCalls": [
+        "S",
+        "R",
+        "P"
+      ],
+      "morningRapidCall": true,
+      "trackKeys": [
+        "ED",
+        "LD",
+        "LU",
+        "EU"
+      ],
+      "faces": [
+        {
+          "faceID": "A49-ED",
+          "trackKey": "ED",
+          "islandID": "I1",
+          "railSide": "right",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 12,
+          "publicNumber": 8
+        },
+        {
+          "faceID": "A49-LD",
+          "trackKey": "LD",
+          "islandID": "I1",
+          "railSide": "left",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 12,
+          "publicNumber": 5
+        },
+        {
+          "faceID": "A49-LU",
+          "trackKey": "LU",
+          "islandID": "I2",
+          "railSide": "right",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 12,
+          "publicNumber": 4
+        },
+        {
+          "faceID": "A49-EU",
+          "trackKey": "EU",
+          "islandID": "I2",
+          "railSide": "left",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 12,
+          "publicNumber": 1
+        }
+      ],
+      "extraTracks": [
+        {
+          "role": "turnback",
+          "note": "留置與引上線"
+        }
+      ],
+      "notes": "神戶線外 1、8 番，內 4、5 番；寶塚／東西系統 2、3、6、7 番不挪用。",
+      "excludedPublicTracks": [
+        2,
+        3,
+        6,
+        7
+      ],
+      "specialCase": {
+        "kind": "amagasaki_branch_interchange_hub",
+        "outerPublicTracks": [
+          1,
+          8
+        ],
+        "innerPublicTracks": [
+          4,
+          5
+        ],
+        "otherSystemPublicTracks": [
+          2,
+          3,
+          6,
+          7
+        ]
+      }
+    },
+    {
+      "index": 19,
+      "code": "JR-A50",
+      "n02": "立花",
+      "ja": "立花",
+      "zh": "立花",
+      "en": "Tachibana",
+      "dKm": 53.4298,
+      "sectionCode": "Q-II",
+      "swiftForm": "twinIslands",
+      "layoutSummary": "2面4線",
+      "evidence": "verified",
+      "expressFaceStatus": "closed",
+      "swiftExpressUse": "closed",
+      "changeover": false,
+      "elevated": false,
+      "daytimeCalls": [
+        "P"
+      ],
+      "morningRapidCall": false,
+      "trackKeys": [
+        "ED",
+        "LD",
+        "LU",
+        "EU"
+      ],
+      "faces": [
+        {
+          "faceID": "A50-ED",
+          "trackKey": "ED",
+          "islandID": "I1",
+          "railSide": "right",
+          "boardRule": "closed",
+          "operational": false,
+          "daytimeEnabled": false,
+          "maxCars": 0,
+          "publicNumber": null
+        },
+        {
+          "faceID": "A50-LD",
+          "trackKey": "LD",
+          "islandID": "I1",
+          "railSide": "left",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 8,
+          "publicNumber": 3
+        },
+        {
+          "faceID": "A50-LU",
+          "trackKey": "LU",
+          "islandID": "I2",
+          "railSide": "right",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 8,
+          "publicNumber": 2
+        },
+        {
+          "faceID": "A50-EU",
+          "trackKey": "EU",
+          "islandID": "I2",
+          "railSide": "left",
+          "boardRule": "closed",
+          "operational": false,
+          "daytimeEnabled": false,
+          "maxCars": 0,
+          "publicNumber": null
+        }
+      ],
+      "extraTracks": [],
+      "notes": "2、3 番內側可停，外側封閉。"
+    },
+    {
+      "index": 20,
+      "code": "JR-A51",
+      "n02": "甲子園口",
+      "ja": "甲子園口",
+      "zh": "甲子園口",
+      "en": "Koshienguchi",
+      "dKm": 55.7582,
+      "sectionCode": "Q-X",
+      "swiftForm": "perStation",
+      "layoutSummary": "2面4線不對稱＋下行外通過正線",
+      "evidence": "verified",
+      "expressFaceStatus": "asymmetric_up_partial_closed",
+      "swiftExpressUse": "closed",
+      "changeover": false,
+      "elevated": false,
+      "daytimeCalls": [
+        "P"
+      ],
+      "morningRapidCall": false,
+      "trackKeys": [
+        "ED",
+        "LD",
+        "TURNBACK_U",
+        "LU",
+        "EU"
+      ],
+      "faces": [
+        {
+          "faceID": "A51-LD",
+          "trackKey": "LD",
+          "islandID": "I1",
+          "railSide": "right",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 8,
+          "publicNumber": 1
+        },
+        {
+          "faceID": "A51-TURNBACK_U",
+          "trackKey": "TURNBACK_U",
+          "islandID": "I1",
+          "railSide": "left",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 8,
+          "publicNumber": 2,
+          "forbidsThroughExpress": true,
+          "turnbackDestination": "JR-A47"
+        },
+        {
+          "faceID": "A51-LU",
+          "trackKey": "LU",
+          "islandID": "I2",
+          "railSide": "right",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 8,
+          "publicNumber": 3
+        },
+        {
+          "faceID": "A51-EU",
+          "trackKey": "EU",
+          "islandID": "I2",
+          "railSide": "left",
+          "boardRule": "closed",
+          "operational": false,
+          "daytimeEnabled": false,
+          "maxCars": 0,
+          "publicNumber": 4,
+          "fenced": true,
+          "partialFence": true
+        }
+      ],
+      "extraTracks": [
+        {
+          "role": "turnback",
+          "note": "2 番往大阪折返中線，不可代替下行外側通過正線 ED"
+        }
+      ],
+      "notes": "1 番下內、3 番上內、2 番往大阪折返、4 番上行外部分封閉；另保留下行外通過路徑 ED，絕不可拿 2 番代替。",
+      "specialCase": {
+        "kind": "a51_asymmetric_layout",
+        "downOuterThroughTrack": "ED",
+        "downOuterHasFace": false,
+        "turnbackPublicTrack": 2,
+        "turnbackCannotSubstituteED": true,
+        "upOuterPublicTrack": 4,
+        "upOuterPartiallyClosed": true
+      }
+    },
+    {
+      "index": 21,
+      "code": "JR-A52",
+      "n02": "西宮",
+      "ja": "西宮",
+      "zh": "西宮",
+      "en": "Nishinomiya",
+      "dKm": 58.0291,
+      "sectionCode": "Q-II",
+      "swiftForm": "twinIslands",
+      "layoutSummary": "2面4線＋兩端待避",
+      "evidence": "single",
+      "expressFaceStatus": "peak_only",
+      "swiftExpressUse": "peakOnly",
+      "changeover": false,
+      "elevated": false,
+      "daytimeCalls": [
+        "R",
+        "P"
+      ],
+      "morningRapidCall": true,
+      "trackKeys": [
+        "ED",
+        "LD",
+        "LU",
+        "EU"
+      ],
+      "faces": [
+        {
+          "faceID": "A52-ED",
+          "trackKey": "ED",
+          "islandID": "I1",
+          "railSide": "right",
+          "boardRule": "peak_only",
+          "operational": false,
+          "daytimeEnabled": false,
+          "maxCars": 12,
+          "publicNumber": 4,
+          "peakWindowOnly": true
+        },
+        {
+          "faceID": "A52-LD",
+          "trackKey": "LD",
+          "islandID": "I1",
+          "railSide": "left",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 12,
+          "publicNumber": 3
+        },
+        {
+          "faceID": "A52-LU",
+          "trackKey": "LU",
+          "islandID": "I2",
+          "railSide": "right",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 12,
+          "publicNumber": 2
+        },
+        {
+          "faceID": "A52-EU",
+          "trackKey": "EU",
+          "islandID": "I2",
+          "railSide": "left",
+          "boardRule": "peak_only",
+          "operational": false,
+          "daytimeEnabled": false,
+          "maxCars": 12,
+          "publicNumber": 1,
+          "peakWindowOnly": true
+        }
+      ],
+      "extraTracks": [
+        {
+          "role": "passing_loop",
+          "note": "兩端待避線"
+        }
+      ],
+      "notes": "1、4 番供部分晨間快速（靜態日中停用），內側 12 輛。",
+      "specialCase": {
+        "kind": "morning_peak_outer_face",
+        "peakOuterPublicTracks": [
+          1,
+          4
+        ],
+        "daytimeRapidUsesInner": true
+      }
+    },
+    {
+      "index": 22,
+      "code": "JR-A53",
+      "n02": "さくら夙川",
+      "ja": "さくら夙川",
+      "zh": "櫻夙川",
+      "en": "Sakura-Shukugawa",
+      "dKm": 59.6429,
+      "sectionCode": "Q-I",
+      "swiftForm": "localIsland",
+      "layoutSummary": "1面2線＋外側雙通過",
+      "evidence": "single",
+      "expressFaceStatus": "none",
+      "swiftExpressUse": "closed",
+      "changeover": false,
+      "elevated": false,
+      "daytimeCalls": [
+        "P"
+      ],
+      "morningRapidCall": false,
+      "trackKeys": [
+        "ED",
+        "LD",
+        "LU",
+        "EU"
+      ],
+      "faces": [
+        {
+          "faceID": "A53-LD",
+          "trackKey": "LD",
+          "islandID": "I1",
+          "railSide": "right",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 8,
+          "publicNumber": null
+        },
+        {
+          "faceID": "A53-LU",
+          "trackKey": "LU",
+          "islandID": "I1",
+          "railSide": "left",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 8,
+          "publicNumber": null
+        }
+      ],
+      "extraTracks": [],
+      "notes": "內側單島限 8 輛，外側雙通過無停車面。"
+    },
+    {
+      "index": 23,
+      "code": "JR-A54",
+      "n02": "芦屋",
+      "ja": "芦屋",
+      "zh": "蘆屋",
+      "en": "Ashiya",
+      "dKm": 61.9344,
+      "sectionCode": "Q-X",
+      "swiftForm": "perStation",
+      "layoutSummary": "兩島2面6線（兩外通過＋兩外停支線＋兩內停）",
+      "evidence": "verified",
+      "expressFaceStatus": "branch_stopping_tracks",
+      "swiftExpressUse": "open",
+      "changeover": true,
+      "elevated": false,
+      "daytimeCalls": [
+        "S",
+        "R",
+        "P"
+      ],
+      "morningRapidCall": true,
+      "trackKeys": [
+        "ED",
+        "ED_STOP",
+        "LD",
+        "LU",
+        "EU_STOP",
+        "EU"
+      ],
+      "faces": [
+        {
+          "faceID": "A54-ED_STOP",
+          "trackKey": "ED_STOP",
+          "islandID": "I1",
+          "railSide": "right",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 12,
+          "publicNumber": null,
+          "publicNumberVerified": false
+        },
+        {
+          "faceID": "A54-LD",
+          "trackKey": "LD",
+          "islandID": "I1",
+          "railSide": "left",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 12,
+          "publicNumber": null,
+          "publicNumberVerified": false
+        },
+        {
+          "faceID": "A54-LU",
+          "trackKey": "LU",
+          "islandID": "I2",
+          "railSide": "right",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 12,
+          "publicNumber": null,
+          "publicNumberVerified": false
+        },
+        {
+          "faceID": "A54-EU_STOP",
+          "trackKey": "EU_STOP",
+          "islandID": "I2",
+          "railSide": "left",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 12,
+          "publicNumber": null,
+          "publicNumberVerified": false
+        }
+      ],
+      "extraTracks": [],
+      "notes": "每方向有外直通正線（ED/EU，無月台）、外停支線（ED_STOP/EU_STOP）、內停正線（LD/LU）；停車新快速走外停支線不可停直通線，番線對照待核。",
+      "customSection": {
+        "offsetsM": [
+          -21.0,
+          -16.0,
+          -5.0,
+          0.0,
+          11.0,
+          16.0
+        ],
+        "spacingsM": [
+          5.0,
+          11.0,
+          5.0,
+          11.0,
+          5.0
+        ],
+        "outerSpanM": 37.0,
+        "baseDeckWidthM": 42.0,
+        "islands": 2
+      },
+      "specialCase": {
+        "kind": "ashiya_six_track_outer_stopping_branches",
+        "totalTracks": 6,
+        "outerThroughTracks": [
+          "ED",
+          "EU"
+        ],
+        "outerStoppingBranchTracks": [
+          "ED_STOP",
+          "EU_STOP"
+        ],
+        "innerMainTracks": [
+          "LD",
+          "LU"
+        ],
+        "publicNumbersPendingVerification": true
+      }
+    },
+    {
+      "index": 24,
+      "code": "JR-A55",
+      "n02": "甲南山手",
+      "ja": "甲南山手",
+      "zh": "甲南山手",
+      "en": "Konan-Yamate",
+      "dKm": 63.377,
+      "sectionCode": "Q-I",
+      "swiftForm": "localIsland",
+      "layoutSummary": "1面2線＋外側雙通過",
+      "evidence": "single",
+      "expressFaceStatus": "none",
+      "swiftExpressUse": "closed",
+      "changeover": false,
+      "elevated": false,
+      "daytimeCalls": [
+        "P"
+      ],
+      "morningRapidCall": false,
+      "trackKeys": [
+        "ED",
+        "LD",
+        "LU",
+        "EU"
+      ],
+      "faces": [
+        {
+          "faceID": "A55-LD",
+          "trackKey": "LD",
+          "islandID": "I1",
+          "railSide": "right",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 8,
+          "publicNumber": null
+        },
+        {
+          "faceID": "A55-LU",
+          "trackKey": "LU",
+          "islandID": "I1",
+          "railSide": "left",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 8,
+          "publicNumber": null
+        }
+      ],
+      "extraTracks": [],
+      "notes": "內側單島，外側雙通過。"
+    },
+    {
+      "index": 25,
+      "code": "JR-A56",
+      "n02": "摂津本山",
+      "ja": "摂津本山",
+      "zh": "攝津本山",
+      "en": "Settsu-Motoyama",
+      "dKm": 64.7145,
+      "sectionCode": "Q-II",
+      "swiftForm": "twinIslands",
+      "layoutSummary": "2面4線（外側設柵）",
+      "evidence": "single",
+      "expressFaceStatus": "closed",
+      "swiftExpressUse": "closed",
+      "changeover": false,
+      "elevated": false,
+      "daytimeCalls": [
+        "P"
+      ],
+      "morningRapidCall": false,
+      "trackKeys": [
+        "ED",
+        "LD",
+        "LU",
+        "EU"
+      ],
+      "faces": [
+        {
+          "faceID": "A56-ED",
+          "trackKey": "ED",
+          "islandID": "I1",
+          "railSide": "right",
+          "boardRule": "closed",
+          "operational": false,
+          "daytimeEnabled": false,
+          "maxCars": 0,
+          "publicNumber": null,
+          "fenced": true
+        },
+        {
+          "faceID": "A56-LD",
+          "trackKey": "LD",
+          "islandID": "I1",
+          "railSide": "left",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 8,
+          "publicNumber": null
+        },
+        {
+          "faceID": "A56-LU",
+          "trackKey": "LU",
+          "islandID": "I2",
+          "railSide": "right",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 8,
+          "publicNumber": null
+        },
+        {
+          "faceID": "A56-EU",
+          "trackKey": "EU",
+          "islandID": "I2",
+          "railSide": "left",
+          "boardRule": "closed",
+          "operational": false,
+          "daytimeEnabled": false,
+          "maxCars": 0,
+          "publicNumber": null,
+          "fenced": true
+        }
+      ],
+      "extraTracks": [],
+      "notes": "外側設柵封閉，僅內側停靠普通。"
+    },
+    {
+      "index": 26,
+      "code": "JR-A57",
+      "n02": "住吉",
+      "ja": "住吉",
+      "zh": "住吉",
+      "en": "Sumiyoshi",
+      "dKm": 66.3557,
+      "sectionCode": "Q-II",
+      "swiftForm": "twinIslands",
+      "layoutSummary": "2面4線（外側面用途待核）",
+      "evidence": "single",
+      "expressFaceStatus": "unverified",
+      "swiftExpressUse": "closed",
+      "changeover": false,
+      "elevated": false,
+      "daytimeCalls": [
+        "R",
+        "P"
+      ],
+      "morningRapidCall": true,
+      "trackKeys": [
+        "ED",
+        "LD",
+        "LU",
+        "EU"
+      ],
+      "faces": [
+        {
+          "faceID": "A57-ED",
+          "trackKey": "ED",
+          "islandID": "I1",
+          "railSide": "right",
+          "boardRule": "unverified",
+          "operational": false,
+          "daytimeEnabled": false,
+          "maxCars": 0,
+          "publicNumber": null
+        },
+        {
+          "faceID": "A57-LD",
+          "trackKey": "LD",
+          "islandID": "I1",
+          "railSide": "left",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 12,
+          "publicNumber": null
+        },
+        {
+          "faceID": "A57-LU",
+          "trackKey": "LU",
+          "islandID": "I2",
+          "railSide": "right",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 12,
+          "publicNumber": null
+        },
+        {
+          "faceID": "A57-EU",
+          "trackKey": "EU",
+          "islandID": "I2",
+          "railSide": "left",
+          "boardRule": "unverified",
+          "operational": false,
+          "daytimeEnabled": false,
+          "maxCars": 0,
+          "publicNumber": null
+        }
+      ],
+      "extraTracks": [],
+      "notes": "快速、普通均靠內側；外側面用途待核，未核定前嚴禁啟用營業停靠。",
+      "specialCase": {
+        "kind": "sumiyoshi_unverified_outer_faces",
+        "outerFacesForbiddenUntilVerified": true
+      }
+    },
+    {
+      "index": 27,
+      "code": "JR-A58",
+      "n02": "六甲道",
+      "ja": "六甲道",
+      "zh": "六甲道",
+      "en": "Rokkomichi",
+      "dKm": 68.7703,
+      "sectionCode": "Q-II",
+      "swiftForm": "twinIslands",
+      "layoutSummary": "2面4線（晨限外側面）",
+      "evidence": "single",
+      "expressFaceStatus": "peak_only",
+      "swiftExpressUse": "peakOnly",
+      "changeover": false,
+      "elevated": false,
+      "daytimeCalls": [
+        "R",
+        "P"
+      ],
+      "morningRapidCall": true,
+      "trackKeys": [
+        "ED",
+        "LD",
+        "LU",
+        "EU"
+      ],
+      "faces": [
+        {
+          "faceID": "A58-ED",
+          "trackKey": "ED",
+          "islandID": "I1",
+          "railSide": "right",
+          "boardRule": "peak_only",
+          "operational": false,
+          "daytimeEnabled": false,
+          "maxCars": 12,
+          "publicNumber": 4,
+          "peakWindowOnly": true
+        },
+        {
+          "faceID": "A58-LD",
+          "trackKey": "LD",
+          "islandID": "I1",
+          "railSide": "left",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 12,
+          "publicNumber": 3
+        },
+        {
+          "faceID": "A58-LU",
+          "trackKey": "LU",
+          "islandID": "I2",
+          "railSide": "right",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 12,
+          "publicNumber": 2
+        },
+        {
+          "faceID": "A58-EU",
+          "trackKey": "EU",
+          "islandID": "I2",
+          "railSide": "left",
+          "boardRule": "peak_only",
+          "operational": false,
+          "daytimeEnabled": false,
+          "maxCars": 12,
+          "publicNumber": 1,
+          "peakWindowOnly": true
+        }
+      ],
+      "extraTracks": [],
+      "notes": "1、4 番外側僅供晨間快速（靜態日中停用），新快速通過。",
+      "specialCase": {
+        "kind": "morning_peak_outer_face",
+        "peakOuterPublicTracks": [
+          1,
+          4
+        ],
+        "daytimeRapidUsesInner": true
+      }
+    },
+    {
+      "index": 28,
+      "code": "JR-A59",
+      "n02": "摩耶",
+      "ja": "摩耶",
+      "zh": "摩耶",
+      "en": "Maya",
+      "dKm": 70.2226,
+      "sectionCode": "Q-I",
+      "swiftForm": "localIsland",
+      "layoutSummary": "1面2線＋外側雙通過",
+      "evidence": "single",
+      "expressFaceStatus": "none",
+      "swiftExpressUse": "closed",
+      "changeover": false,
+      "elevated": false,
+      "daytimeCalls": [
+        "P"
+      ],
+      "morningRapidCall": false,
+      "trackKeys": [
+        "ED",
+        "LD",
+        "LU",
+        "EU"
+      ],
+      "faces": [
+        {
+          "faceID": "A59-LD",
+          "trackKey": "LD",
+          "islandID": "I1",
+          "railSide": "right",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 8,
+          "publicNumber": null
+        },
+        {
+          "faceID": "A59-LU",
+          "trackKey": "LU",
+          "islandID": "I1",
+          "railSide": "left",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 8,
+          "publicNumber": null
+        }
+      ],
+      "extraTracks": [],
+      "notes": "內側單島，外側雙通過。"
+    },
+    {
+      "index": 29,
+      "code": "JR-A60",
+      "n02": "灘",
+      "ja": "灘",
+      "zh": "灘",
+      "en": "Nada",
+      "dKm": 71.0108,
+      "sectionCode": "Q-II",
+      "swiftForm": "twinIslands",
+      "layoutSummary": "2面4線",
+      "evidence": "single",
+      "expressFaceStatus": "closed",
+      "swiftExpressUse": "closed",
+      "changeover": false,
+      "elevated": false,
+      "daytimeCalls": [
+        "P"
+      ],
+      "morningRapidCall": false,
+      "trackKeys": [
+        "ED",
+        "LD",
+        "LU",
+        "EU"
+      ],
+      "faces": [
+        {
+          "faceID": "A60-ED",
+          "trackKey": "ED",
+          "islandID": "I1",
+          "railSide": "right",
+          "boardRule": "closed",
+          "operational": false,
+          "daytimeEnabled": false,
+          "maxCars": 0,
+          "publicNumber": null
+        },
+        {
+          "faceID": "A60-LD",
+          "trackKey": "LD",
+          "islandID": "I1",
+          "railSide": "left",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 8,
+          "publicNumber": null
+        },
+        {
+          "faceID": "A60-LU",
+          "trackKey": "LU",
+          "islandID": "I2",
+          "railSide": "right",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 8,
+          "publicNumber": null
+        },
+        {
+          "faceID": "A60-EU",
+          "trackKey": "EU",
+          "islandID": "I2",
+          "railSide": "left",
+          "boardRule": "closed",
+          "operational": false,
+          "daytimeEnabled": false,
+          "maxCars": 0,
+          "publicNumber": null
+        }
+      ],
+      "extraTracks": [],
+      "notes": "只用內側，外側封閉。"
+    },
+    {
+      "index": 30,
+      "code": "JR-A61",
+      "n02": "三ノ宮",
+      "ja": "三ノ宮",
+      "zh": "三之宮",
+      "en": "Sannomiya",
+      "dKm": 73.3833,
+      "sectionCode": "Q-II",
+      "swiftForm": "twinIslands",
+      "layoutSummary": "高架2面4線",
+      "evidence": "verified",
+      "expressFaceStatus": "open",
+      "swiftExpressUse": "open",
+      "changeover": false,
+      "elevated": true,
+      "daytimeCalls": [
+        "S",
+        "R",
+        "P"
+      ],
+      "morningRapidCall": true,
+      "trackKeys": [
+        "ED",
+        "LD",
+        "LU",
+        "EU"
+      ],
+      "faces": [
+        {
+          "faceID": "A61-ED",
+          "trackKey": "ED",
+          "islandID": "I1",
+          "railSide": "right",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 15,
+          "publicNumber": 4
+        },
+        {
+          "faceID": "A61-LD",
+          "trackKey": "LD",
+          "islandID": "I1",
+          "railSide": "left",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 12,
+          "publicNumber": 3
+        },
+        {
+          "faceID": "A61-LU",
+          "trackKey": "LU",
+          "islandID": "I2",
+          "railSide": "right",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 12,
+          "publicNumber": 2
+        },
+        {
+          "faceID": "A61-EU",
+          "trackKey": "EU",
+          "islandID": "I2",
+          "railSide": "left",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 15,
+          "publicNumber": 1
+        }
+      ],
+      "extraTracks": [],
+      "notes": "高架雙島 2 面 4 線；特急／新快速用 1、4 番（15 輛），普通用 2、3 番（12 輛），部分快速可外停。",
+      "specialCase": {
+        "kind": "sannomiya_elevated_15car_outer",
+        "outerMaxCars": 15,
+        "innerMaxCars": 12
+      }
+    },
+    {
+      "index": 31,
+      "code": "JR-A62",
+      "n02": "元町",
+      "ja": "元町",
+      "zh": "元町",
+      "en": "Motomachi",
+      "dKm": 74.2412,
+      "sectionCode": "Q-II",
+      "swiftForm": "twinIslands",
+      "layoutSummary": "高架2面4線（外側常閉）",
+      "evidence": "verified",
+      "expressFaceStatus": "permanently_closed",
+      "swiftExpressUse": "closed",
+      "changeover": false,
+      "elevated": true,
+      "daytimeCalls": [
+        "R",
+        "P"
+      ],
+      "morningRapidCall": true,
+      "trackKeys": [
+        "ED",
+        "LD",
+        "LU",
+        "EU"
+      ],
+      "faces": [
+        {
+          "faceID": "A62-ED",
+          "trackKey": "ED",
+          "islandID": "I1",
+          "railSide": "right",
+          "boardRule": "closed",
+          "operational": false,
+          "daytimeEnabled": false,
+          "maxCars": 0,
+          "publicNumber": null,
+          "fenced": true
+        },
+        {
+          "faceID": "A62-LD",
+          "trackKey": "LD",
+          "islandID": "I1",
+          "railSide": "left",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 12,
+          "publicNumber": null
+        },
+        {
+          "faceID": "A62-LU",
+          "trackKey": "LU",
+          "islandID": "I2",
+          "railSide": "right",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 12,
+          "publicNumber": null
+        },
+        {
+          "faceID": "A62-EU",
+          "trackKey": "EU",
+          "islandID": "I2",
+          "railSide": "left",
+          "boardRule": "closed",
+          "operational": false,
+          "daytimeEnabled": false,
+          "maxCars": 0,
+          "publicNumber": null,
+          "fenced": true
+        }
+      ],
+      "extraTracks": [],
+      "notes": "高架 2 面 4 線；快普內停、新快速通過，外側常閉且外緣設柵。",
+      "specialCase": {
+        "kind": "motomachi_permanently_closed_outer",
+        "outerFenced": true
+      }
+    },
+    {
+      "index": 32,
+      "code": "JR-A63",
+      "n02": "神戸",
+      "ja": "神戸",
+      "zh": "神戶",
+      "en": "Kobe",
+      "dKm": 75.8005,
+      "sectionCode": "Q-X",
+      "swiftForm": "perStation",
+      "layoutSummary": "3面5線（一側＋雙島，上外待避1番限8輛，舊6番停用）",
+      "evidence": "verified",
+      "expressFaceStatus": "open",
+      "swiftExpressUse": "open",
+      "changeover": false,
+      "elevated": false,
+      "daytimeCalls": [
+        "S",
+        "R",
+        "P"
+      ],
+      "morningRapidCall": true,
+      "trackKeys": [
+        "ED",
+        "LD",
+        "LU",
+        "EU",
+        "EU_LOOP"
+      ],
+      "faces": [
+        {
+          "faceID": "A63-ED",
+          "trackKey": "ED",
+          "islandID": "I1",
+          "railSide": "right",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 12,
+          "publicNumber": 5
+        },
+        {
+          "faceID": "A63-LD",
+          "trackKey": "LD",
+          "islandID": "I1",
+          "railSide": "left",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 12,
+          "publicNumber": 4,
+          "directMainlineDeparturePendingVerification": true
+        },
+        {
+          "faceID": "A63-LU",
+          "trackKey": "LU",
+          "islandID": "I2",
+          "railSide": "right",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 12,
+          "publicNumber": 3
+        },
+        {
+          "faceID": "A63-EU",
+          "trackKey": "EU",
+          "islandID": "I2",
+          "railSide": "left",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 12,
+          "publicNumber": 2
+        },
+        {
+          "faceID": "A63-EU_LOOP",
+          "trackKey": "EU_LOOP",
+          "islandID": "S1",
+          "railSide": "right",
+          "boardRule": "open",
+          "operational": true,
+          "daytimeEnabled": true,
+          "maxCars": 8,
+          "publicNumber": 1
+        }
+      ],
+      "extraTracks": [
+        {
+          "role": "passing_loop",
+          "note": "上行外側待避 1 番（側式，限 8 輛）"
+        },
+        {
+          "role": "turnback",
+          "note": "兵庫側引上線"
+        }
+      ],
+      "notes": "外 2、5 番，內 3、4 番，上外待避 1 番限 8 輛，舊 6 番停用；兵庫側引上，4 番直接發往本線的限制列入待核，未核定前不將站內待避線當連續正線。",
+      "excludedPublicTracks": [
+        6
+      ],
+      "specialCase": {
+        "kind": "kobe_five_track_terminus",
+        "activeTrackCount": 5,
+        "upOuterSidingPublicTrack": 1,
+        "upOuterSidingMaxCars": 8,
+        "retiredPublicTracks": [
+          6
+        ],
+        "track4DirectDeparturePendingVerification": true,
+        "coreWesternTerminus": true,
+        "futureWestConnection": "JR-A64"
+      }
+    }
+  ],
+  "sections": [
+    {
+      "index": 0,
+      "fromCode": "JR-A31",
+      "toCode": "JR-A32",
+      "fromZh": "京都",
+      "toZh": "西大路",
+      "lengthKm": 2.5213,
+      "sectionCode": "Q-L",
+      "arrangement": "directional",
+      "expressSide": "outer",
+      "order": "directional_outer",
+      "slotOrder": [
+        "ED",
+        "LD",
+        "LU",
+        "EU"
+      ],
+      "corridorGroup": "kyoto-takatsuki",
+      "maxSpeedKmh": {
+        "E": 130,
+        "L": 120
+      },
+      "notes": "京都—西大路：鄰近東海道新幹線 TK（初篩最近約 13.95 m），須檢核加寬與橋墩淨空。"
+    },
+    {
+      "index": 1,
+      "fromCode": "JR-A32",
+      "toCode": "JR-A33",
+      "fromZh": "西大路",
+      "toZh": "桂川",
+      "lengthKm": 2.7705,
+      "sectionCode": "Q-L",
+      "arrangement": "directional",
+      "expressSide": "outer",
+      "order": "directional_outer",
+      "slotOrder": [
+        "ED",
+        "LD",
+        "LU",
+        "EU"
+      ],
+      "corridorGroup": "kyoto-takatsuki",
+      "maxSpeedKmh": {
+        "E": 130,
+        "L": 120
+      }
+    },
+    {
+      "index": 2,
+      "fromCode": "JR-A33",
+      "toCode": "JR-A34",
+      "fromZh": "桂川",
+      "toZh": "向日町",
+      "lengthKm": 1.1207,
+      "sectionCode": "Q-L",
+      "arrangement": "directional",
+      "expressSide": "outer",
+      "order": "directional_outer",
+      "slotOrder": [
+        "ED",
+        "LD",
+        "LU",
+        "EU"
+      ],
+      "corridorGroup": "kyoto-takatsuki",
+      "maxSpeedKmh": {
+        "E": 130,
+        "L": 120
+      }
+    },
+    {
+      "index": 3,
+      "fromCode": "JR-A34",
+      "toCode": "JR-A35",
+      "fromZh": "向日町",
+      "toZh": "長岡京",
+      "lengthKm": 3.6266,
+      "sectionCode": "Q-L",
+      "arrangement": "directional",
+      "expressSide": "outer",
+      "order": "directional_outer",
+      "slotOrder": [
+        "ED",
+        "LD",
+        "LU",
+        "EU"
+      ],
+      "corridorGroup": "kyoto-takatsuki",
+      "maxSpeedKmh": {
+        "E": 130,
+        "L": 120
+      }
+    },
+    {
+      "index": 4,
+      "fromCode": "JR-A35",
+      "toCode": "JR-A36",
+      "fromZh": "長岡京",
+      "toZh": "山崎",
+      "lengthKm": 4.1186,
+      "sectionCode": "Q-L",
+      "arrangement": "directional",
+      "expressSide": "outer",
+      "order": "directional_outer",
+      "slotOrder": [
+        "ED",
+        "LD",
+        "LU",
+        "EU"
+      ],
+      "corridorGroup": "kyoto-takatsuki",
+      "maxSpeedKmh": {
+        "E": 130,
+        "L": 120
+      }
+    },
+    {
+      "index": 5,
+      "fromCode": "JR-A36",
+      "toCode": "JR-A37",
+      "fromZh": "山崎",
+      "toZh": "島本",
+      "lengthKm": 2.0438,
+      "sectionCode": "Q-L",
+      "arrangement": "directional",
+      "expressSide": "outer",
+      "order": "directional_outer",
+      "slotOrder": [
+        "ED",
+        "LD",
+        "LU",
+        "EU"
+      ],
+      "corridorGroup": "kyoto-takatsuki",
+      "maxSpeedKmh": {
+        "E": 130,
+        "L": 120
+      }
+    },
+    {
+      "index": 6,
+      "fromCode": "JR-A37",
+      "toCode": "JR-A38",
+      "fromZh": "島本",
+      "toZh": "高槻",
+      "lengthKm": 5.457,
+      "sectionCode": "Q-L",
+      "arrangement": "directional",
+      "expressSide": "outer",
+      "order": "directional_outer",
+      "slotOrder": [
+        "ED",
+        "LD",
+        "LU",
+        "EU"
+      ],
+      "corridorGroup": "kyoto-takatsuki",
+      "maxSpeedKmh": {
+        "E": 130,
+        "L": 120
+      }
+    },
+    {
+      "index": 7,
+      "fromCode": "JR-A38",
+      "toCode": "JR-A39",
+      "fromZh": "高槻",
+      "toZh": "攝津富田",
+      "lengthKm": 2.7385,
+      "sectionCode": "Q-L",
+      "arrangement": "directional",
+      "expressSide": "outer",
+      "order": "directional_outer",
+      "slotOrder": [
+        "ED",
+        "LD",
+        "LU",
+        "EU"
+      ],
+      "corridorGroup": "takatsuki-shinosaka",
+      "maxSpeedKmh": {
+        "E": 130,
+        "L": 120
+      }
+    },
+    {
+      "index": 8,
+      "fromCode": "JR-A39",
+      "toCode": "JR-A40",
+      "fromZh": "攝津富田",
+      "toZh": "JR總持寺",
+      "lengthKm": 1.7669,
+      "sectionCode": "Q-L",
+      "arrangement": "directional",
+      "expressSide": "outer",
+      "order": "directional_outer",
+      "slotOrder": [
+        "ED",
+        "LD",
+        "LU",
+        "EU"
+      ],
+      "corridorGroup": "takatsuki-shinosaka",
+      "maxSpeedKmh": {
+        "E": 130,
+        "L": 120
+      }
+    },
+    {
+      "index": 9,
+      "fromCode": "JR-A40",
+      "toCode": "JR-A41",
+      "fromZh": "JR總持寺",
+      "toZh": "茨木",
+      "lengthKm": 2.0597,
+      "sectionCode": "Q-L",
+      "arrangement": "directional",
+      "expressSide": "outer",
+      "order": "directional_outer",
+      "slotOrder": [
+        "ED",
+        "LD",
+        "LU",
+        "EU"
+      ],
+      "corridorGroup": "takatsuki-shinosaka",
+      "maxSpeedKmh": {
+        "E": 130,
+        "L": 120
+      }
+    },
+    {
+      "index": 10,
+      "fromCode": "JR-A41",
+      "toCode": "JR-A42",
+      "fromZh": "茨木",
+      "toZh": "千里丘",
+      "lengthKm": 2.8015,
+      "sectionCode": "Q-L",
+      "arrangement": "directional",
+      "expressSide": "outer",
+      "order": "directional_outer",
+      "slotOrder": [
+        "ED",
+        "LD",
+        "LU",
+        "EU"
+      ],
+      "corridorGroup": "takatsuki-shinosaka",
+      "maxSpeedKmh": {
+        "E": 130,
+        "L": 120
+      }
+    },
+    {
+      "index": 11,
+      "fromCode": "JR-A42",
+      "toCode": "JR-A43",
+      "fromZh": "千里丘",
+      "toZh": "岸邊",
+      "lengthKm": 1.8391,
+      "sectionCode": "Q-L",
+      "arrangement": "directional",
+      "expressSide": "outer",
+      "order": "directional_outer",
+      "slotOrder": [
+        "ED",
+        "LD",
+        "LU",
+        "EU"
+      ],
+      "corridorGroup": "takatsuki-shinosaka",
+      "maxSpeedKmh": {
+        "E": 130,
+        "L": 120
+      }
+    },
+    {
+      "index": 12,
+      "fromCode": "JR-A43",
+      "toCode": "JR-A44",
+      "fromZh": "岸邊",
+      "toZh": "吹田",
+      "lengthKm": 2.299,
+      "sectionCode": "Q-L",
+      "arrangement": "directional",
+      "expressSide": "outer",
+      "order": "directional_outer",
+      "slotOrder": [
+        "ED",
+        "LD",
+        "LU",
+        "EU"
+      ],
+      "corridorGroup": "takatsuki-shinosaka",
+      "maxSpeedKmh": {
+        "E": 130,
+        "L": 120
+      }
+    },
+    {
+      "index": 13,
+      "fromCode": "JR-A44",
+      "toCode": "JR-A45",
+      "fromZh": "吹田",
+      "toZh": "東淀川",
+      "lengthKm": 3.2384,
+      "sectionCode": "Q-L",
+      "arrangement": "directional",
+      "expressSide": "outer",
+      "order": "directional_outer",
+      "slotOrder": [
+        "ED",
+        "LD",
+        "LU",
+        "EU"
+      ],
+      "corridorGroup": "takatsuki-shinosaka",
+      "maxSpeedKmh": {
+        "E": 130,
+        "L": 120
+      }
+    },
+    {
+      "index": 14,
+      "fromCode": "JR-A45",
+      "toCode": "JR-A46",
+      "fromZh": "東淀川",
+      "toZh": "新大阪",
+      "lengthKm": 0.5948,
+      "sectionCode": "Q-L",
+      "arrangement": "directional",
+      "expressSide": "outer",
+      "order": "directional_outer",
+      "slotOrder": [
+        "ED",
+        "LD",
+        "LU",
+        "EU"
+      ],
+      "corridorGroup": "takatsuki-shinosaka",
+      "maxSpeedKmh": {
+        "E": 130,
+        "L": 120
+      },
+      "notes": "東淀川—新大阪：站距僅 594.8 m，雙端 240 m 月台與 110 m 漸變後僅餘 134.8 m，須查咽喉與新幹線交叉。"
+    },
+    {
+      "index": 15,
+      "fromCode": "JR-A46",
+      "toCode": "JR-A47",
+      "fromZh": "新大阪",
+      "toZh": "大阪",
+      "lengthKm": 3.8761,
+      "sectionCode": "Q-L",
+      "arrangement": "directional",
+      "expressSide": "outer",
+      "order": "directional_outer",
+      "slotOrder": [
+        "ED",
+        "LD",
+        "LU",
+        "EU"
+      ],
+      "corridorGroup": "shinosaka-osaka",
+      "maxSpeedKmh": {
+        "E": 130,
+        "L": 120
+      },
+      "notes": "新大阪—大阪：日中快速暫用內側，番線與站間用股分開編譯。"
+    },
+    {
+      "index": 16,
+      "fromCode": "JR-A47",
+      "toCode": "JR-A48",
+      "fromZh": "大阪",
+      "toZh": "塚本",
+      "lengthKm": 3.2768,
+      "sectionCode": "Q-L",
+      "arrangement": "directional",
+      "expressSide": "outer",
+      "order": "directional_outer",
+      "slotOrder": [
+        "ED",
+        "LD",
+        "LU",
+        "EU"
+      ],
+      "corridorGroup": "osaka-amagasaki",
+      "maxSpeedKmh": {
+        "E": 130,
+        "L": 120
+      },
+      "notes": "大阪—塚本：大阪西側鄰近環狀線 O（約 20.18 m）及山陽新幹線 SYK 塚本側（約 24.63 m）。"
+    },
+    {
+      "index": 17,
+      "fromCode": "JR-A48",
+      "toCode": "JR-A49",
+      "fromZh": "塚本",
+      "toZh": "尼崎",
+      "lengthKm": 4.1872,
+      "sectionCode": "Q-L",
+      "arrangement": "directional",
+      "expressSide": "outer",
+      "order": "directional_outer",
+      "slotOrder": [
+        "ED",
+        "LD",
+        "LU",
+        "EU"
+      ],
+      "corridorGroup": "osaka-amagasaki",
+      "maxSpeedKmh": {
+        "E": 130,
+        "L": 120
+      }
+    },
+    {
+      "index": 18,
+      "fromCode": "JR-A49",
+      "toCode": "JR-A50",
+      "fromZh": "尼崎",
+      "toZh": "立花",
+      "lengthKm": 3.0933,
+      "sectionCode": "Q-L",
+      "arrangement": "directional",
+      "expressSide": "outer",
+      "order": "directional_outer",
+      "slotOrder": [
+        "ED",
+        "LD",
+        "LU",
+        "EU"
+      ],
+      "corridorGroup": "amagasaki-ashiya",
+      "maxSpeedKmh": {
+        "E": 130,
+        "L": 120
+      }
+    },
+    {
+      "index": 19,
+      "fromCode": "JR-A50",
+      "toCode": "JR-A51",
+      "fromZh": "立花",
+      "toZh": "甲子園口",
+      "lengthKm": 2.3284,
+      "sectionCode": "Q-L",
+      "arrangement": "directional",
+      "expressSide": "outer",
+      "order": "directional_outer",
+      "slotOrder": [
+        "ED",
+        "LD",
+        "LU",
+        "EU"
+      ],
+      "corridorGroup": "amagasaki-ashiya",
+      "maxSpeedKmh": {
+        "E": 130,
+        "L": 120
+      }
+    },
+    {
+      "index": 20,
+      "fromCode": "JR-A51",
+      "toCode": "JR-A52",
+      "fromZh": "甲子園口",
+      "toZh": "西宮",
+      "lengthKm": 2.2709,
+      "sectionCode": "Q-L",
+      "arrangement": "directional",
+      "expressSide": "outer",
+      "order": "directional_outer",
+      "slotOrder": [
+        "ED",
+        "LD",
+        "LU",
+        "EU"
+      ],
+      "corridorGroup": "amagasaki-ashiya",
+      "maxSpeedKmh": {
+        "E": 130,
+        "L": 120
+      }
+    },
+    {
+      "index": 21,
+      "fromCode": "JR-A52",
+      "toCode": "JR-A53",
+      "fromZh": "西宮",
+      "toZh": "櫻夙川",
+      "lengthKm": 1.6138,
+      "sectionCode": "Q-L",
+      "arrangement": "directional",
+      "expressSide": "outer",
+      "order": "directional_outer",
+      "slotOrder": [
+        "ED",
+        "LD",
+        "LU",
+        "EU"
+      ],
+      "corridorGroup": "amagasaki-ashiya",
+      "maxSpeedKmh": {
+        "E": 130,
+        "L": 120
+      }
+    },
+    {
+      "index": 22,
+      "fromCode": "JR-A53",
+      "toCode": "JR-A54",
+      "fromZh": "櫻夙川",
+      "toZh": "蘆屋",
+      "lengthKm": 2.2915,
+      "sectionCode": "Q-L",
+      "arrangement": "directional",
+      "expressSide": "outer",
+      "order": "directional_outer",
+      "slotOrder": [
+        "ED",
+        "LD",
+        "LU",
+        "EU"
+      ],
+      "corridorGroup": "amagasaki-ashiya",
+      "maxSpeedKmh": {
+        "E": 130,
+        "L": 120
+      },
+      "notes": "櫻夙川—蘆屋：銜接蘆屋六股分岔停車支線（ED_STOP/EU_STOP），不可靠最短路猜轉線。"
+    },
+    {
+      "index": 23,
+      "fromCode": "JR-A54",
+      "toCode": "JR-A55",
+      "fromZh": "蘆屋",
+      "toZh": "甲南山手",
+      "lengthKm": 1.4426,
+      "sectionCode": "Q-L",
+      "arrangement": "directional",
+      "expressSide": "outer",
+      "order": "directional_outer",
+      "slotOrder": [
+        "ED",
+        "LD",
+        "LU",
+        "EU"
+      ],
+      "corridorGroup": "ashiya-sannomiya",
+      "maxSpeedKmh": {
+        "E": 130,
+        "L": 120
+      }
+    },
+    {
+      "index": 24,
+      "fromCode": "JR-A55",
+      "toCode": "JR-A56",
+      "fromZh": "甲南山手",
+      "toZh": "攝津本山",
+      "lengthKm": 1.3375,
+      "sectionCode": "Q-L",
+      "arrangement": "directional",
+      "expressSide": "outer",
+      "order": "directional_outer",
+      "slotOrder": [
+        "ED",
+        "LD",
+        "LU",
+        "EU"
+      ],
+      "corridorGroup": "ashiya-sannomiya",
+      "maxSpeedKmh": {
+        "E": 130,
+        "L": 120
+      }
+    },
+    {
+      "index": 25,
+      "fromCode": "JR-A56",
+      "toCode": "JR-A57",
+      "fromZh": "攝津本山",
+      "toZh": "住吉",
+      "lengthKm": 1.6412,
+      "sectionCode": "Q-L",
+      "arrangement": "directional",
+      "expressSide": "outer",
+      "order": "directional_outer",
+      "slotOrder": [
+        "ED",
+        "LD",
+        "LU",
+        "EU"
+      ],
+      "corridorGroup": "ashiya-sannomiya",
+      "maxSpeedKmh": {
+        "E": 130,
+        "L": 120
+      }
+    },
+    {
+      "index": 26,
+      "fromCode": "JR-A57",
+      "toCode": "JR-A58",
+      "fromZh": "住吉",
+      "toZh": "六甲道",
+      "lengthKm": 2.4146,
+      "sectionCode": "Q-L",
+      "arrangement": "directional",
+      "expressSide": "outer",
+      "order": "directional_outer",
+      "slotOrder": [
+        "ED",
+        "LD",
+        "LU",
+        "EU"
+      ],
+      "corridorGroup": "ashiya-sannomiya",
+      "maxSpeedKmh": {
+        "E": 130,
+        "L": 120
+      }
+    },
+    {
+      "index": 27,
+      "fromCode": "JR-A58",
+      "toCode": "JR-A59",
+      "fromZh": "六甲道",
+      "toZh": "摩耶",
+      "lengthKm": 1.4523,
+      "sectionCode": "Q-L",
+      "arrangement": "directional",
+      "expressSide": "outer",
+      "order": "directional_outer",
+      "slotOrder": [
+        "ED",
+        "LD",
+        "LU",
+        "EU"
+      ],
+      "corridorGroup": "ashiya-sannomiya",
+      "maxSpeedKmh": {
+        "E": 130,
+        "L": 120
+      }
+    },
+    {
+      "index": 28,
+      "fromCode": "JR-A59",
+      "toCode": "JR-A60",
+      "fromZh": "摩耶",
+      "toZh": "灘",
+      "lengthKm": 0.7882,
+      "sectionCode": "Q-L",
+      "arrangement": "directional",
+      "expressSide": "outer",
+      "order": "directional_outer",
+      "slotOrder": [
+        "ED",
+        "LD",
+        "LU",
+        "EU"
+      ],
+      "corridorGroup": "ashiya-sannomiya",
+      "maxSpeedKmh": {
+        "E": 130,
+        "L": 120
+      }
+    },
+    {
+      "index": 29,
+      "fromCode": "JR-A60",
+      "toCode": "JR-A61",
+      "fromZh": "灘",
+      "toZh": "三之宮",
+      "lengthKm": 2.3725,
+      "sectionCode": "Q-L",
+      "arrangement": "directional",
+      "expressSide": "outer",
+      "order": "directional_outer",
+      "slotOrder": [
+        "ED",
+        "LD",
+        "LU",
+        "EU"
+      ],
+      "corridorGroup": "ashiya-sannomiya",
+      "maxSpeedKmh": {
+        "E": 130,
+        "L": 120
+      }
+    },
+    {
+      "index": 30,
+      "fromCode": "JR-A61",
+      "toCode": "JR-A62",
+      "fromZh": "三之宮",
+      "toZh": "元町",
+      "lengthKm": 0.8579,
+      "sectionCode": "Q-L",
+      "arrangement": "directional",
+      "expressSide": "outer",
+      "order": "directional_outer",
+      "slotOrder": [
+        "ED",
+        "LD",
+        "LU",
+        "EU"
+      ],
+      "corridorGroup": "sannomiya-kobe",
+      "maxSpeedKmh": {
+        "E": 130,
+        "L": 120
+      },
+      "notes": "三之宮—元町：高架站距 857.9 m，須驗三之宮 15 輛（300 m）外側月台與漸變餘裕。"
+    },
+    {
+      "index": 31,
+      "fromCode": "JR-A62",
+      "toCode": "JR-A63",
+      "fromZh": "元町",
+      "toZh": "神戶",
+      "lengthKm": 1.5593,
+      "sectionCode": "Q-L",
+      "arrangement": "directional",
+      "expressSide": "outer",
+      "order": "directional_outer",
+      "slotOrder": [
+        "ED",
+        "LD",
+        "LU",
+        "EU"
+      ],
+      "corridorGroup": "sannomiya-kobe",
+      "maxSpeedKmh": {
+        "E": 130,
+        "L": 120
+      }
+    }
+  ]
+}

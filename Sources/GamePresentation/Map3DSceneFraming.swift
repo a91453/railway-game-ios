@@ -150,14 +150,15 @@ extension Map3DScene {
         let region = WorldRegion(minX: max(map.minX, box.minX - apron), minY: max(map.minY, box.minY - apron),
                                  maxX: min(map.maxX, box.maxX + apron), maxY: min(map.maxY, box.maxY + apron))
         guard region.minX < region.maxX, region.minY < region.maxY else { return [] }
+        let wanted = Set(keys)
+        let keeping = Set(wanted.map { ChunkKey(column: $0.column, row: $0.row) })
         // Decision 359: the whole network's track cover (`trackCover`, the
         // scene's, or worked out again), which lays the tunnels.
         let scene = Map3DScene(world: world, snapshot: snapshot, skyline: skyline, frame: (region, streaming.originX, streaming.originY),
                                baseMap: baseMap, cityTiles: cityTiles, footprints: footprints, heights: heights, landCover: landCover,
                                lineBands: lineBands, railways: railways, temples: temples, noBuild: noBuild, water: water, trackCover: trackCover,
                                detail: detail, detailAhead: detailAhead, facades: facades, studies: map, vintageEdges: vintageEdges,
-                               farBuildingsOnly: farBuildingsOnly)
-        let wanted = Set(keys)
+                               farBuildingsOnly: farBuildingsOnly, keepingChunks: keeping)
         // Decision 1325: each streamed chunk carries the platform guides
         // whose middle stands in it (as the incremental rebuild assigns
         // them), so the doors open at stations beyond the scene's region.
