@@ -1,5 +1,6 @@
 package io.github.a91453.railwaygame
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -14,11 +15,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -53,6 +56,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -88,8 +92,6 @@ import kotlin.math.roundToInt
 enum class ViewMode { MAP_2D, MAP_3D }
 
 enum class ThemePreference { SYSTEM, LIGHT, DARK }
-
-enum class HudPanel { NONE, CAMERA, LINES, STATIONS, BUILD, TRAINS, FINANCE, SETTINGS }
 
 private object EmptyOperationalFlows {
     val economy: StateFlow<WorldEconomySummary?> = MutableStateFlow(null)
@@ -164,6 +166,8 @@ fun GameScreen(
     initialFocusX: Float? = null,
     initialFocusZ: Float? = null,
     initialFocusDistance: Float? = null,
+    // Supply only while editing an uncommitted draft. Catalog purchases are immediate.
+    onCancelMapDraft: (() -> Unit)? = null,
 ) {
     // Only low-frequency structural state is collected at the outer scaffold.
     val state by session.state.collectAsStateWithLifecycle()
@@ -264,16 +268,46 @@ fun GameScreen(
         trackedTrainIndex = index
         preset = CameraPreset3D.LIVE_TRAIN
     }
+    val isFollowingTrain = mode == ViewMode.MAP_3D && preset == CameraPreset3D.LIVE_TRAIN
+    val stopFollow: () -> Unit = {
+        preset = CameraPreset3D.TAIPEI
+        trackedTrainIndex = null
+    }
     val toggleFollow: () -> Unit = {
-        val currentlyFollowing = mode == ViewMode.MAP_3D && preset == CameraPreset3D.LIVE_TRAIN
-        if (currentlyFollowing) {
-            preset = CameraPreset3D.TAIPEI
-            trackedTrainIndex = null
+        if (isFollowingTrain) {
+            stopFollow()
         } else {
             mode = ViewMode.MAP_3D
             preset = CameraPreset3D.LIVE_TRAIN
         }
     }
+
+    val backAction = if (state is SessionState.Running) {
+        resolveBackAction(
+            BackNavigationState(
+                windowFocused = LocalWindowInfo.current.isWindowFocused,
+                imeVisible = WindowInsets.isImeVisible,
+                hasMapDraft = onCancelMapDraft != null,
+                hudHidden = hudHidden,
+                followingTrain = isFollowingTrain,
+                activePanel = activePanel,
+                selectedLineIndex = selectedLineIndex,
+                selectedStationIndex = selectedStationIndex,
+            ),
+        )
+    } else null
+    val performBack: (BackAction) -> Unit = { action ->
+        when (action) {
+            BackAction.CANCEL_MAP_DRAFT -> onCancelMapDraft?.invoke()
+            BackAction.SHOW_HUD -> hudHidden = false
+            BackAction.STOP_FOLLOW -> stopFollow()
+            BackAction.CLOSE_LINE_DETAIL -> selectLine(null)
+            BackAction.CLOSE_STATION_DETAIL -> selectStation(null)
+            BackAction.CLOSE_PANEL -> activePanel = HudPanel.NONE
+        }
+    }
+    // BackHandler fires on completion only, so a cancelled predictive gesture changes nothing.
+    BackHandler(enabled = backAction != null) { backAction?.let(performBack) }
 
     LaunchedEffect(state) {
         if (state is SessionState.Running) {
@@ -290,12 +324,12 @@ fun GameScreen(
             .fillMaxSize()
             .background(AlongTheme.colors.canvasBackdrop)
             .focusRequester(rootFocusRequester)
-            .focusable()
             .onPreviewKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown || state !is SessionState.Running) {
                     return@onPreviewKeyEvent false
                 }
-                val isInitialPress = event.nativeKeyEvent.repeatCount == 0
+                val repeatCount = event.nativeKeyEvent.repeatCount
+                val isInitialPress = repeatCount == 0
                 val panStepDp = if (event.isShiftPressed) 64f else 32f
                 when (event.key) {
                     Key.Spacebar -> if (isInitialPress) {
@@ -330,13 +364,7 @@ fun GameScreen(
                         }
                         true
                     } else false
-                    Key.Escape -> if (isInitialPress) {
-                        when {
-                            activePanel != HudPanel.NONE -> { activePanel = HudPanel.NONE; true }
-                            hudHidden -> { hudHidden = false; true }
-                            else -> false
-                        }
-                    } else false
+                    Key.Escape -> handleEscapeDown(backAction, repeatCount, performBack)
                     Key.W, Key.DirectionUp -> { cameraBridge.panScreenDp(0f, -panStepDp); true }
                     Key.DirectionDown -> { cameraBridge.panScreenDp(0f, panStepDp); true }
                     Key.A, Key.DirectionLeft -> { cameraBridge.panScreenDp(panStepDp, 0f); true }
@@ -345,7 +373,8 @@ fun GameScreen(
                     Key.Minus, Key.NumPadSubtract -> { cameraBridge.zoomByFactor(1.18); true }
                     else -> false
                 }
-            },
+            }
+            .focusable(),
     ) {
         when (val current = state) {
             SessionState.Loading -> CircularProgressIndicator(
@@ -398,8 +427,6 @@ fun GameScreen(
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
-
-                val isFollowingTrain = mode == ViewMode.MAP_3D && preset == CameraPreset3D.LIVE_TRAIN
 
                 GameHudOverlay(
                     frameFlow = session.frame,
@@ -457,10 +484,7 @@ fun GameScreen(
                     onClosePanel = { activePanel = HudPanel.NONE },
                     onToggleFollow = toggleFollow,
                     onFollowTrain = followTrainAt,
-                    onStopFollow = {
-                        preset = CameraPreset3D.TAIPEI
-                        trackedTrainIndex = null
-                    },
+                    onStopFollow = stopFollow,
                     onThemePreferenceChange = onThemePreferenceChange,
                     onLowPower3DChange = { eco ->
                         updateRenderTier(if (eco) RenderTier3D.LOW_POWER else RenderTier3D.AUTO)
