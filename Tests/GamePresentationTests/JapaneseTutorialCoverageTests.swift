@@ -153,7 +153,8 @@ final class JapaneseTutorialCoverageTests: XCTestCase {
         }
         let keys = table.entries.keys.filter { $0.contains("{0}") }
         XCTAssertGreaterThan(keys.count, 1_400)
-        XCTAssertEqual(refused(filling: ["12", "Taipei", "3 km", "Kaohsiung", "08:40", "NT$ 1,000"]), [])
-        XCTAssertEqual(refused(filling: ["Taipei", "12", "Kaohsiung", "3 km", "08:40", "NT$ 1,000"]), ["Y{0} {1} {2}"])
+        let fare = Money(100_000).moneyText
+        XCTAssertEqual(refused(filling: ["12", "Taipei", "3 km", "Kaohsiung", "08:40", fare]), [])
+        XCTAssertEqual(refused(filling: ["Taipei", "12", "Kaohsiung", "3 km", "08:40", fare]), ["Y{0} {1} {2}"])
     }
 }
