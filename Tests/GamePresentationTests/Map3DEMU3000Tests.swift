@@ -67,10 +67,11 @@ final class Map3DEMU3000Tests: XCTestCase {
         XCTAssertNil(locked.layout(forType:"EMU3000",count:12))
         for code in ["HSR","n700s","E200CK","puyuma","taroko","emu800"] {XCTAssertNotNil(pack.models(forType:code),code)}
     }
-    /// Decision 1140: the studio's ED, EM and EP (assets-2 #1015), near
-    /// and far, at the real train's width; the EP's pantograph raised.
+    /// Decision 1140: the studio's ED, EM and EP, near and far, at the
+    /// real train's width; the EP's pantograph raised. Decision 1305: the
+    /// studio's second round.
     func testTheStudiosCarsNearAndFar() {
-        let triangles: [String: (Int, Int)] = ["ed": (5_276, 2_598), "em": (3_202, 1_252), "ep": (3_344, 1_460)]
+        let triangles: [String: (Int, Int)] = ["ed": (5_368, 2_592), "em": (3_578, 1_356), "ep": (3_720, 1_564)]
         for far in [false, true] { for unit in Map3DEMU3000.Unit.allCases {
             let m = Map3DEMU3000.model(unit, far: far), counts = triangles[unit.studioCar.file]!
             XCTAssertEqual(m.triangleCount, far ? counts.1 : counts.0, "\(unit) far=\(far)")
@@ -115,6 +116,67 @@ final class Map3DEMU3000Tests: XCTestCase {
             XCTAssertTrue(tail.allSatisfy { $0.x < 0 && $0.color == Map3DPalette.lantern })
             for unit in [Map3DEMU3000.Unit.em, .ep3, .ep10] {
                 XCTAssertFalse(Map3DEMU3000.model(unit, far: far).vertices.contains(where: \.glows), "\(unit)")
+            }
+        }
+    }
+
+    /// Decision 1305: the second round's palette slot 2 is the red band
+    /// at the roof's shoulder, on every car near and far, the Puyuma's
+    /// band red; the game's paint turns it teal (and not the Christmas
+    /// ornaments' red), and the face slate.
+    func testTheRedShoulderBandAndItsPaint() throws {
+        XCTAssertEqual(Map3DEMU3000.meshPalette[2], Map3DTEMU2000.band)
+        XCTAssertEqual(Map3DEMU3000.accentColor, Map3DTEMU2000.band)
+        XCTAssertNil(TrainPaint.shade(of: Map3DWinterDecor.Material.ornamentRed.colour, in: Map3DEMU3000.accentColor))
+        let game = try XCTUnwrap(TrainPaintFamily.named(set: "emu3000")?.paint("game"))
+        XCTAssertEqual(game.swaps, [TrainPaint.Swap(from: Map3DPalette.emu3000Black, to: Map3DPalette.tunnelLining),
+                                    TrainPaint.Swap(from: Map3DTEMU2000.band, to: Map3DPalette.taiwanGameTeal)])
+        for far in [false, true] { for unit in [Map3DEMU3000.Unit.ed, .em, .ep3] {
+            let m = Map3DEMU3000.model(unit, far: far)
+            XCTAssertTrue(m.vertices.contains { $0.color == Map3DTEMU2000.band }, "\(unit) far=\(far): the red band")
+            XCTAssertFalse(m.vertices.contains { $0.color == Map3DPalette.emu3000Shoulder }, "\(unit) far=\(far): no grey shoulder")
+        }}
+    }
+
+    /// Decision 1305: the night of the studio's night view (its
+    /// `night-lights.json`), face for face. The head's white lamps (52
+    /// near, 28 far) at its front, the tail's red ones (32, 24) at its
+    /// back; every saloon and door window lit (its saloon's and doors'
+    /// faces: ED 160 + 32 near, 80 + 16 far; EM 208 + 32, 104 + 16; EP
+    /// 192 + 32, 96 + 16); the cab cars' windscreen, teardrop side windows and cab
+    /// doors' glass (188 near, 116 far, all beyond 6.2 m of the middle)
+    /// and the gangways dark.
+    func testTheNightLightsAsTheStudioDrewThem() throws {
+        let lamps: [Bool: (head: Int, tail: Int)] = [false: (52, 32), true: (28, 24)]
+        let windows: [String: (Int, Int)] = ["ed": (192, 96), "em": (240, 120), "ep": (224, 112)]
+        let cabGlass: [Bool: Int] = [false: 188, true: 116]
+        // The cab's glass reaches back past the usual reach (2.8 m from the end).
+        XCTAssertEqual(Map3DTrainLights.cabReach(for: "set-emu3000Far-tail"), 4.475, accuracy: 0.0001)
+        XCTAssertEqual(Map3DTrainLights.cabReach(for: "set-emu800-head"), Map3DTrainLights.cabReach)
+        for far in [false, true] {
+            let models = Dictionary(uniqueKeysWithValues: Map3DEMU3000.gameModels(far: far).map { ($0.name, $0) })
+            func model(_ unit: Map3DEMU3000.Unit) throws -> Map3DModelPack.Model {
+                try XCTUnwrap(models[Map3DEMU3000.gameName(unit, far: far)])
+            }
+            let head = try model(.ed), tail = try model(.tail)
+            XCTAssertEqual(Map3DTrainLights.car(head).front.head.count / 3, lamps[far]!.head, "far=\(far): the head's white lamps")
+            XCTAssertEqual(Map3DTrainLights.car(tail).back.tail.count / 3, lamps[far]!.tail, "far=\(far): the tail's red lamps")
+            for unit in Map3DEMU3000.Unit.allCases {
+                let m = try model(unit), expected = windows[unit.studioCar.file]!
+                let panes = try XCTUnwrap(Map3DTrainLights.windowModel(of: m), "\(unit) far=\(far)").vertices
+                XCTAssertEqual(panes.count / 3, far ? expected.1 : expected.0, "\(unit) far=\(far): its lit windows")
+                guard unit.isCab else { continue }
+                // Its cab's glass: the ED's +x end, the tail's -x end.
+                let way: Float = unit == .ed ? 1 : -1
+                var cab = 0
+                for start in stride(from: 0, to: m.vertices.count, by: 3) where m.vertices[start].color == Map3DEMU3000.glassColor {
+                    let x = (m.vertices[start].x + m.vertices[start + 1].x + m.vertices[start + 2].x) / 3
+                    if x * way > Map3DEMU3000.cabGlassFrom { cab += 1 }
+                }
+                XCTAssertEqual(cab, cabGlass[far]!, "\(unit) far=\(far): the cab's glass")
+                XCTAssertTrue(panes.allSatisfy { $0.x * way < Map3DEMU3000.cabGlassFrom }, "\(unit) far=\(far): the cab's glass dark")
+                // The gangway end (the other) has no glass lit near it either.
+                XCTAssertTrue(panes.allSatisfy { -$0.x * way < m.maximum.x - 1 }, "\(unit) far=\(far): the gangway dark")
             }
         }
     }

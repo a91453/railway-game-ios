@@ -2,14 +2,13 @@ import Foundation
 import Map3DMeshData
 
 /// TRA EMU3000 Tze-Chiang, twelve cars. Decision 1140: the local studio's
-/// ED3000 cab car, EM3000 trailer and EP3000 pantograph car
-/// (`a91453/railway-assets-private-2`
-/// `game-art-previews/docs/art/tra-emu3000-2026-12/revision-1`, #1015,
-/// reviewed by another family in two rounds; lessons in
-/// `docs/studio/lessons/tra-emu3000.md`), written in with
-/// `tools/train-models/glb_to_swift.py` (``encoded``), in place of the
-/// drawn recipe. Metres, x/front, y/left, z/up, wheel tread at z=0.
-/// Coupler pitches are sourced (21.35 m a cab car, 20.3 m the others).
+/// ED3000 cab car, EM3000 trailer and EP3000 pantograph car, reviewed by
+/// another family, written in with `tools/train-models/glb_to_swift.py`
+/// (``encoded``), in place of the drawn recipe; decision 1305: the
+/// studio's second round (the cab's crown, nose and lower lamps after the
+/// real train, its red shoulder band). Metres, x/front, y/left, z/up,
+/// wheel tread at z=0. Coupler pitches are sourced (21.35 m a cab car,
+/// 20.3 m the others).
 public enum Map3DEMU3000 {
     public enum Unit: String, CaseIterable, Sendable {
         case ed, em, ep3, et, em6, ep7, ep10, tail
@@ -32,9 +31,13 @@ public enum Map3DEMU3000 {
     }
     public static let sequence: [Unit] = [.ed,.em,.ep3,.em,.et,.em6,.ep7,.em,.em,.ep10,.em,.tail]
     public static let bodyColor = Map3DPalette.shopAwnings[3]
-    /// Decision 1046: the roof shoulder a pale grey, as the real train's;
-    /// the game's teal line is a paint.
-    public static let accentColor = Map3DPalette.emu3000Shoulder
+    /// Decision 1305: the red band at the roof's shoulder over the cars'
+    /// ends, as the real train's (the studio's second round; decision
+    /// 1046's pale grey before it); the game's teal line is a paint. The
+    /// Puyuma's band red, the Tze-Chiang's, ΔE 4.8 from the studio's
+    /// ``Map3DPalette/mtrRed``: that red is the Christmas ornaments', and
+    /// a paint turns every shade of its colour.
+    public static let accentColor = Map3DTEMU2000.band
     /// Decision 1046: the real train's black face and trim (decision 1140:
     /// the studio's near window frames too); the game's slate is a paint.
     public static let maskColor = Map3DPalette.emu3000Black
@@ -53,6 +56,15 @@ public enum Map3DEMU3000 {
         bodyColor, maskColor, accentColor, hardwareColor, glassColor, steelColor, lampColor, Map3DPalette.lantern,
     ]
     static let glassIndex = 4
+    /// Decision 1305: the cab cars' glass from 6.2 m before their middle
+    /// on is the cab's (its windscreen, the driver's teardrop side windows
+    /// and the cab doors' glass), dark at night as the studio's night view
+    /// draws it; the saloon's and its doors' windows end 5.48 m out.
+    static let cabGlassFrom: Float = 6.2
+    /// How far from a lamp end the night's lit windows stop
+    /// (``Map3DTrainLights/cabReach(for:)``): the cab car's half length
+    /// less ``cabGlassFrom``.
+    static let cabReach: Float = Unit.ed.pitch / 2 - cabGlassFrom
 
     /// Twelve-car real-world order; shorter game formations keep their selected count.
     public static func unit(at index: Int, count: Int) -> Unit {
@@ -95,8 +107,10 @@ public enum Map3DEMU3000 {
         }, minimum:Map3DPoint(-m.maximum.x,-m.maximum.y,m.minimum.z),maximum:Map3DPoint(-m.minimum.x,-m.minimum.y,m.maximum.z))
     }
     // Minimal runtime adapter. Shared generic builders stay independent of this recipe.
+    /// Its set's key (``Map3DTrainSet``); the far set's is this and `Far`.
+    static let setKey = "emu3000"
     static func trainSet(far: Bool = false) -> Map3DTrainSet {
-        Map3DTrainSet(key:far ? "emu3000Far":"emu3000",pantographCars:[2,6,9],ownLengths:true,far:far ? nil:"emu3000Far") {
+        Map3DTrainSet(key:far ? setKey+"Far":setKey,pantographCars:[2,6,9],ownLengths:true,far:far ? nil:"emu3000Far") {
             Map3DTrainSet.Cars(head:model(.ed,far:far),middle:model(.em,far:far),tail:model(.tail,far:far))
         }
     }

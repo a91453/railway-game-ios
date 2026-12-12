@@ -33,8 +33,8 @@ extension Map3DPalette {
     /// warm, so the trains' window lights (``Map3DTrainLights/isGlass(_:)``)
     /// do not take it for dark glass, and no shade of its charcoal fittings.
     public static let emu3000Black = Map3DColor.rgb(0x221F1E)
-    /// The EMU3000's roof shoulder, a pale grey under the roof's edge where
-    /// the game drew a teal line; no shade of the white body.
+    /// The EMU3000's roof shoulder of decisions 1046 to 1305, a pale grey
+    /// (the E1000's silver since); no shade of the white body.
     public static let emu3000Shoulder = Map3DColor.rgb(0xC9D0D8)
     /// The teal the game built these trains in (`shopAwnings[0]`).
     static let taiwanGameTeal = Map3DPalette.shopAwnings[0]
@@ -102,7 +102,7 @@ enum TrainPaintTaiwan {
         paints: [TrainPaint(id: "game", english: "Slate face, teal line", chinese: "灰紫車臉、青綠線",
                             swatch: Map3DPalette.taiwanGameTeal,
                             swaps: [TrainPaint.Swap(from: Map3DPalette.emu3000Black, to: Map3DPalette.tunnelLining),
-                                    TrainPaint.Swap(from: Map3DPalette.emu3000Shoulder, to: Map3DPalette.taiwanGameTeal)])])
+                                    TrainPaint.Swap(from: Map3DEMU3000.accentColor, to: Map3DPalette.taiwanGameTeal)])])
 
     static let all = [chuKuang, e500ChuKuang, formosaStar, pushPull, pushPullE1000, emu500, emu3000]
 }

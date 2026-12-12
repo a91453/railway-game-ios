@@ -156,7 +156,7 @@ final class Map3DChristmasLiveryTests: XCTestCase {
             let model = pack.models[index], wear = try XCTUnwrap(pack.christmas[index], name)
             let half = max(abs(model.minimum.y), abs(model.maximum.y))
             for nose: Float in (wear.front ? [1] : []) + (wear.back ? [-1] : []) {
-                var dresser = Dresser(model.vertices, minimum: model.minimum, maximum: model.maximum, top: wear.top)
+                var dresser = Dresser(model.vertices, minimum: model.minimum, maximum: model.maximum, top: wear.top, nose: wear.nose)
                 XCTAssertNotNil(dresser.longNose(nose), "\(name): a long nose")
                 dresser.addWreath(nose: nose)
                 let wreath = dresser.out
@@ -197,7 +197,7 @@ final class Map3DChristmasLiveryTests: XCTestCase {
                      "set-pushPull-head", "set-ALISHAN-head", "set-emu800-head"] {
             let index = try XCTUnwrap(pack.index(of: name), name)
             let model = pack.models[index], wear = try XCTUnwrap(pack.christmas[index], name)
-            let dresser = Dresser(model.vertices, minimum: model.minimum, maximum: model.maximum, top: wear.top)
+            let dresser = Dresser(model.vertices, minimum: model.minimum, maximum: model.maximum, top: wear.top, nose: wear.nose)
             XCTAssertNil(dresser.longNose(1), name)
         }
     }
