@@ -494,7 +494,9 @@ final class Map3DTrainDoorsTests: XCTestCase {
     /// ``Map3DTrainDoorTable`` (and the N700S Kamome's own).
     static let studioFleet = ["n700sKamome", "emu800", "emu900", "emu700", "emu3000", "taoyuanAirport1000",
                               "taoyuanAirport2000", "mtrSouthIslandLine", "MONORAIL", "jrWest223", "jrWest225",
-                              "jrWest323", "jrWest281", "jrWest271", "osakaMetro30000", "hankyu2300", "hanshin1000"]
+                              "jrWest323", "jrWest281", "jrWest271", "osakaMetro30000", "hankyu2300", "hanshin1000",
+                              // Decision 1347: the green tram, its cars two sections each.
+                              "greenTram"]
         + phase2B
 
     /// Decision 1353: the sets of the second stage's 2B.
@@ -546,18 +548,41 @@ final class Map3DTrainDoorsTests: XCTestCase {
             }
         }
         for (mesh, meshDoors) in Map3DTrainDoorTable.doors {
-            // Some car's doors are the mesh's, as they are or turned round.
+            // Some car's doors are the mesh's, as they are or turned round;
+            // decision 1347: or a run of them, their triangles after the
+            // front section's (the green tram's cars, two sections each).
+            let mine: [[Range<Int>]] = meshDoors.map { [$0.left, $0.right] }
             let found = Doors.definitions.values.contains { car in
-                car.map(\.left) + car.map(\.right) == meshDoors.map(\.left) + meshDoors.map(\.right)
-                    || car.map(\.right) + car.map(\.left) == meshDoors.map(\.left) + meshDoors.map(\.right)
+                let asTheyAre: [[Range<Int>]] = car.map { [$0.left, $0.right] }
+                let turned: [[Range<Int>]] = car.map { [$0.right, $0.left] }
+                return Self.holds(asTheyAre, mine) || Self.holds(turned, mine)
             }
             XCTAssertTrue(found, mesh)
             used.insert(mesh)
         }
         // Decision 1353: and 2B's 53 (the light rail's halves two each)
-        // and their roles' 314.
-        XCTAssertEqual(used.count, 105)
-        XCTAssertEqual(doors, 836)
+        // and their roles' 314; plus decision 1347's 3 meshes and 24 doors.
+        XCTAssertEqual(used.count, 108)
+        XCTAssertEqual(doors, 860)
+    }
+
+    /// Decision 1347: whether `car`'s doors (each its left and right
+    /// triangles) hold `mesh`'s one after another, all moved by the same
+    /// number of triangles (none, for a car that is its mesh).
+    static func holds(_ car: [[Range<Int>]], _ mesh: [[Range<Int>]]) -> Bool {
+        guard let own = mesh.first?.first(where: { !$0.isEmpty }), car.count >= mesh.count else { return false }
+        for start in 0...(car.count - mesh.count) {
+            let run = Array(car[start ..< start + mesh.count])
+            guard let at = run[0].first(where: { !$0.isEmpty }) else { continue }
+            let offset = at.lowerBound - own.lowerBound
+            var same = true
+            for (a, b) in zip(run.joined(), mesh.joined()) where a.isEmpty != b.isEmpty
+                || (!a.isEmpty && (a.lowerBound - offset != b.lowerBound || a.count != b.count)) {
+                same = false
+            }
+            if same { return true }
+        }
+        return false
     }
 
     /// Decision 1342: cars a set turns round open their doors turned
