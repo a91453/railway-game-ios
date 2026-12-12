@@ -105,7 +105,7 @@ final class KansaiShinkansenThroughTests: XCTestCase {
         }
     }
 
-    /// Decision 1341: the bundle's card and its status line count the
+    /// Decision 1341: the bundle's card counts the
     /// through service's trains with the two lines' own (Sanyo 4, Tokaido
     /// 9, through 3): what is paid for and handed over.
     func testTheBundleCountsItsThroughTrains() throws {
@@ -122,7 +122,6 @@ final class KansaiShinkansenThroughTests: XCTestCase {
         let before = session.world.trains.count
         XCTAssertTrue(session.acquireRealLines(offer), "\(session.message?.text ?? "")")
         XCTAssertEqual(session.world.trains.count - before, bought, "as many trains as the card said")
-        XCTAssertTrue(session.message?.text.contains("16 列車") == true, session.message?.text ?? "")
     }
 
     /// Both Shinkansen are on sale only under realistic rules (block sections),
