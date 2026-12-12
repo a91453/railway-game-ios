@@ -35,6 +35,8 @@ extension RealLineLaying {
     /// way (positive on the right going up the line, as a loop's offset):
     /// its own track at 0 and its loops (``endStationSides(of:name:loops:layout:)``).
     static func endStationExtent(of line: RealBranchLine, name: String, tracks: Int, layout: RealLineLayout) -> ClosedRange<Double> {
+        // Decision 1307: a four-track station's, all four.
+        if let quad = quadStationExtent(of: line.id, name: name) { return quad }
         let offsets = endStationSides(of: line, name: name, loops: max(0, tracks - 1), layout: layout).prefix(max(0, tracks - 1)).map(\.0)
         return min(0, offsets.min() ?? 0)...max(0, offsets.max() ?? 0)
     }
@@ -60,6 +62,17 @@ extension RealLineLaying {
         }
     }
 
+    /// Decision 1307: how far the tracks of station `name` of a line with
+    /// a four-track stretch (``QuadTrackSpec/declared(of:)``) stand to
+    /// either side of its way, where the stretch has it
+    /// (``QuadCrossSection/extent``); `nil` elsewhere, and for every line
+    /// before. So a line bought beside it, first or second, stands clear
+    /// of all four.
+    static func quadStationExtent(of line: String, name: String) -> ClosedRange<Double>? {
+        guard let spec = QuadTrackSpec.declared(of: line), let station = spec.stations.first(where: { $0.name == name }) else { return nil }
+        return station.section(express: spec.express).extent
+    }
+
     /// How far back from a shared end the way is held beside the
     /// company's track before it moves back onto the real line.
     static let sharedEndBlend = 200 * RealLineAcquisition.metre
@@ -75,6 +88,8 @@ extension RealLineLaying {
     /// overtaking station's second loop outside the second track (decision
     /// 605). SHARED-STATION-THROUGH.
     static func throughStationExtent(of line: RealBranchLine, name: String, tracks: Int, overtakes: Bool, layout: RealLineLayout) -> ClosedRange<Double> {
+        // Decision 1307: a four-track station's, all four.
+        if let quad = quadStationExtent(of: line.id, name: name) { return quad }
         let second = !line.isDoubleTrack ? 0 : line.islandStations.contains(name) ? RealLineAcquisition.islandSpacing : HighSpeedDemo.trackOffset
         let sides = throughStationSides(of: line, name: name, tracks: tracks, overtakes: overtakes, layout: layout)
         let left = second + (sides.filter(\.2).map { -$0.0 }.max() ?? 0)

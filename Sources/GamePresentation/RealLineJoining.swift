@@ -349,7 +349,10 @@ extension RealLineLaying {
             let to = other.stops[route.to]
             guard before.contains(to), let i = lineStops.firstIndex(of: other.stops[route.from]), let j = lineStops.firstIndex(of: to), abs(i - j) == 1
             else { continue }
-            routes.append(LineRoutePreference(from: i, to: j, tracks: route.tracks, platform: route.platform, alternates: route.alternates))
+            // Decision 1307: with its lane (decision 1304): a leg with a
+            // lane's preference beside its leg of none would otherwise be
+            // two of no lane, which the line refuses.
+            routes.append(LineRoutePreference(from: i, to: j, tracks: route.tracks, platform: route.platform, alternates: route.alternates, lane: route.lane))
         }
         return routes
     }
@@ -924,6 +927,18 @@ extension RealLineLaying {
     static let corridorLeast = 4_000 * RealLineAcquisition.metre
     static let corridorTries = 12
 
+    /// Decision 1281: the one stretch of shared track `line` is laid onto
+    /// (``SharedCorridorSpec/declared(of:)``); `nil` for none, for more
+    /// than one, and (decision 1307) where the line it runs on is a
+    /// four-track one (``QuadTrackSpec/declared(of:)``), whose lanes and
+    /// tracks a guest joined onto its double track would not keep to: the
+    /// line then lays a way of its own.
+    static func corridorSpec(of line: String) -> SharedCorridorSpec? {
+        let declared = SharedCorridorSpec.declared(of: line)
+        guard declared.count == 1, let spec = declared.first, QuadTrackSpec.declared(of: spec.host) == nil else { return nil }
+        return spec
+    }
+
     /// Decision 1281: the stretch of `line` laid along `path` that runs
     /// on another line's track (``SharedCorridorSpec/declared(of:)``), with
     /// that line the company's: from past the station it comes onto the
@@ -939,8 +954,7 @@ extension RealLineLaying {
         for line: RealBranchLine, runs: RealLineRuns, path: WorldPath, spans: [ClosedRange<Double>], busy: [ClosedRange<Double>],
         second: (a: Double, b: Double), ramp: Double, railways: RealRailways, frame: RealWorldFrame, traces: RealRailwayTraces
     ) -> CorridorPlan? {
-        let declared = SharedCorridorSpec.declared(of: line.id)
-        guard sharesCorridors, world.blockSections, declared.count == 1, let spec = declared.first, spec.calls.isEmpty, spec.tracks == 2, line.isDoubleTrack,
+        guard sharesCorridors, world.blockSections, let spec = Self.corridorSpec(of: line.id), spec.calls.isEmpty, spec.tracks == 2, line.isDoubleTrack,
               RealBranchLine.keepsRight(realLine: spec.host) == line.keepsRight,
               let track = world.acquisition(of: spec.host)?.track, !track.isEmpty,
               case .past(let name) = spec.merge, case .tracesMeet = spec.diverge, let stop = runs.stops.firstIndex(of: name), spans.indices.contains(stop),
@@ -1128,7 +1142,9 @@ extension RealLineLaying {
                   network.platforms(of: stops[preference.to]).contains(where: { !mine.contains($0) }) else { return preference }
             let others = mine.filter { $0 != preference.platform }.prefix(LineRoutePreference.maximumAlternates)
             guard !others.isEmpty else { return preference }
-            return LineRoutePreference(from: preference.from, to: preference.to, tracks: preference.tracks, platform: preference.platform, alternates: Array(others))
+            return LineRoutePreference(
+                from: preference.from, to: preference.to, tracks: preference.tracks, platform: preference.platform, alternates: Array(others), lane: preference.lane
+            )
         }
     }
 
