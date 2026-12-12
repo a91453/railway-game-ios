@@ -431,6 +431,8 @@ Next Lesson	次のレッスン
 Next Line	次の路線
 Next Spot	次の見どころ
 Next Stop	次の駅へ
+Next delivery in about {0} ({1} t/train) · earliest yard full in about {2}.	次便配達まで約{0}（1編成{1} t）・最短約{2}で満杯。
+Next delivery in about {0} ({1} t/train) · yards stay clear.	次便配達まで約{0}（1編成{1} t）・沿線ヤードに余裕あり。
 Next due {0}: {1}	次の期日 {0}：{1}
 Next sailing {0}	次の便 {0}発
 Next steps	次のステップ
@@ -521,6 +523,8 @@ No route from where tourists come. Join its station to one where people live, or
 No route from where tourists come. Join its station to one where people live.	観光客の出発地からの経路がありません。この駅を人が住む駅につなげてください。
 No sailings today: typhoon	本日欠航：台風
 No saved melodies yet.	保存されたマイメロディはまだありません。
+No scheduled delivery yet · earliest yard full in about {0}.	配達ダイヤ未設定・沿線ヤードは最短約{0}で満杯。
+No scheduled freight delivery yet.	貨物配達の運行予定はまだありません。
 No section carries riders yet.	乗客を運ぶ区間はまだありません。
 No shore near here: a pier stands on the land beside the water, marked pale blue.	近くに岸がありません：桟橋は水際の陸地（水色のマス）に置きます。
 No stamps yet: on a real-world map, run trains that carry passengers to real stations.	スタンプはまだありません：実在の地図で、実在の駅へ乗客を運ぶ列車を運行してください。

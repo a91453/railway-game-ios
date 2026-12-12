@@ -184,6 +184,15 @@ Quarter	4分音符
 Queued behind {0} for a platform at {1}	{1}のホーム待ちで{0}の後ろに待機
 Quiet	空いている
 Quit it and open it again.	終了してから、もう一度開いてください。
+Quote expired: free play cannot sign a term loan.	見積もりの期限が切れました：フリープレイでは定期借入を契約できません。
+Quote expired: no available credit left.	見積もりの期限が切れました：利用可能な融資枠が残っていません。
+Quote expired: no further revolving loan is available now.	見積もりの期限が切れました：これ以上の借入は現在できません。
+Quote expired: no term loan slots left.	見積もりの期限が切れました：定期借入の契約枠が残っていません。
+Quote expired: this loan is no longer available.	見積もりの期限が切れました：この定期借入は現在利用できません。
+Quote updated: available credit changed. Refreshed to {0} at {1} (due {2}, {3} in all). Confirm again to borrow.	見積もりが更新されました：融資枠が変わったため、{0}（年利{1}・{2}返済・合計{3}）に更新しました。もう一度確認してください。
+Quote updated: borrowing {0} now adds {1} a day. Tap again to borrow.	見積もりが更新されました：{0}を借りると1日あたり利息が{1}増えます。もう一度タップして借入してください。
+Quote updated: rate or terms changed. Refreshed to {0} at {1} (due {2}, {3} in all). Confirm again to borrow.	見積もりが更新されました：利率または条件が変わったため、{0}（年利{1}・{2}返済・合計{3}）に更新しました。もう一度確認してください。
+Quote updated: the date moved on. Refreshed to {0} at {1} (due {2}, {3} in all). Confirm again to borrow.	見積もりが更新されました：日付が進んだため、{0}（年利{1}・{2}返済・合計{3}）に更新しました。もう一度確認してください。
 Radius {0} m	半径 {0} m
 Rail Discovery	鉄道巡礼
 Railway	鉄道
@@ -298,6 +307,9 @@ Repay Today for {0}…	本日返済 {0}…
 Repay this term loan today?	この定期借入を今日返済しますか？
 Repay {0}	{0}を返済
 Repaying today: {0} of interest for {1} {2}{3}{4}, {5} in all with the loan.	本日返済：{1}日分の利息{0}{3}{4}、元金と合わせて計{5}。
+Repayment quote expired: cannot repay early now.	繰上返済の見積もりの期限が切れました：現在繰上返済できません。
+Repayment quote updated: paying today now costs {0}. Confirm again to repay.	繰上返済の見積もりが更新されました：本日の返済額は合計{0}です。もう一度確認してください。
+Repayment quote updated: today's total is {0}, {1} short of cash.	繰上返済の見積もりが更新されました：本日の返済額は{0}で、現金が{1}不足しています。
 Replay it from the game menu. Next, extend your line to the next town.	ゲームメニューからいつでも見直せます。次は路線を隣の町まで延ばしましょう。
 Report a Problem	問題を報告
 Reports	レポート
@@ -372,6 +384,10 @@ Roads across every map rise and fall more smoothly, and Hong Kong's hillside str
 Roads and buses are on. Switch the Transit tool to Roads to lay your own.	道路とバスがオンになりました。交通ツールを「道路」に切り替えると道路を敷けます。
 Roads and buses are on. The roads grow toward your stations each month.	道路とバスがオンになりました。道路は毎月駅へ向かって伸びます。
 Roads can't be turned on in the tutorial or a lesson.	チュートリアルやレッスン中は道路をオンにできません。
+Room for {0} t · full in about {1} without freight service.	空き{0} t・貨物運行なしで約{1}後に満杯。
+Room for {0} t · full in about {1} · next delivery in about {2}.	空き{0} t・満杯まで約{1}・次便配達まで約{2}。
+Room for {0} t · haulage keeps pace · next delivery in about {1}.	空き{0} t・輸送力十分・次便配達まで約{1}。
+Room for {0} t · no cargo inflow yet.	空き{0} t・現在の搬入はありません。
 Room for {0} waiting · {1} waiting now	待合定員{0}人 · 現在{1}人待ち
 Room for {0} waiting, so fewer are turned away when it fills.	待合定員が{0}人になり、満員時に断られる人が減ります。
 Room on board	車内の余裕

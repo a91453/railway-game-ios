@@ -292,7 +292,9 @@ extension TranslationTable {
 {0} coaches call today, with {1} passengers getting on and off.	今日は高速バス{0}便が停車し、{1}人が乗り降りします。
 {0} coaches/day	1日 {0} 便
 {0} coaches/day · {1} rail transfers	1日 {0} 便・昨日 {1} 人乗換
+{0} d	{0}日
 {0} d ago	{0}日前
+{0} d {1} h	{0}日{1}時間
 {0} day{1} left	残り{0}日
 {0} deadlocked	デッドロック {0} 本
 {0} domestic passengers, {1} international and cross-strait.	国内線{0}人、国際線・両岸路線{1}人。

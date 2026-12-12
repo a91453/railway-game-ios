@@ -164,6 +164,8 @@ A typhoon is blowing over {0} of our stations: about {1}% fewer passengers there
 A typhoon is blowing; it misses our stations.	台風が来ていますが、当社の駅には影響しません。
 A viaduct or bridge stands at most 64 m above the ground.	高架と橋は地面から最大64 mです。
 A wharf or a marina goes on the shore, part over the water.	埠頭やマリーナは岸に、一部を水上にかけて建てます。
+A yard on this line is full · next delivery in about {0} ({1} t/train).	沿線の貨物ヤードが満杯です・次便配達まで約{0}（1編成{1} t）。
+A yard on this line is full; schedule freight trains to deliver cargo.	沿線の貨物ヤードが満杯です。貨物列車を運行して配達してください。
 A year closes at the end of December.	毎年12月31日に年度を締めます。
 A year's net profit of {0}	年間純利益{0}
 ASO BOY!	あそぼーい！
