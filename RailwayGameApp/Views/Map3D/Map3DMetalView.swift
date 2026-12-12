@@ -2004,6 +2004,21 @@ final class Map3DMetalView: MTKView {
         // Decision 333: the trains first, so the camera following one
         // looks at where it is this frame.
         var frame = trains?(camera.eye, level?.reach ?? .standard)
+        // Resolve once per opening model, before night panes are split.
+        // On allocation failure the closed model keeps its ordinary panes.
+        var doorBuffers: [Int: MTLBuffer] = [:]
+        if let models, frame?.hasOpenDoors == true {
+            for i in frame!.instances.indices where frame!.instances[i].doorOpening > 0.001 {
+                let index = frame!.instances[i].model
+                if doorBuffers[index] == nil {
+                    doorBuffers[index] = models.buffers.doorBuffer(index)
+                    if doorBuffers[index] == nil {
+                        frame!.instances[i].doorOpening = 0
+                        frame!.instances[i].doorSides = []
+                    }
+                }
+            }
+        }
         // Decision 449: their lamps and windows as the city's lights come on.
         if let pack = models?.pack, frame != nil { Map3DTrainLights.add(to: &frame!, pack: pack, lights: shown.lights) }
         moveCamera(heads: frame?.heads ?? [], at: start)
@@ -2140,11 +2155,19 @@ final class Map3DMetalView: MTKView {
         // Decision 230: the cars near the eye, one draw call a model, every
         // car of it an instance.
         var carsSorted: [Map3DInstance] = []
+        var openCars: [Map3DInstance] = []
         if let instances = frame?.instances, !instances.isEmpty, models != nil {
             // Decision 795 + Decision 1214 (PR 2A): batch cars strictly by
             // `(model, christmas)`; line paint customisation runs per-instance on
             // the GPU via `paintLUT` so N liveries merge into 1 draw call.
             carsSorted = Map3DInstance.sortedByModelAndChristmas(instances)
+            if frame?.hasOpenDoors == true {
+                carsSorted.removeAll { car in
+                    guard car.doorOpening > 0.001 else { return false }
+                    openCars.append(car)
+                    return true
+                }
+            }
         }
         // Decision 259: the people and vehicles near the target.
         // Decision 417: in what the trains leave of the budget.
@@ -2577,6 +2600,22 @@ final class Map3DMetalView: MTKView {
                 carPipeline = instancedPipeline
             }
             let lifePipeline = transparentGlass.isEmpty ? specialized.streetLifeLite : instancedPipeline
+            if !openCars.isEmpty {
+                encoder.setRenderPipelineState(carPipeline)
+                encoder.setVertexBuffer(paintLUTBuffer, offset: 0, index: 3)
+                encoder.setCullMode(.none)
+                for car in openCars {
+                    guard let rig = models.pack.doorRigs[car.model], let vertices = doorBuffers[car.model] else { continue }
+                    encoder.setVertexBuffer(vertices, offset: 0, index: 0)
+                    rig.draw(car) { range, pose in
+                        var record = pose
+                        encoder.setVertexBytes(&record, length: Self.instanceStride, index: 2)
+                        encoder.drawPrimitives(type: .triangle, vertexStart: range.lowerBound, vertexCount: range.count, instanceCount: 1)
+                        drawCalls += 1
+                        triangles += range.count / 3
+                    }
+                }
+            }
             let instancedBatches: [(sorted: [Map3DInstance], buffer: MTLBuffer, pipeline: MTLRenderPipelineState)] = [
                 cars.map { ($0.sorted, $0.buffer, carPipeline) },
                 lifeDraw.map { ($0.sorted, $0.buffer, lifePipeline) },

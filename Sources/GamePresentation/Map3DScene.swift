@@ -135,6 +135,18 @@ public struct Map3DScene: Sendable {
     /// incremental rebuilds can re-lift and re-clip cleanly when tracks or
     /// crossings are added or taken up.
     let unclippedStreetLifeSpots: [Map3DStreetLife.Spot]
+    /// Decision 1325: rail centrelines and signed offsets, including stops
+    /// whose visible platform belongs to a station landmark.
+    struct PlatformGuide: Sendable {
+        let station: StationID
+        let edge: TrackEdgeID
+        let line: [Map3DPoint]
+        let offset: Float
+
+        var middle: Map3DPoint { line[line.count / 2] }
+    }
+
+    let platformGuides: [StationID: [PlatformGuide]]
     /// Decision 263: where its seeded streets cross the track.
     let levelCrossings: [Map3DLevelCrossing]
     /// Decision 270: its seeded streets, for the 2D map to draw the same.

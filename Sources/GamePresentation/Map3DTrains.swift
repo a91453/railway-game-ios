@@ -101,6 +101,7 @@ public enum Map3DTrains {
     public struct Frame: Sendable {
         public var boxes = Map3DMesh()
         public var instances: [Map3DInstance] = []
+        public internal(set) var hasOpenDoors = false
         /// Decision 232: each car's soft shadow on the bed under it.
         public var shadows = Map3DMesh()
         /// Decision 314: over each train's front, where its label goes.
@@ -373,6 +374,17 @@ public enum Map3DTrains {
                                        stripe: stripe ?? band)
                     car.christmas = liveried && models.christmas[model] != nil
                     if let chosen, let family = models.paintFamily(of: model) { car.paint = family.slot(of: chosen[family.id]) }
+                    if let stop = run.doorStop, let microAnim, !car.christmas, car.paint == 0 {
+                        let amount = stop.openAmount(elapsed: second - motion.time, moving: run.lag > 0 && progress < 1,
+                                                     distance: (base - eye).length, budget: microAnim)
+                        if amount > 0.001, models.doorRigs[model] != nil, let guides = scene.platformGuides[stop.station] {
+                            car.doorSides = Map3DTrainDoors.sides(at: base, transform: car.transform, guides: guides)
+                            if !car.doorSides.isEmpty {
+                                car.doorOpening = amount
+                                frame.hasOpenDoors = true
+                            }
+                        }
+                    }
                     // Decision 1096: per-car sequential tunnel lighting ramp.
                     car.tunnelImmersion = Map3DTrainTunnelLighting.carImmersion(
                         front: a,

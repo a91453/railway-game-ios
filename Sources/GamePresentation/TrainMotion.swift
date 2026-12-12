@@ -214,6 +214,8 @@ public struct TrainMotion: Sendable {
         /// (``Map3DPushPull/pushed(in:)``): its cars are laid last car
         /// first.
         var pushed = false
+        /// Absent on running trains and on a manual drive replacement run.
+        public internal(set) var doorStop: Map3DTrainDoors.Stop? = nil
 
         /// TURNBACK: ``turnRoom`` at `progress`, where its tail was then:
         /// nearer the platform's end before it moved on.
@@ -355,7 +357,9 @@ public struct TrainMotion: Sendable {
         // the glide begun at the last second goes on (the same trains, so a
         // train bought or sold shows by the next second).
         if world.clock.speed == .x1, let previous, previous.second == world.clock.now.seconds,
-           Set(previous.samples.keys) == Set(world.trains.lazy.filter { $0.position != nil }.map(\.id)) {
+           previous.runs.elementsEqual(world.trains.lazy.filter { $0.position != nil }, by: { run, train in
+               run.train == train.id && run.doorStop == Map3DTrainDoors.Stop(train: train, clock: world.clock)
+           }) {
             self = previous
             return
         }
@@ -408,7 +412,7 @@ public struct TrainMotion: Sendable {
                 trail: trail, lag: lag, length: Double(train.length), carPitch: Double(train.carPitch), heading: heading,
                 aheadTrail: Trail(TrainTrackReach.front(of: train, in: world).map(Point.init)), bodyEnd: bodyEnd,
                 freightLoad: loads[train.id] ?? .empty, turnRoom: TrainTrackReach.turnRoom(of: train, in: world).map(Double.init),
-                pushed: pushed.contains(train.id)
+                pushed: pushed.contains(train.id), doorStop: Map3DTrainDoors.Stop(train: train, clock: world.clock)
             ))
         }
         self.runs = runs

@@ -9,6 +9,7 @@ extension Map3DScene.Builder {
     struct PlatformState {
         /// Decision 263: the platforms' lines.
         var platformLines: [[Map3DPoint]] = []
+        var guides: [Map3DScene.PlatformGuide] = []
         /// Decision 321: the platforms as laid, for the station kit.
         var laidPlatforms: [LaidPlatform] = []
     }
@@ -50,6 +51,10 @@ extension Map3DScene.Builder {
         // Decision 1153: a signal station's track has no platform, as no
         // one boards there: the train stops by the track's end.
         let signals = Set(world.stations.filter(\.isSignal).map(\.id))
+        for platform in state.underground.laidUnderground where !signals.contains(platform.station) {
+            guard let edge = platform.edge else { continue }
+            state.platforms.guides.append(.init(station: platform.station, edge: edge, line: platform.line, offset: platform.offset))
+        }
         for (index, platform) in platforms.enumerated() {
             guard platform.points.contains(where: { contains(x: Double($0.x), y: Double($0.y)) }) else { continue }
             var line = platform.points.map { point($0) + Self.lifted }
@@ -82,6 +87,11 @@ extension Map3DScene.Builder {
             let rise = guideway.map { $0.platformTop - Self.platformHeight } ?? (stop ? Map3DTramStop.top - Self.platformHeight : 0)
             let laid = rise == 0 ? line : line.map { $0 + Map3DPoint(0, rise, 0) }
             state.platforms.platformLines.append(laid) // Decision 263: no street over it.
+            // Keep the rail height even at low tram stops. A landmark
+            // replaces the slab but trains still use its platform edge.
+            let standBack = stop ? Map3DTramStop.standBack(track: line, side: side, edge: edge) : 0
+            state.platforms.guides.append(.init(station: platform.platform.station, edge: platform.platform.edge,
+                                                line: line, offset: side * (edge + standBack)))
             // Decision 1200: a station landmark that models its own platforms
             // omits the game's generic slabs and props while keeping
             // `platformLines` (street exclusion) and `stationRoom` clearance.
@@ -93,9 +103,6 @@ extension Map3DScene.Builder {
             // Line's, was picked and then not drawn at all).
             let island = partner || curved != nil
             guard (island ? 2 * width : width) >= Self.narrowestPlatform else { continue }
-            // HEIGHT-AUDIT 1: a tram stop on the inside of a curve stands
-            // back as far as its straight ends would reach in.
-            let standBack = stop ? Map3DTramStop.standBack(track: line, side: side, edge: edge) : 0
             let offset = side * (edge + standBack + width / 2)
             // Decision 259: its waiting crowd, and the station's passengers
             // outside; decision 1210: omit `.stationFront` behind island
