@@ -109,6 +109,7 @@ Lessons · ★ {0}/{1}	レッスン · ★ {0}/{1}
 Lessons: {0}	レッスン：{0}
 Lets the game run again.	ゲームを再開します。
 Letting {0} go first	{0}を先に行かせています
+Level	水平
 Level-crossing lamps flash, freight-yard gantry cranes move, and the snowy Finland music has new harmonies.	踏切の警報灯が点滅し、貨物ヤードの門形クレーンが動きます。雪のフィンランドの音楽は和声を書き直しました。
 Liabilities and equity	負債・純資産
 Licence	ライセンス
@@ -304,7 +305,10 @@ Morning peak	朝ラッシュ
 Most for {0}	多くは{0}待ち
 Most for {0} to {1}	多くは{0}の{1}方面待ち
 Most of the station order, station names, station codes and addresses above; the High Speed Rail’s, the metros’ and the light rails’ timetables; the High-Speed Rail Demo’s fares; some lines’ colours; and Taiwan Railway’s on-time rate over the past year, shown beside a line’s.	上記の大部分の駅順、駅名、駅コード、住所。高鉄・MRT・ライトレールの時刻表。高速鉄道デモの運賃。一部路線の路線色。路線の横に表示する台鉄の過去1年の定時運行率。
+Most of the time goes to riders getting off.	降りる客に最も時間がかかっています。
+Most of the time goes to riders getting on.	乗る客に最も時間がかかっています。
 Most people this close walk or ride	この近さでは多くの人が徒歩や二輪で移動します
+Most the line holds	路線の上限
 Mountain	山岳
 Move	移動
 Move Stops	停留所を変更
@@ -491,6 +495,7 @@ No month has closed yet.	まだ締めた月はありません。
 No more sailings	本日の便は終了
 No news yet	ニュースはまだありません
 No one enters; passengers still change trains and arrive.	入場停止中です。乗り換えと到着はできます。
+No one gets on or off at the busiest door.	最も混むドアで乗り降りする人はいません。
 No one lives along your lines yet.	沿線にはまだ誰も住んでいません。
 No one lives in the ring, so few would ride. Try nearer the houses.	円の中に住む人がいないので、利用者はわずかです。家の近くで試してください。
 No one rides this line yet, so its fares cannot be estimated.	この路線にはまだ利用者がいないため、運賃を見積もれません。
@@ -509,6 +514,7 @@ No road a bus can take joins these two stops.	この2つの停留所の間にバ
 No road a bus can take joins this stop to the station.	この停留所と駅の間にバスが通れる道路がありません。
 No road joins these stops: put them on roads that meet.	これらの停留所を結ぶ道路がありません：つながった道路に置いてください。
 No road reaches {0} yet: build its station road in the station's panel first.	{0}にはまだ道路が通じていません：先に駅パネルで駅前道路を造ってください。
+No room for another train on this track	この線路にはもう列車を増やせません
 No room for the second track	2本目の線路を置く余地がない
 No room to lengthen: the track ends, slopes or meets another platform here, or the turnouts cannot move farther out.	延長する余地がありません：ここで線路が終わるか、勾配があるか、別のホームに接するか、分岐器をこれ以上外側へ移せません。
 No route	経路なし
@@ -633,6 +639,7 @@ Now flown by {0} aircraft, for {1}.	{0}機での運航に変更しました（{1
 Now tap the other station.	次にもう一方の駅をタップしてください。
 Now tap where it ends.	次に終点をタップしてください。
 Now {0} flights each way a day.	1日片道{0}便になりました。
+Now · {0}, one side	現状・{0}、片側
 Now: 	現在：
 OK	OK
 Ocean Park on the Hong Kong map now has its theatre, water slides, roller coaster, pirate ship and spinning rides, and its buildings wear the park's colours.	香港地図のオーシャンパークに、シアター、ウォータースライダー、ジェットコースター、海賊船、回転アトラクションが加わり、園内の建物はパークの配色になりました。
@@ -643,6 +650,7 @@ Of which sold outside	うち域外販売収入
 Of which storage rent	うち保管料
 Off	オフ
 Off (Voice only)	オフ（音声のみ）
+Off one side, on the other	片側で降車、反対側で乗車
 Off your map ({0})	地図外（{0}）
 Off-Station Bus Feeders	駅外バス接続情報
 Off-peak	オフピーク
@@ -748,6 +756,11 @@ One end is too high	片端が高すぎる
 One end would be {0} underground; track goes at most {1} deep.	片端が地下{0}になります。線路は地下{1}までです。
 One end would stand {0} above the ground; track stands at most {1} above it.	片端が地上{0}になります。線路は地上{1}までです。
 One every 15 minutes of play, the last {0} kept. Going back keeps the game you leave as an autosave too.	プレイ15分ごとに1つ、最新{0}件を保存します。戻るとき、離れるゲームも自動保存として残ります。
+One more train	1編成増やす
+One more train would not shorten the wait.	1編成増やしても運転間隔は縮まりません。
+One more train: +{0} an hour each way, {1} min less between trains.	1編成増やすと：片方向あたり毎時 +{0} 本、運転間隔 {1} 分短縮。
+One more train: +{0} an hour each way.	1編成増やすと：片方向あたり毎時 +{0} 本。
+One more train: the same trains an hour, {0} min less between trains.	1編成増やすと：毎時の本数は同じで、運転間隔 {0} 分短縮。
 One platform beside a single track.	単線の脇にホーム1面。
 One station. A line needs a second one along the track.	駅が1つできました。路線には線路沿いにもう1駅必要です。
 One to three letters A–Z or digits, such as BL or R2. Leave it empty for a code from the line's colour.	A～Zの英字または数字1～3文字（例：BL、R2）。空欄にすると路線色から付けます。
