@@ -388,9 +388,9 @@ final class QuadTrackPhase2BD3PlatformsOverheadTests: XCTestCase {
             startXMetres: 100,
             endXMetres: 600
         )
-        // Auxiliary crossover/siding owned by the quad group.
-        let auxA = try world.buildTrackNode(at: WorldCoordinate(x: 600 * unit, y: 195 * unit, z: 10 * unit))
-        let auxB = try world.buildTrackNode(at: WorldCoordinate(x: 720 * unit, y: 195 * unit, z: 10 * unit))
+        // Auxiliary crossover/siding owned by the quad group (clear of the four tracks at y = 190..205 m).
+        let auxA = try world.buildTrackNode(at: WorldCoordinate(x: 600 * unit, y: 230 * unit, z: 10 * unit))
+        let auxB = try world.buildTrackNode(at: WorldCoordinate(x: 720 * unit, y: 230 * unit, z: 10 * unit))
         let auxEdge = try world.buildTrackEdge(from: auxA, to: auxB, structure: .elevated, gauge: .cape)
 
         // Co-existing non-quad line (simulating Osaka Loop Line running `.b` stock).
