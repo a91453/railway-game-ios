@@ -1,32 +1,45 @@
 import Foundation
 import Map3DMeshData
 
-/// Decision 1028 (continued): JR Kyushu's 787 series, the Relay Kamome's
-/// other train between Hakata and Takeo-Onsen, the owner's old cars
-/// (SwiftRailMac's bacec7df, the cab car, and 14679c26, the middle car)
-/// ported by the local studio (`railway-assets-private-2`
-/// `game-art-previews/docs/art/kyushu-787-2026-11/revision-1/`, its
-/// `tools/build.py`; reviewed once, as an old car's port is) and written
-/// here by `tools/train-models/glb_to_swift.py` (``encoded``).
+/// Decision 1028 (continued), rebuilt by decision 1323: JR Kyushu's 787
+/// series, the Relay Kamome's other train between Hakata and
+/// Takeo-Onsen, modelled again from photographs by the local studio (its
+/// second round, reviewed) and written here by
+/// `tools/train-models/glb_to_swift.py` (``encoded``, millimetres), near
+/// and far. It replaces decision 1028's two cars ported from the owner's
+/// old version.
 ///
-/// The real cars' size: the cab car 21.60 m from its coupler to its
-/// coupling, the middle car 20.50 m, 2.944 m wide, 4.083 m up to the air
-/// conditioners' hoods, on the 1,067 mm gauge. The old sloping nose is
-/// kept as it was, scaled the same in every direction. The livery is the
-/// "Around the Kyushu" dark charcoal, in the palette's colours (the
-/// owner, 2026-11-27: the game's own colours): the slate body, a darker
-/// skirt, steel door frames, the inner white and outer red lamps in one
-/// housing on each side and the two amber fog lamps in the middle of the
-/// nose. Each coupled end has a shallow-V hood all the way round. No
-/// company mark, lettering, emblem or number is drawn, and no pantograph.
+/// The real cars' size: the cab cars 21.60 m from coupler to coupling,
+/// the middle cars 20.50 m, 2.944 m wide, 4.083 m up to the air
+/// conditioners' hood and 4.850 m over a raised pantograph, on the
+/// 1,067 mm gauge. Four cars: the first car (a wide window behind the cab
+/// and four more, then a plain wall), the last car (fourteen windows and
+/// a pantograph), the second car with a pantograph and the middle car.
+/// The "Around the Kyushu" dark livery in the palette's colours: the
+/// charcoal body, a darker skirt, the slate roof fairing, steel door
+/// frames and pantographs, olive-grey insulators, the inner white and
+/// outer red lamps in one housing on each side and the two amber fog
+/// lamps in the middle of the nose. No company mark, lettering, emblem
+/// or number is drawn.
 public enum Map3DKyushu787 {
-    /// The cars the game draws: the cab car and the middle car.
+    /// The cars the game draws.
     public enum Unit: String, CaseIterable, Sendable {
+        /// The first car (KuMoRo 787), its cab at +x.
         case cab = "kyushu-787-cab"
+        /// The last car (KuMoHa 786), its cab at +x and a pantograph.
+        case cabPantograph = "kyushu-787-cab-panto"
+        /// The second car (MoHa 786), with a pantograph.
+        case middlePantograph = "kyushu-787-middle-panto"
+        /// The third to fifth cars.
         case middle = "kyushu-787-middle"
 
-        public var isCab: Bool { self == .cab }
+        public var isCab: Bool { self == .cab || self == .cabPantograph }
+        public var hasPantograph: Bool { self == .cabPantograph || self == .middlePantograph }
+        /// Its length with half the gap to the next car, metres.
         public var pitch: Float { isCab ? 21.6 : 20.5 }
+        /// Its height, metres: the air conditioners' hood, or the raised
+        /// pantograph's head.
+        public var height: Float { hasPantograph ? 4.85 : 4.083 }
     }
 
     /// The key of its set (``Map3DTrainSet``).
@@ -37,91 +50,120 @@ public enum Map3DKyushu787 {
     public static let cars = 6
 
     /// The colours of the mesh's palette indices, in the order
-    /// `glb_to_swift.py --materials` gave them: body, charcoal, grey,
-    /// glass, dark, headlamp, taillamp, amber, door. The body is the slate
-    /// of the castle's roofs (``Map3DPalette/roofSlate``), the skirt the
-    /// Hong Kong trains' charcoal (``Map3DPalette/mtrCharcoal``), the door
-    /// frames steel, the trains' glass, the dark coupler, bogies and lamp
-    /// housings, the lamps, and the fog lamps the platform edge's yellow
-    /// (``Map3DPalette/platformEdge``): no new colour.
+    /// `glb_to_swift.py --materials` gave them: body, charcoal,
+    /// roof_fairing, steel, glass, dark, headlamp, taillamp, amber,
+    /// insulator, door. The studio matched each to an existing colour:
+    /// the Hong Kong trains' charcoal (``Map3DPalette/mtrCharcoal``) for
+    /// the body and the doors, the Taoyuan trains' dark
+    /// (``Map3DPalette/tymetroDark``) for the skirt, the castle's roof
+    /// slate (``Map3DPalette/roofSlate``) for the roof fairing, steel, the
+    /// trains' glass, dark, the lamps, the platform edge's yellow for the
+    /// fog lamps and the ballast's olive grey for the insulators: no new
+    /// colour.
     static let meshPalette: [UInt32] = [
-        Map3DPalette.roofSlate, Map3DPalette.mtrCharcoal, Map3DPalette.steel, Map3DTrainStyle.glass,
-        Map3DPalette.dark, Map3DTrainStyle.headlamp, Map3DPalette.lantern, Map3DPalette.platformEdge,
-        Map3DPalette.roofSlate,
+        Map3DPalette.mtrCharcoal, Map3DPalette.tymetroDark, Map3DPalette.roofSlate, Map3DPalette.steel,
+        Map3DTrainStyle.glass, Map3DPalette.dark, Map3DTrainStyle.headlamp, Map3DPalette.lantern,
+        Map3DPalette.platformEdge, Map3DPalette.ballast, Map3DPalette.mtrCharcoal,
     ]
 
-    /// The palette index of the door panels: the body's slate again, kept
-    /// as its own index in ``encoded`` so that a door's faces can be told
-    /// from the wall's.
-    static let doorIndex = 8
+    /// The palette index of the door panels: the body's charcoal again,
+    /// kept as its own index in ``encoded`` so that a door's faces can be
+    /// told from the wall's.
+    static let doorIndex = 10
 
     /// The palette index of the glass: its faces, and only they, are the
     /// windows the game lights at night.
-    static let glassIndex = 3
+    static let glassIndex = 4
+
+    /// Decision 1323: where a cab car's cab glass begins, metres ahead of
+    /// its middle: the windscreen, the driver's side windows and the crew
+    /// doors' glass all lie beyond it, the first saloon window ends 0.45 m
+    /// short of it.
+    static let cabGlassFrom: Float = 7.0
+
+    /// Decision 1323: how far from a lamp end its windows stay dark at
+    /// night (``Map3DTrainLights/cabReach(for:)``): the cab car's half
+    /// length less ``cabGlassFrom``, wider than the 2.8 m every other
+    /// train's cab has, so that the cab's glass stays dark as the real
+    /// cab's is.
+    static let cabReach: Float = Unit.cab.pitch / 2 - cabGlassFrom
 
     /// A door of a car, on one of its side walls (``Map3DCarDoor``).
     public typealias Door = Map3DCarDoor
 
-    /// `unit`'s doors, from its front to its back, the left wall's before
-    /// the right's at each place, as the studio's `report.json` gives them
-    /// (its GLB's nodes `…-door-left-1` and so on, and their triangles):
-    /// the cab car's crew doors and the passenger door at its back, the
-    /// middle car's one door at its back.
-    public static func doors(_ unit: Unit) -> [Door] {
-        switch unit {
-        case .cab:
-            return [
-                Door(x: 7.15...7.81, z: 1.1...2.97, crew: true, side: 1, wall: 1.3, left: 2019..<2114),
-                Door(x: 7.15...7.81, z: 1.1...2.97, crew: true, side: -1, wall: 1.3, right: 2183..<2279),
-                Door(x: -9.45 ... -8.5, z: 1.1...2.97, side: 1, wall: 1.3, left: 2114..<2183),
-                Door(x: -9.45 ... -8.5, z: 1.1...2.97, side: -1, wall: 1.3, right: 2279..<2348),
-            ]
-        case .middle:
-            return [
-                Door(x: -9.16 ... -8.21, z: 1.1...2.97, side: 1, wall: 1.3, left: 1582..<1651),
-                Door(x: -9.16 ... -8.21, z: 1.1...2.97, side: -1, wall: 1.3, right: 1651..<1720),
-            ]
+    /// `unit`'s doors, near or `far`, from its front to its back, the left
+    /// wall's before the right's at each place, as the studio's report
+    /// gives them (its GLB's nodes `…-door-left-1` and so on, and their
+    /// triangles): a cab car's crew door behind the cab and its passenger
+    /// door at its back, a middle car's one door near its back.
+    public static func doors(_ unit: Unit, far: Bool = false) -> [Door] {
+        // The first triangle of each door node, left then right, and the
+        // end of the last: the doors are each model's last triangles.
+        let firsts: [Int]
+        switch (unit, far) {
+        case (.cab, false): firsts = [4296, 4320, 4344, 4368, 4392]
+        case (.cab, true): firsts = [1654, 1680, 1706, 1732, 1758]
+        case (.cabPantograph, false): firsts = [5664, 5688, 5712, 5736, 5760]
+        case (.cabPantograph, true): firsts = [2374, 2400, 2426, 2452, 2478]
+        case (.middlePantograph, false): firsts = [3896, 3920, 3944]
+        case (.middlePantograph, true): firsts = [1720, 1746, 1772]
+        case (.middle, false): firsts = [2648, 2672, 2696]
+        case (.middle, true): firsts = [1228, 1254, 1280]
+        }
+        let places: [ClosedRange<Float>] = unit.isCab ? [7.36...8.02, -10.1 ... -9.15] : [-7.72 ... -6.77]
+        let n = places.count
+        return places.indices.flatMap { i in
+            [Door(x: places[i], z: 1.1...3.08, crew: unit.isCab && i == 0, side: 1, wall: 1.3,
+                  left: firsts[i]..<firsts[i + 1]),
+             Door(x: places[i], z: 1.1...3.08, crew: unit.isCab && i == 0, side: -1, wall: 1.3,
+                  right: firsts[i + n]..<firsts[i + n + 1])]
         }
     }
 
-    /// `unit`'s car, its cab (if it has one) at +x. `nil` if its mesh does
+    /// `unit`'s car, its cab (if it has one) at +x; `far`, the light
+    /// version drawn from 500 m out (decision 420). `nil` if its mesh does
     /// not decode.
-    public static func model(_ unit: Unit) -> Map3DModelPack.Model? {
-        guard let text = encoded[unit.rawValue], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
-        return Map3DRedCommuter.decodedMesh([UInt8](data), named: unit.rawValue, palette: meshPalette, glass: glassIndex)
+    public static func model(_ unit: Unit, far: Bool = false) -> Map3DModelPack.Model? {
+        let name = unit.rawValue + (far ? "-far" : "")
+        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex)
     }
 
-    /// Decision 782: its set, its showcase row (six cars) and its cars'
-    /// triangles (2,868 the cab car, 2,240 the middle car: few enough to be
-    /// drawn at any distance a train's model is, so no far set) and
-    /// lengths.
+    /// Decision 782: its set, near and far, its showcase row (six cars)
+    /// and its cars' triangles (1,280 to 5,760) and lengths.
     static let registration = Map3DTrainRegistration(
         id: "kyushu787",
-        sets: [Map3DTrainSet.kyushu787()],
+        sets: [Map3DTrainSet.kyushu787(), .kyushu787(far: true)],
         showcase: [
             Map3DShowcase.Entry(key, "JR Kyushu 787 series", "JR 九州 787 系", .japan, cars: cars, fixed: true,
                                 gauge: 1.067),
         ],
-        triangles: 2_000...3_100, length: 20.4...21.7)
+        triangles: 1_200...5_800, length: 20.4...21.7)
 }
 
 extension Map3DTrainSet {
-    /// Decision 1028 (continued): the 787 series (``Map3DKyushu787``), each
-    /// car its own length: the cab car, four middle cars (the back two
-    /// turned round), the cab car turned round at the back. The front's
-    /// white lamps and the back's red ones lit (``litEnd(_:leading:)``):
-    /// the two share each lamp housing, so the model itself lights neither.
-    static func kyushu787() -> Map3DTrainSet {
-        Map3DTrainSet(key: Map3DKyushu787.key, ownLengths: true) {
+    /// Decision 1028 (continued), decision 1323: the 787 series
+    /// (``Map3DKyushu787``), each car its own length, as the BM sets run:
+    /// the first car, the second car with its pantograph, the middle cars
+    /// (the back half's turned round) and the last car, with its
+    /// pantograph, turned round at the back. The front's white lamps and
+    /// the back's red ones lit (``litEnd(_:leading:)``): the two share
+    /// each lamp housing, so the model itself lights neither; the amber
+    /// fog lamps stay unlit lenses.
+    static func kyushu787(far: Bool = false) -> Map3DTrainSet {
+        let key = Map3DKyushu787.key
+        return Map3DTrainSet(key: far ? key + "Far" : key, pantographCars: [1], ownLengths: true,
+                             far: far ? nil : key + "Far") {
             func model(_ unit: Map3DKyushu787.Unit) -> Map3DModelPack.Model {
                 // A unit that fails to decode draws as a plain car of its
                 // length rather than nothing.
-                Map3DKyushu787.model(unit)
+                Map3DKyushu787.model(unit, far: far)
                     ?? Map3DTrainShell(style: Map3DTrainStyle.all[0], cab: unit.isCab).model(named: unit.rawValue)
             }
-            return Cars(head: litEnd(model(.cab), leading: true), middle: model(.middle),
-                        tail: litEnd(model(.cab).turned, leading: false), single: nil,
-                        middleBack: model(.middle).turned)
+            let middle = model(.middle)
+            return Cars(head: litEnd(model(.cab), leading: true), middle: middle,
+                        tail: litEnd(model(.cabPantograph).turned, leading: false), single: nil,
+                        pantograph: model(.middlePantograph), middleBack: middle.turned)
         }
     }
 }

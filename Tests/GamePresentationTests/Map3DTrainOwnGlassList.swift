@@ -53,7 +53,7 @@ enum Map3DTrainOwnGlassList {
         "set-kyushu800", // Decision 978: the Kyushu Shinkansen's 800 series.
         "set-n700sKamome-", // Decision 998 (continued): the N700S Kamome.
         "set-kyushu885-", // Decision 1028 (continued): the Relay Kamome's 885 series.
-        "set-kyushu787-", // Decision 1028 (continued): and its 787 series.
+        "set-kyushu787", // Decision 1028 (continued): and its 787 series; decision 1323, near and far.
         "set-dieselExpress", // Decision 1099: the DR3100 and DR3150, near and far.
         "set-dieselRailcar", // Decision 1099: the 45DR1000, near and far.
         "set-emu900", // Decision 1106: the EMU900's middle cars, near and far.
@@ -134,7 +134,7 @@ enum Map3DTrainOwnGlassList {
         { far in far ? [] : Map3DKyushu800.Unit.allCases.map { Map3DKyushu800.model($0) } }, // Decision 978: near only.
         { far in far ? [] : Map3DN700SKamome.Unit.allCases.map { Map3DN700SKamome.model($0) } }, // Decision 998 (continued): near only.
         { far in far ? [] : Map3DKyushu885.Unit.allCases.map { Map3DKyushu885.model($0) } }, // Decision 1028 (continued): near only.
-        { far in far ? [] : Map3DKyushu787.Unit.allCases.map { Map3DKyushu787.model($0) } }, // Decision 1028 (continued): near only.
+        { far in Map3DKyushu787.Unit.allCases.map { Map3DKyushu787.model($0, far: far) } }, // Decision 1323: the 787 series, near and far.
         { far in [Map3DKumamotoTram.model(far: far)] }, // Decision 1041 (continued): the Kumamoto tram.
         { far in Map3DTRADiesel.Unit.allCases.map { Map3DTRADiesel.model($0, far: far) } }, // Decision 1099: the DR3100 and 45DR1000.
         { far in Map3DNagasakiTram.Unit.allCases.map { Map3DNagasakiTram.model($0, far: far) } }, // Decision 1116: the Nagasaki trams.
