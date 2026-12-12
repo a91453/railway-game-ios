@@ -657,6 +657,7 @@ How to Get There	行き方
 How trains leave: 	発車方式：
 Hsinchu City usage permits	新竹市使用執照
 Hsinchu, Old Taichung, Dongshan, and Chishang stations now have their real-life station buildings in the 3D map.	3Dマップの新竹・旧台中・冬山・池上の4駅が実物を再現した専用駅舎になりました。
+Hualien Depot	花蓮機務段
 I'll Do It Myself	自分でやる
 Idle Mode	ぼんやりモード
 Idle mode	ぼんやりモード

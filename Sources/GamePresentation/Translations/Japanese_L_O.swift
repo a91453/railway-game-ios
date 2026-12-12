@@ -577,6 +577,7 @@ None of the autosaves can be loaded.	どの自動保存も読み込めません�
 None of the usual four (too many trains, trains too far apart, empty running, nearly empty trains) stands out: see which cost above is the largest.	よくある4つの原因（列車が多すぎる、運転間隔が長すぎる、回送、ほぼ空の列車）は目立ちません：上の費用で最も大きいものを確認してください。
 Normal	通常
 North	北
+North-Link Line	北廻線
 Nose	機首
 Not Now	今はしない
 Not a valid melody share code (expected ATL1:…).	有効なメロディ共有コードではありません（ATL1:…が必要です）。

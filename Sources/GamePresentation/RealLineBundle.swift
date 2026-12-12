@@ -91,7 +91,10 @@ public struct RealLineBundle: Hashable, Sendable {
     /// Decision 1300: and the Osaka Loop Line (`jrwest:O`), which meets
     /// the JR Kyoto and Kobe Lines (`jrwest:A`) at Osaka on platforms of
     /// its own, so each stays buyable on its own.
-    static let interchangeOnly: Set<String> = ["fksubway:N", "hkmtr:DRL", RealBranchLine.yilanLine, "jrkyushu:HH", "jrwest:O"]
+    /// Decision 1360: and the North-Link Line (`tra:北迴線`), which meets
+    /// the Yilan Line at Su'aoxin, its end, on platforms of its own beside
+    /// the Yilan Line's, so each is bought on its own, in either order.
+    static let interchangeOnly: Set<String> = ["fksubway:N", "hkmtr:DRL", RealBranchLine.yilanLine, "jrkyushu:HH", "jrwest:O", RealBranchLine.northLinkLine]
 
     /// Decision 1301: lines of two different railway operators that run
     /// through a shared junction station and are sold together as one bundle:

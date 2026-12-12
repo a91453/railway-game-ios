@@ -685,6 +685,26 @@ struct RealLineDepotSite: Sendable {
         sidings: 10, beyond: nil, compact: true
     )
 
+    /// Decision 1360: the North-Link Line's Hualien depot (花蓮機務段),
+    /// beside the line north of Hualien station, east of it, as the real
+    /// one lies (OpenStreetMap, ODbL: its stabling tracks, ways 593232491,
+    /// 593232494 and 593232496, from 24.001164, 121.606370 south-west, and
+    /// its turntable, way 593232551, at 23.998554, 121.604315). The leads
+    /// leave the line 1.33 km north of the station, on the line's drawn
+    /// way, so the wye and its crossovers stand clear of Hualien's loops
+    /// and the second track's ramp short of them; the yard runs south-west
+    /// from the real stabling tracks' north end, parallel to the line and
+    /// 130 m east of it all its way, clear of the line's track. Its 16
+    /// sidings hold the ten sets that stand at Hualien overnight
+    /// (`tools/real-timetables/extract_north_link_runs.py`) with room to
+    /// spare, each as long as a fourteen-car train.
+    static let hualien = RealLineDepotSite(
+        line: RealBranchLine.northLinkLine, english: "Hualien Depot", chinese: "花蓮機務段",
+        junction: (24.003697, 121.606057),
+        yard: ((24.001164, 121.606370), (23.997709, 121.604689)),
+        sidings: 16, beyond: nil, compact: true, stablesFor: "花蓮", sidingCars: 14
+    )
+
     /// Decision 1300: JR West's Suita General Rolling Stock Depot
     /// Morinomiya Branch (吹田総合車両所森ノ宮支所, OSM `landuse=railway`
     /// way 360576803), beside the Osaka Loop Line (`jrwest:O`) east of it
@@ -792,6 +812,7 @@ struct RealLineDepotSite: Sendable {
             kagoshimaKotsukyoku, taniyama, kikugaoka, morinomiya, torikai, shinOsakaSidings, hineno, amagasaki, saidaiji,
             thsrNangang, thsrWuri, thsrZuoying,
             yilanBadu, yilanDepot, yilanSuaoxin,
+            hualien,
         ].filter { $0.line == line }
     }
 
@@ -827,6 +848,8 @@ struct RealLineDepotSite: Sendable {
         switch line {
         case "hanshin:HS": language.text("Amagasaki Depot", "尼崎車庫")
         case "kintetsu:A": language.text("Saidaiji Depot", "西大寺檢車區")
+        // Decision 1360: written out, so its Japanese is in the table.
+        case RealBranchLine.northLinkLine: language.text("Hualien Depot", "花蓮機務段")
         default: language.text(english, chinese)
         }
     }
