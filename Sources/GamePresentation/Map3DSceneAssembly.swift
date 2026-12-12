@@ -54,7 +54,8 @@ extension Map3DScene {
          baseMap: BaseMapTiles?, cityTiles: [CityTileArea], footprints footprintTiles: FootprintTiles? = nil, heights: HeightGrid?,
          landCover: LandCoverGrid? = nil, lineBands: Map3DLineBands?, railways: RealRailways?, temples: RealTemples?, noBuild: RealNoBuildLand? = nil,
          water: WaterGrid? = nil, trackCover: Map3DTrackCover? = nil, detail: Map3DPoint? = nil, detailAhead: Map3DPoint? = nil, instancingBoxes: Bool = true, facades: Bool = true,
-         studies: WorldRegion? = nil, vintageEdges: Set<TrackEdgeID> = [], farBuildingsOnly: Bool = false) {
+         studies: WorldRegion? = nil, vintageEdges: Set<TrackEdgeID> = [], farBuildingsOnly: Bool = false,
+         fieldEdges fieldEdgeRequest: Map3DFieldEdges.Request? = nil) {
         (region, originX, originY) = frame
         self.footprintTiles = footprintTiles
         // Where the world lies on the Earth, worked out once for every
@@ -414,6 +415,13 @@ extension Map3DScene {
         // Decision 1210: final railway structure-gauge clearance pass over
         // vegetation props and pedestrian / platform crowd spots.
         builder.clearPropsAndStreetLifeOffTracks()
+        // Decision 1356: the field edges, only when asked, last of all, so
+        // the ground, track and city have the budget first.
+        if let fieldEdgeRequest {
+            let result = builder.addFieldEdges(fieldEdgeRequest)
+            fieldEdges = result
+            if !result.batches.isEmpty { builder.mark("field edges") }
+        }
         layers = builder.layers
 
         chunks = builder.chunks()
