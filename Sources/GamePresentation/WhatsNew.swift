@@ -39,7 +39,7 @@ public enum WhatsNew {
     /// The released builds' news, the newest first. The next build's lines
     /// wait in `WhatsNewNext/` until its release.
     public static let entries: [Entry] = [
-        // 168: Hakata north double-throat & Hakata General Depot (1279), Kobe Airport, Itami position & JP domestic/international split (1288), HK Airport Express shared track across Tsing Ma Bridge (1289), HKIA 10 terminals & control tower (1290), Kansai 6+4 trains (1291, 1294), Kansai 4 south hero stations (1293), sequential single map download queue & 1% stall recovery, iPad 2D (i) map attribution crash fix.
+        // 168: Hakata north double-throat & Hakata General Depot (1279), Kobe Airport, Itami position & JP domestic/international split (1287), HK Airport Express shared track across Tsing Ma Bridge (1289), HKIA 10 terminals & control tower (1290), Kansai 6+4 trains (1291, 1294), Kansai 4 south hero stations (1293), sequential single map download queue & 1% stall recovery, iPad 2D (i) map attribution crash fix.
         Entry(
             id: "2026-12-11-168",
             items: [

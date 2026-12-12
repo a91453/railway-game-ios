@@ -144,7 +144,23 @@ public enum ShinkansenThroughRuns {
             runs.append(mizuhoNorth(departKumamoto: Int64(northHour) * 3600 + 38 * 60))
             runs.append(mizuhoSouth(departKokura: Int64(southHour) * 3600 + 56 * 60))
         }
-        return runs.sorted { ($0.times[0].departure, $0.from, $0.to) < ($1.times[0].departure, $1.from, $1.to) }
+        return runs.sorted(by: runPrecedes)
+    }
+
+    /// Decision 1308: even two through trains leaving the same stop at
+    /// the same second have an order by destination and timetable.
+    static func runPrecedes(_ lhs: LineRun, _ rhs: LineRun) -> Bool {
+        let a = (lhs.times[0].departure, lhs.from, lhs.to, lhs.days)
+        let b = (rhs.times[0].departure, rhs.from, rhs.to, rhs.days)
+        if a != b { return a < b }
+        if lhs.times == rhs.times { return lhs.passes.lexicographicallyPrecedes(rhs.passes) }
+        return lhs.times.lexicographicallyPrecedes(rhs.times) {
+            ($0.arrival, $0.departure) < ($1.arrival, $1.departure)
+        }
+    }
+
+    static func depotPrecedes(_ lhs: (id: StationID, dist: Double), _ rhs: (id: StationID, dist: Double)) -> Bool {
+        (lhs.dist, lhs.id) < (rhs.dist, rhs.id)
     }
 
     /// Decision 1126 (SHINKANSEN-THROUGH-KAGOSHIMA): the Kyushu
@@ -227,10 +243,7 @@ public enum ShinkansenThroughRuns {
             }
             taken.append(index)
         }
-        let order = runs.indices.sorted {
-            (runs[$0].times[0].departure, runs[$0].from) < (runs[$1].times[0].departure, runs[$1].from)
-        }
-        return (order.map { runs[$0] }, taken.sorted())
+        return (runs.sorted(by: runPrecedes), taken.sorted())
     }
 
     /// Decision 1126: plans the through service between Kagoshima-Chuo and
@@ -289,7 +302,7 @@ public enum ShinkansenThroughRuns {
                 guard let depot = world.station(id: id) else { return nil }
                 return (id, (WorldVector(depot.location) - WorldVector(kagoshimaStation.location)).length)
             }
-            .sorted { $0.dist < $1.dist }
+            .sorted(by: depotPrecedes)
         var berths: [(platform: TrackPlatform, depot: StationID?)] = []
         for depot in depots where berths.count < kagoshimaSets {
             berths += free(at: depot.id, onTrack: nil).prefix(kagoshimaSets - berths.count).map { ($0, depot.id) }
@@ -345,7 +358,7 @@ public enum ShinkansenThroughRuns {
             // set sent in from Kokura (in the way of a Sanyo Shinkansen
             // train there) reaches soonest: to Kumamoto's, 150 km off, it
             // was not back for its runs from Kokura (four a day fewer).
-            depots: depots.isEmpty ? nil : depots.map(\.id) + kyushuLine.depots.filter(hakataDepots.contains),
+            depots: depots.isEmpty ? nil : depots.map(\.id) + hakataDepots.sorted(),
             takesRuns: taken
         )
     }
