@@ -76,6 +76,20 @@ enum RealTrackLevel: Int, Hashable, Sendable, Comparable {
         // storey, but keeps JR on the ground whichever line is bought first.
         "jrwest:A|京都": (.ground, 0),
         "tokaidoshinkansen:TK|京都": (.elevated, 0),
+        // Decision 1303: Haruka stops on Kyoto Track 30 (ground), Shin-Osaka
+        // west ground tracks, Umekita Underground at Osaka, and Tennoji's
+        // ground cutting beside Loop Line, while Hanwa Line terminates on
+        // Tennoji's 5 m upper deck (`Map3DTennojiStation`).
+        "jrwest:HRK|京都": (.ground, 0),
+        "jrwest:HRK|新大阪": (.ground, 0),
+        "jrwest:HRK|大阪": (.underground, 0),
+        "osakametro:M|天王寺": (.underground, 0),
+        "jrwest:O|天王寺": (.ground, 0),
+        "jrwest:HRK|天王寺": (.ground, 0),
+        "jrwest:R|天王寺": (.elevated, 0),
+        "jrwest:R|日根野": (.ground, 0),
+        "jrwest:S|日根野": (.ground, 0),
+        "jrwest:HRK|日根野": (.ground, 0),
     ]
 
     /// ``declared`` for the station `station` of line `line`.
@@ -186,8 +200,15 @@ extension SharedCorridorSpec {
         calls: ["新地中華街"]
     )
 
+    /// Decision 1303: Limited Express Haruka running on the Kansai Airport
+    /// Line's track from past Hineno across Sky Gate Bridge into Kansai
+    /// Airport Tracks 3–4, passing Rinku Town without calling.
+    static let harukaOnKanku = SharedCorridorSpec(
+        line: "jrwest:HRK", host: "jrwest:S", merge: .past("日根野"), diverge: .lineEnd
+    )
+
     /// The real stretches of shared track.
-    static let declared = [airportExpressOnTungChung, nagasakiRoute5OnRoute3, nagasakiRoute5OnRoute1]
+    static let declared = [airportExpressOnTungChung, nagasakiRoute5OnRoute3, nagasakiRoute5OnRoute1, harukaOnKanku]
 
     /// The stretches line `line` runs on another's track, in its order.
     static func declared(of line: String) -> [SharedCorridorSpec] {
@@ -321,7 +342,12 @@ enum SharedCorridor {
         func place(_ junction: SharedCorridorSpec.Junction, merging: Bool) -> (at: Double, together: Double, isEnd: Bool)? {
             switch junction {
             case .lineStart: return (0, 0, true)
-            case .lineEnd: return (line.path.length, line.path.length, true)
+            case .lineEnd:
+                // Drawn paths extend ~100 m past a line's last stop as a
+                // tangent overrun; check closeness up to the terminal stop
+                // itself rather than past the buffer stops.
+                let end = line.stops.last.map { line.path.nearest($0.point).along } ?? line.path.length
+                return (line.path.length, end, true)
             case .past(let name):
                 return along(of: name).map { (min($0 + clear, line.path.length), min($0 + clear, line.path.length), false) }
             case .before(let name):

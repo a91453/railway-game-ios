@@ -100,6 +100,9 @@ public struct RealLineBundle: Hashable, Sendable {
     static let crossSystemGroup: [String: String] = [
         "sanyoshinkansen:SYK": "kansaiShinkansen",
         "tokaidoshinkansen:TK": "kansaiShinkansen",
+        "jrwest:R": "kansaiHanwaAirport",
+        "jrwest:S": "kansaiHanwaAirport",
+        "jrwest:HRK": "kansaiHanwaAirport",
     ]
 
     /// What ``groups(of:)`` takes as the system of the line `id` of

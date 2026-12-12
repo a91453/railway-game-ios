@@ -54,6 +54,7 @@ class BuildKansaiLinesTests(unittest.TestCase):
         self.assertEqual(bk.kind_of({"bridge": "viaduct"}), "bridge")
         self.assertEqual(bk.kind_of({"tunnel": "yes", "bridge": "yes"}), "tunnel")
         self.assertIsNone(bk.kind_of({"tunnel": "no", "bridge": "no"}))
+        self.assertIsNone(bk.kind_of({"tunnel": "building_passage"}))
         self.assertIsNone(bk.kind_of({"railway": "rail"}))
 
     def test_a_lines_own_relation_drops_sidings_and_platforms(self):

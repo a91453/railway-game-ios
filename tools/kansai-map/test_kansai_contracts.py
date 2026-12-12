@@ -133,10 +133,11 @@ class Specifications(unittest.TestCase):
 
     def test_the_first_wave_is_the_five_lines_of_the_brief(self):
         self.assertEqual([line["key"] for line in self.lines["lines"]],
-                         ["shinkansen", "jr-kyoto-kobe", "osaka-loop", "midosuji", "hankyu-kyoto"])
+                         ["shinkansen", "jr-kyoto-kobe", "osaka-loop", "midosuji", "hankyu-kyoto", "jr-hanwa", "jr-kansai-airport", "jr-haruka"])
         pairs = [(s["system"], s["lineID"], len(s["stations"])) for _, s in kc.sections(self.lines)]
         self.assertEqual(pairs, [("sanyoshinkansen", "SYK", 2), ("tokaidoshinkansen", "TK", 3), ("jrwest", "A", 33),
-                                 ("jrwest", "O", 19), ("osakametro", "M", 20), ("hankyu", "HK", 28)])
+                                 ("jrwest", "O", 19), ("osakametro", "M", 20), ("hankyu", "HK", 28),
+                                 ("jrwest", "R", 35), ("jrwest", "S", 3), ("jrwest", "HRK", 6)])
         waves = {line["key"]: (line["firstWave"]["from"], line["firstWave"]["to"]) for line in self.lines["lines"]}
         self.assertEqual(waves["shinkansen"], ("新神戸", "京都"))
         self.assertEqual(waves["jr-kyoto-kobe"], ("京都", "神戸"))
@@ -235,13 +236,13 @@ class Specifications(unittest.TestCase):
     def test_models_are_shared_or_to_be_made(self):
         shared = {stock["model"]["gameRecipe"] for line in self.lines["lines"] for stock in line["rollingStock"]
                   if stock["model"]["status"] == "shared"}
-        # The Shinkansen's trains are the game's own (Kyushu's); the
-        # other four lines' are models to make, each with a stand-in.
-        self.assertEqual(shared, {"Map3DN700S.swift", "Map3DKyushuN700.swift"})
-        for line in self.lines["lines"][1:]:
+        # The Shinkansen, Hanwa/Kanku 223/225, and Haruka 281 are shared models;
+        # the remaining first-wave fleets have dedicated models to make, each with a stand-in.
+        self.assertEqual(shared, {"Map3DN700S.swift", "Map3DKyushuN700.swift", "Map3DJRWest223.swift", "Map3DJRWest281.swift"})
+        for line in self.lines["lines"]:
             for stock in line["rollingStock"]:
-                self.assertEqual(stock["model"]["status"], "new", stock["series"])
-                self.assertTrue(stock["model"]["standIn"], stock["series"])
+                if stock["model"]["status"] == "new":
+                    self.assertTrue(stock["model"]["standIn"], stock["series"])
 
     # MARK: The region
 

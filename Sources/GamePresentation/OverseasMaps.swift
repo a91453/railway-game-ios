@@ -931,6 +931,9 @@ extension RealRailways.System {
         RealRailways.System(id: "jrwest", english: "JR West conventional lines", chinese: "JR西日本在來線", lineColors: [
             "jrwest|A": RealRailways.RGB(0x2D9CDB),
             "jrwest|O": RealRailways.RGB(0xEB6100),
+            "jrwest|R": RealRailways.RGB(0xF39800),
+            "jrwest|S": RealRailways.RGB(0x00A0E9),
+            "jrwest|HRK": RealRailways.RGB(0x1D4E89),
         ]),
         // Hankyu's Kyoto Main Line, the line's green.
         RealRailways.System(id: "hankyu", english: "Hankyu Railway", chinese: "阪急電鐵", lineColors: [
@@ -1097,6 +1100,13 @@ extension RealBranchLine {
         // running 8-car 323 series sets.
         ("jrwest", "O", "Osaka Loop Line", "大阪環狀線", nil, .metro, false),
         ("hankyu", "HK", "Hankyu Kyoto Main Line", "阪急京都本線", nil, .metro, false),
+        // Decision 1303: JR Hanwa Line (Tennoji–Wakayama with Hineno Depot),
+        // JR Kansai Airport Line (joining the Hanwa Line past Hineno to
+        // Kansai Airport Tracks 3–4), and Limited Express Haruka (Kyoto–
+        // Shin-Osaka–Osaka(Umekita)–Tennoji–Hineno–Kansai Airport).
+        ("jrwest", "R", "Hanwa Line", "阪和線", nil, .metro, false),
+        ("jrwest", "S", "Kansai Airport Line", "關西機場線", "jrwest:R", .metro, false),
+        ("jrwest", "HRK", "Limited Express Haruka", "關空特急遙", nil, .metro, false),
     ]
 
     /// Decision 753: the lines of the cities outside Taiwan drawn along
@@ -1125,10 +1135,33 @@ extension RealBranchLine {
         "hkmtr:DRL": ("hkmtr:TCL", -45),
     ]
 
+    /// Decision 1303: lines that run along multiple other lines on different
+    /// stretches of one route (``RealBranchLine/lanes(of:)``): Haruka runs
+    /// SE of the JR Kyoto Line (clearing Hankyu at Oyamazaki before swinging
+    /// onto the Umeda Freight Line), outside the Osaka Loop Line's West Loop,
+    /// NW of the JR Hanwa Line (clear of Hineno Depot), and NE of the Kansai
+    /// Airport Line before merging onto its SharedCorridor past Hineno.
+    static let overseasCorridors: [String: [(beside: String, offset: Double)]] = [
+        "jrwest:HRK": [
+            ("jrwest:A", -20),
+            ("jrwest:O", 25),
+            ("jrwest:R", 30),
+            ("jrwest:S", 30),
+        ],
+    ]
+
+    /// All lane declarations applying to `lineID` (`overseasLanes` first, then
+    /// multi-corridor entries from `overseasCorridors`).
+    static func lanes(of lineID: String) -> [(beside: String, offset: Double)] {
+        (overseasLanes[lineID].map { [$0] } ?? []) + (overseasCorridors[lineID] ?? [])
+    }
+
     /// Whether it is laid in a lane beside another's drawing, or another
-    /// is laid beside its own (``overseasLanes``).
+    /// is laid beside its own (``overseasLanes`` or ``overseasCorridors``).
     var sharesALane: Bool {
-        Self.overseasLanes[id] != nil || Self.overseasLanes.values.contains { $0.beside == id }
+        !Self.lanes(of: id).isEmpty
+            || Self.overseasLanes.values.contains { $0.beside == id }
+            || Self.overseasCorridors.values.contains { $0.contains { $0.beside == id } }
     }
 }
 

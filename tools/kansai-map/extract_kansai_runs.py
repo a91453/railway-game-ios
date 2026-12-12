@@ -109,6 +109,14 @@ SERVICE = {
     # start and end at Osakajokoen (inner) and Morinomiya (outer), either
     # side of Morinomiya Depot's wye.
     "jrwest:O": {"first": 5 * 3600, "last": 24 * 3600, "peak": 225, "offpeak": 300, "home": "大阪城公園"},
+    # Decision 1303: JR Hanwa Line (4 tph Rapid + 4 tph Local all day across
+    # Tennoji–Wakayama, matching JR Kyoto–Kobe's 450 s spacing; peak short
+    # workings to Otori/Hineno later).
+    "jrwest:R": {"first": 5 * 3600, "last": 23 * 3600 + 45 * 60, "peak": 450, "offpeak": 450},
+    # Decision 1303: JR Kansai Airport Line (15-min Kanku Rapid & shuttle).
+    "jrwest:S": {"first": 5 * 3600 + 30 * 60, "last": 23 * 3600 + 30 * 60, "peak": 900, "offpeak": 900},
+    # Decision 1303: Limited Express Haruka (30-min official daytime headway).
+    "jrwest:HRK": {"first": 5 * 3600 + 45 * 60, "last": 22 * 3600 + 16 * 60, "peak": 1800, "offpeak": 1800},
     # Every 4 min 30 s in the morning and 8 min by day (grade single), the
     # whole line's; the short workings between Shin-Osaka and Tennoji,
     # which halve it, are left for later.
@@ -131,11 +139,15 @@ HELD_BACK = {}
 # Where the held lines' runs are written: beside this tool, not in the
 # pack, so the game sells none of them.
 HELD_RUNS = os.path.join(HERE, "held_runs.json")
-ORDER = ["sanyoshinkansen:SYK", "tokaidoshinkansen:TK", "jrwest:A", "jrwest:O", "osakametro:M", "hankyu:HK"]
+ORDER = ["sanyoshinkansen:SYK", "tokaidoshinkansen:TK", "jrwest:A", "jrwest:O", "osakametro:M", "hankyu:HK", "jrwest:R", "jrwest:S", "jrwest:HRK"]
 LEFT_OUT = {}
 # The least tracks a station is laid with, for `extract_metro_runs.py`:
 # none asks for more than its timetable stands there (Kyoto's Shinkansen
 # station has four in reality and three here, `SERVICE`'s note).
+# Decision 1303: Haruka shares Kansai Airport's 2-track JR island with
+# jrwest:S (which already leaves 1 overnight set on Track 3/4), so cap
+# Haruka's Kansai Airport overnight count at 1 and stage 2 sets at Tennoji/Hineno.
+MAX_END_OVERNIGHT = {"jrwest:HRK": {"關西機場": 1}}
 TRACKS_AT_LEAST = {}
 
 TIMES_NOTE = ("No open timetable ({operator} publishes no GTFS and its timetable pages may not be reused): each day's "
@@ -346,6 +358,7 @@ def runs(pack, lines=RUN_LINES, out=None):
     # overnight at a station between the ends leaves before the morning's
     # first train the same way reaches it.
     tool.OUT_BEFORE_FIRST = True
+    tool.MAX_END_OVERNIGHT = dict(getattr(tool, "MAX_END_OVERNIGHT", {}), **MAX_END_OVERNIGHT)
     tool.TRACKS_AT_LEAST = dict(tool.TRACKS_AT_LEAST, **TRACKS_AT_LEAST)
     name = os.path.basename(out) if out else "metro_runs.json"
     if out is None:

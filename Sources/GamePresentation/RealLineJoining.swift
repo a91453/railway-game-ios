@@ -904,17 +904,18 @@ extension RealLineLaying {
         let spec: SharedCorridorSpec
         let tracks: TrackSamples
         /// Along the line's way: its own track ends at `from`, at the
-        /// junction `merge`, and starts again at `to`, from `diverge`.
+        /// junction `merge`, and starts again at `to`, from `diverge`
+        /// (`nil` when `spec.diverge == .lineEnd`, ending on the host).
         let from: Double
         let to: Double
         let merge: CorridorJunction
-        let diverge: CorridorJunction
+        let diverge: CorridorJunction?
     }
 
     /// Decision 1281: how near each other two lines' drawn ways count as
     /// one track (``SharedCorridor/solve(_:line:host:reach:clear:step:)``):
     /// a map draws each line's own centre line.
-    static let corridorTogether = 20 * RealLineAcquisition.metre
+    static let corridorTogether = 25 * RealLineAcquisition.metre
     /// Decision 1281: how far along a junction is tried again where the
     /// other line's track may not be cut, or has more than its two tracks,
     /// and how many times.
@@ -922,28 +923,30 @@ extension RealLineLaying {
     /// Decision 1281: the least a shared stretch is long: both junctions'
     /// length and as much again.
     static let corridorLeast = 4_000 * RealLineAcquisition.metre
-    static let corridorTries = 12
+    static let corridorTries = 36
 
     /// Decision 1281: the stretch of `line` laid along `path` that runs
     /// on another line's track (``SharedCorridorSpec/declared(of:)``), with
     /// that line the company's: from past the station it comes onto the
     /// track after (`spans`, its stations' stretches by stop) to where
-    /// their drawn ways part, each end at the first place along that the
-    /// other line has just its two tracks abreast, an offset the two can
-    /// be joined over and track that may be cut. `nil` for a line with no
-    /// such stretch, one whose other line is not the company's, where the
-    /// stretch holds something of the line's own (`busy`, and its
-    /// stations), or where no junction fits: the line is then laid on a
-    /// way of its own, as before the decision.
+    /// their drawn ways part (or to the line's end when `diverge == .lineEnd`),
+    /// each end at the first place along that the other line has just its
+    /// two tracks abreast, an offset the two can be joined over and track
+    /// that may be cut. `nil` for a line with no such stretch, one whose
+    /// other line is not the company's, where the stretch holds something
+    /// of the line's own (`busy`, and its stations), or where no junction
+    /// fits: the line is then laid on a way of its own, as before the decision.
     func corridorPlan(
         for line: RealBranchLine, runs: RealLineRuns, path: WorldPath, spans: [ClosedRange<Double>], busy: [ClosedRange<Double>],
         second: (a: Double, b: Double), ramp: Double, railways: RealRailways, frame: RealWorldFrame, traces: RealRailwayTraces
     ) -> CorridorPlan? {
         let declared = SharedCorridorSpec.declared(of: line.id)
+        let lineEnds = declared.first?.diverge == .lineEnd
+        let hasTracesMeet = declared.first.map { if case .tracesMeet = $0.diverge { true } else { false } } ?? false
         guard sharesCorridors, world.blockSections, declared.count == 1, let spec = declared.first, spec.calls.isEmpty, spec.tracks == 2, line.isDoubleTrack,
               RealBranchLine.keepsRight(realLine: spec.host) == line.keepsRight,
               let track = world.acquisition(of: spec.host)?.track, !track.isEmpty,
-              case .past(let name) = spec.merge, case .tracesMeet = spec.diverge, let stop = runs.stops.firstIndex(of: name), spans.indices.contains(stop),
+              case .past(let name) = spec.merge, lineEnds || hasTracesMeet, let stop = runs.stops.firstIndex(of: name), spans.indices.contains(stop),
               let own = drawnWayAndStops(of: line.id, frame: frame, railways: railways, traces: traces),
               let other = drawnWayAndStops(of: spec.host, frame: frame, railways: railways, traces: traces)
         else { return nil }
@@ -952,9 +955,16 @@ extension RealLineLaying {
             spec, line: DrawnLine(path: own.way, stops: Array(zip(own.runs.stops, own.points))),
             host: DrawnLine(path: other.way, stops: Array(zip(other.runs.stops, other.points))), reach: Self.corridorTogether, clear: clear
         )
-        guard solution.issues.isEmpty, let parting = solution.diverge else { return nil }
-        let parts = path.nearest(parting.point)
-        guard parts.away <= 2 * Self.laneReach else { return nil }
+        guard solution.issues.isEmpty else { return nil }
+        let high: Double
+        if lineEnds {
+            high = second.b - ramp - RealWorldDemo.shortestEdge
+        } else {
+            guard let parting = solution.diverge else { return nil }
+            let parts = path.nearest(parting.point)
+            guard parts.away <= 2 * Self.laneReach else { return nil }
+            high = min(parts.along, second.b - ramp - RealWorldDemo.shortestEdge)
+        }
         let gap = RealWorldDemo.shortestEdge
         let samples = TrackSamples(Set(track), in: world)
         func junction(at along: Double, onward: Bool) -> CorridorJunction? {
@@ -965,7 +975,7 @@ extension RealLineLaying {
             guard Self.mayBeCut(for: junction, in: world) else { return nil }
             return junction
         }
-        let low = max(spans[stop].upperBound + gap, second.a + ramp + gap), high = min(parts.along, second.b - ramp - gap)
+        let low = max(spans[stop].upperBound + gap, second.a + ramp + gap)
         var merge: (along: Double, junction: CorridorJunction)?
         for step in 0..<Self.corridorTries {
             let along = low + Double(step) * Self.corridorStep
@@ -976,6 +986,17 @@ extension RealLineLaying {
             }
         }
         guard let merge else { return nil }
+        if lineEnds {
+            guard path.length > merge.along + Self.corridorLeast else { return nil }
+            let stretch = merge.along...path.length
+            let endSpan = spans.last
+            guard !spans.dropLast().contains(where: { $0.overlaps(stretch) }),
+                  !busy.contains(where: { range in
+                      if let endSpan, range.lowerBound >= endSpan.lowerBound, range.upperBound <= endSpan.upperBound { return false }
+                      return range.overlaps(stretch)
+                  }) else { return nil }
+            return CorridorPlan(spec: spec, tracks: samples, from: merge.along, to: path.length, merge: merge.junction, diverge: nil)
+        }
         var diverge: (along: Double, junction: CorridorJunction)?
         for step in 0..<Self.corridorTries {
             let along = high - Double(step) * Self.corridorStep

@@ -129,6 +129,11 @@ final class Map3DRealTrainsTests: XCTestCase {
         XCTAssertEqual(Map3DRealTrains.formation(system: "tokaidoshinkansen", id: "TK", name: "TK"), .init(key: Map3DN700S.key, cars: 16, alternate: Map3DSeries700.key))
         XCTAssertEqual(Map3DRealTrains.formation(system: "tokaidoshinkansen", id: "THROUGH", name: "THROUGH"), .init(key: Map3DN700S.key, cars: 16))
         XCTAssertEqual(RealLineStock.setKey(ofRealLine: KansaiShinkansenThroughRuns.realLineID), Map3DN700S.key)
+        // Decision 1303: JR Hanwa Line and Kansai Airport Line (223/225 8-car)
+        // and Limited Express Haruka (281/271 6-car).
+        XCTAssertEqual(Map3DRealTrains.formation(system: "jrwest", id: "R", name: "R"), .init(key: Map3DJRWest223.key, cars: Map3DJRWest223.cars, alternate: Map3DJRWest225.key))
+        XCTAssertEqual(Map3DRealTrains.formation(system: "jrwest", id: "S", name: "S"), .init(key: Map3DJRWest223.key, cars: Map3DJRWest223.cars, alternate: Map3DJRWest225.key))
+        XCTAssertEqual(Map3DRealTrains.formation(system: "jrwest", id: "HRK", name: "HRK"), .init(key: Map3DJRWest281.key, cars: Map3DJRWest281.cars, alternate: Map3DJRWest271.key))
         // Every MTR line the game sells is in the table, drawn by a set the game has.
         for line in RealBranchLine.overseasLines where line.system == "hkmtr" {
             XCTAssertNotNil(Map3DRealTrains.hongKongCars[line.network], line.network)

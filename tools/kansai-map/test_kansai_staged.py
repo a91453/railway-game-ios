@@ -92,7 +92,7 @@ class Staged(unittest.TestCase):
 
     def test_the_lines_measure_as_the_real_lines_do(self):
         measured = {m["id"]: m for m in kc.measured(self.lines)}
-        self.assertEqual(sum(m["stations"] for m in measured.values()), 105)
+        self.assertEqual(sum(m["stations"] for m in measured.values()), 149)
         # Each within 1 % of the length the line's own sources give.
         for m in measured.values():
             self.assertTrue(m["againstReal"], m["id"])
@@ -480,7 +480,7 @@ class OntoGSIsTrack(unittest.TestCase):
                          [f"{s['system']}|{s['lineID']}" for _, s in kc.sections(self.lines)])
         closed = {f"{s['system']}|{s['lineID']}" for _, s in kc.sections(self.lines) if s.get("closed")}
         moved = [entry["lineKey"] for entry in gsi["lines"] if entry["applied"]]
-        self.assertEqual(moved, ["sanyoshinkansen|SYK", "tokaidoshinkansen|TK", "jrwest|A", "osakametro|M", "hankyu|HK"])
+        self.assertEqual(moved, ["sanyoshinkansen|SYK", "tokaidoshinkansen|TK", "jrwest|A", "osakametro|M", "hankyu|HK", "jrwest|R", "jrwest|S"])
         for entry in gsi["lines"]:
             allow = snap.LINE_ALLOWANCES.get(entry["lineKey"], {})
             max_fallback = allow.get("maxFallback", 0)
@@ -561,7 +561,7 @@ class OntoGSIsTrack(unittest.TestCase):
         # A line already moved keeps the record of the day it was moved.
         self.assertTrue(by_key["tokaidoshinkansen|TK"]["applied"])
         self.assertEqual(by_key["jrwest|O"]["left"], ["new"])
-        self.assertEqual(len(by_key), 6)
+        self.assertEqual(len(by_key), 9)
 
 
 if __name__ == "__main__":

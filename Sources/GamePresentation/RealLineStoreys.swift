@@ -93,6 +93,39 @@ extension RealLineLaying {
     /// crosses another there.
     func storey(of line: RealBranchLine, at name: String, railways: RealRailways, frame: RealWorldFrame, traces: RealRailwayTraces) -> Storey? {
         guard RealTrackLevel.declared(line: line.id, station: name) != nil else { return nil }
+        // Decision 1303: JR Hanwa Line (`jrwest:R`) terminates on Tennoji's
+        // 5.00 m upper deck above the cutting carrying JR Loop (`jrwest:O`)
+        // and Haruka (`jrwest:HRK`); the ways are nearly parallel (`~6°`),
+        // so VerticalInterchangeRule does not stack them automatically.
+        if (line.id == "jrwest:R" || line.id == "jrwest:HRK"), name == "天王寺" {
+            let landmark = Map3DTennojiStation.registration
+            let center = WorldVector(frame.worldPosition(latitude: landmark.latitude, longitude: landmark.longitude))
+            let halfEast = Double(landmark.size.x) / 2 * RealLineAcquisition.metre
+            let halfNorth = Double(landmark.size.y) / 2 * RealLineAcquisition.metre
+            let stations = [
+                center,
+                center + WorldVector(x: -halfEast, y: -halfNorth),
+                center + WorldVector(x: halfEast, y: -halfNorth),
+                center + WorldVector(x: halfEast, y: halfNorth),
+                center + WorldVector(x: -halfEast, y: halfNorth),
+            ]
+            if line.id == "jrwest:R" {
+                // On mapped real terrain Tennoji's terrace (~17 m) sits ~5 m
+                // over the Loop Line cutting (~12 m), so the landmark's 5.0 m
+                // rail deck clears the Loop Line crossing 350 m east by ~10 m.
+                // On flat ground (0 m everywhere) there is no cutting and the
+                // Loop Line climbs onto its Teradacho viaduct right past the
+                // crossing (up to 10 m), so hold Hanwa at 20 m across the
+                // crossing to keep >= 8 m vertical clearance.
+                if world.ground.isMapped {
+                    let over = Double(landmark.station?.railHeight ?? 5) * RealLineAcquisition.metre
+                    return Storey(level: .elevated, over: over, stations: stations, crossings: [])
+                }
+                let loopCrossing = WorldVector(frame.worldPosition(latitude: 34.64595, longitude: 135.51932))
+                return Storey(level: .elevated, over: 20 * RealLineAcquisition.metre, stations: stations, crossings: [loopCrossing])
+            }
+            return Storey(level: .ground, over: 0, stations: stations, crossings: [])
+        }
         let rule = VerticalInterchangeRule.standard
         let reach = 100 * RealLineAcquisition.metre
         let lines = RealTrackLevel.declaredLines(at: name).compactMap { id -> VerticalInterchangeRule.Line? in

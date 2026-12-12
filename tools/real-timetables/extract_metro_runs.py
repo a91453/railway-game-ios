@@ -191,6 +191,10 @@ RINGS = {"krtc:C"}
 # it, where outer laps start and end). Default is `stops[0]` (`krtc:C`'s
 # Lizihnei, with Light Rail Depot station before it).
 RING_HOME = {}
+# Decision 1303: per-line cap on overnight trains at either end station
+# (e.g. a branch terminus shared with another service on 2 tracks), moving
+# any excess to intermediate stations beside it via `parked`.
+MAX_END_OVERNIGHT = {}
 # How long a train waits at a station for its next run before the game
 # sends it to the depot instead (`GameWorld.runDepotLookahead`).
 LOOKAHEAD = 2 * 3600
@@ -453,7 +457,7 @@ def ring_line(timetable, names, home_name=None, train_type="輕軌"):
     return {"stops": names, "loop": True, "overnight": {home: most}, "tracks": {s: 2 for s in names}, "runs": runs}, None
 
 
-def parked(tool, found, days, stops, line, prompt=True):
+def parked(tool, found, days, stops, line, prompt=True, max_end={}):
     """`line` with the trains an end station has no track for overnight
     standing instead at the stations next to it, one at each, a
     positioning run bringing each to the end for its first run and taking
@@ -462,13 +466,14 @@ def parked(tool, found, days, stops, line, prompt=True):
     fits."""
     ends = (stops[0], stops[-1])
     start = collections.Counter(line["overnight"])
-    if all(start[end] <= END_TRACKS for end in ends):
+    if all(start[end] <= min(END_TRACKS, max_end.get(end, END_TRACKS)) for end in ends):
         if all(line["tracks"][end] <= END_TRACKS for end in ends):
             return line, None
         return None, f"an end station needs {max(line['tracks'][e] for e in ends)} tracks"
     for end in ends:
         inner = stops[1:-1] if end == stops[0] else stops[-2:0:-1]
-        while start[end] > END_TRACKS - 1:
+        limit = min(END_TRACKS - 1, max_end.get(end, END_TRACKS - 1))
+        while start[end] > limit:
             free = next((s for s in inner if start[s] == 0), None)
             if free is None:
                 return None, f"{end}: {start[end]} trains overnight and no station beside it free"
@@ -738,7 +743,7 @@ def main(folder, out):
             elif capped:
                 print(f"{label}: laid with fewer tracks than the timetable would stand at once: {capped}")
         elif not problem:
-            line, problem = parked(tool, found, days, stops, line, "spare" if metro else True)
+            line, problem = parked(tool, found, days, stops, line, "spare" if metro else True, max_end=MAX_END_OVERNIGHT.get(game_id, {}))
         tool.LATE_PER_CALL, tool.RECOVERY = 0, {}
         if problem:
             print(f"{label}: left out: {problem}")
