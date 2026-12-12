@@ -1,12 +1,14 @@
+import Foundation
 import GameCore
 import GamePresentation
+import Observation
 import SwiftUI
 
 /// What needs the player, as small bubbles over its stations
 /// (ARCHITECTURE decision 109, ``GameWorld/mapAlerts()``): a crowded or
-/// full station, a line with no train. A tap selects the station, or opens
-/// the line panel at the line, where it can be staffed in one step
-/// (decision 101). Shown while the player is looking at the map (the
+/// full station, a line short of trains. A tap follows a stuck train or
+/// opens the station or line, folding the alert into the badge until its
+/// cause clears (decision 1312). Shown while the player is looking at the map (the
 /// Select tool), not while building, so they never cover what is being
 /// built; a bubble goes when its cause does. Decision 510: one bubble
 /// over a station however many alerts it has, a few on the map at once,
@@ -24,6 +26,47 @@ struct MapAlertBubbles: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Whether the badge's list is open (decision 510).
     @State private var listOpen = false
+    @AccessibilityFocusState(for: .voiceOver) private var badgeFocused: Bool
+    @State private var returnFocusToBadge = false
+
+    /// A build tool can remove this view altogether. Share the read state
+    /// with the other overlays asking for bubble placements, for exactly
+    /// the lifetime of this session, including while the map is covered.
+    @MainActor
+    @Observable
+    fileprivate final class SessionReads {
+        private static let sessions = NSMapTable<GameSession, SessionReads>(
+            keyOptions: [.weakMemory, .objectPointerPersonality], valueOptions: .strongMemory
+        )
+        private(set) var state = MapAlertReadState()
+
+        static func forSession(_ session: GameSession) -> SessionReads {
+            if let reads = sessions.object(forKey: session) { return reads }
+            let reads = SessionReads()
+            sessions.setObject(reads, forKey: session)
+            return reads
+        }
+
+        func markRead(_ id: MapAlert.ID, in session: GameSession) {
+            guard session.mapBubbles.contains(where: { $0.alert.id == id }) else { return }
+            let first = state.isEmpty
+            state.markRead(id)
+            if first { observeAlerts(in: session) }
+        }
+
+        private func observeAlerts(in session: GameSession) {
+            withObservationTracking {
+                _ = session.mapBubbles
+            } onChange: { [weak self, weak session] in
+                // Observation fires before the new snapshot is installed.
+                Task { @MainActor in
+                    guard let self, let session else { return }
+                    self.state.reconcile(with: session.mapBubbles.map(\.alert))
+                    if !self.state.isEmpty { self.observeAlerts(in: session) }
+                }
+            }
+        }
+    }
 
     var body: some View {
         let arranged = Self.arranged(session: session, camera: camera, viewport: viewport, insets: insets, clearTop: clearTop)
@@ -59,12 +102,20 @@ struct MapAlertBubbles: View {
             if empty { listOpen = false }
         }
         .onChange(of: session.tool) { listOpen = false }
+        .onChange(of: screen.panel) { _, panel in
+            if panel == nil, returnFocusToBadge {
+                returnFocusToBadge = false
+                badgeFocused = !arranged.folded.isEmpty
+            }
+        }
     }
 
     /// The badge, and its list while open: each alert's glyph and words,
     /// a tap going to it as its bubble would.
     private func folded(_ bubbles: [MapMarks.Bubble]) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+        let reads = SessionReads.forSession(session).state
+        let unread = bubbles.count { !reads.isRead($0.alert.id) }
+        return VStack(alignment: .leading, spacing: 4) {
             Button {
                 listOpen.toggle()
             } label: {
@@ -96,6 +147,8 @@ struct MapAlertBubbles: View {
             }
             .buttonStyle(TouchTargetButtonStyle(size: CGSize(width: 44, height: 28)))
             .accessibilityLabel(Text(verbatim: MapClutter.badgeText(bubbles.count, in: session.language)))
+            .accessibilityValue(Text(verbatim: session.language.text("\(unread) unread", "\(unread) 則未讀")))
+            .accessibilityFocused($badgeFocused)
             .accessibilityHint(Text(verbatim: listOpen
                 ? session.language.text("Hides the list.", "收起清單。")
                 : session.language.text("Lists what needs you.", "列出需要處理的事。")))
@@ -105,7 +158,7 @@ struct MapAlertBubbles: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
                         ForEach(bubbles, id: \.alert.id) { bubble in
-                            row(bubble)
+                            row(bubble, read: reads.isRead(bubble.alert.id))
                         }
                     }
                     .padding(.vertical, 4)
@@ -120,11 +173,12 @@ struct MapAlertBubbles: View {
     }
 
     /// One alert of the badge's list.
-    private func row(_ bubble: MapMarks.Bubble) -> some View {
+    private func row(_ bubble: MapMarks.Bubble, read: Bool) -> some View {
         let alert = bubble.alert
-        let text = alert.text(in: session.language, lineName: bubble.lineName, subject: subject(of: bubble))
+        let title = alert.text(in: session.language, lineName: bubble.lineName, subject: subject(of: bubble))
+        // A folded "Full" no longer has the station name beneath it.
+        let text = stationName(for: alert).map { "\($0) · \(title)" } ?? title
         return Button {
-            listOpen = false
             go(to: alert)
         } label: {
             HStack(spacing: 6) {
@@ -137,7 +191,7 @@ struct MapAlertBubbles: View {
                     .background(tint(alert), in: Circle())
                     .accessibilityHidden(true)
                 Text(verbatim: text)
-                    .font(.caption.weight(.semibold))
+                    .font(.caption.weight(read ? .regular : .semibold))
                     .monospacedDigit()
                     .foregroundStyle(Theme.textPrimary)
                     .lineLimit(1)
@@ -149,6 +203,8 @@ struct MapAlertBubbles: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(verbatim: text))
+        .accessibilityValue(Text(verbatim: bubble.waitReason?.text(in: session.language)
+            ?? alert.fleetShortfall?.warning(in: session.language) ?? ""))
         .accessibilityHint(Text(verbatim: session.language.text("Goes to it.", "前往處理。")))
         .accessibilityIdentifier("map.alerts.row")
     }
@@ -180,13 +236,15 @@ struct MapAlertBubbles: View {
         -> (onMap: [MapClutter.Group], folded: [MapMarks.Bubble]) {
         let inputs = PlacementInputs(session: session, camera: camera, viewport: viewport, insets: insets, clearTop: clearTop)
         if let memo = PlacementMemo.last, memo.inputs == inputs { return memo.arranged }
-        let arranged = arranged(session: session, camera: camera, viewport: viewport, insets: insets, prices: inputs.prices)
+        let arranged = arranged(session: session, camera: camera, viewport: viewport, insets: insets,
+                                prices: inputs.prices, reads: inputs.reads)
         PlacementMemo.last = PlacementMemo(inputs: inputs, arranged: arranged)
         return arranged
     }
 
     private static func arranged(session: GameSession, camera: PlanCamera, viewport: ScreenSize, insets: EdgeInsets,
-                                 prices: [MapLabelPlacement.Box]) -> (onMap: [MapClutter.Group], folded: [MapMarks.Bubble]) {
+                                 prices: [MapLabelPlacement.Box], reads: MapAlertReadState)
+        -> (onMap: [MapClutter.Group], folded: [MapMarks.Bubble]) {
         // Decision 377: as the session keeps them, not read from the world,
         // so a tick that leaves them as they were rebuilds nothing here.
         let onScreen = session.mapBubbles.filter { bubble in
@@ -200,7 +258,7 @@ struct MapAlertBubbles: View {
         let marked = Set(MapAttractionMarks.drawn(session: session, camera: camera, viewport: viewport, insets: insets, prices: prices)
             .map(\.sight.attraction.id))
         let level = MapProblems.level(referenceSize: camera.referenceSize)
-        return MapClutter.arrange(onScreen, markedSights: marked, limit: MapClutter.bubbleLimit(level))
+        return reads.arrange(onScreen, markedSights: marked, limit: MapClutter.bubbleLimit(level))
     }
 
     /// Where the badge takes a touch while it shows (closed), about: its
@@ -237,6 +295,7 @@ struct MapAlertBubbles: View {
         let language: DisplayLanguage
         let tool: ConstructionTool
         let bubbles: [MapMarks.Bubble]
+        let reads: MapAlertReadState
         let sights: [MapMarks.Sight]
         let stations: [MapLabelPlacement.Station]
         /// Where the tiles' prices are while the map is for sale: no sight
@@ -251,6 +310,7 @@ struct MapAlertBubbles: View {
             language = session.language
             tool = session.tool
             bubbles = session.mapBubbles
+            reads = SessionReads.forSession(session).state
             sights = session.mapSights
             stations = MapAlertBubbles.stationsOnScreen(session: session, camera: camera, viewport: camera.viewport)
             prices = MapAttractionMarks.tilePrices(session: session, camera: camera, viewport: viewport, insets: insets, clearTop: clearTop)
@@ -309,27 +369,27 @@ struct MapAlertBubbles: View {
 
     /// Goes to what `alert` is about, from its bubble or the badge's list.
     private func go(to alert: MapAlert) {
-        if session.respond(to: alert) {
+        guard let intent = session.jump(to: alert) else { return }
+        SessionReads.forSession(session).markRead(alert.id, in: session)
+        let fromList = listOpen
+        listOpen = false
+        switch intent.target {
+        case .train:
+            // The inspector is on the map. The button just folded away.
+            badgeFocused = true
+        case .line:
             screen.panel = .lines
-        }
-        // Decision 184: a sight opens the sights, a challenge in the
-        // red the company's figures. A town short of materials opens
-        // its station's panel, whose Freight section builds the yard.
-        switch alert.kind {
-        case .sightWithoutStation(let sight):
-            // Decision 250: at that sight's row.
+        case .station(_, let group):
+            screen.stationFocus = group
+            screen.panel = .station
+        case .sight(let sight):
             screen.sightFocus = sight
             screen.panel = .tourism
-        // Decision 477: at the freight group, where its materials are.
-        case .materialsShort where alert.station != nil:
-            screen.stationFocus = StationPanelGroup.answering(alert.kind)
-            screen.panel = .station
-        // Decision 717: at the loans, where Borrow is (decision 336).
-        case .insolvency:
+        case .loans:
             screen.economyFocus = .loans
             screen.panel = .economy
-        default: break
         }
+        returnFocusToBadge = screen.panel != nil && (fromList || alert.kind.foldsWhenRead)
     }
 
     private func bubble(_ bubble: MapMarks.Bubble, more: Int) -> some View {
@@ -380,8 +440,18 @@ struct MapAlertBubbles: View {
         // apart, so two areas never meet.
         .buttonStyle(TouchTargetButtonStyle(size: CGSize(width: 44, height: 28)))
         .accessibilityLabel(Text(verbatim: why.map { "\(text), \($0)" } ?? text))
+        .accessibilityValue(Text(verbatim: stationName(for: alert) ?? alert.fleetShortfall?.warning(in: session.language) ?? ""))
         .accessibilityHint(Text(verbatim: session.language.text("Goes to it.", "前往處理。")))
         .accessibilityIdentifier("map.alert")
+    }
+
+    private func stationName(for alert: MapAlert) -> String? {
+        switch alert.kind {
+        case .crowded, .full, .materialsShort:
+            alert.station.flatMap { session.world.station(id: $0)?.name }
+        default:
+            nil
+        }
     }
 
     /// The train's or the sight's name (decision 184).
