@@ -402,8 +402,15 @@ public struct SaveLibrary: Sendable {
     /// `autosave-<n>.json` with the next number, then deletes the oldest
     /// beyond ``autosaveSlots``. The new one is written whole before any
     /// is deleted, so a failure never leaves fewer than there were.
+    ///
+    /// Decision 1343: the slot named `sparing` (the one being gone back
+    /// to) is not deleted to make room, as ``keepLatestAutosaveInSlot(sparing:)``
+    /// spares it: until the game gone back to is autosaved as the latest,
+    /// it is the only copy of that game on the device.
     @discardableResult
-    public func saveAutosaveSlot(_ world: GameWorld, news: NewsLog? = nil, at date: Date, row: String? = nil) throws(SaveError) -> SlotWrite {
+    public func saveAutosaveSlot(
+        _ world: GameWorld, news: NewsLog? = nil, at date: Date, row: String? = nil, sparing: String? = nil
+    ) throws(SaveError) -> SlotWrite {
         let row = row.flatMap(Self.validRow)
         let data = try Self.encode(world, row: row, at: date)
         let name = Self.slotFile(nextSlot())
@@ -416,7 +423,8 @@ public struct SaveLibrary: Sendable {
         if let news, let log = try? JSONEncoder().encode(news) {
             try? log.write(to: url(of: Self.newsFile(of: name)), options: .atomic)
         }
-        return SlotWrite(entry: Entry(id: name, kind: .autosave, savedAt: date, summary: SaveSummary(world: world), problem: nil, row: row), removed: pruneSlots())
+        let removed = pruneSlots(sparing: sparing.flatMap(Self.slotNumber))
+        return SlotWrite(entry: Entry(id: name, kind: .autosave, savedAt: date, summary: SaveSummary(world: world), problem: nil, row: row), removed: removed)
     }
 
     /// Keeps the latest autosave as the next one taken in turn (decision
@@ -439,6 +447,38 @@ public struct SaveLibrary: Sendable {
         }
         try? FileManager.default.moveItem(at: url(of: Self.newsFile(of: Self.autosaveFile)), to: url(of: Self.newsFile(of: name)))
         pruneSlots(sparing: sparing.flatMap(Self.slotNumber))
+    }
+
+    /// Decision 1343: keeps the latest autosave apart from the autosaves
+    /// taken in turn, before the player goes back to one of those while
+    /// the game being played is on a map that cannot be played now
+    /// (decision 1331): the latest may be that game, and it is not taken
+    /// in turn, so none of the five is pushed out to make room for it.
+    /// It is kept as ``archiveAutosave()`` keeps it, in the row its game
+    /// is kept in when that row is still there, else as a save of the
+    /// player's own, so it opens again once its map is here. The file is
+    /// moved, not written again; nothing else is deleted. Does nothing
+    /// when there is no latest autosave.
+    public func keepLatestAutosaveApart() throws(SaveError) {
+        let fileManager = FileManager.default
+        let latest = url(of: Self.autosaveFile)
+        guard fileManager.fileExists(atPath: latest.path) else { return }
+        let held = entry(named: Self.autosaveFile)
+        if held.problem == nil, let row = held.row, fileManager.fileExists(atPath: url(of: row).path) {
+            try keepInRow(held, row: row)
+            // Kept in its row: what is left is written over by the next
+            // autosave if it cannot be removed now.
+            try? fileManager.removeItem(at: latest)
+            try? fileManager.removeItem(at: url(of: Self.newsFile(of: Self.autosaveFile)))
+            return
+        }
+        let name = freeName(for: held.savedAt ?? Date())
+        do {
+            try fileManager.moveItem(at: latest, to: url(of: name))
+        } catch {
+            throw .fileSystem
+        }
+        try? fileManager.moveItem(at: url(of: Self.newsFile(of: Self.autosaveFile)), to: url(of: Self.newsFile(of: name)))
     }
 
     /// Keeps the newest autosave as a save of the player's own before

@@ -1793,6 +1793,9 @@ public final class GameLauncher {
         // Decision 1341: nor is a game on a map that cannot be played now
         // (``holdsUnplayableGame``): nothing of it is ever saved.
         let current = isLookingAtSharedNetwork || holdsUnplayableGame ? nil : playing.map { ($0.worldToSave, $0.news) }
+        // Decision 1343: the latest autosave, while such a game is held,
+        // may be that game: it is kept apart, never taken in turn.
+        let holdingUnplayable = playing != nil && holdsUnplayableGame
         let (library, row) = (library, gameRow)
         return open(reading: { () throws(SaveError) -> (GameWorld, NewsLog, SaveLibrary.Entry, SaveLibrary.Entry?)? in
             for candidate in candidates {
@@ -1824,11 +1827,19 @@ public final class GameLauncher {
                 let wentBack: Bool
                 do throws(SaveError) {
                     wentBack = try self.afterSaves { () throws(SaveError) -> Bool in
+                        // Decision 1343: the one gone back to is not
+                        // deleted to make room until it is the latest.
                         if let (now, log) = current {
-                            try library.saveAutosaveSlot(now, news: log, at: date, row: row)
+                            try library.saveAutosaveSlot(now, news: log, at: date, row: row, sparing: entry.id)
                             return true
                         }
                         guard library.newestAutosave()?.id != entry.id else { return false }
+                        // Decision 1343: nor is any of the five pushed out
+                        // for a game on a map that cannot be played now.
+                        if holdingUnplayable {
+                            try library.keepLatestAutosaveApart()
+                            return true
+                        }
                         // A damaged latest passed over is moved, not
                         // deleted; the one gone back to stays until it is
                         // the latest.
