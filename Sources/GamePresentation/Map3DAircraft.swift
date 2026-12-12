@@ -1232,7 +1232,10 @@ public enum Map3DAircraft {
                 return doing(.pushBack, plan.drawn(at: plan.node, forward: (onward * (1 - turn) + out * -turn).normalized ?? onward))
             }
             before -= Map3DAircraft.pushPause
-            if before < plan.push {
+            // Decision 1354: a 1 µs guard absorbs Double ULP rounding at
+            // `flight.startSecond` so a pushback-held aircraft stays cleanly
+            // parked at its stand rather than flickering into `.pushBack`.
+            if before < plan.push - 1e-6 {
                 let share = Float(before / plan.push)
                 return doing(.pushBack, plan.drawn(at: plan.node + (plan.parked - plan.node) * share,
                                                    forward: (out * -1 * (1 - share) + plan.facing * share).normalized ?? plan.facing))
@@ -1284,9 +1287,32 @@ public enum Map3DAircraft {
                 let turning: Bool
             }
 
+            /// Decision 1354: resolved taxi/pushback holds for one airfield
+            /// and hour window, cached so every frame only does an O(1) lookup.
+            struct TaxiSchedule: Sendable {
+                let schedule: AirportTaxiConflictResolver.Schedule
+                let holds: [FlightID: AirportTaxiConflictResolver.Movement]
+
+                init(schedule: AirportTaxiConflictResolver.Schedule) {
+                    self.schedule = schedule
+                    var held: [FlightID: AirportTaxiConflictResolver.Movement] = [:]
+                    for movement in schedule.movements where !movement.holds.isEmpty {
+                        held[movement.flight.id] = movement
+                    }
+                    holds = held
+                }
+
+                func visualSecond(for id: FlightID, at second: Double) -> Double {
+                    guard !holds.isEmpty, let movement = holds[id] else { return second }
+                    return movement.visualSecond(at: second)
+                }
+            }
+
             private let lock = NSLock()
             private var hours: [Hour: [Planned]] = [:]
             private var days: [Day: [Drawn]] = [:]
+            private var taxiSchedules: [Hour: TaxiSchedule] = [:]
+            private var taxiResolutions = 0
             /// The last moment's aircraft: a paused game asks for the same
             /// moment every frame.
             private var last: (second: Double, traffic: Int64?, still: Bool, drawn: [Drawn])?
@@ -1332,6 +1358,45 @@ public enum Map3DAircraft {
                 return hours.count
             }
 
+            /// Decision 1354: caches one airfield's resolved taxi schedule per
+            /// `(field, centerHours, routesKey)`. Unlocks while computing so
+            /// `plans(_:_:)` never re-enters `lock`.
+            func taxiSchedule(_ key: Hour, _ make: () -> TaxiSchedule) -> TaxiSchedule {
+                lock.lock()
+                if let known = taxiSchedules[key] {
+                    lock.unlock()
+                    return known
+                }
+                lock.unlock()
+                let made = make()
+                lock.lock()
+                if let known = taxiSchedules[key] {
+                    lock.unlock()
+                    return known
+                }
+                if taxiSchedules.count > Self.mostHours {
+                    taxiSchedules = taxiSchedules.filter { abs($0.key.hours - key.hours) <= Self.hoursKept }
+                }
+                taxiSchedules[key] = made
+                taxiResolutions += 1
+                lock.unlock()
+                return made
+            }
+
+            /// How many taxi conflict batches have been resolved (for tests).
+            var taxiResolutionsCount: Int {
+                lock.lock()
+                defer { lock.unlock() }
+                return taxiResolutions
+            }
+
+            /// How many resolved taxi schedules are kept now (for tests).
+            var taxiSchedulesCount: Int {
+                lock.lock()
+                defer { lock.unlock() }
+                return taxiSchedules.count
+            }
+
             func parked(_ key: Day, _ make: () -> [Drawn]) -> [Drawn] {
                 lock.lock()
                 defer { lock.unlock() }
@@ -1354,9 +1419,16 @@ public enum Map3DAircraft {
             }
         }
 
+        /// Decision 1354: absolute game hour containing `second`, shared by
+        /// scene rendering and follow-camera lookups so both hit the exact same
+        /// taxi-conflict cache bucket.
+        static func absoluteHour(at second: Double) -> Int64 {
+            Int64((second / 3_600).rounded(.down))
+        }
+
         private func worked(second: Double, traffic: Traffic?, still: Bool) -> [Drawn] {
-            let day = Int64((second / Double(GameTime.secondsPerDay)).rounded(.down))
-            let hour = Int((second - Double(day * GameTime.secondsPerDay)) / 3_600)
+            let centerHours = Self.absoluteHour(at: second)
+            let day = GameDate.floorDivide(centerHours, 24)
             var drawn: [Drawn] = []
             for (number, field) in fields.enumerated() {
                 let flies = traffic != nil && !field.airports.isEmpty
@@ -1377,19 +1449,57 @@ public enum Map3DAircraft {
                     return parked
                 }
                 guard let traffic, flies else { continue }
+                let taxi = still ? nil : taxiSchedule(of: number, centerHours: centerHours, traffic: traffic)
                 // The flights whose runway time is within an hour and a
                 // half: the hours next to midnight take the numbers of the
                 // day that first drew them, and keep them.
-                for offset in -2...2 {
-                    let at = hour + offset
-                    let flightDay = at < 0 ? day - 1 : (at > 23 ? day + 1 : day), flightHour = (at + 24) % 24
+                for offset in Int64(-2)...2 {
+                    let at = centerHours + offset
+                    let flightDay = GameDate.floorDivide(at, 24)
+                    let flightHour = Int(at - flightDay * 24)
                     let plans = plans(of: number, day: flightDay, hour: flightHour, traffic: traffic)
-                    for plan in plans where abs(plan.flight.time - second) < 5_400 {
-                        if let pose = Self.pose(plan, second: second), !still || !pose.flying { drawn.append(pose) }
+                    for plan in plans {
+                        if let pose = Self.resolvedPose(of: plan, second: second, taxi: taxi), !still || !pose.flying { drawn.append(pose) }
                     }
                 }
             }
             return drawn
+        }
+
+        /// Decision 1354: single taxi-conflict-aware pose sampler shared by
+        /// `worked(second:traffic:still:)` and `aircraft(of:second:traffic:still:)`
+        /// (which backs `FollowAircraft`).
+        private static func resolvedPose(of plan: Planned, second: Double, taxi: Kept.TaxiSchedule?) -> Drawn? {
+            guard abs(plan.flight.time - second) < 5_400 else { return nil }
+            let visualSecond = taxi?.visualSecond(for: plan.flight.id, at: second) ?? second
+            return pose(plan, second: visualSecond)
+        }
+
+        /// Decision 1354: resolves ground taxi and pushback conflicts once per
+        /// `(field, centerHours, routesKey)` across `[centerHours - 1 ... centerHours + 1]`
+        /// so flights crossing hour or midnight boundaries yield to each other
+        /// without per-frame O(N²) recomputation.
+        func taxiSchedule(of number: Int, centerHours: Int64, traffic: Traffic) -> Kept.TaxiSchedule {
+            let key = Kept.Hour(field: number, hours: centerHours, routes: traffic.routesKey)
+            return kept.taxiSchedule(key) {
+                var flights: [AirportTaxiConflictResolver.Flight] = []
+                var seen: Set<FlightID> = []
+                for offset in Int64(-1)...1 {
+                    let at = centerHours + offset
+                    let flightDay = GameDate.floorDivide(at, 24)
+                    let flightHour = Int(at - flightDay * 24)
+                    for plan in plans(of: number, day: flightDay, hour: flightHour, traffic: traffic) {
+                        guard seen.insert(plan.flight.id).inserted,
+                              let flight = AirportTaxiConflictResolver.Flight(plan) else { continue }
+                        flights.append(flight)
+                    }
+                }
+                guard flights.count > 1 else {
+                    let movements = flights.map { AirportTaxiConflictResolver.Movement(flight: $0, holds: []) }
+                    return Kept.TaxiSchedule(schedule: .init(movements: movements, conflicts: [], diagnostics: []))
+                }
+                return Kept.TaxiSchedule(schedule: AirportTaxiConflictResolver.resolve(flights))
+            }
         }
 
         /// The flights of field `number` whose runway time falls in hour
@@ -1408,12 +1518,19 @@ public enum Map3DAircraft {
         /// How many hours' flights are kept now (a test's reading).
         var keptHours: Int { kept.hoursCount }
 
+        /// How many taxi conflict batches have been resolved (a test's reading).
+        var resolvedTaxiBatches: Int { kept.taxiResolutionsCount }
+
+        /// How many resolved taxi schedules are kept now (a test's reading).
+        var keptTaxiSchedules: Int { kept.taxiSchedulesCount }
+
         /// Decision 702: flight `id`'s aircraft at game second `second`,
         /// as ``aircraft(second:traffic:still:)`` draws it; `nil` before
         /// it is seen, after it has gone, with no traffic and with
         /// `still`.
         public func aircraft(of id: FlightID, second: Double, traffic: Traffic?, still: Bool = false) -> Drawn? {
             guard !still, let traffic else { return nil }
+            let centerHours = Self.absoluteHour(at: second)
             if let leg = id.leg {
                 // Decision 771: a route's flight, in the hour its runway
                 // time falls in (or the next: a take-off waits for a
@@ -1426,7 +1543,9 @@ public enum Map3DAircraft {
                     let flightDay = GameDate.floorDivide(at, 24)
                     let plans = plans(of: number, day: flightDay, hour: Int(at - flightDay * 24), traffic: traffic)
                     if let plan = plans.first(where: { $0.flight.id == id }) {
-                        return abs(plan.flight.time - second) < 5_400 ? Self.pose(plan, second: second) : nil
+                        guard abs(plan.flight.time - second) < 5_400 else { return nil }
+                        let taxi = taxiSchedule(of: number, centerHours: centerHours, traffic: traffic)
+                        return Self.resolvedPose(of: plan, second: second, taxi: taxi)
                     }
                 }
                 return nil
@@ -1435,7 +1554,8 @@ public enum Map3DAircraft {
             let flightDay = GameDate.floorDivide(id.hours, 24)
             let plans = plans(of: number, day: flightDay, hour: Int(id.hours - flightDay * 24), traffic: traffic)
             guard let plan = plans.first(where: { $0.flight.id == id }), abs(plan.flight.time - second) < 5_400 else { return nil }
-            return Self.pose(plan, second: second)
+            let taxi = taxiSchedule(of: number, centerHours: centerHours, traffic: traffic)
+            return Self.resolvedPose(of: plan, second: second, taxi: taxi)
         }
 
         /// Decision 702: the game's airport (its place in
