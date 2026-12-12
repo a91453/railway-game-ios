@@ -188,6 +188,10 @@ public struct Map3DScene: Sendable {
     /// their roofs (``Map3DCableways``); `nil` with none.
     public let footprintTiles: FootprintTiles?
 
+    /// Decision 1356: what the field-edge pass laid and where it stopped
+    /// (``Map3DFieldEdges``); `nil` when none was asked for.
+    var fieldEdges: FieldEdgeDeduplicator.Result?
+
     public var triangleCount: Int { chunks.reduce(0) { $0 + $1.mesh.triangleCount } }
 
     /// Decision 709: the triangles one layer of the scene added as it was

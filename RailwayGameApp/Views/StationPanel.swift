@@ -335,7 +335,14 @@ struct StationPanel: View {
         // Decision 336: a real line on sale through here, above everything else.
         case .buyLine: buyLineSection(station)
         // Decision 224: the platforms and the weather, first.
-        case .operations: StationOperationsSection(session: session, station: station.id)
+        case .operations:
+            StationOperationsSection(session: session, station: station.id)
+            // Decision 1344: how long the busiest door holds a train, and
+            // what a wider platform or two sides would save.
+            if !station.isDepot {
+                StationDwellLabSection(session: session, station: station.id)
+                    .id(station.id)
+            }
         case .departureBoard: departureBoardSection(station)
         case .journey: journeySection(station)
         case .rename: renameSection(station)

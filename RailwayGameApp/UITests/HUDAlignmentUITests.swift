@@ -242,19 +242,38 @@ final class HUDAlignmentUITests: XCTestCase {
     func testALessonsCardKeepsTheLines() {
         defer { finish() }
         for way in ways {
-            launch(way, ["-tutorial-step", "line.open"])
+            // Measure one layout, without the lesson advancing under us.
+            launch(way, ["-tutorial-step", "line.open", "-ui-testing-paused"])
+            guard app.wait(for: .runningForeground, timeout: 15), element("map").appears(within: 30) else {
+                XCTFail("\(way): the lesson did not open (app state \(app.state.rawValue))")
+                continue
+            }
             let card = element("tutorial.card")
             let folded = app.buttons["tutorial.unfold"]
-            XCTAssertTrue(element("map").appears(within: 30), "\(way): the lesson's map opens")
-            if !card.appears(within: 15), folded.exists {
+            // As in LessonUITests, wait for either presentation before
+            // deciding to unfold. The control slides in with the HUD.
+            let guide = app.descendants(matching: .any)
+                .matching(NSPredicate(format: "identifier IN %@", ["tutorial.card", "tutorial.unfold"])).firstMatch
+            guard guide.appears(within: 15) else {
+                XCTFail("\(way): neither the card nor its unfold button appeared")
+                continue
+            }
+            if !card.exists, folded.exists {
+                folded.waitUntilSettled()
                 folded.tap()
             }
-            XCTAssertTrue(card.appears(within: 15), "\(way): the lesson's card shows")
+            guard card.appears(within: 15), element("hud.bar").appears(within: 10),
+                  element("hud.tools").appears(within: 10) else {
+                XCTFail("\(way): the lesson's card and HUD must be visible together")
+                continue
+            }
             card.waitUntilStill()
             let screen = "\(way) lesson card"
             let lines = readLines(screen)
             if let frame = read("tutorial.card", screen) {
                 edgesNearTheLines(frame, "the lesson's card", on: lines, screen)
+            } else {
+                XCTFail("\(way): the lesson's card has no frame")
             }
         }
     }

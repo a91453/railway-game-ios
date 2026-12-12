@@ -106,6 +106,12 @@ struct LinesPanel: View {
     @State private var routeChoosing: RouteChoosing?
     /// Decision 512: whether the selected line's train roster is open.
     @State private var showsRoster = false
+    /// Decision 1344: whether the selected line's service capacity
+    /// estimate is open (decision 1315).
+    @State private var showsCapacity = false
+    /// Decision 1344: whether the selected line's gradient profile is open
+    /// (decision 1317).
+    @State private var showsProfile = false
     /// Decision 1195: Melody Workshop & Sound Hub modal sheet.
     @State private var soundHub: MelodyWorkshopSheet?
     /// Decision 779: the page of a line's page shown, kept while the arrows
@@ -2242,6 +2248,29 @@ struct LinesPanel: View {
                 }
             }
             .accessibilityIdentifier("line.trainRoster")
+            // Decision 1344: how often its trains can come and what one
+            // more buys, and its heights and grades along the route; both
+            // read only.
+            Button {
+                showsCapacity = true
+            } label: {
+                Label {
+                    Text(verbatim: LineCapacityCard.title(in: session.language))
+                } icon: {
+                    Image(systemName: "gauge.with.dots.needle.67percent")
+                }
+            }
+            .accessibilityIdentifier("line.capacity")
+            Button {
+                showsProfile = true
+            } label: {
+                Label {
+                    Text(verbatim: LineProfileChart.title(in: session.language))
+                } icon: {
+                    Image(systemName: "mountain.2")
+                }
+            }
+            .accessibilityIdentifier("line.profile")
             // Decision 1258: the stops on the line's spine, in its colour,
             // a train calling at one ringed in the station gold (the
             // train's own marker, AlongTrainProgressBar), each name a way
@@ -2864,6 +2893,19 @@ struct LinesPanel: View {
             Text(verbatim: language.text("Now: ", "目前：") + memo.trainsRowText(line.id, of: session))
                 .font(.subheadline.monospacedDigit())
                 .accessibilityIdentifier("line.headway.now")
+            // Decision 1344: what one more train would buy, before buying it.
+            Button {
+                showsCapacity = true
+            } label: {
+                Label {
+                    Text(verbatim: LineCapacityCard.title(in: language))
+                } icon: {
+                    Image(systemName: "gauge.with.dots.needle.67percent")
+                }
+                .font(.footnote)
+            }
+            .buttonStyle(.borderless)
+            .accessibilityIdentifier("line.headway.capacity")
             // Decision 264: under simple rules, one more train in one tap,
             // with the passing loop it needs.
             if session.runsLinesForThePlayer {
@@ -3629,6 +3671,19 @@ extension LinesPanel {
             .fullScreenCover(isPresented: active ? $showsRoster : .constant(false)) {
                 if let id = session.selectedLineID {
                     TrainRosterView(session: session, line: id)
+                        .coversTheMap(session)
+                }
+            }
+            // Decision 1344: the capacity estimate and the gradient profile.
+            .sheet(isPresented: active ? $showsCapacity : .constant(false)) {
+                if let id = session.selectedLineID {
+                    LineCapacitySheet(session: session, line: id)
+                        .coversTheMap(session)
+                }
+            }
+            .sheet(isPresented: active ? $showsProfile : .constant(false)) {
+                if let id = session.selectedLineID {
+                    LineProfileSheet(session: session, line: id)
                         .coversTheMap(session)
                 }
             }
@@ -4542,5 +4597,347 @@ struct RouteChoiceList: View, Equatable {
             .accessibilityLabel(Text("Show on Map First"))
             .accessibilityIdentifier("line.route.choice.preview.\(id).\(choice ?? -1)")
         }
+    }
+}
+
+// MARK: - Decision 1344: capacity and gradient profile sheets
+
+/// Decision 1344: how often a line's trains can come now, with one more
+/// and at most, what limits them and what one more train buys (decision
+/// 1315). Worked out off the main actor from a copy of the world; nothing
+/// on the line changes.
+private struct LineCapacitySheet: View {
+    let session: GameSession
+    let line: LineID
+    @Environment(\.dismiss) private var dismiss
+
+    /// The estimate once worked out; `nil` inside when there is none.
+    private struct Loaded {
+        let card: LineCapacityCard?
+    }
+
+    @State private var loaded: Loaded?
+
+    var body: some View {
+        let language = session.language
+        NavigationStack {
+            List {
+                if let loaded {
+                    if let card = loaded.card {
+                        Section {
+                            ForEach(card.rows) { row in
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(verbatim: row.title)
+                                        .font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(Theme.textPrimary)
+                                    Text(verbatim: row.value)
+                                        .font(.subheadline.monospacedDigit())
+                                        .foregroundStyle(Theme.textSecondary)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                                .accessibilityElement(children: .combine)
+                                .accessibilityIdentifier("line.capacity.\(row.id)")
+                            }
+                        } header: {
+                            Text(verbatim: session.world.line(id: line)?.name ?? "")
+                        }
+                        Section {
+                            Label {
+                                Text(verbatim: card.gain)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            } icon: {
+                                Image(systemName: card.gainHelps ? "arrow.up.forward.circle.fill" : "info.circle")
+                                    .foregroundStyle(card.gainHelps ? Theme.success : Theme.textSecondary)
+                            }
+                            .font(.subheadline)
+                            .accessibilityIdentifier("line.capacity.gain")
+                            Label {
+                                Text(verbatim: card.limit)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            } icon: {
+                                Image(systemName: "point.topleft.down.to.point.bottomright.curvepath")
+                                    .foregroundStyle(Theme.textSecondary)
+                            }
+                            .font(.subheadline)
+                            .accessibilityIdentifier("line.capacity.limit")
+                        } footer: {
+                            Text(verbatim: card.note)
+                        }
+                    } else {
+                        Text(verbatim: LineCapacityCard.unavailableText(in: language))
+                            .font(.subheadline)
+                            .foregroundStyle(Theme.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("line.capacity.unavailable")
+                    }
+                } else {
+                    ProgressView()
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            .navigationTitle(Text(verbatim: LineCapacityCard.title(in: language)))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button {
+                        dismiss()
+                    } label: {
+                        Text(verbatim: language.text("Done", "完成"))
+                    }
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+        // Again when the line changes: a train bought, a stop moved.
+        .task(id: session.world.line(id: line)) { await load() }
+    }
+
+    private func load() async {
+        let world = session.world
+        let id = line
+        let task = Task.detached(priority: .userInitiated) { world.lineCapacityAdvice(id) }
+        let advice = await withTaskCancellationHandler {
+            await task.value
+        } onCancel: {
+            task.cancel()
+        }
+        guard !Task.isCancelled else { return }
+        let names = world.line(id: id)?.stops.map { world.station(id: $0)?.name ?? "#\($0.rawValue)" } ?? []
+        loaded = Loaded(card: advice.map { LineCapacityCard(advice: $0, stopNames: names, in: session.language) })
+    }
+}
+
+/// Decision 1344: a line's heights along its route as a chart, with the
+/// track, the ground, bridges and tunnels and its stops, and the height,
+/// grade and nearest stop wherever a finger or the slider is (decision
+/// 1317). Worked out off the main actor from a copy of the world.
+private struct LineProfileSheet: View {
+    let session: GameSession
+    let line: LineID
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// The chart once worked out; `nil` inside when the line cannot be measured.
+    private struct Loaded {
+        let chart: LineProfileChart?
+    }
+
+    @State private var loaded: Loaded?
+    /// The distance read, in world units; the first stop until moved.
+    @State private var queried: Int64 = 0
+
+    /// About two samples a point on the widest sheet.
+    private static let sampleBudget = LineProfileChart.sampleBudget(forWidth: 600)
+
+    var body: some View {
+        let language = session.language
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    if let loaded {
+                        if let chart = loaded.chart {
+                            content(chart, language: language)
+                        } else {
+                            Text(verbatim: LineProfileChart.unavailableText(in: language))
+                                .font(.subheadline)
+                                .foregroundStyle(Theme.textSecondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .accessibilityIdentifier("line.profile.unavailable")
+                        }
+                    } else {
+                        ProgressView()
+                            .frame(maxWidth: .infinity)
+                    }
+                }
+                .padding()
+            }
+            .navigationTitle(Text(verbatim: LineProfileChart.title(in: language)))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button {
+                        dismiss()
+                    } label: {
+                        Text(verbatim: language.text("Done", "完成"))
+                    }
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+        .task(id: session.world.line(id: line)) { await load() }
+    }
+
+    @ViewBuilder
+    private func content(_ chart: LineProfileChart, language: DisplayLanguage) -> some View {
+        let readout = chart.readout(at: queried, name: { session.world.station(id: $0)?.name ?? "#\($0.rawValue)" }, in: language)
+        let serviceLine = session.world.line(id: line)
+        let lineColor = serviceLine.map { Palette.lineColor($0.id, custom: $0.color) } ?? Theme.chartBlue
+        Text(verbatim: chart.summary(in: language))
+            .font(.footnote.monospacedDigit())
+            .foregroundStyle(Theme.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
+        LineProfileCanvas(chart: chart, readout: readout, lineColor: lineColor) { fraction in
+            queried = chart.distance(atFraction: fraction)
+        }
+        .frame(height: dynamicTypeSize.isAccessibilitySize ? 220 : 180)
+        .accessibilityElement()
+        .accessibilityLabel(Text(verbatim: chart.summary(in: language)))
+        .accessibilityValue(Text(verbatim: [readout.distanceText, readout.stationText, readout.heightText, readout.gradeText]
+            .joined(separator: ", ")))
+        .accessibilityAdjustableAction { direction in
+            // From stop to stop.
+            let distances = chart.stops.map(\.distance)
+            switch direction {
+            case .increment: queried = distances.first { $0 > queried } ?? chart.profile.length
+            case .decrement: queried = distances.last { $0 < queried } ?? 0
+            @unknown default: break
+            }
+        }
+        .accessibilityIdentifier("line.profile.chart")
+        Slider(
+            value: Binding(
+                get: { Double(queried) / Double(max(1, chart.profile.length)) },
+                set: { queried = chart.distance(atFraction: $0) }
+            ),
+            in: 0...1
+        ) {
+            Text(verbatim: language.text("Distance along the line", "沿線里程"))
+        }
+        .accessibilityIdentifier("line.profile.slider")
+        VStack(alignment: .leading, spacing: 4) {
+            Text(verbatim: readout.distanceText)
+                .font(.headline.monospacedDigit())
+            Text(verbatim: readout.stationText)
+                .font(.subheadline)
+            Text(verbatim: readout.heightText)
+                .font(.subheadline.monospacedDigit())
+            Text(verbatim: readout.gradeText + " · " + readout.structureText)
+                .font(.subheadline.monospacedDigit())
+        }
+        .foregroundStyle(Theme.textPrimary)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        .background(Theme.chip, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("line.profile.readout")
+        legend(lineColor: lineColor, language: language)
+        Text(verbatim: LineProfileChart.hint(in: language))
+            .font(.caption)
+            .foregroundStyle(Theme.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// Four fixed keys: in a row where they fit, else two rows (no
+    /// `ForEach` in the `ViewThatFits`, CRASH101).
+    private func legend(lineColor: Color, language: DisplayLanguage) -> some View {
+        let track = legendKey(language.text("Track", "軌面"), color: lineColor)
+        let ground = legendKey(language.text("Ground", "地面"), color: Theme.chartGreen.opacity(0.5))
+        let bridge = legendKey(language.text("Bridge or viaduct", "橋梁或高架"), color: Theme.chartBlue.opacity(0.3))
+        let tunnel = legendKey(language.text("Tunnel", "隧道"), color: Theme.chartViolet.opacity(0.3))
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) { track; ground; bridge; tunnel }
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 12) { track; ground }
+                HStack(spacing: 12) { bridge; tunnel }
+            }
+            VStack(alignment: .leading, spacing: 4) { track; ground; bridge; tunnel }
+        }
+        .font(.caption)
+        .foregroundStyle(Theme.textSecondary)
+    }
+
+    private func legendKey(_ title: String, color: Color) -> some View {
+        HStack(spacing: 4) {
+            RoundedRectangle(cornerRadius: 2)
+                .fill(color)
+                .frame(width: 14, height: 8)
+                .accessibilityHidden(true)
+            Text(verbatim: title)
+                .fixedSize()
+        }
+    }
+
+    private func load() async {
+        let world = session.world
+        let id = line
+        let budget = Self.sampleBudget
+        let task = Task.detached(priority: .userInitiated) {
+            LineElevationProfile(line: id, in: world, sampleBudget: budget).map { LineProfileChart(profile: $0) }
+        }
+        let chart = await withTaskCancellationHandler {
+            await task.value
+        } onCancel: {
+            task.cancel()
+        }
+        guard !Task.isCancelled else { return }
+        if let chart { queried = min(queried, chart.profile.length) }
+        loaded = Loaded(chart: chart)
+    }
+}
+
+/// Decision 1344: the profile drawn: bridges and tunnels as bands, the
+/// ground filled under its known runs, the track in the line's colour, a
+/// tick at each stop and the point read. A drag anywhere reads that point.
+private struct LineProfileCanvas: View {
+    let chart: LineProfileChart
+    let readout: LineProfileChart.Readout
+    let lineColor: Color
+    let onScrub: (Double) -> Void
+    @State private var plotWidth: CGFloat = 1
+
+    var body: some View {
+        let (chart, readout, lineColor) = (self.chart, self.readout, self.lineColor)
+        let ground = Theme.chartGreen, bridge = Theme.chartBlue, tunnel = Theme.chartViolet
+        let tick = Theme.textSecondary, marker = Theme.accent, ink = Theme.textPrimary
+        let width = max(1, plotWidth)
+        // CRASHSWEEP-3: read width from `onGeometryChange`, whose measuring
+        // closure is sendable, not from a `GeometryReader` (CRASH101).
+        Canvas { @Sendable context, size in
+                let inset: CGFloat = 10
+                let height = max(1, size.height - inset * 2)
+                func point(_ p: LineProfileChart.Point) -> CGPoint {
+                    CGPoint(x: p.x * size.width, y: inset + (1 - p.y) * height)
+                }
+                for band in chart.bands {
+                    let rect = CGRect(x: band.start * size.width, y: 0,
+                                      width: max(1, (band.end - band.start) * size.width), height: size.height)
+                    context.fill(Path(rect), with: .color((band.structure == .tunnel ? tunnel : bridge).opacity(0.18)))
+                }
+                for run in chart.ground where run.count > 1 {
+                    var path = Path()
+                    path.move(to: CGPoint(x: run[0].x * size.width, y: size.height))
+                    for p in run { path.addLine(to: point(p)) }
+                    path.addLine(to: CGPoint(x: run[run.count - 1].x * size.width, y: size.height))
+                    path.closeSubpath()
+                    context.fill(path, with: .color(ground.opacity(0.28)))
+                }
+                for stop in chart.stops {
+                    var path = Path()
+                    let x = stop.x * size.width
+                    path.move(to: CGPoint(x: x, y: size.height - 8))
+                    path.addLine(to: CGPoint(x: x, y: size.height))
+                    context.stroke(path, with: .color(tick), lineWidth: 2)
+                }
+                if chart.track.count > 1 {
+                    var path = Path()
+                    path.move(to: point(chart.track[0]))
+                    for p in chart.track.dropFirst() { path.addLine(to: point(p)) }
+                    context.stroke(path, with: .color(lineColor), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+                }
+                let at = point(LineProfileChart.Point(x: readout.x, y: readout.y))
+                var rule = Path()
+                rule.move(to: CGPoint(x: at.x, y: 0))
+                rule.addLine(to: CGPoint(x: at.x, y: size.height))
+                context.stroke(rule, with: .color(ink.opacity(0.35)), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                let dot = CGRect(x: at.x - 5, y: at.y - 5, width: 10, height: 10)
+                context.fill(Path(ellipseIn: dot), with: .color(marker))
+                context.stroke(Path(ellipseIn: dot), with: .color(ink), lineWidth: 1.5)
+            }
+            .contentShape(Rectangle())
+            .gesture(DragGesture(minimumDistance: 0).onChanged { value in
+                onScrub(value.location.x / width)
+            })
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { plotWidth = $0 }
     }
 }
