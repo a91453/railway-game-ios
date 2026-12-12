@@ -658,6 +658,8 @@ Import from Files	「ファイル」から読み込む
 Imported "{0}".	「{0}」を読み込みました。
 Imported melody "{0}".	メロディ「{0}」を読み込みました。
 Improved cabin announcement pronunciation for station names across Taiwan, Hong Kong, Kyushu and Lapland.	台湾・香港・九州・ラップランドの駅名について、車内放送の読み上げ精度を改善しました。
+In 3D, more than a dozen trains look closer to the real ones, from the EMU3000 and the push-pull Tze-Chiang to JR Kyushu's 787, 883 and 885 and the monorail.	3DでEMU3000やプッシュプル自強号から、JR九州の787系・883系・885系、モノレールまで、十数種類の列車が実車に近づきました。
+In 3D, the wooden stations at Zhuifen, Bao'an and Jiji look like the real buildings, with their forecourts, palm, fences, flower pots and name boards.	3Dで追分・保安・集集の木造駅舎が実物どおりになり、駅前広場、ヤシの木、柵、植木鉢、駅名板もそのまま残っています。
 In Build → Station, pick a 1-track, 2-track or 4-track template card, tap the track, then tap ✓. Each template sets a matching platform layout and suggested car length (4, 6 or 8 cars). On double track, 2-track templates switch between island and side platforms, and both 2-track and 4-track templates let you toggle the start and end crossovers on or off before building.	「建設 → 駅」で1線・2線・4線のテンプレートカードを選び、線路をタップして ✓ を押します。各テンプレートは対応するホーム配置と推奨両数（4両・6両・8両）を自動で設定します。複線では2線テンプレートで島式・相対式を切り替えられ、2線・4線とも建設前に始点側・終点側の渡り線を個別にオン／オフできます。
 In Kumamoto, Nagasaki and Kagoshima, street-tram rails now sit flush with the road, with trams, stops and wires following the surface; owned lines update automatically.	熊本・長崎・鹿児島の市電レールが路面と同じ高さに埋め込まれ、電車・電停・架線も路面に沿うようになりました。購入済み路線も自動反映されます。
 In Lines, each leg of a line has a route menu; the map button beside it outlines the path on the map, with arrows the way the trains go and the numbers of the tracks.	「路線」では各区間に経路メニューがあります。横の地図ボタンで経路が地図上に表示され、列車の進行方向の矢印と線路番号が示されます。

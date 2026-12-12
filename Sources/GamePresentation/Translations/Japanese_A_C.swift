@@ -55,6 +55,7 @@ A freight yard takes the cargo the industrial land within {0} m makes, and holds
 A friend who opens it can start a game from your network or just look round it.	受け取った友人は、あなたの路線網からゲームを始めたり、眺めたりできます。
 A friend's network you are only looking at is not saved. Open the file again and start a new game from it to keep it.	見ているだけの友達の路線網は保存されません。残すには、ファイルをもう一度開き、そこからニューゲームを始めてください。
 A game keeps its rules to the end.	ルールは最後まで変更できません。
+A game whose map is missing, damaged or older than the save is neither opened nor saved over; update the map and your saves are all still there.	マップが無い・壊れている・セーブより古い場合、そのゲームは開かず上書きもしません。マップを更新すればセーブはすべて残っています。
 A guideway and other track can't cross on the level. Make this stretch elevated or a tunnel to pass over or under it.	軌道桁と他の線路は平面交差できません。この区間を高架かトンネルにして、上か下を越えてください。
 A hotel near the sight brings more visitors.	名所の近くにホテルがあると、観光客が増えます。
 A leg's route choices on a line's page open in a list of their own, which no longer jumps back to the top or shows rows twice while the game runs.	路線ページの各区間の経路設定が専用のリストで開くようになり、ゲームの進行中に先頭へ戻ったり、同じ行が重複したりしなくなりました。
@@ -562,6 +563,7 @@ Buy {0}…	{0}を買収…
 Buying it first takes up {0} that lines removed before left.	購入時、以前削除した路線が残した{0}を先に撤去します。
 Buying it first takes up {0} the line left when it was removed.	購入時、この路線の削除時に残った{0}を先に撤去します。
 Buying long real lines such as the Kyushu and Sanyo Shinkansen is now much faster.	九州新幹線や山陽新幹線など、実在路線の買収が大幅に速くなりました。
+Buying the Sanyo and Tokaido Shinkansen together now counts their through trains too, as many as you get.	山陽新幹線と東海道新幹線をまとめて買収するとき、直通列車も含めて実際に受け取る本数で表示されます。
 Buying this route also opens the {0} map: you can start a new game there.	この航空路線を買うと{0}の地図も開き、そこで新しいゲームを始められます。
 By county	県市別
 By date	日付順
