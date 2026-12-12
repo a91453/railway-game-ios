@@ -163,6 +163,20 @@ struct FieldEdgeDeduplicator: Sendable {
         edges = pieces.sorted { ($0.owner, $0) < ($1.owner, $1) }
     }
 
+    private init(cameraGeneration: Int, edges: [Edge]) {
+        self.cameraGeneration = cameraGeneration
+        self.edges = edges
+    }
+
+    /// Decision 1356: the edges owned by `chunks`, in the same order: one
+    /// block's share of a plan prepared once for a wider area, as the
+    /// initializer's `chunks` gives without sweeping the rings again. A
+    /// resumed pass passes the same chunks, so its indices mean the same
+    /// edges.
+    func restricted(to chunks: Set<Chunk>) -> FieldEdgeDeduplicator {
+        FieldEdgeDeduplicator(cameraGeneration: cameraGeneration, edges: edges.filter { chunks.contains($0.owner) })
+    }
+
     enum StopReason: Equatable, Sendable {
         case completed, memoryBudget, timeBudget, staleCameraGeneration
     }
@@ -193,10 +207,14 @@ struct FieldEdgeDeduplicator: Sendable {
     /// or zero for ground alone. The caller supplies the deadline check and
     /// camera generation so this value has no clock or shared mutable state.
     /// Check the generation again before publishing a background result.
+    /// Decision 1356: `belowRail` is how far under a track line's height
+    /// the ground it is laid on lies; a scene keeps its lines at the
+    /// rails' top (``Map3DFieldEdges/belowRail``).
     func build(
         from start: Int = 0, memoryBudgetBytes: Int,
         currentCameraGeneration: () -> Int, timeExpired: () -> Bool,
         clearance: Map3DTrackClearance.Grid? = nil,
+        belowRail: Float = Map3DTrackClearance.belowRail,
         ground: (Float, Float) -> Float = { _, _ in 0 }
     ) -> Result {
         var index = max(0, start), attempts = 0, bytes = 0
@@ -212,7 +230,7 @@ struct FieldEdgeDeduplicator: Sendable {
                 if index == first { attempts += 1 }
                 guard bytes + Self.bytesPerEdge <= memoryBudgetBytes else { reason = .memoryBudget; break }
                 let edge = edges[index]
-                if edge.append(to: &mesh, clearance: clearance, ground: ground) { bytes += Self.bytesPerEdge }
+                if edge.append(to: &mesh, clearance: clearance, belowRail: belowRail, ground: ground) { bytes += Self.bytesPerEdge }
                 index += 1
             } while index < edges.count && edges[index].owner == chunk
             if index > first {
@@ -232,7 +250,8 @@ struct FieldEdgeDeduplicator: Sendable {
 private extension FieldEdgeDeduplicator.Edge {
     /// A narrow ribbon between the farmland and grass layers. Check the
     /// whole footprint so a track through the middle cannot escape detection.
-    func append(to mesh: inout Map3DMesh, clearance: Map3DTrackClearance.Grid?, ground: (Float, Float) -> Float) -> Bool {
+    func append(to mesh: inout Map3DMesh, clearance: Map3DTrackClearance.Grid?, belowRail: Float,
+                ground: (Float, Float) -> Float) -> Bool {
         let start = Map3DPoint(Float(a.metres.x), 0, Float(a.metres.z))
         let end = Map3DPoint(Float(b.metres.x), 0, Float(b.metres.z))
         guard let along = (end - start).normalized else { return false }
@@ -245,7 +264,8 @@ private extension FieldEdgeDeduplicator.Edge {
         let r = raised(end + across), s = raised(end - across)
         guard p.y.isFinite, q.y.isFinite, r.y.isFinite, s.y.isFinite else { return false }
         if let clearance, clearance.intrudesPolygon([p, q, r, s], yMin: min(p.y, q.y, r.y, s.y),
-                                                   yMax: max(p.y, q.y, r.y, s.y), radius: Map3DTrackClearance.buildingRadius) {
+                                                   yMax: max(p.y, q.y, r.y, s.y), radius: Map3DTrackClearance.buildingRadius,
+                                                   belowRail: belowRail) {
             return false
         }
         let before = mesh.indices.count
