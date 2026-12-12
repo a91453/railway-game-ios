@@ -400,10 +400,7 @@ final class RealWorldMapUITests: XCTestCase {
     /// only). Full lane only (not in the pull request gate).
     func testTheRealWorldMapIsReachedWithTheLargestText() {
         continueAfterFailure = false
-        // Some 45 drags through the place list at this size: 284 s on a
-        // hosted runner, past the default 8 minutes on the Mac (this
-        // branch's run 46049155329) and after a 4-minute stall of the
-        // Simulator (run 46044890788). The most xcodebuild allows.
+        // Allow for slow accessibility queries on the hosted Simulator.
         executionTimeAllowance = 600
         XCUIDevice.shared.orientation = .landscapeLeft
         let app = XCUIApplication()
@@ -413,7 +410,7 @@ final class RealWorldMapUITests: XCTestCase {
         ]
         app.launch()
         defer { app.terminate() }
-        startARealWorldGameFromTaipei(in: app)
+        startARealWorldGameFromTaipei(in: app, placeDrags: 40)
         XCTAssertTrue(app.descendants(matching: .any)["map"].firstMatch.appears(within: 15), "The game starts")
     }
 
@@ -768,7 +765,7 @@ final class RealWorldMapUITests: XCTestCase {
     /// Start screen, New Game, Real-World Map (decision 316), Taipei, Build
     /// Here: each scrolled to first, as the largest text needs, and the
     /// new game's page tapped once it has slid up.
-    private func startARealWorldGameFromTaipei(in app: XCUIApplication) {
+    private func startARealWorldGameFromTaipei(in app: XCUIApplication, placeDrags: Int = 90) {
         // The place list (the sheet's only collection view) makes its rows
         // as they come near: with this text Taipei's is not made at first.
         for (identifier, holder) in [
@@ -790,13 +787,18 @@ final class RealWorldMapUITests: XCTestCase {
                 button.tap()
                 continue
             }
-            // With the largest text the whole maps' long summaries come
-            // before Taiwan's places: Taipei's row took 38 of the 40 drags
-            // in main d5572844's full lane (run 45924059254) and was not
-            // reached in 550e1377's (run 46018530736), once Fukuoka's map
-            // named its new lines (#2824).
+            // Measure the drag band only once the picker has replaced New
+            // Game and stopped moving. At accessibility sizes the overseas
+            // summaries start folded, so even 40 drags should be ample
+            // (90 fell short in run 48993306277).
+            if let holder {
+                let firstMap = app.descendants(matching: .any)["realWorld.wholeTaiwan"].firstMatch
+                XCTAssertTrue(firstMap.appears(within: 15), "Missing the first map in the picker")
+                XCTAssertTrue(holder.appears(within: 10))
+                holder.waitUntilStill()
+            }
             XCTAssertTrue(
-                app.scrollUntilShown(button, in: holder, drags: holder == nil ? 40 : 90),
+                app.scrollUntilShown(button, in: holder, drags: holder == nil ? 40 : placeDrags),
                 "\(identifier) cannot be scrolled to: \(button.exists ? "\(button.frame)" : "missing"), app \(app.frame)"
             )
             app.tapMiddle(of: button)
