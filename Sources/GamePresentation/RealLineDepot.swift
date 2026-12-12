@@ -902,20 +902,24 @@ extension RealLineDepotLayout {
     /// plan given as `second`), its foot on that track's side of the line.
     static func lay(
         _ site: RealLineDepotSite, points: [WorldVector], along path: WorldPath, at j: Double, second: RealWorldDemo.TrackPlan,
-        onFirst: Bool = false, marks: [(main: Int, second: Int)], first: Int, length: Int64, ground: (WorldVector) -> Double,
+        onFirst: Bool = false, quad: QuadLead? = nil, marks: [(main: Int, second: Int)], first: Int, length: Int64, ground: (WorldVector) -> Double,
         water: (WorldVector) -> Bool = { _ in false }, in language: DisplayLanguage
     ) -> (pieces: [RealLineAcquisition.Piece], depot: RealLineAcquisition.Depot)? {
         guard marks.count == 6, points.count == 3, site.sidings > 0 else { return nil }
+        // Decision 1307: on a four-track line, off the outermost track of
+        // the depot's lane on the yard's side (`second` its plan, beside
+        // the first at each of its nodes).
         func node(_ mark: (main: Int, second: Int)) -> (point: WorldVector, direction: WorldVector, height: Int64) {
-            let index = onFirst ? mark.main : mark.second
+            let index = onFirst || quad != nil ? mark.main : mark.second
             return (WorldVector(second.nodes[index].point), second.nodes[index].direction.unit, second.heights[index])
         }
         func at(_ mark: (main: Int, second: Int)) -> RealLineAcquisition.NodeAt {
-            RealLineAcquisition.NodeAt(piece: onFirst ? 0 : 1, node: onFirst ? mark.main : mark.second)
+            if let quad { return RealLineAcquisition.NodeAt(piece: quad.piece, node: mark.main) }
+            return RealLineAcquisition.NodeAt(piece: onFirst ? 0 : 1, node: onFirst ? mark.main : mark.second)
         }
         let up = node(marks[2]), down = node(marks[3])
         let middle = j + armReach
-        let foot = path.point(at: middle) + path.tangent(at: middle).normal * (onFirst ? armReach : -HighSpeedDemo.trackOffset - armReach)
+        let foot = path.point(at: middle) + path.tangent(at: middle).normal * Self.footOffset(onFirst: onFirst, quad: quad)
         let lead = (points[1] - foot).unit
         // The foot's height within the grade of both turnouts, as near
         // the ground as that lets it (the chord, shorter than the track,
@@ -950,6 +954,36 @@ extension RealLineDepotLayout {
             first: first + pieces.count, length: length, ground: ground, water: water, in: language
         ) else { return nil }
         return (pieces + laid.pieces, laid.depot)
+    }
+
+    /// Decision 1307: the track of a four-track line a depot's wye
+    /// leaves: its piece and how far it stands from the line's way.
+    struct QuadLead: Hashable, Sendable {
+        let piece: Int
+        let offset: Double
+    }
+
+    /// Decision 1307: the track of the four-track line `spec` a depot's
+    /// wye leaves, on the yard's side (`onFirst`, the right, as the
+    /// first track is; else the left): its lane's
+    /// (``QuadTrackSpec/depotLane``) track there, which must be the
+    /// outermost between the stations, a lead crossing no other track.
+    /// Its piece is `pieces`' for that lane and way; `nil` where the lane
+    /// is not outermost on that side or has no piece.
+    static func quadLead(of spec: QuadTrackSpec, onFirst: Bool, pieces: [QuadTrackLaying.Track: Int]) -> QuadLead? {
+        let tracks = spec.plain.tracks
+        guard let outer = onFirst ? tracks.max(by: { $0.offset < $1.offset }) : tracks.min(by: { $0.offset < $1.offset }),
+              outer.lane == spec.depotLane, let piece = pieces[QuadTrackLaying.Track(lane: outer.lane, up: outer.up)] else { return nil }
+        return QuadLead(piece: piece, offset: outer.offset)
+    }
+
+    /// How far a depot's wye's foot stands from the line's way: the
+    /// arms' reach past the first track (`onFirst`) or the second; on a
+    /// four-track line (decision 1307), past the track it leaves
+    /// (``quadLead(of:onFirst:pieces:)``), outward.
+    static func footOffset(onFirst: Bool, quad: QuadLead? = nil) -> Double {
+        if let quad { return quad.offset + (quad.offset >= 0 ? armReach : -armReach) }
+        return onFirst ? armReach : -HighSpeedDemo.trackOffset - armReach
     }
 
     /// Where along a yard of `site` its platforms `length` long start and

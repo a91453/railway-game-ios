@@ -77,7 +77,7 @@ public enum PlatformListEdit {
     }
 
     private static func with(_ preference: LineRoutePreference, alternates: [TrackPlatform]) -> LineRoutePreference {
-        LineRoutePreference(from: preference.from, to: preference.to, tracks: preference.tracks, platform: preference.platform, alternates: alternates)
+        LineRoutePreference(from: preference.from, to: preference.to, tracks: preference.tracks, platform: preference.platform, alternates: alternates, lane: preference.lane)
     }
 }
 
@@ -89,7 +89,9 @@ extension GameWorld {
         guard let line = line(id: id) else { return nil }
         if let pattern, !line.patterns.indices.contains(pattern) { return nil }
         let routes = pattern.map { line.patterns[$0].routePreferences } ?? line.routePreferences
-        guard let preference = routes.first(where: { $0.from == from && $0.to == to }) else { return nil }
+        // Decision 1304: the leg's preference of no lane is the one the
+        // player sees and edits.
+        guard let preference = routes.first(where: { $0.from == from && $0.to == to && $0.lane == nil }) else { return nil }
         let station = preference.platform.station
         let list = preference.platformList ?? [preference.platform]
         let trainIDs = pattern.map { line.patterns[$0].trains } ?? line.trains
@@ -165,7 +167,7 @@ extension GameSession {
         guard let line = requireSelectedLine() else { return }
         if let pattern, !line.patterns.indices.contains(pattern) { return }
         var routes = pattern.map { line.patterns[$0].routePreferences } ?? line.routePreferences
-        guard let index = routes.firstIndex(where: { $0.from == from && $0.to == to }), let edited = edit(routes[index]) else { return }
+        guard let index = routes.firstIndex(where: { $0.from == from && $0.to == to && $0.lane == nil }), let edited = edit(routes[index]) else { return }
         routes[index] = edited
         let station = world.station(id: edited.platform.station)?.name ?? ""
         let chosen = routes

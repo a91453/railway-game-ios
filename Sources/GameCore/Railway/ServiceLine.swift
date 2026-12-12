@@ -560,11 +560,18 @@ public struct ServiceLine: Identifiable, Hashable, Sendable {
         for pattern in dropped.reversed() {
             line.patterns.remove(at: pattern)
         }
+        // Decision 133: runs name stops by index; a line that loses one
+        // loses its runs. Decision 1304: before its preferences are looked
+        // at, so one for a leg only a run drove (decision 1066) goes too.
+        line.runs = []
+        line.runDays = []
+        line.runHours = nil
         for service in 0..<line.serviceCount {
             let order = line.routeOrder(service: service)
-            var legs: Set<[Int]> = []
+            // Decision 1304: one for a leg and lane.
+            var legs: Set<LineRoutePreference.Leg> = []
             let routes = line.routes(ofService: service).filter {
-                line.isValidRoute($0, order: order) && legs.insert([$0.from, $0.to]).inserted
+                line.isValidRoute($0, order: order) && legs.insert($0.leg).inserted
             }
             if service == 0 {
                 line.routePreferences = routes
@@ -572,11 +579,6 @@ public struct ServiceLine: Identifiable, Hashable, Sendable {
                 line.patterns[service - 1].routePreferences = routes
             }
         }
-        // Decision 133: runs name stops by index; a line that loses one
-        // loses its runs.
-        line.runs = []
-        line.runDays = []
-        line.runHours = nil
         return (line, dropped)
     }
 
@@ -1469,11 +1471,13 @@ extension LinePattern: Codable {
                 forKey: .calls, in: container, debugDescription: "A pattern calls at two stops or more, in strictly increasing order."
             )
         }
+        // Decision 1304: a pattern's preference has no lane (only runs
+        // have lanes, and a line with patterns has no runs).
         let routeKeys = routePreferences.map { [$0.from, $0.to] }
         guard Set(routeKeys).count == routeKeys.count, routePreferences.allSatisfy({ route in
-            zip(calls, calls.dropFirst()).contains { ($0 == route.from && $1 == route.to) || ($1 == route.from && $0 == route.to) }
+            route.lane == nil && zip(calls, calls.dropFirst()).contains { ($0 == route.from && $1 == route.to) || ($1 == route.from && $0 == route.to) }
         }) else {
-            throw DecodingError.dataCorruptedError(forKey: .routePreferences, in: container, debugDescription: "Pattern preferences must name distinct directed adjacent calls.")
+            throw DecodingError.dataCorruptedError(forKey: .routePreferences, in: container, debugDescription: "Pattern preferences must name distinct directed adjacent calls, with no lane.")
         }
         guard zip(trains, trains.dropFirst()).allSatisfy({ $0 < $1 }) else {
             throw DecodingError.dataCorruptedError(

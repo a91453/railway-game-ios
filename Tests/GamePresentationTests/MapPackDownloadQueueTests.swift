@@ -81,6 +81,26 @@ final class MapPackDownloadQueueTests: XCTestCase {
         XCTAssertNotNil(watch.stall(now: 1061))
     }
 
+    func testCompletedUnitsKeepACoarseFractionAliveUntilTheyStop() {
+        var watch = MapPackStallWatch(startedAt: 0)
+        watch.noteProgress(0, completedUnitCount: 1, at: 50)
+        XCTAssertNil(watch.stall(now: 100))
+        watch.noteProgress(0.01, completedUnitCount: 100, at: 100)
+        watch.noteProgress(0.01, completedUnitCount: 101, at: 150)
+        XCTAssertNil(watch.stall(now: 200))
+        watch.noteProgress(0.01, completedUnitCount: 101, at: 201)
+        watch.noteProgress(0.01, completedUnitCount: 90, at: 202)
+        watch.noteProgress(0.01, completedUnitCount: 101, at: 203)
+        XCTAssertEqual(watch.stall(now: 210), MapPackStall(seconds: 60, percent: 1))
+    }
+
+    func testRepeatedZeroProgressCannotHideAStall() {
+        var watch = MapPackStallWatch(startedAt: 0)
+        watch.noteProgress(0, completedUnitCount: 0, at: 30)
+        watch.noteProgress(0, completedUnitCount: 0, at: 59)
+        XCTAssertEqual(watch.stall(now: 60), MapPackStall(seconds: 60, percent: 0))
+    }
+
     /// A download that moves, or that the system says something new of,
     /// or that has come past its start, does not stall.
     func testADownloadThatMovesOrIsPastItsStartDoesNotStall() {

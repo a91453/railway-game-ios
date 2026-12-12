@@ -41,6 +41,16 @@ public struct LineRunHours: Hashable, Sendable, Codable {
     }
 }
 
+/// Decision 1304: which of a line's lanes a run takes where the line has
+/// more than one track each way (a four-track line): the stopping trains'
+/// or the fast trains'. It says what kind of train the run is, not where
+/// the track lies: a leg's ``LineRoutePreference`` of the same lane names
+/// the way, so the fast pair can be the outer or the inner one, leg by
+/// leg.
+public enum RunLane: String, Codable, Sendable, Hashable {
+    case local, express
+}
+
 /// One call of a run: when the train arrives and leaves, in seconds of
 /// the run's service day (0 its midnight; a call after the next midnight
 /// is past 86,400).
@@ -86,6 +96,12 @@ public struct LineRun: Hashable, Sendable {
     /// passes them; empty for a run that calls at every stop, as every run
     /// did before.
     public let passes: [Int]
+    /// Decision 1304: the lane it takes (see ``RunLane``): on each leg the
+    /// line's preference of this lane, or else the leg's preference of no
+    /// lane. `nil`, as every run was before, takes only preferences of no
+    /// lane. Runs of one line that call at the same stops have the same
+    /// lane, and a ring's run has none (``ServiceLine/canHave(_:)``).
+    public let lane: RunLane?
 
     /// Every day of the week.
     public static let everyDay = 0b111_1111
@@ -98,13 +114,14 @@ public struct LineRun: Hashable, Sendable {
     /// A run's times end before the second midnight after its day began.
     public static let latestSecond: Int64 = 2 * GameTime.secondsPerDay
 
-    public init(from: Int, to: Int, times: [LineRunTime], days: Int = everyDay, way: RingDirection? = nil, passes: [Int] = []) {
+    public init(from: Int, to: Int, times: [LineRunTime], days: Int = everyDay, way: RingDirection? = nil, passes: [Int] = [], lane: RunLane? = nil) {
         self.from = from
         self.to = to
         self.times = times
         self.days = days
         self.way = way
         self.passes = passes
+        self.lane = lane
     }
 
     /// The stops it calls at, as indices into the line's stops, in order,
@@ -189,11 +206,13 @@ public struct LineRun: Hashable, Sendable {
     /// is timed at fits in a clock: its last call, after the latest
     /// dispatch and a terminal's dwell. Near the end of time a day does
     /// not, and is passed over.
+    ///
+    /// Decision 1306: its last call is found without listing every call's
+    /// last second (``lastSecond``); every run of a line was asked this
+    /// for each day looked at, each time anything asked which runs were
+    /// due.
     func fits(onDay day: Int64) -> Bool {
-        let (base, over) = day.multipliedReportingOverflow(by: GameTime.secondsPerDay)
-        guard !over, let last = times.map({ max($0.arrival, $0.departure) }).max() else { return false }
-        let margin = last + LineRun.latestDispatch + ServiceDwell.terminalMinimum + 1
-        return !base.addingReportingOverflow(margin).overflow
+        Self.fits(lastSecond: lastSecond, onDay: day)
     }
 }
 
@@ -214,14 +233,44 @@ extension ServiceLine {
     /// ``LineRun/isValid(stopCount:ring:)``), on a line that has no
     /// patterns and calls at no station twice. Since decision 535 a ring
     /// can have runs too, each going one way round.
+    ///
+    /// Decision 1304: with lanes (``LineRun/lane``), the line is not a
+    /// ring (which way a train faces round a ring does not read lanes), and
+    /// runs that call at the same stops in the same order have the same
+    /// lane: a train on its way keeps its calls, not its run, so its lane
+    /// is read back from them (``lane(calling:)``).
     func canHave(_ runs: [LineRun]) -> Bool {
         guard !runs.isEmpty else { return true }
-        return patterns.isEmpty && Set(stops).count == stops.count && runs.allSatisfy { $0.isValid(stopCount: stops.count, ring: isRing) }
+        guard patterns.isEmpty, Set(stops).count == stops.count, runs.allSatisfy({ $0.isValid(stopCount: stops.count, ring: isRing) }) else { return false }
+        guard runs.contains(where: { $0.lane != nil }) else { return true }
+        guard !isRing else { return false }
+        var lanes: [[Int]: RunLane?] = [:]
+        for run in runs {
+            let calls = calls(of: run)
+            if let lane = lanes[calls] {
+                guard lane == run.lane else { return false }
+            } else {
+                lanes[calls] = .some(run.lane)
+            }
+        }
+        return true
     }
 
     /// The stops `run` calls at, in order (see ``LineRun/calls(stopCount:)``).
     func calls(of run: LineRun) -> [Int] {
         run.calls(stopCount: stops.count)
+    }
+
+    /// Decision 1304: the lane of the line's runs that call at the stops
+    /// of `order` (indices into the line's stops), in that order: one lane,
+    /// as ``canHave(_:)`` has it. `nil` when no run calls so, or theirs
+    /// has no lane. A run is compared by its ends and how many calls it
+    /// has before its calls are listed.
+    func lane(calling order: [Int]) -> RunLane? {
+        guard let first = order.first, let last = order.last else { return nil }
+        return runs.first { run in
+            run.from == first && run.to == last && run.times.count == order.count && calls(of: run) == order
+        }?.lane
     }
 
     /// Whether riders can go from stop `from` to stop `to` (indices into
@@ -438,17 +487,17 @@ extension GameWorld {
     }
 
     /// ``runTrip(of:_:for:)`` kept in `memo` (decision 878, TICK-REAL) by
-    /// the line, the stops the run calls at, its way round a ring and
-    /// where the train stands: it reads nothing else of the run or the
-    /// train, and of the world only the network, the line's stops, routes
-    /// and performance, and whether traffic control is on, none of which
-    /// changes within one memo. A due run's trip was driven again, every
+    /// the line, the stops the run calls at, its way round a ring, its lane
+    /// (decision 1304) and where the train stands: it reads nothing else of
+    /// the run or the train, and of the world only the network, the line's
+    /// stops, routes and performance, and whether traffic control is on,
+    /// none of which changes within one memo. A due run's trip was driven again, every
     /// leg's path searched for, for every train waiting at its first stop
     /// each time the dispatcher or a depot looked: on Hong Kong with every
     /// line bought, some 4 % of a day's ticks.
     func runTrip(of line: ServiceLine, _ run: LineRun, for train: Train, memo: inout DirectionMemo) -> RunTrip? {
         guard let placement = train.placement else { return nil }
-        let query = DirectionMemo.RunTripQuery(line: line.id, calls: line.calls(of: run), from: run.from, way: run.way, placement: placement)
+        let query = DirectionMemo.RunTripQuery(line: line.id, calls: line.calls(of: run), from: run.from, way: run.way, lane: run.lane, placement: placement)
         if let known = memo.runTrips[query] {
             if let audit = Self.answerAudit {
                 audit.checked += 1
@@ -465,11 +514,11 @@ extension GameWorld {
     private func runTrip(of line: ServiceLine, _ run: LineRun, for train: Train, paths: inout PathMemo) -> RunTrip? {
         guard let placement = train.placement else { return nil }
         let calls = line.calls(of: run)
-        let ahead = driveRun(line, calling: calls, from: placement, paths: &paths)
+        let ahead = driveRun(line, calling: calls, lane: run.lane, from: placement, paths: &paths)
         if let way = run.way, let ahead, facesRingWay(placement, way, on: line, at: run.from, paths: &paths) {
             return RunTrip(turnsFirst: false, legs: ahead.legs, turnbacks: ahead.turnbacks)
         }
-        let turned = driveRun(line, calling: calls, from: turnedRound(placement), paths: &paths)
+        let turned = driveRun(line, calling: calls, lane: run.lane, from: turnedRound(placement), paths: &paths)
         if run.way != nil {
             if let turned { return RunTrip(turnsFirst: true, legs: turned.legs, turnbacks: turned.turnbacks) }
             return ahead.map { RunTrip(turnsFirst: false, legs: $0.legs, turnbacks: $0.turnbacks) }
@@ -492,7 +541,7 @@ extension GameWorld {
     }
 
     /// ``facesRingWay(_:_:on:at:)``, with the paths kept in `paths`.
-    private func facesRingWay(_ placement: TrainPlacement, _ way: RingDirection, on line: ServiceLine, at stop: Int, paths: inout PathMemo) -> Bool {
+    func facesRingWay(_ placement: TrainPlacement, _ way: RingDirection, on line: ServiceLine, at stop: Int, paths: inout PathMemo) -> Bool {
         let count = line.stops.count
         guard line.isRing, count >= 3 else { return false }
         let routes = line.routes(ofService: 0)
@@ -505,17 +554,18 @@ extension GameWorld {
 
     /// The legs of `line` calling at `calls` one way, driven from `start`,
     /// and where the train turns round between them, or `nil` if a leg has
-    /// no route or no running curve.
-    private func driveRun(_ line: ServiceLine, calling calls: [Int], from start: TrainPlacement, paths: inout PathMemo) -> (legs: [LineLeg], turnbacks: [Int])? {
+    /// no route or no running curve. Each leg along the line's preference
+    /// for a run of `lane` (decision 1304).
+    private func driveRun(_ line: ServiceLine, calling calls: [Int], lane: RunLane?, from start: TrainPlacement, paths: inout PathMemo) -> (legs: [LineLeg], turnbacks: [Int])? {
         let routes = line.routes(ofService: 0)
         var placement = start
         var legs: [LineLeg] = []
         var turnbacks: [Int] = []
         for (from, to) in zip(calls, calls.dropFirst()) {
-            var chosen = linePath(line, from: from, to: to, start: placement.position, length: placement.length, routes: routes, memo: &paths)
+            var chosen = linePath(line, from: from, to: to, start: placement.position, length: placement.length, routes: routes, lane: lane, memo: &paths)
             if chosen == nil, isTrafficControlEnabled, !legs.isEmpty {
                 let reverse = turnedRound(placement)
-                if let path = linePath(line, from: from, to: to, start: reverse.position, length: reverse.length, routes: routes, memo: &paths) {
+                if let path = linePath(line, from: from, to: to, start: reverse.position, length: reverse.length, routes: routes, lane: lane, memo: &paths) {
                     placement = reverse
                     chosen = path
                     turnbacks.append(legs.count)
@@ -634,7 +684,7 @@ extension GameWorld {
     /// ``dueRun(of:on:)``, with the run's trip kept in `memo`.
     func dueRun(of train: Train, on line: ServiceLine, memo: inout DirectionMemo) -> (run: Int, day: Int64, timetable: [ScheduledStop])? {
         guard train.execution == nil, train.placement != nil, train.movement.rate > 0 else { return nil }
-        for (index, day) in line.dueRuns(at: clock.now) {
+        for (index, day) in dueRuns(of: line, memo: &memo) {
             let run = line.runs[index]
             guard isStopped(train, at: line.stops[run.from]), let trip = runTrip(of: line, run, for: train, memo: &memo) else { continue }
             return (index, day, trip.timetable(run, calling: line.stops, day: day, sentOutAt: clock.now))
@@ -655,7 +705,7 @@ extension GameWorld {
     /// ``dueRunHasStarted(of:on:)``, with the run's trip kept in `memo`.
     func dueRunHasStarted(of train: Train, on line: ServiceLine, memo: inout DirectionMemo) -> Bool {
         guard train.execution == nil, train.placement != nil, train.movement.rate > 0 else { return false }
-        for (index, day) in line.dueRuns(at: clock.now) {
+        for (index, day) in dueRuns(of: line, memo: &memo) {
             let run = line.runs[index]
             guard isStopped(train, at: line.stops[run.from]), runTrip(of: line, run, for: train, memo: &memo) != nil else { continue }
             return run.start(onDay: day) <= clock.now.seconds
@@ -676,7 +726,7 @@ extension GameWorld {
     /// paths kept in `memo`.
     func dueRunPreferredDeparture(of train: Train, on line: ServiceLine, memo: inout DirectionMemo) -> Train? {
         guard train.execution == nil, train.placement != nil, train.movement.rate > 0 else { return nil }
-        for (index, day) in line.dueRuns(at: clock.now) {
+        for (index, day) in dueRuns(of: line, memo: &memo) {
             let run = line.runs[index]
             guard isStopped(train, at: line.stops[run.from]), let trip = runTrip(of: line, run, for: train, memo: &memo) else { continue }
             guard case .setsOff(let preferred, _)? = preferredLeaving(dispatched(train, on: trip.timetable(run, calling: line.stops, day: day, sentOutAt: clock.now)),
@@ -699,9 +749,16 @@ extension GameWorld {
     /// starting then was skipped over, and the deadlock it brought found a
     /// minute later than a step every minute found it.
     func heldRunStart(of line: ServiceLine) -> GameTime? {
+        var memo = DirectionMemo()
+        return heldRunStart(of: line, memo: &memo)
+    }
+
+    /// ``heldRunStart(of:)``, with the line's due runs kept in `memo`
+    /// (decision 1306, see ``dueRuns(of:memo:)``).
+    func heldRunStart(of line: ServiceLine, memo: inout DirectionMemo) -> GameTime? {
         guard isTrafficControlEnabled else { return nil }
         var soonest: Int64?
-        for (index, day) in line.dueRuns(at: clock.now) {
+        for (index, day) in dueRuns(of: line, memo: &memo) {
             let run = line.runs[index]
             let start = run.start(onDay: day)
             guard start >= clock.now.seconds, start < soonest ?? .max else { continue }
@@ -722,6 +779,20 @@ extension GameWorld {
         line.dueRuns(at: clock.now).contains { readyRunTrain(of: line, line.runs[$0.run], day: $0.day) != nil }
     }
 
+    /// ``hasReadyRun(_:)`` with what it works out kept in `memo` (decision
+    /// 1306): asked without one, every due run asked its trains of a memo
+    /// of its own, and the track every train of the world holds was
+    /// worked out again for each.
+    ///
+    /// - Precondition: `memo`'s holders are of this second (see
+    ///   ``readyRunTrain(of:_:day:memo:)``).
+    func hasReadyRun(_ line: ServiceLine, memo: inout DirectionMemo) -> Bool {
+        for (run, day) in dueRuns(of: line, memo: &memo) where readyRunTrain(of: line, line.runs[run], day: day, memo: &memo) != nil {
+            return true
+        }
+        return false
+    }
+
     /// Whether some run of `line` is due now that one of its trains stands
     /// at the start of and could drive, but only its route keeps from
     /// leaving (Stage V2).
@@ -731,19 +802,37 @@ extension GameWorld {
             return dueRunDeparture(of: train, on: line) != nil
         } && !hasReadyRun(line)
     }
+
+    /// ``hasRunWaitingForRoute(_:)`` with what it works out kept in `memo`
+    /// (decision 1306): asked without one, each of the line's trains was
+    /// asked of a memo of its own.
+    ///
+    /// - Precondition: `memo`'s holders are of this second (see
+    ///   ``readyRunTrain(of:_:day:memo:)``).
+    func hasRunWaitingForRoute(_ line: ServiceLine, memo: inout DirectionMemo) -> Bool {
+        var waits = false
+        for id in line.trains {
+            guard let train = train(id: id), dueRunDeparture(of: train, on: line, memo: &memo) != nil else { continue }
+            waits = true
+            break
+        }
+        return waits && !hasReadyRun(line, memo: &memo)
+    }
 }
 
 // MARK: - Codable
 
 extension LineRun: Codable {
     private enum CodingKeys: String, CodingKey {
-        case from, to, times, days, way, passes
+        case from, to, times, days, way, passes, lane
     }
 
     /// Decodes `{"from", "to", "times": [[arrival, departure], …], "days",
-    /// "way", "passes"}`, `"days"` left out for every day, `"way"`
+    /// "way", "passes", "lane"}`, `"days"` left out for every day, `"way"`
     /// (decision 535, `"inner"` or `"outer"`) for a run of a ring only,
-    /// `"passes"` (decision 605) left out for a run calling at every stop.
+    /// `"passes"` (decision 605) left out for a run calling at every stop,
+    /// `"lane"` (decision 1304, `"local"` or `"express"`) for a run of a
+    /// lane only.
     /// Whether the run fits its line is the line's to check.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -756,7 +845,8 @@ extension LineRun: Codable {
             times: pairs.map { LineRunTime(arrival: $0[0], departure: $0[1]) },
             days: container.contains(.days) ? try container.decode(Int.self, forKey: .days) : Self.everyDay,
             way: try container.decodeIfPresent(RingDirection.self, forKey: .way),
-            passes: try container.decodeIfPresent([Int].self, forKey: .passes) ?? []
+            passes: try container.decodeIfPresent([Int].self, forKey: .passes) ?? [],
+            lane: try container.decodeIfPresent(RunLane.self, forKey: .lane)
         )
         if container.contains(.passes), passes.isEmpty {
             throw DecodingError.dataCorruptedError(forKey: .passes, in: container, debugDescription: "A run that calls at every stop leaves out \"passes\".")
@@ -775,5 +865,6 @@ extension LineRun: Codable {
         if !passes.isEmpty {
             try container.encode(passes, forKey: .passes)
         }
+        try container.encodeIfPresent(lane, forKey: .lane)
     }
 }

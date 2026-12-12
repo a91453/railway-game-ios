@@ -763,17 +763,17 @@ set-emu3000-em6 lamps light-set-emu3000-em6 f349d57fa1990245
 set-emu3000-ep10 lamps light-set-emu3000-ep10 cbf29ce484222325
 set-emu3000-ep7 lamps light-set-emu3000-ep7 cbf29ce484222325
 set-emu3000-et lamps light-set-emu3000-et f349d57fa1990245
-set-emu3000-head lamps light-set-emu3000-head 50cff441aa8fe1dd sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: 8.53, y: 0.0, z: 3.022), facing: 1.0, service: GamePresentation.Map3DHeadSign.Service.express)
+set-emu3000-head lamps light-set-emu3000-head 3530ee76bafeb894 sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: 9.13, y: 0.0, z: 3.022), facing: 1.0, service: GamePresentation.Map3DHeadSign.Service.express)
 set-emu3000-panto lamps light-set-emu3000-panto cbf29ce484222325
-set-emu3000-tail lamps light-set-emu3000-tail f86e36aed7a7465d sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: -8.53, y: 0.0, z: 3.022), facing: -1.0, service: GamePresentation.Map3DHeadSign.Service.express)
+set-emu3000-tail lamps light-set-emu3000-tail de0d8c8dd86ed534 sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: -9.13, y: 0.0, z: 3.022), facing: -1.0, service: GamePresentation.Map3DHeadSign.Service.express)
 set-emu3000Far-car lamps light-set-emu3000Far-car f349d57fa1990245
 set-emu3000Far-em6 lamps light-set-emu3000Far-em6 f349d57fa1990245
 set-emu3000Far-ep10 lamps light-set-emu3000Far-ep10 cbf29ce484222325
 set-emu3000Far-ep7 lamps light-set-emu3000Far-ep7 cbf29ce484222325
 set-emu3000Far-et lamps light-set-emu3000Far-et f349d57fa1990245
-set-emu3000Far-head lamps light-set-emu3000Far-head f6dabc6c193ef1ae sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: -10.645, y: 0.0, z: 3.022), facing: 1.0, service: GamePresentation.Map3DHeadSign.Service.express)
+set-emu3000Far-head lamps light-set-emu3000Far-head 9f45f2141a4da716 sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: 9.13, y: 0.0, z: 3.022), facing: 1.0, service: GamePresentation.Map3DHeadSign.Service.express)
 set-emu3000Far-panto lamps light-set-emu3000Far-panto cbf29ce484222325
-set-emu3000Far-tail lamps light-set-emu3000Far-tail cc66799b8dc372e sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: 10.645, y: 0.0, z: 3.022), facing: -1.0, service: GamePresentation.Map3DHeadSign.Service.express)
+set-emu3000Far-tail lamps light-set-emu3000Far-tail abb0ada428127526 sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: -9.13, y: 0.0, z: 3.022), facing: -1.0, service: GamePresentation.Map3DHeadSign.Service.express)
 set-emu500-car lamps light-set-emu500-car 1ba77e7a8d13379d
 set-emu500-carBack lamps light-set-emu500-carBack 595b38ffa683697d
 set-emu500-centre lamps light-set-emu500-centre a57a70a155fef955

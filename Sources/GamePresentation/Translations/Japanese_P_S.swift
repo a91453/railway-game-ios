@@ -630,6 +630,7 @@ Small station bell	小駅のベル
 Small town	小さな町
 Smallest first	少ない順
 Soft, intimate felt hammers for night runs	夜行や普通列車に合う柔らかなフェルト音
+Solar Noon	太陽正午
 Sold outside	域外販売収入
 Sold outside (hourly)	域外販売（毎時）
 Sold outside: {0} t ({1} t today).	域外販売：累計{0} t（今日{1} t）。

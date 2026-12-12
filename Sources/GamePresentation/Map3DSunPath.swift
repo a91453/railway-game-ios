@@ -170,6 +170,12 @@ public enum Map3DSunPath {
         return (declination, 4 * (a - b) / rad)
     }
 
+    /// Decision 1310: the same calendar day used by the live 3D light,
+    /// including the map's local offset and summer time.
+    public static func day(at time: GameTime, place: Map3DSunPlace) -> Day {
+        day(realDayOfYear(gameDay: time.date.day), at: place)
+    }
+
     /// The day's sunrise, true noon and sunset at `place`.
     public static func day(_ day: Int, at place: Map3DSunPlace) -> Day {
         let offset = Double(place.utcOffsetMinutes(onDay: day))

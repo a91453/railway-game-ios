@@ -782,7 +782,8 @@ enum MapPackDownloader {
                     let now = Date().timeIntervalSinceReferenceDate
                     if case let .downloading(_, progress) = update {
                         let fraction = progress.fractionCompleted
-                        stallWatch.withLock { $0.noteProgress(fraction, at: now) }
+                        let units = progress.completedUnitCount
+                        stallWatch.withLock { $0.noteProgress(fraction, completedUnitCount: units, at: now) }
                         MapPackDownloader.noteProgress(target, (done + fraction * size) / total)
                     } else {
                         stallWatch.withLock { $0.noteActivity(at: now) }

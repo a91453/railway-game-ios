@@ -328,7 +328,7 @@ extension GameSession {
             func moved(_ routes: [LineRoutePreference]) -> [LineRoutePreference] {
                 routes.map { route in
                     guard let index = rebuild.platforms.firstIndex(of: route.platform), built.indices.contains(index) else { return route }
-                    return LineRoutePreference(from: route.from, to: route.to, platform: built[index])
+                    return LineRoutePreference(from: route.from, to: route.to, platform: built[index], lane: route.lane)
                 }
             }
             if let current = world.line(id: rebuild.line) {

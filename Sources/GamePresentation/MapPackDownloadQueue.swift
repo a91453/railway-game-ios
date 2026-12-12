@@ -79,6 +79,7 @@ public struct MapPackStallWatch: Equatable, Sendable {
 
     /// How much has come (0 to 1), the most heard.
     public private(set) var fraction: Double = 0
+    private var mostCompletedUnits: Int64 = 0
     /// When the download last moved: began, came further, or the system
     /// said something new of it.
     public private(set) var lastMove: TimeInterval
@@ -87,11 +88,15 @@ public struct MapPackStallWatch: Equatable, Sendable {
         lastMove = time
     }
 
-    /// The system says `fraction` of the download has come, at `time`.
-    public mutating func noteProgress(_ fraction: Double, at time: TimeInterval) {
-        guard fraction.isFinite, fraction > self.fraction else { return }
-        self.fraction = fraction
-        lastMove = time
+    /// Decision 1308: completed units can advance while the fraction
+    /// rounds to the same value. Repeated or older readings of both
+    /// counters must still time out, even at a nonzero fraction.
+    public mutating func noteProgress(_ fraction: Double, completedUnitCount: Int64 = 0, at time: TimeInterval) {
+        let advanced = fraction.isFinite && fraction > self.fraction
+        guard advanced || completedUnitCount > mostCompletedUnits else { return }
+        if advanced { self.fraction = fraction }
+        mostCompletedUnits = max(mostCompletedUnits, completedUnitCount)
+        noteActivity(at: time)
     }
 
     /// The system said something else of the download (began, paused), at

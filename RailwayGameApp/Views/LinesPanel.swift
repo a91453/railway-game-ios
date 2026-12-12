@@ -33,8 +33,8 @@ struct LinesPanel: View {
     /// The name being typed for the selected line, while its rename alert
     /// is up.
     @State private var renamingLine: String?
-    /// Whether the selected line's removal is being confirmed (decision 327).
-    @State private var confirmsRemoval = false
+    /// Decision 1308: discard the snapshot when the dialog closes.
+    @State private var lineRemoval: LineRemovalConfirmation?
     /// Decision 557: the real depot being offered to the selected line.
     @State private var realDepotOffer: RealLineDepotOffer?
     /// Decision 605: the rebuild as real being offered to the selected line.
@@ -326,6 +326,7 @@ struct LinesPanel: View {
         // The pattern's stops are indices into the selected line's:
         // another line starts from its own first two.
         .onChange(of: session.selectedLineID) {
+            lineRemoval = nil
             refitType = nil
             patternFirst = 0
             patternLast = 1
@@ -2176,26 +2177,25 @@ struct LinesPanel: View {
             .accessibilityHint("Copies the line's stops and settings as a new line, without its trains.")
             .accessibilityIdentifier("line.duplicate")
             Button("Remove \(line.name)", role: .destructive) {
-                confirmsRemoval = true
+                lineRemoval = session.lineRemovalConfirmation(line.id)
             }
             // Decision 327: the line's trains are sold with it.
             .confirmationDialog(
                 Text(verbatim: session.language.text("Remove \(line.name)?", "刪除 \(line.name)？")),
-                isPresented: $confirmsRemoval,
-                titleVisibility: .visible
-            ) {
-                // REVIEW-L29 P3-1: a line that cannot be removed now
-                // (``GameSession/lineRemovalRefusal(_:)``) is offered only
-                // Cancel, the message saying why.
-                if session.lineRemovalRefusal(line.id) == nil {
+                isPresented: Binding(get: { lineRemoval?.line == line.id }, set: { if !$0 { lineRemoval = nil } }),
+                titleVisibility: .visible,
+                presenting: lineRemoval
+            ) { confirmation in
+                if confirmation.canRemove {
                     Button(role: .destructive) {
+                        guard session.selectedLineID == confirmation.line else { return }
                         session.removeSelectedLine()
                     } label: {
                         Text(verbatim: session.language.text("Remove Line", "刪除路線"))
                     }
                 }
-            } message: {
-                Text(verbatim: session.lineRemovalText(line.id))
+            } message: { confirmation in
+                Text(verbatim: confirmation.message)
             }
         } header: {
             Text(verbatim: "\(line.name) · \(line.window.displayText(in: session.language))")

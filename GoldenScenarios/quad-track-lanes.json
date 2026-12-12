@@ -1,0 +1,3260 @@
+{
+  "schemaVersion": 78,
+  "description": "Decision 1304: lanes on a four-track line. Four straight tracks side by side, 256 units (4 m, the least spacing) apart: rows 0 to 3 at y 4096, 4352, 4608 and 4864, each nine edges through the columns x 1024, 5120, 9216, 13312, 29696, 33792, 41984, 46080, 54272, 58368 (row r's edge i is edge 9r + i + 1; rows 0 and 1 are the pair going east). Stations A, B and D stand on edges 0, 4 and 8 of every row, the small station C on edge 6 of rows 1 and 2 only, each platform from 1024 to 3072. Between A and B the eastbound pair has two crossovers 4096 long (edge 37 from row 0 to row 1, edge 38 from row 1 back to row 0), so either row at A reaches either row's platform at B: A and B have four tracks between them. The line Main calls at A, B, C, D. Runs: the stopping run of the lane local, A 00:10, B 00:15-00:17, C 00:22-00:27, D 00:32; the fast run of the lane express, A 00:13, B 00:18-00:20, passing C, D 00:28. Refused (invalidLineRuns): two runs calling at the same stops with different lanes, or one with a lane and one with none. The headway is the two runs three minutes apart. Preferences (platforms only): the leg from A to B, which both runs drive, has one for each lane, the fast trains' first (express to B's row 0, local to B's row 1); B to D of no lane (row 0), which the fast run takes as its lane names none; B to C for the lane local (row 1); C to D of no lane (row 1). Refused (invalidLineRoutePreference): a second preference for the lane express on the leg from A to B. Slow (train 1) stands at A on row 1, Fast (train 2) at A on row 0, traffic control on. Each run sends its train five minutes before it leaves (the tick after 00:05 and after 00:08) and the train keeps the run's times. At 00:16 Slow stands at B on row 1 (edge 14), at 00:19 Fast at B on row 0 (edge 5): the same two stations one after the other, each on its own track. At 00:24 Slow stands at C (edge 16) while Fast is on its way; at 00:29 Fast has ended at D on row 0 (edge 9), having left A three minutes after Slow and arrived four minutes before it, and no train was ever planned to wait for another (scheduledWaits empty throughout); at 00:34 Slow has ended at D on row 1 (edge 18). Final state: balance 3,000,000 - track 696,000 (232 lengths of 1024 at 3,000: 56 a row and 4 a crossover) - four stations 600,000 - two trains 1,200,000 = 504,000; runDays [0, 0]. Every time and platform was worked out by hand from the rules; the final state is GameCore's, checked against that. The reference model does not run timetables, so this fixture runs on GameCore only.",
+  "initialState": {
+    "worldWidth": 61440,
+    "worldHeight": 10240,
+    "balance": 3000000,
+    "costs": {
+      "track": 3000,
+      "station": 150000,
+      "train": 600000
+    },
+    "gameMinutes": 0,
+    "speed": "normal"
+  },
+  "steps": [
+    {
+      "command": {
+        "type": "buildTrackNode",
+        "x": 1024,
+        "y": 4096,
+        "z": 0
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackNode",
+        "x": 5120,
+        "y": 4096,
+        "z": 0
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackNode",
+        "x": 9216,
+        "y": 4096,
+        "z": 0
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackNode",
+        "x": 13312,
+        "y": 4096,
+        "z": 0
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackNode",
+        "x": 29696,
+        "y": 4096,
+        "z": 0
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackNode",
+        "x": 33792,
+        "y": 4096,
+        "z": 0
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackNode",
+        "x": 41984,
+        "y": 4096,
+        "z": 0
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackNode",
+        "x": 46080,
+        "y": 4096,
+        "z": 0
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackNode",
+        "x": 54272,
+        "y": 4096,
+        "z": 0
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackNode",
+        "x": 58368,
+        "y": 4096,
+        "z": 0
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackNode",
+        "x": 1024,
+        "y": 4352,
+        "z": 0
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackNode",
+        "x": 5120,
+        "y": 4352,
+        "z": 0
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackNode",
+        "x": 9216,
+        "y": 4352,
+        "z": 0
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackNode",
+        "x": 13312,
+        "y": 4352,
+        "z": 0
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackNode",
+        "x": 29696,
+        "y": 4352,
+        "z": 0
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackNode",
+        "x": 33792,
+        "y": 4352,
+        "z": 0
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackNode",
+        "x": 41984,
+        "y": 4352,
+        "z": 0
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackNode",
+        "x": 46080,
+        "y": 4352,
+        "z": 0
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackNode",
+        "x": 54272,
+        "y": 4352,
+        "z": 0
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackNode",
+        "x": 58368,
+        "y": 4352,
+        "z": 0
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackNode",
+        "x": 1024,
+        "y": 4608,
+        "z": 0
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackNode",
+        "x": 5120,
+        "y": 4608,
+        "z": 0
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackNode",
+        "x": 9216,
+        "y": 4608,
+        "z": 0
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackNode",
+        "x": 13312,
+        "y": 4608,
+        "z": 0
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackNode",
+        "x": 29696,
+        "y": 4608,
+        "z": 0
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackNode",
+        "x": 33792,
+        "y": 4608,
+        "z": 0
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackNode",
+        "x": 41984,
+        "y": 4608,
+        "z": 0
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackNode",
+        "x": 46080,
+        "y": 4608,
+        "z": 0
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackNode",
+        "x": 54272,
+        "y": 4608,
+        "z": 0
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackNode",
+        "x": 58368,
+        "y": 4608,
+        "z": 0
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackNode",
+        "x": 1024,
+        "y": 4864,
+        "z": 0
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackNode",
+        "x": 5120,
+        "y": 4864,
+        "z": 0
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackNode",
+        "x": 9216,
+        "y": 4864,
+        "z": 0
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackNode",
+        "x": 13312,
+        "y": 4864,
+        "z": 0
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackNode",
+        "x": 29696,
+        "y": 4864,
+        "z": 0
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackNode",
+        "x": 33792,
+        "y": 4864,
+        "z": 0
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackNode",
+        "x": 41984,
+        "y": 4864,
+        "z": 0
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackNode",
+        "x": 46080,
+        "y": 4864,
+        "z": 0
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackNode",
+        "x": 54272,
+        "y": 4864,
+        "z": 0
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackNode",
+        "x": 58368,
+        "y": 4864,
+        "z": 0
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackEdge",
+        "from": 1,
+        "to": 2,
+        "curve": {
+          "type": "straight"
+        }
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackEdge",
+        "from": 2,
+        "to": 3,
+        "curve": {
+          "type": "straight"
+        }
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackEdge",
+        "from": 3,
+        "to": 4,
+        "curve": {
+          "type": "straight"
+        }
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackEdge",
+        "from": 4,
+        "to": 5,
+        "curve": {
+          "type": "straight"
+        }
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackEdge",
+        "from": 5,
+        "to": 6,
+        "curve": {
+          "type": "straight"
+        }
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackEdge",
+        "from": 6,
+        "to": 7,
+        "curve": {
+          "type": "straight"
+        }
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackEdge",
+        "from": 7,
+        "to": 8,
+        "curve": {
+          "type": "straight"
+        }
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackEdge",
+        "from": 8,
+        "to": 9,
+        "curve": {
+          "type": "straight"
+        }
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackEdge",
+        "from": 9,
+        "to": 10,
+        "curve": {
+          "type": "straight"
+        }
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackEdge",
+        "from": 11,
+        "to": 12,
+        "curve": {
+          "type": "straight"
+        }
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackEdge",
+        "from": 12,
+        "to": 13,
+        "curve": {
+          "type": "straight"
+        }
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackEdge",
+        "from": 13,
+        "to": 14,
+        "curve": {
+          "type": "straight"
+        }
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackEdge",
+        "from": 14,
+        "to": 15,
+        "curve": {
+          "type": "straight"
+        }
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackEdge",
+        "from": 15,
+        "to": 16,
+        "curve": {
+          "type": "straight"
+        }
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackEdge",
+        "from": 16,
+        "to": 17,
+        "curve": {
+          "type": "straight"
+        }
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackEdge",
+        "from": 17,
+        "to": 18,
+        "curve": {
+          "type": "straight"
+        }
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackEdge",
+        "from": 18,
+        "to": 19,
+        "curve": {
+          "type": "straight"
+        }
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackEdge",
+        "from": 19,
+        "to": 20,
+        "curve": {
+          "type": "straight"
+        }
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackEdge",
+        "from": 21,
+        "to": 22,
+        "curve": {
+          "type": "straight"
+        }
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackEdge",
+        "from": 22,
+        "to": 23,
+        "curve": {
+          "type": "straight"
+        }
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackEdge",
+        "from": 23,
+        "to": 24,
+        "curve": {
+          "type": "straight"
+        }
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackEdge",
+        "from": 24,
+        "to": 25,
+        "curve": {
+          "type": "straight"
+        }
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackEdge",
+        "from": 25,
+        "to": 26,
+        "curve": {
+          "type": "straight"
+        }
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackEdge",
+        "from": 26,
+        "to": 27,
+        "curve": {
+          "type": "straight"
+        }
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackEdge",
+        "from": 27,
+        "to": 28,
+        "curve": {
+          "type": "straight"
+        }
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackEdge",
+        "from": 28,
+        "to": 29,
+        "curve": {
+          "type": "straight"
+        }
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackEdge",
+        "from": 29,
+        "to": 30,
+        "curve": {
+          "type": "straight"
+        }
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackEdge",
+        "from": 31,
+        "to": 32,
+        "curve": {
+          "type": "straight"
+        }
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackEdge",
+        "from": 32,
+        "to": 33,
+        "curve": {
+          "type": "straight"
+        }
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackEdge",
+        "from": 33,
+        "to": 34,
+        "curve": {
+          "type": "straight"
+        }
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackEdge",
+        "from": 34,
+        "to": 35,
+        "curve": {
+          "type": "straight"
+        }
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackEdge",
+        "from": 35,
+        "to": 36,
+        "curve": {
+          "type": "straight"
+        }
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackEdge",
+        "from": 36,
+        "to": 37,
+        "curve": {
+          "type": "straight"
+        }
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackEdge",
+        "from": 37,
+        "to": 38,
+        "curve": {
+          "type": "straight"
+        }
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackEdge",
+        "from": 38,
+        "to": 39,
+        "curve": {
+          "type": "straight"
+        }
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackEdge",
+        "from": 39,
+        "to": 40,
+        "curve": {
+          "type": "straight"
+        }
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackEdge",
+        "from": 2,
+        "to": 13,
+        "curve": {
+          "type": "cubic",
+          "control1": {
+            "x": 7168,
+            "y": 4096
+          },
+          "control2": {
+            "x": 7168,
+            "y": 4352
+          }
+        }
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildTrackEdge",
+        "from": 13,
+        "to": 4,
+        "curve": {
+          "type": "cubic",
+          "control1": {
+            "x": 11264,
+            "y": 4352
+          },
+          "control2": {
+            "x": 11264,
+            "y": 4096
+          }
+        }
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildStationAt",
+        "name": "A",
+        "point": {
+          "x": 3072,
+          "y": 8192
+        }
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildStationAt",
+        "name": "B",
+        "point": {
+          "x": 31744,
+          "y": 8192
+        }
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildStationAt",
+        "name": "C",
+        "point": {
+          "x": 44032,
+          "y": 8192
+        }
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "buildStationAt",
+        "name": "D",
+        "point": {
+          "x": 56320,
+          "y": 8192
+        }
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "addTrackPlatform",
+        "station": 1,
+        "edge": 1,
+        "start": 1024,
+        "end": 3072
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "addTrackPlatform",
+        "station": 1,
+        "edge": 10,
+        "start": 1024,
+        "end": 3072
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "addTrackPlatform",
+        "station": 1,
+        "edge": 19,
+        "start": 1024,
+        "end": 3072
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "addTrackPlatform",
+        "station": 1,
+        "edge": 28,
+        "start": 1024,
+        "end": 3072
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "addTrackPlatform",
+        "station": 2,
+        "edge": 5,
+        "start": 1024,
+        "end": 3072
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "addTrackPlatform",
+        "station": 2,
+        "edge": 14,
+        "start": 1024,
+        "end": 3072
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "addTrackPlatform",
+        "station": 2,
+        "edge": 23,
+        "start": 1024,
+        "end": 3072
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "addTrackPlatform",
+        "station": 2,
+        "edge": 32,
+        "start": 1024,
+        "end": 3072
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "addTrackPlatform",
+        "station": 3,
+        "edge": 16,
+        "start": 1024,
+        "end": 3072
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "addTrackPlatform",
+        "station": 3,
+        "edge": 25,
+        "start": 1024,
+        "end": 3072
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "addTrackPlatform",
+        "station": 4,
+        "edge": 9,
+        "start": 1024,
+        "end": 3072
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "addTrackPlatform",
+        "station": 4,
+        "edge": 18,
+        "start": 1024,
+        "end": 3072
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "addTrackPlatform",
+        "station": 4,
+        "edge": 27,
+        "start": 1024,
+        "end": 3072
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "addTrackPlatform",
+        "station": 4,
+        "edge": 36,
+        "start": 1024,
+        "end": 3072
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "createLine",
+        "name": "Main",
+        "stops": [
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "setLineServiceWindow",
+        "line": 1,
+        "window": {
+          "type": "allDay"
+        }
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "purchaseTrain",
+        "name": "Slow"
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "placeTrain",
+        "train": 1,
+        "position": {
+          "type": "edge",
+          "edge": 10,
+          "direction": "forward",
+          "offset": 3072
+        }
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "setTrainPath",
+        "train": 1,
+        "path": [],
+        "end": 3072
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "setTrainMovementRate",
+        "train": 1,
+        "rate": 1024
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "assignTrain",
+        "train": 1,
+        "line": 1
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "purchaseTrain",
+        "name": "Fast"
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "placeTrain",
+        "train": 2,
+        "position": {
+          "type": "edge",
+          "edge": 1,
+          "direction": "forward",
+          "offset": 3072
+        }
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "setTrainPath",
+        "train": 2,
+        "path": [],
+        "end": 3072
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "setTrainMovementRate",
+        "train": 2,
+        "rate": 1024
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "assignTrain",
+        "train": 2,
+        "line": 1
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "setTrafficControl",
+        "enabled": true
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "observe": {
+        "type": "parallelTracks",
+        "from": 1,
+        "to": 2
+      },
+      "expect": {
+        "tracks": 4
+      }
+    },
+    {
+      "command": {
+        "type": "setLineRuns",
+        "line": 1,
+        "lineRuns": [
+          {
+            "from": 0,
+            "to": 3,
+            "times": [
+              [
+                600,
+                600
+              ],
+              [
+                900,
+                1020
+              ],
+              [
+                1320,
+                1620
+              ],
+              [
+                1920,
+                1920
+              ]
+            ],
+            "lane": "local"
+          },
+          {
+            "from": 0,
+            "to": 3,
+            "times": [
+              [
+                4200,
+                4200
+              ],
+              [
+                4500,
+                4620
+              ],
+              [
+                4920,
+                5220
+              ],
+              [
+                5520,
+                5520
+              ]
+            ],
+            "lane": "express"
+          }
+        ]
+      },
+      "expect": {
+        "result": "invalidLineRuns"
+      }
+    },
+    {
+      "command": {
+        "type": "setLineRuns",
+        "line": 1,
+        "lineRuns": [
+          {
+            "from": 0,
+            "to": 3,
+            "times": [
+              [
+                600,
+                600
+              ],
+              [
+                900,
+                1020
+              ],
+              [
+                1320,
+                1620
+              ],
+              [
+                1920,
+                1920
+              ]
+            ],
+            "lane": "local"
+          },
+          {
+            "from": 0,
+            "to": 3,
+            "times": [
+              [
+                4200,
+                4200
+              ],
+              [
+                4500,
+                4620
+              ],
+              [
+                4920,
+                5220
+              ],
+              [
+                5520,
+                5520
+              ]
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "result": "invalidLineRuns"
+      }
+    },
+    {
+      "command": {
+        "type": "setLineRuns",
+        "line": 1,
+        "lineRuns": [
+          {
+            "from": 0,
+            "to": 3,
+            "times": [
+              [
+                600,
+                600
+              ],
+              [
+                900,
+                1020
+              ],
+              [
+                1320,
+                1620
+              ],
+              [
+                1920,
+                1920
+              ]
+            ],
+            "lane": "local"
+          },
+          {
+            "from": 0,
+            "to": 3,
+            "times": [
+              [
+                780,
+                780
+              ],
+              [
+                1080,
+                1200
+              ],
+              [
+                1680,
+                1680
+              ]
+            ],
+            "passes": [
+              2
+            ],
+            "lane": "express"
+          }
+        ]
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "observe": {
+        "type": "lineHeadway",
+        "line": 1,
+        "level": "peak"
+      },
+      "expect": {
+        "found": true,
+        "minutes": 3
+      }
+    },
+    {
+      "command": {
+        "type": "setLineRoutePreferences",
+        "line": 1,
+        "routePreferences": [
+          {
+            "from": 0,
+            "to": 1,
+            "tracks": [],
+            "platform": {
+              "station": 2,
+              "edge": 5,
+              "start": 1024,
+              "end": 3072
+            },
+            "lane": "express"
+          },
+          {
+            "from": 0,
+            "to": 1,
+            "tracks": [],
+            "platform": {
+              "station": 2,
+              "edge": 14,
+              "start": 1024,
+              "end": 3072
+            },
+            "lane": "local"
+          },
+          {
+            "from": 1,
+            "to": 3,
+            "tracks": [],
+            "platform": {
+              "station": 4,
+              "edge": 9,
+              "start": 1024,
+              "end": 3072
+            }
+          },
+          {
+            "from": 1,
+            "to": 2,
+            "tracks": [],
+            "platform": {
+              "station": 3,
+              "edge": 16,
+              "start": 1024,
+              "end": 3072
+            },
+            "lane": "local"
+          },
+          {
+            "from": 2,
+            "to": 3,
+            "tracks": [],
+            "platform": {
+              "station": 4,
+              "edge": 18,
+              "start": 1024,
+              "end": 3072
+            }
+          },
+          {
+            "from": 0,
+            "to": 1,
+            "tracks": [],
+            "platform": {
+              "station": 2,
+              "edge": 32,
+              "start": 1024,
+              "end": 3072
+            },
+            "lane": "express"
+          }
+        ]
+      },
+      "expect": {
+        "result": "invalidLineRoutePreference"
+      }
+    },
+    {
+      "command": {
+        "type": "setLineRoutePreferences",
+        "line": 1,
+        "routePreferences": [
+          {
+            "from": 0,
+            "to": 1,
+            "tracks": [],
+            "platform": {
+              "station": 2,
+              "edge": 5,
+              "start": 1024,
+              "end": 3072
+            },
+            "lane": "express"
+          },
+          {
+            "from": 0,
+            "to": 1,
+            "tracks": [],
+            "platform": {
+              "station": 2,
+              "edge": 14,
+              "start": 1024,
+              "end": 3072
+            },
+            "lane": "local"
+          },
+          {
+            "from": 1,
+            "to": 3,
+            "tracks": [],
+            "platform": {
+              "station": 4,
+              "edge": 9,
+              "start": 1024,
+              "end": 3072
+            }
+          },
+          {
+            "from": 1,
+            "to": 2,
+            "tracks": [],
+            "platform": {
+              "station": 3,
+              "edge": 16,
+              "start": 1024,
+              "end": 3072
+            },
+            "lane": "local"
+          },
+          {
+            "from": 2,
+            "to": 3,
+            "tracks": [],
+            "platform": {
+              "station": 4,
+              "edge": 18,
+              "start": 1024,
+              "end": 3072
+            }
+          }
+        ]
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "command": {
+        "type": "advance",
+        "ticks": 5
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "observe": {
+        "type": "execution",
+        "train": 1
+      },
+      "expect": {
+        "execution": {
+          "type": "inactive"
+        }
+      }
+    },
+    {
+      "command": {
+        "type": "advance",
+        "ticks": 1
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "observe": {
+        "type": "timetable",
+        "train": 1
+      },
+      "expect": {
+        "timetable": [
+          {
+            "station": 1,
+            "arrival": 5,
+            "departure": 10,
+            "reverse": false
+          },
+          {
+            "station": 2,
+            "arrival": 15,
+            "departure": 17,
+            "reverse": false
+          },
+          {
+            "station": 3,
+            "arrival": 22,
+            "departure": 27,
+            "reverse": false
+          },
+          {
+            "station": 4,
+            "arrival": 32,
+            "departure": 32,
+            "reverse": false
+          }
+        ]
+      }
+    },
+    {
+      "observe": {
+        "type": "execution",
+        "train": 2
+      },
+      "expect": {
+        "execution": {
+          "type": "inactive"
+        }
+      }
+    },
+    {
+      "command": {
+        "type": "advance",
+        "ticks": 2
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "observe": {
+        "type": "execution",
+        "train": 2
+      },
+      "expect": {
+        "execution": {
+          "type": "inactive"
+        }
+      }
+    },
+    {
+      "command": {
+        "type": "advance",
+        "ticks": 1
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "observe": {
+        "type": "timetable",
+        "train": 2
+      },
+      "expect": {
+        "timetable": [
+          {
+            "station": 1,
+            "arrival": 8,
+            "departure": 13,
+            "reverse": false
+          },
+          {
+            "station": 2,
+            "arrival": 18,
+            "departure": 20,
+            "reverse": false
+          },
+          {
+            "station": 4,
+            "arrival": 28,
+            "departure": 28,
+            "reverse": false
+          }
+        ]
+      }
+    },
+    {
+      "observe": {
+        "type": "scheduledWaits"
+      },
+      "expect": {
+        "scheduledWaits": []
+      }
+    },
+    {
+      "command": {
+        "type": "advance",
+        "ticks": 7
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "observe": {
+        "type": "stationStops",
+        "train": 1
+      },
+      "expect": {
+        "stations": [
+          2
+        ]
+      }
+    },
+    {
+      "observe": {
+        "type": "trackPlatformsAlongTrain",
+        "train": 1
+      },
+      "expect": {
+        "trackPlatforms": [
+          {
+            "station": 2,
+            "edge": 14,
+            "start": 1024,
+            "end": 3072
+          }
+        ]
+      }
+    },
+    {
+      "command": {
+        "type": "advance",
+        "ticks": 3
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "observe": {
+        "type": "stationStops",
+        "train": 2
+      },
+      "expect": {
+        "stations": [
+          2
+        ]
+      }
+    },
+    {
+      "observe": {
+        "type": "trackPlatformsAlongTrain",
+        "train": 2
+      },
+      "expect": {
+        "trackPlatforms": [
+          {
+            "station": 2,
+            "edge": 5,
+            "start": 1024,
+            "end": 3072
+          }
+        ]
+      }
+    },
+    {
+      "observe": {
+        "type": "scheduledWaits"
+      },
+      "expect": {
+        "scheduledWaits": []
+      }
+    },
+    {
+      "command": {
+        "type": "advance",
+        "ticks": 5
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "observe": {
+        "type": "stationStops",
+        "train": 1
+      },
+      "expect": {
+        "stations": [
+          3
+        ]
+      }
+    },
+    {
+      "observe": {
+        "type": "trackPlatformsAlongTrain",
+        "train": 1
+      },
+      "expect": {
+        "trackPlatforms": [
+          {
+            "station": 3,
+            "edge": 16,
+            "start": 1024,
+            "end": 3072
+          }
+        ]
+      }
+    },
+    {
+      "observe": {
+        "type": "stationStops",
+        "train": 2
+      },
+      "expect": {
+        "stations": []
+      }
+    },
+    {
+      "observe": {
+        "type": "scheduledWaits"
+      },
+      "expect": {
+        "scheduledWaits": []
+      }
+    },
+    {
+      "command": {
+        "type": "advance",
+        "ticks": 5
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "observe": {
+        "type": "execution",
+        "train": 2
+      },
+      "expect": {
+        "execution": {
+          "type": "inactive"
+        }
+      }
+    },
+    {
+      "observe": {
+        "type": "stationStops",
+        "train": 2
+      },
+      "expect": {
+        "stations": [
+          4
+        ]
+      }
+    },
+    {
+      "observe": {
+        "type": "trackPlatformsAlongTrain",
+        "train": 2
+      },
+      "expect": {
+        "trackPlatforms": [
+          {
+            "station": 4,
+            "edge": 9,
+            "start": 1024,
+            "end": 3072
+          }
+        ]
+      }
+    },
+    {
+      "observe": {
+        "type": "stationStops",
+        "train": 1
+      },
+      "expect": {
+        "stations": []
+      }
+    },
+    {
+      "command": {
+        "type": "advance",
+        "ticks": 5
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "observe": {
+        "type": "execution",
+        "train": 1
+      },
+      "expect": {
+        "execution": {
+          "type": "inactive"
+        }
+      }
+    },
+    {
+      "observe": {
+        "type": "stationStops",
+        "train": 1
+      },
+      "expect": {
+        "stations": [
+          4
+        ]
+      }
+    },
+    {
+      "observe": {
+        "type": "trackPlatformsAlongTrain",
+        "train": 1
+      },
+      "expect": {
+        "trackPlatforms": [
+          {
+            "station": 4,
+            "edge": 18,
+            "start": 1024,
+            "end": 3072
+          }
+        ]
+      }
+    },
+    {
+      "observe": {
+        "type": "conflicts"
+      },
+      "expect": {
+        "conflicts": []
+      }
+    }
+  ],
+  "expectedFinalState": {
+    "accounts": {
+      "days": [],
+      "fareRules": null,
+      "ledger": [],
+      "mode": "free",
+      "openedAt": null,
+      "pending": {
+        "departures": 0,
+        "fareRevenue": 0,
+        "fareTrips": 0,
+        "passengers": 0,
+        "seats": 0,
+        "trainDistance": 0
+      }
+    },
+    "balance": 504000,
+    "gameMinutes": 34,
+    "lines": [
+      {
+        "id": 1,
+        "lastDispatch": null,
+        "name": "Main",
+        "patterns": [],
+        "routePreferences": [
+          {
+            "from": 0,
+            "lane": "express",
+            "platform": {
+              "edge": 5,
+              "end": 3072,
+              "start": 1024,
+              "station": 2
+            },
+            "to": 1,
+            "tracks": []
+          },
+          {
+            "from": 0,
+            "lane": "local",
+            "platform": {
+              "edge": 14,
+              "end": 3072,
+              "start": 1024,
+              "station": 2
+            },
+            "to": 1,
+            "tracks": []
+          },
+          {
+            "from": 1,
+            "platform": {
+              "edge": 9,
+              "end": 3072,
+              "start": 1024,
+              "station": 4
+            },
+            "to": 3,
+            "tracks": []
+          },
+          {
+            "from": 1,
+            "lane": "local",
+            "platform": {
+              "edge": 16,
+              "end": 3072,
+              "start": 1024,
+              "station": 3
+            },
+            "to": 2,
+            "tracks": []
+          },
+          {
+            "from": 2,
+            "platform": {
+              "edge": 18,
+              "end": 3072,
+              "start": 1024,
+              "station": 4
+            },
+            "to": 3,
+            "tracks": []
+          }
+        ],
+        "runDays": [
+          0,
+          0
+        ],
+        "runs": [
+          {
+            "from": 0,
+            "lane": "local",
+            "times": [
+              [
+                600,
+                600
+              ],
+              [
+                900,
+                1020
+              ],
+              [
+                1320,
+                1620
+              ],
+              [
+                1920,
+                1920
+              ]
+            ],
+            "to": 3
+          },
+          {
+            "from": 0,
+            "lane": "express",
+            "passes": [
+              2
+            ],
+            "times": [
+              [
+                780,
+                780
+              ],
+              [
+                1080,
+                1200
+              ],
+              [
+                1680,
+                1680
+              ]
+            ],
+            "to": 3
+          }
+        ],
+        "stops": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "targetHeadways": {
+          "low": null,
+          "offPeak": null,
+          "peak": null
+        },
+        "trains": [
+          1,
+          2
+        ],
+        "trainsInService": {
+          "low": 0,
+          "offPeak": 0,
+          "peak": 0
+        },
+        "window": {
+          "type": "allDay"
+        }
+      }
+    ],
+    "network": {
+      "edges": [
+        {
+          "curve": {
+            "type": "straight"
+          },
+          "from": 1,
+          "id": 1,
+          "length": 4096,
+          "profile": {
+            "endTransition": 0,
+            "startTransition": 0
+          },
+          "structure": "surface",
+          "to": 2
+        },
+        {
+          "curve": {
+            "type": "straight"
+          },
+          "from": 2,
+          "id": 2,
+          "length": 4096,
+          "profile": {
+            "endTransition": 0,
+            "startTransition": 0
+          },
+          "structure": "surface",
+          "to": 3
+        },
+        {
+          "curve": {
+            "type": "straight"
+          },
+          "from": 3,
+          "id": 3,
+          "length": 4096,
+          "profile": {
+            "endTransition": 0,
+            "startTransition": 0
+          },
+          "structure": "surface",
+          "to": 4
+        },
+        {
+          "curve": {
+            "type": "straight"
+          },
+          "from": 4,
+          "id": 4,
+          "length": 16384,
+          "profile": {
+            "endTransition": 0,
+            "startTransition": 0
+          },
+          "structure": "surface",
+          "to": 5
+        },
+        {
+          "curve": {
+            "type": "straight"
+          },
+          "from": 5,
+          "id": 5,
+          "length": 4096,
+          "profile": {
+            "endTransition": 0,
+            "startTransition": 0
+          },
+          "structure": "surface",
+          "to": 6
+        },
+        {
+          "curve": {
+            "type": "straight"
+          },
+          "from": 6,
+          "id": 6,
+          "length": 8192,
+          "profile": {
+            "endTransition": 0,
+            "startTransition": 0
+          },
+          "structure": "surface",
+          "to": 7
+        },
+        {
+          "curve": {
+            "type": "straight"
+          },
+          "from": 7,
+          "id": 7,
+          "length": 4096,
+          "profile": {
+            "endTransition": 0,
+            "startTransition": 0
+          },
+          "structure": "surface",
+          "to": 8
+        },
+        {
+          "curve": {
+            "type": "straight"
+          },
+          "from": 8,
+          "id": 8,
+          "length": 8192,
+          "profile": {
+            "endTransition": 0,
+            "startTransition": 0
+          },
+          "structure": "surface",
+          "to": 9
+        },
+        {
+          "curve": {
+            "type": "straight"
+          },
+          "from": 9,
+          "id": 9,
+          "length": 4096,
+          "profile": {
+            "endTransition": 0,
+            "startTransition": 0
+          },
+          "structure": "surface",
+          "to": 10
+        },
+        {
+          "curve": {
+            "type": "straight"
+          },
+          "from": 11,
+          "id": 10,
+          "length": 4096,
+          "profile": {
+            "endTransition": 0,
+            "startTransition": 0
+          },
+          "structure": "surface",
+          "to": 12
+        },
+        {
+          "curve": {
+            "type": "straight"
+          },
+          "from": 12,
+          "id": 11,
+          "length": 4096,
+          "profile": {
+            "endTransition": 0,
+            "startTransition": 0
+          },
+          "structure": "surface",
+          "to": 13
+        },
+        {
+          "curve": {
+            "type": "straight"
+          },
+          "from": 13,
+          "id": 12,
+          "length": 4096,
+          "profile": {
+            "endTransition": 0,
+            "startTransition": 0
+          },
+          "structure": "surface",
+          "to": 14
+        },
+        {
+          "curve": {
+            "type": "straight"
+          },
+          "from": 14,
+          "id": 13,
+          "length": 16384,
+          "profile": {
+            "endTransition": 0,
+            "startTransition": 0
+          },
+          "structure": "surface",
+          "to": 15
+        },
+        {
+          "curve": {
+            "type": "straight"
+          },
+          "from": 15,
+          "id": 14,
+          "length": 4096,
+          "profile": {
+            "endTransition": 0,
+            "startTransition": 0
+          },
+          "structure": "surface",
+          "to": 16
+        },
+        {
+          "curve": {
+            "type": "straight"
+          },
+          "from": 16,
+          "id": 15,
+          "length": 8192,
+          "profile": {
+            "endTransition": 0,
+            "startTransition": 0
+          },
+          "structure": "surface",
+          "to": 17
+        },
+        {
+          "curve": {
+            "type": "straight"
+          },
+          "from": 17,
+          "id": 16,
+          "length": 4096,
+          "profile": {
+            "endTransition": 0,
+            "startTransition": 0
+          },
+          "structure": "surface",
+          "to": 18
+        },
+        {
+          "curve": {
+            "type": "straight"
+          },
+          "from": 18,
+          "id": 17,
+          "length": 8192,
+          "profile": {
+            "endTransition": 0,
+            "startTransition": 0
+          },
+          "structure": "surface",
+          "to": 19
+        },
+        {
+          "curve": {
+            "type": "straight"
+          },
+          "from": 19,
+          "id": 18,
+          "length": 4096,
+          "profile": {
+            "endTransition": 0,
+            "startTransition": 0
+          },
+          "structure": "surface",
+          "to": 20
+        },
+        {
+          "curve": {
+            "type": "straight"
+          },
+          "from": 21,
+          "id": 19,
+          "length": 4096,
+          "profile": {
+            "endTransition": 0,
+            "startTransition": 0
+          },
+          "structure": "surface",
+          "to": 22
+        },
+        {
+          "curve": {
+            "type": "straight"
+          },
+          "from": 22,
+          "id": 20,
+          "length": 4096,
+          "profile": {
+            "endTransition": 0,
+            "startTransition": 0
+          },
+          "structure": "surface",
+          "to": 23
+        },
+        {
+          "curve": {
+            "type": "straight"
+          },
+          "from": 23,
+          "id": 21,
+          "length": 4096,
+          "profile": {
+            "endTransition": 0,
+            "startTransition": 0
+          },
+          "structure": "surface",
+          "to": 24
+        },
+        {
+          "curve": {
+            "type": "straight"
+          },
+          "from": 24,
+          "id": 22,
+          "length": 16384,
+          "profile": {
+            "endTransition": 0,
+            "startTransition": 0
+          },
+          "structure": "surface",
+          "to": 25
+        },
+        {
+          "curve": {
+            "type": "straight"
+          },
+          "from": 25,
+          "id": 23,
+          "length": 4096,
+          "profile": {
+            "endTransition": 0,
+            "startTransition": 0
+          },
+          "structure": "surface",
+          "to": 26
+        },
+        {
+          "curve": {
+            "type": "straight"
+          },
+          "from": 26,
+          "id": 24,
+          "length": 8192,
+          "profile": {
+            "endTransition": 0,
+            "startTransition": 0
+          },
+          "structure": "surface",
+          "to": 27
+        },
+        {
+          "curve": {
+            "type": "straight"
+          },
+          "from": 27,
+          "id": 25,
+          "length": 4096,
+          "profile": {
+            "endTransition": 0,
+            "startTransition": 0
+          },
+          "structure": "surface",
+          "to": 28
+        },
+        {
+          "curve": {
+            "type": "straight"
+          },
+          "from": 28,
+          "id": 26,
+          "length": 8192,
+          "profile": {
+            "endTransition": 0,
+            "startTransition": 0
+          },
+          "structure": "surface",
+          "to": 29
+        },
+        {
+          "curve": {
+            "type": "straight"
+          },
+          "from": 29,
+          "id": 27,
+          "length": 4096,
+          "profile": {
+            "endTransition": 0,
+            "startTransition": 0
+          },
+          "structure": "surface",
+          "to": 30
+        },
+        {
+          "curve": {
+            "type": "straight"
+          },
+          "from": 31,
+          "id": 28,
+          "length": 4096,
+          "profile": {
+            "endTransition": 0,
+            "startTransition": 0
+          },
+          "structure": "surface",
+          "to": 32
+        },
+        {
+          "curve": {
+            "type": "straight"
+          },
+          "from": 32,
+          "id": 29,
+          "length": 4096,
+          "profile": {
+            "endTransition": 0,
+            "startTransition": 0
+          },
+          "structure": "surface",
+          "to": 33
+        },
+        {
+          "curve": {
+            "type": "straight"
+          },
+          "from": 33,
+          "id": 30,
+          "length": 4096,
+          "profile": {
+            "endTransition": 0,
+            "startTransition": 0
+          },
+          "structure": "surface",
+          "to": 34
+        },
+        {
+          "curve": {
+            "type": "straight"
+          },
+          "from": 34,
+          "id": 31,
+          "length": 16384,
+          "profile": {
+            "endTransition": 0,
+            "startTransition": 0
+          },
+          "structure": "surface",
+          "to": 35
+        },
+        {
+          "curve": {
+            "type": "straight"
+          },
+          "from": 35,
+          "id": 32,
+          "length": 4096,
+          "profile": {
+            "endTransition": 0,
+            "startTransition": 0
+          },
+          "structure": "surface",
+          "to": 36
+        },
+        {
+          "curve": {
+            "type": "straight"
+          },
+          "from": 36,
+          "id": 33,
+          "length": 8192,
+          "profile": {
+            "endTransition": 0,
+            "startTransition": 0
+          },
+          "structure": "surface",
+          "to": 37
+        },
+        {
+          "curve": {
+            "type": "straight"
+          },
+          "from": 37,
+          "id": 34,
+          "length": 4096,
+          "profile": {
+            "endTransition": 0,
+            "startTransition": 0
+          },
+          "structure": "surface",
+          "to": 38
+        },
+        {
+          "curve": {
+            "type": "straight"
+          },
+          "from": 38,
+          "id": 35,
+          "length": 8192,
+          "profile": {
+            "endTransition": 0,
+            "startTransition": 0
+          },
+          "structure": "surface",
+          "to": 39
+        },
+        {
+          "curve": {
+            "type": "straight"
+          },
+          "from": 39,
+          "id": 36,
+          "length": 4096,
+          "profile": {
+            "endTransition": 0,
+            "startTransition": 0
+          },
+          "structure": "surface",
+          "to": 40
+        },
+        {
+          "curve": {
+            "control1": {
+              "x": 7168,
+              "y": 4096
+            },
+            "control2": {
+              "x": 7168,
+              "y": 4352
+            },
+            "type": "cubic"
+          },
+          "from": 2,
+          "id": 37,
+          "length": 4096,
+          "profile": {
+            "endTransition": 0,
+            "startTransition": 0
+          },
+          "structure": "surface",
+          "to": 13
+        },
+        {
+          "curve": {
+            "control1": {
+              "x": 11264,
+              "y": 4352
+            },
+            "control2": {
+              "x": 11264,
+              "y": 4096
+            },
+            "type": "cubic"
+          },
+          "from": 13,
+          "id": 38,
+          "length": 4096,
+          "profile": {
+            "endTransition": 0,
+            "startTransition": 0
+          },
+          "structure": "surface",
+          "to": 4
+        }
+      ],
+      "nodes": [
+        {
+          "id": 1,
+          "x": 1024,
+          "y": 4096,
+          "z": 0
+        },
+        {
+          "id": 2,
+          "x": 5120,
+          "y": 4096,
+          "z": 0
+        },
+        {
+          "id": 3,
+          "x": 9216,
+          "y": 4096,
+          "z": 0
+        },
+        {
+          "id": 4,
+          "x": 13312,
+          "y": 4096,
+          "z": 0
+        },
+        {
+          "id": 5,
+          "x": 29696,
+          "y": 4096,
+          "z": 0
+        },
+        {
+          "id": 6,
+          "x": 33792,
+          "y": 4096,
+          "z": 0
+        },
+        {
+          "id": 7,
+          "x": 41984,
+          "y": 4096,
+          "z": 0
+        },
+        {
+          "id": 8,
+          "x": 46080,
+          "y": 4096,
+          "z": 0
+        },
+        {
+          "id": 9,
+          "x": 54272,
+          "y": 4096,
+          "z": 0
+        },
+        {
+          "id": 10,
+          "x": 58368,
+          "y": 4096,
+          "z": 0
+        },
+        {
+          "id": 11,
+          "x": 1024,
+          "y": 4352,
+          "z": 0
+        },
+        {
+          "id": 12,
+          "x": 5120,
+          "y": 4352,
+          "z": 0
+        },
+        {
+          "id": 13,
+          "x": 9216,
+          "y": 4352,
+          "z": 0
+        },
+        {
+          "id": 14,
+          "x": 13312,
+          "y": 4352,
+          "z": 0
+        },
+        {
+          "id": 15,
+          "x": 29696,
+          "y": 4352,
+          "z": 0
+        },
+        {
+          "id": 16,
+          "x": 33792,
+          "y": 4352,
+          "z": 0
+        },
+        {
+          "id": 17,
+          "x": 41984,
+          "y": 4352,
+          "z": 0
+        },
+        {
+          "id": 18,
+          "x": 46080,
+          "y": 4352,
+          "z": 0
+        },
+        {
+          "id": 19,
+          "x": 54272,
+          "y": 4352,
+          "z": 0
+        },
+        {
+          "id": 20,
+          "x": 58368,
+          "y": 4352,
+          "z": 0
+        },
+        {
+          "id": 21,
+          "x": 1024,
+          "y": 4608,
+          "z": 0
+        },
+        {
+          "id": 22,
+          "x": 5120,
+          "y": 4608,
+          "z": 0
+        },
+        {
+          "id": 23,
+          "x": 9216,
+          "y": 4608,
+          "z": 0
+        },
+        {
+          "id": 24,
+          "x": 13312,
+          "y": 4608,
+          "z": 0
+        },
+        {
+          "id": 25,
+          "x": 29696,
+          "y": 4608,
+          "z": 0
+        },
+        {
+          "id": 26,
+          "x": 33792,
+          "y": 4608,
+          "z": 0
+        },
+        {
+          "id": 27,
+          "x": 41984,
+          "y": 4608,
+          "z": 0
+        },
+        {
+          "id": 28,
+          "x": 46080,
+          "y": 4608,
+          "z": 0
+        },
+        {
+          "id": 29,
+          "x": 54272,
+          "y": 4608,
+          "z": 0
+        },
+        {
+          "id": 30,
+          "x": 58368,
+          "y": 4608,
+          "z": 0
+        },
+        {
+          "id": 31,
+          "x": 1024,
+          "y": 4864,
+          "z": 0
+        },
+        {
+          "id": 32,
+          "x": 5120,
+          "y": 4864,
+          "z": 0
+        },
+        {
+          "id": 33,
+          "x": 9216,
+          "y": 4864,
+          "z": 0
+        },
+        {
+          "id": 34,
+          "x": 13312,
+          "y": 4864,
+          "z": 0
+        },
+        {
+          "id": 35,
+          "x": 29696,
+          "y": 4864,
+          "z": 0
+        },
+        {
+          "id": 36,
+          "x": 33792,
+          "y": 4864,
+          "z": 0
+        },
+        {
+          "id": 37,
+          "x": 41984,
+          "y": 4864,
+          "z": 0
+        },
+        {
+          "id": 38,
+          "x": 46080,
+          "y": 4864,
+          "z": 0
+        },
+        {
+          "id": 39,
+          "x": 54272,
+          "y": 4864,
+          "z": 0
+        },
+        {
+          "id": 40,
+          "x": 58368,
+          "y": 4864,
+          "z": 0
+        }
+      ],
+      "platforms": [
+        {
+          "edge": 1,
+          "end": 3072,
+          "start": 1024,
+          "station": 1
+        },
+        {
+          "edge": 5,
+          "end": 3072,
+          "start": 1024,
+          "station": 2
+        },
+        {
+          "edge": 9,
+          "end": 3072,
+          "start": 1024,
+          "station": 4
+        },
+        {
+          "edge": 10,
+          "end": 3072,
+          "start": 1024,
+          "station": 1
+        },
+        {
+          "edge": 14,
+          "end": 3072,
+          "start": 1024,
+          "station": 2
+        },
+        {
+          "edge": 16,
+          "end": 3072,
+          "start": 1024,
+          "station": 3
+        },
+        {
+          "edge": 18,
+          "end": 3072,
+          "start": 1024,
+          "station": 4
+        },
+        {
+          "edge": 19,
+          "end": 3072,
+          "start": 1024,
+          "station": 1
+        },
+        {
+          "edge": 23,
+          "end": 3072,
+          "start": 1024,
+          "station": 2
+        },
+        {
+          "edge": 25,
+          "end": 3072,
+          "start": 1024,
+          "station": 3
+        },
+        {
+          "edge": 27,
+          "end": 3072,
+          "start": 1024,
+          "station": 4
+        },
+        {
+          "edge": 28,
+          "end": 3072,
+          "start": 1024,
+          "station": 1
+        },
+        {
+          "edge": 32,
+          "end": 3072,
+          "start": 1024,
+          "station": 2
+        },
+        {
+          "edge": 36,
+          "end": 3072,
+          "start": 1024,
+          "station": 4
+        }
+      ]
+    },
+    "passengers": [],
+    "riders": [],
+    "serviceDay": [
+      {
+        "level": "low",
+        "start": 0
+      },
+      {
+        "level": "peak",
+        "start": 420
+      },
+      {
+        "level": "offPeak",
+        "start": 600
+      },
+      {
+        "level": "peak",
+        "start": 960
+      },
+      {
+        "level": "offPeak",
+        "start": 1200
+      },
+      {
+        "level": "low",
+        "start": 1260
+      }
+    ],
+    "speed": "normal",
+    "stations": [
+      {
+        "id": 1,
+        "name": "A",
+        "point": {
+          "x": 3072,
+          "y": 8192
+        }
+      },
+      {
+        "id": 2,
+        "name": "B",
+        "point": {
+          "x": 31744,
+          "y": 8192
+        }
+      },
+      {
+        "id": 3,
+        "name": "C",
+        "point": {
+          "x": 44032,
+          "y": 8192
+        }
+      },
+      {
+        "id": 4,
+        "name": "D",
+        "point": {
+          "x": 56320,
+          "y": 8192
+        }
+      }
+    ],
+    "trafficControl": true,
+    "trains": [
+      {
+        "cars": 1,
+        "execution": {
+          "type": "inactive"
+        },
+        "id": 1,
+        "movement": {
+          "cursor": 0,
+          "edges": [],
+          "end": 3072,
+          "rate": 1024
+        },
+        "name": "Slow",
+        "position": {
+          "direction": "forward",
+          "edge": 18,
+          "offset": 3072,
+          "type": "edge"
+        },
+        "repeat": {
+          "type": "once"
+        },
+        "reservation": [],
+        "timetable": [
+          {
+            "arrival": 5,
+            "departure": 10,
+            "reverse": false,
+            "station": 1
+          },
+          {
+            "arrival": 15,
+            "departure": 17,
+            "reverse": false,
+            "station": 2
+          },
+          {
+            "arrival": 22,
+            "departure": 27,
+            "reverse": false,
+            "station": 3
+          },
+          {
+            "arrival": 32,
+            "departure": 32,
+            "reverse": false,
+            "station": 4
+          }
+        ],
+        "trailEdges": []
+      },
+      {
+        "cars": 1,
+        "execution": {
+          "type": "inactive"
+        },
+        "id": 2,
+        "movement": {
+          "cursor": 0,
+          "edges": [],
+          "end": 3072,
+          "rate": 1024
+        },
+        "name": "Fast",
+        "position": {
+          "direction": "forward",
+          "edge": 9,
+          "offset": 3072,
+          "type": "edge"
+        },
+        "repeat": {
+          "type": "once"
+        },
+        "reservation": [],
+        "timetable": [
+          {
+            "arrival": 8,
+            "departure": 13,
+            "reverse": false,
+            "station": 1
+          },
+          {
+            "arrival": 18,
+            "departure": 20,
+            "reverse": false,
+            "station": 2
+          },
+          {
+            "arrival": 28,
+            "departure": 28,
+            "reverse": false,
+            "station": 4
+          }
+        ],
+        "trailEdges": []
+      }
+    ]
+  }
+}

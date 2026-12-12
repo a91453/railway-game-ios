@@ -177,12 +177,17 @@ final class KansaiHanwaKankuTests: XCTestCase {
         XCTAssertNil(offer.problemText(in: .traditionalChinese), offer.problemText(in: .traditionalChinese) ?? "")
         XCTAssertTrue(session.acquireRealLines(offer), session.message?.text ?? "")
     }
+}
 
+/// Decision 1303: 24-hour realistic run of Osaka Loop + Hanwa + Kansai Airport
+/// + Haruka split into its own test class so CI shards balance cleanly.
+@MainActor
+final class KansaiHanwaKankuDayTests: XCTestCase {
     /// Full 24-hour run of Hanwa + Kansai Airport + Haruka together with
     /// Osaka Loop Line finishes with zero deadlocks and trips run on every line.
     func testBundleRunsTwentyFourHoursWithoutDeadlock() throws {
         let session = try KansaiRailwaysTests.kansai(flat: false, rules: .realistic)
-        _ = try SharedStationLayoutTests.buy(["jrwest:O"] + Self.bundle, on: session)
+        _ = try SharedStationLayoutTests.buy(["jrwest:O"] + KansaiHanwaKankuTests.bundle, on: session)
         var world = session.world
         var stuck = 0
         for _ in 0..<(24 * 60) {
@@ -190,7 +195,7 @@ final class KansaiHanwaKankuTests: XCTestCase {
             if !world.deadlockedTrains().isEmpty { stuck += 1 }
         }
         XCTAssertEqual(stuck, 0, "0 deadlocked minutes over 24 hours")
-        for id in ["jrwest:O"] + Self.bundle {
+        for id in ["jrwest:O"] + KansaiHanwaKankuTests.bundle {
             let line = try XCTUnwrap(world.acquisition(of: id)?.line.flatMap { world.line(id: $0) })
             let sent = zip(line.runs, line.runDays).count { $0.1 != nil }
             XCTAssertGreaterThan(sent, 0, id)

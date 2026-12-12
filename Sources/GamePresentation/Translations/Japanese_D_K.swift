@@ -21,6 +21,7 @@ Data	データ
 Data Sources and Licences	データ出典とライセンス
 Dataset	データセット
 Dataset (data.gov.tw)	データセット（data.gov.tw）
+Dawn	夜明け
 Day	日付
 Day pass	1日乗車券
 Day pass sales	1日乗車券売上
@@ -40,6 +41,8 @@ Deadlocked with {0}	{0}と互いに動けません
 Debt ratio	負債比率
 Decrease	減少
 Deep Navy	ディープネイビー
+Default	標準
+Default (35°)	標準（35°）
 Delayed	遅延
 Delete	削除
 Delete "{0}"	「{0}」を削除
@@ -227,6 +230,7 @@ Enter a name.	名前を入力してください。
 Entering depot	入庫中
 Entries	入場
 Equity	純資産
+Equivalent Focal Length	35mm判換算焦点距離
 Ershui and Shuili stations on the Jiji Line now have their real-life station buildings on the 3D map.	集集線の二水駅と水里駅が、3D地図で実際の駅舎を再現した建物になりました。
 Est. every {0} min	約 {0} 分間隔
 Estimated people: {0}	推定人口：{0}人
@@ -477,6 +481,7 @@ Goes to it.	そこへ移動します。
 Goes to one of your stations. Tap again for the next one.	あなたの駅の1つへ移動します。もう一度タップで次の駅へ。
 Gold	金
 Gold within {0} days · silver {1} · bronze {2}	金は{0}日以内 · 銀{1} · 銅{2}
+Golden Hour	ゴールデンアワー
 Golden Week	ゴールデンウィーク
 Gondola	ゴンドラ
 Gone elsewhere	他手段へ流出

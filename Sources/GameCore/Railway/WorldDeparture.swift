@@ -221,7 +221,7 @@ extension GameWorld {
         // Decision 535: out of a depot to a stop of a ring with runs, a
         // berth facing the way of the run it is for; under traffic
         // control a free one of those first (decision 290).
-        if let facing = ringPullOutBerths(of: train, leaving: stop, to: call) {
+        if let facing = ringPullOutBerths(of: train, leaving: stop, to: call, memo: &memo) {
             let free = pullOutBerths(of: train, leaving: stop, to: call, memo: &memo).map { $0.intersection(facing) } ?? []
             for eligible in [free, facing] where !eligible.isEmpty {
                 if let path = path(from: start, toStation: call, length: train.length, eligible: eligible, keepingLeft: true, memo: &memo) {
@@ -322,7 +322,7 @@ extension GameWorld {
             // (decision 740); only when none does is the leg's way automatic.
             if preferred == nil, !isTrafficControlEnabled, let list = preference.platformList {
                 for platform in list.dropFirst() {
-                    let leg = LineRoutePreference(from: preference.from, to: preference.to, platform: platform)
+                    let leg = preference.toPlatformAlone(platform)
                     if let path = preferredPath(from: start, preference: leg, length: train.length, memo: &memo) {
                         preferred = path
                         break
