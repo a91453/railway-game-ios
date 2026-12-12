@@ -133,7 +133,7 @@ extension StationKitBuilder {
     /// recipes (`station(_:)`), each rail court left out.
     mutating func house(_ station: Map3DStationKit.Station, expansion: StationExpansion? = nil) {
         // Decision 929: a station with the studio's own model of it.
-        if let own = Map3DStudioStation(rawValue: station.id) {
+        if let own = Map3DStudioStation(rawValue: station.id), !own.keepsKitForecourt {
             studioStation(own)
             return
         }
@@ -148,9 +148,10 @@ extension StationKitBuilder {
         case .hsinchu, .tainan, .chiayi, .heritage, .timber:
             let grand = p == .hsinchu || p == .tainan
             historic(0, 0.25, 0, length: 13, width: grand ? 43 : 21 + Float(v) * 2, wood: p == .timber, clock: grand || p == .chiayi)
-        case .coastTimber: coastTimber(0, 0.25, 0)
-        case .baoan: baoan(0, 0.25, 0)
-        case .jiji: jiji(0, 0.25, 0)
+        case .coastTimber, .baoan, .jiji:
+            // Decision 1337: the studio's building, with the recipe's
+            // forecourt, fence and name boards round it.
+            if let own = Map3DStudioStation(classic: p) { classicStation(own, back: 7) }
         case .banqiao, .nangang:
             let w: Float = p == .nangang ? 74 : 64
             facade(0, 0.3, 0, 38, w, 10, Self.white, bays: 12)
@@ -828,12 +829,25 @@ extension Map3DScene.Builder {
         let shift = Map3DPoint(-bounds.min.x, 0, -(bounds.min.z + bounds.max.z) / 2)
         var moved = Map3DMesh()
         moved.append(kit.mesh, at: shift, forward: Map3DPoint(1, 0, 0))
-        let foot = Map3DPoint(back.x, drawnGround(x: back.x, z: back.z), back.z)
+        var foot = Map3DPoint(back.x, drawnGround(x: back.x, z: back.z), back.z)
+        // Decision 1337: a station whose studio building keeps the kit's
+        // grounds stands on the highest of the drawn ground under its
+        // outline, on a plinth down to the lowest (as LANDMARK-PLINTH),
+        // not sunk into the 64 m grid's slope on its higher side.
+        let plinth = Map3DStudioStation(rawValue: station.id)?.keepsKitForecourt == true
+            ? drawnGroundRange(foot: foot, forward: forward, depth: depth, wide: wide) : nil
+        if let plinth { foot.y = plinth.upperBound }
         let centre = foot + forward * (depth / 2)
         // Decision 722: the building nearer its own colours than the
         // city round it (``Map3DStationKit/houseLook``), so in the look
         // here and added after the chunk's, as the exterior studies are.
         var near = Map3DMesh(), far = Map3DMesh()
+        if let plinth {
+            // Its top inside the forecourt's slab (0 to 0.2 m), its foot under the lowest ground.
+            let base = Map3DPoint(centre.x, plinth.lowerBound - 0.1, centre.z), height = foot.y - plinth.lowerBound + 0.2
+            near.addBox(base: base, forward: forward, length: depth, width: wide, height: height, top: Map3DPalette.plaza, side: Map3DPalette.plaza)
+            far.addBox(base: base, forward: forward, length: depth, width: wide, height: height, top: Map3DPalette.plaza, side: Map3DPalette.plaza)
+        }
         near.append(moved, at: foot, forward: forward)
         if let own = Map3DStudioStation(rawValue: station.id) {
             // Decision 929: its own far version, placed as the near
@@ -890,6 +904,23 @@ extension Map3DScene.Builder {
         // Decision 331: a big station's commercial kit, later.
         if Self.isBig(station) { state.stations.bigStations.append((centre, forward, depth)) }
         return cells
+    }
+
+    /// Decision 1337: the drawn ground under a building `depth` deep
+    /// (along `forward` from `foot`, the middle of its back) and `wide`,
+    /// lowest to highest, on a grid of about two metres.
+    mutating func drawnGroundRange(foot: Map3DPoint, forward: Map3DPoint, depth: Float, wide: Float) -> ClosedRange<Float> {
+        let right = forward.cross(.up), across = max(1, Int((depth / 2).rounded(.up))), along = max(1, Int((wide / 2).rounded(.up)))
+        var low = Float.infinity, high = -Float.infinity
+        for i in 0...across {
+            for j in 0...along {
+                let p = foot + forward * (depth * Float(i) / Float(across)) + right * (wide * (Float(j) / Float(along) - 0.5))
+                let h = drawnGround(x: p.x, z: p.z)
+                low = min(low, h)
+                high = max(high, h)
+            }
+        }
+        return low...high
     }
 
     /// Decision 1043: whether `station`'s own building would stand beside
