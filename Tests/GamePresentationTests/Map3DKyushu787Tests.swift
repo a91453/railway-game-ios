@@ -155,7 +155,7 @@ final class Map3DKyushu787Tests: XCTestCase {
         XCTAssertEqual(Map3DKyushu787.cabReach, 3.8, accuracy: 0.0001)
         XCTAssertEqual(Map3DTrainLights.cabReach(for: "set-kyushu787-head"), 3.8, accuracy: 0.0001)
         XCTAssertEqual(Map3DTrainLights.cabReach(for: "set-kyushu787Far-tail"), 3.8, accuracy: 0.0001)
-        XCTAssertEqual(Map3DTrainLights.cabReach(for: "set-kyushu885-head"), Map3DTrainLights.cabReach)
+        XCTAssertEqual(Map3DTrainLights.cabReach(for: "set-kyushu885-head"), Map3DKyushu885.cabReach)
         let cabGlass: [Bool: Int] = [false: 92, true: 24]
         for far in [false, true] {
             let models = Dictionary(uniqueKeysWithValues: Map3DTrainSet.kyushu787(far: far).models().map { ($0.name, $0) })

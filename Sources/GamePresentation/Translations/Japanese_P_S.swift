@@ -136,6 +136,7 @@ Price {0}	価格 {0}
 Price {0} · on the books at {1}	売却額 {0} · 簿価 {1}
 Prices are shown in {0} ({1}) at a fixed reference rate; switch back to {2} in Settings.	金額は固定参考レートで{0}（{1}）表示されます。設定から{2}に戻せます。
 Primary school	小学校
+Privacy Policy	プライバシーポリシー
 Problem: {0}	問題：{0}
 Profit	損益
 Profit before tax	税引前利益
@@ -839,6 +840,7 @@ Sun Moon Lake Ropeway	日月潭ロープウェイ
 Sun Moon Lake's Wenwu Temple middle hall (Wusheng Hall) now has its own studio-built 3D model, completing all three halls up the hillside.	日月潭・文武廟の中殿「武聖殿」が専用の3D建築モデルになり、山の斜面に並ぶ前殿・中殿・後殿の三殿が揃いました。
 Sunny Concourse	陽だまりのホーム
 Sunset Amber	サンセットアンバー
+Support	サポート・お問い合わせ
 Surface	地平
 Surroundings	周辺と土地
 Susp.	懸垂

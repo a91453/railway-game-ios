@@ -1,71 +1,71 @@
 {
   "comment" : "Decision 782: the models of the registered train mtrSouthIslandLine (Map3DMTRSouthIslandLine): FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
   "lampCount" : 8,
-  "lamps" : "471c9a97b094421c",
+  "lamps" : "b3b3db7834e18b71",
   "models" : {
     "light-set-mtrSouthIslandLine-car" : {
-      "hash" : "6402ab27cdc399a5",
-      "triangles" : 160
+      "hash" : "7f63c8f8f7882b82",
+      "triangles" : 304
     },
     "light-set-mtrSouthIslandLine-head" : {
-      "hash" : "bffd32309e2bb18d",
-      "triangles" : 160
+      "hash" : "e40a6036c151e83d",
+      "triangles" : 304
     },
     "light-set-mtrSouthIslandLine-panto" : {
-      "hash" : "6402ab27cdc399a5",
-      "triangles" : 160
+      "hash" : "7f63c8f8f7882b82",
+      "triangles" : 304
     },
     "light-set-mtrSouthIslandLine-tail" : {
-      "hash" : "6045a6528f76b88d",
-      "triangles" : 160
+      "hash" : "689f441dd522453d",
+      "triangles" : 304
     },
     "light-set-mtrSouthIslandLineFar-car" : {
-      "hash" : "e9ae063a6e2682c9",
-      "triangles" : 160
+      "hash" : "85d4546f425018bd",
+      "triangles" : 88
     },
     "light-set-mtrSouthIslandLineFar-head" : {
-      "hash" : "2b681b8db7ba76d1",
-      "triangles" : 160
+      "hash" : "ca45bd97e2f05d6d",
+      "triangles" : 88
     },
     "light-set-mtrSouthIslandLineFar-panto" : {
-      "hash" : "e9ae063a6e2682c9",
-      "triangles" : 160
+      "hash" : "85d4546f425018bd",
+      "triangles" : 88
     },
     "light-set-mtrSouthIslandLineFar-tail" : {
-      "hash" : "4985815483a19d1",
-      "triangles" : 160
+      "hash" : "ae87893ff5fde06d",
+      "triangles" : 88
     },
     "set-mtrSouthIslandLine-car" : {
-      "hash" : "f02be5baf5538602",
-      "triangles" : 4926
+      "hash" : "34b4e02a40db9ae8",
+      "triangles" : 4090
     },
     "set-mtrSouthIslandLine-head" : {
-      "hash" : "3e1ca8c46c41f7e6",
-      "triangles" : 8876
+      "hash" : "8e604a84d024ef68",
+      "triangles" : 7180
     },
     "set-mtrSouthIslandLine-panto" : {
-      "hash" : "f02be5baf5538602",
-      "triangles" : 4926
+      "hash" : "34b4e02a40db9ae8",
+      "triangles" : 4090
     },
     "set-mtrSouthIslandLine-tail" : {
-      "hash" : "62d085d7353d8faf",
-      "triangles" : 8876
+      "hash" : "d1498db6a2d57a4f",
+      "triangles" : 7180
     },
     "set-mtrSouthIslandLineFar-car" : {
-      "hash" : "c87a7d1c9929f40f",
-      "triangles" : 1854
+      "hash" : "335c9c1d395adbee",
+      "triangles" : 1828
     },
     "set-mtrSouthIslandLineFar-head" : {
-      "hash" : "788e8a800b632055",
-      "triangles" : 3766
+      "hash" : "1872fe4337fd6e70",
+      "triangles" : 3292
     },
     "set-mtrSouthIslandLineFar-panto" : {
-      "hash" : "c87a7d1c9929f40f",
-      "triangles" : 1854
+      "hash" : "335c9c1d395adbee",
+      "triangles" : 1828
     },
     "set-mtrSouthIslandLineFar-tail" : {
-      "hash" : "1be929255963ebda",
-      "triangles" : 3766
+      "hash" : "e306b66eaf8a1294",
+      "triangles" : 3292
     }
   }
 }

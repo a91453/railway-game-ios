@@ -214,7 +214,7 @@ final class Map3DTrainSetTests: XCTestCase {
                     : ["STEAM", "STEAMFar"].contains(set.key) ? 3.38...4.7
                     // Decision 408: #1201's E200 and the 700T's pantographs (decision 422: far too;
                     // decision 989: the 700 series', the 700T's own).
-                    : ["E200CK", "E200CKFar", "highSpeed", "n700s", Map3DN700ST.key, Map3DN700SKamome.key, Map3DSeries700.key, "emu3000", "emu3000Far"].contains(set.key) ? 3.4...4.9
+                    : ["E200CK", "E200CKFar", "highSpeed", "n700s", Map3DN700ST.key, Map3DN700SKamome.key, Map3DN700SKamome.key + "Far", Map3DSeries700.key, "emu3000", "emu3000Far"].contains(set.key) ? 3.4...4.9
                     // Decision 432: and the EMU800's and EMU500's pantographs, 5.2 and 5.0 m;
                     // decision 435: and the EMU900's, 5.18 m.
                     // Decision 554: and #1539's EP's, 5.0 m.
@@ -222,6 +222,8 @@ final class Map3DTrainSetTests: XCTestCase {
                     : ["emu800", "emu800Far", "emu500", "emu500Far", "emu900", "emu900Far", "emu700", "emu700Far"].contains(set.key) || Self.tourism.contains(set.key) ? 3.4...5.3
                     // Decision 1152: the 883 series' pantograph cars, raised to 4.92 m.
                     : [Map3DKyushu883.key, Map3DKyushu883.key + "Far"].contains(set.key) ? 3.6...5.0
+                    // Decision 1327: the 885 series' pantograph cars, raised to 4.85 m.
+                    : [Map3DKyushu885.key, Map3DKyushu885.key + "Far"].contains(set.key) ? 3.6...4.9
                     // Decision 1323: the 787 series' pantograph cars, raised to 4.85 m.
                     : [Map3DKyushu787.key, Map3DKyushu787.key + "Far"].contains(set.key) ? 3.6...4.9
                     // Decision 1274: the Hankyu 2300's pantograph cars, their two pantographs raised to 4.77 m.

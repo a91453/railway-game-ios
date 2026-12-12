@@ -14,7 +14,12 @@ import Map3DMeshData
 /// repository (`a91453/railway-assets-private-2`, the same path's
 /// `revision-1`): one pantograph on each cab car and none on the middle
 /// car (A B A, 1 0 1), darker doors with a lighter strip behind each, and
-/// a rounded top to the front mask.
+/// a rounded top to the front mask. Decision 1327: the studio's next
+/// rounds (reviewed) in its place, the same path's `revision-2`: the red
+/// U ending at the silver pillars' inner edge, one arch for the mask and
+/// the roof's brow, the coupler's opening wider at its foot, the doors
+/// cut from the wall, the hoods no longer crossing on a curve; the
+/// middle car's mesh is the earlier round's.
 ///
 /// A flatter front than the urban line train's, a black mask edged by a
 /// red U that runs on along the eaves of every car, small round headlamps
@@ -66,15 +71,15 @@ public enum Map3DMTRSouthIslandLine {
 
 extension Map3DMTRSouthIslandLine {
     /// Decision 782: its set, near and far, its showcase row (three cars)
-    /// and its cars' triangles (decision 917: 4,926 to 8,876 near and
-    /// 1,854 to 3,766 far) and lengths (the cab car 23.0 m).
+    /// and its cars' triangles (decision 1327: 4,090 to 7,180 near and
+    /// 1,828 to 3,292 far) and lengths (the cab car 23.0 m).
     static let registration = Map3DTrainRegistration(
         id: "mtrSouthIslandLine",
         sets: [Map3DTrainSet.mtrSouthIslandLine(), .mtrSouthIslandLine(far: true)],
         showcase: [
             Map3DShowcase.Entry(key, "Hong Kong South Island line train", "香港南港島綫列車", .hongKong, cars: 3, fixed: true),
         ],
-        triangles: 1_800...9_000, length: 21.9...23.1)
+        triangles: 1_800...7_200, length: 21.9...23.1)
 }
 
 extension Map3DTrainSet {
