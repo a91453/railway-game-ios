@@ -1,80 +1,181 @@
 import XCTest
 @testable import GamePresentation
 
-/// Decision 1028 (continued): JR Kyushu's 787 series, the Relay Kamome's
-/// other train, the owner's old cars ported by the local studio.
+/// Decision 1028 (continued), rebuilt by decision 1323: JR Kyushu's 787
+/// series, the Relay Kamome's other train, its four cars near and far as
+/// the local studio's second round drew them.
 final class Map3DKyushu787Tests: XCTestCase {
-    func testBothUnitsDecodeAtTheRealSize() throws {
-        for unit in Map3DKyushu787.Unit.allCases {
-            let model = try XCTUnwrap(Map3DKyushu787.model(unit), unit.rawValue)
-            XCTAssertEqual(model.length, unit.pitch, accuracy: 0.01, unit.rawValue)
-            XCTAssertEqual(model.maximum.y - model.minimum.y, 2.944, accuracy: 0.01, "\(unit.rawValue) is 2.944 m wide")
-            XCTAssertEqual(model.minimum.z, 0, accuracy: 0.01, unit.rawValue)
-            XCTAssertEqual(model.maximum.z, 4.083, accuracy: 0.01, unit.rawValue)
-            XCTAssertTrue(Map3DKyushu787.registration.triangles.contains(model.triangleCount), unit.rawValue)
-            XCTAssertTrue(Map3DKyushu787.registration.length.contains(model.length), unit.rawValue)
-        }
+    /// Each car's triangles, near and far, as the studio's report counts
+    /// them: no face lost in the conversion.
+    static let triangles: [Map3DKyushu787.Unit: (near: Int, far: Int)] = [
+        .cab: (4_392, 1_758), .cabPantograph: (5_760, 2_478), .middlePantograph: (3_944, 1_772), .middle: (2_696, 1_280),
+    ]
+
+    func testEveryCarDecodesAtTheRealSize() throws {
+        for unit in Map3DKyushu787.Unit.allCases { for far in [false, true] {
+            let name = "\(unit.rawValue) far=\(far)"
+            let model = try XCTUnwrap(Map3DKyushu787.model(unit, far: far), name)
+            XCTAssertEqual(model.length, unit.pitch, accuracy: 0.01, name)
+            XCTAssertEqual(model.maximum.y - model.minimum.y, 2.944, accuracy: 0.01, "\(name) is 2.944 m wide")
+            XCTAssertEqual(model.minimum.z, 0, accuracy: 0.01, name)
+            XCTAssertEqual(model.maximum.z, unit.height, accuracy: 0.01, name)
+            let counts = try XCTUnwrap(Self.triangles[unit])
+            XCTAssertEqual(model.triangleCount, far ? counts.far : counts.near, name)
+            XCTAssertTrue(Map3DKyushu787.registration.triangles.contains(model.triangleCount), name)
+            XCTAssertTrue(Map3DKyushu787.registration.length.contains(model.length), name)
+        }}
         // The BM six-car set: two 21.60 m cab cars and four 20.50 m middle
         // cars, 125.2 m in all.
         XCTAssertEqual(2 * Map3DKyushu787.Unit.cab.pitch + 4 * Map3DKyushu787.Unit.middle.pitch, 125.2, accuracy: 0.001)
     }
 
-    /// The wheels stand on the 1,067 mm gauge, and only they reach the rail.
-    func testTheWheelsStandOnTheNarrowGauge() throws {
+    /// Each far car has under half its near car's triangles.
+    func testTheFarCarsAreLessThanHalf() throws {
         for unit in Map3DKyushu787.Unit.allCases {
-            let low = try XCTUnwrap(Map3DKyushu787.model(unit)).vertices.filter { $0.z < 0.05 }
-            XCTAssertFalse(low.isEmpty, unit.rawValue)
-            XCTAssertTrue(low.allSatisfy { $0.color == Map3DPalette.dark }, "\(unit.rawValue): only the wheels reach the rail")
-            let widest = low.map { abs($0.y) }.max() ?? 0
-            XCTAssertGreaterThan(widest, 1.067 / 2, unit.rawValue)
-            XCTAssertLessThan(widest, 1.067 / 2 + 0.15, unit.rawValue)
+            let near = try XCTUnwrap(Map3DKyushu787.model(unit)), far = try XCTUnwrap(Map3DKyushu787.model(unit, far: true))
+            XCTAssertLessThan(Double(far.triangleCount), Double(near.triangleCount) * 0.5, unit.rawValue)
         }
     }
 
-    /// Only the palette's colours: the slate body, the charcoal skirt, and
-    /// nothing that is not the mesh's palette.
+    /// The wheels stand on the 1,067 mm gauge, and only they reach the rail.
+    func testTheWheelsStandOnTheNarrowGauge() throws {
+        for unit in Map3DKyushu787.Unit.allCases { for far in [false, true] {
+            let name = "\(unit.rawValue) far=\(far)"
+            let low = try XCTUnwrap(Map3DKyushu787.model(unit, far: far)).vertices.filter { $0.z < 0.05 }
+            XCTAssertFalse(low.isEmpty, name)
+            XCTAssertTrue(low.allSatisfy { $0.color == Map3DPalette.dark }, "\(name): only the wheels reach the rail")
+            let widest = low.map { abs($0.y) }.max() ?? 0
+            XCTAssertGreaterThan(widest, 1.067 / 2, name)
+            XCTAssertLessThan(widest, 1.067 / 2 + 0.15, name)
+        }}
+    }
+
+    /// Only the palette's colours: the charcoal body, the darker skirt,
+    /// the slate roof fairing; the lamps on the cab cars only, the
+    /// insulators on the pantograph cars only.
     func testTheColoursAreThePalettes() throws {
         let colours = Set(Map3DKyushu787.meshPalette)
-        for unit in Map3DKyushu787.Unit.allCases {
-            let model = try XCTUnwrap(Map3DKyushu787.model(unit))
-            let used = Set(model.vertices.map(\.color))
-            XCTAssertTrue(used.isSubset(of: colours), unit.rawValue)
-            XCTAssertTrue(used.contains(Map3DPalette.roofSlate), "\(unit.rawValue): the body")
-            XCTAssertTrue(used.contains(Map3DPalette.mtrCharcoal), "\(unit.rawValue): the skirt")
-        }
-        // The lamps and the fog lamps are on the cab car only.
-        let cab = Set(try XCTUnwrap(Map3DKyushu787.model(.cab)).vertices.map(\.color))
-        XCTAssertTrue(cab.contains(Map3DPalette.platformEdge), "the amber fog lamps")
-        let middle = Set(try XCTUnwrap(Map3DKyushu787.model(.middle)).vertices.map(\.color))
-        XCTAssertFalse(middle.contains(Map3DTrainStyle.headlamp))
-        XCTAssertFalse(middle.contains(Map3DPalette.lantern))
-        XCTAssertFalse(middle.contains(Map3DPalette.platformEdge))
+        for unit in Map3DKyushu787.Unit.allCases { for far in [false, true] {
+            let name = "\(unit.rawValue) far=\(far)"
+            let used = Set(try XCTUnwrap(Map3DKyushu787.model(unit, far: far)).vertices.map(\.color))
+            XCTAssertTrue(used.isSubset(of: colours), name)
+            XCTAssertTrue(used.contains(Map3DPalette.mtrCharcoal), "\(name): the body")
+            XCTAssertTrue(used.contains(Map3DPalette.tymetroDark), "\(name): the skirt")
+            XCTAssertTrue(used.contains(Map3DPalette.roofSlate), "\(name): the roof fairing")
+            for lamp in [Map3DTrainStyle.headlamp, Map3DPalette.lantern, Map3DPalette.platformEdge] {
+                XCTAssertEqual(used.contains(lamp), unit.isCab, "\(name): lamp \(String(lamp, radix: 16))")
+            }
+            XCTAssertEqual(used.contains(Map3DPalette.ballast), unit.hasPantograph, "\(name): the insulators")
+        }}
+    }
+
+    /// A pantograph car's raised pantograph reaches 4.85 m, its head
+    /// steel; every other car stops at the air conditioners' hood.
+    func testThePantographsAreRaisedOnTwoCars() throws {
+        for unit in Map3DKyushu787.Unit.allCases { for far in [false, true] {
+            let model = try XCTUnwrap(Map3DKyushu787.model(unit, far: far))
+            let top = model.vertices.filter { $0.z > 4.1 }
+            XCTAssertEqual(!top.isEmpty, unit.hasPantograph, "\(unit.rawValue) far=\(far)")
+            // Above the roof only the pantograph, its insulators and its
+            // feet; its head, the highest, steel.
+            let allowed: Set<UInt32> = [Map3DPalette.steel, Map3DPalette.ballast, Map3DPalette.dark]
+            XCTAssertTrue(Set(top.map(\.color)).isSubset(of: allowed), "\(unit.rawValue) far=\(far): \(Set(top.map(\.color)))")
+            XCTAssertTrue(top.filter { $0.z > 4.8 }.allSatisfy { $0.color == Map3DPalette.steel }, "\(unit.rawValue) far=\(far): a steel head")
+        }}
     }
 
     /// Each door is the run of triangles the studio's tool wrote as its
     /// node, all of them inside its outline on its own wall, and no other
     /// triangle on that wall is.
     func testEachDoorIsAPieceOfItsOwn() throws {
-        for unit in Map3DKyushu787.Unit.allCases {
-            let vertices = try XCTUnwrap(Map3DKyushu787.model(unit)).vertices
-            let doors = Map3DKyushu787.doors(unit)
+        for unit in Map3DKyushu787.Unit.allCases { for far in [false, true] {
+            let name = "\(unit.rawValue) far=\(far)"
+            let vertices = try XCTUnwrap(Map3DKyushu787.model(unit, far: far)).vertices
+            let doors = Map3DKyushu787.doors(unit, far: far)
+            XCTAssertEqual(doors.count, unit.isCab ? 4 : 2, name)
             var taken = Set<Int>()
             for door in doors {
                 let run = door.triangles(side: door.side)
-                XCTAssertFalse(run.isEmpty, unit.rawValue)
+                XCTAssertFalse(run.isEmpty, name)
                 for triangle in run {
                     taken.insert(triangle)
                     for corner in vertices[3 * triangle ..< 3 * triangle + 3] {
                         XCTAssertTrue(door.contains(Map3DPoint(corner.x, corner.y, corner.z)),
-                                      "\(unit.rawValue): triangle \(triangle) is outside its door")
+                                      "\(name): triangle \(triangle) is outside its door")
                     }
                 }
             }
-            XCTAssertEqual(taken.count, doors.map { $0.triangles(side: $0.side).count }.reduce(0, +), "\(unit.rawValue): no triangle in two doors")
+            XCTAssertEqual(taken.count, doors.map { $0.triangles(side: $0.side).count }.reduce(0, +), "\(name): no triangle in two doors")
+            XCTAssertEqual(taken.max(), vertices.count / 3 - 1, "\(name): the doors are the last triangles")
             for triangle in 0 ..< vertices.count / 3 where !taken.contains(triangle) {
                 let corners = vertices[3 * triangle ..< 3 * triangle + 3].map { Map3DPoint($0.x, $0.y, $0.z) }
                 XCTAssertFalse(doors.contains { door in corners.allSatisfy { door.contains($0) } },
-                               "\(unit.rawValue): wall triangle \(triangle) lies in a door")
+                               "\(name): wall triangle \(triangle) lies in a door")
+            }
+        }}
+    }
+
+    /// Six cars as the BM sets run: the first car, the pantograph car
+    /// second, the middle cars (the back two turned round) and the last
+    /// car with its pantograph turned round at the back; the white lamps
+    /// lit at the front and the red ones at the back.
+    func testTheSetIsTheBMSixCars() throws {
+        for far in [false, true] {
+            let set = Map3DTrainSet.kyushu787(far: far)
+            XCTAssertEqual(set.key, far ? "kyushu787Far" : "kyushu787")
+            XCTAssertEqual(set.pantographCars, [1])
+            XCTAssertNil(set.fixedCars, "four cars north of Hakata, six on the Relay Kamome")
+            XCTAssertEqual(set.far, far ? nil : "kyushu787Far")
+            let cars = set.build()
+            let head = cars.head, tail = try XCTUnwrap(cars.tail)
+            XCTAssertEqual(head.length, 21.6, accuracy: 0.01)
+            XCTAssertEqual(tail.length, 21.6, accuracy: 0.01)
+            XCTAssertEqual(tail.maximum.z, 4.85, accuracy: 0.01, "the last car has a pantograph")
+            XCTAssertEqual(head.maximum.z, 4.083, accuracy: 0.01, "the first car has none")
+            XCTAssertEqual(try XCTUnwrap(cars.pantograph).maximum.z, 4.85, accuracy: 0.01)
+            XCTAssertEqual(try XCTUnwrap(cars.middle).maximum.z, 4.083, accuracy: 0.01)
+            XCTAssertNotNil(cars.middleBack)
+            let headGlow = head.vertices.filter { $0.layer == Map3DVertex.glowing }
+            XCTAssertEqual(headGlow.count / 3, far ? 12 : 18, "far=\(far): the head's white lamps")
+            XCTAssertTrue(headGlow.allSatisfy { $0.color == Map3DTrainStyle.headlamp && $0.x > 8.1 })
+            let tailGlow = tail.vertices.filter { $0.layer == Map3DVertex.glowing }
+            XCTAssertEqual(tailGlow.count / 3, far ? 8 : 12, "far=\(far): the tail's red lamps")
+            XCTAssertTrue(tailGlow.allSatisfy { $0.color == Map3DPalette.lantern && $0.x < -8.1 })
+        }
+        XCTAssertEqual(RealLineStock.name(ofSet: Map3DKyushu787.key, in: .english), "Series 787")
+    }
+
+    /// Decision 1323: the night of the studio's night view, face for face.
+    /// Every saloon and door window lit (the first car 20 + 4 faces, every
+    /// other car 56 + 4, near and far); the cab cars' windscreen, driver's
+    /// side windows and crew doors' glass (92 faces near, 24 far, all
+    /// beyond 7.0 m of the middle) dark, wider than the 2.8 m reach every
+    /// other train's cab has.
+    func testTheCabGlassIsDarkAtNight() throws {
+        XCTAssertEqual(Map3DKyushu787.cabReach, 3.8, accuracy: 0.0001)
+        XCTAssertEqual(Map3DTrainLights.cabReach(for: "set-kyushu787-head"), 3.8, accuracy: 0.0001)
+        XCTAssertEqual(Map3DTrainLights.cabReach(for: "set-kyushu787Far-tail"), 3.8, accuracy: 0.0001)
+        XCTAssertEqual(Map3DTrainLights.cabReach(for: "set-kyushu885-head"), Map3DTrainLights.cabReach)
+        let cabGlass: [Bool: Int] = [false: 92, true: 24]
+        for far in [false, true] {
+            let models = Dictionary(uniqueKeysWithValues: Map3DTrainSet.kyushu787(far: far).models().map { ($0.name, $0) })
+            let key = far ? "kyushu787Far" : "kyushu787"
+            let units: [(name: String, way: Float?, lit: Int)] = [
+                ("head", 1, 24), ("panto", nil, 60), ("car", nil, 60), ("carBack", nil, 60), ("tail", -1, 60),
+            ]
+            for unit in units {
+                let name = "set-\(key)-\(unit.name)"
+                let m = try XCTUnwrap(models[name], name)
+                let panes = try XCTUnwrap(Map3DTrainLights.windowModel(of: m), name).vertices
+                XCTAssertEqual(panes.count / 3, unit.lit, "\(name): its lit windows")
+                guard let way = unit.way else { continue }
+                var cab = 0
+                for start in stride(from: 0, to: m.vertices.count, by: 3) where m.vertices[start].layer == Map3DVertex.trainGlass {
+                    let x = (m.vertices[start].x + m.vertices[start + 1].x + m.vertices[start + 2].x) / 3
+                    if x * way > Map3DKyushu787.cabGlassFrom { cab += 1 }
+                }
+                XCTAssertEqual(cab, cabGlass[far]!, "\(name): the cab's glass")
+                XCTAssertTrue(panes.allSatisfy { $0.x * way < Map3DKyushu787.cabGlassFrom }, "\(name): the cab's glass dark")
             }
         }
     }
