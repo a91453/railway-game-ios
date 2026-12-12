@@ -152,6 +152,7 @@ extension TranslationTable {
 1 side platform	相対式ホーム 1面1線
 1 stop · tap the line's next station	1駅 · 路線の次の駅をタップ
 1 stop · {0} points	1駅 · {0}点
+1 train	1編成
 1 transfer	乗り換え1回
 1 year	1年
 1,067 mm (Taiwan Railway, Japanese lines)	1,067 mm（台鉄、日本の在来線）
@@ -278,6 +279,7 @@ extension TranslationTable {
 {0} at {1} in {2} day{3}, {4}: {5}% more passengers, crowds leave around {6}. Add trains before it.	{2}日後、{1}で{0}（{4}）：乗客が{5}%増え、{6}ごろに人が帰ります。前もって増発しましょう。
 {0} at {1} today, {2}: crowds leave around {3}. Run more trains then.	今日{1}で{0}（{2}）：{3}ごろに人が帰ります。その時間に増発しましょう。
 {0} at {1} · due {2}	{0} · 年利 {1} · 期日 {2}
+{0} before {1}	{1}の手前 {0}
 {0} begins: +{1}% demand on every line for {2} day{3}.	{0}開始：{2}日間、全路線の需要が+{1}%。
 {0} bus routes	路線バス {0} 系統
 {0} cannot be added: 	{0}を追加できません：
@@ -455,6 +457,7 @@ extension TranslationTable {
 {0} passengers	旅客 {0}人
 {0} passengers a day	1日{0}人
 {0} past	{0}超過
+{0} past {1}	{1}から先 {0}
 {0} people	{0}人
 {0} people an hour each way · {1} a ride	片道毎時{0}人 · 1回{1}
 {0} people live and work there with no station. Within {1} days, have a station within 800 m called at {2} times a day.	{0}人が住み働く場所に駅がありません。{1}日以内に、800 m以内の駅に1日{2}回停車させてください。
@@ -570,8 +573,12 @@ extension TranslationTable {
 {0} {1}: a problem	{0} {1}：問題の報告
 {0} · Funds {1}	{0} · 資金 {1}
 {0} · every {1} min · {2}	{0} · {1}分間隔 · {2}
+{0} · every {1} min · {2} an hour each way	{0}・{1} 分間隔・片方向毎時 {2} 本
 {0} · existing building	{0} · 既存の建物
+{0} · height {1}–{2} m · level throughout	{0}・高さ {1}〜{2} m・全線平坦
+{0} · height {1}–{2} m · steepest {3}‰	{0}・高さ {1}〜{2} m・最急 {3}‰
 {0} · no buses	{0} · バスなし
+{0} · no trains run	{0}・運行なし
 {0} · the next {1}	{0} · 次のマス {1}
 {0} · the next {1}, from {2} riders a day (best {3})	{0} · 次のマス {1}、1日{2}人から（最高 {3}）
 {0} · {1}	{0} · {1}

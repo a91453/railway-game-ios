@@ -111,6 +111,7 @@ A real line you buy now has its opening when its first train leaves: a bugle cal
 A real station your trains carried passengers at gets its stamp the next day. Kept on this device.	列車が乗客を運んだ実在の駅には、翌日スタンプが押されます。この端末に記録されます。
 A record day for the railway	鉄道の1日最多記録
 A report on the year only: it gives and takes no money.	この1年の成績表です。お金の増減はありません。
+A ring adds trains in pairs, one each way: one more train alone does not shorten the wait.	環状線は両方向に1編成ずつ、2編成単位で増やします。1編成だけでは間隔は縮まりません。
 A road already reaches this station.	この駅にはすでに道路がつながっています。
 A road can't be built on this steep slope.	この急斜面には道路を敷けません。
 A road can't go here: water or a slope too steep.	ここには道路を敷けません：水面か急すぎる斜面です。
@@ -326,7 +327,9 @@ An X crossover needs a second track beside this one.	X形渡り線には、こ�
 An average day: fares less the aircraft's upkeep, fuel and landing fees.	平均的な1日：運賃から機材の維持費・燃料費・着陸料を引いた額。
 An empty map and {0} to build with	白紙の地図と建設資金 {0}
 An empty map with unlimited funds	資金無制限の白紙の地図
+An estimate for the busiest door of one train, starting from the riders waiting now. Nothing at the station changes.	いまの待ち客数をもとに、1列車の最も混むドアで試算します。駅は何も変わりません。
 An estimate from today's riders and fares. Weather, holidays and late trains change the real day.	今日の利用者と運賃からの見積もりです。天気、休日、遅れで実際は変わります。
+An estimate with the trains spaced evenly; nothing on the line changes. After a change, the new spacing takes about {0} min to settle.	列車を等間隔で運転した場合の試算で、路線は変わりません。変更後、新しい間隔に落ち着くまで約 {0} 分かかります。
 Angle station	角度付きの駅
 Ankeng light rail train	安坑ライトレール車両
 Announcements Muted	車内放送ミュート
@@ -440,9 +443,11 @@ Borrowed	借入
 Borrowed for 1 to {0} years. The interest is fixed when you sign, and the loan and its interest are paid in one sum on the due day. A longer term costs more a year. The bank lends up to half of what the company is worth.	期間は1〜{0}年。利息は契約時に固定され、元金と利息は期日に一括で支払います。期間が長いほど年利は高くなります。融資額は会社の価値の半分までです。
 Borrowed {0}.	{0}を借り入れました。
 Borrowing {0} adds {1} of interest each day, paid at midnight.	{0}を借りると毎日{1}の利息が加わり、深夜0時に支払います。
+Both directions share the ring's single track, which limits how many trains fit.	内回りと外回りが環状線の単線を共用しており、入れられる列車の数が限られます。
 Both ends are on track already, so their height cannot change. Tap a new point on each side and raise the stretch between them.	両端とも既存の線路につながっているため、高さを変えられません。両側に新しい点を置き、その間の区間を高くしてください。
 Both ends join track: heights can't change	両端が線路に接続：高さ変更不可
 Both maps start with these options.	どちらの地図もこの設定で始まります。
+Both · {0}, two sides	両方・{0}、両側
 Bought	買収済み
 Bought lines	買収した路線
 Bought the tile for {0}.	{0}でマスを購入しました。
@@ -464,6 +469,7 @@ Brake {0}	ブレーキ{0}
 Brakes	減速
 Breaks even at {0} riders a day	1日{0}人で採算が取れます
 Bridge	ブリッジ
+Bridge or viaduct	橋梁・高架
 Bright C major broken-chord climb	明るいCメジャーの分散和音の上昇
 Bring {0} t more by train and the town round this station grows {1}% faster.	列車であと{0} t運ぶと、この駅周辺の町の成長が{1}%速くなります。
 Brings {0}.	{0}を受け取ります。
@@ -535,6 +541,7 @@ Buses bring riders from the stops to this station. Their fares and costs are cou
 Buses can run different headways at the peaks, off-peak and at night, or stop overnight, and rural and rail-feeder routes get a subsidy toward their losses.	バスはピーク・オフピーク・夜間で運転間隔を分けられ、夜間運休もできます。過疎地や鉄道接続の路線は赤字の一部に補助金が出ます。
 Buses: {0}	バス：{0}台
 Busiest	最混雑区間
+Busiest door of one train	列車で最も混むドア
 Busiest sections and unmet demand	最混雑区間と未充足の需要
 Busiest trips: {0} a day	旅客が最も多い区間：{0}（1日）
 Busiest: {0} → {1}, {2} riders a day	最多：{0} → {1}、1日{2}人
