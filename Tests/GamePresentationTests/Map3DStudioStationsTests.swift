@@ -35,6 +35,8 @@ final class Map3DStudioStationsTests: XCTestCase {
             .dongshan: (3604, 1408, 80.0, 15.2), .chishang: (2012, 868, 52.0, 11.2),
             .tainan: (3528, 1492, 51.0, 14.2), .chiayi: (3584, 1488, 64.7, 14.0),
             .beimen: (1772, 484, 16.5, 6.2),
+            .zhuifen: (2568, 1016, 20.42, 7.2), .baoan: (2204, 800, 21.1, 6.8),
+            .jiji: (2532, 1168, 24.84, 6.6),
         ]
         for own in Map3DStudioStation.allCases {
             let want = try XCTUnwrap(expected[own])
@@ -75,10 +77,22 @@ final class Map3DStudioStationsTests: XCTestCase {
         XCTAssertEqual(try station("station-tra_sched-b726cd9e").name, "臺南")
         XCTAssertEqual(try station("station-tra_sched-5494e246").name, "嘉義")
         XCTAssertEqual(try station("station-afr_sched-6504d927").name, "北門")
+        XCTAssertEqual(try station("station-tra_sched-3acfda8b").name, "追分")
+        XCTAssertEqual(try station("station-tra_sched-7711185c").name, "保安")
+        XCTAssertEqual(try station("station-tra_sched-29dab41a").name, "集集")
         for own in Map3DStudioStation.allCases {
             var kit = StationKitBuilder()
             kit.house(try station(own.rawValue))
-            XCTAssertEqual(kit.mesh.triangleCount, try XCTUnwrap(own.model()).triangleCount, own.name)
+            let model = try XCTUnwrap(own.model())
+            if own.keepsKitForecourt {
+                // Decision 1337: the model first, then the recipe's grounds and the forecourt.
+                XCTAssertGreaterThan(kit.mesh.triangleCount, model.triangleCount, own.name)
+                var alone = StationKitBuilder()
+                alone.studioStation(own)
+                XCTAssertEqual(Array(kit.mesh.vertices.prefix(alone.mesh.vertices.count)), alone.mesh.vertices, own.name)
+            } else {
+                XCTAssertEqual(kit.mesh.triangleCount, model.triangleCount, own.name)
+            }
         }
         for own in Map3DStudioStation.allCases {
             var kit = StationKitBuilder()

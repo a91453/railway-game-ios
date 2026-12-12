@@ -2,7 +2,8 @@ import Foundation
 
 // Decision 705: a station's name on its boards as strokes, where a
 // station's own recipe hangs the boards it is known by (Jiji's four on
-// its gable, Bao'an's row on the platform side's eaves). Each character is
+// its gable, Bao'an's row on the platform side's eaves, Zhuifen's on its
+// front and its cross gable, decision 1337). Each character is
 // a handful of straight strokes on a grid 1 across (to the reader's right)
 // and 1 up; flat quads a little before the board, read from one side.
 extension StationKitBuilder {
@@ -17,6 +18,12 @@ extension StationKitBuilder {
               (0.32,0.46,1,0.46),(0.66,0.66,0.66,0),(0.66,0.46,0.36,0.1),(0.66,0.46,0.96,0.1)],
         "安": [(0.5,1,0.5,0.88),(0.08,0.84,0.92,0.84),(0.08,0.84,0.08,0.68),(0.92,0.84,0.92,0.7),(0.44,0.74,0.28,0.4),(0.28,0.4,0.78,0.02),
               (0.68,0.62,0.5,0.24),(0.5,0.24,0.16,0.02),(0.04,0.5,0.96,0.5)],
+        // Decision 1337: Zhuifen's two, on its front's band and its cross gable.
+        "追": [(0.1,0.96,0.2,0.86),(0.04,0.7,0.22,0.7),(0.22,0.7,0.12,0.36),(0.12,0.36,0.24,0.2),(0.24,0.2,0.42,0.08),(0.42,0.08,0.98,0.04),
+              (0.62,1,0.52,0.92),(0.44,0.9,0.44,0.32),(0.44,0.9,0.82,0.9),(0.82,0.9,0.82,0.64),(0.44,0.64,0.84,0.64),(0.84,0.64,0.84,0.34),
+              (0.44,0.34,0.84,0.34)],
+        "分": [(0.42,0.98,0.06,0.58),(0.58,0.98,0.94,0.58),(0.24,0.52,0.8,0.52),(0.8,0.52,0.8,0.04),(0.8,0.04,0.66,0.1),
+              (0.48,0.52,0.44,0.3),(0.44,0.3,0.16,0.02)],
         // The railway's round mark, as a ring with its bar.
         "〇": [(0.3,0.9,0.7,0.9),(0.7,0.9,0.92,0.68),(0.92,0.68,0.92,0.32),(0.92,0.32,0.7,0.1),(0.7,0.1,0.3,0.1),(0.3,0.1,0.08,0.32),
               (0.08,0.32,0.08,0.68),(0.08,0.68,0.3,0.9),(0.5,0.72,0.5,0.28),(0.32,0.5,0.68,0.5)],

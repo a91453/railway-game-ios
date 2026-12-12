@@ -34,90 +34,78 @@ final class Map3DStationKitTests: XCTestCase {
         XCTAssertEqual(Set(hero.map(\.triangleCount)).count,3,"different structures, rather than renamed copies")
         XCTAssertNil(Map3DStationKit.model(id:"missing-station"))
     }
-    /// model-look's trial: Zhuifen is the Coast Line timber hall, not the
-    /// brick archetype: a gabled roof whose ridge runs along the platforms,
-    /// a cross gable up to the ridge over the platform side only, and a
-    /// lean-to roof along both long sides whose posts stand on the ground.
-    func testZhuifenIsATimberHallWithACrossGableOverThePlatformSide() throws {
-        let station=try XCTUnwrap(Map3DStationKit.stations.first { $0.system=="tra_sched" && $0.name=="追分" })
-        XCTAssertEqual(station.profile,.coastTimber);XCTAssertTrue(station.isLandmark)
+    /// Decision 1337: the house of `name`, the studio's own building and
+    /// the recipe's grounds round it, in native axes (x front, y along the
+    /// platforms, z up); the building's platform side on x 7.
+    private func classicHouse(_ name: String,_ profile: Map3DStationKit.Profile) throws -> (v: [Map3DVertex], model: Map3DModelPack.Model, triangles: Int) {
+        let station=try XCTUnwrap(Map3DStationKit.stations.first { $0.system=="tra_sched" && $0.name==name })
+        XCTAssertEqual(station.profile,profile);XCTAssertTrue(station.isLandmark)
+        let own=try XCTUnwrap(Map3DStudioStation(classic:profile))
+        XCTAssertEqual(own.rawValue,station.id)
         var builder=StationKitBuilder();builder.house(station)
-        // Native axes: x front, y left, z up; the hall's walls at x ±4.
-        let v=Map3DModelPack.Model.flat(named:"zhuifen",from:builder.mesh).vertices
-        let ridge=try XCTUnwrap(v.map(\.z).max())
-        XCTAssertEqual(ridge,8.8,accuracy:0.3)
-        // The ridge runs the hall's whole length.
-        XCTAssertTrue(v.contains { $0.z>ridge-0.4 && $0.y>10 } && v.contains { $0.z>ridge-0.4 && $0.y < -10 })
-        // The cross gable reaches past the platform-side wall near the ridge's height; nothing does at the front.
-        XCTAssertTrue(v.contains { $0.x < -4.9 && $0.z>8 })
-        XCTAssertFalse(v.contains { $0.x>4.9 && $0.z>6 })
-        // Lean-to roofs both sides, below the high windows, and posts under them down to the forecourt.
-        for side: Float in [-1,1] {
-            XCTAssertTrue(v.contains { $0.x*side>5.8 && (2.8...3.6).contains($0.z) },"lean-to \(side)")
-            XCTAssertTrue(v.contains { $0.x*side>5.5 && $0.x*side<6.1 && $0.z<0.3 },"post \(side)")
-        }
+        let model=try XCTUnwrap(own.model())
+        return (Map3DModelPack.Model.flat(named:name,from:builder.mesh).vertices,model,builder.mesh.triangleCount)
     }
-    /// model-look: Bao'an is its own low timber hall, not the brick
-    /// archetype: a hip-and-gable roof whose ridge stops short of the
-    /// hipped ends, a skirt roof below the eaves (deep over the platform
-    /// side, on posts down to the ground, the name signs on its edge), a
-    /// gabled porch at the front only, and the palm taller than the ridge.
-    func testBaoanIsALowTimberHallUnderAHipAndGableRoof() throws {
-        let station=try XCTUnwrap(Map3DStationKit.stations.first { $0.system=="tra_sched" && $0.name=="保安" })
-        XCTAssertEqual(station.profile,.baoan);XCTAssertTrue(station.isLandmark)
-        var builder=StationKitBuilder();builder.house(station)
-        // Native axes: x front, y left, z up; the hall's walls at x ±3.4, its ends at y ±8.5.
-        let v=Map3DModelPack.Model.flat(named:"baoan",from:builder.mesh).vertices
-        // The middle of the hall, clear of the palm's fronds over the front eaves.
-        let hall=v.filter { abs($0.x)<3 }
-        let ridge=try XCTUnwrap(hall.map(\.z).max())
-        XCTAssertEqual(ridge,7.6,accuracy:0.4)
-        // Hipped at the ends: the eaves reach past the end walls, the ridge stops short of them.
-        XCTAssertTrue(v.contains { abs($0.x)<4.2 && abs($0.y)>9 && $0.z>4 && $0.z<5 })
-        XCTAssertFalse(hall.contains { abs($0.y)>7.6 && $0.z>6.5 })
-        // A gable under each end of the ridge, set back from the hip below it.
-        for end: Float in [-1,1] { XCTAssertTrue(hall.contains { abs($0.x)<0.01 && abs($0.y*end-6.6)<0.1 && $0.z>7.2 },"gable \(end)") }
-        // The skirt roof below the eaves: shallow at the front, deep over the platform side, on posts.
-        XCTAssertTrue(v.contains { $0.x>4.6 && $0.x<4.8 && (2.8...3.2).contains($0.z) })
-        XCTAssertTrue(v.contains { $0.x < -6.3 && (2.8...3.2).contains($0.z) })
-        XCTAssertTrue(v.contains { $0.x < -6.0 && $0.x > -6.4 && $0.z<0.3 })
-        // The name signs stand on the platform side's edge; the porch's gable is before the front.
-        XCTAssertTrue(v.contains { $0.x < -6.2 && $0.x > -6.5 && $0.z>3.9 })
-        XCTAssertTrue(v.contains { $0.x>5.5 && (1.2...3).contains($0.y) && $0.z>4.3 })
-        XCTAssertFalse(v.contains { $0.x < -4.2 && $0.z>4.3 })
-        XCTAssertTrue(v.contains { $0.x>5 && $0.z>ridge+2 },"the palm")
+    /// Decision 1337: Zhuifen is the studio's timber hall (ridge 7.2 m, the
+    /// round window only in the cross gable over the platform side), with
+    /// the recipe's name boards in the front's high band and on the cross
+    /// gable, its clipped trees towards the platforms and its hedges in
+    /// brick planters on the forecourt.
+    func testZhuifenIsTheStudiosHallWithItsBoardsTreesAndHedges() throws {
+        let (v,model,triangles)=try classicHouse("追分",.coastTimber)
+        XCTAssertGreaterThan(triangles,model.triangleCount)
+        // The model's +y (towards the platforms) is −x here, its platform side (y 4.45) on x 7.
+        func x(_ y: Float) -> Float { 7+4.45-y }
+        XCTAssertEqual(try XCTUnwrap(v.map(\.z).max()),0.25+7.2,accuracy:0.03)
+        XCTAssertEqual(try XCTUnwrap(v.filter { $0.color==Map3DPalette.heritageBrick }.map(\.x).min()),7,accuracy:0.02)
+        let round=v.filter { $0.color==Map3DPalette.paneSky && $0.z>5.5 }
+        XCTAssertFalse(round.isEmpty);XCTAssertTrue(round.allSatisfy { $0.x<x(3) },"the round window over the platform side only")
+        let ink=v.filter { $0.color==Map3DPalette.canopy }
+        XCTAssertTrue(ink.contains { $0.x>x(-4.6) && $0.z>3.5 },"the front's boards")
+        XCTAssertTrue(ink.contains { $0.x<x(3.16) && $0.z>5.2 },"the gable's boards")
+        XCTAssertTrue(v.contains { $0.color==Map3DPalette.crown && $0.x<7-1 },"trees towards the platforms")
+        XCTAssertTrue(v.contains { $0.color==Map3DPalette.brick && $0.x>x(-7.06)+0.8 },"planters before the front")
     }
-    /// model-look: Jiji is its own timber hall, not the green hipped
-    /// archetype: a tall gabled roof whose ridge runs along the platforms,
-    /// a low veranda roof on posts round all four sides, and the name
-    /// boards' small gable breaking the veranda at the front only.
-    func testJijiIsAGabledHallInsideAVerandaWithItsNameGableAtTheFront() throws {
-        let station=try XCTUnwrap(Map3DStationKit.stations.first { $0.system=="tra_sched" && $0.name=="集集" })
-        XCTAssertEqual(station.profile,.jiji);XCTAssertTrue(station.isLandmark)
-        var builder=StationKitBuilder();builder.house(station)
-        // Native axes: x front, y left, z up; the hall's walls at x ±3.6, y ±7.9.
-        let v=Map3DModelPack.Model.flat(named:"jiji",from:builder.mesh).vertices
-        let ridge=try XCTUnwrap(v.map(\.z).max())
-        XCTAssertEqual(ridge,7.5,accuracy:0.3)
-        XCTAssertTrue(v.contains { $0.z>ridge-0.4 && $0.y>7 } && v.contains { $0.z>ridge-0.4 && $0.y < -7 })
+    /// Decision 1337: Bao'an is the studio's low hall (ridge 6.8 m), with
+    /// the recipe's palm taller than it on the forecourt, the name signs
+    /// standing on the skirt roof's edge over the platform side, the name on
+    /// the porch, the fence and potted flowers before the platforms.
+    func testBaoanIsTheStudiosHallWithItsPalmSignsAndFence() throws {
+        let (v,model,triangles)=try classicHouse("保安",.baoan)
+        XCTAssertGreaterThan(triangles,model.triangleCount)
+        func x(_ y: Float) -> Float { 7+4.16-y }
+        let hall=v.filter { Map3DBaoanStation.meshPalette.contains($0.color) && $0.color != Map3DPalette.tileWhite }
+        XCTAssertEqual(try XCTUnwrap(hall.map(\.z).max()),0.25+6.8,accuracy:0.12)
+        XCTAssertTrue(v.contains { $0.x>x(-4.9) && $0.z>0.25+9 },"the palm")
+        // The signs' feet on the skirt roof's edge (top z 2.74), a few centimetres into it.
+        let signs=v.filter { $0.color==Map3DPalette.canopy }
+        XCTAssertFalse(signs.isEmpty)
+        XCTAssertTrue(signs.allSatisfy { abs($0.x-(x(4.11)-0.012))<0.001 && $0.z>0.25+2.74 && $0.z<0.25+2.74+1.15 })
+        XCTAssertTrue(v.contains { $0.color==Map3DPalette.templeRoof && abs($0.x-(x(-4.63)+0.012))<0.001 },"the porch's name")
+        XCTAssertTrue(v.contains { $0.color==Map3DPalette.gymGreen && $0.x<x(4.16) },"pots past the skirt roof")
+    }
+    /// Decision 1337: Jiji is the studio's hall in its veranda (ridge 6.6
+    /// m), with the recipe's name boards stepping up the small gable over
+    /// the way in, its steam engine on the forecourt.
+    func testJijiIsTheStudiosHallWithItsNameGableAndEngine() throws {
+        let (v,model,triangles)=try classicHouse("集集",.jiji)
+        XCTAssertGreaterThan(triangles,model.triangleCount)
+        func x(_ y: Float) -> Float { 7+4.36-y }
+        XCTAssertEqual(try XCTUnwrap(v.map(\.z).max()),0.25+6.6,accuracy:0.03)
         XCTAssertFalse(v.contains { $0.color==Map3DPalette.gymGreen },"the archetype's green roof")
-        // The veranda's eaves, well below the hall's (4.5 m), past each wall, and a post's foot under each.
-        let eaves: ClosedRange<Float>=2.9...3.3
-        XCTAssertTrue(v.contains { $0.x>6.4 && eaves.contains($0.z) } && v.contains { $0.x>6 && $0.x<6.7 && $0.z<0.3 },"front")
-        XCTAssertTrue(v.contains { $0.x < -5.8 && eaves.contains($0.z) } && v.contains { $0.x < -5.5 && $0.z<0.3 },"platform side")
-        for end: Float in [-1,1] {
-            XCTAssertTrue(v.contains { $0.y*end>11.6 && eaves.contains($0.z) } && v.contains { $0.y*end>11.4 && abs($0.x)<4 && $0.z<0.3 },"end \(end)")
-        }
-        // The name gable stands above the veranda's eaves at the front, and nothing does at the back.
-        XCTAssertTrue(v.contains { $0.x>6.9 && $0.x<7.6 && $0.z>4.2 })
-        XCTAssertFalse(v.contains { $0.x < -5.8 && $0.z>3.4 })
+        // The boards on the gable's verge (y −8.57), the outer ones lower than the inner.
+        let ink=v.filter { $0.color==StationKitBuilder.ink && abs($0.x-(x(-8.67)+0.012))<0.001 }
+        XCTAssertFalse(ink.isEmpty)
+        let outer=ink.filter { abs($0.y+0.75)>1.4 },inner=ink.filter { abs($0.y+0.75)<1.0 }
+        XCTAssertLessThan(try XCTUnwrap(outer.map(\.z).min()),try XCTUnwrap(inner.map(\.z).min())-0.2)
+        XCTAssertTrue(v.contains { $0.color==Map3DPalette.granite && $0.x>x(-8.63)+2 },"the engine's plinth")
     }
     /// Decision 705: the boards carry the station's name in strokes, not a
     /// block of colour: every character the two stations hang has strokes,
     /// each a flat quad on the board's face, inside its square, read from
     /// the side the board faces.
     func testNameBoardsCarryTheirCharactersInStrokesOnTheBoardsFace() throws {
-        for character in "集集車站〇保安車站" { XCTAssertGreaterThan(StationKitBuilder.nameStrokes[character]?.count ?? 0,5,"\(character)") }
+        for character in "集集車站〇保安車站追分" { XCTAssertGreaterThan(StationKitBuilder.nameStrokes[character]?.count ?? 0,5,"\(character)") }
         for facing: Float in [1,-1] {
             var plain=StationKitBuilder();plain.nameBoards("",x:2,y:3,z:1,facing:facing,size:1,pitch:1.2,board:StationKitBuilder.white,ink:StationKitBuilder.ink)
             XCTAssertTrue(plain.mesh.isEmpty)
@@ -133,24 +121,24 @@ final class Map3DStationKitTests: XCTestCase {
         }
     }
     /// Decision 705: what shows of the two stations from straight above:
-    /// Jiji's red lanterns hang past its veranda's eaves, front and ends,
-    /// and both tiled roofs carry courses a shade darker than their tiles.
-    func testJijiAndBaoanShowTheirLanternsAndTileCoursesFromAbove() throws {
+    /// Jiji's red lanterns hang past its veranda's eaves, front and ends;
+    /// Bao'an's row on the platform side carries the railway's mark and
+    /// four characters (decision 1337: round the studio's buildings).
+    func testJijiAndBaoanShowTheirLanternsAndSignsFromAbove() throws {
         func house(_ name: String) throws -> [Map3DVertex] {
             let station=try XCTUnwrap(Map3DStationKit.stations.first { $0.system=="tra_sched" && $0.name==name })
             var builder=StationKitBuilder();builder.house(station)
             return Map3DModelPack.Model.flat(named:name,from:builder.mesh).vertices
         }
+        // Jiji's veranda: front at y −8.63, ends at x −10.38 and 9.33, its eaves' underside at z 2.70.
         let jiji=try house("集集"),lanterns=jiji.filter { $0.color==Map3DPalette.lantern }
-        XCTAssertTrue(lanterns.contains { $0.x>6.8 } && lanterns.contains { $0.y>12.1 } && lanterns.contains { $0.y < -12.1 })
-        XCTAssertFalse(lanterns.contains { $0.x < -4 },"none over the platform side")
-        XCTAssertTrue(lanterns.allSatisfy { $0.z<3.1 && $0.z>2.1 },"hung under the eaves")
-        let course=Map3DColor.shaded(StationKitBuilder.tile,0.8)
-        XCTAssertTrue(jiji.contains { $0.color==course && $0.z>5.5 && $0.x>0 } && jiji.contains { $0.color==course && $0.z>5.5 && $0.x<0 })
-        let baoan=try house("保安"),baoanCourse=Map3DColor.shaded(StationKitBuilder.tile,0.78)
-        XCTAssertTrue(baoan.contains { $0.color==baoanCourse && $0.z>6.2 } && baoan.contains { $0.color==baoanCourse && $0.z<5.6 })
+        func x(_ y: Float) -> Float { 7+4.36-y }
+        XCTAssertTrue(lanterns.contains { $0.x>x(-8.63) } && lanterns.contains { $0.y>9.33 } && lanterns.contains { $0.y < -10.38 })
+        XCTAssertFalse(lanterns.contains { $0.x<x(0) },"none over the platform side")
+        XCTAssertTrue(lanterns.allSatisfy { $0.z<0.25+2.70 && $0.z>0.25+1.9 },"hung under the eaves")
         // Bao'an's row on the platform side: the railway's mark and four characters, in the sign blue.
-        let blue: UInt32=Map3DPalette.canopy,edge: Float = -6.3,strokes: Int=48*6
+        let baoan=try house("保安")
+        let blue: UInt32=Map3DPalette.canopy,edge: Float=7.1,strokes: Int=48*6
         XCTAssertEqual(baoan.filter { $0.color==blue && $0.x<edge }.count,strokes)
     }
     func testLightRailAndElevatedCatalogLinesUseAppropriateGameArchetypes() {

@@ -13,18 +13,11 @@ extension StationKitBuilder {
             box(0,0,0,48,width+16,0.25,Map3DPalette.plaza)
             historic(10,0.25,0,length:13,width:width,wood:wood,clock:grand || p == .chiayi)
             railCourt(length:width+10,at:-12,platforms:1)
-        case .coastTimber:
-            box(0,0,0,48,40,0.25,Map3DPalette.plaza)
-            coastTimber(10,0.25,0)
-            railCourt(length:34,at:-12,platforms:1)
-        case .baoan:
-            box(0,0,0,48,36,0.25,Map3DPalette.plaza)
-            baoan(10,0.25,0)
-            railCourt(length:30,at:-12,platforms:1)
-        case .jiji:
-            box(0,0,0,48,40,0.25,Map3DPalette.plaza)
-            jiji(10,0.25,0)
-            railCourt(length:34,at:-12,platforms:1)
+        case .coastTimber,.baoan,.jiji:
+            // Decision 1337: the studio's building and the recipe's grounds, its platform side on x 2.
+            box(0,0,0,48,p == .baoan ? 36 : 40,0.25,Map3DPalette.plaza)
+            if let own=Map3DStudioStation(classic:p) { classicStation(own,back:2) }
+            railCourt(length:p == .baoan ? 30 : 34,at:-12,platforms:1)
         case .banqiao,.nangang:
             let w: Float=p == .nangang ? 74 : 64
             box(0,0,0,66,w+16,0.3,Map3DPalette.plaza)
@@ -263,68 +256,11 @@ extension StationKitBuilder {
     }
 }
 
-// Zhuifen (追分, 1922), a Coast Line timber station: a long gabled hall
-// under dark tiles, a band of high windows and name boards under the
-// eaves, a lean-to roof on posts along both long sides, and over the
-// platform side a cross gable with a round window. Shape and colours
-// read from photographs (docs/art/model-look-2026-11-11/README.md); the
-// sizes are estimates, not a survey.
+// The kit's timber colours, and the lean-to the timber stations' grounds
+// use (decision 1337: Zhuifen's, Bao'an's and Jiji's buildings are the
+// studio's, `Map3DClassicStations.swift`).
 extension StationKitBuilder {
-    static let tile=Map3DPalette.arcade,timber=Map3DPalette.counters[1],plaster=Map3DPalette.schoolWalls,rust=Map3DPalette.brick
-
-    /// The building, its middle at (`x`, `z`) on ground `y`: its front
-    /// (+x) to the forecourt, its back to the platforms.
-    mutating func coastTimber(_ x: Float,_ y: Float,_ z: Float) {
-        let length: Float=22,depth: Float=8,eave: Float=5.3,rise: Float=3.1,porch: Float=2.0
-        // Walls: a dark boarded base, plaster above, a dark rail under the high band.
-        box(x,y,z,depth,length,1.0,Self.timber)
-        box(x,y+1.0,z,depth-0.04,length-0.04,eave-1.0,Self.plaster)
-        box(x,y+3.55,z,depth+0.06,length+0.06,0.16,Self.timber)
-        // The hall's roof, its ridge along the platforms, with its ridge tiles.
-        mesh.addGableRoof(base:Map3DPoint(x,y+eave,z),forward:Map3DPoint(0,0,1),length:length,width:depth,rise:rise,overhang:0.7,color:Self.tile,gable:Self.plaster)
-        box(x,y+eave-0.14,z,depth+0.5,length+0.5,0.14,Self.tile)
-        box(x,y+eave+rise-0.08,z,0.42,length+1.5,0.26,Map3DPalette.portal)
-        for end: Float in [-1,1] {
-            // The gable ends: posts and a tie beam in dark timber, a window between.
-            let gz=z+end*(length/2+0.03)
-            for dx: Float in [-depth/2+0.1,-1.4,1.4,depth/2-0.1] { box(x+dx,y+1.0,gz,0.2,0.08,eave-1.0,Self.timber) }
-            box(x,y+eave-0.1,gz,depth,0.08,0.2,Self.timber)
-            box(x,y+eave+0.2,gz,0.2,0.08,rise-0.6,Self.timber)
-            box(x,y+1.9,gz,1.8,0.10,1.3,Self.glass)
-        }
-        for side: Float in [-1,1] {
-            let wall=x+side*depth/2
-            // The lean-to roof, its posts and braces.
-            leanTo(from:wall,to:wall+side*porch,high:y+3.5,low:y+2.95,z:z,width:length+1.2,color:Self.rust)
-            for dz in stride(from:-length/2,through:length/2,by:Float(3.666)) {
-                box(wall+side*(porch-0.2),y,z+dz,0.18,0.18,2.9,Self.timber)
-                beam(Map3DPoint(wall+side*(porch-0.2),y+2.1,z+dz),Map3DPoint(wall+side*(porch-0.95),y+3.05,z+dz),0.12,Self.timber)
-            }
-            // The high band: windows between white name boards.
-            for (i,dz) in stride(from:-length/2+1.7,through:length/2-1.6,by:Float(2.66)).enumerated() {
-                if i%2==0 { window(wall,y+3.85,z+dz,side:side,width:1.9,height:0.95) }
-                else if side>0 { board(wall,y+3.75,z+dz,side:side,size:1.4) }
-            }
-            // Under the lean-to: doors and windows in dark frames.
-            for dz in stride(from:-length/2+2.2,through:length/2-2,by:Float(3.5)) where abs(dz-5.3)>1 { window(wall,y+1.1,z+dz,side:side,width:2.2,height:1.7) }
-            // The way through to the platform, open and in shadow.
-            if side>0 { box(wall+0.03,y,z+5.3,0.10,2.6,2.7,Self.ink) }
-        }
-        crossGable(x,y,z,depth:depth,eave:eave,rise:rise)
-        // Clipped trees between the building and the platform.
-        for dz: Float in [-8.6,-5.4,6.6] {
-            let tx=x-depth/2-porch-2.2
-            box(tx,y,z+dz,0.26,0.26,1.9,Map3DPalette.trunk)
-            box(tx,y+1.9,z+dz,2.3,2.6,0.9,Map3DPalette.crown)
-            box(tx,y+2.8,z+dz,1.5,1.8,0.35,Map3DPalette.crown)
-        }
-        // The forecourt's hedges in brick planters, either side of the way in.
-        for dz: Float in [-6.2,5.2] {
-            let w: Float=dz<0 ? 8.5 : 5
-            box(x+depth/2+porch+1.6,y,z+dz,1.5,w,0.5,Map3DPalette.brick)
-            box(x+depth/2+porch+1.6,y+0.5,z+dz,1.3,w-0.2,0.8,Map3DPalette.crown)
-        }
-    }
+    static let tile=Map3DPalette.arcade,timber=Map3DPalette.counters[1],plaster=Map3DPalette.schoolWalls
 
     /// A closed sloping slab from the wall at `from` out to `to`.
     mutating func leanTo(from: Float,to: Float,high: Float,low: Float,z: Float,width: Float,color: UInt32) {
@@ -336,178 +272,11 @@ extension StationKitBuilder {
         face([p(from,high,-1),p(from,high,1),p(from,high-t,1),p(from,high-t,-1)],inside:inside,color:color)
         for s: Float in [-1,1] { face([p(from,high,s),p(to,low,s),p(to,low-t,s),p(from,high-t,s)],inside:inside,color:color) }
     }
-    /// A window on the wall at `wall`, facing `side` (+1 the front): glass in a dark frame.
-    mutating func window(_ wall: Float,_ y: Float,_ z: Float,side: Float,width: Float,height: Float,frame: UInt32 = StationKitBuilder.timber) {
-        box(wall+side*0.04,y,z,0.10,width+0.24,height+0.24,frame)
-        box(wall+side*0.08,y+0.12,z,0.06,width,height,Self.glass)
-    }
-    /// A white name board with a dark mark, where the station's name is written.
-    mutating func board(_ wall: Float,_ y: Float,_ z: Float,side: Float,size: Float) {
-        box(wall+side*0.06,y,z,0.10,size,size,Self.white)
-        box(wall+side*0.10,y+size*0.30,z,0.04,size*0.40,size*0.40,Map3DPalette.canopy)
-    }
-    /// The gable over the platform side (−x), with its round window.
-    mutating func crossGable(_ x: Float,_ y: Float,_ z: Float,depth: Float,eave: Float,rise: Float) {
-        let half: Float=4.2,top=y+eave+rise-0.05,low=y+eave,wall=x-depth/2-0.5,out=wall-0.6
-        let inside=Map3DPoint(wall,low,z),t=Map3DPoint(0,0.12,0)
-        // Its wall stands half a metre proud of the hall's.
-        box(wall+0.5,y,z,1.0,half*2-0.5,1.0,Self.timber)
-        box(wall+0.5,y+1.0,z,1.0,half*2-0.54,eave-1.0,Self.plaster)
-        for s: Float in [-1,1] {
-            let slope=[Map3DPoint(out,top,z),Map3DPoint(x,top,z),Map3DPoint(x-depth/2,low,z+s*half),Map3DPoint(out,low,z+s*half)]
-            face(slope.map { $0+t },inside:inside,color:Map3DColor.shaded(Self.tile,s>0 ? 0.95 : 0.85))
-            // The overhang's underside and its dark verge board.
-            face([slope[0],slope[3],Map3DPoint(wall,low,z+s*half),Map3DPoint(wall,top,z)],inside:inside+Map3DPoint(0,5,0),color:Map3DColor.shaded(Self.tile,0.7))
-            face([slope[0]+t,slope[3]+t,slope[3]-t,slope[0]-t],inside:inside,color:Self.timber)
-            box(wall,y+1.0,z+s*(half-0.35),0.08,0.2,eave-1.0,Self.timber)
-        }
-        mesh.addFacet([Map3DPoint(wall-0.02,low,z+half-0.25),Map3DPoint(wall-0.02,low,z-half+0.25),Map3DPoint(wall-0.02,top-0.2,z)],color:Self.plaster)
-        box(wall-0.03,low-0.1,z,0.08,half*2-0.5,0.2,Self.timber)
-        // The round window, and the name boards either side of it.
-        func ring(_ r: Float,_ dx: Float) -> [Map3DPoint] {
-            (0..<10).map { i in let a=Float(i)*2*Float.pi/10;return Map3DPoint(wall-dx,low+1.45+sinf(a)*r,z-cosf(a)*r) }
-        }
-        mesh.addFacet(ring(0.62,0.05),color:Self.timber)
-        mesh.addFacet(ring(0.38,0.08),color:Self.glass)
-        for s: Float in [-1,1] {
-            board(wall,low-1.2,z+s*1.9,side:-1,size:1.6)
-            window(wall,y+1.3,z+s*2.1,side:-1,width:1.6,height:1.2)
-        }
-    }
 }
 
-// Jiji (集集, 1930, rebuilt after the 1999 earthquake), on the Jiji Line: a
-// short gabled hall of cream boards under dark tiles, its gables and the
-// band under its eaves boarded slate blue, and round all four sides a
-// wide, low veranda roof in a lighter grey on cream posts with forked
-// braces. A small white gable breaks the veranda's front, off centre,
-// carrying the four white name boards; red lanterns hang along the eaves.
-// Shape and colours read from photographs (Wikimedia Commons; the list is
-// in this round's report); the sizes are estimates from the posts and the
-// people in them, not a survey.
+// Jiji's grounds (decision 1337: its building is the studio's): the
+// steam engine on the forecourt, the red lanterns under the eaves.
 extension StationKitBuilder {
-    static let slate=Map3DPalette.tinAwnings[3],cream=Map3DPalette.schoolWalls,skirt=Map3DPalette.tinRoofs[2]
-
-    /// The building, its middle at (`x`, `z`) on ground `y`: its front
-    /// (+x) to the forecourt, its back to the platforms.
-    mutating func jiji(_ x: Float,_ y: Float,_ z: Float) {
-        let length: Float=15.8,depth: Float=7.2,eave: Float=4.3,rise: Float=2.8
-        let front: Float=3.0,back: Float=2.4,end: Float=4.0,high=y+3.5,low=y+2.85
-        let hx=depth/2,hz=length/2,porchZ=z+3.4
-        // The veranda's floor, a step above the forecourt.
-        box(x+(front-back)/2,y,z,depth+front+back+0.3,length+end*2+0.3,0.12,Map3DPalette.granite)
-        // Walls: a boarded dado, cream boards above, slate boards over the veranda's roof.
-        box(x,y,z,depth+0.08,length+0.08,1.0,Map3DPalette.counters[0])
-        box(x,y+1.0,z,depth,length,2.6,Self.cream)
-        box(x,y+3.4,z,depth+0.04,length+0.04,eave-3.4,Self.slate)
-        // The hall's roof, its ridge along the platforms, with its ridge tiles and slate fascias.
-        mesh.addGableRoof(base:Map3DPoint(x,y+eave,z),forward:Map3DPoint(0,0,1),length:length,width:depth,rise:rise,overhang:0.6,color:Self.tile,gable:Self.slate)
-        box(x,y+eave-0.14,z,depth+0.4,length+0.4,0.14,Self.tile)
-        box(x,y+eave+rise-0.08,z,0.42,length+1.4,0.26,Map3DPalette.portal)
-        let drop=rise*0.6/hx
-        for side: Float in [-1,1] {
-            box(x+side*(hx+0.6),y+eave-drop-0.2,z,0.08,length+1.2,0.2,Self.slate)
-            tileCourses(low:Map3DPoint(x+side*(hx+0.6),y+eave-drop,z),high:Map3DPoint(x,y+eave+rise,z),count:5,color:Map3DColor.shaded(Self.tile,0.8)) { _ in length/2+0.6 }
-        }
-        for e: Float in [-1,1] {
-            // The gable ends: verge boards, and a small window under a hood.
-            let gz=z+e*(hz+0.6)
-            for side: Float in [-1,1] { beam(Map3DPoint(x+side*(hx+0.6),y+eave-drop-0.1,gz),Map3DPoint(x,y+eave+rise-0.1,gz),0.2,Self.slate) }
-            box(x,y+eave+0.35,z+e*(hz+0.05),1.3,0.10,1.1,Self.white)
-            box(x,y+eave+0.47,z+e*(hz+0.09),1.06,0.06,0.86,Self.glass)
-            box(x,y+eave+1.5,z+e*(hz+0.25),1.7,0.5,0.1,Self.slate)
-            // Under the veranda: a window in the end wall.
-            box(x,y+1.1,z+e*(hz+0.04),2.4,0.10,1.9,Map3DPalette.stone)
-            box(x,y+1.22,z+e*(hz+0.08),2.16,0.06,1.66,Self.glass)
-        }
-        verandaRoof(x,z,hx:hx,hz:hz,front:front,back:back,end:end,high:high,low:low)
-        // Its posts on stone feet, forked braces under the eaves' beam.
-        let beamTop=low-0.14,fx=x+hx+front-0.25,bx=x-hx-back+0.25,ez=hz+end-0.25
-        box(fx,beamTop-0.2,z,0.16,ez*2,0.2,Self.cream)
-        box(bx,beamTop-0.2,z,0.16,ez*2,0.2,Self.cream)
-        for e: Float in [-1,1] { box((fx+bx)/2,beamTop-0.2,z+e*ez,fx-bx,0.16,0.2,Self.cream) }
-        for dz: Float in [-ez,-8.4,-5.2,-2.0,8.6,ez] { post(fx,y,z+dz,top:beamTop-0.2,alongZ:true) }
-        for i in 0..<8 { post(bx,y,z-ez+Float(i)*ez*2/7,top:beamTop-0.2,alongZ:true) }
-        for e: Float in [-1,1] { for dx: Float in [-2.7,0.3,3.3] { post(x+dx,y,z+e*ez,top:beamTop-0.2,alongZ:false) } }
-        // Red lanterns hung from the eaves' edge, along the front and round both ends:
-        // half out from under the roof, so the row shows from above too.
-        let hung=low-0.14,edge=x+hx+front+0.05
-        for dz: Float in [-10.6,-8.2,-5.8,-3.4,-1.0,7.4,9.8] {
-            lantern(edge,hung,z+dz)
-        }
-        for e: Float in [-1,1] { for dx: Float in [-1.6,1.0,3.6] { lantern(x+dx,hung,z+e*(hz+end+0.05)) } }
-        // Doors and windows in pale frames; the way through to the platform, open and in shadow.
-        for side: Float in [-1,1] {
-            let wall=x+side*hx
-            for (dz,w) in [(Float(-5.6),Float(2.4)),(-2.2,2.4),(6.4,1.8)] { window(wall,y+1.1,z+dz,side:side,width:w,height:1.9,frame:Map3DPalette.stone) }
-            box(wall+side*0.03,y,porchZ,0.10,2.6,2.7,Map3DPalette.arcade)
-        }
-        namePorch(x+hx,y,porchZ,reach:front+0.5,low:low)
-        steamMonument(x+hx+front+3.6,y,z-1.2)
-        // The forecourt's green: a tree at one corner, a flower bed in a brick kerb beside it.
-        tree(x+hx+front+5.0,y,z-10.4,size:1.25)
-        box(x+hx+front+2.8,y,z-6.6,2.4,3.6,0.45,Map3DPalette.brick)
-        box(x+hx+front+2.8,y+0.45,z-6.6,2.1,3.3,0.55,Map3DPalette.crown)
-    }
-
-    /// The veranda's roof: four slopes from the walls (`hx`, `hz` from the
-    /// middle) at `high` out to the eaves at `low`, a closed slab.
-    mutating func verandaRoof(_ x: Float,_ z: Float,hx: Float,hz: Float,front: Float,back: Float,end: Float,high: Float,low: Float) {
-        let t: Float=0.14
-        func ring(_ px: Float,_ nx: Float,_ pz: Float,_ h: Float) -> [Map3DPoint] {
-            [Map3DPoint(x+px,h,z-pz),Map3DPoint(x+px,h,z+pz),Map3DPoint(x-nx,h,z+pz),Map3DPoint(x-nx,h,z-pz)]
-        }
-        let inner=ring(hx,hx,hz,high),outer=ring(hx+front,hx+back,hz+end,low)
-        let below=Map3DPoint(x,low-2,z),above=Map3DPoint(x,high+6,z),down=Map3DPoint(0,t,0)
-        for i in 0..<4 {
-            let j=(i+1)%4,shade: Float=[0.97,0.86,0.80,0.90][i]
-            face([inner[i],inner[j],outer[j],outer[i]],inside:below,color:Map3DColor.shaded(Self.skirt,shade))
-            face([inner[i]-down,inner[j]-down,outer[j]-down,outer[i]-down],inside:above,color:Map3DColor.shaded(Self.skirt,0.7))
-            // The eaves' white fascia.
-            let edge=[outer[i]+Map3DPoint(0,0.02,0),outer[j]+Map3DPoint(0,0.02,0),outer[j]-down,outer[i]-down]
-            face(edge,inside:below+Map3DPoint(0,2,0),color:Self.white)
-        }
-    }
-
-    /// A veranda post at (`x`, `z`): a stone foot, the shaft up to `top`,
-    /// and two braces forking along the eaves' beam.
-    mutating func post(_ x: Float,_ y: Float,_ z: Float,top: Float,alongZ: Bool) {
-        box(x,y,z,0.36,0.36,0.5,Map3DPalette.concrete)
-        box(x,y+0.5,z,0.2,0.2,top-y-0.5,Self.cream)
-        for s: Float in [-1,1] {
-            let reach: Float=0.8*s
-            beam(Map3DPoint(x,top-0.85,z),Map3DPoint(x+(alongZ ? 0 : reach),top+0.02,z+(alongZ ? reach : 0)),0.12,Self.cream)
-        }
-    }
-
-    /// The small gable over the way in, from the wall at `wall` out past
-    /// the veranda's eaves, with the four name boards on its white front.
-    mutating func namePorch(_ wall: Float,_ y: Float,_ z: Float,reach: Float,low: Float) {
-        let half: Float=2.3,top=y+4.3,eaves=low+0.15,out=wall+reach,t=Map3DPoint(0,0.12,0)
-        let inside=Map3DPoint(wall+reach/2,eaves,z)
-        for s: Float in [-1,1] {
-            let slope=[Map3DPoint(wall,top,z),Map3DPoint(out,top,z),Map3DPoint(out,eaves,z+s*half),Map3DPoint(wall,eaves,z+s*half)]
-            face(slope,inside:inside,color:Map3DColor.shaded(Self.skirt,s>0 ? 0.92 : 0.84))
-            face(slope.map { $0-t },inside:inside+Map3DPoint(0,5,0),color:Map3DColor.shaded(Self.skirt,0.7))
-            // The white barge board, and the post under its foot.
-            beam(Map3DPoint(out,eaves-0.05,z+s*(half+0.05)),Map3DPoint(out,top-0.05,z),0.42,Self.white)
-            box(out-0.3,y,z+s*(half-0.15),0.36,0.36,0.5,Map3DPalette.concrete)
-            box(out-0.3,y+0.5,z+s*(half-0.15),0.22,0.22,eaves-y-0.7,Self.cream)
-        }
-        // The front: a cream panel behind the barge boards, a tie beam, the boards.
-        mesh.addFacet([Map3DPoint(out-0.1,eaves-0.12,z-half),Map3DPoint(out-0.1,top-0.12,z),Map3DPoint(out-0.1,eaves-0.12,z+half)],color:Self.cream)
-        mesh.addFacet([Map3DPoint(out-0.1,eaves-0.12,z+half),Map3DPoint(out-0.1,top-0.12,z),Map3DPoint(out-0.1,eaves-0.12,z-half)],color:Map3DColor.shaded(Self.cream,0.8))
-        box(out-0.3,eaves-0.4,z,0.22,half*2,0.22,Self.cream)
-        // Its ridge tiles, and the four boards with the station's name.
-        box((wall+out)/2,top-0.02,z,reach+0.1,0.3,0.12,Map3DPalette.portal)
-        // Four boards step up to the gable's middle; a shorter name's stand level.
-        let name=Self.boardName(real:"集集",game:gameName)
-        nameBoards(name,x:out+0.3,y:eaves,z:z,facing:1,size:1.12,pitch:1.24,lifts:name.count==4 ? [-0.45,0.2,0.2,-0.45] : name.count==3 ? [-0.1,0.2,-0.1] : [0.2,0.2],board:Self.white,ink:Self.ink)
-        // The English name board, hung under the tie beam.
-        box(out-0.3,eaves-0.95,z,0.08,2.4,0.55,Self.white)
-        box(out-0.25,eaves-0.72,z,0.04,1.5,0.07,Map3DPalette.stone)
-    }
-
     /// The forecourt's monument: a small dark steam engine on a stone
     /// pedestal, in a round bed of white pebbles within a stone kerb.
     mutating func steamMonument(_ x: Float,_ y: Float,_ z: Float) {

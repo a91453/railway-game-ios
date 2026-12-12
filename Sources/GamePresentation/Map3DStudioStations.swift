@@ -428,6 +428,11 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
     case tainan = "station-tra_sched-b726cd9e"
     case chiayi = "station-tra_sched-5494e246"
     case beimen = "station-afr_sched-6504d927"
+    /// Decision 1337: the three timber stations whose kit recipes kept
+    /// their forecourts, fences and name boards (``keepsKitForecourt``).
+    case zhuifen = "station-tra_sched-3acfda8b"
+    case baoan = "station-tra_sched-7711185c"
+    case jiji = "station-tra_sched-29dab41a"
 
     /// How far behind the origin the platform side's clear line is for
     /// platform-side buildings.
@@ -445,7 +450,7 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
     /// short of it (Beimen's at y 4.8, its posts at 4.6): it is drawn with
     /// that wall or canopy on the line, as the others' backs are.
     var backsOnThePlatforms: Bool {
-        self == .tainan || self == .chiayi || self == .beimen
+        self == .tainan || self == .chiayi || self == .beimen || keepsKitForecourt
     }
 
     /// Coordinate quantisation per metre (`100` for `--centimetres` models
@@ -474,6 +479,9 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
         case .tainan: "station-tainan"
         case .chiayi: "station-chiayi"
         case .beimen: "station-beimen"
+        case .zhuifen: "station-zhuifen"
+        case .baoan: "station-baoan"
+        case .jiji: "station-jiji"
         }
     }
 
@@ -497,6 +505,9 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
         case .tainan: Map3DTainanStation.meshPalette
         case .chiayi: Map3DChiayiStation.meshPalette
         case .beimen: Map3DBeimenStation.meshPalette
+        case .zhuifen: Map3DZhuifenStation.meshPalette
+        case .baoan: Map3DBaoanStation.meshPalette
+        case .jiji: Map3DJijiStation.meshPalette
         }
     }
 
@@ -522,6 +533,9 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
         case .tainan: Map3DTainanStation.encoded[name]
         case .chiayi: Map3DChiayiStation.encoded[name]
         case .beimen: Map3DBeimenStation.encoded[name]
+        case .zhuifen: Map3DZhuifenStation.encoded[name]
+        case .baoan: Map3DBaoanStation.encoded[name]
+        case .jiji: Map3DJijiStation.encoded[name]
         }
         guard let text, let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, perMetre: perMetre)
