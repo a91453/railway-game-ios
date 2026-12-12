@@ -286,7 +286,7 @@ extension GameWorld {
         if let days = insolvencyCountdown, let first = stations.first {
             alerts.append(MapAlert(kind: .insolvency(days: days), station: first.id, location: first.location))
         }
-        return MapAlertReadState().ordered(alerts)
+        return alerts
     }
 
     /// The rating from which a sight without a station shows on the map,
