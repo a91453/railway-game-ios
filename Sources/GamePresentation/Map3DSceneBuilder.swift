@@ -527,8 +527,8 @@ extension Map3DScene {
         /// of all 14 dictionaries at once) and skipping apron chunks outside
         /// `wanted` once viaducts and facade parts are laid.
         mutating func takeChunks(keeping wanted: Set<ChunkKey>? = nil) -> [Chunk] {
-            // Decision 407: the viaducts not yet drawn, drawn first.
-            if !state.elevated.viaducts.isEmpty {
+            // Decision 407 & 1346: the viaducts (and quad-track decks) not yet drawn, drawn first.
+            if !state.elevated.viaducts.isEmpty || !state.quadTrack.pending.isEmpty {
                 addViaducts()
             }
             // Decision 610: the street fronts not yet kept, kept first.

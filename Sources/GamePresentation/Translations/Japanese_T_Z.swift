@@ -646,6 +646,7 @@ This station has shops: demolish them before making it a depot.	この駅には�
 This stretch can't be estimated with the others. Build it with ✓ instead.	この区間はほかと合わせて見積できません。✓で直接建設してください。
 This stretch cannot be traced.	この区間はトレースできません。
 This stretch is double already. Tap another one.	この区間はすでに複線です。別の区間をタップしてください。
+This term loan has already been settled.	この定期借入はすでに完済済みです。
 This track is a loop with no switch, so the second track has no ends to join. Choose “This piece only” to double it a piece at a time.	この線路は分岐器のない環状なので、2本目の線路をつなぐ端がありません。「この区間のみ」を選び、1区間ずつ複線化してください。
 This track is double	ここは複線です
 This track is gone.	この線路はもうありません。
@@ -881,6 +882,8 @@ Under CC0 1.0 (public domain dedication).	CC0 1.0（パブリックドメイン�
 Under realistic rules on the Kansai map, buy the Sanyo and Tokaido Shinkansen together, running through Shin-Osaka, with the Torikai depot.	京阪神の地図ではリアルルールで山陽新幹線と東海道新幹線をまとめて買収でき、新大阪で直通運転し、鳥飼車両基地も付きます。
 Under realistic rules, Kyushu Shinkansen trains no longer get stuck at Kagoshima-Chuo at dawn, and the Kagoshima tram's line 2 sends out its early trams.	リアルルールでは、九州新幹線が明け方に鹿児島中央で動けなくなることがなくなり、鹿児島市電2系統の早朝の電車もきちんと出ます。
 Under realistic rules, a non-stop train far down the line no longer holds up trains leaving a depot ahead of it, so Kyushu Shinkansen, High Speed Rail and Yilan Line trains run closer to time.	リアルルールで、遠くの直通列車が、その先の車両基地から出庫する列車を止めなくなりました。九州新幹線、高鉄、宜蘭線の列車が定刻に近づきます。
+Under realistic signalling, if you own the Tung Chung Line, trains west of Tsing Yi share its tracks across the Tsing Ma Bridge.	リアル信号ルールで東涌線を所有している場合、青衣より西は東涌線と線路を共用して青馬大橋を渡ります。
+Under simple rules, the Airport Express stays on its own tracks and does not share track with the Tung Chung Line.	簡易ルールでは、エアポート・エクスプレスは東涌線と線路を共用せず専用線路を走ります。
 Underground stations now feature vaulted concourses, B1/B2 escalators and glass street exits fitted cleanly to sloped terrain.	地下駅にドーム天井コンコースとB1/B2エスカレーターを備え、地上出入口は斜面に沿って収まるガラス庇へと刷新しました。
 Undid the last edit.	直前の編集を取り消しました。
 Undo	取り消す
@@ -1061,6 +1064,8 @@ Xiaowei	小葳
 Xiaoyu	小宇
 Xiluo Bridge and the old Dashu iron bridge now stand over their rivers, and long Taiwan ferry routes sail a Xiaoliuqiu fast ferry.	西螺大橋と大樹旧鉄橋が川に架かり、台湾の長距離フェリーは小琉球の高速船になりました。
 Xiulan	秀蘭
+Yard full (0 t free); assign a scheduled freight train to clear it.	貨物ヤードが満杯です（空き0 t）。定期の貨物列車を割り当ててください。
+Yard full (0 t free); next delivery in about {0}.	貨物ヤードが満杯です（空き0 t）。次便の配達まで約{0}です。
 Year	年
 Year {0}	{0}年目
 Year {0} appraisal	{0}年目の評価
