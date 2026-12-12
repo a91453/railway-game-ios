@@ -131,11 +131,14 @@ final class KansaiHanwaKankuTests: XCTestCase {
         }
 
         // Landmark geometry checks: Tennoji and Kansai Airport both stand without post-cut intrusion.
-        for (landmark, start) in [
-            (Map3DTennojiStation.registration, 0),
-            (Map3DKansaiAirportStation.registration, Map3DKansaiStationsTests.southAirportStart),
+        // Reuse `session` (start 0, M + A + O + HK + R + S + HRK already bought) for Tennoji,
+        // and buy only the Hanwa/Kanku/Haruka bundle around southAirportStart for Kansai Airport.
+        let kixSession = try Map3DKansaiStationsTests.session(start: Map3DKansaiStationsTests.southAirportStart, buying: Self.bundle)
+        for (landmark, targetSession) in [
+            (Map3DTennojiStation.registration, session),
+            (Map3DKansaiAirportStation.registration, kixSession),
         ] {
-            let measured = try Map3DKansaiStationsTests.measure(landmark, in: try Map3DKansaiStationsTests.session(start: start, buying: ["osakametro:M", "jrwest:O"] + Self.bundle))
+            let measured = try Map3DKansaiStationsTests.measure(landmark, in: targetSession)
             XCTAssertTrue(measured.place.stands, landmark.id)
             XCTAssertTrue(measured.built, landmark.id)
             XCTAssertLessThan(measured.nearCut, 0.01, landmark.id)

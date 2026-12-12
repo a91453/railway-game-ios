@@ -2271,6 +2271,7 @@ extension RealLineLaying {
             guard let drawn = drawnWayAndStops(of: lane.beside, frame: frame, railways: railways, traces: traces) else { continue }
             let other = drawn.way
             let offset = lane.offset * RealLineAcquisition.metre, reach = Self.laneReach
+            let otherNear = WorldPath.Near(other, reach: 2 * reach)
             // The shared stations: where each stands along the other's
             // drawing, and how far off it the way stands there.
             let besideLine = RealBranchLine(
@@ -2292,14 +2293,13 @@ extension RealLineLaying {
             let moved = (0...count).map { step -> WorldVector in
                 let along = current.length * Double(step) / Double(count)
                 let point = current.point(at: along)
+                guard let near = otherNear.nearest(point), near.away < 2 * reach else { return point }
                 let tangent = current.tangent(at: along)
-                let near = other.nearest(point)
                 let otherTangent = other.tangent(at: near.along)
                 let minDot = lane.beside == "jrwest:S" ? 0.5 : lane.beside == "jrwest:R" ? 0.92 : 0.8
                 guard abs(tangent.dot(otherTangent)) > minDot else { return point }
                 let on = other.point(at: near.along), normal = otherTangent.normal
                 let side = (point - on).dot(normal)
-                guard near.away < 2 * reach else { return point }
                 var lanePoint = point
                 let northOfA = lane.beside == "jrwest:A" && offset < 0
                     && (near.along < 5_200 * RealLineAcquisition.metre || near.along > 30_210 * RealLineAcquisition.metre)
@@ -2573,6 +2573,7 @@ extension RealLineLaying {
                 // look along the initial drawn trace so `leavingNode` picks
                 // the platform exit facing that junction.
                 let leavingToward: WorldVector = {
+                    guard line.id == "jrwest:S" else { return points[1] }
                     let system = line.isUrban ? line.system : nil
                     if let first = traces.snap(points[0], within: RealLineAcquisition.stationReach, system: system) {
                         let path = traces.lines[first.place.line].path

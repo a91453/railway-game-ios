@@ -143,11 +143,12 @@ final class KansaiShinOsakaTests: XCTestCase {
 
     // MARK: - The three lines on sale
 
-    /// The pack sells the six lines (decision 1300 adds the Osaka Loop Line;
+    /// The pack sells the nine lines (decision 1300 adds the Osaka Loop Line;
     /// decision 1301 adds the Sanyo and Tokaido Shinkansen with Shin-Osaka
-    /// through running).
+    /// through running; decision 1303 adds the JR Hanwa Line, Kansai Airport
+    /// Line and Limited Express Haruka).
     func testTheThreeLinesAreOnSale() {
-        XCTAssertEqual(KansaiRailwaysTests.onSale, [Self.hankyu, Self.jr, "jrwest:O", Self.midosuji, Self.sanyo, Self.tokaido])
+        XCTAssertEqual(KansaiRailwaysTests.onSale, [Self.hankyu, Self.jr, "jrwest:HRK", "jrwest:O", "jrwest:R", "jrwest:S", Self.midosuji, Self.sanyo, Self.tokaido])
     }
 
     /// Bought in each of their six orders on the map's real ground: every
@@ -236,13 +237,13 @@ final class KansaiShinOsakaTests: XCTestCase {
             try XCTUnwrap(session.buyableRealLines.first { $0.id == id }, id)
         }
         let expected: [(String, RealTrackLevel, Double, Int)] = [
-            (Self.jr, .ground, 0, 2), (Self.midosuji, .elevated, 10, 2), (Self.sanyo, .elevated, 18, 2), (Self.tokaido, .elevated, 18, 2),
+            (Self.jr, .ground, 0, 2), ("jrwest:HRK", .ground, 0, 2), (Self.midosuji, .elevated, 10, 2), (Self.sanyo, .elevated, 18, 3), (Self.tokaido, .elevated, 18, 3),
         ]
         for (id, level, over, crossings) in expected {
             let storey = try XCTUnwrap(laying.storey(of: try line(id), at: "新大阪", railways: railways, frame: frame, traces: traces), id)
             XCTAssertEqual(storey.level, level, id)
             XCTAssertEqual(storey.over, over * Self.metre, accuracy: 1, id)
-            XCTAssertEqual(storey.stations.count, 4, id)
+            XCTAssertEqual(storey.stations.count, 5, id)
             XCTAssertEqual(storey.crossings.count, crossings, id)
         }
         for id in [Self.jr, Self.midosuji, Self.hankyu, Self.sanyo, Self.tokaido] {
