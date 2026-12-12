@@ -210,9 +210,38 @@ final class Map3DTrainDoorsTests: XCTestCase {
         }
     }
 
+    func test700SeriesJambsFollowOnlyTheOpeningPerimeter() throws {
+        let pack = Map3DModelPack.standard
+        for (index, rig) in pack.doorRigs {
+            let name = pack.models[index].name
+            guard name.hasPrefix("set-highSpeed-") || name.hasPrefix("set-series700-") else { continue }
+            let doors = try XCTUnwrap(Doors.definitions[name]).filter { !$0.crew }
+            let vertices = rig.mesh.vertices
+            for range in rig.backings.values {
+                var perimeter: Float = 0
+                // A fixed wall across the face of a recessed door draws a dark line.
+                // Both ends of every jamb must be on the same outer edge.
+                for i in stride(from: range.lowerBound, to: range.upperBound, by: 6) {
+                    let a = vertices[i], b = vertices[i + 1]
+                    if abs(a.ny) > 0.99 { continue } // Back plate
+                    let outer = doors.contains { door in
+                        (a.x == b.x && (a.x == door.x.lowerBound || a.x == door.x.upperBound)) ||
+                        (a.z == b.z && (a.z == door.z.lowerBound || a.z == door.z.upperBound))
+                    }
+                    XCTAssertTrue(outer, name)
+                    perimeter += abs(a.x - b.x) + abs(a.z - b.z)
+                }
+                let expected = doors.reduce(Float.zero) { sum, d in
+                    sum + 2 * (d.x.upperBound - d.x.lowerBound + d.z.upperBound - d.z.lowerBound)
+                }
+                XCTAssertEqual(perimeter, expected, accuracy: 0.001, name)
+            }
+        }
+    }
+
     func testPocketDoorsRecessBeforeSlidingOnEitherSide() throws {
         let pack = Map3DModelPack.standard.withoutVertices()
-        let families = ["kyushu800", "highSpeed", "n700st"]
+        let families = ["kyushu800", "highSpeed", "n700st", "n700s", "kyushuN700", "series700"]
         var covered: Set<String> = []
         for (index, rig) in pack.doorRigs {
             let name = pack.models[index].name

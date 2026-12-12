@@ -251,9 +251,10 @@ public enum Map3DTrainDoors {
             if let back = backs[side] { backings[side] = append(back) }
         }
         let buffer = Map3DModelPack.Model(name: model.name, vertices: mesh, minimum: model.minimum, maximum: model.maximum)
-        // Decision 1325: visual choice for the 800 series and the two
-        // Taiwanese high-speed sets, independent of leaf count and width.
-        let slidesInside = [Map3DKyushu800.key, Map3DTHSR700T.key, Map3DN700ST.key].contains {
+        // All supported high-speed families use the pocket-door animation.
+        let highSpeed = [Map3DN700S.key, Map3DN700ST.key, Map3DKyushuN700.key,
+                         Map3DSeries700.key, Map3DTHSR700T.key, Map3DKyushu800.key]
+        let slidesInside = highSpeed.contains {
             model.name.hasPrefix("set-\($0)-")
         }
         return Rig(mesh: buffer, body: body, windows: windows, leaves: leaves, backings: backings, slidesInside: slidesInside)
@@ -310,15 +311,40 @@ public enum Map3DTrainDoors {
         struct Edge: Hashable { let a, b: Map3DPoint }
         var rim: Set<Edge> = []
         var ordered: [Edge] = []
+        func add(_ a: Map3DPoint, _ b: Map3DPoint) {
+            guard a != b, rim.remove(Edge(a: b, b: a)) == nil else { return }
+            let edge = Edge(a: a, b: b)
+            if rim.insert(edge).inserted { ordered.append(edge) }
+        }
         for i in stride(from: 0, to: cut.count, by: 3) {
-            for j in 0..<3 {
-                let a = cut[i + j].position, b = cut[i + (j + 1) % 3].position
-                if rim.remove(Edge(a: b, b: a)) == nil {
-                    let edge = Edge(a: a, b: b)
-                    rim.insert(edge)
-                    ordered.append(edge)
-                }
+            for j in 0..<3 { add(cut[i + j].position, cut[i + (j + 1) % 3].position) }
+        }
+
+        // At a T-junction the 700T window has several short edges facing
+        // one long edge of the panel. Match them in the side projection
+        // before extruding, or fixed dark walls cut through the moving door.
+        let unmatched = ordered.filter { rim.remove($0) != nil }
+        ordered.removeAll(keepingCapacity: true)
+        for edge in unmatched {
+            let a = edge.a, b = edge.b
+            let dx = b.x - a.x, dz = b.z - a.z
+            let length2 = dx * dx + dz * dz
+            guard length2 > 0 else { continue }
+            var splits: [(Float, Map3DPoint)] = []
+            for other in unmatched {
+                let p = other.a
+                let x = p.x - a.x, z = p.z - a.z
+                let along = dx * x + dz * z
+                guard along > 0, along < length2 else { continue }
+                let cross = dx * z - dz * x
+                if cross * cross <= 1e-12 * length2 { splits.append((along, p)) }
             }
+            var start = a
+            for (_, p) in splits.sorted(by: { $0.0 < $1.0 }) {
+                add(start, p)
+                start = p
+            }
+            add(start, b)
         }
         for edge in ordered where rim.remove(edge) != nil {
             let a = edge.a, b = edge.b
