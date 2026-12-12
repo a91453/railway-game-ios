@@ -151,8 +151,10 @@ final class Map3DGuidewayTests: XCTestCase {
                 XCTAssertEqual(model.minimum.z, 0, accuracy: 0.06, "\(kind)")
                 // The middle car's door frames' bottoms (the dark frames on
                 // its sides; a cab's dark face reaches lower) where the
-                // platforms stand.
-                if number == 1 {
+                // platforms stand. Decision 1321: the straddle car's dark
+                // louvres reach lower too, so its doors' leaves, their own
+                // material (``Map3DGuidedMonorailTests``).
+                if number == 1, kind != .straddle {
                     let frames = model.vertices.filter { $0.color == Map3DMTRUrbanLine.meshPalette[5] && abs($0.y) > 1 }.map(\.z)
                     XCTAssertEqual(try XCTUnwrap(frames.min()), kind.platformTop, accuracy: 0.02, "\(kind)")
                 }

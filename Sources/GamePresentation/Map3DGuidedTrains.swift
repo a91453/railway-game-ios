@@ -62,11 +62,13 @@ enum Map3DGuidedTrains {
 /// local studio modelled it in Blender from photographs of straddle
 /// monorails (each car 15.00 m, 3.03 m wide, the 15 m the type's cars
 /// are): a white body with a blue band and a thin red line, its skirts
-/// reaching down beside the beam, one palette colour a triangle
-/// (`a91453/railway-assets-private-2`,
-/// `game-art-previews/docs/art/guided-monorail-2026-11/revision-1`),
-/// written here by `tools/train-models/glb_to_swift.py` (``encoded``). A
-/// generic train: no operator's livery, mark or lettering.
+/// reaching down beside the beam, one palette colour a triangle, written
+/// here by `tools/train-models/glb_to_swift.py` (``encoded``). A generic
+/// train: no operator's livery, mark or lettering. Decision 1321: the
+/// studio's second round, its body, roof pods, wheel housings and doors
+/// remade from photographs; its cab's windscreen and side windows its own
+/// material (``cabGlassIndex``), dark at night, and its doors' leaves
+/// their own (``doorIndex``).
 public enum Map3DGuidedMonorail {
     public static let key = "MONORAIL"
     public static let cab = "guided-monorail-cab"
@@ -77,8 +79,23 @@ public enum Map3DGuidedMonorail {
     static let lift: Float = Map3DGuideway.Kind.straddle.runningSurface
 
     /// The band the cable cars' blue, the line their red, the beam
-    /// sample's the concrete's.
+    /// sample's the concrete's. Decision 1321: then the cab's glass
+    /// (``cabGlassIndex``), the trains' glass but not marked as a window,
+    /// so it is not lit at night, and the doors' leaves (``doorIndex``),
+    /// the body's white.
     static let meshPalette = Map3DGuidedTrains.palette(band: CableParts.Paint.blue, accent: CableParts.Paint.red, beam: Map3DPalette.concrete)
+        + [Map3DTrainStyle.glass, CableParts.Paint.white]
+
+    /// Decision 1321: the palette index of the cab's windscreen and side
+    /// windows, and of the doors' leaves.
+    static let cabGlassIndex = 11
+    static let doorIndex = 12
+
+    /// Decision 1321: the studio's sample of the beam the car straddles
+    /// (0.85 m wide, 1.50 m deep, its top at z 0), which the game does not
+    /// draw (``Map3DGuideway`` draws the beam); kept to check the
+    /// guideway's beam against.
+    static let beamSample = "guided-monorail-beam"
 
     /// The cab car (its cab at +x) or the middle car; `far`, the light
     /// version drawn from 500 m out.
@@ -87,14 +104,14 @@ public enum Map3DGuidedMonorail {
     }
 
     /// Decision 782: its set, near and far, its showcase row and its
-    /// cars' triangles (2,594 and 1,960 near, 1,186 and 888 far) and
-    /// length (15.00 m).
+    /// cars' triangles (decision 1321: 4,918 and 3,988 near, 1,868 and
+    /// 1,440 far) and length (15.00 m).
     static let registration = Map3DTrainRegistration(
         id: "guidedMonorail",
         sets: [Map3DGuidedTrains.set(key, far: false, cab: { model(cab: true, far: $0) }, middle: { model(cab: false, far: $0) }),
                Map3DGuidedTrains.set(key, far: true, cab: { _ in model(cab: true, far: true) }, middle: { _ in model(cab: false, far: true) })],
         showcase: [Map3DShowcase.Entry(key, "Monorail train", "單軌列車", .other, cars: 4, most: 8, gauge: 1.435)],
-        triangles: 880...2_600, length: 14.95...15.05)
+        triangles: 1_430...4_920, length: 14.95...15.05)
 }
 
 /// Decision 930: the maglev train (the type `MAGLEV`), as the local studio
