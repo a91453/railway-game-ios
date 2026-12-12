@@ -16,6 +16,9 @@ translator knows that `{0}` is a station name or an amount of money.
 Only calls whose English is a string literal are listed: a call that passes a
 variable (a place's name, a sentence built elsewhere) is looked up by the
 finished English text, and its words come from data, not from this list.
+The one exception is the steps of the tutorial and the lessons and the first
+line's hints, kept in a value and shown later (`kept_sentences`, decision
+1332).
 """
 
 import json
@@ -227,6 +230,86 @@ def calls(path):
         }
 
 
+# Sentences kept in a value and shown later with `language.text(english,
+# chinese)` (the tutorial's and the lessons' steps, the first line's hints):
+# the call passes a variable, so `calls` cannot see them. Listed by file so
+# that other files' `english:` data (names, liveries) stay out.
+TUPLE_FILES = ["Sources/GamePresentation/Tutorial.swift", "Sources/GamePresentation/Lessons.swift"]
+PAIR_FILES = ["Sources/GamePresentation/FirstLineGuide.swift"]
+TUPLE = re.compile(r"\b(title|body|distanceNote):\s*\(")
+PAIR = re.compile(r"\benglish:\s*")
+
+
+def literal_chain(src, i):
+    """Literals joined with `+`, as one: ((segments, args), end)."""
+    segments, args = [""], []
+    while True:
+        i = skip_space(src, i)
+        (seg, arg), i = parse_literal(src, i)
+        segments[-1] += seg[0]
+        segments.extend(seg[1:])
+        args.extend(arg)
+        j = skip_space(src, i)
+        if src[j] != "+":
+            return (segments, args), i
+        i = j + 1
+
+
+def is_literal(src, i):
+    return src[i] == '"' or bool(re.match(r'#+"', src[i:]))
+
+
+def kept_sentences(path, rel):
+    """The `title: (english, chinese)`, `body: (...)` and `distanceNote: (...)`
+    tuples of TUPLE_FILES, a body with its note joined as
+    `TutorialStep.body(in:)` joins them, and the `english:`/`chinese:` pairs
+    of PAIR_FILES."""
+    src = open(path, encoding="utf-8").read()
+    found = []
+    pattern = TUPLE if rel in TUPLE_FILES else PAIR
+    for m in pattern.finditer(src):
+        i = skip_space(src, m.end())
+        if not is_literal(src, i):
+            continue
+        line = src.count("\n", 0, i) + 1
+        try:
+            english, j = literal_chain(src, i)
+            if pattern is TUPLE:
+                k = skip_space(src, j)
+                if src[k] != ",":
+                    continue
+                chinese, _ = literal_chain(src, k + 1)
+            else:
+                c = re.compile(r"\s*,\s*chinese:\s*").match(src, j)
+                if not c:
+                    continue
+                chinese, _ = literal_chain(src, c.end())
+        except (ParseError, IndexError, ValueError) as error:
+            print(f"{path}:{line}: skipped ({error})", file=sys.stderr)
+            continue
+        kind = m.group(1) if pattern is TUPLE else "english"
+        found.append((kind, english, chinese, line))
+    rows = []
+    for n, (kind, english, chinese, line) in enumerate(found):
+        if kind == "distanceNote":
+            body = next(f for f in reversed(found[:n]) if f[0] == "body")
+            (bs, ba), (bz, bza) = body[1], body[2]
+            (ns, na), (nz, nza) = english, chinese
+            english = (bs[:-1] + [bs[-1] + " " + ns[0]] + ns[1:], ba + na)
+            chinese = (bz[:-1] + [bz[-1] + nz[0]] + nz[1:], bza + nza)
+            line = body[3]
+        segments, args = english
+        rows.append({
+            "key": key_of(segments),
+            "english": render(segments, args),
+            "chinese": render(*chinese),
+            "args": args,
+            "file": rel,
+            "line": line,
+        })
+    return rows
+
+
 def all_calls():
     found = []
     for folder in SOURCES:
@@ -235,6 +318,8 @@ def all_calls():
             for name in sorted(files):
                 if name.endswith(".swift"):
                     found.extend(calls(os.path.join(dirpath, name)))
+    for rel in TUPLE_FILES + PAIR_FILES:
+        found.extend(kept_sentences(os.path.join(ROOT, rel), rel))
     found.sort(key=lambda c: (c["file"], c["line"]))
     return found
 

@@ -176,11 +176,13 @@ Each car added costs {0}; taking cars off refunds nothing.	1両増やすごと�
 Each cell of land must lie in the world, appear once, and hold 0 to {0} residents and jobs, not both 0.	陸地の各マスは世界内にあり、1回だけ現れ、住民と雇用を0〜{0}（両方0は不可）持つ必要があります。
 Each cell of water must lie in the world, appear once and have no land on it.	水域の各マスは世界内にあり、1回だけ現れ、上に陸地がない必要があります。
 Each day is settled at midnight: fares in, running costs, staff and energy out.	毎日深夜0時に精算します：運賃が入り、運行費・人件費・エネルギー費が出ていきます。
+Each day: fares against costs. A losing line says why, with a fix beside each reason.	毎日、運賃収入と費用を比べます。赤字の路線には理由が表示され、理由ごとに改善ボタンが付きます。
 Each lesson teaches one thing in a short game. Pass one to open the next. Free play has every tool from the start.	各レッスンは短いゲームで1つのことを教えます。クリアすると次が開きます。フリープレイでは最初からすべてのツールを使えます。
 Each line's own	路線ごと
 Each month the nearest road grows a little closer to this station. A station road joins it to the nearest road now.	最寄りの道路は毎月少しずつこの駅に近づきます。駅前道路を造るとすぐに最寄りの道路とつながります。
 Each one goes with its earlier versions. Deleted saves cannot be brought back.	以前のバージョンもまとめて削除されます。削除したセーブデータは元に戻せません。
 Each save keeps the last {0} times it was saved. Saving again keeps the newest too.	各セーブデータは直近{0}回分を保存しています。もう一度保存しても最新のものは残ります。
+Each says what to do and by when. Meet it in time for a reward.	依頼ごとに、何をいつまでにするかが書かれています。期限内に達成すると報酬がもらえます。
 Each section at its fullest hour, riders against what its trains carry. Tap one to see it on the map.	各区間の最も混む時間帯の利用者と列車の輸送力の比較です。タップすると地図で表示します。
 Each test starts a new game and moves the map for a minute. Run each one three times, closing the app completely before each.	各テストは新しいゲームを始め、地図を1分間動かします。各テストを3回、毎回アプリを完全に終了してから実行してください。
 Each train model now has its own fare and room: commuter trains crowd in more riders at the ordinary fare, expresses and sightseeing trains charge more for fewer seats. The showroom card and the line page show both; trains you already own run as before.	車両ごとに運賃と乗車上限が決まりました。通勤車は運賃そのままで多くの乗客を乗せ、特急や観光列車は運賃が高く座席だけです。車種カタログと路線画面に表示され、持っている車両はこれまでどおり走ります。
@@ -306,6 +308,7 @@ Few people live beyond walking distance of a station along it.	沿線で駅ま�
 Few people ride between its stops.	停留所間の利用者はわずかです。
 Few riders here at night. Evening-oriented buildings nearby can bring more late riders.	この駅は夜間の利用が少なめです。周辺に夜間型の建物を建てると客足が増えます。
 Fewer	減便
+Fewer minutes: more trains, more riders and more costs.	間隔が短いほど列車が増え、利用者も費用も増えます。
 Files that could not be read	読み込めなかったファイル
 Fills to	最大乗車率
 Filter	絞り込み
@@ -393,6 +396,8 @@ Freight & Removal	貨物と撤去
 Freight (hourly)	貨物（毎時）
 Freight Line	貨物線
 Freight Train 1	貨物列車1
+Freight is near the bottom again.	「貨物」はまた下のほうにあります。
+Freight is near the bottom of the station panel.	「貨物」は駅パネルの下のほうにあります。
 Freight line	貨物路線
 Freight only	貨物のみ
 Freight trains can sell cargo outside: what they bring to a freight yard at an outside connection earns a price per ton on top of its fare, up to a daily limit. Building materials left unused at a station now pay a small storage rent.	外部連絡駅の貨物ヤードへ運んだ貨物は運賃とは別に域外販売できるようになりました（1日の上限あり）。余った建材には少額の保管料がかかります。
@@ -488,6 +493,7 @@ Gone elsewhere	他手段へ流出
 Good	良い
 Good track. Now add a platform on it for a station.	いい線路です。次はホームを追加して駅を作りましょう。
 Goods	一般貨物
+Goods need a yard at each end.	貨物には両端に貨物ヤードが必要です。
 Got It	了解
 Got it	了解
 Grand Piano	グランドピアノ
@@ -703,9 +709,11 @@ It doesn't reach the town yet. Tap the end among its houses.	まだ町に届い�
 It goes with its earlier versions. A deleted save cannot be brought back.	以前のバージョンも一緒に削除されます。削除したセーブデータは元に戻せません。
 It is now {0}'s depot: after the last train the line's trains run into it.	{0}の車両基地になりました：最終列車のあと、路線の列車はここに入ります。
 It leaves once it stops at {0}	{0}に停車してから発車します
+It shows the service day and the tracks each leg takes.	運行時間帯と、各区間で使う線路が表示されます。
 Ita Thao and Xuanguang piers at Sun Moon Lake now have piers and tour boats.	日月潭の伊達邵埠頭と玄光寺埠頭に桟橋と遊覧船を追加しました。
 Its aircraft and passengers are not paid back.	機材と旅客の分は返金されません。
 Its first day is counted at midnight.	初日は深夜0時に精算されます。
+Its guests ride your trains too.	宿泊客もあなたの列車に乗ります。
 Its lines, stations and timetables are yours, with a new company's money. Your saves stay as they are.	路線・駅・時刻表を引き継ぎ、資金は新会社として始まります。セーブデータはそのまま残ります。
 Its piers and boats go. Nothing is refunded.	桟橋と船はなくなります。返金はありません。
 Its platforms go, and its lines no longer call there; a line left with too few stops goes too. Passengers waiting there leave. Nothing is refunded.	ホームは撤去され、路線はこの駅に停まらなくなります。停車駅が足りなくなった路線も削除されます。駅で待つ乗客は去ります。返金はありません。

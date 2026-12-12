@@ -63,6 +63,7 @@ Latest closed year	直近の決算年度
 Lay	敷く
 Lay Depot Sidings	車両基地の留置線を敷く
 Lay Depot Sidings · {0}	車両基地の留置線を敷く · {0}
+Lay it across the town, at least {0} m, so two stations fit.	駅を2つ置けるように、町を横切って{0} m以上敷きましょう。
 Lay the base map’s roads, rivers, woods and parks on the 3D map’s ground.	ベースマップの道路、川、森林、公園を3D地図の地面に描きます。
 Lay the real lines here	この一帯の実在路線を敷く
 Lay the {0}	{0}を実在どおりに敷く
@@ -426,6 +427,9 @@ Next sailing {0}	次の便 {0}発
 Next steps	次のステップ
 Next stop	次の停車駅
 Next stop {0}, {1}	次は{0}、あと{1}
+Next, a line to the sight.	次は名所へ向かう路線です。
+Next, a train to carry the goods.	次は貨物を運ぶ列車です。
+Next, send a line's trains to the depot.	次は路線の列車を車両基地に入れましょう。
 Next: build a freight yard here (the button below); trains let materials off only at a yard.	次：ここに貨物ヤードを建設してください（下のボタン）。列車は貨物ヤードでしか建材を降ろしません。
 Next: give it a line with Assign to a Line below or in the Lines panel, or select a station and tap Send {0} Here.	次：下の「路線に割り当てる」か路線パネルで路線を割り当てるか、駅を選んで「『{0}』をここへ送る」をタップしてください。
 Next: have another station's freight yard send building materials (in its Freight section).	次：別の駅の貨物ヤードから建材を出荷させてください（その駅の「貨物」）。
@@ -704,6 +708,7 @@ On the TRA Yilan Line, limited expresses run as their own trains: the EMU3000, P
 On the Taiwan 3D map, streets the building map left bare are lined with the homes really sold there, as tall as they are: the towers round Taoyuan's high-speed station now stand.	台湾の3D地図で建物図に抜けていた通りには、実際に売買された住宅が実際の階数で建ちます。桃園の高速鉄道駅周辺の高層ビルも建ちました。
 On the Taiwan map, Fo Guang Shan, Yehliu's Queen's Head, the Bitan Suspension Bridge and the Peng Wan Bridge now stand where they are, and the Tamsui line's elevated stations have a new model.	台湾の地図に佛光山・野柳の女王頭・碧潭吊橋・鵬湾跨海大橋が実際の場所に加わり、淡水線の高架駅は新しいモデルになりました。
 On the Taiwan map, land is dear where real land is dear: a lot in a city's middle costs far more than one in the hills, whatever you zone it.	台湾の地図では地価が実際の相場どおりになりました。市の中心の土地は山間部よりずっと高く、用途地域を変えても同じです。
+On the card, turn on Freight line, then tap Open Line.	カードで「貨物路線」をオンにしてから、「路線を開業」をタップします。
 On the first of every month the city asks for up to three things. Take one on and meet it in time: the subsidy is paid on the first of the next month and the city trusts you a star more. Missing one costs a star, never money. Two stars of trust let you hold two at once, four stars three.	毎月1日に都市が最大3件の依頼を出します。引き受けて期限内に達成すると、翌月1日に補助金が入り、信頼が星1つ上がります。未達成なら星1つ下がるだけで、お金は取られません。星2つで2件、星4つで3件まで同時に引き受けられます。
 On the ground	地平
 On the map, arrows on a line's colour show a track its trains take one way only.	地図上の路線色の矢印は、列車がその線路を一方向にしか通らないことを示します。
