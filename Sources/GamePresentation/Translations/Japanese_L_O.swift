@@ -852,6 +852,7 @@ Over the Tamsui! The way to Taoyuan is open.	淡水河を越えました！桃�
 Over the last {0} {1} the company made {2} a day; with this loan, about {3}.	過去{0}日の会社の利益は1日{2}、この借入後は約{3}です。
 Over the limit for {0} s	{0}秒間速度超過
 Over water: bridge or tunnel	水上：橋かトンネルで
+Overseas Maps	海外の地図
 Overtake	追い越し
 Overtaking	待避駅
 Overtaking tracks: {0}	待避線：{0}

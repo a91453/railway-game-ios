@@ -58,9 +58,11 @@ private struct WholeMapRow: View {
                     Text(verbatim: name)
                         .font(.body)
                         .foregroundStyle(Theme.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
                     Text(verbatim: howToOpen ?? summary)
                         .font(.footnote)
                         .foregroundStyle(Theme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
@@ -76,6 +78,7 @@ private struct WholeMapRow: View {
 struct RealWorldPicker: View {
     let launcher: GameLauncher
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.calendar) private var calendar
     @State private var position: MapCameraPosition
     /// The middle of the map in view: where the game's map would start.
@@ -477,7 +480,8 @@ struct RealWorldPicker: View {
                 // Decision 858: a city whose map pack is still to come
                 // says so, read afresh when its download answers.
                 let _ = mapPackAnswers
-                ForEach(launcher.overseasMapRows(in: language), id: \.city) { row in
+                let maps = launcher.overseasMapRows(in: language)
+                let overseas = ForEach(maps, id: \.city) { row in
                     // Decision 999: a row for each place its map can
                     // begin round (Japan: Fukuoka, Saga, Kumamoto).
                     ForEach(launcher.overseasStartRows(for: row, in: language), id: \.start) { start in
@@ -505,12 +509,19 @@ struct RealWorldPicker: View {
                         }
                     }
                 }
-                .onReceive(NotificationCenter.default.publisher(for: MapPackDownloads.statusChanged).receive(on: DispatchQueue.main)) { _ in
-                    mapPackAnswers += 1
-                }
-                // Decision 1118: and as its download comes.
-                .onReceive(NotificationCenter.default.publisher(for: MapPackDownloads.progressChanged).receive(on: DispatchQueue.main)) { _ in
-                    mapPackAnswers += 1
+                // At accessibility sizes a single start's summary can fill
+                // several screens. Keep the maps here, one tap away, without
+                // making the player cross every summary to reach the places.
+                if dynamicTypeSize.isAccessibilitySize && !maps.isEmpty {
+                    DisclosureGroup(isExpanded: expansionBinding("overseas")) {
+                        overseas
+                    } label: {
+                        Text(verbatim: language.text("Overseas Maps", "海外地圖"))
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("realWorld.overseasMaps")
+                    }
+                } else {
+                    overseas
                 }
             }
             // Decision 312: where games were started before, ahead of the
@@ -578,6 +589,7 @@ struct RealWorldPicker: View {
                             "\(group.name(in: launcher.language)) (\(group.places.count))",
                             "\(group.name(in: launcher.language))（\(group.places.count)）"
                         ))
+                        .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("placeGroup.\(group.id)")
                     }
                 }
@@ -606,6 +618,13 @@ struct RealWorldPicker: View {
         }
         .listStyle(.insetGrouped)
         .background(SearchLeaver(moves: mapMoves))
+        // Keep listening even when the overseas rows are folded.
+        .onReceive(NotificationCenter.default.publisher(for: MapPackDownloads.statusChanged).receive(on: DispatchQueue.main)) { _ in
+            mapPackAnswers += 1
+        }
+        .onReceive(NotificationCenter.default.publisher(for: MapPackDownloads.progressChanged).receive(on: DispatchQueue.main)) { _ in
+            mapPackAnswers += 1
+        }
     }
 
     /// Moves the map to `point` from the list, and leaves the search.
@@ -626,6 +645,7 @@ struct RealWorldPicker: View {
                 Text(verbatim: place.name(in: launcher.language))
                     .font(.body)
                     .foregroundStyle(Theme.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .accessibilityIdentifier("\(prefix).\(place.id)")
