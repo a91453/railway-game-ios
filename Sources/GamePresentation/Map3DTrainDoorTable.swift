@@ -9,6 +9,8 @@
 /// Airport MRT express's baggage car is left out: its doors are for bags,
 /// not passengers. `wall` is a centimetre inside the door's nearest point
 /// to the car's middle, only read where a door has no triangles of its own.
+/// Decision 1347: the green tram's three sections too, whose doors a game
+/// car of two of them opens (``Map3DGreenTram/doors(front:back:)``).
 ///
 /// Decision 1353 (2B): the rest of the studio's cars whose GLBs keep their
 /// doors as nodes, from the same tool and the very GLBs of the game's
@@ -48,6 +50,24 @@ enum Map3DTrainDoorTable {
             Door(x: 4.97...6.33, z: 1.11...3.1, side: -1, wall: 1.38, right: 3370..<3476),
             Door(x: -0.68 ... 0.68, z: 1.11...3.1, side: -1, wall: 1.38, right: 3476..<3582),
             Door(x: -6.33 ... -4.97, z: 1.11...3.1, side: -1, wall: 1.38, right: 3582..<3688),
+        ],
+        // Decision 1347: the green tram's sections, a game car two of
+        // them (``Map3DGreenTram/doors(front:back:)``).
+        "green-tram-head": [
+            Door(x: -2.46 ... -1.401, z: 0.435...2.695, side: 1, wall: 1.29, left: 434..<464),
+            Door(x: 1.401...2.46, z: 0.435...2.695, side: 1, wall: 1.29, left: 464..<494),
+            Door(x: -2.46 ... -1.401, z: 0.435...2.695, side: -1, wall: 1.29, right: 494..<524),
+            Door(x: 1.401...2.46, z: 0.435...2.695, side: -1, wall: 1.29, right: 524..<554),
+        ],
+        "green-tram-middle": [
+            Door(x: -0.85 ... 0.85, z: 0.435...2.695, side: 1, wall: 1.29, left: 472..<532),
+            Door(x: -0.85 ... 0.85, z: 0.435...2.695, side: -1, wall: 1.29, right: 532..<592),
+        ],
+        "green-tram-tail": [
+            Door(x: 1.401...2.46, z: 0.435...2.695, side: 1, wall: 1.29, left: 434..<464),
+            Door(x: -2.46 ... -1.401, z: 0.435...2.695, side: 1, wall: 1.29, left: 464..<494),
+            Door(x: 1.401...2.46, z: 0.435...2.695, side: -1, wall: 1.29, right: 494..<524),
+            Door(x: -2.46 ... -1.401, z: 0.435...2.695, side: -1, wall: 1.29, right: 524..<554),
         ],
         "guided-monorail-cab": [
             Door(x: -4.55 ... -3.25, z: 1.15...3.0, side: -1, wall: 1.48, right: 4134..<4330),

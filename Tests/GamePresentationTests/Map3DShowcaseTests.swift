@@ -105,13 +105,17 @@ final class Map3DShowcaseTests: XCTestCase {
     }
 
     func testFarUsesTheSetsFarModels() {
-        let near = Map3DShowcase.layout(keys: ["emu800", "greenTram"], cars: [:], far: false)
-        let far = Map3DShowcase.layout(keys: ["emu800", "greenTram"], cars: [:], far: true)
+        // Decision 1347: the green tram has far models now; the
+        // five-section light rail has none.
+        let near = Map3DShowcase.layout(keys: ["emu800", "fiveSectionLRT", "greenTram"], cars: [:], far: false)
+        let far = Map3DShowcase.layout(keys: ["emu800", "fiveSectionLRT", "greenTram"], cars: [:], far: true)
         XCTAssertTrue(near[0].cars.allSatisfy { pack.models[$0.model].name.hasPrefix("set-emu800-") || pack.models[$0.model].name.hasPrefix("emu800") })
         XCTAssertTrue(far[0].cars.allSatisfy { pack.models[$0.model].name.hasPrefix("set-emu800Far-") }, "\(far[0].cars.map { pack.models[$0.model].name })")
         XCTAssertEqual(far[0].key, "emu800")
         // A set with no far models drawn as near.
         XCTAssertEqual(near[1], far[1])
+        XCTAssertTrue(far[2].cars.allSatisfy { pack.models[$0.model].name.hasPrefix("set-greenTramFar-") }, "\(far[2].cars.map { pack.models[$0.model].name })")
+        XCTAssertEqual(far[2].key, "greenTram")
     }
 
     func testNoMoreThanTheMostRows() {

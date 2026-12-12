@@ -418,6 +418,10 @@ light-set-greenTram-car
 light-set-greenTram-head
 light-set-greenTram-single
 light-set-greenTram-tail
+light-set-greenTramFar-car
+light-set-greenTramFar-head
+light-set-greenTramFar-single
+light-set-greenTramFar-tail
 light-set-highSpeed-car
 light-set-highSpeed-carBack
 light-set-highSpeed-head
@@ -851,9 +855,13 @@ set-greenCommuter-car lamps light-set-greenCommuter-car 425bfa915439ae25
 set-greenCommuter-head lamps light-set-greenCommuter-head 425bfa915439ae25
 set-greenCommuter-tail lamps light-set-greenCommuter-tail e7d033ca31159f25
 set-greenTram-car lamps light-set-greenTram-car cbf29ce484222325
-set-greenTram-head lamps light-set-greenTram-head 3d82fc72f631f06d
-set-greenTram-single lamps light-set-greenTram-single 128598e5b9011519
-set-greenTram-tail lamps light-set-greenTram-tail a69d4aab27201eb1
+set-greenTram-head lamps light-set-greenTram-head 56103044adfc1571
+set-greenTram-single lamps light-set-greenTram-single 90289f2bcafe41d
+set-greenTram-tail lamps light-set-greenTram-tail c23d70dad347ceb1
+set-greenTramFar-car lamps light-set-greenTramFar-car cbf29ce484222325
+set-greenTramFar-head lamps light-set-greenTramFar-head 9e2b16156bb58525
+set-greenTramFar-single lamps light-set-greenTramFar-single 32076093a11a7b15
+set-greenTramFar-tail lamps light-set-greenTramFar-tail d3d1554d9e9a264d
 set-highSpeed-car lamps light-set-highSpeed-car 87d2b132e5326695
 set-highSpeed-carBack lamps light-set-highSpeed-carBack 87d2b132e5326695
 set-highSpeed-head lamps light-set-highSpeed-head ea927ef1d7080c09

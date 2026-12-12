@@ -51,8 +51,10 @@ final class Map3DTrainSetTests: XCTestCase {
                 // Decision 837: but a head it borrows (``Map3DTrainSet/headOf``)
                 // is the hand-written set's, measured as that one's.
                 let registered = name == set.headName && set.headOf != nil ? nil : Map3DTrainRegistry.registration(ofSet: set.key)
-                // Decision 331: a tram car is two of its sections.
-                let triangles = registered?.triangles ?? (set.key == "greenTram" ? 2_500...3_200
+                // Decision 331: a tram car is two of its sections; decision
+                // 1347: the studio's, 2,540 to 3,144 near and 1,156 to 1,508 far.
+                let triangles = registered?.triangles ?? (set.key == "greenTram" ? 2_540...3_144
+                    : set.key == "greenTramFar" ? 1_156...1_508
                     // Decision 1137: the studio's coach, 3,988 triangles near
                     // and 1,260 far (decision 430: #1306's was 6,476 and
                     // 4,008); decision 1302: its third round, 4,028 and
@@ -206,7 +208,7 @@ final class Map3DTrainSetTests: XCTestCase {
                 XCTAssertEqual(model.minimum.z, 0, accuracy: 0.1, "\(name) stands on the rail")
                 // The low-floor tram is lower than a train.
                 let height: ClosedRange<Float> = name == set.headName && ["E500CK", "STAR", "MINGRI", "E500CKFar", "STARFar", "MINGRIFar", "pushPull", "pushPullFar", "pushPullE1000", "pushPullE1000Far"].contains(set.key) ? 5.2...5.5
-                    : ["greenTram", "fiveSectionLRT", "sevenSectionLRT"].contains(set.key) ? 3.2...4.6
+                    : ["greenTram", "greenTramFar", "fiveSectionLRT", "sevenSectionLRT"].contains(set.key) ? 3.2...4.6
                     // Decision 1122: the studio's Danhai and Ankeng cars, their
                     // pantographs raised to 4.65 m (the back half, with none, 3.60 m).
                     : Self.newTaipeiLRT.contains(set.key) ? 3.5...4.7
