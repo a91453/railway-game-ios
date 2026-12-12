@@ -41,5 +41,6 @@ extension Map3DScene.Builder {
         var levels = Map3DFixedLevels()
         var water = WaterState()
         var turning = TurningState()
+        var quadTrack = QuadTrackState()
     }
 }

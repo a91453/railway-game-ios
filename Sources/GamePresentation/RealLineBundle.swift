@@ -68,6 +68,16 @@ public struct RealLineBundle: Hashable, Sendable {
         )
     }
 
+    /// Decision 1351: concise shared-corridor note for Hong Kong's Airport
+    /// Express (`hkmtr:AEL`), stating honestly how it behaves under realistic
+    /// signalling versus simple rules; `nil` for bundles without it.
+    public func corridorNoteText(blockSections: Bool, in language: DisplayLanguage) -> String? {
+        guard lines.contains(where: { $0.id == SharedCorridorSpec.airportExpressOnTungChung.line }) else {
+            return nil
+        }
+        return RealBranchLine.airportExpressCorridorNoteText(blockSections: blockSections, in: language)
+    }
+
     /// Decision 1058 (BUNDLE-SHARED-TRACK, the owner on 2026-11-29: 「福岡
     /// 三條其實沒共線 應該能拆開買 有共線的在一起買」): the lines that only
     /// meet another of their system at an interchange, on track and
@@ -231,6 +241,41 @@ public struct RealLineBundleOffer: Sendable {
         guard let total = price?.total, balance < total else { return nil }
         let short = (total - balance).moneyText
         return language.text("\(short) short of the price.", "還差 \(short)。")
+    }
+
+    /// Decision 1351: shared-corridor reminder for bundles containing Hong
+    /// Kong's Airport Express (`hkmtr:AEL`).
+    public func corridorNoteText(blockSections: Bool, in language: DisplayLanguage) -> String? {
+        bundle.corridorNoteText(blockSections: blockSections, in: language)
+    }
+}
+
+extension RealLineOffer {
+    /// Decision 1351: shared-corridor reminder for Hong Kong's Airport Express
+    /// (`hkmtr:AEL`), or `nil` for other lines.
+    public func corridorNoteText(blockSections: Bool, in language: DisplayLanguage) -> String? {
+        guard line.id == SharedCorridorSpec.airportExpressOnTungChung.line else { return nil }
+        return RealBranchLine.airportExpressCorridorNoteText(blockSections: blockSections, in: language)
+    }
+}
+
+extension RealBranchLine {
+    /// Decision 1351: concise shared-track notice for Hong Kong's Airport
+    /// Express. Under realistic signalling (`blockSections == true`), west of
+    /// Tsing Yi shares track with the Tung Chung Line across the Tsing Ma
+    /// Bridge when the Tung Chung Line is owned; under simple rules, the
+    /// Airport Express stays on independent tracks.
+    public static func airportExpressCorridorNoteText(blockSections: Bool, in language: DisplayLanguage) -> String {
+        if blockSections {
+            return language.text(
+                "Under realistic signalling, if you own the Tung Chung Line, trains west of Tsing Yi share its tracks across the Tsing Ma Bridge.",
+                "寫實號誌規則下，若已擁有東涌綫，青衣以西會與東涌綫共用軌道過青馬大橋。"
+            )
+        }
+        return language.text(
+            "Under simple rules, the Airport Express stays on its own tracks and does not share track with the Tung Chung Line.",
+            "簡單規則下，機場快綫維持獨立軌道，不與東涌綫共軌。"
+        )
     }
 }
 

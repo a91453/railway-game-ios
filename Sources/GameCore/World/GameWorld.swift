@@ -3189,6 +3189,39 @@ public struct GameWorld: Equatable, Sendable {
         abandonUnservedPassengers()
     }
 
+    /// Decision 1350: puts `added` back on line `id`, which has runs,
+    /// while its trains may be running: what ``removeLineRuns(_:at:)``
+    /// took off, given back when the line that took those runs over is
+    /// removed (the Nozomi and Hikari through trains giving the Sanyo
+    /// Shinkansen's back). Each goes in before the first of the line's
+    /// runs that leaves later than it, and first sends a train out on the
+    /// day a line bought now would (``LineAcquisition/firstServiceDay(at:)``),
+    /// so none is sent late for a time already gone; the runs there keep
+    /// whether they have sent a train out. The line's stops, routes and
+    /// trains stay as they are. Free.
+    ///
+    /// - Throws, checked in this order: ``GameError/unknownLine(_:)``;
+    ///   ``GameError/invalidLineRuns`` when the line has no runs, none are
+    ///   given, or the runs with them are not runs the line can have (see
+    ///   ``setLineRuns(_:to:)``).
+    public mutating func restoreLineRuns(_ id: LineID, adding added: [LineRun]) throws(GameError) {
+        let index = try lineIndex(of: id)
+        var runs = lines[index].runs
+        guard !runs.isEmpty, !added.isEmpty, lines[index].canHave(runs + added) else { throw .invalidLineRuns }
+        let sent = lines[index].runDays
+        var days = runs.indices.map { sent.indices.contains($0) ? sent[$0] : nil }
+        let done = LineAcquisition.firstServiceDay(at: clock.now) - 1
+        for run in added {
+            let leaves = run.times.first?.departure ?? 0
+            let at = runs.firstIndex { ($0.times.first?.departure ?? 0) > leaves } ?? runs.count
+            runs.insert(run, at: at)
+            days.insert(done >= 0 ? done : nil, at: at)
+        }
+        lines[index].runs = runs
+        lines[index].runDays = days
+        abandonUnservedPassengers()
+    }
+
     /// Marks every run of line `index` as having sent its train out on
     /// `day` (`nil`: never), so it runs from the day after (decision 315).
     mutating func setRunsDone(ofLine index: Int, through day: Int64?) {

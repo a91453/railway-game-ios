@@ -141,6 +141,9 @@ extension Map3DScene.Builder {
         let guided = guideways(of: snapshot).edges
         // Decision 964: the kinds of the rest, from the trains run on it.
         let kinds = trackKinds(of: snapshot)
+        // Decision 1346: explicit quad-track render groups (`nil` when none
+        // are active so every existing line follows its exact prior path).
+        let quadIndex = Map3DQuadTrackGroups.index(in: world, snapshot: snapshot)
         Self.forEachTrackSpan(
             of: snapshot,
             samples: samples,
@@ -150,16 +153,22 @@ extension Map3DScene.Builder {
             originX: originX,
             originY: originY
         ) { edge, span, guideway, track, line, initialPoints in
+            let quadMember = quadIndex?.member(of: edge.id)
+            let effectiveTrack: Map3DTrackKind = quadMember != nil ? .ballast : track
             // Decision 407: a high-speed line's on its box girder.
-            let viaduct: Map3DViaduct = fast.contains(edge.id) ? .highSpeed : track.ridesMetroViaduct ? .metro : .railway
+            let viaduct: Map3DViaduct = quadMember?.group.viaduct ?? (fast.contains(edge.id) ? .highSpeed : effectiveTrack.ridesMetroViaduct ? .metro : .railway)
             // Decision 984: its rails at its own gauge.
-            let gauges = Map3DTrackGauge.drawn(edge.gauge, map: mapGauge)
+            let gauges: [Float] = if let quadMember, edge.gauge == .default {
+                Map3DTrackGauge.drawn(TrackGauge(quadMember.group.gauge), map: mapGauge)
+            } else {
+                Map3DTrackGauge.drawn(edge.gauge, map: mapGauge)
+            }
             for coordinate in line where inside(coordinate) {
                 cleared.insert(Map3DScene.ChunkKey(column: Int((Double(coordinate.x) / cell).rounded(.down)), row: Int((Double(coordinate.y) / cell).rounded(.down))))
             }
             var points = initialPoints
             let flushed: (points: [Map3DPoint], inStreet: [Bool])? =
-                (guideway == nil && track == .embedded && span.kind.isGroundLevel && !state.roadBed.isEmpty)
+                (guideway == nil && effectiveTrack == .embedded && span.kind.isGroundLevel && !state.roadBed.isEmpty)
                 ? flushEmbeddedLine(points, isOnGround: true, registerCrossings: true)
                 : nil
             if let flushed {
@@ -170,7 +179,7 @@ extension Map3DScene.Builder {
             }
             let lineIndex = state.track.trackLines.count
             // Decision 964: nor over a third rail or a rubber-tyred track.
-            if guideway != nil || !track.hasOverheadLine { state.track.guidedTrackLines.insert(lineIndex) }
+            if guideway != nil || !effectiveTrack.hasOverheadLine { state.track.guidedTrackLines.insert(lineIndex) }
             // OHL-MAST-ON-DECK: what carries it, for its masts.
             if span.kind == .viaduct || span.kind == .bridge { state.overhead.viaducts[lineIndex] = viaduct }
             // Decision 1095 (FUSE-LINE-ERA): mark spans belonging to a
@@ -179,16 +188,19 @@ extension Map3DScene.Builder {
                 state.track.vintageTrackLines[lineIndex] = fast.contains(edge.id)
             }
             state.track.trackLines.append((points, span.kind))
-            if let flushed, flushed.inStreet.contains(true) {
+            if let quadMember, guideway == nil, span.kind == .viaduct || span.kind == .bridge {
+                addQuadTrackElevatedSpan(points, member: quadMember, edgeID: edge.id, kind: span.kind, viaduct: viaduct,
+                                         track: effectiveTrack, gauges: gauges)
+            } else if let flushed, flushed.inStreet.contains(true) {
                 for run in Self.splitEmbeddedStreetRuns(points: flushed.points, inStreet: flushed.inStreet) {
                     for piece in Self.pieces(of: run.points) {
                         addTrackPiece(piece, kind: run.inStreet ? .surface : span.kind, viaduct: viaduct, guideway: guideway,
-                                      track: track, gauges: gauges, flushInStreet: run.inStreet)
+                                      track: effectiveTrack, gauges: gauges, flushInStreet: run.inStreet)
                     }
                 }
             } else {
                 for piece in Self.pieces(of: points) {
-                    addTrackPiece(piece, kind: span.kind, viaduct: viaduct, guideway: guideway, track: track, gauges: gauges)
+                    addTrackPiece(piece, kind: span.kind, viaduct: viaduct, guideway: guideway, track: effectiveTrack, gauges: gauges)
                 }
             }
         }
