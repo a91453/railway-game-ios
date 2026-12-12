@@ -191,7 +191,7 @@ public struct RealLineBundleOffer: Sendable {
         if bundle.isSingle, let offer = offers.first { return offer.priceRows(in: language) }
         guard let price, let acquisitions else { return [] }
         let tiles = acquisitions.reduce(0) { $0 + ($1.tiles?.count ?? 0) }
-        let trains = acquisitions.reduce(0) { $0 + $1.trains.count }
+        let trains = acquisitions.reduce(0) { $0 + $1.trainsBought }
         let land = tiles == 0 ? [] : [
             (label: language.text("\(tiles) \(tiles == 1 ? "tile" : "tiles") of land along them", "沿線的 \(tiles) 塊地"), amount: price.land),
         ]
@@ -427,7 +427,7 @@ extension GameSession {
         let ownedBefore = Set(world.mapExpansion?.owned ?? [])
         let names = acquisitions.map(\.lineName).joined(separator: language.text(", ", "、"))
         let stations = Set(acquisitions.flatMap { $0.stops.map(\.name) }).count
-        let trains = acquisitions.reduce(0) { $0 + $1.trains.count }
+        let trains = acquisitions.reduce(0) { $0 + $1.trainsBought }
         let today = RealLineAcquired.startsToday(at: world.clock.now)
         let handover = RealLineAcquired.handoverText(today: today, in: language)
         let made = perform(.acquireRealLines(acquisitions)) { _, _, _ in

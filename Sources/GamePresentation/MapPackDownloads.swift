@@ -1323,6 +1323,17 @@ extension OverseasMap {
         )
     }
 
+    /// Decision 1341: what the start screen says of a save on the city's
+    /// map when the map pack on the device is an earlier version, whose
+    /// map does not reach as far as the save's.
+    public func outdatedText(in language: DisplayLanguage) -> String {
+        let name = pickerName(in: language)
+        return language.text(
+            "This game needs a newer map of \(name) than the one on this device. Tap Update for it in Settings. Your saves on it are kept and open once it is updated.",
+            "這局需要比這台裝置上更新的\(name)地圖，請到設定按「更新」。這張地圖上的存檔都會留著，更新完就能再開。"
+        )
+    }
+
     /// Decision 1331: what a game on the city's map says while some of the
     /// prefectures it reaches are still downloading.
     public func partsStillComingText(in language: DisplayLanguage) -> String {

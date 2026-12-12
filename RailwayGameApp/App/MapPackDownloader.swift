@@ -518,21 +518,31 @@ enum MapPackDownloader {
                 }
                 let outcome = await fetch(target, refetch: refetching, manualUpdate: updatingByPlayer)
                 // Decision 1331: the turn is given back however the fetch ended.
-                fetching.withLock { _ = $0.cancelled.remove(target) }
+                // Decision 1341: a cancel is kept to the end of this try, so
+                // it is not tried again (0.6.0 (169) review).
+                let cancelled = fetching.withLock { $0.cancelled.remove(target) != nil }
                 endTurn(target)
                 let removed = isRemoved(target)
                 if outcome == .earlier { earlierTries += 1 }
-                if removed || outcome == .done || outcome == .stalled || earlierTries >= MapPackChoices.triesWhileEarlier {
+                let finished = outcome == .done || outcome == .stalled || earlierTries >= MapPackChoices.triesWhileEarlier
+                if removed || finished || cancelled {
                     // Asked again while it tried: once more, at once.
                     let stops = fetching.withLock { state -> Bool in
-                        guard removed || !state.askedAgain.contains(target) else { return false }
+                        guard MapPackRetry.stops(
+                            finished: finished, removed: removed, cancelled: cancelled, askedAgain: state.askedAgain.contains(target)
+                        ) else { return false }
                         state.targets.remove(target)
                         state.askedAgain.remove(target)
                         state.refetch.remove(target)
                         state.manualUpdate.remove(target)
                         return true
                     }
-                    if stops { return }
+                    if stops {
+                        // Decision 1341: one cancelled whose try ended on
+                        // its own stands as one taken out of the line.
+                        if cancelled, !removed, outcome != .done { settleCancelled(target) }
+                        return
+                    }
                     seconds = 15
                     earlierTries = 0
                     continue
@@ -546,6 +556,20 @@ enum MapPackDownloader {
                 }
                 await pause.value
                 fetching.withLock { $0.pauses[target] = nil }
+                // Decision 1341: cancelled while it paused between two
+                // tries: it stops here, unless it was asked for again since.
+                let cancelledInPause = fetching.withLock { state -> Bool in
+                    guard state.cancelled.remove(target) != nil else { return false }
+                    guard !state.askedAgain.contains(target) else { return false }
+                    state.targets.remove(target)
+                    state.refetch.remove(target)
+                    state.manualUpdate.remove(target)
+                    return true
+                }
+                if cancelledInPause {
+                    if !isRemoved(target) { settleCancelled(target) }
+                    return
+                }
                 // Asked again meanwhile: the pauses start short again.
                 if pause.isCancelled {
                     seconds = 15
@@ -850,7 +874,23 @@ enum MapPackDownloader {
         let manager = AssetPackManager.shared
         // Decision 1331: one the player cancelled goes no further.
         try checkCancelled(target)
-        let (packs, manifestSummary) = try await resolvePacks(ids, from: manager)
+        // Decision 1341: nor one a removal of which, given up on, may still
+        // go through: it would remove what is downloaded now. It reads as
+        // a stalled download, so Try Again is offered.
+        if let removing = MapPackPendingRemovals.shared.pending(among: ids) {
+            throw FetchError(text: "remove(\(removing.replacingOccurrences(of: "mappack-", with: ""))) still under way", stalled: true)
+        }
+        let resolved: (packs: [AssetPack], summary: String)
+        do {
+            resolved = try await resolvePacks(ids, from: manager)
+        } catch {
+            // Decision 1341: a cancel while the manifest was read is the
+            // player's, not a failure to mend.
+            try checkCancelled(target)
+            throw error
+        }
+        try checkCancelled(target)
+        let (packs, manifestSummary) = resolved
         let total = Double(max(packs.reduce(0) { $0 + $1.downloadSize }, 1))
         var done = 0.0
         for pack in packs {
@@ -985,6 +1025,8 @@ enum MapPackDownloader {
                 let initialText = describeError(initialError)
                 log.notice("map pack \(target.assetPackID, privacy: .public) initial ensure failed: \(initialText, privacy: .public); checking updates and retrying latest")
                 if let problem = await checkForUpdates(manager, for: target) { updateProblems.append(problem) }
+                // Decision 1341: a cancel while it waited goes no further.
+                try checkCancelled(target)
                 // Decision 1288: one that stood still is not asked twice more
                 // (each another minute holding up those behind it). At the
                 // player's word (Try Again, Update), it is removed and
@@ -995,6 +1037,7 @@ enum MapPackDownloader {
                     }
                     log.notice("map pack \(target.assetPackID, privacy: .public) stood still; removing it and fetching it whole at the player's word")
                     refetched = true
+                    try checkCancelled(target)
                     forgetForCleanRetry(target)
                     Copier(city: target.city, manager: manager, onlyFolder: target.folderName).removeCopies()
                     note(target, .downloading)
@@ -1003,6 +1046,8 @@ enum MapPackDownloader {
                         try? await removePack(id, from: manager)
                     }
                     if let problem = await checkForUpdates(manager, for: target) { updateProblems.append(problem) }
+                    // Decision 1341: a cancel while it waited goes no further.
+                    try checkCancelled(target)
                     do {
                         try await ensure(ids, for: target, latest: true)
                     } catch let cleanError {
@@ -1028,6 +1073,7 @@ enum MapPackDownloader {
                         }
                         log.notice("map pack \(target.assetPackID, privacy: .public) retry-latest failed: \(latestText, privacy: .public); clearing local records and retrying")
                         refetched = true
+                        try checkCancelled(target)
                         forgetForCleanRetry(target)
                         Copier(city: target.city, manager: manager, onlyFolder: target.folderName).removeCopies()
                         note(target, .downloading)
@@ -1036,6 +1082,8 @@ enum MapPackDownloader {
                             try? await removePack(id, from: manager)
                         }
                         if let problem = await checkForUpdates(manager, for: target) { updateProblems.append(problem) }
+                        // Decision 1341: a cancel while it waited goes no further.
+                        try checkCancelled(target)
                         do {
                             try await ensure(ids, for: target, latest: true)
                         } catch let cleanError {
@@ -1066,6 +1114,7 @@ enum MapPackDownloader {
                 } catch {
                     updateProblems.append("checkForUpdates: \(MapPackErrorText.codesFirst(describeError(error)))")
                 }
+                try checkCancelled(target)
                 var updateIDs = named
                 if #available(iOS 26.4, *) { updateIDs = ids }
                 log.notice("map pack \(target.assetPackID, privacy: .public) differs from the app's; updating: \(named.joined(separator: ", "), privacy: .public); asking for the newest of \(updateIDs.count)")
@@ -1089,6 +1138,7 @@ enum MapPackDownloader {
             if refetch, !refetched, refusal != nil, !target.isCarried {
                 log.notice("map pack \(target.assetPackID, privacy: .public) not the app's after updating (\(String(describing: refusal), privacy: .public)); removing it and fetching it whole")
                 refetched = true
+                try checkCancelled(target)
                 forgetForCleanRetry(target)
                 Copier(city: target.city, manager: manager, onlyFolder: target.folderName).removeCopies()
                 note(target, .downloading)
@@ -1097,6 +1147,8 @@ enum MapPackDownloader {
                     try? await removePack(id, from: manager)
                 }
                 if let problem = await checkForUpdates(manager, for: target) { updateProblems.append(problem) }
+                // Decision 1341: a cancel while it waited goes no further.
+                try checkCancelled(target)
                 do {
                     try await ensure(ids, for: target, latest: true)
                 } catch {
@@ -1124,6 +1176,7 @@ enum MapPackDownloader {
             default: false
             }
             if missingAfterEnsure, !refetched, !target.isCarried || refetchOnceThisBuild(target) {
+                try checkCancelled(target)
                 log.notice("map pack \(target.assetPackID, privacy: .public) said to be on the device but not found; fetching it again")
                 note(target, .downloading)
                 restartProgress(target)
@@ -1131,6 +1184,8 @@ enum MapPackDownloader {
                     try? await removePack(id, from: manager)
                 }
                 if let problem = await checkForUpdates(manager, for: target) { updateProblems.append(problem) }
+                // Decision 1341: a cancel while it waited goes no further.
+                try checkCancelled(target)
                 try await ensure(ids, for: target, latest: true)
                 refusal = take(target, from: manager)
                 if refusal != nil {
@@ -1193,7 +1248,9 @@ enum MapPackDownloader {
         } catch {
             // Decision 1331: the player cancelled it: it stands as one taken
             // out of the line, and its turn goes to the next.
-            if error is MapPackCancelled {
+            // Decision 1341: or cancelled it while a step it ended with
+            // failed on its own.
+            if error is MapPackCancelled || isCancelled(target) {
                 if !isRemoved(target) { settleCancelled(target) }
                 return .done
             }
@@ -1495,8 +1552,10 @@ enum MapPackDownloader {
 
     /// Decision 1331: removes the asset pack `id` from the device, given up
     /// on (``MapPackPhaseTimeout``) when the system does not answer.
+    /// Decision 1341: and kept as under way until the system's call ends
+    /// (``MapPackPendingRemovals``): no download of it starts meanwhile.
     private static func removePack(_ id: String, from manager: AssetPackManager) async throws {
-        try await MapPackPhaseDeadline.run(.remove) { try await manager.remove(assetPackWithID: id) }
+        try await MapPackPhaseDeadline.remove(id) { try await manager.remove(assetPackWithID: id) }
     }
 
     /// Decision 1331: the stall watches of the downloads under way, so the

@@ -105,6 +105,26 @@ final class KansaiShinkansenThroughTests: XCTestCase {
         }
     }
 
+    /// Decision 1341: the bundle's card and its status line count the
+    /// through service's trains with the two lines' own (Sanyo 4, Tokaido
+    /// 9, through 3): what is paid for and handed over.
+    func testTheBundleCountsItsThroughTrains() throws {
+        let session = try KansaiRailwaysTests.kansai(flat: false, rules: .realistic)
+        let bundle = try XCTUnwrap(session.realLineBundles.first { $0.lines.map(\.id) == [Self.sanyo, Self.tokaido] })
+        let offer = session.realLineBundleOffer(for: bundle)
+        let acquisitions = try XCTUnwrap(offer.acquisitions)
+        let own = acquisitions.reduce(0) { $0 + $1.trains.count }
+        let bought = acquisitions.reduce(0) { $0 + $1.trainsBought }
+        XCTAssertEqual(bought, own + 3)
+        XCTAssertEqual(bought, 16)
+        XCTAssertTrue(offer.priceRows(in: .traditionalChinese).contains { $0.label == "16 列車" }, "\(offer.priceRows(in: .traditionalChinese).map(\.label))")
+        XCTAssertTrue(offer.priceRows(in: .english).contains { $0.label == "16 trains" })
+        let before = session.world.trains.count
+        XCTAssertTrue(session.acquireRealLines(offer), "\(session.message?.text ?? "")")
+        XCTAssertEqual(session.world.trains.count - before, bought, "as many trains as the card said")
+        XCTAssertTrue(session.message?.text.contains("16 列車") == true, session.message?.text ?? "")
+    }
+
     /// Both Shinkansen are on sale only under realistic rules (block sections),
     /// matching Taiwan HSR and Kyushu's Sanyo Shinkansen.
     func testOnSaleUnderRealisticRulesOnly() throws {
