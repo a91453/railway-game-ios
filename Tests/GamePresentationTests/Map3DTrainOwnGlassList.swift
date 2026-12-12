@@ -108,6 +108,8 @@ enum Map3DTrainOwnGlassList {
         "set-SUMMERFar-car", // Decision 1137.
         "set-SUMMERFar-tail", // Decision 1137.
         "set-emu3000", // Decision 1140: the studio's EMU3000, near and far.
+        "set-greenTram", // Decision 1347: the studio's green tram, near and far.
+        "green-tram-", // Decision 1347: its sections and whole tram for scene authors.
     ]
 
     /// Every studio car checked face by face (`Map3DTrainOwnGlassTests`):
@@ -170,6 +172,7 @@ enum Map3DTrainOwnGlassList {
         { far in Map3DNankai50000.Unit.allCases.map { Map3DNankai50000.model($0, far: far) } }, // Decision 1294: the Nankai 50000.
         { far in [Map3DKyushuKiha185.model(far: far)] }, // Decision 1152 (continued): the KiHa 185 series.
         { far in Map3DKyushuKiha200.Unit.allCases.map { Map3DKyushuKiha200.model($0, far: far) } }, // Decision 1164: the KiHa 200 and 220.
+        { far in Map3DGreenTram.Section.allCases.map { Map3DGreenTram.model($0, far: far) } }, // Decision 1347: the green tram's sections.
     ]
 
     /// The studio cars whose dark faces were never taken for glass, so

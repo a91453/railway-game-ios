@@ -283,6 +283,11 @@ public enum Map3DTrainDoors {
                                            "panto": "hanshin-1000-mid-panto", "centre": "hanshin-1000-cab-panto",
                                            "fourth": "hanshin-1000-cab", "tail": "hanshin-1000-cab"],
             turning: back.union(["centre"]))
+        // Decision 1347: the green tram's cars, two sections each, none
+        // turned round (the tail section has its own cab at its back).
+        for car in Map3DGreenTram.cars {
+            table["set-greenTram-\(car.role)"] = Map3DGreenTram.doors(front: car.front, back: car.back)
+        }
         // Decision 1353 (2B): the rest of the studio's cars whose meshes
         // keep their doors as nodes, each role the mesh its set draws it
         // with, as above.
