@@ -16,6 +16,14 @@ millimetres, for a model reaching more than 32.7 m from its origin (decision
 909: Hong Kong's 72 m ferry pier); the Swift side reads it with
 `perMetre: 100`.
 
+`--door-ranges FILE` (decision 1342) also writes, as JSON, each model's door
+nodes (a node whose name has the word `door`, its `steps` not counted) and
+the triangles they became in the Swift mesh, `[first, end)`, after the
+degenerate triangles are dropped, with their outline in the game's metres
+(``Map3DCarDoor``): two leaves of one door (`…-1a`, `…-1b`) joined. A door
+whose triangles do not follow one another stops the tool. The Swift file is
+the same, byte for byte, with or without it.
+
 The studio builds a car in Blender with one material per palette colour
 (`.claude/skills/model-look/SKILL.md`, the brief's material table) and
 exports a GLB: glTF's axes, +y up, the car along x with its cab at +x, the
@@ -37,6 +45,7 @@ import argparse
 import base64
 import json
 import os
+import re
 import struct
 
 
@@ -66,17 +75,19 @@ def accessor(gltf, blob, index):
     return out
 
 
-def triangles(path, materials, scale=1.0, only=None):
+def triangles(path, materials, scale=1.0, only=None, nodes=None):
     gltf, blob = read_glb(path)
     # A node may only be moved (a translation, as Blender writes an
     # object's origin), not turned or scaled; each mesh is read where its
     # node puts it. With `only`, only the meshes of the nodes of that name
     # are read, about the node's own origin (decision 1109: the Ocean Park
     # Ferris wheel's wheel, turned about its axle each frame).
-    offsets = {}
+    offsets, names = {}, {}
     for node in gltf.get("nodes", []):
         if any(k in node for k in ("matrix", "rotation", "scale")):
             raise SystemExit(f"{path}: node {node.get('name')} is transformed; apply the transform before export")
+        if "mesh" in node:
+            names.setdefault(node["mesh"], node.get("name", ""))
         if "mesh" in node and (only is None or node.get("name") == only):
             offsets[node["mesh"]] = (0.0, 0.0, 0.0) if only is not None else node.get("translation", (0.0, 0.0, 0.0))
     if only is not None and not offsets:
@@ -99,10 +110,12 @@ def triangles(path, materials, scale=1.0, only=None):
             for t in range(0, len(ids), 3):
                 # glTF (x, y up, z right) -> game (x front, y left, z up).
                 out.append(([(points[i][0], -points[i][2], points[i][1]) for i in ids[t:t + 3]], paint))
+                if nodes is not None:
+                    nodes.append(names.get(number, ""))
     return out
 
 
-def encode(tris, per_metre=1000):
+def encode(tris, per_metre=1000, kept=None):
     index, points, faces = {}, [], []
     for pts, paint in tris:
         ids = []
@@ -117,6 +130,10 @@ def encode(tris, per_metre=1000):
             ids.append(index[key])
         if len(set(ids)) == 3:
             faces.append((ids, paint))
+            if kept is not None:
+                kept.append((len(faces) - 1, [points[i] for i in ids]))
+        elif kept is not None:
+            kept.append((None, None))
     if len(points) > 65535 or len(faces) > 65535:
         raise SystemExit("more than 65,535 vertices or triangles")
     out = bytearray(struct.pack("<H", len(points)))
@@ -128,6 +145,31 @@ def encode(tris, per_metre=1000):
     return base64.b64encode(bytes(out)).decode(), len(faces)
 
 
+def door_ranges(nodes, kept, per_metre):
+    """The door nodes' triangles in the encoded mesh (``encode``'s `kept`,
+    one entry per source triangle), with their outline in metres."""
+    doors = {}
+    for name, (face, corners) in zip(nodes, kept):
+        if face is None or not re.search(r"(^|-)door(-|$)", name) or "steps" in name:
+            continue
+        # Two leaves of one door, `…-1a` and `…-1b`, are one door.
+        door = doors.setdefault(re.sub(r"(\d)-?[ab]$", r"\1", name), {"faces": [], "points": []})
+        door["faces"].append(face)
+        door["points"] += corners
+    out = []
+    for name, door in doors.items():
+        faces = door["faces"]
+        if faces != list(range(faces[0], faces[0] + len(faces))):
+            raise SystemExit(f"door {name}: its triangles do not follow one another")
+        xs = [p[0] / per_metre for p in door["points"]]
+        ys = [p[1] / per_metre for p in door["points"]]
+        zs = [p[2] / per_metre for p in door["points"]]
+        out.append({"node": name, "triangles": [faces[0], faces[-1] + 1], "side": 1 if sum(ys) > 0 else -1,
+                    "x": [min(xs), max(xs)], "z": [min(zs), max(zs)], "wall": min(abs(y) for y in ys),
+                    "crew": "crew" in name})
+    return sorted(out, key=lambda door: door["triangles"])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--enum", help="legacy parent Swift enum (optional; output uses --out's file stem in Map3DMeshData)")
@@ -137,6 +179,8 @@ def main():
                         help="how many times larger the game draws the models than the GLBs (default 1)")
     parser.add_argument("--centimetres", action="store_true",
                         help="write coordinates in centimetres, not millimetres (models over 32.7 m from the origin)")
+    parser.add_argument("--door-ranges", metavar="FILE",
+                        help="also write each model's door triangles and outlines to FILE as JSON (decision 1342)")
     parser.add_argument("glbs", nargs="+")
     a = parser.parse_args()
     materials = a.materials.split(",")
@@ -149,9 +193,14 @@ def main():
         "    /// Each model's encoded mesh, by its GLB's file name.",
         "    public static let encoded: [String: String] = [",
     ]
+    ranges = {}
     for path in a.glbs:
         name = os.path.splitext(os.path.basename(path))[0]
-        text, count = encode(triangles(path, materials, a.scale), 100 if a.centimetres else 1000)
+        nodes, kept = ([], []) if a.door_ranges else (None, None)
+        per_metre = 100 if a.centimetres else 1000
+        text, count = encode(triangles(path, materials, a.scale, nodes=nodes), per_metre, kept)
+        if a.door_ranges:
+            ranges[name] = door_ranges(nodes, kept, per_metre)
         print(f"{name}: {count} triangles")
         lines.append(f'        // {count} triangles.')
         lines.append(f'        "{name}": """')
@@ -160,6 +209,10 @@ def main():
         lines.append('        """,')
     lines += ["    ]", "}", ""]
     open(a.out, "w").write("\n".join(lines))
+    if a.door_ranges:
+        with open(a.door_ranges, "w") as out:
+            json.dump(ranges, out, indent=1, sort_keys=True)
+            out.write("\n")
 
 
 if __name__ == "__main__":

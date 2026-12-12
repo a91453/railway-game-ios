@@ -283,7 +283,13 @@ final class Map3DTrainDoorsTests: XCTestCase {
         let pack = Map3DModelPack.standard
         let keys = ["n700s", "n700st", "kyushuN700", "series700", "highSpeed", "kyushu800", "kyushu787",
                     "kyushu815", "kyushu883", "kyushu885", "kyushuKiha185", "kyushuKiha200", "kyushuKiha220", "keikyuNew1000"]
-        let expected = pack.models.filter { keys.contains(String($0.name.split(separator: "-").dropFirst().first ?? "")) && $0.name.hasPrefix("set-") }
+            + Self.studioFleet
+        // Decision 1342: the Airport MRT express's baggage car, its tail,
+        // has no passenger door.
+        let expected = pack.models.filter {
+            keys.contains(String($0.name.split(separator: "-").dropFirst().first ?? "")) && $0.name.hasPrefix("set-")
+                && $0.name != "set-taoyuanAirport2000-tail"
+        }
         XCTAssertEqual(Set(expected.map(\.name)), Set(Doors.definitions.keys))
         XCTAssertEqual(Set(pack.doorRigs.keys.map { pack.models[$0].name }), Set(Doors.definitions.keys))
         var singles = 0, doubles = 0, crew = 0
@@ -396,7 +402,7 @@ final class Map3DTrainDoorsTests: XCTestCase {
 
     func testPocketDoorsRecessBeforeSlidingOnEitherSide() throws {
         let pack = Map3DModelPack.standard.withoutVertices()
-        let families = ["kyushu800", "highSpeed", "n700st", "n700s", "kyushuN700", "series700"]
+        let families = ["kyushu800", "highSpeed", "n700st", "n700s", "kyushuN700", "series700", "n700sKamome"]
         var covered: Set<String> = []
         for (index, rig) in pack.doorRigs {
             let name = pack.models[index].name
@@ -481,5 +487,86 @@ final class Map3DTrainDoorsTests: XCTestCase {
                 XCTAssertEqual(light.c3z, panel.c3z)
             }
         }
+    }
+
+    /// Decision 1342: the sets whose cars open the doors of
+    /// ``Map3DTrainDoorTable`` (and the N700S Kamome's own).
+    static let studioFleet = ["n700sKamome", "emu800", "emu900", "emu700", "emu3000", "taoyuanAirport1000",
+                              "taoyuanAirport2000", "mtrSouthIslandLine", "MONORAIL", "jrWest223", "jrWest225",
+                              "jrWest323", "jrWest281", "jrWest271", "osakaMetro30000", "hankyu2300", "hanshin1000"]
+
+    /// Decision 1342: each door of the table is its run of triangles, all
+    /// on its wall and within its outline, the outline their very bounds
+    /// (a new round of a mesh whose triangles move turns this red), the
+    /// runs of one car apart; and every mesh of the table some car's.
+    func testStudioDoorRangesAreTheirMeshesDoors() throws {
+        let pack = Map3DModelPack.standard
+        var used: Set<String> = []
+        var doors = 0
+        for key in Self.studioFleet {
+            let names = Doors.definitions.keys.filter { $0.hasPrefix("set-\(key)-") }
+            XCTAssertFalse(names.isEmpty, key)
+            for name in names {
+                let model = try XCTUnwrap(pack.index(of: name).map { pack.models[$0] }, name)
+                var taken = IndexSet()
+                for door in try XCTUnwrap(Doors.definitions[name]) {
+                    let range = door.triangles(side: door.side)
+                    XCTAssertTrue(door.triangles(side: -door.side).isEmpty, name)
+                    XCTAssertFalse(range.isEmpty, name)
+                    XCTAssertLessThanOrEqual(range.upperBound, model.triangleCount, name)
+                    XCTAssertFalse(taken.intersects(integersIn: range), name)
+                    taken.insert(integersIn: range)
+                    let corners = model.vertices[3 * range.lowerBound..<3 * range.upperBound]
+                    XCTAssertTrue(corners.allSatisfy { door.contains($0.position, margin: 0.0005) }, name)
+                    XCTAssertEqual(try XCTUnwrap(corners.map(\.x).min()), door.x.lowerBound, accuracy: 0.0005, name)
+                    XCTAssertEqual(try XCTUnwrap(corners.map(\.x).max()), door.x.upperBound, accuracy: 0.0005, name)
+                    XCTAssertEqual(try XCTUnwrap(corners.map(\.z).min()), door.z.lowerBound, accuracy: 0.0005, name)
+                    XCTAssertEqual(try XCTUnwrap(corners.map(\.z).max()), door.z.upperBound, accuracy: 0.0005, name)
+                    doors += 1
+                }
+            }
+        }
+        for (mesh, meshDoors) in Map3DTrainDoorTable.doors {
+            // Some car's doors are the mesh's, as they are or turned round.
+            let found = Doors.definitions.values.contains { car in
+                car.map(\.left) + car.map(\.right) == meshDoors.map(\.left) + meshDoors.map(\.right)
+                    || car.map(\.right) + car.map(\.left) == meshDoors.map(\.left) + meshDoors.map(\.right)
+            }
+            XCTAssertTrue(found, mesh)
+            used.insert(mesh)
+        }
+        XCTAssertEqual(used.count, 52)
+        XCTAssertEqual(doors, 522)
+    }
+
+    /// Decision 1342: cars a set turns round open their doors turned
+    /// round, and cars that keep no door the passengers use open none.
+    func testStudioRolesTurnWithTheirCars() throws {
+        let table = Doors.definitions
+        func xs(_ name: String) throws -> [ClosedRange<Float>] { try XCTUnwrap(table[name], name).map(\.x) }
+        func mirrored(_ name: String) throws -> [ClosedRange<Float>] {
+            try xs(name).map { -$0.upperBound ... -$0.lowerBound }
+        }
+        // The EMU3000's tenth car is its seventh turned round, its tail its head.
+        XCTAssertEqual(try xs("set-emu3000-ep10"), try mirrored("set-emu3000-ep7"))
+        XCTAssertEqual(try xs("set-emu3000-tail"), try mirrored("set-emu3000-head"))
+        XCTAssertEqual(try xs("set-emu3000-et"), try xs("set-emu3000-car"))
+        XCTAssertEqual(try xs("set-emu800-centreBack"), try mirrored("set-emu800-centre"))
+        XCTAssertEqual(try xs("set-emu900-fourthBack"), try mirrored("set-emu900-panto"))
+        XCTAssertEqual(try xs("set-hanshin1000-centre").count, try xs("set-hanshin1000-fourth").count)
+        // The 271's middle car runs turned round.
+        XCTAssertEqual(try xs("set-jrWest271-car"),
+                       try XCTUnwrap(Map3DTrainDoorTable.doors["jr-west-271-mid"]).map { -$0.x.upperBound ... -$0.x.lowerBound })
+        // A turned car's left wall is its mesh's right.
+        let head = try XCTUnwrap(table["set-emu3000-head"]), tail = try XCTUnwrap(table["set-emu3000-tail"])
+        XCTAssertEqual(head.map(\.left), tail.map(\.right))
+        XCTAssertEqual(head.map(\.side), tail.map { -$0.side })
+        // The Airport MRT: the cab cars' crew doors stay shut, the baggage car's all.
+        XCTAssertNil(table["set-taoyuanAirport2000-tail"])
+        for key in ["taoyuanAirport1000", "taoyuanAirport2000"] {
+            XCTAssertEqual(try XCTUnwrap(table["set-\(key)-head"]).filter(\.crew).count, 2, key)
+            XCTAssertTrue(try XCTUnwrap(table["set-\(key)-car"]).allSatisfy { !$0.crew }, key)
+        }
+        XCTAssertEqual(try XCTUnwrap(table["set-taoyuanAirport1000-tail"]).filter(\.crew).count, 2)
     }
 }

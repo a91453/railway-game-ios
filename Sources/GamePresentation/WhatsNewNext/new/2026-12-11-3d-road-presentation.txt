@@ -1,2 +1,0 @@
-en: On the 3D map, roads and painted markings hug the ground more tightly, distant crosswalks and centre lines no longer shimmer, and street lights dim cleanly beneath low bridges and flyovers at night.
-zh: 3D 地圖的馬路與標線更貼合路面，拉遠不再閃爍斑馬線與中線，夜晚高架橋下的地面路燈光暈也不會再穿出橋底。

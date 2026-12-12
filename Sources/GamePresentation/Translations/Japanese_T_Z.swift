@@ -323,6 +323,7 @@ The Hohi Line climbs out of Tateno by its real switchback: trains reverse at Tat
 The Hohi Line from Kumamoto over Aso to Oita is on sale on the Japan map, its Kyushu Odan Limited Express run by the red KiHa 185, with the ASO BOY! too.	日本地図で豊肥本線（熊本〜阿蘇〜大分）を買収できます。特急「九州横断特急」は赤いキハ185系が走り、「あそぼーい！」も走ります。
 The Hohi Line now runs ten local trains a day east of Miyaji, drawn as JR Kyushu's red KiHa 200 and KiHa 220 railcars, which also join the train showcase.	豊肥本線の宮地以東に普通列車が1日10本加わり、JR九州の赤いキハ200・キハ220で走ります。列車展示でも見られます。
 The JR Kyoto and Kobe Lines now also run the 225 series, and the train showcase has four more Kansai trains: the Keihan 8000, the Hanshin 1000, the 500 series Shinkansen and the 271 series Haruka.	JR京都線・JR神戸線で225系も走るようになり、列車展示に京阪神の4形式（京阪 8000系、阪神 1000系、500系新幹線、271系はるか）を追加しました。
+The JR Osaka Loop Line is on sale on the Kansai map, with Morinomiya Depot and 8-car 323 series trains.	京阪神の地図でJR大阪環状線を買収できます。森ノ宮支所と323系8両編成が付きます。
 The Japan map (about 210 MB) no longer downloads with the app: it downloads when its flights open or you first pick it. One already on your device stays.	日本地図（約210 MB）はアプリと一緒にダウンロードされなくなりました。航路を開くか初めて選んだときにダウンロードします。ダウンロード済みの地図はそのまま使えます。
 The Japan map now covers all of Kyushu with Oita and Miyazaki prefectures: two new starts, two airports and 20 sights, from Beppu's hot springs to Takachiho Gorge and Aoshima.	日本地図に大分県と宮崎県が加わり、九州がそろいました。大分・宮崎から始められ、2つの空港と、別府温泉、高千穂峡、青島など20か所の名所が増えました。
 The Japan map now downloads only the Fukuoka base pack first; other prefectures download on demand and can be managed separately in Settings.	日本マップは最初に福岡基本パックのみをダウンロードし、ほかの7県は必要なときに取得して設定から県ごとに管理できるようになりました。
@@ -558,6 +559,7 @@ The train showcase has four more Kansai trains: the 281 series Haruka, the Osaka
 The train showcase has three more JR Kyushu trains: the 815 series local train, the blue 883 series Sonic and the red KiHa 185.	列車展示にJR九州の3形式が加わりました。815系近郊形電車、青い883系「ソニック」、赤いキハ185系です。
 The trains pay for themselves in about {0} {1}	約{0}日で購入費を回収
 The trains wait at the first station and leave one by one. Change counts per time of day below.	列車は始発駅で待機し、1本ずつ発車します。時間帯ごとの本数は下で変更できます。
+The tutorial and lessons read more naturally in Japanese.	チュートリアルとレッスンの日本語がより自然になりました。
 The tutorial's card no longer covers what its step points at, such as your cash on an iPad.	チュートリアルのカードが、そのステップで見るところ（iPadの現金など）を隠さなくなりました。
 The two diagonals would cross too shallowly to tell apart: make the crossover shorter.	2本の斜線の交差角が浅すぎて見分けられません：渡り線を短くしてください。
 The two tracks must be level	2本の線路は同じ高さに
@@ -870,6 +872,7 @@ Uncle Luo	阿羅伯
 Uncle Song	阿松伯
 Unconstrained by surface	地上の地形に左右されない
 Under CC0 1.0 (public domain dedication).	CC0 1.0（パブリックドメイン提供）で利用。
+Under realistic rules on the Kansai map, buy the Sanyo and Tokaido Shinkansen together, running through Shin-Osaka, with the Torikai depot.	京阪神の地図ではリアルルールで山陽新幹線と東海道新幹線をまとめて買収でき、新大阪で直通運転し、鳥飼車両基地も付きます。
 Under realistic rules, Kyushu Shinkansen trains no longer get stuck at Kagoshima-Chuo at dawn, and the Kagoshima tram's line 2 sends out its early trams.	リアルルールでは、九州新幹線が明け方に鹿児島中央で動けなくなることがなくなり、鹿児島市電2系統の早朝の電車もきちんと出ます。
 Under realistic rules, a non-stop train far down the line no longer holds up trains leaving a depot ahead of it, so Kyushu Shinkansen, High Speed Rail and Yilan Line trains run closer to time.	リアルルールで、遠くの直通列車が、その先の車両基地から出庫する列車を止めなくなりました。九州新幹線、高鉄、宜蘭線の列車が定刻に近づきます。
 Underground stations now feature vaulted concourses, B1/B2 escalators and glass street exits fitted cleanly to sloped terrain.	地下駅にドーム天井コンコースとB1/B2エスカレーターを備え、地上出入口は斜面に沿って収まるガラス庇へと刷新しました。
@@ -888,6 +891,7 @@ Unlimited: building and buying cost nothing, and fares, costs, passengers and to
 Unlocks at {0} riders a day · best so far {1}	1日の利用者{0}人で解放 · 最高記録 {1}
 Unmet	未充足需要
 Unrushed A minor valley motif	ゆったりとしたAマイナーの山間の旋律
+Up close in 3D, high-speed trains and over twenty TRA, Taoyuan Metro, Kansai, JR Kyushu, Hong Kong and monorail trains open and close their doors on the platform side at stations.	3Dで近づいて見ると、高速列車や台鉄・桃園メトロ・京阪神・JR九州・香港・モノレールなど20車種以上の列車が駅に停車中、ホーム側のドアを開閉します。
 Up close, the city's own schools, clinics, fire stations and factory yards have detailed buildings, and Taiwanese towns show tin rooms on their roofs and pitched roofs on low houses.	近くで見ると、街の学校、診療所、消防署、工場の貨物ヤードが精巧な建物になり、台湾の街では屋上の増築小屋や低い家の勾配屋根が見えます。
 Up to 10 spots per map. Delete one to save a new view.	地図ごとに最大10件まで保存できます。新しく保存するには古い項目を削除してください。
 Up to {0} more · {1} more {2}	あと最大{0} · あと{1}件
@@ -987,6 +991,7 @@ When running at 60× or faster, automatically steps down to 10× without pausing
 When the evening garbage truck comes round on the 3D map’s streets, how often it stops and how fast it drives.	3D地図の街に夕方のごみ収集車が来る時刻、停車の間隔、走る速さ。
 When the station is full, those who come are turned away. A busy station that fills up can be expanded to hold more.	駅が満員になると、来た人は去ってしまいます。満員になるほどにぎわう駅は、拡張してもっと多くの人を収容できます。
 When trains cannot run part of a line, its page now says why and what to do, and Show me takes you to the spot.	路線の一部を列車が通れないとき、路線画面に理由と直し方が表示され、「見に行く」でその場所へ移動します。
+When you drive a train, carry on to the next station, and see a score for the whole run at the end.	列車を運転しながら次の駅へ続けて走れるようになり、最後に乗務全体の評価が見られます。
 When you follow or manually drive a train at 1× or 10× speed, the game automatically announces the next stop, connecting lines and the terminus in the game's display language (Traditional Chinese, English or Japanese). Faster speeds stay quiet. Tap the Cab Announcements button on the follow bar, or switch off Cab Announcements in Settings, to mute it at any time.	1倍速（1×）または10倍速（10×）で列車を追従・手動運転しているとき、ゲームの表示言語（日本語・英語・繁体字中国語）で次の駅、乗り換え路線、終点を自動案内します。それ以上の倍速では流れません。静かに楽しみたいときは、追従バーの「車内放送」ボタンか「設定」の「車内放送」からいつでもミュートできます。
 Where Taiwan lives and works	台湾の居住と就業
 Where a double line enters a tunnel, no slope of earth stands across the track any more.	複線がトンネルに出入りする際、線路の前に斜面が立ちはだかる不具合を修正しました。

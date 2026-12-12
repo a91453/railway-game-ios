@@ -62,6 +62,7 @@ Percent full	乗車率
 Period	期間
 Persons engaged by Tertiary Planning Unit	小規劃統計区（TPU）別の就業者数
 Photo Mode	撮影モード
+Photo mode can set the light of the hour and the lens, and has a trackside camera that waits by the line ahead of the train you follow.	撮影モードで時間帯の光とレンズを選べるようになり、追いかけている列車の前方で待ち構える沿線撮影カメラも使えます。
 Pick 1-, 2- or 4-track station templates with toggleable crossovers, and get automatic slowdown to 10× when 60×+ runs into stuck trains or full stations.	1・2・4番線の駅テンプレートと渡り線切替に対応し、60倍速以上で詰まりや満員・資金難が起きると自動で10倍速に減速します。
 Pick From and To, turn on Non-stop to skip the stops between, then tap Add.	「発」と「着」を選び、「直通」をオンにすると間の駅を通過します。最後に「追加」をタップします。
 Pick a seed	シードを指定
@@ -431,6 +432,7 @@ Same level as {0}	{0}と同じ階
 Santa's sleigh	サンタのそり
 Sanying Line train	三鶯線の車両
 Sanyo Shinkansen	山陽新幹線
+Sanyo Shinkansen trains from Hakata now keep to their own track up to Kokura, so fewer run late and fewer departures from Kokura are missed.	博多発の山陽新幹線が小倉まで自分の進行方向の線路を走るようになり、遅れや小倉での発車漏れが減りました。
 Sasebo Station on Kyushu's map now has its own 3D station building and elevated platforms.	九州マップの佐世保駅に、専用の3D駅舎と高架ホームが加わりました。
 Save	保存
 Save As	名前を付けて保存

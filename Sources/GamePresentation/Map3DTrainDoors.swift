@@ -159,29 +159,46 @@ public enum Map3DTrainDoors {
 
     /// TrainSet bakes a half turn into tails and the rear half of
     /// asymmetric formations. This is independent of the instance pose.
+    ///
+    /// Decision 1342: keyed by any of a set's roles (``Map3DTrainSet``'s
+    /// `set-<key>-<role>`, the EMU3000's `et`, `em6`, `ep7`, `ep10` too),
+    /// not only head, tail, car, pantograph and centre.
     static let definitions: [String: [Map3DCarDoor]] = {
         typealias Door = Map3DCarDoor
         var table: [String: [Door]] = [:]
-        func add(_ key: String, _ head: [Door], tail: [Door]? = nil, car: [Door]? = nil,
-                 panto: [Door]? = nil, centre: [Door]? = nil, reverseCars: Bool = false, reversePanto: Bool = false) {
-            func turned(_ doors: [Door]) -> [Door] {
-                doors.map { door in
-                    Door(x: -door.x.upperBound ... -door.x.lowerBound, z: door.z, crew: door.crew, side: -door.side,
-                         top: door.top.reversed().map { SIMD2(-$0.x, $0.y) }, wall: door.wall, left: door.right, right: door.left)
+        func turned(_ doors: [Door]) -> [Door] {
+            doors.map { door in
+                Door(x: -door.x.upperBound ... -door.x.lowerBound, z: door.z, crew: door.crew, side: -door.side,
+                     top: door.top.reversed().map { SIMD2(-$0.x, $0.y) }, wall: door.wall, left: door.right, right: door.left)
+            }
+        }
+        /// Each of `roles`' cars' doors as its mesh has them, those of the
+        /// cars in `turning` turned round with their car.
+        func add(_ key: String, roles: [String: [Door]], turning: Set<String>) {
+            for (role, doors) in roles {
+                table["set-\(key)-\(role)"] = turning.contains(role) ? turned(doors) : doors
+            }
+        }
+        /// Each role's car by the name of its mesh in ``Map3DTrainDoorTable``,
+        /// its mesh raised `lift` metres (the guided trains' running surface).
+        func add(_ key: String, meshes: [String: String], turning: Set<String>, lift: Float = 0) {
+            let roles = meshes.compactMapValues { mesh in
+                Map3DTrainDoorTable.doors[mesh]?.map { door in
+                    Door(x: door.x, z: door.z.lowerBound + lift ... door.z.upperBound + lift, crew: door.crew, side: door.side,
+                         top: door.top.map { SIMD2($0.x, $0.y + lift) }, wall: door.wall, left: door.left, right: door.right)
                 }
             }
-            let prefix = "set-\(key)-"
-            table[prefix + "head"] = head
-            table[prefix + "tail"] = turned(tail ?? head)
-            table[prefix + "car"] = car
-            table[prefix + "panto"] = panto
-            table[prefix + "centre"] = centre
-            if reverseCars {
-                table[prefix + "carBack"] = car.map(turned)
-            }
-            if reversePanto {
-                table[prefix + "pantoBack"] = panto.map(turned)
-            }
+            add(key, roles: roles, turning: turning)
+        }
+        func add(_ key: String, _ head: [Door], tail: [Door]? = nil, car: [Door]? = nil,
+                 panto: [Door]? = nil, centre: [Door]? = nil, reverseCars: Bool = false, reversePanto: Bool = false) {
+            var roles = ["head": head, "tail": tail ?? head]
+            roles["car"] = car
+            roles["panto"] = panto
+            roles["centre"] = centre
+            if reverseCars { roles["carBack"] = car }
+            if reversePanto { roles["pantoBack"] = panto }
+            add(key, roles: roles, turning: ["tail", "carBack", "pantoBack"])
         }
         add(Map3DN700S.key, Map3DN700S.doors(.cab), car: Map3DN700S.doors(.middle),
             panto: Map3DN700S.doors(.pantograph), reverseCars: true, reversePanto: true)
@@ -207,6 +224,65 @@ public enum Map3DTrainDoors {
             table["set-\(Map3DKyushuKiha200.key220)-\(role)"] = Map3DKyushuKiha200.doors(.kiha220)
         }
         add(Map3DKeikyuNew1000.key, Map3DKeikyuNew1000.doors(cab: true), car: Map3DKeikyuNew1000.doors(cab: false))
+        // Decision 1342: the N700S Kamome, whose doors its own file
+        // already gave.
+        add(Map3DN700SKamome.key, Map3DN700SKamome.doors(.cab), car: Map3DN700SKamome.doors(.middle),
+            panto: Map3DN700SKamome.doors(.pantograph), reverseCars: true, reversePanto: true)
+        // Decision 1342: the studio's cars by their meshes' door nodes, each
+        // role the mesh the set draws it with, as the sets build them
+        // (``Map3DTrainSet/models()``).
+        let back: Set = ["tail", "carBack", "pantoBack", "centreBack", "fourthBack"]
+        add("emu800", meshes: ["head": "tra-emu800-ed", "car": "tra-emu800-em", "panto": "tra-emu800-ep",
+                               "centre": "tra-emu800-em", "tail": "tra-emu800-ed", "carBack": "tra-emu800-em",
+                               "pantoBack": "tra-emu800-ep", "centreBack": "tra-emu800-em"], turning: back)
+        add("emu900", meshes: ["head": "emu900-ed", "car": "emu900-em", "panto": "emu900-ep", "centre": "emu900-em",
+                               "fourth": "emu900-em", "tail": "emu900-ed", "carBack": "emu900-em",
+                               "pantoBack": "emu900-ep", "centreBack": "emu900-em", "fourthBack": "emu900-ep"], turning: back)
+        add("emu700", meshes: ["head": "tra-emu700-emc", "car": "tra-emu700-em", "panto": "tra-emu700-ep",
+                               "centre": "tra-emu700-em", "tail": "tra-emu700-emc", "carBack": "tra-emu700-em",
+                               "pantoBack": "tra-emu700-ep", "centreBack": "tra-emu700-em"], turning: back)
+        // The EMU3000's own roles (``Map3DEMU3000/gameName(_:far:)``): its
+        // tenth car and the tail turned round.
+        add("emu3000", meshes: ["head": "tra-emu3000-ed", "car": "tra-emu3000-em", "panto": "tra-emu3000-ep",
+                                "et": "tra-emu3000-em", "em6": "tra-emu3000-em", "ep7": "tra-emu3000-ep",
+                                "ep10": "tra-emu3000-ep", "tail": "tra-emu3000-ed"], turning: ["ep10", "tail"])
+        // The express's baggage car, its tail, keeps its doors shut.
+        add(Map3DTrainSet.taoyuanAirport1000Key, meshes: ["head": "tymetro-1000-cab", "car": "tymetro-1000-mid",
+                                                          "centre": "tymetro-1000-mid", "tail": "tymetro-1000-cab"],
+            turning: back)
+        add(Map3DTrainSet.taoyuanAirport2000Key, meshes: ["head": "tymetro-2000-cab", "car": "tymetro-2000-mid",
+                                                          "centre": "tymetro-2000-mid", "fourth": "tymetro-2000-mid"],
+            turning: back)
+        add(Map3DMTRSouthIslandLine.key, meshes: ["head": "mtr-south-island-line-cab", "car": "mtr-south-island-line-pantograph",
+                                                  "panto": "mtr-south-island-line-pantograph",
+                                                  "tail": "mtr-south-island-line-cab"], turning: back)
+        add(Map3DGuidedMonorail.key, meshes: ["head": Map3DGuidedMonorail.cab, "car": Map3DGuidedMonorail.middle,
+                                              "tail": Map3DGuidedMonorail.cab], turning: back, lift: Map3DGuidedMonorail.lift)
+        add(Map3DJRWest223.key, meshes: ["head": "jr-west-223-2000-cab", "car": "jr-west-223-2000-mid",
+                                         "panto": "jr-west-223-2000-mid-panto", "tail": "jr-west-223-2000-cab-panto"],
+            turning: back)
+        add(Map3DJRWest225.key, meshes: ["head": "jr-west-225-100-cab", "car": "jr-west-225-100-mid",
+                                         "panto": "jr-west-225-100-mid-panto2", "centre": "jr-west-225-100-mid-panto",
+                                         "tail": "jr-west-225-100-cab-panto"], turning: back)
+        add(Map3DJRWest323.key, meshes: ["head": "jr-west-323-cab", "car": "jr-west-323-mid",
+                                         "panto": "jr-west-323-mid-2panto", "centre": "jr-west-323-mid-women",
+                                         "fourth": "jr-west-323-mid-panto", "tail": "jr-west-323-cab-panto"],
+            turning: back)
+        add(Map3DJRWest281.key, meshes: ["head": "jr-west-281-cab-green", "car": "jr-west-281-mid",
+                                         "panto": "jr-west-281-mid-panto", "tail": "jr-west-281-cab"], turning: back)
+        // The 271's middle car runs turned round.
+        add(Map3DJRWest271.key, meshes: ["head": "jr-west-271-cab", "car": "jr-west-271-mid", "tail": "jr-west-271-cab-wc"],
+            turning: ["car", "tail"])
+        add(Map3DOsakaMetro30000.key, meshes: ["head": "osaka-metro-30000-cab", "car": "osaka-metro-30000-mid",
+                                               "tail": "osaka-metro-30000-cab"], turning: back)
+        add(Map3DHankyu2300.key, meshes: ["head": "hankyu-2300-cab", "car": "hankyu-2300-mid", "panto": "hankyu-2300-mid-panto",
+                                          "centre": "hankyu-2300-privace", "tail": "hankyu-2300-cab"], turning: back)
+        // The Hanshin 1000's 6 + 2: the two cab cars where the sets
+        // couple, the six-car set's back one turned round (``Cars/centre``).
+        add(Map3DHanshin1000.key, meshes: ["head": "hanshin-1000-cab", "car": "hanshin-1000-mid",
+                                           "panto": "hanshin-1000-mid-panto", "centre": "hanshin-1000-cab-panto",
+                                           "fourth": "hanshin-1000-cab", "tail": "hanshin-1000-cab"],
+            turning: back.union(["centre"]))
         return table
     }()
 
@@ -407,8 +483,9 @@ public enum Map3DTrainDoors {
         }
         let buffer = Map3DModelPack.Model(name: model.name, vertices: mesh, minimum: model.minimum, maximum: model.maximum)
         // All supported high-speed families use the pocket-door animation.
+        // Decision 1342: and the N700S Kamome.
         let highSpeed = [Map3DN700S.key, Map3DN700ST.key, Map3DKyushuN700.key,
-                         Map3DSeries700.key, Map3DTHSR700T.key, Map3DKyushu800.key]
+                         Map3DSeries700.key, Map3DTHSR700T.key, Map3DKyushu800.key, Map3DN700SKamome.key]
         let slidesInside = highSpeed.contains {
             model.name.hasPrefix("set-\($0)-")
         }
