@@ -4884,14 +4884,16 @@ private struct LineProfileCanvas: View {
     let readout: LineProfileChart.Readout
     let lineColor: Color
     let onScrub: (Double) -> Void
+    @State private var plotWidth: CGFloat = 1
 
     var body: some View {
         let (chart, readout, lineColor) = (self.chart, self.readout, self.lineColor)
         let ground = Theme.chartGreen, bridge = Theme.chartBlue, tunnel = Theme.chartViolet
         let tick = Theme.textSecondary, marker = Theme.accent, ink = Theme.textPrimary
-        GeometryReader { proxy in
-            let width = max(1, proxy.size.width)
-            Canvas { @Sendable context, size in
+        let width = max(1, plotWidth)
+        // CRASHSWEEP-3: read width from `onGeometryChange`, whose measuring
+        // closure is sendable, not from a `GeometryReader` (CRASH101).
+        Canvas { @Sendable context, size in
                 let inset: CGFloat = 10
                 let height = max(1, size.height - inset * 2)
                 func point(_ p: LineProfileChart.Point) -> CGPoint {
@@ -4936,6 +4938,6 @@ private struct LineProfileCanvas: View {
             .gesture(DragGesture(minimumDistance: 0).onChanged { value in
                 onScrub(value.location.x / width)
             })
-        }
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { plotWidth = $0 }
     }
 }
