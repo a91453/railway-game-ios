@@ -119,7 +119,8 @@ public enum Map3DTrainDoors {
         add(Map3DKyushu815.key, Map3DKyushu815.doors(.motor), tail: Map3DKyushu815.doors(.trailer))
         add(Map3DKyushu883.key, Map3DKyushu883.doors(.cab), car: Map3DKyushu883.doors(.middle),
             panto: Map3DKyushu883.doors(.pantograph), reverseCars: true, reversePanto: true)
-        add(Map3DKyushu885.key, Map3DKyushu885.doors(.cab), car: Map3DKyushu885.doors(.middle), reverseCars: true)
+        add(Map3DKyushu885.key, Map3DKyushu885.doors(.cab), car: Map3DKyushu885.doors(.middle),
+            panto: Map3DKyushu885.doors(.pantograph), reverseCars: true, reversePanto: true)
         add(Map3DKyushuKiha185.key, Map3DKyushuKiha185.doors())
         add(Map3DKyushuKiha200.key, Map3DKyushuKiha200.doors(.kiha200))
         for role in ["head", "single"] {
