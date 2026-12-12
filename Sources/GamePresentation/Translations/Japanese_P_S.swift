@@ -176,7 +176,7 @@ Put up	建てる
 Puts the 3D buttons away so the flat map runs smoothly on older devices.	3Dボタンをしまい、古い端末でも2D地図をなめらかにします。
 Puts the controls away and lets the camera move between your trains, stations and lines, and the real trains running on the map. Tap the screen to come back.	操作ボタンを隠し、あなたの列車・駅・路線や地図上を走る実在の列車の間をカメラが巡ります。画面をタップすると戻ります。
 Puts the platform on the nearest track, named {0}.	最寄りの線路にホームを置き、駅名を{0}にします。
-Puts the trackside camera away and follows the train again.	沿線カメラをしまい、また列車を追いかけます。
+Puts the trackside camera away and follows the train again.	沿線撮影カメラをしまい、また列車を追いかけます。
 Qingming	清明節
 Quarter	4分音符
 Queued behind {0} for a platform at {1}	{1}のホーム待ちで{0}の後ろに待機

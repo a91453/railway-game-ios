@@ -309,7 +309,7 @@ Mountain	山岳
 Move	移動
 Move Stops	停留所を変更
 Move down	後ろへ移動
-Move the Trackside Camera	沿線カメラを移動
+Move the Trackside Camera	沿線撮影カメラを移動
 Move the camera to a view you like and tap Save Current View.	好きな構図にカメラを合わせて「現在の視点を保存」をタップしてください。
 Move to {0}	{0}へ移す
 Move up	前へ移動

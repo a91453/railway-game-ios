@@ -116,7 +116,7 @@ struct Map3DView: UIViewRepresentable {
     let onStats: @MainActor (Map3DMetalView.Stats) -> Void
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(compass: compass, currentPlace: currentPlace, edgeLabels: edgeLabels)
+        Coordinator(compass: compass, currentPlace: currentPlace, edgeLabels: edgeLabels, cameraLink: cameraLink)
     }
 
     /// Decision 230 / 1084: the 3D map's model pack, built in code once
@@ -139,7 +139,7 @@ struct Map3DView: UIViewRepresentable {
             return label
         }
         context.coordinator.view = view
-        cameraLink.view = view
+        cameraLink.attach(view)
         // Decision 421 (V2): the fixed test circles its camera.
         FrameTimeBenchRunner.shared.view3D = view
         #if DEBUG || QA_HARNESS
@@ -171,6 +171,12 @@ struct Map3DView: UIViewRepresentable {
             view.addGestureRecognizer(recognizer)
         }
         return view
+    }
+
+    static func dismantleUIView(_ uiView: UIView, coordinator: Coordinator) {
+        if let view = uiView as? Map3DMetalView, coordinator.cameraLink?.view === view {
+            coordinator.cameraLink?.attach(nil)
+        }
     }
 
     func updateUIView(_ uiView: UIView, context: Context) {
@@ -520,6 +526,7 @@ struct Map3DView: UIViewRepresentable {
         private let compass: Map3DCompassState
         private let currentPlace: Map3DCurrentPlaceState
         private let edgeLabels: Map3DCompassEdgeLabelsState
+        weak var cameraLink: Map3DCameraLink?
         private var placeTracker = CurrentPlaceNameTracker()
         private var edgeLabelsTracker = Map3DCompassEdgeLabelsTracker()
         var placeContext: (
@@ -535,10 +542,12 @@ struct Map3DView: UIViewRepresentable {
         private var northLink: CADisplayLink?
         private var northTurn: (start: Float, began: CFTimeInterval, seconds: Double)?
 
-        init(compass: Map3DCompassState, currentPlace: Map3DCurrentPlaceState, edgeLabels: Map3DCompassEdgeLabelsState) {
+        init(compass: Map3DCompassState, currentPlace: Map3DCurrentPlaceState, edgeLabels: Map3DCompassEdgeLabelsState,
+             cameraLink: Map3DCameraLink? = nil) {
             self.compass = compass
             self.currentPlace = currentPlace
             self.edgeLabels = edgeLabels
+            self.cameraLink = cameraLink
             super.init()
             compass.turnNorth = { [weak self] reduceMotion in
                 guard self?.view?.following == nil else { return }
@@ -769,8 +778,19 @@ struct Map3DView: UIViewRepresentable {
 
 /// Decision 313: the Metal view, for the screen to read its camera as the
 /// player leaves for the 2D map. The camera stays the view's own.
+/// Decision 1348: notifies listeners when the Metal view is rebuilt or torn
+/// down so the photo mode never keeps a stale trackside active flag.
 @MainActor
 final class Map3DCameraLink {
     weak var view: Map3DMetalView?
+    var onViewChanged: (@MainActor (Map3DMetalView?) -> Void)?
     var camera: Map3DCamera? { view?.camera }
+
+    func attach(_ newView: Map3DMetalView?) {
+        let changed = view !== newView
+        view = newView
+        if changed {
+            onViewChanged?(newView)
+        }
+    }
 }
