@@ -341,7 +341,7 @@ extension GameWorld {
         // run to the other way's side would leave the run turning round.
         for facingOnly in way == nil ? [false] : [true, false] where best == nil {
             for end in targets {
-                let facing = facingOnly ? way.flatMap { ringBerths(of: end, facing: $0, on: line, length: train.length) } : nil
+                let facing = facingOnly ? way.flatMap { ringBerths(of: end, facing: $0, on: line, length: train.length, paths: &paths) } : nil
                 if facingOnly, facing == nil { continue }
                 // Decision 1286: to a stop of the line, the way to one of
                 // its own berths there.
@@ -381,6 +381,33 @@ extension GameWorld {
         return facing.isEmpty ? nil : Set(facing)
     }
 
+    /// ``ringBerths(of:facing:on:length:)`` kept in `paths` (decision
+    /// 1306) by the ring, the station, the way and the length, all it
+    /// reads but the network and the ring's stops and routes, which do
+    /// not change within one memo; the paths it searches for are kept
+    /// there too. A train out of a ring's depot asked for them each time
+    /// anything asked how it would leave, and each berth of the stop then
+    /// searched for its way to the next stop each way round.
+    func ringBerths(of station: StationID, facing way: RingDirection, on line: ServiceLine, length: Int64, paths: inout PathMemo) -> Set<Berth>? {
+        let query = PathMemo.RingBerths(line: line.id, station: station, way: way, length: length)
+        if let known = paths.ringBerths[query] {
+            if let audit = Self.answerAudit {
+                audit.ringBerthsKept += 1
+                precondition(known == ringBerths(of: station, facing: way, on: line, length: length), "a ring's facing berths kept are not those worked out again")
+            }
+            return known
+        }
+        var found: Set<Berth>?
+        if line.isRing, let stop = line.stops.firstIndex(of: station) {
+            let facing = berths(of: station, length: length).filter { berth in
+                facesRingWay(TrainPlacement(position: .onEdge(berth.traversal, offset: berth.offset), trailEdges: [], length: length), way, on: line, at: stop, paths: &paths)
+            }
+            found = facing.isEmpty ? nil : Set(facing)
+        }
+        paths.ringBerths[query] = .some(found)
+        return found
+    }
+
     /// Decision 535: the way round ring `line` (with runs) that a train
     /// sent out of a depot to `station` is for: of the runs leaving there
     /// still to go, the way of the first that none of the trains waiting
@@ -402,6 +429,31 @@ extension GameWorld {
         return best?.way
     }
 
+    /// ``ringPullOutWay(of:to:)`` with the paths it searches for kept in
+    /// `paths` and the runs still to leave found from the index of the
+    /// ring's runs there (decision 1306).
+    func ringPullOutWay(of line: ServiceLine, to station: StationID, paths: inout PathMemo) -> RingDirection? {
+        guard line.isRing, line.hasRuns, let stop = line.stops.firstIndex(of: station) else { return nil }
+        var best: (start: Int64, way: RingDirection)?
+        for way in RingDirection.allCases {
+            var waiting = 0
+            for id in line.trains {
+                guard let train = train(id: id), train.execution == nil, let placement = train.placement, isStopped(train, at: station),
+                      facesRingWay(placement, way, on: line, at: stop, paths: &paths)
+                else { continue }
+                waiting += 1
+            }
+            let starts = pendingRunStarts(of: line, from: station, way: way, paths: &paths).sorted()
+            guard starts.count > waiting, best.map({ starts[waiting] < $0.start }) ?? true else { continue }
+            best = (starts[waiting], way)
+        }
+        if let audit = Self.answerAudit {
+            audit.ringWaysWithTheStepPaths += 1
+            precondition(best?.way == ringPullOutWay(of: line, to: station), "a ring's pull-out way found with the step's paths is not the one found without")
+        }
+        return best?.way
+    }
+
     /// Decision 535: the berths a train of a ring with runs, sent out of a
     /// depot and leaving it from stop `stop`, runs to at `call`: those it
     /// stands at facing the way of the run it is for (see
@@ -414,6 +466,20 @@ extension GameWorld {
               let way = ringPullOutWay(of: line, to: call)
         else { return nil }
         return ringBerths(of: call, facing: way, on: line, length: train.length)
+    }
+
+    /// ``ringPullOutBerths(of:leaving:to:)`` with what it searches for
+    /// kept in `memo` (decision 1306): the way a train leaves is asked
+    /// again and again within one step (to take its route, to reserve it,
+    /// for every span the step tries), and each time the ring's waiting
+    /// trains and the berths of the stop were asked which way they face
+    /// with paths searched for from nothing.
+    func ringPullOutBerths(of train: Train, leaving stop: Int, to call: StationID, memo: inout PathMemo) -> Set<Berth>? {
+        guard train.isDeadheading, station(id: train.timetable[stop].station)?.isDepot == true, station(id: call)?.isDepot == false,
+              let line = lines.first(where: { $0.isRing && $0.hasRuns && $0.trains.contains(train.id) }),
+              let way = ringPullOutWay(of: line, to: call, paths: &memo)
+        else { return nil }
+        return ringBerths(of: call, facing: way, on: line, length: train.length, paths: &memo)
     }
 
     /// Where a train out of `line`'s depot runs to for service `service`:

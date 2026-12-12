@@ -72,7 +72,11 @@ extension GameWorld {
     /// facing the other way that its runs from there do not need (one
     /// each, in ID order), which take a run this way turned round rather
     /// than leave it to a train out of the depot, or go in when none does.
-    private func runTrainsWaiting(of line: ServiceLine, at station: StationID, way: RingDirection? = nil) -> [Int] {
+    ///
+    /// Decision 1306: which way a train faces is asked with the paths kept
+    /// in `paths`, and the other way's runs are found from the index of
+    /// the line's runs there (see ``pendingRunStarts(of:from:way:paths:)``).
+    private func runTrainsWaiting(of line: ServiceLine, at station: StationID, way: RingDirection? = nil, paths: inout PathMemo) -> [Int] {
         let waiting = line.trains.compactMap { id -> Int? in
             guard let index = trainIndexFast(of: id) else { return nil }
             let train = trains[index]
@@ -80,8 +84,9 @@ extension GameWorld {
             return index
         }
         guard let way, let stop = line.stops.firstIndex(of: station) else { return waiting }
-        let facing = Set(waiting.filter { facesRingWay(trains[$0].placement!, way, on: line, at: stop) })
-        let needed = pendingRunStarts(of: line, from: station, way: way == .inner ? .outer : .inner).count
+        var facing: Set<Int> = []
+        for index in waiting where facesRingWay(trains[index].placement!, way, on: line, at: stop, paths: &paths) { facing.insert(index) }
+        let needed = pendingRunStarts(of: line, from: station, way: way == .inner ? .outer : .inner, paths: &paths).count
         let spare = Set(waiting.filter { !facing.contains($0) }.dropFirst(needed))
         return waiting.filter { facing.contains($0) || spare.contains($0) }
     }
@@ -107,8 +112,8 @@ extension GameWorld {
     /// for its route, is not there for the run it would have taken, and a
     /// train out of the depot takes the run instead.
     /// With `way` (decision 535), those that face it round the ring.
-    private func runTrainsReady(of line: ServiceLine, at station: StationID, way: RingDirection? = nil) -> [Int64] {
-        var times = runTrainsWaiting(of: line, at: station, way: way).map { _ in clock.now.seconds }
+    private func runTrainsReady(of line: ServiceLine, at station: StationID, way: RingDirection? = nil, paths: inout PathMemo) -> [Int64] {
+        var times = runTrainsWaiting(of: line, at: station, way: way, paths: &paths).map { _ in clock.now.seconds }
         for id in line.trains {
             guard let train = train(id: id), train.execution != nil, let last = train.timetable.last, last.station == station,
                   way.map({ arrives(train, on: line, facing: $0) }) ?? true else { continue }
@@ -178,7 +183,7 @@ extension GameWorld {
         else { return 0 }
         let other = station == first ? last : first
         let now = clock.now.seconds
-        let starts = pendingRunStarts(of: line, from: station).sorted()
+        let starts = pendingRunStarts(of: line, from: station, paths: &memo.directions.paths).sorted()
         guard let next = starts.first else { return 0 }
         // When a train coming in on a run from the other end, by the
         // timetable, could take a run out: a terminal's least dwell
@@ -300,8 +305,10 @@ extension GameWorld {
             // against the runs going that way; a train one way keeps for
             // its runs (one facing the other way among them, turned round)
             // is not one too many the other way.
-            let counted = runWays(of: line).map { way in
-                (way, runTrainsWaiting(of: line, at: station, way: way), pendingRunStarts(of: line, from: station, way: way).count { $0 <= horizon })
+            var counted: [(RingDirection?, [Int], Int)] = []
+            for way in runWays(of: line) {
+                let waiting = runTrainsWaiting(of: line, at: station, way: way, paths: &memo.directions.paths)
+                counted.append((way, waiting, pendingRunStarts(of: line, from: station, way: way, paths: &memo.directions.paths).count { $0 <= horizon }))
             }
             // Decision 954: an end of the line keeps the trains for its
             // first runs of the morning.
@@ -310,7 +317,7 @@ extension GameWorld {
             for (way, waiting, wanted) in counted {
                 // Decision 296: a train out of a depot for a run due here is
                 // not one too many until that run leaves or is dropped.
-                let due = isTrafficControlEnabled && pendingRunStarts(of: line, from: station).contains { $0 - LineRun.earliestDispatch <= clock.now.seconds }
+                let due = isTrafficControlEnabled && pendingRunStarts(of: line, from: station, paths: &memo.directions.paths).contains { $0 - LineRun.earliestDispatch <= clock.now.seconds }
                 let keep = max(wanted, dawnKept)
                 var leaving = waiting.count > keep ? Array(waiting.suffix(waiting.count - keep).reversed()).filter { !kept.contains($0) } : []
                 // Decision 609: under traffic control, off a ring, the last
@@ -348,8 +355,8 @@ extension GameWorld {
                     || (way == nil && waiting.count > dawnKept && !line.runs.contains { !$0.passes.isEmpty }
                         && endIsFull(station, of: line) && depotIsNear(trains[last], of: line, paths: &memo.directions.paths)),
                    !counted.contains(where: { $0.0 != way && $0.1.prefix($0.2).contains(last) }) {
-                    let soon = pendingRunStarts(of: line, from: station, way: way).filter { $0 <= clock.now.seconds + Self.runDepotSurplusLookahead }
-                    var ready = runTrainsReady(of: line, at: station, way: way)
+                    let soon = pendingRunStarts(of: line, from: station, way: way, paths: &memo.directions.paths).filter { $0 <= clock.now.seconds + Self.runDepotSurplusLookahead }
+                    var ready = runTrainsReady(of: line, at: station, way: way, paths: &memo.directions.paths)
                     if let one = ready.firstIndex(of: clock.now.seconds) { ready.remove(at: one) }
                     if Self.runsWithoutTrains(soon, ready: ready) == 0 { leaving = [last] }
                 }
@@ -364,7 +371,7 @@ extension GameWorld {
                     // the next run from here takes (the first waiting) when
                     // that run leaves before it could be back from a far
                     // depot and no train wants its track before then.
-                    let next = blockSections ? pendingRunStarts(of: line, from: station, way: way).min() : nil
+                    let next = blockSections ? pendingRunStarts(of: line, from: station, way: way, paths: &memo.directions.paths).min() : nil
                     leaving += waiting.enumerated().filter { place, index in
                         inTheWay!.contains(trains[index].id) && !leaving.contains(index)
                             && !(place == 0 && next.map { leavesBeforeBack(trains[index], of: line, on: $0, paths: &memo.directions.paths) } == true
@@ -554,14 +561,14 @@ extension GameWorld {
         for station in line.stops where seen.insert(station).inserted {
             // Decision 535: on a ring, each way round on its own.
             for way in runWays(of: line) {
-                let starts = pendingRunStarts(of: line, from: station, way: way)
+                let starts = pendingRunStarts(of: line, from: station, way: way, paths: &memo.directions.paths)
                 // Nothing is due within the look ahead: no run out takes longer.
                 let soon = starts.filter { $0 - LineRun.earliestDispatch - Self.runDepotLookahead <= now }
                 // Decision 1199 (TICK-PERF): `runsWithoutTrains([], ready:)` is
                 // always 0, so skip scanning every train at stations with no
                 // run due within the look ahead.
                 guard !soon.isEmpty else { continue }
-                let ready = runTrainsReady(of: line, at: station, way: way)
+                let ready = runTrainsReady(of: line, at: station, way: way, paths: &memo.directions.paths)
                 guard Self.runsWithoutTrains(soon, ready: ready) > 0, let (index, trip) = runPullOut(of: line, to: station, way: way, memo: &memo),
                       let run = trip.deadhead
                 else { continue }
@@ -946,15 +953,34 @@ extension GameWorld {
         else { return nil }
         let now = clock.now.seconds
         let today = GameTime.floorDivide(now, GameTime.secondsPerDay)
+        // Decision 1306: the runs that leave the stop from the index of
+        // the line's runs, in the runs' order as before: the sort below
+        // is by start alone, so two runs starting together stay in the
+        // order they were come by.
         var pending: [(start: Int64, outbound: Bool)] = []
-        for (index, run) in line.runs.enumerated() where run.from == stopIndex && line.sends(run) {
-            for day in (today - 2)...(today + 1) where day >= 0 && run.runs(onDay: day) && (line.runDays[index] ?? -1) < day && run.fits(onDay: day) {
+        let runIndex = memo.runIndex(of: line)
+        for index in line.runs(leaving: stopIndex, index: runIndex) where line.sends(line.runs[index]) {
+            let run = line.runs[index]
+            for day in (today - 2)...(today + 1) where day >= 0 && run.runs(onDay: day) && (line.runDays[index] ?? -1) < day
+                && LineRun.fits(lastSecond: runIndex.lastSeconds[index], onDay: day) {
                 let start = run.start(onDay: day)
                 if start + LineRun.latestDispatch >= now { pending.append((start, run.isOutbound)) }
             }
         }
+        if let audit = Self.answerAudit {
+            audit.pendingStartsFromTheIndex += 1
+            var scanned: [(start: Int64, outbound: Bool)] = []
+            for (index, run) in line.runs.enumerated() where run.from == stopIndex && line.sends(run) {
+                for day in (today - 2)...(today + 1) where day >= 0 && run.runs(onDay: day) && (line.runDays[index] ?? -1) < day && run.fits(onDay: day) {
+                    let start = run.start(onDay: day)
+                    if start + LineRun.latestDispatch >= now { scanned.append((start, run.isOutbound)) }
+                }
+            }
+            precondition(pending.count == scanned.count && zip(pending, scanned).allSatisfy { $0.start == $1.start && $0.outbound == $1.outbound },
+                         "the runs still to leave a stop found from the index are not those found going through every run")
+        }
         pending.sort { $0.start < $1.start }
-        let already = runTrainsWaiting(of: line, at: call).count
+        let already = runTrainsWaiting(of: line, at: call, paths: &memo).count
         guard pending.indices.contains(already) else { return nil }
         let outbound = pending[already].outbound
         var edges: Set<TrackEdgeID> = []
@@ -983,14 +1009,14 @@ extension GameWorld {
     /// pending runs the trains already waiting there do not take, and only
     /// a pull-out timetabled to be there by that run's start counts: one
     /// due after it does not leave on it.
-    func pullOutLeavesBefore(_ candidate: Train, arrivalOf other: Train) -> Bool {
+    func pullOutLeavesBefore(_ candidate: Train, arrivalOf other: Train, paths: inout PathMemo) -> Bool {
         guard let first = candidate.timetable.first, station(id: first.station)?.isDepot == true,
               let last = candidate.timetable.last, station(id: last.station)?.isDepot == false,
               let line = lines.first(where: { $0.hasRuns && $0.trains.contains(candidate.id) }),
               case .travellingToStop(let stop, _)? = other.execution, other.timetable[stop].station == last.station
         else { return false }
-        let starts = pendingRunStarts(of: line, from: last.station).sorted()
-        let waiting = runTrainsWaiting(of: line, at: last.station).count
+        let starts = pendingRunStarts(of: line, from: last.station, paths: &paths).sorted()
+        let waiting = runTrainsWaiting(of: line, at: last.station, paths: &paths).count
         guard starts.indices.contains(waiting), last.arrival.seconds <= starts[waiting] else { return false }
         let due = other.timetable[stop].arrival.seconds + max(0, lateness(of: other.id) ?? 0)
         return starts[waiting] + Self.pullOutClearsFollower <= due
@@ -1089,7 +1115,7 @@ extension GameWorld {
         var seen: Set<StationID> = []
         for station in line.stops where seen.insert(station).inserted {
             for way in runWays(of: line) {
-                let starts = pendingRunStarts(of: line, from: station, way: way)
+                let starts = pendingRunStarts(of: line, from: station, way: way, paths: &memo.directions.paths)
                 guard !starts.isEmpty else { continue }
                 let lead = runPullOut(of: line, to: station, way: way, memo: &memo)?.trip.deadhead.map { Self.lead(of: $0) * GameTime.secondsPerMinute }
                 for start in starts {

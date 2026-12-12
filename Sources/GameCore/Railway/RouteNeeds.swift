@@ -179,7 +179,7 @@ extension GameWorld {
                 guard let next else {
                     // Decision 1071, continued: a pull-out off on its run
                     // well before the follower comes stands there only till then.
-                    if pullOutLeavesBefore(candidate, arrivalOf: other) { continue }
+                    if pullOutLeavesBefore(candidate, arrivalOf: other, paths: &memo.paths) { continue }
                     if waitsForCandidate(&memo) { continue }
                     found = other.id
                     break
@@ -306,7 +306,7 @@ extension GameWorld {
                 return kept!.contains { $0.contains(where: route.contains) }
             }
             guard let next else {
-                if pullOutLeavesBefore(candidate, arrivalOf: other) { continue }
+                if pullOutLeavesBefore(candidate, arrivalOf: other, paths: &memo.paths) { continue }
                 if waitsForCandidate(&memo) { continue }
                 return other.id
             }
@@ -785,7 +785,7 @@ extension GameWorld {
                 guard !line.isRing, call == line.stops.first || call == line.stops.last,
                       !line.depots.contains(where: { depotHasRoom($0, for: other) })
                 else { return nil }
-                let starts = pendingRunStarts(of: line, from: call)
+                let starts = pendingRunStarts(of: line, from: call, paths: &memo.paths)
                 var due = candidate.scheduledArrival(of: stop, cycle: cycle).seconds
                 if case .waitingAtStop(let here, let hereCycle)? = train(id: candidate.id)?.execution {
                     due += max(0, clock.now.seconds - candidate.scheduledDeparture(of: here, cycle: hereCycle).seconds)
