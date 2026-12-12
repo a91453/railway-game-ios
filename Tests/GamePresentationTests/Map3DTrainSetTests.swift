@@ -77,9 +77,10 @@ final class Map3DTrainSetTests: XCTestCase {
                     // Decision 1131: the studio's PPT1000, 3,132 near;
                     // decision 1302: its second round, 3,204.
                     : name == set.middleName && ["pushPull", "pushPullE1000"].contains(set.key) ? 3_200...3_210
-                    // Decision 1140: the studio's EMU3000, 5,276 a cab and 3,202 to
-                    // 3,344 the others near (far: the generic ceiling).
-                    : set.key == "emu3000" ? ([set.headName,set.tailName].contains(name) ? 5_276...5_276:3_202...3_344)
+                    // Decision 1140: the studio's EMU3000 (far: the generic
+                    // ceiling); decision 1305: its second round, 5,368 a cab
+                    // and 3,578 to 3,720 the others near.
+                    : set.key == "emu3000" ? ([set.headName,set.tailName].contains(name) ? 5_368...5_368:3_578...3_720)
                     // Decision 1106: the studio's EMU800 near units, 3,584 a cab and 2,720 to 3,436 the others;
                     // #1312's EMU500, 4,500 a cab (and the EM) and 2,800 to 2,950 the others.
                     : set.key == "emu800" ? ([set.headName, set.tailName].contains(name) ? 3_584...3_584 : 2_720...3_436)

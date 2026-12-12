@@ -81,8 +81,9 @@ final class TrainPaintTaiwanTests: XCTestCase {
         XCTAssertEqual(changed(paint, try vertices(star.middleName)), 0)
     }
 
-    /// The EMU500's face blue, the EMU3000's black with a pale shoulder;
-    /// their game colours are paints that change only those.
+    /// The EMU500's face blue, the EMU3000's black with a red shoulder
+    /// band (decision 1305); their game colours are paints that change
+    /// only those.
     func testTheEMUFacesAndTheirGameColours() throws {
         let emu500 = try XCTUnwrap(Map3DTrainSet.byKey["emu500"])
         let teal = try XCTUnwrap(TrainPaintFamily.named(set: "emu500")?.paint("teal"))
@@ -95,7 +96,7 @@ final class TrainPaintTaiwanTests: XCTestCase {
         let emu3000 = try XCTUnwrap(Map3DTrainSet.byKey["emu3000"])
         let game = try XCTUnwrap(TrainPaintFamily.named(set: "emu3000")?.paint("game"))
         let cab = try vertices(emu3000.headName)
-        let black = count(cab, shadesOf: Map3DPalette.emu3000Black), shoulder = count(cab, shadesOf: Map3DPalette.emu3000Shoulder)
+        let black = count(cab, shadesOf: Map3DPalette.emu3000Black), shoulder = count(cab, shadesOf: Map3DEMU3000.accentColor)
         XCTAssertGreaterThan(black, 0)
         XCTAssertGreaterThan(shoulder, 0)
         // (Its darkest hardware is dark enough to pass for a shade of anything grey.)

@@ -26,6 +26,9 @@ public enum Map3DChristmasLivery {
         public let far: Bool
         /// The top of its side walls, metres over the rail.
         public let top: Float
+        /// How far behind its front a cab's windscreen's lower edge lies
+        /// on a long nose (``longNose(of:)``).
+        public let nose: Float
     }
 
     // The four colours, the winter decorations' own (decision 790): no new colour.
@@ -68,6 +71,18 @@ public enum Map3DChristmasLivery {
     /// (it is small), lies on the tip, at least ``wreathGap`` under the
     /// glass and over the tip, and the windscreen stays clear.
     static let longNose: Float = 1
+    /// Decision 1305: the EMU3000's second round brought its crown and
+    /// windscreen forward, the real train's, its lower edge 0.89 m (far
+    /// 0.91 m) behind the tip, yet a wreath on its front would lie on the
+    /// glass: its long nose from 0.85 m (no other cab's threshold moves:
+    /// the Nankai 50000's, at 0.93 m, keeps decision 806's wreath).
+    static let emu3000Nose: Float = 0.85
+
+    /// The least distance behind the front of model `name`'s cab its
+    /// windscreen's lower edge lies on a long nose.
+    static func longNose(of name: String) -> Float {
+        name.hasPrefix("set-\(Map3DEMU3000.setKey)-") || name.hasPrefix("set-\(Map3DEMU3000.setKey)Far-") ? emu3000Nose : longNose
+    }
     static let noseWreath: Float = 0.7
     static let wreathGap: Float = 0.12
     /// The least height of slope between the tip and the glass a nose's wreath needs.
@@ -83,7 +98,7 @@ public enum Map3DChristmasLivery {
         let unit = model.name.split(separator: "-").last.map(String.init) ?? ""
         let far = farPrefixes.contains { model.name.hasPrefix($0) }
         return Wear(front: ["head", "cab", "single"].contains(unit), back: ["tail", "single"].contains(unit), far: far,
-                    top: wallTop(model.vertices, minimum: model.minimum, maximum: model.maximum))
+                    top: wallTop(model.vertices, minimum: model.minimum, maximum: model.maximum), nose: longNose(of: model.name))
     }
 
     /// The names the far sets' cars begin with.
@@ -129,7 +144,7 @@ public enum Map3DChristmasLivery {
 
     /// The decoration's triangles for a model's `vertices`.
     public static func decoration(of vertices: [Map3DVertex], minimum: Map3DPoint, maximum: Map3DPoint, wear: Wear) -> [Map3DVertex] {
-        var dresser = Dresser(vertices, minimum: minimum, maximum: maximum, top: wear.top)
+        var dresser = Dresser(vertices, minimum: minimum, maximum: maximum, top: wear.top, nose: wear.nose)
         if wear.far {
             dresser.addEdges(far: true)
         } else {
@@ -194,14 +209,17 @@ struct Dresser {
     private var bins: [[Int32]]
     private let low: Map3DPoint, high: Map3DPoint
     private let half: Float, top: Float, bottom: Float
+    /// How far behind the front a long nose's windscreen starts (``Map3DChristmasLivery/Wear/nose``).
+    private let nose: Float
     /// A car whose sides are red wears green ribbons and a gold bow.
     private let redBody: Bool
     var out: [Map3DVertex] = []
 
     private static let cell: Float = 0.5
 
-    init(_ vertices: [Map3DVertex], minimum: Map3DPoint, maximum: Map3DPoint, top: Float) {
+    init(_ vertices: [Map3DVertex], minimum: Map3DPoint, maximum: Map3DPoint, top: Float, nose: Float = Map3DChristmasLivery.longNose) {
         corners = vertices.map(\.position)
+        self.nose = nose
         low = minimum
         high = maximum
         self.top = top
@@ -444,7 +462,7 @@ struct Dresser {
     func longNose(_ nose: Float) -> (x: Float, z: Float)? {
         let front = nose > 0 ? high.x : -low.x
         guard let edge = windscreen(nose: nose, span: half * Map3DChristmasLivery.wreath),
-              front - edge.x * nose >= Map3DChristmasLivery.longNose else { return nil }
+              front - edge.x * nose >= self.nose else { return nil }
         return edge
     }
 
