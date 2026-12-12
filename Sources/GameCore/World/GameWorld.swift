@@ -3027,9 +3027,21 @@ public struct GameWorld: Equatable, Sendable {
         lines[index].patterns = changed.patterns
         lines[index].routePreferences = changed.routePreferences
         // Decision 133: runs name stops by index, so new stops end them.
+        let hadRuns = lines[index].hasRuns
         lines[index].runs = []
         lines[index].runDays = []
         lines[index].runHours = nil
+        if hadRuns {
+            // Decision 1304: a leg only a run drove, past stops it did not
+            // call at (decision 1066), is no leg of the line once its runs
+            // are gone: its preference goes with them, as when
+            // ``setLineRuns(_:to:)`` takes them. It was kept, and the save
+            // then did not load. A lane's preference for a leg the line
+            // still has stays (``ServiceLine/validRoutePreferences``).
+            let ended = lines[index]
+            let order = ended.routeOrder(service: 0)
+            lines[index].routePreferences = ended.routePreferences.filter { ended.isValidRoute($0, order: order) }
+        }
         abandonUnservedPassengers()
         // Decision 168: the stations of a high-speed line draw intercity
         // trips.
@@ -3092,7 +3104,7 @@ public struct GameWorld: Equatable, Sendable {
         // Decision 535: on a ring, the other way round too.
         line.runs = line.runs.map {
             LineRun(from: last - $0.from, to: last - $0.to, times: $0.times, days: $0.days, way: $0.way.map { $0 == .inner ? .outer : .inner },
-                    passes: $0.passes.map { last - $0 })
+                    passes: $0.passes.map { last - $0 }, lane: $0.lane)
         }
         lines[index] = line
         // Its passengers still take it between the same stations, now the

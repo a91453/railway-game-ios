@@ -17,17 +17,41 @@ public struct LineRoutePreference: Hashable, Sendable, Codable {
     /// stop only at `platform` or one of these (see
     /// ``platformList``); with none, as before, at any.
     public let alternates: [TrackPlatform]
+    /// Decision 1304: the lane whose runs take this preference
+    /// (``LineRun/lane``), so a leg both a stopping and a fast run drive
+    /// can name a way for each; `nil`, as every preference was before, for
+    /// the leg's runs of no lane, and for a lane's runs where the leg names
+    /// nothing for their lane (see `preference(from:to:lane:)` of a
+    /// sequence of preferences).
+    public let lane: RunLane?
 
     /// Decision 740: how many platforms a leg's list may name after its
     /// first: four in all.
     public static let maximumAlternates = 3
 
-    public init(from: Int, to: Int, tracks: [TrackTraversal] = [], platform: TrackPlatform, alternates: [TrackPlatform] = []) {
+    public init(from: Int, to: Int, tracks: [TrackTraversal] = [], platform: TrackPlatform, alternates: [TrackPlatform] = [], lane: RunLane? = nil) {
         self.from = from
         self.to = to
         self.tracks = tracks
         self.platform = platform
         self.alternates = alternates
+        self.lane = lane
+    }
+
+    /// Decision 1304: what a service has one preference for: a directed
+    /// leg and a lane (or none).
+    struct Leg: Hashable {
+        let from: Int
+        let to: Int
+        let lane: RunLane?
+    }
+
+    var leg: Leg { Leg(from: from, to: to, lane: lane) }
+
+    /// Decision 1304: the same leg and lane, to `platform` alone, its way
+    /// there automatic: one platform of the leg's list (decision 740).
+    func toPlatformAlone(_ platform: TrackPlatform) -> LineRoutePreference {
+        LineRoutePreference(from: from, to: to, platform: platform, lane: lane)
     }
 
     /// Decision 740: `platform` and then `alternates`, when there are
@@ -48,21 +72,21 @@ public struct LineRoutePreference: Hashable, Sendable, Codable {
     /// Decision 687: the same leg and walk, to `platform` (the one it
     /// named, lengthened).
     func onPlatform(_ platform: TrackPlatform) -> LineRoutePreference {
-        LineRoutePreference(from: from, to: to, tracks: tracks, platform: platform, alternates: alternates)
+        LineRoutePreference(from: from, to: to, tracks: tracks, platform: platform, alternates: alternates, lane: lane)
     }
 
     /// Decision 740: the same, with `old` replaced by `new` wherever it
     /// names it, first or after (a platform lengthened, decision 687).
     func replacing(_ old: TrackPlatform, with new: TrackPlatform) -> LineRoutePreference {
-        LineRoutePreference(from: from, to: to, tracks: tracks, platform: platform == old ? new : platform, alternates: alternates.map { $0 == old ? new : $0 })
+        LineRoutePreference(from: from, to: to, tracks: tracks, platform: platform == old ? new : platform, alternates: alternates.map { $0 == old ? new : $0 }, lane: lane)
     }
 
-    /// The same platforms and walk for the leg from `from` to `to`.
+    /// The same platforms, walk and lane for the leg from `from` to `to`.
     func between(_ from: Int, _ to: Int) -> LineRoutePreference {
-        LineRoutePreference(from: from, to: to, tracks: tracks, platform: platform, alternates: alternates)
+        LineRoutePreference(from: from, to: to, tracks: tracks, platform: platform, alternates: alternates, lane: lane)
     }
 
-    private enum CodingKeys: String, CodingKey { case from, to, tracks, platform, alternates }
+    private enum CodingKeys: String, CodingKey { case from, to, tracks, platform, alternates, lane }
     private struct Track: Codable {
         let edge: Int
         let forward: Bool
@@ -77,7 +101,10 @@ public struct LineRoutePreference: Hashable, Sendable, Codable {
         self.init(from: try c.decode(Int.self, forKey: .from), to: try c.decode(Int.self, forKey: .to),
                   tracks: tracks.map { TrackTraversal(edge: .edge($0.edge), direction: $0.forward ? .forward : .backward) },
                   platform: try c.decode(TrackPlatform.self, forKey: .platform),
-                  alternates: c.contains(.alternates) ? try c.decode([TrackPlatform].self, forKey: .alternates) : [])
+                  alternates: c.contains(.alternates) ? try c.decode([TrackPlatform].self, forKey: .alternates) : [],
+                  // Decision 1304 (save version 129): the key is there only
+                  // for a lane's preference.
+                  lane: try c.decodeIfPresent(RunLane.self, forKey: .lane))
         guard from >= 0, to >= 0, from != to, platform.start >= 0, platform.end > platform.start,
               self.tracks.isEmpty || self.tracks.last?.edge == platform.edge else {
             throw DecodingError.dataCorruptedError(forKey: .platform, in: c, debugDescription: "A preference needs distinct nonnegative calls and a platform on its last track.")
@@ -94,6 +121,36 @@ public struct LineRoutePreference: Hashable, Sendable, Codable {
         try c.encode(tracks.map { Track(edge: $0.edge.networkNumber!, forward: $0.direction == .forward) }, forKey: .tracks)
         try c.encode(platform, forKey: .platform)
         if !alternates.isEmpty { try c.encode(alternates, forKey: .alternates) }
+        try c.encodeIfPresent(lane, forKey: .lane)
+    }
+}
+
+extension Sequence where Element == LineRoutePreference {
+    /// Decision 1304: the preference for the leg from stop `from` to stop
+    /// `to` that a train of `lane` takes: the one of its lane, or else the
+    /// one of no lane; for a train of no lane only the one of no lane, so a
+    /// lane's preference never takes a train that is not of it. `lane`
+    /// is asked for only when the leg has a lane's preference: no leg had
+    /// before, and working out a train's lane reads its line's runs.
+    func preference(from: Int, to: Int, lanedBy lane: () -> RunLane?) -> LineRoutePreference? {
+        var shared: LineRoutePreference?
+        var laned = false
+        for route in self where route.from == from && route.to == to {
+            if route.lane != nil {
+                laned = true
+            } else if shared == nil {
+                shared = route
+            }
+        }
+        guard laned, let lane = lane() else { return shared }
+        return first { $0.from == from && $0.to == to && $0.lane == lane } ?? shared
+    }
+
+    /// ``preference(from:to:lanedBy:)`` for a lane already known; with
+    /// none, the leg's preference of no lane.
+    func preference(from: Int, to: Int, lane: RunLane? = nil) -> LineRoutePreference? {
+        guard let lane else { return first { $0.from == from && $0.to == to && $0.lane == nil } }
+        return preference(from: from, to: to) { lane }
     }
 }
 
@@ -114,9 +171,15 @@ extension ServiceLine {
         for service in 0..<serviceCount {
             if service > 0, !LinePattern.isCallList(patterns[service - 1].calls, stopCount: stops.count) { return false }
             let order = routeOrder(service: service)
-            var keys: Set<[Int]> = []
+            // Decision 1304: one preference for a leg and lane, so a leg
+            // may have one of no lane and one of each lane. A pattern's
+            // has no lane: only runs have lanes, and a line with patterns
+            // has no runs. Whether the line has a run of the lane is not
+            // asked: changing a line's stops takes its runs and leaves its
+            // preferences, and the two are set one after the other.
+            var keys: Set<LineRoutePreference.Leg> = []
             for route in routes(ofService: service) {
-                guard isValidRoute(route, order: order), keys.insert([route.from, route.to]).inserted else { return false }
+                guard isValidRoute(route, order: order), service == 0 || route.lane == nil, keys.insert(route.leg).inserted else { return false }
             }
         }
         return true
@@ -316,15 +379,18 @@ extension GameWorld {
         return TrainPath(traversals: traversals, end: end == lastEdge.length ? nil : end, distance: distance + end)
     }
 
-    func linePath(_ line: ServiceLine, from: Int, to: Int, start: TrainPosition, length: Int64, routes: [LineRoutePreference]) -> TrainPath? {
-        routes.first(where: { $0.from == from && $0.to == to }).flatMap { preferredPath(from: start, preference: $0, length: length) }
+    /// The way of `line` from stop `from` to stop `to`: along the leg's
+    /// preference among `routes` for a train of `lane` (decision 1304; of
+    /// no lane for any trip but a run's), or else the automatic way.
+    func linePath(_ line: ServiceLine, from: Int, to: Int, start: TrainPosition, length: Int64, routes: [LineRoutePreference], lane: RunLane? = nil) -> TrainPath? {
+        routes.preference(from: from, to: to, lane: lane).flatMap { preferredPath(from: start, preference: $0, length: length) }
             ?? path(from: start, toStation: line.stops[to], length: length)
     }
 
-    /// ``linePath(_:from:to:start:length:routes:)``, with the searches
+    /// ``linePath(_:from:to:start:length:routes:lane:)``, with the searches
     /// kept in `memo` (see ``PathMemo``).
-    func linePath(_ line: ServiceLine, from: Int, to: Int, start: TrainPosition, length: Int64, routes: [LineRoutePreference], memo: inout PathMemo) -> TrainPath? {
-        routes.first(where: { $0.from == from && $0.to == to }).flatMap { preferredPath(from: start, preference: $0, length: length, memo: &memo) }
+    func linePath(_ line: ServiceLine, from: Int, to: Int, start: TrainPosition, length: Int64, routes: [LineRoutePreference], lane: RunLane? = nil, memo: inout PathMemo) -> TrainPath? {
+        routes.preference(from: from, to: to, lane: lane).flatMap { preferredPath(from: start, preference: $0, length: length, memo: &memo) }
             ?? path(from: start, toStation: line.stops[to], length: length, memo: &memo)
     }
 
@@ -347,13 +413,15 @@ extension GameWorld {
     func routePreference(for train: Train, on line: ServiceLine, from: Int, to: Int) -> LineRoutePreference? {
         // Decision 133: a run's calls are the line's stops one way, each
         // once, so its legs are the line's.
+        // Decision 1304: the leg's preference for the lane of the run the
+        // train is on (``ServiceLine/lane(calling:)``).
         if line.hasRuns {
             guard let order = runOrder(of: train, on: line), order.indices.contains(from), order.indices.contains(to) else { return nil }
-            return line.routePreferences.first { $0.from == order[from] && $0.to == order[to] }
+            return line.routePreferences.preference(from: order[from], to: order[to]) { line.lane(calling: order) }
         }
         guard let stream = line.dispatchStream(of: train.id), !line.routes(ofService: stream.service).isEmpty,
               let order = routeOrder(of: train, on: line, stream: stream), order.indices.contains(from), order.indices.contains(to) else { return nil }
-        return line.routes(ofService: stream.service).first { $0.from == order[from] && $0.to == order[to] }
+        return line.routes(ofService: stream.service).preference(from: order[from], to: order[to])
     }
 
     /// Decision 1038: ``routePreference(for:on:from:to:)`` of each leg of
@@ -365,16 +433,21 @@ extension GameWorld {
         let legs = train.timetable.indices.map { ($0, ($0 + 1) % count) }
         if line.hasRuns {
             guard let order = runOrder(of: train, on: line) else { return legs.map { _ in nil } }
+            // Decision 1304: the train's lane, worked out at most once.
+            var lane: RunLane??
             return legs.map { from, to in
-                order.indices.contains(from) && order.indices.contains(to)
-                    ? line.routePreferences.first { $0.from == order[from] && $0.to == order[to] } : nil
+                guard order.indices.contains(from), order.indices.contains(to) else { return nil }
+                return line.routePreferences.preference(from: order[from], to: order[to]) {
+                    if lane == nil { lane = .some(line.lane(calling: order)) }
+                    return lane ?? nil
+                }
             }
         }
         guard let stream = line.dispatchStream(of: train.id), !line.routes(ofService: stream.service).isEmpty,
               let order = routeOrder(of: train, on: line, stream: stream) else { return legs.map { _ in nil } }
         let routes = line.routes(ofService: stream.service)
         return legs.map { from, to in
-            order.indices.contains(from) && order.indices.contains(to) ? routes.first { $0.from == order[from] && $0.to == order[to] } : nil
+            order.indices.contains(from) && order.indices.contains(to) ? routes.preference(from: order[from], to: order[to]) : nil
         }
     }
 
@@ -555,7 +628,8 @@ extension GameWorld {
         var place = start, count = 0
         for (index, leg) in journey.legs.enumerated() {
             if !journey.isRing && (index == journey.legs.count / 2 || journey.intermediateTurnbacks.contains(index)) { place = turnedRound(place) }
-            if let preference = routes.first(where: { $0.from == leg.from && $0.to == leg.to }),
+            // Decision 1304: a journey is no run's, so of no lane.
+            if let preference = routes.preference(from: leg.from, to: leg.to),
                preferredPath(from: place.position, preference: preference, length: place.length) == leg.path { count += 1 }
             place = placement(place, after: leg.path)
         }
@@ -572,7 +646,7 @@ extension GameWorld {
                   guard p.edge == berth.traversal.edge, let edge = network.edge(p.edge) else { return false }
                   return berth.offset == (berth.traversal.direction == .forward ? p.end : edge.length - p.start)
               }) else { return nil }
-        let partial = LineRoutePreference(from: route.from, to: route.to, tracks: Array(route.tracks[...index]), platform: platform)
+        let partial = LineRoutePreference(from: route.from, to: route.to, tracks: Array(route.tracks[...index]), platform: platform, lane: route.lane)
         return preferredPath(from: start, preference: partial, length: service.train.length)
     }
 }

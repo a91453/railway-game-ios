@@ -97,7 +97,8 @@ public struct RoutePreview: Equatable, Sendable {
         case .current:
             break
         case .automatic, .preference:
-            routes.removeAll { $0.from == request.from && $0.to == request.to }
+            // Decision 1304: the leg's preference of no lane; a lane's stays.
+            routes.removeAll { $0.from == request.from && $0.to == request.to && $0.lane == nil }
             if case .preference(let preference) = request.choice {
                 guard preference.from == request.from, preference.to == request.to else { return nil }
                 routes.append(preference)

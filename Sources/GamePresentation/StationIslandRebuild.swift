@@ -421,7 +421,7 @@ extension GameSession {
                 let aside = routes.compactMap { route -> LineRoutePreference? in
                     let platforms = [route.platform] + route.alternates
                     if platforms.contains(where: { $0.station == id }) { return nil }
-                    return LineRoutePreference(from: route.from, to: route.to, platform: route.platform, alternates: route.alternates)
+                    return LineRoutePreference(from: route.from, to: route.to, platform: route.platform, alternates: route.alternates, lane: route.lane)
                 }
                 guard aside != routes else { continue }
                 try base.setLineRoutePreferences(line.id, to: aside, pattern: service == 0 ? nil : service - 1)
@@ -474,7 +474,7 @@ extension GameSession {
                         alternates.append(alternate)
                     }
                     let kept = first == route.platform && route.tracks.allSatisfy { base.network.edge($0.edge) != nil }
-                    return LineRoutePreference(from: route.from, to: route.to, tracks: kept ? route.tracks : [], platform: first, alternates: alternates)
+                    return LineRoutePreference(from: route.from, to: route.to, tracks: kept ? route.tracks : [], platform: first, alternates: alternates, lane: route.lane)
                 }
                 let pattern = service == 0 ? nil : service - 1
                 do throws(GameError) {
@@ -482,7 +482,7 @@ extension GameSession {
                 } catch {
                     // A walk the track no longer takes: the platforms alone.
                     try base.setLineRoutePreferences(
-                        line.id, to: back.map { LineRoutePreference(from: $0.from, to: $0.to, platform: $0.platform, alternates: $0.alternates) },
+                        line.id, to: back.map { LineRoutePreference(from: $0.from, to: $0.to, platform: $0.platform, alternates: $0.alternates, lane: $0.lane) },
                         pattern: pattern
                     )
                 }

@@ -163,7 +163,7 @@ public final class LinePanelMemo {
         let preferences = line.map { line in
             pattern.flatMap { line.patterns.indices.contains($0) ? line.patterns[$0].routePreferences : nil } ?? line.routePreferences
         } ?? []
-        let selected = preferences.first { $0.from == from && $0.to == to }
+        let selected = preferences.first { $0.from == from && $0.to == to && $0.lane == nil }
         let routeLeg = RouteLeg(
             choices: choices,
             choiceTexts: session.routeChoiceTexts(choices, line: id),

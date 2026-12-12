@@ -1065,3 +1065,18 @@ fixture 一個位元組都沒動。執行器（`Tests/GameCoreTests/GoldenScenar
 - 運費、外銷收入與噸數都是照規則手算的；營運成本、列車位置與餘額是 GameCore 的。差分模型沒有貨運，所以這份 fixture 只在 GameCore 上跑（和 `freight.json` 一樣）。
 - 倉租沒有放進 golden（要先用火車堆出 3,000 噸）：由 `FreightExportTests` 與 `SaveFixtures/v127-freight-export.json` 驗。
 - 既有 golden、SaveFixtures 與 ReplayFixtures 都沒有修改。
+
+## 決策 1304：班次與路線偏好的車道（schema 78）
+
+- `setLineRuns` 的班次與 `setLineRoutePreferences` 的偏好各多一個 `"lane"`（`"local"` 或 `"express"`）；世界摘要的班次與偏好也寫它，沒有車道時不寫，所以既有 golden 一個字節都不變（它們照舊是各自的 schema 版本）。
+- `quad-track-lanes.json`（新）：61,440 × 10,240 單位的世界，四條並排的直線軌道，中心距 256 單位（4 m，最小間距）：第 0–3 列在 y 4096、4352、4608、4864，每列 9 段邊、同樣的 10 個 x（第 r 列第 i 段是邊 9r + i + 1；第 0、1 列是往東的一對）。A、B、D 三站在每列的第 0、4、8 段各有月台（1024–3072），小站 C 只在第 1、2 列的第 6 段有月台。A、B 之間往東的一對有兩條 4,096 長的渡線（邊 37 從第 0 列到第 1 列、邊 38 從第 1 列回第 0 列），所以從 A 的任一列都到得了 B 的任一列：`parallelTracks` A–B 是 4。
+  - 班次：普通（`local`）A 00:10、B 00:15–00:17、C 00:22–00:27、D 00:32；快車（`express`）A 00:13、B 00:18–00:20、通過 C、D 00:28。
+  - 拒絕（`invalidLineRuns`）：停站完全相同的兩班車道不同（`local` 與 `express`），或一班有車道一班沒有。
+  - 班距：同向兩班相隔 3 分。
+  - 偏好（只指定月台）：A→B 這一段兩班都開，各有一個（`express` 到 B 的第 0 列，寫在前面；`local` 到 B 的第 1 列）；B→D 沒有車道（第 0 列），快車沒有自己車道的偏好時取它；B→C 是 `local`（第 1 列）；C→D 沒有車道（第 1 列）。
+  - 拒絕（`invalidLineRoutePreference`）：A→B 再加一個 `express` 的偏好（同一段同一車道只能有一個）。
+  - Slow（列車 1）停在 A 的第 1 列、Fast（列車 2）停在 A 的第 0 列，行車控制打開。普通班 00:05 派出（下一個 tick 看得到時刻表：A 5–10、B 15–17、C 22–27、D 32），快車 00:08 派出（A 8–13、B 18–20、D 28）。
+  - 00:16 Slow 停在 B 的第 1 列（邊 14）；00:19 Fast 停在 B 的第 0 列（邊 5）：相鄰兩站都停，各走各的軌道。00:24 Slow 停在 C（邊 16），Fast 在路上；00:29 Fast 已經到 D 的第 0 列（邊 9）收班：比 Slow 晚 3 分從 A 開、早 4 分到 D。00:34 Slow 到 D 的第 1 列（邊 18）收班。全程 `scheduledWaits` 都是空的：沒有任何待避計畫。
+  - 最終狀態：餘額 3,000,000 − 軌道 696,000（232 段 1,024，每段 3,000：每列 56 段、每條渡線 4 段）− 四站 600,000 − 兩列車 1,200,000 = 504,000；`runDays` [0, 0]。
+- 每個時刻、月台與金額都是照規則手算的；最終狀態取 GameCore 的，上面逐項核對過。車道的其他情形（靠左開與關、偏好寫整條走法、內側快車的排法、改站序、存檔）由 `QuadTrackLaneTests` 驗。差分模型不跑時刻表，所以這份 fixture 只在 GameCore 上跑。
+- 既有 golden、SaveFixtures 與 ReplayFixtures 都沒有修改。

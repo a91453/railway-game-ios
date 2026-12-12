@@ -224,6 +224,9 @@ extension GameWorld {
             let calls: [Int]
             let from: Int
             let way: RingDirection?
+            /// Decision 1304: the run's lane, which names its legs'
+            /// preferences (``LineRun/lane``).
+            let lane: RunLane?
             let placement: TrainPlacement
         }
         var runTrips: [RunTripQuery: RunTrip?] = [:]
@@ -843,7 +846,7 @@ extension GameWorld {
             let calls = order.enumerated().map { index, station in
                 DirectionMemo.Call(station: line.stops[station], reverses: !line.isRing && (index == order.count / 2 || index == order.count - 1))
             }
-            let preferences = routes.isEmpty ? [] : zip(order, order.dropFirst()).map { pair in routes.first { $0.from == pair.0 && $0.to == pair.1 } } + [nil]
+            let preferences = routes.isEmpty ? [] : zip(order, order.dropFirst()).map { pair in routes.preference(from: pair.0, to: pair.1) } + [nil]
             return { length in DirectionMemo.Plan(calls: calls, length: length, repeats: true, routes: preferences, intermediateTurnbacks: turnbacks) }
         }
     }

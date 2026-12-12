@@ -251,7 +251,9 @@ extension GameWorld {
         } else {
             return nil
         }
-        guard let route = routes.first(where: { $0.from == previous && $0.to == stop }), route.alternates.isEmpty else { return nil }
+        // Decision 1304: the leg's preference of no lane; where only its
+        // lanes name platforms, the trains stand at more than one.
+        guard let route = routes.preference(from: previous, to: stop), route.alternates.isEmpty else { return nil }
         return route.platform
     }
 
