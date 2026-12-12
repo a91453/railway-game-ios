@@ -1312,6 +1312,7 @@ final class Map3DMetalView: MTKView {
         propBatchCache.release()
         propBatchSources = Array(repeating: [], count: Map3DFrameBuffers<MTLBuffer>.sets)
         // Decision 711: and the chunks out of the camera's reach.
+        Map3DSceneCache.shared.memoryRunsShort()
         onMemoryShort?()
     }
 
@@ -3177,9 +3178,10 @@ final class Map3DMetalView: MTKView {
         }
         // Decision 460: a step down when little memory is left, before the
         // system's warning.
-        if memoryWatch.record(available: UInt64(os_proc_available_memory())) {
+        if memoryWatch.record(available: UInt64(os_proc_available_memory()), tier: FrameTimeRecorder.memoryTier) {
             load.relieve()
             rememberRung()
+            Map3DSceneCache.shared.memoryRunsShort()
             onMemoryShort?()
         }
         // Low Power Mode and the heat change while the map is open.

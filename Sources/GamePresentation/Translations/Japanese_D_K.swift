@@ -335,6 +335,7 @@ Five original 3/4 departure melody presets are now in the Melody Workshop and So
 Fixed	修正
 Fixed Hakata's station building disappearing in 3D when adjacent tracks overlap and prevented THSR train tails from drifting off curves.	隣接線路が重なった際に博多駅舎が消える問題と、台湾高鉄の後尾車がカーブでずれる問題を修正しました。
 Fixed a crash on iPad when tapping the 2D map's (i) attribution button.	iPadで2Dマップ右下の「(i)」データ提供元ボタンをタップした際にクラッシュする問題を修正しました。
+Fixed crashes and high CPU load while following trains or returning to 3D on large networks.	大規模路線網で3D追尾中や3Dに戻った際に高負荷やクラッシュが起きる不具合を修正しました。
 Fixed floating shadows beneath trains on viaducts and bridges, and added sloped coastal plinths so elevated stations like Beppu sit flush with the ground.	高架・橋上の列車の地面影が浮く不具合を修正し、別府駅など傾斜地の高架駅に基壇を設けて1階が地面に揃うようにしました。
 Fixed square sea seams and repeated island labels on Hong Kong's 2D base map (takes effect once the Hong Kong map pack updates).	香港2Dマップのビクトリア・ハーバーやラマ島周辺で見られた海の四角い継ぎ目と島名の重複を修正しました（香港パック更新後に反映）。
 Fixed the 3D manual-driving view menu flickering on FPS updates, improved high-speed location labels, and fixed 2D map reload after deleting a Japan pack.	3D手動運転の視点メニューのちらつき、高速列車追従時の現在地表示、日本の県パック削除後に2D地図が再読込されない不具合を修正しました。
@@ -658,6 +659,7 @@ Import from Files	「ファイル」から読み込む
 Imported "{0}".	「{0}」を読み込みました。
 Imported melody "{0}".	メロディ「{0}」を読み込みました。
 Improved cabin announcement pronunciation for station names across Taiwan, Hong Kong, Kyushu and Lapland.	台湾・香港・九州・ラップランドの駅名について、車内放送の読み上げ精度を改善しました。
+In 3D on large networks, the map now loads only the current region's map packs and sheds distant chunks early to keep memory smooth.	大規模路線網の3D表示で、現在の地域の地図パックのみを読み込み、遠方のチャンクを早めに解放してメモリ消費を抑えるようにしました。
 In 3D, more than a dozen trains look closer to the real ones, from the EMU3000 and the push-pull Tze-Chiang to JR Kyushu's 787, 883 and 885 and the monorail.	3DでEMU3000やプッシュプル自強号から、JR九州の787系・883系・885系、モノレールまで、十数種類の列車が実車に近づきました。
 In 3D, the wooden stations at Zhuifen, Bao'an and Jiji look like the real buildings, with their forecourts, palm, fences, flower pots and name boards.	3Dで追分・保安・集集の木造駅舎が実物どおりになり、駅前広場、ヤシの木、柵、植木鉢、駅名板もそのまま残っています。
 In Build → Station, pick a 1-track, 2-track or 4-track template card, tap the track, then tap ✓. Each template sets a matching platform layout and suggested car length (4, 6 or 8 cars). On double track, 2-track templates switch between island and side platforms, and both 2-track and 4-track templates let you toggle the start and end crossovers on or off before building.	「建設 → 駅」で1線・2線・4線のテンプレートカードを選び、線路をタップして ✓ を押します。各テンプレートは対応するホーム配置と推奨両数（4両・6両・8両）を自動で設定します。複線では2線テンプレートで島式・相対式を切り替えられ、2線・4線とも建設前に始点側・終点側の渡り線を個別にオン／オフできます。
