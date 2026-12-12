@@ -1431,6 +1431,13 @@ public struct RealLineAcquisition: Hashable, Sendable, Codable {
     /// logs of before).
     public let through: ThroughService?
 
+    /// Decision 1341: every train the purchase buys and pays for: its own
+    /// and, for a line that brings a through service (decision 1066), the
+    /// through service's. What its card and its status line count.
+    public var trainsBought: Int {
+        trains.count + (through?.trains.count ?? 0)
+    }
+
     public init(
         realLine: String, pieces: [Piece], stops: [Stop], platforms: [Platform], lineName: String, color: LineColor?, runs: [LineRun],
         trains: [Start], cars: Int, trainType: TrainType? = nil, dailyRiders: Int64, tiles: [MapTile]?, tier: LineAcquisition.Tier? = nil,
@@ -1672,7 +1679,7 @@ public struct RealLineOffer: Sendable {
         ]
         return land + [
             (language.text("Track, stations and platforms", "軌道、車站與月台"), price.building),
-            (language.text("\(acquisition.trains.count) trains", "\(acquisition.trains.count) 列車"), price.trains),
+            (language.text("\(acquisition.trainsBought) trains", "\(acquisition.trainsBought) 列車"), price.trains),
             // Decision 595: a branch line's set out from its stations each
             // day once it is bought.
             (line.isUrban ? language.text("Its regulars along the line", "沿線的常客") : language.text(
@@ -1689,11 +1696,11 @@ public struct RealLineOffer: Sendable {
         guard let acquisition else { return language.text("\(stops) stations", "\(stops) 站") }
         // Decision 535 (continued, KLRT): a ring has no ends to name.
         let summary = line.isRing ? language.text(
-            "Round the ring: \(stops) stations, \(acquisition.trains.count) trains and the real timetable",
-            "繞一圈：\(stops) 站、\(acquisition.trains.count) 列車與真實班次"
+            "Round the ring: \(stops) stations, \(acquisition.trainsBought) trains and the real timetable",
+            "繞一圈：\(stops) 站、\(acquisition.trainsBought) 列車與真實班次"
         ) : language.text(
-            "\(line.stops.first ?? "") to \(line.stops.last ?? ""): \(stops) stations, \(acquisition.trains.count) trains and the real timetable",
-            "\(line.stops.first ?? "")—\(line.stops.last ?? "")：\(stops) 站、\(acquisition.trains.count) 列車與真實班次"
+            "\(line.stops.first ?? "") to \(line.stops.last ?? ""): \(stops) stations, \(acquisition.trainsBought) trains and the real timetable",
+            "\(line.stops.first ?? "")—\(line.stops.last ?? "")：\(stops) 站、\(acquisition.trainsBought) 列車與真實班次"
         )
         // Decision 528: what it takes up first.
         guard let clearing = acquisition.clearing else { return summary }
@@ -5581,8 +5588,8 @@ extension GameSession {
         let handover = RealLineAcquired.handoverText(today: today, in: language)
         let made = perform(.acquireRealLine(acquisition)) { _, _, _ in
             language.text(
-                "Bought \(name): its track, \(acquisition.stops.count) stations, \(acquisition.trains.count) trains and its real timetable. \(handover).",
-                "已收購\(name)：軌道、\(acquisition.stops.count) 座車站、\(acquisition.trains.count) 列車與真實班次。\(handover)。"
+                "Bought \(name): its track, \(acquisition.stops.count) stations, \(acquisition.trainsBought) trains and its real timetable. \(handover).",
+                "已收購\(name)：軌道、\(acquisition.stops.count) 座車站、\(acquisition.trainsBought) 列車與真實班次。\(handover)。"
             )
         }
         guard let line = made?.line else { return false }

@@ -36,6 +36,9 @@ public struct UnplayableMap: Equatable, Sendable {
         case notDownloaded
         /// The city's map pack is on the device but cannot be read.
         case unreadable
+        /// Decision 1341: the city's map pack on the device is an earlier
+        /// version, whose map does not reach as far as the game's.
+        case outdated
     }
 
     public let city: OverseasMap
@@ -90,8 +93,24 @@ public final class GameLauncher {
     /// Decision 858: the city whose map `world` is on while that city's
     /// map pack is not on the device, or `nil`. Decision 1331: or is there
     /// and cannot be read.
+    /// Decision 1341: or is there in an earlier version, whose map does
+    /// not reach as far as `world`'s (``outdatedCity(of:)``).
     public func awaitedCity(of world: GameWorld) -> OverseasMap? {
-        (overseasAwaited.first { $0.holds(world) } ?? overseasUnreadable.first { $0.holds(world) })?.city
+        (overseasAwaited.first { $0.holds(world) } ?? overseasUnreadable.first { $0.holds(world) })?.city ?? outdatedCity(of: world)
+    }
+
+    /// Decision 1341: the open city whose map `world` is on when no map
+    /// pack read holds it, or `nil`: the app's own `pack.json` of the city
+    /// holds it (``carriedManifest``), or its anchor lies on a city's map
+    /// read from an earlier pack (``OverseasGround/covers(_:)``). Such a
+    /// game is on a map that grew since the pack on the device was made;
+    /// read with that pack it would have no ground of its own, or
+    /// Taiwan's, and an autosave of it would write over the player's game.
+    func outdatedCity(of world: GameWorld) -> OverseasMap? {
+        guard !overseasGrounds.contains(where: { $0.holds(world) }) else { return nil }
+        if let place = overseasPlaces.first(where: { $0.holds(world) }) { return place.city }
+        guard let anchor = world.geoAnchor else { return nil }
+        return overseasGrounds.first { $0.covers(anchor) }?.city
     }
 
     /// Decision 1331: why `world` cannot be played now, or `nil` when it
@@ -110,10 +129,12 @@ public final class GameLauncher {
         if let place = overseasAwaited.first(where: { $0.holds(world) }) {
             return UnplayableMap(city: place.city, reason: .notDownloaded)
         }
-        guard loading, !overseasGrounds.contains(where: { $0.holds(world) }) else { return nil }
         // Known by the app's own `pack.json` of each city, before the data.
-        guard let place = overseasPlaces.first(where: { $0.holds(world) }) else { return nil }
-        return UnplayableMap(city: place.city, reason: .notRead)
+        // Decision 1341: once the data is read, a game on a city's map that
+        // no pack read holds is on a map the pack on the device is too old
+        // for: it is not opened, nor saved, until the pack is updated.
+        guard let city = outdatedCity(of: world) else { return nil }
+        return UnplayableMap(city: city, reason: loading ? .notRead : .outdated)
     }
 
     /// Decision 1331: the app's own `pack.json` of each open city, which
@@ -157,7 +178,9 @@ public final class GameLauncher {
     /// The water on `world`'s map: a city's own on its map (decision 726;
     /// none for a pack without it), Taiwan's on any other.
     func water(for world: GameWorld) -> WaterGrid? {
-        Self.water(for: world, grounds: overseasGrounds, awaited: overseasAwaited + overseasUnreadable, taiwan: water)
+        // Decision 1341: nor Taiwan's on a city's map the pack is too old for.
+        if outdatedCity(of: world) != nil { return nil }
+        return Self.water(for: world, grounds: overseasGrounds, awaited: overseasAwaited + overseasUnreadable, taiwan: water)
     }
 
     nonisolated static func water(
@@ -1767,40 +1790,61 @@ public final class GameLauncher {
         if playing != nil { recordChallengeResult(at: date) }
         // Decision 409: a friend's network only looked at is not kept in
         // turn; going back is then as from the start screen.
-        let current = isLookingAtSharedNetwork ? nil : playing.map { ($0.worldToSave, $0.news) }
+        // Decision 1341: nor is a game on a map that cannot be played now
+        // (``holdsUnplayableGame``): nothing of it is ever saved.
+        let current = isLookingAtSharedNetwork || holdsUnplayableGame ? nil : playing.map { ($0.worldToSave, $0.news) }
         let (library, row) = (library, gameRow)
-        return open(reading: { () throws(SaveError) -> (GameWorld, NewsLog, Bool, SaveLibrary.Entry?, String?)? in
-            // Read first: keeping a game in turn may delete the oldest.
-            var read: (SaveLibrary.Entry, GameWorld)?
+        return open(reading: { () throws(SaveError) -> (GameWorld, NewsLog, SaveLibrary.Entry, SaveLibrary.Entry?)? in
             for candidate in candidates {
                 do throws(SaveError) {
-                    read = (candidate, try library.load(candidate))
-                    break
+                    let world = try library.load(candidate)
+                    return (world, library.news(for: candidate), candidate, candidate == candidates.first ? nil : candidate)
                 } catch .damaged where fallingBack {
                     continue
                 }
             }
-            guard let (entry, world) = read else { return nil }
-            let news = library.news(for: entry)
-            let fellBackTo = entry == candidates.first ? nil : entry
-            if let (now, log) = current {
-                try library.saveAutosaveSlot(now, news: log, at: date, row: row)
-                return (world, news, true, fellBackTo, entry.row)
-            }
-            guard library.newestAutosave()?.id != entry.id else {
-                return (world, news, false, fellBackTo, entry.row)
-            }
-            // A damaged latest passed over is moved, not deleted; the
-            // one gone back to stays until it is the latest.
-            try library.keepLatestAutosaveInSlot(sparing: entry.id)
-            return (world, news, true, fellBackTo, entry.row)
+            return nil
         }, world: { $0?.0 }) { loaded, roads in
             let language = self.language
             switch loaded {
             case .success(nil):
                 self.message = StatusMessage(kind: .failure, text: language.text("None of the autosaves can be loaded.", "所有自動存檔都讀不了。"))
-            case .success(let (world, news, wentBack, fellBackTo, row)?):
-                self.begin(world, keepingAutosave: false, news: news, roads: roads, row: row)
+            case .success(let (world, news, entry, fellBackTo)?):
+                // Decision 1341: the autosaves taken in turn change only
+                // once the game gone back to is known to open: one whose
+                // map pack is missing or cannot be read opens no game
+                // (``begin``), and the five stay as they were.
+                switch self.unplayable(world)?.reason {
+                case .notDownloaded?, .unreadable?, .outdated?:
+                    self.begin(world, keepingAutosave: false, news: news, roads: roads, row: entry.row)
+                    return
+                case .notRead?, nil:
+                    break
+                }
+                let wentBack: Bool
+                do throws(SaveError) {
+                    wentBack = try self.afterSaves { () throws(SaveError) -> Bool in
+                        if let (now, log) = current {
+                            try library.saveAutosaveSlot(now, news: log, at: date, row: row)
+                            return true
+                        }
+                        guard library.newestAutosave()?.id != entry.id else { return false }
+                        // A damaged latest passed over is moved, not
+                        // deleted; the one gone back to stays until it is
+                        // the latest.
+                        try library.keepLatestAutosaveInSlot(sparing: entry.id)
+                        return true
+                    }
+                } catch {
+                    let failure = StatusMessage(kind: .failure, text: error.playerMessage(in: language))
+                    if let playing, self.session === playing {
+                        playing.message = failure
+                    } else {
+                        self.message = failure
+                    }
+                    return
+                }
+                self.begin(world, keepingAutosave: false, news: news, roads: roads, row: entry.row)
                 if let fellBackTo, let session = self.session {
                     let clock = fellBackTo.savedAt.map { SaveLibrary.clockText($0) } ?? "–"
                     session.message = StatusMessage(kind: .failure, text: language.text(
@@ -2130,6 +2174,10 @@ public final class GameLauncher {
         case .unreadable?:
             sayUnreadable(unplayable!.city)
             return false
+        case .outdated?:
+            // Decision 1341: the settings offer the pack's new version.
+            sayOutdated(unplayable!.city)
+            return false
         case .notRead?, nil:
             break
         }
@@ -2375,6 +2423,9 @@ public final class GameLauncher {
             case .unreadable?:
                 holdUnplayable(found!, of: session)
                 sayUnreadable(found!.city)
+            case .outdated?:
+                holdUnplayable(found!, of: session)
+                sayOutdated(found!.city)
             case .notRead?, nil:
                 if unplayableGame?.reason == .notRead { unplayableGame = nil }
                 if let ground = overseasGround, ground.city.supportsPartDownloads,
@@ -2417,6 +2468,13 @@ public final class GameLauncher {
     /// cannot be read.
     private func sayUnreadable(_ city: OverseasMap) {
         message = StatusMessage(kind: .failure, text: city.unreadableText(in: language))
+        mapPackMessage = nil
+    }
+
+    /// Decision 1341: the message that `city`'s map pack on the device is
+    /// too old for the game.
+    private func sayOutdated(_ city: OverseasMap) {
+        message = StatusMessage(kind: .failure, text: city.outdatedText(in: language))
         mapPackMessage = nil
     }
 

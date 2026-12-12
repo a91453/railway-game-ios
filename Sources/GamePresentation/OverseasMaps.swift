@@ -519,30 +519,57 @@ public struct OverseasGround: Sendable {
     /// (`place_names.json`), or `nil` for a pack without it, or one out
     /// of shape.
     public let placeNames: PlaceNames?
+    /// Decision 1341: the pack's `extent`, where its map lies now.
+    public let extent: MapPack.Extent
 
     /// The ground `pack` says `city` has. Throws for a pack whose
     /// `pack.json` cannot be read or has no extent that fits a world; a
     /// pack with no `population.json`, or one out of shape, has no people;
     /// likewise its water and heights (decision 726), land cover
     /// (decision 835) and place names (decision 1248).
+    ///
+    /// Decision 1341: but one of those files that the pack's `pack.json`
+    /// lists, and that is there, must be read: one that cannot be (its
+    /// length right, its bytes damaged) throws, so the pack is found
+    /// unreadable (``GameLauncher/unplayable(_:)``) rather than its map
+    /// played with no people, sea or heights. A file the `pack.json` does
+    /// not list (an earlier pack's) is read as before.
     public init(city: OverseasMap, pack: MapPack) throws {
         let manifest = try pack.file("pack", "json")
-        _ = try MapPack.extents(ofManifest: manifest)
+        let extent = try MapPack.extents(ofManifest: manifest).extent
         guard let layout = MapPack.Layout(manifest: manifest) else {
             throw RealRailways.ResourceError.missing("MapPacks/\(city.packFolder)/pack.json: extent")
         }
         self.city = city
         self.layout = layout
-        population = (try? pack.file("population", "json")).flatMap { try? PopulationGrid(data: $0) }
+        self.extent = extent
+        let listed = Set(pack.listedFiles)
+        func grid<Grid>(_ name: String, _ ext: String, _ make: (Data) throws -> Grid) throws -> Grid? {
+            guard let data = try? pack.file(name, ext) else { return nil }
+            guard listed.contains("\(name).\(ext)") else { return try? make(data) }
+            do {
+                return try make(data)
+            } catch {
+                throw RealRailways.ResourceError.missing("MapPacks/\(city.packFolder)/\(name).\(ext): \(error)")
+            }
+        }
+        population = try grid("population", "json", PopulationGrid.init(data:))
         baseMaps = pack.baseMapFiles.compactMap { try? Data(contentsOf: $0, options: .alwaysMapped) }
-        water = (try? pack.file("water", "json")).flatMap { try? WaterGrid(data: $0) }
-        var heights = (try? pack.file("heights", "dat")).flatMap { try? HeightGrid(data: $0) }
+        water = try grid("water", "json", WaterGrid.init(data:))
+        var heights = try grid("heights", "dat", HeightGrid.init(data:))
         // Decision 1176 / 1223: the pack's and its parts' surveyed street
         // levels go with its ground.
         heights?.streetLevels = StreetLevelGrid.load(pack.files(named: "road_levels.dat"))
         self.heights = heights
-        landCover = (try? pack.file("landcover", "dat")).flatMap { try? LandCoverGrid(data: $0) }
-        placeNames = (try? pack.file("place_names", "json")).flatMap { try? PlaceNames(data: $0) }
+        landCover = try grid("landcover", "dat", LandCoverGrid.init(data:))
+        placeNames = try grid("place_names", "json", PlaceNames.init(data:))
+    }
+
+    /// Decision 1341: whether `anchor` lies on this map as the pack on
+    /// the device has it: a game anchored there is on this city's map,
+    /// even when the map has grown past what the pack holds.
+    public func covers(_ anchor: GeoAnchor) -> Bool {
+        extent.holds(latitude: Double(anchor.latitude) / 10_000_000, longitude: Double(anchor.longitude) / 10_000_000)
     }
 
     /// Whether `world` is this city's map: laid over its extent, or over

@@ -59,10 +59,13 @@ public enum MapPackPhaseDeadline {
     /// comes first. The operation is cancelled then, and left to end on
     /// its own if it does not heed that: a task group would wait for it.
     /// `sleep` waits the given seconds (tests do not wait).
+    /// Decision 1341: `settled` is called once the operation itself ends,
+    /// first or after it was given up on.
     public static func run<T: Sendable>(
         _ phase: MapPackPhase,
         seconds: Int? = nil,
         sleep: @escaping @Sendable (Int) async -> Void = { try? await Task.sleep(nanoseconds: UInt64($0) * 1_000_000_000) },
+        settled: (@Sendable () -> Void)? = nil,
         _ operation: @escaping @Sendable () async throws -> T
     ) async throws -> T {
         let limit = seconds ?? Self.seconds(phase)
@@ -77,9 +80,11 @@ public enum MapPackPhaseDeadline {
             let work = Task {
                 do {
                     let value = try await operation()
+                    settled?()
                     guard ended.claim() else { return }
                     continuation.resume(returning: value)
                 } catch {
+                    settled?()
                     guard ended.claim() else { return }
                     continuation.resume(throwing: error)
                 }
@@ -87,6 +92,89 @@ public enum MapPackPhaseDeadline {
             }
             ended.setWork(work)
         }
+    }
+}
+
+extension MapPackPhaseDeadline {
+    /// Decision 1341: removes the asset pack `id` with `operation`, as
+    /// ``run(_:seconds:sleep:settled:_:)`` does for ``MapPackPhase/remove``,
+    /// and keeps it in `pending` until the removal itself ends: one given
+    /// up on may still go through later, and a download of the same pack
+    /// started meanwhile would be removed with it
+    /// (``MapPackPendingRemovals/pending(among:)``).
+    public static func remove(
+        _ id: String,
+        pending: MapPackPendingRemovals = .shared,
+        seconds: Int? = nil,
+        sleep: @escaping @Sendable (Int) async -> Void = { try? await Task.sleep(nanoseconds: UInt64($0) * 1_000_000_000) },
+        _ operation: @escaping @Sendable () async throws -> Void
+    ) async throws {
+        let token = pending.begin(id)
+        try await run(.remove, seconds: seconds, sleep: sleep, settled: { pending.end(id, token: token) }, operation)
+    }
+}
+
+/// Decision 1341 (FIX-169-REVIEW-SAVE-GUARD-AND-QUOTE): the removals of
+/// asset packs that have not ended yet, each by its own token: one given up
+/// on (``MapPackPhaseTimeout``) stays until the system's call does end, so
+/// a late end of an earlier removal never clears a later one, and no
+/// download of a pack is started while a removal of it may still go
+/// through.
+public final class MapPackPendingRemovals: @unchecked Sendable {
+    /// The app's.
+    public static let shared = MapPackPendingRemovals()
+
+    private let lock = NSLock()
+    private var pending: [String: Set<UInt64>] = [:]
+    private var last: UInt64 = 0
+
+    public init() {}
+
+    /// Notes a removal of `id` begun; its token.
+    public func begin(_ id: String) -> UInt64 {
+        lock.lock()
+        defer { lock.unlock() }
+        last &+= 1
+        pending[id, default: []].insert(last)
+        return last
+    }
+
+    /// Notes the removal of `id` with `token` ended.
+    public func end(_ id: String, token: UInt64) {
+        lock.lock()
+        defer { lock.unlock() }
+        pending[id]?.remove(token)
+        if pending[id]?.isEmpty == true { pending[id] = nil }
+    }
+
+    /// Whether a removal of `id` has not ended yet.
+    public func isPending(_ id: String) -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return pending[id] != nil
+    }
+
+    /// The first of `ids` a removal of which has not ended yet, or `nil`.
+    public func pending(among ids: [String]) -> String? {
+        lock.lock()
+        defer { lock.unlock() }
+        return ids.first { pending[$0] != nil }
+    }
+}
+
+/// Decision 1341: whether a map pack's fetching stops after a try.
+public enum MapPackRetry {
+    /// `finished`: the try took the pack, stood still or read an earlier
+    /// version as often as it may; `removed`: the player removed the
+    /// pack; `cancelled`: the player cancelled the fetch while it ran
+    /// (0.6.0 (169) review: the cancel was cleared and the fetch tried
+    /// again); `askedAgain`: the pack was asked for again since, which
+    /// tries once more (a cancel clears it, so only a new ask after it
+    /// counts).
+    public static func stops(finished: Bool, removed: Bool, cancelled: Bool, askedAgain: Bool) -> Bool {
+        if removed { return true }
+        guard finished || cancelled else { return false }
+        return !askedAgain
     }
 }
 

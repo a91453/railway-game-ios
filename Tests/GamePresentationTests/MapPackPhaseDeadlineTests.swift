@@ -274,4 +274,72 @@ final class MapPackPhaseDeadlineTests: XCTestCase {
         XCTAssertFalse(MapPackDownloads.mayBeEarlierVersion(bytes: 30, listed: 100))
         XCTAssertFalse(MapPackDownloads.mayBeEarlierVersion(bytes: 0, listed: 100))
     }
+
+    // MARK: - Decision 1341: a cancel kept, a removal given up on
+
+    /// A removal given up on stays under way until the system's call ends,
+    /// so no download of the same pack starts meanwhile; then it is gone.
+    func testARemovalGivenUpOnStaysPendingUntilItEnds() async throws {
+        let pending = MapPackPendingRemovals()
+        let gate = Gate()
+        do {
+            try await MapPackPhaseDeadline.remove("mappack-kansai", pending: pending, sleep: { _ in }) { await gate.wait() }
+            XCTFail("it should time out")
+        } catch let timeout as MapPackPhaseTimeout {
+            XCTAssertEqual(timeout, MapPackPhaseTimeout(phase: .remove, seconds: 30))
+        }
+        XCTAssertTrue(pending.isPending("mappack-kansai"))
+        XCTAssertEqual(pending.pending(among: ["mappack-kansai-hyogo", "mappack-kansai"]), "mappack-kansai")
+        XCTAssertNil(pending.pending(among: ["mappack-fukuoka"]))
+        gate.release()
+        for _ in 0..<200 where pending.isPending("mappack-kansai") {
+            try await Task.sleep(nanoseconds: 5_000_000)
+        }
+        XCTAssertFalse(pending.isPending("mappack-kansai"), "its late end is heard")
+    }
+
+    /// A removal that answers in time is no longer under way once it has,
+    /// whether it went or failed.
+    func testARemovalThatAnswersIsNotPending() async throws {
+        let pending = MapPackPendingRemovals()
+        try await MapPackPhaseDeadline.remove("mappack-hongkong", pending: pending, sleep: { _ in
+            try? await Task.sleep(nanoseconds: 3_600_000_000_000)
+        }) {}
+        XCTAssertFalse(pending.isPending("mappack-hongkong"))
+        struct Refused: Error {}
+        do {
+            try await MapPackPhaseDeadline.remove("mappack-hongkong", pending: pending, sleep: { _ in
+                try? await Task.sleep(nanoseconds: 3_600_000_000_000)
+            }) { throw Refused() }
+            XCTFail("it should throw")
+        } catch is Refused {}
+        XCTAssertFalse(pending.isPending("mappack-hongkong"))
+    }
+
+    /// The late end of an earlier removal does not clear a later one of
+    /// the same pack, nor the other way round.
+    func testALateEndOfAnEarlierRemovalKeepsALaterOne() {
+        let pending = MapPackPendingRemovals()
+        let first = pending.begin("mappack-fukuoka")
+        let second = pending.begin("mappack-fukuoka")
+        XCTAssertNotEqual(first, second)
+        pending.end("mappack-fukuoka", token: first)
+        XCTAssertTrue(pending.isPending("mappack-fukuoka"), "the later removal is still under way")
+        pending.end("mappack-fukuoka", token: first)
+        XCTAssertTrue(pending.isPending("mappack-fukuoka"))
+        pending.end("mappack-fukuoka", token: second)
+        XCTAssertFalse(pending.isPending("mappack-fukuoka"))
+    }
+
+    /// A fetch the player cancelled is not tried again, however its try
+    /// ended (0.6.0 (169) review: one that failed after the cancel paused
+    /// and tried again), unless the pack was asked for again after it.
+    func testACancelledFetchIsNotTriedAgain() {
+        XCTAssertTrue(MapPackRetry.stops(finished: false, removed: false, cancelled: true, askedAgain: false))
+        XCTAssertFalse(MapPackRetry.stops(finished: false, removed: false, cancelled: true, askedAgain: true), "asked for again after the cancel")
+        XCTAssertFalse(MapPackRetry.stops(finished: false, removed: false, cancelled: false, askedAgain: false), "a failure is tried again")
+        XCTAssertTrue(MapPackRetry.stops(finished: true, removed: false, cancelled: false, askedAgain: false))
+        XCTAssertFalse(MapPackRetry.stops(finished: true, removed: false, cancelled: false, askedAgain: true))
+        XCTAssertTrue(MapPackRetry.stops(finished: false, removed: true, cancelled: false, askedAgain: true))
+    }
 }
