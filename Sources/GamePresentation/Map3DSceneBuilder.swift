@@ -518,8 +518,8 @@ extension Map3DScene {
         }
 
         func chunks() -> [Chunk] {
-            // Decision 407: the viaducts not yet drawn, drawn first.
-            guard state.elevated.viaducts.isEmpty else {
+            // Decision 407 & 1346: the viaducts (and quad-track decks) not yet drawn, drawn first.
+            guard state.elevated.viaducts.isEmpty && state.quadTrack.pending.isEmpty else {
                 var drawn = self
                 drawn.addViaducts()
                 return drawn.chunks()
