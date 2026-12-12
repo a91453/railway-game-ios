@@ -151,6 +151,7 @@ extension TranslationTable {
 1 save, or import one from a file	セーブデータ1件、ファイルから読み込みも可
 1 side platform	相対式ホーム 1面1線
 1 stop · tap the line's next station	1駅 · 路線の次の駅をタップ
+1 stop · {0} points	1駅 · {0}点
 1 transfer	乗り換え1回
 1 year	1年
 1,067 mm (Taiwan Railway, Japanese lines)	1,067 mm（台鉄、日本の在来線）
@@ -494,6 +495,7 @@ extension TranslationTable {
 {0} seats · domestic flights and the islands	{0}席 · 国内線と離島便
 {0} seats · short hops to the small islands	{0}席 · 離島への短距離便
 {0} shares the single track between {1} and {2} with {3}, with no place to pass: a train may turn back early at {4}. A passing loop lets them pass.	{0}は{1}〜{2}間の単線を{3}と共用し、行き違う場所がありません：列車が{4}で早めに折り返すことがあります。待避線を造ると行き違えます。
+{0} short	{0}手前
 {0} short of the price.	価格まであと{0}足りません。
 {0} sidings	留置線{0}本
 {0} sidings and a depot here. Choose it as a line's depot on the line panel.	ここに留置線{0}本と車両基地。路線パネルで路線の車両基地に選んでください。
@@ -512,6 +514,7 @@ extension TranslationTable {
 {0} stays in the fleet, not assigned to {1}: 	{0}は{1}に割り当てられず、保有車両に残ります：
 {0} stops	{0}駅
 {0} stops at {1}.	{0}は{1}に停車します。
+{0} stops · {1} points	{0}駅 · {1}点
 {0} stops · {1} routes within {2} m	{2} m 以内に {0} 停留所・{1} 系統
 {0} stops, back to the start	{0}駅（始発に戻る）
 {0} t aboard · {1}%	積載 {0} t · {1}%

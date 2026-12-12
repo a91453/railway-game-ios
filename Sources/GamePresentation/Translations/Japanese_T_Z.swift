@@ -377,6 +377,7 @@ The cable car cannot go here.	ここにはロープウェイを造れません�
 The cable car is taken down.	ロープウェイを撤去しました。
 The calendar has real months now: February has 28 days, 29 in a leap year, and holidays fall on their real dates.	カレンダーが実際の月の日数になりました。2月は28日（うるう年は29日）で、祝日も本来の日付になります。
 The camera follows its landing.	カメラが着陸を追います。
+The camera waits by the track for the train.	カメラを線路脇に据えました。列車の通過を待っています。
 The card of the tutorial's last step no longer jumps back and forth.	チュートリアル最後のステップのカードが行ったり来たりしなくなりました。
 The card shows the line's hours and trains.	カードに路線の運行時間と列車が表示されます。
 The cells within 800 m of a station, and the cells with people that no station reaches.	駅から800 m以内のマスと、どの駅も届かない人がいるマスです。
@@ -663,6 +664,8 @@ Time runs again. Next, add the station to your line.	時間がまた進みます
 Timed out after {0} s	{0}秒でタイムアウト
 Timetable	時刻表
 Timetables, station codes and station names: Source: Fintraffic / digitraffic.fi, licence CC 4.0 BY. Track, station positions, platforms, bridges and tunnels: © OpenStreetMap contributors, ODbL 1.0. The game is not affiliated with Fintraffic or VR Group.	時刻表、駅コード、駅名：Source: Fintraffic / digitraffic.fi, licence CC 4.0 BY。線路、駅の位置、ホーム、橋、トンネル：© OpenStreetMap contributors, ODbL 1.0。本ゲームは Fintraffic および VR Group とは関係ありません。
+Timing: best {0}, worst {1}	時刻：最良 {0}、最悪 {1}
+Timing: {0}	時刻：{0}
 Timing: {0} s left. Leave the screen alone.	計測中：残り{0}秒。画面に触れないでください。
 Tip: touching and holding a line's track opens the line too, without this card.	ヒント：路線の線路を長押ししても、このカードなしで路線を開けます。
 To make a line carry freight, build a freight yard at one of its stations first.	路線を貨物用にするには、先に停車駅に貨物ヤードを建設してください。
@@ -746,6 +749,8 @@ Tracks	線路
 Tracks {0} (platform)	線路 {0}（ホーム）
 Tracks {0}, stopping on {1}	線路 {0} を経由、{1} に停車
 Tracks, stations and buildings placed in 3D now appear right away even while running at 6000× speed or expanding into new cities.	3Dマップで6000倍速の再生中や新しい街への拡張中に線路・駅・建物を配置しても、すぐ実体モデルが表示されるようになりました。
+Trackside	沿線撮影
+Trackside Camera	沿線撮影カメラ
 Traffic control is off. Trains no longer wait for each other.	運行管理がオフです。列車は互いに待たなくなります。
 Traffic control is on. Trains take their whole route before they leave.	運行管理がオンです。列車は発車前に進路全体を確保します。
 Traffic control off	運行管理オフ

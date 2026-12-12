@@ -29,6 +29,22 @@ final class Map3DPhotoModeState {
     @ObservationIgnored private(set) weak var mapView: Map3DMetalView?
     @ObservationIgnored private(set) var originalLens: Float?
     @ObservationIgnored private var preview: Map3DPhotoPreview?
+    /// Decision 1340 (the app's side of decision 1319): the train the
+    /// trackside camera waits for by the track; `nil` while it is not set up.
+    private(set) var tracksideTrain: TrainID?
+    @ObservationIgnored private var spotter: TracksideSpotterCamera?
+    /// When the trackside camera last turned, on the display's clock.
+    @ObservationIgnored private var spotterTurned: CFTimeInterval?
+    /// What the camera goes back to when the trackside camera is put away.
+    @ObservationIgnored private var tracksideReturn: TracksideReturn?
+
+    /// Decision 1340: the train the camera followed before it stood by the
+    /// track, and the view the photo mode followed it from (`nil`: the
+    /// player's own follow, from the view they chose).
+    struct TracksideReturn: Equatable {
+        let train: TrainID
+        let photoView: Map3DFollow.View?
+    }
 
     /// A line the mode says, with the symbol before it.
     struct Notice: Equatable {
@@ -41,6 +57,7 @@ final class Map3DPhotoModeState {
 
     func open(language: DisplayLanguage) {
         cancelPreview()
+        stopTrackside()
         // Map3DView registers its Metal view weakly on creation. Bind once
         // so switching maps can never apply these controls to the next view.
         mapView = FrameTimeBenchRunner.shared.view3D
@@ -56,6 +73,7 @@ final class Map3DPhotoModeState {
     @discardableResult
     func close() -> Bool {
         cancelPreview()
+        stopTrackside()
         sun = nil
         mapView = nil
         originalLens = nil
@@ -91,6 +109,46 @@ final class Map3DPhotoModeState {
         preview?.stop()
         preview = nil
         light = PhotoModeLight()
+    }
+
+    /// Decision 1340: stands the camera at `spotter`'s spot by the track,
+    /// turning toward its train each frame; `false`, and nothing changed,
+    /// where it found no clear spot. Moving it on ahead keeps what the
+    /// camera goes back to from the first time.
+    @discardableResult
+    func startTrackside(_ spotter: TracksideSpotterCamera, returning: TracksideReturn) -> Bool {
+        guard isOpen, spotter.spot != nil, let mapView else { return false }
+        if tracksideReturn == nil { tracksideReturn = returning }
+        self.spotter = spotter
+        spotterTurned = nil
+        tracksideTrain = spotter.train
+        mapView.steerCamera = { [weak self] frame, camera, time in
+            self?.turn(frame, from: camera, at: time) ?? camera
+        }
+        return true
+    }
+
+    /// The first frame looks straight at the train; the later ones turn
+    /// toward it (decision 1319), at once with Reduce Motion.
+    private func turn(_ frame: Map3DTrains.Frame, from camera: Map3DCamera, at time: CFTimeInterval) -> Map3DCamera {
+        guard let spotter else { return camera }
+        let elapsed = spotterTurned.map { time - $0 }
+        spotterTurned = time
+        let still = (mapView?.reduceMotion ?? false) || UIAccessibility.isReduceMotionEnabled
+        return spotter.camera(in: frame, from: camera, elapsed: elapsed, reduceMotion: still)
+    }
+
+    /// Decision 1340: puts the trackside camera away, leaving the camera
+    /// where it stands; what it goes back to, `nil` when it was not set up.
+    @discardableResult
+    func stopTrackside() -> TracksideReturn? {
+        guard spotter != nil || tracksideReturn != nil else { return nil }
+        mapView?.steerCamera = nil
+        spotter = nil
+        spotterTurned = nil
+        tracksideTrain = nil
+        defer { tracksideReturn = nil }
+        return tracksideReturn
     }
 
     func toggleControls() {
@@ -242,11 +300,25 @@ struct Map3DPhotoBar: View {
     /// Whether the scene is up, so there is somewhere to go.
     let isReady: Bool
     let savedSpotCount: Int
+    /// Decision 1340: whether a train is followed that the trackside
+    /// camera can wait for.
+    let canTrackside: Bool
     let go: (PhotoSpot) -> Void
     let openSpots: () -> Void
     let shoot: () -> Void
     let close: () -> Void
+    let trackside: (Trackside) -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// Decision 1340: what the trackside buttons ask of the screen.
+    enum Trackside {
+        /// Stand the camera by the track ahead of the train followed.
+        case start
+        /// Stand it again further on, ahead of the same train.
+        case move
+        /// Put it away and follow the train again.
+        case stop
+    }
 
     var body: some View {
         let language = session.language
@@ -269,6 +341,11 @@ struct Map3DPhotoBar: View {
                     ViewThatFits(in: .horizontal) {
                         spots(language: language, named: true)
                         spots(language: language, named: false)
+                        // Decision 1340: with the trackside buttons, the
+                        // narrowest phones scroll the symbols.
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            spots(language: language, named: false)
+                        }
                     }
                     HStack(spacing: 0) {
                         Button(action: leave) {
@@ -317,6 +394,11 @@ struct Map3DPhotoBar: View {
             state.updateDay(in: session.map3DWorld)
         }
         .onChange(of: state.light) { _, _ in state.updatePreview(in: session.map3DWorld) }
+        // Decision 1340: a follow begun elsewhere takes the camera from
+        // its spot by the track.
+        .onChange(of: session.isFollowingVehicle) { _, following in
+            if following { state.stopTrackside() }
+        }
         .onChange(of: ObjectIdentifier(session)) { _, _ in state.close() }
         .onChange(of: CameraSpotStore.mapKey(for: session.map3DWorld)) { _, _ in state.close() }
         .onDisappear { state.cancelPreview() }
@@ -344,6 +426,65 @@ struct Map3DPhotoBar: View {
             spotButton(.station, language: language, named: named)
             spotButton(.skyline, language: language, named: named)
             bookmarksButton(language: language, named: named)
+            tracksideButtons(language: language, named: named)
+        }
+    }
+
+    /// Decision 1340 (the app's side of decision 1319): the trackside
+    /// camera, offered while a train is followed; while it stands by the
+    /// track, the same button (selected) puts it away and a second one
+    /// stands it again further on, ahead of the train.
+    @ViewBuilder
+    private func tracksideButtons(language: DisplayLanguage, named: Bool) -> some View {
+        let active = state.tracksideTrain != nil
+        if active || canTrackside {
+            Button {
+                trackside(active ? .stop : .start)
+            } label: {
+                Label {
+                    Text(verbatim: language.text("Trackside", "路側追焦"))
+                } icon: {
+                    Image(systemName: "scope")
+                }
+                .labelStyle(Map3DPhotoSpotLabelStyle(named: named))
+                .font(.headline)
+                .lineLimit(1)
+                .foregroundStyle(active ? Theme.primary : Theme.textPrimary)
+                .padding(.horizontal, named ? 14 : 0)
+                .frame(minWidth: 44, minHeight: 44)
+                .glassBackground(in: Capsule(), interactive: true)
+                .overlay { if active { Capsule().strokeBorder(Theme.primary, lineWidth: 2) } }
+            }
+            .disabled(!isReady)
+            .accessibilityLabel(Text(verbatim: language.text("Trackside Camera", "路側追焦相機")))
+            .accessibilityHint(Text(verbatim: active
+                ? language.text("Puts the trackside camera away and follows the train again.", "收起路側相機，回到跟著列車的鏡頭。")
+                : language.text("Sets the camera up by the track ahead of the train and turns it with the train as it passes.",
+                                "把相機架在列車前方的路旁，列車通過時鏡頭一路追著車。")))
+            .accessibilityAddTraits(active ? .isSelected : [])
+            .accessibilityIdentifier("map3D.photoMode.trackside")
+        }
+        if active {
+            Button {
+                trackside(.move)
+            } label: {
+                Label {
+                    Text(verbatim: language.text("Move", "換位"))
+                } icon: {
+                    Image(systemName: "arrow.triangle.2.circlepath")
+                }
+                .labelStyle(Map3DPhotoSpotLabelStyle(named: named))
+                .font(.headline)
+                .lineLimit(1)
+                .padding(.horizontal, named ? 14 : 0)
+                .frame(minWidth: 44, minHeight: 44)
+                .glassBackground(in: Capsule(), interactive: true)
+            }
+            .disabled(!isReady)
+            .accessibilityLabel(Text(verbatim: language.text("Move the Trackside Camera", "路側相機換位")))
+            .accessibilityHint(Text(verbatim: language.text("Sets the camera up again by the track, ahead of where the train is now.",
+                                                            "在列車目前位置的前方，重新找一個路旁位置。")))
+            .accessibilityIdentifier("map3D.photoMode.tracksideMove")
         }
     }
 
@@ -427,7 +568,7 @@ private struct Map3DPhotoSettings: View {
                 .accessibilityLabel(Text(verbatim: language.text("Time of Day", "時段")))
                 .accessibilityValue(Text(verbatim: time))
                 .accessibilityIdentifier("map3D.photoMode.minute")
-                Text(verbatim: time).monospacedDigit()
+                Text(verbatim: time).monospacedDigit().lineLimit(1).fixedSize()
             }
             .padding(.horizontal, 14)
             .frame(minHeight: 44)
@@ -484,7 +625,10 @@ private struct Map3DPhotoSettings: View {
     }
 
     private func menuLabel(_ title: String) -> some View {
+        // Decision 1340: one line at any type size, smaller before cut.
         Text(verbatim: title)
+            .lineLimit(1)
+            .minimumScaleFactor(0.75)
             .padding(.horizontal, 12)
             .frame(minWidth: 44, minHeight: 44)
             .glassBackground(in: Capsule(), interactive: true)

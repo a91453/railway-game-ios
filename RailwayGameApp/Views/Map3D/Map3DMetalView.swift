@@ -356,6 +356,11 @@ final class Map3DMetalView: MTKView {
     var onStats: (@MainActor (Stats) -> Void)?
     /// Decision 358: the camera each frame, once it has moved, and when.
     var onCamera: (@MainActor (Map3DCamera, CFTimeInterval) -> Void)?
+    /// Decision 1340: the photo mode's trackside camera (decision 1319),
+    /// which turns a camera standing by the track toward a train each
+    /// frame, once the trains are placed and before ``onCamera``. Not
+    /// asked while a vehicle is followed; it takes over from a flight.
+    var steerCamera: (@MainActor (Map3DTrains.Frame, Map3DCamera, CFTimeInterval) -> Map3DCamera)?
     /// Forward horizontal heading (scene x, z) of the currently followed
     /// vehicle, including player trains, so `Map3DChunkStreamer` prefetches
     /// the forward corridor even while paused, accelerating, or curving.
@@ -2007,6 +2012,11 @@ final class Map3DMetalView: MTKView {
         // Decision 449: their lamps and windows as the city's lights come on.
         if let pack = models?.pack, frame != nil { Map3DTrainLights.add(to: &frame!, pack: pack, lights: shown.lights) }
         moveCamera(heads: frame?.heads ?? [], at: start)
+        // Decision 1340: the trackside camera, from its spot by the track.
+        if following == nil, let steerCamera, let drawn = frame {
+            flying = nil
+            camera = steerCamera(drawn, camera, start)
+        }
         easeFramingShift(at: start)
         updateIdleFramePacing(at: start)
         onCamera?(camera, start)

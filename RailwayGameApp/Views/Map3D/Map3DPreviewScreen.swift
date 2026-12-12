@@ -289,8 +289,11 @@ struct Map3DPreviewScreen: View {
             .putAway(photoMode.isOpen)
             if photoMode.isOpen, ambient == nil {
                 Map3DPhotoBar(state: photoMode, session: session, isReady: scene != nil,
-                              savedSpotCount: cameraSpots.count, go: goToPhotoSpot,
-                              openSpots: openCameraSpots, shoot: shootPhoto, close: closePhotoMode)
+                              savedSpotCount: cameraSpots.count,
+                              canTrackside: session.followedTrain != nil && session.manualDrivePhase == nil,
+                              go: goToPhotoSpot,
+                              openSpots: openCameraSpots, shoot: shootPhoto, close: closePhotoMode,
+                              trackside: tracksideCamera)
             }
             // Decision 414: the idle mode's veil and caption, and its tap.
             if ambient != nil, let ambientScreen, let endAmbient {
@@ -460,6 +463,8 @@ struct Map3DPreviewScreen: View {
         .onChange(of: showsRealTrains) { _, shown in
             feed.updateRealClock(world: session.map3DWorld, shown: shown, glides: !session.map3DWorld.clock.isPaused && !reduceMotion)
         }
+        // Decision 1340: the trackside camera's spot is in the scene's metres.
+        .onChange(of: scene.map { [$0.originX, $0.originY] }) { _, _ in relockTrackside() }
         // Decision 710: a run that stops is looked at from beside for a
         // while, then the camera goes back by itself.
         .task(id: session.manualDrivePhase) {
@@ -808,6 +813,7 @@ struct Map3DPreviewScreen: View {
                 if let none = spot.none(in: language) { photoMode.say(none, symbol: "exclamationmark.circle.fill") }
                 return
             }
+            photoMode.stopTrackside()
             photoMode.follows(from: next.view)
             session.followTrain(next.train)
         case .station:
@@ -834,6 +840,8 @@ struct Map3DPreviewScreen: View {
     /// A spot the camera flies to follows nothing: a follow still held
     /// would take the camera back.
     private func leavePhotoFollow() {
+        // Decision 1340: nor a trackside camera, which would turn it back.
+        photoMode.stopTrackside()
         photoMode.follows(from: nil)
         if session.isFollowingVehicle { session.stopFollowingTrain() }
     }
@@ -863,9 +871,51 @@ struct Map3DPreviewScreen: View {
     /// Leaves the photo mode: a train it followed is let go, and the
     /// camera tilts as the map's own again.
     private func closePhotoMode() {
+        // Decision 1340: a train the player followed before the trackside
+        // camera stood by the track is followed again as the mode closes.
+        let back = photoMode.stopTrackside()
         if photoMode.close() { session.stopFollowingTrain() }
+        if let back, back.photoView == nil { session.followTrain(back.train) }
         guard !session.isFollowingVehicle, let view = cameraLink.view else { return }
         view.fly(reduceMotion: reduceMotion) { PhotoSpots.cameraLeaving($0) }
+    }
+
+    /// Decision 1340 (the app's side of decision 1319): stands the camera
+    /// by the track ahead of the train followed, again further on, or puts
+    /// it away and follows the train again from where it was followed.
+    private func tracksideCamera(_ action: Map3DPhotoBar.Trackside) {
+        let language = DisplayLanguage.app
+        switch action {
+        case .start, .move:
+            guard let scene, photoMode.mapView != nil,
+                  let train = photoMode.tracksideTrain ?? session.followedTrain?.id else { return }
+            let spotter = TracksideSpotterCamera(train: train, in: session.map3DWorld, scene: scene)
+            guard spotter.spot != nil else {
+                photoMode.say(language.text("No clear spot by the track ahead of this train.", "這班車前方找不到視野清楚的路旁位置。"),
+                              symbol: "exclamationmark.circle.fill")
+                return
+            }
+            let back = Map3DPhotoModeState.TracksideReturn(train: train, photoView: photoMode.followView)
+            photoMode.follows(from: nil)
+            if session.isFollowingVehicle { session.stopFollowingTrain() }
+            guard photoMode.startTrackside(spotter, returning: back) else { return }
+            photoMode.say(language.text("The camera waits by the track for the train.", "相機已架在路旁，等列車通過。"), symbol: "scope")
+        case .stop:
+            guard let back = photoMode.stopTrackside() else { return }
+            photoMode.follows(from: back.photoView)
+            session.followTrain(back.train)
+            // A train no longer out leaves the camera where it stands.
+            if session.followedTrain == nil { photoMode.follows(from: nil) }
+        }
+    }
+
+    /// Decision 1319: a scene built about another origin moves the spot
+    /// found in the old one, so it is found again (or put away).
+    private func relockTrackside() {
+        guard let train = photoMode.tracksideTrain else { return }
+        guard let scene else { return tracksideCamera(.stop) }
+        let spotter = TracksideSpotterCamera(train: train, in: session.map3DWorld, scene: scene)
+        if !photoMode.startTrackside(spotter, returning: .init(train: train, photoView: nil)) { tracksideCamera(.stop) }
     }
 
     /// `image` with `credit` in small type in its lower right corner, on a

@@ -175,6 +175,7 @@ Put up	建てる
 Puts the 3D buttons away so the flat map runs smoothly on older devices.	3Dボタンをしまい、古い端末でも2D地図をなめらかにします。
 Puts the controls away and lets the camera move between your trains, stations and lines, and the real trains running on the map. Tap the screen to come back.	操作ボタンを隠し、あなたの列車・駅・路線や地図上を走る実在の列車の間をカメラが巡ります。画面をタップすると戻ります。
 Puts the platform on the nearest track, named {0}.	最寄りの線路にホームを置き、駅名を{0}にします。
+Puts the trackside camera away and follows the train again.	沿線カメラをしまい、また列車を追いかけます。
 Qingming	清明節
 Quarter	4分音符
 Queued behind {0} for a platform at {1}	{1}のホーム待ちで{0}の後ろに待機
@@ -529,6 +530,8 @@ Set by {0}	価格を決める駅：{0}
 Set for {0}	{0}に設定
 Set when a line runs, how often and where it stops.	路線の運行時間、運転間隔、停車駅を設定します。
 Sets outbound and inbound melodies for this line; station overrides take priority.	この路線の往路と復路の発車メロディを設定します。駅の個別設定が優先されます。
+Sets the camera up again by the track, ahead of where the train is now.	いまの列車の位置より前方の線路脇に、カメラを据え直します。
+Sets the camera up by the track ahead of the train and turns it with the train as it passes.	列車の前方の線路脇にカメラを据え、通過する列車をカメラが追いかけます。
 Sets the fastest its trains are planned to run.	この路線の列車の計画上の最高速度を設定します。
 Settings	設定
 Settled at the end of each hour. Staff, energy and the rest of the day's costs are paid at midnight.	毎時の終わりに精算されます。人件費、エネルギーなど1日の費用は深夜0時に支払われます。
@@ -541,6 +544,10 @@ Share Photo	写真を共有
 Share Postcard	ポストカードを共有
 Share code copied	共有コードをコピーしました
 Shenao Line	深澳線
+Shift Report	乗務総評
+Shift stop {0}	乗務{0}駅目
+Shift: 1 stop · {0} points	この乗務：1駅 · {0}点
+Shift: {0} stops · {1} points	この乗務：{0}駅 · {1}点
 Shop	商店
 Shoppers ride your trains to it at dawn and home before ten; its stall rents are its income. Closed on Mondays.	買い物客が夜明けにあなたの列車で訪れ、10時前に帰ります。屋台の賃料が収入です。月曜定休。
 Shopping	商業
@@ -731,6 +738,7 @@ Start crossover	始点側渡り線
 Start from	元にするメロディ
 Started slowly ({0}) at {1}	{1}に起動が遅延（{0}）
 Starting cash	初期資金
+Starts a new shift from this train's next departure.	この列車の次の発車から新しい乗務を始めます。
 Starts once the map downloading now has finished.	いまダウンロード中の地図が終わると始まります。
 Starts with {0}. 	開始資金{0}。
 Statement	財務諸表
@@ -825,6 +833,8 @@ Stopped: the game was switched to free play	中止：フリープレイに切り
 Stopping assist	停車アシスト
 Stopping assist helped	停車アシスト使用
 Stopping position	停止位置
+Stopping: best {0}, worst {1}	停止：最良 {0}、最悪 {1}
+Stopping: {0}	停止：{0}
 Stops	停車駅
 Stops dead on the mark	停止位置ぴったりに止まります
 Stops here:	停車：
