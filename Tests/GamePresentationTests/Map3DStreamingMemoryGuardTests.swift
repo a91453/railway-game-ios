@@ -173,4 +173,54 @@ final class Map3DStreamingMemoryGuardTests: XCTestCase {
         let unknown = GameWorld.newGame(anchor: try XCTUnwrap(GeoAnchor(latitudeDegrees: 0, longitudeDegrees: 0)), land: [])
         XCTAssertEqual(BaseMapTiles.cityPacks(for: unknown, from: packs).map(\.root), packs.map(\.root))
     }
+
+    func testSharedHighSpeedTrackCachesAndInvalidatesOnChange() throws {
+        var world = try makeWorld(width: 16_384, height: 6_144, balance: 1_000_000)
+        let a = try world.buildTrackNode(at: WorldCoordinate(x: 1_024, y: 3_072))
+        let b = try world.buildTrackNode(at: WorldCoordinate(x: 15_360, y: 3_072))
+        let edge = try world.buildTrackEdge(from: a, to: b)
+        let west = try world.buildStation(named: "West", at: PlanPoint(x: 2_560, y: 3_584)).id
+        let east = try world.buildStation(named: "East", at: PlanPoint(x: 12_800, y: 3_584)).id
+        try world.addTrackPlatform(west, on: edge, from: 1_024, to: 5_120)
+        try world.addTrackPlatform(east, on: edge, from: 9_216, to: 13_312)
+        let line = try world.createLine(named: "Express", stops: [west, east]).id
+
+        let shared = Map3DSharedBuild()
+        XCTAssertTrue(shared.highSpeedTrack(in: world).isEmpty)
+
+        try world.setLinePerformance(line, to: .highSpeed)
+        let expected = Map3DScene.Builder.highSpeedTrack(in: world)
+        XCTAssertEqual(expected, [edge])
+        XCTAssertEqual(shared.highSpeedTrack(in: world), expected)
+        XCTAssertEqual(shared.highSpeedTrack(in: world), expected)
+
+        try world.setLinePerformance(line, to: .standard)
+        XCTAssertTrue(shared.highSpeedTrack(in: world).isEmpty)
+    }
+
+    func testTakeChunksKeepingMatchesFilteredChunksAndDropsApron() throws {
+        let world = GameWorld.newGame()
+        let metre = Double(WorldCoordinate.unitsPerMetre)
+        let region = WorldRegion(minX: 0, minY: 0, maxX: 1_024 * metre, maxY: 1_024 * metre)
+        var builder = Map3DScene.Builder(originX: 0, originY: 0, region: region, world: world)
+        let a = Map3DScene.ChunkKey(column: 0, row: 0)
+        let b = Map3DScene.ChunkKey(column: 1, row: 0)
+        builder.meshes[a, default: Map3DMesh()].addBox(from: Map3DPoint(10, 0, 10), to: Map3DPoint(20, 5, 20), colour: 0xFF88_8888)
+        builder.meshes[b, default: Map3DMesh()].addBox(from: Map3DPoint(600, 0, 10), to: Map3DPoint(610, 5, 20), colour: 0xFF66_6666)
+        builder.nearMeshes[a, default: Map3DMesh()].addBox(from: Map3DPoint(12, 5, 12), to: Map3DPoint(18, 9, 18), colour: 0xFFAA_AAAA)
+
+        let all = builder.chunks()
+        XCTAssertEqual(all.count, 2)
+        let expected = try XCTUnwrap(all.first { $0.column == a.column && $0.row == a.row })
+
+        var consumed = builder
+        let kept = consumed.takeChunks(keeping: [a])
+        XCTAssertEqual(kept.count, 1)
+        XCTAssertEqual(kept[0].column, expected.column)
+        XCTAssertEqual(kept[0].row, expected.row)
+        XCTAssertEqual(kept[0].mesh.vertices, expected.mesh.vertices)
+        XCTAssertEqual(kept[0].mesh.indices, expected.mesh.indices)
+        XCTAssertTrue(consumed.meshes.isEmpty)
+        XCTAssertTrue(consumed.nearMeshes.isEmpty)
+    }
 }
