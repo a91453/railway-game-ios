@@ -514,13 +514,34 @@ final class DepotReturnReportTests: XCTestCase {
         var lateSoFar: Int64 = 0
         var lateBy: [String: Int] = [:]
         var sentRuns: Set<String> = []
+        // Decision 1322 (HEALTH-168): `DEPOT_RETURN_ATTRIBUTION=1` adds the
+        // counted day's ledger line by line (``RunAttribution``): the runs
+        // not sent and the late trips each with its run's index, its train
+        // and where it lost the time, against the line's accounts; `=all`
+        // also the empty runs with what the dispatcher saw, what kept each
+        // late trip, and the sets' day. A minute a tick only.
+        // `DEPOT_RETURN_ATTRIBUTION_RUNS=<real line>=小倉@11:45,13;…` tells
+        // the dispatcher's view of those runs (by first station and time,
+        // or by index) minute by minute, as it changes.
+        // The observer only reads: the checksum is the same with it.
+        var attribution = environment["DEPOT_RETURN_ATTRIBUTION"] != nil ? RunAttribution(counted: counted, world: world) : nil
+        let watchedRuns = RunAttribution.watched(environment["DEPOT_RETURN_ATTRIBUTION_RUNS"], day: counted, in: world)
+        var lastView: [Int: String] = [:]
         while world.clock.now.seconds < end {
             if let at = saveAt, world.clock.now.seconds >= at, let path = environment["DEPOT_RETURN_SAVE"] {
                 try JSONEncoder().encode(SavedGame(world: world)).write(to: URL(fileURLWithPath: path))
                 FileHandle.standardError.write(Data("DEPOT_RETURN \(label) saved \(clock(world.clock.now.seconds)) to \(path)\n".utf8))
                 saveAt = nil
             }
+            let before = attribution == nil ? nil : world
             try world.advance(ticks: 1)
+            if let before { attribution?.observe(world, before: before) }
+            for (place, watched) in watchedRuns.enumerated() {
+                guard let line = world.line(id: watched.line), let view = RunAttribution.readiness(of: watched.run, on: line, day: counted, in: world),
+                      lastView[place] != view else { continue }
+                lastView[place] = view
+                FileHandle.standardError.write(Data("ATTRIBUTION watch \(line.name) run \(watched.run) at \(RunAttribution.clock(world.clock.now.seconds)): \(view)\n".utf8))
+            }
             let stuck = world.deadlockedTrains()
             if !stuck.isEmpty { deadlockedSamples += 1 }
             // `DEPOT_RETURN_EPISODES=1`: each deadlock as it begins and ends.
@@ -722,6 +743,11 @@ final class DepotReturnReportTests: XCTestCase {
         }
         for (key, count) in lateBy.sorted(by: { $0.key < $1.key }) {
             FileHandle.standardError.write(Data("DEPOT_RETURN \(label) late by hour \(key): \(count)\n".utf8))
+        }
+        if let attribution {
+            var text = attribution.ledger(of: world) { RunsNotSent.on(counted, of: $0, at: world.clock.now) }
+            if environment["DEPOT_RETURN_ATTRIBUTION"] == "all" { text += attribution.detail(of: world) }
+            FileHandle.standardError.write(Data(text.utf8))
         }
         let most = standing.sorted { $0.key.rawValue < $1.key.rawValue }
             .map { "\(world.station(id: $0.key)?.name ?? "?") \($0.value)" }.joined(separator: ", ")

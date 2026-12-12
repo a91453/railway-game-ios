@@ -43,9 +43,21 @@ extension TimetableCheckupBudgets {
     /// - TCL realistic: 11 → 4 late, peak gap +6 → +2 min.
     /// - TCL+AEL+DRL realistic: 15 → 5 late, 3 → 1 late out of a depot,
     ///   peak gap +10 → +4 min; TCL+AEL and DRL+TCL+AEL the same (5 / 1 / +4).
+    /// Decision 1322 (HEALTH-168-FUKUOKA-DIAG-FIX, 2026-12-12): the way to
+    /// a line's platform keeps left when it takes as many crossovers as
+    /// the shortest, not only fewer. The Lok Ma Chau branch's trains ran
+    /// back to Sheung Shui on the track they came in by (7.2 km of its
+    /// 7.4, the other track unused); now on the other track. Day 1:
+    /// - EAL_LMC simple: 36 → 21 late (worst 11.3 → 11.9 min), peak gap
+    ///   +6 → +8 min (Lok Ma Chau 08:40, 19.4 min against 12.1; it was
+    ///   Sheung Shui 08:38, 17.4): the trains now cross in Lok Ma Chau's
+    ///   throat, where the next one waits for them.
+    /// - EAL_LMC realistic: 1 → 3 late (worst 5.4 → 5.9 min), peak gap +1
+    ///   min as before.
+    /// Every other world of Hong Kong measured the same as `main`.
     static let hongKongFull: [String: TimetableCheckup.Budget] = [
-        "hk EAL_LMC simple": .init(notSent: 0, late: 36, lateOutOfDepot: 0, peakGapMinutes: 6),
-        "hk EAL_LMC realistic": .init(notSent: 0, late: 1, lateOutOfDepot: 0, peakGapMinutes: 1),
+        "hk EAL_LMC simple": .init(notSent: 0, late: 21, lateOutOfDepot: 0, peakGapMinutes: 8),
+        "hk EAL_LMC realistic": .init(notSent: 0, late: 3, lateOutOfDepot: 0, peakGapMinutes: 1),
         "hk SIL simple": .init(notSent: 0, late: 68, lateOutOfDepot: 1, peakGapMinutes: 4),
         "hk SIL realistic": .init(notSent: 0, late: 11, lateOutOfDepot: 1, peakGapMinutes: 4),
         "hk TCL simple": .init(notSent: 1, late: 67, lateOutOfDepot: 8, peakGapMinutes: 19),

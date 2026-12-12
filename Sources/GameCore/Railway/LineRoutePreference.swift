@@ -312,11 +312,17 @@ extension GameWorld {
             // platform is the line's, the way to it is not, and the shortest
             // one can cross over to the other track of a double line and
             // back, against its traffic, a few metres shorter.
+            // Decision 1322: or as many. A train that must cross once
+            // either way (it leaves a platform on the other track) crosses
+            // where keeping left has it, at its own end, not at the far end
+            // after the whole stretch against the traffic: the Sanyo
+            // Shinkansen's trains out of Hakata ran the 56 km to Kokura on
+            // the track toward Hakata, 7.5 m shorter.
             let shortest = path(from: start, toStation: platform.station, length: length, eligible: fitting, memo: &memo)
             guard keepLeft, let shortest,
                   let kept = path(from: start, toStation: platform.station, length: length, eligible: fitting, keepingLeft: true, memo: &memo),
                   kept.traversals != shortest.traversals,
-                  crossovers(on: kept) < crossovers(on: shortest) else { return shortest }
+                  crossovers(on: kept) <= crossovers(on: shortest) else { return shortest }
             return kept
         }
         // A train returning from a passing place may rejoin later in the
