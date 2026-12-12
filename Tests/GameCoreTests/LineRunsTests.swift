@@ -278,6 +278,44 @@ final class LineRunsTests: XCTestCase {
         XCTAssertEqual(world.stationsStoppedAt(by: blue), [gamma])
     }
 
+    /// Decision 1350: runs taken off put back while a train runs: each
+    /// before the first run leaving later, the runs there keeping that
+    /// they have gone today; before 04:00 one put back runs today, from
+    /// then on the next day. A line with no runs, no runs given, a run the
+    /// line cannot have or an unknown line is refused, changing nothing.
+    func testRestoringRunsWhileATrainRuns() throws {
+        var world = try world()
+        try world.advance(ticks: 6)
+        try world.removeLineRuns(main, at: [1])
+        XCTAssertEqual(world.line(id: main)?.runDays, [0], "the run out has gone today")
+        let before = world
+        XCTAssertThrowsError(try world.restoreLineRuns(main, adding: [])) { XCTAssertEqual($0 as? GameError, .invalidLineRuns) }
+        XCTAssertThrowsError(try world.restoreLineRuns(main, adding: [LineRun(from: 0, to: 5, times: back.times)])) {
+            XCTAssertEqual($0 as? GameError, .invalidLineRuns)
+        }
+        XCTAssertThrowsError(try world.restoreLineRuns(LineID(rawValue: 9), adding: [back])) {
+            XCTAssertEqual($0 as? GameError, .unknownLine(LineID(rawValue: 9)))
+        }
+        XCTAssertEqual(world, before)
+
+        try world.restoreLineRuns(main, adding: [back])
+        XCTAssertEqual(world.line(id: main)?.runs, [out, back])
+        XCTAssertEqual(world.line(id: main)?.runDays, [0, nil], "00:06: the run back runs today")
+        // Blue ends the run out at Gamma and takes the run back.
+        try world.advance(ticks: 40)
+        XCTAssertEqual(world.line(id: main)?.runDays, [0, 0])
+
+        // After 04:00 a run put back first runs the next day, and goes in
+        // before the run leaving later.
+        var late = try moving(try self.world(runs: [back]), to: 5 * 3_600)
+        try late.restoreLineRuns(main, adding: [out])
+        XCTAssertEqual(late.line(id: main)?.runs, [out, back])
+        XCTAssertEqual(late.line(id: main)?.runDays, [0, nil])
+
+        var none = try self.world(runs: [])
+        XCTAssertThrowsError(try none.restoreLineRuns(main, adding: [out])) { XCTAssertEqual($0 as? GameError, .invalidLineRuns) }
+    }
+
     /// `world` with its clock moved to `seconds`, through a save.
     private func moving(_ world: GameWorld, to seconds: Int64) throws -> GameWorld {
         var json = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(world)) as? [String: Any])
