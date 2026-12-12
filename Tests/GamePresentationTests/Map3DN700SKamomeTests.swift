@@ -3,7 +3,7 @@ import XCTest
 
 /// Decision 998 (continued): the Nishi-Kyushu Shinkansen's N700S Kamome,
 /// the owner's old Kamome cars cut by the local studio into faces of the
-/// palette's colours.
+/// palette's colours; decision 1327: their second round, near and far.
 final class Map3DN700SKamomeTests: XCTestCase {
     private typealias Kamome = Map3DN700SKamome
     private let white = Map3DTrainShapeRefresh.highSpeedBodyColor
@@ -21,7 +21,17 @@ final class Map3DN700SKamomeTests: XCTestCase {
     /// 27.35 m, 3.36 m wide and 3.60 m to the roof; the pantograph car's
     /// cover over its roof at its back.
     func testTheThreeUnitsDecodeAtTheRealSize() throws {
-        XCTAssertEqual(Kamome.Unit.allCases.map { Kamome.model($0)?.triangleCount }, [3688, 3687, 3807])
+        // Decision 1327: the studio's whole meshes, none of their triangles
+        // lost on the way in (its report's counts), the far cars under half.
+        XCTAssertEqual(Kamome.Unit.allCases.map { Kamome.model($0)?.triangleCount }, [3240, 3196, 3768])
+        XCTAssertEqual(Kamome.Unit.allCases.map { Kamome.model($0, far: true)?.triangleCount }, [1618, 1596, 1882])
+        for unit in Kamome.Unit.allCases {
+            let far = try XCTUnwrap(Kamome.model(unit, far: true), unit.rawValue)
+            let near = try XCTUnwrap(Kamome.model(unit), unit.rawValue)
+            XCTAssertEqual(far.minimum, near.minimum, unit.rawValue)
+            XCTAssertEqual(far.maximum, near.maximum, unit.rawValue)
+            XCTAssertTrue(Kamome.registration.triangles.contains(far.triangleCount), unit.rawValue)
+        }
         for unit in Kamome.Unit.allCases {
             let model = try XCTUnwrap(Kamome.model(unit), unit.rawValue)
             XCTAssertEqual(model.length, unit.pitch, accuracy: 0.01, unit.rawValue)
@@ -58,7 +68,7 @@ final class Map3DN700SKamomeTests: XCTestCase {
     func testTheBodyIsWhiteOverARedSkirtWithTheThinRedLine() throws {
         XCTAssertEqual(Kamome.meshPalette, [
             white, Map3DPalette.trainRed, Map3DPalette.steel, Map3DTrainStyle.glass,
-            Map3DPalette.dark, Map3DTrainStyle.headlamp, Map3DPalette.lantern, white,
+            Map3DPalette.dark, Map3DTrainStyle.headlamp, Map3DPalette.lantern, white, Map3DTrainStyle.glass,
         ])
         for unit in Kamome.Unit.allCases {
             let model = try XCTUnwrap(Kamome.model(unit))
@@ -129,8 +139,10 @@ final class Map3DN700SKamomeTests: XCTestCase {
         for lens in [Map3DTrainStyle.headlamp, Map3DPalette.lantern] {
             let lamps = cab.vertices.filter { $0.color == lens }
             XCTAssertGreaterThan(lamps.map(\.x).min() ?? 0, Kamome.Unit.cab.pitch * 0.3, "the lamps on the nose")
+            // Decision 1327: eight white faces and nine red a side.
             for sign in [Float(1), -1] {
-                XCTAssertEqual(lamps.filter { $0.y * sign > 0.5 }.count, 3 * 9, "\(lens) on the \(sign) shoulder")
+                XCTAssertEqual(lamps.filter { $0.y * sign > 0.5 }.count, 3 * (lens == Map3DTrainStyle.headlamp ? 8 : 9),
+                               "\(lens) on the \(sign) shoulder")
             }
         }
         XCTAssertFalse(cab.vertices.filter { $0.color == Map3DTrainStyle.glass && $0.x > 5.5 && abs($0.y) < 0.3 }.isEmpty, "the windscreen")
@@ -151,12 +163,13 @@ final class Map3DN700SKamomeTests: XCTestCase {
         XCTAssertEqual(Kamome.Unit.allCases.map { Kamome.doors($0).count }, [6, 4, 4])
         XCTAssertEqual(Kamome.doors(.cab).map(\.crew), [true, true, false, false, false, false])
         for unit in Kamome.Unit.allCases {
-            let model = try XCTUnwrap(Kamome.model(unit))
-            let doors = Kamome.doors(unit)
+          for far in [false, true] {
+            let model = try XCTUnwrap(Kamome.model(unit, far: far))
+            let doors = Kamome.doors(unit, far: far)
             XCTAssertEqual(doors.map(\.side), Array(repeating: [Float(1), -1], count: doors.count / 2).flatMap { $0 }, unit.rawValue)
             let runs = doors.map { $0.triangles(side: $0.side) }.sorted { $0.lowerBound < $1.lowerBound }
-            // The refreshed bogies (2 × 260 = 520 triangles) follow the door nodes.
-            XCTAssertEqual(runs.last?.upperBound, model.triangleCount - 520, unit.rawValue)
+            // Decision 1327: the door nodes are each model's last triangles.
+            XCTAssertEqual(runs.last?.upperBound, model.triangleCount, unit.rawValue)
             for (run, next) in zip(runs, runs.dropFirst()) { XCTAssertEqual(run.upperBound, next.lowerBound, unit.rawValue) }
             let owned = Set(runs.flatMap { Array($0) })
             func corners(_ triangle: Int) -> [Map3DPoint] {
@@ -165,7 +178,7 @@ final class Map3DN700SKamomeTests: XCTestCase {
             for door in doors {
                 let name = "\(unit.rawValue): the door at x \(door.x), side \(door.side)"
                 let own = door.triangles(side: door.side)
-                XCTAssertGreaterThan(own.count, 40, name)
+                XCTAssertGreaterThan(own.count, far ? 25 : 40, name)
                 var glass = 0, frame = 0, panel = 0
                 for triangle in own {
                     XCTAssertTrue(corners(triangle).allSatisfy { door.contains($0) }, name)
@@ -177,13 +190,14 @@ final class Map3DN700SKamomeTests: XCTestCase {
                     }
                 }
                 XCTAssertGreaterThan(glass, 0, name)
-                XCTAssertGreaterThan(frame, 5, name)
-                XCTAssertGreaterThan(panel, 5, name)
+                XCTAssertGreaterThan(frame, far ? 0 : 5, name)
+                XCTAssertGreaterThan(panel, far ? 0 : 5, name)
                 guard !door.crew else { continue }
                 for triangle in 0..<model.triangleCount where !owned.contains(triangle) {
                     XCTAssertFalse(corners(triangle).allSatisfy { door.contains($0) }, "\(name): the wall's triangle \(triangle) on it")
                 }
             }
+          }
         }
     }
 
@@ -230,8 +244,49 @@ final class Map3DN700SKamomeTests: XCTestCase {
         XCTAssertEqual(entry.category, .japan)
         XCTAssertEqual(entry.defaultCars, 6)
         XCTAssertEqual(entry.gauge, 1.435)
-        XCTAssertNil(try XCTUnwrap(Map3DTrainSet.byKey[Kamome.key]).far)
+        // Decision 1327: and its far set.
+        XCTAssertEqual(try XCTUnwrap(Map3DTrainSet.byKey[Kamome.key]).far, Kamome.key + "Far")
+        XCTAssertNotNil(Map3DTrainSet.byKey[Kamome.key + "Far"])
         XCTAssertTrue(TrainPack.sets.contains(Map3DN700S.key))
         XCTAssertNotNil(Map3DTrainSet.byKey[Map3DN700S.key])
+    }
+
+    /// Decision 1327: at night the saloon's windows and its passenger
+    /// doors' windows are lit, every one of them (as the studio's night
+    /// view draws them: 188 near and 156 far on the cab car, 349 and 270 on
+    /// the middle car, 351 and 270 on the pantograph car); the cab's own
+    /// glass, its windscreen, its side windows and the crew doors' windows,
+    /// all of it beyond 5.0 m of the long-nosed cab car's middle, stays
+    /// dark at the front car and at the back car turned round. By day the
+    /// cab's glass is glass.
+    func testTheCabAndItsCrewDoorsAreDarkAtNight() throws {
+        XCTAssertEqual(Kamome.cabReach, 8.675, accuracy: 0.0001)
+        XCTAssertEqual(Map3DTrainLights.cabReach(for: "set-n700sKamomeFar-head"), Kamome.cabReach)
+        XCTAssertEqual(Map3DTrainLights.cabReach(for: "set-n700s-head"), Map3DTrainLights.cabReach, "the Tokaido N700S keeps its own")
+        let lit: [Bool: [String: Int]] = [
+            false: ["head": 188, "tail": 188, "panto": 351, "pantoBack": 351, "car": 349, "carBack": 349],
+            true: ["head": 156, "tail": 156, "panto": 270, "pantoBack": 270, "car": 270, "carBack": 270],
+        ]
+        let cabGlass: [Bool: Int] = [false: 130, true: 89]
+        for far in [false, true] {
+            let models = Map3DTrainSet.n700sKamome(far: far).models()
+            XCTAssertEqual(Set(models.map { String($0.name.split(separator: "-").last!) }), Set(lit[far]!.keys))
+            for m in models {
+                let role = String(m.name.split(separator: "-").last!)
+                let panes = try XCTUnwrap(Map3DTrainLights.windowModel(of: m), m.name).vertices
+                XCTAssertEqual(panes.count / 3, lit[far]![role], "\(m.name): its lit windows")
+                guard role == "head" || role == "tail" else { continue }
+                let way: Float = role == "head" ? 1 : -1
+                var cab = 0
+                for start in stride(from: 0, to: m.vertices.count, by: 3) where m.vertices[start].layer == Map3DVertex.trainGlass {
+                    let x = (m.vertices[start].x + m.vertices[start + 1].x + m.vertices[start + 2].x) / 3
+                    if x * way > Kamome.cabGlassFrom { cab += 1 }
+                }
+                // The cab's glass facing down is not glass (the pack's rule).
+                XCTAssertGreaterThan(cab, cabGlass[far]! / 2, "\(m.name): the cab's glass is glass by day")
+                XCTAssertLessThanOrEqual(cab, cabGlass[far]!, m.name)
+                XCTAssertTrue(panes.allSatisfy { $0.x * way < Kamome.cabGlassFrom }, "\(m.name): the cab and its crew doors dark")
+            }
+        }
     }
 }

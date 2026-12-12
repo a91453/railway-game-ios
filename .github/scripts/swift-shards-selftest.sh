@@ -210,7 +210,7 @@ says() {
     failures=$((failures + 1))
   fi
 }
-JOB_STARTED=$(($(date +%s) - 1550)) says 'warning title=Shard campaigns-2 near its 30-minute limit::campaigns-2 took 25m[0-9]+s of its 30 minutes' \
+JOB_STARTED=$(($(date +%s) - 1550)) says 'warning title=Shard campaigns-2 near its 35-minute limit::campaigns-2 took 25m[0-9]+s of its 35 minutes' \
   "a shard past SHARD_WARN_SECONDS of its job warns" "$script" run campaigns-2
 JOB_STARTED="$(date +%s)" says '!near its .*-minute limit' "a short job does not warn" "$script" run campaigns-2
 says '!near its .*-minute limit' "without JOB_STARTED (locally) no job warning" "$script" run campaigns-2
@@ -220,7 +220,7 @@ FAKE_SECONDS=40 says 'warning title=SingleTrackCapacityPropertyTests weight out 
   "a class past twice its weight warns" "$script" run campaigns-2
 FAKE_SECONDS=40 says '!ServicePropertyTests (has no weight|weight out of date)' \
   "a class within its weight does not warn" "$script" run campaigns-12
-JOB_STARTED=$(($(date +%s) - 1648)) FAKE_SLEEP=4 says 'warning title=Shard rest about to reach its 30-minute limit::rest has run 27m30s; slowest classes so far: ' \
+JOB_STARTED=$(($(date +%s) - 1648)) FAKE_SLEEP=4 says 'warning title=Shard rest about to reach its 35-minute limit::rest has run 27m30s; slowest classes so far: ' \
   "the watchdog warns before the limit, with the slowest classes so far" "$script" run rest
 JOB_STARTED=$(($(date +%s) - 1000)) says '!about to reach' "the watchdog is stopped when the tests end first" "$script" run rest
 # ROVANIEMI-HANG: a test that runs past SWIFT_TEST_LIMIT_SECONDS is stopped
@@ -235,7 +235,7 @@ else
   failures=$((failures + 1))
 fi
 FAKE_SECONDS=3 SWIFT_TEST_LIMIT_SECONDS=2 SWIFT_TEST_GUARD_POLL=1 says '!ran over' "a test that ends is not stopped" "$script" run rest
-JOB_STARTED=$(($(date +%s) - 1648)) SWIFT_TEST_WORKERS=2 FAKE_MODE=held-last FAKE_SLEEP=4 says 'about to reach its 30-minute limit::.*still running: [A-Za-z]+\.test' \
+JOB_STARTED=$(($(date +%s) - 1648)) SWIFT_TEST_WORKERS=2 FAKE_MODE=held-last FAKE_SLEEP=4 says 'about to reach its 35-minute limit::.*still running: [A-Za-z]+\.test' \
   "in a parallel run the watchdog names the tests still running" "$script" run campaigns-2
 # The messages name the limit from SHARD_LIMIT_MINUTES (decision 544, CIWARN),
 # and ci.yml's test job sets it to its own timeout-minutes: a limit changed in

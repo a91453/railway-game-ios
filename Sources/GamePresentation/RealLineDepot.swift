@@ -745,6 +745,21 @@ struct RealLineDepotSite: Sendable {
         sidings: 4, beyond: nil, compact: false, stablesFor: "新大阪", sidingCars: 16
     )
 
+    /// Decision 1303: JR West's Suita General Rolling Stock Depot
+    /// Hineno Branch (吹田総合車両所日根野支所, OSM `landuse=railway` way
+    /// 360576809, stabling tracks `1..24` ways 157351412..157351441;
+    /// ODbL 1.0), south-east of the JR Hanwa Line (`jrwest:R`) between
+    /// Hineno and Nagataki (~740 m south-west of Hineno and ~660 m north-east
+    /// of Nagataki, well past the Kansai Airport Line bridge turn-off).
+    /// Its 18 compact sidings fan away south-east onto the dry yard ground
+    /// and stable the 18 intermediate overnight 223/225 series sets.
+    static let hineno = RealLineDepotSite(
+        line: "jrwest:R", english: "Hineno Depot", chinese: "日根野支所",
+        junction: (34.385450, 135.325350),
+        yard: ((34.383700, 135.324900), (34.380800, 135.322050)),
+        sidings: 18, beyond: nil, compact: true
+    )
+
     /// The real depots line `line` is bought with (decision 535: the
     /// Wenhu Line has one past each end; its continuation, the Ankeng LRT
     /// one past Shuangcheng; decision 556, the Taoyuan Airport MRT two
@@ -758,7 +773,7 @@ struct RealLineDepotSite: Sendable {
         [
             sanxia, danhai, muzha, neihu, ankeng, luzhu, qingpu, klrt,
             wongChukHang, siuHoWan, hashimoto, tomiai, sendai, hakataGeneral, kumamotoBefore1082, tomiaiBefore1082, oe, kamiKumamoto, urakami, hotarujaya,
-            kagoshimaKotsukyoku, taniyama, kikugaoka, morinomiya, torikai, shinOsakaSidings,
+            kagoshimaKotsukyoku, taniyama, kikugaoka, morinomiya, torikai, shinOsakaSidings, hineno,
             thsrNangang, thsrWuri, thsrZuoying,
             yilanBadu, yilanDepot, yilanSuaoxin,
         ].filter { $0.line == line }
@@ -771,7 +786,7 @@ struct RealLineDepotSite: Sendable {
     /// yards (`torikai` and `shinOsakaSidings`) also run parallel north-west
     /// of their main lines and fan away from the main line (keeping clear of
     /// the main line and of 1,067 mm Miyahara Depot to the south).
-    var fansAwayFromLine: Bool { line == "tymc:A" || line == "tokaidoshinkansen:TK" || line == "sanyoshinkansen:SYK" }
+    var fansAwayFromLine: Bool { line == "tymc:A" || line == "tokaidoshinkansen:TK" || line == "sanyoshinkansen:SYK" || line == "jrwest:R" }
 
     /// Decision 829: whether its wye may leave the line's first track,
     /// where its yard lies on that side of the line; the depots of before

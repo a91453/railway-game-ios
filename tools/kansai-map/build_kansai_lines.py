@@ -66,10 +66,9 @@ import kansai_contracts as kc  # noqa: E402
 import kansai_geometry as kg  # noqa: E402
 
 STAGED = kc.STAGED
-# As `build_fukuoka_rail`'s: how far N02's station may lie from the
-# track, and how much farther than the nearest node a station's node may
-# be, in metres.
-SNAP, CHOICE = fk.SNAP, fk.CHOICE
+# As `build_fukuoka_rail`'s, widened slightly to 250 m so Haruka at Kyoto Track 30
+# (211 m west of N02's Tokaido centroid) snaps cleanly, and `CHOICE` stays 25 m.
+SNAP, CHOICE = 250.0, fk.CHOICE
 # How far OpenStreetMap's track may pass from a portal, in metres:
 # decision 1245 measured each on a track's own way.
 PORTAL_REACH = 30.0
@@ -260,7 +259,7 @@ def trace(graph, stops):
 
 
 def kind_of(tags):
-    if tags.get("tunnel") not in (None, "no"):
+    if tags.get("tunnel") not in (None, "no", "building_passage"):
         return "tunnel"
     if tags.get("bridge") not in (None, "no"):
         return "bridge"

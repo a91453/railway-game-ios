@@ -277,22 +277,27 @@ final class SharedStationLayoutTests: XCTestCase {
     /// one station each, every line of theirs on sale stopping there.
     func testKansaisInterchangesStackNoPlatforms() throws {
         let interchanges = [
-            ("新大阪", ["osakametro:M", "sanyoshinkansen:SYK", "tokaidoshinkansen:TK", "jrwest:A"]),
-            ("京都", ["tokaidoshinkansen:TK", "jrwest:A"]),
+            ("新大阪", ["osakametro:M", "sanyoshinkansen:SYK", "tokaidoshinkansen:TK", "jrwest:A", "jrwest:HRK"]),
+            ("京都", ["tokaidoshinkansen:TK", "jrwest:A", "jrwest:HRK"]),
             // Decision 1300: JR Osaka Loop Line meets JR Kyoto/Kobe at Osaka
             // (both elevated on viaduct, one height) and Osaka Metro Midosuji
             // at Tennoji (Midosuji underground, Loop Line on the ground, 113 m
             // apart, never stacked).
-            ("大阪", ["jrwest:A", "jrwest:O"]),
-            ("天王寺", ["osakametro:M", "jrwest:O"]),
+            ("大阪", ["jrwest:A", "jrwest:O", "jrwest:HRK"]),
+            ("天王寺", ["osakametro:M", "jrwest:O", "jrwest:R", "jrwest:HRK"]),
+            ("日根野", ["jrwest:R", "jrwest:S", "jrwest:HRK"]),
+            ("關西機場", ["jrwest:S", "jrwest:HRK"]),
         ]
-        // Decision 1301: the Sanyo and Tokaido Shinkansen are sold together as
-        // one bundle (SYK laid before TK so TK joins SYK's double-throat
-        // Shin-Osaka platforms), so the reverse order reverses the remaining
-        // lines around the bundle rather than buying TK before SYK.
-        let forward = KansaiRailwaysTests.onSale
-        let reverse = ["sanyoshinkansen:SYK", "tokaidoshinkansen:TK", "osakametro:M", "jrwest:O", "jrwest:A", "hankyu:HK"]
-        let shinOsakaStorey = ["jrwest:A": 0, "osakametro:M": 1, "sanyoshinkansen:SYK": 2, "tokaidoshinkansen:TK": 2]
+        // Decision 1301 / 1303: the Sanyo + Tokaido Shinkansen bundle and
+        // Hanwa + Kansai Airport + Haruka bundle are sold in bundle order,
+        // so both forward and reverse orders keep each bundle in sale order.
+        let forward = ["hankyu:HK", "jrwest:A", "jrwest:O", "jrwest:R", "jrwest:S", "jrwest:HRK", "osakametro:M", "sanyoshinkansen:SYK", "tokaidoshinkansen:TK"]
+        let reverse = ["sanyoshinkansen:SYK", "tokaidoshinkansen:TK", "jrwest:R", "jrwest:S", "jrwest:HRK", "osakametro:M", "jrwest:O", "jrwest:A", "hankyu:HK"]
+        XCTAssertEqual(Set(forward), Set(KansaiRailwaysTests.onSale))
+        XCTAssertEqual(Set(reverse), Set(KansaiRailwaysTests.onSale))
+        let shinOsakaStorey = ["jrwest:A": 0, "jrwest:HRK": 0, "osakametro:M": 1, "sanyoshinkansen:SYK": 2, "tokaidoshinkansen:TK": 2]
+        let kyotoStorey = ["jrwest:A": 0, "jrwest:HRK": 0, "tokaidoshinkansen:TK": 1]
+        let tennojiStorey = ["osakametro:M": -1, "jrwest:O": 0, "jrwest:HRK": 0, "jrwest:R": 1]
         for order in [forward, reverse] {
             let session = try KansaiRailwaysTests.kansai()
             let laidBy = try Self.buy(order, on: session)
@@ -300,15 +305,25 @@ final class SharedStationLayoutTests: XCTestCase {
             let laid = Self.platforms(of: world, laidBy: laidBy)
             for found in Set(Self.stacked(laid, in: world)) {
                 let pair = order.filter { found.contains($0) }
+                let allowedShinOsaka = found.hasPrefix("新大阪: ") && pair.count == 2 && shinOsakaStorey[pair[0]] != shinOsakaStorey[pair[1]]
+                let allowedKyoto = found.hasPrefix("京都: ") && pair.count == 2 && kyotoStorey[pair[0]] != kyotoStorey[pair[1]]
+                let allowedTennoji = found.hasPrefix("天王寺: ") && pair.count == 2 && tennojiStorey[pair[0]] != tennojiStorey[pair[1]]
                 XCTAssertTrue(
-                    found.hasPrefix("新大阪: ") && pair.count == 2 && shinOsakaStorey[pair[0]] != shinOsakaStorey[pair[1]],
+                    allowedShinOsaka || allowedKyoto || allowedTennoji,
                     "\(order): unexpected stacked platforms \(found)"
                 )
             }
             let storeys = Set(order.compactMap { RealTrackLevel.declared(line: $0, station: "新大阪").map { "\($0.level) \($0.tier)" } })
-            let multiLevel = (storeys.count > 1 ? ["新大阪"] : [])
-                + (order.contains("jrwest:A") && order.contains("tokaidoshinkansen:TK") ? ["京都"] : [])
-                + (order.firstIndex(of: "osakametro:M").flatMap { m in order.firstIndex(of: "jrwest:O").map { m < $0 } } == true ? ["天王寺"] : [])
+            let hasTennojiMultiLevel =
+                (order.contains("jrwest:R") && ["osakametro:M", "jrwest:O", "jrwest:HRK"].contains(where: order.contains))
+                || (order.firstIndex(of: "osakametro:M").flatMap { m in order.firstIndex(of: "jrwest:O").map { m < $0 } } == true)
+            var multiLevel: [String] = []
+            if storeys.count > 1 { multiLevel.append("新大阪") }
+            if order.contains("jrwest:A") && order.contains("tokaidoshinkansen:TK") { multiLevel.append("京都") }
+            if order.contains("jrwest:HRK") && (order.contains("jrwest:A") || order.contains("jrwest:O")) { multiLevel.append("大阪") }
+            if hasTennojiMultiLevel { multiLevel.append("天王寺") }
+            if order.contains("jrwest:R") && order.contains("jrwest:HRK") { multiLevel.append("日根野") }
+            if order.contains("osakametro:M") && order.contains("jrwest:R") { multiLevel.append("長居") }
             XCTAssertEqual(Self.uneven(laid, in: world), multiLevel.sorted(), "\(order)")
             for (name, ids) in interchanges where ids.contains(where: order.contains) {
                 let stations = world.stations.filter { $0.name == name }

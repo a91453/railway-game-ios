@@ -42,12 +42,17 @@ public enum Map3DTrainLights {
     /// cars too, their cab glass 3.8 m deep (``Map3DKyushu787/cabReach``).
     /// Decision 1324: the 883 series' cab cars one wider still, their
     /// crew doors' windows reaching back past ``cabReach``
-    /// (``Map3DKyushu883/cabReach``).
+    /// (``Map3DKyushu883/cabReach``). Decision 1327: the 885 series' cab
+    /// cars (``Map3DKyushu885/cabReach``) and the N700S Kamome's long-nosed
+    /// ones (``Map3DN700SKamome/cabReach``), their cab glass its own
+    /// material reaching back past ``cabReach``.
     private static let customCabReach: [(prefix: String, reach: Float)] = [
         ("set-" + Map3DKyushuKiha185.key, 1.5),
         ("set-emu3000", Map3DEMU3000.cabReach),
         ("set-" + Map3DKyushu787.key, Map3DKyushu787.cabReach),
         ("set-" + Map3DKyushu883.key, Map3DKyushu883.cabReach),
+        ("set-" + Map3DKyushu885.key, Map3DKyushu885.cabReach),
+        ("set-" + Map3DN700SKamome.key, Map3DN700SKamome.cabReach),
     ]
 
     static func cabReach(for modelName: String) -> Float {

@@ -38,9 +38,7 @@ struct SettingsView: View {
     /// and blank maps stay in 2D).
     @AppStorage(Map3DPlayableSettings.startIn3DKey) private var startIn3D = Map3DPlayableSettings.defaultStartIn3D
     @AppStorage(Map3DQuality.key) private var map3DQuality: Map3DQuality = .forThisDevice
-    /// Whether the game's website is open (decision 163), in Safari's view
-    /// in the app.
-    @State private var showsWebsite = false
+    @State private var linkedPage: LinkedPage?
     /// Decision 1195: opens the Melody Workshop Sound Hub when in an active game.
     @State private var showsSoundHub = false
     /// Decision 175: the secretary room's settings, on the device.
@@ -183,11 +181,9 @@ struct SettingsView: View {
             } message: {
                 Text(verbatim: languageNote ?? "")
             }
-            .sheet(isPresented: $showsWebsite) {
-                if let home = GameWebsite.home, let url = URL(string: home) {
-                    SafariView(url: url)
-                        .ignoresSafeArea()
-                }
+            .sheet(item: $linkedPage) { page in
+                SafariView(url: page.url)
+                    .ignoresSafeArea()
             }
             .sheet(isPresented: $showsSoundHub) {
                 if let session {
@@ -1352,24 +1348,32 @@ struct SettingsView: View {
                 .accessibilityIdentifier("settings.frameTimeBench")
             }
             ProblemReportRows(game: game, session: session, lessons: lessons)
-            if GameWebsite.home != nil {
-                Button {
-                    showsWebsite = true
-                } label: {
-                    Label {
-                        Text(verbatim: language.text("Website", "官網"))
-                    } icon: {
-                        Image(systemName: "globe")
-                    }
-                }
+            websiteButton(GameWebsite.home, language.text("Website", "官網"), icon: "globe")
                 .accessibilityIdentifier("settings.website")
-            }
+            websiteButton(GameWebsite.privacyPolicy, language.text("Privacy Policy", "隱私權政策"), icon: "hand.raised")
+                .accessibilityIdentifier("settings.privacy")
+            websiteButton(GameWebsite.support, language.text("Support", "支援與聯絡"), icon: "questionmark.circle")
+                .accessibilityIdentifier("settings.support")
         } header: {
             Text(verbatim: language.text("About", "關於"))
         } footer: {
             Text(verbatim: ProblemReportRows.footer(in: language) + (GameBrand.current.websiteName.map { site in
-                language.text(" Website opens \(site) in the game.", "「官網」在遊戲裡打開 \(site)。")
+                language.text(
+                    " Website, Privacy Policy and Support open \(site) in the game.",
+                    "「官網」、「隱私權政策」和「支援與聯絡」都會在遊戲裡開啟 \(site)。"
+                )
             } ?? ""))
+        }
+    }
+
+    @ViewBuilder
+    private func websiteButton(_ address: String?, _ title: String, icon: String) -> some View {
+        if let address, let url = URL(string: address) {
+            Button {
+                linkedPage = LinkedPage(url: url)
+            } label: {
+                Label(title, systemImage: icon)
+            }
         }
     }
 }

@@ -1,55 +1,103 @@
 {
   "comment" : "Decision 782: the models of the registered train n700sKamome (Map3DN700SKamome): FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
-  "lampCount" : 6,
-  "lamps" : "20f5b9f752d5a1b3",
+  "lampCount" : 12,
+  "lamps" : "a6b95c2943ed070d",
   "models" : {
     "light-set-n700sKamome-car" : {
-      "hash" : "b99dd199d85dc89d",
-      "triangles" : 362
+      "hash" : "e989b56ddeff9b10",
+      "triangles" : 349
     },
     "light-set-n700sKamome-carBack" : {
-      "hash" : "297025851f13da9d",
-      "triangles" : 362
+      "hash" : "a412449003384e10",
+      "triangles" : 349
     },
     "light-set-n700sKamome-head" : {
-      "hash" : "437fd1e4a1a12ba4",
-      "triangles" : 226
+      "hash" : "1b5ce0a0df5faef1",
+      "triangles" : 188
     },
     "light-set-n700sKamome-panto" : {
-      "hash" : "a98777ca151234d3",
-      "triangles" : 367
+      "hash" : "545538bc138c66a4",
+      "triangles" : 351
     },
     "light-set-n700sKamome-pantoBack" : {
-      "hash" : "ee6b8b068aa4c1d3",
-      "triangles" : 367
+      "hash" : "f681c154c626b6a4",
+      "triangles" : 351
     },
     "light-set-n700sKamome-tail" : {
-      "hash" : "344c35503dffb6a4",
-      "triangles" : 226
+      "hash" : "3021726b8458abf1",
+      "triangles" : 188
+    },
+    "light-set-n700sKamomeFar-car" : {
+      "hash" : "1b286182e639d48c",
+      "triangles" : 270
+    },
+    "light-set-n700sKamomeFar-carBack" : {
+      "hash" : "aa27439f8f274f8c",
+      "triangles" : 270
+    },
+    "light-set-n700sKamomeFar-head" : {
+      "hash" : "949f7730db9dd0df",
+      "triangles" : 156
+    },
+    "light-set-n700sKamomeFar-panto" : {
+      "hash" : "239db6642f28423a",
+      "triangles" : 270
+    },
+    "light-set-n700sKamomeFar-pantoBack" : {
+      "hash" : "227c424e8cc9453a",
+      "triangles" : 270
+    },
+    "light-set-n700sKamomeFar-tail" : {
+      "hash" : "cd5ec520deaaf0df",
+      "triangles" : 156
     },
     "set-n700sKamome-car" : {
-      "hash" : "45f8bf27144a554",
-      "triangles" : 3687
+      "hash" : "85afc09334286d",
+      "triangles" : 3196
     },
     "set-n700sKamome-carBack" : {
-      "hash" : "616aa7a2554e9ed0",
-      "triangles" : 3687
+      "hash" : "fcef3bacf263b8b7",
+      "triangles" : 3196
     },
     "set-n700sKamome-head" : {
-      "hash" : "9b6987ac39816493",
-      "triangles" : 3688
+      "hash" : "4838190333718f49",
+      "triangles" : 3240
     },
     "set-n700sKamome-panto" : {
-      "hash" : "693fe734d72f1bb",
-      "triangles" : 3807
+      "hash" : "700e72c11edb62cf",
+      "triangles" : 3768
     },
     "set-n700sKamome-pantoBack" : {
-      "hash" : "e0603dfdc4c7ccec",
-      "triangles" : 3807
+      "hash" : "5f5ddc825a77d00b",
+      "triangles" : 3768
     },
     "set-n700sKamome-tail" : {
-      "hash" : "14a40b9ba88ea59f",
-      "triangles" : 3688
+      "hash" : "e22819bb98ae8091",
+      "triangles" : 3240
+    },
+    "set-n700sKamomeFar-car" : {
+      "hash" : "ef50834b7e13231c",
+      "triangles" : 1596
+    },
+    "set-n700sKamomeFar-carBack" : {
+      "hash" : "c72e04ad7f85179b",
+      "triangles" : 1596
+    },
+    "set-n700sKamomeFar-head" : {
+      "hash" : "be9d0eeb1e45ebca",
+      "triangles" : 1618
+    },
+    "set-n700sKamomeFar-panto" : {
+      "hash" : "5d9b7b09c645ef38",
+      "triangles" : 1882
+    },
+    "set-n700sKamomeFar-pantoBack" : {
+      "hash" : "33e68808dd57c256",
+      "triangles" : 1882
+    },
+    "set-n700sKamomeFar-tail" : {
+      "hash" : "14776d9d66f5e450",
+      "triangles" : 1618
     }
   }
 }

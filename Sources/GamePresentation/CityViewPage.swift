@@ -34,6 +34,8 @@ public enum CityViewArea: String, CaseIterable, Identifiable, Sendable {
 /// nil in a build with no website (``GameBrand/website``).
 public enum GameWebsite {
     public static var home: String? { GameBrand.current.home }
+    public static var privacyPolicy: String? { GameBrand.current.privacyPolicy }
+    public static var support: String? { GameBrand.current.support }
 }
 
 /// Where the city view's page is (decision 163).

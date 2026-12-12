@@ -64,6 +64,14 @@ public struct GameBrand: Codable, Hashable, Sendable {
         website.map { "https://\($0)/" }
     }
 
+    public var privacyPolicy: String? {
+        website.map { "https://\($0)/privacy" }
+    }
+
+    public var support: String? {
+        website.map { "https://\($0)/support" }
+    }
+
     /// The website as the settings name it: its host without `www.`.
     public var websiteName: String? {
         website.map { $0.hasPrefix("www.") ? String($0.dropFirst(4)) : $0 }
