@@ -335,6 +335,7 @@
 		DC1D8613BD4F6FAE01A3C674 /* real_buses_Taoyuan.json in Resources */ = {isa = PBXBuildFile; fileRef = 634517A56F5D9E494D1A27A0 /* real_buses_Taoyuan.json */; };
 		DC2A3AA7BCF834D80DF2FF58 /* horn-steam.wav in Resources */ = {isa = PBXBuildFile; fileRef = 10C0D6A5386F14390430D99A /* horn-steam.wav */; };
 		DCEF24658856E7AB390BE500 /* melody-piano-78.wav in Resources */ = {isa = PBXBuildFile; fileRef = F75F0FF7CADA5DCA1C348068 /* melody-piano-78.wav */; };
+		DD670ED0F9D06EACE2CBA688 /* tra-taitung-schedule.json in Resources */ = {isa = PBXBuildFile; fileRef = 6CB95E702FC79F2019F1E0D7 /* tra-taitung-schedule.json */; };
 		DDE073E597E0A494A18D4B85 /* AppleMapBackground.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A47FE76CCB95D1AB460CE99 /* AppleMapBackground.swift */; };
 		DE1D79A89798D2F51511868E /* env-night-crickets.m4a in Resources */ = {isa = PBXBuildFile; fileRef = F29A19DB4E3C55C6FAEA3DB6 /* env-night-crickets.m4a */; };
 		DE4556F23627CF834FB636CD /* MapQuickLayerStrip.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEC1E505164102E63F407C64 /* MapQuickLayerStrip.swift */; };
@@ -575,6 +576,7 @@
 		69236EA935C27C1BCE988215 /* taiwan_no_build.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = taiwan_no_build.json; sourceTree = "<group>"; };
 		6A22BE1BF7A8EAABCEEAE25D /* StationPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StationPanel.swift; sourceTree = "<group>"; };
 		6B5BA7FA721C9F96C83683A7 /* taiwan_population.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = taiwan_population.json; sourceTree = "<group>"; };
+		6CB95E702FC79F2019F1E0D7 /* tra-taitung-schedule.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "tra-taitung-schedule.json"; sourceTree = "<group>"; };
 		6F0A16C9226467AD2F29C92B /* TrainLoadBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainLoadBar.swift; sourceTree = "<group>"; };
 		6F61CF6608AD046A6A225B1A /* melody-felt-93.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "melody-felt-93.wav"; sourceTree = "<group>"; };
 		6F6313A9EEA6AC57BF1E78F8 /* AlongComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlongComponents.swift; sourceTree = "<group>"; };
@@ -936,6 +938,7 @@
 				95B22F52AC2B7370C697A499 /* tra_track_sections.json */,
 				0773D2CA2D17751C00AE9769 /* tra-north-link-schedule.json */,
 				1ACC17DC0E166BCC6795AF34 /* tra-schedule.json */,
+				6CB95E702FC79F2019F1E0D7 /* tra-taitung-schedule.json */,
 				6630BFF287E651429AA31CC3 /* tra-yilan-schedule.json */,
 				FAA79D875396E732FE48A605 /* tra.json */,
 				D8A3D706AFEA85A7941D8933 /* track_lines.geojson */,
@@ -1646,6 +1649,7 @@
 				BD4D73964A95133885864DC2 /* tmrt_times.json in Resources */,
 				4A6DEFA10E2EDF646305545B /* tra-north-link-schedule.json in Resources */,
 				FC241AD56D15C8B70E94CAD5 /* tra-schedule.json in Resources */,
+				DD670ED0F9D06EACE2CBA688 /* tra-taitung-schedule.json in Resources */,
 				6469EAB1A8C4CFA2DD9C80F2 /* tra-yilan-schedule.json in Resources */,
 				0CAEF26EBDE94052FA874ABE /* tra.json in Resources */,
 				E8D91661A60476AD32234249 /* tra_branch_runs.json in Resources */,
