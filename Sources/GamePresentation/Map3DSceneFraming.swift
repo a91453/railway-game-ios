@@ -145,30 +145,54 @@ extension Map3DScene {
                               noBuild: RealNoBuildLand? = nil, water: WaterGrid? = nil,
                               trackCover: Map3DTrackCover? = nil, detail: Map3DPoint? = nil, detailAhead: Map3DPoint? = nil,
                               facades: Bool = true, vintageEdges: Set<TrackEdgeID> = [], farBuildingsOnly: Bool = false) -> [Chunk] {
-        guard let box = streaming.region(of: keys) else { return [] }
+        Self.chunks(keys, of: streaming, world: world, snapshot: snapshot, skyline: skyline, baseMap: baseMap, cityTiles: cityTiles,
+                    footprints: footprints, heights: heights, landCover: landCover, lineBands: lineBands, railways: railways, temples: temples,
+                    noBuild: noBuild, water: water, trackCover: trackCover, detail: detail, detailAhead: detailAhead, facades: facades,
+                    vintageEdges: vintageEdges, farBuildingsOnly: farBuildingsOnly, fieldEdges: nil).chunks
+    }
+
+    /// Decision 1356: the chunks as above, and with `fieldEdges` their
+    /// field edges (``Map3DFieldEdges``), kept only in `keys`' chunks, and
+    /// what that pass did (`nil` without one).
+    static func chunks(_ keys: some Collection<Map3DStreaming.Key>, of streaming: Map3DStreaming, world: GameWorld,
+                       snapshot: RailwaySnapshot? = nil, skyline: CitySkyline? = nil, baseMap: BaseMapTiles? = nil,
+                       cityTiles: [CityTileArea] = [], footprints: FootprintTiles? = nil, heights: HeightGrid? = nil,
+                       landCover: LandCoverGrid? = nil, lineBands: Map3DLineBands? = nil, railways: RealRailways? = nil, temples: RealTemples? = nil,
+                       noBuild: RealNoBuildLand? = nil, water: WaterGrid? = nil,
+                       trackCover: Map3DTrackCover? = nil, detail: Map3DPoint? = nil, detailAhead: Map3DPoint? = nil,
+                       facades: Bool = true, vintageEdges: Set<TrackEdgeID> = [], farBuildingsOnly: Bool = false,
+                       fieldEdges: Map3DFieldEdges.Request?) -> (chunks: [Chunk], fieldEdges: FieldEdgeDeduplicator.Result?) {
+        guard let box = streaming.region(of: keys) else { return ([], nil) }
         let apron = Map3DStreaming.apron * Double(WorldCoordinate.unitsPerMetre), map = streaming.map
         let region = WorldRegion(minX: max(map.minX, box.minX - apron), minY: max(map.minY, box.minY - apron),
                                  maxX: min(map.maxX, box.maxX + apron), maxY: min(map.maxY, box.maxY + apron))
-        guard region.minX < region.maxX, region.minY < region.maxY else { return [] }
+        guard region.minX < region.maxX, region.minY < region.maxY else { return ([], nil) }
         let wanted = Set(keys)
         let keeping = Set(wanted.map { ChunkKey(column: $0.column, row: $0.row) })
+        // Decision 1356: the field edges only of the chunks kept.
+        let fieldEdges = fieldEdges.map { request in
+            var request = request
+            request.chunks = request.chunks.map { $0.intersection(wanted) } ?? wanted
+            return request
+        }
         // Decision 359: the whole network's track cover (`trackCover`, the
         // scene's, or worked out again), which lays the tunnels.
         let scene = Map3DScene(world: world, snapshot: snapshot, skyline: skyline, frame: (region, streaming.originX, streaming.originY),
                                baseMap: baseMap, cityTiles: cityTiles, footprints: footprints, heights: heights, landCover: landCover,
                                lineBands: lineBands, railways: railways, temples: temples, noBuild: noBuild, water: water, trackCover: trackCover,
                                detail: detail, detailAhead: detailAhead, facades: facades, studies: map, vintageEdges: vintageEdges,
-                               farBuildingsOnly: farBuildingsOnly, keepingChunks: keeping)
+                               farBuildingsOnly: farBuildingsOnly, keepingChunks: keeping, fieldEdges: fieldEdges)
         // Decision 1325: each streamed chunk carries the platform guides
         // whose middle stands in it (as the incremental rebuild assigns
         // them), so the doors open at stations beyond the scene's region.
         let guides = Dictionary(grouping: scene.platformGuides.values.joined()) { streaming.key(of: $0.middle) }
-        return scene.chunks.compactMap { chunk in
+        let chunks: [Chunk] = scene.chunks.compactMap { chunk in
             let key = Map3DStreaming.Key(column: chunk.column, row: chunk.row)
             guard wanted.contains(key) else { return nil }
             var chunk = chunk
             chunk.platformGuides = guides[key] ?? []
             return chunk
         }
+        return (chunks, scene.fieldEdges)
     }
 }

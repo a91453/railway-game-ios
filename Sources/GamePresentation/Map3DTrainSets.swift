@@ -290,8 +290,9 @@ public struct Map3DTrainSet: Sendable {
             // DL-38 and its coaches, near and from 500 m out.
             alishan(),
             alishan(far: true),
-            // Decision 331: the light metro as the green low-floor tram.
-            lowFloorTram("greenTram"),
+            // Decision 331: the light metro as the green low-floor tram;
+            // decision 1347: the studio's sections.
+            lowFloorTram(),
             // Decision 331, later: a two-car commuter as the green
             // two-car EMU, its two cab units as they are.
             greenCommuter("greenCommuter"),
@@ -355,6 +356,9 @@ public struct Map3DTrainSet: Sendable {
             // models before it move; near and from 500 m out.
             redCommuter(),
             redCommuter(far: true),
+            // Decision 1347: the green tram's light cars from 500 m out;
+            // last, so no set's models before them move.
+            lowFloorTram(far: true),
             // Decision 782: then the registered trains' sets
             // (``Map3DTrainRegistry``), each in its own files; a new train
             // joins there, not here.
@@ -1277,19 +1281,18 @@ public struct Map3DTrainSet: Sendable {
     /// the light metro's 19 m cars (decision 331): each car two of its
     /// sections coupled as the whole tram couples them, the head car's
     /// front and the last car's back its cabs, their lamps lit. A car alone
-    /// is the two cab sections.
-    static func lowFloorTram(_ key: String) -> Map3DTrainSet {
-        Map3DTrainSet(key: key) {
+    /// is the two cab sections. Decision 1347: the studio's sections
+    /// (``Map3DGreenTram/cars``), their own lamp lenses lit (the head
+    /// section's white at the front, the tail section's red at the back);
+    /// `far`, their light versions from 500 m out.
+    static func lowFloorTram(far: Bool = false) -> Map3DTrainSet {
+        let key = far ? "greenTramFar" : "greenTram"
+        return Map3DTrainSet(key: key, far: far ? nil : "greenTramFar") {
             func car(_ front: Map3DGreenTram.Section, _ back: Map3DGreenTram.Section) -> Map3DModelPack.Model {
-                var builder = StationKitBuilder()
-                let half = (Map3DGreenTram.sectionLength + Map3DGreenTram.gap) / 2
-                builder.add(Map3DGreenTram.model(front), at: Map3DPoint(half, 0, 0))
-                builder.add(Map3DGreenTram.model(back), at: Map3DPoint(-half, 0, 0))
-                // Over the section's white lamp blocks, a hand's breadth
-                // in front of its cab face.
-                if front == .head { builder.tramLamps(atX: half + 5.43, colour: Map3DTrainStyle.headlamp) }
-                if back == .tail { builder.tramLamps(atX: -half - 5.43, colour: Map3DPalette.lantern) }
-                return .flat(named: key, from: builder.mesh)
+                var model = Map3DGreenTram.coupled(front, back, far: far, named: key)
+                if front == .head { model = litLenses(model, front: true) }
+                if back == .tail { model = litLenses(model, front: false) }
+                return model
             }
             return Cars(head: car(.head, .middle), middle: car(.middle, .middle), tail: car(.middle, .tail),
                         single: car(.head, .tail))
@@ -1501,11 +1504,6 @@ public struct Map3DTrainSet: Sendable {
 }
 
 extension StationKitBuilder {
-    /// The tram's two lamps lit at `x`.
-    fileprivate mutating func tramLamps(atX x: Float, colour: UInt32) {
-        cabLamps(atX: x, colour: colour, height: 0.88, across: 0.77, width: 0.24, tall: 0.13)
-    }
-
     fileprivate mutating func cabLamps(_ lamps: Map3DTrainSet.Lamps, atX x: Float, colour: UInt32) {
         cabLamps(atX: x, colour: colour, height: lamps.height, across: lamps.across, width: lamps.width, tall: lamps.tall)
     }

@@ -207,19 +207,45 @@ jobs:
           fi
           plutil -lint "$manifest"
 
-      # Evidence for the privacy and export-compliance answers in
-      # docs/XCODE_CLOUD_ONBOARDING.md, not a gate: which libraries the app
-      # links, and whether its binary references any API that Apple lists as
-      # needing a reason in a privacy manifest.
+      # Check the archive itself, including Objective-C selectors that
+      # aren't undefined symbols. A failed inspection must also fail CI.
       - name: Linked libraries and required-reason API references
         run: |
-          binary="$ARCHIVE_PATH/Products/Applications/RailwayGame.app/RailwayGame"
+          app="$ARCHIVE_PATH/Products/Applications/RailwayGame.app"
           echo "Linked libraries:"
-          otool -L "$binary"
-          matches="$(nm -u "$binary" | grep -E '_(stat|fstat|fstatat|lstat|getattrlist|getattrlistat|getattrlistbulk|fgetattrlist|statfs|fstatfs|statvfs|fstatvfs|mach_absolute_time)$|UserDefaults|systemUptime|activeInputModes|volumeAvailableCapacity|volumeTotalCapacity|systemFreeSize|systemSize|creationDate|modificationDate' || true)"
-          if [[ -n "$matches" ]]; then
-            echo "::warning::The binary references APIs that may need a privacy manifest (PrivacyInfo.xcprivacy):"
-            echo "$matches"
-          else
-            echo "No required-reason API references found in the app binary."
-          fi
+          otool -L "$app/RailwayGame"
+          python3 -I - "$app" <<'PY'
+          import plistlib
+          import re
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          app = Path(sys.argv[1])
+          manifest = plistlib.loads((app / "PrivacyInfo.xcprivacy").read_bytes())
+          declared = {row["NSPrivacyAccessedAPIType"] for row in manifest["NSPrivacyAccessedAPITypes"]
+                      if row["NSPrivacyAccessedAPITypeReasons"]}
+          binary = app / "RailwayGame"
+          symbols = subprocess.check_output(["nm", "-u", binary])
+          selectors = subprocess.check_output(["strings", "-a", binary])
+          evidence = (symbols + b"\n" + selectors).decode("utf-8", errors="replace")
+          patterns = {
+              "UserDefaults": r"UserDefaults|AppStorage",
+              "SystemBootTime": r"systemUptime|mach_absolute_time|CACurrentMediaTime",
+              "FileTimestamp": (r"[cC]reationDate|[mM]odificationDate|fileModificationDate|contentModificationDate|"
+                                r"attributeModificationDate|_(?:stat|fstat|fstatat|lstat|f?getattrlist(?:at|bulk)?)(?:\$INODE64)?$"),
+              "DiskSpace": (r"[vV]olumeAvailableCapacity|[vV]olumeTotalCapacity|[sS]ystemFreeSize|"
+                            r"[sS]ystemSize|_f?statv?fs(?:\$INODE64)?$"),
+              "ActiveKeyboards": r"activeInputModes",
+          }
+          missing = []
+          for category, pattern in patterns.items():
+              hits = sorted(set(re.findall(pattern, evidence, re.MULTILINE)))
+              if hits:
+                  key = "NSPrivacyAccessedAPICategory" + category
+                  print(f"{key}: {', '.join(hits)}")
+                  if key not in declared:
+                      missing.append(key)
+          if missing:
+              sys.exit("::error::PrivacyInfo.xcprivacy lacks a declaration with reasons for " + ", ".join(missing))
+          PY

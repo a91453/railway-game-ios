@@ -262,3 +262,149 @@ private struct WeatherDaysCard: View {
         .accessibilityIdentifier("station.operations.forecast")
     }
 }
+
+/// Decision 1344: the dwell-time estimate at the station's busiest door
+/// (decision 1314), folded until opened. It starts from the riders waiting
+/// now and follows them until the player sets the counts; a wider platform
+/// and getting off on one side and on at the other are tried beside today's.
+/// Read only: nothing at the station changes.
+struct StationDwellLabSection: View {
+    let session: GameSession
+    let station: StationID
+
+    @State private var expanded = false
+    /// The counts the player set; `nil` follows the riders waiting now.
+    @State private var counts: StationDwellLab.Counts?
+    /// A wider platform is tried from the start, so a comparison shows.
+    @State private var widthCM: Int64 = StationDwellLab.suggestedWidthCM
+    @State private var dualSide = false
+
+    private enum Field {
+        case alighting, boarding, standing
+    }
+
+    var body: some View {
+        let language = session.language
+        Section {
+            DisclosureGroup(isExpanded: $expanded) {
+                if expanded {
+                    content(language)
+                }
+            } label: {
+                Label {
+                    Text(verbatim: StationDwellLab.title(in: language))
+                } icon: {
+                    Image(systemName: "stopwatch")
+                }
+            }
+            .accessibilityIdentifier("station.dwellLab")
+        }
+    }
+
+    @ViewBuilder
+    private func content(_ language: DisplayLanguage) -> some View {
+        let seeded = StationDwellLab.seed(world: session.world, station: station)
+        let lab = StationDwellLab(counts: counts ?? seeded, proposedWidthCM: widthCM, dualSide: dualSide)
+        Text(verbatim: language.text("Busiest door of one train", "一列車最繁忙的車門"))
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(Theme.textSecondary)
+        countStepper(language.text("Getting off", "下車"), field: .alighting, seeded: seeded, value: lab.counts.alighting)
+        countStepper(language.text("Getting on", "上車"), field: .boarding, seeded: seeded, value: lab.counts.boarding)
+        countStepper(language.text("Standing by the door, riding on", "門邊站立續乘"), field: .standing, seeded: seeded,
+                     value: lab.counts.standing)
+        if counts != nil {
+            Button {
+                counts = nil
+            } label: {
+                Label {
+                    Text(verbatim: language.text("Use the riders waiting now", "改用目前候車人數"))
+                } icon: {
+                    Image(systemName: "arrow.counterclockwise")
+                }
+                .font(.footnote)
+            }
+            .accessibilityIdentifier("station.dwellLab.reset")
+        }
+        VStack(alignment: .leading, spacing: 4) {
+            Text(verbatim: language.text("Platform width", "月台寬度"))
+                .font(.subheadline)
+            Picker(selection: $widthCM) {
+                ForEach(StationDwellLab.widths, id: \.self) { width in
+                    Text(verbatim: StationDwellLab.widthText(width, in: language)).tag(width)
+                }
+            } label: {
+                Text(verbatim: language.text("Platform width", "月台寬度"))
+            }
+            .pickerStyle(.menu)
+            .labelsHidden()
+            .accessibilityIdentifier("station.dwellLab.width")
+        }
+        Toggle(isOn: $dualSide) {
+            Text(verbatim: language.text("Off one side, on the other", "一側下車、一側上車"))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityIdentifier("station.dwellLab.dualSide")
+        ForEach(lab.rows(in: language)) { row in
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(verbatim: row.title)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 8)
+                Text(verbatim: row.secondsText(in: language))
+                    .monospacedDigit()
+                    .fixedSize()
+            }
+            .font(.subheadline.weight(row.isPlan ? .semibold : .regular))
+            .foregroundStyle(Theme.textPrimary)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("station.dwellLab.\(row.id)")
+        }
+        if let saving = lab.savingText(in: language) {
+            let saves = (lab.comparison?.deltaSeconds ?? 0) < 0
+            Label {
+                Text(verbatim: saving)
+                    .fixedSize(horizontal: false, vertical: true)
+            } icon: {
+                Image(systemName: saves ? "checkmark.circle.fill" : "minus.circle")
+                    .foregroundStyle(saves ? Theme.success : Theme.textSecondary)
+            }
+            .font(.subheadline)
+            .accessibilityIdentifier("station.dwellLab.saving")
+        }
+        if let bottleneck = lab.bottleneckText(in: language) {
+            Text(verbatim: bottleneck)
+                .font(.footnote)
+                .foregroundStyle(Theme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        Text(verbatim: StationDwellLab.note(in: language))
+            .font(.caption)
+            .foregroundStyle(Theme.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func countStepper(_ title: String, field: Field, seeded: StationDwellLab.Counts, value: Int64) -> some View {
+        Stepper(value: Binding(
+            get: { value },
+            set: { newValue in
+                var changed = counts ?? seeded
+                switch field {
+                case .alighting: changed.alighting = newValue
+                case .boarding: changed.boarding = newValue
+                case .standing: changed.standing = newValue
+                }
+                counts = changed
+            }
+        ), in: StationDwellLab.countRange) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(verbatim: title)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 4)
+                Text(verbatim: "\(value)")
+                    .monospacedDigit()
+                    .fixedSize()
+            }
+            .font(.subheadline)
+        }
+        .accessibilityValue(Text(verbatim: "\(value)"))
+    }
+}
