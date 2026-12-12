@@ -445,6 +445,26 @@ final class Map3DTrainSetTests: XCTestCase {
         XCTAssertEqual(Map3DTrainSet.reach(of: "puyuma"), Map3DTrainSet.tramReach)
     }
 
+    /// Decision 1335: the general four-car commuter is selected by
+    /// count for an empty type code, and directly in the showcase.
+    func testRedCommuterSwitchesAt500MetresWithOrWithoutATypeCode() throws {
+        XCTAssertTrue(Map3DTrainSet.nearOnly.contains(Map3DRedCommuter.key))
+        for code in ["", Map3DRedCommuter.key] {
+            for (car, role) in ["head", "car", "car", "tail"].enumerated() {
+                let near = try XCTUnwrap(pack.modelIndex(forType: code, carIndex: car, count: 4))
+                let far = try XCTUnwrap(pack.index(of: "set-redCommuterFar-\(role)"))
+                XCTAssertEqual(pack.model(near, forType: code, count: 4, at: 499), near)
+                XCTAssertEqual(pack.model(near, forType: code, count: 4, at: 500), far)
+                XCTAssertNotNil(pack.lights[far]?.windows)
+                XCTAssertNil(pack.model(near, forType: code, count: 4, at: Map3DTrains.modelReach))
+            }
+        }
+        for count in 1...3 {
+            let near = try XCTUnwrap(pack.modelIndex(forType: "", carIndex: 0, count: count))
+            XCTAssertEqual(pack.model(near, forType: "", count: count, at: 500), near)
+        }
+    }
+
     /// Decision 331, later: the green two-car EMU's cars are #961's two
     /// units as they are, the trailing unit's cab at its back, so no car
     /// is turned; drawn as far as the other trains.
