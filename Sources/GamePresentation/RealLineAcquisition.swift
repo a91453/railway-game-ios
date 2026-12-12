@@ -897,7 +897,12 @@ public struct RealBranchLine: Hashable, Sendable {
     /// through it (some 77 m past the stop, where a run-on crossed them
     /// at their height).
     func endsAtItsPlatforms(_ name: String) -> Bool {
-        system == "kitakyushumonorail" && network == "KM" && name == "小倉"
+        if system == "kitakyushumonorail" && network == "KM" && name == "小倉" { return true }
+        // Decision 1349: Keihan's Yodoyabashi, a terminus under the street
+        // whose run-on reached the Midosuji Line's tunnel at its own
+        // depth, and its Nakanoshima Line's Temmabashi, where a run-on
+        // ran into the main line's curve toward Kyobashi.
+        return system == "keihan" && ((network == "KH" && name == "淀屋橋") || (network == "KHN" && name == "天滿橋"))
     }
 
     /// KAGOSHIMA-REALISTIC-2 (decision 1119's later note): whether, bought
@@ -953,7 +958,9 @@ public struct RealBranchLine: Hashable, Sendable {
     /// ``rulingGrade``, then the demo's 2.5 % where that is gentler and no
     /// line within it fits.
     var risingGrades: [Double] {
-        if id == "kintetsu:A" { return [rulingGrade, 0.035] }
+        // Decision 1349: Keihan's main line climbs from Temmabashi's
+        // tunnel to its viaduct over the Loop Line at Kyobashi.
+        if id == "kintetsu:A" || id == "keihan:KH" { return [rulingGrade, 0.035] }
         return rulingGrade < RealWorldDemo.rulingGrade ? [rulingGrade, RealWorldDemo.rulingGrade] : [rulingGrade]
     }
 
@@ -1072,6 +1079,11 @@ public struct RealBranchLine: Hashable, Sendable {
         "hanshin|HS": DisplayLanguage.japanese.text("Hanshin Main Line", "阪神本線"),
         "hanshin|HSN": DisplayLanguage.japanese.text("Hanshin Namba Line", "阪神難波線"),
         "kintetsu|A": DisplayLanguage.japanese.text("Kintetsu Namba and Nara Line", "近鐵難波・奈良線"),
+        // Decision 1349: Keihan's and Nankai's lines.
+        "keihan|KH": DisplayLanguage.japanese.text("Keihan Main and Oto Lines", "京阪本線・鴨東線"),
+        "keihan|KHN": DisplayLanguage.japanese.text("Keihan Nakanoshima Line", "京阪中之島線"),
+        "nankai|NK": DisplayLanguage.japanese.text("Nankai Main Line", "南海本線"),
+        "nankai|NKA": DisplayLanguage.japanese.text("Nankai Airport Line", "南海空港線"),
     ]
 
     /// Decision 400: the runs of the light rail or metro `id`, from where

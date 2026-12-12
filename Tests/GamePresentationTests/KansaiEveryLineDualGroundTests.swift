@@ -16,13 +16,16 @@ final class KansaiEveryLineTests: XCTestCase {
     /// decision 1273 found the order that once refused the subway (its
     /// grade under the Yodo River), then the Osaka Loop Line (decision
     /// 1300), Hankyu, the Sanyo + Tokaido Shinkansen bundle (decision
-    /// 1301), and the Hanwa + Kansai Airport + Haruka bundle (decision 1303).
-    static let first = ["osakametro:M", "jrwest:A", "jrwest:O", "hankyu:HK", "sanyoshinkansen:SYK", "tokaidoshinkansen:TK", "jrwest:R", "jrwest:S", "jrwest:HRK", "hanshin:HS", "hanshin:HSN", "kintetsu:A"]
+    /// 1301), the Hanwa + Kansai Airport + Haruka bundle (decision 1303),
+    /// Hanshin and Kintetsu (decision 1333), and Keihan's and Nankai's
+    /// lines (decision 1349), each company's two as they are sold.
+    static let first = ["osakametro:M", "jrwest:A", "jrwest:O", "hankyu:HK", "sanyoshinkansen:SYK", "tokaidoshinkansen:TK", "jrwest:R", "jrwest:S", "jrwest:HRK", "hanshin:HS", "hanshin:HSN", "kintetsu:A",
+                        "keihan:KH", "keihan:KHN", "nankai:NK", "nankai:NKA"]
 
     func testEveryLineOnSaleIsBoughtOnTheRealGroundAndRunsADay() throws {
-        // Now 12 lines (230+ trains) are on sale on Kansai, a full 24-hour run
+        // Now 16 lines (290+ trains) are on sale on Kansai, a full 24-hour run
         // in Debug tests exceeds the 35-minute per-test CI limit on Linux.
-        // Every PR still buys all 12 lines in one world on the real ground and
+        // Every PR still buys all 16 lines in one world on the real ground and
         // runs through the morning peak (00:00–08:00, 0 deadlocks); nightly /
         // manual runs with EVERY_LINE=1 run the full 24 hours.
         let minutes = ProcessInfo.processInfo.environment["EVERY_LINE"] == nil ? 8 * 60 : 24 * 60
@@ -40,7 +43,7 @@ final class KansaiEveryLineTests: XCTestCase {
         let started = Date()
         let session = try KansaiRailwaysTests.kansai(flat: flat, rules: .realistic)
         let bought = RealLineDualGroundTests.buyEverything(in: session, first: first, file: file, line: line)
-        XCTAssertEqual(Set(bought), Set(first), "the twelve lines on sale", file: file, line: line)
+        XCTAssertEqual(Set(bought), Set(first), "the sixteen lines on sale", file: file, line: line)
         XCTAssertEqual(session.world.ground.isMapped, !flat, "the ground as chosen", file: file, line: line)
         var played = session.world
         var stuck: [String] = []

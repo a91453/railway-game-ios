@@ -1379,6 +1379,9 @@ CLASS_WEIGHTS="HongKongSharedTrackBuyOrderTests:96
   KansaiWave2AHanshinKintetsuTests:190
   KansaiWave2AInterchangeTests:150
   KansaiWave2ADayTests:290
+  KansaiWave2BKeihanNankaiTests:300
+  KansaiWave2BInterchangeTests:300
+  KansaiWave2BDayTests:350
   OsakaLoopLineTests:99 KansaiShinkansenThroughTests:212 KansaiHanwaKankuTests:431 KansaiHanwaKankuClearanceTests:525 KansaiHanwaKankuDayTests:650 Map3DBusRegistryTests:14 RealLineStoreysTests:13 HongKongEveryLineFlatTests:13 LandPriceGridTests:12"
 CLASS_WEIGHT_DEFAULT=1
 

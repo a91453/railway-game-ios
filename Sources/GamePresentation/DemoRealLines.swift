@@ -105,6 +105,10 @@ public struct DemoRealLines: Sendable {
         case "tokaidoshinkansen": 16
         case "osakametro": 10
         case "hankyu", "hanshin", "kintetsu": 8
+        // Decision 1349: Keihan's eight (the 8000 series') and Nankai's
+        // six (the 50000 series').
+        case "keihan": 8
+        case "nankai": 6
         case "jrwest": 7
         // Decision 1041: the Kumamoto City Tram's one, its low-floor
         // trams two sections joined, 18.4 m.

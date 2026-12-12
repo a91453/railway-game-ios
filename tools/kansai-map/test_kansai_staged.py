@@ -92,7 +92,7 @@ class Staged(unittest.TestCase):
 
     def test_the_lines_measure_as_the_real_lines_do(self):
         measured = {(m["system"], m["id"]): m for m in kc.measured(self.lines)}
-        self.assertEqual(sum(m["stations"] for m in measured.values()), 217)
+        self.assertEqual(sum(m["stations"] for m in measured.values()), 308)
         # Each within 1 % of the length the line's own sources give.
         for m in measured.values():
             self.assertTrue(m["againstReal"], m["id"])
@@ -124,6 +124,39 @@ class Staged(unittest.TestCase):
         self.assertEqual(nara["stations"][-1]["name"], "近鐵奈良")
         for field in ("name", "lat", "lon"):
             self.assertEqual(namba["stations"][-1][field], nara["stations"][0][field])
+
+    def test_keihan_and_nankai_interchanges(self):
+        main = self.line("keihan", "KH")
+        branch = self.line("keihan", "KHN")
+        south = self.line("nankai", "NK")
+        airport = self.line("nankai", "NKA")
+        self.assertEqual([l["gaugeMm"] for l in (main, branch, south, airport)], [1435, 1435, 1067, 1067])
+        self.assertEqual([s["name"] for s in main["stations"][:4]], ["淀屋橋", "北濱", "天滿橋", "京橋"])
+        self.assertEqual([s["name"] for s in main["stations"][-3:]], ["三條", "神宮丸太町", "出町柳"])
+        self.assertEqual([s["name"] for s in branch["stations"]], ["中之島", "渡邊橋", "大江橋", "浪花橋", "天滿橋"])
+        self.assertEqual([s["name"] for s in south["stations"][:3]], ["難波", "新今宮", "天下茶屋"])
+        self.assertEqual(south["stations"][-1]["name"], "和歌山市")
+        self.assertEqual(self.line("jrwest", "R")["stations"][-1]["name"], "和歌山")
+        self.assertEqual([s["name"] for s in airport["stations"]], ["泉佐野", "臨空城", "關西機場"])
+
+        def point(line, name):
+            station = next(s for s in line["stations"] if s["name"] == name)
+            return station["lon"], station["lat"]
+
+        self.assertEqual(point(south, "泉佐野"), point(airport, "泉佐野"))
+        self.assertLess(kg.metres(point(main, "天滿橋"), point(branch, "天滿橋")), 20)
+        metro, loop = self.line("osakametro", "M"), self.line("jrwest", "O")
+        for line, other, name in ((main, metro, "淀屋橋"), (main, loop, "京橋"),
+                                  (south, metro, "難波"), (south, loop, "新今宮")):
+            self.assertLess(kg.metres(point(line, name), point(other, name)), 400, name)
+        jr = self.line("jrwest", "S")
+        for name in ("臨空城", "關西機場"):
+            self.assertLess(kg.metres(point(airport, name), point(jr, name)), 40, name)
+        # Separate platforms at both ends, one railway across the bridge.
+        jr_shape = [(lon, lat) for lat, lon in jr["shape"]]
+        shared = [(lon, lat) for lat, lon in airport["shape"] if 135.246 <= lon <= 135.297]
+        self.assertGreater(kg.length(shared), 6000)
+        self.assertLess(max(kg.project(jr_shape, p)["offset"] for p in shared), 6)
 
     def test_the_ring_is_a_ring(self):
         ring = self.line("jrwest", "O")
@@ -373,6 +406,10 @@ class Staged(unittest.TestCase):
                          ["JR-A31", "JR-A38", "JR-A46", "JR-A47", "JR-A49", "JR-A54", "JR-A61", "JR-A63"])
         self.assertEqual(len(calls[("jr-kyoto-kobe", "普通")]), 33)
         self.assertEqual(len(calls[("osaka-loop", "普通")]), 19)
+        self.assertEqual(calls[("keihan-main-oto", "特急")],
+                         [f"KH{n:02d}" for n in (1, 2, 3, 4, 21, 24, 28, 30, 37, 39, 40, 42)])
+        for tier in ("空港急行", "特急ラピート"):
+            self.assertEqual(calls[("nankai-airport", tier)], ["NK30", "NK31", "NK32"])
         self.assertEqual(calls[("midosuji", "区間運転")], [f"M{n}" for n in range(13, 24)])
         # Each faster kind of Hankyu train calls at fewer stations.
         hankyu = [len(calls[("hankyu-kyoto", name)]) for name in ("特急", "通勤特急", "準特急", "急行", "準急", "普通")]
@@ -405,7 +442,12 @@ class Staged(unittest.TestCase):
         self.assertIn("ODbL", licences)
         self.assertIn("CC BY 4.0", licences)
         self.assertRegex(sources["newestTrackEdit"], r"^20\d\d-\d\d-\d\dT")
-        self.assertLess(sum(sources["files"].values()), 500_000)
+        # Keep the original budget for the first seven systems and
+        # common files. Each new railway stages about 65 kB.
+        files = sources["files"]
+        self.assertLess(sum(n for path, n in files.items() if not path.startswith(("keihan/", "nankai/"))), 500_000)
+        for system in ("keihan", "nankai"):
+            self.assertLess(sum(n for path, n in files.items() if path.startswith(system + "/")), 70_000)
 
     def test_a_record_that_fell_behind_the_files(self):
         def changed(change):
@@ -456,6 +498,20 @@ class OntoGSIsTrack(unittest.TestCase):
         self.assertIn("a ring", snap.refusals(self.report("O"), [{"lineID": "O", "closed": True}])[0])
         self.assertEqual(len(snap.refusals(self.report(fallback=2, worst=52.0, turn=18.0), open_line)), 3)
 
+    def test_a_branch_and_its_main_line_move_together_or_neither_moves(self):
+        for system, main, branch in (("hanshin", "HS", "HSN"), ("keihan", "KH", "KHN"), ("nankai", "NK", "NKA")):
+            sections = kc.staged_systems(self.lines)[system]
+            report = self.report(main)
+            report["lines"].extend(self.report(branch)["lines"])
+            for line in report["lines"]:
+                line["lineKey"] = f"{system}|{line['id']}"
+            self.assertEqual(snap.system_refusals(system, report, sections), {main: [], branch: []})
+            for index, field, limit in ((0, "max_m", 2.0), (1, "max_turn_deg", 15.0)):
+                failed = copy.deepcopy(report)
+                failed["lines"][index]["after"][field] = limit
+                reasons = snap.system_refusals(system, failed, sections)
+                self.assertTrue(reasons[main] and reasons[branch], reasons)
+
     def test_a_reports_summary(self):
         line = snap.summary(self.report())[0]
         self.assertEqual(line["lineKey"], "x|SY")
@@ -471,8 +527,9 @@ class OntoGSIsTrack(unittest.TestCase):
         # GSI's own classes of track: it calls the Shinkansen JR.
         self.assertIn("JR", made["sanyoshinkansen"]["rtcodes"])
         self.assertEqual(made["osakametro"]["rtcodes"], ("地下鉄",))
-        for system in ("hankyu", "hanshin", "kintetsu"):
+        for system in ("hankyu", "hanshin", "kintetsu", "keihan", "nankai"):
             self.assertEqual(made[system]["rtcodes"], ("JR以外",))
+        self.assertEqual([zone["rtcode"] for zone in made["nankai"]["extra_rtcode_zones"]], ["JR"])
         self.assertGreater(made["tokaidoshinkansen"]["max_offset_m"], made["jrwest"]["max_offset_m"])
 
     def test_the_profiles_are_ones_the_gsi_tool_takes(self):
@@ -587,7 +644,7 @@ class OntoGSIsTrack(unittest.TestCase):
         # A line already moved keeps the record of the day it was moved.
         self.assertTrue(by_key["tokaidoshinkansen|TK"]["applied"])
         self.assertEqual(by_key["jrwest|O"]["left"], ["new"])
-        self.assertEqual(len(by_key), 12)
+        self.assertEqual(len(by_key), 16)
 
 
 if __name__ == "__main__":

@@ -64,7 +64,7 @@ public enum OverseasMap: String, CaseIterable, Sendable, Hashable {
         case .hongKong, .rovaniemi: [system]
         case .fukuoka: [system, "kyushushinkansen", "jrkyushu", "sanyoshinkansen", "kumamotocity", "nagasakitram", "kagoshimatram",
                         "kitakyushumonorail"]
-        case .kansai: [system, "sanyoshinkansen", "tokaidoshinkansen", "jrwest", "hankyu", "hanshin", "kintetsu"]
+        case .kansai: [system, "sanyoshinkansen", "tokaidoshinkansen", "jrwest", "hankyu", "hanshin", "kintetsu", "keihan", "nankai"]
         }
     }
 
@@ -973,6 +973,18 @@ extension RealRailways.System {
         RealRailways.System(id: "kintetsu", english: "Kintetsu Railway", chinese: "近畿日本鐵道", lineColors: [
             "kintetsu|A": RealRailways.RGB(0xD71920),
         ]),
+        // Decision 1349: Keihan's Main and Oto Lines in the company's
+        // green and its Nakanoshima Line a lighter one, Nankai's Main
+        // Line in its blue and its Airport Line in purple, the map
+        // pack's colours (`tools/kansai-map/kansai_lines.json`).
+        RealRailways.System(id: "keihan", english: "Keihan Electric Railway", chinese: "京阪電鐵", lineColors: [
+            "keihan|KH": RealRailways.RGB(0x008C60),
+            "keihan|KHN": RealRailways.RGB(0x49AB89),
+        ]),
+        RealRailways.System(id: "nankai", english: "Nankai Electric Railway", chinese: "南海電鐵", lineColors: [
+            "nankai|NK": RealRailways.RGB(0x0065AF),
+            "nankai|NKA": RealRailways.RGB(0x8549A3),
+        ]),
     ]
 
     /// Every system of the cities outside Taiwan.
@@ -1144,6 +1156,18 @@ extension RealBranchLine {
         ("hanshin", "HS", "Hanshin Main Line", "阪神本線", nil, .metro, false),
         ("hanshin", "HSN", "Hanshin Namba Line", "阪神難波線", "hanshin:HS", .metro, false),
         ("kintetsu", "A", "Kintetsu Namba and Nara Line", "近鐵難波・奈良線", "hanshin:HSN", .metro, false),
+        // Decision 1349: Keihan's Main and Oto Lines (Yodoyabashi to
+        // Demachiyanagi, one line as its trains run) and its Nakanoshima
+        // Line, which ends beside the main line at Temmabashi; Nankai's
+        // Main Line (Namba to Wakayamashi) and its Airport Line, which
+        // begins at the main line's Izumisano as the MTR's two branches
+        // begin at their main lines'. Each is laid on a way of its own:
+        // the lines of one company are sold together (decision 862) and
+        // meet at the station they share.
+        ("keihan", "KH", "Keihan Main and Oto Lines", "京阪本線・鴨東線", nil, .metro, false),
+        ("keihan", "KHN", "Keihan Nakanoshima Line", "京阪中之島線", nil, .metro, false),
+        ("nankai", "NK", "Nankai Main Line", "南海本線", nil, .metro, false),
+        ("nankai", "NKA", "Nankai Airport Line", "南海空港線", nil, .metro, true),
     ]
 
     /// Decision 753: the lines of the cities outside Taiwan drawn along
@@ -1184,6 +1208,15 @@ extension RealBranchLine {
             ("jrwest:O", 25),
             ("jrwest:R", 30),
             ("jrwest:S", 30),
+        ],
+        // Decision 1349: Nankai's Airport Line, drawn on JR's Kansai
+        // Airport Line from Rinku Town across the Sky Gate Bridge (the
+        // real two share that track), on the right of JR's going out to
+        // the airport, the side it comes in from at Rinku Town, so it
+        // never crosses JR's track. Haruka runs on JR's own track there
+        // (``SharedCorridorSpec``), so the lane is the Airport Line's alone.
+        "nankai:NKA": [
+            ("jrwest:S", 25),
         ],
     ]
 

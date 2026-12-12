@@ -806,6 +806,10 @@ ON_SALE = [
     "hanshin:HS",
     "hanshin:HSN",
     "kintetsu:A",
+    "keihan:KH",
+    "keihan:KHN",
+    "nankai:NK",
+    "nankai:NKA",
 ]
 
 
