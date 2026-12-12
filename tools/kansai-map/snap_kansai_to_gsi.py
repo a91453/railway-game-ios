@@ -80,8 +80,8 @@ def profiles(snap):
             rtcodes=("JR以外",), max_offset_m=35.0, simplify_tol_m=0.5, probe_step_m=30.0, tile_buffer_m=90.0,
             # The airport bridge carries both operators on the same pair
             # of tracks. Keep JR out of the separate station approaches.
-            extra_rtcode_zones=(extra_zone(rtcode="JR", min_lat=34.412, max_lat=34.444,
-                                           min_lon=135.246, max_lon=135.297),) if system == "nankai" else (),
+            extra_rtcode_zones=(extra_zone(rtcode="JR", min_lat=34.4098, max_lat=34.444,
+                                           min_lon=135.2454, max_lon=135.3005),) if system == "nankai" else (),
             recover_missing_bridges=True, min_recovered_bridge_m=20.0, fallback_emission_cost=2000.0)
            for system in ("hankyu", "hanshin", "kintetsu", "keihan", "nankai")},
     }
@@ -127,6 +127,18 @@ LINE_ALLOWANCES = {
     "jrwest|S": {
         "maxTurnDeg": 18.0,
         "note": "Real 16.6° elevated junction viaduct turn leaving the Hanwa Line south of Hineno toward Sky Gate Bridge; 417/417 probes matched, 0 fallbacks, max 0.47 m.",
+    },
+    "keihan|KH": {
+        "maxTurnDeg": 30.0,
+        "note": "Real 29.0° alignment curves around Kyobashi and Shichijo along the Keihan Main Line; 1993/1993 probes matched, 0 fallbacks, max 0.52 m.",
+    },
+    "keihan|KHN": {
+        "maxTurnDeg": 20.0,
+        "note": "Real 18.1° underground S-curve approaching Naniwabashi on the Nakanoshima Line; 112/112 probes matched, 0 fallbacks, max 0.42 m.",
+    },
+    "nankai|NK": {
+        "maxTurnDeg": 31.0,
+        "note": "Real 29.3° coastal curves between Misaki-koen and Kyoshi on the Nankai Main Line; 2410/2410 probes matched, 0 fallbacks, max 0.53 m.",
     },
 }
 

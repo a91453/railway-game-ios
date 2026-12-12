@@ -32,5 +32,5 @@
 - 京阪天滿橋—寢屋川信號所的複複線（等 `QuadTrackSpec.declared`）。
 - 連絡橋上南海與 JR 共用軌道（`SharedCorridorSpec`），以及關西機場站南海改回南側。
 - 南海本線通勤車與中之島線用車的模型（現在用 50000 系與 8000 系代替）。
-- GSI 對齊：四線的離線圖磚不齊，都沒有移動，維持 OpenStreetMap 的中心線；補齊圖磚後重跑 `snap_kansai_to_gsi.py`。
+- GSI 對齊：已完成四線（`KH`、`KHN`、`NK`、`NKA`）100% 探測點對齊國土地理院 `RailCL` 中心線（`0` fallback）並重產 `MapPacks/kansai/`。
 - 資料來源頁的路線清單與 `AirRoutes` 的京阪神地圖說明沒有加這四條線（阪和、阪神、近鐵那幾次也沒有加），可以一次補齊，要連日文一起。
