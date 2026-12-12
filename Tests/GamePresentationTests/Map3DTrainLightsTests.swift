@@ -92,6 +92,64 @@ final class Map3DTrainLightsTests: XCTestCase {
         }
     }
 
+    private func windows(_ name: String) throws -> Map3DModelPack.Model {
+        let car = try XCTUnwrap(pack.index(of: name), name)
+        let index = try XCTUnwrap(pack.lights[car]?.windows, name)
+        XCTAssertEqual(pack.models[index].name, "light-" + name)
+        return pack.models[index]
+    }
+
+    /// Decision 1335: the far mesh joins the panes of each of the two
+    /// cars into bands. Both cabs, the end glass and the roof stay dark.
+    func testPeakTramWindowBandsStopAtTheNearCarsLastLitPane() throws {
+        for role in ["head", "single"] {
+            let near = try windows("set-hkPeakTram-\(role)")
+            let far = try windows("set-hkPeakTramFar-\(role)")
+            XCTAssertEqual(far.triangleCount, 16)
+            XCTAssertTrue(far.vertices.allSatisfy { abs($0.ny) > 0.999 && (1.92...3.10).contains($0.z) && abs($0.x) <= 11.2 })
+            for left in [false, true] {
+                for uphill in [false, true] {
+                    func side(_ model: Map3DModelPack.Model) -> [Float] {
+                        model.vertices.filter { ($0.ny > 0) == left && ($0.x > 0) == uphill }.map { abs($0.x) }
+                    }
+                    XCTAssertEqual(side(far).min(), side(near).min())
+                    XCTAssertEqual(side(far).max(), side(near).max())
+                }
+            }
+        }
+    }
+
+    /// Decision 1335: the last coach has the same saloon as the middle
+    /// coach, right up to its rear platform with the two red lamps.
+    func testSteamTailLightsTheWholeCoachNearAndFar() throws {
+        for key in ["STEAM", "STEAMFar"] {
+            let middle = try windows("set-\(key)-car")
+            let tail = try windows("set-\(key)-tail")
+            XCTAssertEqual(tail.vertices, middle.vertices, key)
+            let index = try XCTUnwrap(pack.index(of: "set-\(key)-tail"))
+            let lamps = try XCTUnwrap(pack.lights[index]).back.tail
+            XCTAssertFalse(lamps.isEmpty)
+            XCTAssertTrue(lamps.allSatisfy { $0.x < -5.7 && Map3DTrainLights.isRed($0.color) })
+        }
+    }
+
+    func testFarPassengerWindowsFollowTheCityWhileTheSteamCabStaysDark() throws {
+        let passengers = ["set-hkPeakTramFar-head", "set-hkPeakTramFar-single", "set-STEAMFar-tail"]
+        let names = ["set-STEAMFar-head", "set-STEAMFar-tender"] + passengers
+        var day = Map3DTrains.Frame()
+        for name in names {
+            let car = try XCTUnwrap(pack.index(of: name))
+            day.instances.append(.prop(car, at: .zero, forward: Map3DPoint(1, 0, 0), scale: 1, tint: 0))
+        }
+        for share: Float in [0, 0.5, 1] {
+            var frame = day
+            Map3DTrainLights.add(to: &frame, pack: pack, lights: share)
+            let windows = frame.instances.dropFirst(names.count)
+            XCTAssertEqual(windows.map { pack.models[$0.model].name }, share == 0 ? [] : passengers.map { "light-" + $0 })
+            for pane in windows { XCTAssertEqual(pane.stripe.0, share, accuracy: 1e-5) }
+        }
+    }
+
     /// Replacing the bus or the trucks (what the app does with its model
     /// files) leaves the trains' lamps and windows in the pack.
     func testReplacingAModelKeepsTheTrainLights() throws {

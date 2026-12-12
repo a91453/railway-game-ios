@@ -628,10 +628,10 @@ public struct Map3DModelPack: Sendable {
     /// a stronger device, nearer under load); a car with no far set keeps
     /// its own model as far as before, never farther.
     public func model(_ near: Int, forType code: String, count: Int, at distance: Float, reach scale: Map3DModelReach = .standard) -> Int? {
-        // Decision 461: a type the unlocked train pack draws as its own set
-        // (the L's four-car metro) is as far as that set, not the C381's.
-        let packed = Map3DTrainSet.packByType[code].flatMap { locked.contains($0) ? nil : $0 }
-        let reach = Map3DTrainSet.reach(of: packed ?? code)
+        // Decision 461: the unlocked L uses the four-car metro's reach.
+        // Decision 1335: an untyped commuter's set depends on car count.
+        let selected = code.isEmpty ? drawnSet(forKey: code, count: count)?.key : Map3DTrainSet.packByType[code]
+        let reach = Map3DTrainSet.reach(of: selected.flatMap { locked.contains($0) ? nil : $0 } ?? code)
         let far = farModel(of: near, forType: code, count: count)
         guard distance < Map3DTrains.modelReach * (far == nil ? min(scale.box, 1) : scale.box) else { return nil }
         if distance < reach * (far == nil ? min(scale.farModel, 1) : scale.farModel) { return near }
