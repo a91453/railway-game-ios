@@ -24,6 +24,11 @@ final class Map3DPhotoModeState {
     private(set) var notice: Notice?
     /// Counts the pictures saved, for the touch that says so.
     private(set) var saved = 0
+    var light = PhotoModeLight()
+    private(set) var sun: Map3DSunPath.Day?
+    @ObservationIgnored private(set) weak var mapView: Map3DMetalView?
+    @ObservationIgnored private(set) var originalLens: Float?
+    @ObservationIgnored private var preview: Map3DPhotoPreview?
 
     /// A line the mode says, with the symbol before it.
     struct Notice: Equatable {
@@ -35,6 +40,11 @@ final class Map3DPhotoModeState {
     private var notices = 0
 
     func open(language: DisplayLanguage) {
+        cancelPreview()
+        // Map3DView registers its Metal view weakly on creation. Bind once
+        // so switching maps can never apply these controls to the next view.
+        mapView = FrameTimeBenchRunner.shared.view3D
+        originalLens = mapView?.camera.lens
         isOpen = true
         showsControls = true
         tour = PhotoTour()
@@ -45,12 +55,42 @@ final class Map3DPhotoModeState {
     /// Whether the mode itself started the follow it ends as it closes.
     @discardableResult
     func close() -> Bool {
+        cancelPreview()
+        sun = nil
+        mapView = nil
+        originalLens = nil
         defer {
             isOpen = false
             followView = nil
             notice = nil
         }
         return followView != nil
+    }
+
+    func updateDay(in world: GameWorld) {
+        let day = Map3DSunPath.day(at: world.clock.now, place: Map3DSunPlace(world: world))
+        sun = day
+        if !light.preset.isAvailable(on: day) { light.preset = .live }
+        updatePreview(in: world)
+    }
+
+    func updatePreview(in world: GameWorld) {
+        guard isOpen, let sun else { return }
+        guard light.preset != .live || light.lens != nil else {
+            cancelPreview()
+            return
+        }
+        if preview == nil, let mapView {
+            preview = Map3DPhotoPreview(view: mapView)
+        }
+        preview?.lighting = light.lighting(at: world.clock.now, place: Map3DSunPlace(world: world), on: sun)
+        preview?.lens = light.lens
+    }
+
+    func cancelPreview() {
+        preview?.stop()
+        preview = nil
+        light = PhotoModeLight()
     }
 
     func toggleControls() {
@@ -78,6 +118,55 @@ final class Map3DPhotoModeState {
     func savedPicture(language: DisplayLanguage) {
         saved += 1
         say(language.text("Saved to Photos", "已存到照片"), symbol: "checkmark.circle.fill")
+    }
+}
+
+/// Decision 1310. Map3DView refreshes the live lighting on every tick.
+/// Bracket the Metal view's display link so the preview also works while
+/// paused, without starting a second render loop or changing its pace.
+@MainActor
+private final class Map3DPhotoPreview {
+    private weak var view: Map3DMetalView?
+    var lighting: Map3DLighting?
+    var lens: PhotoModeLight.Lens?
+    private let link: UIUpdateLink
+    private let onCamera: (@MainActor (Map3DCamera, CFTimeInterval) -> Void)?
+    private var frame: PhotoModeLight.Frame?
+
+    init(view: Map3DMetalView) {
+        self.view = view
+        link = UIUpdateLink(view: view)
+        onCamera = view.onCamera
+        link.addAction(to: .beforeCADisplayLinkDispatch) { [weak self] _, _ in
+            guard let self, let view = self.view else { return }
+            frame = PhotoModeLight.Frame()
+            if let lighting { frame?.apply(lighting, to: &view.lighting) }
+        }
+        // The renderer has just moved the camera (including following a
+        // train) and is about to compute both projection matrices.
+        view.onCamera = { [weak self, weak view, onCamera] camera, time in
+            if let self, let view, let lens = self.lens {
+                frame?.apply(lens, to: &view.camera)
+            }
+            onCamera?(view?.camera ?? camera, time)
+        }
+        link.addAction(to: .afterCADisplayLinkDispatch) { [weak self] _, _ in
+            self?.restore()
+        }
+        link.isEnabled = true
+    }
+
+    private func restore() {
+        if let frame, let view {
+            frame.restore(camera: &view.camera, lighting: &view.lighting)
+        }
+        frame = nil
+    }
+
+    func stop() {
+        link.isEnabled = false
+        restore()
+        view?.onCamera = onCamera
     }
 }
 
@@ -173,12 +262,16 @@ struct Map3DPhotoBar: View {
                         }
                 }
                 VStack(spacing: 10) {
+                    if let sun = state.sun {
+                        Map3DPhotoSettings(state: state, session: session, sun: sun, language: language)
+                            .disabled(!isReady)
+                    }
                     ViewThatFits(in: .horizontal) {
                         spots(language: language, named: true)
                         spots(language: language, named: false)
                     }
                     HStack(spacing: 0) {
-                        Button(action: close) {
+                        Button(action: leave) {
                             Image(systemName: "xmark")
                                 .font(.headline)
                                 .frame(width: 44, height: 44)
@@ -220,9 +313,27 @@ struct Map3DPhotoBar: View {
         }
         .frame(maxWidth: .infinity)
         .padding(CGFloat(HUDMargins.edge))
+        .onChange(of: session.map3DWorld.clock.now.date, initial: true) { _, _ in
+            state.updateDay(in: session.map3DWorld)
+        }
+        .onChange(of: state.light) { _, _ in state.updatePreview(in: session.map3DWorld) }
+        .onChange(of: ObjectIdentifier(session)) { _, _ in state.close() }
+        .onChange(of: CameraSpotStore.mapKey(for: session.map3DWorld)) { _, _ in state.close() }
+        .onDisappear { state.cancelPreview() }
+        .accessibilityAction(.escape, leave)
         .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: state.showsControls)
         .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: state.notice?.id)
         .sensoryFeedback(.success, trigger: state.saved)
+    }
+
+    private func leave() {
+        let view = state.mapView, lens = state.originalLens
+        close()
+        // The screen queued a flight back to the ordinary map tilt and
+        // native lens. Replace that goal before the next frame when the
+        // original lens was explicit. An ongoing follow owns its camera.
+        guard let lens, let view, !session.isFollowingVehicle else { return }
+        view.fly(reduceMotion: reduceMotion) { $0.leavingPhotoMode(restoring: lens) }
     }
 
     /// The spots, each written out: a `ForEach`'s row closure in a
@@ -287,6 +398,111 @@ struct Map3DPhotoBar: View {
         case .station: "building.columns.fill"
         case .skyline: "building.2.fill"
         }
+    }
+}
+
+/// Keep the menus stable as the game ticks. Read the clock only when the
+/// player starts editing a custom time, starting from the light they see.
+private struct Map3DPhotoSettings: View {
+    let state: Map3DPhotoModeState
+    let session: GameSession
+    let sun: Map3DSunPath.Day
+    let language: DisplayLanguage
+
+    private struct Key: Equatable, Sendable {
+        let light: PhotoModeLight
+        let sun: Map3DSunPath.Day
+        let language: DisplayLanguage
+    }
+
+    var body: some View {
+        let light = state.light
+        if light.preset == .custom {
+            let time = clockText(minuteOfDay: light.customMinute)
+            HStack {
+                Slider(value: Binding(
+                    get: { Double(state.light.customMinute) },
+                    set: { state.light.customMinute = Int($0.rounded()) }
+                ), in: 0...Double(GameTime.minutesPerDay - 1), step: 1)
+                .accessibilityLabel(Text(verbatim: language.text("Time of Day", "時段")))
+                .accessibilityValue(Text(verbatim: time))
+                .accessibilityIdentifier("map3D.photoMode.minute")
+                Text(verbatim: time).monospacedDigit()
+            }
+            .padding(.horizontal, 14)
+            .frame(minHeight: 44)
+            .glassBackground(in: Capsule())
+        }
+        TickStable(Key(light: light, sun: sun, language: language)) {
+            HStack(spacing: 8) {
+                Menu {
+                    ForEach(PhotoModeLight.Preset.allCases, id: \.self) { preset in
+                        Button {
+                            if preset == .custom {
+                                state.light.customMinute = light.time(at: session.map3DWorld.clock.now, on: sun).minuteOfDay
+                            }
+                            state.light.preset = preset
+                        } label: {
+                            Text(verbatim: name(preset))
+                        }
+                        .disabled(!preset.isAvailable(on: sun))
+                    }
+                } label: {
+                    menuLabel(name(light.preset))
+                }
+                .accessibilityLabel(Text(verbatim: language.text("Time of Day", "時段")))
+                .accessibilityValue(Text(verbatim: name(light.preset)))
+                .accessibilityIdentifier("map3D.photoMode.light")
+
+                let focalLength = language.text("Equivalent Focal Length", "等效焦距")
+                Menu {
+                    Section {
+                        ForEach(PhotoModeLight.Lens.allCases, id: \.self) { lens in
+                            Button { state.light.lens = lens } label: {
+                                Text(verbatim: name(lens))
+                            }
+                        }
+                    } header: {
+                        Text(verbatim: focalLength)
+                    }
+                } label: {
+                    menuLabel(light.lens == .native ? "35°" : light.lens.map(name) ?? language.text("Lens", "鏡頭"))
+                }
+                .accessibilityLabel(Text(verbatim: focalLength))
+                .accessibilityValue(Text(verbatim: light.lens.map(name) ?? language.text("Default", "預設")))
+                .accessibilityIdentifier("map3D.photoMode.lens")
+
+                if light.preset != .live || light.lens != nil {
+                    Button(action: state.cancelPreview) {
+                        menuLabel(language.text("Cancel", "取消"))
+                    }
+                    .accessibilityIdentifier("map3D.photoMode.cancel")
+                }
+            }
+            .font(.subheadline.weight(.semibold))
+        }
+    }
+
+    private func menuLabel(_ title: String) -> some View {
+        Text(verbatim: title)
+            .padding(.horizontal, 12)
+            .frame(minWidth: 44, minHeight: 44)
+            .glassBackground(in: Capsule(), interactive: true)
+    }
+
+    private func name(_ preset: PhotoModeLight.Preset) -> String {
+        switch preset {
+        case .live: language.text("Live", "即時")
+        case .dawn: language.text("Dawn", "晨曦")
+        case .solarNoon: language.text("Solar Noon", "太陽正午")
+        case .goldenHour: language.text("Golden Hour", "黃金時刻")
+        case .blueHour: language.text("Blue Hour", "藍調時刻")
+        case .custom: language.text("Custom", "自訂")
+        }
+    }
+
+    private func name(_ lens: PhotoModeLight.Lens) -> String {
+        lens == .native ? language.text("Default (35°)", "預設（35°）") : language.text("\(lens.rawValue) mm", "\(lens.rawValue) mm")
     }
 }
 

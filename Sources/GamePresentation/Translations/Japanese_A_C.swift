@@ -410,6 +410,7 @@ Black face	黒い前面
 Blank Map	白紙の地図
 Block signals, curve speed limits, punctuality, crowded doors, train prices, building materials and weather all count, passengers who wait too long leave, and income tax is paid once a year.	閉塞信号、カーブの速度制限、定時運行、ドアの混雑、車両価格、建設資材、天気がすべて影響し、待ちすぎた乗客は去り、所得税は年に1回払います。
 Blue	青
+Blue Hour	ブルーアワー
 Blue Train sightseeing train	藍皮解憂号
 Boarding	乗車中
 Boats sail 7:00 to 19:00 on weekdays and to 20:00 at weekends, and stay in port when a typhoon reaches a pier.	平日は7:00〜19:00、週末は20:00まで運航し、台風が桟橋に来ると欠航します。
