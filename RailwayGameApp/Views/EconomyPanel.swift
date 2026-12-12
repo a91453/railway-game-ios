@@ -49,6 +49,10 @@ struct EconomyPanel: View {
     @State private var showsMonthReport = false
     /// The window's width, measured; `nil` until it is.
     @State private var width: CGFloat?
+    /// Decision 1351: the revolving loan step quote last reviewed by the
+    /// player, re-checked before borrowing so a drifted quote refreshes first.
+    @State private var reviewedLoanStep: LoanStepQuoteSnapshot?
+    @State private var loanStepNotice: String?
 
     /// - Parameter opening: The page it opens at (decision 336: the
     ///   insolvency bubble opens the loans).
@@ -421,38 +425,79 @@ struct EconomyPanel: View {
 
     /// Decision 67: borrowing and repaying in steps, with the daily
     /// interest. The words come from GamePresentation in the game's
-    /// language.
+    /// language. Decision 1351: validates the reviewed quote before borrowing.
     private var loanSection: some View {
-        Section {
-            Text(verbatim: accounts.loanText(in: session.language))
+        let language = session.language
+        let liveDrift = reviewedLoanStep.map { session.world.validateLoanStepQuote($0) }
+        let staleNotice: String? = loanStepNotice ?? (liveDrift?.isCurrent == false ? liveDrift?.noticeText(in: language) : nil)
+        return Section {
+            Text(verbatim: accounts.loanText(in: language))
                 .monospacedDigit()
                 .accessibilityIdentifier("economy.loan")
             // Decision 374: what the next step costs, before it is borrowed.
             if let preview = session.world.loanPreview() {
                 loanPreviewText(preview)
             }
+            if let staleNotice {
+                Label {
+                    Text(verbatim: staleNotice)
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                }
+                .font(.footnote)
+                .monospacedDigit()
+                .foregroundStyle(Theme.warning)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("economy.loan.quoteUpdated")
+            }
             HStack {
                 Button {
-                    session.borrowLoanStep()
+                    if let snapshot = reviewedLoanStep {
+                        let check = session.borrowLoanStep(matching: snapshot)
+                        switch check {
+                        case .current:
+                            loanStepNotice = nil
+                            reviewedLoanStep = session.world.loanStepQuoteSnapshot()
+                        case .updated(let refreshed):
+                            reviewedLoanStep = refreshed
+                            loanStepNotice = check.noticeText(in: language)
+                        case .unavailable:
+                            reviewedLoanStep = nil
+                            loanStepNotice = check.noticeText(in: language)
+                        }
+                    } else {
+                        session.borrowLoanStep()
+                        loanStepNotice = nil
+                        reviewedLoanStep = session.world.loanStepQuoteSnapshot()
+                    }
                 } label: {
-                    Text(verbatim: session.language.text("Borrow \(CompanyAccounts.loanStep.moneyText)", "借入 \(CompanyAccounts.loanStep.moneyText)"))
+                    Text(verbatim: language.text("Borrow \(CompanyAccounts.loanStep.moneyText)", "借入 \(CompanyAccounts.loanStep.moneyText)"))
+                        .frame(minHeight: 44)
                 }
                 .disabled(accounts.mode != .management || accounts.loan >= CompanyAccounts.maximumLoan)
                 .accessibilityIdentifier("economy.borrow")
                 Spacer()
                 Button {
                     session.repayLoanStep()
+                    loanStepNotice = nil
+                    reviewedLoanStep = session.world.loanStepQuoteSnapshot()
                 } label: {
-                    Text(verbatim: session.language.text("Repay \(CompanyAccounts.loanStep.moneyText)", "償還 \(CompanyAccounts.loanStep.moneyText)"))
+                    Text(verbatim: language.text("Repay \(CompanyAccounts.loanStep.moneyText)", "償還 \(CompanyAccounts.loanStep.moneyText)"))
+                        .frame(minHeight: 44)
                 }
                 .disabled(accounts.loan == .zero)
                 .accessibilityIdentifier("economy.repay")
             }
             .buttonStyle(.borderless)
         } header: {
-            Text(verbatim: session.language.text("Loan", "貸款"))
+            Text(verbatim: language.text("Loan", "貸款"))
         } footer: {
-            Text(verbatim: CompanyAccounts.loanTermsText(in: session.language))
+            Text(verbatim: CompanyAccounts.loanTermsText(in: language))
+        }
+        .onAppear {
+            if reviewedLoanStep == nil {
+                reviewedLoanStep = session.world.loanStepQuoteSnapshot()
+            }
         }
     }
 
@@ -665,6 +710,16 @@ struct EconomyPanel: View {
                 Text(verbatim: freight)
                     .font(.caption)
                     .foregroundStyle(Theme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            // Decision 1351: one-line freight yard fill-up / delivery ETA summary.
+            if let forecast = session.world.freightForecastSummaryText(in: session.language) {
+                Text(verbatim: forecast)
+                    .font(.caption)
+                    .monospacedDigit()
+                    .foregroundStyle(Theme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("economy.freightForecast")
             }
         }
     }
@@ -827,6 +882,10 @@ private struct TermLoanScreen: View {
     @State private var principalChoice: Money?
     @State private var years: Int64 = 1
     @State private var confirmsSigning = false
+    /// Decision 1351: immutable quote snapshots for stale-quote protection.
+    @State private var displayedSnapshot: TermLoanQuoteSnapshot?
+    @State private var signingSnapshot: TermLoanQuoteSnapshot?
+    @State private var quoteUpdateNotice: String?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -897,9 +956,12 @@ private struct TermLoanScreen: View {
                     .foregroundStyle(Theme.textSecondary)
             }
             ForEach(board.contracts) { contract in
-                TermLoanRow(contract: contract, language: language) {
-                    session.repayTermLoanEarly(contract.id)
-                }
+                TermLoanRow(
+                    contract: contract,
+                    language: language,
+                    snapshot: { session.world.termLoanRepaymentSnapshot(for: contract.id) },
+                    repay: { session.repayTermLoanEarly(matching: $0) }
+                )
             }
         } header: {
             Text(verbatim: language.text("Contracts", "合約"))
@@ -915,15 +977,34 @@ private struct TermLoanScreen: View {
     @ViewBuilder
     private func borrowSection(_ board: TermLoanBoard) -> some View {
         let language = session.language
+        let liveDrift = displayedSnapshot.map { session.world.validateTermLoanQuote($0) }
+        let activeNotice: String? = quoteUpdateNotice ?? (liveDrift?.isCurrent == false ? liveDrift?.noticeText(in: language) : nil)
         Section {
             Text(verbatim: board.creditText(in: language))
                 .monospacedDigit()
                 .foregroundStyle(board.blocked == nil ? Theme.textPrimary : Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("termLoan.credit")
+            if let activeNotice {
+                Label {
+                    Text(verbatim: activeNotice)
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                }
+                .font(.footnote)
+                .monospacedDigit()
+                .foregroundStyle(Theme.warning)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("termLoan.quoteUpdated")
+            }
             if let principal = board.principal(for: principalChoice), let choices = board.principalChoices {
                 let step = CompanyAccounts.loanStep.amount
-                let amount = Binding(get: { principal.amount }, set: { principalChoice = Money($0) })
+                let amount = Binding(get: { principal.amount }, set: { newAmount in
+                    let money = Money(newAmount)
+                    principalChoice = money
+                    quoteUpdateNotice = nil
+                    displayedSnapshot = session.world.termLoanQuoteSnapshot(principal: money, years: years)
+                })
                 Stepper(value: amount, in: choices, step: Int64.Stride(step)) {
                     Text(verbatim: language.text("Amount \(principal.moneyText)", "金額 \(principal.moneyText)"))
                         .monospacedDigit()
@@ -933,7 +1014,12 @@ private struct TermLoanScreen: View {
                 // large credit in one drag.
                 if choices.upperBound >= 4 * step {
                     Slider(
-                        value: Binding(get: { Double(principal.amount / step) }, set: { principalChoice = Money(Int64($0) * step) }),
+                        value: Binding(get: { Double(principal.amount / step) }, set: { newSteps in
+                            let money = Money(Int64(newSteps) * step)
+                            principalChoice = money
+                            quoteUpdateNotice = nil
+                            displayedSnapshot = session.world.termLoanQuoteSnapshot(principal: money, years: years)
+                        }),
                         in: 1...Double(choices.upperBound / step), step: 1
                     ) {
                         Text(verbatim: language.text("Amount", "金額"))
@@ -941,7 +1027,12 @@ private struct TermLoanScreen: View {
                     .accessibilityValue(Text(verbatim: principal.moneyText))
                     .accessibilityIdentifier("termLoan.amountSlider")
                 }
-                Stepper(value: $years, in: TermLoanBoard.yearChoices) {
+                let termBinding = Binding(get: { years }, set: { newYears in
+                    years = newYears
+                    quoteUpdateNotice = nil
+                    displayedSnapshot = session.world.termLoanQuoteSnapshot(principal: principal, years: newYears)
+                })
+                Stepper(value: termBinding, in: TermLoanBoard.yearChoices) {
                     Text(verbatim: language.text(
                         "Term \(TermLoanBoard.yearsText(years, in: language))", "年期 \(TermLoanBoard.yearsText(years, in: language))"
                     ))
@@ -961,27 +1052,78 @@ private struct TermLoanScreen: View {
                         .monospacedDigit()
                     }
                     Button {
+                        if let drift = liveDrift, !drift.isCurrent {
+                            switch drift {
+                            case .updated(let refreshed, _):
+                                principalChoice = refreshed.principal
+                                years = refreshed.years
+                                displayedSnapshot = refreshed
+                                quoteUpdateNotice = drift.noticeText(in: language)
+                            case .unavailable:
+                                displayedSnapshot = nil
+                                quoteUpdateNotice = drift.noticeText(in: language)
+                            case .current:
+                                break
+                            }
+                            return
+                        }
+                        let snapshot = session.world.termLoanQuoteSnapshot(principal: principal, years: years)
+                        displayedSnapshot = snapshot
+                        signingSnapshot = snapshot
+                        quoteUpdateNotice = nil
                         confirmsSigning = true
                     } label: {
                         Text(verbatim: language.text("Borrow \(principal.moneyText)…", "借入 \(principal.moneyText)…"))
+                            .frame(minHeight: 44, alignment: .leading)
                     }
                     .accessibilityIdentifier("termLoan.sign")
                     .confirmationDialog(
                         Text(verbatim: language.text(
-                            "Sign a term loan for \(TermLoanBoard.yearsText(years, in: language))?",
-                            "簽 \(TermLoanBoard.yearsText(years, in: language))的定期貸款？"
+                            "Sign a term loan for \(TermLoanBoard.yearsText(signingSnapshot?.years ?? years, in: language))?",
+                            "簽 \(TermLoanBoard.yearsText(signingSnapshot?.years ?? years, in: language))的定期貸款？"
                         )),
                         isPresented: $confirmsSigning, titleVisibility: .visible
                     ) {
                         Button {
-                            session.takeTermLoan(principal: principal, years: years)
-                            principalChoice = nil
+                            if let snapshot = signingSnapshot {
+                                let check = session.takeTermLoan(matching: snapshot)
+                                switch check {
+                                case .current:
+                                    principalChoice = nil
+                                    displayedSnapshot = nil
+                                    signingSnapshot = nil
+                                    quoteUpdateNotice = nil
+                                case .updated(let refreshed, _):
+                                    principalChoice = refreshed.principal
+                                    years = refreshed.years
+                                    displayedSnapshot = refreshed
+                                    signingSnapshot = nil
+                                    quoteUpdateNotice = check.noticeText(in: language)
+                                case .unavailable:
+                                    displayedSnapshot = nil
+                                    signingSnapshot = nil
+                                    quoteUpdateNotice = check.noticeText(in: language)
+                                }
+                            } else {
+                                session.takeTermLoan(principal: principal, years: years)
+                                principalChoice = nil
+                                displayedSnapshot = nil
+                            }
                         } label: {
-                            Text(verbatim: language.text("Sign and Borrow \(principal.moneyText)", "簽約，借入 \(principal.moneyText)"))
+                            let confirmAmount = (signingSnapshot?.principal ?? principal).moneyText
+                            Text(verbatim: language.text("Sign and Borrow \(confirmAmount)", "簽約，借入 \(confirmAmount)"))
                         }
                         .accessibilityIdentifier("termLoan.sign.confirm")
                     } message: {
-                        Text(verbatim: quote.confirmText(in: language))
+                        if let snapshot = signingSnapshot {
+                            let date = GameDate(day: snapshot.dueDay).text(in: language)
+                            Text(verbatim: language.text(
+                                "You get \(snapshot.principal.moneyText) now and pay \(snapshot.total.moneyText) in one sum on \(date). Repaying before then costs an early fee.",
+                                "現在拿到 \(snapshot.principal.moneyText)，\(date)一次付 \(snapshot.total.moneyText)。提前還要付違約金。"
+                            ))
+                        } else {
+                            Text(verbatim: quote.confirmText(in: language))
+                        }
                     }
                 } else {
                     Text(verbatim: GameError.invalidTermLoan.playerMessage(in: language))
@@ -994,6 +1136,11 @@ private struct TermLoanScreen: View {
         } footer: {
             Text(verbatim: TermLoanBoard.termsText(in: language))
         }
+        .onAppear {
+            if displayedSnapshot == nil, let principal = board.principal(for: principalChoice) {
+                displayedSnapshot = session.world.termLoanQuoteSnapshot(principal: principal, years: years)
+            }
+        }
     }
 }
 
@@ -1005,9 +1152,13 @@ private struct TermLoanScreen: View {
 private struct TermLoanRow: View {
     let contract: TermLoanBoard.Contract
     let language: DisplayLanguage
-    /// Pays it back; called once the player has said yes.
-    let repay: () -> Void
+    /// Captures the current early-repayment quote snapshot right before confirmation.
+    let snapshot: () -> TermLoanRepaymentSnapshot?
+    /// Pays it back only when the snapshot still matches (decision 1351).
+    let repay: (TermLoanRepaymentSnapshot) -> TermLoanRepaymentCheck
     @State private var confirms = false
+    @State private var repaySnapshot: TermLoanRepaymentSnapshot?
+    @State private var repayNotice: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -1038,7 +1189,21 @@ private struct TermLoanRow: View {
                 .foregroundStyle(Theme.warning)
                 .accessibilityIdentifier("termLoan.shortfall.\(contract.id)")
             }
+            if let repayNotice {
+                Label {
+                    Text(verbatim: repayNotice)
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                }
+                .font(.caption)
+                .monospacedDigit()
+                .foregroundStyle(Theme.warning)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("termLoan.repayQuoteUpdated.\(contract.id)")
+            }
             Button {
+                repaySnapshot = snapshot()
+                repayNotice = nil
                 confirms = true
             } label: {
                 // 44 points to touch, not the text's 20.
@@ -1054,8 +1219,15 @@ private struct TermLoanRow: View {
                 Text(verbatim: language.text("Repay this term loan today?", "今天提前還這筆定期貸款？")),
                 isPresented: $confirms, titleVisibility: .visible
             ) {
-                Button(action: repay) {
-                    Text(verbatim: language.text("Pay \(contract.repayment.total.moneyText)", "付 \(contract.repayment.total.moneyText)"))
+                Button {
+                    if let snap = repaySnapshot {
+                        let check = repay(snap)
+                        repayNotice = check.isCurrent ? nil : check.noticeText(in: language)
+                        repaySnapshot = nil
+                    }
+                } label: {
+                    let payTotal = (repaySnapshot?.total ?? contract.repayment.total).moneyText
+                    Text(verbatim: language.text("Pay \(payTotal)", "付 \(payTotal)"))
                 }
             } message: {
                 Text(verbatim: contract.repaymentText(in: language))
