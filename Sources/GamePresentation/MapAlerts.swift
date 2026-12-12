@@ -5,9 +5,8 @@ import GameCore
 // run it, shows a small bubble over its station, and a tap on the bubble
 // goes to it. Unciv folds its notices to an edge; the reference's `Ci/` posts crowding
 // as a notice with a cooldown (`emitCrowdAndFullTrainNotices`). Here the
-// bubbles are worked out from the world each time it is drawn, so nothing
-// is stored and nothing needs dismissing: a bubble goes when its cause
-// does.
+// bubbles are derived from the world. Decision 1312 keeps only a session's
+// read IDs, and only while the corresponding cause is present.
 
 /// Something on the map that needs the player.
 public struct MapAlert: Hashable, Sendable, Identifiable {
@@ -17,7 +16,8 @@ public struct MapAlert: Hashable, Sendable, Identifiable {
         case crowded(waiting: Int64)
         /// The station's room is full: passengers arriving now leave.
         case full(waiting: Int64)
-        /// The line has no train, so no one rides it.
+        /// The line has no trains, or lacks some of its scheduled fleet
+        /// (see ``MapAlert/fleetShortfall``). Both lead to the same staffing page.
         case lineWithoutTrains(LineID)
         /// The line has lost money on each of the last seven days
         /// (decision 179).
@@ -35,6 +35,15 @@ public struct MapAlert: Hashable, Sendable, Identifiable {
         /// A challenge is lost when the cash stays below zero this many
         /// more days (decisions 175 and 184). Over the first station.
         case insolvency(days: Int64)
+
+        /// Keep acknowledged operational alerts in the badge. The existing
+        /// freight, sightseeing and financial warnings stay on the map.
+        public var foldsWhenRead: Bool {
+            switch self {
+            case .trainStuck, .crowded, .full, .lineWithoutTrains: true
+            case .lineLosingMoney, .materialsShort, .sightWithoutStation, .insolvency: false
+            }
+        }
     }
 
     public let kind: Kind
@@ -43,6 +52,9 @@ public struct MapAlert: Hashable, Sendable, Identifiable {
     public let station: StationID?
     /// Where it stands.
     public let location: PlanPoint
+    /// Only the partially staffed case. Its figures, like a station's
+    /// waiting count, do not identify an incident or price a later tap.
+    public fileprivate(set) var fleetShortfall: LineTrainShortfall?
 
     /// What the bubble is about, whatever it says now (decision 184,
     /// later): the kind of worry and the station, line, train or sight it
@@ -81,7 +93,12 @@ public struct MapAlert: Hashable, Sendable, Identifiable {
 
     /// What the bubble says, short.
     public func text(in language: DisplayLanguage, lineName: String? = nil, subject: String? = nil) -> String {
-        switch kind {
+        if let fleetShortfall {
+            let trains = language.text("Trains", "列車")
+            let count = "\(trains) \(fleetShortfall.assigned)/\(fleetShortfall.wanted)"
+            return lineName.map { "\($0) · \(count)" } ?? count
+        }
+        return switch kind {
         case .crowded(let waiting):
             language.text("Crowded · \(waiting.groupedText)", "擁擠 · \(waiting.groupedText) 人")
         case .full:
@@ -102,12 +119,74 @@ public struct MapAlert: Hashable, Sendable, Identifiable {
     }
 }
 
+/// Decision 1312. Only the identifiers of incidents seen in this session.
+/// Camera movement, the bubble limit and a changed head count do not end one.
+public struct MapAlertReadState: Equatable, Sendable {
+    private var read: Set<MapAlert.ID> = []
+
+    public init() {}
+
+    public var isEmpty: Bool { read.isEmpty }
+
+    public func isRead(_ id: MapAlert.ID) -> Bool { read.contains(id) }
+
+    public mutating func markRead(_ id: MapAlert.ID) {
+        read.insert(id)
+    }
+
+    /// Always pass the whole session's snapshot, including off-screen alerts.
+    public mutating func reconcile(with active: [MapAlert]) {
+        read.formIntersection(active.lazy.map(\.id))
+    }
+
+    private func order(_ alert: MapAlert) -> (Int, Int, Int, Int) {
+        let station = alert.station?.rawValue ?? 0
+        let subject = switch alert.kind {
+        case .trainStuck(let id): id.rawValue
+        case .lineWithoutTrains(let id), .lineLosingMoney(let id): id.rawValue
+        case .sightWithoutStation(let id): id.rawValue
+        case .crowded, .full, .materialsShort, .insolvency: station
+        }
+        // MapClutter numbers the most severe cause zero.
+        return (MapClutter.urgency(alert.kind), isRead(alert.id) ? 1 : 0, subject, station)
+    }
+
+    /// Swift's stable sort puts full before crowded even when the earlier
+    /// snapshot was crowded. Keep the first occurrence of each stable ID.
+    public func ordered(_ alerts: [MapAlert]) -> [MapAlert] {
+        ordered(alerts, by: \.self)
+    }
+
+    private func ordered<Element>(_ items: [Element], by alert: KeyPath<Element, MapAlert>) -> [Element] {
+        guard items.count > 1 else { return items }
+        var seen: Set<MapAlert.ID> = []
+        return items.sorted { order($0[keyPath: alert]) < order($1[keyPath: alert]) }
+            .filter { seen.insert($0[keyPath: alert].id).inserted }
+    }
+
+    /// Acknowledged operational problems remain reachable in the badge.
+    /// Keep the usual map behaviour for freight, sightseeing and finance.
+    public func arrange(_ bubbles: [MapMarks.Bubble], markedSights: Set<AttractionID>, limit: Int)
+        -> (onMap: [MapClutter.Group], folded: [MapMarks.Bubble]) {
+        let sorted = ordered(bubbles, by: \.alert)
+        let candidates = sorted.filter { !$0.alert.kind.foldsWhenRead || !isRead($0.alert.id) }
+        let groups = MapClutter.arrange(candidates, markedSights: markedSights, limit: limit).onMap
+        // Grouping can reorder ties in the overflow list. Take the remainder
+        // from the original order, excluding sights already marked on the map.
+        let shown = Set(groups.map { $0.top.alert.id })
+        let folded = sorted.filter { bubble in
+            if case .sightWithoutStation(let id) = bubble.alert.kind, markedSights.contains(id) { return false }
+            return !shown.contains(bubble.alert.id)
+        }
+        return (groups, folded)
+    }
+}
+
 extension GameWorld {
     /// The bubbles the map shows (decision 109): each station whose
     /// waiting passengers fill half its room or more, and the first stop
-    /// of each line without a train, its own or its patterns'. Stations by
-    /// ascending ID, then lines by ascending ID; a station crowded and a
-    /// line's first stop at once gets both.
+    /// of each line without a train, its own or its patterns'. Urgent
+    /// alerts first, then subject ID. A crowded first stop gets both.
     public func mapAlerts() -> [MapAlert] {
         var alerts: [MapAlert] = []
         // Worked out for every frame the map draws: the counts in one pass,
@@ -136,14 +215,14 @@ extension GameWorld {
             guard let station = station(id: id) else { continue }
             alerts.append(MapAlert(kind: .materialsShort, station: id, location: station.location))
         }
-        return alerts
+        return MapAlertReadState().ordered(alerts)
     }
 
     /// The bubbles decision 184 adds, after ``mapAlerts()``: each train in
     /// a deadlock or waiting for a train standing still (decision 497,
     /// P2-7), each train with no way on, or waiting for a depot siding
     /// while another train waits for it (``GameWorld/heldDeparture(of:)``,
-    /// decision 1270), each sight of ``alertedSightStars`` or more without a
+    /// decision 1270), lines short of trains, each sight of ``alertedSightStars`` or more without a
     /// station once a passenger line runs, and a challenge's days left in
     /// the red. Apart from ``mapAlerts()``, which the station master asks
     /// at every step: a deadlock is worked out from every waiting train.
@@ -186,6 +265,18 @@ extension GameWorld {
             guard let head = bodyPath(of: id).first else { continue }
             alerts.append(MapAlert(kind: .trainStuck(id), station: nil, location: PlanPoint(x: head.x, y: head.y)))
         }
+        // Decision 1312: the line page's capacity-limited shortfall can
+        // require a journey search. Keep it with the background readings,
+        // out of mapAlerts() and the station master's per-step advice.
+        for line in lines where !line.isRing && !line.trains.isEmpty {
+            guard ServiceLevel.allCases.contains(where: {
+                line.targetHeadways[$0] != nil || line.trainsInService[$0] > line.trains.count
+            }), let shortage = lineTrainShortfall(line.id),
+               let first = line.stops.first, let station = station(id: first) else { continue }
+            var alert = MapAlert(kind: .lineWithoutTrains(line.id), station: first, location: station.location)
+            alert.fleetShortfall = shortage
+            alerts.append(alert)
+        }
         if let tourism, lines.contains(where: { !$0.isFreight }) {
             // The rating with its hotels (``stars(of:)``), as the panel shows it.
             for sight in tourism.attractions where stars(of: sight) >= Self.alertedSightStars && attractionStation(of: sight.id) == nil {
@@ -195,12 +286,108 @@ extension GameWorld {
         if let days = insolvencyCountdown, let first = stations.first {
             alerts.append(MapAlert(kind: .insolvency(days: days), station: first.id, location: first.location))
         }
-        return alerts
+        return MapAlertReadState().ordered(alerts)
     }
 
     /// The rating from which a sight without a station shows on the map,
     /// in hundredths of a star: the ones worth a line, not all of them.
     public static let alertedSightStars = 400
+}
+
+/// A destination and an optional price, resolved together at tap time.
+/// An alert never contains a command, a loan offer or a saved quote.
+public struct MapAlertNavigationIntent: Equatable, Sendable {
+    public enum Target: Equatable, Sendable {
+        case train(TrainID)
+        case station(StationID, StationPanelGroup)
+        case line(LineID)
+        case sight(AttractionID)
+        case loans(StationID)
+    }
+
+    public let target: Target
+    public let location: PlanPoint
+    public let cost: Money?
+    public let cashShortfall: Money
+
+    fileprivate enum Quote: Equatable, Sendable {
+        case expansion(StationExpansion)
+        case staffing(LineStaffingPlan)
+        case additionalTrains(LineTrainShortfall)
+
+        var price: Money {
+            switch self {
+            case .expansion(let step): step.price
+            case .staffing(let plan): plan.cost
+            case .additionalTrains(let shortage): shortage.cost
+            }
+        }
+
+        func title(in language: DisplayLanguage) -> String {
+            switch self {
+            case .expansion(let step): step.title(in: language)
+            case .staffing(let plan): language.text("Every \(plan.headway) min", "每 \(plan.headway) 分")
+            case .additionalTrains(let shortage): shortage.title(in: language)
+            }
+        }
+    }
+
+    private let quote: Quote?
+
+    fileprivate init(_ target: Target, at location: PlanPoint, in world: GameWorld, quote: Quote? = nil) {
+        self.target = target
+        self.location = location
+        self.quote = quote
+        cost = quote?.price
+        guard let cost, !world.economy.canAfford(cost) else {
+            cashShortfall = .zero
+            return
+        }
+        let (gap, overflow) = cost.amount.subtractingReportingOverflow(world.economy.balance.amount)
+        cashShortfall = Money(overflow ? .max : gap)
+    }
+
+    fileprivate func shortfallText(in language: DisplayLanguage) -> String? {
+        guard let quote, cashShortfall > .zero else { return nil }
+        // A conversion to whole yen can hide the last cent.
+        let short = cashShortfall.centsText == Money.zero.centsText
+            ? cashShortfall.centsText(in: .twd) : cashShortfall.centsText
+        return quote.title(in: language) + " · " + language.text("\(short) short of the price.", "還差 \(short)。")
+    }
+}
+
+extension MapAlert {
+    /// A background reading can outlive a vehicle, a stop or an entire line.
+    /// Resolve IDs and positions in the current world before changing any UI.
+    public func navigationIntent(in world: GameWorld) -> MapAlertNavigationIntent? {
+        switch kind {
+        case .trainStuck(let id):
+            guard world.train(id: id) != nil, let head = world.bodyPath(of: id).first else { return nil }
+            return .init(.train(id), at: PlanPoint(x: head.x, y: head.y), in: world)
+        case .crowded, .full, .materialsShort, .insolvency:
+            guard let station, let stop = world.station(id: station) else { return nil }
+            if case .insolvency = kind { return .init(.loans(station), at: stop.location, in: world) }
+            if case .materialsShort = kind { return .init(.station(station, .freight), at: stop.location, in: world) }
+            let step = world.nextStationExpansion(of: station)
+            return .init(.station(station, .riders), at: stop.location, in: world, quote: step.map { .expansion($0) })
+        case .lineWithoutTrains(let id), .lineLosingMoney(let id):
+            guard let line = world.line(id: id), let first = line.stops.first,
+                  let stop = world.station(id: first) else { return nil }
+            var quote: MapAlertNavigationIntent.Quote?
+            if case .lineWithoutTrains = kind {
+                if line.assignedTrains.isEmpty {
+                    // The line page opens at ten minutes, default stock, one car.
+                    quote = world.lineStaffingPlan(id, headway: 10).map { .staffing($0) }
+                } else {
+                    quote = world.lineTrainShortfall(id).map { .additionalTrains($0) }
+                }
+            }
+            return .init(.line(id), at: stop.location, in: world, quote: quote)
+        case .sightWithoutStation(let id):
+            guard let sight = world.attraction(id: id) else { return nil }
+            return .init(.sight(id), at: sight.point, in: world)
+        }
+    }
 }
 
 /// The bubbles ``GameSession/situationAlerts`` worked out, and for what.
@@ -251,28 +438,43 @@ extension GameSession {
         return alerts
     }
 
-    /// Goes to what `alert` is about: selects its station, or for a line
-    /// without trains, the line, so the line panel shows how to staff it
-    /// (decision 101). Returns whether the line panel should open (the map
-    /// opens the station panel for a town short of materials, whose Freight
-    /// section builds the yard). Never changes the world.
+    /// Select and centre the live target. The caller opens its panel.
+    public func jump(to alert: MapAlert) -> MapAlertNavigationIntent? {
+        guard let intent = alert.navigationIntent(in: world) else { return nil }
+        switch intent.target {
+        case .train(let train):
+            goToTrain(train)
+        case .station(let station, let group):
+            selectStation(station)
+            if group == .riders { centreAlert(at: intent.location) }
+        case .line(let line):
+            openLine(line)
+            centreAlert(at: intent.location)
+        case .sight:
+            centreAlert(at: intent.location)
+        case .loans(let station):
+            selectStation(station)
+        }
+        if let text = intent.shortfallText(in: language) {
+            // The panel shows the same banner the map announces to VoiceOver.
+            // A preview is not a failed purchase to record in the news.
+            let previous = isMessageKeptOutOfNews
+            isMessageKeptOutOfNews = true
+            message = StatusMessage(kind: .failure, text: text, fundsNeeded: intent.cost)
+            isMessageKeptOutOfNews = previous
+        }
+        return intent
+    }
+
+    private func centreAlert(at point: PlanPoint) {
+        if isFollowingVehicle { stopFollowingTrain() }
+        lookAt(point)
+    }
+
+    /// The guardrail and 3D map ask only whether the lines panel should open.
     @discardableResult
     public func respond(to alert: MapAlert) -> Bool {
-        switch alert.kind {
-        case .crowded, .full, .materialsShort, .insolvency:
-            if let station = alert.station { selectStation(station) }
-            return false
-        case .lineWithoutTrains(let line), .lineLosingMoney(let line):
-            // Decision 481: on its own page in the lines panel.
-            openLine(line)
-            return true
-        case .trainStuck(let train):
-            // As a tap on the train: the inspector shows it alone.
-            if world.train(id: train) != nil { tapTrain(train) }
-            return false
-        case .sightWithoutStation:
-            lookAt(alert.location)
-            return false
-        }
+        if case .line? = jump(to: alert)?.target { return true }
+        return false
     }
 }
