@@ -89,7 +89,11 @@ extension GameSession {
     static func removeLineSellingTrainsStepByStep(_ id: LineID, in world: inout GameWorld) throws(GameError) -> Int {
         guard let line = world.line(id: id) else { throw .unknownLine(id) }
         let trains = line.assignedTrains
+        // Decision 1350: the Nozomi and Hikari through service removed
+        // gives the Sanyo Shinkansen back the runs it took over.
+        let givenBack = KansaiShinkansenThroughRuns.runsGivenBack(removing: id, in: world)
         try world.removeLine(id)
+        if let givenBack { try world.restoreLineRuns(givenBack.line, adding: givenBack.runs) }
         for train in trains {
             try sellWhereItStands(train, offLine: true, in: &world)
         }
