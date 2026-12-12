@@ -224,6 +224,8 @@ Manual driving now models traction curves, drag and grades, rain/snow wheel slip
 Many	多
 Maokong Gondola	猫空ロープウェイ
 Map	地図
+Map alerts tell of each problem once; tap one to go to its train, station or line and see how much money the fix still needs.	地図の通知は同じ問題を一度だけ知らせます。タップするとその列車・駅・路線へ移動し、対応にあといくら必要かがわかります。
+Map downloads no longer hold up the whole queue: a slow one carries on while it makes progress, and Cancel really stops it.	マップのダウンロードで列全体が止まらなくなりました。遅くても進んでいれば続き、「キャンセル」で確実に止まります。
 Map downloads now go one at a time; one that stops at its start says so and offers Try Again, and Settings says when reinstalling the app is needed.	マップのダウンロードを1つずつ行うように変更しました。開始直後に止まった場合は通知して「再試行」でき、設定ではアプリの再インストールが必要な場合に案内が表示されます。
 Map pack updates now refetch cleanly when a newer pack is published and show clear progress when replacing an older version.	マップパックの新版公開時に再取得が正常に行われ、旧版からの更新状況が分かりやすく表示されるようになりました。
 Map packs: {0}	地図パック：{0}
@@ -655,6 +657,7 @@ On Fukuoka’s map, how many passengers and flights each of these airports has i
 On Fukuoka’s map, how many passengers and flights the airport has in a day, and its flights to Taiwan.	福岡の地図で、空港の1日の旅客数と便数、および台湾行きの路線。
 On Fukuoka’s map, the outlines and uses of the buildings on the 3D map, and their storeys where they are recorded or measured.	福岡の3D地図の建物の形と用途、および記録または実測のある階数。
 On Fukuoka’s map, the sea and rivers, roads, parks, the airport and place names, on the flat map and the 3D map.	福岡の地図の海と川、道路、公園、空港、地名。平面地図と3D地図の両方で使います。
+On Hong Kong's 3D map, eight landmarks such as the Bank of China Tower, the ICC and the Clock Tower are more detailed and no longer flicker.	香港の3D地図で、中国銀行タワー、ICC、時計塔など8つのランドマークがより精細になり、ちらつかなくなりました。
 On Hong Kong’s 3D map, how the roads rise and fall along the hills.	香港の3Dマップで、坂道に沿った道路の起伏を表すデータです。
 On Hong Kong’s 3D map, the colour of the ground outside the city, its woods, scrub, grassland, farms and wetlands, and the trees in its woods.	香港の3D地図で、市街地以外の地面の色（森林、低木、草地、農地、湿地）と森林の木々。
 On Hong Kong’s 3D map, where each building stands, its outline and how tall it is.	香港の3D地図で、各建物の位置、形、高さ。
@@ -681,6 +684,7 @@ On sale · {0}	販売中 · {0}
 On show	展示中
 On the 3D map, Kaohsiung Station's green canopy no longer overlaps the Kaohsiung Main Station landmark.	3D地図で高雄駅の駅舎が高雄駅ランドマークと重ならなくなりました。
 On the 3D map, buses and cars keep to the road on hills and flyovers instead of sinking into it or floating over it.	3D地図で、バスや車が坂道や高架道路の路面に沿って走るようになり、路面に沈んだり浮いたりしなくなりました。
+On the 3D map, roads and their markings hug the ground, distant crossings and centre lines no longer shimmer, and street lights stay under low bridges at night.	3D地図の道路と路面標示が地面にしっかり沿うようになり、遠くの横断歩道や中央線がちらつかず、夜の高架下の街灯の光も橋の上に漏れなくなりました。
 On the Alishan Forest Railway, the locomotive now stays at the same end of the train through each zigzag, pushing uphill and pulling downhill as the real one does, instead of the whole train flipping round.	阿里山森林鉄道のスイッチバックで、機関車は列車の同じ端に付いたまま、実物どおり上りは押し、下りは引きます。列車全体が向きを変えなくなりました。
 On the Fukuoka map, Hakozaki Line trains now run straight through onto the Kuko Line at Nakasu-Kawabata all the way to Meinohama.	福岡マップの箱崎線列車が中洲川端から空港線へ直通し、姪浜まで乗り換えなしで運行するようになりました。
 On the Hong Kong map, Wong Tai Sin Temple, Chi Lin Nunnery and Che Kung Temple now stand where they are.	香港の地図に黄大仙祠・志蓮浄苑・車公廟が実際の場所に加わりました。
@@ -704,6 +708,8 @@ On the Japan map, the Fukuoka subway Nanakuma Line keeps to its timetable after 
 On the Japan map, the Kumamoto tram no longer leaves Kengunmachi without a tram for half an hour in the morning.	日本地図の熊本市電は、朝の健軍町で30分も電車が来ないことがなくなりました。
 On the Japan map, the main hall and watchtower of Yoshinogari and the Mandaken mine now stand.	日本地図に吉野ヶ里遺跡の主祭殿と物見櫓、万田坑が加わりました。
 On the Kansai map you can buy Osaka Metro's Midosuji Line, JR's Kyoto and Kobe Lines and Hankyu's Kyoto Line; at Shin-Osaka they cross on three levels.	京阪神の地図でOsaka Metro御堂筋線、JR京都線・神戸線、阪急京都線を買収できます。新大阪では3路線が立体交差します。
+On the Kansai map, JR's Hanwa Line and Kansai Airport Line are on sale with Hineno Depot; under realistic rules, the Haruka limited express from Kyoto to Kansai Airport comes with them.	京阪神の地図でJR阪和線と関西空港線を日根野支所付きで買収できます。リアルルールでは京都〜関西空港の特急「はるか」も加わります。
+On the Kansai map, buy the Hanshin Main Line, the Hanshin Namba Line and the Kintetsu Namba and Nara Lines together, and change at Amagasaki and Osaka-Namba.	京阪神の地図で阪神本線・阪神なんば線・近鉄難波線・奈良線をまとめて買収でき、尼崎と大阪難波で乗り換えられます。
 On the Simulator the figures say little about a device.	シミュレータでの数値は実機の参考になりません。
 On the TRA Yilan Line under realistic rules, the 06:45 train from Yilan is sent out again instead of staying in the depot.	リアルなルールの台鉄宜蘭線で、宜蘭6:45発の始発列車が車庫に残らず、再び発車するようになりました。
 On the TRA Yilan Line under realistic rules, trains no longer come to a stand for good at Luodong in the evening, so the rest of the day's trains run.	リアルルールの台鉄宜蘭線で、夕方に羅東で列車が止まったままにならなくなり、その後の列車も通常どおり運行します。

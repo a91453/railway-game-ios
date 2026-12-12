@@ -39,6 +39,82 @@ public enum WhatsNew {
     /// The released builds' news, the newest first. The next build's lines
     /// wait in `WhatsNewNext/` until its release.
     public static let entries: [Entry] = [
+        // 169: Kansai Hanshin Main/Namba & Kintetsu Namba–Nara (1333), JR Hanwa/Kansai Airport + Haruka (1303), Sanyo+Tokaido Shinkansen through Shin-Osaka (1301), Osaka Loop Line (1300), train doors open at stations Phase 1 + 2A (1325, 1342), photo light/lens, trackside camera & drive-on (1310, 1313, 1319, 1340), map alerts once + tap to go (1312), Zhuifen/Bao'an/Jiji stations (1337), reworked trains (1302, 1305, 1321, 1323, 1324, 1327, 1328, 1335), HK 8 landmarks (1339), 3D roads (1299); Sanyo keep-left Hakata–Kokura (1322), map download resilience & save guard (1308, 1331, 1341, 1343), Shinkansen bundle train count (1341), Japanese tutorial (1332).
+        Entry(
+            id: "2026-12-12-169",
+            items: [
+                Line(
+                    english: "On the Kansai map, buy the Hanshin Main Line, the Hanshin Namba Line and the Kintetsu Namba and Nara Lines together, and change at Amagasaki and Osaka-Namba.",
+                    chinese: "京阪神地圖可一次收購阪神本線、阪神難波線與近鐵難波・奈良線，在尼崎與大阪難波轉乘。"
+                ),
+                Line(
+                    english: "On the Kansai map, JR's Hanwa Line and Kansai Airport Line are on sale with Hineno Depot; under realistic rules, the Haruka limited express from Kyoto to Kansai Airport comes with them.",
+                    chinese: "京阪神地圖開賣 JR 阪和線與關西機場線，附日根野支所；寫實規則下還有京都—關西機場的特急「遙」。"
+                ),
+                Line(
+                    english: "Under realistic rules on the Kansai map, buy the Sanyo and Tokaido Shinkansen together, running through Shin-Osaka, with the Torikai depot.",
+                    chinese: "京阪神地圖（寫實規則）可合購山陽・東海道新幹線，在新大阪直通，附鳥飼基地。"
+                ),
+                Line(
+                    english: "The JR Osaka Loop Line is on sale on the Kansai map, with Morinomiya Depot and 8-car 323 series trains.",
+                    chinese: "京阪神地圖開賣 JR 大阪環狀線，附森之宮支所與 323 系 8 輛列車。"
+                ),
+                Line(
+                    english: "Up close in 3D, high-speed trains and over twenty TRA, Taoyuan Metro, Kansai, JR Kyushu, Hong Kong and monorail trains open and close their doors on the platform side at stations.",
+                    chinese: "3D 近看時，高鐵、新幹線與台鐵、桃捷、京阪神、JR 九州、香港與單軌等廿多款列車停站會在月台側開關車門。"
+                ),
+                Line(
+                    english: "Photo mode can set the light of the hour and the lens, and has a trackside camera that waits by the line ahead of the train you follow.",
+                    chinese: "拍照模式可調晨昏光線與焦距，還能在列車前方的路旁定點追焦。"
+                ),
+                Line(
+                    english: "When you drive a train, carry on to the next station, and see a score for the whole run at the end.",
+                    chinese: "開火車可以一站接一站往下開，最後看整班的總評。"
+                ),
+                Line(
+                    english: "Map alerts tell of each problem once; tap one to go to its train, station or line and see how much money the fix still needs.",
+                    chinese: "地圖提醒同一件事只提醒一次；點一下就帶你到那列車、車站或路線，並說還差多少錢。"
+                ),
+                Line(
+                    english: "In 3D, the wooden stations at Zhuifen, Bao'an and Jiji look like the real buildings, with their forecourts, palm, fences, flower pots and name boards.",
+                    chinese: "3D 裡追分、保安、集集三座木造站房照真實站房重做，站前廣場、椰子樹與站名牌都留著。"
+                ),
+                Line(
+                    english: "In 3D, more than a dozen trains look closer to the real ones, from the EMU3000 and the push-pull Tze-Chiang to JR Kyushu's 787, 883 and 885 and the monorail.",
+                    chinese: "3D 十多款列車更像真車：EMU3000、推拉式自強號、JR 九州 787／883／885 系與單軌列車等。"
+                ),
+                Line(
+                    english: "On Hong Kong's 3D map, eight landmarks such as the Bank of China Tower, the ICC and the Clock Tower are more detailed and no longer flicker.",
+                    chinese: "香港 3D 地圖的中銀大廈、環球貿易廣場、尖沙咀鐘樓等八座地標更精緻，也不再閃爍。"
+                ),
+                Line(
+                    english: "On the 3D map, roads and their markings hug the ground, distant crossings and centre lines no longer shimmer, and street lights stay under low bridges at night.",
+                    chinese: "3D 地圖的馬路與標線更貼合路面，拉遠不再閃爍，夜晚高架橋下的路燈光暈不再穿出橋底。"
+                ),
+            ],
+            fixes: [
+                Line(
+                    english: "Sanyo Shinkansen trains from Hakata now keep to their own track up to Kokura, so fewer run late and fewer departures from Kokura are missed.",
+                    chinese: "山陽新幹線從博多往小倉改走自己方向的軌道，誤點與小倉漏發的班次都減少了。"
+                ),
+                Line(
+                    english: "Map downloads no longer hold up the whole queue: a slow one carries on while it makes progress, and Cancel really stops it.",
+                    chinese: "地圖下載不再整串卡住：慢速下載有進度就繼續，按取消就真的停下。"
+                ),
+                Line(
+                    english: "A game whose map is missing, damaged or older than the save is neither opened nor saved over; update the map and your saves are all still there.",
+                    chinese: "地圖包缺少、損壞或比存檔舊時，這局不會開也不會被蓋掉；更新地圖後存檔都還在。"
+                ),
+                Line(
+                    english: "Buying the Sanyo and Tokaido Shinkansen together now counts their through trains too, as many as you get.",
+                    chinese: "合購山陽＋東海道新幹線時，卡片與完成訊息的列車數含直通列車，和實際交付一致。"
+                ),
+                Line(
+                    english: "The tutorial and lessons read more naturally in Japanese.",
+                    chinese: "日文介面的教學與課程改成更自然的日文。"
+                ),
+            ]
+        ),
         // 168: Hakata north double-throat & Hakata General Depot (1279), Kobe Airport, Itami position & JP domestic/international split (1287), HK Airport Express shared track across Tsing Ma Bridge (1289), HKIA 10 terminals & control tower (1290), Kansai 6+4 trains (1291, 1294), Kansai 4 south hero stations (1293), sequential single map download queue & 1% stall recovery, iPad 2D (i) map attribution crash fix.
         Entry(
             id: "2026-12-11-168",
