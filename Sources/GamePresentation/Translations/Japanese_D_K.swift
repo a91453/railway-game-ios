@@ -110,6 +110,7 @@ Dismiss slowdown notice	減速通知を閉じる
 Dispatched by line	路線で配車
 Display Currency	表示通貨
 Disruptions	変動要因
+Distance along the line	沿線キロ程
 Distance fares from {0}	距離制運賃 {0}から
 Division Director	部長
 Diwali	ディワリ
@@ -133,6 +134,7 @@ Double track, as the real railway is here.	実際の路線どおり複線です�
 Double, island	複線・島式
 Double, two islands	複線・島式2面
 Double, two sides	複線・相対式
+Downhill {0}‰	下り勾配 {0}‰
 Download	ダウンロード
 Download Again	再ダウンロード
 Download All Prefectures	すべての県をダウンロード
@@ -141,6 +143,7 @@ Downloaded	ダウンロード済み
 Downloading	ダウンロード中
 Downloading {0}%	ダウンロード中 {0}%
 Downloads automatically when you start or expand into this prefecture.	この県から始めるか、拡張して入ると自動でダウンロードします。
+Drag across the chart, or use the slider, to read the height and grade anywhere on the line.	グラフをなぞるかスライダーを動かすと、路線上の好きな地点の高さと勾配がわかります。
 Drag across the map for a road, or tap one of yours.	地図をドラッグして道路を引くか、自分の道路をタップしてください。
 Drag across the map to lay a road where buses can run. Tap one of your roads to take it up.	地図をドラッグしてバスが走れる道路を敷きます。自分の道路をタップすると撤去します。
 Drag across the map to lay a road. Tap one of your roads to take it up.	地図上をドラッグして道路を敷きます。自分の道路をタップすると撤去します。
@@ -165,6 +168,7 @@ Drop {0} on the row of the line it should run	{0}を走らせる路線の行に�
 Due	期日
 Due in {0} min	{0}分後に到着
 Dusk	夕暮れ
+Dwell Time Estimate	停車時間の試算
 E	東
 E1000 look for push-pull Tze-Chiang	プッシュプル自強号をE1000の外観に
 E500 and Chu-Kuang coaches	E500と莒光号客車
@@ -474,6 +478,8 @@ Generated with Meshy (meshy.ai). The Saigō Takamori statue’s photograph: Bakk
 Gentle C pentatonic morning rise	穏やかなCペンタトニックの朝の出発
 Gentle falling motif to C6	到着前に心地よく下がるフレーズ
 Geographic Names (NLS)	地名データ（フィンランド国立土地測量局）
+Getting off	降車
+Getting on	乗車
 Getting ready…	準備中…
 Give It This Line	この路線に割り当て
 Give up	あきらめる
@@ -508,6 +514,7 @@ Goods	一般貨物
 Goods need a yard at each end.	貨物には両端に貨物ヤードが必要です。
 Got It	了解
 Got it	了解
+Gradient Profile	線路縦断面
 Grand Piano	グランドピアノ
 Grand station hall	大駅舎
 Grand temple	大寺院
