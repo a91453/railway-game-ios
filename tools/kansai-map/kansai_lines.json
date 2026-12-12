@@ -1,5 +1,5 @@
 {
-  "_readme": "The first five lines of the Kansai map (decision 1257): what each is, its stations in order, where its track and its stations are read from, how often its trains run and which trains they are. tools/kansai-map/build_kansai_lines.py reads this and writes tools/kansai-map/staged/. A station is [code, N02's name, the Japanese name shown, the game's Chinese name, the English name]. A number with grade 'official' is the operator's, 'double' has two sources that agree, 'single' has one, 'estimate' is this project's; null is a gap nobody found a source for.",
+  "_readme": "The lines of the Kansai map (decision 1257): what each is, its stations in order, where its track and its stations are read from, how often its trains run and which trains they are. tools/kansai-map/build_kansai_lines.py reads this and writes tools/kansai-map/staged/. A station is [code, N02's name, the Japanese name shown, the game's Chinese name, the English name]. A number with grade 'official' is the operator's, 'double' has two sources that agree, 'single' has one, 'estimate' is this project's; null is a gap nobody found a source for.",
   "decision": 1257,
   "region": "jp-kansai",
   "asOf": "2026-12",
@@ -2556,6 +2556,873 @@
         {
           "what": "30 round trips/day, 30-min headway, Kyoto-ShinOsaka-Osaka(Umekita)-Tennoji-KIX",
           "url": "https://ja.wikipedia.org/wiki/はるか_(列車)",
+          "kind": "wiki"
+        }
+      ]
+    },
+    {
+      "key": "hanshin-main",
+      "ja": "阪神本線",
+      "zh": "阪神本線",
+      "en": "Hanshin Main Line",
+      "firstWave": {
+        "from": "大阪梅田",
+        "to": "元町"
+      },
+      "sections": [
+        {
+          "system": "hanshin",
+          "lineID": "HS",
+          "ja": "阪神本線",
+          "zh": "阪神本線",
+          "en": "Hanshin Main Line",
+          "colour": "#0073BC",
+          "colourNote": "Project palette for the three connecting lines.",
+          "operator": "阪神電気鉄道",
+          "n02Lines": [
+            "本線"
+          ],
+          "osm": {
+            "relations": [
+              3414272
+            ],
+            "kind": "infrastructure"
+          },
+          "track": {
+            "gaugeMm": 1435,
+            "loadingGauge": "conventional",
+            "electrification": "DC 1500 V overhead",
+            "maxSpeedKmh": 106,
+            "singleTrack": false
+          },
+          "run": {
+            "topSpeedKmh": 90,
+            "rate": 0.85,
+            "slack": 1.1,
+            "dwellSec": 30
+          },
+          "realKm": [
+            {
+              "from": "大阪梅田",
+              "to": "元町",
+              "km": 32.1,
+              "grade": "official"
+            }
+          ],
+          "stations": [
+            [
+              "HS01",
+              "大阪梅田",
+              "大阪梅田",
+              "大阪梅田",
+              "Osaka-Umeda"
+            ],
+            [
+              "HS02",
+              "福島",
+              "福島",
+              "福島",
+              "Fukushima"
+            ],
+            [
+              "HS03",
+              "野田",
+              "野田",
+              "野田",
+              "Noda"
+            ],
+            [
+              "HS04",
+              "淀川",
+              "淀川",
+              "淀川",
+              "Yodogawa"
+            ],
+            [
+              "HS05",
+              "姫島",
+              "姫島",
+              "姬島",
+              "Himejima"
+            ],
+            [
+              "HS06",
+              "千船",
+              "千船",
+              "千船",
+              "Chibune"
+            ],
+            [
+              "HS07",
+              "杭瀬",
+              "杭瀬",
+              "杭瀨",
+              "Kuise"
+            ],
+            [
+              "HS08",
+              "大物",
+              "大物",
+              "大物",
+              "Daimotsu"
+            ],
+            [
+              "HS09",
+              "尼崎",
+              "尼崎",
+              "尼崎",
+              "Amagasaki"
+            ],
+            [
+              "HS10",
+              "出屋敷",
+              "出屋敷",
+              "出屋敷",
+              "Deyashiki"
+            ],
+            [
+              "HS11",
+              "尼崎センタープール前",
+              "尼崎センタープール前",
+              "尼崎泳池前",
+              "Amagasaki-Centerpool-Mae"
+            ],
+            [
+              "HS12",
+              "武庫川",
+              "武庫川",
+              "武庫川",
+              "Mukogawa"
+            ],
+            [
+              "HS13",
+              "鳴尾・武庫川女子大前",
+              "鳴尾・武庫川女子大前",
+              "鳴尾・武庫川女子大前",
+              "Naruo-Mukogawajoshidai-Mae"
+            ],
+            [
+              "HS14",
+              "甲子園",
+              "甲子園",
+              "甲子園",
+              "Koshien"
+            ],
+            [
+              "HS15",
+              "久寿川",
+              "久寿川",
+              "久壽川",
+              "Kusugawa"
+            ],
+            [
+              "HS16",
+              "今津",
+              "今津",
+              "今津",
+              "Imazu"
+            ],
+            [
+              "HS17",
+              "西宮",
+              "西宮",
+              "西宮",
+              "Nishinomiya"
+            ],
+            [
+              "HS18",
+              "香櫨園",
+              "香櫨園",
+              "香櫨園",
+              "Koroen"
+            ],
+            [
+              "HS19",
+              "打出",
+              "打出",
+              "打出",
+              "Uchide"
+            ],
+            [
+              "HS20",
+              "芦屋",
+              "芦屋",
+              "蘆屋",
+              "Ashiya"
+            ],
+            [
+              "HS21",
+              "深江",
+              "深江",
+              "深江",
+              "Fukae"
+            ],
+            [
+              "HS22",
+              "青木",
+              "青木",
+              "青木",
+              "Ogi"
+            ],
+            [
+              "HS23",
+              "魚崎",
+              "魚崎",
+              "魚崎",
+              "Uozaki"
+            ],
+            [
+              "HS24",
+              "住吉",
+              "住吉",
+              "住吉",
+              "Sumiyoshi"
+            ],
+            [
+              "HS25",
+              "御影",
+              "御影",
+              "御影",
+              "Mikage"
+            ],
+            [
+              "HS26",
+              "石屋川",
+              "石屋川",
+              "石屋川",
+              "Ishiyagawa"
+            ],
+            [
+              "HS27",
+              "新在家",
+              "新在家",
+              "新在家",
+              "Shinzaike"
+            ],
+            [
+              "HS28",
+              "大石",
+              "大石",
+              "大石",
+              "Oishi"
+            ],
+            [
+              "HS29",
+              "西灘",
+              "西灘",
+              "西灘",
+              "Nishinada"
+            ],
+            [
+              "HS30",
+              "岩屋",
+              "岩屋",
+              "岩屋",
+              "Iwaya"
+            ],
+            [
+              "HS31",
+              "春日野道",
+              "春日野道",
+              "春日野道",
+              "Kasuganomichi"
+            ],
+            [
+              "HS32",
+              "神戸三宮",
+              "神戸三宮",
+              "神戶三宮",
+              "Kobe-Sannomiya"
+            ],
+            [
+              "HS33",
+              "元町",
+              "元町",
+              "元町",
+              "Motomachi"
+            ]
+          ]
+        }
+      ],
+      "service": {
+        "tiers": [
+          {
+            "ja": "普通",
+            "en": "Local",
+            "stops": "all",
+            "tph": {
+              "peak": 8,
+              "offpeak": 6
+            },
+            "grade": "estimate",
+            "cars": [
+              4
+            ]
+          }
+        ],
+        "counted": [],
+        "firstTrain": {
+          "at": "大阪梅田",
+          "toward": "元町",
+          "time": "05:00",
+          "grade": "estimate"
+        },
+        "lastTrain": {
+          "at": "元町",
+          "toward": "大阪梅田",
+          "time": "24:00",
+          "grade": "estimate"
+        },
+        "headwaySec": {
+          "HS": {
+            "peak": 450,
+            "offpeak": 600,
+            "grade": "estimate",
+            "note": "All-stop service at 6 trains an hour by day and 8 in the peaks. Express and short workings are not scheduled separately."
+          }
+        },
+        "gaps": [
+          "Exact first and last departures",
+          "Through services via Amagasaki and Osaka-Namba"
+        ]
+      },
+      "rollingStock": [
+        {
+          "series": "5700 series",
+          "tiers": [
+            "普通"
+          ],
+          "cars": 4,
+          "capacity": null,
+          "model": {
+            "status": "new",
+            "standIn": "Hanshin 1000 series"
+          }
+        }
+      ],
+      "sources": [
+        {
+          "what": "Route length, speeds and fleet",
+          "url": "https://www.hanshin.co.jp/handbook/pdf/handbook_all.pdf",
+          "kind": "official"
+        },
+        {
+          "what": "Station numbering",
+          "url": "https://www.hanshin.co.jp/company/press/pdf/20130430-kobe.pdf",
+          "kind": "official"
+        }
+      ]
+    },
+    {
+      "key": "hanshin-namba",
+      "ja": "阪神なんば線",
+      "zh": "阪神難波線",
+      "en": "Hanshin Namba Line",
+      "firstWave": {
+        "from": "尼崎",
+        "to": "大阪難波"
+      },
+      "sections": [
+        {
+          "system": "hanshin",
+          "lineID": "HSN",
+          "ja": "阪神なんば線",
+          "zh": "阪神難波線",
+          "en": "Hanshin Namba Line",
+          "colour": "#00A7A0",
+          "colourNote": "Project palette for the three connecting lines.",
+          "operator": "阪神電気鉄道",
+          "n02Lines": [
+            "阪神なんば線"
+          ],
+          "osm": {
+            "relations": [
+              3414274
+            ],
+            "kind": "infrastructure",
+            "stopNodes": {
+              "大阪難波": 3631731977
+            }
+          },
+          "track": {
+            "gaugeMm": 1435,
+            "loadingGauge": "conventional",
+            "electrification": "DC 1500 V overhead",
+            "maxSpeedKmh": 106,
+            "singleTrack": false
+          },
+          "run": {
+            "topSpeedKmh": 90,
+            "rate": 0.85,
+            "slack": 1.1,
+            "dwellSec": 30
+          },
+          "realKm": [
+            {
+              "from": "尼崎",
+              "to": "大阪難波",
+              "km": 10.1,
+              "grade": "double"
+            }
+          ],
+          "stations": [
+            [
+              "HS09",
+              "尼崎",
+              "尼崎",
+              "尼崎",
+              "Amagasaki"
+            ],
+            [
+              "HS08",
+              "大物",
+              "大物",
+              "大物",
+              "Daimotsu"
+            ],
+            [
+              "HS49",
+              "出来島",
+              "出来島",
+              "出來島",
+              "Dekijima"
+            ],
+            [
+              "HS48",
+              "福",
+              "福",
+              "福",
+              "Fuku"
+            ],
+            [
+              "HS47",
+              "伝法",
+              "伝法",
+              "傳法",
+              "Dempo"
+            ],
+            [
+              "HS46",
+              "千鳥橋",
+              "千鳥橋",
+              "千鳥橋",
+              "Chidoribashi"
+            ],
+            [
+              "HS45",
+              "西九条",
+              "西九条",
+              "西九條",
+              "Nishikujo"
+            ],
+            [
+              "HS44",
+              "九条",
+              "九条",
+              "九條",
+              "Kujo"
+            ],
+            [
+              "HS43",
+              "ドーム前",
+              "ドーム前",
+              "巨蛋前",
+              "Dome-mae"
+            ],
+            [
+              "HS42",
+              "桜川",
+              "桜川",
+              "櫻川",
+              "Sakuragawa"
+            ],
+            [
+              "HS41",
+              "大阪難波",
+              "大阪難波",
+              "大阪難波",
+              "Osaka-Namba"
+            ]
+          ]
+        }
+      ],
+      "service": {
+        "tiers": [
+          {
+            "ja": "普通",
+            "en": "Local",
+            "stops": "all",
+            "tph": {
+              "peak": 8,
+              "offpeak": 6
+            },
+            "grade": "estimate",
+            "cars": [
+              6
+            ]
+          }
+        ],
+        "counted": [],
+        "firstTrain": {
+          "at": "尼崎",
+          "toward": "大阪難波",
+          "time": "05:00",
+          "grade": "estimate"
+        },
+        "lastTrain": {
+          "at": "大阪難波",
+          "toward": "尼崎",
+          "time": "24:00",
+          "grade": "estimate"
+        },
+        "headwaySec": {
+          "HSN": {
+            "peak": 450,
+            "offpeak": 600,
+            "grade": "estimate",
+            "note": "All-stop service at 6 trains an hour by day and 8 in the peaks. Express and short workings are not scheduled separately."
+          }
+        },
+        "gaps": [
+          "Exact first and last departures",
+          "Through services via Amagasaki and Osaka-Namba"
+        ]
+      },
+      "rollingStock": [
+        {
+          "series": "1000 series",
+          "tiers": [
+            "普通"
+          ],
+          "cars": 6,
+          "capacity": null,
+          "model": {
+            "status": "shared",
+            "gameRecipe": "Map3DHanshin1000.swift"
+          }
+        }
+      ],
+      "sources": [
+        {
+          "what": "Route length, speeds and fleet",
+          "url": "https://www.hanshin.co.jp/handbook/pdf/handbook_all.pdf",
+          "kind": "official"
+        },
+        {
+          "what": "Station numbering",
+          "url": "https://www.hanshin.co.jp/company/press/pdf/20130430-kobe.pdf",
+          "kind": "official"
+        },
+        {
+          "what": "Namba Line local and through services",
+          "url": "https://en.wikipedia.org/wiki/Hanshin_Namba_Line",
+          "kind": "wiki"
+        }
+      ]
+    },
+    {
+      "key": "kintetsu-namba-nara",
+      "ja": "近鉄難波線・奈良線",
+      "zh": "近鐵難波・奈良線",
+      "en": "Kintetsu Namba and Nara Line",
+      "firstWave": {
+        "from": "大阪難波",
+        "to": "近鉄奈良"
+      },
+      "sections": [
+        {
+          "system": "kintetsu",
+          "lineID": "A",
+          "ja": "近鉄難波線・奈良線",
+          "zh": "近鐵難波・奈良線",
+          "en": "Kintetsu Namba and Nara Line",
+          "colour": "#D71920",
+          "colourNote": "Project palette for the three connecting lines.",
+          "operator": "近畿日本鉄道",
+          "n02Lines": [
+            "難波線",
+            "大阪線",
+            "奈良線"
+          ],
+          "osm": {
+            "relations": [
+              20104499
+            ],
+            "kind": "route",
+            "stopNodes": {
+              "大阪難波": 3631731977,
+              "近鉄奈良": 7836257264
+            },
+            "note": "The train route connects the Namba, Osaka and Nara lines. Use its two stop positions, including the shared boundary with Hanshin."
+          },
+          "track": {
+            "gaugeMm": 1435,
+            "loadingGauge": "conventional",
+            "electrification": "DC 1500 V overhead",
+            "maxSpeedKmh": 105,
+            "singleTrack": false
+          },
+          "run": {
+            "topSpeedKmh": 90,
+            "rate": 0.85,
+            "slack": 1.1,
+            "dwellSec": 30
+          },
+          "realKm": [
+            {
+              "from": "大阪難波",
+              "to": "近鉄奈良",
+              "km": 32.8,
+              "grade": "double"
+            }
+          ],
+          "stations": [
+            [
+              "A01",
+              "大阪難波",
+              "大阪難波",
+              "大阪難波",
+              "Osaka-Namba"
+            ],
+            [
+              "A02",
+              "近鉄日本橋",
+              "近鉄日本橋",
+              "近鐵日本橋",
+              "Kintetsu-Nippombashi"
+            ],
+            [
+              "A03",
+              "大阪上本町",
+              "大阪上本町",
+              "大阪上本町",
+              "Osaka-Uehommachi"
+            ],
+            [
+              "A04",
+              "鶴橋",
+              "鶴橋",
+              "鶴橋",
+              "Tsuruhashi"
+            ],
+            [
+              "A05",
+              "今里",
+              "今里",
+              "今里",
+              "Imazato"
+            ],
+            [
+              "A06",
+              "布施",
+              "布施",
+              "布施",
+              "Fuse"
+            ],
+            [
+              "A07",
+              "河内永和",
+              "河内永和",
+              "河內永和",
+              "Kawachi-Eiwa"
+            ],
+            [
+              "A08",
+              "河内小阪",
+              "河内小阪",
+              "河內小阪",
+              "Kawachi-Kosaka"
+            ],
+            [
+              "A09",
+              "八戸ノ里",
+              "八戸ノ里",
+              "八戶之里",
+              "Yaenosato"
+            ],
+            [
+              "A10",
+              "若江岩田",
+              "若江岩田",
+              "若江岩田",
+              "Wakae-Iwata"
+            ],
+            [
+              "A11",
+              "河内花園",
+              "河内花園",
+              "河內花園",
+              "Kawachi-Hanazono"
+            ],
+            [
+              "A12",
+              "東花園",
+              "東花園",
+              "東花園",
+              "Higashi-Hanazono"
+            ],
+            [
+              "A13",
+              "瓢箪山",
+              "瓢箪山",
+              "瓢簞山",
+              "Hyotan-yama"
+            ],
+            [
+              "A14",
+              "枚岡",
+              "枚岡",
+              "枚岡",
+              "Hiraoka"
+            ],
+            [
+              "A15",
+              "額田",
+              "額田",
+              "額田",
+              "Nukata"
+            ],
+            [
+              "A16",
+              "石切",
+              "石切",
+              "石切",
+              "Ishikiri"
+            ],
+            [
+              "A17",
+              "生駒",
+              "生駒",
+              "生駒",
+              "Ikoma"
+            ],
+            [
+              "A18",
+              "東生駒",
+              "東生駒",
+              "東生駒",
+              "Higashi-Ikoma"
+            ],
+            [
+              "A19",
+              "富雄",
+              "富雄",
+              "富雄",
+              "Tomio"
+            ],
+            [
+              "A20",
+              "学園前",
+              "学園前",
+              "學園前",
+              "Gakuenmae"
+            ],
+            [
+              "A21",
+              "菖蒲池",
+              "菖蒲池",
+              "菖蒲池",
+              "Ayameike"
+            ],
+            [
+              "A26",
+              "大和西大寺",
+              "大和西大寺",
+              "大和西大寺",
+              "Yamato-Saidaiji"
+            ],
+            [
+              "A27",
+              "新大宮",
+              "新大宮",
+              "新大宮",
+              "Shin-Omiya"
+            ],
+            [
+              "A28",
+              "近鉄奈良",
+              "近鉄奈良",
+              "近鐵奈良",
+              "Kintetsu-Nara"
+            ]
+          ]
+        }
+      ],
+      "service": {
+        "tiers": [
+          {
+            "ja": "普通",
+            "en": "Local",
+            "stops": "all",
+            "tph": {
+              "peak": 10,
+              "offpeak": 6
+            },
+            "grade": "estimate",
+            "cars": [
+              6
+            ]
+          }
+        ],
+        "counted": [],
+        "firstTrain": {
+          "at": "大阪難波",
+          "toward": "近鉄奈良",
+          "time": "05:00",
+          "grade": "estimate"
+        },
+        "lastTrain": {
+          "at": "近鉄奈良",
+          "toward": "大阪難波",
+          "time": "24:00",
+          "grade": "estimate"
+        },
+        "headwaySec": {
+          "A": {
+            "peak": 360,
+            "offpeak": 600,
+            "grade": "estimate",
+            "note": "All-stop service at 6 trains an hour by day and 10 in the peaks. Express and short workings are not scheduled separately."
+          }
+        },
+        "gaps": [
+          "Exact first and last departures",
+          "Through services via Amagasaki and Osaka-Namba"
+        ]
+      },
+      "rollingStock": [
+        {
+          "series": "9820 series",
+          "tiers": [
+            "普通"
+          ],
+          "cars": 6,
+          "capacity": null,
+          "model": {
+            "status": "new",
+            "standIn": "Hanshin 1000 series"
+          }
+        }
+      ],
+      "sources": [
+        {
+          "what": "Station numbering",
+          "url": "https://www.kintetsu.co.jp/all_news/news_info/hpyouu.pdf",
+          "kind": "official"
+        },
+        {
+          "what": "Namba to Nara via Fuse, distance and speed",
+          "url": "https://ja.wikipedia.org/wiki/近鉄奈良線",
+          "kind": "wiki"
+        },
+        {
+          "what": "Service distance and stops",
+          "url": "https://express22.xsrv.jp/maintarminal/kintetsunaralinedaytimedia20250222/",
+          "kind": "press"
+        },
+        {
+          "what": "Six-car sets",
+          "url": "https://en.wikipedia.org/wiki/Kintetsu_9820_series",
           "kind": "wiki"
         }
       ]

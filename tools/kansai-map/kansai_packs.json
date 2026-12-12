@@ -24,6 +24,7 @@
     "cab_stations.bin", "cab_stations_index.json",
     "track_lines.geojson", "track_stations.geojson", "rail_structures.json", "station_names.json", "metro_runs.json",
     "sanyoshinkansen.json", "sanyoshinkansen_times.json", "tokaidoshinkansen.json", "tokaidoshinkansen_times.json",
-    "jrwest.json", "jrwest_times.json", "osakametro.json", "osakametro_times.json", "hankyu.json", "hankyu_times.json"
+    "jrwest.json", "jrwest_times.json", "osakametro.json", "osakametro_times.json", "hankyu.json", "hankyu_times.json",
+    "hanshin.json", "hanshin_times.json", "kintetsu.json", "kintetsu_times.json"
   ]
 }

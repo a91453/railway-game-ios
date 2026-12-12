@@ -91,8 +91,8 @@ class Staged(unittest.TestCase):
                     self.assertEqual(sorted(station), ["d", "lat", "lon", "name"])
 
     def test_the_lines_measure_as_the_real_lines_do(self):
-        measured = {m["id"]: m for m in kc.measured(self.lines)}
-        self.assertEqual(sum(m["stations"] for m in measured.values()), 149)
+        measured = {(m["system"], m["id"]): m for m in kc.measured(self.lines)}
+        self.assertEqual(sum(m["stations"] for m in measured.values()), 217)
         # Each within 1 % of the length the line's own sources give.
         for m in measured.values():
             self.assertTrue(m["againstReal"], m["id"])
@@ -100,14 +100,30 @@ class Staged(unittest.TestCase):
                 self.assertLess(abs(real["measuredKm"] - real["realKm"]), real["realKm"] * 0.01, (m["id"], real))
         # The Shinkansen west of Shin-Osaka is half tunnels (the Rokko
         # Tunnel) and the Midosuji Line a subway but for its north end.
-        self.assertGreater(measured["SYK"]["tunnelKm"], 15)
-        self.assertGreater(measured["M"]["tunnelKm"], 19)
-        self.assertGreater(measured["M"]["viaductKm"], 4)
-        self.assertGreater(measured["O"]["viaductKm"], 15)
+        self.assertGreater(measured["sanyoshinkansen", "SYK"]["tunnelKm"], 15)
+        self.assertGreater(measured["osakametro", "M"]["tunnelKm"], 19)
+        self.assertGreater(measured["osakametro", "M"]["viaductKm"], 4)
+        self.assertGreater(measured["jrwest", "O"]["viaductKm"], 15)
         # A local train round the Osaka Loop takes some 40 minutes.
-        self.assertTrue(34 * 60 <= measured["O"]["endToEndSec"] <= 46 * 60, measured["O"]["endToEndSec"])
+        self.assertTrue(34 * 60 <= measured["jrwest", "O"]["endToEndSec"] <= 46 * 60, measured["jrwest", "O"]["endToEndSec"])
         for m in measured.values():
             self.assertAlmostEqual(m["tunnelKm"] + m["viaductKm"] + m["groundKm"], m["km"], delta=0.02)
+
+    def test_hanshin_and_kintetsu_interchanges(self):
+        main = self.line("hanshin", "HS")
+        namba = self.line("hanshin", "HSN")
+        nara = self.line("kintetsu", "A")
+        for line in (main, namba, nara):
+            self.assertEqual(line["gaugeMm"], 1435)
+        self.assertEqual([s["name"] for s in main["stations"][7:9]], ["大物", "尼崎"])
+        self.assertEqual([s["name"] for s in namba["stations"][:2]], ["尼崎", "大物"])
+        self.assertEqual(namba["stations"][6]["name"], "西九條")
+        self.assertIn("西九條", [s["name"] for s in self.line("jrwest", "O")["stations"]])
+        self.assertEqual([s["name"] for s in nara["stations"][:7]],
+                         ["大阪難波", "近鐵日本橋", "大阪上本町", "鶴橋", "今里", "布施", "河內永和"])
+        self.assertEqual(nara["stations"][-1]["name"], "近鐵奈良")
+        for field in ("name", "lat", "lon"):
+            self.assertEqual(namba["stations"][-1][field], nara["stations"][0][field])
 
     def test_the_ring_is_a_ring(self):
         ring = self.line("jrwest", "O")
@@ -403,6 +419,8 @@ class Staged(unittest.TestCase):
         self.found(changed(lambda s: s["approaches"][0].update(km=1)), "portal-sanyo-kansai is not the staged approach")
         self.found(changed(lambda s: s["approaches"].pop()), "lists each staged approach")
         self.found(changed(lambda s: s["inputs"]["kansai.pbf"].update(sha256="2f2e")), "no sha256")
+        self.found(changed(lambda s: s["systemInputs"]["hanshin"]["inputs"]["kansai.pbf"].update(sha256="bad")), "no sha256")
+        self.found(changed(lambda s: s["systemInputs"]["kintetsu"].update(newestTrackEdit="")), "disagree on OpenStreetMap")
         rewrite(os.path.join(self.staged, "hankyu"), "hankyu.json", lambda doc: doc.update(extra=1))
         self.found(kc.check_sources(self.lines, self.sources, self.staged), "files are not the staged files")
 
@@ -427,7 +445,7 @@ class OntoGSIsTrack(unittest.TestCase):
 
     def test_a_clean_measurement_is_moved(self):
         self.assertEqual(snap.refusals(self.report(), [{"lineID": "SY"}]), [])
-        self.assertEqual(snap.refusals(self.report(worst=snap.CLEAN_MAX_M, turn=snap.CLEAN_TURN_DEG), [{"lineID": "SY"}]), [])
+        self.assertEqual(len(snap.refusals(self.report(worst=snap.CLEAN_MAX_M, turn=snap.CLEAN_TURN_DEG), [])), 2)
 
     def test_what_keeps_a_system_on_openstreetmaps_track(self):
         open_line = [{"lineID": "SY"}]
@@ -453,7 +471,8 @@ class OntoGSIsTrack(unittest.TestCase):
         # GSI's own classes of track: it calls the Shinkansen JR.
         self.assertIn("JR", made["sanyoshinkansen"]["rtcodes"])
         self.assertEqual(made["osakametro"]["rtcodes"], ("地下鉄",))
-        self.assertEqual(made["hankyu"]["rtcodes"], ("JR以外",))
+        for system in ("hankyu", "hanshin", "kintetsu"):
+            self.assertEqual(made[system]["rtcodes"], ("JR以外",))
         self.assertGreater(made["tokaidoshinkansen"]["max_offset_m"], made["jrwest"]["max_offset_m"])
 
     def test_the_profiles_are_ones_the_gsi_tool_takes(self):
@@ -488,8 +507,8 @@ class OntoGSIsTrack(unittest.TestCase):
             max_turn = allow.get("maxTurnDeg", gsi["movedWhen"]["maxTurnDeg"])
             clean = (entry["match"]["gap_jumps"] == 0
                      and entry["match"]["fallback_probes"] <= max_fallback
-                     and entry["after"]["max_m"] <= max_m
-                     and entry["after"]["max_turn_deg"] <= max_turn
+                     and entry["after"]["max_m"] < max_m
+                     and entry["after"]["max_turn_deg"] < max_turn
                      and entry["lineKey"] not in closed)
             if entry["applied"]:
                 self.assertTrue(clean, entry["lineKey"])
@@ -500,8 +519,15 @@ class OntoGSIsTrack(unittest.TestCase):
                 self.assertLess(entry["after"]["p95_m"], 1.0)
             else:
                 self.assertTrue(entry["left"], entry["lineKey"])
-            # OpenStreetMap's track was already near: a few metres.
-            self.assertLess(entry["before"]["median_m"], 10.0, entry["lineKey"])
+            # Incomplete offline coverage measures distance to the nearest
+            # cached track, which can be kilometres away.
+            if "offlineTiles" in entry:
+                tiles = entry["offlineTiles"]
+                self.assertTrue(0 < tiles["missing"] < tiles["requested"])
+                self.assertGreater(entry["match"]["fallback_probes"], 0)
+                self.assertFalse(entry["applied"])
+            else:
+                self.assertLess(entry["before"]["median_m"], 10.0, entry["lineKey"])
         for system in ("sanyoshinkansen", "tokaidoshinkansen", "jrwest", "osakametro", "hankyu"):
             doc = kc.load(f"{system}.json", os.path.join(kc.STAGED, system))
             self.assertIn("国土地理院", doc["source_notes"])
@@ -561,7 +587,7 @@ class OntoGSIsTrack(unittest.TestCase):
         # A line already moved keeps the record of the day it was moved.
         self.assertTrue(by_key["tokaidoshinkansen|TK"]["applied"])
         self.assertEqual(by_key["jrwest|O"]["left"], ["new"])
-        self.assertEqual(len(by_key), 9)
+        self.assertEqual(len(by_key), 12)
 
 
 if __name__ == "__main__":

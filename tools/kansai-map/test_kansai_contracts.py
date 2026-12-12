@@ -131,13 +131,15 @@ class Specifications(unittest.TestCase):
     def test_the_lines_agree(self):
         self.assertEqual(kc.check_lines(self.lines, self.catalog), [])
 
-    def test_the_first_wave_is_the_five_lines_of_the_brief(self):
+    def test_kansai_lines_and_station_counts(self):
         self.assertEqual([line["key"] for line in self.lines["lines"]],
-                         ["shinkansen", "jr-kyoto-kobe", "osaka-loop", "midosuji", "hankyu-kyoto", "jr-hanwa", "jr-kansai-airport", "jr-haruka"])
+                         ["shinkansen", "jr-kyoto-kobe", "osaka-loop", "midosuji", "hankyu-kyoto", "jr-hanwa", "jr-kansai-airport", "jr-haruka",
+                          "hanshin-main", "hanshin-namba", "kintetsu-namba-nara"])
         pairs = [(s["system"], s["lineID"], len(s["stations"])) for _, s in kc.sections(self.lines)]
         self.assertEqual(pairs, [("sanyoshinkansen", "SYK", 2), ("tokaidoshinkansen", "TK", 3), ("jrwest", "A", 33),
                                  ("jrwest", "O", 19), ("osakametro", "M", 20), ("hankyu", "HK", 28),
-                                 ("jrwest", "R", 35), ("jrwest", "S", 3), ("jrwest", "HRK", 6)])
+                                 ("jrwest", "R", 35), ("jrwest", "S", 3), ("jrwest", "HRK", 6),
+                                 ("hanshin", "HS", 33), ("hanshin", "HSN", 11), ("kintetsu", "A", 24)])
         waves = {line["key"]: (line["firstWave"]["from"], line["firstWave"]["to"]) for line in self.lines["lines"]}
         self.assertEqual(waves["shinkansen"], ("新神戸", "京都"))
         self.assertEqual(waves["jr-kyoto-kobe"], ("京都", "神戸"))
@@ -145,13 +147,17 @@ class Specifications(unittest.TestCase):
         self.assertEqual([s["lineID"] for s in ring], ["O"])
 
     def test_station_codes_follow_the_operators(self):
-        by_line = {s["lineID"]: s["stations"] for _, s in kc.sections(self.lines)}
-        self.assertEqual([by_line["SYK"][0][0], by_line["SYK"][-1][0]], ["SY18", "SY19"])
-        self.assertEqual([s[0] for s in by_line["TK"]], ["TK17", "TK16", "TK15"])
-        self.assertEqual([s[0] for s in by_line["A"]], [f"JR-A{n}" for n in range(31, 64)])
-        self.assertEqual([s[0] for s in by_line["O"]], [f"JR-O{n:02d}" for n in range(1, 20)])
-        self.assertEqual([s[0] for s in by_line["M"]], [f"M{n}" for n in range(11, 31)])
-        self.assertEqual([s[0] for s in by_line["HK"]], ["HK-01", "HK-03"] + [f"HK-{n}" for n in range(61, 87)])
+        by_line = {(s["system"], s["lineID"]): s["stations"] for _, s in kc.sections(self.lines)}
+        self.assertEqual([by_line["sanyoshinkansen", "SYK"][0][0], by_line["sanyoshinkansen", "SYK"][-1][0]], ["SY18", "SY19"])
+        self.assertEqual([s[0] for s in by_line["tokaidoshinkansen", "TK"]], ["TK17", "TK16", "TK15"])
+        self.assertEqual([s[0] for s in by_line["jrwest", "A"]], [f"JR-A{n}" for n in range(31, 64)])
+        self.assertEqual([s[0] for s in by_line["jrwest", "O"]], [f"JR-O{n:02d}" for n in range(1, 20)])
+        self.assertEqual([s[0] for s in by_line["osakametro", "M"]], [f"M{n}" for n in range(11, 31)])
+        self.assertEqual([s[0] for s in by_line["hankyu", "HK"]], ["HK-01", "HK-03"] + [f"HK-{n}" for n in range(61, 87)])
+
+        self.assertEqual([s[0] for s in by_line["hanshin", "HS"]], [f"HS{n:02d}" for n in range(1, 34)])
+        self.assertEqual([s[0] for s in by_line["hanshin", "HSN"]], [f"HS{n:02d}" for n in [9, 8, *range(49, 40, -1)]])
+        self.assertEqual([s[0] for s in by_line["kintetsu", "A"]], [f"A{n:02d}" for n in [*range(1, 22), 26, 27, 28]])
 
     def test_every_number_has_its_grade_and_its_source(self):
         for line in self.lines["lines"]:
@@ -236,9 +242,10 @@ class Specifications(unittest.TestCase):
     def test_models_are_shared_or_to_be_made(self):
         shared = {stock["model"]["gameRecipe"] for line in self.lines["lines"] for stock in line["rollingStock"]
                   if stock["model"]["status"] == "shared"}
-        # The Shinkansen, Hanwa/Kanku 223/225, and Haruka 281 are shared models;
-        # the remaining first-wave fleets have dedicated models to make, each with a stand-in.
-        self.assertEqual(shared, {"Map3DN700S.swift", "Map3DKyushuN700.swift", "Map3DJRWest223.swift", "Map3DJRWest281.swift"})
+        # The Shinkansen, Hanwa/Kanku 223/225, Haruka 281 and Hanshin 1000 are shared models.
+        # The remaining fleets have dedicated models to make, each with a stand-in.
+        self.assertEqual(shared, {"Map3DN700S.swift", "Map3DKyushuN700.swift", "Map3DJRWest223.swift", "Map3DJRWest281.swift",
+                                  "Map3DHanshin1000.swift"})
         for line in self.lines["lines"]:
             for stock in line["rollingStock"]:
                 if stock["model"]["status"] == "new":
@@ -321,8 +328,9 @@ class Specifications(unittest.TestCase):
         # Decision 1229: a part holds the ground's three large files and
         # nothing a new game needs before it is downloaded.
         self.assertEqual(sorted(self.packs["partFiles"]), ["basemap.pmtiles", "buildings.pmtiles", "road_levels.dat"])
-        for system in ("sanyoshinkansen", "tokaidoshinkansen", "jrwest", "osakametro", "hankyu"):
+        for system in ("sanyoshinkansen", "tokaidoshinkansen", "jrwest", "osakametro", "hankyu", "hanshin", "kintetsu"):
             self.assertIn(f"{system}.json", self.packs["sharedFiles"])
+            self.assertIn(f"{system}_times.json", self.packs["sharedFiles"])
 
     def test_the_prefectures_boxes_cover_every_station_of_the_first_wave(self):
         # Each station's place is in the staged lines; here only that the
@@ -348,7 +356,7 @@ class Specifications(unittest.TestCase):
         self.found(self.packs_changed(lambda p: p["partFiles"].append("places.json")), "as Kyushu's parts do")
         self.found(self.packs_changed(lambda p: p["partFiles"].append(p["sharedFiles"][0])), "either cut along")
         self.found(self.packs_changed(lambda p: p["sharedFiles"].remove("hankyu.json")), "does not hold hankyu.json")
-        self.found(self.packs_changed(lambda p: p.update(system="kintetsu")), "one of its lines'")
+        self.found(self.packs_changed(lambda p: p.update(system="unknown")), "one of its lines'")
 
     # MARK: The pack's header
 

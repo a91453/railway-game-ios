@@ -1,14 +1,11 @@
 #!/usr/bin/env python3
-"""The first five lines of the Kansai map (decision 1257,
-KANSAI-DAY2-PACK-AND-CORE-LINES-PIPELINE) as the game's real-railway
-files, staged in `tools/kansai-map/staged/`: the Sanyo and Tokaido
-Shinkansen between the region's two portals, the JR Kyoto and Kobe Lines
-from Kyoto to Kobe, the Osaka Loop Line, Osaka Metro's Midosuji Line and
-Hankyu's Kyoto Main Line. What each line is, its stations and where each
-part is read from are `kansai_lines.json`'s; this tool measures them.
-
+"""Stage the Kansai railway systems from kansai_lines.json (decision 1257).
     python3 -I tools/kansai-map/build_kansai_lines.py \\
         N02-25_Station.geojson kansai.pbf chubu.pbf
+
+To rebuild only non-portal systems while keeping the other staged files
+and their original input hashes, give the systems after the extracts:
+    python3 -I tools/kansai-map/build_kansai_lines.py N02-25_Station.geojson kansai.pbf --only hanshin kintetsu
 
 Where each part comes from:
 
@@ -51,6 +48,7 @@ have (`<system>.json`, `track_lines.geojson`, `track_stations.geojson`,
 them as they are. `kansai_sources.json` records the inputs' hashes and
 what was measured.
 """
+import argparse
 import collections
 import json
 import os
@@ -297,6 +295,13 @@ def build_section(line, section, parts, n02, catalog, region, notes):
         nearest, nodes = graph.near(points)
         if not nodes:
             sys.exit(f"{key} {name}: the track passes {nearest:.0f} m from N02's station")
+        # A named stop position can join two operators at the same
+        # platform even where the N02 midpoint lies beyond the boundary.
+        stop = section["osm"].get("stopNodes", {}).get(name)
+        if stop is not None:
+            if stop not in graph.at or min(fk.metres(graph.at[stop], p) for p in points) > SNAP:
+                sys.exit(f"{key} {name}: stop node {stop} is not on the track near N02's station")
+            nodes = [stop]
         choices.append(nodes)
         near = [p for p in parts.named if p["name"] in (name, ja) and p["en"] and min(fk.metres(p["at"], q) for q in points) <= fk.NAME_REACH]
         osm = collections.Counter(p["en"] for p in near).most_common(1)
@@ -491,51 +496,61 @@ def write_system(system, built, osm):
     return out
 
 
-def main(n02_path, *extracts):
+def main(n02_path, *extracts, only=None):
     lines, region = kc.load("kansai_lines.json"), kc.load("kansai_region.json")
     catalog = kc.portal_catalog()
     problems = kc.check_lines(lines, catalog) + kc.check_region(region, catalog, kc.region_ids(), lines)
     if problems:
         sys.exit("\n".join(problems))
-    parts = read(extracts, lines)
+    selected = lines["lines"]
+    if only:
+        unknown = set(only) - set(kc.staged_systems(lines))
+        if unknown:
+            sys.exit(f"Unknown systems: {sorted(unknown)}")
+        selected = [line for line in selected if any(s["system"] in only for s in line["sections"])]
+        if any(s["system"] not in only or s.get("start") or s.get("end")
+               for line in selected for s in line["sections"]):
+            sys.exit("Rebuild all systems together for portal or split lines")
+    parts = read(extracts, {"lines": selected})
     n02 = n02_middles(n02_path)
     notes, built = [], collections.OrderedDict()
-    for line in lines["lines"]:
+    for line in selected:
         for section in line["sections"]:
             built.setdefault(section["system"], []).append(build_section(line, section, parts, n02, catalog, region, notes))
     osm = {"credit": "© OpenStreetMap contributors", "license": "ODbL-1.0",
            "extract": ", ".join(os.path.basename(one) for one in extracts),
            "newestTrackEdit": parts.newest, "method": "tools/kansai-map/build_kansai_lines.py"}
+    by_key = kc.load("service_patterns.json", STAGED)["lines"] if only else {}
+    for line in selected:
+        mine = [one for sections in built.values() for one in sections if one["line"] is line]
+        by_key[line["key"]] = {"tiers": calls_of(line, mine, parts)}
+    by_key = {line["key"]: by_key[line["key"]] for line in lines["lines"]}
     os.makedirs(STAGED, exist_ok=True)
     for system, sections in built.items():
         write_system(system, sections, osm)
     approaches = [a for sections in built.values() for one in sections for a in one["approaches"]]
-    fk.write(STAGED, "portal_approaches.json", {
-        "_readme": "The Shinkansen's track between each portal of the Kansai map's first wave and the line's last station "
-                   "that way, in the line's own direction (west to east): its points, its tunnels and bridges, which way "
-                   "it runs at the portal and how far OpenStreetMap's track passes from decision 1245's place. Made by "
-                   "tools/kansai-map/build_kansai_lines.py.",
-        "source": {"openStreetMap": osm}, "approaches": approaches,
-    })
-    by_key = collections.OrderedDict()
-    for line in lines["lines"]:
-        mine = [one for sections in built.values() for one in sections if one["line"] is line]
-        by_key[line["key"]] = {"tiers": calls_of(line, mine, parts)}
+    if not only:
+        kc.write_header()
+        fk.write(STAGED, "portal_approaches.json", {
+            "_readme": "The Shinkansen's track between each portal of the Kansai map's first wave and the line's last station "
+                       "that way, in the line's own direction (west to east): its points, its tunnels and bridges, which way "
+                       "it runs at the portal and how far OpenStreetMap's track passes from decision 1245's place. Made by "
+                       "tools/kansai-map/build_kansai_lines.py.",
+            "source": {"openStreetMap": osm}, "approaches": approaches,
+        })
     fk.write(STAGED, "service_patterns.json", {
-        "_readme": "Which stations each kind of train of the first five lines calls at, as the stations' codes in the "
+        "_readme": "Which stations each kind of train calls at, as the stations' codes in the "
                    "line's order. Made by tools/kansai-map/build_kansai_lines.py from kansai_lines.json and "
                    "OpenStreetMap's route relations (© OpenStreetMap contributors, ODbL 1.0).",
         "lines": by_key,
     })
-    kc.write_header()
     measured = kc.measured(lines)
     for m in measured:
         for real in m["againstReal"]:
             if abs(real["measuredKm"] - real["realKm"]) > real["realKm"] * kc.KM_TOLERANCE:
                 sys.exit(f"{m['system']} {m['id']}: {real['from']} to {real['to']} measures {real['measuredKm']:.2f} km, "
                          f"the line's own is {real['realKm']} km")
-    fk.write(HERE, "kansai_sources.json", {
-        "task": "KANSAI-DAY2-PACK-AND-CORE-LINES-PIPELINE", "decision": 1257, "staged": "tools/kansai-map/staged",
+    batch = {
         "inputs": {
             os.path.basename(n02_path): {
                 "sha256": fk.sha256(n02_path), "from": "https://nlftp.mlit.go.jp/ksj/gml/data/N02/N02-25/N02-25_GML.zip "
@@ -545,11 +560,25 @@ def main(n02_path, *extracts):
                 "licence": "ODbL 1.0, © OpenStreetMap contributors"} for one in extracts},
         },
         "newestTrackEdit": parts.newest,
-        "lines": measured,
-        "approaches": [{k: v for k, v in a.items() if k not in ("points", "structures")} for a in approaches],
-        "notes": notes,
-        "files": kc.staged_files(),
-    })
+    }
+    if only:
+        sources = kc.load("kansai_sources.json")
+        # A newer extract may have the same filename as the original.
+        # Override the input record only for the systems rebuilt here.
+        for system in built:
+            sources.setdefault("systemInputs", {})[system] = batch
+        sources["notes"] = [n for n in sources["notes"] if n.split()[0] not in built] + notes
+        if "gsi" in sources:
+            sources["gsi"]["lines"] = [e for e in sources["gsi"]["lines"] if e["lineKey"].split("|")[0] not in built]
+    else:
+        sources = {
+            "task": "KANSAI-DAY2-PACK-AND-CORE-LINES-PIPELINE", "decision": 1257, "staged": "tools/kansai-map/staged",
+            **batch,
+            "approaches": [{k: v for k, v in a.items() if k not in ("points", "structures")} for a in approaches],
+            "notes": notes,
+        }
+    sources.update(lines=measured, files=kc.staged_files())
+    fk.write(HERE, "kansai_sources.json", sources)
     for m in measured:
         print(f"{m['system']} {m['id']}: {m['stations']} stations {m['km']:.2f} km {m['points']} points; tunnels {m['tunnelKm']} km, "
               f"viaducts {m['viaductKm']} km; {m['endToEndSec'] // 60} min end to end")
@@ -564,4 +593,9 @@ def main(n02_path, *extracts):
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:])
+    parser = argparse.ArgumentParser(description="Build Kansai railway data from N02 and whole OSM extracts.")
+    parser.add_argument("n02")
+    parser.add_argument("extracts", nargs="+")
+    parser.add_argument("--only", nargs="+", help="Rebuild just these non-portal systems in an existing stage")
+    args = parser.parse_args()
+    main(args.n02, *args.extracts, only=args.only)
