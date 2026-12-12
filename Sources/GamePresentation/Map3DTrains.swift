@@ -27,17 +27,22 @@ public enum Map3DTrains {
         /// Each train's type code (``TrainTypeSpec/code``), `""` for none
         /// (decision 230: which model it is drawn with).
         let types: [TrainID: String]
+        /// Decision 1355: horizontal plan chainage from `bodies[id].first`
+        /// (tip of front reach) to the train's head at the tick, in world units.
+        private var headOffsets: [TrainID: Double]
 
         public init(_ snapshot: RailwaySnapshot) {
             var bodies: [TrainID: [WorldCoordinate]] = [:]
             for train in snapshot.trains { bodies[train.id] = [train.head.position] + train.body }
             self.bodies = bodies
             types = [:]
+            headOffsets = [:]
         }
 
         public init() {
             bodies = [:]
             types = [:]
+            headOffsets = [:]
         }
 
         /// The bodies and types of `world`'s trains now, without the rest of
@@ -45,25 +50,30 @@ public enum Map3DTrains {
         public init(world: GameWorld) {
             var bodies: [TrainID: [WorldCoordinate]] = [:]
             var types: [TrainID: String] = [:]
+            var headOffsets: [TrainID: Double] = [:]
             // Decision 536 (decision 466 the Sanying Line's before it): the
             // trains of a real line bought, its own stock.
             let bought = RealLineStock.setKeys(in: world)
             for train in world.trains where train.position != nil {
                 // Decision 538: and the track past its two ends, where the
                 // halves of its end cars are laid, at that track's height.
+                let front = TrainTrackReach.front(of: train, in: world)
                 let back = TrainTrackReach.back(of: train, in: world)
-                bodies[train.id] = TrainTrackReach.front(of: train, in: world).dropFirst().reversed() + (back.isEmpty ? world.bodyPath(of: train.id) : back)
+                bodies[train.id] = front.dropFirst().reversed() + (back.isEmpty ? world.bodyPath(of: train.id) : back)
+                headOffsets[train.id] = Self.planLength(of: front)
                 // Decision 318: or the set its performance has a model for.
                 types[train.id] = bought[train.id] ?? Map3DTrainSet.key(type: train.type, performance: train.performance)
             }
             self.bodies = bodies
             self.types = types
+            self.headOffsets = headOffsets
         }
 
         /// Decision 686: these with train `id`'s heights read from `body`.
         func replacing(body: [WorldCoordinate], of id: TrainID) -> Heights {
             var heights = self
             heights.bodies[id] = body
+            heights.headOffsets.removeValue(forKey: id)
             return heights
         }
 
@@ -93,6 +103,60 @@ public enum Map3DTrains {
                 }
             }
             return bestHeight
+        }
+
+        /// Decision 1355: height of train `id`'s body restricted to the
+        /// chainage window `[chainageFromHead - window, chainageFromHead + window]`
+        /// (world units back from the train's head at the tick; negative ahead
+        /// of the head). Prevents vertical deck jumps where tracks cross at the
+        /// same plan `(x, y)` on different elevations.
+        func height(of id: TrainID, x: Double, y: Double, chainageFromHead: Double, window: Double) -> Double {
+            guard let body = bodies[id], let first = body.first else { return 0 }
+            guard body.count > 1 else { return Double(first.z) }
+            let target = (headOffsets[id] ?? 0) + chainageFromHead
+            let clampedWindow = max(window, 0)
+            let low = target - clampedWindow
+            let high = target + clampedWindow
+            var chainage = 0.0
+            var bestDistance = Double.infinity
+            var bestHeight: Double?
+            var clampedHeight: Double?
+            for index in 1..<body.count {
+                let a = body[index - 1], b = body[index]
+                let ax = Double(a.x), ay = Double(a.y)
+                let dx = Double(b.x) - ax, dy = Double(b.y) - ay
+                let squared = dx * dx + dy * dy
+                let step = squared.squareRoot()
+                let s0 = chainage
+                let s1 = chainage + step
+                chainage = s1
+                if target >= s0 && target <= s1 && clampedHeight == nil {
+                    let share = step > 0 ? (target - s0) / step : 0
+                    clampedHeight = Double(a.z) + (Double(b.z) - Double(a.z)) * share
+                }
+                guard s1 >= low && s0 <= high else { continue }
+                let t = squared > 0 ? min(max(((x - ax) * dx + (y - ay) * dy) / squared, 0), 1) : 0
+                let px = ax + dx * t - x, py = ay + dy * t - y
+                let distance = px * px + py * py
+                if distance < bestDistance {
+                    bestDistance = distance
+                    bestHeight = Double(a.z) + (Double(b.z) - Double(a.z)) * t
+                }
+            }
+            if let bestHeight { return bestHeight }
+            if let clampedHeight { return clampedHeight }
+            return target <= 0 ? Double(first.z) : Double(body[body.count - 1].z)
+        }
+
+        private static func planLength(of points: [WorldCoordinate]) -> Double {
+            guard points.count > 1 else { return 0 }
+            var total = 0.0
+            for index in 1..<points.count {
+                let dx = Double(points[index].x - points[index - 1].x)
+                let dy = Double(points[index].y - points[index - 1].y)
+                total += (dx * dx + dy * dy).squareRoot()
+            }
+            return total
         }
     }
 
@@ -161,6 +225,20 @@ public enum Map3DTrains {
     /// Decision 333: and the way its front car faces, level, one metre
     /// long, for the camera that follows it (``Map3DFollow``).
     public struct Head: Equatable, Sendable {
+        /// Decision 1355: one car's 3D rail segment and tunnel state, shared
+        /// between rendering, picking and tunnel occlusion for quad-pose trains.
+        public struct Segment: Equatable, Sendable {
+            public let front: Map3DPoint
+            public let back: Map3DPoint
+            public let inTunnel: Bool
+
+            public init(front: Map3DPoint, back: Map3DPoint, inTunnel: Bool = false) {
+                self.front = front
+                self.back = back
+                self.inTunnel = inTunnel
+            }
+        }
+
         public let train: TrainID
         public let point: Map3DPoint
         public let forward: Map3DPoint
@@ -189,6 +267,10 @@ public enum Map3DTrains {
         /// clockwise / right) estimated across the leading cars for smooth
         /// follow-camera curve lean.
         public var curvature: Float?
+        /// Decision 1355: per-car 3D rail segments from ``QuadVehiclePose``
+        /// when the train runs through the quad-pose pipeline; empty for all
+        /// existing non-quad trains (D0 zero-diff).
+        public var carSegments: [Segment] = []
 
         public init(train: TrainID, point: Map3DPoint, forward: Map3DPoint = Map3DPoint(0, 0, -1), nose: Map3DPoint? = nil,
                     ground: Float? = nil, inTunnel: Bool = false, cabVariant: Map3DCabVariant = .standard) {
@@ -261,12 +343,33 @@ public enum Map3DTrains {
             // Decision 983: the paints its line's player chose, by family.
             let chosen: [String: String]? = if case .line(let id, _) = run.look { paints[id] } else { nil }
             let (side, stripe) = colours(of: run.look, palette: palette)
-            let (trainType, hasModels, layout, cars) = Self.cars(of: run, progress: progress, heights: heights, models: models)
+            let quadEvaluated: (type: String, hasModels: Bool, layout: [Map3DModelPack.LaidCar]?, pose: QuadVehiclePose.FormationPose)?
+            let trainType: String
+            let hasModels: Bool
+            let layout: [Map3DModelPack.LaidCar]?
+            let cars: [[TrainMotion.Point]]
+            if run.usesQuadPose, let evaluated = Self.quadFormationPose(of: run, progress: progress, heights: heights, models: models) {
+                quadEvaluated = evaluated
+                trainType = evaluated.type
+                hasModels = evaluated.hasModels
+                layout = evaluated.layout
+                cars = evaluated.pose.cars.map {
+                    [
+                        TrainMotion.Point(x: $0.front.x, y: $0.front.y, z: $0.front.z),
+                        TrainMotion.Point(x: $0.back.x, y: $0.back.y, z: $0.back.z),
+                    ]
+                }
+            } else {
+                quadEvaluated = nil
+                (trainType, hasModels, layout, cars) = Self.cars(of: run, progress: progress, heights: heights, models: models)
+            }
             // Decision 334: the rails under the train, front to back, for
             // its ring.
             var line: [Map3DPoint] = []
             // Decision 403 (續): the cars' middles, for the head's middle.
             var bases: [Map3DPoint] = []
+            // Decision 1355: per-car 3D segments for quad-pose picking/occlusion parity.
+            var quadSegments: [Head.Segment] = []
             let runSpeed: Float = motion.duration > 0 ? Float(run.lag / Double(WorldCoordinate.unitsPerMetre) / motion.duration) : 0
             let headIndex = frame.heads.count
             defer {
@@ -284,6 +387,9 @@ public enum Map3DTrains {
                     frame.heads[headIndex].middle = bases.reduce(Map3DPoint.zero, +) * (1 / Float(bases.count))
                     frame.heads[headIndex].length = zip(line, line.dropFirst()).reduce(0) { $0 + ($1.0 - $1.1).length }
                     frame.heads[headIndex].speed = Float(run.lag / Double(WorldCoordinate.unitsPerMetre) / motion.duration)
+                    if !quadSegments.isEmpty {
+                        frame.heads[headIndex].carSegments = quadSegments
+                    }
                     if line.count >= 3 {
                         let v0 = Map3DPoint(line[0].x - line[1].x, 0, line[0].z - line[1].z)
                         let v1 = Map3DPoint(line[1].x - line[2].x, 0, line[1].z - line[2].z)
@@ -315,7 +421,7 @@ public enum Map3DTrains {
                     // Decision 380: the cab's eye at the steady head's nose,
                     // facing the way it does.
                     var forward = Map3DPoint(a.x - b.x, 0, a.z - b.z).normalized ?? Map3DPoint(0, 0, -1), nose = a
-                    if let steady {
+                    if quadEvaluated == nil, let steady {
                         forward = Map3DPoint(Float(steady.heading.x), 0, Float(steady.heading.y))
                         // Decision 565: as far ahead of the head as its cars
                         // are laid. TURNBACK: a train turned round at a
@@ -344,6 +450,9 @@ public enum Map3DTrains {
                 // light ground.
                 let under = scene.trackCover.ground(at: base)
                 let inTunnelAtMid = under?.inTunnel ?? false
+                if quadEvaluated != nil {
+                    quadSegments.append(Head.Segment(front: a, back: b, inTunnel: inTunnelAtMid))
+                }
                 if let under, under.inTunnel {
                     if buried, under.height - base.y <= Map3DXRay.deepest {
                         frame.buried.append(Map3DXRay.Car(back: b, front: a, colour: stripe ?? side))
@@ -502,6 +611,111 @@ public enum Map3DTrains {
         } ?? TrainCars.cars(body: body, heading: heading, count: count, gap: gap, length: TrainCars.carLength(pitch: run.carPitch), lead: lead,
                             track: track, turnRoom: room)
         return (trainType, hasModels, layout, cars)
+    }
+
+    /// Decision 1355 (`QUAD-TRACK-PHASE2B-D5-VEHICLE-POSE`): evaluates a
+    /// quad-track train's formation through the shared ``QuadVehiclePose``
+    /// evaluator directly along its traversed track edges, locking height
+    /// lookups to the car's own chainage window and applying strictly 0
+    /// additional lateral offset.
+    static func quadFormationPose(
+        of run: TrainMotion.Run,
+        progress: Double,
+        heights: Heights,
+        models: Map3DModelPack?
+    ) -> (type: String, hasModels: Bool, layout: [Map3DModelPack.LaidCar]?, pose: QuadVehiclePose.FormationPose)? {
+        guard let head = run.head(at: progress) else { return nil }
+        let body = run.body(at: progress)
+        let count = TrainCars.count(length: run.length, carPitch: run.carPitch)
+        let trainType = modelKey(of: run, heights: heights, locked: models?.locked ?? [])
+        let hasModels = models?.models(forType: trainType) != nil
+        let layout = (hasModels ? models?.layout(forType: trainType, count: count) : nil).map { run.pushed ? Self.backToFront($0) : $0 }
+        let touching = hasModels && models?.touches(forType: trainType, count: count) == true
+        let units = Double(WorldCoordinate.unitsPerMetre)
+        let gap = touching ? 0 : Double(carGap) * units
+        let track = run.track(at: progress)
+        let real = TrainCars.realLength(count: count, pitch: run.carPitch)
+        let lead = TrainCars.noseLead(pitch: run.carPitch)
+        let room = run.turnRoom(at: progress)
+
+        let along = run.lag * (1 - min(max(progress, 0), 1))
+        let heightWindow = 24.0 * units
+        let bodyLength = TrainMotion.Trail(body).length
+        let rearSource = TrainMotion.Trail(track.behind).length >= bodyLength ? track.behind : body
+
+        func toPoints3D(_ points: [TrainMotion.Point], sign: Double) -> [QuadVehiclePose.Point3D] {
+            var out: [QuadVehiclePose.Point3D] = []
+            out.reserveCapacity(points.count)
+            var distance = 0.0
+            for index in points.indices {
+                let p = points[index]
+                if index > 0 {
+                    distance += TrainMotion.Trail.distance(points[index - 1], p)
+                }
+                let z = p.z ?? heights.height(
+                    of: run.train,
+                    x: p.x,
+                    y: p.y,
+                    chainageFromHead: along + sign * distance,
+                    window: heightWindow
+                )
+                out.append(QuadVehiclePose.Point3D(x: p.x, y: p.y, z: z))
+            }
+            return out
+        }
+
+        let ahead3D = toPoints3D(track.ahead, sign: -1)
+        let behind3D = toPoints3D(rearSource, sign: 1)
+
+        if let layout, !layout.isEmpty {
+            let specs = layout.map {
+                QuadVehiclePose.CarSpec(length: Double($0.length) * units, gap: Double($0.gap) * units)
+            }
+            var whole = 0.0
+            for (index, spec) in specs.enumerated() {
+                whole += spec.length + (index < specs.count - 1 ? spec.gap : 0)
+            }
+            let bound = max(bodyLength + lead + 1.5 * TrainCars.drawnCarLength, TrainCars.drawnCarLength * Double(specs.count))
+            let scale: Double = if let real {
+                whole > real ? real / whole : 1
+            } else {
+                whole > bound + TrainCars.drawnCarLength / 2 ? bound / whole : 1
+            }
+            let needed = whole * scale
+            let shift = TrainCars.turnShift(room: room, needed: needed, lead: lead, body: bodyLength)
+            guard let spine = QuadVehiclePose.Path.spine(
+                ahead: ahead3D,
+                behind: behind3D,
+                heading: (head.heading.x, head.heading.y),
+                lead: lead + shift,
+                needed: needed
+            ), let pose = QuadVehiclePose.evaluate(
+                path: spine,
+                cars: specs,
+                realLengthCap: real,
+                scaleToFitBound: real == nil ? bound : nil,
+                isReversed: run.isReversedOnEdge
+            ) else { return nil }
+            return (trainType, hasModels, layout, pose)
+        } else {
+            let carLength = TrainCars.carLength(pitch: run.carPitch)
+            let needed = carLength * Double(count)
+            let shift = TrainCars.turnShift(room: room, needed: needed, lead: lead, body: bodyLength)
+            guard let spine = QuadVehiclePose.Path.spine(
+                ahead: ahead3D,
+                behind: behind3D,
+                heading: (head.heading.x, head.heading.y),
+                lead: lead + shift,
+                needed: needed
+            ), let pose = QuadVehiclePose.evaluateUniform(
+                path: spine,
+                count: count,
+                carLength: carLength,
+                gap: gap,
+                isReversed: run.isReversedOnEdge
+            ) else { return nil }
+            return (trainType, hasModels, nil, pose)
+        }
     }
 
     /// Decision 1159: `layout` (``Map3DModelPack/layout(forType:count:)``)

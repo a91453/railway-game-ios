@@ -216,6 +216,14 @@ public struct TrainMotion: Sendable {
         var pushed = false
         /// Absent on running trains and on a manual drive replacement run.
         public internal(set) var doorStop: Map3DTrainDoors.Stop? = nil
+        /// Decision 1355 (`QUAD-TRACK-PHASE2B-D5-VEHICLE-POSE`): explicit
+        /// opt-in flag routing this train through ``QuadVehiclePose`` along
+        /// its actual traversed edges with strictly 0 additional lateral
+        /// offset. Always `false` for existing non-quad trains (D0 zero-diff).
+        public internal(set) var usesQuadPose: Bool = false
+        /// Decision 1355: whether the leading edge is traversed in `.backward`
+        /// direction (metadata only; physical track side is never flipped).
+        var isReversedOnEdge: Bool = false
 
         /// TURNBACK: ``turnRoom`` at `progress`, where its tail was then:
         /// nearer the platform's end before it moved on.
@@ -321,6 +329,14 @@ public struct TrainMotion: Sendable {
         return motion
     }
 
+    /// Decision 1355: the same trains, with explicit ``Run/usesQuadPose``
+    /// enabled only for `trains` (all other trains remain untouched).
+    public func withQuadPose(trains: Set<TrainID>) -> TrainMotion {
+        var motion = self
+        for index in motion.runs.indices { motion.runs[index].usesQuadPose = trains.contains(motion.runs[index].train) }
+        return motion
+    }
+
     /// Nothing moving.
     public init() {
         runs = []
@@ -352,13 +368,25 @@ public struct TrainMotion: Sendable {
     /// The trains of `world` as they are at `time` (seconds on the
     /// caller's clock), each gliding from where `previous` saw it when it
     /// went along the way it was to go.
-    public init(world: GameWorld, previous: TrainMotion? = nil, time: Double) {
+    ///
+    /// Decision 1355: `quadTrains` and `quadEdges` opt specific four-track
+    /// trains into ``QuadVehiclePose``. When both are empty (the default),
+    /// every train stays on the existing path with zero change.
+    public init(
+        world: GameWorld,
+        previous: TrainMotion? = nil,
+        time: Double,
+        quadTrains: Set<TrainID> = [],
+        quadEdges: Set<TrackEdgeID> = []
+    ) {
         // At 1× a tick that does not finish a game second moves no train:
         // the glide begun at the last second goes on (the same trains, so a
         // train bought or sold shows by the next second).
         if world.clock.speed == .x1, let previous, previous.second == world.clock.now.seconds,
            previous.runs.elementsEqual(world.trains.lazy.filter { $0.position != nil }, by: { run, train in
-               run.train == train.id && run.doorStop == Map3DTrainDoors.Stop(train: train, clock: world.clock)
+               run.train == train.id
+                   && run.doorStop == Map3DTrainDoors.Stop(train: train, clock: world.clock)
+                   && run.usesQuadPose == Self.shouldUseQuadPose(for: train, quadTrains: quadTrains, quadEdges: quadEdges)
            }) {
             self = previous
             return
@@ -406,13 +434,16 @@ public struct TrainMotion: Sendable {
                     lag = glide.length
                 }
             }
+            let useQuad = Self.shouldUseQuadPose(for: train, quadTrains: quadTrains, quadEdges: quadEdges)
+            let reversedOnEdge: Bool = if case .onEdge(let traversal, _) = position { traversal.direction == .backward } else { false }
             runs.append(Run(
                 train: train.id, look: looks[train.id] ?? .plain, isHighSpeed: train.type?.isHighSpeed == true,
                 livery: TrainLivery.of(type: train.type, performance: train.performance),
                 trail: trail, lag: lag, length: Double(train.length), carPitch: Double(train.carPitch), heading: heading,
                 aheadTrail: Trail(TrainTrackReach.front(of: train, in: world).map(Point.init)), bodyEnd: bodyEnd,
                 freightLoad: loads[train.id] ?? .empty, turnRoom: TrainTrackReach.turnRoom(of: train, in: world).map(Double.init),
-                pushed: pushed.contains(train.id), doorStop: Map3DTrainDoors.Stop(train: train, clock: world.clock)
+                pushed: pushed.contains(train.id), doorStop: Map3DTrainDoors.Stop(train: train, clock: world.clock),
+                usesQuadPose: useQuad, isReversedOnEdge: reversedOnEdge
             ))
         }
         self.runs = runs
@@ -420,6 +451,19 @@ public struct TrainMotion: Sendable {
         self.time = time
         second = world.clock.now.seconds
         duration = Self.duration(at: time, after: previous)
+    }
+
+    private static func shouldUseQuadPose(
+        for train: Train,
+        quadTrains: Set<TrainID>,
+        quadEdges: Set<TrackEdgeID>
+    ) -> Bool {
+        if quadTrains.contains(train.id) { return true }
+        guard !quadEdges.isEmpty else { return false }
+        if case .onEdge(let traversal, _)? = train.position, quadEdges.contains(traversal.edge) {
+            return true
+        }
+        return train.trailEdges.contains { quadEdges.contains($0) }
     }
 
     private init(runs: [Run], samples: [TrainID: Sample], second: Int64?, time: Double, duration: Double) {
