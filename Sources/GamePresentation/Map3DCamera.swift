@@ -167,6 +167,21 @@ public struct Map3DCamera: Hashable, Sendable {
     /// The view's height as an angle: ``lens``, or ``fieldOfView``.
     public var fieldOfViewTall: Float { lens ?? Self.fieldOfView }
 
+    /// Decision 1310: full frame is 24 mm tall. The map's native 35°
+    /// vertical angle is a separate choice from a 35 mm equivalent lens.
+    public static func fieldOfView(for lens: PhotoModeLight.Lens) -> Float {
+        lens == .native ? fieldOfView : 2 * atanf(12 / Float(lens.rawValue))
+    }
+
+    /// A free camera normally returns to the map's native lens on leaving
+    /// a photo spot. Keep a lens that was already set on entry instead.
+    public func leavingPhotoMode(restoring originalLens: Float?) -> Self? {
+        guard pitch != nil || lens != originalLens else { return nil }
+        var goal = PhotoSpots.cameraLeaving(self) ?? self
+        goal.lens = originalLens
+        return goal
+    }
+
     /// The level way the view faces, and the way to its right.
     var forward: Map3DPoint { Map3DPoint(sinf(heading), 0, -cosf(heading)) }
     var right: Map3DPoint { Map3DPoint(cosf(heading), 0, sinf(heading)) }
