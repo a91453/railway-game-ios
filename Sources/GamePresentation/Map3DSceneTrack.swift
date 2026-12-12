@@ -154,9 +154,11 @@ extension Map3DScene.Builder {
             originY: originY
         ) { edge, span, guideway, track, line, initialPoints in
             let quadMember = quadIndex?.member(of: edge.id)
-            let effectiveTrack: Map3DTrackKind = quadMember != nil ? .ballast : track
+            let effectiveTrack: Map3DTrackKind = quadIndex?.explicitTrackKind(of: edge.id) ?? track
             // Decision 407: a high-speed line's on its box girder.
-            let viaduct: Map3DViaduct = quadMember?.group.viaduct ?? (fast.contains(edge.id) ? .highSpeed : effectiveTrack.ridesMetroViaduct ? .metro : .railway)
+            let viaduct: Map3DViaduct = quadMember?.group.viaduct
+                ?? quadIndex?.group(forAuxiliary: edge.id)?.viaduct
+                ?? (fast.contains(edge.id) ? .highSpeed : effectiveTrack.ridesMetroViaduct ? .metro : .railway)
             // Decision 984: its rails at its own gauge.
             let gauges: [Float] = if let quadMember, edge.gauge == .default {
                 Map3DTrackGauge.drawn(TrackGauge(quadMember.group.gauge), map: mapGauge)
@@ -188,6 +190,20 @@ extension Map3DScene.Builder {
                 state.track.vintageTrackLines[lineIndex] = fast.contains(edge.id)
             }
             state.track.trackLines.append((points, span.kind))
+            // Decision 1352: route enabled quad-track main spans into the
+            // shared DC 1,500 V portal overhead builder.
+            if let quadMember, guideway == nil, quadMember.group.overheadEnabled {
+                state.quadTrack.overheadLineIndices.insert(lineIndex)
+                state.quadTrack.overheadSpans.append(QuadTrackState.OverheadSpan(
+                    lineIndex: lineIndex,
+                    group: quadMember.group,
+                    slotIndex: quadMember.slotIndex,
+                    edgeID: edge.id,
+                    line: points,
+                    kind: span.kind,
+                    barrier: quadMember.group.barrierKind(for: edge.id)
+                ))
+            }
             if let quadMember, guideway == nil, span.kind == .viaduct || span.kind == .bridge {
                 addQuadTrackElevatedSpan(points, member: quadMember, edgeID: edge.id, kind: span.kind, viaduct: viaduct,
                                          track: effectiveTrack, gauges: gauges)
