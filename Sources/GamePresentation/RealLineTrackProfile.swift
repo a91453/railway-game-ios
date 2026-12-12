@@ -34,14 +34,24 @@ struct TrackSegmentSpec: Hashable, Sendable {
     let from: String
     /// Its last station.
     let to: String
-    /// Main tracks: 1, 2 or (decision 1307) 4, a four-track stretch the
-    /// line's ``QuadTrackSpec`` lays.
+    /// Main tracks: 1, 2 or 4.
     let tracks: Int
+    /// Decision 1334: the physical order for this stretch only. A count
+    /// of four alone still requires the line's Phase 2A specification.
+    let order: QuadTrackOrder?
 
     init(from: String, to: String, tracks: Int) {
         self.from = from
         self.to = to
         self.tracks = tracks
+        order = nil
+    }
+
+    init(from: String, to: String, order: QuadTrackOrder) {
+        self.from = from
+        self.to = to
+        tracks = 4
+        self.order = order
     }
 
     var isDoubleTrack: Bool { tracks >= 2 }
@@ -68,6 +78,8 @@ struct RealLineTrackProfile: Hashable, Sendable {
         case noSegments
         /// A stretch names a station the line does not have.
         case unknownStation(String)
+        /// A four-track boundary cannot be resolved uniquely.
+        case duplicateStation(String)
         /// A stretch ends at or before the station it begins at.
         case backwards(from: String, to: String)
         /// A stretch with a number of tracks that is not 1, 2 or 4.
@@ -89,17 +101,21 @@ struct RealLineTrackProfile: Hashable, Sendable {
 
     /// What is wrong with it for a line whose stations are `stops`; empty
     /// when it covers the line from end to end, each stretch once.
-    /// Decision 1307: a four-track stretch must be the one the line's
-    /// `quad` lays (by default its declared one,
-    /// ``QuadTrackSpec/declared(of:)``), and meets two tracks at each end
-    /// it does not end the line at.
+    /// Four-track stretches either all specify their order or use the
+    /// line's single Phase 2A specification. They never meet one track.
     func issues(stops: [String], quad: QuadTrackSpec?? = nil) -> [Issue] {
         guard !segments.isEmpty else { return [.noSegments] }
         var issues: [Issue] = []
-        let quad = quad ?? lines.first.flatMap(QuadTrackSpec.declared(of:))
+        let ordered = segments.contains { $0.order != nil }
+        let quad = ordered ? nil : (quad ?? lines.first.flatMap(QuadTrackSpec.declared(of:)))
+        if segments.contains(where: { $0.tracks == 4 }) {
+            var seen = Set<String>()
+            for stop in stops where !seen.insert(stop).inserted { issues.append(.duplicateStation(stop)) }
+        }
         for segment in segments {
             if ![1, 2, 4].contains(segment.tracks) { issues.append(.tracks(segment.tracks, from: segment.from, to: segment.to)) }
-            if segment.tracks == 4, quad?.from != segment.from || quad?.to != segment.to || quad?.issues(stops: stops).isEmpty != true {
+            if segment.tracks == 4, segment.order == nil,
+               quad?.from != segment.from || quad?.to != segment.to || quad?.issues(stops: stops).isEmpty != true {
                 issues.append(.noQuadSpec(from: segment.from, to: segment.to))
             }
             guard let from = stops.firstIndex(of: segment.from) else {
@@ -161,6 +177,39 @@ struct RealLineTrackProfile: Hashable, Sendable {
         return legs.indices.dropFirst().compactMap { leg in
             legs[leg - 1] == legs[leg] ? nil : Cut(stop: leg, name: stops[leg], before: legs[leg - 1], after: legs[leg])
         }
+    }
+
+    /// A change in a section-by-section specification. A boundary
+    /// identifies a stop, not the surveyed position of a flyover.
+    struct QuadChange: Hashable, Sendable {
+        enum Kind: Hashable, Sendable {
+            case split(QuadTrackOrder)
+            case merge(QuadTrackOrder)
+            case reorder(from: QuadTrackOrder, to: QuadTrackOrder)
+        }
+
+        let stop: Int
+        let kind: Kind
+    }
+
+    /// Only Phase 2B sections have explicit slot orders. Return nil for
+    /// incomplete input, distinct from a valid line with no changes.
+    func quadChanges(stops: [String]) -> [QuadChange]? {
+        guard segments.allSatisfy({ $0.tracks != 4 || $0.order != nil }),
+              issues(stops: stops).isEmpty else { return nil }
+        var changes: [QuadChange] = []
+        for (before, after) in zip(segments, segments.dropFirst()) where before.order != after.order {
+            guard let stop = stops.firstIndex(of: after.from) else { return nil }
+            let kind: QuadChange.Kind
+            switch (before.order, after.order) {
+            case (nil, let order?): kind = .split(order)
+            case (let order?, nil): kind = .merge(order)
+            case (let from?, let to?): kind = .reorder(from: from, to: to)
+            case (nil, nil): continue
+            }
+            changes.append(QuadChange(stop: stop, kind: kind))
+        }
+        return changes
     }
 
     /// The stations of the line's single stretches where two trains can
@@ -252,7 +301,7 @@ struct RealLineTrackProfile: Hashable, Sendable {
     /// way to the next station.
     func transitions(stops: [String], at: [Double], on path: WorldPath, clear: Double, ramp: Double) -> [Transition] {
         guard at.count == stops.count else { return [] }
-        return cuts(stops: stops).map { cut in
+        return cuts(stops: stops).filter { $0.before == 1 || $0.after == 1 }.map { cut in
             let station = at[cut.stop]
             if cut.doubleBefore {
                 let limit = cut.stop + 1 < at.count ? (station + at[cut.stop + 1]) / 2 : path.length
@@ -298,7 +347,10 @@ struct RealLineTrackProfile: Hashable, Sendable {
             }
             first = nil
             let start = turnouts[begins], end = turnouts[leg + 1]
-            let from = start?.turnout ?? 0, to = end?.turnout ?? path.length
+            // At a four-track boundary the second track continues into
+            // the next section. It never merges onto the first there.
+            let from = start?.turnout ?? (begins == 0 ? 0 : at[begins])
+            let to = end?.turnout ?? (leg + 1 == legs.count ? path.length : at[leg + 1])
             let beside = Self.beside(
                 path, from: from, to: to, by: offset,
                 rampIn: start.map { abs($0.parallel - $0.turnout) } ?? 0, rampOut: end.map { abs($0.parallel - $0.turnout) } ?? 0

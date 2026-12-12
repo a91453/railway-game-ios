@@ -23,6 +23,30 @@ import Observation
 /// the autosave on leaving the game stays the latest, so the player can go
 /// back to the game of some minutes before (``load(_:at:)`` of an older
 /// autosave, ``autosavesToGoBackTo()``).
+/// Decision 1331 (MAP-PACK-RESILIENCE-B05-B06): why a game on a city's
+/// map cannot be played now (``GameLauncher/unplayable(_:)``): it would
+/// run with no ground, sea or people of its own, and an autosave of it
+/// would write over the player's game.
+public struct UnplayableMap: Equatable, Sendable {
+    public enum Reason: Equatable, Sendable {
+        /// The real-world data is still being read: whether the city's map
+        /// pack is here is not known yet.
+        case notRead
+        /// The city's map pack is not on the device.
+        case notDownloaded
+        /// The city's map pack is on the device but cannot be read.
+        case unreadable
+    }
+
+    public let city: OverseasMap
+    public let reason: Reason
+
+    public init(city: OverseasMap, reason: Reason) {
+        self.city = city
+        self.reason = reason
+    }
+}
+
 @MainActor
 @Observable
 public final class GameLauncher {
@@ -57,11 +81,70 @@ public final class GameLauncher {
     /// a save on it is not opened (``awaitedCity(of:)``).
     public var overseasAwaited: [OverseasPlace] = []
 
+    /// Decision 1331: the open cities whose map pack is on the device but
+    /// could not be read, read with the real-world data. A game on one's
+    /// map gets no ground, as one awaited (``awaitedCity(of:)``), and a
+    /// save on it is not opened (``unplayable(_:)``).
+    public var overseasUnreadable: [OverseasPlace] = []
+
     /// Decision 858: the city whose map `world` is on while that city's
-    /// map pack is not on the device, or `nil`.
+    /// map pack is not on the device, or `nil`. Decision 1331: or is there
+    /// and cannot be read.
     public func awaitedCity(of world: GameWorld) -> OverseasMap? {
-        overseasAwaited.first { $0.holds(world) }?.city
+        (overseasAwaited.first { $0.holds(world) } ?? overseasUnreadable.first { $0.holds(world) })?.city
     }
+
+    /// Decision 1331: why `world` cannot be played now, or `nil` when it
+    /// can: its city's map pack is not here or cannot be read, or the
+    /// real-world data that says so is still being read. Asked by opening
+    /// a save, starting a game, the data's arrival, and every save of the
+    /// game being played (``holdsUnplayableGame``).
+    public func unplayable(_ world: GameWorld) -> UnplayableMap? {
+        unplayable(world, loading: isLoadingRealWorldData)
+    }
+
+    private func unplayable(_ world: GameWorld, loading: Bool) -> UnplayableMap? {
+        if let place = overseasUnreadable.first(where: { $0.holds(world) }) {
+            return UnplayableMap(city: place.city, reason: .unreadable)
+        }
+        if let place = overseasAwaited.first(where: { $0.holds(world) }) {
+            return UnplayableMap(city: place.city, reason: .notDownloaded)
+        }
+        guard loading, !overseasGrounds.contains(where: { $0.holds(world) }) else { return nil }
+        // Known by the app's own `pack.json` of each city, before the data.
+        guard let place = overseasPlaces.first(where: { $0.holds(world) }) else { return nil }
+        return UnplayableMap(city: place.city, reason: .notRead)
+    }
+
+    /// Decision 1331: the app's own `pack.json` of each open city, which
+    /// says where its map lies before the real-world data is read (tests
+    /// give their own: their process carries none).
+    @ObservationIgnored public var carriedManifest: (OverseasMap) -> Data? = MapPack.carriedManifest {
+        didSet { knownPlaces = nil }
+    }
+
+    @ObservationIgnored private var knownPlaces: [OverseasPlace]?
+
+    /// Decision 1331: where each open city's map lies (``carriedManifest``).
+    private var overseasPlaces: [OverseasPlace] {
+        if let knownPlaces { return knownPlaces }
+        let places = OverseasMap.allCases.filter(OverseasMaps.open.contains).compactMap { city in
+            carriedManifest(city).flatMap { OverseasPlace(city: city, manifest: $0) }
+        }
+        knownPlaces = places
+        return places
+    }
+
+    /// Decision 1331: why the game being played cannot be played, while
+    /// it cannot (or, ``UnplayableMap/Reason/notRead``, is not known yet
+    /// to be playable): nothing of it is saved meanwhile, so the player's
+    /// saves stay as they were before it was opened. Other than while the
+    /// data is read, its time stands still too.
+    public private(set) var unplayableGame: UnplayableMap?
+
+    /// Decision 1331: whether nothing of the game being played is saved
+    /// (``unplayableGame``).
+    public var holdsUnplayableGame: Bool { unplayableGame != nil }
 
     /// Who lives on `world`'s map: a city's own people on its map
     /// (decision 712), Taiwan's on any other.
@@ -74,7 +157,7 @@ public final class GameLauncher {
     /// The water on `world`'s map: a city's own on its map (decision 726;
     /// none for a pack without it), Taiwan's on any other.
     func water(for world: GameWorld) -> WaterGrid? {
-        Self.water(for: world, grounds: overseasGrounds, awaited: overseasAwaited, taiwan: water)
+        Self.water(for: world, grounds: overseasGrounds, awaited: overseasAwaited + overseasUnreadable, taiwan: water)
     }
 
     nonisolated static func water(
@@ -884,6 +967,9 @@ public final class GameLauncher {
             if awaited { askForMapPack(of: city) }
             if awaited {
                 sayNotDownloaded(city)
+            } else if overseasUnreadable.contains(where: { $0.city == city }) {
+                // Decision 1331: its pack is here and cannot be read.
+                sayUnreadable(city)
             } else {
                 message = StatusMessage(kind: .failure, text: language.text("The real-world data is not ready yet.", "實景資料還沒準備好。"))
             }
@@ -1844,6 +1930,12 @@ public final class GameLauncher {
             // The data as it is once the save is read: it may have arrived
             // meanwhile.
             let world = (try? result.get()).flatMap(world)
+            // Decision 1331: a save on a city's map waits for the data that
+            // says whether its map pack is here, rather than open with no
+            // ground (and be autosaved so).
+            if let world, unplayable(world)?.reason == .notRead {
+                await realWorldLoad?.value
+            }
             let (population, places, water, coverage, baseMap) = (population, places, water, coverage, baseMap)
             let grounds = overseasGrounds
             guard let roads = await run.step({ meter in
@@ -2026,10 +2118,20 @@ public final class GameLauncher {
         // sea or people of its own. Its save stays as it is.
         // Decision 1118: a pack that comes only at the player's word is
         // asked for now, so the save opens once it is down.
-        if let city = awaitedCity(of: world) {
-            MapPackDownloads.ask(city)
-            sayNotDownloaded(city)
+        // Decision 1331: nor one whose pack cannot be read. One opened
+        // while the data is still read (the UI tests' launch) is not saved
+        // until the data says it can be played.
+        let unplayable = unplayable(world)
+        switch unplayable?.reason {
+        case .notDownloaded?:
+            MapPackDownloads.ask(unplayable!.city)
+            sayNotDownloaded(unplayable!.city)
             return false
+        case .unreadable?:
+            sayUnreadable(unplayable!.city)
+            return false
+        case .notRead?, nil:
+            break
         }
         // Decision 969: a game on a city's map as it was before the map
         // grew grows with it, keeping the tiles it had and buying the rest.
@@ -2132,9 +2234,13 @@ public final class GameLauncher {
         if let ground = overseasGround, ground.city.supportsPartDownloads {
             var needed = ground.city.partFolders(neededBy: world, ground: ground)
             if let startingPart { needed.insert(startingPart) }
-            askForMapPackParts(needed.sorted(), of: ground.city)
+            // Decision 1331: and the player is told some land comes later.
+            if askForMapPackParts(needed.sorted(), of: ground.city) {
+                started.message = StatusMessage(kind: .success, text: ground.city.partsStillComingText(in: language))
+            }
         }
         session = started
+        unplayableGame = unplayable
         gameRow = row
         // Decision 795: the lines this game's row wore the livery on.
         attachChristmasLivery(to: started, row: row)
@@ -2204,7 +2310,7 @@ public final class GameLauncher {
                 world.flatMap {
                     GameSession.roadsReadAhead(
                         of: $0, population: data.population, places: data.places,
-                        water: Self.water(for: $0, grounds: data.overseas, awaited: data.overseasAwaited, taiwan: data.water), coverage: data.coverage, baseMap: data.baseMap
+                        water: Self.water(for: $0, grounds: data.overseas, awaited: data.overseasAwaited + data.overseasUnreadable, taiwan: data.water), coverage: data.coverage, baseMap: data.baseMap
                     )
                 }
             }.value
@@ -2216,6 +2322,9 @@ public final class GameLauncher {
         population = data.population
         overseasGrounds = data.overseas
         overseasAwaited = data.overseasAwaited
+        overseasUnreadable = data.overseasUnreadable
+        // Decision 1331: the settings offer to download it again.
+        for place in data.overseasUnreadable { MapPackDownloads.noteUnreadable(place.city) }
         places = data.places
         water = data.water
         heights = data.heights
@@ -2253,11 +2362,26 @@ public final class GameLauncher {
             // Decision 858: a game begun while the data was read, on a
             // city's map whose pack is not here: it has no ground until
             // the pack is, and the player is told why.
-            if let city = awaitedCity(of: session.world) {
-                MapPackDownloads.ask(city)
-                sayNotDownloaded(city)
-            } else if let ground = overseasGround, ground.city.supportsPartDownloads {
-                askForMapPackParts(ground.city.partFolders(neededBy: session.world, ground: ground).sorted(), of: ground.city)
+            // Decision 1331: nor is it played or saved from then on: its
+            // time stands still, and the saves stay as they were before it
+            // was opened. It opens again from Continue once the map is
+            // here, rather than go on from the time it had no ground.
+            let found = unplayable(session.world, loading: false)
+            switch found?.reason {
+            case .notDownloaded?:
+                MapPackDownloads.ask(found!.city)
+                holdUnplayable(found!, of: session)
+                sayNotDownloaded(found!.city)
+            case .unreadable?:
+                holdUnplayable(found!, of: session)
+                sayUnreadable(found!.city)
+            case .notRead?, nil:
+                if unplayableGame?.reason == .notRead { unplayableGame = nil }
+                if let ground = overseasGround, ground.city.supportsPartDownloads,
+                   askForMapPackParts(ground.city.partFolders(neededBy: session.world, ground: ground).sorted(), of: ground.city)
+                {
+                    session.message = StatusMessage(kind: .success, text: ground.city.partsStillComingText(in: language))
+                }
             }
         }
         isLoadingRealWorldData = false
@@ -2268,12 +2392,32 @@ public final class GameLauncher {
 
     /// Decision 1229: asks for any missing, non-removed optional prefecture
     /// parts of `city` in `folders`, in the background without blocking play.
-    private func askForMapPackParts(_ folders: some Sequence<String>, of city: OverseasMap) {
-        guard city.supportsPartDownloads else { return }
+    /// Decision 1331: whether any of them is not read yet (still coming).
+    @discardableResult
+    private func askForMapPackParts(_ folders: some Sequence<String>, of city: OverseasMap) -> Bool {
+        guard city.supportsPartDownloads else { return false }
         let removed = MapPackChoices.removedParts()
+        let active = MapPack.current(city)?.activeParts
+        var coming = false
         for folder in folders where city.partFolders.contains(folder) && !removed.contains(folder) {
             MapPackDownloads.ask(MapPackPart(city: city, folder: folder))
+            if let active, !active.contains(folder) { coming = true }
         }
+        return coming
+    }
+
+    /// Decision 1331: the game being played was found unplayable once the
+    /// data came: its time stops, and nothing of it is saved.
+    private func holdUnplayable(_ found: UnplayableMap, of session: GameSession) {
+        unplayableGame = found
+        session.stopGameLoop()
+    }
+
+    /// Decision 1331: the message that `city`'s map pack on the device
+    /// cannot be read.
+    private func sayUnreadable(_ city: OverseasMap) {
+        message = StatusMessage(kind: .failure, text: city.unreadableText(in: language))
+        mapPackMessage = nil
     }
 
     /// MAP-PACK-99: the message that `city`'s map pack is not here yet
@@ -2301,7 +2445,10 @@ public final class GameLauncher {
         }
         if overseasGrounds.contains(where: { $0.city == held.city }) {
             mapPackMessage = nil
-            message = StatusMessage(kind: .success, text: held.city.downloadedText(in: language))
+            // Decision 1331: a game held on it opens again from Continue.
+            let text = unplayableGame?.city == held.city
+                ? held.city.downloadedReopenText(in: language) : held.city.downloadedText(in: language)
+            message = StatusMessage(kind: .success, text: text)
             return
         }
         let text = held.city.notDownloadedText(in: language)
@@ -2325,6 +2472,11 @@ public final class GameLauncher {
         // Decision 409: a friend's network only looked at is never saved.
         guard !isLookingAtSharedNetwork else {
             session.message = StatusMessage(kind: .failure, text: Self.lookingIsNotSaved(in: language))
+            return Task {}
+        }
+        // Decision 1331: nor a game on a map that cannot be played now.
+        if let unplayableGame {
+            session.message = StatusMessage(kind: .failure, text: unplayableGame.city.notSavedText(in: language))
             return Task {}
         }
         let language = language
@@ -2365,8 +2517,9 @@ public final class GameLauncher {
     public func autosaveCurrentGame(at date: Date = Date(), refreshing: Bool = true) -> Bool {
         guard let session else { return false }
         // Decision 409: looking at a friend's network writes nothing; the
-        // autosave is still the player's own game.
-        guard !isLookingAtSharedNetwork else { return true }
+        // autosave is still the player's own game. Decision 1331: nor does
+        // a game on a map that cannot be played now.
+        guard !isLookingAtSharedNetwork, !holdsUnplayableGame else { return true }
         recordChallengeResult(at: date)
         let (library, world, news) = (library, session.worldToSave, session.news)
         do throws(SaveError) {
@@ -2391,7 +2544,7 @@ public final class GameLauncher {
     /// false. `nil` without a game.
     @discardableResult
     public func autosaveInBackground(at date: Date = Date()) -> Task<Void, Never>? {
-        guard let session, !isLookingAtSharedNetwork else { return nil }
+        guard let session, !isLookingAtSharedNetwork, !holdsUnplayableGame else { return nil }
         recordChallengeResult(at: date)
         let language = language
         return write(session.worldToSave, news: session.news, as: .autosave, at: date) { [weak session] result in
@@ -2408,7 +2561,7 @@ public final class GameLauncher {
     /// to. `nil` without a game.
     @discardableResult
     public func autosaveSlotInBackground(at date: Date = Date()) -> Task<Void, Never>? {
-        guard let session, !isLookingAtSharedNetwork else { return nil }
+        guard let session, !isLookingAtSharedNetwork, !holdsUnplayableGame else { return nil }
         let world = session.worldToSave
         guard world != lastSlotWorld else { return nil }
         lastSlotWorld = world
@@ -2528,7 +2681,7 @@ public final class GameLauncher {
     @discardableResult
     public func returnToStartInBackground(at date: Date = Date()) -> Task<Void, Never>? {
         guard !isReturningToStart else { return nil }
-        guard let session, !isLookingAtSharedNetwork else {
+        guard let session, !isLookingAtSharedNetwork, !holdsUnplayableGame else {
             returnToStart()
             return nil
         }
@@ -2617,6 +2770,7 @@ public final class GameLauncher {
         let left = session != nil
         session?.stopGameLoop()
         session = nil
+        unplayableGame = nil
         isLookingAtSharedNetwork = false
         lookedAtCompany = nil
         gameIsOpen.value = false
@@ -2687,7 +2841,8 @@ public final class GameLauncher {
             startLessonClock()
             // Decision 397: what another device saved, before Continue.
             syncSaves()
-            session?.startGameLoop()
+            // Decision 1331: a game found unplayable stays stopped.
+            if unplayableGame == nil || unplayableGame?.reason == .notRead { session?.startGameLoop() }
             autosaveLoop = Task { [weak self] in
                 while true {
                     do {
@@ -2741,6 +2896,10 @@ public struct RealWorldData: Sendable {
     /// (not downloaded yet), each where the app's own `pack.json` says its
     /// map lies.
     public var overseasAwaited: [OverseasPlace] = []
+    /// Decision 1331: the open cities whose map pack is on the device and
+    /// cannot be read, each where the app's own `pack.json` (or the
+    /// download's) says its map lies.
+    public var overseasUnreadable: [OverseasPlace] = []
     /// The sights' visitors of a year by the official count (decision 724).
     public var sightVisitors: SightVisitors?
     /// What covers Taiwan's ground (decision 811), for the 3D map.
@@ -2828,6 +2987,8 @@ public struct RealWorldData: Sendable {
         // Decision 858: a city whose pack is not here yet is known by the
         // app's own `pack.json` of it (`manifest`).
         var awaited: [OverseasPlace] = []
+        // Decision 1331: and one whose pack is here and cannot be read.
+        var unreadable: [OverseasPlace] = []
         for city in OverseasMap.allCases where overseas.contains(city) {
             guard let pack = pack(city) else {
                 if let place = manifest(city).flatMap({ OverseasPlace(city: city, manifest: $0) }) { awaited.append(place) }
@@ -2837,6 +2998,8 @@ public struct RealWorldData: Sendable {
                 grounds.append(try OverseasGround(city: city, pack: pack))
             } catch {
                 issues.append(RealDataLoadIssue(file: "MapPacks/\(city.packFolder)/pack.json", error: error))
+                let known = manifest(city) ?? (try? pack.file("pack", "json"))
+                if let place = known.flatMap({ OverseasPlace(city: city, manifest: $0) }) { unreadable.append(place) }
             }
         }
         let realBuses = grid("real_buses_index") { try RealBusLibrary(index: $0, file: file) }
@@ -2851,6 +3014,7 @@ public struct RealWorldData: Sendable {
         )
         data.overseas = grounds
         data.overseasAwaited = awaited
+        data.overseasUnreadable = unreadable
         data.sightVisitors = sightVisitors
         // Decision 811: the land cover, for the 3D map's countryside.
         data.landCover = grid("taiwan_landcover", ext: "dat", LandCoverGrid.init(data:))

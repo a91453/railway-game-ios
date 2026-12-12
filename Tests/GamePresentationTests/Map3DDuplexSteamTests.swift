@@ -76,6 +76,32 @@ final class Map3DDuplexSteamTests: XCTestCase {
         }
         XCTAssertEqual(parts.filter { $0.name.hasPrefix("upper-reservoir") }.count,4)
     }
+    /// Decision 1335: the cab sits amidships. Its side windows and
+    /// windscreens reflect the sky but have no saloon lights.
+    func testDuplexCabReflectsWithoutLightingNearAndFar() throws {
+        let pack = Map3DModelPack.standard
+        for far in [false, true] {
+            let engine = Map3DDuplexSteam.model(.locomotive, far: far)
+            XCTAssertNil(Map3DTrainLights.windowModel(of: engine)?.name)
+            let key = far ? "STEAMFar" : "STEAM"
+            let head = try XCTUnwrap(pack.index(of: "set-\(key)-head"))
+            let tender = try XCTUnwrap(pack.index(of: "set-\(key)-tender"))
+            // Check the colour before the pack bakes each face's shade.
+            let marked = Map3DTrainMaterial.marked(engine)
+            let glass = marked.vertices.filter { $0.layer == Map3DVertex.trainGlass }
+            XCTAssertEqual(glass.count, 8 * 10 * 3) // eight boxes, excluding each underside
+            XCTAssertEqual(pack.models[head].vertices.filter { $0.layer == Map3DVertex.trainGlass }.count, glass.count)
+            XCTAssertTrue(glass.contains { abs($0.ny) > 0.999 && abs($0.y) > 1.45 })
+            XCTAssertTrue(glass.contains { $0.nx > 0.999 && $0.x > 4.43 })
+            XCTAssertTrue(glass.allSatisfy { Map3DTrainMaterial.isGlassColour($0.color) && !$0.glows })
+            XCTAssertEqual(Map3DDuplexSteam.glass, Map3DColor.shaded(Map3DPalette.glazing, 0.52))
+            let lights = try XCTUnwrap(pack.lights[head])
+            XCTAssertFalse(lights.front.head.isEmpty)
+            XCTAssertNil(lights.windows, key)
+            XCTAssertNil(try XCTUnwrap(pack.lights[tender]).windows, key)
+        }
+    }
+
     func testTenderHasNoCabGlazingOrHeadlightsAndLocomotiveHasAsymmetricPipework() {
         let engine=Map3DDuplexSteam.components(.locomotive),tender=Map3DDuplexSteam.components(.tender)
         XCTAssertTrue(tender.filter { $0.role == "glass" || $0.name.contains("headlamp") }.isEmpty)

@@ -68,6 +68,9 @@ public enum MapPackDownloads {
         var partUpdateStillEarlier: Set<MapPackPart> = []
         var partFiles: [MapPackPart: [String: URL]] = [:]
         var partAsker: (@Sendable (MapPackPart) -> Void)?
+        // Decision 1331: those the player removed and that did not all go.
+        var removalFailed: Set<OverseasMap> = []
+        var partRemovalFailed: Set<MapPackPart> = []
         var changes = 0
         var changesRead = 0
     }
@@ -168,6 +171,14 @@ public enum MapPackDownloads {
         }
     }
 
+    /// Decision 1331: whether a part's file of `bytes`, listed at `listed`
+    /// bytes, may be an earlier version's (decision 858 reads those rather
+    /// than none) rather than a download cut short: at least half the
+    /// listed size.
+    public static func mayBeEarlierVersion(bytes: Int64, listed: Int64) -> Bool {
+        bytes > 0 && bytes * 2 >= listed
+    }
+
     /// Decision 1229: verifies and activates a single optional part folder
     /// (e.g. `fukuoka-saga`) from `locators` against `expected` (the city's
     /// `pack.json`, or `nil` to accept non-empty earlier-version files).
@@ -229,7 +240,13 @@ public enum MapPackDownloads {
             if let exactHit {
                 found[name] = exactHit
             } else if expected == nil, let nonEmptyHit {
-                found[name] = nonEmptyHit.url
+                // Decision 1331: an earlier version's file may differ in
+                // size, but one cut to less than half is not taken.
+                if Self.mayBeEarlierVersion(bytes: nonEmptyHit.bytes, listed: entry.bytes) {
+                    found[name] = nonEmptyHit.url
+                } else if missing == nil {
+                    missing = name
+                }
             } else if let nonEmptyHit {
                 sizeMismatch = true
                 mismatchDetails.append("\(name) listed \(entry.bytes) B, saw \(nonEmptyHit.bytes) B at \(shortened(nonEmptyHit.url))")
@@ -598,6 +615,52 @@ public enum MapPackDownloads {
             : store.partQueued.remove(part) != nil
         store.lock.unlock()
         if changed { NotificationCenter.default.post(name: statusChanged, object: nil) }
+    }
+
+    /// Decision 1331: `city`'s pack on the device could not be read (the
+    /// real-world data found it so): the settings say the download cannot
+    /// be used and offer Download Again, which fetches it whole.
+    public static func noteUnreadable(_ city: OverseasMap) {
+        switch status(city) {
+        case .downloaded, .earlier, .bundled:
+            note(city, .refused(.noManifest))
+        case .downloading, .refused, .failed, .removed, .notAsked:
+            break
+        }
+    }
+
+    // MARK: - Decision 1331: what removing a pack came to
+
+    /// Decision 1331: keeps whether the player's removal of `city`'s pack
+    /// (or of some of its prefectures with it) did not all go, so the
+    /// settings say so rather than "Removed".
+    public static func noteRemoval(_ city: OverseasMap, failed: Bool) {
+        store.lock.lock()
+        let changed = failed ? store.removalFailed.insert(city).inserted : store.removalFailed.remove(city) != nil
+        store.lock.unlock()
+        if changed { NotificationCenter.default.post(name: statusChanged, object: nil) }
+    }
+
+    /// Decision 1331: keeps whether the player's removal of `part` failed.
+    public static func noteRemoval(_ part: MapPackPart, failed: Bool) {
+        store.lock.lock()
+        let changed = failed ? store.partRemovalFailed.insert(part).inserted : store.partRemovalFailed.remove(part) != nil
+        store.lock.unlock()
+        if changed { NotificationCenter.default.post(name: statusChanged, object: nil) }
+    }
+
+    /// Decision 1331: whether removing `city`'s pack did not all go.
+    public static func removalFailed(_ city: OverseasMap) -> Bool {
+        store.lock.lock()
+        defer { store.lock.unlock() }
+        return store.removalFailed.contains(city)
+    }
+
+    /// Decision 1331: whether removing `part` failed.
+    public static func removalFailed(_ part: MapPackPart) -> Bool {
+        store.lock.lock()
+        defer { store.lock.unlock() }
+        return store.partRemovalFailed.contains(part)
     }
 
     /// Decision 1288: what went wrong with `city`'s download, as its
@@ -1154,6 +1217,10 @@ public enum MapPackStatus: Equatable, Sendable {
         // "Not downloaded", beside its Try Again.
         case let .failed(error) where !carried && MapPackTrouble(failure: error) != nil:
             return language.text("Download stopped", "下載停住了")
+        // Decision 1331: it came and cannot be used; not "Not downloaded",
+        // beside its Download Again.
+        case .refused where !carried:
+            return language.text("Couldn't use the download", "下載的資料無法使用")
         case .bundled, .refused, .failed:
             return carried ? language.text("Built-in data", "使用內建資料") : language.text("Not downloaded", "尚未下載")
         }
@@ -1189,13 +1256,19 @@ extension OverseasMap {
     /// Decision 1118: `percent` is how much of the download has come
     /// (``MapPackDownloads/percent(_:)``), `megabytes` how large the pack
     /// is (``downloadMegabytes``), said of one that waits for the player
-    /// to ask for it.
+    /// to ask for it. Decision 1331: `queued`, whether its download waits
+    /// for another map's to be done.
     public func notDownloadedText(
-        _ status: MapPackStatus, in language: DisplayLanguage, percent: Int? = nil, megabytes: Int? = nil
+        _ status: MapPackStatus, in language: DisplayLanguage, percent: Int? = nil, megabytes: Int? = nil, queued: Bool = false
     ) -> String {
         // JAPAN-MAP-NAME: the map's name as the map picker says it (Japan's).
         let name = pickerName(in: language)
         switch status {
+        case .downloading where queued:
+            return language.text(
+                "The map of \(name) is waiting for another map to finish downloading. You can play here once it has downloaded.",
+                "\(name)的地圖排在其他地圖後面下載，下載完就可以玩。"
+            )
         case .downloading, .downloaded, .earlier:
             if status == .downloading, let percent {
                 return language.text(
@@ -1223,7 +1296,13 @@ extension OverseasMap {
             "The map of \(name) stopped downloading. Tap Try Again for it in Settings.",
             "\(name)的地圖下載停住了，請到設定按「再試一次」。"
         )
-        case .bundled, .refused, .failed: return language.text(
+        // Decision 1331: it came and could not be used; it is not fetched
+        // again by itself (it was said to be).
+        case .refused: return language.text(
+            "The downloaded map of \(name) could not be used. Tap Download Again for it in Settings. Your saves on it are kept.",
+            "\(name)的地圖下載後無法使用，請到設定按「重新下載」。這張地圖上的存檔都會留著。"
+        )
+        case .bundled, .failed: return language.text(
             "The map of \(name) has not downloaded yet. It downloads by itself once this device is online.",
             "\(name)的地圖還沒下載。連上網路後會自動下載。"
         )
@@ -1232,6 +1311,46 @@ extension OverseasMap {
             "你刪除了\(name)的地圖。到設定重新下載就可以玩。"
         )
         }
+    }
+
+    /// Decision 1331: what opening a save on the city's map, or starting a
+    /// game on it, says while its map pack on the device cannot be read.
+    public func unreadableText(in language: DisplayLanguage) -> String {
+        let name = pickerName(in: language)
+        return language.text(
+            "The map of \(name) on this device is damaged. Tap Download Again for it in Settings. Your saves on it are kept and open once it is downloaded.",
+            "這台裝置上的\(name)地圖資料損壞了，請到設定按「重新下載」。這張地圖上的存檔都會留著，下載完就能再開。"
+        )
+    }
+
+    /// Decision 1331: what a game on the city's map says while some of the
+    /// prefectures it reaches are still downloading.
+    public func partsStillComingText(in language: DisplayLanguage) -> String {
+        let name = pickerName(in: language)
+        return language.text(
+            "Some prefectures of \(name) are still downloading. Their land fills in once they arrive.",
+            "\(name)還有幾個縣在下載中，下載完那裡的地面就會出現。"
+        )
+    }
+
+    /// Decision 1331: what Save Game says in a game found unplayable once
+    /// the map data was read (``GameLauncher/unplayableGame``).
+    public func notSavedText(in language: DisplayLanguage) -> String {
+        let name = pickerName(in: language)
+        return language.text(
+            "The map of \(name) is not ready, so this game is not saved. Your saves stay as they were.",
+            "\(name)的地圖還沒準備好，這局不會存檔，原本的存檔都會留著。"
+        )
+    }
+
+    /// Decision 1331: what a game held for want of its map says once the
+    /// map has downloaded: it opens again from the start screen.
+    public func downloadedReopenText(in language: DisplayLanguage) -> String {
+        let name = pickerName(in: language)
+        return language.text(
+            "The map of \(name) has downloaded. Go back to the start screen and tap Continue to play.",
+            "\(name)的地圖下載好了，請回到開始畫面按「繼續」開始玩。"
+        )
     }
 
     /// MAP-PACK-99: what the start screen says once the map pack it said
@@ -1248,7 +1367,8 @@ extension OverseasMap {
     /// the city's download as it stands now.
     public func notDownloadedText(in language: DisplayLanguage) -> String {
         notDownloadedText(
-            MapPackDownloads.status(self), in: language, percent: MapPackDownloads.percent(self), megabytes: downloadMegabytes
+            MapPackDownloads.status(self), in: language, percent: MapPackDownloads.percent(self), megabytes: downloadMegabytes,
+            queued: MapPackDownloads.isQueued(self)
         )
     }
 
@@ -1528,12 +1648,15 @@ public enum MapPackChoices {
     /// game is on its map.
     /// Decision 1288: `queued`, whether its download waits for its turn
     /// (only one the player asked for can be taken out of the line).
+    /// Decision 1331: one the player asked for can be cancelled while it
+    /// downloads too, so a download that hangs no longer has the player
+    /// close the app (`queued` then only changes the row's note).
     public static func offer(_ city: OverseasMap, status: MapPackStatus, carried: Bool, playing: Bool, queued: Bool = false) -> Offer {
         if carried { return .none }
         switch status {
         case .downloaded: return playing ? .inUse : .remove
         case .earlier: return .update
-        case .downloading where queued && city.downloadsOnDemand: return .cancel
+        case .downloading where city.downloadsOnDemand: return .cancel
         case let .failed(error) where MapPackTrouble(failure: error) != nil: return .retry
         case .removed, .failed, .refused: return .download
         case .notAsked: return .get
@@ -1561,9 +1684,11 @@ public enum MapPackChoices {
     /// too. MAP-PACK-UPDATE: `updateStillEarlier` is whether the player
     /// already tapped Update and the server still offered an earlier
     /// version (e.g. still processing or in review).
+    /// Decision 1331: `queued`, whether a download the player can cancel
+    /// waits for its turn (one downloading now has no note).
     public static func note(
         _ offer: Offer, _ city: OverseasMap, in language: DisplayLanguage,
-        megabytes: Int? = nil, updateStillEarlier: Bool = false
+        megabytes: Int? = nil, updateStillEarlier: Bool = false, queued: Bool = true
     ) -> String? {
         switch offer {
         case .inUse: return language.text("Close the game on this map to remove it.", "要先離開這張地圖上的遊戲才能刪除。")
@@ -1589,9 +1714,27 @@ public enum MapPackChoices {
                 "A newer version of this map is out. Tap Update to download it.",
                 "這張地圖有新版，按「更新」下載。"
             )
-        case .cancel: return queuedNote(in: language)
+        case .cancel: return queued ? queuedNote(in: language) : nil
         case .none, .remove, .download, .retry: return nil
         }
+    }
+
+    /// Decision 1331: what the row says when removing the map did not
+    /// all go (``MapPackDownloads/removalFailed(_:)-swift.type.method``).
+    public static func removalFailedNote(_ city: OverseasMap, in language: DisplayLanguage) -> String {
+        removalFailedNote(named: city.pickerName(in: language), in: language)
+    }
+
+    /// Decision 1331: what a prefecture's row says when removing it failed.
+    public static func removalFailedNote(_ part: MapPackPart, in language: DisplayLanguage) -> String {
+        removalFailedNote(named: part.city.partTitle(part.folder, in: language), in: language)
+    }
+
+    private static func removalFailedNote(named name: String, in language: DisplayLanguage) -> String {
+        language.text(
+            "Some of the map of \(name) could not be removed. Try again later.",
+            "\(name)的地圖有一部分沒刪掉，請稍後再試。"
+        )
     }
 
     /// Decision 1288: what the row of a download waiting for its turn says.
@@ -1638,9 +1781,10 @@ public enum MapPackChoices {
 
     /// Decision 1229: what the settings row of `part` offers.
     /// Decision 1288: a prefecture waiting for its turn can always be taken
-    /// out of the line (each comes only at the player's word).
+    /// out of the line (each comes only at the player's word). Decision
+    /// 1331: and one downloading now can be cancelled.
     public static func offer(_ part: MapPackPart, status: MapPackStatus, carried: Bool, playing: Bool, queued: Bool = false) -> Offer {
-        if !carried, status == .downloading, queued { return .cancel }
+        if !carried, status == .downloading { return .cancel }
         return offer(part.city, status: status, carried: carried, playing: playing)
     }
 
@@ -1648,7 +1792,7 @@ public enum MapPackChoices {
     /// if anything.
     public static func note(
         _ offer: Offer, _ part: MapPackPart, in language: DisplayLanguage,
-        megabytes: Int? = nil, updateStillEarlier: Bool = false
+        megabytes: Int? = nil, updateStillEarlier: Bool = false, queued: Bool = true
     ) -> String? {
         switch offer {
         case .inUse:
@@ -1676,7 +1820,7 @@ public enum MapPackChoices {
                 "這個縣的地圖包有新版，按「更新」下載。"
             )
         case .cancel:
-            return queuedNote(in: language)
+            return queued ? queuedNote(in: language) : nil
         case .none, .remove, .download, .retry:
             return nil
         }

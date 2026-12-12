@@ -3028,11 +3028,18 @@ extension RealLineLaying {
             extent: { index in
                 let name = runs.stops[index], tracks = runs.tracks[name] ?? 1
                 guard index > 0, index < runs.stops.count - 1 else {
+                    // Decision 1336: a four-track end's, all four, as a
+                    // station between the ends takes them (decision 1307).
+                    if let quad = Self.quadStationExtent(of: line.id, name: name) { return quad }
                     let offsets = endSides(index, name: name, loops: max(0, tracks - 1)).prefix(max(0, tracks - 1)).map(\.0)
                     return min(0, offsets.min() ?? 0)...max(0, offsets.max() ?? 0)
                 }
                 let overtakes = line.isDoubleTrack && line.overtakeStations.contains(name) && runs.runs.contains { !$0.passes.isEmpty }
                 return Self.throughStationExtent(of: line, name: name, tracks: tracks, overtakes: overtakes, layout: layout)
+            },
+            // Decision 1336: a four-track station's throat, searched whole.
+            yard: { index in
+                Self.quadStationYard(of: line.id, name: runs.stops[index], platformLength: line.platformLength(at: runs.stops[index], real: world.realCarLengths))
             },
             sunk: standsInATunnel, raised: standsOnAViaduct, storey: { storeys[$0] != nil }
         )
@@ -4782,6 +4789,28 @@ extension RealLineLaying {
         return legs
     }
 
+    /// The legs a purchase names: its own stations' (`own`), but for a
+    /// leg the track it joins names (`onTrack`,
+    /// ``routesOnTrack(of:stations:keepingRight:in:)``), that one. A leg is
+    /// its two stops and its lane (decisions 1304, 1336): a leg the joined
+    /// track names for a lane only keeps the line's own of no lane beside
+    /// it, as a train of no lane takes no lane's preference.
+    static func legs(own: [LineRoutePreference], onTrack: [LineRoutePreference]) -> [LineRoutePreference] {
+        own.filter { own in !onTrack.contains { $0.from == own.from && $0.to == own.to && $0.lane == own.lane } } + onTrack
+    }
+
+    /// A purchase's run as its line runs it, the line's stops in the
+    /// other order (`last` the last stop's index): its ends and the stops
+    /// it passes counted from the other end, its way round a ring turned
+    /// with them, its times, days and lane (decision 1304) as they are.
+    /// Turned twice, the run it was (decision 1336).
+    static func turned(_ run: LineRun, last: Int) -> LineRun {
+        LineRun(
+            from: last - run.from, to: last - run.to, times: run.times, days: run.days,
+            way: run.way.map { $0 == .inner ? .outer : .inner }, passes: run.passes.map { last - $0 }, lane: run.lane
+        )
+    }
+
     /// Builds `acquisition` in `world` and records it (decision 315 §5):
     /// all of it or, throwing, none, the caller's copy dropped. What each
     /// part cost. Not `recording`, the same line built by the company
@@ -5100,12 +5129,7 @@ extension RealLineLaying {
         // run's way round turned with the stops.
         let ring = acquisition.ring == true
         if ring { try world.setLineRing(line.id, to: true) }
-        try world.setLineRuns(line.id, to: acquisition.runs.map { run in
-            LineRun(
-                from: last - run.from, to: last - run.to, times: run.times, days: run.days,
-                way: run.way.map { $0 == .inner ? .outer : .inner }, passes: run.passes.map { last - $0 }, lane: run.lane
-            )
-        })
+        try world.setLineRuns(line.id, to: acquisition.runs.map { Self.turned($0, last: last) })
         // Decision 564: a metro's or light rail's trains keep right, the
         // platforms it names and every other way its trains find.
         let keepsRight = RealBranchLine.keepsRight(realLine: acquisition.realLine)
@@ -5188,10 +5212,10 @@ extension RealLineLaying {
             }
         }
         var preferences = ring ? Self.ringRoutePreferences(ownPlatformsOf, stops: stations.count, keepingRight: keepsRight)
-            : Self.routePreferences(
+            : Self.legs(own: Self.routePreferences(
                 ownPlatformsOf, stops: stations.count, keepingRight: keepsRight,
                 onLoops: acquisition.realLine == RealBranchLine.taiwanHighSpeedRail || acquisition.realLine == RealBranchLine.yilanLine
-            ).filter { own in !onTrack.contains { $0.from == own.from && $0.to == own.to } } + onTrack
+            ), onTrack: onTrack)
         if RealBranchLine.singleTrackUrban.contains(acquisition.realLine), let runs = world.line(id: line.id)?.runs {
             preferences += Self.passingLegs(of: runs, preferences: preferences)
             preferences = Self.standingAlternates(of: runs, preferences: preferences, platformsOf: ownPlatformsOf, stops: stations.count)

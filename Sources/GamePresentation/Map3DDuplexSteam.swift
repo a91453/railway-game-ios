@@ -16,6 +16,9 @@ public enum Map3DDuplexSteam {
     public static let body = Map3DPalette.trimBlue
     public static let cream = Map3DPalette.shopAwnings[3]
     public static let graphite = Map3DPalette.playerRim
+    /// Decision 1335: the eight cab windows use reflective glazing.
+    /// Map3DTrainLights keeps them dark even where the cab overlaps
+    /// the middle of the locomotive.
     public static let glass = Map3DColor.shaded(Map3DPalette.glazing, 0.52)
     /// `far`: STEAM-FAR's light version, drawn from 500 m out (decision
     /// 957's later note): the same boiler, cab, firebox, tank, bunker,

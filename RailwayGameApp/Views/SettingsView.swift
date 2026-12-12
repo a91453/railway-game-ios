@@ -608,7 +608,8 @@ struct SettingsView: View {
         }
         let stillEarlier = mapPackUpdateStillEarlier[city] ?? MapPackDownloads.updateStillEarlier(city)
         if let note = MapPackChoices.note(
-            offer, city, in: language, megabytes: city.downloadMegabytes, updateStillEarlier: stillEarlier
+            offer, city, in: language, megabytes: city.downloadMegabytes, updateStillEarlier: stillEarlier,
+            queued: MapPackDownloads.isQueued(city)
         ) {
             Text(verbatim: note)
                 .font(.footnote)
@@ -617,6 +618,12 @@ struct SettingsView: View {
         // Decision 1288: why it stopped.
         if offer == .retry, let trouble = MapPackDownloads.trouble(city) {
             Text(verbatim: trouble.note(in: language))
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+        // Decision 1331: removing it did not all go.
+        if MapPackDownloads.removalFailed(city) {
+            Text(verbatim: MapPackChoices.removalFailedNote(city, in: language))
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }
@@ -756,7 +763,9 @@ struct SettingsView: View {
             }
         }
         let stillEarlier = mapPackPartUpdateStillEarlier[part] ?? MapPackDownloads.updateStillEarlier(part)
-        if let note = MapPackChoices.note(offer, part, in: language, megabytes: nil, updateStillEarlier: stillEarlier) {
+        if let note = MapPackChoices.note(
+            offer, part, in: language, megabytes: nil, updateStillEarlier: stillEarlier, queued: MapPackDownloads.isQueued(part)
+        ) {
             Text(verbatim: note)
                 .font(.footnote)
                 .foregroundStyle(.secondary)
@@ -764,6 +773,12 @@ struct SettingsView: View {
         // Decision 1288: why it stopped.
         if offer == .retry, let trouble = MapPackDownloads.trouble(part) {
             Text(verbatim: trouble.note(in: language))
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+        // Decision 1331: removing it failed.
+        if MapPackDownloads.removalFailed(part) {
+            Text(verbatim: MapPackChoices.removalFailedNote(part, in: language))
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }

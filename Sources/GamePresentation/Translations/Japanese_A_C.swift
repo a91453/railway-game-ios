@@ -40,6 +40,7 @@ A day that makes money	黒字の1日
 A day, one car	1日（1両）
 A deleted save cannot be brought back.	削除したセーブデータは元に戻せません。
 A depot cannot be a line's stop: trains only wait there out of service.	車両基地は路線の停車駅にできません：列車は回送で待機するだけです。
+A depot goes where a track ends.	車両基地は線路の終端につくります。
 A depot has no shops and cannot be expanded.	車両基地には店舗を置けず、拡張もできません。
 A depot keeps a line's trains out of service: they leave it before the first train and go back after the last. No line stops there, and no line runs over its sidings.	車両基地は路線の列車を営業外で留置する場所です：始発前に出庫し、最終列車のあとに戻ります。路線は停車できず、その留置線も走れません。
 A depot whose sidings are on a viaduct has its sheds at the sidings' height on a base, no longer on the ground below.	留置線が高架上にある車両基地は、建屋が留置線と同じ高さに土台付きで建つようになり、高架下の地面には建たなくなりました。
@@ -48,20 +49,27 @@ A ferry route has at most {0} piers.	フェリー航路の桟橋は最大{0}か�
 A ferry route needs 2 to 8 piers, each crossing at most 30 km, and up to 20 boats.	フェリー航路は桟橋2〜8か所、各区間最長30 km、船は20隻までです。
 A first look at a 3D city: the real buildings, roads and parks around Kaohsiung and Taichung Stations, with TRA trains on the viaduct at Taichung. It is a sample scene, not your own game, and needs the internet. Drag to move, pinch to zoom, two fingers to turn.	3D都市のお試し版：高雄駅と台中駅周辺の実在の建物・道路・公園と、台中の高架を走る台鉄の列車。あなたのゲームではないサンプル画面で、インターネット接続が必要です。ドラッグで移動、ピンチで拡大縮小、2本指で回転。
 A freight line already brings materials here; more trains on it bring more.	貨物路線がすでに建材を運んでいます。列車を増やせばもっと届きます。
+A freight line calls at the stations with yards.	貨物路線は貨物ヤードのある駅に停まります。
+A freight yard goes beside it.	貨物ヤードは駅の隣につくります。
 A freight yard takes the cargo the industrial land within {0} m makes, and holds it until a train of a freight line loads it. Trains let their cargo off at the next yard and are paid by the ton and the kilometre.	貨物ヤードは{0} m以内の工業用地が生む貨物を受け取り、貨物路線の列車が積むまで保管します。列車は次のヤードで貨物を降ろし、トン数と距離に応じて運賃を受け取ります。
 A friend who opens it can start a game from your network or just look round it.	受け取った友人は、あなたの路線網からゲームを始めたり、眺めたりできます。
 A friend's network you are only looking at is not saved. Open the file again and start a new game from it to keep it.	見ているだけの友達の路線網は保存されません。残すには、ファイルをもう一度開き、そこからニューゲームを始めてください。
 A game keeps its rules to the end.	ルールは最後まで変更できません。
 A guideway and other track can't cross on the level. Make this stretch elevated or a tunnel to pass over or under it.	軌道桁と他の線路は平面交差できません。この区間を高架かトンネルにして、上か下を越えてください。
+A hotel near the sight brings more visitors.	名所の近くにホテルがあると、観光客が増えます。
 A leg's route choices on a line's page open in a list of their own, which no longer jumps back to the top or shows rows twice while the game runs.	路線ページの各区間の経路設定が専用のリストで開くようになり、ゲームの進行中に先頭へ戻ったり、同じ行が重複したりしなくなりました。
 A line calls at two stations or more, and not at the same station twice in a row. A ring calls at three or more, and not at the same station first and last.	路線は2駅以上に停車し、同じ駅に続けて停車できません。環状線は3駅以上に停車し、最初と最後を同じ駅にできません。
 A line code is one to three letters A–Z or digits.	路線記号はA–Zの英字か数字で1〜3文字です。
 A line keeps its trains at this depot: untick it on that line's depots first.	路線がこの車両基地に列車を置いています：先にその路線の車両基地でチェックを外してください。
+A line needs a station at each end.	路線には両端に駅が1つずつ必要です。
+A line needs two stations.	路線には駅が2つ必要です。
 A line needs two stations. Add another along your track under Build.	路線には駅が2つ必要です。「建設」で線路沿いにもう1つ置いてください。
+A line needs two stations. Farther apart, up to 2 km, more people ride.	路線には駅が2つ必要です。駅どうしが離れているほど（最大2 km）、乗る人が増えます。
 A line needs two stations. Tap Build, then Station, then your track.	路線には駅が2つ必要です。「建設」→「駅」の順にタップし、線路をタップしてください。
 A line opens between 00:00 and 23:59 and closes after it opens, by 06:00 the next morning.	路線の運行開始は00:00〜23:59で、終了は開始より後、翌朝06:00までです。
 A line runs between stations. Lay track under Build, then put a station at each end.	路線は駅と駅の間を走ります。「建設」で線路を敷き、両端に駅を置いてください。
 A line runs from 0 to 1,000 trains at each level.	路線の各時間帯の列車数は0〜1,000本です。
+A line tells trains where to stop. It opens on the right.	路線は、列車がどの駅に停まるかを決めます。画面の右側に開きます。
 A line with a leg trains cannot drive is still drawn on the map where they can, and its page says which leg it is.	列車が通れない区間がある路線も、走れる区間は地図に描かれ、どの区間かは路線ページに表示されます。
 A line with a real timetable can now leave out its earliest and latest trains; the trains it keeps run at their real times.	実際の時刻表どおりの路線でも、始発や最終の便を走らせないこともできます。残した便は実際の時刻で走ります。
 A line's chosen path runs along that track. Clear the line's path first.	路線の指定経路がその線路を通っています。先に路線の経路を解除してください。
@@ -111,11 +119,13 @@ A route flies its real flights; you choose how many and how big the aircraft are
 A save exported from this or another device. It opens as soon as it is read.	この端末や他の端末から書き出したセーブデータです。読み込むとすぐに開きます。
 A save was changed on this device and another, so both are kept: “{0}” is the other device's.	この端末と他の端末で同じセーブデータが変更されたため、両方を残しました：「{0}」が他の端末のものです。
 A second track joins the line at each end, with one platform between the two, so trains can pass here.	両端で2本目の線路が合流し、間にホーム1面。ここで列車が行き違えます。
+A second train is bought and sent off, with a passing loop if the track needs one.	2本目の列車が購入されて出発します。単線で必要なら待避線も設けます。
 A sightseeing train calls here (+{0})	観光列車が停車（+{0}）
 A small terminal with its tower on the roof, beside a short runway	屋上に管制塔がある小さなターミナルと短い滑走路
 A span is longer than {0} km: add a stop between.	{0} kmを超える区間があります：間に駅を追加してください。
 A station cannot be linked with itself.	駅を自分自身と結ぶことはできません。
 A station for {0}	{0}に駅を
+A station goes on your track, built with its platforms.	駅は線路の上に、ホームと一緒に建設されます。
 A station has a platform on that track. Remove the platform first: in Network, choose Remove, tap that track and tap “Remove platform”.	その線路に駅のホームがあります。先にホームを撤去してください：「路線網」で「撤去」を選び、その線路をタップして「ホームを撤去」をタップします。
 A station starts 0 to {0} trips a day.	駅の1日の旅客数は0〜{0}です。
 A station two lines share	2路線が停まる駅
@@ -215,10 +225,12 @@ Add a Train	列車を増発
 Add a crossover at each end between the two tracks ({0})	2線の両端に渡り線を追加（{0}）
 Add a crossover between the two tracks ({0})	2線の間に渡り線を追加（{0}）
 Add a platform to try next	次に使う番線を追加
+Add a stopping pattern	停車パターンを追加
 Add an express (stopping pattern)	急行を追加（停車パターン）
 Add for {0}	増設（{0}）
 Add platform at {0}	{0}にホームを追加
 Add the loop to the lines?	待避線を路線に加えますか？
+Add the station to your line	新しい駅を路線に追加
 Add to Lines	路線に追加
 Add to the line	路線に追加
 Add {0}	{0}を増設
@@ -243,6 +255,7 @@ Adopt Bar 1 from My Melodies	マイメロディの1小節目を使う
 Advanced	詳細設定
 Advanced: 	詳細：
 After an update, the Japan map's download no longer stays at 99%: the start screen follows it and says when the map is ready.	アップデート後、日本地図のダウンロードが99%で止まらなくなりました。スタート画面が進み具合に合わせて更新され、準備ができたら知らせます。
+After the last train, they go there; before the first, they come out.	終電のあと列車はそこへ入り、始発の前に出てきます。
 After you build two stations joined by track, Build offers their line in one tap; New Line in Lines starts picking stations at once.	線路でつながった駅を2つ建てると、「建設」からワンタップで路線を作れます。「路線」の「新しい路線」を押すとすぐに駅選びが始まります。
 Against stop order	停車順と逆
 Ah-Kun's letter home	阿坤から家族への手紙
@@ -630,6 +643,7 @@ Change Route	路線を変更
 Change the aircraft?	機材を変更しますか？
 Change the line's trains to {0}	路線の列車を{0}に変更
 Change train type	車種を変更
+Change when your line runs	路線の運行時間を変える
 Changed: {0}.	変更：{0}。
 Changes how this line's trains look on the 3D map. Kept on this device.	3D地図でのこの路線の列車の見た目を変えます。この端末に記録されます。
 Changes the game's colours at once, for every game on this device.	すぐに反映され、この端末のすべてのゲームに適用されます。
@@ -769,6 +783,7 @@ Costs by kind	種類別費用
 Costs {0}	費用 {0}
 Costs {0} a day to run	運行費 1日{0}
 Couldn't find your location. Search for a place or move the map instead.	現在地が見つかりません。場所を検索するか地図を動かしてください。
+Couldn't use the download	ダウンロードしたデータを使えません
 Counted only with realistic operation on.	リアルな運行がオンのときのみ集計します。
 Counting people and jobs	人口と雇用を計算中
 Coverage	カバー

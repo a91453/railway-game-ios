@@ -223,12 +223,13 @@ struct PatternIndex: Sendable {
     }
 
     /// The key that fits `english` with the most words of its own, and the
-    /// text where each of its interpolations stands, by number.
+    /// text where each of its interpolations stands, by number; a fit
+    /// ``refuses(_:_:)`` turns down is passed over.
     func match(_ english: String) -> (Pattern, [String])? {
         var best: (Pattern, [String])?
         func consider(_ candidates: [Pattern]?) {
             for pattern in candidates ?? [] where pattern.weight > best?.0.weight ?? -1 && pattern.weight < english.count {
-                if let found = Self.fit(pattern, english) { best = (pattern, found) }
+                if let found = Self.fit(pattern, english), !Self.refuses(pattern, found) { best = (pattern, found) }
             }
         }
         for length in 1...Self.startLength {
@@ -239,6 +240,23 @@ struct PatternIndex: Sendable {
         if let last = english.last { consider(byEnd[last]) }
         consider(open)
         return best
+    }
+
+    /// Decision 1332: two fits that read one sentence as another. A key
+    /// whose first words are one letter glued to an interpolation (the
+    /// short clock's "Y{0} {1} {2}") fits only a number there, so "Your
+    /// goal: …" is not year "our"; and a key that begins and ends with an
+    /// interpolation does not fit when one of them takes in a sentence
+    /// break (". "), so two sentences are not cut apart where a short key's
+    /// words happen to stand. The key's own words may hold a sentence break.
+    static func refuses(_ pattern: Pattern, _ found: [String]) -> Bool {
+        let first = pattern.words[0]
+        if first.count == 1, first.first!.isLetter, let n = pattern.arguments.first,
+           !(found[n].first?.isNumber ?? false) {
+            return true
+        }
+        let bothEnds = first.isEmpty && pattern.words[pattern.words.count - 1].isEmpty
+        return bothEnds && found.contains { $0.contains(". ") }
     }
 
     /// The text where each of `pattern`'s interpolations stands in

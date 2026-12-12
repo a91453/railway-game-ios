@@ -51,12 +51,12 @@ extension OverseasMap {
             "芬蘭拉普蘭的羅瓦涅米，從穆羅拉一路到凱米耶爾維，約 107 × 55 公里，一開始全部開放，可以收購往凱米耶爾維與往穆羅拉的路線。"
         )
         case .fukuoka: language.text(
-            "Japan's Fukuoka, Saga, Nagasaki, Kumamoto, Kagoshima, Oita, Miyazaki and Yamaguchi prefectures: you start with about 33 by 33 km round Fukuoka and buy the rest as your railway grows. You can buy Fukuoka's three subway lines, the high-speed lines from Hakata to Kumamoto and Kagoshima-Chuo and from Takeo-Onsen to Nagasaki, and the limited express from Hakata to Takeo-Onsen; with realistic rules, the high-speed line from Hakata to Shin-Iwakuni too.",
-            "日本的福岡、佐賀、長崎、熊本、鹿兒島、大分、宮崎、山口八縣：一開始是福岡市一帶約 33 × 33 公里，其餘用買的。可以收購福岡的地鐵三條路線、博多—熊本—鹿兒島中央與武雄溫泉—長崎的高速鐵路、博多—武雄溫泉的特急；寫實規則下還有博多—新岩國的高速鐵路。"
+            "Japan's Fukuoka, Saga, Nagasaki, Kumamoto, Kagoshima, Oita, Miyazaki and Yamaguchi prefectures: you start with about 33 by 33 km round Fukuoka and buy the rest as your railway grows. You can buy Fukuoka's three subway lines, the Kitakyushu Monorail, the trams of Kumamoto, Nagasaki and Kagoshima, the high-speed lines from Hakata to Kagoshima-Chuo and from Takeo-Onsen to Nagasaki, the limited express from Hakata to Takeo-Onsen, the Hohi Line from Kumamoto to Oita and the Nippo Line from Kokura to Miyazaki Airport; with realistic rules, the high-speed line from Hakata to Shin-Iwakuni too.",
+            "日本的福岡、佐賀、長崎、熊本、鹿兒島、大分、宮崎、山口八縣：一開始是福岡市一帶約 33 × 33 公里，其餘用買的。可以收購福岡的地鐵三條路線、北九州單軌電車、熊本・長崎・鹿兒島的路面電車、博多—鹿兒島中央與武雄溫泉—長崎的高速鐵路、博多—武雄溫泉的特急、熊本—大分的豐肥本線與小倉—宮崎機場的日豐本線；寫實規則下還有博多—新岩國的高速鐵路。"
         )
         case .kansai: language.text(
-            "Japan's Kansai, Osaka with Kyoto, Kobe, Nara, Otsu and Wakayama: you start with about 33 by 33 km round Osaka and buy the rest as your railway grows. You can buy Osaka Metro's Midosuji Line, the JR line from Kyoto to Kobe and the Hankyu line from Osaka-umeda to Kyoto-kawaramachi.",
-            "日本的京阪神，大阪與京都、神戶、奈良、大津、和歌山一帶：一開始是大阪市一帶約 33 × 33 公里，其餘用買的。可以收購大阪地鐵御堂筋線、京都—神戶的 JR 線與大阪梅田—京都河原町的阪急線。"
+            "Japan's Kansai, Osaka with Kyoto, Kobe, Nara, Otsu and Wakayama: you start with about 33 by 33 km round Osaka and buy the rest as your railway grows. You can buy Osaka Metro's Midosuji Line, JR's Osaka Loop Line, the JR line from Kyoto to Kobe and the Hankyu line from Osaka-umeda to Kyoto-kawaramachi; with realistic rules, the high-speed lines from Shin-Kobe to Shin-Osaka and from Shin-Osaka to Kyoto and Maibara too.",
+            "日本的京阪神，大阪與京都、神戶、奈良、大津、和歌山一帶：一開始是大阪市一帶約 33 × 33 公里，其餘用買的。可以收購大阪地鐵御堂筋線、JR 大阪環狀線、京都—神戶的 JR 線與大阪梅田—京都河原町的阪急線；寫實規則下還有新神戶—新大阪與新大阪—京都—米原的高速鐵路。"
         )
         }
     }

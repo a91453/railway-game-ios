@@ -1,7 +1,7 @@
 {
   "comment" : "Decision 782: the models of the registered train hkPeakTram (Map3DHKPeakTram): FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
   "lampCount" : 4,
-  "lamps" : "2fda5375abc8eb43",
+  "lamps" : "875f6efae15aaa7f",
   "models" : {
     "light-set-hkPeakTram-head" : {
       "hash" : "e1e0d789a433773d",
@@ -10,6 +10,14 @@
     "light-set-hkPeakTram-single" : {
       "hash" : "e1e0d789a433773d",
       "triangles" : 128
+    },
+    "light-set-hkPeakTramFar-head" : {
+      "hash" : "f25558a5252c3f45",
+      "triangles" : 16
+    },
+    "light-set-hkPeakTramFar-single" : {
+      "hash" : "f25558a5252c3f45",
+      "triangles" : 16
     },
     "set-hkPeakTram-head" : {
       "hash" : "981d4099bf6b7a9c",
