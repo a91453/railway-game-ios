@@ -69,6 +69,10 @@ public enum Map3DRedCommuter {
     /// (``Map3DVertex/trainGlass``, ``Map3DTrainMaterial/marksOwnGlass(_:)``):
     /// the dark greys of a door or a window's frame, close to the glass in
     /// colour, stay what they are.
+    /// Decision 1324: `cabGlass`, the palette index of a cab's own glass
+    /// (the studio's `cab_glass`), marked as glass the same way; how far
+    /// from a lamp end the night's lit windows stop
+    /// (``Map3DTrainLights/cabReach(for:)``) keeps it dark.
     ///
     /// Decision 893: `lamps`, the palette indices of the studio's lamp
     /// lenses, lit (``Map3DVertex/glowing``) face by face: for a car whose
@@ -76,7 +80,7 @@ public enum Map3DRedCommuter {
     /// band and tail lamps), so the lamps are its materials', not its
     /// colours' (``Map3DTrainLights/marksOwnLamps(_:)``).
     static func decodedMesh(_ bytes: [UInt8], named name: String, palette: [UInt32] = meshPalette, glass: Int? = nil,
-                            lamps: Set<Int> = [], perMetre: Float = 1000) -> Map3DModelPack.Model? {
+                            cabGlass: Int? = nil, lamps: Set<Int> = [], perMetre: Float = 1000) -> Map3DModelPack.Model? {
         var at = 0
         func u16() -> Int? {
             guard at + 2 <= bytes.count else { return nil }
@@ -107,7 +111,7 @@ public enum Map3DRedCommuter {
             // A face looking down is not glass (the pack's rule,
             // ``Map3DTrainMaterial/lowestNormal``): not seen against the sky.
             let layer = lamps.contains(paint) ? Map3DVertex.glowing
-                : paint == glass && normal.z >= Map3DTrainMaterial.lowestNormal ? Map3DVertex.trainGlass : Map3DVertex.plain
+                : (paint == glass || paint == cabGlass) && normal.z >= Map3DTrainMaterial.lowestNormal ? Map3DVertex.trainGlass : Map3DVertex.plain
             for p in corners {
                 vertices.append(Map3DVertex(p, normal: normal, color: palette[paint], layer: layer))
                 low = Map3DPoint(min(low.x, p.x), min(low.y, p.y), min(low.z, p.z))
