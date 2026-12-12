@@ -4,36 +4,36 @@
   "lamps" : "6419fbda2109b63c",
   "models" : {
     "light-set-kyushu815-head" : {
-      "hash" : "7a1f216115a746c9",
-      "triangles" : 126
+      "hash" : "7ca006ceb7c339f8",
+      "triangles" : 170
     },
     "light-set-kyushu815-tail" : {
-      "hash" : "7ab76973fd11fc74",
-      "triangles" : 120
+      "hash" : "e4547b497e4dad51",
+      "triangles" : 162
     },
     "light-set-kyushu815Far-head" : {
-      "hash" : "58ed5724cd9e7331",
-      "triangles" : 36
+      "hash" : "34b85fc9ed24259d",
+      "triangles" : 80
     },
     "light-set-kyushu815Far-tail" : {
-      "hash" : "a309f67eef90c39e",
-      "triangles" : 34
+      "hash" : "3b537bcff43dd3c7",
+      "triangles" : 76
     },
     "set-kyushu815-head" : {
-      "hash" : "51b04b022a236e7b",
-      "triangles" : 4028
+      "hash" : "990113e59804e02b",
+      "triangles" : 4432
     },
     "set-kyushu815-tail" : {
-      "hash" : "529ea7782f62cb78",
-      "triangles" : 3196
+      "hash" : "bc0569068ec5f59a",
+      "triangles" : 3558
     },
     "set-kyushu815Far-head" : {
-      "hash" : "a3478740e2aae51b",
-      "triangles" : 1816
+      "hash" : "e07303977175a0cd",
+      "triangles" : 1976
     },
     "set-kyushu815Far-tail" : {
-      "hash" : "b08011c5a4a60a06",
-      "triangles" : 1584
+      "hash" : "a739941f1c5672a9",
+      "triangles" : 1736
     }
   }
 }

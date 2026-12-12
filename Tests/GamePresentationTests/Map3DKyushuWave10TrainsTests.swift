@@ -128,4 +128,32 @@ final class Map3DKyushuWave10TrainsTests: XCTestCase {
             XCTAssertGreaterThanOrEqual(windows.triangleCount, 70, "\(modelName): 1F saloon windows still light")
         }
     }
+
+    /// Decision 1328: the ASO BOY!'s second round, none of its triangles
+    /// lost on the way in. At night every side window of the saloon, the
+    /// downstairs panorama and the doors is lit (84 on a cab car near and
+    /// far, 92 and 76 on the second car, 92 and 84 on the third), the
+    /// upstairs cab's windows, their own palette index in the trains'
+    /// dark, never.
+    func testAsoboySecondRoundsWindowsAtNight() throws {
+        let triangles: [Map3DKyushuAsoboy.Unit: (Int, Int)] = [.cab: (4_516, 2_106), .middle: (3_716, 1_268), .third: (4_032, 1_356)]
+        for unit in Map3DKyushuAsoboy.Unit.allCases {
+            for far in [false, true] {
+                let model = try XCTUnwrap(Map3DKyushuAsoboy.model(unit, far: far))
+                XCTAssertEqual(model.triangleCount, far ? triangles[unit]!.1 : triangles[unit]!.0, "\(unit) far=\(far)")
+            }
+        }
+        XCTAssertEqual(Map3DKyushuAsoboy.meshPalette[Map3DKyushuAsoboy.cabGlassIndex], Map3DPalette.dark)
+        XCTAssertEqual(Map3DKyushuAsoboy.meshPalette[Map3DKyushuAsoboy.doorIndex], Map3DPalette.tileWhite)
+        let windows: [String: (Int, Int)] = ["head": (84, 84), "tail": (84, 84), "car": (92, 76), "centre": (92, 84)]
+        for far in [false, true] {
+            let models = Map3DTrainSet.kyushuAsoboy(far: far).models()
+            for m in models {
+                let role = String(m.name.split(separator: "-").last!)
+                let count = try XCTUnwrap(windows[role], m.name)
+                let panes = try XCTUnwrap(Map3DTrainLights.windowModel(of: m), m.name)
+                XCTAssertEqual(panes.triangleCount, far ? count.1 : count.0, "\(m.name): its lit windows")
+            }
+        }
+    }
 }
