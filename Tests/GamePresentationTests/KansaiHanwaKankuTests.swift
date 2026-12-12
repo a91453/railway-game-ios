@@ -80,12 +80,50 @@ final class KansaiHanwaKankuTests: XCTestCase {
         }
     }
 
+    /// Removing and rebuying Hanwa or Haruka restores each line cleanly;
+    /// Kansai Airport Line cannot be removed while Haruka shares its track,
+    /// and once Haruka is removed it removes and rebuys cleanly.
+    func testBundleBoughtAgain() throws {
+        try RealLineBoughtAgainTests.boughtAgain(Self.bundle, removing: ["jrwest:R", "jrwest:HRK"]) {
+            try KansaiRailwaysTests.kansai(rules: .realistic)
+        }
+        let session = try KansaiRailwaysTests.kansai(rules: .realistic)
+        try TimetableCheckupAllBoughtTests.buyAsSold(Self.bundle, in: session)
+        let kanku = try XCTUnwrap(session.world.acquisition(of: "jrwest:S")?.line)
+        let haruka = try XCTUnwrap(session.world.acquisition(of: "jrwest:HRK")?.line)
+        let harukaName = try XCTUnwrap(session.world.line(id: haruka)?.name)
+        let refusal = try XCTUnwrap(session.lineRemovalRefusal(kanku))
+        XCTAssertEqual(refusal, "\(harukaName)的列車行駛在這條線的軌道上，請先刪除\(harukaName)。")
+        session.selectLine(kanku)
+        session.removeSelectedLine()
+        XCTAssertNotNil(session.world.line(id: kanku))
+
+        session.selectLine(haruka)
+        session.removeSelectedLine()
+        XCTAssertNil(session.world.line(id: haruka))
+        XCTAssertNil(session.lineRemovalRefusal(kanku))
+        session.selectLine(kanku)
+        session.removeSelectedLine()
+        XCTAssertNil(session.world.line(id: kanku))
+        let listed = try XCTUnwrap(session.realLineBundles.first { $0.lines.contains { $0.id == "jrwest:S" } })
+        XCTAssertEqual(listed.lines.map(\.id), ["jrwest:S", "jrwest:HRK"])
+        let offer = session.realLineBundleOffer(for: listed)
+        XCTAssertNil(offer.problemText(in: .traditionalChinese), offer.problemText(in: .traditionalChinese) ?? "")
+        XCTAssertTrue(session.acquireRealLines(offer), session.message?.text ?? "")
+    }
+}
+
+/// Decision 1303: Tennoji level separation, Oyamazaki 3D clearance, and
+/// Tennoji/Kansai Airport landmark checks split into their own class so
+/// CI shards stay balanced well below the 35-minute limit.
+@MainActor
+final class KansaiHanwaKankuClearanceTests: XCTestCase {
     /// Tennoji sits 5.0 m above the cutting for Hanwa while Loop and Haruka
     /// stay in the cutting, and Kansai Airport stands cleanly with zero
     /// platform intrusion; Oyamazaki keeps Haruka clear of Hankyu.
     func testTennojiLevelsKansaiAirportAndOyamazakiClearance() throws {
         let session = try KansaiRailwaysTests.kansai(flat: false, rules: .realistic)
-        _ = try SharedStationLayoutTests.buy(["osakametro:M", "jrwest:A", "jrwest:O", "hankyu:HK"] + Self.bundle, on: session)
+        _ = try SharedStationLayoutTests.buy(["osakametro:M", "jrwest:A", "jrwest:O", "hankyu:HK"] + KansaiHanwaKankuTests.bundle, on: session)
         let world = session.world
 
         // Tennoji: Hanwa deck sits ~5 m above cutting Loop & Haruka platforms.
@@ -133,7 +171,7 @@ final class KansaiHanwaKankuTests: XCTestCase {
         // Landmark geometry checks: Tennoji and Kansai Airport both stand without post-cut intrusion.
         // Reuse `session` (start 0, M + A + O + HK + R + S + HRK already bought) for Tennoji,
         // and buy only the Hanwa/Kanku/Haruka bundle around southAirportStart for Kansai Airport.
-        let kixSession = try Map3DKansaiStationsTests.session(start: Map3DKansaiStationsTests.southAirportStart, buying: Self.bundle)
+        let kixSession = try Map3DKansaiStationsTests.session(start: Map3DKansaiStationsTests.southAirportStart, buying: KansaiHanwaKankuTests.bundle)
         for (landmark, targetSession) in [
             (Map3DTennojiStation.registration, session),
             (Map3DKansaiAirportStation.registration, kixSession),
@@ -144,38 +182,6 @@ final class KansaiHanwaKankuTests: XCTestCase {
             XCTAssertLessThan(measured.nearCut, 0.01, landmark.id)
             XCTAssertLessThan(measured.farCut, 0.01, landmark.id)
         }
-    }
-
-    /// Removing and rebuying Hanwa or Haruka restores each line cleanly;
-    /// Kansai Airport Line cannot be removed while Haruka shares its track,
-    /// and once Haruka is removed it removes and rebuys cleanly.
-    func testBundleBoughtAgain() throws {
-        try RealLineBoughtAgainTests.boughtAgain(Self.bundle, removing: ["jrwest:R", "jrwest:HRK"]) {
-            try KansaiRailwaysTests.kansai(rules: .realistic)
-        }
-        let session = try KansaiRailwaysTests.kansai(rules: .realistic)
-        try TimetableCheckupAllBoughtTests.buyAsSold(Self.bundle, in: session)
-        let kanku = try XCTUnwrap(session.world.acquisition(of: "jrwest:S")?.line)
-        let haruka = try XCTUnwrap(session.world.acquisition(of: "jrwest:HRK")?.line)
-        let harukaName = try XCTUnwrap(session.world.line(id: haruka)?.name)
-        let refusal = try XCTUnwrap(session.lineRemovalRefusal(kanku))
-        XCTAssertEqual(refusal, "\(harukaName)的列車行駛在這條線的軌道上，請先刪除\(harukaName)。")
-        session.selectLine(kanku)
-        session.removeSelectedLine()
-        XCTAssertNotNil(session.world.line(id: kanku))
-
-        session.selectLine(haruka)
-        session.removeSelectedLine()
-        XCTAssertNil(session.world.line(id: haruka))
-        XCTAssertNil(session.lineRemovalRefusal(kanku))
-        session.selectLine(kanku)
-        session.removeSelectedLine()
-        XCTAssertNil(session.world.line(id: kanku))
-        let listed = try XCTUnwrap(session.realLineBundles.first { $0.lines.contains { $0.id == "jrwest:S" } })
-        XCTAssertEqual(listed.lines.map(\.id), ["jrwest:S", "jrwest:HRK"])
-        let offer = session.realLineBundleOffer(for: listed)
-        XCTAssertNil(offer.problemText(in: .traditionalChinese), offer.problemText(in: .traditionalChinese) ?? "")
-        XCTAssertTrue(session.acquireRealLines(offer), session.message?.text ?? "")
     }
 }
 
