@@ -115,12 +115,12 @@ enum MapPackDownloader {
             for city in OverseasMap.allCases where OverseasMaps.open.contains(city) && removed.contains(city) {
                 // Decision 991: every asset pack of its map.
                 for id in city.assetPackIDs {
-                    try? await AssetPackManager.shared.remove(assetPackWithID: id)
+                    try? await removePack(id, from: AssetPackManager.shared)
                 }
             }
             for city in cities where city.supportsPartDownloads {
                 for part in city.parts where removedParts.contains(part.folder) {
-                    try? await AssetPackManager.shared.remove(assetPackWithID: part.assetPackID)
+                    try? await removePack(part.assetPackID, from: AssetPackManager.shared)
                 }
             }
             // Decision 858: what is on the device already is taken before
@@ -320,6 +320,9 @@ enum MapPackDownloader {
         var refetch: Set<Target> = []
         var manualUpdate: Set<Target> = []
         var lastLooks: [Target: Date] = [:]
+        /// Decision 1331: those the player cancelled while they were
+        /// fetched: the fetch stops at its next look.
+        var cancelled: Set<Target> = []
     }
 
     private static let fetching = OSAllocatedUnfairLock(initialState: Fetching())
@@ -397,18 +400,62 @@ enum MapPackDownloader {
     }
 
     /// Decision 1288: the player cancels `city`'s download while it waits
-    /// for its turn: it is not fetched, nor at the next launch.
+    /// for its turn: it is not fetched, nor at the next launch. Decision
+    /// 1331: or while it downloads: it stops within seconds, and its turn
+    /// goes to the next one waiting.
     static func cancel(_ city: OverseasMap) {
-        guard leaveQueue(.city(city)) else { return }
-        settleCancelled(.city(city))
+        if leaveQueue(.city(city)) {
+            settleCancelled(.city(city))
+        } else {
+            cancelRunning(.city(city))
+        }
         // Its prefectures waiting behind it do not come without it.
         for part in city.parts where leaveQueue(.part(part)) { settleCancelled(.part(part)) }
     }
 
     /// Decision 1288: the player cancels `part`'s download while it waits.
+    /// Decision 1331: or while it downloads.
     static func cancel(_ part: MapPackPart) {
-        guard leaveQueue(.part(part)) else { return }
-        settleCancelled(.part(part))
+        if leaveQueue(.part(part)) {
+            settleCancelled(.part(part))
+        } else {
+            cancelRunning(.part(part))
+        }
+    }
+
+    /// Decision 1331: stops `target`'s fetch, which is not waiting in the
+    /// line: one being fetched stops at its next look (within five
+    /// seconds while it downloads), one pausing between two tries stops
+    /// at once; one with no fetch at all is settled now.
+    private static func cancelRunning(_ target: Target) {
+        let running = fetching.withLock { state -> Bool in
+            guard state.targets.contains(target) else { return false }
+            state.cancelled.insert(target)
+            state.askedAgain.remove(target)
+            state.refetch.remove(target)
+            state.manualUpdate.remove(target)
+            state.pauses[target]?.cancel()
+            return true
+        }
+        if !running, status(of: target) == .downloading { settleCancelled(target) }
+        log.notice("map pack \(target.assetPackID, privacy: .public) cancelled by the player while it was fetched")
+    }
+
+    /// Decision 1331: whether the player cancelled `target`'s fetch.
+    private static func isCancelled(_ target: Target) -> Bool {
+        fetching.withLock { $0.cancelled.contains(target) }
+    }
+
+    /// Decision 1331: throws ``MapPackCancelled`` when the player
+    /// cancelled `target`'s fetch.
+    private static func checkCancelled(_ target: Target) throws {
+        if isCancelled(target) { throw MapPackCancelled() }
+    }
+
+    /// Decision 1331: `error`, thrown on when it is the player's cancel, so
+    /// no step of a fetch takes it for a failure to mend.
+    private static func rethrowIfCancelled(_ error: Error) throws {
+        if error is MapPackCancelled { throw error }
     }
 
     /// How a target taken out of the line stands: the version on the device
@@ -470,6 +517,8 @@ enum MapPackDownloader {
                     return (state.refetch.remove(target) != nil, state.manualUpdate.remove(target) != nil)
                 }
                 let outcome = await fetch(target, refetch: refetching, manualUpdate: updatingByPlayer)
+                // Decision 1331: the turn is given back however the fetch ended.
+                fetching.withLock { _ = $0.cancelled.remove(target) }
                 endTurn(target)
                 let removed = isRemoved(target)
                 if outcome == .earlier { earlierTries += 1 }
@@ -562,24 +611,30 @@ enum MapPackDownloader {
     /// Whether it went.
     static func remove(_ city: OverseasMap) async -> Bool {
         guard isAvailable, !city.isCarried else { return false }
-        // Decision 1288: not fetched once its turn comes.
-        leaveQueue(.city(city))
-        for part in city.parts { leaveQueue(.part(part)) }
+        // Decision 1288: not fetched once its turn comes. Decision 1331:
+        // nor goes on being fetched, holding the turn of those behind it.
+        if !leaveQueue(.city(city)) { cancelRunning(.city(city)) }
+        for part in city.parts where !leaveQueue(.part(part)) { cancelRunning(.part(part)) }
         do {
-            try await AssetPackManager.shared.remove(assetPackWithID: city.assetPackID)
+            try await removePack(city.assetPackID, from: AssetPackManager.shared)
         } catch {
             log.notice("map pack \(city.assetPackID, privacy: .public) not removed: \(String(describing: error), privacy: .public)")
+            // Decision 1331: the settings say so.
+            MapPackDownloads.noteRemoval(city, failed: true)
             return false
         }
         // Decision 991 & 1229: remove every optional prefecture part too,
         // without failing if an un-downloaded optional part is absent.
+        // Decision 1331: one on the device that did not go is said so.
+        var partsLeft: [(MapPackPart, String)] = []
         for part in city.parts {
             do {
-                try await AssetPackManager.shared.remove(assetPackWithID: part.assetPackID)
+                try await removePack(part.assetPackID, from: AssetPackManager.shared)
             } catch {
                 let st = MapPackDownloads.status(part)
                 if st == .downloaded || st == .earlier || isOnDevice(.part(part)) {
                     log.notice("map pack \(part.assetPackID, privacy: .public) not removed with city: \(String(describing: error), privacy: .public)")
+                    partsLeft.append((part, describeError(error)))
                 }
             }
         }
@@ -596,21 +651,29 @@ enum MapPackDownloader {
         for part in city.parts {
             MapPackDownloads.note(part, .notAsked)
         }
+        for (part, error) in partsLeft {
+            MapPackDownloads.note(part, .failed("remove: \(error)"))
+            MapPackDownloads.noteRemoval(part, failed: true)
+        }
+        MapPackDownloads.noteRemoval(city, failed: !partsLeft.isEmpty)
         log.notice("map pack \(city.assetPackID, privacy: .public) removed by the player")
-        return true
+        return partsLeft.isEmpty
     }
 
     /// Decision 1229: removes a single optional prefecture part from the
     /// device without disturbing the base pack or sibling prefectures.
     static func remove(_ part: MapPackPart) async -> Bool {
         guard isAvailable, !part.city.isCarried else { return false }
-        leaveQueue(.part(part))
+        if !leaveQueue(.part(part)) { cancelRunning(.part(part)) }
         do {
-            try await AssetPackManager.shared.remove(assetPackWithID: part.assetPackID)
+            try await removePack(part.assetPackID, from: AssetPackManager.shared)
         } catch {
             log.notice("map pack \(part.assetPackID, privacy: .public) not removed: \(String(describing: error), privacy: .public)")
+            // Decision 1331: the settings say so.
+            MapPackDownloads.noteRemoval(part, failed: true)
             return false
         }
+        MapPackDownloads.noteRemoval(part, failed: false)
         MapPackChoices.set(part, removed: true)
         MapPackChoices.set(part, wanted: false)
         Copier(city: part.city, manager: AssetPackManager.shared, onlyFolder: part.folder).removeCopies()
@@ -638,6 +701,7 @@ enum MapPackDownloader {
         }
         MapPackChoices.set(city, removed: false)
         if city.downloadsOnDemand { MapPackChoices.set(city, wanted: true) }
+        MapPackDownloads.noteRemoval(city, failed: false)
         MapPackDownloads.note(city, .downloading)
         keepFetching(.city(city), refetch: refetch)
     }
@@ -662,6 +726,7 @@ enum MapPackDownloader {
         }
         MapPackChoices.set(part, removed: false)
         MapPackChoices.set(part, wanted: true)
+        MapPackDownloads.noteRemoval(part, failed: false)
         MapPackDownloads.note(part, .downloading)
         keepFetching(.part(part), refetch: refetch)
     }
@@ -710,6 +775,9 @@ enum MapPackDownloader {
     private static func describeError(_ error: Error) -> String {
         if let fetchError = error as? FetchError { return fetchError.text }
         if let stall = error as? MapPackStall { return stall.description }
+        // Decision 1331: a call given up on, or the player's cancel.
+        if let timeout = error as? MapPackPhaseTimeout { return timeout.description }
+        if error is MapPackCancelled { return "cancelled by the player" }
         let ns = error as NSError
         // Decision 1288: `domain (code)` first.
         var parts = ["\(MapPackErrorText.code(domain: ns.domain, code: ns.code)) \(ns.localizedDescription)"]
@@ -733,29 +801,39 @@ enum MapPackDownloader {
     private static func resolvePacks(_ ids: [String], from manager: AssetPackManager) async throws -> (packs: [AssetPack], summary: String) {
         var packs: [AssetPack] = []
         if #available(iOS 27, *) {
-            let manifest: AssetPackManifest
+            // Decision 1331: the manifest is given up on after a while; the
+            // packs are looked up in it there, so only they and its summary
+            // cross back.
+            let resolved: ResolvedPacks
             do {
-                manifest = try await manager.manifest
-            } catch {
-                throw FetchError(text: "manifest: \(describeError(error))")
-            }
-            let manifestSummary = manifest.assetPacks
-                .sorted { $0.id < $1.id }
-                .map { "\($0.id.replacingOccurrences(of: "mappack-", with: "")):v\($0.version)" }
-                .joined(separator: ",")
-            for id in ids {
-                guard let pack = manifest.assetPack(withID: id) else {
-                    throw FetchError(text: "manifest-missing(\(id), seen=[\(manifestSummary)])")
+                resolved = try await MapPackPhaseDeadline.run(.manifest) { () async throws -> ResolvedPacks in
+                    let manifest = try await manager.manifest
+                    let summary = manifest.assetPacks
+                        .sorted { $0.id < $1.id }
+                        .map { "\($0.id.replacingOccurrences(of: "mappack-", with: "")):v\($0.version)" }
+                        .joined(separator: ",")
+                    var found: [AssetPack] = []
+                    for id in ids {
+                        guard let pack = manifest.assetPack(withID: id) else {
+                            return ResolvedPacks(packs: found, summary: summary, missing: id)
+                        }
+                        found.append(pack)
+                    }
+                    return ResolvedPacks(packs: found, summary: summary, missing: nil)
                 }
-                packs.append(pack)
+            } catch {
+                throw FetchError(text: "manifest: \(describeError(error))", stalled: error is MapPackPhaseTimeout)
             }
-            return (packs, manifestSummary)
+            if let missing = resolved.missing {
+                throw FetchError(text: "manifest-missing(\(missing), seen=[\(resolved.summary)])")
+            }
+            return (resolved.packs, resolved.summary)
         } else {
             for id in ids {
                 do {
-                    packs.append(try await manager.assetPack(withID: id))
+                    packs.append(try await MapPackPhaseDeadline.run(.manifest) { () async throws -> AssetPack in try await manager.assetPack(withID: id) })
                 } catch {
-                    throw FetchError(text: "assetPack(\(id)): \(describeError(error))")
+                    throw FetchError(text: "assetPack(\(id)): \(describeError(error))", stalled: error is MapPackPhaseTimeout)
                 }
             }
             let summary = packs
@@ -770,6 +848,8 @@ enum MapPackDownloader {
     /// ``MapPackDownloads/noteProgress``.
     private static func ensure(_ ids: [String], for target: Target, latest: Bool = false) async throws {
         let manager = AssetPackManager.shared
+        // Decision 1331: one the player cancelled goes no further.
+        try checkCancelled(target)
         let (packs, manifestSummary) = try await resolvePacks(ids, from: manager)
         let total = Double(max(packs.reduce(0) { $0 + $1.downloadSize }, 1))
         var done = 0.0
@@ -790,10 +870,17 @@ enum MapPackDownloader {
                     }
                 }
             }
-            defer { watch.cancel() }
+            // Decision 1331: coming back to the foreground starts its wait again.
+            let watchID = UUID()
+            stallWatches.withLock { $0[watchID] = stallWatch }
+            defer {
+                watch.cancel()
+                stallWatches.withLock { _ = $0.removeValue(forKey: watchID) }
+            }
             do {
-                try await ensureWatched(pack, latest: latest, manager: manager, stallWatch: stallWatch)
+                try await ensureWatched(pack, for: target, latest: latest, manager: manager, stallWatch: stallWatch)
             } catch {
+                try rethrowIfCancelled(error)
                 let shortID = pack.id.replacingOccurrences(of: "mappack-", with: "")
                 // Decision 1288: the error before the 16 packs' versions,
                 // so a line cut short still says it.
@@ -813,7 +900,7 @@ enum MapPackDownloader {
     /// call is cancelled then, and left to end on its own if it does not
     /// heed that.
     private static func ensureWatched(
-        _ pack: AssetPack, latest: Bool, manager: AssetPackManager,
+        _ pack: AssetPack, for target: Target, latest: Bool, manager: AssetPackManager,
         stallWatch: OSAllocatedUnfairLock<MapPackStallWatch>
     ) async throws {
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
@@ -840,6 +927,13 @@ enum MapPackDownloader {
             Task.detached {
                 while !ended.withLock({ $0 }) {
                     try? await Task.sleep(nanoseconds: 5_000_000_000)
+                    // Decision 1331: the player cancelled it.
+                    if isCancelled(target) {
+                        log.notice("map pack \(pack.id, privacy: .public) cancelled by the player; giving up on it")
+                        end(.failure(MapPackCancelled()))
+                        work.cancel()
+                        return
+                    }
                     if let stall = stallWatch.withLock({ $0.stall(now: Date().timeIntervalSinceReferenceDate) }) {
                         log.notice("map pack \(pack.id, privacy: .public) \(stall.description, privacy: .public); giving up on it")
                         end(.failure(stall))
@@ -856,7 +950,8 @@ enum MapPackDownloader {
     /// where the system could not write the app's `Manifest.json`).
     private static func checkForUpdates(_ manager: AssetPackManager, for target: Target) async -> String? {
         do {
-            _ = try await manager.checkForUpdates()
+            // Decision 1331: given up on after a while.
+            try await MapPackPhaseDeadline.run(.checkForUpdates) { _ = try await manager.checkForUpdates() }
             return nil
         } catch {
             let text = "checkForUpdates: \(MapPackErrorText.codesFirst(describeError(error)))"
@@ -886,6 +981,7 @@ enum MapPackDownloader {
             do {
                 try await ensure(ids, for: target, latest: false)
             } catch let initialError {
+                try rethrowIfCancelled(initialError)
                 let initialText = describeError(initialError)
                 log.notice("map pack \(target.assetPackID, privacy: .public) initial ensure failed: \(initialText, privacy: .public); checking updates and retrying latest")
                 if let problem = await checkForUpdates(manager, for: target) { updateProblems.append(problem) }
@@ -904,12 +1000,13 @@ enum MapPackDownloader {
                     note(target, .downloading)
                     restartProgress(target)
                     for id in ids {
-                        try? await manager.remove(assetPackWithID: id)
+                        try? await removePack(id, from: manager)
                     }
                     if let problem = await checkForUpdates(manager, for: target) { updateProblems.append(problem) }
                     do {
                         try await ensure(ids, for: target, latest: true)
                     } catch let cleanError {
+                        try rethrowIfCancelled(cleanError)
                         let parts = ["initial: \(initialText)", "retry-clean: \(describeError(cleanError))"] + updateProblems
                         throw FetchError(text: parts.joined(separator: "; "), stalled: (cleanError as? FetchError)?.stalled == true)
                     }
@@ -918,6 +1015,7 @@ enum MapPackDownloader {
                     do {
                         try await ensure(ids, for: target, latest: true)
                     } catch let latestError {
+                        try rethrowIfCancelled(latestError)
                         let latestText = describeError(latestError)
                         // REVIEW-L47: short-circuit `refetch` before side-effectful `take(..., expected: nil)`.
                         let shouldCleanRetry = !target.isCarried
@@ -935,12 +1033,13 @@ enum MapPackDownloader {
                         note(target, .downloading)
                         restartProgress(target)
                         for id in ids {
-                            try? await manager.remove(assetPackWithID: id)
+                            try? await removePack(id, from: manager)
                         }
                         if let problem = await checkForUpdates(manager, for: target) { updateProblems.append(problem) }
                         do {
                             try await ensure(ids, for: target, latest: true)
                         } catch let cleanError {
+                            try rethrowIfCancelled(cleanError)
                             let cleanText = describeError(cleanError)
                             throw FetchError(
                                 text: (["initial: \(initialText) | retry-latest: \(latestText) | retry-clean: \(cleanText)"] + updateProblems)
@@ -959,8 +1058,11 @@ enum MapPackDownloader {
                 restartProgress(target)
                 var named: [String] = []
                 do {
-                    let updating = try await manager.checkForUpdates().0
-                    named = ids.filter(updating.contains)
+                    // Decision 1331: given up on after a while.
+                    named = try await MapPackPhaseDeadline.run(.checkForUpdates) { () async throws -> [String] in
+                        let updating = try await manager.checkForUpdates().0
+                        return ids.filter(updating.contains)
+                    }
                 } catch {
                     updateProblems.append("checkForUpdates: \(MapPackErrorText.codesFirst(describeError(error)))")
                 }
@@ -972,6 +1074,7 @@ enum MapPackDownloader {
                     do {
                         try await ensure(updateIDs, for: target, latest: true)
                     } catch {
+                        try rethrowIfCancelled(error)
                         updateError = "latest: \(MapPackErrorText.codesFirst(describeError(error)).prefix(200))"
                         log.notice("map pack \(target.assetPackID, privacy: .public) latest update failed: \(describeError(error), privacy: .public)")
                     }
@@ -991,12 +1094,13 @@ enum MapPackDownloader {
                 note(target, .downloading)
                 restartProgress(target)
                 for id in ids {
-                    try? await manager.remove(assetPackWithID: id)
+                    try? await removePack(id, from: manager)
                 }
                 if let problem = await checkForUpdates(manager, for: target) { updateProblems.append(problem) }
                 do {
                     try await ensure(ids, for: target, latest: true)
                 } catch {
+                    try rethrowIfCancelled(error)
                     refetchError = "refetch latest: \(MapPackErrorText.codesFirst(describeError(error)).prefix(200))"
                     log.notice("map pack \(target.assetPackID, privacy: .public) refetch latest failed, trying default: \(describeError(error), privacy: .public)")
                     try await ensure(ids, for: target, latest: false)
@@ -1024,7 +1128,7 @@ enum MapPackDownloader {
                 note(target, .downloading)
                 restartProgress(target)
                 for id in ids {
-                    try? await manager.remove(assetPackWithID: id)
+                    try? await removePack(id, from: manager)
                 }
                 if let problem = await checkForUpdates(manager, for: target) { updateProblems.append(problem) }
                 try await ensure(ids, for: target, latest: true)
@@ -1087,6 +1191,12 @@ enum MapPackDownloader {
             }
             return .done
         } catch {
+            // Decision 1331: the player cancelled it: it stands as one taken
+            // out of the line, and its turn goes to the next.
+            if error is MapPackCancelled {
+                if !isRemoved(target) { settleCancelled(target) }
+                return .done
+            }
             log.notice("map pack \(target.assetPackID, privacy: .public) not fetched: \(String(describing: error), privacy: .public)")
             let stalled = (error as? FetchError)?.stalled == true
             // Decision 1288: what asking for new versions said goes with it
@@ -1367,7 +1477,39 @@ enum MapPackDownloader {
     private struct FetchError: Error, CustomStringConvertible {
         let text: String
         /// Decision 1288: it ends a download that stood still at its start.
+        /// Decision 1331: or a call to the system given up on.
         var stalled = false
         var description: String { text }
+    }
+
+    /// Decision 1331: the player cancelled a fetch while it ran.
+    private struct MapPackCancelled: Error {}
+
+    /// Decision 1331: the packs found in the system's manifest, its
+    /// versions' summary, and the first ID it does not list.
+    private struct ResolvedPacks: Sendable {
+        let packs: [AssetPack]
+        let summary: String
+        let missing: String?
+    }
+
+    /// Decision 1331: removes the asset pack `id` from the device, given up
+    /// on (``MapPackPhaseTimeout``) when the system does not answer.
+    private static func removePack(_ id: String, from manager: AssetPackManager) async throws {
+        try await MapPackPhaseDeadline.run(.remove) { try await manager.remove(assetPackWithID: id) }
+    }
+
+    /// Decision 1331: the stall watches of the downloads under way, so the
+    /// app's return to the foreground reaches them.
+    private static let stallWatches = OSAllocatedUnfairLock(initialState: [UUID: OSAllocatedUnfairLock<MapPackStallWatch>]())
+
+    /// Decision 1331: the app came back to the foreground. In the
+    /// background the system may go on downloading without the app
+    /// hearing of it; each download under way starts its wait again, so
+    /// a healthy one is not given up on in the first seconds back.
+    static func appBecameActive() {
+        let now = Date().timeIntervalSinceReferenceDate
+        let watches = stallWatches.withLock { Array($0.values) }
+        for watch in watches { watch.withLock { $0.noteResumed(at: now) } }
     }
 }
