@@ -36,6 +36,26 @@ final class GameBrandTests: XCTestCase {
         XCTAssertEqual(GameBrand.current, .neutral)
         XCTAssertEqual(SharedNetwork.fileExtension, GameBrand.neutral.saveExtension)
         XCTAssertNil(GameWebsite.home)
+        XCTAssertNil(GameWebsite.privacyPolicy)
+        XCTAssertNil(GameWebsite.support)
+        XCTAssertNil(GameBrand.neutral.privacyPolicy)
+        XCTAssertNil(GameBrand.neutral.support)
+    }
+
+    func testPrivacyManifestDeclaresRequiredReasons() throws {
+        let data = try Data(contentsOf: Self.app.appendingPathComponent("Resources/PrivacyInfo.xcprivacy"))
+        let plist = try PropertyListSerialization.propertyList(from: data, format: nil)
+        let manifest = try XCTUnwrap(plist as? [String: Any])
+        let entries = try XCTUnwrap(manifest["NSPrivacyAccessedAPITypes"] as? [[String: Any]])
+        func reasons(for category: String) throws -> Set<String> {
+            let entry = try XCTUnwrap(entries.first {
+                $0["NSPrivacyAccessedAPIType"] as? String == "NSPrivacyAccessedAPICategory" + category
+            })
+            return Set(try XCTUnwrap(entry["NSPrivacyAccessedAPITypeReasons"] as? [String]))
+        }
+        XCTAssertEqual(try reasons(for: "UserDefaults"), ["CA92.1"])
+        XCTAssertEqual(try reasons(for: "FileTimestamp"), ["C617.1"])
+        XCTAssertEqual(try reasons(for: "SystemBootTime"), ["35F9.1", "3D61.1"])
     }
 
     func testABrandReadsBackAndChecksItsFields() throws {
@@ -45,6 +65,8 @@ final class GameBrandTests: XCTestCase {
         XCTAssertTrue(brand.isValid)
         XCTAssertTrue(GameBrand.neutral.isValid)
         XCTAssertEqual(brand.websiteName, "railway.example")
+        XCTAssertEqual(brand.privacyPolicy, "https://www.railway.example/privacy")
+        XCTAssertEqual(brand.support, "https://www.railway.example/support")
         XCTAssertEqual(brand.name(in: .traditionalChinese), "測試")
         // Decision 1034: a brand with no Japanese name shows its English one.
         XCTAssertEqual(brand.name(in: .japanese), "Test")

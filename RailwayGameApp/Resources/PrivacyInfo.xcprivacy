@@ -2,16 +2,18 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
   The app's privacy manifest. It tracks no one and collects no data. The
-  required-reason APIs it uses: UserDefaults (@AppStorage settings, read
-  and written by the app itself: CA92.1), and a file's modification date
-  (the save library's header cache tells a changed save from an unchanged
-  one by its size, date and file number, SaveLibrary.swift HeaderCache;
-  only the game's own saves, in its container or its iCloud container:
-  C617.1). The freezes and exits the
-  system records (decision 418) stay in the app's own files and leave the
-  device only in a problem report the player sends, so no data type is
-  collected. See
-  docs/XCODE_CLOUD_ONBOARDING.md before adding an entry.
+  required-reason APIs are:
+  CA92.1: UserDefaults stores the app's own settings (@AppStorage).
+  C617.1: SaveLibrary.HeaderCache checks modification dates of saves in
+  the app or iCloud container. MapPackDownloads checks map pack updates
+  in the shared App Group container.
+  35F9.1: systemUptime measures intervals for music mood and place hint
+  throttling, manual driving and interactions. CACurrentMediaTime measures
+  frame intervals.
+  3D61.1: Frame timing diagnostics leave the device only when the player
+  reviews and sends a problem report. The same applies to freezes and
+  exits recorded by the system (decision 418).
+  See docs/XCODE_CLOUD_ONBOARDING.md before adding an entry.
 -->
 <plist version="1.0">
 <dict>
@@ -37,6 +39,15 @@
 			<key>NSPrivacyAccessedAPITypeReasons</key>
 			<array>
 				<string>C617.1</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategorySystemBootTime</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>35F9.1</string>
+				<string>3D61.1</string>
 			</array>
 		</dict>
 	</array>
