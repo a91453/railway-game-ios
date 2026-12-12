@@ -2818,6 +2818,7 @@ extension RealLineLaying {
             // with 4-level Shin-Osaka loops) use `layouts[stop]` so the run-on
             // fits both the deepest loop and any throat crossover.
             let layout = longer[stop] || throatStop == stop || line.id == "hanshin:HSN" || line.id == "sanyoshinkansen:SYK" || line.id == "tokaidoshinkansen:TK"
+                || line.isNorthLinkLine
                 ? layouts[stop] : line.stationLayout
             // Decision 1279: and on past the crossover there, which takes
             // the trains out from the second track's platforms over to the
