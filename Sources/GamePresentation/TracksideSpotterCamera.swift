@@ -184,3 +184,78 @@ public struct TracksideSpotterCamera: Equatable, Sendable {
         return camera
     }
 }
+
+/// Decision 1348 (`UI-PHOTO-DRIVE-KANSAI-POLISH`): pure presentation-layer
+/// state reconciliation for the photo mode's trackside camera so the UI
+/// active flag stays in sync across explicit camera flights, 3D view
+/// rebuilds, and scene relocations.
+public enum TracksideCameraSync {
+    public struct State<ViewID: Equatable & Sendable>: Equatable, Sendable {
+        public var isPhotoModeOpen: Bool
+        public var boundViewID: ViewID?
+        public var tracksideTrain: TrainID?
+
+        public init(isPhotoModeOpen: Bool, boundViewID: ViewID?, tracksideTrain: TrainID?) {
+            self.isPhotoModeOpen = isPhotoModeOpen
+            self.boundViewID = boundViewID
+            self.tracksideTrain = tracksideTrain
+        }
+    }
+
+    public enum Event<ViewID: Equatable & Sendable>: Equatable, Sendable {
+        /// An explicit camera flight (departure, flight window close, spot
+        /// jump, etc.) takes control of the camera.
+        case explicitFlight
+        /// The 3D Metal view was replaced, dismantled, or checked during a
+        /// scene rebuild. `isViewSteering` reports whether the live view
+        /// still holds a steering closure.
+        case viewSynced(currentViewID: ViewID?, isViewSteering: Bool)
+        /// The scene was relocated or rebuilt; `relockSucceeded` is whether
+        /// a new clear trackside spot could be bound onto the live view.
+        case sceneRelocated(hasScene: Bool, relockSucceeded: Bool)
+    }
+
+    public struct Outcome<ViewID: Equatable & Sendable>: Equatable, Sendable {
+        public let state: State<ViewID>
+        public let stopTrackside: Bool
+        public let rebindPreview: Bool
+        public let clearSteering: Bool
+    }
+
+    public static func apply<ViewID: Equatable & Sendable>(
+        _ event: Event<ViewID>,
+        to current: State<ViewID>
+    ) -> Outcome<ViewID> {
+        var next = current
+        switch event {
+        case .explicitFlight:
+            let wasActive = next.tracksideTrain != nil
+            next.tracksideTrain = nil
+            return Outcome(state: next, stopTrackside: wasActive, rebindPreview: false, clearSteering: true)
+        case .viewSynced(let currentViewID, let isViewSteering):
+            let viewChanged = currentViewID != next.boundViewID
+            let lostSteering = next.tracksideTrain != nil && (viewChanged || currentViewID == nil || !isViewSteering)
+            if viewChanged {
+                next.boundViewID = currentViewID
+            }
+            if lostSteering {
+                next.tracksideTrain = nil
+            }
+            return Outcome(
+                state: next,
+                stopTrackside: lostSteering,
+                rebindPreview: viewChanged && next.isPhotoModeOpen,
+                clearSteering: lostSteering
+            )
+        case .sceneRelocated(let hasScene, let relockSucceeded):
+            guard next.tracksideTrain != nil else {
+                return Outcome(state: next, stopTrackside: false, rebindPreview: false, clearSteering: false)
+            }
+            if !hasScene || !relockSucceeded {
+                next.tracksideTrain = nil
+                return Outcome(state: next, stopTrackside: true, rebindPreview: false, clearSteering: true)
+            }
+            return Outcome(state: next, stopTrackside: false, rebindPreview: false, clearSteering: false)
+        }
+    }
+}

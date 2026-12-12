@@ -454,7 +454,7 @@ extension Map3DScene.Builder {
     /// and the two fought on the iPhone.
     mutating func highSpeedTrack() -> Set<TrackEdgeID> {
         if let highSpeedEdges = state.elevated.highSpeedEdges { return highSpeedEdges }
-        let edges = Self.highSpeedTrack(in: world)
+        let edges = shared.highSpeedTrack(in: world)
         state.elevated.highSpeedEdges = edges
         return edges
     }
