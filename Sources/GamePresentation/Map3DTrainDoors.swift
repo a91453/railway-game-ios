@@ -137,6 +137,7 @@ public enum Map3DTrainDoors {
         let windows: Range<Int>
         let leaves: [Leaf]
         let backings: [Sides: Range<Int>]
+        let slidesInside: Bool
 
         var withoutVertices: Self {
             var copy = self
@@ -144,8 +145,8 @@ public enum Map3DTrainDoors {
             return copy
         }
 
-        /// Reuse the instanced shader's ordinary record. Translation is
-        /// along the *scaled* car axis and the outward side normal.
+        /// Translate in the scaled car axes. Pocket doors first clear
+        /// the skin, then slide behind it. Closing retraces the same path.
         public func draw(_ car: Map3DInstance, emit: (Range<Int>, Map3DPackedInstance) -> Void) {
             let base = car.packed
             emit(body, base)
@@ -153,11 +154,17 @@ public enum Map3DTrainDoors {
             var pane = base
             pane.stripeRGBA = car.doorLight
             if car.doorLight != 0 && !windows.isEmpty { emit(windows, pane) }
+            let amount = car.doorOpening
+            // Leave 2 cm between the recessed panel and the 6 cm backing.
+            let lateral: Float = slidesInside
+                ? -0.04 * Map3DTrainTunnelLighting.smoothstep(0, 0.025, amount)
+                : 0.018
+            let slide = slidesInside ? amount * Map3DTrainTunnelLighting.smoothstep(0.025, 0.1, amount) : amount
             for leaf in leaves {
                 var pose = base
                 if car.doorSides.contains(leaf.side) {
-                    let dx = leaf.travel * car.doorOpening
-                    let dy: Float = leaf.side == .left ? 0.018 : -0.018
+                    let dx = leaf.travel * slide
+                    let dy = leaf.side == .left ? lateral : -lateral
                     pose.c3x += pose.c0x * dx + pose.c1x * dy
                     pose.c3y += pose.c0y * dx + pose.c1y * dy
                     pose.c3z += pose.c0z * dx + pose.c1z * dy
@@ -244,7 +251,12 @@ public enum Map3DTrainDoors {
             if let back = backs[side] { backings[side] = append(back) }
         }
         let buffer = Map3DModelPack.Model(name: model.name, vertices: mesh, minimum: model.minimum, maximum: model.maximum)
-        return Rig(mesh: buffer, body: body, windows: windows, leaves: leaves, backings: backings)
+        // Decision 1325: visual choice for the 800 series and the two
+        // Taiwanese high-speed sets, independent of leaf count and width.
+        let slidesInside = [Map3DKyushu800.key, Map3DTHSR700T.key, Map3DN700ST.key].contains {
+            model.name.hasPrefix("set-\($0)-")
+        }
+        return Rig(mesh: buffer, body: body, windows: windows, leaves: leaves, backings: backings, slidesInside: slidesInside)
     }
 
     /// Some wide doors can have triangles spanning

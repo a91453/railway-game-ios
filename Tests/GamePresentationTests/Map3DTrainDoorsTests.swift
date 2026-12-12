@@ -210,6 +210,44 @@ final class Map3DTrainDoorsTests: XCTestCase {
         }
     }
 
+    func testPocketDoorsRecessBeforeSlidingOnEitherSide() throws {
+        let pack = Map3DModelPack.standard.withoutVertices()
+        let families = ["kyushu800", "highSpeed", "n700st"]
+        var covered: Set<String> = []
+        for (index, rig) in pack.doorRigs {
+            let name = pack.models[index].name
+            guard let family = families.first(where: { name.hasPrefix("set-\($0)-") }) else {
+                XCTAssertFalse(rig.slidesInside, name)
+                continue
+            }
+            covered.insert(family)
+            var car = Map3DInstance(model: index, transform: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], stripe: (0, 0, 0))
+            car.doorLight = 0xffeeeeee
+            for side in [Doors.Sides.left, .right, [.left, .right]] {
+                car.doorSides = side
+                for amount: Float in [0, 0.0125, 0.025, 0.5, 1] {
+                    car.doorOpening = amount
+                    var draws: [Range<Int>: Map3DPackedInstance] = [:]
+                    rig.draw(car) { draws[$0] = $1 }
+                    for leaf in rig.leaves {
+                        let panel = try XCTUnwrap(draws[leaf.vertices], name)
+                        let opening = side.contains(leaf.side)
+                        let depth: Float = !opening || amount == 0 ? 0 : (amount < 0.025 ? 0.02 : 0.04)
+                        let slide = opening && amount > 0.025 ? leaf.travel * amount : 0
+                        XCTAssertEqual(panel.c3x, slide, accuracy: 0.0001, name)
+                        XCTAssertEqual(panel.c3y, leaf.side == .left ? -depth : depth, accuracy: 0.0001, name)
+                        if !leaf.windows.isEmpty {
+                            let pane = try XCTUnwrap(draws[leaf.windows], name)
+                            XCTAssertEqual(pane.c3x, panel.c3x, name)
+                            XCTAssertEqual(pane.c3y, panel.c3y, name)
+                        }
+                    }
+                }
+            }
+        }
+        XCTAssertEqual(covered, Set(families))
+    }
+
     func testNightPanesTravelWithTheirLeafAfterUpload() throws {
         var pack = Map3DModelPack.standard
         let index = try XCTUnwrap(pack.index(of: "set-kyushu815-head"))
