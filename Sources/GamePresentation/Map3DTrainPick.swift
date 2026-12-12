@@ -33,46 +33,86 @@ public enum Map3DTrainPick {
         var best: (train: TrainID, screenSquared: Float, eyeSquared: Float)?
 
         for head in heads {
-            if head.inTunnel && !showsUnderground { continue }
-
             var bestScreenSq = Float.greatestFiniteMagnitude
-            let pHead = camera.screenPoint(of: head.point, through: matrix)
-            let pNose = camera.screenPoint(of: head.nose, through: matrix)
-            if let p = pHead {
-                bestScreenSq = min(bestScreenSq, pointDistanceSquared(x, y, p.x, p.y))
-            }
-            if let p = pNose {
-                bestScreenSq = min(bestScreenSq, pointDistanceSquared(x, y, p.x, p.y))
-            }
-            if let a = pHead, let b = pNose {
-                bestScreenSq = min(bestScreenSq, segmentDistanceSquared(x, y, a.x, a.y, b.x, b.y))
-            }
+            var hitPoint: Map3DPoint?
 
-            if let middle = head.middle {
-                let half = max(head.length * 0.5, 4)
-                let dir = head.forward.normalized ?? Map3DPoint(0, 0, -1)
-                let front = middle + dir * half
-                let rear = middle - dir * half
-                let pFront = camera.screenPoint(of: front, through: matrix)
-                let pMid = camera.screenPoint(of: middle, through: matrix)
-                let pRear = camera.screenPoint(of: rear, through: matrix)
+            if !head.carSegments.isEmpty {
+                // Decision 1355: quad-pose trains share per-car 3D segments
+                // directly from QuadVehiclePose, matching drawn cars across
+                // crossovers, curves, slopes and tunnel portals.
+                for segment in head.carSegments {
+                    if segment.inTunnel && !showsUnderground { continue }
+                    let pFront = camera.screenPoint(of: segment.front, through: matrix)
+                    let pBack = camera.screenPoint(of: segment.back, through: matrix)
+                    let segMid = (segment.front + segment.back) * 0.5
+                    let pMid = camera.screenPoint(of: segMid, through: matrix)
+                    var segSq = Float.greatestFiniteMagnitude
+                    if let p = pFront { segSq = min(segSq, pointDistanceSquared(x, y, p.x, p.y)) }
+                    if let p = pBack { segSq = min(segSq, pointDistanceSquared(x, y, p.x, p.y)) }
+                    if let p = pMid { segSq = min(segSq, pointDistanceSquared(x, y, p.x, p.y)) }
+                    if let a = pFront, let b = pBack {
+                        segSq = min(segSq, segmentDistanceSquared(x, y, a.x, a.y, b.x, b.y))
+                    }
+                    if segSq < bestScreenSq {
+                        bestScreenSq = segSq
+                        hitPoint = segMid
+                    }
+                }
+                if !head.inTunnel || showsUnderground {
+                    let pHead = camera.screenPoint(of: head.point, through: matrix)
+                    let pNose = camera.screenPoint(of: head.nose, through: matrix)
+                    var headSq = Float.greatestFiniteMagnitude
+                    if let p = pHead { headSq = min(headSq, pointDistanceSquared(x, y, p.x, p.y)) }
+                    if let p = pNose { headSq = min(headSq, pointDistanceSquared(x, y, p.x, p.y)) }
+                    if let a = pHead, let b = pNose {
+                        headSq = min(headSq, segmentDistanceSquared(x, y, a.x, a.y, b.x, b.y))
+                    }
+                    if headSq < bestScreenSq {
+                        bestScreenSq = headSq
+                        hitPoint = head.nose
+                    }
+                }
+            } else {
+                if head.inTunnel && !showsUnderground { continue }
 
-                if let p = pMid {
+                let pHead = camera.screenPoint(of: head.point, through: matrix)
+                let pNose = camera.screenPoint(of: head.nose, through: matrix)
+                if let p = pHead {
                     bestScreenSq = min(bestScreenSq, pointDistanceSquared(x, y, p.x, p.y))
                 }
-                if let a = pFront, let b = pMid {
+                if let p = pNose {
+                    bestScreenSq = min(bestScreenSq, pointDistanceSquared(x, y, p.x, p.y))
+                }
+                if let a = pHead, let b = pNose {
                     bestScreenSq = min(bestScreenSq, segmentDistanceSquared(x, y, a.x, a.y, b.x, b.y))
                 }
-                if let a = pMid, let b = pRear {
-                    bestScreenSq = min(bestScreenSq, segmentDistanceSquared(x, y, a.x, a.y, b.x, b.y))
-                }
-                if let a = pFront, let b = pRear {
-                    bestScreenSq = min(bestScreenSq, segmentDistanceSquared(x, y, a.x, a.y, b.x, b.y))
+
+                if let middle = head.middle {
+                    let half = max(head.length * 0.5, 4)
+                    let dir = head.forward.normalized ?? Map3DPoint(0, 0, -1)
+                    let front = middle + dir * half
+                    let rear = middle - dir * half
+                    let pFront = camera.screenPoint(of: front, through: matrix)
+                    let pMid = camera.screenPoint(of: middle, through: matrix)
+                    let pRear = camera.screenPoint(of: rear, through: matrix)
+
+                    if let p = pMid {
+                        bestScreenSq = min(bestScreenSq, pointDistanceSquared(x, y, p.x, p.y))
+                    }
+                    if let a = pFront, let b = pMid {
+                        bestScreenSq = min(bestScreenSq, segmentDistanceSquared(x, y, a.x, a.y, b.x, b.y))
+                    }
+                    if let a = pMid, let b = pRear {
+                        bestScreenSq = min(bestScreenSq, segmentDistanceSquared(x, y, a.x, a.y, b.x, b.y))
+                    }
+                    if let a = pFront, let b = pRear {
+                        bestScreenSq = min(bestScreenSq, segmentDistanceSquared(x, y, a.x, a.y, b.x, b.y))
+                    }
                 }
             }
 
             guard bestScreenSq <= reachSquared else { continue }
-            let refPoint = head.middle ?? head.point
+            let refPoint = hitPoint ?? head.middle ?? head.point
             let d = refPoint - eye
             let eyeSq = d.x * d.x + d.y * d.y + d.z * d.z
 
