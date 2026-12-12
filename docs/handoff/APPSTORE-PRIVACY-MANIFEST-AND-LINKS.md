@@ -1,0 +1,3 @@
+- Codex（`codex/privacy-manifest-and-links`）完成[決策 1326](../decisions/1326.md) 的隱私清單、設定頁連結、日文翻譯與測試。GameCore、存檔 129 與 golden schema 78 不動。
+- VERIFIED（Linux）｜plistlib 核對 3 類 4 碼、文件編號、日文 4,794 句零回退、Swift 6.4.3 語法解析。
+- UNVERIFIED｜以 `gh pr checks codex/privacy-manifest-and-links` 查看 GitHub Actions 的 Swift 測試與 iOS 建置，再依決策驗收有網站與中立建置的設定頁。

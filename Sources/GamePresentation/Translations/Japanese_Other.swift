@@ -68,6 +68,7 @@ extension TranslationTable {
  Traffic control is off, so each line's trains set off one after another.	運行管理がオフのため、各路線の列車は順番に発車します。
  Try again once it has left.	発車してからもう一度試してください。
  Website opens {0} in the game.	「ウェブサイト」はゲーム内で{0}を開きます。
+ Website, Privacy Policy and Support open {0} in the game.	「ウェブサイト」「プライバシーポリシー」「サポート・お問い合わせ」はいずれもゲーム内で{0}を開きます。
  With a second track beside it.	並行して2本目も敷きました。
  and	の裏
  and 	、
