@@ -304,7 +304,10 @@ struct Map3DPreviewScreen: View {
             if let window = session.airFlightWindow, ambient == nil {
                 Map3DFlightWindow(window: window, session: session) {
                     // The camera back over the airport the flight left.
+                    // Decision 1348: exit trackside steering so the flight back
+                    // to the airport is not overwritten.
                     session.closeAirFlightWindow()
+                    photoMode.stopTrackside()
                     guard let scene, let view = cameraLink.view else { return }
                     let world = session.map3DWorld, leg = window.leg
                     view.fly(reduceMotion: reduceMotion) { camera in
@@ -373,6 +376,7 @@ struct Map3DPreviewScreen: View {
         .onChange(of: sceneVersion) { _, _ in
             refreshAlertAnchors()
             refreshTransitAnchors()
+            syncPhotoModeTrackside()
             guard openStation != nil, stationTag.station == nil, let id = session.selectedStationID,
                   let scene, let camera = cameraLink.camera else { return }
             let space = Map3DPick.Space(scene: scene)
@@ -415,12 +419,16 @@ struct Map3DPreviewScreen: View {
             map3DScreen.map3DDeparture = nil
             map3DScreen.showsMap3D = false
             map3DScreen.panel = nil
+            photoMode.stopTrackside()
             guard let scene, let view = cameraLink.view else { return }
             view.ringed = nextDeparture.train
             let world = session.map3DWorld
             view.fly(reduceMotion: reduceMotion) { camera in
                 nextDeparture.camera(in: world, scene: scene, from: camera)
             }
+        }
+        .onChange(of: departure) { _, nextDeparture in
+            if nextDeparture != nil { photoMode.stopTrackside() }
         }
         .onChange(of: map3DScreen.showsMap3D) { _, wants3D in
             guard wants3D else { return }
@@ -482,6 +490,11 @@ struct Map3DPreviewScreen: View {
             feed.garbageTruckSound = { [weak audio] sound in audio?.setGarbageTruck(sound) }
             feed.sleighBells = { [weak audio] sound in audio?.setSleighBells(sound) }
             let session = session
+            let photoMode = photoMode
+            cameraLink.onViewChanged = { [weak session] newView in
+                guard let session else { return }
+                photoMode.sync(with: newView, in: session.map3DWorld)
+            }
             feed.manualDrive = { [weak session] now in session?.stepManualDrive(at: now) }
             feed.onPassingTrain = { [weak session] in session?.playSound?(.passingTrain) }
             feed.nearbyStationAmbience = { [weak session] ambience in session?.nearbyStationAmbience = ambience }
@@ -514,6 +527,7 @@ struct Map3DPreviewScreen: View {
             stopSpotterTV(stopFollow: false)
             tappedAircraftCard = nil
             // Decision 987: a train the photo mode followed is let go.
+            cameraLink.onViewChanged = nil
             if photoMode.close() { session.stopFollowingTrain() }
             session.endManualDrive()
             session.setMap3DOpen(false)
@@ -798,7 +812,7 @@ struct Map3DPreviewScreen: View {
     private func openPhotoMode() {
         stopSpotterTV(stopFollow: false)
         tappedAircraftCard = nil
-        photoMode.open(language: DisplayLanguage.app)
+        photoMode.open(language: DisplayLanguage.app, mapView: cameraLink.view)
     }
 
     /// Goes to the next of `spot`: a train followed, a station or the
@@ -909,9 +923,17 @@ struct Map3DPreviewScreen: View {
         }
     }
 
+    /// Decision 1348: keeps the photo mode bound to the live Metal view and
+    /// clears its trackside UI flag whenever steering has stopped (for example
+    /// after a 3D view rebuild or explicit camera flight).
+    private func syncPhotoModeTrackside() {
+        photoMode.sync(with: cameraLink.view, in: session.map3DWorld)
+    }
+
     /// Decision 1319: a scene built about another origin moves the spot
     /// found in the old one, so it is found again (or put away).
     private func relockTrackside() {
+        syncPhotoModeTrackside()
         guard let train = photoMode.tracksideTrain else { return }
         guard let scene else { return tracksideCamera(.stop) }
         let spotter = TracksideSpotterCamera(train: train, in: session.map3DWorld, scene: scene)

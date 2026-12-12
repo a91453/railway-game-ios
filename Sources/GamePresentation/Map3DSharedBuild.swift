@@ -390,6 +390,45 @@ final class Map3DSharedBuild: @unchecked Sendable {
         return made
     }
 
+    // MARK: The high-speed track
+
+    private var highSpeed: (key: Int, edges: Set<TrackEdgeID>)?
+
+    /// Decision 1359: the edges of `world`'s high-speed track
+    /// (``Map3DScene/Builder/highSpeedTrack(in:)``), shared across the scene
+    /// and every streamed block instead of recomputing every line's shortest
+    /// path on each block.
+    func highSpeedTrack(in world: GameWorld) -> Set<TrackEdgeID> {
+        guard world.lines.contains(where: \.isHighSpeed) else { return [] }
+        var hasher = Hasher()
+        hasher.combine(world.network)
+        for line in world.lines {
+            hasher.combine(line.id)
+            hasher.combine(line.isHighSpeed)
+            hasher.combine(line.isRing)
+            hasher.combine(line.stops)
+            hasher.combine(line.routePreferences)
+            hasher.combine(line.performance)
+            hasher.combine(line.patterns.count)
+            for pattern in line.patterns {
+                hasher.combine(pattern.calls)
+                hasher.combine(pattern.routePreferences)
+            }
+        }
+        let key = hasher.finalize()
+        lock.lock()
+        if let highSpeed, highSpeed.key == key {
+            lock.unlock()
+            return highSpeed.edges
+        }
+        lock.unlock()
+        let made = Map3DScene.Builder.highSpeedTrack(in: world)
+        lock.lock()
+        defer { lock.unlock() }
+        highSpeed = (key, made)
+        return made
+    }
+
     // MARK: The underground stations
 
     /// What tells the underground stations of a snapshot laid in a scene:

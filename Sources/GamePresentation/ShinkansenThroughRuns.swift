@@ -838,12 +838,22 @@ public enum KansaiShinkansenThroughRuns {
         return runs.sorted { ($0.times[0].departure, $0.from, $0.to) < ($1.times[0].departure, $1.from, $1.to) }
     }
 
+    /// The Sanyo Shinkansen line bought on Kansai's map, whose runs the
+    /// through trains take over.
+    static let sanyoRealLine = "sanyoshinkansen:SYK"
+
+    /// Departures of the Sanyo Shinkansen runs the hourly through trains
+    /// replace: from Shin-Kobe at `:15` (eastbound) and from Shin-Osaka at
+    /// `:30` (westbound), 06:00 to 23:00.
+    static let eastTakenDepartures = (6..<(6 + runsEachWay)).map { Int64($0) * 3_600 + 15 * 60 }
+    static let westTakenDepartures = (6..<(6 + runsEachWay)).map { Int64($0) * 3_600 + 30 * 60 }
+
     /// Indices of the Sanyo Shinkansen (`sanyoshinkansen:SYK`) runs replaced by
     /// the hourly through trains (18 eastbound at `:15`, 18 westbound at `:30`).
     static func replacedSanyoRuns(of sanyoLine: ServiceLine, shinKobe: Int, shinOsaka: Int) -> [Int] {
         var taken: [Int] = []
-        let eastTargets = Set((6..<(6 + runsEachWay)).map { Int64($0) * 3_600 + 15 * 60 })
-        let westTargets = Set((6..<(6 + runsEachWay)).map { Int64($0) * 3_600 + 30 * 60 })
+        let eastTargets = Set(eastTakenDepartures)
+        let westTargets = Set(westTakenDepartures)
         for (index, run) in sanyoLine.runs.enumerated() {
             guard run.way == nil, let first = run.times.first else { continue }
             if run.from == shinKobe, run.to == shinOsaka, eastTargets.contains(first.departure) {
@@ -853,6 +863,42 @@ public enum KansaiShinkansenThroughRuns {
             }
         }
         return taken.sorted()
+    }
+
+    /// Decision 1350: the Sanyo Shinkansen's runs that removing line `id`,
+    /// the through service, gives back (what ``replacedSanyoRuns(of:shinKobe:shinOsaka:)``
+    /// took when it was bought), or `nil` when `id` is not the through
+    /// service or the Sanyo Shinkansen has them all.
+    ///
+    /// Worked out from the world alone, so a replay of the removal gives
+    /// back the same: each run is one of the Sanyo Shinkansen's own the
+    /// same way (the first of them, by departure), moved to the departure
+    /// that was taken. Every run of the line in the map pack takes the
+    /// same time each way and runs every day, so the run given back is the
+    /// one bought. A departure it still has is not given again.
+    static func runsGivenBack(removing id: LineID, in world: GameWorld) -> (line: LineID, runs: [LineRun])? {
+        guard world.acquisitions.contains(where: { $0.line == id && $0.realLine == realLineID }),
+              let sanyoID = world.acquisition(of: sanyoRealLine)?.line, sanyoID != id,
+              let sanyo = world.line(id: sanyoID),
+              let shinKobe = sanyo.stops.firstIndex(where: { world.station(id: $0)?.name == "新神戶" }),
+              let shinOsaka = sanyo.stops.firstIndex(where: { world.station(id: $0)?.name == "新大阪" }),
+              shinKobe != shinOsaka
+        else { return nil }
+        var given: [LineRun] = []
+        for (from, to, departures) in [(shinKobe, shinOsaka, eastTakenDepartures), (shinOsaka, shinKobe, westTakenDepartures)] {
+            let theWay = sanyo.runs.filter { $0.way == nil && $0.from == from && $0.to == to && !$0.times.isEmpty }
+            guard let template = theWay.min(by: { $0.times[0].departure < $1.times[0].departure }) else { continue }
+            let has = Set(theWay.map { $0.times[0].departure })
+            for departure in departures where !has.contains(departure) {
+                let shift = departure - template.times[0].departure
+                given.append(LineRun(
+                    from: from, to: to,
+                    times: template.times.map { LineRunTime(arrival: $0.arrival + shift, departure: $0.departure + shift) },
+                    days: template.days, way: nil, passes: template.passes, lane: template.lane
+                ))
+            }
+        }
+        return given.isEmpty ? nil : (sanyoID, given)
     }
 
     /// Plans the Shin-Kobe–Shin-Osaka–Kyoto through service when the Tokaido

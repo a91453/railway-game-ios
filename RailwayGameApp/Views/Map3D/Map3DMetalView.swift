@@ -361,6 +361,9 @@ final class Map3DMetalView: MTKView {
     /// frame, once the trains are placed and before ``onCamera``. Not
     /// asked while a vehicle is followed; it takes over from a flight.
     var steerCamera: (@MainActor (Map3DTrains.Frame, Map3DCamera, CFTimeInterval) -> Map3DCamera)?
+    /// Decision 1348: notified when ``fly(reduceMotion:to:)`` clears
+    /// ``steerCamera``, so the photo mode resets its trackside UI flag.
+    var onSteerCameraCleared: (@MainActor () -> Void)?
     /// Forward horizontal heading (scene x, z) of the currently followed
     /// vehicle, including player trains, so `Map3DChunkStreamer` prefetches
     /// the forward corridor even while paused, accelerating, or curving.
@@ -1312,6 +1315,7 @@ final class Map3DMetalView: MTKView {
         propBatchCache.release()
         propBatchSources = Array(repeating: [], count: Map3DFrameBuffers<MTLBuffer>.sets)
         // Decision 711: and the chunks out of the camera's reach.
+        Map3DSceneCache.shared.memoryRunsShort()
         onMemoryShort?()
     }
 
@@ -1639,10 +1643,21 @@ final class Map3DMetalView: MTKView {
     /// Decision 334: flies to `goal` (worked out from the camera at the
     /// next frame; `nil` stays) over ``MotionRule/cameraFlight``, at once
     /// with Reduce Motion, and stays there, the map's own view.
+    /// Decision 1348: exits any active trackside camera steering so the
+    /// explicit flight is never overwritten on the next frame.
     func fly(reduceMotion: Bool, to goal: @escaping (Map3DCamera) -> Map3DCamera?) {
+        clearSteering()
         following = nil
         lastFollowStep = nil
         flightAsked = (reduceMotion, goal)
+    }
+
+    private func clearSteering() {
+        guard steerCamera != nil || onSteerCameraCleared != nil else { return }
+        steerCamera = nil
+        let cleared = onSteerCameraCleared
+        onSteerCameraCleared = nil
+        cleared?()
     }
 
     /// Decision 333: a finger on the map stops the flight back to the
@@ -3177,9 +3192,10 @@ final class Map3DMetalView: MTKView {
         }
         // Decision 460: a step down when little memory is left, before the
         // system's warning.
-        if memoryWatch.record(available: UInt64(os_proc_available_memory())) {
+        if memoryWatch.record(available: UInt64(os_proc_available_memory()), tier: FrameTimeRecorder.memoryTier) {
             load.relieve()
             rememberRung()
+            Map3DSceneCache.shared.memoryRunsShort()
             onMemoryShort?()
         }
         // Low Power Mode and the heat change while the map is open.
