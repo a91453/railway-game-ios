@@ -10,6 +10,22 @@ import XCTest
 /// Shinkansen's own Mizuho and Sakura on to Kokura.
 @MainActor
 final class ShinkansenThroughRunsTests: XCTestCase {
+    func testThroughRunAndDepotTiesAreIndependentOfInputOrder() {
+        func run(to: Int, arriving: Int64) -> LineRun {
+            LineRun(from: 0, to: to, times: [
+                LineRunTime(arrival: 100, departure: 100),
+                LineRunTime(arrival: arriving, departure: arriving),
+            ], passes: Array(1..<to))
+        }
+        let runs = [run(to: 1, arriving: 200), run(to: 2, arriving: 180), run(to: 2, arriving: 210)]
+        XCTAssertEqual(runs.reversed().sorted(by: ShinkansenThroughRuns.runPrecedes), runs)
+        XCTAssertEqual(runs.sorted(by: ShinkansenThroughRuns.runPrecedes), runs)
+
+        let depots = [(id: StationID(rawValue: 3), dist: 1.0), (id: StationID(rawValue: 1), dist: 2.0),
+                      (id: StationID(rawValue: 2), dist: 2.0)]
+        XCTAssertEqual(depots.reversed().sorted(by: ShinkansenThroughRuns.depotPrecedes).map(\.id), depots.map(\.id))
+    }
+
     /// Buying the Kyushu Shinkansen and then the Sanyo Shinkansen creates the
     /// Mizuho/Sakura through service between Kagoshima-Chuo and Kokura (40
     /// runs a day taken from the Kyushu Shinkansen's, eight-car N700 sets,

@@ -37,6 +37,31 @@ final class LineRemovalTrainsTests: XCTestCase {
         return refusals
     }
 
+    /// Decision 1308: opening the dialog takes a snapshot. Even if another
+    /// line starts sharing the track afterwards, Remove checks again.
+    func testLineRemovalConfirmationIsOnlyASnapshot() throws {
+        let session = try RealLineDualGroundTests.game(.hongKong, flat: true, everything: true)
+        let local = "hkmtr:TCL"
+        try RealLineDualGroundTests.buy([local], in: session)
+        let line = try XCTUnwrap(session.world.acquisition(of: local)?.line)
+        session.selectLine(line)
+        let opened = session.lineRemovalConfirmation(line)
+        XCTAssertEqual(opened.line, line)
+        XCTAssertEqual(opened.message, session.lineRemovalText(line))
+        XCTAssertTrue(opened.canRemove)
+
+        try RealLineDualGroundTests.buy(["hkmtr:AEL"], in: session)
+        session.selectLine(line)
+        session.removeSelectedLine()
+        XCTAssertNotNil(session.world.line(id: line))
+        XCTAssertEqual(session.message?.kind, .failure)
+        let reopened = session.lineRemovalConfirmation(line)
+        XCTAssertFalse(reopened.canRemove)
+        XCTAssertEqual(reopened.message, session.message?.text)
+        XCTAssertNotEqual(opened.message, reopened.message)
+        XCTAssertTrue(opened.canRemove)
+    }
+
     /// The player's report (2026-10-21): with the line removed and its last
     /// trip over, its platforms and track could not be taken down. Now
     /// the line's train is sold with it, at its quote, and nothing is in

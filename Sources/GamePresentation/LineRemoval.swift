@@ -42,6 +42,14 @@ extension GameWorld {
     }
 }
 
+/// Decision 1308: one dialog's message and action. Removing the line
+/// still checks the current world in ``GameSession/removeSelectedLine()``.
+public struct LineRemovalConfirmation: Sendable {
+    public let line: LineID
+    public let message: String
+    public let canRemove: Bool
+}
+
 extension GameSession {
     /// Sells train `id` in `world` where it stands (decision 327): its own
     /// service stopped, then off the track, then sold
@@ -93,9 +101,19 @@ extension GameSession {
     /// BUGHUNT_BUILD P3-5, decision 528), that it can be bought again and
     /// its track and stations stay meanwhile.
     public func lineRemovalText(_ id: LineID) -> String {
-        // REVIEW-L29 P3-1: a line that cannot be removed says why before
-        // the player confirms, not only after.
-        if let refusal = lineRemovalRefusal(id) { return refusal }
+        lineRemovalConfirmation(id).message
+    }
+
+    /// Check shared track once when opening the dialog. Finding a line
+    /// that runs over this one can require a path search.
+    public func lineRemovalConfirmation(_ id: LineID) -> LineRemovalConfirmation {
+        if let refusal = lineRemovalRefusal(id) {
+            return LineRemovalConfirmation(line: id, message: refusal, canRemove: false)
+        }
+        return LineRemovalConfirmation(line: id, message: lineRemovalSaleText(id), canRemove: true)
+    }
+
+    private func lineRemovalSaleText(_ id: LineID) -> String {
         let sale = world.lineRemovalSale(id)
         let trains = sale.trains > 0
             ? language.text(
