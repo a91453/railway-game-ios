@@ -226,6 +226,15 @@ public struct MapPack: Sendable {
         struct Manifest: Decodable {
             let files: [String: FileEntry]?
             struct FileEntry: Decodable {}
+            enum CodingKeys: String, CodingKey { case files }
+            init(from decoder: Decoder) throws {
+                let container = try decoder.container(keyedBy: CodingKeys.self)
+                if container.contains(.files) {
+                    files = try container.decode([String: FileEntry].self, forKey: .files)
+                } else {
+                    files = nil
+                }
+            }
         }
         return try JSONDecoder().decode(Manifest.self, from: manifest).files?.keys.sorted() ?? []
     }

@@ -639,6 +639,7 @@ final class MapPackSaveGuardTests: XCTestCase {
     /// all (an earlier pack's) still lists none.
     func testAManifestWhoseListCannotBeDecodedMakesThePackUnreadable() throws {
         XCTAssertThrowsError(try MapPack.listedFiles(ofManifest: Data("{\"files\":{".utf8)))
+        XCTAssertThrowsError(try MapPack.listedFiles(ofManifest: Data(#"{"files":null}"#.utf8)))
         XCTAssertThrowsError(try MapPack.listedFiles(ofManifest: Data(#"{"files":"population.json"}"#.utf8)))
         XCTAssertThrowsError(try MapPack.listedFiles(ofManifest: Data(#"{"files":["population.json"]}"#.utf8)))
         XCTAssertEqual(try MapPack.listedFiles(ofManifest: Data(#"{"id":"rovaniemi"}"#.utf8)), [], "an earlier pack's lists none")
@@ -657,7 +658,7 @@ final class MapPackSaveGuardTests: XCTestCase {
             let files = real.listedFiles.filter { $0 != "pack.json" }.reduce(into: [String: URL]()) { $0[$1] = real.url(of: $1) }
             return MapPack(root: root, files: files)
         }
-        for broken in ["population.json", ["population.json", "water.json", "heights.dat"]] as [Any] {
+        for broken in [NSNull(), "population.json", ["population.json", "water.json", "heights.dat"]] as [Any] {
             let damaged = try pack(files: broken)
             XCTAssertEqual(damaged.listedFiles, [], "read again, the list would be none")
             XCTAssertThrowsError(try OverseasGround(city: .rovaniemi, pack: damaged), "\(broken)")
@@ -670,5 +671,43 @@ final class MapPackSaveGuardTests: XCTestCase {
         let whole = try OverseasGround(city: .rovaniemi, pack: real)
         XCTAssertNotNil(whole.water)
         XCTAssertNotNil(whole.heights)
+    }
+
+    /// Going back from the start screen to the highest-numbered healthy
+    /// slot while `autosave.json` comes from a newer version: the newer
+    /// latest is moved apart rather than left in place for the next
+    /// autosave to overwrite, and all five healthy slots stay intact.
+    func testGoingBackToHighestHealthySlotKeepsNewerVersionLatestApart() async throws {
+        let directory = folder()
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let library = SaveLibrary(directory: directory)
+        for minute in 1...5 {
+            try library.saveAutosaveSlot(try taiwanGame(after: minute), at: date(Double(minute)))
+        }
+        let encoded = String(decoding: try SaveLibrary.encode(try taiwanGame(after: 60), at: date(60)), as: UTF8.self)
+        let newer = SavedGame.currentVersion + 1
+        let newerData = Data(encoded.replacingOccurrences(
+            of: #""saveVersion":\#(SavedGame.currentVersion)"#,
+            with: #""saveVersion":\#(newer)"#
+        ).utf8)
+        try newerData.write(to: directory.appendingPathComponent(SaveLibrary.autosaveFile))
+
+        let fiveBefore = try slots(in: directory)
+        XCTAssertEqual(fiveBefore.count, SaveLibrary.autosaveSlots)
+        let highestHealthy = try XCTUnwrap(library.newestAutosave())
+        XCTAssertNotEqual(highestHealthy.id, SaveLibrary.autosaveFile)
+
+        let launcher = GameLauncher(library: library, language: .traditionalChinese)
+        launcher.readsSavesAtOnce = true
+        launcher.load(highestHealthy, at: date(61))
+        await launcher.savesWritten()
+
+        XCTAssertNotNil(launcher.session, launcher.message?.text ?? "")
+        XCTAssertEqual(try slots(in: directory), fiveBefore, "all five healthy slots stay intact")
+        let kept = try files(in: directory).filter { path, _ in
+            let name = (path as NSString).lastPathComponent
+            return name.hasPrefix("save-") && !name.hasSuffix(SaveLibrary.newsSuffix)
+        }
+        XCTAssertEqual(Array(kept.values), [newerData], "the newer-version latest is kept apart rather than overwritten")
     }
 }
