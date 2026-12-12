@@ -82,4 +82,76 @@ final class PreferredPlatformKeepLeftTests: XCTestCase {
             XCTAssertEqual(path.traversals, keepLeft ? Self.straight : Self.overTheCrossovers, "keepLeft \(keepLeft)")
         }
     }
+
+    // MARK: - Decision 1322: one crossover either way
+
+    /// Decision 1322: the same two tracks and the same bow, but the train
+    /// starts on the south track (West's platform is on e8, where a train
+    /// from the east arrives and turns back) and East's platform is on the
+    /// north track. It must cross once either way: at its own end (e11,
+    /// from node 10 up to node 2) and along the north track, or along the
+    /// south track against the trains coming west and over at the far end
+    /// (e12), which is the shorter way by less than the margin. As the
+    /// Sanyo Shinkansen's trains out of Hakata did for the 56 km to Kokura.
+    static let crossingAtOnce = [11, 2, 3, 4, 5, 6, 7].map { TrackTraversal(edge: .edge($0), direction: .forward) }
+    static let crossingAtTheFarEnd = [9, 10, 12, 7].map { TrackTraversal(edge: .edge($0), direction: .forward) }
+
+    static func turningBackWorld(keepLeft: Bool) throws -> (world: GameWorld, preference: LineRoutePreference) {
+        var world = try GameWorld(bounds: WorldBounds(width: 40_960, height: 20_480), economy: fixtureEconomy(balance: 1_000_000, costs: ConstructionCosts(track: 0, station: 0, train: 0)), clock: GameClock(speed: .normal))
+        let north: Int64 = 12_288, south: Int64 = 14_336, bow: Int64 = north - 2_500
+        for (x, y): (Int64, Int64) in [(1_024, north), (9_216, north), (13_312, north), (26_624, north), (17_408, bow), (22_528, bow), (38_912, north), (30_720, north),
+                                       (1_024, south), (5_120, south), (13_312, south), (26_624, south), (38_912, south)] {
+            try world.buildTrackNode(at: WorldCoordinate(x: x, y: y))
+        }
+        // Nodes: 1 to 8 the north track as above; 9 West end of the south
+        // track, 10 the turnout up at West, 11, 12 the turnout up at East,
+        // 13 its East end.
+        try world.buildTrackEdge(from: .node(1), to: .node(2)) // e1
+        try world.buildTrackEdge(from: .node(2), to: .node(3)) // e2
+        try world.buildTrackEdge(from: .node(3), to: .node(5), curve: .cubic(PlanPoint(x: 15_360, y: north), PlanPoint(x: 15_360, y: bow))) // e3
+        try world.buildTrackEdge(from: .node(5), to: .node(6)) // e4
+        try world.buildTrackEdge(from: .node(6), to: .node(4), curve: .cubic(PlanPoint(x: 24_576, y: bow), PlanPoint(x: 24_576, y: north))) // e5
+        try world.buildTrackEdge(from: .node(4), to: .node(8)) // e6
+        try world.buildTrackEdge(from: .node(8), to: .node(7)) // e7
+        try world.buildTrackEdge(from: .node(9), to: .node(10)) // e8
+        try world.buildTrackEdge(from: .node(10), to: .node(11)) // e9
+        try world.buildTrackEdge(from: .node(11), to: .node(12)) // e10
+        try world.buildTrackEdge(from: .node(10), to: .node(2), curve: .cubic(PlanPoint(x: 7_168, y: south), PlanPoint(x: 7_168, y: north))) // e11
+        try world.buildTrackEdge(from: .node(12), to: .node(8), curve: .cubic(PlanPoint(x: 28_672, y: south), PlanPoint(x: 28_672, y: north))) // e12
+        try world.buildTrackEdge(from: .node(12), to: .node(13)) // e13
+        let west = try world.buildStation(named: "West", at: PlanPoint(x: 3_072, y: 16_384)).id
+        let east = try world.buildStation(named: "East", at: PlanPoint(x: 36_864, y: 10_240)).id
+        try world.addTrackPlatform(west, on: .edge(8), from: 1_024, to: 3_072)
+        try world.addTrackPlatform(east, on: .edge(7), from: 2_048, to: 4_096)
+        world.setKeepLeft(keepLeft)
+        let line = try world.createLine(named: "Main", stops: [west, east]).id
+        let platform = try XCTUnwrap(world.trackPlatforms(of: east).first)
+        let preference = LineRoutePreference(from: 0, to: 1, platform: platform)
+        try world.setLineRoutePreferences(line, to: [preference])
+        return (world, preference)
+    }
+
+    static let fromWestOnTheSouthTrack = TrainPosition.onEdge(TrackTraversal(edge: .edge(8), direction: .forward), offset: 3_072)
+
+    func testTheTurningBackNetworkIsAsWorkedByHand() throws {
+        let (world, _) = try Self.turningBackWorld(keepLeft: true)
+        let atOnce = try [11, 2, 3, 4, 5, 6].map { try XCTUnwrap(world.network.edge(.edge($0))).length }.reduce(0, +)
+        let atTheFarEnd = try [9, 10, 12].map { try XCTUnwrap(world.network.edge(.edge($0))).length }.reduce(0, +)
+        XCTAssertGreaterThan(atOnce, atTheFarEnd, "crossing at once is the longer way")
+        XCTAssertLessThan(atOnce - atTheFarEnd, GameWorld.keepLeftMargin, "but within the margin keeping left allows")
+        // One crossover either way: the tie the rule decides.
+        XCTAssertEqual(world.crossovers(on: TrainPath(traversals: Self.crossingAtOnce, end: nil, distance: 0)), 1)
+        XCTAssertEqual(world.crossovers(on: TrainPath(traversals: Self.crossingAtTheFarEnd, end: nil, distance: 0)), 1)
+    }
+
+    /// Keeping left, a train that must cross once either way crosses at
+    /// its own end and runs on its own track; with the rule off its way is
+    /// the shortest, along the other track, as before.
+    func testATrainThatMustCrossOnceCrossesAtItsOwnEnd() throws {
+        for keepLeft in [true, false] {
+            let (world, preference) = try Self.turningBackWorld(keepLeft: keepLeft)
+            let path = try XCTUnwrap(world.preferredPath(from: Self.fromWestOnTheSouthTrack, preference: preference, length: 0))
+            XCTAssertEqual(path.traversals, keepLeft ? Self.crossingAtOnce : Self.crossingAtTheFarEnd, "keepLeft \(keepLeft)")
+        }
+    }
 }
