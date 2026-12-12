@@ -177,6 +177,7 @@ extension Map3DScene {
         // `suppressesPlatforms != .none` evaluate clearance against real lines
         // before deciding whether to suppress generic platforms.
         builder.addPlatforms(snapshot, frame: worldFrame)
+        platformGuides = Dictionary(grouping: builder.state.platforms.guides, by: \.station)
         builder.mark("the player's track and platforms")
         // Decision 941 (later): the real map's roads crossing the track on
         // the level, the player's and the real lines', at level crossings.

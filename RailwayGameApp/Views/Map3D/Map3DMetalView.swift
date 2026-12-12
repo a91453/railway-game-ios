@@ -565,6 +565,10 @@ final class Map3DMetalView: MTKView {
     /// (``Map3DReflection/trainStrength(_:lowPower:heat:)``).
     private var trainMaterials: Float = 0
     private var chunks: [Chunk] = []
+    /// Decision 1325: the platform guides of the streamed chunks drawn,
+    /// kept beside ``chunks`` (placed, kept and let go with them), so a
+    /// train stopping beyond the scene's own region opens its doors.
+    private(set) var streamedPlatforms = Map3DTrainDoors.StreamedPlatforms()
     private let gpuTimes = OSAllocatedUnfairLock(initialState: [Double]())
     private var cpuTimes: [Double] = []
     private var waitTimes: [Double] = []
@@ -1793,6 +1797,8 @@ final class Map3DMetalView: MTKView {
         placing {
             let old = chunks.filter { kept.contains(Map3DStreaming.Key(column: $0.column, row: $0.row)) }
             let held = Set(old.map { Map3DStreaming.Key(column: $0.column, row: $0.row) })
+            // The scene's own guides are its own; only the kept chunks' stay.
+            streamedPlatforms.keep(only: held)
             for chunk in chunks where !held.contains(Map3DStreaming.Key(column: chunk.column, row: chunk.row)) {
                 retiredBuffers.append(contentsOf: chunk.allBuffers)
             }
@@ -1837,6 +1843,7 @@ final class Map3DMetalView: MTKView {
                 }
             }
             chunks.removeAll { replaced.contains(Map3DStreaming.Key(column: $0.column, row: $0.row)) }
+            streamedPlatforms.place(Map3DTrainDoors.StreamedPlatforms(built), at: keys)
             var added = built.compactMap(makeChunk)
             if !reduceMotion {
                 for index in added.indices {
@@ -1864,6 +1871,7 @@ final class Map3DMetalView: MTKView {
                 }
             }
             chunks.removeAll { replaced.contains(Map3DStreaming.Key(column: $0.column, row: $0.row)) }
+            streamedPlatforms.place(ready.platforms, at: keys)
             var added = ready.chunks
             if !reduceMotion {
                 for index in added.indices {
@@ -1887,6 +1895,7 @@ final class Map3DMetalView: MTKView {
                 retiredBuffers.append(contentsOf: chunk.allBuffers)
             }
             chunks.removeAll { gone.contains(Map3DStreaming.Key(column: $0.column, row: $0.row)) }
+            streamedPlatforms.remove(keys)
         }
         sunSceneChanged = true
     }
@@ -2009,6 +2018,21 @@ final class Map3DMetalView: MTKView {
         // Decision 333: the trains first, so the camera following one
         // looks at where it is this frame.
         var frame = trains?(camera.eye, level?.reach ?? .standard)
+        // Resolve once per opening model, before night panes are split.
+        // On allocation failure the closed model keeps its ordinary panes.
+        var doorBuffers: [Int: MTLBuffer] = [:]
+        if let models, frame?.hasOpenDoors == true {
+            for i in frame!.instances.indices where frame!.instances[i].doorOpening > 0.001 {
+                let index = frame!.instances[i].model
+                if doorBuffers[index] == nil {
+                    doorBuffers[index] = models.buffers.doorBuffer(index)
+                    if doorBuffers[index] == nil {
+                        frame!.instances[i].doorOpening = 0
+                        frame!.instances[i].doorSides = []
+                    }
+                }
+            }
+        }
         // Decision 449: their lamps and windows as the city's lights come on.
         if let pack = models?.pack, frame != nil { Map3DTrainLights.add(to: &frame!, pack: pack, lights: shown.lights) }
         moveCamera(heads: frame?.heads ?? [], at: start)
@@ -2150,11 +2174,19 @@ final class Map3DMetalView: MTKView {
         // Decision 230: the cars near the eye, one draw call a model, every
         // car of it an instance.
         var carsSorted: [Map3DInstance] = []
+        var openCars: [Map3DInstance] = []
         if let instances = frame?.instances, !instances.isEmpty, models != nil {
             // Decision 795 + Decision 1214 (PR 2A): batch cars strictly by
             // `(model, christmas)`; line paint customisation runs per-instance on
             // the GPU via `paintLUT` so N liveries merge into 1 draw call.
             carsSorted = Map3DInstance.sortedByModelAndChristmas(instances)
+            if frame?.hasOpenDoors == true {
+                carsSorted.removeAll { car in
+                    guard car.doorOpening > 0.001 else { return false }
+                    openCars.append(car)
+                    return true
+                }
+            }
         }
         // Decision 259: the people and vehicles near the target.
         // Decision 417: in what the trains leave of the budget.
@@ -2587,6 +2619,22 @@ final class Map3DMetalView: MTKView {
                 carPipeline = instancedPipeline
             }
             let lifePipeline = transparentGlass.isEmpty ? specialized.streetLifeLite : instancedPipeline
+            if !openCars.isEmpty {
+                encoder.setRenderPipelineState(carPipeline)
+                encoder.setVertexBuffer(paintLUTBuffer, offset: 0, index: 3)
+                encoder.setCullMode(.none)
+                for car in openCars {
+                    guard let rig = models.pack.doorRigs[car.model], let vertices = doorBuffers[car.model] else { continue }
+                    encoder.setVertexBuffer(vertices, offset: 0, index: 0)
+                    rig.draw(car) { range, pose in
+                        var record = pose
+                        encoder.setVertexBytes(&record, length: Self.instanceStride, index: 2)
+                        encoder.drawPrimitives(type: .triangle, vertexStart: range.lowerBound, vertexCount: range.count, instanceCount: 1)
+                        drawCalls += 1
+                        triangles += range.count / 3
+                    }
+                }
+            }
             let instancedBatches: [(sorted: [Map3DInstance], buffer: MTLBuffer, pipeline: MTLRenderPipelineState)] = [
                 cars.map { ($0.sorted, $0.buffer, carPipeline) },
                 lifeDraw.map { ($0.sorted, $0.buffer, lifePipeline) },
@@ -3411,7 +3459,8 @@ final class Map3DChunkMaker: @unchecked Sendable {
     }
 
     func make(_ chunks: [Map3DScene.Chunk]) -> Map3DReadyChunks {
-        Map3DReadyChunks(chunks: chunks.compactMap { Map3DMetalView.makeChunk($0, device: self.device) })
+        Map3DReadyChunks(chunks: chunks.compactMap { Map3DMetalView.makeChunk($0, device: self.device) },
+                         platforms: Map3DTrainDoors.StreamedPlatforms(chunks))
     }
 }
 
@@ -3419,6 +3468,15 @@ final class Map3DChunkMaker: @unchecked Sendable {
 /// to the main thread once; nothing touches them on the way.
 struct Map3DReadyChunks: @unchecked Sendable {
     let chunks: [Map3DMetalView.Chunk]
+    /// Decision 1325: the platform guides the chunks carry, worked out
+    /// where they were built and placed with them.
+    var platforms = Map3DTrainDoors.StreamedPlatforms()
+
+    /// The chunks at `keys` alone, with their guides.
+    func only(_ keys: Set<Map3DStreaming.Key>) -> Map3DReadyChunks {
+        Map3DReadyChunks(chunks: chunks.filter { keys.contains(Map3DStreaming.Key(column: $0.column, row: $0.row)) },
+                         platforms: platforms.restricted(to: keys))
+    }
 }
 
 private extension Map3DMetalView {

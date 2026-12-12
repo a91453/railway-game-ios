@@ -127,18 +127,27 @@ public enum Map3DTrainLights {
     /// themselves (their colour as it is), and their lights (``car(_:)``,
     /// from the recipe's colours) by index; each car's windows' model
     /// added at the end, in the cars' order.
-    static func split(_ shaded: [Map3DModelPack.Model], recipes: [Map3DModelPack.Model]) -> (models: [Map3DModelPack.Model], cars: [Int: Car]) {
+    static func split(_ shaded: [Map3DModelPack.Model], recipes: [Map3DModelPack.Model])
+        -> (models: [Map3DModelPack.Model], cars: [Int: Car], rigs: [Int: Map3DTrainDoors.Rig]) {
         precondition(shaded.count == recipes.count)
         var out = shaded
         var cars: [Int: Car] = [:]
+        var rigs: [Int: Map3DTrainDoors.Rig] = [:]
         var windows: [Map3DModelPack.Model] = []
         // Decision 546: each running car's lamps, windows and unlit model
         // made on whichever core is free; the windows' models numbered in
         // the cars' order, as before.
         let running = recipes.indices.filter { isRunning(recipes[$0].name) }
-        let made = Map3DParallel.map(running.count) { at -> (car: Car, pane: Map3DModelPack.Model?, unlit: Map3DModelPack.Model) in
+        let made = Map3DParallel.map(running.count) { at -> (car: Car, pane: Map3DModelPack.Model?, unlit: Map3DModelPack.Model, rig: Map3DTrainDoors.Rig?) in
             let index = running[at]
-            return (car(recipes[index]), windowModel(of: recipes[index]), unlit(shaded[index]))
+            let recipe = recipes[index], body = unlit(shaded[index])
+            guard let doors = Map3DTrainDoors.definitions[recipe.name] else {
+                return (car(recipe), windowModel(of: recipe), body, nil)
+            }
+            var sources: [Int] = []
+            let pane = windowModel(of: recipe) { sources.append($0) }
+            let rig = Map3DTrainDoors.rig(body, doors: doors, panes: pane?.vertices ?? [], paneSources: pane == nil ? [] : sources)
+            return (car(recipe), pane, body, rig)
         }
         for (at, index) in running.enumerated() {
             var car = made[at].car
@@ -147,9 +156,10 @@ public enum Map3DTrainLights {
                 windows.append(pane)
             }
             cars[index] = car
+            if let rig = made[at].rig { rigs[index] = rig }
             out[index] = made[at].unlit
         }
-        return (out + windows, cars)
+        return (out + windows, cars, rigs)
     }
 
     /// `model` with no triangle lit of itself (decision 450's lit glass
@@ -289,6 +299,19 @@ public enum Map3DTrainLights {
     /// middle 40 % of its length, whose windows are its cabs' (the E500's
     /// back cab has no lamps drawn).
     public static func windowModel(of model: Map3DModelPack.Model) -> Map3DModelPack.Model? {
+        windowModel(of: model, onPane: nil)
+    }
+
+    /// ``windowModel(of:)``, telling `onPane` the index of each model
+    /// triangle a pane is copied from, so a door's panes move with its leaf
+    /// (decision 1325, ``Map3DTrainDoors``). Decision 1335's switch runs
+    /// first. None of the 13 door families' cars
+    /// (``Map3DTrainDoors/definitions``) is among its cases, so for them
+    /// `source` is `model.vertices` untrimmed and `start / 3` below is the
+    /// model's own triangle index. (The far Peak Tram's trim only moves
+    /// vertices along the car, never removes a triangle, so its indices
+    /// would match too.)
+    private static func windowModel(of model: Map3DModelPack.Model, onPane: ((Int) -> Void)?) -> Map3DModelPack.Model? {
         // Decision 1335: handle the recipes and their running names
         // before inferring cab and saloon positions from the lamps.
         var source = model.vertices
@@ -305,6 +328,7 @@ public enum Map3DTrainLights {
         default: break
         }
 
+        // An end with lamps, lit or not, is a cab's.
         let ownLamps = marksOwnLamps(model.name)
         let lamps = model.vertices.filter { isLamp($0, ownLamps: ownLamps) }
         let frontCab = lamps.contains { $0.x > model.maximum.x - model.length * 0.3 }
@@ -328,6 +352,7 @@ public enum Map3DTrainLights {
             if frontCab, xs.max()! > model.maximum.x - reach { continue }
             if backCab, xs.min()! < model.minimum.x + reach { continue }
             if abs((xs.min()! + xs.max()!) / 2 - middle) < model.length * 0.2 { saloon = true }
+            onPane?(start / 3)
             for vertex in corners {
                 var pane = vertex
                 pane.x += vertex.nx * paneProud
@@ -391,7 +416,12 @@ public enum Map3DTrainLights {
             guard let windows = pack.lights[instance.model]?.windows else { continue }
             let share = Map3DTrainTunnelLighting.effectiveLight(ambientLights: ambient, tunnelImmersion: instance.tunnelImmersion)
             guard ambient > 0 ? share > 0 : share >= Map3DTrainTunnelLighting.minimumVisibleLight else { continue }
-            frame.instances.append(Map3DInstance(model: windows, transform: instance.transform, stripe: (r * share, g * share, b * share)))
+            let panes = Map3DInstance(model: windows, transform: instance.transform, stripe: (r * share, g * share, b * share))
+            if instance.doorOpening > 0.001, pack.doorRigs[instance.model] != nil {
+                frame.instances[index].doorLight = panes.packed.stripeRGBA
+            } else {
+                frame.instances.append(panes)
+            }
         }
         for end in frame.ends where end.instance < originalCount {
             let instance = frame.instances[end.instance]

@@ -1,0 +1,511 @@
+import GameCore
+
+/// Decision 1325. All dimensions below are in car space (x along,
+/// y left, z up), except the platform test, in scene metres (y up).
+public enum Map3DTrainDoors {
+    public struct Sides: OptionSet, Hashable, Sendable {
+        public let rawValue: UInt8
+        public init(rawValue: UInt8) { self.rawValue = rawValue }
+        public static let left = Self(rawValue: 1)
+        public static let right = Self(rawValue: 2)
+    }
+
+    public struct Stop: Equatable, Sendable {
+        let station: StationID
+        let arrival: GameTime
+        let exchangeEnd: GameTime?
+        let closing: GameTime?
+        let now: GameTime
+        let speed: GameSpeed
+        let paused: Bool
+
+        init?(train: Train, clock: GameClock) {
+            guard case .waitingAtStop(let index, _) = train.execution,
+                  train.timetable.indices.contains(index), let times = train.times else { return nil }
+            self.init(station: train.timetable[index].station, times: times, clock: clock)
+        }
+
+        init(station: StationID, times: ServiceTimes, clock: GameClock) {
+            self.station = station
+            arrival = times.arrival
+            exchangeEnd = times.exchangeEnd
+            closing = times.closing
+            now = clock.now
+            speed = clock.runningSpeed
+            paused = clock.isPaused
+        }
+
+        /// Smooth between world samples, never extrapolating past the next
+        /// tick (at 1× TrainMotion reuses a sample for a whole second).
+        func openAmount(elapsed: Double, moving: Bool, distance: Float, budget: Map3DMicroAnim.Budget) -> Float {
+            guard !moving, speed.tenthsPerTick < GameSpeed.normal.tenthsPerTick,
+                  budget.mode != .off, distance <= 220 * min(1, budget.reachScale) else { return 0 }
+            let rate = Double(speed.tenthsPerTick)
+            let extra = paused ? 0 : min(max(0, elapsed) * rate, max(1, rate * TrainMotion.tickSeconds))
+            let seconds = Double(now.seconds - (closing ?? arrival).seconds) + extra
+            let duration = closing == nil ? ServiceDwell.doorOpening : ServiceDwell.doorClosing
+            let smooth = Map3DTrainTunnelLighting.smoothstep(0, Float(duration), Float(seconds))
+            return closing == nil ? smooth : 1 - smooth
+        }
+    }
+
+    /// The platform guides of the chunks streamed in beyond the scene's
+    /// own region (``Map3DScene/Chunk/platformGuides``), by chunk, so a
+    /// train followed out of the first scene still opens its doors at the
+    /// stations it reaches. Kept by the view on the main thread beside the
+    /// chunks it draws: a chunk placed again replaces its guides, one let
+    /// go takes them with it. A batch is made where its chunks are built
+    /// (``init(_:)``) and handed over as a value.
+    public struct StreamedPlatforms: Sendable {
+        private var byKey: [Map3DStreaming.Key: [Map3DScene.PlatformGuide]] = [:]
+        private(set) var byStation: [StationID: [Map3DScene.PlatformGuide]] = [:]
+
+        public init() {}
+
+        /// The guides `chunks` carry, each under its own chunk.
+        public init(_ chunks: [Map3DScene.Chunk]) {
+            for chunk in chunks where !chunk.platformGuides.isEmpty {
+                byKey[Map3DStreaming.Key(column: chunk.column, row: chunk.row), default: []] += chunk.platformGuides
+            }
+            reindex()
+        }
+
+        public var isEmpty: Bool { byKey.isEmpty }
+
+        /// `batch`'s guides at `keys`, in place of what was there: a key
+        /// with no guides in `batch` has none from now on.
+        public mutating func place(_ batch: Self, at keys: some Sequence<Map3DStreaming.Key>) {
+            var changed = false
+            for key in keys {
+                let new = batch.byKey[key]
+                if byKey[key] != new {
+                    byKey[key] = new
+                    changed = true
+                }
+            }
+            if changed { reindex() }
+        }
+
+        /// The guides at `keys` let go.
+        public mutating func remove(_ keys: some Sequence<Map3DStreaming.Key>) {
+            var changed = false
+            for key in keys where byKey.removeValue(forKey: key) != nil { changed = true }
+            if changed { reindex() }
+        }
+
+        /// Only the guides at `keys` kept (the chunks a scene shown anew
+        /// keeps from before).
+        public mutating func keep(only keys: Set<Map3DStreaming.Key>) {
+            let before = byKey.count
+            byKey = byKey.filter { keys.contains($0.key) }
+            if byKey.count != before { reindex() }
+        }
+
+        /// The guides at `keys` alone.
+        public func restricted(to keys: Set<Map3DStreaming.Key>) -> Self {
+            var copy = self
+            copy.keep(only: keys)
+            return copy
+        }
+
+        /// `own` (the scene's guides of `station`) with the streamed ones
+        /// it does not already hold: a chunk inside the scene built again
+        /// in full carries the same guides the scene does.
+        func guides(of station: StationID, besides own: [Map3DScene.PlatformGuide]?) -> [Map3DScene.PlatformGuide]? {
+            guard let streamed = byStation[station] else { return own }
+            guard var all = own else { return streamed }
+            for guide in streamed where !all.contains(guide) { all.append(guide) }
+            return all
+        }
+
+        private mutating func reindex() {
+            var stations: [StationID: [Map3DScene.PlatformGuide]] = [:]
+            for key in byKey.keys.sorted() {
+                for guide in byKey[key]! where !(stations[guide.station]?.contains(guide) ?? false) {
+                    stations[guide.station, default: []].append(guide)
+                }
+            }
+            byStation = stations
+        }
+    }
+
+    static func sides(at base: Map3DPoint, transform t: [Float], guides: [Map3DScene.PlatformGuide]) -> Sides {
+        let left = Map3DPoint(t[4], t[5], t[6])
+        var sides: Sides = []
+        for guide in guides {
+            // Project onto the closest stretch of this platform's track.
+            // A platform across a parallel track or on another storey
+            // must not open the doors on the far side.
+            var best: Float = 2.5 * 2.5
+            var lateral: Float = 0
+            for (a, b) in zip(guide.line, guide.line.dropFirst()) {
+                let span = b - a
+                let level = Map3DPoint(span.x, 0, span.z)
+                let squared = level.dot(level)
+                guard squared > 0 else { continue }
+                let fraction = min(1, max(0, (base - a).dot(level) / squared))
+                let delta = a + span * fraction - base
+                let distance = delta.x * delta.x + delta.z * delta.z
+                guard distance < best, abs(delta.y) < 1.5 else { continue }
+                let across = Map3DPoint(-span.z, 0, span.x) * (1 / squared.squareRoot())
+                guard abs(across.dot(left)) > 0.8 else { continue }
+                best = distance
+                lateral = (delta + across * guide.offset).dot(left)
+            }
+            if abs(lateral) > 0.3, abs(lateral) < 8 { sides.insert(lateral > 0 ? .left : .right) }
+        }
+        return sides
+    }
+
+    /// TrainSet bakes a half turn into tails and the rear half of
+    /// asymmetric formations. This is independent of the instance pose.
+    static let definitions: [String: [Map3DCarDoor]] = {
+        typealias Door = Map3DCarDoor
+        var table: [String: [Door]] = [:]
+        func add(_ key: String, _ head: [Door], tail: [Door]? = nil, car: [Door]? = nil,
+                 panto: [Door]? = nil, centre: [Door]? = nil, reverseCars: Bool = false, reversePanto: Bool = false) {
+            func turned(_ doors: [Door]) -> [Door] {
+                doors.map { door in
+                    Door(x: -door.x.upperBound ... -door.x.lowerBound, z: door.z, crew: door.crew, side: -door.side,
+                         top: door.top.reversed().map { SIMD2(-$0.x, $0.y) }, wall: door.wall, left: door.right, right: door.left)
+                }
+            }
+            let prefix = "set-\(key)-"
+            table[prefix + "head"] = head
+            table[prefix + "tail"] = turned(tail ?? head)
+            table[prefix + "car"] = car
+            table[prefix + "panto"] = panto
+            table[prefix + "centre"] = centre
+            if reverseCars {
+                table[prefix + "carBack"] = car.map(turned)
+            }
+            if reversePanto {
+                table[prefix + "pantoBack"] = panto.map(turned)
+            }
+        }
+        add(Map3DN700S.key, Map3DN700S.doors(.cab), car: Map3DN700S.doors(.middle),
+            panto: Map3DN700S.doors(.pantograph), reverseCars: true, reversePanto: true)
+        add(Map3DN700ST.key, Map3DN700ST.doors(.cab), car: Map3DN700ST.doors(.middle),
+            panto: Map3DN700ST.doors(.pantograph), reverseCars: true, reversePanto: true)
+        add(Map3DKyushuN700.key, Map3DKyushuN700.doors(.cab), car: Map3DKyushuN700.doors(.middle))
+        add(Map3DSeries700.key, Map3DSeries700.doors(.cab), tail: Map3DSeries700.doors(.tail),
+            car: Map3DSeries700.doors(.middle), panto: Map3DSeries700.doors(.pantograph),
+            centre: Map3DSeries700.doors(.green), reverseCars: true, reversePanto: true)
+        add(Map3DTHSR700T.key, Map3DTHSR700T.doors(.cab), car: Map3DTHSR700T.doors(.middle),
+            panto: Map3DTHSR700T.doors(.pantograph), reverseCars: true, reversePanto: true)
+        add(Map3DKyushu800.key, Map3DKyushu800.doors(.cab), car: Map3DKyushu800.doors(.middle))
+        add(Map3DKyushu787.key, Map3DKyushu787.doors(.cab), tail: Map3DKyushu787.doors(.cabPantograph),
+            car: Map3DKyushu787.doors(.middle), panto: Map3DKyushu787.doors(.middlePantograph), reverseCars: true)
+        add(Map3DKyushu815.key, Map3DKyushu815.doors(.motor), tail: Map3DKyushu815.doors(.trailer))
+        add(Map3DKyushu883.key, Map3DKyushu883.doors(.cab), car: Map3DKyushu883.doors(.middle),
+            panto: Map3DKyushu883.doors(.pantograph), reverseCars: true, reversePanto: true)
+        add(Map3DKyushu885.key, Map3DKyushu885.doors(.cab), car: Map3DKyushu885.doors(.middle),
+            panto: Map3DKyushu885.doors(.pantograph), reverseCars: true, reversePanto: true)
+        add(Map3DKyushuKiha185.key, Map3DKyushuKiha185.doors())
+        add(Map3DKyushuKiha200.key, Map3DKyushuKiha200.doors(.kiha200))
+        for role in ["head", "single"] {
+            table["set-\(Map3DKyushuKiha200.key220)-\(role)"] = Map3DKyushuKiha200.doors(.kiha220)
+        }
+        add(Map3DKeikyuNew1000.key, Map3DKeikyuNew1000.doors(cab: true), car: Map3DKeikyuNew1000.doors(cab: false))
+        return table
+    }()
+
+    /// A single extra buffer per near model. Body, leaves and night
+    /// panes are disjoint ranges; a closed side uses its original pose.
+    ///
+    /// The buffer is laid so whatever stands still is one range whichever
+    /// side opens: the left leaves, the right backing, the body, the left
+    /// backing, the right leaves; then the left leaves' panes, the body's
+    /// panes, the right leaves' panes. A side that stays shut draws with
+    /// the body in that one call, and only the opening side's leaves draw
+    /// on their own, a run of leaves sliding the same way at a time
+    /// (``groups``), not two calls a leaf on both sides.
+    public struct Rig: Sendable {
+        public private(set) var mesh: Map3DModelPack.Model
+        let body: Range<Int>
+        let windows: Range<Int>
+        /// Every leaf, in the doors' order.
+        let leaves: [Leaf]
+        let backings: [Sides: Range<Int>]
+        let slidesInside: Bool
+        /// Each side's leaves, and their panes, as one range.
+        let sideLeaves: [Sides: Range<Int>]
+        let sideWindows: [Sides: Range<Int>]
+        /// The runs of one side's leaves that slide the same way, each
+        /// moved by one pose.
+        let groups: [Leaf]
+
+        var withoutVertices: Self {
+            var copy = self
+            copy.mesh = mesh.withoutVertices
+            return copy
+        }
+
+        /// Translate in the scaled car axes. Pocket doors first clear
+        /// the skin, then slide behind it. Closing retraces the same path.
+        public func draw(_ car: Map3DInstance, emit: (Range<Int>, Map3DPackedInstance) -> Void) {
+            let base = car.packed
+            let open = car.doorSides
+            // What stands still, a shut side's leaves with it: one range.
+            var still = [body]
+            var stillPanes = [windows]
+            for side in [Sides.left, .right] {
+                if open.contains(side) {
+                    if let backing = backings[side] { still.append(backing) }
+                } else {
+                    if let range = sideLeaves[side] { still.append(range) }
+                    if let range = sideWindows[side] { stillPanes.append(range) }
+                }
+            }
+            for range in Self.joined(still) { emit(range, base) }
+            var pane = base
+            pane.stripeRGBA = car.doorLight
+            if car.doorLight != 0 {
+                for range in Self.joined(stillPanes) { emit(range, pane) }
+            }
+            let amount = car.doorOpening
+            // Leave 2 cm between the recessed panel and the 6 cm backing.
+            let lateral: Float = slidesInside
+                ? -0.04 * Map3DTrainTunnelLighting.smoothstep(0, 0.025, amount)
+                : 0.018
+            let slide = slidesInside ? amount * Map3DTrainTunnelLighting.smoothstep(0.025, 0.1, amount) : amount
+            for group in groups where open.contains(group.side) {
+                var pose = base
+                let dx = group.travel * slide
+                let dy = group.side == .left ? lateral : -lateral
+                pose.c3x += pose.c0x * dx + pose.c1x * dy
+                pose.c3y += pose.c0y * dx + pose.c1y * dy
+                pose.c3z += pose.c0z * dx + pose.c1z * dy
+                emit(group.vertices, pose)
+                if car.doorLight != 0 && !group.windows.isEmpty {
+                    pose.stripeRGBA = car.doorLight
+                    emit(group.windows, pose)
+                }
+            }
+        }
+
+        /// `ranges` without the empty ones, those that meet joined.
+        static func joined(_ ranges: [Range<Int>]) -> [Range<Int>] {
+            var out: [Range<Int>] = []
+            for range in ranges.filter({ !$0.isEmpty }).sorted(by: { $0.lowerBound < $1.lowerBound }) {
+                if let last = out.last, last.upperBound == range.lowerBound {
+                    out[out.count - 1] = last.lowerBound..<range.upperBound
+                } else {
+                    out.append(range)
+                }
+            }
+            return out
+        }
+    }
+
+    struct Leaf: Sendable {
+        let side: Sides
+        let travel: Float
+        let vertices: Range<Int>
+        let windows: Range<Int>
+    }
+
+    static func rig(_ model: Map3DModelPack.Model, doors: [Map3DCarDoor],
+                    panes: [Map3DVertex], paneSources: [Int]) -> Rig? {
+        let vertices = model.vertices
+        var removed = Set<Int>()
+        let paneIndex = Dictionary(uniqueKeysWithValues: zip(paneSources, stride(from: 0, to: panes.count, by: 3)))
+        var panels: [(side: Sides, travel: Float, vertices: [Map3DVertex], windows: [Map3DVertex])] = []
+        var backs: [Sides: [Map3DVertex]] = [:]
+        // The 800's middle car has a 1.162 m rear opening, but the
+        // single window and its panel slide together just like the front.
+        let singleLeaf = model.name.hasPrefix("set-\(Map3DKyushu800.key)-")
+        for door in doors where !door.crew {
+            let width = door.x.upperBound - door.x.lowerBound
+            let mid = (door.x.upperBound + door.x.lowerBound) / 2
+            let double = !singleLeaf && width >= 1.15
+            for sign: Float in [1, -1] where door.side == 0 || door.side == sign {
+                let side: Sides = sign > 0 ? .left : .right
+                let first = panels.count
+                let travel = double ? width * 0.42 : (mid >= 0 ? -1 : 1) * min(width * 0.85, 0.72)
+                panels.append((side, travel, [], []))
+                if double { panels.append((side, -travel, [], [])) }
+                let range = door.triangles(side: sign)
+                guard range.upperBound <= model.triangleCount else { return nil }
+                for triangle in range.isEmpty ? 0..<model.triangleCount : range {
+                    let i = 3 * triangle
+                    let corners = vertices[i..<i + 3]
+                    if range.isEmpty && !(vertices[i].y * sign > 0 && corners.allSatisfy({ door.contains($0.position) })) { continue }
+                    guard removed.insert(triangle).inserted else { return nil }
+                    let pane = paneIndex[triangle].map { panes[$0..<$0 + 3] }
+                    let centre = double ? mid : nil
+                    partition(corners, at: centre) { leaf, part in
+                        panels[first + leaf].vertices += part
+                    }
+                    if let pane {
+                        partition(pane, at: centre) { leaf, part in
+                            panels[first + leaf].windows += part
+                        }
+                    }
+                }
+                guard panels[first...].allSatisfy({ !$0.vertices.isEmpty }) else { return nil }
+                let cut = panels[first...].flatMap(\.vertices)
+                backs[side, default: []] += backing(cut, sign: sign)
+            }
+        }
+        guard !panels.isEmpty else { return nil }
+        var mesh: [Map3DVertex] = []
+        mesh.reserveCapacity(vertices.count + panes.count)
+        func append(_ part: [Map3DVertex]) -> Range<Int> {
+            let start = mesh.count
+            mesh += part
+            return start..<mesh.count
+        }
+        // Each side's leaves in runs that slide the same way (by travel),
+        // the doors' order within a run.
+        var runs: [Sides: [[Int]]] = [:]
+        for side in [Sides.left, .right] {
+            let mine = panels.indices.filter { panels[$0].side == side }
+            runs[side] = Set(mine.map { panels[$0].travel }).sorted().map { travel in mine.filter { panels[$0].travel == travel } }
+        }
+        var leafVertices = Array(repeating: 0..<0, count: panels.count)
+        var leafWindows = leafVertices
+        func lay(_ side: Sides, windows: Bool) -> Range<Int> {
+            let start = mesh.count
+            for index in (runs[side] ?? []).joined() {
+                if windows {
+                    leafWindows[index] = append(panels[index].windows)
+                } else {
+                    leafVertices[index] = append(panels[index].vertices)
+                }
+            }
+            return start..<mesh.count
+        }
+        // What stands still is one range whichever side opens (``Rig``):
+        // left leaves, right backing, body, left backing, right leaves.
+        var sideLeaves: [Sides: Range<Int>] = [:], sideWindows: [Sides: Range<Int>] = [:]
+        var backings: [Sides: Range<Int>] = [:]
+        sideLeaves[.left] = lay(.left, windows: false)
+        if let back = backs[.right] { backings[.right] = append(back) }
+        let bodyStart = mesh.count
+        for i in 0..<model.triangleCount where !removed.contains(i) { mesh += vertices[3 * i..<3 * i + 3] }
+        let body = bodyStart..<mesh.count
+        if let back = backs[.left] { backings[.left] = append(back) }
+        sideLeaves[.right] = lay(.right, windows: false)
+        // The panes the same way: left leaves', body's, right leaves'.
+        sideWindows[.left] = lay(.left, windows: true)
+        let glassStart = mesh.count
+        for (i, source) in paneSources.enumerated() where !removed.contains(source) {
+            mesh += panes[3 * i..<3 * i + 3]
+        }
+        let windows = glassStart..<mesh.count
+        sideWindows[.right] = lay(.right, windows: true)
+        let leaves = panels.indices.map { index in
+            Leaf(side: panels[index].side, travel: panels[index].travel, vertices: leafVertices[index], windows: leafWindows[index])
+        }
+        let groups = [Sides.left, .right].flatMap { side in
+            (runs[side] ?? []).map { run in
+                Leaf(side: side, travel: panels[run[0]].travel,
+                     vertices: leafVertices[run.first!].lowerBound..<leafVertices[run.last!].upperBound,
+                     windows: leafWindows[run.first!].lowerBound..<leafWindows[run.last!].upperBound)
+            }
+        }
+        let buffer = Map3DModelPack.Model(name: model.name, vertices: mesh, minimum: model.minimum, maximum: model.maximum)
+        // All supported high-speed families use the pocket-door animation.
+        let highSpeed = [Map3DN700S.key, Map3DN700ST.key, Map3DKyushuN700.key,
+                         Map3DSeries700.key, Map3DTHSR700T.key, Map3DKyushu800.key]
+        let slidesInside = highSpeed.contains {
+            model.name.hasPrefix("set-\($0)-")
+        }
+        return Rig(mesh: buffer, body: body, windows: windows, leaves: leaves, backings: backings, slidesInside: slidesInside,
+                   sideLeaves: sideLeaves, sideWindows: sideWindows, groups: groups)
+    }
+
+    /// Some wide doors can have triangles spanning
+    /// the centre seam. Split only those in the derived mesh, otherwise
+    /// the two leaves would have jagged edges through the window.
+    private static func partition(_ triangle: ArraySlice<Map3DVertex>, at mid: Float?,
+                                  emit: (Int, ArraySlice<Map3DVertex>) -> Void) {
+        guard let mid else { return emit(0, triangle) }
+        let i = triangle.startIndex
+        let a = triangle[i], b = triangle[i + 1], c = triangle[i + 2]
+        guard min(a.x, b.x, c.x) < mid, max(a.x, b.x, c.x) > mid else {
+            return emit(a.x + b.x + c.x < 3 * mid ? 1 : 0, triangle)
+        }
+        var front: [Map3DVertex] = [], rear: [Map3DVertex] = []
+        for (start, end) in [(a, b), (b, c), (c, a)] {
+            if start.x >= mid { front.append(start) }
+            if start.x <= mid { rear.append(start) }
+            guard min(start.x, end.x) < mid, max(start.x, end.x) > mid else { continue }
+            // Always interpolate from low to high so shared edges meet
+            // exactly. Each triangle has one flat normal and material.
+            let lo = start.x < end.x ? start : end, hi = start.x < end.x ? end : start
+            let t = (mid - lo.x) / (hi.x - lo.x)
+            var cut = lo
+            cut.x = mid
+            cut.y += (hi.y - lo.y) * t
+            cut.z += (hi.z - lo.z) * t
+            cut.u += (hi.u - lo.u) * t
+            cut.v += (hi.v - lo.v) * t
+            front.append(cut)
+            rear.append(cut)
+        }
+        for (index, polygon) in [front, rear].enumerated() {
+            emit(index, polygon[0..<3])
+            if polygon.count == 4 { emit(index, [polygon[0], polygon[2], polygon[3]]) }
+        }
+    }
+
+    /// Recess the plate behind the innermost vertex. Close the jambs
+    /// along the actual cut, including curved walls and sloping tops.
+    private static func backing(_ cut: [Map3DVertex], sign: Float) -> [Map3DVertex] {
+        let y = (cut.map { $0.y * sign }.min()! - 0.06) * sign
+        let x0 = cut.map(\.x).min()!, x1 = cut.map(\.x).max()!
+        let z0 = cut.map(\.z).min()!, z1 = cut.map(\.z).max()!
+        var result: [Map3DVertex] = []
+        func quad(_ a: Map3DPoint, _ b: Map3DPoint, _ c: Map3DPoint, _ d: Map3DPoint) {
+            guard let normal = (b - a).cross(c - a).normalized else { return }
+            for p in [a, b, c, a, c, d] { result.append(Map3DVertex(p, normal: normal, color: Map3DPalette.dark)) }
+        }
+        let start = sign > 0 ? x0 : x1, end = sign > 0 ? x1 : x0
+        quad(.init(start, y, z0), .init(start, y, z1), .init(end, y, z1), .init(end, y, z0))
+        struct Edge: Hashable { let a, b: Map3DPoint }
+        var rim: Set<Edge> = []
+        var ordered: [Edge] = []
+        func add(_ a: Map3DPoint, _ b: Map3DPoint) {
+            guard a != b, rim.remove(Edge(a: b, b: a)) == nil else { return }
+            let edge = Edge(a: a, b: b)
+            if rim.insert(edge).inserted { ordered.append(edge) }
+        }
+        for i in stride(from: 0, to: cut.count, by: 3) {
+            for j in 0..<3 { add(cut[i + j].position, cut[i + (j + 1) % 3].position) }
+        }
+
+        // At a T-junction the 700T window has several short edges facing
+        // one long edge of the panel. Match them in the side projection
+        // before extruding, or fixed dark walls cut through the moving door.
+        let unmatched = ordered.filter { rim.remove($0) != nil }
+        ordered.removeAll(keepingCapacity: true)
+        for edge in unmatched {
+            let a = edge.a, b = edge.b
+            let dx = b.x - a.x, dz = b.z - a.z
+            let length2 = dx * dx + dz * dz
+            guard length2 > 0 else { continue }
+            var splits: [(Float, Map3DPoint)] = []
+            for other in unmatched {
+                let p = other.a
+                let x = p.x - a.x, z = p.z - a.z
+                let along = dx * x + dz * z
+                guard along > 0, along < length2 else { continue }
+                let cross = dx * z - dz * x
+                if cross * cross <= 1e-12 * length2 { splits.append((along, p)) }
+            }
+            var start = a
+            for (_, p) in splits.sorted(by: { $0.0 < $1.0 }) {
+                add(start, p)
+                start = p
+            }
+            add(start, b)
+        }
+        for edge in ordered where rim.remove(edge) != nil {
+            let a = edge.a, b = edge.b
+            quad(a, b, .init(b.x, y, b.z), .init(a.x, y, a.z))
+        }
+        return result
+    }
+}

@@ -158,6 +158,16 @@ extension Map3DScene {
                                detail: detail, detailAhead: detailAhead, facades: facades, studies: map, vintageEdges: vintageEdges,
                                farBuildingsOnly: farBuildingsOnly)
         let wanted = Set(keys)
-        return scene.chunks.filter { wanted.contains(Map3DStreaming.Key(column: $0.column, row: $0.row)) }
+        // Decision 1325: each streamed chunk carries the platform guides
+        // whose middle stands in it (as the incremental rebuild assigns
+        // them), so the doors open at stations beyond the scene's region.
+        let guides = Dictionary(grouping: scene.platformGuides.values.joined()) { streaming.key(of: $0.middle) }
+        return scene.chunks.compactMap { chunk in
+            let key = Map3DStreaming.Key(column: chunk.column, row: chunk.row)
+            guard wanted.contains(key) else { return nil }
+            var chunk = chunk
+            chunk.platformGuides = guides[key] ?? []
+            return chunk
+        }
     }
 }

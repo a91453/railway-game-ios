@@ -165,8 +165,9 @@ final class Map3DUploadedModels: @unchecked Sendable {
         // Decision 1063: kept in the caches (the system may clear them), so
         // only the first launch of a version writes it.
         let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first ?? FileManager.default.temporaryDirectory
+        let doors = full.mapDoorVertices(in: caches)
         if let file = Map3DModelVertexFile.kept(full, in: caches.appendingPathComponent("Map3DModels", isDirectory: true)) {
-            buffers = Map3DModelBuffers(device: device, file: file)
+            buffers = Map3DModelBuffers(device: device, file: file, doors: doors)
         } else {
             var made: [MTLBuffer] = []
             made.reserveCapacity(full.models.count)
@@ -178,7 +179,7 @@ final class Map3DUploadedModels: @unchecked Sendable {
                 made.append(buffer)
                 full.letGoOfVertices(at: index)
             }
-            buffers = Map3DModelBuffers(device: device, all: made)
+            buffers = Map3DModelBuffers(device: device, all: made, doors: doors)
         }
         return Map3DUploadedModels(pack: full.withoutVertices(), buffers: buffers, glass: glass, glows: glows,
                                    glowBuffer: glowBuffer, closedCCWModels: closedCCWModels)
@@ -197,21 +198,25 @@ final class Map3DModelBuffers: @unchecked Sendable {
     private let file: Map3DModelVertexFile?
     private let lock = NSLock()
     private var buffers: [MTLBuffer?]
+    private let doors: Map3DModelPack.DoorFile?
+    private var doorBuffers: [Int: MTLBuffer] = [:]
     /// Decision 795 + Decision 1214 (PR 2A): the models' buffers in the
     /// Christmas livery, made once per model as they are first drawn (train
     /// and pedestrian liveries are applied dynamically on the GPU via `paintLUT`).
     private var liveried: [Int: MTLBuffer] = [:]
     private var bytesMade = 0
 
-    init(device: MTLDevice, file: Map3DModelVertexFile) {
+    init(device: MTLDevice, file: Map3DModelVertexFile, doors: Map3DModelPack.DoorFile?) {
         self.device = device
+        self.doors = doors
         self.file = file
         buffers = Array(repeating: nil, count: file.count)
     }
 
     /// Every model's buffer made already (no file to make them from).
-    init(device: MTLDevice, all: [MTLBuffer]) {
+    init(device: MTLDevice, all: [MTLBuffer], doors: Map3DModelPack.DoorFile?) {
         self.device = device
+        self.doors = doors
         file = nil
         buffers = all
         bytesMade = all.reduce(0) { $0 + $1.length }
@@ -241,10 +246,25 @@ final class Map3DModelBuffers: @unchecked Sendable {
         defer { lock.unlock() }
         if let buffer = buffers[index] { return buffer }
         guard let file else { return nil }
+        let buffer = upload(file, at: index)
+        buffers[index] = buffer
+        return buffer
+    }
+
+    func doorBuffer(_ index: Int) -> MTLBuffer? {
+        guard let doors, let slot = doors.slots[index] else { return nil }
+        lock.lock()
+        defer { lock.unlock() }
+        if let buffer = doorBuffers[index] { return buffer }
+        let buffer = upload(doors.file, at: slot)
+        doorBuffers[index] = buffer
+        return buffer
+    }
+
+    private func upload(_ file: Map3DModelVertexFile, at index: Int) -> MTLBuffer? {
         let buffer = file.withBytes(of: index) { bytes in
             bytes.baseAddress.flatMap { device.makeBuffer(bytes: $0, length: bytes.count, options: .storageModeShared) }
         }
-        buffers[index] = buffer
         bytesMade += buffer?.length ?? 0
         return buffer
     }
@@ -881,9 +901,7 @@ final class Map3DChunkStreamer {
         if coarseOnly, !alreadyFull.isEmpty {
             let filteredKeys = keys.filter { !alreadyFull.contains($0) }
             guard !filteredKeys.isEmpty else { return }
-            let filteredReady = Map3DReadyChunks(chunks: ready.chunks.filter {
-                !alreadyFull.contains(Map3DStreaming.Key(column: $0.column, row: $0.row))
-            })
+            let filteredReady = ready.only(Set(filteredKeys))
             view?.place(filteredReady, at: filteredKeys)
         } else {
             view?.place(ready, at: keys)

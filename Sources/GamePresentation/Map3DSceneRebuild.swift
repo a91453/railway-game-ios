@@ -199,6 +199,7 @@ extension Map3DScene {
             turningRides = old.turningRides
             freightYards = old.freightYards
             levelCrossings = old.levelCrossings
+            platformGuides = old.platformGuides
             screenDoors = builder.shared.screenDoors(of: world)
             chunks = old.chunks
             unclippedStreetLifeSpots = old.unclippedStreetLifeSpots
@@ -219,6 +220,7 @@ extension Map3DScene {
         // Decision 941 (later): the level crossings of the blocks built
         // again, the old ones elsewhere.
         var crossings = old.levelCrossings.filter { !keys.contains(grid.key(of: $0.point)) }
+        var guides = old.platformGuides.values.joined().filter { !keys.contains(grid.key(of: $0.middle)) }
         var winter = old.winterLights.placements.filter { !keys.contains(grid.key(of: $0.point)) }
         var herd = old.reindeerHerd.placements.filter { !keys.contains(grid.key(of: $0.point)) }
         var turning = old.turningRides.placements.filter { !keys.contains(grid.key(of: $0.foot)) }
@@ -249,6 +251,7 @@ extension Map3DScene {
             // Decision 837: and the freight yards.
             yards += part.freightYards.filter { wanted.contains(grid.key(of: $0.centre)) }
             crossings += part.levelCrossings.filter { wanted.contains(grid.key(of: $0.point)) }
+            guides += part.platformGuides.values.joined().filter { wanted.contains(grid.key(of: $0.middle)) }
             life.spots += part.unclippedStreetLifeSpots.filter { Self.isStations($0) && wanted.contains(grid.key(of: $0.path.points[0])) }
         }
         stationExteriors = exteriors
@@ -261,6 +264,7 @@ extension Map3DScene {
         turningRides = Map3DTurningRides(placements: turning)
         freightYards = yards
         levelCrossings = crossings
+        platformGuides = Dictionary(grouping: guides, by: \.station)
         screenDoors = builder.shared.screenDoors(of: world)
         chunks = (old.chunks.filter { !keys.contains(Map3DStreaming.Key(column: $0.column, row: $0.row)) } + built)
             .sorted { ($0.row, $0.column) < ($1.row, $1.column) }

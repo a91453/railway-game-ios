@@ -244,7 +244,8 @@ final class Map3DTrainFeed {
     /// their far models and boxes from `reach` (decision 417), and rigid-body
     /// micro-animations governed by `microAnim` (Phase 4b).
     func frame(in scene: Map3DScene, models: Map3DModelPack?, eye: Map3DPoint, target: Map3DPoint? = nil, ringed: TrainID?,
-               reach: Map3DModelReach, lit: Bool = true, microAnim: Map3DMicroAnim.Budget = .off) -> Map3DTrains.Frame {
+               reach: Map3DModelReach, lit: Bool = true, microAnim: Map3DMicroAnim.Budget = .off,
+               streamedPlatforms: Map3DTrainDoors.StreamedPlatforms = .init()) -> Map3DTrains.Frame {
         let now = Date().timeIntervalSinceReferenceDate
         let progress = motion.isMoving ? motion.progress(at: now) : 1
         // Decision 686: the train driven by hand where the player has
@@ -257,7 +258,8 @@ final class Map3DTrainFeed {
         }
         var frame = Map3DTrains.frame(motion, progress: progress, heights: heights, in: scene, models: models, eye: eye, palette: palette,
                                       ringed: ringed, reach: reach, buried: buried, headlamp: followedTrain, christmas: christmas,
-                                      paints: paints, second: now, lit: lit, microAnim: microAnim, steamTravel: lastSteamTravel)
+                                      paints: paints, second: now, lit: lit, microAnim: microAnim, steamTravel: lastSteamTravel,
+                                      streamedPlatforms: streamedPlatforms)
         if !frame.steamLocomotives.isEmpty {
             lastSteamTravel = steamTravelTracker.step(locomotives: frame.steamLocomotives, at: now)
         }

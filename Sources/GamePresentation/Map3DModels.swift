@@ -76,6 +76,7 @@ public struct Map3DModelPack: Sendable {
     /// Decision 449: each running car's lamps and windows' model, by model
     /// index (``Map3DTrainLights/add(to:pack:lights:)``).
     public private(set) var lights: [Int: Map3DTrainLights.Car] = [:]
+    public private(set) var doorRigs: [Int: Map3DTrainDoors.Rig] = [:]
     /// Decision 806: what each running car wears in the Christmas livery,
     /// by model index (``Map3DChristmasLivery``); kept when the vertices
     /// are let go of, for the app to dress them from.
@@ -111,6 +112,7 @@ public struct Map3DModelPack: Sendable {
     public func withoutVertices() -> Map3DModelPack {
         var pack = self
         pack.models = models.map(\.withoutVertices)
+        pack.doorRigs = doorRigs.mapValues(\.withoutVertices)
         return pack
     }
 
@@ -120,6 +122,27 @@ public struct Map3DModelPack: Sendable {
     /// once while the 3D map opens.
     public mutating func letGoOfVertices(at index: Int) {
         models[index] = models[index].withoutVertices
+        if let rig = doorRigs[index] { doorRigs[index] = rig.withoutVertices }
+    }
+
+    public struct DoorFile: Sendable {
+        public let file: Map3DModelVertexFile
+        public let slots: [Int: Int]
+    }
+
+    /// Decision 1325: give the secondary meshes their own mapped cache
+    /// so only cars seen opening doors ever need a Metal buffer.
+    public mutating func mapDoorVertices(in caches: URL) -> DoorFile? {
+        let keys = doorRigs.keys.sorted()
+        guard !keys.isEmpty else { return nil }
+        let meshes = Map3DModelPack(models: keys.map { doorRigs[$0]!.mesh })
+        let directory = caches.appendingPathComponent("Map3DDoors", isDirectory: true)
+        guard let file = Map3DModelVertexFile.kept(meshes, in: directory) else {
+            doorRigs = [:]
+            return nil
+        }
+        doorRigs = doorRigs.mapValues(\.withoutVertices)
+        return DoorFile(file: file, slots: Dictionary(uniqueKeysWithValues: zip(keys, keys.indices)))
     }
 
     /// ``standard``, made once the first time it is asked for (as the
@@ -440,6 +463,7 @@ public struct Map3DModelPack: Sendable {
             let lit = Map3DTrainLights.split(Map3DTrainOcclusion.baked(Map3DTrainMaterial.marked(models)), recipes: models)
             self.models = lit.models
             lights = lit.cars
+            doorRigs = lit.rigs
             // Decision 806: what each running car wears in the Christmas
             // livery, from its name and its side walls.
             let finished = self.models
@@ -1181,6 +1205,10 @@ public struct Map3DInstance: Sendable {
     /// portal boundaries) consumed by ``Map3DTrainLights`` to illuminate cars
     /// sequentially even in daytime. Not read by the shader.
     public var tunnelImmersion: Float = 0
+    /// Decision 1325: CPU draw selection only. No new shader fields.
+    public var doorOpening: Float = 0
+    public var doorSides: Map3DTrainDoors.Sides = []
+    var doorLight: UInt32 = 0
 
     /// The 20 floats the shader reads: the last 1, plus ``lit``.
     public var floats: [Float] {
