@@ -17,7 +17,7 @@ final class KansaiEveryLineTests: XCTestCase {
     /// grade under the Yodo River), then the Osaka Loop Line (decision
     /// 1300), Hankyu, the Sanyo + Tokaido Shinkansen bundle (decision
     /// 1301), and the Hanwa + Kansai Airport + Haruka bundle (decision 1303).
-    static let first = ["osakametro:M", "jrwest:A", "jrwest:O", "hankyu:HK", "sanyoshinkansen:SYK", "tokaidoshinkansen:TK", "jrwest:R", "jrwest:S", "jrwest:HRK"]
+    static let first = ["osakametro:M", "jrwest:A", "jrwest:O", "hankyu:HK", "sanyoshinkansen:SYK", "tokaidoshinkansen:TK", "jrwest:R", "jrwest:S", "jrwest:HRK", "hanshin:HS", "hanshin:HSN", "kintetsu:A"]
 
     func testEveryLineOnSaleIsBoughtOnTheRealGroundAndRunsADay() throws {
         try Self.buysEveryLineAndRuns(flat: false, minutes: 24 * 60)
@@ -34,7 +34,7 @@ final class KansaiEveryLineTests: XCTestCase {
         let started = Date()
         let session = try KansaiRailwaysTests.kansai(flat: flat, rules: .realistic)
         let bought = RealLineDualGroundTests.buyEverything(in: session, first: first, file: file, line: line)
-        XCTAssertEqual(Set(bought), Set(first), "the nine lines on sale", file: file, line: line)
+        XCTAssertEqual(Set(bought), Set(first), "the twelve lines on sale", file: file, line: line)
         XCTAssertEqual(session.world.ground.isMapped, !flat, "the ground as chosen", file: file, line: line)
         var played = session.world
         var stuck: [String] = []

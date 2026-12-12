@@ -55,7 +55,7 @@ extension Map3DScene {
     static let wiredSystems: Set<String> = ["tra_sched", "thsr_sched", "ntdlrt", "ntalrt",
                                             "kyushushinkansen", "jrkyushu", "sanyoshinkansen", "fksubway", "hkmtr", "vr",
                                             "kumamotocity", "nagasakitram", "kagoshimatram",
-                                            "tokaidoshinkansen", "jrwest", "hankyu"]
+                                            "tokaidoshinkansen", "jrwest", "hankyu", "hanshin", "kintetsu"]
     /// TRA's lines run by diesel railcars (`DIESEL_BRANCH_IDS`: pingxi,
     /// shenao, jiji, neiwan), by the start of their names; the Neiwan Line
     /// only past Zhuzhong, where the Liujia Line's wires end.

@@ -40,7 +40,7 @@ final class TracksideSpotterCameraTests: XCTestCase {
     /// Check the actual rendered ray. The camera's target can be tens of
     /// metres beyond the passing car because of its minimum distance.
     private func assertLooks(_ camera: Map3DCamera, from eye: Map3DPoint, at rail: Map3DPoint,
-                             file: StaticString = #fileID, line: UInt = #line) throws {
+                             file: StaticString = #filePath, line: UInt = #line) throws {
         XCTAssertEqual((camera.eye - eye).length, 0, accuracy: 0.0001, file: file, line: line)
         let direction = try XCTUnwrap((camera.target - camera.eye).normalized, file: file, line: line)
         let wanted = try XCTUnwrap((rail + .up * (Map3DTrains.carHeight / 2) - eye).normalized, file: file, line: line)

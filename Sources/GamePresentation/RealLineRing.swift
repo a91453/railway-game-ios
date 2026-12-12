@@ -220,6 +220,7 @@ extension RealLineLaying {
         var zones: [ClosedRange<Double>] = []
         var spans: [ClosedRange<Double>] = []
         var levels: [TrackRise.Level] = []
+        var storeyLevels: [TrackRise.Level] = []
         let carried = railways.structures?.stretches(along: path, frame: frame, system: line.system) ?? []
         func sameName(_ index: Int) -> StationID? {
             let real = railways.stations.first { $0.id == "\(line.system)|\(runs.stops[index])" }
@@ -236,6 +237,14 @@ extension RealLineLaying {
             spans.append(span)
             forced += [span.lowerBound, span.upperBound]
             let height = ground(path.point(at: at))
+            if line.id == "jrwest:O", let traces,
+               let storey = storey(of: line, at: runs.stops[index], railways: railways, frame: frame, traces: traces),
+               storey.level == .elevated {
+                let level = storey.levelTrack(span, along: path, ground: ground, fallback: height)
+                levels.append(level)
+                storeyLevels.append(level)
+                continue
+            }
             let raised = switch raising {
             case .none: false
             case .viaducts, .viaductsAndShared:
@@ -302,7 +311,14 @@ extension RealLineLaying {
         // crosses an existing track of the company's (e.g. Hankyu's run-on or
         // JR West near Osaka), clear over or under it on the retry pass.
         if clearingTrack {
-            let crossings = RealLineLaying.crossingLevels(of: world.network, along: path, rise: rise)
+            // At a declared interchange the levels already provide the
+            // required clearance. Only other crossings need extra margin.
+            let crossings = RealLineLaying.crossingLevels(of: world.network, along: path, rise: rise).filter { crossing in
+                !storeyLevels.contains {
+                    $0.range.contains(crossing.range.lowerBound)
+                        && $0.low >= crossing.low - Self.crossingMargin && $0.high <= crossing.high + Self.crossingMargin
+                }
+            }
             guard !crossings.isEmpty, let clear = solveClosed(levels: levels + crossings) else { return climbRefusal }
             (rise, seamRise) = clear
         }

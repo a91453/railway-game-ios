@@ -103,6 +103,9 @@ public struct RealLineBundle: Hashable, Sendable {
         "jrwest:R": "kansaiHanwaAirport",
         "jrwest:S": "kansaiHanwaAirport",
         "jrwest:HRK": "kansaiHanwaAirport",
+        "hanshin:HS": "hanshinKintetsu",
+        "hanshin:HSN": "hanshinKintetsu",
+        "kintetsu:A": "hanshinKintetsu",
     ]
 
     /// What ``groups(of:)`` takes as the system of the line `id` of

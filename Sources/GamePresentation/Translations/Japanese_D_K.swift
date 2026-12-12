@@ -520,6 +520,9 @@ Handle	ハンドル
 Hankyu 2300 series	阪急 2300系
 Hankyu Series 2300	阪急2300系
 Hanshin 1000 series	阪神 1000系
+Hanshin Electric Railway	阪神電気鉄道
+Hanshin Main Line	阪神本線
+Hanshin Namba Line	阪神なんば線
 Hanshin Series 1000	阪神1000系
 Harbour	港
 Heading to {0}	{0}へ向かう
@@ -799,6 +802,8 @@ KiHa 220	キハ220
 Kind	種類
 Kindergarten	幼稚園
 Kintetsu 80000 series Hinotori	近鉄 80000系「ひのとり」
+Kintetsu Namba and Nara Line	近鉄難波線・奈良線
+Kintetsu Railway	近畿日本鉄道
 Kintetsu Series 80000 Hinotori	近鉄80000系ひのとり
 Kitakyushu Monorail	北九州モノレール
 Kobe Airport	神戸空港

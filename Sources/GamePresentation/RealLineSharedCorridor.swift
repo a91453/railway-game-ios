@@ -90,6 +90,16 @@ enum RealTrackLevel: Int, Hashable, Sendable, Comparable {
         "jrwest:R|日根野": (.ground, 0),
         "jrwest:S|日根野": (.ground, 0),
         "jrwest:HRK|日根野": (.ground, 0),
+        // Decision 1333: the Loop Line passes below Hanshin at
+        // Nishikujo and above Kintetsu at Tsuruhashi.
+        "jrwest:O|西九條": (.elevated, 0),
+        "hanshin:HSN|西九條": (.elevated, 1),
+        "kintetsu:A|鶴橋": (.elevated, 0),
+        "jrwest:O|鶴橋": (.elevated, 1),
+        "hanshin:HS|大阪梅田": (.underground, 0),
+        "osakametro:M|難波": (.underground, 0),
+        "hanshin:HSN|大阪難波": (.underground, 0),
+        "kintetsu:A|大阪難波": (.underground, 0),
     ]
 
     /// ``declared`` for the station `station` of line `line`.

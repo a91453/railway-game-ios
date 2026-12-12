@@ -287,12 +287,19 @@ final class SharedStationLayoutTests: XCTestCase {
             ("天王寺", ["osakametro:M", "jrwest:O", "jrwest:R", "jrwest:HRK"]),
             ("日根野", ["jrwest:R", "jrwest:S", "jrwest:HRK"]),
             ("關西機場", ["jrwest:S", "jrwest:HRK"]),
+            ("元町", ["jrwest:A", "hanshin:HS"]),
+            ("福島", ["jrwest:O", "hanshin:HS"]),
+            ("西九條", ["jrwest:O", "hanshin:HSN"]),
+            ("鶴橋", ["jrwest:O", "kintetsu:A"]),
+            ("大物", ["hanshin:HS", "hanshin:HSN"]),
+            ("大阪難波", ["hanshin:HSN", "kintetsu:A"]),
         ]
         // Decision 1301 / 1303: the Sanyo + Tokaido Shinkansen bundle and
         // Hanwa + Kansai Airport + Haruka bundle are sold in bundle order,
         // so both forward and reverse orders keep each bundle in sale order.
-        let forward = ["hankyu:HK", "jrwest:A", "jrwest:O", "jrwest:R", "jrwest:S", "jrwest:HRK", "osakametro:M", "sanyoshinkansen:SYK", "tokaidoshinkansen:TK"]
-        let reverse = ["sanyoshinkansen:SYK", "tokaidoshinkansen:TK", "jrwest:R", "jrwest:S", "jrwest:HRK", "osakametro:M", "jrwest:O", "jrwest:A", "hankyu:HK"]
+        let privateLines = ["hanshin:HS", "hanshin:HSN", "kintetsu:A"]
+        let forward = ["hankyu:HK", "jrwest:A", "jrwest:O", "jrwest:R", "jrwest:S", "jrwest:HRK", "osakametro:M", "sanyoshinkansen:SYK", "tokaidoshinkansen:TK"] + privateLines
+        let reverse = privateLines + ["sanyoshinkansen:SYK", "tokaidoshinkansen:TK", "jrwest:R", "jrwest:S", "jrwest:HRK", "osakametro:M", "jrwest:O", "jrwest:A", "hankyu:HK"]
         XCTAssertEqual(Set(forward), Set(KansaiRailwaysTests.onSale))
         XCTAssertEqual(Set(reverse), Set(KansaiRailwaysTests.onSale))
         let shinOsakaStorey = ["jrwest:A": 0, "jrwest:HRK": 0, "osakametro:M": 1, "sanyoshinkansen:SYK": 2, "tokaidoshinkansen:TK": 2]
@@ -309,7 +316,9 @@ final class SharedStationLayoutTests: XCTestCase {
                 let allowedKyoto = found.hasPrefix("京都: ") && pair.count == 2 && kyotoStorey[pair[0]] != kyotoStorey[pair[1]]
                 let allowedTennoji = found.hasPrefix("天王寺: ") && pair.count == 2 && tennojiStorey[pair[0]] != tennojiStorey[pair[1]]
                 XCTAssertTrue(
-                    allowedShinOsaka || allowedKyoto || allowedTennoji,
+                    allowedShinOsaka || allowedKyoto || allowedTennoji
+                        || (found.hasPrefix("西九條: ") && Set(pair) == ["jrwest:O", "hanshin:HSN"])
+                        || (found.hasPrefix("鶴橋: ") && Set(pair) == ["jrwest:O", "kintetsu:A"]),
                     "\(order): unexpected stacked platforms \(found)"
                 )
             }
@@ -317,7 +326,7 @@ final class SharedStationLayoutTests: XCTestCase {
             let hasTennojiMultiLevel =
                 (order.contains("jrwest:R") && ["osakametro:M", "jrwest:O", "jrwest:HRK"].contains(where: order.contains))
                 || (order.firstIndex(of: "osakametro:M").flatMap { m in order.firstIndex(of: "jrwest:O").map { m < $0 } } == true)
-            var multiLevel: [String] = []
+            var multiLevel = ["元町", "福島", "西九條", "鶴橋"]
             if storeys.count > 1 { multiLevel.append("新大阪") }
             if order.contains("jrwest:A") && order.contains("tokaidoshinkansen:TK") { multiLevel.append("京都") }
             if order.contains("jrwest:HRK") && (order.contains("jrwest:A") || order.contains("jrwest:O")) { multiLevel.append("大阪") }
@@ -329,6 +338,14 @@ final class SharedStationLayoutTests: XCTestCase {
                 let stations = world.stations.filter { $0.name == name }
                 XCTAssertEqual(stations.count, 1, "\(order): one \(name)")
                 let station = try XCTUnwrap(stations.first?.id)
+                if name == "元町" {
+                    // The pack places JR Kobe on a viaduct and the Hanshin terminus in a tunnel.
+                    let jr = laid.filter { $0.station == station && $0.line == "jrwest:A" }
+                    let hanshin = laid.filter { $0.station == station && $0.line == "hanshin:HS" }
+                    let upper = try XCTUnwrap(jr.flatMap(\.points).map(\.z).min())
+                    let lower = try XCTUnwrap(hanshin.flatMap(\.points).map(\.z).max())
+                    XCTAssertGreaterThanOrEqual(upper - lower, TrackStructure.clearance, "\(order): Motomachi")
+                }
                 for id in ids where order.contains(id) {
                     let line = try XCTUnwrap(world.line(id: try XCTUnwrap(world.acquisition(of: id)?.line)))
                     XCTAssertTrue(line.stops.contains(station), "\(order): \(id) stops at \(name)")

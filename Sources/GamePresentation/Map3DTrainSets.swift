@@ -565,7 +565,13 @@ public struct Map3DTrainSet: Sendable {
     /// its set there.
     static func set(forKey key: String, count: Int, locked: Set<String> = []) -> Map3DTrainSet? {
         let set: Map3DTrainSet?
-        if key == "dieselExpress", count <= 2 {
+        if key == Map3DHanshin1000.key, count == 6, var main = byKey[key] {
+            // Main Line locals omit the coupled two-car unit. The first
+            // two slots of the eight-car cycle are its inner pair of cabs.
+            main.fixedCars = count
+            main.cycle.removeFirst(2)
+            set = main
+        } else if key == "dieselExpress", count <= 2 {
             set = byKey["dieselRailcar"]
         } else if key == "", count == 2 {
             set = byKey["greenCommuter"]

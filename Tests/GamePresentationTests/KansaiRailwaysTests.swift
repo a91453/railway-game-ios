@@ -77,6 +77,9 @@ final class KansaiRailwaysTests: XCTestCase {
         ("jrwest", "S", 3, "日根野", "關西機場", 10.8...11.8),
         ("jrwest", "HRK", 6, "京都", "關西機場", 99.0...100.5),
         ("hankyu", "HK", 28, "大阪梅田", "京都河原町", 47.0...48.2),
+        ("hanshin", "HS", 33, "大阪梅田", "元町", 31.8...32.2),
+        ("hanshin", "HSN", 11, "尼崎", "大阪難波", 10.0...10.3),
+        ("kintetsu", "A", 24, "大阪難波", "近鐵奈良", 32.5...33.0),
     ]
 
     /// The lines on sale: the ones the pack's `metro_runs.json` holds, so
@@ -132,13 +135,13 @@ final class KansaiRailwaysTests: XCTestCase {
 
     // MARK: - The railways
 
-    /// The six lines with their stations in order, read without an issue,
+    /// The lines with their stations in order, read without an issue,
     /// each as long as the real line; the ones on sale have their runs.
     func testTheLinesAndTheirStations() throws {
         XCTAssertEqual(Self.open.issues, [])
         let railways = try Self.railways()
         let keys = Set(railways.lines.filter { OverseasMap.kansai.systems.contains($0.system.id) }.map(\.lineKey))
-        XCTAssertEqual(keys, ["osakametro|M", "sanyoshinkansen|SYK", "tokaidoshinkansen|TK", "jrwest|A", "jrwest|O", "jrwest|R", "jrwest|S", "jrwest|HRK", "hankyu|HK"])
+        XCTAssertEqual(keys, ["osakametro|M", "sanyoshinkansen|SYK", "tokaidoshinkansen|TK", "jrwest|A", "jrwest|O", "jrwest|R", "jrwest|S", "jrwest|HRK", "hankyu|HK", "hanshin|HS", "hanshin|HSN", "kintetsu|A"])
         let pack = try XCTUnwrap(HongKongRailwaysTests.pack(.kansai))
         for line in Self.lines {
             let stops = try XCTUnwrap(railways.stops["\(line.system)|\(line.id)"], line.id)
@@ -172,7 +175,7 @@ final class KansaiRailwaysTests: XCTestCase {
     func testStationsHaveTheirNames() throws {
         let railways = try Self.railways()
         let stations = railways.stations.filter { OverseasMap.kansai.systems.contains($0.system.id) }
-        XCTAssertEqual(stations.count, 2 + 3 + 87 + 20 + 28)
+        XCTAssertEqual(stations.count, 2 + 3 + 87 + 20 + 28 + 42 + 24)
         for station in stations {
             XCTAssertNotNil(station.english, station.chinese)
             XCTAssertNotNil(station.japanese, station.chinese)
@@ -199,7 +202,7 @@ final class KansaiRailwaysTests: XCTestCase {
         let pack = try XCTUnwrap(HongKongRailwaysTests.pack(.kansai))
         let drawn = try JSONSerialization.jsonObject(with: pack.file("track_lines", "geojson")) as? [String: Any]
         let features = try XCTUnwrap(drawn?["features"] as? [[String: Any]])
-        XCTAssertEqual(features.count, 9)
+        XCTAssertEqual(features.count, 12)
         var colours: [String: String] = [:]
         for feature in features {
             let properties = try XCTUnwrap(feature["properties"] as? [String: Any])

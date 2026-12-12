@@ -64,7 +64,7 @@ public enum OverseasMap: String, CaseIterable, Sendable, Hashable {
         case .hongKong, .rovaniemi: [system]
         case .fukuoka: [system, "kyushushinkansen", "jrkyushu", "sanyoshinkansen", "kumamotocity", "nagasakitram", "kagoshimatram",
                         "kitakyushumonorail"]
-        case .kansai: [system, "sanyoshinkansen", "tokaidoshinkansen", "jrwest", "hankyu"]
+        case .kansai: [system, "sanyoshinkansen", "tokaidoshinkansen", "jrwest", "hankyu", "hanshin", "kintetsu"]
         }
     }
 
@@ -939,6 +939,13 @@ extension RealRailways.System {
         RealRailways.System(id: "hankyu", english: "Hankyu Railway", chinese: "阪急電鐵", lineColors: [
             "hankyu|HK": RealRailways.RGB(0x21AB36),
         ]),
+        RealRailways.System(id: "hanshin", english: "Hanshin Electric Railway", chinese: "阪神電鐵", lineColors: [
+            "hanshin|HS": RealRailways.RGB(0x0073BC),
+            "hanshin|HSN": RealRailways.RGB(0x00A7A0),
+        ]),
+        RealRailways.System(id: "kintetsu", english: "Kintetsu Railway", chinese: "近畿日本鐵道", lineColors: [
+            "kintetsu|A": RealRailways.RGB(0xD71920),
+        ]),
     ]
 
     /// Every system of the cities outside Taiwan.
@@ -1107,6 +1114,9 @@ extension RealBranchLine {
         ("jrwest", "R", "Hanwa Line", "阪和線", nil, .metro, false),
         ("jrwest", "S", "Kansai Airport Line", "關西機場線", "jrwest:R", .metro, false),
         ("jrwest", "HRK", "Limited Express Haruka", "關空特急遙", nil, .metro, false),
+        ("hanshin", "HS", "Hanshin Main Line", "阪神本線", nil, .metro, false),
+        ("hanshin", "HSN", "Hanshin Namba Line", "阪神難波線", "hanshin:HS", .metro, false),
+        ("kintetsu", "A", "Kintetsu Namba and Nara Line", "近鐵難波・奈良線", "hanshin:HSN", .metro, false),
     ]
 
     /// Decision 753: the lines of the cities outside Taiwan drawn along
