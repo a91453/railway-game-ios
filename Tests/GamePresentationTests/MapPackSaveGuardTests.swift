@@ -426,4 +426,288 @@ final class MapPackSaveGuardTests: XCTestCase {
         XCTAssertNil(launcher.session)
         XCTAssertEqual(try files(in: directory), before)
     }
+
+    // MARK: - Decision 1343 (FIX-169-SAVE-PACK-FINAL-GUARD)
+
+    /// Going back to an autosave while a game on a missing map is held
+    /// keeps every one of the five taken in turn, each as it was (the
+    /// oldest is not pushed out), and the latest, that game, apart as a
+    /// save of the player's own, so it opens once its map is here.
+    func testGoingBackFromAnUnplayableGameKeepsEveryOneOfTheFive() async throws {
+        let (directory, rovaniemi) = try await rovaniemiSave()
+        let library = SaveLibrary(directory: directory)
+        for minute in 1...5 {
+            try library.saveAutosaveSlot(try taiwanGame(after: minute), at: date(Double(minute)))
+        }
+        try library.save(rovaniemi, as: .autosave, at: date(60))
+        let latest = try Data(contentsOf: directory.appendingPathComponent(SaveLibrary.autosaveFile))
+
+        let launcher = GameLauncher(library: library, language: .traditionalChinese)
+        launcher.readsSavesAtOnce = true
+        launcher.continueGame()
+        XCTAssertNotNil(launcher.session)
+        await launcher.loadRealWorldData {
+            Self.data { $0 == .rovaniemi ? nil : HongKongRailwaysTests.pack($0) }
+        }.value
+        XCTAssertTrue(launcher.holdsUnplayableGame)
+        let fiveBefore = try slots(in: directory)
+        XCTAssertEqual(fiveBefore.count, SaveLibrary.autosaveSlots)
+
+        let target = try XCTUnwrap(library.autosaves().first { $0.id != SaveLibrary.autosaveFile && $0.savedAt == date(3) })
+        launcher.load(target, at: date(61))
+        await launcher.savesWritten()
+        XCTAssertFalse(launcher.holdsUnplayableGame, launcher.message?.text ?? "")
+        XCTAssertNotNil(launcher.session)
+        XCTAssertEqual(try slots(in: directory), fiveBefore, "each of the five is as it was, the oldest too")
+        XCTAssertTrue(
+            FileManager.default.fileExists(atPath: directory.appendingPathComponent(SaveLibrary.slotFile(1)).path),
+            "the oldest is not pushed out"
+        )
+        let kept = try files(in: directory).filter { path, _ in
+            let name = (path as NSString).lastPathComponent
+            return name.hasPrefix("save-") && !name.hasSuffix(SaveLibrary.newsSuffix)
+        }
+        XCTAssertEqual(Array(kept.values), [latest], "the held game is kept apart, as a save of the player's own")
+    }
+
+    /// Writing an autosave in turn spares the slot gone back to, the
+    /// oldest, until the game gone back to is the latest: the next oldest
+    /// makes room instead.
+    func testAnAutosaveInTurnSparesTheOneGoneBackTo() throws {
+        let directory = folder()
+        let library = SaveLibrary(directory: directory)
+        for minute in 1...5 {
+            try library.saveAutosaveSlot(try taiwanGame(after: minute), at: date(Double(minute)))
+        }
+        let oldest = try XCTUnwrap(try slots(in: directory)[directory.appendingPathComponent(SaveLibrary.slotFile(1)).path])
+        let write = try library.saveAutosaveSlot(try taiwanGame(after: 6), at: date(6), sparing: SaveLibrary.slotFile(1))
+        XCTAssertEqual(write.removed, [SaveLibrary.slotFile(2)])
+        let after = try slots(in: directory)
+        XCTAssertEqual(after.count, SaveLibrary.autosaveSlots)
+        XCTAssertEqual(after[directory.appendingPathComponent(SaveLibrary.slotFile(1)).path], oldest)
+
+        let plain = try library.saveAutosaveSlot(try taiwanGame(after: 7), at: date(7))
+        XCTAssertEqual(plain.removed, [SaveLibrary.slotFile(1)], "spared only while it is gone back to")
+    }
+
+    /// Going back from a game being played to the oldest of the five
+    /// taken in turn, with the five full: the game being played is taken
+    /// in turn, and the one gone back to is not deleted to make room
+    /// before it is written as the latest.
+    func testGoingBackToTheOldestAutosaveKeepsIt() async throws {
+        let directory = folder()
+        let library = SaveLibrary(directory: directory)
+        for minute in 1...5 {
+            try library.saveAutosaveSlot(try taiwanGame(after: minute), at: date(Double(minute)))
+        }
+        try library.save(try taiwanGame(after: 10), as: .autosave, at: date(60))
+        let oldestPath = directory.appendingPathComponent(SaveLibrary.slotFile(1)).path
+        let oldest = try XCTUnwrap(try slots(in: directory)[oldestPath])
+
+        let launcher = GameLauncher(library: library, language: .traditionalChinese)
+        await launcher.loadRealWorldData { Self.data(HongKongRailwaysTests.pack) }.value
+        launcher.readsSavesAtOnce = true
+        launcher.continueGame()
+        let playing = try XCTUnwrap(launcher.session, launcher.message?.text ?? "")
+        XCTAssertFalse(launcher.holdsUnplayableGame)
+        await launcher.savesWritten()
+
+        let target = try XCTUnwrap(library.autosaves().first { $0.id == SaveLibrary.slotFile(1) })
+        launcher.load(target, at: date(61))
+        await launcher.savesWritten()
+        XCTAssertFalse(launcher.session === playing, launcher.message?.text ?? "")
+        let after = try slots(in: directory)
+        XCTAssertEqual(after[oldestPath], oldest, "the one gone back to is still there, as it was")
+        XCTAssertNil(after[directory.appendingPathComponent(SaveLibrary.slotFile(2)).path], "the next oldest made room")
+        XCTAssertNotNil(after[directory.appendingPathComponent(SaveLibrary.slotFile(6)).path], "the game left is taken in turn")
+    }
+
+    /// Rovaniemi's pack without its file `name`: gone (or, `asFolder`, a
+    /// folder in its place, which cannot be read), the rest read where
+    /// the app's pack has them; `listed`: whether its `pack.json` lists
+    /// the file.
+    private func rovaniemiPack(without name: String, listed: Bool = true, asFolder: Bool = false) throws -> MapPack {
+        let real = try XCTUnwrap(HongKongRailwaysTests.pack(.rovaniemi))
+        let root = folder().appendingPathComponent("rovaniemi", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        var manifest = try XCTUnwrap(JSONSerialization.jsonObject(with: real.file("pack", "json")) as? [String: Any])
+        var listing = try XCTUnwrap(manifest["files"] as? [String: Any])
+        if !listed { listing[name] = nil }
+        manifest["files"] = listing
+        try JSONSerialization.data(withJSONObject: manifest).write(to: root.appendingPathComponent("pack.json"))
+        if asFolder {
+            try FileManager.default.createDirectory(at: root.appendingPathComponent(name), withIntermediateDirectories: true)
+        }
+        let files = real.listedFiles.filter { $0 != name && $0 != "pack.json" }.reduce(into: [String: URL]()) { $0[$1] = real.url(of: $1) }
+        return MapPack(root: root, files: files)
+    }
+
+    /// A ground file the map is played on (its people, water or heights)
+    /// that its `pack.json` lists, gone or not readable at all, makes the
+    /// pack unreadable, so its saves stay closed; one the `pack.json` does
+    /// not list (an earlier pack's) is passed over as before. Its place
+    /// names, listed and gone, are left out as before; listed and there
+    /// but not readable, they make it unreadable too.
+    func testAGroundFileTheManifestListsThatIsGoneMakesThePackUnreadable() async throws {
+        for name in ["population.json", "water.json", "heights.dat"] {
+            for asFolder in [false, true] {
+                let pack = try rovaniemiPack(without: name, asFolder: asFolder)
+                XCTAssertThrowsError(try OverseasGround(city: .rovaniemi, pack: pack), "\(name), folder: \(asFolder)")
+                let data = RealWorldData.load(overseas: [.rovaniemi], pack: { _ in pack }, manifest: Self.manifest, file: RealWorldDataLoadTests.file)
+                XCTAssertEqual(data.overseasUnreadable.map(\.city), [.rovaniemi], name)
+                XCTAssertEqual(data.overseas.map(\.city), [], name)
+            }
+            let unlisted = try rovaniemiPack(without: name, listed: false)
+            XCTAssertNoThrow(try OverseasGround(city: .rovaniemi, pack: unlisted), name)
+        }
+        let gone = try OverseasGround(city: .rovaniemi, pack: try rovaniemiPack(without: "place_names.json"))
+        XCTAssertNil(gone.placeNames)
+        XCTAssertNotNil(gone.water)
+        XCTAssertThrowsError(try OverseasGround(city: .rovaniemi, pack: try rovaniemiPack(without: "place_names.json", asFolder: true)))
+
+        let (directory, world) = try await rovaniemiSave()
+        let before = try files(in: directory)
+        let pack = try rovaniemiPack(without: "water.json")
+        let launcher = GameLauncher(library: SaveLibrary(directory: directory), language: .traditionalChinese)
+        await launcher.loadRealWorldData { Self.data { $0 == .rovaniemi ? pack : HongKongRailwaysTests.pack($0) } }.value
+        XCTAssertEqual(launcher.overseasUnreadable.map(\.city), [.rovaniemi])
+        XCTAssertEqual(launcher.unplayable(world), UnplayableMap(city: .rovaniemi, reason: .unreadable))
+        await launcher.continueGame()?.value
+        XCTAssertNil(launcher.session)
+        XCTAssertEqual(launcher.message?.text, OverseasMap.rovaniemi.unreadableText(in: .traditionalChinese))
+        XCTAssertEqual(try files(in: directory), before, "the saves are as they were")
+    }
+
+    // MARK: - Decision 1343, the last two edges
+
+    /// Going back to one of the five from the start screen (no game
+    /// being played: the app opened afresh, or a game on a missing map
+    /// left), when the latest autosave on the device is a game on a
+    /// missing map: every one of the five is kept as it was, byte for
+    /// byte, and the latest apart, as a save of the player's own, never
+    /// taken in turn.
+    func testGoingBackFromTheStartScreenKeepsTheFiveWhenTheLatestIsUnplayable() async throws {
+        for leftAGame in [false, true] {
+            let (directory, rovaniemi) = try await rovaniemiSave()
+            let library = SaveLibrary(directory: directory)
+            for minute in 1...5 {
+                try library.saveAutosaveSlot(try taiwanGame(after: minute), at: date(Double(minute)))
+            }
+            try library.save(rovaniemi, as: .autosave, at: date(60))
+            let latest = try Data(contentsOf: directory.appendingPathComponent(SaveLibrary.autosaveFile))
+
+            let launcher = GameLauncher(library: library, language: .traditionalChinese)
+            launcher.readsSavesAtOnce = true
+            if leftAGame {
+                // The latest opened before the data said its map is
+                // missing, then left: nothing of it is written.
+                launcher.continueGame()
+                XCTAssertNotNil(launcher.session)
+            }
+            await launcher.loadRealWorldData {
+                Self.data { $0 == .rovaniemi ? nil : HongKongRailwaysTests.pack($0) }
+            }.value
+            if leftAGame {
+                XCTAssertTrue(launcher.holdsUnplayableGame)
+                launcher.returnToStartInBackground()
+                await launcher.savesWritten()
+            }
+            XCTAssertNil(launcher.session, "on the start screen")
+            XCTAssertEqual(launcher.unplayable(rovaniemi)?.reason, .notDownloaded)
+            XCTAssertEqual(try Data(contentsOf: directory.appendingPathComponent(SaveLibrary.autosaveFile)), latest)
+            let fiveBefore = try slots(in: directory)
+            XCTAssertEqual(fiveBefore.count, SaveLibrary.autosaveSlots)
+
+            let target = try XCTUnwrap(library.autosaves().first { $0.id != SaveLibrary.autosaveFile && $0.savedAt == date(3) })
+            launcher.load(target, at: date(61))
+            await launcher.savesWritten()
+            XCTAssertNotNil(launcher.session, launcher.message?.text ?? "")
+            XCTAssertFalse(launcher.holdsUnplayableGame)
+            XCTAssertEqual(try slots(in: directory), fiveBefore, "each of the five is as it was, the oldest too, left a game: \(leftAGame)")
+            let kept = try files(in: directory).filter { path, _ in
+                let name = (path as NSString).lastPathComponent
+                return name.hasPrefix("save-") && !name.hasSuffix(SaveLibrary.newsSuffix)
+            }
+            XCTAssertEqual(Array(kept.values), [latest], "the latest is kept apart, as a save of the player's own")
+        }
+    }
+
+    /// What a `pack.json` lists is decoded once, from the copy read for
+    /// its extent: one whose list cannot be decoded is a damaged pack,
+    /// never one that lists nothing, so its people, water and heights are
+    /// never passed over as an earlier pack's. One that lists no files at
+    /// all (an earlier pack's) still lists none.
+    func testAManifestWhoseListCannotBeDecodedMakesThePackUnreadable() throws {
+        XCTAssertThrowsError(try MapPack.listedFiles(ofManifest: Data("{\"files\":{".utf8)))
+        XCTAssertThrowsError(try MapPack.listedFiles(ofManifest: Data(#"{"files":null}"#.utf8)))
+        XCTAssertThrowsError(try MapPack.listedFiles(ofManifest: Data(#"{"files":"population.json"}"#.utf8)))
+        XCTAssertThrowsError(try MapPack.listedFiles(ofManifest: Data(#"{"files":["population.json"]}"#.utf8)))
+        XCTAssertEqual(try MapPack.listedFiles(ofManifest: Data(#"{"id":"rovaniemi"}"#.utf8)), [], "an earlier pack's lists none")
+        XCTAssertEqual(
+            try MapPack.listedFiles(ofManifest: Data(#"{"files":{"water.json":{},"heights.dat":{}}}"#.utf8)),
+            ["heights.dat", "water.json"]
+        )
+
+        let real = try XCTUnwrap(HongKongRailwaysTests.pack(.rovaniemi))
+        func pack(files listing: Any?) throws -> MapPack {
+            let root = folder().appendingPathComponent("rovaniemi", isDirectory: true)
+            try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+            var manifest = try XCTUnwrap(JSONSerialization.jsonObject(with: real.file("pack", "json")) as? [String: Any])
+            manifest["files"] = listing
+            try JSONSerialization.data(withJSONObject: manifest).write(to: root.appendingPathComponent("pack.json"))
+            let files = real.listedFiles.filter { $0 != "pack.json" }.reduce(into: [String: URL]()) { $0[$1] = real.url(of: $1) }
+            return MapPack(root: root, files: files)
+        }
+        for broken in [NSNull(), "population.json", ["population.json", "water.json", "heights.dat"]] as [Any] {
+            let damaged = try pack(files: broken)
+            XCTAssertEqual(damaged.listedFiles, [], "read again, the list would be none")
+            XCTAssertThrowsError(try OverseasGround(city: .rovaniemi, pack: damaged), "\(broken)")
+            let data = RealWorldData.load(overseas: [.rovaniemi], pack: { _ in damaged }, manifest: Self.manifest, file: RealWorldDataLoadTests.file)
+            XCTAssertEqual(data.overseasUnreadable.map(\.city), [.rovaniemi])
+            XCTAssertEqual(data.overseas.map(\.city), [])
+        }
+        let earlier = try OverseasGround(city: .rovaniemi, pack: try pack(files: nil))
+        XCTAssertNotNil(earlier.population, "an earlier pack listing nothing reads its files as before")
+        let whole = try OverseasGround(city: .rovaniemi, pack: real)
+        XCTAssertNotNil(whole.water)
+        XCTAssertNotNil(whole.heights)
+    }
+
+    /// Going back from the start screen to the highest-numbered healthy
+    /// slot while `autosave.json` comes from a newer version: the newer
+    /// latest is moved apart rather than left in place for the next
+    /// autosave to overwrite, and all five healthy slots stay intact.
+    func testGoingBackToHighestHealthySlotKeepsNewerVersionLatestApart() async throws {
+        let directory = folder()
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let library = SaveLibrary(directory: directory)
+        for minute in 1...5 {
+            try library.saveAutosaveSlot(try taiwanGame(after: minute), at: date(Double(minute)))
+        }
+        let encoded = String(decoding: try SaveLibrary.encode(try taiwanGame(after: 60), at: date(60)), as: UTF8.self)
+        let newer = SavedGame.currentVersion + 1
+        let newerData = Data(encoded.replacingOccurrences(
+            of: #""saveVersion":\#(SavedGame.currentVersion)"#,
+            with: #""saveVersion":\#(newer)"#
+        ).utf8)
+        try newerData.write(to: directory.appendingPathComponent(SaveLibrary.autosaveFile))
+
+        let fiveBefore = try slots(in: directory)
+        XCTAssertEqual(fiveBefore.count, SaveLibrary.autosaveSlots)
+        let highestHealthy = try XCTUnwrap(library.newestAutosave())
+        XCTAssertNotEqual(highestHealthy.id, SaveLibrary.autosaveFile)
+
+        let launcher = GameLauncher(library: library, language: .traditionalChinese)
+        launcher.readsSavesAtOnce = true
+        launcher.load(highestHealthy, at: date(61))
+        await launcher.savesWritten()
+
+        XCTAssertNotNil(launcher.session, launcher.message?.text ?? "")
+        XCTAssertEqual(try slots(in: directory), fiveBefore, "all five healthy slots stay intact")
+        let kept = try files(in: directory).filter { path, _ in
+            let name = (path as NSString).lastPathComponent
+            return name.hasPrefix("save-") && !name.hasSuffix(SaveLibrary.newsSuffix)
+        }
+        XCTAssertEqual(Array(kept.values), [newerData], "the newer-version latest is kept apart rather than overwritten")
+    }
 }
