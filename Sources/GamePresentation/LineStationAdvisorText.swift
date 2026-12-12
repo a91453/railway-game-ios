@@ -132,6 +132,11 @@ public struct LineProfileChart: Equatable, Sendable {
     public struct Point: Equatable, Sendable {
         public let x: Double
         public let y: Double
+
+        public init(x: Double, y: Double) {
+            self.x = x
+            self.y = y
+        }
     }
 
     /// A stretch on a bridge, a viaduct or in a tunnel.
