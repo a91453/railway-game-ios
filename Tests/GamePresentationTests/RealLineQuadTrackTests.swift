@@ -583,3 +583,74 @@ final class RealLineQuadTrackTests: XCTestCase {
         XCTAssertEqual(kept.map(\.lane), [nil, .express, .express])
     }
 }
+
+// MARK: - Decision 1334, section-by-section specifications
+
+extension RealLineQuadTrackTests {
+    func testChangesIncludeBothMergesAndReorderings() throws {
+        let stops = ["A", "B", "C", "D", "E", "F", "G", "H", "I"]
+        let outer = QuadTrackOrder.directional(.outer), inner = QuadTrackOrder.directional(.inner)
+        let byLine = QuadTrackOrder.byLine(left: .express)
+        let profile = RealLineTrackProfile(lines: [Self.line], segments: [
+            .init(from: "A", to: "B", tracks: 1),
+            .init(from: "B", to: "C", tracks: 2),
+            .init(from: "C", to: "D", order: outer),
+            .init(from: "D", to: "E", order: outer),
+            .init(from: "E", to: "F", order: inner),
+            .init(from: "F", to: "G", order: byLine),
+            .init(from: "G", to: "H", order: outer),
+            .init(from: "H", to: "I", tracks: 2),
+        ])
+        XCTAssertEqual(profile.issues(stops: stops), [])
+        XCTAssertEqual(profile.legs(stops: stops), [1, 2, 4, 4, 4, 4, 4, 2])
+        XCTAssertEqual(profile.cuts(stops: stops).map(\.name), ["B", "C", "H"])
+        XCTAssertEqual(profile.quadChanges(stops: stops), [
+            .init(stop: 2, kind: .split(outer)),
+            .init(stop: 4, kind: .reorder(from: outer, to: inner)),
+            .init(stop: 5, kind: .reorder(from: inner, to: byLine)),
+            .init(stop: 6, kind: .reorder(from: byLine, to: outer)),
+            .init(stop: 7, kind: .merge(outer)),
+        ])
+        let at = stops.indices.map { Double($0) * 800 * Self.metre }
+        let turns = profile.transitions(stops: stops, at: at, on: Self.path, clear: 40 * Self.metre, ramp: 100 * Self.metre)
+        XCTAssertEqual(turns.map { $0.cut.name }, ["B"])
+        let second = profile.secondTrack(stops: stops, at: at, on: Self.path, offset: -5 * Self.metre, clear: 40 * Self.metre, ramp: 100 * Self.metre)
+        XCTAssertEqual(second.map(\.from), [try XCTUnwrap(turns.first).turnout, at[7]])
+        XCTAssertEqual(second.map(\.to), [at[2], Self.path.length])
+        XCTAssertEqual(second.map(\.joinsAtStart), [true, false])
+        XCTAssertEqual(second.map(\.joinsAtEnd), [false, false])
+    }
+
+    func testInvalidSectionsCannotProduceChanges() {
+        func reject(_ segments: [TrackSegmentSpec], _ issue: RealLineTrackProfile.Issue, stops: [String] = RealLineQuadTrackTests.names) {
+            let profile = RealLineTrackProfile(lines: [Self.line], segments: segments)
+            XCTAssertTrue(profile.issues(stops: stops).contains(issue))
+            XCTAssertNil(profile.legs(stops: stops))
+            XCTAssertNil(profile.quadChanges(stops: stops))
+        }
+        let first = TrackSegmentSpec(from: "A", to: "B", order: .directional(.outer))
+        reject([first, .init(from: "B", to: "D", tracks: 3)], .tracks(3, from: "B", to: "D"))
+        reject([first, .init(from: "B", to: "D", tracks: 4)], .noQuadSpec(from: "B", to: "D"))
+        reject([first, .init(from: "B", to: "D", tracks: 1)], .quadMeetsSingle(at: "B"))
+        reject([first, .init(from: "C", to: "D", order: .directional(.inner))], .notContiguous(after: "B", next: "C"))
+        reject([first, .init(from: "A", to: "D", order: .directional(.inner))], .notContiguous(after: "B", next: "A"))
+        reject([first, .init(from: "B", to: "A", order: .directional(.inner))], .backwards(from: "B", to: "A"))
+        reject([first, .init(from: "B", to: "X", order: .directional(.inner))], .unknownStation("X"))
+        reject([first], .duplicateStation("B"), stops: ["A", "B", "B"])
+    }
+
+    func testCentredSectionsKeepPhysicalRolesAcrossChanges() {
+        let ed = QuadTrackLaying.Track(lane: .express, up: true), eu = QuadTrackLaying.Track(lane: .express, up: false)
+        let ld = QuadTrackLaying.Track(lane: .local, up: true), lu = QuadTrackLaying.Track(lane: .local, up: false)
+        XCTAssertEqual(QuadTrackOrder.directional(.outer).slots, [ed, ld, lu, eu])
+        XCTAssertEqual(QuadTrackOrder.directional(.inner).slots, [ld, ed, eu, lu])
+        XCTAssertEqual(QuadTrackOrder.byLine(left: .express).slots, [ed, eu, ld, lu])
+        XCTAssertEqual(QuadTrackOrder.byLine(left: .local).slots, [ld, lu, ed, eu])
+        XCTAssertEqual(QuadSection.singleIsland.centres, [-13, -8, 3, 8])
+        XCTAssertEqual(QuadSection.twinIslands.centres, [-16, -5, 0, 11])
+        XCTAssertEqual(QuadSection.tripleIslands.centres, [-19, -8, 3, 14])
+        XCTAssertEqual(QuadSection.singleIsland.offset(of: eu, in: .directional(.outer)), 8)
+        XCTAssertEqual(QuadSection.singleIsland.offset(of: eu, in: .directional(.inner)), 3)
+        XCTAssertEqual(QuadSection.singleIsland.offset(of: eu, in: .byLine(left: .express)), -8)
+    }
+}
