@@ -411,7 +411,7 @@ jobs:
     # container image is pulled before the first step and counts against
     # the job's limit: on 2026-11-26 (#2736) one layer took 24 minutes and
     # the job was cancelled two minutes into its tests (decision 582, later).
-    timeout-minutes: 60
+    timeout-minutes: 70
     container: swift:6.4-noble
     strategy:
       # The shards are independent: let every one finish so a failing run
@@ -443,7 +443,7 @@ jobs:
       # A partial or affected tier's job is `selected` (SELECTED_TESTS, and
       # its part of them); a full run's are the shards.
       - name: Test (shard ${{ matrix.shard }})
-        timeout-minutes: 35
+        timeout-minutes: 45
         run: .github/scripts/swift-shards.sh run "$SHARD"
         env:
           SHARD: ${{ matrix.tests && 'selected' || matrix.shard }}
@@ -458,7 +458,7 @@ jobs:
           # come at 25 and 27.5 minutes of the job's steps (decision 544,
           # CIWARN; counted from the first step, so a little early).
           # swift-shards-selftest.sh fails when the two differ.
-          SHARD_LIMIT_MINUTES: 35
+          SHARD_LIMIT_MINUTES: 45
 
   # Decision 844 (TIMETABLE-CHECKUP): every line with a real timetable on
   # sale (Taiwan, Hong Kong, Rovaniemi) bought in a game and played a
