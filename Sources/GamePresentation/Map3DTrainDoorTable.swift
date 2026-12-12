@@ -9,6 +9,16 @@
 /// Airport MRT express's baggage car is left out: its doors are for bags,
 /// not passengers. `wall` is a centimetre inside the door's nearest point
 /// to the car's middle, only read where a door has no triangles of its own.
+///
+/// Decision 1353 (2B): the rest of the studio's cars whose GLBs keep their
+/// doors as nodes, from the same tool and the very GLBs of the game's
+/// meshes. The Yufuin no Mori's cab cars' crew doors stay shut (`crew`); a
+/// locomotive has no passenger door and is not here. A light rail train's
+/// one mesh is cut at x 0 into its two cars (``Map3DTrainSet/studioLRT``),
+/// so its doors are each half's, `<mesh>/front` and `<mesh>/back`, by the
+/// half's own triangles: the cut keeps every triangle of x ≥ 0 (or ≤ 0) as
+/// it is and in its order, and none of these meshes has a triangle across
+/// x 0.
 enum Map3DTrainDoorTable {
     typealias Door = Map3DCarDoor
 
@@ -269,6 +279,138 @@ enum Map3DTrainDoorTable {
             Door(x: -0.65 ... 0.65, z: 1.15...2.98, side: 1, wall: 1.4, left: 1644..<1742),
             Door(x: 6.55...7.85, z: 1.15...2.98, side: 1, wall: 1.4, left: 1742..<1840),
         ],
+        "kagoshima-tram-1000": [
+            Door(x: -3.878 ... -3.003, z: 0.37...2.57, side: 1, wall: 1.13, left: 1104..<1158),
+            Door(x: 3.003...3.878, z: 0.37...2.57, side: 1, wall: 1.13, left: 1158..<1212),
+            Door(x: -3.878 ... -3.003, z: 0.37...2.57, side: -1, wall: 1.13, right: 1212..<1266),
+            Door(x: 3.003...3.878, z: 0.37...2.57, side: -1, wall: 1.13, right: 1266..<1320),
+        ],
+        "kagoshima-tram-7000": [
+            Door(x: -4.405 ... -3.265, z: 0.38...2.57, side: 1, wall: 1.14, left: 1230..<1366),
+            Door(x: -5.63 ... -4.81, z: 0.38...2.57, side: -1, wall: 1.14, right: 1366..<1438),
+            Door(x: 4.81...5.63, z: 0.38...2.57, side: 1, wall: 1.14, left: 1940..<2012),
+            Door(x: 3.265...4.405, z: 0.38...2.57, side: -1, wall: 1.14, right: 2012..<2148),
+        ],
+        "kagoshima-tram-7500": [
+            Door(x: -1.17 ... -0.39, z: 0.36...2.57, side: 1, wall: 1.13, left: 1146..<1264),
+            Door(x: -5.26 ... -4.22, z: 0.36...2.57, side: -1, wall: 1.13, right: 1264..<1466),
+            Door(x: 4.22...5.26, z: 0.36...2.57, side: 1, wall: 1.13, left: 2686..<2888),
+            Door(x: 0.39...1.17, z: 0.36...2.57, side: -1, wall: 1.13, right: 2888..<3006),
+        ],
+        "keihan-8000-cab": [
+            Door(x: -5.6 ... -4.6, z: 1.12...3.0, side: -1, wall: 1.29, right: 1240..<1278),
+            Door(x: 4.25...5.25, z: 1.12...3.0, side: -1, wall: 1.29, right: 1278..<1316),
+            Door(x: -5.6 ... -4.6, z: 1.12...3.0, side: 1, wall: 1.29, left: 1316..<1354),
+            Door(x: 4.25...5.25, z: 1.12...3.0, side: 1, wall: 1.29, left: 1354..<1392),
+        ],
+        "keihan-8000-cab-panto": [
+            Door(x: -5.6 ... -4.6, z: 1.12...3.0, side: -1, wall: 1.29, right: 1240..<1278),
+            Door(x: 4.25...5.25, z: 1.12...3.0, side: -1, wall: 1.29, right: 1278..<1316),
+            Door(x: -5.6 ... -4.6, z: 1.12...3.0, side: 1, wall: 1.29, left: 1316..<1354),
+            Door(x: 4.25...5.25, z: 1.12...3.0, side: 1, wall: 1.29, left: 1354..<1392),
+        ],
+        "keihan-8000-dd": [
+            Door(x: -7.9 ... -7.05, z: 1.12...3.0, side: -1, wall: 1.29, right: 1216..<1254),
+            Door(x: 7.05...7.9, z: 1.12...3.0, side: -1, wall: 1.29, right: 1254..<1292),
+            Door(x: -7.9 ... -7.05, z: 1.12...3.0, side: 1, wall: 1.29, left: 1292..<1330),
+            Door(x: 7.05...7.9, z: 1.12...3.0, side: 1, wall: 1.29, left: 1330..<1368),
+        ],
+        "keihan-8000-mid": [
+            Door(x: -5.5 ... -4.5, z: 1.12...3.0, side: -1, wall: 1.29, right: 708..<746),
+            Door(x: 4.5...5.5, z: 1.12...3.0, side: -1, wall: 1.29, right: 746..<784),
+            Door(x: -5.5 ... -4.5, z: 1.12...3.0, side: 1, wall: 1.29, left: 784..<822),
+            Door(x: 4.5...5.5, z: 1.12...3.0, side: 1, wall: 1.29, left: 822..<860),
+        ],
+        "keihan-8000-mid-panto": [
+            Door(x: -5.5 ... -4.5, z: 1.12...3.0, side: -1, wall: 1.29, right: 708..<746),
+            Door(x: 4.5...5.5, z: 1.12...3.0, side: -1, wall: 1.29, right: 746..<784),
+            Door(x: -5.5 ... -4.5, z: 1.12...3.0, side: 1, wall: 1.29, left: 784..<822),
+            Door(x: 4.5...5.5, z: 1.12...3.0, side: 1, wall: 1.29, left: 822..<860),
+        ],
+        "keihan-8000-prem": [
+            Door(x: 5.45...6.45, z: 1.12...3.0, side: -1, wall: 1.29, right: 968..<998),
+            Door(x: 5.45...6.45, z: 1.12...3.0, side: 1, wall: 1.29, left: 998..<1028),
+        ],
+        "kintetsu-80000-cab": [
+            Door(x: -8.75 ... -7.75, z: 1.13...3.1, side: -1, wall: 1.24, right: 2692..<2762),
+            Door(x: -8.75 ... -7.75, z: 1.13...3.1, side: 1, wall: 1.24, left: 2762..<2832),
+        ],
+        "kintetsu-80000-mid": [
+            Door(x: -8.2 ... -7.2, z: 1.13...3.1, side: -1, wall: 1.24, right: 2384..<2454),
+            Door(x: -8.2 ... -7.2, z: 1.13...3.1, side: 1, wall: 1.24, left: 2454..<2524),
+        ],
+        "kintetsu-80000-mid-panto": [
+            Door(x: -8.2 ... -7.2, z: 1.13...3.1, side: -1, wall: 1.24, right: 2384..<2454),
+            Door(x: -8.2 ... -7.2, z: 1.13...3.1, side: 1, wall: 1.24, left: 2454..<2524),
+        ],
+        "kintetsu-80000-mid-panto-front": [
+            Door(x: -8.2 ... -7.2, z: 1.13...3.1, side: -1, wall: 1.24, right: 2384..<2454),
+            Door(x: -8.2 ... -7.2, z: 1.13...3.1, side: 1, wall: 1.24, left: 2454..<2524),
+        ],
+        "klrt-alstom-citadis305/back": [
+            Door(x: -13.69 ... -12.37, z: 0.35...2.74, side: 1, wall: 1.24, left: 0..<56),
+            Door(x: -13.69 ... -12.37, z: 0.35...2.74, side: -1, wall: 1.24, right: 1174..<1230),
+            Door(x: -5.985 ... -4.665, z: 0.35...2.74, side: 1, wall: 1.24, left: 1230..<1278),
+            Door(x: -5.985 ... -4.665, z: 0.35...2.74, side: -1, wall: 1.24, right: 1582..<1630),
+        ],
+        "klrt-alstom-citadis305/front": [
+            Door(x: 4.665...5.985, z: 0.35...2.74, side: 1, wall: 1.24, left: 158..<206),
+            Door(x: 4.665...5.985, z: 0.35...2.74, side: -1, wall: 1.24, right: 510..<558),
+            Door(x: 12.37...13.69, z: 0.35...2.74, side: 1, wall: 1.24, left: 558..<614),
+            Door(x: 12.37...13.69, z: 0.35...2.74, side: -1, wall: 1.24, right: 1732..<1788),
+        ],
+        "klrt-caf-urbos3/back": [
+            Door(x: -14.06 ... -12.74, z: 0.35...2.72, side: 1, wall: 1.24, left: 0..<68),
+            Door(x: -14.06 ... -12.74, z: 0.35...2.72, side: -1, wall: 1.24, right: 1490..<1558),
+            Door(x: -6.31 ... -4.99, z: 0.35...2.72, side: 1, wall: 1.24, left: 1558..<1608),
+            Door(x: -6.31 ... -4.99, z: 0.35...2.72, side: -1, wall: 1.24, right: 1940..<1990),
+        ],
+        "klrt-caf-urbos3/front": [
+            Door(x: 4.99...6.31, z: 0.35...2.72, side: 1, wall: 1.24, left: 152..<202),
+            Door(x: 4.99...6.31, z: 0.35...2.72, side: -1, wall: 1.24, right: 534..<584),
+            Door(x: 12.74...14.06, z: 0.35...2.72, side: 1, wall: 1.24, left: 584..<652),
+            Door(x: 12.74...14.06, z: 0.35...2.72, side: -1, wall: 1.24, right: 2074..<2142),
+        ],
+        "kyushu-asoboy-kiha182-kuro": [
+            Door(x: 8.3...9.0, z: 1.17...2.94, side: 1, wall: 1.38, left: 2368..<2420),
+            Door(x: 8.3...9.0, z: 1.17...2.94, side: -1, wall: 1.38, right: 2420..<2472),
+        ],
+        "kyushu-asoboy-kiha182-mid": [
+            Door(x: 9.3...10.05, z: 1.17...2.94, side: 1, wall: 1.38, left: 2048..<2102),
+            Door(x: 9.3...10.05, z: 1.17...2.94, side: -1, wall: 1.38, right: 2102..<2156),
+        ],
+        "kyushu-asoboy-kiha183-cab": [
+            Door(x: -9.3 ... -8.55, z: 1.17...2.94, side: 1, wall: 1.38, left: 2804..<2842),
+            Door(x: 2.85...3.6, z: 1.17...2.94, side: 1, wall: 1.38, left: 2842..<2880),
+            Door(x: -9.3 ... -8.55, z: 1.17...2.94, side: -1, wall: 1.38, right: 2880..<2918),
+            Door(x: 2.85...3.6, z: 1.17...2.94, side: -1, wall: 1.38, right: 2918..<2956),
+        ],
+        "kyushu-tamatebako-kiha47-1": [
+            Door(x: 6.18...7.18, z: 1.12...2.96, side: 1, wall: 1.38, left: 2356..<2494),
+            Door(x: -7.18 ... -6.18, z: 1.12...2.96, side: 1, wall: 1.38, left: 2494..<2632),
+            Door(x: 6.18...7.18, z: 1.12...2.96, side: -1, wall: 1.38, right: 2632..<2770),
+            Door(x: -7.18 ... -6.18, z: 1.12...2.96, side: -1, wall: 1.38, right: 2770..<2908),
+        ],
+        "kyushu-tamatebako-kiha47-2": [
+            Door(x: 6.18...7.18, z: 1.12...2.96, side: 1, wall: 1.38, left: 2356..<2494),
+            Door(x: -7.18 ... -6.18, z: 1.12...2.96, side: 1, wall: 1.38, left: 2494..<2632),
+            Door(x: 6.18...7.18, z: 1.12...2.96, side: -1, wall: 1.38, right: 2632..<2770),
+            Door(x: -7.18 ... -6.18, z: 1.12...2.96, side: -1, wall: 1.38, right: 2770..<2908),
+        ],
+        "kyushu-yufuin-kiha72-buffet": [
+            Door(x: 9.19...9.99, z: 1.36...3.39, side: -1, wall: 1.35, right: 1264..<1304),
+            Door(x: 9.19...9.99, z: 1.36...3.39, side: 1, wall: 1.35, left: 1304..<1344),
+        ],
+        "kyushu-yufuin-kiha72-cab": [
+            Door(x: -10.605 ... -9.835, z: 1.36...3.39, side: -1, wall: 1.35, right: 2844..<2892),
+            Door(x: 8.48...9.08, z: 1.39...3.45, crew: true, side: -1, wall: 1.35, right: 2892..<2942),
+            Door(x: -10.605 ... -9.835, z: 1.36...3.39, side: 1, wall: 1.35, left: 2942..<2990),
+            Door(x: 8.48...9.08, z: 1.39...3.45, crew: true, side: 1, wall: 1.35, left: 2990..<3040),
+        ],
+        "kyushu-yufuin-kiha72-mid": [
+            Door(x: -10.01 ... -9.17, z: 1.36...3.39, side: -1, wall: 1.35, right: 1196..<1232),
+            Door(x: -10.01 ... -9.17, z: 1.36...3.39, side: 1, wall: 1.35, left: 1232..<1268),
+        ],
         "mtr-south-island-line-cab": [
             Door(x: 7.45...8.91, z: 1.14...3.05, side: 1, wall: 1.54, left: 6100..<6208),
             Door(x: 7.45...8.91, z: 1.14...3.05, side: -1, wall: 1.54, right: 6208..<6316),
@@ -293,6 +435,64 @@ enum Map3DTrainDoorTable {
             Door(x: -9.49 ... -8.03, z: 1.14...3.05, side: 1, wall: 1.54, left: 3874..<3982),
             Door(x: -9.49 ... -8.03, z: 1.14...3.05, side: -1, wall: 1.54, right: 3982..<4090),
         ],
+        "nagasaki-tram-3000": [
+            Door(x: -6.752 ... -5.614, z: 0.36...2.7, side: -1, wall: 1.06, right: 688..<750),
+            Door(x: -0.875 ... 0.462, z: 0.36...2.7, side: 1, wall: 1.06, left: 974..<1028),
+            Door(x: -0.462 ... 0.875, z: 0.36...2.7, side: -1, wall: 1.06, right: 1028..<1082),
+            Door(x: 5.614...6.752, z: 0.36...2.7, side: 1, wall: 1.06, left: 1770..<1832),
+        ],
+        "nagasaki-tram-5000": [
+            Door(x: -7.289 ... -6.062, z: 0.35...2.7, side: -1, wall: 1.06, right: 810..<872),
+            Door(x: -0.974 ... 0.514, z: 0.35...2.7, side: 1, wall: 1.06, left: 1080..<1134),
+            Door(x: -0.514 ... 0.974, z: 0.35...2.7, side: -1, wall: 1.06, right: 1134..<1188),
+            Door(x: 6.062...7.289, z: 0.35...2.7, side: 1, wall: 1.06, left: 1998..<2060),
+        ],
+        "nagasaki-tram-6000": [
+            Door(x: 3.684...5.051, z: 0.36...2.74, side: 1, wall: 1.06, left: 1460..<1514),
+            Door(x: -0.72 ... 0.732, z: 0.36...2.74, side: 1, wall: 1.06, left: 1514..<1568),
+            Door(x: -5.051 ... -3.684, z: 0.36...2.74, side: -1, wall: 1.06, right: 1568..<1622),
+            Door(x: -0.732 ... 0.72, z: 0.36...2.74, side: -1, wall: 1.06, right: 1622..<1676),
+        ],
+        "nankai-50000-cab": [
+            Door(x: -9.92 ... -8.82, z: 1.13...3.44, side: -1, wall: 1.33, right: 3112..<3186),
+            Door(x: -9.92 ... -8.82, z: 1.13...3.44, side: 1, wall: 1.33, left: 3186..<3260),
+        ],
+        "nankai-50000-cab-super": [
+            Door(x: -9.92 ... -8.82, z: 1.13...3.44, side: -1, wall: 1.33, right: 2728..<2802),
+            Door(x: -9.92 ... -8.82, z: 1.13...3.44, side: 1, wall: 1.33, left: 2802..<2876),
+        ],
+        "nankai-50000-mid": [
+            Door(x: -9.25 ... -8.15, z: 1.13...3.44, side: -1, wall: 1.33, right: 1840..<1914),
+            Door(x: -9.25 ... -8.15, z: 1.13...3.44, side: 1, wall: 1.33, left: 1914..<1988),
+        ],
+        "nankai-50000-mid-panto": [
+            Door(x: 8.15...9.25, z: 1.13...3.44, side: -1, wall: 1.33, right: 2160..<2234),
+            Door(x: 8.15...9.25, z: 1.13...3.44, side: 1, wall: 1.33, left: 2234..<2308),
+        ],
+        "ntpc-lrt-ankeng/back": [
+            Door(x: -14.635 ... -13.275, z: 0.35...2.76, side: 1, wall: 1.24, left: 0..<62),
+            Door(x: -14.635 ... -13.275, z: 0.35...2.76, side: -1, wall: 1.24, right: 1024..<1086),
+            Door(x: -4.605 ... -3.245, z: 0.35...2.76, side: 1, wall: 1.24, left: 1086..<1134),
+            Door(x: -4.605 ... -3.245, z: 0.35...2.76, side: -1, wall: 1.24, right: 1370..<1418),
+        ],
+        "ntpc-lrt-ankeng/front": [
+            Door(x: 3.245...4.605, z: 0.35...2.76, side: 1, wall: 1.24, left: 116..<164),
+            Door(x: 3.245...4.605, z: 0.35...2.76, side: -1, wall: 1.24, right: 400..<448),
+            Door(x: 13.275...14.635, z: 0.35...2.76, side: 1, wall: 1.24, left: 448..<510),
+            Door(x: 13.275...14.635, z: 0.35...2.76, side: -1, wall: 1.24, right: 1472..<1534),
+        ],
+        "ntpc-lrt-danhai/back": [
+            Door(x: -14.635 ... -13.275, z: 0.35...2.76, side: 1, wall: 1.24, left: 0..<70),
+            Door(x: -14.635 ... -13.275, z: 0.35...2.76, side: -1, wall: 1.24, right: 1116..<1186),
+            Door(x: -4.605 ... -3.245, z: 0.35...2.76, side: 1, wall: 1.24, left: 1186..<1240),
+            Door(x: -4.605 ... -3.245, z: 0.35...2.76, side: -1, wall: 1.24, right: 1548..<1602),
+        ],
+        "ntpc-lrt-danhai/front": [
+            Door(x: 3.245...4.605, z: 0.35...2.76, side: 1, wall: 1.24, left: 116..<170),
+            Door(x: 3.245...4.605, z: 0.35...2.76, side: -1, wall: 1.24, right: 478..<532),
+            Door(x: 13.275...14.635, z: 0.35...2.76, side: 1, wall: 1.24, left: 532..<602),
+            Door(x: 13.275...14.635, z: 0.35...2.76, side: -1, wall: 1.24, right: 1648..<1718),
+        ],
         "osaka-metro-30000-cab": [
             Door(x: -7.5 ... -6.2, z: 1.15...3.0, side: -1, wall: 1.36, right: 1676..<1766),
             Door(x: -3.0 ... -1.7, z: 1.15...3.0, side: -1, wall: 1.36, right: 1766..<1856),
@@ -312,6 +512,74 @@ enum Map3DTrainDoorTable {
             Door(x: -2.9 ... -1.6, z: 1.15...3.0, side: 1, wall: 1.36, left: 1442..<1532),
             Door(x: 1.6...2.9, z: 1.15...3.0, side: 1, wall: 1.36, left: 1532..<1622),
             Door(x: 6.1...7.4, z: 1.15...3.0, side: 1, wall: 1.36, left: 1622..<1712),
+        ],
+        "shinkansen-500-cab": [
+            Door(x: -11.95 ... -11.05, z: 1.33...3.15, side: -1, wall: 1.34, right: 1742..<1828),
+            Door(x: -11.95 ... -11.05, z: 1.33...3.15, side: 1, wall: 1.34, left: 1828..<1914),
+        ],
+        "shinkansen-500-mid": [
+            Door(x: -11.65 ... -10.75, z: 1.33...3.15, side: -1, wall: 1.34, right: 1356..<1442),
+            Door(x: 10.75...11.65, z: 1.33...3.15, side: -1, wall: 1.34, right: 1442..<1528),
+            Door(x: -11.65 ... -10.75, z: 1.33...3.15, side: 1, wall: 1.34, left: 1528..<1614),
+            Door(x: 10.75...11.65, z: 1.33...3.15, side: 1, wall: 1.34, left: 1614..<1700),
+        ],
+        "shinkansen-500-mid-car6": [
+            Door(x: 10.75...11.65, z: 1.33...3.15, side: -1, wall: 1.34, right: 1384..<1470),
+            Door(x: 10.75...11.65, z: 1.33...3.15, side: 1, wall: 1.34, left: 1470..<1556),
+        ],
+        "shinkansen-500-mid-panto": [
+            Door(x: -11.65 ... -10.75, z: 1.33...3.15, side: -1, wall: 1.34, right: 1484..<1570),
+            Door(x: 10.75...11.65, z: 1.33...3.15, side: -1, wall: 1.34, right: 1570..<1656),
+            Door(x: -11.65 ... -10.75, z: 1.33...3.15, side: 1, wall: 1.34, left: 1656..<1742),
+            Door(x: 10.75...11.65, z: 1.33...3.15, side: 1, wall: 1.34, left: 1742..<1828),
+        ],
+        "shinkansen-500-mid-panto-car7": [
+            Door(x: -11.65 ... -10.75, z: 1.33...3.15, side: -1, wall: 1.34, right: 1180..<1266),
+            Door(x: 10.75...11.65, z: 1.33...3.15, side: -1, wall: 1.34, right: 1266..<1352),
+            Door(x: -11.65 ... -10.75, z: 1.33...3.15, side: 1, wall: 1.34, left: 1352..<1438),
+            Door(x: 10.75...11.65, z: 1.33...3.15, side: 1, wall: 1.34, left: 1438..<1524),
+        ],
+        "tra-45dr1000": [
+            Door(x: 5.25...6.25, z: 1.27...3.12, side: 1, wall: 1.26, left: 3596..<3684),
+            Door(x: -6.25 ... -5.25, z: 1.27...3.12, side: 1, wall: 1.26, left: 3684..<3772),
+            Door(x: 5.25...6.25, z: 1.27...3.12, side: -1, wall: 1.26, right: 3772..<3860),
+            Door(x: -6.25 ... -5.25, z: 1.27...3.12, side: -1, wall: 1.26, right: 3860..<3948),
+        ],
+        "tra-breezy-blue-spk32700": [
+            Door(x: -9.25 ... -8.59, z: 1.24...3.02, side: 1, wall: 1.34, left: 2720..<2786),
+            Door(x: 8.59...9.25, z: 1.24...3.02, side: 1, wall: 1.34, left: 2786..<2852),
+            Door(x: -9.25 ... -8.59, z: 1.24...3.02, side: -1, wall: 1.34, right: 2852..<2918),
+            Door(x: 8.59...9.25, z: 1.24...3.02, side: -1, wall: 1.34, right: 2918..<2984),
+        ],
+        "tra-breezy-blue-tp32850": [
+            Door(x: -5.0 ... -3.72, z: 1.24...3.02, side: 1, wall: 1.34, left: 2736..<2858),
+            Door(x: 3.72...5.0, z: 1.24...3.02, side: 1, wall: 1.34, left: 2858..<2980),
+            Door(x: -5.0 ... -3.72, z: 1.24...3.02, side: -1, wall: 1.34, right: 2980..<3102),
+            Door(x: 3.72...5.0, z: 1.24...3.02, side: -1, wall: 1.34, right: 3102..<3224),
+        ],
+        "tra-breezy-blue-tpk32200": [
+            Door(x: -5.0 ... -3.72, z: 1.24...3.02, side: 1, wall: 1.26, left: 2748..<2870),
+            Door(x: 3.72...5.0, z: 1.24...3.02, side: 1, wall: 1.26, left: 2870..<2992),
+            Door(x: -5.0 ... -3.72, z: 1.24...3.02, side: -1, wall: 1.26, right: 2992..<3114),
+            Door(x: 3.72...5.0, z: 1.24...3.02, side: -1, wall: 1.26, right: 3114..<3236),
+        ],
+        "tra-chukuang-coach": [
+            Door(x: -9.316 ... -8.534, z: 1.24...3.102, side: -1, wall: 1.29, right: 2348..<2436),
+            Door(x: 8.534...9.316, z: 1.24...3.102, side: -1, wall: 1.29, right: 2436..<2524),
+            Door(x: -9.316 ... -8.534, z: 1.24...3.102, side: 1, wall: 1.29, left: 2524..<2612),
+            Door(x: 8.534...9.316, z: 1.24...3.102, side: 1, wall: 1.29, left: 2612..<2700),
+        ],
+        "tra-dr3100-cab": [
+            Door(x: 4.95...5.95, z: 1.27...3.16, side: 1, wall: 1.36, left: 3142..<3230),
+            Door(x: -9.35 ... -8.35, z: 1.27...3.16, side: 1, wall: 1.36, left: 3230..<3318),
+            Door(x: 4.95...5.95, z: 1.27...3.16, side: -1, wall: 1.36, right: 3318..<3406),
+            Door(x: -9.35 ... -8.35, z: 1.27...3.16, side: -1, wall: 1.36, right: 3406..<3494),
+        ],
+        "tra-dr3150-mid": [
+            Door(x: 8.35...9.35, z: 1.27...3.16, side: 1, wall: 1.36, left: 2244..<2332),
+            Door(x: -9.35 ... -8.35, z: 1.27...3.16, side: 1, wall: 1.36, left: 2332..<2420),
+            Door(x: 8.35...9.35, z: 1.27...3.16, side: -1, wall: 1.36, right: 2420..<2508),
+            Door(x: -9.35 ... -8.35, z: 1.27...3.16, side: -1, wall: 1.36, right: 2508..<2596),
         ],
         "tra-emu3000-ed": [
             Door(x: -8.95 ... -8.05, z: 1.16...3.13, side: 1, wall: 1.28, left: 4244..<4311),
@@ -378,6 +646,36 @@ enum Map3DTrainDoorTable {
             Door(x: -7.28 ... -5.92, z: 1.184...3.12, side: -1, wall: 1.38, right: 2460..<2612),
             Door(x: -0.68 ... 0.68, z: 1.184...3.12, side: -1, wall: 1.38, right: 2612..<2764),
             Door(x: 5.92...7.28, z: 1.184...3.12, side: -1, wall: 1.38, right: 2764..<2916),
+        ],
+        "tra-pp-coach": [
+            Door(x: 8.775...9.485, z: 1.24...3.205, side: -1, wall: 1.35, right: 0..<98),
+            Door(x: -9.485 ... -8.775, z: 1.24...3.205, side: -1, wall: 1.35, right: 1170..<1262),
+            Door(x: -9.485 ... -8.775, z: 1.24...3.205, side: 1, wall: 1.35, left: 1262..<1360),
+            Door(x: 8.775...9.485, z: 1.24...3.205, side: 1, wall: 1.35, left: 1360..<1452),
+        ],
+        "trtc-wenhu-370-a": [
+            Door(x: -4.05 ... -2.05, z: 1.055...3.025, side: 1, wall: 1.19, left: 3346..<3434),
+            Door(x: 2.05...4.05, z: 1.055...3.025, side: 1, wall: 1.19, left: 3434..<3522),
+            Door(x: -4.05 ... -2.05, z: 1.055...3.025, side: -1, wall: 1.19, right: 3522..<3610),
+            Door(x: 2.05...4.05, z: 1.055...3.025, side: -1, wall: 1.19, right: 3610..<3698),
+        ],
+        "trtc-wenhu-370-b": [
+            Door(x: -4.05 ... -2.05, z: 1.055...3.025, side: 1, wall: 1.19, left: 3382..<3470),
+            Door(x: 2.05...4.05, z: 1.055...3.025, side: 1, wall: 1.19, left: 3470..<3558),
+            Door(x: -4.05 ... -2.05, z: 1.055...3.025, side: -1, wall: 1.19, right: 3558..<3646),
+            Door(x: 2.05...4.05, z: 1.055...3.025, side: -1, wall: 1.19, right: 3646..<3734),
+        ],
+        "trtc-wenhu-val256-a": [
+            Door(x: -4.05 ... -2.05, z: 1.055...3.025, side: 1, wall: 1.2, left: 3058..<3138),
+            Door(x: 2.05...4.05, z: 1.055...3.025, side: 1, wall: 1.2, left: 3138..<3218),
+            Door(x: -4.05 ... -2.05, z: 1.055...3.025, side: -1, wall: 1.2, right: 3218..<3298),
+            Door(x: 2.05...4.05, z: 1.055...3.025, side: -1, wall: 1.2, right: 3298..<3378),
+        ],
+        "trtc-wenhu-val256-b": [
+            Door(x: -4.05 ... -2.05, z: 1.055...3.025, side: 1, wall: 1.2, left: 3094..<3174),
+            Door(x: 2.05...4.05, z: 1.055...3.025, side: 1, wall: 1.2, left: 3174..<3254),
+            Door(x: -4.05 ... -2.05, z: 1.055...3.025, side: -1, wall: 1.2, right: 3254..<3334),
+            Door(x: 2.05...4.05, z: 1.055...3.025, side: -1, wall: 1.2, right: 3334..<3414),
         ],
         "tymetro-1000-cab": [
             Door(x: -6.99 ... -5.41, z: 1.3...3.19, side: -1, wall: 1.44, right: 1594..<1750),

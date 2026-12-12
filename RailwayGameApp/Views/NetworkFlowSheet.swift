@@ -55,6 +55,11 @@ struct NetworkFlowSheet: View {
                     ProgressView()
                         .frame(maxWidth: .infinity)
                 }
+                // Decision 1345: the direct-or-change comparison
+                // (decision 1316), folded until opened, under every page.
+                if session.world.stations.count >= 2 {
+                    JourneyFeelSection(session: session)
+                }
             }
             .navigationTitle(Text(verbatim: NetworkFlowReport.title(in: language)))
             .navigationBarTitleDisplayMode(.inline)
@@ -317,5 +322,177 @@ private struct SectionRankingChart: View {
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
+    }
+}
+
+/// Decision 1345: how a trip between two stations feels by the direct
+/// train and with a change (decision 1316): each way's ride, wait, walk
+/// and delay as they take and as they feel, the difference, and a slider
+/// that puts a delay of up to half an hour on one of them. Read only: the
+/// passengers' choice of route and the accounts never see it. Folded
+/// until opened, so the sheet works out nothing for it before then.
+private struct JourneyFeelSection: View {
+    let session: GameSession
+    @State private var expanded = false
+    @State private var origin: StationID?
+    @State private var destination: StationID?
+    /// Worked out off the main thread (``JourneyPlan``), as the station
+    /// panel's "How to Get There" does.
+    @State private var plan: JourneyPlan?
+    @State private var delayMinutes = 0.0
+    @State private var delayOn = JourneyFeelComparison.Side.change
+
+    /// Nothing while folded or until two stations are picked.
+    private var inputs: JourneyPlan.Inputs? {
+        guard expanded, let origin, let destination, origin != destination else { return nil }
+        return JourneyPlan.Inputs(world: session.world, from: origin, to: destination)
+    }
+
+    var body: some View {
+        let language = session.language
+        Section {
+            DisclosureGroup(isExpanded: $expanded) {
+                stationPicker(JourneyFeelComparison.fromTitle(in: language), selection: $origin, identifier: "journeyFeel.from")
+                stationPicker(JourneyFeelComparison.toTitle(in: language), selection: $destination, identifier: "journeyFeel.to")
+                if let origin, let destination, origin != destination {
+                    results(from: origin, to: destination, language: language)
+                } else {
+                    Text(verbatim: JourneyFeelComparison.pickText(in: language))
+                        .font(.footnote)
+                        .foregroundStyle(Theme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            } label: {
+                Label {
+                    Text(verbatim: JourneyFeelComparison.title(in: language))
+                        .fixedSize(horizontal: false, vertical: true)
+                } icon: {
+                    Image(systemName: "figure.walk.motion")
+                }
+            }
+            .accessibilityIdentifier("journeyFeel.section")
+        }
+        .onAppear {
+            if origin == nil { origin = session.selectedStationID }
+        }
+        .task(id: inputs) {
+            guard inputs != nil, let origin, let destination else { return }
+            let world = session.world
+            let worked = await Task.detached(priority: .userInitiated) {
+                JourneyPlan(world: world, from: origin, to: destination)
+            }.value
+            guard !Task.isCancelled else { return }
+            plan = worked
+        }
+    }
+
+    /// A station menu, by name; none picked at first.
+    private func stationPicker(_ title: String, selection: Binding<StationID?>, identifier: String) -> some View {
+        let stations = session.world.stations.sorted { $0.name < $1.name }
+        let language = session.language
+        return Picker(selection: selection) {
+            Text(verbatim: language.text("Choose a station", "選擇車站")).tag(StationID?.none)
+            ForEach(stations) { @Sendable station in
+                Text(verbatim: station.name).tag(Optional(station.id))
+            }
+        } label: {
+            Text(verbatim: title)
+        }
+        .pickerStyle(.menu)
+        .accessibilityIdentifier(identifier)
+    }
+
+    /// The two ways, the slider and the difference; or that they are
+    /// being looked for.
+    @ViewBuilder
+    private func results(from origin: StationID, to destination: StationID, language: DisplayLanguage) -> some View {
+        if let plan, plan.origin == origin, plan.destination == destination {
+            if let message = plan.message(in: language) {
+                Text(verbatim: message)
+                    .font(.footnote)
+                    .foregroundStyle(Theme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                let comparison = JourneyFeelComparison(plan: plan, delayMinutes: Int(delayMinutes), delayOn: delayOn)
+                delayControls(language: language)
+                way(JourneyFeelComparison.Side.direct.title(in: language), lines: comparison.directLines,
+                    time: comparison.direct, missing: JourneyFeelComparison.noDirectText(in: language), language: language)
+                    .accessibilityIdentifier("journeyFeel.direct")
+                way(JourneyFeelComparison.Side.change.title(in: language), lines: comparison.changeLines,
+                    time: comparison.change, missing: JourneyFeelComparison.noChangeText(in: language), language: language)
+                    .accessibilityIdentifier("journeyFeel.change")
+                if let verdict = comparison.verdictText(in: language) {
+                    Text(verbatim: verdict)
+                        .font(.subheadline.weight(.semibold))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("journeyFeel.verdict")
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: JourneyFeelComparison.sensitivityText(in: language))
+                    if comparison.isEstimate {
+                        Text(verbatim: JourneyFeelComparison.estimateText(in: language))
+                    }
+                }
+                .font(.caption)
+                .foregroundStyle(Theme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+        } else {
+            Text(verbatim: JourneyPlan.findingText(in: language))
+                .font(.footnote)
+                .foregroundStyle(Theme.textSecondary)
+        }
+    }
+
+    /// Which way the delay falls on, and how long it is.
+    private func delayControls(language: DisplayLanguage) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Picker(selection: $delayOn) {
+                Text(verbatim: JourneyFeelComparison.Side.direct.title(in: language)).tag(JourneyFeelComparison.Side.direct)
+                Text(verbatim: JourneyFeelComparison.Side.change.title(in: language)).tag(JourneyFeelComparison.Side.change)
+            } label: {
+                Text(verbatim: JourneyFeelComparison.delayOnTitle(in: language))
+            }
+            .pickerStyle(.segmented)
+            .accessibilityIdentifier("journeyFeel.delayOn")
+            Text(verbatim: JourneyFeelComparison.delayText(minutes: Int(delayMinutes), in: language))
+                .font(.footnote)
+                .monospacedDigit()
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityHidden(true)
+            Slider(value: $delayMinutes, in: 0...Double(JourneyFeelComparison.maximumDelayMinutes), step: 1)
+                .accessibilityLabel(Text(verbatim: JourneyFeelComparison.delayOnTitle(in: language) + " "
+                                         + delayOn.title(in: language)))
+                .accessibilityValue(Text(verbatim: JourneyFeelComparison.delayText(minutes: Int(delayMinutes), in: language)))
+                .accessibilityIdentifier("journeyFeel.delay")
+        }
+    }
+
+    /// One way: its name and lines, then each part a line, then its total;
+    /// or why there is none.
+    private func way(_ title: String, lines: String?, time: PerceivedJourneyTime?, missing: String,
+                     language: DisplayLanguage) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(verbatim: [title, lines].compactMap { $0 }.joined(separator: " · "))
+                .font(.subheadline.weight(.semibold))
+                .fixedSize(horizontal: false, vertical: true)
+            if let time {
+                Text(verbatim: JourneyFeelComparison.breakdown(of: time, in: language).joined(separator: "\n"))
+                    .font(.footnote)
+                    .monospacedDigit()
+                    .foregroundStyle(Theme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(verbatim: JourneyFeelComparison.totalText(of: time, in: language))
+                    .font(.footnote.weight(.semibold))
+                    .monospacedDigit()
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                Text(verbatim: missing)
+                    .font(.footnote)
+                    .foregroundStyle(Theme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .accessibilityElement(children: .combine)
     }
 }

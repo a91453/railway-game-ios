@@ -168,6 +168,7 @@ extension Map3DScene {
                                  maxX: min(map.maxX, box.maxX + apron), maxY: min(map.maxY, box.maxY + apron))
         guard region.minX < region.maxX, region.minY < region.maxY else { return ([], nil) }
         let wanted = Set(keys)
+        let keeping = Set(wanted.map { ChunkKey(column: $0.column, row: $0.row) })
         // Decision 1356: the field edges only of the chunks kept.
         let fieldEdges = fieldEdges.map { request in
             var request = request
@@ -180,7 +181,7 @@ extension Map3DScene {
                                baseMap: baseMap, cityTiles: cityTiles, footprints: footprints, heights: heights, landCover: landCover,
                                lineBands: lineBands, railways: railways, temples: temples, noBuild: noBuild, water: water, trackCover: trackCover,
                                detail: detail, detailAhead: detailAhead, facades: facades, studies: map, vintageEdges: vintageEdges,
-                               farBuildingsOnly: farBuildingsOnly, fieldEdges: fieldEdges)
+                               farBuildingsOnly: farBuildingsOnly, keepingChunks: keeping, fieldEdges: fieldEdges)
         // Decision 1325: each streamed chunk carries the platform guides
         // whose middle stands in it (as the incremental rebuild assigns
         // them), so the doors open at stations beyond the scene's region.

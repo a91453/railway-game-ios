@@ -78,6 +78,7 @@ Pick the station your new track starts at, then the sight's.	新しい線路の�
 Pick the station your new track starts at: riders change lines there.	新しい線路の起点の駅を選びます。乗客はそこで路線を乗り換えます。
 Pick the track between two stations, away from the trains.	駅と駅の間の線路を、列車から離れたところで選びましょう。
 Pick two different stations.	異なる2駅を選んでください。
+Pick two stations to compare.	比べる駅を2つ選んでください。
 Picked	選択済み
 Pier {0}	桟橋 {0}
 Pinch Closer for 3D	ピンチで寄って3D
@@ -176,7 +177,7 @@ Put up	建てる
 Puts the 3D buttons away so the flat map runs smoothly on older devices.	3Dボタンをしまい、古い端末でも2D地図をなめらかにします。
 Puts the controls away and lets the camera move between your trains, stations and lines, and the real trains running on the map. Tap the screen to come back.	操作ボタンを隠し、あなたの列車・駅・路線や地図上を走る実在の列車の間をカメラが巡ります。画面をタップすると戻ります。
 Puts the platform on the nearest track, named {0}.	最寄りの線路にホームを置き、駅名を{0}にします。
-Puts the trackside camera away and follows the train again.	沿線カメラをしまい、また列車を追いかけます。
+Puts the trackside camera away and follows the train again.	沿線撮影カメラをしまい、また列車を追いかけます。
 Qingming	清明節
 Quarter	4分音符
 Queued behind {0} for a platform at {1}	{1}のホーム待ちで{0}の後ろに待機
@@ -254,6 +255,7 @@ Relay Kamome	リレーかもめ
 Released	発生
 Remove	撤去
 Remove Freight Yard	貨物ヤードを撤去
+Remove Last	最後の区間を削除
 Remove Line	路線を削除
 Remove Map Data	地図データを削除
 Remove Optional Prefectures	追加の県パックを削除
@@ -557,6 +559,7 @@ Shopping	商業
 Shops	駅ナカ店舗
 Shops in the station earn from the people who pass through it: the busier the station, the more they make.	駅の店舗は駅を通る人から稼ぎます：駅がにぎわうほど売上が増えます。
 Short	手前
+Short by {0}	資金不足 {0}
 Short games that teach one thing each: build, run, and earn up to 3 stars	1つずつ学べる短いゲーム：建設し、運行し、稼いで最大★3つ
 Short last night: the town grew at a quarter. A raise takes 31 to 169 t, a new block 16 t.	昨夜は建材不足で、町の成長は4分の1でした。建て替えには31〜169 t、新しい区画には16 tが必要です。
 Short of building materials	建設資材が不足
@@ -860,6 +863,7 @@ Straight on from the track	線路からまっすぐ延長
 Street bus stop	路上バス停
 Street lights, poles, signals, bus stops and roadside trees on the 3D map stand on the pavement or the ground, no longer in the air or in the road.	3D地図の街灯、電柱、信号機、バス停、街路樹が歩道や地面の上に立ち、宙に浮いたり車道に立ったりしなくなりました。
 Street trams stop at low open-air stops, some building materials trains now run silver cement wagons from cement silo yards, and Ōmura depot stands beside the Nishi-Kyushu Shinkansen.	路面電車は屋根のない低い電停に停まり、一部の建材列車は銀色のセメント貨車になってセメントサイロの貨物駅から出発し、西九州新幹線の横には大村車両基地が建ちました。
+Stretch {0} can't be built as drawn: {1}	第{0}区間はこの引き方では建設できません：{1}
 Structure	構造
 Structure comparison	構造の比較
 Stuck trains	立ち往生列車

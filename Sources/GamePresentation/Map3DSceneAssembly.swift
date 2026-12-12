@@ -55,6 +55,7 @@ extension Map3DScene {
          landCover: LandCoverGrid? = nil, lineBands: Map3DLineBands?, railways: RealRailways?, temples: RealTemples?, noBuild: RealNoBuildLand? = nil,
          water: WaterGrid? = nil, trackCover: Map3DTrackCover? = nil, detail: Map3DPoint? = nil, detailAhead: Map3DPoint? = nil, instancingBoxes: Bool = true, facades: Bool = true,
          studies: WorldRegion? = nil, vintageEdges: Set<TrackEdgeID> = [], farBuildingsOnly: Bool = false,
+         keepingChunks: Set<ChunkKey>? = nil,
          fieldEdges fieldEdgeRequest: Map3DFieldEdges.Request? = nil) {
         (region, originX, originY) = frame
         self.footprintTiles = footprintTiles
@@ -424,7 +425,7 @@ extension Map3DScene {
         }
         layers = builder.layers
 
-        chunks = builder.chunks()
+        chunks = builder.takeChunks(keeping: keepingChunks)
         builder.time("chunks")
         steps = builder.steps
         streetLife = builder.streetLife

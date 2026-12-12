@@ -760,7 +760,9 @@ struct Map3DDrivePanel: View {
 /// decision 1313): while the shift can go on, the button to drive to the
 /// next stop and the shift so far; once a shift of more than one stop
 /// ends, its report (``DriveShiftSummary/report(in:)``) with driving again
-/// and going back. Scrolls where large type outgrows a phone on its side.
+/// and going back. Decision 1348: stacks figures over actions on narrow
+/// phones or at large type sizes (no `ForEach`, CRASH101), keeping a
+/// vertical scroll fallback where height is tight.
 private struct Map3DDriveResultCard: View {
     let session: GameSession
     let text: ManualDrive.ResultText
@@ -774,40 +776,26 @@ private struct Map3DDriveResultCard: View {
         let canContinue = session.canContinueManualDrive
         let report = !canContinue && (shift?.legCount ?? 0) > 1 ? shift?.report(in: language) : nil
         let progress = (shift?.legCount ?? 0) > 1 ? shift?.progressText(in: language) : nil
-        HStack(alignment: .center, spacing: 14) {
-            ViewThatFits(in: .vertical) {
-                Map3DDriveResultFigures(text: text, report: report, progress: progress, language: language)
-                ScrollView(.vertical) {
-                    Map3DDriveResultFigures(text: text, report: report, progress: progress, language: language)
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .center, spacing: 14) {
+                scrollableFigures(report: report, progress: progress, language: language)
+                    .frame(minWidth: 220, alignment: .leading)
+                VStack(spacing: 6) {
+                    resultActions(canContinue: canContinue, hasReport: report != nil, language: language)
                 }
-                .scrollBounceBehavior(.basedOnSize)
+                .fixedSize()
             }
-            VStack(spacing: 6) {
-                if canContinue {
-                    actionButton(language.text("Next Stop", "續駛下一站"), symbol: "forward.end.fill", primary: true,
-                                 identifier: "map3D.drive.continue") {
-                        _ = session.continueManualDrive()
+            VStack(alignment: .leading, spacing: 10) {
+                scrollableFigures(report: report, progress: progress, language: language)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) {
+                        resultActions(canContinue: canContinue, hasReport: report != nil, language: language)
                     }
-                    .accessibilityHint(Text(verbatim: language.text("Drives on to the next stop with the same settings.",
-                                                                    "用同樣的設定繼續開往下一站。")))
-                } else if report != nil, session.canManualDrive {
-                    // Decision 1340: a new shift from the train's next
-                    // departure, with the assist as the player keeps it.
-                    actionButton(language.text("Drive Again", "重新駕駛"), symbol: "arrow.counterclockwise", primary: false,
-                                 identifier: "map3D.drive.again") {
-                        let assist = UserDefaults.standard.object(forKey: ManualDrive.StopAssist.key) as? Bool
-                            ?? ManualDrive.StopAssist.isOnByDefault
-                        session.endManualDrive()
-                        session.startManualDrive(assist: assist)
+                    VStack(spacing: 6) {
+                        resultActions(canContinue: canContinue, hasReport: report != nil, language: language)
                     }
-                    .accessibilityHint(Text(verbatim: language.text("Starts a new shift from this train's next departure.",
-                                                                    "從這班車的下一次發車開始新的一班。")))
-                }
-                actionButton(backText(language: language), symbol: nil, primary: !canContinue, identifier: "map3D.drive.done") {
-                    session.endManualDrive()
                 }
             }
-            .fixedSize()
         }
         .monospacedDigit()
         .padding(.horizontal, 14)
@@ -818,6 +806,46 @@ private struct Map3DDriveResultCard: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("map3D.drive.result")
         .hudFrameMark("map3D.drive.result")
+    }
+
+    private func scrollableFigures(report: DriveShiftSummary.ReportText?, progress: String?,
+                                   language: DisplayLanguage) -> some View {
+        ViewThatFits(in: .vertical) {
+            Map3DDriveResultFigures(text: text, report: report, progress: progress, language: language)
+            ScrollView(.vertical) {
+                Map3DDriveResultFigures(text: text, report: report, progress: progress, language: language)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+        }
+    }
+
+    /// Static action buttons written out (no `ForEach`): measured inside a
+    /// `ViewThatFits` (CRASH101).
+    @ViewBuilder
+    private func resultActions(canContinue: Bool, hasReport: Bool, language: DisplayLanguage) -> some View {
+        if canContinue {
+            actionButton(language.text("Next Stop", "續駛下一站"), symbol: "forward.end.fill", primary: true,
+                         identifier: "map3D.drive.continue") {
+                _ = session.continueManualDrive()
+            }
+            .accessibilityHint(Text(verbatim: language.text("Drives on to the next stop with the same settings.",
+                                                            "用同樣的設定繼續開往下一站。")))
+        } else if hasReport, session.canManualDrive {
+            // Decision 1340: a new shift from the train's next
+            // departure, with the assist as the player keeps it.
+            actionButton(language.text("Drive Again", "重新駕駛"), symbol: "arrow.counterclockwise", primary: false,
+                         identifier: "map3D.drive.again") {
+                let assist = UserDefaults.standard.object(forKey: ManualDrive.StopAssist.key) as? Bool
+                    ?? ManualDrive.StopAssist.isOnByDefault
+                session.endManualDrive()
+                session.startManualDrive(assist: assist)
+            }
+            .accessibilityHint(Text(verbatim: language.text("Starts a new shift from this train's next departure.",
+                                                            "從這班車的下一次發車開始新的一班。")))
+        }
+        actionButton(backText(language: language), symbol: nil, primary: !canContinue, identifier: "map3D.drive.done") {
+            session.endManualDrive()
+        }
     }
 
     private func backText(language: DisplayLanguage) -> String {
@@ -831,11 +859,13 @@ private struct Map3DDriveResultCard: View {
             HStack(spacing: 4) {
                 if let symbol { Image(systemName: symbol) }
                 Text(verbatim: title)
-                    .lineLimit(1)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.center)
                     .minimumScaleFactor(0.8)
             }
             .font(.subheadline.weight(.bold))
             .padding(.horizontal, 12)
+            .padding(.vertical, 4)
             .frame(maxWidth: .infinity, minHeight: 36)
             .background(primary ? Theme.primary : Theme.chip, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
             .foregroundStyle(primary ? Theme.onPrimary : Theme.textPrimary)
@@ -867,6 +897,7 @@ private struct Map3DDriveResultFigures: View {
                     Text(verbatim: report.title)
                         .font(.headline.weight(.heavy))
                         .foregroundStyle(Theme.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
                     line(report.summary, bold: true)
                     if let grades = report.grades { line(grades, bold: false) }
                     if let stopping = report.stopping { line(stopping, bold: false) }
@@ -874,7 +905,7 @@ private struct Map3DDriveResultFigures: View {
                     Text(verbatim: text.title)
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(Theme.textSecondary)
-                        .lineLimit(1)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("map3D.drive.shiftReport")
@@ -886,6 +917,7 @@ private struct Map3DDriveResultFigures: View {
                     Text(verbatim: text.title)
                         .font(.headline.weight(.heavy))
                         .foregroundStyle(Theme.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
                     if !text.lines.isEmpty {
                         Text(verbatim: text.lines.joined(separator: "\n"))
                             .font(.subheadline)
@@ -896,13 +928,13 @@ private struct Map3DDriveResultFigures: View {
                         Text(verbatim: progress)
                             .font(.caption.weight(.bold))
                             .foregroundStyle(Theme.primary)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
+                            .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("map3D.drive.shiftProgress")
                     }
                 }
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func gradeBlock(_ grade: String, caption: String?) -> some View {
@@ -918,7 +950,7 @@ private struct Map3DDriveResultFigures: View {
                     .minimumScaleFactor(0.7)
             }
         }
-        .fixedSize(horizontal: false, vertical: true)
+        .fixedSize()
         .accessibilityElement(children: .combine)
     }
 
@@ -926,8 +958,7 @@ private struct Map3DDriveResultFigures: View {
         Text(verbatim: text)
             .font(bold ? .subheadline.weight(.bold) : .subheadline)
             .foregroundStyle(Theme.textPrimary)
-            .lineLimit(2)
-            .minimumScaleFactor(0.8)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 

@@ -1,0 +1,69 @@
+# tools/taiwan-map
+
+台鐵東部／南迴環島幹線（宜蘭線、北迴線、臺東線、南迴線）與四大支線（平溪線、內灣線、集集線、沙崙線）的資料合約、現況對帳表與驗證工具（決策 1357，`TAIWAN-EAST-SOUTH-DATA-PREP`）。
+
+只用 Python 標準函式庫，不連網；所有檢查都直接讀本倉庫的資料檔與 Swift 原始碼。
+
+## 檔案
+
+- `taiwan_east_south_lines.json`：8 條路線、105 座不重複車站的資料合約，包含站序、台鐵站碼、里程、地圖座標、繁中／英文／日文三語站名、單雙線區間與可交會站、共站與路網接點、同音異系統站名、國／日語播報觀察清單、後續分波車庫與時刻表規劃，以及 `game` 遊戲現況快照。
+- `taiwan_contracts.py`：合約自檢、對照遊戲資源檔檢查、對照 Swift 原始碼檢查與 Markdown 對帳表產生器。
+- `test_taiwan_contracts.py`：51 項 `unittest`，同時驗證目前合約與遊戲完全一致，以及各檢查函式遇到缺漏或漂移時確實報錯。
+
+## 指令
+
+```sh
+# 執行全部合約檢查（與遊戲現況逐項比對；有問題回傳 exit 1）
+python3 -I tools/taiwan-map/taiwan_contracts.py
+
+# 輸出 8 條路線與遊戲現況缺口的 Markdown 對帳表
+python3 -I tools/taiwan-map/taiwan_contracts.py --ledger
+
+# 跑全部單元測試
+python3 -I -m unittest discover -s tools/taiwan-map -v
+```
+
+## 檢查項目
+
+### 1. 合約自檢（不讀遊戲檔）
+
+- `check_shape`：路線 id 唯一、`kind` 為 `trunk`/`branch`、三語線名非空、`wave == 0` 與 `sale != null` 雙向一致、每線至少 2 站。
+- `check_stations`：同線無重複站名與站碼、4 位數站碼、三語站名非空且無頭尾空白、英文為 ASCII、里程嚴格遞增、座標落在台灣本島外框內、`passing_tracks` 為正整數或 `null`。
+- `check_shared`：跨線共站（蘇澳新、花蓮、臺東、三貂嶺）的站碼、座標、三語站名、交會股數與旗標完全一致；`shared_stations` 與各線站序完全吻合；一站碼唯一對應一站名。
+- `check_segments`：單雙線區間從首站連續覆蓋到末站無缺口、不回頭、同股道數不拆段；單線段依可停股數（`≥ 2`）精確切分 `passing` 與 `no_passing`；雙線段不列交會清單；`partly` 僅限雙線段且含兩處界點與 `(0, 1)` 平行比例。
+- `check_sale`：已開賣區間必為路線自有區段、`platform_tracks` 與售賣站序完全一致、雙線旗標與售賣區間股道數吻合。
+- `check_pronunciation`：國語觀察清單僅含合約車站且注音格式合法；日語方針為 `undecided`/`onyomi`/`kunyomi`；日語候選讀音皆為平假名，且 `ja_candidates` 與 `ja_needs_reading` 不重複。
+- `check_planned`：後續波次車庫必位於所服務每條線的車站上、股數為 `[最少, 最多]`、波次落在服務路線波次內；規劃時刻表僅對應未開賣路線、波次一致且檔名符合 `tra-<line>-schedule.json`。
+
+### 2. 對照遊戲資源檔
+
+比對 `RailwayGameApp/Resources/RealRailways/` 與 `Sources/GamePresentation/Resources/CabStations/taiwan/manifest.json`：
+
+- `check_lines_in_game`：`tra.json` 站序與里程、`track_stations.geojson` 地圖座標（並確認與 `tra.json` 相距 `≤ 50 m`）、`tra_station_info.json` 站碼、`station_names.json`（`systems.tra_sched`）英日文站名、`tra_overtake_tracks.json` 可停股數，以及 `game.stations_without_names` 與 `names_pending` 同步。
+- `check_tracks_in_game`：全部 101 個相鄰站對在 `tra_track_sections.json` 的股道數、長度誤差（`≤ 0.2 km`）與 `parallelFrac`（南迴線大武｜枋野 `0.739`）。
+- `check_sale_in_game`：`tra_branch_runs.json` 的售賣站序與月台股數，且確認尚未開賣路線的規劃時刻表檔案尚未進入資源目錄。
+- `check_neighbours_in_game`：合約路線與其他台鐵路線的銜接站（`junctions_outside`）、同一台鐵站名在 `tra.json` 跨線座標一致，以及與他系統同名車站（`homonyms`：新竹、新莊、景美、沙崙、頂埔）。
+- `check_cab_audio`：台灣預錄站名語音清單涵蓋全部 105 站（現有 `en-US`、`zh-TW`），英文讀稿與 `shown(en)`（或 `audio_en`，如新城 (太魯閣) 的 `Xincheng, Taroko`）吻合，國語讀稿與站名一致。
+
+### 3. 對照 Swift 原始碼
+
+讀取 `Sources/GamePresentation/` 並與合約 `game` 區塊互鎖（若 Swift 宣告格式變更會直接丟 `ValueError` 而非靜默回空）：
+
+- `check_sale_in_swift`：`RealLineAcquisition.swift` 的 `RealBranchLine.names`、`doubleTrack`、`japaneseNames`；`RealLineTrackProfile.swift` 的 `declared`；`RealLineDepot.swift` 的 `RealLineDepotSite`。
+- `check_spoken_in_swift`：`CabAnnouncerPronunciation.swift` 的三語改讀表（包含關西表對所有三語鍵展開後，確認沒有其他地圖的同名站誤捕獲台灣車站）。
+- `check_aliases_in_swift`：`RealStationData.swift` 的 `stationKey(_:)` 別名（目前為 `新城(太魯閣)` → `新城`）。
+
+## 後續交接與更新流程
+
+本合約刻意把「遊戲目前狀態」鎖在 `taiwan_east_south_lines.json` 的 `game` 節。每當後續 PR 推進到下一波時，請同步更新合約並跑完測試，讓資料與程式碼零漂移：
+
+1. **Wave 1（混合單雙線鋪線接線）**：將 `RealLineTrackProfile.of(_:)` 接入 `RealLineAcquisition` 鋪線流程，新增臺東線 8 段 `RealLineTrackProfile` 宣告後，將 `"tra:臺東線"` 加入 `game.track_profiles`。
+2. **Wave 2（北迴線開賣＋花蓮機務段）**：補齊 `station_names.json` 的 `新城 (太魯閣)`（並可視需求一併補 `新馬`）、新增 `tra-north-link-schedule.json`、註冊 `RealBranchLine.names` 與花蓮機務段後，更新 `北迴線` 的 `wave: 0`、`sale`、`names_pending`、`planned` 與 `game`。
+3. **Wave 3（臺東線開賣＋玉里留置線＋臺東機務分段）**：依 Wave 1 混合單雙線與 8 段切分上架臺東線，新增 `tra-taitung-schedule.json` 與兩座機廠／留置線，同步更新合約。
+4. **Wave 4（南迴線開賣＋枋寮留置線）**：補齊 `station_names.json` 的 `枋野`（維持 `passenger: false` 號誌站，不停靠、不播報），敲定枋野–大武全線單線覆寫或沿用資料段，並新增 `tra-south-link-schedule.json` 與枋寮留置線後同步更新合約。
+
+## 尚未拍板的決策點（開賣前確認）
+
+1. **南迴線枋野–大武股道處理**：`tra_track_sections.json` 因中央號誌–古莊號誌平行佔比 `0.739` 標為 `tracks: 2`，但該檔說明亦註記南迴線無添築雙線紀錄；合約目前如實對齊資源檔並以 `partly` 註記，Wave 4 建議在 `RealLineTrackProfile` 以全線單線覆寫（枋野作號誌交會點），或在站序另決定是否納入中央／古莊號誌站。
+2. **日語線名漢字寫法**：遊戲既有介面翻譯檔（`Japanese_T_Z.swift`）使用 `北廻線`、`台東線`、`南廻線`，而車庫列車故事（`GarageTrainStories.swift`）使用 `南迴線`；上架台鐵 `RealBranchLine.japaneseNames` 與介面鍵前需統一採用 `廻` 或 `迴`。
+3. **日語播報讀音方針（`pronunciation.ja_policy`）**：台灣預錄語音目前僅有 `en-US` 與 `zh-TW`，日語仰賴 `AVSpeechSynthesizer`；日治時期地名（池上、瑞穗、豐田、鹿野、關山、山里）要採音讀（如 `ちじょう`、`ずいすい`）或日本讀法（如 `いけがみ`、`みずほ`）待拍板，並應以實機語音試聽 `zh_watch`（瀧溪、枋寮、枋山、枋野、內獅、菁桐、車埕）與 `ja_needs_reading` 16 站後再寫入 `CabAnnouncerPronunciation.swift`。
