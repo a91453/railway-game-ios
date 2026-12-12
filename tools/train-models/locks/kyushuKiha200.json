@@ -4,67 +4,67 @@
   "lamps" : "2c77fe51720e59ad",
   "models" : {
     "light-set-kyushuKiha200-head" : {
-      "hash" : "5770d3f715703700",
+      "hash" : "8e8b9f57b8a9ee19",
       "triangles" : 230
     },
     "light-set-kyushuKiha200-tail" : {
-      "hash" : "161485d3fcb17b00",
+      "hash" : "3fbd344a1b36ed19",
       "triangles" : 230
     },
     "light-set-kyushuKiha200Far-head" : {
-      "hash" : "50135cf4be376db5",
+      "hash" : "b96d54ca87f390ad",
       "triangles" : 64
     },
     "light-set-kyushuKiha200Far-tail" : {
-      "hash" : "47b02e9acba476b5",
+      "hash" : "488ab973ad54b3ad",
       "triangles" : 64
     },
     "light-set-kyushuKiha220-head" : {
-      "hash" : "8fd743e8063c394",
+      "hash" : "7920f7115700aae0",
       "triangles" : 200
     },
     "light-set-kyushuKiha220-single" : {
-      "hash" : "8fd743e8063c394",
+      "hash" : "7920f7115700aae0",
       "triangles" : 200
     },
     "light-set-kyushuKiha220Far-head" : {
-      "hash" : "509eae68855586dd",
+      "hash" : "9d258b4a19693425",
       "triangles" : 56
     },
     "light-set-kyushuKiha220Far-single" : {
-      "hash" : "509eae68855586dd",
+      "hash" : "9d258b4a19693425",
       "triangles" : 56
     },
     "set-kyushuKiha200-head" : {
-      "hash" : "7c7fcf6c6fd8e10c",
-      "triangles" : 3738
+      "hash" : "62f9b63bcd587f75",
+      "triangles" : 3818
     },
     "set-kyushuKiha200-tail" : {
-      "hash" : "c9ec892f4abbf69",
-      "triangles" : 3738
+      "hash" : "bd722607452b15fc",
+      "triangles" : 3818
     },
     "set-kyushuKiha200Far-head" : {
-      "hash" : "f846637ca694ef5",
+      "hash" : "ce19c3e5dbb13ad9",
       "triangles" : 1638
     },
     "set-kyushuKiha200Far-tail" : {
-      "hash" : "97cab783fd374553",
+      "hash" : "fb69aeb87acc382f",
       "triangles" : 1638
     },
     "set-kyushuKiha220-head" : {
-      "hash" : "2c2ea7b091174be4",
-      "triangles" : 4412
+      "hash" : "c2dc51a597cbc453",
+      "triangles" : 4476
     },
     "set-kyushuKiha220-single" : {
-      "hash" : "cef4fa56befeaf8d",
-      "triangles" : 4412
+      "hash" : "d6977b7e47631c86",
+      "triangles" : 4476
     },
     "set-kyushuKiha220Far-head" : {
-      "hash" : "18bb38c95f603ea6",
+      "hash" : "76ce8aa2f03adcb",
       "triangles" : 2000
     },
     "set-kyushuKiha220Far-single" : {
-      "hash" : "18bb38c95f603ea6",
+      "hash" : "76ce8aa2f03adcb",
       "triangles" : 2000
     }
   }

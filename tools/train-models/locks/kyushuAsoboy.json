@@ -1,7 +1,7 @@
 {
   "comment" : "Decision 782: the models of the registered train kyushuAsoboy: FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
   "lampCount" : 8,
-  "lamps" : "e714db1d0e8df890",
+  "lamps" : "b35d56b430188cbb",
   "models" : {
     "light-set-kyushuAsoboy-car" : {
       "hash" : "9fb844a8e86fdf24",
@@ -12,12 +12,12 @@
       "triangles" : 92
     },
     "light-set-kyushuAsoboy-head" : {
-      "hash" : "8dbe3e0b4b3319e9",
-      "triangles" : 72
+      "hash" : "d7fab7b6b9f0e47",
+      "triangles" : 84
     },
     "light-set-kyushuAsoboy-tail" : {
-      "hash" : "4debe9c4625786e9",
-      "triangles" : 72
+      "hash" : "6723c14f52e68547",
+      "triangles" : 84
     },
     "light-set-kyushuAsoboyFar-car" : {
       "hash" : "5b2992f959c837d4",
@@ -28,44 +28,44 @@
       "triangles" : 84
     },
     "light-set-kyushuAsoboyFar-head" : {
-      "hash" : "8dbe3e0b4b3319e9",
-      "triangles" : 72
+      "hash" : "d7fab7b6b9f0e47",
+      "triangles" : 84
     },
     "light-set-kyushuAsoboyFar-tail" : {
-      "hash" : "4debe9c4625786e9",
-      "triangles" : 72
+      "hash" : "6723c14f52e68547",
+      "triangles" : 84
     },
     "set-kyushuAsoboy-car" : {
-      "hash" : "fbec60998a229a00",
-      "triangles" : 2576
+      "hash" : "e651596c52116e7f",
+      "triangles" : 3716
     },
     "set-kyushuAsoboy-centre" : {
-      "hash" : "81eaac5a6a607e85",
-      "triangles" : 2908
+      "hash" : "25948a9ac5813016",
+      "triangles" : 4032
     },
     "set-kyushuAsoboy-head" : {
-      "hash" : "3e2abb8d0ffedb6",
-      "triangles" : 3200
+      "hash" : "710714814c9e3def",
+      "triangles" : 4516
     },
     "set-kyushuAsoboy-tail" : {
-      "hash" : "4bdb8b054c2f757",
-      "triangles" : 3200
+      "hash" : "b68a26f198c5dcf6",
+      "triangles" : 4516
     },
     "set-kyushuAsoboyFar-car" : {
-      "hash" : "533591568f2e98e6",
-      "triangles" : 1052
+      "hash" : "97076f212cd64278",
+      "triangles" : 1268
     },
     "set-kyushuAsoboyFar-centre" : {
-      "hash" : "23865671caf38d70",
-      "triangles" : 1156
+      "hash" : "79bacc1c969e34a8",
+      "triangles" : 1356
     },
     "set-kyushuAsoboyFar-head" : {
-      "hash" : "edd2dae495e40f82",
-      "triangles" : 1512
+      "hash" : "a11d9a88f73c7ad4",
+      "triangles" : 2106
     },
     "set-kyushuAsoboyFar-tail" : {
-      "hash" : "8e825dc6b0304ac7",
-      "triangles" : 1512
+      "hash" : "f1efbed4ca6e3426",
+      "triangles" : 2106
     }
   }
 }

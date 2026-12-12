@@ -4,7 +4,8 @@ import Map3DMeshData
 /// Decision 1116: three of JR Kyushu's sightseeing trains, as the local
 /// studio modelled them from photographs (`a91453/railway-assets-private-2`,
 /// `game-art-previews/docs/art/`: `kyushu-ibusuki-tamatebako-2026-12/revision-1`,
-/// `kyushu-yufuin-no-mori-2026-12/revision-2` and `kyushu-asoboy-2026-12/revision-1`,
+/// `kyushu-yufuin-no-mori-2026-12/revision-2` and `kyushu-asoboy-2026-12/revision-1`
+/// (decision 1328: its `revision-2` in its place),
 /// each its `tools/build.py`; lessons in `docs/studio/lessons/` under the
 /// same names), written here by `tools/train-models/glb_to_swift.py`
 /// (each enum's ``encoded``). The lines they run on (the Ibusuki
@@ -119,19 +120,42 @@ public enum Map3DKyushuAsoboy {
 
     /// The colours of the mesh's palette indices, in the order
     /// `glb_to_swift.py --materials` gave them: white, black, yellow,
-    /// roof, glass, hardware, dark, taillamp, headlamp. The studio's
-    /// colours as they are, each the existing colour nearest the
-    /// photographs: the tile white, the rubber black, the crossing's
+    /// roof, glass, hardware, dark, taillamp, headlamp, cab_glass, door.
+    /// The studio's colours as they are, each the existing colour nearest
+    /// the photographs: the tile white, the rubber black, the crossing's
     /// yellow, the roof silver, the trains' glass, the steel, the
-    /// charcoal, and the lamps.
+    /// charcoal, and the lamps; decision 1328: the trains' dark
+    /// (``Map3DPalette/dark``, next to the glass in colour) for the
+    /// upstairs cab's windows and the tile white again for the door panels
+    /// (no new colour).
     static let meshPalette: [UInt32] = [
         Map3DPalette.tileWhite, Map3DEMU800.rubber, Map3DPalette.crossingHatch, Map3DPalette.mtrRoofSilver,
         Map3DTrainStyle.glass, Map3DPalette.steel, Map3DPalette.mtrCharcoal, Map3DPalette.lantern, Map3DPalette.tunnelLamp,
+        Map3DPalette.dark, Map3DPalette.tileWhite,
     ]
 
-    /// The palette index of the glass: its faces, and only they, are the
-    /// windows the game lights at night.
+    /// The palette index of the glass: the saloon's windows, the
+    /// downstairs panorama's and the doors', lit at night.
     static let glassIndex = 4
+
+    /// Decision 1328: the palette index of the upstairs cab's windows,
+    /// left out of the glass (and so not in the glass's colour, which
+    /// every studio car marks as glass), so they stay dark at night as the
+    /// real driver's are: they stand 4.05–5.6 m back from the nose, among
+    /// the saloon's lit windows and just under the lit windows' top, so no
+    /// reach from a lamp end could keep them dark and the saloon's lit.
+    static let cabGlassIndex = 9
+
+    /// Decision 1328: the palette index of the door panels, the white
+    /// again, kept as its own index so that a door's faces can be told
+    /// from the wall's.
+    static let doorIndex = 10
+
+    /// Decision 1328: how far from a lamp end the night's lit windows stop
+    /// (``Map3DTrainLights/cabReach(for:)``): the cab is upstairs, so the
+    /// downstairs panorama's side windows, 0.99 m from the nose, are the
+    /// passengers' and lit, as the studio's night view draws them.
+    static let cabReach: Float = 0.9
 
     /// `unit`'s car, near or `far`. `nil` if its mesh does not decode.
     public static func model(_ unit: Unit, far: Bool = false) -> Map3DModelPack.Model? {
@@ -141,14 +165,14 @@ public enum Map3DKyushuAsoboy {
     }
 
     /// Decision 782: its sets, near and far, its showcase row (four cars)
-    /// and its cars' triangles (1,052 to 3,200) and lengths (the cab car
-    /// 21.70 m, the others 21.30 m).
+    /// and its cars' triangles (decision 1328: 1,268 to 4,516) and lengths
+    /// (the cab car 21.70 m, the others 21.30 m).
     static let registration = Map3DTrainRegistration(
         id: "kyushuAsoboy",
         sets: [Map3DTrainSet.kyushuAsoboy(), .kyushuAsoboy(far: true)],
         showcase: [Map3DShowcase.Entry(key, "JR Kyushu ASO BOY!", "JR 九州 ASO BOY!", .japan, cars: 4, fixed: true,
                                        gauge: 1.067)],
-        triangles: 1_000...3_300, length: 21.25...21.75)
+        triangles: 1_200...4_600, length: 21.25...21.75)
 }
 
 extension Map3DPalette {

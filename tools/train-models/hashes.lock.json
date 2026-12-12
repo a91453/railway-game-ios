@@ -1618,60 +1618,60 @@
       "triangles": 24
     },
     "light-set-dieselExpress-car": {
-      "hash": "474dfa5c278f488d",
-      "triangles": 40
+      "hash": "33615e56ac402d9d",
+      "triangles": 72
     },
     "light-set-dieselExpress-head": {
-      "hash": "c6bd13919a80bf4d",
-      "triangles": 40
+      "hash": "e43f1a67f3ac7a95",
+      "triangles": 60
     },
     "light-set-dieselExpress-tail": {
-      "hash": "5bad8b965f7a134d",
-      "triangles": 40
+      "hash": "7f8df2dbcb041d95",
+      "triangles": 60
     },
     "light-set-dieselExpressFar-car": {
-      "hash": "c097d6cc6867becd",
-      "triangles": 12
+      "hash": "9c3bfd5357f10b9d",
+      "triangles": 72
     },
     "light-set-dieselExpressFar-head": {
-      "hash": "c84853698c8a607d",
-      "triangles": 16
+      "hash": "3e64c921bfc9a45d",
+      "triangles": 60
     },
     "light-set-dieselExpressFar-tail": {
-      "hash": "107660d2519657d",
-      "triangles": 16
+      "hash": "e21468b6995bf65d",
+      "triangles": 60
     },
     "light-set-dieselRailcar-car": {
-      "hash": "8b34d762c9b80d75",
-      "triangles": 24
+      "hash": "8b42d0a35da9ce55",
+      "triangles": 48
     },
     "light-set-dieselRailcar-head": {
-      "hash": "8b34d762c9b80d75",
-      "triangles": 24
+      "hash": "8b42d0a35da9ce55",
+      "triangles": 48
     },
     "light-set-dieselRailcar-single": {
-      "hash": "8b34d762c9b80d75",
-      "triangles": 24
+      "hash": "8b42d0a35da9ce55",
+      "triangles": 48
     },
     "light-set-dieselRailcar-tail": {
-      "hash": "ca82a608eb34d475",
-      "triangles": 24
+      "hash": "4e31892edfe43555",
+      "triangles": 48
     },
     "light-set-dieselRailcarFar-car": {
-      "hash": "44d4446b7440cb01",
-      "triangles": 12
+      "hash": "14b7e8bd8df172ad",
+      "triangles": 48
     },
     "light-set-dieselRailcarFar-head": {
-      "hash": "44d4446b7440cb01",
-      "triangles": 12
+      "hash": "14b7e8bd8df172ad",
+      "triangles": 48
     },
     "light-set-dieselRailcarFar-single": {
-      "hash": "44d4446b7440cb01",
-      "triangles": 12
+      "hash": "14b7e8bd8df172ad",
+      "triangles": 48
     },
     "light-set-dieselRailcarFar-tail": {
-      "hash": "ca06238f2449d501",
-      "triangles": 12
+      "hash": "1c5d929c7c7e29ad",
+      "triangles": 48
     },
     "light-set-emu3000-car": {
       "hash": "79af9eed620d052d",
@@ -3426,60 +3426,60 @@
       "triangles": 1108
     },
     "set-dieselExpress-car": {
-      "hash": "d171f2df95a1a296",
-      "triangles": 2988
+      "hash": "6faf4fd77d7e6361",
+      "triangles": 3116
     },
     "set-dieselExpress-head": {
-      "hash": "5a2562bffebbdde7",
-      "triangles": 3934
+      "hash": "4054e760e36b3d49",
+      "triangles": 4014
     },
     "set-dieselExpress-tail": {
-      "hash": "95cee0535be176e8",
-      "triangles": 3934
+      "hash": "36fbce1f2b9e4d52",
+      "triangles": 4014
     },
     "set-dieselExpressFar-car": {
-      "hash": "52236642783588fe",
-      "triangles": 956
+      "hash": "bd6216623ca29e06",
+      "triangles": 1420
     },
     "set-dieselExpressFar-head": {
-      "hash": "16977bb8557551be",
-      "triangles": 1600
+      "hash": "26ffbc66fa9cea4a",
+      "triangles": 1968
     },
     "set-dieselExpressFar-tail": {
-      "hash": "8f5e6b0c8222a12f",
-      "triangles": 1600
+      "hash": "b5d7e6898b67c80b",
+      "triangles": 1968
     },
     "set-dieselRailcar-car": {
-      "hash": "9e2154ed27dc82cc",
-      "triangles": 4404
+      "hash": "171df34a23a3a0de",
+      "triangles": 4468
     },
     "set-dieselRailcar-head": {
-      "hash": "fd370747d941f798",
-      "triangles": 4404
+      "hash": "6ccfa64289f83ee8",
+      "triangles": 4468
     },
     "set-dieselRailcar-single": {
-      "hash": "fd370747d941f798",
-      "triangles": 4404
+      "hash": "6ccfa64289f83ee8",
+      "triangles": 4468
     },
     "set-dieselRailcar-tail": {
-      "hash": "f00166b6e5ee1327",
-      "triangles": 4404
+      "hash": "3962595b46c23cc4",
+      "triangles": 4468
     },
     "set-dieselRailcarFar-car": {
-      "hash": "87641b2c1d08346e",
-      "triangles": 1964
+      "hash": "4f1b25b127bc4626",
+      "triangles": 2172
     },
     "set-dieselRailcarFar-head": {
-      "hash": "aa9fca95c039b752",
-      "triangles": 1964
+      "hash": "87d36ff649dab2da",
+      "triangles": 2172
     },
     "set-dieselRailcarFar-single": {
-      "hash": "aa9fca95c039b752",
-      "triangles": 1964
+      "hash": "87d36ff649dab2da",
+      "triangles": 2172
     },
     "set-dieselRailcarFar-tail": {
-      "hash": "ad53d17513fb480a",
-      "triangles": 1964
+      "hash": "949eee935a0b2fb2",
+      "triangles": 2172
     },
     "set-emu3000-car": {
       "hash": "f3d7779b6d990d0d",
@@ -4554,12 +4554,12 @@
       "triangles": 2498
     },
     "tra-45dr1000": {
-      "hash": "33da0422dd63b3de",
-      "triangles": 4404
+      "hash": "ebc1365914e4d054",
+      "triangles": 4468
     },
     "tra-45dr1000-far": {
-      "hash": "234c48d0244bb9ff",
-      "triangles": 1964
+      "hash": "1721709954772617",
+      "triangles": 2172
     },
     "tra-breezy-blue-coach-exhibition": {
       "hash": "db05a5c7a94ba8ec",
@@ -4594,20 +4594,20 @@
       "triangles": 1640
     },
     "tra-dr3100-cab": {
-      "hash": "b4dd13964222228a",
-      "triangles": 3934
+      "hash": "956139f8d5ad72c4",
+      "triangles": 4014
     },
     "tra-dr3100-cab-far": {
-      "hash": "1e7afe5dc9dbe029",
-      "triangles": 1600
+      "hash": "992c6c2bc0b823fd",
+      "triangles": 1968
     },
     "tra-dr3150-mid": {
-      "hash": "84c839cc4ed7a572",
-      "triangles": 2988
+      "hash": "e30ba9d978c03769",
+      "triangles": 3116
     },
     "tra-dr3150-mid-far": {
-      "hash": "19d69fafe2d53160",
-      "triangles": 956
+      "hash": "cd14b145f3d7b8f8",
+      "triangles": 1420
     },
     "tra-emu700-em": {
       "hash": "bf6e2952b8867c9a",
