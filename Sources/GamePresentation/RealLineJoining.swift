@@ -1171,15 +1171,26 @@ extension RealLineLaying {
     /// other line's across the station: a Tung Chung Line train into
     /// Tsing Yi's Airport Express platform ran on up that line's track
     /// to its terminus, and a day had 83 runs late.
+    ///
+    /// Decision 1336: a lane's legs (decision 1304) take the platforms of
+    /// their own lane's legs only, the legs of no lane those of no lane's:
+    /// a fast train whose platform is taken is not listed the stopping
+    /// trains' across the island. With no lanes, as every line has been,
+    /// one list a station as before.
     static func keptToOwnPlatforms(_ preferences: [LineRoutePreference], stops: [StationID], in network: RailwayNetwork) -> [LineRoutePreference] {
-        var own: [Int: [TrackPlatform]] = [:]
+        struct Into: Hashable {
+            let stop: Int
+            let lane: RunLane?
+        }
+        var own: [Into: [TrackPlatform]] = [:]
         for preference in preferences {
-            for platform in [preference.platform] + preference.alternates where own[preference.to]?.contains(platform) != true {
-                own[preference.to, default: []].append(platform)
+            let into = Into(stop: preference.to, lane: preference.lane)
+            for platform in [preference.platform] + preference.alternates where own[into]?.contains(platform) != true {
+                own[into, default: []].append(platform)
             }
         }
         return preferences.map { preference in
-            guard preference.alternates.isEmpty, stops.indices.contains(preference.to), let mine = own[preference.to],
+            guard preference.alternates.isEmpty, stops.indices.contains(preference.to), let mine = own[Into(stop: preference.to, lane: preference.lane)],
                   network.platforms(of: stops[preference.to]).contains(where: { !mine.contains($0) }) else { return preference }
             let others = mine.filter { $0 != preference.platform }.prefix(LineRoutePreference.maximumAlternates)
             guard !others.isEmpty else { return preference }

@@ -44,6 +44,49 @@ enum ExpressSide: Hashable, Sendable {
     case inner
 }
 
+/// Decision 1334. Physical roles in increasing offset order, looking
+/// toward the last stop. A pair by line needs an explicit left-hand
+/// line, since neither line is the inner pair there.
+enum QuadTrackOrder: Hashable, Sendable {
+    case directional(ExpressSide)
+    case byLine(left: RunLane)
+
+    var slots: [QuadTrackLaying.Track] {
+        typealias Track = QuadTrackLaying.Track
+        let forward = Track(lane: .express, up: true)
+        let reverse = Track(lane: .express, up: false)
+        let localForward = Track(lane: .local, up: true)
+        let localReverse = Track(lane: .local, up: false)
+        switch self {
+        case .directional(.outer): return [forward, localForward, localReverse, reverse]
+        case .directional(.inner): return [localForward, forward, reverse, localReverse]
+        case .byLine(left: .express): return [forward, reverse, localForward, localReverse]
+        case .byLine(left: .local): return [localForward, localReverse, forward, reverse]
+        }
+    }
+}
+
+/// Standard four-track sections in metres, centred on the midpoint of
+/// the old double track. Unlike the anchored Phase 2A cross-section,
+/// even the track at zero moves when the middle gap takes an island.
+enum QuadSection: Hashable, Sendable {
+    case through, singleIsland, twinIslands, tripleIslands
+
+    private static let spacing = QuadGeometry.spacing / QuadGeometry.metre
+    private static let island = QuadGeometry.island / QuadGeometry.metre
+
+    var centres: [Double] {
+        let middle = -Self.spacing / 2
+        let halfGap = (self == .singleIsland || self == .tripleIslands ? Self.island : Self.spacing) / 2
+        let outer = halfGap + (self == .twinIslands || self == .tripleIslands ? Self.island : Self.spacing)
+        return [middle - outer, middle - halfGap, middle + halfGap, middle + outer]
+    }
+
+    func offset(of track: QuadTrackLaying.Track, in order: QuadTrackOrder) -> Double? {
+        order.slots.firstIndex(of: track).map { centres[$0] }
+    }
+}
+
 /// Whether a station's fast tracks have platforms.
 enum ExpressPlatformUse: Hashable, Sendable {
     /// They do, as its form lays them.

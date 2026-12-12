@@ -356,6 +356,17 @@ public struct RealLineRuns: Sendable, Equatable {
         /// empty for a run that stops at every one.
         public var passes: [String] = []
 
+        /// Decision 1336: the train's kind as the file names it (`"type"`),
+        /// which a four-track line's lanes are told by
+        /// (``RealLineRuns/laned(by:)``); `nil` where the file names none.
+        public var kind: String? = nil
+
+        /// Decision 1336: the lane it runs on (`"lane"`, `"local"` or
+        /// `"express"`; decision 1304's ``LineRun/lane``), on a line laid
+        /// on four tracks; `nil` on every other line, and for a run of no
+        /// lane.
+        public var lane: RunLane? = nil
+
         /// The game's run of it on a line whose stops are `stops`, or the
         /// reverse of `stops` when `reversed`: from its first call to its
         /// last, the stations it ``passes`` passed (decision 605) and
@@ -369,24 +380,40 @@ public struct RealLineRuns: Sendable, Equatable {
         /// leg (decisions 323, 570), which the line names only between
         /// stations next to each other. Passing it, the run was never sent
         /// (decision 605, TYMC-EXPRESS-B).
+        ///
+        /// Decision 1336: a run of a lane (``lane``) keeps every pass,
+        /// from a station between the ends too: a line laid on four
+        /// tracks names each lane's leg past stations by its whole way
+        /// (decision 1307), so the run's first leg is named, and a fast
+        /// train starting on the way does not stop at the next station.
+        /// Its lane goes with it, the same either way along the stops.
         public func lineRun(stops: [String], reversed: Bool = false) -> LineRun {
             let last = stops.count - 1
             func index(_ station: String) -> Int {
                 let found = stops.firstIndex(of: station) ?? 0
                 return reversed ? last - found : found
             }
-            var passes = passes
-            if calls.count > 1, calls[0].station != stops.first, calls[0].station != stops.last {
-                passes.removeAll { $0 == calls[1].station }
-            }
+            let passes = stoppingPasses(stops: stops)
             let stopping = passes.isEmpty ? calls : calls.filter { !passes.contains($0.station) }
             return LineRun(
                 from: index(calls[0].station), to: index(calls[calls.count - 1].station),
                 times: stopping.map { LineRunTime(arrival: $0.arrival, departure: $0.departure) },
                 days: days.reduce(0) { $0 | 1 << $1 },
                 way: reversed ? way.map { $0 == .inner ? .outer : .inner } : way,
-                passes: passes.map(index)
+                passes: passes.map(index), lane: lane
             )
+        }
+
+        /// The stations it passes as the game runs it on a line whose
+        /// stops are `stops` (``lineRun(stops:reversed:)``): ``passes``,
+        /// but for a run of no lane from a station between the line's
+        /// ends, which calls at the station after it.
+        func stoppingPasses(stops: [String]) -> [String] {
+            var passes = passes
+            if lane == nil, calls.count > 1, calls[0].station != stops.first, calls[0].station != stops.last {
+                passes.removeAll { $0 == calls[1].station }
+            }
+            return passes
         }
     }
 
@@ -404,6 +431,47 @@ public struct RealLineRuns: Sendable, Equatable {
     /// Kaohsiung Circular Light Rail), its runs going round it each way,
     /// its last stop followed by its first.
     public var ring = false
+
+    /// Decision 1336: the timetable with each run of no lane on the lane
+    /// `lane` names for its kind (``Run/kind``, the empty name for a run
+    /// of none; a four-track line's, its kinds' lanes as its stretch
+    /// lists them), a run that names its own lane keeping it. `nil` for a
+    /// ring, whose runs have no lanes, and where two runs that stop at
+    /// the same stations would then run on different lanes
+    /// (``laneConflicts``), which a line refuses (decision 1304): nothing
+    /// is put on a lane quietly.
+    func laned(by lane: (String) -> RunLane) -> RealLineRuns? {
+        guard !ring else { return nil }
+        var copy = self
+        copy.runs = runs.map { run in
+            var run = run
+            run.lane = run.lane ?? lane(run.kind ?? "")
+            return run
+        }
+        return copy.laneConflicts.isEmpty ? copy : nil
+    }
+
+    /// Decision 1336: each two runs that stop at the same stations in the
+    /// same order (as the game runs them, ``Run/stoppingPasses(stops:)``)
+    /// on different lanes, or one on a lane and one on none, by their
+    /// train numbers: the first run of each lane with the first run found
+    /// before it on another. A line takes one lane for one order of stops
+    /// (decision 1304: a train on its way reads its lane back from its
+    /// calls). Empty where no run has a lane.
+    var laneConflicts: [(first: String, second: String)] {
+        guard runs.contains(where: { $0.lane != nil }) else { return [] }
+        var seen: [[String]: [(lane: RunLane?, train: String)]] = [:]
+        var conflicts: [(first: String, second: String)] = []
+        for run in runs {
+            let passes = run.stoppingPasses(stops: stops)
+            let order = run.calls.map(\.station).filter { !passes.contains($0) }
+            let before = seen[order] ?? []
+            guard !before.contains(where: { $0.lane == run.lane }) else { continue }
+            if let other = before.first { conflicts.append((other.train, run.train)) }
+            seen[order, default: []].append((run.lane, run.train))
+        }
+        return conflicts
+    }
 
     /// The timetable with every run stopping at each station it calls at:
     /// the Taoyuan Airport MRT's as it was before decision 605.
@@ -492,6 +560,19 @@ public struct RealLineRuns: Sendable, Equatable {
             let positioning: Bool?
             let way: String?
             let passes: [String]?
+            /// Decision 1336: the train's kind, kept for a four-track
+            /// line's lanes; anything but a name is read as none, as
+            /// every file was before the key was read.
+            let type: Kind?
+            let lane: String?
+        }
+
+        struct Kind: Decodable {
+            let name: String?
+
+            init(from decoder: any Decoder) throws {
+                name = try? decoder.singleValueContainer().decode(String.self)
+            }
         }
 
         enum Call: Decodable {
@@ -543,7 +624,20 @@ public struct RealLineRuns: Sendable, Equatable {
             guard passes.allSatisfy({ name in calls.dropFirst().dropLast().contains { $0.station == name } }) else {
                 throw corrupt("Train \(run.train) passes a station that is not one of its calls between its first and last.")
             }
-            return Run(train: run.train, calls: calls, days: run.days, positioning: run.positioning ?? false, way: way, passes: passes)
+            // Decision 1336: a lane is one of decision 1304's, and a
+            // ring's run has none.
+            let lane: RunLane?
+            switch run.lane.map(RunLane.init(rawValue:)) {
+            case nil: lane = nil
+            case .some(let named?) where !(file.loop ?? false): lane = named
+            default: throw corrupt("Train \(run.train)'s lane is not local or express, or it has one on a ring.")
+            }
+            return Run(
+                train: run.train, calls: calls, days: run.days, positioning: run.positioning ?? false, way: way, passes: passes, kind: run.type?.name, lane: lane
+            )
+        }
+        if let conflict = laneConflicts.first {
+            throw corrupt("Trains \(conflict.first) and \(conflict.second) stop at the same stations on different lanes.")
         }
     }
 }

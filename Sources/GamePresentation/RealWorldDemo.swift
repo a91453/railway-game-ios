@@ -613,6 +613,16 @@ public enum RealWorldDemo {
             }
         }
 
+        /// Decision 1336: how far along its own track each node is, by
+        /// its edges' lengths (``lengths``): what ``distances`` is along
+        /// the path for a track laid beside it
+        /// (``init(beside:at:offsets:following:)``), which is shorter
+        /// inside a bend and longer outside and over a ramp. Never
+        /// shorter from one node to the next.
+        var ownDistances: [Double] {
+            lengths.reduce(into: [0.0]) { along, length in along.append((along.last ?? 0) + Double(length)) }
+        }
+
         /// What carries each edge in `world` where some differ from
         /// ``structure`` (decision 950, ``shortBridges``); `nil` where none.
         func edgeStructures(in world: GameWorld) -> [TrackStructure]? {

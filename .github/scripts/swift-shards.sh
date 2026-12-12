@@ -1769,8 +1769,9 @@ watchdog() {
 }
 
 # ROVANIEMI-HANG (2026-12-03): a test that runs past
-# SWIFT_TEST_LIMIT_SECONDS (25 minutes since decision 1303, when 9-line
-# 138-train KansaiEveryLineTests grew past 15 minutes; 0 turns it off) is
+# SWIFT_TEST_LIMIT_SECONDS (35 minutes since 2026-12-12, matching the
+# 45-minute shard limit so 9+ line KansaiEveryLineTests has headroom while
+# genuine hangs still abort with a full backtrace; 0 turns it off) is
 # stopped with SIGABRT, so the job fails with the test's name and every
 # thread's backtrace (SWIFT_BACKTRACE below) instead of "context canceled" at
 # the job's limit. Three runs of selected-2 timed out "in"
@@ -1780,7 +1781,7 @@ watchdog() {
 # wherever a block ended. The tests are now run under stdbuf -oL, one line
 # at a time, so the last line is the test running. Serial runs only: a
 # parallel run prints its tests when its batch ends.
-SWIFT_TEST_LIMIT_SECONDS="${SWIFT_TEST_LIMIT_SECONDS:-1500}"
+SWIFT_TEST_LIMIT_SECONDS="${SWIFT_TEST_LIMIT_SECONDS:-2100}"
 
 # The command swift test runs under: line by line where stdbuf is there.
 line_buffered() {
