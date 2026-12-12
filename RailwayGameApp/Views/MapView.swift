@@ -3407,6 +3407,13 @@ private struct MapTopColumnOverlay: ViewModifier {
                         TrafficLegend(traffic: traffic, language: session.language)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
+                    // Decision 1345: the build estimate, kept while the
+                    // network tool is in hand, whether a stretch is
+                    // drawn or not.
+                    if session.tool == .network {
+                        MapBuildQuoteStrip(session: session)
+                            .padding(.top, 4)
+                    }
                     if showsFrameRate {
                         MapFrameReadout(language: session.language)
                             .padding(.horizontal, 12)

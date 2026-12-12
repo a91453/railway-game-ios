@@ -468,6 +468,7 @@ No costs this period	今期の費用はありません
 No days recorded yet.	日別の記録はまだありません。
 No depot yet: make a station no line stops at a depot on its panel, or lay sidings with the network tool's Depot.	車両基地がまだありません：どの路線も停車しない駅のパネルで車両基地にするか、路線網ツールの「車両基地」で留置線を敷いてください。
 No development	開発なし
+No direct train between these stations.	この2駅間に直通列車はありません。
 No free siding at {0}: waiting here	{0}に空き留置線なし：ここで待機
 No height of these ends gets through. Try a shorter stretch, or a point on each side of the water.	両端の高さをどう変えても通れません。区間を短くするか、水の両岸に1点ずつ置いてください。
 No height works: try a shorter stretch	通れる高さなし：区間を短く
@@ -556,6 +557,7 @@ No two stations of a real line are in view here.	ここには同じ実在路線�
 No way for trains on {0}.	列車が{0}を通れません。
 No way for trains on {0}. The map shows the rest of the line.	列車が{0}を通れません。地図には残りの区間を表示しています。
 No way on to {0}: check the track to it	{0}へ進めません：そこまでの線路を確認してください
+No way with a change between these stations.	この2駅間に乗り換えのある経路はありません。
 No whole day run yet.	まだ丸1日運行していません。
 No year has closed yet.	まだ締めた年度がありません。
 No. {0}	{0}便
