@@ -117,7 +117,9 @@ final class MapPackDownloadQueueTests: XCTestCase {
         XCTAssertNotNil(paused.stall(now: 110), "an older word does not move it back")
         var past = MapPackStallWatch(startedAt: 0)
         past.noteProgress(0.03, at: 1)
-        XCTAssertNil(past.stall(now: 3600), "past its start: the system may be unpacking it")
+        XCTAssertNil(past.stall(now: 600), "past its start: the system may be unpacking it")
+        // Decision 1331: but not for ever.
+        XCTAssertNotNil(past.stall(now: 1 + MapPackStallWatch.lateSeconds))
         XCTAssertEqual(MapPackStallWatch.seconds, 60)
         XCTAssertEqual(MapPackStallWatch.lowWater, 0.02)
     }
@@ -232,7 +234,8 @@ final class MapPackDownloadQueueTests: XCTestCase {
         XCTAssertEqual(MapPackStatus.downloading.text(in: .traditionalChinese, carried: false, percent: 1), "下載中 1%")
         XCTAssertTrue(try XCTUnwrap(MapPackDownloads.report(of: [.kansai])).contains("downloading (queued)"))
         XCTAssertEqual(MapPackChoices.offer(part, status: .downloading, carried: false, playing: false, queued: true), .cancel)
-        XCTAssertEqual(MapPackChoices.offer(part, status: .downloading, carried: false, playing: false), .none)
+        // Decision 1331: one downloading now can be cancelled too.
+        XCTAssertEqual(MapPackChoices.offer(part, status: .downloading, carried: false, playing: false), .cancel)
         XCTAssertEqual(MapPackChoices.offer(part, status: .downloading, carried: true, playing: false, queued: true), .none)
         XCTAssertEqual(MapPackChoices.offer(.kansai, status: .downloading, carried: false, playing: false, queued: true), .cancel)
         XCTAssertEqual(MapPackChoices.offer(.hongKong, status: .downloading, carried: false, playing: false, queued: true), .none, "comes with the app: not cancelled")
@@ -270,8 +273,9 @@ final class MapPackDownloadQueueTests: XCTestCase {
     /// the reinstall one saying what restarting cannot do.
     func testTheWordsInEachLanguage() {
         let zh = MapPackTrouble.reinstallNote(in: .traditionalChinese)
-        XCTAssertTrue(zh.hasPrefix("系統的地圖包快取在版本更新後出現權限異常，重新開機也清不掉。請先刪除 App 再重新安裝"))
-        XCTAssertTrue(MapPackTrouble.reinstallNote(in: .english).contains("Delete the app and install it again"))
+        // Decision 1331: and to keep the saves before reinstalling.
+        XCTAssertTrue(zh.hasPrefix("系統的地圖包快取在版本更新後出現異常，重新開機也清不掉。刪除並重新安裝 App 之前"))
+        XCTAssertTrue(MapPackTrouble.reinstallNote(in: .english).contains("Before you delete and reinstall the app"))
         let texts: [(DisplayLanguage) -> String] = [
             MapPackTrouble.reinstallNote(in:),
             MapPackTrouble.stalled.note(in:),

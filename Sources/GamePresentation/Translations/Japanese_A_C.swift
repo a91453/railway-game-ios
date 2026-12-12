@@ -769,6 +769,7 @@ Costs by kind	種類別費用
 Costs {0}	費用 {0}
 Costs {0} a day to run	運行費 1日{0}
 Couldn't find your location. Search for a place or move the map instead.	現在地が見つかりません。場所を検索するか地図を動かしてください。
+Couldn't use the download	ダウンロードしたデータを使えません
 Counted only with realistic operation on.	リアルな運行がオンのときのみ集計します。
 Counting people and jobs	人口と雇用を計算中
 Coverage	カバー

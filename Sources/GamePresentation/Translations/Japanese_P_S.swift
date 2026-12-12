@@ -638,6 +638,8 @@ Sold outside: {0} t ({1} t today).	域外販売：累計{0} t（今日{1} t）�
 Sold {0} for {1}.	{0}を{1}で売却しました。
 Sold {0} to the city for {1}. {2}.	{0}を{1}で都市に売却しました。{2}。
 Some delays	一部遅延
+Some of the map of {0} could not be removed. Try again later.	{0}の地図の一部を削除できませんでした。しばらくしてからもう一度お試しください。
+Some prefectures of {0} are still downloading. Their land fills in once they arrive.	{0}の一部の県はまだダウンロード中です。届き次第、その地域の地面が表示されます。
 Some riders find a scooter quicker. More trains will win them back.	スクーターの方が速いと感じる乗客もいます。増発すれば取り戻せます。
 Some saves could not be put in your iCloud yet. They are all still on this device.	一部のセーブデータをまだiCloudに保存できていません。すべてこの端末には残っています。
 Songkran	ソンクラーン

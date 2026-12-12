@@ -154,6 +154,8 @@ struct RailwayGameApp: App {
             // MAP-PACK-UPDATE: a map read from an earlier version of its
             // pack asks for the new one again.
             if phase == .active {
+                // Decision 1331: a download under way starts its wait again.
+                MapPackDownloader.appBecameActive()
                 MapPackDownloader.lookForNewVersions()
             }
         }

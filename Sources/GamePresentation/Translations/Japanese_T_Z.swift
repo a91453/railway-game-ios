@@ -337,6 +337,7 @@ The day's service levels must start at 00:00 and change at later times within th
 The device is warm, so the game slows down for now.	端末が熱くなっているため、しばらく速度を落とします。
 The download could not continue. Tap Try Again; if it still stops, see the note above.	ダウンロードを続けられませんでした。「再試行」をタップしてください。それでも止まる場合は、上の説明をご覧ください。
 The download stopped making progress. Tap Try Again.	ダウンロードが進まなくなったため、いったん止めました。「再試行」をタップしてください。
+The downloaded map of {0} could not be used. Tap Download Again for it in Settings. Your saves on it are kept.	ダウンロードした{0}の地図を使えませんでした。設定で「再ダウンロード」をタップしてください。この地図のセーブはそのまま残ります。
 The ends are too close	両端が近すぎる
 The ends' heights are too far apart	両端の高低差が大きすぎる
 The engine of a diesel train you follow, idling, pulling away and coasting, which the game makes to sound like these recordings of a KiHa 40 series railcar in Japan.	追従中の気動車のエンジン音（アイドリング、発進、惰行）で、ゲームが日本のキハ40系気動車の次の録音に似せて作っています。
@@ -387,12 +388,16 @@ The line starts at {0}. Tap its last station on the map.	路線は{0}から始�
 The main island and Penghu, about 286 by 390 km, all open from the start with no land to buy. Achievements and rankings do not count it. With a large network, older devices may slow down.	本島と澎湖、約286×390 km。最初からすべて開放され、土地の購入は不要です。実績とランキングの対象外です。路線網が大きいと古い端末では動作が遅くなることがあります。
 The map button shows a route on the map before you choose it.	地図ボタンを押すと、選ぶ前にその経路を地図で確認できます。
 The map doesn't reach that far north or south, so the square is as close to you as it goes. A map here stays this size.	地図はそこまで北や南には届かないため、枠はできるだけ近くに置きました。ここの地図はこのサイズのままです。
+The map of {0} has downloaded. Go back to the start screen and tap Continue to play.	{0}の地図のダウンロードが終わりました。タイトルに戻って「続ける」をタップすると遊べます。
 The map of {0} has downloaded. You can play here now.	{0}の地図のダウンロードが完了しました。ここで遊べます。
 The map of {0} has not downloaded yet. It downloads by itself once this device is online.	{0}の地図はまだダウンロードされていません。端末がオンラインになると自動でダウンロードします。
 The map of {0} is downloading ({1}%). You can play here once it has.	{0}の地図をダウンロード中です（{1}%）。完了するとここで遊べます。
 The map of {0} is downloading. You can play here once it has.	{0}の地図をダウンロード中です。完了するとここで遊べます。
 The map of {0} is not on this device yet (about {1} MB). Tap here to download it.	{0}の地図はまだこの端末にありません（約{1} MB）。ここをタップするとダウンロードします。
 The map of {0} is not on this device yet. Tap here to download it.	{0}の地図はまだこの端末にありません。ここをタップするとダウンロードします。
+The map of {0} is not ready, so this game is not saved. Your saves stay as they were.	{0}の地図の準備ができていないため、このゲームはセーブされません。これまでのセーブはそのまま残ります。
+The map of {0} is waiting for another map to finish downloading. You can play here once it has downloaded.	{0}の地図はほかの地図のダウンロードが終わるのを待っています。ダウンロードが終わるとここで遊べます。
+The map of {0} on this device is damaged. Tap Download Again for it in Settings. Your saves on it are kept and open once it is downloaded.	この端末の{0}の地図データが壊れています。設定で「再ダウンロード」をタップしてください。この地図のセーブは残り、ダウンロード後に開けます。
 The map of {0} stopped downloading. Tap Try Again for it in Settings.	{0}の地図のダウンロードが止まりました。設定で「再試行」をタップしてください。
 The map picker now names Japan's two maps Japan · Kyushu and Japan · Kansai.	地図の選択画面で、日本の2つの地図を「日本・九州」と「日本・京阪神」に分けて表示します。
 The morning and evening peaks run the same trains.	朝夕のラッシュは同じ本数の列車を運行します。
@@ -449,6 +454,7 @@ The station is at its largest.	駅は最大規模です。
 The station master's reminders, goals met, holidays and typhoons are kept here.	駅長からのお知らせ、達成した目標、祝日、台風がここに記録されます。
 The station page lists the stations within walking distance, with the minutes to walk and the lines there.	駅ページの「乗り換え」に、歩いて行ける駅と徒歩の分数、そこを通る路線が並びます。
 The station's shops are at their top level.	この駅の店舗は最高レベルです。
+The system's map data cache was damaged when the app was updated, and restarting the device does not clear it. Before you delete and reinstall the app, check that your saves show In iCloud, or use Export Save to keep a copy: saves kept only on this device are deleted with the app.	アプリの更新で端末の地図データのキャッシュが壊れ、再起動しても直りません。アプリを削除して再インストールする前に、セーブが「iCloudに保存済み」になっているか確認するか、「セーブを書き出す」でコピーを残してください。この端末だけにあるセーブはアプリと一緒に削除されます。
 The system's map data cache was damaged when the app was updated, and restarting the device does not clear it. Delete the app and install it again to download the maps normally. Saves in iCloud stay; saves kept only on this device are deleted with the app.	アプリのアップデート時にシステムの地図データキャッシュが壊れ、端末を再起動しても直りません。アプリを削除して再インストールすると、地図を正常にダウンロードできるようになります。iCloud のセーブデータは残りますが、この端末にだけあるセーブデータはアプリと一緒に削除されます。
 The ten railway lines of Hong Kong’s MTR, from the Airport Express to the Disneyland Resort Line, each in its own colour, with their stations’ Chinese and English names. Their trains run to times estimated from how often and how fast the real trains ran on the days they were watched.	香港MTRの10路線（エアポート・エクスプレスからディズニーランド・リゾート線まで）を各路線の色で描き、駅名は中国語と英語です。列車は、観測した日の実際の列車の運転間隔と所要時間から推定した時刻で走ります。
 The test game could not start.	テストゲームを開始できませんでした。
