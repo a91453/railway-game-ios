@@ -206,11 +206,13 @@ public struct LineRun: Hashable, Sendable {
     /// is timed at fits in a clock: its last call, after the latest
     /// dispatch and a terminal's dwell. Near the end of time a day does
     /// not, and is passed over.
+    ///
+    /// Decision 1306: its last call is found without listing every call's
+    /// last second (``lastSecond``); every run of a line was asked this
+    /// for each day looked at, each time anything asked which runs were
+    /// due.
     func fits(onDay day: Int64) -> Bool {
-        let (base, over) = day.multipliedReportingOverflow(by: GameTime.secondsPerDay)
-        guard !over, let last = times.map({ max($0.arrival, $0.departure) }).max() else { return false }
-        let margin = last + LineRun.latestDispatch + ServiceDwell.terminalMinimum + 1
-        return !base.addingReportingOverflow(margin).overflow
+        Self.fits(lastSecond: lastSecond, onDay: day)
     }
 }
 
@@ -539,7 +541,7 @@ extension GameWorld {
     }
 
     /// ``facesRingWay(_:_:on:at:)``, with the paths kept in `paths`.
-    private func facesRingWay(_ placement: TrainPlacement, _ way: RingDirection, on line: ServiceLine, at stop: Int, paths: inout PathMemo) -> Bool {
+    func facesRingWay(_ placement: TrainPlacement, _ way: RingDirection, on line: ServiceLine, at stop: Int, paths: inout PathMemo) -> Bool {
         let count = line.stops.count
         guard line.isRing, count >= 3 else { return false }
         let routes = line.routes(ofService: 0)
@@ -682,7 +684,7 @@ extension GameWorld {
     /// ``dueRun(of:on:)``, with the run's trip kept in `memo`.
     func dueRun(of train: Train, on line: ServiceLine, memo: inout DirectionMemo) -> (run: Int, day: Int64, timetable: [ScheduledStop])? {
         guard train.execution == nil, train.placement != nil, train.movement.rate > 0 else { return nil }
-        for (index, day) in line.dueRuns(at: clock.now) {
+        for (index, day) in dueRuns(of: line, memo: &memo) {
             let run = line.runs[index]
             guard isStopped(train, at: line.stops[run.from]), let trip = runTrip(of: line, run, for: train, memo: &memo) else { continue }
             return (index, day, trip.timetable(run, calling: line.stops, day: day, sentOutAt: clock.now))
@@ -703,7 +705,7 @@ extension GameWorld {
     /// ``dueRunHasStarted(of:on:)``, with the run's trip kept in `memo`.
     func dueRunHasStarted(of train: Train, on line: ServiceLine, memo: inout DirectionMemo) -> Bool {
         guard train.execution == nil, train.placement != nil, train.movement.rate > 0 else { return false }
-        for (index, day) in line.dueRuns(at: clock.now) {
+        for (index, day) in dueRuns(of: line, memo: &memo) {
             let run = line.runs[index]
             guard isStopped(train, at: line.stops[run.from]), runTrip(of: line, run, for: train, memo: &memo) != nil else { continue }
             return run.start(onDay: day) <= clock.now.seconds
@@ -724,7 +726,7 @@ extension GameWorld {
     /// paths kept in `memo`.
     func dueRunPreferredDeparture(of train: Train, on line: ServiceLine, memo: inout DirectionMemo) -> Train? {
         guard train.execution == nil, train.placement != nil, train.movement.rate > 0 else { return nil }
-        for (index, day) in line.dueRuns(at: clock.now) {
+        for (index, day) in dueRuns(of: line, memo: &memo) {
             let run = line.runs[index]
             guard isStopped(train, at: line.stops[run.from]), let trip = runTrip(of: line, run, for: train, memo: &memo) else { continue }
             guard case .setsOff(let preferred, _)? = preferredLeaving(dispatched(train, on: trip.timetable(run, calling: line.stops, day: day, sentOutAt: clock.now)),
@@ -747,9 +749,16 @@ extension GameWorld {
     /// starting then was skipped over, and the deadlock it brought found a
     /// minute later than a step every minute found it.
     func heldRunStart(of line: ServiceLine) -> GameTime? {
+        var memo = DirectionMemo()
+        return heldRunStart(of: line, memo: &memo)
+    }
+
+    /// ``heldRunStart(of:)``, with the line's due runs kept in `memo`
+    /// (decision 1306, see ``dueRuns(of:memo:)``).
+    func heldRunStart(of line: ServiceLine, memo: inout DirectionMemo) -> GameTime? {
         guard isTrafficControlEnabled else { return nil }
         var soonest: Int64?
-        for (index, day) in line.dueRuns(at: clock.now) {
+        for (index, day) in dueRuns(of: line, memo: &memo) {
             let run = line.runs[index]
             let start = run.start(onDay: day)
             guard start >= clock.now.seconds, start < soonest ?? .max else { continue }
@@ -770,6 +779,20 @@ extension GameWorld {
         line.dueRuns(at: clock.now).contains { readyRunTrain(of: line, line.runs[$0.run], day: $0.day) != nil }
     }
 
+    /// ``hasReadyRun(_:)`` with what it works out kept in `memo` (decision
+    /// 1306): asked without one, every due run asked its trains of a memo
+    /// of its own, and the track every train of the world holds was
+    /// worked out again for each.
+    ///
+    /// - Precondition: `memo`'s holders are of this second (see
+    ///   ``readyRunTrain(of:_:day:memo:)``).
+    func hasReadyRun(_ line: ServiceLine, memo: inout DirectionMemo) -> Bool {
+        for (run, day) in dueRuns(of: line, memo: &memo) where readyRunTrain(of: line, line.runs[run], day: day, memo: &memo) != nil {
+            return true
+        }
+        return false
+    }
+
     /// Whether some run of `line` is due now that one of its trains stands
     /// at the start of and could drive, but only its route keeps from
     /// leaving (Stage V2).
@@ -778,6 +801,22 @@ extension GameWorld {
             guard let train = train(id: id) else { return false }
             return dueRunDeparture(of: train, on: line) != nil
         } && !hasReadyRun(line)
+    }
+
+    /// ``hasRunWaitingForRoute(_:)`` with what it works out kept in `memo`
+    /// (decision 1306): asked without one, each of the line's trains was
+    /// asked of a memo of its own.
+    ///
+    /// - Precondition: `memo`'s holders are of this second (see
+    ///   ``readyRunTrain(of:_:day:memo:)``).
+    func hasRunWaitingForRoute(_ line: ServiceLine, memo: inout DirectionMemo) -> Bool {
+        var waits = false
+        for id in line.trains {
+            guard let train = train(id: id), dueRunDeparture(of: train, on: line, memo: &memo) != nil else { continue }
+            waits = true
+            break
+        }
+        return waits && !hasReadyRun(line, memo: &memo)
     }
 }
 

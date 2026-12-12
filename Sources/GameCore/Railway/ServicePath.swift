@@ -201,6 +201,21 @@ extension GameWorld {
             let station: StationID
             let length: Int64
         }
+        /// Decision 1306: by line, the index of its runs (see
+        /// ``LineRunIndex``), each with the runs it is of: one of other
+        /// runs is worked out again (``runIndex(of:)``).
+        var runIndexes: [LineID: LineRunIndex] = [:]
+        /// Decision 1306: by ring, station, way round and train length,
+        /// the berths a train stands at facing that way
+        /// (``GameWorld/ringBerths(of:facing:on:length:paths:)``); the
+        /// lines do not change within one advance or question.
+        var ringBerths: [RingBerths: Set<Berth>?] = [:]
+        struct RingBerths: Hashable {
+            let line: LineID
+            let station: StationID
+            let way: RingDirection
+            let length: Int64
+        }
     }
 
     /// ``path(from:toStation:length:)``, kept in `memo`.
