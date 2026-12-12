@@ -2,7 +2,8 @@ import XCTest
 @testable import GamePresentation
 
 /// Decision 1152: JR Kyushu's 883 series, the Sonic's older fleet, the
-/// owner's old cars rebuilt by the local studio.
+/// owner's old cars rebuilt by the local studio; decision 1324: its second
+/// round.
 final class Map3DKyushu883Tests: XCTestCase {
     func testEveryCarDecodesAtTheRealSize() throws {
         for unit in Map3DKyushu883.Unit.allCases {
@@ -115,5 +116,71 @@ final class Map3DKyushu883Tests: XCTestCase {
         }
         XCTAssertEqual(RealLineStock.name(ofSet: Map3DKyushu883.key, in: .english), "Series 883")
         XCTAssertEqual(RealLineStock.name(ofSet: Map3DKyushu883.key, in: .traditionalChinese), "883 系")
+    }
+
+    /// Decision 1324: each car is the studio's whole mesh, none of its
+    /// triangles lost on the way in.
+    func testEveryCarKeepsTheStudiosTriangles() throws {
+        let triangles: [Map3DKyushu883.Unit: (Int, Int)] = [.cab: (5_488, 2_200), .middle: (3_164, 1_188), .pantograph: (3_984, 1_440)]
+        for unit in Map3DKyushu883.Unit.allCases {
+            for far in [false, true] {
+                let model = try XCTUnwrap(Map3DKyushu883.model(unit, far: far))
+                XCTAssertEqual(model.triangleCount, far ? triangles[unit]!.1 : triangles[unit]!.0, "\(unit.rawValue) far=\(far)")
+            }
+        }
+    }
+
+    /// Decision 1324: at night the saloon's windows and its passenger
+    /// doors' windows are lit, every one of them (as the studio's night
+    /// view draws them: 144 on the cab car, 168 on the others); the cab's
+    /// own glass, its windscreen, its side windows and the crew doors'
+    /// windows, stays dark, at the front car and at the back car turned
+    /// round. By day the cab's glass is glass.
+    func testTheCabAndItsCrewDoorsAreDarkAtNight() throws {
+        let windows: [String: (Int, Int)] = ["head": (144, 48), "tail": (144, 48), "car": (168, 56), "carBack": (168, 56),
+                                             "panto": (168, 56), "pantoBack": (168, 56)]
+        // The cab's glass, near and far, all of it beyond `cabGlassFrom`.
+        let cabGlass: [Bool: Int] = [false: 104, true: 32]
+        XCTAssertEqual(Map3DTrainLights.cabReach(for: "set-kyushu883Far-tail"), 3.625, accuracy: 0.0001)
+        XCTAssertGreaterThan(Map3DKyushu883.cabReach, Map3DTrainLights.cabReach)
+        for far in [false, true] {
+            let models = Map3DTrainSet.kyushu883(far: far).models()
+            XCTAssertEqual(Set(models.map { $0.name.split(separator: "-").last.map(String.init) ?? "" }), Set(windows.keys))
+            for m in models {
+                let role = String(m.name.split(separator: "-").last!)
+                let panes = try XCTUnwrap(Map3DTrainLights.windowModel(of: m), m.name).vertices
+                XCTAssertEqual(panes.count / 3, far ? windows[role]!.1 : windows[role]!.0, "\(m.name): its lit windows")
+                guard role == "head" || role == "tail" else { continue }
+                let way: Float = role == "head" ? 1 : -1
+                var cab = 0
+                for start in stride(from: 0, to: m.vertices.count, by: 3) where m.vertices[start].layer == Map3DVertex.trainGlass {
+                    let x = (m.vertices[start].x + m.vertices[start + 1].x + m.vertices[start + 2].x) / 3
+                    if x * way > Map3DKyushu883.cabGlassFrom { cab += 1 }
+                }
+                XCTAssertEqual(cab, cabGlass[far]!, "\(m.name): the cab's glass is glass by day")
+                XCTAssertTrue(panes.allSatisfy { $0.x * way < Map3DKyushu883.cabGlassFrom }, "\(m.name): the cab and its crew doors dark")
+            }
+        }
+    }
+
+    /// Decision 1324: the lamps lit as the studio's night view draws them:
+    /// the head's white lamps at the front, the tail's red ones at the
+    /// back, the amber lamps never.
+    func testTheLampsAsTheStudioDrewThem() throws {
+        for far in [false, true] {
+            let cars = Map3DTrainSet.kyushu883(far: far).build()
+            let head = cars.head, tail = try XCTUnwrap(cars.tail)
+            for car in [head, tail] {
+                XCTAssertFalse(car.vertices.contains { $0.layer == Map3DVertex.glowing && $0.color == Map3DPalette.platformEdge },
+                               "far=\(far): the amber lamps stay unlit")
+            }
+            let glowing = { (m: Map3DModelPack.Model, colour: UInt32) in
+                m.vertices.filter { $0.layer == Map3DVertex.glowing && $0.color == colour }.count / 3
+            }
+            XCTAssertEqual(glowing(head, Map3DTrainStyle.headlamp), far ? 10 : 26, "far=\(far): the head's white lamps")
+            XCTAssertEqual(glowing(head, Map3DPalette.lantern), 0, "far=\(far): the head's red lamps dark")
+            XCTAssertEqual(glowing(tail, Map3DPalette.lantern), far ? 4 : 20, "far=\(far): the tail's red lamps")
+            XCTAssertEqual(glowing(tail, Map3DTrainStyle.headlamp), 0, "far=\(far): the tail's white lamps dark")
+        }
     }
 }
