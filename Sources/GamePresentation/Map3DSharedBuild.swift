@@ -374,6 +374,8 @@ final class Map3DSharedBuild: @unchecked Sendable {
         var hasher = Hasher()
         hasher.combine(Map3DTrackSamples.mark(of: snapshot))
         hasher.combine(Map3DTrackKindSignature(world: world))
+        let quadSignature = Map3DQuadTrackSignature(world: world)
+        if !quadSignature.isEmpty { hasher.combine(quadSignature) }
         let key = hasher.finalize()
         lock.lock()
         if let trackKinds, trackKinds.key == key {

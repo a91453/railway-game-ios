@@ -55,8 +55,18 @@ extension Map3DScene.Builder {
             guard let edge = platform.edge else { continue }
             state.platforms.guides.append(.init(station: platform.station, edge: edge, line: platform.line, offset: platform.offset))
         }
+        // Decision 1352: explicit quad-track island and side platforms (`nil`
+        // on every non-quad world so existing lines follow their exact prior path).
+        let quadIndex = Map3DQuadTrackGroups.index(in: world, snapshot: snapshot)
+        let quadHandled: Set<QuadHandledPlatformKey> = quadIndex.map {
+            addQuadPlatforms(snapshot, quadIndex: $0, suppressed: suppressed)
+        } ?? []
         for (index, platform) in platforms.enumerated() {
             guard platform.points.contains(where: { contains(x: Double($0.x), y: Double($0.y)) }) else { continue }
+            if !quadHandled.isEmpty,
+               quadHandled.contains(QuadHandledPlatformKey(station: platform.platform.station, edge: platform.platform.edge)) {
+                continue
+            }
             var line = platform.points.map { point($0) + Self.lifted }
             // Decision 1196: flush surface tram stops onto the unified roadbed
             // matching the flushed embedded rails beside them.
@@ -64,13 +74,14 @@ extension Map3DScene.Builder {
                platform.structure == .surface, !state.roadBed.isEmpty {
                 line = flushEmbeddedLine(line, isOnGround: true).points
             }
-            if through.contains(index) || signals.contains(platform.platform.station) {
+            let isQuadEdge = quadIndex?.owns(platform.platform.edge) ?? false
+            if (!isQuadEdge && through.contains(index)) || signals.contains(platform.platform.station) {
                 state.platforms.platformLines.append(line) // Decision 263: no street over it.
                 continue
             }
             let middle = middles[index]
             let guideway = guided[platform.platform.edge]
-            let edge = guideway?.platformEdge ?? (fast.contains(platform.platform.station) ? Self.highSpeedPlatformEdge : Self.platformEdge)
+            let edge = guideway?.platformEdge ?? (!isQuadEdge && fast.contains(platform.platform.station) ? Self.highSpeedPlatformEdge : Self.platformEdge)
             let near = Self.nearestTracks(beside: line, others: neighbors.near(line, excluding: platform.platform.edge))
             let placing = platformPlacing(index, of: platforms, middles: middles, line: line, near: near, edge: edge, through: through)
             let side = placing.side, curved = placing.curved, partner = placing.partner
@@ -306,6 +317,7 @@ extension Map3DScene.Builder {
         let kinds: [TrackEdgeID: Map3DTrackKind]
         let fast: Set<StationID>
         let through: Set<Int>
+        let quadIndex: Map3DQuadTrackGroups.Index?
     }
 
     mutating func makePlatformSidesCache(_ snapshot: RailwaySnapshot) -> PlatformSidesCache {
@@ -323,7 +335,8 @@ extension Map3DScene.Builder {
             guided: guideways(of: snapshot).edges,
             kinds: trackKinds(of: snapshot),
             fast: world.highSpeedStations,
-            through: throughPlatforms(of: platforms, middles: middles)
+            through: throughPlatforms(of: platforms, middles: middles),
+            quadIndex: Map3DQuadTrackGroups.index(in: world, snapshot: snapshot)
         )
     }
 
@@ -332,6 +345,9 @@ extension Map3DScene.Builder {
     /// on, as ``addPlatforms(_:)`` places it, for the trench cut behind it
     /// (``Map3DTrackCover``).
     func platformSides(on edge: TrackEdgeID, using cache: PlatformSidesCache) -> [(line: [Map3DPoint], side: Float, top: Float)] {
+        if let quadIndex = cache.quadIndex, let explicit = quadPlatformSides(on: edge, using: cache, quadIndex: quadIndex) {
+            return explicit
+        }
         guard let indices = cache.byEdge[edge] else { return [] }
         return indices.filter { !cache.through.contains($0) }.map { index in
             let platform = cache.platforms[index]
