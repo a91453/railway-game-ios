@@ -10,6 +10,25 @@ public struct BaseMapTiles: Sendable {
     /// Taiwan's file has no tile.
     let cities: [PMTilesArchive]
 
+    /// Decision 1359: select the region before mapping any overseas archive.
+    /// A pack's extent covers all its parts, even when the anchor is outside
+    /// its main PMTiles file. Keep the existing order and activeParts filter.
+    public static func cityPacks(for world: GameWorld, from packs: [MapPack]) -> [MapPack] {
+        guard let frame = RealWorldFrame(world: world) else { return [] }
+        let region = WorldRegion(bounds: world.bounds)
+        let sw = frame.coordinate(worldX: region.minX, worldY: region.maxY)
+        let ne = frame.coordinate(worldX: region.maxX, worldY: region.minY)
+        let matches = packs.filter { pack in
+            guard let box = try? pack.extent() else { return false }
+            return box.south <= ne.latitude && box.north >= sw.latitude
+                && box.west <= ne.longitude && box.east >= sw.longitude
+        }
+        // Taiwan uses the bundled archives. For an unidentified real-world
+        // map preserve the old lookup across all installed regions.
+        if matches.isEmpty, !RoadsOffer.isTaiwanBaseMap(at: frame.anchor) { return packs }
+        return matches
+    }
+
     /// The base map in `data`, the file's bytes (best mapped, not read),
     /// with those of `cities`; a city's file that cannot be read is left
     /// out.

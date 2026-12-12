@@ -54,7 +54,8 @@ extension Map3DScene {
          baseMap: BaseMapTiles?, cityTiles: [CityTileArea], footprints footprintTiles: FootprintTiles? = nil, heights: HeightGrid?,
          landCover: LandCoverGrid? = nil, lineBands: Map3DLineBands?, railways: RealRailways?, temples: RealTemples?, noBuild: RealNoBuildLand? = nil,
          water: WaterGrid? = nil, trackCover: Map3DTrackCover? = nil, detail: Map3DPoint? = nil, detailAhead: Map3DPoint? = nil, instancingBoxes: Bool = true, facades: Bool = true,
-         studies: WorldRegion? = nil, vintageEdges: Set<TrackEdgeID> = [], farBuildingsOnly: Bool = false) {
+         studies: WorldRegion? = nil, vintageEdges: Set<TrackEdgeID> = [], farBuildingsOnly: Bool = false,
+         keepingChunks: Set<ChunkKey>? = nil) {
         (region, originX, originY) = frame
         self.footprintTiles = footprintTiles
         // Where the world lies on the Earth, worked out once for every
@@ -416,7 +417,7 @@ extension Map3DScene {
         builder.clearPropsAndStreetLifeOffTracks()
         layers = builder.layers
 
-        chunks = builder.chunks()
+        chunks = builder.takeChunks(keeping: keepingChunks)
         builder.time("chunks")
         steps = builder.steps
         streetLife = builder.streetLife

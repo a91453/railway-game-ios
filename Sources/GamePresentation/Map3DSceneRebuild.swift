@@ -252,12 +252,13 @@ extension Map3DScene {
             let area = WorldRegion(minX: max(region.minX, box.minX - apron), minY: max(region.minY, box.minY - apron),
                                    maxX: min(region.maxX, box.maxX + apron), maxY: min(region.maxY, box.maxY + apron))
             guard area.minX < area.maxX, area.minY < area.maxY else { continue }
+            let wanted = Set(block)
+            let keeping = Set(wanted.map { ChunkKey(column: $0.column, row: $0.row) })
             let part = Map3DScene(world: world, snapshot: snapshot, skyline: skyline, frame: (area, originX, originY), baseMap: baseMap,
                                   cityTiles: cityTiles, footprints: footprints, heights: heights, landCover: landCover, lineBands: lineBands,
                                   railways: railways,
                                   temples: temples, noBuild: noBuild, water: water, trackCover: cover, detail: detail, facades: facades,
-                                  studies: Self.studyRegion(world: world, scene: region), vintageEdges: vintageEdges)
-            let wanted = Set(block)
+                                  studies: Self.studyRegion(world: world, scene: region), vintageEdges: vintageEdges, keepingChunks: keeping)
             cover.mergeEmbeddedFlush(from: part.trackCover) { wanted.contains(grid.key(of: $0)) }
             built += part.chunks.filter { wanted.contains(Map3DStreaming.Key(column: $0.column, row: $0.row)) }
             exteriors = Self.exteriors(exteriors, rebuilt: part.stationExteriors) { wanted.contains(grid.key(of: $0)) }
