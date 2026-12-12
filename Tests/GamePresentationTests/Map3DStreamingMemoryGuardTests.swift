@@ -205,9 +205,9 @@ final class Map3DStreamingMemoryGuardTests: XCTestCase {
         var builder = Map3DScene.Builder(originX: 0, originY: 0, region: region, world: world)
         let a = Map3DScene.ChunkKey(column: 0, row: 0)
         let b = Map3DScene.ChunkKey(column: 1, row: 0)
-        builder.meshes[a, default: Map3DMesh()].addBox(from: Map3DPoint(10, 0, 10), to: Map3DPoint(20, 5, 20), colour: 0xFF88_8888)
-        builder.meshes[b, default: Map3DMesh()].addBox(from: Map3DPoint(600, 0, 10), to: Map3DPoint(610, 5, 20), colour: 0xFF66_6666)
-        builder.nearMeshes[a, default: Map3DMesh()].addBox(from: Map3DPoint(12, 5, 12), to: Map3DPoint(18, 9, 18), colour: 0xFFAA_AAAA)
+        builder.meshes[a, default: Map3DMesh()].addBox(base: Map3DPoint(15, 0, 15), length: 10, width: 10, height: 5, top: 0xFF88_8888, side: 0xFF77_7777)
+        builder.meshes[b, default: Map3DMesh()].addBox(base: Map3DPoint(605, 0, 15), length: 10, width: 10, height: 5, top: 0xFF66_6666, side: 0xFF55_5555)
+        builder.nearMeshes[a, default: Map3DMesh()].addBox(base: Map3DPoint(15, 5, 15), length: 6, width: 6, height: 4, top: 0xFFAA_AAAA, side: 0xFF99_9999)
 
         let all = builder.chunks()
         XCTAssertEqual(all.count, 2)
