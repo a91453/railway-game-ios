@@ -1855,14 +1855,20 @@ public final class GameLauncher {
                             try library.saveAutosaveSlot(now, news: log, at: date, row: row, sparing: entry.id)
                             return true
                         }
-                        guard entry.id != SaveLibrary.autosaveFile else { return false }
-                        guard library.latestAutosaveStamp() != nil else {
-                            return library.newestAutosave()?.id != entry.id
+                        if library.newestAutosave()?.id == entry.id {
+                            // Decision 1343: continuing the newest healthy slot keeps
+                            // a healthy older autosave.json in place, but an unplayable
+                            // or newer-version autosave.json must be moved apart before
+                            // the next autosave overwrites it.
+                            guard entry.id != SaveLibrary.autosaveFile,
+                                  library.latestAutosaveStamp() != nil,
+                                  holdingUnplayable || inTurn == nil || library.latestAutosaveStamp() != inTurn
+                            else { return false }
+                            try library.keepLatestAutosaveApart()
+                            return true
                         }
                         // Decision 1343: nor is any of the five pushed out
-                        // for a game on a map that cannot be played now, nor
-                        // is a newer-version latest left behind to be
-                        // overwritten when loading the highest healthy slot.
+                        // for a game on a map that cannot be played now.
                         if holdingUnplayable || inTurn == nil || library.latestAutosaveStamp() != inTurn {
                             try library.keepLatestAutosaveApart()
                             return true
