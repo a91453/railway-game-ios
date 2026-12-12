@@ -179,43 +179,62 @@ enum Map3DTrackKind: Int, Hashable, Sendable, CaseIterable {
         let kinds = trainKinds(in: world)
         let own = world.lines.map { kind(of: $0, kinds: kinds) }
         let stations = Set(zip(world.lines, own).filter { $0.1 != nil && $0.1 != .ballast }.flatMap(\.0.stops))
-        guard !stations.isEmpty else { return [:] }
-        func edges(of line: ServiceLine) -> Set<TrackEdgeID> {
-            var services: [Int?] = line.trains.isEmpty ? [] : [nil]
-            for (index, pattern) in line.patterns.enumerated() where !pattern.trains.isEmpty { services.append(index) }
-            var found = Set<TrackEdgeID>()
-            for service in services {
-                guard let journey = world.lineJourney(line.id, pattern: service) else { continue }
-                for leg in GameWorld.legEdges(of: journey) { found.formUnion(leg.edges) }
-            }
-            return found
-        }
+        let quadGroups = Map3DQuadTrackGroups.activeGroups(in: world)
+        guard !stations.isEmpty || !quadGroups.isEmpty else { return [:] }
         var laid: [TrackEdgeID: Map3DTrackKind] = [:]
-        for (line, own) in zip(world.lines, own) {
-            guard let own else { continue }
-            if own == .ballast, !line.stops.contains(where: stations.contains) { continue }
-            for edge in edges(of: line) {
-                if let other = laid[edge], other != own {
-                    laid[edge] = .ballast
-                } else {
-                    laid[edge] = own
+        if !stations.isEmpty {
+            func edges(of line: ServiceLine) -> Set<TrackEdgeID> {
+                var services: [Int?] = line.trains.isEmpty ? [] : [nil]
+                for (index, pattern) in line.patterns.enumerated() where !pattern.trains.isEmpty { services.append(index) }
+                var found = Set<TrackEdgeID>()
+                for service in services {
+                    guard let journey = world.lineJourney(line.id, pattern: service) else { continue }
+                    for leg in GameWorld.legEdges(of: journey) { found.formUnion(leg.edges) }
+                }
+                return found
+            }
+            for (line, own) in zip(world.lines, own) {
+                guard let own else { continue }
+                if own == .ballast, !line.stops.contains(where: stations.contains) { continue }
+                for edge in edges(of: line) {
+                    if let other = laid[edge], other != own {
+                        laid[edge] = .ballast
+                    } else {
+                        laid[edge] = own
+                    }
+                }
+            }
+            // Decision 1196: crossovers and turnback switches linking two embedded
+            // tram tracks (with no non-embedded track touching them) are embedded
+            // too, so streetcar crossovers flush with the road instead of standing
+            // out as raised ballast in the middle of the avenue.
+            let embeddedNodes = Set(world.network.edges.filter { laid[$0.id] == .embedded }.flatMap { [$0.from, $0.to] })
+            if !embeddedNodes.isEmpty {
+                let otherNodes = Set(world.network.edges.filter {
+                    if let kind = laid[$0.id] { return kind != .embedded }
+                    return false
+                }.flatMap { [$0.from, $0.to] })
+                let pureEmbedded = embeddedNodes.subtracting(otherNodes)
+                for edge in world.network.edges where laid[edge.id] == nil {
+                    if pureEmbedded.contains(edge.from) && pureEmbedded.contains(edge.to) {
+                        laid[edge.id] = .embedded
+                    }
                 }
             }
         }
-        // Decision 1196: crossovers and turnback switches linking two embedded
-        // tram tracks (with no non-embedded track touching them) are embedded
-        // too, so streetcar crossovers flush with the road instead of standing
-        // out as raised ballast in the middle of the avenue.
-        let embeddedNodes = Set(world.network.edges.filter { laid[$0.id] == .embedded }.flatMap { [$0.from, $0.to] })
-        if !embeddedNodes.isEmpty {
-            let otherNodes = Set(world.network.edges.filter {
-                if let kind = laid[$0.id] { return kind != .embedded }
-                return false
-            }.flatMap { [$0.from, $0.to] })
-            let pureEmbedded = embeddedNodes.subtracting(otherNodes)
-            for edge in world.network.edges where laid[edge.id] == nil {
-                if pureEmbedded.contains(edge.from) && pureEmbedded.contains(edge.to) {
-                    laid[edge.id] = .embedded
+        // Decision 1352: enabled quad-track members (including stopping sidings
+        // and crossovers) explicitly take conventional ballast/slab + DC 1,500 V
+        // overhead catenary without adding `jrwest` to `wiredMetros` or touching
+        // any non-member line such as the Osaka Loop Line.
+        if !quadGroups.isEmpty {
+            for group in quadGroups {
+                for edge in group.allOwnedEdges {
+                    let resolved = group.resolvedTrackKind(for: edge)
+                    if resolved == .ballast {
+                        laid.removeValue(forKey: edge)
+                    } else {
+                        laid[edge] = resolved
+                    }
                 }
             }
         }

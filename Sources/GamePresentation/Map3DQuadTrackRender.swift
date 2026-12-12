@@ -49,8 +49,107 @@ enum Map3DQuadBarrier: Hashable, Sendable {
     var width: Float { Map3DViaduct.parapetWidth }
 }
 
+/// Boarding rule for one face of a quad-track platform (decision 1352).
+enum Map3DQuadBoardRule: Hashable, Sendable {
+    /// Open for regular passenger boarding (yellow edge strip, door-side guide,
+    /// waiting crowd, stop/name boards and platform props).
+    case open
+    /// Permanently fenced off (no boarding, no waiting crowd, no signs or
+    /// door-side guide; draws only a safety fence along the closed face).
+    case closed
+    /// Peak-only face; until timed platform rules exist in GameCore,
+    /// treated as fenced unless `active` is explicitly true.
+    case peakOnly(active: Bool = false)
+
+    var isBoardingOpen: Bool {
+        switch self {
+        case .open: true
+        case .closed: false
+        case .peakOnly(let active): active
+        }
+    }
+}
+
+/// Explicit specification of one track-facing edge on a quad-track island or
+/// side platform (decision 1352).
+struct Map3DQuadPlatformFace: Hashable, Sendable {
+    let faceID: String
+    let edge: TrackEdgeID
+    let boardRule: Map3DQuadBoardRule
+    /// Signed lateral direction from this track toward the platform slab
+    /// (`+1` right of the track's forward direction, `-1` left); used for
+    /// side platforms and as tie-breaker when tracks coincide.
+    let railSide: Float
+    /// Conventional railway platform edge clearance from track centreline
+    /// (default 1.6 m; never promoted to Shinkansen 1.76 m by StationID).
+    let edgeClearance: Float
+    /// Extra lateral retreat on tight curves or wider stock (metres).
+    let curveExtraClearance: Float
+    /// Platform top height above rail top (default 1.15 m).
+    let platformHeight: Float
+    /// Optional explicit longitudinal range along `edge` in metres; when
+    /// `nil`, derived from the matching ``TrackPlatform`` on `edge` at the
+    /// island's station (or projected from the opposing open face for a
+    /// closed face without a GameCore berth).
+    let chainageRange: ClosedRange<Double>?
+
+    init(
+        faceID: String,
+        edge: TrackEdgeID,
+        boardRule: Map3DQuadBoardRule = .open,
+        railSide: Float = 1,
+        edgeClearance: Float = Map3DScene.Builder.platformEdge,
+        curveExtraClearance: Float = 0,
+        platformHeight: Float = Map3DScene.Builder.platformHeight,
+        chainageRange: ClosedRange<Double>? = nil
+    ) {
+        self.faceID = faceID
+        self.edge = edge
+        self.boardRule = boardRule
+        self.railSide = railSide >= 0 ? 1 : -1
+        self.edgeClearance = edgeClearance
+        self.curveExtraClearance = max(0, curveExtraClearance)
+        self.platformHeight = platformHeight
+        self.chainageRange = chainageRange
+    }
+
+    var effectiveEdgeClearance: Float { edgeClearance + curveExtraClearance }
+}
+
+/// Explicit quad-track island (two opposing faces) or side platform (one face)
+/// identified by `(station, level, islandID)` so each physical slab is drawn
+/// exactly once without guessing from neighbouring track spacing
+/// (decision 1352).
+struct Map3DQuadIslandSpec: Hashable, Sendable {
+    let station: StationID
+    /// Vertical level index at multi-storey hubs (e.g. `0` surface JR-A,
+    /// `1` elevated tier 0) so levels never cross-pair or share clearance.
+    let level: Int
+    let islandID: String
+    let structure: TrackStructure
+    let faces: [Map3DQuadPlatformFace]
+
+    init(
+        station: StationID,
+        level: Int = 0,
+        islandID: String,
+        structure: TrackStructure,
+        faces: [Map3DQuadPlatformFace]
+    ) {
+        self.station = station
+        self.level = level
+        self.islandID = islandID
+        self.structure = structure
+        self.faces = faces
+    }
+
+    var isIsland: Bool { faces.count >= 2 }
+
+    var edges: Set<TrackEdgeID> { Set(faces.map(\.edge)) }
+}
+
 /// Explicit 3D rendering group binding four physical tracks to one
-/// co-structured corridor (decision 1346).
+/// co-structured corridor (decisions 1346 & 1352).
 struct Map3DQuadTrackGroup: Hashable, Sendable {
     /// One physical track slot inside a four-track group.
     struct TrackSlot: Hashable, Sendable {
@@ -68,6 +167,23 @@ struct Map3DQuadTrackGroup: Hashable, Sendable {
     /// Edges that use the 2.0 m urban noise barrier even when the group's
     /// default ``barrier`` is ``Map3DQuadBarrier/parapet``.
     let urbanBarrierEdges: Set<TrackEdgeID>
+    /// Decision 1352: explicit conventional railway track bed kind for
+    /// enabled quad-track members (`.ballast` or `.slab`, always with
+    /// overhead catenary; never `.thirdRail` or `.wiredMetro`).
+    let trackKind: Map3DTrackKind
+    /// Decision 1352: specific member or auxiliary edges rendered on
+    /// concrete slab track (`.slab`) with overhead catenary.
+    let slabEdges: Set<TrackEdgeID>
+    /// Decision 1352: stopping sidings, crossovers and turnbacks owned by
+    /// this quad-track corridor that also receive explicit conventional
+    /// ballast/slab + DC 1,500 V overhead catenary.
+    let auxiliaryEdges: Set<TrackEdgeID>
+    /// Decision 1352: explicit island and side platform specifications along
+    /// this quad-track corridor.
+    let islands: [Map3DQuadIslandSpec]
+    /// Decision 1352: whether DC 1,500 V overhead catenary and shared portal
+    /// gantries are generated for this group (default `true`).
+    let overheadEnabled: Bool
 
     init(
         id: String,
@@ -77,7 +193,12 @@ struct Map3DQuadTrackGroup: Hashable, Sendable {
         viaduct: Map3DViaduct = .railway,
         barrier: Map3DQuadBarrier = .parapet,
         tracks: [TrackSlot],
-        urbanBarrierEdges: Set<TrackEdgeID> = []
+        urbanBarrierEdges: Set<TrackEdgeID> = [],
+        trackKind: Map3DTrackKind = .ballast,
+        slabEdges: Set<TrackEdgeID> = [],
+        auxiliaryEdges: Set<TrackEdgeID> = [],
+        islands: [Map3DQuadIslandSpec] = [],
+        overheadEnabled: Bool = true
     ) {
         self.id = id
         self.order = order
@@ -87,6 +208,11 @@ struct Map3DQuadTrackGroup: Hashable, Sendable {
         self.barrier = barrier
         self.tracks = tracks
         self.urbanBarrierEdges = urbanBarrierEdges
+        self.trackKind = trackKind == .slab ? .slab : .ballast
+        self.slabEdges = slabEdges
+        self.auxiliaryEdges = auxiliaryEdges
+        self.islands = islands
+        self.overheadEnabled = overheadEnabled
     }
 
     /// Baseline minimum deck width (metres) for a co-level four-track deck
@@ -96,11 +222,24 @@ struct Map3DQuadTrackGroup: Hashable, Sendable {
         return Float(deck.upperBound - deck.lowerBound)
     }
 
-    /// All track edge IDs owned by this group.
+    /// All main-track edge IDs owned by this group.
     var allEdges: Set<TrackEdgeID> {
         var result = Set<TrackEdgeID>()
         for slot in tracks { result.formUnion(slot.edges) }
         return result
+    }
+
+    /// All main and auxiliary (sidings, crossovers) edges owned by this group.
+    var allOwnedEdges: Set<TrackEdgeID> {
+        allEdges.union(auxiliaryEdges)
+    }
+
+    /// Explicit conventional railway track kind for a member or auxiliary
+    /// edge (always `.ballast` or `.slab` with overhead line, never
+    /// `.thirdRail`, `.rubber`, or `.wiredMetro`).
+    func resolvedTrackKind(for edge: TrackEdgeID) -> Map3DTrackKind {
+        if slabEdges.contains(edge) { return .slab }
+        return trackKind == .slab ? .slab : .ballast
     }
 
     func barrierKind(for edge: TrackEdgeID) -> Map3DQuadBarrier {
@@ -118,7 +257,12 @@ struct Map3DQuadTrackGroup: Hashable, Sendable {
         gauge: RailGauge = .cape,
         viaduct: Map3DViaduct = .railway,
         barrier: Map3DQuadBarrier = .parapet,
-        urbanBarrierEdges: Set<TrackEdgeID> = []
+        urbanBarrierEdges: Set<TrackEdgeID> = [],
+        trackKind: Map3DTrackKind = .ballast,
+        slabEdges: Set<TrackEdgeID> = [],
+        auxiliaryEdges: Set<TrackEdgeID> = [],
+        islands: [Map3DQuadIslandSpec] = [],
+        overheadEnabled: Bool = true
     ) -> Map3DQuadTrackGroup? {
         guard mains.tracks.count == 4, edges.count == 4 else { return nil }
         let slots = zip(mains.tracks, edges).map { TrackSlot(track: $0, edges: $1) }
@@ -130,7 +274,12 @@ struct Map3DQuadTrackGroup: Hashable, Sendable {
             viaduct: viaduct,
             barrier: barrier,
             tracks: slots,
-            urbanBarrierEdges: urbanBarrierEdges
+            urbanBarrierEdges: urbanBarrierEdges,
+            trackKind: trackKind,
+            slabEdges: slabEdges,
+            auxiliaryEdges: auxiliaryEdges,
+            islands: islands,
+            overheadEnabled: overheadEnabled
         )
     }
 }
@@ -151,25 +300,71 @@ enum Map3DQuadTrackGroups {
         let track: QuadTrackLaying.Track
     }
 
-    /// Fast per-build edge index for active quad-track groups.
+    /// Fast per-build edge and platform index for active quad-track groups.
     struct Index: Sendable {
         let groups: [Map3DQuadTrackGroup]
         private let byEdge: [TrackEdgeID: Member]
+        private let auxiliaryByEdge: [TrackEdgeID: Map3DQuadTrackGroup]
+        let islands: [Map3DQuadIslandSpec]
+        private let islandsByEdge: [TrackEdgeID: [Map3DQuadIslandSpec]]
 
         init(groups: [Map3DQuadTrackGroup]) {
             self.groups = groups
             var map: [TrackEdgeID: Member] = [:]
+            var aux: [TrackEdgeID: Map3DQuadTrackGroup] = [:]
+            var allIslands: [Map3DQuadIslandSpec] = []
+            var byIslandEdge: [TrackEdgeID: [Map3DQuadIslandSpec]] = [:]
             for group in groups {
                 for (slotIndex, slot) in group.tracks.enumerated() {
                     let member = Member(group: group, slotIndex: slotIndex, track: slot.track)
                     for edge in slot.edges { map[edge] = member }
                 }
+                for edge in group.auxiliaryEdges where map[edge] == nil {
+                    aux[edge] = group
+                }
+                for island in group.islands {
+                    allIslands.append(island)
+                    for face in island.faces {
+                        byIslandEdge[face.edge, default: []].append(island)
+                    }
+                }
             }
             byEdge = map
+            auxiliaryByEdge = aux
+            islands = allIslands
+            islandsByEdge = byIslandEdge
         }
 
         func member(of edge: TrackEdgeID) -> Member? {
             byEdge[edge]
+        }
+
+        func group(forAuxiliary edge: TrackEdgeID) -> Map3DQuadTrackGroup? {
+            auxiliaryByEdge[edge]
+        }
+
+        func owns(_ edge: TrackEdgeID) -> Bool {
+            byEdge[edge] != nil || auxiliaryByEdge[edge] != nil
+        }
+
+        /// Explicit conventional track kind (`.ballast` or `.slab`) for any
+        /// main or auxiliary edge belonging to an active quad-track group.
+        func explicitTrackKind(of edge: TrackEdgeID) -> Map3DTrackKind? {
+            if let member = byEdge[edge] {
+                return member.group.resolvedTrackKind(for: edge)
+            }
+            if let group = auxiliaryByEdge[edge] {
+                return group.resolvedTrackKind(for: edge)
+            }
+            return nil
+        }
+
+        func islands(on edge: TrackEdgeID) -> [Map3DQuadIslandSpec] {
+            islandsByEdge[edge] ?? []
+        }
+
+        func covers(station: StationID, edge: TrackEdgeID) -> Bool {
+            islandsByEdge[edge]?.contains { $0.station == station } ?? false
         }
     }
 
@@ -181,6 +376,7 @@ enum Map3DQuadTrackGroups {
         let existing = Set(snapshot.edges.map(\.edge.id))
         let matched = groups.filter { group in
             group.tracks.contains { slot in slot.edges.contains(where: existing.contains) }
+                || group.auxiliaryEdges.contains(where: existing.contains)
         }
         guard !matched.isEmpty else { return nil }
         return Index(groups: matched)
@@ -193,6 +389,7 @@ enum Map3DQuadTrackGroups {
         let existing = Set(world.network.edges.map(\.id))
         return groups.filter { group in
             group.tracks.contains { slot in slot.edges.contains(where: existing.contains) }
+                || group.auxiliaryEdges.contains(where: existing.contains)
         }
     }
     /// Deterministic 64-bit FNV-1a fingerprint of a quad-track render group
@@ -243,6 +440,54 @@ enum Map3DQuadTrackGroups {
         for edge in urban {
             switch edge {
             case .edge(let number): mix(UInt64(bitPattern: Int64(number)))
+            }
+        }
+        mix(group.trackKind == .slab ? 41 : 40)
+        mix(group.overheadEnabled ? 51 : 50)
+        let slabs = group.slabEdges.sorted()
+        mix(UInt64(slabs.count))
+        for edge in slabs {
+            switch edge {
+            case .edge(let number): mix(UInt64(bitPattern: Int64(number)))
+            }
+        }
+        let aux = group.auxiliaryEdges.sorted()
+        mix(UInt64(aux.count))
+        for edge in aux {
+            switch edge {
+            case .edge(let number): mix(UInt64(bitPattern: Int64(number)))
+            }
+        }
+        mix(UInt64(group.islands.count))
+        for island in group.islands {
+            mix(UInt64(bitPattern: Int64(island.station.rawValue)))
+            mix(UInt64(bitPattern: Int64(island.level)))
+            switch island.structure {
+            case .surface: mix(61)
+            case .elevated: mix(62)
+            case .bridge: mix(63)
+            case .tunnel: mix(64)
+            case .automatic: mix(65)
+            }
+            for byte in island.islandID.utf8 { mix(UInt64(byte)) }
+            mix(0xFE)
+            mix(UInt64(island.faces.count))
+            for face in island.faces {
+                for byte in face.faceID.utf8 { mix(UInt64(byte)) }
+                mix(0xFD)
+                switch face.edge {
+                case .edge(let number): mix(UInt64(bitPattern: Int64(number)))
+                }
+                mix(face.boardRule.isBoardingOpen ? 1 : 0)
+                mix(UInt64(face.effectiveEdgeClearance.bitPattern))
+                mix(UInt64(face.platformHeight.bitPattern))
+                if let range = face.chainageRange {
+                    mix(1)
+                    mix(range.lowerBound.bitPattern)
+                    mix(range.upperBound.bitPattern)
+                } else {
+                    mix(0)
+                }
             }
         }
         return h
@@ -368,22 +613,93 @@ extension Map3DScene.Builder {
             let isDetached: Bool
         }
 
+        /// Decision 1352: deduplication key for one emitted quad-track island
+        /// or side platform slab segment `(station, level, islandID, interval)`.
+        struct QuadIslandSlabKey: Hashable, Sendable {
+            let station: StationID
+            let level: Int
+            let islandID: String
+            let startMillimetres: Int
+            let endMillimetres: Int
+        }
+
+        /// Decision 1352: summary of one explicit quad-track platform segment
+        /// built (or suppressed under a station landmark) for verification.
+        struct BuiltQuadPlatform: Equatable, Sendable {
+            let station: StationID
+            let level: Int
+            let islandID: String
+            let structure: TrackStructure
+            let startMetres: Float
+            let endMetres: Float
+            let minWidth: Float
+            let maxWidth: Float
+            let edgeClearance: Float
+            let platformHeight: Float
+            let slabEmitted: Bool
+            let suppressedByLandmark: Bool
+            let platformLinesRecorded: Int
+            let openFaceGuideCount: Int
+            let closedFaceFenceCount: Int
+            let closedFaceLifeCount: Int
+            let closedFacePropCount: Int
+            let usedPlatformDeck: Bool
+        }
+
+        /// Decision 1352: pending quad-track span waiting for shared DC 1,500 V
+        /// portal overhead catenary generation.
+        struct OverheadSpan: Sendable {
+            let lineIndex: Int
+            let group: Map3DQuadTrackGroup
+            let slotIndex: Int
+            let edgeID: TrackEdgeID
+            let line: [Map3DPoint]
+            let kind: TrackSectionKind
+            let barrier: Map3DQuadBarrier
+        }
+
+        /// Decision 1352: summary of one DC 1,500 V quad-track overhead run
+        /// emitted by ``addQuadOverheadLines()``, for structural verification.
+        struct BuiltQuadOverhead: Equatable, Sendable {
+            let groupID: String
+            let slotIndices: [Int]
+            let kind: TrackSectionKind
+            let contactWireTrackCount: Int
+            let messengerWireTrackCount: Int
+            let portalCount: Int
+            let maxPortalSpacing: Float
+            let portalGlobalS: [Float]
+            let mastPositions: [Map3DPoint]
+            let mastLateralOffsets: [Float]
+            let edgeMastCount: Int
+            let islandMastCount: Int
+            let wallOverlaps: Int
+            let barrierKind: Map3DQuadBarrier
+            let leftBarrierRange: ClosedRange<Float>
+            let rightBarrierRange: ClosedRange<Float>
+        }
+
         var pending: [PendingSpan] = []
         var builtRuns: [BuiltRun] = []
+        var seenIslandSlabs: Set<QuadIslandSlabKey> = []
+        var builtPlatforms: [BuiltQuadPlatform] = []
+        var overheadSpans: [OverheadSpan] = []
+        var overheadLineIndices: Set<Int> = []
+        var builtOverheads: [BuiltQuadOverhead] = []
     }
 
     // MARK: Constants
 
     /// Lateral shoulder outside the outermost track centreline (metres),
     /// matching decision 1334's ``Map3DTrackLayout/deck`` (2.5 m each side).
-    private static let quadDeckShoulder: Float = 2.5
+    static let quadDeckShoulder: Float = 2.5
     /// Vertical tolerance (metres) for grouping tracks onto one co-level
     /// deck; tracks diverging beyond this split into independent decks.
-    private static let quadCoLevelTolerance: Float = 0.5
+    static let quadCoLevelTolerance: Float = 0.5
     /// Maximum lateral centre-to-centre gap (metres) between adjacent tracks
     /// sharing one co-structured deck (covers 5 m plain, 11 m standard island
     /// and 17 m 14 m-grade island spacing).
-    private static let quadMaxAdjacentGap: Float = 18.0
+    static let quadMaxAdjacentGap: Float = 18.0
     /// Horizontal clearance half-width (metres) kept around lower tracks
     /// when placing piers under an upper flyover deck.
     private static let quadLowerTrackClearance: Float = 3.5
@@ -419,24 +735,42 @@ extension Map3DScene.Builder {
             viaduct: viaduct,
             barrier: member.group.barrierKind(for: edgeID)
         ))
-        // Keep per-track ballast distinction and two steel rails at the
-        // track's exact gauge (e.g. 1,067 mm -> +/- 0.6035 m).
+        // Keep per-track ballast (or designated concrete slab) distinction
+        // and two steel rails at the track's exact gauge (e.g. 1,067 mm -> +/- 0.6035 m).
         let offset = (gauges[0] + Self.railWidth) / 2
         for piece in Self.pieces(of: points) {
             let middle = piece[piece.count / 2]
             mesh(at: middle) { mesh in
-                mesh.addRibbon(
-                    along: piece,
-                    width: Self.bedTop,
-                    lift: Self.quadBallastLift,
-                    depth: Self.quadBallastDepth,
-                    top: Map3DPalette.ballast,
-                    side: Map3DPalette.ballast,
-                    topPaint: Self.ballast,
-                    sidePaint: Self.concrete
-                )
+                if track == .slab {
+                    mesh.addRibbon(
+                        along: piece,
+                        width: Self.bedTop,
+                        lift: Self.quadBallastLift,
+                        depth: Self.quadBallastDepth,
+                        top: Map3DTrackKind.slabColour,
+                        side: Map3DTrackKind.slabColour,
+                        topPaint: Self.concrete,
+                        sidePaint: Self.concrete
+                    )
+                } else {
+                    mesh.addRibbon(
+                        along: piece,
+                        width: Self.bedTop,
+                        lift: Self.quadBallastLift,
+                        depth: Self.quadBallastDepth,
+                        top: Map3DPalette.ballast,
+                        side: Map3DPalette.ballast,
+                        topPaint: Self.ballast,
+                        sidePaint: Self.concrete
+                    )
+                }
             }
-            if track == .embedded {
+            if track == .slab {
+                let saved = target
+                target = .near
+                mesh(at: middle) { Map3DTrackKind.addDetails(.slab, along: piece, railOffset: offset, into: &$0) }
+                target = saved
+            } else if track == .embedded {
                 mesh(at: middle) { Map3DTrackKind.addEmbeddedSurface(along: piece, green: false, into: &$0) }
             }
             let gaps = [Float(-1), 1].map { diamondGaps(piece, offset: $0 * offset) }

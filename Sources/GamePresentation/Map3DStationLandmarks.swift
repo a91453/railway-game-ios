@@ -148,6 +148,11 @@ extension Map3DScene.Builder {
                     room.add(line: run, half: platformHalf, above: Self.stationPlatformAbove, ground: 0, below: 0.3)
                 }
             }
+            // Decision 1352: include explicit quad-track island envelopes (including
+            // closed faces without a GameCore TrackPlatform) in station room clearance.
+            if let quadIndex = Map3DQuadTrackGroups.index(in: world, snapshot: snapshot) {
+                addQuadStationRoomClearance(snapshot, quadIndex: quadIndex, within: box, into: &room)
+            }
         }
         for line in state.realTrains.realTrackLines {
             for run in runs(line) {

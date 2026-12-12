@@ -525,7 +525,10 @@ extension Map3DScene.Builder {
         // Decision 395: each line's contact wire's ends, and whether it is
         // in a tunnel.
         var wireEnds: [Cell: [(point: Map3DPoint, inTunnel: Bool)]] = [:]
-        for line in lines {
+        // Decision 1352: enabled quad-track main spans are routed to the
+        // shared DC 1,500 V portal overhead builder; empty on non-quad worlds.
+        let quadOverheadLines = state.quadTrack.overheadLineIndices
+        for line in lines where !quadOverheadLines.contains(line.index) {
             let inTunnel = line.kind == .tunnel
             target = inTunnel ? .base : .wires
             // Decision 1095 (FUSE-LINE-ERA): explicit test override wins; else
@@ -793,6 +796,9 @@ extension Map3DScene.Builder {
                     }
                 }
             }
+        }
+        if !quadOverheadLines.isEmpty {
+            addQuadOverheadLines()
         }
         target = .base
     }
