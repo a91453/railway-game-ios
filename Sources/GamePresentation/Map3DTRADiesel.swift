@@ -8,7 +8,9 @@ import Map3DMeshData
 /// its `tools/build.py`) and written here by
 /// `tools/train-models/glb_to_swift.py` (``encoded``). They take the place
 /// of #1530's drawn 45DR1000 and of decision 511's DR3100 painted on that
-/// shape.
+/// shape. Decision 1328: the studio's second round (`revision-2`,
+/// reviewed) in its place: each wide side window split in two by a thin
+/// dark mullion, and the cab's glass a material of its own.
 ///
 /// The real cars' size: the DR3100 and DR3150 20.274 m long and 2.885 m
 /// wide, the 45DR1000 19.774 m long and 2.690 m wide (some 20 cm
@@ -41,16 +43,31 @@ public enum Map3DTRADiesel {
     /// its coolers slate, the window frames dark, the trains' glass (``Map3DTrainStyle/glass``, the studio's shaded glass),
     /// the couplers steel, the bogies and the engines under the floor
     /// charcoal (``Map3DPalette/mtrCharcoal``), the red tail lamps and the
-    /// warm white headlamps: no new colour.
+    /// warm white headlamps; decision 1328: cab_glass, the trains' glass
+    /// again for the cab's windscreen, gangway door, side and crew doors'
+    /// windows: no new colour.
     static let meshPalette: [UInt32] = [
         Map3DPalette.mtrRoofSilver, Map3DPalette.platformEdge, Map3DPalette.highSpeedOrange, Map3DPalette.roofSlate,
         Map3DPalette.dark, Map3DTrainStyle.glass, Map3DPalette.steel, Map3DPalette.mtrCharcoal,
-        Map3DPalette.lantern, Map3DPalette.tunnelLamp,
+        Map3DPalette.lantern, Map3DPalette.tunnelLamp, Map3DTrainStyle.glass,
     ]
 
-    /// The palette index of the glass: its faces, and only they, are the
-    /// windows the game lights at night.
+    /// The palette index of the glass: the saloon's windows and the
+    /// passenger doors', lit at night.
     static let glassIndex = 5
+
+    /// Decision 1328: the palette index of the cab's own glass, glass by
+    /// day and dark at night: all of it lies within 2.2 m of the DR3100's
+    /// cab end and 0.73 m of the 45DR1000's, inside how far from a lamp
+    /// end the lit windows stop (``Map3DTrainLights/cabReach(for:)``:
+    /// 2.8 m, and the 45DR1000's ``railcarCabReach``).
+    static let cabGlassIndex = 10
+
+    /// Decision 1328: how far from a lamp end the 45DR1000's lit windows
+    /// stop (``Map3DTrainLights/cabReach(for:)``): its cab glass ends
+    /// 0.73 m from each end and its first saloon windows begin 2.29 m from
+    /// it, which the default 2.8 m would leave dark.
+    static let railcarCabReach: Float = 1.5
     /// The red tail lamps' and the white headlamps' colours.
     static let tailLamp = Map3DPalette.lantern, headLamp = Map3DPalette.tunnelLamp
 
@@ -60,7 +77,8 @@ public enum Map3DTRADiesel {
     public static func model(_ unit: Unit, far: Bool = false) -> Map3DModelPack.Model? {
         let name = unit.meshName(far: far)
         guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
-        return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex)
+        return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex,
+                                               cabGlass: cabGlassIndex)
     }
 
     /// `model` with the lamps a train shows lit: the white headlamps at

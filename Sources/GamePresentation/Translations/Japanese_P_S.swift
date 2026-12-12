@@ -63,18 +63,27 @@ Period	期間
 Persons engaged by Tertiary Planning Unit	小規劃統計区（TPU）別の就業者数
 Photo Mode	撮影モード
 Pick 1-, 2- or 4-track station templates with toggleable crossovers, and get automatic slowdown to 10× when 60×+ runs into stuck trains or full stations.	1・2・4番線の駅テンプレートと渡り線切替に対応し、60倍速以上で詰まりや満員・資金難が起きると自動で10倍速に減速します。
+Pick From and To, turn on Non-stop to skip the stops between, then tap Add.	「発」と「着」を選び、「直通」をオンにすると間の駅を通過します。最後に「追加」をタップします。
 Pick a seed	シードを指定
+Pick a spot in the town. The ring shows who lives within a walk.	町の中の場所を選びましょう。円の中は、駅まで歩いて行ける範囲に住む人です。
 Pick an optional long-term career goal in New Game Options to trigger a one-time credits celebration when reached.	新規ゲーム設定で長期経営目標を選べるようになり、達成時に一度だけ祝福演出とスタッフロールが流れ、その後も続けられます。
 Pick another station	別の駅を選ぶ
 Pick how often a train comes and tap once: missing trains are bought and wait at the first station, extra ones leave the line after their trip, and the rest keep evenly apart.	運転間隔を選んで1回タップ：足りない列車は購入して始発駅で待機、余った列車は便を終えて路線を離れ、残りは等間隔を保ちます。
+Pick how often a train comes. The trains are bought and set off in turn.	列車が何分おきに来るかを選びます。列車は自動で購入され、順に出発します。
 Pick on Map	地図で選ぶ
 Pick the line's first and last stations. The stations the track passes between them are found for you.	路線の始点と終点を選びます。間で線路が通る駅は自動で見つけます。
+Pick the minutes, then Every … min	間隔を選び、「…分間隔」をタップ
+Pick the station your new track starts at, then the sight's.	新しい線路の起点の駅を選び、次に名所の駅を選びます。
+Pick the station your new track starts at: riders change lines there.	新しい線路の起点の駅を選びます。乗客はそこで路線を乗り換えます。
+Pick the track between two stations, away from the trains.	駅と駅の間の線路を、列車から離れたところで選びましょう。
 Pick two different stations.	異なる2駅を選んでください。
 Picked	選択済み
 Pier {0}	桟橋 {0}
 Pinch Closer for 3D	ピンチで寄って3D
 Pinch closer to tilt the map and push two fingers up to tilt it more, or pinch out and let go to go back. Drag to move, two fingers to turn.	ピンチで寄ると地図が傾き、2本指で上にスワイプするとさらに傾きます。ピンチで離して指を放すと戻ります。ドラッグで移動、2本指で回転。
 Pinch closer to tilt the map, and push two fingers up to tilt it more. Drag to move, two fingers to turn.	ピンチで寄ると地図が傾き、2本指で上にスワイプするとさらに傾きます。ドラッグで移動、2本指で回転。
+Pinch or tap − to zoom, drag to move, until both numbered rings show.	ピンチか「−」で拡大・縮小、ドラッグで移動して、番号付きの円が2つとも見えるようにしましょう。
+Pinch or tap − to zoom, drag to move. Blocks: green homes, blue shops, orange offices.	ピンチか「−」で拡大・縮小、ドラッグで移動します。ブロックは建物で、緑が住宅、青が商業、オレンジがオフィスです。
 Pinch to move closer or farther.	ピンチで寄る・離れる。
 Pinch to zoom; drag to see other hours.	ピンチで拡大縮小、ドラッグで他の時間帯を表示します。
 Pingxi Line	平渓線
@@ -199,6 +208,7 @@ Rate {0} / min	レート {0}／分
 Re-form the line's trains	路線の列車を組み替える
 Reach half the residents and jobs	住民と職場の半分をカバー
 Reached on Day {0}	{0} 日目に達成
+Read your line's card	路線カードを読む
 Reading the real-world data…	実在の地図データを読み込み中…
 Reading the roads	道路を読み込み中
 Reading the save	セーブデータを読み込み中
@@ -283,6 +293,7 @@ Repay Today for {0}…	本日返済 {0}…
 Repay this term loan today?	この定期借入を今日返済しますか？
 Repay {0}	{0}を返済
 Repaying today: {0} of interest for {1} {2}{3}{4}, {5} in all with the loan.	本日返済：{1}日分の利息{0}{3}{4}、元金と合わせて計{5}。
+Replay it from the game menu. Next, extend your line to the next town.	ゲームメニューからいつでも見直せます。次は路線を隣の町まで延ばしましょう。
 Report a Problem	問題を報告
 Reports	レポート
 Request given up: {0}. The city trusts you a star less.	依頼を断念しました：{0}。都市の信頼が星1つ下がりました。
@@ -298,6 +309,7 @@ Residents {0} · Jobs {1}	住民 {0}人 · 雇用 {1}人
 Residents: 2021 Population Census, Census and Statistics Department. Jobs: Quarterly Survey of Employment and Vacancies, 2021, Census and Statistics Department. Tertiary Planning Units and land use: Planning Department. All Government of the Hong Kong SAR, via DATA.GOV.HK and the CSDI Portal (Common Spatial Data Infrastructure), used under their Terms and Conditions of Use. Spread over the homes and workplaces for the game.	居住者：2021年人口センサス、政府統計処。就業者：2021年 Quarterly Survey of Employment and Vacancies、政府統計処。小規劃統計区（TPU）と土地利用：規劃署。いずれも香港特別行政区政府のデータで、DATA.GOV.HK と CSDI Portal（Common Spatial Data Infrastructure）経由、それぞれの利用規約に基づき利用。ゲーム用に住宅と職場へ配分しています。
 Resonant G Mixolydian mountain chime	奥行きのあるGミクソリディアンの山間の響き
 Resort	リゾートホテル
+Rest the trains at night	夜は列車を休ませる
 Restore factory	工場出荷時に戻す
 Result	結果
 Resume	再開
@@ -379,6 +391,7 @@ Rovaniemi’s terrain	ロヴァニエミの地形
 Rovaniemi’s weather	ロヴァニエミの天気
 Rules	ルール
 Run All Day	終日運行
+Run All Day runs all night; off, set the first and last train. Resting costs less.	「終日運行」がオンだと夜通し走ります。オフにすると始発と終電を設定できます。夜に休ませると費用が下がります。
 Run a line to Santa Claus Village on the Arctic Circle.	北極圏のサンタクロース村まで路線を延ばそう。
 Run a second train: Add a Train and a passing loop.	2本目の列車を運行：列車の追加と待避線。
 Run at least {0} passenger lines with every operating line turning a profit.	旅客路線を {0} 本以上運行し、運行中の全路線を黒字にします。
@@ -455,6 +468,7 @@ Search trains or lines	列車・路線を検索
 Search: extend a line, loan, fares…	検索：路線延長、借入金、運賃…
 Seas, lakes and rivers on the 3D map now have a flat water surface.	3D地図の海・湖・川の水面が平らになりました。
 Seats	座席
+Seaview Point's mark is on the map, past the end of your lines.	地図上の、路線の終点よりさらに先に望海岬の印があります。
 Second Class	二等駅
 Second copy of a game	同じゲームのコピー
 Second track	2本目の線路
@@ -468,6 +482,8 @@ See the Legal link at the bottom left of the map for its notices.	ライセン�
 See the exhibits	展示を見る
 See the game's trains up close: turn them round, change the time of day and take photos.	ゲームの列車を間近で：回転、時間帯の変更、撮影ができます。
 See the train types	車種一覧を見る
+See what your line earns and what it costs to run.	路線の収入と運行費を見てみましょう。
+See who rides from it.	この駅から誰が乗っているか見てみましょう。
 See your own railway, trains and town in 3D. Pinch closer and the map tilts. The number in the corner shows how smoothly it runs on this device. Pinch closer for 3D: pinching on past the flat map's closest view and letting go opens the 3D map; off, only the 3D button does. Start real-world maps in 3D: opens real-world maps directly in 3D; tutorials and blank maps stay in 2D. Show underground: looking over the map, your tunnels, the trains in them and the underground platforms show through the ground. The flat map is not affected.	あなたの鉄道、列車、町を3Dで見られます。ピンチで寄ると地図が傾きます。隅の数字はこの端末での動作のなめらかさです。ピンチで寄って3D：平面地図の最大まで寄ってさらにピンチし、指を放すと3D地図が開きます。オフのときは3Dボタンでのみ開きます。実在の地図を3Dで始める：実在の地図を開くとそのまま3Dで始まります。チュートリアルと白紙の地図は2Dのままです。地下を表示：地図を見下ろすと、トンネル、その中の列車、地下ホームが地面越しに見えます。平面地図には影響しません。
 See {0} in 3D	{0}を3Dで見る
 Seed {0}.	シード {0}。
@@ -583,6 +599,7 @@ Shun Feng 166	順風166号
 Side	側
 Side platform	相対式ホーム
 Side streets meeting bridge ramps now slope smoothly up to meet the ramp instead of dropping off at a step.	高架や跨線橋のランプにつながる側道が滑らかな坂で接続され、交差点に段差ができなくなりました。
+Sidings where your trains stand for the night.	列車が夜を過ごす留置線です。
 Sight	名所
 Sights	観光地
 Sightseeing chime	観光地のチャイム
@@ -639,6 +656,8 @@ Sold outside: {0} t ({1} t today).	域外販売：累計{0} t（今日{1} t）�
 Sold {0} for {1}.	{0}を{1}で売却しました。
 Sold {0} to the city for {1}. {2}.	{0}を{1}で都市に売却しました。{2}。
 Some delays	一部遅延
+Some of the map of {0} could not be removed. Try again later.	{0}の地図の一部を削除できませんでした。しばらくしてからもう一度お試しください。
+Some prefectures of {0} are still downloading. Their land fills in once they arrive.	{0}の一部の県はまだダウンロード中です。届き次第、その地域の地面が表示されます。
 Some riders find a scooter quicker. More trains will win them back.	スクーターの方が速いと感じる乗客もいます。増発すれば取り戻せます。
 Some saves could not be put in your iCloud yet. They are all still on this device.	一部のセーブデータをまだiCloudに保存できていません。すべてこの端末には残っています。
 Songkran	ソンクラーン
@@ -707,6 +726,8 @@ Start Real-World Maps in 3D	実在の地図を3Dで始める
 Start a New Game from This Network	この路線網で新しいゲームを始める
 Start a new line at a station another line already calls at, so passengers can change there.	他の路線がすでに停まる駅から新しい路線を始めると、乗客がそこで乗り換えられます。
 Start and end are the same spot	始点と終点が同じ
+Start at the station nearest the sight, so the track joins your line.	名所にいちばん近い駅から始めると、線路が路線につながります。
+Start at the station nearest the third town, so the track joins your line.	3つ目の町にいちばん近い駅から始めると、線路が路線につながります。
 Start crossover	始点側渡り線
 Start from	元にするメロディ
 Started slowly ({0}) at {1}	{1}に起動が遅延（{0}）

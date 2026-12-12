@@ -12,8 +12,8 @@ import Map3DMeshData
 /// written here by `tools/train-models/glb_to_swift.py` (``encoded``). No
 /// company mark, lettering or number is drawn.
 ///
-/// The game has no Peak Tram line yet: the car is in the train showcase,
-/// and the line's own work lays it on the slope.
+/// Decision 1040: the same car runs on the Peak Tram line and appears
+/// in the train showcase.
 public enum Map3DHKPeakTram {
     /// The two cars, the uphill end at +x.
     public static let name = "hk-peak-tram-car"
@@ -36,12 +36,26 @@ public enum Map3DHKPeakTram {
     /// The palette index of the studio's glass material.
     static let glassIndex = 4
 
-    /// The two cars; `far`, the light version drawn from 500 m out.
+    /// The two cars; `far`, the light version beyond the near reach
+    /// (Map3DCableways.nearReach on the slope, 500 m for the train set).
     /// `nil` if its mesh does not decode.
     public static func model(far: Bool = false) -> Map3DModelPack.Model? {
         let name = Self.name + (far ? "-far" : "")
         guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex)
+    }
+
+    /// Decision 1335: each rectangular side band in the far mesh runs
+    /// from 0.55 to 13.60 m either side of the coupling, into the cab.
+    /// For the light overlay only, stop at the outer edge of the near
+    /// car's last fully lit pane. Both triangles keep their shared edge.
+    static func trimFarWindowBands(_ vertices: inout [Map3DVertex]) {
+        let limit: Float = 10.26
+        for i in vertices.indices {
+            let v = vertices[i]
+            guard v.layer == Map3DVertex.trainGlass, abs(v.ny) > 0.999, v.z <= 3.10 else { continue }
+            vertices[i].x = min(limit, max(-limit, vertices[i].x))
+        }
     }
 
     /// Decision 782: its set, near and far, its showcase row (always the

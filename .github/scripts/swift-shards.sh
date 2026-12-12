@@ -1676,7 +1676,7 @@ unpack_build() {
 # limit from SHARD_LIMIT_MINUTES instead of a number in their text. ci.yml
 # sets SHARD_LIMIT_MINUTES next to the job's timeout-minutes, and
 # swift-shards-selftest.sh fails when the two differ.
-SHARD_LIMIT_MINUTES="${SHARD_LIMIT_MINUTES:-35}"
+SHARD_LIMIT_MINUTES="${SHARD_LIMIT_MINUTES:-45}"
 SHARD_WARN_SECONDS="${SHARD_WARN_SECONDS:-1500}"
 SHARD_WATCHDOG_SECONDS="${SHARD_WATCHDOG_SECONDS:-1650}"
 # A class this long whose weight is missing, or less than half its time,

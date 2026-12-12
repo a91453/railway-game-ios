@@ -76,6 +76,12 @@ public struct MapPackStallWatch: Equatable, Sendable {
     public static let seconds: TimeInterval = 60
     /// Up to how much of a download (0 to 1) standing still counts.
     public static let lowWater = 0.02
+    /// Decision 1331: past ``lowWater``, how long a download may go with
+    /// no progress, no completed unit and no word of it at all before it
+    /// is given up on: long enough for the system to unpack the largest
+    /// pack without a word (a download standing at 37% held every pack
+    /// behind it for ever).
+    public static let lateSeconds: TimeInterval = 900
 
     /// How much has come (0 to 1), the most heard.
     public private(set) var fraction: Double = 0
@@ -105,12 +111,22 @@ public struct MapPackStallWatch: Equatable, Sendable {
         lastMove = max(lastMove, time)
     }
 
+    /// Decision 1331: the app came back to the foreground at `time`. What
+    /// the system did with the download meanwhile was not heard, so the
+    /// wait starts again rather than a healthy download being given up on
+    /// in the first seconds back.
+    public mutating func noteResumed(at time: TimeInterval) {
+        lastMove = max(lastMove, time)
+    }
+
     /// The stall, when the download has stood still at its start for
-    /// ``seconds`` by `now`; `nil` while it moves, or once more than
-    /// ``lowWater`` of it has come.
+    /// ``seconds`` by `now`, or (decision 1331) further on for
+    /// ``lateSeconds``; `nil` while it moves.
     public func stall(now: TimeInterval) -> MapPackStall? {
-        guard fraction <= Self.lowWater, now - lastMove >= Self.seconds else { return nil }
-        return MapPackStall(seconds: Int(now - lastMove), percent: Int(fraction * 100))
+        let still = now - lastMove
+        let limit = fraction <= Self.lowWater ? Self.seconds : Self.lateSeconds
+        guard still >= limit else { return nil }
+        return MapPackStall(seconds: Int(still), percent: Int(fraction * 100))
     }
 }
 
@@ -238,11 +254,12 @@ public enum MapPackTrouble: Equatable, Sendable {
     }
 
     /// What the settings say above the map packs when the system's cache
-    /// is broken (``needsReinstall(_:)``).
+    /// is broken (``needsReinstall(_:)``). Decision 1331: the player is
+    /// told to keep their saves first.
     public static func reinstallNote(in language: DisplayLanguage) -> String {
         language.text(
-            "The system's map data cache was damaged when the app was updated, and restarting the device does not clear it. Delete the app and install it again to download the maps normally. Saves in iCloud stay; saves kept only on this device are deleted with the app.",
-            "系統的地圖包快取在版本更新後出現權限異常，重新開機也清不掉。請先刪除 App 再重新安裝，就能恢復正常下載。存在 iCloud 的存檔會保留，只存在這台裝置的存檔會跟著 App 刪除。"
+            "The system's map data cache was damaged when the app was updated, and restarting the device does not clear it. Before you delete and reinstall the app, check that your saves show In iCloud, or use Export Save to keep a copy: saves kept only on this device are deleted with the app.",
+            "系統的地圖包快取在版本更新後出現異常，重新開機也清不掉。刪除並重新安裝 App 之前，請先確認存檔顯示「已在 iCloud」，或用「匯出存檔」留一份：只存在這台裝置的存檔會跟著 App 一起刪除。"
         )
     }
 }

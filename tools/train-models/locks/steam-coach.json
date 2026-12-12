@@ -1,27 +1,23 @@
 {
   "comment" : "Decision 782: the models of the registered train steam-coach (Map3DSteamCoach): FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
   "lampCount" : 8,
-  "lamps" : "d40be0ae5d6de1ed",
+  "lamps" : "90aae4af57f88d51",
   "models" : {
     "light-set-STEAM-car" : {
       "hash" : "d90c2092c7c00d09",
       "triangles" : 96
     },
-    "light-set-STEAM-head" : {
-      "hash" : "931c28dbb6e82e29",
-      "triangles" : 32
-    },
     "light-set-STEAM-tail" : {
-      "hash" : "d22afc0af5e054c5",
-      "triangles" : 80
+      "hash" : "d90c2092c7c00d09",
+      "triangles" : 96
     },
     "light-set-STEAMFar-car" : {
       "hash" : "968a39ae01c711c1",
       "triangles" : 4
     },
-    "light-set-STEAMFar-head" : {
-      "hash" : "931c28dbb6e82e29",
-      "triangles" : 32
+    "light-set-STEAMFar-tail" : {
+      "hash" : "968a39ae01c711c1",
+      "triangles" : 4
     },
     "set-STEAM-car" : {
       "hash" : "e4450c1bf76605af",

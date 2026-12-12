@@ -61,7 +61,8 @@ final class Map3DDR3100Tests: XCTestCase {
     /// under half the near ones, in the palette's colours only.
     func testTheStudioCarsDecodeAtTheirSizes() throws {
         let specs: [(Map3DTRADiesel.Unit, near: Int, far: Int, length: Float)] = [
-            (.dr3100Cab, 3934, 1600, 20.274), (.dr3150Middle, 2988, 956, 20.274), (.dr1000, 4404, 1964, 19.774),
+            // Decision 1328: the studio's second round, the windows split by mullions.
+            (.dr3100Cab, 4014, 1968, 20.274), (.dr3150Middle, 3116, 1420, 20.274), (.dr1000, 4468, 2172, 19.774),
         ]
         let palette = Set(Map3DTRADiesel.meshPalette)
         for (unit, nearCount, farCount, length) in specs {
@@ -167,5 +168,40 @@ final class Map3DDR3100Tests: XCTestCase {
         }
         XCTAssertEqual(Map3DRealTrains.formation(of: local, system: "tra", place: "-自強(D31)#221"), .init(key: "dieselExpress", cars: 3),
                        "one from the day before")
+    }
+
+    /// Decision 1328: at night every saloon and passenger door window is
+    /// lit, as the studio's night record (the DR3100 60, the DR3150 72,
+    /// the 45DR1000 48, near and far), the cab's own glass dark (the
+    /// DR3100's beyond 7.3 m ahead of its middle, the 45DR1000's beyond
+    /// 8.5 m at each end); by day the cab's glass is glass.
+    func testTheSecondRoundsWindowsAndCabAtNight() throws {
+        // (lit windows, the cab's glass, where it begins, which way its
+        // cab faces: +1 front, -1 back, 0 both ends; the DR3150 has none)
+        let counts: [String: (Int, Int, Float, Float)] = [
+            "dieselExpress-head": (60, 14, 7.3, 1), "dieselExpress-car": (72, 0, 9.0, 1), "dieselExpress-tail": (60, 14, 7.3, -1),
+            "dieselRailcar-head": (48, 20, 8.5, 0), "dieselRailcar-car": (48, 20, 8.5, 0), "dieselRailcar-tail": (48, 20, 8.5, 0),
+            "dieselRailcar-single": (48, 20, 8.5, 0),
+        ]
+        for (key, express) in [("dieselExpress", true), ("dieselRailcar", false), ("dieselExpressFar", true), ("dieselRailcarFar", false)] {
+            let models = try XCTUnwrap(Map3DTrainSet.named(key), key).models()
+            XCTAssertEqual(models.count, express ? 3 : 4, key)
+            for m in models {
+                let role = String(m.name.split(separator: "-").last!)
+                let count = try XCTUnwrap(counts[(express ? "dieselExpress-" : "dieselRailcar-") + role], m.name)
+                let panes = try XCTUnwrap(Map3DTrainLights.windowModel(of: m), m.name).vertices
+                XCTAssertEqual(panes.count / 3, count.0, "\(m.name): its lit windows")
+                // How far toward a cab end `x` is.
+                func ahead(_ x: Float) -> Float { count.3 == 0 ? abs(x) : x * count.3 }
+                if count.1 > 0 { XCTAssertTrue(panes.allSatisfy { ahead($0.x) < count.2 }, "\(m.name): the cab dark") }
+                var cab = 0
+                for start in stride(from: 0, to: m.vertices.count, by: 3) where m.vertices[start].layer == Map3DVertex.trainGlass {
+                    if ahead((m.vertices[start].x + m.vertices[start + 1].x + m.vertices[start + 2].x) / 3) > count.2 { cab += 1 }
+                }
+                XCTAssertEqual(cab, count.1, "\(m.name): the cab's glass is glass by day")
+            }
+        }
+        XCTAssertEqual(Map3DTrainLights.cabReach(for: "set-dieselRailcarFar-single"), 1.5)
+        XCTAssertEqual(Map3DTrainLights.cabReach(for: "set-dieselExpress-head"), Map3DTrainLights.cabReach)
     }
 }

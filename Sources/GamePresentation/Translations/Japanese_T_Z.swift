@@ -85,15 +85,37 @@ Tamsui–Bali ferry	淡水〜八里フェリー
 Taoyuan Airport	桃園空港
 Taoyuan Airport MRT	桃園空港MRT
 Taoyuan Metro operating statistics	桃園MRTの営業統計
+Tap Add a Train	「列車を増発」をタップ
+Tap Add … to … under its stops.	停車駅の下にある「…を…に追加」をタップします。
+Tap Build	「建設」をタップ
+Tap Build Freight Yard	「貨物ヤードを建設」をタップ
+Tap Build Freight Yard again	もう一度「貨物ヤードを建設」をタップ
 Tap Build to get the network tool back.	「建設」をタップして路線網ツールに戻ってください。
+Tap Build, then Buildings	「建設」→「建物」の順にタップ
 Tap Build, then Buildings.	「建設」→「建物」の順にタップしてください。
+Tap Buy … and Start Service	「…本購入して運行開始」をタップ
+Tap Depot	「車両基地」をタップ
 Tap Depot first.	先に「車両基地」をタップしてください。
+Tap Hotel	「ホテル」をタップ
+Tap Lay Depot Sidings	「車両基地の留置線を敷く」をタップ
+Tap Lay, then tap the track's start and its end on the map.	「敷く」をタップし、地図上で線路の始点と終点をタップしてください。
+Tap Lines	「路線」をタップ
+Tap Lines to check your line	「路線」をタップして収支を確認
+Tap Lines to make a line.	「路線」をタップして路線をつくってください。
 Tap Lines to open your line.	「路線」をタップして路線を開いてください。
 Tap Lines to pick stations again.	「路線」をタップして駅を選び直してください。
 Tap Lines, then the two freight yards.	「路線」をタップし、2つの貨物ヤードをタップしてください。
+Tap Make double track	「複線化」をタップ
+Tap Network in the build tools.	建設ツールの「路線網」をタップしてください。
+Tap Pick on Map, then tap your two stations.	「地図で選ぶ」をタップし、2つの駅をタップしてください。
 Tap Pick on Map, then two stations.	「地図で選ぶ」をタップし、2つの駅をタップしてください。
+Tap Station	「駅」をタップ
 Tap Station first, then your track.	先に「駅」をタップしてから、線路をタップしてください。
+Tap Station, then tap your track where the station goes.	「駅」をタップし、線路上の駅を置きたい場所をタップしてください。
+Tap Station…	「駅…」をタップ
+Tap Station… again	もう一度「駅…」をタップ
 Tap Station… first.	先に「駅…」をタップしてください。
+Tap Station… to see who rides	「駅…」をタップして利用者を見る
 Tap a Station on the Map First	先に地図で駅をタップ
 Tap a single track: a loop {0} long goes beside it, with a signal station.	単線をタップしてください：横に長さ{0}の待避線と信号場を設けます。
 Tap a station first.	先に駅をタップしてください。
@@ -102,6 +124,9 @@ Tap a station for a bus to it, or a road to start a city bus route.	駅をタッ
 Tap a station on the map first, then place {0} there.	先に地図で駅をタップし、そこに{0}を置いてください。
 Tap a station or a road, then roads for the stops.	駅か道路をタップし、次に道路をタップして停留所を置いてください。
 Tap a station, a train or the track to see it.	駅、列車、線路をタップすると表示します。
+Tap a station, then the sight	駅をタップし、次に名所をタップ
+Tap a station, then the third town	駅をタップし、次に3つ目の町をタップ
+Tap a stretch of track	線路の区間をタップ
 Tap a stretch of track first.	先に線路の区間をタップしてください。
 Tap a stretch of track for its riders	線路の区間をタップすると利用者を表示
 Tap a stretch of track, then Make double track.	線路の区間をタップし、「複線化」をタップしてください。
@@ -110,6 +135,7 @@ Tap a tile to buy first.	先に購入するマスをタップしてください�
 Tap again or confirm to build	もう一度タップするか確定して建設
 Tap an aircraft to see it up close: turn it round, change the time of day and take photos.	航空機をタップすると間近で見られます：回転、時間帯の変更、撮影ができます。
 Tap an existing track to place a station	既存の線路をタップして駅を置きます
+Tap another station	別の駅をタップ
 Tap any stop to fly to it on the map. Walk times are outdoor estimates.	停留所をタップすると地図上の位置へ移動します。徒歩時間は屋外の目安です。
 Tap destination on the 3D map	3D地図で行き先をタップ
 Tap for help	タップでヘルプ
@@ -118,7 +144,11 @@ Tap one of your buildings first.	先に自分の建物をタップしてくだ�
 Tap one of your buildings to demolish it.	解体する建物をタップしてください。
 Tap one of your buildings to see what it would sell for.	自分の建物をタップすると売却額を確認できます。
 Tap one of your buildings to sell it.	売却する建物をタップしてください。
+Tap one of your stations	自分の駅をひとつタップ
+Tap one station on the map, then the other, then tap ✓.	地図上で駅をひとつ、次にもうひとつをタップし、✓をタップしてください。
 Tap one station on the map, then the other. The stations between are added for you.	地図で駅を1つタップし、続けてもう1つをタップします。間の駅は自動で追加されます。
+Tap one station, then the other	駅をひとつタップし、次にもうひとつをタップ
+Tap one town, then the other	一方の町をタップし、次にもう一方をタップ
 Tap or drag to clear zones.	タップかドラッグで用途地域を解除します。
 Tap or drag: growing stations build {0} on empty zoned cells first, those worth most first. Zoned cells near your buildings are worth more.	タップかドラッグ：成長中の駅が空いた指定マスに{0}を建てます。価値の高いマスから順に建てます。自分の建物の近くのマスほど価値が上がります。
 Tap planes on the 3D map or turn on Spotter TV to collect all 4 types across 7 original colourways.	3Dマップで航空機をタップするかスポッターTVをオンにして、4機種×7種のオリジナル塗装を集めましょう。
@@ -127,42 +157,69 @@ Tap roads for its other stops, in the order the bus calls. Tap a stop again to t
 Tap roads for its stops, out from {0}. Tap a stop again to take it away.	{0}から外へ、道路をタップして停留所を置きます。もう一度タップすると外れます。
 Tap the 3D map to place {0}	3D地図をタップして{0}を置きます
 Tap the 3D map to start laying track	3D地図をタップして線路を敷き始めます
+Tap the end of a track	線路の終端をタップ
 Tap the end of a track: the sidings run on from it.	線路の端をタップしてください：そこから留置線を延ばします。
 Tap the end of a track: {0} sidings for the longest train run on from it, with a depot.	線路の端をタップしてください：そこから最長の列車が入る留置線{0}本と車両基地を敷きます。
 Tap the grid to put a note down or take it away. Saved melodies can be played at any station.	マス目をタップして音を置いたり消したりします。保存したメロディはどの駅でも流せます。
+Tap the hammer, Build, to add a station.	ハンマーの「建設」をタップして、線路に駅を置いてください。
+Tap the hammer, Build, to lay track.	ハンマーの「建設」をタップして、線路を敷いてください。
 Tap the line's first station	路線の最初の駅をタップ
 Tap the line's first station on the map, then its last. Tap a station between to choose the way.	地図で路線の最初の駅、次に最後の駅をタップしてください。間の駅をタップすると経由を選べます。
 Tap the line's next station	路線の次の駅をタップ
+Tap the map by the new station	新しい駅のそばの地図をタップ
 Tap the map or move it to place the square, then tap Build Here.	地図をタップするか動かして枠を置き、「ここに建設」をタップしてください。
 Tap the map to hide these buttons, and again to bring them back.	地図をタップするとボタンが隠れ、もう一度タップすると戻ります。
 Tap the map where it goes first.	先に地図で場所をタップしてください。
 Tap the map where the track starts.	地図で線路の始点をタップしてください。
+Tap the new station	新しい駅をタップ
 Tap the new station on the map first.	先に地図で新しい駅をタップしてください。
 Tap the next pier. Tap the last pier again to take it back.	次の桟橋をタップしてください。最後の桟橋をもう一度タップすると取り消せます。
 Tap the next stop. Tap the last stop again to take it back.	次の駅をタップします。最後の駅をもう一度タップすると取り消します。
+Tap the old station, then the new	前からある駅、次に新しい駅をタップ
+Tap the passing loop	待避線をタップ
+Tap the requests, then Take on	依頼をタップし、次に「引き受ける」
 Tap the screen to come back.	画面をタップすると戻ります。
 Tap the shore for two piers or more.	岸を2か所以上タップして桟橋を置いてください。
 Tap the shore where the ferry starts (pale blue along the water), then each pier in turn. Boats cross straight between them.	フェリーの起点となる岸（水際の水色のマス）をタップし、続けて各桟橋を順にタップします。船は桟橋間を直進します。
 Tap the single track where the passing loop goes.	待避線を設ける単線をタップしてください。
 Tap the start and the end again.	起点と終点をもう一度タップしてください。
+Tap the start, then the end	始点をタップし、次に終点をタップ
 Tap the track again	線路をもう一度タップ
 Tap the track again to pick the spot.	もう一度線路をタップして位置を決めてください。
 Tap the track between two stations, away from the trains.	列車から離れた、2駅間の線路をタップしてください。
 Tap the track by “{0}”, with no train on it.	「{0}」のそばの、列車のいない線路をタップしてください。
+Tap the track near the other end	もう一方の端の近くの線路をタップ
+Tap the track near the other end, then tap ✓ for the second station.	もう一方の端の近くの線路をタップし、✓をタップして2つ目の駅を建設してください。
 Tap the track to remove.	撤去する線路をタップしてください。
 Tap the track where the station goes.	駅を置く線路をタップしてください。
 Tap the track with no train on it.	列車のいない線路をタップしてください。
+Tap the track's start on the map, then its end, then tap ✓.	地図上で線路の始点、次に終点をタップし、✓をタップしてください。
+Tap the two freight yards	貨物ヤードのある2つの駅をタップ
 Tap to come back to the game.	タップしてゲームに戻る。
 Tap two tracks side by side	並んだ2本の線路をタップ
 Tap two tracks side by side: the second across from and along the first.	並んだ2本の線路をタップしてください：2点目は1本目の向かい側、少し先です。
 Tap where a track ends.	線路の端をタップしてください。
 Tap where the cable car starts, then each stop in turn. The rope runs straight over anything.	ロープウェイの起点をタップし、続けて各駅を順にタップします。ロープは何でもまっすぐ越えます。
 Tap where the track starts, then where it ends.	線路の始点をタップし、次に終点をタップしてください。
+Tap your track by the sight	名所のそばの線路をタップ
+Tap your track in one town	一方の町の中の線路をタップ
+Tap your track in the other town	もう一方の町の中の線路をタップ
+Tap your track in the third town	3つ目の町の中の線路をタップ
+Tap your track near one end	線路の片方の端の近くをタップ
+Tap your track near one end, then tap ✓ to build the station.	線路の片方の端の近くをタップし、✓をタップして駅を建設してください。
 Tap {0} first.	先に{0}をタップしてください。
 Tap ▶︎ and let fares come in.	▶︎をタップして運賃が入るのを待ちましょう。
+Tap ▶︎ to run time	▶︎をタップして時間を進める
+Tap ✓ for the second station	✓をタップして2つ目の駅を建設
+Tap ✓ to build it	✓をタップして建設
+Tap ✓ to build the station	✓をタップして駅を建設
+Tap ✓ to build the track	✓をタップして線路を建設
+Tap ✓, then Freight line	✓をタップし、次に「貨物路線」
+Tap ✓, then Open Line	✓をタップし、次に「路線を開業」
 Tap ✕ first, then a station.	先に✕をタップしてから、駅をタップしてください。
 Tap ✕ first, then the passing loop.	先に✕をタップしてから、待避線をタップしてください。
 Tap ✕ first, then the track.	先に✕をタップしてから、線路をタップしてください。
+Tap ✕ to stop building	✕をタップして建設を終了
 Target: none	目標：なし
 Target: {0}	目標：{0}
 Tax due at the end of month {0}: {1}	{0}月末に納税：{1}
@@ -239,6 +296,7 @@ That train runs for a line. Take it off the line first.	その列車は路線用
 That turns too sharply: from the track it continues, new track may turn at most 90° toward the other end.	曲がりが急すぎます：つながる線路から、新しい線路はもう一方の端へ最大90°まで曲がれます。
 That way of sending trains out does not work on this line.	その発車方式はこの路線では使えません。
 That would stand on another building.	ほかの建物と重なります。
+That's the tour	チュートリアルはここまで
 The 2D and 3D maps now show the nearest station, street or place name under the camera focus.	2D・3Dマップで視点を動かすと、中央付近の最寄り駅・通り・地名が画面隅に表示されます。
 The 3D buildings of Osaka, Shin-Osaka, Kyoto, Hankyu’s Osaka-umeda, Kansai Airport, Nankai’s Namba, Shin-Imamiya and Tennoji Stations.	大阪駅、新大阪駅、京都駅、阪急大阪梅田駅、関西空港駅、南海なんば駅、新今宮駅、天王寺駅の3D駅舎。
 The 3D city did not load: 	3D都市を読み込めませんでした：
@@ -320,6 +378,7 @@ The cable car is taken down.	ロープウェイを撤去しました。
 The calendar has real months now: February has 28 days, 29 in a leap year, and holidays fall on their real dates.	カレンダーが実際の月の日数になりました。2月は28日（うるう年は29日）で、祝日も本来の日付になります。
 The camera follows its landing.	カメラが着陸を追います。
 The card of the tutorial's last step no longer jumps back and forth.	チュートリアル最後のステップのカードが行ったり来たりしなくなりました。
+The card shows the line's hours and trains.	カードに路線の運行時間と列車が表示されます。
 The cells within 800 m of a station, and the cells with people that no station reaches.	駅から800 m以内のマスと、どの駅も届かない人がいるマスです。
 The challenge ends in {0} day{1}.	チャレンジ終了まであと{0}日です。
 The city	都市
@@ -337,6 +396,7 @@ The day's service levels must start at 00:00 and change at later times within th
 The device is warm, so the game slows down for now.	端末が熱くなっているため、しばらく速度を落とします。
 The download could not continue. Tap Try Again; if it still stops, see the note above.	ダウンロードを続けられませんでした。「再試行」をタップしてください。それでも止まる場合は、上の説明をご覧ください。
 The download stopped making progress. Tap Try Again.	ダウンロードが進まなくなったため、いったん止めました。「再試行」をタップしてください。
+The downloaded map of {0} could not be used. Tap Download Again for it in Settings. Your saves on it are kept.	ダウンロードした{0}の地図を使えませんでした。設定で「再ダウンロード」をタップしてください。この地図のセーブはそのまま残ります。
 The ends are too close	両端が近すぎる
 The ends' heights are too far apart	両端の高低差が大きすぎる
 The engine of a diesel train you follow, idling, pulling away and coasting, which the game makes to sound like these recordings of a KiHa 40 series railcar in Japan.	追従中の気動車のエンジン音（アイドリング、発進、惰行）で、ゲームが日本のキハ40系気動車の次の録音に似せて作っています。
@@ -387,14 +447,19 @@ The line starts at {0}. Tap its last station on the map.	路線は{0}から始�
 The main island and Penghu, about 286 by 390 km, all open from the start with no land to buy. Achievements and rankings do not count it. With a large network, older devices may slow down.	本島と澎湖、約286×390 km。最初からすべて開放され、土地の購入は不要です。実績とランキングの対象外です。路線網が大きいと古い端末では動作が遅くなることがあります。
 The map button shows a route on the map before you choose it.	地図ボタンを押すと、選ぶ前にその経路を地図で確認できます。
 The map doesn't reach that far north or south, so the square is as close to you as it goes. A map here stays this size.	地図はそこまで北や南には届かないため、枠はできるだけ近くに置きました。ここの地図はこのサイズのままです。
+The map of {0} has downloaded. Go back to the start screen and tap Continue to play.	{0}の地図のダウンロードが終わりました。タイトルに戻って「続ける」をタップすると遊べます。
 The map of {0} has downloaded. You can play here now.	{0}の地図のダウンロードが完了しました。ここで遊べます。
 The map of {0} has not downloaded yet. It downloads by itself once this device is online.	{0}の地図はまだダウンロードされていません。端末がオンラインになると自動でダウンロードします。
 The map of {0} is downloading ({1}%). You can play here once it has.	{0}の地図をダウンロード中です（{1}%）。完了するとここで遊べます。
 The map of {0} is downloading. You can play here once it has.	{0}の地図をダウンロード中です。完了するとここで遊べます。
 The map of {0} is not on this device yet (about {1} MB). Tap here to download it.	{0}の地図はまだこの端末にありません（約{1} MB）。ここをタップするとダウンロードします。
 The map of {0} is not on this device yet. Tap here to download it.	{0}の地図はまだこの端末にありません。ここをタップするとダウンロードします。
+The map of {0} is not ready, so this game is not saved. Your saves stay as they were.	{0}の地図の準備ができていないため、このゲームはセーブされません。これまでのセーブはそのまま残ります。
+The map of {0} is waiting for another map to finish downloading. You can play here once it has downloaded.	{0}の地図はほかの地図のダウンロードが終わるのを待っています。ダウンロードが終わるとここで遊べます。
+The map of {0} on this device is damaged. Tap Download Again for it in Settings. Your saves on it are kept and open once it is downloaded.	この端末の{0}の地図データが壊れています。設定で「再ダウンロード」をタップしてください。この地図のセーブは残り、ダウンロード後に開けます。
 The map of {0} stopped downloading. Tap Try Again for it in Settings.	{0}の地図のダウンロードが止まりました。設定で「再試行」をタップしてください。
 The map picker now names Japan's two maps Japan · Kyushu and Japan · Kansai.	地図の選択画面で、日本の2つの地図を「日本・九州」と「日本・京阪神」に分けて表示します。
+The more people in the ring, the more riders.	円の中に住む人が多いほど、利用者も増えます。
 The morning and evening peaks run the same trains.	朝夕のラッシュは同じ本数の列車を運行します。
 The motors of an electric train you follow, pulling away and braking, which the game makes to sound like these recordings of a 313 series train in Japan.	追従中の電車のモーター音（発進とブレーキ）で、ゲームが日本の313系電車の次の録音に似せて作っています。
 The newest save could not be loaded. Continued from the save of {0}.	最新のセーブを読み込めませんでした。{0}のセーブから続けます。
@@ -406,6 +471,9 @@ The outside has bought its {0} t for today; more earns only its fare until midni
 The passengers each stretch of track carries each way in the chosen hour, against what its trains can carry: wider for more riders, darker blue for fuller trains, red when over capacity.	選んだ時間帯に各区間が各方向に運ぶ乗客数と、列車の輸送力の比較です。線が太いほど乗客が多く、青が濃いほど列車が混雑、赤は輸送力超過です。
 The platforms of {0} and {1} are not on joined track	{0}と{1}のホームはつながった線路上にありません
 The platforms of {0} and {1} are on tracks that do not meet, such as the two tracks of a double line with no crossover. Give both a platform on the same track, or select the track and tap Add X crossover.	{0}と{1}のホームは、渡り線のない複線の2本の線路のように、つながっていない線路上にあります。同じ線路に両方のホームを設けるか、線路を選んで「X形渡り線を追加」をタップしてください。
+The price is on the button.	費用はボタンに表示されています。
+The price is on the button. On double track, the trains each way keep to their own.	費用はボタンに表示されています。複線では、上りと下りの列車がそれぞれ自分の線路を走ります。
+The price is on the button. Time stays paused while you build.	費用はボタンに表示されています。建設中は時間が止まったままです。
 The primary school you build has a new tiled-roof look with a gabled gym, and family restaurants now stand by suburban roads on the Japan map.	自分で建てる小学校が瓦屋根の校舎と切妻屋根の体育館に一新され、日本マップの郊外の道路沿いにファミリーレストランが加わりました。
 The rain, the typhoon’s wind and the thunder, which the game makes to sound like these recordings in Taipei and Tamsui.	雨、台風の風、雷の音で、ゲームが台北と淡水での次の録音に似せて作っています。
 The real line bends too tightly here	実際の路線のカーブがきつすぎます
@@ -420,6 +488,7 @@ The real-world data is not ready yet.	実地図データがまだ準備できて
 The results are also sent with Report a Problem.	結果は「問題を報告」でも送信されます。
 The richest picture; the phone may run hot and use more battery.	最も豊かな画面です。端末が熱くなり、電池を多く使うことがあります。
 The riders each tile needs must be at least 1.	各区画に必要な利用者は1以上にしてください。
+The ring shows who lives within a walk.	円の中は、駅まで歩いて行ける範囲に住む人です。
 The road is built, along road already there: free.	既存の道路沿いに道路を敷きました：無料です。
 The road is built, for {0}.	道路を敷きました（{0}）。
 The road is built. It cost {0}; with unlimited funds nothing is paid.	道路を敷きました。費用は{0}ですが、資金無制限のため支払いはありません。
@@ -434,11 +503,13 @@ The save could not be read or written. Try again.	セーブデータを読み書
 The schools, hospitals, department stores and tower hotels you build have new looks on the 3D map.	自分で建てた小学校、病院、百貨店、タワーホテルが、3D地図で新しい外観になりました。
 The schools, hospitals, department stores, tower hotels and amusement parks you build have new looks on the 3D map.	自分で建てた小学校、病院、百貨店、タワーホテル、遊園地が、3D地図で新しい外観になりました。
 The screen's pace on this device lately:	この端末の最近の画面ペース：
+The second track goes beside the first, as far as the switches at each end.	2本目の線路が今の線路の横に、両端の分岐器まで敷かれます。
 The server is still offering the previous version. The new one may still be processing or in review; please try again later.	サーバーからはまだ旧バージョンが配信されています。新しいバージョンは処理中または審査中の可能性があります。しばらくしてからもう一度お試しください。
 The shape of Longshan Temple, Xingtian Temple, Zhinan Temple, six more of Taipei’s temples and a church in 3D maps, painted in the game’s colours.	3D地図の龍山寺、行天宮、指南宮など台北の寺廟9か所と教会1か所の形。ゲームの配色で塗っています。
 The shared melody contains notes outside the workshop's range.	共有コード内の音符が工房の許容範囲を超えています。
 The shared melody has an invalid name.	共有コード内のメロディ名が無効です。
 The sidings cannot curve out from here: try the other side or fewer sidings.	ここからは留置線を分岐できません：反対側にするか、本数を減らしてください。
+The sidings run on straight from it.	留置線はそこからまっすぐ延びます。
 The sound of a train you follow, which the game makes to sound like these recordings: a KTX in Korea and two trains in Taiwan.	追従中の列車の走行音で、ゲームが次の録音に似せて作っています：韓国のKTXと台湾の2本の列車。
 The souvenir shop is at its top level.	土産物店は最高レベルです。
 The start and end are the same spot. Drag from here to another point.	始点と終点が同じ場所です。ここから別の地点へドラッグしてください。
@@ -449,11 +520,14 @@ The station is at its largest.	駅は最大規模です。
 The station master's reminders, goals met, holidays and typhoons are kept here.	駅長からのお知らせ、達成した目標、祝日、台風がここに記録されます。
 The station page lists the stations within walking distance, with the minutes to walk and the lines there.	駅ページの「乗り換え」に、歩いて行ける駅と徒歩の分数、そこを通る路線が並びます。
 The station's shops are at their top level.	この駅の店舗は最高レベルです。
+The system's map data cache was damaged when the app was updated, and restarting the device does not clear it. Before you delete and reinstall the app, check that your saves show In iCloud, or use Export Save to keep a copy: saves kept only on this device are deleted with the app.	アプリの更新で端末の地図データのキャッシュが壊れ、再起動しても直りません。アプリを削除して再インストールする前に、セーブが「iCloudに保存済み」になっているか確認するか、「セーブを書き出す」でコピーを残してください。この端末だけにあるセーブはアプリと一緒に削除されます。
 The system's map data cache was damaged when the app was updated, and restarting the device does not clear it. Delete the app and install it again to download the maps normally. Saves in iCloud stay; saves kept only on this device are deleted with the app.	アプリのアップデート時にシステムの地図データキャッシュが壊れ、端末を再起動しても直りません。アプリを削除して再インストールすると、地図を正常にダウンロードできるようになります。iCloud のセーブデータは残りますが、この端末にだけあるセーブデータはアプリと一緒に削除されます。
 The ten railway lines of Hong Kong’s MTR, from the Airport Express to the Disneyland Resort Line, each in its own colour, with their stations’ Chinese and English names. Their trains run to times estimated from how often and how fast the real trains ran on the days they were watched.	香港MTRの10路線（エアポート・エクスプレスからディズニーランド・リゾート線まで）を各路線の色で描き、駅名は中国語と英語です。列車は、観測した日の実際の列車の運転間隔と所要時間から推定した時刻で走ります。
 The test game could not start.	テストゲームを開始できませんでした。
 The textures of the 3D city’s walls, roofs, roads, pavements and grass.	3D都市の壁、屋根、道路、歩道、芝生のテクスチャ。
 The theme and the departure melodies are original compositions for the game. The winter tune is the game’s own arrangement of Jingle Bells (James Lord Pierpont, 1857, in the public domain). The piano is the Salamander Grand Piano, the strings and harp are from VS Chamber Orchestra: Community Edition, and the other instruments are from GeneralUser GS.	テーマ曲と発車メロディはゲームのためのオリジナル曲です。冬の曲はゲーム独自の編曲による「Jingle Bells」（James Lord Pierpont、1857年、パブリックドメイン）です。ピアノはSalamander Grand Piano、弦楽器とハープはVS Chamber Orchestra: Community Edition、その他の楽器はGeneralUser GSを使用しています。
+The third town has no station yet. Track goes there first.	3つ目の町にはまだ駅がありません。まず線路を延ばしましょう。
+The third town needs track from the first town's station.	3つ目の町へは、1つ目の町の駅から線路を延ばします。
 The top of the railway world.	鉄道界の頂点です。
 The town builds on zones near a busy station, one cell a day.	利用者の多い駅の近くの用途地域に、都市が1日1マスずつ建てます。
 The town has enough of this for now: it builds when demand comes back.	都市には今これが十分あります：需要が戻ると建ちます。
@@ -465,6 +539,8 @@ The town round {0} grew {1}.{2}% yesterday. Good service keeps it growing, faste
 The town round {0} is growing, with empty land beside it. Tap here to zone it and choose what the town builds there.	{0}周辺の町が成長中で、隣に空き地があります。ここをタップして用途地域を指定し、町が建てるものを選びましょう。
 The town round {0} ran short of building materials last night and grew slowly. Have a freight yard send materials, and give {1} a yard too (in the station panel's Freight section). Then make a line between them a freight line in Lines: any train carries freight, {2} t a car.	{0}周辺の町は昨夜建設資材が不足し、成長が遅れました。貨物ヤードから資材を送り、{1}にもヤードを作りましょう（駅パネルの「貨物」）。それから「路線」で両駅を結ぶ路線を貨物線にします：どの列車も1両{2} t運べます。
 The towns	町
+The towns are ringed and numbered. Run the track from 1 to 2, so a station fits in each.	町は番号付きの円で囲まれています。1から2まで線路を敷けば、両方の町に駅を置けます。
+The towns around it send and take goods here.	周りの町がここで貨物を出し、受け取ります。
 The trace stops after {0}: {1}	{0}地点でトレース停止：{1}
 The track already laid here leaves too short a gap to join.	ここに敷かれた線路の間が短すぎて接続できません。
 The track beside cannot take a platform here.	隣の線路にはここにホームを置けません。
@@ -577,9 +653,13 @@ Through Shiqiuling! Trains from Keelung reach Badu.	獅球嶺を突破！基隆�
 Through the concourse, {0} min	コンコース経由 {0}分
 Thunderstorms	雷雨
 Tick the depots this line's trains go back to at night; standing there they pay only upkeep. With none ticked they stay at the line's ends.	この路線の列車が夜に戻る車両基地を選びます。そこに停まる間は保守費のみかかります。何も選ばないと路線の両端に留まります。
+Tick your depot	自分の車両基地にチェックを入れる
 Time is paused. Tap ▶︎.	時間が止まっています。▶︎をタップしてください。
 Time of Day	時間帯
 Time ran out after {0} days	{0}日で時間切れ
+Time runs again. Next, a line joins your two stations.	時間がまた進みます。次は路線で2つの駅を結びましょう。
+Time runs again. Next, a second line.	時間がまた進みます。次は2本目の路線です。
+Time runs again. Next, add the station to your line.	時間がまた進みます。次は新しい駅を路線に加えましょう。
 Timed out after {0} s	{0}秒でタイムアウト
 Timetable	時刻表
 Timetables, station codes and station names: Source: Fintraffic / digitraffic.fi, licence CC 4.0 BY. Track, station positions, platforms, bridges and tunnels: © OpenStreetMap contributors, ODbL 1.0. The game is not affiliated with Fintraffic or VR Group.	時刻表、駅コード、駅名：Source: Fintraffic / digitraffic.fi, licence CC 4.0 BY。線路、駅の位置、ホーム、橋、トンネル：© OpenStreetMap contributors, ODbL 1.0。本ゲームは Fintraffic および VR Group とは関係ありません。
@@ -688,6 +768,7 @@ Trains	列車
 Trains & 3D City	列車と3D都市
 Trains ({0})	列車（{0}）
 Trains and cars	車両
+Trains and passengers move only while time runs.	列車と乗客は、時間が進んでいるときだけ動きます。
 Trains are too few; more trains bring them back	本数が少なすぎます。増発すれば戻ってきます
 Trains are too slow; faster trains or a straighter line bring them back	列車が遅すぎます。速い列車かまっすぐな路線で戻ってきます
 Trains can change track here either way.	ここでは列車がどちら向きにも線路を移れます。
@@ -703,10 +784,12 @@ Trains of a line bought after 04:00 wait where they are for the next morning and
 Trains on time	定刻率
 Trains only stop at a signal station to turn back or wait: it takes no passengers, shops or expansion.	信号場では列車は折り返しか待ち合わせのためだけに停まります。旅客の乗降も、店や拡張もできません。
 Trains run all night. Turn it off to set the first and last train.	夜通し列車が走ります。オフにすると始発と終電を設定できます。
+Trains run from 06:00. Fares come in each hour; a faster speed gets there sooner.	列車は6:00から走ります。運賃収入は1時間ごとに入り、速度を上げると早く届きます。
 Trains run nearly empty	列車がほぼ空
 Trains running	運行中の列車
 Trains running late often wait for each other: add passing loops or a second track, or run them less often.	遅れる列車は互いを待つことが多いです：待避線や複線を追加するか、運転間隔を延ばしましょう。
 Trains start at 06:00. Tap the speed beside ▶︎ to go faster.	列車は06:00から走ります。▶︎の横の速度をタップすると速くなります。
+Trains start from the first. Stations the track passes are added for you.	列車は先に選んだ駅から出発します。線路が通る途中の駅は自動で加わります。
 Trains stop at {0} on a platform track that does not lead to {1}, though another platform does: join the two tracks (select the track, then Add X crossover).	列車が{0}で止まるホームの線路は{1}方面につながっていません（別のホームはつながっています）：線路を選んで「X形渡り線を追加」で2本をつないでください。
 Trains stop here only to change direction or wait for another train. No one boards or alights.	列車はここで向きを変えるか、対向列車を待つためだけに停まります。乗り降りする人はいません。
 Trains stop only at the first platform at {0} again, or another when it is taken.	{0}では再び最初のホームにのみ停車し、使用中なら別のホームに停まります。
@@ -733,6 +816,7 @@ Trips	便数
 Trips a day	1日の旅客数
 Trips a day that took a scooter or a car, or found the fare too high.	1日のうち、バイクや車を使ったか、運賃が高すぎると感じた旅客数です。
 Trips a day these stations could share if a line joined them.	路線で結べば、これらの駅の間に生まれる1日の旅客数です。
+Trips by the hour and who is waiting. More homes and jobs nearby, more riders.	時間帯ごとの乗降人数と、待っている人数です。近くに住む人や働く人が多いほど、利用者も増えます。
 Trips starting in each area, hour by hour.	各地域から出発する旅客数を1時間ごとに表示します。
 Try Again	再試行
 Try another end.	別の端を試してください。
@@ -743,7 +827,9 @@ Tunnel {0} m	トンネル {0} m
 Tunnels	トンネル
 Turn On Roads and Buses	道路とバスをオンにする
 Turn down	断る
+Turn off Run All Day: after the last train, they go to the depot.	「終日運行」をオフにすると、終電のあと列車は車両基地に入ります。
 Turn off Snap to track to lay a parallel track 4 m or more beside another by hand; "Double" lays both at once.	「線路にスナップ」をオフにすると、他の線路から4 m以上離れた平行線を手で敷けます。「複線」は2本同時に敷きます。
+Turn on Advanced	「詳細設定」をオンにする
 Turn on Freight line on the card.	カードで「貨物路線」をオンにしてください。
 Turn to north	北を上に
 Turned back early at {0}	{0}で途中折り返し
@@ -759,6 +845,9 @@ Turntable	ターンテーブル
 Tutorials and blank maps stay in 2D.	チュートリアルと白紙の地図は2Dのままです。
 Two large cabins: one goes up as the other comes down	大型ゴンドラ2台：1台が上ると、もう1台が下ります
 Two narrow-body jets at the bridges, a 70-seat twin turboprop on a remote stand	搭乗橋にナローボディ機2機、沖止めに70席の双発ターボプロップ機1機
+Two stations. Tap ✕ to stop building.	駅が2つできました。✕をタップして建設を終了してください。
+Two stations: enough for a line.	駅が2つあれば、路線を開業できます。
+Two tracks and no platform: a train waits there for the one coming the other way.	線路が2本あってホームがない場所です。列車はここで対向列車を待ちます。
 Two tracks of {0} m with a platform on each side, as the real {1}, to extend both ways from here.	{0} mの線路2本と相対式ホーム2面。実際の{1}どおりで、ここから両方向へ延ばせます。
 Two tracks of {0} m with an island platform between, as the real {1}, to extend both ways from here.	{0} mの線路2本と島式ホーム1面。実際の{1}どおりで、ここから両方向へ延ばせます。
 Two trains need the same track, so traffic control can't be turned on. Move one of them first.	2本の列車が同じ線路を必要とするため、運行管理をオンにできません。先にどちらかを動かしてください。
@@ -827,7 +916,9 @@ Vintage	レトロ
 Visitors by sight	観光地の来訪者数
 Visitors of {0}{1} ride it	{0}{1}の観光客が利用します
 Visitors to your sights can buy one ticket for a day of rides. Holders also ride on to the next sight and drop in at your park, store and hotel near the stations they visit.	観光地に来た人は、1日乗り放題の乗車券を買えます。持っている人は次の観光地まで乗り継ぎ、訪れた駅の近くにあるあなたの遊園地、百貨店、ホテルにも立ち寄ります。
+Visitors walk from the station to the sight.	観光客は駅から名所まで歩きます。
 W	西
+Wait for your first fares	初めての運賃収入を待つ
 Waited too long and left	待ちきれず去った
 Waited too long and left, at its stops	待ちきれず立ち去った乗客（各停車駅）
 Waiting	空き
@@ -933,6 +1024,7 @@ With realistic rules, a Japan game that owns the Kyushu Shinkansen can buy the S
 With realistic rules, the Kagoshima tram no longer jams beside its depot at night, and its first trams of the morning leave on time.	リアルルールで鹿児島市電が夜間に車庫の出入口で詰まらなくなり、早朝の始発も定刻に発車します。
 With realistic rules, the Sanyo Shinkansen on the Japan map now runs from Hakata through Yamaguchi to Shin-Iwakuni.	リアルルールの日本地図で、山陽新幹線が博多から山口県を経て新岩国まで延びました。
 Within 800 m: {0} residents · {1} jobs	800 m以内：住民{0}人 · 就業{1}人
+Within a walk of the sight and the station.	名所と駅の両方に歩いて行ける場所です。
 Without a crossover, trains cannot change between the two tracks here, so the line runs fewer trains.	渡り線がないと、列車はここで2線を行き来できず、運行本数が減ります。
 Without that track, two tracks nearby would run less than 4 m apart with no junction near. Remove one of them first.	その線路がなくなると、近くの2本が4 m未満で並び、近くに分岐もありません。先にどちらかを撤去してください。
 Working out its trips…	旅客数を計算中…
@@ -990,9 +1082,16 @@ Your best day carried {0}. Carry {1} paying passengers in one day within {2} day
 Your company already has a railway museum. A map has only one.	すでに鉄道博物館があります。1つの地図に1館だけです。
 Your company has no railway museum now.	会社には現在、鉄道博物館がありません。
 Your first railway? I can show you how in five minutes, or you can find your own way.	初めての鉄道ですか？5分で作り方を案内します。自分で進めることもできます。
+Your goal: a line that earns its first fares. Track and stations are under Build.	目標は、初めての運賃収入を上げる路線をつくることです。線路と駅は「建設」からつくれます。
+Your goal: link the two towns by rail. Track and stations are under Build.	目標は、2つの町を鉄道で結ぶことです。線路と駅は「建設」からつくれます。
 Your hands are full. Finish or give up a request first.	依頼がいっぱいです。先に1件を達成するか、あきらめてください。
 Your land does not reach it, about {0} km away. Expand the map toward it first.	自分の土地とつながっていません（約{0} km先）。先に地図を拡張してください。
 Your line has no passing loop yet. Tap Add a Train in Lines first.	路線にまだ待避線がありません。先に「路線」で「列車を追加」をタップしてください。
+Your line takes the station you picked.	選んだ駅が路線に加わります。
+Your line's card lists its stops.	路線カードに停車駅が並んでいます。
+Your line's card lists the depots it can use.	路線カードに、使える車両基地が並んでいます。
+Your line's card shows its trains.	路線カードに列車が表示されています。
+Your line's hours, trains and stops are set here.	路線の運行時間、列車、停車駅はここで設定します。
 Your lines	自分の路線
 Your map is {0}. It stays this size.	地図は{0}で、この広さのままです。
 Your museum	あなたの博物館
@@ -1011,6 +1110,8 @@ Zones near a station fill in once its trains carry passengers and the town grows
 Zoning	用途地域
 Zoning tool	用途地域ツール
 Zoom in closer: the real lines are laid for a view up to 40 km across.	もっと拡大してください：実在の路線は表示範囲40km以内で敷きます。
+Zoom out to see both towns	地図を縮小して2つの町を見渡す
+Zoom out to see the town	地図を縮小して町を見渡す
 taking up the old track: 	旧線路の撤去：
 target headways	目標運転間隔
 the crossover: 	渡り線：

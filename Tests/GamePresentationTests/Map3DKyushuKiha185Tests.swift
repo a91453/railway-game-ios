@@ -181,4 +181,29 @@ final class Map3DKyushuKiha185Tests: XCTestCase {
             XCTAssertFalse(xs.contains { $0 > 9.5 }, "\(modelName): cab windshield must stay dark")
         }
     }
+
+    /// Decision 1328: the car is the studio's whole second round, none of
+    /// its triangles lost on the way in; at night the saloon's windows and
+    /// the doors' are lit (126 near and 80 far, as the studio's night
+    /// record), the cab's own glass (all of it beyond 9.5 m from the car's
+    /// middle) dark, at the front car and the back car turned round; by
+    /// day the cab's glass is glass.
+    func testTheSecondRoundsWindowsAndCabAtNight() throws {
+        XCTAssertEqual(try XCTUnwrap(Map3DKyushuKiha185.model()).triangleCount, 4_418)
+        XCTAssertEqual(try XCTUnwrap(Map3DKyushuKiha185.model(far: true)).triangleCount, 2_082)
+        let cabGlass: [Bool: Int] = [false: 67, true: 59]
+        for far in [false, true] {
+            for m in Map3DTrainSet.kyushuKiha185(far: far).models() {
+                let way: Float = m.name.hasSuffix("-head") ? 1 : -1
+                let panes = try XCTUnwrap(Map3DTrainLights.windowModel(of: m), m.name).vertices
+                XCTAssertEqual(panes.count / 3, far ? 80 : 126, "\(m.name): its lit windows")
+                XCTAssertTrue(panes.allSatisfy { $0.x * way < 9.5 }, "\(m.name): the cab dark")
+                var cab = 0
+                for start in stride(from: 0, to: m.vertices.count, by: 3) where m.vertices[start].layer == Map3DVertex.trainGlass {
+                    if (m.vertices[start].x + m.vertices[start + 1].x + m.vertices[start + 2].x) / 3 * way > 9.5 { cab += 1 }
+                }
+                XCTAssertEqual(cab, cabGlass[far]!, "\(m.name): the cab's glass is glass by day")
+            }
+        }
+    }
 }

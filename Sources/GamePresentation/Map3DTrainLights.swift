@@ -45,7 +45,12 @@ public enum Map3DTrainLights {
     /// (``Map3DKyushu883/cabReach``). Decision 1327: the 885 series' cab
     /// cars (``Map3DKyushu885/cabReach``) and the N700S Kamome's long-nosed
     /// ones (``Map3DN700SKamome/cabReach``), their cab glass its own
-    /// material reaching back past ``cabReach``.
+    /// material reaching back past ``cabReach``. Decision 1328: two tighter
+    /// ones, the ASO BOY!'s, whose cab is upstairs and whose downstairs
+    /// panorama's side windows are the passengers'
+    /// (``Map3DKyushuAsoboy/cabReach``), and the 45DR1000's, whose first
+    /// saloon windows begin 2.29 m from each end and whose cab glass ends
+    /// 0.73 m from it (``Map3DTRADiesel/railcarCabReach``).
     private static let customCabReach: [(prefix: String, reach: Float)] = [
         ("set-" + Map3DKyushuKiha185.key, 1.5),
         ("set-emu3000", Map3DEMU3000.cabReach),
@@ -53,6 +58,8 @@ public enum Map3DTrainLights {
         ("set-" + Map3DKyushu883.key, Map3DKyushu883.cabReach),
         ("set-" + Map3DKyushu885.key, Map3DKyushu885.cabReach),
         ("set-" + Map3DN700SKamome.key, Map3DN700SKamome.cabReach),
+        ("set-" + Map3DKyushuAsoboy.key, Map3DKyushuAsoboy.cabReach),
+        ("set-dieselRailcar", Map3DTRADiesel.railcarCabReach),
     ]
 
     static func cabReach(for modelName: String) -> Float {
@@ -282,11 +289,26 @@ public enum Map3DTrainLights {
     /// middle 40 % of its length, whose windows are its cabs' (the E500's
     /// back cab has no lamps drawn).
     public static func windowModel(of model: Map3DModelPack.Model) -> Map3DModelPack.Model? {
-        // An end with lamps, lit or not, is a cab's.
+        // Decision 1335: handle the recipes and their running names
+        // before inferring cab and saloon positions from the lamps.
+        var source = model.vertices
+        var tailMarkersOnly = false
+        switch model.name {
+        case "set-STEAM-head", "set-STEAMFar-head", "duplex-locomotive", "duplex-locomotive-far", "duplex-formation":
+            // The duplex cab falls in the middle 40% of the locomotive.
+            return nil
+        case "set-STEAM-tail", "set-STEAMFar-tail", "steam-coach-tail", "steam-coach-tail-far":
+            // The red lamps sit on the rear platform of a passenger coach.
+            tailMarkersOnly = true
+        case "set-hkPeakTramFar-head", "set-hkPeakTramFar-single", "hk-peak-tram-car-far":
+            Map3DHKPeakTram.trimFarWindowBands(&source)
+        default: break
+        }
+
         let ownLamps = marksOwnLamps(model.name)
         let lamps = model.vertices.filter { isLamp($0, ownLamps: ownLamps) }
         let frontCab = lamps.contains { $0.x > model.maximum.x - model.length * 0.3 }
-        let backCab = lamps.contains { $0.x < model.minimum.x + model.length * 0.3 }
+        let backCab = !tailMarkersOnly && lamps.contains { $0.x < model.minimum.x + model.length * 0.3 }
         let middle = (model.minimum.x + model.maximum.x) / 2
         let reach = cabReach(for: model.name)
         var saloon = false
@@ -294,11 +316,11 @@ public enum Map3DTrainLights {
         // A model that marks its glass face by face: those faces only.
         let ownGlass = Map3DTrainMaterial.marksOwnGlass(model)
         var vertices: [Map3DVertex] = []
-        for start in stride(from: 0, to: model.vertices.count - 2, by: 3) {
-            let first = model.vertices[start]
+        for start in stride(from: 0, to: source.count - 2, by: 3) {
+            let first = source[start]
             let glass = ownGlass ? first.layer == Map3DVertex.trainGlass : isGlass(first.color)
             guard !first.glows, abs(first.ny) >= 0.75, glass else { continue }
-            let corners = model.vertices[start ..< start + 3]
+            let corners = source[start ..< start + 3]
             // By the triangle's extremes, which both halves of a pane share.
             let xs = corners.map(\.x), zs = corners.map(\.z)
             let z = (zs.min()! + zs.max()!) / 2

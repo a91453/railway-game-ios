@@ -401,10 +401,13 @@ final class MapPackDownloadsTests: XCTestCase {
     /// read from a version the app does not list.
     func testTheSettingsSayNotDownloadedOfACityTheAppDoesNotCarry() {
         XCTAssertFalse(OverseasMap.hongKong.isCarried, "the tests' process carries no pack")
-        for status in [MapPackStatus.bundled, .failed("no network"), .refused(.noManifest)] {
+        for status in [MapPackStatus.bundled, .failed("no network")] {
             XCTAssertEqual(status.text(in: .english, carried: false), "Not downloaded")
             XCTAssertEqual(status.text(in: .traditionalChinese, carried: false), "尚未下載")
         }
+        // Decision 1331: one that came and cannot be used says so.
+        XCTAssertEqual(MapPackStatus.refused(.noManifest).text(in: .english, carried: false), "Couldn't use the download")
+        XCTAssertEqual(MapPackStatus.refused(.noManifest).text(in: .traditionalChinese, carried: false), "下載的資料無法使用")
         XCTAssertEqual(MapPackStatus.downloading.text(in: .traditionalChinese, carried: false), "下載中")
         // MAP-PACK-UPDATE: and that a new version is out.
         XCTAssertEqual(MapPackStatus.earlier.text(in: .traditionalChinese, carried: false), "有新版")
@@ -804,9 +807,13 @@ final class MapPackDownloadsTests: XCTestCase {
         XCTAssertEqual(MapPack.current(.fukuoka)?.buildingsFiles.count, 2)
 
         // Kumamoto missing -> .incomplete; wrong size -> .differsFromBundled; expected == nil -> accepted (.earlier fallback).
+        // Decision 1331: but not one cut to less than half its listed size.
         XCTAssertEqual(MapPackDownloads.usePart(kumamoto, root: root, expected: manifestData), .incomplete("fukuoka-kumamoto/basemap.pmtiles"))
         try FileManager.default.createDirectory(at: kumamotoFolder, withIntermediateDirectories: true)
         try Data([4, 4, 4]).write(to: kumamotoFolder.appendingPathComponent("basemap.pmtiles"))
+        XCTAssertEqual(MapPackDownloads.usePart(kumamoto, root: root, expected: manifestData), .differsFromBundled)
+        XCTAssertEqual(MapPackDownloads.usePart(kumamoto, root: root, expected: nil), .incomplete("fukuoka-kumamoto/basemap.pmtiles"))
+        try Data([4, 4, 4, 4]).write(to: kumamotoFolder.appendingPathComponent("basemap.pmtiles"))
         XCTAssertEqual(MapPackDownloads.usePart(kumamoto, root: root, expected: manifestData), .differsFromBundled)
         XCTAssertNil(MapPackDownloads.usePart(kumamoto, root: root, expected: nil))
         XCTAssertEqual(MapPack.current(.fukuoka)?.activeParts, ["fukuoka-saga", "fukuoka-kumamoto"])

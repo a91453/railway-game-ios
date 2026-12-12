@@ -145,4 +145,42 @@ final class Map3DKyushuKiha200Tests: XCTestCase {
         XCTAssertEqual(RealLineStock.name(ofSet: Map3DKyushuKiha200.key220, in: .english), "KiHa 220")
         XCTAssertEqual(RealLineStock.name(ofSet: Map3DKyushuKiha200.key220, in: .traditionalChinese), "キハ220 形")
     }
+
+    /// Decision 1328: each car is the studio's whole second round, none of
+    /// its triangles lost on the way in; at night the saloon's windows and
+    /// the doors' are lit (the KiHa 200 230 near and 64 far, the KiHa 220
+    /// 200 and 56), each cab's own glass (all of it beyond 8.0 m ahead of
+    /// the car's middle, at the KiHa 220's both ends) dark; by day the
+    /// cab's glass is glass.
+    func testTheSecondRoundsWindowsAndCabAtNight() throws {
+        let triangles: [Unit: (Int, Int)] = [.kiha200: (3_818, 1_638), .kiha220: (4_476, 2_000)]
+        for unit in Unit.allCases {
+            for far in [false, true] {
+                let model = try XCTUnwrap(Map3DKyushuKiha200.model(unit, far: far))
+                XCTAssertEqual(model.triangleCount, far ? triangles[unit]!.1 : triangles[unit]!.0, "\(unit) far=\(far)")
+            }
+        }
+        // (lit windows near, far; the cab's glass near, far)
+        let counts: [String: (Int, Int, Int, Int)] = [Map3DKyushuKiha200.key: (230, 64, 28, 16), Map3DKyushuKiha200.key220: (200, 56, 64, 32)]
+        for (key, count) in counts {
+            for far in [false, true] {
+                let set = try XCTUnwrap(Map3DTrainSet.named(far ? key + "Far" : key))
+                for m in set.models() {
+                    // How far toward a cab end `x` is: the KiHa 200's one
+                    // cab is at the head's front and the tail's back.
+                    func ahead(_ x: Float) -> Float {
+                        key == Map3DKyushuKiha200.key220 ? abs(x) : m.name.hasSuffix("-head") ? x : -x
+                    }
+                    let panes = try XCTUnwrap(Map3DTrainLights.windowModel(of: m), m.name).vertices
+                    XCTAssertEqual(panes.count / 3, far ? count.1 : count.0, "\(m.name): its lit windows")
+                    XCTAssertTrue(panes.allSatisfy { ahead($0.x) < 8.0 }, "\(m.name): the cab dark")
+                    var cab = 0
+                    for start in stride(from: 0, to: m.vertices.count, by: 3) where m.vertices[start].layer == Map3DVertex.trainGlass {
+                        if ahead((m.vertices[start].x + m.vertices[start + 1].x + m.vertices[start + 2].x) / 3) > 8.0 { cab += 1 }
+                    }
+                    XCTAssertEqual(cab, far ? count.3 : count.2, "\(m.name): the cab's glass is glass by day")
+                }
+            }
+        }
+    }
 }

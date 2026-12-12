@@ -9,6 +9,10 @@ import Map3DMeshData
 /// `game-art-previews/docs/art/kyushu-kiha185-2026-12/revision-1/`,
 /// #1047, its `tools/build.py`; reviewed twice) and written here by
 /// `tools/train-models/glb_to_swift.py` (``encoded``, millimetres).
+/// Decision 1328: the studio's second round (`revision-2`, reviewed) in
+/// its place: each side window split in two by a thin dark mullion, the
+/// far folding doors with two windows each, and the windscreen, its
+/// wrapped corners and the gangway door's window a material of their own.
 ///
 /// The real car's size: 21.3 m with half the gap to the next, 2.912 m
 /// wide, the roof 3.65 m up (4.01 m over the air conditioners and the
@@ -32,7 +36,8 @@ public enum Map3DKyushuKiha185 {
 
     /// The colours of the mesh's palette indices, in the order
     /// `glb_to_swift.py --materials` gave them: bodyRed, grey, glass,
-    /// dark, headlamp, taillamp, door. The studio matched each to an
+    /// dark, headlamp, taillamp, door, cab_glass (decision 1328: the
+    /// trains' glass again for the cab's). The studio matched each to an
     /// existing colour (the revision's README, 色表): the Airport
     /// Express's red (``Map3DPalette/mtrRed``) for the body and the
     /// doors, steel for the air conditioners, the trains' glass, dark for
@@ -40,7 +45,7 @@ public enum Map3DKyushuKiha185 {
     /// no new colour.
     static let meshPalette: [UInt32] = [
         Map3DPalette.mtrRed, Map3DPalette.steel, Map3DTrainStyle.glass, Map3DPalette.dark,
-        Map3DTrainStyle.headlamp, Map3DPalette.lantern, Map3DPalette.mtrRed,
+        Map3DTrainStyle.headlamp, Map3DPalette.lantern, Map3DPalette.mtrRed, Map3DTrainStyle.glass,
     ]
 
     /// The palette index of the door panels: the body's red again, kept
@@ -48,9 +53,17 @@ public enum Map3DKyushuKiha185 {
     /// from the wall's.
     static let doorIndex = 6
 
-    /// The palette index of the glass: its faces, and only they, are the
-    /// windows the game lights at night.
+    /// The palette index of the glass: the saloon's windows and the
+    /// passenger doors', lit at night.
     static let glassIndex = 2
+
+    /// Decision 1328: the palette index of the cab's own glass (its
+    /// windscreen, the corners it wraps round and the gangway door's
+    /// window), glass by day and dark at night: all of it lies within
+    /// 0.4 m of the cab's end, inside the car's 1.5 m reach
+    /// (``Map3DTrainLights/cabReach(for:)``), and the front door's
+    /// windows begin 1.78 m back.
+    static let cabGlassIndex = 7
 
     /// A door of a car, on one of its side walls (``Map3DCarDoor``).
     public typealias Door = Map3DCarDoor
@@ -63,7 +76,7 @@ public enum Map3DKyushuKiha185 {
     public static func doors(far: Bool = false) -> [Door] {
         // The first triangle of each door node, left 1–2 then right 1–2,
         // and the end of the last.
-        let firsts = far ? [1887, 1946, 2002, 2056, 2110] : [3701, 3945, 4113, 4348, 4520]
+        let firsts = far ? [1921, 1960, 2002, 2041, 2082] : [3599, 3843, 4011, 4246, 4418]
         let places: [ClosedRange<Float>] = [8.05...9.01, -8.98 ... -8.02]
         return places.indices.flatMap { i in
             [Door(x: places[i], z: 1.11...3.06, side: 1, wall: 1.35, left: firsts[i]..<firsts[i + 1]),
@@ -76,11 +89,13 @@ public enum Map3DKyushuKiha185 {
     public static func model(far: Bool = false) -> Map3DModelPack.Model? {
         let name = cab + (far ? "-far" : "")
         guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
-        return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex)
+        return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex,
+                                               cabGlass: cabGlassIndex)
     }
 
     /// Decision 782: its set, near and far, its showcase row (two cars)
-    /// and its car's triangles (4,520 near, 2,110 far) and length.
+    /// and its car's triangles (decision 1328: 4,418 near, 2,082 far) and
+    /// length.
     static let registration = Map3DTrainRegistration(
         id: "kyushuKiha185",
         sets: [Map3DTrainSet.kyushuKiha185(), .kyushuKiha185(far: true)],

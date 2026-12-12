@@ -122,4 +122,37 @@ final class Map3DKyushu815Tests: XCTestCase {
         XCTAssertEqual(RealLineStock.name(ofSet: Map3DKyushu815.key, in: .english), "Series 815")
         XCTAssertEqual(RealLineStock.name(ofSet: Map3DKyushu815.key, in: .traditionalChinese), "815 系")
     }
+
+    /// Decision 1328: each car is the studio's whole second round, none of
+    /// its triangles lost on the way in; at night the saloon's windows,
+    /// its end windows and its doors' windows are lit (170 and 80 on the
+    /// KuMoHa, 162 and 76 on the KuHa, as the studio's night record), the
+    /// cab's own glass (all of it beyond 7.6 m from the car's middle)
+    /// dark, at the front car and at the back car turned round; by day the
+    /// cab's glass is glass.
+    func testTheSecondRoundsWindowsAndCabAtNight() throws {
+        let triangles: [Map3DKyushu815.Unit: (Int, Int)] = [.motor: (4_432, 1_976), .trailer: (3_558, 1_736)]
+        for unit in Map3DKyushu815.Unit.allCases {
+            for far in [false, true] {
+                let model = try XCTUnwrap(Map3DKyushu815.model(unit, far: far))
+                XCTAssertEqual(model.triangleCount, far ? triangles[unit]!.1 : triangles[unit]!.0, "\(unit) far=\(far)")
+            }
+        }
+        let windows: [String: (Int, Int)] = ["head": (170, 80), "tail": (162, 76)]
+        let cabGlass: [Bool: Int] = [false: 58, true: 20]
+        for far in [false, true] {
+            for m in Map3DTrainSet.kyushu815(far: far).models() {
+                let role = String(m.name.split(separator: "-").last!)
+                let way: Float = role == "head" ? 1 : -1
+                let panes = try XCTUnwrap(Map3DTrainLights.windowModel(of: m), m.name).vertices
+                XCTAssertEqual(panes.count / 3, far ? windows[role]!.1 : windows[role]!.0, "\(m.name): its lit windows")
+                XCTAssertTrue(panes.allSatisfy { $0.x * way < 7.6 }, "\(m.name): the cab dark")
+                var cab = 0
+                for start in stride(from: 0, to: m.vertices.count, by: 3) where m.vertices[start].layer == Map3DVertex.trainGlass {
+                    if (m.vertices[start].x + m.vertices[start + 1].x + m.vertices[start + 2].x) / 3 * way > 7.6 { cab += 1 }
+                }
+                XCTAssertEqual(cab, cabGlass[far]!, "\(m.name): the cab's glass is glass by day")
+            }
+        }
+    }
 }

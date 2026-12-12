@@ -15,6 +15,10 @@ python3 -I tools/translations/batches.py ja OUT_DIR             # the missing on
 python3 -I tools/translations/merge.py ja OUT_DIR/ids.json A.txt B.txt   # add the translator's answers
 ```
 
+`extract.py` also reads the sentences the tutorial, the lessons and the first
+line's hints keep in a value before showing them (`TUPLE_FILES` and
+`PAIR_FILES` in it, decision 1332); a new file of such steps is added there.
+
 `PROMPT-ja.md` is the translator's rules and glossary (Japanese railway terms,
 place names, what stays untranslated), copied into every batch folder.
 A new language: a `DisplayLanguage` case, a `TranslationTable` static, a line in
