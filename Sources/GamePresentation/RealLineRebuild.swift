@@ -52,6 +52,28 @@ public struct RealLineRebuild: Hashable, Sendable, Codable {
     let runs: [LineRun]
 }
 
+extension RealLineRebuild {
+    /// `routes` with each leg into one of the platforms taken up (`old`)
+    /// going to the one laid in its place (`new`, in the same order;
+    /// decision 323), its lane kept (decisions 1304, 1336): a leg both a
+    /// lane's and no lane's trains take stays one preference for each,
+    /// each to the new platform. A leg to another platform is as it was.
+    static func moved(_ routes: [LineRoutePreference], from old: [TrackPlatform], to new: [TrackPlatform]) -> [LineRoutePreference] {
+        routes.map { route in
+            guard let index = old.firstIndex(of: route.platform), new.indices.contains(index) else { return route }
+            return LineRoutePreference(from: route.from, to: route.to, platform: new[index], lane: route.lane)
+        }
+    }
+
+    /// Decision 1336: whether `line` runs on lanes (decision 1304): one
+    /// laid on four tracks, whose station is not two tracks with a
+    /// platform each, so the rebuild (which lays two tracks and a loop
+    /// outside each) is not offered for it.
+    static func runsOnLanes(_ line: ServiceLine) -> Bool {
+        line.runs.contains { $0.lane != nil } || line.routePreferences.contains { $0.lane != nil }
+    }
+}
+
 /// What the line panel's "rebuild as real" card shows (decision 605).
 public struct RealLineRebuildOffer: Sendable {
     public let line: LineID
@@ -135,7 +157,7 @@ extension GameSession {
     private func realRebuildTarget(for id: LineID)
         -> (line: ServiceLine, realLine: String, station: Station, runs: [LineRun], positioning: Set<RealLineRunKey>)?
     {
-        guard let railways, RealWorldFrame(world: world) != nil, let line = world.line(id: id),
+        guard let railways, RealWorldFrame(world: world) != nil, let line = world.line(id: id), !RealLineRebuild.runsOnLanes(line),
               let bought = world.acquisitions.first(where: { $0.line == id }),
               let urban = RealBranchLine.urbanLines.first(where: { "\(RealBranchLine.dataSystem(of: $0.system)):\($0.network)" == bought.realLine }),
               let name = RealBranchLine.overtakeStations(system: urban.system, network: urban.network).first,
@@ -326,10 +348,7 @@ extension GameSession {
             // The line's route to each of the station's platforms taken up
             // goes to the one laid in its place (decision 323).
             func moved(_ routes: [LineRoutePreference]) -> [LineRoutePreference] {
-                routes.map { route in
-                    guard let index = rebuild.platforms.firstIndex(of: route.platform), built.indices.contains(index) else { return route }
-                    return LineRoutePreference(from: route.from, to: route.to, platform: built[index], lane: route.lane)
-                }
+                RealLineRebuild.moved(routes, from: rebuild.platforms, to: built)
             }
             if let current = world.line(id: rebuild.line) {
                 try world.setLineRoutePreferences(rebuild.line, to: moved(current.routePreferences))

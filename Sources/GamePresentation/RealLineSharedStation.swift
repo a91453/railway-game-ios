@@ -82,6 +82,15 @@ extension RealLineLaying {
     /// How near the way the company's track counts as lying along it.
     static let sharedEndReach = 60 * RealLineAcquisition.metre
 
+    /// Decision 1336: ``sharedEndReach``, or as far off the way as a stop
+    /// whose own tracks will stand `extent` to either side of it must be
+    /// clear of the company's track (its furthest track and an island's
+    /// width, ``RealLineAcquisition/islandSpacing``) where that is
+    /// further: a four-track yard's. 60 m for every extent up to 49 m.
+    static func sharedEndReach(for extent: ClosedRange<Double>) -> Double {
+        max(sharedEndReach, max(-extent.lowerBound, extent.upperBound) + RealLineAcquisition.islandSpacing)
+    }
+
     /// How far a station between a line's ends stands to either side of
     /// its way: the second track on the left (out to the island's width at
     /// an island station, decision 748), a loop on the right, and an
@@ -130,14 +139,23 @@ extension RealLineLaying {
     /// that crosses the way there at more than the rule's angle
     /// (``VerticalInterchangeRule/crossingAngle``) is on another storey,
     /// and not counted: only the track that runs along the way is.
+    /// Decision 1336: where `yard` says how far along the way a stop's own
+    /// tracks stand off the line's spacing (a four-track station's throat,
+    /// ``quadStationYard(of:name:platformLength:)``), the company's track is
+    /// looked for at least that far along, and track counts as lying along
+    /// the way as far off it as the stop's own tracks will stand and an
+    /// island's width more (``sharedEndReach(for:)``), where that is more
+    /// than ``sharedEndReach``. A stop with no yard, as every station sold
+    /// is, is looked at as before.
     func sharedEnds(
         of path: WorldPath, points: [WorldVector], through: Bool = false, alongReach: Double? = nil, shared: (Int) -> StationID?, extent: (Int) -> ClosedRange<Double>,
+        yard: (Int) -> Double? = { _ in nil },
         sunk: (Int) -> Bool = { _ in false }, raised: (Int) -> Bool = { _ in false }, storey: (Int) -> Bool = { _ in false }
     ) -> (path: WorldPath, moved: [Int])? {
         guard points.count >= 2 else { return nil }
         // The company's track near the way, sampled as the network tool
         // surveys it.
-        let reach = Self.sharedEndReach, gap = RealLineAcquisition.islandSpacing
+        let gap = RealLineAcquisition.islandSpacing
         let last = points.count - 1
         // Each move: the stop, where it is along the way, and how far it
         // is held toward the way's start (`before`) and its end (`after`);
@@ -155,7 +173,10 @@ extension RealLineLaying {
             // past its station toward the line's middle; for a station
             // between the ends, either way along the line.
             var across: [Double] = [], toward: [Double] = [], away: [Double] = []
-            let box = alongReach ?? (RealLineAcquisition.runOn + RealLineAcquisition.junctionReach)
+            let own = extent(stop)
+            let throat = yard(stop)
+            let reach = throat == nil ? Self.sharedEndReach : Self.sharedEndReach(for: own)
+            let box = max(alongReach ?? (RealLineAcquisition.runOn + RealLineAcquisition.junctionReach), throat ?? 0)
             let stopPoint = points[stop]
             let inATunnel = sunk(stop), onAViaduct = !inATunnel && raised(stop)
             let ownStorey = storey(stop)
@@ -206,7 +227,6 @@ extension RealLineLaying {
                 }
             }
             guard let low = across.min(), let high = across.max() else { continue }
-            let own = extent(stop)
             let right = high + gap - own.lowerBound, left = low - gap - own.upperBound
             let by = abs(right) <= abs(left) ? right : left
             // Clear already, an island's width or more off its tracks.
