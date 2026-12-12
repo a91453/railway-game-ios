@@ -45,7 +45,12 @@ public enum Map3DTrainLights {
     /// (``Map3DKyushu883/cabReach``). Decision 1327: the 885 series' cab
     /// cars (``Map3DKyushu885/cabReach``) and the N700S Kamome's long-nosed
     /// ones (``Map3DN700SKamome/cabReach``), their cab glass its own
-    /// material reaching back past ``cabReach``.
+    /// material reaching back past ``cabReach``. Decision 1328: two tighter
+    /// ones, the ASO BOY!'s, whose cab is upstairs and whose downstairs
+    /// panorama's side windows are the passengers'
+    /// (``Map3DKyushuAsoboy/cabReach``), and the 45DR1000's, whose first
+    /// saloon windows begin 2.29 m from each end and whose cab glass ends
+    /// 0.73 m from it (``Map3DTRADiesel/railcarCabReach``).
     private static let customCabReach: [(prefix: String, reach: Float)] = [
         ("set-" + Map3DKyushuKiha185.key, 1.5),
         ("set-emu3000", Map3DEMU3000.cabReach),
@@ -53,6 +58,8 @@ public enum Map3DTrainLights {
         ("set-" + Map3DKyushu883.key, Map3DKyushu883.cabReach),
         ("set-" + Map3DKyushu885.key, Map3DKyushu885.cabReach),
         ("set-" + Map3DN700SKamome.key, Map3DN700SKamome.cabReach),
+        ("set-" + Map3DKyushuAsoboy.key, Map3DKyushuAsoboy.cabReach),
+        ("set-dieselRailcar", Map3DTRADiesel.railcarCabReach),
     ]
 
     static func cabReach(for modelName: String) -> Float {
