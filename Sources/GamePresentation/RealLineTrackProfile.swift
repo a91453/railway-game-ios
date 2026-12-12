@@ -34,7 +34,8 @@ struct TrackSegmentSpec: Hashable, Sendable {
     let from: String
     /// Its last station.
     let to: String
-    /// Main tracks: 1 or 2.
+    /// Main tracks: 1, 2 or (decision 1307) 4, a four-track stretch the
+    /// line's ``QuadTrackSpec`` lays.
     let tracks: Int
 
     init(from: String, to: String, tracks: Int) {
@@ -69,8 +70,15 @@ struct RealLineTrackProfile: Hashable, Sendable {
         case unknownStation(String)
         /// A stretch ends at or before the station it begins at.
         case backwards(from: String, to: String)
-        /// A stretch with a number of tracks that is neither 1 nor 2.
+        /// A stretch with a number of tracks that is not 1, 2 or 4.
         case tracks(Int, from: String, to: String)
+        /// Decision 1307: a four-track stretch the line's declared
+        /// ``QuadTrackSpec`` does not cover from end to end (none, or one
+        /// from and to other stations).
+        case noQuadSpec(from: String, to: String)
+        /// Decision 1307: a four-track stretch next to a single one at
+        /// `at`: four tracks come down to the line's two, never to one.
+        case quadMeetsSingle(at: String)
         /// The first stretch does not begin at the line's first station.
         case notFromTheFirstStop(String)
         /// The last stretch does not end at the line's last station.
@@ -81,11 +89,19 @@ struct RealLineTrackProfile: Hashable, Sendable {
 
     /// What is wrong with it for a line whose stations are `stops`; empty
     /// when it covers the line from end to end, each stretch once.
-    func issues(stops: [String]) -> [Issue] {
+    /// Decision 1307: a four-track stretch must be the one the line's
+    /// `quad` lays (by default its declared one,
+    /// ``QuadTrackSpec/declared(of:)``), and meets two tracks at each end
+    /// it does not end the line at.
+    func issues(stops: [String], quad: QuadTrackSpec?? = nil) -> [Issue] {
         guard !segments.isEmpty else { return [.noSegments] }
         var issues: [Issue] = []
+        let quad = quad ?? lines.first.flatMap(QuadTrackSpec.declared(of:))
         for segment in segments {
-            if !(1...2).contains(segment.tracks) { issues.append(.tracks(segment.tracks, from: segment.from, to: segment.to)) }
+            if ![1, 2, 4].contains(segment.tracks) { issues.append(.tracks(segment.tracks, from: segment.from, to: segment.to)) }
+            if segment.tracks == 4, quad?.from != segment.from || quad?.to != segment.to || quad?.issues(stops: stops).isEmpty != true {
+                issues.append(.noQuadSpec(from: segment.from, to: segment.to))
+            }
             guard let from = stops.firstIndex(of: segment.from) else {
                 issues.append(.unknownStation(segment.from))
                 continue
@@ -98,8 +114,9 @@ struct RealLineTrackProfile: Hashable, Sendable {
         }
         if let first = segments.first, let stop = stops.first, first.from != stop { issues.append(.notFromTheFirstStop(first.from)) }
         if let last = segments.last, let stop = stops.last, last.to != stop { issues.append(.notToTheLastStop(last.to)) }
-        for (before, next) in zip(segments, segments.dropFirst()) where before.to != next.from {
-            issues.append(.notContiguous(after: before.to, next: next.from))
+        for (before, next) in zip(segments, segments.dropFirst()) {
+            if before.to != next.from { issues.append(.notContiguous(after: before.to, next: next.from)) }
+            if Set([before.tracks, next.tracks]) == [1, 4] { issues.append(.quadMeetsSingle(at: before.to)) }
         }
         return issues
     }
@@ -107,8 +124,8 @@ struct RealLineTrackProfile: Hashable, Sendable {
     /// The main tracks of each leg of a line whose stations are `stops`
     /// (leg `i` runs from stop `i` to stop `i + 1`); `nil` where the
     /// profile does not fit them (``issues(stops:)``).
-    func legs(stops: [String]) -> [Int]? {
-        guard stops.count >= 2, issues(stops: stops).isEmpty else { return nil }
+    func legs(stops: [String], quad: QuadTrackSpec?? = nil) -> [Int]? {
+        guard stops.count >= 2, issues(stops: stops, quad: quad).isEmpty else { return nil }
         var legs = [Int](repeating: 0, count: stops.count - 1)
         for segment in segments {
             guard let from = stops.firstIndex(of: segment.from), let to = stops.lastIndex(of: segment.to) else { return nil }
@@ -158,7 +175,7 @@ struct RealLineTrackProfile: Hashable, Sendable {
         return stops.indices.filter { stop in
             let before = stop > 0 ? legs[stop - 1] : nil, after = stop < legs.count ? legs[stop] : nil
             guard before == 1 || after == 1 else { return false }
-            return (tracks[stops[stop]] ?? 1) >= 2 || before == 2 || after == 2
+            return (tracks[stops[stop]] ?? 1) >= 2 || (before ?? 0) >= 2 || (after ?? 0) >= 2
         }
     }
 

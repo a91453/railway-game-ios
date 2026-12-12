@@ -101,6 +101,7 @@ Leisure farm	観光農園
 Leisure farm · about {0} {1} here today, in the morning and home in the afternoon	観光農園 · 今日は約{0}人が午前に来て午後に帰宅
 Length	長さ
 Lengthening a platform is free; it grows along its own track, as far as the track is level and clear.	ホームの延長は無料です。線路が平坦で空いている所まで、自分の線路に沿って延びます。
+Lens	レンズ
 Lesson {0} passed	レッスン{0}クリア
 Lessons	レッスン
 Lessons · ★ {0}/{1}	レッスン · ★ {0}/{1}
@@ -141,6 +142,7 @@ Link for Transfers	乗り換えに設定
 Link its station to more stations where people live and more passengers ride; the airport draws more flights as they do.	この駅を人が住む駅へもっとつなぐと列車の利用者が増え、それに応じて空港の便も増えます。
 Link the two towns by rail	2つの町を鉄道で結ぶ
 Lists what needs you.	対応が必要なことを一覧にします。
+Live	リアルタイム
 Live Departure Board	発車案内板
 Load	乗車率
 Load Factor	乗車率

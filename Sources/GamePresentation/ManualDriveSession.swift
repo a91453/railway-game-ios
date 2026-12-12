@@ -6,8 +6,20 @@ import GameCore
 /// track read when it was taken over.
 struct ManualDriveRun: Sendable {
     let train: TrainID
+    let line: LineID?
+    var lineCheckedAt: Int
+    /// Decision 1313: retained across the wait for the next departure.
+    var shift = DriveShiftSummary()
+    var leg: DriveShiftSummary.LegKey?
     /// The track and the run, once the train has been taken over.
     var driving: (track: ManualDriveTrack, drive: ManualDrive, length: Double)?
+    /// An early arrival stays at the player's stop until the timetable
+    /// train departs. Otherwise opting in would jump back down the track.
+    typealias Placement = (track: ManualDriveTrack, metres: Double, length: Double, stop: Double)
+    var heldStop: Placement?
+    var placement: Placement? {
+        driving.map { ($0.track, $0.drive.distance, $0.length, $0.drive.course.stop) } ?? heldStop
+    }
     /// When the run was last stepped, on the map's clock.
     var stepped: Double?
     /// Decision 693: whether the run, ended, has been told to the world.
@@ -98,6 +110,20 @@ extension GameWorld {
 }
 
 extension ManualDriveRun {
+    /// A one-off timetable ending here has no departure to wait for.
+    func canWaitForDeparture(of train: Train) -> Bool {
+        guard let execution = train.execution else { return false }
+        return execution.stop + 1 < train.timetable.count || train.timetablePeriod != nil
+    }
+
+    /// The timetable train can still be approaching the player's stop,
+    /// standing there, or already on a later leg.
+    func newDeparture(of train: Train) -> GameTime? {
+        guard case .travellingToStop? = train.execution, let departure = train.times?.departure else { return nil }
+        if let leg, departure.seconds <= leg.legStartTick { return nil }
+        return departure
+    }
+
     /// A run is taken over only with this much of it left, in metres: less,
     /// and the next one is waited for.
     static let shortestMetres: Int64 = 300
@@ -156,14 +182,48 @@ extension GameSession {
     /// `assist`, the stopping assist is on for the run
     /// (``ManualDrive/StopAssist``).
     public func startManualDrive(assist: Bool = false) {
-        guard let id = followedTrainID, world.canManualDrive(id) else { return }
+        guard manualDriveRun == nil, let id = followedTrainID, world.canManualDrive(id) else { return }
         if world.clock.runningSpeed.tenthsPerTick > Map3DFollowSpeed.driving.tenthsPerTick {
             setRunningSpeed(Map3DFollowSpeed.driving)
         }
-        manualDriveRun = ManualDriveRun(train: id, assists: assist)
+        beginManualDrive(ManualDriveRun(train: id, line: world.assignedLine(of: id), lineCheckedAt: commandRevision, assists: assist))
+    }
+
+    /// Decision 1313: available through the final result card, including
+    /// a missed stop or refusal. The phase publishes changes to the
+    /// otherwise unobserved run at takeover, settlement and dismissal.
+    public var driveShiftSummary: DriveShiftSummary? {
+        manualDrivePhase == nil ? nil : manualDriveRun?.shift
+    }
+
+    public var canContinueManualDrive: Bool {
+        guard manualDriveSettlement != nil, manualDriveReading?.result?.outcome == .stopped,
+              let run = manualDriveRun, followedTrainID == run.train,
+              let train = world.train(id: run.train), train.position != nil,
+              world.assignedLine(of: run.train) == run.line else { return false }
+        if run.canWaitForDeparture(of: train) { return true }
+        // Already on the last leg: only offer it if it can be taken now.
+        return run.newDeparture(of: train) != nil
+            && ManualDriveRun.takeOver(run.train, in: world, assists: run.assists, protects: run.protects) != nil
+    }
+
+    /// Opt in once per stop. Keep the driver's settings, but start the
+    /// next leg with a fresh handle, clock, signal and settlement.
+    @discardableResult
+    public func continueManualDrive() -> Bool {
+        guard let run = manualDriveRun, canContinueManualDrive else { return false }
+        railEventDetector.reset()
+        beginManualDrive(ManualDriveRun(train: run.train, line: run.line, lineCheckedAt: commandRevision,
+                                       shift: run.shift, leg: run.leg, heldStop: run.placement,
+                                       assists: run.assists, protects: run.protects))
+        return true
+    }
+
+    private func beginManualDrive(_ run: ManualDriveRun) {
+        manualDriveRun = run
         manualDriveReading = .waiting
         manualDrivePhase = .waiting
-        manualDriveHeading = ManualDrive.Heading(world.map3DDriverHUD(of: id, in: language))
+        manualDriveHeading = ManualDrive.Heading(world.map3DDriverHUD(of: run.train, in: language))
         manualDriveSettlement = nil
         stepManualDrive(at: nil)
     }
@@ -223,21 +283,30 @@ extension GameSession {
     /// draws its train: on which track, how many metres into the run, and
     /// how long the train is in world units, and (decision 710) how many
     /// metres into the run its stopping point is, for the mark there;
-    /// `nil` when none is driven, or while it waits at its stop.
+    /// `nil` when none is driven or before the first takeover. During
+    /// the dwell between legs the train stays where the player stopped.
     @discardableResult
     public func stepManualDrive(at time: Double?) -> (track: ManualDriveTrack, metres: Double, length: Double, stop: Double)? {
         guard var run = manualDriveRun else { return nil }
-        guard followedTrainID == run.train, world.train(id: run.train)?.position != nil else {
+        guard followedTrainID == run.train, let train = world.train(id: run.train), train.position != nil,
+              run.lineCheckedAt == commandRevision || world.assignedLine(of: run.train) == run.line else {
             endManualDrive()
             return nil
         }
+        run.lineCheckedAt = commandRevision
         let passed = time.flatMap { now in run.stepped.map { min(max(now - $0, 0), 0.25) } } ?? 0
         if let time { run.stepped = time }
         if run.driving == nil {
-            run.driving = ManualDriveRun.takeOver(run.train, in: world, assists: run.assists, protects: run.protects)
-            if run.driving != nil {
+            if train.times?.departure?.seconds != run.leg?.legStartTick { run.heldStop = nil }
+            if let departure = run.newDeparture(of: train),
+               let driving = ManualDriveRun.takeOver(run.train, in: world, assists: run.assists, protects: run.protects) {
+                run.driving = driving
+                run.leg = .init(trainID: run.train, legSequence: run.shift.legCount + 1, legStartTick: departure.seconds)
                 run.signalRead = world.clock.now
                 manualDriveHeading = ManualDrive.Heading(world.map3DDriverHUD(of: run.train, in: language), after: manualDriveHeading)
+            } else if run.leg != nil, !run.canWaitForDeparture(of: train) {
+                endManualDrive()
+                return nil
             }
         } else if !world.clock.isPaused {
             // Decision 1234: where the track kept clear for the train
@@ -274,7 +343,7 @@ extension GameSession {
                 playSound(cue)
             }
         }
-        return run.driving.map { ($0.track, $0.drive.distance, $0.length, $0.drive.course.stop) }
+        return run.placement
     }
 
     /// Decision 693: tells the world of the run once it has ended, as the
@@ -284,9 +353,15 @@ extension GameSession {
     /// card. A run the world refuses is left as decision 686 had it: its
     /// marks shown and nothing counted.
     private func settleManualDrive() {
-        guard let run = manualDriveRun, !run.settled, let result = run.driving?.drive.result else { return }
+        guard let run = manualDriveRun, !run.settled, let key = run.leg,
+              let result = run.driving?.drive.result, !run.shift.contains(key) else { return }
+        // A refusal is final too. Never retry it after the world's
+        // minimum interval has elapsed, even if another frame arrives.
         manualDriveRun?.settled = true
-        manualDriveSettlement = (try? performCommand(.edit(.settleDrivenRun(result.run(of: run.train)))))?.drivenRun
+        let driven = result.run(of: run.train)
+        guard let settlement = (try? performCommand(.edit(.settleDrivenRun(driven))))?.drivenRun else { return }
+        manualDriveRun?.shift.record(driven, settlement: settlement, for: key)
+        manualDriveSettlement = settlement
     }
 
     /// Decision 686: for the screenshot review only: the run being driven
@@ -296,7 +371,7 @@ extension GameSession {
     /// where it would stand; with `assisted`, the stopping assist brings
     /// it to the stand, from the handle in neutral.
     public func finishManualDriveForScreenshot(assisted: Bool = false) {
-        guard var run = manualDriveRun, let driving = run.driving else { return }
+        guard var run = manualDriveRun, !run.settled, let driving = run.driving else { return }
         let stop = driving.drive.course.stop
         var drive: ManualDrive
         if assisted {
@@ -325,7 +400,7 @@ extension GameSession {
     /// `assisting`, it runs that many metres short of it instead, at a
     /// speed the stopping assist takes the brake at, and the assist has it.
     public func nearStopForScreenshot(standing: Double? = nil, assisting: Double? = nil) {
-        guard var run = manualDriveRun, let driving = run.driving else { return }
+        guard var run = manualDriveRun, !run.settled, let driving = run.driving else { return }
         var drive: ManualDrive
         if let assisting {
             let stop = driving.drive.course.stop, train = driving.drive.train
@@ -350,6 +425,7 @@ extension GameSession {
     /// The speed and the drive the followed train is heard with while it is
     /// driven by hand.
     var manualDriveSound: (kmh: Double, drive: GameWorld.TrainDrive?)? {
+        if manualDriveRun?.heldStop != nil { return (0, nil) }
         guard let drive = manualDriveRun?.driving?.drive else { return nil }
         // Review L17-14: a run that ended past the mark or out of time
         // keeps the speed it ended at, and the train is drawn standing:
@@ -363,6 +439,7 @@ extension GameSession {
     /// manual driving. Safe to poll from the 3D camera callback without
     /// subscribing SwiftUI views to per-frame reading updates.
     public var manualDriveLiveSpeedKMH: Double? {
+        if manualDriveRun?.heldStop != nil { return 0 }
         guard let drive = manualDriveRun?.driving?.drive else { return nil }
         return drive.isOver ? 0 : drive.speedKMH
     }

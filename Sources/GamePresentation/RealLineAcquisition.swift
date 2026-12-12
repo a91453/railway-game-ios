@@ -1259,6 +1259,15 @@ public struct RealLineAcquisition: Hashable, Sendable, Codable {
         /// SHARED-CORRIDOR-AEL-WIRING (decision 1281): its gaps, in
         /// order; `nil` for none (and in the logs of before).
         public var gaps: [Gap]? = nil
+        /// QUAD-TRACK-PHASE2A-ENGINE (decision 1307): on a four-track
+        /// line, the lane whose trains run on it (``QuadTrackLaying``);
+        /// `nil` for track of no lane (a crossover, and every piece
+        /// before).
+        public var lane: RunLane? = nil
+        /// Decision 1307: with ``lane``, whether its trains run along it
+        /// toward its last node (up the line's way); `nil` for track of
+        /// no lane.
+        public var up: Bool? = nil
     }
 
     /// SHALUN-ONE-ISLAND: a line whose trains run on the track of the
@@ -4591,15 +4600,15 @@ extension RealLineLaying {
                 // platforms, outermost first, the mains kept for the
                 // trains that go on; the others keep none.
                 guard ending.contains([own.from, own.to]) else { return own }
-                let mains = Set(preferences.filter { $0.to == own.to && !ending.contains([$0.from, $0.to]) }.map(\.platform))
+                let mains = Set(preferences.filter { $0.to == own.to && $0.lane == own.lane && !ending.contains([$0.from, $0.to]) }.map(\.platform))
                 let loops = Array(all.reversed().filter { !mains.contains($0) }.prefix(LineRoutePreference.maximumAlternates + 1))
                 guard let first = loops.first else { return own }
-                return LineRoutePreference(from: own.from, to: own.to, tracks: own.tracks, platform: first, alternates: Array(loops.dropFirst()))
+                return LineRoutePreference(from: own.from, to: own.to, tracks: own.tracks, platform: first, alternates: Array(loops.dropFirst()), lane: own.lane)
             }
             let step = own.to > own.from ? 1 : -1
             var first = own.platform
             if ending.contains([own.from, own.to]),
-               let back = preferences.first(where: { $0.from == own.to + step && $0.to == own.to })?.platform {
+               let back = preferences.first(where: { $0.from == own.to + step && $0.to == own.to && $0.lane == own.lane })?.platform {
                 first = back
             }
             var others: [TrackPlatform] = []
@@ -4607,7 +4616,7 @@ extension RealLineLaying {
                 others.append(platform)
             }
             others = Array(others.prefix(LineRoutePreference.maximumAlternates))
-            return others.isEmpty ? own : LineRoutePreference(from: own.from, to: own.to, tracks: own.tracks, platform: first, alternates: others)
+            return others.isEmpty ? own : LineRoutePreference(from: own.from, to: own.to, tracks: own.tracks, platform: first, alternates: others, lane: own.lane)
         }
     }
 
@@ -4624,9 +4633,13 @@ extension RealLineLaying {
             let step = run.to >= run.from ? 1 : -1
             let calls = stride(from: run.from, through: run.to, by: step).filter { !run.passes.contains($0) }
             for (from, to) in zip(calls, calls.dropFirst()) where abs(to - from) > 1 {
-                guard !legs.contains(where: { $0.from == from && $0.to == to }),
-                      let own = preferences.first(where: { $0.from == to - step && $0.to == to }) else { continue }
-                legs.append(LineRoutePreference(from: from, to: to, platform: own.platform, alternates: own.alternates))
+                // Decision 1307: the leg's preference for the run's lane
+                // (decision 1304), its own lane's leg into the station, or
+                // the leg of no lane's.
+                let into = preferences.filter { $0.from == to - step && $0.to == to }
+                guard let own = into.first(where: { run.lane != nil && $0.lane == run.lane }) ?? into.first(where: { $0.lane == nil }) else { continue }
+                guard !legs.contains(where: { $0.from == from && $0.to == to && $0.lane == own.lane }) else { continue }
+                legs.append(LineRoutePreference(from: from, to: to, platform: own.platform, alternates: own.alternates, lane: own.lane))
             }
         }
         return legs
@@ -4953,7 +4966,7 @@ extension RealLineLaying {
         try world.setLineRuns(line.id, to: acquisition.runs.map { run in
             LineRun(
                 from: last - run.from, to: last - run.to, times: run.times, days: run.days,
-                way: run.way.map { $0 == .inner ? .outer : .inner }, passes: run.passes.map { last - $0 }
+                way: run.way.map { $0 == .inner ? .outer : .inner }, passes: run.passes.map { last - $0 }, lane: run.lane
             )
         })
         // Decision 564: a metro's or light rail's trains keep right, the
@@ -5000,7 +5013,7 @@ extension RealLineLaying {
             // at dawn sent them to the depot at Kumamoto (decision 297).
             onTrack = onTrack.map { pref in
                 guard pref.to == kokura else { return pref }
-                return LineRoutePreference(from: pref.from, to: pref.to, platform: east[0], alternates: [])
+                return LineRoutePreference(from: pref.from, to: pref.to, platform: east[0], alternates: [], lane: pref.lane)
             }
             // Toward Hakata, a list (decision 740) with the other main
             // platform after its own, which the track from Shin-Shimonoseki
@@ -5033,7 +5046,7 @@ extension RealLineLaying {
                 let alts = kokuraSanyo.filter { $0 != pref.platform }
                 return LineRoutePreference(
                     from: pref.from, to: pref.to, tracks: pref.tracks, platform: pref.platform,
-                    alternates: Array(alts.prefix(LineRoutePreference.maximumAlternates))
+                    alternates: Array(alts.prefix(LineRoutePreference.maximumAlternates)), lane: pref.lane
                 )
             }
         }
@@ -5053,7 +5066,9 @@ extension RealLineLaying {
             preferences = preferences.map { pref in
                 guard pref.from == 0, pref.to == 1 else { return pref }
                 let tracks = pref.tracks.last?.edge == shinKobeAll[0].edge ? pref.tracks : []
-                return LineRoutePreference(from: pref.from, to: pref.to, tracks: tracks, platform: shinKobeAll[0], alternates: [shinKobeAll[1], shinKobeAll[2]])
+                return LineRoutePreference(
+                    from: pref.from, to: pref.to, tracks: tracks, platform: shinKobeAll[0], alternates: [shinKobeAll[1], shinKobeAll[2]], lane: pref.lane
+                )
             }
         }
         // Decision 1301: Tokaido Shinkansen at Kyoto (4-track station:
@@ -5065,14 +5080,35 @@ extension RealLineLaying {
                 guard pref.to == 1 else { return pref }
                 if pref.from == 0 {
                     let tracks = pref.tracks.last?.edge == kyotoAll[0].edge ? pref.tracks : []
-                    return LineRoutePreference(from: pref.from, to: pref.to, tracks: tracks, platform: kyotoAll[0], alternates: [kyotoAll[2]])
+                    return LineRoutePreference(from: pref.from, to: pref.to, tracks: tracks, platform: kyotoAll[0], alternates: [kyotoAll[2]], lane: pref.lane)
                 }
                 if pref.from == 2 {
                     let tracks = pref.tracks.last?.edge == kyotoAll[1].edge ? pref.tracks : []
-                    return LineRoutePreference(from: pref.from, to: pref.to, tracks: tracks, platform: kyotoAll[1], alternates: [kyotoAll[3]])
+                    return LineRoutePreference(from: pref.from, to: pref.to, tracks: tracks, platform: kyotoAll[1], alternates: [kyotoAll[3]], lane: pref.lane)
                 }
                 return pref
             }
+        }
+        // Decision 1307: a four-track line's (its tracks of a lane), each
+        // leg's whole way on its lane's track, for each lane and for runs
+        // of none, which take the stopping lane's.
+        if acquisition.pieces.contains(where: { $0.lane != nil }), !ring {
+            var tracks: [TrackEdgeID: QuadTrackLaying.Track] = [:]
+            for (piece, laid) in zip(acquisition.pieces, edges) {
+                guard let lane = piece.lane, let up = piece.up else { continue }
+                for edge in laid { tracks[edge] = QuadTrackLaying.Track(lane: lane, up: up) }
+            }
+            var standing: [(stop: Int, track: QuadTrackLaying.Track, platform: TrackPlatform)] = []
+            for (stop, platforms) in platformsOf {
+                for platform in platforms {
+                    guard let track = tracks[platform.edge] else { continue }
+                    standing.append((stop, track, platform))
+                }
+            }
+            preferences = Self.quadRoutePreferences(
+                tracks: tracks, platforms: standing, runs: world.line(id: line.id)?.runs ?? [], stops: stations.count, lineRunsUp: false,
+                allowed: Set(edges.joined()), in: world
+            )
         }
         try world.setLineRoutePreferences(line.id, to: preferences)
         if keepsRight { try world.setLineKeepsRight(line.id, to: true) }
@@ -5430,5 +5466,123 @@ extension RealLineAcquisition {
             let share = max(0.5, (grade * length - 1) / (grade * along))
             return (plan.distances[index]...plan.distances[index + 1], min(share, 1 - 1 / (grade * along)))
         }
+    }
+}
+
+extension RealLineLaying {
+    /// QUAD-TRACK-PHASE2A-ENGINE (decision 1307): the tracks of a
+    /// four-track line beside its first (`main`, the track at the line's
+    /// way): one plan for each of `tracks` (the line's second, third and
+    /// fourth), each node `offset` of its track off the first's node at
+    /// the same distance, as the second track is laid
+    /// (``RealWorldDemo/TrackPlan/init(beside:at:offsets:following:)``),
+    /// so a ramp between two offsets is one edge leaving and reaching
+    /// each node along the line.
+    static func quadPlans(
+        beside main: RealWorldDemo.TrackPlan, tracks: [QuadTrackLaying.Track], offset: (QuadTrackLaying.Track, Double) -> Double
+    ) -> [RealWorldDemo.TrackPlan] {
+        let indices = Array(main.distances.indices)
+        return tracks.map { track in
+            RealWorldDemo.TrackPlan(beside: main, at: indices, offsets: main.distances.map { offset(track, $0) }, following: true)
+        }
+    }
+
+    /// Decision 1307: the route preferences of a four-track line, by its
+    /// stops (`stops` of them): for each leg between two neighbouring
+    /// stops, one for each lane and one of no lane, and for each leg a
+    /// run drives past stops (decision 605), one of its lane; each to the
+    /// platform of the leg's lane's track the way it runs at the stop it
+    /// goes to, by its whole way (``LineRoutePreference/tracks``) from the
+    /// platform of the stop it leaves on that track (at an end of the
+    /// line, its lane's other track, where its trains come in and turn
+    /// back), so keeping left or not the way is the same. A leg of no lane
+    /// takes the stopping lane's way: a run of no lane, and a train sent
+    /// empty, keep off the fast tracks.
+    ///
+    /// `tracks` is the line's tracks of a lane, by their edges; `allowed`
+    /// every edge it laid (its crossovers too); `lineRunsUp`, whether a
+    /// train going from a stop to the next one in the line's order runs
+    /// up the way (``QuadTrack/up``). A way leaves its lane's track only
+    /// where it must (an end's ladder); where no way is found the
+    /// preference names its platform alone.
+    static func quadRoutePreferences(
+        tracks: [TrackEdgeID: QuadTrackLaying.Track], platforms: [(stop: Int, track: QuadTrackLaying.Track, platform: TrackPlatform)],
+        runs: [LineRun], stops: Int, lineRunsUp: Bool, allowed: Set<TrackEdgeID>? = nil, in world: GameWorld
+    ) -> [LineRoutePreference] {
+        guard stops >= 2 else { return [] }
+        let allowed = allowed ?? Set(tracks.keys)
+        func platform(at stop: Int, on track: QuadTrackLaying.Track) -> TrackPlatform? {
+            platforms.filter { $0.stop == stop && $0.track == track }.map(\.platform).min { ($0.edge.number, $0.start) < ($1.edge.number, $1.start) }
+        }
+        var legs: [(from: Int, to: Int, lane: RunLane?)] = []
+        func add(_ from: Int, _ to: Int, _ lane: RunLane?) {
+            guard !legs.contains(where: { $0.from == from && $0.to == to && $0.lane == lane }) else { return }
+            legs.append((from, to, lane))
+        }
+        for stop in 0..<(stops - 1) {
+            for (from, to) in [(stop, stop + 1), (stop + 1, stop)] {
+                for lane in [RunLane?.none, .local, .express] { add(from, to, lane) }
+            }
+        }
+        for run in runs where run.way == nil {
+            let step = run.to >= run.from ? 1 : -1
+            let calls = stride(from: run.from, through: run.to, by: step).filter { !run.passes.contains($0) }
+            for (from, to) in zip(calls, calls.dropFirst()) where abs(to - from) > 1 { add(from, to, run.lane) }
+        }
+        var preferences: [LineRoutePreference] = []
+        for leg in legs {
+            let up = (leg.to > leg.from) == lineRunsUp
+            let track = QuadTrackLaying.Track(lane: leg.lane ?? .local, up: up)
+            guard let destination = platform(at: leg.to, on: track) else { continue }
+            let atEnd = leg.from == 0 || leg.from == stops - 1
+            let home = atEnd ? QuadTrackLaying.Track(lane: track.lane, up: !up) : track
+            // None from a station whose platforms the lane has none of
+            // (a fast track's closed one): no train of it starts there.
+            guard let origin = platform(at: leg.from, on: home) ?? platform(at: leg.from, on: track) else { continue }
+            let walk = Self.quadWalk(
+                from: TrackTraversal(edge: origin.edge, direction: up ? .forward : .backward), to: destination.edge,
+                keeping: [track, tracks[origin.edge] ?? track], tracks: tracks, allowed: allowed, in: world
+            ) ?? []
+            preferences.append(LineRoutePreference(from: leg.from, to: leg.to, tracks: walk, platform: destination, lane: leg.lane))
+        }
+        return preferences
+    }
+
+    /// Decision 1307: the shortest way from `start` (the edge a train
+    /// stands on, the way it faces) to the edge `goal`, over the edges
+    /// `allowed`, each edge of a track not one of `keeping` counted as
+    /// far as a million edges: a way that leaves its tracks only where it
+    /// must. `nil` where there is none.
+    static func quadWalk(
+        from start: TrackTraversal, to goal: TrackEdgeID, keeping: [QuadTrackLaying.Track], tracks: [TrackEdgeID: QuadTrackLaying.Track],
+        allowed: Set<TrackEdgeID>, in world: GameWorld
+    ) -> [TrackTraversal]? {
+        let detour = 1e12
+        func cost(_ traversal: TrackTraversal) -> Double {
+            let length = Double(world.network.edge(traversal.edge)?.length ?? 0)
+            guard let track = tracks[traversal.edge], !keeping.contains(track) else { return length }
+            return length + detour
+        }
+        var best: [TrackTraversal: Double] = [start: 0]
+        var before: [TrackTraversal: TrackTraversal] = [:]
+        var open: Set<TrackTraversal> = [start]
+        while let current = open.min(by: { (best[$0] ?? .infinity, $0.edge.number) < (best[$1] ?? .infinity, $1.edge.number) }) {
+            open.remove(current)
+            if current.edge == goal {
+                var walk = [current]
+                while let previous = before[walk[0]] { walk.insert(previous, at: 0) }
+                return walk
+            }
+            let here = best[current] ?? .infinity
+            for next in world.transitions(after: current) where allowed.contains(next.edge) {
+                let reach = here + cost(next)
+                if reach < best[next] ?? .infinity {
+                    best[next] = reach
+                    before[next] = current
+                    open.insert(next)
+                }
+            }
+        }
+        return nil
     }
 }

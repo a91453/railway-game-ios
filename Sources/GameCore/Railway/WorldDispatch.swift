@@ -129,7 +129,10 @@ extension GameWorld {
     /// whose holders are of this second.
     mutating func dispatchRuns(ofLine index: Int, memo: inout DirectionMemo) -> Bool {
         var dispatched = false
-        for (run, day) in lines[index].dueRuns(at: clock.now) {
+        // Decision 1306: the runs due as the line stood before any was
+        // sent out, as before; each one sent out changes the line's run
+        // days, so the next to ask finds the list worked out again.
+        for (run, day) in dueRuns(of: lines[index], memo: &memo) {
             guard let (ready, timetable) = readyRunTrain(of: lines[index], lines[index].runs[run], day: day, memo: &memo) else { continue }
             trains[ready].trafficVisits = []
             trains[ready].timetable = timetable
@@ -338,19 +341,35 @@ extension GameWorld {
     func minutesUntilNextDispatch(memo: inout DispatchMemo) -> Int64? {
         let now = clock.now
         var soonest: Int64?
+        // Decision 1306: one memo for all this look asks of the lines with
+        // runs, whose trains are asked a route of the world as it is now
+        // (see ``hasReadyRun(_:memo:)``): the world does not change while
+        // it is asked, so the track the trains hold is worked out once,
+        // not for every due run of every line. It is lent the step's
+        // paths and the like for each line and gives them back.
+        var asked = DirectionMemo()
         for line in lines {
             // Decision 133: now if a run is due with a train ready, else
             // when a run next starts or stops being due (a train becomes
             // ready only by a change, as below).
             if line.hasRuns {
                 guard !line.trains.isEmpty else { continue }
-                let wake = hasReadyRun(line) ? now : line.nextRunChange(after: now)
-                if let wake { soonest = min(soonest ?? .max, Self.minutes(from: now, until: wake)) }
+                asked.exchangeRoutes(with: &memo.directions)
+                let ready = hasReadyRun(line, memo: &asked)
+                let wake = ready ? now : nextRunChange(of: line, after: now, paths: &asked.paths)
                 // Decision 556, continued (TYMCLIST7): a train held from a
                 // due run joins a deadlock once the run starts (decision
                 // 570), which the dispatcher may then put it on its run to
                 // clear (see ``runTrainPutOnItsRun(in:memo:)``).
-                if let start = heldRunStart(of: line) { soonest = min(soonest ?? .max, Self.minutes(from: now, until: start)) }
+                let held = heldRunStart(of: line, memo: &asked)
+                asked.exchangeRoutes(with: &memo.directions)
+                if let audit = Self.answerAudit {
+                    audit.runQuestionsOfOneMemo += 1
+                    precondition(ready == hasReadyRun(line) && held == heldRunStart(of: line),
+                                 "a line's runs asked of one memo for the whole look answer otherwise than asked of a memo each")
+                }
+                if let wake { soonest = min(soonest ?? .max, Self.minutes(from: now, until: wake)) }
+                if let start = held { soonest = min(soonest ?? .max, Self.minutes(from: now, until: start)) }
                 // Decision 221: a train into or out of a depot.
                 if let minutes = minutesUntilRunDepotMove(of: line, memo: &memo) {
                     soonest = min(soonest ?? .max, minutes)
@@ -413,11 +432,23 @@ extension GameWorld {
         guard isTrafficControlEnabled else { return nil }
         let now = clock.now
         var soonest: Int64?
+        // Decision 1306: one memo for all this look asks of the lines with
+        // runs (see ``minutesUntilNextDispatch(memo:)``).
+        var asked = DirectionMemo()
         for line in lines {
             // Decision 133: a run's train waits for its route while the run
             // is due.
             if line.hasRuns {
-                if hasRunWaitingForRoute(line), let wake = line.nextRunChange(after: now) {
+                asked.exchangeRoutes(with: &memo.directions)
+                let waits = hasRunWaitingForRoute(line, memo: &asked)
+                let wake = waits ? nextRunChange(of: line, after: now, paths: &asked.paths) : nil
+                asked.exchangeRoutes(with: &memo.directions)
+                if let audit = Self.answerAudit {
+                    audit.runQuestionsOfOneMemo += 1
+                    precondition(waits == hasRunWaitingForRoute(line),
+                                 "a line's runs asked of one memo for the whole look answer otherwise than asked of a memo each")
+                }
+                if let wake {
                     soonest = min(soonest ?? .max, Self.minutes(from: now, until: wake))
                 }
                 continue
