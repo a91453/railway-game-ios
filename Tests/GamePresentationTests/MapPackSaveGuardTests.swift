@@ -577,4 +577,98 @@ final class MapPackSaveGuardTests: XCTestCase {
         XCTAssertEqual(launcher.message?.text, OverseasMap.rovaniemi.unreadableText(in: .traditionalChinese))
         XCTAssertEqual(try files(in: directory), before, "the saves are as they were")
     }
+
+    // MARK: - Decision 1343, the last two edges
+
+    /// Going back to one of the five from the start screen (no game
+    /// being played: the app opened afresh, or a game on a missing map
+    /// left), when the latest autosave on the device is a game on a
+    /// missing map: every one of the five is kept as it was, byte for
+    /// byte, and the latest apart, as a save of the player's own, never
+    /// taken in turn.
+    func testGoingBackFromTheStartScreenKeepsTheFiveWhenTheLatestIsUnplayable() async throws {
+        for leftAGame in [false, true] {
+            let (directory, rovaniemi) = try await rovaniemiSave()
+            let library = SaveLibrary(directory: directory)
+            for minute in 1...5 {
+                try library.saveAutosaveSlot(try taiwanGame(after: minute), at: date(Double(minute)))
+            }
+            try library.save(rovaniemi, as: .autosave, at: date(60))
+            let latest = try Data(contentsOf: directory.appendingPathComponent(SaveLibrary.autosaveFile))
+
+            let launcher = GameLauncher(library: library, language: .traditionalChinese)
+            launcher.readsSavesAtOnce = true
+            if leftAGame {
+                // The latest opened before the data said its map is
+                // missing, then left: nothing of it is written.
+                launcher.continueGame()
+                XCTAssertNotNil(launcher.session)
+            }
+            await launcher.loadRealWorldData {
+                Self.data { $0 == .rovaniemi ? nil : HongKongRailwaysTests.pack($0) }
+            }.value
+            if leftAGame {
+                XCTAssertTrue(launcher.holdsUnplayableGame)
+                launcher.returnToStartInBackground()
+                await launcher.savesWritten()
+            }
+            XCTAssertNil(launcher.session, "on the start screen")
+            XCTAssertEqual(launcher.unplayable(rovaniemi)?.reason, .notDownloaded)
+            XCTAssertEqual(try Data(contentsOf: directory.appendingPathComponent(SaveLibrary.autosaveFile)), latest)
+            let fiveBefore = try slots(in: directory)
+            XCTAssertEqual(fiveBefore.count, SaveLibrary.autosaveSlots)
+
+            let target = try XCTUnwrap(library.autosaves().first { $0.id != SaveLibrary.autosaveFile && $0.savedAt == date(3) })
+            launcher.load(target, at: date(61))
+            await launcher.savesWritten()
+            XCTAssertNotNil(launcher.session, launcher.message?.text ?? "")
+            XCTAssertFalse(launcher.holdsUnplayableGame)
+            XCTAssertEqual(try slots(in: directory), fiveBefore, "each of the five is as it was, the oldest too, left a game: \(leftAGame)")
+            let kept = try files(in: directory).filter { path, _ in
+                let name = (path as NSString).lastPathComponent
+                return name.hasPrefix("save-") && !name.hasSuffix(SaveLibrary.newsSuffix)
+            }
+            XCTAssertEqual(Array(kept.values), [latest], "the latest is kept apart, as a save of the player's own")
+        }
+    }
+
+    /// What a `pack.json` lists is decoded once, from the copy read for
+    /// its extent: one whose list cannot be decoded is a damaged pack,
+    /// never one that lists nothing, so its people, water and heights are
+    /// never passed over as an earlier pack's. One that lists no files at
+    /// all (an earlier pack's) still lists none.
+    func testAManifestWhoseListCannotBeDecodedMakesThePackUnreadable() throws {
+        XCTAssertThrowsError(try MapPack.listedFiles(ofManifest: Data("{\"files\":{".utf8)))
+        XCTAssertThrowsError(try MapPack.listedFiles(ofManifest: Data(#"{"files":"population.json"}"#.utf8)))
+        XCTAssertThrowsError(try MapPack.listedFiles(ofManifest: Data(#"{"files":["population.json"]}"#.utf8)))
+        XCTAssertEqual(try MapPack.listedFiles(ofManifest: Data(#"{"id":"rovaniemi"}"#.utf8)), [], "an earlier pack's lists none")
+        XCTAssertEqual(
+            try MapPack.listedFiles(ofManifest: Data(#"{"files":{"water.json":{},"heights.dat":{}}}"#.utf8)),
+            ["heights.dat", "water.json"]
+        )
+
+        let real = try XCTUnwrap(HongKongRailwaysTests.pack(.rovaniemi))
+        func pack(files listing: Any?) throws -> MapPack {
+            let root = folder().appendingPathComponent("rovaniemi", isDirectory: true)
+            try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+            var manifest = try XCTUnwrap(JSONSerialization.jsonObject(with: real.file("pack", "json")) as? [String: Any])
+            manifest["files"] = listing
+            try JSONSerialization.data(withJSONObject: manifest).write(to: root.appendingPathComponent("pack.json"))
+            let files = real.listedFiles.filter { $0 != "pack.json" }.reduce(into: [String: URL]()) { $0[$1] = real.url(of: $1) }
+            return MapPack(root: root, files: files)
+        }
+        for broken in ["population.json", ["population.json", "water.json", "heights.dat"]] as [Any] {
+            let damaged = try pack(files: broken)
+            XCTAssertEqual(damaged.listedFiles, [], "read again, the list would be none")
+            XCTAssertThrowsError(try OverseasGround(city: .rovaniemi, pack: damaged), "\(broken)")
+            let data = RealWorldData.load(overseas: [.rovaniemi], pack: { _ in damaged }, manifest: Self.manifest, file: RealWorldDataLoadTests.file)
+            XCTAssertEqual(data.overseasUnreadable.map(\.city), [.rovaniemi])
+            XCTAssertEqual(data.overseas.map(\.city), [])
+        }
+        let earlier = try OverseasGround(city: .rovaniemi, pack: try pack(files: nil))
+        XCTAssertNotNil(earlier.population, "an earlier pack listing nothing reads its files as before")
+        let whole = try OverseasGround(city: .rovaniemi, pack: real)
+        XCTAssertNotNil(whole.water)
+        XCTAssertNotNil(whole.heights)
+    }
 }

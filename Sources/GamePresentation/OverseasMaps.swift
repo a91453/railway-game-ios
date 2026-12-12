@@ -214,12 +214,20 @@ public struct MapPack: Sendable {
     /// Decision 991: the names of the files the pack's `pack.json` lists,
     /// sorted; none when it cannot be read.
     public var listedFiles: [String] {
+        guard let data = try? file("pack", "json") else { return [] }
+        return (try? Self.listedFiles(ofManifest: data)) ?? []
+    }
+
+    /// Decision 1343: the names of the files `manifest` (a `pack.json`)
+    /// lists, sorted; none for one that lists no files (an earlier
+    /// pack's). Throws for one that cannot be decoded, or whose `files`
+    /// is not a list of files, rather than reading it as listing none.
+    public static func listedFiles(ofManifest manifest: Data) throws -> [String] {
         struct Manifest: Decodable {
-            let files: [String: FileEntry]
+            let files: [String: FileEntry]?
             struct FileEntry: Decodable {}
         }
-        guard let data = try? file("pack", "json"), let manifest = try? JSONDecoder().decode(Manifest.self, from: data) else { return [] }
-        return manifest.files.keys.sorted()
+        return try JSONDecoder().decode(Manifest.self, from: manifest).files?.keys.sorted() ?? []
     }
 
     /// Decision 991: the files named `name` of the pack and of its parts
@@ -538,7 +546,10 @@ public struct OverseasGround: Sendable {
     /// Decision 1343: likewise one of its people, water or heights that
     /// the `pack.json` lists and that is gone, or cannot be read at all,
     /// throws, rather than the map opened without it. Its land cover and
-    /// place names, when gone, are left out as before.
+    /// place names, when gone, are left out as before. What the
+    /// `pack.json` lists is read from the copy read for its extent
+    /// (``MapPack/listedFiles(ofManifest:)``): one whose list cannot be
+    /// decoded throws, rather than every file read as unlisted.
     public init(city: OverseasMap, pack: MapPack) throws {
         let manifest = try pack.file("pack", "json")
         let extent = try MapPack.extents(ofManifest: manifest).extent
@@ -548,7 +559,15 @@ public struct OverseasGround: Sendable {
         self.city = city
         self.layout = layout
         self.extent = extent
-        let listed = Set(pack.listedFiles)
+        // Decision 1343: the files it lists, from the very `pack.json`
+        // read above, not read again: one that cannot be decoded is a
+        // damaged pack, never one that lists nothing.
+        let listed: Set<String>
+        do {
+            listed = Set(try MapPack.listedFiles(ofManifest: manifest))
+        } catch {
+            throw RealRailways.ResourceError.missing("MapPacks/\(city.packFolder)/pack.json: files: \(error)")
+        }
         func grid<Grid>(_ name: String, _ ext: String, required: Bool = false, _ make: (Data) throws -> Grid) throws -> Grid? {
             let file = "\(name).\(ext)"
             // A file the `pack.json` does not list (an earlier pack's) is

@@ -1796,12 +1796,17 @@ public final class GameLauncher {
         // Decision 1343: the latest autosave, while such a game is held,
         // may be that game: it is kept apart, never taken in turn.
         let holdingUnplayable = playing != nil && holdsUnplayableGame
+        // Decision 1343: likewise going back from the start screen (or
+        // from a game not kept): the latest autosave on the device is read
+        // too, so one that cannot be played now is kept apart.
+        let readsLatest = current == nil && !holdingUnplayable
         let (library, row) = (library, gameRow)
-        return open(reading: { () throws(SaveError) -> (GameWorld, NewsLog, SaveLibrary.Entry, SaveLibrary.Entry?)? in
+        return open(reading: { () throws(SaveError) -> (GameWorld, NewsLog, SaveLibrary.Entry, SaveLibrary.Entry?, SaveLibrary.LatestAutosave?)? in
             for candidate in candidates {
                 do throws(SaveError) {
                     let world = try library.load(candidate)
-                    return (world, library.news(for: candidate), candidate, candidate == candidates.first ? nil : candidate)
+                    let latest = readsLatest ? library.latestAutosave(known: candidate.id == SaveLibrary.autosaveFile ? world : nil) : nil
+                    return (world, library.news(for: candidate), candidate, candidate == candidates.first ? nil : candidate, latest)
                 } catch .damaged where fallingBack {
                     continue
                 }
@@ -1812,7 +1817,7 @@ public final class GameLauncher {
             switch loaded {
             case .success(nil):
                 self.message = StatusMessage(kind: .failure, text: language.text("None of the autosaves can be loaded.", "所有自動存檔都讀不了。"))
-            case .success(let (world, news, entry, fellBackTo)?):
+            case .success(let (world, news, entry, fellBackTo, latest)?):
                 // Decision 1341: the autosaves taken in turn change only
                 // once the game gone back to is known to open: one whose
                 // map pack is missing or cannot be read opens no game
@@ -1823,6 +1828,23 @@ public final class GameLauncher {
                     return
                 case .notRead?, nil:
                     break
+                }
+                // Decision 1343: the latest autosave on the device is taken
+                // in turn only when it is known to be playable now (or is
+                // damaged, kept in turn as decision 192 keeps it), and only
+                // while it is still the very file read: one on a map that
+                // is missing, damaged or too old, one not known yet to be
+                // playable, one a later build wrote, and one written since
+                // it was read are kept apart, so none of the five is pushed
+                // out for it.
+                let inTurn: SaveLibrary.AutosaveStamp?
+                switch latest?.game {
+                case .success(let held)?:
+                    inTurn = self.unplayable(held) == nil ? latest?.stamp : nil
+                case .failure(.damaged)?:
+                    inTurn = latest?.stamp
+                case .failure?, nil:
+                    inTurn = nil
                 }
                 let wentBack: Bool
                 do throws(SaveError) {
@@ -1836,7 +1858,7 @@ public final class GameLauncher {
                         guard library.newestAutosave()?.id != entry.id else { return false }
                         // Decision 1343: nor is any of the five pushed out
                         // for a game on a map that cannot be played now.
-                        if holdingUnplayable {
+                        if holdingUnplayable || inTurn == nil || library.latestAutosaveStamp() != inTurn {
                             try library.keepLatestAutosaveApart()
                             return true
                         }

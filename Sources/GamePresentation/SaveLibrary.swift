@@ -459,6 +459,11 @@ public struct SaveLibrary: Sendable {
     /// player's own, so it opens again once its map is here. The file is
     /// moved, not written again; nothing else is deleted. Does nothing
     /// when there is no latest autosave.
+    ///
+    /// Likewise going back from the start screen when the latest autosave
+    /// is not known to be playable now (``latestAutosave()``): its map is
+    /// missing, damaged or too old, a later build wrote it, or it was
+    /// written again since it was read.
     public func keepLatestAutosaveApart() throws(SaveError) {
         let fileManager = FileManager.default
         let latest = url(of: Self.autosaveFile)
@@ -479,6 +484,45 @@ public struct SaveLibrary: Sendable {
             throw .fileSystem
         }
         try? fileManager.moveItem(at: url(of: Self.newsFile(of: Self.autosaveFile)), to: url(of: Self.newsFile(of: name)))
+    }
+
+    /// Decision 1343: which file the latest autosave (`autosave.json`) is
+    /// now: the same file found again has the same stamp; one written
+    /// over, moved or synced in since has another.
+    public struct AutosaveStamp: Hashable, Sendable {
+        let fileNumber: Int?
+        let size: Int?
+        let modified: Date?
+    }
+
+    /// Decision 1343: the latest autosave as read now: its stamp, and its
+    /// game or why that cannot be read. Read before going back from the
+    /// start screen, so a latest that cannot be played now is kept apart
+    /// (``keepLatestAutosaveApart()``), never taken in turn.
+    public struct LatestAutosave: Sendable {
+        public let stamp: AutosaveStamp
+        public let game: Result<GameWorld, SaveError>
+    }
+
+    /// Decision 1343: the stamp of the latest autosave, or `nil` when
+    /// there is none.
+    public func latestAutosaveStamp() -> AutosaveStamp? {
+        guard let attributes = try? FileManager.default.attributesOfItem(atPath: url(of: Self.autosaveFile).path) else { return nil }
+        return AutosaveStamp(
+            fileNumber: (attributes[.systemFileNumber] as? NSNumber)?.intValue,
+            size: (attributes[.size] as? NSNumber)?.intValue,
+            modified: attributes[.modificationDate] as? Date
+        )
+    }
+
+    /// Decision 1343: the latest autosave and its game, or `nil` when
+    /// there is none; `known`, its game read already (the latest is the
+    /// one being opened), is not read again.
+    public func latestAutosave(known: GameWorld? = nil) -> LatestAutosave? {
+        guard let stamp = latestAutosaveStamp() else { return nil }
+        if let known { return LatestAutosave(stamp: stamp, game: .success(known)) }
+        let game = Result { () throws(SaveError) in try load(entry(named: Self.autosaveFile)) }
+        return LatestAutosave(stamp: stamp, game: game)
     }
 
     /// Keeps the newest autosave as a save of the player's own before
