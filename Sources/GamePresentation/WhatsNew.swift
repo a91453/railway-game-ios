@@ -39,6 +39,22 @@ public enum WhatsNew {
     /// The released builds' news, the newest first. The next build's lines
     /// wait in `WhatsNewNext/` until its release.
     public static let entries: [Entry] = [
+        // 170: emergency 3D streaming OOM SIGABRT & highSpeedTrack CPU hotfix (1359).
+        Entry(
+            id: "2026-12-13-170",
+            items: [
+                Line(
+                    english: "In 3D on large networks, the map now loads only the current region's map packs and sheds distant chunks early to keep memory smooth.",
+                    chinese: "大型路網切進 3D 時只載入當前地區地圖包並提早釋放遠處場景塊，記憶體更順暢。"
+                ),
+            ],
+            fixes: [
+                Line(
+                    english: "Fixed crashes and high CPU load while following trains or returning to 3D on large networks.",
+                    chinese: "修正大型路網在 3D 跟車或切回 3D 時可能過載與閃退的問題。"
+                ),
+            ]
+        ),
         // 169: Kansai Hanshin Main/Namba & Kintetsu Namba–Nara (1333), JR Hanwa/Kansai Airport + Haruka (1303), Sanyo+Tokaido Shinkansen through Shin-Osaka (1301), Osaka Loop Line (1300), train doors open at stations Phase 1 + 2A (1325, 1342), photo light/lens, trackside camera & drive-on (1310, 1313, 1319, 1340), map alerts once + tap to go (1312), Zhuifen/Bao'an/Jiji stations (1337), reworked trains (1302, 1305, 1321, 1323, 1324, 1327, 1328, 1335), HK 8 landmarks (1339), 3D roads (1299); Sanyo keep-left Hakata–Kokura (1322), map download resilience & save guard (1308, 1331, 1341, 1343), Shinkansen bundle train count (1341), Japanese tutorial (1332).
         Entry(
             id: "2026-12-12-169",

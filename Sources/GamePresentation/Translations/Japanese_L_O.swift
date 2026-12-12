@@ -309,7 +309,7 @@ Mountain	山岳
 Move	移動
 Move Stops	停留所を変更
 Move down	後ろへ移動
-Move the Trackside Camera	沿線カメラを移動
+Move the Trackside Camera	沿線撮影カメラを移動
 Move the camera to a view you like and tap Save Current View.	好きな構図にカメラを合わせて「現在の視点を保存」をタップしてください。
 Move to {0}	{0}へ移す
 Move up	前へ移動
@@ -430,6 +430,8 @@ Next Lesson	次のレッスン
 Next Line	次の路線
 Next Spot	次の見どころ
 Next Stop	次の駅へ
+Next delivery in about {0} ({1} t/train) · earliest yard full in about {2}.	次便配達まで約{0}（1編成{1} t）・最短約{2}で満杯。
+Next delivery in about {0} ({1} t/train) · yards stay clear.	次便配達まで約{0}（1編成{1} t）・沿線ヤードに余裕あり。
 Next due {0}: {1}	次の期日 {0}：{1}
 Next sailing {0}	次の便 {0}発
 Next steps	次のステップ
@@ -471,6 +473,7 @@ No costs this period	今期の費用はありません
 No days recorded yet.	日別の記録はまだありません。
 No depot yet: make a station no line stops at a depot on its panel, or lay sidings with the network tool's Depot.	車両基地がまだありません：どの路線も停車しない駅のパネルで車両基地にするか、路線網ツールの「車両基地」で留置線を敷いてください。
 No development	開発なし
+No direct train between these stations.	この2駅間に直通列車はありません。
 No free siding at {0}: waiting here	{0}に空き留置線なし：ここで待機
 No height of these ends gets through. Try a shorter stretch, or a point on each side of the water.	両端の高さをどう変えても通れません。区間を短くするか、水の両岸に1点ずつ置いてください。
 No height works: try a shorter stretch	通れる高さなし：区間を短く
@@ -517,6 +520,8 @@ No route from where tourists come. Join its station to one where people live, or
 No route from where tourists come. Join its station to one where people live.	観光客の出発地からの経路がありません。この駅を人が住む駅につなげてください。
 No sailings today: typhoon	本日欠航：台風
 No saved melodies yet.	保存されたマイメロディはまだありません。
+No scheduled delivery yet · earliest yard full in about {0}.	配達ダイヤ未設定・沿線ヤードは最短約{0}で満杯。
+No scheduled freight delivery yet.	貨物配達の運行予定はまだありません。
 No section carries riders yet.	乗客を運ぶ区間はまだありません。
 No shore near here: a pier stands on the land beside the water, marked pale blue.	近くに岸がありません：桟橋は水際の陸地（水色のマス）に置きます。
 No stamps yet: on a real-world map, run trains that carry passengers to real stations.	スタンプはまだありません：実在の地図で、実在の駅へ乗客を運ぶ列車を運行してください。
@@ -559,6 +564,7 @@ No two stations of a real line are in view here.	ここには同じ実在路線�
 No way for trains on {0}.	列車が{0}を通れません。
 No way for trains on {0}. The map shows the rest of the line.	列車が{0}を通れません。地図には残りの区間を表示しています。
 No way on to {0}: check the track to it	{0}へ進めません：そこまでの線路を確認してください
+No way with a change between these stations.	この2駅間に乗り換えのある経路はありません。
 No whole day run yet.	まだ丸1日運行していません。
 No year has closed yet.	まだ締めた年度がありません。
 No. {0}	{0}便

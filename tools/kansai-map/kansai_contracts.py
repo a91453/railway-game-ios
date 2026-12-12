@@ -943,6 +943,634 @@ def check_pack(pack=PACK, staged=STAGED):
     return problems
 
 
+# MARK: - Decision 1358: JR Kyoto/Kobe Line quad-track core station table (B1)
+
+QUAD_TRACK_ORDERS = {
+    "directional_outer": ["ED", "LD", "LU", "EU"],
+    "directional_inner": ["LD", "ED", "EU", "LU"],
+    "by_line_left_e": ["ED", "EU", "LD", "LU"],
+    "by_line_left_l": ["LD", "LU", "ED", "EU"],
+}
+
+QUAD_STANDARD_SECTIONS = {
+    "Q-L": {
+        "swiftSection": "through",
+        "offsetsM": [-10.0, -5.0, 0.0, 5.0],
+        "spacingsM": [5.0, 5.0, 5.0],
+        "outerSpanM": 15.0,
+        "baseDeckWidthM": 20.0,
+        "islands": 0,
+    },
+    "Q-I": {
+        "swiftSection": "singleIsland",
+        "offsetsM": [-13.0, -8.0, 3.0, 8.0],
+        "spacingsM": [5.0, 11.0, 5.0],
+        "outerSpanM": 21.0,
+        "baseDeckWidthM": 26.0,
+        "islands": 1,
+    },
+    "Q-II": {
+        "swiftSection": "twinIslands",
+        "offsetsM": [-16.0, -5.0, 0.0, 11.0],
+        "spacingsM": [11.0, 5.0, 11.0],
+        "outerSpanM": 27.0,
+        "baseDeckWidthM": 32.0,
+        "islands": 2,
+    },
+    "Q-III": {
+        "swiftSection": "tripleIslands",
+        "offsetsM": [-19.0, -8.0, 3.0, 14.0],
+        "spacingsM": [11.0, 11.0, 11.0],
+        "outerSpanM": 33.0,
+        "baseDeckWidthM": 38.0,
+        "islands": 3,
+    },
+}
+
+QUAD_STATION_SECTIONS = {"Q-I", "Q-II", "Q-III", "Q-X"}
+QUAD_TRACK_KINDS = {"main", "stopping_branch", "passing_loop", "turnback", "depot_lead", "crossover"}
+QUAD_BOARD_RULES = {"open", "closed", "peak_only", "unverified"}
+QUAD_EXPRESS_FACE_STATUSES = {
+    "open",
+    "closed",
+    "none",
+    "peak_only",
+    "fixed_fence",
+    "permanently_closed",
+    "unverified",
+    "branch_stopping_tracks",
+    "asymmetric_up_partial_closed",
+}
+QUAD_CORRIDOR_GROUPS = {
+    "kyoto-takatsuki": 7,
+    "takatsuki-shinosaka": 8,
+    "shinosaka-osaka": 1,
+    "osaka-amagasaki": 2,
+    "amagasaki-ashiya": 5,
+    "ashiya-sannomiya": 7,
+    "sannomiya-kobe": 2,
+}
+
+QUAD_JRWEST_A_SPECIAL_RAPID = [
+    "JR-A31", "JR-A38", "JR-A46", "JR-A47",
+    "JR-A49", "JR-A54", "JR-A61", "JR-A63",
+]
+QUAD_JRWEST_A_DAYTIME_RAPID = [
+    "JR-A31", "JR-A32", "JR-A33", "JR-A34", "JR-A35", "JR-A36", "JR-A37", "JR-A38",
+    "JR-A41", "JR-A46", "JR-A47", "JR-A49", "JR-A52", "JR-A54", "JR-A57", "JR-A58",
+    "JR-A61", "JR-A62", "JR-A63",
+]
+QUAD_JRWEST_A_MORNING_RAPID = [
+    "JR-A31", "JR-A35", "JR-A38", "JR-A41", "JR-A46", "JR-A47", "JR-A49",
+    "JR-A52", "JR-A54", "JR-A57", "JR-A58", "JR-A61", "JR-A62", "JR-A63",
+]
+QUAD_JRWEST_A_PEAK_ONLY_OUTER = ["JR-A41", "JR-A52", "JR-A58"]
+
+
+def validate_quad_jrwest_a(quad, lines=None, staged=STAGED):
+    """Validate `quad_jrwest_a.json` (decision 1358, Phase 2B B1): the 33-station,
+    32-section JR Kyoto/Kobe Line core quad-track table against `kansai_lines.json`,
+    the staged JR West A profile, decision 1334's standard cross-sections, service
+    call sets, platform face safety rules, and station-level special cases."""
+    problems = []
+    if not isinstance(quad, dict):
+        return ["quad_jrwest_a.json must be a JSON object"]
+
+    if quad.get("decision") != 1358 or quad.get("region") != REGION:
+        problems.append("quad_jrwest_a.json is decision 1358's, of jp-kansai")
+    if (quad.get("lineKey"), quad.get("realLineID"), quad.get("system"), quad.get("lineID")) != (
+        "jr-kyoto-kobe", "jrwest:A", "jrwest", "A"
+    ):
+        problems.append("quad_jrwest_a.json must identify jr-kyoto-kobe / jrwest:A")
+    if quad.get("testDataOnly") is not True:
+        problems.append("quad_jrwest_a.json must declare testDataOnly=true until acquisition integration")
+    if quad.get("arrangement") != "directional" or quad.get("expressSide") != "outer":
+        problems.append("quad_jrwest_a.json core segment must be directional with outer express tracks")
+    if quad.get("defaultOrder") != "directional_outer" or quad.get("defaultSlotOrder") != QUAD_TRACK_ORDERS["directional_outer"]:
+        problems.append("quad_jrwest_a.json default order must be directional_outer [ED, LD, LU, EU]")
+    if quad.get("gaugeMm") != 1067:
+        problems.append("quad_jrwest_a.json gaugeMm must be 1067")
+
+    # 1. Cross-sections (decision 1334 D1)
+    cross_sections = quad.get("crossSections")
+    if not isinstance(cross_sections, dict):
+        problems.append("quad_jrwest_a.json has no crossSections table")
+        known_sections = set()
+    else:
+        known_sections = set(cross_sections)
+        expected_keys = set(QUAD_STANDARD_SECTIONS) | {"Q-X"}
+        if known_sections != expected_keys:
+            problems.append(f"quad_jrwest_a.json crossSections must be {sorted(expected_keys)}, got {sorted(known_sections)}")
+        for sec_code, expected in QUAD_STANDARD_SECTIONS.items():
+            actual = cross_sections.get(sec_code)
+            if actual != expected:
+                problems.append(f"quad_jrwest_a.json cross-section {sec_code} disagrees with decision 1334")
+        if (cross_sections.get("Q-X") or {}).get("swiftSection") != "perStation":
+            problems.append("quad_jrwest_a.json cross-section Q-X must map to swiftSection perStation")
+
+    # 2. Track roles
+    track_roles = quad.get("trackRoles")
+    if not isinstance(track_roles, dict):
+        problems.append("quad_jrwest_a.json has no trackRoles table")
+        track_roles = {}
+    else:
+        required_main = {
+            "ED": ("express", "D", True, "main"),
+            "LD": ("local", "D", True, "main"),
+            "LU": ("local", "U", False, "main"),
+            "EU": ("express", "U", False, "main"),
+        }
+        for key, (lane, direction, up, kind) in required_main.items():
+            role = track_roles.get(key)
+            if not isinstance(role, dict) or (role.get("lane"), role.get("direction"), role.get("up"), role.get("kind")) != (
+                lane, direction, up, kind
+            ):
+                problems.append(f"quad_jrwest_a.json main track role {key} is missing or malformed")
+        for key, role in track_roles.items():
+            if not isinstance(role, dict):
+                problems.append(f"track role {key} must be an object")
+                continue
+            if role.get("lane") not in ("express", "local"):
+                problems.append(f"track role {key}: unknown lane {role.get('lane')!r}")
+            if role.get("direction") not in ("D", "U"):
+                problems.append(f"track role {key}: unknown direction {role.get('direction')!r}")
+            elif role.get("up") is not (role.get("direction") == "D"):
+                problems.append(f"track role {key}: up flag disagrees with direction {role.get('direction')}")
+            if role.get("kind") not in QUAD_TRACK_KINDS:
+                problems.append(f"track role {key}: unknown track kind {role.get('kind')!r}")
+
+    # 3. Stations list, count, order, and alignment with kansai_lines.json & staged/jrwest
+    stations = quad.get("stations")
+    if not isinstance(stations, list):
+        return problems + ["quad_jrwest_a.json has no stations list"]
+    if len(stations) != 33:
+        problems.append(f"quad_jrwest_a.json must have 33 core stations, got {len(stations)}")
+
+    codes = [s.get("code") for s in stations if isinstance(s, dict)]
+    if len(set(codes)) != len(codes):
+        problems.append("quad_jrwest_a.json has duplicate station codes")
+    if quad.get("orderedStopCodes") != codes:
+        problems.append("quad_jrwest_a.json orderedStopCodes disagrees with stations order")
+
+    if lines is None:
+        try:
+            lines = load("kansai_lines.json")
+        except (OSError, ValueError) as error:
+            problems.append(f"kansai_lines.json: {error}")
+
+    if lines is not None:
+        jr_sec = next(
+            (sec for _, sec in sections(lines) if sec["system"] == "jrwest" and sec["lineID"] == "A"),
+            None,
+        )
+        if jr_sec is None:
+            problems.append("kansai_lines.json has no jrwest:A section")
+        else:
+            spec_stations = jr_sec["stations"]
+            if len(stations) == len(spec_stations):
+                for idx, (station, spec_row) in enumerate(zip(stations, spec_stations)):
+                    actual_row = [station.get("code"), station.get("n02"), station.get("ja"), station.get("zh"), station.get("en")]
+                    if actual_row != spec_row:
+                        problems.append(
+                            f"station {idx} ({station.get('code')}): names/code {actual_row} do not match kansai_lines.json {spec_row}"
+                        )
+            else:
+                problems.append(
+                    f"quad_jrwest_a.json station count {len(stations)} does not match kansai_lines.json jrwest:A ({len(spec_stations)})"
+                )
+
+    staged_d = None
+    staged_patterns = None
+    if staged is not None:
+        jrwest_path = os.path.join(staged, "jrwest", "jrwest.json")
+        if os.path.isfile(jrwest_path):
+            try:
+                jrwest_doc = load("jrwest.json", os.path.join(staged, "jrwest"))
+                staged_a = next(l for l in jrwest_doc["lines"] if l["id"] == "A")
+                staged_d = {s["name"]: s["d"] for s in staged_a["stations"]}
+            except (OSError, ValueError, StopIteration, KeyError) as error:
+                problems.append(f"staged/jrwest/jrwest.json: {error}")
+        patterns_path = os.path.join(staged, "service_patterns.json")
+        if os.path.isfile(patterns_path):
+            try:
+                staged_patterns = load("service_patterns.json", staged)["lines"]["jr-kyoto-kobe"]["tiers"]
+            except (OSError, ValueError, KeyError) as error:
+                problems.append(f"staged/service_patterns.json: {error}")
+
+    # 4. Sections list, count, contiguity, geometry and corridor groups
+    quad_sections = quad.get("sections")
+    if not isinstance(quad_sections, list):
+        problems.append("quad_jrwest_a.json has no sections list")
+        quad_sections = []
+    if len(quad_sections) != 32:
+        problems.append(f"quad_jrwest_a.json must have 32 inter-station sections, got {len(quad_sections)}")
+
+    group_counts = {}
+    section_length_sum = 0.0
+    for idx, sec in enumerate(quad_sections):
+        if not isinstance(sec, dict):
+            problems.append(f"section {idx}: must be an object")
+            continue
+        if sec.get("index") != idx:
+            problems.append(f"section {idx}: index is {sec.get('index')}, expected {idx}")
+        if idx + 1 < len(stations):
+            a, b = stations[idx], stations[idx + 1]
+            if (sec.get("fromCode"), sec.get("toCode")) != (a.get("code"), b.get("code")):
+                problems.append(f"section {idx}: connects {sec.get('fromCode')}->{sec.get('toCode')}, expected {a.get('code')}->{b.get('code')}")
+            if (sec.get("fromZh"), sec.get("toZh")) != (a.get("zh"), b.get("zh")):
+                problems.append(f"section {idx}: station zh names {sec.get('fromZh')}->{sec.get('toZh')} disagree with stations")
+            if isinstance(a.get("dKm"), (int, float)) and isinstance(b.get("dKm"), (int, float)):
+                expected_len = round(b["dKm"] - a["dKm"], 4)
+                length_km = sec.get("lengthKm")
+                if not isinstance(length_km, (int, float)) or length_km <= 0 or abs(length_km - expected_len) > 0.0002:
+                    problems.append(f"section {idx} ({sec.get('fromCode')}->{sec.get('toCode')}): lengthKm {length_km} != {expected_len}")
+                else:
+                    section_length_sum += length_km
+        sec_code = sec.get("sectionCode")
+        if sec_code not in known_sections or sec_code != "Q-L":
+            problems.append(f"section {idx}: unknown or non-interstation sectionCode {sec_code!r}")
+        order = sec.get("order")
+        if order not in QUAD_TRACK_ORDERS:
+            problems.append(f"section {idx}: unknown track order {order!r}")
+        else:
+            slot_order = sec.get("slotOrder")
+            if slot_order != QUAD_TRACK_ORDERS[order]:
+                problems.append(f"section {idx}: slotOrder {slot_order} does not match order {order}")
+            if isinstance(slot_order, list):
+                for tk in slot_order:
+                    if tk not in track_roles:
+                        problems.append(f"section {idx}: unknown track code {tk!r} in slotOrder")
+        grp = sec.get("corridorGroup")
+        if grp not in QUAD_CORRIDOR_GROUPS:
+            problems.append(f"section {idx}: unknown corridorGroup {grp!r}")
+        else:
+            group_counts[grp] = group_counts.get(grp, 0) + 1
+
+    if len(quad_sections) == 32 and group_counts != QUAD_CORRIDOR_GROUPS:
+        problems.append(f"quad_jrwest_a.json corridorGroup section counts {group_counts} != {QUAD_CORRIDOR_GROUPS}")
+
+    # 5. Services (8 Special Rapid, 19 Daytime Rapid, 14 Morning Rapid, 33 Local)
+    services = quad.get("services")
+    if not isinstance(services, dict):
+        problems.append("quad_jrwest_a.json has no services table")
+        services = {}
+    code_order = {code: i for i, code in enumerate(codes)}
+    expected_services = {
+        "specialRapid": ("express", QUAD_JRWEST_A_SPECIAL_RAPID, 8),
+        "daytimeRapid": ("local", QUAD_JRWEST_A_DAYTIME_RAPID, 19),
+        "morningRapid": ("local", QUAD_JRWEST_A_MORNING_RAPID, 14),
+        "local": ("local", codes, 33),
+    }
+    for svc_key, (expected_lane, expected_calls, expected_count) in expected_services.items():
+        svc = services.get(svc_key)
+        if not isinstance(svc, dict):
+            problems.append(f"services.{svc_key} is missing")
+            continue
+        if svc.get("lane") != expected_lane:
+            problems.append(f"services.{svc_key}: lane is {svc.get('lane')!r}, expected {expected_lane!r}")
+        calls = svc.get("calls")
+        if not isinstance(calls, list):
+            problems.append(f"services.{svc_key}: calls must be a list")
+            continue
+        if len(calls) != expected_count:
+            problems.append(f"services.{svc_key}: expected {expected_count} stops, got {len(calls)}")
+        if any(c not in code_order for c in calls):
+            problems.append(f"services.{svc_key}: calls contain unknown station code")
+        elif [code_order[c] for c in calls] != sorted({code_order[c] for c in calls}):
+            problems.append(f"services.{svc_key}: calls are out of order or duplicated")
+        if calls != expected_calls:
+            problems.append(f"services.{svc_key}: calls disagree with core specification")
+
+    if staged_patterns is not None:
+        by_ja = {t["ja"]: t["calls"] for t in staged_patterns}
+        if (services.get("specialRapid") or {}).get("calls") != by_ja.get("新快速"):
+            problems.append("services.specialRapid disagrees with staged/service_patterns.json 新快速")
+        if (services.get("morningRapid") or {}).get("calls") != by_ja.get("快速"):
+            problems.append("services.morningRapid disagrees with staged/service_patterns.json 快速")
+        if (services.get("local") or {}).get("calls") != by_ja.get("普通"):
+            problems.append("services.local disagrees with staged/service_patterns.json 普通")
+
+    # 6. Per-station validation: distances, cross-sections, tracks, faces, safety rules
+    by_code = {}
+    global_face_ids = set()
+    open_outer_codes = []
+    peak_outer_codes = []
+    prev_d = None
+
+    for idx, st in enumerate(stations):
+        if not isinstance(st, dict):
+            problems.append(f"station {idx}: must be an object")
+            continue
+        code = st.get("code", f"#{idx}")
+        by_code[code] = st
+        if st.get("index") != idx:
+            problems.append(f"{code}: index is {st.get('index')}, expected {idx}")
+
+        d_km = st.get("dKm")
+        if not isinstance(d_km, (int, float)):
+            problems.append(f"{code}: dKm must be numeric")
+        else:
+            if idx == 0 and d_km != 0:
+                problems.append(f"{code}: first station dKm must be 0.0, got {d_km}")
+            if prev_d is not None and d_km <= prev_d:
+                problems.append(f"{code}: dKm {d_km} does not increase after {prev_d}")
+            prev_d = d_km
+            if staged_d is not None and st.get("zh") in staged_d:
+                if abs(d_km - staged_d[st["zh"]]) > 0.0005:
+                    problems.append(f"{code}: dKm {d_km} disagrees with staged jrwest.json {staged_d[st['zh']]}")
+
+        sec_code = st.get("sectionCode")
+        if sec_code not in known_sections or sec_code not in QUAD_STATION_SECTIONS:
+            problems.append(f"{code}: unknown or invalid station sectionCode {sec_code!r}")
+
+        express_status = st.get("expressFaceStatus")
+        if express_status not in QUAD_EXPRESS_FACE_STATUSES:
+            problems.append(f"{code}: unknown expressFaceStatus {express_status!r}")
+
+        track_keys = st.get("trackKeys")
+        if not isinstance(track_keys, list) or not track_keys:
+            problems.append(f"{code}: trackKeys must be a non-empty list")
+            track_keys = []
+        else:
+            if len(set(track_keys)) != len(track_keys):
+                problems.append(f"{code}: duplicate track key in trackKeys")
+            for tk in track_keys:
+                if tk not in track_roles:
+                    problems.append(f"{code}: unknown track code {tk!r} in trackKeys")
+            missing_main = [tk for tk in ("ED", "LD", "LU", "EU") if tk not in track_keys]
+            if missing_main:
+                problems.append(f"{code}: missing continuous main track(s) {missing_main}")
+
+        faces = st.get("faces")
+        if not isinstance(faces, list) or not faces:
+            problems.append(f"{code}: faces must be a non-empty list")
+            faces = []
+
+        station_face_ids = set()
+        station_face_tracks = set()
+        station_pub_numbers = set()
+        excluded_pubs = set(st.get("excludedPublicTracks") or [])
+        islands = {}
+        faces_by_track = {}
+
+        for face_entry in faces:
+            if not isinstance(face_entry, dict):
+                problems.append(f"{code}: face entry must be an object")
+                continue
+            fid = face_entry.get("faceID")
+            tk = face_entry.get("trackKey")
+            if not fid or not isinstance(fid, str):
+                problems.append(f"{code}: face has missing faceID")
+            else:
+                if fid in station_face_ids or fid in global_face_ids:
+                    problems.append(f"{code}: duplicate platform face {fid}")
+                station_face_ids.add(fid)
+                global_face_ids.add(fid)
+
+            if tk not in track_roles:
+                problems.append(f"{code} {fid}: unknown track code {tk!r}")
+            elif tk not in track_keys:
+                problems.append(f"{code} {fid}: face trackKey {tk!r} is not in station trackKeys")
+            if tk in station_face_tracks:
+                problems.append(f"{code}: duplicate platform face on track {tk}")
+            station_face_tracks.add(tk)
+            faces_by_track[tk] = face_entry
+
+            side = face_entry.get("railSide")
+            if side not in ("left", "right"):
+                problems.append(f"{code} {fid}: railSide must be left or right")
+            island_id = face_entry.get("islandID")
+            if isinstance(island_id, str) and island_id.startswith("I"):
+                islands.setdefault(island_id, []).append((fid, side))
+
+            rule = face_entry.get("boardRule")
+            op = face_entry.get("operational")
+            day_en = face_entry.get("daytimeEnabled")
+            max_cars = face_entry.get("maxCars")
+            if rule not in QUAD_BOARD_RULES:
+                problems.append(f"{code} {fid}: unknown boardRule {rule!r}")
+            elif rule == "open":
+                if op is not True or day_en is not True or not isinstance(max_cars, int) or max_cars < 7:
+                    problems.append(f"{code} {fid}: open face must be operational, daytimeEnabled, and maxCars >= 7")
+            elif rule == "closed":
+                if op is not False or day_en is not False or max_cars != 0:
+                    problems.append(f"{code} {fid}: closed face must not be enabled (operational=false, daytimeEnabled=false, maxCars=0)")
+            elif rule == "unverified":
+                if op is not False or day_en is not False or max_cars != 0:
+                    problems.append(f"{code} {fid}: unverified face must not be enabled (operational=false, daytimeEnabled=false, maxCars=0)")
+            elif rule == "peak_only":
+                if op is not False or day_en is not False or face_entry.get("peakWindowOnly") is not True or not isinstance(max_cars, int) or max_cars < 8:
+                    problems.append(f"{code} {fid}: peak_only face must stay disabled in static daytime mode with peakWindowOnly=true and maxCars >= 8")
+
+            pub = face_entry.get("publicNumber")
+            if pub is not None:
+                if not isinstance(pub, int) or pub <= 0:
+                    problems.append(f"{code} {fid}: publicNumber must be a positive integer or null")
+                elif pub in station_pub_numbers:
+                    problems.append(f"{code}: duplicate public platform number {pub}")
+                elif pub in excluded_pubs:
+                    problems.append(f"{code} {fid}: publicNumber {pub} is in excludedPublicTracks")
+                station_pub_numbers.add(pub)
+
+        for island_id, members in islands.items():
+            if len(members) > 2:
+                problems.append(f"{code} {island_id}: more than 2 faces on one island")
+            elif len(members) == 2 and {m[1] for m in members} != {"left", "right"}:
+                problems.append(f"{code} {island_id}: two faces on one island must sit on opposite railSides")
+
+        # Q-I single inner island: no outer faces
+        if sec_code == "Q-I":
+            if express_status != "none":
+                problems.append(f"{code}: Q-I station must have expressFaceStatus='none'")
+            if "ED" in faces_by_track or "EU" in faces_by_track:
+                problems.append(f"{code}: Q-I station must not have platform faces on outer through tracks ED/EU")
+
+        # Daytime/morning service consistency at station level
+        expected_day_calls = []
+        if code in QUAD_JRWEST_A_SPECIAL_RAPID:
+            expected_day_calls.append("S")
+        if code in QUAD_JRWEST_A_DAYTIME_RAPID:
+            expected_day_calls.append("R")
+        expected_day_calls.append("P")
+        if st.get("daytimeCalls") != expected_day_calls:
+            problems.append(f"{code}: daytimeCalls {st.get('daytimeCalls')} != {expected_day_calls}")
+        if st.get("morningRapidCall") is not (code in QUAD_JRWEST_A_MORNING_RAPID):
+            problems.append(f"{code}: morningRapidCall disagrees with services.morningRapid")
+
+        # Operational berth checks per calling tier
+        inner_d, inner_u = faces_by_track.get("LD"), faces_by_track.get("LU")
+        if not inner_d or not inner_u or inner_d.get("boardRule") != "open" or inner_u.get("boardRule") != "open":
+            problems.append(f"{code}: local inner faces LD and LU must both be open")
+        elif "R" in expected_day_calls and (inner_d.get("maxCars", 0) < 12 or inner_u.get("maxCars", 0) < 12):
+            problems.append(f"{code}: daytime Rapid stop requires LD/LU maxCars >= 12")
+
+        express_faces_d = [
+            f for tk, f in faces_by_track.items()
+            if tk in track_roles and track_roles[tk].get("lane") == "express" and track_roles[tk].get("direction") == "D"
+        ]
+        express_faces_u = [
+            f for tk, f in faces_by_track.items()
+            if tk in track_roles and track_roles[tk].get("lane") == "express" and track_roles[tk].get("direction") == "U"
+        ]
+        has_open_outer_d = any(f.get("boardRule") == "open" and f.get("operational") is True for f in express_faces_d)
+        has_open_outer_u = any(f.get("boardRule") == "open" and f.get("operational") is True for f in express_faces_u)
+        if has_open_outer_d or has_open_outer_u:
+            open_outer_codes.append(code)
+        if any(f.get("boardRule") == "peak_only" for f in express_faces_d + express_faces_u):
+            peak_outer_codes.append(code)
+        if "S" in expected_day_calls:
+            if not (has_open_outer_d and has_open_outer_u):
+                problems.append(f"{code}: Special Rapid stop must have open express faces in both directions")
+            else:
+                if max(f.get("maxCars", 0) for f in express_faces_d if f.get("operational")) < 12 or max(
+                    f.get("maxCars", 0) for f in express_faces_u if f.get("operational")
+                ) < 12:
+                    problems.append(f"{code}: Special Rapid stop requires express face maxCars >= 12 in both directions")
+
+    if len(stations) == 33 and len(quad_sections) == 32:
+        total_d = stations[-1].get("dKm")
+        if isinstance(total_d, (int, float)) and abs(section_length_sum - total_d) > 0.001:
+            problems.append(f"sum of 32 section lengths ({section_length_sum:.4f}) disagrees with total dKm ({total_d})")
+
+    if open_outer_codes != QUAD_JRWEST_A_SPECIAL_RAPID:
+        problems.append(f"open outer express stations {open_outer_codes} != expected 8 core stops {QUAD_JRWEST_A_SPECIAL_RAPID}")
+    if peak_outer_codes != QUAD_JRWEST_A_PEAK_ONLY_OUTER:
+        problems.append(f"peak_only outer express stations {peak_outer_codes} != expected 3 stops {QUAD_JRWEST_A_PEAK_ONLY_OUTER}")
+
+    # 7. Mandatory station special-case invariants (§2.2 & §9.1 B1)
+    # Ashiya (JR-A54): 6 tracks, 2 outer through (no face) + 2 outer stopping branches + 2 inner
+    a54 = by_code.get("JR-A54")
+    if a54 is None:
+        problems.append("missing special-case station JR-A54 (Ashiya)")
+    else:
+        a54_faces = {f["trackKey"]: f for f in a54.get("faces", []) if isinstance(f, dict) and "trackKey" in f}
+        a54_custom = a54.get("customSection") or {}
+        if (
+            a54.get("sectionCode") != "Q-X"
+            or a54.get("expressFaceStatus") != "branch_stopping_tracks"
+            or a54.get("trackKeys") != ["ED", "ED_STOP", "LD", "LU", "EU_STOP", "EU"]
+            or a54_custom.get("offsetsM") != [-21.0, -16.0, -5.0, 0.0, 11.0, 16.0]
+            or a54_custom.get("baseDeckWidthM") != 42.0
+            or (a54.get("specialCase") or {}).get("kind") != "ashiya_six_track_outer_stopping_branches"
+        ):
+            problems.append("JR-A54 (Ashiya): missing or malformed 6-track outer stopping branch special case")
+        if "ED" in a54_faces or "EU" in a54_faces:
+            problems.append("JR-A54 (Ashiya): outer through tracks ED/EU must not have stopping faces")
+        for branch in ("ED_STOP", "EU_STOP"):
+            bf = a54_faces.get(branch)
+            if not bf or bf.get("boardRule") != "open" or bf.get("publicNumber") is not None:
+                problems.append(f"JR-A54 (Ashiya): {branch} must be open with publicNumber=null pending verification")
+
+    # Kobe (JR-A63): 3 platforms 5 active tracks, track 1 up-outer siding max 8 cars, retired 6, track 4 departure pending
+    a63 = by_code.get("JR-A63")
+    if a63 is None:
+        problems.append("missing special-case station JR-A63 (Kobe)")
+    else:
+        a63_faces = {f["trackKey"]: f for f in a63.get("faces", []) if isinstance(f, dict) and "trackKey" in f}
+        siding = a63_faces.get("EU_LOOP")
+        ld_face = a63_faces.get("LD")
+        if (
+            a63.get("sectionCode") != "Q-X"
+            or len(a63.get("trackKeys") or []) != 5
+            or (a63.get("specialCase") or {}).get("kind") != "kobe_five_track_terminus"
+            or not siding
+            or siding.get("publicNumber") != 1
+            or siding.get("maxCars") != 8
+            or 6 not in (a63.get("excludedPublicTracks") or [])
+            or not ld_face
+            or ld_face.get("directMainlineDeparturePendingVerification") is not True
+        ):
+            problems.append("JR-A63 (Kobe): missing or malformed 5-track / 8-car siding / retired track 6 / track 4 restriction special case")
+
+    # Koshienguchi (JR-A51): asymmetric layout (ED through no face, 1 LD, 2 turnback forbidding express, 3 LU, 4 EU closed)
+    a51 = by_code.get("JR-A51")
+    if a51 is None:
+        problems.append("missing special-case station JR-A51 (Koshienguchi)")
+    else:
+        a51_faces = {f["trackKey"]: f for f in a51.get("faces", []) if isinstance(f, dict) and "trackKey" in f}
+        tb = a51_faces.get("TURNBACK_U")
+        eu = a51_faces.get("EU")
+        if (
+            a51.get("sectionCode") != "Q-X"
+            or a51.get("expressFaceStatus") != "asymmetric_up_partial_closed"
+            or (a51.get("specialCase") or {}).get("kind") != "a51_asymmetric_layout"
+            or "ED" in a51_faces
+            or not tb
+            or tb.get("publicNumber") != 2
+            or tb.get("forbidsThroughExpress") is not True
+            or not eu
+            or eu.get("publicNumber") != 4
+            or eu.get("boardRule") != "closed"
+            or eu.get("operational") is not False
+        ):
+            problems.append("JR-A51 (Koshienguchi): missing or malformed asymmetric layout special case")
+
+    # Sumiyoshi (JR-A57): unverified outer faces must stay disabled
+    a57 = by_code.get("JR-A57")
+    if a57 is None:
+        problems.append("missing special-case station JR-A57 (Sumiyoshi)")
+    else:
+        a57_faces = {f["trackKey"]: f for f in a57.get("faces", []) if isinstance(f, dict) and "trackKey" in f}
+        if (
+            a57.get("expressFaceStatus") != "unverified"
+            or (a57.get("specialCase") or {}).get("kind") != "sumiyoshi_unverified_outer_faces"
+            or any(
+                (a57_faces.get(tk) or {}).get("boardRule") != "unverified"
+                or (a57_faces.get(tk) or {}).get("operational") is not False
+                or (a57_faces.get(tk) or {}).get("daytimeEnabled") is not False
+                for tk in ("ED", "EU")
+            )
+        ):
+            problems.append("JR-A57 (Sumiyoshi): outer faces must remain unverified and disabled")
+
+    # Motomachi (JR-A62): permanently closed elevated outer faces with fence
+    a62 = by_code.get("JR-A62")
+    if a62 is None:
+        problems.append("missing special-case station JR-A62 (Motomachi)")
+    else:
+        a62_faces = {f["trackKey"]: f for f in a62.get("faces", []) if isinstance(f, dict) and "trackKey" in f}
+        if (
+            a62.get("expressFaceStatus") != "permanently_closed"
+            or a62.get("elevated") is not True
+            or any((a62_faces.get(tk) or {}).get("boardRule") != "closed" or (a62_faces.get(tk) or {}).get("fenced") is not True for tk in ("ED", "EU"))
+        ):
+            problems.append("JR-A62 (Motomachi): elevated outer faces must be permanently closed and fenced")
+
+    # Tsukamoto (JR-A48): fixed fence outer, 8-car inner
+    a48 = by_code.get("JR-A48")
+    if a48 is None:
+        problems.append("missing special-case station JR-A48 (Tsukamoto)")
+    else:
+        a48_faces = {f["trackKey"]: f for f in a48.get("faces", []) if isinstance(f, dict) and "trackKey" in f}
+        if (
+            a48.get("expressFaceStatus") != "fixed_fence"
+            or any((a48_faces.get(tk) or {}).get("maxCars") != 8 for tk in ("LD", "LU"))
+            or any((a48_faces.get(tk) or {}).get("boardRule") != "closed" or (a48_faces.get(tk) or {}).get("fenced") is not True for tk in ("ED", "EU"))
+        ):
+            problems.append("JR-A48 (Tsukamoto): outer faces must have fixed fence and inner faces maxCars=8")
+
+    # Sannomiya (JR-A61): elevated, 15-car outer, 12-car inner
+    a61 = by_code.get("JR-A61")
+    if a61 is None:
+        problems.append("missing special-case station JR-A61 (Sannomiya)")
+    else:
+        a61_faces = {f["trackKey"]: f for f in a61.get("faces", []) if isinstance(f, dict) and "trackKey" in f}
+        if (
+            a61.get("elevated") is not True
+            or any((a61_faces.get(tk) or {}).get("maxCars") != 15 for tk in ("ED", "EU"))
+            or any((a61_faces.get(tk) or {}).get("maxCars") != 12 for tk in ("LD", "LU"))
+        ):
+            problems.append("JR-A61 (Sannomiya): elevated station must specify 15-car outer and 12-car inner faces")
+
+    # Hub excluded tracks protection (Shin-Osaka, Osaka, Amagasaki)
+    for hub_code, required_excluded in (("JR-A46", {1, 2}), ("JR-A47", {21, 22, 23, 24}), ("JR-A49", {2, 3, 6, 7})):
+        hub = by_code.get(hub_code)
+        if hub is None or not required_excluded <= set(hub.get("excludedPublicTracks") or []):
+            problems.append(f"{hub_code}: must exclude other-system public tracks {sorted(required_excluded)}")
+
+    return problems
+
+
 def check_all():
     names = region_ids()
     catalog = portal_catalog()
@@ -963,6 +1591,10 @@ def check_all():
         problems += check_sources(lines, load("kansai_sources.json"))
     except (OSError, ValueError) as error:
         problems.append(f"kansai_sources.json: {error}")
+    try:
+        problems += validate_quad_jrwest_a(load("quad_jrwest_a.json"), lines, STAGED)
+    except (OSError, ValueError) as error:
+        problems.append(f"quad_jrwest_a.json: {error}")
     # Decision 1262: the pack, once extract_kansai_runs.py has made it.
     if os.path.isdir(PACK):
         problems += check_pack()

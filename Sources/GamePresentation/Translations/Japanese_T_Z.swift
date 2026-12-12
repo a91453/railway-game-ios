@@ -531,6 +531,8 @@ The theme and the departure melodies are original compositions for the game. The
 The third town has no station yet. Track goes there first.	3つ目の町にはまだ駅がありません。まず線路を延ばしましょう。
 The third town needs track from the first town's station.	3つ目の町へは、1つ目の町の駅から線路を延ばします。
 The top of the railway world.	鉄道界の頂点です。
+The total covers the stretch before it.	合計はその前の1区間のみです。
+The total covers the {0} stretches before it.	合計はその前の{0}区間のみです。
 The town builds on zones near a busy station, one cell a day.	利用者の多い駅の近くの用途地域に、都市が1日1マスずつ建てます。
 The town has enough of this for now: it builds when demand comes back.	都市には今これが十分あります：需要が戻ると建ちます。
 The town has put up its first building on land you zoned: {0}.	あなたが指定した用途地域に、都市が最初の建物を建てました：{0}。
@@ -641,8 +643,10 @@ This size cannot fly the route.	この大きさではこの路線を運航でき
 This station has been expanded, so it cannot become a depot.	この駅は拡張済みのため、車両基地にできません。
 This station has no shops.	この駅には店舗がありません。
 This station has shops: demolish them before making it a depot.	この駅には店舗があります：車両基地にする前に解体してください。
+This stretch can't be estimated with the others. Build it with ✓ instead.	この区間はほかと合わせて見積できません。✓で直接建設してください。
 This stretch cannot be traced.	この区間はトレースできません。
 This stretch is double already. Tap another one.	この区間はすでに複線です。別の区間をタップしてください。
+This term loan has already been settled.	この定期借入はすでに完済済みです。
 This track is a loop with no switch, so the second track has no ends to join. Choose “This piece only” to double it a piece at a time.	この線路は分岐器のない環状なので、2本目の線路をつなぐ端がありません。「この区間のみ」を選び、1区間ずつ複線化してください。
 This track is double	ここは複線です
 This track is gone.	この線路はもうありません。
@@ -671,6 +675,7 @@ Timing: best {0}, worst {1}	時刻：最良 {0}、最悪 {1}
 Timing: {0}	時刻：{0}
 Timing: {0} s left. Leave the screen alone.	計測中：残り{0}秒。画面に触れないでください。
 Tip: touching and holding a line's track opens the line too, without this card.	ヒント：路線の線路を長押ししても、このカードなしで路線を開けます。
+To	到着
 To make a line carry freight, build a freight yard at one of its stations first.	路線を貨物用にするには、先に停車駅に貨物ヤードを建設してください。
 To the switches	両端の分岐器まで
 To {0}	{0}行き
@@ -711,6 +716,8 @@ Tosu, Kagoshima-Chuo, Nagasaki, Oita, Saga, Miyazaki and Beppu stations on Kyush
 Total	合計
 Total assets	資産合計
 Total liabilities and equity	負債・純資産合計
+Total {0}	合計 {0}
+Total {0}, feels like {1}	合計 {0}、体感{1}
 Tour Guide	巡礼ガイド
 Tour done. Lesson 1 is passed, with its stars, once a day's riders reach {0}; Lessons on the start screen has {1} more.	ツアー完了。1日の利用者が{0}に達するとレッスン1をクリアし、星がもらえます。スタート画面の「レッスン」にはあと{1}個あります。
 Tourism & Venues	観光・施設
@@ -875,6 +882,8 @@ Under CC0 1.0 (public domain dedication).	CC0 1.0（パブリックドメイン�
 Under realistic rules on the Kansai map, buy the Sanyo and Tokaido Shinkansen together, running through Shin-Osaka, with the Torikai depot.	京阪神の地図ではリアルルールで山陽新幹線と東海道新幹線をまとめて買収でき、新大阪で直通運転し、鳥飼車両基地も付きます。
 Under realistic rules, Kyushu Shinkansen trains no longer get stuck at Kagoshima-Chuo at dawn, and the Kagoshima tram's line 2 sends out its early trams.	リアルルールでは、九州新幹線が明け方に鹿児島中央で動けなくなることがなくなり、鹿児島市電2系統の早朝の電車もきちんと出ます。
 Under realistic rules, a non-stop train far down the line no longer holds up trains leaving a depot ahead of it, so Kyushu Shinkansen, High Speed Rail and Yilan Line trains run closer to time.	リアルルールで、遠くの直通列車が、その先の車両基地から出庫する列車を止めなくなりました。九州新幹線、高鉄、宜蘭線の列車が定刻に近づきます。
+Under realistic signalling, if you own the Tung Chung Line, trains west of Tsing Yi share its tracks across the Tsing Ma Bridge.	リアル信号ルールで東涌線を所有している場合、青衣より西は東涌線と線路を共用して青馬大橋を渡ります。
+Under simple rules, the Airport Express stays on its own tracks and does not share track with the Tung Chung Line.	簡易ルールでは、エアポート・エクスプレスは東涌線と線路を共用せず専用線路を走ります。
 Underground stations now feature vaulted concourses, B1/B2 escalators and glass street exits fitted cleanly to sloped terrain.	地下駅にドーム天井コンコースとB1/B2エスカレーターを備え、地上出入口は斜面に沿って収まるガラス庇へと刷新しました。
 Undid the last edit.	直前の編集を取り消しました。
 Undo	取り消す
@@ -938,6 +947,7 @@ Waiting for next takeoff or landing…	次の離着陸またはタキシング�
 Waiting for service dispatch	出庫待ち
 Waiting for the real-world data.	実在の地図データを待っています。
 Waiting for the station	駅の成長待ち
+Waiting for the train	列車待ち
 Waiting for {0} to clear the route	{0}が進路を空けるのを待機
 Waiting half an hour or more now, by where they are going.	今30分以上待っている人を、行き先別に表示します。
 Waiting long	長時間待ち
@@ -948,6 +958,8 @@ Waiting to take off	離陸待ち
 Waiting: {0} opens at {1}	待機中：{0}は{1}に運行開始
 Walk to {0}	{0}まで徒歩
 Walk to {0}, {1} min	{0}まで徒歩 {1}分
+Walking at the airport	空港での乗り換え徒歩
+Walking to change	乗り換え徒歩
 Wan Chai–Tsim Sha Tsui	湾仔〜尖沙咀
 Warm D Dorian evening descent	柔らかなDドリアンの夕暮れの帰路
 Warm rising four-note cue	発車向けの明るく上行する4音
@@ -1028,6 +1040,7 @@ Winter event: {0} done. Badge earned: {1}.	冬イベント：「{0}」達成。�
 Winter event: {0} done. The Christmas livery is yours to keep.	冬イベント：「{0}」達成。クリスマス塗装をずっと使えます。
 Wisteria Violet	ウィステリアバイオレット
 With Low Power Mode on, the High Quality 3D map now draws a little less while it cannot keep up, instead of dropping frames.	低電力モードがオンのとき、高画質の3D地図は描画が追いつかない間だけ少し描写を抑え、コマ落ちしにくくなりました。
+With a change	乗り換え
 With a passing loop	待避線1か所付き
 With a train	列車1本付き
 With a train and a passing loop	列車1本と待避線1か所付き
@@ -1038,6 +1051,7 @@ Within 800 m: {0} residents · {1} jobs	800 m以内：住民{0}人 · 就業{1}�
 Within a walk of the sight and the station.	名所と駅の両方に歩いて行ける場所です。
 Without a crossover, trains cannot change between the two tracks here, so the line runs fewer trains.	渡り線がないと、列車はここで2線を行き来できず、運行本数が減ります。
 Without that track, two tracks nearby would run less than 4 m apart with no junction near. Remove one of them first.	その線路がなくなると、近くの2本が4 m未満で並び、近くに分岐もありません。先にどちらかを撤去してください。
+Worked out from whole minutes. Walks between platforms in one station aren't counted.	分単位の概算です。同じ駅内のホーム間の徒歩は含みません。
 Working out its trips…	旅客数を計算中…
 World Urbanization Prospects	世界都市化予測
 WorldPop 2025 population estimates on a grid of about 1 km.	WorldPop 2025年の約1 kmメッシュの人口推計です。
@@ -1050,6 +1064,8 @@ Xiaowei	小葳
 Xiaoyu	小宇
 Xiluo Bridge and the old Dashu iron bridge now stand over their rivers, and long Taiwan ferry routes sail a Xiaoliuqiu fast ferry.	西螺大橋と大樹旧鉄橋が川に架かり、台湾の長距離フェリーは小琉球の高速船になりました。
 Xiulan	秀蘭
+Yard full (0 t free); assign a scheduled freight train to clear it.	貨物ヤードが満杯です（空き0 t）。定期の貨物列車を割り当ててください。
+Yard full (0 t free); next delivery in about {0}.	貨物ヤードが満杯です（空き0 t）。次便の配達まで約{0}です。
 Year	年
 Year {0}	{0}年目
 Year {0} appraisal	{0}年目の評価

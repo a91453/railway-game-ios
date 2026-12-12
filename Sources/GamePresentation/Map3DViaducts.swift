@@ -454,7 +454,7 @@ extension Map3DScene.Builder {
     /// and the two fought on the iPhone.
     mutating func highSpeedTrack() -> Set<TrackEdgeID> {
         if let highSpeedEdges = state.elevated.highSpeedEdges { return highSpeedEdges }
-        let edges = Self.highSpeedTrack(in: world)
+        let edges = shared.highSpeedTrack(in: world)
         state.elevated.highSpeedEdges = edges
         return edges
     }
@@ -506,7 +506,11 @@ extension Map3DScene.Builder {
     /// girder; their piers, one under each pair; their parapets and a
     /// truss's sides where no track runs beside them.
     mutating func addViaducts() {
-        guard !state.elevated.viaducts.isEmpty else { return }
+        if !state.elevated.viaducts.isEmpty { addStandardViaducts() }
+        if !state.quadTrack.pending.isEmpty { addQuadViaducts() }
+    }
+
+    private mutating func addStandardViaducts() {
         let laid = state.elevated.viaducts
         state.elevated.viaducts = Map3DViaducts()
         state.elevated.viaducts.owned = laid.owned

@@ -43,6 +43,9 @@ Decrease	減少
 Deep Navy	ディープネイビー
 Default	標準
 Default (35°)	標準（35°）
+Delay	遅延
+Delay on	遅延の発生先
+Delay: {0} min	遅延：{0}分
 Delayed	遅延
 Delete	削除
 Delete "{0}"	「{0}」を削除
@@ -98,6 +101,8 @@ Digital Terrain Model	Digital Terrain Model
 Digital Terrain Model, Lands Department, Government of the Hong Kong SAR, via the CSDI Portal (Common Spatial Data Infrastructure), used under the CSDI Portal Terms and Conditions of Use; the Government and the Lands Department keep their intellectual property rights in the data.	Digital Terrain Model、香港特別行政区政府地政総署、CSDI Portal（Common Spatial Data Infrastructure）経由、CSDI Portal の利用規約に基づき利用。データの知的財産権は香港特別行政区政府および地政総署に帰属します。
 Digitraffic licence	Digitraffic ライセンス
 Direct	直通
+Direct or Change: How the Trip Feels	直通か乗り換えか：体感所要時間
+Direct train	直通
 Discovery	巡礼
 Dismiss building info	建物情報を閉じる
 Dismiss flight card	便情報カードを閉じる
@@ -181,6 +186,7 @@ Each day is settled at midnight: fares in, running costs, staff and energy out.	
 Each day: fares against costs. A losing line says why, with a fix beside each reason.	毎日、運賃収入と費用を比べます。赤字の路線には理由が表示され、理由ごとに改善ボタンが付きます。
 Each lesson teaches one thing in a short game. Pass one to open the next. Free play has every tool from the start.	各レッスンは短いゲームで1つのことを教えます。クリアすると次が開きます。フリープレイでは最初からすべてのツールを使えます。
 Each line's own	路線ごと
+Each minute of delay feels like {0}.	遅延1分は体感で約{0}です。
 Each month the nearest road grows a little closer to this station. A station road joins it to the nearest road now.	最寄りの道路は毎月少しずつこの駅に近づきます。駅前道路を造るとすぐに最寄りの道路とつながります。
 Each one goes with its earlier versions. Deleted saves cannot be brought back.	以前のバージョンもまとめて削除されます。削除したセーブデータは元に戻せません。
 Each save keeps the last {0} times it was saved. Saving again keeps the newest too.	各セーブデータは直近{0}回分を保存しています。もう一度保存しても最新のものは残ります。
@@ -237,6 +243,8 @@ Equity	純資産
 Equivalent Focal Length	35mm判換算焦点距離
 Ershui and Shuili stations on the Jiji Line now have their real-life station buildings on the 3D map.	集集線の二水駅と水里駅が、3D地図で実際の駅舎を再現した建物になりました。
 Est. every {0} min	約 {0} 分間隔
+Estimate · 1 stretch	工事見積 · 1区間
+Estimate · {0} stretches	工事見積 · {0}区間
 Estimated people: {0}	推定人口：{0}人
 Europe	ヨーロッパ
 Evening	夕方
@@ -335,6 +343,7 @@ Five original 3/4 departure melody presets are now in the Melody Workshop and So
 Fixed	修正
 Fixed Hakata's station building disappearing in 3D when adjacent tracks overlap and prevented THSR train tails from drifting off curves.	隣接線路が重なった際に博多駅舎が消える問題と、台湾高鉄の後尾車がカーブでずれる問題を修正しました。
 Fixed a crash on iPad when tapping the 2D map's (i) attribution button.	iPadで2Dマップ右下の「(i)」データ提供元ボタンをタップした際にクラッシュする問題を修正しました。
+Fixed crashes and high CPU load while following trains or returning to 3D on large networks.	大規模路線網で3D追尾中や3Dに戻った際に高負荷やクラッシュが起きる不具合を修正しました。
 Fixed floating shadows beneath trains on viaducts and bridges, and added sloped coastal plinths so elevated stations like Beppu sit flush with the ground.	高架・橋上の列車の地面影が浮く不具合を修正し、別府駅など傾斜地の高架駅に基壇を設けて1階が地面に揃うようにしました。
 Fixed square sea seams and repeated island labels on Hong Kong's 2D base map (takes effect once the Hong Kong map pack updates).	香港2Dマップのビクトリア・ハーバーやラマ島周辺で見られた海の四角い継ぎ目と島名の重複を修正しました（香港パック更新後に反映）。
 Fixed the 3D manual-driving view menu flickering on FPS updates, improved high-speed location labels, and fixed 2D map reload after deleting a Japan pack.	3D手動運転の視点メニューのちらつき、高速列車追従時の現在地表示、日本の県パック削除後に2D地図が再読込されない不具合を修正しました。
@@ -405,6 +414,7 @@ Freight only	貨物のみ
 Freight trains can sell cargo outside: what they bring to a freight yard at an outside connection earns a price per ton on top of its fare, up to a daily limit. Building materials left unused at a station now pay a small storage rent.	外部連絡駅の貨物ヤードへ運んだ貨物は運賃とは別に域外販売できるようになりました（1日の上限あり）。余った建材には少額の保管料がかかります。
 Freight: {0} t made, {1} t delivered, {2} t waiting, {3} t on board, {4} t spilled or lost.	貨物：生産{0} t、配達{1} t、出荷待ち{2} t、積載中{3} t、溢れ・損失{4} t。
 Friend's Network	友だちの路線網
+From	出発
 From Rovaniemi Airport	ロヴァニエミ空港発
 From another device	他の端末から
 From both ends at once	両端から同時に
@@ -658,6 +668,7 @@ Import from Files	「ファイル」から読み込む
 Imported "{0}".	「{0}」を読み込みました。
 Imported melody "{0}".	メロディ「{0}」を読み込みました。
 Improved cabin announcement pronunciation for station names across Taiwan, Hong Kong, Kyushu and Lapland.	台湾・香港・九州・ラップランドの駅名について、車内放送の読み上げ精度を改善しました。
+In 3D on large networks, the map now loads only the current region's map packs and sheds distant chunks early to keep memory smooth.	大規模路線網の3D表示で、現在の地域の地図パックのみを読み込み、遠方のチャンクを早めに解放してメモリ消費を抑えるようにしました。
 In 3D, more than a dozen trains look closer to the real ones, from the EMU3000 and the push-pull Tze-Chiang to JR Kyushu's 787, 883 and 885 and the monorail.	3DでEMU3000やプッシュプル自強号から、JR九州の787系・883系・885系、モノレールまで、十数種類の列車が実車に近づきました。
 In 3D, the wooden stations at Zhuifen, Bao'an and Jiji look like the real buildings, with their forecourts, palm, fences, flower pots and name boards.	3Dで追分・保安・集集の木造駅舎が実物どおりになり、駅前広場、ヤシの木、柵、植木鉢、駅名板もそのまま残っています。
 In Build → Station, pick a 1-track, 2-track or 4-track template card, tap the track, then tap ✓. Each template sets a matching platform layout and suggested car length (4, 6 or 8 cars). On double track, 2-track templates switch between island and side platforms, and both 2-track and 4-track templates let you toggle the start and end crossovers on or off before building.	「建設 → 駅」で1線・2線・4線のテンプレートカードを選び、線路をタップして ✓ を押します。各テンプレートは対応するホーム配置と推奨両数（4両・6両・8両）を自動で設定します。複線では2線テンプレートで島式・相対式を切り替えられ、2線・4線とも建設前に始点側・終点側の渡り線を個別にオン／オフできます。
@@ -677,6 +688,7 @@ In the 3D view, the overhead line's masts on a viaduct stand on its deck instead
 In the 3D view, tunnels on flat ground have portals, side-by-side bridges have no railing between them, and ramps are no longer too steep.	3Dの道路：平地のトンネルに坑口ができ、並んだ橋の間に柵が立たなくなり、ランプが急すぎなくなりました。
 In the Lines panel, select the line and tap Add a Train.	路線パネルで路線を選び、「列車を追加」をタップしてください。
 In the garage, the train story card closes again with the phone held sideways, and the camera turns while the buttons are hidden.	車庫で端末を横向きにしても名車紹介カードを閉じられるようになり、ボタンを隠している間もカメラを回せます。
+In the train	乗車
 Inbound	復路
 Inbound (To {0})	復路（{0}方面）
 Income	損益計算書
@@ -711,6 +723,7 @@ Island airport up close	離島空港を間近で
 Island platform	島式ホーム
 It also downloads when its flights open or you pick this map for a new game.	就航したとき、または新しいゲームでこの地図を選んだときにも自動でダウンロードします。
 It calls at an outside connection's yard: cargo let off there also sells for {0} a ton; the outside buys {1} t more today.	外部接続駅の貨物ヤードに停車します：そこで降ろした貨物は1 tあたり{0}でも売れます。域外は今日あと{1} t買い取ります。
+It doesn't join the stretch before it.	前の区間とつながりません。
 It doesn't reach the sight yet. Tap the end beside it.	まだ名所に届いていません。名所のそばに端をタップしてください。
 It doesn't reach the town yet. Tap the end among its houses.	まだ町に届いていません。家々の間に端をタップしてください。
 It goes with its earlier versions. A deleted save cannot be brought back.	以前のバージョンも一緒に削除されます。削除したセーブデータは元に戻せません。
@@ -757,6 +770,7 @@ Japan's Fukuoka, Saga, Nagasaki, Kumamoto, Kagoshima, Oita, Miyazaki and Yamaguc
 Japan's Fukuoka, Saga, Nagasaki, Kumamoto, Kagoshima, Oita, Miyazaki and Yamaguchi prefectures: you start with about 33 by 33 km round Fukuoka and buy the rest as your railway grows. You can buy Fukuoka's three subway lines, the high-speed lines from Hakata to Kumamoto and Kagoshima-Chuo and from Takeo-Onsen to Nagasaki, and the limited express from Hakata to Takeo-Onsen; with realistic rules, the high-speed line from Hakata to Shin-Iwakuni too.	日本の福岡・佐賀・長崎・熊本・鹿児島・大分・宮崎・山口の8県：最初は福岡周辺の約33×33 kmで始まり、鉄道の成長に合わせて残りを購入します。福岡の地下鉄3路線、博多〜熊本〜鹿児島中央と武雄温泉〜長崎の高速鉄道、博多〜武雄温泉の特急を買収できます。リアルルールでは博多〜新岩国の高速鉄道も加わります。
 Japan's Kansai, Osaka with Kyoto, Kobe, Nara, Otsu and Wakayama: you start with about 33 by 33 km round Osaka and buy the rest as your railway grows. You can buy Osaka Metro's Midosuji Line, JR's Osaka Loop Line, the JR line from Kyoto to Kobe and the Hankyu line from Osaka-umeda to Kyoto-kawaramachi; with realistic rules, the high-speed lines from Shin-Kobe to Shin-Osaka and from Shin-Osaka to Kyoto and Maibara too.	日本の関西（大阪と京都・神戸・奈良・大津・和歌山の一帯）：最初は大阪周辺の約33×33 kmで始まり、鉄道の成長に合わせて残りを購入します。Osaka Metro御堂筋線、JR大阪環状線、京都〜神戸のJR線、大阪梅田〜京都河原町の阪急線を買収できます。リアルルールでは新神戸〜新大阪と新大阪〜京都〜米原の高速鉄道も加わります。
 Japan's Kansai, Osaka with Kyoto, Kobe, Nara, Otsu and Wakayama: you start with about 33 by 33 km round Osaka and buy the rest as your railway grows. You can buy Osaka Metro's Midosuji Line, JR's Osaka Loop Line, the JR line from Kyoto to Kobe, JR's Hanwa Line from Tennoji to Wakayama with the Kansai Airport Line, and the Hankyu line from Osaka-umeda to Kyoto-kawaramachi; with realistic rules, the high-speed lines from Shin-Kobe to Shin-Osaka and from Shin-Osaka to Kyoto and Maibara, and the Haruka limited express from Kyoto to Kansai Airport too.	日本の関西（大阪と京都・神戸・奈良・大津・和歌山の一帯）：最初は大阪周辺の約33×33 kmで始まり、鉄道の成長に合わせて残りを購入します。Osaka Metro御堂筋線、JR大阪環状線、京都〜神戸のJR線、天王寺〜和歌山のJR阪和線と関西空港線、大阪梅田〜京都河原町の阪急線を買収できます。リアルルールでは新神戸〜新大阪と新大阪〜京都〜米原の高速鉄道、京都〜関西空港の特急「はるか」も加わります。
+Japan's Kansai, Osaka with Kyoto, Kobe, Nara, Otsu and Wakayama: you start with about 33 by 33 km round Osaka and buy the rest as your railway grows. You can buy Osaka Metro's Midosuji Line, JR's Osaka Loop Line, the JR line from Kyoto to Kobe, JR's Hanwa Line from Tennoji to Wakayama with the Kansai Airport Line, the Hankyu line from Osaka-umeda to Kyoto-kawaramachi, the Hanshin Main Line and Hanshin Namba Line, and the Kintetsu Namba and Nara Line; with realistic rules, the high-speed lines from Shin-Kobe to Shin-Osaka and from Shin-Osaka to Kyoto and Maibara, and the Haruka limited express from Kyoto to Kansai Airport too.	日本の関西（大阪と京都・神戸・奈良・大津・和歌山の一帯）：最初は大阪周辺の約33×33 kmで始まり、鉄道の成長に合わせて残りを購入します。Osaka Metro御堂筋線、JR大阪環状線、京都〜神戸のJR線、天王寺〜和歌山のJR阪和線と関西空港線、大阪梅田〜京都河原町の阪急線、さらに阪神本線・阪神なんば線・近鉄難波線・奈良線を買収できます。リアルルールでは新神戸〜新大阪と新大阪〜京都〜米原の高速鉄道、京都〜関西空港の特急「はるか」も加わります。
 Japan's Kansai, Osaka with Kyoto, Kobe, Nara, Otsu and Wakayama: you start with about 33 by 33 km round Osaka and buy the rest as your railway grows. You can buy Osaka Metro's Midosuji Line, the JR line from Kyoto to Kobe and the Hankyu line from Osaka-umeda to Kyoto-kawaramachi.	日本の関西（大阪と京都・神戸・奈良・大津・和歌山の一帯）：最初は大阪周辺の約33×33 kmで始まり、鉄道の成長に合わせて残りを購入します。Osaka Metro御堂筋線、京都〜神戸のJR線、大阪梅田〜京都河原町の阪急線を買収できます。
 Japan's Kansai, Osaka with Kyoto, Kobe, Nara, Otsu and Wakayama: you start with about 33 by 33 km round Osaka and buy the rest as your railway grows. You can buy the JR line from Kyoto to Kobe and the Hankyu line from Osaka-umeda to Kyoto-kawaramachi.	日本の関西（大阪と京都・神戸・奈良・大津・和歌山の一帯）：最初は大阪周辺の約33×33 kmで始まり、鉄道の成長に合わせて残りを購入します。京都〜神戸のJR線と大阪梅田〜京都河原町の阪急線を買収できます。
 Japan's second map, Kansai, is open: open flights from Taiwan to Osaka, then start round Osaka, Kyoto, Kobe, Nara, Otsu or Wakayama.	日本の2つ目の地図「日本・京阪神」を公開しました。台湾〜大阪の航路を開くと、大阪・京都・神戸・奈良・大津・和歌山から始められます。

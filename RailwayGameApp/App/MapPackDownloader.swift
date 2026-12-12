@@ -112,14 +112,26 @@ enum MapPackDownloader {
         MapPackDownloads.setAsker { download($0) }
         MapPackDownloads.setPartAsker { download($0) }
         Task.detached(priority: .userInitiated) {
+            // Decision 1343: the snapshot above is the player's word at
+            // launch; one asked for again since (Download in the
+            // settings) is no longer removed: each removal asks again
+            // just before it goes to the system.
             for city in OverseasMap.allCases where OverseasMaps.open.contains(city) && removed.contains(city) {
                 // Decision 991: every asset pack of its map.
                 for id in city.assetPackIDs {
+                    guard isRemoved(.city(city)) else {
+                        log.notice("map pack \(id, privacy: .public) asked for again before its removal at launch; kept")
+                        break
+                    }
                     try? await removePack(id, from: AssetPackManager.shared)
                 }
             }
             for city in cities where city.supportsPartDownloads {
                 for part in city.parts where removedParts.contains(part.folder) {
+                    guard isRemoved(.part(part)) else {
+                        log.notice("map pack \(part.assetPackID, privacy: .public) asked for again before its removal at launch; kept")
+                        continue
+                    }
                     try? await removePack(part.assetPackID, from: AssetPackManager.shared)
                 }
             }
@@ -444,6 +456,12 @@ enum MapPackDownloader {
     /// Decision 1331: whether the player cancelled `target`'s fetch.
     private static func isCancelled(_ target: Target) -> Bool {
         fetching.withLock { $0.cancelled.contains(target) }
+    }
+
+    /// Decision 1343: whether `target` was asked for again since the
+    /// player's last cancel of it (a cancel clears the ask).
+    private static func isAskedAgain(_ target: Target) -> Bool {
+        fetching.withLock { $0.askedAgain.contains(target) }
     }
 
     /// Decision 1331: throws ``MapPackCancelled`` when the player
@@ -890,6 +908,11 @@ enum MapPackDownloader {
             throw error
         }
         try checkCancelled(target)
+        // Decision 1343: a removal begun while the manifest was read is
+        // waited for as one begun before it.
+        if let removing = MapPackPendingRemovals.shared.pending(among: ids) {
+            throw FetchError(text: "remove(\(removing.replacingOccurrences(of: "mappack-", with: ""))) still under way", stalled: true)
+        }
         let (packs, manifestSummary) = resolved
         let total = Double(max(packs.reduce(0) { $0 + $1.downloadSize }, 1))
         var done = 0.0
@@ -932,6 +955,8 @@ enum MapPackDownloader {
             done += size
             noteProgress(target, done / total)
         }
+        // Decision 1343: cancelled while the last pack came.
+        try checkCancelled(target)
     }
 
     /// Decision 1288: `ensureLocalAvailability`, given up on (throwing a
@@ -959,7 +984,13 @@ enum MapPackDownloader {
                     } else {
                         try await manager.ensureLocalAvailability(of: pack)
                     }
-                    end(.success(()))
+                    // Decision 1343: the system's answer may come between
+                    // the player's cancel and the next look below.
+                    if isCancelled(target) {
+                        end(.failure(MapPackCancelled()))
+                    } else {
+                        end(.success(()))
+                    }
                 } catch {
                     end(.failure(error))
                 }
@@ -1061,6 +1092,8 @@ enum MapPackDownloader {
                         try await ensure(ids, for: target, latest: true)
                     } catch let latestError {
                         try rethrowIfCancelled(latestError)
+                        // Decision 1343: the check below may take the pack.
+                        try checkCancelled(target)
                         let latestText = describeError(latestError)
                         // REVIEW-L47: short-circuit `refetch` before side-effectful `take(..., expected: nil)`.
                         let shouldCleanRetry = !target.isCarried
@@ -1098,6 +1131,8 @@ enum MapPackDownloader {
                     }
                 }
             }
+            // Decision 1343: nothing is taken once the player cancelled.
+            try checkCancelled(target)
             var refusal = take(target, from: manager)
             // DEBUG-138: a pack whose `pack.json` (or part file sizes) differ
             // from the app's own is the version an earlier build was given.
@@ -1127,6 +1162,7 @@ enum MapPackDownloader {
                         updateError = "latest: \(MapPackErrorText.codesFirst(describeError(error)).prefix(200))"
                         log.notice("map pack \(target.assetPackID, privacy: .public) latest update failed: \(describeError(error), privacy: .public)")
                     }
+                    try checkCancelled(target)
                     refusal = take(target, from: manager)
                 }
             }
@@ -1157,6 +1193,7 @@ enum MapPackDownloader {
                     log.notice("map pack \(target.assetPackID, privacy: .public) refetch latest failed, trying default: \(describeError(error), privacy: .public)")
                     try await ensure(ids, for: target, latest: false)
                 }
+                try checkCancelled(target)
                 refusal = take(target, from: manager)
                 if refusal == nil {
                     let parts = [
@@ -1187,6 +1224,7 @@ enum MapPackDownloader {
                 // Decision 1341: a cancel while it waited goes no further.
                 try checkCancelled(target)
                 try await ensure(ids, for: target, latest: true)
+                try checkCancelled(target)
                 refusal = take(target, from: manager)
                 if refusal != nil {
                     addToClue(target, "fetched again")
@@ -1202,6 +1240,7 @@ enum MapPackDownloader {
                 let refusalClue = clue(of: target)
                 let previousWay = way(of: target)
                 let stillEarlier = refetched || manualUpdate || updateStillEarlier(of: target)
+                try checkCancelled(target)
                 if take(target, from: manager, expected: nil) == nil {
                     var parts: [String] = []
                     if refetched {
@@ -1226,6 +1265,8 @@ enum MapPackDownloader {
                     if stillEarlier {
                         noteUpdateStillEarlier(target, true)
                     }
+                    // Decision 1343: a cancel that came while it was taken.
+                    try checkCancelled(target)
                     note(target, .earlier)
                     log.notice("map pack \(target.assetPackID, privacy: .public) used: not the version the app lists\(stillEarlier ? " (server still gave an earlier version after update)" : "", privacy: .public)")
                     // MAP-PACK-UPDATE: and the listed one asked for again.
@@ -1241,6 +1282,9 @@ enum MapPackDownloader {
                 let clueText = clue(of: target) ?? ""
                 log.notice("map pack \(target.assetPackID, privacy: .public) not used: \(String(describing: refusal), privacy: .public) (\(clueText, privacy: .public))")
             } else {
+                // Decision 1343: a cancel that came while it was taken is
+                // the player's: it stands as one taken out of the line.
+                try checkCancelled(target)
                 note(target, .downloaded)
                 log.notice("map pack \(target.assetPackID, privacy: .public) used")
             }
@@ -1251,7 +1295,9 @@ enum MapPackDownloader {
             // Decision 1341: or cancelled it while a step it ended with
             // failed on its own.
             if error is MapPackCancelled || isCancelled(target) {
-                if !isRemoved(target) { settleCancelled(target) }
+                // Decision 1343: unless the player asked for it again since
+                // the cancel: it is wanted, and the next try comes at once.
+                if !isRemoved(target), !isAskedAgain(target) { settleCancelled(target) }
                 return .done
             }
             log.notice("map pack \(target.assetPackID, privacy: .public) not fetched: \(String(describing: error), privacy: .public)")

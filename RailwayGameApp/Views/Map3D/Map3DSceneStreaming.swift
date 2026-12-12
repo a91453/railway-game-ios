@@ -2,6 +2,7 @@ import Foundation
 import GameCore
 import GamePresentation
 import MetalKit
+import os
 import UIKit
 
 /// Decision 546: the 3D map's train models (``Map3DView/makeModels()``), made
@@ -328,12 +329,18 @@ final class Map3DSceneCache {
     /// from that exact build off the main thread instead of stalling the UI.
     var lastShownBuild: Int?
     private var memoryWarning: NSObjectProtocol?
+    private(set) var lastMemoryWarning: CFTimeInterval?
+
+    func memoryRunsShort() {
+        lastMemoryWarning = CACurrentMediaTime()
+        clear()
+    }
 
     private init() {
         memoryWarning = NotificationCenter.default.addObserver(
             forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main
         ) { _ in
-            MainActor.assumeIsolated { Map3DSceneCache.shared.clear() }
+            MainActor.assumeIsolated { Map3DSceneCache.shared.memoryRunsShort() }
         }
     }
 
@@ -473,8 +480,6 @@ final class Map3DSceneCache {
         // Decision 234: on a real-world map, the base map's roads, rivers
         // and cover, read from the file the 2D map draws.
         let tiles = world.geoAnchor == nil ? nil : BaseMapFiles.tiles
-        // Decision 712: and the base maps of the cities outside Taiwan.
-        let cityTiles = world.geoAnchor == nil ? [] : BaseMapFiles.cityTiles.flatMap { [$0.tiles] + $0.parts }
         // Decision 239: and the real buildings round Kaohsiung and
         // Taichung Stations.
         let city = world.geoAnchor == nil ? nil : BaseMapFiles.city
@@ -482,8 +487,8 @@ final class Map3DSceneCache {
         let temples = world.geoAnchor == nil ? nil : BaseMapFiles.temples
         // Decision 389: and Taiwan's buildings.
         let footprints = world.geoAnchor == nil ? nil : BaseMapFiles.footprints
-        // Decision 712: and those of the cities outside Taiwan.
-        let cityFootprints = world.geoAnchor == nil ? [] : BaseMapFiles.cityFootprints
+        // Snapshot the installed packs with this build's mapPackChanges.
+        let packs = world.geoAnchor == nil ? [] : BaseMapFiles.cityPacks
         // Decision 385: and the land with no town on it.
         let noBuild = world.geoAnchor == nil ? nil : BaseMapFiles.noBuild
         // Decision 699: and its airports' airfields.
@@ -559,12 +564,11 @@ final class Map3DSceneCache {
                     let shownBuild = await MainActor.run { Map3DSceneCache.shared.lastShownBuild } ?? old.buildNumber
                     if Task.isCancelled { return old }
                     let uploadKeys = (shownBuild.flatMap { history[$0] } ?? keys).union(keys)
-                    let readyRebuilt: (keys: Set<Map3DStreaming.Key>, ready: Map3DReadyChunks)? = maker.map { maker in
-                        if uploadKeys.isEmpty {
-                            return (keys: uploadKeys, ready: Map3DReadyChunks(chunks: []))
+                    let upload = maker.map { maker in
+                        let matching = uploadKeys.isEmpty ? [] : scene.chunks.filter {
+                            uploadKeys.contains(Map3DStreaming.Key(column: $0.column, row: $0.row))
                         }
-                        let matching = scene.chunks.filter { uploadKeys.contains(Map3DStreaming.Key(column: $0.column, row: $0.row)) }
-                        return (keys: uploadKeys, ready: maker.make(matching))
+                        return Map3DBuiltScene.Upload(maker.make(matching), keys: uploadKeys)
                     }
                     let number = Map3DSceneBuildLog.shared.add(Map3DSceneBuildTime(
                         why: why, realWorld: world.geoAnchor != nil, edges: world.network.edges.count, chunks: scene.chunks.count,
@@ -575,7 +579,7 @@ final class Map3DSceneCache {
                                            rebuiltFrom: history,
                                            rebuiltPoints: changedPoints,
                                            rebuiltPointsFrom: pointsHistory,
-                                           readyRebuilt: readyRebuilt,
+                                           upload: upload,
                                            key: key,
                                            focus: centre)
                 }
@@ -583,6 +587,10 @@ final class Map3DSceneCache {
             if Task.isCancelled, let fallback = cancelledFallback { return fallback }
             let clock = ContinuousClock()
             let started = clock.now
+            // Select whole packs before mapping the roads or buildings.
+            let selected = BaseMapTiles.cityPacks(for: world, from: packs)
+            let cityTiles = selected.flatMap(\.baseMapFiles)
+            let cityFootprints = selected.flatMap(\.buildingsFiles)
             let baseMap = tiles.flatMap { try? Data(contentsOf: $0, options: .alwaysMapped) }.flatMap {
                 try? BaseMapTiles(data: $0, cities: cityTiles.compactMap { try? Data(contentsOf: $0, options: .alwaysMapped) })
             }
@@ -603,12 +611,12 @@ final class Map3DSceneCache {
             let read = clock.now
             let scene = source.scene(focus: centre)
             if Task.isCancelled, let fallback = cancelledFallback { return fallback }
-            let readyAll = maker?.make(scene.chunks)
+            let upload = maker.map { Map3DBuiltScene.Upload($0.make(scene.chunks)) }
             let number = Map3DSceneBuildLog.shared.add(Map3DSceneBuildTime(
                 why: why, realWorld: world.geoAnchor != nil, edges: world.network.edges.count, chunks: scene.chunks.count,
                 triangles: scene.triangleCount, readSeconds: seconds(read - started), buildSeconds: seconds(clock.now - read),
                 wall: Date().timeIntervalSince1970, slowest: scene.slowestSteps(3)))
-            return Map3DBuiltScene(scene: scene, source: source, buildNumber: number, readyAll: readyAll, key: key, focus: centre)
+            return Map3DBuiltScene(scene: scene, source: source, buildNumber: number, upload: upload, key: key, focus: centre)
         }
         self.key = key
         game = session
@@ -649,10 +657,29 @@ struct Map3DBuiltScene: Sendable {
     /// Cumulative world points edited since each earlier `buildNumber` in this
     /// incremental chain so rapid multi-tap builds never drop streamed dirty chunks.
     var rebuiltPointsFrom: [Int: [(x: Double, y: Double)]] = [:]
-    /// Pre-uploaded Metal buffers for incremental `rebuiltFrom` keys.
-    var readyRebuilt: (keys: Set<Map3DStreaming.Key>, ready: Map3DReadyChunks)? = nil
-    /// Pre-uploaded Metal buffers for a full scene rebuild.
-    var readyAll: Map3DReadyChunks? = nil
+    /// Decision 1359: the cache task and the screen copy this value. Both
+    /// share one upload, consumed only on the main actor. A new view or a
+    /// mismatched incremental chain can still upload from the CPU scene.
+    var upload: Upload? = nil
+
+    @MainActor
+    final class Upload {
+        private var ready: Map3DReadyChunks?
+        private let keys: Set<Map3DStreaming.Key>?
+
+        nonisolated init(_ ready: Map3DReadyChunks, keys: Set<Map3DStreaming.Key>? = nil) {
+            self.ready = ready
+            self.keys = keys
+        }
+
+        func take(for needed: Set<Map3DStreaming.Key>? = nil) -> Map3DReadyChunks? {
+            defer { ready = nil }
+            guard let needed else { return keys == nil ? ready : nil }
+            guard let keys, needed.isSubset(of: keys) else { return nil }
+            return needed == keys ? ready : ready?.only(needed)
+        }
+    }
+
     /// Decision 1183: the scene key and focus this build was created for, so
     /// incremental edits can recover from the screen's live scene after a
     /// memory warning or while a slow weekly rebuild is in flight.
@@ -748,6 +775,8 @@ final class Map3DChunkStreamer {
     /// full-block streaming never takes more than 1 P-core (leaving the other
     /// P-core free for 60 fps main-thread rendering & avoiding thermal spikes).
     private var highPriorityInFlight = 0
+    // A new Window has no record of a previous generation still building.
+    private var activeBuilders = 0
     /// Decision 1183: streamed chunks invalidated by a player edit
     /// (`rebuiltPoints`), rebuilt at `.userInitiated` priority so newly placed
     /// buildings/tracks/stations outside `scene.region` appear immediately.
@@ -841,26 +870,34 @@ final class Map3DChunkStreamer {
 
     /// The camera this frame, at `time`.
     func step(_ camera: Map3DCamera, at time: CFTimeInterval) {
+        guard window != nil, let source else { return }
+        let memory = Map3DStreaming.MemoryPressure(available: UInt64(os_proc_available_memory()), at: time,
+                                                   lastWarning: Map3DSceneCache.shared.lastMemoryWarning)
         let budget = Map3DSceneBudget.bytes(memory: FrameTimeRecorder.memoryTier)
         // MEM3D (decision 749 續): over the budget, what the camera has
         // turned from goes, so what it now sees can be built.
-        if (view?.heldBytes ?? 0) > budget, time - shedAt >= Map3DStreaming.interval {
+        if memory == .normal, (view?.heldBytes ?? 0) > budget, time - shedAt >= Map3DStreaming.interval {
             shedAt = time
             shed(overBudget: true)
         }
-        guard var window, let source else { return }
+        guard var window else { return }
         // Decision 714: what the camera sees is built too, while the
         // scene's buffers are within what this device holds.
         let room = (view?.heldBytes ?? 0) <= budget
         let (drop, build) = window.step(target: camera.target, at: time, stops: stops, ahead: ahead?(), sight: camera.distance,
-                                        seeing: camera, room: room, priority: editedDirty)
+                                        seeing: camera, room: room, priority: editedDirty, memory: memory)
         self.window = window
         if !drop.isEmpty { view?.remove(drop) }
         guard !build.isEmpty else { return }
         let grid = window.grid, generation = window.generation, trackCover = trackCover
         let coarseOnly = window.buildingCoarseOnly
+        if memory != .normal, activeBuilders > 0 {
+            self.window?.abandon(build, generation: generation, coarseOnly: coarseOnly)
+            return
+        }
+        activeBuilders += 1
         // Zero-void rescue: when missing ground is < 2 km ahead at high speed,
-        // skip heavy baseMap/footprints/railways (`skeletonOnly: true`) and shift
+        // skip baseMap and railways, retain far footprints, and shift
         // `detail` away so `Map3DScene.chunks` delivers 3D terrain + viaducts +
         // full tunnel bores + tracks + catenary + stations in ~30–80 ms instead
         // of 2–4 s, completely preventing blank fog; upgraded in full later.
@@ -885,14 +922,26 @@ final class Map3DChunkStreamer {
         if useHighPriority { highPriorityInFlight += 1 }
         let priority: TaskPriority = useHighPriority ? .userInitiated : .utility
         Task.detached(priority: priority) { [weak self] in
+            // A queued task can start after headroom has fallen. Replan
+            // instead of building a block sized for the previous level.
+            let current = Map3DStreaming.MemoryPressure(available: UInt64(os_proc_available_memory()))
+            if current == .critical || (current == .warning && memory == .normal) {
+                await self?.finished(nil, keys: build, generation: generation, coarseOnly: coarseOnly, usedHighPriority: useHighPriority)
+                return
+            }
             let chunks = source.chunks(build, of: grid, trackCover: trackCover, detail: detail, detailAhead: detailAhead, facadesOverride: useFacades, skeletonOnly: coarseOnly)
             let ready = maker?.make(chunks) ?? Map3DReadyChunks(chunks: [])
             await self?.finished(ready, keys: build, generation: generation, coarseOnly: coarseOnly, usedHighPriority: useHighPriority)
         }
     }
 
-    private func finished(_ ready: Map3DReadyChunks, keys: [Map3DStreaming.Key], generation: Int, coarseOnly: Bool, usedHighPriority: Bool) {
+    private func finished(_ ready: Map3DReadyChunks?, keys: [Map3DStreaming.Key], generation: Int, coarseOnly: Bool, usedHighPriority: Bool) {
+        activeBuilders -= 1
         if usedHighPriority { highPriorityInFlight = max(0, highPriorityInFlight - 1) }
+        guard let ready else {
+            window?.abandon(keys, generation: generation, coarseOnly: coarseOnly)
+            return
+        }
         let alreadyFull: Set<Map3DStreaming.Key> = coarseOnly
             ? Set(keys.filter { window?.built.contains($0) == true && window?.coarse.contains($0) == false })
             : []

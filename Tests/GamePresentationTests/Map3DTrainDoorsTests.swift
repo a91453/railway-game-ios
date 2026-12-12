@@ -285,10 +285,11 @@ final class Map3DTrainDoorsTests: XCTestCase {
                     "kyushu815", "kyushu883", "kyushu885", "kyushuKiha185", "kyushuKiha200", "kyushuKiha220", "keikyuNew1000"]
             + Self.studioFleet
         // Decision 1342: the Airport MRT express's baggage car, its tail,
-        // has no passenger door.
+        // has no passenger door; decision 1353: nor have the hauled
+        // sets' locomotives and the CT273's tender.
         let expected = pack.models.filter {
             keys.contains(String($0.name.split(separator: "-").dropFirst().first ?? "")) && $0.name.hasPrefix("set-")
-                && $0.name != "set-taoyuanAirport2000-tail"
+                && !Self.noPassengerDoor.contains($0.name)
         }
         XCTAssertEqual(Set(expected.map(\.name)), Set(Doors.definitions.keys))
         XCTAssertEqual(Set(pack.doorRigs.keys.map { pack.models[$0].name }), Set(Doors.definitions.keys))
@@ -322,7 +323,7 @@ final class Map3DTrainDoorsTests: XCTestCase {
                         continue
                     }
                     let width = door.x.upperBound - door.x.lowerBound
-                    let double = name != "set-kyushu800-car" && width >= 1.15
+                    let double = !Doors.singleLeaf(name) && width >= 1.15
                     let mid = (door.x.upperBound + door.x.lowerBound) / 2
                     let travels: [Float] = double ? [0.42 * width, -0.42 * width] : [(mid >= 0 ? -1 : 1) * min(0.85 * width, 0.72)]
                     if double { doubles += 1 } else { singles += 1 }
@@ -402,7 +403,7 @@ final class Map3DTrainDoorsTests: XCTestCase {
 
     func testPocketDoorsRecessBeforeSlidingOnEitherSide() throws {
         let pack = Map3DModelPack.standard.withoutVertices()
-        let families = ["kyushu800", "highSpeed", "n700st", "n700s", "kyushuN700", "series700", "n700sKamome"]
+        let families = ["kyushu800", "highSpeed", "n700st", "n700s", "kyushuN700", "series700", "n700sKamome", "shinkansen500"]
         var covered: Set<String> = []
         for (index, rig) in pack.doorRigs {
             let name = pack.models[index].name
@@ -494,6 +495,24 @@ final class Map3DTrainDoorsTests: XCTestCase {
     static let studioFleet = ["n700sKamome", "emu800", "emu900", "emu700", "emu3000", "taoyuanAirport1000",
                               "taoyuanAirport2000", "mtrSouthIslandLine", "MONORAIL", "jrWest223", "jrWest225",
                               "jrWest323", "jrWest281", "jrWest271", "osakaMetro30000", "hankyu2300", "hanshin1000"]
+        + phase2B
+
+    /// Decision 1353: the sets of the second stage's 2B.
+    static let phase2B = ["keihan8000", "kintetsu80000", "nankai50000", "shinkansen500", "kyushuTamatebako",
+                          "kyushuYufuinNoMori", "kyushuAsoboy", "dieselExpress", "dieselRailcar"]
+        + hauled + ["pushPull", "pushPullE1000", "BLUE", "danhaiLRT", "ankengLRT", "klrtCAF", "klrtCitadis",
+                    "nagasakiTram3000", "nagasakiTram5000", "nagasakiTram6000",
+                    "kagoshimaTram1000", "kagoshimaTram7500", "kagoshimaTram7000", "wenhuVAL256", "wenhu370"]
+
+    /// Decision 1353: the sets of the Chu-Kuang coach behind a locomotive.
+    static let hauled = ["E200CK", "E500CK", "R100CK", "R200CK", "STAR", "MINGRI", "SUMMER"]
+
+    /// The cars of these sets with no door the passengers use: the Airport
+    /// MRT express's baggage car (decision 1342), the locomotives at the
+    /// head of the hauled, push-pull and Blue Train sets and the CT273's
+    /// tender (decision 1353).
+    static let noPassengerDoor: Set<String> = Set((hauled + ["pushPull", "pushPullE1000", "BLUE"]).map { "set-\($0)-head" })
+        .union(["set-taoyuanAirport2000-tail", "set-SUMMER-tender"])
 
     /// Decision 1342: each door of the table is its run of triangles, all
     /// on its wall and within its outline, the outline their very bounds
@@ -535,8 +554,10 @@ final class Map3DTrainDoorsTests: XCTestCase {
             XCTAssertTrue(found, mesh)
             used.insert(mesh)
         }
-        XCTAssertEqual(used.count, 52)
-        XCTAssertEqual(doors, 522)
+        // Decision 1353: and 2B's 53 (the light rail's halves two each)
+        // and their roles' 314.
+        XCTAssertEqual(used.count, 105)
+        XCTAssertEqual(doors, 836)
     }
 
     /// Decision 1342: cars a set turns round open their doors turned
@@ -568,5 +589,68 @@ final class Map3DTrainDoorsTests: XCTestCase {
             XCTAssertTrue(try XCTUnwrap(table["set-\(key)-car"]).allSatisfy { !$0.crew }, key)
         }
         XCTAssertEqual(try XCTUnwrap(table["set-taoyuanAirport1000-tail"]).filter(\.crew).count, 2)
+    }
+
+    /// Decision 1353: 2B's cars turn round with their sets, the coaches
+    /// behind a locomotive open and the locomotive does not, crew doors
+    /// stay shut, a light rail train's halves open their own doors, and
+    /// each door splits as wide as it is (the Blue Train's as one leaf).
+    func testPhase2BRolesCrewDoorsAndLeaves() throws {
+        let table = Doors.definitions
+        func xs(_ name: String) throws -> [ClosedRange<Float>] { try XCTUnwrap(table[name], name).map(\.x) }
+        func mesh(_ name: String) throws -> [ClosedRange<Float>] {
+            try XCTUnwrap(Map3DTrainDoorTable.doors[name], name).map(\.x)
+        }
+        func mirrored(_ ranges: [ClosedRange<Float>]) -> [ClosedRange<Float>] { ranges.map { -$0.upperBound ... -$0.lowerBound } }
+        // The Rapi:t's cars 4 and 5 and its Super Seat car, the 500's car
+        // 7 and the tails run turned round; the 500's car 6 does not.
+        XCTAssertEqual(try xs("set-nankai50000-centre"), mirrored(try mesh("nankai-50000-mid")))
+        XCTAssertEqual(try xs("set-nankai50000-fourth"), mirrored(try mesh("nankai-50000-mid-panto")))
+        XCTAssertEqual(try xs("set-nankai50000-tail"), mirrored(try mesh("nankai-50000-cab-super")))
+        XCTAssertEqual(try xs("set-shinkansen500-fourth"), mirrored(try mesh("shinkansen-500-mid-panto-car7")))
+        XCTAssertEqual(try xs("set-shinkansen500-centre"), try mesh("shinkansen-500-mid-car6"))
+        XCTAssertEqual(try xs("set-keihan8000-tail"), mirrored(try mesh("keihan-8000-cab")))
+        XCTAssertEqual(try xs("set-dieselRailcar-tail"), mirrored(try xs("set-dieselRailcar-single")))
+        // The hauled sets: the coaches, the last one facing forward too,
+        // and not the locomotive (or the tender).
+        for key in Self.hauled {
+            XCTAssertEqual(try xs("set-\(key)-tail"), try xs("set-\(key)-car"), key)
+        }
+        for name in Self.noPassengerDoor { XCTAssertNil(table[name], name) }
+        // The Yufuin no Mori's cab cars keep their two crew doors shut.
+        for role in ["head", "tail"] {
+            XCTAssertEqual(try XCTUnwrap(table["set-kyushuYufuinNoMori-\(role)"]).filter(\.crew).count, 2, role)
+        }
+        for role in ["car", "centre"] {
+            XCTAssertTrue(try XCTUnwrap(table["set-kyushuYufuinNoMori-\(role)"]).allSatisfy { !$0.crew }, role)
+        }
+        // A light rail train's front half opens the doors ahead of its
+        // middle, its back half those behind.
+        for key in ["danhaiLRT", "ankengLRT", "klrtCAF", "klrtCitadis"] {
+            let head = try XCTUnwrap(table["set-\(key)-head"], key), tail = try XCTUnwrap(table["set-\(key)-tail"], key)
+            XCTAssertEqual(head.count, 4, key)
+            XCTAssertEqual(tail.count, 4, key)
+            XCTAssertTrue(head.allSatisfy { $0.x.lowerBound > 0 }, key)
+            XCTAssertTrue(tail.allSatisfy { $0.x.upperBound < 0 }, key)
+        }
+        let pack = Map3DModelPack.standard.withoutVertices()
+        func leaves(_ name: String) throws -> [Doors.Leaf] {
+            try XCTUnwrap(pack.index(of: name).flatMap { pack.doorRigs[$0] }, name).leaves
+        }
+        // The Blue Train's 1.28 m doors are one leaf each, sliding 0.72 m.
+        for role in ["car", "panto", "tail"] {
+            let blue = try leaves("set-BLUE-\(role)")
+            XCTAssertEqual(blue.count, 4, role)
+            for leaf in blue { XCTAssertEqual(abs(leaf.travel), 0.72, accuracy: 0.0001, role) }
+        }
+        // Two leaves a door on the Wenhu line's 2 m doors and the light
+        // rail's; the Nagasaki 3000's 1.138 m end doors one, its middle
+        // door two; the Chu-Kuang coach's and the PP coach's one.
+        XCTAssertEqual(try leaves("set-wenhuVAL256-head").count, 8)
+        XCTAssertEqual(try leaves("set-danhaiLRT-head").count, 8)
+        XCTAssertEqual(try leaves("set-nagasakiTram3000-head").count, 6)
+        XCTAssertEqual(try leaves("set-E500CK-car").count, 4)
+        XCTAssertEqual(try leaves("set-pushPull-car").count, 4)
+        XCTAssertEqual(try leaves("set-kyushuYufuinNoMori-head").count, 2)
     }
 }

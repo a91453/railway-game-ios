@@ -290,7 +290,9 @@ extension TranslationTable {
 {0} coaches call today, with {1} passengers getting on and off.	今日は高速バス{0}便が停車し、{1}人が乗り降りします。
 {0} coaches/day	1日 {0} 便
 {0} coaches/day · {1} rail transfers	1日 {0} 便・昨日 {1} 人乗換
+{0} d	{0}日
 {0} d ago	{0}日前
+{0} d {1} h	{0}日{1}時間
 {0} day{1} left	残り{0}日
 {0} deadlocked	デッドロック {0} 本
 {0} domestic passengers, {1} international and cross-strait.	国内線{0}人、国際線・両岸路線{1}人。
@@ -662,6 +664,7 @@ extension TranslationTable {
 {0}: {1} {2} re-formed into {3} of {4}, for {5}.	{0}：列車{1}本を{4}の{3}に組成変更しました（{5}）。
 {0}: {1} {2} re-formed into {3}, each keeping its type, for {4}.	{0}：列車{1}本を{3}に組成変更しました（車種はそのまま、{4}）。
 {0}: {1} {2}, for {3}.	{0}：留置線{1}本を{3}で敷設。
+{0}: {1}, feels like {2}	{0}：{1}、体感{2}
 {0}: {1}, {2} waiting	{0}：{1}、{2}人待ち
 {0}: {1}.	{0}：{1}。
 {0}; joins {1} of road already there, free	{0}、既存の道路{1}に接続（無料）
