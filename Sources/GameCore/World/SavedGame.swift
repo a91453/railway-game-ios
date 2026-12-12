@@ -20,7 +20,7 @@
 /// next one.
 public struct SavedGame: Equatable, Sendable {
     /// The version this build writes.
-    public static let currentVersion = 128
+    public static let currentVersion = 129
 
     public let world: GameWorld
 
@@ -361,6 +361,10 @@ extension SavedGame: Codable {
         // Version 127 to 128: a line can hold `"outboundMelody"` and
         // `"inboundMelody"` (decision 1195), each `"official"` or `"player"`.
         // An earlier save has neither (both automatic): nothing to turn.
+        // Version 128 to 129: a run and a line's route preference can each
+        // hold `"lane"` (decision 1304), `"local"` or `"express"`. An earlier
+        // save has none (every run and preference of no lane): nothing to
+        // turn.
         self.world = world
     }
 

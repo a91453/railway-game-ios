@@ -51,7 +51,7 @@ extension Train {
 /// outcome each one must have, and read-only observations with the answer
 /// each one must give), and the state the world must end in.
 struct GoldenScenario: Decodable {
-    static let schemaVersion = 77
+    static let schemaVersion = 78
 
     var description: String
     var initialState: InitialState
@@ -3545,9 +3545,13 @@ struct LineSummary: Codable, Equatable {
     var lastDispatch: Int64?
     var outerLastDispatch: Int64?
     var patterns: [PatternSummary]
+    /// Schema 78 (decision 1304): a preference of a lane has `"lane"`
+    /// (`"local"` or `"express"`); one of no lane, as every preference was
+    /// before, leaves it out.
     var routePreferences: [LineRoutePreference] = []
     /// Schema 51 (decision 133): the line's runs and the day each last ran,
-    /// written only for a line with runs.
+    /// written only for a line with runs. Schema 78 (decision 1304): a run
+    /// of a lane has `"lane"`, in `setLineRuns` and here.
     var runs: [LineRun] = []
     var runDays: [Int64?] = []
     /// Schema 58 (decision 155): written as `true` for a freight line only.

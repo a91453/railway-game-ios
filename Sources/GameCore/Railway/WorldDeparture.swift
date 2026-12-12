@@ -322,7 +322,7 @@ extension GameWorld {
             // (decision 740); only when none does is the leg's way automatic.
             if preferred == nil, !isTrafficControlEnabled, let list = preference.platformList {
                 for platform in list.dropFirst() {
-                    let leg = LineRoutePreference(from: preference.from, to: preference.to, platform: platform)
+                    let leg = preference.toPlatformAlone(platform)
                     if let path = preferredPath(from: start, preference: leg, length: train.length, memo: &memo) {
                         preferred = path
                         break

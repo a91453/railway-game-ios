@@ -51,7 +51,7 @@ extension GameWorld {
                     path = nil
                 }
             } else {
-                let leg = LineRoutePreference(from: named.preference.from, to: named.preference.to, platform: platform)
+                let leg = named.preference.toPlatformAlone(platform)
                 path = preferredPath(from: position, preference: leg, length: candidate.length, memo: &memo)
             }
             guard let path else { continue }
