@@ -222,7 +222,7 @@ extension Map3DScene.Builder {
 
     private func resolveFullEdgeLine(
         edge: TrackEdgeID,
-        alignments: [TrackEdgeID: TrackAlignment]
+        alignments: [TrackEdgeID: GameCore.TrackAlignment]
     ) -> [Map3DPoint]? {
         guard let alignment = alignments[edge], alignment.geometry.length > 0 else { return nil }
         let pts = Self.sample(alignment.geometry, from: 0, to: alignment.geometry.length).map { point($0) + Self.lifted }
@@ -232,7 +232,7 @@ extension Map3DScene.Builder {
     private func resolveExplicitFaceLine(
         face: Map3DQuadPlatformFace,
         station: StationID,
-        alignments: [TrackEdgeID: TrackAlignment],
+        alignments: [TrackEdgeID: GameCore.TrackAlignment],
         snapshotPlatforms: [QuadHandledPlatformKey: RailwaySnapshot.Platform]
     ) -> [Map3DPoint]? {
         if let range = face.chainageRange, let alignment = alignments[face.edge] {
@@ -253,7 +253,7 @@ extension Map3DScene.Builder {
         _ island: Map3DQuadIslandSpec,
         faceA: Map3DQuadPlatformFace,
         faceB: Map3DQuadPlatformFace,
-        alignments: [TrackEdgeID: TrackAlignment],
+        alignments: [TrackEdgeID: GameCore.TrackAlignment],
         snapshotPlatforms: [QuadHandledPlatformKey: RailwaySnapshot.Platform],
         suppressed: [StationID: Map3DStationLandmark.PlatformSuppression]
     ) {
@@ -538,7 +538,7 @@ extension Map3DScene.Builder {
     private mutating func emitQuadSidePlatform(
         _ island: Map3DQuadIslandSpec,
         face: Map3DQuadPlatformFace,
-        alignments: [TrackEdgeID: TrackAlignment],
+        alignments: [TrackEdgeID: GameCore.TrackAlignment],
         snapshotPlatforms: [QuadHandledPlatformKey: RailwaySnapshot.Platform],
         suppressed: [StationID: Map3DStationLandmark.PlatformSuppression]
     ) {
