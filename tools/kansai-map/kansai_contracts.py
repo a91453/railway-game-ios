@@ -192,7 +192,7 @@ def check_lines(lines, catalog=None, recipes=RECIPES):
     keys = [line["key"] for line in lines["lines"]]
     if len(set(keys)) != len(keys):
         problems.append("a line is listed twice")
-    seen, codes = set(), set()
+    seen, codes = set(), {}
     portal_ids = {p["id"] for p in (catalog or [])}
     for line, section in sections(lines):
         key = f"{line['key']} {section['lineID']}"
@@ -224,9 +224,10 @@ def check_lines(lines, catalog=None, recipes=RECIPES):
                 problems.append(f"{key}: a station is [code, N02's name, Japanese, Chinese, English]: {station}")
                 continue
             code = station[0]
-            if (section["system"], code) in codes:
+            # A shared station (Hanshin HS08 and HS09) keeps its code on
+            # both lines. It must denote exactly the same station.
+            if codes.setdefault((section["system"], code), station) != station:
                 problems.append(f"{key}: the code {code} is given twice")
-            codes.add((section["system"], code))
             if not station[4].isascii():
                 problems.append(f"{key} {station[1]}: its English name is not plain letters")
         for end in ("start", "end"):
@@ -634,9 +635,20 @@ def check_sources(lines, sources, staged=STAGED):
             problems.append(f"kansai_sources.json's {approach['portal']} is not the staged approach")
     if len(sources.get("approaches", [])) != len(stored):
         problems.append("kansai_sources.json lists each staged approach")
-    for name, source in sources.get("inputs", {}).items():
-        if not re.fullmatch(r"[0-9a-f]{64}", source.get("sha256", "")) or not source.get("licence"):
-            problems.append(f"kansai_sources.json's {name} has no sha256 or no licence")
+    overrides = sources.get("systemInputs", {})
+    for batch in [sources, *overrides.values()]:
+        for name, source in batch.get("inputs", {}).items():
+            if not re.fullmatch(r"[0-9a-f]{64}", source.get("sha256", "")) or not source.get("licence"):
+                problems.append(f"kansai_sources.json's {name} has no sha256 or no licence")
+    for system in staged_systems(lines):
+        batch = overrides.get(system, sources)
+        try:
+            osm = load("track_lines.geojson", os.path.join(staged, system))["osm"]
+            if (batch.get("newestTrackEdit") != osm["newestTrackEdit"]
+                    or not set(osm["extract"].split(", ")) <= set(batch.get("inputs", {}))):
+                problems.append(f"{system}: staged track and source record disagree on OpenStreetMap inputs")
+        except (OSError, ValueError, KeyError) as error:
+            problems.append(f"{system}: {error}")
     return problems
 
 
@@ -791,6 +803,9 @@ ON_SALE = [
     "jrwest:R",
     "jrwest:S",
     "jrwest:HRK",
+    "hanshin:HS",
+    "hanshin:HSN",
+    "kintetsu:A",
 ]
 
 

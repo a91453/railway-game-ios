@@ -144,14 +144,29 @@ final class CabStationAudioLibraryTests: XCTestCase {
             }
             XCTAssertEqual(regionBytes, item.audioBytes, "\(item.region)")
 
-            // Verify 100% coverage against the MapPack's station_names.json.
+            // Check every station, including spoken forms for names added after the recorded pack.
             let pack = try XCTUnwrap(HongKongRailwaysTests.pack(item.city))
             struct OverseasNamesFile: Decodable {
                 let systems: [String: [String: [String: String]]]
             }
             let names = try JSONDecoder().decode(OverseasNamesFile.self, from: pack.file("station_names", "json"))
+            let newSystems: Set<String> = item.city == .kansai ? ["hanshin", "kintetsu"] : []
+            let recorded = Set(names.systems.filter { !newSystems.contains($0.key) }.flatMap { $0.value.keys })
+            var spoken = Set<String>()
             for (systemID, stations) in names.systems {
-                for (stationName, _) in stations {
+                for (stationName, labels) in stations {
+                    if newSystems.contains(systemID), !recorded.contains(stationName) {
+                        spoken.insert(stationName)
+                        let ja = CabSpeechLanguage.jaJP.spokenName(stationName)
+                        let en = CabSpeechLanguage.enUS.spokenName(stationName)
+                        XCTAssertTrue(ja.contains { !$0.isASCII }, stationName)
+                        XCTAssertTrue(!en.isEmpty && en.allSatisfy(\.isASCII), stationName)
+                        for label in [try XCTUnwrap(labels["ja"]), try XCTUnwrap(labels["en"])] {
+                            XCTAssertEqual(CabSpeechLanguage.jaJP.spokenName(label), ja, stationName)
+                            XCTAssertEqual(CabSpeechLanguage.enUS.spokenName(label), en, stationName)
+                        }
+                        continue
+                    }
                     let context = CabStationAudioContext(region: item.region, systemID: systemID)
                     XCTAssertNotNil(
                         library.audioURL(for: stationName, language: item.localLang, context: context),
@@ -163,6 +178,7 @@ final class CabStationAudioLibraryTests: XCTestCase {
                     )
                 }
             }
+            XCTAssertEqual(spoken.count, item.city == .kansai ? 55 : 0)
         }
 
         // Verify cache reuse and automatic re-extraction if cached file size mismatches.

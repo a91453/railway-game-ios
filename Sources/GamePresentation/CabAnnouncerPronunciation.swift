@@ -80,9 +80,81 @@ public enum CabAnnouncerPronunciation: Sendable {
         "諫早": "見早",
     ]
 
+    // Decision 1333: the new station names on the Hanshin and Kintetsu
+    // lines. A saved station may bear any one of the three display names.
+    // Keep the spoken forms separate from the map labels.
+    private static let kansai: [(zh: String, ja: String, en: String, japanese: String, english: String)] = [
+        ("淀川", "淀川", "Yodogawa", "淀川", "yodogawa"),
+        ("姬島", "姫島", "Himejima", "ひめじま", "himejima"),
+        ("千船", "千船", "Chibune", "ちぶね", "chibune"),
+        ("杭瀨", "杭瀬", "Kuise", "くいせ", "kuise"),
+        ("大物", "大物", "Daimotsu", "だいもつ", "daimotsu"),
+        ("出屋敷", "出屋敷", "Deyashiki", "でやしき", "deyashiki"),
+        ("尼崎泳池前", "尼崎センタープール前", "Amagasaki-Centerpool-Mae", "あまがさきせんたーぷーるまえ", "amagasaki center pool mae"),
+        ("武庫川", "武庫川", "Mukogawa", "むこがわ", "mukogawa"),
+        ("鳴尾・武庫川女子大前", "鳴尾・武庫川女子大前", "Naruo-Mukogawajoshidai-Mae", "なるお・むこがわじょしだいまえ", "naruo mukogawajoshidai mae"),
+        ("甲子園", "甲子園", "Koshien", "こうしえん", "koshien"),
+        ("久壽川", "久寿川", "Kusugawa", "くすがわ", "kusugawa"),
+        ("今津", "今津", "Imazu", "いまづ", "imazu"),
+        ("香櫨園", "香櫨園", "Koroen", "こうろえん", "koroen"),
+        ("打出", "打出", "Uchide", "うちで", "uchide"),
+        ("深江", "深江", "Fukae", "深江", "fukae"),
+        ("青木", "青木", "Ogi", "おおぎ", "ogi"),
+        ("魚崎", "魚崎", "Uozaki", "うおざき", "uozaki"),
+        ("御影", "御影", "Mikage", "みかげ", "mikage"),
+        ("石屋川", "石屋川", "Ishiyagawa", "いしやがわ", "ishiyagawa"),
+        ("新在家", "新在家", "Shinzaike", "しんざいけ", "shinzaike"),
+        ("大石", "大石", "Oishi", "大石", "oishi"),
+        ("西灘", "西灘", "Nishinada", "西灘", "nishinada"),
+        ("岩屋", "岩屋", "Iwaya", "岩屋", "iwaya"),
+        ("春日野道", "春日野道", "Kasuganomichi", "かすがのみち", "kasuganomichi"),
+        ("神戶三宮", "神戸三宮", "Kobe-Sannomiya", "神戸三宮", "kobe sannomiya"),
+        ("出來島", "出来島", "Dekijima", "できじま", "dekijima"),
+        ("福", "福", "Fuku", "ふく", "fuku"),
+        ("傳法", "伝法", "Dempo", "でんぽう", "dempo"),
+        ("千鳥橋", "千鳥橋", "Chidoribashi", "千鳥橋", "chidoribashi"),
+        ("九條", "九条", "Kujo", "くじょう", "kujo"),
+        ("巨蛋前", "ドーム前", "Dome-mae", "どーむまえ", "dome mae"),
+        ("櫻川", "桜川", "Sakuragawa", "桜川", "sakuragawa"),
+        ("大阪難波", "大阪難波", "Osaka-Namba", "大阪難波", "osaka namba"),
+        ("近鐵日本橋", "近鉄日本橋", "Kintetsu-Nippombashi", "きんてつにっぽんばし", "kintetsu nippombashi"),
+        ("大阪上本町", "大阪上本町", "Osaka-Uehommachi", "おおさかうえほんまち", "osaka uehommachi"),
+        ("今里", "今里", "Imazato", "いまざと", "imazato"),
+        ("布施", "布施", "Fuse", "ふせ", "fuse"),
+        ("河內永和", "河内永和", "Kawachi-Eiwa", "かわちえいわ", "kawachi eiwa"),
+        ("河內小阪", "河内小阪", "Kawachi-Kosaka", "かわちこさか", "kawachi kosaka"),
+        ("八戶之里", "八戸ノ里", "Yaenosato", "やえのさと", "yaenosato"),
+        ("若江岩田", "若江岩田", "Wakae-Iwata", "若江岩田", "wakae iwata"),
+        ("河內花園", "河内花園", "Kawachi-Hanazono", "かわちはなぞの", "kawachi hanazono"),
+        ("東花園", "東花園", "Higashi-Hanazono", "東花園", "higashi hanazono"),
+        ("瓢簞山", "瓢箪山", "Hyotan-yama", "ひょうたんやま", "hyotan yama"),
+        ("枚岡", "枚岡", "Hiraoka", "ひらおか", "hiraoka"),
+        ("額田", "額田", "Nukata", "ぬかた", "nukata"),
+        ("石切", "石切", "Ishikiri", "いしきり", "ishikiri"),
+        ("生駒", "生駒", "Ikoma", "生駒", "ikoma"),
+        ("東生駒", "東生駒", "Higashi-Ikoma", "東生駒", "higashi ikoma"),
+        ("富雄", "富雄", "Tomio", "とみお", "tomio"),
+        ("學園前", "学園前", "Gakuenmae", "学園前", "gakuemmae"),
+        ("菖蒲池", "菖蒲池", "Ayameike", "あやめいけ", "ayameike"),
+        ("大和西大寺", "大和西大寺", "Yamato-Saidaiji", "やまとさいだいじ", "yamato saidaiji"),
+        ("新大宮", "新大宮", "Shin-Omiya", "しんおおみや", "shin omiya"),
+        ("近鐵奈良", "近鉄奈良", "Kintetsu-Nara", "近鉄奈良", "kintetsu nara"),
+    ]
+
+    private static func withKansai(_ base: [String: String], japanese: Bool) -> [String: String] {
+        var result = base
+        for station in kansai {
+            let spoken = japanese ? station.japanese : station.english
+            for key in [station.zh, station.ja, station.en] where key != spoken {
+                result[key] = spoken
+            }
+        }
+        return result
+    }
+
     // MARK: - ja-JP (Kyushu in Japanese & Traditional Chinese forms, plus Rovaniemi)
 
-    private static let japaneseOverrides: [String: String] = [
+    private static let japaneseOverrides: [String: String] = withKansai([
         // Kyushu: difficult readings, rendaku, and Traditional-Chinese-save variants.
         // Note: 博多 (hakata) and 鳥栖 (tosu) are already read accurately by Apple ja-JP TTS.
         "いづろ通": "いづろどおり",
@@ -210,15 +282,15 @@ public enum CabAnnouncerPronunciation: Sendable {
         "Kemijärvi": "ケミヤルヴィ",
         "Muurola": "ムーロラ",
         "Misi": "ミシ",
-    ]
+    ], japanese: true)
 
     // MARK: - en-US (Finland Lapland)
 
-    private static let englishOverrides: [String: String] = [
+    private static let englishOverrides: [String: String] = withKansai([
         // Gentle lowercase hyphenated phonetic hints — never ALL CAPS (which TTS spells out).
         "Rovaniemi": "ro-vah-nyeh-mee",
         "Kemijärvi": "keh-mee-yair-vee",
         "Muurola": "moo-ro-la",
         "Misi": "mee-see",
-    ]
+    ], japanese: false)
 }

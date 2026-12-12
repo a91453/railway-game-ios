@@ -64,7 +64,7 @@ final class DemoRealLinesEverySystemTests: XCTestCase {
             if keys[system] == nil { keys[system] = key }
         }
         XCTAssertEqual(
-            Set(keys.keys), ["tra_sched", "thsr_sched", "afr_sched", "mrt", "tymc", "ntdlrt", "ntalrt", "sanying", "krtc", "tmrt", "hkmtr", "vr", "fksubway", "kyushushinkansen", "jrkyushu", "sanyoshinkansen", "kumamotocity", "nagasakitram", "kagoshimatram", "kitakyushumonorail", "jrwest", "hankyu", "osakametro", "tokaidoshinkansen"],
+            Set(keys.keys), ["tra_sched", "thsr_sched", "afr_sched", "mrt", "tymc", "ntdlrt", "ntalrt", "sanying", "krtc", "tmrt", "hkmtr", "vr", "fksubway", "kyushushinkansen", "jrkyushu", "sanyoshinkansen", "kumamotocity", "nagasakitram", "kagoshimatram", "kitakyushumonorail", "jrwest", "hankyu", "osakametro", "tokaidoshinkansen", "hanshin", "kintetsu"],
             "every system of the bundled railways"
         )
         // Hong Kong's MTR, Rovaniemi's VR, Fukuoka's subway lines and the

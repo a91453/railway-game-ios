@@ -760,6 +760,22 @@ struct RealLineDepotSite: Sendable {
         sidings: 18, beyond: nil, compact: true
     )
 
+    // Decision 1333: compact yards beside the two lines, based on
+    // OSM railway land 391419537 and 161661566 (ODbL 1.0).
+    static let amagasaki = RealLineDepotSite(
+        line: "hanshin:HS", english: "Amagasaki Depot", chinese: "尼崎車庫",
+        junction: (34.71728, 135.42255),
+        yard: ((34.71655, 135.42205), (34.71594, 135.42490)),
+        sidings: 8, beyond: nil, compact: true, sidingCars: 8
+    )
+
+    static let saidaiji = RealLineDepotSite(
+        line: "kintetsu:A", english: "Saidaiji Depot", chinese: "西大寺檢車區",
+        junction: (34.69220, 135.78600),
+        yard: ((34.69010, 135.78580), (34.68680, 135.78565)),
+        sidings: 14, beyond: nil, compact: true, stablesFor: "大阪難波"
+    )
+
     /// The real depots line `line` is bought with (decision 535: the
     /// Wenhu Line has one past each end; its continuation, the Ankeng LRT
     /// one past Shuangcheng; decision 556, the Taoyuan Airport MRT two
@@ -773,7 +789,7 @@ struct RealLineDepotSite: Sendable {
         [
             sanxia, danhai, muzha, neihu, ankeng, luzhu, qingpu, klrt,
             wongChukHang, siuHoWan, hashimoto, tomiai, sendai, hakataGeneral, kumamotoBefore1082, tomiaiBefore1082, oe, kamiKumamoto, urakami, hotarujaya,
-            kagoshimaKotsukyoku, taniyama, kikugaoka, morinomiya, torikai, shinOsakaSidings, hineno,
+            kagoshimaKotsukyoku, taniyama, kikugaoka, morinomiya, torikai, shinOsakaSidings, hineno, amagasaki, saidaiji,
             thsrNangang, thsrWuri, thsrZuoying,
             yilanBadu, yilanDepot, yilanSuaoxin,
         ].filter { $0.line == line }
@@ -786,7 +802,7 @@ struct RealLineDepotSite: Sendable {
     /// yards (`torikai` and `shinOsakaSidings`) also run parallel north-west
     /// of their main lines and fan away from the main line (keeping clear of
     /// the main line and of 1,067 mm Miyahara Depot to the south).
-    var fansAwayFromLine: Bool { line == "tymc:A" || line == "tokaidoshinkansen:TK" || line == "sanyoshinkansen:SYK" || line == "jrwest:R" }
+    var fansAwayFromLine: Bool { line == "tymc:A" || line == "tokaidoshinkansen:TK" || line == "sanyoshinkansen:SYK" || line == "jrwest:R" || line == "hanshin:HS" || line == "kintetsu:A" }
 
     /// Decision 829: whether its wye may leave the line's first track,
     /// where its yard lies on that side of the line; the depots of before
@@ -804,11 +820,15 @@ struct RealLineDepotSite: Sendable {
     var mayLeaveTheFirstTrack: Bool {
         line.hasPrefix("hkmtr:") || line == "thsr_sched:THSR" || line == "kyushushinkansen:KS"
             || line == RealBranchLine.kyushuShinkansenToShinMinamata || line == "kumamotocity:A" || line == "nagasakitram:1"
-            || line == RealBranchLine.yilanLine
+            || line == RealBranchLine.yilanLine || line == "kintetsu:A"
     }
 
     func name(in language: DisplayLanguage) -> String {
-        language.text(english, chinese)
+        switch line {
+        case "hanshin:HS": language.text("Amagasaki Depot", "尼崎車庫")
+        case "kintetsu:A": language.text("Saidaiji Depot", "西大寺檢車區")
+        default: language.text(english, chinese)
+        }
     }
 }
 

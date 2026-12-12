@@ -115,7 +115,11 @@ public struct RealRailways: Sendable {
         /// The site's label, and its English translation
         /// (`i18n/translations.js`).
         public func name(in language: DisplayLanguage) -> String {
-            language.text(english, chinese)
+            switch id {
+            case "hanshin": language.text("Hanshin Electric Railway", "阪神電鐵")
+            case "kintetsu": language.text("Kintetsu Railway", "近畿日本鐵道")
+            default: language.text(english, chinese)
+            }
         }
 
         /// The official colour of its line with the key `lineKey`, or `nil`

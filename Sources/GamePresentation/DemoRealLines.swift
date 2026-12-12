@@ -104,7 +104,7 @@ public struct DemoRealLines: Sendable {
         // (the Osaka Loop Line's eight, ``cars(ofLine:system:)``).
         case "tokaidoshinkansen": 16
         case "osakametro": 10
-        case "hankyu": 8
+        case "hankyu", "hanshin", "kintetsu": 8
         case "jrwest": 7
         // Decision 1041: the Kumamoto City Tram's one, its low-floor
         // trams two sections joined, 18.4 m.
@@ -140,7 +140,7 @@ public struct DemoRealLines: Sendable {
         // Decision 1303: Hanwa and Kansai Airport 223/225 run eight cars;
         // Limited Express Haruka 281/271 runs six cars.
         case "jrwest|O", "jrwest|R", "jrwest|S": 8
-        case "jrwest|HRK": 6
+        case "jrwest|HRK", "hanshin|HS": 6
         default: cars(ofSystem: system)
         }
     }

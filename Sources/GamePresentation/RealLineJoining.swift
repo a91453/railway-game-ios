@@ -349,12 +349,25 @@ extension RealLineLaying {
             let to = other.stops[route.to]
             guard before.contains(to), let i = lineStops.firstIndex(of: other.stops[route.from]), let j = lineStops.firstIndex(of: to), abs(i - j) == 1
             else { continue }
+            if joins.line == "hanshin:HS", j == lineStops.count - 1 {
+                let turnbacks = amagasakiTurnbacks(in: world, at: to)
+                guard let first = turnbacks.first else { throw .invalidTrackGeometry }
+                routes.append(LineRoutePreference(from: i, to: j, platform: first, alternates: Array(turnbacks.dropFirst())))
+                continue
+            }
             // Decision 1307: with its lane (decision 1304): a leg with a
             // lane's preference beside its leg of none would otherwise be
             // two of no lane, which the line refuses.
             routes.append(LineRoutePreference(from: i, to: j, tracks: route.tracks, platform: route.platform, alternates: route.alternates, lane: route.lane))
         }
         return routes
+    }
+
+    /// The two loops outside the Main Line's through platforms.
+    static func amagasakiTurnbacks(in world: GameWorld, at station: StationID) -> [TrackPlatform] {
+        guard let id = world.acquisition(of: "hanshin:HS")?.line, let main = world.line(id: id) else { return [] }
+        let through = Set(main.routePreferences.map(\.platform))
+        return world.network.platforms(of: station).filter { !through.contains($0) }.sorted { $0.edge < $1.edge }
     }
 
     /// SANYO-HAKATA-SHARED (decision 1032): the leg `leg` of a line whose
@@ -523,6 +536,12 @@ extension RealLineLaying {
             return (platform, (middle - origin).dot(normal))
         }
         let right = sides.filter { $0.side > 0 }, left = sides.filter { $0.side < 0 }
+        // Both ladders at Osaka-Namba lead on to Kintetsu. Its first
+        // departure uses the spare platform on the outer ladder.
+        if world.acquisition(of: "hanshin:HSN")?.line == line {
+            return sides.sorted { $0.platform.edge > $1.platform.edge }
+                .prefix(LineRoutePreference.maximumAlternates + 1).map(\.platform)
+        }
         let chosen = right.count >= left.count ? right : left
         return chosen.sorted { abs($0.side) < abs($1.side) }.prefix(LineRoutePreference.maximumAlternates + 1).map(\.platform)
     }

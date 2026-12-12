@@ -6,16 +6,16 @@ the lines moved onto it, as `tools/jp-gsi/snap_fukuoka_to_gsi.py` moves
 Kyushu's (its `calibrate_system`, told Kansai's systems here).
 
     python3 -I tools/kansai-map/snap_kansai_to_gsi.py \\
-        --cache /tmp/optbv-cache --report-json /tmp/kansai-snap.json          # measure only
+        --cache optbv-cache --report-json kansai-snap.json          # measure only
     python3 -I tools/kansai-map/snap_kansai_to_gsi.py --systems osakametro \\
-        --cache /tmp/optbv-cache --offline --apply                            # move one system's lines
+        --cache optbv-cache --offline --apply                            # move one system's lines
 
 Measuring is the default and changes nothing in `staged/`; `--record`
 writes what was measured into `kansai_sources.json` (`gsi`).
 
 `--apply` moves a system's lines only when the measurement is clean
 (`refusals`): every probe of every line found GSI's track, the moved line
-would lie within 2 m of it everywhere and turn no more than 15° at any
+would lie less than 2 m from it everywhere and turn less than 15° at any
 point, and none of the system's lines is a ring. Otherwise the system
 stays on OpenStreetMap's track and the record says why: where GSI's
 centreline is missing the moved line falls back to OpenStreetMap's with a
@@ -36,12 +36,13 @@ alone. An offline development tool: the game never reads GSI's tiles.
 Each system's profile is `tools/jp-gsi`'s for the same kind of line
 (Kyushu's Shinkansen, JR lines and subway), with GSI's own class of
 track for it (`vt_rtcode`): JR for the Shinkansen and for JR West's
-lines, 地下鉄 for Osaka Metro and JR以外 for Hankyu.
+lines, 地下鉄 for Osaka Metro and JR以外 for Hankyu, Hanshin and Kintetsu.
 """
 import argparse
 import json
 import os
 import sys
+import tempfile
 from pathlib import Path
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -74,10 +75,11 @@ def profiles(snap):
             extra_rtcode_zones=(
                 extra_zone(rtcode="JR以外", min_lat=34.755, max_lat=34.763, min_lon=135.494, max_lon=135.500),
             )),
-        "hankyu": make(
-            name="kansai-hankyu", staged_subdir="hankyu", system_id="hankyu", category="jr",
+        **{system: make(
+            name=f"kansai-{system}", staged_subdir=system, system_id=system, category="jr",
             rtcodes=("JR以外",), max_offset_m=35.0, simplify_tol_m=0.5, probe_step_m=30.0, tile_buffer_m=90.0,
-            recover_missing_bridges=True, min_recovered_bridge_m=20.0, fallback_emission_cost=2000.0),
+            recover_missing_bridges=True, min_recovered_bridge_m=20.0, fallback_emission_cost=2000.0)
+           for system in ("hankyu", "hanshin", "kintetsu")},
     }
 
 
@@ -138,9 +140,9 @@ def line_refusals(line, closed, allowances=None):
     missed = match["fallback_probes"] + match["gap_jumps"]
     if match["gap_jumps"] or missed > max_fallback:
         out.append(f"{name}: GSI's track is missing at {missed} of {match['total_probes']} probes")
-    if after["max_m"] > max_m:
+    if after["max_m"] >= max_m:
         out.append(f"{name}: moved, it would still lie {after['max_m']:.1f} m from GSI's track at its worst")
-    if after["max_turn_deg"] > max_turn:
+    if after["max_turn_deg"] >= max_turn:
         out.append(f"{name}: moved, it would turn {after['max_turn_deg']:.0f}° at one point")
     return out
 
@@ -221,7 +223,7 @@ def main(argv=None):
     known = profiles(snap)
     parser = argparse.ArgumentParser(description="Measure the Kansai map's staged lines against GSI's RailCL, or move them onto it.")
     parser.add_argument("--systems", nargs="+", choices=sorted(known), default=sorted(known))
-    parser.add_argument("--cache", type=Path, default=Path("/tmp/optbv-cache"))
+    parser.add_argument("--cache", type=Path, default=Path(tempfile.gettempdir()) / "optbv-cache")
     parser.add_argument("--source", default=oq.GSI_OPTBV_URL)
     parser.add_argument("--offline", action="store_true", help="Read --cache alone.")
     parser.add_argument("--apply", action="store_true", help="Move the lines of each system whose measurement is clean.")
@@ -246,6 +248,12 @@ def main(argv=None):
                 line["id"]: line_refusals(line, closed, allowances=LINE_ALLOWANCES)
                 for line in report["lines"]
             }
+            # Keep the two Hanshin lines in one coordinate source at
+            # their shared stations. JR West still calibrates by line.
+            if system == "hanshin" and any(per_line_why.values()):
+                for lid, reasons in per_line_why.items():
+                    if not reasons:
+                        reasons.append(f"{lid}: another Hanshin line failed the system check")
             clean_ids = {lid for lid, reasons in per_line_why.items() if not reasons}
             if args.apply and clean_ids:
                 applied_report = calibrate(system, False, line_ids=clean_ids)
@@ -255,13 +263,22 @@ def main(argv=None):
                 applied_by_id = {l["id"]: l for l in applied_report["lines"]}
                 report["lines"] = [applied_by_id.get(l["id"], l) for l in report["lines"]]
             reports.append(report)
+            staged_lines = kc.load(f"{system}.json", os.path.join(kc.STAGED, system))["lines"]
             for line in summary(report):
                 lid = line["lineKey"].split("|")[1]
+                if args.offline:
+                    shape = next(l["shape"] for l in staged_lines if l["id"] == lid)
+                    tiles = snap.collect_tiles_for_lines([shape], buffer_m=known[system].tile_buffer_m, z=16)
+                    missing = sum(not (args.cache / f"z16_{x}_{y}.mvt").is_file() for x, y in tiles)
+                    if missing:
+                        line["offlineTiles"] = {"requested": len(tiles), "missing": missing}
                 moved = bool(args.apply and lid in clean_ids)
                 line["applied"] = moved
                 line["left"] = per_line_why[lid]
                 if moved and line["lineKey"] in LINE_ALLOWANCES:
                     line["allowance"] = LINE_ALLOWANCES[line["lineKey"]]["note"]
+                if not moved and line.get("offlineTiles"):
+                    line["left"].append(f"{lid}: incomplete offline tile coverage, distances refer only to cached tracks")
                 measured.append(line)
                 print(json.dumps(line, ensure_ascii=False))
             for lid, reasons in per_line_why.items():

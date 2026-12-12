@@ -42,6 +42,12 @@ import GameCore
 // Neither reference stacks two bought lines at a station (decision 809's
 // table): native.
 
+extension RealBranchLine {
+    /// These lines cross the Loop Line after leaving their host's track.
+    /// The host owns the junction platforms alone (decision 1333).
+    var laysStationsPastJoin: Bool { id == "hanshin:HSN" || id == "kintetsu:A" }
+}
+
 extension RealTrackLevel {
     /// The lines ``declared`` names at the station `station`, in order.
     static func declaredLines(at station: String) -> [String] {
@@ -70,6 +76,17 @@ extension RealLineLaying {
         /// Midosuji Line passes under the Shinkansen 246 m from the
         /// middle of the Shinkansen's platforms, 30 m past their end).
         let crossings: [WorldVector]
+
+        /// Use the same ground datum and clearance on both sides of a
+        /// crossing, including the closed path of the Osaka Loop Line.
+        func levelTrack(_ span: ClosedRange<Double>, along path: WorldPath, ground: (WorldVector) -> Double, fallback: Double) -> TrackRise.Level {
+            var range = span
+            for crossing in crossings {
+                let there = path.nearest(crossing).along
+                range = max(0, min(range.lowerBound, there - RealLineLaying.storeyReach))...min(path.length, max(range.upperBound, there + RealLineLaying.storeyReach))
+            }
+            return TrackRise.Level(range, at: (stations.map(ground).max() ?? fallback) + over)
+        }
     }
 
     /// How far past where a line it crosses crosses its way a storey's
@@ -93,6 +110,14 @@ extension RealLineLaying {
     /// crosses another there.
     func storey(of line: RealBranchLine, at name: String, railways: RealRailways, frame: RealWorldFrame, traces: RealRailwayTraces) -> Storey? {
         guard RealTrackLevel.declared(line: line.id, station: name) != nil else { return nil }
+        // Decision 1333: Hanshin crosses below Midosuji at both ends,
+        // under different station names. Do not merge the stations or
+        // let the second purchase choose the upper tunnel by accident.
+        if (line.id == "hanshin:HS" && name == "大阪梅田") || (line.id == "hanshin:HSN" && name == "大阪難波"),
+           let point = Self.realPoint(of: name, system: line.system, railways: railways, frame: frame) {
+            let depth = TrackRise.carriedDepth + Double(TrackStructure.clearance) + Self.crossingMargin + 2 * RealLineAcquisition.metre
+            return Storey(level: .underground, over: -depth, stations: [point], crossings: [])
+        }
         // Decision 1303: JR Hanwa Line (`jrwest:R`) terminates on Tennoji's
         // 5.00 m upper deck above the cutting carrying JR Loop (`jrwest:O`)
         // and Haruka (`jrwest:HRK`); the ways are nearly parallel (`~6°`),
@@ -154,7 +179,11 @@ extension RealLineLaying {
             let way = own.way.unit, across = other.way.unit.normal
             return own.at + way * ((other.at - own.at).dot(across) / way.dot(across))
         }
-        return Storey(level: own.level, over: over, stations: lines.map(\.at), crossings: crossings)
+        // Haruka passes through Nishikujo without calling. Its approach
+        // beside the Loop Line climbs another 3 m before the crossing.
+        // Leave room for it whichever line the player buys first.
+        let extra = line.id == "hanshin:HSN" && name == "西九條" ? 5 * RealLineAcquisition.metre : 0
+        return Storey(level: own.level, over: over + extra, stations: lines.map(\.at), crossings: crossings)
     }
 
     /// Whether `station`, a station of the company's, is another real

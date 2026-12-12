@@ -121,6 +121,12 @@ extension Map3DRealTrains {
             case "HRK": return Formation(key: Map3DJRWest281.key, cars: Map3DJRWest281.cars, alternate: Map3DJRWest271.key)
             default: return nil
             }
+        case "hanshin" where id == "HS":
+            return Formation(key: Map3DHanshin1000.key, cars: 6)
+        case "hanshin" where id == "HSN", "kintetsu" where id == "A":
+            // The pack has all-stop services only. Use the shared commuter
+            // stock here and reserve the 80000 for limited expresses.
+            return Formation(key: Map3DHanshin1000.key, cars: Map3DHanshin1000.cars)
         case "hankyu":
             // Decision 1274: the Kyoto Main Line's 2300 series, eight cars
             // with the PRiVACE fourth.

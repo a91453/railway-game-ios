@@ -424,6 +424,7 @@ Rush {0}	ラッシュ {0}
 S	南
 SE	南東
 SW	南西
+Saidaiji Depot	西大寺検車区
 Sails today, 7:00–{0}:00	本日運航 7:00〜{0}:00
 Same as {0}	{0}と同じ
 Same level as {0}	{0}と同じ階

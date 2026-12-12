@@ -104,6 +104,19 @@ class SettingsTests(unittest.TestCase):
         self.assertEqual([key for key in er.ORDER if key in kc.ON_SALE], list(kc.ON_SALE))
         self.assertEqual(set(er.ORDER), set(keys) - set(er.LEFT_OUT))
 
+    def test_hanshin_and_kintetsu_passenger_trips(self):
+        lines = {l["id"]: l for l in er.read(BUNDLED, "metro_runs.json")["lines"]}
+        for key, count in (("hanshin:HS", 250), ("hanshin:HSN", 250), ("kintetsu:A", 270)):
+            line = lines[key]
+            trips = [r for r in line["runs"] if r["type"] != "回送"]
+            self.assertEqual(len(trips), count)
+            for stops in (line["stops"], line["stops"][::-1]):
+                self.assertEqual(sum([c[0] for c in r["calls"]] == stops for r in trips), count // 2)
+            system, lid = key.split(":")
+            stored = next(l for l in er.read(BUNDLED, system + ".json")["lines"] if l["id"] == lid)
+            for period in ("peak", "offpeak"):
+                self.assertEqual(er.SERVICE[key][period], stored[period + "HeadwaySec"])
+
     def test_the_pack_s_own_system_comes_first(self):
         found = er.systems()
         self.assertEqual(found[0], kc.load("kansai_packs.json")["system"])

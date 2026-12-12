@@ -311,6 +311,7 @@ Already every {0} min	すでに{0}分間隔
 Already on this track: {0}’s platform, {1} m along	既設：{0}のホーム、{1} m地点
 Already on {0}	すでに{0}で運行中
 Always {0}	常に{0}
+Amagasaki Depot	尼崎車庫
 Americas	南北アメリカ
 Amount	金額
 Amount {0}	金額 {0}

@@ -68,6 +68,23 @@ class BuildKansaiLinesTests(unittest.TestCase):
         only_platform = Parts({1: {"members": [("w", 12, "platform")]}})
         self.assertEqual(bk.section_ways({"osm": {"relations": [1], "kind": "route"}}, only_platform), {})
 
+    def test_selective_build_rejects_unknown_or_portal_systems_before_reading(self):
+        for system, message in (("unknown", "Unknown systems"), ("sanyoshinkansen", "portal")):
+            with self.assertRaisesRegex(SystemExit, message):
+                bk.main("unused.geojson", "unused.pbf", only=[system])
+
+    def test_stop_node_must_be_on_the_route_and_near_the_platform(self):
+        parts = Parts({1: {"members": [("w", 10, "")]}})
+        parts.named = []
+        n02 = {("Co", "L"): {"East": [(135.02, LAT)], "West": [(135.0, LAT)]}}
+        section = {"system": "co", "lineID": "L", "operator": "Co", "n02Lines": ["L"],
+                   "osm": {"kind": "route", "relations": [1]},
+                   "stations": [["W", "West", "West", "西", "West"], ["E", "East", "East", "東", "East"]]}
+        for ref in (99, 2):
+            section["osm"]["stopNodes"] = {"West": ref}
+            with self.assertRaisesRegex(SystemExit, "not on the track near"):
+                bk.build_section({}, section, parts, n02, [], {}, [])
+
     def test_a_station_is_put_on_a_node_near_it(self):
         graph = bk.Graph({ref: way for ref, way in ways().items() if ref != 13})
         nearest, nodes = graph.near([(135.0101, LAT)])
