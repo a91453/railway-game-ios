@@ -27,7 +27,19 @@ struct RealLineOfferCard: View {
                     Text(verbatim: together)
                         .font(.footnote)
                         .foregroundStyle(Theme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("acquire.together")
+                }
+                if let corridorNote = bundle.corridorNoteText(blockSections: session.world.blockSections, in: language) {
+                    Label {
+                        Text(verbatim: corridorNote)
+                    } icon: {
+                        Image(systemName: "arrow.triangle.merge")
+                    }
+                    .font(.footnote)
+                    .foregroundStyle(Theme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("acquire.corridorNote")
                 }
                 if let offer {
                     Section {
