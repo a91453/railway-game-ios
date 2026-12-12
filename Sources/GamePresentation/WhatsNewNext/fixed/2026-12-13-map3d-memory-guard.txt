@@ -1,2 +1,0 @@
-en: Fixed a crash and high CPU load while streaming 3D scenery on large networks.
-zh: 修正大型路網在 3D 串流或跟車時可能過載與閃退的問題。
