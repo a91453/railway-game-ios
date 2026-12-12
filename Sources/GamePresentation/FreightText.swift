@@ -26,7 +26,16 @@ extension GameWorld {
                 "No industry within \(Freight.catchmentRadius / WorldCoordinate.unitsPerMetre) m makes cargo for it.",
                 "周圍 \(Freight.catchmentRadius / WorldCoordinate.unitsPerMetre) 公尺內沒有工業供貨。"
             )
-        return waiting + "\n" + makes
+        var result = waiting + "\n" + makes
+        // Decision 1351: surface fill-up / next-delivery ETA once cargo waits
+        // or a scheduled freight line serves this yard (leaving empty
+        // unserved yards' two-line copy unchanged).
+        if let forecast = freightYardForecast(at: station),
+           yard.stock > 0 || forecast.nextDeliveryMinutes != nil
+        {
+            result += "\n" + forecast.summaryText(in: language)
+        }
+        return result
     }
 
     /// What station `station` holds of building materials and gets a day
@@ -188,6 +197,11 @@ extension GameWorld {
                 "Its stations pay \(rent.wholeText) a day in storage rent for building materials nobody is using.",
                 "沿線車站放著沒用的建材，每天付倉租 \(rent.wholeText)。"
             )
+        }
+        // Decision 1351: show concise next-delivery / yard fill-up ETA once
+        // the freight line has scheduled service between freight yards.
+        if let forecast = freightLineForecast(id), forecast.nextDeliveryMinutes != nil {
+            text += "\n" + forecast.summaryText(in: language)
         }
         return text
     }

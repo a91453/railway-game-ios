@@ -69,6 +69,9 @@ public struct Map3DSceneKey: Hashable, Sendable {
     /// on geo-anchored maps, so arriving or removed prefecture parts trigger a
     /// full 3D scene rebuild with updated base tiles, footprints, and road levels.
     public let mapPackChanges: Int
+    /// Decision 1346 (QUAD-TRACK-PHASE2B-D2-3D-RENDERING): active explicit
+    /// quad-track render groups; empty on every non-quad world.
+    public let quadTracks: Map3DQuadTrackSignature
 
     public init(world: GameWorld, hasHeights: Bool, hasRailways: Bool = false, focus: (x: Double, y: Double)? = nil, palette: LinePalette? = nil,
                 facades: Bool = true, vintageLines: Set<LineID> = [],
@@ -109,6 +112,7 @@ public struct Map3DSceneKey: Hashable, Sendable {
         playerDoors = Map3DScreenDoors.PlayerDoors.signature(world: world, chosen: savedDoors)
         self.vintageLines = vintageLines
         self.mapPackChanges = world.geoAnchor != nil ? mapPackChanges : 0
+        quadTracks = Map3DQuadTrackSignature(world: world)
     }
 
     /// Decision 517 續 (PR 3b), Playable 3D (Step 3), & decision 1183: whether
@@ -163,5 +167,6 @@ public struct Map3DSceneKey: Hashable, Sendable {
             && facades == other.facades && freightYards == other.freightYards
             && trackKinds == other.trackKinds && playerDoors == other.playerDoors
             && vintageLines == other.vintageLines && mapPackChanges == other.mapPackChanges
+            && quadTracks == other.quadTracks
     }
 }
