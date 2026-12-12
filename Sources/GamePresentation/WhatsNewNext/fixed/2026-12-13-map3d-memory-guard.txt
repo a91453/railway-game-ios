@@ -1,0 +1,2 @@
+en: Fixed a crash while following trains in 3D.
+zh: 修正 3D 跟車時可能閃退的問題。

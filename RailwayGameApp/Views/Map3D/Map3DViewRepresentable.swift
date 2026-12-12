@@ -312,11 +312,8 @@ struct Map3DView: UIViewRepresentable {
             // Decision 517 續 (PR 3b) & Playable 3D (Step 2): swap only the
             // chunks touched since the last shown build, using Metal buffers
             // pre-uploaded off the main thread whenever ready.
-            if let ready = built?.readyRebuilt, neededKeys.isSubset(of: ready.keys) {
-                let matching = neededKeys.count == ready.keys.count
-                    ? ready.ready
-                    : ready.ready.only(neededKeys)
-                view.replace(neededKeys, ready: matching, openings: scene.trackCover.openings)
+            if let ready = built?.upload?.take(for: neededKeys) {
+                view.replace(neededKeys, ready: ready, openings: scene.trackCover.openings)
             } else {
                 view.replace(neededKeys, from: scene)
             }
@@ -330,7 +327,7 @@ struct Map3DView: UIViewRepresentable {
                 dirtyPoints = Map3DSceneRebuild.changes(from: prevWorld.railwaySnapshot(), prevWorld,
                                                         to: built.source.snapshot, built.source.world)
             }
-            view.show(scene, ready: built?.readyAll, keeping: kept)
+            view.show(scene, ready: built?.upload?.take(), keeping: kept)
         }
         context.coordinator.shownBuild = built?.buildNumber
         context.coordinator.shownWorld = built?.source.world
