@@ -185,10 +185,13 @@ public enum Map3DTrainDoors {
         let paneIndex = Dictionary(uniqueKeysWithValues: zip(paneSources, stride(from: 0, to: panes.count, by: 3)))
         var panels: [(side: Sides, travel: Float, vertices: [Map3DVertex], windows: [Map3DVertex])] = []
         var backs: [Sides: [Map3DVertex]] = [:]
+        // The 800's middle car has a 1.162 m rear opening, but the
+        // single window and its panel slide together just like the front.
+        let singleLeaf = model.name.hasPrefix("set-\(Map3DKyushu800.key)-")
         for door in doors where !door.crew {
             let width = door.x.upperBound - door.x.lowerBound
             let mid = (door.x.upperBound + door.x.lowerBound) / 2
-            let double = width >= 1.15
+            let double = !singleLeaf && width >= 1.15
             for sign: Float in [1, -1] where door.side == 0 || door.side == sign {
                 let side: Sides = sign > 0 ? .left : .right
                 let first = panels.count
@@ -244,7 +247,7 @@ public enum Map3DTrainDoors {
         return Rig(mesh: buffer, body: body, windows: windows, leaves: leaves, backings: backings)
     }
 
-    /// Some wide doors (notably the 800 series) have triangles spanning
+    /// Some wide doors can have triangles spanning
     /// the centre seam. Split only those in the derived mesh, otherwise
     /// the two leaves would have jagged edges through the window.
     private static func partition(_ triangle: ArraySlice<Map3DVertex>, at mid: Float?,

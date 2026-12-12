@@ -161,7 +161,7 @@ final class Map3DTrainDoorsTests: XCTestCase {
                         continue
                     }
                     let width = door.x.upperBound - door.x.lowerBound
-                    let double = width >= 1.15
+                    let double = name != "set-kyushu800-car" && width >= 1.15
                     let mid = (door.x.upperBound + door.x.lowerBound) / 2
                     let travels: [Float] = double ? [0.42 * width, -0.42 * width] : [(mid >= 0 ? -1 : 1) * min(0.85 * width, 0.72)]
                     if double { doubles += 1 } else { singles += 1 }
@@ -175,7 +175,7 @@ final class Map3DTrainDoorsTests: XCTestCase {
                             $0.y * sign > 0 && $0.x + travel >= model.minimum.x && $0.x + travel <= model.maximum.x
                         }, name)
                         if double {
-                            // No triangle may bridge the seam, even on the 800 series.
+                            // No triangle may bridge a double door’s seam.
                             for range in [leaf.vertices, leaf.windows] {
                                 XCTAssertTrue(v[range].allSatisfy { travel > 0 ? $0.x >= mid : $0.x <= mid }, name)
                             }
@@ -190,6 +190,24 @@ final class Map3DTrainDoorsTests: XCTestCase {
             XCTAssertEqual(position, rig.leaves.count, name)
         }
         XCTAssertGreaterThan(min(singles, doubles, crew), 0)
+    }
+
+    func testKyushu800SlidesEachWholeWindowTowardTheCarCentre() throws {
+        let pack = Map3DModelPack.standard
+        let index = try XCTUnwrap(pack.index(of: "set-kyushu800-car"))
+        let rig = try XCTUnwrap(pack.doorRigs[index])
+        for side in [Doors.Sides.left, .right] {
+            let leaves = rig.leaves.filter { $0.side == side }
+            // The wide rear door is still a single panel with one window.
+            XCTAssertEqual(leaves.count, 2)
+            for leaf in leaves {
+                let panel = rig.mesh.vertices[leaf.vertices]
+                let mid = (try XCTUnwrap(panel.map(\.x).min()) + XCTUnwrap(panel.map(\.x).max())) / 2
+                XCTAssertEqual(leaf.travel, mid < 0 ? 0.72 : -0.72, accuracy: 0.0001)
+                let glass = rig.mesh.vertices[leaf.windows]
+                XCTAssertTrue(glass.contains { $0.x < mid } && glass.contains { $0.x > mid })
+            }
+        }
     }
 
     func testNightPanesTravelWithTheirLeafAfterUpload() throws {
