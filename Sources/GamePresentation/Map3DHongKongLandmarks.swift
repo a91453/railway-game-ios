@@ -15,7 +15,9 @@ import Map3DMeshData
 // decision 798 the Convention and Exhibition Centre in Wan Chai, its
 // curved roofs rebuilt piece by piece from the surveyed one (fixed in
 // 798's later note: `railway-assets-private-2`,
-// `hk-landmark-hkcec-fix-2026-12/revision-2/`). Decision
+// `hk-landmark-hkcec-fix-2026-12/revision-2/`). Decision 1339 replaces
+// the other eight's meshes with the studio's repaired round
+// (`hk-landmarks-fix-2026-12/revision-2/`), each where it stood. Decision
 // 895: the registered landmarks (``Map3DLandmarkRegistration``, Fukuoka's
 // since then) are placed here the same way, after these; Hong Kong's stay
 // in this enum until they are made again.
