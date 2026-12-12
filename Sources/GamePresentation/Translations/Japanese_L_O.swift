@@ -304,8 +304,10 @@ Most for {0} to {1}	多くは{0}の{1}方面待ち
 Most of the station order, station names, station codes and addresses above; the High Speed Rail’s, the metros’ and the light rails’ timetables; the High-Speed Rail Demo’s fares; some lines’ colours; and Taiwan Railway’s on-time rate over the past year, shown beside a line’s.	上記の大部分の駅順、駅名、駅コード、住所。高鉄・MRT・ライトレールの時刻表。高速鉄道デモの運賃。一部路線の路線色。路線の横に表示する台鉄の過去1年の定時運行率。
 Most people this close walk or ride	この近さでは多くの人が徒歩や二輪で移動します
 Mountain	山岳
+Move	移動
 Move Stops	停留所を変更
 Move down	後ろへ移動
+Move the Trackside Camera	沿線カメラを移動
 Move the camera to a view you like and tap Save Current View.	好きな構図にカメラを合わせて「現在の視点を保存」をタップしてください。
 Move to {0}	{0}へ移す
 Move up	前へ移動
@@ -422,6 +424,7 @@ Next 7 days	今後7日間
 Next Lesson	次のレッスン
 Next Line	次の路線
 Next Spot	次の見どころ
+Next Stop	次の駅へ
 Next due {0}: {1}	次の期日 {0}：{1}
 Next sailing {0}	次の便 {0}発
 Next steps	次のステップ
@@ -457,6 +460,7 @@ No boats: it does not sail.	船がないため運航していません。
 No buses: it does not run.	バスなし：運休中です。
 No buses: the route does not run.	バスなし：路線は運行しません。
 No cell changed.	変更されたマスはありません。
+No clear spot by the track ahead of this train.	この列車の前方に見通しのよい線路脇の場所が見つかりません。
 No coaches today because of the typhoon.	今日は台風のため高速バスは運休です。
 No costs this period	今期の費用はありません
 No days recorded yet.	日別の記録はまだありません。
@@ -881,6 +885,7 @@ not on the track	線路外
 not snapping	スナップなし
 of track	線路延長
 on no line	路線未割当
+on the mark	停止位置ぴったり
 on time	定刻
 open this bus route	このバス路線を開設
 open this ferry route	このフェリー航路を開設

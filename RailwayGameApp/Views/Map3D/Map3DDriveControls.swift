@@ -341,6 +341,18 @@ private struct Map3DDriveFigures: View {
                     LineCodeBadge(code: LineBadge.codes(for: session.map3DWorld.lines)[line] ?? "",
                                   color: Palette.lineColor(line, custom: session.map3DWorld.line(id: line)?.color), size: .small)
                 }
+                // Decision 1340: which stop of the shift, from the second on.
+                if let number = DriveShiftSummary.stopNumberText(settled: session.driveShiftSummary?.legCount ?? 0, in: language) {
+                    Text(verbatim: number)
+                        .font(.caption2.weight(.heavy))
+                        .foregroundStyle(Theme.onPrimary)
+                        .lineLimit(1)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 1)
+                        .background(Theme.primary, in: Capsule())
+                        .fixedSize()
+                        .accessibilityIdentifier("map3D.drive.shiftStop")
+                }
                 if let route = heading?.route {
                     Text(verbatim: route)
                         .font(.caption.weight(.semibold))
@@ -391,7 +403,8 @@ private struct Map3DDriveFigures: View {
     /// What VoiceOver reads for the figures: the way first, as the strip.
     private func label(_ reading: ManualDrive.Reading, heading: ManualDrive.Heading?, language: DisplayLanguage) -> String {
         let figures = reading.phase == .waiting ? ManualDrive.waitingText(in: language) : reading.label(in: language, stop: heading?.stop)
-        return [heading?.route, figures].compactMap { $0 }.joined(separator: language.text(", ", "，"))
+        let number = DriveShiftSummary.stopNumberText(settled: session.driveShiftSummary?.legCount ?? 0, in: language)
+        return [number, heading?.route, figures].compactMap { $0 }.joined(separator: language.text(", ", "，"))
     }
 }
 
@@ -529,7 +542,10 @@ struct Map3DDrivePanel: View {
         HStack(alignment: .bottom, spacing: 9) {
             Spacer(minLength: 0)
             if let result = reading.result {
-                resultCard(result.text(in: language, settled: session.manualDriveSettlement), language: language)
+                // Decision 1340: its own view, so the shift's checks are
+                // not made again with every frame of the handle.
+                Map3DDriveResultCard(session: session, text: result.text(in: language, settled: session.manualDriveSettlement),
+                                     view: view, looksAtStop: looksAtStop)
                 Spacer(minLength: 0)
             } else {
                 lever(reading, language: language)
@@ -738,52 +754,180 @@ struct Map3DDrivePanel: View {
         .accessibilityIdentifier(identifier)
     }
 
-    private func resultCard(_ text: ManualDrive.ResultText, language: DisplayLanguage) -> some View {
+}
+
+/// Decision 686's result card at a stop; decision 1340 (the app's side of
+/// decision 1313): while the shift can go on, the button to drive to the
+/// next stop and the shift so far; once a shift of more than one stop
+/// ends, its report (``DriveShiftSummary/report(in:)``) with driving again
+/// and going back. Scrolls where large type outgrows a phone on its side.
+private struct Map3DDriveResultCard: View {
+    let session: GameSession
+    let text: ManualDrive.ResultText
+    let view: Map3DFollow.View
+    let looksAtStop: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        let language = session.language
+        let shift = session.driveShiftSummary
+        let canContinue = session.canContinueManualDrive
+        let report = !canContinue && (shift?.legCount ?? 0) > 1 ? shift?.report(in: language) : nil
+        let progress = (shift?.legCount ?? 0) > 1 ? shift?.progressText(in: language) : nil
         HStack(alignment: .center, spacing: 14) {
-            if let grade = text.grade, let total = text.total {
-                VStack(spacing: 0) {
-                    Text(verbatim: grade)
-                        .font(.largeTitle.weight(.heavy))
-                        .foregroundStyle(Theme.textPrimary)
-                    Text(verbatim: ManualDrive.marksText(total, in: language))
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(Theme.textSecondary)
+            ViewThatFits(in: .vertical) {
+                Map3DDriveResultFigures(text: text, report: report, progress: progress, language: language)
+                ScrollView(.vertical) {
+                    Map3DDriveResultFigures(text: text, report: report, progress: progress, language: language)
                 }
-                .accessibilityElement(children: .combine)
+                .scrollBounceBehavior(.basedOnSize)
             }
-            VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: text.title)
-                    .font(.headline.weight(.heavy))
-                    .foregroundStyle(Theme.textPrimary)
-                ForEach(text.lines, id: \.self) { line in
-                    Text(verbatim: line)
-                        .font(.subheadline)
-                        .foregroundStyle(Theme.textPrimary)
+            VStack(spacing: 6) {
+                if canContinue {
+                    actionButton(language.text("Next Stop", "續駛下一站"), symbol: "forward.end.fill", primary: true,
+                                 identifier: "map3D.drive.continue") {
+                        _ = session.continueManualDrive()
+                    }
+                    .accessibilityHint(Text(verbatim: language.text("Drives on to the next stop with the same settings.",
+                                                                    "用同樣的設定繼續開往下一站。")))
+                } else if report != nil, session.canManualDrive {
+                    // Decision 1340: a new shift from the train's next
+                    // departure, with the assist as the player keeps it.
+                    actionButton(language.text("Drive Again", "重新駕駛"), symbol: "arrow.counterclockwise", primary: false,
+                                 identifier: "map3D.drive.again") {
+                        let assist = UserDefaults.standard.object(forKey: ManualDrive.StopAssist.key) as? Bool
+                            ?? ManualDrive.StopAssist.isOnByDefault
+                        session.endManualDrive()
+                        session.startManualDrive(assist: assist)
+                    }
+                    .accessibilityHint(Text(verbatim: language.text("Starts a new shift from this train's next departure.",
+                                                                    "從這班車的下一次發車開始新的一班。")))
+                }
+                actionButton(backText(language: language), symbol: nil, primary: !canContinue, identifier: "map3D.drive.done") {
+                    session.endManualDrive()
                 }
             }
-            Button {
-                session.endManualDrive()
-            } label: {
-                Text(verbatim: ManualDrive.StopLook.backText(chosen: view, looking: looksAtStop && ManualDrive.StopLook.turns(for: session.manualDriveReading?.result, reduceMotion: reduceMotion), in: language))
-                    .font(.subheadline.weight(.bold))
-                    .fixedSize()
-                    .padding(.horizontal, 12)
-                    .frame(minHeight: 36)
-                    .background(Theme.primary, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                    .foregroundStyle(Theme.onPrimary)
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("map3D.drive.done")
+            .fixedSize()
         }
         .monospacedDigit()
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
+        .frame(maxWidth: 520)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
         .glassBackground(in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("map3D.drive.result")
         .hudFrameMark("map3D.drive.result")
+    }
+
+    private func backText(language: DisplayLanguage) -> String {
+        let looking = looksAtStop && ManualDrive.StopLook.turns(for: session.manualDriveReading?.result, reduceMotion: reduceMotion)
+        return ManualDrive.StopLook.backText(chosen: view, looking: looking, in: language)
+    }
+
+    private func actionButton(_ title: String, symbol: String?, primary: Bool, identifier: String,
+                              action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 4) {
+                if let symbol { Image(systemName: symbol) }
+                Text(verbatim: title)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+            .font(.subheadline.weight(.bold))
+            .padding(.horizontal, 12)
+            .frame(maxWidth: .infinity, minHeight: 36)
+            .background(primary ? Theme.primary : Theme.chip, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .foregroundStyle(primary ? Theme.onPrimary : Theme.textPrimary)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(identifier)
+    }
+}
+
+/// The result card's words: the stop's grade and lines, the shift so far
+/// under them; or, once a shift ends, its report with the last stop's
+/// title over it. Written out (no `ForEach`): it is measured in a
+/// `ViewThatFits` (CRASH101).
+private struct Map3DDriveResultFigures: View {
+    let text: ManualDrive.ResultText
+    let report: DriveShiftSummary.ReportText?
+    let progress: String?
+    let language: DisplayLanguage
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 14) {
+            if let report {
+                if let grade = report.grade {
+                    gradeBlock(grade, caption: nil)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: report.title)
+                        .font(.headline.weight(.heavy))
+                        .foregroundStyle(Theme.textPrimary)
+                    line(report.summary, bold: true)
+                    if let grades = report.grades { line(grades, bold: false) }
+                    if let stopping = report.stopping { line(stopping, bold: false) }
+                    if let timing = report.timing { line(timing, bold: false) }
+                    Text(verbatim: text.title)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Theme.textSecondary)
+                        .lineLimit(1)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("map3D.drive.shiftReport")
+            } else {
+                if let grade = text.grade, let total = text.total {
+                    gradeBlock(grade, caption: ManualDrive.marksText(total, in: language))
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: text.title)
+                        .font(.headline.weight(.heavy))
+                        .foregroundStyle(Theme.textPrimary)
+                    if !text.lines.isEmpty {
+                        Text(verbatim: text.lines.joined(separator: "\n"))
+                            .font(.subheadline)
+                            .foregroundStyle(Theme.textPrimary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    if let progress {
+                        Text(verbatim: progress)
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(Theme.primary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                            .accessibilityIdentifier("map3D.drive.shiftProgress")
+                    }
+                }
+            }
+        }
+    }
+
+    private func gradeBlock(_ grade: String, caption: String?) -> some View {
+        VStack(spacing: 0) {
+            Text(verbatim: grade)
+                .font(.largeTitle.weight(.heavy))
+                .foregroundStyle(Theme.textPrimary)
+            if let caption {
+                Text(verbatim: caption)
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(Theme.textSecondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func line(_ text: String, bold: Bool) -> some View {
+        Text(verbatim: text)
+            .font(bold ? .subheadline.weight(.bold) : .subheadline)
+            .foregroundStyle(Theme.textPrimary)
+            .lineLimit(2)
+            .minimumScaleFactor(0.8)
     }
 }
 

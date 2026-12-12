@@ -151,8 +151,10 @@ Draws the OSM base map.	OSM ベースマップを描画します。
 Draws the push-pull Tze-Chiang as the E1000 on the 3D map. Only in test builds.	3D地図でプッシュプル自強号をE1000として描画します。テストビルドのみ。
 Draws visitors who ride your trains to it and leave offerings.	参拝客があなたの列車で訪れ、お供えをします。
 Drive	運転
+Drive Again	もう一度運転
 Drive this train to its next stop yourself.	この列車を次の停車駅まで自分で運転します。
 Drivers and dispatchers	運転士と指令員
+Drives on to the next stop with the same settings.	同じ設定のまま次の駅まで運転を続けます。
 Drop {0} on a row of another line	{0}を別の路線の行にドロップ
 Drop {0} on the row of the line it should run	{0}を走らせる路線の行にドロップ
 Due	期日
