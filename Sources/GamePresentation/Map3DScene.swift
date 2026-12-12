@@ -79,6 +79,11 @@ public struct Map3DScene: Sendable {
         public var farSteps = Map3DFarDetail.Steps()
         public var farBoxSteps = Map3DFarDetail.Steps()
         public var shadowSteps = Map3DFarDetail.Steps()
+        /// Decision 1325: the platform guides whose middle stands in this
+        /// chunk, set only on chunks streamed in (`Map3DScene.chunks(_:of:…)`),
+        /// so a train stopping beyond the scene's own region opens its
+        /// doors (``Map3DTrainDoors/StreamedPlatforms``).
+        var platformGuides: [PlatformGuide] = []
 
         /// Decision 455: ``far`` and ``farBoxes`` as one mesh, the boxes as
         /// the app's shader draws them.
@@ -137,7 +142,7 @@ public struct Map3DScene: Sendable {
     let unclippedStreetLifeSpots: [Map3DStreetLife.Spot]
     /// Decision 1325: rail centrelines and signed offsets, including stops
     /// whose visible platform belongs to a station landmark.
-    struct PlatformGuide: Sendable {
+    struct PlatformGuide: Equatable, Sendable {
         let station: StationID
         let edge: TrackEdgeID
         let line: [Map3DPoint]

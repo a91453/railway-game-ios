@@ -60,7 +60,9 @@ final class Map3DTrainDoorsTests: XCTestCase {
         }
     }
 
-    func testPlatformAndServiceThroughFrame() throws {
+    /// A two-car high-speed train on a line of two stations, its
+    /// timetable set but its service not yet started.
+    private func lineOfTwo() throws -> (world: GameWorld, train: TrainID, west: StationID, east: StationID) {
         var world = try makeWorld(width: 100_000, height: 32_768, balance: 100_000_000, speed: .x10)
         let a = try world.buildTrackNode(at: .init(x: 6_400, y: 16_384))
         let b = try world.buildTrackNode(at: .init(x: 90_000, y: 16_384))
@@ -78,6 +80,13 @@ final class Map3DTrainDoorsTests: XCTestCase {
             .init(station: west, arrival: .zero, departure: .init(minutes: 2)),
             .init(station: east, arrival: .init(minutes: 6), departure: .init(minutes: 8)),
         ])
+        return (world, train, west, east)
+    }
+
+    func testPlatformAndServiceThroughFrame() throws {
+        let line = try lineOfTwo()
+        var world = line.world
+        let train = line.train, west = line.west, east = line.east
         XCTAssertNil(TrainMotion(world: world, time: 0).runs.first?.doorStop)
         try world.startTrainService(train)
         try world.advance(ticks: 12)
@@ -113,6 +122,152 @@ final class Map3DTrainDoorsTests: XCTestCase {
         builder.addPlatforms(world.railwaySnapshot(), suppressed: [west: .all])
         XCTAssertTrue(builder.state.platforms.laidPlatforms.isEmpty)
         XCTAssertEqual(builder.state.platforms.guides.map(\.station), [west])
+    }
+
+    /// P1-2: a train stopped at a station beyond the scene's own region
+    /// opens its doors once the chunks there are streamed in, and no
+    /// longer once they are let go.
+    func testStreamedChunksCarryTheirPlatformGuides() throws {
+        let line = try lineOfTwo()
+        var world = line.world
+        let west = line.west
+        try world.startTrainService(line.train)
+        try world.advance(ticks: 12)
+        let whole = Map3DScene(world: world)
+        // A scene of the east half only: the west platform (6,400 to
+        // 32,000) is not in it.
+        let eastHalf = WorldRegion(minX: 52_000, minY: 0, maxX: 100_000, maxY: 32_768)
+        let east = Map3DScene(world: world, snapshot: nil, skyline: nil, frame: (eastHalf, whole.originX, whole.originY),
+                              baseMap: nil, cityTiles: [], heights: nil, lineBands: nil, railways: nil, temples: nil)
+        XCTAssertNil(east.platformGuides[west])
+        let own = try XCTUnwrap(whole.platformGuides[west])
+        let grid = Map3DStreaming(scene: whole, map: WorldRegion(bounds: world.bounds))
+        let keys = Set(own.map { grid.key(of: $0.middle) })
+        let chunks = Map3DScene.chunks(keys, of: grid, world: world)
+        let carried = chunks.flatMap(\.platformGuides)
+        XCTAssertEqual(carried.filter { $0.station == west }.count, own.count)
+        for chunk in chunks {
+            let key = Map3DStreaming.Key(column: chunk.column, row: chunk.row)
+            XCTAssertTrue(chunk.platformGuides.allSatisfy { grid.key(of: $0.middle) == key })
+        }
+
+        let eye = whole.point(worldX: 38_400, worldY: 16_384, height: 640)
+        let motion = TrainMotion(world: world, time: 1.2)
+        let pack = Map3DModelPack.standard.withoutVertices()
+        let heights = Map3DTrains.Heights(world: world)
+        func frame(in scene: Map3DScene, _ streamed: Doors.StreamedPlatforms = .init()) -> Map3DTrains.Frame {
+            Map3DTrains.frame(motion, progress: 1, heights: heights, in: scene, models: pack, eye: eye, second: 1.2,
+                              microAnim: budget, streamedPlatforms: streamed)
+        }
+        func opened(_ frame: Map3DTrains.Frame) -> [Doors.Sides] { frame.instances.filter { $0.doorOpening == 1 }.map(\.doorSides) }
+        XCTAssertFalse(frame(in: east).hasOpenDoors)
+        var streamed = Doors.StreamedPlatforms()
+        streamed.place(Doors.StreamedPlatforms(chunks), at: keys)
+        XCTAssertTrue(frame(in: east, streamed).hasOpenDoors)
+        XCTAssertEqual(opened(frame(in: east, streamed)), [.left, .left])
+        // Beside the scene's own, the same guides streamed again are not
+        // counted twice, and open the same side.
+        let streamedOwn = try XCTUnwrap(streamed.byStation[west])
+        XCTAssertEqual(streamed.guides(of: west, besides: streamedOwn)?.count, streamedOwn.count)
+        XCTAssertEqual(opened(frame(in: whole, streamed)), opened(frame(in: whole)))
+        // Placed again, the guides are replaced, not added.
+        streamed.place(Doors.StreamedPlatforms(chunks), at: keys)
+        XCTAssertEqual(streamed.byStation[west]?.count, own.count)
+        // A chunk built again with nothing there takes its guides away;
+        // so does a chunk let go, or a scene that keeps none of them.
+        var emptied = streamed
+        emptied.place(Doors.StreamedPlatforms(), at: keys)
+        XCTAssertTrue(emptied.isEmpty)
+        var gone = streamed
+        gone.remove(keys)
+        XCTAssertFalse(frame(in: east, gone).hasOpenDoors)
+        var shown = streamed
+        shown.keep(only: [])
+        XCTAssertTrue(shown.isEmpty)
+        XCTAssertEqual(streamed.restricted(to: keys).byStation[west]?.count, own.count)
+    }
+
+    private typealias Draw = (range: Range<Int>, pose: Map3DPackedInstance)
+
+    /// What `rig` draws of `car`, call by call; no vertex drawn twice.
+    private func draws(_ rig: Doors.Rig, _ car: Map3DInstance, _ name: String) -> [Draw] {
+        var out: [Draw] = []
+        rig.draw(car) { out.append(($0, $1)) }
+        let ranges = out.map(\.range).sorted { $0.lowerBound < $1.lowerBound }
+        for (a, b) in zip(ranges, ranges.dropFirst()) { XCTAssertLessThanOrEqual(a.upperBound, b.lowerBound, name) }
+        XCTAssertFalse(ranges.contains(where: \.isEmpty), name)
+        return out
+    }
+
+    /// The pose `range` is drawn with: that of the one call holding it.
+    private func pose(of range: Range<Int>, in draws: [Draw]) -> Map3DPackedInstance? {
+        draws.first { $0.range.lowerBound <= range.lowerBound && range.upperBound <= $0.range.upperBound }?.pose
+    }
+
+    /// P1-3: a side that stays shut is drawn with the body in one call,
+    /// and only the opening side's leaves move, a run sliding the same way
+    /// at a time; both sides open, both move. Every triangle is drawn
+    /// once, but the shut side's backing.
+    func testShutSideDrawsWithTheBodyAndOnlyTheOpeningSideSlides() throws {
+        let pack = Map3DModelPack.standard.withoutVertices()
+        var calls = 0, before = 0
+        for (index, rig) in pack.doorRigs.sorted(by: { $0.key < $1.key }) {
+            let name = pack.models[index].name
+            var car = Map3DInstance(model: index, transform: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], stripe: (0.2, 0.3, 0.4))
+            car.doorLight = 0xffeeeeee
+            car.doorOpening = 0.5
+            let base = car.packed
+            var pane = base
+            pane.stripeRGBA = car.doorLight
+            for open in [Doors.Sides.left, .right, [.left, .right]] {
+                car.doorSides = open
+                let drawn = draws(rig, car, name)
+                let hidden = [Doors.Sides.left, .right].filter { !open.contains($0) }.reduce(0) { $0 + (rig.backings[$1]?.count ?? 0) }
+                XCTAssertEqual(drawn.reduce(0) { $0 + $1.range.count }, rig.mesh.vertexCount - hidden, name)
+                for side in [Doors.Sides.left, .right] where !open.contains(side) {
+                    let backing = try XCTUnwrap(rig.backings[side], name)
+                    XCTAssertFalse(drawn.contains { $0.range.overlaps(backing) }, name)
+                }
+                // What stands still: one call, and one for its panes.
+                XCTAssertEqual(drawn.filter { $0.pose == base }.count, 1, name)
+                XCTAssertLessThanOrEqual(drawn.filter { $0.pose == pane }.count, 1, name)
+                XCTAssertEqual(pose(of: rig.body, in: drawn), base, name)
+                if !rig.windows.isEmpty { XCTAssertEqual(pose(of: rig.windows, in: drawn), pane, name) }
+                for side in [Doors.Sides.left, .right] where open.contains(side) {
+                    let backing = try XCTUnwrap(rig.backings[side], name)
+                    XCTAssertEqual(pose(of: backing, in: drawn), base, name)
+                }
+                for leaf in rig.leaves {
+                    let moves = open.contains(leaf.side)
+                    let panel = try XCTUnwrap(pose(of: leaf.vertices, in: drawn), name)
+                    XCTAssertEqual(panel == base, !moves, name)
+                    if !leaf.windows.isEmpty {
+                        let light = try XCTUnwrap(pose(of: leaf.windows, in: drawn), name)
+                        XCTAssertEqual(light == pane, !moves, name)
+                        XCTAssertEqual(light.c3x, panel.c3x, name)
+                        XCTAssertEqual(light.c3y, panel.c3y, name)
+                    }
+                }
+                // The opening side's leaves, a run at a time, each run's
+                // leaves sliding the same way.
+                let runs = rig.groups.filter { open.contains($0.side) }
+                XCTAssertEqual(drawn.filter { $0.pose != base && $0.pose != pane }.count,
+                               runs.reduce(0) { $0 + 1 + ($1.windows.isEmpty ? 0 : 1) }, name)
+                for run in runs {
+                    let members = rig.leaves.filter { $0.side == run.side && run.vertices.contains($0.vertices.lowerBound) }
+                    XCTAssertFalse(members.isEmpty, name)
+                    XCTAssertTrue(members.allSatisfy { $0.travel == run.travel }, name)
+                    XCTAssertEqual(members.reduce(0) { $0 + $1.vertices.count }, run.vertices.count, name)
+                }
+                guard open != [.left, .right] else { continue }
+                calls += drawn.count
+                // Before: the body, the backing, the panes, and each leaf
+                // of both sides with its pane, one call each.
+                before += 3 + rig.leaves.reduce(0) { $0 + 1 + ($1.windows.isEmpty ? 0 : 1) }
+            }
+        }
+        XCTAssertGreaterThan(before, 0)
+        XCTAssertLessThan(Double(calls), 0.75 * Double(before))
     }
 
     private func area(_ vertices: [Map3DVertex]) -> Double {
@@ -256,17 +411,16 @@ final class Map3DTrainDoorsTests: XCTestCase {
                 car.doorSides = side
                 for amount: Float in [0, 0.0125, 0.025, 0.5, 1] {
                     car.doorOpening = amount
-                    var draws: [Range<Int>: Map3DPackedInstance] = [:]
-                    rig.draw(car) { draws[$0] = $1 }
+                    let drawn = draws(rig, car, name)
                     for leaf in rig.leaves {
-                        let panel = try XCTUnwrap(draws[leaf.vertices], name)
+                        let panel = try XCTUnwrap(pose(of: leaf.vertices, in: drawn), name)
                         let opening = side.contains(leaf.side)
                         let depth: Float = !opening || amount == 0 ? 0 : (amount < 0.025 ? 0.02 : 0.04)
                         let slide = opening && amount > 0.025 ? leaf.travel * amount : 0
                         XCTAssertEqual(panel.c3x, slide, accuracy: 0.0001, name)
                         XCTAssertEqual(panel.c3y, leaf.side == .left ? -depth : depth, accuracy: 0.0001, name)
                         if !leaf.windows.isEmpty {
-                            let pane = try XCTUnwrap(draws[leaf.windows], name)
+                            let pane = try XCTUnwrap(pose(of: leaf.windows, in: drawn), name)
                             XCTAssertEqual(pane.c3x, panel.c3x, name)
                             XCTAssertEqual(pane.c3y, panel.c3y, name)
                         }
@@ -307,13 +461,13 @@ final class Map3DTrainDoorsTests: XCTestCase {
         frame.instances = [car]
         Map3DTrainLights.add(to: &frame, pack: pack, lights: 1)
         XCTAssertEqual(frame.instances.count, 1)
-        var draws: [Range<Int>: Map3DPackedInstance] = [:]
-        rig.draw(frame.instances[0]) { draws[$0] = $1 }
-        XCTAssertNotNil(draws[try XCTUnwrap(rig.backings[.left])])
-        XCTAssertNil(draws[try XCTUnwrap(rig.backings[.right])])
+        let drawn = draws(rig, frame.instances[0], "set-kyushu815-head")
+        let left = try XCTUnwrap(rig.backings[.left]), right = try XCTUnwrap(rig.backings[.right])
+        XCTAssertNotNil(pose(of: left, in: drawn))
+        XCTAssertFalse(drawn.contains { $0.range.overlaps(right) })
         XCTAssertTrue(rig.leaves.contains { $0.side == .left && !$0.windows.isEmpty })
         for leaf in rig.leaves {
-            let panel = try XCTUnwrap(draws[leaf.vertices])
+            let panel = try XCTUnwrap(pose(of: leaf.vertices, in: drawn))
             if leaf.side == .left {
                 XCTAssertEqual(panel.c3x, closed.c3x + closed.c0x * leaf.travel * 0.5, accuracy: 0.0001)
                 XCTAssertEqual(panel.c3z, -0.018, accuracy: 0.0001)
@@ -321,7 +475,7 @@ final class Map3DTrainDoorsTests: XCTestCase {
                 XCTAssertEqual(panel, closed)
             }
             if !leaf.windows.isEmpty {
-                let light = try XCTUnwrap(draws[leaf.windows])
+                let light = try XCTUnwrap(pose(of: leaf.windows, in: drawn))
                 XCTAssertNotEqual(light.stripeRGBA, panel.stripeRGBA)
                 XCTAssertEqual(light.c3x, panel.c3x)
                 XCTAssertEqual(light.c3z, panel.c3z)

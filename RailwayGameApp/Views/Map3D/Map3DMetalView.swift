@@ -560,6 +560,10 @@ final class Map3DMetalView: MTKView {
     /// (``Map3DReflection/trainStrength(_:lowPower:heat:)``).
     private var trainMaterials: Float = 0
     private var chunks: [Chunk] = []
+    /// Decision 1325: the platform guides of the streamed chunks drawn,
+    /// kept beside ``chunks`` (placed, kept and let go with them), so a
+    /// train stopping beyond the scene's own region opens its doors.
+    private(set) var streamedPlatforms = Map3DTrainDoors.StreamedPlatforms()
     private let gpuTimes = OSAllocatedUnfairLock(initialState: [Double]())
     private var cpuTimes: [Double] = []
     private var waitTimes: [Double] = []
@@ -1788,6 +1792,8 @@ final class Map3DMetalView: MTKView {
         placing {
             let old = chunks.filter { kept.contains(Map3DStreaming.Key(column: $0.column, row: $0.row)) }
             let held = Set(old.map { Map3DStreaming.Key(column: $0.column, row: $0.row) })
+            // The scene's own guides are its own; only the kept chunks' stay.
+            streamedPlatforms.keep(only: held)
             for chunk in chunks where !held.contains(Map3DStreaming.Key(column: chunk.column, row: chunk.row)) {
                 retiredBuffers.append(contentsOf: chunk.allBuffers)
             }
@@ -1832,6 +1838,7 @@ final class Map3DMetalView: MTKView {
                 }
             }
             chunks.removeAll { replaced.contains(Map3DStreaming.Key(column: $0.column, row: $0.row)) }
+            streamedPlatforms.place(Map3DTrainDoors.StreamedPlatforms(built), at: keys)
             var added = built.compactMap(makeChunk)
             if !reduceMotion {
                 for index in added.indices {
@@ -1859,6 +1866,7 @@ final class Map3DMetalView: MTKView {
                 }
             }
             chunks.removeAll { replaced.contains(Map3DStreaming.Key(column: $0.column, row: $0.row)) }
+            streamedPlatforms.place(ready.platforms, at: keys)
             var added = ready.chunks
             if !reduceMotion {
                 for index in added.indices {
@@ -1882,6 +1890,7 @@ final class Map3DMetalView: MTKView {
                 retiredBuffers.append(contentsOf: chunk.allBuffers)
             }
             chunks.removeAll { gone.contains(Map3DStreaming.Key(column: $0.column, row: $0.row)) }
+            streamedPlatforms.remove(keys)
         }
         sunSceneChanged = true
     }
@@ -3440,7 +3449,8 @@ final class Map3DChunkMaker: @unchecked Sendable {
     }
 
     func make(_ chunks: [Map3DScene.Chunk]) -> Map3DReadyChunks {
-        Map3DReadyChunks(chunks: chunks.compactMap { Map3DMetalView.makeChunk($0, device: self.device) })
+        Map3DReadyChunks(chunks: chunks.compactMap { Map3DMetalView.makeChunk($0, device: self.device) },
+                         platforms: Map3DTrainDoors.StreamedPlatforms(chunks))
     }
 }
 
@@ -3448,6 +3458,15 @@ final class Map3DChunkMaker: @unchecked Sendable {
 /// to the main thread once; nothing touches them on the way.
 struct Map3DReadyChunks: @unchecked Sendable {
     let chunks: [Map3DMetalView.Chunk]
+    /// Decision 1325: the platform guides the chunks carry, worked out
+    /// where they were built and placed with them.
+    var platforms = Map3DTrainDoors.StreamedPlatforms()
+
+    /// The chunks at `keys` alone, with their guides.
+    func only(_ keys: Set<Map3DStreaming.Key>) -> Map3DReadyChunks {
+        Map3DReadyChunks(chunks: chunks.filter { keys.contains(Map3DStreaming.Key(column: $0.column, row: $0.row)) },
+                         platforms: platforms.restricted(to: keys))
+    }
 }
 
 private extension Map3DMetalView {

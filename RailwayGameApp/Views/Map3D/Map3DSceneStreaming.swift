@@ -901,9 +901,7 @@ final class Map3DChunkStreamer {
         if coarseOnly, !alreadyFull.isEmpty {
             let filteredKeys = keys.filter { !alreadyFull.contains($0) }
             guard !filteredKeys.isEmpty else { return }
-            let filteredReady = Map3DReadyChunks(chunks: ready.chunks.filter {
-                !alreadyFull.contains(Map3DStreaming.Key(column: $0.column, row: $0.row))
-            })
+            let filteredReady = ready.only(Set(filteredKeys))
             view?.place(filteredReady, at: filteredKeys)
         } else {
             view?.place(ready, at: keys)

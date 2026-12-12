@@ -235,14 +235,16 @@ public enum Map3DTrains {
     /// last one turned round; the middle cars' between); the rest boxes.
     /// Decision 539: a freight train the R200 and its wagons
     /// (``Map3DTrainSet/freightKey``). Decision 417: the far models and the boxes
-    /// from `reach` of their distances.
+    /// from `reach` of their distances. Decision 1325: a car stopped at a
+    /// station opens its doors toward the platforms the scene laid there,
+    /// or those `streamedPlatforms` laid in the chunks streamed in beyond it.
     public static func frame(
         _ motion: TrainMotion, progress: Double, heights: Heights, in scene: Map3DScene,
         models: Map3DModelPack?, eye: Map3DPoint?, palette: LinePalette = .standard, ringed: TrainID? = nil,
         reach: Map3DModelReach = .standard, buried: Bool = false, headlamp: TrainID? = nil, christmas: Set<LineID> = [],
         paints: [LineID: [String: String]] = [:],
         second: Double = 0, lit: Bool = false, microAnim: Map3DMicroAnim.Budget? = nil,
-        steamTravel: [Int: Double] = [:]
+        steamTravel: [Int: Double] = [:], streamedPlatforms: Map3DTrainDoors.StreamedPlatforms = .init()
     ) -> Frame {
         var frame = Frame()
         for run in motion.runs {
@@ -377,7 +379,8 @@ public enum Map3DTrains {
                     if let stop = run.doorStop, let microAnim, !car.christmas, car.paint == 0 {
                         let amount = stop.openAmount(elapsed: second - motion.time, moving: run.lag > 0 && progress < 1,
                                                      distance: (base - eye).length, budget: microAnim)
-                        if amount > 0.001, models.doorRigs[model] != nil, let guides = scene.platformGuides[stop.station] {
+                        if amount > 0.001, models.doorRigs[model] != nil,
+                           let guides = streamedPlatforms.guides(of: stop.station, besides: scene.platformGuides[stop.station]) {
                             car.doorSides = Map3DTrainDoors.sides(at: base, transform: car.transform, guides: guides)
                             if !car.doorSides.isEmpty {
                                 car.doorOpening = amount

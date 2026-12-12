@@ -315,9 +315,7 @@ struct Map3DView: UIViewRepresentable {
             if let ready = built?.readyRebuilt, neededKeys.isSubset(of: ready.keys) {
                 let matching = neededKeys.count == ready.keys.count
                     ? ready.ready
-                    : Map3DReadyChunks(chunks: ready.ready.chunks.filter {
-                        neededKeys.contains(Map3DStreaming.Key(column: $0.column, row: $0.row))
-                    })
+                    : ready.ready.only(neededKeys)
                 view.replace(neededKeys, ready: matching, openings: scene.trackCover.openings)
             } else {
                 view.replace(neededKeys, from: scene)
@@ -459,7 +457,8 @@ struct Map3DView: UIViewRepresentable {
         } : nil
         view.trains = { [weak view] eye, reach in feed.frame(in: scene, models: models, eye: eye, target: view?.camera.target, ringed: view?.ringed,
                                                                  reach: reach, lit: view?.lampsLit ?? true,
-                                                                 microAnim: view?.microAnimBudget ?? .off) }
+                                                                 microAnim: view?.microAnimBudget ?? .off,
+                                                                 streamedPlatforms: view?.streamedPlatforms ?? .init()) }
     }
 
     @MainActor
