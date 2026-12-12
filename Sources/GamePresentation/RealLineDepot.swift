@@ -705,6 +705,47 @@ struct RealLineDepotSite: Sendable {
         sidings: 16, beyond: nil, compact: true, stablesFor: "花蓮", sidingCars: 14
     )
 
+    /// Decision 1363: the Taitung Line's Taitung depot (臺東機務分段),
+    /// beside the line north of Taitung station, east of it, as the real
+    /// one lies (OpenStreetMap, ODbL: its `landuse=railway` area, way
+    /// 256661401, from 22.7984 to 22.8047 north and up to 170 m east of
+    /// the line, its stabling tracks, ways 598402040, 598402041 and
+    /// 598402059 among them, and its turntable, way 598402070, at 22.800352,
+    /// 121.123350). The leads leave the line 725 m north of the station,
+    /// past Taitung's loops and the second track's ramp, and 1.0 km short
+    /// of the Shanli tunnel's portal (way 700495282 from 22.809335,
+    /// 121.122751); the yard runs north from 200 m past the junction,
+    /// parallel to the line and 130 m east of it, inside the real depot's
+    /// ground, clear of the line's track. The yard lies on the first
+    /// track's side (``mayLeaveTheFirstTrack``). Its 12 sidings hold the
+    /// nine sets that stand at Taitung overnight
+    /// (`tools/real-timetables/extract_taitung_runs.py`), with room for the
+    /// three of Yuli where its sidings cannot be laid.
+    static let taitung = RealLineDepotSite(
+        line: RealBranchLine.taitungLine, english: "Taitung Depot", chinese: "臺東機務分段",
+        junction: (22.800000, 121.123180),
+        yard: ((22.802000, 121.124650), (22.805200, 121.125000)),
+        sidings: 12, beyond: nil, compact: true, stablesFor: "臺東"
+    )
+
+    /// Decision 1363: the Taitung Line's Yuli sidings (玉里留置線), beside
+    /// the line south of Yuli station, east of it. The real sidings lie
+    /// either side of the main track through the station (OpenStreetMap,
+    /// ODbL: ways 646361650, 646361672 and 646361674 among them, from
+    /// 23.3367 to 23.3290); the game's leave the line 0.8 km south of the
+    /// station, on the double stretch from Dongli, clear of Yuli's loops,
+    /// of its turn-back crossover south of it and of the Kecheng bridge
+    /// (客城鐵橋, way 681884741, north end 23.322048), and the yard runs
+    /// north toward the station, parallel to the line and 110 m east of it,
+    /// on the first track's side (``mayLeaveTheFirstTrack``). Its four
+    /// sidings hold the three sets that stand at Yuli overnight.
+    static let yuli = RealLineDepotSite(
+        line: RealBranchLine.taitungLine, english: "Yuli Sidings", chinese: "玉里留置線",
+        junction: (23.324500, 121.310600),
+        yard: ((23.326000, 121.311900), (23.329000, 121.312280)),
+        sidings: 4, beyond: nil, compact: true
+    )
+
     /// Decision 1300: JR West's Suita General Rolling Stock Depot
     /// Morinomiya Branch (吹田総合車両所森ノ宮支所, OSM `landuse=railway`
     /// way 360576803), beside the Osaka Loop Line (`jrwest:O`) east of it
@@ -812,7 +853,7 @@ struct RealLineDepotSite: Sendable {
             kagoshimaKotsukyoku, taniyama, kikugaoka, morinomiya, torikai, shinOsakaSidings, hineno, amagasaki, saidaiji,
             thsrNangang, thsrWuri, thsrZuoying,
             yilanBadu, yilanDepot, yilanSuaoxin,
-            hualien,
+            hualien, taitung, yuli,
         ].filter { $0.line == line }
     }
 
@@ -842,6 +883,10 @@ struct RealLineDepotSite: Sendable {
         line.hasPrefix("hkmtr:") || line == "thsr_sched:THSR" || line == "kyushushinkansen:KS"
             || line == RealBranchLine.kyushuShinkansenToShinMinamata || line == "kumamotocity:A" || line == "nagasakitram:1"
             || line == RealBranchLine.yilanLine || line == "kintetsu:A"
+            // Decision 1363: the Taitung depot and the Yuli sidings, east
+            // of the line, on its first track's side going up it from
+            // Taitung.
+            || line == RealBranchLine.taitungLine
     }
 
     func name(in language: DisplayLanguage) -> String {
@@ -850,6 +895,9 @@ struct RealLineDepotSite: Sendable {
         case "kintetsu:A": language.text("Saidaiji Depot", "西大寺檢車區")
         // Decision 1360: written out, so its Japanese is in the table.
         case RealBranchLine.northLinkLine: language.text("Hualien Depot", "花蓮機務段")
+        // Decision 1363: the Taitung Line's two, written out alike.
+        case RealBranchLine.taitungLine:
+            english == "Yuli Sidings" ? language.text("Yuli Sidings", "玉里留置線") : language.text("Taitung Depot", "臺東機務分段")
         default: language.text(english, chinese)
         }
     }
@@ -943,9 +991,13 @@ extension RealLineDepotLayout {
     ///
     /// Decision 829: with `onFirst`, off the first track (piece 0, the
     /// plan given as `second`), its foot on that track's side of the line.
+    /// Decision 1363: `secondPiece` the piece of the stretch of the second
+    /// track it stands beside, on a line of more than one (piece 1 on
+    /// every line of one).
     static func lay(
         _ site: RealLineDepotSite, points: [WorldVector], along path: WorldPath, at j: Double, second: RealWorldDemo.TrackPlan,
-        onFirst: Bool = false, quad: QuadLead? = nil, marks: [(main: Int, second: Int)], first: Int, length: Int64, ground: (WorldVector) -> Double,
+        onFirst: Bool = false, secondPiece: Int = 1, quad: QuadLead? = nil, marks: [(main: Int, second: Int)], first: Int, length: Int64,
+        ground: (WorldVector) -> Double,
         water: (WorldVector) -> Bool = { _ in false }, in language: DisplayLanguage
     ) -> (pieces: [RealLineAcquisition.Piece], depot: RealLineAcquisition.Depot)? {
         guard marks.count == 6, points.count == 3, site.sidings > 0 else { return nil }
@@ -958,7 +1010,7 @@ extension RealLineDepotLayout {
         }
         func at(_ mark: (main: Int, second: Int)) -> RealLineAcquisition.NodeAt {
             if let quad { return RealLineAcquisition.NodeAt(piece: quad.piece, node: mark.main) }
-            return RealLineAcquisition.NodeAt(piece: onFirst ? 0 : 1, node: onFirst ? mark.main : mark.second)
+            return RealLineAcquisition.NodeAt(piece: onFirst ? 0 : secondPiece, node: onFirst ? mark.main : mark.second)
         }
         let up = node(marks[2]), down = node(marks[3])
         let middle = j + armReach

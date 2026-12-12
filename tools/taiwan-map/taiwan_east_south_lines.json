@@ -90,8 +90,8 @@
    "zh": "臺東線",
    "en": "Taitung Line",
    "ja": "台東線",
-   "wave": 3,
-   "sale": null,
+   "wave": 0,
+   "sale": {"network": "臺東線", "from": "臺東", "to": "花蓮", "double_track": false, "mixed": true, "platform_tracks": {"臺東": 4, "山里": 2, "鹿野": 2, "瑞源": 3, "瑞和": 1, "關山": 4, "海端": 2, "池上": 2, "富里": 3, "東竹": 2, "東里": 2, "玉里": 4, "三民": 2, "瑞穗": 2, "富源": 4, "大富": 1, "光復": 2, "萬榮": 2, "鳳林": 2, "南平": 2, "林榮新光": 2, "豐田": 2, "壽豐": 2, "平和": 1, "志學": 2, "吉安": 2, "花蓮": 7}},
    "stations": [
     {"name": "臺東", "code": "6000", "km": 0, "lat": 22.793468, "lon": 121.122361, "en": "Taitung", "ja": "台東", "passing_tracks": null},
     {"name": "山里", "code": "6010", "km": 8.15, "lat": 22.861851, "lon": 121.13796, "en": "Shanli", "ja": "山里", "passing_tracks": 2},
@@ -290,21 +290,18 @@
  },
  "planned": {
   "depots": [
-   {"name": "臺東機務分段", "at": "臺東", "serves": ["臺東線", "南迴線"], "sidings": [12, 16], "wave": 3},
-   {"name": "玉里留置線", "at": "玉里", "serves": ["臺東線"], "sidings": [3, 4], "wave": 3},
    {"name": "枋寮留置線", "at": "枋寮", "serves": ["南迴線"], "sidings": [4, 6], "wave": 4}
   ],
   "timetables": [
-   {"line": "臺東線", "file": "tra-taitung-schedule.json", "wave": 3},
    {"line": "南迴線", "file": "tra-south-link-schedule.json", "wave": 4}
   ]
  },
  "game": {
-  "on_sale": ["JIJI", "LIUJIA", "NEIWAN", "PINGXI", "SHALUN", "SHENAO", "北迴線", "宜蘭線"],
+  "on_sale": ["JIJI", "LIUJIA", "NEIWAN", "PINGXI", "SHALUN", "SHENAO", "北迴線", "宜蘭線", "臺東線"],
   "double_track": ["LIUJIA", "SHALUN", "北迴線", "宜蘭線"],
   "track_profiles": ["tra:臺東線"],
   "japanese_line_names": [],
-  "depots": {"tra:北迴線": ["hualien"], "tra:宜蘭線": ["yilanBadu", "yilanDepot", "yilanSuaoxin"]},
+  "depots": {"tra:北迴線": ["hualien"], "tra:宜蘭線": ["yilanBadu", "yilanDepot", "yilanSuaoxin"], "tra:臺東線": ["taitung", "yuli"]},
   "stations_without_names": ["新馬"],
   "cab_audio_languages": ["en-US", "zh-TW"],
   "zh_spoken": {"太麻里": "太麻李", "猴硐": "侯洞", "玉里": "玉李"},

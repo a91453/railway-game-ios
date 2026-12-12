@@ -1362,7 +1362,7 @@ CLASS_WEIGHTS="HongKongSharedTrackBuyOrderTests:96
   Map3DRoadStackRampTests:35 Map3DPlacementAuditOverheadLineTests:47
   CatalogLineStockTests:19 Map3DOmuraDepotTests:17
   ThsrTaichungPlatformsTests:91 YilanLineSaleTests:76
-  NorthLinkLineSaleTests:90
+  NorthLinkLineSaleTests:90 TaitungLineSaleTests:120
   Map3DSunMoonLandmarksTests:8 Map3DOldElevatedStationTests:5
   StationHourBarTests:2 CurrentPlaceNameTests:2 Map3DCompassEdgeLabelsTests:2
   ThsrDemoPlatformsAndViaductDeckTests:37

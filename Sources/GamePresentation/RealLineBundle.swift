@@ -104,7 +104,13 @@ public struct RealLineBundle: Hashable, Sendable {
     /// Decision 1360: and the North-Link Line (`tra:北迴線`), which meets
     /// the Yilan Line at Su'aoxin, its end, on platforms of its own beside
     /// the Yilan Line's, so each is bought on its own, in either order.
-    static let interchangeOnly: Set<String> = ["fksubway:N", "hkmtr:DRL", RealBranchLine.yilanLine, "jrkyushu:HH", "jrwest:O", RealBranchLine.northLinkLine]
+    /// Decision 1363: and the Taitung Line (`tra:臺東線`), which meets the
+    /// North-Link Line at Hualien, the end of both, on platforms of its own
+    /// beside the North-Link Line's, so each is bought on its own, in
+    /// either order.
+    static let interchangeOnly: Set<String> = [
+        "fksubway:N", "hkmtr:DRL", RealBranchLine.yilanLine, "jrkyushu:HH", "jrwest:O", RealBranchLine.northLinkLine, RealBranchLine.taitungLine,
+    ]
 
     /// Decision 1301: lines of two different railway operators that run
     /// through a shared junction station and are sold together as one bundle:
