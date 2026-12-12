@@ -11,6 +11,7 @@ sentence each; none means the files agree.
 
     python3 -I tools/kansai-map/kansai_contracts.py        # every check; exit 1 on a problem
 """
+from collections import Counter, defaultdict
 import json
 import math
 import os
@@ -1567,6 +1568,196 @@ def validate_quad_jrwest_a(quad, lines=None, staged=STAGED):
     return problems
 
 
+# Decision 1362. Expected service boundaries, independent of the generator's
+# timing points. A49's branch records do not claim other systems' platforms.
+_QUAD_ROUTES = {
+    "S": {("A31/E", "A63/E")},
+    "R": {("A31/L", "A63/L")},
+    "P": {("A38/L_LOOP", "A49/Takarazuka"), ("A38/L_LOOP", "A63/Suma"),
+          ("A49/Tozai", "A63/NishiAkashi")},
+    "Rm": {("A31/L", "A63/L")},
+    "T": {("A31/E", "A63/E")},
+    "F": {("A31/E", "A63/E")},
+    "positioning": {("A34/L_DEPOT", "A49/L_TURN")},
+}
+
+
+def _quad_check_run(run, stations, services, lanes, problems):
+    name, kind, direction = run["id"], run["service"], run["direction"]
+    origin, destination = run["origin"], run["destination"]
+    down = direction == "D"
+    route = (origin, destination) if down else (destination, origin)
+    if direction not in ("D", "U") or route not in _QUAD_ROUTES[kind]:
+        problems.append(f"{name}: invalid {kind} direction or holding tracks {route}")
+        return
+    calls = run["calls"]
+    start, end = int(origin[1:3]), int(destination[1:3])
+    step = 1 if down else -1
+    codes = [f"JR-A{i}" for i in range(start, end + step, step)]
+    if [c["code"] for c in calls] != codes:
+        problems.append(f"{name}: incomplete or out-of-order section walk")
+    if kind == "Rm" and not 6 * 3600 <= calls[0]["depSec"] < 9 * 3600:
+        problems.append(f"{name}: morning template outside morning peak")
+    stops = tuple(c["code"] for c in calls if c["faceID"] is not None)
+    lane = run.get("lane")
+    if kind in services:
+        expected = services[kind]["calls"]
+        required = services[kind]["lane"]
+        cars = services[kind]["designCars"]
+    elif kind == "positioning":
+        expected, required, cars = [codes[0], codes[-1]], "local", [7]
+    else:
+        expected = ["JR-A31", "JR-A46", "JR-A47", "JR-A61", "JR-A63"] if kind == "T" else []
+        required, cars = "express", [8]
+    if stops != tuple(code for code in codes if code in expected):
+        problems.append(f"{name}: incorrect {kind} stops")
+    if stops and lanes.setdefault(stops, lane) != lane:
+        problems.append(f"{name}: conflicting lanes for identical stops")
+    if lane != required:
+        problems.append(f"{name}: lane must be {required}")
+    if run["positioning"] is not (kind == "positioning"):
+        problems.append(f"{name}: incorrect positioning flag")
+    if type(run["cars"]) is not int or run["cars"] not in cars:
+        problems.append(f"{name}: invalid design formation for {kind}")
+    for c in calls:
+        code, track, face = c["code"], c["trackKey"], c["faceID"]
+        station = stations[code]
+        if code == "JR-A47" and kind in ("T", "F") and not 43200 <= c["depSec"] < 50400:
+            problems.append(f"{name}: synthetic path outside trial window")
+        target = ("E" if required == "express" else "L") + direction
+        if kind == "P" and code == "JR-A38":
+            target += "_LOOP"
+        if kind == "R" and code in ("JR-A46", "JR-A47"):
+            target = "E" + direction
+        if kind == "S" and code == "JR-A54":
+            target += "_STOP"
+        if track != target or track not in station["trackKeys"]:
+            problems.append(f"{name} {code}: expected track {target}, got {track}")
+        arr, dep = c["arrSec"], c["depSec"]
+        if (type(arr) is not int or type(dep) is not int or not 14400 <= arr <= dep < 100800
+                or (arr == dep) != (face is None)):
+            problems.append(f"{name} {code}: invalid service-day times or dwell")
+        if face is None:
+            continue
+        platform = next((f for f in station["faces"] if f["faceID"] == face), None)
+        if (not platform or platform["trackKey"] != track or platform["boardRule"] != "open"
+                or not platform["daytimeEnabled"] or not platform["operational"]):
+            problems.append(f"{name} {code}: closed or mismatched face {face}")
+        elif not platform.get("maxCars") or run["cars"] > platform["maxCars"]:
+            problems.append(f"{name} {code}: unknown or exceeded car limit at {face}")
+
+
+def _quad_traffic(runs, quad, problems):
+    """Count departures at each directed section, including through trains
+    from before noon. On the same line, protect both ends against overtaking."""
+    resources = defaultdict(list)
+    sections = defaultdict(list)
+    flows = defaultdict(list)
+    patterns = defaultdict(list)
+    branches = Counter()
+    limits = {(s["fromCode"], s["toCode"]): s for s in quad["sections"]}
+    for r in runs:
+        kind, direction, calls = r["service"], r["direction"], r["calls"]
+        if kind in ("S", "R", "P"):
+            patterns[kind, r["origin"], r["destination"]].append(calls[0]["depSec"])
+        group = "E" if r.get("lane") == "express" else "L"
+        for c in calls:
+            resources[c["code"], c["trackKey"]].append((c["arrSec"], c["depSec"], r["id"]))
+        for a, b in zip(calls, calls[1:]):
+            edge = tuple(sorted((a["code"], b["code"])))
+            dep, arr = a["depSec"], b["arrSec"]
+            section = limits[edge]
+            if (arr - dep) * section["maxSpeedKmh"][group] < section["lengthKm"] * 3600:
+                problems.append(f"{r['id']} {edge}: invalid running time")
+            sections[edge, direction, group].append((dep, arr, r["id"]))
+            if kind in ("S", "R", "P") and 43200 <= dep < 50400:
+                flows[edge, direction, kind].append(dep)
+        for key, call, time in (("origin", calls[0], "depSec"), ("destination", calls[-1], "arrSec")):
+            if r[key] in ("A49/Takarazuka", "A49/Tozai") and 43200 <= call[time] < 50400:
+                branches[r[key], key, call[time] // 3600] += 1
+
+    for key, windows in resources.items():
+        windows.sort()
+        for a, b in zip(windows, windows[1:]):
+            if b[0] < a[1] + 30:
+                problems.append(f"{key}: track occupation conflict {a[2]} and {b[2]}")
+    for key, trains in sections.items():
+        trains.sort()
+        for a, b in zip(trains, trains[1:]):
+            if min(b[0] - a[0], b[1] - a[1]) < 30:
+                problems.append(f"{key}: section order or clearance conflict {a[2]} and {b[2]}")
+    for pattern, times in patterns.items():
+        times.sort()
+        if len(times) != 14 or any(b - a != 900 for a, b in zip(times, times[1:])):
+            problems.append(f"{pattern}: irregular 900 s cycle including guard trains")
+    for edge in limits:
+        for direction in ("D", "U"):
+            for kind in ("S", "R", "P"):
+                times = sorted(flows[edge, direction, kind])
+                tph = (0 if edge[0] < "JR-A38" else 8) if kind == "P" else 4
+                if any(sum(t // 3600 == hour for t in times) != tph for hour in (12, 13)):
+                    problems.append(f"{edge} {direction}: expected {kind} {tph} tph in both hours")
+                if kind != "P" and any(b - a != 900 for a, b in zip(times, times[1:])):
+                    problems.append(f"{edge} {direction}: irregular {kind} headway")
+    for branch in ("A49/Takarazuka", "A49/Tozai"):
+        for hour in (12, 13):
+            if any(branches[branch, key, hour] != 4 for key in ("origin", "destination")):
+                problems.append(f"{branch}: unbalanced branch flow at {hour}h")
+
+
+def _quad_balance(runs, overnight, problems):
+    from quad_daytime_diagram import stock_ledger
+
+    actual = stock_ledger(runs)
+    if actual != overnight or any(t["opening"] != t["closing"] for t in actual["tracks"]):
+        problems.append("quad: overnight inventory or holding track imbalance")
+    # A single 7-car set works both depot round trips. Do not manufacture
+    # spare stock at the turnback if the preceding movement has not cleared.
+    shunts = sorted((r for r in runs if r["positioning"]), key=lambda r: r["calls"][0]["arrSec"])
+    if ([r["direction"] for r in shunts] != ["D", "U", "D", "U"]
+            or any(a["calls"][-1]["depSec"] + 360 > b["calls"][0]["arrSec"]
+                   for a, b in zip(shunts, shunts[1:]))):
+        problems.append("quad: unpaired or overlapping depot and turnback movements")
+    first = min(runs, key=lambda r: r["calls"][0]["arrSec"])
+    last = max(runs, key=lambda r: r["calls"][-1]["depSec"])
+    if (first["origin"] != "A34/L_DEPOT" or first["calls"][0]["depSec"] >= 5 * 3600
+            or last["destination"] != "A34/L_DEPOT"
+            or not last["calls"][0]["depSec"] < 86400 <= last["calls"][-1]["arrSec"]
+            or actual["awayAtMidnight"] != [last["id"]]):
+        problems.append("quad: first departure or cross-midnight depot return missing")
+    for direction in ("D", "U"):
+        counts = Counter(r["service"] for r in runs if r["direction"] == direction)
+        if counts != dict(S=14, R=14, P=42, Rm=1, T=1, F=1, positioning=2):
+            problems.append(f"quad: incomplete {direction} trial including guard cycles and synthetic slots")
+
+
+def validate_quad_daytime_diagram(diagram, quad=None):
+    """Check a B2 candidate against B1 and fixed demand, never the pack defaults."""
+    if quad is None:
+        quad = load("quad_jrwest_a.json")
+    problems = []
+    try:
+        if (diagram["decision"] != 1362 or diagram["testDataOnly"] is not True
+                or diagram["realLineID"] != "jrwest:A" or diagram["layoutVersion"] != quad["layoutVersion"]
+                or diagram["windowSec"] != [43200, 50400] or diagram["clearanceSec"] != 30
+                or not diagram["carPolicy"] or not diagram["labels"]["Rm"]
+                or diagram["labels"]["R"] != {"A31-A38": "普通", "A38-A63": "快速", "sameTrain": True}):
+            problems.append("quad: invalid candidate header or rapid transition")
+        stations = {s["code"]: s for s in quad["stations"]}
+        services = {s["code"]: s for s in quad["services"].values()}
+        runs = diagram["runs"]
+        if len({r["id"] for r in runs}) != len(runs):
+            problems.append("quad: duplicate train ID")
+        lanes = {}
+        for run in runs:
+            _quad_check_run(run, stations, services, lanes, problems)
+        _quad_traffic(runs, quad, problems)
+        _quad_balance(runs, diagram["overnight"], problems)
+    except (KeyError, TypeError, IndexError, AttributeError, ValueError) as error:
+        problems.append(f"quad: malformed diagram: {error}")
+    return problems
+
+
 def check_all():
     names = region_ids()
     catalog = portal_catalog()
@@ -1591,6 +1782,10 @@ def check_all():
         problems += validate_quad_jrwest_a(load("quad_jrwest_a.json"), lines, STAGED)
     except (OSError, ValueError) as error:
         problems.append(f"quad_jrwest_a.json: {error}")
+    try:
+        problems += validate_quad_daytime_diagram(load("quad_jrwest_a_daytime_runs.json"))
+    except (OSError, ValueError) as error:
+        problems.append(f"quad_jrwest_a_daytime_runs.json: {error}")
     # Decision 1262: the pack, once extract_kansai_runs.py has made it.
     if os.path.isdir(PACK):
         problems += check_pack()
