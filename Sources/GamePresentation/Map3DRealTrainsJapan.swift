@@ -116,8 +116,9 @@ extension Map3DRealTrains {
             // Osaka Loop Line's 323 series, eight cars, ready for when the
             // line goes on sale.
             switch id {
-            case "A": return Formation(key: Map3DJRWest223.key, cars: Map3DJRWest223.cars, alternate: Map3DJRWest225.key)
+            case "A", "R", "S": return Formation(key: Map3DJRWest223.key, cars: Map3DJRWest223.cars, alternate: Map3DJRWest225.key)
             case "O": return Formation(key: Map3DJRWest323.key, cars: Map3DJRWest323.cars)
+            case "HRK": return Formation(key: Map3DJRWest281.key, cars: Map3DJRWest281.cars, alternate: Map3DJRWest271.key)
             default: return nil
             }
         case "hankyu":

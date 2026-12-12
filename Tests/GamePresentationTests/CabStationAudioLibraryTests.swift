@@ -109,8 +109,8 @@ final class CabStationAudioLibraryTests: XCTestCase {
 
         let expectations: [(region: RailDiscoveryRegion, city: OverseasMap, localLang: CabSpeechLanguage, count: Int, audioBytes: Int64)] = [
             (.kyushu, .fukuoka, .jaJP, 472, 4_493_387),
-            // Decision 1278: Kansai's 99 stations, in Japanese and English.
-            (.kansai, .kansai, .jaJP, 198, 1_534_501),
+            // Decision 1303: Kansai's 134 stations (99 initial + 35 Hanwa/Kanku), in Japanese and English.
+            (.kansai, .kansai, .jaJP, 268, 2_147_677),
             (.hongKong, .hongKong, .zhHK, 194, 1_510_593),
             (.rovaniemi, .rovaniemi, .fiFI, 8, 57_617),
         ]

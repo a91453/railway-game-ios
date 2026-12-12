@@ -73,6 +73,9 @@ final class KansaiRailwaysTests: XCTestCase {
         ("sanyoshinkansen", "SYK", 2, "新神戶", "新大阪", 32.0...33.2),
         ("tokaidoshinkansen", "TK", 3, "新大阪", "米原", 106.0...108.0),
         ("jrwest", "A", 33, "京都", "神戶", 75.0...76.5),
+        ("jrwest", "R", 35, "天王寺", "和歌山", 60.5...61.8),
+        ("jrwest", "S", 3, "日根野", "關西機場", 10.8...11.8),
+        ("jrwest", "HRK", 6, "京都", "關西機場", 99.0...100.5),
         ("hankyu", "HK", 28, "大阪梅田", "京都河原町", 47.0...48.2),
     ]
 
@@ -135,7 +138,7 @@ final class KansaiRailwaysTests: XCTestCase {
         XCTAssertEqual(Self.open.issues, [])
         let railways = try Self.railways()
         let keys = Set(railways.lines.filter { OverseasMap.kansai.systems.contains($0.system.id) }.map(\.lineKey))
-        XCTAssertEqual(keys, ["osakametro|M", "sanyoshinkansen|SYK", "tokaidoshinkansen|TK", "jrwest|A", "jrwest|O", "hankyu|HK"])
+        XCTAssertEqual(keys, ["osakametro|M", "sanyoshinkansen|SYK", "tokaidoshinkansen|TK", "jrwest|A", "jrwest|O", "jrwest|R", "jrwest|S", "jrwest|HRK", "hankyu|HK"])
         let pack = try XCTUnwrap(HongKongRailwaysTests.pack(.kansai))
         for line in Self.lines {
             let stops = try XCTUnwrap(railways.stops["\(line.system)|\(line.id)"], line.id)
@@ -169,7 +172,7 @@ final class KansaiRailwaysTests: XCTestCase {
     func testStationsHaveTheirNames() throws {
         let railways = try Self.railways()
         let stations = railways.stations.filter { OverseasMap.kansai.systems.contains($0.system.id) }
-        XCTAssertEqual(stations.count, 2 + 3 + 51 + 20 + 28)
+        XCTAssertEqual(stations.count, 2 + 3 + 87 + 20 + 28)
         for station in stations {
             XCTAssertNotNil(station.english, station.chinese)
             XCTAssertNotNil(station.japanese, station.chinese)
@@ -196,7 +199,7 @@ final class KansaiRailwaysTests: XCTestCase {
         let pack = try XCTUnwrap(HongKongRailwaysTests.pack(.kansai))
         let drawn = try JSONSerialization.jsonObject(with: pack.file("track_lines", "geojson")) as? [String: Any]
         let features = try XCTUnwrap(drawn?["features"] as? [[String: Any]])
-        XCTAssertEqual(features.count, 6)
+        XCTAssertEqual(features.count, 9)
         var colours: [String: String] = [:]
         for feature in features {
             let properties = try XCTUnwrap(feature["properties"] as? [String: Any])

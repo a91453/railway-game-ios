@@ -1,0 +1,210 @@
+import Foundation
+@testable import GameCore
+@testable import GamePresentation
+import XCTest
+
+/// Decision 1303: JR Hanwa Line (`jrwest:R` with Hineno Depot), JR Kansai
+/// Airport Line (`jrwest:S`), and Limited Express Haruka (`jrwest:HRK`
+/// merging onto `jrwest:S` past Hineno to Kansai Airport Tracks 3–4).
+@MainActor
+final class KansaiHanwaKankuTests: XCTestCase {
+    static let bundle = ["jrwest:R", "jrwest:S", "jrwest:HRK"]
+
+    /// Hineno Depot metadata matches the surveyed OSM yard (way 360576809)
+    /// and fans away south-east of the Hanwa Line onto dry yard ground.
+    func testHinenoDepotSiteMetadata() {
+        let sites = RealLineDepotSite.sites(of: "jrwest:R")
+        XCTAssertEqual(sites.map(\.chinese), ["日根野支所"])
+        XCTAssertEqual(sites.map(\.english), ["Hineno Depot"])
+        let site = RealLineDepotSite.hineno
+        XCTAssertEqual(site.sidings, 18)
+        XCTAssertNil(site.beyond)
+        XCTAssertTrue(site.compact)
+        XCTAssertTrue((34.380...34.391).contains(site.junction.latitude))
+        XCTAssertTrue((135.320...135.332).contains(site.junction.longitude))
+        XCTAssertTrue((34.380...34.385).contains(site.yard.start.latitude))
+        XCTAssertTrue((34.380...34.385).contains(site.yard.end.latitude))
+    }
+
+    /// Under simple signalling only Hanwa + Kansai Airport are bundled on
+    /// sale (Haruka requires block sections); under realistic rules all
+    /// three lines sell together on both real and flat ground.
+    func testSimpleVsRealisticBundlesAndAcquireOnRealAndFlatGround() throws {
+        let simple = try KansaiRailwaysTests.kansai(flat: false, rules: .simple)
+        let simpleIds = simple.buyableRealLines.map(\.id)
+        XCTAssertTrue(simpleIds.contains("jrwest:R"))
+        XCTAssertTrue(simpleIds.contains("jrwest:S"))
+        XCTAssertFalse(simpleIds.contains("jrwest:HRK"))
+        let simpleOffer = try XCTUnwrap(simple.realLineBundles.first { $0.lines.contains { $0.id == "jrwest:R" } })
+        XCTAssertEqual(simpleOffer.lines.map(\.id), ["jrwest:R", "jrwest:S"])
+
+        for flat in [false, true] {
+            let session = try KansaiRailwaysTests.kansai(flat: flat, rules: .realistic)
+            let realisticBundle = try XCTUnwrap(session.realLineBundles.first { $0.lines.contains { $0.id == "jrwest:R" } })
+            XCTAssertEqual(realisticBundle.lines.map(\.id), Self.bundle)
+
+            let offers = Self.bundle.map { id -> RealLineOffer in
+                let line = session.buyableRealLines.first { $0.id == id }!
+                let offer = session.realLineOffer(for: line)
+                XCTAssertNil(offer.problem, "flat=\(flat) \(id)")
+                XCTAssertTrue(session.acquireRealLine(offer), "flat=\(flat) \(id): \(session.message?.text ?? "")")
+                return offer
+            }
+            let world = session.world
+
+            // Hineno Depot stabling 18 overnight Hanwa 223/225 sets (26 total).
+            let depot = try XCTUnwrap(world.stations.first { $0.isDepot && $0.name == "日根野支所" })
+            XCTAssertEqual(world.network.platforms(of: depot.id).count, 18)
+            let hanwa = try XCTUnwrap(world.acquisition(of: "jrwest:R")?.line.flatMap { world.line(id: $0) })
+            XCTAssertEqual(hanwa.depots, [depot.id])
+            XCTAssertEqual(hanwa.assignedTrains.count, 26)
+            XCTAssertEqual(world.trains.count { $0.cars == 8 && world.stationsStoppedAt(by: $0.id).contains(depot.id) }, 18)
+
+            // Kansai Airport Station shared cleanly on S's 2 tracks; HRK builds
+            // no extra track/platforms past the Sky Gate merge junction.
+            let kixStations = world.stations.filter { $0.name == "關西機場" }
+            XCTAssertEqual(kixStations.count, 1, "flat=\(flat)")
+            let kix = try XCTUnwrap(kixStations.first)
+            let kixPlatforms = world.network.platforms(of: kix.id)
+            XCTAssertEqual(kixPlatforms.count, 2, "flat=\(flat)")
+
+            let kanku = try XCTUnwrap(world.acquisition(of: "jrwest:S")?.line.flatMap { world.line(id: $0) })
+            let haruka = try XCTUnwrap(world.acquisition(of: "jrwest:HRK")?.line.flatMap { world.line(id: $0) })
+            let harukaPlan = try XCTUnwrap(offers[2].acquisition)
+            XCTAssertEqual(kanku.assignedTrains.count, 2)
+            XCTAssertEqual(haruka.assignedTrains.count, 6)
+            XCTAssertTrue(haruka.stops.contains(kix.id))
+            XCTAssertTrue(kanku.stops.contains(kix.id))
+            XCTAssertEqual(harukaPlan.pieces.prefix(2).compactMap(\.gaps).count, 2, "flat=\(flat)")
+            XCTAssertTrue(harukaPlan.pieces.prefix(2).allSatisfy { $0.gaps == [] }, "line-end corridor ends at merge")
+        }
+    }
+
+    /// Removing and rebuying Hanwa or Haruka restores each line cleanly;
+    /// Kansai Airport Line cannot be removed while Haruka shares its track,
+    /// and once Haruka is removed it removes and rebuys cleanly.
+    func testBundleBoughtAgain() throws {
+        try RealLineBoughtAgainTests.boughtAgain(Self.bundle, removing: ["jrwest:R", "jrwest:HRK"]) {
+            try KansaiRailwaysTests.kansai(rules: .realistic)
+        }
+        let session = try KansaiRailwaysTests.kansai(rules: .realistic)
+        try TimetableCheckupAllBoughtTests.buyAsSold(Self.bundle, in: session)
+        let kanku = try XCTUnwrap(session.world.acquisition(of: "jrwest:S")?.line)
+        let haruka = try XCTUnwrap(session.world.acquisition(of: "jrwest:HRK")?.line)
+        let harukaName = try XCTUnwrap(session.world.line(id: haruka)?.name)
+        let refusal = try XCTUnwrap(session.lineRemovalRefusal(kanku))
+        XCTAssertEqual(refusal, "\(harukaName)的列車行駛在這條線的軌道上，請先刪除\(harukaName)。")
+        session.selectLine(kanku)
+        session.removeSelectedLine()
+        XCTAssertNotNil(session.world.line(id: kanku))
+
+        session.selectLine(haruka)
+        session.removeSelectedLine()
+        XCTAssertNil(session.world.line(id: haruka))
+        XCTAssertNil(session.lineRemovalRefusal(kanku))
+        session.selectLine(kanku)
+        session.removeSelectedLine()
+        XCTAssertNil(session.world.line(id: kanku))
+        let listed = try XCTUnwrap(session.realLineBundles.first { $0.lines.contains { $0.id == "jrwest:S" } })
+        XCTAssertEqual(listed.lines.map(\.id), ["jrwest:S", "jrwest:HRK"])
+        let offer = session.realLineBundleOffer(for: listed)
+        XCTAssertNil(offer.problemText(in: .traditionalChinese), offer.problemText(in: .traditionalChinese) ?? "")
+        XCTAssertTrue(session.acquireRealLines(offer), session.message?.text ?? "")
+    }
+}
+
+/// Decision 1303: Tennoji level separation, Oyamazaki 3D clearance, and
+/// Tennoji/Kansai Airport landmark checks split into their own class so
+/// CI shards stay balanced well below the 35-minute limit.
+@MainActor
+final class KansaiHanwaKankuClearanceTests: XCTestCase {
+    /// Tennoji sits 5.0 m above the cutting for Hanwa while Loop and Haruka
+    /// stay in the cutting, and Kansai Airport stands cleanly with zero
+    /// platform intrusion; Oyamazaki keeps Haruka clear of Hankyu.
+    func testTennojiLevelsKansaiAirportAndOyamazakiClearance() throws {
+        let session = try KansaiRailwaysTests.kansai(flat: false, rules: .realistic)
+        _ = try SharedStationLayoutTests.buy(["osakametro:M", "jrwest:A", "jrwest:O", "hankyu:HK"] + KansaiHanwaKankuTests.bundle, on: session)
+        let world = session.world
+
+        // Tennoji: Hanwa deck sits ~5 m above cutting Loop & Haruka platforms.
+        let tennoji = try XCTUnwrap(world.stations.first { $0.name == "天王寺" })
+        func platformZ(_ realLine: String) throws -> Double {
+            let lineID = try XCTUnwrap(world.acquisition(of: realLine)?.line)
+            let line = try XCTUnwrap(world.line(id: lineID))
+            let index = try XCTUnwrap(line.stops.firstIndex(of: tennoji.id))
+            let edge = try XCTUnwrap(line.routePreferences.first { $0.to == index }?.platform.edge)
+            let e = try XCTUnwrap(world.network.edge(edge))
+            let nodeA = try XCTUnwrap(world.network.node(e.from))
+            return Double(nodeA.position.z) / Double(WorldCoordinate.unitsPerMetre)
+        }
+        let rZ = try platformZ("jrwest:R")
+        let oZ = try platformZ("jrwest:O")
+        let hrkZ = try platformZ("jrwest:HRK")
+        XCTAssertGreaterThan(rZ - oZ, 3.5, "Hanwa deck above cutting Loop Line")
+        XCTAssertGreaterThan(rZ - hrkZ, 3.5, "Hanwa deck above cutting Haruka")
+
+        // Oyamazaki (~34.892°N): Haruka runs SE of JR Kyoto (-20 m) and clears
+        // Hankyu Kyoto Line grade-separated where they cross (3D clearance).
+        let frame = try XCTUnwrap(RealWorldFrame(world: world))
+        let oyamazaki = WorldVector(frame.worldPosition(latitude: 34.892, longitude: 135.680))
+        let reach = 600 * RealLineAcquisition.metre
+        func edgesNearOyamazaki(_ realLine: String) throws -> [WorldCoordinate] {
+            let edges = try XCTUnwrap(world.acquisition(of: realLine)?.track)
+            return edges.compactMap { id -> WorldCoordinate? in
+                guard let e = world.network.edge(id),
+                      let from = world.network.node(e.from) else { return nil }
+                return (WorldVector(from.position.plan) - oyamazaki).length < reach ? from.position : nil
+            }
+        }
+        let hrkPts = try edgesNearOyamazaki("jrwest:HRK")
+        let hkPts = try edgesNearOyamazaki("hankyu:HK")
+        XCTAssertFalse(hrkPts.isEmpty)
+        XCTAssertFalse(hkPts.isEmpty)
+        for p in hrkPts {
+            for q in hkPts {
+                let planM = (WorldVector(p.plan) - WorldVector(q.plan)).length / RealLineAcquisition.metre
+                let dzM = abs(Double(p.z - q.z)) / RealLineAcquisition.metre
+                XCTAssertTrue(planM > 4.0 || dzM >= 7.5, "Haruka clears Hankyu at Oyamazaki (plan=\(planM) m, dz=\(dzM) m)")
+            }
+        }
+
+        // Landmark geometry checks: Tennoji and Kansai Airport both stand without post-cut intrusion.
+        // Reuse `session` (start 0, M + A + O + HK + R + S + HRK already bought) for Tennoji,
+        // and buy only the Hanwa/Kanku/Haruka bundle around southAirportStart for Kansai Airport.
+        let kixSession = try Map3DKansaiStationsTests.session(start: Map3DKansaiStationsTests.southAirportStart, buying: KansaiHanwaKankuTests.bundle)
+        for (landmark, targetSession) in [
+            (Map3DTennojiStation.registration, session),
+            (Map3DKansaiAirportStation.registration, kixSession),
+        ] {
+            let measured = try Map3DKansaiStationsTests.measure(landmark, in: targetSession)
+            XCTAssertTrue(measured.place.stands, landmark.id)
+            XCTAssertTrue(measured.built, landmark.id)
+            XCTAssertLessThan(measured.nearCut, 0.01, landmark.id)
+            XCTAssertLessThan(measured.farCut, 0.01, landmark.id)
+        }
+    }
+}
+
+/// Decision 1303: 24-hour realistic run of Osaka Loop + Hanwa + Kansai Airport
+/// + Haruka split into its own test class so CI shards balance cleanly.
+@MainActor
+final class KansaiHanwaKankuDayTests: XCTestCase {
+    /// Full 24-hour run of Hanwa + Kansai Airport + Haruka together with
+    /// Osaka Loop Line finishes with zero deadlocks and trips run on every line.
+    func testBundleRunsTwentyFourHoursWithoutDeadlock() throws {
+        let session = try KansaiRailwaysTests.kansai(flat: false, rules: .realistic)
+        _ = try SharedStationLayoutTests.buy(["jrwest:O"] + KansaiHanwaKankuTests.bundle, on: session)
+        var world = session.world
+        var stuck = 0
+        for _ in 0..<(24 * 60) {
+            try world.advance(ticks: 1)
+            if !world.deadlockedTrains().isEmpty { stuck += 1 }
+        }
+        XCTAssertEqual(stuck, 0, "0 deadlocked minutes over 24 hours")
+        for id in ["jrwest:O"] + KansaiHanwaKankuTests.bundle {
+            let line = try XCTUnwrap(world.acquisition(of: id)?.line.flatMap { world.line(id: $0) })
+            let sent = zip(line.runs, line.runDays).count { $0.1 != nil }
+            XCTAssertGreaterThan(sent, 0, id)
+        }
+    }
+}

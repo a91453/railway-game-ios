@@ -118,6 +118,10 @@ LINE_ALLOWANCES = {
         "maxTurnDeg": 20.0,
         "note": "GSI underground station polyline ends 52.3 m west of MLIT N02 Kyoto-Kawaramachi (retained with 1.9° smooth continuation); real 17.7° junction curve at Juso; 1719/1720 probes p95 0.34 m.",
     },
+    "jrwest|S": {
+        "maxTurnDeg": 18.0,
+        "note": "Real 16.6° elevated junction viaduct turn leaving the Hanwa Line south of Hineno toward Sky Gate Bridge; 417/417 probes matched, 0 fallbacks, max 0.47 m.",
+    },
 }
 
 

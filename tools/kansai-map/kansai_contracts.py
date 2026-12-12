@@ -779,6 +779,8 @@ LATER_GROUND: set[str] = set()
 # Decision 1300: the Osaka Loop Line with its Morinomiya depot.
 # Decision 1301: the Sanyo and Tokaido Shinkansen with Shin-Osaka through
 # running and their Torikai Depot and Shin-Osaka Sidings.
+# Decision 1303: the JR Hanwa Line, Kansai Airport Line, and Limited
+# Express Haruka with Hineno Depot.
 ON_SALE = [
     "sanyoshinkansen:SYK",
     "tokaidoshinkansen:TK",
@@ -786,6 +788,9 @@ ON_SALE = [
     "jrwest:O",
     "osakametro:M",
     "hankyu:HK",
+    "jrwest:R",
+    "jrwest:S",
+    "jrwest:HRK",
 ]
 
 

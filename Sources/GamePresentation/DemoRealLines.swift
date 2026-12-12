@@ -137,7 +137,10 @@ public struct DemoRealLines: Sendable {
         // six north of it, the system's).
         case "jrkyushu|NS": 4
         // Decision 1262: the Osaka Loop Line's eight (the 323 series).
-        case "jrwest|O": 8
+        // Decision 1303: Hanwa and Kansai Airport 223/225 run eight cars;
+        // Limited Express Haruka 281/271 runs six cars.
+        case "jrwest|O", "jrwest|R", "jrwest|S": 8
+        case "jrwest|HRK": 6
         default: cars(ofSystem: system)
         }
     }
