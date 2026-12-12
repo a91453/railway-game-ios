@@ -43,6 +43,9 @@ Decrease	減少
 Deep Navy	ディープネイビー
 Default	標準
 Default (35°)	標準（35°）
+Delay	遅延
+Delay on	遅延の発生先
+Delay: {0} min	遅延：{0}分
 Delayed	遅延
 Delete	削除
 Delete "{0}"	「{0}」を削除
@@ -98,6 +101,8 @@ Digital Terrain Model	Digital Terrain Model
 Digital Terrain Model, Lands Department, Government of the Hong Kong SAR, via the CSDI Portal (Common Spatial Data Infrastructure), used under the CSDI Portal Terms and Conditions of Use; the Government and the Lands Department keep their intellectual property rights in the data.	Digital Terrain Model、香港特別行政区政府地政総署、CSDI Portal（Common Spatial Data Infrastructure）経由、CSDI Portal の利用規約に基づき利用。データの知的財産権は香港特別行政区政府および地政総署に帰属します。
 Digitraffic licence	Digitraffic ライセンス
 Direct	直通
+Direct or Change: How the Trip Feels	直通か乗り換えか：体感所要時間
+Direct train	直通
 Discovery	巡礼
 Dismiss building info	建物情報を閉じる
 Dismiss flight card	便情報カードを閉じる
@@ -181,6 +186,7 @@ Each day is settled at midnight: fares in, running costs, staff and energy out.	
 Each day: fares against costs. A losing line says why, with a fix beside each reason.	毎日、運賃収入と費用を比べます。赤字の路線には理由が表示され、理由ごとに改善ボタンが付きます。
 Each lesson teaches one thing in a short game. Pass one to open the next. Free play has every tool from the start.	各レッスンは短いゲームで1つのことを教えます。クリアすると次が開きます。フリープレイでは最初からすべてのツールを使えます。
 Each line's own	路線ごと
+Each minute of delay feels like {0}.	遅延1分は体感で約{0}です。
 Each month the nearest road grows a little closer to this station. A station road joins it to the nearest road now.	最寄りの道路は毎月少しずつこの駅に近づきます。駅前道路を造るとすぐに最寄りの道路とつながります。
 Each one goes with its earlier versions. Deleted saves cannot be brought back.	以前のバージョンもまとめて削除されます。削除したセーブデータは元に戻せません。
 Each save keeps the last {0} times it was saved. Saving again keeps the newest too.	各セーブデータは直近{0}回分を保存しています。もう一度保存しても最新のものは残ります。
@@ -237,6 +243,8 @@ Equity	純資産
 Equivalent Focal Length	35mm判換算焦点距離
 Ershui and Shuili stations on the Jiji Line now have their real-life station buildings on the 3D map.	集集線の二水駅と水里駅が、3D地図で実際の駅舎を再現した建物になりました。
 Est. every {0} min	約 {0} 分間隔
+Estimate · 1 stretch	工事見積 · 1区間
+Estimate · {0} stretches	工事見積 · {0}区間
 Estimated people: {0}	推定人口：{0}人
 Europe	ヨーロッパ
 Evening	夕方
@@ -405,6 +413,7 @@ Freight only	貨物のみ
 Freight trains can sell cargo outside: what they bring to a freight yard at an outside connection earns a price per ton on top of its fare, up to a daily limit. Building materials left unused at a station now pay a small storage rent.	外部連絡駅の貨物ヤードへ運んだ貨物は運賃とは別に域外販売できるようになりました（1日の上限あり）。余った建材には少額の保管料がかかります。
 Freight: {0} t made, {1} t delivered, {2} t waiting, {3} t on board, {4} t spilled or lost.	貨物：生産{0} t、配達{1} t、出荷待ち{2} t、積載中{3} t、溢れ・損失{4} t。
 Friend's Network	友だちの路線網
+From	出発
 From Rovaniemi Airport	ロヴァニエミ空港発
 From another device	他の端末から
 From both ends at once	両端から同時に
@@ -677,6 +686,7 @@ In the 3D view, the overhead line's masts on a viaduct stand on its deck instead
 In the 3D view, tunnels on flat ground have portals, side-by-side bridges have no railing between them, and ramps are no longer too steep.	3Dの道路：平地のトンネルに坑口ができ、並んだ橋の間に柵が立たなくなり、ランプが急すぎなくなりました。
 In the Lines panel, select the line and tap Add a Train.	路線パネルで路線を選び、「列車を追加」をタップしてください。
 In the garage, the train story card closes again with the phone held sideways, and the camera turns while the buttons are hidden.	車庫で端末を横向きにしても名車紹介カードを閉じられるようになり、ボタンを隠している間もカメラを回せます。
+In the train	乗車
 Inbound	復路
 Inbound (To {0})	復路（{0}方面）
 Income	損益計算書
@@ -711,6 +721,7 @@ Island airport up close	離島空港を間近で
 Island platform	島式ホーム
 It also downloads when its flights open or you pick this map for a new game.	就航したとき、または新しいゲームでこの地図を選んだときにも自動でダウンロードします。
 It calls at an outside connection's yard: cargo let off there also sells for {0} a ton; the outside buys {1} t more today.	外部接続駅の貨物ヤードに停車します：そこで降ろした貨物は1 tあたり{0}でも売れます。域外は今日あと{1} t買い取ります。
+It doesn't join the stretch before it.	前の区間とつながりません。
 It doesn't reach the sight yet. Tap the end beside it.	まだ名所に届いていません。名所のそばに端をタップしてください。
 It doesn't reach the town yet. Tap the end among its houses.	まだ町に届いていません。家々の間に端をタップしてください。
 It goes with its earlier versions. A deleted save cannot be brought back.	以前のバージョンも一緒に削除されます。削除したセーブデータは元に戻せません。
