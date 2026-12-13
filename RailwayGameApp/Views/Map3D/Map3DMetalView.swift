@@ -468,6 +468,8 @@ final class Map3DMetalView: MTKView {
         /// Decision 368: built without its city in full, so drawn
         /// simplified until built again.
         let coarse: Bool
+        /// Decision 1400: a raised deck crosses it (``Map3DScene/Chunk/raisedDeck``).
+        var raisedDeck = false
         /// Decision 610: the real buildings' street fronts, made into
         /// buffers only once the chunk is drawn close up with them on
         /// (``drawsFacades``), and let go when they go off; whether they
@@ -1161,7 +1163,9 @@ final class Map3DMetalView: MTKView {
         else { return (nil, nil) }
         if let drawn = sunDrawn {
             if !sunSceneChanged, !drawn.isStale(for: wanted), Map3DShelter.looksDown(drawn) == down { return (drawn, nil) }
-            let redrawInterval = Map3DShelter.redrawInterval(planInterval: plan.interval, looksDown: down, sunStrength: Map3DSunShadow.strength(shown))
+            // Decision 1400: at once when the map changes hands or the shelter's square jumps.
+            let redrawInterval = Map3DShelter.redrawsAtOnce(drawn: drawn, wanted: wanted)
+                ? 0 : Map3DShelter.redrawInterval(planInterval: plan.interval, looksDown: down, sunStrength: Map3DSunShadow.strength(shown))
             if drawn.size == wanted.size, drawn.extent == wanted.extent, now - sunDrawnAt < redrawInterval { return (drawn, nil) }
         }
         if sunMap?.width != plan.size {
@@ -1173,6 +1177,15 @@ final class Map3DMetalView: MTKView {
         sunDrawnAt = now
         sunSceneChanged = false
         return (wanted, wanted)
+    }
+
+    /// Decision 1400: whether a chunk with a raised deck reaches into the
+    /// square the shelter's map would hold now; `false` when no map can be
+    /// drawn. Asked only after dark, and only `chunks`' flags first.
+    private func raisedDeckInShelterView() -> Bool {
+        guard sunDrawing != nil, let plan = sunPlan,
+              let square = Map3DSunShadow.region(camera: camera, sun: Map3DShelter.overhead, size: plan.size) else { return false }
+        return chunks.contains { $0.raisedDeck && Map3DRoadPresentation.reaches(square, minimum: $0.minimum, maximum: $0.maximum) }
     }
 
     /// Decision 357: draws the city's depth from the sun into its map for
@@ -2027,6 +2040,7 @@ final class Map3DMetalView: MTKView {
         let buffers: [MTLBuffer?] = [main.vertices, main.indices, far?.vertices, far?.indices, farBoxes?.instances, close?.vertices, close?.indices,
                                      cityKits?.instances, standIn?.vertices, standIn?.indices, shadows?.vertices, shadows?.indices, props?.instances, signs?.instances]
         made.bytes = buffers.reduce(0) { $0 + ($1?.length ?? 0) }
+        made.raisedDeck = chunk.raisedDeck
         return made
     }
 
@@ -2086,7 +2100,8 @@ final class Map3DMetalView: MTKView {
         // melts, the depth map changes hands and the trees' sway eases, by
         // the frame's clock and the game's (still while it is paused).
         let stillTrees = reduceMotion || UIAccessibility.isReduceMotionEnabled
-        let nightOverhead = Map3DRoadPresentation.wantsNightOverhead(lights: shown.lights, sunStrength: Map3DSunShadow.strength(shown))
+        // Decision 1400: on a clear night only with a raised deck where the map would look.
+        let nightOverhead = Map3DRoadPresentation.wantsNightOverhead(lights: shown.lights, sunStrength: Map3DSunShadow.strength(shown)) { raisedDeckInShelterView() }
         surfaceWeather.advance(to: start, rain: rain, gameSecond: signalClock?.second, paused: signalClock?.paused ?? framePacingPaused,
                                reduceMotion: stillTrees, drawnLooksDown: sunDrawn.map { Map3DShelter.looksDown($0) }, nightOverhead: nightOverhead)
         Map3DFoliage.updateTable(&foliageRows, wind: surfaceWeather.wind.shown * rain.wind, seconds: start,

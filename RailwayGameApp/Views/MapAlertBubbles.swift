@@ -106,6 +106,11 @@ struct MapAlertBubbles: View {
             if empty { listOpen = false }
         }
         .onChange(of: session.tool) { listOpen = false }
+        // Decision 1447: forget the closed list's height, so it opens
+        // at its rows' own height rather than the last list's.
+        .onChange(of: listOpen) { _, open in
+            if !open { listContentHeight = nil }
+        }
         .onChange(of: screen.panel) { _, panel in
             if panel == nil, returnFocusToBadge {
                 returnFocusToBadge = false

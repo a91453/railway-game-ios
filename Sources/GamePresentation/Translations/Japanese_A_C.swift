@@ -81,6 +81,7 @@ A line's chosen path runs along that track. Clear the line's path first.	路線�
 A loop outside each track and a platform between each loop and its track, so fast trains can pass stopping ones.	各線の外側に待避線を設け、待避線と本線の間にホーム。速い列車が各停を追い越せます。
 A managed company's city sets each station's ridership. Only free play can change it.	経営モードでは各駅の利用者数を都市が決めます。フリープレイでのみ変更できます。
 A managed company's ridership comes from the land round its stations.	経営モードの利用者は駅周辺の土地から生まれます。
+A map that downloads damaged is no longer treated as ready, and one stuck download no longer holds up the maps queued behind it.	壊れた状態でダウンロードされた地図を使用可能と見なさなくなり、1つのダウンロードが止まっても後ろに並ぶ地図を妨げなくなりました。
 A map whose new version is out now updates by itself, and Settings shows an Update button for it.	新しい版が出た地図は自動で更新され、設定に「更新」ボタンが表示されます。
 A map {0} by {1} is not supported.	{0}×{1}の地図には対応していません。
 A melody needs at least one note, and at most {0}.	メロディは1音以上、{0}音までです。
@@ -182,6 +183,7 @@ ATS-P braking: end of platform	ATS-Pブレーキ：ホーム終端
 ATS-P braking: over the limit	ATS-Pブレーキ：速度超過
 ATS-P braking: signal at stop	ATS-Pブレーキ：停止信号
 ATS-P: keep under {0} km/h	ATS-P：{0} km/h以下に
+Abeno Harukas	あべのハルカス
 About	情報
 About 5 minutes across · 5:00 to 2:00 the next day · {0} a ride	所要約5分 · 5:00〜翌2:00 · 1回{0}
 About a 10-minute walk · about {0} trips a day	徒歩約10分 · 1日約{0}旅客
@@ -378,7 +380,9 @@ Assist	アシスト中
 Assistant Stationmaster	助役
 At 60× and faster, the high-speed guardrail automatically steps the clock down to 10× without pausing when a train gets stuck, a station fills up or cash enters insolvency. Tap the banner at the top to jump straight to the problem or return to your previous speed. You can toggle the guardrail or each alert category in Settings → Secretary.	60×以上の高速運転中、列車の立ち往生・駅の満員・資金危機が起きると、高倍速ガードレールが一時停止せず自動で10×へ減速します。上部のバナーから問題箇所へ移動したり、元の速度に戻したりできます。オン／オフや対象カテゴリは「設定 → 秘書」で変更できます。
 At Kumamoto Station, the Kyushu Shinkansen's passing tracks are straightened so buying lines there succeeds regardless of order.	熊本駅の九州新幹線待避線を直線化し、どの路線から買収しても問題なく購入できるようになりました。
+At Shin-Osaka, the Shinkansen's six tracks now lie between the station's island platforms, and the station no longer stretches upward once the Shinkansen is bought; several Kansai hubs also put their platforms where the real ones are.	新大阪駅で新幹線の6線が島式ホームの間に収まり、新幹線を買収しても駅舎が上に引き伸ばされなくなりました。関西のいくつかの主要駅でもホームが実際の位置に合います。
 At Stand	駐機中
+At airports, a plane waiting at a taxiway crossing now holds clear of the other plane's wingtips.	空港の誘導路の交差点で待つ飛行機が、ほかの機体の翼端にかからない位置で止まるようになりました。
 At busy hours it crowds to {0} of its room, at the ordinary fare.	混雑時は定員の{0}まで乗車できます。運賃は通常どおりです。
 At its busiest a train was {0}% full yesterday. Fewer or shorter trains would carry everyone for less.	昨日、最も混んだ列車でも乗車率は{0}%でした。列車を減らすか短くすれば、より安く全員を運べます。
 At its busiest a train was {0}% full yesterday: full enough, with room to spare.	昨日、最も混んだ列車の乗車率は{0}%：十分に乗っていて、余裕もあります。

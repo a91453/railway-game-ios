@@ -107,6 +107,30 @@ final class Map3DCuttingPierTests: XCTestCase {
         XCTAssertEqual(station.state.elevated.piers, [Map3DPoint(206, 12, 300), Map3DPoint(226, 12, 300)])
     }
 
+    /// Decision 1447 (REVIEW-L54 P2-3): a pair's pier moved along its line
+    /// off a street reaches the cutting's floor under one of its tracks,
+    /// as one not moved does, not halfway between the two tracks' ground.
+    func testASlidSharedPierReachesTheCutUnderOneTrack() throws {
+        let world = try flatWorld()
+        var builder = Builder(originX: 0, originY: 0, region: WorldRegion(bounds: world.bounds), world: world)
+        _ = builder.addBaseMap(Map3DBaseMap(roads: [road(.init(x: 216, z: 200), .init(x: 216, z: 400))]))
+        // Only the track at z = 302 runs over the cut; the pier's middle
+        // (z = 300) and the other track (z = 298) are on the 20 m ground.
+        builder.state.roadBed.cuts = cut(x: 190...240, z: 301...303)
+        for z: Float in [298, 302] {
+            builder.addTrackPiece([Map3DPoint(200, 32, z), Map3DPoint(232, 32, z)], kind: .viaduct)
+        }
+        XCTAssertEqual(builder.state.elevated.viaducts.piers.map(\.top.x), [216, 216])
+        XCTAssertEqual(builder.openGround(x: 216, z: 300), 20)
+        builder.addViaducts()
+        let pier = try XCTUnwrap(builder.state.elevated.piers.first)
+        XCTAssertEqual(builder.state.elevated.piers.count, 1)
+        XCTAssertGreaterThanOrEqual(abs(pier.x - 216), 4, "moved off the street")
+        XCTAssertEqual(pier.z, 300, accuracy: 0.01)
+        XCTAssertEqual(pier.y, 12, accuracy: 0.01, "the cut's floor, not (20 + 12) / 2")
+        XCTAssertEqual(Map3DPlacementAuditTests.floatingFeet(&builder), 0)
+    }
+
     func testEmbankmentAbutmentsExtendIntoTheCut() throws {
         let world = try flatWorld()
         var builder = Builder(originX: 0, originY: 0, region: WorldRegion(bounds: world.bounds), world: world)

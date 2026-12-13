@@ -324,6 +324,17 @@ class SaveSlotRepository(
         }
     }
 
+    /**
+     * Whether [bytes] hold a paused line: not empty and not `"lines": []`.
+     * Decision 1400 (REVIEW-L51 P3-10): kept for files an older build wrote, though
+     * the native export no longer hands over an empty list (decision 1296).
+     */
+    private fun hasSuspendedLines(bytes: ByteArray): Boolean {
+        if (bytes.isEmpty()) return false
+        val text = bytes.toString(Charsets.UTF_8)
+        return !EMPTY_LINES_REGEX.containsMatchIn(text)
+    }
+
     /** The game opened and ran: the mark goes, and with it every suspect. */
     @Synchronized
     fun markLaunchStable() {
@@ -581,12 +592,6 @@ class SaveSlotRepository(
         }.getOrNull()
     }
 
-    private fun hasSuspendedLines(bytes: ByteArray): Boolean {
-        if (bytes.isEmpty()) return false
-        val text = bytes.toString(Charsets.UTF_8)
-        return !EMPTY_LINES_REGEX.containsMatchIn(text)
-    }
-
     private fun sanitizeId(id: String): String? {
         if (id.isBlank() || id.contains('/') || id.contains('\\') || id.contains("..")) return null
         return id
@@ -608,6 +613,7 @@ class SaveSlotRepository(
         private const val SEAL_SAVE_CRC = "saveCrc32"
         private const val SEAL_SUSPENDED_BYTES = "suspendedBytes"
         private const val SEAL_SUSPENDED_CRC = "suspendedCrc32"
+        /** `"lines": []`, with any whitespace between its parts. */
         private val EMPTY_LINES_REGEX = Regex("\"lines\"\\s*:\\s*\\[\\s*\\]")
 
         private fun crc32(bytes: ByteArray): Long = CRC32().apply { update(bytes) }.value
