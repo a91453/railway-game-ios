@@ -810,6 +810,7 @@ Contains data from the National Land Survey of Finland Administrative Borders 1:
 Contains data from the National Land Survey of Finland Elevation model 10 m, 08/2023, under the Creative Commons Attribution 4.0 licence.	Contains data from the National Land Survey of Finland Elevation model 10 m, 08/2023、Creative Commons Attribution 4.0 ライセンスに基づき利用。
 Contains data from the National Land Survey of Finland Topographic Database and Buildings 3D (2022), under the Creative Commons Attribution 4.0 licence. Uses and newer buildings: © OpenStreetMap contributors, under the Open Database License (ODbL) 1.0, data to November 2026. Storeys that are neither measured nor recorded are this game’s estimate.	Contains data from the National Land Survey of Finland Topographic Database and Buildings 3D (2022)、Creative Commons Attribution 4.0 ライセンスに基づき利用。用途と新しい建物：© OpenStreetMap contributors、Open Database License (ODbL) 1.0 に基づき利用、2026年11月までのデータです。実測も記録もない階数は本ゲームの推定です。
 Continue Tutorial (Step {0})	チュートリアルを続ける（ステップ{0}）
+Continues existing track	既存の線路を延長
 Contracts	契約
 Contracts and Borrowing…	契約と借入…
 Convenience store	コンビニ

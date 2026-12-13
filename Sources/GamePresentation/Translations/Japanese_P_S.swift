@@ -215,6 +215,7 @@ Railways: © OpenStreetMap · {0}	鉄道：© OpenStreetMap · {0}
 Rain	雨
 Rain and thunder recordings	雨と雷の録音
 Raise	上げる
+Raise 1 m	1 m上げる
 Raise track 8 m	線路を8 m上げる
 Raise {0} {1}	{0}を{1}上げる
 Ran past the stop	オーバーラン
