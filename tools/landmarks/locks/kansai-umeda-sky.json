@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark kansai-umeda-sky: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "kansai-umeda-sky" : {
+      "hash" : "ea756d835f87d892",
+      "triangles" : 2952
+    },
+    "kansai-umeda-sky-far" : {
+      "hash" : "44a3ace370d9509c",
+      "triangles" : 980
+    }
+  }
+}
