@@ -103,6 +103,7 @@ Leisure	レジャー
 Leisure farm	観光農園
 Leisure farm · about {0} {1} here today, in the morning and home in the afternoon	観光農園 · 今日は約{0}人が午前に来て午後に帰宅
 Length	長さ
+Length: {0}	長さ：{0}
 Lengthening a platform is free; it grows along its own track, as far as the track is level and clear.	ホームの延長は無料です。線路が平坦で空いている所まで、自分の線路に沿って延びます。
 Lens	レンズ
 Lesson {0} passed	レッスン{0}クリア
@@ -188,8 +189,10 @@ Loop	待避線
 Losing money	赤字のみ
 Lost money yesterday	昨日赤字
 Low	閑散
+Low morning sun from the east, just after sunrise.	日の出直後、東から低く差す朝の光です。
 Low-rise	低層
 Lower	下げる
+Lower 1 m	1 m下げる
 Lower track 8 m	線路を8 m下げる
 Lower {0} {1}	{0}を{1}下げる
 Lowest build cost	建設費が最安
@@ -470,6 +473,7 @@ Ngong Ping Cable Car	昂坪ロープウェイ
 Night	夜間
 Night Control Room	ナイト指令室
 Night High-Contrast	夜間ハイコントラスト
+Night Lights	夜景
 Night market	夜市
 Nippo Line	日豊本線
 Nippo Line (Kokura–Oita)	日豊本線（小倉〜大分）

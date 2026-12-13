@@ -569,8 +569,11 @@ Heading to {0}, {1} to go	{0}へ向かう、あと{1}
 Headway	運転間隔
 Headway and trains	運転間隔と列車数
 Hear voice cabin announcements for next stops, transfers and terminal arrivals while following or driving trains at 1× or 10×.	1倍・10倍速での追従や手動運転中に、次の駅・乗り換え・終点を案内する車内放送を追加しました。いつでもミュートできます。
+Height above ground	地上からの高さ
 Height and steep slopes	標高と急斜面
 Height {0} m	標高 {0} m
+Height: {0}	高さ：{0}
+Height: {0} to {1}	高さ：{0}から{1}
 Help	ヘルプ
 Hidden, they keep working as set.	隠しても設定どおりに動きます。
 Hide	非表示
@@ -600,6 +603,7 @@ High-speed riders pay {0} a kilometre, or the fare above when it is more.	高速
 High-speed set	高速鉄道車両
 Hohi Line	豊肥本線
 Hold a train's name, or a train on the right, and drag it onto a line's row to have it run there. Hold a planned box and drag it sideways to change its times.	列車名か右側の列車を長押しして路線の行へドラッグすると、その路線で走ります。予定の枠を長押しして左右にドラッグすると時刻を変えられます。
+Hold and slide up or down, or swipe up or down to adjust by 1 m.	長押しして上下にスライドするか、上下にスワイプして1 mずつ調整します。
 Hold the height above and slide up or down to raise this end or take it underground.	上の高さを押さえたまま上下にスライドすると、この端を高架にしたり地下に入れたりできます。
 Hold train	列車を止める
 Holds the trains where they are for the picture.	撮影のため列車をその場で止めます。
@@ -778,6 +782,7 @@ Island airport up close	離島空港を間近で
 Island platform	島式ホーム
 It also downloads when its flights open or you pick this map for a new game.	就航したとき、または新しいゲームでこの地図を選んだときにも自動でダウンロードします。
 It calls at an outside connection's yard: cargo let off there also sells for {0} a ton; the outside buys {1} t more today.	外部接続駅の貨物ヤードに停車します：そこで降ろした貨物は1 tあたり{0}でも売れます。域外は今日あと{1} t買い取ります。
+It does not get dark here today.	今日はここでは暗くなりません。
 It doesn't join the stretch before it.	前の区間とつながりません。
 It doesn't reach the sight yet. Tap the end beside it.	まだ名所に届いていません。名所のそばに端をタップしてください。
 It doesn't reach the town yet. Tap the end among its houses.	まだ町に届いていません。家々の間に端をタップしてください。
@@ -843,6 +848,8 @@ Jobs	雇用
 Join another town, or a busy place on the way.	別の町か、途中のにぎやかな場所につなぎましょう。
 Join your stations into a line	駅を結んで路線にする
 Joins the track already laid for {0}, at no cost.	敷設済みの線路{0}に接続します（費用なし）。
+Joins track at both ends	両端で線路に接続
+Joins track at end	終点で線路に接続
 Jumps the camera to this viewpoint.	カメラをこの視点に移動します。
 Just Look	見るだけ
 KTX recording	KTXの録音

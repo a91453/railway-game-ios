@@ -77,6 +77,7 @@ Takes a photo of the airport to save or share.	空港の写真を撮って保存
 Takes a photo of the boats to save or share.	船の写真を撮って保存・共有できます。
 Takes a photo of the cabins to save or share.	ゴンドラの写真を撮って保存・共有できます。
 Takes a photo of the trains to save or share.	列車の写真を撮って保存・共有します。
+Takes in the whole scene: the line, the town and the sky.	路線、街並み、空まで景色全体を収めます。
 Takes it off the track and brings {0}.	線路から外し、{0}を受け取ります。
 Taking off	離陸中
 Taking off from Rovaniemi Airport	ロヴァニエミ空港から離陸
@@ -235,6 +236,7 @@ Taxiing to the runway	滑走路へ地上走行中
 Teachers' Day	教師節
 Teal	青緑
 Teal locomotive, navy coaches	青緑の機関車、紺の客車
+Telephoto Close-up	望遠クローズアップ
 Temple	寺院
 Temple square	寺院前広場
 Temples	寺廟
@@ -555,6 +557,8 @@ The station master's reminders, goals met, holidays and typhoons are kept here.	
 The station page lists the stations within walking distance, with the minutes to walk and the lines there.	駅ページの「乗り換え」に、歩いて行ける駅と徒歩の分数、そこを通る路線が並びます。
 The station's shops are at their top level.	この駅の店舗は最高レベルです。
 The street is packed and I've run out of noodles by two o'clock! My mother used to say the railway reached Neiwan in 1951 and the town came alive. I think she'd say it has come alive again.	老街は人でいっぱいで、2時にはもう米粉が売り切れ！母がよく言ってたわ。1951年に鉄道が内湾まで来て、町が生き返ったって。今また生き返ったって言うと思う。
+The sun at its highest, with short shadows.	太陽が最も高く、影が短くなります。
+The sun does not set here today.	今日はここでは日が沈みません。
 The system's map data cache was damaged when the app was updated, and restarting the device does not clear it. Before you delete and reinstall the app, check that your saves show In iCloud, or use Export Save to keep a copy: saves kept only on this device are deleted with the app.	アプリの更新で端末の地図データのキャッシュが壊れ、再起動しても直りません。アプリを削除して再インストールする前に、セーブが「iCloudに保存済み」になっているか確認するか、「セーブを書き出す」でコピーを残してください。この端末だけにあるセーブはアプリと一緒に削除されます。
 The system's map data cache was damaged when the app was updated, and restarting the device does not clear it. Delete the app and install it again to download the maps normally. Saves in iCloud stay; saves kept only on this device are deleted with the app.	アプリのアップデート時にシステムの地図データキャッシュが壊れ、端末を再起動しても直りません。アプリを削除して再インストールすると、地図を正常にダウンロードできるようになります。iCloud のセーブデータは残りますが、この端末にだけあるセーブデータはアプリと一緒に削除されます。
 The ten railway lines of Hong Kong’s MTR, from the Airport Express to the Disneyland Resort Line, each in its own colour, with their stations’ Chinese and English names. Their trains run to times estimated from how often and how fast the real trains ran on the days they were watched.	香港MTRの10路線（エアポート・エクスプレスからディズニーランド・リゾート線まで）を各路線の色で描き、駅名は中国語と英語です。列車は、観測した日の実際の列車の運転間隔と所要時間から推定した時刻で走ります。
@@ -994,6 +998,7 @@ Use the depot {0}	車両基地{0}を使う
 Use the riders waiting now	いまの待ち客数に戻す
 Used the emergency brake	非常ブレーキを使用
 Used the processor heavily at {0}	{0}にプロセッサを多く使用
+Uses the game's own time of day.	ゲーム内の今の時刻の光で写します。
 Usual fare in this city: {0}.	この都市の通常運賃：{0}。
 Usually the stations are too close together and too few people live near them, while the train costs the same to run. Tap Data at the bottom to see the day's fares against running costs. Fixes: extend the line to a bigger town, build stations where more people live, use fewer or shorter trains, and check the fares. A short first line often loses money at first; the station master reports the daily loss in the first month.	たいていは、駅どうしが近すぎて周りに住む人が少ないのに、列車の運行費は同じだけかかるからです。下の「データ」をタップすると、その日の運賃と運行費を比べられます。対策は、大きな町まで路線を延ばす、人の多い場所に駅を建てる、列車を減らすか短くする、運賃を見直す、などです。短い最初の路線は、はじめのうちは赤字になりがちです。最初の1か月は駅長が毎日の赤字を報告します。
 VR’s trains in Lapland	ラップランドのVRの列車
@@ -1040,6 +1045,7 @@ Wan Chai–Tsim Sha Tsui	湾仔〜尖沙咀
 Warm D Dorian evening descent	柔らかなDドリアンの夕暮れの帰路
 Warm rising four-note cue	発車向けの明るく上行する4音
 Warm, clear station piano	温かく澄んだ駅ピアノ
+Warm, low light just before sunset.	日没直前の、低く暖かい光です。
 Watch the next train in 3D	次の列車を3Dで見る
 Watches the train arrive from the platform of its next stop.	次の停車駅のホームから列車の到着を見ます。
 Water	水域
@@ -1136,6 +1142,7 @@ Why does my line lose money?	路線が赤字になるのはなぜ？
 Why does my line run only one train at a time?	なぜ路線に列車が1本しか走らないの？
 Why is my station full while the peak load is low?	ピーク時の乗車率は低いのに、駅が満員なのはなぜ？
 Why it loses money	赤字の理由
+Wide Landscape	広角風景
 Wide-body jet	ワイドボディ機
 Wider line, more riders; red is over capacity	線が太いほど利用者が多く、赤は輸送力超過
 Wider platform · {0}	ホーム拡幅・{0}
