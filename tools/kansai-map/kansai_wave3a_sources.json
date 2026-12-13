@@ -1,0 +1,376 @@
+{
+  "decision": 1431,
+  "task": "KANSAI-WAVE3A-DATA-PIPELINE",
+  "staged": "tools/kansai-map/staged/wave3a",
+  "newestTrackEdit": "2026-07-30T06:39:30Z",
+  "notes": [
+    "osakametro T 天神橋筋六丁目: OpenStreetMap says 'Tenjinbashisuji 6-chome', kept 'Tenjimbashisuji 6-chome'",
+    "osakametro T 四天王寺前夕陽ヶ丘: OpenStreetMap says 'Shitannoji-mae Yuhigaoka', kept 'Shitennoji-mae Yuhigaoka'"
+  ],
+  "inputs": {
+    "N02-25_Station.geojson": {
+      "sha256": "908e2c3036e9c80760ae3514be3682c77f81f0bd60ab5fb1b3da1aa9352bbd94",
+      "licence": "「国土数値情報（鉄道データ）」（国土交通省）https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N02-2025.html を加工して作成, CC BY 4.0",
+      "from": "https://nlftp.mlit.go.jp/ksj/gml/data/N02/N02-25/N02-25_GML.zip"
+    },
+    "kansai.pbf": {
+      "sha256": "d26e019442d4a733539788d117cbfe9de95373bbabcaa2ae7191b0892daec216",
+      "licence": "ODbL 1.0, © OpenStreetMap contributors",
+      "from": "https://osmtoday.com/asia/japan/kansai.pbf"
+    }
+  },
+  "gsi": {
+    "credit": "出典：国土地理院最適化ベクトルタイル（国土地理院コンテンツ利用規約）",
+    "source": "https://cyberjapandata.gsi.go.jp/xyz/optimal_bvmap-v1/optimal_bvmap-v1.pmtiles",
+    "method": "tools/kansai-map/build_kansai_wave3a.py",
+    "measurement": "before/after include uncached areas. cachedAfter samples cached tiles every 5 m. overLimit counts distances >= 2 m, including the T subway gap.",
+    "lines": [
+      {
+        "lineKey": "kitaosaka|NB",
+        "before": {
+          "median_m": 3988.892,
+          "p95_m": 7532.844,
+          "max_m": 7944.531,
+          "max_turn_deg": 10.1
+        },
+        "after": {
+          "median_m": 3988.892,
+          "p95_m": 7532.843,
+          "max_m": 7944.531,
+          "max_turn_deg": 10.0
+        },
+        "match": {
+          "total_probes": 371,
+          "matched_probes": 5,
+          "fallback_probes": 366,
+          "gap_jumps": 0
+        },
+        "bridgesRecovered": 0,
+        "offlineTiles": {
+          "requested": 23,
+          "missing": 22
+        },
+        "cachedAfter": {
+          "samples": 19,
+          "overLimit": 0,
+          "median_m": 0.01,
+          "p95_m": 0.016,
+          "max_m": 0.016
+        },
+        "applied": true,
+        "limits": {
+          "maxFallback": 366,
+          "maxTurnDeg": 15,
+          "maxM": 2.0,
+          "maxMissingTiles": 22
+        },
+        "allowance": "22 uncached tiles. Retain OSM at 366 fallback probes."
+      },
+      {
+        "lineKey": "hankyu|HKKB",
+        "before": {
+          "median_m": 254.657,
+          "p95_m": 4518.351,
+          "max_m": 5321.305,
+          "max_turn_deg": 16.0
+        },
+        "after": {
+          "median_m": 254.178,
+          "p95_m": 4519.665,
+          "max_m": 5320.511,
+          "max_turn_deg": 16.0
+        },
+        "match": {
+          "total_probes": 1167,
+          "matched_probes": 476,
+          "fallback_probes": 691,
+          "gap_jumps": 0
+        },
+        "bridgesRecovered": 10,
+        "offlineTiles": {
+          "requested": 105,
+          "missing": 60
+        },
+        "cachedAfter": {
+          "samples": 2427,
+          "overLimit": 0,
+          "median_m": 0.04,
+          "p95_m": 0.306,
+          "max_m": 0.435
+        },
+        "applied": true,
+        "limits": {
+          "maxFallback": 691,
+          "maxTurnDeg": 17,
+          "maxM": 2.0,
+          "maxMissingTiles": 60
+        },
+        "allowance": "60 uncached tiles. Retain OSM at 691 fallback probes. 16.0° on the OSM curve approaching Rokko from Mikage, also 16.0° after matching."
+      },
+      {
+        "lineKey": "hankyu|HKTB",
+        "before": {
+          "median_m": 4812.783,
+          "p95_m": 9206.613,
+          "max_m": 9474.883,
+          "max_turn_deg": 12.8
+        },
+        "after": {
+          "median_m": 4813.817,
+          "p95_m": 9205.799,
+          "max_m": 9474.977,
+          "max_turn_deg": 12.7
+        },
+        "match": {
+          "total_probes": 908,
+          "matched_probes": 140,
+          "fallback_probes": 768,
+          "gap_jumps": 0
+        },
+        "bridgesRecovered": 4,
+        "offlineTiles": {
+          "requested": 80,
+          "missing": 66
+        },
+        "cachedAfter": {
+          "samples": 730,
+          "overLimit": 0,
+          "median_m": 0.041,
+          "p95_m": 0.319,
+          "max_m": 0.436
+        },
+        "applied": true,
+        "limits": {
+          "maxFallback": 768,
+          "maxTurnDeg": 15,
+          "maxM": 2.0,
+          "maxMissingTiles": 66
+        },
+        "allowance": "66 uncached tiles. Retain OSM at 768 fallback probes."
+      },
+      {
+        "lineKey": "osakametro|T",
+        "before": {
+          "median_m": 239.227,
+          "p95_m": 4858.281,
+          "max_m": 5983.019,
+          "max_turn_deg": 29.1
+        },
+        "after": {
+          "median_m": 238.876,
+          "p95_m": 4858.907,
+          "max_m": 5983.019,
+          "max_turn_deg": 29.3
+        },
+        "match": {
+          "total_probes": 1212,
+          "matched_probes": 409,
+          "fallback_probes": 803,
+          "gap_jumps": 0
+        },
+        "bridgesRecovered": 0,
+        "offlineTiles": {
+          "requested": 78,
+          "missing": 51
+        },
+        "cachedAfter": {
+          "samples": 1908,
+          "overLimit": 79,
+          "median_m": 0.023,
+          "p95_m": 0.176,
+          "max_m": 391.829
+        },
+        "applied": true,
+        "limits": {
+          "maxFallback": 803,
+          "maxTurnDeg": 30,
+          "maxM": 392,
+          "maxMissingTiles": 51
+        },
+        "allowance": "51 uncached tiles. Retain OSM at 803 fallback probes. Hirano curve: 29.1° on OSM, 29.3° after matching. East of Higashi-Umeda, tile 57435/26025 shows a continuing JR line but no continuing subway RailCL. Keep the subway on OSM there, never snap to JR."
+      }
+    ]
+  },
+  "lines": [
+    {
+      "system": "kitaosaka",
+      "id": "NB",
+      "osmRelations": [
+        21371799
+      ],
+      "stations": 6,
+      "km": 8.3292,
+      "points": 368,
+      "stationKm": {
+        "箕面萱野": 0.0,
+        "箕面船場阪大前": 1.0564,
+        "千里中央": 2.4655,
+        "桃山台": 4.4161,
+        "綠地公園": 6.4993,
+        "江坂": 8.3292
+      },
+      "againstReal": [
+        {
+          "from": "箕面萱野",
+          "to": "江坂",
+          "realKm": 8.4,
+          "measuredKm": 8.3292
+        }
+      ],
+      "tunnelKm": 2.56,
+      "viaductKm": 2.75,
+      "groundKm": 3.01,
+      "endToEndSec": 710
+    },
+    {
+      "system": "hankyu",
+      "id": "HKKB",
+      "osmRelations": [
+        11966252
+      ],
+      "stations": 16,
+      "km": 32.1695,
+      "points": 808,
+      "stationKm": {
+        "大阪梅田": 0.0,
+        "中津": 0.8189,
+        "十三": 2.368,
+        "神崎川": 3.8858,
+        "園田": 7.0647,
+        "塚口": 10.0681,
+        "武庫之莊": 12.1679,
+        "西宮北口": 15.5259,
+        "夙川": 18.2047,
+        "蘆屋川": 20.8324,
+        "岡本": 23.2697,
+        "御影": 25.5727,
+        "六甲": 27.2534,
+        "王子公園": 29.0956,
+        "春日野道": 30.5611,
+        "神戶三宮": 32.1695
+      },
+      "againstReal": [
+        {
+          "from": "大阪梅田",
+          "to": "神戸三宮",
+          "realKm": 32.3,
+          "measuredKm": 32.1695
+        }
+      ],
+      "tunnelKm": 0.0,
+      "viaductKm": 10.97,
+      "groundKm": 21.2,
+      "endToEndSec": 2350
+    },
+    {
+      "system": "hankyu",
+      "id": "HKTB",
+      "osmRelations": [
+        11982564
+      ],
+      "stations": 19,
+      "km": 24.2246,
+      "points": 813,
+      "stationKm": {
+        "大阪梅田": 0.0,
+        "中津": 0.7694,
+        "十三": 2.2995,
+        "三國": 4.2263,
+        "庄內": 5.8473,
+        "服部天神": 7.2631,
+        "曾根": 8.4642,
+        "岡町": 9.3214,
+        "豐中": 10.376,
+        "螢池": 11.8159,
+        "石橋阪大前": 13.3539,
+        "池田": 15.7298,
+        "川西能勢口": 17.1147,
+        "雲雀丘花屋敷": 18.0406,
+        "山本": 19.4775,
+        "中山觀音": 21.3456,
+        "賣布神社": 22.1689,
+        "清荒神": 23.1566,
+        "寶塚": 24.2246
+      },
+      "againstReal": [
+        {
+          "from": "大阪梅田",
+          "to": "宝塚",
+          "realKm": 24.5,
+          "measuredKm": 24.2246
+        }
+      ],
+      "tunnelKm": 0.0,
+      "viaductKm": 12.09,
+      "groundKm": 12.14,
+      "endToEndSec": 2253
+    },
+    {
+      "system": "osakametro",
+      "id": "T",
+      "osmRelations": [
+        444907
+      ],
+      "stations": 26,
+      "km": 27.8817,
+      "points": 900,
+      "stationKm": {
+        "大日": 0.0,
+        "守口": 1.689,
+        "太子橋今市": 2.8863,
+        "千林大宮": 3.8427,
+        "關目高殿": 4.8993,
+        "野江內代": 5.9068,
+        "都島": 7.0134,
+        "天神橋筋六丁目": 8.3534,
+        "中崎町": 9.1262,
+        "東梅田": 10.1075,
+        "南森町": 11.332,
+        "天滿橋": 12.7596,
+        "谷町四丁目": 13.5788,
+        "谷町六丁目": 14.3856,
+        "谷町九丁目": 15.2855,
+        "四天王寺前夕陽丘": 16.2166,
+        "天王寺": 17.4593,
+        "阿倍野": 18.0533,
+        "文之里": 18.9943,
+        "田邊": 20.0358,
+        "駒川中野": 21.0888,
+        "平野": 22.6625,
+        "喜連瓜破": 24.1648,
+        "出戶": 25.435,
+        "長原": 26.6712,
+        "八尾南": 27.8817
+      },
+      "againstReal": [
+        {
+          "from": "大日",
+          "to": "八尾南",
+          "realKm": 28.1,
+          "measuredKm": 27.8817
+        }
+      ],
+      "tunnelKm": 27.64,
+      "viaductKm": 0.0,
+      "groundKm": 0.24,
+      "endToEndSec": 2891
+    }
+  ],
+  "files": {
+    "hankyu/hankyu.json": 40816,
+    "hankyu/rail_structures.json": 21891,
+    "hankyu/station_names.json": 2158,
+    "hankyu/track_lines.geojson": 38061,
+    "hankyu/track_stations.geojson": 7930,
+    "kitaosaka/kitaosaka.json": 9679,
+    "kitaosaka/rail_structures.json": 2908,
+    "kitaosaka/station_names.json": 869,
+    "kitaosaka/track_lines.geojson": 9306,
+    "kitaosaka/track_stations.geojson": 1983,
+    "osakametro/osakametro.json": 23438,
+    "osakametro/rail_structures.json": 9853,
+    "osakametro/station_names.json": 1918,
+    "osakametro/track_lines.geojson": 21453,
+    "osakametro/track_stations.geojson": 6120
+  }
+}
