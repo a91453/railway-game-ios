@@ -57,6 +57,7 @@ extension TranslationTable {
  The line calls at the stations picked; its trains run once track joins them.	路線は選んだ駅に停車します。線路がつながると列車が走ります。
  The line's timetable changes with it: add it after the day's last train is in.	ダイヤも変わります：その日の最終列車の入庫後に追加してください。
  The line's timetable changes with it: rebuild after the day's last train is in.	ダイヤも変わります：その日の最終列車の入庫後に改良してください。
+ The new timetable needs {0} more trains: they are bought with it and wait in the depot.	新しいダイヤにはさらに{0}編成が必要です：あわせて購入し、車両基地で待機します。
  The new train waits off the track: 	新しい列車は線路外で待機中：
  The new train waits off the track: there is no room at the line's ends. Try again when a train has left.	新しい列車は線路外で待機中：路線の両端に空きがありません。列車が出た後に再試行してください。
  The railway data is still loading; try again in a few seconds.	鉄道データを読み込み中です。数秒後に再試行してください。
