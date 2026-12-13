@@ -66,7 +66,7 @@ public enum Map3DSceneRebuild {
             for (id, edge) in newEdges where oldEdges[id] != edge { changedEdges.insert(id) }
             if !changedEdges.isEmpty {
                 for group in quadGroups {
-                    let members = group.allEdges
+                    let members = group.allOwnedEdges
                     guard !members.isDisjoint(with: changedEdges) else { continue }
                     for sibling in members where !changedEdges.contains(sibling) {
                         if let edge = oldEdges[sibling] { add(edge.geometry.points) }

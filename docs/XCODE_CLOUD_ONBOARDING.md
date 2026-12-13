@@ -232,10 +232,10 @@ Archive action 使用 scheme 的 Archive 設定，即 **Release** configuration�
 - App 不蒐集資料、沒有帳號、追蹤、廣告或分析 SDK。會連網的只有：Apple 地圖（MapKit 的圖磚與地點搜尋）、台灣以外的 OpenStreetMap 底圖（MapLibre 從 tiles.openfreemap.org 下載圖磚）、設定裡的「官網」與「3D 城市」（<website>）。「用我的位置」（決策 335）只在按下時要一次「使用 App 期間」的定位，取到約 1 公里，不儲存也不傳送。問題回報、存檔與明信片只經分享選單送到玩家選的地方。Game Center（決策 396）：玩家登入時，每週挑戰的完成天數與當天載客數、成就的進度送到 Apple 的 Game Center；App 不讀玩家的 Game Center 名字或 ID，也不把任何資料傳給開發者或第三方。Apple 的 App 隱私說明寫「Apple 蒐集的資料不由開發者揭露」（https://developer.apple.com/app-store/app-privacy-details/ ，Apple frameworks 那一節），所以隱私標籤維持「不蒐集資料」，privacy manifest 也不用加項目（GameKit 不是 required reason API）；官網的隱私權政策在加 Game Center entitlement 的那個 PR 同一輪補一句。存檔也會放進玩家自己的 iCloud（決策 397，iCloud Drive 的 App 容器；加了 iCloud entitlement 之後才會動）：那是玩家自己的 iCloud 空間，開發者沒有任何方式讀到，照 Apple 對「collect」的定義（傳離裝置而且開發者或第三方能取得）不算蒐集資料，`NSPrivacyCollectedDataTypes` 仍是空的。玩家看的說明是官網的隱私權政策（`a91453/railway-reference-private` 的 `Website/site/privacy.html`），改了這些功能要一起改。
 - Privacy manifest：`RailwayGameApp/Resources/PrivacyInfo.xcprivacy`（2026-10-23 加入；`Resources` 整個資料夾已是 App target 的來源，XcodeGen 把它當資源放進 App）。內容照程式碼實際用到的宣告：
   - `NSPrivacyTracking` 為 false，沒有 tracking domain，`NSPrivacyCollectedDataTypes` 是空的（開發者不收任何資料；問題回報是玩家自己用分享選單寄的）。
-  - required reason API 只有 `UserDefaults`（約 27 個檔用 `@AppStorage` / `UserDefaults` 存設定，只有 App 自己讀寫）：`NSPrivacyAccessedAPICategoryUserDefaults`，理由 `CA92.1`。
-  - 檔案時間戳（2026-11-26，REVIEW-L37 補）：存檔清單的標頭快取（`SaveLibrary.swift` 的 `HeaderCache.Stamp`）用 `attributesOfItem` 讀存檔的大小、`modificationDate` 與檔案編號，分辨存檔有沒有改過；只讀遊戲自己的存檔（App 容器或它的 iCloud 容器）：`NSPrivacyAccessedAPICategoryFileTimestamp`，理由 `C617.1`。下一行 10-23 的「沒有用到」在這之前寫的。
-  - 查過沒有用到的（2026-10-23，`RailwayGameApp/` 與 `Sources/`）：檔案時間戳（`creationDate`、`modificationDate`、`attributesOfItem`、`stat` 系列、`resourceValues`；存檔清單只用 `contentsOfDirectory(atPath:)` 讀檔名；決策 397 的 iCloud 存檔只讀 `ubiquitousItemDownloadingStatusKey`，不是時間戳，比對用檔案內容的指紋）、系統開機時間（`systemUptime`、`mach_absolute_time`；3D 地圖用的 `CACurrentMediaTime` 不在 Apple 的清單上）、磁碟空間、目前鍵盤。MapLibre 的 xcframework 自帶它自己的 privacy manifest，不寫進 App 的這一份。
-  - `release-archive.yml` 確認封存的 App 裡有這個檔，並照舊列出二進位檔裡疑似的 required reason API 引用；新出現的引用，或 App Store Connect 寄來 ITMS-91053，就依實際用途加一項，不為消除警告而虛構宣告。
+  - `NSPrivacyAccessedAPICategoryUserDefaults` 的 `CA92.1` 涵蓋 `@AppStorage` 與 `UserDefaults` 讀寫 App 自己的設定。
+  - `NSPrivacyAccessedAPICategoryFileTimestamp` 的 `C617.1` 涵蓋兩種更新檢查。`SaveLibrary` 用 `modificationDate` 判斷 App 或 iCloud 容器裡的存檔標頭快取是否有效，`MapPackDownloads` 用 `contentModificationDateKey` 找出共享 App Group 容器裡最新的地圖包。
+  - `NSPrivacyAccessedAPICategorySystemBootTime` 的 `35F9.1` 涵蓋裝置上的間隔計時。`systemUptime` 用於音樂、地名提示、手動駕駛與互動，`CACurrentMediaTime` 用於量測畫格間隔。玩家主動檢視並送出問題回報時才會附上計時診斷資料，另列 `3D61.1`。
+  - `PrivacyManifestTests` 比對發行版原始碼與清單，`GameBrandTests` 核對各類別的理由碼。`release-archive.yml` 另查封存 App 的清單、未定義符號與選擇器字串。命中未宣告的類別或缺少理由時，封存檢查會失敗。請先查明實際用途再更新宣告。MapLibre 的 xcframework 自帶清單。
 - App Privacy（隱私營養標籤）是提交 App Store 審查時填寫的資訊；本輪只做內部 TestFlight，不送審。
 
 ## 常見失敗與定位
