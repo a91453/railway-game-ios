@@ -34,6 +34,10 @@ let package = Package(
     ],
     targets: [
         .target(name: "GameCore", swiftSettings: core),
+        // Decision 1366: shared pure-Swift metric quad-track layout, static
+        // geometry solver, and per-car vehicle pose (GameCore-only; zero
+        // Foundation / UIKit / Metal / ICU) shared by iOS and Android.
+        .target(name: "Map3DTrackLayout", dependencies: ["GameCore"]),
         // Decision 1220: generated Base64 3D mesh data separated from
         // GamePresentation so editing presentation code does not recompile
         // ~239k lines of static mesh strings.
@@ -47,7 +51,7 @@ let package = Package(
         // bundled under `Resources/CabStations` via `Bundle.module`.
         .target(
             name: "GamePresentation",
-            dependencies: ["GameCore", "Map3DMeshData"],
+            dependencies: ["GameCore", "Map3DTrackLayout", "Map3DMeshData"],
             exclude: ["WhatsNewNext"],
             resources: [.copy("Resources/CabAnnouncer"), .copy("Resources/CabStations")],
             swiftSettings: presentation
@@ -59,7 +63,7 @@ let package = Package(
         .target(name: "GameCoreJNI"),
         .target(
             name: "GameCoreC",
-            dependencies: ["GameCore", .target(name: "GameCoreJNI", condition: .when(platforms: [.android]))],
+            dependencies: ["GameCore", "Map3DTrackLayout", .target(name: "GameCoreJNI", condition: .when(platforms: [.android]))],
             swiftSettings: core
         ),
         .testTarget(name: "GameCoreCTests", dependencies: ["GameCoreC", "GamePresentation"]),

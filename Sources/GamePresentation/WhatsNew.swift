@@ -39,6 +39,30 @@ public enum WhatsNew {
     /// The released builds' news, the newest first. The next build's lines
     /// wait in `WhatsNewNext/` until its release.
     public static let entries: [Entry] = [
+        // 171: 0.7.0 opener — green low-floor tram model, wider 3D train door animation, line/station advisor panels, 3D field edge polish.
+        Entry(
+            id: "2026-12-13-171",
+            items: [
+                Line(
+                    english: "The green low-floor tram has a new, finer model, near and far, and its doors open at stations.",
+                    chinese: "綠色低地板電車換上更精細的新模型，遠看也是，到站會開關門。"
+                ),
+                Line(
+                    english: "Up close in 3D, more trains open and close their doors at stations: Keihan, Kintetsu, Nankai, the 500 series, Kyushu's tourist trains, TRA diesels and coaches, light rail, trams and the Wenhu line.",
+                    chinese: "3D 近看時，京阪、近鐵、南海、500 系、九州觀光列車、台鐵柴客與客車、輕軌、路面電車和文湖線停站也會開關門。"
+                ),
+                Line(
+                    english: "Lines and stations now show travel-time, frequency and transfer advice right in their panels.",
+                    chinese: "路線與車站面板新增班距、轉乘與行車建議，一眼掌握營運重點。"
+                ),
+            ],
+            fixes: [
+                Line(
+                    english: "Polished 3D field edges so neighboring farmland plots meet cleanly without overlapping lines.",
+                    chinese: "優化 3D 農田邊界繪製，相鄰田埂不再重疊閃爍。"
+                ),
+            ]
+        ),
         // 170: emergency 3D streaming OOM SIGABRT & highSpeedTrack CPU hotfix (1359).
         Entry(
             id: "2026-12-13-170",

@@ -189,8 +189,10 @@ enum Map3DMunakataTaishaGrove {
     static let registration = Map3DLandmarkRegistration(
         id: "jp-shrines-munakata-grove", map: "fukuoka",
         // The two halls' middle (``Map3DMunakataTaisha``), moved 4.25 m
-        // east and 11.30 m south: `--centre`'s shift of the grove.
-        latitude: 33.8310457, longitude: 130.5143526,
+        // east and 11.30 m south: `--centre`'s shift of the grove. Moved
+        // with the halls (decision 1411), so its trees stay 3.25 m clear
+        // of them.
+        latitude: 33.8310232, longitude: 130.5143472,
         // Its banks down to 1 m under the lowest ground under it, 2.25 m
         // below the ground at the halls.
         sink: 2.25,

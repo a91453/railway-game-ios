@@ -165,8 +165,12 @@ def section_ways(section, parts):
             way = parts.ways[ref]
             # The line's own relation holds its yards and sidings too; a
             # train's relation holds only the track that train runs on.
-            if section["osm"]["kind"] == "infrastructure" and way["tags"].get("service") in fk.SKIPPED_SERVICE:
-                continue
+            service = way["tags"].get("service")
+            if section["osm"]["kind"] == "infrastructure" and service in fk.SKIPPED_SERVICE:
+                # On four-track sections a specific crossover can be
+                # necessary to reach the continuing pair of main tracks.
+                if service != "crossover" or ref not in section["osm"].get("crossovers", []):
+                    continue
             chosen[ref] = way
     return chosen
 

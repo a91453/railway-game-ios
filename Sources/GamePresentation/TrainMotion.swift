@@ -1,4 +1,5 @@
 import GameCore
+import Map3DTrackLayout
 
 // Trains drawn moving smoothly between the game's ticks (ARCHITECTURE
 // decision 182). The game ticks every 100 ms and a train jumps along its

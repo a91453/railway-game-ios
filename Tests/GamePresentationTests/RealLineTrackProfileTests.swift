@@ -350,4 +350,82 @@ final class RealLineTrackProfileTests: XCTestCase {
         XCTAssertEqual(near[0].turnout, 1_100 * m, accuracy: 0.001)
         XCTAssertEqual(near[0].parallel, 1_070 * m, accuracy: 0.001)
     }
+
+    // MARK: - Decision 1360: the purchase lays a line by its profile
+
+    /// The Taitung Line's stations, Taitung first, as `tra.json` lists them.
+    static let taitungStops = [
+        "臺東", "山里", "鹿野", "瑞源", "瑞和", "關山", "海端", "池上", "富里", "東竹", "東里", "玉里", "三民", "瑞穗",
+        "富源", "大富", "光復", "萬榮", "鳳林", "南平", "林榮新光", "豐田", "壽豐", "平和", "志學", "吉安", "花蓮",
+    ]
+
+    /// The Taitung Line's declared profile fits its stations either way
+    /// round, its eight stretches double and single in turn; the line is
+    /// not on sale yet, and a line of one or two tracks all its way is
+    /// laid as before.
+    func testTheTaitungLineIsDeclaredAndTheOthersKeepTheirTracks() throws {
+        let profile = RealLineTrackProfile.taitungLine
+        XCTAssertEqual(RealLineTrackProfile.declared(for: ["tra:臺東線"])?.lines, ["tra:臺東線"])
+        XCTAssertEqual(profile.issues(stops: Self.taitungStops), [])
+        let legs = try XCTUnwrap(profile.legs(stops: Self.taitungStops))
+        XCTAssertEqual(profile.legs(alongEitherWay: Array(Self.taitungStops.reversed())), Array(legs.reversed()))
+        XCTAssertEqual(RealLineTrackProfile.doubleRuns(of: legs).count, 4, "臺東–山里, 東里–玉里, 三民–瑞穗, 光復–壽豐")
+        XCTAssertEqual(profile.cuts(stops: Self.taitungStops).map(\.name), ["山里", "東里", "玉里", "三民", "瑞穗", "光復", "壽豐"])
+        let names = try BundledRealData.railways().branchRuns.keys.sorted()
+        XCTAssertFalse(names.contains("臺東線"), "not on sale yet")
+
+        let taitung = RealBranchLine(network: "臺東線", english: "Taitung Line", chinese: "臺東線", stops: Self.taitungStops)
+        XCTAssertFalse(taitung.isDoubleTrack)
+        XCTAssertEqual(taitung.trackLegs(stops: taitung.stops), legs)
+        XCTAssertEqual(taitung.trackLegs(stops: Array(taitung.stops.reversed())), Array(legs.reversed()))
+        XCTAssertTrue(taitung.hasSecondTrack(at: "臺東"))
+        XCTAssertTrue(taitung.hasSecondTrack(at: "山里"), "a cut: double one side")
+        XCTAssertFalse(taitung.hasSecondTrack(at: "鹿野"))
+        XCTAssertFalse(taitung.hasSecondTrack(at: "花蓮"))
+
+        // The lines laid before: one or two tracks all their way.
+        for (network, double) in [("PINGXI", false), (RealBranchLine.yilanNetwork, true), (RealBranchLine.northLinkNetwork, true)] {
+            let line = RealBranchLine(network: network, english: network, chinese: network, stops: ["A", "B", "C"])
+            XCTAssertEqual(line.isDoubleTrack, double, network)
+            XCTAssertEqual(line.trackLegs(stops: line.stops), [double ? 2 : 1, double ? 2 : 1], network)
+            XCTAssertEqual(line.hasSecondTrack(at: "B"), double, network)
+        }
+    }
+
+    /// Where the second track runs: a line of two tracks all its way as
+    /// before; one double run leaving the first track short of the station
+    /// it starts at and coming back past the one it ends at; none where
+    /// it would stand in a neighbour's stretch, or where there are two
+    /// runs.
+    func testTheSecondTrackOfOneDoubleRun() throws {
+        let laid = (a: 150.0, b: 3_850.0, out: 100.0)
+        // Four stations, each 200 long, 1,000 apart.
+        let spans: [ClosedRange<Double>] = [0...200, 1_000...1_200, 2_000...2_200, 3_000...3_200]
+        func second(_ legs: [Int], _ spans: [ClosedRange<Double>] = spans) -> (a: Double, b: Double, out: Double)? {
+            RealLineTrackProfile.secondTrack(legs: legs, spans: spans, laid: laid, gap: 30, ramp: 100)
+        }
+        XCTAssertEqual(RealLineTrackProfile.doubleRuns(of: [2, 2, 1]), [0...2])
+        XCTAssertEqual(RealLineTrackProfile.doubleRuns(of: [1, 2, 1]), [1...2])
+        XCTAssertEqual(RealLineTrackProfile.doubleRuns(of: [2, 1, 2]), [0...1, 2...3])
+        XCTAssertEqual(RealLineTrackProfile.doubleRuns(of: [1, 1]), [])
+        // Two tracks all its way, or no legs at all: as before.
+        let all = try XCTUnwrap(second([2, 2, 2]))
+        XCTAssertEqual([all.a, all.b, all.out], [laid.a, laid.b, laid.out])
+        XCTAssertNotNil(second([]))
+        // Double from the first station to the third: back on the first
+        // track past the third's stretch.
+        let first = try XCTUnwrap(second([2, 2, 1]))
+        XCTAssertEqual([first.a, first.b, first.out], [laid.a, 2_200 + 30 + 100, laid.out])
+        // Double from the second to the third: leaves short of the second.
+        let middle = try XCTUnwrap(second([1, 2, 1]))
+        XCTAssertEqual([middle.a, middle.b, middle.out], [1_000 - 30 - 100, 2_330, 100])
+        // Double from the second to the last.
+        let last = try XCTUnwrap(second([1, 2, 2]))
+        XCTAssertEqual([last.a, last.b, last.out], [870, laid.b, 100])
+        // Two runs, no double leg, or stations too close for the turnouts.
+        XCTAssertNil(second([2, 1, 2]))
+        XCTAssertNil(second([1, 1, 1]))
+        XCTAssertNil(second([1, 2, 1], [0...200, 300...500, 2_000...2_200, 3_000...3_200]))
+        XCTAssertNil(second([1, 2, 1], [0...200]))
+    }
 }
