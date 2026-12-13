@@ -624,6 +624,22 @@ final class MapPackDownloadsTests: XCTestCase {
         XCTAssertFalse(MapPackDownloads.waitForAnswers([.fukuoka], timeout: 0))
     }
 
+    func testRetryDirectionsMatchTheAvailableAction() {
+        let stopped = MapPackStatus.failed(MapPackStall(seconds: 60, percent: 1).description)
+        for city in OverseasMap.allCases {
+            for status in [stopped, .failed("offline"), .refused(.noManifest)] {
+                for (language, retry) in [(DisplayLanguage.english, "Tap here to try again"), (.traditionalChinese, "點這裡再試一次"), (.japanese, "ここをタップして再試行")] {
+                    let row = city.notDownloadedText(status, in: language, canTap: true)
+                    XCTAssertTrue(row.contains(retry), row)
+                    XCTAssertFalse(city.notDownloadedText(status, in: language).contains(retry))
+                }
+            }
+            XCTAssertTrue(city.notDownloadedText(stopped, in: .english).contains("Settings"))
+            XCTAssertTrue(city.notDownloadedText(.removed, in: .traditionalChinese).contains("設定"))
+            XCTAssertTrue(city.notDownloadedText(.refused(.noManifest), in: .english, canTap: true).contains("saves"))
+        }
+    }
+
     /// Asking for a map fetches its pack only when it waits for the
     /// player's word or did not come; not one that is here, coming, not
     /// looked for yet, or removed by the player; and nothing in an app

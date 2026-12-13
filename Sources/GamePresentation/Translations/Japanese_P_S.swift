@@ -764,6 +764,7 @@ Start at the station nearest the sight, so the track joins your line.	名所に�
 Start at the station nearest the third town, so the track joins your line.	3つ目の町にいちばん近い駅から始めると、線路が路線につながります。
 Start crossover	始点側渡り線
 Start from	元にするメロディ
+Start in {0} on your first real-world map?	最初の実在の地図に{0}を選びますか？
 Started slowly ({0}) at {1}	{1}に起動が遅延（{0}）
 Starting cash	初期資金
 Starts a new shift from this train's next departure.	この列車の次の発車から新しい乗務を始めます。
