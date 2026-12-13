@@ -955,6 +955,7 @@ of track	線路延長
 on no line	路線未割当
 on the mark	停止位置ぴったり
 on time	定刻
+opaque scene	不透明シーン
 open this bus route	このバス路線を開設
 open this ferry route	このフェリー航路を開設
 open this line with a train	列車1本でこの路線を開設

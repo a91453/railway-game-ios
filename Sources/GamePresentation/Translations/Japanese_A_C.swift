@@ -607,6 +607,7 @@ By the clock it takes {0} more.	実時間では{0}多くかかります。
 By the clock they take the same time.	実時間では同じです。
 By the water + {0}	水辺 + {0}
 CONCOURSE DEPARTURES	コンコース発車案内
+CPU encode by stage ({0} frames), median / p95: 	段階別CPUエンコード（{0}フレーム）、中央値 / p95：
 CSDI Portal Terms and Conditions of Use	CSDI Portal 利用規約
 Cab	運転台
 Cab Announcement Chime	車内放送チャイム

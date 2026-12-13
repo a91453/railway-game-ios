@@ -10,12 +10,14 @@ extension TranslationTable {
   … {0} more frames further out	  …さらに外側に {0} フレーム
  (down {0}%)	（{0}%下落）
  (passes {0})	（{0}通過）
+ (redrawn ×{0})	（再描画 ×{0}）
  (too few buses for every {0} min)	（{0}分間隔にはバスが不足）
  (total {0})	（計 {0}）
  (up {0}%)	（{0}%上昇）
  (view update {0})	（画面更新 {0}）
  (working {0}, the rest waiting)	（処理 {0}、残りは待機）
  ({0} changing)	（乗り換え{0}）
+ ({0}% of {1}, {2}% of {3} draw calls)	（{1}の{0}%、描画呼び出し{3}の{2}%）
  ({0})	（{0}）
  A closed line's passengers wait overnight for its first train.	運行を終えた路線の乗客は、始発まで駅で一晩待ちます。
  A crossover at each end joins the two tracks, so trains can pass on the double track.	両端の渡り線で2本の線路をつなぎ、複線で列車が行き違えます。
@@ -91,6 +93,7 @@ extension TranslationTable {
  {0} ride your trains from the airport and {1} to it.	空港から{0}人、空港へ{1}人があなたの列車を利用しています。
  {0} {1} in the way and went back to the start of {2} line.	支障となった列車{0}本は路線の始発に戻りました。
  {0} {1} left out where the track could not go.	線路を通せなかった{0}駅は省きました。
+ {0}, {1} draw calls	 {0}、描画呼び出し{1}
  · 	 · 
  · change: 	 · 変更：
  · closed, waiting for the first train	 · 運行終了、始発待ち

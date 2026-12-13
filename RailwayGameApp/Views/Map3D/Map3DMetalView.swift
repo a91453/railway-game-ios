@@ -2531,12 +2531,23 @@ final class Map3DMetalView: MTKView {
         }
         waited += CACurrentMediaTime() - waiting
         var drawCalls = 0, triangles = 0
+        // Decision 1432 (MEAS-0): the frame's drawing in four stages, each
+        // its CPU encode time and its draw calls: the clock read where one
+        // ends and the next begins, and the one count of draw calls read
+        // there too, so the four add up to it. The waits (for a set of
+        // buffers, for the drawable) are all before the first.
+        let sunShadowBegan = CACurrentMediaTime()
+        let redrawsSunMap = sunRegion.redraw != nil
         if let redraw = sunRegion.redraw {
             drawSunMap(redraw, commands: commands, drawCalls: &drawCalls, triangles: &triangles)
             sunMapTriangles = triangles
         }
         // Decision 1244: what the sun's map took of this frame's triangles.
         let sunMapNow = triangles
+        // Stage 1, the sun's shadow map (its own pass), ends; stage 2, the
+        // still scene, begins with the frame's pass.
+        let sunShadowDrawCalls = drawCalls
+        let opaqueSceneBegan = CACurrentMediaTime()
         guard let encoder = commands.makeRenderCommandEncoder(descriptor: pass) else {
             // The frame's set taken goes back unused, and the sun's map is
             // drawn again next frame.
@@ -2745,6 +2756,11 @@ final class Map3DMetalView: MTKView {
             }
             encoder.setRenderPipelineState(activeChunkPipeline)
         }
+        // Decision 1432: stage 2 (the chunks, far city's boxes and close
+        // kit instances) ends; stage 3 begins: the trains, the people
+        // and vehicles, the street furniture and the signs.
+        let opaqueSceneDrawCalls = drawCalls - sunShadowDrawCalls
+        let movingItemsBegan = CACurrentMediaTime()
         if let boxes = trainBoxes {
             encoder.setVertexBuffer(boxes.mesh.vertices, offset: 0, index: 0)
             encoder.drawIndexedPrimitives(type: .triangle, indexCount: boxes.mesh.indexCount, indexType: boxes.mesh.indexType,
@@ -2869,6 +2885,10 @@ final class Map3DMetalView: MTKView {
             drawCalls += 1
             triangles += signPlan.triangleCount
         }
+        // Decision 1432: stage 3 ends; stage 4 is the rest of the frame's
+        // pass, from the sky to the cab.
+        let movingItemsDrawCalls = drawCalls - sunShadowDrawCalls - opaqueSceneDrawCalls
+        let translucentAndLateBegan = CACurrentMediaTime()
         // Decision 347: the sky where nothing was drawn.
         if !below {
             encoder.setRenderPipelineState(skyPipeline)
@@ -3104,6 +3124,8 @@ final class Map3DMetalView: MTKView {
             triangles += drawnCab.triangles
         }
         encoder.endEncoding()
+        // Decision 1432: stage 4 ends with the frame's pass.
+        let framePassEnded = CACurrentMediaTime()
         if !captures.isEmpty, !drawable.texture.isFramebufferOnly {
             copyForCapture(drawable.texture, commands: commands)
         }
@@ -3144,12 +3166,27 @@ final class Map3DMetalView: MTKView {
         let cpu = CACurrentMediaTime() - start - waited
         record(cpu: cpu, wait: waited, drawCalls: drawCalls, triangles: triangles, scene: sceneTriangles,
                rest: max(0, triangles - sunMapNow - sceneTriangles))
+        // Decision 1432: the four stages, plain numbers made on the stack;
+        // the last one's draw calls are what the other three left of the
+        // frame's.
+        let passes = FrameTimePasses(
+            sunShadow: redrawsSunMap
+                ? FrameTimePasses.Pass(milliseconds: (opaqueSceneBegan - sunShadowBegan) * 1_000, drawCalls: sunShadowDrawCalls) : nil,
+            opaqueScene: FrameTimePasses.Pass(milliseconds: (movingItemsBegan - opaqueSceneBegan) * 1_000, drawCalls: opaqueSceneDrawCalls),
+            movingItems: FrameTimePasses.Pass(milliseconds: (translucentAndLateBegan - movingItemsBegan) * 1_000,
+                                              drawCalls: movingItemsDrawCalls),
+            translucentAndLate: FrameTimePasses.Pass(
+                milliseconds: (framePassEnded - translucentAndLateBegan) * 1_000,
+                drawCalls: drawCalls - sunShadowDrawCalls - opaqueSceneDrawCalls - movingItemsDrawCalls
+            )
+        )
         // Decision 1244: with the frame taken apart, and the rung it was
         // drawn on.
         FrameTimeRecorder.shared.drew3D(following: following != nil, cpuMilliseconds: cpu * 1_000, triangles: triangles,
                                         drawCalls: drawCalls, chunks: visible.count,
                                         peak: FrameTimePeak(scene: sceneTriangles, sunMap: sunMapNow, level: level?.summary,
-                                                            camera: camera.distance.isFinite ? Int(camera.distance) : nil))
+                                                            camera: camera.distance.isFinite ? Int(camera.distance) : nil,
+                                                            passes: passes))
     }
 
     /// Decision 403 (續二): the next frame drawn, as a picture the size of

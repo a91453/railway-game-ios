@@ -235,5 +235,6 @@ extension Map3DLandmarkRegistry {
         Map3DHKAirport.midfieldSouth,
         // Decision 1444: Abeno Harukas.
         Map3DOsakaAbenoHarukas.registration,
+        Map3DOsakaUmedaSky.registration,
     ]
 }
