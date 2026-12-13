@@ -4,15 +4,12 @@
 
 ## 進度
 
-- 做到哪：圖資、Swift 接線、測試與文件都寫完，建了本機 commit，還沒推、還沒開 PR。
-- 已驗證：`tools/kansai-map` 的 Python 測試 148 個通過（22 個略過）、`kansai_contracts.py` 通過、重產地圖包與提交內容逐位元組相同；每個改動的 Swift 檔 `swiftc -parse` 通過；`extract.py --coverage ja` 0 句退回英文；`doc_numbers.py --check` 通過；`git diff --check` 乾淨。**沒有跑 `swift build` 與 `swift test`**（這次的工作條件），所以沒有任何一個 Swift 測試跑過。
-- 下一步的第一個指令：`swift build --build-tests -Xswiftc -warnings-as-errors`，再 `swift test --skip-build --filter KansaiWave2B`。
+- 做到哪：四線開賣，地圖包已重產，四線的 GSI 探測點全數對齊 `RailCL`（0 fallback）。合併主線後補齊三個測試類別的完整 CI 分片，尚未推送或開 PR。
+- **VERIFIED（macOS）**　Debug 建置、分片選取（6、2、1 項，`rest` 0 項）、地圖合約、文件編號與日文涵蓋率檢查通過。地圖工具 138 項通過、22 項略過。詳見[決策 1349](../decisions/1349.md)。
+- 下一步：依序執行京阪南海收購、共站配置與買線組合測試。`KansaiRailwaysTests` 含逐組整日試跑，使用 Release。
 
-## 還沒驗證的（第一次 CI 要看的）
+## 尚待驗證
 
-依「最可能紅」排序。每一項後面是壞了先調哪裡。
-
-1. **編譯**：只過了語法檢查，型別沒有檢查過。
 2. **`SharedStationLayoutTests.testKansaisInterchangesStackNoPlatforms` 的 `multiLevel`**：加了「京橋、新今宮、難波」三站是預測（兩層的站與一高一低的難波）；淀屋橋、天滿橋、泉佐野、臨空城、關西機場預測為同高、不在表內。實際不同就照測試印出來的清單改，並回頭確認是不是鋪線本身不對。
 3. **新今宮的「遙」**：南海在環狀線上方 8 m。「遙」不停新今宮、靠著環狀線走，若它在交叉處比環狀線高，淨空會不足而拒買。調法：`RealLineStoreys.storey` 最後的 `extra`，比照西九條替 `nankai:NK` 的新今宮加 5 m（代價是南海軌面高出既有新今宮站房約 4 m）。
 4. **大江橋的深度**：假設御堂筋線在淀屋橋一帶是一般地下站的深度（13 m）。若御堂筋線被解得更深，`KansaiWave2BInterchangeTests` 的「中之島線在御堂筋線下方」會紅。調法：`RealLineStoreys.storey` 裡 `keihan:KHN` 那段的 `depth`。大江橋兩側的渡邊橋（491 m）與浪花橋（612 m）要跟著下到約 −20 m 才接得上，坡度不夠時把 `keihan:KHN` 加進 `risingGrades` 的 35‰。
@@ -22,7 +19,7 @@
 8. **南海本線與 JR 關西機場線在羽倉崎南邊交叉**（兩邊圖資都是橋）：交給既有的交叉淨空重試，沒有寫明誰在上。實際是 JR 在上。
 9. **環狀線京橋、新今宮的高度**會因為 `declared` 改成「站區最高地面 +10 m、平到交叉點之後」，單買環狀線也一樣。`OsakaLoopLineTests` 若有釘高度要一起看。
 10. **整天試跑**（`KansaiWave2BDayTests`、`KansaiEveryLineTests`）：四線多 60 列車，沒有機廠，夜間照地圖包留置在各站。首末班時刻（05:00／24:00，空港線 05:30／23:30）是從 `metro_runs.json` 讀出來的，派不派得出沒跑過。簡易規則沒有另外的整天測試。
-11. **CI 分片**：`swift-shards.sh` 只加了三個新測試類別的估計權重（300、300、350 秒），沒有量過；`KansaiEveryLineTests`（1250）與 `KansaiEveryLineFlatTests`（450）多了四條線，權重沒有調。`swift-shards-selftest.sh` 在這台機器上跑不起來（系統的 bash 太舊，沒有 `declare -A`），留給 CI。
+11. **CI 分片**　收購、轉乘、整天試跑已分到 `campaigns-2`、`campaigns-6`、`campaigns-10`。三個權重仍是估計值（300、300、350 秒），`KansaiEveryLineTests`（1250）與 `KansaiEveryLineFlatTests`（450）也要等 CI 計時。系統 Bash 3.2 不支援 `declare -A`，完整分片自測留給 CI。
 
 ## 還留下什麼
 
@@ -32,5 +29,4 @@
 - 京阪天滿橋—寢屋川信號所的複複線（等 `QuadTrackSpec.declared`）。
 - 連絡橋上南海與 JR 共用軌道（`SharedCorridorSpec`），以及關西機場站南海改回南側。
 - 南海本線通勤車與中之島線用車的模型（現在用 50000 系與 8000 系代替）。
-- GSI 對齊：已完成四線（`KH`、`KHN`、`NK`、`NKA`）100% 探測點對齊國土地理院 `RailCL` 中心線（`0` fallback）並重產 `MapPacks/kansai/`。
 - 資料來源頁的路線清單與 `AirRoutes` 的京阪神地圖說明沒有加這四條線（阪和、阪神、近鐵那幾次也沒有加），可以一次補齊，要連日文一起。

@@ -12,6 +12,9 @@ import XCTest
 /// ground that refuses one.
 @MainActor
 final class KansaiEveryLineTests: XCTestCase {
+    // Decision 1349: fund all sixteen lines, including Nankai bought last.
+    static let everyLine = Money(600_000_000_000)
+
     /// Shin-Osaka's two lines first, the Midosuji Line before JR, as
     /// decision 1273 found the order that once refused the subway (its
     /// grade under the Yodo River), then the Osaka Loop Line (decision
@@ -41,7 +44,7 @@ final class KansaiEveryLineTests: XCTestCase {
     /// optimised), so the flat ground plays the morning only.
     static func buysEveryLineAndRuns(flat: Bool, minutes: Int, file: StaticString = #filePath, line: UInt = #line) throws {
         let started = Date()
-        let session = try KansaiRailwaysTests.kansai(flat: flat, rules: .realistic)
+        let session = try KansaiRailwaysTests.kansai(balance: everyLine, flat: flat, rules: .realistic)
         let bought = RealLineDualGroundTests.buyEverything(in: session, first: first, file: file, line: line)
         XCTAssertEqual(Set(bought), Set(first), "the sixteen lines on sale", file: file, line: line)
         XCTAssertEqual(session.world.ground.isMapped, !flat, "the ground as chosen", file: file, line: line)

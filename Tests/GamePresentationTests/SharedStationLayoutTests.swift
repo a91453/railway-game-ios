@@ -322,7 +322,7 @@ final class SharedStationLayoutTests: XCTestCase {
         let kyotoStorey = ["jrwest:A": 0, "jrwest:HRK": 0, "tokaidoshinkansen:TK": 1]
         let tennojiStorey = ["osakametro:M": -1, "jrwest:O": 0, "jrwest:HRK": 0, "jrwest:R": 1]
         for order in [forward, reverse] {
-            let session = try KansaiRailwaysTests.kansai()
+            let session = try KansaiRailwaysTests.kansai(balance: KansaiEveryLineTests.everyLine)
             let laidBy = try Self.buy(order, on: session)
             let world = session.world
             let laid = Self.platforms(of: world, laidBy: laidBy)
