@@ -1494,6 +1494,13 @@ public enum MapPackFileCheck {
         let directoryCompression = data[data.startIndex + 97], tileCompression = data[data.startIndex + 98]
         guard directoryCompression <= 4, tileCompression <= 4 else { return "a compression PMTiles does not have" }
         if directoryCompression == 2 {
+            // Decision 1428: gzip's two first bytes are read only when the
+            // root directory has both, and both within the file (a root
+            // directory of one byte, the file's last, was read one byte
+            // past the end).
+            guard rootLength >= 2, rootOffset <= count - 2 else {
+                return "its root directory is shorter than a gzip header (cut short)"
+            }
             let root = Int(rootOffset)
             guard data[data.startIndex + root] == 0x1F, data[data.startIndex + root + 1] == 0x8B else {
                 return "its root directory is not gzip (overwritten)"
@@ -1704,9 +1711,11 @@ extension OverseasMap {
     /// (``MapPackDownloads/percent(_:)``), `megabytes` how large the pack
     /// is (``downloadMegabytes``), said of one that waits for the player
     /// to ask for it. Decision 1331: `queued`, whether its download waits
-    /// for another map's to be done.
+    /// for another map's to be done. Decision 1426: only the picker has a
+    /// tappable retry. A save's status message has no action.
     public func notDownloadedText(
-        _ status: MapPackStatus, in language: DisplayLanguage, percent: Int? = nil, megabytes: Int? = nil, queued: Bool = false
+        _ status: MapPackStatus, in language: DisplayLanguage, percent: Int? = nil, megabytes: Int? = nil,
+        queued: Bool = false, canTap: Bool = false
     ) -> String {
         // JAPAN-MAP-NAME: the map's name as the map picker says it (Japan's).
         let name = pickerName(in: language)
@@ -1738,6 +1747,14 @@ extension OverseasMap {
                 "The map of \(name) is not on this device yet. Tap here to download it.",
                 "\(name)的地圖還沒下載。點這裡開始下載。"
             )
+        case .failed where canTap: return language.text(
+            "The map of \(name) failed to download. Tap here to try again.",
+            "\(name)的地圖下載失敗。點這裡再試一次。"
+        )
+        case .refused where canTap: return language.text(
+            "The downloaded map of \(name) could not be used. Tap here to try again. Your saves are safe.",
+            "\(name)的地圖下載後無法使用。點這裡再試一次。存檔都會留著。"
+        )
         // Decision 1288: one that stopped is tried again in the settings.
         case let .failed(error) where MapPackTrouble(failure: error) != nil: return language.text(
             "The map of \(name) stopped downloading. Tap Try Again for it in Settings.",

@@ -168,6 +168,7 @@ extension TranslationTable {
 18 District Boundaries (HAD)	地方行政区境界（民政事務総署）
 18 District Boundaries: Home Affairs Department. GeoInfo Place Name: Survey and Mapping Office, Lands Department. Both Government of the Hong Kong SAR, via the Common Spatial Data Infrastructure (CSDI) Portal, used under the CSDI Portal and DATA.GOV.HK Terms and Conditions of Use; the Government and the departments keep their intellectual property rights in the data. Simplified and split into settlements and districts for the game.	18区境界：民政事務総署。地名データ（GeoInfo Place Name）：地政総署測絵処。いずれも香港特別行政区政府の資料で、CSDI Portal（Common Spatial Data Infrastructure）経由、CSDI Portal および DATA.GOV.HK の利用規約に基づき利用。データの知的財産権は香港特別行政区政府および関係機関に帰属します。ゲーム用に境界を簡略化し、集落と区に整理しています。
 18.00 m long, 4.43 m wide · 99 passengers	全長18.00 m、幅4.43 m · 定員99人
+1887: Liu Mingchuan, the first governor of the province of Taiwan, sets out to build the island's first railway. Lay it from the harbour at Keelung through the Shiqiuling ridge to Twatutia by Taipei, which it reached in 1891, then across the Tamsui River and on to Hsinchu, which it reached in 1893. Only the era's steam trains run: small coaches behind engines like Teng-Yun, bought from Germany.	1887年、台湾省の初代巡撫・劉銘伝が、島で最初の鉄道の建設に乗り出します。基隆港から獅球嶺を抜けて台北の大稲埕まで（1891年に到達）、さらに淡水河を渡って新竹まで（1893年に到達）敷きましょう。走るのは当時の蒸気列車だけ。ドイツから買った騰雲号のような機関車が、小さな客車を引きます。
 1887: the governor wants Taiwan's first railway. Lay it from Keelung's harbour through Shiqiuling to Twatutia, then over the Tamsui to Hsinchu, within {0} years. Steam trains carry only 50 a car, so make them long. Tap Build, then Network, to begin!	1887年、巡撫が台湾初の鉄道を望んでいます。基隆港から獅球嶺を抜けて大稲埕へ、さらに淡水河を越えて新竹まで、{0}年以内に敷いてください。蒸気列車は1両50人しか乗れないので、長編成にしましょう。「建設」→「路線網」をタップして始めましょう！
 19-seat commuter	19席のコミューター機
 19-seat twin propeller	19席の双発プロペラ機
@@ -189,6 +190,7 @@ extension TranslationTable {
 382 m, climbing 165 m · 2 stations	382 m、高低差165 m · 2駅
 3D	3D
 3D City Preview	3D都市プレビュー
+3D City Showcase	3D都市ショーケース
 3D City: Kaohsiung Station	3D都市：高雄駅
 3D City: Taichung Station	3D都市：台中駅
 3D Map	3D地図
