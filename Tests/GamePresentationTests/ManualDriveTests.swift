@@ -14,6 +14,18 @@ final class ManualDriveTests: XCTestCase {
         return train.topSpeed / train.acceleration + train.topSpeed / train.braking + (metres - up - down) / train.topSpeed
     }
 
+    /// Decision 1401: the matching second-by-second timetable speeds so
+    /// ``ManualDrive/allowance(train:course:speeds:)`` gives the same
+    /// power-curve allowance the live session adds (decision 1234).
+    private func timetableSpeeds(_ metres: Double, train: ManualDrive.Train) -> [Double] {
+        let up = train.topSpeed / train.acceleration, down = train.topSpeed / train.braking
+        let total = timetableSeconds(metres, train: train)
+        let cruiseEnd = total - down
+        return stride(from: 0.5, to: total, by: 1).map {
+            $0 < up ? train.acceleration * $0 : $0 < cruiseEnd ? train.topSpeed : max(0, train.braking * (total - $0))
+        }
+    }
+
     /// Full power, then the timetable's brake step from where it stops the
     /// train a little short, then a light brake to the mark.
     private func driveByTheBook(_ drive: inout ManualDrive) {
@@ -106,9 +118,12 @@ final class ManualDriveTests: XCTestCase {
     func testDrivenByTheBookItStopsOnTheMarkOnTimeWithTopMarks() throws {
         for (performance, metres) in [(TrainPerformance.standard, 3_000.0), (.metro, 1_200), (.emu800, 8_000)] {
             let train = ManualDrive.Train(performance)
-            // The timetable's whole seconds, as a run's are.
-            let scheduled = timetableSeconds(metres, train: train).rounded(.up)
-            var drive = ManualDrive(train: train, course: .init(stop: metres, scheduled: scheduled))
+            // The timetable's whole seconds, plus the power-curve allowance the
+            // live session gives (decisions 1234 and 1401).
+            let base = timetableSeconds(metres, train: train).rounded(.up)
+            let timetable = ManualDrive.Course(stop: metres, scheduled: base)
+            let allowance = ManualDrive.allowance(train: train, course: timetable, speeds: timetableSpeeds(metres, train: train))
+            var drive = ManualDrive(train: train, course: .init(stop: metres, scheduled: base + allowance))
             driveByTheBook(&drive)
             let result = try XCTUnwrap(drive.result)
             XCTAssertEqual(result.outcome, .stopped)
