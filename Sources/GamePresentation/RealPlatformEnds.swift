@@ -17,6 +17,14 @@ import GameCore
 /// (``key(system:station:)``), since one name can stand for platforms of
 /// different lines at different levels (Taipei Metro's Da'an). From the
 /// app's `real_platforms.json`, OpenStreetMap contributors, ODbL 1.0.
+///
+/// Decision 1395: Kansai's hub stations whose platforms OpenStreetMap
+/// draws as outlines (Shin-Osaka, Osaka and Osaka-Umeda, Tennoji) are in
+/// the file too, each by its line: the ends of an island its trains
+/// stand at where a station has several, listed the way the line's stops
+/// are. An entry is an outline's own ends, never ends worked out from a
+/// nominal length, and none whose line lies more than
+/// ``acrossTrusted`` beside it.
 public struct RealPlatformEnds: Sendable, Hashable {
     /// A station's real platforms, from end to end.
     public struct Ends: Sendable, Hashable {
