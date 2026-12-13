@@ -118,6 +118,8 @@ public struct RealRailways: Sendable {
             switch id {
             case "hanshin": language.text("Hanshin Electric Railway", "阪神電鐵")
             case "kintetsu": language.text("Kintetsu Railway", "近畿日本鐵道")
+            case "keihan": language.text("Keihan Electric Railway", "京阪電鐵")
+            case "nankai": language.text("Nankai Electric Railway", "南海電鐵")
             default: language.text(english, chinese)
             }
         }

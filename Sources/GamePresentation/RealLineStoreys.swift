@@ -118,6 +118,17 @@ extension RealLineLaying {
             let depth = TrackRise.carriedDepth + Double(TrackStructure.clearance) + Self.crossingMargin + 2 * RealLineAcquisition.metre
             return Storey(level: .underground, over: -depth, stations: [point], crossings: [])
         }
+        // Decision 1349: Keihan's Nakanoshima Line passes under the
+        // Midosuji Line 123 m east of Oebashi, between that line's
+        // Yodoyabashi and Umeda: its tunnel a crossing's clearance under
+        // the other's, level from the station to past where they cross,
+        // whichever is bought first.
+        if line.id == "keihan:KHN", name == "大江橋",
+           let point = Self.realPoint(of: name, system: line.system, railways: railways, frame: frame) {
+            let depth = TrackRise.carriedDepth + Double(TrackStructure.clearance) + Self.crossingMargin + 2 * RealLineAcquisition.metre
+            let crossing = WorldVector(frame.worldPosition(latitude: 34.69433, longitude: 135.50111))
+            return Storey(level: .underground, over: -depth, stations: [point], crossings: [crossing])
+        }
         // Decision 1303: JR Hanwa Line (`jrwest:R`) terminates on Tennoji's
         // 5.00 m upper deck above the cutting carrying JR Loop (`jrwest:O`)
         // and Haruka (`jrwest:HRK`); the ways are nearly parallel (`~6°`),

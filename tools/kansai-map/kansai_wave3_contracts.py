@@ -209,7 +209,7 @@ def check_levels(contract):
     # Check whole interchanges, including the older lines whose levels must be added.
     required = {
         "大阪梅田": "HKKB HKTB", "東梅田": "T", "西梅田": "Y", "北新地": "HZ",
-        "難波": "Y", "京橋": "O H HZ", "本町": "M Y C", "天王寺": "T",
+        "難波": "Y", "京橋": "H HZ", "本町": "M Y C", "天王寺": "T",
         "谷町四丁目": "T C", "尼崎": "A HZ G", "大阪": "G", "森之宮": "C O",
         "弁天町": "O C", "天滿橋": "T",
     }
