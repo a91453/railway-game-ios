@@ -9,6 +9,9 @@ name: Android probe
 # Decision 1117 (Android Spike 2): GameCore's C interface built for arm64 and
 # x86_64, and the app of Android/ (Compose, MapLibre) built with it into a
 # debug APK, an artifact of the run. The APK is not run on an emulator here.
+#
+# Decision 1421: the Android app's own JVM unit tests (Android/app/src/test),
+# in a job of their own that waits for no Swift build: they load no GameCore.
 on:
   pull_request:
     paths:
@@ -178,6 +181,45 @@ jobs:
           name: android-jnilibs
           path: Android/app/src/main/jniLibs
           retention-days: 3
+
+  unit-tests:
+    name: Android unit tests (JVM)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - name: Run the app's JVM unit tests
+        working-directory: Android
+        run: |
+          # The runner's JDK 17 and Android SDK, as the apk job. checkJniLibs
+          # only asks whether GameCore's libraries are built; these tests
+          # stand a fake in for GameCore and load none of them.
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          ./gradlew --no-daemon :app:testDebugUnitTest -x checkJniLibs
+      - name: Every test ran, none skipped
+        if: always()
+        working-directory: Android
+        run: |
+          python3 -I - app/build/test-results/testDebugUnitTest <<'PY'
+          import glob, sys
+          import xml.etree.ElementTree as ET
+          total = failed = skipped = 0
+          for path in sorted(glob.glob(sys.argv[1] + "/*.xml")):
+              suite = ET.parse(path).getroot()
+              total += int(suite.get("tests", 0))
+              failed += int(suite.get("failures", 0)) + int(suite.get("errors", 0))
+              skipped += int(suite.get("skipped", 0))
+              print(f'{suite.get("name")}: {suite.get("tests")} tests')
+          print(f"{total} tests, {failed} failed, {skipped} skipped")
+          # 102 ran when decision 1419 first ran them; fewer means tests were lost.
+          sys.exit(0 if total >= 102 and failed == 0 and skipped == 0 else 1)
+          PY
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: android-unit-test-report
+          path: Android/app/build/reports/tests/testDebugUnitTest
+          retention-days: 7
 
   apk:
     name: Debug APK (Compose, MapLibre, GameCore)

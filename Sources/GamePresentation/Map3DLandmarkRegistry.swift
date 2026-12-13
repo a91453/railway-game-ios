@@ -225,12 +225,22 @@ public struct Map3DStationLandmark: Sendable {
     /// Midosuji Line's viaduct the game lays 10 m up); 0 for all of it.
     public let keepsBelow: Float
 
+    /// Decision 1384: the highest over its ground the drawn rails may be
+    /// for its rails (``railHeight``) to be put on them, `nil` for any
+    /// height. Rails over that are a storey above the one it was built
+    /// round and are not read (``Map3DTrainRoom/railHeight(near:within:below:)``):
+    /// Shin-Osaka's rails are the Midosuji Line's, which the game lays
+    /// 10 m over the station's ground, and the Shinkansen's viaduct 18 m
+    /// over it had stretched the whole station 3.75 times.
+    public let maxRailAboveGround: Float?
+
     public init(railHeight: Float? = nil, suppressesPlatforms: PlatformSuppression = .none, guideway: Guideway? = nil,
-                keepsBelow: Float = 0) {
+                keepsBelow: Float = 0, maxRailAboveGround: Float? = nil) {
         self.railHeight = railHeight
         self.suppressesPlatforms = suppressesPlatforms
         self.guideway = guideway
         self.keepsBelow = keepsBelow
+        self.maxRailAboveGround = maxRailAboveGround
     }
 }
 

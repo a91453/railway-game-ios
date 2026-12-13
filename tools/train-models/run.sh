@@ -25,7 +25,7 @@ mkdir -p "$out"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 if [ -d "$bin/GamePresentation.build" ]; then
-  swiftc -swift-version 6 -warnings-as-errors -I "$bin/Modules" tools/train-models/export.swift "$bin"/GamePresentation.build/*.swift.o "$bin"/GameCore.build/*.swift.o -o "$work/export"
+  swiftc -swift-version 6 -warnings-as-errors -I "$bin/Modules" tools/train-models/export.swift "$bin"/GamePresentation.build/*.swift.o "$bin"/GameCore.build/*.swift.o "$bin"/Map3DTrackLayout.build/*.swift.o "$bin"/Map3DMeshData.build/*.swift.o -o "$work/export"
 else
   set -- "$out" "$@"
   # Swift 6.4's integrated build backend uses Objects-normal modules.
@@ -36,16 +36,19 @@ else
   objects="${modules%/GamePresentation.swiftmodule}"; objects="${objects%/Modules}"
   coremodules="$(find .build/out/Intermediates.noindex -path '*/GameCore-t.build/Objects-normal/*/GameCore.swiftmodule' | head -1)"
   coreobjects="${coremodules%/GameCore.swiftmodule}"; coreobjects="${coreobjects%/Modules}"
+  # Decision 1366 moved track layout types to Map3DTrackLayout.
+  layoutmodules="$(find .build/out/Intermediates.noindex -path '*/Map3DTrackLayout-t.build/Objects-normal/*/Map3DTrackLayout.swiftmodule' | head -1)"
+  layoutobjects="${layoutmodules%/Map3DTrackLayout.swiftmodule}"; layoutobjects="${layoutobjects%/Modules}"
   # Decision 1220 moved the encoded meshes to their own target,
   # Map3DMeshData, which GamePresentation imports (decision 1274: the
   # exporter did not link without it).
   meshmodules="$(find .build/out/Intermediates.noindex -path '*/Map3DMeshData-t.build/Objects-normal/*/Map3DMeshData.swiftmodule' | head -1)"
   meshobjects="${meshmodules%/Map3DMeshData.swiftmodule}"; meshobjects="${meshobjects%/Modules}"
-  extra="$(find "$objects/Modules" "$coreobjects/Modules" "$meshobjects/Modules" -name '*.o' 2>/dev/null || true)"
+  extra="$(find "$objects/Modules" "$coreobjects/Modules" "$layoutobjects/Modules" "$meshobjects/Modules" -name '*.o' 2>/dev/null || true)"
   # shellcheck disable=SC2086
   swiftc -swift-version 6 -warnings-as-errors -I "$objects" -I "$objects/Modules" -I "$coreobjects" -I "$coreobjects/Modules" \
-    -I "$meshobjects" -I "$meshobjects/Modules" \
-    tools/train-models/export.swift "$objects"/*.o "$coreobjects"/*.o "$meshobjects"/*.o $extra -o "$work/export"
+    -I "$layoutobjects" -I "$layoutobjects/Modules" -I "$meshobjects" -I "$meshobjects/Modules" \
+    tools/train-models/export.swift "$objects"/*.o "$coreobjects"/*.o "$layoutobjects"/*.o "$meshobjects"/*.o $extra -o "$work/export"
   "$work/export" "$@"
   if [ -n "$assembly_spec" ]; then node tools/train-models/assemble.mjs "$out" "$assembly_spec"; fi
   exit

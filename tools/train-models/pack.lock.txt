@@ -614,6 +614,8 @@ prop-signalStop
 prop-swan
 prop-swanling
 prop-tree
+prop-tree-banyan
+prop-tree-banyan-far
 prop-tree-broadleaf
 prop-tree-broadleaf-far
 prop-tree-cypress

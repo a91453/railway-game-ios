@@ -48,17 +48,13 @@ extension ServiceWindow {
 }
 
 /// A headway as the player reads it: "Every 4 min", "Every 1 h" or
-/// "Every 1 h 30 min"; "每 4 分鐘一班".
+/// "Every 1 h 30 min"; "每 4 分鐘一班". Japanese reads its own through the
+/// table (decision 1416), where it had been the English.
 public func headwayText(minutes: Int64, in language: DisplayLanguage) -> String {
     let rest = minutes % 60
-    switch language {
-    case .english, .japanese:
-        guard minutes >= 60 else { return "Every \(minutes) min" }
-        return "Every \(minutes / 60) h" + (rest == 0 ? "" : " \(rest) min")
-    case .traditionalChinese:
-        guard minutes >= 60 else { return "每 \(minutes) 分鐘一班" }
-        return "每 \(minutes / 60) 小時" + (rest == 0 ? "" : " \(rest) 分鐘") + "一班"
-    }
+    guard minutes >= 60 else { return language.text("Every \(minutes) min", "每 \(minutes) 分鐘一班") }
+    guard rest != 0 else { return language.text("Every \(minutes / 60) h", "每 \(minutes / 60) 小時一班") }
+    return language.text("Every \(minutes / 60) h \(rest) min", "每 \(minutes / 60) 小時 \(rest) 分鐘一班")
 }
 
 /// What a service is set to run at `level`, as the line panel's stepper

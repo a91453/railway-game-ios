@@ -832,9 +832,11 @@ private struct FoldedTutorialCard: View {
             // the next step's pill 160 points away, run 38863791023). The
             // player's choice then carries to the next step of the chapter.
             .simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { _ in unfold() })
+            // Decision 1423: the step's title in the language shown, so
+            // VoiceOver reads a Japanese card's title in Japanese.
             .accessibilityLabel(Text(verbatim: session.language.text(
-                "Show Tutorial: \(tutorial.step.title(in: .english))",
-                "展開教學：\(tutorial.step.title(in: .traditionalChinese))"
+                "Show Tutorial: \(tutorial.step.title(in: session.language))",
+                "展開教學：\(tutorial.step.title(in: session.language))"
             )))
             .accessibilityIdentifier("tutorial.unfold")
             if offersSkip {

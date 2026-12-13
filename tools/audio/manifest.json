@@ -1833,14 +1833,26 @@
     {
       "file": "run-motor-power-30.caf",
       "kind": "running",
-      "synth": "make_game_audio.py motor(\"power\", 30), decision 664",
-      "sha256": "696996db8f56fa39621de078b4cde8422650b4cb11f913b805ed022b45d82f6c",
+      "synth": "make_game_audio.py motor(\"power\", 30), decision 664 and 1412",
+      "sha256": "49ef7a2df8d8ef1776df7c89f48ad7e356fd7f9abed9bdea0dfde42b5b2d6604",
       "frames": 96000,
       "seconds": 2.0,
-      "peakDbfs": -21.25,
-      "rmsDbfs": -24.52,
-      "largestStep": 0.00656,
-      "loopSeam": 0.00235
+      "peakDbfs": -9.91,
+      "rmsDbfs": -17.82,
+      "largestStep": 0.03006,
+      "loopSeam": 0.00351
+    },
+    {
+      "file": "run-motor-power-45.caf",
+      "kind": "running",
+      "synth": "make_game_audio.py motor(\"power\", 45), decision 1412",
+      "sha256": "44093f69e8f1121fd3abe16c654c99827fb579b2399e0dbaf5a946d43e357279",
+      "frames": 96000,
+      "seconds": 2.0,
+      "peakDbfs": -13.74,
+      "rmsDbfs": -19.82,
+      "largestStep": 0.02505,
+      "loopSeam": 0.00055
     },
     {
       "file": "run-motor-power-68.caf",

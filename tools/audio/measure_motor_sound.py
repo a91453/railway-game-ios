@@ -32,11 +32,24 @@ second, the frequency in 15–140 Hz whose harmonics 1, 2, 4, 6, 8 and 12 are
 together loudest over the noise). How it was turned into km/h is in
 decision 664.
 
+Decision 1412: `--track` measures each band by the lines the tones draw
+through time instead, for where the inverter's tones rise faster than the
+speed and jump as it changes its pattern, so lining the windows up by
+speed smears them. Around the moment the train passes the band's speed
+(half a second, a quarter-second window every 1/32 s), each slope from
+-240 to +240 Hz a second (in steps of 4) slides each window's spectrum by
+the slope times its time from that moment, so a line of that slope stands
+still, and takes the median; each frequency keeps its loudest slope. The
+tones are picked as above, against a floor about 60 Hz wide (the window's
+bins are twice as wide). `steady` when the loudest tone changes by less
+than half as fast as the speed.
+
 Only these numbers go into the game: the recordings are not committed,
 bundled or copied. Where each was downloaded from, its terms and the
 stretch measured are in `tools/audio/README.md` and decision 664.
 
     python3 -I tools/audio/measure_motor_sound.py RECORDING SECONDS:KMH ...
+    python3 -I tools/audio/measure_motor_sound.py --track RECORDING SECONDS:KMH ...
     python3 -I tools/audio/measure_motor_sound.py --fundamental RECORDING
 
 Needs numpy, and ffmpeg on the PATH to decode.
@@ -61,6 +74,14 @@ NEAR = 0.04
 MIN_WINDOWS = 3
 # How far under a band's loudest tone the quietest kept is, in dB.
 QUIETEST = 15
+# Decision 1412, `--track`: a quarter-second window every 1/32 s, for half
+# a second around the moment the train passes the band's speed; the lines
+# tried rise or fall by up to 240 Hz a second (the steepest in the
+# recordings is under 150), in steps of 4.
+TRACK_WINDOW = SR // 4
+TRACK_HOP = SR // 32
+TRACK_SPAN = 0.25
+TRACK_SLOPES = np.arange(-240, 241, 4)
 
 
 def decoded(path):
@@ -148,10 +169,66 @@ def tones_of(spectra, freqs):
     return sorted((round(f * 2) / 2, round(10 * np.log10(a / whole))) for a, f in tones), level
 
 
+def moment_at(times, speeds, kmh):
+    """The first moment the speed passes `kmh`, in seconds, or `None`."""
+    for (t0, v0), (t1, v1) in zip(zip(times, speeds), zip(times[1:], speeds[1:])):
+        if min(v0, v1) <= kmh <= max(v0, v1) and v0 != v1:
+            return t0 + (kmh - v0) / (v1 - v0) * (t1 - t0)
+    return None
+
+
+def tracked(x, moment, pace):
+    """Decision 1412: the tones at `moment` seconds, by the lines they draw
+    through time rather than by the speed (see `--track` in the
+    docstring). For each slope tried, each window's spectrum is slid by the
+    slope times its time from `moment`, so a line of that slope stands at
+    one frequency, and the median taken; each frequency keeps the slope
+    whose median is loudest there. `pace` is the speed's own change at
+    `moment`, as a share a second: the tones hold still when the loudest
+    changes by less than half of it. Returns the tones (each `[Hz, dB]`),
+    their level, the windows and whether they hold still, as `band` does."""
+    freqs = np.fft.rfftfreq(TRACK_WINDOW, 1 / SR)
+    hann = np.hanning(TRACK_WINDOW)
+    frames = []
+    for middle in moment + np.arange(-TRACK_SPAN, TRACK_SPAN + 1e-9, TRACK_HOP / SR):
+        start = int(round(middle * SR)) - TRACK_WINDOW // 2
+        if 0 <= start and start + TRACK_WINDOW <= len(x):
+            frames.append((middle - moment, np.abs(np.fft.rfft(x[start : start + TRACK_WINDOW] * hann)) ** 2 + 1e-20))
+    if not frames:
+        return [], -99.0, 0, False
+    medians = np.array([
+        np.median([np.interp(freqs + slope * dt, freqs, power) for dt, power in frames], axis=0)
+        for slope in TRACK_SLOPES
+    ])
+    best = medians.argmax(axis=0)
+    power = medians[best, np.arange(len(freqs))]
+    floor = running_median(power, int(60 * TRACK_WINDOW / SR) | 1)
+    audible = (freqs >= 60) & (freqs < 8000)
+    # The whole, as `tones_of` takes it: of the windows as they are.
+    whole = medians[list(TRACK_SLOPES).index(0)][audible].sum()
+    over = 10 * np.log10(power / floor)
+    tones = []
+    for i in np.where((freqs >= 60) & (freqs < 4000))[0]:
+        if over[i] > 6 and power[i] >= power[i - 1] and power[i] >= power[i + 1]:
+            near = slice(i - 2, i + 3)
+            tones.append((max(power[near].sum() - floor[near].sum(), 1e-20), freqs[i], TRACK_SLOPES[best[i]]))
+    if not tones:
+        return [], -99.0, len(frames), False
+    tones = sorted(tones, reverse=True)[:TONES]
+    tones = [tone for tone in tones if tone[0] >= tones[0][0] * 10 ** (-QUIETEST / 10)]
+    level = 10 * np.log10(sum(a for a, _, _ in tones) / whole)
+    steady = abs(tones[0][2] / tones[0][1]) < 0.5 * abs(pace)
+    measured = sorted((round(hz * 2) / 2, round(10 * np.log10(a / whole))) for a, hz, _ in tones)
+    return measured, round(level, 1), len(frames), steady
+
+
 def main(args):
     if len(args) == 2 and args[0] == "--fundamental":
         fundamentals(decoded(args[1]))
         return
+    track = bool(args) and args[0] == "--track"
+    if track:
+        args = args[1:]
     if len(args) < 3:
         sys.exit(__doc__)
     points = sorted(tuple(float(v) for v in p.split(":")) for p in args[1:])
@@ -163,6 +240,20 @@ def main(args):
         return float(np.interp(t, times, speeds))
 
     x = decoded(args[0])
+    if track:
+        for kmh in BANDS:
+            moment = moment_at(times, speeds, kmh)
+            if moment is None:
+                print(f"{kmh}: not in the recording")
+                continue
+            pace = (speed_at(moment + 0.05) - speed_at(moment - 0.05)) / 0.1 / kmh
+            tones, level, windows, steady = tracked(x, moment, pace)
+            if not tones:
+                print(f"{kmh}: no line held  # {moment:.2f} s, {windows} windows")
+                continue
+            held = ", \"steady\": True" if steady else ""
+            print(f"{kmh}: {{\"level\": {level}{held}, \"tones\": {[[f, d] for f, d in tones]}}},  # {moment:.2f} s, {windows} windows")
+        return
     for kmh in BANDS:
         measured = band(x, speed_at, kmh)
         if measured is None:

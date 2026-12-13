@@ -8,11 +8,25 @@ python3 tools/audio/make_game_audio.py RailwayGameApp/Resources/Audio
 
 需要 numpy、`PATH` 上的 ffmpeg（音樂存成 ALAC 的 CAF，音效是 IMA4 的 CAF），以及 Node 與 npm（取樣樂器的演奏器，第一次用時裝進 `sampled/node_modules`）。音色庫第一次用時下載到 `~/.cache/railway-game-ios/`（或設 `AUDIO_SOUNDBANK` 指到已下載的檔），核對 SHA-256；室內樂音色庫（下面「室內樂音色庫」）第一次用時下載約 400 MB 的取樣、在同一個資料夾組成約 400 MB 的 SoundFont（約 4 分鐘），每個檔與組好的音色庫都核對 SHA-256。每次輸出相同。同時寫出 `manifest.json`。
 
-檢查（決策 219）：重新產生到暫存資料夾，每個音檔與 `manifest.json` 都要和提交的一個位元組都不差；`PATH` 上有 Node 時，也檢查樂譜和 MML 原稿一致。
+檢查（決策 219，決策 1422 分三層）：`PATH` 上有 Node 時，也檢查樂譜和 MML 原稿一致。
 
 ```sh
-python3 tools/audio/make_game_audio.py --check RailwayGameApp/Resources/Audio
+python3 tools/audio/make_game_audio.py --check RailwayGameApp/Resources/Audio              # 三層都查
+python3 tools/audio/make_game_audio.py --check --layers S,H RailwayGameApp/Resources/Audio # CI：不用 Node 與音色庫，數秒
+python3 tools/audio/make_game_audio.py --check --strict RailwayGameApp/Resources/Audio     # P 層也要逐位元相同
+python3 tools/audio/make_game_audio.py --check --release RailwayGameApp/Resources/Audio    # 發版前：來源欄位要齊
+python3 -m unittest tools/audio/test_make_game_audio.py
 ```
+
+| 層 | 是什麼 | 怎麼查 |
+|---|---|---|
+| S 合成（56 支） | 正弦波、種子雜訊、樂譜做的音效、到站鈴、行駛與天候循環，與 `crowd-murmur.caf` | 在暫存資料夾重做，每支檔與它的 `manifest.json` 條目逐位元相同；哪台機器都一樣 |
+| P 取樣演奏（18 支） | 取樣樂器演奏的配樂與發車旋律、旋律工作坊的鋼琴音 | 重新演奏（要 Node 與音色庫），比 16-bit PCM：WAV 與無損 CAF 從檔讀回，AAC 只能比條目裡的 `pcmSha256`（目前還沒有，印為略過）；來源欄位要相同。`--strict` 才要編碼後逐位元相同與整個條目相同，因為各平台 ffmpeg 的 AAC 位元組不一樣 |
+| H 手置登記（47 支） | `placed.json`：決策 1243 直接放進來的 44 支，與決策 1088 仍是 Apple AAC 編碼的 3 首氛圍曲（`music-mood-coastal`、`-countryside`、`-metro`，待重編） | 每支檔的 SHA-256 與 `manifest.json` 條目要和 `placed.json` 登記的一樣 |
+
+不論查哪幾層，提交的檔都要剛好是三層的聯集、三層互不重疊、`manifest.json` 剛好列出它們：多一支、少一支、改一個位元組都失敗。做不到的檢查（沒有 Node、沒有音色庫、AAC 沒有 `pcmSha256`）印出略過幾支與原因，不算通過。
+
+`placed.json` 每筆有 `decision`、`sha256`、`provenance`（`made`、`by`、`date`、`sourceSha256`、`license`）與 `entry`（`manifest.json` 那一筆，逐鍵照抄）。產生 `manifest.json` 時，手置檔的條目從這裡照抄，但檔案的 SHA-256 要先對得上；重新產生音檔時也不會覆寫它們。`provenance` 還沒補齊的，`--check` 只警告，`--release` 失敗並列出缺哪些欄位；`--release` 也不准 P 層的檔帶 Apple 編碼器的 `iTunSMPB` 標記。換掉一支手置檔，就同時改 `placed.json` 那一筆的 `sha256`、`entry` 與 `manifest.json`。CI：`.github/workflows/audio-check.yml`（Ubuntu，`--check --layers S,H` 與單元測試）。
 
 ## 產製流程（決策 219）
 
@@ -192,8 +206,8 @@ python3 tools/audio/make_video_music.py /tmp/cue.wav
 | `run-diesel.caf` | 8 秒、可無縫循環的柴油客車起步加速聲：照キハ40 系錄音加速段的底噪頻譜塑形的雜訊，疊上引擎 38.25 Hz 的 12 個諧波（照量到的大小，基頻微微晃動），每 1.6 秒一處鐵軌接縫；IMA4 | 跟隨的是柴油車（決策 567）、5 km/h 以上、加速或保持速度時；越快越大聲、引擎越高，跟「音效」的音量 |
 | `run-diesel-idle.caf` | 4 秒、可無縫循環的柴油引擎怠轉：同上，照停車怠轉段，33.75 Hz，沒有接縫聲；IMA4 | 同上，5 km/h 以下（停站時也播） |
 | `run-diesel-coast.caf` | 8 秒、可無縫循環的柴油客車惰行聲：同上，照惰行到停車那段，引擎回到 33.75 Hz 的怠轉，有接縫聲；IMA4 | 同上，5 km/h 以上、在減速（惰行或煞車）時 |
-| `run-motor-power-04.caf` … `run-motor-power-68.caf`（7 個：4、6、9、14、20、30、68 km/h） | 2 秒、可無縫循環的電車馬達聲（VVVF 變頻器的聲音），起步加速時：照 313 系錄音在那個速度量到的音（每個是正弦波，照量到的大小，整數圈），沒有雜訊與接縫聲（車輪是 `run-electric.caf`）；IMA4 | 跟隨的是電車（電聯車、捷運、高鐵、標準車；決策 664）、1 km/h 以上、加速時；播最接近速度的那個、速率是速度除以它的速度（0.5–2 倍），所以音高跟著速度；保持速度時小 10 dB；疊在車輪聲上，跟「音效」的音量 |
-| `run-motor-brake-04.caf` … `run-motor-brake-68.caf`（8 個：多 45 km/h） | 同上，照煞車到停車那段 | 同上，煞車時；惰行（高鐵）時不播 |
+| `run-motor-power-04.caf` … `run-motor-power-68.caf`（8 個：4、6、9、14、20、30、45、68 km/h） | 2 秒、可無縫循環的電車馬達聲（VVVF 變頻器的聲音），起步加速時：照 313 系錄音在那個速度量到的音（每個是正弦波，照量到的大小，整數圈），沒有雜訊與接縫聲（車輪是 `run-electric.caf`）；30 與 45 km/h 照時間追線量（決策 1412）；IMA4 | 跟隨的是電車（電聯車、捷運、高鐵、標準車；決策 664）、1 km/h 以上、加速時；播最接近速度的那個、速率是速度除以它的速度（0.5–2 倍），所以音高跟著速度；保持速度時小 10 dB；疊在車輪聲上，跟「音效」的音量 |
+| `run-motor-brake-04.caf` … `run-motor-brake-68.caf`（8 個） | 同上，照煞車到停車那段 | 同上，煞車時；惰行（高鐵）時不播 |
 | `rain-steady.caf` | 8 秒、可無縫循環的雨聲：照台北、淡水三段雨聲錄音的頻譜塑形的雜訊，音量照錄音每半秒的起伏（標準差 1.8 dB）緩緩漂動；IMA4 | 地圖下雨時循環播放（雷雨時大聲，下雨小 6 dB），跟「音效」的音量（決策 346） |
 | `rain-typhoon.caf` | 12 秒、可無縫循環的颱風風雨聲：照淡水颱風錄音的頻譜塑形的雜訊，一陣一陣的風（每半秒的起伏標準差 3 dB、約一秒一陣）；IMA4 | 颱風吹過地圖時循環播放（決策 346） |
 | `thunder.caf` | 10 秒的一聲雷：照三段雷聲錄音第一秒頻譜的「霹」，下面是照隆隆聲頻譜、每 1.5 到 2 秒滾一次、照量到的速度（每秒 −1.2 dB）消失的雷鳴，最後 1.5 秒淡出；IMA4（單次，不循環） | 雷雨與颱風時，地圖每道閃電之後 1 到 4 秒（越遠越小聲、越低沉，決策 346） |
@@ -232,7 +246,9 @@ python3 -I tools/audio/measure_diesel_engine.py dc40r_i-stop.ogg 0 32
 
 資料來源頁的「聲音」多了一筆（`DataSourceCredits` 的 `dieselSound`），寫素材名、網站名與網址。
 
-電車的馬達聲（決策 664）照同一個網站、同樣的條款，量「てつおん素材 Lite」的「313系(3000番台)近郊型直流電車(IGBT-VVVF)」（御殿場線，2 輛編成）。`measure_motor_sound.py` 量每個做循環的速度（`BANDS`）聽到的音：錄音每 1/8 秒取 0.5 秒一窗，速度在那個速度 4% 以內的窗（不夠就取最近的 3 窗），每窗的頻譜先照速度比伸縮，讓跟著速度的音對齊，取中位數；比約 30 Hz 寬的中位數濾波高 6 dB 的峰是一個音，最多 12 個、不比最響的小 15 dB 以上；音的大小與合起來的大小都以錄音在那裡的整體（60 Hz–8 kHz）為 0 dB。結果在 `make_game_audio.py` 的 `MOTOR_TONES`；起步加速 45 km/h 聽不出音，沒有那個檔。
+電車的馬達聲（決策 664）照同一個網站、同樣的條款，量「てつおん素材 Lite」的「313系(3000番台)近郊型直流電車(IGBT-VVVF)」（御殿場線，2 輛編成）。`measure_motor_sound.py` 量每個做循環的速度（`BANDS`）聽到的音：錄音每 1/8 秒取 0.5 秒一窗，速度在那個速度 4% 以內的窗（不夠就取最近的 3 窗），每窗的頻譜先照速度比伸縮，讓跟著速度的音對齊，取中位數；比約 30 Hz 寬的中位數濾波高 6 dB 的峰是一個音，最多 12 個、不比最響的小 15 dB 以上；音的大小與合起來的大小都以錄音在那裡的整體（60 Hz–8 kHz）為 0 dB。結果在 `make_game_audio.py` 的 `MOTOR_TONES`。
+
+決策 1412：起步加速時變頻器的線升得比速度快、換調變模式時跳一段，照速度伸縮會把它們抹掉（664 量起步 45 km/h 聽不出音、30 km/h 只量到基頻的 12 倍）。`--track` 改照時間追線：在列車經過那個速度的那一刻前後半秒，每 1/32 秒取 0.25 秒一窗，試每秒 −240 到 +240 Hz（每 4 Hz 一階）的斜率，把每窗頻譜照斜率乘上離那一刻的時間平移、取中位數，每個頻率留最響的斜率；挑音的規則同上，底噪的中位數濾波約 60 Hz 寬（窗短一半，頻格寬一倍）。只有追線聽到的最響的音比照速度伸縮的大 3 dB 以上的速度才換：起步 30 km/h（740 Hz −2 dB 對 242 Hz −11 dB）與 45 km/h（原本沒有）；其他照舊。煞車那段兩種都量得到的五個速度（9–68 km/h）音一致，追線讀的整體大小平均高 1.7 dB，所以寫進去的 `level` 減 1.7 dB；30 km/h 再壓到和 664 最響的循環（起步 6 km/h，−15.4 LUFS）一樣響。
 
 錄音每個時刻的速度在命令列給（`秒:km/h`，之間連直線）：從馬達自己的基頻讀（`--fundamental` 每半秒印一次；它的 2、4、8、12 倍音一直跟著速度，煞車那段從 58 Hz 直線降到 48.6 秒停車），乘上每 Hz 1.49 km/h（推估：313 系的齒輪比約 6.5、車輪約 860 mm，基頻當作馬達每秒轉數）。
 
@@ -245,6 +261,8 @@ python3 -I tools/audio/measure_diesel_engine.py dc40r_i-stop.ogg 0 32
 python3 -I tools/audio/measure_motor_sound.py --fundamental 313-3k_go-top.ogg
 python3 -I tools/audio/measure_motor_sound.py 313-3k_go-top.ogg 3.2:0 14.75:42.8 21:52.9 30:73.8 35:83.4 40:90.9
 python3 -I tools/audio/measure_motor_sound.py 313-3k_top-stop.ogg 0.5:86.4 48.6:0
+python3 -I tools/audio/measure_motor_sound.py --track 313-3k_go-top.ogg 3.2:0 14.75:42.8 21:52.9 30:73.8 35:83.4 40:90.9
+python3 -I tools/audio/measure_motor_sound.py --track 313-3k_top-stop.ogg 0.5:86.4 48.6:0
 ```
 
 資料來源頁的「聲音」多了一筆（`DataSourceCredits` 的 `motorSound`）。
