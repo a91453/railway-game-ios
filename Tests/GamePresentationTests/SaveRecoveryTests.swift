@@ -75,10 +75,8 @@ final class SaveRecoveryTests: XCTestCase {
         }
     }
 
-    /// Continue falling back to the oldest slot, with five slots taken:
-    /// moving the damaged latest into a slot made room by deleting the
-    /// oldest, the very one just loaded, and every autosave left could not
-    /// be read until the next was written. The next oldest goes instead.
+    /// Continue falling back to the only readable slot. A latest without
+    /// the required world structure is kept apart, sparing all five slots.
     @MainActor
     func testContinueKeepsTheSlotItFellBackTo() async throws {
         let library = SaveLibrary(directory: directory)
@@ -89,6 +87,9 @@ final class SaveRecoveryTests: XCTestCase {
         for name in ["autosave.json", "autosave-2.json", "autosave-3.json", "autosave-4.json", "autosave-5.json"] {
             try damageWorld(in: name)
         }
+        let damaged = try Data(contentsOf: directory.appendingPathComponent("autosave.json"))
+        let slots = (1...5).map { directory.appendingPathComponent("autosave-\($0).json") }
+        let before = try slots.map { try Data(contentsOf: $0) }
         let launcher = GameLauncher(library: library, language: .english)
         await launcher.continueGame()?.value
         XCTAssertEqual(launcher.session?.world, try world(after: 1), "the one autosave that loads")
@@ -96,7 +97,9 @@ final class SaveRecoveryTests: XCTestCase {
         let names = library.autosaves().map(\.id)
         XCTAssertTrue(names.contains("autosave-1.json"), "the slot gone back to is kept: \(names)")
         XCTAssertEqual(names.filter { $0 != "autosave.json" }.count, 5, "still five slots: \(names)")
-        XCTAssertTrue(names.contains("autosave-6.json"), "the damaged latest is kept: \(names)")
+        XCTAssertEqual(try slots.map { try Data(contentsOf: $0) }, before)
+        let kept = try XCTUnwrap(library.entries().first { $0.kind == .manual })
+        XCTAssertEqual(try Data(contentsOf: directory.appendingPathComponent(kept.id)), damaged)
         await launcher.savesWritten()
         XCTAssertEqual(try library.load(XCTUnwrap(library.autosaves().first)), try world(after: 1), "Continue goes on with it next time")
     }
@@ -117,6 +120,19 @@ final class SaveRecoveryTests: XCTestCase {
             )))
         }
         XCTAssertEqual(Set(try FileManager.default.contentsOfDirectory(atPath: directory.path).filter { $0.hasPrefix("autosave") }), ["autosave.json", "autosave-1.json"], "none deleted")
+    }
+
+    func testLatestWithAnUnreadableWorldAndARowIsKeptByteForByte() throws {
+        let library = SaveLibrary(directory: directory)
+        let row = try library.save(world(after: 1), as: .manual, at: date(0))
+        let latest = try library.save(world(after: 2), as: .autosave, at: date(60), row: row.id)
+        try damageWorld(in: latest.id)
+        let damaged = try Data(contentsOf: directory.appendingPathComponent(latest.id))
+        try library.keepLatestAutosaveApart()
+        XCTAssertNil(library.latestAutosaveStamp())
+        XCTAssertEqual(try library.load(row), try world(after: 1))
+        let kept = try XCTUnwrap(library.entries().first { $0.kind == .manual && $0.id != row.id })
+        XCTAssertEqual(try Data(contentsOf: directory.appendingPathComponent(kept.id)), damaged)
     }
 
     @MainActor

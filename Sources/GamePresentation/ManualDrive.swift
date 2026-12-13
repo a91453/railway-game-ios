@@ -25,6 +25,12 @@ import GameCore
 /// (``ManualDrive/ATSP``). The figures are this project's, from the
 /// textbook forms; the owner's references have none.
 ///
+/// Decision 1401: each kind of train has its own curve
+/// (``ManualDrive/TractionCurve``): full acceleration to a knee speed,
+/// full power to a fade speed, then less; the power steps its shares of
+/// the start held under that curve; a high-speed train's brake stronger
+/// at low speed; and an emergency brake of the kind's own.
+///
 /// Metres, seconds, metres a second; `Double`, as the rest of the 3D map's
 /// drawing (not GameCore's fixed point: it is never authoritative).
 public struct ManualDrive: Equatable, Sendable {
@@ -75,7 +81,7 @@ public struct ManualDrive: Equatable, Sendable {
 
     /// How the train answers the handle.
     public struct Train: Equatable, Sendable {
-        /// Full power, m/s².
+        /// Full power from a stand, m/s².
         public let acceleration: Double
         /// The braking its timetable runs by, m/s²: brake step
         /// ``ManualDrive/timetableBrakeStep``.
@@ -84,23 +90,32 @@ public struct ManualDrive: Equatable, Sendable {
         public let topSpeed: Double
         /// How it slows rolling in neutral, m/s².
         public let rolling: Double
+        /// Decision 1401: how its pull falls with the speed and how its
+        /// brake goes (``ManualDrive/TractionCurve``).
+        public let traction: TractionCurve
 
-        public init(acceleration: Double, braking: Double, topSpeed: Double, rolling: Double) {
+        public init(acceleration: Double, braking: Double, topSpeed: Double, rolling: Double,
+                    traction: TractionCurve = TractionCurve(.intercity)) {
             self.acceleration = acceleration
             self.braking = braking
             self.topSpeed = topSpeed
             self.rolling = rolling
+            self.traction = traction
         }
 
         /// From the figures the train's running curve is made with:
         /// thousandths of a km/h a second, and km/h. It rolls as its coast
-        /// says, or by ``ManualDrive/rollingKMHPerSecond``.
-        public init(_ performance: TrainPerformance) {
+        /// says, or by ``ManualDrive/rollingKMHPerSecond``. Decision 1401:
+        /// it pulls and brakes as its kind does
+        /// (``ManualDrive/TractionCurve/Template/init(type:performance:)``):
+        /// `type` its cars' type, `nil` for the standard car.
+        public init(_ performance: TrainPerformance, type: TrainType? = nil) {
             self.init(
                 acceleration: Double(performance.acceleration) / 3_600,
                 braking: Double(performance.braking) / 3_600,
                 topSpeed: Double(performance.topSpeed) / 3.6,
-                rolling: performance.coast.map { Double($0.deceleration) / 3_600 } ?? ManualDrive.rollingKMHPerSecond / 3.6
+                rolling: performance.coast.map { Double($0.deceleration) / 3_600 } ?? ManualDrive.rollingKMHPerSecond / 3.6,
+                traction: TractionCurve(TractionCurve.Template(type: type, performance: performance))
             )
         }
     }
@@ -142,7 +157,10 @@ public struct ManualDrive: Equatable, Sendable {
 
         /// How hard the brake may come on before the wheels slide, as a
         /// share of the timetable's braking (brake step 5 is 1, step 7
-        /// 1.4, the emergency brake 1.6); `nil` for any brake.
+        /// 1.4, the emergency brake 1.68 to 1.89 by the train's kind,
+        /// decision 1401); `nil` for any brake. A train whose brake is
+        /// stronger at low speed (``TractionCurve/brakeFactor(at:)``)
+        /// has its brake set to the grip there: the share grows with it.
         public var brakeShare: Double? {
             switch self {
             case .dry: nil
@@ -290,10 +308,9 @@ public struct ManualDrive: Equatable, Sendable {
     // MARK: The rules' figures
 
     /// Brake step 5 is the braking the timetable runs by; 6 and 7 brake
-    /// harder, in the same steps.
+    /// harder, in the same steps. Decision 1401: the emergency brake is
+    /// the train's own (``Train/emergencyShare``).
     public static let timetableBrakeStep = 5
-    /// The emergency brake, against the timetable's braking.
-    public static let emergencyShare = 1.6
     /// A train with no coast of its own loses 0.1 km/h a second rolling.
     public static let rollingKMHPerSecond = 0.1
     /// How fast the pull or the braking follows the handle, m/s³; the
@@ -335,17 +352,10 @@ public struct ManualDrive: Equatable, Sendable {
 
     // MARK: Decision 1234: how it pulls, rolls and brakes
 
-    /// The knee speed, where its full acceleration ends and its full power
-    /// begins, is this share of its top speed: ``kneeAcceleration`` over
-    /// its acceleration, held within ``kneeShares``. A commuter train
-    /// that starts hard (1 m/s²) has spent its power by four tenths of its
-    /// top speed, an express (0.5 m/s²) holds its acceleration to half of
-    /// it, and a train that starts gently nearly to the top.
-    public static let kneeAcceleration = 0.25
-    public static let kneeShares = 0.4...0.85
-    /// At its top speed full power still pulls with this share of its
-    /// acceleration, so every train reaches it.
-    public static let leastPullShare = 0.08
+    // Decision 1401: where its full acceleration ends and how its pull
+    // falls beyond is its kind's (``TractionCurve``), no longer worked
+    // out from its acceleration alone.
+
     /// Its rolling figure (``Train/rolling``) is what it loses at its top
     /// speed; this share of it, and no more than ``basicRollingMost``
     /// m/s², is lost at any speed, the rest with the square of the speed.
@@ -540,18 +550,21 @@ public struct ManualDrive: Equatable, Sendable {
     }
 
     /// What the handle asks for at `speed`, m/s²: a share of its full
-    /// acceleration, or its braking; nothing in neutral, where it rolls.
+    /// acceleration from a stand (which its pull at this speed may not
+    /// reach, ``Train/pull(share:at:)``), or its braking at this speed
+    /// (decision 1401, ``Train/braking(step:at:)``); nothing in neutral,
+    /// where it rolls.
     func asked(at speed: Double) -> Double {
-        if notch.isEmergency { return -train.braking * Self.emergencyShare }
+        if notch.isEmergency { return -train.emergencyBraking(at: speed) }
         if notch.step > 0 {
             let full = train.acceleration * Double(notch.step) / Double(Notch.powerSteps)
             guard speed >= train.topSpeed else { return full }
             // At its top speed the pull only holds it there.
-            let pull = train.pull(at: speed)
-            guard pull > 0 else { return 0 }
-            return min(full, max(0, train.acceleration * (train.resistance(at: speed) + slope) / pull))
+            let start = train.acceleration + train.resistance(at: speed)
+            guard start > 0 else { return 0 }
+            return min(full, max(0, train.acceleration * (train.resistance(at: speed) + slope) / start))
         }
-        if notch.step < 0 { return -train.braking * Double(-notch.step) / Double(Self.timetableBrakeStep) }
+        if notch.step < 0 { return -train.braking(step: -notch.step, at: speed) }
         return 0
     }
 
@@ -629,7 +642,7 @@ public struct ManualDrive: Equatable, Sendable {
     /// the wheels spin or slide (``Slip``).
     private mutating func gripped(_ dt: Double) -> Double {
         let pulls = applied > 0
-        let effort = pulls ? (train.acceleration > 0 ? applied / train.acceleration * train.pull(at: speed) : 0) : -applied
+        let effort = pulls ? (train.acceleration > 0 ? train.pull(share: applied / train.acceleration, at: speed) : 0) : -applied
         let sign = pulls ? 1.0 : -1.0
         guard effort > 0, let grip = grip(pulling: pulls) else {
             slip = nil
@@ -651,10 +664,12 @@ public struct ManualDrive: Equatable, Sendable {
     }
 
     /// Decision 1234: the most pull (or brake) the rail takes at this
-    /// speed, m/s²; `nil` on a dry rail, which takes any.
+    /// speed, m/s²; `nil` on a dry rail, which takes any. Decision 1401:
+    /// a brake stronger at low speed is set to the grip there, so the
+    /// brake's grip grows with it (``TractionCurve/brakeFactor(at:)``).
     func grip(pulling: Bool) -> Double? {
         pulling ? course.rail.pullShare.map { $0 * (train.acceleration + train.resistance(at: speed)) }
-            : course.rail.brakeShare.map { $0 * train.braking }
+            : course.rail.brakeShare.map { $0 * train.braking * train.traction.brakeFactor(at: speed) }
     }
 
     private mutating func finish(_ outcome: Outcome) {
@@ -666,13 +681,14 @@ public struct ManualDrive: Equatable, Sendable {
 // MARK: - Decision 1234: the train's own figures
 
 extension ManualDrive.Train {
-    /// Where its full acceleration ends and its full power begins, m/s
-    /// (``ManualDrive/kneeAcceleration``).
-    public var kneeSpeed: Double {
-        guard acceleration > 0 else { return topSpeed }
-        let shares = ManualDrive.kneeShares
-        return topSpeed * min(max(ManualDrive.kneeAcceleration / acceleration, shares.lowerBound), shares.upperBound)
-    }
+    /// Decision 1401: where its full acceleration ends and its full power
+    /// begins, m/s: its kind's first knee (``TractionCurve/powerShare``)
+    /// of its top speed.
+    public var kneeSpeed: Double { topSpeed * traction.powerShare }
+
+    /// Decision 1401: where its full power ends and its pull falls with
+    /// the square of the speed, m/s (``TractionCurve/fadeShare``).
+    public var fadeSpeed: Double { topSpeed * traction.fadeShare }
 
     /// What it loses rolling at any speed, m/s².
     public var basicRolling: Double {
@@ -692,21 +708,225 @@ extension ManualDrive.Train {
     }
 
     /// What full power pulls with at `speed`, m/s², before the
-    /// resistance: up to its knee speed its acceleration and the
-    /// resistance with it, so it gains speed at one rate; beyond, its
-    /// power at the knee spread over the speed, and at least what holds
-    /// it and ``ManualDrive/leastPullShare`` of its acceleration.
+    /// resistance: what gains speed on the level at its kind's curve
+    /// (``acceleration(at:)``), and the resistance with it.
     public func pull(at speed: Double) -> Double {
-        let knee = kneeSpeed
-        guard speed > knee else { return acceleration + resistance(at: speed) }
-        return max((acceleration + resistance(at: knee)) * knee / speed,
-                   resistance(at: speed) + acceleration * ManualDrive.leastPullShare)
+        acceleration(at: speed) + resistance(at: speed)
     }
 
-    /// How fast full power gains speed on the level at `speed`, m/s².
+    /// Decision 1401: how fast full power gains speed on the level at
+    /// `speed`, m/s²: its acceleration to its knee speed, then its power
+    /// (falling as `1/v`) to its fade speed, then falling as `1/v²`
+    /// (``TractionCurve/fullShare(at:topSpeed:)``).
     public func acceleration(at speed: Double) -> Double {
-        pull(at: speed) - resistance(at: speed)
+        acceleration * traction.fullShare(at: speed, topSpeed: topSpeed)
     }
+
+    /// Decision 1401: what power step `share` (of five fifths) pulls with
+    /// at `speed`, m/s², before the resistance: that share of what full
+    /// power pulls with from a stand, the resistance's part with it, and
+    /// never more than full power pulls at this speed. To the knee speed
+    /// each step is its share of the start, as before; beyond it the
+    /// higher steps are held under the curve, so none surges near the top
+    /// speed. On a way with no resistance a step gains exactly
+    /// ``TractionCurve/stepShare(_:at:topSpeed:)`` of the acceleration.
+    public func pull(share: Double, at speed: Double) -> Double {
+        let share = min(max(share, 0), 1)
+        return min(share * (acceleration + resistance(at: speed)), pull(at: speed))
+    }
+
+    /// Decision 1401: the full service brake (brake step 7) at `speed`,
+    /// m/s²: seven fifths of the timetable's braking, stronger at low
+    /// speed for a train whose kind's brake is
+    /// (``TractionCurve/brakeFactor(at:)``), never weaker.
+    public func serviceBraking(at speed: Double) -> Double {
+        braking * Double(ManualDrive.Notch.brakeSteps) / Double(ManualDrive.timetableBrakeStep) * traction.brakeFactor(at: speed)
+    }
+
+    /// Decision 1401: brake step `step` (1 to 7) at `speed`, m/s²: its
+    /// sevenths of the full service brake, so step 5 is the timetable's
+    /// braking where the brake does not grow at low speed.
+    public func braking(step: Int, at speed: Double) -> Double {
+        let step = min(max(step, 0), ManualDrive.Notch.brakeSteps)
+        return serviceBraking(at: speed) * Double(step) / Double(ManualDrive.Notch.brakeSteps)
+    }
+
+    /// Decision 1401: the emergency brake at `speed`, m/s²: the full
+    /// service brake times its kind's ``TractionCurve/emergencyRatio``.
+    public func emergencyBraking(at speed: Double) -> Double {
+        serviceBraking(at: speed) * traction.emergencyRatio
+    }
+
+    /// Decision 1401: the emergency brake against the timetable's
+    /// braking, where the brake does not grow at low speed (1.68 to
+    /// 1.89; 1.6 for every train before).
+    public var emergencyShare: Double {
+        Double(ManualDrive.Notch.brakeSteps) / Double(ManualDrive.timetableBrakeStep) * traction.emergencyRatio
+    }
+}
+
+// MARK: - Decision 1401: the traction and brake curves
+
+extension ManualDrive {
+    /// Decision 1401: how a kind of train pulls and brakes, without
+    /// units: shares of its top speed and of its own figures, so one
+    /// curve serves every train of the kind.
+    ///
+    /// Full power gains its acceleration `a₀` up to the knee speed
+    /// `v₁ = powerShare · v_max`, then its power (`a₀ · v₁ / v`) up to the
+    /// fade speed `v₂ = fadeShare · v_max`, then less, falling with the
+    /// square of the speed (`a₀ · v₁ · v₂ / v²`), with no jump at either
+    /// knee. Power step `k` of five gains `min(a₀ · k/5, a_full(v))`.
+    /// The full service brake is seven fifths of the timetable's braking
+    /// (``brakeFactor(at:)`` times it), brake step `k` of seven its
+    /// sevenths, and the emergency brake ``emergencyRatio`` times it.
+    public struct TractionCurve: Hashable, Sendable {
+        /// The kinds of train, each with its own curve.
+        public enum Template: Hashable, Sendable, CaseIterable {
+            /// A high-speed train (the 700T, the Shinkansen).
+            case highSpeed
+            /// An intercity or express train, or a push-pull set (the
+            /// Taiwan Railway's EMUs and its trains behind an electric
+            /// locomotive).
+            case intercity
+            /// A Japanese rapid, limited express or commuter train.
+            case japanese
+            /// A metro, a people mover, a monorail.
+            case metro
+            /// A tram or a light rail car.
+            case tram
+            /// A diesel railcar or a train behind a diesel locomotive.
+            case diesel
+            /// A train behind a steam locomotive.
+            case steam
+        }
+
+        public let template: Template
+        /// The knee speed as a share of the top speed (`v₁ / v_max`).
+        public let powerShare: Double
+        /// The fade speed as a share of the top speed (`v₂ / v_max`).
+        public let fadeShare: Double
+        /// The emergency brake against the full service brake.
+        public let emergencyRatio: Double
+        /// The full service brake at and under ``lowBrakeKMH``, against
+        /// what it is at and over ``highBrakeKMH``; 1 for a train whose
+        /// brake does not change with the speed.
+        public let lowSpeedBrake: Double
+
+        /// A high-speed train's brake is set to what the rail grips at
+        /// speed: its full strength (``lowSpeedBrake``) at and under
+        /// 70 km/h, the timetable's at and over 300 km/h, and straight
+        /// between them by the km/h.
+        public static let lowBrakeKMH = 70.0
+        public static let highBrakeKMH = 300.0
+
+        public init(_ template: Template) {
+            // The knee, the fade, the emergency brake, the brake at low speed.
+            let figures: (power: Double, fade: Double, emergency: Double, lowSpeed: Double) = switch template {
+            case .highSpeed: (0.47, 0.85, 1.33, 1.8)
+            case .intercity: (0.30, 0.90, 1.20, 1)
+            case .japanese: (0.30, 0.90, 1.21, 1)
+            case .metro: (0.45, 1.00, 1.35, 1)
+            case .tram: (0.50, 1.00, 1.25, 1)
+            case .diesel: (0.30, 0.90, 1.20, 1)
+            case .steam: (0.25, 0.85, 1.20, 1)
+            }
+            self.template = template
+            powerShare = figures.power
+            fadeShare = figures.fade
+            emergencyRatio = figures.emergency
+            lowSpeedBrake = figures.lowSpeed
+        }
+
+        /// What full power gains at `speed` on the level with no
+        /// resistance, as a share of what it gains from a stand: 1 to the
+        /// knee, then `v₁ / v`, then `v₁ · v₂ / v²`.
+        public func fullShare(at speed: Double, topSpeed: Double) -> Double {
+            let knee = topSpeed * powerShare, fade = topSpeed * fadeShare
+            guard speed.isFinite, speed > knee, knee > 0 else { return 1 }
+            guard speed > fade else { return knee / speed }
+            return knee * fade / (speed * speed)
+        }
+
+        /// What power step `step` (1 to 5) gains at `speed` with no
+        /// resistance, as a share of full power from a stand:
+        /// `min(k/5, fullShare)`.
+        public func stepShare(_ step: Int, at speed: Double, topSpeed: Double) -> Double {
+            let step = min(max(step, 0), Notch.powerSteps)
+            return min(Double(step) / Double(Notch.powerSteps), fullShare(at: speed, topSpeed: topSpeed))
+        }
+
+        /// The full service brake at `speed` (m/s) against the
+        /// timetable's (``lowSpeedBrake``): never under 1.
+        public func brakeFactor(at speed: Double) -> Double {
+            guard lowSpeedBrake != 1, speed.isFinite else { return lowSpeedBrake }
+            let kmh = speed * 3.6
+            let share = min(max((kmh - Self.lowBrakeKMH) / (Self.highBrakeKMH - Self.lowBrakeKMH), 0), 1)
+            return lowSpeedBrake + (1 - lowSpeedBrake) * share
+        }
+    }
+}
+
+extension ManualDrive.TractionCurve.Template {
+    /// Decision 1401: the kind of a train of `type` (`nil`: the standard
+    /// car) running by `performance`: a high-speed set, a metro, a
+    /// people mover, a monorail or a suspended car by their family; a
+    /// maglev as a high-speed train from 200 km/h, as a metro under it;
+    /// the railway's types each by name (``railwayTypes``); and a type
+    /// not named there, or the standard car, by its performance.
+    public init(type: TrainType?, performance: TrainPerformance) {
+        guard let type else {
+            self.init(performance: performance)
+            return
+        }
+        switch type.spec.family {
+        case .highSpeed: self = .highSpeed
+        case .metro: self = .metro
+        case .special: self = performance.topSpeed >= Self.highSpeedKMH ? .highSpeed : .metro
+        case .railway: self = Self.railwayTypes[type.rawValue] ?? Self(performance: performance)
+        }
+    }
+
+    /// The kind of a train running by `performance`, whatever its cars:
+    /// the presets' own, then by its figures (``highSpeedKMH`` and over a
+    /// high-speed train; a hard start to a low top speed a metro; any
+    /// other an intercity train).
+    public init(performance: TrainPerformance) {
+        if performance == TrainPerformance.highSpeed {
+            self = .highSpeed
+        } else if [TrainPerformance.metro, .metroC381].contains(performance) {
+            self = .metro
+        } else if [TrainPerformance.steam, .midsummerFormosa].contains(performance) {
+            self = .steam
+        } else if [TrainPerformance.dieselExpress, .dieselRailcar, .r100ChuKuang, .r200ChuKuang, .forestRailway].contains(performance) {
+            self = .diesel
+        } else if performance == TrainPerformance.keikyuNew1000 {
+            self = .japanese
+        } else if performance.topSpeed >= Self.highSpeedKMH {
+            self = .highSpeed
+        } else if performance.topSpeed <= Self.metroKMH, performance.acceleration >= Self.metroAcceleration {
+            self = .metro
+        } else {
+            self = .intercity
+        }
+    }
+
+    /// A train this fast (km/h) is a high-speed one.
+    public static let highSpeedKMH: Int64 = 200
+    /// A train no faster than this (km/h) that starts at least this hard
+    /// (thousandths of a km/h a second, 0.83 m/s²) is a metro.
+    public static let metroKMH: Int64 = 90
+    public static let metroAcceleration: Int64 = 3_000
+
+    /// The railway family's types, each by its code.
+    public static let railwayTypes: [String: ManualDrive.TractionCurve.Template] = [
+        "STEAM": .steam, "SUMMER": .steam,
+        "R100CK": .diesel, "R200CK": .diesel, "BLUE": .diesel, "DR3100": .diesel, "DR1000": .diesel, "ALISHAN": .diesel,
+        "EMU3000": .intercity, "EMU100": .intercity, "EMU800": .intercity, "TAROKO": .intercity, "PUYUMA": .intercity,
+        "PUSHPULL": .intercity, "E200CK": .intercity, "E500CK": .intercity, "MINGRI": .intercity, "STAR": .intercity,
+        "HAIFENG": .intercity, "SHANLAN": .intercity,
+        "KEIKYU1000": .japanese,
+    ]
 }
 
 extension ManualDrive {

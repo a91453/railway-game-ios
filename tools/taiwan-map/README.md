@@ -23,6 +23,17 @@ python3 -I tools/taiwan-map/taiwan_contracts.py --ledger
 python3 -I -m unittest discover -s tools/taiwan-map -v
 ```
 
+## CI 自動檢查
+
+`.github/workflows/taiwan-map-tools.yml`（決策 1410）在 Ubuntu 上依序跑三支合約檢查（`taiwan_contracts.py`、`taiwan_branch_through_contracts.py --summary`、`taiwan_east_south_corridor_contracts.py`）與本資料夾全部單元測試（`python3 -B -m unittest discover -s tools/taiwan-map`）。pull request 和推上 `main` 時，只要改到下列檔案就會觸發，也可以手動執行：
+
+- 本資料夾 `tools/taiwan-map/**`。
+- `RailwayGameApp/Resources/RealRailways/` 裡工具會讀的檔：`tra.json`、`tra-schedule.json`、`tra-*-schedule.json`（各線時刻表，也涵蓋新加入的規劃時刻表）、`tra_branch_runs.json`、`tra_overtake_tracks.json`、`tra_platforms.json`、`tra_station_info.json`、`tra_track_sections.json`、`station_names.json`、`track_stations.geojson`。
+- `Sources/GamePresentation/Resources/CabStations/taiwan/manifest.json`。
+- Swift：`Sources/GamePresentation/` 的 `RealLineAcquisition.swift`、`RealLineTrackProfile.swift`、`RealLineDepot.swift`、`CabAnnouncerPronunciation.swift`、`RealStationData.swift`、`DemoRealLines.swift`，以及 `Sources/GameCore/Railway/TrainLength.swift`、`Sources/GameCore/Railway/TrainTypeCatalog.swift`、`Sources/GameCore/Geometry/WorldCoordinate.swift`。
+
+工具若改成讀新的檔案，要在同一個 PR 把路徑加進這支 workflow 的 `pull_request` 與 `push` 兩份清單。
+
 ## 檢查項目
 
 ### 1. 合約自檢（不讀遊戲檔）

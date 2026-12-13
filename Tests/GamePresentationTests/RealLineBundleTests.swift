@@ -84,7 +84,7 @@ final class RealLineBundleTests: XCTestCase {
         // Shin-Osaka and are sold together as one cross-system bundle.
         let kansai = try KansaiRailwaysTests.kansai()
         checkEveryLineIsSoldOnce(kansai)
-        XCTAssertEqual(bundles(of: kansai), [["osakametro:M"], ["sanyoshinkansen:SYK", "tokaidoshinkansen:TK"], ["jrwest:A"], ["jrwest:O"], ["hankyu:HK"], ["jrwest:R", "jrwest:S", "jrwest:HRK"], ["hanshin:HS", "hanshin:HSN", "kintetsu:A"]])
+        XCTAssertEqual(bundles(of: kansai), [["osakametro:M"], ["sanyoshinkansen:SYK", "tokaidoshinkansen:TK"], ["jrwest:A"], ["jrwest:O"], ["hankyu:HK"], ["jrwest:R", "jrwest:S", "jrwest:HRK"], ["hanshin:HS", "hanshin:HSN", "kintetsu:A"], ["keihan:KH", "keihan:KHN"], ["nankai:NK", "nankai:NKA"]])
     }
 
     func testABundleIsNamedAfterItsFirstLine() throws {

@@ -178,6 +178,7 @@
 		789C9FAADEA0419549125729 /* krtc_times.json in Resources */ = {isa = PBXBuildFile; fileRef = A1B80E3285C9871A9D98DECB /* krtc_times.json */; };
 		792A33CF70AD2536E13CF479 /* sanying_times.json in Resources */ = {isa = PBXBuildFile; fileRef = 68B0C0FD89F59C53A9685C67 /* sanying_times.json */; };
 		79E93C89D5CBC16C6999156A /* real_buses_LienchiangCounty.json in Resources */ = {isa = PBXBuildFile; fileRef = B2B258E67922BFC5C37DA76C /* real_buses_LienchiangCounty.json */; };
+		7A10E006FA4EF17EDEEDFF8C /* run-motor-power-45.caf in Resources */ = {isa = PBXBuildFile; fileRef = 81269664E25E95F0FB639758 /* run-motor-power-45.caf */; };
 		7A4A6D92573E439869E49F7A /* PerformanceMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF79937B71C73C05EB0285FF /* PerformanceMenu.swift */; };
 		7AC19AF0231E1CD39DDBC271 /* sleigh-bells.caf in Resources */ = {isa = PBXBuildFile; fileRef = A5BE130616B8EF300E724027 /* sleigh-bells.caf */; };
 		7B2C7C245265CD7529B9371B /* RollingStockCatalogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 771361B568387359268A6B83 /* RollingStockCatalogView.swift */; };
@@ -602,6 +603,7 @@
 		7EDC2FAF0F0FC83B4CCA299B /* melody-clockwork-click.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "melody-clockwork-click.wav"; sourceTree = "<group>"; };
 		7F78F65A247A49BAD8BBD3C6 /* real_buses_Taichung.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = real_buses_Taichung.json; sourceTree = "<group>"; };
 		80E477650F0DF736E2D8D772 /* real_buses_YunlinCounty.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = real_buses_YunlinCounty.json; sourceTree = "<group>"; };
+		81269664E25E95F0FB639758 /* run-motor-power-45.caf */ = {isa = PBXFileReference; path = "run-motor-power-45.caf"; sourceTree = "<group>"; };
 		8157EAC6550F3247EE215CEC /* kenney-jingle-goal.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "kenney-jingle-goal.wav"; sourceTree = "<group>"; };
 		81D550FDBEF9E69496D0BF4D /* MiniMapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiniMapView.swift; sourceTree = "<group>"; };
 		81D9DBA602A1D4B5ECC848F8 /* GameCenterLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameCenterLink.swift; sourceTree = "<group>"; };
@@ -1238,6 +1240,7 @@
 				45DEF39159CB4B2FE6C85BE4 /* run-motor-power-14.caf */,
 				D676D8B2F681ED388F065F97 /* run-motor-power-20.caf */,
 				B94D537EFD16B15799F225AC /* run-motor-power-30.caf */,
+				81269664E25E95F0FB639758 /* run-motor-power-45.caf */,
 				7979AC35B97A2E454868F1AA /* run-motor-power-68.caf */,
 				A5BE130616B8EF300E724027 /* sleigh-bells.caf */,
 				4966256D18F5622FE1A080BB /* station-chime.wav */,
@@ -1619,6 +1622,7 @@
 				9770BBA89975785AFA3A6191 /* run-motor-power-14.caf in Resources */,
 				95FC5BCA6156FE68D2C19DAA /* run-motor-power-20.caf in Resources */,
 				0DA96DCC43DC6808B4767945 /* run-motor-power-30.caf in Resources */,
+				7A10E006FA4EF17EDEEDFF8C /* run-motor-power-45.caf in Resources */,
 				9B8E49ABEBF93652346587BF /* run-motor-power-68.caf in Resources */,
 				4BD9A2C2F541EB4CE36CA67B /* sanying.json in Resources */,
 				FA57C7F457ADE1E1971249E7 /* sanying_ridership.json in Resources */,

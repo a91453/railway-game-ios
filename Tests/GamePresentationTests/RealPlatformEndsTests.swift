@@ -69,4 +69,91 @@ final class RealPlatformEndsTests: XCTestCase {
         }
         XCTAssertGreaterThanOrEqual(Map3DTrainRoom.trackAbove, 6.5)
     }
+
+    // MARK: - Kansai's hub stations (decision 1395)
+
+    /// Decision 1395: the stations of Kansai's hubs (Shin-Osaka, Osaka and
+    /// Osaka-Umeda, Tennoji) whose platforms OpenStreetMap draws as
+    /// outlines, each by its line: how long the platforms are, in metres,
+    /// and the compass bearing from their first end to their last, which
+    /// is the way the line's stops are listed.
+    static let kansaiHubs: [(line: String, station: String, length: Double, bearing: Double)] = [
+        ("hankyu:HK", "大阪梅田", 194, 348),
+        ("jrwest:A", "大阪", 399, 239),
+        ("jrwest:A", "新大阪", 255, 192),
+        ("jrwest:HRK", "天王寺", 192, 107),
+        ("jrwest:HRK", "新大阪", 276, 190),
+        ("jrwest:O", "大阪", 282, 238),
+        ("jrwest:O", "天王寺", 183, 108),
+        ("jrwest:R", "天王寺", 252, 108),
+    ]
+
+    /// Kansai's lines on sale (its pack's `metro_runs.json`).
+    static let kansaiLines = [
+        "osakametro:M", "sanyoshinkansen:SYK", "tokaidoshinkansen:TK", "jrwest:A", "jrwest:O", "jrwest:R", "jrwest:S", "jrwest:HRK",
+        "hankyu:HK", "hanshin:HS", "hanshin:HSN", "kintetsu:A",
+    ]
+
+    /// Where `point` lies from `origin`, in metres east and north: a flat
+    /// plan, near enough over a station's length.
+    private static func plan(_ point: RealRailways.Coordinate, from origin: RealRailways.Coordinate) -> (east: Double, north: Double) {
+        let metresPerDegree = 6_378_137.0 * Double.pi / 180
+        return (
+            (point.longitude - origin.longitude) * metresPerDegree * cos(origin.latitude * Double.pi / 180),
+            (point.latitude - origin.latitude) * metresPerDegree
+        )
+    }
+
+    /// Each is in the bundled file under the name its line calls the
+    /// station by, as long as the real platforms and lying the way they
+    /// do, and the line's own station is by them: no more than
+    /// ``RealPlatformEnds/acrossTrusted`` beside the line through their two
+    /// ends, no more than ``RealPlatformEnds/farthest`` along it from
+    /// their middle.
+    func testKansaiHubsHaveTheirRealPlatforms() throws {
+        let railways = try BundledRealData.railways()
+        let ends = try XCTUnwrap(railways.platformEnds)
+        for hub in Self.kansaiHubs {
+            let key = RealPlatformEnds.key(line: hub.line, station: hub.station)
+            let found = try XCTUnwrap(ends.ends(line: hub.line, station: hub.station), key)
+            let runs = try XCTUnwrap(railways.metroRuns[hub.line], key)
+            XCTAssertTrue(runs.stops.contains(hub.station), key)
+            let stops = try XCTUnwrap(railways.stops[hub.line.replacingOccurrences(of: ":", with: "|")], key)
+            let stop = try XCTUnwrap(stops.first { $0.chinese == hub.station }, key)
+
+            XCTAssertEqual(found.first.distance(to: found.last), hub.length, accuracy: 15, key)
+            let way = Self.plan(found.last, from: found.first)
+            let length = (way.east * way.east + way.north * way.north).squareRoot()
+            let bearing = (atan2(way.east, way.north) * 180 / Double.pi + 360).truncatingRemainder(dividingBy: 360)
+            let turn = abs((bearing - hub.bearing + 540).truncatingRemainder(dividingBy: 360) - 180)
+            XCTAssertLessThanOrEqual(turn, 5, "\(key): \(bearing)°")
+
+            let at = Self.plan(stop.coordinate, from: found.middle)
+            let across = (at.east * way.north - at.north * way.east) / length
+            let along = (at.east * way.east + at.north * way.north) / length
+            XCTAssertLessThanOrEqual(abs(across), RealPlatformEnds.acrossTrusted, "\(key): \(across) m beside its real platforms")
+            XCTAssertLessThanOrEqual(abs(along), RealPlatformEnds.farthest, "\(key): \(along) m along from their middle")
+        }
+    }
+
+    /// Decision 1395: of Kansai's stations only those are in the file.
+    /// Not the two whose line lies more than
+    /// ``RealPlatformEnds/acrossTrusted`` beside its real platforms (the
+    /// Sanyo Shinkansen at Shin-Osaka, the JR Kyoto Line at Kyoto), which
+    /// wait for their track to be moved; nor a station whose ends were
+    /// worked out from a nominal length rather than read off a platform's
+    /// outline, which waits to be measured. One added is added to
+    /// ``kansaiHubs`` and to the decision with it.
+    func testOnlyTheMeasuredKansaiStationsAreKept() throws {
+        let railways = try BundledRealData.railways()
+        let ends = try XCTUnwrap(railways.platformEnds)
+        for line in Self.kansaiLines {
+            XCTAssertNotNil(railways.metroRuns[line], line)
+        }
+        XCTAssertNil(ends.ends(line: "sanyoshinkansen:SYK", station: "新大阪"), "21.8 m beside its real platforms")
+        XCTAssertNil(ends.ends(line: "jrwest:A", station: "京都"), "23.8 m beside its real platforms")
+        let kept = ends.ends.keys.filter { key in Self.kansaiLines.contains { key.hasPrefix("\($0)|") } }
+        let measured = Self.kansaiHubs.map { RealPlatformEnds.key(line: $0.line, station: $0.station) }
+        XCTAssertEqual(Set(kept), Set(measured), "a Kansai station in real_platforms.json that decision 1395 does not list")
+    }
 }

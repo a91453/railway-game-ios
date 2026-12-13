@@ -23,6 +23,17 @@ import io.github.a91453.railwaygame.ui.theme.AlongTheme
  * the live Google Filament 3D Taipei world with full edge-to-edge display cutout
  * coverage (`LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS`) and handles foldable/DeX/split-screen
  * configuration changes in-place without recreating Activity or resetting 3D state.
+ *
+ * Decision 1419: the game opens where the player left it (the save written
+ * last that still reads, else the bundled game), is saved when the app leaves
+ * the screen ([onStop]) and once more when it closes ([onDestroy]); a change
+ * of language, text size or layout direction is taken in place as well, so
+ * none of them restarts the game.
+ *
+ * Decision 1421: a cold start marks the save it reads, and the mark goes once
+ * the game has run a while ([GameSession.markLaunchStable]: a few seconds
+ * after the first frame, or when the player leaves the screen); a save the
+ * app died reading is passed by at the next start.
  */
 class MainActivity : ComponentActivity() {
     private lateinit var session: GameSession
@@ -84,12 +95,17 @@ class MainActivity : ComponentActivity() {
         val initialFocusDistance = if (intent?.hasExtra("focusDistance") == true) {
             intent?.getFloatExtra("focusDistance", 580f)
         } else null
+        // `--ez demo true` opens the bundled game instead of continuing a save.
+        val continueSavedGame = intent?.getBooleanExtra("demo", false) != true
 
         session = GameSession(
             save = { assets.open(SAVE).use { it.readBytes() } },
             initialSpeed = initialSpeed,
             initialAdvanceTicks = initialAdvanceTicks,
             saveRepository = saveRepository,
+            continueSavedGame = continueSavedGame,
+            // Read when an autosave is written: the language may change while the game runs.
+            autosaveName = { getString(R.string.saves_autosave_label) },
         )
         setContent {
             var themePreference by rememberSaveable { mutableStateOf(initialThemePreference) }
@@ -126,6 +142,7 @@ class MainActivity : ComponentActivity() {
                         initialFocusX = initialFocusX,
                         initialFocusZ = initialFocusZ,
                         initialFocusDistance = initialFocusDistance,
+                        onCloseGame = { finish() },
                     )
                 }
             }
@@ -153,16 +170,25 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         session.setForeground(false)
+        // The system may end the process any time after this returns.
+        session.autosaveIfChanged(waitMillis = AUTOSAVE_WAIT_MILLIS)
+        // Decision 1421: the game ran until the player left it, so the save it
+        // opened is no suspect should the system end the process from here on.
+        session.markLaunchStable()
         super.onStop()
     }
 
     override fun onDestroy() {
-        session.close()
+        // The GameCore thread saves what changed since onStop before it ends.
+        session.close(waitMillis = CLOSE_WAIT_MILLIS)
         super.onDestroy()
     }
 
     private companion object {
         /** `SaveFixtures/v107-terminal-platform-wait.json`, copied in by the build. */
         const val SAVE = "saves/demo.json"
+        /** How long leaving the screen waits for the autosave; a longer one finishes by itself. */
+        const val AUTOSAVE_WAIT_MILLIS = 2_500L
+        const val CLOSE_WAIT_MILLIS = 2_000L
     }
 }

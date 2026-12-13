@@ -363,6 +363,9 @@ Name This Save	セーブデータに名前を付ける
 Names	駅名
 Names and operators	名称と事業者
 Nankai 50000 series Rapi:t	南海 50000系「ラピート」
+Nankai Airport Line	南海空港線
+Nankai Electric Railway	南海電気鉄道
+Nankai Main Line	南海本線
 Nankai Series 50000 Rapi:t	南海50000系ラピート
 Nantou · opened 28 December 2009	南投 · 2009年12月28日開業
 Narrow-body jet	ナローボディ機
