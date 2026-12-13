@@ -37,6 +37,7 @@ Taipei temple models	台北の寺廟モデル
 Taipei usage permit summaries	台北市使用執照摘要
 Taipei · opened 4 July 2007	台北 · 2007年7月4日開業
 Taipei, {0} lines · {1}	台北、{0}路線 · {1}
+Taiwan	台湾
 Taiwan High Speed Rail	台湾高速鉄道
 Taiwan Railway	台鉄
 Taiwan Railway (data.gov.tw)	台湾鉄路（data.gov.tw）
@@ -417,6 +418,7 @@ The device is warm, so the game slows down for now.	端末が熱くなってい�
 The download could not continue. Tap Try Again; if it still stops, see the note above.	ダウンロードを続けられませんでした。「再試行」をタップしてください。それでも止まる場合は、上の説明をご覧ください。
 The download stopped making progress. Tap Try Again.	ダウンロードが進まなくなったため、いったん止めました。「再試行」をタップしてください。
 The downloaded map of {0} could not be used. Tap Download Again for it in Settings. Your saves on it are kept.	ダウンロードした{0}の地図を使えませんでした。設定で「再ダウンロード」をタップしてください。この地図のセーブはそのまま残ります。
+The downloaded map of {0} could not be used. Tap here to try again. Your saves are safe.	ダウンロードした{0}の地図を使用できません。ここをタップして再試行してください。セーブデータは残ります。
 The ends are too close	両端が近すぎる
 The ends' heights are too far apart	両端の高低差が大きすぎる
 The engine of a diesel train you follow, idling, pulling away and coasting, which the game makes to sound like these recordings of a KiHa 40 series railcar in Japan.	追従中の気動車のエンジン音（アイドリング、発進、惰行）で、ゲームが日本のキハ40系気動車の次の録音に似せて作っています。
@@ -475,6 +477,7 @@ The line starts at {0}. Tap its last station on the map.	路線は{0}から始�
 The main island and Penghu, about 286 by 390 km, all open from the start with no land to buy. Achievements and rankings do not count it. With a large network, older devices may slow down.	本島と澎湖、約286×390 km。最初からすべて開放され、土地の購入は不要です。実績とランキングの対象外です。路線網が大きいと古い端末では動作が遅くなることがあります。
 The map button shows a route on the map before you choose it.	地図ボタンを押すと、選ぶ前にその経路を地図で確認できます。
 The map doesn't reach that far north or south, so the square is as close to you as it goes. A map here stays this size.	地図はそこまで北や南には届かないため、枠はできるだけ近くに置きました。ここの地図はこのサイズのままです。
+The map of {0} failed to download. Tap here to try again.	{0}の地図をダウンロードできませんでした。ここをタップして再試行してください。
 The map of {0} has downloaded. Go back to the start screen and tap Continue to play.	{0}の地図のダウンロードが終わりました。タイトルに戻って「続ける」をタップすると遊べます。
 The map of {0} has downloaded. You can play here now.	{0}の地図のダウンロードが完了しました。ここで遊べます。
 The map of {0} has not downloaded yet. It downloads by itself once this device is online.	{0}の地図はまだダウンロードされていません。端末がオンラインになると自動でダウンロードします。

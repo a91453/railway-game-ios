@@ -156,6 +156,7 @@ Load	乗車率
 Load Factor	乗車率
 Load {0}%	乗車率 {0}%
 Loading the 3D city…	3D都市を読み込み中…
+Loading the map… This usually takes a few seconds.	地図を読み込んでいます（通常は数秒かかります）。
 Loading trains	列車を読み込み中
 Loan	借入金
 Loan interest	借入金利息
@@ -867,6 +868,7 @@ Other Asia	その他のアジア
 Other Effects	その他の効果音
 Other Europe	その他のヨーロッパ
 Other Oceania and Africa	その他のオセアニア・アフリカ
+Other regions unlock when flights begin. Rovaniemi is always available.	ほかの地域は航空路線が開通すると遊べます。ロヴァニエミはいつでも遊べます。
 Our investigation finds more and more people moving near the stations, and agents say land by the station is the hottest property in town.	取材の結果、駅の近くに引っ越す人がますます増えていることがわかりました。不動産業者によると、駅前の土地は町いちばんの人気物件だそうです。
 Out of days	時間切れ
 Outbound	往路
