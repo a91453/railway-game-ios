@@ -64,17 +64,18 @@ public enum LanguageChoice: CaseIterable, Hashable, Sendable {
     }
 
     /// What the player is told after choosing this: the game changes
-    /// language the next time it opens.
+    /// language the next time it opens. The note on reopening is in the
+    /// shown language (decision 1416: Japanese read it in English).
     public func restartNote(in language: DisplayLanguage, on device: DeviceFamily) -> String {
         switch self {
         case .system:
             language.text(
-                "The game will use the \(device.name)'s language the next time it opens. \(device.reopenNote(in: .english))",
+                "The game will use the \(device.name)'s language the next time it opens. \(device.reopenNote(in: language))",
                 "下次開啟遊戲時會跟隨 \(device.name) 的語言。\(device.reopenNote(in: .traditionalChinese))"
             )
         case .english, .traditionalChinese, .japanese:
             language.text(
-                "The game will be in \(title(in: language, on: device)) the next time it opens. \(device.reopenNote(in: .english))",
+                "The game will be in \(title(in: language, on: device)) the next time it opens. \(device.reopenNote(in: language))",
                 "下次開啟遊戲時會換成\(title(in: language, on: device))。\(device.reopenNote(in: .traditionalChinese))"
             )
         }
