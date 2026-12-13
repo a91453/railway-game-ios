@@ -1317,7 +1317,7 @@ CLASS_WEIGHTS="HongKongSharedTrackBuyOrderTests:104 HongKongHarbourFerryTests:15
   Map3DLandmarkRegistryTests:26 Map3DPushPullTests:16 Map3DLandmarkPlinthTests:30 OverseasStartLandJapanTests:14
   FukuokaGroundTests:18 GameCoreCTests:13 Map3DLandmarkGroundTests:13 JapanBusRoadsTests:12
   Map3DRoadBedTests:16 TrafficCoreKeptTests:11 MapPackDownloadsTests:4 TickPerf1235Tests:3
-  KansaiRailwaysTests:833 RealLineBoughtAgainKansaiTests:111 Map3DPaintLUTTests:5 KansaiShinOsakaTests:498 KansaiStationAlignmentTests:1393
+  KansaiRailwaysTests:833 RealLineBoughtAgainKansaiTests:111 Map3DPaintLUTTests:5 KansaiShinOsakaTests:498 KansaiStationAlignmentTests:2020
   KansaiEveryLineTests:1304 KitakyushuMonorailSaleTests:173 SanyoThroughDeadlockTests:103 KansaiEveryLineFlatTests:1303
   Map3DKansaiStationsTests:704 HongKongSharedCorridorTests:124 HongKongCorridorBoughtAgainTests:170
   RealLineDualGroundTests:38 Map3DClosedMeshCCWTests:25 KansaiWave2AHanshinKintetsuTests:68
