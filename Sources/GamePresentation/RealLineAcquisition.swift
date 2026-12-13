@@ -2992,9 +2992,15 @@ extension RealLineLaying {
         // Decision 1273: nor another real station beside its first
         // (``isAnotherRealStation``): Hankyu's Osaka-umeda, 307 m from the
         // Midosuji Line's Umeda, was laid as platforms of Umeda.
-        let junctionStation = world.stations
+        // Decision 1399: the declared stations are looked up once for all
+        // the stations by the junction, and only when the first stop is
+        // declared and a station is near.
+        let nearJunction = world.stations
             .filter { !$0.isDepot && (WorldVector($0.location) - points[0]).length <= RealLineAcquisition.junctionReach }
-            .filter { !isAnotherRealStation($0, than: runs.stops[0], of: line, at: points[0], railways: railways, frame: frame) }
+        let declaredStations: DeclaredStations? = nearJunction.isEmpty || RealTrackLevel.declared(line: line.id, station: runs.stops[0]) == nil
+            ? nil : DeclaredStations(railways: railways, frame: frame, language: language)
+        let junctionStation = nearJunction
+            .filter { !isAnotherRealStation($0, than: runs.stops[0], of: line, at: points[0], railways: railways, frame: frame, declaredStations: declaredStations) }
             .min { (WorldVector($0.location) - points[0]).length < (WorldVector($1.location) - points[0]).length }
         // Decision 1273: its stops that are a storey of their station
         // (``storey(of:at:railways:frame:traces:)``), by the stop's index.
