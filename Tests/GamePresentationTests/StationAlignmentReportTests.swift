@@ -431,9 +431,9 @@ final class StationAlignmentReportTests: XCTestCase {
         }.sorted { $0.id < $1.id }
     }
 
-    /// The Taoyuan Airport MRT, Yilan Line and THSR reach past a 32 km
-    /// world: on the launcher's Taiwan map.
-    static let longLines = ["tymc:A", RealBranchLine.yilanLine, ThsrSaleTests.id]
+    /// The Taoyuan Airport MRT, Yilan Line, North-Link Line and THSR
+    /// reach past a 32 km world: on the launcher's Taiwan map.
+    static let longLines = ["tymc:A", RealBranchLine.yilanLine, RealBranchLine.northLinkLine, ThsrSaleTests.id]
 
     /// Chien, 2026-11-27: only the stations of the lines on sale and
     /// those not on one whose building the game draws (the exterior

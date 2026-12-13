@@ -1,0 +1,126 @@
+{
+ "landmarks": [
+  {
+   "id": "fukuoka-tower",
+   "town": "40130"
+  },
+  {
+   "id": "fukuoka-dome",
+   "town": "40130",
+   "known": "PLATEAU's one outline is the dome with the deck and the buildings round it (64,936 m²); the model is the dome"
+  },
+  {
+   "id": "jp-mojiko-station",
+   "town": "40100"
+  },
+  {
+   "id": "jp-station-tennoji",
+   "town": "27100"
+  },
+  {
+   "id": "jp-station-shin-imamiya",
+   "town": "27100"
+  },
+  {
+   "id": "jp-station-nankai-namba",
+   "town": "27100"
+  },
+  {
+   "id": "kansai-tsutenkaku",
+   "town": "27100",
+   "known": "the tower stands over a crossroads, and PLATEAU's Osaka 2025 has no building of it"
+  },
+  {
+   "id": "jp-station-osaka",
+   "town": "27100"
+  },
+  {
+   "id": "jp-station-osaka",
+   "part": "roof",
+   "town": "27100",
+   "ids": [
+    "bldg_9c2c736c-68d2-42b8-837a-dbdf9d7ca1a1"
+   ],
+   "near": 2.0
+  },
+  {
+   "id": "jp-mojiko-customs",
+   "town": "40100"
+  },
+  {
+   "id": "jp-mojiko-mitsui-club",
+   "town": "40100"
+  },
+  {
+   "id": "jp-castles-kokura",
+   "town": "40100"
+  },
+  {
+   "id": "jp-shrines-munakata",
+   "town": "40220"
+  },
+  {
+   "id": "jp-manda-pit",
+   "town": "43204"
+  },
+  {
+   "id": "kumamoto-station",
+   "town": "43100"
+  },
+  {
+   "id": "kumamoto-station-tower",
+   "town": "43100",
+   "known": "PLATEAU's Kumamoto 2022 has two small buildings where the tower block stands now: it was surveyed before the block opened in 2021"
+  },
+  {
+   "id": "kumamoto-castle-uto-yagura",
+   "town": "43100",
+   "known": "PLATEAU's outline takes in the connecting turret south of the tower, which the model leaves out; the tower stands in the middle of the model's stone base"
+  },
+  {
+   "id": "kansai-kiyomizu-dera",
+   "town": "26100",
+   "known": "the model's ridge stands over the middle of PLATEAU's hall (0.7 m along it, 0.1 m across); its hall is 4.4 m shorter than PLATEAU's and its stage reaches 4.2 m further south, which the best overlap takes for a move"
+  },
+  {
+   "id": "kansai-fushimi-inari",
+   "town": "26100",
+   "part": "gate",
+   "near": 3.0
+  },
+  {
+   "id": "suizenji-teahouse",
+   "town": "43100"
+  },
+  {
+   "id": "suizenji-shrine",
+   "town": "43100"
+  },
+  {
+   "id": "suizenji-noh-stage",
+   "town": "43100",
+   "known": "PLATEAU's nearest building is the hall beside the open stage"
+  },
+  {
+   "id": "hakata-station",
+   "town": "40130"
+  },
+  {
+   "id": "kumamoto-castle-keep",
+   "town": "43100",
+   "known": "PLATEAU's outline (LOD2) is the keep with the stone walls round it, 5.89 m of them under the keep; the model is the keep alone"
+  },
+  {
+   "id": "kumamoto-city-hall",
+   "town": "43100"
+  },
+  {
+   "id": "kansai-osaka-castle-keep",
+   "town": "27100"
+  },
+  {
+   "id": "kansai-kyoto-tower",
+   "town": "26100"
+  }
+ ]
+}

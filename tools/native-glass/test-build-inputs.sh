@@ -6,16 +6,16 @@ fixture="$(mktemp -d)"
 trap 'rm -rf "$fixture"' EXIT
 # Classic Linux SwiftPM layout.
 bin="$fixture/classic/debug"
-mkdir -p "$bin/Modules" "$bin/GameCore.build" "$bin/Map3DMeshData.build" "$bin/GamePresentation.build"
-touch "$bin/GameCore.build/core.swift.o" "$bin/Map3DMeshData.build/mesh.swift.o" "$bin/GamePresentation.build/presentation.swift.o"
+mkdir -p "$bin/Modules" "$bin/GameCore.build" "$bin/Map3DTrackLayout.build" "$bin/Map3DMeshData.build" "$bin/GamePresentation.build"
+touch "$bin/GameCore.build/core.swift.o" "$bin/Map3DTrackLayout.build/layout.swift.o" "$bin/Map3DMeshData.build/mesh.swift.o" "$bin/GamePresentation.build/presentation.swift.o"
 native_glass_build_inputs "$fixture/classic" "$bin"
-[[ ${#objects[@]} -eq 3 && ${#includes[@]} -eq 2 ]]
+[[ ${#objects[@]} -eq 4 && ${#includes[@]} -eq 2 ]]
 # SwiftBuild: module alongside objects (observed on macOS Swift 6.4), or
 # inside Modules/, either file or directory, arbitrary package intermediate.
 for layout in flat nested; do
  for kind in file directory; do
  root="$fixture/$layout-$kind"
- for component in GameCore Map3DMeshData GamePresentation; do
+ for component in GameCore Map3DTrackLayout Map3DMeshData GamePresentation; do
   target="$root/.build/out/Intermediates.noindex/OtherPackage.build/Debug/$component-arbitrary-id.build/Objects-normal/arm64"
   modules="$target"
   if [[ "$layout" == nested ]]; then modules="$target/Modules"; fi
@@ -25,8 +25,8 @@ for layout in flat nested; do
   if [[ "$layout" == nested ]]; then touch "$modules/module.o"; fi
  done
  native_glass_build_inputs "$root" "$root/unused-bin"
- expected=3; if [[ "$layout" == nested ]]; then expected=6; fi
- [[ ${#objects[@]} -eq $expected && ${#includes[@]} -eq 6 ]]
+ expected=4; if [[ "$layout" == nested ]]; then expected=8; fi
+ [[ ${#objects[@]} -eq $expected && ${#includes[@]} -eq 8 ]]
  done
 done
 echo 'VERIFIED classic and SwiftBuild file/directory module discovery'
