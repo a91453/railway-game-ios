@@ -15,6 +15,10 @@ python3 -I -B -m unittest discover -s tools/nagoya-map             # 同上，�
 
 `-B` 不寫 `__pycache__`。若沒有加 `-B`，跑完後要刪掉 `tools/nagoya-map/__pycache__`。
 
+## CI 自動檢查
+
+`.github/workflows/nagoya-map-tools.yml`（決策 1410）在 Ubuntu 上跑 `nagoya_wave1_contracts.py --summary` 與本資料夾全部測試（`python3 -B -m unittest discover -s tools/nagoya-map`）。pull request 和推上 `main` 時，改到 `tools/nagoya-map/**`、`RailwayGameApp/Resources/MapPacks/**`（驗證器逐一比對地圖包資料夾名稱，所以整個資料夾都要看）或 `Sources/GameCore/World/MultiRegionContracts.swift`（`isOpenForGameplay`）就會觸發，也可以手動執行。
+
 ## 合約內容
 
 [nagoya_wave1_spec.json](nagoya_wave1_spec.json) 分成六個區塊。
@@ -50,7 +54,6 @@ python3 -I -B -m unittest discover -s tools/nagoya-map             # 同上，�
 ## 還沒做的事
 
 - 80 站還沒有站點座標，接地圖包時再用 OSM 量。
-- 尚未建立 CI 工作流程，例如 `.github/workflows/nagoya-map-tools.yml`。目前要在本機執行上面的指令。
 - 機場跑道、標高和參考點取自公開資料，但沒有逐項重查。接機場模型前要再核對。
 - 每條線的 `uncertain` 列出拿不準的班次和停車種別，例如 μSKY 停車站、稲沢是否停快速、名城線日中班距、あおなみ線最高速度。
 
