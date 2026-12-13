@@ -481,36 +481,36 @@ final class Map3DRoadBedTests: XCTestCase {
     /// cut corridors removed.
     func testHongKongSurveyedCutWallsAndClearedGround() throws {
         let ground = try HongKongMapTests.ground()
+        let heights = try XCTUnwrap(ground.heights)
+        let grid = try XCTUnwrap(heights.streetLevels)
         var hkWorld = GameWorld.newOverseasGame(ground, balance: Money(1_000_000))
+        // As in the launcher, enable mapped ground before the builder reads
+        // the height grid. An unmapped world reports 0 m even on the hillside.
+        try hkWorld.mapGround()
         let frame = try XCTUnwrap(RealWorldFrame(world: hkWorld))
         let metre = Double(WorldCoordinate.unitsPerMetre)
         let regionPt = frame.worldPosition(latitude: 22.2798, longitude: 114.1510)
-        let reg = WorldRegion(minX: regionPt.x - 700 * metre,
-                              minY: regionPt.y - 700 * metre,
-                              maxX: regionPt.x + 700 * metre,
-                              maxY: regionPt.y + 700 * metre)
-        let samplePts = stride(from: reg.minX, through: reg.maxX, by: 200 * metre).flatMap { wx in
-            stride(from: reg.minY, through: reg.maxY, by: 200 * metre).map { wy in
-                PlanPoint(x: Int64(wx.rounded()), y: Int64(wy.rounded()))
-            }
-        }
-        let missing = hkWorld.missingGroundBlocks(under: samplePts)
-        if !missing.isEmpty, let heights = ground.heights {
-            try hkWorld.setGround(heights.ground(of: missing, frame: frame))
-        }
+        let reach = 700.0
+        let reg = WorldRegion(minX: regionPt.x - reach * metre,
+                              minY: regionPt.y - reach * metre,
+                              maxX: regionPt.x + reach * metre,
+                              maxY: regionPt.y + reach * metre)
         let tiles = try HongKongBaseMapTests.tiles()
         let originX = reg.minX, originY = reg.minY
         let map = Map3DBaseMap(tiles: tiles, frame: frame, region: reg, originX: originX, originY: originY)
-        var builder = Map3DScene.Builder(originX: originX, originY: originY, region: reg, world: hkWorld)
-        if let grid = ground.heights?.streetLevels {
-            builder.state.streets.levels = Map3DStreetLevels(grid: grid, frame: frame, originX: originX, originY: originY)
-        }
+        var builder = Map3DScene.Builder(originX: originX, originY: originY, region: reg, world: hkWorld, heights: heights)
+        XCTAssertEqual(builder.look.streets, .hongKong)
+        XCTAssertGreaterThan(builder.drawnGround(x: Float(reach), z: Float(reach)), 0, "Mid-Levels terrain must be loaded")
+        let levels = Map3DStreetLevels(grid: grid, frame: frame, originX: originX, originY: originY)
+        builder.state.streets.levels = levels
         builder.trackCover = Map3DTrackCover(hkWorld.railwaySnapshot(), builder: &builder)
         builder.state.roadBed = builder.roadBed(of: map)
         builder.addGround()
         _ = builder.addBaseMap(map)
         let tris = triangles(builder)
-        var cutChecked = 0
+        let groundTris = tris.filter { $0[0].color == Map3DPalette.ground }
+        XCTAssertFalse(groundTris.isEmpty)
+        var surveyedCuts = 0
         for road in map.groundRoads where road.kind != .motorway && road.points.count >= 2 {
             for (a, b) in zip(road.points, road.points.dropFirst()) {
                 let len = hypot(b.x - a.x, b.z - a.z)
@@ -518,18 +518,22 @@ final class Map3DRoadBedTests: XCTestCase {
                 let way = ((b.x - a.x) / len, (b.z - a.z) / len)
                 for d in stride(from: min(2.0, len * 0.5), to: len, by: 8.0) {
                     let mid = Map3DBaseMap.Point(x: a.x + way.0 * d, z: a.z + way.1 * d)
-                    guard let bed = builder.state.roadBed.level(at: mid, along: way, onDeck: false) else { continue }
+                    // groundRoads includes neighbouring tiles used for bridge approaches.
+                    guard builder.contains(x: originX + mid.x * metre, y: originY + mid.z * metre),
+                          let bed = builder.state.roadBed.level(at: mid, along: way, onDeck: false) else { continue }
                     let raw = builder.drawnGround(x: Float(mid.x), z: Float(mid.z))
                     if raw - bed > 0.3 {
-                        let groundOver = Map3DTrenchTests.heights(over: Float(mid.x), Float(mid.z), in: tris, colours: [Map3DPalette.ground])
+                        let groundOver = Map3DTrenchTests.heights(over: Float(mid.x), Float(mid.z), in: groundTris, colours: [Map3DPalette.ground])
                             .filter { $0 > bed + Map3DScene.Builder.lift(of: road.kind) + 0.08 }
                         XCTAssertTrue(groundOver.isEmpty, "cut corridor must clear hillside ground above lowered HK road: \(groundOver)")
-                        cutChecked += 1
+                        if let survey = levels.surveyed(x: mid.x, z: mid.z), survey.weight > 0 {
+                            surveyedCuts += 1
+                        }
                     }
                 }
             }
         }
-        XCTAssertGreaterThan(cutChecked, 0, "Mid-Levels surveyed cuts exist")
+        XCTAssertGreaterThan(surveyedCuts, 0, "Mid-Levels surveyed cuts exist")
         XCTAssertFalse(builder.state.roadBed.cuts.isEmpty, "cut trenches generated for HK below-ground roads")
         XCTAssertTrue(tris.contains { $0[0].color == Map3DPalette.concrete }, "ordinary concrete remains on fills")
         XCTAssertTrue(tris.contains { $0[0].color == Map3DPalette.paved && $0[0].surface == .concrete && abs($0[0].ny) < 0.01 },
