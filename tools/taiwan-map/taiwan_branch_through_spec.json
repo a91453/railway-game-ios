@@ -1,0 +1,96 @@
+{
+  "decision": 1372,
+  "task": "TAIWAN-BRANCH-THROUGH-AND-LONG-CONSIST-PREP",
+  "testDataOnly": true,
+  "sources": {
+    "topology": "tra.json, tra_track_sections.json, tra_overtake_tracks.json, taiwan_east_south_lines.json",
+    "sales": "tra_branch_runs.json, RealLineAcquisition.swift",
+    "electrification": "https://www.railway.gov.tw/tra-tip-web/tip/file/486e23bd-740a-46a1-bb75-f68442125a2a#page=11",
+    "length": "TrainLength.swift, TrainTypeCatalog.swift, WorldCoordinate.swift, RealLineAcquisition.swift, DemoRealLines.swift"
+  },
+  "soldBranches": {
+    "PINGXI": {
+      "stops": ["三貂嶺", "大華", "十分", "望古", "嶺腳", "平溪", "菁桐"],
+      "platformTracks": [3, 1, 2, 1, 1, 1, 1],
+      "weeklyPassengerRuns": 231
+    },
+    "SHENAO": {
+      "stops": ["瑞芳", "海科館", "八斗子"],
+      "platformTracks": [1, 1, 1],
+      "weeklyPassengerRuns": 120
+    },
+    "NEIWAN": {
+      "stops": ["竹中", "上員", "榮華", "竹東", "橫山", "九讚頭", "合興", "富貴", "內灣"],
+      "platformTracks": [2, 1, 1, 2, 1, 2, 1, 1, 1],
+      "weeklyPassengerRuns": 258
+    },
+    "LIUJIA": {
+      "stops": ["竹中", "六家"],
+      "platformTracks": [2, 1],
+      "weeklyPassengerRuns": 574
+    }
+  },
+  "segments": {
+    "PINGXI": {"tracks": 1, "electrified": false, "blockLimits": ["三貂嶺", "十分", "菁桐"]},
+    "宜蘭線": {"tracks": 2, "electrified": true, "stops": ["三貂嶺", "猴硐", "瑞芳"], "platformTracks": [2, 4, 4]},
+    "SHENAO": {"tracks": 1, "electrified": false, "blockLimits": ["瑞芳", "八斗子"]},
+    "hsinchu": {"tracks": 2, "electrified": true, "stops": ["新竹", "北新竹", "千甲", "新莊", "竹中"]},
+    "NEIWAN": {"tracks": 1, "electrified": false, "blockLimits": ["竹中", "竹東", "九讚頭", "內灣"]},
+    "LIUJIA": {"tracks": 2, "electrified": true}
+  },
+  "routes": {
+    "pingxiShenao": {
+      "from": "菁桐", "to": "八斗子",
+      "legs": ["PINGXI", "宜蘭線", "SHENAO"],
+      "junctions": ["三貂嶺", "瑞芳"],
+      "stock": "DR1000",
+      "weeklyMatchedRuns": 120,
+      "gapSeconds": [630, 990]
+    },
+    "hsinchuNeiwan": {
+      "from": "新竹", "to": "內灣",
+      "legs": ["hsinchu", "NEIWAN"], "junctions": ["竹中"], "stock": "DR1000"
+    },
+    "hsinchuLiujia": {
+      "from": "新竹", "to": "六家",
+      "legs": ["hsinchu", "LIUJIA"], "junctions": ["竹中"], "stock": "EMU800"
+    }
+  },
+  "transfer": {"station": "竹中", "between": ["NEIWAN", "LIUJIA"], "directRun": false},
+  "platforms": {
+    "basis": "real=true，單位為遊戲世界單位。plannedMetres 是兩款車共用的測試目標，未量測現地月台。",
+    "unitsPerMetre": 64,
+    "standardPitch": 1024,
+    "branchCars": 3,
+    "yilanCars": 8,
+    "traOverrides": [],
+    "consists": {
+      "EMU3000": {
+        "cars": 12, "pitch": 1299, "centreSpan": 14289, "overhangEachEnd": 649.5,
+        "required": 15588, "acquisition": 13312, "shortfall": 2276, "minimumMetres": 244
+      },
+      "PUSHPULL": {
+        "cars": 14, "pitch": 1299, "centreSpan": 16887, "overhangEachEnd": 649.5,
+        "required": 18186, "acquisition": 15360, "shortfall": 2826, "minimumMetres": 285
+      }
+    },
+    "stations": [
+      {"name": "八堵", "code": "0920", "passingTracks": 1, "plannedMetres": 285},
+      {"name": "瑞芳", "code": "7360", "passingTracks": 3, "plannedMetres": 285},
+      {"name": "宜蘭", "code": "7190", "passingTracks": 2, "plannedMetres": 285},
+      {"name": "羅東", "code": "7160", "passingTracks": 3, "plannedMetres": 285},
+      {"name": "蘇澳新", "code": "7130", "passingTracks": 2, "plannedMetres": 285},
+      {"name": "新城 (太魯閣)", "code": "7030", "passingTracks": 3, "plannedMetres": 285},
+      {"name": "花蓮", "code": "7000", "passingTracks": 2, "plannedMetres": 285},
+      {"name": "玉里", "code": "6110", "passingTracks": 2, "plannedMetres": 285},
+      {"name": "池上", "code": "6070", "passingTracks": 2, "plannedMetres": 285},
+      {"name": "關山", "code": "6050", "passingTracks": 4, "plannedMetres": 285},
+      {"name": "臺東", "code": "6000", "passingTracks": null, "plannedMetres": 285},
+      {"name": "知本", "code": "5230", "passingTracks": 2, "plannedMetres": 285},
+      {"name": "太麻里", "code": "5220", "passingTracks": 2, "plannedMetres": 285},
+      {"name": "金崙", "code": "5210", "passingTracks": 3, "plannedMetres": 285},
+      {"name": "大武", "code": "5190", "passingTracks": 3, "plannedMetres": 285},
+      {"name": "枋寮", "code": "5120", "passingTracks": 2, "plannedMetres": 285}
+    ]
+  }
+}
