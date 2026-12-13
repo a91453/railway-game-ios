@@ -42,5 +42,7 @@ extension Map3DScene.Builder {
         var water = WaterState()
         var turning = TurningState()
         var quadTrack = QuadTrackState()
+        /// Decision 1437: the kit layouts laid as instances (``CityKitState``).
+        var cityKits = CityKitState()
     }
 }

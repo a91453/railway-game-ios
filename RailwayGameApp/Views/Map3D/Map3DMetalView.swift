@@ -275,6 +275,13 @@ final class Map3DMetalView: MTKView {
     /// slot's source buffers so `ObjectIdentifier` cannot alias across chunk reloads.
     private var propBatchCache = Map3DPropBatch.RingCache<ObjectIdentifier>()
     private var propBatchSources: [[MTLBuffer]] = Array(repeating: [], count: Map3DFrameBuffers<MTLBuffer>.sets)
+    /// Decision 1437: the city's kit layouts' shared prototypes on the GPU
+    /// (``Map3DCityKitPrototypes``), each made the first time a chunk
+    /// close up draws it and kept; and the ring cache of the frame's batch
+    /// of their instances, as the street furniture's.
+    private var cityKitPrototypes: [Int: IndexedMesh] = [:]
+    private var cityKitBatchCache = Map3DPropBatch.RingCache<ObjectIdentifier>()
+    private var cityKitBatchSources: [[MTLBuffer]] = Array(repeating: [], count: Map3DFrameBuffers<MTLBuffer>.sets)
     private var glassDrawing: Map3DGlassPipeline?
     /// Decision 672: seeing underground, see-through, neither tested
     /// against the depth nor writing it.
@@ -377,6 +384,8 @@ final class Map3DMetalView: MTKView {
     var heldBytes: Int {
         var total = 0
         for index in chunks.indices { total += chunks[index].bytes }
+        // Decision 1437: the kit layouts' prototypes, once for every chunk.
+        for prototype in cityKitPrototypes.values { total += prototype.vertices.length + prototype.indices.length }
         return total
     }
     /// Decision 578: whether the chunks round the platform the station view
@@ -425,6 +434,10 @@ final class Map3DMetalView: MTKView {
         /// Decision 267: its closest detail, and whether it was drawn last
         /// frame.
         let close: IndexedMesh?
+        /// Decision 1437: its kit layouts close up, an instance each of
+        /// a shared prototype (``Map3DCityKitRuns``), drawn when ``close``
+        /// is; `nil` with none.
+        let cityKits: (instances: MTLBuffer, runs: [Map3DCityKitRuns.Run])?
         var closeUp = false
         /// Decision 445: whether it is near enough for the pedestrian
         /// signals, as close up but whether or not it has a closest detail.
@@ -467,7 +480,7 @@ final class Map3DMetalView: MTKView {
         var revealedAt: CFTimeInterval? = nil
 
         var allBuffers: [MTLBuffer] {
-            [vertices, indices, far?.vertices, far?.indices, farBoxes?.instances, close?.vertices, close?.indices,
+            [vertices, indices, far?.vertices, far?.indices, farBoxes?.instances, close?.vertices, close?.indices, cityKits?.instances,
              standIn?.vertices, standIn?.indices, shadows?.vertices, shadows?.indices, props?.instances, signs?.instances,
              facade?.vertices, facade?.indices].compactMap { $0 }
         }
@@ -1293,7 +1306,50 @@ final class Map3DMetalView: MTKView {
                 }
             }
         }
+        // Decision 1437: the kit layouts of the chunks close up cast their
+        // models' shadows, as the street furniture's (.propShadowBatch), a
+        // draw a prototype.
+        var kitShadowRuns: [Map3DPropBatch.Run] = []
+        var kitShadowSources: [MTLBuffer] = []
+        for chunk in seen where chunk.detailed && chunk.closeUp {
+            guard let kits = chunk.cityKits else { continue }
+            let source = kitShadowSources.count
+            var used = false
+            for run in kits.runs where cityKitPrototype(run.prototype) != nil {
+                kitShadowRuns.append(Map3DPropBatch.Run(source: source, model: run.prototype, first: run.first, count: run.count))
+                used = true
+            }
+            if used { kitShadowSources.append(kits.instances) }
+        }
+        if !kitShadowRuns.isEmpty, let device {
+            let kitBatch = Map3DPropBatch(kitShadowRuns)
+            if kitBatch.instanceCount > 0,
+               let kitShadowBuffer = frameBuffers.buffer(.cityKitShadowBatch, bytes: kitBatch.instanceCount * Self.instanceStride,
+                                                         make: { device.makeBuffer(length: $0, options: .storageModeShared) }) {
+                Self.copyPropBatch(kitBatch, from: kitShadowSources, into: kitShadowBuffer)
+                encoder.setRenderPipelineState(sunDrawing.instanced)
+                for draw in kitBatch.draws {
+                    guard let prototype = cityKitPrototypes[draw.model] else { continue }
+                    encoder.setVertexBuffer(prototype.vertices, offset: 0, index: 0)
+                    encoder.setVertexBuffer(kitShadowBuffer, offset: draw.first * Self.instanceStride, index: 2)
+                    encoder.drawIndexedPrimitives(type: .triangle, indexCount: prototype.indexCount, indexType: prototype.indexType,
+                                                  indexBuffer: prototype.indices, indexBufferOffset: 0, instanceCount: draw.count)
+                    drawCalls += 1
+                    triangles += prototype.indexCount / 3 * draw.count
+                }
+            }
+        }
         encoder.endEncoding()
+    }
+
+    /// Decision 1437: prototype `index`'s buffers (``Map3DCityKitPrototypes/all``),
+    /// made the first time it is asked for; `nil` for none, or with no device.
+    private func cityKitPrototype(_ index: Int) -> IndexedMesh? {
+        if let made = cityKitPrototypes[index] { return made }
+        guard let device, Map3DCityKitPrototypes.all.indices.contains(index),
+              let made = Self.makeIndexedMesh(Map3DCityKitPrototypes.all[index].mesh, device: device) else { return nil }
+        cityKitPrototypes[index] = made
+        return made
     }
 
     /// The frames a second and the pixels a point that ``quality``, Low
@@ -1314,6 +1370,8 @@ final class Map3DMetalView: MTKView {
         frameBuffers.release()
         propBatchCache.release()
         propBatchSources = Array(repeating: [], count: Map3DFrameBuffers<MTLBuffer>.sets)
+        cityKitBatchCache.release()
+        cityKitBatchSources = Array(repeating: [], count: Map3DFrameBuffers<MTLBuffer>.sets)
         // Decision 711: and the chunks out of the camera's reach.
         Map3DSceneCache.shared.memoryRunsShort()
         onMemoryShort?()
@@ -1948,6 +2006,9 @@ final class Map3DMetalView: MTKView {
             (instances: $0, count: chunk.farBoxes.count, triangles: chunk.farBoxes.reduce(0) { $0 + $1.triangleCount })
         }
         let close = makeIndexedMesh(chunk.close, device: device)
+        // Decision 1437: the kit layouts' instances, sorted by prototype.
+        let kitRuns = Map3DCityKitRuns(chunk.cityKits)
+        let cityKits = buffer(kitRuns.instances).map { (instances: $0, runs: kitRuns.runs) }
         let standIn = makeIndexedMesh(chunk.standIn, device: device)
         var props: (instances: MTLBuffer, runs: [Map3DPropRuns.Run], shapes: [Map3DPropRuns.Run])?
         let sorted = Map3DPropRuns(chunk.props)
@@ -1956,12 +2017,12 @@ final class Map3DMetalView: MTKView {
         }
         let signs = buffer(chunk.signs.flatMap(\.floats)).map { (instances: $0, count: chunk.signs.count) }
         var made = Chunk(vertices: main.vertices, indices: main.indices, indexCount: main.indexCount, indexType: main.indexType, baseIndexCount: chunk.baseIndexCount,
-                     far: far, farBoxes: farBoxes, farLevels: chunk.farLevels, close: close, standIn: standIn, shadows: shadows,
+                     far: far, farBoxes: farBoxes, farLevels: chunk.farLevels, close: close, cityKits: cityKits, standIn: standIn, shadows: shadows,
                      shadowsHasDarkShadow: shadowKinds.hasDarkShadow, shadowsHasLightPool: shadowKinds.hasLightPool,
                      props: props, signs: signs, minimum: chunk.minimum, maximum: chunk.maximum,
                      column: chunk.column, row: chunk.row, cityTops: chunk.cityTops, coarse: chunk.coarse, facadeMesh: chunk.facade)
         let buffers: [MTLBuffer?] = [main.vertices, main.indices, far?.vertices, far?.indices, farBoxes?.instances, close?.vertices, close?.indices,
-                                     standIn?.vertices, standIn?.indices, shadows?.vertices, shadows?.indices, props?.instances, signs?.instances]
+                                     cityKits?.instances, standIn?.vertices, standIn?.indices, shadows?.vertices, shadows?.indices, props?.instances, signs?.instances]
         made.bytes = buffers.reduce(0) { $0 + ($1?.length ?? 0) }
         return made
     }
@@ -2100,7 +2161,8 @@ final class Map3DMetalView: MTKView {
                 && camera.wantsDetail(minimum: chunks[index].minimum, maximum: chunks[index].maximum, wasDetailed: chunks[index].detailed)
             // Decision 267: and its closest detail, only close up; decision
             // 380: a coarse chunk's too, which holds only the overhead line.
-            chunks[index].closeUp = chunks[index].close != nil
+            // Decision 1437: or its kit layouts, drawn with it.
+            chunks[index].closeUp = (chunks[index].close != nil || chunks[index].cityKits != nil)
                 && camera.drawsClose(minimum: chunks[index].minimum, maximum: chunks[index].maximum, detailed: chunks[index].detailed,
                                      coarse: chunks[index].coarse, wasClose: chunks[index].closeUp)
             chunks[index].walksClose = camera.drawsClose(minimum: chunks[index].minimum, maximum: chunks[index].maximum,
@@ -2310,6 +2372,22 @@ final class Map3DMetalView: MTKView {
                 if used { propSources.append(props.instances) }
             }
         }
+        // Decision 1437: the kit layouts of every chunk close up, a draw a
+        // prototype (its buffers made the first time one is drawn).
+        var kitRuns: [Map3DPropBatch.Run] = []
+        var kitSources: [MTLBuffer] = []
+        if !below {
+            for chunk in visible where chunk.closeUp {
+                guard let kits = chunk.cityKits else { continue }
+                let source = kitSources.count
+                var used = false
+                for run in kits.runs where cityKitPrototype(run.prototype) != nil {
+                    kitRuns.append(Map3DPropBatch.Run(source: source, model: run.prototype, first: run.first, count: run.count))
+                    used = true
+                }
+                if used { kitSources.append(kits.instances) }
+            }
+        }
 
         var signSources: [MTLBuffer] = []
         var signEntries: [Map3DSignBatch.Entry] = []
@@ -2332,7 +2410,7 @@ final class Map3DMetalView: MTKView {
         let hasMainFarBoxBatch = !farBoxPlan.solid.isEmpty || !farBoxPlan.seeThrough.isEmpty
         let fills = boxMesh != nil || drawsDynamicShadows || !carsSorted.isEmpty || !lifeSorted.isEmpty || !glassVertices.isEmpty
             || !trainGlowFloats.isEmpty || !steamPuffFloats.isEmpty || xrayCarMesh != nil
-            || sunRegion.redraw != nil || !propRuns.isEmpty || hasMainFarBoxBatch || !signPlan.isEmpty
+            || sunRegion.redraw != nil || !propRuns.isEmpty || hasMainFarBoxBatch || !signPlan.isEmpty || !kitRuns.isEmpty
         if fills {
             let waiting = CACurrentMediaTime()
             frameInFlight.wait()
@@ -2394,6 +2472,26 @@ final class Map3DMetalView: MTKView {
             } else {
                 propBatchCache.clear(slot: slot)
                 propBatchSources[slot] = []
+            }
+        }
+        // Decision 1437: the kit layouts' instances, merged as the street
+        // furniture's (decision 1212's ring cache).
+        var activeKitBatch: (batch: Map3DPropBatch, buffer: MTLBuffer)?
+        if fills, let slot = frameBuffers.current {
+            let sourceIDs = kitSources.map(ObjectIdentifier.init)
+            if let batch = cityKitBatchCache.batch(for: kitRuns, sourceIDs: sourceIDs, slot: slot), let device,
+               let buffer = frameBuffers.buffer(.cityKitBatch, bytes: batch.instanceCount * Self.instanceStride,
+                                                make: { device.makeBuffer(length: $0, options: .storageModeShared) }) {
+                let generation = frameBuffers.generation(.cityKitBatch)
+                if cityKitBatchCache.needsCopy(slot: slot, runs: kitRuns, sourceIDs: sourceIDs, generation: generation) {
+                    Self.copyPropBatch(batch, from: kitSources, into: buffer)
+                    cityKitBatchCache.record(slot: slot, runs: kitRuns, sourceIDs: sourceIDs, batch: batch, generation: generation)
+                    cityKitBatchSources[slot] = kitSources
+                }
+                activeKitBatch = (batch, buffer)
+            } else {
+                cityKitBatchCache.clear(slot: slot)
+                cityKitBatchSources[slot] = []
             }
         }
         var xrayCars: (vertices: MTLBuffer, indices: MTLBuffer, indexCount: Int)?
@@ -2610,6 +2708,31 @@ final class Map3DMetalView: MTKView {
                 triangles += farBoxPlan.seeThrough.triangleCount
             }
             encoder.setCullMode(.none)
+            encoder.setRenderPipelineState(activeChunkPipeline)
+        }
+        // Decision 1437: the kit layouts close up, solid as the rest of the
+        // closest detail (decision 342's cones leave it), a draw a
+        // prototype by the instanced vertex stage under the fragment
+        // stage the chunks take (the sun's map, its taps, reflections),
+        // with the frame's own uniforms (no tree's row).
+        if let activeKitBatch {
+            let kitPipeline: MTLRenderPipelineState
+            if sunRegion.drawn != nil {
+                kitPipeline = specialized.trainHero
+            } else {
+                kitPipeline = sunPlan == nil ? specialized.streetLifeLite : specialized.trainHeroNoShadow
+            }
+            encoder.setRenderPipelineState(kitPipeline)
+            encoder.setVertexBuffer(paintLUTBuffer, offset: 0, index: 3)
+            for draw in activeKitBatch.batch.draws {
+                guard let prototype = cityKitPrototypes[draw.model] else { continue }
+                encoder.setVertexBuffer(prototype.vertices, offset: 0, index: 0)
+                encoder.setVertexBuffer(activeKitBatch.buffer, offset: draw.first * Self.instanceStride, index: 2)
+                encoder.drawIndexedPrimitives(type: .triangle, indexCount: prototype.indexCount, indexType: prototype.indexType,
+                                              indexBuffer: prototype.indices, indexBufferOffset: 0, instanceCount: draw.count)
+                drawCalls += 1
+                triangles += prototype.indexCount / 3 * draw.count
+            }
             encoder.setRenderPipelineState(activeChunkPipeline)
         }
         if let boxes = trainBoxes {

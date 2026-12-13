@@ -43,6 +43,10 @@ public struct Map3DScene: Sendable {
         /// buildings' boxes): drawn with the full mesh, but not when
         /// ``close`` is, which they would hide.
         public let standIn: Map3DMesh
+        /// Decision 1437: the city lots' kit layouts drawn close up, as
+        /// ``close`` is, each an instance of its shared prototype
+        /// (``Map3DCityKitPrototypes``) rather than a copy in ``close``.
+        public var cityKits: [Map3DCityKitInstance] = []
         /// Decision 232: the soft shadows on its ground, drawn after
         /// everything else.
         public let shadows: Map3DMesh

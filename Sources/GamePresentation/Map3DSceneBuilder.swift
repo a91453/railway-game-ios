@@ -187,7 +187,7 @@ extension Map3DScene {
             let now = LayerTriangles(layer: layer, base: sum(meshes), near: sum(nearMeshes),
                                      far: sum(farMeshes) + sum(ownColourFar),
                                      boxes: farMeshes.values.reduce(0) { $0 + $1.boxes.reduce(0) { $0 + $1.triangleCount } },
-                                     close: sum(closeMeshes), shadows: sum(shadows))
+                                     close: sum(closeMeshes) + state.cityKits.triangles, shadows: sum(shadows))
             let added = LayerTriangles(layer: layer, base: now.base - marked.base, near: now.near - marked.near, far: now.far - marked.far,
                                        boxes: now.boxes - marked.boxes, close: now.close - marked.close, shadows: now.shadows - marked.shadows)
             marked = now
@@ -537,6 +537,7 @@ extension Map3DScene {
             }
             let snowy = look.snow
             var keys = Set(meshes.keys).union(shadows.keys).union(nearMeshes.keys).union(farMeshes.keys).union(closeMeshes.keys).union(facadeMeshes.keys).union(standInMeshes.keys).union(ownColourNear.keys).union(ownColourFar.keys).union(props.keys).union(signs.keys)
+                .union(state.cityKits.instances.keys)
             if let wanted { keys.formIntersection(wanted) }
             let sortedKeys = keys.sorted()
             var built: [Chunk] = []
@@ -551,6 +552,10 @@ extension Map3DScene {
                 if let near = nearMeshes.removeValue(forKey: key) { mesh.appendOnce(near) }
                 var far = farMeshes.removeValue(forKey: key) ?? Map3DMesh()
                 var close = closeMeshes.removeValue(forKey: key) ?? Map3DMesh()
+                // Decision 1437: the kit layouts drawn as instances, those
+                // whose colours this scene keeps out of the look copied
+                // into the closest detail before it.
+                let cityKits = state.cityKits.take(key, keeping: keptColours, into: &close)
                 var standIn = standInMeshes.removeValue(forKey: key) ?? Map3DMesh()
                 // Decision 709: the simplified city and the shadows, the
                 // largest first.
@@ -589,8 +594,10 @@ extension Map3DScene {
                         (Map3DPoint(min($0.min.x, $1.x), min($0.min.y, $1.y), min($0.min.z, $1.z)), Map3DPoint(max($0.max.x, $1.x), max($0.max.y, $1.y), max($0.max.z, $1.z)))
                     }
                 }
+                // Decision 1437: and the kit layouts drawn as instances.
+                let kitBoxes = cityKits.compactMap { Map3DCityKitPrototypes.bounds(of: $0) }
                 let boxes = [mesh.bounds, far.bounds, chunkShadows.bounds, close.bounds, facade.bounds, standIn.bounds].compactMap { $0 } + farBoxes.map(\.bounds)
-                    + propBoxes + signBoxes
+                    + propBoxes + signBoxes + kitBoxes
                 guard let first = boxes.first else { continue }
                 let low = boxes.reduce(first.min) { Map3DPoint(min($0.x, $1.min.x), min($0.y, $1.min.y), min($0.z, $1.min.z)) }
                 let high = boxes.reduce(first.max) { Map3DPoint(max($0.x, $1.max.x), max($0.y, $1.max.y), max($0.z, $1.max.z)) }
@@ -612,6 +619,7 @@ extension Map3DScene {
                                                             boxes: farBoxes),
                              signs: chunkSigns, coarse: isCoarse(key))
                 chunk.facade = facade
+                chunk.cityKits = cityKits
                 chunk.baseSteps = baseSteps
                 chunk.farSteps = farSteps.indices
                 chunk.farBoxSteps = farSteps.boxes
@@ -633,6 +641,7 @@ extension Map3DScene {
                 ownColourFar.removeAll(keepingCapacity: false)
                 props.removeAll(keepingCapacity: false)
                 signs.removeAll(keepingCapacity: false)
+                state.cityKits.instances.removeAll(keepingCapacity: false)
             }
             return built
         }
