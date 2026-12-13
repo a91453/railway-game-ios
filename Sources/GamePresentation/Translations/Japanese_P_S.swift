@@ -105,7 +105,6 @@ Platform for {0} · {1}	{0}分のホーム · {1}
 Platform layout	ホームの配置
 Platform length	ホームの長さ
 Platform not set, {0} min	ホーム未指定 {0}分
-Polished 3D field edges so neighboring farmland plots meet cleanly without overlapping lines.	3Dの農地境界を見直し、隣り合う田畑の畦が重なってちらつかないように整えました。
 Platform on track {0} ({1} m)	線路{0}のホーム（{1} m）
 Platform on track {0} · route chosen automatically	ホームは線路 {0} · 経路は自動
 Platform screen doors	ホームドア
@@ -126,6 +125,7 @@ Play the arrival bell	到着ベルを再生
 Play the departure melody	発車メロディを再生
 Play {0}	{0}を再生
 Playground	遊び場
+Polished 3D field edges so neighboring farmland plots meet cleanly without overlapping lines.	3Dの農地境界を見直し、隣り合う田畑の畦が重なってちらつかないように整えました。
 Pond garden	池のある庭園
 Poor	悪い
 Population	人口
@@ -138,7 +138,6 @@ Power	力行
 Power {0}	力行{0}
 Prefecture Packs ({0}/{1})	各県の地図パック（{0}/{1}）
 Preparing the map…	地図を準備中…
-Preview	プレビュー
 Preview bar 1 of {0}	{0}の1小節目を試聴
 Preview {0}	{0}を試聴
 Previous	前へ

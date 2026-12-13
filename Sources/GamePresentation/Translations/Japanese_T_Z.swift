@@ -418,7 +418,6 @@ The fullest train of a day leaves {0} full on average	1日で最も混む便の�
 The game as it is now is kept as an autosave, so you can come back to it.	現在のゲームは自動保存として残るので、あとで戻れます。
 The game is not affiliated with any of the operators above.	本ゲームは上記のいずれの事業者とも関係ありません。
 The game is running at {0}, slower than {1}.	ゲームは{0}で動作しており、設定の{1}より遅くなっています。
-The green low-floor tram has a new, finer model, near and far, and its doors open at stations.	緑色の低床路面電車が近景・遠景ともに細かな新モデルになり、駅でドアが開閉します。
 The game no longer closes by itself shortly after opening while a map downloads.	地図のダウンロード中に、起動してすぐゲームが勝手に終了する問題を修正しました。
 The game pauses when a typhoon is announced, a goal is met, the cash goes below zero or a challenge has a week left. As each month begins, a monthly report compares the month with the one before; it is always kept in the news log.	台風の発表、目標の達成、現金のマイナス、チャレンジの残り1週間でゲームが一時停止します。毎月の初めに月次レポートで前月と比較し、ニュースに必ず記録されます。
 The game really runs {0} times real time, slower than its speed	ゲームは実時間の{0}倍で動作しており、設定速度に追いつきません
@@ -428,6 +427,7 @@ The game will be in {0} the next time it opens. {1}	次回起動時から{0}に�
 The game will use the {0}'s language the next time it opens. {1}	次回起動時から{0}の言語を使います。{1}
 The goal was not met in time. Try again?	期限内に目標を達成できませんでした。もう一度挑戦しますか？
 The goods waiting there go with it.	そこで待っている貨物も失われます。
+The green low-floor tram has a new, finer model, near and far, and its doors open at stations.	緑色の低床路面電車が近景・遠景ともに細かな新モデルになり、駅でドアが開閉します。
 The ground there has not been read yet.	その場所の地面はまだ読み込まれていません。
 The ground's height; hatching marks slopes steeper than 30%, where the city cannot build.	地面の標高です。斜線は30%を超える急斜面で、都市は開発できません。
 The hillside is too steep to build or zone on.	斜面が急すぎて、建設も用途地域の指定もできません。
