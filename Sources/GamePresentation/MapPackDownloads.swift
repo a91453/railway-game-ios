@@ -1494,6 +1494,13 @@ public enum MapPackFileCheck {
         let directoryCompression = data[data.startIndex + 97], tileCompression = data[data.startIndex + 98]
         guard directoryCompression <= 4, tileCompression <= 4 else { return "a compression PMTiles does not have" }
         if directoryCompression == 2 {
+            // Decision 1428: gzip's two first bytes are read only when the
+            // root directory has both, and both within the file (a root
+            // directory of one byte, the file's last, was read one byte
+            // past the end).
+            guard rootLength >= 2, rootOffset <= count - 2 else {
+                return "its root directory is shorter than a gzip header (cut short)"
+            }
             let root = Int(rootOffset)
             guard data[data.startIndex + root] == 0x1F, data[data.startIndex + root + 1] == 0x8B else {
                 return "its root directory is not gzip (overwritten)"
