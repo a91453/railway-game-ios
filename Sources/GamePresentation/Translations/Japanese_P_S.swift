@@ -105,6 +105,7 @@ Platform for {0} · {1}	{0}分のホーム · {1}
 Platform layout	ホームの配置
 Platform length	ホームの長さ
 Platform not set, {0} min	ホーム未指定 {0}分
+Polished 3D field edges so neighboring farmland plots meet cleanly without overlapping lines.	3Dの農地境界を見直し、隣り合う田畑の畦が重なってちらつかないように整えました。
 Platform on track {0} ({1} m)	線路{0}のホーム（{1} m）
 Platform on track {0} · route chosen automatically	ホームは線路 {0} · 経路は自動
 Platform screen doors	ホームドア
