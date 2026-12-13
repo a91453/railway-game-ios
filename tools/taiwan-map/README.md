@@ -57,8 +57,8 @@ python3 -I -m unittest discover -s tools/taiwan-map -v
 
 本合約刻意把「遊戲目前狀態」鎖在 `taiwan_east_south_lines.json` 的 `game` 節。每當後續 PR 推進到下一波時，請同步更新合約並跑完測試，讓資料與程式碼零漂移：
 
-1. **Wave 1（混合單雙線鋪線接線）**：將 `RealLineTrackProfile.of(_:)` 接入 `RealLineAcquisition` 鋪線流程，新增臺東線 8 段 `RealLineTrackProfile` 宣告後，將 `"tra:臺東線"` 加入 `game.track_profiles`。
-2. **Wave 2（北迴線開賣＋花蓮機務段）**：補齊 `station_names.json` 的 `新城 (太魯閣)`（並可視需求一併補 `新馬`）、新增 `tra-north-link-schedule.json`、註冊 `RealBranchLine.names` 與花蓮機務段後，更新 `北迴線` 的 `wave: 0`、`sale`、`names_pending`、`planned` 與 `game`。
+1. **Wave 1（混合單雙線鋪線接線）**（決策 1360 已完成）：將 `RealLineTrackProfile.of(_:)` 接入 `RealLineAcquisition` 鋪線流程，新增臺東線 8 段 `RealLineTrackProfile` 宣告後，將 `"tra:臺東線"` 加入 `game.track_profiles`。
+2. **Wave 2（北迴線開賣＋花蓮機務段）**（決策 1360 已完成；花蓮機務段先只屬北迴線，臺東線開賣時再決定是否共用）：補齊 `station_names.json` 的 `新城 (太魯閣)`（並可視需求一併補 `新馬`）、新增 `tra-north-link-schedule.json`、註冊 `RealBranchLine.names` 與花蓮機務段後，更新 `北迴線` 的 `wave: 0`、`sale`、`names_pending`、`planned` 與 `game`。
 3. **Wave 3（臺東線開賣＋玉里留置線＋臺東機務分段）**：依 Wave 1 混合單雙線與 8 段切分上架臺東線，新增 `tra-taitung-schedule.json` 與兩座機廠／留置線，同步更新合約。
 4. **Wave 4（南迴線開賣＋枋寮留置線）**：補齊 `station_names.json` 的 `枋野`（維持 `passenger: false` 號誌站，不停靠、不播報），敲定枋野–大武全線單線覆寫或沿用資料段，並新增 `tra-south-link-schedule.json` 與枋寮留置線後同步更新合約。
 

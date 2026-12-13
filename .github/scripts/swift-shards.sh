@@ -1015,6 +1015,10 @@ set -euo pipefail
 # OsakaLoopLineTests in campaigns-6 (lightest campaign on nightly 48746823351
 # at 13.7 m) so rest-1 (28.6 m) stays clear of the 30-minute limit. This drops
 # the slowest of the 20 presentation shards from ~1,083 s to ~846 s.
+# Decision 1360: NorthLinkLineSaleTests (two whole days of the North-Link
+# Line, PR #3411's rest-2 took 720 s for that one test while it deadlocked
+# and ran past rest-2's 45-minute limit) in campaigns-12, the lightest
+# campaign (1,388 in CLASS_WEIGHTS), so rest stays clear of the limit.
 classes_of() {
   case "$1" in
     campaigns-1) echo "Map3DSceneMemoryTests KernelDifferentialTests ScheduledOvertakeTrackLastPropertyTests BusReadAheadTests RoadDrawRealMapTests NightSkipTests RoadsTurnOnTests CityRequestsTests TraceDragCostTests BusRouteTests HongKongMapTests RovaniemiRailwaysTests HongKongBuildingsTests HongKongRailwaysTests HongKongBoughtAgainTests HongKongHarbourFerryTests RealLineListingTests HongKongSharedTrackBuyOrderTests TimetableCheckupTests Map3DStreamingPaceTests Map3DPlacementAuditLandmarksTests Map3DTrackKindsTests TimetableCheckupTaiwanTests UndergroundStationsTests KansaiHanwaKankuClearanceTests" ;;
@@ -1028,7 +1032,7 @@ classes_of() {
     campaigns-9) echo "SaveMutationTests Map3DPlatformClearanceTests ScheduledTrafficPropertyTests DanhaiBothLinesDayTests SanyingLineRealisticDayTests RealRailwayTracingTests ContinuousTrackPropertyTests DeadlockSearchCostTests LineLossFixesTests NetworkPostcardTests LoadJourneyCacheTests WaterGridTests BusStopLabelsRealMapTests Map3DTrainShapeRefreshTests TaoyuanAirportLineTests FukuokaRailwaysTests RealLineBoughtAgainKyushuTests RealLineBundleTests Map3DStreetScootersTests SanyoThroughDeadlockTests KansaiHanwaKankuDayTests" ;;
     campaigns-10) echo "ServiceRepeatingSecondHalfPropertyTests BusOneWayAndTunnelRealMapTests PassengerPlanKeyTests Map3DTEMU1000Tests ScheduledOvertakeTrackPropertyTests TRADemoDayTests CommandLogTests RealWorldDemoTests ScheduledTrafficTests SparseCityLandTests WholeTaiwanTests Map3DFreightTrainTests Map3DKaohsiungLRTTests Map3DModelTests WenhuUndergroundTests SingleTrackLengthTests Map3DHSRStudioStationTests SharedStationLayoutAirportLinesTests LoopsStraightBesidePlatformsTests YilanLineSaleTests Map3DPlacementAuditAirfieldTests KyushuShinkansenOldMapTests Map3DKyushuLandmarksTests Map3DRealGroundTests PlatformNameBoardStylesTests ThsrEndPlatformsTests" ;;
     campaigns-11) echo "KansaiWave2AHanshinKintetsuTests Map3DCoarseChunkTests SanyingLineSimpleDayTests Map3DRealTrainsTests Map3DEMU800IntegrationTests TimetablePropertyTests Map3DTourismEMU500Tests Map3DShadowTests Map3DEMU3000Tests Map3DStationKitTests SharedNetworkTests LineRoutePreferencePropertyTests MoneyTextSourceTests DemoSightsAndTransfersTests SharedStationLayoutKyushuTests KumamotoTramTests Map3DCableStayedBridgeTests Map3DFrontageTests HongKongSharedCorridorTests HongKongCorridorBoughtAgainTests Map3DBusesTests AirRoutesTests" ;;
-    campaigns-12) echo "DanhaiBlueThenGreenRealisticDayTests Map3DHandoffTests PassengerPropertyTests RealWorldDemoGroundTests Map3DSceneKitTests Map3DEMU900Tests LandImportTests Map3DTrainMaterialTests OneRowPerGameTests KansaiEveryLineTests" ;;
+    campaigns-12) echo "DanhaiBlueThenGreenRealisticDayTests Map3DHandoffTests PassengerPropertyTests RealWorldDemoGroundTests Map3DSceneKitTests Map3DEMU900Tests LandImportTests Map3DTrainMaterialTests OneRowPerGameTests KansaiEveryLineTests NorthLinkLineSaleTests" ;;
     campaigns-13) echo "ServiceRepeatingPropertyTests LinePatternPropertyTests PassengerCheckOnceTests Map3DTrainOcclusionTests Map3DStreamingTests Map3DChuKuangIntegrationTests Map3DNightAndGroundTests Map3DOpenEveryStartTests IdleTrainDeadlockTests SanyingDepotTests TurnbackPropertyTests TrafficSpeedTests SavedGameTests NewGameBalanceTests SharedStationLayoutShinkansenTests Map3DRealBuildingsTests RealLineAcquisitionTests SanyoShinkansenOldMapTests KansaiEveryLineFlatTests" ;;
     *) return 1 ;;
   esac
@@ -1362,6 +1366,7 @@ CLASS_WEIGHTS="HongKongSharedTrackBuyOrderTests:96
   Map3DRoadStackRampTests:35 Map3DPlacementAuditOverheadLineTests:47
   CatalogLineStockTests:19 Map3DOmuraDepotTests:17
   ThsrTaichungPlatformsTests:91 YilanLineSaleTests:76
+  NorthLinkLineSaleTests:90
   Map3DSunMoonLandmarksTests:8 Map3DOldElevatedStationTests:5
   StationHourBarTests:2 CurrentPlaceNameTests:2 Map3DCompassEdgeLabelsTests:2
   ThsrDemoPlatformsAndViaductDeckTests:37

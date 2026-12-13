@@ -99,7 +99,9 @@ extension RealLineLaying {
     static func throughStationExtent(of line: RealBranchLine, name: String, tracks: Int, overtakes: Bool, layout: RealLineLayout) -> ClosedRange<Double> {
         // Decision 1307: a four-track station's, all four.
         if let quad = quadStationExtent(of: line.id, name: name) { return quad }
-        let second = !line.isDoubleTrack ? 0 : line.islandStations.contains(name) ? RealLineAcquisition.islandSpacing : HighSpeedDemo.trackOffset
+        // Decision 1360: the second track where it runs past the station
+        // (on a line of single and double stretches, its double run's).
+        let second = !line.hasSecondTrack(at: name) ? 0 : line.islandStations.contains(name) ? RealLineAcquisition.islandSpacing : HighSpeedDemo.trackOffset
         let sides = throughStationSides(of: line, name: name, tracks: tracks, overtakes: overtakes, layout: layout)
         let left = second + (sides.filter(\.2).map { -$0.0 }.max() ?? 0)
         return -left...max(0, sides.filter { !$0.2 }.map(\.0).max() ?? 0)
@@ -114,7 +116,7 @@ extension RealLineLaying {
     static func throughStationSides(of line: RealBranchLine, name: String, tracks: Int, overtakes: Bool, layout: RealLineLayout) -> [(Double, Int, Bool)] {
         if let real = RealBranchLine.realLoops(system: line.system, network: line.network, name: name, end: false) { return real }
         let offset = layout.loopOffset
-        let loops = overtakes ? 2 : tracks - (line.isDoubleTrack ? 2 : 1)
+        let loops = overtakes ? 2 : tracks - (line.hasSecondTrack(at: name) ? 2 : 1)
         let sides = overtakes ? [(offset, 1, false), (-offset, 1, true)] : [(offset, 1, false)]
         return Array(sides.prefix(max(0, loops)))
     }
