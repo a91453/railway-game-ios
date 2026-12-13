@@ -942,6 +942,7 @@ fewer riders	少なめ
 first	初回
 flat ground on real-world maps	実在の地図でも平坦な地形
 followed train	追従中の列車
+frame with the most triangles, encode: 	三角形が最多のフレームのエンコード：
 free	無料
 from {0}, {1} s	{0}から{1}秒
 game day {0} {1}	ゲーム{0}日目 {1}

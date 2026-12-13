@@ -975,6 +975,7 @@ status bar	ステータスバー
 steep grade	急勾配
 stopped	運休
 stopped by you	手動で停止中
+sun shadow	太陽影
 surface	地平
 """#
 }
