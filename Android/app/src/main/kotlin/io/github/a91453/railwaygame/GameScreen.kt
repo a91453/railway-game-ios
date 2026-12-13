@@ -62,6 +62,7 @@ import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -75,6 +76,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.a91453.railwaygame.ui.components.AlongActionButton
 import io.github.a91453.railwaygame.ui.components.AlongFloatingCard
@@ -82,7 +84,6 @@ import io.github.a91453.railwaygame.ui.components.AlongGlyph
 import io.github.a91453.railwaygame.ui.components.AlongGlyphIcon
 import io.github.a91453.railwaygame.ui.components.AlongHudIconTile
 import io.github.a91453.railwaygame.ui.components.AlongHudPill
-import io.github.a91453.railwaygame.ui.components.AlongLineBadge
 import io.github.a91453.railwaygame.ui.components.AlongSafeHudBox
 import io.github.a91453.railwaygame.ui.components.AlongStatusBadge
 import io.github.a91453.railwaygame.ui.components.AlongTouchTargetBox
@@ -91,6 +92,7 @@ import io.github.a91453.railwaygame.ui.components.LocalPanelContentWidth
 import io.github.a91453.railwaygame.ui.components.StatusTone
 import io.github.a91453.railwaygame.ui.components.alongPointerHover
 import io.github.a91453.railwaygame.ui.components.rememberPanelLayoutPolicy
+import io.github.a91453.railwaygame.ui.panels.AlongTrainBadge
 import io.github.a91453.railwaygame.ui.panels.BuildPanelLeaf
 import io.github.a91453.railwaygame.ui.panels.FinancePanelLeaf
 import io.github.a91453.railwaygame.ui.panels.FinanceStatusPillLeaf
@@ -98,15 +100,32 @@ import io.github.a91453.railwaygame.ui.panels.LinesPanelLeaf
 import io.github.a91453.railwaygame.ui.panels.SettingsSavesPanelContent
 import io.github.a91453.railwaygame.ui.panels.StationPanelLeaf
 import io.github.a91453.railwaygame.ui.theme.AlongTheme
-import io.github.a91453.railwaygame.ui.theme.TransitLineColors
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import java.util.Locale
 import kotlin.math.roundToInt
 
 enum class ViewMode { MAP_2D, MAP_3D }
 
 enum class ThemePreference { SYSTEM, LIGHT, DARK }
+
+/**
+ * Decision 1421: another world the player asked for (a save to load, a new
+ * game), held while they are asked what to do with unsaved changes.
+ */
+private sealed interface PendingWorldSwitch {
+    class LoadSave(val slot: SaveSlotSummary) : PendingWorldSwitch
+    class FreshDemo(val label: String) : PendingWorldSwitch
+    class TaiwanNewGame(val label: String, val managementMode: Boolean) : PendingWorldSwitch
+}
+
+/**
+ * Decision 1421: how long the game runs, from its first frame, before the
+ * cold start's mark is taken away ([GameSession.markLaunchStable]).
+ */
+private const val LAUNCH_STABLE_MILLIS = 5_000L
 
 private object EmptyOperationalFlows {
     val economy: StateFlow<WorldEconomySummary?> = MutableStateFlow(null)
@@ -118,6 +137,7 @@ private object EmptyOperationalFlows {
     val saveSlots: StateFlow<List<SaveSlotSummary>> = MutableStateFlow(emptyList())
     val actionFeedback: StateFlow<InteractiveActionFeedback?> = MutableStateFlow(null)
     val followedTrain: StateFlow<TrainFollowState?> = MutableStateFlow(null)
+    val trainLines: StateFlow<Map<Long, Int>> = MutableStateFlow(emptyMap())
 }
 
 private class OperationalHudProps(
@@ -131,6 +151,7 @@ private class OperationalHudProps(
     val saveSlotsFlow: StateFlow<List<SaveSlotSummary>>,
     val actionFeedbackFlow: StateFlow<InteractiveActionFeedback?>,
     val followedTrainFlow: StateFlow<TrainFollowState?>,
+    val trainLinesFlow: StateFlow<Map<Long, Int>>,
     val selectedLineIndex: Int?,
     val selectedStationIndex: Int?,
     val settingsInitialTab: Int,
@@ -237,6 +258,39 @@ fun GameScreen(
         setFollowedTrain(null)
         if (preset == CameraPreset3D.LIVE_TRAIN) {
             preset = CameraPreset3D.TAIPEI
+        }
+    }
+    // Decision 1421: a new game or another save takes the screen at once when
+    // nothing of the player's would be lost, and after they answered otherwise.
+    var pendingWorldSwitch by remember { mutableStateOf<PendingWorldSwitch?>(null) }
+    val context = LocalContext.current
+    val performWorldSwitch: (PendingWorldSwitch, String?) -> Unit = { request, saveFirstAs ->
+        resetSelectionForWorldSwap()
+        when (request) {
+            is PendingWorldSwitch.LoadSave ->
+                session.loadSaveSlot(request.slot, saveFirstAs = saveFirstAs)
+            is PendingWorldSwitch.FreshDemo ->
+                session.startFreshDemo(request.label, saveFirstAs = saveFirstAs)
+            is PendingWorldSwitch.TaiwanNewGame ->
+                session.startTaiwanNewGame(request.label, managementMode = request.managementMode, saveFirstAs = saveFirstAs)
+        }
+    }
+    val requestWorldSwitch: (PendingWorldSwitch) -> Unit = { request ->
+        if (session.needsConfirmBeforeSwitch()) {
+            pendingWorldSwitch = request
+        } else {
+            performWorldSwitch(request, null)
+        }
+    }
+
+    // Decision 1421: the game drew a frame and ran on for a while, so the save
+    // it opened did not end the app; the cold start's mark goes.
+    val isRunning = state is SessionState.Running
+    LaunchedEffect(isRunning) {
+        if (isRunning) {
+            session.frame.first { it != null }
+            delay(LAUNCH_STABLE_MILLIS)
+            session.markLaunchStable()
         }
     }
     val togglePanel: (HudPanel) -> Unit = { target ->
@@ -475,6 +529,7 @@ fun GameScreen(
                     saveSlotsFlow = session.saveSlots,
                     actionFeedbackFlow = session.actionFeedback,
                     followedTrainFlow = session.followedTrain,
+                    trainLinesFlow = session.trainLines,
                     selectedLineIndex = selectedLineIndex,
                     selectedStationIndex = selectedStationIndex,
                     onSelectLine = selectLine,
@@ -488,18 +543,11 @@ fun GameScreen(
                     onRemoveTrainFromLine = { idx, name -> session.removeTrainFromLine(idx, name) },
                     onSetLineHeadway = { idx, mins, name -> session.setLineHeadway(idx, mins, name) },
                     onSaveCurrentGame = { slotName, isAutosave -> session.saveCurrentGame(slotName, isAutosave) },
-                    onLoadSaveSlot = { slot ->
-                        resetSelectionForWorldSwap()
-                        session.loadSaveSlot(slot)
-                    },
+                    onLoadSaveSlot = { slot -> requestWorldSwitch(PendingWorldSwitch.LoadSave(slot)) },
                     onDeleteSaveSlot = { slot -> session.deleteSaveSlot(slot) },
-                    onStartFreshDemo = { label ->
-                        resetSelectionForWorldSwap()
-                        session.startFreshDemo(label)
-                    },
+                    onStartFreshDemo = { label -> requestWorldSwitch(PendingWorldSwitch.FreshDemo(label)) },
                     onStartTaiwanNewGame = { label, managementMode ->
-                        resetSelectionForWorldSwap()
-                        session.startTaiwanNewGame(label, managementMode = managementMode)
+                        requestWorldSwitch(PendingWorldSwitch.TaiwanNewGame(label, managementMode))
                     },
                     onDismissFeedback = { session.clearActionFeedback() },
                     onSpeed = setSpeedTrackingLast,
@@ -534,6 +582,21 @@ fun GameScreen(
                         notice = shown,
                         onDismiss = { session.dismissNotice() },
                         modifier = Modifier.align(Alignment.Center),
+                    )
+                }
+
+                pendingWorldSwitch?.let { request ->
+                    UnsavedChangesDialog(
+                        onSaveAndContinue = {
+                            pendingWorldSwitch = null
+                            val day = ((session.frame.value?.seconds ?: 0L) / 86_400L + 1L).toInt().coerceAtLeast(1)
+                            performWorldSwitch(request, context.getString(R.string.saves_default_slot_name_fmt, day))
+                        },
+                        onSwitchWithoutSaving = {
+                            pendingWorldSwitch = null
+                            performWorldSwitch(request, null)
+                        },
+                        onCancel = { pendingWorldSwitch = null },
                     )
                 }
             }
@@ -625,6 +688,8 @@ private fun SessionNoticeCard(
                         SessionNotice.SAVES_UNREADABLE -> R.string.notice_saves_unreadable
                         SessionNotice.PAUSED_LINES_NOT_RESTORED -> R.string.notice_paused_lines_not_restored
                         SessionNotice.AUTOSAVE_FAILED -> R.string.notice_autosave_failed
+                        SessionNotice.CRASHED_SAVE_SKIPPED -> R.string.notice_crashed_save_skipped
+                        SessionNotice.CRASHED_SAVES_SKIPPED_BUNDLED_OPENED -> R.string.notice_crashed_saves_skipped_demo
                     },
                 ),
                 color = c.textPrimary,
@@ -636,6 +701,63 @@ private fun SessionNoticeCard(
                 modifier = Modifier.fillMaxWidth(),
                 onClick = onDismiss,
             )
+        }
+    }
+}
+
+/**
+ * Decision 1421: asked before a new game or another save takes the place of
+ * a game with unsaved changes. Three ways on: save it and go on, go on
+ * without saving, or stay (also the back button and a tap outside).
+ */
+@Composable
+private fun UnsavedChangesDialog(
+    onSaveAndContinue: () -> Unit,
+    onSwitchWithoutSaving: () -> Unit,
+    onCancel: () -> Unit,
+) {
+    val c = AlongTheme.colors
+    Dialog(onDismissRequest = onCancel) {
+        AlongFloatingCard(
+            modifier = Modifier
+                .widthIn(max = 420.dp)
+                .testTag("unsaved-changes-dialog"),
+            borderColor = c.statusOrange,
+        ) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.unsaved_switch_title),
+                    color = c.textPrimary,
+                    style = AlongTheme.typography.cardTitle,
+                )
+                Text(
+                    text = stringResource(R.string.unsaved_switch_message),
+                    color = c.textSecondary,
+                    style = AlongTheme.typography.bodyCompact,
+                )
+                AlongActionButton(
+                    text = stringResource(R.string.unsaved_switch_save_action),
+                    style = CtaStyle.GOLD,
+                    leadingGlyph = AlongGlyph.Check,
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = onSaveAndContinue,
+                )
+                AlongActionButton(
+                    text = stringResource(R.string.unsaved_switch_discard_action),
+                    style = CtaStyle.SECONDARY,
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = onSwitchWithoutSaving,
+                )
+                AlongActionButton(
+                    text = stringResource(R.string.action_cancel),
+                    style = CtaStyle.SECONDARY,
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = onCancel,
+                )
+            }
         }
     }
 }
@@ -668,6 +790,8 @@ fun GameHudOverlay(
     saveSlotsFlow: StateFlow<List<SaveSlotSummary>> = EmptyOperationalFlows.saveSlots,
     actionFeedbackFlow: StateFlow<InteractiveActionFeedback?> = EmptyOperationalFlows.actionFeedback,
     followedTrainFlow: StateFlow<TrainFollowState?> = EmptyOperationalFlows.followedTrain,
+    // Decision 1421: each train's line index by the train's number ([GameSession.trainLines]).
+    trainLinesFlow: StateFlow<Map<Long, Int>> = EmptyOperationalFlows.trainLines,
     selectedLineIndex: Int? = null,
     selectedStationIndex: Int? = null,
     settingsInitialTab: Int = 0,
@@ -719,6 +843,7 @@ fun GameHudOverlay(
         saveSlotsFlow = saveSlotsFlow,
         actionFeedbackFlow = actionFeedbackFlow,
         followedTrainFlow = followedTrainFlow,
+        trainLinesFlow = trainLinesFlow,
         selectedLineIndex = selectedLineIndex,
         selectedStationIndex = selectedStationIndex,
         settingsInitialTab = settingsInitialTab,
@@ -1107,6 +1232,8 @@ private fun TabletFoldableHudLayout(
                     frameFlow = frameFlow,
                     followedTrainId = followedTrainId,
                     followedTrainFlow = ops.followedTrainFlow,
+                    linesFlow = ops.linesFlow,
+                    trainLinesFlow = ops.trainLinesFlow,
                     onSelectTrain = { nextId -> onFollowTrain(nextId) },
                     onStopFollow = onStopFollow,
                     modifier = Modifier.widthIn(min = 230.dp, max = 280.dp),
@@ -1315,6 +1442,8 @@ private fun PhoneLandscapeRailHudLayout(
                 frameFlow = frameFlow,
                 followedTrainId = followedTrainId,
                 followedTrainFlow = ops.followedTrainFlow,
+                linesFlow = ops.linesFlow,
+                trainLinesFlow = ops.trainLinesFlow,
                 onSelectTrain = { nextId -> onFollowTrain(nextId) },
                 onStopFollow = onStopFollow,
                 modifier = Modifier
@@ -1569,6 +1698,8 @@ private fun NarrowBottomSheetHudLayout(
                     frameFlow = frameFlow,
                     followedTrainId = followedTrainId,
                     followedTrainFlow = ops.followedTrainFlow,
+                    linesFlow = ops.linesFlow,
+                    trainLinesFlow = ops.trainLinesFlow,
                     onSelectTrain = { nextId -> onFollowTrain(nextId) },
                     onStopFollow = onStopFollow,
                     modifier = Modifier.fillMaxWidth(),
@@ -2199,18 +2330,26 @@ private fun DevTelemetryLeaf(
  * Decision 1419: it shows the train of [followedTrainId] as GameCore answers
  * for that number ([followedTrainFlow]), or its row of the frame; a train
  * that left the track shows as not running, never as another train.
+ *
+ * Decision 1421: its badge is the line GameCore names for that train
+ * ([TrainLineBadgeResolver]), the line's own code and colour; a train on no
+ * line, or one whose line is not known, shows its own number.
  */
 @Composable
 private fun TrainFollowMiniCardLeaf(
     frameFlow: StateFlow<WorldFrame?>,
     followedTrainId: Long?,
     followedTrainFlow: StateFlow<TrainFollowState?>,
+    linesFlow: StateFlow<List<LineSummary>>,
+    trainLinesFlow: StateFlow<Map<Long, Int>>,
     onSelectTrain: (Long) -> Unit,
     onStopFollow: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val frame by frameFlow.collectAsStateWithLifecycle()
     val followed by followedTrainFlow.collectAsStateWithLifecycle()
+    val lines by linesFlow.collectAsStateWithLifecycle()
+    val trainLines by trainLinesFlow.collectAsStateWithLifecycle()
     val c = AlongTheme.colors
     val trainCount = frame?.train3dCount ?: 0
     val liveFrame = frame
@@ -2247,12 +2386,16 @@ private fun TrainFollowMiniCardLeaf(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.weight(1f),
                 ) {
-                    val badgeId = trainInfo?.id ?: followedTrainId ?: 0L
-                    AlongLineBadge(
-                        code = if (badgeId % 3L == 0L) "EXP" else "MRT",
-                        color = if (badgeId % 3L == 0L) TransitLineColors.AirportPurple else TransitLineColors.BannanBlue,
-                        compact = true,
-                    )
+                    val badgeId = trainInfo?.id ?: followedTrainId
+                    if (badgeId != null) {
+                        AlongTrainBadge(
+                            badge = TrainLineBadgeResolver.resolve(
+                                trainId = badgeId,
+                                lineIndex = TrainLineBadgeResolver.lineIndexOf(badgeId, followState, trainLines),
+                                lines = lines,
+                            ),
+                        )
+                    }
                     Column {
                         Text(
                             text = when {
@@ -2429,6 +2572,9 @@ private fun PanelBody(
         )
         HudPanel.TRAINS -> TrainListPanelLeaf(
             frameFlow = frameFlow,
+            linesFlow = ops.linesFlow,
+            trainLinesFlow = ops.trainLinesFlow,
+            followedTrainFlow = ops.followedTrainFlow,
             followedTrainId = if (mode == ViewMode.MAP_3D && preset == CameraPreset3D.LIVE_TRAIN) followedTrainId else null,
             onFollowTrain = onFollowTrain,
             onClose = onClose,
@@ -2630,15 +2776,25 @@ private fun CameraPanelContent(
  * Decision 1419: every train on the track is listed (it stopped at 16), in a
  * list that composes only the rows in view, each keyed and followed by the
  * train's own number.
+ *
+ * Decision 1421: each row's badge is the train's real line, asked of GameCore
+ * by the train's number ([trainLinesFlow]); until a train's line is told, and
+ * for a train on no line, the badge is the train's own number.
  */
 @Composable
 private fun TrainListPanelLeaf(
     frameFlow: StateFlow<WorldFrame?>,
+    linesFlow: StateFlow<List<LineSummary>>,
+    trainLinesFlow: StateFlow<Map<Long, Int>>,
+    followedTrainFlow: StateFlow<TrainFollowState?>,
     followedTrainId: Long?,
     onFollowTrain: (Long?) -> Unit,
     onClose: () -> Unit,
 ) {
     val frame by frameFlow.collectAsStateWithLifecycle()
+    val lines by linesFlow.collectAsStateWithLifecycle()
+    val trainLines by trainLinesFlow.collectAsStateWithLifecycle()
+    val followed by followedTrainFlow.collectAsStateWithLifecycle()
     val c = AlongTheme.colors
     val liveFrame = frame
     val count = liveFrame?.train3dCount ?: 0
@@ -2672,6 +2828,11 @@ private fun TrainListPanelLeaf(
                     val info = readTrain3DInfo(liveFrame, index)
                     TrainListRow(
                         info = info,
+                        badge = TrainLineBadgeResolver.resolve(
+                            trainId = info.id,
+                            lineIndex = TrainLineBadgeResolver.lineIndexOf(info.id, followed, trainLines),
+                            lines = lines,
+                        ),
                         isFollowed = followedTrainId == info.id,
                         onFollow = { onFollowTrain(info.id) },
                     )
@@ -2684,6 +2845,7 @@ private fun TrainListPanelLeaf(
 @Composable
 private fun TrainListRow(
     info: Train3DSnapshot,
+    badge: TrainBadge,
     isFollowed: Boolean,
     onFollow: () -> Unit,
 ) {
@@ -2719,11 +2881,7 @@ private fun TrainListRow(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.weight(1f),
         ) {
-            AlongLineBadge(
-                code = if (info.id % 3L == 0L) "EXP" else "MRT",
-                color = if (info.id % 3L == 0L) TransitLineColors.AirportPurple else TransitLineColors.BannanBlue,
-                compact = true,
-            )
+            AlongTrainBadge(badge = badge)
             Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                 Text(
                     text = stringResource(R.string.train_item_label, info.id),

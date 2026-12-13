@@ -86,19 +86,6 @@ class TrainFollowPolicyTest {
     }
 
     @Test
-    fun followedTrainPastTheDrawnModels_takesTheLastModel() {
-        val slots = 32
-        // Not following, or following one of the first rows: the rows in order.
-        assertEquals((0 until slots).toList(), (0 until slots).map { drawnTrainIndex(it, slots, -1) })
-        assertEquals((0 until slots).toList(), (0 until slots).map { drawnTrainIndex(it, slots, 12) })
-        assertEquals(31, drawnTrainIndex(31, slots, 31))
-        // Following row 40 of 60: the last model draws it, the others stay.
-        assertEquals(40, drawnTrainIndex(31, slots, 40))
-        assertEquals(30, drawnTrainIndex(30, slots, 40))
-        assertEquals(0, drawnTrainIndex(0, slots, 40))
-    }
-
-    @Test
     fun followTracker_keepsTheNumberAcrossFrames() {
         val tracker = FollowedTrainTracker()
         tracker.followTrain(7L)

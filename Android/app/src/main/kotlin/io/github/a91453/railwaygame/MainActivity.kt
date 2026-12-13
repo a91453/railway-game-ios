@@ -29,6 +29,11 @@ import io.github.a91453.railwaygame.ui.theme.AlongTheme
  * the screen ([onStop]) and once more when it closes ([onDestroy]); a change
  * of language, text size or layout direction is taken in place as well, so
  * none of them restarts the game.
+ *
+ * Decision 1421: a cold start marks the save it reads, and the mark goes once
+ * the game has run a while ([GameSession.markLaunchStable]: a few seconds
+ * after the first frame, or when the player leaves the screen); a save the
+ * app died reading is passed by at the next start.
  */
 class MainActivity : ComponentActivity() {
     private lateinit var session: GameSession
@@ -167,6 +172,9 @@ class MainActivity : ComponentActivity() {
         session.setForeground(false)
         // The system may end the process any time after this returns.
         session.autosaveIfChanged(waitMillis = AUTOSAVE_WAIT_MILLIS)
+        // Decision 1421: the game ran until the player left it, so the save it
+        // opened is no suspect should the system end the process from here on.
+        session.markLaunchStable()
         super.onStop()
     }
 

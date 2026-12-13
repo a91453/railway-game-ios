@@ -1,5 +1,6 @@
 package io.github.a91453.railwaygame
 
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 
 /**
@@ -51,6 +52,10 @@ enum class SessionNotice {
     PAUSED_LINES_NOT_RESTORED,
     /** The game could not be saved when the app left the screen. */
     AUTOSAVE_FAILED,
+    /** Decision 1421: the app closed while it last opened a save; that save was passed by for an earlier one. */
+    CRASHED_SAVE_SKIPPED,
+    /** Decision 1421: as [CRASHED_SAVE_SKIPPED], and no other save opened: the bundled game was opened. */
+    CRASHED_SAVES_SKIPPED_BUNDLED_OPENED,
 }
 
 /** GameCore's calls a save passes through: [NativeSaveBridge] in the app. */
@@ -112,10 +117,20 @@ internal class ColdStart(
     val suspended: SuspendedRestore,
     /** The saves tried before it that could not be opened, newest first. */
     val unreadable: List<SaveSlotSummary>,
+    /**
+     * Decision 1421: the saves passed by because the app died while an
+     * earlier start had one open ([SaveSlotRepository.beginColdStart]).
+     */
+    val skipped: List<SaveSlotSummary> = emptyList(),
 ) {
+    /** Whether the world on the screen is the save written last, read whole: nothing to save yet. */
+    val isNewestSaveAsWritten: Boolean get() = slot != null && unreadable.isEmpty() && skipped.isEmpty()
+
     /** What to tell the player about it, `null` when it opened as expected. */
     val notice: SessionNotice?
         get() = when {
+            skipped.isNotEmpty() && slot == null -> SessionNotice.CRASHED_SAVES_SKIPPED_BUNDLED_OPENED
+            skipped.isNotEmpty() -> SessionNotice.CRASHED_SAVE_SKIPPED
             unreadable.isNotEmpty() && slot == null -> SessionNotice.SAVES_UNREADABLE
             unreadable.isNotEmpty() -> SessionNotice.EARLIER_SAVE_OPENED
             suspended.isIncomplete -> SessionNotice.PAUSED_LINES_NOT_RESTORED
@@ -128,19 +143,56 @@ internal class ColdStart(
  * [SaveSlotRepository.coldStartCandidates] that opens, and the bundled game
  * ([demo]) when there is no save or none opens. Throws what [SaveBridge.load]
  * throws when the bundled game itself cannot be read.
+ *
+ * Decision 1421: before each save is read its name is marked on the disk
+ * ([SaveSlotRepository.markLoading]), and the mark stays until the game has
+ * run a while ([SaveSlotRepository.markLaunchStable]). A save an earlier
+ * start was reading when the app died is passed by ([ColdStart.skipped]) for
+ * the next candidate, down to the bundled game, so no save ends the app at
+ * every start. A read that ends with the app alive leaves no such mark.
  */
 internal fun openColdStart(repo: SaveSlotRepository?, bridge: SaveBridge, demo: () -> ByteArray): ColdStart {
     val unreadable = ArrayList<SaveSlotSummary>()
+    val skipped = ArrayList<SaveSlotSummary>()
     if (repo != null) {
+        val suspects = repo.beginColdStart()
         for (slot in repo.coldStartCandidates()) {
-            val opened = openSlot(repo, slot, bridge)
-            if (opened != null) return ColdStart(opened.world, slot, opened.suspended, unreadable)
+            val target = LaunchTarget.of(slot)
+            if (target in suspects) {
+                skipped += slot
+                continue
+            }
+            val opened = guardedRead(repo, target) { openSlot(repo, slot, bridge) }
+            if (opened != null) return ColdStart(opened.world, slot, opened.suspended, unreadable, skipped)
             unreadable += slot
         }
     }
-    val world = bridge.load(demo())
-    if (world == 0L) throw IllegalArgumentException("The bundled game has no world.")
-    return ColdStart(world, null, SuspendedRestore.NONE, unreadable)
+    val world = guardedRead(repo, LaunchTarget.BUNDLED_GAME) {
+        val world = bridge.load(demo())
+        if (world == 0L) throw IllegalArgumentException("The bundled game has no world.")
+        world
+    }
+    return ColdStart(world, null, SuspendedRestore.NONE, unreadable, skipped)
+}
+
+/**
+ * Runs [read] with [target] marked as being read. When [read] throws what
+ * the game shows as "could not be opened" (an exception, or GameCore's
+ * library not loading), the app lives on, so the mark is taken back:
+ * [target] is no suspect at the next start. Any other error (memory, a
+ * stack too deep) ends the app and leaves the mark.
+ */
+private inline fun <T> guardedRead(repo: SaveSlotRepository?, target: LaunchTarget, read: () -> T): T {
+    repo?.markLoading(target)
+    try {
+        return read()
+    } catch (failure: Exception) {
+        repo?.markLoadEnded()
+        throw failure
+    } catch (failure: LinkageError) {
+        repo?.markLoadEnded()
+        throw failure
+    }
 }
 
 /** What a slot's line in the list says of its world. */
@@ -193,8 +245,50 @@ enum class AutosaveResult { NOTHING_TO_SAVE, SAVED, FAILED }
 internal class UnsavedChanges(initiallyUnsaved: Boolean = false) {
     private val changes = AtomicLong(if (initiallyUnsaved) 1L else 0L)
     private val saved = AtomicLong(0L)
+    private val freshGame = AtomicBoolean(false)
+    private val playerChanged = AtomicBoolean(false)
+    private val openedAt = AtomicLong(changes.get())
 
     val pending: Boolean get() = changes.get() != saved.get()
+
+    /**
+     * Decision 1421: a game just begun (the bundled one, or a new game) that
+     * the player has neither changed nor saved by hand: only its clock ran.
+     */
+    val isUntouchedFreshGame: Boolean get() = freshGame.get() && !playerChanged.get()
+
+    /**
+     * Decision 1421: a save read back that has not moved since, not even its
+     * clock: it is on the disk as it is, in the slot it was read from.
+     */
+    val isSaveAsReadBack: Boolean get() = !freshGame.get() && changes.get() == openedAt.get()
+
+    /** Decision 1421: whether leaving this world for another loses something of the player's. */
+    val switchGuard: WorldSwitchGuard
+        get() = worldSwitchGuard(pending && !isSaveAsReadBack, isUntouchedFreshGame)
+
+    /**
+     * Another world is on the screen: [fresh] for one just begun (the
+     * bundled game, a new game), not for a save read back. It does not say
+     * whether that world is saved; [mark] and [markSaved] do.
+     */
+    fun worldOpened(fresh: Boolean) {
+        freshGame.set(fresh)
+        playerChanged.set(false)
+        openedAt.set(changes.get())
+    }
+
+    /** The player built, bought or set something: the world is theirs now. */
+    fun markPlayerChange() {
+        playerChanged.set(true)
+        mark()
+    }
+
+    /** The player saved the world by hand: it is theirs, and on the disk as it is now. */
+    fun markSavedByPlayer() {
+        freshGame.set(false)
+        markSaved()
+    }
 
     /** The world moved on: time passed, or the player built, bought, loaded or began something. */
     fun mark() {
@@ -220,4 +314,46 @@ internal class UnsavedChanges(initiallyUnsaved: Boolean = false) {
             AutosaveResult.FAILED
         }
     }
+}
+
+/** Decision 1421: what to do before another world takes the place of the one on the screen. */
+enum class WorldSwitchGuard {
+    /** Nothing of the player's would be lost: switch at once. */
+    PROCEED,
+    /** Ask first: save and switch, switch without saving, or stay. */
+    CONFIRM,
+}
+
+/**
+ * Whether a new game or another save may take the screen without asking:
+ * yes when everything is saved ([unsavedChanges] `false`), and yes for a game
+ * just begun that the player neither changed nor saved ([untouchedFreshGame]),
+ * whose only change is its clock. Anything else is the player's and unsaved.
+ */
+internal fun worldSwitchGuard(unsavedChanges: Boolean, untouchedFreshGame: Boolean): WorldSwitchGuard =
+    if (!unsavedChanges || untouchedFreshGame) WorldSwitchGuard.PROCEED else WorldSwitchGuard.CONFIRM
+
+enum class WorldSwitchOutcome {
+    SWITCHED,
+    /** The game on the screen could not be saved first: it stays, nothing was opened. */
+    SAVE_FAILED,
+    /** The other world could not be opened: the game on the screen stays. */
+    OPEN_FAILED,
+}
+
+/**
+ * Decision 1421: puts another world on the screen. With [saveFirst] (the
+ * player chose to save and go on) the game on the screen is saved before
+ * anything else, and when that fails nothing is opened and it stays. Then
+ * [open] the other world (`null` when it cannot be), and only then [swap].
+ */
+internal inline fun <T : Any> switchWorld(
+    noinline saveFirst: (() -> Boolean)?,
+    open: () -> T?,
+    swap: (T) -> Unit,
+): WorldSwitchOutcome {
+    if (saveFirst != null && !saveFirst()) return WorldSwitchOutcome.SAVE_FAILED
+    val opened = open() ?: return WorldSwitchOutcome.OPEN_FAILED
+    swap(opened)
+    return WorldSwitchOutcome.SWITCHED
 }

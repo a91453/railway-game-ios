@@ -27,6 +27,10 @@ Swift   Sources/GameCoreC/{GameCoreC,Scene3D}.swift（@c 匯出）→ GameCore
 - 海：`taiwan.pmtiles` 的海是「方框挖掉陸地」，方框切到每個圖磚時剛好和陸地的洞共用邊，MapLibre Android 13.8 會把整格塗成海（Vulkan 與 OpenGL ES 都一樣；iOS 的 7.0 沒事）。建置時用 `tools/basemap/sea_box.py`（只要 `python3`）把方框往外推，寫出 APK 用的那一份；iOS 的檔案不動。
 - 內建示範局：`SaveFixtures/v107-terminal-platform-wait.json`（桃園機場捷運第一天 16:40），建置時複製成 `assets/saves/demo.json`。
 - 存檔（決策 1419）：放在 App 的 `filesDir/saves/`。離開畫面（`onStop`）時，有變動就寫自動存檔 `autosave`，寫之前把原本那份移到 `autosave_prev`；關閉時（`onDestroy`）再補寫一次。每個存檔是三個檔一組（`.railway.json`、停駛路線的 `.suspended.json`、`.meta`），先全部寫成 `.tmp` 並刷進磁碟，再一起改名，`.meta` 最後：它記著另外兩個檔的長度與檢查碼，對不上的存檔不讀。冷啟動接續最後寫入、而且讀得回來的那一份（自動存檔或手動存檔），讀不到就退前一份，都讀不到才開內建示範局。
+- 冷啟動的保護（決策 1421）：讀一份存檔之前，先在 `filesDir/saves/loading_slot.sentinel` 記下是哪一份；遊戲畫出第一個畫面再跑 5 秒、或玩家離開畫面時才拿掉。下次冷啟動看到還留著的記號，就知道上次開那一份時 App 沒活下來，這次跳過它，往下試（前一份自動存檔 → 手動存檔 → 內建示範局），並告訴玩家。被跳過的存檔不會刪，仍可從存檔清單手動載入。`--ez demo true` 不讀也不寫這個記號。
+- 開新局或載入別的存檔前（決策 1421）：目前這局有沒存的進度就先問（儲存並繼續／不儲存直接切換／取消）；剛開、玩家沒動過的示範局或新局，以及剛讀進來還沒走時間的存檔不問。「儲存並繼續」寫成一份手動存檔。
+- 3D 列車（決策 1421）：一個畫面最多畫 96 列車（原本 32），模型等有列車要用才做。軌道上超過 96 列時，被跟的那一列一定畫，其餘照離鏡頭看的地方由近到遠取。
+- 列車的路線徽章（決策 1421）：跟車小卡、列車清單與站內到站看板都顯示列車真正的路線代號與顏色（向 GameCore 依車號問）；沒有路線或還沒問到的列車顯示車號（`T12`）。
 
 ## 建置
 
@@ -54,7 +58,7 @@ Swift   Sources/GameCoreC/{GameCoreC,Scene3D}.swift（@c 匯出）→ GameCore
    cd Android && ./gradlew :app:testDebugUnitTest -x checkJniLibs
    ```
 
-CI（`.github/workflows/android-probe.yml` 的 `jnilibs` 與 `apk` 兩個 job）做前兩步（不跑單元測試），APK 是那次執行的 artifact `railway-game-android-debug-apk`，可以直接下載來裝：
+CI（`.github/workflows/android-probe.yml`）的 `jnilibs` 與 `apk` 兩個 job 做前兩步，`unit-tests` job 做第三步（決策 1421；不等 Swift 的建置，並核對測試數與略過數）。APK 是那次執行的 artifact `railway-game-android-debug-apk`，可以直接下載來裝：
 
 ```sh
 gh run download <run> -n railway-game-android-debug-apk -D /tmp/apk
