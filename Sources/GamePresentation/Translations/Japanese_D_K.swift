@@ -538,6 +538,7 @@ Grey	グレー
 Ground	地面
 Ground 0 m	地上 0 m
 Ground-level stations on the Japan map have Japanese station buildings that go up a size as the station grows, long single-post platform roofs and railings at the platform ends.	日本地図の地上駅は日本の駅舎になり、駅を拡張すると一回り大きくなります。ホームには一本柱の長い上屋と、端に柵が付きました。
+Ground: made by processing the Geospatial Information Authority of Japan’s elevation tiles (国土地理院の標高タイルを加工して作成).	地面：国土地理院の標高タイルを加工して作成。
 Grow the map's towns to {0} residents.	沿線の街を発展させ、マップの総人口を {0} 人にします。
 Grow the town round {0}	{0}周辺の町を育てる
 Grown from {0} to {1} trips a day · {2} yesterday	1日{0}→{1}旅客に増加 · 昨日{2}
@@ -909,7 +910,9 @@ Kindergarten	幼稚園
 Kintetsu 80000 series Hinotori	近鉄 80000系「ひのとり」
 Kintetsu Namba and Nara Line	近鉄難波線・奈良線
 Kintetsu Railway	近畿日本鉄道
+Kintetsu Series 5820	近鉄5820系
 Kintetsu Series 80000 Hinotori	近鉄80000系ひのとり
+Kintetsu Series 8A	近鉄8A系
 Kitakyushu Monorail	北九州モノレール
 Kobe Airport	神戸空港
 Kobe Airport is on the Kansai map, and Japan's airports count their domestic and international passengers apart.	京阪神マップに神戸空港を追加し、日本の各空港で国内線と国際線の旅客数を分けて集計するようになりました。
@@ -950,6 +953,7 @@ fewer riders	少なめ
 first	初回
 flat ground on real-world maps	実在の地図でも平坦な地形
 followed train	追従中の列車
+frame with the most triangles, encode: 	三角形が最多のフレームのエンコード：
 free	無料
 from {0}, {1} s	{0}から{1}秒
 game day {0} {1}	ゲーム{0}日目 {1}

@@ -62,6 +62,36 @@ extension DataSourceCredits {
                         openStreetMapCopyright(in: language),
                     ]
                 ),
+                // Decision 1444: Abeno Harukas on the 3D map, made from
+                // OpenStreetMap's outline on the GSI DEM's ground, its west
+                // tower's corners checked against PLATEAU's Osaka City
+                // (2025) model, which PDL 1.0 asks to be named as processed.
+                DataSourceCredit(
+                    id: "kansaiAbenoHarukas",
+                    title: language.text("Abeno Harukas", "阿倍野 HARUKAS"),
+                    detail: language.text(
+                        "On Kansai’s 3D map, the shape of Abeno Harukas and the ground it stands on.",
+                        "京阪神的 3D 地圖上，阿倍野 HARUKAS 的外形與它所在的地面。"
+                    ),
+                    notice: language.text("Outline and storeys: © OpenStreetMap contributors, ODbL 1.0.", "外框與樓層：© OpenStreetMap 貢獻者，ODbL 1.0。")
+                        + " " + language.text(
+                            "Ground: made by processing the Geospatial Information Authority of Japan’s elevation tiles (国土地理院の標高タイルを加工して作成).",
+                            "地面：国土地理院の標高タイルを加工して作成（以日本國土地理院的標高圖磚加工製作）。"
+                        )
+                        + " " + language.text("The tower’s footprint checked against:", "塔樓的平面以此核對：")
+                        + " 3D都市モデル（Project PLATEAU）大阪市（2025）（国土交通省／大阪市）（https://www.geospatial.jp/ckan/dataset/plateau-27100-osaka-shi-2025）を加工して作成. "
+                        + language.text(
+                            "The game is not affiliated with Abeno Harukas or the Kintetsu Group.",
+                            "本遊戲與阿倍野 HARUKAS、近鐵集團沒有任何關係。"
+                        ),
+                    links: [
+                        openStreetMapCopyright(in: language),
+                        DataSourceCredit.Link(title: language.text("GSI terms of use", "國土地理院使用條款"), url: "https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html"),
+                        DataSourceCredit.Link(title: "Project PLATEAU", url: "https://www.mlit.go.jp/plateau/site-policy/"),
+                        DataSourceCredit.Link(title: language.text("Project PLATEAU: Osaka City (2025)", "Project PLATEAU：大阪市（2025）"),
+                                              url: "https://www.geospatial.jp/ckan/dataset/plateau-27100-osaka-shi-2025"),
+                    ]
+                ),
                 DataSourceCredit(
                     id: "kansaiTerrain",
                     title: language.text("Kansai’s terrain", "京阪神的地形"),

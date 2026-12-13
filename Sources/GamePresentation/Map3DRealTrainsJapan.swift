@@ -147,7 +147,15 @@ extension Map3DRealTrains {
             return id == "HK" ? Formation(key: Map3DHankyu2300.key, cars: Map3DHankyu2300.cars) : nil
         case "osakametro":
             // Decision 1274: the Midosuji Line's 30000 series, ten cars.
-            return id == "M" ? Formation(key: Map3DOsakaMetro30000.key, cars: Map3DOsakaMetro30000.cars) : nil
+            // Decision 1440: the Chuo Line's 400 series, six cars, and the
+            // Sakaisuji Line's refurbished 66 series, eight (ready for
+            // when it goes on sale).
+            switch id {
+            case "M": return Formation(key: Map3DOsakaMetro30000.key, cars: Map3DOsakaMetro30000.cars)
+            case "C": return Formation(key: Map3DOsakaMetro400.key, cars: Map3DOsakaMetro400.cars)
+            case "K": return Formation(key: Map3DOsakaMetro66.key, cars: Map3DOsakaMetro66.cars)
+            default: return nil
+            }
         default:
             return nil
         }

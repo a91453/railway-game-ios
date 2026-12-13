@@ -1,3 +1,4 @@
+import Foundation
 import XCTest
 @testable import GamePresentation
 
@@ -29,15 +30,43 @@ final class Map3DTrainOwnGlassTests: XCTestCase {
         for colour in darkGreys { XCTAssertTrue(Map3DTrainLights.isGlass(colour), String(colour, radix: 16)) }
     }
 
+    /// Decision 1441. The Kintetsu cars use the same colour for dark
+    /// details and passenger windows. Read the material byte after each
+    /// triangle's three UInt16 indices to distinguish the two.
+    private func passengerGlass(in model: Map3DModelPack.Model) throws -> [Bool]? {
+        let text: String
+        let slot: UInt8
+        if let mesh = Map3DKintetsu5820.encoded[model.name] {
+            text = mesh
+            slot = 9
+        } else if let mesh = Map3DKintetsu8A.encoded[model.name] {
+            text = mesh
+            slot = 8
+        } else {
+            return nil
+        }
+        let data = try XCTUnwrap(Data(base64Encoded: text, options: .ignoreUnknownCharacters))
+        let points = Int(data[0]) + Int(data[1]) * 256
+        let faces = 2 + points * 6 + 2
+        guard data.count == faces + model.triangleCount * 7 else {
+            XCTFail("Decoded triangle count differs from the mesh for \(model.name)")
+            return nil
+        }
+        return stride(from: faces + 6, to: data.count, by: 7).map { data[$0] == slot }
+    }
+
     /// The glass faces are the glass material's, every one of them that
     /// does not look down, and nothing else.
     func testOnlyTheGlassMaterialIsGlass() throws {
         for model in try studioCars {
             XCTAssertTrue(Map3DTrainMaterial.marksOwnGlass(model), model.name)
+            let passenger = try passengerGlass(in: model)
             for start in stride(from: 0, to: model.vertices.count, by: 3) {
                 let face = model.vertices[start]
                 // A face looking down is not glass, as the pack marks it.
-                let glass = face.color == Map3DTrainStyle.glass && face.nz >= Map3DTrainMaterial.lowestNormal
+                let isWindow = passenger?[start / 3] ?? (face.color == Map3DTrainStyle.glass)
+                let glass = isWindow && face.nz >= Map3DTrainMaterial.lowestNormal
+                if glass { XCTAssertEqual(face.color, Map3DTrainStyle.glass, model.name) }
                 XCTAssertEqual(face.layer == Map3DVertex.trainGlass, glass, model.name)
             }
         }

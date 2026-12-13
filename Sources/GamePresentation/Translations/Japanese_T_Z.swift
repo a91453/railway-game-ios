@@ -440,6 +440,7 @@ The first train has left {0} for {1}.	一番列車が{0}を発車し、{1}へ向
 The fullest section is {0}% full	最も混む区間の乗車率 {0}%
 The fullest train of a day leaves {0} full on average	1日で最も混む便の平均乗車率は{0}
 The game as it is now is kept as an autosave, so you can come back to it.	現在のゲームは自動保存として残るので、あとで戻れます。
+The game is not affiliated with Abeno Harukas or the Kintetsu Group.	本ゲームはあべのハルカスおよび近鉄グループとは関係ありません。
 The game is not affiliated with any of the operators above.	本ゲームは上記のいずれの事業者とも関係ありません。
 The game is running at {0}, slower than {1}.	ゲームは{0}で動作しており、設定の{1}より遅くなっています。
 The game no longer closes by itself shortly after opening while a map downloads.	地図のダウンロード中に、起動してすぐゲームが勝手に終了する問題を修正しました。
@@ -572,6 +573,7 @@ The top of the railway world.	鉄道界の頂点です。
 The total covers the stretch before it.	合計はその前の1区間のみです。
 The total covers the {0} stretches before it.	合計はその前の{0}区間のみです。
 The towers keep going up, and the people living in them need trains too. Put another station near the new high-rise blocks.	ビルはどんどん建っていて、そこに住む人にも列車が必要です。新しい高層ビル街の近くにもう1つ駅を置きましょう。
+The tower’s footprint checked against:	タワーの平面形状の照合：
 The town builds on zones near a busy station, one cell a day.	利用者の多い駅の近くの用途地域に、都市が1日1マスずつ建てます。
 The town has enough of this for now: it builds when demand comes back.	都市には今これが十分あります：需要が戻ると建ちます。
 The town has put up its first building on land you zoned: {0}.	あなたが指定した用途地域に、都市が最初の建物を建てました：{0}。
@@ -1290,6 +1292,8 @@ track or stations	線路や駅
 track shapes	線路形状
 traffic and stations	交通と駅
 trains	本
+trains and moving	列車と動く要素
+translucent and late	半透明と後半
 try running more trains	増発してみる
 try running trains less often	運転間隔を広げてみる
 try stopping trains at the line's ends	路線の両端で列車を止めてみる

@@ -68,7 +68,8 @@ final class Map3DBuildingsTests: XCTestCase {
 
     /// What `build` draws from the middle distance (the city in full and
     /// the boxes standing in for the closest detail's models) and close up
-    /// (decision 1134: the kits' models).
+    /// (decision 1134: the kits' models; decision 1437: copied from their
+    /// instances).
     private func drawnByDistance(_ build: (inout Map3DScene.Builder) -> Void) -> (full: Map3DMesh, close: Map3DMesh) {
         var builder = builder()
         build(&builder)
@@ -76,7 +77,8 @@ final class Map3DBuildingsTests: XCTestCase {
         for meshes in [builder.meshes, builder.nearMeshes, builder.standInMeshes] {
             for key in meshes.keys.sorted() { full.append(meshes[key] ?? Map3DMesh()) }
         }
-        for key in builder.closeMeshes.keys.sorted() { close.append(builder.closeMeshes[key] ?? Map3DMesh()) }
+        let closeUp = builder.closeMeshesWithCityKits
+        for key in closeUp.keys.sorted() { close.append(closeUp[key] ?? Map3DMesh()) }
         return (full, close)
     }
 
@@ -134,7 +136,7 @@ final class Map3DBuildingsTests: XCTestCase {
         XCTAssertGreaterThan(ground.high - ground.low, 0.3)
         XCTAssertTrue(builder.cityKitLotHolds(base: base, lot: 16))
         builder.addCityKitLayout(hall, base: base, lot: 16, forward: Map3DPoint(1, 0, 0))
-        let model = try XCTUnwrap(builder.closeMeshes.values.first)
+        let model = try XCTUnwrap(builder.closeMeshesWithCityKits.values.first)
         XCTAssertEqual(try XCTUnwrap(model.vertices.map(\.y).min()), ground.high, accuracy: 0.001, "the hall's foot on the highest ground")
         let paved = try XCTUnwrap(builder.meshes.values.first)
         XCTAssertEqual(try XCTUnwrap(paved.vertices.map(\.y).max()), ground.high + 0.03, accuracy: 0.001)
@@ -214,7 +216,7 @@ final class Map3DBuildingsTests: XCTestCase {
             return builder
         }
         let near = built(.near, front: Map3DPoint(1, 0, 0))
-        let close = near.closeMeshes.values.reduce(0) { $0 + $1.triangleCount }
+        let close = near.closeMeshesWithCityKits.values.reduce(0) { $0 + $1.triangleCount }
         let standIn = near.standInMeshes.values.reduce(0) { $0 + $1.triangleCount }
         XCTAssertGreaterThan(close, 1_000, "the studio's school close up")
         XCTAssertTrue((2 * 10...2 * 12).contains(standIn), "a box round the school and one round the gym: \(standIn)")
@@ -222,12 +224,12 @@ final class Map3DBuildingsTests: XCTestCase {
         XCTAssertEqual(near.nearMeshes.values.reduce(0) { $0 + $1.triangleCount }, 2)
         XCTAssertFalse(near.shadows.isEmpty)
         let far = built(.far, front: Map3DPoint(1, 0, 0))
-        XCTAssertTrue(far.closeMeshes.isEmpty && far.standInMeshes.isEmpty)
+        XCTAssertTrue(far.closeMeshesWithCityKits.isEmpty && far.standInMeshes.isEmpty)
         XCTAssertFalse(far.farMeshes.isEmpty)
         // Facing east, the school (along the front) stands east of the
         // lot's middle; facing north, north of it.
         func schoolTop(_ builder: Map3DScene.Builder) -> Map3DPoint {
-            let top = builder.closeMeshes.values.flatMap(\.vertices).filter { $0.y > 10.5 }.map(\.position)
+            let top = builder.closeMeshesWithCityKits.values.flatMap(\.vertices).filter { $0.y > 10.5 }.map(\.position)
             return top.reduce(.zero, +) * (1 / Float(max(top.count, 1)))
         }
         XCTAssertGreaterThan(schoolTop(near).x, 105)
@@ -245,7 +247,7 @@ final class Map3DBuildingsTests: XCTestCase {
             var builder = builder()
             builder.target = .near
             builder.addFactory(base: .zero, side: 40, seed: seed)
-            let close = builder.closeMeshes.values.reduce(0) { $0 + $1.triangleCount }
+            let close = builder.closeMeshesWithCityKits.values.reduce(0) { $0 + $1.triangleCount }
             let kind = Int(map3DRandom(seed.0, seed.1, salt: 1) * 4)
             switch kind {
             case 2:

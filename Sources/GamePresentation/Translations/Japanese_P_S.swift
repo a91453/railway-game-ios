@@ -549,7 +549,9 @@ Series 281 Haruka	281系はるか
 Series 30000	30000系
 Series 321	321系
 Series 323	323系
+Series 400	400系
 Series 500	500系
+Series 66	66系
 Series 700	700系
 Series 787	787系
 Series 800	800系
@@ -578,6 +580,7 @@ Share Network	路線網を共有
 Share Photo	写真を共有
 Share Postcard	ポストカードを共有
 Share code copied	共有コードをコピーしました
+Shares tracks with the Tung Chung Line west of Tsing Yi under signalling rules	信号ルールでは青衣より西で東涌線と線路を共用
 Shenao Line	深澳線
 Shift Report	乗務総評
 Shift stop {0}	乗務{0}駅目
@@ -978,6 +981,7 @@ status bar	ステータスバー
 steep grade	急勾配
 stopped	運休
 stopped by you	手動で停止中
+sun shadow	太陽影
 surface	地平
 """#
 }
