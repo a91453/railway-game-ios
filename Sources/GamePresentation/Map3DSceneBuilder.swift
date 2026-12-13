@@ -247,6 +247,9 @@ extension Map3DScene {
         /// Decision 455: whether the simplified city's boxes are kept as
         /// instances (the city's lots), not vertices.
         var instancingBoxes = false
+        /// Decision 1418: whether each chunk's trees are kept as its far
+        /// canopy (``Map3DFarCanopy``).
+        var buildsFarCanopy = Map3DFarCanopy.enabled
         var closeMeshes: [ChunkKey: Map3DMesh] = [:]
         var standInMeshes: [ChunkKey: Map3DMesh] = [:]
         /// Decision 625 續: what keeps its own colours, added to a chunk's
@@ -536,6 +539,7 @@ extension Map3DScene {
                 addFacadeParts()
             }
             let snowy = look.snow
+            let canopySeason = Map3DFarCanopy.season(of: world)
             var keys = Set(meshes.keys).union(shadows.keys).union(nearMeshes.keys).union(farMeshes.keys).union(closeMeshes.keys).union(facadeMeshes.keys).union(standInMeshes.keys).union(ownColourNear.keys).union(ownColourFar.keys).union(props.keys).union(signs.keys)
             if let wanted { keys.formIntersection(wanted) }
             let sortedKeys = keys.sorted()
@@ -587,13 +591,15 @@ extension Map3DScene {
                         (Map3DPoint(min($0.min.x, $1.x), min($0.min.y, $1.y), min($0.min.z, $1.z)), Map3DPoint(max($0.max.x, $1.x), max($0.max.y, $1.y), max($0.max.z, $1.z)))
                     }
                 }
+                // Decision 833: and its trees under snow.
+                let chunkProps = snowy ? Map3DSnowTrees.cover(rawProps) : rawProps
+                // Decision 1418: its trees from afar, in their own colours (not the look).
+                let canopy = Map3DFarCanopy.build(chunkProps, enabled: buildsFarCanopy, season: canopySeason, region: look.streets, snow: snowy)
                 let boxes = [mesh.bounds, far.bounds, chunkShadows.bounds, close.bounds, facade.bounds, standIn.bounds].compactMap { $0 } + farBoxes.map(\.bounds)
-                    + propBoxes + signBoxes
+                    + propBoxes + signBoxes + canopy.boxes.map(\.bounds)
                 guard let first = boxes.first else { continue }
                 let low = boxes.reduce(first.min) { Map3DPoint(min($0.x, $1.min.x), min($0.y, $1.min.y), min($0.z, $1.min.z)) }
                 let high = boxes.reduce(first.max) { Map3DPoint(max($0.x, $1.max.x), max($0.y, $1.max.y), max($0.z, $1.max.z)) }
-                // Decision 833: and its trees under snow.
-                let chunkProps = snowy ? Map3DSnowTrees.cover(rawProps) : rawProps
                 var chunk = Chunk(column: key.column, row: key.row, mesh: mesh, baseIndexCount: baseIndexCount, far: far, farBoxes: farBoxes, close: close,
                              standIn: standIn, shadows: chunkShadows, props: chunkProps, minimum: low, maximum: high,
                              cityTops: Map3DSeeThrough.tops(column: key.column, row: key.row, of: [(mesh, baseIndexCount), (far, 0), (standIn, 0)],
@@ -604,6 +610,8 @@ extension Map3DScene {
                 chunk.farSteps = farSteps.indices
                 chunk.farBoxSteps = farSteps.boxes
                 chunk.shadowSteps = shadowSteps
+                chunk.farCanopy = canopy.boxes
+                chunk.farCanopySteps = canopy.steps
                 built.append(chunk)
             }
             if wanted != nil {
