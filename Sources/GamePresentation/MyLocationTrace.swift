@@ -4,7 +4,7 @@ import GameCore
 // TestFlight 86.1 (the owner's video): after the first press of "Use my
 // location" the map only moved further to the north-east, and nothing on
 // the screen said whether the press reached the button, whether a fix
-// came, or how old it was. A test build (TestFlight or Debug) shows one
+// came, or how old it was. A test build (decision 1423: `DEBUG` or `TEST_SWITCHES`) shows one
 // line beside the button, kept until the next press: when it was pressed,
 // then what the ask came to. The App Store build shows nothing.
 

@@ -37,6 +37,7 @@ Taipei temple models	台北の寺廟モデル
 Taipei usage permit summaries	台北市使用執照摘要
 Taipei · opened 4 July 2007	台北 · 2007年7月4日開業
 Taipei, {0} lines · {1}	台北、{0}路線 · {1}
+Taiwan	台湾
 Taiwan High Speed Rail	台湾高速鉄道
 Taiwan Railway	台鉄
 Taiwan Railway (data.gov.tw)	台湾鉄路（data.gov.tw）
@@ -399,6 +400,7 @@ The device is warm, so the game slows down for now.	端末が熱くなってい�
 The download could not continue. Tap Try Again; if it still stops, see the note above.	ダウンロードを続けられませんでした。「再試行」をタップしてください。それでも止まる場合は、上の説明をご覧ください。
 The download stopped making progress. Tap Try Again.	ダウンロードが進まなくなったため、いったん止めました。「再試行」をタップしてください。
 The downloaded map of {0} could not be used. Tap Download Again for it in Settings. Your saves on it are kept.	ダウンロードした{0}の地図を使えませんでした。設定で「再ダウンロード」をタップしてください。この地図のセーブはそのまま残ります。
+The downloaded map of {0} could not be used. Tap here to try again. Your saves are safe.	ダウンロードした{0}の地図を使用できません。ここをタップして再試行してください。セーブデータは残ります。
 The ends are too close	両端が近すぎる
 The ends' heights are too far apart	両端の高低差が大きすぎる
 The engine of a diesel train you follow, idling, pulling away and coasting, which the game makes to sound like these recordings of a KiHa 40 series railcar in Japan.	追従中の気動車のエンジン音（アイドリング、発進、惰行）で、ゲームが日本のキハ40系気動車の次の録音に似せて作っています。
@@ -418,7 +420,6 @@ The fullest train of a day leaves {0} full on average	1日で最も混む便の�
 The game as it is now is kept as an autosave, so you can come back to it.	現在のゲームは自動保存として残るので、あとで戻れます。
 The game is not affiliated with any of the operators above.	本ゲームは上記のいずれの事業者とも関係ありません。
 The game is running at {0}, slower than {1}.	ゲームは{0}で動作しており、設定の{1}より遅くなっています。
-The green low-floor tram has a new, finer model, near and far, and its doors open at stations.	緑色の低床路面電車が近景・遠景ともに細かな新モデルになり、駅でドアが開閉します。
 The game no longer closes by itself shortly after opening while a map downloads.	地図のダウンロード中に、起動してすぐゲームが勝手に終了する問題を修正しました。
 The game pauses when a typhoon is announced, a goal is met, the cash goes below zero or a challenge has a week left. As each month begins, a monthly report compares the month with the one before; it is always kept in the news log.	台風の発表、目標の達成、現金のマイナス、チャレンジの残り1週間でゲームが一時停止します。毎月の初めに月次レポートで前月と比較し、ニュースに必ず記録されます。
 The game really runs {0} times real time, slower than its speed	ゲームは実時間の{0}倍で動作しており、設定速度に追いつきません
@@ -428,6 +429,7 @@ The game will be in {0} the next time it opens. {1}	次回起動時から{0}に�
 The game will use the {0}'s language the next time it opens. {1}	次回起動時から{0}の言語を使います。{1}
 The goal was not met in time. Try again?	期限内に目標を達成できませんでした。もう一度挑戦しますか？
 The goods waiting there go with it.	そこで待っている貨物も失われます。
+The green low-floor tram has a new, finer model, near and far, and its doors open at stations.	緑色の低床路面電車が近景・遠景ともに細かな新モデルになり、駅でドアが開閉します。
 The ground there has not been read yet.	その場所の地面はまだ読み込まれていません。
 The ground's height; hatching marks slopes steeper than 30%, where the city cannot build.	地面の標高です。斜線は30%を超える急斜面で、都市は開発できません。
 The hillside is too steep to build or zone on.	斜面が急すぎて、建設も用途地域の指定もできません。
@@ -451,6 +453,7 @@ The line starts at {0}. Tap its last station on the map.	路線は{0}から始�
 The main island and Penghu, about 286 by 390 km, all open from the start with no land to buy. Achievements and rankings do not count it. With a large network, older devices may slow down.	本島と澎湖、約286×390 km。最初からすべて開放され、土地の購入は不要です。実績とランキングの対象外です。路線網が大きいと古い端末では動作が遅くなることがあります。
 The map button shows a route on the map before you choose it.	地図ボタンを押すと、選ぶ前にその経路を地図で確認できます。
 The map doesn't reach that far north or south, so the square is as close to you as it goes. A map here stays this size.	地図はそこまで北や南には届かないため、枠はできるだけ近くに置きました。ここの地図はこのサイズのままです。
+The map of {0} failed to download. Tap here to try again.	{0}の地図をダウンロードできませんでした。ここをタップして再試行してください。
 The map of {0} has downloaded. Go back to the start screen and tap Continue to play.	{0}の地図のダウンロードが終わりました。タイトルに戻って「続ける」をタップすると遊べます。
 The map of {0} has downloaded. You can play here now.	{0}の地図のダウンロードが完了しました。ここで遊べます。
 The map of {0} has not downloaded yet. It downloads by itself once this device is online.	{0}の地図はまだダウンロードされていません。端末がオンラインになると自動でダウンロードします。

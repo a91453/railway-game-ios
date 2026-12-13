@@ -84,6 +84,14 @@ public struct AirMap: Hashable, Sendable, Identifiable {
         language.text(english, chinese)
     }
 
+    /// The region chosen for a first game, whether starting at one place
+    /// or taking the whole map.
+    func regionName(in language: DisplayLanguage) -> String {
+        if id == Self.taiwan.id { return language.text("Taiwan", "台灣") }
+        if id == OverseasMap.fukuoka.rawValue { return language.text("Kyushu and Yamaguchi", "九州・山口") }
+        return OverseasMap(rawValue: id)?.pickerName(in: language) ?? name(in: language)
+    }
+
     /// The name of the map's row in the map picker: Taiwan's is "the whole
     /// of Taiwan", a city's what the picker calls its map
     /// (``OverseasMap/pickerName(in:)``: Japan for Fukuoka's, JAPAN-MAP-NAME).
@@ -188,6 +196,23 @@ public struct AirRoutes: Equatable, Sendable {
     /// map (so there is nothing to open).
     public func canStart(_ id: String) -> Bool {
         opened.isEmpty || opened.contains(id) || !offers(id)
+    }
+
+    /// Decision 1426: only maps that participate in flight unlocks count.
+    /// A game in Rovaniemi leaves the player's first choice open.
+    func firstMap(_ id: String) -> AirMap? {
+        opened.isEmpty ? map(id) : nil
+    }
+
+    /// Name the regions actually offered, including Taiwan when starting abroad.
+    public func firstMapHint(in language: DisplayLanguage) -> String? {
+        guard opened.isEmpty, !maps.isEmpty else { return nil }
+        let regions = maps.map { $0.regionName(in: language) }
+            .joined(separator: language == .english ? ", " : "、")
+        return language.text(
+            "Choose your first real-world map (\(regions)). Flights unlock the others. Rovaniemi is always available.",
+            "選擇你的第一張實景地圖（\(regions)），其他地區等航線開航後解鎖。羅瓦涅米隨時可玩。"
+        )
     }
 
     /// The flights that can open the map `id`: from each map with a route
@@ -343,11 +368,11 @@ extension GameLauncher {
         let awaited = Set(overseasAwaited.map(\.city))
         return OverseasMap.allCases.compactMap { city in
             let stands = status(city)
-            let waiting = awaited.contains(city)
-                ? city.notDownloadedText(stands, in: language, percent: percent(city), megabytes: city.downloadMegabytes) : nil
-            let row = OverseasMapRow(
-                city: city, closed: waiting, waitsForDownload: waiting != nil, asksForDownload: waiting != nil && city.downloadsOnDemand && stands.canBeAsked
-            )
+            let canAsk = awaited.contains(city) && stands.canBeAsked
+            let waiting = awaited.contains(city) ? city.notDownloadedText(
+                stands, in: language, percent: percent(city), megabytes: city.downloadMegabytes, canTap: canAsk
+            ) : nil
+            let row = OverseasMapRow(city: city, closed: waiting, waitsForDownload: waiting != nil, asksForDownload: canAsk)
             if routes.offers(city.rawValue) {
                 guard routes.canStart(city.rawValue) else {
                     return OverseasMapRow(city: city, closed: routes.howToOpen(city.rawValue, in: language))
@@ -420,7 +445,7 @@ extension GameLauncher {
             message = StatusMessage(kind: .failure, text: routes.howToOpen(id, in: language))
             return false
         }
-        if !isDemoMode, routes.offers(id), routes.opened.isEmpty { rememberAirRoutes([id]) }
+        if !isDemoMode, routes.firstMap(id) != nil { rememberAirRoutes([id]) }
         return true
     }
 }

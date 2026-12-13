@@ -236,7 +236,8 @@ public struct RunningSound: Hashable, Sendable {
 /// and braking (`tools/audio/measure_motor_sound.py`). A loop for each of a
 /// few speeds, played faster or slower between them, so the pitch follows
 /// the speed; one set pulling away, one braking; nothing while the train
-/// coasts.
+/// coasts. Decision 1412: pulling away at 30 and 45 km/h, the inverter's
+/// rising lines, measured through time.
 public struct MotorSound: Hashable, Sendable {
     /// What the motors do.
     public enum Mode: String, CaseIterable, Hashable, Sendable {
@@ -246,12 +247,12 @@ public struct MotorSound: Hashable, Sendable {
         case brake
 
         /// The speeds a loop is made at, in km/h (`MOTOR_TONES` in
-        /// `make_game_audio.py`): pulling away at 45 km/h no tone was
-        /// heard over the wheels, so there is none.
+        /// `make_game_audio.py`), each about 1.5 times the last. Decision
+        /// 1412: pulling away at 45 km/h too, its tones measured by the
+        /// lines they draw through time.
         var loopKMH: [Int] {
             switch self {
-            case .power: [4, 6, 9, 14, 20, 30, 68]
-            case .brake: [4, 6, 9, 14, 20, 30, 45, 68]
+            case .power, .brake: [4, 6, 9, 14, 20, 30, 45, 68]
             }
         }
 

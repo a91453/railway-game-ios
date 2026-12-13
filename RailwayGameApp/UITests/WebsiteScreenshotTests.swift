@@ -3958,7 +3958,7 @@ final class WebsiteScreenshotTests: XCTestCase {
     /// and its button opens the purchase card. The trace is drawn by the
     /// Debug app's `-ui-test-trace-for-sale` through the tool's own taps.
     func testTracedLineForSale() {
-        let app = launch(extra: ["-ui-test-trace-for-sale"])
+        let app = launch(extra: ["-screenshot-air-maps", "taiwan", "-ui-test-trace-for-sale"])
         defer { app.terminate() }
         let newGame = app.buttons["start.newGame"]
         XCTAssertTrue(newGame.appears(within: 10))
@@ -3987,7 +3987,7 @@ final class WebsiteScreenshotTests: XCTestCase {
     /// a real-world game at Banqiao, opened from the lines panel's lines
     /// for sale. For the screenshot review of its pull request.
     func testAnkengLRTForSale() {
-        let app = launch()
+        let app = launch(extra: ["-screenshot-air-maps", "taiwan"])
         defer { app.terminate() }
         let newGame = app.buttons["start.newGame"]
         XCTAssertTrue(newGame.appears(within: 10))
@@ -4024,7 +4024,7 @@ final class WebsiteScreenshotTests: XCTestCase {
     /// line's price and the price of both. For the screenshot review of
     /// its pull request.
     func testLinesSoldTogether() {
-        let app = launch()
+        let app = launch(extra: ["-screenshot-air-maps", "taiwan"])
         defer { app.terminate() }
         let newGame = app.buttons["start.newGame"]
         XCTAssertTrue(newGame.appears(within: 10))
@@ -4076,7 +4076,7 @@ final class WebsiteScreenshotTests: XCTestCase {
     /// trace is drawn by the Debug app's `-ui-test-trace-refused` through
     /// the tool's own taps.
     func testTraceNoGradeReaches() {
-        let app = launch(extra: ["-ui-test-trace-refused"])
+        let app = launch(extra: ["-screenshot-air-maps", "taiwan", "-ui-test-trace-refused"])
         defer { app.terminate() }
         let newGame = app.buttons["start.newGame"]
         XCTAssertTrue(newGame.appears(within: 10))
@@ -4124,7 +4124,7 @@ final class WebsiteScreenshotTests: XCTestCase {
     }
 
     private func tracePreviewShot(argument: String, station: String, search text: String, name: String) {
-        let app = launch(extra: [argument])
+        let app = launch(extra: ["-screenshot-air-maps", "taiwan", argument])
         defer { app.terminate() }
         let newGame = app.buttons["start.newGame"]
         XCTAssertTrue(newGame.appears(within: 10))
@@ -4325,7 +4325,7 @@ final class WebsiteScreenshotTests: XCTestCase {
             shootCityTitle(english ? "city-title-blank-english" : "city-title-blank", in: app)
         }
         // A new game in Taipei: the demo has no goals in its menu.
-        let app = launch()
+        let app = launch(extra: ["-screenshot-air-maps", "taiwan"])
         defer { app.terminate() }
         let newGame = app.buttons["start.newGame"]
         XCTAssertTrue(newGame.appears(within: 30))
@@ -4706,7 +4706,7 @@ final class WebsiteScreenshotTests: XCTestCase {
     /// The sights of the whole of Taiwan (decision 174): their stars on the
     /// map, then their panel with the stars, the season and the shops.
     func testTourism() {
-        let app = launch()
+        let app = launch(extra: ["-screenshot-air-maps", "taiwan"])
         defer { app.terminate() }
         let newGame = app.buttons["start.newGame"]
         XCTAssertTrue(newGame.appears(within: 10))

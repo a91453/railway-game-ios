@@ -143,12 +143,13 @@ final class KansaiShinOsakaTests: XCTestCase {
 
     // MARK: - The three lines on sale
 
-    /// The pack sells twelve lines (decision 1300 adds the Osaka Loop Line;
+    /// The pack sells sixteen lines (decision 1300 adds the Osaka Loop Line;
     /// decision 1301 adds the Sanyo and Tokaido Shinkansen with Shin-Osaka
     /// through running; decision 1303 adds the JR Hanwa Line, Kansai Airport
-    /// Line and Limited Express Haruka, decision 1333 adds Hanshin and Kintetsu).
+    /// Line and Limited Express Haruka, decision 1333 adds Hanshin and Kintetsu,
+    /// decision 1349 Keihan and Nankai).
     func testTheThreeLinesAreOnSale() {
-        XCTAssertEqual(KansaiRailwaysTests.onSale, [Self.hankyu, "hanshin:HS", "hanshin:HSN", Self.jr, "jrwest:HRK", "jrwest:O", "jrwest:R", "jrwest:S", "kintetsu:A", Self.midosuji, Self.sanyo, Self.tokaido])
+        XCTAssertEqual(KansaiRailwaysTests.onSale, [Self.hankyu, "hanshin:HS", "hanshin:HSN", Self.jr, "jrwest:HRK", "jrwest:O", "jrwest:R", "jrwest:S", "keihan:KH", "keihan:KHN", "kintetsu:A", "nankai:NK", "nankai:NKA", Self.midosuji, Self.sanyo, Self.tokaido])
     }
 
     /// Bought in each of their six orders on the map's real ground: every

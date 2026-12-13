@@ -1,0 +1,265 @@
+{
+  "saveVersion" : 130,
+  "world" : {
+    "bounds" : {
+      "height" : 10240,
+      "width" : 20480
+    },
+    "clock" : {
+      "now" : 180,
+      "resumeSpeed" : "normal",
+      "speed" : "normal"
+    },
+    "economy" : {
+      "balance" : 1000000,
+      "costs" : {
+        "station" : 0,
+        "track" : 0,
+        "train" : 0
+      }
+    },
+    "network" : {
+      "edges" : [
+        {
+          "curve" : {
+            "straight" : {
+
+            }
+          },
+          "from" : 1,
+          "id" : 1,
+          "to" : 2
+        },
+        {
+          "curve" : {
+            "straight" : {
+
+            }
+          },
+          "from" : 3,
+          "id" : 2,
+          "to" : 4
+        },
+        {
+          "curve" : {
+            "straight" : {
+
+            }
+          },
+          "from" : 6,
+          "id" : 3,
+          "to" : 5
+        },
+        {
+          "curve" : {
+            "straight" : {
+
+            }
+          },
+          "from" : 8,
+          "id" : 4,
+          "to" : 7
+        }
+      ],
+      "nextEdgeID" : 5,
+      "nextNodeID" : 9,
+      "nodes" : [
+        {
+          "id" : 1,
+          "x" : 1024,
+          "y" : 4096,
+          "z" : 0
+        },
+        {
+          "id" : 2,
+          "x" : 17408,
+          "y" : 4096,
+          "z" : 0
+        },
+        {
+          "id" : 3,
+          "x" : 1024,
+          "y" : 4352,
+          "z" : 0
+        },
+        {
+          "id" : 4,
+          "x" : 17408,
+          "y" : 4352,
+          "z" : 0
+        },
+        {
+          "id" : 5,
+          "x" : 1024,
+          "y" : 4608,
+          "z" : 0
+        },
+        {
+          "id" : 6,
+          "x" : 17408,
+          "y" : 4608,
+          "z" : 0
+        },
+        {
+          "id" : 7,
+          "x" : 1024,
+          "y" : 4864,
+          "z" : 0
+        },
+        {
+          "id" : 8,
+          "x" : 17408,
+          "y" : 4864,
+          "z" : 0
+        }
+      ],
+      "platforms" : [
+        {
+          "edge" : 1,
+          "end" : 3072,
+          "start" : 1024,
+          "station" : 1
+        },
+        {
+          "edge" : 1,
+          "end" : 15360,
+          "start" : 13312,
+          "station" : 2
+        },
+        {
+          "edge" : 2,
+          "end" : 3072,
+          "start" : 1024,
+          "station" : 1
+        },
+        {
+          "edge" : 2,
+          "end" : 15360,
+          "start" : 13312,
+          "station" : 2
+        }
+      ]
+    },
+    "nextStationID" : 3,
+    "nextTrainID" : 1,
+    "quadTrackBindings" : [
+      {
+        "arrangement" : "directionalExpressOuter",
+        "id" : 1,
+        "members" : [
+          {
+            "corridorEnd" : 16384,
+            "corridorStart" : 0,
+            "edge" : 1,
+            "range" : [
+              0,
+              16384
+            ],
+            "slot" : 0
+          },
+          {
+            "corridorEnd" : 16384,
+            "corridorStart" : 0,
+            "edge" : 2,
+            "range" : [
+              0,
+              16384
+            ],
+            "slot" : 1,
+            "supportGroup" : 1
+          },
+          {
+            "corridorEnd" : 12288,
+            "corridorStart" : 4096,
+            "edge" : 3,
+            "range" : [
+              4096,
+              12288
+            ],
+            "reversed" : true,
+            "slot" : 2,
+            "supportGroup" : 1
+          },
+          {
+            "corridorEnd" : 16384,
+            "corridorStart" : 0,
+            "edge" : 4,
+            "range" : [
+              0,
+              16384
+            ],
+            "reversed" : true,
+            "slot" : 3
+          }
+        ],
+        "realLine" : "test:QUAD",
+        "stationFaces" : [
+          {
+            "edge" : 1,
+            "faceID" : "A-1",
+            "islandID" : "A-I",
+            "maxCars" : 12,
+            "station" : 1
+          },
+          {
+            "edge" : 2,
+            "faceID" : "A-2",
+            "islandID" : "A-I",
+            "station" : 1
+          },
+          {
+            "boardRule" : "closed",
+            "edge" : 4,
+            "faceID" : "A-4",
+            "station" : 1
+          },
+          {
+            "boardRule" : "peakOnly",
+            "edge" : 1,
+            "faceID" : "B-1",
+            "station" : 2
+          }
+        ]
+      },
+      {
+        "arrangement" : "byLineLocalLeft",
+        "id" : 2,
+        "members" : [
+          {
+            "corridorEnd" : 16384,
+            "corridorStart" : 12288,
+            "edge" : 3,
+            "range" : [
+              0,
+              4096
+            ],
+            "reversed" : true,
+            "slot" : 5
+          }
+        ],
+        "trackCount" : 6
+      }
+    ],
+    "stations" : [
+      {
+        "id" : 1,
+        "name" : "A",
+        "point" : {
+          "x" : 3072,
+          "y" : 8192
+        }
+      },
+      {
+        "id" : 2,
+        "name" : "B",
+        "point" : {
+          "x" : 15360,
+          "y" : 8192
+        }
+      }
+    ],
+    "trains" : [
+
+    ]
+  }
+}

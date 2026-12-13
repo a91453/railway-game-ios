@@ -189,6 +189,7 @@ extension TranslationTable {
 382 m, climbing 165 m · 2 stations	382 m、高低差165 m · 2駅
 3D	3D
 3D City Preview	3D都市プレビュー
+3D City Showcase	3D都市ショーケース
 3D City: Kaohsiung Station	3D都市：高雄駅
 3D City: Taichung Station	3D都市：台中駅
 3D Map	3D地図

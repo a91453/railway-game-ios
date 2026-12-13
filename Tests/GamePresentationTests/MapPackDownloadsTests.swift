@@ -624,6 +624,22 @@ final class MapPackDownloadsTests: XCTestCase {
         XCTAssertFalse(MapPackDownloads.waitForAnswers([.fukuoka], timeout: 0))
     }
 
+    func testRetryDirectionsMatchTheAvailableAction() {
+        let stopped = MapPackStatus.failed(MapPackStall(seconds: 60, percent: 1).description)
+        for city in OverseasMap.allCases {
+            for status in [stopped, .failed("offline"), .refused(.noManifest)] {
+                for (language, retry) in [(DisplayLanguage.english, "Tap here to try again"), (.traditionalChinese, "點這裡再試一次"), (.japanese, "ここをタップして再試行")] {
+                    let row = city.notDownloadedText(status, in: language, canTap: true)
+                    XCTAssertTrue(row.contains(retry), row)
+                    XCTAssertFalse(city.notDownloadedText(status, in: language).contains(retry))
+                }
+            }
+            XCTAssertTrue(city.notDownloadedText(stopped, in: .english).contains("Settings"))
+            XCTAssertTrue(city.notDownloadedText(.removed, in: .traditionalChinese).contains("設定"))
+            XCTAssertTrue(city.notDownloadedText(.refused(.noManifest), in: .english, canTap: true).contains("saves"))
+        }
+    }
+
     /// Asking for a map fetches its pack only when it waits for the
     /// player's word or did not come; not one that is here, coming, not
     /// looked for yet, or removed by the player; and nothing in an app
@@ -757,19 +773,21 @@ final class MapPackDownloadsTests: XCTestCase {
         let kumamotoFolder = top.appendingPathComponent("fukuoka-kumamoto")
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
 
+        // Decision 1413: files whole and of their kind (MapPackFileCheck),
+        // each of its own size.
         let manifestText = """
-        {"id":"fukuoka","files":{"basemap.pmtiles":{"bytes":2},"buildings.pmtiles":{"bytes":3},"road_levels.dat":{"bytes":4},"fukuoka-saga/basemap.pmtiles":{"bytes":5},"fukuoka-saga/buildings.pmtiles":{"bytes":6},"fukuoka-kumamoto/basemap.pmtiles":{"bytes":7}}}
+        {"id":"fukuoka","files":{"basemap.pmtiles":{"bytes":200},"buildings.pmtiles":{"bytes":300},"road_levels.dat":{"bytes":400},"fukuoka-saga/basemap.pmtiles":{"bytes":500},"fukuoka-saga/buildings.pmtiles":{"bytes":600},"fukuoka-kumamoto/basemap.pmtiles":{"bytes":700}}}
         """
         let manifestData = Data(manifestText.utf8)
         try manifestData.write(to: root.appendingPathComponent("pack.json"))
-        try Data([1, 1]).write(to: root.appendingPathComponent("basemap.pmtiles"))
-        try Data([2, 2, 2]).write(to: root.appendingPathComponent("buildings.pmtiles"))
-        try Data([3, 3, 3, 3]).write(to: root.appendingPathComponent("road_levels.dat"))
+        try MapPackFixtures.pmtiles(bytes: 200, fill: 1).write(to: root.appendingPathComponent("basemap.pmtiles"))
+        try MapPackFixtures.pmtiles(bytes: 300, fill: 2).write(to: root.appendingPathComponent("buildings.pmtiles"))
+        try MapPackFixtures.grid(bytes: 400, magic: "STRL", version: 2).write(to: root.appendingPathComponent("road_levels.dat"))
 
         // Missing base file still refuses the city.
         try FileManager.default.removeItem(at: root.appendingPathComponent("road_levels.dat"))
         XCTAssertEqual(MapPackDownloads.use(.fukuoka, root: root, bundled: nil), .incomplete("road_levels.dat"))
-        try Data([3, 3, 3, 3]).write(to: root.appendingPathComponent("road_levels.dat"))
+        try MapPackFixtures.grid(bytes: 400, magic: "STRL", version: 2).write(to: root.appendingPathComponent("road_levels.dat"))
 
         // Missing optional part folders DO NOT fail city readiness.
         XCTAssertNil(MapPackDownloads.use(.fukuoka, root: root, bundled: nil))
@@ -781,13 +799,13 @@ final class MapPackDownloadsTests: XCTestCase {
         // Even if a corrupt/partial Saga folder lies on disk, activeParts stays empty
         // and files(named:) ignores it.
         try FileManager.default.createDirectory(at: sagaFolder, withIntermediateDirectories: true)
-        try Data([9, 9, 9, 9, 9]).write(to: sagaFolder.appendingPathComponent("basemap.pmtiles"))
+        try MapPackFixtures.pmtiles(bytes: 500, fill: 9).write(to: sagaFolder.appendingPathComponent("basemap.pmtiles"))
         XCTAssertNil(MapPackDownloads.use(.fukuoka, root: root, bundled: nil))
         XCTAssertEqual(MapPack.current(.fukuoka)?.activeParts, [])
         XCTAssertEqual(MapPack.current(.fukuoka)?.baseMapFiles.count, 1)
 
         // Complete Saga folder is excluded when listed in `removedParts`.
-        try Data([8, 8, 8, 8, 8, 8]).write(to: sagaFolder.appendingPathComponent("buildings.pmtiles"))
+        try MapPackFixtures.pmtiles(bytes: 600, fill: 8).write(to: sagaFolder.appendingPathComponent("buildings.pmtiles"))
         XCTAssertNil(MapPackDownloads.use(.fukuoka, locators: [{ MapPack.place(of: $0, root: root) }], expected: manifestData, removedParts: ["fukuoka-saga"]))
         XCTAssertEqual(MapPack.current(.fukuoka)?.activeParts, [])
         XCTAssertEqual(MapPack.current(.fukuoka)?.baseMapFiles.count, 1)
@@ -810,10 +828,10 @@ final class MapPackDownloadsTests: XCTestCase {
         // Decision 1331: but not one cut to less than half its listed size.
         XCTAssertEqual(MapPackDownloads.usePart(kumamoto, root: root, expected: manifestData), .incomplete("fukuoka-kumamoto/basemap.pmtiles"))
         try FileManager.default.createDirectory(at: kumamotoFolder, withIntermediateDirectories: true)
-        try Data([4, 4, 4]).write(to: kumamotoFolder.appendingPathComponent("basemap.pmtiles"))
+        try MapPackFixtures.pmtiles(bytes: 300, fill: 4).write(to: kumamotoFolder.appendingPathComponent("basemap.pmtiles"))
         XCTAssertEqual(MapPackDownloads.usePart(kumamoto, root: root, expected: manifestData), .differsFromBundled)
         XCTAssertEqual(MapPackDownloads.usePart(kumamoto, root: root, expected: nil), .incomplete("fukuoka-kumamoto/basemap.pmtiles"))
-        try Data([4, 4, 4, 4]).write(to: kumamotoFolder.appendingPathComponent("basemap.pmtiles"))
+        try MapPackFixtures.pmtiles(bytes: 400, fill: 4).write(to: kumamotoFolder.appendingPathComponent("basemap.pmtiles"))
         XCTAssertEqual(MapPackDownloads.usePart(kumamoto, root: root, expected: manifestData), .differsFromBundled)
         XCTAssertNil(MapPackDownloads.usePart(kumamoto, root: root, expected: nil))
         XCTAssertEqual(MapPack.current(.fukuoka)?.activeParts, ["fukuoka-saga", "fukuoka-kumamoto"])

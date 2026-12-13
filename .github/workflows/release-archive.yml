@@ -131,6 +131,10 @@ jobs:
             echo "::error::The Release configuration defines QA_HARNESS."
             exit 1
           fi
+          if grep -Eq '^ +SWIFT_ACTIVE_COMPILATION_CONDITIONS = .*\bTEST_SWITCHES\b' "$settings"; then
+            echo "::error::The Release configuration defines TEST_SWITCHES."
+            exit 1
+          fi
 
       - name: Archive (Release, generic iOS device, unsigned)
         run: |

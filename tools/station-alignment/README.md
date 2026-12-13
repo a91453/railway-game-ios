@@ -64,5 +64,8 @@ STATION_ALIGN_ONLY=taiwan-stations ...   # 只量一部分：taiwan-stations（�
 - `STATION_ALIGN_PLATFORMS=<檔>` 和報告一起給，另外寫出每站配到的真實月台兩端（App 的
   `RailwayGameApp/Resources/RealRailways/real_platforms.json`，`RealPlatformEnds`）。中線橫向超過 15 m 的不寫（配到別條線的）。
   App 裡那份是用決策 1022 **之前**的鋪法量的（230 站）；重量的方法與注意事項在 `docs/handoff/STATION-ALIGN-APPLY.md`。
+- 決策 1395 另外加了關西 8 筆（新大阪、大阪、大阪梅田、天王寺，各線各一筆，共 238 站），端點是 OSM 月台輪廓的兩端，**不是這份報告量出來的**：
+  報告還沒有關西（`data/` 沒有關西的月台檔）。重新產生 `real_platforms.json` 時要把這 8 筆帶回去，或先把關西加進報告再量
+  （`docs/decisions/1395.md` 的後續條件）。
 - `REPORT-2026-11-27-AFTER.tsv`：同一張表，月台照 OSM 對齊之後（決策 1022 §2 有改前改後的對照）。
 - 常駐測試 `testPlatformsLieAlongTheRealOnes` 用同一套量法量台灣（不含高鐵、機捷），上限 20 m。

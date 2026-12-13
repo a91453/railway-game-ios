@@ -68,6 +68,11 @@ public struct RailwaySnapshot: Hashable, Sendable {
     public let platforms: [Platform]
     /// In ascending ID order; trains off the track are left out.
     public let trains: [Train]
+    /// Decision 1368: which edges make each four-track corridor and the
+    /// place across it each takes, as the world holds them
+    /// (``GameWorld/quadTrackBindings``), in ascending ID order. Every edge
+    /// and station they name is in the world.
+    public let quadTrackBindings: [QuadTrackBinding]
 }
 
 extension GameWorld {
@@ -103,7 +108,8 @@ extension GameWorld {
     /// The railway as a renderer needs it now (Stage S4): every node of the
     /// track network (with whether it is a tunnel portal), every edge with
     /// its alignment, every platform on the network with its level and
-    /// centre line, and every placed train's head and body. Worked out on
+    /// centre line, every placed train's head and body, and (decision 1368)
+    /// the four-track bindings. Worked out on
     /// each call, in time proportional to the samples of the network; read
     /// only.
     public func railwaySnapshot() -> RailwaySnapshot {
@@ -125,6 +131,6 @@ extension GameWorld {
             guard let position = train.position, let head = location(of: position) else { return nil }
             return RailwaySnapshot.Train(id: train.id, head: head, body: bodyPath(of: train.id))
         }
-        return RailwaySnapshot(nodes: nodes, edges: edges, platforms: platforms, trains: trains)
+        return RailwaySnapshot(nodes: nodes, edges: edges, platforms: platforms, trains: trains, quadTrackBindings: quadTrackBindings)
     }
 }
