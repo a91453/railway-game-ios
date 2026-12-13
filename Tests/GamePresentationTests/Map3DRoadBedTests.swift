@@ -56,6 +56,168 @@ final class Map3DRoadBedTests: XCTestCase {
     /// The hillside's ground at `x` metres east.
     private func hill(_ x: Float) -> Float { 20 + x / 4 }
 
+    /// Isolate the walls of a straight 24 m panel on level ground. Set the
+    /// road edge explicitly so a drop of exactly 2 m survives smoothing.
+    private func walls(drop: Float, endDrop: Float? = nil, hongKong: Bool = false,
+                       kind: Map3DBaseMap.RoadKind = .secondary, building: [Map3DBaseMap.Point] = []) throws -> [Map3DVertex] {
+        var flat = try world(hillside: false)
+        if hongKong { flat.geoAnchor = try XCTUnwrap(GeoAnchor(latitudeDegrees: 22.28, longitudeDegrees: 114.15)) }
+        let line = road([(500, 256), (500, 280)], kind: kind)
+        var builder = Map3DScene.Builder(originX: 0, originY: 0, region: WorldRegion(bounds: flat.bounds), world: flat)
+        var bed = builder.roadBed(of: Map3DBaseMap(roads: [line]))
+        var piece = try XCTUnwrap(bed.pieces.first)
+        let lift = (kind == .motorway ? piece.lift : Map3DScene.Builder.sidewalkLift) - 0.02
+        piece.levels = piece.along.map { distance in
+            let over = drop + ((endDrop ?? drop) - drop) * Float(distance / 24)
+            return (20 + over) - lift
+        }
+        bed.pieces[0] = piece
+        if !building.isEmpty { bed.buildingGuard.add(ring: building) }
+        builder.state.roadBed = bed
+        builder.addRoadBedWalls([line])
+        return builder.meshes.values.flatMap(\.vertices)
+    }
+
+    func testCutAndFillHaveSolidWallsAndCoping() throws {
+        for drop: Float in [-3, 1] {
+            let vertices = try walls(drop: drop)
+            let crest: Float = drop < 0 ? 20.08 : 21
+            XCTAssertEqual(vertices.count, 2 * 8 * 4, "eight quads per side, including both ends and the sole")
+            XCTAssertTrue(vertices.allSatisfy { $0.surface == .concrete })
+            for sign: Float in [-1, 1] {
+                let side = vertices.filter { ($0.x - 500) * sign > 0 }
+                let normal = drop < 0 ? -sign : sign
+                let front = side.filter { $0.color == Map3DPalette.concrete }
+                let back = side.filter { $0.nx * normal < -0.99 && $0.y < crest }
+                XCTAssertEqual(front.count, 4)
+                XCTAssertTrue(front.allSatisfy { $0.nx * normal > 0.99 && $0.x == 500 + 7 * sign })
+                XCTAssertEqual(back.count, 2, "the two bottom corners on the reverse face")
+                let x = try XCTUnwrap(front.first?.x)
+                XCTAssertTrue(back.allSatisfy { abs($0.x - (x - 0.30 * normal)) < 0.001 })
+                let cap = side.filter { $0.ny > 0.99 }
+                XCTAssertEqual(cap.count, 4)
+                let xs = cap.map(\.x)
+                XCTAssertEqual(try XCTUnwrap(xs.max()) - XCTUnwrap(xs.min()), 0.30, accuracy: 0.001)
+                XCTAssertTrue(cap.allSatisfy { abs($0.y - crest - 0.08) < 0.001 })
+                XCTAssertEqual(side.filter { $0.ny < -0.99 }.count, 4)
+                XCTAssertEqual(side.filter { abs($0.nz) > 0.99 }.count, 8)
+            }
+        }
+    }
+
+    func testRailStartsAtTwoMetresOfExposedFillOnly() throws {
+        for drop: Float in [-4, 1.99, 2, 3] {
+            let vertices = try walls(drop: drop)
+            let rail = vertices.filter { $0.color == Map3DPalette.rail }
+            if drop < 2 {
+                XCTAssertTrue(rail.isEmpty, "neither deep cuts nor the buried foot qualify")
+                XCTAssertTrue(vertices.allSatisfy { $0.surface == .concrete })
+                continue
+            }
+            let cap = try XCTUnwrap(vertices.filter { $0.surface == .concrete }.map(\.y).max())
+            XCTAssertEqual(try XCTUnwrap(rail.map(\.y).max()), cap + 1, accuracy: 0.001)
+            XCTAssertEqual(try XCTUnwrap(rail.map(\.y).min()), cap, accuracy: 0.001)
+            XCTAssertEqual(rail.filter { $0.ny > 0.99 }.count, 8, "a continuous top rail on each side")
+            XCTAssertEqual(rail.filter { abs($0.y - cap) < 0.001 }.count, 2 * 4 * 4, "four crossed posts per 24 m side")
+            XCTAssertTrue(rail.allSatisfy { abs($0.x - 500) > 6.85 && abs($0.x - 500) <= 7 })
+        }
+        // The drop reaches 2 m at z = 265, between two 2 m samples.
+        for ascending in [true, false] {
+            let vertices = try walls(drop: ascending ? 1.25 : 2.75, endDrop: ascending ? 3.25 : 0.75)
+            let z = vertices.filter { $0.color == Map3DPalette.rail }.map(\.z)
+            XCTAssertEqual(try XCTUnwrap(ascending ? z.min() : z.max()), 265, accuracy: 0.001)
+        }
+    }
+
+    func testOnlyHongKongCutFacesUsePaleShotcrete() throws {
+        for hongKong in [true, false] {
+            for drop: Float in [-3, 3] {
+                let faces = try walls(drop: drop, hongKong: hongKong).filter {
+                    abs($0.x - 500) == 7 && abs($0.nx) > 0.99 && $0.y < 20
+                }
+                let expected = hongKong && drop < 0 ? Map3DPalette.paved : Map3DPalette.concrete
+                XCTAssertEqual(faces.count, 4)
+                XCTAssertTrue(faces.allSatisfy { $0.color == expected && $0.surface == .concrete })
+            }
+        }
+    }
+
+    func testWallBackAndRailKeepBuildingSetbackBetweenSamples() throws {
+        for drop: Float in [-3, 3] {
+            // A thin footprint between z = 266 and 268. Its nearest edge
+            // clears the original face but is only 15 cm off the new back.
+            let back: Double = drop < 0 ? 507.3 : 506.7
+            let sign: Double = drop < 0 ? 1 : -1
+            func eastWall(clearance: Double) throws -> [Map3DVertex] {
+                let x = back + sign * clearance
+                let ring = [Map3DBaseMap.Point(x: x, z: 266.8), .init(x: x + sign, z: 266.8),
+                            .init(x: x + sign, z: 267.2), .init(x: x, z: 267.2)]
+                return try walls(drop: drop, building: ring).filter { $0.x > 500 }
+            }
+            let blocked = try eastWall(clearance: 0.15)
+            XCTAssertTrue(blocked.contains { $0.z < 266 })
+            XCTAssertTrue(blocked.contains { $0.z > 268 })
+            XCTAssertTrue(blocked.count.isMultiple(of: 4))
+            for i in stride(from: 0, to: blocked.count - 3, by: 4) {
+                let face = blocked[i..<(i + 4)]
+                XCTAssertTrue(face.allSatisfy { $0.z <= 266.6 } || face.allSatisfy { $0.z >= 267.4 })
+            }
+            let clear = try eastWall(clearance: 0.25).filter { $0.color == Map3DPalette.concrete }
+            XCTAssertEqual(Set(clear.map(\.z)), [256, 280], "a clear panel stays whole")
+        }
+    }
+
+    func testTaiwanMotorwayHasNoRoadBedWallOrRail() throws {
+        for drop: Float in [-3, 3] {
+            XCTAssertTrue(try walls(drop: drop, kind: .motorway).isEmpty)
+        }
+        // At a ridge of uniform height across the road the 1:1 grass
+        // slopes run out horizontally by exactly the depth of the cut.
+        let ridge = try world(hillside: false) { column, _ in
+            20 + max(0, 16 - 8 * abs(column - 8))
+        }
+        let line = road([(40, 512), (984, 512)], kind: .motorway)
+        let map = Map3DBaseMap(roads: [line])
+        var builder = Map3DScene.Builder(originX: 0, originY: 0, region: WorldRegion(bounds: ridge.bounds), world: ridge)
+        builder.state.roadGrade = builder.gradeMotorways(of: map)
+        builder.state.roadBed = builder.roadBed(of: map)
+        let crest = try XCTUnwrap(builder.state.roadGrade.cuts.runs.joined().first { $0.rail.x == 512 })
+        let depth = 36 - crest.floorHeight
+        XCTAssertGreaterThan(depth, 2)
+        XCTAssertEqual(crest.rim.minus - crest.floor.minus, depth, accuracy: 0.001)
+        XCTAssertEqual(crest.rim.plus - crest.floor.plus, depth, accuracy: 0.001)
+        XCTAssertTrue(builder.state.roadBed.cuts.isEmpty)
+        builder.addRoadBedWalls([line])
+        XCTAssertTrue(builder.meshes.isEmpty)
+    }
+
+    func testWallChunksMatchWholeMeshBitForBit() throws {
+        let slope = try world(hillside: true)
+        func builtWalls(in region: WorldRegion, bounds: Map3DBaseMap.Bounds) -> Map3DScene.Builder {
+            let line = road([(500, 320), (500, 704)], kind: .secondary, bounds: bounds)
+            var builder = Map3DScene.Builder(originX: 0, originY: 0, region: region, world: slope)
+            builder.state.roadBed = builder.roadBed(of: Map3DBaseMap(roads: [line]))
+            builder.addRoadBedWalls([line])
+            return builder
+        }
+        let whole = builtWalls(in: WorldRegion(bounds: slope.bounds), bounds: Self.bounds)
+        XCTAssertEqual(whole.meshes.count, 2)
+        let side = Double(Map3DScene.chunkSize)
+        let m = Map3DScene.Builder.metre
+        for (key, mesh) in whole.meshes {
+            let z = Double(key.row) * side
+            let region = WorldRegion(minX: 0, minY: z * m, maxX: side * m, maxY: (z + side) * m)
+            let part = builtWalls(in: region, bounds: .init(minX: 0, minZ: z, maxX: side, maxZ: z + side))
+            XCTAssertEqual(part.meshes.count, 1)
+            let chunk = try XCTUnwrap(part.meshes[key])
+            XCTAssertTrue(mesh.vertices.contains { $0.color == Map3DPalette.rail })
+            XCTAssertEqual(chunk.indices, mesh.indices)
+            XCTAssertTrue(chunk.vertices.withUnsafeBytes { bytes in
+                mesh.vertices.withUnsafeBytes { bytes.elementsEqual($0) }
+            }, "wall positions, normals, colours and texture coordinates in \(key)")
+        }
+    }
+
     /// A road along a hillside: both kerbs, both pavements' edges and its
     /// centre line at one height, the ground's highest under it (less the
     /// slack); never under the ground; a wall down its downhill side, none
@@ -369,8 +531,9 @@ final class Map3DRoadBedTests: XCTestCase {
         }
         XCTAssertGreaterThan(cutChecked, 0, "Mid-Levels surveyed cuts exist")
         XCTAssertFalse(builder.state.roadBed.cuts.isEmpty, "cut trenches generated for HK below-ground roads")
-        let concrete = tris.filter { $0[0].color == Map3DPalette.concrete }
-        XCTAssertFalse(concrete.isEmpty, "retaining walls built along HK cuts and fills")
+        XCTAssertTrue(tris.contains { $0[0].color == Map3DPalette.concrete }, "ordinary concrete remains on fills")
+        XCTAssertTrue(tris.contains { $0[0].color == Map3DPalette.paved && $0[0].surface == .concrete && abs($0[0].ny) < 0.01 },
+                      "surveyed cuts have pale shotcrete faces")
     }
 
     /// Decision 1182: a bridge's open end (`end.rise` via `bridgeDecks`)
