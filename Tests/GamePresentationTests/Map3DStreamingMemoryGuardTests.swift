@@ -223,4 +223,310 @@ final class Map3DStreamingMemoryGuardTests: XCTestCase {
         XCTAssertTrue(consumed.meshes.isEmpty)
         XCTAssertTrue(consumed.nearMeshes.isEmpty)
     }
+
+    // MARK: - Decision 1408
+
+    private static let east = SIMD2<Float>(1, 0)
+    /// A High Speed Rail train at ten times real time, metres a second.
+    private static let fast: Float = 833
+
+    /// A followed train's camera over `target`, looking the way it runs
+    /// (east): what lies more than a kilometre or so behind is off its
+    /// screen.
+    private func following(_ target: Map3DPoint) -> Map3DCamera {
+        Map3DCamera(target: target, distance: 250, heading: .pi / 2)
+    }
+
+    private func isPassed(_ key: Key, target: Map3DPoint, by camera: Map3DCamera, in grid: Map3DStreaming) -> Bool {
+        Map3DStreaming.isBehind(key, target: target, forward: Self.east) && !grid.isSeen(key, by: camera, slack: Map3DStreaming.slack)
+    }
+
+    /// Headroom hovering at a threshold does not flip the level each time
+    /// it reads a megabyte over: a level is left only with a quarter more
+    /// than it was entered at, and entered as before.
+    func testPressureLeavesALevelOnlyWithHeadroomToSpare() {
+        let mib: UInt64 = 1 << 20
+        for was in [Pressure.normal, .warning, .critical] {
+            XCTAssertEqual(Pressure(available: 499 * mib, was: was), .critical)
+            XCTAssertEqual(Pressure(available: 2_000 * mib, was: was), .normal)
+            XCTAssertEqual(Pressure(available: 0, was: was), .normal, "unknown headroom limits nothing")
+        }
+        XCTAssertEqual(Pressure(available: 1_000 * mib, was: .normal), .normal)
+        XCTAssertEqual(Pressure(available: 1_000 * mib, was: .warning), .warning)
+        XCTAssertEqual(Pressure(available: 1_250 * mib - 1, was: .warning), .warning)
+        XCTAssertEqual(Pressure(available: 1_250 * mib, was: .warning), .normal)
+        XCTAssertEqual(Pressure(available: 500 * mib, was: .warning), .warning)
+        XCTAssertEqual(Pressure(available: 500 * mib, was: .critical), .critical)
+        XCTAssertEqual(Pressure(available: 625 * mib - 1, was: .critical), .critical)
+        XCTAssertEqual(Pressure(available: 625 * mib, was: .critical), .warning)
+        XCTAssertEqual(Pressure(available: 1_250 * mib - 1, was: .critical), .warning)
+        XCTAssertEqual(Pressure(available: 1_250 * mib, was: .critical), .normal)
+        // The watch's cooldown holds whatever the level was.
+        XCTAssertEqual(Pressure(available: 2_000 * mib, at: 5, lastWarning: 4, was: .normal), .warning)
+
+        var level = Pressure.normal, changes = 0
+        for available: UInt64 in [1_010, 990, 1_010, 990, 1_010, 1_100, 1_249, 1_300] {
+            let next = Pressure(available: available * mib, was: level)
+            if next != level { changes += 1 }
+            level = next
+        }
+        XCTAssertEqual(changes, 2, "into the warning once and out of it once")
+        XCTAssertEqual(level, .normal)
+    }
+
+    /// A train followed 36 km at ten times High Speed Rail's speed with
+    /// the scene's buffers over their budget all the way: what it has
+    /// passed out of the camera's sight is let go (the farthest first) and
+    /// not asked for again, the chunks held stay within what the plan
+    /// keeps less that, what is remembered as left behind stays the size
+    /// of the half disc behind it, and the ground under it is never missing.
+    func testLongFastFollowOverBudgetLetsGoBehindFirstAndStaysBounded() {
+        var followed = window(radius: 6_000)
+        let grid = followed.grid
+        let frames = Int(36_000 / Self.fast * 60)
+        var due: [(keys: [Key], at: Double)] = []
+        var mostLeftBehind = 0, letGoBehind = 0, missingUnder = 0, leastFreed = Int.max
+        for frame in 0...frames {
+            let now = Double(frame) / 60
+            for block in due where now >= block.at { _ = followed.finished(block.keys, generation: 0) }
+            due.removeAll { now >= $0.at }
+            let target = Map3DPoint(Self.fast * Float(now), 0, 0)
+            let camera = following(target)
+            let moving = frame >= 60
+            // Over the budget, the streamer lets go four times a second.
+            if frame % 15 == 0 {
+                let drop = followed.shed(farFrom: target, radius: Map3DStreaming.sight(of: camera), seeing: camera, ahead: Self.east)
+                let distances = drop.map { Map3DStreaming.distance(of: $0, to: target) }
+                XCTAssertEqual(distances, distances.sorted(by: >), "the farthest goes first")
+                letGoBehind += drop.filter { Map3DStreaming.isBehind($0, target: target, forward: Self.east) }.count
+                if moving {
+                    let building = Set(followed.building)
+                    let held = followed.built.subtracting(building)
+                    XCTAssertEqual(held.filter { isPassed($0, target: target, by: camera, in: grid) }, [],
+                                   "nothing behind the train out of sight is held at \(now) s")
+                    // What the plan keeps round a train this fast, and of it what is passed.
+                    let kept = Set(grid.wantedWithin(slack: Map3DStreaming.slack, target: target, velocity: Self.east * Self.fast).map(\.key))
+                    let passed = kept.filter { isPassed($0, target: target, by: camera, in: grid) }
+                    XCTAssertLessThanOrEqual(followed.built.count, kept.count - passed.count + building.count, "at \(now) s")
+                    if frame >= 600 { leastFreed = min(leastFreed, passed.count) }
+                }
+            }
+            let step = followed.step(target: target, at: now, ahead: Self.east, sight: camera.distance, seeing: camera, room: false)
+            XCTAssertTrue(step.build.allSatisfy { !followed.leftBehind.contains($0) })
+            if moving {
+                XCTAssertEqual(step.build.filter { isPassed($0, target: target, by: camera, in: grid) }, [],
+                               "nothing behind the train out of sight is asked for at \(now) s")
+            }
+            if !step.build.isEmpty { due.append((step.build, now + 0.2)) }
+            mostLeftBehind = max(mostLeftBehind, followed.leftBehind.count)
+            // Never more than the half disc behind the train, however long the run.
+            XCTAssertLessThan(followed.leftBehind.count, grid.area(round: target, radius: Map3DStreaming.around + Map3DStreaming.slack).count / 2)
+            if !followed.built.contains(grid.key(of: target)) { missingUnder += 1 }
+        }
+        XCTAssertEqual(missingUnder, 0, "the ground under the train is never missing")
+        XCTAssertGreaterThan(letGoBehind, 0)
+        XCTAssertGreaterThan(mostLeftBehind, 0)
+        // A good part of what the plan keeps is behind the train out of sight.
+        XCTAssertGreaterThanOrEqual(leastFreed, 24, "of the chunks kept, those let go behind the train")
+    }
+
+    /// The system's memory warning lets go of what lies behind a fast
+    /// train (decision 711); through the warning's ten seconds none of it
+    /// is asked for again, where a rescue block and then full blocks built
+    /// it straight back. A train that turns back has it ahead, and it is
+    /// wanted as ever.
+    func testWhatAWarningLetsGoBehindIsNotBuiltBackUntilTheTrainTurns() {
+        var run = window(radius: 6_000)
+        var target = Map3DPoint(0, 0, 0)
+        for frame in 0...60 {
+            let now = Double(frame) / 60
+            target = Map3DPoint(Self.fast * Float(now), 0, 0)
+            let step = run.step(target: target, at: now, ahead: Self.east)
+            if !step.build.isEmpty { _ = run.finished(step.build, generation: 0) }
+        }
+        let behind = run.grid.key(of: Map3DPoint(target.x - 2_500, 0, 0))
+        let ahead = run.grid.key(of: Map3DPoint(target.x + 2_500, 0, 0))
+        XCTAssertTrue(run.built.contains(behind))
+        XCTAssertTrue(run.built.contains(ahead))
+        let dropped = run.shed(farFrom: target, radius: 100, seeing: nil, ahead: Self.east)
+        XCTAssertTrue(dropped.contains(behind))
+        XCTAssertFalse(dropped.contains(ahead))
+        XCTAssertTrue(run.leftBehind.contains(behind))
+
+        var asked: [Key] = []
+        for frame in 61...180 {
+            let now = Double(frame) / 60
+            target = Map3DPoint(Self.fast * Float(now), 0, 0)
+            let step = run.step(target: target, at: now, ahead: Self.east, memory: .warning)
+            XCTAssertEqual(step.build.filter { Map3DStreaming.isBehind($0, target: target, forward: Self.east) }, [], "at \(now) s")
+            asked += step.build
+            if !step.build.isEmpty { _ = run.finished(step.build, generation: 0) }
+        }
+        XCTAssertFalse(asked.contains(behind))
+        XCTAssertFalse(asked.isEmpty, "the way ahead is still built")
+
+        // It stands, then heads back west: the chunk 2 km west is ahead.
+        let west = SIMD2<Float>(-1, 0)
+        let back = run.grid.key(of: Map3DPoint(target.x - 2_000, 0, 0))
+        XCTAssertTrue(run.leftBehind.contains(back))
+        XCTAssertFalse(run.built.contains(back))
+        var seconds = 3.0
+        for _ in 0..<400 where !run.built.contains(back) {
+            seconds += 0.5
+            let step = run.step(target: target, at: seconds, ahead: west, memory: .warning)
+            if !step.build.isEmpty { _ = run.finished(step.build, generation: 0) }
+        }
+        XCTAssertTrue(run.built.contains(back))
+        XCTAssertFalse(run.leftBehind.contains(back))
+    }
+
+    /// What was let go behind the train stays gone while the camera looks
+    /// ahead, and is built again once the camera turns to it.
+    func testLookingBackBringsBackWhatWasLetGoBehind() throws {
+        var view = window(radius: 6_000)
+        var target = Map3DPoint(0, 0, 0)
+        for frame in 0...60 {
+            let now = Double(frame) / 60
+            target = Map3DPoint(Self.fast * Float(now), 0, 0)
+            let step = view.step(target: target, at: now, ahead: Self.east, seeing: following(target))
+            if !step.build.isEmpty { _ = view.finished(step.build, generation: 0) }
+        }
+        let grid = view.grid
+        let forward = following(target)
+        XCTAssertFalse(view.shed(farFrom: target, radius: Map3DStreaming.sight(of: forward), seeing: forward, ahead: Self.east).isEmpty)
+        // The same place seen from a camera turned round and leant over.
+        var lookingBack = Map3DCamera(target: target, distance: 250, heading: Float.pi * 3 / 2)
+        lookingBack.pitch = Float.pi * 70 / 180
+        let back = try XCTUnwrap(view.leftBehind.sorted().first {
+            grid.isSeen($0, by: lookingBack, slack: Map3DStreaming.slack)
+                && Map3DStreaming.distance(of: $0, to: target) <= Map3DStreaming.around
+        })
+        XCTAssertFalse(grid.isSeen(back, by: forward, slack: Map3DStreaming.slack))
+        // The train stands at a station, the camera still looking ahead.
+        var seconds = 1.0
+        for _ in 0..<20 {
+            seconds += 0.5
+            let step = view.step(target: target, at: seconds, ahead: Self.east, sight: forward.distance, seeing: forward, room: false)
+            XCTAssertFalse(step.build.contains(back))
+            if !step.build.isEmpty { _ = view.finished(step.build, generation: 0) }
+        }
+        XCTAssertTrue(view.leftBehind.contains(back))
+        XCTAssertFalse(view.built.contains(back))
+        for _ in 0..<400 where !view.built.contains(back) {
+            seconds += 0.5
+            let step = view.step(target: target, at: seconds, ahead: Self.east, sight: lookingBack.distance, seeing: lookingBack, room: false)
+            if !step.build.isEmpty { _ = view.finished(step.build, generation: 0) }
+        }
+        XCTAssertTrue(view.built.contains(back))
+        XCTAssertFalse(view.leftBehind.contains(back))
+    }
+
+    /// A train that stands (it only heads somewhere) keeps the ground
+    /// round it as before: over the budget, only what is further than the
+    /// window keeps and off the screen goes.
+    func testOverBudgetBehindAStandingTrainIsAsBefore() {
+        var standing = window(radius: 6_000)
+        let camera = following(.zero)
+        _ = standing.step(target: .zero, at: 0, ahead: Self.east, seeing: camera)
+        _ = standing.step(target: .zero, at: 1, ahead: Self.east, seeing: camera)
+        let round = standing.grid.area(round: .zero, radius: Map3DStreaming.around)
+        XCTAssertTrue(round.allSatisfy { standing.built.contains($0) })
+        let dropped = standing.shed(farFrom: .zero, radius: Map3DStreaming.sight(of: camera), seeing: camera, ahead: Self.east)
+        XCTAssertFalse(dropped.isEmpty)
+        XCTAssertTrue(dropped.allSatisfy { Map3DStreaming.distance(of: $0, to: .zero) > Map3DStreaming.around })
+        XCTAssertTrue(round.allSatisfy { standing.built.contains($0) })
+        XCTAssertTrue(standing.leftBehind.isEmpty)
+    }
+
+    /// A block's chunks are made ready one at a time, each let go of
+    /// before the next is made, in the order built.
+    func testHandOverLetsGoOfEachBeforeTheNext() {
+        final class Count {
+            var released = 0
+        }
+        final class Built {
+            let number: Int
+            private let count: Count
+            init(_ number: Int, _ count: Count) {
+                self.number = number
+                self.count = count
+            }
+            deinit { count.released += 1 }
+        }
+        let count = Count()
+        var built = (0..<8).map { Built($0, count) }
+        var order: [Int] = []
+        let ready: [Int] = Map3DStreaming.handOver(&built) { chunk in
+            XCTAssertEqual(count.released, chunk.number, "every one before it is let go")
+            order.append(chunk.number)
+            return chunk.number == 3 ? nil : chunk.number * 10
+        }
+        XCTAssertEqual(order, Array(0..<8))
+        XCTAssertEqual(ready, [0, 10, 20, 40, 50, 60, 70])
+        XCTAssertTrue(built.isEmpty)
+        XCTAssertEqual(count.released, 8)
+        var none: [Built] = []
+        XCTAssertTrue(Map3DStreaming.handOver(&none) { $0.number }.isEmpty)
+    }
+
+    /// A chunk's meshes are kept with no more room than they hold, and
+    /// putting two together once holds what adding one to the other does.
+    func testChunkMeshesAreKeptWithNoSpareRoom() throws {
+        var roomy: [UInt32] = []
+        roomy.reserveCapacity(100_000)
+        roomy.append(contentsOf: 0..<10_000)
+        let exact = Map3DMesh.trimmed(roomy)
+        XCTAssertEqual(exact, roomy)
+        XCTAssertLessThan(exact.capacity, roomy.capacity / 2)
+        // Too little to be worth a copy: as it is.
+        var small: [UInt32] = []
+        small.reserveCapacity(1_000)
+        small.append(contentsOf: 0..<600)
+        XCTAssertEqual(Map3DMesh.trimmed(small).capacity, small.capacity)
+
+        var boxes = 0
+        func add(to mesh: inout Map3DMesh) {
+            mesh.addBox(base: Map3DPoint(15 + Float(boxes % 30) * 8, 0, 15 + Float(boxes / 30 % 30) * 8), length: 6, width: 6, height: 5,
+                        top: 0xFF88_8888, side: 0xFF77_7777)
+            boxes += 1
+        }
+        var ground = Map3DMesh(), near = Map3DMesh()
+        for _ in 0..<50 { add(to: &ground) }
+        for _ in 0..<40 { add(to: &near) }
+        var added = ground, once = ground
+        added.append(near)
+        once.appendOnce(near)
+        XCTAssertEqual(once.vertices, added.vertices)
+        XCTAssertEqual(once.indices, added.indices)
+        XCTAssertLessThanOrEqual(once.vertices.capacity, added.vertices.capacity)
+
+        // Built by adding to them, as the builder's are, until the array
+        // has just grown: a quarter and more of it spare. In the builder
+        // itself, so the arrays are its own and nothing else's copy.
+        func grow(_ mesh: inout Map3DMesh) {
+            while mesh.vertices.count < 20_000 || mesh.vertices.capacity - mesh.vertices.count <= mesh.vertices.count / 4 { add(to: &mesh) }
+        }
+        let world = GameWorld.newGame()
+        let metre = Double(WorldCoordinate.unitsPerMetre)
+        let region = WorldRegion(minX: 0, minY: 0, maxX: 1_024 * metre, maxY: 1_024 * metre)
+        var builder = Map3DScene.Builder(originX: 0, originY: 0, region: region, world: world)
+        let key = Map3DScene.ChunkKey(column: 0, row: 0)
+        grow(&builder.meshes[key, default: Map3DMesh()])
+        grow(&builder.farMeshes[key, default: Map3DMesh()])
+        builder.nearMeshes[key] = near
+        let groundCount = builder.meshes[key]?.vertices.count ?? 0, groundIndices = builder.meshes[key]?.indices.count ?? 0
+        let farCount = builder.farMeshes[key]?.vertices.count ?? 0, farCapacity = builder.farMeshes[key]?.vertices.capacity ?? 0
+        XCTAssertGreaterThan(farCapacity - farCount, farCount / 4)
+
+        let chunk = try XCTUnwrap(builder.takeChunks(keeping: [key]).first)
+        XCTAssertEqual(chunk.mesh.vertices.count, groundCount + near.vertices.count)
+        XCTAssertEqual(chunk.mesh.indices.count, groundIndices + near.indices.count)
+        XCTAssertEqual(chunk.far.vertices.count, farCount)
+        for (name, vertices) in [("mesh", chunk.mesh.vertices), ("far", chunk.far.vertices)] {
+            let spare = vertices.capacity - vertices.count
+            XCTAssertTrue(spare <= vertices.count / 8 || spare * MemoryLayout<Map3DVertex>.stride <= 64 << 10,
+                          "\(name): \(spare) spare of \(vertices.count)")
+        }
+        XCTAssertLessThan(chunk.far.vertices.capacity, farCapacity)
+    }
 }

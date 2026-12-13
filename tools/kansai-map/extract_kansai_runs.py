@@ -108,6 +108,12 @@ SERVICE = {
     "hanshin:HS": {"first": 5 * 3600, "last": 24 * 3600, "peak": 450, "offpeak": 600},
     "hanshin:HSN": {"first": 5 * 3600, "last": 24 * 3600, "peak": 450, "offpeak": 600},
     "kintetsu:A": {"first": 5 * 3600, "last": 24 * 3600, "peak": 360, "offpeak": 600},
+    # Estimated all-stop equivalents. Nakanoshima combines the two
+    # 24-minute local patterns. Both airport services call at all three stops.
+    "keihan:KH": {"first": 5 * 3600, "last": 24 * 3600, "peak": 360, "offpeak": 450},
+    "keihan:KHN": {"first": 5 * 3600, "last": 24 * 3600, "peak": 450, "offpeak": 720},
+    "nankai:NK": {"first": 5 * 3600, "last": 24 * 3600, "peak": 450, "offpeak": 600},
+    "nankai:NKA": {"first": 5 * 3600 + 30 * 60, "last": 23 * 3600 + 30 * 60, "peak": 600, "offpeak": 600},
 }
 
 # The lines `metro_runs.json` holds, in `kansai_lines.json`'s order: the
@@ -123,7 +129,8 @@ HELD_BACK = {}
 # pack, so the game sells none of them.
 HELD_RUNS = os.path.join(HERE, "held_runs.json")
 ORDER = ["sanyoshinkansen:SYK", "tokaidoshinkansen:TK", "jrwest:A", "jrwest:O", "osakametro:M", "hankyu:HK",
-         "jrwest:R", "jrwest:S", "jrwest:HRK", "hanshin:HS", "hanshin:HSN", "kintetsu:A"]
+         "jrwest:R", "jrwest:S", "jrwest:HRK", "hanshin:HS", "hanshin:HSN", "kintetsu:A",
+         "keihan:KH", "keihan:KHN", "nankai:NK", "nankai:NKA"]
 LEFT_OUT = {}
 # The least tracks a station is laid with, for `extract_metro_runs.py`:
 # none asks for more than its timetable stands there (Kyoto's Shinkansen
@@ -131,7 +138,10 @@ LEFT_OUT = {}
 # Decision 1303: Haruka shares Kansai Airport's 2-track JR island with
 # jrwest:S (which already leaves 1 overnight set on Track 3/4), so cap
 # Haruka's Kansai Airport overnight count at 1 and stage 2 sets at Tennoji/Hineno.
-MAX_END_OVERNIGHT = {"jrwest:HRK": {"關西機場": 1}}
+# Decision 1385: Haruka's Kyoto end is its real bay (track 30) and one
+# track beside it, not four: one set stands there overnight, and the
+# others at the stations between (Shin-Osaka and Osaka too).
+MAX_END_OVERNIGHT = {"jrwest:HRK": {"關西機場": 1, "京都": 1}}
 TRACKS_AT_LEAST = {}
 
 TIMES_NOTE = ("No open timetable ({operator} publishes no GTFS and its timetable pages may not be reused): each day's "

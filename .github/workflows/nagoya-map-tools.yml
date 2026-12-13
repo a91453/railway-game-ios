@@ -1,0 +1,46 @@
+# The Nagoya and Tokai Wave 1 data contract (decisions 1405 and 1410,
+# tools/nagoya-map/README.md): seven lines, 80 stations and seven PLATEAU
+# stations checked against themselves and against the game's state, the
+# map pack folders (a Nagoya, Tokyo or Hokuriku folder turns it red until
+# the contract says so) and GameCore's RegionID.isOpenForGameplay. The
+# whole MapPacks folder is watched because the check lists its folder
+# names against the spec's packFolderAliases. Reads files of this
+# repository alone; standard library only, nothing is fetched. No
+# secrets, no macOS.
+name: Nagoya map tools
+
+on:
+  pull_request:
+    paths:
+      - "tools/nagoya-map/**"
+      - "RailwayGameApp/Resources/MapPacks/**"
+      - "Sources/GameCore/World/MultiRegionContracts.swift"
+      - ".github/workflows/nagoya-map-tools.yml"
+  push:
+    branches: [main]
+    paths:
+      - "tools/nagoya-map/**"
+      - "RailwayGameApp/Resources/MapPacks/**"
+      - "Sources/GameCore/World/MultiRegionContracts.swift"
+      - ".github/workflows/nagoya-map-tools.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nagoya-map-tools-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: The contract agrees with itself and the game
+        run: python3 -I tools/nagoya-map/nagoya_wave1_contracts.py --summary
+      - name: Tests
+        run: python3 -B -m unittest discover -s tools/nagoya-map

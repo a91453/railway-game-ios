@@ -9,9 +9,20 @@ import XCTest
 final class WebsiteScreenshotTests: XCTestCase {
     /// A title or button the tests look for, in the language the workflow's
     /// `language` input runs them in (the App Store's English screenshots).
+    /// Decision 1420: in Japanese, the String Catalog's Japanese for the
+    /// English, or the English itself where the catalog has none, as the
+    /// app shows it.
     static func shown(_ chinese: String, _ english: String) -> String {
-        ProcessInfo.processInfo.environment["SCREENSHOT_LANGUAGE"] == "en" ? english : chinese
+        switch ProcessInfo.processInfo.environment["SCREENSHOT_LANGUAGE"] {
+        case "en": english
+        case "ja": japanese[english] ?? english
+        default: chinese
+        }
     }
+
+    /// Decision 1420: the Japanese of each English the tests pass to
+    /// ``shown(_:_:)``, as `Localizable.xcstrings` has it.
+    private static let japanese = ["Lines": "路線", "Done": "完了"]
 
     /// Decision 536: a train of a real line bought, the Neiwan Line's and
     /// the Danhai light rail's, followed: its card says what it is, the
@@ -3958,7 +3969,7 @@ final class WebsiteScreenshotTests: XCTestCase {
     /// and its button opens the purchase card. The trace is drawn by the
     /// Debug app's `-ui-test-trace-for-sale` through the tool's own taps.
     func testTracedLineForSale() {
-        let app = launch(extra: ["-ui-test-trace-for-sale"])
+        let app = launch(extra: ["-screenshot-air-maps", "taiwan", "-ui-test-trace-for-sale"])
         defer { app.terminate() }
         let newGame = app.buttons["start.newGame"]
         XCTAssertTrue(newGame.appears(within: 10))
@@ -3987,7 +3998,7 @@ final class WebsiteScreenshotTests: XCTestCase {
     /// a real-world game at Banqiao, opened from the lines panel's lines
     /// for sale. For the screenshot review of its pull request.
     func testAnkengLRTForSale() {
-        let app = launch()
+        let app = launch(extra: ["-screenshot-air-maps", "taiwan"])
         defer { app.terminate() }
         let newGame = app.buttons["start.newGame"]
         XCTAssertTrue(newGame.appears(within: 10))
@@ -4024,7 +4035,7 @@ final class WebsiteScreenshotTests: XCTestCase {
     /// line's price and the price of both. For the screenshot review of
     /// its pull request.
     func testLinesSoldTogether() {
-        let app = launch()
+        let app = launch(extra: ["-screenshot-air-maps", "taiwan"])
         defer { app.terminate() }
         let newGame = app.buttons["start.newGame"]
         XCTAssertTrue(newGame.appears(within: 10))
@@ -4076,7 +4087,7 @@ final class WebsiteScreenshotTests: XCTestCase {
     /// trace is drawn by the Debug app's `-ui-test-trace-refused` through
     /// the tool's own taps.
     func testTraceNoGradeReaches() {
-        let app = launch(extra: ["-ui-test-trace-refused"])
+        let app = launch(extra: ["-screenshot-air-maps", "taiwan", "-ui-test-trace-refused"])
         defer { app.terminate() }
         let newGame = app.buttons["start.newGame"]
         XCTAssertTrue(newGame.appears(within: 10))
@@ -4124,7 +4135,7 @@ final class WebsiteScreenshotTests: XCTestCase {
     }
 
     private func tracePreviewShot(argument: String, station: String, search text: String, name: String) {
-        let app = launch(extra: [argument])
+        let app = launch(extra: ["-screenshot-air-maps", "taiwan", argument])
         defer { app.terminate() }
         let newGame = app.buttons["start.newGame"]
         XCTAssertTrue(newGame.appears(within: 10))
@@ -4325,7 +4336,7 @@ final class WebsiteScreenshotTests: XCTestCase {
             shootCityTitle(english ? "city-title-blank-english" : "city-title-blank", in: app)
         }
         // A new game in Taipei: the demo has no goals in its menu.
-        let app = launch()
+        let app = launch(extra: ["-screenshot-air-maps", "taiwan"])
         defer { app.terminate() }
         let newGame = app.buttons["start.newGame"]
         XCTAssertTrue(newGame.appears(within: 30))
@@ -4706,7 +4717,7 @@ final class WebsiteScreenshotTests: XCTestCase {
     /// The sights of the whole of Taiwan (decision 174): their stars on the
     /// map, then their panel with the stars, the season and the shops.
     func testTourism() {
-        let app = launch()
+        let app = launch(extra: ["-screenshot-air-maps", "taiwan"])
         defer { app.terminate() }
         let newGame = app.buttons["start.newGame"]
         XCTAssertTrue(newGame.appears(within: 10))
@@ -5745,9 +5756,16 @@ final class WebsiteScreenshotTests: XCTestCase {
         XCUIDevice.shared.orientation = .landscapeLeft
         let app = XCUIApplication()
         // The workflow's `language` input en puts every test in English
-        // (the App Store's English screenshots).
-        let english = english || ProcessInfo.processInfo.environment["SCREENSHOT_LANGUAGE"] == "en"
-        let language = english ? ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"] : ["-AppleLanguages", "(zh-Hant)", "-AppleLocale", "zh_TW"]
+        // (the App Store's English screenshots); decision 1420: ja in
+        // Japanese, unless the test asks for English itself.
+        let asked = ProcessInfo.processInfo.environment["SCREENSHOT_LANGUAGE"]
+        let language = if english || asked == "en" {
+            ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        } else if asked == "ja" {
+            ["-AppleLanguages", "(ja)", "-AppleLocale", "ja_JP"]
+        } else {
+            ["-AppleLanguages", "(zh-Hant)", "-AppleLocale", "zh_TW"]
+        }
         // Kind store: no frame rate or gesture hint over the 3D map.
         let clean = ProcessInfo.processInfo.environment["SCREENSHOT_CLEAN"] == "1" && !extra.contains("-screenshot-3d-clean")
         app.launchArguments = ["-ui-testing"] + language + extra + (clean ? ["-screenshot-3d-clean"] : [])

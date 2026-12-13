@@ -106,21 +106,28 @@ extension Map3DPlacementAuditBaseline {
     /// platform loops 15–16 (`edge(1476)`/`edge(1481)`) off it over the pre-existing
     /// Mikasa River `minor` bridge's west ramp (`p=(137.6,-485.1)`), adding two 5 m
     /// viaduct-clearance cells `(23,-94)` and `(24,-95)` (Hakata D4: 5 → 7).
+    ///
+    /// Decision 1424 (2026-12-13): D2 9 → 11 and D11 112 → 115, D4 12 → 11
+    /// and D5 8 → 7, red in the nightlies of 2026-12-12 and 2026-12-13
+    /// after decision 1299 lowered the roads and their markings, and
+    /// measured so on `main` `0589763cd` (`PLACEMENT_AUDIT_ONLY=japan`; D2
+    /// by region 0 + 0 + 1 + 0 + 10 + 0, Nagasaki's 10; D11 0 + 10 + 11 +
+    /// 28 + 50 + 16).
     static let wholeJapan = CountryCounts(
         r1: 54,
         r2: 0,
         r3: 0,
         r4: 1,
         d1: 10,
-        d2: 9,
+        d2: 11,
         d3: 0,
-        d4: 12,
-        d5: 8,
+        d4: 11,
+        d5: 7,
         d6: 19,
         d7: 11,
         d8: 0,
         d9: 23,
         d10: 73,
-        d11: 112
+        d11: 115
     )
 }

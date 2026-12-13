@@ -234,6 +234,8 @@ public enum Map3DFoliage {
             case .palm, .palmFar: (.evergreen, 0.7)
             case .shrubRound, .shrubRoundFar, .shrubBank, .shrubBankFar: (.shrub, 0)
             case .shrubFlower, .shrubFlowerFar: (.evergreen, 0)
+            // Decision 1393: an evergreen fig; its lowest leaves at 38.6% of its height.
+            case .banyan, .banyanFar: (.evergreen, 0.38)
             }
             kinds.append((unit.modelName, kind, crownFrom))
         }

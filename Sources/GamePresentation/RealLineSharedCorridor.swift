@@ -100,6 +100,18 @@ enum RealTrackLevel: Int, Hashable, Sendable, Comparable {
         "osakametro:M|難波": (.underground, 0),
         "hanshin:HSN|大阪難波": (.underground, 0),
         "kintetsu:A|大阪難波": (.underground, 0),
+        // Decision 1349: Keihan's viaduct crosses over the Loop Line's at
+        // Kyobashi, and Nankai's over it at Shin-Imamiya. Keihan's
+        // Yodoyabashi and its Nakanoshima Line's Naniwabashi and Oebashi,
+        // each within 450 m of another, are stations of their own; the
+        // Nakanoshima Line passes under the Midosuji Line beside Oebashi.
+        "jrwest:O|京橋": (.elevated, 0),
+        "keihan:KH|京橋": (.elevated, 1),
+        "jrwest:O|新今宮": (.elevated, 0),
+        "nankai:NK|新今宮": (.elevated, 1),
+        "keihan:KH|淀屋橋": (.underground, 0),
+        "keihan:KHN|浪花橋": (.underground, 0),
+        "keihan:KHN|大江橋": (.underground, 0),
     ]
 
     /// ``declared`` for the station `station` of line `line`.

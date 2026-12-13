@@ -26,8 +26,12 @@ enum Map3DMunakataTaisha {
         id: "jp-shrines-munakata", map: "fukuoka",
         // The two halls' outlines (relations 10384942 and 10384943) in one
         // box, 29.5 m by 14.4 m along 138.7°, moved 0.75 m east and 0.63 m
-        // south.
-        latitude: 33.8311476, longitude: 130.5143067,
+        // south; then 0.5 m west and 2.5 m south (decision 1411), onto
+        // PLATEAU's outline of the halls (Munakata 2020, 29.6 m by 14.5 m
+        // along 139.6°), which the cloister round them is drawn from too:
+        // OpenStreetMap's two halls stand that much off it, its other
+        // buildings here on it.
+        latitude: 33.8311251, longitude: 130.5143013,
         palette: palette,
         encoded: encoded,
         size: (29.66, 31.26, 11.50))

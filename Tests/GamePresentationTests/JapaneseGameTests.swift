@@ -18,6 +18,17 @@ final class JapaneseGameTests: XCTestCase {
         XCTAssertEqual(LanguageChoice.system.title(in: .japanese, on: .iPhone), "iPhoneと同じ")
     }
 
+    func testFirstMapGuidanceInJapanese() throws {
+        let hint = try XCTUnwrap(AirRoutes(cities: Set(OverseasMap.allCases)).firstMapHint(in: .japanese))
+        XCTAssertTrue(hint.contains("台湾、香港、九州・山口、日本・京阪神"), hint)
+        XCTAssertTrue(hint.contains("ロヴァニエミはいつでも遊べます"), hint)
+        let table = TranslationTable.japanese
+        XCTAssertEqual(table.translate("Start in 台湾 on your first real-world map?"), "最初の実在の地図に台湾を選びますか？")
+        XCTAssertEqual(table.translate("Loading the map… This usually takes a few seconds."), "地図を読み込んでいます（通常は数秒かかります）。")
+        XCTAssertEqual(table.translate("Other regions unlock when flights begin. Rovaniemi is always available."),
+                       "ほかの地域は航空路線が開通すると遊べます。ロヴァニエミはいつでも遊べます。")
+    }
+
     /// A sentence written out with interpolations reaches the table
     /// finished (Swift takes the literal as a `String`), so the table finds
     /// its key by its words and puts what stood in the interpolations into
