@@ -188,6 +188,7 @@ Loop	待避線
 Losing money	赤字のみ
 Lost money yesterday	昨日赤字
 Low	閑散
+Low morning sun from the east, just after sunrise.	日の出直後、東から低く差す朝の光です。
 Low-rise	低層
 Lower	下げる
 Lower track 8 m	線路を8 m下げる
@@ -470,6 +471,7 @@ Ngong Ping Cable Car	昂坪ロープウェイ
 Night	夜間
 Night Control Room	ナイト指令室
 Night High-Contrast	夜間ハイコントラスト
+Night Lights	夜景
 Night market	夜市
 Nippo Line	日豊本線
 Nippo Line (Kokura–Oita)	日豊本線（小倉〜大分）

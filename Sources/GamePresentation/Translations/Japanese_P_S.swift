@@ -519,6 +519,7 @@ See {0} in 3D	{0}を3Dで見る
 Seed {0}.	シード {0}。
 Seen at 	見られる空港：
 Seen here: 	見られる場所：
+Sees about as much as your eyes do.	人の目とほぼ同じ範囲が写ります。
 Select	選択
 Select All	すべて選択
 Select a line first.	先に路線を選んでください。
@@ -630,6 +631,7 @@ Shows the forecast of the next seven days.	今後7日間の予報を表示しま
 Shows the station's details.	駅の詳細を表示します。
 Shows the track, train and building tools at the map's edge.	地図の端に線路・列車・建物ツールを表示します。
 Shows the train at its platform in 3D.	列車が停まるホームを3Dで表示します。
+Shows the train with the street around it, as a passer-by sees it.	通行人の目線で、列車と周りの街並みを写します。
 Shows up to {0} trains at once. To add another, take one off first.	一度に最大{0}本まで表示します。追加するには先に1本外してください。
 Shows your railway, trains and town in 3D.	あなたの鉄道、列車、町を3Dで表示します。
 Shows {0} {1} of train: {2}.{3}	展示中の列車 {0}形式：{2}。{3}
@@ -890,6 +892,7 @@ Storage rent (daily)	保管料（日次）
 Storage rent {0} a day: trains have brought {1} t of building materials that lie here, and each ton beyond {2} t pays rent.	保管料 1日{0}：列車で運ばれた建材が{1} tここに残っていて、{2} tを超える分に保管料がかかります。
 Straight	直線
 Straight on from the track	線路からまっすぐ延長
+Street	街角スナップ
 Street bus stop	路上バス停
 Street lights, poles, signals, bus stops and roadside trees on the 3D map stand on the pavement or the ground, no longer in the air or in the road.	3D地図の街灯、電柱、信号機、バス停、街路樹が歩道や地面の上に立ち、宙に浮いたり車道に立ったりしなくなりました。
 Street trams stop at low open-air stops, some building materials trains now run silver cement wagons from cement silo yards, and Ōmura depot stands beside the Nishi-Kyushu Shinkansen.	路面電車は屋根のない低い電停に停まり、一部の建材列車は銀色のセメント貨車になってセメントサイロの貨物駅から出発し、西九州新幹線の横には大村車両基地が建ちました。
