@@ -455,6 +455,16 @@ struct QuadTrackLaying {
         return RealLineAcquisition.Start(name: name, at: platform.at, forward: atStart)
     }
 
+    /// Decision 1400 (REVIEW-L52 P3-8): the tracks in the order their
+    /// pieces are laid, `main` first and then the rest of `order` (right to
+    /// left); `nil` unless `order` names four different tracks, `main`
+    /// among them. The pieces are then taken by position, not looked up
+    /// by number in a dictionary, so a repeated track cannot crash.
+    static func laidOrder(main: Track, order: [Track]) -> [Track]? {
+        guard order.count == 4, Set(order).count == order.count, order.contains(main) else { return nil }
+        return [main] + order.filter { $0 != main }
+    }
+
     /// The line `spec` laid along `path`, its stations `stops` at the
     /// distances `at` along it, with platforms `platformLength` long;
     /// `nil` where the spec does not fit (``QuadTrackSpec/issues(stops:)``),
@@ -507,6 +517,9 @@ struct QuadTrackLaying {
         let stagger = QuadGeometry.crossoverStagger, clear = RealWorldDemo.platformMargin
         var crossings: [(lower: Track, upper: Track, at: Double, stop: Int)] = []
         let order = plain.tracks.map { Track(lane: $0.lane, up: $0.up) } // right to left
+        // Decision 1400 (REVIEW-L52 P3-8): four different tracks, the main
+        // among them, or nothing is laid (never a crash on a bad order).
+        guard let laidOrder = Self.laidOrder(main: main, order: order) else { return nil }
         // The first station's ladder: in on the down tracks, out up the
         // way on the up tracks, moving left a track at a time.
         var low = holds[0].upperBound + rampOut[0] + clear
@@ -568,11 +581,11 @@ struct QuadTrackLaying {
             avoiding.append(crossing.at...(crossing.at + length))
         }
         let mainPlan = RealWorldDemo.TrackPlan(path, forced: forced, avoiding: avoiding, structure: structure)
-        let besides = order.filter { $0 != main }
+        let besides = Array(laidOrder.dropFirst())
         let plans = [mainPlan] + RealLineLaying.quadPlans(beside: mainPlan, tracks: besides) { offset($0, at: $1) }
         var tracks: [Track: Int] = [main: 0]
         for (number, key) in besides.enumerated() { tracks[key] = number + 1 }
-        guard plans.allSatisfy({ !$0.nodes.isEmpty }) else { return nil }
+        guard plans.count == laidOrder.count, plans.allSatisfy({ !$0.nodes.isEmpty }) else { return nil }
 
         func coordinates(_ plan: RealWorldDemo.TrackPlan) -> [WorldCoordinate] {
             plan.nodes.indices.map { WorldCoordinate(x: plan.nodes[$0].point.x, y: plan.nodes[$0].point.y, z: plan.heights[$0]) }
@@ -584,8 +597,7 @@ struct QuadTrackLaying {
             }
         }
         var pieces: [RealLineAcquisition.Piece] = []
-        for (number, plan) in plans.enumerated() {
-            let key = tracks.first { $0.value == number }!.key
+        for (key, plan) in zip(laidOrder, plans) {
             let nodes = coordinates(plan)
             var piece = RealLineAcquisition.Piece(
                 nodes: nodes, start: nil, end: nil, curves: plan.curves, distances: plan.distances, structure: plan.structure, together: false,

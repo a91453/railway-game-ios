@@ -56,8 +56,21 @@ public enum Map3DRoadPresentation {
 
     /// Whether the idle sun-shadow map should be lent straight down at night
     /// for bridge/viaduct road-pool occlusion.
-    public static func wantsNightOverhead(lights: Float, sunStrength: Float) -> Bool {
-        lights > 0 && sunStrength <= 0
+    /// Decision 1400: only with a raised deck where the map would look
+    /// (`raisedDeckInView`, asked only after dark): on flat ground there is
+    /// nothing overhead to dim a pool, and the depth pass would be wasted.
+    /// Rain and snow still ask for the map on their own
+    /// (``Map3DSurfaceWeather/wantsShelter(rain:surface:nightOverhead:)``).
+    public static func wantsNightOverhead(lights: Float, sunStrength: Float, raisedDeckInView: () -> Bool = { true }) -> Bool {
+        lights > 0 && sunStrength <= 0 && raisedDeckInView()
+    }
+
+    /// Decision 1400: whether a chunk's box (`minimum` to `maximum`, scene
+    /// metres) reaches into the square `region` holds, on the ground.
+    public static func reaches(_ region: Map3DSunShadow.Region, minimum: Map3DPoint, maximum: Map3DPoint) -> Bool {
+        let centre = region.centre, extent = region.extent
+        return maximum.x >= centre.x - extent && minimum.x <= centre.x + extent
+            && maximum.z >= centre.z - extent && minimum.z <= centre.z + extent
     }
 
     /// Reversed-Z forward depth push (world metres) for a vertex `layer` at

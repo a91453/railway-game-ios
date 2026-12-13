@@ -5146,6 +5146,76 @@ extension RealLineLaying {
         }
     }
 
+    /// Decision 1400 (REVIEW-L51 P3-2): the lines `realLine` may be laid
+    /// onto (``SharedCorridorSpec``, by their real line) whose track the
+    /// track it left when removed (`left`) still meets at a node: it was
+    /// joined to them (decision 1289), and their legs were kept to their
+    /// own platforms then (``keptToOwnPlatforms(_:stops:in:)``). None for
+    /// a line that left nothing or was laid apart.
+    ///
+    /// Only a stretch joined between stations at both ends, as decision
+    /// 1281 lays it (the Airport Express's: onto the track past one
+    /// station, off it where the two ways part, no stop shared on it):
+    /// laid apart, such a line no longer touches the other's track. A
+    /// line that ends on the other's track (Haruka's at Kansai Airport,
+    /// ``SharedCorridorSpec/Junction/lineEnd``) stays joined there, and
+    /// the trams' routes that share stops are never laid with gaps; their
+    /// lists stay as they are.
+    static func corridorHostsJoined(left: [TrackEdgeID], realLine: String, in world: GameWorld) -> Set<String> {
+        guard !left.isEmpty, let spec = corridorSpec(of: realLine), spec.calls.isEmpty, case .past = spec.merge,
+              case .tracesMeet = spec.diverge,
+              let track = world.acquisition(of: spec.host)?.track.map(Set.init), !track.isEmpty else { return [] }
+        let leftEdges = Set(left)
+        let meets = world.network.nodes.contains { node in
+            node.ends.contains { leftEdges.contains($0.edge) } && node.ends.contains { track.contains($0.edge) }
+        }
+        return meets ? [spec.host] : []
+    }
+
+    /// Decision 1400 (REVIEW-L51 P3-2): ``keptToOwnPlatforms(_:stops:in:)``
+    /// undone for the legs into the stops `at`: a leg whose list is just
+    /// the line's own other platforms there for its lane (decision 1336),
+    /// as many as that names (all of them, up to
+    /// ``LineRoutePreference/maximumAlternates``), stops at its one
+    /// platform again (decision 57), keeping its way and lane. A list of
+    /// any other shape (one naming another line's platform, a shorter
+    /// one) is not that rule's and is kept. Kept again (the line bought
+    /// joined once more), each such leg lists the same platforms.
+    static func releasedFromOwnPlatforms(_ preferences: [LineRoutePreference], at stops: Set<Int>) -> [LineRoutePreference] {
+        struct Into: Hashable {
+            let stop: Int
+            let lane: RunLane?
+        }
+        var own: [Into: Set<TrackPlatform>] = [:]
+        for preference in preferences {
+            own[Into(stop: preference.to, lane: preference.lane), default: []].formUnion([preference.platform] + preference.alternates)
+        }
+        return preferences.map { preference in
+            guard !preference.alternates.isEmpty, stops.contains(preference.to),
+                  let mine = own[Into(stop: preference.to, lane: preference.lane)] else { return preference }
+            let others = mine.subtracting([preference.platform])
+            let listed = Set(preference.alternates)
+            guard listed.count == preference.alternates.count, listed.isSubset(of: others),
+                  listed.count == min(others.count, LineRoutePreference.maximumAlternates) else { return preference }
+            return LineRoutePreference(from: preference.from, to: preference.to, tracks: preference.tracks, platform: preference.platform, lane: preference.lane)
+        }
+    }
+
+    /// Decision 1400 (REVIEW-L52 P3-7): `preferences` with every leg into
+    /// stop `stop` sent to `platform` first and then `alternates` (decision
+    /// 740), as the Shinkansen's rebuilt legs are: each keeps its lane
+    /// (decision 1304), and its way (`tracks`) when that way ends on
+    /// `platform`'s track; a way to another platform is dropped, since it
+    /// would lead the train past the one it now prefers.
+    static func preferring(_ preferences: [LineRoutePreference], to stop: Int, platform: TrackPlatform,
+                           alternates: [TrackPlatform]) -> [LineRoutePreference] {
+        preferences.map { pref in
+            guard pref.to == stop else { return pref }
+            let tracks = pref.tracks.last?.edge == platform.edge ? pref.tracks : []
+            return LineRoutePreference(from: pref.from, to: stop, tracks: tracks, platform: platform, alternates: alternates, lane: pref.lane)
+        }
+    }
+
     /// Decision 1147: on a single track with a loop at each station, the
     /// legs the line's runs drive past stations (decision 605's express
     /// runs, decision 1066's legs), each to the platform the leg from the
@@ -5268,6 +5338,9 @@ extension RealLineLaying {
             GameSession.readLand(roundStationsOf: &world, population: population, places: places, water: water, coverage: coverage)
         }
         let landed = world.economy.balance
+        // Decision 1400 (REVIEW-L51 P3-2): the lines whose track what it
+        // left still meets, read before that is taken up.
+        let joinedBefore = Self.corridorHostsJoined(left: world.trackLeft(by: acquisition.realLine), realLine: acquisition.realLine, in: world)
         // Decision 528: what the same line left when it was removed.
         try acquisition.clearing?.apply(to: &world)
         let standing = Set(world.network.edges.map(\.id))
@@ -5607,10 +5680,8 @@ extension RealLineLaying {
         // so a Kintetsu train waiting for its return cannot block the
         // only preferred platform from Sakuragawa.
         if acquisition.realLine == "hanshin:HSN", let namba = platformsOf[0], namba.count == 8 {
-            preferences = preferences.map { pref in
-                guard pref.to == 0 else { return pref }
-                return LineRoutePreference(from: pref.from, to: 0, platform: namba[0], alternates: Array(namba[1...3]))
-            }
+            // Decision 1400 (REVIEW-L52 P3-7): keeping each leg's lane and way.
+            preferences = Self.preferring(preferences, to: 0, platform: namba[0], alternates: Array(namba[1...3]))
         }
         // Decision 1301: Sanyo Shinkansen (`sanyoshinkansen:SYK`) at Shin-Kobe
         // (4 tracks): keep Sanyo's own arrivals on platforms 0–2 so platform 3
@@ -5699,6 +5770,30 @@ extension RealLineLaying {
                     try world.setLineRoutePreferences(
                         id, to: RealLineLaying.keptToOwnPlatforms(pattern.routePreferences, stops: joined.stops, in: world.network), pattern: index
                     )
+                }
+            }
+        } else if !joinedBefore.isEmpty {
+            // Decision 1400 (REVIEW-L51 P3-2): bought again apart from the
+            // line it was joined to (decision 1289: its old junctions
+            // taken up above), so the lists that joining gave that line's
+            // legs (and its parents') into the stations the two share go:
+            // one platform each again, as before the two were joined.
+            // Removing it alone keeps them: what it left stays joined.
+            let specs = SharedCorridorSpec.declared(of: acquisition.realLine).filter { joinedBefore.contains($0.host) }
+            let hosts = specs.compactMap { world.acquisition(of: $0.host)?.line }
+            let hostParents = specs.compactMap { spec in
+                (RealBranchLine.urbanLines + RealBranchLine.overseasLines).first {
+                    "\(RealBranchLine.dataSystem(of: $0.system)):\($0.network)" == spec.host
+                }?.shares
+            }.compactMap { world.acquisition(of: $0)?.line }
+            let shared = Set(stations)
+            for id in Array(Set(hosts + hostParents)).sorted(by: { $0.rawValue < $1.rawValue }) {
+                guard let host = world.line(id: id) else { continue }
+                let at = Set(host.stops.indices.filter { shared.contains(host.stops[$0]) })
+                guard !at.isEmpty else { continue }
+                try world.setLineRoutePreferences(id, to: Self.releasedFromOwnPlatforms(host.routePreferences, at: at))
+                for (index, pattern) in host.patterns.enumerated() {
+                    try world.setLineRoutePreferences(id, to: Self.releasedFromOwnPlatforms(pattern.routePreferences, at: at), pattern: index)
                 }
             }
         }
