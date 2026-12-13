@@ -122,7 +122,9 @@ class StringsAndWiringTest {
     fun newGame_asksTheModeInsteadOfAlwaysManaging() {
         val screen = source("GameScreen.kt")
         assertFalse(screen.contains("managementMode = true"))
-        assertTrue(screen.contains("session.startTaiwanNewGame(label, managementMode = managementMode)"))
+        // Decision 1421: the mode the player chose goes on through the unsaved-changes question.
+        assertTrue(screen.contains("requestWorldSwitch(PendingWorldSwitch.TaiwanNewGame(label, managementMode))"))
+        assertTrue(screen.contains("managementMode = request.managementMode"))
         val panel = source("ui/panels/InteractivePanels.kt")
         assertTrue(panel.contains("R.string.new_game_mode_management"))
         assertTrue(panel.contains("R.string.new_game_mode_free"))
@@ -141,7 +143,70 @@ class StringsAndWiringTest {
         val map = source("FilamentMap3D.kt")
         assertFalse(map.contains("trackedTrainIndex"))
         assertTrue(map.contains("trainIndexOf(frame.trains3d, trainRows, followedId)"))
-        assertTrue(map.contains("drawnTrainIndex(i, liveConsists.size, followedRow)"))
+        // Decision 1421: the followed train is drawn through the budget, which never leaves it out.
+        assertFalse(map.contains("drawnTrainIndex"))
+        assertTrue(map.contains("trainBudget.select(frame.trains3d, trainRows, followedRow,"))
+    }
+
+    @Test
+    fun whatDecision1421Shows_isSaidInEveryLanguage_withNoArguments() {
+        val needed = listOf(
+            "notice_crashed_save_skipped", "notice_crashed_saves_skipped_demo",
+            "action_cancel",
+            "unsaved_switch_title", "unsaved_switch_message",
+            "unsaved_switch_save_action", "unsaved_switch_discard_action",
+        )
+        val english = strings("values")
+        assertEquals(251, english.size)
+        for (folder in languages) {
+            val table = strings(folder)
+            assertEquals("$folder: how many strings", 251, table.size)
+            for (name in needed) {
+                val text = table[name]
+                assertTrue("$folder lacks $name", text?.isNotBlank() == true)
+                assertTrue("$folder/$name takes arguments", arguments(text!!).isEmpty() && !text.contains('%'))
+            }
+            // What the player reads names no file, no slot's own name and no program.
+            for (name in needed) {
+                val text = table.getValue(name).lowercase()
+                for (word in listOf("sentinel", "autosave_prev", "gamecore", ".json", "crc")) {
+                    assertFalse("$folder/$name says $word", text.contains(word))
+                }
+            }
+        }
+        for (folder in languages.drop(1)) {
+            val table = strings(folder)
+            for (name in needed) {
+                assertTrue("$folder/$name is the English", table.getValue(name) != english.getValue(name))
+            }
+        }
+        // Each is shown: the two notices in the notice card, the rest in the question.
+        val screen = source("GameScreen.kt")
+        for (name in needed) assertTrue("$name is not shown", screen.contains("R.string.$name"))
+        assertTrue(screen.contains("SessionNotice.CRASHED_SAVE_SKIPPED -> R.string.notice_crashed_save_skipped"))
+        assertTrue(
+            screen.contains("SessionNotice.CRASHED_SAVES_SKIPPED_BUNDLED_OPENED -> R.string.notice_crashed_saves_skipped_demo"),
+        )
+    }
+
+    @Test
+    fun theProbeWorkflowRunsTheseTests() {
+        val workflow = StringsAndWiringTestSources.repositoryFile(".github/workflows/android-probe.yml")
+        assertTrue("${workflow.path} was not found", workflow.isFile)
+        val text = workflow.readText()
+        val start = text.indexOf("\n  unit-tests:")
+        assertTrue("no unit-tests job", start >= 0)
+        val next = Regex("""\n  [a-z][a-z-]*:\n""").find(text, start + 1)?.range?.first ?: text.length
+        val job = text.substring(start, next)
+        // On Linux with the runner's JDK 17, waiting for no Swift build, and not left to pass when it fails.
+        assertTrue(job.contains("runs-on: ubuntu-24.04"))
+        assertFalse(job.contains("needs:"))
+        assertFalse(job.contains("continue-on-error"))
+        assertTrue(job.contains("JAVA_HOME_17_X64"))
+        assertTrue(job.contains("./gradlew --no-daemon :app:testDebugUnitTest -x checkJniLibs"))
+        // No test was skipped or filtered out, and the count is checked against the reports.
+        assertFalse(job.contains("--tests"))
+        assertTrue(job.contains("app/build/test-results/testDebugUnitTest"))
     }
 
     @Test

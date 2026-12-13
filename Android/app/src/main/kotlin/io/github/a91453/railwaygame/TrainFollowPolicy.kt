@@ -45,12 +45,3 @@ internal fun nextTrainId(trains3d: FloatArray, count: Int, currentId: Long?): Lo
     }
     return trainIdAt(trains3d, 0)
 }
-
-/**
- * Which train row the 3D map draws with model [slot] of its [slots]: the
- * rows in order, but the last model goes to the followed train when its row
- * ([followedIndex], -1 for none) lies past the models, so the camera never
- * follows a train that is not drawn.
- */
-internal fun drawnTrainIndex(slot: Int, slots: Int, followedIndex: Int): Int =
-    if (slot == slots - 1 && followedIndex >= slots) followedIndex else slot

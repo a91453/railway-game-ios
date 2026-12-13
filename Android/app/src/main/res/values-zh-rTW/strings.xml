@@ -16,6 +16,13 @@
     <string name="notice_saves_unreadable">存檔都讀不到，已改開示範局。</string>
     <string name="notice_paused_lines_not_restored">遊戲已開啟，但暫停營運的路線沒有完整復原。恢復營運時，請檢查列車數與營運時段。</string>
     <string name="notice_autosave_failed">離開時沒能自動存檔。請到「設定」的「存檔與新局」手動儲存。</string>
+    <string name="notice_crashed_save_skipped">上次開啟某份存檔時遊戲意外關閉，這次已跳過那份存檔，改開較早的存檔。被跳過的存檔仍在存檔清單裡。</string>
+    <string name="notice_crashed_saves_skipped_demo">上次開啟存檔時遊戲意外關閉，這次已跳過這些存檔，改開示範局。你的存檔仍在存檔清單裡。</string>
+    <string name="action_cancel">取消</string>
+    <string name="unsaved_switch_title">要先儲存目前的遊戲嗎？</string>
+    <string name="unsaved_switch_message">目前的遊戲有還沒儲存的進度。不儲存就切換的話，這些進度會消失。</string>
+    <string name="unsaved_switch_save_action">儲存並繼續</string>
+    <string name="unsaved_switch_discard_action">不儲存直接切換</string>
     <string name="mode_2d">2D</string>
     <string name="mode_3d">3D</string>
     <string name="preset_overview">俯瞰戰略</string>

@@ -24,6 +24,35 @@ class SaveSlotPayload(
 )
 
 /**
+ * Decision 1421: what a cold start was reading when it wrote its mark
+ * ([SaveSlotRepository.markLoading]): a save as it was then, or the bundled
+ * game. A save is known by the count it was written under and its length,
+ * which stay with it when the autosave moves to the slot of the one before;
+ * a slot saved again since holds another save. A save from before the count
+ * (decision 1419) is known by its slot and its length.
+ */
+internal class LaunchTarget(val slotId: String, val writeOrder: Long, val bytes: Long) {
+    val isBundledGame: Boolean get() = slotId.isEmpty()
+
+    override fun equals(other: Any?): Boolean =
+        other is LaunchTarget &&
+            isBundledGame == other.isBundledGame &&
+            writeOrder == other.writeOrder &&
+            bytes == other.bytes &&
+            (writeOrder > 0L || slotId == other.slotId)
+
+    override fun hashCode(): Int = 31 * writeOrder.hashCode() + bytes.hashCode()
+
+    override fun toString(): String = if (isBundledGame) "the bundled game" else "$slotId#$writeOrder/$bytes"
+
+    companion object {
+        val BUNDLED_GAME = LaunchTarget("", 0L, 0L)
+
+        fun of(slot: SaveSlotSummary) = LaunchTarget(slot.id, slot.writeOrder, slot.fileSizeBytes)
+    }
+}
+
+/**
  * Persists real `SavedGame` JSON files inside Android `filesDir/saves/` alongside
  * compact `.meta` sidecars for instant slot enumeration without parsing full world JSONs.
  *
@@ -44,6 +73,13 @@ class SaveSlotPayload(
  * The autosave keeps the one before it too: before a new autosave takes its
  * place, the current one moves to [AUTOSAVE_PREVIOUS_ID], unless its own seal
  * says it is damaged (a damaged autosave never replaces a sound earlier one).
+ *
+ * Decision 1421: a cold start leaves a mark ([LAUNCH_MARK_NAME]) naming the
+ * save it is about to read, written and flushed before the read, and takes
+ * it away once the game has run a while ([markLaunchStable]). A mark still
+ * there at the next cold start names a save the app died reading or running
+ * ([beginColdStart]): that start passes it by, so a save that ends the app
+ * cannot end it at every start.
  */
 class SaveSlotRepository(
     filesRootDir: File,
@@ -228,6 +264,125 @@ class SaveSlotRepository(
         if (files.suspended.exists()) files.suspended.delete()
         files.discardStaged()
         return deletedSave
+    }
+
+    // MARK: The cold start's mark (decision 1421)
+
+    private class LaunchRecord(val loading: LaunchTarget?, val suspects: List<LaunchTarget>, val attempts: Int)
+
+    private val launchMark: File get() = File(savesDir, LAUNCH_MARK_NAME)
+    private var launchSuspects: List<LaunchTarget> = emptyList()
+    private var launchAttempts = 1
+
+    /**
+     * How many cold starts in a row, this one counted, began without the one
+     * before reaching [markLaunchStable]: 1 for a start after a sound one.
+     */
+    internal val launchAttemptCount: Int
+        @Synchronized get() = launchAttempts
+
+    /**
+     * Begins a cold start: the targets this start passes by, each one an
+     * earlier start of this run of failed starts was reading when the app
+     * died. Empty after a start that reached [markLaunchStable]. When the
+     * bundled game is among them the saves were not what ended the app (it
+     * died with none of them open), so none is passed by and all are tried again.
+     */
+    @Synchronized
+    internal fun beginColdStart(): Set<LaunchTarget> {
+        val record = readLaunchRecord()
+        val suspects = LinkedHashSet<LaunchTarget>()
+        if (record != null) {
+            suspects += record.suspects
+            record.loading?.let { suspects += it }
+        }
+        launchAttempts = (record?.attempts ?: 0) + 1
+        if (suspects.any { it.isBundledGame }) suspects.clear()
+        launchSuspects = suspects.toList()
+        return suspects
+    }
+
+    /**
+     * Marks [target] as being read, on the disk before this returns, so a
+     * start that dies from here on is known by the next. `false` when the
+     * mark could not be written (the start goes on without its protection).
+     */
+    @Synchronized
+    internal fun markLoading(target: LaunchTarget): Boolean =
+        writeLaunchRecord(LaunchRecord(target, launchSuspects, launchAttempts))
+
+    /**
+     * The read ended and the app lives (the save was refused, or the game
+     * could not be opened at all): what was being read is no suspect.
+     */
+    @Synchronized
+    internal fun markLoadEnded() {
+        if (launchSuspects.isEmpty()) {
+            removeLaunchMark()
+        } else {
+            writeLaunchRecord(LaunchRecord(null, launchSuspects, launchAttempts))
+        }
+    }
+
+    /** The game opened and ran: the mark goes, and with it every suspect. */
+    @Synchronized
+    fun markLaunchStable() {
+        launchSuspects = emptyList()
+        launchAttempts = 1
+        removeLaunchMark()
+    }
+
+    private fun removeLaunchMark() {
+        if (launchMark.exists() && launchMark.delete()) syncDirectory()
+    }
+
+    private fun readLaunchRecord(): LaunchRecord? {
+        val props = readProperties(launchMark) ?: return null
+        fun target(prefix: String): LaunchTarget? {
+            val slot = props.getProperty("$prefix.slot") ?: return null
+            // The bundled game, or a slot's id: never a path.
+            if (slot.isNotEmpty() && sanitizeId(slot) == null) return null
+            return LaunchTarget(
+                slotId = slot,
+                writeOrder = props.getProperty("$prefix.writeOrder")?.toLongOrNull() ?: 0L,
+                bytes = props.getProperty("$prefix.bytes")?.toLongOrNull() ?: 0L,
+            )
+        }
+        val count = (props.getProperty("suspects")?.toIntOrNull() ?: 0).coerceIn(0, MAX_LAUNCH_SUSPECTS)
+        return LaunchRecord(
+            loading = target("loading"),
+            suspects = (0 until count).mapNotNull { target("suspect.$it") },
+            attempts = (props.getProperty("attempts")?.toIntOrNull() ?: 1).coerceAtLeast(1),
+        )
+    }
+
+    private fun writeLaunchRecord(record: LaunchRecord): Boolean {
+        val props = Properties()
+        fun put(prefix: String, target: LaunchTarget) {
+            props.setProperty("$prefix.slot", target.slotId)
+            props.setProperty("$prefix.writeOrder", target.writeOrder.toString())
+            props.setProperty("$prefix.bytes", target.bytes.toString())
+        }
+        props.setProperty("attempts", record.attempts.toString())
+        record.loading?.let { put("loading", it) }
+        val suspects = record.suspects.takeLast(MAX_LAUNCH_SUSPECTS)
+        props.setProperty("suspects", suspects.size.toString())
+        suspects.forEachIndexed { index, target -> put("suspect.$index", target) }
+        val bytes = ByteArrayOutputStream().use { out ->
+            props.store(out, "AlongTheLine Android cold start mark")
+            out.toByteArray()
+        }
+        val staged = File(savesDir, "$LAUNCH_MARK_NAME$STAGED_EXT")
+        return try {
+            savesDir.mkdirs()
+            writeDurably(staged, bytes)
+            move(staged, launchMark)
+            syncDirectory()
+            true
+        } catch (_: IOException) {
+            staged.delete()
+            false
+        }
     }
 
     // MARK: Two-step writes
@@ -445,6 +600,9 @@ class SaveSlotRepository(
         private const val META_EXT = ".meta"
         private const val SUSPENDED_EXT = ".suspended.json"
         private const val STAGED_EXT = ".tmp"
+        /** Decision 1421: the mark a cold start leaves while it reads a save. */
+        internal const val LAUNCH_MARK_NAME = "loading_slot.sentinel"
+        private const val MAX_LAUNCH_SUSPECTS = 32
         private val SLOT_EXTS = listOf(SAVE_EXT, SUSPENDED_EXT, META_EXT)
         private const val SEAL_SAVE_BYTES = "saveBytes"
         private const val SEAL_SAVE_CRC = "saveCrc32"

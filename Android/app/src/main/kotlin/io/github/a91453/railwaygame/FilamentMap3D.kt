@@ -247,8 +247,11 @@ private class FilamentTaipeiController(
     private class ConsistEntities(
         val entities: IntArray,
         val carPitch: Float,
-        val isExpress: Boolean,
+        val triangles: Int,
     )
+
+    /** The cab and middle car of one kind of train model. */
+    private class TrainModelMeshes(val cab: GpuMesh, val mid: GpuMesh)
 
     val surfaceView: TextureView = TextureView(context)
     private val uiHelper = UiHelper(UiHelper.ContextErrorPolicy.DONT_CHECK)
@@ -291,7 +294,15 @@ private class FilamentTaipeiController(
 
     // Train model meshes shared across all live & showcase consists
     private val trainMeshes = HashMap<String, GpuMesh>()
-    private val liveConsists = ArrayList<ConsistEntities>()
+    // Decision 1421: the live trains' models are made as trains come to need
+    // them ([pooledModelTargets]), a pool for each kind, and the trains drawn
+    // in a frame are chosen by [trainBudget].
+    private val trainModelMeshes = arrayOfNulls<TrainModelMeshes>(TrainModelVariant.entries.size)
+    private val livePools = Array(TrainModelVariant.entries.size) { ArrayList<ConsistEntities>() }
+    private val liveNeeded = IntArray(TrainModelVariant.entries.size)
+    private val liveUsed = IntArray(TrainModelVariant.entries.size)
+    private val livePlaced = IntArray(TrainModelVariant.entries.size)
+    private val trainBudget = TrainRenderBudget()
     private val showcaseConsists = ArrayList<ConsistEntities>()
     private var trainTriangles: Int = 0
 
@@ -481,7 +492,8 @@ private class FilamentTaipeiController(
             }
         }
 
-        // Pre-create pool of 32 live GameCore Airport MRT 4-car consists + 2 Taipei viaduct showcase consists
+        // The live trains' models are made when a frame first needs them (decision
+        // 1421); only the 2 Taipei viaduct showcase consists are made here.
         val c2000 = trainMeshes["tymetro_2000_cab"]
         val m2000 = trainMeshes["tymetro_2000_mid"]
         val c1000 = trainMeshes["tymetro_1000_cab"]
@@ -489,25 +501,24 @@ private class FilamentTaipeiController(
         val cEmu = trainMeshes["emu3000_cab"]
         val mEmu = trainMeshes["emu3000_mid"]
 
-        if (c2000 != null && m2000 != null && c1000 != null && m1000 != null) {
-            repeat(MAX_LIVE_TRAINS) { i ->
-                val express = (i % 3 == 0)
-                val cab = if (express) c2000 else c1000
-                val mid = if (express) m2000 else m1000
-                liveConsists.add(createConsist(cab, mid, cars = 4, carPitch = 20.5f, isExpress = express))
-            }
+        if (c2000 != null && m2000 != null) {
+            trainModelMeshes[TrainModelVariant.EXPRESS.ordinal] = TrainModelMeshes(c2000, m2000)
+        }
+        if (c1000 != null && m1000 != null) {
+            trainModelMeshes[TrainModelVariant.COMMUTER.ordinal] = TrainModelMeshes(c1000, m1000)
         }
         // Showcase consists gliding along the Taipei Main Station elevated viaduct (z = -58 m, y = 16.2 m)
         if (cEmu != null && mEmu != null) {
-            showcaseConsists.add(createConsist(cEmu, mEmu, cars = 6, carPitch = 20.6f, isExpress = true))
+            showcaseConsists.add(createConsist(cEmu, mEmu, cars = 6, carPitch = 20.6f))
         }
         if (c2000 != null && m2000 != null) {
-            showcaseConsists.add(createConsist(c2000, m2000, cars = 4, carPitch = 20.5f, isExpress = true))
+            showcaseConsists.add(createConsist(c2000, m2000, cars = 4, carPitch = 20.5f))
         }
     }
 
-    private fun createConsist(cab: GpuMesh, mid: GpuMesh, cars: Int, carPitch: Float, isExpress: Boolean): ConsistEntities {
+    private fun createConsist(cab: GpuMesh, mid: GpuMesh, cars: Int, carPitch: Float): ConsistEntities {
         val tm = engine.transformManager
+        var triangles = 0
         val entities = IntArray(cars) { idx ->
             val mesh = if (idx == 0 || idx == cars - 1) cab else mid
             val e = EntityManager.get().create()
@@ -523,10 +534,50 @@ private class FilamentTaipeiController(
             // Start parked far below ground until positioned
             tm.setTransform(tm.getInstance(e), HIDDEN_MATRIX)
             scene.addEntity(e)
-            trainTriangles += mesh.triangles
+            triangles += mesh.triangles
             e
         }
-        return ConsistEntities(entities, carPitch, isExpress)
+        trainTriangles += triangles
+        return ConsistEntities(entities, carPitch, triangles)
+    }
+
+    private fun destroyConsist(consist: ConsistEntities) {
+        for (e in consist.entities) destroyEntityIfAlive(e)
+        trainTriangles -= consist.triangles
+    }
+
+    private fun destroyEntityIfAlive(entity: Int) {
+        if (entity != 0) {
+            scene.remove(entity)
+            engine.destroyEntity(entity)
+            EntityManager.get().destroy(entity)
+        }
+    }
+
+    /**
+     * Decision 1421: makes the models this frame's trains need and no more
+     * ([liveNeeded] of each kind), a few a frame, and gives back unused ones
+     * only past the cap of [pooledModelTargets]. A kind whose meshes did not
+     * load has none.
+     */
+    private fun resizeLivePools() {
+        var grows = false
+        for (kind in livePools.indices) {
+            if (trainModelMeshes[kind] == null) liveNeeded[kind] = 0
+            if (liveNeeded[kind] > livePools[kind].size) grows = true
+        }
+        if (!grows) return
+        val pooled = IntArray(livePools.size) { livePools[it].size }
+        val targets = pooledModelTargets(pooled, liveNeeded, maxNew = TRAIN_MODELS_MADE_PER_FRAME)
+        for (kind in livePools.indices) {
+            val pool = livePools[kind]
+            while (pool.size > targets[kind]) destroyConsist(pool.removeAt(pool.size - 1))
+            livePlaced[kind] = minOf(livePlaced[kind], pool.size)
+            val meshes = trainModelMeshes[kind] ?: continue
+            while (pool.size < targets[kind]) {
+                pool.add(createConsist(meshes.cab, meshes.mid, cars = 4, carPitch = 20.5f))
+            }
+        }
     }
 
     private fun buildVertexBuffer(vertexCount: Int): VertexBuffer = VertexBuffer.Builder()
@@ -1110,28 +1161,56 @@ private class FilamentTaipeiController(
         } else {
             -1
         }
-        for (i in 0 until liveConsists.size) {
-            val consist = liveConsists[i]
-            val row = drawnTrainIndex(i, liveConsists.size, followedRow)
-            if (row < trainRows && frame != null) {
+        // Decision 1421: at most MAX_DRAWN_TRAINS trains a frame. With more on the
+        // track, the followed train first, then those nearest where the camera looks.
+        val drawn = if (frame != null) {
+            trainBudget.select(frame.trains3d, trainRows, followedRow, targetX.toFloat(), targetZ.toFloat())
+        } else {
+            0
+        }
+        liveNeeded.fill(0)
+        if (frame != null) {
+            for (place in 0 until drawn) {
+                liveNeeded[trainModelVariant(trainIdAt(frame.trains3d, trainBudget.rowAt(place))).ordinal] += 1
+            }
+        }
+        resizeLivePools()
+        liveUsed.fill(0)
+        if (frame != null) {
+            for (place in 0 until drawn) {
+                val row = trainBudget.rowAt(place)
                 val base = row * GameCoreNative.TRAIN_3D_STRIDE
                 val tx = frame.trains3d[base + 1]
                 val ty = frame.trains3d[base + 2]
                 val tz = frame.trains3d[base + 3]
-                val yaw = frame.trains3d[base + 4]
-                val pitch = max(18f, frame.trains3d[base + 7])
-                placeConsist(tm, consist, tx, ty, tz, yaw, pitch)
+                // The camera goes with the followed train whether or not its model is made yet.
                 if (row == followedRow) {
                     targetX = tx.toDouble()
                     targetY = ty.toDouble()
                     targetZ = tz.toDouble()
                     maybeRequestCorridor(tx, tz)
                 }
-            } else {
-                for (e in consist.entities) {
+                val kind = trainModelVariant(trainIdAt(frame.trains3d, row)).ordinal
+                val pool = livePools[kind]
+                // No model for it this frame (the next frames make more, the nearest
+                // trains first; or its meshes did not load): the train is not drawn.
+                if (liveUsed[kind] >= pool.size) continue
+                val consist = pool[liveUsed[kind]]
+                liveUsed[kind] += 1
+                val yaw = frame.trains3d[base + 4]
+                val pitch = max(18f, frame.trains3d[base + 7])
+                placeConsist(tm, consist, tx, ty, tz, yaw, pitch)
+            }
+        }
+        // Only the models that drew a train last frame and draw none now are put away.
+        for (kind in livePools.indices) {
+            val pool = livePools[kind]
+            for (i in liveUsed[kind] until minOf(livePlaced[kind], pool.size)) {
+                for (e in pool[i].entities) {
                     tm.setTransform(tm.getInstance(e), HIDDEN_MATRIX)
                 }
             }
+            livePlaced[kind] = liveUsed[kind]
         }
 
         if (followedId != null && followedRow < 0) {
@@ -1362,18 +1441,14 @@ private class FilamentTaipeiController(
         uiHelper.detach()
         displayHelper.detach()
 
-        fun destroyEntityIfAlive(entity: Int) {
-            if (entity != 0) {
-                scene.remove(entity)
-                engine.destroyEntity(entity)
-                EntityManager.get().destroy(entity)
-            }
-        }
         destroyEntityIfAlive(landmarkEntity)
         destroyEntityIfAlive(corridorEntity)
         destroyEntityIfAlive(sunEntity)
-        for (consist in liveConsists) {
-            for (e in consist.entities) destroyEntityIfAlive(e)
+        for (pool in livePools) {
+            for (consist in pool) {
+                for (e in consist.entities) destroyEntityIfAlive(e)
+            }
+            pool.clear()
         }
         for (consist in showcaseConsists) {
             for (e in consist.entities) destroyEntityIfAlive(e)
@@ -1427,7 +1502,6 @@ private class FilamentTaipeiController(
 
     private companion object {
         const val TAG = "FilamentMap3D"
-        const val MAX_LIVE_TRAINS = 32
         const val MIN_LOW_POWER_FRAME_NANOS = 30_000_000L
         val HIDDEN_MATRIX = floatArrayOf(
             1f, 0f, 0f, 0f,
