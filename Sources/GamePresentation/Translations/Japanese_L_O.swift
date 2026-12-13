@@ -246,7 +246,7 @@ Mass Rapid Transit (data.gov.tw)	捷運（data.gov.tw）
 Master Lin	林親方
 Match Device	端末に合わせる
 Match map (auto)	マップに合わせる（自動）
-Materials (realistic rules only): towns need them to grow. Outside connections: riders arrive from beyond the map's edge. Transfers (real-world maps): a station within 450 m of a real station gets riders changing from the real trains. Expanding the map tile by tile, with the company's money, applies to a blank map; real-world maps decide for themselves.	建材（リアルルールのみ）：町の成長に必要です。地図外との接続：地図の外から旅客が来ます。乗り換え（実在の地図）：実在の駅から450 m以内の駅に、実在の列車から乗り換える旅客が来ます。会社の資金で地図を区画ごとに拡張するのは白紙の地図だけで、実在の地図は地図ごとに決まっています。
+Materials (realistic rules only): towns need them to grow. Outside connections: riders arrive from beyond the map's edge. Transfers (real-world maps): a station within 450 m of a real station gets riders changing from the real trains. Expanding the map with game funds applies to a blank map; real-world maps decide for themselves.	建材（リアルルールのみ）：町の成長に必要です。地図外との接続：地図の外から旅客が来ます。乗り換え（実在の地図）：実在の駅から450 m以内の駅に、実在の列車から乗り換える旅客が来ます。ゲーム内資金での地図の拡張は白紙の地図に適用され、実在の地図は独自に決まります。
 Mayor Chen	陳町長
 Mechanical relay click with brisk bell decay	リレー音とキレのある余韻のレトロチャイム
 Medium metro	中型地下鉄
@@ -372,6 +372,9 @@ Name This Save	セーブデータに名前を付ける
 Names	駅名
 Names and operators	名称と事業者
 Nankai 50000 series Rapi:t	南海 50000系「ラピート」
+Nankai Airport Line	南海空港線
+Nankai Electric Railway	南海電気鉄道
+Nankai Main Line	南海本線
 Nankai Series 50000 Rapi:t	南海50000系ラピート
 Nantou · opened 28 December 2009	南投 · 2009年12月28日開業
 Narrow-body jet	ナローボディ機

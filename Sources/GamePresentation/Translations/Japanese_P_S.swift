@@ -141,7 +141,6 @@ Power	力行
 Power {0}	力行{0}
 Prefecture Packs ({0}/{1})	各県の地図パック（{0}/{1}）
 Preparing the map…	地図を準備中…
-Preview	プレビュー
 Preview bar 1 of {0}	{0}の1小節目を試聴
 Preview {0}	{0}を試聴
 Previous	前へ

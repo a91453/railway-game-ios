@@ -107,9 +107,13 @@ public final class GameLauncher {
     /// read with that pack it would have no ground of its own, or
     /// Taiwan's, and an autosave of it would write over the player's game.
     func outdatedCity(of world: GameWorld) -> OverseasMap? {
-        guard !overseasGrounds.contains(where: { $0.holds(world) }) else { return nil }
-        if let place = overseasPlaces.first(where: { $0.holds(world) }) { return place.city }
-        guard let anchor = world.geoAnchor else { return nil }
+        outdatedCity(of: SavedMap(world))
+    }
+
+    private func outdatedCity(of map: SavedMap) -> OverseasMap? {
+        guard !overseasGrounds.contains(where: { $0.layout.holds(map) }) else { return nil }
+        if let place = overseasPlaces.first(where: { $0.layout.holds(map) }) { return place.city }
+        guard let anchor = map.geoAnchor else { return nil }
         return overseasGrounds.first { $0.covers(anchor) }?.city
     }
 
@@ -123,17 +127,21 @@ public final class GameLauncher {
     }
 
     private func unplayable(_ world: GameWorld, loading: Bool) -> UnplayableMap? {
-        if let place = overseasUnreadable.first(where: { $0.holds(world) }) {
+        unplayable(SavedMap(world), loading: loading)
+    }
+
+    private func unplayable(_ map: SavedMap, loading: Bool) -> UnplayableMap? {
+        if let place = overseasUnreadable.first(where: { $0.layout.holds(map) }) {
             return UnplayableMap(city: place.city, reason: .unreadable)
         }
-        if let place = overseasAwaited.first(where: { $0.holds(world) }) {
+        if let place = overseasAwaited.first(where: { $0.layout.holds(map) }) {
             return UnplayableMap(city: place.city, reason: .notDownloaded)
         }
         // Known by the app's own `pack.json` of each city, before the data.
         // Decision 1341: once the data is read, a game on a city's map that
         // no pack read holds is on a map the pack on the device is too old
         // for: it is not opened, nor saved, until the pack is updated.
-        guard let city = outdatedCity(of: world) else { return nil }
+        guard let city = outdatedCity(of: map) else { return nil }
         return UnplayableMap(city: city, reason: loading ? .notRead : .outdated)
     }
 
@@ -1797,17 +1805,19 @@ public final class GameLauncher {
         // may be that game: it is kept apart, never taken in turn.
         let holdingUnplayable = playing != nil && holdsUnplayableGame
         // Decision 1343: likewise going back from the start screen (or
-        // from a game not kept): the latest autosave on the device is read
-        // too, so one that cannot be played now is kept apart.
+        // from a game not kept): check the latest autosave's map too.
         let readsLatest = current == nil && !holdingUnplayable
         let (library, row) = (library, gameRow)
         return open(reading: { () throws(SaveError) -> (GameWorld, NewsLog, SaveLibrary.Entry, SaveLibrary.Entry?, SaveLibrary.LatestAutosave?)? in
+            var checkLatest = readsLatest
             for candidate in candidates {
                 do throws(SaveError) {
                     let world = try library.load(candidate)
-                    let latest = readsLatest ? library.latestAutosave(known: candidate.id == SaveLibrary.autosaveFile ? world : nil) : nil
+                    let latest = checkLatest ? library.latestAutosave(known: candidate.id == SaveLibrary.autosaveFile ? world : nil) : nil
                     return (world, library.news(for: candidate), candidate, candidate == candidates.first ? nil : candidate, latest)
                 } catch .damaged where fallingBack {
+                    // A failed full load takes precedence over a readable map.
+                    if candidate.id == SaveLibrary.autosaveFile { checkLatest = false }
                     continue
                 }
             }
@@ -1830,20 +1840,17 @@ public final class GameLauncher {
                     break
                 }
                 // Decision 1343: the latest autosave on the device is taken
-                // in turn only when it is known to be playable now (or is
-                // damaged, kept in turn as decision 192 keeps it), and only
+                // in turn only when its map can be played now, and only
                 // while it is still the very file read: one on a map that
                 // is missing, damaged or too old, one not known yet to be
                 // playable, one a later build wrote, and one written since
                 // it was read are kept apart, so none of the five is pushed
                 // out for it.
                 let inTurn: SaveLibrary.AutosaveStamp?
-                switch latest?.game {
-                case .success(let held)?:
-                    inTurn = self.unplayable(held) == nil ? latest?.stamp : nil
-                case .failure(.damaged)?:
-                    inTurn = latest?.stamp
-                case .failure?, nil:
+                if let latest, case .success(let map) = latest.map,
+                   self.unplayable(map, loading: self.isLoadingRealWorldData) == nil {
+                    inTurn = latest.stamp
+                } else {
                     inTurn = nil
                 }
                 let wentBack: Bool
@@ -1873,9 +1880,7 @@ public final class GameLauncher {
                             try library.keepLatestAutosaveApart()
                             return true
                         }
-                        // A damaged latest passed over is moved, not
-                        // deleted; the one gone back to stays until it is
-                        // the latest.
+                        // Keep the one gone back to until it is the latest.
                         try library.keepLatestAutosaveInSlot(sparing: entry.id)
                         return true
                     }

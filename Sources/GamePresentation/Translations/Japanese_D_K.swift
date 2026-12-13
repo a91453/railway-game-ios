@@ -289,7 +289,7 @@ Exits	出場
 Exits {0}: on screen: {1}; in the background: {2}.	終了 {0}：画面表示中：{1}、バックグラウンド：{2}。
 Expand Map	地図を拡張
 Expand the map	地図を拡張
-Expand the map tile by tile	地図を区画ごとに拡張
+Expand the map with game funds	ゲーム内資金で地図を拡張
 Expand: {0}	拡張：{0}
 Expanded	展開中
 Expanding needs {0} people a day through the station.	拡張には1日{0}人の駅利用が必要です。
@@ -885,6 +885,9 @@ Keep Playing	続ける
 Keep trains at the ends	列車を両端に留める
 Keep {0}'s trains at the depot {1}, nearer its ends? Its trains run there empty when they are not needed, a shorter way.	{0}の列車を、両端に近い車両基地{1}に置きますか？不要なときの回送が短くなります。
 Keihan 8000 series	京阪 8000系
+Keihan Electric Railway	京阪電気鉄道
+Keihan Main and Oto Lines	京阪本線・鴨東線
+Keihan Nakanoshima Line	京阪中之島線
 Keihan Series 8000	京阪8000系
 Keikyu New 1000	京急新1000形
 Kept a month, {0} of interest in all; kept a year, {1}, and {2} with the loan repaid. Repay it whenever you like.	1か月借りると利息は合計{0}、1年なら{1}、元金と合わせて{2}です。いつでも返済できます。

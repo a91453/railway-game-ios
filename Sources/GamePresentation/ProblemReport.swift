@@ -32,10 +32,14 @@ public struct ProblemReport: Hashable, Sendable {
 
     /// Decision 573 (player report 111.1, "it put no address in: where do
     /// I send it?"): where a note goes. The app names no address of its own
-    /// (the code is public). A TestFlight tester (`testing`, the app's
+    /// (the code is public). A tester (`testing`, the app's
     /// `TestBuild.isTest`) has the feedback address on the app's page in
     /// TestFlight; a player of the App Store's build (REVIEW-L37, 0.7.0)
     /// has the support link on the game's App Store page, and no TestFlight.
+    /// Decision 1423: `testing` is decided when the app is compiled (a
+    /// build with `DEBUG` or `TEST_SWITCHES`), so the build sent for
+    /// review and sold in the App Store always passes `false` and never
+    /// names TestFlight, however it was installed.
     public static func whereToSend(in language: DisplayLanguage, testing: Bool) -> String {
         guard testing else {
             return language.text(

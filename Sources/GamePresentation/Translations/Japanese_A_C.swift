@@ -8,6 +8,7 @@ extension TranslationTable {
     static let japaneseSource_A_C = #"""
 A	A
 A 19-seat twin propeller on the apron: passengers walk out to it	エプロンに19席の双発プロペラ機：乗客は歩いて搭乗します
+A 3D city to look round: the real buildings, roads and parks around Kaohsiung and Taichung Stations, with TRA trains on the viaduct at Taichung. It is a scene of its own, apart from your game, and needs the internet. Drag to move, pinch to zoom, two fingers to turn.	3D都市ショーケース：高雄駅と台中駅周辺の実在の建物・道路・公園と、台中の高架を走る台鉄の列車。あなたのゲームとは別の独立したシーンで、インターネット接続が必要です。ドラッグで移動、ピンチで拡大縮小、2本指で回転。
 A Japan game begun before the map reached Kagoshima can buy the Kyushu Shinkansen again, as far as Shin-Minamata.	日本マップが鹿児島へ延伸する前に始めたゲームでも、九州新幹線（新水俣まで）を再び買収できるようになりました。
 A Network for You	あなたへの路線網
 A Second Train	2本目の列車
@@ -50,7 +51,6 @@ A depot whose sidings are on a viaduct has its sheds at the sidings' height on a
 A fairy-tale theme park now stands on Lantau on the Hong Kong map, with its castle, its main street and rides that turn.	香港マップのランタオ島におとぎの国のテーマパークが登場しました。お城、メインストリート、回るアトラクションがあります。
 A ferry route has at most {0} piers.	フェリー航路の桟橋は最大{0}か所です。
 A ferry route needs 2 to 8 piers, each crossing at most 30 km, and up to 20 boats.	フェリー航路は桟橋2〜8か所、各区間最長30 km、船は20隻までです。
-A first look at a 3D city: the real buildings, roads and parks around Kaohsiung and Taichung Stations, with TRA trains on the viaduct at Taichung. It is a sample scene, not your own game, and needs the internet. Drag to move, pinch to zoom, two fingers to turn.	3D都市のお試し版：高雄駅と台中駅周辺の実在の建物・道路・公園と、台中の高架を走る台鉄の列車。あなたのゲームではないサンプル画面で、インターネット接続が必要です。ドラッグで移動、ピンチで拡大縮小、2本指で回転。
 A freight line already brings materials here; more trains on it bring more.	貨物路線がすでに建材を運んでいます。列車を増やせばもっと届きます。
 A freight line calls at the stations with yards.	貨物路線は貨物ヤードのある駅に停まります。
 A freight yard goes beside it.	貨物ヤードは駅の隣につくります。

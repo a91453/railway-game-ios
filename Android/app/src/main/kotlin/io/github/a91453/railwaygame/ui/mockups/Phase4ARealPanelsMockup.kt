@@ -214,7 +214,7 @@ private fun Phase4APreviewHost(
                 showDevTelemetry = false,
                 hudHidden = false,
                 isFollowingTrain = false,
-                trackedTrainIndex = null,
+                followedTrainId = null,
                 stations = Phase4APreviewData.stations,
                 economyFlow = economyFlow,
                 linesFlow = linesFlow,
