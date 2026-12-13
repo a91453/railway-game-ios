@@ -417,7 +417,8 @@ struct MapBuildQuoteStrip: View {
                         .foregroundStyle(theme.colors.textSecondary)
                         .accessibilityHidden(true)
                 }
-                .frame(minHeight: 32)
+                // Decision 1403: folded or unfolded by a touch 44 high.
+                .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)

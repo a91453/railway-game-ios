@@ -876,6 +876,18 @@ struct LinesPanel: View {
                                     .foregroundStyle(Theme.textSecondary)
                                     .fixedSize(horizontal: false, vertical: true)
                             }
+                            // Decision 1403: the Airport Express's shared
+                            // track west of Tsing Yi, said before the card.
+                            if let shared = listing.sharedTrackNote(in: session.language) {
+                                Label {
+                                    Text(verbatim: shared)
+                                } icon: {
+                                    Image(systemName: "arrow.triangle.merge")
+                                }
+                                .font(.footnote)
+                                .foregroundStyle(Theme.textSecondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                            }
                             if let note = listing.note {
                                 Text(verbatim: note.text(in: session.language))
                                     .font(.footnote)
@@ -4853,8 +4865,11 @@ private struct LineProfileSheet: View {
                 .fill(color)
                 .frame(width: 14, height: 8)
                 .accessibilityHidden(true)
+            // Decision 1403: measured a line long for the rows above, and
+            // wrapped in the last, one key a line, rather than run past a
+            // 320-point window at the largest sizes.
             Text(verbatim: title)
-                .fixedSize()
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
