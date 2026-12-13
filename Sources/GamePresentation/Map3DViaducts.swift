@@ -906,6 +906,10 @@ extension Map3DScene.Builder {
             guard var forward = Map3DPoint(request.forward.x, 0, request.forward.z).normalized else { continue }
             var across = Map3DPoint(-forward.z, 0, forward.x)
             var (top, foot, spread) = Map3DViaducts.place(under: [request] + others, across: across)
+            // Decision 1439: resolve cut floors at each pier's own coordinates
+            // rather than keeping endpoint-interpolated openGround across chunks.
+            let trackFoot = ([request] + others).map { openGround(x: $0.top.x, z: $0.top.z) }.min() ?? foot
+            foot = min(openGround(x: top.x, z: top.z), trackFoot)
             // Decision 869: none under a deck a suspension bridge's cables carry.
             guard top.y - foot > 0.5, !hangsFromCables(x: top.x, z: top.z) else { continue }
             // Decision 1052: off the roads.
