@@ -179,8 +179,8 @@ class GameData(Contract):
 
     def test_current_game(self):
         self.assertEqual(wc.check_everything(self.spec, self.game), [])
-        self.assertEqual(len(self.game["trackLevels"]), 28)
-        self.assertEqual(len(self.spec["trackLevels"]), 24)
+        self.assertEqual(len(self.game["trackLevels"]), 35)
+        self.assertEqual(len(self.spec["trackLevels"]), 23)
         self.assertEqual(len(self.game["index"]["entries"]), 268)
 
     def test_existing_name_changed(self):
