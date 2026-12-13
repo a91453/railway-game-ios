@@ -39,6 +39,106 @@ public enum WhatsNew {
     /// The released builds' news, the newest first. The next build's lines
     /// wait in `WhatsNewNext/` until its release.
     public static let entries: [Entry] = [
+        // 172: Kansai Keihan/Nankai (1349), North-Link (1360), Umeda Sky + Abeno Harukas (1443, 1444), showcase Osaka Metro 400/66, Kintetsu 5820/8A, JR West 321/207 (1440, 1441, 1442), manual-drive traction (1401), VVVF 45 km/h (1412), station-front commercial (1393), far canopy (1418), cutting walls (1429), road walls + shared piers (1430, 1417), HK AEL list note (1403), Japanese lessons/help/start places (1416, 1423, 1428), first-map hint + retry (1426); Haruka Kyoto + Osaka Loop (1385), Shin-Osaka + Kansai platform ends (1384, 1415, 1395), Hanshin 20 sets + Amagasaki 12 (1427), map pack integrity/queue (1413), 3D memory (1408, 1437), narrow/large-text UI (1403, 1396), Munakata + Fukuoka Tower (1411), cutting pier feet (1439), taxiway wingtip hold (1399), rain shelter (1400).
+        Entry(
+            id: "2026-12-14-172",
+            items: [
+                Line(
+                    english: "On the Kansai map, buy Keihan's Main, Oto and Nakanoshima Lines and Nankai's Main and Airport Lines, and change at Kyobashi, Yodoyabashi, Namba, Shin-Imamiya and Kansai Airport.",
+                    chinese: "京阪神地圖新增京阪本線・鴨東線、中之島線與南海本線、空港線，可在京橋、淀屋橋、難波、新今宮與關西機場轉乘。"
+                ),
+                Line(
+                    english: "On the real-world map of Taiwan you can buy the North-Link Line from Su'aoxin to Hualien, with its Hualien depot and real timetable. It shares Su'aoxin with the Yilan Line.",
+                    chinese: "台灣實景地圖可以買北迴線（蘇澳新到花蓮），附花蓮機務段與真實時刻，在蘇澳新和宜蘭線共站。"
+                ),
+                Line(
+                    english: "Osaka's skyline on the Kansai 3D map gains the Umeda Sky Building, with its floating garden between the twin towers, and the 300 m Abeno Harukas by Tennoji.",
+                    chinese: "京阪神 3D 地圖新增梅田藍天大廈（雙塔間的空中庭園）與天王寺旁 300 公尺高的阿倍野 HARUKAS。"
+                ),
+                Line(
+                    english: "The train showcase has six more Kansai trains: Osaka Metro's 400 and 66 series, the Kintetsu 5820 and 8A series, and JR West's 321 and refurbished 207 series.",
+                    chinese: "列車展示新增京阪神六款：大阪地鐵 400／66 系、近鐵 5820／8A 系、JR 西日本 321／207 系。"
+                ),
+                Line(
+                    english: "Driving a train feels truer to its kind: it pulls hard from a stand and eases off near top speed, high-speed trains brake more firmly as they slow for a station, and each kind has its own emergency brake.",
+                    chinese: "開火車更貼近各車種：起步有力、接近極速漸緩，高鐵減速進站煞得更俐落，緊急煞車也各車不同。"
+                ),
+                Line(
+                    english: "Follow an electric train or metro as it pulls away and its motor now rises in one smooth note from 30 to 55 km/h.",
+                    chinese: "跟著電聯車或捷運起步時，馬達聲在時速 30 到 55 公里間一路平順往上唱。"
+                ),
+                Line(
+                    english: "In 3D, the shops in front of big stations include a new office block with an arcade, a columned bank and a metro entrance you can see leads underground.",
+                    chinese: "3D 大車站站前換上有騎樓的商辦大樓、列柱銀行，以及看得出往地下走的捷運出入口。"
+                ),
+                Line(
+                    english: "Zoomed out in 3D, hillsides, riverbanks and street trees stay green to the horizon instead of going bare 1.6 km away.",
+                    chinese: "3D 拉遠時，山坡、河岸與行道樹不再在 1.6 公里外突然變禿，綠意一路延伸到地平線。"
+                ),
+                Line(
+                    english: "In 3D, railway cuttings in central Osaka, Kyoto, Kobe and West Kowloon now have upright concrete walls instead of wide grass banks.",
+                    chinese: "3D 大阪、京都、神戶與西九龍市區的鐵路路塹改用直立混凝土擋牆，不再挖出寬大草坡。"
+                ),
+                Line(
+                    english: "In 3D, retaining walls along hillside roads have real thickness and a coping, high fills get a railing, and three or four viaducts side by side share one pier.",
+                    chinese: "3D 坡地道路的擋土牆有了厚度與壓頂，高填方加上護欄，三、四條並排高架共用一支橋墩。"
+                ),
+                Line(
+                    english: "In the list of real lines to buy, the Airport Express now says it shares the Tung Chung Line's tracks west of Tsing Yi under signalling rules.",
+                    chinese: "可收購的真實路線清單直接註明：號誌規則下機場快綫與東涌綫共用青衣以西的軌道。"
+                ),
+                Line(
+                    english: "In Japanese, the lessons, challenge cards, stories and Help are now all in Japanese, starting places such as Osaka and Kobe read in Japanese, and several mistranslated words are fixed.",
+                    chinese: "日文介面的課程、挑戰卡、故事與說明全面日文化，起點地名改顯示日文，並修正多處誤譯。"
+                ),
+                Line(
+                    english: "The first time you choose a real-world map, the game says which regions open later by air and asks you to confirm, and a map whose download failed can be tried again with one tap.",
+                    chinese: "第一次選實景地圖時，會先說明其他地區要等航線開航並請你確認；下載失敗的地圖點一下就能重試。"
+                ),
+            ],
+            fixes: [
+                Line(
+                    english: "On the Kansai map, the Haruka now ends at its bay platform beside Kyoto Station instead of running through the building, and the Osaka Loop Line stops at platforms 1 and 2 at Osaka Station.",
+                    chinese: "京阪神地圖的特急 HARUKA 改停京都站站房旁的頭端月台，不再穿過站房；大阪環狀線在大阪站停 1、2 號月台。"
+                ),
+                Line(
+                    english: "At Shin-Osaka, the Shinkansen's six tracks now lie between the station's island platforms, and the station no longer stretches upward once the Shinkansen is bought; several Kansai hubs also put their platforms where the real ones are.",
+                    chinese: "新大阪站新幹線六股改落在島式月台之間，買下新幹線後站體不再被拉長；關西幾座大站月台也對準實際位置。"
+                ),
+                Line(
+                    english: "When bought, the Hanshin Main Line now comes with 20 trains and a 12-track Amagasaki Depot and allows five minutes to turn at each end, so far fewer trains run late.",
+                    chinese: "買阪神本線時改配 20 列車、尼崎車庫擴為 12 股，兩端各留 5 分鐘折返，誤點大幅減少。"
+                ),
+                Line(
+                    english: "A map that downloads damaged is no longer treated as ready, and one stuck download no longer holds up the maps queued behind it.",
+                    chinese: "下載壞掉的地圖不再被當成可用，一個下載卡住也不會擋住後面排隊的地圖。"
+                ),
+                Line(
+                    english: "Following a train in 3D lets go of the scenery left behind out of sight, and towns full of schools, clinics and factories use far less memory up close, so there is less stutter.",
+                    chinese: "3D 跟車時會放掉車後看不到的場景，學校、診所、工廠多的市區近景也大幅省記憶體，較少卡頓。"
+                ),
+                Line(
+                    english: "On narrow windows, Split View and the largest text sizes, the photo menus, map alerts, the delay choice and the next station while driving are no longer cut off.",
+                    chinese: "窄視窗、分割畫面與最大字級下，拍照選單、地圖提醒、誤點選項與開火車時的下一站不再被截斷。"
+                ),
+                Line(
+                    english: "On the Kyushu map, Munakata Taisha's Hetsumiya stands in its real place and Fukuoka Tower has its true width.",
+                    chinese: "九州地圖的宗像大社邊津宮移回正確位置，福岡塔的寬度也照實測修正。"
+                ),
+                Line(
+                    english: "Viaduct piers and ramp walls in railway cuttings now reach down to the cutting floor instead of hanging in mid-air.",
+                    chinese: "路塹裡的高架橋墩與匝道擋牆改站到開挖後的地面上，不再懸在半空。"
+                ),
+                Line(
+                    english: "At airports, a plane waiting at a taxiway crossing now holds clear of the other plane's wingtips.",
+                    chinese: "機場滑行道路口等候的飛機會停在別架的翼尖之外，不再看到翼尖穿過機頭。"
+                ),
+                Line(
+                    english: "In rain or on wet ground, the dry patch under bridges keeps up when you pan quickly, and clear nights in flat cities with no viaducts cost the phone less.",
+                    chinese: "雨天或路面濕時快速移動鏡頭，橋下的遮雨範圍會立刻跟上；沒有高架的平地晴夜也更省電。"
+                ),
+            ]
+        ),
         // 171: 0.7.0 opener — green low-floor tram model, wider 3D train door animation, line/station advisor panels, 3D field edge polish.
         Entry(
             id: "2026-12-13-171",
