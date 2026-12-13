@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Map3DTrackLayout
 
 // QUAD-TRACK-PHASE2B-D3-PLATFORMS-OVERHEAD (decision 1352): explicit
 // twin-island/side platform emission, multi-storey station landmark
@@ -197,7 +198,7 @@ extension Map3DScene.Builder {
         let matching = state.quadTrack.builtPlatforms.filter { $0.station == station && $0.structure == structure }
         let guides = state.platforms.guides.filter { $0.station == station }
         let closedEdges = Set(
-            (groups ?? Map3DQuadTrackGroups.injected).flatMap(\.islands)
+            (groups ?? Map3DQuadTrackGroups.resolvedInjected).flatMap(\.islands)
                 .filter { $0.station == station && $0.structure == structure }
                 .flatMap(\.faces)
                 .filter { !$0.boardRule.isBoardingOpen }

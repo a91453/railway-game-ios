@@ -566,6 +566,50 @@ public struct Map3DMesh: Sendable {
         boxes += other.boxes
     }
 
+    /// Decision 1408: `other` added as ``append(_:)`` adds it, for the one
+    /// time a chunk's meshes are put together (``Map3DScene/Builder/takeChunks(keeping:)``):
+    /// the room for both asked for exactly, where growing as an array
+    /// grows took twice what the mesh already held (a ground mesh a little
+    /// over its capacity with a few buildings added was given double), and
+    /// the indices written in place, not through a second array of them.
+    /// Never for the many small additions a mesh is built from, which
+    /// asking for exact room each time would copy over and over.
+    mutating func appendOnce(_ other: Map3DMesh) {
+        let base = UInt32(vertices.count)
+        vertices.reserveCapacity(vertices.count + other.vertices.count)
+        vertices += other.vertices
+        indices.reserveCapacity(indices.count + other.indices.count)
+        for index in other.indices { indices.append(index + base) }
+        boxes += other.boxes
+    }
+
+    /// Decision 1408: the least spare room worth a copy to give back, in
+    /// bytes: under it the allocator's own rounding is as large.
+    static let spareWorthTrimming = 16 << 10
+
+    /// Decision 1408: gives back the room the vertices and indices were
+    /// given past what they hold, when it is over an eighth of them and
+    /// over ``spareWorthTrimming``: a mesh is built by adding to it, so its
+    /// arrays stand at up to twice their count, and a chunk's meshes are
+    /// kept as built (the scene's for as long as it is shown, a streamed
+    /// block's until its buffers are made). Nothing of what is drawn
+    /// changes.
+    mutating func trimSpareCapacity() {
+        vertices = Self.trimmed(vertices)
+        indices = Self.trimmed(indices)
+    }
+
+    /// `array` with no more room than it needs when its spare room is
+    /// worth giving back (``trimSpareCapacity()``), else as it is.
+    static func trimmed<Element>(_ array: [Element]) -> [Element] {
+        let spare = array.capacity - array.count
+        guard spare > array.count / 8, spare * MemoryLayout<Element>.stride > spareWorthTrimming else { return array }
+        var exact: [Element] = []
+        exact.reserveCapacity(array.count)
+        exact.append(contentsOf: array)
+        return exact
+    }
+
     /// Decision 321: `other` built with +x its front, +y up and +z its
     /// right, stood on `base` with its front along level `forward`.
     mutating func append(_ other: Map3DMesh, at base: Map3DPoint, forward: Map3DPoint) {

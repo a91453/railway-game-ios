@@ -118,6 +118,8 @@ public struct RealRailways: Sendable {
             switch id {
             case "hanshin": language.text("Hanshin Electric Railway", "阪神電鐵")
             case "kintetsu": language.text("Kintetsu Railway", "近畿日本鐵道")
+            case "keihan": language.text("Keihan Electric Railway", "京阪電鐵")
+            case "nankai": language.text("Nankai Electric Railway", "南海電鐵")
             default: language.text(english, chinese)
             }
         }
@@ -857,6 +859,9 @@ extension RealRailways {
                 // Decision 240: a weekday of the Yilan Line, Toucheng to
                 // Su'aoxin, for the TRA demo.
                 TRADemo.schedule: { try file("\(TRADemo.schedule)-schedule", "json") },
+                // Decision 1360: a weekday of the North-Link Line, Su'aoxin
+                // to Hualien, as the Yilan Line's.
+                "tra-north-link": { try file("tra-north-link-schedule", "json") },
             ],
             // Decision 532: Taiwan Railway's every train of a week, on the
             // real lines (the DR3100's of decision 511 among them).

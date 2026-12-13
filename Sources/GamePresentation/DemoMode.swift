@@ -1,10 +1,11 @@
 import Foundation
 
 /// Decision 351: the demo mode, for showing the game to others without
-/// playing up to what is shown. Only a test build (Xcode or TestFlight)
-/// has it, and there it is hidden: its switch shows in the settings once
-/// the version row has been tapped ``tapsToReveal`` times in a row. The
-/// App Store's build has none: the app passes `testBuild` false.
+/// playing up to what is shown. Only a test build (compiled with `DEBUG`
+/// or `TEST_SWITCHES`, decision 1423) has it, and there it is hidden: its
+/// switch shows in the settings once the version row has been tapped
+/// ``tapsToReveal`` times in a row. The build sent for review and sold in
+/// the App Store has none: the app passes `testBuild` false.
 ///
 /// While on (``GameLauncher/isDemoMode``) every lesson is open, a new game
 /// has unlimited funds and the whole map, and every game it starts counts
