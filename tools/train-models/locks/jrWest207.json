@@ -1,0 +1,103 @@
+{
+  "comment" : "Decision 782: the models of the registered train jrWest207: FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
+  "lampCount" : 12,
+  "lamps" : "a13dbebd0975f591",
+  "models" : {
+    "light-set-jrWest207-car" : {
+      "hash" : "b699f38600718d25",
+      "triangles" : 76
+    },
+    "light-set-jrWest207-centre" : {
+      "hash" : "bd894778c542b855",
+      "triangles" : 68
+    },
+    "light-set-jrWest207-fourth" : {
+      "hash" : "d24f5a208a111855",
+      "triangles" : 68
+    },
+    "light-set-jrWest207-head" : {
+      "hash" : "d24f5a208a111855",
+      "triangles" : 68
+    },
+    "light-set-jrWest207-panto" : {
+      "hash" : "b699f38600718d25",
+      "triangles" : 76
+    },
+    "light-set-jrWest207-tail" : {
+      "hash" : "bd894778c542b855",
+      "triangles" : 68
+    },
+    "light-set-jrWest207Far-car" : {
+      "hash" : "758a521e4a42a03d",
+      "triangles" : 76
+    },
+    "light-set-jrWest207Far-centre" : {
+      "hash" : "c8609ae4d77b8745",
+      "triangles" : 68
+    },
+    "light-set-jrWest207Far-fourth" : {
+      "hash" : "d9d5ba9ea7903345",
+      "triangles" : 68
+    },
+    "light-set-jrWest207Far-head" : {
+      "hash" : "d9d5ba9ea7903345",
+      "triangles" : 68
+    },
+    "light-set-jrWest207Far-panto" : {
+      "hash" : "758a521e4a42a03d",
+      "triangles" : 76
+    },
+    "light-set-jrWest207Far-tail" : {
+      "hash" : "c8609ae4d77b8745",
+      "triangles" : 68
+    },
+    "set-jrWest207-car" : {
+      "hash" : "dceb4b35c85e3182",
+      "triangles" : 3004
+    },
+    "set-jrWest207-centre" : {
+      "hash" : "e98f4351bef5198a",
+      "triangles" : 4352
+    },
+    "set-jrWest207-fourth" : {
+      "hash" : "d586580012a84385",
+      "triangles" : 3712
+    },
+    "set-jrWest207-head" : {
+      "hash" : "75e23a5acd6da1b9",
+      "triangles" : 3712
+    },
+    "set-jrWest207-panto" : {
+      "hash" : "8cd3844119728476",
+      "triangles" : 3644
+    },
+    "set-jrWest207-tail" : {
+      "hash" : "71e35f50f4f000b8",
+      "triangles" : 4352
+    },
+    "set-jrWest207Far-car" : {
+      "hash" : "f7a140bade9d4248",
+      "triangles" : 1316
+    },
+    "set-jrWest207Far-centre" : {
+      "hash" : "1c45e23e38e0f0eb",
+      "triangles" : 2032
+    },
+    "set-jrWest207Far-fourth" : {
+      "hash" : "18aaba4686ba06a2",
+      "triangles" : 1712
+    },
+    "set-jrWest207Far-head" : {
+      "hash" : "c0273529ac867625",
+      "triangles" : 1712
+    },
+    "set-jrWest207Far-panto" : {
+      "hash" : "e2ec55a9ddcc12ab",
+      "triangles" : 1636
+    },
+    "set-jrWest207Far-tail" : {
+      "hash" : "723f2753cea4ee47",
+      "triangles" : 2032
+    }
+  }
+}
