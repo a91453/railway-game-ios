@@ -182,6 +182,7 @@ ATS-P braking: end of platform	ATS-Pブレーキ：ホーム終端
 ATS-P braking: over the limit	ATS-Pブレーキ：速度超過
 ATS-P braking: signal at stop	ATS-Pブレーキ：停止信号
 ATS-P: keep under {0} km/h	ATS-P：{0} km/h以下に
+Abeno Harukas	あべのハルカス
 About	情報
 About 5 minutes across · 5:00 to 2:00 the next day · {0} a ride	所要約5分 · 5:00〜翌2:00 · 1回{0}
 About a 10-minute walk · about {0} trips a day	徒歩約10分 · 1日約{0}旅客
