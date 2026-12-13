@@ -83,37 +83,7 @@ extension StationKitBuilder {
             cylinder(3.0, 7.15, -4.0, radius: 0.95, height: 1.2, color: Self.steel, sides: 8)
 
         case .cornerOffice:
-            let width: Float = 16, depth: Float = 15
-            let halfD = depth / 2
-
-            box(0, 0, 0, depth, width, 0.25, Self.commConcrete)
-            box(0, 0.25, 0, depth - 0.2, width - 0.2, 4.0, Self.commWarmWhite)
-            pane(halfD - 0.05, 0.45, 0, width - 3.0, 3.6)
-            pane(halfD + 0.02, 0.45, 0, 2.8, 2.8)
-            box(halfD - 2.5, 0.45, 0, 1.2, 3.2, 1.1, Self.commWarmWood)
-            box(halfD - 2.5, 1.55, 0, 0.1, 2.8, 0.4, Self.commWarmGlow)
-
-            commAwning(halfD + 1.2, 4.0, 0, length: 2.4, width: 6.5, rise: 0.20, color: Self.steel)
-            for pz: Float in [-2.8, 2.8] {
-                box(halfD + 2.2, 0.25, pz, 0.18, 0.18, 3.75, Self.commChrome)
-            }
-
-            box(0, 4.25, 0, depth, width, 12.75, Self.steel)
-            for fl in 1...4 {
-                let fy = 4.25 + Float(fl) * 3.1
-                box(0, fy - 0.35, 0, depth + 0.15, width + 0.15, 0.45, Self.commWarmWhite)
-            }
-            commWindowBand(0, 4.35, 0, length: depth, width: width, floors: 4, bays: 5, frameColor: Self.steel, glassColor: Self.glass)
-
-            box(0, 17.0, 0, depth + 0.1, width + 0.1, 1.1, Self.commConcrete)
-            box(0, 17.0, 0, depth - 0.8, width - 0.8, 1.2, Map3DPalette.roof)
-            box(-2.5, 17.0, 2.5, 5.5, 6.0, 3.2, Self.commWarmWhite)
-            box(-2.5, 20.2, 2.5, 5.8, 6.3, 0.35, Self.steel)
-            box(3.2, 17.0, 3.5, 2.4, 2.4, 1.6, Self.steel)
-            cylinder(3.2, 18.6, 3.5, radius: 0.85, height: 0.45, color: Self.commConcrete, sides: 10)
-            commWaterTank(-3.0, 17.0, -3.5, radius: 1.1, height: 1.5)
-            cylinder(0, 17.0, 0, radius: 0.12, height: 6.5, color: Self.steel, sides: 6)
-            cylinder(0, 23.5, 0, radius: 0.25, height: 0.25, color: Self.commYellow, sides: 6)
+            break // The studio's (Map3DCommercialPilot, decision 1393).
 
         case .yellowCafe:
             box(0, 0, 0, 11, 13, 7.5, Map3DPalette.counters[1])
@@ -205,17 +175,7 @@ extension StationKitBuilder {
             commWaterTank(-3.5, 16.65, 3.0, radius: 0.95, height: 1.4)
 
         case .bankBranch:
-            box(0, 0, 0, 14, 16, 9.5, Self.commConcrete)
-            box(0, 0, 0, 14.6, 16.6, 0.65, Self.commDarkRoof)
-            for pz: Float in [-5.5, -1.8, 1.8, 5.5] {
-                box(7.2, 0.65, pz, 0.75, 0.75, 7.5, Self.commWarmWhite)
-            }
-            gable(7.2, 8.15, 0, 1.8, 14.0, 1.8, Self.commWarmWhite)
-            pane(6.9, 0.65, 0, 6.5, 3.5)
-
-            box(7.1, 0.65, 6.2, 0.85, 2.2, 3.2, Self.commBlue)
-            pane(7.55, 0.85, 6.2, 1.6, 2.4)
-            box(0, 9.5, 0, 14.5, 16.5, 0.45, Self.commDarkRoof)
+            break // The studio's (Map3DCommercialPilot, decision 1393).
 
         case .stackedShopHouse:
             box(0, 0, 0, 12, 8, 13.5, Self.commWarmWhite)
@@ -255,24 +215,7 @@ extension StationKitBuilder {
             cylinder(-4.0, 8.85, -4.0, radius: 1.2, height: 1.2, color: Self.steel, sides: 8)
 
         case .metroEntrance:
-            box(0, 0, 0, 7.5, 4.2, 0.35, Self.commConcrete)
-            stairs(0.5, 0, 0, run: 5.5, width: 3.2, rise: 2.8)
-            for pz: Float in [-1.8, 1.8] {
-                box(0.5, 0.35, pz, 5.5, 0.08, 1.1, Self.commPanelGlass)
-                box(0.5, 1.45, pz, 5.5, 0.10, 0.08, Self.commChrome)
-            }
-            for px: Float in [-1.8, 0.8, 3.4] {
-                beam(Map3DPoint(px, 0.35, -2.0), Map3DPoint(px, 2.8, -2.0), 0.10, Self.commMint)
-                beam(Map3DPoint(px, 0.35, 2.0), Map3DPoint(px, 2.8, 2.0), 0.10, Self.commMint)
-                beam(Map3DPoint(px, 2.8, -2.0), Map3DPoint(px, 3.4, 0), 0.10, Self.commMint)
-                beam(Map3DPoint(px, 2.8, 2.0), Map3DPoint(px, 3.4, 0), 0.10, Self.commMint)
-            }
-            canopy(0.8, 3.1, 0, length: 6.2, width: 4.2, rise: 0.45, color: Self.commPanelGlass)
-
-            box(3.8, 0, -2.4, 0.35, 0.35, 3.8, Self.commMint)
-            box(3.8, 3.2, -2.4, 0.45, 0.45, 0.65, Self.commBlue)
-            box(3.8, 3.3, -2.4, 0.48, 0.48, 0.45, Self.commWarmWhite)
-            pane(4.08, 1.0, -2.4, 0.36, 0.6)
+            break // The studio's (Map3DCommercialPilot, decision 1393).
 
         default:
             break
