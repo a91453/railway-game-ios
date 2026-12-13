@@ -7,6 +7,7 @@ import XCTest
 /// low-poly tree and shrub models (6 tree species + 3 shrubs, near and `-far`),
 /// their exact geometry, near/far height & envelope parity, palette purity,
 /// LOD switching, regional/snow distribution, and sloped-terrain grounding.
+/// Decision 1393 adds the banyan (near and `-far`), 20 models in all.
 final class Map3DNatureTreesTests: XCTestCase {
     func testAllEighteenModelsDecodeAndMatchTriangleCountsAndFarRatio() throws {
         let expected: [(unit: Map3DNatureTrees.Unit, triangles: Int, widthX: Float, widthY: Float, height: Float)] = [
@@ -28,6 +29,9 @@ final class Map3DNatureTreesTests: XCTestCase {
             (.shrubBankFar, 32, 2.50, 1.48, 1.12),
             (.shrubFlower, 98, 2.15, 2.10, 1.25),
             (.shrubFlowerFar, 44, 2.15, 2.10, 1.25),
+            // Decision 1393: the banyan, measured from the decoded mesh.
+            (.banyan, 614, 7.74, 7.38, 7.22),
+            (.banyanFar, 260, 7.74, 7.38, 7.22),
         ]
         XCTAssertEqual(expected.count, Map3DNatureTrees.Unit.allCases.count)
 
@@ -74,6 +78,41 @@ final class Map3DNatureTreesTests: XCTestCase {
             XCTAssertLessThanOrEqual(dx, 0.05, "\(near.modelName) near/far X span delta \(dx)")
             XCTAssertLessThanOrEqual(dy, 0.05, "\(near.modelName) near/far Y span delta \(dy)")
         }
+    }
+
+    /// Decision 1393: the banyan's palette slot appended after the 18 models'
+    /// 15, none of which moved; its bark the 16th (`ballast`), its leaves the
+    /// first four; the 18 never use the new slot. Both banyans are closed and
+    /// come after the 18 in the pack.
+    func testBanyanAppendsOnePaletteSlotAndKeepsTheEighteensSlots() throws {
+        XCTAssertEqual(Map3DNatureTrees.meshPalette, [
+            Map3DPalette.cityRoofs[3].color, Map3DPalette.containers[2], Map3DPalette.trackLawn, Map3DPalette.embankment,
+            Map3DPalette.patinaGreen, Map3DPalette.trunk, Map3DPalette.timberSiding, Map3DPalette.houseWalls[1].color,
+            Map3DPalette.houseWalls[2].color, Map3DPalette.taipeiTempleColumnRose, Map3DPalette.taipeiTempleSoffitWarm,
+            Map3DPalette.hallWalls[4], Map3DPalette.taipeiTempleRidgeGold, Map3DPalette.slatGold,
+            Map3DPalette.taipeiTempleColumnDeep, Map3DPalette.ballast,
+        ])
+        XCTAssertEqual(Map3DPalette.ballast, Map3DColor.rgb(0x7E786D))
+        let banyanColours = Set(Array(Map3DNatureTrees.meshPalette.prefix(4)) + [Map3DPalette.ballast])
+        for unit in [Map3DNatureTrees.Unit.banyan, .banyanFar] {
+            let model = Map3DNatureTrees.model(unit)
+            XCTAssertEqual(Set(model.vertices.map(\.color)), banyanColours, unit.modelName)
+            XCTAssertTrue(Map3DClosedMeshAudit.audit(model).isClosedOutwardCCW, unit.modelName)
+            // The trunk at the origin: the box is centred on it.
+            XCTAssertEqual(model.minimum.x + model.maximum.x, 0, accuracy: 0.01, unit.modelName)
+            XCTAssertEqual(model.minimum.y + model.maximum.y, 0, accuracy: 0.01, unit.modelName)
+        }
+        for unit in Map3DNatureTrees.Unit.allCases where unit != .banyan && unit != .banyanFar {
+            XCTAssertFalse(Map3DNatureTrees.model(unit).vertices.contains { $0.color == Map3DPalette.ballast }, unit.modelName)
+        }
+        XCTAssertEqual(Array(Map3DNatureTrees.Unit.allCases.suffix(2)), [.banyan, .banyanFar])
+        XCTAssertEqual(Map3DNatureTrees.Unit.banyan.far, .banyanFar)
+        XCTAssertTrue(Map3DNatureTrees.nearTreeUnits.contains(.banyan))
+        XCTAssertFalse(Map3DNatureTrees.Unit.banyan.isShrub || Map3DNatureTrees.Unit.banyan.isConifer)
+        let pack = Map3DModelPack.standard
+        let lastOld = try XCTUnwrap(pack.index(of: Map3DNatureTrees.Unit.shrubFlowerFar.modelName))
+        XCTAssertEqual(pack.index(of: Map3DNatureTrees.Unit.banyan.modelName), lastOld + 1)
+        XCTAssertEqual(pack.index(of: Map3DNatureTrees.Unit.banyanFar.modelName), lastOld + 2)
     }
 
     func testLODSwapsAndSavingQualityClassification() throws {
@@ -135,7 +174,10 @@ final class Map3DNatureTreesTests: XCTestCase {
             XCTAssertNil(Map3DNatureTrees.shrubSpecies(bank: false, snow: true, random: r))
             XCTAssertNil(Map3DNatureTrees.shrubSpecies(bank: true, snow: true, random: r))
         }
-        XCTAssertEqual(seenTrees, Set(Map3DNatureTrees.nearTreeUnits), "all 6 tree species must be reachable")
+        // Decision 1393: the banyan is drawn by the works kit's broadleaf
+        // tree for now, not by the regional pickers.
+        XCTAssertFalse(seenTrees.contains(.banyan))
+        XCTAssertEqual(seenTrees, Set(Map3DNatureTrees.nearTreeUnits).subtracting([.banyan]), "all 6 picked tree species must be reachable")
         XCTAssertEqual(seenShrubs, Set(Map3DNatureTrees.nearShrubUnits), "all 3 shrub types must be reachable")
     }
 

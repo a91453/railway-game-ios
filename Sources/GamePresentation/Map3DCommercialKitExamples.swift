@@ -62,8 +62,10 @@ extension Map3DCommercialKit {
             b.box(8, 0.12, 0, 7, 38, 0.02, Map3DPalette.road(.minor))
             // Metro entrance pavilion
             add(.metroEntrance, -2, 0.12, -10)
-            // Corner office & bank branch
-            add(.cornerOffice, -9, 0.12, 8)
+            // Corner office & bank branch. Decision 1393: the studio's office
+            // (16.17 m along x, 15.17 m across, its side arcade toward -z)
+            // clear of the vending machines, which reach z 1.43.
+            add(.cornerOffice, -9, 0.12, 9.2)
             add(.bankBranch, 12, 0.12, 10, angle: Float.pi)
             // Vending machine bank & transit totem
             add(.vendingBank, -2, 0.12, -2)

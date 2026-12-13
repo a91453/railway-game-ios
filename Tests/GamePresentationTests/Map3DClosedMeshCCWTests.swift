@@ -96,6 +96,7 @@ final class Map3DClosedMeshCCWTests: XCTestCase {
             "prop-shrub-round", "prop-shrub-round-far",
             "prop-shrub-bank", "prop-shrub-bank-far",
             "prop-shrub-flower", "prop-shrub-flower-far",
+            "prop-tree-banyan", "prop-tree-banyan-far",
             "life-keiWagon", "life-keiTruck",
             "life-scooter", "life-doubleDecker", "life-minibus",
             "ped-office-standing",

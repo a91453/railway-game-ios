@@ -56,7 +56,9 @@ final class Map3DRoofContrastTests: XCTestCase {
         "landmark/chiangKaiShekMemorialHall", "landmark/greatHarborBridge", "landmark/gushanFerryTerminal", "landmark/kaohsiung85SkyTower",
         "landmark/kaohsiungMainStation", "landmark/kaohsiungMusicCenter", "landmark/nationalConcertHall", "landmark/nationalTheater",
         "landmark/shinKongLifeTower", "landmark/sunYatSenMemorialHall", "landmark/taipei101",
-        "commercial-kit/commercial-gasStation", "commercial-kit/commercial-metroEntrance",
+        // Decision 1393: the studio's metro entrance (its slate and glass
+        // canopy) passes; taken off.
+        "commercial-kit/commercial-gasStation",
         "civic-kit/civic-dayCareCenter", "civic-kit/civic-library", "civic-kit/civic-postOffice",
     ]
 
