@@ -851,7 +851,7 @@ extension Map3DScene.Builder {
         gauges: [Float]
     ) {
         guard points.count > 1 else { return }
-        let grounds = points.map { ground(at: $0) }
+        let grounds = points.map { openGround(x: $0.x, z: $0.z) }
         state.quadTrack.pending.append(QuadTrackState.PendingSpan(
             group: member.group,
             slotIndex: member.slotIndex,
@@ -1746,7 +1746,7 @@ extension Map3DScene.Builder {
             var feet: [Map3DPoint] = []
             for off in chosenOffsets {
                 let worldPos = Map3DPoint(sec.spine.x + sec.right.x * off, 0, sec.spine.z + sec.right.z * off)
-                let footY = ground(at: worldPos)
+                let footY = openGround(x: worldPos.x, z: worldPos.z)
                 feet.append(Map3DPoint(worldPos.x, footY, worldPos.z))
             }
             guard let maxFoot = feet.map(\.y).max(), topY - maxFoot > 0.5 else { continue }

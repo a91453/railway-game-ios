@@ -578,6 +578,10 @@ extension Map3DScene.Builder {
         /// The feet of the viaducts' piers stood: a street passes under a
         /// viaduct only where no pier stands in it.
         var piers: [Map3DPoint] = []
+        /// Decision 1439: road supports recorded for D13 only. Streets
+        /// and D3 use the railway piers above.
+        var roadBridgePiers: [Map3DPoint] = []
+        var rampWallFeet: [Map3DPoint] = []
         /// Decision 407: the viaducts laid and their piers, drawn together
         /// (``addViaducts()``) so the tracks of a pair share a pier and a
         /// truss; where the last viaduct laid ended, so the next piece of
@@ -822,8 +826,8 @@ extension Map3DScene.Builder {
     /// Decision 1068: removes viaduct piers inside any elevated station's
     /// exclusion zone and adds one boundary pier just outside each end on
     /// every passing viaduct piece (precedents: decisions 869, 1035).
-    private func adjustedForElevatedStations(_ requests: [Map3DViaducts.Pier],
-                                             of pieces: [Map3DViaducts.Piece]) -> [Map3DViaducts.Pier] {
+    private mutating func adjustedForElevatedStations(_ requests: [Map3DViaducts.Pier],
+                                                      of pieces: [Map3DViaducts.Piece]) -> [Map3DViaducts.Pier] {
         let exclusions = state.stations.elevatedPierExclusions
         guard !exclusions.isEmpty else { return requests }
         var kept = requests.filter { req in !exclusions.contains { $0.contains(req.top) } }
@@ -845,7 +849,7 @@ extension Map3DScene.Builder {
                         let across = abs((p.x - ex.origin.x) * ex.left.x + (p.z - ex.origin.z) * ex.left.z)
                         guard across <= ex.halfWidth + 2 else { continue }
                         let top = p + Map3DPoint(0, -Self.bedDrop - look.girderDepth, 0)
-                        let foot = ground(at: p)
+                        let foot = openGround(x: p.x, z: p.z)
                         guard top.y - foot > 0.5 else { break }
                         let nearExisting = kept.contains {
                             $0.piece == pieceIndex && hypot($0.top.x - top.x, $0.top.z - top.z) < 8
@@ -916,7 +920,8 @@ extension Map3DScene.Builder {
                 func moved(_ pier: Map3DViaducts.Pier, by distance: Float) -> Map3DViaducts.Pier? {
                     guard pier.piece < lines.count,
                           let found = Map3DViaducts.point(along: lines[pier.piece], from: pier.top, by: distance) else { return nil }
-                    return Map3DViaducts.Pier(top: found.point + Map3DPoint(0, -Self.bedDrop - look.girderDepth, 0), foot: ground(at: found.point),
+                    return Map3DViaducts.Pier(top: found.point + Map3DPoint(0, -Self.bedDrop - look.girderDepth, 0),
+                                              foot: openGround(x: found.point.x, z: found.point.z),
                                               forward: found.forward, kind: pier.kind, viaduct: pier.viaduct, piece: pier.piece, owned: pier.owned)
                 }
                 func slid(_ distance: Float, way: Float) -> (top: Map3DPoint, foot: Float, spread: Float, forward: Map3DPoint,
@@ -1017,7 +1022,9 @@ extension Map3DScene.Builder {
                 // them at the girders' own height (the girders frame into
                 // it), so the road under it keeps the girders' clearance.
                 let leg = Map3DPierRoads.leg, beam = look.girderDepth - look.slabDepth + Map3DPierRoads.beamDrop
-                let feet = [top + across * -portal.left, top + across * portal.right].map { Map3DPoint($0.x, min(foot, ground(at: $0)), $0.z) }
+                let feet = [top + across * -portal.left, top + across * portal.right].map {
+                    Map3DPoint($0.x, min(foot, openGround(x: $0.x, z: $0.z)), $0.z)
+                }
                 state.elevated.piers += feet
                 state.elevated.portals.append((feet[0], feet[1]))
                 var middle = (feet[0] + feet[1]) * 0.5
@@ -1041,7 +1048,12 @@ extension Map3DScene.Builder {
                 }
                 continue
             }
-            let base = Map3DPoint(top.x, foot, top.z) + across * aside
+            // A shared midpoint or a sideways shift can put the column
+            // in a cutting missed by both tracks' samples.
+            let basePos = top + across * aside
+            let baseFoot = min(foot, openGround(x: basePos.x, z: basePos.z))
+            let base = Map3DPoint(basePos.x, baseFoot, basePos.z)
+            let height = max(capFoot - baseFoot, 0.1)
             // The cap reaches from the pier to the girders it carries.
             let reach = abs(aside) * 2
             // Decision 1417: wider under three or four tracks (nothing
@@ -1051,7 +1063,7 @@ extension Map3DScene.Builder {
             mesh(at: base) { mesh in
                 switch look.pier {
                 case let .wall(along, wide, cap):
-                    mesh.addBox(base: base, forward: forward, length: along, width: wide + spread, height: max(capFoot - foot, 0.1),
+                    mesh.addBox(base: base, forward: forward, length: along, width: wide + spread, height: height,
                                 top: Map3DPalette.concrete, side: Map3DPalette.concrete, frontPaint: Self.concrete, flankPaint: Self.concrete)
                     if cap > 0 || reach > 0 {
                         let depth = look.capDepth > 0 ? look.capDepth : Map3DPierRoads.beam
@@ -1060,7 +1072,7 @@ extension Map3DScene.Builder {
                                     frontPaint: Self.concrete, flankPaint: Self.concrete)
                     }
                 case let .column(along, wide, head):
-                    mesh.addBox(base: base, forward: forward, length: along, width: wide + wider, height: max(capFoot - foot, 0.1),
+                    mesh.addBox(base: base, forward: forward, length: along, width: wide + wider, height: height,
                                 top: Map3DPalette.concrete, side: Map3DPalette.concrete, frontPaint: Self.concrete, flankPaint: Self.concrete)
                     mesh.addBox(base: Map3DPoint(top.x, capFoot, top.z), forward: forward, length: look.capAlong, width: head + wider + reach,
                                 height: look.capDepth, top: Map3DPalette.concrete, side: Map3DPalette.concrete,
@@ -1071,14 +1083,14 @@ extension Map3DScene.Builder {
                         // towards each side and a wall between them, a
                         // little thinner so no two faces lie in one plane.
                         for sign in [Float(-1), 1] {
-                            mesh.addCylinder(base: base + across * (sign * wider / 2), radius: radius, height: max(capFoot - foot, 0.1), sides: 8,
+                            mesh.addCylinder(base: base + across * (sign * wider / 2), radius: radius, height: height, sides: 8,
                                              top: Map3DPalette.concrete, side: Map3DPalette.concrete, paint: Self.concrete, capped: false)
                         }
-                        mesh.addBox(base: base, forward: forward, length: radius * 1.8, width: wider, height: max(capFoot - foot, 0.1),
+                        mesh.addBox(base: base, forward: forward, length: radius * 1.8, width: wider, height: height,
                                     top: Map3DPalette.concrete, side: Map3DPalette.concrete, frontPaint: Self.concrete, flankPaint: Self.concrete,
                                     capped: false)
                     } else {
-                        mesh.addCylinder(base: base, radius: radius, height: max(capFoot - foot, 0.1), sides: 8,
+                        mesh.addCylinder(base: base, radius: radius, height: height, sides: 8,
                                          top: Map3DPalette.concrete, side: Map3DPalette.concrete, paint: Self.concrete, capped: false)
                     }
                     mesh.addBox(base: Map3DPoint(top.x, capFoot, top.z), forward: forward, length: look.capAlong, width: cap + spread + reach,
