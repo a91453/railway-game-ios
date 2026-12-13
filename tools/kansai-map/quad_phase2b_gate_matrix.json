@@ -173,6 +173,7 @@
     "D2": "QuadTrackPhase2BD2RenderTests",
     "D3": "QuadTrackPhase2BD3PlatformsOverheadTests",
     "D5": "QuadTrackPhase2BD5VehiclePoseTests",
+    "D6": "QuadLayoutParityTests",
     "D8": "Map3DQuadAcceptanceHarnessTests"
   }
 }

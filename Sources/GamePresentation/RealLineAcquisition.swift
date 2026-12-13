@@ -1,4 +1,5 @@
 import GameCore
+import Map3DTrackLayout
 
 // Buying a real branch line (ARCHITECTURE decision 315): on a real-world
 // map, a TRA branch line with its track, stations, trains and real
