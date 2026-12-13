@@ -168,6 +168,7 @@
     "B0": "KeihanQuadLayoutTests",
     "B3": "QuadWalkTests",
     "B5": "QuadFleetDepotTests",
+    "B8": "QuadConnectionsTests",
     "D0": "Map3DQuadZeroDiffHarnessTests",
     "D1": "Map3DTrackLayoutTests",
     "D2": "QuadTrackPhase2BD2RenderTests",
