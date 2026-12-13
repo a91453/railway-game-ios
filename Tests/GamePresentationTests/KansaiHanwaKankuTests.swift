@@ -201,10 +201,18 @@ final class KansaiHanwaKankuDayTests: XCTestCase {
             if !world.deadlockedTrains().isEmpty { stuck += 1 }
         }
         XCTAssertEqual(stuck, 0, "0 deadlocked minutes over 24 hours")
+        var summary: [String] = []
         for id in ["jrwest:O"] + KansaiHanwaKankuTests.bundle {
             let line = try XCTUnwrap(world.acquisition(of: id)?.line.flatMap { world.line(id: $0) })
             let sent = zip(line.runs, line.runDays).count { $0.1 != nil }
+            summary.append("\(id) \(sent)/\(line.runs.count)")
             XCTAssertGreaterThan(sent, 0, id)
+            // Decision 1385: every run of the Haruka's is sent, with one
+            // set overnight at each of its six stations (Kyoto's bay and
+            // the track beside it hold two trains, not four). With three
+            // overnight at Kyoto one of its 74 runs was not sent.
+            if id == "jrwest:HRK" { XCTAssertEqual(sent, line.runs.count, id) }
         }
+        FileHandle.standardError.write(Data("KANSAI_HANWA_KANKU_DAY: stuck=\(stuck); \(summary.joined(separator: ", "))\n".utf8))
     }
 }

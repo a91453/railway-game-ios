@@ -292,21 +292,32 @@ struct RailwayGameApp: App {
         // whose nearest stop a train is followed at), run on to the
         // morning, for its screenshots by day. In the demo mode, which
         // has the map open and the money to buy the line.
-        if let asked = DebugLaunch.value(of: "-screenshot-hong-kong") {
-            let parts = asked.split(separator: ",").map(String.init)
+        // Decision 1420: any open map outside Taiwan the same way,
+        // `-screenshot-overseas <region>[;<line>,...][;<lat>,<lon>]`
+        // (`kansai;jrwest:A,osakametro:M`), read by
+        // OverseasScreenshotLaunch; without a place, the first line's
+        // train nearest its middle is followed.
+        if let asked = OverseasScreenshotLaunch.resolve(overseas: DebugLaunch.value(of: OverseasScreenshotLaunch.argument),
+                                                        hongKong: DebugLaunch.value(of: OverseasScreenshotLaunch.hongKongArgument)) {
             Task {
-                for _ in 0..<480 where launcher.overseasGrounds.isEmpty {
+                for _ in 0..<480 where !launcher.overseasGrounds.contains(where: { $0.city == asked.map }) {
                     try? await Task.sleep(for: .milliseconds(500))
                 }
                 launcher.isDemoMode = true
-                guard parts.count == 3, let latitude = Double(parts[1]), let longitude = Double(parts[2]),
-                      launcher.startOverseasMap(.hongKong), let session = launcher.session else { return }
-                for _ in 0..<240 {
-                    if session.buyForScreenshot(parts[0]) { break }
-                    try? await Task.sleep(for: .milliseconds(500))
+                guard launcher.startOverseasMap(asked.map), let session = launcher.session, let first = asked.lines.first else { return }
+                for line in asked.lines {
+                    for _ in 0..<240 {
+                        if session.buyForScreenshot(line) { break }
+                        try? await Task.sleep(for: .milliseconds(500))
+                    }
                 }
-                await session.runForScreenshot(until: 7 * 3_600 + 40 * 60)
-                _ = await session.followAtStopForScreenshot(on: parts[0], near: (latitude, longitude))
+                await session.runForScreenshot(until: OverseasScreenshotLaunch.morning)
+                if let place = asked.place {
+                    _ = await session.followAtStopForScreenshot(on: first, near: (place.latitude, place.longitude))
+                } else if let train = session.screenshotTrainMidway(on: first) {
+                    session.selectTrain(train)
+                    session.toggleFollowTrain(train)
+                }
             }
         }
         // MOUNTAIN-FOLLOW-FPS (2026-12-05): the Hohi Line bought from a

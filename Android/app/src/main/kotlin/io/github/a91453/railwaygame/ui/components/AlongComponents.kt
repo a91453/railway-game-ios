@@ -5,6 +5,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -28,7 +29,9 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
@@ -47,11 +50,16 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.a91453.railwaygame.MIN_TOUCH_TARGET_DP
+import io.github.a91453.railwaygame.actionLabelMaxLines
+import io.github.a91453.railwaygame.isLargeFontScale
+import io.github.a91453.railwaygame.touchTargetFor
 import io.github.a91453.railwaygame.ui.theme.AlongTheme
 
 /**
@@ -292,7 +300,35 @@ fun Modifier.alongPointerHover(
     .hoverable(interactionSource = interactionSource)
 
 /**
- * Tactile floating icon button with >=44dp hit target, crisp clipped silhouette
+ * Decision 1406: gives a compact visual control (a chip, a pill, a stepper, a
+ * small close glyph) a touch target of at least 48 × 48 dp without enlarging what
+ * is drawn. [content] draws the visual part, centred in the target.
+ */
+@Composable
+fun AlongTouchTargetBox(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
+    content: @Composable BoxScope.() -> Unit,
+) {
+    Box(
+        modifier = modifier
+            .sizeIn(minWidth = MIN_TOUCH_TARGET_DP, minHeight = MIN_TOUCH_TARGET_DP)
+            .then(if (enabled) Modifier.alongPointerHover(interactionSource) else Modifier)
+            .clickable(
+                enabled = enabled,
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick,
+            ),
+        contentAlignment = Alignment.Center,
+        content = content,
+    )
+}
+
+/**
+ * Tactile floating icon button with >=48dp hit target (decision 1406), crisp clipped silhouette
  * (avoiding square bounding-box halo artifacts inside sheets/cards), optional
  * subtle teal highlight ring, S-Pen/mouse hover feedback, and red badge.
  */
@@ -330,7 +366,7 @@ fun AlongHudIconTile(
         else -> c.borderSubtle
     }
     val borderWidth = if (isActive || hovered) 1.5.dp else 1.dp
-    val hitSize = if (tileSize > 44.dp) tileSize else 44.dp
+    val hitSize = touchTargetFor(tileSize)
 
     Box(
         modifier = modifier
@@ -393,6 +429,40 @@ fun AlongHudIconTile(
                     .background(c.statusRed, CircleShape)
                     .border(1.5.dp, c.surfaceHud, CircleShape),
             )
+        }
+    }
+}
+
+/**
+ * Decision 1406: a label–trailing row that becomes a column when [stacked]
+ * (narrow panels or `fontScale >= 1.3f`, see `PanelLayoutPolicy`), so the
+ * trailing part (a badge, a stepper, an action) never pushes the label to zero
+ * width or off the card. [leading] gets the modifier that sizes it.
+ */
+@Composable
+fun AlongAdaptiveRow(
+    stacked: Boolean,
+    modifier: Modifier = Modifier,
+    spacing: Dp = 6.dp,
+    leading: @Composable (Modifier) -> Unit,
+    trailing: @Composable () -> Unit,
+) {
+    if (stacked) {
+        Column(
+            modifier = modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(spacing),
+        ) {
+            leading(Modifier.fillMaxWidth())
+            trailing()
+        }
+    } else {
+        Row(
+            modifier = modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            leading(Modifier.weight(1f).padding(end = spacing))
+            trailing()
         }
     }
 }
@@ -472,6 +542,7 @@ fun AlongMetricTile(
     progressColor: Color = AlongTheme.colors.accentTeal,
 ) {
     val c = AlongTheme.colors
+    val largeFont = isLargeFontScale(LocalDensity.current.fontScale)
     Column(
         modifier = modifier
             .background(c.surfaceInset, RoundedCornerShape(10.dp))
@@ -483,14 +554,14 @@ fun AlongMetricTile(
             text = label,
             color = c.textTertiary,
             style = AlongTheme.typography.microLabel,
-            maxLines = 1,
+            maxLines = if (largeFont) 2 else 1,
             overflow = TextOverflow.Ellipsis,
         )
         Text(
             text = value,
             color = valueColor,
             style = AlongTheme.typography.metricValue,
-            maxLines = 1,
+            maxLines = if (largeFont) 2 else 1,
             overflow = TextOverflow.Ellipsis,
         )
         if (progress != null) {
@@ -583,9 +654,10 @@ fun AlongActionButton(
         baseBg
     }
     val border = if (enabled && hovered) c.accentTeal else baseBorder
+    val labelLines = actionLabelMaxLines(LocalDensity.current.fontScale)
     Surface(
         modifier = modifier
-            .defaultMinSize(minHeight = 42.dp)
+            .defaultMinSize(minHeight = MIN_TOUCH_TARGET_DP)
             .clip(RoundedCornerShape(10.dp))
             .then(if (enabled) Modifier.alongPointerHover(interactionSource) else Modifier)
             .clickable(
@@ -611,8 +683,8 @@ fun AlongActionButton(
                 text = text,
                 color = fg,
                 style = AlongTheme.typography.cardTitle.copy(fontSize = 13.sp, fontWeight = FontWeight.Bold),
-                maxLines = 1,
-                softWrap = false,
+                maxLines = labelLines,
+                softWrap = labelLines > 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
@@ -630,8 +702,12 @@ fun AlongUnderlineTabs(
 ) {
     val c = AlongTheme.colors
     Column(modifier = modifier.fillMaxWidth()) {
+        // Decision 1406: tabs scroll sideways instead of clipping at large font scales,
+        // and each tab is at least 48 dp tall and wide.
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             tabs.forEachIndexed { index, title ->
@@ -639,9 +715,11 @@ fun AlongUnderlineTabs(
                 Column(
                     modifier = Modifier
                         .width(IntrinsicSize.Max)
+                        .sizeIn(minWidth = MIN_TOUCH_TARGET_DP, minHeight = MIN_TOUCH_TARGET_DP)
                         .clickable { onSelect(index) }
                         .padding(top = 6.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Bottom,
                 ) {
                     Text(
                         text = title,

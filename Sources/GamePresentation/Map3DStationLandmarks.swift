@@ -254,7 +254,13 @@ extension Map3DScene.Builder {
             // it is squeezed down onto them rather than set into the ground
             // (decision 1162's half metre; Hakata's 12.3 m over the
             // viaduct's 10 m had stood 2.3 m deep).
-            if let model = landmark.station?.railHeight, let height = room.railHeight(near: centre, within: max(half.x, half.y)) {
+            // Decision 1384: nor are rails a storey over the one it was
+            // built round (``Map3DStationLandmark/maxRailAboveGround``):
+            // the Shinkansen's 18 m over Shin-Osaka's ground, over the
+            // Midosuji Line's 10 m its 5.9 m rails stand for.
+            let ceiling = landmark.station?.maxRailAboveGround.map { ground + $0 }
+            if let model = landmark.station?.railHeight,
+               let height = room.railHeight(near: centre, within: max(half.x, half.y), below: ceiling) {
                 if height - ground >= model * Self.stationRailsShare {
                     rails = (model, height - ground)
                 }
@@ -364,14 +370,22 @@ extension Map3DTrainRoom {
     /// set its 12.3 m Shinkansen deck on the monorail's line, 1.6 m under
     /// where its own beams stand over the ground; the monorail is laid to
     /// the model's beams instead (``RealBranchLine/landmarkGuideway(system:network:name:)``).
-    func railHeight(near point: Map3DPoint, within reach: Float) -> Float? {
+    ///
+    /// Decision 1384 (KANSAI-OSAKA-SHINOSAKA-STATION-ALIGNMENT): given
+    /// `ceiling` (a height of the scene), stretches whose rails are over
+    /// it there are not read either: a storey over the one the landmark
+    /// was built round (``Map3DStationLandmark/maxRailAboveGround``), so
+    /// the upper level that wins is the highest under the ceiling.
+    func railHeight(near point: Map3DPoint, within reach: Float, below ceiling: Float? = nil) -> Float? {
         var candidates: [(distance: Float, height: Float)] = []
         for s in stretches where s.half == Map3DScene.Builder.stationCarHalf && !s.guideway {
             let ab = Map3DPoint(s.b.x - s.a.x, 0, s.b.z - s.a.z), ap = Map3DPoint(point.x - s.a.x, 0, point.z - s.a.z)
             let share = min(max(ab.dot(ap) / max(ab.dot(ab), 1e-6), 0), 1)
             let distance = (ap - ab * share).length
             guard distance <= reach else { continue }
-            candidates.append((distance, s.a.y + (s.b.y - s.a.y) * share))
+            let height = s.a.y + (s.b.y - s.a.y) * share
+            if let ceiling, height > ceiling { continue }
+            candidates.append((distance, height))
         }
         guard let nearest = candidates.min(by: { $0.distance < $1.distance }),
               let highest = candidates.map(\.height).max() else { return nil }

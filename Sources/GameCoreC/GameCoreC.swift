@@ -1,4 +1,5 @@
 import GameCore
+import Map3DTrackLayout
 
 #if canImport(FoundationEssentials)
 import FoundationEssentials
@@ -26,6 +27,9 @@ final class WorldBox {
         let centerX: Float
         let centerZ: Float
         let radius: Float
+        /// Decision 1366: deterministic signature of active quad-track groups,
+        /// member edge topology/splits and covered platforms (`0` on non-quad worlds).
+        let quadSignature: UInt64
     }
 
     var world: GameWorld

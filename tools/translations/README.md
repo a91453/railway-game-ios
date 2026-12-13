@@ -18,6 +18,18 @@ python3 -I tools/translations/merge.py ja OUT_DIR/ids.json A.txt B.txt   # add t
 `extract.py` also reads the sentences the tutorial, the lessons and the first
 line's hints keep in a value before showing them (`TUPLE_FILES` and
 `PAIR_FILES` in it, decision 1332); a new file of such steps is added there.
+Since decision 1416 it reads, in every source file, a challenge's card
+(`titles: (english, chinese)`, `stories: (...)`) and a story beat's line
+(`StoryBeat(id, moment, speaker, english, chinese`), and the help guide's
+`question:`/`answer:` pairs (`HELP_FILES`), so a new challenge, story or
+help entry without Japanese shows in `--coverage`. Its tests:
+
+```sh
+python3 -B -m unittest discover -s tools/translations
+```
+
+`merge.py` also corrects a sentence the table has: write an `ids.json` that
+names the key (`{"g0001": {"kind": "g", "key": "Waiting"}}`) and answer it.
 
 `PROMPT-ja.md` is the translator's rules and glossary (Japanese railway terms,
 place names, what stays untranslated), copied into every batch folder.

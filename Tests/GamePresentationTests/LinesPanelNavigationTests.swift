@@ -258,7 +258,7 @@ final class LinesPanelNavigationTests: XCTestCase {
     }
 
     func testTheInlineSortSaysOnlyTheOrderAndVoiceOverSaysItIsTheSort() {
-        XCTAssertEqual(LinesListControls.sortTitle(nil, short: false, in: .english), "Sort: Made order")
+        XCTAssertEqual(LinesListControls.sortTitle(nil, short: false, in: .english), "Sort: Creation order")
         XCTAssertEqual(LinesListControls.sortTitle(nil, short: true, in: .traditionalChinese), "建立順序")
         let order = LineReportSort.allCases[0]
         XCTAssertEqual(LinesListControls.sortTitle(order, short: true, in: .english), order.displayName(in: .english))

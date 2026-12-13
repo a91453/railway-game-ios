@@ -116,7 +116,7 @@ struct StartView: View {
             HelpView(language: launcher.language, launcher: launcher)
         }
         .sheet(isPresented: $choosesNewGame) {
-            NewGamePicker(launcher: launcher, loadingDetail: loadingDetail)
+            NewGamePicker(launcher: launcher)
         }
         .sheet(isPresented: $showsAchievements) {
             NavigationStack {
@@ -560,8 +560,6 @@ private struct DemoPicker: View {
 /// were a start screen button of their own.
 private struct NewGamePicker: View {
     let launcher: GameLauncher
-    /// What the real-world map says while the real-world data is read.
-    let loadingDetail: String
     @State private var choosesPlace = false
     @State private var choosesChallenge = false
     @State private var showsOptions = false
@@ -579,9 +577,9 @@ private struct NewGamePicker: View {
                         let waits = choice == .realWorld && launcher.isLoadingRealWorldData
                         StartButton(
                             title: choice.title(in: language),
-                            detail: waits ? loadingDetail : choice.detail(in: language, options: launcher.newGameOptions),
+                            detail: waits ? launcher.realWorldLoadingHint : choice.detail(in: language, options: launcher.newGameOptions),
                             systemImage: choice.systemImage,
-                            isPrimary: choice == .blank,
+                            isPrimary: choice == .realWorld,
                             tone: .primary
                         ) {
                             switch choice {
