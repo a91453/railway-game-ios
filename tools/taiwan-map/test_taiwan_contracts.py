@@ -217,10 +217,10 @@ class TheContractItself(Contract):
 
     def test_wave_0_is_a_line_for_sale(self):
         self.assertEqual({entry["id"]: entry["wave"] for entry in self.contract["lines"] if entry["wave"]},
-                         {"北迴線": 2, "臺東線": 3, "南迴線": 4})
-        line(self.contract, "北迴線")["wave"] = 0
-        self.assertFinds(tc.check_shape(self.contract), "北迴線", "wave 0")
-        line(self.contract, "北迴線")["wave"] = 2
+                         {"臺東線": 3, "南迴線": 4})
+        line(self.contract, "臺東線")["wave"] = 0
+        self.assertFinds(tc.check_shape(self.contract), "臺東線", "wave 0")
+        line(self.contract, "臺東線")["wave"] = 3
         line(self.contract, "JIJI")["sale"] = None
         self.assertFinds(tc.check_shape(self.contract), "JIJI", "wave 0")
         self.contract["lines"].append(copy.deepcopy(line(self.contract, "SHALUN")))
@@ -246,17 +246,17 @@ class TheContractItself(Contract):
 
     def test_what_later_waves_add(self):
         planned = self.contract["planned"]
-        self.assertEqual([depot["at"] for depot in planned["depots"]], ["花蓮", "臺東", "玉里", "枋寮"])
-        planned["depots"][2]["at"] = "池上站"
+        self.assertEqual([depot["at"] for depot in planned["depots"]], ["臺東", "玉里", "枋寮"])
+        planned["depots"][1]["at"] = "池上站"
         self.assertFinds(tc.check_planned(self.contract), "玉里留置線", "not a station of 臺東線")
-        planned["depots"][0]["sidings"] = [20, 16]
-        self.assertFinds(tc.check_planned(self.contract), "花蓮機務段", "not a least and a most")
-        planned["depots"][3]["wave"] = 2
+        planned["depots"][0]["sidings"] = [16, 12]
+        self.assertFinds(tc.check_planned(self.contract), "臺東機務分段", "not a least and a most")
+        planned["depots"][2]["wave"] = 2
         self.assertFinds(tc.check_planned(self.contract), "枋寮留置線", "wave 2")
         planned["timetables"][0]["line"] = "宜蘭線"
-        self.assertFinds(tc.check_planned(self.contract), "tra-north-link-schedule.json", "already for sale")
-        planned["timetables"][1]["file"] = "taitung.json"
-        self.assertFinds(tc.check_planned(self.contract), "taitung.json", "not named")
+        self.assertFinds(tc.check_planned(self.contract), "tra-taitung-schedule.json", "already for sale")
+        planned["timetables"][1]["file"] = "south-link.json"
+        self.assertFinds(tc.check_planned(self.contract), "south-link.json", "not named")
 
 
 class TheContractAgainstTheGame(Contract):
@@ -312,12 +312,15 @@ class TheContractAgainstTheGame(Contract):
         self.assertFinds(problems, "臺東線 池上", "Chishang", "Chihshang")
         self.assertFinds(problems, "臺東線 瑞穗", "瑞穂", "瑞穗")
 
-    def test_the_three_stations_the_game_has_no_names_of(self):
-        self.assertEqual(self.contract["game"]["stations_without_names"], ["新城 (太魯閣)", "新馬", "枋野"])
+    def test_the_station_the_game_has_no_names_of(self):
+        # Decision 1360 named 新城 (太魯閣) and 枋野; 新馬 is left.
+        self.assertEqual(self.contract["game"]["stations_without_names"], ["新馬"])
         for name in self.contract["game"]["stations_without_names"]:
             self.assertNotIn(name, self.game["names"])
-        self.game["names"]["枋野"] = {"en": "Fangye", "ja": "枋野"}
-        self.assertFinds(tc.check_lines_in_game(self.contract, self.game), "南迴線 枋野", "drop names_pending")
+        for name in ("新城 (太魯閣)", "枋野"):
+            self.assertIn(name, self.game["names"])
+        self.game["names"]["新馬"] = {"en": "Xinma", "ja": "新馬"}
+        self.assertFinds(tc.check_lines_in_game(self.contract, self.game), "宜蘭線 新馬", "drop names_pending")
         del self.game["names"]["枋野"], self.game["names"]["大武"]
         self.assertFinds(tc.check_lines_in_game(self.contract, self.game), "南迴線 大武", "mark it names_pending")
         contract = copy.deepcopy(self.real)
@@ -356,12 +359,13 @@ class TheContractAgainstTheGame(Contract):
         self.assertEqual(runs["NEIWAN"]["stops"][0], "竹中")
         runs["JIJI"]["stops"].reverse()
         runs["PINGXI"]["tracks"]["十分"] = 3
-        self.game["branch_runs"].append({"network": "北迴線", "stops": ["花蓮", "蘇澳新"], "tracks": {}})
+        self.assertEqual(runs["北迴線"]["stops"][0::12], ["蘇澳新", "花蓮"])
+        self.game["branch_runs"].append({"network": "臺東線", "stops": ["臺東", "花蓮"], "tracks": {}})
         self.game["files"].append("tra-taitung-schedule.json")
         problems = tc.check_sale_in_game(self.contract, self.game)
         self.assertFinds(problems, "JIJI is recorded as sold along")
         self.assertFinds(problems, "PINGXI's platform_tracks")
-        self.assertFinds(problems, "北迴線 has runs", "record it (wave 0)")
+        self.assertFinds(problems, "臺東線 has runs", "record it (wave 0)")
         self.assertFinds(problems, "tra-taitung-schedule.json is planned but already in the game")
         self.game["branch_runs"] = [entry for entry in self.game["branch_runs"] if entry["network"] != "SHALUN"]
         self.assertFinds(tc.check_sale_in_game(self.contract, self.game), "SHALUN is recorded as for sale", "no runs")
@@ -536,19 +540,22 @@ class TheGamesSource(Contract):
             tc.depots(SWIFT_DEPOTS, {})
 
     def test_the_game_as_it_is(self):
-        self.assertEqual(sorted(self.swift["names"]), ["JIJI", "LIUJIA", "NEIWAN", "PINGXI", "SHALUN", "SHENAO", "宜蘭線"])
-        self.assertEqual(self.swift["double_track"], ["LIUJIA", "SHALUN", "宜蘭線"])
+        self.assertEqual(sorted(self.swift["names"]), ["JIJI", "LIUJIA", "NEIWAN", "PINGXI", "SHALUN", "SHENAO", "北迴線", "宜蘭線"])
+        self.assertEqual(self.swift["double_track"], ["LIUJIA", "SHALUN", "北迴線", "宜蘭線"])
         self.assertEqual(self.swift["names"]["宜蘭線"], ("Yilan Line", "宜蘭線"))
+        self.assertEqual(self.swift["names"]["北迴線"], ("North-Link Line", "北迴線"))
         self.assertEqual(self.swift["depots"]["tra:宜蘭線"], ["yilanBadu", "yilanDepot", "yilanSuaoxin"])
+        self.assertEqual(self.swift["depots"]["tra:北迴線"], ["hualien"])
+        self.assertEqual([each for each in self.swift["track_profiles"] if each.startswith("tra:")], ["tra:臺東線"])
         self.assertEqual(self.swift["aliases"]["新城(太魯閣)"], "新城")
         for check in (tc.check_sale_in_swift, tc.check_spoken_in_swift, tc.check_aliases_in_swift):
             self.assertEqual(check(self.contract, self.swift), [], check.__name__)
 
     def test_a_line_that_goes_on_sale_must_be_recorded(self):
-        self.swift["names"]["北迴線"] = ("North-Link Line", "北迴線")
+        self.swift["names"]["臺東線"] = ("Taitung Line", "臺東線")
         problems = tc.check_sale_in_swift(self.contract, self.swift)
         self.assertFinds(problems, "game.on_sale")
-        self.assertFinds(problems, "北迴線 is for sale in the game", "move it to wave 0")
+        self.assertFinds(problems, "臺東線 is for sale in the game", "move it to wave 0")
         del self.swift["names"]["JIJI"]
         self.assertFinds(tc.check_sale_in_swift(self.contract, self.swift), "JIJI is recorded as for sale", "does not sell it")
 
@@ -561,13 +568,13 @@ class TheGamesSource(Contract):
         self.assertFinds(problems, "NEIWAN's sale.double_track is False")
 
     def test_a_profile_a_japanese_name_or_a_depot_of_the_tras_must_be_recorded(self):
-        self.swift["track_profiles"].append("tra:臺東線")
+        self.swift["track_profiles"].append("tra:南迴線")
         self.swift["japanese_line_names"].append("tra_sched|宜蘭線")
-        self.swift["depots"]["tra:北迴線"] = ["hualien"]
+        self.swift["depots"]["tra:臺東線"] = ["taitung"]
         problems = tc.check_sale_in_swift(self.contract, self.swift)
-        self.assertFinds(problems, "game.track_profiles", "tra:臺東線")
+        self.assertFinds(problems, "game.track_profiles", "tra:南迴線")
         self.assertFinds(problems, "game.japanese_line_names", "tra_sched|宜蘭線")
-        self.assertFinds(problems, "game.depots", "hualien")
+        self.assertFinds(problems, "game.depots", "taitung")
         self.assertTrue(tc.is_tra("南迴線", self.contract))
         self.assertFalse(tc.is_tra("jrkyushu:NP", self.contract))
 
@@ -603,8 +610,8 @@ class TheLedger(Contract):
         text = tc.ledger(self.contract)
         self.assertTrue(text.startswith("| 線 | "))
         self.assertEqual(text.count("\n| "), 8)
-        for words in ("| 北迴線（花蓮–蘇澳新） | 13 | 79.6 km | 雙 79.6 km | 未開賣", "| 臺東線（臺東–花蓮） | 27 | 151.3 km | 雙 50.0 km、單 101.3 km |",
-                      "已開賣 `NEIWAN`（竹中–內灣，鋪單線）", "已開賣 `宜蘭線`（八堵–蘇澳，鋪雙線）", "新城 (太魯閣)、新馬、枋野", "太麻里→太麻李"):
+        for words in ("| 北迴線（花蓮–蘇澳新） | 13 | 79.6 km | 雙 79.6 km | 已開賣 `北迴線`（蘇澳新–花蓮，鋪雙線） | 0 |", "| 臺東線（臺東–花蓮） | 27 | 151.3 km | 雙 50.0 km、單 101.3 km |",
+                      "已開賣 `NEIWAN`（竹中–內灣，鋪單線）", "已開賣 `宜蘭線`（八堵–蘇澳，鋪雙線）", "沒有英文、日文站名的站：新馬\n", "太麻里→太麻李"):
             self.assertIn(words, text)
 
     def test_the_command(self):

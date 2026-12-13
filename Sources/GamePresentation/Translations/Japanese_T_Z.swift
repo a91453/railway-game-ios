@@ -418,6 +418,7 @@ The fullest train of a day leaves {0} full on average	1日で最も混む便の�
 The game as it is now is kept as an autosave, so you can come back to it.	現在のゲームは自動保存として残るので、あとで戻れます。
 The game is not affiliated with any of the operators above.	本ゲームは上記のいずれの事業者とも関係ありません。
 The game is running at {0}, slower than {1}.	ゲームは{0}で動作しており、設定の{1}より遅くなっています。
+The green low-floor tram has a new, finer model, near and far, and its doors open at stations.	緑色の低床路面電車が近景・遠景ともに細かな新モデルになり、駅でドアが開閉します。
 The game no longer closes by itself shortly after opening while a map downloads.	地図のダウンロード中に、起動してすぐゲームが勝手に終了する問題を修正しました。
 The game pauses when a typhoon is announced, a goal is met, the cash goes below zero or a challenge has a week left. As each month begins, a monthly report compares the month with the one before; it is always kept in the news log.	台風の発表、目標の達成、現金のマイナス、チャレンジの残り1週間でゲームが一時停止します。毎月の初めに月次レポートで前月と比較し、ニュースに必ず記録されます。
 The game really runs {0} times real time, slower than its speed	ゲームは実時間の{0}倍で動作しており、設定速度に追いつきません
@@ -436,6 +437,7 @@ The last stop must be a station, not an angle station.	最後の駅は駅にし�
 The letters of the station names on the platforms' name boards in the 3D map.	3D地図のホームの駅名標に使う文字。
 The lie of the land on Taiwan’s main island, the islets beside it and Kinmen: how high the ground is on real-world maps, the hillsides steeper than 30 % where nothing new can be built, and the shaded hills of Taiwan’s OSM base map.	台湾本島、周辺の小島、金門の地形：実在の地図の地面の高さ、新たに建設できない勾配30%超の斜面、台湾 OSM ベースマップの陰影起伏。
 The lie of the land where Taiwan’s own terrain model does not reach: Penghu, Matsu, Green Island and a patch of the mountains of Miaoli.	台湾の地形モデルが含まない地域の地形：澎湖、馬祖、緑島、苗栗の山地の一部。
+The line already runs as many trains as its track allows. Add a passing loop or a second track to run more.	線路が許す本数の列車をすでに走らせています。増発するには待避線か複線化が必要です。
 The line from Nangang to Zuoying and its 12 stations, in the High Speed Rail’s orange. The High-Speed Rail Demo and Real Trains run to its real timetable of 29 September 2026, and the demo charges its real fares.	南港〜左営間の高鉄の路線と12駅を、高鉄オレンジで描きます。高速鉄道デモと実在の列車は2026年9月29日の実際の時刻表で走り、デモでは実際の運賃がかかります。
 The line from Rovaniemi to Misi and Kemijärvi, and the main line south to Muurola, with every passenger train of a week in December at its real times.	ロヴァニエミからミシを経てケミヤルヴィへの路線と、南のムーロラへの本線。12月の1週間の旅客列車すべてが実際の時刻で走ります。
 The line from {0} to {1} is ready. Check its stops and create it.	{0}〜{1}の路線を用意しました。停車駅を確認して作成してください。
@@ -551,6 +553,7 @@ The track beside cannot take a platform here.	隣の線路にはここにホー�
 The track can't bend that tightly. Drag farther out, in the direction the track already runs.	線路をそこまで急に曲げられません。線路の向きに沿ってもっと遠くへドラッグしてください。
 The track cannot climb from one end to the other along this line within the steepest grade of mountain track, 70‰.	この路線沿いでは、登山線路の最急勾配70‰以内で端から端まで登れません。
 The track cannot climb from one end to the other along this line within the steepest grade, 40‰.	この路線沿いでは、最急勾配40‰以内で端から端まで登れません。
+The track lets trains run as close as every {0} min.	線路上は最短 {0} 分間隔で運転できます。
 The track the line left cannot be taken up: 	この路線が残した線路を撤去できません：
 The track would run off the map. Pick points farther from the edge.	線路が地図の外に出ます。端から離れた地点を選んでください。
 The tracks curve too much here	ここは線路のカーブが大きすぎる
@@ -625,6 +628,8 @@ This line has nothing to rebuild.	この路線には改良する箇所があり�
 This line is already yours.	この路線はすでにあなたのものです。
 This line lost {0} yesterday: the stations are too close and too few ride. Extend it to the next town{1}.{2}	この路線は昨日{0}の赤字でした：駅が近すぎ、利用者が少なすぎます。次の町へ延伸しましょう{1}。{2}
 This line runs on mountain track, which only a mountain train such as the Alishan Forest Railway's can climb. Choose that type.	この路線には山岳線路があり、阿里山森林鉄道のような登山列車しか登れません。その車種を選んでください。
+This line runs to a fixed timetable or cannot run yet, so there is nothing to estimate.	この路線は固定ダイヤで運行しているか、まだ運行できないため試算できません。
+This line's route cannot be measured yet.	この路線の経路はまだ測れません。
 This map has no roads of its own. Turn roads on, then lay your own in the Transit tool and run buses on them.	この地図には元々道路がありません。道路をオンにして、交通ツールで道路を敷き、バスを走らせてください。
 This map holds only part of the {0}. A line is for sale when all its stations are on the map.	この地図には{0}の一部しか入っていません。全駅が地図内にある路線を購入できます。
 This map is bought tile by tile already.	この地図はすでに区画ごとに購入する形式です。
@@ -635,6 +640,8 @@ This month	今月
 This open data is released to the public under the Open Government Data License, version 1.0; users may use it provided they comply with the terms of the licence.	このオープンデータは Open Government Data License, version 1.0 に基づき公開されており、利用者はライセンスの条項を守ることを条件に利用できます。
 This piece only	この区間のみ
 This place has grown into a {0}.	ここは{0}に成長しました。
+This plan does not change the stop's time.	この案では停車時間は変わりません。
+This plan saves {0} s at each stop.	この案で停車ごとに {0} 秒短縮できます。
 This platform is gone	このホームはなくなりました
 This route can't be flown from this airport.	この空港からはこの路線を運航できません。
 This run could not be counted.	この運転は記録できませんでした。
@@ -751,6 +758,8 @@ Track open again.	線路を再開しました。
 Track still ends there. Remove that track first.	まだ線路がつながっています。先にその線路を撤去してください。
 Track system	軌道方式
 Track too short: lay it longer	線路が短すぎます：長く敷いてください
+Track {0}	レール面 {0}
+Track {0} · ground {1}	レール面 {0}・地面 {1}
 Track, station and platform	線路・駅・ホーム
 Track, station positions, platforms, station names, bridges, tunnels and line colours: © OpenStreetMap contributors, ODbL 1.0. Station names and order are checked against, and station codes come from, MTR Corporation Limited’s open data on DATA.GOV.HK (MTR Lines and Stations), used under DATA.GOV.HK’s Terms and Conditions of Use. Headways and running times: worked out from MTR’s Next Train open data on DATA.GOV.HK, November 2026. The intellectual property rights in the MTR data belong to MTR Corporation Limited. The game is not affiliated with MTR Corporation Limited or the Hong Kong SAR Government.	線路、駅の位置、ホーム、駅名、橋、トンネル、路線色：© OpenStreetMap contributors, ODbL 1.0。駅名と駅順は DATA.GOV.HK で公開されている MTR Corporation Limited のオープンデータ（MTR Lines and Stations）で照合し、駅コードもこれによります。DATA.GOV.HK の利用規約に基づき利用。運転間隔と所要時間：DATA.GOV.HK の MTR Next Train オープンデータ（2026年11月）から算出。MTRデータの知的財産権は MTR Corporation Limited に帰属します。本ゲームは MTR Corporation Limited および香港特別行政区政府とは関係ありません。
 Track, stations and platforms	線路・駅・ホーム
@@ -901,6 +910,7 @@ Unlocks at {0} riders a day · best so far {1}	1日の利用者{0}人で解放 �
 Unmet	未充足需要
 Unrushed A minor valley motif	ゆったりとしたAマイナーの山間の旋律
 Up close in 3D, high-speed trains and over twenty TRA, Taoyuan Metro, Kansai, JR Kyushu, Hong Kong and monorail trains open and close their doors on the platform side at stations.	3Dで近づいて見ると、高速列車や台鉄・桃園メトロ・京阪神・JR九州・香港・モノレールなど20車種以上の列車が駅に停車中、ホーム側のドアを開閉します。
+Up close in 3D, more trains open and close their doors at stations: Keihan, Kintetsu, Nankai, the 500 series, Kyushu's tourist trains, TRA diesels and coaches, light rail, trams and the Wenhu line.	3Dの近景で駅停車時にドアが開閉する車両が増えました（京阪・近鉄・南海・500系・九州の観光列車・台鉄の気動車と客車・ライトレール・路面電車・文湖線）。
 Up close, the city's own schools, clinics, fire stations and factory yards have detailed buildings, and Taiwanese towns show tin rooms on their roofs and pitched roofs on low houses.	近くで見ると、街の学校、診療所、消防署、工場の貨物ヤードが精巧な建物になり、台湾の街では屋上の増築小屋や低い家の勾配屋根が見えます。
 Up to 10 spots per map. Delete one to save a new view.	地図ごとに最大10件まで保存できます。新しく保存するには古い項目を削除してください。
 Up to {0} more · {1} more {2}	あと最大{0} · あと{1}件
@@ -914,10 +924,12 @@ Updated the tracks the line takes between these stops.	この停車駅間で路�
 Upgrade to a {0}	{0}にアップグレード
 Upgraded 3D landmarks across Taiwan, Hong Kong, Kyushu and Rovaniemi with sky-reflective glass, heritage brick, weathered patina bronze, warm limestone, terracotta and slate tile tones.	台湾・香港・九州・ロヴァニエミの3Dランドマーク配色を刷新し、青空ガラス・赤レンガ・緑青・石材・瓦の質感を向上しました。
 Upgraded bogies on 11 THSR, Shinkansen, JR Kyushu, and Keikyu trains with sculpted wheels, axles, fishbelly frames, and axleboxes.	台湾高鉄・新幹線・JR九州・京急の11車種に車輪・魚腹台車枠・軸箱を作り込んだ新型立体台車を採用しました。
+Uphill {0}‰	上り勾配 {0}‰
 Use Bar 1 of {0}	{0}の1小節目を使う
 Use My Location	現在地を使う
 Use in Compose	作曲に読み込む
 Use the depot {0}	車両基地{0}を使う
+Use the riders waiting now	いまの待ち客数に戻す
 Used the emergency brake	非常ブレーキを使用
 Used the processor heavily at {0}	{0}にプロセッサを多く使用
 Usual fare in this city: {0}.	この都市の通常運賃：{0}。
@@ -1030,6 +1042,7 @@ Why did the game slow down from 60× to 10×?	なぜ60×から10×へ自動減�
 Why it loses money	赤字の理由
 Wide-body jet	ワイドボディ機
 Wider line, more riders; red is over capacity	線が太いほど利用者が多く、赤は輸送力超過
+Wider platform · {0}	ホーム拡幅・{0}
 Wikidata’s data is available under CC0 1.0 (public domain).	Wikidata のデータは CC0 1.0（パブリックドメイン）で提供されています。
 Will be built	建設予定
 Will be demolished by track	線路敷設で解体予定

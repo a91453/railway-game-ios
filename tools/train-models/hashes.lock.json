@@ -782,20 +782,20 @@
       "triangles": 2454
     },
     "green-tram-formation": {
-      "hash": "c3cfcf3f265f6a3f",
-      "triangles": 4312
+      "hash": "b4f73091003e8fae",
+      "triangles": 4414
     },
     "green-tram-head": {
-      "hash": "9064cf2009f4f078",
-      "triangles": 1352
+      "hash": "c84aa045719a8d33",
+      "triangles": 1476
     },
     "green-tram-middle": {
-      "hash": "a76b198fcb963c0c",
-      "triangles": 1524
+      "hash": "77852064ac462955",
+      "triangles": 1270
     },
     "green-tram-tail": {
-      "hash": "ffc0f66d5f901ab8",
-      "triangles": 1436
+      "hash": "6f7571435627242b",
+      "triangles": 1668
     },
     "haifeng-emu500-em": {
       "hash": "6addf0f0eebcca5a",
@@ -2042,20 +2042,36 @@
       "triangles": 88
     },
     "light-set-greenTram-car": {
-      "hash": "77041b696583837d",
-      "triangles": 160
+      "hash": "cee14d5864397d0d",
+      "triangles": 112
     },
     "light-set-greenTram-head": {
-      "hash": "39515ec6f1d08e7d",
-      "triangles": 128
+      "hash": "ea7861b2aa47e25",
+      "triangles": 84
     },
     "light-set-greenTram-single": {
-      "hash": "9580de91e6e98b25",
-      "triangles": 96
+      "hash": "6fcd60a188177cad",
+      "triangles": 56
     },
     "light-set-greenTram-tail": {
-      "hash": "d55d62a726308025",
-      "triangles": 128
+      "hash": "7c64aae4a74d1b75",
+      "triangles": 84
+    },
+    "light-set-greenTramFar-car": {
+      "hash": "cee14d5864397d0d",
+      "triangles": 112
+    },
+    "light-set-greenTramFar-head": {
+      "hash": "ea7861b2aa47e25",
+      "triangles": 84
+    },
+    "light-set-greenTramFar-single": {
+      "hash": "6fcd60a188177cad",
+      "triangles": 56
+    },
+    "light-set-greenTramFar-tail": {
+      "hash": "7c64aae4a74d1b75",
+      "triangles": 84
     },
     "light-set-highSpeed-car": {
       "hash": "c79a0a38af8c4958",
@@ -3850,20 +3866,36 @@
       "triangles": 2478
     },
     "set-greenTram-car": {
-      "hash": "d2d7475ccd28a953",
-      "triangles": 3048
+      "hash": "ffedc4c785c6302a",
+      "triangles": 2540
     },
     "set-greenTram-head": {
-      "hash": "807ee3b14556891e",
-      "triangles": 2900
+      "hash": "58a59d49898f9dc0",
+      "triangles": 2746
     },
     "set-greenTram-single": {
-      "hash": "63bcf388a16b06e5",
-      "triangles": 2836
+      "hash": "b5dd28033942df83",
+      "triangles": 3144
     },
     "set-greenTram-tail": {
-      "hash": "5986e556455ec8e4",
-      "triangles": 2984
+      "hash": "f671b2befcb23618",
+      "triangles": 2938
+    },
+    "set-greenTramFar-car": {
+      "hash": "2040b5ee99c75a40",
+      "triangles": 1156
+    },
+    "set-greenTramFar-head": {
+      "hash": "721cb724e50c533f",
+      "triangles": 1306
+    },
+    "set-greenTramFar-single": {
+      "hash": "ed7b049bc8605287",
+      "triangles": 1508
+    },
+    "set-greenTramFar-tail": {
+      "hash": "24832a4a268372a8",
+      "triangles": 1358
     },
     "set-highSpeed-car": {
       "hash": "d32d7c3430e7c106",
