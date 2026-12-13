@@ -3817,6 +3817,23 @@ extension RealLineLaying {
             kamiShinjo.firm = true
             levels.append(kamiShinjo)
         }
+        // Decision 1448: east of Shin-Suizenji the Hohi Line bridges
+        // Route 57 and the Kumamoto City Tram in it. The real bridge starts
+        // at the station, which stands on the ground, and the line was laid
+        // on the ground across the street; the tram, bought after it, could
+        // not get 8 m under it between its stops and was refused. Hold the
+        // line at the clearance and margin over the street there in every
+        // buy order, as clearing the tram's track does when the tram is
+        // bought first.
+        if line.id == "jrkyushu:HH" {
+            let crossing = WorldVector(frame.worldPosition(latitude: 32.79394, longitude: 130.72638))
+            let there = path.nearest(crossing).along
+            let reach = max(0, there - 40 * RealLineAcquisition.metre)...min(path.length, there + 40 * RealLineAcquisition.metre)
+            let deck = pointGround(crossing) + Double(TrackStructure.clearance) + Self.crossingMargin
+            var tram = TrackRise.Level(reach, from: deck, to: deck + TrackRise.highest)
+            tram.firm = true
+            levels.append(tram)
+        }
         // A double track's second track, for the trains toward the
         // terminal, on their left (Taiwan's trains keep left, and the
         // game's choose that track by keeping left, decision 202; decision
