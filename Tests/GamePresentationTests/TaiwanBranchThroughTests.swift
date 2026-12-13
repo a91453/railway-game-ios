@@ -56,13 +56,20 @@ final class TaiwanBranchThroughTests: XCTestCase {
             let code: String
             let passingTracks: Int?
             let plannedMetres: Int64
+            let readings: [String: Double]
+            let shortFor: [String]
+            let emu3000Calls: Int
         }
         struct Platforms: Decodable {
+            let decision: Int
+            let sources: [String: String]
             let unitsPerMetre: Int64
             let standardPitch: Int64
             let branchCars: Int
-            let yilanCars: Int
+            let easternTrunkCars: Int
+            let easternTrunkLines: [String]
             let traOverrides: [String]
+            let conservative: [String]
             let consists: [String: Consist]
             let stations: [Station]
         }
@@ -157,9 +164,13 @@ final class TaiwanBranchThroughTests: XCTestCase {
         let platforms = try Self.contract().platforms
         XCTAssertEqual(Spec.unitsPerMetre, platforms.unitsPerMetre)
         XCTAssertEqual(Spec.standardPitch, platforms.standardPitch)
+        XCTAssertEqual(platforms.decision, 1402)
         XCTAssertEqual(Spec.branchCars, platforms.branchCars)
-        XCTAssertEqual(Spec.yilanCars, platforms.yilanCars)
+        XCTAssertEqual(Spec.easternTrunkCars, platforms.easternTrunkCars)
+        XCTAssertEqual(Spec.easternTrunkLines, platforms.easternTrunkLines)
         XCTAssertEqual(Spec.traOverrides, platforms.traOverrides)
+        XCTAssertEqual(Spec.conservative, platforms.conservative)
+        XCTAssertEqual(Set(Spec.readingSources), Set(platforms.sources.keys).subtracting(["emu3000Calls"]))
         XCTAssertEqual(Set(platforms.consists.keys), Set(Spec.consists.keys))
         for (code, row) in platforms.consists {
             let consist = try XCTUnwrap(Spec.consists[code], code)
@@ -180,6 +191,9 @@ final class TaiwanBranchThroughTests: XCTestCase {
             XCTAssertEqual(station.code, row.code, row.name)
             XCTAssertEqual(station.passingTracks, row.passingTracks, row.name)
             XCTAssertEqual(station.plannedMetres, row.plannedMetres, row.name)
+            XCTAssertEqual(station.readings, row.readings, row.name)
+            XCTAssertEqual(station.shortFor, row.shortFor, row.name)
+            XCTAssertEqual(station.emu3000Calls, row.emu3000Calls, row.name)
         }
     }
 
@@ -249,15 +263,56 @@ final class TaiwanBranchThroughTests: XCTestCase {
     func testCorridorUpgradedAndAsBought() throws {
         let real = TaiwanLongConsistPlatformValidator(basis: .realCarLength)
         let names = Spec.longConsistStations.map(\.name)
+        XCTAssertEqual(names.count, 28)
         for consist in [try Self.emu3000(), try Self.pushPull()] {
-            XCTAssertTrue(real.checkCorridor(consist, upgraded: true).accepted, consist.code)
             let bought = real.checkCorridor(consist, upgraded: false)
             XCTAssertFalse(bought.accepted, consist.code)
             XCTAssertEqual(bought.affectedStations, names, consist.code)
         }
-        XCTAssertEqual(Spec.yilanPlatform, 9_216)
+        // Decision 1402's real platforms: EMU3000's 244 m misses three
+        // stations, push-pull's 285 m seven; Fuli's 285 m just holds it.
+        let emu = real.checkCorridor(try Self.emu3000(), upgraded: true)
+        XCTAssertEqual(emu.affectedStations, ["康樂", "金崙", "瀧溪"])
+        XCTAssertEqual(Double(emu.minimumExtension) / 64, 43.5625)
+        let pushPull = real.checkCorridor(try Self.pushPull(), upgraded: true)
+        XCTAssertEqual(pushPull.affectedStations, ["志學", "林榮新光", "關山", "鹿野", "康樂", "金崙", "瀧溪"])
+        XCTAssertEqual(Double(pushPull.minimumExtension) / 64, 84.15625)
+        XCTAssertFalse(pushPull.affectedStations.contains("富里"))
+        XCTAssertEqual(Spec.easternTrunkPlatform, 9_216)
         XCTAssertEqual(Double(real.checkCorridor(try Self.emu3000(), upgraded: false).minimumExtension) / 64, 99.5625)
         XCTAssertEqual(Double(real.checkCorridor(try Self.pushPull(), upgraded: false).minimumExtension) / 64, 140.15625)
+    }
+
+    /// Each station's `shortFor` is what the validator finds at its real
+    /// platform, `conservative` is the stations a source shows long enough
+    /// for an EMU3000 that the adopted length cannot take, and every
+    /// station south of Suaoxin has EMU3000 calls (decision 1402).
+    func testStationVerdictsMatchDecision1402() throws {
+        let real = TaiwanLongConsistPlatformValidator(basis: .realCarLength)
+        let emu = try Self.emu3000()
+        var conservative: [String] = []
+        for station in Spec.longConsistStations {
+            let platform = [TaiwanLongConsistPlatformValidator.Platform(
+                station: station.name, length: station.plannedMetres * Spec.unitsPerMetre)]
+            let short = Spec.consists.keys.sorted().filter { code in
+                Spec.consists[code].map { !real.check($0, at: platform).accepted } ?? false
+            }
+            XCTAssertEqual(station.shortFor, short, station.name)
+            XCTAssertTrue(Set(station.readings.keys).isSubset(of: Spec.readingSources), station.name)
+            if !real.check(emu, at: platform).accepted,
+               station.readings.values.contains(where: { $0 >= Double(emu.minimumMetres) }) {
+                conservative.append(station.name)
+            }
+            guard !station.readings.isEmpty else { continue }
+            let official = station.readings.filter { $0.key != "osm" }.values
+            let adopted = official.min() ?? station.readings["osm"] ?? 0
+            XCTAssertEqual(station.plannedMetres, Int64(adopted.rounded(.down)), station.name)
+        }
+        XCTAssertEqual(conservative, Spec.conservative)
+        let south = Spec.longConsistStations.drop(while: { $0.name != "蘇澳新" })
+        XCTAssertEqual(south.count, 24)
+        XCTAssertTrue(south.allSatisfy { $0.emu3000Calls > 0 && !$0.readings.isEmpty })
+        XCTAssertTrue(Spec.longConsistStations.prefix(4).allSatisfy { $0.readings.isEmpty && $0.plannedMetres == 285 })
     }
 
     func testLongConsistsRefusedOnBranchesAndDR1000Fits() throws {

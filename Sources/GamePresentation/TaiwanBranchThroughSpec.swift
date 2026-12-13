@@ -5,7 +5,8 @@ import GameCore
 // consists, `tools/taiwan-map/taiwan_branch_through_spec.json`, written as
 // Swift values, with the platform and wire checks the contract describes.
 // Nothing in the game reads it yet (the contract is `testDataOnly`): buying,
-// sending trains, saves and golden scenarios are as they were.
+// sending trains, saves and golden scenarios are as they were. Its station
+// list and platform lengths are decision 1402's (28 stations, real lengths).
 //
 // The Jiji and Shalun lines are on sale (``RealBranchLine/names``) but not in
 // decision 1372's contract; their rows come from the bundled sale data,
@@ -121,20 +122,39 @@ public enum TaiwanBranchThroughSpec {
         public let code: String
         /// Most passing tracks a direction has, `nil` where none are listed.
         public let passingTracks: Int?
-        /// The contract's test target, not a measured platform.
+        /// Its longest platform today in whole metres, rounded down
+        /// (decision 1402): the shortest official reading, else the
+        /// OpenStreetMap one; the Yilan Line's four keep decision 1372's
+        /// 285 m test target, not a measurement.
         public let plannedMetres: Int64
+        /// Each source's reading in metres (``TaiwanBranchThroughSpec/readingSources``),
+        /// empty on the Yilan Line.
+        public let readings: [String: Double]
+        /// The consists longer than its platform (``consists`` keys).
+        public let shortFor: [String]
+        /// Monday EMU3000 calls in the bundled timetable.
+        public let emu3000Calls: Int
     }
 
     /// World units in a metre.
     public static let unitsPerMetre: Int64 = 64
     /// The standard car pitch: 16 m.
     public static let standardPitch: Int64 = 1_024
-    /// Cars of a branch line's trains and of the Yilan Line's.
+    /// Cars of a branch line's trains and of the eastern trunk's (the Yilan
+    /// and North-Link lines, `RealLineAcquisition`'s `isEasternTrunkLine`).
     public static let branchCars = 3
-    public static let yilanCars = 8
+    public static let easternTrunkCars = 8
+    /// The lines that run ``easternTrunkCars``, in trunk order.
+    public static let easternTrunkLines = ["宜蘭線", "北迴線"]
     /// Stations of the Taiwan Railway whose platforms hold more cars than
     /// the line's trains (``RealBranchLine/realPlatformCars``): none.
     public static let traOverrides: [String] = []
+    /// Stations a source shows long enough whose adopted length still cannot
+    /// take an EMU3000 (decision 1402): the two plans disagree at Kangle,
+    /// the official reading is the shorter at Jinlun and Longxi.
+    public static let conservative = ["康樂", "金崙", "瀧溪"]
+    /// The sources a station's ``LongConsistStation/readings`` are keyed by.
+    public static let readingSources = ["hualienTaitung2021", "southLink2013", "osm"]
 
     /// `units` in whole metres, rounded up.
     public static func wholeMetres(_ units: Int64) -> Int64 {
@@ -221,30 +241,72 @@ public enum TaiwanBranchThroughSpec {
         "EMU3000": .electric, "PUSHPULL": .electric, "EMU800": .electric, "DR1000": .diesel,
     ]
 
-    /// Badu to Fangliao, Suaoxin, Hualien and Taitung once each.
+    /// Decision 1402's 28 stations: the Yilan Line's four at decision 1372's
+    /// 285 m test target, then every station south of Suaoxin where a
+    /// Monday EMU3000 calls, each at its longest platform today.
     public static let longConsistStations: [LongConsistStation] = [
-        LongConsistStation(name: "八堵", code: "0920", passingTracks: 1, plannedMetres: 285),
-        LongConsistStation(name: "瑞芳", code: "7360", passingTracks: 3, plannedMetres: 285),
-        LongConsistStation(name: "宜蘭", code: "7190", passingTracks: 2, plannedMetres: 285),
-        LongConsistStation(name: "羅東", code: "7160", passingTracks: 3, plannedMetres: 285),
-        LongConsistStation(name: "蘇澳新", code: "7130", passingTracks: 2, plannedMetres: 285),
-        LongConsistStation(name: "新城 (太魯閣)", code: "7030", passingTracks: 3, plannedMetres: 285),
-        LongConsistStation(name: "花蓮", code: "7000", passingTracks: 2, plannedMetres: 285),
-        LongConsistStation(name: "玉里", code: "6110", passingTracks: 2, plannedMetres: 285),
-        LongConsistStation(name: "池上", code: "6070", passingTracks: 2, plannedMetres: 285),
-        LongConsistStation(name: "關山", code: "6050", passingTracks: 4, plannedMetres: 285),
-        LongConsistStation(name: "臺東", code: "6000", passingTracks: nil, plannedMetres: 285),
-        LongConsistStation(name: "知本", code: "5230", passingTracks: 2, plannedMetres: 285),
-        LongConsistStation(name: "太麻里", code: "5220", passingTracks: 2, plannedMetres: 285),
-        LongConsistStation(name: "金崙", code: "5210", passingTracks: 3, plannedMetres: 285),
-        LongConsistStation(name: "大武", code: "5190", passingTracks: 3, plannedMetres: 285),
-        LongConsistStation(name: "枋寮", code: "5120", passingTracks: 2, plannedMetres: 285),
+        LongConsistStation(name: "八堵", code: "0920", passingTracks: 1, plannedMetres: 285,
+                           readings: [:], shortFor: [], emu3000Calls: 5),
+        LongConsistStation(name: "瑞芳", code: "7360", passingTracks: 3, plannedMetres: 285,
+                           readings: [:], shortFor: [], emu3000Calls: 5),
+        LongConsistStation(name: "宜蘭", code: "7190", passingTracks: 2, plannedMetres: 285,
+                           readings: [:], shortFor: [], emu3000Calls: 25),
+        LongConsistStation(name: "羅東", code: "7160", passingTracks: 3, plannedMetres: 285,
+                           readings: [:], shortFor: [], emu3000Calls: 24),
+        LongConsistStation(name: "蘇澳新", code: "7130", passingTracks: 2, plannedMetres: 301,
+                           readings: ["osm": 301.0], shortFor: [], emu3000Calls: 1),
+        LongConsistStation(name: "南澳", code: "7090", passingTracks: 4, plannedMetres: 309,
+                           readings: ["osm": 309.0], shortFor: [], emu3000Calls: 1),
+        LongConsistStation(name: "新城 (太魯閣)", code: "7030", passingTracks: 3, plannedMetres: 315,
+                           readings: ["osm": 315.0], shortFor: [], emu3000Calls: 5),
+        LongConsistStation(name: "花蓮", code: "7000", passingTracks: 2, plannedMetres: 303,
+                           readings: ["hualienTaitung2021": 303.0, "osm": 332.0], shortFor: [], emu3000Calls: 34),
+        LongConsistStation(name: "吉安", code: "6250", passingTracks: 2, plannedMetres: 300,
+                           readings: ["hualienTaitung2021": 300.0, "osm": 315.0], shortFor: [], emu3000Calls: 18),
+        LongConsistStation(name: "志學", code: "6240", passingTracks: 2, plannedMetres: 280,
+                           readings: ["hualienTaitung2021": 280.0, "osm": 276.0], shortFor: ["PUSHPULL"], emu3000Calls: 16),
+        LongConsistStation(name: "壽豐", code: "6220", passingTracks: 2, plannedMetres: 300,
+                           readings: ["hualienTaitung2021": 300.0, "osm": 280.0], shortFor: [], emu3000Calls: 20),
+        LongConsistStation(name: "林榮新光", code: "6200", passingTracks: 1, plannedMetres: 260,
+                           readings: ["hualienTaitung2021": 260.0, "osm": 253.0], shortFor: ["PUSHPULL"], emu3000Calls: 5),
+        LongConsistStation(name: "鳳林", code: "6180", passingTracks: 2, plannedMetres: 300,
+                           readings: ["hualienTaitung2021": 300.0], shortFor: [], emu3000Calls: 19),
+        LongConsistStation(name: "光復", code: "6160", passingTracks: 2, plannedMetres: 301,
+                           readings: ["hualienTaitung2021": 301.5], shortFor: [], emu3000Calls: 19),
+        LongConsistStation(name: "瑞穗", code: "6130", passingTracks: 4, plannedMetres: 300,
+                           readings: ["hualienTaitung2021": 300.0], shortFor: [], emu3000Calls: 23),
+        LongConsistStation(name: "玉里", code: "6110", passingTracks: 2, plannedMetres: 300,
+                           readings: ["hualienTaitung2021": 300.0, "osm": 308.0], shortFor: [], emu3000Calls: 27),
+        LongConsistStation(name: "富里", code: "6080", passingTracks: 3, plannedMetres: 285,
+                           readings: ["hualienTaitung2021": 285.0, "osm": 177.0], shortFor: [], emu3000Calls: 18),
+        LongConsistStation(name: "池上", code: "6070", passingTracks: 2, plannedMetres: 310,
+                           readings: ["hualienTaitung2021": 310.0], shortFor: [], emu3000Calls: 21),
+        LongConsistStation(name: "關山", code: "6050", passingTracks: 4, plannedMetres: 280,
+                           readings: ["hualienTaitung2021": 280.0, "osm": 293.0], shortFor: ["PUSHPULL"], emu3000Calls: 22),
+        LongConsistStation(name: "鹿野", code: "6020", passingTracks: 2, plannedMetres: 265,
+                           readings: ["hualienTaitung2021": 265.0, "osm": 276.0], shortFor: ["PUSHPULL"], emu3000Calls: 14),
+        LongConsistStation(name: "臺東", code: "6000", passingTracks: nil, plannedMetres: 300,
+                           readings: ["hualienTaitung2021": 300.0, "osm": 315.0], shortFor: [], emu3000Calls: 38),
+        LongConsistStation(name: "康樂", code: "5240", passingTracks: 2, plannedMetres: 200,
+                           readings: ["hualienTaitung2021": 300.0, "southLink2013": 200.0], shortFor: ["EMU3000", "PUSHPULL"], emu3000Calls: 2),
+        LongConsistStation(name: "知本", code: "5230", passingTracks: 2, plannedMetres: 300,
+                           readings: ["hualienTaitung2021": 300.0, "southLink2013": 300.0, "osm": 261.0], shortFor: [], emu3000Calls: 23),
+        LongConsistStation(name: "太麻里", code: "5220", passingTracks: 2, plannedMetres: 300,
+                           readings: ["southLink2013": 300.0, "osm": 313.0], shortFor: [], emu3000Calls: 19),
+        LongConsistStation(name: "金崙", code: "5210", passingTracks: 3, plannedMetres: 240,
+                           readings: ["southLink2013": 240.0, "osm": 289.0], shortFor: ["EMU3000", "PUSHPULL"], emu3000Calls: 13),
+        LongConsistStation(name: "瀧溪", code: "5200", passingTracks: 3, plannedMetres: 200,
+                           readings: ["southLink2013": 200.0, "osm": 252.0], shortFor: ["EMU3000", "PUSHPULL"], emu3000Calls: 2),
+        LongConsistStation(name: "大武", code: "5190", passingTracks: 3, plannedMetres: 300,
+                           readings: ["southLink2013": 300.0, "osm": 312.0], shortFor: [], emu3000Calls: 19),
+        LongConsistStation(name: "枋寮", code: "5120", passingTracks: 2, plannedMetres: 300,
+                           readings: ["southLink2013": 300.0, "osm": 325.0], shortFor: [], emu3000Calls: 22),
     ]
 
     /// The platform the acquisition formula lays for a branch line's
-    /// three cars (64 m) and for the Yilan Line's eight (144 m).
+    /// three cars (64 m) and for the eastern trunk's eight (144 m).
     public static var branchPlatform: Int64 { Int64(branchCars + 1) * standardPitch }
-    public static var yilanPlatform: Int64 { Int64(yilanCars + 1) * standardPitch }
+    public static var easternTrunkPlatform: Int64 { Int64(easternTrunkCars + 1) * standardPitch }
 }
 
 // MARK: - Wire check
@@ -369,12 +431,12 @@ public struct TaiwanLongConsistPlatformValidator: Sendable {
         return check(consist, at: platforms)
     }
 
-    /// The consist along the corridor at the contract's planned lengths
-    /// (`upgraded`) or at the Yilan Line's 144 m as bought.
+    /// The consist along the corridor at each station's real platform
+    /// (`upgraded`, decision 1402) or at the eastern trunk's 144 m as bought.
     public func checkCorridor(_ consist: TaiwanBranchThroughSpec.Consist, upgraded: Bool) -> Verdict {
         let platforms = TaiwanBranchThroughSpec.longConsistStations.map {
             Platform(station: $0.name,
-                     length: upgraded ? $0.plannedMetres * TaiwanBranchThroughSpec.unitsPerMetre : TaiwanBranchThroughSpec.yilanPlatform)
+                     length: upgraded ? $0.plannedMetres * TaiwanBranchThroughSpec.unitsPerMetre : TaiwanBranchThroughSpec.easternTrunkPlatform)
         }
         return check(consist, at: platforms)
     }
