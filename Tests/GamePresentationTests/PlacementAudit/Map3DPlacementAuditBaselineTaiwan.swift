@@ -19,6 +19,10 @@ extension Map3DPlacementAuditBaseline {
         d11: 43
     )
 
+    /// Decision 1424 (2026-12-13): D7 8 → 9, red in the nightlies of
+    /// 2026-12-12 and 2026-12-13 and measured so on `main` `0589763cd`
+    /// (`PLACEMENT_AUDIT_ONLY=taiwan PLACEMENT_AUDIT_PART=2/2`; by region
+    /// 0 + 1 + 0 + 3 + 2 + 2 + 1 + 0 + 0). Every other cell as before.
     static let wholeTaiwan = CountryCounts(
         r1: 0,
         r2: 0,
@@ -30,7 +34,7 @@ extension Map3DPlacementAuditBaseline {
         d4: 4,
         d5: 1,
         d6: 0,
-        d7: 8,
+        d7: 9,
         d8: 0,
         d9: 56,
         d10: 3,

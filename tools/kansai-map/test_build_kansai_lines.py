@@ -68,6 +68,15 @@ class BuildKansaiLinesTests(unittest.TestCase):
         only_platform = Parts({1: {"members": [("w", 12, "platform")]}})
         self.assertEqual(bk.section_ways({"osm": {"relations": [1], "kind": "route"}}, only_platform), {})
 
+    def test_only_a_listed_crossover_can_link_main_tracks(self):
+        parts = Parts({1: {"members": [("w", ref, "") for ref in (10, 11, 12, 13)]}})
+        for ref in (11, 12):
+            parts.ways[ref]["tags"]["service"] = "crossover"
+        osm = {"relations": [1], "kind": "infrastructure"}
+        self.assertEqual(sorted(bk.section_ways({"osm": osm}, parts)), [10])
+        osm["crossovers"] = [11, 13]  # 13 is still a siding.
+        self.assertEqual(sorted(bk.section_ways({"osm": osm}, parts)), [10, 11])
+
     def test_selective_build_rejects_unknown_or_portal_systems_before_reading(self):
         for system, message in (("unknown", "Unknown systems"), ("sanyoshinkansen", "portal")):
             with self.assertRaisesRegex(SystemExit, message):
