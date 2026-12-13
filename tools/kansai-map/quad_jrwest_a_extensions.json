@@ -1,0 +1,109 @@
+{
+  "decision": 1370,
+  "region": "jp-kansai",
+  "realLineID": "jrwest:A",
+  "testDataOnly": true,
+  "candidateWorkingAssumptions": true,
+  "evidenceLevel": "working_hypothesis",
+  "onSale": false,
+  "verifiedSurvey": null,
+  "versions": {
+    "crossVersionKey": "stationCode",
+    "resolveWithinVersion": ["packName", "stopIndex", "StationID"],
+    "maxPurchasesPerRealLine": 1,
+    "legacy": {"layoutVersion": "double-33", "mapRevision": "kansai-2026-12-base", "onSale": true},
+    "core": {"layoutVersion": "quad-core-33-v1", "mapRevision": "kansai-2026-12-base", "onSale": false},
+    "full": {"layoutVersion": "quad-51-candidate", "mapRevision": "kansai-west-candidate", "onSale": false}
+  },
+  "assembly": {
+    "stations": 51, "sections": 50,
+    "down": ["JR-A24", "JR-A74"], "up": ["JR-A74", "JR-A24"],
+    "throughAt": ["JR-A31", "JR-A63"],
+    "mainTracks": ["ED", "LD", "LU", "EU"]
+  },
+  "east": {
+    "stations": [
+      {"code": "JR-A24", "ja": "草津", "zh": "草津", "form": "Q-X", "stopPairs": ["E", "L"], "calls": ["S", "P"], "evidenceLevel": "working_hypothesis"},
+      {"code": "JR-A25", "ja": "南草津", "zh": "南草津", "form": "Q-II", "stopPairs": ["E", "L"], "calls": ["S", "P"], "evidenceLevel": "working_hypothesis"},
+      {"code": "JR-A26", "ja": "瀬田", "zh": "瀨田", "form": "Q-II", "stopPairs": ["L"], "calls": ["P"], "evidenceLevel": "working_hypothesis"},
+      {"code": "JR-A27", "ja": "石山", "zh": "石山", "form": "Q-II", "stopPairs": ["E", "L"], "calls": ["S", "P"], "evidenceLevel": "working_hypothesis"},
+      {"code": "JR-A28", "ja": "膳所", "zh": "膳所", "form": "Q-II", "stopPairs": ["L"], "calls": ["P"], "evidenceLevel": "working_hypothesis"},
+      {"code": "JR-A29", "ja": "大津", "zh": "大津", "form": "Q-II", "stopPairs": ["E", "L"], "calls": ["S", "P"], "evidenceLevel": "working_hypothesis"},
+      {"code": "JR-A30", "ja": "山科", "zh": "山科", "form": "Q-X", "stopPairs": ["E", "L"], "calls": ["S", "P"], "evidenceLevel": "working_hypothesis"}
+    ],
+    "sections": [
+      {"fromCode": "JR-A24", "toCode": "JR-A25", "evidenceLevel": "working_hypothesis"},
+      {"fromCode": "JR-A25", "toCode": "JR-A26", "evidenceLevel": "working_hypothesis"},
+      {"fromCode": "JR-A26", "toCode": "JR-A27", "evidenceLevel": "working_hypothesis"},
+      {"fromCode": "JR-A27", "toCode": "JR-A28", "evidenceLevel": "working_hypothesis"},
+      {"fromCode": "JR-A28", "toCode": "JR-A29", "evidenceLevel": "working_hypothesis"},
+      {"fromCode": "JR-A29", "toCode": "JR-A30", "evidenceLevel": "working_hypothesis"},
+      {"fromCode": "JR-A30", "toCode": "JR-A31", "evidenceLevel": "working_hypothesis"}
+    ]
+  },
+  "west": {
+    "stations": [
+      {"code": "JR-A64", "ja": "兵庫", "zh": "兵庫", "form": "Q-X", "stopPairs": ["L"], "calls": ["R", "P"], "evidenceLevel": "working_hypothesis"},
+      {"code": "JR-A65", "ja": "新長田", "zh": "新長田", "form": "Q-I", "stopPairs": ["L"], "calls": ["P"], "evidenceLevel": "working_hypothesis"},
+      {"code": "JR-A66", "ja": "鷹取", "zh": "鷹取", "form": "Q-I", "stopPairs": ["L"], "calls": ["P"], "evidenceLevel": "working_hypothesis"},
+      {"code": "JR-A67", "ja": "須磨海浜公園", "zh": "須磨海濱公園", "form": "Q-I", "stopPairs": ["L"], "calls": ["P"], "evidenceLevel": "working_hypothesis"},
+      {"code": "JR-A68", "ja": "須磨", "zh": "須磨", "form": "Q-X", "stopPairs": ["L"], "calls": ["R", "P"], "evidenceLevel": "working_hypothesis"},
+      {"code": "JR-A69", "ja": "塩屋", "zh": "鹽屋", "form": "Q-I", "stopPairs": ["L"], "calls": ["P"], "evidenceLevel": "working_hypothesis"},
+      {"code": "JR-A70", "ja": "垂水", "zh": "垂水", "form": "Q-I", "stopPairs": ["L"], "calls": ["R", "P"], "evidenceLevel": "working_hypothesis"},
+      {"code": "JR-A71", "ja": "舞子", "zh": "舞子", "form": "Q-I", "stopPairs": ["L"], "calls": ["R", "P"], "evidenceLevel": "working_hypothesis"},
+      {"code": "JR-A72", "ja": "朝霧", "zh": "朝霧", "form": "Q-I", "stopPairs": ["L"], "calls": ["P"], "evidenceLevel": "working_hypothesis"},
+      {"code": "JR-A73", "ja": "明石", "zh": "明石", "form": "Q-II", "stopPairs": ["E", "L"], "calls": ["S", "R", "P"], "evidenceLevel": "working_hypothesis"},
+      {"code": "JR-A74", "ja": "西明石", "zh": "西明石", "form": "Q-X", "stopPairs": ["E", "L"], "calls": ["S", "R", "P"], "evidenceLevel": "working_hypothesis"}
+    ],
+    "sections": [
+      {"fromCode": "JR-A63", "toCode": "JR-A64", "evidenceLevel": "working_hypothesis"},
+      {"fromCode": "JR-A64", "toCode": "JR-A65", "evidenceLevel": "working_hypothesis"},
+      {"fromCode": "JR-A65", "toCode": "JR-A66", "evidenceLevel": "working_hypothesis"},
+      {"fromCode": "JR-A66", "toCode": "JR-A67", "evidenceLevel": "working_hypothesis"},
+      {"fromCode": "JR-A67", "toCode": "JR-A68", "evidenceLevel": "working_hypothesis"},
+      {"fromCode": "JR-A68", "toCode": "JR-A69", "evidenceLevel": "working_hypothesis"},
+      {"fromCode": "JR-A69", "toCode": "JR-A70", "evidenceLevel": "working_hypothesis"},
+      {"fromCode": "JR-A70", "toCode": "JR-A71", "evidenceLevel": "working_hypothesis"},
+      {"fromCode": "JR-A71", "toCode": "JR-A72", "evidenceLevel": "working_hypothesis"},
+      {"fromCode": "JR-A72", "toCode": "JR-A73", "evidenceLevel": "working_hypothesis"},
+      {"fromCode": "JR-A73", "toCode": "JR-A74", "evidenceLevel": "working_hypothesis"}
+    ]
+  },
+  "constraints": {
+    "JR-A24": {"separateEntries": ["eastMain", "kusatsuBranch"], "turnback": true},
+    "JR-A26": {"expressFaces": "closed"},
+    "JR-A28": {"isolatedBranch": true},
+    "JR-A30": {"separatePaths": ["main", "koseiBranch", "tunnelApproaches", "shinkansen"], "inferByProximity": false},
+    "JR-A64": {
+      "fromArrangement": "directional", "toArrangement": "byLine",
+      "separateDepotAndBranch": true, "useStationCenter": false,
+      "gradeSeparated": true, "sharedNode": false, "crossingExits": [],
+      "overTracks": null, "underTracks": null, "startChainageM": null, "transitionLengthM": null,
+      "changeoverChainageM": {"D": null, "U": null},
+      "trackSurvey": {
+        "ED": {"electrification": null, "bridgeTunnel": null},
+        "LD": {"electrification": null, "bridgeTunnel": null},
+        "LU": {"electrification": null, "bridgeTunnel": null},
+        "EU": {"electrification": null, "bridgeTunnel": null}
+      }
+    },
+    "JR-A66": {"separateFreightBranch": true, "freightPassengerFaces": false},
+    "JR-A68": {"shortTurnPair": "L", "occupiesExpressMain": false, "turnbackLocation": null},
+    "JR-A69": {"independentPairAlignments": true},
+    "JR-A73": {"transfer": true, "assumeSameDirectionIsland": false},
+    "JR-A74": {"arrivalMainTracks": 4, "separateRoutes": ["westContinuation", "depot", "positioning", "turnback"], "shinkansenShared": false, "portalID": null}
+  },
+  "mapContract": {
+    "legacyExtent": {"north": 35.80, "south": 34.15, "west": 135.00, "east": 136.46},
+    "oldGames": "retainLayoutAndAnchor",
+    "newGamesOnly": true,
+    "newWest": null,
+    "westRule": "floorToTileAfterBuffers",
+    "minTerrainSamples": 1,
+    "constructionBufferRequired": true,
+    "requiredEnvelopes": ["JR-A73", "JR-A74", "ED", "LD", "LU", "EU", "throat", "trainTail", "roadbed", "turnback", "depot"],
+    "outsideExtent": "reject",
+    "requiredPacks": ["kansai", "kansai-shiga", "kansai-kyoto", "kansai-hyogo"],
+    "reservedPortal": {"id": "portal-sanyo-kansai", "system": "sanyoshinkansen", "lineID": "SYK"}
+  }
+}
