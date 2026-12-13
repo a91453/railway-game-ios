@@ -42,5 +42,6 @@ extension Map3DScene.Builder {
         var water = WaterState()
         var turning = TurningState()
         var quadTrack = QuadTrackState()
+        var farCanopy = FarCanopyState()
     }
 }
