@@ -158,6 +158,7 @@ Loan {0} · {1} a day in interest	借入金 {0} · 利息 1日{1}
 Loans	借入金
 Loans are borrowed and repaid {0} at a time, up to {1} in all, and no more than is owed.	借入と返済は{0}単位で、合計{1}まで、借入額を超えて返済はできません。
 Loans are on hold while funds are unlimited. Turn unlimited funds off to borrow or repay.	資金無制限の間は借入金が停止します。借入・返済するには資金無制限をオフにしてください。
+Lines and stations now show travel-time, frequency and transfer advice right in their panels.	路線や駅のパネルに所要時間・運転間隔・乗り換えの助言が表示されるようになりました。
 Local Feeder	地域接続
 Locating…	測位中…
 Location is off for this app. Search for a place or move the map instead, or turn location on in Settings.	このアプリの位置情報はオフです。場所を検索するか地図を動かすか、「設定」で位置情報をオンにしてください。
@@ -587,6 +588,7 @@ None of the autosaves can be loaded.	どの自動保存も読み込めません�
 None of the usual four (too many trains, trains too far apart, empty running, nearly empty trains) stands out: see which cost above is the largest.	よくある4つの原因（列車が多すぎる、運転間隔が長すぎる、回送、ほぼ空の列車）は目立ちません：上の費用で最も大きいものを確認してください。
 Normal	通常
 North	北
+North-Link Line	北廻線
 Nose	機首
 Not Now	今はしない
 Not a valid melody share code (expected ATL1:…).	有効なメロディ共有コードではありません（ATL1:…が必要です）。
@@ -826,7 +828,7 @@ Original 3/4 white-key motifs you can preview, share, or customize in Compose.	�
 Original Presets	オリジナルプリセット
 Osaka International Airport (Itami)	大阪国際空港（伊丹）
 Osaka Metro 30000 series	Osaka Metro 30000系
-Osaka Metro’s Midosuji Line, the Sanyo Shinkansen from Shin-Kobe to Shin-Osaka, the Tokaido Shinkansen from Shin-Osaka to Maibara, JR West’s Kyoto and Kobe Lines and Osaka Loop Line and Hankyu’s Kyoto Main Line, with their stations’ names in Chinese, English and Japanese. There is no published timetable, so their trains run at estimated intervals and call at every station.	Osaka Metro御堂筋線、山陽新幹線の新神戸〜新大阪、東海道新幹線の新大阪〜米原、JR西日本のJR京都線・JR神戸線と大阪環状線、阪急京都本線で、駅名は中国語・英語・日本語です。公開された時刻表がないため、列車は推定の運転間隔で走り、各駅に停車します。
+Osaka Metro’s Midosuji Line, the Sanyo Shinkansen from Shin-Kobe to Shin-Osaka, the Tokaido Shinkansen from Shin-Osaka to Maibara, JR West’s Kyoto, Kobe, Osaka Loop, Hanwa and Kansai Airport Lines (with the Haruka limited express), Hankyu’s Kyoto Main Line, Hanshin’s Main and Namba Lines and Kintetsu’s Namba and Nara Lines, with their stations’ names in Chinese, English and Japanese. Some lines run at estimated intervals, while through-running, rapid and limited-express services follow scheduled calling patterns.	Osaka Metro御堂筋線、山陽新幹線の新神戸〜新大阪、東海道新幹線の新大阪〜米原、JR西日本のJR京都線・JR神戸線・大阪環状線・阪和線・関西空港線（特急「はるか」を含む）、阪急京都本線、阪神本線・阪神なんば線、近鉄難波線・奈良線で、駅名は中国語・英語・日本語です。一部の路線は推定の運転間隔で走り、直通列車や快速急行・特急は時刻表の停車パターンに従って運行します。
 Osaka, Shin-Osaka, Kyoto and Hankyu Osaka-Umeda stations join in 3D, with surveyed elevated roads and bridges across Kansai's six prefectures.	大阪駅・新大阪駅・京都駅・阪急大阪梅田駅の3D実景駅舎を追加し、関西6府県の高架道路や橋も高さ別に立体表示されます。
 Other	その他
 Other Americas	その他の南北アメリカ

@@ -418,6 +418,7 @@ The fullest train of a day leaves {0} full on average	1日で最も混む便の�
 The game as it is now is kept as an autosave, so you can come back to it.	現在のゲームは自動保存として残るので、あとで戻れます。
 The game is not affiliated with any of the operators above.	本ゲームは上記のいずれの事業者とも関係ありません。
 The game is running at {0}, slower than {1}.	ゲームは{0}で動作しており、設定の{1}より遅くなっています。
+The green low-floor tram has a new, finer model, near and far, and its doors open at stations.	緑色の低床路面電車が近景・遠景ともに細かな新モデルになり、駅でドアが開閉します。
 The game no longer closes by itself shortly after opening while a map downloads.	地図のダウンロード中に、起動してすぐゲームが勝手に終了する問題を修正しました。
 The game pauses when a typhoon is announced, a goal is met, the cash goes below zero or a challenge has a week left. As each month begins, a monthly report compares the month with the one before; it is always kept in the news log.	台風の発表、目標の達成、現金のマイナス、チャレンジの残り1週間でゲームが一時停止します。毎月の初めに月次レポートで前月と比較し、ニュースに必ず記録されます。
 The game really runs {0} times real time, slower than its speed	ゲームは実時間の{0}倍で動作しており、設定速度に追いつきません
@@ -909,6 +910,7 @@ Unlocks at {0} riders a day · best so far {1}	1日の利用者{0}人で解放 �
 Unmet	未充足需要
 Unrushed A minor valley motif	ゆったりとしたAマイナーの山間の旋律
 Up close in 3D, high-speed trains and over twenty TRA, Taoyuan Metro, Kansai, JR Kyushu, Hong Kong and monorail trains open and close their doors on the platform side at stations.	3Dで近づいて見ると、高速列車や台鉄・桃園メトロ・京阪神・JR九州・香港・モノレールなど20車種以上の列車が駅に停車中、ホーム側のドアを開閉します。
+Up close in 3D, more trains open and close their doors at stations: Keihan, Kintetsu, Nankai, the 500 series, Kyushu's tourist trains, TRA diesels and coaches, light rail, trams and the Wenhu line.	3Dの近景で駅停車時にドアが開閉する車両が増えました（京阪・近鉄・南海・500系・九州の観光列車・台鉄の気動車と客車・ライトレール・路面電車・文湖線）。
 Up close, the city's own schools, clinics, fire stations and factory yards have detailed buildings, and Taiwanese towns show tin rooms on their roofs and pitched roofs on low houses.	近くで見ると、街の学校、診療所、消防署、工場の貨物ヤードが精巧な建物になり、台湾の街では屋上の増築小屋や低い家の勾配屋根が見えます。
 Up to 10 spots per map. Delete one to save a new view.	地図ごとに最大10件まで保存できます。新しく保存するには古い項目を削除してください。
 Up to {0} more · {1} more {2}	あと最大{0} · あと{1}件

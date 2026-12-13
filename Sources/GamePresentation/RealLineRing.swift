@@ -28,6 +28,26 @@ extension RealLineLaying {
     /// left. So each track lies about half a metre off a real one, not
     /// the second 5 m outside both.
     static let ringShift = 4.5 * RealLineAcquisition.metre
+    /// Decision 1385: a ring's station whose two tracks stand either side
+    /// of one real island platform, on the real tracks: how far its first
+    /// track lies off the drawing there (to its right going round, as
+    /// ``ringShift``), and how far apart its two tracks stand. The Osaka
+    /// Loop Line's at Osaka: its drawing follows the inner track, track 1
+    /// on the south side of the island of platforms 1 and 2, and the
+    /// outer track, track 2, is on the island's north side, the two
+    /// 16.8 m apart across the 13.3 m island (``Map3DOsakaStation``).
+    /// Laid as everywhere else round the ring, both stood on the island's
+    /// south side: the second about where track 1 is, and the first 5 m
+    /// south of it, beside no platform, toward the building south of the
+    /// station.
+    static func ringIsland(line id: String, station: String) -> (shift: Double, apart: Double)? {
+        id == "jrwest:O" && station == "大阪" ? (0.5 * RealLineAcquisition.metre, 16.8 * RealLineAcquisition.metre) : nil
+    }
+    /// Decision 1385: how far a ring's tracks take to move out to a
+    /// station's real island (``ringIsland(line:station:)``) and back, past
+    /// its platforms' margin either side: 150 m, the second track's
+    /// 15.8 m in all as a third-level loop's 18 m.
+    static let ringIslandRamp = 150 * RealLineAcquisition.metre
     /// Decision 612: how high a ring's station on a real bridge stands
     /// over the ground at least: one level, the least clearance over a
     /// crossing (8 m), where the real light rail's Love River bridge at
@@ -128,14 +148,32 @@ extension RealLineLaying {
         points = Array(points[firstPast...] + points[..<firstPast])
         let start = seamMiddle + Self.ringSeam / 2
         let rotated = round.points(from: start, to: round.length) + round.points(from: 0, to: start)
-        let smooth = WorldPath(rotated).smoothed().points
+        let smoothPath = WorldPath(rotated).smoothed(), smooth = smoothPath.points
         // Decision 612: onto the real tracks, the drawing to its right
         // (``ringShift``); the path closes on itself, so its ends turn
         // with their neighbours across the seam.
+        // Decision 1385: nearer the drawing at a station on a real island
+        // (``ringIsland(line:station:)``), over its platforms and their
+        // margin, and back out over ``ringIslandRamp`` either side.
+        let heldHalf = Double(Int64(line.cars + 1) * Train.carLength) / 2 + RealWorldDemo.platformMargin
+        let held: [(stop: Int, along: Double, shift: Double)] = runs.stops.indices.compactMap { index in
+            guard let island = Self.ringIsland(line: line.id, station: runs.stops[index]) else { return nil }
+            let at = smoothPath.nearest(points[index]).along, reach = heldHalf + Self.ringIslandRamp
+            // Not across the seam, where the path's ends meet.
+            guard at > reach, at < smoothPath.length - Self.ringSeam - reach else { return nil }
+            return (index, at, island.shift)
+        }
+        func shift(at along: Double) -> Double {
+            for station in held {
+                let t = min(1, max(0, (abs(along - station.along) - heldHalf) / Self.ringIslandRamp))
+                if t < 1 { return station.shift + (Self.ringShift - station.shift) * t * t * (3 - 2 * t) }
+            }
+            return Self.ringShift
+        }
         let ring = WorldPath(smooth.indices.map { index in
             let before = smooth[index == 0 ? max(0, smooth.count - 2) : index - 1]
             let after = smooth[index == smooth.count - 1 ? min(1, smooth.count - 1) : index + 1]
-            return smooth[index] + (after - before).unit.normal * Self.ringShift
+            return smooth[index] + (after - before).unit.normal * shift(at: smoothPath.distances[index])
         })
         guard ring.length > 4 * Self.ringSeam else { return followRefusal }
         let mainLength = ring.length - Self.ringSeam
@@ -221,6 +259,9 @@ extension RealLineLaying {
         var spans: [ClosedRange<Double>] = []
         var levels: [TrackRise.Level] = []
         var storeyLevels: [TrackRise.Level] = []
+        // Decision 1385: the stations on a real island, each with its
+        // platforms' span and how far apart its tracks stand there.
+        var wantedIslands: [(stop: Int, span: ClosedRange<Double>, apart: Double)] = []
         let carried = railways.structures?.stretches(along: path, frame: frame, system: line.system) ?? []
         func sameName(_ index: Int) -> StationID? {
             let real = railways.stations.first { $0.id == "\(line.system)|\(runs.stops[index])" }
@@ -236,6 +277,9 @@ extension RealLineLaying {
             let span = (zone.lowerBound - RealWorldDemo.platformMargin)...(zone.upperBound + RealWorldDemo.platformMargin)
             spans.append(span)
             forced += [span.lowerBound, span.upperBound]
+            if let island = Self.ringIsland(line: line.id, station: runs.stops[index]), held.contains(where: { $0.stop == index }) {
+                wantedIslands.append((index, span, island.apart))
+            }
             let height = ground(path.point(at: at))
             if line.id == "jrwest:O", let traces,
                let storey = storey(of: line, at: runs.stops[index], railways: railways, frame: frame, traces: traces),
@@ -271,6 +315,17 @@ extension RealLineLaying {
             return refused("The line's depot does not fit here.", "這條線的機廠放不下。")
         }
         forced += marks
+        // Decision 1385: the second track out round each real island and
+        // back, where the way out and back is clear of the next stations
+        // and of the depot's crossovers; a node of the first track where
+        // it leaves its 5 m and where it is back.
+        let islands: [(a: Double, low: Double, high: Double, b: Double, apart: Double)] = wantedIslands.compactMap { island in
+            let a = island.span.lowerBound - Self.ringIslandRamp, b = island.span.upperBound + Self.ringIslandRamp
+            guard a > RealWorldDemo.shortestEdge, b < path.length - RealWorldDemo.shortestEdge, !(a...b).overlaps(reach),
+                  !spans.indices.contains(where: { $0 != island.stop && spans[$0].overlaps(a...b) }) else { return nil }
+            return (a, island.span.lowerBound, island.span.upperBound, b, island.apart)
+        }
+        forced += islands.flatMap { [$0.a, $0.b] }
         let climbRefusal = refused(
             "The track cannot climb along this line within the steepest grade.",
             "沿這條線的高低差超過遊戲的坡度上限，鋪不上去。"
@@ -326,7 +381,17 @@ extension RealLineLaying {
         // The second track beside the first all the way round, on its
         // left going up the line.
         let offset = -HighSpeedDemo.trackOffset
-        let second = RealWorldDemo.TrackPlan(beside: main, at: Array(main.nodes.indices), offsets: main.nodes.map { _ in offset }, following: true)
+        // Decision 1385: out to the far side of a real island's platform
+        // round its station, eased as a line's second track is round an
+        // island station (decision 748).
+        func beside(_ distance: Double) -> Double {
+            for island in islands where distance > island.a && distance < island.b {
+                let t = min(1, max(0, min(distance - island.a, island.b - distance) / (island.low - island.a)))
+                return offset - (island.apart - HighSpeedDemo.trackOffset) * t * t * (3 - 2 * t)
+            }
+            return offset
+        }
+        let second = RealWorldDemo.TrackPlan(beside: main, at: Array(main.nodes.indices), offsets: main.distances.map(beside), following: true)
         let lastNode = main.nodes.count - 1
         let seam = RealWorldDemo.TrackPlan(
             seamPath, forced: [0, seamPath.length], avoiding: [], close: [0...seamPath.length], start: main.nodes[lastNode], end: main.nodes[0],
@@ -442,7 +507,15 @@ extension RealLineLaying {
                     tiles = order
                     continue
                 }
-                let crosses = if case .trackConflict = error { true } else { false }
+                // Decision 1385: too close beside a track the ring also
+                // reaches across is cleared over or under it as a crossing
+                // is (the run-on past Hankyu's Osaka-Umeda ends between the
+                // Osaka Loop Line's two tracks, 3 m from the first).
+                let crosses = switch error {
+                case .trackConflict: true
+                case .trackTooClose: !clearingTrack && !RealLineLaying.crossingLevels(of: world.network, along: path, rise: rise).isEmpty
+                default: false
+                }
                 return (RealLineOffer(line: line, acquisition: nil, price: nil, problem: error.playerMessage(in: language)), crosses, bought)
             }
         }

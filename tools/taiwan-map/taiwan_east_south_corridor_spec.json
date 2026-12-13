@@ -1,0 +1,99 @@
+{
+  "decision": 1388,
+  "task": "TAIWAN-EAST-SOUTH-CORRIDOR-CONTRACTS",
+  "testDataOnly": true,
+  "sources": {
+    "profile": "1357 taiwan_east_south_lines.json, tra.json, tra_track_sections.json, tra_overtake_tracks.json",
+    "schedule": "1367 tra-south-link-schedule.json（臺鐵開放資料，政府資料開放授權條款第 1 版）",
+    "platforms": "1372 taiwan_branch_through_spec.json, tra_platforms.json（© OpenStreetMap contributors, ODbL 1.0）",
+    "southLink": "https://www.railway.gov.tw/tra-tip-web/tip/file/064dcf84-a4a8-470f-b1b5-52391bf43045#page=29",
+    "chainage": "https://www.rb.gov.tw/public/files/artsinfo/1578022991-m0.pdf#page=88",
+    "electrification": "https://www.rb.gov.tw/zh-TW/main/main_28/20250505_152320/20251104_134001/20250505_155256/"
+  },
+  "junctions": [
+    {"name": "蘇澳新", "code": "7130", "lines": ["宜蘭線", "北迴線"]},
+    {"name": "花蓮", "code": "7000", "lines": ["北迴線", "臺東線"]},
+    {"name": "臺東", "code": "6000", "lines": ["臺東線", "南迴線"]},
+    {"name": "枋寮", "code": "5120", "lines": ["南迴線", "屏東線"]}
+  ],
+  "lines": {
+    "宜蘭線": {
+      "stations": ["八堵", "暖暖", "四腳亭", "瑞芳", "猴硐", "三貂嶺", "牡丹", "雙溪", "貢寮", "福隆", "石城", "大里", "大溪", "龜山", "外澳", "頭城", "頂埔", "礁溪", "四城", "宜蘭", "二結", "中里", "羅東", "冬山", "新馬", "蘇澳新", "蘇澳"],
+      "segments": [
+        {"from": "八堵", "to": "蘇澳", "tracks": 2, "electrified": true}
+      ]
+    },
+    "北迴線": {
+      "stations": ["蘇澳新", "永樂", "東澳", "南澳", "武塔", "漢本", "和平", "和仁", "崇德", "新城 (太魯閣)", "景美", "北埔", "花蓮"],
+      "segments": [
+        {"from": "蘇澳新", "to": "花蓮", "tracks": 2, "electrified": true}
+      ]
+    },
+    "臺東線": {
+      "stations": ["花蓮", "吉安", "志學", "平和", "壽豐", "豐田", "林榮新光", "南平", "鳳林", "萬榮", "光復", "大富", "富源", "瑞穗", "三民", "玉里", "東里", "東竹", "富里", "池上", "海端", "關山", "瑞和", "瑞源", "鹿野", "山里", "臺東"],
+      "segments": [
+        {"from": "花蓮", "to": "壽豐", "tracks": 1, "electrified": true, "passing": ["吉安", "志學"], "no_passing": ["平和"]},
+        {"from": "壽豐", "to": "光復", "tracks": 2, "electrified": true},
+        {"from": "光復", "to": "瑞穗", "tracks": 1, "electrified": true, "passing": ["富源"], "no_passing": ["大富"]},
+        {"from": "瑞穗", "to": "三民", "tracks": 2, "electrified": true},
+        {"from": "三民", "to": "玉里", "tracks": 1, "electrified": true, "passing": [], "no_passing": []},
+        {"from": "玉里", "to": "東里", "tracks": 2, "electrified": true},
+        {"from": "東里", "to": "山里", "tracks": 1, "electrified": true, "passing": ["東竹", "富里", "池上", "海端", "關山", "瑞源", "鹿野"], "no_passing": ["瑞和"]},
+        {"from": "山里", "to": "臺東", "tracks": 2, "electrified": true}
+      ]
+    },
+    "南迴線": {
+      "stations": ["枋寮", "加祿", "內獅", "枋山", "枋野", "大武", "瀧溪", "金崙", "太麻里", "知本", "康樂", "臺東"],
+      "segments": [
+        {"from": "枋寮", "to": "中央號誌", "tracks": 1, "electrified": true, "passing": ["加祿", "枋山", "枋野"], "no_passing": ["內獅"]},
+        {"from": "中央號誌", "to": "古莊號誌", "tracks": 2, "electrified": true},
+        {"from": "古莊號誌", "to": "臺東", "tracks": 1, "electrified": true, "passing": ["大武", "瀧溪", "金崙", "太麻里", "知本", "康樂"], "no_passing": []}
+      ],
+      "signals": {
+        "枋野": {"allows_passenger_stop": false, "has_passing_loop": true, "passing_tracks": 3, "in_schedule": true},
+        "中央號誌": {"allows_passenger_stop": false, "has_passing_loop": false, "passing_tracks": null, "in_schedule": false},
+        "古莊號誌": {"allows_passenger_stop": false, "has_passing_loop": true, "passing_tracks": null, "in_schedule": false}
+      },
+      "partial": {
+        "parallel_fraction": 0.739,
+        "chainage_m": {"枋野": 20500, "中央號誌": 23700, "古莊號誌": 40500, "大武": 43800},
+        "basis": "中央只作單雙線分界，古莊依工程表有副正線。兩站未列入時刻表，未指定可用股數。按工程里程比例內插到秒，與 1357 全線單線建議分開驗算。"
+      }
+    }
+  },
+  "south_link": {
+    "date": "20261019",
+    "trains": 44,
+    "each_direction": 22,
+    "short_turns": {"3303": ["枋寮", "加祿"], "3310": ["加祿", "枋寮"], "402": ["臺東", "知本"], "417": ["知本", "臺東"]},
+    "fangye": {"passes": 40, "stops": 0, "stop": false},
+    "passenger_calls": {"枋寮": 42, "加祿": 9, "內獅": 4, "枋山": 7, "大武": 31, "瀧溪": 12, "金崙": 25, "太麻里": 31, "知本": 39, "康樂": 13, "臺東": 42},
+    "single_conflicts": 0,
+    "single_estimates": 17,
+    "fangye_dawu_overlaps": 11,
+    "pair_format": "往臺東車次、往枋寮車次、中央號誌至古莊號誌推估共占起秒、迄秒（不含）",
+    "estimated_double_pairs": [
+      ["411", "162", 23981, 24433],
+      ["3001", "3006", 26201, 26403],
+      ["301", "164", 29861, 30464],
+      ["3003", "164", 30442, 30464],
+      ["5899", "304", 40820, 41369],
+      ["161", "304", 41278, 41533],
+      ["1", "3018", 45174, 45479],
+      ["441", "708", 58997, 59228],
+      ["3021", "428", 69620, 69818],
+      ["323", "432", 73347, 73646],
+      ["167", "434", 77780, 78049]
+    ]
+  },
+  "platforms": {
+    "basis": "1372 站單經 1402 校準為 28 站現況最長月台（宜蘭線 4 站仍為測試目標）。另列南迴班表車名含 3000 的實停，無 PP 車次指派；south_emu3000_short 為其中採保守官方值後容不下 EMU3000 12 輛的站。站區幾何只供比較。",
+    "stations": ["八堵", "瑞芳", "宜蘭", "羅東", "蘇澳新", "南澳", "新城 (太魯閣)", "花蓮", "吉安", "志學", "壽豐", "林榮新光", "鳳林", "光復", "瑞穗", "玉里", "富里", "池上", "關山", "鹿野", "臺東", "康樂", "知本", "太麻里", "金崙", "瀧溪", "大武", "枋寮"],
+    "south_emu3000_calls": {"臺東": 26, "康樂": 2, "知本": 23, "太麻里": 19, "金崙": 13, "瀧溪": 2, "大武": 19, "枋寮": 26},
+    "south_emu3000_short": ["康樂", "金崙", "瀧溪"],
+    "consists": {
+      "EMU3000": {"cars": 12, "standard_m": 208, "required_m": 243.5625, "shortfall_m": 35.5625, "minimum_m": 244},
+      "PUSHPULL": {"cars": 14, "standard_m": 240, "required_m": 284.15625, "shortfall_m": 44.15625, "minimum_m": 285}
+    }
+  }
+}
