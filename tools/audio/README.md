@@ -8,11 +8,25 @@ python3 tools/audio/make_game_audio.py RailwayGameApp/Resources/Audio
 
 需要 numpy、`PATH` 上的 ffmpeg（音樂存成 ALAC 的 CAF，音效是 IMA4 的 CAF），以及 Node 與 npm（取樣樂器的演奏器，第一次用時裝進 `sampled/node_modules`）。音色庫第一次用時下載到 `~/.cache/railway-game-ios/`（或設 `AUDIO_SOUNDBANK` 指到已下載的檔），核對 SHA-256；室內樂音色庫（下面「室內樂音色庫」）第一次用時下載約 400 MB 的取樣、在同一個資料夾組成約 400 MB 的 SoundFont（約 4 分鐘），每個檔與組好的音色庫都核對 SHA-256。每次輸出相同。同時寫出 `manifest.json`。
 
-檢查（決策 219）：重新產生到暫存資料夾，每個音檔與 `manifest.json` 都要和提交的一個位元組都不差；`PATH` 上有 Node 時，也檢查樂譜和 MML 原稿一致。
+檢查（決策 219，決策 1422 分三層）：`PATH` 上有 Node 時，也檢查樂譜和 MML 原稿一致。
 
 ```sh
-python3 tools/audio/make_game_audio.py --check RailwayGameApp/Resources/Audio
+python3 tools/audio/make_game_audio.py --check RailwayGameApp/Resources/Audio              # 三層都查
+python3 tools/audio/make_game_audio.py --check --layers S,H RailwayGameApp/Resources/Audio # CI：不用 Node 與音色庫，數秒
+python3 tools/audio/make_game_audio.py --check --strict RailwayGameApp/Resources/Audio     # P 層也要逐位元相同
+python3 tools/audio/make_game_audio.py --check --release RailwayGameApp/Resources/Audio    # 發版前：來源欄位要齊
+python3 -m unittest tools/audio/test_make_game_audio.py
 ```
+
+| 層 | 是什麼 | 怎麼查 |
+|---|---|---|
+| S 合成（56 支） | 正弦波、種子雜訊、樂譜做的音效、到站鈴、行駛與天候循環，與 `crowd-murmur.caf` | 在暫存資料夾重做，每支檔與它的 `manifest.json` 條目逐位元相同；哪台機器都一樣 |
+| P 取樣演奏（18 支） | 取樣樂器演奏的配樂與發車旋律、旋律工作坊的鋼琴音 | 重新演奏（要 Node 與音色庫），比 16-bit PCM：WAV 與無損 CAF 從檔讀回，AAC 只能比條目裡的 `pcmSha256`（目前還沒有，印為略過）；來源欄位要相同。`--strict` 才要編碼後逐位元相同與整個條目相同，因為各平台 ffmpeg 的 AAC 位元組不一樣 |
+| H 手置登記（47 支） | `placed.json`：決策 1243 直接放進來的 44 支，與決策 1088 仍是 Apple AAC 編碼的 3 首氛圍曲（`music-mood-coastal`、`-countryside`、`-metro`，待重編） | 每支檔的 SHA-256 與 `manifest.json` 條目要和 `placed.json` 登記的一樣 |
+
+不論查哪幾層，提交的檔都要剛好是三層的聯集、三層互不重疊、`manifest.json` 剛好列出它們：多一支、少一支、改一個位元組都失敗。做不到的檢查（沒有 Node、沒有音色庫、AAC 沒有 `pcmSha256`）印出略過幾支與原因，不算通過。
+
+`placed.json` 每筆有 `decision`、`sha256`、`provenance`（`made`、`by`、`date`、`sourceSha256`、`license`）與 `entry`（`manifest.json` 那一筆，逐鍵照抄）。產生 `manifest.json` 時，手置檔的條目從這裡照抄，但檔案的 SHA-256 要先對得上；重新產生音檔時也不會覆寫它們。`provenance` 還沒補齊的，`--check` 只警告，`--release` 失敗並列出缺哪些欄位；`--release` 也不准 P 層的檔帶 Apple 編碼器的 `iTunSMPB` 標記。換掉一支手置檔，就同時改 `placed.json` 那一筆的 `sha256`、`entry` 與 `manifest.json`。CI：`.github/workflows/audio-check.yml`（Ubuntu，`--check --layers S,H` 與單元測試）。
 
 ## 產製流程（決策 219）
 
