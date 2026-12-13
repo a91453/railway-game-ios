@@ -143,6 +143,9 @@ public enum RealLineStock {
         case Map3DJRWest323.key: language.text("Series 323", "323 系")
         case Map3DKintetsu80000.key: language.text("Kintetsu Series 80000 Hinotori", "近鐵 80000 系「火之鳥」")
         case Map3DNankai50000.key: language.text("Nankai Series 50000 Rapi:t", "南海 50000 系 Rapi:t")
+        // Decision 1442: the JR Takarazuka, Gakkentoshi and Tozai Lines' trains.
+        case Map3DJRWest321.key: language.text("Series 321", "321 系")
+        case Map3DJRWest207.key: language.text("Series 207 refurbished", "207 系體質改善車")
         // Decision 1041 (continued): the Kumamoto City Tram's.
         case Map3DKumamotoTram.key: language.text("Kumamoto low-floor tram", "熊本市電低地板電車")
         // Decision 1116: the Nagasaki trams' three types.

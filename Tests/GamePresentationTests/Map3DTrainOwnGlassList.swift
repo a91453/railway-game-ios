@@ -110,6 +110,8 @@ enum Map3DTrainOwnGlassList {
         "set-emu3000", // Decision 1140: the studio's EMU3000, near and far.
         "set-greenTram", // Decision 1347: the studio's green tram, near and far.
         "green-tram-", // Decision 1347: its sections and whole tram for scene authors.
+        "set-jrWest321", // Decision 1442: the 321 series, near and far.
+        "set-jrWest207", // Decision 1442: the 207 series refurbished, near and far.
     ]
 
     /// Every studio car checked face by face (`Map3DTrainOwnGlassTests`):
