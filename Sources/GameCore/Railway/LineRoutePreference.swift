@@ -287,6 +287,11 @@ extension GameWorld {
         return choices
     }
 
+    /// Minimum allowance for a detour to a chosen platform when crossover
+    /// counts tie (decision 1394). Allow 500 m or 2% of the shortest path,
+    /// whichever is greater, regardless of how many switches it passes.
+    private static let keepLeftTieDetourFloor = 500 * WorldCoordinate.unitsPerMetre
+
     /// Resolve the exact walk from the train's current edge, or a route to
     /// an explicitly selected platform. A lost connection, a removed
     /// platform, a wrong facing or insufficient length yields no preference.
@@ -312,18 +317,22 @@ extension GameWorld {
             // platform is the line's, the way to it is not, and the shortest
             // one can cross over to the other track of a double line and
             // back, against its traffic, a few metres shorter.
-            // Decision 1322: or as many. A train that must cross once
-            // either way (it leaves a platform on the other track) crosses
-            // where keeping left has it, at its own end, not at the far end
-            // after the whole stretch against the traffic: the Sanyo
-            // Shinkansen's trains out of Hakata ran the 56 km to Kokura on
-            // the track toward Hakata, 7.5 m shorter.
+            // Decisions 1322 and 1394: on a tie, allow a small detour to
+            // cross at departure. The Sanyo Shinkansen otherwise ran the
+            // 56 km from Hakata to Kokura against traffic to save 7.5 m.
+            // Switch penalties can add up to much more than that.
             let shortest = path(from: start, toStation: platform.station, length: length, eligible: fitting, memo: &memo)
             guard keepLeft, let shortest,
                   let kept = path(from: start, toStation: platform.station, length: length, eligible: fitting, keepingLeft: true, memo: &memo),
-                  kept.traversals != shortest.traversals,
-                  crossovers(on: kept) <= crossovers(on: shortest) else { return shortest }
-            return kept
+                  kept.traversals != shortest.traversals else { return shortest }
+            let keptCrossovers = crossovers(on: kept)
+            let shortestCrossovers = crossovers(on: shortest)
+            if keptCrossovers < shortestCrossovers { return kept }
+            guard keptCrossovers == shortestCrossovers else { return shortest }
+            // Compare the difference of nonnegative distances: adding the
+            // allowance to the shortest distance could overflow Int64.
+            let maxDetour = max(Self.keepLeftTieDetourFloor, shortest.distance / 50)
+            return kept.distance - shortest.distance <= maxDetour ? kept : shortest
         }
         // A train returning from a passing place may rejoin later in the
         // same walk. Repeated edges retain their first reachable occurrence.

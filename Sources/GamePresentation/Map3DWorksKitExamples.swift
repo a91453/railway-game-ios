@@ -39,7 +39,8 @@ extension Map3DWorksKit {
             add(.vegetableRows,-1,0.12,5)
             add(.waterBuffalo,1,0.12,-3);add(.dairyCow,-2,0.12,-3)
             add(.sheep,-1,0.12,-6);add(.hen,2,0.12,-6);add(.rooster,3,0.12,-5.8)
-            add(.stationCat,-4,0.12,-2);add(.bambooClump,7,0.12,-7);add(.leafyTree,-8,0.12,8)
+            // Decision 1393: the banyan's crown (±3.9 m) clear of the grain silo.
+            add(.stationCat,-4,0.12,-2);add(.bambooClump,7,0.12,-7);add(.leafyTree,-8,0.12,8.4)
         case .riverside:
             b.box(0,0,0,16,16,0.12,Map3DPalette.park)
             b.box(0,0.12,0,8,6,0.05,Map3DPalette.water)

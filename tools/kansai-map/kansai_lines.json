@@ -3426,6 +3426,1270 @@
           "kind": "wiki"
         }
       ]
+    },
+    {
+      "key": "keihan-main-oto",
+      "ja": "京阪本線・鴨東線",
+      "zh": "京阪本線・鴨東線",
+      "en": "Keihan Main and Oto Line",
+      "firstWave": {
+        "from": "淀屋橋",
+        "to": "出町柳"
+      },
+      "sections": [
+        {
+          "system": "keihan",
+          "lineID": "KH",
+          "ja": "京阪本線・鴨東線",
+          "zh": "京阪本線・鴨東線",
+          "en": "Keihan Main and Oto Line",
+          "colour": "#008C60",
+          "operator": "京阪電気鉄道",
+          "n02Lines": [
+            "京阪本線",
+            "鴨東線"
+          ],
+          "osm": {
+            "relations": [
+              1921059
+            ],
+            "kind": "infrastructure",
+            "crossovers": [
+              395116815
+            ],
+            "note": "Take the crossover east of Kyobashi to the pair continuing beyond Kayashima."
+          },
+          "track": {
+            "gaugeMm": 1435,
+            "loadingGauge": "conventional",
+            "electrification": "DC 1500 V overhead",
+            "maxSpeedKmh": 110,
+            "singleTrack": false
+          },
+          "run": {
+            "topSpeedKmh": 90,
+            "rate": 0.85,
+            "slack": 1.1,
+            "dwellSec": 30
+          },
+          "realKm": [
+            {
+              "from": "淀屋橋",
+              "to": "出町柳",
+              "km": 51.6,
+              "grade": "official"
+            }
+          ],
+          "stations": [
+            [
+              "KH01",
+              "淀屋橋",
+              "淀屋橋",
+              "淀屋橋",
+              "Yodoyabashi"
+            ],
+            [
+              "KH02",
+              "北浜",
+              "北浜",
+              "北濱",
+              "Kitahama"
+            ],
+            [
+              "KH03",
+              "天満橋",
+              "天満橋",
+              "天滿橋",
+              "Temmabashi"
+            ],
+            [
+              "KH04",
+              "京橋",
+              "京橋",
+              "京橋",
+              "Kyobashi"
+            ],
+            [
+              "KH05",
+              "野江",
+              "野江",
+              "野江",
+              "Noe"
+            ],
+            [
+              "KH06",
+              "関目",
+              "関目",
+              "關目",
+              "Sekime"
+            ],
+            [
+              "KH07",
+              "森小路",
+              "森小路",
+              "森小路",
+              "Morishoji"
+            ],
+            [
+              "KH08",
+              "千林",
+              "千林",
+              "千林",
+              "Sembayashi"
+            ],
+            [
+              "KH09",
+              "滝井",
+              "滝井",
+              "瀧井",
+              "Takii"
+            ],
+            [
+              "KH10",
+              "土居",
+              "土居",
+              "土居",
+              "Doi"
+            ],
+            [
+              "KH11",
+              "守口市",
+              "守口市",
+              "守口市",
+              "Moriguchishi"
+            ],
+            [
+              "KH12",
+              "西三荘",
+              "西三荘",
+              "西三莊",
+              "Nishisanso"
+            ],
+            [
+              "KH13",
+              "門真市",
+              "門真市",
+              "門真市",
+              "Kadomashi"
+            ],
+            [
+              "KH14",
+              "古川橋",
+              "古川橋",
+              "古川橋",
+              "Furukawabashi"
+            ],
+            [
+              "KH15",
+              "大和田",
+              "大和田",
+              "大和田",
+              "Owada"
+            ],
+            [
+              "KH16",
+              "萱島",
+              "萱島",
+              "萱島",
+              "Kayashima"
+            ],
+            [
+              "KH17",
+              "寝屋川市",
+              "寝屋川市",
+              "寢屋川市",
+              "Neyagawashi"
+            ],
+            [
+              "KH18",
+              "香里園",
+              "香里園",
+              "香里園",
+              "Korien"
+            ],
+            [
+              "KH19",
+              "光善寺",
+              "光善寺",
+              "光善寺",
+              "Kozenji"
+            ],
+            [
+              "KH20",
+              "枚方公園",
+              "枚方公園",
+              "枚方公園",
+              "Hirakata-koen"
+            ],
+            [
+              "KH21",
+              "枚方市",
+              "枚方市",
+              "枚方市",
+              "Hirakatashi"
+            ],
+            [
+              "KH22",
+              "御殿山",
+              "御殿山",
+              "御殿山",
+              "Goten-yama"
+            ],
+            [
+              "KH23",
+              "牧野",
+              "牧野",
+              "牧野",
+              "Makino"
+            ],
+            [
+              "KH24",
+              "樟葉",
+              "樟葉",
+              "樟葉",
+              "Kuzuha"
+            ],
+            [
+              "KH25",
+              "橋本",
+              "橋本",
+              "橋本",
+              "Hashimoto"
+            ],
+            [
+              "KH26",
+              "石清水八幡宮",
+              "石清水八幡宮",
+              "石清水八幡宮",
+              "Iwashimizu-Hachimangu"
+            ],
+            [
+              "KH27",
+              "淀",
+              "淀",
+              "淀",
+              "Yodo"
+            ],
+            [
+              "KH28",
+              "中書島",
+              "中書島",
+              "中書島",
+              "Chushojima"
+            ],
+            [
+              "KH29",
+              "伏見桃山",
+              "伏見桃山",
+              "伏見桃山",
+              "Fushimi-momoyama"
+            ],
+            [
+              "KH30",
+              "丹波橋",
+              "丹波橋",
+              "丹波橋",
+              "Tambabashi"
+            ],
+            [
+              "KH31",
+              "墨染",
+              "墨染",
+              "墨染",
+              "Sumizome"
+            ],
+            [
+              "KH32",
+              "藤森",
+              "藤森",
+              "藤森",
+              "Fujinomori"
+            ],
+            [
+              "KH33",
+              "龍谷大前深草",
+              "龍谷大前深草",
+              "龍谷大前深草",
+              "Ryukokudai-mae-Fukakusa"
+            ],
+            [
+              "KH34",
+              "伏見稲荷",
+              "伏見稲荷",
+              "伏見稻荷",
+              "Fushimi-Inari"
+            ],
+            [
+              "KH35",
+              "鳥羽街道",
+              "鳥羽街道",
+              "鳥羽街道",
+              "Tobakaido"
+            ],
+            [
+              "KH36",
+              "東福寺",
+              "東福寺",
+              "東福寺",
+              "Tofukuji"
+            ],
+            [
+              "KH37",
+              "七条",
+              "七条",
+              "七條",
+              "Shichijo"
+            ],
+            [
+              "KH38",
+              "清水五条",
+              "清水五条",
+              "清水五條",
+              "Kiyomizu-gojo"
+            ],
+            [
+              "KH39",
+              "祇園四条",
+              "祇園四条",
+              "祇園四條",
+              "Gion-shijo"
+            ],
+            [
+              "KH40",
+              "三条",
+              "三条",
+              "三條",
+              "Sanjo"
+            ],
+            [
+              "KH41",
+              "神宮丸太町",
+              "神宮丸太町",
+              "神宮丸太町",
+              "Jingu-marutamachi"
+            ],
+            [
+              "KH42",
+              "出町柳",
+              "出町柳",
+              "出町柳",
+              "Demachiyanagi"
+            ]
+          ]
+        }
+      ],
+      "service": {
+        "tiers": [
+          {
+            "ja": "普通",
+            "en": "Local",
+            "stops": "all",
+            "tph": {
+              "peak": 5,
+              "offpeak": 3
+            },
+            "grade": "estimate",
+            "cars": [
+              7
+            ]
+          },
+          {
+            "ja": "特急",
+            "en": "Limited Express",
+            "stops": [
+              "淀屋橋",
+              "北浜",
+              "天満橋",
+              "京橋",
+              "枚方市",
+              "樟葉",
+              "中書島",
+              "丹波橋",
+              "七条",
+              "祇園四条",
+              "三条",
+              "出町柳"
+            ],
+            "tph": {
+              "peak": null,
+              "offpeak": 5
+            },
+            "grade": "official",
+            "cars": [
+              8
+            ]
+          }
+        ],
+        "counted": [],
+        "firstTrain": {
+          "at": "淀屋橋",
+          "toward": "出町柳",
+          "time": "05:00",
+          "grade": "estimate"
+        },
+        "lastTrain": {
+          "at": "出町柳",
+          "toward": "淀屋橋",
+          "time": "24:00",
+          "grade": "estimate"
+        },
+        "headwaySec": {
+          "KH": {
+            "peak": 360,
+            "offpeak": 450,
+            "grade": "estimate",
+            "note": "Ten peak and eight daytime all-stop equivalents per hour. The daytime estimate combines five limited expresses and about three semi-express trains continuing to Demachiyanagi."
+          }
+        },
+        "gaps": [
+          "Exact first and last departures",
+          "Express overtakes and short workings"
+        ]
+      },
+      "rollingStock": [
+        {
+          "series": "13000 series",
+          "tiers": [
+            "普通"
+          ],
+          "cars": 7,
+          "capacity": null,
+          "model": {
+            "status": "new",
+            "standIn": "Keihan 8000 series"
+          }
+        },
+        {
+          "series": "8000 series",
+          "tiers": [
+            "特急"
+          ],
+          "cars": 8,
+          "capacity": null,
+          "model": {
+            "status": "shared",
+            "gameRecipe": "Map3DKeihan8000.swift"
+          }
+        }
+      ],
+      "sources": [
+        {
+          "what": "Station order and numbering",
+          "url": "https://www.keihan.co.jp/traffic/station/",
+          "kind": "official"
+        },
+        {
+          "what": "Operating distances",
+          "url": "https://www.keihan.co.jp/traffic/ticket/information/kirotei.html",
+          "kind": "official"
+        },
+        {
+          "what": "Daytime service patterns",
+          "url": "https://www.keihan.co.jp/corporate/info/release/assets/260626_keihan-railway2.pdf",
+          "kind": "official"
+        },
+        {
+          "what": "Main and Oto lines, length and speed",
+          "url": "https://express22.xsrv.jp/maintarminal/keihan/",
+          "kind": "press"
+        },
+        {
+          "what": "Limited Express stops",
+          "url": "https://www.keihan.co.jp/traffic/railfan/stamp.html",
+          "kind": "official"
+        },
+        {
+          "what": "8000 series formation",
+          "url": "https://www.keihan.co.jp/traffic/railfan/vehicle/8000.html",
+          "kind": "official"
+        }
+      ]
+    },
+    {
+      "key": "keihan-nakanoshima",
+      "ja": "京阪中之島線",
+      "zh": "京阪中之島線",
+      "en": "Keihan Nakanoshima Line",
+      "firstWave": {
+        "from": "中之島",
+        "to": "天満橋"
+      },
+      "sections": [
+        {
+          "system": "keihan",
+          "lineID": "KHN",
+          "ja": "京阪中之島線",
+          "zh": "京阪中之島線",
+          "en": "Keihan Nakanoshima Line",
+          "colour": "#49AB89",
+          "operator": "京阪電気鉄道",
+          "n02Lines": [
+            "中之島線"
+          ],
+          "osm": {
+            "relations": [
+              6050505,
+              1921059
+            ],
+            "kind": "infrastructure",
+            "stopNodes": {
+              "中之島": 4894820463,
+              "渡辺橋": 8195823437,
+              "大江橋": 2376903589,
+              "なにわ橋": 2373447989,
+              "天満橋": 7946437474
+            },
+            "note": "Follow the named eastbound stops. The last approach into Temmabashi belongs to the Main Line relation."
+          },
+          "track": {
+            "gaugeMm": 1435,
+            "loadingGauge": "conventional",
+            "electrification": "DC 1500 V overhead",
+            "maxSpeedKmh": 75,
+            "singleTrack": false
+          },
+          "run": {
+            "topSpeedKmh": 75,
+            "rate": 0.85,
+            "slack": 1.1,
+            "dwellSec": 30
+          },
+          "realKm": [
+            {
+              "from": "中之島",
+              "to": "天満橋",
+              "km": 2.9,
+              "grade": "official",
+              "note": "Underground construction length. The operating distance for fares is 3.0 km."
+            }
+          ],
+          "stations": [
+            [
+              "KH54",
+              "中之島",
+              "中之島",
+              "中之島",
+              "Nakanoshima"
+            ],
+            [
+              "KH53",
+              "渡辺橋",
+              "渡辺橋",
+              "渡邊橋",
+              "Watanabebashi"
+            ],
+            [
+              "KH52",
+              "大江橋",
+              "大江橋",
+              "大江橋",
+              "Oebashi"
+            ],
+            [
+              "KH51",
+              "なにわ橋",
+              "なにわ橋",
+              "浪花橋",
+              "Naniwabashi"
+            ],
+            [
+              "KH03",
+              "天満橋",
+              "天満橋",
+              "天滿橋",
+              "Temmabashi"
+            ]
+          ]
+        }
+      ],
+      "service": {
+        "tiers": [
+          {
+            "ja": "普通",
+            "en": "Local",
+            "stops": "all",
+            "tph": {
+              "peak": 8,
+              "offpeak": 5
+            },
+            "grade": "estimate",
+            "cars": [
+              4,
+              7
+            ]
+          }
+        ],
+        "counted": [],
+        "firstTrain": {
+          "at": "中之島",
+          "toward": "天満橋",
+          "time": "05:00",
+          "grade": "estimate"
+        },
+        "lastTrain": {
+          "at": "天満橋",
+          "toward": "中之島",
+          "time": "24:00",
+          "grade": "estimate"
+        },
+        "headwaySec": {
+          "KHN": {
+            "peak": 450,
+            "offpeak": 720,
+            "grade": "estimate",
+            "note": "Two daytime local patterns at 24-minute intervals give five departures per hour. Eight per hour in the peaks is an estimate."
+          }
+        },
+        "gaps": [
+          "Exact first and last departures",
+          "Through workings beyond Temmabashi"
+        ]
+      },
+      "rollingStock": [
+        {
+          "series": "13000 series",
+          "tiers": [
+            "普通"
+          ],
+          "cars": 4,
+          "capacity": null,
+          "model": {
+            "status": "new",
+            "standIn": "Keihan 8000 series"
+          }
+        }
+      ],
+      "sources": [
+        {
+          "what": "Station order and numbering",
+          "url": "https://www.keihan.co.jp/traffic/station/",
+          "kind": "official"
+        },
+        {
+          "what": "Operating distances",
+          "url": "https://www.keihan.co.jp/traffic/ticket/information/kirotei.html",
+          "kind": "official"
+        },
+        {
+          "what": "Daytime service patterns",
+          "url": "https://www.keihan.co.jp/corporate/info/release/assets/260626_keihan-railway2.pdf",
+          "kind": "official"
+        },
+        {
+          "what": "Construction length and operating distance",
+          "url": "https://www.nrr.co.jp/about/organization.html",
+          "kind": "official"
+        },
+        {
+          "what": "Maximum speed",
+          "url": "https://express22.xsrv.jp/maintarminal/keihannakanoshimaguide/",
+          "kind": "press"
+        }
+      ]
+    },
+    {
+      "key": "nankai-main",
+      "ja": "南海本線",
+      "zh": "南海本線",
+      "en": "Nankai Main Line",
+      "firstWave": {
+        "from": "難波",
+        "to": "和歌山市"
+      },
+      "sections": [
+        {
+          "system": "nankai",
+          "lineID": "NK",
+          "ja": "南海本線",
+          "zh": "南海本線",
+          "en": "Nankai Main Line",
+          "colour": "#0065AF",
+          "operator": "南海電気鉄道",
+          "n02Lines": [
+            "南海本線"
+          ],
+          "osm": {
+            "relations": [
+              11930463
+            ],
+            "kind": "route",
+            "stopNodes": {
+              "難波": 8000108765,
+              "新今宮": 8000108770,
+              "泉佐野": 8000108751
+            },
+            "note": "Both directions of the local call at 41 stations. NK02 and NK04 have platforms only on the Koya tracks. NK30 shares its stop position with the airport service."
+          },
+          "track": {
+            "gaugeMm": 1067,
+            "loadingGauge": "conventional",
+            "electrification": "DC 1500 V overhead",
+            "maxSpeedKmh": 110,
+            "singleTrack": false
+          },
+          "run": {
+            "topSpeedKmh": 100,
+            "rate": 0.85,
+            "slack": 1.1,
+            "dwellSec": 30
+          },
+          "realKm": [
+            {
+              "from": "難波",
+              "to": "和歌山市",
+              "km": 64.2,
+              "grade": "single"
+            }
+          ],
+          "stations": [
+            [
+              "NK01",
+              "難波",
+              "なんば",
+              "難波",
+              "Namba"
+            ],
+            [
+              "NK03",
+              "新今宮",
+              "新今宮",
+              "新今宮",
+              "Shin-Imamiya"
+            ],
+            [
+              "NK05",
+              "天下茶屋",
+              "天下茶屋",
+              "天下茶屋",
+              "Tengachaya"
+            ],
+            [
+              "NK06",
+              "岸里玉出",
+              "岸里玉出",
+              "岸里玉出",
+              "Kishinosato-Tamade"
+            ],
+            [
+              "NK07",
+              "粉浜",
+              "粉浜",
+              "粉濱",
+              "Kohama"
+            ],
+            [
+              "NK08",
+              "住吉大社",
+              "住吉大社",
+              "住吉大社",
+              "Sumiyoshitaisha"
+            ],
+            [
+              "NK09",
+              "住ノ江",
+              "住ノ江",
+              "住之江",
+              "Suminoe"
+            ],
+            [
+              "NK10",
+              "七道",
+              "七道",
+              "七道",
+              "Shichido"
+            ],
+            [
+              "NK11",
+              "堺",
+              "堺",
+              "堺",
+              "Sakai"
+            ],
+            [
+              "NK12",
+              "湊",
+              "湊",
+              "湊",
+              "Minato"
+            ],
+            [
+              "NK13",
+              "石津川",
+              "石津川",
+              "石津川",
+              "Ishizugawa"
+            ],
+            [
+              "NK14",
+              "諏訪ノ森",
+              "諏訪ノ森",
+              "諏訪之森",
+              "Suwanomori"
+            ],
+            [
+              "NK15",
+              "浜寺公園",
+              "浜寺公園",
+              "濱寺公園",
+              "Hamaderakoen"
+            ],
+            [
+              "NK16",
+              "羽衣",
+              "羽衣",
+              "羽衣",
+              "Hagoromo"
+            ],
+            [
+              "NK17",
+              "高石",
+              "高石",
+              "高石",
+              "Takaishi"
+            ],
+            [
+              "NK18",
+              "北助松",
+              "北助松",
+              "北助松",
+              "Kita-Sukematsu"
+            ],
+            [
+              "NK19",
+              "松ノ浜",
+              "松ノ浜",
+              "松之濱",
+              "Matsunohama"
+            ],
+            [
+              "NK20",
+              "泉大津",
+              "泉大津",
+              "泉大津",
+              "Izumiotsu"
+            ],
+            [
+              "NK21",
+              "忠岡",
+              "忠岡",
+              "忠岡",
+              "Tadaoka"
+            ],
+            [
+              "NK22",
+              "春木",
+              "春木",
+              "春木",
+              "Haruki"
+            ],
+            [
+              "NK23",
+              "和泉大宮",
+              "和泉大宮",
+              "和泉大宮",
+              "Izumi-Omiya"
+            ],
+            [
+              "NK24",
+              "岸和田",
+              "岸和田",
+              "岸和田",
+              "Kishiwada"
+            ],
+            [
+              "NK25",
+              "蛸地蔵",
+              "蛸地蔵",
+              "蛸地藏",
+              "Takojizo"
+            ],
+            [
+              "NK26",
+              "貝塚",
+              "貝塚",
+              "貝塚",
+              "Kaizuka"
+            ],
+            [
+              "NK27",
+              "二色浜",
+              "二色浜",
+              "二色濱",
+              "Nishikinohama"
+            ],
+            [
+              "NK28",
+              "鶴原",
+              "鶴原",
+              "鶴原",
+              "Tsuruhara"
+            ],
+            [
+              "NK29",
+              "井原里",
+              "井原里",
+              "井原里",
+              "Iharanosato"
+            ],
+            [
+              "NK30",
+              "泉佐野",
+              "泉佐野",
+              "泉佐野",
+              "Izumisano"
+            ],
+            [
+              "NK33",
+              "羽倉崎",
+              "羽倉崎",
+              "羽倉崎",
+              "Hagurazaki"
+            ],
+            [
+              "NK34",
+              "吉見ノ里",
+              "吉見ノ里",
+              "吉見之里",
+              "Yoshiminosato"
+            ],
+            [
+              "NK35",
+              "岡田浦",
+              "岡田浦",
+              "岡田浦",
+              "Okadaura"
+            ],
+            [
+              "NK36",
+              "樽井",
+              "樽井",
+              "樽井",
+              "Tarui"
+            ],
+            [
+              "NK37",
+              "尾崎",
+              "尾崎",
+              "尾崎",
+              "Ozaki"
+            ],
+            [
+              "NK38",
+              "鳥取ノ荘",
+              "鳥取ノ荘",
+              "鳥取之莊",
+              "Tottorinosho"
+            ],
+            [
+              "NK39",
+              "箱作",
+              "箱作",
+              "箱作",
+              "Hakotsukuri"
+            ],
+            [
+              "NK40",
+              "淡輪",
+              "淡輪",
+              "淡輪",
+              "Tannowa"
+            ],
+            [
+              "NK41",
+              "みさき公園",
+              "みさき公園",
+              "岬公園",
+              "Misakikoen"
+            ],
+            [
+              "NK42",
+              "孝子",
+              "孝子",
+              "孝子",
+              "Kyoshi"
+            ],
+            [
+              "NK43",
+              "和歌山大学前",
+              "和歌山大学前",
+              "和歌山大學前",
+              "Wakayamadaigakumae"
+            ],
+            [
+              "NK44",
+              "紀ノ川",
+              "紀ノ川",
+              "紀之川",
+              "Kinokawa"
+            ],
+            [
+              "NK45",
+              "和歌山市",
+              "和歌山市",
+              "和歌山市",
+              "Wakayamashi"
+            ]
+          ]
+        }
+      ],
+      "service": {
+        "tiers": [
+          {
+            "ja": "普通",
+            "en": "Local",
+            "stops": "all",
+            "tph": {
+              "peak": 8,
+              "offpeak": 6
+            },
+            "grade": "estimate",
+            "cars": [
+              6
+            ],
+            "osmRelations": [
+              11930463,
+              11930462
+            ]
+          }
+        ],
+        "counted": [],
+        "firstTrain": {
+          "at": "難波",
+          "toward": "和歌山市",
+          "time": "05:00",
+          "grade": "estimate"
+        },
+        "lastTrain": {
+          "at": "和歌山市",
+          "toward": "難波",
+          "time": "24:00",
+          "grade": "estimate"
+        },
+        "headwaySec": {
+          "NK": {
+            "peak": 450,
+            "offpeak": 600,
+            "grade": "estimate",
+            "note": "Six daytime and eight peak departures per hour as all-stop equivalents, excluding separate airport workings."
+          }
+        },
+        "gaps": [
+          "Exact first and last departures",
+          "Express overtakes and short workings"
+        ]
+      },
+      "rollingStock": [
+        {
+          "series": "8300 series",
+          "tiers": [
+            "普通"
+          ],
+          "cars": 6,
+          "capacity": null,
+          "model": {
+            "status": "new",
+            "standIn": "Nankai 50000 series"
+          }
+        }
+      ],
+      "sources": [
+        {
+          "what": "Station numbering and stopping patterns",
+          "url": "https://www.nankai.co.jp/sites/default/files/imce/pdf/lib/traffic/railmap/pdf/routemap_nankailine_250401.pdf",
+          "kind": "official"
+        },
+        {
+          "what": "Stations, length and speed",
+          "url": "https://express22.xsrv.jp/maintarminal/nankai/",
+          "kind": "press"
+        }
+      ]
+    },
+    {
+      "key": "nankai-airport",
+      "ja": "南海空港線",
+      "zh": "南海機場線",
+      "en": "Nankai Airport Line",
+      "firstWave": {
+        "from": "泉佐野",
+        "to": "関西空港"
+      },
+      "sections": [
+        {
+          "system": "nankai",
+          "lineID": "NKA",
+          "ja": "南海空港線",
+          "zh": "南海機場線",
+          "en": "Nankai Airport Line",
+          "colour": "#8549A3",
+          "operator": "南海電気鉄道",
+          "n02Lines": [
+            "空港線"
+          ],
+          "osm": {
+            "relations": [
+              9583743
+            ],
+            "kind": "route",
+            "stopNodes": {
+              "泉佐野": 8000108751
+            },
+            "note": "Use the airport portion of the outbound train from Namba, including the track shared with JR between Rinku Town and Kansai Airport."
+          },
+          "track": {
+            "gaugeMm": 1067,
+            "loadingGauge": "conventional",
+            "electrification": "DC 1500 V overhead",
+            "maxSpeedKmh": 120,
+            "singleTrack": false
+          },
+          "run": {
+            "topSpeedKmh": 120,
+            "rate": 0.85,
+            "slack": 1.1,
+            "dwellSec": 30
+          },
+          "realKm": [
+            {
+              "from": "泉佐野",
+              "to": "関西空港",
+              "km": 8.8,
+              "grade": "single"
+            }
+          ],
+          "stations": [
+            [
+              "NK30",
+              "泉佐野",
+              "泉佐野",
+              "泉佐野",
+              "Izumisano"
+            ],
+            [
+              "NK31",
+              "りんくうタウン",
+              "りんくうタウン",
+              "臨空城",
+              "Rinku Town"
+            ],
+            [
+              "NK32",
+              "関西空港",
+              "関西空港",
+              "關西機場",
+              "Kansai Airport"
+            ]
+          ]
+        }
+      ],
+      "service": {
+        "tiers": [
+          {
+            "ja": "空港急行",
+            "en": "Airport Express",
+            "stops": "all",
+            "tph": {
+              "peak": 4,
+              "offpeak": 4
+            },
+            "grade": "estimate",
+            "cars": [
+              6,
+              8
+            ]
+          },
+          {
+            "ja": "特急ラピート",
+            "en": "Limited Express Rapi:t",
+            "stops": "all",
+            "tph": {
+              "peak": 2,
+              "offpeak": 2
+            },
+            "grade": "estimate",
+            "cars": [
+              6
+            ],
+            "osmRelations": [
+              18673506,
+              10386551
+            ]
+          }
+        ],
+        "counted": [],
+        "firstTrain": {
+          "at": "泉佐野",
+          "toward": "関西空港",
+          "time": "05:30",
+          "grade": "estimate"
+        },
+        "lastTrain": {
+          "at": "関西空港",
+          "toward": "泉佐野",
+          "time": "23:30",
+          "grade": "estimate"
+        },
+        "headwaySec": {
+          "NKA": {
+            "peak": 600,
+            "offpeak": 600,
+            "grade": "estimate",
+            "note": "Four Airport Express and two Rapi:t trains per hour by day, spread evenly and extended across the service window."
+          }
+        },
+        "gaps": [
+          "Exact first and last departures",
+          "Through workings north of Izumisano"
+        ]
+      },
+      "rollingStock": [
+        {
+          "series": "8300 series",
+          "tiers": [
+            "空港急行"
+          ],
+          "cars": 8,
+          "capacity": null,
+          "model": {
+            "status": "new",
+            "standIn": "Nankai 50000 series"
+          }
+        },
+        {
+          "series": "50000 series",
+          "tiers": [
+            "特急ラピート"
+          ],
+          "cars": 6,
+          "capacity": null,
+          "model": {
+            "status": "shared",
+            "gameRecipe": "Map3DNankai50000.swift"
+          }
+        }
+      ],
+      "sources": [
+        {
+          "what": "Station numbering and stopping patterns",
+          "url": "https://www.nankai.co.jp/sites/default/files/imce/pdf/lib/traffic/railmap/pdf/routemap_nankailine_250401.pdf",
+          "kind": "official"
+        },
+        {
+          "what": "Airport branch length and speed",
+          "url": "https://express22.xsrv.jp/maintarminal/nankaikukoguide/",
+          "kind": "press"
+        },
+        {
+          "what": "Airport service",
+          "url": "https://www.nankai.co.jp/lib/company/news/pdf/241113.pdf",
+          "kind": "official"
+        },
+        {
+          "what": "Daytime Airport Express frequency",
+          "url": "https://ja.wikipedia.org/wiki/南海本線",
+          "kind": "wiki"
+        }
+      ]
     }
   ]
 }

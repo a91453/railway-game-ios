@@ -250,16 +250,16 @@ public enum LinesListControls: Equatable, Sendable {
         }
     }
 
-    /// The sort's menu label: "Sort: Made order" pinned; inline only the
+    /// The sort's menu label: "Sort: Creation order" pinned; inline only the
     /// order, beside its arrows icon.
     public static func sortTitle(_ sort: LineReportSort?, short: Bool, in language: DisplayLanguage) -> String {
-        let order = sort?.displayName(in: language) ?? language.text("Made order", "建立順序")
+        let order = sort?.displayName(in: language) ?? language.text("Creation order", "建立順序")
         return short ? order : sortLabel(sort, in: language)
     }
 
-    /// "Sort: Made order", what VoiceOver says for the sort either way.
+    /// "Sort: Creation order", what VoiceOver says for the sort either way.
     public static func sortLabel(_ sort: LineReportSort?, in language: DisplayLanguage) -> String {
-        let order = sort?.displayName(in: language) ?? language.text("Made order", "建立順序")
+        let order = sort?.displayName(in: language) ?? language.text("Creation order", "建立順序")
         return language.text("Sort: \(order)", "排序：\(order)")
     }
 
