@@ -10,6 +10,11 @@
 // those the scans give, in the same order: with an
 // ``GameWorld/AnswerAudit`` every one is checked against its scan.
 // Derived from the runs alone; never world or save state.
+//
+// Decision 1404 (REVIEW-L52 P3-2, LANE-LOOKUP-LINEAR): the lane of the runs
+// that call at a list of stops (decision 1304) is looked up the same way,
+// in a table by the stops, rather than by going through every run each
+// time a leg with a lane's preference is asked about.
 
 /// The runs of one line (``ServiceLine/runs``) in the orders they are
 /// asked for. It keeps the runs it was worked out from, so whoever keeps
@@ -31,6 +36,20 @@ final class LineRunIndex: Sendable {
     let byFirstStop: [Int: [Int]]
     /// Each run's last second (``LineRun/lastSecond``), by its index.
     let lastSeconds: [Int64?]
+    /// Decision 1404: the lane of the runs that call at a list of stops, by
+    /// the stops in the order they are called at (``LineRun/calls``): that
+    /// of the first such run in the runs' order, as
+    /// ``ServiceLine/lane(calling:)`` finds it going through every run.
+    /// Only the lists whose first run has a lane are kept: runs of no lane
+    /// keep nothing here, and a list not kept has no lane.
+    let lanes: [[Int]: RunLane]
+    /// Decision 1404: whether the lanes are not in ``lanes`` and are found
+    /// going through every run still: some run has a lane and some run a
+    /// way round a ring. A ring's run calls round its line's stops
+    /// (``LineRun/calls(stopCount:)``), which the runs alone do not say,
+    /// and the index is of the runs alone. No line has such runs
+    /// (``ServiceLine/canHave(_:)``).
+    let lanesGoThroughEveryRun: Bool
 
     init(_ runs: [LineRun]) {
         self.runs = runs
@@ -42,6 +61,39 @@ final class LineRunIndex: Sendable {
         for index in timed { stops[runs[index].from, default: []].append(index) }
         byFirstStop = stops
         lastSeconds = runs.map(\.lastSecond)
+        let laned = LineRunIndex.laneTable(of: runs)
+        lanes = laned.byCalls
+        lanesGoThroughEveryRun = laned.goThroughEveryRun
+    }
+
+    /// Decision 1404: ``lanes`` and ``lanesGoThroughEveryRun`` of `runs`.
+    ///
+    /// ``ServiceLine/lane(calling:)`` takes the first run that leaves the
+    /// list's first stop, ends at its last, has a time for each of its
+    /// stops and calls at them in that order. Said of the run alone, that
+    /// is a run whose own calls begin at its ``LineRun/from``, end at its
+    /// ``LineRun/to`` and are as many as its times; so the first such run
+    /// of each list of calls is the one it takes, and a run that is not
+    /// such a run is one it never takes, whatever is asked.
+    ///
+    /// Runs of no lane are told with one look at each and keep nothing:
+    /// whichever run is taken, its lane is none.
+    static func laneTable(of runs: [LineRun]) -> (byCalls: [[Int]: RunLane], goThroughEveryRun: Bool) {
+        guard runs.contains(where: { $0.lane != nil }) else { return ([:], false) }
+        guard !runs.contains(where: { $0.way != nil }) else { return ([:], true) }
+        var lanes: [[Int]: RunLane] = [:]
+        var listed: Set<[Int]> = []
+        for run in runs {
+            // A run calls at no fewer stops than it runs through less those
+            // it passes, so one with fewer times than that is never taken,
+            // and its stops are not listed to find that out.
+            let (span, apart) = run.to.subtractingReportingOverflow(run.from)
+            guard !apart, span.magnitude < UInt(run.times.count + run.passes.count) else { continue }
+            let calls = run.calls
+            guard run.times.count == calls.count, calls.first == run.from, calls.last == run.to, listed.insert(calls).inserted else { continue }
+            if let lane = run.lane { lanes[calls] = lane }
+        }
+        return (lanes, false)
     }
 
     /// The first place in ``byDeparture`` whose run leaves at `second` or
@@ -224,6 +276,28 @@ extension ServiceLine {
             }
         }
         return starts
+    }
+
+    /// ``lane(calling:)`` from `index`, the index of this line's runs
+    /// (decision 1404): the lane kept for the stops of `order`
+    /// (``LineRunIndex/lanes``), one look whatever the number of runs,
+    /// where going through them compared each run's ends and count and
+    /// listed the calls of those that agreed. A line whose runs have no
+    /// lane answers before the stops are even hashed.
+    ///
+    /// - Precondition: `index.runs == runs`.
+    func lane(calling order: [Int], index: LineRunIndex) -> RunLane? {
+        let found: RunLane?
+        if index.lanesGoThroughEveryRun {
+            found = lane(calling: order)
+        } else {
+            found = index.lanes.isEmpty ? nil : index.lanes[order]
+        }
+        if let audit = GameWorld.answerAudit {
+            audit.lanesFromTheIndex += 1
+            precondition(found == lane(calling: order), "the lane found from the index is not the one found going through every run")
+        }
+        return found
     }
 
     /// With an ``GameWorld/AnswerAudit``: whether each run fits each day
