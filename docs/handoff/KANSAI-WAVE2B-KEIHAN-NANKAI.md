@@ -1,12 +1,14 @@
 # 京阪神 Wave 2B（京阪・南海，決策 1349）交接
 
-派工單 KANSAI-WAVE2B-KEIHAN-NANKAI，分支 `kansai/1349-wave2b-keihan-nankai`，決策 1349。存檔版本 129、黃金情境格式 78 都不動；`SaveFixtures/`、`GoldenScenarios/`、`ReplayFixtures/`、`Package.swift`、`project.yml` 與 GameCore 沒有改。
+派工單 KANSAI-WAVE2B-KEIHAN-NANKAI，分支 `kansai/1349-wave2b-keihan-nankai`，決策 1349。存檔版本（併 `main` 後是 130）、黃金情境格式 78 都不動；`SaveFixtures/`、`GoldenScenarios/`、`ReplayFixtures/`、`Package.swift`、`project.yml` 與 GameCore 沒有改。
 
 ## 進度
 
-- 做到哪：四線開賣，地圖包已重產，四線的 GSI 探測點全數對齊 `RailCL`（0 fallback）。合併主線後補齊三個測試類別的完整 CI 分片，尚未推送或開 PR。
-- **VERIFIED（macOS）**　Debug 建置、分片選取（6、2、1 項，`rest` 0 項）、地圖合約、文件編號與日文涵蓋率檢查通過。地圖工具 138 項通過、22 項略過。詳見[決策 1349](../decisions/1349.md)。
-- 下一步：依序執行京阪南海收購、共站配置與買線組合測試。`KansaiRailwaysTests` 含逐組整日試跑，使用 Release。
+- 做到哪：四線開賣，地圖包已重產，四線的 GSI 探測點全數對齊 `RailCL`（0 fallback）。PR #3431 已開；2026-12-13 併入 `main`（決策 1385，#3430）、修好整天試跑收班檢查的時間、整天試跑搬到 `campaigns-9`，都已提交在分支上，**還沒推送**。
+- **VERIFIED（macOS，Apple Swift 6.4.3，Release）**　`swift build -c release --build-tests -Xswiftc -warnings-as-errors -Xswiftc -enable-testing` 通過（Release 下 `@testable import` 要 `-enable-testing`，少了會報找不到相容的 `GameCore` 模組）。`KansaiWave2BDayTests` 1 項、`KansaiWave2BKeihanNankaiTests` 6 項、`KansaiWave2BInterchangeTests` 2 項、`KansaiEveryLineTests` 1 項、`KansaiEveryLineFlatTests` 1 項、`KansaiStationAlignmentTests` 6 項，共 17 項 0 失敗（496.5 秒）。
+- **VERIFIED（macOS）**　`extract_kansai_runs.py` 重做的地圖包和提交的逐位元組相同，`kansai_contracts.py` 通過，`doc_numbers.py --check` 差異 0，`swift-shards-selftest.sh` 通過（311 項，GNU bash 5.2、gawk、coreutils）。
+- **`main` 自己的紅**　`tools/kansai-map` 的單元測試 285 項裡 4 項失敗，都在 `test_quad_phase2b_gate.py`：#3428（決策 1368）新增的 `QuadTrackBindingTests` 沒有登記進 `quad_phase2b_gate_matrix.json` 的 `swiftTests`，也沒有分到 campaign。`main` 的 `Kansai map tools` 在 f23ee8a5f 已經是紅的，和這個分支無關；這個 PR 會跑那個工作流程，所以修好之前會跟著紅。這裡沒有動它（四股複複線那邊的範圍）。
+- 下一步：推送後看 CI；其餘見下面各項。
 
 ## 尚待驗證
 
@@ -18,8 +20,8 @@
 7. **淀屋橋—北濱只有 351 m**，淀屋橋是五股的終點、軌道停在月台端；沒有量過五股的咽喉放不放得下。調法：`realLoops` 給淀屋橋實際的股數（實站 4 個月台）。
 8. **南海本線與 JR 關西機場線在羽倉崎南邊交叉**（兩邊圖資都是橋）：交給既有的交叉淨空重試，沒有寫明誰在上。實際是 JR 在上。
 9. **環狀線京橋、新今宮的高度**會因為 `declared` 改成「站區最高地面 +10 m、平到交叉點之後」，單買環狀線也一樣。`OsakaLoopLineTests` 若有釘高度要一起看。
-10. **整天試跑**（`KansaiWave2BDayTests`、`KansaiEveryLineTests`）：四線多 60 列車，沒有機廠，夜間照地圖包留置在各站。首末班時刻（05:00／24:00，空港線 05:30／23:30）是從 `metro_runs.json` 讀出來的，派不派得出沒跑過。簡易規則沒有另外的整天測試。
-11. **CI 分片**　收購、轉乘、整天試跑已分到 `campaigns-2`、`campaigns-6`、`campaigns-10`。三個權重仍是估計值（300、300、350 秒），`KansaiEveryLineTests`（1250）與 `KansaiEveryLineFlatTests`（450）也要等 CI 計時。系統 Bash 3.2 不支援 `declare -A`，完整分片自測留給 CI。
+10. **整天試跑**（`KansaiWave2BDayTests`、`KansaiEveryLineTests`）：四線多 60 列車，沒有機廠，夜間照地圖包留置在各站。首末班（05:00／24:00，空港線 05:30／23:30）雙向都派得出，24 小時 0 死結（PR #3431 的 CI 與本機都跑過）。京阪本線與南海本線收班後有空車回送跑回過夜的車站，時刻表排到 02:39:57（到堺），實跑最晚 02:49 到；測試跟到 03:10 才檢查每列車都收班（原本只跟到 02:00，CI 紅在這裡，[決策 1349](../decisions/1349.md)「收班回送與分片」）。回送比時刻表晚約 10 分鐘，沒有處理。簡易規則沒有另外的整天測試。
+11. **CI 分片**　收購、轉乘、整天試跑在 `campaigns-2`、`campaigns-6`、`campaigns-9`（整天試跑原在 `campaigns-10`，那片 29.6 分鐘偏重）。權重已改成 PR #3431 完整 CI 的實測：113、113、225 秒，`KansaiEveryLineTests` 1,304、`KansaiEveryLineFlatTests` 1,303。系統的 Bash 3.2 與 BSD `awk`、`stat` 跑不了 `swift-shards-selftest.sh`；本機要 GNU 的 bash、awk、coreutils 放在 `PATH` 前面才跑得過，否則留給 CI。
 
 ## 還留下什麼
 

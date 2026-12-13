@@ -232,9 +232,18 @@ final class KansaiWave2BDayTests: XCTestCase {
             if !world.deadlockedTrains().isEmpty { stuck += 1 }
         }
         XCTAssertEqual(stuck, 0, "minutes of the day with a deadlock")
-        // Follow the midnight departures to the ends (the last arrive at
-        // 01:26).
-        for _ in 0..<(2 * 60) {
+        // Follow the night to the timetable's last arrival. The midnight
+        // departures reach the ends at 01:20 and 01:26; the trains that
+        // end the day at the far end then run back empty, the length of
+        // the line, to the stations they stand at overnight (the map
+        // pack's positioning runs): the last is timetabled into Sakai at
+        // 02:39:57, and half an hour is allowed for running late (they
+        // came in up to ten minutes late, the last at 02:49). Nothing
+        // leaves again before 04:56.
+        let lines = try ids.map { id in try XCTUnwrap(world.acquisition(of: id)?.line.flatMap { world.line(id: $0) }, id) }
+        let lastArrival = try XCTUnwrap(lines.flatMap(\.runs).compactMap { $0.times.last?.arrival }.max())
+        XCTAssertEqual(lastArrival, 95_997, "the timetable's last arrival")
+        while world.clock.now.seconds < lastArrival + 30 * 60 {
             try world.advance(ticks: 1)
             for train in world.deadlockedTrains() {
                 XCTAssertEqual(world.train(id: train)?.isDeadheading, true, "blocked passenger service")
