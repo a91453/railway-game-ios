@@ -165,6 +165,7 @@
     "A1": "RealLineLaneRoundTripTests",
     "A3": "RealLineQuadMainTracksTests",
     "B3": "QuadWalkTests",
+    "B5": "QuadFleetDepotTests",
     "D0": "Map3DQuadZeroDiffHarnessTests",
     "D1": "Map3DTrackLayoutTests",
     "D2": "QuadTrackPhase2BD2RenderTests",
