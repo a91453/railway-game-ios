@@ -2363,12 +2363,23 @@ extension RealLineLaying {
         }
         // Decision 479: without its depot where that cannot be laid; not
         // a line whose end has no room for its trains without it
-        // (decision 489).
+        // (decision 489), nor one whose ends were counted with its depot
+        // beside the line (decision 1449, ``RealLineDepotSite/endsCountedWithIt``).
         let laid = offer(depot: true)
-        let sites = RealLineDepotSite.sites(of: line.runsID)
-        guard laid.offer.acquisition == nil, !sites.isEmpty, sites.allSatisfy({ $0.beyond == nil }) else { return laid }
+        guard laid.offer.acquisition == nil, Self.boughtWithoutItsDepot(line.runsID) else { return laid }
         let without = offer(depot: false)
         return without.offer.acquisition == nil ? laid : without
+    }
+
+    /// Decision 479: whether the line whose runs are `runsID`
+    /// (``RealBranchLine/runsID``), where its depot cannot be laid, is
+    /// offered without it: a line with depots, each beside the line
+    /// (decision 489: not one past an end, whose end has no room for its
+    /// trains without it), none of them one its ends were counted with
+    /// (decision 1449).
+    static func boughtWithoutItsDepot(_ runsID: String) -> Bool {
+        let sites = RealLineDepotSite.sites(of: runsID)
+        return !sites.isEmpty && sites.allSatisfy { $0.beyond == nil && !$0.endsCountedWithIt }
     }
 
     /// Decision 753: how near the drawing of the line it keeps beside
