@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -50,6 +51,7 @@ import io.github.a91453.railwaygame.LineDetail
 import io.github.a91453.railwaygame.LineDispatchState
 import io.github.a91453.railwaygame.LineOperationalHealth
 import io.github.a91453.railwaygame.LineSummary
+import io.github.a91453.railwaygame.MIN_TOUCH_TARGET_DP
 import io.github.a91453.railwaygame.PanelHeader
 import io.github.a91453.railwaygame.R
 import io.github.a91453.railwaygame.StationDetail
@@ -60,6 +62,7 @@ import io.github.a91453.railwaygame.classifyLineHealth
 import io.github.a91453.railwaygame.formatCompactMoney
 import io.github.a91453.railwaygame.formatIntegerCount
 import io.github.a91453.railwaygame.ui.components.AlongActionButton
+import io.github.a91453.railwaygame.ui.components.AlongAdaptiveRow
 import io.github.a91453.railwaygame.ui.components.AlongGlyph
 import io.github.a91453.railwaygame.ui.components.AlongGlyphIcon
 import io.github.a91453.railwaygame.ui.components.AlongHudIconTile
@@ -67,9 +70,11 @@ import io.github.a91453.railwaygame.ui.components.AlongHudPill
 import io.github.a91453.railwaygame.ui.components.AlongLineBadge
 import io.github.a91453.railwaygame.ui.components.AlongMetricTile
 import io.github.a91453.railwaygame.ui.components.AlongStatusBadge
+import io.github.a91453.railwaygame.ui.components.AlongTouchTargetBox
 import io.github.a91453.railwaygame.ui.components.CtaStyle
 import io.github.a91453.railwaygame.ui.components.StatusTone
 import io.github.a91453.railwaygame.ui.components.alongPointerHover
+import io.github.a91453.railwaygame.ui.components.rememberPanelLayoutPolicy
 import io.github.a91453.railwaygame.ui.theme.AlongTheme
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -149,6 +154,8 @@ fun FinanceStatusPillLeaf(
 
     AlongHudPill(
         modifier = modifier
+            // Decision 1406: the pill opens the finance panel, so it is a 48 dp target.
+            .heightIn(min = MIN_TOUCH_TARGET_DP)
             .clip(shape)
             .alongPointerHover(interactionSource)
             .clickable(interactionSource = interactionSource, indication = null, onClick = onClick),
@@ -201,6 +208,7 @@ fun FinancePanelLeaf(
     val economy by economyFlow.collectAsStateWithLifecycle()
     val c = AlongTheme.colors
     val locale = rememberUiLocale()
+    val policy = rememberPanelLayoutPolicy()
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         PanelHeader(
@@ -220,10 +228,7 @@ fun FinancePanelLeaf(
         }
         val e = economy!!
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+        MetricPair(columns = policy.metricColumns) { tileModifier ->
             AlongMetricTile(
                 label = stringResource(R.string.finance_cash_balance),
                 value = if (e.unlimitedFunds) {
@@ -232,31 +237,28 @@ fun FinancePanelLeaf(
                     formatCompactMoney(e.balanceCents, locale)
                 },
                 valueColor = if (e.unlimitedFunds) c.accentTeal else if (e.balanceCents >= 0L) c.statusGreen else c.statusRed,
-                modifier = Modifier.weight(1f),
+                modifier = tileModifier,
             )
             AlongMetricTile(
                 label = stringResource(R.string.finance_today_net),
                 value = formatCompactMoney(e.todayNetCents, locale, signed = true),
                 valueColor = if (e.todayNetCents >= 0L) c.statusGreen else c.statusRed,
-                modifier = Modifier.weight(1f),
+                modifier = tileModifier,
             )
         }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+        MetricPair(columns = policy.metricColumns) { tileModifier ->
             AlongMetricTile(
                 label = stringResource(R.string.finance_passengers_transit),
                 value = formatIntegerCount(e.ridersInTransit, locale),
                 valueColor = c.accentTeal,
-                modifier = Modifier.weight(1f),
+                modifier = tileModifier,
             )
             AlongMetricTile(
                 label = stringResource(R.string.finance_passengers_waiting),
                 value = formatIntegerCount(e.waitingTotal, locale),
                 valueColor = if (e.waitingTotal > 1000L) c.statusOrange else c.textPrimary,
-                modifier = Modifier.weight(1f),
+                modifier = tileModifier,
             )
         }
 
@@ -358,26 +360,53 @@ private fun FinanceKeyValueRow(
     valueColor: Color,
 ) {
     val c = AlongTheme.colors
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
+    val policy = rememberPanelLayoutPolicy()
+    // Decision 1406: the value drops under its label in narrow cards and at
+    // large font scales instead of squeezing the label to nothing.
+    AlongAdaptiveRow(
+        stacked = policy.stackTrailingContent,
+        spacing = if (policy.stackTrailingContent) 1.dp else 8.dp,
+        leading = { leadingModifier ->
+            Text(
+                text = label,
+                color = c.textTertiary,
+                style = AlongTheme.typography.microLabel,
+                modifier = leadingModifier,
+                maxLines = policy.titleMaxLines,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
     ) {
-        Text(
-            text = label,
-            color = c.textTertiary,
-            style = AlongTheme.typography.microLabel,
-            modifier = Modifier.weight(1f).padding(end = 8.dp),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
         Text(
             text = value,
             color = valueColor,
             style = AlongTheme.typography.chipLabel,
-            maxLines = 1,
-            softWrap = false,
+            maxLines = if (policy.stackTrailingContent) policy.titleMaxLines else 1,
+            softWrap = policy.stackTrailingContent,
         )
+    }
+}
+
+/** Decision 1406: two metric tiles side by side, or stacked full width when [columns] is 1. */
+@Composable
+private fun MetricPair(
+    columns: Int,
+    content: @Composable (tileModifier: Modifier) -> Unit,
+) {
+    if (columns <= 1) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            content(Modifier.fillMaxWidth())
+        }
+    } else {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            content(Modifier.weight(1f))
+        }
     }
 }
 
@@ -439,6 +468,7 @@ private fun LinesOverviewList(
 ) {
     val c = AlongTheme.colors
     val locale = rememberUiLocale()
+    val policy = rememberPanelLayoutPolicy()
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         PanelHeader(
@@ -468,6 +498,7 @@ private fun LinesOverviewList(
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .heightIn(min = MIN_TOUCH_TARGET_DP)
                         .clip(RoundedCornerShape(10.dp))
                         .alongPointerHover(interactionSource)
                         .clickable(interactionSource = interactionSource, indication = null) {
@@ -496,7 +527,7 @@ private fun LinesOverviewList(
                                     text = line.name,
                                     color = c.textPrimary,
                                     style = AlongTheme.typography.cardTitle.copy(fontWeight = FontWeight.Bold),
-                                    maxLines = 1,
+                                    maxLines = policy.titleMaxLines,
                                     overflow = TextOverflow.Ellipsis,
                                 )
                             }
@@ -509,24 +540,25 @@ private fun LinesOverviewList(
                             }
                         }
 
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
+                        val headwayStr = if (line.headwayMinutes > 0L) {
+                            stringResource(R.string.line_headway_mins_fmt, line.headwayMinutes.toInt())
+                        } else {
+                            "—"
+                        }
+                        AlongAdaptiveRow(
+                            stacked = policy.stackTrailingContent,
+                            spacing = 2.dp,
+                            leading = { leadingModifier ->
+                                Text(
+                                    text = "${stringResource(R.string.line_metric_headway)} $headwayStr · ${line.activeTrains}/${line.assignedTrains} ${stringResource(R.string.line_metric_trains)}",
+                                    color = c.textSecondary,
+                                    style = AlongTheme.typography.microLabel,
+                                    maxLines = policy.bodyMaxLines,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = leadingModifier,
+                                )
+                            },
                         ) {
-                            val headwayStr = if (line.headwayMinutes > 0L) {
-                                stringResource(R.string.line_headway_mins_fmt, line.headwayMinutes.toInt())
-                            } else {
-                                "—"
-                            }
-                            Text(
-                                text = "${stringResource(R.string.line_metric_headway)} $headwayStr · ${line.activeTrains}/${line.assignedTrains} ${stringResource(R.string.line_metric_trains)}",
-                                color = c.textSecondary,
-                                style = AlongTheme.typography.microLabel,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f),
-                            )
                             Text(
                                 text = "${formatIntegerCount(line.currentRiders + line.waitingAlongLine, locale)} · ${line.stopCount} ${stringResource(R.string.tool_stations)}",
                                 color = c.accentTeal,
@@ -563,6 +595,7 @@ private fun LineDetailContent(
     val line = detail.summary
     val accent = lineAccentColor(line, c.accentTeal)
     val (statusLabel, statusTone) = lineHealthBadge(line)
+    val policy = rememberPanelLayoutPolicy()
 
     Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
         // Navigation back chip + Close button
@@ -585,14 +618,13 @@ private fun LineDetailContent(
             )
         }
 
-        // Line title row
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        // Line title row (status badge drops under the name in narrow cards and
+        // at large font scales, decision 1406)
+        AlongAdaptiveRow(
+            stacked = policy.stackTrailingContent,
+            leading = { leadingModifier ->
             Row(
-                modifier = Modifier.weight(1f).padding(end = 6.dp),
+                modifier = leadingModifier,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -602,7 +634,7 @@ private fun LineDetailContent(
                         text = line.name,
                         color = c.textPrimary,
                         style = AlongTheme.typography.panelTitle,
-                        maxLines = 1,
+                        maxLines = policy.titleMaxLines,
                         overflow = TextOverflow.Ellipsis,
                     )
                     if (line.isRing || line.isHighSpeed || line.isFreight) {
@@ -614,6 +646,8 @@ private fun LineDetailContent(
                     }
                 }
             }
+            },
+        ) {
             AlongStatusBadge(text = statusLabel, tone = statusTone)
         }
 
@@ -629,32 +663,26 @@ private fun LineDetailContent(
         } ?: "—"
         val punctualityProgress = punctualityPermille?.let { (it / 1000f).coerceIn(0f, 1f) }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+        MetricPair(columns = policy.metricColumns) { tileModifier ->
             AlongMetricTile(
                 label = stringResource(R.string.line_metric_headway),
                 value = headwayText,
-                modifier = Modifier.weight(1f),
+                modifier = tileModifier,
             )
             AlongMetricTile(
                 label = stringResource(R.string.line_metric_trains),
                 value = "${line.activeTrains} / ${line.assignedTrains}",
                 valueColor = if (line.lateTrains > 0) c.statusOrange else c.textPrimary,
-                modifier = Modifier.weight(1f),
+                modifier = tileModifier,
             )
         }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+        MetricPair(columns = policy.metricColumns) { tileModifier ->
             AlongMetricTile(
                 label = stringResource(R.string.line_metric_riders),
                 value = formatIntegerCount(line.currentRiders, locale),
                 valueColor = c.accentTeal,
-                modifier = Modifier.weight(1f),
+                modifier = tileModifier,
             )
             AlongMetricTile(
                 label = stringResource(R.string.line_metric_punctuality),
@@ -667,7 +695,7 @@ private fun LineDetailContent(
                 },
                 progress = punctualityProgress,
                 progressColor = accent,
-                modifier = Modifier.weight(1f),
+                modifier = tileModifier,
             )
         }
 
@@ -702,7 +730,7 @@ private fun LineDetailContent(
                     ),
                     color = c.textSecondary,
                     style = AlongTheme.typography.microLabel,
-                    maxLines = 1,
+                    maxLines = policy.bodyMaxLines,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
@@ -714,7 +742,7 @@ private fun LineDetailContent(
                     ),
                     color = c.textTertiary,
                     style = AlongTheme.typography.microLabel,
-                    maxLines = 1,
+                    maxLines = policy.bodyMaxLines,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -746,6 +774,7 @@ private fun LineDetailContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(IntrinsicSize.Min)
+                        .heightIn(min = MIN_TOUCH_TARGET_DP)
                         .clip(RoundedCornerShape(8.dp))
                         .background(if (hovered) accent.copy(alpha = 0.08f) else Color.Transparent)
                         .alongPointerHover(interactionSource)
@@ -797,7 +826,7 @@ private fun LineDetailContent(
                                 text = stationName,
                                 color = c.textPrimary,
                                 style = AlongTheme.typography.cardTitle.copy(fontSize = 13.sp),
-                                maxLines = 1,
+                                maxLines = policy.titleMaxLines,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f, fill = false),
                             )
@@ -879,6 +908,7 @@ fun StationPanelLeaf(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun StationDirectoryList(
     stations: List<StationPlace>,
@@ -886,6 +916,7 @@ private fun StationDirectoryList(
     onClose: () -> Unit,
 ) {
     val c = AlongTheme.colors
+    val policy = rememberPanelLayoutPolicy()
     var passengerOnly by remember { mutableStateOf(true) }
     val filtered = remember(stations, passengerOnly) {
         if (passengerOnly) stations.filter { !it.isDepot } else stations
@@ -908,7 +939,8 @@ private fun StationDirectoryList(
             return
         }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        // Decision 1406: the two filters wrap instead of running off narrow cards.
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             FilterPill(
                 label = "${stringResource(R.string.stations_filter_passenger)} (${stations.count { !it.isDepot }})",
                 selected = passengerOnly,
@@ -929,6 +961,7 @@ private fun StationDirectoryList(
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .heightIn(min = MIN_TOUCH_TARGET_DP)
                         .clip(RoundedCornerShape(10.dp))
                         .alongPointerHover(interactionSource)
                         .clickable(interactionSource = interactionSource, indication = null) {
@@ -973,7 +1006,7 @@ private fun StationDirectoryList(
                                     text = st.name,
                                     color = c.textPrimary,
                                     style = AlongTheme.typography.cardTitle.copy(fontSize = 13.sp),
-                                    maxLines = 1,
+                                    maxLines = policy.titleMaxLines,
                                     overflow = TextOverflow.Ellipsis,
                                 )
                                 Text(
@@ -1006,6 +1039,7 @@ private fun StationDetailContent(
 ) {
     val c = AlongTheme.colors
     val locale = rememberUiLocale()
+    val policy = rememberPanelLayoutPolicy()
 
     Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
         // Back + Close bar
@@ -1028,14 +1062,18 @@ private fun StationDetailContent(
             )
         }
 
-        // Station header badge + operation mode pill
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        // Station header badge + operation mode pill (the pill drops under the
+        // name in narrow cards and at large font scales, decision 1406)
+        val (opLabel, opTone) = when (detail.operationMode) {
+            StationOperationKind.NORMAL_FLOW -> stringResource(R.string.station_op_normal) to StatusTone.ON_TIME
+            StationOperationKind.FLOW_CONTROL -> stringResource(R.string.station_op_flow_control) to StatusTone.WARNING
+            StationOperationKind.CLOSED -> stringResource(R.string.station_op_closed) to StatusTone.DELAY
+        }
+        AlongAdaptiveRow(
+            stacked = policy.stackTrailingContent,
+            leading = { leadingModifier ->
             Row(
-                modifier = Modifier.weight(1f).padding(end = 6.dp),
+                modifier = leadingModifier,
                 horizontalArrangement = Arrangement.spacedBy(9.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -1064,7 +1102,7 @@ private fun StationDetailContent(
                         text = detail.name,
                         color = c.textPrimary,
                         style = AlongTheme.typography.panelTitle,
-                        maxLines = 1,
+                        maxLines = policy.titleMaxLines,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
@@ -1078,12 +1116,8 @@ private fun StationDetailContent(
                     )
                 }
             }
-
-            val (opLabel, opTone) = when (detail.operationMode) {
-                StationOperationKind.NORMAL_FLOW -> stringResource(R.string.station_op_normal) to StatusTone.ON_TIME
-                StationOperationKind.FLOW_CONTROL -> stringResource(R.string.station_op_flow_control) to StatusTone.WARNING
-                StationOperationKind.CLOSED -> stringResource(R.string.station_op_closed) to StatusTone.DELAY
-            }
+            },
+        ) {
             AlongStatusBadge(text = opLabel, tone = opTone)
         }
 
@@ -1099,39 +1133,33 @@ private fun StationDetailContent(
         // 2x2 Metrics strip
         val cap = detail.capacity.coerceAtLeast(1L)
         val waitProgress = (detail.waitingCount.toFloat() / cap.toFloat()).coerceIn(0f, 1f)
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+        MetricPair(columns = policy.metricColumns) { tileModifier ->
             AlongMetricTile(
                 label = stringResource(R.string.station_metric_waiting),
                 value = formatIntegerCount(detail.waitingCount, locale),
                 valueColor = if (waitProgress >= 0.85f) c.statusOrange else c.textPrimary,
                 progress = waitProgress,
                 progressColor = if (waitProgress >= 0.85f) c.statusOrange else c.accentTeal,
-                modifier = Modifier.weight(1f),
+                modifier = tileModifier,
             )
             AlongMetricTile(
                 label = stringResource(R.string.station_metric_platforms),
                 value = detail.platformCount.toString(),
-                modifier = Modifier.weight(1f),
+                modifier = tileModifier,
             )
         }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+        MetricPair(columns = policy.metricColumns) { tileModifier ->
             AlongMetricTile(
                 label = stringResource(R.string.station_metric_today_flow),
                 value = formatIntegerCount(detail.todayBoarded + detail.todayAlighted, locale),
                 valueColor = c.accentTeal,
-                modifier = Modifier.weight(1f),
+                modifier = tileModifier,
             )
             AlongMetricTile(
                 label = stringResource(R.string.station_metric_capacity),
                 value = formatIntegerCount(detail.capacity, locale),
-                modifier = Modifier.weight(1f),
+                modifier = tileModifier,
             )
         }
 
@@ -1161,6 +1189,7 @@ private fun StationDetailContent(
 
                     Surface(
                         modifier = Modifier
+                            .heightIn(min = MIN_TOUCH_TARGET_DP)
                             .clip(RoundedCornerShape(9.dp))
                             .alongPointerHover(interactionSource)
                             .clickable(interactionSource = interactionSource, indication = null) {
@@ -1171,7 +1200,10 @@ private fun StationDetailContent(
                         border = BorderStroke(1.dp, if (hovered) accent else c.divider),
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                            // Fills the 48 dp chip height so the content stays centred.
+                            modifier = Modifier
+                                .heightIn(min = MIN_TOUCH_TARGET_DP)
+                                .padding(horizontal = 8.dp, vertical = 5.dp),
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -1180,7 +1212,7 @@ private fun StationDetailContent(
                                 text = line.name,
                                 color = c.textPrimary,
                                 style = AlongTheme.typography.chipLabel,
-                                maxLines = 1,
+                                maxLines = policy.titleMaxLines,
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
@@ -1248,7 +1280,7 @@ private fun StationDetailContent(
                                         },
                                         color = c.textPrimary,
                                         style = AlongTheme.typography.cardTitle.copy(fontSize = 13.sp),
-                                        maxLines = 1,
+                                        maxLines = policy.titleMaxLines,
                                         overflow = TextOverflow.Ellipsis,
                                     )
                                     Text(
@@ -1350,25 +1382,26 @@ private fun BackChip(
     val hovered by interactionSource.collectIsHoveredAsState()
     val shape = RoundedCornerShape(999.dp)
 
-    Box(
-        modifier = Modifier
-            .clip(shape)
-            .background(
-                if (hovered) c.accentTeal.copy(alpha = 0.14f).compositeOver(c.surfaceInset) else c.surfaceInset,
-                shape,
+    // Decision 1406: the compact chip is drawn inside a 48 dp touch target.
+    AlongTouchTargetBox(onClick = onClick, interactionSource = interactionSource) {
+        Box(
+            modifier = Modifier
+                .clip(shape)
+                .background(
+                    if (hovered) c.accentTeal.copy(alpha = 0.14f).compositeOver(c.surfaceInset) else c.surfaceInset,
+                    shape,
+                )
+                .border(1.dp, if (hovered) c.accentTeal else c.divider, shape)
+                .padding(horizontal = 10.dp, vertical = 5.dp),
+        ) {
+            Text(
+                text = "‹ $label",
+                color = c.accentTeal,
+                style = AlongTheme.typography.chipLabel,
+                maxLines = 1,
+                softWrap = false,
             )
-            .border(1.dp, if (hovered) c.accentTeal else c.divider, shape)
-            .alongPointerHover(interactionSource)
-            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 5.dp),
-    ) {
-        Text(
-            text = "‹ $label",
-            color = c.accentTeal,
-            style = AlongTheme.typography.chipLabel,
-            maxLines = 1,
-            softWrap = false,
-        )
+        }
     }
 }
 
@@ -1380,21 +1413,23 @@ private fun FilterPill(
 ) {
     val c = AlongTheme.colors
     val shape = RoundedCornerShape(8.dp)
-    Box(
-        modifier = Modifier
-            .clip(shape)
-            .background(if (selected) c.accentTeal else c.surfaceInset, shape)
-            .border(1.dp, if (selected) c.accentTeal else c.divider, shape)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 5.dp),
-    ) {
-        Text(
-            text = label,
-            color = if (selected) c.onAccentTeal else c.textSecondary,
-            style = AlongTheme.typography.chipLabel,
-            maxLines = 1,
-            softWrap = false,
-        )
+    // Decision 1406: the compact pill is drawn inside a 48 dp touch target.
+    AlongTouchTargetBox(onClick = onClick) {
+        Box(
+            modifier = Modifier
+                .clip(shape)
+                .background(if (selected) c.accentTeal else c.surfaceInset, shape)
+                .border(1.dp, if (selected) c.accentTeal else c.divider, shape)
+                .padding(horizontal = 10.dp, vertical = 5.dp),
+        ) {
+            Text(
+                text = label,
+                color = if (selected) c.onAccentTeal else c.textSecondary,
+                style = AlongTheme.typography.chipLabel,
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
     }
 }
 
