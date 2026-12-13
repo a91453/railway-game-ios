@@ -22,7 +22,9 @@ import Foundation
 // (the table's kilometres have four decimals, so a tenth of a metre is
 // exact), slot indices and car counts. Nothing here is reached by a line
 // sold: no real line declares four tracks (``QuadTrackSpec/declared`` is
-// empty), and GameCore has no binding of its own yet (decision 1390).
+// empty). GameCore's own saved binding, `QuadTrackBinding` (decision 1368,
+// save version 130), is not fed from this plan yet: decision 1390 maps the
+// two field by field and leaves the wiring to the next ticket.
 //
 // Neither reference plans four tracks: native.
 
