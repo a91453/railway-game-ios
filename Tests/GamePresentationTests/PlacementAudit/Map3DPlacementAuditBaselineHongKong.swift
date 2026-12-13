@@ -17,6 +17,13 @@
 /// D4 of the whole `8 → 5`: three roads the Airport Express's own
 /// viaduct stood low over on that stretch (with the switch off the
 /// whole audit still counts R3 20, R4 0, D4 8).
+///
+/// Decision 1424 (2026-12-13): the whole audit's D7 `30 → 31` and D11
+/// `380 → 381`, red in the nightlies of 2026-12-12 and 2026-12-13 after
+/// decision 1299 lowered the roads and their markings, and measured so on
+/// `main` `0589763cd` (`PLACEMENT_AUDIT_ONLY=hongKong,finland`; D7 by
+/// region 18 + 0 + 8 + 5, D11 149 + 37 + 40 + 155). The sample is
+/// unchanged.
 extension Map3DPlacementAuditBaseline {
     static let sampleHongKong = CountryCounts(
         // R1: the height plan's phase 3 (#2893) hangs a platform's walls
@@ -50,10 +57,10 @@ extension Map3DPlacementAuditBaseline {
         d4: 5,
         d5: 4,
         d6: 0,
-        d7: 30,
+        d7: 31,
         d8: 0,
         d9: 65,
         d10: 57,
-        d11: 380
+        d11: 381
     )
 }

@@ -146,7 +146,8 @@ extension ManualDriveRun {
         // grip in today's weather; the timetable's arrival is put back
         // by what the train's power curve, the climbs and a wet rail
         // take over the timetable's own train, so it can still be kept.
-        let performance = ManualDrive.Train(train.performance)
+        // Decision 1401: and pulls and brakes as its kind does.
+        let performance = ManualDrive.Train(train.performance, type: train.type)
         let scheduled = Double(found.run.seconds - found.elapsed)
         let timetable = ManualDrive.Course(stop: track.stopMetres, limits: limits, scheduled: scheduled,
                                            grades: track.grades(length: Double(train.length)), rail: ManualDrive.Rail(world: world))

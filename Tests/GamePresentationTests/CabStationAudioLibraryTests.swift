@@ -150,7 +150,7 @@ final class CabStationAudioLibraryTests: XCTestCase {
                 let systems: [String: [String: [String: String]]]
             }
             let names = try JSONDecoder().decode(OverseasNamesFile.self, from: pack.file("station_names", "json"))
-            let newSystems: Set<String> = item.city == .kansai ? ["hanshin", "kintetsu"] : []
+            let newSystems: Set<String> = item.city == .kansai ? ["hanshin", "kintetsu", "keihan", "nankai"] : []
             let recorded = Set(names.systems.filter { !newSystems.contains($0.key) }.flatMap { $0.value.keys })
             var spoken = Set<String>()
             for (systemID, stations) in names.systems {
@@ -178,7 +178,9 @@ final class CabStationAudioLibraryTests: XCTestCase {
                     )
                 }
             }
-            XCTAssertEqual(spoken.count, item.city == .kansai ? 55 : 0)
+            // Hanshin's and Kintetsu's 55 (decision 1333), Keihan's 44 and
+            // Nankai's 39 (decision 1349).
+            XCTAssertEqual(spoken.count, item.city == .kansai ? 55 + 44 + 39 : 0)
         }
 
         // Verify cache reuse and automatic re-extraction if cached file size mismatches.

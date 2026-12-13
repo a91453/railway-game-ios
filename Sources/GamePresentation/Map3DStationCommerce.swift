@@ -9,6 +9,9 @@ import GameCore
 // it, a night market alley behind them, each where it is clear of track,
 // platforms, roads, station buildings and what already stands. Close up
 // only: from farther, the station square it stands on.
+// Decision 1428: but the transit hub's corner office, bank branch and metro
+// entrance, which the studio made far models of (decision 1393), stand
+// from farther too, as those.
 
 extension Map3DScene.Builder {
     /// Close up, the most triangles a scene's commercial scenes may have:
@@ -47,6 +50,21 @@ extension Map3DScene.Builder {
         }
     }()
 
+    /// Decision 1428: what of each scene is drawn when its closest detail
+    /// is not, laid as ``commerceModels``' mesh of it is
+    /// (``Map3DCommercialKit/farModel(for:)``): the transit hub's three
+    /// studio buildings' far models; none for the other scenes.
+    static let commerceFarModels: [Map3DCommercialKit.Example: Map3DMesh] = {
+        var models: [Map3DCommercialKit.Example: Map3DMesh] = [:]
+        for (example, _) in commerceModels {
+            guard let far = Map3DCommercialKit.farModel(for: example) else { continue }
+            var builder = StationKitBuilder()
+            builder.add(far, at: .zero)
+            models[example] = builder.mesh
+        }
+        return models
+    }()
+
     /// The gap between a station's front and its scenes, and between two
     /// scenes, metres.
     static let commerceGap: Float = 8
@@ -68,13 +86,15 @@ extension Map3DScene.Builder {
     /// Decision 331: each big station's commercial scenes, each kind once,
     /// on no cell in `cleared`, over no station building or other scene,
     /// clear of track, platforms and roads; within ``commerceTriangles``.
+    /// Decision 1428: a scene with a far model (``commerceFarModels``) is
+    /// that when the closest detail is not drawn and from afar.
     /// Returns the 64 m cells they stand on, which keep no city lot.
     mutating func addStationCommerce(clearOf cleared: Set<Map3DScene.ChunkKey>) -> Set<Map3DScene.ChunkKey> {
         var taken = Set<Map3DScene.ChunkKey>(), placed: [[Map3DPoint]] = [], triangles = 0
         for station in state.stations.bigStations {
             let facing = station.forward * -1
             var free = Self.commerceSlots(centre: station.centre, forward: station.forward, depth: station.depth)
-            for (_, model) in Self.commerceModels where triangles + model.triangles <= Self.commerceTriangles {
+            for (example, model) in Self.commerceModels where triangles + model.triangles <= Self.commerceTriangles {
                 for (index, slot) in free.enumerated() {
                     let footprint = Self.parkFootprint(model, centre: slot, facing: facing)
                     let cells = cells(under: footprint)
@@ -83,6 +103,12 @@ extension Map3DScene.Builder {
                     let foot = Map3DPoint(slot.x, footprint.map { drawnGround(x: $0.x, z: $0.z) }.min() ?? 0, slot.z)
                     target = .close
                     mesh(at: slot) { $0.append(model.mesh, at: foot, forward: facing) }
+                    if let far = Self.commerceFarModels[example] {
+                        for level in [Target.standIn, .far] {
+                            target = level
+                            mesh(at: slot) { $0.append(far, at: foot, forward: facing) }
+                        }
+                    }
                     target = .base
                     taken.formUnion(cells)
                     placed.append(footprint)

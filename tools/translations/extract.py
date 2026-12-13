@@ -16,9 +16,12 @@ translator knows that `{0}` is a station name or an amount of money.
 Only calls whose English is a string literal are listed: a call that passes a
 variable (a place's name, a sentence built elsewhere) is looked up by the
 finished English text, and its words come from data, not from this list.
-The one exception is the steps of the tutorial and the lessons and the first
-line's hints, kept in a value and shown later (`kept_sentences`, decision
-1332).
+The exceptions are sentences kept in a value and shown later: the steps of
+the tutorial and the lessons and the first line's hints (`kept_sentences`,
+decision 1332), and, anywhere in the sources, a challenge's card
+(`titles:`/`stories:`), a story beat's line (`StoryBeat(id, moment,
+speaker, english, chinese`) and the help guide's questions and answers
+(`more_kept_sentences`, decision 1416).
 """
 
 import json
@@ -310,6 +313,89 @@ def kept_sentences(path, rel):
     return rows
 
 
+# Decision 1416: more sentences kept in a value. A challenge's card, the
+# lessons' too (`Challenge(titles: (english, chinese), stories: (...))`) and
+# a story beat's line (`StoryBeat(id, moment, speaker, english, chinese`)
+# are read in every source file, so a new challenge or story is counted
+# without a change here; the help guide's `question:`/`answer:` pairs only
+# in HELP_FILES, where the labels mean that.
+CARD = re.compile(r"\b(titles|stories):\s*\(")
+BEAT = re.compile(r"\bStoryBeat\(")
+HELP_FILES = ["Sources/GamePresentation/HelpGuide.swift"]
+HELP = re.compile(r"\b(question|answer):\s*\(")
+
+
+def labelled_pairs(src, pattern):
+    """`label: ("english", "chinese")` for each match of `pattern`, as
+    ((english segments, args), (chinese segments, args), line); a label
+    whose value is not two literals (a type, a variable) is passed by."""
+    for m in pattern.finditer(src):
+        i = skip_space(src, m.end())
+        if not is_literal(src, i):
+            continue
+        english, j = literal_chain(src, i)
+        k = skip_space(src, j)
+        if src[k] != ",":
+            continue
+        k = skip_space(src, k + 1)
+        if not is_literal(src, k):
+            continue
+        chinese, _ = literal_chain(src, k)
+        yield english, chinese, src.count("\n", 0, i) + 1
+
+
+def beat_pairs(src):
+    """The English and Chinese of each `StoryBeat(id, moment, speaker,
+    english, chinese, ...)` whose two are literals."""
+    for m in BEAT.finditer(src):
+        i = m.end()
+        for _ in range(3):
+            _, _, i = parse_argument(src, skip_space(src, i))
+            i = skip_space(src, i)
+            if src[i] != ",":
+                break
+            i += 1
+        else:
+            i = skip_space(src, i)
+            if not is_literal(src, i):
+                continue
+            english, j = literal_chain(src, i)
+            k = skip_space(src, j)
+            if src[k] != ",":
+                continue
+            k = skip_space(src, k + 1)
+            if not is_literal(src, k):
+                continue
+            chinese, _ = literal_chain(src, k)
+            yield english, chinese, src.count("\n", 0, i) + 1
+
+
+def more_kept_sentences(path, rel):
+    """Challenge cards and story beats in any file, and the help guide's
+    questions and answers in HELP_FILES (decision 1416)."""
+    src = open(path, encoding="utf-8").read()
+    if not (CARD.search(src) or BEAT.search(src) or rel in HELP_FILES):
+        return []
+    rows = []
+    try:
+        pairs = list(labelled_pairs(src, CARD)) + list(beat_pairs(src))
+        if rel in HELP_FILES:
+            pairs += list(labelled_pairs(src, HELP))
+    except (ParseError, IndexError, ValueError) as error:
+        print(f"{path}: skipped kept sentences ({error})", file=sys.stderr)
+        return []
+    for (segments, args), chinese, line in pairs:
+        rows.append({
+            "key": key_of(segments),
+            "english": render(segments, args),
+            "chinese": render(*chinese),
+            "args": args,
+            "file": rel,
+            "line": line,
+        })
+    return rows
+
+
 def all_calls():
     found = []
     for folder in SOURCES:
@@ -317,7 +403,9 @@ def all_calls():
         for dirpath, _, files in os.walk(base):
             for name in sorted(files):
                 if name.endswith(".swift"):
-                    found.extend(calls(os.path.join(dirpath, name)))
+                    path = os.path.join(dirpath, name)
+                    found.extend(calls(path))
+                    found.extend(more_kept_sentences(path, os.path.relpath(path, ROOT)))
     for rel in TUPLE_FILES + PAIR_FILES:
         found.extend(kept_sentences(os.path.join(ROOT, rel), rel))
     found.sort(key=lambda c: (c["file"], c["line"]))

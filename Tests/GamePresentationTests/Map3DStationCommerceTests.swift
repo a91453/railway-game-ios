@@ -3,7 +3,8 @@
 import XCTest
 
 /// Decision 331: the commercial kit's scenes before the big city stations,
-/// close up only.
+/// close up only (decision 1428: the transit hub's studio buildings from
+/// farther too, as their far models).
 final class Map3DStationCommerceTests: XCTestCase {
     /// A builder with a track along x at z 0 and a big station's building
     /// beside it, 30 m deep and 80 m wide, its middle at z 25, its front
@@ -59,7 +60,9 @@ final class Map3DStationCommerceTests: XCTestCase {
     }
 
     /// Before the building, across its forecourt, off the building and
-    /// facing it; within the station's triangles; close up only.
+    /// facing it; within the station's triangles; close up only, but the
+    /// transit hub's three studio buildings, whose far models stand there
+    /// when the closest detail is not drawn and from afar (decision 1428).
     func testTheScenesStandBeforeTheStation() throws {
         var b = builder()
         let cells = b.addStationCommerce(clearOf: [])
@@ -74,7 +77,16 @@ final class Map3DStationCommerceTests: XCTestCase {
         XCTAssertGreaterThan(placed, Map3DScene.Builder.commerceModels[0].model.triangles)
         XCTAssertGreaterThan(try XCTUnwrap(vertices(b.closeMeshes).map(\.z).min()), 40 + Map3DScene.Builder.commerceGap - 1)
         XCTAssertTrue(b.nearMeshes.isEmpty)
-        XCTAssertTrue(b.farMeshes.isEmpty)
+        // Decision 1428: the far layer and the stand-ins are the transit
+        // hub's far models, where the scene stands, and nothing else.
+        XCTAssertEqual(Array(Map3DScene.Builder.commerceFarModels.keys), [.stationTransitHub])
+        let far = try XCTUnwrap(Map3DScene.Builder.commerceFarModels[.stationTransitHub])
+        XCTAssertEqual(far.triangleCount, try XCTUnwrap(Map3DCommercialKit.farModel(for: .stationTransitHub)).triangleCount)
+        XCTAssertGreaterThan(far.triangleCount, 0)
+        XCTAssertEqual(triangles(b.farMeshes), far.triangleCount)
+        XCTAssertEqual(triangles(b.standInMeshes), far.triangleCount)
+        XCTAssertLessThan(triangles(b.farMeshes) * 2, Map3DScene.Builder.commerceModels[0].model.triangles, "the far models, not the scene in full")
+        XCTAssertGreaterThan(try XCTUnwrap(vertices(b.farMeshes).map(\.z).min()), 40 + Map3DScene.Builder.commerceGap - 1)
         XCTAssertTrue(b.meshes.isEmpty, "nothing drawn at every distance")
     }
 

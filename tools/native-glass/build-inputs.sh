@@ -3,7 +3,8 @@
 # directory and does not promise a particular package's intermediate name.
 # Every target GamePresentation is built from is listed: importing it needs
 # each one's module and linking each one's objects (Map3DMeshData since
-# decision 1220 moved the mesh data out of GamePresentation).
+# decision 1220 moved the mesh data out of GamePresentation; Map3DTrackLayout
+# since decision 1366 split out the track layout target).
 native_glass_sdk_flags() {
  sdk_flags=()
  if [[ "$(uname -s)" == Darwin ]]; then
@@ -16,9 +17,9 @@ native_glass_build_inputs() {
  includes=(); objects=()
  if [[ -d "$bin_path/GamePresentation.build" ]]; then
   includes=(-I "$bin_path/Modules")
-  objects=("$bin_path"/GamePresentation.build/*.swift.o "$bin_path"/GameCore.build/*.swift.o "$bin_path"/Map3DMeshData.build/*.swift.o)
+  objects=("$bin_path"/GamePresentation.build/*.swift.o "$bin_path"/GameCore.build/*.swift.o "$bin_path"/Map3DTrackLayout.build/*.swift.o "$bin_path"/Map3DMeshData.build/*.swift.o)
  else
-  for component in GameCore Map3DMeshData GamePresentation; do
+  for component in GameCore Map3DTrackLayout Map3DMeshData GamePresentation; do
    found=false
    while IFS= read -r -d '' module; do
     module_dir="${module%/$component.swiftmodule}"
