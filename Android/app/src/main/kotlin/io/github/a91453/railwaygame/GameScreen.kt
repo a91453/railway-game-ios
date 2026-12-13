@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -35,6 +37,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -55,10 +58,13 @@ import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -74,8 +80,11 @@ import io.github.a91453.railwaygame.ui.components.AlongHudPill
 import io.github.a91453.railwaygame.ui.components.AlongLineBadge
 import io.github.a91453.railwaygame.ui.components.AlongSafeHudBox
 import io.github.a91453.railwaygame.ui.components.AlongStatusBadge
+import io.github.a91453.railwaygame.ui.components.AlongTouchTargetBox
+import io.github.a91453.railwaygame.ui.components.LocalPanelContentWidth
 import io.github.a91453.railwaygame.ui.components.StatusTone
 import io.github.a91453.railwaygame.ui.components.alongPointerHover
+import io.github.a91453.railwaygame.ui.components.rememberPanelLayoutPolicy
 import io.github.a91453.railwaygame.ui.panels.BuildPanelLeaf
 import io.github.a91453.railwaygame.ui.panels.FinancePanelLeaf
 import io.github.a91453.railwaygame.ui.panels.FinanceStatusPillLeaf
@@ -609,12 +618,15 @@ fun GameHudOverlay(
 
     AlongSafeHudBox(simulatedSafePadding = simulatedSafePadding) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            val layoutMode = resolveHudLayoutMode(maxWidth, maxHeight)
+            // Decision 1406: the user's font scale joins the window size in every layout choice.
+            val fontScale = LocalDensity.current.fontScale
+            val layoutMode = resolveHudLayoutMode(maxWidth, maxHeight, fontScale)
             val sidePanelWidth = when (layoutMode) {
-                HudLayoutMode.TABLET_FOLDABLE_DOCK -> computeSidePanelWidth(maxWidth, liveFoldPosture, isRtl)
-                HudLayoutMode.PHONE_LANDSCAPE_RAIL -> computePhoneLandscapePanelWidth(maxWidth)
+                HudLayoutMode.TABLET_FOLDABLE_DOCK -> computeSidePanelWidth(maxWidth, liveFoldPosture, isRtl, fontScale)
+                HudLayoutMode.PHONE_LANDSCAPE_RAIL -> computePhoneLandscapePanelWidth(maxWidth, fontScale)
                 HudLayoutMode.NARROW_BOTTOM_SHEET -> maxWidth
             }
+            val panelContentWidth = computePanelContentWidth(layoutMode, maxWidth, sidePanelWidth)
             val framingShift = if (hudHidden || mode != ViewMode.MAP_3D) {
                 CameraFramingShift()
             } else {
@@ -645,11 +657,12 @@ fun GameHudOverlay(
                         )
                         .padding(12.dp),
                 )
-            } else {
+            } else CompositionLocalProvider(LocalPanelContentWidth provides panelContentWidth) {
                 when (layoutMode) {
                     HudLayoutMode.NARROW_BOTTOM_SHEET -> NarrowBottomSheetHudLayout(
                         maxWidth = maxWidth,
                         maxHeight = maxHeight,
+                        fontScale = fontScale,
                         foldPosture = liveFoldPosture,
                         frameFlow = frameFlow,
                         stats3dFlow = stats3dFlow,
@@ -1161,6 +1174,8 @@ private fun PhoneLandscapeRailHudLayout(
             }
 
             TrailingToolRail(
+                // The Row above has 56 dp top and 10 dp bottom padding.
+                availableHeight = maxHeight - 66.dp,
                 activePanel = activePanel,
                 isFollowingTrain = isFollowingTrain,
                 onTogglePanel = onTogglePanel,
@@ -1195,6 +1210,7 @@ private fun PhoneLandscapeRailHudLayout(
 private fun NarrowBottomSheetHudLayout(
     maxWidth: Dp,
     maxHeight: Dp,
+    fontScale: Float,
     foldPosture: FoldPostureInfo,
     frameFlow: StateFlow<WorldFrame?>,
     stats3dFlow: StateFlow<Stats3D?>,
@@ -1223,11 +1239,10 @@ private fun NarrowBottomSheetHudLayout(
     onHideHud: () -> Unit,
 ) {
     val c = AlongTheme.colors
-    val drawerMaxHeight = if (foldPosture.isTabletop && foldPosture.hingeBoundsBottomDp > 0.dp) {
-        (maxHeight - foldPosture.hingeBoundsBottomDp - 88.dp).coerceIn(150.dp, 380.dp)
-    } else {
-        minOf(420.dp, (maxHeight * 0.58f).coerceAtLeast(180.dp))
-    }
+    // Decision 1406: same rule as before on ordinary phones; taller for large text,
+    // and never under the top HUD or the dock on short windows (it scrolls instead).
+    val drawerMaxHeight = computeNarrowDrawerMaxHeight(maxWidth, maxHeight, fontScale, foldPosture)
+    val topHud = resolveNarrowTopHudLayout(maxWidth, fontScale)
 
     Box(Modifier.fillMaxSize()) {
         // Compact Top HUD
@@ -1238,7 +1253,7 @@ private fun NarrowBottomSheetHudLayout(
                 .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (maxWidth >= 520.dp) {
+            if (topHud == NarrowTopHudLayout.SINGLE_ROW) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -1314,12 +1329,14 @@ private fun NarrowBottomSheetHudLayout(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        FinanceStatusPillLeaf(
-                            economyFlow = ops.economyFlow,
-                            active = activePanel == HudPanel.FINANCE,
-                            compact = true,
-                            onClick = { onTogglePanel(HudPanel.FINANCE) },
-                        )
+                        if (topHud == NarrowTopHudLayout.TWO_ROW) {
+                            FinanceStatusPillLeaf(
+                                economyFlow = ops.economyFlow,
+                                active = activePanel == HudPanel.FINANCE,
+                                compact = true,
+                                onClick = { onTogglePanel(HudPanel.FINANCE) },
+                            )
+                        }
                         AlongHudIconTile(
                             glyph = AlongGlyph.Eye,
                             contentDescription = stringResource(R.string.tool_hide_hud),
@@ -1330,17 +1347,31 @@ private fun NarrowBottomSheetHudLayout(
                     }
                 }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    AlongHudPill(contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp)) {
-                        SpeedChipsRow(speed = speed, onSpeed = onSpeed)
+                if (topHud == NarrowTopHudLayout.TWO_ROW) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        AlongHudPill(contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp)) {
+                            SpeedChipsRow(speed = speed, onSpeed = onSpeed)
+                        }
+                        if (mode == ViewMode.MAP_2D) {
+                            Legacy2DFallbackPill(onReturnTo3D = { onLegacy2DChange(false) })
+                        }
                     }
-                    if (mode == ViewMode.MAP_2D) {
-                        Legacy2DFallbackPill(onReturnTo3D = { onLegacy2DChange(false) })
-                    }
+                } else {
+                    // Decision 1406 (STACKED: < 360 dp split windows or fontScale >= 1.3):
+                    // the finance pill leaves the first row and everything below wraps.
+                    NarrowStackedHudSecondRow(
+                        speed = speed,
+                        mode = mode,
+                        ops = ops,
+                        activePanel = activePanel,
+                        onSpeed = onSpeed,
+                        onTogglePanel = onTogglePanel,
+                        onLegacy2DChange = onLegacy2DChange,
+                    )
                 }
             }
 
@@ -1419,22 +1450,70 @@ private fun NarrowBottomSheetHudLayout(
 
             PortraitBottomDock(
                 activePanel = activePanel,
+                showLabels = portraitDockShowsLabels(maxWidth, fontScale),
                 onTogglePanel = onTogglePanel,
             )
         }
     }
 }
 
+/**
+ * Decision 1406: second top-HUD row of [NarrowTopHudLayout.STACKED]: the speed
+ * chips, the finance pill and (in 2D) the return-to-3D pill wrap onto further
+ * lines instead of overflowing a 320 dp window or large text.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun NarrowStackedHudSecondRow(
+    speed: Speed,
+    mode: ViewMode,
+    ops: OperationalHudProps,
+    activePanel: HudPanel,
+    onSpeed: (Speed) -> Unit,
+    onTogglePanel: (HudPanel) -> Unit,
+    onLegacy2DChange: (Boolean) -> Unit,
+) {
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        AlongHudPill(contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp)) {
+            SpeedChipsRow(speed = speed, onSpeed = onSpeed)
+        }
+        FinanceStatusPillLeaf(
+            economyFlow = ops.economyFlow,
+            active = activePanel == HudPanel.FINANCE,
+            compact = true,
+            onClick = { onTogglePanel(HudPanel.FINANCE) },
+        )
+        if (mode == ViewMode.MAP_2D) {
+            Legacy2DFallbackPill(onReturnTo3D = { onLegacy2DChange(false) })
+        }
+    }
+}
+
+private const val TRAILING_TOOL_RAIL_ITEMS = 6
+
+/**
+ * Decision 1406: six 48 dp targets with 4 dp gaps need 308 dp; short landscape
+ * windows (< 420 dp tall) drop the gaps, and if even that does not fit the rail
+ * scrolls rather than clipping its last buttons.
+ */
 @Composable
 private fun TrailingToolRail(
+    availableHeight: Dp,
     activePanel: HudPanel,
     isFollowingTrain: Boolean,
     onTogglePanel: (HudPanel) -> Unit,
     onToggleFollow: () -> Unit,
     onHideHud: () -> Unit,
 ) {
+    val spacing = computeToolRailItemSpacing(availableHeight, TRAILING_TOOL_RAIL_ITEMS)
+    val scrolls = toolRailNeedsScroll(availableHeight, TRAILING_TOOL_RAIL_ITEMS)
     Column(
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = if (scrolls) Modifier.verticalScroll(rememberScrollState()) else Modifier,
+        verticalArrangement = Arrangement.spacedBy(spacing),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         AlongHudIconTile(
@@ -1573,6 +1652,7 @@ private fun TabletBottomDock(
 @Composable
 private fun PortraitBottomDock(
     activePanel: HudPanel,
+    showLabels: Boolean,
     onTogglePanel: (HudPanel) -> Unit,
 ) {
     AlongFloatingCard(
@@ -1589,6 +1669,7 @@ private fun PortraitBottomDock(
                 label = stringResource(R.string.tool_lines),
                 active = activePanel == HudPanel.LINES,
                 onClick = { onTogglePanel(HudPanel.LINES) },
+                showLabel = showLabels,
                 modifier = Modifier.weight(1f),
             )
             DockButton(
@@ -1596,6 +1677,7 @@ private fun PortraitBottomDock(
                 label = stringResource(R.string.tool_stations),
                 active = activePanel == HudPanel.STATIONS,
                 onClick = { onTogglePanel(HudPanel.STATIONS) },
+                showLabel = showLabels,
                 modifier = Modifier.weight(1f),
             )
             DockButton(
@@ -1603,6 +1685,7 @@ private fun PortraitBottomDock(
                 label = stringResource(R.string.tool_build),
                 active = activePanel == HudPanel.BUILD,
                 onClick = { onTogglePanel(HudPanel.BUILD) },
+                showLabel = showLabels,
                 modifier = Modifier.weight(1f),
             )
             DockButton(
@@ -1610,6 +1693,7 @@ private fun PortraitBottomDock(
                 label = stringResource(R.string.tool_trains),
                 active = activePanel == HudPanel.TRAINS,
                 onClick = { onTogglePanel(HudPanel.TRAINS) },
+                showLabel = showLabels,
                 modifier = Modifier.weight(1f),
             )
             DockButton(
@@ -1617,6 +1701,7 @@ private fun PortraitBottomDock(
                 label = stringResource(R.string.tool_camera),
                 active = activePanel == HudPanel.CAMERA,
                 onClick = { onTogglePanel(HudPanel.CAMERA) },
+                showLabel = showLabels,
                 modifier = Modifier.weight(1f),
             )
         }
@@ -1630,6 +1715,7 @@ private fun DockButton(
     active: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    showLabel: Boolean = true,
 ) {
     val c = AlongTheme.colors
     val interactionSource = remember { MutableInteractionSource() }
@@ -1647,7 +1733,9 @@ private fun DockButton(
     }
     Box(
         modifier = modifier
-            .defaultMinSize(minHeight = 44.dp)
+            // Decision 1406: was 44 dp. Icon-only buttons keep their name for TalkBack.
+            .defaultMinSize(minWidth = MIN_TOUCH_TARGET_DP, minHeight = MIN_TOUCH_TARGET_DP)
+            .then(if (showLabel) Modifier else Modifier.semantics { contentDescription = label })
             .clip(shape)
             .background(bg, shape)
             .border(if (active || hovered) 1.5.dp else 1.dp, border, shape)
@@ -1669,15 +1757,17 @@ private fun DockButton(
                 tint = if (active || hovered) c.accentTeal else c.textPrimary,
                 size = 17.dp,
             )
-            Text(
-                text = label,
-                color = if (active || hovered) c.accentTeal else c.textSecondary,
-                style = AlongTheme.typography.microLabel.copy(
-                    fontWeight = if (active) FontWeight.Bold else FontWeight.SemiBold,
-                ),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            if (showLabel) {
+                Text(
+                    text = label,
+                    color = if (active || hovered) c.accentTeal else c.textSecondary,
+                    style = AlongTheme.typography.microLabel.copy(
+                        fontWeight = if (active) FontWeight.Bold else FontWeight.SemiBold,
+                    ),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }
@@ -1793,7 +1883,8 @@ private fun SpeedChipsRow(
     val c = AlongTheme.colors
     Row(
         modifier = Modifier.horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        // The 48 dp targets already space the chips apart.
+        horizontalArrangement = Arrangement.spacedBy(0.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         for (choice in Speed.entries) {
@@ -1811,26 +1902,30 @@ private fun SpeedChipsRow(
                 hovered -> c.accentTeal.copy(alpha = 0.7f)
                 else -> c.divider
             }
-            Box(
-                modifier = Modifier
-                    .clip(shape)
-                    .background(bg, shape)
-                    .border(1.dp, border, shape)
-                    .alongPointerHover(interactionSource)
-                    .clickable(interactionSource = interactionSource, indication = null) { onSpeed(choice) }
-                    .padding(horizontal = 8.dp, vertical = 5.dp),
-                contentAlignment = Alignment.Center,
+            // Decision 1406: each speed chip is drawn inside a 48 dp touch target.
+            AlongTouchTargetBox(
+                onClick = { onSpeed(choice) },
+                interactionSource = interactionSource,
             ) {
-                Text(
-                    text = if (choice == Speed.PAUSED) stringResource(R.string.pause) else "${choice.tenthsPerTick}×",
-                    color = when {
-                        active -> c.onAccentTeal
-                        hovered -> c.accentTeal
-                        else -> c.textSecondary
-                    },
-                    style = AlongTheme.typography.chipLabel,
-                    maxLines = 1,
-                )
+                Box(
+                    modifier = Modifier
+                        .clip(shape)
+                        .background(bg, shape)
+                        .border(1.dp, border, shape)
+                        .padding(horizontal = 8.dp, vertical = 5.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = if (choice == Speed.PAUSED) stringResource(R.string.pause) else "${choice.tenthsPerTick}×",
+                        color = when {
+                            active -> c.onAccentTeal
+                            hovered -> c.accentTeal
+                            else -> c.textSecondary
+                        },
+                        style = AlongTheme.typography.chipLabel,
+                        maxLines = 1,
+                    )
+                }
             }
         }
     }
@@ -1872,24 +1967,28 @@ private fun CameraViewModesPill(
                     hovered -> c.accentTeal.copy(alpha = 0.65f)
                     else -> Color.Transparent
                 }
-                Box(
-                    modifier = Modifier
-                        .clip(shape)
-                        .background(bg, shape)
-                        .border(1.dp, border, shape)
-                        .alongPointerHover(interactionSource)
-                        .clickable(interactionSource = interactionSource, indication = null) { onSelect(presetOption) }
-                        .padding(horizontal = 8.dp, vertical = 5.dp),
-                    contentAlignment = Alignment.Center,
+                // Decision 1406: each preset chip is drawn inside a 48 dp touch target.
+                AlongTouchTargetBox(
+                    onClick = { onSelect(presetOption) },
+                    interactionSource = interactionSource,
                 ) {
-                    Text(
-                        text = label,
-                        color = if (active || hovered) c.accentTeal else c.textSecondary,
-                        style = AlongTheme.typography.chipLabel.copy(
-                            fontWeight = if (active) FontWeight.Bold else FontWeight.SemiBold,
-                        ),
-                        maxLines = 1,
-                    )
+                    Box(
+                        modifier = Modifier
+                            .clip(shape)
+                            .background(bg, shape)
+                            .border(1.dp, border, shape)
+                            .padding(horizontal = 8.dp, vertical = 5.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = label,
+                            color = if (active || hovered) c.accentTeal else c.textSecondary,
+                            style = AlongTheme.typography.chipLabel.copy(
+                                fontWeight = if (active) FontWeight.Bold else FontWeight.SemiBold,
+                            ),
+                            maxLines = 1,
+                        )
+                    }
                 }
             }
         }
@@ -1911,20 +2010,21 @@ private fun Legacy2DFallbackPill(onReturnTo3D: () -> Unit) {
                 style = AlongTheme.typography.chipLabel,
                 maxLines = 1,
             )
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(7.dp))
-                    .background(c.accentTeal, RoundedCornerShape(7.dp))
-                    .alongPointerHover(interactionSource)
-                    .clickable(interactionSource = interactionSource, indication = null, onClick = onReturnTo3D)
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.action_back_to_3d),
-                    color = c.onAccentTeal,
-                    style = AlongTheme.typography.chipLabel.copy(fontWeight = FontWeight.Bold),
-                    maxLines = 1,
-                )
+            // Decision 1406: compact button drawn inside a 48 dp touch target.
+            AlongTouchTargetBox(onClick = onReturnTo3D, interactionSource = interactionSource) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(7.dp))
+                        .background(c.accentTeal, RoundedCornerShape(7.dp))
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.action_back_to_3d),
+                        color = c.onAccentTeal,
+                        style = AlongTheme.typography.chipLabel.copy(fontWeight = FontWeight.Bold),
+                        maxLines = 1,
+                    )
+                }
             }
         }
     }
@@ -2053,42 +2153,52 @@ private fun TrainFollowMiniCardLeaf(
                         val nextIndex = (safeIndex + 1) % trainCount
                         val nextInteraction = remember { MutableInteractionSource() }
                         val nextHovered by nextInteraction.collectIsHoveredAsState()
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(
-                                    if (nextHovered) c.accentTeal.copy(alpha = 0.12f).compositeOver(c.surfaceInset) else c.surfaceInset,
-                                    RoundedCornerShape(8.dp),
-                                )
-                                .border(1.dp, if (nextHovered) c.accentTeal else c.borderStrong, RoundedCornerShape(8.dp))
-                                .alongPointerHover(nextInteraction)
-                                .clickable(interactionSource = nextInteraction, indication = null) { onSelectTrain(nextIndex) }
-                                .padding(horizontal = 9.dp, vertical = 5.dp),
+                        // Decision 1406: compact pill inside a 48 dp touch target.
+                        AlongTouchTargetBox(
+                            onClick = { onSelectTrain(nextIndex) },
+                            interactionSource = nextInteraction,
                         ) {
-                            Text(
-                                text = stringResource(R.string.train_next_action),
-                                color = if (nextHovered) c.accentTeal else c.textPrimary,
-                                style = AlongTheme.typography.chipLabel,
-                                maxLines = 1,
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(
+                                        if (nextHovered) c.accentTeal.copy(alpha = 0.12f).compositeOver(c.surfaceInset) else c.surfaceInset,
+                                        RoundedCornerShape(8.dp),
+                                    )
+                                    .border(1.dp, if (nextHovered) c.accentTeal else c.borderStrong, RoundedCornerShape(8.dp))
+                                    .padding(horizontal = 9.dp, vertical = 5.dp),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.train_next_action),
+                                    color = if (nextHovered) c.accentTeal else c.textPrimary,
+                                    style = AlongTheme.typography.chipLabel,
+                                    maxLines = 1,
+                                )
+                            }
                         }
                     }
                     val closeInteraction = remember { MutableInteractionSource() }
                     val closeHovered by closeInteraction.collectIsHoveredAsState()
-                    Box(
-                        modifier = Modifier
-                            .size(28.dp)
-                            .clip(CircleShape)
-                            .background(
-                                if (closeHovered) c.accentTeal.copy(alpha = 0.14f).compositeOver(c.surfaceInset) else c.surfaceInset,
-                                CircleShape,
-                            )
-                            .border(1.dp, if (closeHovered) c.accentTeal else c.divider, CircleShape)
-                            .alongPointerHover(closeInteraction)
-                            .clickable(interactionSource = closeInteraction, indication = null, onClick = onStopFollow),
-                        contentAlignment = Alignment.Center,
+                    val closeLabel = stringResource(R.string.action_close)
+                    // Decision 1406: was a 28 dp tap circle; 28 dp face in a 48 dp target.
+                    AlongTouchTargetBox(
+                        onClick = onStopFollow,
+                        interactionSource = closeInteraction,
+                        modifier = Modifier.semantics { contentDescription = closeLabel },
                     ) {
-                        AlongGlyphIcon(glyph = AlongGlyph.Close, tint = if (closeHovered) c.accentTeal else c.textSecondary, size = 12.dp)
+                        Box(
+                            modifier = Modifier
+                                .size(28.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (closeHovered) c.accentTeal.copy(alpha = 0.14f).compositeOver(c.surfaceInset) else c.surfaceInset,
+                                    CircleShape,
+                                )
+                                .border(1.dp, if (closeHovered) c.accentTeal else c.divider, CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            AlongGlyphIcon(glyph = AlongGlyph.Close, tint = if (closeHovered) c.accentTeal else c.textSecondary, size = 12.dp)
+                        }
                     }
                 }
             }
@@ -2210,6 +2320,7 @@ internal fun PanelHeader(
     onClose: () -> Unit,
 ) {
     val c = AlongTheme.colors
+    val policy = rememberPanelLayoutPolicy()
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -2220,28 +2331,32 @@ internal fun PanelHeader(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.weight(1f),
         ) {
-            Box(
-                modifier = Modifier
-                    .size(32.dp)
-                    .background(c.surfaceInset, CircleShape)
-                    .border(1.dp, c.divider, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                AlongGlyphIcon(glyph = glyph, tint = c.accentTeal, size = 16.dp)
+            // Decision 1406: the decorative badge goes in narrow cards at large
+            // font scales so the title keeps the width.
+            if (!policy.stackTrailingContent) {
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .background(c.surfaceInset, CircleShape)
+                        .border(1.dp, c.divider, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    AlongGlyphIcon(glyph = glyph, tint = c.accentTeal, size = 16.dp)
+                }
             }
             Column {
                 Text(
                     text = title,
                     color = c.textPrimary,
                     style = AlongTheme.typography.cardTitle.copy(fontWeight = FontWeight.Bold),
-                    maxLines = 1,
+                    maxLines = policy.titleMaxLines,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = subtitle,
                     color = c.textTertiary,
                     style = AlongTheme.typography.microLabel,
-                    maxLines = 2,
+                    maxLines = policy.bodyMaxLines,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -2273,6 +2388,7 @@ private fun CameraPanelContent(
         Triple(CameraPreset3D.TAIPEI_101, stringResource(R.string.preset_101), stringResource(R.string.camera_desc_101)),
         Triple(CameraPreset3D.LIVE_TRAIN, stringResource(R.string.preset_train), stringResource(R.string.camera_desc_train)),
     )
+    val policy = rememberPanelLayoutPolicy()
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         PanelHeader(
             glyph = AlongGlyph.Camera3D,
@@ -2298,6 +2414,7 @@ private fun CameraPanelContent(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .heightIn(min = MIN_TOUCH_TARGET_DP)
                     .clip(shape)
                     .background(bg, shape)
                     .border(if (active || hovered) 1.5.dp else 1.dp, border, shape)
@@ -2312,13 +2429,14 @@ private fun CameraPanelContent(
                         text = title,
                         color = if (active || hovered) c.accentTeal else c.textPrimary,
                         style = AlongTheme.typography.cardTitle.copy(fontSize = 13.sp),
-                        maxLines = 1,
+                        maxLines = policy.titleMaxLines,
+                        overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         text = desc,
                         color = c.textTertiary,
                         style = AlongTheme.typography.microLabel,
-                        maxLines = 1,
+                        maxLines = policy.bodyMaxLines,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
@@ -2399,6 +2517,7 @@ private fun TrainListPanelLeaf(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .heightIn(min = MIN_TOUCH_TARGET_DP)
                         .clip(shape)
                         .background(bg, shape)
                         .border(if (isFollowed || hovered) 1.5.dp else 1.dp, border, shape)
@@ -2459,9 +2578,11 @@ private fun SettingsSwitchRow(
     val interactionSource = remember { MutableInteractionSource() }
     val hovered by interactionSource.collectIsHoveredAsState()
     val shape = RoundedCornerShape(8.dp)
+    val policy = rememberPanelLayoutPolicy()
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = MIN_TOUCH_TARGET_DP)
             .clip(shape)
             .alongPointerHover(interactionSource)
             .clickable(interactionSource = interactionSource, indication = null, onClick = onToggle)
@@ -2479,14 +2600,14 @@ private fun SettingsSwitchRow(
                 text = title,
                 color = if (hovered) c.accentTeal else c.textPrimary,
                 style = AlongTheme.typography.cardTitle.copy(fontSize = 12.sp),
-                maxLines = 1,
+                maxLines = policy.titleMaxLines,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = subtitle,
                 color = c.textTertiary,
                 style = AlongTheme.typography.microLabel,
-                maxLines = 2,
+                maxLines = policy.bodyMaxLines,
                 overflow = TextOverflow.Ellipsis,
             )
         }
