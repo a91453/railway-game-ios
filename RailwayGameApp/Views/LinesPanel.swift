@@ -1429,7 +1429,7 @@ struct LinesPanel: View {
                     lineSort = nil
                 } label: {
                     Label {
-                        Text(verbatim: language.text("Made order", "建立順序"))
+                        Text(verbatim: language.text("Creation order", "建立順序"))
                     } icon: {
                         Image(systemName: lineSort == nil ? "checkmark" : "")
                     }

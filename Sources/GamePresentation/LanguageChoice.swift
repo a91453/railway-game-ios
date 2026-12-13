@@ -64,7 +64,8 @@ public enum LanguageChoice: CaseIterable, Hashable, Sendable {
     }
 
     /// What the player is told after choosing this: the game changes
-    /// language the next time it opens.
+    /// language the next time it opens. The note on reopening is in the
+    /// shown language (decision 1416: Japanese read it in English).
     public func restartNote(in language: DisplayLanguage, on device: DeviceFamily) -> String {
         // Decision 1423: how to reopen it, in the language shown. Written
         // `in: .english` inside the English sentence, Japanese put the
