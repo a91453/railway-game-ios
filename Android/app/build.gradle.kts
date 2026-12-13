@@ -93,6 +93,22 @@ tasks.named("preBuild") {
     dependsOn(copyGameAssets, taiwanTiles, checkJniLibs)
 }
 
+// The JVM tests read the three languages' strings and the manifest as files
+// (StringsAndWiringTest, decision 1419): a change to one of them alone, which
+// changes no compiled class, runs the tests again. Decision 1421: so do the
+// app's own Kotlin sources and the workflow that runs these tests, which the
+// wiring guards read as text.
+tasks.withType<Test>().configureEach {
+    inputs.files(
+        fileTree("src/main/res") { include("values*/strings.xml") },
+        "src/main/AndroidManifest.xml",
+        fileTree("src/main/kotlin") { include("**/*.kt") },
+        repository.resolve(".github/workflows/android-probe.yml"),
+    )
+        .withPropertyName("filesTheTestsRead")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
 dependencies {
     implementation(platform("androidx.compose:compose-bom:2026.12.00"))
     implementation("androidx.compose.ui:ui")

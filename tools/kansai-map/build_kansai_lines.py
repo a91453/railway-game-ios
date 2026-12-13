@@ -165,8 +165,12 @@ def section_ways(section, parts):
             way = parts.ways[ref]
             # The line's own relation holds its yards and sidings too; a
             # train's relation holds only the track that train runs on.
-            if section["osm"]["kind"] == "infrastructure" and way["tags"].get("service") in fk.SKIPPED_SERVICE:
-                continue
+            service = way["tags"].get("service")
+            if section["osm"]["kind"] == "infrastructure" and service in fk.SKIPPED_SERVICE:
+                # On four-track sections a specific crossover can be
+                # necessary to reach the continuing pair of main tracks.
+                if service != "crossover" or ref not in section["osm"].get("crossovers", []):
+                    continue
             chosen[ref] = way
     return chosen
 
@@ -439,8 +443,8 @@ def calls_of(line, built, parts):
     return tiers
 
 
-def write_system(system, built, osm):
-    out = os.path.join(STAGED, system)
+def write_system(system, built, osm, *, staged=STAGED, note=NOTE):
+    out = os.path.join(staged, system)
     os.makedirs(out, exist_ok=True)
     lines = []
     for one in built:
@@ -464,16 +468,16 @@ def write_system(system, built, osm):
             "dwellSec": [section["run"]["dwellSec"]] * len(stations),
         })
         lines.append(stored)
-    fk.write(out, f"{system}.json", {"system": system.upper(), "source_notes": NOTE, "lines": lines})
+    fk.write(out, f"{system}.json", {"system": system.upper(), "source_notes": note, "lines": lines})
     fk.write(out, "track_lines.geojson", {
-        "type": "FeatureCollection", "source": NOTE, "osm": osm,
+        "type": "FeatureCollection", "source": note, "osm": osm,
         "features": [{"type": "Feature",
                       "properties": {"sys": system, "id": one["section"]["lineID"], "lineKey": f"{system}|{one['section']['lineID']}",
                                      "name": one["section"]["zh"], "color": one["section"]["colour"], "sortKey": n, "kind": "track"},
                       "geometry": {"type": "LineString", "coordinates": one["shape"]}} for n, one in enumerate(built)],
     })
     fk.write(out, "track_stations.geojson", {
-        "type": "FeatureCollection", "source": NOTE, "osm": osm,
+        "type": "FeatureCollection", "source": note, "osm": osm,
         "features": [{"type": "Feature",
                       "properties": {"sys": system, "lineId": one["section"]["lineID"], "lineKey": f"{system}|{one['section']['lineID']}",
                                      "name": s["name"], "code": s["code"], "color": one["section"]["colour"]},
@@ -482,7 +486,7 @@ def write_system(system, built, osm):
     })
     every = {s["name"]: {"en": s["english"], "ja": s["ja"]} for one in built for s in one["stations"]}
     fk.write(out, "station_names.json", {
-        "source": NOTE,
+        "source": note,
         "systems": {system: {name: every[name] for name in sorted(every)}},
         "routes": {system: {one["section"]["zh"]: {"en": one["section"]["en"], "ja": one["section"]["ja"]} for one in built}},
     })

@@ -87,12 +87,12 @@ public enum RankMeasure: String, CaseIterable, Hashable, Sendable {
     public func title(in language: DisplayLanguage) -> String {
         switch self {
         case .bestDay: language.text("Best day's riders", "最佳單日旅客")
-        case .network: language.text("Track", "路網長度")
+        case .network: language.text("Track length", "路網長度")
         case .stations: language.text("Stations", "車站數")
         case .netWorth: language.text("Net worth", "淨值")
         case .servedPeople: language.text("People served", "服務人口")
         case .operatingRatio: language.text("Operating ratio", "營業比")
-        case .punctuality: language.text("On time", "準點率")
+        case .punctuality: language.text("Punctuality", "準點率")
         }
     }
 

@@ -30,6 +30,31 @@ final class NewGameChoiceTests: XCTestCase {
         XCTAssertEqual(NewGameChoice.realWorld.detail(in: .traditionalChinese, options: options), "在真實地點的地圖上建造")
     }
 
+    /// Decision 1423: in Japanese a blank map's card has the amount alone,
+    /// in a Japanese sentence: the English interface's "(≈ US$…)" was
+    /// written into it. English keeps its US dollar figure and Chinese its
+    /// 萬.
+    func testTheBlankMapsCashInJapaneseHasNoUSDollarFigure() {
+        var options = NewGameOptions()
+        for difficulty in NewGameOptions.Difficulty.allCases {
+            options.difficulty = difficulty
+            let cash = options.startingBalance
+            let japanese = NewGameChoice.blank.detail(in: .japanese, options: options)
+            XCTAssertEqual(japanese, "白紙の地図と建設資金 \(cash.moneyText)", "\(difficulty)")
+            XCTAssertFalse(japanese.contains("US$"), japanese)
+            XCTAssertFalse(japanese.contains("≈"), japanese)
+            XCTAssertEqual(NewGameChoice.startingCashText(cash, in: .japanese), cash.moneyText)
+            XCTAssertEqual(NewGameChoice.startingCashText(cash, in: .english), cash.moneyTextWithReference(in: .english))
+            XCTAssertEqual(NewGameChoice.startingCashText(cash, in: .traditionalChinese), cash.compactText(in: .traditionalChinese))
+        }
+        options.difficulty = .standard
+        if DisplayCurrency.active == .twd {
+            XCTAssertTrue(NewGameChoice.blank.detail(in: .english, options: options).contains("US$"), "English keeps its reference")
+        }
+        options.funds = .unlimited
+        XCTAssertEqual(NewGameChoice.blank.detail(in: .japanese, options: options), "資金無制限の白紙の地図")
+    }
+
     /// The options' row says the rules, difficulty and cash, and the note
     /// under it that both maps start with them.
     func testTheOptionsRowSaysBothMapsUseIt() {
