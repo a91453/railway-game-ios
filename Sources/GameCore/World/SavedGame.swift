@@ -20,7 +20,7 @@
 /// next one.
 public struct SavedGame: Equatable, Sendable {
     /// The version this build writes.
-    public static let currentVersion = 129
+    public static let currentVersion = 130
 
     public let world: GameWorld
 
@@ -365,6 +365,11 @@ extension SavedGame: Codable {
         // hold `"lane"` (decision 1304), `"local"` or `"express"`. An earlier
         // save has none (every run and preference of no lane): nothing to
         // turn.
+        // Version 129 to 130: a world can hold `"quadTrackBindings"`
+        // (decision 1368), which edges make each four-track corridor. An
+        // earlier save has none, and reads as before: nothing to turn. A
+        // build before version 130 would drop them when it saves, so it
+        // refuses a version 130 save.
         self.world = world
     }
 

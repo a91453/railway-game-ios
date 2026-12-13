@@ -1225,9 +1225,10 @@ struct SettingsView: View {
         .accessibilityIdentifier(identifier)
     }
 
-    /// Decision 152: the 3D city view, a preview of what the game's 3D may
-    /// look like (``CityView3D``); decision 161 adds Taichung Station, where
-    /// the trains run on a viaduct.
+    /// Decision 152: the 3D city view (``CityView3D``); decision 161 adds
+    /// Taichung Station, where the trains run on a viaduct. Decision 1423:
+    /// the section is the 3D City Showcase, a finished part of the game,
+    /// and its words no longer call it a preview or a sample.
     private var previewSection: some View {
         let language = DisplayLanguage.app
         return Section {
@@ -1252,16 +1253,16 @@ struct SettingsView: View {
             }
             .accessibilityIdentifier("settings.cityView.taichung")
         } header: {
-            Text(verbatim: language.text("Preview", "搶先看"))
+            Text(verbatim: language.text("3D City Showcase", "3D 城市展示"))
         } footer: {
             Text(verbatim: language.text(
-                "A first look at a 3D city: the real buildings, roads and parks around Kaohsiung and Taichung Stations, with TRA trains on the viaduct at Taichung. It is a sample scene, not your own game, and needs the internet. Drag to move, pinch to zoom, two fingers to turn.",
-                "搶先看 3D 城市：高雄車站與臺中車站周圍真實的建物、道路與公園，臺中的高架上有臺鐵列車在跑。這是示範畫面，不是你的這一局，需要網路連線。拖曳移動、兩指縮放、兩指旋轉。"
+                "A 3D city to look round: the real buildings, roads and parks around Kaohsiung and Taichung Stations, with TRA trains on the viaduct at Taichung. It is a scene of its own, apart from your game, and needs the internet. Drag to move, pinch to zoom, two fingers to turn.",
+                "3D 城市展示：高雄車站與臺中車站周圍真實的建物、道路與公園，臺中的高架上有臺鐵列車在跑。這是獨立的場景，和你的這一局分開，需要網路連線。拖曳移動、兩指縮放、兩指旋轉。"
             ))
         }
     }
 
-    /// Decision 427's E1000 look, only in Xcode's and TestFlight's builds.
+    /// Decision 427's E1000 look, only in a test build (``TestBuild``).
     /// Decision 338's later note (2026-11-26): the train pack itself is
     /// unlocked for every player, so its own switch is gone.
     private var testSection: some View {
@@ -1610,31 +1611,20 @@ enum MapAmbienceSettings {
     static let cabAnnouncerKey = CabAnnouncerMode.storageKey
 }
 
-/// Decision 338: whether this is a test build, Xcode's or TestFlight's,
-/// where the testing switches show; the App Store's build is not.
+/// Decision 338: whether this is a test build, where the testing switches
+/// show. Decision 1423: decided when the app is compiled, by `DEBUG`
+/// (Xcode's own builds) or `TEST_SWITCHES` (a build made for testers on
+/// purpose), never by what the device says while the app runs: the build
+/// sent for review and sold in the App Store defines neither, so it holds
+/// `false` however it was installed.
 enum TestBuild {
     static let isTest: Bool = {
-        #if DEBUG
+        #if DEBUG || TEST_SWITCHES
         return true
         #else
-        return (Bundle.main as any ReceiptLocating).receiptURL?.lastPathComponent == "sandboxReceipt"
+        return false
         #endif
     }()
-}
-
-/// Decision 676: where the bundle's receipt is, asked through a protocol.
-/// `appStoreReceiptURL` is deprecated from iOS 18 for `AppTransaction`,
-/// which answers only asynchronously, and ``TestBuild/isTest`` is read
-/// while views are built. It still answers, so it stays while the testing
-/// switches need it (decision 338); asked directly, with a
-/// minimum of iOS 26, the deprecation fails the Release build.
-private protocol ReceiptLocating {
-    var receiptURL: URL? { get }
-}
-
-extension Bundle: ReceiptLocating {
-    @available(iOS, deprecated: 18.0, message: "Decision 676: see ReceiptLocating")
-    fileprivate var receiptURL: URL? { appStoreReceiptURL }
 }
 
 /// Decision 1261: the appearance's three cards, in the settings and the new

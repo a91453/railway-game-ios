@@ -167,7 +167,7 @@ struct MapConstructionHUD: View {
                 .font(.caption.weight(.bold))
                 .foregroundStyle(theme.colors.statusOrange)
                 .allowsHitTesting(false)
-                .accessibilityLabel(Text(verbatim: text("Problem: \(preview.problem ?? "")", "問題：\(preview.problem ?? "")")))
+                .accessibilityLabel(Text(verbatim: language.text("Problem: \(preview.problem ?? "")", "問題：\(preview.problem ?? "")")))
                 .accessibilityIdentifier("map.constructionHUD.problem")
         }
     }
@@ -186,7 +186,7 @@ struct MapConstructionHUD: View {
                 .monospacedDigit()
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(text("Length: \(NetworkBuilding.lengthText(preview.length, in: language))", "長度：\(NetworkBuilding.lengthText(preview.length, in: language))"))
+        .accessibilityLabel(language.text("Length: \(NetworkBuilding.lengthText(preview.length, in: language))", "長度：\(NetworkBuilding.lengthText(preview.length, in: language))"))
     }
 
     @ViewBuilder private var heightFigure: some View {
@@ -216,7 +216,7 @@ struct MapConstructionHUD: View {
         return HStack(spacing: 6) {
             if showsStepper {
                 stepButton(systemName: "minus", enabled: card.canLower, steps: -1,
-                           label: text("Lower 1 m", "降低 1 公尺"), identifier: "map.build.lower")
+                           label: language.text("Lower 1 m", "降低 1 公尺"), identifier: "map.build.lower")
             }
             VStack(spacing: 0) {
                 Image(systemName: "chevron.up").font(.system(size: 8, weight: .bold))
@@ -229,7 +229,7 @@ struct MapConstructionHUD: View {
                 .fixedSize(horizontal: false, vertical: true)
             if showsStepper {
                 stepButton(systemName: "plus", enabled: card.canRaise, steps: 1,
-                           label: text("Raise 1 m", "架高 1 公尺"), identifier: "map.build.raise")
+                           label: language.text("Raise 1 m", "架高 1 公尺"), identifier: "map.build.raise")
             }
         }
         .padding(.horizontal, 8)
@@ -243,9 +243,9 @@ struct MapConstructionHUD: View {
         .gesture(holdAndSlide)
         .sensoryFeedback(.selection, trigger: hold.steps)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(text("Height above ground", "離地高度"))
+        .accessibilityLabel(language.text("Height above ground", "離地高度"))
         .accessibilityValue(reading)
-        .accessibilityHint(text("Hold and slide up or down, or swipe up or down to adjust by 1 m.", "按住上下滑動，或用上下滑調整，每次 1 公尺。"))
+        .accessibilityHint(language.text("Hold and slide up or down, or swipe up or down to adjust by 1 m.", "按住上下滑動，或用上下滑調整，每次 1 公尺。"))
         .accessibilityAdjustableAction { direction in
             switch direction {
             case .increment: if card.canRaise { raise(1) }
@@ -289,26 +289,20 @@ struct MapConstructionHUD: View {
         .accessibilityLabel(heightAccessibilityLabel)
     }
 
-    /// `english` or `chinese` for the session's language (in Japanese the
-    /// table's Japanese for `english`, decision 1034).
-    private func text(_ english: String, _ chinese: String) -> String {
-        language.text(english, chinese)
-    }
-
     private var continuityText: String {
         switch (preview.joinsStart, preview.joinsEnd) {
-        case (true, true): return text("Joins track at both ends", "兩端均與軌道相接")
-        case (true, false): return text("Continues existing track", "延續既有軌道")
-        case (false, true): return text("Joins track at end", "終點與軌道相接")
+        case (true, true): return language.text("Joins track at both ends", "兩端均與軌道相接")
+        case (true, false): return language.text("Continues existing track", "延續既有軌道")
+        case (false, true): return language.text("Joins track at end", "終點與軌道相接")
         case (false, false): return ""
         }
     }
 
     private var heightAccessibilityLabel: String {
         if preview.startHeight == preview.endHeight {
-            return text("Height: \(NetworkBuilding.lengthText(preview.startHeight, in: language))", "高度：\(NetworkBuilding.lengthText(preview.startHeight, in: language))")
+            return language.text("Height: \(NetworkBuilding.lengthText(preview.startHeight, in: language))", "高度：\(NetworkBuilding.lengthText(preview.startHeight, in: language))")
         } else {
-            return text("Height: \(NetworkBuilding.lengthText(preview.startHeight, in: language)) to \(NetworkBuilding.lengthText(preview.endHeight, in: language))", "高度：\(NetworkBuilding.lengthText(preview.startHeight, in: language)) 至 \(NetworkBuilding.lengthText(preview.endHeight, in: language))")
+            return language.text("Height: \(NetworkBuilding.lengthText(preview.startHeight, in: language)) to \(NetworkBuilding.lengthText(preview.endHeight, in: language))", "高度：\(NetworkBuilding.lengthText(preview.startHeight, in: language)) 至 \(NetworkBuilding.lengthText(preview.endHeight, in: language))")
         }
     }
 }

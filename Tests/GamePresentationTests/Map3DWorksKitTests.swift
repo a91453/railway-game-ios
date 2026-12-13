@@ -54,6 +54,19 @@ final class Map3DWorksKitTests: XCTestCase {
             if p != .forklift { XCTAssertGreaterThan(checked,0,p.id) }
         }
     }
+    /// Decision 1393: the broadleaf tree is the studio's banyan, unturned,
+    /// unscaled, its base on the ground and its trunk at the origin.
+    func testLeafyTreeIsTheStudiosBanyan() {
+        let tree=Map3DWorksKit.model(for:.leafyTree),banyan=Map3DNatureTrees.model(.banyan)
+        XCTAssertEqual(tree.triangleCount,banyan.triangleCount)
+        XCTAssertEqual(tree.triangleCount,614)
+        XCTAssertEqual(tree.vertices.map { Map3DPoint($0.x,$0.y,$0.z) },banyan.vertices.map { Map3DPoint($0.x,$0.y,$0.z) })
+        XCTAssertEqual(tree.vertices.map(\.color),banyan.vertices.map(\.color))
+        XCTAssertEqual(tree.minimum.z,0,accuracy:0.001)
+        XCTAssertEqual(tree.maximum.x-tree.minimum.x,7.74,accuracy:0.01)
+        XCTAssertEqual(tree.maximum.y-tree.minimum.y,7.38,accuracy:0.01)
+        XCTAssertEqual(tree.maximum.z,7.22,accuracy:0.01)
+    }
     func testOnDemandPackIsSmallAndDeterministic() {
         let a=Map3DWorksKit.model(for:.stationCat)
         _=Map3DWorksKit.model(for:.excavator)
