@@ -987,7 +987,7 @@ struct Map3DManageDock: View {
     var body: some View {
         HStack(spacing: 5) {
             dockButton(
-                title: language.text("Track", "鋪軌"),
+                title: language.text("Lay track", "鋪軌"),
                 systemImage: "point.topleft.down.curvedto.point.bottomright.up",
                 id: "map3D.manage.track",
                 action: startTrack
@@ -1103,7 +1103,7 @@ struct Map3DBuildBar: View {
         HStack(spacing: 2) {
             modeSegment(
                 tool: .track,
-                title: language.text("Track", "鋪軌"),
+                title: language.text("Lay track", "鋪軌"),
                 systemImage: "point.topleft.down.curvedto.point.bottomright.up",
                 id: "map3D.buildBar.track"
             )
@@ -1818,7 +1818,7 @@ private struct Map3DStationConfirmBanner: View {
             Button {
                 session.addNetworkPlatform()
             } label: {
-                Label(language.text("Place", "設站"), systemImage: "checkmark")
+                Label(language.text("Build station", "設站"), systemImage: "checkmark")
                     .font(.caption.weight(.bold))
                     .foregroundStyle(canBuild ? Theme.panel : Theme.textSecondary)
                     .padding(.horizontal, 10)

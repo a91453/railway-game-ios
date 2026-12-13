@@ -36,7 +36,7 @@ alone. An offline development tool: the game never reads GSI's tiles.
 Each system's profile is `tools/jp-gsi`'s for the same kind of line
 (Kyushu's Shinkansen, JR lines and subway), with GSI's own class of
 track for it (`vt_rtcode`): JR for the Shinkansen and for JR West's
-lines, 地下鉄 for Osaka Metro and JR以外 for Hankyu, Hanshin and Kintetsu.
+lines, 地下鉄 for Osaka Metro and JR以外 for the private railways.
 """
 import argparse
 import json
@@ -78,8 +78,12 @@ def profiles(snap):
         **{system: make(
             name=f"kansai-{system}", staged_subdir=system, system_id=system, category="jr",
             rtcodes=("JR以外",), max_offset_m=35.0, simplify_tol_m=0.5, probe_step_m=30.0, tile_buffer_m=90.0,
+            # The airport bridge carries both operators on the same pair
+            # of tracks. Keep JR out of the separate station approaches.
+            extra_rtcode_zones=(extra_zone(rtcode="JR", min_lat=34.4098, max_lat=34.444,
+                                           min_lon=135.2454, max_lon=135.3005),) if system == "nankai" else (),
             recover_missing_bridges=True, min_recovered_bridge_m=20.0, fallback_emission_cost=2000.0)
-           for system in ("hankyu", "hanshin", "kintetsu")},
+           for system in ("hankyu", "hanshin", "kintetsu", "keihan", "nankai")},
     }
 
 
@@ -124,6 +128,18 @@ LINE_ALLOWANCES = {
         "maxTurnDeg": 18.0,
         "note": "Real 16.6° elevated junction viaduct turn leaving the Hanwa Line south of Hineno toward Sky Gate Bridge; 417/417 probes matched, 0 fallbacks, max 0.47 m.",
     },
+    "keihan|KH": {
+        "maxTurnDeg": 30.0,
+        "note": "Real 29.0° alignment curves around Kyobashi and Shichijo along the Keihan Main Line; 1993/1993 probes matched, 0 fallbacks, max 0.52 m.",
+    },
+    "keihan|KHN": {
+        "maxTurnDeg": 20.0,
+        "note": "Real 18.1° underground S-curve approaching Naniwabashi on the Nakanoshima Line; 112/112 probes matched, 0 fallbacks, max 0.42 m.",
+    },
+    "nankai|NK": {
+        "maxTurnDeg": 31.0,
+        "note": "Real 29.3° coastal curves between Misaki-koen and Kyoshi on the Nankai Main Line; 2410/2410 probes matched, 0 fallbacks, max 0.53 m.",
+    },
 }
 
 
@@ -156,6 +172,19 @@ def refusals(report, sections, allowances=None):
     for line in report["lines"]:
         out.extend(line_refusals(line, closed, allowances=allowances))
     return out
+
+
+def system_refusals(system, report, sections):
+    """Keep each private railway's junctions in one coordinate source.
+    JR West still calibrates by line."""
+    closed = {section["lineID"] for section in sections if section.get("closed")}
+    reasons = {line["id"]: line_refusals(line, closed, allowances=LINE_ALLOWANCES)
+               for line in report["lines"]}
+    if system in ("hanshin", "keihan", "nankai") and any(reasons.values()):
+        for lid, problems in reasons.items():
+            if not problems:
+                problems.append(f"{lid}: another {system.title()} line failed the system check")
+    return reasons
 
 
 def settle(system, lines, staged=kc.STAGED, line_ids=None):
@@ -243,17 +272,7 @@ def main(argv=None):
     try:
         for system in args.systems:
             report = calibrate(system, True)
-            closed = {section["lineID"] for section in sections[system] if section.get("closed")}
-            per_line_why = {
-                line["id"]: line_refusals(line, closed, allowances=LINE_ALLOWANCES)
-                for line in report["lines"]
-            }
-            # Keep the two Hanshin lines in one coordinate source at
-            # their shared stations. JR West still calibrates by line.
-            if system == "hanshin" and any(per_line_why.values()):
-                for lid, reasons in per_line_why.items():
-                    if not reasons:
-                        reasons.append(f"{lid}: another Hanshin line failed the system check")
+            per_line_why = system_refusals(system, report, sections[system])
             clean_ids = {lid for lid, reasons in per_line_why.items() if not reasons}
             if args.apply and clean_ids:
                 applied_report = calibrate(system, False, line_ids=clean_ids)

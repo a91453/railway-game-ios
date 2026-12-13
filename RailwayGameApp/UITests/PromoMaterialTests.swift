@@ -303,7 +303,7 @@ final class PromoMaterialTests: XCTestCase {
     /// A real-world map on `placeID`: the first hours at night, then by
     /// the light of day, then at dusk if the clock gets there.
     private func city(_ placeID: String, name: String) {
-        let app = launch()
+        let app = launch(extra: ["-screenshot-air-maps", "taiwan"])
         defer { app.terminate() }
         let newGame = app.buttons["start.newGame"]
         guard newGame.appears(within: 30) else { return XCTFail("No start screen") }

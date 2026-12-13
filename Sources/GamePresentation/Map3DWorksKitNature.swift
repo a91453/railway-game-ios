@@ -49,11 +49,10 @@ extension StationKitBuilder {
             }
             worksTube(Map3DPoint(0,0.535,0),Map3DPoint(0,0.545,0),0.14,wood,sides:9)
         case .leafyTree:
-            cylinder(0,0,0,radius:0.14,height:2.7,color:wood,sides:8)
-            for (x,y,z,r) in [(Float(-0.6),Float(2.9),Float(0.2),Float(0.95)),(0.6,3.2,0.1,1.05),(0,3.0,-0.6,0.8),(0,3.8,0,0.85)] {
-                beam(Map3DPoint(0,1.8,0),Map3DPoint(x,y,z),0.10,wood)
-                worksBlob(Map3DPoint(x,y,z),Map3DPoint(r,r*0.8,r),Map3DProp.greens[Int(y*10)%5],sides:9,rings:6)
-            }
+            // Decision 1393: the studio's old banyan (``Map3DNatureTrees/Unit/banyan``),
+            // its trunk at the origin and its base on the ground, as the
+            // four-blob tree it replaces stood.
+            add(Map3DNatureTrees.model(.banyan),at:.zero)
         case .palmTree:
             let top=Map3DPoint(0.3,4,0)
             worksTube(Map3DPoint.zero,top,0.14,wood,sides:9)

@@ -1,0 +1,117 @@
+{
+  "decision": 1372,
+  "task": "TAIWAN-BRANCH-THROUGH-AND-LONG-CONSIST-PREP",
+  "testDataOnly": true,
+  "sources": {
+    "topology": "tra.json, tra_track_sections.json, tra_overtake_tracks.json, taiwan_east_south_lines.json",
+    "sales": "tra_branch_runs.json, RealLineAcquisition.swift",
+    "electrification": "https://www.railway.gov.tw/tra-tip-web/tip/file/486e23bd-740a-46a1-bb75-f68442125a2a#page=11",
+    "length": "TrainLength.swift, TrainTypeCatalog.swift, WorldCoordinate.swift, RealLineAcquisition.swift, DemoRealLines.swift"
+  },
+  "soldBranches": {
+    "PINGXI": {
+      "stops": ["三貂嶺", "大華", "十分", "望古", "嶺腳", "平溪", "菁桐"],
+      "platformTracks": [3, 1, 2, 1, 1, 1, 1],
+      "weeklyPassengerRuns": 231
+    },
+    "SHENAO": {
+      "stops": ["瑞芳", "海科館", "八斗子"],
+      "platformTracks": [1, 1, 1],
+      "weeklyPassengerRuns": 120
+    },
+    "NEIWAN": {
+      "stops": ["竹中", "上員", "榮華", "竹東", "橫山", "九讚頭", "合興", "富貴", "內灣"],
+      "platformTracks": [2, 1, 1, 2, 1, 2, 1, 1, 1],
+      "weeklyPassengerRuns": 258
+    },
+    "LIUJIA": {
+      "stops": ["竹中", "六家"],
+      "platformTracks": [2, 1],
+      "weeklyPassengerRuns": 574
+    }
+  },
+  "segments": {
+    "PINGXI": {"tracks": 1, "electrified": false, "blockLimits": ["三貂嶺", "十分", "菁桐"]},
+    "宜蘭線": {"tracks": 2, "electrified": true, "stops": ["三貂嶺", "猴硐", "瑞芳"], "platformTracks": [2, 4, 4]},
+    "SHENAO": {"tracks": 1, "electrified": false, "blockLimits": ["瑞芳", "八斗子"]},
+    "hsinchu": {"tracks": 2, "electrified": true, "stops": ["新竹", "北新竹", "千甲", "新莊", "竹中"]},
+    "NEIWAN": {"tracks": 1, "electrified": false, "blockLimits": ["竹中", "竹東", "九讚頭", "內灣"]},
+    "LIUJIA": {"tracks": 2, "electrified": true}
+  },
+  "routes": {
+    "pingxiShenao": {
+      "from": "菁桐", "to": "八斗子",
+      "legs": ["PINGXI", "宜蘭線", "SHENAO"],
+      "junctions": ["三貂嶺", "瑞芳"],
+      "stock": "DR1000",
+      "weeklyMatchedRuns": 120,
+      "gapSeconds": [630, 990]
+    },
+    "hsinchuNeiwan": {
+      "from": "新竹", "to": "內灣",
+      "legs": ["hsinchu", "NEIWAN"], "junctions": ["竹中"], "stock": "DR1000"
+    },
+    "hsinchuLiujia": {
+      "from": "新竹", "to": "六家",
+      "legs": ["hsinchu", "LIUJIA"], "junctions": ["竹中"], "stock": "EMU800"
+    }
+  },
+  "transfer": {"station": "竹中", "between": ["NEIWAN", "LIUJIA"], "directRun": false},
+  "platforms": {
+    "decision": 1402,
+    "basis": "real=true，單位為遊戲世界單位。宜蘭線 4 站沿用 1372 兩款車共用測試目標（未量測）；蘇澳新以南為現況最長月台：有官方計畫書值取其最短，無官方值才用 OSM 外緣值，整數公尺無條件捨去。站單為該段 tra-schedule.json 週一 EMU3000 有停靠的全部車站。shortFor 為全列超出月台的編組，conservative 為另一出處夠長、採用值卻容不下 EMU3000 的站。",
+    "sources": {
+      "hualienTaitung2021": "花東鐵路雙軌電氣化綜合規劃（2021）各站現況月台長",
+      "southLink2013": "南迴鐵路電氣化工程計畫（2013）各站現況月台長",
+      "osm": "© OpenStreetMap contributors（ODbL 1.0）月台外緣量距；推估值不採",
+      "emu3000Calls": "tra-schedule.json 週一車種名含 3000 的停靠班次（臺鐵公開時刻表，政府資料開放授權條款第 1 版）"
+    },
+    "unitsPerMetre": 64,
+    "standardPitch": 1024,
+    "branchCars": 3,
+    "easternTrunkCars": 8,
+    "easternTrunkLines": ["宜蘭線", "北迴線"],
+    "traOverrides": [],
+    "conservative": ["康樂", "金崙", "瀧溪"],
+    "consists": {
+      "EMU3000": {
+        "cars": 12, "pitch": 1299, "centreSpan": 14289, "overhangEachEnd": 649.5,
+        "required": 15588, "acquisition": 13312, "shortfall": 2276, "minimumMetres": 244
+      },
+      "PUSHPULL": {
+        "cars": 14, "pitch": 1299, "centreSpan": 16887, "overhangEachEnd": 649.5,
+        "required": 18186, "acquisition": 15360, "shortfall": 2826, "minimumMetres": 285
+      }
+    },
+    "stations": [
+      {"name": "八堵", "code": "0920", "passingTracks": 1, "plannedMetres": 285, "readings": {}, "shortFor": [], "emu3000Calls": 5},
+      {"name": "瑞芳", "code": "7360", "passingTracks": 3, "plannedMetres": 285, "readings": {}, "shortFor": [], "emu3000Calls": 5},
+      {"name": "宜蘭", "code": "7190", "passingTracks": 2, "plannedMetres": 285, "readings": {}, "shortFor": [], "emu3000Calls": 25},
+      {"name": "羅東", "code": "7160", "passingTracks": 3, "plannedMetres": 285, "readings": {}, "shortFor": [], "emu3000Calls": 24},
+      {"name": "蘇澳新", "code": "7130", "passingTracks": 2, "plannedMetres": 301, "readings": {"osm": 301}, "shortFor": [], "emu3000Calls": 1},
+      {"name": "南澳", "code": "7090", "passingTracks": 4, "plannedMetres": 309, "readings": {"osm": 309}, "shortFor": [], "emu3000Calls": 1},
+      {"name": "新城 (太魯閣)", "code": "7030", "passingTracks": 3, "plannedMetres": 315, "readings": {"osm": 315}, "shortFor": [], "emu3000Calls": 5},
+      {"name": "花蓮", "code": "7000", "passingTracks": 2, "plannedMetres": 303, "readings": {"hualienTaitung2021": 303, "osm": 332}, "shortFor": [], "emu3000Calls": 34},
+      {"name": "吉安", "code": "6250", "passingTracks": 2, "plannedMetres": 300, "readings": {"hualienTaitung2021": 300, "osm": 315}, "shortFor": [], "emu3000Calls": 18},
+      {"name": "志學", "code": "6240", "passingTracks": 2, "plannedMetres": 280, "readings": {"hualienTaitung2021": 280, "osm": 276}, "shortFor": ["PUSHPULL"], "emu3000Calls": 16},
+      {"name": "壽豐", "code": "6220", "passingTracks": 2, "plannedMetres": 300, "readings": {"hualienTaitung2021": 300, "osm": 280}, "shortFor": [], "emu3000Calls": 20},
+      {"name": "林榮新光", "code": "6200", "passingTracks": 1, "plannedMetres": 260, "readings": {"hualienTaitung2021": 260, "osm": 253}, "shortFor": ["PUSHPULL"], "emu3000Calls": 5},
+      {"name": "鳳林", "code": "6180", "passingTracks": 2, "plannedMetres": 300, "readings": {"hualienTaitung2021": 300}, "shortFor": [], "emu3000Calls": 19},
+      {"name": "光復", "code": "6160", "passingTracks": 2, "plannedMetres": 301, "readings": {"hualienTaitung2021": 301.5}, "shortFor": [], "emu3000Calls": 19},
+      {"name": "瑞穗", "code": "6130", "passingTracks": 4, "plannedMetres": 300, "readings": {"hualienTaitung2021": 300}, "shortFor": [], "emu3000Calls": 23},
+      {"name": "玉里", "code": "6110", "passingTracks": 2, "plannedMetres": 300, "readings": {"hualienTaitung2021": 300, "osm": 308}, "shortFor": [], "emu3000Calls": 27},
+      {"name": "富里", "code": "6080", "passingTracks": 3, "plannedMetres": 285, "readings": {"hualienTaitung2021": 285, "osm": 177}, "shortFor": [], "emu3000Calls": 18},
+      {"name": "池上", "code": "6070", "passingTracks": 2, "plannedMetres": 310, "readings": {"hualienTaitung2021": 310}, "shortFor": [], "emu3000Calls": 21},
+      {"name": "關山", "code": "6050", "passingTracks": 4, "plannedMetres": 280, "readings": {"hualienTaitung2021": 280, "osm": 293}, "shortFor": ["PUSHPULL"], "emu3000Calls": 22},
+      {"name": "鹿野", "code": "6020", "passingTracks": 2, "plannedMetres": 265, "readings": {"hualienTaitung2021": 265, "osm": 276}, "shortFor": ["PUSHPULL"], "emu3000Calls": 14},
+      {"name": "臺東", "code": "6000", "passingTracks": null, "plannedMetres": 300, "readings": {"hualienTaitung2021": 300, "osm": 315}, "shortFor": [], "emu3000Calls": 38},
+      {"name": "康樂", "code": "5240", "passingTracks": 2, "plannedMetres": 200, "readings": {"hualienTaitung2021": 300, "southLink2013": 200}, "shortFor": ["EMU3000", "PUSHPULL"], "emu3000Calls": 2},
+      {"name": "知本", "code": "5230", "passingTracks": 2, "plannedMetres": 300, "readings": {"hualienTaitung2021": 300, "southLink2013": 300, "osm": 261}, "shortFor": [], "emu3000Calls": 23},
+      {"name": "太麻里", "code": "5220", "passingTracks": 2, "plannedMetres": 300, "readings": {"southLink2013": 300, "osm": 313}, "shortFor": [], "emu3000Calls": 19},
+      {"name": "金崙", "code": "5210", "passingTracks": 3, "plannedMetres": 240, "readings": {"southLink2013": 240, "osm": 289}, "shortFor": ["EMU3000", "PUSHPULL"], "emu3000Calls": 13},
+      {"name": "瀧溪", "code": "5200", "passingTracks": 3, "plannedMetres": 200, "readings": {"southLink2013": 200, "osm": 252}, "shortFor": ["EMU3000", "PUSHPULL"], "emu3000Calls": 2},
+      {"name": "大武", "code": "5190", "passingTracks": 3, "plannedMetres": 300, "readings": {"southLink2013": 300, "osm": 312}, "shortFor": [], "emu3000Calls": 19},
+      {"name": "枋寮", "code": "5120", "passingTracks": 2, "plannedMetres": 300, "readings": {"southLink2013": 300, "osm": 325}, "shortFor": [], "emu3000Calls": 22}
+    ]
+  }
+}
