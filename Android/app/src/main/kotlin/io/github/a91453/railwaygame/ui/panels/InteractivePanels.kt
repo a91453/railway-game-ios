@@ -29,6 +29,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -108,6 +109,7 @@ private val DISPATCH_FEEDBACK_KINDS = setOf(
 private val SAVE_FEEDBACK_KINDS = setOf(
     FeedbackKind.SAVE_CREATED,
     FeedbackKind.SAVE_LOADED,
+    FeedbackKind.SAVE_LOADED_PAUSED_LINES_LOST,
     FeedbackKind.SAVE_DELETED,
     FeedbackKind.SAVE_FAILED,
     FeedbackKind.NEW_GAME_STARTED,
@@ -164,6 +166,10 @@ private fun formatFeedbackMessage(feedback: InteractiveActionFeedback, locale: L
     FeedbackKind.DISPATCH_FAILED -> stringResource(R.string.feedback_dispatch_failed_fmt, feedback.subject)
     FeedbackKind.SAVE_CREATED -> stringResource(R.string.feedback_save_created_fmt, feedback.subject)
     FeedbackKind.SAVE_LOADED -> stringResource(R.string.feedback_save_loaded_fmt, feedback.subject)
+    FeedbackKind.SAVE_LOADED_PAUSED_LINES_LOST -> stringResource(
+        R.string.feedback_save_loaded_paused_lines_fmt,
+        feedback.subject,
+    )
     FeedbackKind.SAVE_DELETED -> stringResource(R.string.feedback_save_deleted_fmt, feedback.subject)
     FeedbackKind.SAVE_FAILED -> stringResource(R.string.feedback_save_failed_fmt, feedback.subject)
     FeedbackKind.NEW_GAME_STARTED -> stringResource(R.string.feedback_new_game_started_fmt, feedback.subject)
@@ -747,7 +753,7 @@ fun SettingsSavesPanelContent(
     onLoadSaveSlot: (SaveSlotSummary) -> Unit,
     onDeleteSaveSlot: (SaveSlotSummary) -> Unit,
     onStartFreshDemo: (label: String) -> Unit,
-    onStartTaiwanNewGame: (label: String) -> Unit,
+    onStartTaiwanNewGame: (label: String, managementMode: Boolean) -> Unit,
     onDismissFeedback: () -> Unit,
     onClose: () -> Unit,
 ) {
@@ -758,6 +764,8 @@ fun SettingsSavesPanelContent(
     val feedback by feedbackFlow.collectAsStateWithLifecycle()
     var selectedTab by remember(initialTab) { mutableIntStateOf(initialTab.coerceIn(0, 1)) }
     var pendingDeleteId by remember { mutableStateOf<String?>(null) }
+    // Decision 1419: the new game's mode is the player's choice, a managed company first.
+    var newGameManaged by rememberSaveable { mutableStateOf(true) }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         PanelHeader(
@@ -966,6 +974,13 @@ fun SettingsSavesPanelContent(
                                                 color = c.accentTeal,
                                             )
                                         }
+                                        if (slot.isPreviousAutosave) {
+                                            // Decision 1419: the autosave kept from before the current one.
+                                            CompactTagPill(
+                                                text = stringResource(R.string.saves_autosave_previous_label),
+                                                color = c.textSecondary,
+                                            )
+                                        }
                                     }
                                     },
                                 ) {
@@ -1039,11 +1054,29 @@ fun SettingsSavesPanelContent(
                 actionLabel = stringResource(R.string.new_game_start_action),
                 onStart = { onStartFreshDemo(demoTitle) },
             )
+            AdaptiveChoiceTiles(columns = minOf(policy.choiceTileColumns, 2)) { tileModifier ->
+                RenderTierTile(
+                    title = stringResource(R.string.new_game_mode_management),
+                    subtitle = stringResource(R.string.new_game_mode_management_sub),
+                    selected = newGameManaged,
+                    onClick = { newGameManaged = true },
+                    modifier = tileModifier,
+                )
+                RenderTierTile(
+                    title = stringResource(R.string.new_game_mode_free),
+                    subtitle = stringResource(R.string.new_game_mode_free_sub),
+                    selected = !newGameManaged,
+                    onClick = { newGameManaged = false },
+                    modifier = tileModifier,
+                )
+            }
             NewGameLauncherRow(
                 title = taiwanTitle,
-                subtitle = stringResource(R.string.new_game_taiwan_sub),
+                subtitle = stringResource(
+                    if (newGameManaged) R.string.new_game_taiwan_sub else R.string.new_game_taiwan_free_sub,
+                ),
                 actionLabel = stringResource(R.string.new_game_start_action),
-                onStart = { onStartTaiwanNewGame(taiwanTitle) },
+                onStart = { onStartTaiwanNewGame(taiwanTitle, newGameManaged) },
             )
         }
     }

@@ -5,6 +5,8 @@ import kotlinx.coroutines.flow.StateFlow
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.thread
@@ -199,7 +201,11 @@ enum class Speed(val tenthsPerTick: Int) {
 sealed interface SessionState {
     data object Loading : SessionState
     class Running(val map: WorldMap) : SessionState
-    class Failed(val reason: String) : SessionState
+    /**
+     * Decision 1419: [failure] is what the screen tells the player, in their
+     * language; [detail] is GameCore's own words, for the log only.
+     */
+    class Failed(val failure: LoadFailure, val detail: String) : SessionState
 }
 
 /**
@@ -237,12 +243,22 @@ internal class FollowedTrainTracker {
  * A game: GameCore's world on a thread of its own, a tick every tenth of a
  * second as on iOS. The world never leaves that thread; the screen reads
  * [state], [frame] and [scene3d].
+ *
+ * Decision 1419: it opens where the player left ([openColdStart]: the save
+ * written last that still reads, else the bundled game [save]), and saves
+ * what changed when the app leaves the screen ([autosaveIfChanged]) and once
+ * more when it closes.
  */
 class GameSession(
     private val save: () -> ByteArray,
     initialSpeed: Speed = Speed.X10,
     private val initialAdvanceTicks: Int = 0,
     private val saveRepository: SaveSlotRepository? = null,
+    /** `false` opens the bundled game whatever saves there are, and leaves the autosave alone. */
+    private val continueSavedGame: Boolean = true,
+    /** The autosave's name in the player's language, read when it is written. */
+    private val autosaveName: () -> String = { "Autosave" },
+    private val saveBridge: SaveBridge = NativeSaveBridge,
 ) {
     private val _state = MutableStateFlow<SessionState>(SessionState.Loading)
     val state: StateFlow<SessionState> = _state
@@ -274,6 +290,11 @@ class GameSession(
     /** Decision 1283 / 1296: the followed train ([followTrain]) each tick, `null` while none is followed or it left the track. */
     private val followTracker = FollowedTrainTracker()
     val followedTrain: StateFlow<TrainFollowState?> = followTracker.followedTrain
+    /** Decision 1419: what the player should know that no panel is open to say. */
+    private val _notice = MutableStateFlow<SessionNotice?>(null)
+    val notice: StateFlow<SessionNotice?> = _notice
+    /** Decision 1419: whether the world moved on since it was last saved. */
+    private val unsaved = UnsavedChanges()
 
     private class Scene3DRequest(val centerX: Float, val centerZ: Float, val radius: Float)
 
@@ -297,7 +318,7 @@ class GameSession(
     @Volatile private var selectedStationIndex: Int? = null
     @Volatile private var operationalDirty = true
 
-    private val loop = thread(name = "GameCore") { run() }
+    @Volatile private var loop = thread(name = "GameCore") { run() }
 
     private fun wakeLoop() {
         wakeLock.withLock { wakeCondition.signalAll() }
@@ -328,6 +349,25 @@ class GameSession(
 
     fun clearActionFeedback() {
         _actionFeedback.value = null
+    }
+
+    fun dismissNotice() {
+        _notice.value = null
+    }
+
+    /**
+     * Decision 1419: opens the game again after it [SessionState.Failed] to
+     * open, the same way a cold start does.
+     */
+    @Synchronized
+    fun retry() {
+        if (closed || _state.value !is SessionState.Failed) return
+        val ended = loop
+        _state.value = SessionState.Loading
+        loop = thread(name = "GameCore") {
+            ended.join()
+            run()
+        }
     }
 
     fun setSpeed(speed: Speed) {
@@ -368,6 +408,7 @@ class GameSession(
     /** Purchases & constructs a real Taiwan catalog corridor atomically on the GameCore thread. */
     fun buyCatalogLine(key: String, displayName: String, onBuiltLineIndex: ((Int) -> Unit)? = null) {
         enqueueCommand { ctx ->
+            unsaved.mark()
             val result = GameCoreNative.buyLine(ctx.world, key)
             val status = result?.getOrNull(0)?.toInt() ?: GameCoreNative.STATUS_FAILED
             val spent = result?.getOrNull(1) ?: 0L
@@ -397,6 +438,7 @@ class GameSession(
     /** Suspends or resumes service on [lineIndex] via real GameWorld service controls. */
     fun setLineOperating(lineIndex: Int, operating: Boolean, lineName: String) {
         enqueueCommand { ctx ->
+            unsaved.mark()
             val status = GameCoreNative.lineSetOperating(ctx.world, lineIndex, operating)
             refreshOperationalTelemetry(ctx.world, ctx.stations, includeCatalog = false)
             if (status == GameCoreNative.STATUS_OK) {
@@ -414,6 +456,7 @@ class GameSession(
     /** Buys, places, and assigns one consist to [lineIndex] atomically. */
     fun addTrainToLine(lineIndex: Int, lineName: String) {
         enqueueCommand { ctx ->
+            unsaved.mark()
             val res = GameCoreNative.lineAddTrain(ctx.world, lineIndex)
             val status = res?.getOrNull(0)?.toInt() ?: GameCoreNative.STATUS_FAILED
             val cost = res?.getOrNull(1) ?: 0L
@@ -433,6 +476,7 @@ class GameSession(
     /** Unassigns, removes from track, and sells one consist from [lineIndex] atomically. */
     fun removeTrainFromLine(lineIndex: Int, lineName: String) {
         enqueueCommand { ctx ->
+            unsaved.mark()
             val res = GameCoreNative.lineRemoveTrain(ctx.world, lineIndex)
             val status = res?.getOrNull(0)?.toInt() ?: GameCoreNative.STATUS_FAILED
             val refund = res?.getOrNull(1) ?: 0L
@@ -450,6 +494,7 @@ class GameSession(
     /** Updates target headway in minutes for headway-based lines. */
     fun setLineHeadway(lineIndex: Int, headwayMinutes: Int, lineName: String) {
         enqueueCommand { ctx ->
+            unsaved.mark()
             val status = GameCoreNative.lineSetHeadway(ctx.world, lineIndex, headwayMinutes)
             refreshOperationalTelemetry(ctx.world, ctx.stations, includeCatalog = false)
             if (status == GameCoreNative.STATUS_OK) {
@@ -466,29 +511,10 @@ class GameSession(
     fun saveCurrentGame(slotName: String, isAutosave: Boolean = false) {
         val repo = saveRepository ?: return
         enqueueCommand { ctx ->
-            val bytes = GameCoreNative.saveWorld(ctx.world)
-            if (bytes == null || bytes.isEmpty()) {
-                emitFeedback(FeedbackKind.SAVE_FAILED, FeedbackTone.ERROR, subject = slotName)
-                return@enqueueCommand
-            }
-            // Decision 1283: the paused lines' file names this very save; read it before the world changes.
-            val suspendedLines = GameCoreNative.suspendedExport(ctx.world)
-            val eco = readEconomySummary(ctx.world)
-            val day = (GameCoreNative.seconds(ctx.world) / 86_400L + 1L).toInt().coerceAtLeast(1)
-            val saved = runCatching {
-                repo.saveSlot(
-                    name = slotName,
-                    isAutosave = isAutosave,
-                    bytes = bytes,
-                    dayNumber = day,
-                    balanceCents = eco?.balanceCents ?: 0L,
-                    lineCount = eco?.lineCount ?: 0,
-                    stationCount = eco?.passengerStationCount ?: 0,
-                    trainCount = eco?.trainCount ?: 0,
-                    suspendedLines = suspendedLines,
-                )
-            }.getOrNull()
+            val saved = saveWorldToSlot(ctx, repo, slotName, isAutosave)
             if (saved != null) {
+                // The world as it is lies on the disk: leaving now writes no second copy.
+                unsaved.markSaved()
                 _saveSlots.value = repo.listSlots()
                 emitFeedback(FeedbackKind.SAVE_CREATED, FeedbackTone.SUCCESS, subject = saved.name)
             } else {
@@ -497,25 +523,89 @@ class GameSession(
         }
     }
 
+    private fun saveWorldToSlot(
+        ctx: LoopContext,
+        repo: SaveSlotRepository,
+        slotName: String,
+        isAutosave: Boolean,
+    ): SaveSlotSummary? {
+        val eco = readEconomySummary(ctx.world)
+        val stats = SlotStats(
+            dayNumber = (GameCoreNative.seconds(ctx.world) / 86_400L + 1L).toInt().coerceAtLeast(1),
+            balanceCents = eco?.balanceCents ?: 0L,
+            lineCount = eco?.lineCount ?: 0,
+            stationCount = eco?.passengerStationCount ?: 0,
+            trainCount = eco?.trainCount ?: 0,
+        )
+        // Decision 1283: the paused lines' file names this very save; writeSlot reads it before the world changes.
+        return writeSlot(repo, saveBridge, ctx.world, slotName, isAutosave, stats)
+    }
+
+    /**
+     * Decision 1419: saves the world to the autosave when it changed since it
+     * was last saved, on the GameCore thread. A save that fails keeps the
+     * autosave there was and tells the player ([notice]).
+     */
+    private fun autosave(ctx: LoopContext) {
+        val repo = saveRepository ?: return
+        // A look at the bundled game does not take the place of the player's own.
+        if (!continueSavedGame) return
+        val result = unsaved.saveIfPending {
+            saveWorldToSlot(ctx, repo, autosaveName(), isAutosave = true) != null
+        }
+        when (result) {
+            AutosaveResult.SAVED -> _saveSlots.value = repo.listSlots()
+            AutosaveResult.FAILED -> _notice.value = SessionNotice.AUTOSAVE_FAILED
+            AutosaveResult.NOTHING_TO_SAVE -> Unit
+        }
+    }
+
+    /**
+     * Decision 1419: the app left the screen. Saves what changed and waits up
+     * to [waitMillis] for it, since the system may end the process any time
+     * after; a save that takes longer goes on by itself, and one cut short
+     * leaves the autosave before it ([SaveSlotRepository]). `true` when the
+     * save is done (or there was nothing to save) within the wait.
+     */
+    fun autosaveIfChanged(waitMillis: Long = 0L): Boolean {
+        if (saveRepository == null || closed || _state.value !is SessionState.Running) return true
+        val done = CountDownLatch(1)
+        pendingCommands.add { ctx ->
+            try {
+                autosave(ctx)
+            } finally {
+                done.countDown()
+            }
+        }
+        wakeLoop()
+        if (waitMillis <= 0L) return false
+        return try {
+            done.await(waitMillis, TimeUnit.MILLISECONDS)
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+            false
+        }
+    }
+
     /** Loads a previously saved slot from disk and hot-swaps the active native GameWorld. */
     fun loadSaveSlot(slot: SaveSlotSummary, onLoaded: (() -> Unit)? = null) {
         val repo = saveRepository ?: return
         enqueueCommand { ctx ->
-            val bytes = repo.readSlotBytes(slot.id)
-            if (bytes == null || bytes.isEmpty()) {
+            // Decision 1419: a save that cannot be read, or has no map, leaves the game as it is.
+            val opened = openSlot(repo, slot, saveBridge)
+            if (opened == null) {
                 emitFeedback(FeedbackKind.SAVE_FAILED, FeedbackTone.ERROR, subject = slot.name)
                 return@enqueueCommand
             }
-            val loadedWorld = runCatching { GameCoreNative.load(bytes) }.getOrNull()
-            if (loadedWorld == null || loadedWorld == 0L) {
-                emitFeedback(FeedbackKind.SAVE_FAILED, FeedbackTone.ERROR, subject = slot.name)
-                return@enqueueCommand
+            swapActiveWorld(ctx, opened.world)
+            // Decision 1283 / 1419: the save stays loaded whatever became of its
+            // paused lines' file; when GameCore refused it (-1, -2) or it is
+            // damaged, the player is told the lines will not resume as they ran.
+            if (opened.suspended.isIncomplete) {
+                emitFeedback(FeedbackKind.SAVE_LOADED_PAUSED_LINES_LOST, FeedbackTone.WARNING, subject = slot.name)
+            } else {
+                emitFeedback(FeedbackKind.SAVE_LOADED, FeedbackTone.SUCCESS, subject = slot.name)
             }
-            // Decision 1283: paused lines resume to what they ran before; a file from
-            // another save is refused by GameCore and the lines resume as before 1283.
-            repo.readSuspendedLines(slot.id)?.let { GameCoreNative.suspendedImport(loadedWorld, it) }
-            swapActiveWorld(ctx, loadedWorld)
-            emitFeedback(FeedbackKind.SAVE_LOADED, FeedbackTone.SUCCESS, subject = slot.name)
             onLoaded?.invoke()
         }
     }
@@ -536,7 +626,7 @@ class GameSession(
     /** Restarts the bundled Taipei–Taoyuan Airport MRT live demo world. */
     fun startFreshDemo(label: String, onStarted: (() -> Unit)? = null) {
         enqueueCommand { ctx ->
-            val fresh = runCatching { GameCoreNative.load(save()) }.getOrNull()
+            val fresh = runCatching { saveBridge.load(save()) }.getOrNull()
             if (fresh == null || fresh == 0L) {
                 emitFeedback(FeedbackKind.SAVE_FAILED, FeedbackTone.ERROR, subject = label)
                 return@enqueueCommand
@@ -576,10 +666,21 @@ class GameSession(
         wakeLoop()
     }
 
-    fun close() {
+    /**
+     * Ends the game. Decision 1419: the GameCore thread saves what changed
+     * since the last save before it frees the world, and [waitMillis] waits
+     * for that (the thread is woken, not interrupted, so the save is not cut).
+     */
+    fun close(waitMillis: Long = 0L) {
         closed = true
         wakeLoop()
-        loop.interrupt()
+        if (waitMillis > 0L) {
+            try {
+                loop.join(waitMillis)
+            } catch (_: InterruptedException) {
+                Thread.currentThread().interrupt()
+            }
+        }
     }
 
     private fun readRegion(world: Long): WorldRegionInfo? {
@@ -606,6 +707,8 @@ class GameSession(
         selectedLineIndex = null
         selectedStationIndex = null
         followTracker.followTrain(null)
+        // Decision 1419: another world is on the screen than the one last saved.
+        unsaved.mark()
         _selectedLineDetail.value = null
         _selectedLineDispatch.value = null
         _selectedStationDetail.value = null
@@ -616,30 +719,38 @@ class GameSession(
 
     private fun run() {
         saveRepository?.let { _saveSlots.value = it.listSlots() }
-        val initialWorld = try {
-            GameCoreNative.load(save())
+        // Decision 1419: where the player left, else the bundled game.
+        val opened = try {
+            openColdStart(saveRepository.takeIf { continueSavedGame }, saveBridge, save)
         } catch (failure: Exception) {
-            _state.value = SessionState.Failed(failure.message ?: failure.toString())
+            _state.value = SessionState.Failed(LoadFailure.GAME_UNREADABLE, failure.message ?: failure.toString())
             return
-        } catch (failure: UnsatisfiedLinkError) {
-            _state.value = SessionState.Failed(failure.message ?: failure.toString())
+        } catch (failure: LinkageError) {
+            // The library is missing, or did not load an earlier time.
+            _state.value = SessionState.Failed(LoadFailure.ENGINE_UNAVAILABLE, failure.message ?: failure.toString())
             return
         }
         val initialReq = pendingScene3D ?: Scene3DRequest(0f, 0f, 6500f)
         pendingScene3D = null
         val ctx = LoopContext(
-            world = initialWorld,
+            world = opened.world,
             stations = emptyList(),
             mapRevision = 0L,
             lastSceneRequest = initialReq,
             appliedSpeed = null,
         )
+        var running = false
         try {
             val anchor = GameCoreNative.anchor(ctx.world)
             if (anchor == null) {
-                _state.value = SessionState.Failed("The save has no place on the Earth.")
+                _state.value = SessionState.Failed(LoadFailure.GAME_UNREADABLE, "The save has no place on the Earth.")
                 return
             }
+            // The save written last, read whole, is already on the disk; anything
+            // else on the screen (an earlier save, the bundled game) is not.
+            if (opened.slot == null || opened.unreadable.isNotEmpty()) unsaved.mark() else unsaved.markSaved()
+            opened.notice?.let { _notice.value = it }
+            running = true
             _region.value = readRegion(ctx.world)
             ctx.stations = stations(ctx.world)
             ctx.mapRevision = 1L
@@ -651,6 +762,7 @@ class GameSession(
             if (initialAdvanceTicks > 0) {
                 GameCoreNative.setSpeed(ctx.world, 6000)
                 GameCoreNative.advance(ctx.world, initialAdvanceTicks)
+                unsaved.mark()
             }
 
             refreshOperationalTelemetry(ctx.world, ctx.stations, includeCatalog = true)
@@ -682,7 +794,10 @@ class GameSession(
                     ctx.appliedSpeed = speed
                 }
                 val start = System.nanoTime()
-                if (foreground && speed != Speed.PAUSED) GameCoreNative.advance(ctx.world, 1)
+                if (foreground && speed != Speed.PAUSED) {
+                    GameCoreNative.advance(ctx.world, 1)
+                    unsaved.mark()
+                }
                 val advanced = System.nanoTime()
                 var count = GameCoreNative.trains(ctx.world, buffer)
                 if (count > capacity) {
@@ -741,6 +856,15 @@ class GameSession(
         } catch (_: InterruptedException) {
             // Closed.
         } finally {
+            // Decision 1419: nothing unsaved is lost when the game closes.
+            if (running) {
+                Thread.interrupted()
+                try {
+                    autosave(ctx)
+                } catch (_: RuntimeException) {
+                    // The world is freed all the same.
+                }
+            }
             GameCoreNative.free(ctx.world)
         }
     }

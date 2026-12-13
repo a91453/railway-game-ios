@@ -124,7 +124,10 @@ fun FilamentMap3D(
     preset: CameraPreset3D,
     lowPowerMode: Boolean = false,
     renderTier: RenderTier3D = if (lowPowerMode) RenderTier3D.LOW_POWER else RenderTier3D.AUTO,
-    trackedTrainIndex: Int? = null,
+    /** Decision 1419: the train to follow by its own number; `null` lets the map pick one. */
+    trackedTrainId: Long? = null,
+    /** [GameSession.followedTrain]: where that train is when its row is not in the frame. */
+    followedTrainFlow: StateFlow<TrainFollowState?>? = null,
     @Suppress("UNUSED_PARAMETER") dark: Boolean = false,
     preferOpenGL: Boolean = false,
     initialFocusX: Float? = null,
@@ -138,7 +141,7 @@ fun FilamentMap3D(
     onStationTap: ((Int) -> Unit)? = null,
     onRequestCorridor: (Float, Float) -> Unit,
     onStats: (Stats3D) -> Unit,
-    onResolvedTrackedTrain: (Int) -> Unit = {},
+    onResolvedTrackedTrain: (Long) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -158,6 +161,13 @@ fun FilamentMap3D(
     LaunchedEffect(controller, frameFlow) {
         frameFlow.collect { controller.updateFrame(it) }
     }
+    LaunchedEffect(controller, followedTrainFlow) {
+        if (followedTrainFlow == null) {
+            controller.updateFollowedTrain(null)
+        } else {
+            followedTrainFlow.collect { controller.updateFollowedTrain(it) }
+        }
+    }
     LaunchedEffect(controller, sceneMesh) {
         if (sceneMesh != null) controller.uploadCorridorMesh(sceneMesh)
     }
@@ -171,8 +181,8 @@ fun FilamentMap3D(
         controller.setFramingShift(framingShiftX, framingShiftY)
     }
     val appliedInitialFocus = remember(controller) { booleanArrayOf(false) }
-    LaunchedEffect(controller, preset, trackedTrainIndex) {
-        controller.applyPreset(preset, trackedTrainIndex)
+    LaunchedEffect(controller, preset, trackedTrainId) {
+        controller.applyPreset(preset, trackedTrainId)
         if (!appliedInitialFocus[0] && initialFocusX != null && initialFocusZ != null) {
             appliedInitialFocus[0] = true
             controller.focusAt(initialFocusX, initialFocusZ, initialFocusDistance)
@@ -224,7 +234,7 @@ private class FilamentTaipeiController(
     preferOpenGL: Boolean,
     private val onRequestCorridor: (Float, Float) -> Unit,
     private val onStats: (Stats3D) -> Unit,
-    private val onResolvedTrackedTrain: (Int) -> Unit,
+    private val onResolvedTrackedTrain: (Long) -> Unit,
     private val onStationTap: (Int) -> Unit,
 ) {
     private class GpuMesh(
@@ -293,8 +303,10 @@ private class FilamentTaipeiController(
     private var pitchDeg = 27.0
     private var distance = 580.0
     private var currentPreset = CameraPreset3D.TAIPEI
-    private var trackedTrainIndex = 0
-    private var hasExplicitTrackedTrain = false
+    // Decision 1419: the followed train's own number (`null`: none chosen yet),
+    // looked up in each frame; its row moves when trains are added or removed.
+    private var trackedTrainId: Long? = null
+    @Volatile private var followedTrain: TrainFollowState? = null
     private var viewportWidth = 1
     private var viewportHeight = 1
     private var attachedDisplayId = Display.INVALID_DISPLAY
@@ -615,6 +627,10 @@ private class FilamentTaipeiController(
         latestFrame = frame
     }
 
+    fun updateFollowedTrain(state: TrainFollowState?) {
+        followedTrain = state
+    }
+
     fun updateStations(stations: List<StationPlace>) {
         stationsSnapshot = stations
     }
@@ -622,7 +638,7 @@ private class FilamentTaipeiController(
     fun focusAt(x: Float, z: Float, dist: Float?, y: Float = 12f, exitFollow: Boolean = false) {
         if (exitFollow && currentPreset == CameraPreset3D.LIVE_TRAIN) {
             currentPreset = CameraPreset3D.TAIPEI
-            hasExplicitTrackedTrain = false
+            trackedTrainId = null
         }
         targetX = x.toDouble()
         targetY = y.toDouble()
@@ -661,11 +677,11 @@ private class FilamentTaipeiController(
         Log.i(TAG, "3D render tier=$tier (shadows=${!eco}, aa=${view.antiAliasing}, scale=$scale, interval=${if (eco) 2 else 1})")
     }
 
-    fun applyPreset(preset: CameraPreset3D, requestedTrainIndex: Int? = null) {
+    fun applyPreset(preset: CameraPreset3D, requestedTrainId: Long? = null) {
         currentPreset = preset
         when (preset) {
             CameraPreset3D.OVERVIEW -> {
-                hasExplicitTrackedTrain = false
+                trackedTrainId = null
                 targetX = 480.0
                 targetY = 18.0
                 targetZ = 180.0
@@ -675,7 +691,7 @@ private class FilamentTaipeiController(
                 maybeRequestCorridor(0f, 0f)
             }
             CameraPreset3D.TAIPEI -> {
-                hasExplicitTrackedTrain = false
+                trackedTrainId = null
                 targetX = 195.0
                 targetY = 24.0
                 targetZ = 125.0
@@ -685,7 +701,7 @@ private class FilamentTaipeiController(
                 maybeRequestCorridor(0f, 0f)
             }
             CameraPreset3D.TAIPEI_101 -> {
-                hasExplicitTrackedTrain = false
+                trackedTrainId = null
                 targetX = 5075.0
                 targetY = 145.0
                 targetZ = 1640.0
@@ -698,21 +714,14 @@ private class FilamentTaipeiController(
                 yawDeg = -35.0
                 pitchDeg = 24.0
                 distance = 220.0
+                // The asked train and no other: when it is not on the track now the
+                // camera waits where it is, and the frame loop picks one only when
+                // none was asked for.
+                trackedTrainId = requestedTrainId
                 val frame = latestFrame
-                if (frame != null && frame.train3dCount > 0) {
-                    val chosen = if (requestedTrainIndex != null && requestedTrainIndex in 0 until frame.train3dCount) {
-                        hasExplicitTrackedTrain = true
-                        requestedTrainIndex
-                    } else {
-                        hasExplicitTrackedTrain = false
-                        pickPreferredLiveTrain(frame)
-                    }
-                    trackedTrainIndex = chosen
-                    onResolvedTrackedTrain(chosen)
-                    focusOnTrain(frame, chosen)
-                } else if (requestedTrainIndex != null && requestedTrainIndex >= 0) {
-                    hasExplicitTrackedTrain = true
-                    trackedTrainIndex = requestedTrainIndex
+                if (frame != null && requestedTrainId != null) {
+                    val index = trainIndexOf(frame.trains3d, frame.train3dCount, requestedTrainId)
+                    if (index >= 0) focusOnTrain(frame, index)
                 }
             }
         }
@@ -1085,27 +1094,34 @@ private class FilamentTaipeiController(
         val frame = latestFrame
 
         // 1. Update live GameCore trains on real tracks/viaducts
-        val count = min(frame?.train3dCount ?: 0, liveConsists.size)
-        if (currentPreset == CameraPreset3D.LIVE_TRAIN && frame != null && count > 0) {
-            if (!hasExplicitTrackedTrain && trackedTrainIndex !in 0 until count) {
-                trackedTrainIndex = pickPreferredLiveTrain(frame)
-                onResolvedTrackedTrain(trackedTrainIndex)
-            } else if (trackedTrainIndex >= count) {
-                trackedTrainIndex = 0
-                onResolvedTrackedTrain(0)
-            }
+        val trainRows = frame?.train3dCount ?: 0
+        val following = currentPreset == CameraPreset3D.LIVE_TRAIN
+        if (following && trackedTrainId == null && frame != null && trainRows > 0) {
+            // "Follow" with no train asked for: pick one, and name it by its number.
+            val picked = trainIdAt(frame.trains3d, pickPreferredLiveTrain(frame))
+            trackedTrainId = picked
+            onResolvedTrackedTrain(picked)
+        }
+        // Decision 1419: the followed train's row in this frame, or -1 while it is
+        // off the track. Never row 0 or any other train's in its stead.
+        val followedId = if (following) trackedTrainId else null
+        val followedRow = if (frame != null && followedId != null) {
+            trainIndexOf(frame.trains3d, trainRows, followedId)
+        } else {
+            -1
         }
         for (i in 0 until liveConsists.size) {
             val consist = liveConsists[i]
-            if (i < count && frame != null) {
-                val base = i * GameCoreNative.TRAIN_3D_STRIDE
+            val row = drawnTrainIndex(i, liveConsists.size, followedRow)
+            if (row < trainRows && frame != null) {
+                val base = row * GameCoreNative.TRAIN_3D_STRIDE
                 val tx = frame.trains3d[base + 1]
                 val ty = frame.trains3d[base + 2]
                 val tz = frame.trains3d[base + 3]
                 val yaw = frame.trains3d[base + 4]
                 val pitch = max(18f, frame.trains3d[base + 7])
                 placeConsist(tm, consist, tx, ty, tz, yaw, pitch)
-                if (currentPreset == CameraPreset3D.LIVE_TRAIN && i == trackedTrainIndex) {
+                if (row == followedRow) {
                     targetX = tx.toDouble()
                     targetY = ty.toDouble()
                     targetZ = tz.toDouble()
@@ -1115,6 +1131,16 @@ private class FilamentTaipeiController(
                 for (e in consist.entities) {
                     tm.setTransform(tm.getInstance(e), HIDDEN_MATRIX)
                 }
+            }
+        }
+
+        if (followedId != null && followedRow < 0) {
+            // Its row is not in the frame: GameCore's own answer for that number, if any.
+            followedTrain?.takeIf { it.trainId == followedId }?.let { state ->
+                targetX = state.sceneX
+                targetY = state.sceneY
+                targetZ = state.sceneZ
+                maybeRequestCorridor(state.sceneX.toFloat(), state.sceneZ.toFloat())
             }
         }
 

@@ -6,7 +6,16 @@
     <string name="trains_compact">%1$d trains · %2$d moving</string>
     <string name="bridge_time">Tick %1$d µs, trains %2$d µs</string>
     <string name="pause">Pause</string>
-    <string name="load_failed">The game could not be opened: %1$s</string>
+    <string name="load_failed_title">The game could not be opened</string>
+    <string name="load_failed_message">The game\'s files could not be read. Try again.</string>
+    <string name="load_failed_engine_message">The game could not start on this device. Try again, or close the game and open it again.</string>
+    <string name="action_retry">Try Again</string>
+    <string name="action_close_game">Close Game</string>
+    <string name="action_dismiss">OK</string>
+    <string name="notice_earlier_save_opened">Your latest save could not be read, so an earlier save was opened.</string>
+    <string name="notice_saves_unreadable">None of your saves could be read, so the demo game was opened.</string>
+    <string name="notice_paused_lines_not_restored">Your game is open, but its suspended lines were not fully restored. When you resume one, check its trains and hours.</string>
+    <string name="notice_autosave_failed">The game could not be saved when you left. Save it under Settings, Saves &amp; Game.</string>
     <string name="mode_2d">2D</string>
     <string name="mode_3d">3D</string>
     <string name="preset_overview">Overview</string>
@@ -46,6 +55,7 @@
     <string name="train_next_action">Next</string>
     <string name="train_empty_list">Waiting for live train positions…</string>
     <string name="follow_card_header">3D Live Follow</string>
+    <string name="train_follow_unavailable">Not on the line right now</string>
 
     <string name="panel_settings_title">Display &amp; Settings</string>
     <string name="panel_settings_subtitle">Theme, 3D tier, saves &amp; new game</string>
@@ -212,6 +222,7 @@
     <string name="feedback_dispatch_failed_fmt">Dispatch update unavailable for %1$s</string>
     <string name="feedback_save_created_fmt">Saved \"%1$s\"</string>
     <string name="feedback_save_loaded_fmt">Loaded \"%1$s\"</string>
+    <string name="feedback_save_loaded_paused_lines_fmt">Loaded \"%1$s\", but its suspended lines were not fully restored. When you resume one, check its trains and hours.</string>
     <string name="feedback_save_deleted_fmt">Deleted \"%1$s\"</string>
     <string name="feedback_save_failed_fmt">Save action failed for \"%1$s\"</string>
     <string name="feedback_new_game_started_fmt">Started %1$s</string>
@@ -231,6 +242,7 @@
     <string name="saves_autosave_action">Autosave</string>
     <string name="saves_default_slot_name_fmt">Taipei Day %1$d</string>
     <string name="saves_autosave_label">Autosave</string>
+    <string name="saves_autosave_previous_label">Previous</string>
     <string name="saves_empty_state">No saved worlds yet. Save your network above to resume anytime.</string>
     <string name="saves_slot_meta_fmt">Day %1$d · %2$s · %3$d lines · %4$d stn</string>
     <string name="saves_load_action">Load</string>
@@ -242,5 +254,10 @@
     <string name="new_game_demo_sub">Active Airport MRT timetable with 32 live trains</string>
     <string name="new_game_taiwan_title">Taiwan New Game</string>
     <string name="new_game_taiwan_sub">Fresh Taipei basin with NT$ 150M capital to build</string>
+    <string name="new_game_taiwan_free_sub">Fresh Taipei basin with unlimited funds to build</string>
+    <string name="new_game_mode_management">Managed Company</string>
+    <string name="new_game_mode_management_sub">Start with NT$ 150M</string>
+    <string name="new_game_mode_free">Free Play</string>
+    <string name="new_game_mode_free_sub">Unlimited funds</string>
     <string name="new_game_start_action">Start</string>
 </resources>

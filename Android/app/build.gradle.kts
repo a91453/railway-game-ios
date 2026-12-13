@@ -93,6 +93,15 @@ tasks.named("preBuild") {
     dependsOn(copyGameAssets, taiwanTiles, checkJniLibs)
 }
 
+// The JVM tests read the three languages' strings and the manifest as files
+// (StringsAndWiringTest, decision 1419): a change to one of them alone, which
+// changes no compiled class, runs the tests again.
+tasks.withType<Test>().configureEach {
+    inputs.files(fileTree("src/main/res") { include("values*/strings.xml") }, "src/main/AndroidManifest.xml")
+        .withPropertyName("filesTheTestsRead")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
 dependencies {
     implementation(platform("androidx.compose:compose-bom:2026.12.00"))
     implementation("androidx.compose.ui:ui")
