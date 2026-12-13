@@ -8,8 +8,11 @@ extension TranslationTable {
     static let japaneseSource_A_C = #"""
 A	A
 A 19-seat twin propeller on the apron: passengers walk out to it	エプロンに19席の双発プロペラ機：乗客は歩いて搭乗します
+A 3D city to look round: the real buildings, roads and parks around Kaohsiung and Taichung Stations, with TRA trains on the viaduct at Taichung. It is a scene of its own, apart from your game, and needs the internet. Drag to move, pinch to zoom, two fingers to turn.	3D都市ショーケース：高雄駅と台中駅周辺の実在の建物・道路・公園と、台中の高架を走る台鉄の列車。あなたのゲームとは別の独立したシーンで、インターネット接続が必要です。ドラッグで移動、ピンチで拡大縮小、2本指で回転。
 A Japan game begun before the map reached Kagoshima can buy the Kyushu Shinkansen again, as far as Shin-Minamata.	日本マップが鹿児島へ延伸する前に始めたゲームでも、九州新幹線（新水俣まで）を再び買収できるようになりました。
 A Network for You	あなたへの路線網
+A Second Train	2本目の列車
+A Sight	名所
 A blank map, a real place, or a challenge with goals	白紙の地図、実在の場所、または目標つきチャレンジ
 A boat every	運航間隔
 A boat every {0} min · {1} seats a weekday	{0}分間隔 · 平日 {1} 席
@@ -42,12 +45,12 @@ A deleted save cannot be brought back.	削除したセーブデータは元に�
 A depot cannot be a line's stop: trains only wait there out of service.	車両基地は路線の停車駅にできません：列車は回送で待機するだけです。
 A depot goes where a track ends.	車両基地は線路の終端につくります。
 A depot has no shops and cannot be expanded.	車両基地には店舗を置けず、拡張もできません。
+A depot is where a line keeps its trains out of service: they leave it before the first train, go back after the last or when fewer trains are needed, and pay only upkeep while they stand there. To build one, open Network, choose Depot, tap the end of a track and choose how many sidings: they are laid with their turnouts and a depot with a platform on each. Or make a station no line stops at a depot on its station panel. Then open Lines, pick the line and tick its depots: one or several. A depot takes no passengers, and no line runs over its sidings. On the map a train leaving shows a plate with the garage on the left, one going in the garage on the right; the fleet list and the line panel say how many stand In depot.	車両基地は、路線が運行に使わない列車を置いておく場所です。列車は始発の前にそこから出て、終電のあとや列車が少なくてよいときに戻り、留置中は維持費しかかかりません。建てるには「路線網」を開いて「車両基地」を選び、線路の端をタップして留置線の数を選びます。分岐器と一緒に留置線が敷かれ、それぞれにホームの付いた車両基地ができます。どの路線も停まらない駅を、駅パネルで車両基地にすることもできます。そのあと「路線」を開いて路線を選び、使う車両基地にチェックを入れます（1か所でも複数でも可）。車両基地は乗客を扱わず、その留置線を走る路線もありません。地図上では、出庫する列車には車庫が左、入庫する列車には車庫が右にある札が付き、車両一覧と路線パネルには「留置中」の本数が表示されます。
 A depot keeps a line's trains out of service: they leave it before the first train and go back after the last. No line stops there, and no line runs over its sidings.	車両基地は路線の列車を営業外で留置する場所です：始発前に出庫し、最終列車のあとに戻ります。路線は停車できず、その留置線も走れません。
 A depot whose sidings are on a viaduct has its sheds at the sidings' height on a base, no longer on the ground below.	留置線が高架上にある車両基地は、建屋が留置線と同じ高さに土台付きで建つようになり、高架下の地面には建たなくなりました。
 A fairy-tale theme park now stands on Lantau on the Hong Kong map, with its castle, its main street and rides that turn.	香港マップのランタオ島におとぎの国のテーマパークが登場しました。お城、メインストリート、回るアトラクションがあります。
 A ferry route has at most {0} piers.	フェリー航路の桟橋は最大{0}か所です。
 A ferry route needs 2 to 8 piers, each crossing at most 30 km, and up to 20 boats.	フェリー航路は桟橋2〜8か所、各区間最長30 km、船は20隻までです。
-A first look at a 3D city: the real buildings, roads and parks around Kaohsiung and Taichung Stations, with TRA trains on the viaduct at Taichung. It is a sample scene, not your own game, and needs the internet. Drag to move, pinch to zoom, two fingers to turn.	3D都市のお試し版：高雄駅と台中駅周辺の実在の建物・道路・公園と、台中の高架を走る台鉄の列車。あなたのゲームではないサンプル画面で、インターネット接続が必要です。ドラッグで移動、ピンチで拡大縮小、2本指で回転。
 A freight line already brings materials here; more trains on it bring more.	貨物路線がすでに建材を運んでいます。列車を増やせばもっと届きます。
 A freight line calls at the stations with yards.	貨物路線は貨物ヤードのある駅に停まります。
 A freight yard goes beside it.	貨物ヤードは駅の隣につくります。
@@ -60,6 +63,7 @@ A guideway and other track can't cross on the level. Make this stretch elevated 
 A hotel near the sight brings more visitors.	名所の近くにホテルがあると、観光客が増えます。
 A leg's route choices on a line's page open in a list of their own, which no longer jumps back to the top or shows rows twice while the game runs.	路線ページの各区間の経路設定が専用のリストで開くようになり、ゲームの進行中に先頭へ戻ったり、同じ行が重複したりしなくなりました。
 A line calls at two stations or more, and not at the same station twice in a row. A ring calls at three or more, and not at the same station first and last.	路線は2駅以上に停車し、同じ駅に続けて停車できません。環状線は3駅以上に停車し、最初と最後を同じ駅にできません。
+A line can run all day or between a first and last train you set, every few minutes or fewer, and some trains can skip stops. All three are set in Lines.	路線は終日運行することも、始発と終電を決めて走らせることもできます。運転間隔は数分ごとでもそれ以上でも自由で、一部の列車に駅を通過させることもできます。この3つはどれも「路線」で設定します。
 A line code is one to three letters A–Z or digits.	路線記号はA–Zの英字か数字で1〜3文字です。
 A line keeps its trains at this depot: untick it on that line's depots first.	路線がこの車両基地に列車を置いています：先にその路線の車両基地でチェックを外してください。
 A line needs a station at each end.	路線には両端に駅が1つずつ必要です。
@@ -83,6 +87,8 @@ A melody needs at least one note, and at most {0}.	メロディは1音以上、{
 A mission each week: finish it within its week for its badge. Badges stay on this device, in every game.	毎週1つのミッション：その週のうちに達成するとバッジを獲得。バッジはこの端末のすべてのゲームに残ります。
 A name for this save, to find it in Saves.	「セーブデータ」で探しやすいよう名前を付けます。
 A new fleet costs {0}; the old aircraft are not paid back.	新しい機材は{0}です。古い機材は返金されません。
+A new game has Traffic control on: a train takes its whole route before it leaves, so on single track with nowhere to pass, only one train fits. Give trains somewhere to pass: open the station panel of a station in the middle and add a platform track to make a passing loop; or turn Snap to track off under More options in Network and lay a second track 4 m or more beside the first, for double track; or add a second platform at the end stations. Turning Traffic control off lets trains run regardless: the switch is under Whole network at the top of Lines.	新しいゲームでは「運行管理」がオンです。列車は発車前に経路全体を確保するので、行き違う場所のない単線には1本しか入れません。列車が行き違える場所を作りましょう。中間駅の駅パネルを開いてホーム線を追加すると待避線になります。または「路線網」の「その他のオプション」で「線路にスナップ」をオフにして、1本目から4 m以上離して2本目の線路を敷くと複線になります。終点の駅に2つ目のホームを追加する方法もあります。「運行管理」をオフにすると列車は制約なく走ります。スイッチは「路線」上部の「路線網全体」にあります。
+A new game runs at 600 times real time: a second on your screen is ten minutes in the game, so a high-speed train at 300 km/h crosses 50 km of map in a second. The map and the track are true to scale. To watch a train at its real speed, tap it and follow it, then tap 1× (real time) or 10× on the follow bar at the top of the map; the status bar shows the train's speed in km/h. You can also choose any speed from the speed menu beside the pause button. The game keeps the speed you chose when you stop following. If the status bar says "falling behind", the device cannot run the game that fast: choose a slower speed.	新しいゲームは実時間の600倍で進みます。画面の1秒がゲームの10分なので、時速300 kmの高速列車は1秒で地図上の50 kmを走ります。地図と線路は実寸どおりです。列車を実際の速さで見るには、列車をタップして追従し、地図上部の追従バーで1×（実時間）か10×をタップします。ステータスバーに列車の速度がkm/hで表示されます。一時停止ボタンの横の速度メニューから好きな速度も選べます。追従をやめても選んだ速度のままです。ステータスバーに「処理が追いついていません」と出たら、端末がその速さで動かせないので、遅い速度を選びましょう。
 A new language shows the next time the game opens.	新しい言語は次にゲームを開いたときに反映されます。
 A new map each time.	毎回新しい地図。
 A new stretch of track	新しい線路区間
@@ -106,6 +112,7 @@ A platform track goes beside level track only.	ホーム用の線路は平坦な
 A platform track runs beside the platform with a turnout at each end. Island: one platform between the tracks, 11 m apart. Side: a platform outside each track, 5 m apart.	ホームの線路はホームの横に敷かれ、両端に分岐器が付きます。島式：線路間に1面のホーム、線路間隔11 m。相対式：各線路の外側にホーム、線路間隔5 m。
 A population of {0}	人口{0}人
 A quiet month: little changed	穏やかな月：変化はわずか
+A railway brings people, and people bring buildings. Grow the towns along your lines into a city of 600,000.	鉄道は人を呼び、人は建物を呼びます。沿線の町を育てて、人口60万の都市にしましょう。
 A random map each game.	毎回ランダムな地図。
 A real line you buy now has its opening when its first train leaves: a bugle call, a banner, and the map shows the line.	買収した実在の路線は、一番列車が出発するときに開業式を行います。ファンファーレが鳴り、開業の横断幕が出て、地図がその路線を映します。
 A real station your trains carried passengers at gets its stamp the next day. Kept on this device.	列車が乗客を運んだ実在の駅には、翌日スタンプが押されます。この端末に記録されます。
@@ -129,6 +136,7 @@ A station cannot be linked with itself.	駅を自分自身と結ぶことはで�
 A station for {0}	{0}に駅を
 A station goes on your track, built with its platforms.	駅は線路の上に、ホームと一緒に建設されます。
 A station has a platform on that track. Remove the platform first: in Network, choose Remove, tap that track and tap “Remove platform”.	その線路に駅のホームがあります。先にホームを撤去してください：「路線網」で「撤去」を選び、その線路をタップして「ホームを撤去」をタップします。
+A station is full at 4,000 waiting, or 8,000 and 16,000 once expanded. Each of them waits for one line and one way and boards only a train that stops where they are going; people changing trains wait there too. So one way of one line can fill the station while the other trains leave part empty. The peak load is the fullest departure of the day, not the average. When a line has closed for the night its passengers wait for the first train, so a station can be full overnight. Open the station panel: it lists who waits for each line and way. Run more trains on the busiest one, lengthen its service hours, or build a line to where they are going. A busy station that is often full can also be expanded in its panel, but more room only helps when the trains have seats.	駅は待ち客4,000人で満員になります（拡張すると8,000人、16,000人）。待ち客はそれぞれ1つの路線の片方向を待ち、行き先に停まる列車にしか乗りません。乗り換え客もそこで待ちます。そのため、ある路線の片方向だけで駅が満員になり、ほかの列車は空席を残して発車することがあります。ピーク時の乗車率はその日いちばん混んだ発車の値で、平均ではありません。夜に運行を終えた路線の乗客は始発を待つので、夜通し満員になる駅もあります。駅パネルを開くと、路線と方向ごとの待ち客がわかります。いちばん混む路線の列車を増やす、運行時間を延ばす、行き先への路線を作る、のどれかを試しましょう。よく満員になる駅は駅パネルで拡張もできますが、場所が広がって役に立つのは列車に席があるときだけです。
 A station starts 0 to {0} trips a day.	駅の1日の旅客数は0〜{0}です。
 A station two lines share	2路線が停まる駅
 A station's faster growth from ample building materials now counts only the materials trains bring there.	建材が十分なときに駅周辺が早く発展する効果は、列車で運ばれた建材だけを数えるようになりました。
@@ -206,6 +214,7 @@ About {0} trips a day between its stops, about {1} min door to door	停留所間
 About {0} visitors a year ({1}, Tourism Administration)	年間約{0}人が来訪（{1}、交通部観光署）
 Above	後方上空
 Accelerates	加速
+Accounting says we're broke, and if this keeps up the company goes under! Shut down the lines that lose money and hold off on building anything new.	経理がもう金がないと言っている。このままじゃ会社がつぶれるぞ！赤字の路線を止めて、新しい建設はしばらく控えてくれ。
 Achievement unlocked: {0}	実績解除：{0}
 Achievement unlocked: {0} ({1})	実績解除：{0}（{1}）
 Achievement unlocked: {0} and {1} more	実績解除：{0}ほか{1}件
@@ -303,6 +312,7 @@ All lines on time, last {0} days: {1} (Taiwan Railway, past year: {2})	全路線
 All lines profitable ({0}+ lines)	全線黒字（運行路線 {0} 本以上）
 All linked	すべて接続済み
 All map layers	すべての地図レイヤー
+All my years as mayor, I watched young people rattle off to the next town on the bus every morning. If only there'd been a train.	町長だったころはずっと、若い者が毎朝バスに揺られて隣町へ出ていくのを見ていたよ。鉄道があったらなあ、と思ったものだ。
 All on time	全列車定刻
 All real island stations…	実際の島式駅すべて…
 All requests	すべての依頼
@@ -341,6 +351,7 @@ Announcements Muted	車内放送ミュート
 Announcements On	車内放送オン
 Another level from {0}	{0}と別の階
 Another level, {0} min	別の階へ {0}分
+Another year gone. Shiqiuling cost many lives to dig, so let's make this railway last: check this year's books and start with whichever stretch loses money.	また1年がたった。獅球嶺は多くの命を犠牲にして掘られたんだ。この鉄道を長く続けよう。今年の帳簿を確かめて、赤字の区間から手を付けてくれ。
 Any station page opens a full-screen departure board (classic split-flap or modern LED) with high-contrast night mode and live per-second countdowns.	各駅ページから全画面発車標（パタパタ式／LED式切替、夜間高コントラスト発光・秒単位カウントダウン付き）を開けるようになりました。
 Appearance	外観
 Apple Maps	Appleマップ
@@ -398,6 +409,8 @@ Average land value within 800 m: {0} a m²	800m圏の平均地価：1 m²あた�
 Avg Load	平均乗車率
 Back	戻る
 Back in the black: a profit this month	黒字転換：今月は利益
+Back in the day, the timber cut up on Mount Danda all rode this line out of the mountains. The 'cheng' in Checheng is Taiwanese for 'yard', and the yard out front used to be packed with push cars.	昔は丹大山で伐った木材が、みんなこの線で山から運び出されたんだ。車埕の「埕」は台湾語で「広場」のことで、駅前の広場は昔、トロッコでいっぱいだったよ。
+Back in the fifties I rode this line to work every morning, and the freight cars behind us were stacked with timber and cement. The train was never on time, but it never left us behind.	50年代は毎朝この線で通勤してね。後ろの貨車には木材やセメントが山積みだった。列車は時間どおりに来たためしがないが、置いていかれたことも一度もなかったよ。
 Back to 3D	3Dに戻る
 Back to Game	ゲームに戻る
 Back to Start Screen	スタート画面に戻る
@@ -499,9 +512,12 @@ Build a {0}	{0}を建てる
 Build here	ここに建設
 Build on a map of a real place	実在の場所の地図で建設
 Build one more station	駅をもう1つ建設
+Build station	駅を設置
 Build stations where the coverage layer shows people no station reaches.	駅勢圏レイヤーで駅が届いていない人がいる場所に駅を建てましょう。
 Build this road	この道路を敷く
 Build this stretch	この区間を建設
+Build track and a station beyond the line's last stop, then open Lines, pick the line and choose Add Stop at the End. Extending toward a town with no station is the surest way to turn a losing line around: the station master points to the nearest one.	路線の最後の停車駅の先に線路と駅を建設し、「路線」を開いて路線を選び、「最後に停車駅を追加」を選びます。駅のない町へ延ばすのが、赤字路線を立て直すいちばん確実な方法です。駅長がいちばん近い町を教えてくれます。
+Build track first, then choose Station in the building tools and tap the track. Put stations where people live and work: the Population layer in Map Layers shows where. Stations less than about 800 m apart share the same people, so spread them out.	先に線路を建設し、建設ツールで「駅」を選んで線路をタップします。駅は人が住み、働く場所に置きましょう。「地図レイヤー」の「人口」レイヤーで場所がわかります。駅どうしが約800 mより近いと同じ人を取り合うので、間隔をあけましょう。
 Build track joining the line's stations, with a platform at each, and its trains can run.	路線の駅を結ぶ線路を敷き、各駅にホームを造ると列車が走れます。
 Build where I tap	タップで即建設
 Building	建設
@@ -525,6 +541,7 @@ Buildings sold	建物売却額
 Builds once trains carry passengers from the station nearby.	近くの駅から列車が乗客を運ぶようになると建ちます。
 Built an X crossover	X形渡り線を建設しました
 Built an X crossover for {0}.	{0}でX形渡り線を建設しました。
+Built in 1921 to carry the valley's coal and bought by the Government-General in 1929, the Pingxi Line almost closed for its losses when the mines ran down. Visitors saved it: Shifen's falls, Jingtong's old streets and the sky lanterns of Pingxi. Take over the line and fill its trains, above all at the Sky Lantern Festival, when the crowds pour into Shifen and Pingxi.	谷の石炭を運ぶため1921年に造られ、1929年に台湾総督府が買い取った平渓線は、炭鉱が衰えると赤字で廃止寸前になりました。救ったのは観光客です。十分の滝、菁桐の老街、そして平渓の天灯。路線を引き継いで列車をいっぱいにしましょう。とりわけ天灯祭りには、十分と平渓に人が押し寄せます。
 Built station “{0}” with a {1} platform on {2}.	{2}に{1}のホームを持つ駅「{0}」を建設しました。
 Built {0} for {1}{2}.	{0}を{1}で建てました{2}。
 Built {0}: the line's trains go back to it at night from now on.	{0}を建設しました：以後、この路線の列車は夜間ここへ戻ります。
@@ -552,6 +569,7 @@ Busiest door of one train	列車で最も混むドア
 Busiest sections and unmet demand	最混雑区間と未充足の需要
 Busiest trips: {0} a day	旅客が最も多い区間：{0}（1日）
 Busiest: {0} → {1}, {2} riders a day	最多：{0} → {1}、1日{2}人
+Business headline: 'From Little Local Railway to Industry Giant.' Best story I've written all year.	経済面の見出し：「小さなローカル鉄道から業界の巨人へ」。今年いちばんの記事が書けました。
 Business: trading well, it sells for at least what you paid = {0}	事業価値：好調のため購入額以上で売却 = {0}
 Business: {0} × its profit of the last 12 months = {1}	事業価値：直近12か月の利益 × {0} = {1}
 Busy	混んでいる
@@ -565,7 +583,6 @@ Buy a type you have never owned and it goes on show the next day, raising the mu
 Buy for {0}	{0}で買収
 Buy one	1本購入
 Buy the land beside yours to make the map larger.	隣の土地を買って地図を広げます。
-Buy the map tile by tile	地図を区画ごとに購入
 Buy the {0}…	{0}を買収…
 Buy tile	区画を購入
 Buy {0}	{0}を買収
@@ -618,6 +635,7 @@ Calibrated Taiwan’s 3D level crossings with 384 official TRA records for accur
 Calls at	停車
 Calm three-beat cadence	終点向けの落ち着いた3拍カデンツ
 Camera Spots	ビューポイント
+Can I draw track with a drag?	ドラッグで線路を引ける？
 Can't Save the Game	ゲームを保存できません
 Can't branch off where the slope changes	勾配の変わる所では分岐できない
 Can't cross other track on the level	他の線路と平面交差できません
@@ -693,6 +711,7 @@ Choose stops	停車駅を選ぶ
 Choose the instrument voice used for your custom melodies and 1-bar cab chimes on this device.	自作の発車メロディと1小節の車内チャイムに使う音色をこの端末で選びます。
 Choose this	これにする
 Choose what kind of place {0} serves first.	先に{0}が担う地域の種類を選んでください。
+Choose your first real-world map ({0}). Flights unlock the others. Rovaniemi is always available.	{0}から最初の実在の地図を選びます。ほかの地域は航空路線の開通で解放されます。ロヴァニエミはいつでも遊べます。
 Chooses the trains shown and their cars.	表示する列車と両数を選びます。
 Chooses where to watch the train from; the horn and the photo are here too.	列車を見る位置を選びます。警笛と撮影もここにあります。
 Chosen when you start a new game.	ニューゲーム開始時に選びます。
@@ -821,6 +840,7 @@ Created {0} with {1} stops and a train, for {2}.	{0}を作成しました（{1}�
 Created {0} with {1} stops and {2} trains, for {3}.	{0}を作成しました（{1}駅、列車{2}本、{3}）。
 Created {0} with {1} stops.	{0}を作成しました（{1}駅）。
 Created {0} with {1} stops. Set how many trains it runs.	{0}を作成しました（停車駅{1}）。運行する列車数を設定してください。
+Creation order	作成順
 Credits	クレジット
 Crisp metallic concourse bell	澄んだ金属のコンコースベル
 Crosses a track on the flat: trains go straight across.	線路と平面交差します：列車は直進のみです。

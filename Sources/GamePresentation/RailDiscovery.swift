@@ -170,7 +170,7 @@ public enum RailDiscoveryOwnershipFilter: String, CaseIterable, Hashable, Sendab
         case .all:
             language.text("All", "全部")
         case .owned:
-            language.text("Operating", "營運中")
+            language.text("In service", "營運中")
         case .unacquired:
             language.text("Unacquired", "未收購")
         }
@@ -441,7 +441,7 @@ public struct RailDiscoveryStation: Identifiable, Hashable, Sendable {
             parts.append(categoryBadge)
         }
         if isOwned {
-            parts.append(language.text("Operating", "營運中"))
+            parts.append(language.text("In service", "營運中"))
             if activeTrainCount > 0 {
                 parts.append(language.text("\(activeTrainCount) trains", "\(activeTrainCount) 列運行中"))
             }

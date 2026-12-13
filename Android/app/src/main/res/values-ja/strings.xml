@@ -6,7 +6,23 @@
     <string name="trains_compact">全 %1$d 本 · %2$d 走行</string>
     <string name="bridge_time">進行 %1$d µs、列車取得 %2$d µs</string>
     <string name="pause">一時停止</string>
-    <string name="load_failed">ゲームを開けません：%1$s</string>
+    <string name="load_failed_title">ゲームを開けません</string>
+    <string name="load_failed_message">ゲームのデータを読み込めませんでした。もう一度お試しください。</string>
+    <string name="load_failed_engine_message">この端末でゲームを起動できませんでした。もう一度試すか、ゲームを閉じて開き直してください。</string>
+    <string name="action_retry">再試行</string>
+    <string name="action_close_game">ゲームを閉じる</string>
+    <string name="action_dismiss">OK</string>
+    <string name="notice_earlier_save_opened">最新のセーブを読み込めなかったため、以前のセーブを開きました。</string>
+    <string name="notice_saves_unreadable">セーブを読み込めなかったため、デモを開きました。</string>
+    <string name="notice_paused_lines_not_restored">ゲームを開きましたが、運休中の路線を完全には復元できませんでした。運行再開時に列車数と運行時間を確認してください。</string>
+    <string name="notice_autosave_failed">ゲームを離れるときにオートセーブできませんでした。「設定」の「セーブ・新規」から保存してください。</string>
+    <string name="notice_crashed_save_skipped">前回、セーブを開いたときにゲームが予期せず終了したため、今回はそのセーブをスキップして以前のセーブを開きました。スキップしたセーブはセーブ一覧に残っています。</string>
+    <string name="notice_crashed_saves_skipped_demo">前回、セーブを開いたときにゲームが予期せず終了したため、今回はセーブをスキップしてデモを開きました。セーブはセーブ一覧に残っています。</string>
+    <string name="action_cancel">キャンセル</string>
+    <string name="unsaved_switch_title">現在のゲームを保存しますか？</string>
+    <string name="unsaved_switch_message">現在のゲームには保存していない進行があります。保存せずに切り替えると、その進行は失われます。</string>
+    <string name="unsaved_switch_save_action">保存して続ける</string>
+    <string name="unsaved_switch_discard_action">保存せずに切り替える</string>
     <string name="mode_2d">2D</string>
     <string name="mode_3d">3D</string>
     <string name="preset_overview">俯瞰戦略</string>
@@ -46,6 +62,7 @@
     <string name="train_next_action">次の列車</string>
     <string name="train_empty_list">列車位置を受信中…</string>
     <string name="follow_card_header">3D リアルタイム追尾</string>
+    <string name="train_follow_unavailable">現在は線路上にいません</string>
 
     <string name="panel_settings_title">表示と設定</string>
     <string name="panel_settings_subtitle">テーマ・3D画質・セーブ・新規開始</string>
@@ -212,6 +229,7 @@
     <string name="feedback_dispatch_failed_fmt">%1$s の運行操作を実行できません</string>
     <string name="feedback_save_created_fmt">「%1$s」を保存しました</string>
     <string name="feedback_save_loaded_fmt">「%1$s」を読み込みました</string>
+    <string name="feedback_save_loaded_paused_lines_fmt">「%1$s」を読み込みましたが、運休中の路線を完全には復元できませんでした。運行再開時に列車数と運行時間を確認してください。</string>
     <string name="feedback_save_deleted_fmt">「%1$s」を削除しました</string>
     <string name="feedback_save_failed_fmt">「%1$s」の保存・読込に失敗しました</string>
     <string name="feedback_new_game_started_fmt">「%1$s」を開始しました</string>
@@ -231,6 +249,7 @@
     <string name="saves_autosave_action">クイック</string>
     <string name="saves_default_slot_name_fmt">台北路線網 %1$d日目</string>
     <string name="saves_autosave_label">オートセーブ</string>
+    <string name="saves_autosave_previous_label">ひとつ前</string>
     <string name="saves_empty_state">セーブデータがありません。上のボタンから現在の路線網を保存できます。</string>
     <string name="saves_slot_meta_fmt">%1$d日目 · %2$s · %3$d路線 · %4$d駅</string>
     <string name="saves_load_action">読込</string>
@@ -242,5 +261,10 @@
     <string name="new_game_demo_sub">32編成が稼働する桃園空港メトロの実ダイヤ世界</string>
     <string name="new_game_taiwan_title">台湾ニューゲーム</string>
     <string name="new_game_taiwan_sub">台北盆地から資金 NT$ 150M で路線網を建設</string>
+    <string name="new_game_taiwan_free_sub">台北盆地から資金無制限で路線網を建設</string>
+    <string name="new_game_mode_management">経営モード</string>
+    <string name="new_game_mode_management_sub">資金 NT$ 150M でスタート</string>
+    <string name="new_game_mode_free">フリープレイ</string>
+    <string name="new_game_mode_free_sub">資金無制限</string>
     <string name="new_game_start_action">開始</string>
 </resources>

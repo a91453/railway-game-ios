@@ -7,6 +7,71 @@ import XCTest
 /// iterates `edges.sorted()` so exact distance ties always pick the lowest
 /// `TrackEdgeID` deterministically, independent of `Set` hash order.
 final class RealLineJoiningTests: XCTestCase {
+    func testCorridorCutsScreenBeforePricingAndIsolateEachTrial() throws {
+        let metre = WorldCoordinate.unitsPerMetre
+        var world = GameWorld(bounds: .standard, economy: GameEconomy(balance: 100_000_000, costs: testCosts))
+        func point(_ metres: Int64, y: Int64 = 0) -> WorldCoordinate {
+            WorldCoordinate(x: 4096 + metres * metre, y: 4096 + y * metre)
+        }
+        let start = try world.buildTrackNode(at: point(0))
+        let end = try world.buildTrackNode(at: point(240))
+        let edge = try world.buildTrackEdge(from: start, to: end)
+        var copies = 0
+        var cuts = RealLineLaying.CorridorCuts(in: world) {
+            copies += 1
+            return $0.pricingCopy()
+        }
+        XCTAssertTrue(cuts.mayBeCut(near: point(0), far: point(240)))
+        XCTAssertFalse(cuts.mayBeCut(near: point(60, y: 2), far: point(120)))
+        XCTAssertFalse(cuts.mayBeCut(near: point(1), far: point(120)))
+        XCTAssertFalse(cuts.mayBeCut(near: point(0), far: point(239)))
+        XCTAssertEqual(copies, 0)
+        XCTAssertTrue(cuts.mayBeCut(near: point(60, y: 1), far: point(60)), "the first cut supplies the second node")
+        XCTAssertTrue(cuts.mayBeCut(near: point(0), far: point(60)))
+
+        // Compare both directions with independent, unfiltered trials.
+        // The second cut must see the first cut's pieces, the next trial
+        // must not. A point exactly a metre away is still in reach.
+        func reference(_ near: WorldCoordinate, _ far: WorldCoordinate) -> Bool {
+            var trial = world.pricingCopy()
+            for at in [near, far] where !trial.network.nodes.contains(where: { $0.position == at }) {
+                guard let under = RealLineLaying.edge(under: at, in: trial),
+                      (try? trial.splitTrackEdge(under.edge, at: under.distance)) != nil else { return false }
+            }
+            return true
+        }
+        for direction in [Int64(1), -1] {
+            for step in 0..<RealLineLaying.corridorTries {
+                let x = 120 + direction * Int64(step)
+                let near = point(x, y: step == 0 ? 1 : 0)
+                let far = point(x + direction * (step.isMultiple(of: 2) ? 1 : 40))
+                let expected = reference(near, far)
+                XCTAssertEqual(expected, !step.isMultiple(of: 2))
+                XCTAssertEqual(cuts.mayBeCut(near: near, far: far), expected)
+            }
+        }
+        XCTAssertEqual(copies, 1)
+        XCTAssertEqual(world.network.edges.map(\.id), [edge])
+    }
+
+    func testCorridorSamplesKeepTheFirstTieAndTheMinimumCutDistance() throws {
+        let metre = WorldCoordinate.unitsPerMetre
+        var world = GameWorld(bounds: .standard, economy: GameEconomy(balance: 100_000_000, costs: testCosts))
+        let a = try world.buildTrackNode(at: WorldCoordinate(x: 4096, y: 4096))
+        let b = try world.buildTrackNode(at: WorldCoordinate(x: 4096 + 120 * metre, y: 4096))
+        let edge = try world.buildTrackEdge(from: a, to: b)
+        let samples = RealLineLaying.TrackSamples([edge], in: world)
+        func sample(_ distance: Int64) throws -> RealLineLaying.OnTrack {
+            let point = WorldVector(x: Double(4096 + distance), y: 4096)
+            return try XCTUnwrap(samples.abreast(of: point, way: WorldVector(x: 1, y: 0), reach: Double(metre)).first?.on)
+        }
+        let minimum = GameWorld.minimumSplitPiece
+        XCTAssertFalse(try sample(minimum - metre / 8).cuts)
+        let tied = try sample(minimum + metre / 16)
+        XCTAssertEqual(tied.at.x, 4096 + minimum, "halfway between fine samples, keep the earlier one")
+        XCTAssertTrue(tied.cuts)
+    }
+
     func testOnTrackBreaksExactDistanceTiesDeterministicallyByTrackEdgeID() throws {
         let metre = Int64(RealLineAcquisition.metre)
         var world = GameWorld(

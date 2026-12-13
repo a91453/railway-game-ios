@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Map3DTrackLayout
 
 /// Playable 3D (Step 1): screen-space hit-testing for player trains on the
 /// 3D map, matching the bus/ferry/cable-car pickers so tapping a train body

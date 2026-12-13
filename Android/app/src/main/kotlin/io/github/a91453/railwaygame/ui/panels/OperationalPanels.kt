@@ -57,10 +57,13 @@ import io.github.a91453.railwaygame.R
 import io.github.a91453.railwaygame.StationDetail
 import io.github.a91453.railwaygame.StationOperationKind
 import io.github.a91453.railwaygame.StationPlace
+import io.github.a91453.railwaygame.TrainBadge
+import io.github.a91453.railwaygame.TrainLineBadgeResolver
 import io.github.a91453.railwaygame.WorldEconomySummary
 import io.github.a91453.railwaygame.classifyLineHealth
 import io.github.a91453.railwaygame.formatCompactMoney
 import io.github.a91453.railwaygame.formatIntegerCount
+import io.github.a91453.railwaygame.lineCodeLabel
 import io.github.a91453.railwaygame.ui.components.AlongActionButton
 import io.github.a91453.railwaygame.ui.components.AlongAdaptiveRow
 import io.github.a91453.railwaygame.ui.components.AlongGlyph
@@ -89,8 +92,24 @@ private fun rememberUiLocale(): Locale {
 private fun lineAccentColor(line: LineSummary, fallback: Color): Color =
     if (line.colorRgb >= 0) Color(0xFF000000L or line.colorRgb.toLong()) else fallback
 
-private fun lineCodeLabel(line: LineSummary): String =
-    line.code.ifBlank { "L${line.id}" }
+/**
+ * Decision 1421: a train's badge. Its line's code in the line's colour when
+ * GameCore named the line; else the train's own number on a plain ground,
+ * which is no line's colour.
+ */
+@Composable
+internal fun AlongTrainBadge(
+    badge: TrainBadge,
+    modifier: Modifier = Modifier,
+    compact: Boolean = true,
+) {
+    val c = AlongTheme.colors
+    val color = when (badge) {
+        is TrainBadge.OnLine -> badge.colorRgb?.let { Color(0xFF000000L or it.toLong()) } ?: c.accentTeal
+        is TrainBadge.OwnNumber -> c.textTertiary
+    }
+    AlongLineBadge(code = badge.label, color = color, modifier = modifier, compact = compact)
+}
 
 @Composable
 private fun lineHealthBadge(line: LineSummary): Pair<String, StatusTone> =
@@ -1244,8 +1263,8 @@ private fun StationDetailContent(
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 detail.arrivals.forEach { arr ->
-                    val line = lines.getOrNull(arr.lineIndex)
-                    val accent = line?.let { lineAccentColor(it, c.accentTeal) } ?: c.accentTeal
+                    // Decision 1421: the arriving train's own line, or its number when it has none.
+                    val badge = TrainLineBadgeResolver.resolve(arr.trainId, arr.lineIndex, lines)
                     val destName = stations.getOrNull(arr.destStationIndex)?.name
                     val loadPct = ((arr.loadPermille + 5L) / 10L).toInt().coerceIn(0, 999)
                     val delayMins = (arr.latenessSeconds / 60L).toInt()
@@ -1266,11 +1285,7 @@ private fun StationDetailContent(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                AlongLineBadge(
-                                    code = line?.let(::lineCodeLabel) ?: "T${arr.trainId}",
-                                    color = accent,
-                                    compact = true,
-                                )
+                                AlongTrainBadge(badge = badge)
                                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text(
                                         text = if (destName != null) {

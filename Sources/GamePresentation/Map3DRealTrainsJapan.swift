@@ -127,6 +127,17 @@ extension Map3DRealTrains {
             // The pack has all-stop services only. Use the shared commuter
             // stock here and reserve the 80000 for limited expresses.
             return Formation(key: Map3DHanshin1000.key, cars: Map3DHanshin1000.cars)
+        case "keihan":
+            // Decision 1349: the 8000 series, eight cars with its double
+            // decker and Premium Car, on the Main and Oto Lines; it stands
+            // in on the Nakanoshima Line too, whose own trains have no
+            // model yet.
+            return id == "KH" || id == "KHN" ? Formation(key: Map3DKeihan8000.key, cars: Map3DKeihan8000.cars) : nil
+        case "nankai":
+            // Decision 1349: the 50000 series (the rapi:t), six cars, on
+            // the Airport Line; it stands in on the Main Line too, whose
+            // commuter trains have no model yet.
+            return id == "NK" || id == "NKA" ? Formation(key: Map3DNankai50000.key, cars: Map3DNankai50000.cars) : nil
         case "hankyu":
             // Decision 1274: the Kyoto Main Line's 2300 series, eight cars
             // with the PRiVACE fourth.
