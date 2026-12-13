@@ -17,7 +17,7 @@ final class Map3DFarCanopyTests: XCTestCase {
     private func chunk(_ props: [Map3DInstance], canopy: Bool = true) throws -> Map3DScene.Chunk {
         var builder = Map3DScene.Builder(originX: 0, originY: 0, region: WorldRegion(minX: 0, minY: 0, maxX: 64_000, maxY: 64_000),
                                          world: .newGame())
-        builder.buildsFarCanopy = canopy
+        builder.state.farCanopy.enabled = canopy
         // A simplified city box beside the trees, as a real chunk has.
         builder.instancingBoxes = true
         builder.target = .far

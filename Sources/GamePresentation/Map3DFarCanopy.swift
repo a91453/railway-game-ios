@@ -245,3 +245,11 @@ extension Map3DScene.Chunk {
     /// Decision 1418: how many of ``farCanopy`` level `level` draws.
     public func farCanopyCount(at level: Int) -> Int { farCanopySteps.count(at: level, of: farCanopy.count) }
 }
+
+extension Map3DScene.Builder {
+    /// Decision 976 & 1418: whether each chunk's trees are kept as its far
+    /// canopy (``Map3DFarCanopy``).
+    struct FarCanopyState {
+        var enabled = Map3DFarCanopy.enabled
+    }
+}

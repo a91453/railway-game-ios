@@ -247,9 +247,6 @@ extension Map3DScene {
         /// Decision 455: whether the simplified city's boxes are kept as
         /// instances (the city's lots), not vertices.
         var instancingBoxes = false
-        /// Decision 1418: whether each chunk's trees are kept as its far
-        /// canopy (``Map3DFarCanopy``).
-        var buildsFarCanopy = Map3DFarCanopy.enabled
         var closeMeshes: [ChunkKey: Map3DMesh] = [:]
         var standInMeshes: [ChunkKey: Map3DMesh] = [:]
         /// Decision 625 續: what keeps its own colours, added to a chunk's
@@ -594,7 +591,7 @@ extension Map3DScene {
                 // Decision 833: and its trees under snow.
                 let chunkProps = snowy ? Map3DSnowTrees.cover(rawProps) : rawProps
                 // Decision 1418: its trees from afar, in their own colours (not the look).
-                let canopy = Map3DFarCanopy.build(chunkProps, enabled: buildsFarCanopy, season: canopySeason, region: look.streets, snow: snowy)
+                let canopy = Map3DFarCanopy.build(chunkProps, enabled: state.farCanopy.enabled, season: canopySeason, region: look.streets, snow: snowy)
                 let boxes = [mesh.bounds, far.bounds, chunkShadows.bounds, close.bounds, facade.bounds, standIn.bounds].compactMap { $0 } + farBoxes.map(\.bounds)
                     + propBoxes + signBoxes + canopy.boxes.map(\.bounds)
                 guard let first = boxes.first else { continue }
