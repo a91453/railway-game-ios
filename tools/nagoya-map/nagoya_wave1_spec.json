@@ -3,12 +3,15 @@
  "decision": 1405,
  "task": "NAGOYA-WAVE1-CONTRACT",
  "checkedOn": "2026-12-13",
+ "amendments": [
+  {"decision": 1436, "date": "2026-12-13", "scope": "airport：標高勘誤、代替跑道備查、TA24 座標差異、出典與查核日"}
+ ],
  "sources": {
   "plateau": "Project PLATEAU 3D 都市模型（国土交通省與各市區町村），公共データ利用規約 第1.0版（PDL 1.0，與 CC BY 4.0 相容），Site Policy https://www.mlit.go.jp/plateau/site-policy/",
   "openStreetMap": "© OpenStreetMap contributors（ODbL 1.0）https://www.openstreetmap.org/copyright 。軌道方位角由 OSM 軌線以長度加權推算。",
   "timetables": "JR 東海、名鐵、近鐵、名古屋市交通局、あおなみ線（名古屋臨海高速鐵道）公開的站一覽與 2026-03-14 改正時刻表；國土交通省令和 7 年度主要區間混雜率資料 https://www.mlit.go.jp/report/press/content/002013571.pdf",
   "coordinates": "國土地理院地名檢索（GSI）與各站 Wikipedia 條目的公開座標；外框中心由模型外框推算。",
-  "airport": "中部國際機場公開資料（https://www.centrair.jp/）與名鐵公開的到站時間。"
+  "airport": "中部國際機場營運者中部国際空港株式会社的官網 https://www.centrair.jp/ ；國土交通省航空局 2025-02-17 報道發表「中部国際空港の施設変更許可について」https://www.mlit.go.jp/report/press/kouku18_hh_000058.html （代替跑道）；愛知縣都市・交通局航空空港課「中部国際空港セントレア－空港の概要」https://www.pref.aichi.jp/soshiki/kouku/0000005832.html （主跑道規格）；氣象廳航空氣候表 RJGG https://www.jma.go.jp/jma/kishou/know/kouku/2_kannsoku/28_kikohyo/RJGG_e.pdf （標高、參考點）；SkyVector RJGG https://skyvector.com/airport/RJGG/Chubu-Centrair-International-Airport （標高、跑道兩端標高、跑道尺寸）；名鐵公開的到站時間。"
  },
  "game": {
   "nagoya_pack_in_game": false,
@@ -217,12 +220,39 @@
   "nameZH": "中部國際機場",
   "nameEN": "Chubu Centrair International Airport",
   "referencePoint": {"lat": 34.8584, "lon": 136.8054},
-  "elevationM": 5,
+  "elevationM": 3.7,
+  "elevationFt": 12,
+  "runwayElevationM": 4.57,
+  "runwayElevationFt": 15,
+  "elevationNote": "elevationM 是機場公布標高 12 ft（3.66 m，記 3.7 m），和參考點座標一起公布；runwayElevationM 是跑道 18、36 兩端的標高 15 ft（4.57 m）。兩個數字出自不同的公開欄位，不互相取代：機場島地面用 elevationM，跑道面用 runwayElevationM。",
   "runways": [{"designator": "18/36", "lengthM": 3500, "widthM": 60}],
+  "plannedRunway": {
+   "role": "alternative",
+   "nameJA": "代替滑走路",
+   "nameZH": "代替跑道",
+   "lengthM": 3290,
+   "widthM": 45,
+   "status": "planned",
+   "approvedOn": "2025-02-17",
+   "approvedBy": "国土交通省航空局",
+   "plannedOpeningBy": "2028-03-31",
+   "note": "依航空法第 43 條許可的施設變更：把現有跑道東側的誘導路改成代替跑道，事業期間令和 6–9 年度，供用開始預定期日 2028-03-31。許可公告沒有寫跑道編號。啟用前主跑道 18/36 仍是唯一營運跑道，runways 維持一條。"
+  },
   "railStation": "TA24",
   "railLine": "meitetsu:TA",
   "fastestRailToMeitetsuNagoyaMin": 28,
-  "verification": "跑道、標高、參考點取自機場公開資料，本合約未逐項重查；接機場模型前要再核對。",
+  "railStationPosition": {
+   "station": "TA24",
+   "status": "pending",
+   "candidates": [
+    {"source": "Wikipedia 日文版「中部国際空港駅」（34°51′35.6″N 136°48′58.1″E）", "lat": 34.8598889, "lon": 136.8161389},
+    {"source": "Wikipedia 英文版「Central Japan International Airport Station」", "lat": 34.8595, "lon": 136.8165}
+   ],
+   "differenceM": 54,
+   "resolution": "兩個公開座標相差約 54 m，都在參考點以東約 1 km。開圖時用 OSM 軌道中心線和國土地理院（GSI）地圖定案；在那之前 TA24 和其餘 79 站一樣不登錄站點座標，referencePoint 照舊當機場的代表座標。"
+  },
+  "verifiedOn": "2026-12-13",
+  "verification": "2026-12-13 雙源核實。標高 12 ft：氣象廳航空氣候表與 SkyVector 相同，日文 Wikipedia 記 3.7 m。跑道兩端標高 15 ft：SkyVector。主跑道 18/36、3,500 × 60 m：愛知縣航空空港課與 SkyVector 相同。參考點 34°51′30″N 136°48′19″E：氣象廳與 Wikipedia 相同。代替跑道 3,290 × 45 m、預定 2028-03-31 啟用：國土交通省航空局 2025-02-17 報道發表與其別紙。AIP 原文這次沒有直接開啟；鐵路最快 28 分沿用決策 1405。",
   "note": "首波只做單跑道航場參考；遊戲的機場規則不在這份合約。"
  },
  "preflight": {
@@ -543,7 +573,7 @@
   {"code": "TA16", "line": "meitetsu:TA", "ja": "新舞子", "zh": "新舞子", "en": "Shin Maiko", "kana": "しんまいこ", "hub": null, "readingSource": "名鐵官網站一覽＋Wikipedia（日、英）"},
   {"code": "TA22", "line": "meitetsu:TA", "ja": "常滑", "zh": "常滑", "en": "Tokoname", "kana": "とこなめ", "hub": null, "hardReading": true, "readingSource": "名鐵官網站一覽＋Wikipedia（日、英）"},
   {"code": "TA23", "line": "meitetsu:TA", "ja": "りんくう常滑", "zh": "臨空常滑", "en": "Rinkū Tokoname", "kana": "りんくうとこなめ", "hub": null, "readingSource": "名鐵官網站一覽＋Wikipedia（日、英）"},
-  {"code": "TA24", "line": "meitetsu:TA", "ja": "中部国際空港", "zh": "中部國際機場", "en": "Central Japan International Airport", "kana": "ちゅうぶこくさいくうこう", "hub": "chubu-airport", "zhAlt": "中部國際空港", "readingSource": "名鐵官網站一覽＋Wikipedia（日、英）"},
+  {"code": "TA24", "line": "meitetsu:TA", "ja": "中部国際空港", "zh": "中部國際機場", "en": "Central Japan International Airport", "kana": "ちゅうぶこくさいくうこう", "hub": "chubu-airport", "zhAlt": "中部國際空港", "note": "站點座標待開圖時定案：兩個公開座標相差約 54 m，見 airport.railStationPosition", "readingSource": "名鐵官網站一覽＋Wikipedia（日、英）"},
   {"code": "CA42", "line": "jrcentral:CA", "ja": "豊橋", "zh": "豐橋", "en": "Toyohashi", "kana": "とよはし", "hub": "toyohashi", "readingSource": "JR 東海官網＋Wikipedia（日）"},
   {"code": "CA47", "line": "jrcentral:CA", "ja": "蒲郡", "zh": "蒲郡", "en": "Gamagōri", "kana": "がまごおり", "hub": null, "hardReading": true, "readingSource": "JR 東海官網＋Wikipedia（日）"},
   {"code": "CA52", "line": "jrcentral:CA", "ja": "岡崎", "zh": "岡崎", "en": "Okazaki", "kana": "おかざき", "hub": null, "readingSource": "JR 東海官網＋Wikipedia（日）"},
