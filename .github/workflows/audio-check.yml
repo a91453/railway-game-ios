@@ -25,17 +25,28 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   layers:
-    runs-on: ubuntu-latest
+    # Decision 1428: a named image, not ubuntu-latest: layer S is compared
+    # byte for byte, and a new image's ffmpeg or numpy would turn it red
+    # with no change of ours.
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - name: Install numpy and ffmpeg
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq python3-numpy ffmpeg >/dev/null
+      # What the layers were made with, said before the check so a red run
+      # shows them.
+      - name: Versions
+        run: |
+          . /etc/os-release && echo "$PRETTY_NAME"
           python3 --version
           python3 -c 'import numpy; print("numpy", numpy.__version__)'
           ffmpeg -version | head -1
+          dpkg-query -W -f='${Package} ${Version}\n' ffmpeg python3-numpy
       - name: Check layers S and H
         run: python3 tools/audio/make_game_audio.py --check --layers S,H RailwayGameApp/Resources/Audio
       - name: Unit tests
