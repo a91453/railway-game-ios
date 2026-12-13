@@ -233,7 +233,7 @@ final class Map3DModelBuffers: @unchecked Sendable {
         return buffers.reduce(0) { $0 + ($1 == nil ? 0 : 1) }
     }
 
-    /// Bytes of the buffers made so far.
+    /// Bytes of the buffers currently cached.
     var bytes: Int {
         lock.lock()
         defer { lock.unlock() }
@@ -260,6 +260,15 @@ final class Map3DModelBuffers: @unchecked Sendable {
         let buffer = upload(doors.file, at: slot)
         doorBuffers[index] = buffer
         return buffer
+    }
+
+    /// The frame being drawn keeps its own references. The next one that
+    /// needs these doors can upload them again from the mapped file.
+    func releaseDoorBuffers() {
+        lock.withLock {
+            for buffer in doorBuffers.values { bytesMade -= buffer.length }
+            doorBuffers.removeAll()
+        }
     }
 
     private func upload(_ file: Map3DModelVertexFile, at index: Int) -> MTLBuffer? {
@@ -333,6 +342,8 @@ final class Map3DSceneCache {
 
     func memoryRunsShort() {
         lastMemoryWarning = CACurrentMediaTime()
+        // Both the system warning and the renderer's early warning come here.
+        Map3DTrainModels.shared.uploaded?.buffers.releaseDoorBuffers()
         clear()
     }
 
@@ -784,6 +795,9 @@ final class Map3DChunkStreamer {
     /// MEM3D (decision 749 續): when the chunks off the screen were last
     /// let go for the budget, so it is tried at most four times a second.
     private var shedAt: CFTimeInterval = -.infinity
+    /// Decision 1408: the memory level of the last frame, which is left
+    /// only with headroom to spare (``Map3DStreaming/MemoryPressure/recoveryDivisor``).
+    private var pressure = Map3DStreaming.MemoryPressure.normal
 
     /// The chunks built since that `scene` (built anew round the same
     /// place) does not hold whole: kept until built again.
@@ -872,7 +886,8 @@ final class Map3DChunkStreamer {
     func step(_ camera: Map3DCamera, at time: CFTimeInterval) {
         guard window != nil, let source else { return }
         let memory = Map3DStreaming.MemoryPressure(available: UInt64(os_proc_available_memory()), at: time,
-                                                   lastWarning: Map3DSceneCache.shared.lastMemoryWarning)
+                                                   lastWarning: Map3DSceneCache.shared.lastMemoryWarning, was: pressure)
+        pressure = memory
         let budget = Map3DSceneBudget.bytes(memory: FrameTimeRecorder.memoryTier)
         // MEM3D (decision 749 續): over the budget, what the camera has
         // turned from goes, so what it now sees can be built.
@@ -929,8 +944,11 @@ final class Map3DChunkStreamer {
                 await self?.finished(nil, keys: build, generation: generation, coarseOnly: coarseOnly, usedHighPriority: useHighPriority)
                 return
             }
-            let chunks = source.chunks(build, of: grid, trackCover: trackCover, detail: detail, detailAhead: detailAhead, facadesOverride: useFacades, skeletonOnly: coarseOnly)
-            let ready = maker?.make(chunks) ?? Map3DReadyChunks(chunks: [])
+            // Decision 1408: each chunk's vertices let go as its buffers are
+            // made, so the block is not held twice over on the way.
+            var chunks = source.chunks(build, of: grid, trackCover: trackCover, detail: detail, detailAhead: detailAhead, facadesOverride: useFacades, skeletonOnly: coarseOnly)
+            let ready = maker?.make(consuming: &chunks) ?? Map3DReadyChunks(chunks: [])
+            chunks = []
             await self?.finished(ready, keys: build, generation: generation, coarseOnly: coarseOnly, usedHighPriority: useHighPriority)
         }
     }

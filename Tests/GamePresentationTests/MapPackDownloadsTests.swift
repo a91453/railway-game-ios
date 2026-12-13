@@ -624,6 +624,22 @@ final class MapPackDownloadsTests: XCTestCase {
         XCTAssertFalse(MapPackDownloads.waitForAnswers([.fukuoka], timeout: 0))
     }
 
+    func testRetryDirectionsMatchTheAvailableAction() {
+        let stopped = MapPackStatus.failed(MapPackStall(seconds: 60, percent: 1).description)
+        for city in OverseasMap.allCases {
+            for status in [stopped, .failed("offline"), .refused(.noManifest)] {
+                for (language, retry) in [(DisplayLanguage.english, "Tap here to try again"), (.traditionalChinese, "點這裡再試一次"), (.japanese, "ここをタップして再試行")] {
+                    let row = city.notDownloadedText(status, in: language, canTap: true)
+                    XCTAssertTrue(row.contains(retry), row)
+                    XCTAssertFalse(city.notDownloadedText(status, in: language).contains(retry))
+                }
+            }
+            XCTAssertTrue(city.notDownloadedText(stopped, in: .english).contains("Settings"))
+            XCTAssertTrue(city.notDownloadedText(.removed, in: .traditionalChinese).contains("設定"))
+            XCTAssertTrue(city.notDownloadedText(.refused(.noManifest), in: .english, canTap: true).contains("saves"))
+        }
+    }
+
     /// Asking for a map fetches its pack only when it waits for the
     /// player's word or did not come; not one that is here, coming, not
     /// looked for yet, or removed by the player; and nothing in an app
@@ -899,5 +915,27 @@ final class MapPackDownloadsTests: XCTestCase {
         MapPackDownloads.note(kumamoto, .removed)
         XCTAssertFalse(MapPackDownloads.updateStillEarlier(kumamoto))
         XCTAssertFalse(MapPackDownloads.ask(kumamoto), "removed by player")
+    }
+
+    /// Decision 1428: a PMTiles archive whose gzip root directory is one
+    /// byte is damaged, and when that byte is the file's last, finding so
+    /// reads nothing past the end (it stopped the app).
+    func testAPMTilesRootDirectoryOfOneByteIsDamagedAndNotReadPastTheEnd() {
+        let problem = "its root directory is shorter than a gzip header (cut short)"
+        let sound = MapPackFixtures.pmtiles(bytes: 200)
+        XCTAssertNil(MapPackFileCheck.problem(name: "basemap.pmtiles", data: sound))
+        // The root directory the file's last byte, the tile data before it.
+        var last = sound
+        last[8] = 199
+        last[16] = 1
+        last[56] = 127
+        last[64] = 72
+        last[199] = 0x1F
+        XCTAssertEqual(last.count, 200)
+        XCTAssertEqual(MapPackFileCheck.problem(name: "basemap.pmtiles", data: last), problem)
+        // One byte where it was, the byte after it another section's.
+        var short = sound
+        short[16] = 1
+        XCTAssertEqual(MapPackFileCheck.problem(name: "basemap.pmtiles", data: short), problem)
     }
 }

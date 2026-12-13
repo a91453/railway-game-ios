@@ -30,6 +30,8 @@ extension Map3DScene.Builder {
     /// `before` comparison renders).
     mutating func addPlatforms(_ snapshot: RailwaySnapshot, frame: RealWorldFrame? = nil,
                                suppressed: [StationID: Map3DStationLandmark.PlatformSuppression]? = nil) {
+        // Decision 1434: those laid here, from this one on.
+        let firstLaid = state.platforms.laidPlatforms.count
         // Decision 860: those in tunnels, in their stations' boxes.
         addUndergroundPlatforms()
         let suppressed = suppressed ?? (frame ?? RealWorldFrame(world: world)).map {
@@ -180,6 +182,10 @@ extension Map3DScene.Builder {
                                               structure: platform.structure, island: island,
                                               edge: platform.platform.edge, drops: drops, onDeck: onDeck))
         }
+        // Decision 1434 (height plan, phase B7): the roads beside those
+        // laid on the ground, registered (nothing drawn changes).
+        let laidHere = state.platforms.laidPlatforms[firstLaid...]
+        registerRoadsBesidePlatforms(laidHere)
     }
 
     /// Where platform `index` of `platforms` stands beside its track

@@ -28,6 +28,14 @@ import GameCore
 // 2–6.5 m across and 10 m along, the same way) stands once, under their
 // middle, and a parapet or a truss's side stands only where no track runs
 // beside it.
+//
+// Decision 1417: three or four tracks side by side that no four-track
+// group names (``Map3DQuadTrackGroup``, decision 1346, which draws its
+// own) stand on one pier too, under the middle of the outermost two, as
+// wide as they lie apart (``Map3DViaducts/crossSection(of:in:cells:used:)``,
+// ``Map3DViaducts/sharedPierGroups(_:)``). A pier paired with the nearest
+// one only, so three tracks stood on a pair's pier and one more beside
+// it, four on two.
 
 /// Decision 407: the kinds of viaduct.
 enum Map3DViaduct: Sendable, Hashable {
@@ -419,6 +427,148 @@ struct Map3DViaducts: Sendable {
         }
         return nearest
     }
+
+    /// Decision 1417: the most tracks one pier stands under: as many as a
+    /// four-track group has (decision 1346).
+    static let sharedPierTracks = 4
+    /// Decision 1417: the furthest apart the outermost two tracks over
+    /// one pier lie, metres: four tracks 5 m apart (decision 1334's
+    /// through section), which takes the High Speed Rail's four at 4.5 m
+    /// too. Wider, the tracks stand on more piers, as evenly as may be.
+    static let sharedPierSpread: Float = 15
+    /// Decision 1417: the most tracks looked for across one cross-section
+    /// (a station's throat): the rest are looked for from the next pier.
+    static let sharedPierChain = 8
+
+    /// Decision 1417: `requests`' pier `seed` and those not yet stood
+    /// (`used`) of the tracks beside it, one a track, across the line
+    /// from one side to the other: each of the same kind of viaduct over
+    /// the same kind of ground, running the same way (either direction),
+    /// within half a span along of every other, 1.5 m to
+    /// ``Map3DViaduct/neighbourReach`` across from another of them and
+    /// 1.5 m or more from them all (nearer is the same track, or a
+    /// turnout's branch leaving it). `lateral` is how far across from
+    /// `seed`, metres, to its right. `cells` are the requests by
+    /// ``cell(_:)``.
+    ///
+    /// The nearest along joins first, as a pier found its pair (decision
+    /// 407), so beside one track only the answer is that pair.
+    static func crossSection(of seed: Int, in requests: [Pier], cells: [Map3DScene.ChunkKey: [Int]],
+                             used: [Bool]) -> [(index: Int, lateral: Float)] {
+        typealias Member = (index: Int, lateral: Float, ahead: Float)
+        let request = requests[seed]
+        guard let forward = Map3DPoint(request.forward.x, 0, request.forward.z).normalized else { return [(seed, 0)] }
+        let across = Map3DPoint(-forward.z, 0, forward.x)
+        let reach = request.viaduct.look(over: request.kind).span / 2
+        var members: [Member] = [(seed, 0, 0)]
+        // Those that may join, in the order found, and whether each has.
+        var pool: [Member] = []
+        var joined: [Bool] = []
+        var seen: Set<Int> = [seed]
+        func look(round index: Int) {
+            let home = cell(requests[index].top)
+            for dc in -1...1 {
+                for dr in -1...1 {
+                    for other in cells[Map3DScene.ChunkKey(column: home.column + dc, row: home.row + dr)] ?? []
+                    where !used[other] && !seen.contains(other) {
+                        let candidate = requests[other]
+                        guard candidate.viaduct == request.viaduct, candidate.kind == request.kind,
+                              let way = Map3DPoint(candidate.forward.x, 0, candidate.forward.z).normalized,
+                              abs(way.x * forward.x + way.z * forward.z) >= 0.9 else { continue }
+                        let offset = candidate.top - request.top
+                        let ahead = offset.x * forward.x + offset.z * forward.z
+                        guard abs(ahead) <= reach else { continue }
+                        seen.insert(other)
+                        pool.append((other, offset.x * across.x + offset.z * across.z, ahead))
+                        joined.append(false)
+                    }
+                }
+            }
+        }
+        look(round: seed)
+        while members.count < sharedPierChain {
+            var best: Int?
+            for (number, candidate) in pool.enumerated() where !joined[number] {
+                var beside = false, fits = true
+                for member in members {
+                    let gap = abs(candidate.lateral - member.lateral)
+                    guard gap >= 1.5, abs(candidate.ahead - member.ahead) <= reach else {
+                        fits = false
+                        break
+                    }
+                    if gap <= Map3DViaduct.neighbourReach { beside = true }
+                }
+                guard fits, beside, abs(candidate.ahead) < (best.map { abs(pool[$0].ahead) } ?? .infinity) else { continue }
+                best = number
+            }
+            guard let best else { break }
+            joined[best] = true
+            members.append(pool[best])
+            look(round: pool[best].index)
+        }
+        return members.sorted { $0.lateral < $1.lateral }.map { ($0.index, $0.lateral) }
+    }
+
+    /// Decision 1417: the tracks of one cross-section, `laterals` across
+    /// the line in order (metres), as the piers they stand on: runs of
+    /// tracks next to each other, each of at most ``sharedPierTracks``
+    /// whose outermost two lie at most ``sharedPierSpread`` apart; as few
+    /// piers as will do, their tracks shared out as evenly as may be (four
+    /// too far apart are two pairs, five a three and a pair).
+    static func sharedPierGroups(_ laterals: [Float]) -> [Range<Int>] {
+        let count = laterals.count
+        guard count > 0 else { return [] }
+        var groups = (count + sharedPierTracks - 1) / sharedPierTracks
+        while groups < count {
+            var ranges: [Range<Int>] = []
+            var start = 0
+            for group in 0..<groups {
+                let size = count / groups + (group < count % groups ? 1 : 0)
+                ranges.append(start..<start + size)
+                start += size
+            }
+            if ranges.allSatisfy({ laterals[$0.upperBound - 1] - laterals[$0.lowerBound] <= sharedPierSpread }) { return ranges }
+            groups += 1
+        }
+        return (0..<count).map { $0..<$0 + 1 }
+    }
+
+    /// Decision 1417: `requests` as the piers they stand on, each the
+    /// requests it stands for (the first the one it is asked of), in the
+    /// order their first comes: every cross-section
+    /// (``crossSection(of:in:cells:used:)``) as one pier, or shared out
+    /// (``sharedPierGroups(_:)``). A track alone and a pair as decision
+    /// 407 found them.
+    static func sharedPiers(of requests: [Pier]) -> [[Int]] {
+        var cells: [Map3DScene.ChunkKey: [Int]] = [:]
+        for (index, request) in requests.enumerated() { cells[cell(request.top), default: []].append(index) }
+        var used = [Bool](repeating: false, count: requests.count)
+        var standing: [[Int]] = []
+        for index in requests.indices where !used[index] {
+            let section = crossSection(of: index, in: requests, cells: cells, used: used)
+            for member in section { used[member.index] = true }
+            for tracks in sharedPierGroups(section.map(\.lateral)) { standing.append(section[tracks].map(\.index).sorted()) }
+        }
+        return standing
+    }
+
+    /// Where one pier stands under `members` (decision 407: one, or a
+    /// pair; decision 1417: three or four): under the middle of the two
+    /// furthest apart across the line (level unit `across`), at the
+    /// lowest girder's bottom, `spread` those two apart.
+    static func place(under members: [Pier], across: Map3DPoint) -> (top: Map3DPoint, foot: Float, spread: Float) {
+        var low = 0, high = 0
+        var laterals: [Float] = []
+        for (number, member) in members.enumerated() {
+            let offset = member.top - members[0].top
+            laterals.append(offset.x * across.x + offset.z * across.z)
+            if laterals[number] < laterals[low] { low = number }
+            if laterals[number] > laterals[high] { high = number }
+        }
+        let a = members[low], b = members[high]
+        return (Map3DPoint((a.top.x + b.top.x) / 2, members.map(\.top.y).min() ?? a.top.y, (a.top.z + b.top.z) / 2), (a.foot + b.foot) / 2,
+                laterals[high] - laterals[low])
+    }
 }
 
 extension Map3DScene.Builder {
@@ -428,6 +578,10 @@ extension Map3DScene.Builder {
         /// The feet of the viaducts' piers stood: a street passes under a
         /// viaduct only where no pier stands in it.
         var piers: [Map3DPoint] = []
+        /// Decision 1439: road supports recorded for D13 only. Streets
+        /// and D3 use the railway piers above.
+        var roadBridgePiers: [Map3DPoint] = []
+        var rampWallFeet: [Map3DPoint] = []
         /// Decision 407: the viaducts laid and their piers, drawn together
         /// (``addViaducts()``) so the tracks of a pair share a pier and a
         /// truss; where the last viaduct laid ended, so the next piece of
@@ -691,8 +845,8 @@ extension Map3DScene.Builder {
     /// Decision 1068: removes viaduct piers inside any elevated station's
     /// exclusion zone and adds one boundary pier just outside each end on
     /// every passing viaduct piece (precedents: decisions 869, 1035).
-    private func adjustedForElevatedStations(_ requests: [Map3DViaducts.Pier],
-                                             of pieces: [Map3DViaducts.Piece]) -> [Map3DViaducts.Pier] {
+    private mutating func adjustedForElevatedStations(_ requests: [Map3DViaducts.Pier],
+                                                      of pieces: [Map3DViaducts.Piece]) -> [Map3DViaducts.Pier] {
         let exclusions = state.stations.elevatedPierExclusions
         guard !exclusions.isEmpty else { return requests }
         var kept = requests.filter { req in !exclusions.contains { $0.contains(req.top) } }
@@ -714,7 +868,7 @@ extension Map3DScene.Builder {
                         let across = abs((p.x - ex.origin.x) * ex.left.x + (p.z - ex.origin.z) * ex.left.z)
                         guard across <= ex.halfWidth + 2 else { continue }
                         let top = p + Map3DPoint(0, -Self.bedDrop - look.girderDepth, 0)
-                        let foot = ground(at: p)
+                        let foot = openGround(x: p.x, z: p.z)
                         guard top.y - foot > 0.5 else { break }
                         let nearExisting = kept.contains {
                             $0.piece == pieceIndex && hypot($0.top.x - top.x, $0.top.z - top.z) < 8
@@ -740,6 +894,15 @@ extension Map3DScene.Builder {
     /// stand in one is moved along its line (`pieces`, the viaducts the
     /// requests stand under), else stood beside the road under a wider
     /// cap, else made a portal over the road (`Map3DPierRoads.swift`).
+    ///
+    /// Decision 1417: three or four tracks side by side one pier too
+    /// (``Map3DViaducts/crossSection(of:in:cells:used:)``), under the
+    /// middle of the outermost two and as wide as they lie apart: a
+    /// railway's wall as it widens under a pair, the High Speed Rail's
+    /// column and a metro's round one wider by what the tracks lie apart
+    /// past a pair's furthest (``Map3DViaduct/Pier/widening(spread:tracks:)``).
+    /// It keeps off the roads as one pier, by its wider foot, and the
+    /// shops' spans (decision 1035) are those between such piers.
     mutating func addPiers(_ requests: [Map3DViaducts.Pier], of pieces: [Map3DViaducts.Piece] = []) {
         let requests = adjustedForElevatedStations(requests, of: pieces)
         // Decision 709: under their decks seen from above, so left out
@@ -747,53 +910,29 @@ extension Map3DScene.Builder {
         let outer = sizing
         if target == .base { sizing = Map3DFarDetail.bridgeStructure }
         defer { sizing = outer }
-        var cells: [Map3DScene.ChunkKey: [Int]] = [:]
-        for (index, request) in requests.enumerated() { cells[Map3DViaducts.cell(request.top), default: []].append(index) }
-        var used = [Bool](repeating: false, count: requests.count)
         // Decision 1035: each piece's piers as they stand, for the spans
         // between them.
         var stood: [Int: [Map3DViaducts.StoodPier]] = [:]
         defer { addShopSpans(stood) }
         let roads = pierRoads(near: requests)
         let lines = Map3DViaducts.extendedLines(for: pieces)
-        for (index, request) in requests.enumerated() where !used[index] {
-            used[index] = true
+        // Decision 1417: each cross-section's piers together: a track
+        // alone, a pair, or three or four side by side on one pier.
+        for group in Map3DViaducts.sharedPiers(of: requests) {
+            let request = requests[group[0]]
+            let others = group.dropFirst().map { requests[$0] }
             let look = request.viaduct.look(over: request.kind)
             guard var forward = Map3DPoint(request.forward.x, 0, request.forward.z).normalized else { continue }
             var across = Map3DPoint(-forward.z, 0, forward.x)
-            // Its pair: the nearest along.
-            var pair: (index: Int, ahead: Float)?
-            let home = Map3DViaducts.cell(request.top)
-            for dc in -1...1 {
-                for dr in -1...1 {
-                    for other in cells[Map3DScene.ChunkKey(column: home.column + dc, row: home.row + dr)] ?? [] where !used[other] {
-                        let candidate = requests[other]
-                        guard candidate.viaduct == request.viaduct, candidate.kind == request.kind,
-                              let way = Map3DPoint(candidate.forward.x, 0, candidate.forward.z).normalized,
-                              abs(way.x * forward.x + way.z * forward.z) >= 0.9 else { continue }
-                        let offset = candidate.top - request.top
-                        let lateral = abs(offset.x * across.x + offset.z * across.z), ahead = abs(offset.x * forward.x + offset.z * forward.z)
-                        guard lateral >= 1.5, lateral <= Map3DViaduct.neighbourReach, ahead <= look.span / 2,
-                              ahead < (pair?.ahead ?? .infinity) else { continue }
-                        pair = (other, ahead)
-                    }
-                }
-            }
-            if let pair { used[pair.index] = true }
-            let other = pair.map { requests[$0.index] }
-            // Where one pier stands under `a`, or under the middle of `a`
-            // and `b`.
-            func under(_ a: Map3DViaducts.Pier, _ b: Map3DViaducts.Pier?, across: Map3DPoint) -> (top: Map3DPoint, foot: Float, spread: Float) {
-                guard let b else { return (a.top, a.foot, 0) }
-                let offset = b.top - a.top
-                return (Map3DPoint((a.top.x + b.top.x) / 2, min(a.top.y, b.top.y), (a.top.z + b.top.z) / 2), (a.foot + b.foot) / 2,
-                        abs(offset.x * across.x + offset.z * across.z))
-            }
-            var (top, foot, spread) = under(request, other, across: across)
+            var (top, foot, spread) = Map3DViaducts.place(under: [request] + others, across: across)
+            // Decision 1439: resolve cut floors at each pier's own coordinates
+            // rather than keeping endpoint-interpolated openGround across chunks.
+            let trackFoot = ([request] + others).map { openGround(x: $0.top.x, z: $0.top.z) }.min() ?? foot
+            foot = min(openGround(x: top.x, z: top.z), trackFoot)
             // Decision 869: none under a deck a suspension bridge's cables carry.
             guard top.y - foot > 0.5, !hangsFromCables(x: top.x, z: top.z) else { continue }
             // Decision 1052: off the roads.
-            let size = look.pier.foot(spread: spread)
+            let size = look.pier.foot(spread: spread, tracks: group.count)
             var aside: Float = 0
             var portal: (left: Float, right: Float)?
             if !roads.isEmpty, roads.depth(of: top, forward: forward, halfAlong: size.along, halfAcross: size.across) != nil {
@@ -804,24 +943,25 @@ extension Map3DScene.Builder {
                 func moved(_ pier: Map3DViaducts.Pier, by distance: Float) -> Map3DViaducts.Pier? {
                     guard pier.piece < lines.count,
                           let found = Map3DViaducts.point(along: lines[pier.piece], from: pier.top, by: distance) else { return nil }
-                    return Map3DViaducts.Pier(top: found.point + Map3DPoint(0, -Self.bedDrop - look.girderDepth, 0), foot: ground(at: found.point),
+                    return Map3DViaducts.Pier(top: found.point + Map3DPoint(0, -Self.bedDrop - look.girderDepth, 0),
+                                              foot: openGround(x: found.point.x, z: found.point.z),
                                               forward: found.forward, kind: pier.kind, viaduct: pier.viaduct, piece: pier.piece, owned: pier.owned)
                 }
                 func slid(_ distance: Float, way: Float) -> (top: Map3DPoint, foot: Float, spread: Float, forward: Map3DPoint,
                                                              across: Map3DPoint, size: (along: Float, across: Float))? {
                     guard let first = moved(request, by: way * distance),
                           let along = Map3DPoint(first.forward.x, 0, first.forward.z).normalized else { return nil }
-                    var second: Map3DViaducts.Pier?
-                    if let other {
-                        // The pair's other the same way along the first.
+                    var all = [first]
+                    for other in others {
+                        // The others the same way along the first.
                         let same: Float = other.forward.x * request.forward.x + other.forward.z * request.forward.z >= 0 ? 1 : -1
                         guard let found = moved(other, by: way * distance * same) else { return nil }
-                        second = found
+                        all.append(found)
                     }
                     let side = Map3DPoint(-along.z, 0, along.x)
-                    let place = under(first, second, across: side)
+                    let place = Map3DViaducts.place(under: all, across: side)
                     guard place.top.y - place.foot > 0.5 else { return nil }
-                    return (place.top, place.foot, place.spread, along, side, look.pier.foot(spread: place.spread))
+                    return (place.top, place.foot, place.spread, along, side, look.pier.foot(spread: place.spread, tracks: group.count))
                 }
                 func clearAside(at center: Map3DPoint, forward: Map3DPoint, across: Map3DPoint, size: (along: Float, across: Float)) -> Float? {
                     var out: Float = 0.5
@@ -905,29 +1045,48 @@ extension Map3DScene.Builder {
                 // them at the girders' own height (the girders frame into
                 // it), so the road under it keeps the girders' clearance.
                 let leg = Map3DPierRoads.leg, beam = look.girderDepth - look.slabDepth + Map3DPierRoads.beamDrop
-                let feet = [top + across * -portal.left, top + across * portal.right].map { Map3DPoint($0.x, min(foot, ground(at: $0)), $0.z) }
+                let feet = [top + across * -portal.left, top + across * portal.right].map {
+                    Map3DPoint($0.x, min(foot, openGround(x: $0.x, z: $0.z)), $0.z)
+                }
                 state.elevated.piers += feet
                 state.elevated.portals.append((feet[0], feet[1]))
-                let middle = (feet[0] + feet[1]) * 0.5
+                var middle = (feet[0] + feet[1]) * 0.5
+                var wide = portal.left + portal.right + leg * 2
+                if Map3DViaduct.Pier.widening(spread: spread, tracks: group.count) > 0 {
+                    // Decision 1417: under three or four tracks the beam
+                    // reaches out past its legs to the outermost girders.
+                    let reach = (spread + look.girderWidth) / 2
+                    let low = min(-portal.left - leg, -reach), high = max(portal.right + leg, reach)
+                    middle = top + across * ((low + high) / 2)
+                    wide = high - low
+                }
                 mesh(at: Map3DPoint(top.x, foot, top.z)) { mesh in
                     for base in feet {
                         mesh.addBox(base: base, forward: forward, length: leg * 2, width: leg * 2, height: max(top.y - Map3DPierRoads.beamDrop - base.y, 0.1),
                                     top: Map3DPalette.concrete, side: Map3DPalette.concrete, frontPaint: Self.concrete, flankPaint: Self.concrete)
                     }
                     mesh.addBox(base: Map3DPoint(middle.x, top.y - Map3DPierRoads.beamDrop, middle.z), forward: forward, length: max(look.capAlong, leg * 2),
-                                width: portal.left + portal.right + leg * 2, height: beam, top: Map3DPalette.concrete, side: Map3DPalette.concrete,
+                                width: wide, height: beam, top: Map3DPalette.concrete, side: Map3DPalette.concrete,
                                 frontPaint: Self.concrete, flankPaint: Self.concrete)
                 }
                 continue
             }
-            let base = Map3DPoint(top.x, foot, top.z) + across * aside
+            // A shared midpoint or a sideways shift can put the column
+            // in a cutting missed by both tracks' samples.
+            let basePos = top + across * aside
+            let baseFoot = min(foot, openGround(x: basePos.x, z: basePos.z))
+            let base = Map3DPoint(basePos.x, baseFoot, basePos.z)
+            let height = max(capFoot - baseFoot, 0.1)
             // The cap reaches from the pier to the girders it carries.
             let reach = abs(aside) * 2
+            // Decision 1417: wider under three or four tracks (nothing
+            // under a pair).
+            let wider = Map3DViaduct.Pier.widening(spread: spread, tracks: group.count)
             state.elevated.piers.append(base)
             mesh(at: base) { mesh in
                 switch look.pier {
                 case let .wall(along, wide, cap):
-                    mesh.addBox(base: base, forward: forward, length: along, width: wide + spread, height: max(capFoot - foot, 0.1),
+                    mesh.addBox(base: base, forward: forward, length: along, width: wide + spread, height: height,
                                 top: Map3DPalette.concrete, side: Map3DPalette.concrete, frontPaint: Self.concrete, flankPaint: Self.concrete)
                     if cap > 0 || reach > 0 {
                         let depth = look.capDepth > 0 ? look.capDepth : Map3DPierRoads.beam
@@ -936,14 +1095,27 @@ extension Map3DScene.Builder {
                                     frontPaint: Self.concrete, flankPaint: Self.concrete)
                     }
                 case let .column(along, wide, head):
-                    mesh.addBox(base: base, forward: forward, length: along, width: wide, height: max(capFoot - foot, 0.1),
+                    mesh.addBox(base: base, forward: forward, length: along, width: wide + wider, height: height,
                                 top: Map3DPalette.concrete, side: Map3DPalette.concrete, frontPaint: Self.concrete, flankPaint: Self.concrete)
-                    mesh.addBox(base: Map3DPoint(top.x, capFoot, top.z), forward: forward, length: look.capAlong, width: head + reach,
+                    mesh.addBox(base: Map3DPoint(top.x, capFoot, top.z), forward: forward, length: look.capAlong, width: head + wider + reach,
                                 height: look.capDepth, top: Map3DPalette.concrete, side: Map3DPalette.concrete,
                                 frontPaint: Self.concrete, flankPaint: Self.concrete)
                 case let .round(radius, cap):
-                    mesh.addCylinder(base: base, radius: radius, height: max(capFoot - foot, 0.1), sides: 8,
-                                     top: Map3DPalette.concrete, side: Map3DPalette.concrete, paint: Self.concrete, capped: false)
+                    if wider > 0 {
+                        // Decision 1417: a round-ended pier: a column
+                        // towards each side and a wall between them, a
+                        // little thinner so no two faces lie in one plane.
+                        for sign in [Float(-1), 1] {
+                            mesh.addCylinder(base: base + across * (sign * wider / 2), radius: radius, height: height, sides: 8,
+                                             top: Map3DPalette.concrete, side: Map3DPalette.concrete, paint: Self.concrete, capped: false)
+                        }
+                        mesh.addBox(base: base, forward: forward, length: radius * 1.8, width: wider, height: height,
+                                    top: Map3DPalette.concrete, side: Map3DPalette.concrete, frontPaint: Self.concrete, flankPaint: Self.concrete,
+                                    capped: false)
+                    } else {
+                        mesh.addCylinder(base: base, radius: radius, height: height, sides: 8,
+                                         top: Map3DPalette.concrete, side: Map3DPalette.concrete, paint: Self.concrete, capped: false)
+                    }
                     mesh.addBox(base: Map3DPoint(top.x, capFoot, top.z), forward: forward, length: look.capAlong, width: cap + spread + reach,
                                 height: look.capDepth, top: Map3DPalette.concrete, side: Map3DPalette.concrete,
                                 frontPaint: Self.concrete, flankPaint: Self.concrete)

@@ -52,6 +52,73 @@ final class MapPackPhaseDeadlineTests: XCTestCase {
 
     // MARK: - F1: MapPackPhaseDeadline
 
+    /// Neither the timer nor the system call is allowed to finish until
+    /// the caller has returned and both tasks have received cancellation.
+    func testCallerCancellationReturnsBeforeTheDeadlineAndTheRemovalEnds() async throws {
+        let pending = MapPackPendingRemovals()
+        let id = "mappack-kansai"
+        let timer = Gate(), removal = Gate()
+        defer {
+            timer.release()
+            removal.release()
+        }
+        let timerStarted = XCTestExpectation(description: "timer started")
+        let workStarted = XCTestExpectation(description: "removal started")
+        let timerCancelled = XCTestExpectation(description: "timer cancelled")
+        let workCancelled = XCTestExpectation(description: "removal cancelled")
+        let returned = XCTestExpectation(description: "caller received CancellationError")
+        let caller = Task {
+            do {
+                try await MapPackPhaseDeadline.remove(id, pending: pending, sleep: { _ in
+                    await withTaskCancellationHandler {
+                        timerStarted.fulfill()
+                        await timer.wait()
+                    } onCancel: { timerCancelled.fulfill() }
+                }) {
+                    await withTaskCancellationHandler {
+                        workStarted.fulfill()
+                        await removal.wait()
+                    } onCancel: { workCancelled.fulfill() }
+                }
+                XCTFail("the cancelled caller should throw")
+            } catch is CancellationError {
+                returned.fulfill()
+            } catch {
+                XCTFail("unexpected \(error)")
+            }
+        }
+        await fulfillment(of: [timerStarted, workStarted], timeout: 2)
+        caller.cancel()
+        await fulfillment(of: [returned, timerCancelled, workCancelled], timeout: 2)
+        XCTAssertTrue(pending.isPending(id), "a cancelled removal might still go through")
+        removal.release()
+        for _ in 0..<200 where pending.isPending(id) {
+            try await Task.sleep(nanoseconds: 5_000_000)
+        }
+        XCTAssertFalse(pending.isPending(id))
+    }
+
+    func testCancellationBeforeRegistrationSkipsRemovalAndClearsItsToken() async {
+        let pending = MapPackPendingRemovals()
+        let id = "mappack-kansai"
+        let start = Gate()
+        let caller = Task {
+            await start.wait()
+            try await MapPackPhaseDeadline.remove(id, pending: pending) {
+                XCTFail("an already cancelled caller must not start a removal")
+            }
+        }
+        caller.cancel()
+        start.release()
+        do {
+            try await caller.value
+            XCTFail("the cancelled caller should throw")
+        } catch {
+            XCTAssertTrue(error is CancellationError)
+        }
+        XCTAssertFalse(pending.isPending(id))
+    }
+
     /// A manifest that never comes is given up on after its deadline, as a
     /// stalled download: Try Again, not reinstall advice.
     func testACallThatNeverAnswersIsGivenUpOn() async {

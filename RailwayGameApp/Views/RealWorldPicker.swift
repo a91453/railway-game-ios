@@ -84,6 +84,7 @@ struct RealWorldPicker: View {
     /// The middle of the map in view: where the game's map would start.
     @State private var middle: CLLocationCoordinate2D
     @State private var query = ""
+    @State private var pendingStart: (title: String, action: () -> Void)?
     @State private var search = PlaceSearch()
     /// Counts the list's taps that moved the map, each of which leaves the
     /// search (``SearchLeaver``) so Build Here is there at once
@@ -146,8 +147,11 @@ struct RealWorldPicker: View {
                         HStack(spacing: 0) {
                             preview
                             Divider()
+                            // At accessibility sizes the map summaries wrap
+                            // over many screens in a 360 pt column. Give the
+                            // list more width while keeping the map usable.
                             places
-                                .frame(width: min(360, size.width / 2))
+                                .frame(width: dynamicTypeSize.isAccessibilitySize ? size.width * 0.6 : min(360, size.width / 2))
                         }
                     } else {
                         VStack(spacing: 0) {
@@ -183,9 +187,28 @@ struct RealWorldPicker: View {
                         start()
                     }
                     .disabled(anchor == nil)
+                    .accessibilityHint(Text(verbatim: placementHint))
                     .accessibilityIdentifier("realWorld.start")
                 }
             }
+        }
+        .alert(
+            Text(verbatim: pendingStart?.title ?? ""),
+            isPresented: Binding(get: { pendingStart != nil }, set: { if !$0 { pendingStart = nil } }),
+            presenting: pendingStart
+        ) { choice in
+            Button(role: .cancel) {} label: {
+                Text(verbatim: launcher.language.text("Cancel", "取消"))
+            }
+            Button(action: choice.action) {
+                Text(verbatim: launcher.language.text("Start", "開始"))
+            }
+            .accessibilityIdentifier("realWorld.confirmFirstMap")
+        } message: { _ in
+            Text(verbatim: launcher.language.text(
+                "Other regions unlock when flights begin. Rovaniemi is always available.",
+                "其他地區要等航線開航後才能玩。羅瓦涅米隨時可玩。"
+            ))
         }
     }
 
@@ -402,8 +425,34 @@ struct RealWorldPicker: View {
         #endif
     }
 
+    private var placementHint: String {
+        launcher.language.text(
+            "Tap the map or move it to place the square, then tap Build Here.",
+            "點地圖或移動地圖來放方框，再按「在這裡建造」。"
+        )
+    }
+
     private var places: some View {
         List {
+            let routes = launcher.airRoutes
+            let language = launcher.language
+            // Keep the guidance together, leaving the top free for matches
+            // while searching with the keyboard up.
+            if query.isEmpty {
+                VStack(alignment: .leading, spacing: 4) {
+                    if let hint = routes.firstMapHint(in: language) {
+                        Text(verbatim: hint)
+                            .foregroundStyle(Theme.textPrimary)
+                            .accessibilityIdentifier("realWorld.firstMapHint")
+                    }
+                    Text(verbatim: placementHint)
+                        .foregroundStyle(Theme.textSecondary)
+                        .accessibilityIdentifier("realWorld.placementHint")
+                }
+                .font(.footnote)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityElement(children: .contain)
+            }
             // Decision 262: the list's cities whose names match as the
             // player types.
             let cities = RealWorldPlace.matching(query)
@@ -454,13 +503,8 @@ struct RealWorldPicker: View {
             // Decision 88: one map of the whole of Taiwan, for lines from
             // one end of it to the other. Decision 477: first of the
             // places, not after Taiwan's 22, where it was found last.
-            // And first of the list while nothing is typed, above the
-            // recent places and the square's hint: a city's map that
-            // flights opened sat under the half-screen list's foot, where
-            // a player told to choose it did not find it (2026-11-14).
+            // Keep whole maps ahead of recent places.
             Section {
-                let routes = launcher.airRoutes
-                let language = launcher.language
                 WholeMapRow(
                     id: "realWorld.wholeTaiwan", name: language.text("The whole of Taiwan", "全台灣"), symbol: "map.fill",
                     summary: language.text(
@@ -469,8 +513,10 @@ struct RealWorldPicker: View {
                     ),
                     howToOpen: routes.canStart(AirMap.taiwan.id) ? nil : routes.howToOpen(AirMap.taiwan.id, in: language)
                 ) {
-                    dismiss()
-                    launcher.startWholeTaiwan()
+                    confirmStart(on: AirMap.taiwan.id) {
+                        dismiss()
+                        launcher.startWholeTaiwan()
+                    }
                 }
                 .disabled(launcher.population == nil)
                 // Decision 712: the cities outside Taiwan the app has the
@@ -482,6 +528,7 @@ struct RealWorldPicker: View {
                 let _ = mapPackAnswers
                 let maps = launcher.overseasMapRows(in: language)
                 let overseas = ForEach(maps, id: \.city) { row in
+                    let whenClosed: (() -> Void)? = row.asksForDownload ? { _ = launcher.askForMapPack(of: row.city) } : nil
                     // Decision 999: a row for each place its map can
                     // begin round (Japan: Fukuoka, Saga, Kumamoto).
                     ForEach(launcher.overseasStartRows(for: row, in: language), id: \.start) { start in
@@ -491,9 +538,11 @@ struct RealWorldPicker: View {
                             summary: start.summary, howToOpen: row.closed,
                             closedSymbol: row.waitsForDownload ? "arrow.down.circle" : "lock.fill",
                             // Decision 1118: a tap asks for its map pack.
-                            whenClosed: row.asksForDownload ? { _ = launcher.askForMapPack(of: row.city) } : nil
+                            whenClosed: whenClosed
                         ) {
-                            if launcher.startOverseasMap(row.city, start: start.start) { dismiss() }
+                            confirmStart(on: row.city.rawValue) {
+                                if launcher.startOverseasMap(row.city, start: start.start) { dismiss() }
+                            }
                         }
                     }
                     // Decision 992: a map that starts with four tiles can
@@ -503,9 +552,11 @@ struct RealWorldPicker: View {
                             id: "realWorld.overseas.\(row.city.rawValue).whole", name: row.city.wholeMapName(in: language),
                             symbol: "map.fill", summary: whole, howToOpen: row.closed,
                             closedSymbol: row.waitsForDownload ? "arrow.down.circle" : "lock.fill",
-                            whenClosed: row.asksForDownload ? { _ = launcher.askForMapPack(of: row.city) } : nil
+                            whenClosed: whenClosed
                         ) {
-                            if launcher.startOverseasMap(row.city, wholeMap: true) { dismiss() }
+                            confirmStart(on: row.city.rawValue) {
+                                if launcher.startOverseasMap(row.city, wholeMap: true) { dismiss() }
+                            }
                         }
                     }
                 }
@@ -558,10 +609,6 @@ struct RealWorldPicker: View {
                             .foregroundStyle(Theme.textPrimary)
                             .accessibilityIdentifier("realWorld.area")
                     }
-                    Text(verbatim: launcher.language.text(
-                        "Tap the map or move it to place the square, then tap Build Here.",
-                        "點地圖或移動地圖來放方框，再按「在這裡建造」。"
-                    ))
                     // Decision 198: the ground chosen in the new game's options.
                     if launcher.newGameOptions.ground == .flat {
                         Text(verbatim: launcher.language.text(
@@ -617,6 +664,7 @@ struct RealWorldPicker: View {
             }
         }
         .listStyle(.insetGrouped)
+        .accessibilityIdentifier("realWorld.places")
         .background(SearchLeaver(moves: mapMoves))
         // Keep listening even when the overseas rows are folded.
         .onReceive(NotificationCenter.default.publisher(for: MapPackDownloads.statusChanged).receive(on: DispatchQueue.main)) { _ in
@@ -647,6 +695,8 @@ struct RealWorldPicker: View {
                     .foregroundStyle(Theme.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .contentShape(Rectangle())
         }
         .accessibilityIdentifier("\(prefix).\(place.id)")
     }
@@ -702,18 +752,27 @@ struct RealWorldPicker: View {
         (startArea?.corners ?? []).map { CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude) }
     }
 
+    /// Keep the exact place or overseas start the player tapped. Nothing
+    /// is recorded or dismissed until the first choice is confirmed.
+    private func confirmStart(on id: String?, action: @escaping () -> Void) {
+        if let id, let title = launcher.firstMapConfirmation(for: id) {
+            pendingStart = (title, action)
+        } else {
+            action()
+        }
+    }
+
     private func start() {
         guard let anchor else { return }
-        // Decision 712, continued: a place in Taiwan while Taiwan's map is
-        // closed starts nothing; the launcher says what opens it.
-        if RealWorldExpansion(around: anchor) != nil, !launcher.airRoutes.canStart(AirMap.taiwan.id) {
+        let inTaiwan = RealWorldExpansion(around: anchor) != nil
+        confirmStart(on: inTaiwan ? AirMap.taiwan.id : nil) {
+            // A closed map only shows the launcher's directions.
+            if !inTaiwan || launcher.airRoutes.canStart(AirMap.taiwan.id) {
+                recentStarts = RecentStartPlaces(stored: recentStarts).adding(anchor).stored
+            }
             dismiss()
             launcher.openRealWorldGame(at: anchor)
-            return
         }
-        recentStarts = RecentStartPlaces(stored: recentStarts).adding(anchor).stored
-        dismiss()
-        launcher.openRealWorldGame(at: anchor)
     }
 
     // MARK: - The map

@@ -43,6 +43,10 @@ public struct Map3DScene: Sendable {
         /// buildings' boxes): drawn with the full mesh, but not when
         /// ``close`` is, which they would hide.
         public let standIn: Map3DMesh
+        /// Decision 1437: the city lots' kit layouts drawn close up, as
+        /// ``close`` is, each an instance of its shared prototype
+        /// (``Map3DCityKitPrototypes``) rather than a copy in ``close``.
+        public var cityKits: [Map3DCityKitInstance] = []
         /// Decision 232: the soft shadows on its ground, drawn after
         /// everything else.
         public let shadows: Map3DMesh
@@ -90,6 +94,11 @@ public struct Map3DScene: Sendable {
         /// so a train stopping beyond the scene's own region opens its
         /// doors (``Map3DTrainDoors/StreamedPlatforms``).
         var platformGuides: [PlatformGuide] = []
+        /// Decision 1418: its trees as one low box a 64 m cell, drawn with
+        /// ``farBoxes`` but casting no shadow (``Map3DFarCanopy``), the
+        /// largest first, and how many of them each far level draws.
+        public var farCanopy: [Map3DBoxInstance] = []
+        public var farCanopySteps = Map3DFarDetail.Steps()
 
         /// Decision 455: ``far`` and ``farBoxes`` as one mesh, the boxes as
         /// the app's shader draws them.

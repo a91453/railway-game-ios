@@ -51,18 +51,154 @@ extension Map3DMesh {
             }
         }
     }
+}
 
-    /// Decision 391: a pier from `foot` (on the ground) up to the girder
-    /// under a deck at `deckTop`, `width` wide, facing `forward` (along
-    /// the deck).
-    mutating func addPier(foot: Map3DPoint, deckTop: Float, forward: Map3DPoint, width: Float, look: Map3DElevatedLook) {
-        let under = deckTop - 0.04 - look.girderDepth
+/// Decision 1417: the piers of a scene's road bridges, asked for as each
+/// deck is laid and stood together once all are, so two decks side by side
+/// (a road's two carriageways, mapped apart) stand on one pier.
+///
+/// Each deck stood a column every span under its own middle, whatever lay
+/// beside it: where two carriageways are mapped nearer than their decks
+/// are wide, two columns stood side by side under one deck, their caps
+/// through each other. Two piers of decks running the same way (either
+/// direction), at one height, within ``reach`` across and half a span
+/// along are one now: a column as much wider as they stand apart, under
+/// the middle of one cap that reaches as far as both caps did. A road's
+/// pier is never one with a railway viaduct's: the two are set out and
+/// cleared apart (a deck's pier keeps off the track, a viaduct's off the
+/// roads).
+struct Map3DRoadBridgePiers: Sendable {
+    /// A pier asked for: its foot on the ground under the deck's middle,
+    /// the deck's top there (the road's lift taken off), the way the deck
+    /// runs, how wide the deck is, and the point whose chunk draws it (its
+    /// stretch of the deck's).
+    struct Request: Sendable {
+        var foot: Map3DPoint
+        var deckTop: Float
+        var forward: Map3DPoint
+        var width: Float
+        var anchor: Map3DPoint
+    }
+
+    /// A pier as it stands: `column` across (a deck's own column, or one
+    /// wider under two decks), under a cap `cap` across.
+    struct Standing: Sendable {
+        var foot: Map3DPoint
+        var deckTop: Float
+        /// The lower deck's top when it stands under two (the cap reaches
+        /// from under the lower girder up to the higher), else `deckTop`.
+        var lowTop: Float
+        var forward: Map3DPoint
+        var column: Float
+        var cap: Float
+        var anchor: Map3DPoint
+        /// The requests it stands for: one, or the two it is shared by.
+        var requests: [Int]
+    }
+
+    /// How far apart across two decks' piers are one, metres: a railway's
+    /// (``Map3DViaduct/neighbourReach``), and from 1.5 m as a railway's
+    /// (nearer is one deck drawn twice, or a link leaving it).
+    static let reach: Float = Map3DViaduct.neighbourReach
+    static let nearest: Float = 1.5
+    /// How far the decks run from the same way, as a cosine: a railway's.
+    static let parallel: Float = 0.9
+    /// The requests by where they stand, metres a cell: three cells each
+    /// way reach past half a span along and ``reach`` across.
+    static let cell: Float = 24
+
+    private(set) var requests: [Request] = []
+
+    var isEmpty: Bool { requests.isEmpty }
+
+    mutating func ask(_ request: Request) { requests.append(request) }
+
+    static func key(_ p: Map3DPoint) -> Map3DScene.ChunkKey {
+        Map3DScene.ChunkKey(column: Int((p.x / cell).rounded(.down)), row: Int((p.z / cell).rounded(.down)))
+    }
+
+    /// The piers as they stand, in the order asked: each request with the
+    /// nearest along of those beside it (``reach``, ``parallel``, their
+    /// decks' tops within a parapet's height, `look.parapet`, the measure
+    /// two decks side by side are one deck by) as one pier, where a
+    /// column that wide may stand at their middle (`ground`: the ground
+    /// there, `nil` by the track, in a cutting or under a landmark
+    /// bridge) with room under its cap; else each its own, as it was.
+    func standing(look: Map3DElevatedLook, ground: (_ foot: Map3DPoint, _ column: Float) -> Float?) -> [Standing] {
+        var cells: [Map3DScene.ChunkKey: [Int]] = [:]
+        for (index, request) in requests.enumerated() { cells[Self.key(request.foot), default: []].append(index) }
+        var used = [Bool](repeating: false, count: requests.count)
+        var stood: [Standing] = []
+        for (index, request) in requests.enumerated() where !used[index] {
+            used[index] = true
+            let alone = Standing(foot: request.foot, deckTop: request.deckTop, lowTop: request.deckTop, forward: request.forward, column: look.column,
+                                 cap: request.width * look.capShare, anchor: request.anchor, requests: [index])
+            guard let forward = Map3DPoint(request.forward.x, 0, request.forward.z).normalized else {
+                stood.append(alone)
+                continue
+            }
+            let across = Map3DPoint(-forward.z, 0, forward.x)
+            var pair: (index: Int, lateral: Float, ahead: Float)?
+            let home = Self.key(request.foot)
+            for dc in -1...1 {
+                for dr in -1...1 {
+                    for other in cells[Map3DScene.ChunkKey(column: home.column + dc, row: home.row + dr)] ?? [] where !used[other] {
+                        let candidate = requests[other]
+                        guard abs(candidate.deckTop - request.deckTop) < look.parapet,
+                              let way = Map3DPoint(candidate.forward.x, 0, candidate.forward.z).normalized,
+                              abs(way.x * forward.x + way.z * forward.z) >= Self.parallel else { continue }
+                        let offset = candidate.foot - request.foot
+                        let lateral = offset.x * across.x + offset.z * across.z, ahead = abs(offset.x * forward.x + offset.z * forward.z)
+                        guard abs(lateral) >= Self.nearest, abs(lateral) <= Self.reach, ahead <= look.pierSpacing / 2,
+                              ahead < (pair?.ahead ?? .infinity) else { continue }
+                        pair = (other, lateral, ahead)
+                    }
+                }
+            }
+            guard let pair else {
+                stood.append(alone)
+                continue
+            }
+            // One cap as far as both reached, and the column under its
+            // middle, as much wider as the two stood apart.
+            let other = requests[pair.index]
+            let low = min(-request.width * look.capShare / 2, pair.lateral - other.width * look.capShare / 2)
+            let high = max(request.width * look.capShare / 2, pair.lateral + other.width * look.capShare / 2)
+            let between = (request.foot + other.foot) * 0.5
+            let middle = between + across * ((low + high) / 2 - pair.lateral / 2)
+            let column = look.column + abs(pair.lateral)
+            let lowTop = min(request.deckTop, other.deckTop)
+            guard let level = ground(middle, column), lowTop - 0.04 - look.girderDepth - look.capHeight - level > 0.3 else {
+                stood.append(alone)
+                continue
+            }
+            used[pair.index] = true
+            stood.append(Standing(foot: Map3DPoint(middle.x, level, middle.z), deckTop: max(request.deckTop, other.deckTop), lowTop: lowTop,
+                                  forward: request.forward, column: column, cap: high - low, anchor: request.anchor,
+                                  requests: [index, pair.index]))
+        }
+        return stood
+    }
+}
+
+extension Map3DMesh {
+    /// Decision 391: a pier from `pier.foot` (on the ground) up to the
+    /// girder under a deck at `pier.deckTop`, facing `pier.forward` (along
+    /// the deck): a column under a cap. Decision 1417: one under two decks
+    /// a column `pier.column` across under one cap `pier.cap` across, from
+    /// under the lower deck's girder up to the higher's; a deck's own the
+    /// same boxes as before.
+    @discardableResult
+    mutating func addPier(_ pier: Map3DRoadBridgePiers.Standing, look: Map3DElevatedLook) -> Bool {
+        let under = pier.lowTop - 0.04 - look.girderDepth
         let cap = under - look.capHeight
-        guard cap - foot.y > 0.3 else { return }
-        addBox(base: foot, forward: forward, length: look.column, width: look.column, height: cap - foot.y, top: look.colour, side: look.colour,
-               frontPaint: look.paint, flankPaint: look.paint, capped: false)
-        addBox(base: Map3DPoint(foot.x, cap, foot.z), forward: forward, length: look.capAlong, width: width * look.capShare,
-               height: look.capHeight, top: look.colour, side: look.colour, frontPaint: look.paint, flankPaint: look.paint)
+        guard cap - pier.foot.y > 0.3 else { return false }
+        addBox(base: pier.foot, forward: pier.forward, length: look.column, width: pier.column, height: cap - pier.foot.y, top: look.colour,
+               side: look.colour, frontPaint: look.paint, flankPaint: look.paint, capped: false)
+        addBox(base: Map3DPoint(pier.foot.x, cap, pier.foot.z), forward: pier.forward, length: look.capAlong, width: pier.cap,
+               height: look.capHeight + (pier.deckTop - pier.lowTop), top: look.colour, side: look.colour, frontPaint: look.paint,
+               flankPaint: look.paint)
+        return true
     }
 }
 
@@ -73,9 +209,14 @@ extension Map3DScene.Builder {
     /// lower. Each tile's share, laid every ``raisedStep`` metres from the
     /// road's first point and a pier every ``Map3DElevatedLook/pierSpacing``
     /// from it, so a chunk built apart draws what the whole scene does.
+    ///
+    /// Decision 1417: the piers are asked for as the decks are laid and
+    /// stood once all are (``Map3DRoadBridgePiers``), two decks' side by
+    /// side as one.
     mutating func addRoadBridges(_ roads: [Map3DBaseMap.Road], look: Map3DElevatedLook = .roadBridge) {
         guard !state.roadBridges.isEmpty || !state.roadGrade.isEmpty else { return }
         typealias Point = Map3DBaseMap.Point
+        var piers = Map3DRoadBridgePiers()
         for road in roads where road.points.count >= 2 {
             let xs = road.points.map(\.x), zs = road.points.map(\.z)
             guard nearRaisedRoad(from: Point(x: xs.min()!, z: zs.min()!), to: Point(x: xs.max()!, z: zs.max()!)) else { continue }
@@ -182,13 +323,13 @@ extension Map3DScene.Builder {
                         let share = Float((mark - c.travelled) / max(d.travelled - c.travelled, 1e-9))
                         let top = c.top + (d.top - c.top) * share
                         // Decision 869: none under a deck its cables carry.
-                        guard !nearTrack(x: top.x, z: top.z, within: look.column / 2 + 3),
-                              trackCover.trenches.piece(at: Point(x: Double(top.x), z: Double(top.z))) == nil,
-                              !hangsFromCables(x: top.x, z: top.z),
-                              // Decision 944: nor under a landmark bridge's deck, which has its own.
-                              !standsOnArchBridge(x: top.x, z: top.z) else { continue }
-                        let foot = Map3DPoint(top.x, drawnGround(x: top.x, z: top.z), top.z)
-                        built.addPier(foot: foot, deckTop: top.y - lift, forward: d.top - c.top, width: width, look: look)
+                        // Decision 944: nor under a landmark bridge's deck,
+                        // which has its own.
+                        guard let ground = roadPierGround(x: top.x, z: top.z, column: look.column) else { continue }
+                        // Decision 1417: stood with the rest, once every
+                        // deck is laid.
+                        piers.ask(Map3DRoadBridgePiers.Request(foot: Map3DPoint(top.x, ground, top.z), deckTop: top.y - lift, forward: d.top - c.top,
+                                                               width: width, anchor: Map3DPoint(Float(middle.x), 0, Float(middle.z))))
                     }
                     mesh(at: Map3DPoint(Float(middle.x), 0, Float(middle.z))) { $0.append(built) }
                     // Decision 1400: a clear night lends the overhead map only near one.
@@ -198,18 +339,55 @@ extension Map3DScene.Builder {
                 }
             }
         }
+        addRoadBridgePiers(piers, look: look)
+    }
+
+    /// The open ground under a road bridge's column at (`x`, `z`).
+    /// No column stands by the track, in a rail, motorway or surveyed
+    /// roadbed cutting, or under a suspension or landmark bridge.
+    mutating func roadPierGround(x: Float, z: Float, column: Float) -> Float? {
+        guard !nearTrack(x: x, z: z, within: column / 2 + 3),
+              cutting(at: Map3DBaseMap.Point(x: Double(x), z: Double(z))) == nil,
+              !hangsFromCables(x: x, z: z),
+              !standsOnArchBridge(x: x, z: z) else { return nil }
+        return openGround(x: x, z: z)
+    }
+
+    /// Decision 1417: `piers` stood (``Map3DRoadBridgePiers/standing(look:ground:)``),
+    /// each in the chunk of its stretch of the deck.
+    mutating func addRoadBridgePiers(_ piers: Map3DRoadBridgePiers, look: Map3DElevatedLook) {
+        guard !piers.isEmpty else { return }
+        let standing = piers.standing(look: look) { foot, column in roadPierGround(x: foot.x, z: foot.z, column: column) }
+        // By the chunk that draws each, in the order they first come.
+        var order: [Map3DScene.ChunkKey] = []
+        var built: [Map3DScene.ChunkKey: (at: Map3DPoint, mesh: Map3DMesh)] = [:]
+        for pier in standing {
+            let chunk = key(of: pier.anchor)
+            if built[chunk] == nil {
+                order.append(chunk)
+                built[chunk] = (pier.anchor, Map3DMesh())
+            }
+            if built[chunk]?.mesh.addPier(pier, look: look) == true {
+                state.elevated.roadBridgePiers.append(pier.foot)
+            }
+        }
+        for chunk in order {
+            guard let part = built[chunk], !part.mesh.vertices.isEmpty else { continue }
+            mesh(at: part.at) { $0.append(part.mesh) }
+        }
     }
 
     /// Decision 391: the walls of a ramp (or a low deck) along the lines
     /// of `sides` (left, right of the way), its top's middle, from its
-    /// edges down to the drawn ground, in the chunk `at` is in.
+    /// edges down into the open ground, in the chunk `at` is in.
     mutating func addRampWalls(_ sides: [[[Map3DPoint]]], at: Map3DPoint, width: Float, look: Map3DElevatedLook) {
         var built = Map3DMesh()
         for (lines, side) in zip(sides, [Float(-1), 1]) {
             for line in lines where line.count > 1 {
                 let across = Map3DMesh.acrossDirections(line)
                 let edges = line.indices.map { line[$0] + across[$0] * (side * width / 2) + Map3DPoint(0, -0.04, 0) }
-                let feet = edges.map { Map3DPoint($0.x, drawnGround(x: $0.x, z: $0.z) - 0.3, $0.z) }
+                let feet = edges.map { Map3DPoint($0.x, openGround(x: $0.x, z: $0.z) - 0.3, $0.z) }
+                state.elevated.rampWallFeet.append(contentsOf: feet)
                 for index in 1..<line.count {
                     // Facing out from the road.
                     let (a, b) = side > 0 ? (index - 1, index) : (index, index - 1)
