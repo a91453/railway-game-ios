@@ -8,7 +8,7 @@
 
 - `taiwan_east_south_lines.json`：8 條路線、105 座不重複車站的資料合約，包含站序、台鐵站碼、里程、地圖座標、繁中／英文／日文三語站名、單雙線區間與可交會站、共站與路網接點、同音異系統站名、國／日語播報觀察清單、後續分波車庫與時刻表規劃，以及 `game` 遊戲現況快照。
 - `taiwan_contracts.py`：合約自檢、對照遊戲資源檔檢查、對照 Swift 原始碼檢查與 Markdown 對帳表產生器。
-- `test_taiwan_contracts.py`：51 項 `unittest`，同時驗證目前合約與遊戲完全一致，以及各檢查函式遇到缺漏或漂移時確實報錯。
+- `test_taiwan_contracts.py`：53 項 `unittest`，同時驗證目前合約與遊戲完全一致，以及各檢查函式遇到缺漏或漂移時確實報錯。
 
 ## 指令
 
@@ -41,7 +41,7 @@ python3 -I -m unittest discover -s tools/taiwan-map -v
 
 - `check_lines_in_game`：`tra.json` 站序與里程、`track_stations.geojson` 地圖座標（並確認與 `tra.json` 相距 `≤ 50 m`）、`tra_station_info.json` 站碼、`station_names.json`（`systems.tra_sched`）英日文站名、`tra_overtake_tracks.json` 可停股數，以及 `game.stations_without_names` 與 `names_pending` 同步。
 - `check_tracks_in_game`：全部 101 個相鄰站對在 `tra_track_sections.json` 的股道數、長度誤差（`≤ 0.2 km`）與 `parallelFrac`（南迴線大武｜枋野 `0.739`）。
-- `check_sale_in_game`：`tra_branch_runs.json` 的售賣站序與月台股數，且確認尚未開賣路線的規劃時刻表檔案尚未進入資源目錄。
+- `check_sale_in_game`：`tra_branch_runs.json` 的售賣站序與月台股數；尚未開賣路線的規劃時刻表檔案在資源目錄裡，若且唯若 `game.timetables_bundled` 列了它（決策 1402：`tra-south-link-schedule.json` 已先收進遊戲、南迴線仍待 Wave 4 開賣），且該清單只能列規劃中的時刻表。
 - `check_neighbours_in_game`：合約路線與其他台鐵路線的銜接站（`junctions_outside`）、同一台鐵站名在 `tra.json` 跨線座標一致，以及與他系統同名車站（`homonyms`：新竹、新莊、景美、沙崙、頂埔）。
 - `check_cab_audio`：台灣預錄站名語音清單涵蓋全部 105 站（現有 `en-US`、`zh-TW`），英文讀稿與 `shown(en)`（或 `audio_en`，如新城 (太魯閣) 的 `Xincheng, Taroko`）吻合，國語讀稿與站名一致。
 
@@ -60,7 +60,7 @@ python3 -I -m unittest discover -s tools/taiwan-map -v
 1. **Wave 1（混合單雙線鋪線接線）**（決策 1360 已完成）：將 `RealLineTrackProfile.of(_:)` 接入 `RealLineAcquisition` 鋪線流程，新增臺東線 8 段 `RealLineTrackProfile` 宣告後，將 `"tra:臺東線"` 加入 `game.track_profiles`。
 2. **Wave 2（北迴線開賣＋花蓮機務段）**（決策 1360 已完成；花蓮機務段先只屬北迴線，臺東線開賣時再決定是否共用）：補齊 `station_names.json` 的 `新城 (太魯閣)`（並可視需求一併補 `新馬`）、新增 `tra-north-link-schedule.json`、註冊 `RealBranchLine.names` 與花蓮機務段後，更新 `北迴線` 的 `wave: 0`、`sale`、`names_pending`、`planned` 與 `game`。
 3. **Wave 3（臺東線開賣＋玉里留置線＋臺東機務分段）**：依 Wave 1 混合單雙線與 8 段切分上架臺東線，新增 `tra-taitung-schedule.json` 與兩座機廠／留置線，同步更新合約。
-4. **Wave 4（南迴線開賣＋枋寮留置線）**：補齊 `station_names.json` 的 `枋野`（維持 `passenger: false` 號誌站，不停靠、不播報），敲定枋野–大武全線單線覆寫或沿用資料段，並新增 `tra-south-link-schedule.json` 與枋寮留置線後同步更新合約。
+4. **Wave 4（南迴線開賣＋枋寮留置線）**：補齊 `station_names.json` 的 `枋野`（維持 `passenger: false` 號誌站，不停靠、不播報），敲定枋野–大武全線單線覆寫或沿用資料段，並新增枋寮留置線後同步更新合約（`tra-south-link-schedule.json` 已由決策 1367 先收進遊戲；開賣時把它從 `planned.timetables` 與 `game.timetables_bundled` 一併移除）。
 
 ## 尚未拍板的決策點（開賣前確認）
 
