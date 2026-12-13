@@ -158,6 +158,7 @@ Loan {0} · {1} a day in interest	借入金 {0} · 利息 1日{1}
 Loans	借入金
 Loans are borrowed and repaid {0} at a time, up to {1} in all, and no more than is owed.	借入と返済は{0}単位で、合計{1}まで、借入額を超えて返済はできません。
 Loans are on hold while funds are unlimited. Turn unlimited funds off to borrow or repay.	資金無制限の間は借入金が停止します。借入・返済するには資金無制限をオフにしてください。
+Lines and stations now show travel-time, frequency and transfer advice right in their panels.	路線や駅のパネルに所要時間・運転間隔・乗り換えの助言が表示されるようになりました。
 Local Feeder	地域接続
 Locating…	測位中…
 Location is off for this app. Search for a place or move the map instead, or turn location on in Settings.	このアプリの位置情報はオフです。場所を検索するか地図を動かすか、「設定」で位置情報をオンにしてください。
