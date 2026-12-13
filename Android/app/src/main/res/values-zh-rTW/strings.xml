@@ -6,7 +6,16 @@
     <string name="trains_compact">線上 %1$d 列 · %2$d 行駛</string>
     <string name="bridge_time">推進 %1$d µs，讀列車 %2$d µs</string>
     <string name="pause">暫停</string>
-    <string name="load_failed">遊戲打不開：%1$s</string>
+    <string name="load_failed_title">遊戲打不開</string>
+    <string name="load_failed_message">讀不到遊戲檔案，請再試一次。</string>
+    <string name="load_failed_engine_message">這台裝置目前無法啟動遊戲。請再試一次，或關閉遊戲後重新開啟。</string>
+    <string name="action_retry">再試一次</string>
+    <string name="action_close_game">關閉遊戲</string>
+    <string name="action_dismiss">知道了</string>
+    <string name="notice_earlier_save_opened">最新的存檔讀不到，已改開較早的存檔。</string>
+    <string name="notice_saves_unreadable">存檔都讀不到，已改開示範局。</string>
+    <string name="notice_paused_lines_not_restored">遊戲已開啟，但暫停營運的路線沒有完整復原。恢復營運時，請檢查列車數與營運時段。</string>
+    <string name="notice_autosave_failed">離開時沒能自動存檔。請到「設定」的「存檔與新局」手動儲存。</string>
     <string name="mode_2d">2D</string>
     <string name="mode_3d">3D</string>
     <string name="preset_overview">俯瞰戰略</string>
@@ -46,6 +55,7 @@
     <string name="train_next_action">下一列</string>
     <string name="train_empty_list">等待列車回報即時位置…</string>
     <string name="follow_card_header">3D 即時跟車</string>
+    <string name="train_follow_unavailable">目前不在線上</string>
 
     <string name="panel_settings_title">顯示與設定</string>
     <string name="panel_settings_subtitle">主題、3D 效能分級、存讀檔與新局</string>
@@ -212,6 +222,7 @@
     <string name="feedback_dispatch_failed_fmt">無法更新 %1$s 調度狀態</string>
     <string name="feedback_save_created_fmt">已儲存「%1$s」</string>
     <string name="feedback_save_loaded_fmt">已載入「%1$s」</string>
+    <string name="feedback_save_loaded_paused_lines_fmt">已載入「%1$s」，但暫停營運的路線沒有完整復原。恢復營運時，請檢查列車數與營運時段。</string>
     <string name="feedback_save_deleted_fmt">已刪除「%1$s」</string>
     <string name="feedback_save_failed_fmt">「%1$s」存讀檔失敗</string>
     <string name="feedback_new_game_started_fmt">已啟動「%1$s」</string>
@@ -231,6 +242,7 @@
     <string name="saves_autosave_action">自動存檔</string>
     <string name="saves_default_slot_name_fmt">台北路網 第%1$d日</string>
     <string name="saves_autosave_label">自動存檔</string>
+    <string name="saves_autosave_previous_label">前一份</string>
     <string name="saves_empty_state">尚無本機存檔，點擊上方按鈕即可隨時保存路網進度。</string>
     <string name="saves_slot_meta_fmt">第 %1$d 日 · %2$s · %3$d 線 · %4$d 站</string>
     <string name="saves_load_action">載入</string>
@@ -240,7 +252,12 @@
     <string name="new_game_heading">開展全新世界</string>
     <string name="new_game_demo_title">桃園機捷實景示範</string>
     <string name="new_game_demo_sub">載入完整桃園機場捷運真實時刻表與 32 列實景車</string>
-    <string name="new_game_taiwan_title">台灣經營新局</string>
+    <string name="new_game_taiwan_title">台灣新局</string>
     <string name="new_game_taiwan_sub">從台北盆地 NT$ 1.5 億創業資金開始自由擴建路網</string>
+    <string name="new_game_taiwan_free_sub">從台北盆地開始，資金無上限地擴建路網</string>
+    <string name="new_game_mode_management">經營模式</string>
+    <string name="new_game_mode_management_sub">以 NT$ 1.5 億資金起步</string>
+    <string name="new_game_mode_free">自由模式</string>
+    <string name="new_game_mode_free_sub">資金無上限</string>
     <string name="new_game_start_action">啟動</string>
 </resources>
