@@ -1,0 +1,85 @@
+# Taiwan's eastern and southern TRA lines' data tools (decisions 1357, 1372,
+# 1388 and 1410, tools/taiwan-map/README.md): the east/south contract, the
+# branch through-running contract and the east/south corridor contract
+# against the bundled railway files, the Taiwan cab station manifest and
+# the Swift source they parse. The paths below are every file the three
+# tools and their tests read; a tool that reads a new file adds it here.
+# Reads files of this repository alone; standard library only, nothing is
+# fetched. No secrets, no macOS.
+name: Taiwan map tools
+
+on:
+  pull_request:
+    paths:
+      - "tools/taiwan-map/**"
+      - "RailwayGameApp/Resources/RealRailways/tra.json"
+      - "RailwayGameApp/Resources/RealRailways/tra-schedule.json"
+      - "RailwayGameApp/Resources/RealRailways/tra-*-schedule.json"
+      - "RailwayGameApp/Resources/RealRailways/tra_branch_runs.json"
+      - "RailwayGameApp/Resources/RealRailways/tra_overtake_tracks.json"
+      - "RailwayGameApp/Resources/RealRailways/tra_platforms.json"
+      - "RailwayGameApp/Resources/RealRailways/tra_station_info.json"
+      - "RailwayGameApp/Resources/RealRailways/tra_track_sections.json"
+      - "RailwayGameApp/Resources/RealRailways/station_names.json"
+      - "RailwayGameApp/Resources/RealRailways/track_stations.geojson"
+      - "Sources/GamePresentation/Resources/CabStations/taiwan/manifest.json"
+      - "Sources/GamePresentation/RealLineAcquisition.swift"
+      - "Sources/GamePresentation/RealLineTrackProfile.swift"
+      - "Sources/GamePresentation/RealLineDepot.swift"
+      - "Sources/GamePresentation/CabAnnouncerPronunciation.swift"
+      - "Sources/GamePresentation/RealStationData.swift"
+      - "Sources/GamePresentation/DemoRealLines.swift"
+      - "Sources/GameCore/Railway/TrainLength.swift"
+      - "Sources/GameCore/Railway/TrainTypeCatalog.swift"
+      - "Sources/GameCore/Geometry/WorldCoordinate.swift"
+      - ".github/workflows/taiwan-map-tools.yml"
+  push:
+    branches: [main]
+    paths:
+      - "tools/taiwan-map/**"
+      - "RailwayGameApp/Resources/RealRailways/tra.json"
+      - "RailwayGameApp/Resources/RealRailways/tra-schedule.json"
+      - "RailwayGameApp/Resources/RealRailways/tra-*-schedule.json"
+      - "RailwayGameApp/Resources/RealRailways/tra_branch_runs.json"
+      - "RailwayGameApp/Resources/RealRailways/tra_overtake_tracks.json"
+      - "RailwayGameApp/Resources/RealRailways/tra_platforms.json"
+      - "RailwayGameApp/Resources/RealRailways/tra_station_info.json"
+      - "RailwayGameApp/Resources/RealRailways/tra_track_sections.json"
+      - "RailwayGameApp/Resources/RealRailways/station_names.json"
+      - "RailwayGameApp/Resources/RealRailways/track_stations.geojson"
+      - "Sources/GamePresentation/Resources/CabStations/taiwan/manifest.json"
+      - "Sources/GamePresentation/RealLineAcquisition.swift"
+      - "Sources/GamePresentation/RealLineTrackProfile.swift"
+      - "Sources/GamePresentation/RealLineDepot.swift"
+      - "Sources/GamePresentation/CabAnnouncerPronunciation.swift"
+      - "Sources/GamePresentation/RealStationData.swift"
+      - "Sources/GamePresentation/DemoRealLines.swift"
+      - "Sources/GameCore/Railway/TrainLength.swift"
+      - "Sources/GameCore/Railway/TrainTypeCatalog.swift"
+      - "Sources/GameCore/Geometry/WorldCoordinate.swift"
+      - ".github/workflows/taiwan-map-tools.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: taiwan-map-tools-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: The east and south lines agree with the game (decision 1357)
+        run: python3 -I tools/taiwan-map/taiwan_contracts.py
+      - name: The branch through-running contract (decision 1372)
+        run: python3 -I tools/taiwan-map/taiwan_branch_through_contracts.py --summary
+      - name: The east and south corridor contract (decision 1388)
+        run: python3 -I tools/taiwan-map/taiwan_east_south_corridor_contracts.py
+      - name: Tests
+        run: python3 -B -m unittest discover -s tools/taiwan-map

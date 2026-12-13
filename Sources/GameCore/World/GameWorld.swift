@@ -256,6 +256,14 @@ public struct GameWorld: Equatable, Sendable {
     /// before version 79. Set by ``recordLineAcquisition(line:realLine:dailyRiders:tier:track:)``
     /// and removing a line bought only.
     public internal(set) var leftTrack: [LeftTrack] = []
+    /// Decision 1368: which edges make each four-track corridor and the
+    /// place across it each takes (``QuadTrackBinding``), by ascending ID.
+    /// None in a new world and in saves from before version 130. Set by
+    /// ``registerQuadTrackBinding(_:)`` and ``removeQuadTrackBinding(id:)``,
+    /// and following the track as an edge is split, lengthened or taken
+    /// up and as a station is removed, so it never names an edge or a
+    /// station that is gone.
+    public private(set) var quadTrackBindings: [QuadTrackBinding] = []
     /// The roads on the land's grid (decision 400), or `nil` for a world
     /// without them. Off in a new world and in saves from before it; the
     /// player's new games turn them on. Set by ``enableRoads(towns:)``,
@@ -727,6 +735,8 @@ public struct GameWorld: Equatable, Sendable {
         if let number = id.networkNumber {
             disposeAsset(.track, owner: number)
         }
+        // Decision 1368: no four-track binding keeps the edge.
+        pruneQuadTrackBindings()
         abandonUnservedPassengers()
     }
 
@@ -897,6 +907,8 @@ public struct GameWorld: Equatable, Sendable {
         // Decision 528: what a purchase laid or a line removed left keeps
         // both parts in its place.
         splitAcquiredTrack(id, into: first, second)
+        // Decision 1368: and so does a four-track binding, by distance.
+        splitQuadTrackBindings(id, at: cut.chainage, into: (first, firstGeometry.length), (second, secondGeometry.length))
         // Decision 204: the lines' journeys run on the parts, as after any
         // other change to the track.
         abandonUnservedPassengers()
@@ -1724,7 +1736,10 @@ public struct GameWorld: Equatable, Sendable {
         try checkFunds(plan.price, clearing: plan.cleared)
         try economy.spend(plan.price)
 
+        // Decision 1368: the four-track bindings follow the reshaped edges.
+        let was = Dictionary(shift.throat.edges.compactMap { id in network.edge(id).map { (id, $0.length) } }, uniquingKeysWith: { first, _ in first })
         network = plan.network
+        followGrownEdges(plan.grown, was: was)
         for (old, new) in plan.replaced {
             for line in lines.indices {
                 lines[line].routePreferences = lines[line].routePreferences.map { $0.replacing(old, with: new) }
@@ -2152,6 +2167,8 @@ public struct GameWorld: Equatable, Sendable {
             ferryRoutes[index].feederMinutes = 0
         }
         stations.remove(at: stationIndex)
+        // Decision 1368: no four-track binding keeps a face of it.
+        pruneQuadTrackBindings()
         removeStationFlows(of: id)
         disposeAsset(.station, owner: id.rawValue)
         // Decision 222: its shops go with it.
@@ -3733,6 +3750,7 @@ extension GameWorld: Codable {
         case land, landBlocks, landDemand, distanceDemand, farDemand, doorCrowding, keepLeft, switchInterlocking, switchLies, realisticOperation, blockSections, curveSpeedLimits, realCarLengths, spacingAllowances, flexDispatch, rollingStockEconomics, lineAccounts, tripLog, tourism, cityRequests, outsideConnections, realTransfers, acquisitions, leftTrack, cityDemand, cityFootprints, areaBuyOut, cityBuildings, buildings, transferGroups, nextTransferGroupID, scenario, careerGoal
         case placedBuildings, nextPlacedBuildingID, zones, terrain, landLocations, ground, freight, mapExpansion, wholeMapOpen, roads, busRoutes, nextBusRouteID, airports, coachStops, cableways, nextCablewayID, ferryRoutes, nextFerryRouteID, airRoutes, nextAirRouteID, driving
         case playerMelodies, nextPlayerMelodyID
+        case quadTrackBindings
     }
 
     /// Decodes a world, rejecting data that breaks cross-object invariants
@@ -3884,6 +3902,13 @@ extension GameWorld: Codable {
         leftTrack = try container.decodeIfPresent([LeftTrack].self, forKey: .leftTrack) ?? []
         if container.contains(.leftTrack), leftTrack.isEmpty {
             throw DecodingError.dataCorruptedError(forKey: .leftTrack, in: container, debugDescription: "A world is written with \"leftTrack\" only when a line bought left some.")
+        }
+        // Decision 1368 (save version 130): written only when there are
+        // some; what they name in the world is checked with the rest
+        // (``quadTrackBindingsProblem()``).
+        quadTrackBindings = try container.decodeIfPresent([QuadTrackBinding].self, forKey: .quadTrackBindings) ?? []
+        if container.contains(.quadTrackBindings), quadTrackBindings.isEmpty {
+            throw DecodingError.dataCorruptedError(forKey: .quadTrackBindings, in: container, debugDescription: "A world is written with \"quadTrackBindings\" only when it has some.")
         }
         tourism = try container.decodeIfPresent(Tourism.self, forKey: .tourism)
         driving = try container.decodeIfPresent(DrivingRecord.self, forKey: .driving)
@@ -4120,6 +4145,9 @@ extension GameWorld: Codable {
         if !leftTrack.isEmpty {
             try container.encode(leftTrack, forKey: .leftTrack)
         }
+        if !quadTrackBindings.isEmpty {
+            try container.encode(quadTrackBindings, forKey: .quadTrackBindings)
+        }
         if !acquisitions.isEmpty {
             try container.encode(acquisitions, forKey: .acquisitions)
         }
@@ -4342,6 +4370,7 @@ extension GameWorld: Codable {
         }
         if let problem = tripLogProblem(trainIDsBelow: nextTrainID) { return problem }
         if let problem = acquisitionsProblem() { return problem }
+        if let problem = quadTrackBindingsProblem() { return problem }
         guard spacingAllowances.allSatisfy({ $0.key.rawValue < nextTrainID && $0.value.isValid }) else {
             return "Every spacing allowance must be well formed, of a train ID handed out."
         }
@@ -4775,4 +4804,123 @@ public struct PlatformLoopExtensionPreview: Hashable, Sendable {
     public let platforms: Int
     /// Whether a turnout moves out along the line.
     public let movesTurnouts: Bool
+}
+
+// MARK: - Four-track bindings (decision 1368)
+
+// Here rather than beside ``QuadTrackBinding`` because only this file may
+// set ``GameWorld/quadTrackBindings``: the commands below, and the track
+// commands above that keep the bindings to the track that stands.
+extension GameWorld {
+    /// Decision 1368: records `binding`, which edges make a four-track
+    /// corridor and the place across it each takes. Free, and changes no
+    /// train's way. Kept by ascending ID.
+    ///
+    /// - Throws, in the order ``QuadTrackBinding/Problem`` lists:
+    ///   ``GameError/unknownTrackEdge(_:)`` for an edge the network does
+    ///   not have; ``GameError/unknownStation(_:)`` for a face's station
+    ///   the world does not have; ``GameError/invalidTrackGeometry`` for the
+    ///   rest (an ID already registered, a binding not well formed, a slot
+    ///   outside its tracks, a member past its edge's end or overlapping a
+    ///   member of any binding), which ``quadTrackBindingProblem(_:)``
+    ///   names. The world is then unchanged.
+    public mutating func registerQuadTrackBinding(_ binding: QuadTrackBinding) throws(GameError) {
+        if let problem = quadTrackBindingProblem(binding) { throw Self.gameError(for: problem) }
+        let index = quadTrackBindings.firstIndex { $0.id > binding.id } ?? quadTrackBindings.endIndex
+        quadTrackBindings.insert(binding, at: index)
+    }
+
+    /// Decision 1368: drops four-track binding `id`; its track stays.
+    ///
+    /// - Throws: ``GameError/invalidTrackGeometry`` when there is no such
+    ///   binding. The world is then unchanged.
+    public mutating func removeQuadTrackBinding(id: QuadTrackBindingID) throws(GameError) {
+        guard let index = quadTrackBindings.firstIndex(where: { $0.id == id }) else { throw .invalidTrackGeometry }
+        quadTrackBindings.remove(at: index)
+    }
+
+    /// Four-track binding `id`, or `nil` if there is none.
+    public func quadTrackBinding(id: QuadTrackBindingID) -> QuadTrackBinding? {
+        quadTrackBindings.first { $0.id == id }
+    }
+
+    /// Why ``registerQuadTrackBinding(_:)`` would refuse `binding` now
+    /// (decision 1368), or `nil` if it would record it. Changes nothing.
+    public func quadTrackBindingProblem(_ binding: QuadTrackBinding) -> QuadTrackBinding.Problem? {
+        do throws(QuadTrackBinding.Problem) {
+            try QuadTrackBinding.validate(quadTrackBindings + [binding], in: network, stations: stations)
+            return nil
+        } catch {
+            return error
+        }
+    }
+
+    /// The command's error for each of a binding's problems: an edge or a
+    /// station by its own; the rest, which no error of their own names
+    /// yet, as track that cannot be so.
+    static func gameError(for problem: QuadTrackBinding.Problem) -> GameError {
+        switch problem {
+        case .unknownEdge(let edge): .unknownTrackEdge(edge)
+        case .unknownStation(let station): .unknownStation(station)
+        case .duplicateID, .malformed, .invalidSlot, .rangeOutsideEdge, .overlappingMembers: .invalidTrackGeometry
+        }
+    }
+
+    /// Decision 1368: each binding keeps only the members on edges that
+    /// stand, within them, and the faces of stations and edges that do;
+    /// one left with no member goes.
+    mutating func pruneQuadTrackBindings() {
+        guard !quadTrackBindings.isEmpty else { return }
+        let network = self.network, standing = Set(stations.map(\.id))
+        quadTrackBindings = quadTrackBindings.compactMap { binding in binding.keeping(edges: { network.edge($0)?.length }, stations: standing) }
+    }
+
+    /// Decision 1368: edge `id`, split `cut` along it into `first` and
+    /// `second` (each with its length), in the bindings: their members by
+    /// distance (``QuadTrackBinding/splitting(_:at:into:length:_:length:faceEdge:)``),
+    /// a face to the part with its station's platform, or else the first.
+    mutating func splitQuadTrackBindings(
+        _ id: TrackEdgeID, at cut: Int64, into first: (edge: TrackEdgeID, length: Int64), _ second: (edge: TrackEdgeID, length: Int64)
+    ) {
+        guard quadTrackBindings.contains(where: { binding in
+            binding.members.contains { $0.edge == id } || binding.stationFaces.contains { $0.edge == id }
+        }) else { return }
+        let network = self.network
+        func faceEdge(_ station: StationID) -> TrackEdgeID {
+            [first.edge, second.edge].first { part in network.platforms(on: part).contains { $0.station == station } } ?? first.edge
+        }
+        quadTrackBindings = quadTrackBindings.map {
+            $0.splitting(id, at: cut, into: first.edge, length: first.length, second.edge, length: second.length, faceEdge: faceEdge)
+        }
+        pruneQuadTrackBindings()
+    }
+
+    /// Decision 1368: the edges of `was` (each with its length before),
+    /// reshaped and grown at their ends as `grown` says (none where it
+    /// says nothing), in the bindings
+    /// (``QuadTrackBinding/following(grown:was:lengths:)``).
+    mutating func followGrownEdges(_ grown: [TrackEdgeID: (from: Int64, to: Int64)], was: [TrackEdgeID: Int64]) {
+        guard !quadTrackBindings.isEmpty else { return }
+        var growth = grown
+        for id in was.keys where growth[id] == nil { growth[id] = (0, 0) }
+        let network = self.network
+        let lengths = Dictionary(was.keys.compactMap { id in network.edge(id).map { (id, $0.length) } }, uniquingKeysWith: { first, _ in first })
+        quadTrackBindings = quadTrackBindings.map { $0.following(grown: growth, was: was, lengths: lengths) }
+        pruneQuadTrackBindings()
+    }
+
+    /// What is wrong with the world's bindings, or `nil`: by strictly
+    /// ascending ID, and together as ``QuadTrackBinding/validate(_:in:stations:)``
+    /// checks them.
+    func quadTrackBindingsProblem() -> String? {
+        guard Self.isStrictlyIncreasing(quadTrackBindings.map(\.id.rawValue), below: Int.max) else {
+            return "Four-track bindings are kept by ascending ID, each once, from 1."
+        }
+        do throws(QuadTrackBinding.Problem) {
+            try QuadTrackBinding.validate(quadTrackBindings, in: network, stations: stations)
+            return nil
+        } catch {
+            return "Each four-track binding names edges and stations the world has, within its edges, overlapping no other: \(error)."
+        }
+    }
 }

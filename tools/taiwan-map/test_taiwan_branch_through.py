@@ -25,7 +25,9 @@ class BranchThrough(unittest.TestCase):
     def test_repository_and_summary(self):
         paths = check.validate(self.data)
         report = check.summary(self.spec, paths)
-        for text in ("120 班", "630–990 秒", "6 個閉塞區間", "16 站", "35.5625 m", "44.15625 m"):
+        for text in ("120 班", "630–990 秒", "6 個閉塞區間", "月台 28 站，最短 200 m", "35.5625 m", "44.15625 m",
+                     "EMU3000 全列超出月台 3 站：康樂 200 m、金崙 240 m、瀧溪 200 m", "PUSHPULL 全列超出月台 7 站",
+                     "保守採官方較短值：康樂、金崙、瀧溪"):
             self.assertIn(text, report)
 
     def test_only_test_data(self):
@@ -186,21 +188,164 @@ class BranchThrough(unittest.TestCase):
         self.platforms["consists"]["EMU3000"]["required"] -= 1
         self.rejects("EMU3000")
 
+    def station(self, name):
+        return next(s for s in self.platforms["stations"] if s["name"] == name)
+
+    def measure(self, name, metres, short):
+        """Give a station one official reading and the judgement it should carry."""
+        plan = self.station(name)
+        plan.update(readings={"hualienTaitung2021": metres}, plannedMetres=metres, shortFor=short)
+
     def test_centre_span_fits_but_emu_ends_do_not(self):
-        self.platforms["stations"][0]["plannedMetres"] = 243
-        self.rejects("八堵 too short for EMU3000: need 244 m")
+        self.measure("花蓮", 243, ["PUSHPULL"])
+        self.rejects("花蓮 shortFor")
+        self.measure("花蓮", 243, ["EMU3000", "PUSHPULL"])
+        check.validate(self.data)
 
     def test_244_fits_only_emu(self):
-        self.platforms["stations"][1]["plannedMetres"] = 244
-        self.rejects("瑞芳 too short for PUSHPULL")
+        self.measure("玉里", 244, ["PUSHPULL"])
+        check.validate(self.data)
+        self.measure("玉里", 244, [])
+        self.rejects("玉里 shortFor")
 
     def test_push_pull_round_up(self):
-        self.platforms["stations"][-1]["plannedMetres"] = 284
-        self.rejects("枋寮 too short for PUSHPULL: need 285 m")
+        self.measure("枋寮", 284, [])
+        self.rejects("枋寮 shortFor")
+        self.measure("枋寮", 285, [])
+        check.validate(self.data)
 
     def test_missing_station(self):
         self.platforms["stations"].pop()
         self.rejects("major stations")
+
+    # Decision 1402: platforms as they stand, EMU3000 calls and the conservative three.
+
+    def test_calibrated_lengths(self):
+        lengths = {s["name"]: s["plannedMetres"] for s in self.platforms["stations"]}
+        self.assertEqual(len(lengths), 28)
+        self.assertEqual([lengths[n] for n in check.YILAN_MAJOR], [285] * 4)
+        self.assertEqual({n: lengths[n] for n in ("蘇澳新", "南澳", "新城 (太魯閣)", "花蓮", "光復", "富里", "池上", "臺東")},
+                         {"蘇澳新": 301, "南澳": 309, "新城 (太魯閣)": 315, "花蓮": 303, "光復": 301, "富里": 285,
+                          "池上": 310, "臺東": 300})
+        self.assertNotIn(285, [lengths[n] for n in ("康樂", "金崙", "瀧溪", "鹿野", "關山", "志學", "林榮新光")])
+
+    def test_conservative_three_take_the_shorter_official_reading(self):
+        emu = self.platforms["consists"]["EMU3000"]
+        self.assertEqual(self.platforms["conservative"], ["康樂", "金崙", "瀧溪"])
+        for name, metres, longer in (("康樂", 200, 300), ("金崙", 240, 289), ("瀧溪", 200, 252)):
+            with self.subTest(name=name):
+                plan = self.station(name)
+                self.assertEqual(plan["plannedMetres"], metres)
+                self.assertEqual(max(plan["readings"].values()), longer)
+                self.assertLess(metres, emu["minimumMetres"])
+                self.assertGreaterEqual(longer, emu["minimumMetres"])
+                self.assertEqual(plan["shortFor"], ["EMU3000", "PUSHPULL"])
+                self.assertGreater(plan["emu3000Calls"], 0)
+        self.assertLess(240 * 64, emu["required"])
+        self.assertGreaterEqual(244 * 64, emu["required"])
+
+    def test_longer_osm_reading_is_not_adopted(self):
+        plan = self.station("金崙")
+        plan.update(plannedMetres=289, shortFor=[])
+        self.rejects("金崙 plannedMetres")
+
+    def test_kangle_takes_the_shorter_of_two_plans(self):
+        self.assertEqual(self.station("康樂")["readings"], {"hualienTaitung2021": 300, "southLink2013": 200})
+        self.station("康樂").update(plannedMetres=300, shortFor=[])
+        self.rejects("康樂 plannedMetres")
+
+    def test_conservative_list_drift(self):
+        self.platforms["conservative"].remove("瀧溪")
+        self.rejects("conservative")
+        self.platforms["conservative"] = ["康樂", "金崙", "瀧溪", "富里"]
+        self.rejects("conservative")
+
+    def test_official_before_osm_and_round_down(self):
+        self.assertEqual(check.adopted({"hualienTaitung2021": 301.5}), 301)
+        self.assertEqual(check.adopted({"southLink2013": 240, "osm": 289}), 240)
+        self.assertEqual(check.adopted({"hualienTaitung2021": 300, "southLink2013": 200}), 200)
+        self.assertEqual(check.adopted({"osm": 309}), 309)
+        self.assertIsNone(check.adopted({}))
+        self.station("蘇澳新")["readings"]["hualienTaitung2021"] = 290
+        self.rejects("蘇澳新 plannedMetres")
+
+    def test_untested_target_only_on_the_yilan_line(self):
+        self.station("南澳")["readings"] = {}
+        self.rejects("南澳 needs a platform reading")
+
+    def test_unknown_reading_source(self):
+        self.station("花蓮")["readings"]["survey"] = 303
+        self.rejects("花蓮 readings: unknown source")
+
+    def test_every_monday_emu3000_call_is_listed(self):
+        self.assertEqual(sorted(s["name"] for s in self.platforms["stations"] if s["name"] not in check.YILAN_MAJOR),
+                         sorted(n for n, c in check.emu3000_calls(self.data["schedule"]).items()
+                                if n in {"蘇澳新", "南澳", "新城 (太魯閣)", "花蓮", "吉安", "志學", "壽豐", "林榮新光",
+                                         "鳳林", "光復", "瑞穗", "玉里", "富里", "池上", "關山", "鹿野", "臺東",
+                                         "康樂", "知本", "太麻里", "金崙", "瀧溪", "大武", "枋寮"} and c > 0))
+        self.platforms["stations"].remove(self.station("南澳"))
+        self.rejects("major stations")
+
+    def test_a_new_emu3000_call_needs_a_platform(self):
+        schedule = self.data["schedule"]
+        if "和平" not in schedule["stations"]:
+            schedule["stations"].append("和平")
+        emu = next(i for i, m in enumerate(schedule["models"]) if "3000" in m)
+        schedule["trains"].append({"n": "9999", "t": 1, "k": emu, "d": 1 << check.MONDAY,
+                                   "s": [schedule["stations"].index("和平"), 36000, 60]})
+        self.rejects("major stations")
+
+    def test_emu3000_call_count_drift(self):
+        self.station("花蓮")["emu3000Calls"] = 33
+        self.rejects("花蓮 emu3000Calls")
+
+    def test_monday_is_a_monday(self):
+        self.data["schedule"]["days"][check.MONDAY] = "2026-11-17"
+        self.rejects("not a Monday")
+
+    # Decision 1360 made the eight-car EMUs every eastern trunk line's.
+
+    def test_eastern_trunk_lines_from_swift(self):
+        self.assertEqual(check.eastern_trunk_lines(self.data["acquisition"]), ["宜蘭線", "北迴線"])
+        self.assertEqual(self.platforms["easternTrunkLines"], ["宜蘭線", "北迴線"])
+        self.assertEqual(self.platforms["easternTrunkCars"], 8)
+
+    def test_cars_back_to_the_yilan_line_only(self):
+        self.data["acquisition"] = self.data["acquisition"].replace(
+            "if isEasternTrunkLine { return 8 }", "if isYilanLine { return 8 }")
+        self.rejects("Swift branch cars")
+
+    def test_eight_cars_changed(self):
+        self.platforms["easternTrunkCars"] = 6
+        self.rejects("Swift branch cars")
+
+    def test_north_link_dropped_from_eastern_trunk(self):
+        self.data["acquisition"] = self.data["acquisition"].replace(
+            "var isEasternTrunkLine: Bool { isYilanLine || isNorthLinkLine }", "var isEasternTrunkLine: Bool { isYilanLine }")
+        self.rejects("Swift isEasternTrunkLine")
+
+    def test_eastern_trunk_not_a_tra_line(self):
+        self.data["acquisition"] = self.data["acquisition"].replace(
+            "{ isYilanLine || isNorthLinkLine }", "{ isYilanLine || isNorthLinkLine || isTaiwanHighSpeedRail }")
+        self.rejects("isTaiwanHighSpeedRail: .* is not a TRA line")
+
+    def test_eastern_trunk_line_id_changed(self):
+        self.data["acquisition"] = self.data["acquisition"].replace(
+            'static let northLinkLine = "tra:北迴線"', 'static let northLinkLine = "tra:臺東線"')
+        self.rejects("Swift isEasternTrunkLine")
+
+    def test_eastern_trunk_lines_keep_yilan_and_north_link(self):
+        self.data["acquisition"] = self.data["acquisition"].replace(
+            'static let northLinkLine = "tra:北迴線"', 'static let northLinkLine = "tra:臺東線"')
+        self.platforms["easternTrunkLines"] = ["宜蘭線", "臺東線"]
+        self.rejects("lost 宜蘭線 or 北迴線")
+
+    def test_eastern_trunk_line_must_be_on_sale(self):
+        self.data["acquisition"] = self.data["acquisition"].replace(
+            "{ isYilanLine || isNorthLinkLine }", "{ isYilanLine || isNorthLinkLine || isTaitungLine }"
+        ) + '    var isTaitungLine: Bool { id == Self.taitungLine }\n    static let taitungLine = "tra:臺東線"\n'
+        self.platforms["easternTrunkLines"] = ["宜蘭線", "北迴線", "臺東線"]
+        self.rejects(r"easternTrunkLines not on sale: \['臺東線'\]")
 
     def test_station_order_southbound(self):
         stops = self.platforms["stations"]

@@ -137,6 +137,7 @@ Line's default	路線の既定
 Line: {0}	路線：{0}
 Linear-motor metro	リニア地下鉄
 Lines	路線
+Lines and stations now show travel-time, frequency and transfer advice right in their panels.	路線や駅のパネルに所要時間・運転間隔・乗り換えの助言が表示されるようになりました。
 Lines: {0}	路線：{0}
 Link all three towns by rail	3つの町すべてを鉄道で結ぶ
 Link all {0} towns by rail	全{0}町を鉄道で結ぶ
@@ -150,6 +151,7 @@ Load	乗車率
 Load Factor	乗車率
 Load {0}%	乗車率 {0}%
 Loading the 3D city…	3D都市を読み込み中…
+Loading the map… This usually takes a few seconds.	地図を読み込んでいます（通常は数秒かかります）。
 Loading trains	列車を読み込み中
 Loan	借入金
 Loan interest	借入金利息
@@ -158,7 +160,6 @@ Loan {0} · {1} a day in interest	借入金 {0} · 利息 1日{1}
 Loans	借入金
 Loans are borrowed and repaid {0} at a time, up to {1} in all, and no more than is owed.	借入と返済は{0}単位で、合計{1}まで、借入額を超えて返済はできません。
 Loans are on hold while funds are unlimited. Turn unlimited funds off to borrow or repay.	資金無制限の間は借入金が停止します。借入・返済するには資金無制限をオフにしてください。
-Lines and stations now show travel-time, frequency and transfer advice right in their panels.	路線や駅のパネルに所要時間・運転間隔・乗り換えの助言が表示されるようになりました。
 Local Feeder	地域接続
 Locating…	測位中…
 Location is off for this app. Search for a place or move the map instead, or turn location on in Settings.	このアプリの位置情報はオフです。場所を検索するか地図を動かすか、「設定」で位置情報をオンにしてください。
@@ -242,7 +243,7 @@ Mass Rapid Transit (data.gov.tw)	捷運（data.gov.tw）
 Master Lin	林親方
 Match Device	端末に合わせる
 Match map (auto)	マップに合わせる（自動）
-Materials (realistic rules only): towns need them to grow. Outside connections: riders arrive from beyond the map's edge. Transfers (real-world maps): a station within 450 m of a real station gets riders changing from the real trains. Buying the map applies to a blank map; real-world maps decide for themselves.	建材（リアルルールのみ）：町の成長に必要です。地図外との接続：地図の外から旅客が来ます。乗り換え（実在の地図）：実在の駅から450 m以内の駅に、実在の列車から乗り換える旅客が来ます。地図の購入は白紙の地図に適用され、実在の地図は独自に決まります。
+Materials (realistic rules only): towns need them to grow. Outside connections: riders arrive from beyond the map's edge. Transfers (real-world maps): a station within 450 m of a real station gets riders changing from the real trains. Expanding the map with game funds applies to a blank map; real-world maps decide for themselves.	建材（リアルルールのみ）：町の成長に必要です。地図外との接続：地図の外から旅客が来ます。乗り換え（実在の地図）：実在の駅から450 m以内の駅に、実在の列車から乗り換える旅客が来ます。ゲーム内資金での地図の拡張は白紙の地図に適用され、実在の地図は独自に決まります。
 Mayor Chen	陳町長
 Mechanical relay click with brisk bell decay	リレー音とキレのある余韻のレトロチャイム
 Medium metro	中型地下鉄
@@ -363,6 +364,9 @@ Name This Save	セーブデータに名前を付ける
 Names	駅名
 Names and operators	名称と事業者
 Nankai 50000 series Rapi:t	南海 50000系「ラピート」
+Nankai Airport Line	南海空港線
+Nankai Electric Railway	南海電気鉄道
+Nankai Main Line	南海本線
 Nankai Series 50000 Rapi:t	南海50000系ラピート
 Nantou · opened 28 December 2009	南投 · 2009年12月28日開業
 Narrow-body jet	ナローボディ機
@@ -828,7 +832,7 @@ Original 3/4 white-key motifs you can preview, share, or customize in Compose.	�
 Original Presets	オリジナルプリセット
 Osaka International Airport (Itami)	大阪国際空港（伊丹）
 Osaka Metro 30000 series	Osaka Metro 30000系
-Osaka Metro’s Midosuji Line, the Sanyo Shinkansen from Shin-Kobe to Shin-Osaka, the Tokaido Shinkansen from Shin-Osaka to Maibara, JR West’s Kyoto and Kobe Lines and Osaka Loop Line and Hankyu’s Kyoto Main Line, with their stations’ names in Chinese, English and Japanese. There is no published timetable, so their trains run at estimated intervals and call at every station.	Osaka Metro御堂筋線、山陽新幹線の新神戸〜新大阪、東海道新幹線の新大阪〜米原、JR西日本のJR京都線・JR神戸線と大阪環状線、阪急京都本線で、駅名は中国語・英語・日本語です。公開された時刻表がないため、列車は推定の運転間隔で走り、各駅に停車します。
+Osaka Metro’s Midosuji Line, the Sanyo Shinkansen from Shin-Kobe to Shin-Osaka, the Tokaido Shinkansen from Shin-Osaka to Maibara, JR West’s Kyoto, Kobe, Osaka Loop, Hanwa and Kansai Airport Lines (with the Haruka limited express), Hankyu’s Kyoto Main Line, Hanshin’s Main and Namba Lines and Kintetsu’s Namba and Nara Lines, with their stations’ names in Chinese, English and Japanese. Some lines run at estimated intervals, while through-running, rapid and limited-express services follow scheduled calling patterns.	Osaka Metro御堂筋線、山陽新幹線の新神戸〜新大阪、東海道新幹線の新大阪〜米原、JR西日本のJR京都線・JR神戸線・大阪環状線・阪和線・関西空港線（特急「はるか」を含む）、阪急京都本線、阪神本線・阪神なんば線、近鉄難波線・奈良線で、駅名は中国語・英語・日本語です。一部の路線は推定の運転間隔で走り、直通列車や快速急行・特急は時刻表の停車パターンに従って運行します。
 Osaka, Shin-Osaka, Kyoto and Hankyu Osaka-Umeda stations join in 3D, with surveyed elevated roads and bridges across Kansai's six prefectures.	大阪駅・新大阪駅・京都駅・阪急大阪梅田駅の3D実景駅舎を追加し、関西6府県の高架道路や橋も高さ別に立体表示されます。
 Other	その他
 Other Americas	その他の南北アメリカ
@@ -836,6 +840,7 @@ Other Asia	その他のアジア
 Other Effects	その他の効果音
 Other Europe	その他のヨーロッパ
 Other Oceania and Africa	その他のオセアニア・アフリカ
+Other regions unlock when flights begin. Rovaniemi is always available.	ほかの地域は航空路線が開通すると遊べます。ロヴァニエミはいつでも遊べます。
 Out of days	時間切れ
 Outbound	往路
 Outbound (To {0})	往路（{0}方面）

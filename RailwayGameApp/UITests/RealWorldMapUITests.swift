@@ -35,14 +35,16 @@ final class RealWorldMapUITests: XCTestCase {
 
         let start = tappable(app.buttons.matching(identifier: "realWorld.start"), name: "realWorld.start")
         start.waitUntilSettled()
-        let startedAt = Date()
         start.tap()
+        let confirm = tappable(app.alerts.buttons.matching(NSPredicate(format: "label == %@", "Start")), name: "Confirm first map")
+        let startedAt = Date()
+        confirm.tap()
         let tapReturnedAfter = Date().timeIntervalSince(startedAt)
 
         let map = app.descendants(matching: .any)["map"].firstMatch
         let mapAppeared = map.appears(within: 15)
         let mapAppearedAfter = Date().timeIntervalSince(startedAt)
-        print("Real-world start timing: tap returned in \(tapReturnedAfter)s; map appeared=\(mapAppeared) in \(mapAppearedAfter)s from Build Here tap")
+        print("Real-world start timing: tap returned in \(tapReturnedAfter)s; map appeared=\(mapAppeared) in \(mapAppearedAfter)s from first map confirmation")
         XCTAssertTrue(mapAppeared, "The game starts after Build Here")
         XCTAssertTrue(start.disappears(within: 5), "The place picker closes after Build Here")
         XCTAssertTrue(app.buttons["Zoom in"].appears(within: 10))
@@ -86,8 +88,20 @@ final class RealWorldMapUITests: XCTestCase {
         defer { app.terminate() }
         tappable(app.buttons.matching(identifier: "start.newGame"), name: "start.newGame").tap()
         tappable(app.buttons.matching(identifier: "newGame.realWorld"), name: "newGame.realWorld").tap()
+        let firstMap = app.staticTexts["realWorld.firstMapHint"]
+        let placement = app.staticTexts["realWorld.placementHint"]
+        XCTAssertTrue(firstMap.appears(within: 15))
+        XCTAssertTrue(placement.appears(within: 5))
         let wholeTaiwan = app.buttons.matching(identifier: "realWorld.wholeTaiwan").firstMatch
         XCTAssertTrue(wholeTaiwan.appears(within: 15), "The whole of Taiwan is in the list as it opens")
+        XCTAssertLessThan(firstMap.frame.minY, placement.frame.minY)
+        XCTAssertLessThan(placement.frame.minY, wholeTaiwan.frame.minY)
+        wholeTaiwan.tap()
+        let alert = app.alerts.firstMatch
+        XCTAssertTrue(alert.appears(within: 5))
+        alert.buttons["Cancel"].tap()
+        XCTAssertTrue(alert.disappears(within: 5))
+        XCTAssertTrue(firstMap.exists, "Cancelling leaves the first choice open")
         let taipei = app.buttons.matching(identifier: "place.tra-taipei").firstMatch
         if taipei.exists {
             XCTAssertLessThan(wholeTaiwan.frame.maxY, taipei.frame.minY, "The whole of Taiwan is above Taiwan's places")
@@ -792,6 +806,7 @@ final class RealWorldMapUITests: XCTestCase {
             // summaries start folded, so even 40 drags should be ample
             // (90 fell short in run 48993306277).
             if let holder {
+                XCTAssertTrue(app.staticTexts["realWorld.firstMapHint"].appears(within: 15), "Missing the first map hint")
                 XCTAssertTrue(holder.appears(within: 15), "Missing the place list")
                 let firstMap = holder.descendants(matching: .any)["realWorld.wholeTaiwan"].firstMatch
                 XCTAssertTrue(firstMap.appears(within: 15), "Missing the first map in the picker")
@@ -805,6 +820,8 @@ final class RealWorldMapUITests: XCTestCase {
             if holder != nil { button.waitUntilSettled() }
             app.tapMiddle(of: button)
         }
+        let confirm = app.alerts.buttons.matching(NSPredicate(format: "label IN %@", ["Start", "開始"]))
+        tappable(confirm, name: "Confirm first map").tap()
     }
 
     /// The copy of a button the player can touch. Existence can come before

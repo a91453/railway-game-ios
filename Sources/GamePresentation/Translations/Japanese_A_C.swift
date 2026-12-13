@@ -8,6 +8,7 @@ extension TranslationTable {
     static let japaneseSource_A_C = #"""
 A	A
 A 19-seat twin propeller on the apron: passengers walk out to it	エプロンに19席の双発プロペラ機：乗客は歩いて搭乗します
+A 3D city to look round: the real buildings, roads and parks around Kaohsiung and Taichung Stations, with TRA trains on the viaduct at Taichung. It is a scene of its own, apart from your game, and needs the internet. Drag to move, pinch to zoom, two fingers to turn.	3D都市ショーケース：高雄駅と台中駅周辺の実在の建物・道路・公園と、台中の高架を走る台鉄の列車。あなたのゲームとは別の独立したシーンで、インターネット接続が必要です。ドラッグで移動、ピンチで拡大縮小、2本指で回転。
 A Japan game begun before the map reached Kagoshima can buy the Kyushu Shinkansen again, as far as Shin-Minamata.	日本マップが鹿児島へ延伸する前に始めたゲームでも、九州新幹線（新水俣まで）を再び買収できるようになりました。
 A Network for You	あなたへの路線網
 A blank map, a real place, or a challenge with goals	白紙の地図、実在の場所、または目標つきチャレンジ
@@ -47,7 +48,6 @@ A depot whose sidings are on a viaduct has its sheds at the sidings' height on a
 A fairy-tale theme park now stands on Lantau on the Hong Kong map, with its castle, its main street and rides that turn.	香港マップのランタオ島におとぎの国のテーマパークが登場しました。お城、メインストリート、回るアトラクションがあります。
 A ferry route has at most {0} piers.	フェリー航路の桟橋は最大{0}か所です。
 A ferry route needs 2 to 8 piers, each crossing at most 30 km, and up to 20 boats.	フェリー航路は桟橋2〜8か所、各区間最長30 km、船は20隻までです。
-A first look at a 3D city: the real buildings, roads and parks around Kaohsiung and Taichung Stations, with TRA trains on the viaduct at Taichung. It is a sample scene, not your own game, and needs the internet. Drag to move, pinch to zoom, two fingers to turn.	3D都市のお試し版：高雄駅と台中駅周辺の実在の建物・道路・公園と、台中の高架を走る台鉄の列車。あなたのゲームではないサンプル画面で、インターネット接続が必要です。ドラッグで移動、ピンチで拡大縮小、2本指で回転。
 A freight line already brings materials here; more trains on it bring more.	貨物路線がすでに建材を運んでいます。列車を増やせばもっと届きます。
 A freight line calls at the stations with yards.	貨物路線は貨物ヤードのある駅に停まります。
 A freight yard goes beside it.	貨物ヤードは駅の隣につくります。
@@ -563,7 +563,6 @@ Buy a type you have never owned and it goes on show the next day, raising the mu
 Buy for {0}	{0}で買収
 Buy one	1本購入
 Buy the land beside yours to make the map larger.	隣の土地を買って地図を広げます。
-Buy the map tile by tile	地図を区画ごとに購入
 Buy the {0}…	{0}を買収…
 Buy tile	区画を購入
 Buy {0}	{0}を買収
@@ -691,6 +690,7 @@ Choose stops	停車駅を選ぶ
 Choose the instrument voice used for your custom melodies and 1-bar cab chimes on this device.	自作の発車メロディと1小節の車内チャイムに使う音色をこの端末で選びます。
 Choose this	これにする
 Choose what kind of place {0} serves first.	先に{0}が担う地域の種類を選んでください。
+Choose your first real-world map ({0}). Flights unlock the others. Rovaniemi is always available.	{0}から最初の実在の地図を選びます。ほかの地域は航空路線の開通で解放されます。ロヴァニエミはいつでも遊べます。
 Chooses the trains shown and their cars.	表示する列車と両数を選びます。
 Chooses where to watch the train from; the horn and the photo are here too.	列車を見る位置を選びます。警笛と撮影もここにあります。
 Chosen when you start a new game.	ニューゲーム開始時に選びます。

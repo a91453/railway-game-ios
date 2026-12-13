@@ -31,10 +31,30 @@ loop seam or end, and the music its loudness.
 
     python3 tools/audio/make_game_audio.py RailwayGameApp/Resources/Audio
     python3 tools/audio/make_game_audio.py --check RailwayGameApp/Resources/Audio
+    python3 tools/audio/make_game_audio.py --check --layers S,H RailwayGameApp/Resources/Audio
 
-`--check` makes everything again in a temporary folder and fails unless
-every file and the manifest are byte for byte the committed ones (and the
-scores match their MML, when Node is on the PATH).
+Decision 1422: the files come in three layers, and `--check` takes them
+one by one (`--layers`, a comma list, all three by default):
+
+- S, synthesized: made again in a temporary folder, every file and its
+  manifest entry byte for byte the committed ones, on any machine.
+- P, sampled (the music on sampled instruments and the melody piano):
+  rendered again (Node and the sound banks), each file's 16-bit PCM the
+  committed one's (a WAV's or lossless CAF's read back, an AAC's from
+  `pcmSha256` in its entry) and its source keys the same; `--strict` also
+  wants its bytes and whole entry, since AAC encoders differ between
+  machines. What cannot be rendered or compared here is printed as
+  skipped, never passed.
+- H, placed (`placed.json`): decision 1243's author-owned files and the
+  mood tunes still in Apple's AAC; each file's SHA-256 and manifest entry
+  as placed.json registers them. Writing the manifest copies a placed
+  file's entry from there once its SHA-256 matches.
+
+Every check also fails unless the committed files are exactly the three
+layers' and manifest.json lists exactly them (a file added, removed or
+changed by a byte fails). `--release` also fails on a placed file whose
+provenance is not filled in, and on a P file encoded by Apple's encoder
+(`iTunSMPB`); a plain `--check` only warns of missing provenance.
 
 Needs numpy, ffmpeg on the PATH (the music's ALAC CAF) and Node with npm
 (the sampled renderer, installed into `sampled/node_modules` on first use);
@@ -44,6 +64,8 @@ the bank is downloaded once into `~/.cache/railway-game-ios/` (or read from
 and the bank checked by SHA-256.
 """
 
+import argparse
+import copy
 import hashlib
 import json
 import os
@@ -581,8 +603,24 @@ def diesel(kind):
 # the recording's whole sound there; `steady` where the tones hold still
 # as the speed changes (the inverter's carrier at low speed), so the app
 # plays that loop at its own rate rather than faster or slower with the
-# speed. Where no tone was heard (pulling away at 45 km/h) there is no
-# loop: the app plays the nearest one faster or slower.
+# speed.
+#
+# Decision 1412: pulling away at 30 and 45 km/h, the tones are those of the
+# lines they draw through time (`measure_motor_sound.py --track`): there the
+# inverter's tones rise faster than the speed and jump as it changes its
+# pattern, so lining the windows up by speed smeared them (at 45 km/h no
+# tone was heard, and at 30 only the fundamental's twelfth, 11 dB under the
+# 740 Hz line, the loudest in the recording). A band is taken from the
+# tracking only where it hears a tone at least 3 dB louder than the
+# speed's lining-up did; elsewhere decision 664's stand. The tracking reads
+# the level 1.7 dB higher than the lining-up (the mean over the five
+# braking bands both measure, 9 to 68 km/h, whose tones they agree on), so
+# its level is written 1.7 dB down; the tones as it read them, which only
+# set their mix in the loop. At 30 km/h that is -2.0, which would make the
+# loop 2.6 LU louder (-12.8 LUFS) than the loudest loop decision 664 made
+# (pulling away at 6 km/h, -15.4 LUFS) with nearly all of it at 740 Hz,
+# where a phone's speaker is loud and the ear tires; it is held to that
+# loop's loudness, -4.6.
 MOTOR_TONES = {
     "power": {
         4: {"level": -5.2, "steady": True, "tones": [[60.0, -23], [64.0, -22], [134.0, -22], [160.0, -18], [166.0, -21], [220.0, -11], [224.0, -11], [256.0, -11], [360.0, -24], [408.0, -23], [796.0, -26], [938.0, -24]]},
@@ -590,7 +628,8 @@ MOTOR_TONES = {
         9: {"level": -9.0, "steady": True, "tones": [[64.0, -22], [114.0, -20], [154.0, -17], [222.0, -20], [252.0, -22], [406.0, -19], [430.0, -25], [506.0, -17], [612.0, -15], [972.0, -25], [1194.0, -24], [1752.0, -26]]},
         14: {"level": -7.1, "steady": True, "tones": [[362.0, -21], [638.0, -23], [690.0, -24], [754.0, -19], [758.0, -20], [818.0, -12], [848.0, -18], [860.0, -15], [866.0, -15], [880.0, -23], [912.0, -18], [1012.0, -23]]},
         20: {"level": -8.2, "tones": [[94.0, -25], [158.0, -11], [218.0, -20], [754.0, -25], [800.0, -15], [882.0, -20], [932.0, -18]]},
-        30: {"level": -11.3, "tones": [[242.0, -11]]},
+        30: {"level": -4.6, "tones": [[240.0, -8], [480.0, -12], [600.0, -12], [740.0, -2]]},
+        45: {"level": -6.6, "tones": [[632.0, -6], [972.0, -10]]},
         68: {"level": -12.2, "tones": [[92.0, -13], [690.0, -19]]},
     },
     "brake": {
@@ -607,6 +646,8 @@ MOTOR_TONES = {
 # 2 s at 48 kHz: whole IMA4 packets; every tone (to 0.5 Hz) runs a whole
 # number of cycles in it, so the loop has no seam.
 MOTOR_FRAMES = 2 * SR
+# Decision 1412: the loops whose tones the tracking measured.
+MOTOR_DECISIONS = {("power", 30): "664 and 1412", ("power", 45): "1412"}
 # How much louder the motors are made than measured, in dB: the recordings
 # are from inside a two-car train with one motor car, and a phone's speaker
 # would lose them under the wheels.
@@ -806,10 +847,21 @@ def normalized(x, peak):
     return x / np.abs(x).max() * peak
 
 
-def write_wav(path, x):
-    if x.ndim == 1:
+def pcm16(x, channels=2):
+    """Decision 1422: the 16-bit interleaved PCM a file is encoded from
+    (mono `x` doubled to stereo when `channels` is 2), the bytes
+    `pcmSha256` hashes before any encoder touches them."""
+    if channels == 2 and x.ndim == 1:
         x = np.repeat(x.reshape(-1, 1), 2, axis=1)
-    pcm = (x * 32767).round().clip(-32768, 32767).astype("<i2")
+    return (x * 32767).round().clip(-32768, 32767).astype("<i2")
+
+
+def pcm_sha256(pcm):
+    return hashlib.sha256(np.ascontiguousarray(pcm).tobytes()).hexdigest()
+
+
+def write_wav(path, x):
+    pcm = pcm16(x)
     with wave.open(path, "wb") as w:
         w.setnchannels(2)
         w.setsampwidth(2)
@@ -1122,7 +1174,7 @@ SYNTH_SOURCES = {
     "run-diesel-idle.caf": "diesel(\"dieselIdle\"), decision 567",
     "run-diesel-coast.caf": "diesel(\"dieselCoast\"), decision 567",
     **{
-        file: f"motor(\"{mode}\", {kmh}){', steady' if MOTOR_TONES[mode][kmh].get('steady') else ''}, decision 664"
+        file: f"motor(\"{mode}\", {kmh}){', steady' if MOTOR_TONES[mode][kmh].get('steady') else ''}, decision {MOTOR_DECISIONS.get((mode, kmh), '664')}"
         for file, mode, kmh in motor_files()
     },
     "rain-steady.caf": "weather(\"rain\"), decision 346",
@@ -1201,110 +1253,73 @@ def write_train_sim_pack(out_dir):
     write_wav(os.path.join(out_dir, "door-lock.wav"), normalized(door_lock(), 0.55))
 
 
-def manifest(out_dir):
-    """The manifest of everything in `out_dir`, as text."""
-    files = []
-    by_file = {}
-    for name, full, short in CHIMES:
-        path = os.path.join(HERE, "scores", f"{name}.score.json")
-        source = {"score": relative(path), "scoreSha256": sha256(path)}
-        mml = scores.load(path).get("source", "")
-        if mml.startswith("tools/audio/mml/"):
-            source["mml"] = mml
-            source["mmlSha256"] = sha256(os.path.join(ROOT, mml))
-        by_file[full] = dict(source, kind="chime")
-        by_file[short] = dict(source, kind="motif")
-    for name, file in TUNES:
-        path = os.path.join(HERE, "scores", f"{name}.score.json")
-        by_file[file] = {"score": relative(path), "scoreSha256": sha256(path), "kind": "tune"}
-    # Decision 815: the tunes, from their stems; its later note: played on
-    # the sampled instruments of the arrangement, from the pinned bank.
-    bank = sampled_music.arrangements()["bank"]
-    # THEME-PLAIN item 1: the piano, the strings and the harp come from the
-    # chamber bank, built from recordings in front of it.
-    chamber = chamber_bank.spec()
-    for file, tune in MUSIC_FILES.items():
-        stems = []
-        for name in sampled_music.stems(tune):
-            path = os.path.join(HERE, "scores", f"{name}.score.json")
-            stem = {"score": relative(path), "scoreSha256": sha256(path)}
-            mml = scores.load(path).get("source", "")
-            if mml.startswith("tools/audio/mml/"):
-                stem["mml"] = mml
-                stem["mmlSha256"] = sha256(os.path.join(ROOT, mml))
-            stems.append(stem)
-        by_file[file] = {
-            "stems": stems,
-            "arrangement": relative(sampled_music.ARRANGEMENTS),
-            "arrangementSha256": sha256(sampled_music.ARRANGEMENTS),
-            "bank": {"name": bank["name"], "commit": bank["commit"], "sha256": bank["sha256"]},
-            "chamberBank": {"name": chamber["name"], "spec": relative(chamber_bank.SPEC), "specSha256": sha256(chamber_bank.SPEC), "sha256": chamber["sha256"]},
-            "kind": "departure" if sampled_music.tunes()[tune].get("role") == "departure" else "music",
-            "tune": tune,
-            "copyright": sampled_music.tunes()[tune]["copyright"],
-        }
-    # Decision 883: the piano's notes the player's melodies are made of.
-    for root in melody_samples.ROOTS:
-        by_file[melody_samples.file_name(root)] = {
-            "kind": "sample",
-            "made": "melody_samples.py, decision 883",
-            "pitch": root,
-            "rate": melody_samples.RATE,
-            "chamberBank": {"name": chamber["name"], "spec": relative(chamber_bank.SPEC), "specSha256": sha256(chamber_bank.SPEC), "sha256": chamber["sha256"]},
-        }
-    for file, meta in AUTHORED_FILES.items():
-        by_file[file] = dict(meta)
-    for file in sorted(os.listdir(out_dir)):
-        entry = {"file": file}
-        if file in by_file:
-            entry.update(by_file[file])
-        else:
-            entry["kind"] = (
-                "running" if file.startswith("run-")
-                else "weather" if file.startswith(("rain-", "thunder"))
-                else "street" if file.startswith(("garbage-truck", "sleigh-bells"))
-                else "music" if file.endswith(".caf")
-                else "sound"
-            )
-            entry["synth"] = f"make_game_audio.py {SYNTH_SOURCES[file]}"
-        # The thunder is a CAF too (IMA4 keeps it small), but plays once.
-        loops = file.endswith(".caf") and not file.startswith("thunder")
-        entry.update(measured(os.path.join(out_dir, file), loops=loops))
-        if entry["kind"] == "sample":
-            entry["seconds"] = round(entry["frames"] / melody_samples.RATE, 4)
-        if entry["kind"] in ("music", "departure"):
-            # Decision 815: the music's loudness, so its tunes stay level.
-            entry["loudnessLufs"] = round(float(loudness_lufs(read_pcm(os.path.join(out_dir, file)))), 2)
-        files.append(entry)
-    data = {
-        "about": "Made by tools/audio/make_game_audio.py (decision 219); never edit by hand.",
-        "mmlCore": {
-            "path": relative(MML_CORE),
-            "repository": "a91453/mml-tools",
-            "commit": MML_CORE_COMMIT,
-            "sha256": sha256(MML_CORE),
-            "license": "MIT, Copyright (c) 2026 a91453 (mml-core/LICENSE)",
-        },
-        "files": files,
-    }
-    text = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
-    rms = [f["rmsDbfs"] for f in files if f["kind"] == "chime"]
-    if max(rms) - min(rms) > 3:
-        raise SystemExit(f"the chimes' RMS spread {max(rms) - min(rms):.2f} dB, more than §3's 3 dB")
-    return text
+# Decision 1422: the files the script does not make (layer H): decision
+# 1243's author-owned files and decision 1088's three mood tunes still in
+# Apple's AAC, each with its SHA-256, provenance and manifest entry.
+PLACED_JSON = os.path.join(HERE, "placed.json")
+AUDIO_DIR = os.path.join(ROOT, "RailwayGameApp", "Resources", "Audio")
+PROVENANCE_FIELDS = ("made", "by", "date", "sourceSha256", "license")
+LAYERS = ("S", "P", "H")
 
 
-def main(out_dir):
+def load_placed(path=PLACED_JSON):
+    """Decision 1422: layer H, the files the script does not make, by name."""
+    with open(path, encoding="utf-8") as f:
+        data = json.load(f)
+    placed = {}
+    for record in data["files"]:
+        if record["file"] in placed:
+            raise SystemExit(f"{path}: {record['file']} is listed twice")
+        placed[record["file"]] = record
+    return placed
+
+
+def synth_names():
+    """Layer S: the files `make_synth` makes, the same bytes on every
+    machine."""
+    names = set(SYNTH_SOURCES) | set(AUTHORED_FILES)
+    for _, full, short in CHIMES:
+        names |= {full, short}
+    return names | {file for _, file in TUNES}
+
+
+def sampled_names(placed):
+    """Layer P: the files `make_sampled` makes (the sampled music and the
+    melody piano) that are not in `placed`."""
+    names = set(MUSIC_FILES) | {melody_samples.file_name(root) for root in melody_samples.ROOTS}
+    return names - set(placed)
+
+
+def make_sampled(out_dir, placed, pcm=None):
+    """Layer P into `out_dir`: the music on sampled instruments and the
+    melody piano's notes, but none of `placed`. When `pcm` is a dict, each
+    file's `pcmSha256` (its 16-bit PCM before the encoder) goes into it."""
     os.makedirs(out_dir, exist_ok=True)
-
-    # Decision 815: the two tunes from their stems, equally loud; its later
+    # Decision 815: the tunes from their stems, equally loud; its later
     # note: the loops lossless, the tunes played once as AAC.
     for tune, music in sampled_music.tunes().items():
+        if all(file in placed for file in (music.get("loop"), music.get("once")) if file):
+            continue
         for file, x in music_files(tune).items():
+            if file in placed:
+                continue
+            if pcm is not None:
+                pcm[file] = pcm_sha256(pcm16(x))
             (write_alac_caf if file.endswith(".caf") else write_aac)(os.path.join(out_dir, file), x, music["copyright"])
     # Decision 883: the piano's notes for the player's melodies.
     for root, x in melody_samples.notes().items():
-        melody_samples.write(os.path.join(out_dir, melody_samples.file_name(root)), x)
+        file = melody_samples.file_name(root)
+        if file in placed:
+            continue
+        if pcm is not None:
+            pcm[file] = pcm_sha256(pcm16(x, channels=1))
+        melody_samples.write(os.path.join(out_dir, file), x)
+
+
+def make_synth(out_dir):
+    """Layer S into `out_dir`: everything made from sine waves, seeded
+    noise and the chime scores."""
+    os.makedirs(out_dir, exist_ok=True)
     # Decision 343: the running loops.
     write_caf(os.path.join(out_dir, "run-electric.caf"), normalized(running("electric"), 0.5))
     write_caf(os.path.join(out_dir, "run-highspeed.caf"), normalized(running("highSpeed"), 0.5))
@@ -1390,74 +1405,450 @@ def main(out_dir):
         write_wav(os.path.join(out_dir, f"horn-{kind}.wav"), x)
 
 
-def check(out_dir):
-    """Fails unless making everything again gives `out_dir` and the
-    manifest byte for byte."""
+def place_registered(out_dir, placed, source_dir=AUDIO_DIR):
+    """Layer H into `out_dir`: each placed file copied from `source_dir`
+    (or left where it is), only when its SHA-256 is placed.json's."""
+    os.makedirs(out_dir, exist_ok=True)
+    for file, record in sorted(placed.items()):
+        dst = os.path.join(out_dir, file)
+        src = os.path.join(source_dir, file)
+        if not os.path.exists(dst) and os.path.exists(src):
+            shutil.copyfile(src, dst)
+        if not os.path.exists(dst):
+            raise SystemExit(f"{file}: in placed.json but in neither {out_dir} nor {source_dir}")
+        if sha256(dst) != record["sha256"]:
+            raise SystemExit(f"{file}: SHA-256 {sha256(dst)}, placed.json registers {record['sha256']}")
+
+
+def main(out_dir, placed=None):
+    """Everything into `out_dir`: layers P and S made, layer H placed."""
+    placed = load_placed() if placed is None else placed
+    make_sampled(out_dir, placed)
+    make_synth(out_dir)
+    place_registered(out_dir, placed)
+
+
+def sources():
+    """The manifest's source keys of every file the script makes, by name."""
+    by_file = {}
+    for name, full, short in CHIMES:
+        path = os.path.join(HERE, "scores", f"{name}.score.json")
+        source = {"score": relative(path), "scoreSha256": sha256(path)}
+        mml = scores.load(path).get("source", "")
+        if mml.startswith("tools/audio/mml/"):
+            source["mml"] = mml
+            source["mmlSha256"] = sha256(os.path.join(ROOT, mml))
+        by_file[full] = dict(source, kind="chime")
+        by_file[short] = dict(source, kind="motif")
+    for name, file in TUNES:
+        path = os.path.join(HERE, "scores", f"{name}.score.json")
+        by_file[file] = {"score": relative(path), "scoreSha256": sha256(path), "kind": "tune"}
+    # Decision 815: the tunes, from their stems; its later note: played on
+    # the sampled instruments of the arrangement, from the pinned bank.
+    bank = sampled_music.arrangements()["bank"]
+    # THEME-PLAIN item 1: the piano, the strings and the harp come from the
+    # chamber bank, built from recordings in front of it.
+    chamber = chamber_bank.spec()
+    for file, tune in MUSIC_FILES.items():
+        stems = []
+        for name in sampled_music.stems(tune):
+            path = os.path.join(HERE, "scores", f"{name}.score.json")
+            stem = {"score": relative(path), "scoreSha256": sha256(path)}
+            mml = scores.load(path).get("source", "")
+            if mml.startswith("tools/audio/mml/"):
+                stem["mml"] = mml
+                stem["mmlSha256"] = sha256(os.path.join(ROOT, mml))
+            stems.append(stem)
+        by_file[file] = {
+            "stems": stems,
+            "arrangement": relative(sampled_music.ARRANGEMENTS),
+            "arrangementSha256": sha256(sampled_music.ARRANGEMENTS),
+            "bank": {"name": bank["name"], "commit": bank["commit"], "sha256": bank["sha256"]},
+            "chamberBank": {"name": chamber["name"], "spec": relative(chamber_bank.SPEC), "specSha256": sha256(chamber_bank.SPEC), "sha256": chamber["sha256"]},
+            "kind": "departure" if sampled_music.tunes()[tune].get("role") == "departure" else "music",
+            "tune": tune,
+            "copyright": sampled_music.tunes()[tune]["copyright"],
+        }
+    # Decision 883: the piano's notes the player's melodies are made of.
+    for root in melody_samples.ROOTS:
+        by_file[melody_samples.file_name(root)] = {
+            "kind": "sample",
+            "made": "melody_samples.py, decision 883",
+            "pitch": root,
+            "rate": melody_samples.RATE,
+            "chamberBank": {"name": chamber["name"], "spec": relative(chamber_bank.SPEC), "specSha256": sha256(chamber_bank.SPEC), "sha256": chamber["sha256"]},
+        }
+    for file, meta in AUTHORED_FILES.items():
+        by_file[file] = dict(meta)
+    for file in SYNTH_SOURCES:
+        if file not in by_file:
+            by_file[file] = {
+                "kind": (
+                    "running" if file.startswith("run-")
+                    else "weather" if file.startswith(("rain-", "thunder"))
+                    else "street" if file.startswith(("garbage-truck", "sleigh-bells"))
+                    else "music" if file.endswith(".caf")
+                    else "sound"
+                ),
+                "synth": f"make_game_audio.py {SYNTH_SOURCES[file]}",
+            }
+    return by_file
+
+
+def manifest_entry(out_dir, file, by_file, placed):
+    """`file`'s manifest entry: a placed file's from placed.json, copied
+    key for key once its SHA-256 matches; any other measured in `out_dir`."""
+    path = os.path.join(out_dir, file)
+    if file in placed:
+        record = placed[file]
+        if sha256(path) != record["sha256"]:
+            raise SystemExit(f"{file}: SHA-256 {sha256(path)}, placed.json registers {record['sha256']}")
+        return copy.deepcopy(record["entry"])
+    if file not in by_file:
+        raise SystemExit(f"{file}: neither made by the script nor in placed.json")
+    entry = {"file": file}
+    entry.update(by_file[file])
+    # The thunder is a CAF too (IMA4 keeps it small), but plays once.
+    loops = file.endswith(".caf") and not file.startswith("thunder")
+    entry.update(measured(path, loops=loops))
+    if entry["kind"] == "sample":
+        entry["seconds"] = round(entry["frames"] / melody_samples.RATE, 4)
+    if entry["kind"] in ("music", "departure"):
+        # Decision 815: the music's loudness, so its tunes stay level.
+        entry["loudnessLufs"] = round(float(loudness_lufs(read_pcm(path))), 2)
+    return entry
+
+
+def manifest_header():
+    return {
+        "about": "Made by tools/audio/make_game_audio.py (decision 219); never edit by hand.",
+        "mmlCore": {
+            "path": relative(MML_CORE),
+            "repository": "a91453/mml-tools",
+            "commit": MML_CORE_COMMIT,
+            "sha256": sha256(MML_CORE),
+            "license": "MIT, Copyright (c) 2026 a91453 (mml-core/LICENSE)",
+        },
+    }
+
+
+def check_chime_spread(entries):
+    rms = [f["rmsDbfs"] for f in entries if f["kind"] == "chime"]
+    if rms and max(rms) - min(rms) > 3:
+        raise SystemExit(f"the chimes' RMS spread {max(rms) - min(rms):.2f} dB, more than §3's 3 dB")
+
+
+def manifest(out_dir, placed=None):
+    """The manifest of everything in `out_dir`, as text."""
+    placed = load_placed() if placed is None else placed
+    by_file = sources()
+    files = [manifest_entry(out_dir, file, by_file, placed) for file in sorted(os.listdir(out_dir))]
+    check_chime_spread(files)
+    data = dict(manifest_header(), files=files)
+    return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+
+
+def entry_text(entry):
+    """An entry as the manifest writes it, key order included."""
+    return json.dumps(entry, indent=2, ensure_ascii=False)
+
+
+def source_part(entry):
+    """An entry's keys before its first measured one (what made it)."""
+    keys = list(entry)
+    cut = keys.index("sha256") if "sha256" in keys else len(keys)
+    return [(k, entry[k]) for k in keys[:cut]]
+
+
+def sampler_unavailable():
+    """Why layer P cannot be rendered here, or None when it can."""
+    if not shutil.which("node"):
+        return "node is not on the PATH"
+    if not os.path.isdir(os.path.join(sampled_music.SAMPLED, "node_modules")) and not shutil.which("npm"):
+        return "npm is not on the PATH and sampled/node_modules is not installed"
+    if not shutil.which("ffmpeg"):
+        return "ffmpeg is not on the PATH"
+    try:
+        sampled_music.bank_paths()
+    except (SystemExit, OSError) as error:
+        return f"the sound banks could not be had ({error})"
+    return None
+
+
+def committed_pcm_sha256(path, entry):
+    """The SHA-256 of a committed file's 16-bit PCM: read back from a WAV
+    or a lossless CAF; an AAC's only from `pcmSha256` in its entry (None
+    when the manifest has none: lossy, its PCM cannot be read back)."""
+    if path.endswith(".wav"):
+        with wave.open(path, "rb") as w:
+            return hashlib.sha256(w.readframes(w.getnframes())).hexdigest()
+    if path.endswith(".caf"):
+        raw = subprocess.run(
+            ["ffmpeg", "-loglevel", "error", "-i", path, "-f", "s16le", "-"],
+            check=True, capture_output=True,
+        ).stdout
+        return hashlib.sha256(raw).hexdigest()
+    return (entry or {}).get("pcmSha256")
+
+
+def apple_encoded(path):
+    """Whether `path` carries Apple's AAC encoder tag (iTunSMPB)."""
+    if not os.path.exists(path):
+        return False
+    with open(path, "rb") as file:
+        return b"iTunSMPB" in file.read()
+
+
+def check(out_dir, layers=LAYERS, strict=False, release=False, placed_path=PLACED_JSON):
+    """Decision 1422: checks `out_dir` and manifest.json layer by layer and
+    returns the exit status (0: passed).
+
+    S, synthesized: made again, every byte and manifest entry the same.
+    P, sampled: rendered again (needs Node and the sound banks), its PCM
+      the same (`--strict`: its bytes and entries too); skipped, and said
+      so, when it cannot be rendered here or a file has no PCM to compare.
+    H, placed: each file's SHA-256 and manifest entry placed.json's.
+    And always: the committed files are exactly S, P and H, which overlap
+    nowhere, and manifest.json lists exactly them. `--release` also fails
+    on a placed file with provenance missing and on a P file that carries
+    Apple's encoder tag (iTunSMPB)."""
+    placed = load_placed(placed_path)
     problems = []
+    with open(MANIFEST, encoding="utf-8") as f:
+        committed_text = f.read()
+    committed = json.loads(committed_text)
+    entries = {entry["file"]: entry for entry in committed["files"]}
+    names = {"S": synth_names(), "P": sampled_names(placed), "H": set(placed)}
+
+    # Every file in exactly one layer, and nothing else.
+    for a, b in (("S", "P"), ("S", "H"), ("P", "H")):
+        both = names[a] & names[b]
+        if both:
+            problems.append(f"layers {a} and {b} both claim {sorted(both)}")
+    expected = names["S"] | names["P"] | names["H"]
+    on_disk = set(os.listdir(out_dir))
+    if expected - on_disk:
+        problems.append(f"missing from {out_dir}: {sorted(expected - on_disk)}")
+    if on_disk - expected:
+        problems.append(f"in {out_dir} but in no layer (not made by the script, not in placed.json): {sorted(on_disk - expected)}")
+    listed = [entry["file"] for entry in committed["files"]]
+    if listed != sorted(expected):
+        problems.append(
+            "manifest.json does not list exactly the layers' files in order: "
+            f"unlisted {sorted(expected - set(listed))}, not in a layer {sorted(set(listed) - expected)}"
+        )
+    header = manifest_header()
+    if list(committed) != [*header, "files"] or any(committed[key] != value for key, value in header.items()):
+        problems.append("manifest.json's header is not what the script writes")
+    print(
+        f"files: {len(on_disk)} committed, {len(expected)} in the layers "
+        f"(S {len(names['S'])} + P {len(names['P'])} + H {len(names['H'])})"
+    )
+
     with tempfile.TemporaryDirectory() as tmp:
-        main(tmp)
-        made = sorted(os.listdir(tmp))
-        committed = sorted(os.listdir(out_dir))
-        if made != committed:
-            problems.append(f"files differ: made {made}, committed {committed}")
-        for file in made:
+        by_file = sources()
+        if "S" in layers:
+            make_synth(tmp)
+            made = set(os.listdir(tmp))
+            if made != names["S"]:
+                problems.append(f"S: made {sorted(made ^ names['S'])} differently from the layer's list")
+            same_bytes = same_entries = 0
+            made_entries = []
+            for file in sorted(names["S"] & made):
+                path = os.path.join(out_dir, file)
+                if not os.path.exists(path):
+                    continue
+                if sha256(path) == sha256(os.path.join(tmp, file)):
+                    same_bytes += 1
+                else:
+                    problems.append(f"S: {file} is not what the script makes")
+                entry = manifest_entry(tmp, file, by_file, placed)
+                made_entries.append(entry)
+                if file in entries and entry_text(entry) == entry_text(entries[file]):
+                    same_entries += 1
+                else:
+                    problems.append(f"S: manifest.json's entry for {file} is not what the script makes")
+            try:
+                check_chime_spread(made_entries)
+            except SystemExit as error:
+                problems.append(f"S: {error}")
+            print(f"S (synthesized): {same_bytes}/{len(names['S'])} made again byte for byte, {same_entries}/{len(names['S'])} manifest entries the same")
+        else:
+            print("S (synthesized): not checked (not in --layers)")
+
+        if "P" in layers:
+            reason = sampler_unavailable()
+            if reason:
+                print(f"P (sampled): SKIPPED all {len(names['P'])}: {reason}")
+                if strict:
+                    problems.append(f"P: --strict needs the sampled layer, but {reason}")
+            else:
+                pcm = {}
+                make_sampled(tmp, placed, pcm)
+                same_pcm, unread, same_sources, same_bytes = 0, [], 0, 0
+                for file in sorted(names["P"]):
+                    path = os.path.join(out_dir, file)
+                    if not os.path.exists(path):
+                        continue
+                    have = committed_pcm_sha256(path, entries.get(file))
+                    if have is None:
+                        unread.append(file)
+                    elif have == pcm[file]:
+                        same_pcm += 1
+                    else:
+                        problems.append(f"P: {file}'s PCM is not what the script renders")
+                    if entries.get(file) and source_part(dict({"file": file}, **by_file[file])) == source_part(entries[file]):
+                        same_sources += 1
+                    else:
+                        problems.append(f"P: manifest.json's source keys for {file} are not what the script writes")
+                    if strict:
+                        if sha256(path) == sha256(os.path.join(tmp, file)):
+                            same_bytes += 1
+                        else:
+                            problems.append(f"P: {file} is not byte for byte what the script makes (--strict)")
+                        if entry_text(manifest_entry(tmp, file, by_file, placed)) != entry_text(entries.get(file)):
+                            problems.append(f"P: manifest.json's entry for {file} is not what the script makes (--strict)")
+                print(f"P (sampled): {same_pcm}/{len(names['P'])} PCM the same, {same_sources}/{len(names['P'])} source keys the same")
+                if unread:
+                    print(f"P (sampled): SKIPPED the PCM of {len(unread)}: manifest.json has no pcmSha256 for them and AAC's PCM cannot be read back: {', '.join(unread)}")
+                if strict:
+                    print(f"P (sampled, --strict): {same_bytes}/{len(names['P'])} byte for byte")
+        else:
+            print("P (sampled): not checked (not in --layers)")
+
+        if strict and set(layers) == set(LAYERS) and not problems:
+            place_registered(tmp, placed, out_dir)
+            if manifest(tmp, placed) != committed_text:
+                problems.append("manifest.json is not what the script makes (--strict)")
+            else:
+                print("manifest.json: the whole text is what the script makes (--strict)")
+
+    incomplete = {
+        file: [key for key in PROVENANCE_FIELDS if not str(record.get("provenance", {}).get(key, "")).strip()]
+        for file, record in sorted(placed.items())
+    }
+    incomplete = {file: blank for file, blank in incomplete.items() if blank}
+    if "H" in layers:
+        same_sha = same_entries = 0
+        for file in sorted(names["H"]):
+            record = placed[file]
+            absent = [key for key in ("decision", "sha256", "provenance", "entry") if key not in record]
+            if absent:
+                problems.append(f"H: placed.json's {file} has no {', '.join(absent)}")
+                continue
             path = os.path.join(out_dir, file)
-            if os.path.exists(path) and sha256(path) != sha256(os.path.join(tmp, file)):
-                problems.append(f"{file} is not what the script makes")
-        with open(MANIFEST, encoding="utf-8") as f:
-            if f.read() != manifest(tmp):
-                problems.append("manifest.json is not what the script makes")
-    if shutil.which("node"):
-        if subprocess.run(["node", os.path.join(HERE, "mml_to_score.mjs"), "--check"]).returncode:
-            problems.append("a score differs from its MML")
+            if os.path.exists(path):
+                actual = sha256(path)
+                if actual == record["sha256"]:
+                    same_sha += 1
+                else:
+                    problems.append(f"H: {file} has SHA-256 {actual}, placed.json registers {record['sha256']}")
+            entry = record["entry"]
+            if entry.get("file") != file or entry.get("sha256") != record["sha256"]:
+                problems.append(f"H: placed.json's entry for {file} names another file or SHA-256")
+            elif file in entries and entry_text(entry) == entry_text(entries[file]):
+                same_entries += 1
+            else:
+                problems.append(f"H: manifest.json's entry for {file} is not placed.json's")
+        print(f"H (placed): {same_sha}/{len(names['H'])} SHA-256 as placed.json registers, {same_entries}/{len(names['H'])} manifest entries the same")
     else:
-        print("node is not on the PATH: the scores were not compared with their MML")
-    for p in problems:
-        print(p, file=sys.stderr)
+        print("H (placed): not checked (not in --layers)")
+
+    if incomplete:
+        lines = [f"  {file}: {', '.join(blank)}" for file, blank in incomplete.items()]
+        if release:
+            problems.append(f"--release: provenance missing for {len(incomplete)} placed files:\n" + "\n".join(lines))
+        elif "H" in layers:
+            print(f"warning: provenance missing for {len(incomplete)} placed files (--release fails on them):", file=sys.stderr)
+            print("\n".join(lines), file=sys.stderr)
+    if release:
+        tagged = [file for file in sorted(names["P"]) if apple_encoded(os.path.join(out_dir, file))]
+        if tagged:
+            problems.append(f"--release: P files encoded by Apple's encoder (iTunSMPB): {tagged}")
+
+    if "S" in layers or "P" in layers:
+        if shutil.which("node"):
+            if subprocess.run(["node", os.path.join(HERE, "mml_to_score.mjs"), "--check"]).returncode:
+                problems.append("a score differs from its MML")
+        else:
+            print("node is not on the PATH: the scores were not compared with their MML")
+    for problem in problems:
+        print(problem, file=sys.stderr)
     if problems:
-        sys.exit(1)
-    print("every file and the manifest are as the script makes them")
+        print(f"FAILED: {len(problems)} problems", file=sys.stderr)
+        return 1
+    print(f"passed: layers {','.join(layer for layer in LAYERS if layer in layers)}" + (" (--strict)" if strict else "") + (" (--release)" if release else ""))
+    return 0
+
+
+def write_pack_1180(out_dir):
+    write_train_sim_pack(out_dir)
+    pack_files = {
+        "air-brake.wav",
+        "brake-release.wav",
+        "crowd-murmur.caf",
+        "door-lock.wav",
+        "notch-click.wav",
+        "passing-wind.wav",
+        "rain-cab.caf",
+        "run-bridge.caf",
+    }
+    with open(MANIFEST, encoding="utf-8") as f:
+        existing = json.load(f)
+    by_name = {entry["file"]: entry for entry in existing["files"] if entry["file"] not in pack_files}
+    for file in sorted(pack_files):
+        entry = {"file": file}
+        if file in AUTHORED_FILES:
+            entry.update(AUTHORED_FILES[file])
+        else:
+            entry["kind"] = (
+                "running" if file.startswith("run-")
+                else "weather" if file.startswith(("rain-", "thunder"))
+                else "sound"
+            )
+            entry["synth"] = f"make_game_audio.py {SYNTH_SOURCES[file]}"
+        loops = file.endswith(".caf")
+        entry.update(measured(os.path.join(out_dir, file), loops=loops))
+        by_name[file] = entry
+    existing["files"] = [by_name[name] for name in sorted(by_name)]
+    with open(MANIFEST, "w", encoding="utf-8") as f:
+        f.write(json.dumps(existing, indent=2, ensure_ascii=False) + "\n")
+
+
+def cli(argv):
+    # Each layer's line printed as it is reached, before node's own output.
+    sys.stdout.reconfigure(line_buffering=True)
+    parser = argparse.ArgumentParser(
+        description="Make the game's audio into OUT_DIR, or check it (decision 1422's layers).",
+        epilog=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    parser.add_argument("out_dir", metavar="OUT_DIR")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--check", action="store_true", help="check OUT_DIR and manifest.json instead of writing")
+    mode.add_argument("--pack-1180", action="store_true", help="decision 1180's pack only")
+    parser.add_argument("--layers", default=",".join(LAYERS), help="with --check: a comma list of S, P, H (default all)")
+    parser.add_argument("--strict", action="store_true", help="with --check: P compared byte for byte, and the whole manifest")
+    parser.add_argument("--release", action="store_true", help="with --check: every provenance field filled, no iTunSMPB in P")
+    parser.add_argument("--placed", default=PLACED_JSON, help="the layer-H registry (default tools/audio/placed.json)")
+    args = parser.parse_args(argv)
+    layers = [layer.strip().upper() for layer in args.layers.split(",") if layer.strip()]
+    if not layers or any(layer not in LAYERS for layer in layers):
+        parser.error(f"--layers takes a comma list of {', '.join(LAYERS)}, not {args.layers!r}")
+    if not args.check and (args.strict or args.release or args.layers != ",".join(LAYERS)):
+        parser.error("--layers, --strict and --release go with --check")
+    if args.check:
+        return check(args.out_dir, layers, args.strict, args.release, args.placed)
+    if args.pack_1180:
+        write_pack_1180(args.out_dir)
+        return 0
+    placed = load_placed(args.placed)
+    main(args.out_dir, placed)
+    text = manifest(args.out_dir, placed)
+    with open(MANIFEST, "w", encoding="utf-8") as f:
+        f.write(text)
+    return 0
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 3 and sys.argv[1] == "--check":
-        check(sys.argv[2])
-    elif len(sys.argv) == 3 and sys.argv[1] == "--pack-1180":
-        out_dir = sys.argv[2]
-        write_train_sim_pack(out_dir)
-        pack_files = {
-            "air-brake.wav",
-            "brake-release.wav",
-            "crowd-murmur.caf",
-            "door-lock.wav",
-            "notch-click.wav",
-            "passing-wind.wav",
-            "rain-cab.caf",
-            "run-bridge.caf",
-        }
-        with open(MANIFEST, encoding="utf-8") as f:
-            existing = json.load(f)
-        by_name = {entry["file"]: entry for entry in existing["files"] if entry["file"] not in pack_files}
-        for file in sorted(pack_files):
-            entry = {"file": file}
-            if file in AUTHORED_FILES:
-                entry.update(AUTHORED_FILES[file])
-            else:
-                entry["kind"] = (
-                    "running" if file.startswith("run-")
-                    else "weather" if file.startswith(("rain-", "thunder"))
-                    else "sound"
-                )
-                entry["synth"] = f"make_game_audio.py {SYNTH_SOURCES[file]}"
-            loops = file.endswith(".caf")
-            entry.update(measured(os.path.join(out_dir, file), loops=loops))
-            by_name[file] = entry
-        existing["files"] = [by_name[name] for name in sorted(by_name)]
-        with open(MANIFEST, "w", encoding="utf-8") as f:
-            f.write(json.dumps(existing, indent=2, ensure_ascii=False) + "\n")
-    elif len(sys.argv) == 2:
-        main(sys.argv[1])
-        with open(MANIFEST, "w", encoding="utf-8") as f:
-            f.write(manifest(sys.argv[1]))
-    else:
-        sys.exit(__doc__)
+    sys.exit(cli(sys.argv[1:]))
