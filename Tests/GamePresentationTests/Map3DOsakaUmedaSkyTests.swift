@@ -46,4 +46,26 @@ final class Map3DOsakaUmedaSkyTests: XCTestCase {
             XCTAssertEqual(corner.y, -23.82, accuracy: 0.01)
         }
     }
+
+    /// Decision 1447 (REVIEW-L54 P2-5): both glasses are curtain glass,
+    /// mullions and floors by day and lit bay by bay at night, on the
+    /// walls only; no other colour is.
+    func testItsGlassIsCurtainGlass() throws {
+        let landmark = try XCTUnwrap(Map3DLandmarkRegistry.registration("kansai-umeda-sky"))
+        XCTAssertEqual(landmark.glass, [0, 1])
+        XCTAssertTrue(landmark.bandedGlass.isEmpty)
+        let glass: Set<UInt32> = [Map3DPalette.trimBlue, Map3DPalette.nagasakiAqua]
+        for full in [true, false] {
+            let vertices = landmark.model(full: full).vertices
+            let curtain = vertices.filter { $0.layer == Map3DVertex.curtainGlass }
+            XCTAssertFalse(curtain.isEmpty, "full \(full)")
+            XCTAssertTrue(Set(curtain.map(\.color)).isSubset(of: glass), "full \(full): only glass")
+            if full { XCTAssertEqual(Set(curtain.map(\.color)), glass, "both glasses") }
+            XCTAssertTrue(curtain.allSatisfy { abs($0.nz) < 0.7 }, "only walls (z up in the model)")
+            XCTAssertTrue(curtain.contains { $0.v > 100 }, "v is the height in metres")
+            // Every glass wall is curtain glass; glass facing up or down stays plain.
+            XCTAssertFalse(vertices.contains { glass.contains($0.color) && abs($0.nz) < 0.7 && $0.layer != Map3DVertex.curtainGlass })
+            XCTAssertFalse(vertices.contains { $0.layer == Map3DVertex.floorLines })
+        }
+    }
 }

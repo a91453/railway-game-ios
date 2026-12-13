@@ -114,11 +114,14 @@ extension Map3DRealTrains {
             // its odd-numbered trains the 225 series 100's I sets, eight
             // cars, the line's two Special Rapid fleets. Decision 1294: the
             // Osaka Loop Line's 323 series, eight cars, ready for when the
-            // line goes on sale.
+            // line goes on sale. Decision 1442: the JR Takarazuka (G),
+            // Gakkentoshi (H) and Tozai (HZ) Lines' 321 series, seven cars,
+            // their odd-numbered trains the 207 series refurbished's 4 + 3.
             switch id {
             case "A", "R", "S": return Formation(key: Map3DJRWest223.key, cars: Map3DJRWest223.cars, alternate: Map3DJRWest225.key)
             case "O": return Formation(key: Map3DJRWest323.key, cars: Map3DJRWest323.cars)
             case "HRK": return Formation(key: Map3DJRWest281.key, cars: Map3DJRWest281.cars, alternate: Map3DJRWest271.key)
+            case "G", "H", "HZ": return Formation(key: Map3DJRWest321.key, cars: Map3DJRWest321.cars, alternate: Map3DJRWest207.key)
             default: return nil
             }
         case "hanshin" where id == "HS":
