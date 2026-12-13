@@ -232,7 +232,7 @@ final class LayoutOverviewDumpTests: XCTestCase {
             }
             var whole = Map3DMesh(vertices: points, indices: corners)
             var foot = Float.infinity
-            for mesh in Array(builder.meshes.values) + Array(builder.closeMeshes.values) {
+            for mesh in Array(builder.meshes.values) + Array(builder.closeMeshesWithCityKits.values) {
                 foot = min(foot, mesh.vertices.map(\.y).min() ?? .infinity)
                 whole.append(mesh)
             }
