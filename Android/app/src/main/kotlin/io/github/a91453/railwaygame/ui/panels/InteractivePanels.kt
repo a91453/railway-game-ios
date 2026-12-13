@@ -4,7 +4,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -17,10 +16,10 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
@@ -39,7 +38,10 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -53,6 +55,7 @@ import io.github.a91453.railwaygame.FeedbackTone
 import io.github.a91453.railwaygame.InteractiveActionFeedback
 import io.github.a91453.railwaygame.LineDispatchState
 import io.github.a91453.railwaygame.LineSummary
+import io.github.a91453.railwaygame.MIN_TOUCH_TARGET_DP
 import io.github.a91453.railwaygame.PanelHeader
 import io.github.a91453.railwaygame.R
 import io.github.a91453.railwaygame.RenderTier3D
@@ -68,15 +71,19 @@ import io.github.a91453.railwaygame.formatSaveTimestamp
 import io.github.a91453.railwaygame.formatTrackLengthKm
 import io.github.a91453.railwaygame.sortSaveSlots
 import io.github.a91453.railwaygame.stepHeadwayMinutes
+import io.github.a91453.railwaygame.actionLabelMaxLines
 import io.github.a91453.railwaygame.ui.components.AlongActionButton
+import io.github.a91453.railwaygame.ui.components.AlongAdaptiveRow
 import io.github.a91453.railwaygame.ui.components.AlongGlyph
 import io.github.a91453.railwaygame.ui.components.AlongGlyphIcon
 import io.github.a91453.railwaygame.ui.components.AlongLineBadge
 import io.github.a91453.railwaygame.ui.components.AlongStatusBadge
+import io.github.a91453.railwaygame.ui.components.AlongTouchTargetBox
 import io.github.a91453.railwaygame.ui.components.AlongUnderlineTabs
 import io.github.a91453.railwaygame.ui.components.CtaStyle
 import io.github.a91453.railwaygame.ui.components.StatusTone
 import io.github.a91453.railwaygame.ui.components.alongPointerHover
+import io.github.a91453.railwaygame.ui.components.rememberPanelLayoutPolicy
 import io.github.a91453.railwaygame.ui.theme.AlongTheme
 import kotlinx.coroutines.flow.StateFlow
 import java.util.Locale
@@ -172,6 +179,8 @@ internal fun ActionFeedbackBanner(
     val active = feedback?.takeIf { it.kind in allowedKinds } ?: return
     val c = AlongTheme.colors
     val locale = rememberPanelLocale()
+    val policy = rememberPanelLayoutPolicy()
+    val closeLabel = stringResource(R.string.action_close)
     val (fg, bg) = when (active.tone) {
         FeedbackTone.SUCCESS -> c.statusGreen to c.statusGreenBg
         FeedbackTone.WARNING -> c.statusOrange to c.statusOrangeBg
@@ -184,7 +193,8 @@ internal fun ActionFeedbackBanner(
         border = BorderStroke(1.dp, fg.copy(alpha = 0.45f)),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+            // The 48 dp dismiss target supplies the row's height, so no vertical padding.
+            modifier = Modifier.padding(start = 10.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -192,18 +202,23 @@ internal fun ActionFeedbackBanner(
                 text = formatFeedbackMessage(active, locale),
                 color = fg,
                 style = AlongTheme.typography.chipLabel.copy(fontWeight = FontWeight.SemiBold),
-                maxLines = 2,
+                maxLines = policy.bodyMaxLines,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f).padding(end = 6.dp),
+                modifier = Modifier.weight(1f).padding(vertical = 7.dp).padding(end = 2.dp),
             )
-            Box(
-                modifier = Modifier
-                    .size(22.dp)
-                    .clip(CircleShape)
-                    .clickable(onClick = onDismiss),
-                contentAlignment = Alignment.Center,
+            // Decision 1406: 22 dp glyph inside a 48 dp touch target.
+            AlongTouchTargetBox(
+                onClick = onDismiss,
+                modifier = Modifier.semantics { contentDescription = closeLabel },
             ) {
-                AlongGlyphIcon(glyph = AlongGlyph.Close, tint = fg, size = 11.dp)
+                Box(
+                    modifier = Modifier
+                        .size(22.dp)
+                        .clip(CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    AlongGlyphIcon(glyph = AlongGlyph.Close, tint = fg, size = 11.dp)
+                }
             }
         }
     }
@@ -232,6 +247,7 @@ fun BuildPanelLeaf(
     val feedback by feedbackFlow.collectAsStateWithLifecycle()
     val c = AlongTheme.colors
     val locale = rememberPanelLocale()
+    val policy = rememberPanelLayoutPolicy()
     var filter by remember { mutableStateOf(BuildCatalogFilter.ALL) }
 
     val filtered = remember(catalog, filter) { filterCatalogLines(catalog, filter) }
@@ -270,7 +286,7 @@ fun BuildPanelLeaf(
                     text = stringResource(R.string.build_cash_banner_fmt, cashStr, netStr),
                     color = if (unlimitedFunds || balanceCents >= 0L) c.statusGreen else c.statusRed,
                     style = AlongTheme.typography.chipLabel.copy(fontWeight = FontWeight.Bold),
-                    maxLines = 1,
+                    maxLines = policy.titleMaxLines,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f).padding(end = 8.dp),
                 )
@@ -290,11 +306,10 @@ fun BuildPanelLeaf(
             onDismiss = onDismissFeedback,
         )
 
-        // Filter chips (horizontally scrollable so narrow cards never clip)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
+        // Filter chips wrap onto another line in narrow cards and at large font
+        // scales instead of hiding off the edge (decision 1406).
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             InteractiveFilterChip(
@@ -369,7 +384,7 @@ fun BuildPanelLeaf(
                                     text = displayName,
                                     color = c.textPrimary,
                                     style = AlongTheme.typography.cardTitle.copy(fontWeight = FontWeight.Bold),
-                                    maxLines = 1,
+                                    maxLines = policy.titleMaxLines,
                                     overflow = TextOverflow.Ellipsis,
                                 )
                             }
@@ -416,7 +431,7 @@ fun BuildPanelLeaf(
                             ),
                             color = c.textSecondary,
                             style = AlongTheme.typography.microLabel,
-                            maxLines = 1,
+                            maxLines = policy.bodyMaxLines,
                             overflow = TextOverflow.Ellipsis,
                         )
 
@@ -471,6 +486,7 @@ fun LineDispatchControlCard(
     val state = dispatch ?: return
     val c = AlongTheme.colors
     val locale = rememberPanelLocale()
+    val policy = rememberPanelLayoutPolicy()
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -482,23 +498,23 @@ fun LineDispatchControlCard(
             modifier = Modifier.padding(10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            // Service operating toggle row
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            // Service operating toggle row (the toggle moves under the heading in
+            // narrow cards and at large font scales, decision 1406)
+            AlongAdaptiveRow(
+                stacked = policy.stackTrailingContent,
+                leading = { leadingModifier ->
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.weight(1f).padding(end = 6.dp),
+                    modifier = leadingModifier,
                 ) {
                     Text(
                         text = stringResource(R.string.dispatch_heading),
                         color = c.textPrimary,
                         style = AlongTheme.typography.cardTitle.copy(fontSize = 12.sp, fontWeight = FontWeight.Bold),
-                        maxLines = 1,
+                        maxLines = policy.titleMaxLines,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
                     )
                     AlongStatusBadge(
                         text = stringResource(
@@ -507,21 +523,23 @@ fun LineDispatchControlCard(
                         tone = if (state.isOperating) StatusTone.ON_TIME else StatusTone.WARNING,
                     )
                 }
-
+                },
+            ) {
                 val toggleColor = if (state.isOperating) c.statusOrange else c.statusGreen
                 val toggleBg = if (state.isOperating) c.statusOrangeBg else c.statusGreenBg
                 val interactionSource = remember { MutableInteractionSource() }
                 val hovered by interactionSource.collectIsHoveredAsState()
                 val shape = RoundedCornerShape(8.dp)
+                // Decision 1406: compact pill drawn inside a 48 dp touch target.
+                AlongTouchTargetBox(
+                    onClick = { onSetOperating(!state.isOperating) },
+                    interactionSource = interactionSource,
+                ) {
                 Row(
                     modifier = Modifier
                         .clip(shape)
                         .background(toggleBg, shape)
                         .border(if (hovered) 1.5.dp else 1.dp, toggleColor.copy(alpha = 0.65f), shape)
-                        .alongPointerHover(interactionSource)
-                        .clickable(interactionSource = interactionSource, indication = null) {
-                            onSetOperating(!state.isOperating)
-                        }
                         .padding(horizontal = 9.dp, vertical = 5.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -540,6 +558,7 @@ fun LineDispatchControlCard(
                         maxLines = 1,
                         softWrap = false,
                     )
+                }
                 }
             }
 
@@ -571,29 +590,54 @@ fun LineDispatchControlCard(
                 )
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                val canRemove = canRemoveTrainFromLine(state)
-                val canAdd = canAddTrainToLine(state)
-                AlongActionButton(
-                    text = stringResource(R.string.dispatch_remove_train),
-                    style = CtaStyle.SECONDARY,
-                    enabled = canRemove,
-                    modifier = Modifier.weight(0.95f),
-                    onClick = onRemoveTrain,
-                )
-                AlongActionButton(
-                    text = stringResource(
-                        R.string.dispatch_add_train_fmt,
-                        formatCompactMoney(state.addTrainCostCents, locale),
-                    ),
-                    style = CtaStyle.GOLD,
-                    enabled = canAdd,
-                    modifier = Modifier.weight(1.35f),
-                    onClick = onAddTrain,
-                )
+            val canRemove = canRemoveTrainFromLine(state)
+            val canAdd = canAddTrainToLine(state)
+            val removeLabel = stringResource(R.string.dispatch_remove_train)
+            val addLabel = stringResource(
+                R.string.dispatch_add_train_fmt,
+                formatCompactMoney(state.addTrainCostCents, locale),
+            )
+            if (policy.stackActionButtons) {
+                // Decision 1406: one full-width button per line, the primary (add) first.
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    AlongActionButton(
+                        text = addLabel,
+                        style = CtaStyle.GOLD,
+                        enabled = canAdd,
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = onAddTrain,
+                    )
+                    AlongActionButton(
+                        text = removeLabel,
+                        style = CtaStyle.SECONDARY,
+                        enabled = canRemove,
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = onRemoveTrain,
+                    )
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    AlongActionButton(
+                        text = removeLabel,
+                        style = CtaStyle.SECONDARY,
+                        enabled = canRemove,
+                        modifier = Modifier.weight(0.95f),
+                        onClick = onRemoveTrain,
+                    )
+                    AlongActionButton(
+                        text = addLabel,
+                        style = CtaStyle.GOLD,
+                        enabled = canAdd,
+                        modifier = Modifier.weight(1.35f),
+                        onClick = onAddTrain,
+                    )
+                }
             }
 
             Box(Modifier.fillMaxWidth().height(1.dp).background(c.divider))
@@ -612,19 +656,19 @@ fun LineDispatchControlCard(
                     minMinutes = state.minHeadwayMinutes,
                     maxMinutes = state.maxHeadwayMinutes,
                 )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
+                AlongAdaptiveRow(
+                    stacked = policy.stackTrailingContent,
+                    leading = { leadingModifier ->
+                        Text(
+                            text = stringResource(R.string.dispatch_headway_label),
+                            color = c.textSecondary,
+                            style = AlongTheme.typography.microLabel,
+                            maxLines = policy.titleMaxLines,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = leadingModifier,
+                        )
+                    },
                 ) {
-                    Text(
-                        text = stringResource(R.string.dispatch_headway_label),
-                        color = c.textSecondary,
-                        style = AlongTheme.typography.microLabel,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f).padding(end = 6.dp),
-                    )
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -659,7 +703,8 @@ fun LineDispatchControlCard(
                             text = stringResource(R.string.dispatch_headway_label),
                             color = c.textSecondary,
                             style = AlongTheme.typography.microLabel,
-                            maxLines = 1,
+                            maxLines = policy.titleMaxLines,
+                            modifier = Modifier.weight(1f, fill = false).padding(end = 6.dp),
                         )
                         CompactTagPill(
                             text = stringResource(R.string.dispatch_timetable_locked),
@@ -670,7 +715,7 @@ fun LineDispatchControlCard(
                         text = stringResource(R.string.dispatch_timetable_hint),
                         color = c.textTertiary,
                         style = AlongTheme.typography.microLabel,
-                        maxLines = 2,
+                        maxLines = policy.bodyMaxLines,
                     )
                 }
             }
@@ -708,6 +753,7 @@ fun SettingsSavesPanelContent(
 ) {
     val c = AlongTheme.colors
     val locale = rememberPanelLocale()
+    val policy = rememberPanelLayoutPolicy()
     val saveSlots by saveSlotsFlow.collectAsStateWithLifecycle()
     val feedback by feedbackFlow.collectAsStateWithLifecycle()
     var selectedTab by remember(initialTab) { mutableIntStateOf(initialTab.coerceIn(0, 1)) }
@@ -736,10 +782,7 @@ fun SettingsSavesPanelContent(
                 color = c.textSecondary,
                 style = AlongTheme.typography.cardTitle.copy(fontSize = 12.sp),
             )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
+            AdaptiveChoiceTiles(columns = policy.choiceTileColumns) { tileModifier ->
                 ThemeSwatchTile(
                     title = stringResource(R.string.theme_system),
                     subtitle = stringResource(R.string.theme_system_sub),
@@ -748,7 +791,7 @@ fun SettingsSavesPanelContent(
                     swatchAccent = Color(0xFF0D766A),
                     selected = themePreference == ThemePreference.SYSTEM,
                     onClick = { onThemePreferenceChange(ThemePreference.SYSTEM) },
-                    modifier = Modifier.weight(1f),
+                    modifier = tileModifier,
                 )
                 ThemeSwatchTile(
                     title = stringResource(R.string.theme_light),
@@ -758,7 +801,7 @@ fun SettingsSavesPanelContent(
                     swatchAccent = Color(0xFF0D766A),
                     selected = themePreference == ThemePreference.LIGHT,
                     onClick = { onThemePreferenceChange(ThemePreference.LIGHT) },
-                    modifier = Modifier.weight(1f),
+                    modifier = tileModifier,
                 )
                 ThemeSwatchTile(
                     title = stringResource(R.string.theme_dark),
@@ -768,7 +811,7 @@ fun SettingsSavesPanelContent(
                     swatchAccent = Color(0xFF38C6B4),
                     selected = themePreference == ThemePreference.DARK,
                     onClick = { onThemePreferenceChange(ThemePreference.DARK) },
-                    modifier = Modifier.weight(1f),
+                    modifier = tileModifier,
                 )
             }
 
@@ -777,30 +820,27 @@ fun SettingsSavesPanelContent(
                 color = c.textSecondary,
                 style = AlongTheme.typography.cardTitle.copy(fontSize = 12.sp),
             )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
+            AdaptiveChoiceTiles(columns = policy.choiceTileColumns) { tileModifier ->
                 RenderTierTile(
                     title = stringResource(R.string.tier_auto),
                     subtitle = stringResource(R.string.tier_auto_sub),
                     selected = renderTier == RenderTier3D.AUTO,
                     onClick = { onRenderTierChange(RenderTier3D.AUTO) },
-                    modifier = Modifier.weight(1f),
+                    modifier = tileModifier,
                 )
                 RenderTierTile(
                     title = stringResource(R.string.tier_balanced),
                     subtitle = stringResource(R.string.tier_balanced_sub),
                     selected = renderTier == RenderTier3D.BALANCED,
                     onClick = { onRenderTierChange(RenderTier3D.BALANCED) },
-                    modifier = Modifier.weight(1f),
+                    modifier = tileModifier,
                 )
                 RenderTierTile(
                     title = stringResource(R.string.tier_low_power),
                     subtitle = stringResource(R.string.tier_low_power_sub),
                     selected = renderTier == RenderTier3D.LOW_POWER,
                     onClick = { onRenderTierChange(RenderTier3D.LOW_POWER) },
-                    modifier = Modifier.weight(1f),
+                    modifier = tileModifier,
                 )
             }
 
@@ -846,15 +886,15 @@ fun SettingsSavesPanelContent(
             val context = LocalContext.current
             val autosaveLabel = stringResource(R.string.saves_autosave_label)
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
+            AdaptiveActionPair(
+                stacked = policy.stackActionButtons,
+                firstWeight = 1.25f,
+            ) { primaryModifier, secondaryModifier ->
                 AlongActionButton(
                     text = stringResource(R.string.saves_save_current_action),
                     style = CtaStyle.GOLD,
                     leadingGlyph = AlongGlyph.Check,
-                    modifier = Modifier.weight(1.25f),
+                    modifier = primaryModifier,
                     onClick = {
                         val liveDay = currentDayProvider().coerceAtLeast(1)
                         val resolvedName = context.getString(R.string.saves_default_slot_name_fmt, liveDay)
@@ -865,7 +905,7 @@ fun SettingsSavesPanelContent(
                     text = stringResource(R.string.saves_autosave_action),
                     style = CtaStyle.SECONDARY,
                     leadingGlyph = AlongGlyph.Timetable,
-                    modifier = Modifier.weight(1f),
+                    modifier = secondaryModifier,
                     onClick = { onSaveCurrentGame(autosaveLabel, true) },
                 )
             }
@@ -904,21 +944,19 @@ fun SettingsSavesPanelContent(
                                 modifier = Modifier.padding(9.dp),
                                 verticalArrangement = Arrangement.spacedBy(5.dp),
                             ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
+                                AlongAdaptiveRow(
+                                    stacked = policy.stackTrailingContent,
+                                    leading = { leadingModifier ->
                                     Row(
                                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                                         verticalAlignment = Alignment.CenterVertically,
-                                        modifier = Modifier.weight(1f).padding(end = 6.dp),
+                                        modifier = leadingModifier,
                                     ) {
                                         Text(
                                             text = slot.name,
                                             color = c.textPrimary,
                                             style = AlongTheme.typography.cardTitle.copy(fontSize = 13.sp, fontWeight = FontWeight.Bold),
-                                            maxLines = 1,
+                                            maxLines = policy.titleMaxLines,
                                             overflow = TextOverflow.Ellipsis,
                                             modifier = Modifier.weight(1f, fill = false),
                                         )
@@ -929,6 +967,8 @@ fun SettingsSavesPanelContent(
                                             )
                                         }
                                     }
+                                    },
+                                ) {
                                     Text(
                                         text = formatSaveTimestamp(slot.savedAtEpochMillis, locale),
                                         color = c.textTertiary,
@@ -948,14 +988,11 @@ fun SettingsSavesPanelContent(
                                     ),
                                     color = c.textSecondary,
                                     style = AlongTheme.typography.microLabel,
-                                    maxLines = 1,
+                                    maxLines = policy.bodyMaxLines,
                                     overflow = TextOverflow.Ellipsis,
                                 )
 
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                ) {
+                                AdaptiveActionPair(stacked = policy.stackActionButtons) { loadModifier, deleteModifier ->
                                     CompactActionPill(
                                         label = stringResource(R.string.saves_load_action),
                                         accent = c.accentTeal,
@@ -964,7 +1001,7 @@ fun SettingsSavesPanelContent(
                                             pendingDeleteId = null
                                             onLoadSaveSlot(slot)
                                         },
-                                        modifier = Modifier.weight(1f),
+                                        modifier = loadModifier,
                                     )
                                     CompactActionPill(
                                         label = stringResource(
@@ -980,7 +1017,7 @@ fun SettingsSavesPanelContent(
                                                 pendingDeleteId = slot.id
                                             }
                                         },
-                                        modifier = Modifier.weight(1f),
+                                        modifier = deleteModifier,
                                     )
                                 }
                             }
@@ -1012,6 +1049,56 @@ fun SettingsSavesPanelContent(
     }
 }
 
+/**
+ * Decision 1406: two controls side by side (the first [firstWeight] times as
+ * wide), or one above the other at full width when [stacked].
+ */
+@Composable
+private fun AdaptiveActionPair(
+    stacked: Boolean,
+    firstWeight: Float = 1f,
+    content: @Composable (first: Modifier, second: Modifier) -> Unit,
+) {
+    if (stacked) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            content(Modifier.fillMaxWidth(), Modifier.fillMaxWidth())
+        }
+    } else {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            content(Modifier.weight(firstWeight), Modifier.weight(1f))
+        }
+    }
+}
+
+/** Decision 1406: choice tiles in one row, or a single full-width column when [columns] is 1. */
+@Composable
+private fun AdaptiveChoiceTiles(
+    columns: Int,
+    content: @Composable (tileModifier: Modifier) -> Unit,
+) {
+    if (columns <= 1) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            content(Modifier.fillMaxWidth())
+        }
+    } else {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            content(Modifier.weight(1f))
+        }
+    }
+}
+
 @Composable
 private fun InteractiveFilterChip(
     label: String,
@@ -1020,21 +1107,23 @@ private fun InteractiveFilterChip(
 ) {
     val c = AlongTheme.colors
     val shape = RoundedCornerShape(8.dp)
-    Box(
-        modifier = Modifier
-            .clip(shape)
-            .background(if (selected) c.accentTeal else c.surfaceInset, shape)
-            .border(1.dp, if (selected) c.accentTeal else c.divider, shape)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 5.dp),
-    ) {
-        Text(
-            text = label,
-            color = if (selected) c.onAccentTeal else c.textSecondary,
-            style = AlongTheme.typography.chipLabel,
-            maxLines = 1,
-            softWrap = false,
-        )
+    // Decision 1406: the compact chip is drawn inside a 48 dp touch target.
+    AlongTouchTargetBox(onClick = onClick) {
+        Box(
+            modifier = Modifier
+                .clip(shape)
+                .background(if (selected) c.accentTeal else c.surfaceInset, shape)
+                .border(1.dp, if (selected) c.accentTeal else c.divider, shape)
+                .padding(horizontal = 10.dp, vertical = 5.dp),
+        ) {
+            Text(
+                text = label,
+                color = if (selected) c.onAccentTeal else c.textSecondary,
+                style = AlongTheme.typography.chipLabel,
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
     }
 }
 
@@ -1066,21 +1155,23 @@ private fun StepperButton(
 ) {
     val c = AlongTheme.colors
     val shape = RoundedCornerShape(7.dp)
-    Box(
-        modifier = Modifier
-            .size(28.dp)
-            .clip(shape)
-            .background(if (enabled) c.surfaceCard else c.surfaceChip, shape)
-            .border(1.dp, if (enabled) c.borderStrong else c.divider, shape)
-            .clickable(enabled = enabled, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = label,
-            color = if (enabled) c.textPrimary else c.textTertiary,
-            style = AlongTheme.typography.cardTitle.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold),
-            maxLines = 1,
-        )
+    // Decision 1406: was a 28 dp tap square; now a 34 dp face in a 48 dp target.
+    AlongTouchTargetBox(onClick = onClick, enabled = enabled) {
+        Box(
+            modifier = Modifier
+                .size(34.dp)
+                .clip(shape)
+                .background(if (enabled) c.surfaceCard else c.surfaceChip, shape)
+                .border(1.dp, if (enabled) c.borderStrong else c.divider, shape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = label,
+                color = if (enabled) c.textPrimary else c.textTertiary,
+                style = AlongTheme.typography.cardTitle.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold),
+                maxLines = 1,
+            )
+        }
     }
 }
 
@@ -1095,9 +1186,11 @@ private fun CompactActionPill(
     val shape = RoundedCornerShape(8.dp)
     val interactionSource = remember { MutableInteractionSource() }
     val hovered by interactionSource.collectIsHoveredAsState()
+    val labelLines = actionLabelMaxLines(LocalDensity.current.fontScale)
     Box(
         modifier = modifier
-            .defaultMinSize(minHeight = 32.dp)
+            // Decision 1406: was 32 dp tall.
+            .defaultMinSize(minWidth = MIN_TOUCH_TARGET_DP, minHeight = MIN_TOUCH_TARGET_DP)
             .clip(shape)
             .background(bg, shape)
             .border(if (hovered) 1.5.dp else 1.dp, accent.copy(alpha = 0.65f), shape)
@@ -1110,8 +1203,8 @@ private fun CompactActionPill(
             text = label,
             color = accent,
             style = AlongTheme.typography.chipLabel.copy(fontWeight = FontWeight.Bold),
-            maxLines = 1,
-            softWrap = false,
+            maxLines = labelLines,
+            softWrap = labelLines > 1,
             overflow = TextOverflow.Ellipsis,
         )
     }
@@ -1125,41 +1218,47 @@ private fun NewGameLauncherRow(
     onStart: () -> Unit,
 ) {
     val c = AlongTheme.colors
+    val policy = rememberPanelLayoutPolicy()
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(10.dp),
         color = c.surfaceInset,
         border = BorderStroke(1.dp, c.divider),
     ) {
-        Row(
+        // Decision 1406: the start action drops under the text in narrow cards
+        // and at large font scales.
+        AlongAdaptiveRow(
+            stacked = policy.stackTrailingContent,
+            spacing = 8.dp,
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+            leading = { leadingModifier ->
+                Column(
+                    modifier = leadingModifier,
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = title,
+                        color = c.textPrimary,
+                        style = AlongTheme.typography.cardTitle.copy(fontSize = 13.sp, fontWeight = FontWeight.Bold),
+                        maxLines = policy.titleMaxLines,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = subtitle,
+                        color = c.textTertiary,
+                        style = AlongTheme.typography.microLabel,
+                        maxLines = policy.bodyMaxLines,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            },
         ) {
-            Column(
-                modifier = Modifier.weight(1f).padding(end = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Text(
-                    text = title,
-                    color = c.textPrimary,
-                    style = AlongTheme.typography.cardTitle.copy(fontSize = 13.sp, fontWeight = FontWeight.Bold),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = subtitle,
-                    color = c.textTertiary,
-                    style = AlongTheme.typography.microLabel,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
             CompactActionPill(
                 label = actionLabel,
                 accent = c.accentTeal,
                 bg = c.accentTeal.copy(alpha = 0.14f),
                 onClick = onStart,
+                modifier = if (policy.stackTrailingContent) Modifier.fillMaxWidth() else Modifier,
             )
         }
     }
@@ -1174,11 +1273,13 @@ private fun RenderTierTile(
     modifier: Modifier = Modifier,
 ) {
     val c = AlongTheme.colors
+    val policy = rememberPanelLayoutPolicy()
     val interactionSource = remember { MutableInteractionSource() }
     val hovered by interactionSource.collectIsHoveredAsState()
     val shape = RoundedCornerShape(10.dp)
     Surface(
         modifier = modifier
+            .heightIn(min = MIN_TOUCH_TARGET_DP)
             .clip(shape)
             .alongPointerHover(interactionSource)
             .clickable(interactionSource = interactionSource, indication = null, onClick = onClick),
@@ -1210,7 +1311,7 @@ private fun RenderTierTile(
                     text = title,
                     color = if (selected) c.accentTeal else c.textPrimary,
                     style = AlongTheme.typography.chipLabel.copy(fontWeight = FontWeight.Bold),
-                    maxLines = 1,
+                    maxLines = policy.titleMaxLines,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
@@ -1230,7 +1331,7 @@ private fun RenderTierTile(
                 text = subtitle,
                 color = c.textTertiary,
                 style = AlongTheme.typography.microLabel.copy(fontSize = 9.sp, lineHeight = 11.sp),
-                maxLines = 2,
+                maxLines = policy.bodyMaxLines,
                 overflow = TextOverflow.Ellipsis,
             )
         }
@@ -1249,11 +1350,13 @@ private fun ThemeSwatchTile(
     modifier: Modifier = Modifier,
 ) {
     val c = AlongTheme.colors
+    val policy = rememberPanelLayoutPolicy()
     val interactionSource = remember { MutableInteractionSource() }
     val hovered by interactionSource.collectIsHoveredAsState()
     val shape = RoundedCornerShape(10.dp)
     Surface(
         modifier = modifier
+            .heightIn(min = MIN_TOUCH_TARGET_DP)
             .clip(shape)
             .alongPointerHover(interactionSource)
             .clickable(interactionSource = interactionSource, indication = null, onClick = onClick),
@@ -1316,14 +1419,14 @@ private fun ThemeSwatchTile(
                 text = title,
                 color = c.textPrimary,
                 style = AlongTheme.typography.chipLabel.copy(fontWeight = FontWeight.Bold),
-                maxLines = 1,
+                maxLines = policy.titleMaxLines,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = subtitle,
                 color = c.textTertiary,
                 style = AlongTheme.typography.microLabel.copy(fontSize = 9.sp, lineHeight = 11.sp),
-                maxLines = 2,
+                maxLines = policy.bodyMaxLines,
                 overflow = TextOverflow.Ellipsis,
             )
         }
@@ -1339,12 +1442,14 @@ private fun InteractiveSwitchRow(
     onToggle: () -> Unit,
 ) {
     val c = AlongTheme.colors
+    val policy = rememberPanelLayoutPolicy()
     val interactionSource = remember { MutableInteractionSource() }
     val hovered by interactionSource.collectIsHoveredAsState()
     val shape = RoundedCornerShape(8.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = MIN_TOUCH_TARGET_DP)
             .clip(shape)
             .alongPointerHover(interactionSource)
             .clickable(interactionSource = interactionSource, indication = null, onClick = onToggle)
@@ -1362,14 +1467,14 @@ private fun InteractiveSwitchRow(
                 text = title,
                 color = if (hovered) c.accentTeal else c.textPrimary,
                 style = AlongTheme.typography.cardTitle.copy(fontSize = 12.sp),
-                maxLines = 1,
+                maxLines = policy.titleMaxLines,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = subtitle,
                 color = c.textTertiary,
                 style = AlongTheme.typography.microLabel,
-                maxLines = 2,
+                maxLines = policy.bodyMaxLines,
                 overflow = TextOverflow.Ellipsis,
             )
         }
