@@ -302,6 +302,7 @@
   "track_profiles": ["tra:臺東線"],
   "japanese_line_names": [],
   "depots": {"tra:北迴線": ["hualien"], "tra:宜蘭線": ["yilanBadu", "yilanDepot", "yilanSuaoxin"], "tra:臺東線": ["taitung", "yuli"]},
+  "timetables_bundled": ["tra-south-link-schedule.json"],
   "stations_without_names": ["新馬"],
   "cab_audio_languages": ["en-US", "zh-TW"],
   "zh_spoken": {"太麻里": "太麻李", "猴硐": "侯洞", "玉里": "玉李"},

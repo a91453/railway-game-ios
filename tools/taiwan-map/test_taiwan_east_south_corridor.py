@@ -42,7 +42,8 @@ class Corridor(unittest.TestCase):
     def test_report(self):
         report = corridor.report(self.spec, corridor.validate(self.data))
         for item in ("40 班全數 stop=false", "411/162", "3003/164", "估時提示 17", "推估同時在線 11",
-                     "243.5625 m", "35.5625 m", "284.15625 m", "44.15625 m", "康樂｜未列｜2｜未知"):
+                     "243.5625 m", "35.5625 m", "284.15625 m", "44.15625 m", "康樂｜200｜2｜未知",
+                     "金崙｜240｜13｜289.0", "瀧溪｜200｜2｜252.7", "1402 月台 m"):
             self.assertIn(item, report)
 
     def test_not_runtime_data(self):
@@ -226,28 +227,56 @@ class Corridor(unittest.TestCase):
         self.spec["platforms"]["stations"].remove("池上")
         self.rejects("1372 stations")
 
-    def test_extra_observed_stops_without_1372_plan(self):
+    def plan_of(self, name):
+        return next(s for s in self.plan["stations"] if s["name"] == name)
+
+    def test_every_south_emu3000_call_has_a_platform(self):
         rows = corridor.validate(self.data)["platforms"]
-        self.assertEqual(len(rows), 18)
-        self.assertEqual([(n, count) for n, plan, count, _ in rows if plan is None],
-                         [("康樂", 2), ("瀧溪", 2)])
-        self.assertEqual([n for n, _, _, chord in rows if chord is None], ["池上", "康樂"])
+        self.assertEqual(len(rows), 28)
+        self.assertEqual([n for n, plan, _, _ in rows if plan is None], [])
+        self.assertEqual([(n, plan, count) for n, plan, count, _ in rows if count],
+                         [("臺東", 300, 26), ("康樂", 200, 2), ("知本", 300, 23), ("太麻里", 300, 19),
+                          ("金崙", 240, 13), ("瀧溪", 200, 2), ("大武", 300, 19), ("枋寮", 300, 26)])
+        self.assertEqual([n for n, _, _, chord in rows if chord is None], ["鳳林", "光復", "瑞穗", "池上", "康樂"])
 
     def test_missing_observed_stop(self):
         del self.spec["platforms"]["south_emu3000_calls"]["瀧溪"]
         self.rejects("south_emu3000_calls")
 
+    def test_south_emu3000_call_without_a_platform(self):
+        route = corridor.validate(copy.deepcopy(self.data))["route"]
+        emu = dict(self.spec["platforms"]["south_emu3000_calls"], 加祿=1)
+        self.spec["platforms"]["south_emu3000_calls"] = emu
+        with self.assertRaisesRegex(ValueError, r"without a 1402 platform: \['加祿'\]"):
+            corridor.check_platforms(self.data, route, emu)
+
+    def test_conservative_south_stations_seat_no_emu3000(self):
+        self.assertEqual(self.spec["platforms"]["south_emu3000_short"], ["康樂", "金崙", "瀧溪"])
+        minimum = self.spec["platforms"]["consists"]["EMU3000"]["minimum_m"]
+        for name in ("康樂", "金崙", "瀧溪"):
+            self.assertLess(self.plan_of(name)["plannedMetres"], minimum)
+        self.spec["platforms"]["south_emu3000_short"].remove("金崙")
+        self.rejects("south_emu3000_short")
+
     def test_short_emu_platform(self):
-        self.plan["stations"][4]["plannedMetres"] = 243
-        self.rejects("蘇澳新 too short for EMU3000")
+        self.plan_of("金崙")["shortFor"] = ["PUSHPULL"]
+        self.rejects("金崙 shortFor")
 
     def test_short_pp_platform(self):
-        self.plan["stations"][-1]["plannedMetres"] = 284
-        self.rejects("枋寮 too short for PUSHPULL")
+        self.plan_of("鹿野")["shortFor"] = []
+        self.rejects("鹿野 shortFor")
 
-    def test_standard_platform_is_not_a_full_length_platform(self):
-        self.spec["platforms"]["plannedMetres"] = 240
-        self.rejects("plannedMetres")
+    def test_osm_longer_reading_is_not_the_platform(self):
+        self.plan_of("瀧溪").update(plannedMetres=252, shortFor=["PUSHPULL"])
+        self.rejects("瀧溪 plannedMetres")
+
+    def test_osm_reading_is_the_bundled_span(self):
+        self.plan_of("南澳").update(readings={"osm": 311}, plannedMetres=311)
+        self.rejects("南澳 OSM reading 311 m, span 308.9 m")
+
+    def test_osm_reading_without_a_measured_span(self):
+        self.plan_of("鳳林")["readings"]["osm"] = 300
+        self.rejects("鳳林 OSM reading 300 beside span None")
 
     def test_no_rounding_away_a_world_unit(self):
         self.plan["consists"]["EMU3000"]["required"] -= 1

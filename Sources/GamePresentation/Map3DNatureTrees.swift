@@ -13,8 +13,12 @@ import Map3DMeshData
 /// edges, `0` coplanar faces), rooted at `(0, 0, 0)` with flat downward base at
 /// `z = 0` and no soil disc or pot, and coloured exclusively with existing
 /// ``Map3DPalette`` slots (`0` custom colours).
+///
+/// Decision 1393: the studio's old Taiwanese banyan (`prop-tree-banyan`,
+/// near and `-far`), appended after the 18 so none of their pack indices or
+/// palette slots moves; its bark is ``Map3DPalette/ballast``, the 16th slot.
 public enum Map3DNatureTrees {
-    /// All 18 studio vegetation models (6 trees + 3 shrubs, near and `-far`)
+    /// All 20 studio vegetation models (7 trees + 3 shrubs, near and `-far`)
     /// in ``Map3DModelPack/standard`` registration order.
     public enum Unit: String, CaseIterable, Sendable {
         /// Cherry blossom tree (6.39 × 5.82 × 7.00 m, 250 triangles).
@@ -53,6 +57,11 @@ public enum Map3DNatureTrees {
         case shrubFlower = "prop-shrub-flower"
         /// Flowering garden shrub far LOD (44 triangles).
         case shrubFlowerFar = "prop-shrub-flower-far"
+        /// Decision 1393: old Taiwanese banyan with five free-standing prop
+        /// roots round a buttressed trunk (7.74 × 7.38 × 7.22 m, 614 triangles).
+        case banyan = "prop-tree-banyan"
+        /// Banyan far LOD (260 triangles, same envelope).
+        case banyanFar = "prop-tree-banyan-far"
 
         /// The model's name in ``Map3DModelPack``.
         public var modelName: String { rawValue }
@@ -69,8 +78,9 @@ public enum Map3DNatureTrees {
             case .shrubRound: .shrubRoundFar
             case .shrubBank: .shrubBankFar
             case .shrubFlower: .shrubFlowerFar
+            case .banyan: .banyanFar
             case .sakuraFar, .ichoFar, .broadleafFar, .spruceFar, .cypressFar, .palmFar,
-                 .shrubRoundFar, .shrubBankFar, .shrubFlowerFar:
+                 .shrubRoundFar, .shrubBankFar, .shrubFlowerFar, .banyanFar:
                 nil
             }
         }
@@ -97,12 +107,15 @@ public enum Map3DNatureTrees {
     public static let nearTreeUnits: [Unit] = treeUnits.filter { !$0.isFar }
     public static let nearShrubUnits: [Unit] = shrubUnits.filter { !$0.isFar }
 
-    /// Palette colours in `Map3DNatureTreesMesh.swift` material order (15
+    /// Palette colours in `Map3DNatureTreesMesh.swift` material order (16
     /// existing ``Map3DPalette`` slots, zero custom colours):
     /// `cityRoofs3`, `containers2`, `trackLawn`, `embankment`, `patinaGreen`,
     /// `trunk`, `timberSiding`, `houseWalls1`, `houseWalls2`,
     /// `taipeiTempleColumnRose`, `taipeiTempleSoffitWarm`, `hallWalls4`,
-    /// `taipeiTempleRidgeGold`, `slatGold`, `taipeiTempleColumnDeep`.
+    /// `taipeiTempleRidgeGold`, `slatGold`, `taipeiTempleColumnDeep`, and
+    /// (decision 1393, `Map3DBanyanTreeMesh.swift`'s 16th material, the
+    /// banyan's trunk, buttresses, prop roots and limbs) `ballast`. The
+    /// banyan's leaves reuse slots 0–3; the first 15 slots are unchanged.
     static let meshPalette: [UInt32] = [
         Map3DPalette.cityRoofs[3].color,
         Map3DPalette.containers[2],
@@ -119,6 +132,7 @@ public enum Map3DNatureTrees {
         Map3DPalette.taipeiTempleRidgeGold,
         Map3DPalette.slatGold,
         Map3DPalette.taipeiTempleColumnDeep,
+        Map3DPalette.ballast,
     ]
 
     /// Neutral instance tint (all vertices are opaque ``Map3DPalette`` colours
@@ -141,7 +155,7 @@ public enum Map3DNatureTrees {
         return decoded
     }
 
-    /// All 18 studio vegetation models, added to ``Map3DModelPack/standard``
+    /// All 20 studio vegetation models, added to ``Map3DModelPack/standard``
     /// before the route buses.
     static var drawn: [Map3DModelPack.Model] { Unit.allCases.map(model) }
 
@@ -299,5 +313,9 @@ extension Map3DScene.Builder {
 }
 
 extension Map3DNatureTrees {
-    static var encoded: [String: String] { Map3DMeshData.Map3DNatureTreesMesh.encoded }
+    /// The 18 models of decision 1204 and the banyan of decision 1393
+    /// (its own generated file, so the 18's file is not rewritten).
+    static var encoded: [String: String] {
+        Map3DMeshData.Map3DNatureTreesMesh.encoded.merging(Map3DMeshData.Map3DBanyanTreeMesh.encoded) { first, _ in first }
+    }
 }

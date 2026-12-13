@@ -516,7 +516,11 @@ def check_tracks_in_game(contract, game):
 def check_sale_in_game(contract, game):
     """A line recorded as for sale has runs in the game, between the
     stations and on the platform tracks recorded; one that is not has
-    none, and no timetable file planned for it is there yet."""
+    none. A timetable file planned for a line not yet for sale is in the
+    game exactly when `game.timetables_bundled` says so (decision 1402:
+    the South-Link Line's was bundled before the line goes on sale), and
+    that list names only planned timetables, so a line put on sale drops
+    its file from both."""
     problems = []
     runs = {line["network"]: line for line in game["branch_runs"]}
     for line in contract["lines"]:
@@ -536,9 +540,20 @@ def check_sale_in_game(contract, game):
             problems.append(f"{line['id']} is recorded as sold along {sold}; tra_branch_runs.json has {theirs['stops']}")
         if theirs.get("tracks") != sale.get("platform_tracks"):
             problems.append(f"{line['id']}'s platform_tracks are not tra_branch_runs.json's tracks")
-    for entry in contract["planned"]["timetables"]:
-        if entry["file"] in game["files"]:
-            problems.append(f"{entry['file']} is planned but already in the game: record the line's sale and drop it from planned")
+    bundled = contract["game"]["timetables_bundled"]
+    planned = [entry["file"] for entry in contract["planned"]["timetables"]]
+    for file in planned:
+        if file in game["files"] and file not in bundled:
+            problems.append(
+                f"{file} is planned but already in the game: record the line's sale and drop it from planned, "
+                "or list it in game.timetables_bundled while the line is not for sale")
+        elif file not in game["files"] and file in bundled:
+            problems.append(f"game.timetables_bundled lists {file}, which is not in the game")
+    for file in bundled:
+        if bundled.count(file) > 1:
+            problems.append(f"game.timetables_bundled lists {file} {bundled.count(file)} times")
+        if file not in planned:
+            problems.append(f"game.timetables_bundled lists {file}, not a planned timetable: a line for sale drops it from both")
     return problems
 
 
@@ -868,6 +883,7 @@ def ledger(contract):
         f"- 台鐵線的混合單雙線宣告（`RealLineTrackProfile`）：{'、'.join(game['track_profiles']) or '沒有'}",
         f"- 台鐵線的日文線名（`RealBranchLine.japaneseNames`）：{'、'.join(game['japanese_line_names']) or '沒有（日文介面顯示英文線名）'}",
         f"- 台鐵線的車庫：{'；'.join(f'{line} {len(names)} 座' for line, names in game['depots'].items()) or '沒有'}",
+        f"- 已先收進遊戲、路線未開賣的時刻表：{'、'.join(game['timetables_bundled']) or '沒有'}",
         f"- 預錄站名語音：{'、'.join(game['cab_audio_languages'])}（合約的站全部都有）",
         f"- 播報改讀（國語）：{'、'.join(f'{k}→{v}' for k, v in game['zh_spoken'].items()) or '沒有'}；日語：{'、'.join(f'{k}→{v}' for k, v in game['ja_spoken'].items()) or '沒有'}",
     ]
