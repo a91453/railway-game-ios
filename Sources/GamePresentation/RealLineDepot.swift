@@ -791,12 +791,19 @@ struct RealLineDepotSite: Sendable {
     )
 
     // Decision 1333: compact yards beside the two lines, based on
-    // OSM railway land 391419537 and 161661566 (ODbL 1.0).
+    // OSM railway land 391419537 and 161661566 (ODbL 1.0). Decision 1427:
+    // the Hanshin Main Line runs 20 sets, counted by the game's dwell and
+    // five minutes at each end (`extract_kansai_runs.GAME_DWELL_LINES`),
+    // and the twelve not standing at an end overnight stand here, one
+    // siding each; a set the sidings had no room for stood on the main
+    // track at a station between, with no run to take it away (the
+    // depot's own runs replace the timetable's positioning runs), and the
+    // line stood still all day.
     static let amagasaki = RealLineDepotSite(
         line: "hanshin:HS", english: "Amagasaki Depot", chinese: "尼崎車庫",
         junction: (34.71728, 135.42255),
         yard: ((34.71655, 135.42205), (34.71594, 135.42490)),
-        sidings: 8, beyond: nil, compact: true, sidingCars: 8
+        sidings: 12, beyond: nil, compact: true, sidingCars: 8
     )
 
     static let saidaiji = RealLineDepotSite(

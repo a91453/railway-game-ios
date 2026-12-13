@@ -28,7 +28,7 @@ final class RealWorldMapUITests: XCTestCase {
         // landscape iPhone Taipei's row starts below the screen (and the
         // list makes rows only as they come near): scroll to it first.
         let taipei = app.buttons.matching(identifier: "place.tra-taipei").firstMatch
-        XCTAssertTrue(app.scrollUntilShown(taipei, in: app.collectionViews.firstMatch), "Missing button: place.tra-taipei")
+        XCTAssertTrue(app.scrollUntilShown(taipei, in: app.collectionViews["realWorld.places"]), "Missing button: place.tra-taipei")
         taipei.waitUntilSettled()
         XCTAssertEqual(taipei.label, "Taipei", "The references' places are listed")
         app.tapMiddle(of: taipei)
@@ -780,11 +780,11 @@ final class RealWorldMapUITests: XCTestCase {
     /// Here: each scrolled to first, as the largest text needs, and the
     /// new game's page tapped once it has slid up.
     private func startARealWorldGameFromTaipei(in app: XCUIApplication, placeDrags: Int = 90) {
-        // The place list (the sheet's only collection view) makes its rows
-        // as they come near: with this text Taipei's is not made at first.
+        // Keep the list by its own identifier as it recycles the first
+        // map's row. Taipei need not exist until it scrolls into view.
         for (identifier, holder) in [
             ("start.newGame", nil), ("newGame.realWorld", nil),
-            ("place.tra-taipei", app.collectionViews.firstMatch), ("realWorld.start", nil),
+            ("place.tra-taipei", app.collectionViews["realWorld.places"]), ("realWorld.start", nil),
         ] as [(String, XCUIElement?)] {
             let button = app.buttons.matching(identifier: identifier).firstMatch
             // The new game's page, once it has slid up, tapped by the button,
@@ -807,13 +807,17 @@ final class RealWorldMapUITests: XCTestCase {
             // (90 fell short in run 48993306277).
             if let holder {
                 XCTAssertTrue(app.staticTexts["realWorld.firstMapHint"].appears(within: 15), "Missing the first map hint")
-                XCTAssertTrue(holder.appears(within: 10))
+                XCTAssertTrue(holder.appears(within: 15), "Missing the place list")
+                let firstMap = holder.descendants(matching: .any)["realWorld.wholeTaiwan"].firstMatch
+                XCTAssertTrue(firstMap.appears(within: 15), "Missing the first map in the picker")
                 holder.waitUntilStill()
+                XCTAssertGreaterThanOrEqual(holder.frame.intersection(app.frame).height, 44, "No room to drag the place list")
             }
             XCTAssertTrue(
                 app.scrollUntilShown(button, in: holder, drags: holder == nil ? 40 : placeDrags),
-                "\(identifier) cannot be scrolled to: \(button.exists ? "\(button.frame)" : "missing"), app \(app.frame)"
+                "\(identifier) cannot be scrolled to: \(button.exists ? "\(button.frame)" : "missing"), list \(String(describing: holder?.frame)), app \(app.frame)"
             )
+            if holder != nil { button.waitUntilSettled() }
             app.tapMiddle(of: button)
         }
         let confirm = app.alerts.buttons.matching(NSPredicate(format: "label IN %@", ["Start", "開始"]))
