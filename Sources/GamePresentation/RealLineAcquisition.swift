@@ -489,6 +489,15 @@ public struct RealBranchLine: Hashable, Sendable {
         if system == "hanshin", network == "HS", name == "尼崎", !end {
             return [(island, 1, false), (-island, 1, true)]
         }
+        // Decision 1385: the Haruka's bay at Kyoto (track 30) has the
+        // station building on its north side (on its right going up the
+        // line, west): every other bay track the timetable needs stands
+        // on its south side, where the real station's through tracks lie.
+        // One either side, as every end's, the north one ran into the
+        // building's west tower.
+        if system == "jrwest", network == "HRK", name == "京都", end {
+            return (1...3).map { (-Double($0) * RealWorldDemo.groundLoopOffset, $0, false) }
+        }
         // Real Kokura Shinkansen station has two island platforms and four tracks
         // (島式 2 面 4 線, 11–14 番線): tracks 11–13 serve Sanyo Shinkansen while
         // track 14 keeps Sanyo–Kyushu through trains clear of Sanyo arrivals.
@@ -923,8 +932,36 @@ public struct RealBranchLine: Hashable, Sendable {
     /// beams end inside Kokura Station's building, short of JR's tracks
     /// through it (some 77 m past the stop, where a run-on crossed them
     /// at their height).
+    ///
+    /// Decision 1385: and the Limited Express Haruka's at Kyoto, whose
+    /// real track 30 is a bay cut into the west end of platform 0, ending
+    /// at a buffer stop short of the station building. Run on 260 m east
+    /// as every other end, the track went through the building's west
+    /// tower and its hall (``Map3DKyotoStation``), and its loops rejoined
+    /// it inside them.
     func endsAtItsPlatforms(_ name: String) -> Bool {
-        system == "kitakyushumonorail" && network == "KM" && name == "小倉"
+        (system == "kitakyushumonorail" && network == "KM" && name == "小倉") || Self.bufferStop(system: system, network: network, name: name) != nil
+    }
+
+    /// Decision 1385: the buffer stop a line's bay track ends at, at its
+    /// end `name` (``endsAtItsPlatforms(_:)``), where the line as drawn
+    /// stops short of it: the track runs on from the drawing's end
+    /// straight to it and no further, and the platform stands back from
+    /// it by its margin (``RealWorldDemo/platformMargin``). `nil` for
+    /// every other end.
+    ///
+    /// The Haruka's at Kyoto: the pack's drawing of the line stops at the
+    /// station's point, the middle of platform 30 (235 m, the west part of
+    /// the 558 m platform 0 and 30 share), 254.6 m west of the station
+    /// building's middle; the buffer stands at platform 30's east end,
+    /// where platform 0 begins. On ``Map3DKyotoStation`` (built on
+    /// PLATEAU's Kyoto City 2025 buildings and OpenStreetMap's outlines)
+    /// platform 0's west end is 135.7 m west of the model's middle and the
+    /// west tower's south wall 28.9 m north of it: the buffer 138 m west
+    /// and 25 m north of the middle, 2.3 m short of platform 0 and the
+    /// track 3.9 m clear of the tower.
+    static func bufferStop(system: String, network: String, name: String) -> (latitude: Double, longitude: Double)? {
+        system == "jrwest" && network == "HRK" && name == "京都" ? (34.9856160, 135.7571083) : nil
     }
 
     /// KAGOSHIMA-REALISTIC-2 (decision 1119's later note): whether, bought
@@ -2786,6 +2823,18 @@ extension RealLineLaying {
         let layouts = runs.stops.indices.map {
             line.stationLayout.holding(half: halves[$0] + (longer[$0] ? RealWorldDemo.platformMargin : 0)).ends(of: line, at: runs.stops[$0])
         }
+        // Decision 1385: an end whose bay track ends at a buffer stop the
+        // drawn line stops short of (``RealBranchLine/bufferStop(system:network:name:)``):
+        // the track runs on straight to the buffer, and its station stands
+        // back from it, its platform's end a margin short of the buffer.
+        var bufferStops: [Int: WorldVector] = [:]
+        for stop in Set([0, runs.stops.count - 1]) where !(joined != nil && stop == 0) {
+            guard let buffer = RealBranchLine.bufferStop(system: line.system, network: line.network, name: runs.stops[stop]).map(onMap) else { continue }
+            let from = traced.point(at: stop == 0 ? 0 : traced.length), back = halves[stop] + RealWorldDemo.platformMargin
+            guard world.bounds.contains(buffer.plan), (buffer - from).length > RealLineAcquisition.metre else { continue }
+            bufferStops[stop] = buffer
+            points[stop] = buffer - (buffer - from).unit * back
+        }
         // Decision 995: far enough on for the deepest loops of an end
         // (a high-speed line's reach 400 m), every other layout's, whose
         // loops reach no further than 200 m, as it was; decision 1032, of
@@ -2831,6 +2880,8 @@ extension RealLineLaying {
             return line.runsOnOnlyPastItsLoops ? past : max(RealLineAcquisition.runOn, past)
         }
         func runOn(from end: WorldVector, leaving way: WorldVector, at stop: Int) -> [WorldVector] {
+            // Decision 1385: straight to its buffer stop, and no further.
+            if let buffer = bufferStops[stop] { return [buffer] }
             guard let (_, site, points) = depotEnds.first(where: { $0.stop == stop }) else { return [end + way * runOnLength(at: stop)] }
             // Decision 602: a fanned yard's lead along the real leads to
             // its throat, from where the line's track runs on past the end.

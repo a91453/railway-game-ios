@@ -18,6 +18,7 @@ SOUTH = "南迴線"
 DOUBLE = ("中央號誌", "古莊號誌")
 OUTER = ("枋野", "大武")
 JUNCTIONS = ("蘇澳新", "花蓮", "臺東", "枋寮")
+OSM_TOLERANCE_M = 1.0
 
 
 def load_data():
@@ -270,12 +271,16 @@ def check_platforms(data, route, emu):
             "required_m": train["required"] / unit, "shortfall_m": train["shortfall"] / unit,
             "minimum_m": train["minimumMetres"],
         })
-    expect("plannedMetres", spec["plannedMetres"], 285)
     stations = indexed(plan["stations"], "name")
     expect("1372 stations", spec["stations"], list(stations))
     expect("south_emu3000_calls", emu, spec["south_emu3000_calls"])
+    # Decision 1402: every South-Link EMU3000 call has a measured platform.
+    unlisted = sorted(emu.keys() - stations.keys())
+    require(not unlisted, f"south EMU3000 calls without a 1402 platform: {unlisted}")
     selected = stations.keys() | emu.keys()
     require(selected <= set(route), "platform outside corridor")
+    short = [name for name in route if name in emu and "EMU3000" in stations[name]["shortFor"]]
+    expect("south_emu3000_short", spec["south_emu3000_short"], short)
     rows = []
     for name in route:
         if name not in selected:
@@ -283,11 +288,16 @@ def check_platforms(data, route, emu):
         planned = None
         if name in stations:
             planned = stations[name]["plannedMetres"]
-            expect(f"{name} plannedMetres", planned, spec["plannedMetres"])
         # A station-wide chord is only a screening proxy, never a usable face.
         # The 'derived' tier medians are not measurements.
         points = tc.by_station(data["geometry"]["stations"], name, source["east"]["station_data_aliases"])
         chord = tc.metres(*points[0], *points[1]) if points else None
+        if name in stations and name not in branch.YILAN_MAJOR:
+            # Decision 1402: an OSM reading is the bundled span, within a metre.
+            osm = stations[name]["readings"].get("osm")
+            require((osm is None) == (chord is None), f"{name} OSM reading {osm} beside span {chord}")
+            if osm is not None:
+                require(abs(osm - chord) < OSM_TOLERANCE_M, f"{name} OSM reading {osm} m, span {chord:.1f} m")
         rows.append((name, planned, emu.get(name), chord))
     return rows
 
@@ -331,7 +341,7 @@ def report(spec, result):
         t = trains[code]
         lines.append(f"{code} {t['cars']} 輛，全長 {t['required_m']} m，標準 {t['standard_m']} m，"
                      f"短 {t['shortfall_m']} m，至少 {t['minimum_m']} m")
-    lines.append("站名｜1372 測試月台 m｜南迴 3000 實停班次｜站區跨度 m｜依跨度估算短少 m（EMU3000／PP）")
+    lines.append("站名｜1402 月台 m｜南迴 3000 實停班次｜站區跨度 m｜依跨度估算短少 m（EMU3000／PP）")
     for name, planned, calls, chord in result["platforms"]:
         proxy = "未知｜未知"
         if chord is not None:
