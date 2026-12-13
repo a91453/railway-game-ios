@@ -1290,6 +1290,8 @@ track or stations	線路や駅
 track shapes	線路形状
 traffic and stations	交通と駅
 trains	本
+trains and moving	列車と動く要素
+translucent and late	半透明と後半
 try running more trains	増発してみる
 try running trains less often	運転間隔を広げてみる
 try stopping trains at the line's ends	路線の両端で列車を止めてみる

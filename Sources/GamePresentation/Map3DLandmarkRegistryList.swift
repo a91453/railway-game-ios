@@ -233,5 +233,6 @@ extension Map3DLandmarkRegistry {
         Map3DHKAirport.controlTower,
         Map3DHKAirport.midfieldNorth,
         Map3DHKAirport.midfieldSouth,
+        Map3DOsakaUmedaSky.registration,
     ]
 }

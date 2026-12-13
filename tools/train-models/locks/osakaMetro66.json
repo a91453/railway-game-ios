@@ -1,0 +1,71 @@
+{
+  "comment" : "Decision 782: the models of the registered train osakaMetro66: FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
+  "lampCount" : 8,
+  "lamps" : "fefb2203cdba73a5",
+  "models" : {
+    "light-set-osakaMetro66-car" : {
+      "hash" : "2fec58e84d11ecd9",
+      "triangles" : 264
+    },
+    "light-set-osakaMetro66-head" : {
+      "hash" : "1012823f9460c2ec",
+      "triangles" : 240
+    },
+    "light-set-osakaMetro66-panto" : {
+      "hash" : "2fec58e84d11ecd9",
+      "triangles" : 264
+    },
+    "light-set-osakaMetro66-tail" : {
+      "hash" : "4e858058a3be0cec",
+      "triangles" : 240
+    },
+    "light-set-osakaMetro66Far-car" : {
+      "hash" : "50dadeedf957ec5d",
+      "triangles" : 152
+    },
+    "light-set-osakaMetro66Far-head" : {
+      "hash" : "4f61b23937a4a235",
+      "triangles" : 136
+    },
+    "light-set-osakaMetro66Far-panto" : {
+      "hash" : "50dadeedf957ec5d",
+      "triangles" : 152
+    },
+    "light-set-osakaMetro66Far-tail" : {
+      "hash" : "79584498e6a90c35",
+      "triangles" : 136
+    },
+    "set-osakaMetro66-car" : {
+      "hash" : "ebfa7157c60d4239",
+      "triangles" : 3744
+    },
+    "set-osakaMetro66-head" : {
+      "hash" : "da739e1e369fb9c2",
+      "triangles" : 4478
+    },
+    "set-osakaMetro66-panto" : {
+      "hash" : "179ddf164b3d3eaf",
+      "triangles" : 4200
+    },
+    "set-osakaMetro66-tail" : {
+      "hash" : "9494bfb52eb7866",
+      "triangles" : 4478
+    },
+    "set-osakaMetro66Far-car" : {
+      "hash" : "3e74d3a90f100381",
+      "triangles" : 1432
+    },
+    "set-osakaMetro66Far-head" : {
+      "hash" : "849b888f943a9170",
+      "triangles" : 1918
+    },
+    "set-osakaMetro66Far-panto" : {
+      "hash" : "9d3bbf0fcbddab71",
+      "triangles" : 1744
+    },
+    "set-osakaMetro66Far-tail" : {
+      "hash" : "ad9c0fc77e536444",
+      "triangles" : 1918
+    }
+  }
+}

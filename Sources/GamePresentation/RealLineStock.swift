@@ -131,6 +131,9 @@ public enum RealLineStock {
         case Map3DJRWest223.key: language.text("Series 223-2000", "223 系 2000 番台")
         case Map3DHankyu2300.key: language.text("Hankyu Series 2300", "阪急 2300 系")
         case Map3DOsakaMetro30000.key: language.text("Series 30000", "30000 系")
+        // Decision 1440: the Chuo and Sakaisuji Lines' trains.
+        case Map3DOsakaMetro400.key: language.text("Series 400", "400 系")
+        case Map3DOsakaMetro66.key: language.text("Series 66", "66 系")
         // Decision 1291: the JR Kyoto and Kobe Lines' other fleet, and
         // Kansai's trains for the lines not yet on sale.
         case Map3DJRWest225.key: language.text("Series 225-100", "225 系 100 番台")

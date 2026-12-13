@@ -24,8 +24,12 @@ struct MapAlertBubbles: View {
     var clearTop: CGFloat?
     @Environment(GameScreenState.self) private var screen
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
     /// Whether the badge's list is open (decision 510).
     @State private var listOpen = false
+    /// Decision 1403: the list's rows' height as laid out, which grows
+    /// past 44 a row at the largest text sizes; `nil` before the first.
+    @State private var listContentHeight: Double?
     @AccessibilityFocusState(for: .voiceOver) private var badgeFocused: Bool
     @State private var returnFocusToBadge = false
 
@@ -154,7 +158,9 @@ struct MapAlertBubbles: View {
                 : session.language.text("Lists what needs you.", "列出需要處理的事。")))
             .accessibilityIdentifier("map.alerts")
             if listOpen {
-                // Five rows at most before it scrolls.
+                // Five rows at most before it scrolls. Decision 1403: no
+                // wider than the window leaves (an iPad's narrowest Split
+                // View), and as tall as its rows really are.
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
                         ForEach(bubbles, id: \.alert.id) { bubble in
@@ -162,8 +168,18 @@ struct MapAlertBubbles: View {
                         }
                     }
                     .padding(.vertical, 4)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { listContentHeight = Double($0) }
                 }
-                .frame(width: 280, height: min(CGFloat(bubbles.count) * 44 + 8, 5 * 44 + 8))
+                .frame(
+                    width: CGFloat(MapAlertListLayout.width(
+                        viewportWidth: viewport.width, leadingInset: Double(insets.leading), trailingInset: Double(insets.trailing)
+                    )),
+                    height: CGFloat(MapAlertListLayout.height(
+                        rows: bubbles.count, measured: listContentHeight,
+                        availableHeight: viewport.height - Double(insets.top + insets.bottom) - MapAlertListLayout.rowHeight
+                            - 3 * MapAlertListLayout.margin
+                    ))
+                )
                 .background(Theme.panel, in: RoundedRectangle(cornerRadius: 12))
                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.textSecondary.opacity(0.4), lineWidth: 1))
                 .transition(.pop(reduceMotion: reduceMotion))
@@ -190,11 +206,14 @@ struct MapAlertBubbles: View {
                     .frame(width: 18, height: 18)
                     .background(tint(alert), in: Circle())
                     .accessibilityHidden(true)
+                // Decision 1403: a station's name is not cut at the
+                // largest text sizes.
                 Text(verbatim: text)
                     .font(.caption.weight(read ? .regular : .semibold))
                     .monospacedDigit()
                     .foregroundStyle(Theme.textPrimary)
-                    .lineLimit(1)
+                    .lineLimit(MapAlertListLayout.rowLineLimit(accessibilitySize: typeSize.isAccessibilitySize))
+                    .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 8)

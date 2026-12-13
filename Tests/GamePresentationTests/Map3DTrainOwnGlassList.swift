@@ -112,6 +112,8 @@ enum Map3DTrainOwnGlassList {
         "green-tram-", // Decision 1347: its sections and whole tram for scene authors.
         "set-kintetsu5820",
         "set-kintetsu8A",
+        "set-osakaMetro400", // Decision 1440: the Osaka Metro 400 series, near and far.
+        "set-osakaMetro66", // Decision 1440: the Osaka Metro 66 series, near and far.
     ]
 
     /// Every studio car checked face by face (`Map3DTrainOwnGlassTests`):
@@ -177,6 +179,8 @@ enum Map3DTrainOwnGlassList {
         { far in Map3DGreenTram.Section.allCases.map { Map3DGreenTram.model($0, far: far) } }, // Decision 1347: the green tram's sections.
         { far in Map3DKintetsu5820.Unit.allCases.map { Map3DKintetsu5820.model($0, far: far) } },
         { far in Map3DKintetsu8A.Unit.allCases.map { Map3DKintetsu8A.model($0, far: far) } },
+        { far in Map3DOsakaMetro400.Unit.allCases.map { Map3DOsakaMetro400.model($0, far: far) } }, // Decision 1440: the Osaka Metro 400.
+        { far in Map3DOsakaMetro66.Unit.allCases.map { Map3DOsakaMetro66.model($0, far: far) } }, // Decision 1440: the Osaka Metro 66.
     ]
 
     /// The studio cars whose dark faces were never taken for glass, so

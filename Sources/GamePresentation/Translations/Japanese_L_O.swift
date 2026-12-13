@@ -864,6 +864,8 @@ Original 3/4 white-key motifs you can preview, share, or customize in Compose.	�
 Original Presets	オリジナルプリセット
 Osaka International Airport (Itami)	大阪国際空港（伊丹）
 Osaka Metro 30000 series	Osaka Metro 30000系
+Osaka Metro 400 series	Osaka Metro 400系
+Osaka Metro 66 series	Osaka Metro 66系
 Osaka Metro’s Midosuji Line, the Sanyo Shinkansen from Shin-Kobe to Shin-Osaka, the Tokaido Shinkansen from Shin-Osaka to Maibara, JR West’s Kyoto, Kobe, Osaka Loop, Hanwa and Kansai Airport Lines (with the Haruka limited express), Hankyu’s Kyoto Main Line, Hanshin’s Main and Namba Lines and Kintetsu’s Namba and Nara Lines, with their stations’ names in Chinese, English and Japanese. Some lines run at estimated intervals, while through-running, rapid and limited-express services follow scheduled calling patterns.	Osaka Metro御堂筋線、山陽新幹線の新神戸〜新大阪、東海道新幹線の新大阪〜米原、JR西日本のJR京都線・JR神戸線・大阪環状線・阪和線・関西空港線（特急「はるか」を含む）、阪急京都本線、阪神本線・阪神なんば線、近鉄難波線・奈良線で、駅名は中国語・英語・日本語です。一部の路線は推定の運転間隔で走り、直通列車や快速急行・特急は時刻表の停車パターンに従って運行します。
 Osaka, Shin-Osaka, Kyoto and Hankyu Osaka-Umeda stations join in 3D, with surveyed elevated roads and bridges across Kansai's six prefectures.	大阪駅・新大阪駅・京都駅・阪急大阪梅田駅の3D実景駅舎を追加し、関西6府県の高架道路や橋も高さ別に立体表示されます。
 Other	その他
@@ -953,6 +955,7 @@ of track	線路延長
 on no line	路線未割当
 on the mark	停止位置ぴったり
 on time	定刻
+opaque scene	不透明シーン
 open this bus route	このバス路線を開設
 open this ferry route	このフェリー航路を開設
 open this line with a train	列車1本でこの路線を開設
