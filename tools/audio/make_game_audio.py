@@ -581,8 +581,24 @@ def diesel(kind):
 # the recording's whole sound there; `steady` where the tones hold still
 # as the speed changes (the inverter's carrier at low speed), so the app
 # plays that loop at its own rate rather than faster or slower with the
-# speed. Where no tone was heard (pulling away at 45 km/h) there is no
-# loop: the app plays the nearest one faster or slower.
+# speed.
+#
+# Decision 1412: pulling away at 30 and 45 km/h, the tones are those of the
+# lines they draw through time (`measure_motor_sound.py --track`): there the
+# inverter's tones rise faster than the speed and jump as it changes its
+# pattern, so lining the windows up by speed smeared them (at 45 km/h no
+# tone was heard, and at 30 only the fundamental's twelfth, 11 dB under the
+# 740 Hz line, the loudest in the recording). A band is taken from the
+# tracking only where it hears a tone at least 3 dB louder than the
+# speed's lining-up did; elsewhere decision 664's stand. The tracking reads
+# the level 1.7 dB higher than the lining-up (the mean over the five
+# braking bands both measure, 9 to 68 km/h, whose tones they agree on), so
+# its level is written 1.7 dB down; the tones as it read them, which only
+# set their mix in the loop. At 30 km/h that is -2.0, which would make the
+# loop 2.6 LU louder (-12.8 LUFS) than the loudest loop decision 664 made
+# (pulling away at 6 km/h, -15.4 LUFS) with nearly all of it at 740 Hz,
+# where a phone's speaker is loud and the ear tires; it is held to that
+# loop's loudness, -4.6.
 MOTOR_TONES = {
     "power": {
         4: {"level": -5.2, "steady": True, "tones": [[60.0, -23], [64.0, -22], [134.0, -22], [160.0, -18], [166.0, -21], [220.0, -11], [224.0, -11], [256.0, -11], [360.0, -24], [408.0, -23], [796.0, -26], [938.0, -24]]},
@@ -590,7 +606,8 @@ MOTOR_TONES = {
         9: {"level": -9.0, "steady": True, "tones": [[64.0, -22], [114.0, -20], [154.0, -17], [222.0, -20], [252.0, -22], [406.0, -19], [430.0, -25], [506.0, -17], [612.0, -15], [972.0, -25], [1194.0, -24], [1752.0, -26]]},
         14: {"level": -7.1, "steady": True, "tones": [[362.0, -21], [638.0, -23], [690.0, -24], [754.0, -19], [758.0, -20], [818.0, -12], [848.0, -18], [860.0, -15], [866.0, -15], [880.0, -23], [912.0, -18], [1012.0, -23]]},
         20: {"level": -8.2, "tones": [[94.0, -25], [158.0, -11], [218.0, -20], [754.0, -25], [800.0, -15], [882.0, -20], [932.0, -18]]},
-        30: {"level": -11.3, "tones": [[242.0, -11]]},
+        30: {"level": -4.6, "tones": [[240.0, -8], [480.0, -12], [600.0, -12], [740.0, -2]]},
+        45: {"level": -6.6, "tones": [[632.0, -6], [972.0, -10]]},
         68: {"level": -12.2, "tones": [[92.0, -13], [690.0, -19]]},
     },
     "brake": {
@@ -607,6 +624,8 @@ MOTOR_TONES = {
 # 2 s at 48 kHz: whole IMA4 packets; every tone (to 0.5 Hz) runs a whole
 # number of cycles in it, so the loop has no seam.
 MOTOR_FRAMES = 2 * SR
+# Decision 1412: the loops whose tones the tracking measured.
+MOTOR_DECISIONS = {("power", 30): "664 and 1412", ("power", 45): "1412"}
 # How much louder the motors are made than measured, in dB: the recordings
 # are from inside a two-car train with one motor car, and a phone's speaker
 # would lose them under the wheels.
@@ -1122,7 +1141,7 @@ SYNTH_SOURCES = {
     "run-diesel-idle.caf": "diesel(\"dieselIdle\"), decision 567",
     "run-diesel-coast.caf": "diesel(\"dieselCoast\"), decision 567",
     **{
-        file: f"motor(\"{mode}\", {kmh}){', steady' if MOTOR_TONES[mode][kmh].get('steady') else ''}, decision 664"
+        file: f"motor(\"{mode}\", {kmh}){', steady' if MOTOR_TONES[mode][kmh].get('steady') else ''}, decision {MOTOR_DECISIONS.get((mode, kmh), '664')}"
         for file, mode, kmh in motor_files()
     },
     "rain-steady.caf": "weather(\"rain\"), decision 346",
