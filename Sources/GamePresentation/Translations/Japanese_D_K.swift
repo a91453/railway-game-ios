@@ -279,6 +279,7 @@ Exits	出場
 Exits {0}: on screen: {1}; in the background: {2}.	終了 {0}：画面表示中：{1}、バックグラウンド：{2}。
 Expand Map	地図を拡張
 Expand the map	地図を拡張
+Expand the map with game funds	ゲーム内資金で地図を拡張
 Expand: {0}	拡張：{0}
 Expanded	展開中
 Expanding needs {0} people a day through the station.	拡張には1日{0}人の駅利用が必要です。

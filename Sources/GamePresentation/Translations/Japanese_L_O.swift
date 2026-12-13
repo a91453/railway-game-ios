@@ -137,6 +137,7 @@ Line's default	路線の既定
 Line: {0}	路線：{0}
 Linear-motor metro	リニア地下鉄
 Lines	路線
+Lines and stations now show travel-time, frequency and transfer advice right in their panels.	路線や駅のパネルに所要時間・運転間隔・乗り換えの助言が表示されるようになりました。
 Lines: {0}	路線：{0}
 Link all three towns by rail	3つの町すべてを鉄道で結ぶ
 Link all {0} towns by rail	全{0}町を鉄道で結ぶ
@@ -158,7 +159,6 @@ Loan {0} · {1} a day in interest	借入金 {0} · 利息 1日{1}
 Loans	借入金
 Loans are borrowed and repaid {0} at a time, up to {1} in all, and no more than is owed.	借入と返済は{0}単位で、合計{1}まで、借入額を超えて返済はできません。
 Loans are on hold while funds are unlimited. Turn unlimited funds off to borrow or repay.	資金無制限の間は借入金が停止します。借入・返済するには資金無制限をオフにしてください。
-Lines and stations now show travel-time, frequency and transfer advice right in their panels.	路線や駅のパネルに所要時間・運転間隔・乗り換えの助言が表示されるようになりました。
 Local Feeder	地域接続
 Locating…	測位中…
 Location is off for this app. Search for a place or move the map instead, or turn location on in Settings.	このアプリの位置情報はオフです。場所を検索するか地図を動かすか、「設定」で位置情報をオンにしてください。
@@ -242,7 +242,7 @@ Mass Rapid Transit (data.gov.tw)	捷運（data.gov.tw）
 Master Lin	林親方
 Match Device	端末に合わせる
 Match map (auto)	マップに合わせる（自動）
-Materials (realistic rules only): towns need them to grow. Outside connections: riders arrive from beyond the map's edge. Transfers (real-world maps): a station within 450 m of a real station gets riders changing from the real trains. Buying the map applies to a blank map; real-world maps decide for themselves.	建材（リアルルールのみ）：町の成長に必要です。地図外との接続：地図の外から旅客が来ます。乗り換え（実在の地図）：実在の駅から450 m以内の駅に、実在の列車から乗り換える旅客が来ます。地図の購入は白紙の地図に適用され、実在の地図は独自に決まります。
+Materials (realistic rules only): towns need them to grow. Outside connections: riders arrive from beyond the map's edge. Transfers (real-world maps): a station within 450 m of a real station gets riders changing from the real trains. Expanding the map with game funds applies to a blank map; real-world maps decide for themselves.	建材（リアルルールのみ）：町の成長に必要です。地図外との接続：地図の外から旅客が来ます。乗り換え（実在の地図）：実在の駅から450 m以内の駅に、実在の列車から乗り換える旅客が来ます。ゲーム内資金での地図の拡張は白紙の地図に適用され、実在の地図は独自に決まります。
 Mayor Chen	陳町長
 Mechanical relay click with brisk bell decay	リレー音とキレのある余韻のレトロチャイム
 Medium metro	中型地下鉄
