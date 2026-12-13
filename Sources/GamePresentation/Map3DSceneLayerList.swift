@@ -44,5 +44,6 @@ extension Map3DScene.Builder {
         var quadTrack = QuadTrackState()
         /// Decision 1437: the kit layouts laid as instances (``CityKitState``).
         var cityKits = CityKitState()
+        var farCanopy = FarCanopyState()
     }
 }

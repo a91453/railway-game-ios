@@ -536,6 +536,7 @@ extension Map3DScene {
                 addFacadeParts()
             }
             let snowy = look.snow
+            let canopySeason = Map3DFarCanopy.season(of: world)
             var keys = Set(meshes.keys).union(shadows.keys).union(nearMeshes.keys).union(farMeshes.keys).union(closeMeshes.keys).union(facadeMeshes.keys).union(standInMeshes.keys).union(ownColourNear.keys).union(ownColourFar.keys).union(props.keys).union(signs.keys)
                 .union(state.cityKits.instances.keys)
             if let wanted { keys.formIntersection(wanted) }
@@ -594,15 +595,17 @@ extension Map3DScene {
                         (Map3DPoint(min($0.min.x, $1.x), min($0.min.y, $1.y), min($0.min.z, $1.z)), Map3DPoint(max($0.max.x, $1.x), max($0.max.y, $1.y), max($0.max.z, $1.z)))
                     }
                 }
+                // Decision 833: and its trees under snow.
+                let chunkProps = snowy ? Map3DSnowTrees.cover(rawProps) : rawProps
+                // Decision 1418: its trees from afar, in their own colours (not the look).
+                let canopy = Map3DFarCanopy.build(chunkProps, enabled: state.farCanopy.enabled, season: canopySeason, region: look.streets, snow: snowy)
                 // Decision 1437: and the kit layouts drawn as instances.
                 let kitBoxes = cityKits.compactMap { Map3DCityKitPrototypes.bounds(of: $0) }
                 let boxes = [mesh.bounds, far.bounds, chunkShadows.bounds, close.bounds, facade.bounds, standIn.bounds].compactMap { $0 } + farBoxes.map(\.bounds)
-                    + propBoxes + signBoxes + kitBoxes
+                    + propBoxes + signBoxes + canopy.boxes.map(\.bounds) + kitBoxes
                 guard let first = boxes.first else { continue }
                 let low = boxes.reduce(first.min) { Map3DPoint(min($0.x, $1.min.x), min($0.y, $1.min.y), min($0.z, $1.min.z)) }
                 let high = boxes.reduce(first.max) { Map3DPoint(max($0.x, $1.max.x), max($0.y, $1.max.y), max($0.z, $1.max.z)) }
-                // Decision 833: and its trees under snow.
-                let chunkProps = snowy ? Map3DSnowTrees.cover(rawProps) : rawProps
                 // Decision 1408: the meshes kept with no more room than
                 // they hold: built by adding to them, they stood at up to
                 // twice that for as long as the chunk is kept.
@@ -624,6 +627,8 @@ extension Map3DScene {
                 chunk.farSteps = farSteps.indices
                 chunk.farBoxSteps = farSteps.boxes
                 chunk.shadowSteps = shadowSteps
+                chunk.farCanopy = canopy.boxes
+                chunk.farCanopySteps = canopy.steps
                 built.append(chunk)
             }
             if wanted != nil {

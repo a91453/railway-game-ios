@@ -501,10 +501,11 @@ final class Map3DMetalView: MTKView {
         /// Decision 711: its triangles as the camera asks, simplified and
         /// as its ground alone. Decision 709: simplified, what the far
         /// `level` draws of it this frame, not all it holds.
-        func cost(pack: Map3DModelPack?, level: Int) -> Map3DSceneBudget.Cost {
+        func cost(pack: Map3DModelPack?, level: Int, quality: Map3DQuality) -> Map3DSceneBudget.Cost {
             let afar = farLevels[level], shadow = (shadows?.indexCount ?? 0) / 3
             let ground = afar.base / 3
-            let simplified = ground + (far == nil ? 0 : afar.far / 3) + (farBoxes == nil ? 0 : afar.boxTriangles)
+            // Decision 1418: and its tree clumps, when the frame draws them.
+            let simplified = ground + (far == nil ? 0 : afar.far / 3) + (farBoxes == nil ? 0 : afar.boxTriangles + Map3DFarCanopy.triangles(afar, quality: quality))
                 + (shadows == nil ? 0 : afar.shadows / 3)
             guard detailed else { return Map3DSceneBudget.Cost(whole: simplified, simplified: simplified, ground: ground) }
             var whole = indexCount / 3 + (standIn?.indexCount ?? 0) / 3 + shadow + 2 * (signs?.count ?? 0)
@@ -1615,7 +1616,7 @@ final class Map3DMetalView: MTKView {
         var at = 0
         for piece in group.pieces {
             let bytes = piece.count * boxInstanceStride
-            (destination.contents() + at).copyMemory(from: sources[piece.source].contents(), byteCount: bytes)
+            (destination.contents() + at).copyMemory(from: sources[piece.source].contents() + piece.first * boxInstanceStride, byteCount: bytes)
             at += bytes
         }
     }
@@ -2002,8 +2003,10 @@ final class Map3DMetalView: MTKView {
         let far = makeIndexedMesh(chunk.far, device: device)
         // Decision 455: its boxes as they are, 88 bytes each, for the
         // shader to make into vertices.
-        let farBoxes = buffer(chunk.farBoxes).map {
-            (instances: $0, count: chunk.farBoxes.count, triangles: chunk.farBoxes.reduce(0) { $0 + $1.triangleCount })
+        // Decision 1418: then the tree clumps, after the city's.
+        let boxInstances = chunk.farBoxInstances
+        let farBoxes = buffer(boxInstances).map {
+            (instances: $0, count: boxInstances.count, triangles: boxInstances.reduce(0) { $0 + $1.triangleCount })
         }
         let close = makeIndexedMesh(chunk.close, device: device)
         // Decision 1437: the kit layouts' instances, sorted by prototype.
@@ -2219,7 +2222,7 @@ final class Map3DMetalView: MTKView {
             (place: place, distance: Map3DStreaming.distance(of: Map3DStreaming.Key(column: visible[place].column, row: visible[place].row),
                                                              to: camera.target))
         }.sorted { $0.distance < $1.distance }
-        let costs = nearestFirst.map { visible[$0.place].cost(pack: models?.pack, level: visible[$0.place].farLevel) }
+        let costs = nearestFirst.map { visible[$0.place].cost(pack: models?.pack, level: visible[$0.place].farLevel, quality: quality) }
         let shares = Map3DSceneBudget.shares(of: costs, within: Map3DSceneBudget.triangles(tier: level?.tier),
                                              were: nearestFirst.map { visibleWas[$0.place] })
         // Decision 1244: the still scene's part of this frame, for the
@@ -2330,6 +2333,13 @@ final class Map3DMetalView: MTKView {
                 farBoxSources.append(boxes.instances)
                 farBoxes.append(Map3DFarBoxBatch.Entry(source: source, count: afar.boxes, triangles: afar.boxTriangles,
                                                        seen: seen, reveal: reveal))
+            }
+            // Decision 1418: the tree clumps, in the same batches; never in the sun's.
+            if !below, let boxes = chunk.farBoxes,
+               let canopy = Map3DFarCanopy.entry(source: farBoxSources.count, counts: afar, detailed: chunk.detailed, share: chunk.share,
+                                                 seen: seen, reveal: reveal, quality: quality) {
+                farBoxSources.append(boxes.instances)
+                farBoxes.append(canopy)
             }
         }
         let farBoxPlan = Map3DFarBoxBatch.mainPlan(farBoxes, allowsReveal: boxRevealPipeline != nil)
@@ -2690,7 +2700,7 @@ final class Map3DMetalView: MTKView {
                     encoder.setRenderPipelineState(activeBoxPipeline)
                     currentBoxMode = 0
                 }
-                encoder.setVertexBuffer(farBoxSources[entry.source], offset: 0, index: 2)
+                encoder.setVertexBuffer(farBoxSources[entry.source], offset: entry.first * Self.boxInstanceStride, index: 2)
                 encoder.drawIndexedPrimitives(type: .triangle, indexCount: Map3DBoxInstance.indices.count, indexType: .uint16,
                                               indexBuffer: boxIndices, indexBufferOffset: 0, instanceCount: entry.count)
                 drawCalls += 1

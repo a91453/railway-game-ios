@@ -88,6 +88,11 @@ public struct Map3DScene: Sendable {
         /// so a train stopping beyond the scene's own region opens its
         /// doors (``Map3DTrainDoors/StreamedPlatforms``).
         var platformGuides: [PlatformGuide] = []
+        /// Decision 1418: its trees as one low box a 64 m cell, drawn with
+        /// ``farBoxes`` but casting no shadow (``Map3DFarCanopy``), the
+        /// largest first, and how many of them each far level draws.
+        public var farCanopy: [Map3DBoxInstance] = []
+        public var farCanopySteps = Map3DFarDetail.Steps()
 
         /// Decision 455: ``far`` and ``farBoxes`` as one mesh, the boxes as
         /// the app's shader draws them.
