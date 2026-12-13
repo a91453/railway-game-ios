@@ -158,11 +158,13 @@ class SaveSlotRepository(filesRootDir: File) {
         }
     }
 
-    private fun hasSuspendedLines(bytes: ByteArray?): Boolean {
-        if (bytes == null || bytes.isEmpty()) return false
-        val text = bytes.toString(Charsets.UTF_8)
-        return !EMPTY_LINES_REGEX.containsMatchIn(text)
-    }
+    /**
+     * Whether [bytes] hold a paused line: not missing, not empty and not `"lines": []`.
+     * Decision 1400 (REVIEW-L51 P3-10): kept for files an older build wrote, though
+     * the native export no longer hands over an empty list (decision 1296).
+     */
+    private fun hasSuspendedLines(bytes: ByteArray?): Boolean =
+        bytes != null && bytes.isNotEmpty() && !EMPTY_LINES_REGEX.containsMatchIn(bytes.toString(Charsets.UTF_8))
 
     private fun sanitizeId(id: String): String? {
         if (id.isBlank() || id.contains('/') || id.contains('\\') || id.contains("..")) return null
@@ -174,6 +176,7 @@ class SaveSlotRepository(filesRootDir: File) {
         private const val SAVE_EXT = ".railway.json"
         private const val META_EXT = ".meta"
         private const val SUSPENDED_EXT = ".suspended.json"
-        private val EMPTY_LINES_REGEX = Regex("\"lines\"\\s*:\\s*\\[\\s*\\]")
+        /** `"lines": []`, with any whitespace between its parts. */
+        private val EMPTY_LINES_REGEX = Regex("""\"lines\"\s*:\s*\[\s*\]""")
     }
 }

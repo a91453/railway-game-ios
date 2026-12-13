@@ -604,6 +604,7 @@ extension Map3DScene {
                 chunk.farSteps = farSteps.indices
                 chunk.farBoxSteps = farSteps.boxes
                 chunk.shadowSteps = shadowSteps
+                chunk.raisedDeck = state.elevated.deckChunks.contains(key)
                 built.append(chunk)
             }
             if wanted != nil {

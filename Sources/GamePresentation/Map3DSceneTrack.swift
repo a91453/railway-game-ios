@@ -336,6 +336,8 @@ extension Map3DScene.Builder {
         // Decision 947: a guideway in place of the rails, the bed and
         // the viaduct.
         if let guideway {
+            // Decision 1400: a raised guideway is a deck over the street too.
+            if kind == .viaduct || kind == .bridge { markRaisedDeck(along: line) }
             addGuideway(line, kind: kind, guideway: guideway)
             return
         }
@@ -360,6 +362,8 @@ extension Map3DScene.Builder {
             let grounds = line.map { ground(at: $0) }
             addDeckShadow(line, grounds: grounds, width: viaduct.look(over: kind).deckWidth)
             state.elevated.viaducts.add(line, grounds: grounds, kind: kind, viaduct: viaduct, from: along)
+            // Decision 1400: a clear night lends the overhead map only near one.
+            markRaisedDeck(along: line)
             // Decision 964: an embedded track's paving on the deck.
             if track == .embedded { mesh(at: middle) { Map3DTrackKind.addEmbeddedSurface(along: line, green: false, into: &$0) } }
         case .surface, .embankment, .cutting:

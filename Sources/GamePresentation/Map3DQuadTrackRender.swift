@@ -1625,6 +1625,8 @@ extension Map3DScene.Builder {
             guard let maxFoot = feet.map(\.y).max(), topY - maxFoot > 0.5 else { continue }
 
             state.elevated.piers.append(contentsOf: feet)
+            // Decision 1400: a clear night lends the overhead map only near one.
+            markRaisedDeck(along: feet)
             if portalUsed, feet.count == 2 {
                 state.elevated.portals.append((feet[0], feet[1]))
             }

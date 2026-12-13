@@ -191,6 +191,8 @@ extension Map3DScene.Builder {
                         built.addPier(foot: foot, deckTop: top.y - lift, forward: d.top - c.top, width: width, look: look)
                     }
                     mesh(at: Map3DPoint(Float(middle.x), 0, Float(middle.z))) { $0.append(built) }
+                    // Decision 1400: a clear night lends the overhead map only near one.
+                    markRaisedDeck(along: line)
                 } else {
                     addRampWalls(barriers, at: line[line.count / 2], width: width, look: look)
                 }

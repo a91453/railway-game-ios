@@ -441,6 +441,25 @@ extension Map3DScene.Builder {
         /// Decision 1052: the feet of the two legs of each portal stood
         /// over a road (they are among ``piers`` too).
         var portals: [(left: Map3DPoint, right: Map3DPoint)] = []
+        /// Decision 1400: the chunks a raised deck crosses (a viaduct, a
+        /// track's bridge, a quad-track deck, a road bridge clear of the
+        /// ground), ``Map3DScene/Chunk/raisedDeck``.
+        var deckChunks: Set<ChunkKey> = []
+    }
+
+    /// Decision 1400: marks every chunk `line` (a raised deck's middle)
+    /// passes over, stepping a quarter of a chunk at a time so a long
+    /// straight piece with two points marks the chunks between its ends.
+    mutating func markRaisedDeck(along line: [Map3DPoint]) {
+        guard let first = line.first else { return }
+        state.elevated.deckChunks.insert(key(of: first))
+        let step = Map3DScene.chunkSize / 4
+        for (a, b) in zip(line, line.dropFirst()) {
+            let steps = max(1, Int(((b - a).length / step).rounded(.up)))
+            for index in 1...steps {
+                state.elevated.deckChunks.insert(key(of: a + (b - a) * (Float(index) / Float(steps))))
+            }
+        }
     }
 
     /// Decision 407: the player's track high-speed lines run on.

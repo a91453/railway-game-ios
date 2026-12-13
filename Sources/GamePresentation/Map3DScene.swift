@@ -79,6 +79,12 @@ public struct Map3DScene: Sendable {
         public var farSteps = Map3DFarDetail.Steps()
         public var farBoxSteps = Map3DFarDetail.Steps()
         public var shadowSteps = Map3DFarDetail.Steps()
+        /// Decision 1400: whether a raised deck crosses it (a viaduct, a
+        /// track's bridge, a quad-track deck or a road bridge clear of the
+        /// ground), so the clear night's street-light pools have something
+        /// overhead to be dimmed under here
+        /// (``Map3DRoadPresentation/wantsNightOverhead(lights:sunStrength:raisedDeckInView:)``).
+        public var raisedDeck = false
         /// Decision 1325: the platform guides whose middle stands in this
         /// chunk, set only on chunks streamed in (`Map3DScene.chunks(_:of:…)`),
         /// so a train stopping beyond the scene's own region opens its
