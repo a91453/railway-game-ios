@@ -54,15 +54,17 @@ public struct NewTrainArrival: Hashable, Sendable, Identifiable {
         }
         let englishMonths = ["January", "February", "March", "April", "May", "June", "July",
                              "August", "September", "October", "November", "December"]
-        let month = englishMonths[landing.month - 1]
-        switch language {
-        case .english, .japanese:
-            let date = landing.day.map { "on \($0) \(month) \(landing.year)" } ?? "in \(month) \(landing.year)"
-            return "The first one came ashore at \(landing.englishPort) \(date)."
-        case .traditionalChinese:
-            let date = "\(landing.year) 年 \(landing.month) 月" + (landing.day.map { " \($0) 日" } ?? "")
-            return "首批列車在 \(date)於\(landing.chinesePort)上岸。"
+        // Decision 1416: Japanese reads the sentence through the table, with
+        // the month's number and the port's kanji (Taiwan's places are
+        // written in kanji in Japanese), where it had been the English.
+        let japanese = language == .japanese
+        let month = japanese ? "\(landing.month)" : englishMonths[landing.month - 1]
+        let port = japanese ? landing.chinesePort : landing.englishPort
+        let chinese = "首批列車在 \(landing.year) 年 \(landing.month) 月" + (landing.day.map { " \($0) 日" } ?? "") + "於\(landing.chinesePort)上岸。"
+        guard let day = landing.day else {
+            return language.text("The first one came ashore at \(port) in \(month) \(landing.year).", chinese)
         }
+        return language.text("The first one came ashore at \(port) on \(day) \(month) \(landing.year).", chinese)
     }
 
     /// Decision 635: `arrivals` on one card: the first's picture, every
