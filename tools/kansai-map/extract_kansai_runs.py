@@ -138,7 +138,10 @@ LEFT_OUT = {}
 # Decision 1303: Haruka shares Kansai Airport's 2-track JR island with
 # jrwest:S (which already leaves 1 overnight set on Track 3/4), so cap
 # Haruka's Kansai Airport overnight count at 1 and stage 2 sets at Tennoji/Hineno.
-MAX_END_OVERNIGHT = {"jrwest:HRK": {"關西機場": 1}}
+# Decision 1385: Haruka's Kyoto end is its real bay (track 30) and one
+# track beside it, not four: one set stands there overnight, and the
+# others at the stations between (Shin-Osaka and Osaka too).
+MAX_END_OVERNIGHT = {"jrwest:HRK": {"關西機場": 1, "京都": 1}}
 TRACKS_AT_LEAST = {}
 
 TIMES_NOTE = ("No open timetable ({operator} publishes no GTFS and its timetable pages may not be reused): each day's "

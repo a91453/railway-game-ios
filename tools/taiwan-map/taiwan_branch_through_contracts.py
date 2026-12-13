@@ -1,12 +1,19 @@
 #!/usr/bin/env python3
 """Decision 1372. Offline checks for through services and full-length platforms.
 
+Decision 1402: the platforms of the North-Link, Taitung and South-Link
+Lines are each station's longest platform as it stands (the shortest
+official plan reading, OpenStreetMap only where no plan has one), and the
+list is every station there with a Monday EMU3000 call in tra-schedule.json.
+
 Run with python3 -I tools/taiwan-map/taiwan_branch_through_contracts.py --summary
 """
 import argparse
+import math
 import re
 import sys
-from collections import defaultdict
+from collections import Counter, defaultdict
+from datetime import date
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -15,9 +22,14 @@ import taiwan_contracts as tc  # noqa: E402
 
 BRANCHES = ("PINGXI", "SHENAO", "NEIWAN", "LIUJIA")
 TRUNKS = ("宜蘭線", "北迴線", "臺東線", "南迴線")
-MAJOR = {"八堵", "瑞芳", "宜蘭", "羅東", "蘇澳新", "新城 (太魯閣)", "花蓮", "玉里",
-         "關山", "池上", "臺東", "知本", "太麻里", "金崙", "大武", "枋寮"}
+# 1372's Yilan Line stations; from 蘇澳新 on, the list is every EMU3000 call.
+YILAN_MAJOR = ("八堵", "瑞芳", "宜蘭", "羅東")
+CALIBRATED_FROM = "蘇澳新"
 CARS = {"EMU3000": 12, "PUSHPULL": 14}
+# Platform readings: two official plans' present lengths, then OpenStreetMap.
+OFFICIAL = ("hualienTaitung2021", "southLink2013")
+READINGS = (*OFFICIAL, "osm")
+MONDAY = 1  # tra-schedule.json's `days` start on Sunday.
 
 
 def require(ok, message):
@@ -46,6 +58,7 @@ def load_data():
         "east": tc.load_contract(),
         "tra": indexed(resource("")["lines"], "id"),
         "runs": indexed(resource("_branch_runs")["lines"], "network"),
+        "schedule": resource("-schedule"),
         "sections": resource("_track_sections")["pairs"],
         "overtake": resource("_overtake_tracks")["stations"],
         "acquisition": tc.read_swift("RealLineAcquisition.swift"),
@@ -231,14 +244,43 @@ def swift_body(source, declaration):
     return " ".join(re.sub(r"//[^\n]*", "", body).split())
 
 
+def swift_flag(source, name):
+    """A one-line `var name: Bool { expression }`'s expression."""
+    match = re.search(rf"^    (?:public )?var {name}: Bool \{{ ([^{{}}\n]+) \}}[ \t]*$", source, re.M)
+    require(match, f"cannot read Swift {name}")
+    return match[1]
+
+
+def eastern_trunk_lines(source):
+    """The TRA lines `isEasternTrunkLine` names, through each `isX` flag's
+    `id == Self.constant`, in the order it names them."""
+    constants = tc.string_constants(source)
+    lines = []
+    for flag in swift_flag(source, "isEasternTrunkLine").split(" || "):
+        require(re.fullmatch(r"is\w+", flag), f"Swift isEasternTrunkLine: cannot follow {flag!r}")
+        match = re.fullmatch(r"id == Self\.(\w+)", swift_flag(source, flag))
+        require(match and match[1] in constants, f"Swift {flag}: not one line id")
+        line_id = constants[match[1]]
+        require(line_id.startswith("tra:"), f"Swift {flag}: {line_id} is not a TRA line")
+        lines.append(line_id.removeprefix("tra:"))
+    return lines
+
+
 def check_formulas(data, platforms):
     acquisition, length = data["acquisition"], data["length"]
     expect("unitsPerMetre", platforms["unitsPerMetre"], swift_integer(data["coordinate"], "unitsPerMetre"))
     expect("standardPitch", platforms["standardPitch"], swift_integer(length, "carLength"))
     expect("branchCars", platforms["branchCars"], swift_integer(acquisition, "carsPerTrain"))
     cars = swift_body(acquisition, "var cars: Int")
-    require(cars.startswith(f"if isYilanLine {{ return {platforms['yilanCars']} }} "
+    require(cars.startswith(f"if isEasternTrunkLine {{ return {platforms['easternTrunkCars']} }} "
                             "guard isUrban else { return RealLineAcquisition.carsPerTrain }"), "Swift branch cars")
+    # Decision 1360: the eight-car EMUs run on every eastern trunk line for sale.
+    trunks = platforms["easternTrunkLines"]
+    expect("Swift isEasternTrunkLine", eastern_trunk_lines(acquisition), trunks)
+    expect("easternTrunkLines order", trunks, [k for k in TRUNKS if k in trunks])
+    require({"宜蘭線", "北迴線"} <= set(trunks), "easternTrunkLines lost 宜蘭線 or 北迴線")
+    sale = set(data["east"]["game"]["on_sale"])
+    require(set(trunks) <= sale, f"easternTrunkLines not on sale: {sorted(set(trunks) - sale)}")
     expect("Train.length", swift_body(length, "var length: Int64"), "Int64(cars - 1) * carPitch")
     expect("Train.carPitch", swift_body(length, "static func carPitch("),
            "guard real else { return carLength } return type?.carLength ?? realStandardCarLength")
@@ -303,9 +345,15 @@ def check_platforms(data, lines):
             expect(f"{key} junction", section[0]["name"], corridor[-1]["name"])
             section = section[1:]
         corridor.extend(section)
-    selected = [s for s in corridor if s["name"] in MAJOR]
-    expect("major stations", set(stations), MAJOR)
+    calls = emu3000_calls(data["schedule"])
+    names = [s["name"] for s in corridor]
+    calibrated = set(names[names.index(CALIBRATED_FROM):])
+    selected = [s for s in corridor if s["name"] in YILAN_MAJOR or (s["name"] in calibrated and calls[s["name"]] > 0)]
+    expect("major stations", set(stations), {s["name"] for s in selected})
     expect("station order", list(stations), [s["name"] for s in selected])
+    unit = platforms["unitsPerMetre"]
+    target = max(train["minimumMetres"] for train in consists.values())
+    conservative = []
     for station in selected:
         name = station["name"]
         plan = stations[name]
@@ -316,10 +364,47 @@ def check_platforms(data, lines):
         count = max(map(len, info["dirs"].values()), default=None)
         expect(f"1357 {name} passing", station["passing_tracks"], count)
         expect(f"{name} passingTracks", plan["passingTracks"], count)
+        expect(f"{name} emu3000Calls", plan["emu3000Calls"], calls[name])
         require(type(plan["plannedMetres"]) is int, f"{name} plannedMetres must be whole metres")
-        for code, train in consists.items():
-            require(plan["plannedMetres"] * platforms["unitsPerMetre"] >= train["required"],
-                    f"{name} too short for {code}: need {train['minimumMetres']} m")
+        readings = plan["readings"]
+        require(set(readings) <= set(READINGS), f"{name} readings: unknown source {sorted(set(readings) - set(READINGS))}")
+        require(set(readings) <= set(platforms["sources"]), f"{name} readings: source not described")
+        require(all(type(m) in (int, float) and m > 0 for m in readings.values()), f"{name} readings must be metres")
+        chosen = adopted(readings)
+        if chosen is None:
+            # 1372's untested target stays only where no reading is to hand.
+            require(name in YILAN_MAJOR, f"{name} needs a platform reading")
+            expect(f"{name} plannedMetres (1372 target)", plan["plannedMetres"], target)
+        else:
+            expect(f"{name} plannedMetres (shortest official, else OSM)", plan["plannedMetres"], chosen)
+        short = [code for code, train in consists.items() if plan["plannedMetres"] * unit < train["required"]]
+        expect(f"{name} shortFor", plan["shortFor"], short)
+        # A reading would seat a whole EMU3000, the one adopted does not.
+        emu = consists["EMU3000"]["required"]
+        if "EMU3000" in short and any(m * unit >= emu for m in readings.values()):
+            conservative.append(name)
+    expect("conservative", platforms["conservative"], conservative)
+
+
+def adopted(readings):
+    """Decision 1402: the shortest official plan reading, OpenStreetMap's
+    only where no plan has one; whole metres, rounded down."""
+    official = [readings[key] for key in OFFICIAL if key in readings]
+    pool = official or ([readings["osm"]] if "osm" in readings else [])
+    return math.floor(min(pool)) if pool else None
+
+
+def emu3000_calls(schedule):
+    """{station: Monday calls} of the trains whose model names an EMU3000."""
+    days = schedule["days"]
+    require(date.fromisoformat(days[MONDAY]).weekday() == 0, f"tra-schedule.json day {MONDAY} is not a Monday")
+    models = {i for i, model in enumerate(schedule["models"]) if "3000" in model}
+    require(models, "tra-schedule.json has no EMU3000 model")
+    calls = Counter()
+    for train in schedule["trains"]:
+        if train["k"] in models and train["d"] >> MONDAY & 1:
+            calls.update(schedule["stations"][i] for i in train["s"][0::3] if i >= 0)
+    return calls
 
 
 def validate(data):
@@ -352,7 +437,12 @@ def summary(spec, joined):
                     f"每端 {train['overhangEachEnd']/unit} m，全長 {train['required']/unit} m，"
                     f"收購公式 {train['acquisition']/unit:g} m，差 {train['shortfall']/unit} m，"
                     f"至少 {train['minimumMetres']} m")
-    rows.append(f"測試月台 {len(platforms['stations'])} 站，最短 {min(s['plannedMetres'] for s in platforms['stations'])} m")
+    stations = platforms["stations"]
+    rows.append(f"月台 {len(stations)} 站，最短 {min(s['plannedMetres'] for s in stations)} m")
+    for code in platforms["consists"]:
+        short = [f"{s['name']} {s['plannedMetres']} m" for s in stations if code in s["shortFor"]]
+        rows.append(f"{code} 全列超出月台 {len(short)} 站：" + ("、".join(short) or "無"))
+    rows.append("保守採官方較短值：" + "、".join(platforms["conservative"]))
     return "\n".join(rows)
 
 
