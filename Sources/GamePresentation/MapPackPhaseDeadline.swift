@@ -59,8 +59,9 @@ public enum MapPackPhaseDeadline {
     /// comes first. The operation is cancelled then, and left to end on
     /// its own if it does not heed that: a task group would wait for it.
     /// `sleep` waits the given seconds (tests do not wait).
-    /// Decision 1341: `settled` is called once the operation itself ends,
-    /// first or after it was given up on.
+    /// Cancelling the caller cancels both tasks and throws `CancellationError`
+    /// without waiting for the operation. `settled` runs when the operation
+    /// actually ends, or immediately if cancellation prevented its start.
     public static func run<T: Sendable>(
         _ phase: MapPackPhase,
         seconds: Int? = nil,
@@ -69,28 +70,37 @@ public enum MapPackPhaseDeadline {
         _ operation: @escaping @Sendable () async throws -> T
     ) async throws -> T {
         let limit = seconds ?? Self.seconds(phase)
-        let ended = FirstToEnd()
-        return try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<T, Error>) in
-            let timer = Task {
-                await sleep(limit)
-                guard ended.claim() else { return }
-                continuation.resume(throwing: MapPackPhaseTimeout(phase: phase, seconds: limit))
-                ended.cancelWork()
-            }
-            let work = Task {
-                do {
-                    let value = try await operation()
+        let ended = FirstToEnd<T>()
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                let started = ended.start(continuation, timer: {
+                    await sleep(limit)
+                    guard let pending = ended.claim() else { return }
+                    pending.continuation.resume(throwing: MapPackPhaseTimeout(phase: phase, seconds: limit))
+                    pending.work.cancel()
+                }, work: {
+                    let result: Result<T, Error>
+                    do {
+                        result = .success(try await operation())
+                    } catch {
+                        result = .failure(error)
+                    }
                     settled?()
-                    guard ended.claim() else { return }
-                    continuation.resume(returning: value)
-                } catch {
+                    guard let pending = ended.claim() else { return }
+                    pending.continuation.resume(with: result)
+                    pending.timer.cancel()
+                })
+                if !started {
+                    // Cancellation won before either task was installed.
                     settled?()
-                    guard ended.claim() else { return }
-                    continuation.resume(throwing: error)
+                    continuation.resume(throwing: CancellationError())
                 }
-                timer.cancel()
             }
-            ended.setWork(work)
+        } onCancel: {
+            guard let pending = ended.claim() else { return }
+            pending.continuation.resume(throwing: CancellationError())
+            pending.timer.cancel()
+            pending.work.cancel()
         }
     }
 }
@@ -178,37 +188,36 @@ public enum MapPackRetry {
     }
 }
 
-/// Decision 1331: which of an operation and its timer ended first; the
-/// one that claims it resumes the caller, once.
-private final class FirstToEnd: @unchecked Sendable {
+/// Only the first of completion, timeout and caller cancellation takes
+/// the continuation. Never cancel tasks or resume while holding the lock.
+private final class FirstToEnd<T: Sendable>: @unchecked Sendable {
+    struct Pending: Sendable {
+        let continuation: CheckedContinuation<T, Error>
+        let timer: Task<Void, Never>
+        let work: Task<Void, Never>
+    }
+
     private let lock = NSLock()
     private var done = false
-    private var work: Task<Void, Never>?
-    private var cancelled = false
+    private var pending: Pending?
 
-    /// Whether this is the first to end.
-    func claim() -> Bool {
-        lock.lock()
-        defer { lock.unlock() }
-        guard !done else { return false }
-        done = true
-        return true
+    /// Install both handles together, even if a task finishes immediately.
+    func start(_ continuation: CheckedContinuation<T, Error>,
+               timer: @escaping @Sendable () async -> Void,
+               work: @escaping @Sendable () async -> Void) -> Bool {
+        lock.withLock {
+            guard !done else { return false }
+            pending = Pending(continuation: continuation, timer: Task { await timer() }, work: Task { await work() })
+            return true
+        }
     }
 
-    func setWork(_ task: Task<Void, Never>) {
-        lock.lock()
-        work = task
-        let cancel = cancelled
-        lock.unlock()
-        if cancel { task.cancel() }
-    }
-
-    /// The timer ended first: the operation is cancelled (once it is known).
-    func cancelWork() {
-        lock.lock()
-        cancelled = true
-        let task = work
-        lock.unlock()
-        task?.cancel()
+    func claim() -> Pending? {
+        lock.withLock {
+            guard !done else { return nil }
+            done = true
+            defer { pending = nil }
+            return pending
+        }
     }
 }

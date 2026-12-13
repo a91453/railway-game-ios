@@ -146,8 +146,11 @@ struct RealWorldPicker: View {
                         HStack(spacing: 0) {
                             preview
                             Divider()
+                            // At accessibility sizes the map summaries wrap
+                            // over many screens in a 360 pt column. Give the
+                            // list more width while keeping the map usable.
                             places
-                                .frame(width: min(360, size.width / 2))
+                                .frame(width: dynamicTypeSize.isAccessibilitySize ? size.width * 0.6 : min(360, size.width / 2))
                         }
                     } else {
                         VStack(spacing: 0) {
@@ -617,6 +620,7 @@ struct RealWorldPicker: View {
             }
         }
         .listStyle(.insetGrouped)
+        .accessibilityIdentifier("realWorld.places")
         .background(SearchLeaver(moves: mapMoves))
         // Keep listening even when the overseas rows are folded.
         .onReceive(NotificationCenter.default.publisher(for: MapPackDownloads.statusChanged).receive(on: DispatchQueue.main)) { _ in
@@ -647,6 +651,8 @@ struct RealWorldPicker: View {
                     .foregroundStyle(Theme.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .contentShape(Rectangle())
         }
         .accessibilityIdentifier("\(prefix).\(place.id)")
     }

@@ -233,7 +233,7 @@ final class Map3DModelBuffers: @unchecked Sendable {
         return buffers.reduce(0) { $0 + ($1 == nil ? 0 : 1) }
     }
 
-    /// Bytes of the buffers made so far.
+    /// Bytes of the buffers currently cached.
     var bytes: Int {
         lock.lock()
         defer { lock.unlock() }
@@ -260,6 +260,15 @@ final class Map3DModelBuffers: @unchecked Sendable {
         let buffer = upload(doors.file, at: slot)
         doorBuffers[index] = buffer
         return buffer
+    }
+
+    /// The frame being drawn keeps its own references. The next one that
+    /// needs these doors can upload them again from the mapped file.
+    func releaseDoorBuffers() {
+        lock.withLock {
+            for buffer in doorBuffers.values { bytesMade -= buffer.length }
+            doorBuffers.removeAll()
+        }
     }
 
     private func upload(_ file: Map3DModelVertexFile, at index: Int) -> MTLBuffer? {
@@ -333,6 +342,8 @@ final class Map3DSceneCache {
 
     func memoryRunsShort() {
         lastMemoryWarning = CACurrentMediaTime()
+        // Both the system warning and the renderer's early warning come here.
+        Map3DTrainModels.shared.uploaded?.buffers.releaseDoorBuffers()
         clear()
     }
 
