@@ -107,6 +107,7 @@
 		481A5F7BE0BA94DF2592045D /* tmrt_ridership.json in Resources */ = {isa = PBXBuildFile; fileRef = 05F7A5F3105B96C3E70DF1AA /* tmrt_ridership.json */; };
 		4936E4C3E4EF4FA3E29C6989 /* MapArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = A92B62C199B3DE4F7602175F /* MapArt.swift */; };
 		495E531EE2BE994A5D26A414 /* FinanceCompositionUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E1B6E1724E03C51A9EEB2DD /* FinanceCompositionUITests.swift */; };
+		4A6DEFA10E2EDF646305545B /* tra-north-link-schedule.json in Resources */ = {isa = PBXBuildFile; fileRef = 0773D2CA2D17751C00AE9769 /* tra-north-link-schedule.json */; };
 		4AC759850C82A45A974174C0 /* RealWorldLoadingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 148B6BCCE51E5F5D112B8C8D /* RealWorldLoadingView.swift */; };
 		4BD9A2C2F541EB4CE36CA67B /* sanying.json in Resources */ = {isa = PBXBuildFile; fileRef = 92FBF87A0B909AF9C100FC70 /* sanying.json */; };
 		4CC1E6E850C8B587B582C668 /* taiwan_place_names.json in Resources */ = {isa = PBXBuildFile; fileRef = CCCFEDE062F8A4532BBAA221 /* taiwan_place_names.json */; };
@@ -177,6 +178,7 @@
 		789C9FAADEA0419549125729 /* krtc_times.json in Resources */ = {isa = PBXBuildFile; fileRef = A1B80E3285C9871A9D98DECB /* krtc_times.json */; };
 		792A33CF70AD2536E13CF479 /* sanying_times.json in Resources */ = {isa = PBXBuildFile; fileRef = 68B0C0FD89F59C53A9685C67 /* sanying_times.json */; };
 		79E93C89D5CBC16C6999156A /* real_buses_LienchiangCounty.json in Resources */ = {isa = PBXBuildFile; fileRef = B2B258E67922BFC5C37DA76C /* real_buses_LienchiangCounty.json */; };
+		7A10E006FA4EF17EDEEDFF8C /* run-motor-power-45.caf in Resources */ = {isa = PBXBuildFile; fileRef = 81269664E25E95F0FB639758 /* run-motor-power-45.caf */; };
 		7A4A6D92573E439869E49F7A /* PerformanceMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF79937B71C73C05EB0285FF /* PerformanceMenu.swift */; };
 		7AC19AF0231E1CD39DDBC271 /* sleigh-bells.caf in Resources */ = {isa = PBXBuildFile; fileRef = A5BE130616B8EF300E724027 /* sleigh-bells.caf */; };
 		7B2C7C245265CD7529B9371B /* RollingStockCatalogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 771361B568387359268A6B83 /* RollingStockCatalogView.swift */; };
@@ -424,6 +426,7 @@
 		05F7A5F3105B96C3E70DF1AA /* tmrt_ridership.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = tmrt_ridership.json; sourceTree = "<group>"; };
 		063363CE5B18CB830ECCADA0 /* real_buses_PenghuCounty.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = real_buses_PenghuCounty.json; sourceTree = "<group>"; };
 		07055195F083C6EC92F52E40 /* music-mood-metro.m4a */ = {isa = PBXFileReference; path = "music-mood-metro.m4a"; sourceTree = "<group>"; };
+		0773D2CA2D17751C00AE9769 /* tra-north-link-schedule.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "tra-north-link-schedule.json"; sourceTree = "<group>"; };
 		07EF14ABC107A3C3943C0F67 /* melody-piano-93.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "melody-piano-93.wav"; sourceTree = "<group>"; };
 		080B5EA4C72E50F138757E75 /* NetworkControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkControls.swift; sourceTree = "<group>"; };
 		091835300676F4F4DE9D6CE3 /* LineDraftSummaryUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LineDraftSummaryUITests.swift; sourceTree = "<group>"; };
@@ -598,6 +601,7 @@
 		7EDC2FAF0F0FC83B4CCA299B /* melody-clockwork-click.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "melody-clockwork-click.wav"; sourceTree = "<group>"; };
 		7F78F65A247A49BAD8BBD3C6 /* real_buses_Taichung.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = real_buses_Taichung.json; sourceTree = "<group>"; };
 		80E477650F0DF736E2D8D772 /* real_buses_YunlinCounty.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = real_buses_YunlinCounty.json; sourceTree = "<group>"; };
+		81269664E25E95F0FB639758 /* run-motor-power-45.caf */ = {isa = PBXFileReference; path = "run-motor-power-45.caf"; sourceTree = "<group>"; };
 		8157EAC6550F3247EE215CEC /* kenney-jingle-goal.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "kenney-jingle-goal.wav"; sourceTree = "<group>"; };
 		81D550FDBEF9E69496D0BF4D /* MiniMapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiniMapView.swift; sourceTree = "<group>"; };
 		81D9DBA602A1D4B5ECC848F8 /* GameCenterLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameCenterLink.swift; sourceTree = "<group>"; };
@@ -934,6 +938,7 @@
 				F34F5FAD9996ED6204B4F23C /* tra_station_class.json */,
 				150E696C9936773A65399191 /* tra_station_info.json */,
 				95B22F52AC2B7370C697A499 /* tra_track_sections.json */,
+				0773D2CA2D17751C00AE9769 /* tra-north-link-schedule.json */,
 				1ACC17DC0E166BCC6795AF34 /* tra-schedule.json */,
 				038712850D47476F88190B3F /* tra-south-link-schedule.json */,
 				6630BFF287E651429AA31CC3 /* tra-yilan-schedule.json */,
@@ -1232,6 +1237,7 @@
 				45DEF39159CB4B2FE6C85BE4 /* run-motor-power-14.caf */,
 				D676D8B2F681ED388F065F97 /* run-motor-power-20.caf */,
 				B94D537EFD16B15799F225AC /* run-motor-power-30.caf */,
+				81269664E25E95F0FB639758 /* run-motor-power-45.caf */,
 				7979AC35B97A2E454868F1AA /* run-motor-power-68.caf */,
 				A5BE130616B8EF300E724027 /* sleigh-bells.caf */,
 				4966256D18F5622FE1A080BB /* station-chime.wav */,
@@ -1613,6 +1619,7 @@
 				9770BBA89975785AFA3A6191 /* run-motor-power-14.caf in Resources */,
 				95FC5BCA6156FE68D2C19DAA /* run-motor-power-20.caf in Resources */,
 				0DA96DCC43DC6808B4767945 /* run-motor-power-30.caf in Resources */,
+				7A10E006FA4EF17EDEEDFF8C /* run-motor-power-45.caf in Resources */,
 				9B8E49ABEBF93652346587BF /* run-motor-power-68.caf in Resources */,
 				4BD9A2C2F541EB4CE36CA67B /* sanying.json in Resources */,
 				FA57C7F457ADE1E1971249E7 /* sanying_ridership.json in Resources */,
@@ -1644,6 +1651,7 @@
 				F720FC931D713539D1AF8CCC /* tmrt.json in Resources */,
 				481A5F7BE0BA94DF2592045D /* tmrt_ridership.json in Resources */,
 				BD4D73964A95133885864DC2 /* tmrt_times.json in Resources */,
+				4A6DEFA10E2EDF646305545B /* tra-north-link-schedule.json in Resources */,
 				FC241AD56D15C8B70E94CAD5 /* tra-schedule.json in Resources */,
 				FC63DC681FA241F9DBDD0ED6 /* tra-south-link-schedule.json in Resources */,
 				6469EAB1A8C4CFA2DD9C80F2 /* tra-yilan-schedule.json in Resources */,
@@ -2033,7 +2041,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 0.6.0;
+				MARKETING_VERSION = 0.7.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -2111,7 +2119,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 0.6.0;
+				MARKETING_VERSION = 0.7.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";

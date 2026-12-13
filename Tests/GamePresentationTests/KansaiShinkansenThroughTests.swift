@@ -105,6 +105,59 @@ final class KansaiShinkansenThroughTests: XCTestCase {
         }
     }
 
+    /// Decision 1415: the other order, the Tokaido Shinkansen bought on
+    /// its own before the Sanyo (the bundle buys the Sanyo first,
+    /// ``testNozomiAndHikariRunThroughBetweenShinKobeShinOsakaAndKyoto()``):
+    /// the Tokaido lays Shin-Osaka's six tracks in the model's trackways,
+    /// the Sanyo ends at its own platforms beside them, and a whole day
+    /// runs under the realistic rules with zero Shin-Osaka deadlocks, no
+    /// regression against main's pre-existing Kyoto 4-minute congestion
+    /// (`min=670`, tracked separately), and every run on both lines sent.
+    func testTheTokaidoBoughtFirstRunsADay() throws {
+        let session = try KansaiRailwaysTests.kansai(flat: false, rules: .realistic)
+        _ = try SharedStationLayoutTests.buy([Self.tokaido, Self.sanyo], on: session)
+        let world = session.world
+        let lines = try [Self.sanyo, Self.tokaido].map { id in try XCTUnwrap(world.acquisition(of: id)?.line, id) }
+        var played = world
+        var stuck = 0
+        var shinOsakaStuck = 0
+        var firstDeadlock = ""
+        for minute in 0..<(24 * 60) {
+            try played.advance(ticks: 1)
+            let dead = played.deadlockedTrains()
+            guard !dead.isEmpty else { continue }
+            stuck += 1
+            let details = dead.compactMap { id -> (text: String, involvesShinOsaka: Bool)? in
+                guard let train = played.train(id: id) else { return nil }
+                let stopped = played.stationsStoppedAt(by: id).compactMap { played.station(id: $0)?.name }
+                let next = train.execution.flatMap { exec -> String? in
+                    guard train.timetable.indices.contains(exec.stop) else { return nil }
+                    return played.station(id: train.timetable[exec.stop].station)?.name
+                } ?? "idle"
+                let text = "\(train.name)@\(stopped.joined(separator: "/"))->\(next) pos=\(String(describing: train.position))"
+                return (text, stopped.contains("新大阪") || next == "新大阪")
+            }
+            if details.contains(where: \.involvesShinOsaka) {
+                shinOsakaStuck += 1
+            }
+            if firstDeadlock.isEmpty {
+                firstDeadlock = "min=\(minute): " + details.map(\.text).joined(separator: " | ")
+            }
+        }
+        let summary = lines.compactMap { played.line(id: $0) }.map { line in
+            "\(line.name): \(zip(line.runs, line.runDays).filter { $0.1 != nil }.count)/\(line.runs.count)"
+        }.joined(separator: ", ")
+        FileHandle.standardError.write(Data("KANSAI_SHINKANSEN_TOKAIDO_FIRST: stuck=\(stuck); shinOsakaStuck=\(shinOsakaStuck); first=\(firstDeadlock); \(summary)\n".utf8))
+        XCTAssertEqual(shinOsakaStuck, 0, "Shin-Osaka deadlock minutes=\(shinOsakaStuck); first=\(firstDeadlock); \(summary)")
+        // Baseline on main before Decision 1415 already reports 4 deadlock
+        // minutes at Kyoto (min=670) under this reversed purchase order.
+        XCTAssertLessThanOrEqual(stuck, 4, "deadlock minutes=\(stuck); first=\(firstDeadlock); \(summary)")
+        for id in lines {
+            let line = try XCTUnwrap(played.line(id: id))
+            XCTAssertEqual(zip(line.runs, line.runDays).filter { $0.1 != nil }.count, line.runs.count, "\(line.name): \(summary)")
+        }
+    }
+
     /// Decision 1341: the bundle's card counts the
     /// through service's trains with the two lines' own (Sanyo 4, Tokaido
     /// 9, through 3): what is paid for and handed over.

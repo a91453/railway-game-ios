@@ -54,6 +54,86 @@ final class SaveLibraryTests: XCTestCase {
         XCTAssertEqual(try SaveLibrary.decode(data), DemoWorld.make(in: .english))
     }
 
+    func testLatestAutosaveReadsOnlyTheMapNeededForRotation() throws {
+        let library = SaveLibrary(directory: directory)
+        XCTAssertNil(library.latestAutosave())
+        let anchor = try XCTUnwrap(GeoAnchor(latitude: 250_000_000, longitude: 1_210_000_000))
+        var grown = GameWorld.newGame(anchor: anchor)
+        let larger = try WorldBounds(width: grown.bounds.width + 1024, height: grown.bounds.height)
+        try grown.growMap(to: larger)
+        for world in [GameWorld.newGame(), DemoWorld.make(in: .english), grown] {
+            try library.save(world, as: .autosave, at: date(0))
+            let latest = try XCTUnwrap(library.latestAutosave())
+            let map = try latest.map.get()
+            XCTAssertEqual(latest.stamp, library.latestAutosaveStamp())
+            XCTAssertEqual(map.bounds, world.bounds)
+            XCTAssertEqual(map.geoAnchor, world.geoAnchor)
+            XCTAssertEqual(map.geoAnchorBounds, world.geoAnchorBounds)
+            XCTAssertEqual(try library.latestAutosave(known: world)?.map.get(), map)
+        }
+    }
+
+    func testLatestAutosaveRejectsInvalidHeadersAndIncompleteWorlds() throws {
+        let library = SaveLibrary(directory: directory)
+        let entry = try library.save(.newGame(), as: .autosave, at: date(0))
+        let url = directory.appendingPathComponent(entry.id)
+        let data = try Data(contentsOf: url)
+        let file = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let game = try XCTUnwrap(file["game"] as? [String: Any])
+        let world = try XCTUnwrap(game["world"] as? [String: Any])
+        func rejected(_ value: [String: Any], _ problem: SaveError) throws {
+            try JSONSerialization.data(withJSONObject: value).write(to: url, options: .atomic)
+            let latest = try XCTUnwrap(library.latestAutosave())
+            XCTAssertEqual(latest.map, .failure(problem))
+        }
+        for key in ["app", "savedAt", "summary", "game"] {
+            var broken = file
+            broken[key] = nil
+            try rejected(broken, .notASave)
+        }
+        var changed = file
+        var body = game
+        body["saveVersion"] = nil
+        changed["game"] = body
+        try rejected(changed, .notASave)
+        body["saveVersion"] = SavedGame.currentVersion + 1
+        changed["game"] = body
+        try rejected(changed, .newerVersion(SavedGame.currentVersion + 1))
+        body["saveVersion"] = 0
+        changed["game"] = body
+        try rejected(changed, .damaged)
+        body = game
+        body["world"] = nil
+        changed["game"] = body
+        try rejected(changed, .damaged)
+        for key in ["bounds", "clock", "economy", "stations", "trains", "nextStationID", "nextTrainID"] {
+            var partial = world
+            partial[key] = nil
+            body["world"] = partial
+            changed["game"] = body
+            try rejected(changed, .damaged)
+        }
+        for key in ["geoAnchor", "geoAnchorBounds"] {
+            var partial = world
+            partial[key] = key == "geoAnchor" ? ["latitude": 900_000_001, "longitude": 0] : ["width": 1, "height": 1]
+            body["world"] = partial
+            changed["game"] = body
+            try rejected(changed, .damaged)
+        }
+        var legacy = world
+        legacy["map"] = ["width": 8, "height": 4, "occupied": []] as [String: Any]
+        body["world"] = legacy
+        changed["game"] = body
+        try rejected(changed, .damaged) // Both map and bounds.
+        legacy["bounds"] = nil
+        body["world"] = legacy
+        body["saveVersion"] = 5
+        changed["game"] = body
+        try JSONSerialization.data(withJSONObject: changed).write(to: url, options: .atomic)
+        let latest = try XCTUnwrap(library.latestAutosave())
+        XCTAssertEqual(try latest.map.get().bounds, try WorldBounds(width: 8192, height: 4096))
+    }
+
     func testTheSummaryReadsInBothLanguages() {
         let summary = SaveSummary(world: DemoWorld.make(in: .english))
         XCTAssertEqual(summary.text(in: .english), "Day 1 · 00:00 · \(Money(212_640_000).moneyText) · 5 stations · 3 lines · 4 trains")

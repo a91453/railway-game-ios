@@ -22,7 +22,8 @@ enum TimetableCheckupWorlds {
         if id == AlishanSaleTests.id {
             return try DepotReturnReportTests.bought(id, rules: rules, side: 1 << 22, balance: Money(1_000_000_000_000))
         }
-        if id == RealBranchLine.yilanLine {
+        // Decision 1360: the North-Link Line, Su'aoxin to Hualien (~80 km).
+        if id == RealBranchLine.yilanLine || id == RealBranchLine.northLinkLine {
             return try DepotReturnReportTests.bought(id, rules: rules, side: 1 << 23, balance: Money(1_000_000_000_000))
         }
         return try DepotReturnReportTests.bought(id, rules: rules, side: id == "tymc:A" ? 1 << 22 : 1 << 21)

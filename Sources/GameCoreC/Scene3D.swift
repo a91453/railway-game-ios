@@ -1,4 +1,5 @@
 import GameCore
+import Map3DTrackLayout
 
 #if canImport(Darwin)
 import Darwin
@@ -184,6 +185,8 @@ enum Scene3DPalette {
     static let paleTerracotta = rgb(0xE2C4B6)
     static let windowBand = rgb(0xB8CEDC)
     static let roadAsphalt = rgb(0xD5D8E2)
+    static let noiseBarrier = rgb(0xC2BEB5)
+    static let noiseBarrierRib = rgb(0xA19E96)
 }
 
 /// Cached static 3D scene mesh built from a `GameWorld`.
@@ -330,6 +333,175 @@ public struct Scene3DMesh: Sendable {
         addQuad(blx, byBot, blz, alx, ayBot, alz, alx, ayTop, alz, blx, byTop, blz, color: sideColor,
                 u0: 0, v0: 0, u1: segLen, v1: 0, u2: segLen, v2: max(0, ayTop - ayBot), u3: 0, v3: max(0, byTop - byBot), meta: sideMeta)
     }
+
+    /// Decision 1366: variable-width ribbon along precomputed left/right
+    /// cross-sections (used for co-structured quad decks, paired girders,
+    /// outer barriers, rails, and explicit island/side platform slabs).
+    mutating func addQuadRibbon(
+        sections: [(lx: Float, lz: Float, rx: Float, rz: Float, yTop: Float, yBot: Float)],
+        topColor: UInt32,
+        sideColor: UInt32,
+        topSurface: RGVertexSurface = .plain,
+        sideSurface: RGVertexSurface = .plain,
+        capStart: Bool = false,
+        capEnd: Bool = false,
+        capColor: UInt32? = nil
+    ) {
+        guard sections.count >= 2 else { return }
+        let topMeta = RGVertex3D.packMeta(surface: topSurface)
+        let sideMeta = RGVertex3D.packMeta(surface: sideSurface)
+        for idx in 0..<(sections.count - 1) {
+            let a = sections[idx]
+            let b = sections[idx + 1]
+            let midAx = 0.5 * (a.lx + a.rx), midAz = 0.5 * (a.lz + a.rz)
+            let midBx = 0.5 * (b.lx + b.rx), midBz = 0.5 * (b.lz + b.rz)
+            let segLen = ((midBx - midAx) * (midBx - midAx) + (midBz - midAz) * (midBz - midAz)).squareRoot()
+            guard segLen > 1e-4 else { continue }
+            // Top (+Y): al -> ar -> br -> bl
+            addQuad(
+                a.lx, a.yTop, a.lz,
+                a.rx, a.yTop, a.rz,
+                b.rx, b.yTop, b.rz,
+                b.lx, b.yTop, b.lz,
+                color: topColor,
+                u0: a.lx, v0: a.lz, u1: a.rx, v1: a.rz, u2: b.rx, v2: b.rz, u3: b.lx, v3: b.lz,
+                meta: topMeta
+            )
+            // Right side (+R): arBot -> brBot -> brTop -> arTop
+            if a.yTop - a.yBot > 1e-4 || b.yTop - b.yBot > 1e-4 {
+                addQuad(
+                    a.rx, a.yBot, a.rz,
+                    b.rx, b.yBot, b.rz,
+                    b.rx, b.yTop, b.rz,
+                    a.rx, a.yTop, a.rz,
+                    color: sideColor,
+                    u0: 0, v0: 0, u1: segLen, v1: 0, u2: segLen, v2: max(0, b.yTop - b.yBot), u3: 0, v3: max(0, a.yTop - a.yBot),
+                    meta: sideMeta
+                )
+                // Left side (-R): blBot -> alBot -> alTop -> blTop
+                addQuad(
+                    b.lx, b.yBot, b.lz,
+                    a.lx, a.yBot, a.lz,
+                    a.lx, a.yTop, a.lz,
+                    b.lx, b.yTop, b.lz,
+                    color: sideColor,
+                    u0: 0, v0: 0, u1: segLen, v1: 0, u2: segLen, v2: max(0, a.yTop - a.yBot), u3: 0, v3: max(0, b.yTop - b.yBot),
+                    meta: sideMeta
+                )
+            }
+        }
+        let endColor = capColor ?? sideColor
+        if capStart, let first = sections.first, first.yTop - first.yBot > 1e-4 {
+            let w = ((first.rx - first.lx) * (first.rx - first.lx) + (first.rz - first.lz) * (first.rz - first.lz)).squareRoot()
+            addQuad(
+                first.lx, first.yBot, first.lz,
+                first.rx, first.yBot, first.rz,
+                first.rx, first.yTop, first.rz,
+                first.lx, first.yTop, first.lz,
+                color: endColor,
+                u0: 0, v0: 0, u1: w, v1: 0, u2: w, v2: first.yTop - first.yBot, u3: 0, v3: first.yTop - first.yBot,
+                meta: sideMeta
+            )
+        }
+        if capEnd, let last = sections.last, last.yTop - last.yBot > 1e-4 {
+            let w = ((last.rx - last.lx) * (last.rx - last.lx) + (last.rz - last.lz) * (last.rz - last.lz)).squareRoot()
+            addQuad(
+                last.rx, last.yBot, last.rz,
+                last.lx, last.yBot, last.lz,
+                last.lx, last.yTop, last.lz,
+                last.rx, last.yTop, last.rz,
+                color: endColor,
+                u0: 0, v0: 0, u1: w, v1: 0, u2: w, v2: last.yTop - last.yBot, u3: 0, v3: last.yTop - last.yBot,
+                meta: sideMeta
+            )
+        }
+    }
+
+    /// Extrudes a uniform or variable-width ribbon along a 3D polyline.
+    mutating func addPolylineRibbon(
+        along line: [QuadSceneVec3],
+        widths: [Float],
+        offsets: [Float],
+        topLift: Float,
+        bottomLift: Float,
+        topColor: UInt32,
+        sideColor: UInt32,
+        topSurface: RGVertexSurface = .plain,
+        sideSurface: RGVertexSurface = .plain,
+        capStart: Bool = false,
+        capEnd: Bool = false,
+        capColor: UInt32? = nil
+    ) {
+        guard line.count >= 2, widths.count == line.count, offsets.count == line.count else { return }
+        var sections: [(lx: Float, lz: Float, rx: Float, rz: Float, yTop: Float, yBot: Float)] = []
+        sections.reserveCapacity(line.count)
+        for idx in line.indices {
+            let dir: QuadSceneVec3
+            if idx == 0 {
+                dir = (line[1] - line[0]).normalizedHorizontal ?? QuadSceneVec3(1, 0, 0)
+            } else if idx == line.count - 1 {
+                dir = (line[idx] - line[idx - 1]).normalizedHorizontal ?? QuadSceneVec3(1, 0, 0)
+            } else {
+                let d0 = (line[idx] - line[idx - 1]).normalizedHorizontal ?? QuadSceneVec3(1, 0, 0)
+                let d1 = (line[idx + 1] - line[idx]).normalizedHorizontal ?? d0
+                dir = (d0 + d1).normalizedHorizontal ?? d1
+            }
+            let right = dir.horizontalRight
+            let pt = line[idx]
+            let halfW = widths[idx] * 0.5
+            let off = offsets[idx]
+            let leftOff = off - halfW
+            let rightOff = off + halfW
+            sections.append((
+                lx: pt.x + right.x * leftOff,
+                lz: pt.z + right.z * leftOff,
+                rx: pt.x + right.x * rightOff,
+                rz: pt.z + right.z * rightOff,
+                yTop: pt.y + topLift,
+                yBot: pt.y + bottomLift
+            ))
+        }
+        addQuadRibbon(
+            sections: sections,
+            topColor: topColor,
+            sideColor: sideColor,
+            topSurface: topSurface,
+            sideSurface: sideSurface,
+            capStart: capStart,
+            capEnd: capEnd,
+            capColor: capColor
+        )
+    }
+
+    mutating func addPolylineRibbon(
+        along line: [QuadSceneVec3],
+        width: Float,
+        offset: Float = 0,
+        topLift: Float,
+        bottomLift: Float,
+        topColor: UInt32,
+        sideColor: UInt32,
+        topSurface: RGVertexSurface = .plain,
+        sideSurface: RGVertexSurface = .plain,
+        capStart: Bool = false,
+        capEnd: Bool = false,
+        capColor: UInt32? = nil
+    ) {
+        addPolylineRibbon(
+            along: line,
+            widths: Array(repeating: width, count: line.count),
+            offsets: Array(repeating: offset, count: line.count),
+            topLift: topLift,
+            bottomLift: bottomLift,
+            topColor: topColor,
+            sideColor: sideColor,
+            topSurface: topSurface,
+            sideSurface: sideSurface,
+            capStart: capStart,
+            capEnd: capEnd,
+            capColor: capColor
+        )
+    }
 }
 
 /// Builds a compact, Filament-ready 3D Taipei & railway corridor mesh directly
@@ -338,7 +510,7 @@ public enum Scene3DBuilder {
     static let unitsPerMetre = Double(WorldCoordinate.unitsPerMetre)
     static let railLift: Float = 0.85
 
-    static func sceneOrigin(of world: GameWorld) -> (x: Double, y: Double) {
+    public static func sceneOrigin(of world: GameWorld) -> (x: Double, y: Double) {
         if let first = world.stations.first {
             return (Double(first.point.x), Double(first.point.y))
         }
@@ -355,11 +527,29 @@ public enum Scene3DBuilder {
         return (Double(world.bounds.width) / 2.0, Double(world.bounds.height) / 2.0)
     }
 
+    static func isTaipeiWorld(_ world: GameWorld) -> Bool {
+        guard let frame = WorldFrame(world: world) else { return false }
+        return (120.5...122.2).contains(frame.anchorLongitude)
+            && (24.5...25.6).contains(frame.anchorLatitude)
+    }
+
     static func groundHeightMetres(world: GameWorld, worldX: Double, worldY: Double) -> Float {
         let px = Int64(worldX.rounded())
         let py = Int64(worldY.rounded())
         guard px >= 0, py >= 0, let raw = world.ground.height(at: PlanPoint(x: px, y: py)) else {
             return 6.0
+        }
+        return Float(Double(raw) / unitsPerMetre)
+    }
+
+    /// Ground elevation for quad-track worlds matching `Map3DScene`: flat 0 m
+    /// when `world.ground` is unmapped, else the exact mapped terrain height.
+    static func quadGroundHeightMetres(world: GameWorld, worldX: Double, worldY: Double) -> Float {
+        guard world.ground.isMapped else { return 0.0 }
+        let px = Int64(worldX.rounded())
+        let py = Int64(worldY.rounded())
+        guard px >= 0, py >= 0, let raw = world.ground.height(at: PlanPoint(x: px, y: py)) else {
+            return 0.0
         }
         return Float(Double(raw) / unitsPerMetre)
     }
@@ -408,31 +598,51 @@ public enum Scene3DBuilder {
         mesh.vertices.reserveCapacity(90_000)
         mesh.indices.reserveCapacity(140_000)
 
+        // Decision 1366: explicit opt-in only. Non-quad worlds skip all quad
+        // paths in O(1) and emit bit-for-bit identical vertices & indices.
+        let quadSpecs = QuadSceneLayoutRegistry.activeSpecs(in: world)
+        let hasQuad = !quadSpecs.isEmpty
+        let applyTaipeiDecor = !hasQuad || isTaipeiWorld(world)
         let isTaipeiFocus = (centerX * centerX + centerZ * centerZ) < 7_000.0 * 7_000.0
 
         // 1. Terrain mesh: crisp 120 m grid over active region + wide horizon skirt.
-        addTerrain(world: world, origin: origin, centerX: centerX, centerZ: centerZ, radius: radius, mesh: &mesh)
+        addTerrain(
+            world: world, origin: origin, centerX: centerX, centerZ: centerZ, radius: radius,
+            applyTaipeiDecor: applyTaipeiDecor, mesh: &mesh
+        )
 
         // 2. Major Taipei avenues & riverside boulevards (ground ribbons).
-        if isTaipeiFocus {
+        //    Suppressed on non-Taipei quad worlds (decision 1366).
+        if isTaipeiFocus && applyTaipeiDecor {
             addTaipeiAvenues(world: world, origin: origin, mesh: &mesh)
         }
 
         // 3. Real GameCore railway tracks, viaducts, piers, ballast & rails.
-        let trackBoxes = addTracks(world: world, origin: origin, centerX: centerX, centerZ: centerZ, radius: radius, mesh: &mesh)
+        let trackBoxes = addTracks(
+            world: world, origin: origin, centerX: centerX, centerZ: centerZ, radius: radius,
+            quadSpecs: quadSpecs, applyTaipeiDecor: applyTaipeiDecor, mesh: &mesh
+        )
 
-        // 4. Real GameCore stations (platforms, yellow safety edge, Taiwanese blue canopies).
-        addStations(world: world, origin: origin, centerX: centerX, centerZ: centerZ, radius: radius, mesh: &mesh)
+        // 4. Real GameCore stations (explicit quad-track platforms when covered,
+        //    otherwise standard platforms, yellow safety edge, Taiwanese blue canopies).
+        addStations(
+            world: world, origin: origin, centerX: centerX, centerZ: centerZ, radius: radius,
+            quadSpecs: quadSpecs, mesh: &mesh
+        )
 
         // 5. Taipei urban fabric & GameCore city buildings (strictly cleared of landmarks, river, parks & tracks).
-        addBuildings(world: world, origin: origin, centerX: centerX, centerZ: centerZ, radius: radius, trackClearBoxes: trackBoxes, mesh: &mesh)
+        addBuildings(
+            world: world, origin: origin, centerX: centerX, centerZ: centerZ, radius: radius,
+            trackClearBoxes: trackBoxes, applyTaipeiDecor: applyTaipeiDecor, mesh: &mesh
+        )
 
         return mesh
     }
 
     private static func addTerrain(
         world: GameWorld, origin: (x: Double, y: Double),
-        centerX: Float, centerZ: Float, radius: Float, mesh: inout Scene3DMesh
+        centerX: Float, centerZ: Float, radius: Float,
+        applyTaipeiDecor: Bool, mesh: inout Scene3DMesh
     ) {
         // Detail grid around camera focus (step = 120 m, covering +/- 4.8 km = 80x80 cells = 6400 cells).
         let step: Float = 120.0
@@ -445,15 +655,17 @@ public enum Scene3DBuilder {
 
         // Precompute corner heights.
         let stride = count + 1
-        var heights = [Float](repeating: 6.0, count: stride * stride)
+        var heights = [Float](repeating: applyTaipeiDecor ? 6.0 : 0.0, count: stride * stride)
         for iz in 0...count {
             let z = minZ + Float(iz) * step
             let wy = origin.y + Double(z) * unitsPerMetre
             for ix in 0...count {
                 let x = minX + Float(ix) * step
                 let wx = origin.x + Double(x) * unitsPerMetre
-                var h = groundHeightMetres(world: world, worldX: wx, worldY: wy)
-                if isInRiver(x: x, z: z) {
+                var h = applyTaipeiDecor
+                    ? groundHeightMetres(world: world, worldX: wx, worldY: wy)
+                    : quadGroundHeightMetres(world: world, worldX: wx, worldY: wy)
+                if applyTaipeiDecor && isInRiver(x: x, z: z) {
                     h = min(h, 2.2)
                 }
                 heights[iz * stride + ix] = h
@@ -477,18 +689,18 @@ public enum Scene3DBuilder {
 
                 let color: UInt32
                 var surface: RGVertexSurface = .plain
-                if isInRiver(x: xMid, z: zMid) {
+                if applyTaipeiDecor && isInRiver(x: xMid, z: zMid) {
                     color = Scene3DPalette.water
                     surface = .water
-                } else if isInTaipeiPark(x: xMid, z: zMid) {
+                } else if applyTaipeiDecor && isInTaipeiPark(x: xMid, z: zMid) {
                     color = Scene3DPalette.park
                 } else if hAvg > 55.0 {
                     color = Scene3DPalette.forestFloor
                 } else if hAvg > 28.0 {
                     color = Scene3DPalette.yard
-                } else if abs(xMid - 300.0) < 1600.0 && abs(zMid - 400.0) < 1800.0 {
+                } else if applyTaipeiDecor && abs(xMid - 300.0) < 1600.0 && abs(zMid - 400.0) < 1800.0 {
                     color = Scene3DPalette.paved
-                } else if abs(xMid - 5080.0) < 1000.0 && abs(zMid - 1650.0) < 1000.0 {
+                } else if applyTaipeiDecor && abs(xMid - 5080.0) < 1000.0 && abs(zMid - 1650.0) < 1000.0 {
                     color = Scene3DPalette.paved
                 } else {
                     color = Scene3DPalette.ground
@@ -511,7 +723,7 @@ public enum Scene3DBuilder {
         }
 
         // Wide horizon skirt out to +/- 22 km so no sky void shows beneath the basin.
-        let skirtY: Float = 4.0
+        let skirtY: Float = applyTaipeiDecor ? 4.0 : 0.0
         let outer: Float = 22_000.0
         let innerMinX = minX, innerMaxX = minX + Float(count) * step
         let innerMinZ = minZ, innerMaxZ = minZ + Float(count) * step
@@ -551,10 +763,32 @@ public enum Scene3DBuilder {
 
     private static func addTracks(
         world: GameWorld, origin: (x: Double, y: Double),
-        centerX: Float, centerZ: Float, radius: Float, mesh: inout Scene3DMesh
+        centerX: Float, centerZ: Float, radius: Float,
+        quadSpecs: [QuadSceneLayoutSpec], applyTaipeiDecor: Bool,
+        mesh: inout Scene3DMesh
     ) -> [ClearBox] {
         var clearBoxes: [ClearBox] = []
         let rLimit = radius + 600.0
+
+        var quadMemberByEdge: [TrackEdgeID: (spec: QuadSceneLayoutSpec, slotIndex: Int)] = [:]
+        var quadAuxByEdge: [TrackEdgeID: QuadSceneLayoutSpec] = [:]
+        var baselineWidths: [String: Float] = [:]
+        if !quadSpecs.isEmpty {
+            for spec in quadSpecs {
+                baselineWidths[spec.id] = spec.baselineDeckWidth
+                for (slotIndex, slot) in spec.tracks.enumerated() {
+                    for edgeID in slot.edges {
+                        quadMemberByEdge[edgeID] = (spec: spec, slotIndex: slotIndex)
+                    }
+                }
+                for edgeID in spec.auxiliaryEdges where quadMemberByEdge[edgeID] == nil {
+                    quadAuxByEdge[edgeID] = spec
+                }
+            }
+        }
+
+        var quadSpans: [QuadSceneSpan] = []
+        var lowerTracks: [[QuadSceneVec3]] = []
 
         for edge in world.network.edges {
             guard let geom = world.trackGeometry(of: edge.id), geom.points.count >= 2 else { continue }
@@ -569,6 +803,40 @@ public enum Scene3DBuilder {
             if abs(midX - centerX) > rLimit && abs(fx - centerX) > rLimit && abs(lx - centerX) > rLimit { continue }
             if abs(midZ - centerZ) > rLimit && abs(fz - centerZ) > rLimit && abs(lz - centerZ) > rLimit { continue }
 
+            // Decision 1366: quad-track member & auxiliary edges bypass the
+            // legacy single-track halfWidth 2.8 viaduct, dual inner parapets,
+            // 38 m single pier and forced ground+0.45 rail lift.
+            if let member = quadMemberByEdge[edge.id] {
+                addQuadTrackEdge(
+                    edge: edge,
+                    geometry: geom,
+                    spec: member.spec,
+                    slotIndex: member.slotIndex,
+                    world: world,
+                    origin: origin,
+                    quadSpans: &quadSpans,
+                    lowerTracks: &lowerTracks,
+                    clearBoxes: &clearBoxes,
+                    mesh: &mesh
+                )
+                continue
+            }
+            if let auxSpec = quadAuxByEdge[edge.id] {
+                addQuadTrackEdge(
+                    edge: edge,
+                    geometry: geom,
+                    spec: auxSpec,
+                    slotIndex: nil,
+                    world: world,
+                    origin: origin,
+                    quadSpans: &quadSpans,
+                    lowerTracks: &lowerTracks,
+                    clearBoxes: &clearBoxes,
+                    mesh: &mesh
+                )
+                continue
+            }
+
             let spans = edge.sectionSpans
             func sectionKind(at distance: Int64) -> TrackSectionKind {
                 for span in spans where distance >= span.start && distance <= span.end {
@@ -582,6 +850,7 @@ public enum Scene3DBuilder {
             let dists = geom.distances
             var prevIdx = 0
             var pierAccum: Float = 18.0
+            var nonQuadTrackLine: [QuadSceneVec3] = []
             for idx in 1..<pts.count {
                 let isEnd = idx == pts.count - 1
                 let dStep = Float(Double(dists[idx] - dists[prevIdx]) / unitsPerMetre)
@@ -604,6 +873,13 @@ public enum Scene3DBuilder {
                 let gB = groundHeightMetres(world: world, worldX: Double(pB.x), worldY: Double(pB.y))
                 let ay = max(Float(Double(pA.z) / unitsPerMetre) + railLift, gA + 0.45)
                 let by = max(Float(Double(pB.z) / unitsPerMetre) + railLift, gB + 0.45)
+
+                if !quadSpecs.isEmpty {
+                    if nonQuadTrackLine.isEmpty {
+                        nonQuadTrackLine.append(QuadSceneVec3(ax, ay, az))
+                    }
+                    nonQuadTrackLine.append(QuadSceneVec3(bx, by, bz))
+                }
 
                 clearBoxes.append(ClearBox(minX: min(ax, bx) - 18, maxX: max(ax, bx) + 18, minZ: min(az, bz) - 18, maxZ: max(az, bz) + 18))
 
@@ -679,13 +955,34 @@ public enum Scene3DBuilder {
                     )
                 }
             }
+            if nonQuadTrackLine.count >= 2 {
+                lowerTracks.append(nonQuadTrackLine)
+            }
+        }
+
+        // Emit co-structured wide decks, paired girders, strictly 2 outer
+        // barriers/noise walls (0 inner walls) and 32 m clearance-aware piers
+        // using the shared pure-Swift solver in `Map3DTrackLayout`.
+        if !quadSpans.isEmpty {
+            let runs = QuadSceneDeckSolver.solveRuns(
+                spans: quadSpans,
+                baselineWidths: baselineWidths,
+                lowerTracks: lowerTracks,
+                groundHeight: { sx, sz in
+                    let wx = origin.x + Double(sx) * unitsPerMetre
+                    let wy = origin.y + Double(sz) * unitsPerMetre
+                    return quadGroundHeightMetres(world: world, worldX: wx, worldY: wy)
+                }
+            )
+            emitQuadDeckRuns(runs, clearBoxes: &clearBoxes, mesh: &mesh)
         }
 
         // Showcase elevated mainline viaduct passing just north of Taipei Main Station
         // (Civic Blvd / Tamsui River rail corridor) when focusing on Taipei so the
         // first 3D Taipei picture displays elevated tracks + live trains right beside
         // Taipei Main Station & Shin Kong Life Tower.
-        if (centerX * centerX + centerZ * centerZ) < 6_000.0 * 6_000.0 {
+        // Suppressed on non-Taipei quad worlds (decision 1366).
+        if applyTaipeiDecor && (centerX * centerX + centerZ * centerZ) < 6_000.0 * 6_000.0 {
             let yRail: Float = 16.2
             let zLine: Float = -58.0
             let xs: [Float] = stride(from: -1800.0, through: 1400.0, by: 40.0).map { $0 }
@@ -733,11 +1030,298 @@ public enum Scene3DBuilder {
         return clearBoxes
     }
 
+    // MARK: - Shared Quad-Track Geometry Emission (Decision 1366)
+
+    private static func addQuadTrackEdge(
+        edge: TrackEdge,
+        geometry: TrackGeometry,
+        spec: QuadSceneLayoutSpec,
+        slotIndex: Int?,
+        world: GameWorld,
+        origin: (x: Double, y: Double),
+        quadSpans: inout [QuadSceneSpan],
+        lowerTracks: inout [[QuadSceneVec3]],
+        clearBoxes: inout [ClearBox],
+        mesh: inout Scene3DMesh
+    ) {
+        let spans = edge.sectionSpans
+        let activeSpans: [(start: Int64, end: Int64, kind: TrackSectionKind)] = if spans.isEmpty {
+            [(0, geometry.length, edge.structure == .elevated ? .viaduct : (edge.structure == .bridge ? .bridge : (edge.structure == .tunnel ? .tunnel : .surface)))]
+        } else {
+            spans.map { ($0.start, $0.end, $0.kind) }
+        }
+
+        let gauges = edge.gauge.rails.sorted { $0.millimetres > $1.millimetres }
+        let effectiveGauges = gauges.isEmpty ? [spec.gauge] : gauges
+        let railWidth = Float(Map3DTrackLayout.railWidthMetres)
+        let railHeight = Float(Map3DTrackLayout.railHeightMetres)
+        let bedTopWidth = Float(Map3DTrackLayout.bedTopWidthMetres)
+        let quadBallastTop = Float(Map3DTrackLayout.quadBallastLiftMetres)
+        let quadBallastBot = Float(Map3DTrackLayout.quadBallastLiftMetres - Map3DTrackLayout.quadBallastDepthMetres)
+        let isSlab = spec.isSlab(edge: edge.id)
+
+        for span in activeSpans {
+            guard span.kind != .tunnel else { continue }
+            let pts = QuadSceneTrackSampler.sample(
+                geometry, from: span.start, to: span.end,
+                originX: origin.x, originY: origin.y, railLift: railLift
+            )
+            guard pts.count >= 2 else { continue }
+            lowerTracks.append(pts)
+
+            var minX = Float.infinity, maxX = -Float.infinity
+            var minZ = Float.infinity, maxZ = -Float.infinity
+            for pt in pts {
+                minX = min(minX, pt.x)
+                maxX = max(maxX, pt.x)
+                minZ = min(minZ, pt.z)
+                maxZ = max(maxZ, pt.z)
+            }
+            clearBoxes.append(ClearBox(minX: minX - 18, maxX: maxX + 18, minZ: minZ - 18, maxZ: maxZ + 18))
+
+            let elevated = span.kind == .viaduct || span.kind == .bridge
+            if elevated {
+                let bedTopColor = isSlab ? Scene3DPalette.concrete : Scene3DPalette.ballast
+                let bedSurface: RGVertexSurface = isSlab ? .concrete : .nightLit
+                mesh.addPolylineRibbon(
+                    along: pts,
+                    width: bedTopWidth,
+                    topLift: quadBallastTop,
+                    bottomLift: quadBallastBot,
+                    topColor: bedTopColor,
+                    sideColor: bedTopColor,
+                    topSurface: bedSurface,
+                    sideSurface: .concrete
+                )
+                if let slotIndex {
+                    let grounds = pts.map { pt -> Float in
+                        let wx = origin.x + Double(pt.x) * unitsPerMetre
+                        let wy = origin.y + Double(pt.z) * unitsPerMetre
+                        return quadGroundHeightMetres(world: world, worldX: wx, worldY: wy)
+                    }
+                    quadSpans.append(QuadSceneSpan(
+                        groupID: spec.id,
+                        slotIndex: slotIndex,
+                        edgeID: edge.id,
+                        points: pts,
+                        grounds: grounds,
+                        kind: span.kind,
+                        barrier: spec.barrierKind(for: edge.id)
+                    ))
+                }
+            } else {
+                let bedTopColor = isSlab ? Scene3DPalette.concrete : Scene3DPalette.ballast
+                let bedSideColor = isSlab ? Scene3DPalette.concrete : Scene3DPalette.embankment
+                mesh.addPolylineRibbon(
+                    along: pts,
+                    width: bedTopWidth,
+                    topLift: -railHeight,
+                    bottomLift: -Float(Map3DTrackLayout.bedDropMetres),
+                    topColor: bedTopColor,
+                    sideColor: bedSideColor,
+                    topSurface: isSlab ? .concrete : .nightLit,
+                    sideSurface: .plain
+                )
+            }
+
+            // Two steel rails per gauge at exact `Map3DTrackLayout.railHalfSpan(gauge:)`.
+            for railGauge in effectiveGauges {
+                let halfSpan = Float(Map3DTrackLayout.railHalfSpan(gauge: railGauge))
+                for side: Float in [-1, 1] {
+                    mesh.addPolylineRibbon(
+                        along: pts,
+                        width: railWidth,
+                        offset: side * halfSpan,
+                        topLift: 0,
+                        bottomLift: -railHeight,
+                        topColor: Scene3DPalette.railTop,
+                        sideColor: Scene3DPalette.rail,
+                        topSurface: .nightLit,
+                        sideSurface: .nightLit
+                    )
+                }
+            }
+        }
+    }
+
+    private static func emitQuadDeckRuns(
+        _ runs: [QuadSceneDeckRun],
+        clearBoxes: inout [ClearBox],
+        mesh: inout Scene3DMesh
+    ) {
+        let bedDrop = Float(Map3DTrackLayout.bedDropMetres)
+        let slabDepth = Float(Map3DTrackLayout.slabDepthMetres)
+        let girderWidth = Float(Map3DTrackLayout.girderWidthMetres)
+        let girderDepth = Float(Map3DTrackLayout.girderDepthMetres)
+
+        for run in runs where run.sections.count >= 2 {
+            let concrete = run.kind == .bridge ? Scene3DPalette.steel : Scene3DPalette.concrete
+            let sideSurface: RGVertexSurface = run.kind == .bridge ? .plain : .concrete
+
+            // 1. Co-structured wide concrete deck slab with closed end caps.
+            var deckRibbon: [(lx: Float, lz: Float, rx: Float, rz: Float, yTop: Float, yBot: Float)] = []
+            deckRibbon.reserveCapacity(run.sections.count)
+            var minX = Float.infinity, maxX = -Float.infinity
+            var minZ = Float.infinity, maxZ = -Float.infinity
+            for sec in run.sections {
+                let lx = sec.spine.x + sec.right.x * sec.leftEdge
+                let lz = sec.spine.z + sec.right.z * sec.leftEdge
+                let rx = sec.spine.x + sec.right.x * sec.rightEdge
+                let rz = sec.spine.z + sec.right.z * sec.rightEdge
+                let yTop = sec.railY - bedDrop
+                let yBot = yTop - slabDepth
+                deckRibbon.append((lx: lx, lz: lz, rx: rx, rz: rz, yTop: yTop, yBot: yBot))
+                minX = min(minX, min(lx, rx))
+                maxX = max(maxX, max(lx, rx))
+                minZ = min(minZ, min(lz, rz))
+                maxZ = max(maxZ, max(lz, rz))
+            }
+            clearBoxes.append(ClearBox(minX: minX - 12, maxX: maxX + 12, minZ: minZ - 12, maxZ: maxZ + 12))
+            mesh.addQuadRibbon(
+                sections: deckRibbon,
+                topColor: concrete,
+                sideColor: concrete,
+                topSurface: sideSurface,
+                sideSurface: sideSurface,
+                capStart: true,
+                capEnd: true,
+                capColor: Scene3DPalette.pier
+            )
+
+            // 2. Paired main girders beneath deck slab (2 for 3–4 tracks, 1 for 1–2 detached).
+            let halfGirder = girderWidth * 0.5
+            for gIdx in 0..<run.girderCount {
+                var girderRibbon: [(lx: Float, lz: Float, rx: Float, rz: Float, yTop: Float, yBot: Float)] = []
+                girderRibbon.reserveCapacity(run.sections.count)
+                for sec in run.sections {
+                    let gOff = gIdx < sec.girderOffsets.count ? sec.girderOffsets[gIdx] : sec.deckMid
+                    let lOff = gOff - halfGirder
+                    let rOff = gOff + halfGirder
+                    let yTop = sec.railY - bedDrop - slabDepth
+                    let yBot = sec.railY - bedDrop - girderDepth
+                    girderRibbon.append((
+                        lx: sec.spine.x + sec.right.x * lOff,
+                        lz: sec.spine.z + sec.right.z * lOff,
+                        rx: sec.spine.x + sec.right.x * rOff,
+                        rz: sec.spine.z + sec.right.z * rOff,
+                        yTop: yTop,
+                        yBot: yBot
+                    ))
+                }
+                mesh.addQuadRibbon(
+                    sections: girderRibbon,
+                    topColor: concrete,
+                    sideColor: concrete,
+                    topSurface: sideSurface,
+                    sideSurface: sideSurface
+                )
+            }
+
+            // 3. Strictly TWO outermost exposed barriers / 2.0 m noise walls (0 inner walls).
+            let barrierW = run.barrier.width
+            let barrierH = run.barrier.height
+            let barrierColor = run.barrier == .noiseBarrier ? Scene3DPalette.noiseBarrier : Scene3DPalette.parapet
+            for isRight in [false, true] {
+                var wallRibbon: [(lx: Float, lz: Float, rx: Float, rz: Float, yTop: Float, yBot: Float)] = []
+                wallRibbon.reserveCapacity(run.sections.count)
+                for sec in run.sections {
+                    let centerOff = isRight ? (sec.rightEdge - barrierW * 0.5) : (sec.leftEdge + barrierW * 0.5)
+                    let lOff = centerOff - barrierW * 0.5
+                    let rOff = centerOff + barrierW * 0.5
+                    let yBot = sec.railY - bedDrop
+                    let yTop = yBot + barrierH
+                    wallRibbon.append((
+                        lx: sec.spine.x + sec.right.x * lOff,
+                        lz: sec.spine.z + sec.right.z * lOff,
+                        rx: sec.spine.x + sec.right.x * rOff,
+                        rz: sec.spine.z + sec.right.z * rOff,
+                        yTop: yTop,
+                        yBot: yBot
+                    ))
+                }
+                mesh.addQuadRibbon(
+                    sections: wallRibbon,
+                    topColor: barrierColor,
+                    sideColor: barrierColor,
+                    topSurface: .concrete,
+                    sideSurface: .concrete,
+                    capStart: true,
+                    capEnd: true
+                )
+            }
+
+            // 4 m bay panel ribs for 2.0 m urban noise barriers on the two exposed edges only.
+            if run.barrier == .noiseBarrier, let firstS = run.sections.first?.s, let lastS = run.sections.last?.s {
+                let bay = QuadSceneBarrier.panelSpacing
+                var postS = (firstS / bay).rounded(.up) * bay
+                while postS <= lastS {
+                    if let at = QuadSceneDeckSolver.interpolateSection(run.sections, at: postS) {
+                        let baseY = at.railY - bedDrop
+                        let yaw = atan2(at.forward.z, at.forward.x)
+                        for edgeOff in [at.leftEdge + barrierW * 0.5, at.rightEdge - barrierW * 0.5] {
+                            mesh.addBox(
+                                cx: at.spine.x + at.right.x * edgeOff,
+                                cz: at.spine.z + at.right.z * edgeOff,
+                                halfW: 0.07,
+                                halfD: (barrierW + 0.06) * 0.5,
+                                y0: baseY,
+                                y1: baseY + barrierH,
+                                yaw: yaw,
+                                wallColor: Scene3DPalette.noiseBarrierRib,
+                                roofColor: Scene3DPalette.noiseBarrierRib,
+                                wallSurface: .concrete,
+                                roofSurface: .concrete
+                            )
+                        }
+                    }
+                    postS += bay
+                }
+            }
+
+            // 4. Shared 32 m two-leg piers (or single / portal piers) clear of lower tracks.
+            for pier in run.piers {
+                let yaw = atan2(pier.forward.z, pier.forward.x)
+                for foot in pier.legFeet {
+                    let legTop = max(pier.capFootY, foot.y + 0.1)
+                    mesh.addBox(
+                        cx: foot.x,
+                        cz: foot.z,
+                        halfW: pier.pierAlong * 0.5,
+                        halfD: pier.pierAcross * 0.5,
+                        y0: foot.y,
+                        y1: legTop,
+                        yaw: yaw,
+                        wallColor: Scene3DPalette.pier,
+                        roofColor: concrete,
+                        wallSurface: .concrete,
+                        roofSurface: .concrete
+                    )
+                }
+                mesh.addBox(
+                    cx: pier.capCenter.x,
+                    cz: pier.capCenter.z,
+                    halfW: pier.capAlong * 0.5,
+                    halfD: pier.capWidth * 0.5,
+                    y0: pier.capFootY,
+                    y1: pier.topY,
+                    yaw: yaw,
+                    wallColor: Scene3DPalette.pier,
+                    roofColor: concrete,
+                    wallSurface: .concrete,
+                    roofSurface: .concrete
+                )
+            }
+        }
+    }
+
     private static func addStations(
         world: GameWorld, origin: (x: Double, y: Double),
-        centerX: Float, centerZ: Float, radius: Float, mesh: inout Scene3DMesh
+        centerX: Float, centerZ: Float, radius: Float,
+        quadSpecs: [QuadSceneLayoutSpec], mesh: inout Scene3DMesh
     ) {
+        let coveredStations = Set(quadSpecs.flatMap(\.coveredStations))
         for station in world.stations where !station.isDepot {
+            if coveredStations.contains(station.id) { continue }
             let sx = Float((Double(station.point.x) - origin.x) / unitsPerMetre)
             let sz = Float((Double(station.point.y) - origin.y) / unitsPerMetre)
             if abs(sx - centerX) > radius + 300 || abs(sz - centerZ) > radius + 300 { continue }
@@ -801,12 +1385,133 @@ public enum Scene3DBuilder {
                 )
             }
         }
+
+        if !quadSpecs.isEmpty {
+            addQuadPlatforms(
+                specs: quadSpecs, world: world, origin: origin,
+                centerX: centerX, centerZ: centerZ, radius: radius, mesh: &mesh
+            )
+        }
+    }
+
+    private static func addQuadPlatforms(
+        specs: [QuadSceneLayoutSpec],
+        world: GameWorld,
+        origin: (x: Double, y: Double),
+        centerX: Float,
+        centerZ: Float,
+        radius: Float,
+        mesh: inout Scene3DMesh
+    ) {
+        let segments = QuadScenePlatformSolver.solvePlatforms(
+            specs: specs, world: world, originX: origin.x, originY: origin.y, railLift: railLift
+        )
+        let rLimit = radius + 600.0
+        let yellowWidth = Float(Map3DTrackLayout.platformYellowStripWidthMetres)
+        let fenceH = Float(Map3DTrackLayout.closedFenceHeightMetres)
+        let postSpacing = Float(Map3DTrackLayout.closedFencePostSpacingMetres)
+
+        for seg in segments where seg.spine.count >= 2 {
+            let mid = seg.spine[seg.spine.count / 2]
+            if abs(mid.x - centerX) > rLimit || abs(mid.z - centerZ) > rLimit { continue }
+
+            // 1. Single explicit platform slab with closed ends.
+            mesh.addPolylineRibbon(
+                along: seg.spine,
+                widths: seg.widths,
+                offsets: seg.slabOffsets,
+                topLift: seg.platformHeight,
+                bottomLift: seg.platformHeight - seg.slabDepth,
+                topColor: Scene3DPalette.platform,
+                sideColor: Scene3DPalette.concrete,
+                topSurface: .concrete,
+                sideSurface: .concrete,
+                capStart: true,
+                capEnd: true,
+                capColor: Scene3DPalette.concrete
+            )
+
+            // 2. Open faces: yellow tactile safety strip (`nightLit`).
+            for open in seg.openEdges where open.line.count >= 2 {
+                mesh.addPolylineRibbon(
+                    along: open.line,
+                    width: yellowWidth,
+                    offset: open.offset,
+                    topLift: open.platformHeight + 0.01,
+                    bottomLift: open.platformHeight - 0.01,
+                    topColor: Scene3DPalette.platformEdge,
+                    sideColor: Scene3DPalette.platformEdge,
+                    topSurface: .nightLit,
+                    sideSurface: .nightLit
+                )
+            }
+
+            // 3. Closed faces: 1.15 m steel safety fence ONLY (zero yellow strip).
+            for closed in seg.closedFences where closed.line.count >= 2 {
+                mesh.addPolylineRibbon(
+                    along: closed.line,
+                    width: 0.08,
+                    offset: closed.offset,
+                    topLift: closed.platformHeight + fenceH,
+                    bottomLift: closed.platformHeight + fenceH - 0.08,
+                    topColor: Scene3DPalette.steel,
+                    sideColor: Scene3DPalette.steel,
+                    topSurface: .plain,
+                    sideSurface: .plain
+                )
+                mesh.addPolylineRibbon(
+                    along: closed.line,
+                    width: 0.06,
+                    offset: closed.offset,
+                    topLift: closed.platformHeight + fenceH * 0.54,
+                    bottomLift: closed.platformHeight + fenceH * 0.54 - 0.06,
+                    topColor: Scene3DPalette.steel,
+                    sideColor: Scene3DPalette.steel,
+                    topSurface: .plain,
+                    sideSurface: .plain
+                )
+                // Vertical posts every 2.5 m along the closed face.
+                var dists: [Float] = [0]
+                for idx in 1..<closed.line.count {
+                    dists.append(dists[idx - 1] + (closed.line[idx] - closed.line[idx - 1]).horizontalLength)
+                }
+                let totalLen = dists.last ?? 0
+                if totalLen > 0.1 {
+                    let count = max(1, Int((totalLen / postSpacing).rounded(.up)))
+                    for step in 0...count {
+                        let targetD = min(totalLen, totalLen * Float(step) / Float(count))
+                        var segIdx = 1
+                        while segIdx < closed.line.count - 1, dists[segIdx] < targetD { segIdx += 1 }
+                        let a = closed.line[segIdx - 1], b = closed.line[segIdx]
+                        let span = dists[segIdx] - dists[segIdx - 1]
+                        let t = span > 1e-5 ? min(max((targetD - dists[segIdx - 1]) / span, 0), 1) : 0
+                        let pt = a + (b - a) * t
+                        let fwd = (b - a).normalizedHorizontal ?? QuadSceneVec3(1, 0, 0)
+                        let right = fwd.horizontalRight
+                        let yaw = atan2(fwd.z, fwd.x)
+                        mesh.addBox(
+                            cx: pt.x + right.x * closed.offset,
+                            cz: pt.z + right.z * closed.offset,
+                            halfW: 0.04,
+                            halfD: 0.04,
+                            y0: pt.y + closed.platformHeight,
+                            y1: pt.y + closed.platformHeight + fenceH,
+                            yaw: yaw,
+                            wallColor: Scene3DPalette.rail,
+                            roofColor: Scene3DPalette.rail,
+                            wallSurface: .plain,
+                            roofSurface: .plain
+                        )
+                    }
+                }
+            }
+        }
     }
 
     private static func addBuildings(
         world: GameWorld, origin: (x: Double, y: Double),
         centerX: Float, centerZ: Float, radius: Float,
-        trackClearBoxes: [ClearBox], mesh: inout Scene3DMesh
+        trackClearBoxes: [ClearBox], applyTaipeiDecor: Bool, mesh: inout Scene3DMesh
     ) {
         let walls: [UInt32] = [
             Scene3DPalette.terrazzo,
@@ -892,6 +1597,8 @@ public enum Scene3DBuilder {
         // 5b. Deterministic low-poly Taipei urban blocks around Taipei Main Station
         //     and Xinyi / Taipei 101 so the Taipei 3D vista has authentic urban density
         //     around the real GamePresentation landmarks.
+        //     Skipped on non-Taipei quad worlds (decision 1366).
+        guard applyTaipeiDecor else { return }
         struct District {
             let cx: Float, cz: Float, halfSpanX: Float, halfSpanZ: Float, step: Float, maxHeight: Float
         }
@@ -1033,7 +1740,10 @@ public func worldSceneMesh(
     _ outIndexCount: UnsafeMutablePointer<Int32>?
 ) -> Int32 {
     guard let box = WorldBox.from(handle) else { return 0 }
-    let key = WorldBox.Scene3DCacheKey(centerX: centerX, centerZ: centerZ, radius: radiusMetres)
+    let quadSignature = QuadSceneLayoutRegistry.signature(in: box.world)
+    let key = WorldBox.Scene3DCacheKey(
+        centerX: centerX, centerZ: centerZ, radius: radiusMetres, quadSignature: quadSignature
+    )
     let mesh: Scene3DMesh
     if let cached = box.cachedScene3D, box.cachedScene3DKey == key {
         mesh = cached

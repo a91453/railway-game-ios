@@ -28,9 +28,22 @@ public enum NewGameChoice: String, CaseIterable, Sendable {
         case .blank:
             options.funds == .unlimited
                 ? language.text("An empty map with unlimited funds", "空白地圖，資金無限")
-                : language.text("An empty map and \(options.startingBalance.moneyTextWithReference(in: .english)) to build with", "空白地圖，起始資金 \(options.startingBalance.compactText(in: .traditionalChinese))")
+                : language.text("An empty map and \(Self.startingCashText(options.startingBalance, in: language)) to build with", "空白地圖，起始資金 \(Self.startingCashText(options.startingBalance, in: language))")
         case .realWorld:
             language.text("Build on a map of a real place", "在真實地點的地圖上建造")
+        }
+    }
+
+    /// Decision 1423: a blank map's starting cash as the card writes it
+    /// in `language`. English adds the rough US dollar figure (decision
+    /// 523) and Chinese counts in 萬; Japanese has the amount alone, as
+    /// every other amount in Japanese is written: the English "(≈ US$…)"
+    /// is not put into a Japanese sentence.
+    static func startingCashText(_ cash: Money, in language: DisplayLanguage) -> String {
+        switch language {
+        case .english: cash.moneyTextWithReference(in: .english)
+        case .traditionalChinese: cash.compactText(in: .traditionalChinese)
+        case .japanese: cash.moneyText
         }
     }
 

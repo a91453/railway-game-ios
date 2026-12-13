@@ -134,12 +134,14 @@ class Specifications(unittest.TestCase):
     def test_kansai_lines_and_station_counts(self):
         self.assertEqual([line["key"] for line in self.lines["lines"]],
                          ["shinkansen", "jr-kyoto-kobe", "osaka-loop", "midosuji", "hankyu-kyoto", "jr-hanwa", "jr-kansai-airport", "jr-haruka",
-                          "hanshin-main", "hanshin-namba", "kintetsu-namba-nara"])
+                          "hanshin-main", "hanshin-namba", "kintetsu-namba-nara",
+                          "keihan-main-oto", "keihan-nakanoshima", "nankai-main", "nankai-airport"])
         pairs = [(s["system"], s["lineID"], len(s["stations"])) for _, s in kc.sections(self.lines)]
         self.assertEqual(pairs, [("sanyoshinkansen", "SYK", 2), ("tokaidoshinkansen", "TK", 3), ("jrwest", "A", 33),
                                  ("jrwest", "O", 19), ("osakametro", "M", 20), ("hankyu", "HK", 28),
                                  ("jrwest", "R", 35), ("jrwest", "S", 3), ("jrwest", "HRK", 6),
-                                 ("hanshin", "HS", 33), ("hanshin", "HSN", 11), ("kintetsu", "A", 24)])
+                                 ("hanshin", "HS", 33), ("hanshin", "HSN", 11), ("kintetsu", "A", 24),
+                                 ("keihan", "KH", 42), ("keihan", "KHN", 5), ("nankai", "NK", 41), ("nankai", "NKA", 3)])
         waves = {line["key"]: (line["firstWave"]["from"], line["firstWave"]["to"]) for line in self.lines["lines"]}
         self.assertEqual(waves["shinkansen"], ("新神戸", "京都"))
         self.assertEqual(waves["jr-kyoto-kobe"], ("京都", "神戸"))
@@ -158,6 +160,12 @@ class Specifications(unittest.TestCase):
         self.assertEqual([s[0] for s in by_line["hanshin", "HS"]], [f"HS{n:02d}" for n in range(1, 34)])
         self.assertEqual([s[0] for s in by_line["hanshin", "HSN"]], [f"HS{n:02d}" for n in [9, 8, *range(49, 40, -1)]])
         self.assertEqual([s[0] for s in by_line["kintetsu", "A"]], [f"A{n:02d}" for n in [*range(1, 22), 26, 27, 28]])
+        self.assertEqual([s[0] for s in by_line["keihan", "KH"]], [f"KH{n:02d}" for n in range(1, 43)])
+        self.assertEqual([s[0] for s in by_line["keihan", "KHN"]], ["KH54", "KH53", "KH52", "KH51", "KH03"])
+        # NK02 and NK04 are Koya-only stops. NK31 and NK32 are on the airport branch.
+        self.assertEqual([s[0] for s in by_line["nankai", "NK"]],
+                         [f"NK{n:02d}" for n in [1, 3, *range(5, 31), *range(33, 46)]])
+        self.assertEqual([s[0] for s in by_line["nankai", "NKA"]], ["NK30", "NK31", "NK32"])
 
     def test_every_number_has_its_grade_and_its_source(self):
         for line in self.lines["lines"]:
@@ -242,10 +250,9 @@ class Specifications(unittest.TestCase):
     def test_models_are_shared_or_to_be_made(self):
         shared = {stock["model"]["gameRecipe"] for line in self.lines["lines"] for stock in line["rollingStock"]
                   if stock["model"]["status"] == "shared"}
-        # The Shinkansen, Hanwa/Kanku 223/225, Haruka 281 and Hanshin 1000 are shared models.
-        # The remaining fleets have dedicated models to make, each with a stand-in.
+        # Shared models have a recipe. The remaining fleets need a stand-in.
         self.assertEqual(shared, {"Map3DN700S.swift", "Map3DKyushuN700.swift", "Map3DJRWest223.swift", "Map3DJRWest281.swift",
-                                  "Map3DHanshin1000.swift"})
+                                  "Map3DHanshin1000.swift", "Map3DKeihan8000.swift", "Map3DNankai50000.swift"})
         for line in self.lines["lines"]:
             for stock in line["rollingStock"]:
                 if stock["model"]["status"] == "new":
@@ -328,7 +335,8 @@ class Specifications(unittest.TestCase):
         # Decision 1229: a part holds the ground's three large files and
         # nothing a new game needs before it is downloaded.
         self.assertEqual(sorted(self.packs["partFiles"]), ["basemap.pmtiles", "buildings.pmtiles", "road_levels.dat"])
-        for system in ("sanyoshinkansen", "tokaidoshinkansen", "jrwest", "osakametro", "hankyu", "hanshin", "kintetsu"):
+        for system in ("sanyoshinkansen", "tokaidoshinkansen", "jrwest", "osakametro", "hankyu", "hanshin", "kintetsu",
+                       "keihan", "nankai"):
             self.assertIn(f"{system}.json", self.packs["sharedFiles"])
             self.assertIn(f"{system}_times.json", self.packs["sharedFiles"])
 

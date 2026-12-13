@@ -51,7 +51,10 @@ final class Map3DCommercialKitTests: XCTestCase {
     }
 
     func testBuildingWindowsHaveBackingWithinFrameDepth() {
-        for p in Map3DCommercialKit.Part.allCases where p.category == .building {
+        // Decision 1393: the studio's three (``Map3DCommercialPilot``) have
+        // closed recessed windows in their own colour, no glazing panes
+        // (`Map3DCommercialPilotTests`).
+        for p in Map3DCommercialKit.Part.allCases where p.category == .building && !Map3DCommercialPilot.parts.contains(p) {
             let m = Map3DCommercialKit.model(for: p)
             var checked = 0
             for i in stride(from: 0, to: m.vertices.count, by: 3) {
@@ -88,6 +91,41 @@ final class Map3DCommercialKitTests: XCTestCase {
         let pack = Map3DModelPack(commercialKit: [.departmentStore, .transitFeederBus])
         XCTAssertEqual(pack.models.count, 2)
         XCTAssertEqual(pack.index(of: "commercial-transitFeederBus"), 1)
+    }
+
+    /// Decision 1428: from farther the transit hub is its three studio
+    /// buildings' far models (``Map3DCommercialPilot``) and nothing else of
+    /// it, each where the scene stands it, on the scene's foot; the other
+    /// scenes have none. The far layer before a big station draws that
+    /// (``Map3DScene/Builder/commerceFarModels``,
+    /// `Map3DStationCommerceTests`).
+    func testTheTransitHubsFarModelIsTheStudioBuildingsFarModels() throws {
+        let hub = try XCTUnwrap(Map3DCommercialKit.farModel(for: .stationTransitHub))
+        XCTAssertEqual(hub.name, "commercial-example-stationTransitHub-far")
+        let office = Map3DCommercialKit.model(for: .cornerOffice, far: true), bank = Map3DCommercialKit.model(for: .bankBranch, far: true)
+        let entrance = Map3DCommercialKit.model(for: .metroEntrance, far: true)
+        XCTAssertEqual(hub.triangleCount, office.triangleCount + bank.triangleCount + entrance.triangleCount)
+        XCTAssertEqual(hub.triangleCount, 1_072 + 506 + 244)
+        let near = Map3DCommercialPilot.parts.reduce(0) { $0 + Map3DCommercialKit.model(for: $1, far: false).triangleCount }
+        XCTAssertLessThan(hub.triangleCount * 2, near, "the far models, not the near ones")
+        XCTAssertTrue(Set(hub.vertices.map(\.color)).isSubset(of: Set(Map3DCommercialPilot.meshPalette)), "no paving, road, stall or bus")
+        // Where `Example.stationTransitHub` stands them (to the right is
+        // -y): the office 9 m back and 9.2 m right, the bank 12 m forward
+        // and 10 m right, turned round, the entrance 2 m back and 10 m left.
+        XCTAssertEqual(hub.minimum.x, office.minimum.x - 9, accuracy: 0.001)
+        XCTAssertEqual(hub.maximum.x, 12 - bank.minimum.x, accuracy: 0.001)
+        XCTAssertEqual(hub.minimum.y, -10 - bank.maximum.y, accuracy: 0.001)
+        XCTAssertEqual(hub.maximum.y, 10 + entrance.maximum.y, accuracy: 0.001)
+        // On the scene's foot, not on its paving, which is not drawn.
+        XCTAssertEqual(hub.minimum.z, 0, accuracy: 0.001)
+        XCTAssertEqual(hub.maximum.z, office.maximum.z, accuracy: 0.001)
+        for example in Map3DCommercialKit.Example.allCases where example != .stationTransitHub {
+            XCTAssertNil(Map3DCommercialKit.farModel(for: example), example.id)
+        }
+        // The scene in full keeps its name and everything of it.
+        let whole = Map3DCommercialKit.model(for: .stationTransitHub)
+        XCTAssertEqual(whole.name, "commercial-example-stationTransitHub")
+        XCTAssertGreaterThan(whole.triangleCount, near)
     }
 
     private func ray(from origin: Map3DPoint, vertices: [Map3DVertex]) -> Float {
