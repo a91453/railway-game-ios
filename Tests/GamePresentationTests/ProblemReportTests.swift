@@ -63,4 +63,32 @@ final class ProblemReportTests: XCTestCase {
             XCTAssertFalse(help.contains("TestFlight"), "\(language)")
         }
     }
+
+    /// Decision 1423: what the build sent for review and sold in the App
+    /// Store says (`testing` false, which that build holds from when it is
+    /// compiled): the App Support link on the game's App Store page, in
+    /// all three languages, and TestFlight in none; only a build made for
+    /// testers names TestFlight.
+    func testThePublicBuildPointsAtAppSupportInEveryLanguage() throws {
+        XCTAssertEqual(
+            ProblemReport.whereToSend(in: .english, testing: false),
+            "Where to send it: the game's page in the App Store has an App Support link; send it there."
+        )
+        XCTAssertEqual(
+            ProblemReport.whereToSend(in: .traditionalChinese, testing: false),
+            "寄到哪裡：App Store 這個遊戲的頁面上有「App 支援」連結，照那裡的方式寄出即可。"
+        )
+        XCTAssertEqual(
+            ProblemReport.whereToSend(in: .japanese, testing: false),
+            "送り先：App Storeのこのゲームのページに「Appサポート」リンクがあります。そちらへ送ってください。"
+        )
+        for language in DisplayLanguage.allCases {
+            let store = ProblemReport.whereToSend(in: language, testing: false)
+            XCTAssertFalse(store.contains("TestFlight"), "\(language)")
+            XCTAssertTrue(store.contains("App Store"), "\(language)")
+            XCTAssertTrue(ProblemReport.whereToSend(in: language, testing: true).contains("TestFlight"), "\(language)")
+            let help = try XCTUnwrap(HelpGuide.entries.first { $0.id == "reportProblem" }).answer(in: language)
+            XCTAssertFalse(help.contains("TestFlight"), "\(language)")
+        }
+    }
 }

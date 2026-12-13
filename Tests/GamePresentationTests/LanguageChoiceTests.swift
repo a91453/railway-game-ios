@@ -57,4 +57,40 @@ final class LanguageChoiceTests: XCTestCase {
         XCTAssertFalse(note.isEmpty)
         XCTAssertNotEqual(note, LanguageChoice.traditionalChinese.restartNote(in: .traditionalChinese, on: .iPhone))
     }
+
+    /// Decision 1423: the note is one language all through. How to reopen
+    /// the game was written `in: .english` inside the English sentence, so
+    /// Japanese read "次回起動時から…になります。Close it from the app
+    /// switcher and open it again."
+    func testTheRestartNoteIsInTheLanguageShownAllThrough() {
+        XCTAssertEqual(
+            LanguageChoice.english.restartNote(in: .japanese, on: .iPhone),
+            "次回起動時からEnglishになります。Appスイッチャーで終了してから、もう一度開いてください。"
+        )
+        XCTAssertEqual(
+            LanguageChoice.system.restartNote(in: .japanese, on: .iPad),
+            "次回起動時からiPadの言語を使います。Appスイッチャーで終了してから、もう一度開いてください。"
+        )
+        XCTAssertEqual(
+            LanguageChoice.traditionalChinese.restartNote(in: .japanese, on: .mac),
+            "次回起動時から繁體中文になります。終了してから、もう一度開いてください。"
+        )
+        for choice in LanguageChoice.allCases {
+            for device in DeviceFamily.allCases {
+                let japanese = choice.restartNote(in: .japanese, on: device)
+                for english in ["Close it", "Quit it", "open it again", "app switcher", "The game will"] {
+                    XCTAssertFalse(japanese.contains(english), "\(choice) on \(device): \(japanese)")
+                }
+                XCTAssertTrue(japanese.hasSuffix(device.reopenNote(in: .japanese)), japanese)
+                // English and Chinese read as they did.
+                XCTAssertTrue(choice.restartNote(in: .english, on: device).hasSuffix(" " + device.reopenNote(in: .english)))
+                XCTAssertTrue(choice.restartNote(in: .traditionalChinese, on: device).hasSuffix("。" + device.reopenNote(in: .traditionalChinese)))
+            }
+        }
+        XCTAssertEqual(
+            LanguageChoice.japanese.restartNote(in: .english, on: .iPhone),
+            "The game will be in 日本語 the next time it opens. Close it from the app switcher and open it again."
+        )
+        XCTAssertEqual(LanguageChoice.system.restartNote(in: .traditionalChinese, on: .mac), "下次開啟遊戲時會跟隨 Mac 的語言。請結束遊戲，再重新開啟。")
+    }
 }

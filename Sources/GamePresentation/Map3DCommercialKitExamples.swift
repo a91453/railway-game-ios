@@ -17,16 +17,41 @@ extension Map3DCommercialKit {
     }
 
     public static func model(for example: Example) -> Map3DModelPack.Model {
+        scene(example, far: false)
+    }
+
+    /// Decision 1428: what of `example` stands from farther: its buildings
+    /// the studio made a far model of (``Map3DCommercialPilot``), each
+    /// where the scene stands it, turned the same, on the scene's foot
+    /// (its paving, 12 cm thick, is not drawn from farther); its paving,
+    /// road, stalls, signs and bus are left out. `nil` for a scene with no
+    /// such building.
+    public static func farModel(for example: Example) -> Map3DModelPack.Model? {
+        let far = scene(example, far: true)
+        return far.vertices.isEmpty ? nil : far
+    }
+
+    /// `example` in full, or (`far`) what ``farModel(for:)`` says.
+    private static func scene(_ example: Example, far: Bool) -> Map3DModelPack.Model {
         var b = StationKitBuilder()
         func add(_ p: Part, _ x: Float, _ y: Float, _ z: Float, angle: Float = 0) {
-            b.add(model(for: p), at: Map3DPoint(x, y, z), angle: angle)
+            guard far else {
+                b.add(model(for: p), at: Map3DPoint(x, y, z), angle: angle)
+                return
+            }
+            guard let studio = Map3DCommercialPilot.model(p, far: true) else { return }
+            b.add(studio, at: Map3DPoint(x, 0, z), angle: angle)
+        }
+        // The scene's own paving and road.
+        func ground(_ x: Float, _ y: Float, _ z: Float, _ length: Float, _ width: Float, _ height: Float, _ color: UInt32) {
+            if !far { b.box(x, y, z, length, width, height, color) }
         }
 
         switch example {
         case .commercialAvenue:
             // Ground plaza & road surface
-            b.box(0, 0, 0, 36, 44, 0.12, Map3DPalette.plaza)
-            b.box(4, 0.12, 0, 8, 44, 0.02, Map3DPalette.road(.primary))
+            ground(0, 0, 0, 36, 44, 0.12, Map3DPalette.plaza)
+            ground(4, 0.12, 0, 8, 44, 0.02, Map3DPalette.road(.primary))
             // Buildings on left
             add(.departmentStore, -9, 0.12, -12)
             add(.cinema, -8, 0.12, 10)
@@ -42,7 +67,7 @@ extension Map3DCommercialKit {
 
         case .nightMarketAlley:
             // Night market pedestrian alleyway
-            b.box(0, 0, 0, 26, 32, 0.12, Map3DPalette.plaza)
+            ground(0, 0, 0, 26, 32, 0.12, Map3DPalette.plaza)
             // Left row of food stalls
             add(.ramenYatai, -5, 0.12, -8)
             add(.nightMarketFryer, -5, 0.12, 0)
@@ -57,9 +82,9 @@ extension Map3DCommercialKit {
 
         case .stationTransitHub:
             // Station transit interchange with metro entrance, commercial buildings & bus curb
-            b.box(0, 0, 0, 34, 38, 0.12, Map3DPalette.plaza)
+            ground(0, 0, 0, 34, 38, 0.12, Map3DPalette.plaza)
             // Roadway curb for transit feeder
-            b.box(8, 0.12, 0, 7, 38, 0.02, Map3DPalette.road(.minor))
+            ground(8, 0.12, 0, 7, 38, 0.02, Map3DPalette.road(.minor))
             // Metro entrance pavilion
             add(.metroEntrance, -2, 0.12, -10)
             // Corner office & bank branch. Decision 1393: the studio's office
@@ -75,8 +100,8 @@ extension Map3DCommercialKit {
 
         case .neighborhoodRetailCorner:
             // Community retail intersection
-            b.box(0, 0, 0, 30, 32, 0.12, Map3DPalette.plaza)
-            b.box(0, 0.12, 0, 6, 32, 0.02, Map3DPalette.road(.minor))
+            ground(0, 0, 0, 30, 32, 0.12, Map3DPalette.plaza)
+            ground(0, 0.12, 0, 6, 32, 0.02, Map3DPalette.road(.minor))
             // Supermarket & shophouses
             add(.supermarket, -8, 0.12, -6)
             add(.stackedShopHouse, -7, 0.12, 10)
@@ -90,6 +115,6 @@ extension Map3DCommercialKit {
             add(.commercialRecycling, -4, 0.12, 3)
         }
 
-        return .flat(named: example.id, from: b.mesh)
+        return .flat(named: far ? example.id + "-far" : example.id, from: b.mesh)
     }
 }

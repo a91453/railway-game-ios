@@ -25,6 +25,10 @@ What it changes, and only this (decision 854's later note FUKUOKA-LANDMARKS):
 - it is turned 8.0° anticlockwise so its triangle lies as OpenStreetMap's
   outline of the real tower (way of Q847033), and its footprint's middle
   put at the origin (the tool prints where that middle stands);
+- its plan is made a sixth wider (decision 1411): the earlier version's
+  triangle has sides of 20.0 to 20.6 m, OpenStreetMap's surveyed outline
+  23.5 to 24.2 m, and PLATEAU's outline of the tower's foot (Fukuoka
+  2024, LOD1) 25.2 to 25.8 m;
 - a far model: the outline of the body (and the spine on its back) and
   of the mast as plain prisms.
 """
@@ -61,6 +65,14 @@ OLD_BODY_TOP, BODY_TOP, OLD_TOP, REAL_TOP = 128.0, 150.0, 172.0, 234.0
 SLIT_FROM_EDGE, SLIT_WIDTH, SLIT_SHARE, SLIT_OFF = 3.0, 1.5, 0.62, 0.06
 SLIT_CAP = 3.0
 TURN = math.radians(8.0)
+# Decision 1411: the triangle's sides, metres: the earlier version's (its
+# north face, then its two southern faces) and OpenStreetMap's outline's
+# (way 772670439, `source=survey`), whose mean the plan is scaled to.
+# PLATEAU's LOD1 outline is the tower's foot (5.06 m high), wider than the
+# shaft: 25.76, 25.63 and 25.18 m. The slits stay as wide and as far from
+# the south edge as they were.
+OLD_SIDES, REAL_SIDES = (20.0, 20.59, 20.59), (23.73, 24.15, 23.48)
+PLAN = sum(REAL_SIDES) / sum(OLD_SIDES)
 # OpenStreetMap's outline's middle (the triangle's centroid, 33.593313, 130.351483).
 LATITUDE, LONGITUDE = 33.5933128, 130.3514835
 
@@ -68,7 +80,7 @@ LATITUDE, LONGITUDE = 33.5933128, 130.3514835
 def place(x, y, z):
     """glTF (+x east, +y up, +z south) onto (+x east, +y north, +z up),
     the body and the mast stretched and the whole turned."""
-    east, north, up = x, -z, y
+    east, north, up = x * PLAN, -z * PLAN, y
     if up > OLD_BODY_TOP:
         up = BODY_TOP + (up - OLD_BODY_TOP) * (REAL_TOP - BODY_TOP) / (OLD_TOP - OLD_BODY_TOP)
     else:
@@ -100,8 +112,9 @@ def slits():
         nx, nz = -uz, ux
         if nx * apex[0] + nz * apex[1] < 0:
             nx, nz = -nx, -nz
-        a = [apex[0] + ux * d + nx * SLIT_OFF for d in (SLIT_FROM_EDGE, SLIT_FROM_EDGE + SLIT_WIDTH)]
-        b = [apex[1] + uz * d + nz * SLIT_OFF for d in (SLIT_FROM_EDGE, SLIT_FROM_EDGE + SLIT_WIDTH)]
+        # `place` widens the plan: the slits' metres are the real tower's.
+        a = [apex[0] + (ux * d + nx * SLIT_OFF) / PLAN for d in (SLIT_FROM_EDGE, SLIT_FROM_EDGE + SLIT_WIDTH)]
+        b = [apex[1] + (uz * d + nz * SLIT_OFF) / PLAN for d in (SLIT_FROM_EDGE, SLIT_FROM_EDGE + SLIT_WIDTH)]
         top = OLD_BODY_TOP * SLIT_SHARE
         for low, high, paint in ((0.0, top - SLIT_CAP, 'mullionWhite'), (top - SLIT_CAP, top, 'bandDark')):
             quad = [(a[0], low, b[0]), (a[1], low, b[1]), (a[1], high, b[1]), (a[0], high, b[0])]
