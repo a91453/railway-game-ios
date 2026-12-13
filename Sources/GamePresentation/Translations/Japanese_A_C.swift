@@ -923,6 +923,7 @@ buy this air route	この航空路線を買収
 buy this land	この土地を買う
 buy {0}	{0}を買収
 buy {0} station	{0}駅を買収
+buying lines and maps	路線購入と地図導入
 c	c
 career goal: {0}	経営目標：{0}
 change bus model	バス車種を変更

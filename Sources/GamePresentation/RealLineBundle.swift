@@ -487,11 +487,16 @@ extension GameSession {
     /// refusal says why.
     @discardableResult
     public func acquireRealLines(_ offer: RealLineBundleOffer) -> Bool {
+        // Decision 1451: timed, so a stall it causes is named.
+        FrameCostMeter.shared.measure(.purchase) { buyRealLines(offer) }
+    }
+
+    private func buyRealLines(_ offer: RealLineBundleOffer) -> Bool {
         guard let acquisitions = offer.acquisitions, let first = offer.offers.first else {
             message = StatusMessage(kind: .failure, text: offer.problemText(in: language) ?? "")
             return false
         }
-        guard acquisitions.count > 1 else { return acquireRealLine(first) }
+        guard acquisitions.count > 1 else { return buyRealLine(first) }
         let ownedBefore = Set(world.mapExpansion?.owned ?? [])
         let names = acquisitions.map(\.lineName).joined(separator: language.text(", ", "、"))
         let stations = Set(acquisitions.flatMap { $0.stops.map(\.name) }).count

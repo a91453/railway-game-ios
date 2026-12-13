@@ -6058,6 +6058,13 @@ extension GameSession {
     /// (``lastLineAcquired``) says what was bought; a refusal says why.
     @discardableResult
     public func acquireRealLine(_ offer: RealLineOffer) -> Bool {
+        // Decision 1451: timed, so a stall it causes is named.
+        FrameCostMeter.shared.measure(.purchase) { buyRealLine(offer) }
+    }
+
+    /// ``acquireRealLine(_:)``, untimed (decision 1451: a bundle of one
+    /// line is timed once, as the bundle).
+    func buyRealLine(_ offer: RealLineOffer) -> Bool {
         guard let acquisition = offer.acquisition else {
             message = StatusMessage(kind: .failure, text: offer.problem ?? "")
             return false
