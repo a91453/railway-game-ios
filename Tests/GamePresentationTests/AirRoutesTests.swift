@@ -356,6 +356,33 @@ final class AirRoutesTests: XCTestCase {
         XCTAssertEqual(launcher.preferences.airRoutesOpened, ["taiwan", "hongKong"])
     }
 
+    func testOnlyTheFirstMapReachedByFlightsNeedsConfirmation() async throws {
+        let directory = folder()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let routes = AirRoutes(cities: Set(OverseasMap.allCases))
+        let hint = try XCTUnwrap(routes.firstMapHint(in: .traditionalChinese))
+        for name in ["台灣", "香港", "九州・山口", "京阪神", "羅瓦涅米隨時可玩"] {
+            XCTAssertTrue(hint.contains(name), hint)
+        }
+        XCTAssertTrue(try XCTUnwrap(routes.firstMapHint(in: .english)).contains("Flights unlock the others"))
+        XCTAssertNil(AirRoutes(cities: [.rovaniemi]).firstMapHint(in: .english))
+        for map in routes.maps { XCTAssertEqual(routes.firstMap(map.id), map) }
+
+        let launcher = await launcher(in: directory, overseas: [.hongKong, .rovaniemi])
+        XCTAssertNil(launcher.firstMapConfirmation(for: OverseasMap.rovaniemi.rawValue))
+        XCTAssertNil(launcher.firstMapConfirmation(for: OverseasMap.kansai.rawValue), "not offered")
+        XCTAssertEqual(launcher.firstMapConfirmation(for: taiwan), "要選台灣作為第一張實景地圖嗎？")
+        XCTAssertEqual(launcher.firstMapConfirmation(for: hongKong), "要選香港作為第一張實景地圖嗎？")
+        XCTAssertEqual(launcher.preferences.airRoutesOpened, [], "previewing a choice takes no map")
+        launcher.isDemoMode = true
+        XCTAssertNil(launcher.firstMapConfirmation(for: taiwan))
+        launcher.isDemoMode = false
+        launcher.startWholeTaiwan()
+        XCTAssertNil(launcher.airRoutes.firstMapHint(in: .traditionalChinese))
+        XCTAssertNil(launcher.firstMapConfirmation(for: taiwan))
+        XCTAssertNil(launcher.firstMapConfirmation(for: hongKong))
+    }
+
     /// A new player chooses the first map: Hong Kong can be it. Taiwan is
     /// then closed, its whole map and its places, until Hong Kong's
     /// airport had its riders; the next launch still knows.
@@ -575,8 +602,8 @@ final class AirRoutesTests: XCTestCase {
 
         let failed = launcher.overseasMapRows(in: .traditionalChinese) { _ in .failed("no network") }
         XCTAssertEqual(failed, [
-            OverseasMapRow(city: .hongKong, closed: "香港的地圖還沒下載。連上網路後會自動下載。", waitsForDownload: true),
-            OverseasMapRow(city: .rovaniemi, closed: "羅瓦涅米的地圖還沒下載。連上網路後會自動下載。", waitsForDownload: true),
+            OverseasMapRow(city: .hongKong, closed: "香港的地圖下載失敗。點這裡再試一次。", waitsForDownload: true, asksForDownload: true),
+            OverseasMapRow(city: .rovaniemi, closed: "羅瓦涅米的地圖下載失敗。點這裡再試一次。", waitsForDownload: true, asksForDownload: true),
         ])
         let coming = launcher.overseasMapRows(in: .english) { _ in .downloading }
         XCTAssertEqual(coming.map(\.closed), [
@@ -690,6 +717,31 @@ final class AirRoutesTests: XCTestCase {
         return launcher
     }
 
+    func testFailedPrefetchCanBeRetriedFromThePickerUnlessFlightsAreClosed() async throws {
+        let directory = folder()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let launcher = await launcher(in: directory, without: [.hongKong, .rovaniemi])
+        let asked = asked()
+        defer { MapPackDownloads.forget(.rovaniemi) }
+        MapPackDownloads.note(.hongKong, .failed("offline"))
+        MapPackDownloads.note(.rovaniemi, .refused(.noManifest))
+        for row in launcher.overseasMapRows(in: .english) {
+            XCTAssertTrue(row.asksForDownload)
+            XCTAssertTrue(try XCTUnwrap(row.closed).contains("Tap here to try again"))
+            XCTAssertTrue(launcher.askForMapPack(of: row.city))
+            XCTAssertFalse(launcher.askForMapPack(of: row.city))
+        }
+        XCTAssertEqual(asked.cities, [.hongKong, .rovaniemi])
+        XCTAssertTrue(launcher.airRoutes.opened.isEmpty)
+        XCTAssertTrue(launcher.overseasMapRows(in: .english).allSatisfy { !$0.asksForDownload })
+        launcher.rememberAirRoutes([taiwan])
+        MapPackDownloads.note(.hongKong, .failed("offline"))
+        let locked = try XCTUnwrap(launcher.overseasMapRows(in: .english).first)
+        XCTAssertFalse(locked.asksForDownload)
+        XCTAssertEqual(locked.closed, launcher.airRoutes.howToOpen(hongKong, in: .english))
+        XCTAssertFalse(launcher.askForMapPack(of: .hongKong))
+    }
+
     /// Japan's map is not downloaded with the app: its row in the map
     /// picker says so and a tap on it asks for the pack, once; from then
     /// on it says how far the download is, and opens when it is read.
@@ -722,7 +774,7 @@ final class AirRoutesTests: XCTestCase {
         // No network: the row says so, and a tap tries again at once.
         MapPackDownloads.note(.fukuoka, .failed("offline"))
         XCTAssertEqual(try japan(), OverseasMapRow(
-            city: .fukuoka, closed: "日本・九州的地圖還沒下載。連上網路後會自動下載。", waitsForDownload: true, asksForDownload: true
+            city: .fukuoka, closed: "日本・九州的地圖下載失敗。點這裡再試一次。", waitsForDownload: true, asksForDownload: true
         ))
         XCTAssertTrue(launcher.askForMapPack(of: .fukuoka))
         XCTAssertEqual(asked.cities, [.fukuoka, .fukuoka])

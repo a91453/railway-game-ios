@@ -546,7 +546,9 @@ extension Map3DScene {
                 let baseIndexCount = mesh.indices.count
                 // Decision 709: the ground's lesser roads last.
                 let baseSteps = Map3DFarDetail.order(&mesh, parts: baseParts.removeValue(forKey: key) ?? []).indices
-                if let near = nearMeshes.removeValue(forKey: key) { mesh.append(near) }
+                // Decision 1408: put together once, with exactly the room
+                // for both.
+                if let near = nearMeshes.removeValue(forKey: key) { mesh.appendOnce(near) }
                 var far = farMeshes.removeValue(forKey: key) ?? Map3DMesh()
                 var close = closeMeshes.removeValue(forKey: key) ?? Map3DMesh()
                 var standIn = standInMeshes.removeValue(forKey: key) ?? Map3DMesh()
@@ -572,7 +574,7 @@ extension Map3DScene {
                     Map3DSnowGround.cover(&mesh)
                     Map3DSnowGround.cover(&far)
                 }
-                if let own = ownColourNear.removeValue(forKey: key) { mesh.append(own) }
+                if let own = ownColourNear.removeValue(forKey: key) { mesh.appendOnce(own) }
                 // Always drawn, whatever the far view leaves out of the
                 // city round it (REVIEW-L20 P2-1).
                 if let own = ownColourFar.removeValue(forKey: key) { Map3DFarDetail.appendAlwaysDrawn(own, to: &far, steps: &farSteps.indices) }
@@ -594,6 +596,16 @@ extension Map3DScene {
                 let high = boxes.reduce(first.max) { Map3DPoint(max($0.x, $1.max.x), max($0.y, $1.max.y), max($0.z, $1.max.z)) }
                 // Decision 833: and its trees under snow.
                 let chunkProps = snowy ? Map3DSnowTrees.cover(rawProps) : rawProps
+                // Decision 1408: the meshes kept with no more room than
+                // they hold: built by adding to them, they stood at up to
+                // twice that for as long as the chunk is kept.
+                mesh.trimSpareCapacity()
+                far.trimSpareCapacity()
+                farBoxes = Map3DMesh.trimmed(farBoxes)
+                close.trimSpareCapacity()
+                standIn.trimSpareCapacity()
+                chunkShadows.trimSpareCapacity()
+                facade.trimSpareCapacity()
                 var chunk = Chunk(column: key.column, row: key.row, mesh: mesh, baseIndexCount: baseIndexCount, far: far, farBoxes: farBoxes, close: close,
                              standIn: standIn, shadows: chunkShadows, props: chunkProps, minimum: low, maximum: high,
                              cityTops: Map3DSeeThrough.tops(column: key.column, row: key.row, of: [(mesh, baseIndexCount), (far, 0), (standIn, 0)],
