@@ -1,4 +1,4 @@
-"""Offline regression tests for decision 1405. Mutations only touch in-memory copies.
+"""Offline regression tests for decisions 1405 and 1436. Mutations only touch in-memory copies.
 
     python3 -I tools/nagoya-map/test_nagoya_wave1_contracts.py
 """
@@ -73,8 +73,18 @@ class Current(Contract):
                 self.assertEqual(nc.main(arguments), 0)
             self.assertIn(part, out.getvalue())
         text = nc.summary(self.spec)
-        for part in ("| 合計 | | 80 |", "NH36 名鉄名古屋", "plateau-23100-nagoya-shi-2022", "18/36", "NGO/RJGG"):
+        for part in ("| 合計 | | 80 |", "NH36 名鉄名古屋", "plateau-23100-nagoya-shi-2022", "18/36", "NGO/RJGG",
+                     "標高 3.7 m（跑道端 4.57 m）", "18/36 3500×60 m", "代替跑道 3290×45 m（預定 2028-03-31 前啟用）",
+                     "2026-12-13 查核"):
             self.assertIn(part, text)
+
+    def test_amendments(self):
+        self.assertEqual([a["decision"] for a in self.spec["amendments"]], [1436])
+        for bad in (None, [], [{"decision": 1436, "date": "2026/12/13", "scope": "airport"}], [1436],
+                    self.spec["amendments"] * 2):
+            with self.subTest(bad=bad):
+                self.spec["amendments"] = bad
+                self.assertFinds(self.problems(), "amendments", "1436")
 
     def test_duplicate_json_key(self):
         with self.assertRaisesRegex(ValueError, "duplicate JSON key"):
@@ -267,6 +277,169 @@ class Airport(Contract):
     def test_reference_point(self):
         self.spec["airport"]["referencePoint"] = {"lat": 35.5494, "lon": 139.7798}
         self.assertFinds(nc.check_airport(self.spec), "outside the Nagoya region")
+
+    def test_reference_point_is_the_published_one(self):
+        self.assertLess(nc.distance_m(self.spec["airport"]["referencePoint"], nc.ARP), 15)
+        self.spec["airport"]["referencePoint"]["lat"] += 0.001
+        self.assertFinds(nc.check_airport(self.spec), "reference point", "from the published one")
+
+    def test_published_figures(self):
+        a = self.spec["airport"]
+        self.assertEqual((a["elevationM"], a["elevationFt"]), (3.7, 12))
+        self.assertEqual((a["runwayElevationM"], a["runwayElevationFt"]), (4.57, 15))
+        self.assertLess(a["elevationM"], 5)
+        self.assertLess(a["elevationM"], a["runwayElevationM"])
+        self.assertEqual(a["runways"], [{"designator": "18/36", "lengthM": 3500, "widthM": 60}])
+        planned = a["plannedRunway"]
+        self.assertEqual((planned["lengthM"], planned["widthM"]), (3290, 45))
+        self.assertEqual((planned["approvedOn"], planned["plannedOpeningBy"]), ("2025-02-17", "2028-03-31"))
+        self.assertEqual((planned["role"], planned["status"]), ("alternative", "planned"))
+        self.assertEqual(a["verifiedOn"], "2026-12-13")
+        self.assertEqual(nc.check_airport(self.spec), [])
+
+    def test_elevation_below_five_metres(self):
+        # 5 m was the figure decision 1436 corrected.
+        for field, bad in (("elevationM", 5), ("elevationM", 0), ("runwayElevationM", 5.0), ("elevationM", -3.7)):
+            with self.subTest(field=field, bad=bad):
+                old = self.spec["airport"][field]
+                self.spec["airport"][field] = bad
+                self.assertFinds(nc.check_airport(self.spec), field, "below 5 m")
+                self.spec["airport"][field] = old
+
+    def test_elevation_metres_and_feet_agree(self):
+        self.spec["airport"]["elevationM"] = 4.57
+        self.spec["airport"]["runwayElevationFt"] = 12
+        problems = nc.check_airport(self.spec)
+        self.assertFinds(problems, "elevationM 4.57 m does not match elevationFt 12 ft")
+        self.assertFinds(problems, "runwayElevationM 4.57 m does not match runwayElevationFt 12 ft")
+
+    def test_elevation_is_the_published_figure(self):
+        self.spec["airport"]["elevationM"] = 3.66
+        self.spec["airport"].update(runwayElevationM=3.7, runwayElevationFt=12)
+        problems = nc.check_airport(self.spec)
+        self.assertFinds(problems, "elevationM must be the published 3.7 m (12 ft)")
+        self.assertFinds(problems, "runwayElevationM must be the published 4.57 m (15 ft)")
+
+    def test_elevation_fields_present(self):
+        for field in ("elevationM", "elevationFt", "runwayElevationM", "runwayElevationFt"):
+            with self.subTest(field=field):
+                spec = copy.deepcopy(self.spec)
+                del spec["airport"][field]
+                self.assertFinds(nc.check_airport(spec), "invalid", field)
+        for bad in ("3.7", True, float("nan"), None):
+            with self.subTest(bad=bad):
+                self.spec["airport"]["elevationM"] = bad
+                self.assertFinds(nc.check_airport(self.spec), "invalid elevationM")
+        self.spec["airport"]["elevationM"] = 3.7
+        self.spec["airport"]["elevationFt"] = 12.0
+        self.assertFinds(nc.check_airport(self.spec), "invalid elevationM or elevationFt")
+        del self.spec["airport"]["elevationNote"]
+        self.assertFinds(nc.check_airport(self.spec), "elevationNote")
+
+    def test_main_runway_is_the_published_one(self):
+        for change in ({"lengthM": 3290}, {"widthM": 45}, {"designator": "17/35"}):
+            with self.subTest(change=change):
+                spec = copy.deepcopy(self.spec)
+                spec["airport"]["runways"][0].update(change)
+                self.assertFinds(nc.check_airport(spec), "main runway is 18/36 3500 × 60 m")
+
+    def test_planned_runway_is_not_an_operating_runway(self):
+        planned = self.spec["airport"]["plannedRunway"]
+        self.spec["airport"]["runways"].append({"designator": "18/36", "lengthM": planned["lengthM"],
+                                                "widthM": planned["widthM"]})
+        self.assertFinds(nc.check_airport(self.spec), "single runway")
+
+    def test_planned_runway(self):
+        del self.spec["airport"]["plannedRunway"]
+        self.assertFinds(nc.check_airport(self.spec), "missing plannedRunway")
+        for change, words in (({"lengthM": 3500}, ("3290 × 45 m",)), ({"widthM": 60}, ("3290 × 45 m",)),
+                              ({"lengthM": 3290.5}, ("3290 × 45 m",)), ({"widthM": None}, ("3290 × 45 m",)),
+                              ({"status": "open"}, ("planned alternative runway",)),
+                              ({"role": "main"}, ("planned alternative runway",)),
+                              ({"approvedOn": "2025-02-18"}, ("approved on 2025-02-17",)),
+                              ({"plannedOpeningBy": "2027-03-31"}, ("open by 2028-03-31",)),
+                              ({"plannedOpeningBy": "2028-3-31"}, ("as dates",)),
+                              ({"plannedOpeningBy": "2028-02-30"}, ("as dates",)),
+                              ({"approvedOn": "2028-04-01"}, ("before plannedOpeningBy",)),
+                              ({"approvedBy": ""}, ("plannedRunway approvedBy",)),
+                              ({"note": " 備查"}, ("plannedRunway note",))):
+            with self.subTest(change=change):
+                spec = copy.deepcopy(self.original)
+                spec["airport"]["plannedRunway"].update(change)
+                self.assertFinds(nc.check_airport(spec), "plannedRunway", *words)
+
+    def test_rail_station_position(self):
+        position = self.spec["airport"]["railStationPosition"]
+        self.assertEqual((position["station"], position["status"], position["differenceM"]), ("TA24", "pending", 54))
+        japanese, english = position["candidates"]
+        self.assertAlmostEqual(nc.distance_m(japanese, english), 54.4, places=1)
+        for candidate in position["candidates"]:
+            self.assertLess(abs(nc.distance_m(self.spec["airport"]["referencePoint"], candidate) - 1007), 20)
+        self.assertIn("54 m", self.station("TA24")["note"])
+        self.assertNotIn("lat", self.station("TA24"))
+
+    def test_rail_station_position_drift(self):
+        position = self.spec["airport"]["railStationPosition"]
+        position["candidates"][1]["lat"] += 0.0002
+        self.assertFinds(nc.check_airport(self.spec), "rail station candidates are", "not differenceM")
+        position["candidates"][1]["lat"] -= 0.0002
+        position["differenceM"] = 40
+        self.assertFinds(nc.check_airport(self.spec), "54.4 m apart", "not differenceM")
+
+    def test_rail_station_position_far_from_airport(self):
+        position = self.spec["airport"]["railStationPosition"]
+        tokoname = {"source": "常滑", "lat": 34.8864, "lon": 136.8324}
+        position["candidates"].append(tokoname)
+        self.assertFinds(nc.check_airport(self.spec), "rail station candidate", "over 2000 m")
+
+    def test_rail_station_position_fields(self):
+        for change, words in (({"station": "TA23"}, ("another station",)), ({"status": "done"}, ("status",)),
+                              ({"resolution": ""}, ("how it is resolved",)),
+                              ({"candidates": []}, ("two or more sourced candidates",)),
+                              ({"candidates": [{"source": "？", "lat": 35.5494, "lon": 139.7798}] * 2},
+                               ("Nagoya region",))):
+            with self.subTest(change=change):
+                spec = copy.deepcopy(self.original)
+                spec["airport"]["railStationPosition"].update(change)
+                self.assertFinds(nc.check_airport(spec), "railStationPosition", *words)
+        self.spec["airport"]["railStationPosition"]["candidates"].pop()
+        self.assertFinds(nc.check_airport(self.spec), "two or more sourced candidates")
+        del self.spec["airport"]["railStationPosition"]["candidates"][0]["source"]
+        self.assertFinds(nc.check_airport(self.spec), "sourced candidates")
+        del self.spec["airport"]["railStationPosition"]
+        self.assertFinds(nc.check_airport(self.spec), "missing railStationPosition")
+
+    def test_sources_name_every_publisher(self):
+        text = self.spec["sources"]["airport"]
+        self.assertEqual(len(nc.AIRPORT_SOURCES), 5)
+        for url in nc.AIRPORT_SOURCES:
+            with self.subTest(url=url):
+                self.assertTrue(url.startswith("https://"))
+                self.spec["sources"]["airport"] = text.replace(url, "")
+                self.assertFinds(nc.check_airport(self.spec), "sources.airport: missing", url)
+        del self.spec["sources"]["airport"]
+        self.assertFinds(nc.check_airport(self.spec), "sources.airport: invalid")
+
+    def test_verification_is_not_stale(self):
+        for field in ("verification", "note", "elevationNote"):
+            self.assertFalse(any(word in self.spec["airport"][field] for word in nc.STALE), field)
+        self.assertNotIn("未逐項重查", self.spec["airport"]["verification"])
+        old = "跑道、標高、參考點取自機場公開資料，本合約未逐項重查；接機場模型前要再核對。"
+        self.spec["airport"]["verification"] = "2026-12-13 " + old
+        self.assertFinds(nc.check_airport(self.spec), "airport.verification: still says 未逐項重查")
+        self.spec["airport"]["verification"] = self.original["airport"]["verification"]
+        self.spec["sources"]["airport"] += "沒有逐項重查"
+        self.assertFinds(nc.check_airport(self.spec), "sources.airport: still says 沒有逐項重查")
+
+    def test_verification_date(self):
+        self.assertIn("2026-12-13", self.spec["airport"]["verification"])
+        for bad in ("2026-12-12", "2026/12/13", None, "2027-01-05"):
+            with self.subTest(bad=bad):
+                self.spec["airport"]["verifiedOn"] = bad
+                self.assertFinds(nc.check_airport(self.spec), "verifiedOn", "2026-12-13")
+        self.spec["airport"]["verifiedOn"] = "2027-01-05"
+        self.spec["airport"]["verification"] = "2027-01-05 重查，數字相同。"
+        self.assertEqual(nc.check_airport(self.spec), [])
 
 
 class Plateau(Contract):
