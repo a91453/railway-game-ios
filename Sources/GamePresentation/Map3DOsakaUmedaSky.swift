@@ -27,6 +27,9 @@ enum Map3DOsakaUmedaSky {
         // The GSI DEM5A ground varies by 0.22 m across the footprint.
         sink: 1.5,
         palette: palette,
+        // Decision 1447: curtainGlass and upperGlass, the towers' walls,
+        // drawn with mullions and floors and lit bay by bay at night.
+        glass: [0, 1],
         encoded: encoded,
         size: (112.30, 61.86, 174.50))
 }

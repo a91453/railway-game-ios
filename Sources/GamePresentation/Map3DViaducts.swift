@@ -439,6 +439,12 @@ struct Map3DViaducts: Sendable {
     /// Decision 1417: the most tracks looked for across one cross-section
     /// (a station's throat): the rest are looked for from the next pier.
     static let sharedPierChain = 8
+    /// Decision 1447: the most a track's girders may lie above or below
+    /// the first track's, metres, where its grade carries that one along
+    /// to it, to stand on one pier: a pier's cap is at the lowest girder
+    /// (``place(under:across:)``), so two levels apart (a flyover's ramp
+    /// beside the line it climbs over) stand on piers of their own.
+    static let sharedPierRise: Float = 0.5
 
     /// Decision 1417: `requests`' pier `seed` and those not yet stood
     /// (`used`) of the tracks beside it, one a track, across the line
@@ -447,7 +453,8 @@ struct Map3DViaducts: Sendable {
     /// within half a span along of every other, 1.5 m to
     /// ``Map3DViaduct/neighbourReach`` across from another of them and
     /// 1.5 m or more from them all (nearer is the same track, or a
-    /// turnout's branch leaving it). `lateral` is how far across from
+    /// turnout's branch leaving it), its girders level with `seed`'s
+    /// (``sharedPierRise``, decision 1447). `lateral` is how far across from
     /// `seed`, metres, to its right. `cells` are the requests by
     /// ``cell(_:)``.
     ///
@@ -460,6 +467,8 @@ struct Map3DViaducts: Sendable {
         guard let forward = Map3DPoint(request.forward.x, 0, request.forward.z).normalized else { return [(seed, 0)] }
         let across = Map3DPoint(-forward.z, 0, forward.x)
         let reach = request.viaduct.look(over: request.kind).span / 2
+        // Decision 1447: the first track's grade, metres up a metre along.
+        let grade = request.forward.y / Map3DPoint(request.forward.x, 0, request.forward.z).length
         var members: [Member] = [(seed, 0, 0)]
         // Those that may join, in the order found, and whether each has.
         var pool: [Member] = []
@@ -477,7 +486,8 @@ struct Map3DViaducts: Sendable {
                               abs(way.x * forward.x + way.z * forward.z) >= 0.9 else { continue }
                         let offset = candidate.top - request.top
                         let ahead = offset.x * forward.x + offset.z * forward.z
-                        guard abs(ahead) <= reach else { continue }
+                        guard abs(ahead) <= reach,
+                              abs(offset.y - ahead * grade) < sharedPierRise else { continue }
                         seen.insert(other)
                         pool.append((other, offset.x * across.x + offset.z * across.z, ahead))
                         joined.append(false)
@@ -941,8 +951,11 @@ extension Map3DScene.Builder {
                     }
                     let side = Map3DPoint(-along.z, 0, along.x)
                     let place = Map3DViaducts.place(under: all, across: side)
-                    guard place.top.y - place.foot > 0.5 else { return nil }
-                    return (place.top, place.foot, place.spread, along, side, look.pier.foot(spread: place.spread, tracks: group.count))
+                    // Decision 1447: down to the lowest ground under it, a
+                    // cutting's floor under any of its tracks, as unmoved (1439).
+                    let low = min(openGround(x: place.top.x, z: place.top.z), all.map(\.foot).min() ?? place.foot)
+                    guard place.top.y - low > 0.5 else { return nil }
+                    return (place.top, low, place.spread, along, side, look.pier.foot(spread: place.spread, tracks: group.count))
                 }
                 func clearAside(at center: Map3DPoint, forward: Map3DPoint, across: Map3DPoint, size: (along: Float, across: Float)) -> Float? {
                     var out: Float = 0.5
