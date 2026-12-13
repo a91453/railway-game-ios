@@ -1,0 +1,85 @@
+{
+  "decision": 1371,
+  "testDataOnly": true,
+  "realLineID": "jrwest:A",
+  "layoutVersion": "quad-core-33-v1",
+  "notice": "合成驗證例，核定前不冒稱實車還原",
+  "transferSec": {"sameIsland": 60, "crossIsland": 180, "changeLevel": 240},
+  "maxHoldSec": 120,
+  "rejectWaitCycles": true,
+  "resources": {
+    "kinds": ["section", "switch", "crossing", "face", "siding"],
+    "blockMetres": 500,
+    "approachSec": 10,
+    "clearanceSec": 30,
+    "branchCrossing": ["A49/Takarazuka", "A49/Tozai", "A49/L_TURN"],
+    "turnMoveSec": 60,
+    "turnReadySec": 360
+  },
+  "pairing": "以時窗內的前車到站為準。指定普通車交路，nearest 取發時最接近者，next 取下一班。各方向獨立配對。",
+  "hubs": {
+    "JR-A38": {
+      "name": "高槻", "tracks": {"D": ["LD", "LD_LOOP"], "U": ["LU", "LU_LOOP"]},
+      "path": "sameIsland", "match": "next",
+      "pairs": [{"D": "R>P", "U": "P>R", "branch": "A49/Takarazuka"}]
+    },
+    "JR-A46": {
+      "name": "新大阪", "tracks": {"D": ["ED", "LD"], "U": ["EU", "LU"]},
+      "excludedPublicTracks": [1, 2],
+      "path": "sameIsland", "match": "nearest",
+      "pairs": [{"D": "R>P", "U": "P>R", "branch": "A63/Suma"},
+                {"D": "P>R", "U": "R>P", "branch": "A63/Suma"}]
+    },
+    "JR-A47": {
+      "name": "大阪", "tracks": {"D": ["ED", "LD"], "U": ["EU", "LU"]},
+      "excludedPublicTracks": [21, 22, 23, 24],
+      "path": "sameIsland", "match": "nearest",
+      "pairs": [{"D": "R>P", "U": "P>R", "branch": "A63/Suma"},
+                {"D": "P>R", "U": "R>P", "branch": "A63/Suma"}]
+    },
+    "JR-A49": {
+      "name": "尼崎", "tracks": {"D": ["ED", "LD"], "U": ["EU", "LU"]},
+      "excludedPublicTracks": [2, 3, 6, 7],
+      "path": "crossIsland", "match": "nearest",
+      "pairs": [{"D": "S>P", "U": "P>S", "branch": "A49/Takarazuka"},
+                {"D": "P>S", "U": "S>P", "branch": "A49/Tozai"}]
+    },
+    "JR-A54": {
+      "name": "芦屋", "tracks": {"D": ["LD", "LD"], "U": ["LU", "LU"]},
+      "path": "sameFace", "match": "next",
+      "pairs": [{"D": "R>P", "U": "P>R", "branch": "A63/Suma"},
+                {"D": "P>R", "U": "R>P", "branch": "A63/Suma"}]
+    },
+    "JR-A61": {
+      "name": "三之宮", "tracks": {"D": ["ED", "LD"], "U": ["EU", "LU"]},
+      "path": "sameIsland", "match": "nearest",
+      "pairs": [{"D": "S>P", "U": "P>S", "branch": "A63/NishiAkashi"},
+                {"D": "P>S", "U": "S>P", "branch": "A63/NishiAkashi"}]
+    },
+    "JR-A63": {
+      "name": "神戶", "tracks": {"D": ["ED", "LD"], "U": ["EU", "LU"]},
+      "excludedPublicTracks": [6],
+      "path": "sameIsland", "match": "next",
+      "pairs": [{"D": "S>P", "U": "P>S", "branch": "A63/Suma"}]
+    }
+  },
+  "morning": {
+    "windowSec": [21600, 32400],
+    "peakFaces": ["JR-A41", "JR-A52", "JR-A58"],
+    "note": "茨木、西宮、六甲道只授權下列晨快。換線點均為試排，住吉維持內停。",
+    "outerSpans": {
+      "Rm-D-A31/L-24360": [["JR-A38", "JR-A54"], ["JR-A58", "JR-A61"]],
+      "Rm-U-A63/L-25800": [["JR-A61", "JR-A58"], ["JR-A54", "JR-A38"]]
+    }
+  },
+  "ashiyaOvertake": {
+    "note": "下行外停支線待避，貨物走外直通。兩端道岔分別清空。",
+    "stop": {"id": "trial-S", "track": "ED_STOP", "arrSec": 36000, "depSec": 36180},
+    "pass": {"id": "trial-F", "track": "ED", "atSec": 36090}
+  },
+  "hyogo": {
+    "note": "兵庫末車回庫，神戶以西只驗合成區間與轉線，跨午夜不歸零。",
+    "id": "last-S", "from": "JR-A63", "depSec": 86280, "via": "JR-A64",
+    "atSec": 86430, "to": "depot", "arrSec": 86880, "tracks": ["ED", "LD"]
+  }
+}
