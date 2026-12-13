@@ -547,7 +547,9 @@ Series 271 Haruka	271系はるか
 Series 281 Haruka	281系はるか
 Series 30000	30000系
 Series 323	323系
+Series 400	400系
 Series 500	500系
+Series 66	66系
 Series 700	700系
 Series 787	787系
 Series 800	800系
