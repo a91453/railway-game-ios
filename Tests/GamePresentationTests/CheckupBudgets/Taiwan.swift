@@ -82,6 +82,20 @@ extension TimetableCheckupBudgets {
         // now off trains 8 and 9 from the depot).
         "tra:宜蘭線 simple": .init(notSent: 39, late: 43, lateOutOfDepot: 16, peakGapMinutes: 29),
         "tra:宜蘭線 realistic": .init(notSent: 0, late: 14, lateOutOfDepot: 6, peakGapMinutes: 7),
+        // Decision 1424: the North-Link Line (decision 1360, 93 runs of
+        // the second day, Hualien Depot and 蘇澳新) was on sale with no
+        // budget. Its first numbers, measured 2026-12-13 (`main`
+        // `0589763cd`), traced run by run (a run's index is its place
+        // among the line's runs other than 回送):
+        // - simple: 38 not sent (31 of them 自強, 20 from 蘇澳新 and 16
+        //   from 花蓮, as `tra:宜蘭線 simple` without block sections),
+        //   worst gap 蘇澳新 09:56, 90.0 min against 46.6.
+        // - realistic: 1 not sent, 4006 (蘇澳新 08:26 to 和平); the
+        //   蘇澳新 departures 408 (08:40), 410 (09:27) and 272 (09:40) 29
+        //   min late and 4146 (10:23) 25; worst gap 蘇澳新 09:10, 54.0 min
+        //   against 46.6.
+        "tra:北迴線 simple": .init(notSent: 38, late: 22, lateOutOfDepot: 8, peakGapMinutes: 44),
+        "tra:北迴線 realistic": .init(notSent: 1, late: 15, lateOutOfDepot: 6, peakGapMinutes: 8),
         "ntalrt:K simple": .init(notSent: 0, late: 2, lateOutOfDepot: 0, peakGapMinutes: 0),
         "ntalrt:K realistic": .init(notSent: 0, late: 1, lateOutOfDepot: 0, peakGapMinutes: 0),
         "sanying:LB simple": .init(notSent: 0, late: 7, lateOutOfDepot: 0, peakGapMinutes: 5),
