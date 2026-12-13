@@ -275,6 +275,19 @@ public final class GameLauncher {
     /// real-world maps wait for them.
     public private(set) var isLoadingRealWorldData = false
 
+    /// Decision 1426: the New Game card stays disabled until the data is ready.
+    public var realWorldLoadingHint: String {
+        language.text("Loading the map… This usually takes a few seconds.", "實景地圖載入中（約需幾秒）。")
+    }
+
+    /// Decision 1426: ask before takeMap remembers the first region.
+    /// Looking at the prompt or cancelling it changes no preferences.
+    public func firstMapConfirmation(for id: String) -> String? {
+        guard !isDemoMode, let map = airRoutes.firstMap(id) else { return nil }
+        let name = map.regionName(in: language)
+        return language.text("Start in \(name) on your first real-world map?", "要選\(name)作為第一張實景地圖嗎？")
+    }
+
     /// The real-world files that could not be read, and why
     /// (``RealWorldData/issues``); empty until they have been read.
     public private(set) var realWorldIssues: [RealDataLoadIssue] = []

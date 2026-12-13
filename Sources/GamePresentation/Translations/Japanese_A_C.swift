@@ -691,6 +691,7 @@ Choose stops	停車駅を選ぶ
 Choose the instrument voice used for your custom melodies and 1-bar cab chimes on this device.	自作の発車メロディと1小節の車内チャイムに使う音色をこの端末で選びます。
 Choose this	これにする
 Choose what kind of place {0} serves first.	先に{0}が担う地域の種類を選んでください。
+Choose your first real-world map ({0}). Flights unlock the others. Rovaniemi is always available.	{0}から最初の実在の地図を選びます。ほかの地域は航空路線の開通で解放されます。ロヴァニエミはいつでも遊べます。
 Chooses the trains shown and their cars.	表示する列車と両数を選びます。
 Chooses where to watch the train from; the horn and the photo are here too.	列車を見る位置を選びます。警笛と撮影もここにあります。
 Chosen when you start a new game.	ニューゲーム開始時に選びます。
