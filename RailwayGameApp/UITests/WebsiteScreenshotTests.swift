@@ -9,9 +9,20 @@ import XCTest
 final class WebsiteScreenshotTests: XCTestCase {
     /// A title or button the tests look for, in the language the workflow's
     /// `language` input runs them in (the App Store's English screenshots).
+    /// Decision 1420: in Japanese, the String Catalog's Japanese for the
+    /// English, or the English itself where the catalog has none, as the
+    /// app shows it.
     static func shown(_ chinese: String, _ english: String) -> String {
-        ProcessInfo.processInfo.environment["SCREENSHOT_LANGUAGE"] == "en" ? english : chinese
+        switch ProcessInfo.processInfo.environment["SCREENSHOT_LANGUAGE"] {
+        case "en": english
+        case "ja": japanese[english] ?? english
+        default: chinese
+        }
     }
+
+    /// Decision 1420: the Japanese of each English the tests pass to
+    /// ``shown(_:_:)``, as `Localizable.xcstrings` has it.
+    private static let japanese = ["Lines": "路線", "Done": "完了"]
 
     /// Decision 536: a train of a real line bought, the Neiwan Line's and
     /// the Danhai light rail's, followed: its card says what it is, the
@@ -5745,9 +5756,16 @@ final class WebsiteScreenshotTests: XCTestCase {
         XCUIDevice.shared.orientation = .landscapeLeft
         let app = XCUIApplication()
         // The workflow's `language` input en puts every test in English
-        // (the App Store's English screenshots).
-        let english = english || ProcessInfo.processInfo.environment["SCREENSHOT_LANGUAGE"] == "en"
-        let language = english ? ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"] : ["-AppleLanguages", "(zh-Hant)", "-AppleLocale", "zh_TW"]
+        // (the App Store's English screenshots); decision 1420: ja in
+        // Japanese, unless the test asks for English itself.
+        let asked = ProcessInfo.processInfo.environment["SCREENSHOT_LANGUAGE"]
+        let language = if english || asked == "en" {
+            ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        } else if asked == "ja" {
+            ["-AppleLanguages", "(ja)", "-AppleLocale", "ja_JP"]
+        } else {
+            ["-AppleLanguages", "(zh-Hant)", "-AppleLocale", "zh_TW"]
+        }
         // Kind store: no frame rate or gesture hint over the 3D map.
         let clean = ProcessInfo.processInfo.environment["SCREENSHOT_CLEAN"] == "1" && !extra.contains("-screenshot-3d-clean")
         app.launchArguments = ["-ui-testing"] + language + extra + (clean ? ["-screenshot-3d-clean"] : [])
