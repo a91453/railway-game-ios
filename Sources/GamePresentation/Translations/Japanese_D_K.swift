@@ -829,6 +829,9 @@ Keep Playing	続ける
 Keep trains at the ends	列車を両端に留める
 Keep {0}'s trains at the depot {1}, nearer its ends? Its trains run there empty when they are not needed, a shorter way.	{0}の列車を、両端に近い車両基地{1}に置きますか？不要なときの回送が短くなります。
 Keihan 8000 series	京阪 8000系
+Keihan Electric Railway	京阪電気鉄道
+Keihan Main and Oto Lines	京阪本線・鴨東線
+Keihan Nakanoshima Line	京阪中之島線
 Keihan Series 8000	京阪8000系
 Keikyu New 1000	京急新1000形
 Kept a month, {0} of interest in all; kept a year, {1}, and {2} with the loan repaid. Repay it whenever you like.	1か月借りると利息は合計{0}、1年なら{1}、元金と合わせて{2}です。いつでも返済できます。

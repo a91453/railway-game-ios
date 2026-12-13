@@ -370,6 +370,36 @@ class TheContractAgainstTheGame(Contract):
         self.game["branch_runs"] = [entry for entry in self.game["branch_runs"] if entry["network"] != "SHALUN"]
         self.assertFinds(tc.check_sale_in_game(self.contract, self.game), "SHALUN is recorded as for sale", "no runs")
 
+    def test_a_timetable_bundled_before_its_line_is_for_sale(self):
+        # Decision 1402: the South-Link timetable is in the game, the line not yet for sale.
+        self.assertEqual(self.contract["game"]["timetables_bundled"], ["tra-south-link-schedule.json"])
+        self.assertIn("tra-south-link-schedule.json", self.game["files"])
+        self.assertIsNone(line(self.contract, "南迴線").get("sale"))
+        self.assertEqual(tc.check_sale_in_game(self.contract, self.game), [])
+        unlisted = copy.deepcopy(self.contract)
+        unlisted["game"]["timetables_bundled"] = []
+        self.assertFinds(tc.check_sale_in_game(unlisted, self.game),
+                         "tra-south-link-schedule.json is planned but already in the game", "game.timetables_bundled")
+        gone = copy.deepcopy(self.game)
+        gone["files"].remove("tra-south-link-schedule.json")
+        self.assertFinds(tc.check_sale_in_game(self.contract, gone),
+                         "game.timetables_bundled lists tra-south-link-schedule.json, which is not in the game")
+        self.contract["game"]["timetables_bundled"].append("tra-north-link-schedule.json")
+        self.assertFinds(tc.check_sale_in_game(self.contract, self.game),
+                         "tra-north-link-schedule.json, not a planned timetable")
+        self.contract["game"]["timetables_bundled"] = ["tra-south-link-schedule.json"] * 2
+        self.assertFinds(tc.check_sale_in_game(self.contract, self.game), "tra-south-link-schedule.json 2 times")
+
+    def test_a_bundled_timetable_whose_line_goes_on_sale(self):
+        # Selling the South-Link Line leaves its planned entry and bundled file behind until both are dropped.
+        south = line(self.contract, "南迴線")
+        south["sale"], south["wave"] = {"network": "南迴線", "from": "枋寮", "to": "臺東"}, 0
+        self.assertFinds(tc.check_planned(self.contract), "tra-south-link-schedule.json", "already for sale")
+        self.contract["planned"]["timetables"] = [
+            entry for entry in self.contract["planned"]["timetables"] if entry["line"] != "南迴線"]
+        self.assertFinds(tc.check_sale_in_game(self.contract, self.game),
+                         "tra-south-link-schedule.json, not a planned timetable")
+
     def test_where_the_lines_meet_the_tras_others(self):
         meets = {(entry["name"], entry["line"]): entry["meets"] for entry in self.contract["junctions_outside"]}
         self.assertEqual(meets, {
@@ -611,7 +641,8 @@ class TheLedger(Contract):
         self.assertTrue(text.startswith("| 線 | "))
         self.assertEqual(text.count("\n| "), 8)
         for words in ("| 北迴線（花蓮–蘇澳新） | 13 | 79.6 km | 雙 79.6 km | 已開賣 `北迴線`（蘇澳新–花蓮，鋪雙線） | 0 |", "| 臺東線（臺東–花蓮） | 27 | 151.3 km | 雙 50.0 km、單 101.3 km |",
-                      "已開賣 `NEIWAN`（竹中–內灣，鋪單線）", "已開賣 `宜蘭線`（八堵–蘇澳，鋪雙線）", "沒有英文、日文站名的站：新馬\n", "太麻里→太麻李"):
+                      "已開賣 `NEIWAN`（竹中–內灣，鋪單線）", "已開賣 `宜蘭線`（八堵–蘇澳，鋪雙線）", "沒有英文、日文站名的站：新馬\n", "太麻里→太麻李",
+                      "已先收進遊戲、路線未開賣的時刻表：tra-south-link-schedule.json\n"):
             self.assertIn(words, text)
 
     def test_the_command(self):

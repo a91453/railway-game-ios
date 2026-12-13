@@ -51,7 +51,10 @@ final class Map3DCommercialKitTests: XCTestCase {
     }
 
     func testBuildingWindowsHaveBackingWithinFrameDepth() {
-        for p in Map3DCommercialKit.Part.allCases where p.category == .building {
+        // Decision 1393: the studio's three (``Map3DCommercialPilot``) have
+        // closed recessed windows in their own colour, no glazing panes
+        // (`Map3DCommercialPilotTests`).
+        for p in Map3DCommercialKit.Part.allCases where p.category == .building && !Map3DCommercialPilot.parts.contains(p) {
             let m = Map3DCommercialKit.model(for: p)
             var checked = 0
             for i in stride(from: 0, to: m.vertices.count, by: 3) {

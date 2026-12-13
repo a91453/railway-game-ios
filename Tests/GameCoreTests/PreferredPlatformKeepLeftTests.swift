@@ -154,4 +154,86 @@ final class PreferredPlatformKeepLeftTests: XCTestCase {
             XCTAssertEqual(path.traversals, keepLeft ? Self.crossingAtOnce : Self.crossingAtTheFarEnd, "keepLeft \(keepLeft)")
         }
     }
+
+    // MARK: - Decision 1394: accumulated switch penalties
+
+    /// Eastbound, staying on the straight south track costs 17 margins
+    /// (850 m): the split and 16 left-hand sidings. The north track bows
+    /// 384 m out and back in two S-curves spanning 128 m each. Even their
+    /// chords add more than 500 m. Only the last south edge has another
+    /// edge alongside at both ends. A stub can make the first north edge
+    /// a crossover too. Both paths share the approach to East.
+    private static func detourWorld(northCrossover: Bool, extraApproach: Int64 = 0) throws
+        -> (world: GameWorld, preference: LineRoutePreference, shortest: TrainPath, kept: TrainPath) {
+        let m = WorldCoordinate.unitsPerMetre
+        var world = try GameWorld(
+            bounds: WorldBounds(width: 1_700 * m + extraApproach, height: 600 * m),
+            economy: fixtureEconomy(balance: 1_000_000, costs: ConstructionCosts(track: 0, station: 0, train: 0)),
+            clock: GameClock(speed: .normal)
+        )
+        func node(_ x: Int64, _ y: Int64) throws -> TrackNodeID {
+            try world.buildTrackNode(at: WorldCoordinate(x: x * m, y: y * m))
+        }
+        let west = try node(0, 512), split = try node(128, 512), merge = try node(1_536, 512)
+        let northWest = try node(256, 128), northEast = try node(1_408, 128)
+        try world.buildTrackEdge(from: west, to: split) // e1, fromWest starts 48 m along it
+        let north = try world.buildTrackEdge(from: split, to: northWest, curve: .cubic(
+            PlanPoint(x: 192 * m, y: 512 * m), PlanPoint(x: 192 * m, y: 128 * m)))
+        try world.buildTrackEdge(from: northWest, to: northEast)
+        try world.buildTrackEdge(from: northEast, to: merge, curve: .cubic(
+            PlanPoint(x: 1_472 * m, y: 128 * m), PlanPoint(x: 1_472 * m, y: 512 * m)))
+        if northCrossover {
+            let stub = try node(192, 128)
+            try world.buildTrackEdge(from: stub, to: northWest)
+        }
+        var south = split
+        for i in 0..<16 {
+            let x = 320 + Int64(i) * 64
+            let turnout = try node(x, 512), siding = try node(x + 32, 510)
+            try world.buildTrackEdge(from: south, to: turnout)
+            try world.buildTrackEdge(from: turnout, to: siding)
+            south = turnout
+        }
+        try world.buildTrackEdge(from: south, to: merge)
+        let end = try world.buildTrackNode(at: WorldCoordinate(x: 1_664 * m + extraApproach, y: 512 * m))
+        let approach = try world.buildTrackEdge(from: merge, to: end)
+        let east = try world.buildStation(named: "East", at: PlanPoint(x: 1_584 * m + extraApproach, y: 544 * m)).id
+        try world.addTrackPlatform(east, on: approach, from: extraApproach + 16 * m, to: extraApproach + 48 * m)
+        world.setKeepLeft(true)
+        let platform = try XCTUnwrap(world.trackPlatforms(of: east).first)
+        let preference = LineRoutePreference(from: 0, to: 1, platform: platform)
+        let eligible = Set(world.berths(of: east, length: 0))
+        var memo = GameWorld.PathMemo()
+        let shortest = try XCTUnwrap(world.path(from: fromWest, toStation: east, length: 0, eligible: eligible, keepingLeft: false, memo: &memo))
+        let kept = try XCTUnwrap(world.path(from: fromWest, toStation: east, length: 0, eligible: eligible, keepingLeft: true, memo: &memo))
+        XCTAssertEqual(shortest.distance, 1_536 * m + extraApproach)
+        XCTAssertNotEqual(kept.traversals, shortest.traversals)
+        XCTAssertEqual(kept.traversals.first?.edge, north)
+        XCTAssertGreaterThan(kept.distance - shortest.distance, 500 * m)
+        XCTAssertEqual(world.crossovers(on: shortest), 1)
+        XCTAssertEqual(world.crossovers(on: kept), northCrossover ? 1 : 0)
+        return (world, preference, shortest, kept)
+    }
+
+    func testEqualCrossoversRejectALongDetour() throws {
+        let (world, preference, shortest, kept) = try Self.detourWorld(northCrossover: true)
+        XCTAssertGreaterThan(kept.distance - shortest.distance, shortest.distance / 50)
+        XCTAssertEqual(world.preferredPath(from: Self.fromWest, preference: preference, length: 0), shortest)
+    }
+
+    func testFewerCrossoversStillWinBeyondTheTieLimit() throws {
+        let (world, preference, shortest, kept) = try Self.detourWorld(northCrossover: false)
+        XCTAssertLessThan(world.crossovers(on: kept), world.crossovers(on: shortest))
+        XCTAssertEqual(world.preferredPath(from: Self.fromWest, preference: preference, length: 0), kept)
+    }
+
+    func testEqualCrossoversAllowExactlyTwoPercentOnALongLeg() throws {
+        let (_, _, short, detour) = try Self.detourWorld(northCrossover: true)
+        // Extend only the shared approach until the detour is exactly 2%.
+        let extra = (detour.distance - short.distance) * 50 - short.distance
+        for adjustment: Int64 in [0, -1] {
+            let (world, preference, shortest, kept) = try Self.detourWorld(northCrossover: true, extraApproach: extra + adjustment)
+            XCTAssertEqual(world.preferredPath(from: Self.fromWest, preference: preference, length: 0), adjustment == 0 ? kept : shortest)
+        }
+    }
 }

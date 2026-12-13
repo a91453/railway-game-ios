@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+@_exported import Map3DTrackLayout
 
 // QUAD-TRACK-PHASE2A-ENGINE (decision 1307): a real line laid on four
 // main tracks. Decision 1304 gave runs and route preferences a lane
@@ -24,66 +25,58 @@ import GameCore
 //
 // Neither reference lays four tracks: native.
 
-/// How a line's four tracks are shared out (decision 1307).
-enum TrackArrangement: Hashable, Sendable {
-    /// By direction: a fast and a stopping track each way, the lanes of
-    /// one line (``RunLane``).
-    case directional
-    /// By line: two double lines side by side sharing their stations,
-    /// each its own ``ServiceLine`` with no lanes.
-    case byLine
+// TrackArrangement, ExpressSide, QuadTrackRole, QuadTrackOrder and QuadSection
+// live in the shared `Map3DTrackLayout` target (decision 1366) and are
+// re-exported above so iOS, Android (`GameCoreC`) and existing tests share one
+// canonical definition.
+
+extension Map3DTrackLayout {
+    /// Both distances use the same origin in either travel direction.
+    struct Sample: Hashable, Sendable {
+        let reference: Double
+        let arc: Double
+        let point: WorldVector
+    }
 }
 
-/// Which pair of a directional four-track line the fast trains run on.
-enum ExpressSide: Hashable, Sendable {
-    /// Outside, the stopping trains inside (JR West's Kyoto and Kobe
-    /// Lines): the line's old double track is the stopping pair.
-    case outer
-    /// Inside, the stopping trains outside (the Keihan Main Line): the
-    /// line's old double track is the fast pair.
-    case inner
-}
-
-/// Decision 1334. Physical roles in increasing offset order, looking
-/// toward the last stop. A pair by line needs an explicit left-hand
-/// line, since neither line is the inner pair there.
-enum QuadTrackOrder: Hashable, Sendable {
-    case directional(ExpressSide)
-    case byLine(left: RunLane)
-
-    var slots: [QuadTrackLaying.Track] {
-        typealias Track = QuadTrackLaying.Track
-        let forward = Track(lane: .express, up: true)
-        let reverse = Track(lane: .express, up: false)
-        let localForward = Track(lane: .local, up: true)
-        let localReverse = Track(lane: .local, up: false)
-        switch self {
-        case .directional(.outer): return [forward, localForward, localReverse, reverse]
-        case .directional(.inner): return [localForward, forward, reverse, localReverse]
-        case .byLine(left: .express): return [forward, reverse, localForward, localReverse]
-        case .byLine(left: .local): return [localForward, localReverse, forward, reverse]
+extension Map3DTrackLayout.Transition {
+    /// Sample the canonical way once, including both ramp ends and
+    /// all its vertices. Only the WorldPath input uses world units.
+    /// Each track has its own cumulative length, even on a curve.
+    func samples(on path: WorldPath, reverse: Bool = false) -> [Map3DTrackLayout.Sample]? {
+        let unit = Double(WorldCoordinate.unitsPerMetre)
+        let length = path.length / unit
+        guard length.isFinite, length > 0, interval.lowerBound >= 0, interval.upperBound <= length else { return nil }
+        let controls = (path.distances.map { $0 / unit } + [interval.lowerBound, interval.upperBound]).sorted()
+        var result: [Map3DTrackLayout.Sample] = []
+        var arc = 0.0
+        func point(_ s: Double) -> WorldVector {
+            path.point(at: s * unit) * (1 / unit) + path.tangent(at: s * unit).normal * offset(at: s)
         }
-    }
-}
-
-/// Standard four-track sections in metres, centred on the midpoint of
-/// the old double track. Unlike the anchored Phase 2A cross-section,
-/// even the track at zero moves when the middle gap takes an island.
-enum QuadSection: Hashable, Sendable {
-    case through, singleIsland, twinIslands, tripleIslands
-
-    private static let spacing = QuadGeometry.spacing / QuadGeometry.metre
-    private static let island = QuadGeometry.island / QuadGeometry.metre
-
-    var centres: [Double] {
-        let middle = -Self.spacing / 2
-        let halfGap = (self == .singleIsland || self == .tripleIslands ? Self.island : Self.spacing) / 2
-        let outer = halfGap + (self == .twinIslands || self == .tripleIslands ? Self.island : Self.spacing)
-        return [middle - outer, middle - halfGap, middle + halfGap, middle + outer]
-    }
-
-    func offset(of track: QuadTrackLaying.Track, in order: QuadTrackOrder) -> Double? {
-        order.slots.firstIndex(of: track).map { centres[$0] }
+        // The midpoint alone misses a symmetric S-curve. Check
+        // the quarter points as well before keeping a chord.
+        func append(to s: Double, point b: WorldVector) {
+            if let last = result.last {
+                let span = s - last.reference
+                guard span > 0 else { return }
+                let a = last.point
+                if span > 0.01 && (span > 16 || [0.25, 0.5, 0.75].contains(where: {
+                    point(last.reference + span * $0).distance(toSegment: a, b) > 0.03
+                })) {
+                    let mid = last.reference + span / 2
+                    append(to: mid, point: point(mid))
+                    append(to: s, point: b)
+                    return
+                }
+                let step = (b - a).length
+                guard step > 0 else { return }
+                arc += step
+            }
+            result.append(Map3DTrackLayout.Sample(reference: s, arc: arc, point: b))
+        }
+        for s in controls { append(to: s, point: point(s)) }
+        if reverse { result.reverse() }
+        return result
     }
 }
 
@@ -430,11 +423,8 @@ enum QuadGeometry {
 /// tracks coming in to those going out, where the trains turn back; the
 /// platforms; and a train of each lane standing at each end.
 struct QuadTrackLaying {
-    /// A track, by its lane and way.
-    struct Track: Hashable, Sendable {
-        let lane: RunLane
-        let up: Bool
-    }
+    /// A track, by its lane and way (shared ``QuadTrackRole`` in `Map3DTrackLayout`).
+    typealias Track = QuadTrackRole
 
     /// A crossover laid: between which tracks, by its pieces, and at
     /// which station (by its index).

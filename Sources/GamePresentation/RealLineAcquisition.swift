@@ -1,4 +1,5 @@
 import GameCore
+import Map3DTrackLayout
 
 // Buying a real branch line (ARCHITECTURE decision 315): on a real-world
 // map, a TRA branch line with its track, stations, trains and real
@@ -489,6 +490,15 @@ public struct RealBranchLine: Hashable, Sendable {
         if system == "hanshin", network == "HS", name == "尼崎", !end {
             return [(island, 1, false), (-island, 1, true)]
         }
+        // Decision 1385: the Haruka's bay at Kyoto (track 30) has the
+        // station building on its north side (on its right going up the
+        // line, west): every other bay track the timetable needs stands
+        // on its south side, where the real station's through tracks lie.
+        // One either side, as every end's, the north one ran into the
+        // building's west tower.
+        if system == "jrwest", network == "HRK", name == "京都", end {
+            return (1...3).map { (-Double($0) * RealWorldDemo.groundLoopOffset, $0, false) }
+        }
         // Real Kokura Shinkansen station has two island platforms and four tracks
         // (島式 2 面 4 線, 11–14 番線): tracks 11–13 serve Sanyo Shinkansen while
         // track 14 keeps Sanyo–Kyushu through trains clear of Sanyo arrivals.
@@ -923,8 +933,49 @@ public struct RealBranchLine: Hashable, Sendable {
     /// beams end inside Kokura Station's building, short of JR's tracks
     /// through it (some 77 m past the stop, where a run-on crossed them
     /// at their height).
+    ///
+    /// Decision 1385: and the Limited Express Haruka's at Kyoto, whose
+    /// real track 30 is a bay cut into the west end of platform 0, ending
+    /// at a buffer stop short of the station building. Run on 260 m east
+    /// as every other end, the track went through the building's west
+    /// tower and its hall (``Map3DKyotoStation``), and its loops rejoined
+    /// it inside them.
     func endsAtItsPlatforms(_ name: String) -> Bool {
-        system == "kitakyushumonorail" && network == "KM" && name == "小倉"
+        if system == "kitakyushumonorail" && network == "KM" && name == "小倉" { return true }
+        // Decision 1349: Hankyu's two stub termini. South of Osaka-umeda
+        // the run-on reached JR's tracks at Osaka (230 m on). East of
+        // Kyoto-kawaramachi, in the tunnel under Shijo, it reached
+        // Keihan's tunnel at Gion-shijo (226 m on) at the same depth.
+        // The real tracks end at the platforms at both ends.
+        if id == "hankyu:HK" && (name == "大阪梅田" || name == "京都河原町") { return true }
+        // Decision 1349: Keihan's Yodoyabashi, a terminus under the street
+        // whose run-on reached the Midosuji Line's tunnel at its own
+        // depth, and its Nakanoshima Line's Temmabashi, where a run-on
+        // ran into the main line's curve toward Kyobashi.
+        if system == "keihan" && ((network == "KH" && name == "淀屋橋") || (network == "KHN" && name == "天滿橋")) { return true }
+        // Decision 1385: the Haruka's bay at Kyoto (``bufferStop``).
+        return Self.bufferStop(system: system, network: network, name: name) != nil
+    }
+
+    /// Decision 1385: the buffer stop a line's bay track ends at, at its
+    /// end `name` (``endsAtItsPlatforms(_:)``), where the line as drawn
+    /// stops short of it: the track runs on from the drawing's end
+    /// straight to it and no further, and the platform stands back from
+    /// it by its margin (``RealWorldDemo/platformMargin``). `nil` for
+    /// every other end.
+    ///
+    /// The Haruka's at Kyoto: the pack's drawing of the line stops at the
+    /// station's point, the middle of platform 30 (235 m, the west part of
+    /// the 558 m platform 0 and 30 share), 254.6 m west of the station
+    /// building's middle; the buffer stands at platform 30's east end,
+    /// where platform 0 begins. On ``Map3DKyotoStation`` (built on
+    /// PLATEAU's Kyoto City 2025 buildings and OpenStreetMap's outlines)
+    /// platform 0's west end is 135.7 m west of the model's middle and the
+    /// west tower's south wall 28.9 m north of it: the buffer 138 m west
+    /// and 25 m north of the middle, 2.3 m short of platform 0 and the
+    /// track 3.9 m clear of the tower.
+    static func bufferStop(system: String, network: String, name: String) -> (latitude: Double, longitude: Double)? {
+        system == "jrwest" && network == "HRK" && name == "京都" ? (34.9856160, 135.7571083) : nil
     }
 
     /// KAGOSHIMA-REALISTIC-2 (decision 1119's later note): whether, bought
@@ -980,7 +1031,10 @@ public struct RealBranchLine: Hashable, Sendable {
     /// ``rulingGrade``, then the demo's 2.5 % where that is gentler and no
     /// line within it fits.
     var risingGrades: [Double] {
-        if id == "kintetsu:A" { return [rulingGrade, 0.035] }
+        // Decision 1349: Keihan's main line climbs from Temmabashi's
+        // tunnel to its viaduct over the Loop Line at Kyobashi. The
+        // Nakanoshima Line descends below the Midosuji Line at Oebashi.
+        if id == "kintetsu:A" || id == "keihan:KH" || id == "keihan:KHN" { return [rulingGrade, 0.035] }
         return rulingGrade < RealWorldDemo.rulingGrade ? [rulingGrade, RealWorldDemo.rulingGrade] : [rulingGrade]
     }
 
@@ -1102,6 +1156,11 @@ public struct RealBranchLine: Hashable, Sendable {
         "hanshin|HS": DisplayLanguage.japanese.text("Hanshin Main Line", "阪神本線"),
         "hanshin|HSN": DisplayLanguage.japanese.text("Hanshin Namba Line", "阪神難波線"),
         "kintetsu|A": DisplayLanguage.japanese.text("Kintetsu Namba and Nara Line", "近鐵難波・奈良線"),
+        // Decision 1349: Keihan's and Nankai's lines.
+        "keihan|KH": DisplayLanguage.japanese.text("Keihan Main and Oto Lines", "京阪本線・鴨東線"),
+        "keihan|KHN": DisplayLanguage.japanese.text("Keihan Nakanoshima Line", "京阪中之島線"),
+        "nankai|NK": DisplayLanguage.japanese.text("Nankai Main Line", "南海本線"),
+        "nankai|NKA": DisplayLanguage.japanese.text("Nankai Airport Line", "南海空港線"),
     ]
 
     /// Decision 400: the runs of the light rail or metro `id`, from where
@@ -2348,7 +2407,12 @@ extension RealLineLaying {
         for lane in lanes {
             guard let drawn = drawnWayAndStops(of: lane.beside, frame: frame, railways: railways, traces: traces) else { continue }
             let other = drawn.way
-            let offset = lane.offset * RealLineAcquisition.metre, reach = Self.laneReach
+            // Decision 1349: Haruka can run beside JR's airport tracks
+            // when it cannot merge. Reserve that lane even when Nankai
+            // is bought first, keeping its gap beyond Haruka's outer rail.
+            let outer = line.id == "nankai:NKA"
+                ? RealBranchLine.lanes(of: "jrwest:HRK").first { $0.beside == lane.beside }?.offset ?? 0 : 0
+            let offset = (outer + lane.offset) * RealLineAcquisition.metre, reach = Self.laneReach
             let otherNear = WorldPath.Near(other, reach: 2 * reach)
             // The shared stations: where each stands along the other's
             // drawing, and how far off it the way stands there.
@@ -2786,6 +2850,18 @@ extension RealLineLaying {
         let layouts = runs.stops.indices.map {
             line.stationLayout.holding(half: halves[$0] + (longer[$0] ? RealWorldDemo.platformMargin : 0)).ends(of: line, at: runs.stops[$0])
         }
+        // Decision 1385: an end whose bay track ends at a buffer stop the
+        // drawn line stops short of (``RealBranchLine/bufferStop(system:network:name:)``):
+        // the track runs on straight to the buffer, and its station stands
+        // back from it, its platform's end a margin short of the buffer.
+        var bufferStops: [Int: WorldVector] = [:]
+        for stop in Set([0, runs.stops.count - 1]) where !(joined != nil && stop == 0) {
+            guard let buffer = RealBranchLine.bufferStop(system: line.system, network: line.network, name: runs.stops[stop]).map(onMap) else { continue }
+            let from = traced.point(at: stop == 0 ? 0 : traced.length), back = halves[stop] + RealWorldDemo.platformMargin
+            guard world.bounds.contains(buffer.plan), (buffer - from).length > RealLineAcquisition.metre else { continue }
+            bufferStops[stop] = buffer
+            points[stop] = buffer - (buffer - from).unit * back
+        }
         // Decision 995: far enough on for the deepest loops of an end
         // (a high-speed line's reach 400 m), every other layout's, whose
         // loops reach no further than 200 m, as it was; decision 1032, of
@@ -2831,6 +2907,8 @@ extension RealLineLaying {
             return line.runsOnOnlyPastItsLoops ? past : max(RealLineAcquisition.runOn, past)
         }
         func runOn(from end: WorldVector, leaving way: WorldVector, at stop: Int) -> [WorldVector] {
+            // Decision 1385: straight to its buffer stop, and no further.
+            if let buffer = bufferStops[stop] { return [buffer] }
             guard let (_, site, points) = depotEnds.first(where: { $0.stop == stop }) else { return [end + way * runOnLength(at: stop)] }
             // Decision 602: a fanned yard's lead along the real leads to
             // its throat, from where the line's track runs on past the end.
@@ -3379,7 +3457,11 @@ extension RealLineLaying {
             let before = { (index: Int) in index > 0 ? along[index - 1].along : nil }
             let after = { (index: Int) in index < along.count - 1 ? along[index + 1].along : nil }
             let strict = along.indices.map {
-                RealLineAcquisition.isSunk(at: along[$0].along, before: before($0), after: after($0), carried: carried)
+                // Decision 1349: the main line climbs out of its tunnel
+                // just past Temmabashi. Keep both lines underground even
+                // where the tunnel ends short of the usual 160 m reach.
+                (line.system == "keihan" && runs.stops[$0] == "天滿橋")
+                    || RealLineAcquisition.isSunk(at: along[$0].along, before: before($0), after: after($0), carried: carried)
             }
             func isUnder(_ index: Int) -> Bool {
                 if strict[index] { return true }
@@ -3481,8 +3563,14 @@ extension RealLineLaying {
             // data says.
             let storey = storeys[index]
             // Decision 809: stood up to clear the company's track there.
-            let stoodUp = raising == .viaductsAndShared && shared && storey == nil
+            // Decision 1349: the two airport lines have separate lanes.
+            // A crossing inland must not lift either station on the bridge
+            // approach or at the airport above the other line's platforms.
+            let airportPair = (line.id == "jrwest:S" || line.id == "nankai:NKA") && (name == "臨空城" || name == "關西機場")
+            let stoodUp = raising == .viaductsAndShared && shared && storey == nil && !airportPair
             let raised = storey.map { $0.level == .elevated } ?? {
+                // Both lanes enter Rinku Town on the bridge viaduct.
+                if airportPair && name == "臨空城" { return true }
                 if RealTrackLevel.declared(line: line.id, station: name)?.level == .ground { return stoodUp }
                 return switch raising {
                 case .none: false
@@ -3499,6 +3587,12 @@ extension RealLineLaying {
                 ? height + (stoodUp ? RealLineAcquisition.raisedStation : RealLineAcquisition.viaductStation)
                 : sunk ? height - RealLineAcquisition.sunkStation - 2 * RealWorldDemo.stationReach : height - RealWorldDemo.stationReach
             var level = TrackRise.Level(span, from: low, to: low + 2 * RealWorldDemo.stationReach)
+            // Decision 1349: allow for the lower bank under the outer
+            // tracks at Demachiyanagi and the adjoining Nakanoshima
+            // platforms at Temmabashi before fixing the shared height.
+            if mapped, sunk, line.id == "keihan:KH", name == "出町柳" || name == "天滿橋" {
+                level = TrackRise.Level(span, from: low, to: height - RealLineAcquisition.sunkStation - 2 * RealLineAcquisition.metre)
+            }
             // Decision 1272: at the guideway a station landmark was built
             // round, over the lowest ground under it, as it stands.
             let stood = RealBranchLine.landmarkGuideway(system: line.system, network: line.network, name: name)
@@ -3555,6 +3649,11 @@ extension RealLineLaying {
             // Level as far as where the lines it crosses cross it.
             if let storey, storey.level != .ground {
                 level = storey.levelTrack(span, along: path, ground: pointGround, fallback: height)
+                // Decision 1349: the outer track at Kyobashi crosses the
+                // Loop Line on the approach to the level platform span.
+                if line.id == "keihan:KH", name == "京橋" {
+                    level = TrackRise.Level(level.range, at: level.low + Self.crossingMargin)
+                }
                 level.staysUnder = sunk
                 storeyLevels.append((level.range, level.low))
             }
@@ -3572,6 +3671,25 @@ extension RealLineLaying {
                 level = TrackRise.Level(fold.turnout...fold.onward, from: level.low, to: level.high)
             }
             if stood != nil { landmarkLevels[levels.count] = regular }
+            levels.append(level)
+        }
+        // Decision 1349: between Izumisano and Hagurazaki, JR crosses
+        // over Nankai. Keep the main line at ground level here so JR
+        // can use its viaduct even when it is bought second.
+        if line.id == "nankai:NK" {
+            let crossing = WorldVector(frame.worldPosition(latitude: 34.40525, longitude: 135.30717))
+            let there = path.nearest(crossing).along
+            levels.append(TrackRise.Level((there - Self.storeyReach)...(there + Self.storeyReach), at: pointGround(crossing)))
+        }
+        // Decision 1349: west of Fukushima, Hanshin climbs out of its
+        // tunnel under Haruka. If Hanshin is already laid, keep the JR
+        // viaduct clear across both tracks on the ramp to Noda.
+        if line.id == "jrwest:HRK", world.acquisition(of: "hanshin:HS") != nil {
+            let crossing = WorldVector(frame.worldPosition(latitude: 34.69413, longitude: 135.48115))
+            let there = path.nearest(crossing).along
+            let deck = pointGround(crossing) + RealLineAcquisition.viaductStation + Self.crossingMargin
+            var level = TrackRise.Level((there - Self.storeyReach)...(there + Self.storeyReach), from: deck, to: deck + TrackRise.highest)
+            level.firm = true
             levels.append(level)
         }
         // Decision 1301: Tokaido Shinkansen crosses Hankyu Kyoto Main Line's
@@ -3613,7 +3731,10 @@ extension RealLineLaying {
             // one track between all day).
             let fromEnd = joined?.stop == 0
             let a = !leavesThrough && !fromEnd ? first.upperBound + gap : first.lowerBound, b = last.lowerBound - gap
-            let out = fromEnd ? RealLineAcquisition.joinLead : ramp
+            // Decision 1349: Kitahama is only 352 m from Yodoyabashi.
+            // Its 144 m platform needs 16 m clear at either end. Beyond
+            // the 200 m throat and 30 m gap, one 30 m edge fits before it.
+            let out = fromEnd ? RealLineAcquisition.joinLead : (line.id == "keihan:KH" ? gap : ramp)
             guard b - a > 2 * ramp + gap else {
                 return refused("The line is too short for its second track here.", "這條線太短，放不下第二條正線。")
             }
@@ -4408,6 +4529,18 @@ extension RealLineLaying {
                 for side in [-1.0, 1.0] {
                     let moved = min(max(middle + side * Double(step) * 8 * RealLineAcquisition.metre, 0), path.length)
                     if !wet(path.point(at: moved)) { return path.point(at: moved).plan }
+                }
+            }
+            // Decision 1349: Keihan's tunnels also run along the river.
+            // If the entire stretch is wet, look across it for the station
+            // entrance within the same 48 m, leaving the platforms in place.
+            if line.system == "keihan" {
+                let normal = path.tangent(at: middle).normal
+                for step in 1...6 {
+                    for side in [-1.0, 1.0] {
+                        let bank = at + normal * (side * Double(step) * 8 * RealLineAcquisition.metre)
+                        if !wet(bank) { return bank.plan }
+                    }
                 }
             }
             return at.plan

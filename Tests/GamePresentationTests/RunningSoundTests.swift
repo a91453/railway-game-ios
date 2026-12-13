@@ -205,8 +205,9 @@ final class RunningSoundTests: XCTestCase {
 
     /// Decision 664: the motors' loop is the one made nearest the speed,
     /// played at that speed over its own, so the pitch follows the speed;
-    /// pulling away at 45 km/h, where no tone was heard, borrows a
-    /// neighbour. Nothing below 1 km/h, while coasting or not moving.
+    /// decision 1412: pulling away at 45 km/h has a loop of its own, so
+    /// the speed between 30 and 68 no longer stretches a neighbour by half.
+    /// Nothing below 1 km/h, while coasting or not moving.
     func testTheMotorsPitchFollowsTheSpeed() throws {
         XCTAssertNil(MotorSound.of(.powering, atKMH: 0.9, under: .electric))
         XCTAssertNil(MotorSound.of(.coasting, atKMH: 60, under: .electric))
@@ -218,15 +219,20 @@ final class RunningSoundTests: XCTestCase {
             XCTAssertEqual(sound.rate, 1, "\(kmh) km/h")
         }
         XCTAssertFalse(try XCTUnwrap(MotorSound.of(.braking, atKMH: 13, under: .electric)).loop.isSteady)
-        for (kmh, made) in [(4.0, 4), (14, 14), (30, 30), (68, 68)] {
+        for (kmh, made) in [(4.0, 4), (14, 14), (30, 30), (45, 45), (68, 68)] {
             let sound = try XCTUnwrap(MotorSound.of(.powering, atKMH: kmh, under: .electric))
             XCTAssertEqual(sound.loop, MotorSound.Loop(mode: .power, kmh: made))
             XCTAssertEqual(sound.rate, 1, accuracy: 1e-9)
         }
-        let borrowed = try XCTUnwrap(MotorSound.of(.powering, atKMH: 45, under: .electric))
-        XCTAssertEqual(borrowed.loop.kmh, 30)
-        XCTAssertEqual(borrowed.rate, 1.5, accuracy: 1e-9)
         XCTAssertEqual(MotorSound.of(.braking, atKMH: 45, under: .electric)?.loop, MotorSound.Loop(mode: .brake, kmh: 45))
+        // Decision 1412: between 30 and 68 km/h pulling away, the loop
+        // nearest by ratio, played at most about 1.22 times its own speed.
+        for kmh in stride(from: 30.0, through: 68, by: 0.5) {
+            let sound = try XCTUnwrap(MotorSound.of(.powering, atKMH: kmh, under: .electric))
+            XCTAssertEqual(sound.loop.kmh, kmh < (30.0 * 45).squareRoot() ? 30 : kmh < (45.0 * 68).squareRoot() ? 45 : 68, "\(kmh) km/h")
+            XCTAssertLessThanOrEqual(sound.rate, 1.24, "\(kmh) km/h")
+            XCTAssertGreaterThanOrEqual(sound.rate, 0.8, "\(kmh) km/h")
+        }
         // Above the last loop it is played faster, up to twice.
         XCTAssertEqual(MotorSound.of(.powering, atKMH: 120, under: .electric)?.rate ?? 0, 1.76, accuracy: 1e-9)
         XCTAssertEqual(MotorSound.of(.powering, atKMH: 200, under: .electric)?.rate, 2)
