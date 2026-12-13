@@ -76,6 +76,7 @@ Takes a photo of the airport to save or share.	空港の写真を撮って保存
 Takes a photo of the boats to save or share.	船の写真を撮って保存・共有できます。
 Takes a photo of the cabins to save or share.	ゴンドラの写真を撮って保存・共有できます。
 Takes a photo of the trains to save or share.	列車の写真を撮って保存・共有します。
+Takes in the whole scene: the line, the town and the sky.	路線、街並み、空まで景色全体を収めます。
 Takes it off the track and brings {0}.	線路から外し、{0}を受け取ります。
 Taking off	離陸中
 Taking off from Rovaniemi Airport	ロヴァニエミ空港から離陸
@@ -230,6 +231,7 @@ Taxiing to the runway	滑走路へ地上走行中
 Teachers' Day	教師節
 Teal	青緑
 Teal locomotive, navy coaches	青緑の機関車、紺の客車
+Telephoto Close-up	望遠クローズアップ
 Temple	寺院
 Temple square	寺院前広場
 Temples	寺廟
@@ -418,7 +420,6 @@ The fullest train of a day leaves {0} full on average	1日で最も混む便の�
 The game as it is now is kept as an autosave, so you can come back to it.	現在のゲームは自動保存として残るので、あとで戻れます。
 The game is not affiliated with any of the operators above.	本ゲームは上記のいずれの事業者とも関係ありません。
 The game is running at {0}, slower than {1}.	ゲームは{0}で動作しており、設定の{1}より遅くなっています。
-The green low-floor tram has a new, finer model, near and far, and its doors open at stations.	緑色の低床路面電車が近景・遠景ともに細かな新モデルになり、駅でドアが開閉します。
 The game no longer closes by itself shortly after opening while a map downloads.	地図のダウンロード中に、起動してすぐゲームが勝手に終了する問題を修正しました。
 The game pauses when a typhoon is announced, a goal is met, the cash goes below zero or a challenge has a week left. As each month begins, a monthly report compares the month with the one before; it is always kept in the news log.	台風の発表、目標の達成、現金のマイナス、チャレンジの残り1週間でゲームが一時停止します。毎月の初めに月次レポートで前月と比較し、ニュースに必ず記録されます。
 The game really runs {0} times real time, slower than its speed	ゲームは実時間の{0}倍で動作しており、設定速度に追いつきません
@@ -428,6 +429,7 @@ The game will be in {0} the next time it opens. {1}	次回起動時から{0}に�
 The game will use the {0}'s language the next time it opens. {1}	次回起動時から{0}の言語を使います。{1}
 The goal was not met in time. Try again?	期限内に目標を達成できませんでした。もう一度挑戦しますか？
 The goods waiting there go with it.	そこで待っている貨物も失われます。
+The green low-floor tram has a new, finer model, near and far, and its doors open at stations.	緑色の低床路面電車が近景・遠景ともに細かな新モデルになり、駅でドアが開閉します。
 The ground there has not been read yet.	その場所の地面はまだ読み込まれていません。
 The ground's height; hatching marks slopes steeper than 30%, where the city cannot build.	地面の標高です。斜線は30%を超える急斜面で、都市は開発できません。
 The hillside is too steep to build or zone on.	斜面が急すぎて、建設も用途地域の指定もできません。
@@ -524,6 +526,8 @@ The station is at its largest.	駅は最大規模です。
 The station master's reminders, goals met, holidays and typhoons are kept here.	駅長からのお知らせ、達成した目標、祝日、台風がここに記録されます。
 The station page lists the stations within walking distance, with the minutes to walk and the lines there.	駅ページの「乗り換え」に、歩いて行ける駅と徒歩の分数、そこを通る路線が並びます。
 The station's shops are at their top level.	この駅の店舗は最高レベルです。
+The sun at its highest, with short shadows.	太陽が最も高く、影が短くなります。
+The sun does not set here today.	今日はここでは日が沈みません。
 The system's map data cache was damaged when the app was updated, and restarting the device does not clear it. Before you delete and reinstall the app, check that your saves show In iCloud, or use Export Save to keep a copy: saves kept only on this device are deleted with the app.	アプリの更新で端末の地図データのキャッシュが壊れ、再起動しても直りません。アプリを削除して再インストールする前に、セーブが「iCloudに保存済み」になっているか確認するか、「セーブを書き出す」でコピーを残してください。この端末だけにあるセーブはアプリと一緒に削除されます。
 The system's map data cache was damaged when the app was updated, and restarting the device does not clear it. Delete the app and install it again to download the maps normally. Saves in iCloud stay; saves kept only on this device are deleted with the app.	アプリのアップデート時にシステムの地図データキャッシュが壊れ、端末を再起動しても直りません。アプリを削除して再インストールすると、地図を正常にダウンロードできるようになります。iCloud のセーブデータは残りますが、この端末にだけあるセーブデータはアプリと一緒に削除されます。
 The ten railway lines of Hong Kong’s MTR, from the Airport Express to the Disneyland Resort Line, each in its own colour, with their stations’ Chinese and English names. Their trains run to times estimated from how often and how fast the real trains ran on the days they were watched.	香港MTRの10路線（エアポート・エクスプレスからディズニーランド・リゾート線まで）を各路線の色で描き、駅名は中国語と英語です。列車は、観測した日の実際の列車の運転間隔と所要時間から推定した時刻で走ります。
@@ -932,6 +936,7 @@ Use the depot {0}	車両基地{0}を使う
 Use the riders waiting now	いまの待ち客数に戻す
 Used the emergency brake	非常ブレーキを使用
 Used the processor heavily at {0}	{0}にプロセッサを多く使用
+Uses the game's own time of day.	ゲーム内の今の時刻の光で写します。
 Usual fare in this city: {0}.	この都市の通常運賃：{0}。
 VR’s trains in Lapland	ラップランドのVRの列車
 Valley Local	谷間の各停
@@ -976,6 +981,7 @@ Wan Chai–Tsim Sha Tsui	湾仔〜尖沙咀
 Warm D Dorian evening descent	柔らかなDドリアンの夕暮れの帰路
 Warm rising four-note cue	発車向けの明るく上行する4音
 Warm, clear station piano	温かく澄んだ駅ピアノ
+Warm, low light just before sunset.	日没直前の、低く暖かい光です。
 Watch the next train in 3D	次の列車を3Dで見る
 Watches the train arrive from the platform of its next stop.	次の停車駅のホームから列車の到着を見ます。
 Water	水域
@@ -1040,6 +1046,7 @@ White	白
 Whole network	路線網全体
 Why did the game slow down from 60× to 10×?	なぜ60×から10×へ自動減速したのですか？
 Why it loses money	赤字の理由
+Wide Landscape	広角風景
 Wide-body jet	ワイドボディ機
 Wider line, more riders; red is over capacity	線が太いほど利用者が多く、赤は輸送力超過
 Wider platform · {0}	ホーム拡幅・{0}

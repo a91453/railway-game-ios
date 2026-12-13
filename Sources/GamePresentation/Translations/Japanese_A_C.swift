@@ -260,6 +260,7 @@ Adopt Bar 1 from My Melodies	マイメロディの1小節目を使う
 Advanced	詳細設定
 Advanced: 	詳細：
 After an update, the Japan map's download no longer stays at 99%: the start screen follows it and says when the map is ready.	アップデート後、日本地図のダウンロードが99%で止まらなくなりました。スタート画面が進み具合に合わせて更新され、準備ができたら知らせます。
+After dark, with street lights and windows lit.	日が暮れて、街灯や窓に明かりがともります。
 After the last train, they go there; before the first, they come out.	終電のあと列車はそこへ入り、始発の前に出てきます。
 After you build two stations joined by track, Build offers their line in one tap; New Line in Lines starts picking stations at once.	線路でつながった駅を2つ建てると、「建設」からワンタップで路線を作れます。「路線」の「新しい路線」を押すとすぐに駅選びが始まります。
 Against stop order	停車順と逆
@@ -477,6 +478,7 @@ Bridge	ブリッジ
 Bridge or viaduct	橋梁・高架
 Bright C major broken-chord climb	明るいCメジャーの分散和音の上昇
 Bring {0} t more by train and the town round this station grows {1}% faster.	列車であと{0} t運ぶと、この駅周辺の町の成長が{1}%速くなります。
+Brings a far train close and stacks the scenery behind it.	遠くの列車を引き寄せ、背景を重ねるように写します。
 Brings {0}.	{0}を受け取ります。
 Bronze	銅
 Brown	茶
