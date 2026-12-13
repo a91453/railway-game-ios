@@ -611,7 +611,10 @@ def measured(lines, staged=STAGED):
 def staged_files(staged=STAGED):
     """{name: bytes} of every staged file, for `kansai_sources.json`."""
     out = {}
-    for folder, _, names in sorted(os.walk(staged)):
+    for folder, dirs, names in os.walk(staged):
+        if folder == os.fspath(staged):
+            dirs[:] = [d for d in dirs if d not in ("wave3a", "wave3b", "wave3d")]
+        dirs.sort()
         for name in sorted(names):
             path = os.path.join(folder, name)
             out[os.path.relpath(path, staged).replace(os.sep, "/")] = os.path.getsize(path)
