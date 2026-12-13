@@ -614,7 +614,7 @@ def staged_files(staged=STAGED):
     for folder, subdirs, names in os.walk(staged):
         # Independent Wave 3 manifests, including in copies of the main stage.
         if folder == os.fspath(staged):
-            subdirs[:] = [d for d in subdirs if d not in ("wave3a", "wave3b")]
+            subdirs[:] = [d for d in subdirs if d not in ("wave3a", "wave3b", "wave3d")]
         subdirs.sort()
         for name in sorted(names):
             path = os.path.join(folder, name)
