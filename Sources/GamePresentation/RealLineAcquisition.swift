@@ -3739,6 +3739,17 @@ extension RealLineLaying {
                 if side < 0 || site.mayLeaveTheFirstTrack, withinSecond(reach.lowerBound, reach.upperBound),
                    !spans.contains(where: { $0.overlaps(reach) }), !taken.contains(where: { $0.overlaps(reach) }) {
                     forced += marks
+                    // Decision 1360: a node a train's length past the
+                    // crossover toward the end the depot stables for, where
+                    // a train waiting for that end's throat stops clear of
+                    // the crossover (``RealLineDepotSite/standsClearOfItsCrossover``).
+                    if site.standsClearOfItsCrossover, let end = site.stablesFor.flatMap({ runs.stops.firstIndex(of: $0) }) {
+                        let clear = Double(platformLength) + RealWorldDemo.platformMargin + gap
+                        let at = end == 0 ? marks[0] - clear : marks[marks.count - 1] + clear
+                        if at > second.a + ramp + gap, at < second.b - ramp - gap, !spans.contains(where: { $0.contains(at) }) {
+                            forced.append(at)
+                        }
+                    }
                     depotsAt.append((site, points, j, side >= 0))
                     taken.append(reach)
                 }

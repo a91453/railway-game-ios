@@ -379,6 +379,7 @@
 		FA5E945004098B31E472B3DD /* melody-bell-78.wav in Resources */ = {isa = PBXBuildFile; fileRef = AA99629FC37425F02A383B9F /* melody-bell-78.wav */; };
 		FC241AD56D15C8B70E94CAD5 /* tra-schedule.json in Resources */ = {isa = PBXBuildFile; fileRef = 1ACC17DC0E166BCC6795AF34 /* tra-schedule.json */; };
 		FC5DF7D86135072E69D33064 /* MapCoverageButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = C672FB058D7EDDE7177AF07E /* MapCoverageButton.swift */; };
+		FC63DC681FA241F9DBDD0ED6 /* tra-south-link-schedule.json in Resources */ = {isa = PBXBuildFile; fileRef = 038712850D47476F88190B3F /* tra-south-link-schedule.json */; };
 		FC698A6F5A2379335FC7CC65 /* NewsLogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE2E4A53A2F134FC8BD9D4F7 /* NewsLogView.swift */; };
 		FC936165E05580706AC8015F /* ntmc_circular_ridership.json in Resources */ = {isa = PBXBuildFile; fileRef = 60AD430078BC348CA2F99EFB /* ntmc_circular_ridership.json */; };
 		FCACC6D082F78ADFFCC373DB /* departure-e.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 503321E830F0B6D127E92AE9 /* departure-e.m4a */; };
@@ -421,6 +422,7 @@
 		00A3435B9D12725EEF9D3FA3 /* Feature284To286UITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Feature284To286UITests.swift; sourceTree = "<group>"; };
 		00A8F3631F768FD60F80B449 /* rail-squeal-ext-02.m4a */ = {isa = PBXFileReference; path = "rail-squeal-ext-02.m4a"; sourceTree = "<group>"; };
 		01BEE1289DAE317B9E7290A0 /* TrainShowcaseUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainShowcaseUITests.swift; sourceTree = "<group>"; };
+		038712850D47476F88190B3F /* tra-south-link-schedule.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "tra-south-link-schedule.json"; sourceTree = "<group>"; };
 		05F7A5F3105B96C3E70DF1AA /* tmrt_ridership.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = tmrt_ridership.json; sourceTree = "<group>"; };
 		063363CE5B18CB830ECCADA0 /* real_buses_PenghuCounty.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = real_buses_PenghuCounty.json; sourceTree = "<group>"; };
 		07055195F083C6EC92F52E40 /* music-mood-metro.m4a */ = {isa = PBXFileReference; path = "music-mood-metro.m4a"; sourceTree = "<group>"; };
@@ -938,6 +940,7 @@
 				95B22F52AC2B7370C697A499 /* tra_track_sections.json */,
 				0773D2CA2D17751C00AE9769 /* tra-north-link-schedule.json */,
 				1ACC17DC0E166BCC6795AF34 /* tra-schedule.json */,
+				038712850D47476F88190B3F /* tra-south-link-schedule.json */,
 				6CB95E702FC79F2019F1E0D7 /* tra-taitung-schedule.json */,
 				6630BFF287E651429AA31CC3 /* tra-yilan-schedule.json */,
 				FAA79D875396E732FE48A605 /* tra.json */,
@@ -1649,6 +1652,7 @@
 				BD4D73964A95133885864DC2 /* tmrt_times.json in Resources */,
 				4A6DEFA10E2EDF646305545B /* tra-north-link-schedule.json in Resources */,
 				FC241AD56D15C8B70E94CAD5 /* tra-schedule.json in Resources */,
+				FC63DC681FA241F9DBDD0ED6 /* tra-south-link-schedule.json in Resources */,
 				DD670ED0F9D06EACE2CBA688 /* tra-taitung-schedule.json in Resources */,
 				6469EAB1A8C4CFA2DD9C80F2 /* tra-yilan-schedule.json in Resources */,
 				0CAEF26EBDE94052FA874ABE /* tra.json in Resources */,
@@ -2037,7 +2041,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 0.6.0;
+				MARKETING_VERSION = 0.7.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -2115,7 +2119,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 0.6.0;
+				MARKETING_VERSION = 0.7.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";

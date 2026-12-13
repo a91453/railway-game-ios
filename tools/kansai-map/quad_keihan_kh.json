@@ -1,0 +1,1045 @@
+{
+  "decision": 1365,
+  "region": "jp-kansai",
+  "realLineID": "keihan:KH",
+  "layoutVersion": "kh03-16-v1",
+  "testDataOnly": true,
+  "arrangement": "directional",
+  "expressSide": "inner",
+  "defaultSlotOrder": [
+    "B_K",
+    "A_K",
+    "A_O",
+    "B_O"
+  ],
+  "gaugeMm": 1435,
+  "electrification": "DC 1500 V overhead",
+  "maxSpeedKmh": {
+    "A": 110,
+    "B": 100
+  },
+  "trackRoles": {
+    "B_K": {
+      "lane": "local",
+      "up": true
+    },
+    "A_K": {
+      "lane": "express",
+      "up": true
+    },
+    "A_O": {
+      "lane": "express",
+      "up": false
+    },
+    "B_O": {
+      "lane": "local",
+      "up": false
+    },
+    "N_K": {
+      "lane": "local",
+      "up": true
+    },
+    "N_O": {
+      "lane": "local",
+      "up": false
+    },
+    "Y_K": {
+      "lane": "express",
+      "up": true
+    },
+    "Y_O": {
+      "lane": "express",
+      "up": false
+    }
+  },
+  "orderedStopCodes": [
+    "KH03",
+    "KH04",
+    "KH05",
+    "KH06",
+    "KH07",
+    "KH08",
+    "KH09",
+    "KH10",
+    "KH11",
+    "KH12",
+    "KH13",
+    "KH14",
+    "KH15",
+    "KH16"
+  ],
+  "boundaryStops": [
+    "OsakaPort",
+    "KyotoPort"
+  ],
+  "services": {
+    "L": {
+      "name": "普通",
+      "lane": "local",
+      "directions": [
+        "K",
+        "O"
+      ],
+      "calls": [
+        "KH03",
+        "KH04",
+        "KH05",
+        "KH06",
+        "KH07",
+        "KH08",
+        "KH09",
+        "KH10",
+        "KH11",
+        "KH12",
+        "KH13",
+        "KH14",
+        "KH15",
+        "KH16"
+      ]
+    },
+    "C": {
+      "name": "区間急行",
+      "lane": "local",
+      "directions": [
+        "K",
+        "O"
+      ],
+      "calls": [
+        "KH03",
+        "KH04",
+        "KH11",
+        "KH12",
+        "KH13",
+        "KH14",
+        "KH15",
+        "KH16"
+      ]
+    },
+    "Q": {
+      "name": "準急",
+      "lane": "express",
+      "directions": [
+        "K",
+        "O"
+      ],
+      "calls": [
+        "KH03",
+        "KH04",
+        "KH11",
+        "KH16"
+      ]
+    },
+    "Qm": {
+      "name": "通勤準急",
+      "lane": "express",
+      "directions": [
+        "O"
+      ],
+      "calls": [
+        "KH03",
+        "KH04",
+        "KH16"
+      ]
+    },
+    "X": {
+      "name": "急行",
+      "lane": "express",
+      "directions": [
+        "K",
+        "O"
+      ],
+      "calls": [
+        "KH03",
+        "KH04",
+        "KH11"
+      ]
+    },
+    "F": {
+      "name": "快速急行",
+      "lane": "express",
+      "directions": [
+        "K",
+        "O"
+      ],
+      "calls": [
+        "KH03",
+        "KH04",
+        "KH11"
+      ]
+    },
+    "Fm": {
+      "name": "通勤快急",
+      "lane": "express",
+      "directions": [
+        "O"
+      ],
+      "calls": [
+        "KH03",
+        "KH04"
+      ]
+    },
+    "T": {
+      "name": "特急",
+      "lane": "express",
+      "directions": [
+        "K",
+        "O"
+      ],
+      "calls": [
+        "KH03",
+        "KH04"
+      ]
+    },
+    "I": {
+      "name": "ライナー",
+      "lane": "express",
+      "directions": [
+        "K",
+        "O"
+      ],
+      "calls": [
+        "KH03",
+        "KH04"
+      ],
+      "boardingOnlyK": [
+        "KH03",
+        "KH04"
+      ]
+    },
+    "Z": {
+      "name": "快速特急",
+      "lane": "express",
+      "directions": [
+        "K",
+        "O"
+      ],
+      "calls": [
+        "KH03",
+        "KH04"
+      ]
+    }
+  },
+  "stations": [
+    {
+      "code": "KH03",
+      "ja": "天満橋",
+      "dKm": 0,
+      "level": "underground",
+      "form": "twoSidesAndIsland",
+      "trackKeys": [
+        "N_K",
+        "N_O",
+        "Y_K",
+        "Y_O"
+      ],
+      "allowedKinds": [
+        "L",
+        "C",
+        "Q",
+        "Qm",
+        "X",
+        "F",
+        "Fm",
+        "T",
+        "I",
+        "Z"
+      ],
+      "faces": [
+        {
+          "faceID": "KH03-N_K",
+          "trackKey": "N_K",
+          "publicNumber": 1,
+          "deck": "side1",
+          "boardRule": "open",
+          "maxCars": 8
+        },
+        {
+          "faceID": "KH03-N_O",
+          "trackKey": "N_O",
+          "publicNumber": 2,
+          "deck": "island23",
+          "boardRule": "open",
+          "maxCars": 8
+        },
+        {
+          "faceID": "KH03-Y_K",
+          "trackKey": "Y_K",
+          "publicNumber": 3,
+          "deck": "island23",
+          "boardRule": "open",
+          "maxCars": 8
+        },
+        {
+          "faceID": "KH03-Y_O",
+          "trackKey": "Y_O",
+          "publicNumber": 4,
+          "deck": "side4",
+          "boardRule": "open",
+          "maxCars": 8
+        }
+      ],
+      "sources": {
+        "中之島": [
+          "N_K",
+          "N_O"
+        ],
+        "淀屋橋": [
+          "Y_K",
+          "Y_O"
+        ]
+      },
+      "portal": {
+        "over": "Y_K",
+        "under": "N_O",
+        "sharedNode": false,
+        "afterExit": true
+      },
+      "toDirectional": {
+        "N_K": "B_K",
+        "N_O": "B_O",
+        "Y_K": "A_K",
+        "Y_O": "A_O"
+      }
+    },
+    {
+      "code": "KH04",
+      "ja": "京橋",
+      "dKm": 1.7,
+      "level": "elevated",
+      "form": "twinIslands",
+      "trackKeys": [
+        "B_K",
+        "A_K",
+        "A_O",
+        "B_O"
+      ],
+      "allowedKinds": [
+        "L",
+        "C",
+        "Q",
+        "Qm",
+        "X",
+        "F",
+        "Fm",
+        "T",
+        "I",
+        "Z"
+      ],
+      "faces": [
+        {
+          "faceID": "KH04-B_K",
+          "trackKey": "B_K",
+          "publicNumber": 1,
+          "deck": "island12",
+          "boardRule": "open",
+          "maxCars": 8
+        },
+        {
+          "faceID": "KH04-A_K",
+          "trackKey": "A_K",
+          "publicNumber": 2,
+          "deck": "island12",
+          "boardRule": "open",
+          "maxCars": 8
+        },
+        {
+          "faceID": "KH04-A_O",
+          "trackKey": "A_O",
+          "publicNumber": 3,
+          "deck": "island34",
+          "boardRule": "open",
+          "maxCars": 8
+        },
+        {
+          "faceID": "KH04-B_O",
+          "trackKey": "B_O",
+          "publicNumber": 4,
+          "deck": "island34",
+          "boardRule": "open",
+          "maxCars": 8
+        }
+      ],
+      "floor": 4,
+      "tier": 1,
+      "transfer": {
+        "code": "O08",
+        "tier": 0,
+        "minimumSec": 300,
+        "sharedTracks": false
+      },
+      "westThroat": [
+        "K",
+        "O"
+      ]
+    },
+    {
+      "code": "KH05",
+      "ja": "野江",
+      "dKm": 3.3,
+      "level": "elevated",
+      "form": "localSides",
+      "trackKeys": [
+        "B_K",
+        "A_K",
+        "A_O",
+        "B_O"
+      ],
+      "allowedKinds": [
+        "L"
+      ],
+      "faces": [
+        {
+          "faceID": "KH05-B_K",
+          "trackKey": "B_K",
+          "publicNumber": null,
+          "deck": "left",
+          "boardRule": "open",
+          "maxCars": 8
+        },
+        {
+          "faceID": "KH05-B_O",
+          "trackKey": "B_O",
+          "publicNumber": null,
+          "deck": "right",
+          "boardRule": "open",
+          "maxCars": 8
+        }
+      ]
+    },
+    {
+      "code": "KH06",
+      "ja": "関目",
+      "dKm": 4,
+      "level": "elevated",
+      "form": "localSides",
+      "trackKeys": [
+        "B_K",
+        "A_K",
+        "A_O",
+        "B_O"
+      ],
+      "allowedKinds": [
+        "L"
+      ],
+      "faces": [
+        {
+          "faceID": "KH06-B_K",
+          "trackKey": "B_K",
+          "publicNumber": null,
+          "deck": "left",
+          "boardRule": "open",
+          "maxCars": 8
+        },
+        {
+          "faceID": "KH06-B_O",
+          "trackKey": "B_O",
+          "publicNumber": null,
+          "deck": "right",
+          "boardRule": "open",
+          "maxCars": 8
+        }
+      ]
+    },
+    {
+      "code": "KH07",
+      "ja": "森小路",
+      "dKm": 4.9,
+      "level": "elevated",
+      "form": "twinIslands",
+      "trackKeys": [
+        "B_K",
+        "A_K",
+        "A_O",
+        "B_O"
+      ],
+      "allowedKinds": [
+        "L"
+      ],
+      "faces": [
+        {
+          "faceID": "KH07-B_K",
+          "trackKey": "B_K",
+          "publicNumber": null,
+          "deck": "island12",
+          "boardRule": "open",
+          "maxCars": 8
+        },
+        {
+          "faceID": "KH07-A_K",
+          "trackKey": "A_K",
+          "publicNumber": null,
+          "deck": "island12",
+          "boardRule": "closed",
+          "maxCars": 0
+        },
+        {
+          "faceID": "KH07-A_O",
+          "trackKey": "A_O",
+          "publicNumber": null,
+          "deck": "island34",
+          "boardRule": "closed",
+          "maxCars": 0
+        },
+        {
+          "faceID": "KH07-B_O",
+          "trackKey": "B_O",
+          "publicNumber": null,
+          "deck": "island34",
+          "boardRule": "open",
+          "maxCars": 8
+        }
+      ],
+      "fenced": [
+        "A_K",
+        "A_O"
+      ]
+    },
+    {
+      "code": "KH08",
+      "ja": "千林",
+      "dKm": 5.5,
+      "level": "elevated",
+      "form": "localSides",
+      "trackKeys": [
+        "B_K",
+        "A_K",
+        "A_O",
+        "B_O"
+      ],
+      "allowedKinds": [
+        "L"
+      ],
+      "faces": [
+        {
+          "faceID": "KH08-B_K",
+          "trackKey": "B_K",
+          "publicNumber": null,
+          "deck": "left",
+          "boardRule": "open",
+          "maxCars": 8
+        },
+        {
+          "faceID": "KH08-B_O",
+          "trackKey": "B_O",
+          "publicNumber": null,
+          "deck": "right",
+          "boardRule": "open",
+          "maxCars": 8
+        }
+      ]
+    },
+    {
+      "code": "KH09",
+      "ja": "滝井",
+      "dKm": 5.9,
+      "level": "elevated",
+      "form": "localSides",
+      "trackKeys": [
+        "B_K",
+        "A_K",
+        "A_O",
+        "B_O"
+      ],
+      "allowedKinds": [
+        "L"
+      ],
+      "faces": [
+        {
+          "faceID": "KH09-B_K",
+          "trackKey": "B_K",
+          "publicNumber": null,
+          "deck": "left",
+          "boardRule": "open",
+          "maxCars": 8
+        },
+        {
+          "faceID": "KH09-B_O",
+          "trackKey": "B_O",
+          "publicNumber": null,
+          "deck": "right",
+          "boardRule": "open",
+          "maxCars": 8
+        }
+      ]
+    },
+    {
+      "code": "KH10",
+      "ja": "土居",
+      "dKm": 6.3,
+      "level": "embankment",
+      "form": "localSides",
+      "trackKeys": [
+        "B_K",
+        "A_K",
+        "A_O",
+        "B_O"
+      ],
+      "allowedKinds": [
+        "L"
+      ],
+      "faces": [
+        {
+          "faceID": "KH10-B_K",
+          "trackKey": "B_K",
+          "publicNumber": null,
+          "deck": "left",
+          "boardRule": "open",
+          "maxCars": 8
+        },
+        {
+          "faceID": "KH10-B_O",
+          "trackKey": "B_O",
+          "publicNumber": null,
+          "deck": "right",
+          "boardRule": "open",
+          "maxCars": 8
+        }
+      ]
+    },
+    {
+      "code": "KH11",
+      "ja": "守口市",
+      "dKm": 7,
+      "level": "elevated",
+      "form": "twinIslands",
+      "trackKeys": [
+        "B_K",
+        "A_K",
+        "A_O",
+        "B_O"
+      ],
+      "allowedKinds": [
+        "L",
+        "C",
+        "Q",
+        "X",
+        "F"
+      ],
+      "faces": [
+        {
+          "faceID": "KH11-B_K",
+          "trackKey": "B_K",
+          "publicNumber": 1,
+          "deck": "island12",
+          "boardRule": "open",
+          "maxCars": 8
+        },
+        {
+          "faceID": "KH11-A_K",
+          "trackKey": "A_K",
+          "publicNumber": 2,
+          "deck": "island12",
+          "boardRule": "open",
+          "maxCars": 8
+        },
+        {
+          "faceID": "KH11-A_O",
+          "trackKey": "A_O",
+          "publicNumber": 3,
+          "deck": "island34",
+          "boardRule": "open",
+          "maxCars": 8
+        },
+        {
+          "faceID": "KH11-B_O",
+          "trackKey": "B_O",
+          "publicNumber": 4,
+          "deck": "island34",
+          "boardRule": "open",
+          "maxCars": 8
+        }
+      ],
+      "floor": 3,
+      "kyotoCrossovers": [
+        [
+          "A_K",
+          "A_O"
+        ]
+      ],
+      "turnbacks": []
+    },
+    {
+      "code": "KH12",
+      "ja": "西三荘",
+      "dKm": 8.1,
+      "level": "elevated",
+      "form": "localSides",
+      "trackKeys": [
+        "B_K",
+        "A_K",
+        "A_O",
+        "B_O"
+      ],
+      "allowedKinds": [
+        "L",
+        "C"
+      ],
+      "faces": [
+        {
+          "faceID": "KH12-B_K",
+          "trackKey": "B_K",
+          "publicNumber": null,
+          "deck": "left",
+          "boardRule": "open",
+          "maxCars": 8
+        },
+        {
+          "faceID": "KH12-B_O",
+          "trackKey": "B_O",
+          "publicNumber": null,
+          "deck": "right",
+          "boardRule": "open",
+          "maxCars": 8
+        }
+      ]
+    },
+    {
+      "code": "KH13",
+      "ja": "門真市",
+      "dKm": 8.8,
+      "level": "ground",
+      "form": "localSides",
+      "trackKeys": [
+        "B_K",
+        "A_K",
+        "A_O",
+        "B_O"
+      ],
+      "allowedKinds": [
+        "L",
+        "C"
+      ],
+      "faces": [
+        {
+          "faceID": "KH13-B_K",
+          "trackKey": "B_K",
+          "publicNumber": null,
+          "deck": "left",
+          "boardRule": "open",
+          "maxCars": 8
+        },
+        {
+          "faceID": "KH13-B_O",
+          "trackKey": "B_O",
+          "publicNumber": null,
+          "deck": "right",
+          "boardRule": "open",
+          "maxCars": 8
+        }
+      ]
+    },
+    {
+      "code": "KH14",
+      "ja": "古川橋",
+      "dKm": 9.5,
+      "level": "elevated",
+      "form": "localSides",
+      "trackKeys": [
+        "B_K",
+        "A_K",
+        "A_O",
+        "B_O"
+      ],
+      "allowedKinds": [
+        "L",
+        "C"
+      ],
+      "faces": [
+        {
+          "faceID": "KH14-B_K",
+          "trackKey": "B_K",
+          "publicNumber": null,
+          "deck": "left",
+          "boardRule": "open",
+          "maxCars": 8
+        },
+        {
+          "faceID": "KH14-B_O",
+          "trackKey": "B_O",
+          "publicNumber": null,
+          "deck": "right",
+          "boardRule": "open",
+          "maxCars": 8
+        }
+      ]
+    },
+    {
+      "code": "KH15",
+      "ja": "大和田",
+      "dKm": 10.7,
+      "level": "elevated",
+      "form": "localSides",
+      "trackKeys": [
+        "B_K",
+        "A_K",
+        "A_O",
+        "B_O"
+      ],
+      "allowedKinds": [
+        "L",
+        "C"
+      ],
+      "faces": [
+        {
+          "faceID": "KH15-B_K",
+          "trackKey": "B_K",
+          "publicNumber": null,
+          "deck": "left",
+          "boardRule": "open",
+          "maxCars": 8
+        },
+        {
+          "faceID": "KH15-B_O",
+          "trackKey": "B_O",
+          "publicNumber": null,
+          "deck": "right",
+          "boardRule": "open",
+          "maxCars": 8
+        }
+      ]
+    },
+    {
+      "code": "KH16",
+      "ja": "萱島",
+      "dKm": 11.5,
+      "level": "elevated",
+      "form": "twinIslands",
+      "trackKeys": [
+        "B_K",
+        "A_K",
+        "A_O",
+        "B_O"
+      ],
+      "allowedKinds": [
+        "L",
+        "C",
+        "Q",
+        "Qm"
+      ],
+      "faces": [
+        {
+          "faceID": "KH16-B_K",
+          "trackKey": "B_K",
+          "publicNumber": 1,
+          "deck": "island12",
+          "boardRule": "open",
+          "maxCars": 8
+        },
+        {
+          "faceID": "KH16-A_K",
+          "trackKey": "A_K",
+          "publicNumber": 2,
+          "deck": "island12",
+          "boardRule": "open",
+          "maxCars": 8
+        },
+        {
+          "faceID": "KH16-A_O",
+          "trackKey": "A_O",
+          "publicNumber": 3,
+          "deck": "island34",
+          "boardRule": "open",
+          "maxCars": 8
+        },
+        {
+          "faceID": "KH16-B_O",
+          "trackKey": "B_O",
+          "publicNumber": 4,
+          "deck": "island34",
+          "boardRule": "open",
+          "maxCars": 8
+        }
+      ],
+      "through": [
+        "A_K",
+        "A_O"
+      ],
+      "localMerge": [
+        "B_K",
+        "B_O"
+      ],
+      "yard": {
+        "entry": "B_K",
+        "berth": "Neyagawa",
+        "exit": "B_O",
+        "forbiddenExit": "A_O",
+        "minimumSec": [
+          180,
+          240,
+          180
+        ]
+      }
+    }
+  ],
+  "sections": [
+    {
+      "fromCode": "KH03",
+      "toCode": "KH04",
+      "lengthKm": 1.7,
+      "slotOrder": [
+        "B_K",
+        "A_K",
+        "A_O",
+        "B_O"
+      ],
+      "tracks": 4,
+      "bidirectionalCrossovers": false
+    },
+    {
+      "fromCode": "KH04",
+      "toCode": "KH05",
+      "lengthKm": 1.6,
+      "slotOrder": [
+        "B_K",
+        "A_K",
+        "A_O",
+        "B_O"
+      ],
+      "tracks": 4,
+      "bidirectionalCrossovers": false
+    },
+    {
+      "fromCode": "KH05",
+      "toCode": "KH06",
+      "lengthKm": 0.7,
+      "slotOrder": [
+        "B_K",
+        "A_K",
+        "A_O",
+        "B_O"
+      ],
+      "tracks": 4,
+      "bidirectionalCrossovers": false
+    },
+    {
+      "fromCode": "KH06",
+      "toCode": "KH07",
+      "lengthKm": 0.9,
+      "slotOrder": [
+        "B_K",
+        "A_K",
+        "A_O",
+        "B_O"
+      ],
+      "tracks": 4,
+      "bidirectionalCrossovers": false
+    },
+    {
+      "fromCode": "KH07",
+      "toCode": "KH08",
+      "lengthKm": 0.6,
+      "slotOrder": [
+        "B_K",
+        "A_K",
+        "A_O",
+        "B_O"
+      ],
+      "tracks": 4,
+      "bidirectionalCrossovers": false
+    },
+    {
+      "fromCode": "KH08",
+      "toCode": "KH09",
+      "lengthKm": 0.4,
+      "slotOrder": [
+        "B_K",
+        "A_K",
+        "A_O",
+        "B_O"
+      ],
+      "tracks": 4,
+      "bidirectionalCrossovers": false
+    },
+    {
+      "fromCode": "KH09",
+      "toCode": "KH10",
+      "lengthKm": 0.4,
+      "slotOrder": [
+        "B_K",
+        "A_K",
+        "A_O",
+        "B_O"
+      ],
+      "tracks": 4,
+      "bidirectionalCrossovers": false
+    },
+    {
+      "fromCode": "KH10",
+      "toCode": "KH11",
+      "lengthKm": 0.7,
+      "slotOrder": [
+        "B_K",
+        "A_K",
+        "A_O",
+        "B_O"
+      ],
+      "tracks": 4,
+      "bidirectionalCrossovers": false
+    },
+    {
+      "fromCode": "KH11",
+      "toCode": "KH12",
+      "lengthKm": 1.1,
+      "slotOrder": [
+        "B_K",
+        "A_K",
+        "A_O",
+        "B_O"
+      ],
+      "tracks": 4,
+      "bidirectionalCrossovers": false
+    },
+    {
+      "fromCode": "KH12",
+      "toCode": "KH13",
+      "lengthKm": 0.7,
+      "slotOrder": [
+        "B_K",
+        "A_K",
+        "A_O",
+        "B_O"
+      ],
+      "tracks": 4,
+      "bidirectionalCrossovers": false
+    },
+    {
+      "fromCode": "KH13",
+      "toCode": "KH14",
+      "lengthKm": 0.7,
+      "slotOrder": [
+        "B_K",
+        "A_K",
+        "A_O",
+        "B_O"
+      ],
+      "tracks": 4,
+      "bidirectionalCrossovers": false
+    },
+    {
+      "fromCode": "KH14",
+      "toCode": "KH15",
+      "lengthKm": 1.2,
+      "slotOrder": [
+        "B_K",
+        "A_K",
+        "A_O",
+        "B_O"
+      ],
+      "tracks": 4,
+      "bidirectionalCrossovers": false
+    },
+    {
+      "fromCode": "KH15",
+      "toCode": "KH16",
+      "lengthKm": 0.8,
+      "slotOrder": [
+        "B_K",
+        "A_K",
+        "A_O",
+        "B_O"
+      ],
+      "tracks": 4,
+      "bidirectionalCrossovers": false
+    }
+  ]
+}

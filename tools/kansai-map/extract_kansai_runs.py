@@ -5,6 +5,10 @@ line's day of trips, the runs the game buys a line with, and the pack's
 `pack.json`.
 
     python3 -I tools/kansai-map/extract_kansai_runs.py RailwayGameApp/Resources/MapPacks/kansai
+    python3 -I tools/kansai-map/extract_kansai_runs.py --quad-daytime
+
+The second command only builds the standalone JR-A candidate beside this
+script. It accepts no pack path and never invokes the metro extractor.
 
 It is `tools/fukuoka-map/extract_fukuoka_runs.py` for Kansai, with the
 steps Kyushu's lines take one tool each for (`build_kyushu_shinkansen.py
@@ -506,6 +510,20 @@ def write_manifest(pack):
 
 
 def main(pack, *flags):
+    if pack == "--quad-daytime" and not flags:
+        from quad_daytime_diagram import CANDIDATE, build_diagram, serialize
+
+        quad = kc.load("quad_jrwest_a.json")
+        problems = kc.validate_quad_jrwest_a(quad)
+        if problems:
+            sys.exit("\n".join(problems))
+        diagram = build_diagram(quad)
+        problems = kc.validate_quad_daytime_diagram(diagram, quad)
+        if problems:
+            sys.exit("\n".join(problems))
+        CANDIDATE.write_text(serialize(diagram), encoding="utf-8")
+        print(f"{CANDIDATE.name}: {len(diagram['runs'])} trial paths")
+        return
     if set(flags) - {"--held"}:
         sys.exit(__doc__)
     held = "--held" in flags

@@ -81,6 +81,15 @@ struct RealLineDepotSite: Sendable {
     /// (some 400 m), beside the Kyushu Shinkansen's 8-car ones. `nil`: as
     /// long as the line's platforms, as the depots of before.
     var sidingCars: Int? = nil
+    /// Decision 1360: whether both main tracks have a node a train's
+    /// length past the crossover beyond its wye, toward the end it stables
+    /// for (``stablesFor``), so a train waiting there for that end's throat
+    /// stands clear of the crossover. Without it the last place to wait
+    /// was the crossover's own end, and a waiting train's body lay over
+    /// the crossover a train from that end takes into the depot (the
+    /// Hualien depot, 1.3 km from Hualien: the two waited for each other
+    /// all night). `false`: as the depots of before.
+    var standsClearOfItsCrossover = false
 
     /// Decision 602: where a fanned yard's lead runs and how its sidings
     /// split. The lead goes on from the line's end through `leads` (the
@@ -702,7 +711,7 @@ struct RealLineDepotSite: Sendable {
         line: RealBranchLine.northLinkLine, english: "Hualien Depot", chinese: "花蓮機務段",
         junction: (24.003697, 121.606057),
         yard: ((24.001164, 121.606370), (23.997709, 121.604689)),
-        sidings: 16, beyond: nil, compact: true, stablesFor: "花蓮", sidingCars: 14
+        sidings: 16, beyond: nil, compact: true, stablesFor: "花蓮", sidingCars: 14, standsClearOfItsCrossover: true
     )
 
     /// Decision 1363: the Taitung Line's Taitung depot (臺東機務分段),
