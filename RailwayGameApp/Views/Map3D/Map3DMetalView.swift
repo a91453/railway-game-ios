@@ -3488,6 +3488,18 @@ final class Map3DChunkMaker: @unchecked Sendable {
         Map3DReadyChunks(chunks: chunks.compactMap { Map3DMetalView.makeChunk($0, device: self.device) },
                          platforms: Map3DTrainDoors.StreamedPlatforms(chunks))
     }
+
+    /// Decision 1408: the same for a streamed block, whose chunks nothing
+    /// else holds: each one's vertices are let go as soon as its buffers
+    /// are made (``Map3DStreaming/handOver(_:to:)``), so the block does not
+    /// stand twice over, as built and as buffers, while the last are made
+    /// and until the main thread takes it. `chunks` is left empty.
+    func make(consuming chunks: inout [Map3DScene.Chunk]) -> Map3DReadyChunks {
+        // The guides first: read from every chunk while they are all there.
+        let platforms = Map3DTrainDoors.StreamedPlatforms(chunks)
+        let made = Map3DStreaming.handOver(&chunks) { Map3DMetalView.makeChunk($0, device: self.device) }
+        return Map3DReadyChunks(chunks: made, platforms: platforms)
+    }
 }
 
 /// WURI-FPS (decision 1027): a block's chunks made ready to draw, handed
