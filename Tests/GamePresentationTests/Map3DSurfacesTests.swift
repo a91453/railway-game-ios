@@ -14,13 +14,23 @@ final class Map3DSurfacesTests: XCTestCase {
     /// A world 1,024 m square whose ground stands 20 m high, with track
     /// along z = 512 m from 64 m to 960 m, its rails' base `trackHeight`
     /// metres over the sea (as ``Map3DRoadBridgeTests``' world).
-    private func world(trackHeight: Int64) throws -> GameWorld {
+    private func world(trackHeight: Int64, structure: TrackStructure = .automatic) throws -> GameWorld {
         var world = try GameWorld(bounds: WorldBounds(width: 65_536, height: 65_536),
                                   economy: GameEconomy(balance: 100_000_000, costs: testCosts), clock: GameClock(speed: .normal))
         let side = GroundBlock.side
         try world.setGround([try XCTUnwrap(GroundBlock(block: LandBlock(row: 0, column: 0), heights: [Int16](repeating: 20, count: side * side)))])
         let nodes = try [64, 960].map { x in try world.buildTrackNode(at: WorldCoordinate(x: Int64(x) * 64, y: Self.lineY, z: trackHeight * 64)) }
-        try world.buildTrackEdge(from: nodes[0], to: nodes[1], structure: .automatic)
+        try world.buildTrackEdge(from: nodes[0], to: nodes[1], structure: structure)
+        return world
+    }
+
+    /// Decision 1434: ``world(trackHeight:structure:)`` with a station's
+    /// platform along its track from 400 m to 600 m east.
+    private func platformWorld(trackHeight: Int64, structure: TrackStructure) throws -> GameWorld {
+        var world = try world(trackHeight: trackHeight, structure: structure)
+        let edge = try XCTUnwrap(world.railwaySnapshot().edges.first?.edge.id)
+        let station = try world.buildStation(named: "Middle", at: PlanPoint(x: 500 * 64, y: Self.lineY + 20 * 64)).id
+        try world.addTrackPlatform(station, on: edge, from: 336 * 64, to: 536 * 64)
         return world
     }
 
@@ -39,6 +49,117 @@ final class Map3DSurfacesTests: XCTestCase {
         _ = builder.addTrack(snapshot)
         builder.addRealLevelCrossings()
         return builder
+    }
+
+    /// ``built(_:roads:)`` with the platforms laid after the track, as a
+    /// real map's scene lays them (decision 1434).
+    private func builtWithPlatforms(_ world: GameWorld, roads: [Map3DBaseMap.Road]) -> Map3DScene.Builder {
+        let snapshot = world.railwaySnapshot()
+        var builder = Map3DScene.Builder(originX: 0, originY: 0, region: WorldRegion(bounds: world.bounds), world: world)
+        builder.trackCover = Map3DTrackCover(snapshot, builder: &builder)
+        builder.addGround()
+        _ = builder.addBaseMap(Map3DBaseMap(roads: roads))
+        _ = builder.addTrack(snapshot)
+        builder.addPlatforms(snapshot)
+        return builder
+    }
+
+    /// Decision 1434: a minor road along the track each side, its bed
+    /// 1 m off where a side platform's back edge stands (its edge
+    /// ``Map3DScene/Builder/platformEdge`` and its width
+    /// ``Map3DScene/Builder/platformWidth`` from the rails' middle), from
+    /// 300 m to 700 m east.
+    private var roadsBesidePlatforms: [Map3DBaseMap.Road] {
+        let back = Double(Map3DScene.Builder.platformEdge + Map3DScene.Builder.platformWidth)
+        let middle = back + 1 + Map3DRoadBed.half(.minor, ramp: false)
+        return [-1.0, 1].map { side in road([(300, 512 + side * middle), (700, 512 + side * middle)], kind: .minor) }
+    }
+
+    /// Decision 1434: a road along a platform laid on the ground is
+    /// registered beside it, at its back edge, every
+    /// ``Map3DCrossings/besideSpacing`` or less along it, with the
+    /// platform's line's height and the road's bed's, neither having
+    /// given way; the road across the track from it is not.
+    func testARoadBesideAGroundPlatformIsRegistered() throws {
+        var builder = builtWithPlatforms(try platformWorld(trackHeight: 20, structure: .surface), roads: roadsBesidePlatforms)
+        let laid = builder.state.platforms.laidPlatforms
+        XCTAssertEqual(laid.count, 1, "one side platform")
+        let platform = try XCTUnwrap(laid.first)
+        XCTAssertEqual(platform.structure, .surface)
+        XCTAssertFalse(platform.island)
+        let side: Double = platform.offset >= 0 ? 1 : -1, back = Double(abs(platform.offset) + platform.width / 2)
+        let roadZ = 512 + side * (back + 1 + Map3DRoadBed.half(.minor, ramp: false))
+        let beside = builder.state.crossings.crossings.filter { $0.kind == .roadBesidePlatform }
+        XCTAssertEqual(builder.state.crossings.count(.roadBesidePlatform), beside.count)
+        // 200 m along: where the road comes beside it and every 20 to 24 m on.
+        XCTAssertGreaterThanOrEqual(beside.count, 9)
+        XCTAssertLessThanOrEqual(beside.count, 11)
+        for crossing in beside {
+            XCTAssertEqual(crossing.point.z, 512 + side * back, accuracy: 0.05, "on the platform's back edge, on its side")
+            XCTAssertGreaterThanOrEqual(crossing.point.x, 399.5)
+            XCTAssertLessThanOrEqual(crossing.point.x, 600.5)
+            XCTAssertEqual(crossing.rail, try XCTUnwrap(platform.line.first).y, accuracy: 0.01, "the platform's line")
+            XCTAssertEqual(crossing.ground, builder.roadGround(at: Map3DBaseMap.Point(x: crossing.point.x, z: roadZ), along: (1, 0), onDeck: false),
+                           accuracy: 0.01, "the road's bed")
+            XCTAssertEqual(crossing.ground, 20, accuracy: 0.2)
+            XCTAssertEqual(crossing.gives, .neither)
+            XCTAssertNil(crossing.how)
+        }
+        let xs = beside.map(\.point.x).sorted()
+        for (a, b) in zip(xs, xs.dropFirst()) {
+            XCTAssertGreaterThanOrEqual(b - a, Map3DCrossings.besideSpacing - 0.01, "not registered again sooner")
+            XCTAssertLessThanOrEqual(b - a, Map3DCrossings.besideSpacing + Map3DCrossings.besideStep + 0.01, "nor later")
+        }
+        // Found from anywhere along the platform within the spacing.
+        for x in stride(from: 400.0, through: 600, by: 5) {
+            XCTAssertFalse(builder.state.crossings.near(Map3DBaseMap.Point(x: x, z: 512 + side * back), within: Map3DCrossings.besideSpacing,
+                                                        kinds: [.roadBesidePlatform]).isEmpty, "at \(x) m")
+        }
+        // Only the beside: nothing else registered for it.
+        XCTAssertEqual(builder.state.crossings.count(.levelCrossing) + builder.state.crossings.count(.pierOnRoad)
+                       + builder.state.crossings.count(.tramOnRoad), 0)
+    }
+
+    /// Decision 1434: no road is registered beside a platform on a
+    /// viaduct over it, nor beside one on the ground with the roads far
+    /// off or across it (a road across the track meets it, as decision
+    /// 391 takes it).
+    func testNoRoadBesideARaisedPlatformOrAFarRoad() throws {
+        let raised = builtWithPlatforms(try platformWorld(trackHeight: 30, structure: .elevated), roads: roadsBesidePlatforms)
+        XCTAssertFalse(raised.state.platforms.laidPlatforms.isEmpty)
+        XCTAssertTrue(raised.state.platforms.laidPlatforms.allSatisfy { $0.structure == .elevated })
+        XCTAssertEqual(raised.state.crossings.count(.roadBesidePlatform), 0, "on a viaduct")
+        let far = [road([(300, 452), (700, 452)], kind: .minor), road([(300, 572), (700, 572)], kind: .minor),
+                   road([(605, 300), (605, 724)], kind: .minor)]
+        let ground = builtWithPlatforms(try platformWorld(trackHeight: 20, structure: .surface), roads: far)
+        XCTAssertEqual(ground.state.platforms.laidPlatforms.count, 1)
+        XCTAssertEqual(ground.state.crossings.count(.roadBesidePlatform), 0, "the roads 60 m off, and one across the track past its end")
+    }
+
+    /// Decision 1434: of platforms laid along a road, only one on the
+    /// ground and not an island's half has the road registered beside
+    /// it; in a tunnel, on a viaduct or a bridge, or an island's half,
+    /// none. One 380 m long is registered no more than once every
+    /// ``Map3DCrossings/besideSpacing``, however finely its line runs.
+    func testOnlyAGroundSidePlatformRegistersAndNotOverAndOver() throws {
+        var builder = builtWithPlatforms(try world(trackHeight: 20), roads: roadsBesidePlatforms)
+        XCTAssertEqual(builder.state.crossings.count(.roadBesidePlatform), 0, "no platform")
+        let line = stride(from: 310.0, through: 690, by: 2).map { Map3DPoint(Float($0), 20 + Map3DScene.railLift, 512) }
+        let offset = -(Map3DScene.Builder.platformEdge + Map3DScene.Builder.platformWidth / 2)
+        func laid(_ structure: TrackStructure, island: Bool = false, onDeck: Bool = false) -> Map3DScene.Builder.LaidPlatform {
+            Map3DScene.Builder.LaidPlatform(station: StationID(rawValue: 1), line: line, offset: offset, width: Map3DScene.Builder.platformWidth,
+                                            structure: structure, island: island, onDeck: onDeck)
+        }
+        let none = [laid(.tunnel), laid(.elevated, onDeck: true), laid(.bridge), laid(.surface, island: true)]
+        builder.registerRoadsBesidePlatforms(none[...])
+        XCTAssertEqual(builder.state.crossings.count(.roadBesidePlatform), 0, "in a tunnel, raised or an island's half")
+        builder.registerRoadsBesidePlatforms([laid(.surface)][...])
+        let beside = builder.state.crossings.crossings.filter { $0.kind == .roadBesidePlatform }
+        let length = 380.0
+        XCTAssertGreaterThanOrEqual(beside.count, Int(length / Map3DCrossings.besideSpacing) - 1)
+        XCTAssertLessThanOrEqual(beside.count, Int(length / Map3DCrossings.besideSpacing) + 1)
+        XCTAssertTrue(beside.allSatisfy { abs($0.point.z - (512 + Double(offset) - Double(Map3DScene.Builder.platformWidth) / 2)) < 0.05 })
+        XCTAssertEqual(beside.first?.point.x ?? 0, 310, accuracy: 0.01, "where the road comes beside it")
     }
 
     /// A road's surface is its bed (or the drawn ground) and its rise, as
