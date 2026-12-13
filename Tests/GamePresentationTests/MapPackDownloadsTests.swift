@@ -916,4 +916,26 @@ final class MapPackDownloadsTests: XCTestCase {
         XCTAssertFalse(MapPackDownloads.updateStillEarlier(kumamoto))
         XCTAssertFalse(MapPackDownloads.ask(kumamoto), "removed by player")
     }
+
+    /// Decision 1428: a PMTiles archive whose gzip root directory is one
+    /// byte is damaged, and when that byte is the file's last, finding so
+    /// reads nothing past the end (it stopped the app).
+    func testAPMTilesRootDirectoryOfOneByteIsDamagedAndNotReadPastTheEnd() {
+        let problem = "its root directory is shorter than a gzip header (cut short)"
+        let sound = MapPackFixtures.pmtiles(bytes: 200)
+        XCTAssertNil(MapPackFileCheck.problem(name: "basemap.pmtiles", data: sound))
+        // The root directory the file's last byte, the tile data before it.
+        var last = sound
+        last[8] = 199
+        last[16] = 1
+        last[56] = 127
+        last[64] = 72
+        last[199] = 0x1F
+        XCTAssertEqual(last.count, 200)
+        XCTAssertEqual(MapPackFileCheck.problem(name: "basemap.pmtiles", data: last), problem)
+        // One byte where it was, the byte after it another section's.
+        var short = sound
+        short[16] = 1
+        XCTAssertEqual(MapPackFileCheck.problem(name: "basemap.pmtiles", data: short), problem)
+    }
 }

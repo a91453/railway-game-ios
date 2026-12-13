@@ -290,16 +290,35 @@ final class KansaiStationAlignmentTests: XCTestCase {
             let world = session.world
             XCTAssertNotNil(world.acquisition(of: loop), "\(order)")
             // No point of the loop's track within 4 m in plan of Hankyu's
-            // and less than 8 m over or under it.
+            // and less than 8 m over or under it. Hankyu's points are
+            // sorted into squares 4 m a side first: a point less than 4 m
+            // from another in plan is in its square or one of the eight
+            // round it, so only those nine are looked in, and the pairs
+            // counted are the ones comparing every point with every other
+            // counts (which took this test 24 minutes on Linux, decision
+            // 1428).
             let others = try Self.track(of: hankyu, in: world).flatMap { $0 }
             let spacing = 4 * Self.metre, clearance = Double(TrackStructure.clearance)
+            let side = Int64(spacing.rounded(.up))
+            // Rounded down, below zero too.
+            func square(_ value: Int64) -> Int64 { value >= 0 ? value / side : -((side - 1 - value) / side) }
+            struct Square: Hashable { let x: Int64, y: Int64 }
+            var squares: [Square: [WorldCoordinate]] = [:]
+            for other in others {
+                squares[Square(x: square(other.x), y: square(other.y)), default: []].append(other)
+            }
             var close = 0
             for point in try Self.track(of: loop, in: world).flatMap({ $0 }) {
-                for other in others {
-                    let dx = Double(point.x - other.x), dy = Double(point.y - other.y)
-                    let away = (dx * dx + dy * dy).squareRoot()
-                    let apart = abs(Double(point.z - other.z))
-                    if away < spacing, apart < clearance { close += 1 }
+                let column = square(point.x), row = square(point.y)
+                for x in column - 1 ... column + 1 {
+                    for y in row - 1 ... row + 1 {
+                        for other in squares[Square(x: x, y: y)] ?? [] {
+                            let dx = Double(point.x - other.x), dy = Double(point.y - other.y)
+                            let away = (dx * dx + dy * dy).squareRoot()
+                            let apart = abs(Double(point.z - other.z))
+                            if away < spacing, apart < clearance { close += 1 }
+                        }
+                    }
                 }
             }
             XCTAssertEqual(close, 0, "\(order): clear over Hankyu's run-on")
