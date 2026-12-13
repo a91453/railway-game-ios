@@ -614,53 +614,63 @@ private struct Map3DPhotoSettings: View {
             .frame(minHeight: 44)
             .glassBackground(in: Capsule())
         }
+        // Decision 1403: in a row where it fits, else one under
+        // another (the largest type sizes on a narrow phone or an iPad's
+        // Split View), not cut. No `ForEach` outside the menus (CRASH101).
         TickStable(Key(light: light, sun: sun, language: language)) {
-            HStack(spacing: 8) {
-                Menu {
-                    ForEach(PhotoModeLight.Preset.allCases, id: \.self) { preset in
-                        Button {
-                            if preset == .custom {
-                                state.light.customMinute = light.time(at: session.map3DWorld.clock.now, on: sun).minuteOfDay
-                            }
-                            state.light.preset = preset
-                        } label: {
-                            Text(verbatim: name(preset))
-                        }
-                        .disabled(!preset.isAvailable(on: sun))
-                    }
-                } label: {
-                    menuLabel(name(light.preset))
-                }
-                .accessibilityLabel(Text(verbatim: language.text("Time of Day", "時段")))
-                .accessibilityValue(Text(verbatim: name(light.preset)))
-                .accessibilityIdentifier("map3D.photoMode.light")
-
-                let focalLength = language.text("Equivalent Focal Length", "等效焦距")
-                Menu {
-                    Section {
-                        ForEach(PhotoModeLight.Lens.allCases, id: \.self) { lens in
-                            Button { state.light.lens = lens } label: {
-                                Text(verbatim: name(lens))
-                            }
-                        }
-                    } header: {
-                        Text(verbatim: focalLength)
-                    }
-                } label: {
-                    menuLabel(light.lens == .native ? "35°" : light.lens.map(name) ?? language.text("Lens", "鏡頭"))
-                }
-                .accessibilityLabel(Text(verbatim: focalLength))
-                .accessibilityValue(Text(verbatim: light.lens.map(name) ?? language.text("Default", "預設")))
-                .accessibilityIdentifier("map3D.photoMode.lens")
-
-                if light.preset != .live || light.lens != nil {
-                    Button(action: state.cancelPreview) {
-                        menuLabel(language.text("Cancel", "取消"))
-                    }
-                    .accessibilityIdentifier("map3D.photoMode.cancel")
-                }
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) { controls(light) }
+                VStack(spacing: 8) { controls(light) }
             }
             .font(.subheadline.weight(.semibold))
+        }
+    }
+
+    /// The time-of-day and lens menus, and Cancel while either is set.
+    @ViewBuilder
+    private func controls(_ light: PhotoModeLight) -> some View {
+        Menu {
+            ForEach(PhotoModeLight.Preset.allCases, id: \.self) { preset in
+                Button {
+                    if preset == .custom {
+                        state.light.customMinute = light.time(at: session.map3DWorld.clock.now, on: sun).minuteOfDay
+                    }
+                    state.light.preset = preset
+                } label: {
+                    Text(verbatim: name(preset))
+                }
+                .disabled(!preset.isAvailable(on: sun))
+            }
+        } label: {
+            menuLabel(name(light.preset))
+        }
+        .accessibilityLabel(Text(verbatim: language.text("Time of Day", "時段")))
+        .accessibilityValue(Text(verbatim: name(light.preset)))
+        .accessibilityIdentifier("map3D.photoMode.light")
+
+        let focalLength = language.text("Equivalent Focal Length", "等效焦距")
+        Menu {
+            Section {
+                ForEach(PhotoModeLight.Lens.allCases, id: \.self) { lens in
+                    Button { state.light.lens = lens } label: {
+                        Text(verbatim: name(lens))
+                    }
+                }
+            } header: {
+                Text(verbatim: focalLength)
+            }
+        } label: {
+            menuLabel(light.lens == .native ? "35°" : light.lens.map(name) ?? language.text("Lens", "鏡頭"))
+        }
+        .accessibilityLabel(Text(verbatim: focalLength))
+        .accessibilityValue(Text(verbatim: light.lens.map(name) ?? language.text("Default", "預設")))
+        .accessibilityIdentifier("map3D.photoMode.lens")
+
+        if light.preset != .live || light.lens != nil {
+            Button(action: state.cancelPreview) {
+                menuLabel(language.text("Cancel", "取消"))
+            }
+            .accessibilityIdentifier("map3D.photoMode.cancel")
         }
     }
 
