@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Map3DTrackLayout
 
 // MIXED-TRACK (decision 1264): how many main tracks a real line has,
 // stretch by stretch. Until now a line bought was laid on two tracks from
@@ -19,10 +20,22 @@ import GameCore
 // comes back to it (``transitions(stops:at:on:clear:ramp:)``,
 // ``secondTrack(stops:at:on:offset:clear:ramp:)``).
 //
-// Rules and geometry only: nothing here lays track or reads the world,
-// and no line is laid from a profile yet. A line with no profile of its
-// own has the one its ``RealBranchLine/isDoubleTrack`` gives
-// (``of(_:)``), so the purchase can ask every line the same question.
+// Rules and geometry only: nothing here lays track or reads the world.
+// A line with no profile of its own has the one its
+// ``RealBranchLine/isDoubleTrack`` gives (``of(_:)``), so the purchase
+// can ask every line the same question.
+//
+// Decision 1360 (TAIWAN-MIXED-TRACK-AND-NORTH-LINK): the purchase asks
+// it. ``RealBranchLine/trackLegs(stops:)`` gives the laying each leg's
+// tracks, from the line's own profile; the second track runs along the
+// line's run of double legs only (``secondTrack(legs:spans:laid:gap:ramp:)``),
+// out from the first past the station its double legs begin at and back
+// onto it past the one they end at, so both tracks have a platform at a
+// cut; a station of a single stretch is laid as a single line's is, with
+// the loops its timetable stands trains on. A line of two tracks all its
+// way, or one, is laid exactly as before. A line whose double legs come
+// in more than one run (the Taitung Line, declared here for the sale that
+// lays it) is not laid yet.
 //
 // Neither reference lays a line whose track count changes on the way:
 // native.
@@ -413,8 +426,26 @@ extension RealLineTrackProfile {
         TrackSegmentSpec(from: "大浦海岸通", to: "石橋", tracks: 1),
     ])
 
+    /// Decision 1360: TRA's Taitung Line, Taitung to Hualien as `tra.json`
+    /// has its stations, as the line's measured sections give it
+    /// (`tra_track_sections.json`): eight stretches, double and single by
+    /// turns, 50 km of two tracks and 101 km of one. Declared for the sale
+    /// that lays it; it is not on sale yet, and its double legs come in
+    /// four runs, which the purchase does not lay yet
+    /// (``secondTrack(legs:spans:laid:gap:ramp:)``).
+    static let taitungLine = RealLineTrackProfile(lines: ["tra:臺東線"], segments: [
+        TrackSegmentSpec(from: "臺東", to: "山里", tracks: 2),
+        TrackSegmentSpec(from: "山里", to: "東里", tracks: 1),
+        TrackSegmentSpec(from: "東里", to: "玉里", tracks: 2),
+        TrackSegmentSpec(from: "玉里", to: "三民", tracks: 1),
+        TrackSegmentSpec(from: "三民", to: "瑞穗", tracks: 2),
+        TrackSegmentSpec(from: "瑞穗", to: "光復", tracks: 1),
+        TrackSegmentSpec(from: "光復", to: "壽豐", tracks: 2),
+        TrackSegmentSpec(from: "壽豐", to: "花蓮", tracks: 1),
+    ])
+
     /// The real lines whose track count changes on the way.
-    static let declared = [nippoMainLine, nagasakiRoute5]
+    static let declared = [nippoMainLine, nagasakiRoute5, taitungLine]
 
     /// The declared profile of the lines `lines`, sold apart or as one,
     /// in their order; `nil` where none is declared for exactly those.
@@ -429,5 +460,95 @@ extension RealLineTrackProfile {
         if let declared = declared(for: [line.id]) { return declared }
         guard let first = line.stops.first, let last = line.stops.last, line.stops.count >= 2 else { return nil }
         return uniform(line: line.id, from: first, to: last, tracks: line.isDoubleTrack ? 2 : 1)
+    }
+}
+
+// MARK: - Decision 1360: the purchase lays a line by its profile
+
+extension RealLineTrackProfile {
+    /// ``legs(stops:quad:)`` of a line whose stations are `stops` in either
+    /// order: a line sold from the end its data lists last (the Taitung
+    /// Line's data runs from Taitung, its sale may from Hualien) has its
+    /// legs the other way round.
+    func legs(alongEitherWay stops: [String]) -> [Int]? {
+        legs(stops: stops) ?? legs(stops: Array(stops.reversed())).map { Array($0.reversed()) }
+    }
+
+    /// The runs of double legs of a line whose legs are `legs`, each by
+    /// the stops it runs from and to (leg `i` from stop `i` to stop
+    /// `i + 1`), in the line's order.
+    static func doubleRuns(of legs: [Int]) -> [ClosedRange<Int>] {
+        var runs: [ClosedRange<Int>] = []
+        var start: Int?
+        for leg in legs.indices {
+            if legs[leg] >= 2 {
+                if start == nil { start = leg }
+                if leg == legs.count - 1 || legs[leg + 1] < 2, let first = start {
+                    runs.append(first...(leg + 1))
+                    start = nil
+                }
+            }
+        }
+        return runs
+    }
+
+    /// Where the second track of a line whose legs are `legs` runs along
+    /// its way, by its stations' stretches there (`spans`, one a stop in
+    /// the line's order: a station's platforms and loops, as the purchase
+    /// lays them). `laid` is where a line of two tracks all its way has it
+    /// (from past its first station's stretch to short of its last's, out
+    /// beside the first over `out`), and such a line keeps it. A line with
+    /// one run of double legs that begins or ends at a station between its
+    /// ends (a cut) has it leave the first track `gap` and `ramp` short of
+    /// that station's stretch, out beside it over `ramp`, and come back
+    /// onto it as far past the stretch of the station the run ends at, so
+    /// both tracks have a platform at a cut and the single legs beyond
+    /// have the first track alone. `nil` where it has no double leg, more
+    /// than one run of them (not laid yet), or a turnout that would stand
+    /// in the stretch of the station before or after it.
+    static func secondTrack(
+        legs: [Int], spans: [ClosedRange<Double>], laid: (a: Double, b: Double, out: Double), gap: Double, ramp: Double
+    ) -> (a: Double, b: Double, out: Double)? {
+        // A line of two tracks all its way (every line sold before
+        // decision 1360 that has a second track): as it was laid.
+        guard !legs.allSatisfy({ $0 >= 2 }) else { return laid }
+        let runs = doubleRuns(of: legs)
+        guard runs.count == 1, let run = runs.first, spans.count == legs.count + 1 else { return nil }
+        var second = laid
+        if run.lowerBound > 0 {
+            second.a = spans[run.lowerBound].lowerBound - gap - ramp
+            second.out = ramp
+            guard second.a > spans[run.lowerBound - 1].upperBound + gap else { return nil }
+        }
+        if run.upperBound < spans.count - 1 {
+            second.b = spans[run.upperBound].upperBound + gap + ramp
+            guard second.b < spans[run.upperBound + 1].lowerBound - gap else { return nil }
+        }
+        return second
+    }
+}
+
+extension RealBranchLine {
+    /// Decision 1360: the main tracks of each of its legs as it is laid
+    /// along `stops` (leg `i` from stop `i` to stop `i + 1`), from its
+    /// profile (``RealLineTrackProfile/of(_:)``): its declared one where it
+    /// changes on the way and fits `stops`, either way round; otherwise two
+    /// or one all its way, as ``isDoubleTrack`` says, as every line was
+    /// laid before.
+    func trackLegs(stops: [String]) -> [Int] {
+        let uniform = [Int](repeating: isDoubleTrack ? 2 : 1, count: max(0, stops.count - 1))
+        guard let profile = RealLineTrackProfile.of(self), profile.uniformTracks == nil,
+              let legs = profile.legs(alongEitherWay: stops), legs.allSatisfy({ $0 == 1 || $0 == 2 }) else { return uniform }
+        return legs
+    }
+
+    /// Decision 1360: whether its second track runs past its station
+    /// `name`: one of its legs either side of it is double. A line of two
+    /// tracks, or one, all its way: ``isDoubleTrack``, as before.
+    func hasSecondTrack(at name: String) -> Bool {
+        guard let profile = RealLineTrackProfile.of(self), profile.uniformTracks == nil,
+              let index = stops.firstIndex(of: name) else { return isDoubleTrack }
+        let legs = trackLegs(stops: stops)
+        return (index > 0 && legs[index - 1] >= 2) || (index < legs.count && legs[index] >= 2)
     }
 }

@@ -51,6 +51,10 @@ data class SaveSlotSummary(
     val stationCount: Int,
     val trainCount: Int,
     val fileSizeBytes: Long,
+    /** Decision 1419: the autosave before the current one, kept to fall back on. */
+    val isPreviousAutosave: Boolean = false,
+    /** Decision 1419: counts up with every save written; 0 for a save from before it. */
+    val writeOrder: Long = 0L,
 )
 
 enum class FeedbackKind {
@@ -67,6 +71,8 @@ enum class FeedbackKind {
     DISPATCH_FAILED,
     SAVE_CREATED,
     SAVE_LOADED,
+    /** Decision 1419: the save is loaded, its paused lines' file could not be read back with it. */
+    SAVE_LOADED_PAUSED_LINES_LOST,
     SAVE_DELETED,
     SAVE_FAILED,
     NEW_GAME_STARTED,
@@ -124,12 +130,28 @@ fun canRemoveTrainFromLine(dispatch: LineDispatchState): Boolean =
     dispatch.assignedTrainCount > 0
 
 /**
- * Sorts saved game slots deterministically: autosave pinned first, then most recently
- * saved manual slots descending, tie-breaking cleanly by slot identifier.
+ * Sorts saved game slots deterministically: autosave pinned first (the one before
+ * it right after, decision 1419), then most recently saved manual slots descending,
+ * tie-breaking cleanly by slot identifier.
  */
 fun sortSaveSlots(slots: List<SaveSlotSummary>): List<SaveSlotSummary> =
     slots.sortedWith(
         compareByDescending<SaveSlotSummary> { it.isAutosave }
+            .thenBy { it.isPreviousAutosave }
+            .thenByDescending { it.savedAtEpochMillis }
+            .thenBy { it.id },
+    )
+
+/**
+ * Decision 1419: the order a cold start tries the saves in, the one written
+ * last first ([SaveSlotSummary.writeOrder], which no clock change reorders).
+ * Saves from before the count come after, the autosave first, then by time.
+ */
+fun coldStartOrder(slots: List<SaveSlotSummary>): List<SaveSlotSummary> =
+    slots.sortedWith(
+        compareByDescending<SaveSlotSummary> { it.writeOrder }
+            .thenByDescending { it.isAutosave && !it.isPreviousAutosave }
+            .thenByDescending { it.isAutosave }
             .thenByDescending { it.savedAtEpochMillis }
             .thenBy { it.id },
     )

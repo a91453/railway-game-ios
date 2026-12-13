@@ -1,4 +1,5 @@
 import GameCore
+import Map3DTrackLayout
 
 /// The trains on the native 3D map (ARCHITECTURE decision 229), worked out
 /// for each frame: each car a box along the track where the 2D map draws it
