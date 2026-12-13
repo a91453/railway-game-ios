@@ -444,6 +444,38 @@ public struct OverseasStartRow: Equatable, Sendable {
     public let summary: String
 }
 
+extension MapPack.Layout.Start {
+    /// Decision 1423: the Japanese names of the places a game on a map of
+    /// Japan begins round, by their English names in the packs
+    /// (``englishName``). A pack names a place in English and Traditional
+    /// Chinese only, and the names come from data, so the Japanese table,
+    /// written from the sentences in the code, never held most of them:
+    /// a Japanese player read "Osakaから開始". Japanese writes several of
+    /// them with its own characters (神戸, 鹿児島, 下関), so the Chinese
+    /// name is not shown in its place. `OverseasStartLandTests` reads the
+    /// packs and fails when a place has no name here.
+    static let japaneseNames: [String: String] = [
+        // Kyushu's map.
+        "Fukuoka": "福岡", "Saga": "佐賀", "Kumamoto": "熊本", "Nagasaki": "長崎",
+        "Kagoshima": "鹿児島", "Shimonoseki": "下関", "Oita": "大分", "Miyazaki": "宮崎",
+        // Kansai's map.
+        "Osaka": "大阪", "Kyoto": "京都", "Kobe": "神戸", "Nara": "奈良",
+        "Otsu": "大津", "Wakayama": "和歌山",
+    ]
+
+    /// Decision 1423: the place's name in `language`: the pack's English
+    /// or Chinese name, and in Japanese its Japanese name
+    /// (``japaneseNames``), else what the Japanese table has for the
+    /// English name.
+    public func placeName(in language: DisplayLanguage) -> String {
+        switch language {
+        case .english: englishName
+        case .traditionalChinese: name
+        case .japanese: Self.japaneseNames[englishName] ?? language.text(englishName, name)
+        }
+    }
+}
+
 extension GameLauncher {
     /// Decision 999: the rows that start a new game on `row`'s map: one
     /// for each place its pack names to begin round, while the map is open
@@ -456,7 +488,7 @@ extension GameLauncher {
         }
         let map = city.pickerName(in: language)
         return starts.enumerated().map { index, start in
-            let place = language.text(start.englishName, start.name)
+            let place = start.placeName(in: language)
             return OverseasStartRow(
                 city: city, start: index, id: index == 0 ? id : "\(id).start.\(index)",
                 name: language.text("\(map): start in \(place)", "\(map)：從\(place)開始"),

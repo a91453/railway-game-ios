@@ -104,9 +104,10 @@ class SettingsTests(unittest.TestCase):
         self.assertEqual([key for key in er.ORDER if key in kc.ON_SALE], list(kc.ON_SALE))
         self.assertEqual(set(er.ORDER), set(keys) - set(er.LEFT_OUT))
 
-    def test_hanshin_and_kintetsu_passenger_trips(self):
+    def test_private_railway_passenger_trips(self):
         lines = {l["id"]: l for l in er.read(BUNDLED, "metro_runs.json")["lines"]}
-        for key, count in (("hanshin:HS", 250), ("hanshin:HSN", 250), ("kintetsu:A", 270)):
+        for key, count in (("hanshin:HS", 250), ("hanshin:HSN", 250), ("kintetsu:A", 270),
+                           ("keihan:KH", 326), ("keihan:KHN", 222), ("nankai:NK", 250), ("nankai:NKA", 218)):
             line = lines[key]
             trips = [r for r in line["runs"] if r["type"] != "回送"]
             self.assertEqual(len(trips), count)
