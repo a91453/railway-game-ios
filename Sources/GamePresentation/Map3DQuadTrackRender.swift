@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Map3DTrackLayout
 
 // QUAD-TRACK-PHASE2B-D2-3D-RENDERING (decision 1346): bridges the
 // metric cross-sections of decision 1334 (``Map3DTrackLayout``,
@@ -47,6 +48,20 @@ enum Map3DQuadBarrier: Hashable, Sendable {
     }
 
     var width: Float { Map3DViaduct.parapetWidth }
+
+    var sceneBarrier: QuadSceneBarrier {
+        switch self {
+        case .parapet: .parapet
+        case .noiseBarrier: .noiseBarrier
+        }
+    }
+
+    init(from shared: QuadSceneBarrier) {
+        switch shared {
+        case .parapet: self = .parapet
+        case .noiseBarrier: self = .noiseBarrier
+        }
+    }
 }
 
 /// Boarding rule for one face of a quad-track platform (decision 1352).
@@ -66,6 +81,22 @@ enum Map3DQuadBoardRule: Hashable, Sendable {
         case .open: true
         case .closed: false
         case .peakOnly(let active): active
+        }
+    }
+
+    var sceneBoardRule: QuadSceneBoardRule {
+        switch self {
+        case .open: .open
+        case .closed: .closed
+        case .peakOnly(let active): .peakOnly(active: active)
+        }
+    }
+
+    init(from shared: QuadSceneBoardRule) {
+        switch shared {
+        case .open: self = .open
+        case .closed: self = .closed
+        case .peakOnly(let active): self = .peakOnly(active: active)
         }
     }
 }
@@ -114,6 +145,32 @@ struct Map3DQuadPlatformFace: Hashable, Sendable {
     }
 
     var effectiveEdgeClearance: Float { edgeClearance + curveExtraClearance }
+
+    var scenePlatformFace: QuadScenePlatformFace {
+        QuadScenePlatformFace(
+            faceID: faceID,
+            edge: edge,
+            boardRule: boardRule.sceneBoardRule,
+            railSide: railSide,
+            edgeClearance: edgeClearance,
+            curveExtraClearance: curveExtraClearance,
+            platformHeight: platformHeight,
+            chainageRange: chainageRange
+        )
+    }
+
+    init(from shared: QuadScenePlatformFace) {
+        self.init(
+            faceID: shared.faceID,
+            edge: shared.edge,
+            boardRule: Map3DQuadBoardRule(from: shared.boardRule),
+            railSide: shared.railSide,
+            edgeClearance: shared.edgeClearance,
+            curveExtraClearance: shared.curveExtraClearance,
+            platformHeight: shared.platformHeight,
+            chainageRange: shared.chainageRange
+        )
+    }
 }
 
 /// Explicit quad-track island (two opposing faces) or side platform (one face)
@@ -146,6 +203,26 @@ struct Map3DQuadIslandSpec: Hashable, Sendable {
     var isIsland: Bool { faces.count >= 2 }
 
     var edges: Set<TrackEdgeID> { Set(faces.map(\.edge)) }
+
+    var scenePlatform: QuadScenePlatform {
+        QuadScenePlatform(
+            station: station,
+            level: level,
+            islandID: islandID,
+            structure: structure,
+            faces: faces.map(\.scenePlatformFace)
+        )
+    }
+
+    init(from shared: QuadScenePlatform) {
+        self.init(
+            station: shared.station,
+            level: shared.level,
+            islandID: shared.islandID,
+            structure: shared.structure,
+            faces: shared.faces.map(Map3DQuadPlatformFace.init(from:))
+        )
+    }
 }
 
 /// Explicit 3D rendering group binding four physical tracks to one
@@ -246,6 +323,43 @@ struct Map3DQuadTrackGroup: Hashable, Sendable {
         urbanBarrierEdges.contains(edge) ? .noiseBarrier : barrier
     }
 
+    /// Decision 1366: platform-neutral layout spec for cross-platform sharing
+    /// with Android (`GameCoreC`) via `QuadSceneLayoutRegistry`.
+    var sceneLayoutSpec: QuadSceneLayoutSpec {
+        QuadSceneLayoutSpec(
+            id: id,
+            order: order,
+            section: section,
+            gauge: gauge,
+            barrier: barrier.sceneBarrier,
+            tracks: tracks.map { QuadSceneLayoutSpec.TrackSlot(track: $0.track, edges: $0.edges) },
+            urbanBarrierEdges: urbanBarrierEdges,
+            slabTrack: trackKind == .slab,
+            slabEdges: slabEdges,
+            auxiliaryEdges: auxiliaryEdges,
+            platforms: islands.map(\.scenePlatform),
+            overheadEnabled: overheadEnabled
+        )
+    }
+
+    init(from shared: QuadSceneLayoutSpec) {
+        self.init(
+            id: shared.id,
+            order: shared.order,
+            section: shared.section,
+            gauge: shared.gauge,
+            viaduct: .railway,
+            barrier: Map3DQuadBarrier(from: shared.barrier),
+            tracks: shared.tracks.map { TrackSlot(track: $0.track, edges: $0.edges) },
+            urbanBarrierEdges: shared.urbanBarrierEdges,
+            trackKind: shared.slabTrack ? .slab : .ballast,
+            slabEdges: shared.slabEdges,
+            auxiliaryEdges: shared.auxiliaryEdges,
+            islands: shared.platforms.map(Map3DQuadIslandSpec.init(from:)),
+            overheadEnabled: shared.overheadEnabled
+        )
+    }
+
     /// Creates a render group directly from decision 1336's
     /// ``QuadMainTracks`` and the edges built for each of its four tracks.
     static func from(
@@ -292,6 +406,19 @@ enum Map3DQuadTrackGroups {
     /// Explicit render groups bound for a build or test via
     /// `Map3DQuadTrackGroups.$injected.withValue(...)`.
     @TaskLocal static var injected: [Map3DQuadTrackGroup] = []
+
+    /// Active injected groups combining `Map3DQuadTrackGroups.injected` and
+    /// cross-platform `QuadSceneLayoutRegistry.injected` (O(1) empty fast path).
+    static var resolvedInjected: [Map3DQuadTrackGroup] {
+        let local = injected
+        let shared = QuadSceneLayoutRegistry.injected
+        if local.isEmpty {
+            return shared.isEmpty ? [] : shared.map(Map3DQuadTrackGroup.init(from:))
+        }
+        if shared.isEmpty { return local }
+        let localIDs = Set(local.map(\.id))
+        return local + shared.filter { !localIDs.contains($0.id) }.map(Map3DQuadTrackGroup.init(from:))
+    }
 
     /// Lookup entry for a single edge belonging to a quad-track group.
     struct Member: Hashable, Sendable {
@@ -371,7 +498,7 @@ enum Map3DQuadTrackGroups {
     /// Resolves active quad-track render groups whose edges exist in
     /// `snapshot`. Returns `nil` immediately when no groups are active.
     static func index(in world: GameWorld, snapshot: RailwaySnapshot) -> Index? {
-        let groups = injected
+        let groups = resolvedInjected
         guard !groups.isEmpty else { return nil }
         let existing = Set(snapshot.edges.map(\.edge.id))
         let matched = groups.filter { group in
@@ -384,7 +511,7 @@ enum Map3DQuadTrackGroups {
 
     /// Active groups whose edges exist in `world`'s network.
     static func activeGroups(in world: GameWorld) -> [Map3DQuadTrackGroup] {
-        let groups = injected
+        let groups = resolvedInjected
         guard !groups.isEmpty else { return [] }
         let existing = Set(world.network.edges.map(\.id))
         return groups.filter { group in

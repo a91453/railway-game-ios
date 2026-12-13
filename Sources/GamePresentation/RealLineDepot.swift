@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Map3DTrackLayout
 
 // Decision 479: a real line bought with its real depot. The Sanying
 // Line's trains stood overnight on the main track at stations between its
