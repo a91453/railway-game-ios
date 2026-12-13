@@ -74,9 +74,13 @@ extension GameSession {
     /// each looked again at every group waiting on the map
     /// (``GameWorld/abandonUnservedPassengers()``); on the author's real
     /// map of 15 lines (0.5.0, 96.1) a removal took 0.3–0.6 s on Linux,
-    /// on the main actor. A removal takes services away and gives none
-    /// back, so the groups it leaves are those the steps one at a time
-    /// left (`PassengerCheckOnceTests`).
+    /// on the main actor. A removal takes services away; the one thing it
+    /// gives back is runs (decision 1350: removing the Shinkansen through
+    /// service restores the Sanyo Shinkansen's runs it took over,
+    /// ``GameWorld/restoreLineRuns(_:adding:)``), to a line whose stops
+    /// and way do not change, so it serves no trip the removal ended. The
+    /// groups it leaves are still those the steps one at a time left
+    /// (`PassengerCheckOnceTests`; decision 1433).
     static func removeLineSellingTrains(_ id: LineID, in world: inout GameWorld) throws(GameError) -> Int {
         try world.editTrackAsOne { (world: inout GameWorld) throws(GameError) in
             try removeLineSellingTrainsStepByStep(id, in: &world)
