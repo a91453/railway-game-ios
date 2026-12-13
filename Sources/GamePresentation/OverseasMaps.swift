@@ -795,9 +795,19 @@ extension MapPack {
             layout(holding: world) != nil
         }
 
+        func holds(_ map: SavedMap) -> Bool {
+            layout(holding: map) != nil
+        }
+
         /// Decision 991: the layout `world` is laid over: this one, one of
         /// its ``older`` ones, or `nil` for a world laid over neither.
         public func layout(holding world: GameWorld) -> Layout? {
+            layout(holding: SavedMap(world))
+        }
+
+        /// Decision 1397: a save's map and a loaded world use the same
+        /// matching rules, including earlier extents and older layouts.
+        private func layout(holding world: SavedMap) -> Layout? {
             if world.geoAnchor == anchor {
                 if world.bounds == bounds, world.geoAnchorBounds == anchorBounds { return self }
                 if earlier.indices.contains(where: { index in
