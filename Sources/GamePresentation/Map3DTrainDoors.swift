@@ -381,6 +381,14 @@ public enum Map3DTrainDoors {
         add(Map3DKyotoSubway20.key, meshes: ["head": "kyoto-subway-20-cab", "car": "kyoto-subway-20-mid",
                                              "panto": "kyoto-subway-20-mid-panto", "tail": "kyoto-subway-20-cab"],
             turning: back)
+        // Decision 1462: the Kita-Osaka 9000 (no pantograph car) and the
+        // Hanshin 5700 (its two-pantograph M1 the panto, the M2 the car),
+        // the tails turned round.
+        add(Map3DKitaOsaka9000.key, meshes: ["head": "kita-osaka-9000-cab", "car": "kita-osaka-9000-mid",
+                                             "tail": "kita-osaka-9000-cab"], turning: back)
+        add(Map3DHanshin5700.key, meshes: ["head": "hanshin-5700-cab", "car": "hanshin-5700-mid-1panto",
+                                           "panto": "hanshin-5700-mid-2panto", "tail": "hanshin-5700-cab"],
+            turning: back)
         return table
     }()
 
