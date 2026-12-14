@@ -26,6 +26,9 @@
 /// 400 and 66, the JR West 321 and 207, the Kintetsu 5820 and 8A, the
 /// Hankyu 1000 and the Kyoto subway's 20), from the same tool and the
 /// very GLBs of the game's meshes; none has a crew door node.
+///
+/// Decision 1461: the Nankai 8300 series' cab and middle cars too, from
+/// the same tool and the very GLBs of its meshes; no crew door node.
 enum Map3DTrainDoorTable {
     typealias Door = Map3DCarDoor
 
@@ -697,6 +700,26 @@ enum Map3DTrainDoorTable {
         "nankai-50000-mid-panto": [
             Door(x: 8.15...9.25, z: 1.13...3.44, side: -1, wall: 1.33, right: 2160..<2234),
             Door(x: 8.15...9.25, z: 1.13...3.44, side: 1, wall: 1.33, left: 2234..<2308),
+        ],
+        "nankai-8300-cab": [
+            Door(x: 6.55...7.85, z: 1.1...3.06, side: 1, wall: 1.34, left: 0..<110),
+            Door(x: 1.75...3.05, z: 1.1...3.06, side: 1, wall: 1.34, left: 110..<220),
+            Door(x: -3.05 ... -1.75, z: 1.1...3.06, side: 1, wall: 1.34, left: 220..<330),
+            Door(x: -7.85 ... -6.55, z: 1.1...3.06, side: 1, wall: 1.34, left: 330..<440),
+            Door(x: 6.55...7.85, z: 1.1...3.06, side: -1, wall: 1.34, right: 1325..<1435),
+            Door(x: 1.75...3.05, z: 1.1...3.06, side: -1, wall: 1.34, right: 1435..<1545),
+            Door(x: -3.05 ... -1.75, z: 1.1...3.06, side: -1, wall: 1.34, right: 1545..<1655),
+            Door(x: -7.85 ... -6.55, z: 1.1...3.06, side: -1, wall: 1.34, right: 1655..<1765),
+        ],
+        "nankai-8300-mid": [
+            Door(x: 6.55...7.85, z: 1.1...3.06, side: 1, wall: 1.34, left: 0..<110),
+            Door(x: 1.75...3.05, z: 1.1...3.06, side: 1, wall: 1.34, left: 110..<220),
+            Door(x: -3.05 ... -1.75, z: 1.1...3.06, side: 1, wall: 1.34, left: 220..<330),
+            Door(x: -7.85 ... -6.55, z: 1.1...3.06, side: 1, wall: 1.34, left: 330..<440),
+            Door(x: 6.55...7.85, z: 1.1...3.06, side: -1, wall: 1.34, right: 1158..<1268),
+            Door(x: 1.75...3.05, z: 1.1...3.06, side: -1, wall: 1.34, right: 1268..<1378),
+            Door(x: -3.05 ... -1.75, z: 1.1...3.06, side: -1, wall: 1.34, right: 1378..<1488),
+            Door(x: -7.85 ... -6.55, z: 1.1...3.06, side: -1, wall: 1.34, right: 1488..<1598),
         ],
         "ntpc-lrt-ankeng/back": [
             Door(x: -14.635 ... -13.275, z: 0.35...2.76, side: 1, wall: 1.24, left: 0..<62),
