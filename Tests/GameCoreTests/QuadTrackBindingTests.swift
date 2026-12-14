@@ -215,6 +215,72 @@ final class QuadTrackBindingTests: XCTestCase {
         XCTAssertEqual(split.arrangement, .byLineExpressLeft)
     }
 
+    /// Decision 1433 (review L53 P3-3): a short corridor across a long
+    /// edge's cut, whose share in proportion rounds down to nothing, still
+    /// gives each piece of track at least 1 unit of it, either way along
+    /// its edge; a corridor 1 unit long goes whole to the longer piece.
+    /// Before, the first piece of each was dropped, and the track there
+    /// was in no binding. The world holds the result.
+    func testASplitNeverRoundsAPieceOfTrackOutOfTheCorridor() throws {
+        var world = try Self.world()
+        // From 7,000 along each edge to its end, cut at 8,192: 1,192 of
+        // 9,384 units before the cut, so a corridor 3 long gave the first
+        // piece 3 × 1,192 / 9,384 = 0 of it. Edge 4's member, from 0 to
+        // 9,000, has most of its track before the cut.
+        try world.registerQuadTrackBinding(QuadTrackBinding(id: Self.one, arrangement: .directionalExpressOuter, members: [
+            Member(edge: .edge(1), slot: 0, range: 7_000...Self.length, corridorStart: 0, corridorEnd: 3),
+            Member(edge: .edge(2), slot: 1, range: 7_000...Self.length, corridorStart: 0, corridorEnd: 1),
+            Member(edge: .edge(3), slot: 2, range: 7_000...Self.length, reversed: true, corridorStart: 0, corridorEnd: 3, supportGroup: 1),
+            Member(edge: .edge(4), slot: 3, range: 0...9_000, reversed: true, corridorStart: 0, corridorEnd: 1),
+        ]))
+        var parts: [(TrackEdgeID, TrackEdgeID)] = []
+        for edge in 1...4 {
+            let node = try world.splitTrackEdge(.edge(edge), at: 8_192)
+            let first = try XCTUnwrap(world.network.edges.first { $0.to == node }).id
+            let second = try XCTUnwrap(world.network.edges.first { $0.from == node }).id
+            XCTAssertEqual([first, second].map { world.network.edge($0)?.length }, [8_192, 8_192])
+            parts.append((first, second))
+        }
+        let binding = try XCTUnwrap(world.quadTrackBinding(id: Self.one))
+        XCTAssertEqual(Set(binding.members), [
+            Member(edge: parts[0].0, slot: 0, range: 7_000...8_192, corridorStart: 0, corridorEnd: 1),
+            Member(edge: parts[0].1, slot: 0, range: 0...8_192, corridorStart: 1, corridorEnd: 3),
+            // 1 unit cannot be cut in two: the longer piece keeps it.
+            Member(edge: parts[1].1, slot: 1, range: 0...8_192, corridorStart: 0, corridorEnd: 1),
+            // Against its edge: the first part holds the corridor's end.
+            Member(edge: parts[2].0, slot: 2, range: 7_000...8_192, reversed: true, corridorStart: 2, corridorEnd: 3, supportGroup: 1),
+            Member(edge: parts[2].1, slot: 2, range: 0...8_192, reversed: true, corridorStart: 0, corridorEnd: 2, supportGroup: 1),
+            Member(edge: parts[3].0, slot: 3, range: 0...8_192, reversed: true, corridorStart: 0, corridorEnd: 1),
+        ])
+        XCTAssertNil(binding.formProblem())
+        XCTAssertNoThrow(try binding.validate(in: world.network, stations: world.stations))
+        XCTAssertNil(world.quadTrackBindingsProblem())
+        XCTAssertEqual(try JSONDecoder().decode(SavedGame.self, from: JSONEncoder().encode(SavedGame(world: world))).world, world)
+    }
+
+    /// Decision 1433, the split by itself: a piece with track keeps at
+    /// least 1 unit of the corridor; a corridor 1 unit long goes to the
+    /// piece with more track; a piece a part was rounded too short to
+    /// hold gives its corridor to the other.
+    func testASplitKeepsEveryPieceOfTrackInTheCorridor() {
+        let binding = QuadTrackBinding(id: Self.one, arrangement: .byLineExpressLeft, members: [
+            Member(edge: .edge(7), slot: 0, range: 0...3_000, corridorStart: 0, corridorEnd: 1),
+            Member(edge: .edge(7), slot: 1, range: 1_999...4_000, reversed: true, corridorStart: 10, corridorEnd: 20),
+            Member(edge: .edge(7), slot: 2, range: 1_000...5_000, corridorStart: 0, corridorEnd: 2),
+        ])
+        let split = binding.splitting(.edge(7), at: 2_000, into: .edge(8), length: 1_999, .edge(9), length: 3_000) { _ in .edge(9) }
+        XCTAssertEqual(split.members, [
+            // 1,999 units of track before the cut against 1,000 after.
+            Member(edge: .edge(8), slot: 0, range: 0...1_999, corridorStart: 0, corridorEnd: 1),
+            // The first part ends at 1,999, where this member starts.
+            Member(edge: .edge(9), slot: 1, range: 0...2_000, reversed: true, corridorStart: 10, corridorEnd: 20),
+            // 2 × 1,000 / 4,000 rounds to 0; each piece keeps 1.
+            Member(edge: .edge(8), slot: 2, range: 1_000...1_999, corridorStart: 0, corridorEnd: 1),
+            Member(edge: .edge(9), slot: 2, range: 0...3_000, corridorStart: 1, corridorEnd: 2),
+        ])
+        XCTAssertNil(split.formProblem())
+    }
+
     /// A lengthened platform loop's edges keep their IDs and grow at
     /// their ends: a member from an end still runs from it, the rest move
     /// with the growth at the `from` end, and one left with no length goes.

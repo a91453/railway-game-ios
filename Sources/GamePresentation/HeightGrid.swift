@@ -44,6 +44,10 @@ public struct HeightGrid: Sendable {
     /// Decision 1176: the surveyed levels of the streets on this ground,
     /// where its pack has them (Hong Kong's).
     public var streetLevels: StreetLevelGrid?
+    /// Decision 1463: the footbridges and the man-made slopes on this
+    /// ground, where its pack has them (Hong Kong's).
+    public var footbridges: HKFootbridges?
+    public var slopes: HKSlopes?
 
     /// Decision 876 (later): rows unpacked (``row(_:)``), at most
     /// ``limit``; past it the memo starts again.

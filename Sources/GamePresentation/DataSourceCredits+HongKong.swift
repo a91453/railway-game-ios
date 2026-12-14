@@ -120,6 +120,61 @@ extension DataSourceCredits {
                         dataGovHKTerms(in: language),
                     ]
                 ),
+                // Decision 1463: Hong Kong's footbridges and elevated
+                // walkways (`MapPacks/hongkong/footbridges.dat`), from the
+                // Lands Department's 3D Pedestrian Network.
+                DataSourceCredit(
+                    id: "hongKongFootbridges",
+                    title: language.text("Hong Kong’s footbridges", "香港的行人天橋"),
+                    detail: language.text(
+                        "On Hong Kong’s 3D map, the footbridges and elevated walkways over its streets, open, covered or enclosed, at their real heights, with their stairs, ramps, escalators and lifts.",
+                        "香港的 3D 地圖上，跨越街道的行人天橋與高架行人道，分露天、有蓋、室內三種，照真實高度架設，並有落地的樓梯、斜道、扶手電梯與升降機。"
+                    ),
+                    notice: language.text(
+                        "3D Pedestrian Network, Lands Department, Government of the Hong Kong SAR, via the CSDI Portal (Common Spatial Data Infrastructure), used under the CSDI Portal Terms and Conditions of Use; the Government and the Lands Department keep their intellectual property rights in the data. Simplified for the game.",
+                        "三維行人道路網，香港特別行政區政府地政總署，經空間數據共享平台（CSDI）提供，依空間數據共享平台的使用條款使用；資料的智慧財產權屬香港特別行政區政府與地政總署。為遊戲簡化過。"
+                    ),
+                    links: [
+                        DataSourceCredit.Link(
+                            title: language.text("3D Pedestrian Network", "三維行人道路網"),
+                            url: "https://portal.csdi.gov.hk/geoportal/?datasetId=landsd_rcd_1637222018065_52265"
+                        ),
+                        DataSourceCredit.Link(
+                            title: language.text("CSDI Portal Terms and Conditions of Use", "空間數據共享平台使用條款"),
+                            url: "https://portal.csdi.gov.hk/csdi-webpage/doc/TNC"
+                        ),
+                    ]
+                ),
+                // Decision 1463: Hong Kong's man-made slopes and retaining
+                // walls (`MapPacks/hongkong/slopes.dat`), from the
+                // Geotechnical Engineering Office's registered slopes.
+                DataSourceCredit(
+                    id: "hongKongSlopes",
+                    title: language.text("Hong Kong’s slopes", "香港的斜坡"),
+                    detail: language.text(
+                        "On Hong Kong’s 3D map, the man-made slopes on its hillsides, grassed or hard-surfaced, and their retaining walls.",
+                        "香港的 3D 地圖上，山邊的人造斜坡，分植草與硬面，以及擋土牆。"
+                    ),
+                    notice: language.text(
+                        "Registered Man-made Slopes, Geotechnical Engineering Office, Civil Engineering and Development Department, Government of the Hong Kong SAR, via the CSDI Portal and DATA.GOV.HK, used under the Terms and Conditions of Use of GEO Data and DATA.GOV.HK’s Terms and Conditions of Use; the Government keeps its intellectual property rights in the data. Simplified for the game into outlines and walls: not the original official records.",
+                        "已登記的人造斜坡，香港特別行政區政府土木工程拓展署土力工程處，經空間數據共享平台（CSDI）與「資料一線通」（DATA.GOV.HK）提供，依土力工程處資料使用條款與「資料一線通」的使用條款及條件使用；資料的智慧財產權屬香港特別行政區政府。已為遊戲簡化為幾何面，非原始官方記錄。"
+                    ),
+                    links: [
+                        DataSourceCredit.Link(
+                            title: language.text("Registered Man-made Slopes", "已登記的人造斜坡"),
+                            url: "https://portal.csdi.gov.hk/geoportal/?datasetId=cedd_rcd_1636517655915_91216"
+                        ),
+                        DataSourceCredit.Link(
+                            title: language.text("Man-made slopes on DATA.GOV.HK", "資料一線通的人造斜坡資料"),
+                            url: "https://data.gov.hk/en-data/dataset/hk-cedd-csu-cedd-man-made-slopes"
+                        ),
+                        DataSourceCredit.Link(
+                            title: language.text("CSDI Portal Terms and Conditions of Use", "空間數據共享平台使用條款"),
+                            url: "https://portal.csdi.gov.hk/csdi-webpage/doc/TNC"
+                        ),
+                        dataGovHKTerms(in: language),
+                    ]
+                ),
                 // Decisions 712, 729, 791, 1198 and 1290: the buildings of Hong Kong's
                 // map (`MapPacks/hongkong/buildings.pmtiles`): the
                 // Lands Department's outlines, heights and 3D Visualisation Map

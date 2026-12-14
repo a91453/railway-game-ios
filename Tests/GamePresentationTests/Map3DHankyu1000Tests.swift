@@ -168,13 +168,14 @@ final class Map3DHankyu1000Tests: XCTestCase {
     }
 
     /// The Kobe (HKKB) and Takarazuka (HKTB) Main Lines run the 1000
-    /// series, eight cars; the Kyoto Main Line (HK) keeps the 2300.
+    /// series (with Kobe's odd-numbered trains the 8000 series), eight
+    /// cars; the Kyoto Main Line (HK) keeps the 2300.
     func testTheKobeAndTakarazukaLinesRunIt() {
         for id in ["HKKB", "HKTB"] {
             let formation = Map3DRealTrains.formation(system: "hankyu", id: id, name: "")
             XCTAssertEqual(formation.key, Map3DHankyu1000.key, id)
             XCTAssertEqual(formation.cars, 8, id)
-            XCTAssertNil(formation.alternate, id)
+            XCTAssertEqual(formation.alternate, id == "HKKB" ? Map3DHankyu8000.key : nil, id)
         }
         XCTAssertEqual(Map3DRealTrains.formation(system: "hankyu", id: "HK", name: "").key, Map3DHankyu2300.key)
         XCTAssertEqual(Map3DCabModels.variant(forModelKey: Map3DHankyu1000.key), .slim)
