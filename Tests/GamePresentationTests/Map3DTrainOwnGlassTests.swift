@@ -87,6 +87,31 @@ final class Map3DTrainOwnGlassTests: XCTestCase {
             // at night and only saloon glass (slot 8) lights.
             text = mesh
             slot = UInt8(Map3DHankyu9000.glassIndex)
+        } else if let mesh = Map3DKitaOsaka8000.encoded[model.name] {
+            // Decision 1467: the Kita-Osaka 8000's cab glass (slot 6)
+            // stays dark at night and only saloon glass (slot 8) lights.
+            text = mesh
+            slot = UInt8(Map3DKitaOsaka8000.glassIndex)
+        } else if let mesh = Map3DHankyu1300.encoded[model.name] {
+            // Decision 1468: the Hankyu 1300's cab glass (slot 7) stays dark
+            // at night and only saloon glass (slot 8) lights.
+            text = mesh
+            slot = UInt8(Map3DHankyu1300.glassIndex)
+        } else if let mesh = Map3DOsakaMetro25.encoded[model.name] {
+            // Decision 1469: the Osaka Metro 25's cab glass (slot 7) stays
+            // dark at night and only saloon glass (slot 8) lights.
+            text = mesh
+            slot = UInt8(Map3DOsakaMetro25.glassIndex)
+        } else if let mesh = Map3DKintetsu9020.encoded[model.name] {
+            // Decision 1470: the Kintetsu 9020's cab glass (slot 8) shares
+            // the saloon glass colour; only slot 9 is lit.
+            text = mesh
+            slot = UInt8(Map3DKintetsu9020.glassIndex)
+        } else if let mesh = Map3DHanshin8000.encoded[model.name] {
+            // Decision 1473: the Hanshin 8000's cab glass (slot 7) stays dark
+            // at night and only saloon glass (slot 8) lights.
+            text = mesh
+            slot = UInt8(Map3DHanshin8000.glassIndex)
         } else if let mesh = Map3DOsakaMetro20.encoded[model.name] {
             // Decision 1475: the Osaka Metro 20's cab glass (slot 8) stays dark
             // at night and only saloon glass (slot 9) lights.

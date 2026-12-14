@@ -561,20 +561,24 @@ Hamlet	集落
 Handed {0} to the city.	{0}を都市に引き渡しました。
 Handle	ハンドル
 Hankyu 1000 series	阪急 1000系
+Hankyu 1300 series	阪急 1300系
 Hankyu 2300 series	阪急 2300系
 Hankyu 8000 series	阪急 8000系
 Hankyu 9000 series	阪急 9000系
 Hankyu Series 1000	阪急1000系
+Hankyu Series 1300	阪急1300系
 Hankyu Series 2300	阪急2300系
 Hankyu Series 8000	阪急8000系
 Hankyu Series 9000	阪急9000系
 Hanshin 1000 series	阪神 1000系
 Hanshin 5700 series	阪神 5700系
+Hanshin 8000 series	阪神 8000系
 Hanshin Electric Railway	阪神電気鉄道
 Hanshin Main Line	阪神本線
 Hanshin Namba Line	阪神なんば線
 Hanshin Series 1000	阪神1000系
 Hanshin Series 5700	阪神5700系
+Hanshin Series 8000	阪神8000系
 Harbour	港
 Heading to {0}	{0}へ向かう
 Heading to {0}, {1} to go	{0}へ向かう、あと{1}
@@ -930,8 +934,11 @@ Kintetsu Railway	近畿日本鉄道
 Kintetsu Series 5820	近鉄5820系
 Kintetsu Series 80000 Hinotori	近鉄80000系ひのとり
 Kintetsu Series 8A	近鉄8A系
+Kintetsu Series 9020	近鉄9020系
+Kita-Osaka 8000 series	北大阪急行8000形
 Kita-Osaka 9000 / Series 30000	北大阪急行9000形／30000系
 Kita-Osaka 9000 series	北大阪急行9000形
+Kita-Osaka Kyuko 8000 series	北大阪急行 8000形
 Kita-Osaka Kyuko 9000 series	北大阪急行 9000形
 Kitakyushu Monorail	北九州モノレール
 Kobe Airport	神戸空港
