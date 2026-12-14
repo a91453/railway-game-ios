@@ -327,8 +327,9 @@ struct KansaiWave3AFleetPlan: Hashable, Sendable {
         // through to Minoh-kayano.
         .init(line: "kitaosaka:NB", modelKey: Map3DKitaOsaka9000.key, cars: Map3DKitaOsaka9000.cars,
               alternateKey: Map3DOsakaMetro30000.key, status: .drawn),
-        // Decision 1450: Hankyu's 1000 series, eight cars, on both lines.
-        .init(line: "hankyu:HKKB", modelKey: Map3DHankyu1000.key, cars: Map3DHankyu1000.cars, alternateKey: nil, status: .drawn),
+        // Decision 1450 / 1465: Hankyu's 1000 series on both lines, with
+        // the 8000 series as Kobe's odd-numbered alternate fleet.
+        .init(line: "hankyu:HKKB", modelKey: Map3DHankyu1000.key, cars: Map3DHankyu1000.cars, alternateKey: Map3DHankyu8000.key, status: .drawn),
         .init(line: "hankyu:HKTB", modelKey: Map3DHankyu1000.key, cars: Map3DHankyu1000.cars, alternateKey: nil, status: .drawn),
         // Decision 1464: the Tanimachi Line's own six-car 22 series with
         // Kyomurasaki purple bands.
