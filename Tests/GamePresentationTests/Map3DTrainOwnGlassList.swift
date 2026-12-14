@@ -126,6 +126,7 @@ enum Map3DTrainOwnGlassList {
         "set-hankyu8000", // Decision 1465: the Hankyu 8000 series, near and far.
         "set-kitaOsaka8000", // Decision 1467: the Kita-Osaka Kyuko 8000 series POLESTAR, near and far.
         "set-hankyu9000", // Decision 1466: the Hankyu 9000 series, near and far.
+        "set-osakaMetro30000A", // Decision 1474: the Osaka Metro 30000A series, near and far.
     ]
 
     /// Every studio car checked face by face (`Map3DTrainOwnGlassTests`):
@@ -203,6 +204,7 @@ enum Map3DTrainOwnGlassList {
         { far in Map3DHankyu8000.Unit.allCases.map { Map3DHankyu8000.model($0, far: far) } }, // Decision 1465: the Hankyu 8000 series.
         { far in Map3DKitaOsaka8000.Unit.allCases.map { Map3DKitaOsaka8000.model($0, far: far) } }, // Decision 1467: the Kita-Osaka Kyuko 8000 series.
         { far in Map3DHankyu9000.Unit.allCases.map { Map3DHankyu9000.model($0, far: far) } }, // Decision 1466: the Hankyu 9000 series.
+        { far in Map3DOsakaMetro30000A.Unit.allCases.map { Map3DOsakaMetro30000A.model($0, far: far) } }, // Decision 1474: the Osaka Metro 30000A series.
     ]
 
     /// The studio cars whose dark faces were never taken for glass, so

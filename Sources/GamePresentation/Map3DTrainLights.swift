@@ -70,7 +70,10 @@ public enum Map3DTrainLights {
     /// (``Map3DHankyu9000/cabReach``). Decision 1467: and the Kita-Osaka
     /// Kyuko 8000 series', whose first passenger door's lit pane begins
     /// 2.355 m from each coupler while the crew door's rear edge ends
-    /// at 1.590 m (``Map3DKitaOsaka8000/cabReach``).
+    /// at 1.590 m (``Map3DKitaOsaka8000/cabReach``). Decision 1474: and
+    /// the Osaka Metro 30000A series', whose first passenger door's lit
+    /// pane begins 2.288 m from each coupler while the crew door sits
+    /// further forward (``Map3DOsakaMetro30000A/cabReach``).
     private static let customCabReach: [(prefix: String, reach: Float)] = [
         ("set-" + Map3DKyushuKiha185.key, 1.5),
         ("set-emu3000", Map3DEMU3000.cabReach),
@@ -88,6 +91,7 @@ public enum Map3DTrainLights {
         ("set-" + Map3DHankyu8000.key, Map3DHankyu8000.cabReach),
         ("set-" + Map3DHankyu9000.key, Map3DHankyu9000.cabReach),
         ("set-" + Map3DKitaOsaka8000.key, Map3DKitaOsaka8000.cabReach),
+        ("set-" + Map3DOsakaMetro30000A.key, Map3DOsakaMetro30000A.cabReach),
     ]
 
     static func cabReach(for modelName: String) -> Float {

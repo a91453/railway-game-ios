@@ -138,6 +138,8 @@ public enum RealLineStock {
         case Map3DOsakaMetro30000.key: language.text("Series 30000", "30000 系")
         // Decision 1440: the Chuo and Sakaisuji Lines' trains.
         case Map3DOsakaMetro400.key: language.text("Series 400", "400 系")
+        // Decision 1474: the Chuo Line's 30000A series.
+        case Map3DOsakaMetro30000A.key: language.text("Series 30000A", "30000A 系")
         case Map3DOsakaMetro66.key: language.text("Series 66", "66 系")
         // Decision 1464: the Tanimachi and Yotsubashi Lines' commuter trains.
         case Map3DOsakaMetro22.key: language.text("Series 22", "22 系")

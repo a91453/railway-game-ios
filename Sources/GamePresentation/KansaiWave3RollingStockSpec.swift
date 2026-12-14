@@ -117,6 +117,7 @@ enum KansaiWave3RollingStockSpec {
     static let modelTraction: [String: KansaiTraction] = [
         Map3DOsakaMetro30000.key: .metroThirdRail,
         Map3DOsakaMetro400.key: .metroThirdRail,
+        Map3DOsakaMetro30000A.key: .metroThirdRail,
         Map3DKitaOsaka9000.key: .metroThirdRail,
         Map3DKitaOsaka8000.key: .metroThirdRail,
         Map3DOsakaMetro22.key: .metroThirdRail,
@@ -183,7 +184,7 @@ enum KansaiWave3RollingStockSpec {
         KansaiWave3StockLine(
             id: "osakametro:C", chinese: "中央線", scope: .wave3B, traction: .metroThirdRail, cars: 6,
             fleet: [stock("大阪地鐵 400 系", .metroThirdRail, Map3DOsakaMetro400.key),
-                    stock("大阪地鐵 30000A 系", .metroThirdRail), stock("大阪地鐵 20 系", .metroThirdRail)],
+                    stock("大阪地鐵 30000A 系", .metroThirdRail, Map3DOsakaMetro30000A.key), stock("大阪地鐵 20 系", .metroThirdRail)],
             standInKey: nil, depot: .surveyPending(candidate: "森之宮檢車場")),
         KansaiWave3StockLine(
             id: "jrwest:H", chinese: "JR 學研都市線", scope: .wave3B, traction: .capeOverhead, cars: 7,

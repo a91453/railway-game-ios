@@ -171,10 +171,17 @@ extension Map3DRealTrains {
             // cars, which runs through onto it. Decision 1464: the
             // Tanimachi Line's 22 series, six cars, and the Yotsubashi
             // Line's 23 series, six cars (ready for when they go on sale).
+            // Decision 1474: the Chuo Line runs the 30000A series
+            // alongside the 400 series on every fourth run.
             switch id {
             case "M":
                 return Formation(key: Map3DOsakaMetro30000.key, cars: Map3DOsakaMetro30000.cars, alternate: Map3DKitaOsaka9000.key)
-            case "C": return Formation(key: Map3DOsakaMetro400.key, cars: Map3DOsakaMetro400.cars)
+            case "C":
+                let three = Formation(key: Map3DOsakaMetro30000A.key, cars: Map3DOsakaMetro30000A.cars)
+                var runs: [Int: Formation] = [:]
+                for run in stride(from: 2, to: 300, by: 4) { runs[run] = three }
+                return Formation(key: Map3DOsakaMetro400.key, cars: Map3DOsakaMetro400.cars,
+                                 alternate: Map3DOsakaMetro30000A.key, runs: runs)
             case "K": return Formation(key: Map3DOsakaMetro66.key, cars: Map3DOsakaMetro66.cars)
             case "T": return Formation(key: Map3DOsakaMetro22.key, cars: Map3DOsakaMetro22.cars)
             case "Y": return Formation(key: Map3DOsakaMetro23.key, cars: Map3DOsakaMetro23.cars)
