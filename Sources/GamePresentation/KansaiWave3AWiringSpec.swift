@@ -330,11 +330,9 @@ struct KansaiWave3AFleetPlan: Hashable, Sendable {
         // Decision 1450: Hankyu's 1000 series, eight cars, on both lines.
         .init(line: "hankyu:HKKB", modelKey: Map3DHankyu1000.key, cars: Map3DHankyu1000.cars, alternateKey: nil, status: .drawn),
         .init(line: "hankyu:HKTB", modelKey: Map3DHankyu1000.key, cars: Map3DHankyu1000.cars, alternateKey: nil, status: .drawn),
-        // The Tanimachi Line's six-car trains: the map has no train for it
-        // yet. The 30000 series stands in; the game's set is the Midosuji
-        // Line's, ten fixed cars with red bands, so the wiring decides the
-        // Tanimachi Line's own cars and purple bands.
-        .init(line: "osakametro:T", modelKey: Map3DOsakaMetro30000.key, cars: 6, alternateKey: nil, status: .standInNotMapped),
+        // Decision 1464: the Tanimachi Line's own six-car 22 series with
+        // Kyomurasaki purple bands.
+        .init(line: "osakametro:T", modelKey: Map3DOsakaMetro22.key, cars: Map3DOsakaMetro22.cars, alternateKey: nil, status: .drawn),
     ]
 }
 
