@@ -307,7 +307,7 @@ extension GameWorld {
     /// paths it searches for are kept in `memo`.
     func preferredLeaving(_ train: Train, stop: Int, cycle: Int64, memo: inout PathMemo) -> Leaving? {
         guard let next = train.call(after: stop, cycle: cycle),
-              let preference = routePreference(for: train, from: stop, to: next.stop, known: &memo.trainLines) else { return nil }
+              let preference = routePreference(for: train, from: stop, to: next.stop, paths: &memo) else { return nil }
         return leaving(train, stop: stop, cycle: cycle) { start, _ in
             var preferred = preferredPath(from: start, preference: preference, length: train.length, memo: &memo)
             // Decision 228: with traffic control off, a train of real runs

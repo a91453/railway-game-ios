@@ -331,6 +331,7 @@ The Fukuoka City Subway’s three lines, the Kuko, Hakozaki and Nanakuma lines, 
 The Fukuoka subway's Kuko and Hakozaki lines no longer queue late before their termini, and Kumamoto trams no longer get stuck going back to the depot in the morning.	福岡市地下鉄の空港線・箱崎線が終点手前で並んで遅れることがなくなり、熊本市電が朝に車庫へ戻るときに動けなくなることもなくなりました。
 The Green Line (Wuri–Wenxin–Beitun) from Beitun Main Station to HSR Taichung Station.	北屯総站〜高鉄台中駅間の緑線（烏日文心北屯線）。
 The Hankyu 8000 series joins the train showcase, and runs every other train on the Hankyu Kobe Line as eight cars.	阪急8000系が車両展示に加わり、阪急神戸線で1本おきに8両編成で走るようになりました。
+The Hankyu 9000 series joins the train showcase, and runs every other train on the Hankyu Takarazuka Line as eight cars.	阪急9000系が車両展示に加わり、阪急宝塚線で1本おきに8両編成で走るようになりました。
 The Hanshin 5700 series joins the train showcase, and runs half of the Hanshin Main Line's locals as four cars.	阪神5700系が車両展示に加わり、阪神本線の普通列車の半数を4両編成で走るようになりました。
 The High Speed Rail could not be built from the real-world data.	実地図データから高鉄を建設できませんでした。
 The Hohi Line climbs out of Tateno by its real switchback: trains reverse at Tateno and again on the turnback track above it, instead of going round two loops.	豊肥本線は立野から実際のスイッチバックで上ります。列車は立野で一度、その上の引上線でもう一度折り返し、2つのループを回らなくなりました。
