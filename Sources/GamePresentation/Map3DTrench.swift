@@ -8,8 +8,8 @@ import GameCore
 // triangles), the ground, the base map's land and its roads lay over the
 // bed, and the cab (84.1, the high-speed demo) saw a road and a white
 // plane run into the hills instead of the rails. Each such stretch has a
-// trench now: a floor beside the bed and grass slopes 1 : 1 up to the
-// ground, cut out of the ground and of everything laid on it; a road
+// trench now: a floor beside the bed and grass slopes 1 : 1 or urban
+// retaining walls up to the ground, cut out of everything laid on it. A road
 // across a trench deep enough for a train stays as a bridge over it.
 //
 // The cut is the reference's (`Railway/taiwan-rail-reference-clean/source/rail-3d/integration/portal-clearance.js`,
@@ -29,6 +29,11 @@ struct Map3DTrenches: Sendable {
     /// One cross-section of a trench, at a sample of the track's centre
     /// line.
     struct Section: Sendable {
+        enum Profile: Sendable, Equatable {
+            case sloped
+            case walled
+        }
+
         /// The rails' middle (``Map3DScene/railLift`` over the track).
         let rail: Map3DPoint
         /// Level, a metre long, to the track's right.
@@ -36,9 +41,11 @@ struct Map3DTrenches: Sendable {
         /// How far the floor reaches each side (against ``across``, then
         /// along it), metres.
         let floor: (minus: Float, plus: Float)
-        /// How far the rim reaches each side: as far as the floor where
-        /// another trench runs beside (no slope between them).
+        /// The cut reaches the outside of the slope or wall, with a
+        /// small overlap where two floors meet.
         let rim: (minus: Float, plus: Float)
+        /// Decision 1429: only open rail cuttings opt into retaining walls.
+        var profile: Profile = .sloped
         /// Decision 1196: whether this trench section belongs to an embedded
         /// track (suppressed wherever the track flushes onto a road).
         var isEmbedded: Bool = false
@@ -80,6 +87,8 @@ struct Map3DTrenches: Sendable {
     /// and a drain) and how far under the bed's top it lies, metres.
     static let floorReach: Float = 2.9
     static let floorDrop: Float = 0.3
+    /// Width of the concrete coping outside the clear floor, metres.
+    static let wallThickness: Float = 0.4
     /// Height plan, phase 3 (the audit of 2026-11-29: 14 stations'
     /// platforms under the ground beside them or cut into by the
     /// trench's slope, which rose from 2.9 m out while a side platform
@@ -336,6 +345,24 @@ struct Map3DTrenches: Sendable {
 }
 
 extension Map3DTrackCover {
+    /// Decision 1429: approximate urban cores within 8 km of West Kowloon,
+    /// Osaka, Kyoto and Sannomiya (the map's Rail Discovery viewpoints).
+    /// Project once for the network, independent of the tiles a chunk has
+    /// loaded. Japan's other map, Fukuoka, is far outside these circles.
+    private static func urbanCentres(_ builder: Map3DScene.Builder) -> [Map3DPoint] {
+        let centres: [(Double, Double)]
+        switch builder.look.streets {
+        case .hongKong: centres = [(22.3037, 114.1650)]
+        case .japan: centres = [(34.7027, 135.4970), (34.9858, 135.7587), (34.6946, 135.1953)]
+        case .taiwan, .finland: return []
+        }
+        guard let frame = RealWorldFrame(world: builder.world) else { return [] }
+        return centres.map { latitude, longitude in
+            let p = frame.worldPosition(latitude: latitude, longitude: longitude)
+            return builder.point(x: p.x, y: p.y, height: 0)
+        }
+    }
+
     /// Decision 375: the sections of `line` (a stretch of track at the
     /// rails' height, `grounds` the drawn ground under it) that run in a
     /// trench, in runs; each run one section wider each way, where the
@@ -398,6 +425,7 @@ extension Map3DTrackCover {
         }
         var runs: [[Map3DTrenches.Section]] = []
         var portalEnds: [(first: Bool, last: Bool)] = []
+        let centres = urbanCentres(builder)
         for (line, lineRuns, opens, platform, isEmbedded) in lines {
             let across = Map3DMesh.acrossDirections(line)
             // Phase 3: where the track itself lies in the ground (as
@@ -410,6 +438,10 @@ extension Map3DTrackCover {
                 var sections: [Map3DTrenches.Section] = []
                 for index in run {
                     let rail = line[index], side = beside(rail, across: across[index])
+                    let urban = centres.contains { centre in
+                        let dx = rail.x - centre.x, dz = rail.z - centre.z
+                        return dx * dx + dz * dz <= 8_000 * 8_000
+                    }
                     let floorHeight = rail.y - Map3DScene.Builder.bedDrop - Map3DTrenches.floorDrop
                     let forPlatform = !own.isEmpty && !(max(0, index - 1)...min(line.count - 1, index + 1)).contains { own[$0] }
                     func ground(_ sign: Float, _ reach: Float) -> Float {
@@ -434,6 +466,11 @@ extension Map3DTrackCover {
                             return (floor, min(floor + 0.5, shared))
                         }
                         let floor = wide ? Map3DTrenches.platformReach : Map3DTrenches.floorReach
+                        if urban {
+                            // Taper the coping where the floor emerges.
+                            let depth = max(0, ground(sign, floor) - floorHeight)
+                            return (floor, floor + min(depth, Map3DTrenches.wallThickness))
+                        }
                         // Out 1 : 1 to the ground at the rim: twice, from
                         // the ground at the floor's edge and then at the
                         // rim that gives.
@@ -445,7 +482,7 @@ extension Map3DTrackCover {
                     let sharedMinus = side.minus != nil && (!forPlatform || platform[index].minus)
                     let sharedPlus = side.plus != nil && (!forPlatform || platform[index].plus)
                     sections.append(.init(rail: rail, across: across[index], floor: (minus.floor, plus.floor), rim: (minus.rim, plus.rim),
-                                          isEmbedded: isEmbedded, shared: (sharedMinus, sharedPlus)))
+                                          profile: urban ? .walled : .sloped, isEmbedded: isEmbedded, shared: (sharedMinus, sharedPlus)))
                 }
                 runs.append(sections)
                 portalEnds.append((opens.first && run.lowerBound == 0, opens.last && run.upperBound == line.count - 1))
@@ -542,7 +579,7 @@ extension Map3DScene.Builder {
 
     // MARK: The trench
 
-    /// Decision 375: each trench in the region: its floor, its slopes up
+    /// Decision 375: each trench in the region: its floor, slopes or walls
     /// to the drawn ground (cut where the ground's triangles meet, as a
     /// road is), and round a portal its end, closed to the ground over
     /// the portal's head wall.
@@ -574,10 +611,13 @@ extension Map3DScene.Builder {
                     }
                     let sharedA = side < 0 ? a.shared.minus : a.shared.plus, sharedB = side < 0 ? b.shared.minus : b.shared.plus
                     guard !(sharedA && sharedB), rimA > floorA + 0.01 || rimB > floorB + 0.01 else { continue }
-                    // The slope, cut where its rim crosses the ground's
-                    // grid lines and diagonals.
-                    let topA = a.edge(side, rimA), topB = b.edge(side, rimB)
+                    // Split both profiles at the outer rim's crossings
+                    // with the ground grid and its diagonals. The overlap
+                    // of two floors is for clipping only.
+                    let walled = a.profile == .walled || b.profile == .walled
                     let footA = a.edge(side, floorA), footB = b.edge(side, floorB)
+                    let topA = walled && sharedA ? footA : a.edge(side, rimA)
+                    let topB = walled && sharedB ? footB : b.edge(side, rimB)
                     let cuts = splits(from: Map3DBaseMap.Point(x: Double(topA.x), z: Double(topA.z)), to: Map3DBaseMap.Point(x: Double(topB.x), z: Double(topB.z)))
                     func top(_ t: Float) -> Map3DPoint {
                         let p = topA + (topB - topA) * t
@@ -587,10 +627,36 @@ extension Map3DScene.Builder {
                         let p = footA + (footB - footA) * t
                         return Map3DPoint(p.x, a.floorHeight + (b.floorHeight - a.floorHeight) * t, p.z)
                     }
+                    // The inside face stands directly over the foot.
+                    // Taper the coping to zero at a grass slope, and
+                    // the whole wall to zero at a shared or absent side.
+                    func wall(_ t: Float) -> (foot: Map3DPoint, crest: Map3DPoint, rim: Map3DPoint) {
+                        let base = foot(t)
+                        if (t == 0 && (sharedA || floorA == 0)) || (t == 1 && (sharedB || floorB == 0)) {
+                            return (base, base, base)
+                        }
+                        let rim = top(t)
+                        let start = a.profile == .walled ? footA : topA
+                        let end = b.profile == .walled ? footB : topB
+                        let p = start + (end - start) * t
+                        return (base, Map3DPoint(p.x, rim.y, p.z), rim)
+                    }
                     for step in 1..<cuts.count {
                         let t0 = Float(cuts[step - 1]), t1 = Float(cuts[step])
                         guard t1 - t0 > 1e-6 else { continue }
-                        built.addQuad(foot(t0), foot(t1), top(t1), top(t0), color: Map3DPalette.embankment, paint: Self.bank)
+                        guard walled else {
+                            built.addQuad(foot(t0), foot(t1), top(t1), top(t0), color: Map3DPalette.embankment, paint: Self.bank)
+                            continue
+                        }
+                        let first = wall(t0), last = wall(t1)
+                        let look = Map3DElevatedLook.roadBridge
+                        if side < 0 {
+                            built.addQuad(first.foot, last.foot, last.crest, first.crest, color: look.colour, paint: look.paint)
+                        } else {
+                            built.addQuad(last.foot, first.foot, first.crest, last.crest, color: look.colour, paint: look.paint)
+                        }
+                        built.addFlat([first.crest, last.crest, last.rim, first.rim], triangles: [0, 1, 2, 0, 2, 3],
+                                      color: look.colour, paint: look.paint)
                     }
                 }
                 mesh(at: middle) { $0.append(built) }
@@ -607,12 +673,14 @@ extension Map3DScene.Builder {
     /// ``portalOverRoof`` over its roof).
     private mutating func addTrenchEnd(_ section: Map3DTrenches.Section) {
         let rimMinus = section.edge(-1, section.rim.minus), rimPlus = section.edge(1, section.rim.plus)
+        // The portal closes against the inside faces, below the coping.
+        let reach = section.profile == .walled ? section.floor : section.rim
         // (across, height) round the end, as the trench's cross-section.
         let outline: [Map3DBaseMap.Point] = [
-            .init(x: Double(-section.rim.minus), z: Double(drawnGround(x: rimMinus.x, z: rimMinus.z))),
+            .init(x: Double(-reach.minus), z: Double(drawnGround(x: rimMinus.x, z: rimMinus.z))),
             .init(x: Double(-section.floor.minus), z: Double(section.floorHeight)),
             .init(x: Double(section.floor.plus), z: Double(section.floorHeight)),
-            .init(x: Double(section.rim.plus), z: Double(drawnGround(x: rimPlus.x, z: rimPlus.z))),
+            .init(x: Double(reach.plus), z: Double(drawnGround(x: rimPlus.x, z: rimPlus.z))),
         ]
         let wall = Double(Self.boreHalfWidth + Self.portalShoulder)
         let top = Double(section.rail.y + Self.boreCrown + Self.portalOverRoof)

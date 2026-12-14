@@ -205,32 +205,58 @@ extension RealLineLaying {
     /// by its real station name, then by its standing coordinate against
     /// declared real stations within ``RealLineAcquisition/stationReach``,
     /// so renaming a station in game keeps its separation intact.
-    func isAnotherRealStation(_ station: Station, than name: String, of line: RealBranchLine, at point: WorldVector, railways: RealRailways, frame: RealWorldFrame) -> Bool {
-        guard let level = RealTrackLevel.declared(line: line.id, station: name)?.level else { return false }
-        func names(_ real: RealRailways.Station) -> Set<String> {
-            Set([real.chinese, real.english, real.japanese, real.name(in: language)].compactMap { $0 })
+    /// Decision 1399 (review L51 P3-8): every station
+    /// ``RealTrackLevel/declared`` names that the railways place, in the
+    /// order of its keys, with where it is and its real names; built once
+    /// for all the stations one purchase asks ``isAnotherRealStation``
+    /// about, the stations found by id, not by a search of all of them.
+    struct DeclaredStations: Sendable {
+        struct Entry: Sendable {
+            let realLine: String
+            let system: String
+            let level: RealTrackLevel
+            let at: WorldVector
+            let realNames: Set<String>
         }
+
+        let entries: [Entry]
+
+        init(railways: RealRailways, frame: RealWorldFrame, language: DisplayLanguage) {
+            entries = RealTrackLevel.declared.keys.sorted().compactMap { key -> Entry? in
+                guard let declared = RealTrackLevel.declared[key], let bar = key.lastIndex(of: "|") else { return nil }
+                let realLine = String(key[..<bar])
+                let chinese = String(key[key.index(after: bar)...])
+                let parts = realLine.split(separator: ":", maxSplits: 1).map(String.init)
+                guard parts.count == 2 else { return nil }
+                let system = parts[0], network = parts[1]
+                let stop = railways.stops["\(system)|\(network)"]?.first { $0.chinese == chinese }
+                let real = railways.station(id: "\(system)|\(chinese)")
+                guard let coordinate = stop?.coordinate ?? real?.coordinate else { return nil }
+                let at = WorldVector(frame.worldPosition(latitude: coordinate.latitude, longitude: coordinate.longitude))
+                return Entry(realLine: realLine, system: system, level: declared.level, at: at,
+                             realNames: real.map { RealLineLaying.realNames(of: $0, in: language) } ?? [chinese])
+            }
+        }
+    }
+
+    /// A real station's names in every language, and as `language` shows it.
+    static func realNames(of real: RealRailways.Station, in language: DisplayLanguage) -> Set<String> {
+        Set([real.chinese, real.english, real.japanese, real.name(in: language)].compactMap { $0 })
+    }
+
+    /// `declaredStations`: the purchase's ``DeclaredStations``, built here
+    /// when not given.
+    func isAnotherRealStation(_ station: Station, than name: String, of line: RealBranchLine, at point: WorldVector, railways: RealRailways, frame: RealWorldFrame,
+                              declaredStations: DeclaredStations? = nil) -> Bool {
+        guard let level = RealTrackLevel.declared(line: line.id, station: name)?.level else { return false }
+        func names(_ real: RealRailways.Station) -> Set<String> { Self.realNames(of: real, in: language) }
         let own = RealStationIdentity.Face(
-            system: line.system, realNames: railways.stations.first { $0.id == "\(line.system)|\(name)" }.map(names) ?? [name], level: level, at: point
+            system: line.system, realNames: railways.station(id: "\(line.system)|\(name)").map(names) ?? [name], level: level, at: point
         )
         let stood = WorldVector(station.location)
-        func declaredEntry(_ key: String, _ entry: (level: RealTrackLevel, tier: Int)) -> (realLine: String, system: String, chinese: String, at: WorldVector, face: RealStationIdentity.Face)? {
-            guard let bar = key.lastIndex(of: "|") else { return nil }
-            let realLine = String(key[..<bar])
-            let chinese = String(key[key.index(after: bar)...])
-            let parts = realLine.split(separator: ":", maxSplits: 1).map(String.init)
-            guard parts.count == 2 else { return nil }
-            let system = parts[0], network = parts[1]
-            let stop = railways.stops["\(system)|\(network)"]?.first { $0.chinese == chinese }
-            let real = railways.stations.first { $0.id == "\(system)|\(chinese)" }
-            guard let at = stop.map({ WorldVector(frame.worldPosition(latitude: $0.coordinate.latitude, longitude: $0.coordinate.longitude)) })
-                    ?? real.map({ WorldVector(frame.worldPosition(latitude: $0.coordinate.latitude, longitude: $0.coordinate.longitude)) })
-            else { return nil }
-            let face = RealStationIdentity.Face(system: system, realNames: real.map(names) ?? [chinese], level: entry.level, at: stood)
-            return (realLine, system, chinese, at, face)
-        }
-        let declaredEntries = RealTrackLevel.declared.keys.sorted().compactMap { key in
-            RealTrackLevel.declared[key].flatMap { declaredEntry(key, $0) }
+        let declaredEntries = (declaredStations ?? DeclaredStations(railways: railways, frame: frame, language: language)).entries.map { entry in
+            (realLine: entry.realLine, at: entry.at,
+             face: RealStationIdentity.Face(system: entry.system, realNames: entry.realNames, level: entry.level, at: stood))
         }
         // 1. Stable identity from acquired real lines (and left track) serving `station`.
         let platformEdges = Set(world.network.platforms(of: station.id).map(\.edge))

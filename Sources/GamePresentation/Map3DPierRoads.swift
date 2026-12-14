@@ -53,9 +53,10 @@ struct Map3DPierRoads: Sendable {
 
     static let cell: Double = 32
     /// How far a carriageway's stretch is looked for round a point,
-    /// metres: past the largest foot's reach (a wall pier under two
-    /// tracks 7 m apart).
-    static let pad: Double = 6
+    /// metres: past the largest foot's reach (decision 1417: a wall pier
+    /// under tracks ``Map3DViaducts/sharedPierSpread`` apart, 8.6 m; a
+    /// foot within 6 m finds the roads it did).
+    static let pad: Double = 9
     /// How far a pier's foot keeps off a carriageway's edge, metres.
     static let clear: Double = 0.1
     /// How far along its line a pier may be moved off a road, as a share
@@ -119,13 +120,25 @@ struct Map3DPierRoads: Sendable {
 
 extension Map3DViaduct.Pier {
     /// Decision 1052: half its foot along the line and across it, metres,
-    /// under tracks `spread` apart.
-    func foot(spread: Float) -> (along: Float, across: Float) {
+    /// under tracks `spread` apart. Decision 1417: under `tracks` of them,
+    /// three or four, a column's and a round column's wider by
+    /// ``widening(spread:tracks:)``.
+    func foot(spread: Float, tracks: Int = 2) -> (along: Float, across: Float) {
         switch self {
         case let .wall(along, across, _): (along / 2, (across + spread) / 2)
-        case let .column(along, across, _): (along / 2, across / 2)
-        case let .round(radius, _): (radius, radius)
+        case let .column(along, across, _): (along / 2, (across + Self.widening(spread: spread, tracks: tracks)) / 2)
+        case let .round(radius, _): (radius, radius + Self.widening(spread: spread, tracks: tracks) / 2)
         }
+    }
+
+    /// Decision 1417: how much wider than a pair's a column stands under
+    /// `tracks` tracks, three or four, whose outermost two are `spread`
+    /// apart, metres: what that is past the furthest a pair lies apart
+    /// (``Map3DViaduct/neighbourReach``), so its head or cap reaches no
+    /// further past it than a pair's does. Nothing under one track or a
+    /// pair, however far apart.
+    static func widening(spread: Float, tracks: Int) -> Float {
+        tracks > 2 ? max(spread - Map3DViaduct.neighbourReach, 0) : 0
     }
 }
 

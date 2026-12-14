@@ -331,6 +331,7 @@ private struct Map3DDriveViewMenu: View, Equatable {
 private struct Map3DDriveFigures: View {
     let session: GameSession
     let language: DisplayLanguage
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let reading = session.manualDriveReading ?? .waiting
@@ -378,10 +379,13 @@ private struct Map3DDriveFigures: View {
                         .foregroundStyle(Theme.textSecondary)
                         .fixedSize()
                     if let stop = heading?.stop {
+                        // Decision 1403: smaller, then (at the largest
+                        // sizes) a second line, before the name is cut.
                         Text(verbatim: stop)
                             .font(.headline.weight(.heavy))
                             .foregroundStyle(Theme.textPrimary)
-                            .lineLimit(1)
+                            .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
+                            .minimumScaleFactor(0.75)
                     }
                     Spacer(minLength: 8)
                     if let distance = reading.distanceText(in: language) {

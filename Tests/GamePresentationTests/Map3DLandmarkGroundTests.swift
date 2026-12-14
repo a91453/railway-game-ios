@@ -52,6 +52,11 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // floor 8.7 m over that; Fushimi Inari's gate, its torii rows
         // climbing the hill east, the ground 1.2 m up at their far end.
         "kansai-osaka-castle-keep", "kansai-kiyomizu-dera", "kansai-fushimi-inari",
+        // Decision 1444, Abeno Harukas (`sink` 3 m): the GSI DEM falls
+        // 2.62 m across its 18,800 m² plan; its floor on the ground at its
+        // middle, the map's ground rises 1.13 m over it at its highest
+        // edge, where its walls and podium run on 3 m into the ground.
+        "kansai-abeno-harukas",
         // Decision 1290, Hong Kong International Airport's terminals, all on
         // one floor 7.2 m up (`baseHeight`, so no seam between two steps):
         // in the game the airfield's levels (decision 1056) lay the ground

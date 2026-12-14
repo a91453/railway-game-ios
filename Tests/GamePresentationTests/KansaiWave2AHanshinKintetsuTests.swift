@@ -27,7 +27,9 @@ final class KansaiWave2AHanshinKintetsuTests: XCTestCase {
             try XCTUnwrap(world.acquisition(of: id)?.line.flatMap { world.line(id: $0) }, id)
         }
         XCTAssertEqual(lines.map { $0.stops.count }, [33, 11, 24])
-        XCTAssertEqual(lines.map { $0.assignedTrains.count }, [16, 6, 18])
+        // Decision 1427: the Main Line's 20, counted by the game's dwell
+        // and five minutes at each end.
+        XCTAssertEqual(lines.map { $0.assignedTrains.count }, [20, 6, 18])
         let stops = lines.map { Array($0.stops.reversed()) }
         guard stops.map(\.count) == [33, 11, 24] else { return }
         XCTAssertEqual(stops[0][8], stops[1][0])

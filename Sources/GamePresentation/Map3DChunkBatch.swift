@@ -12,13 +12,17 @@ public enum Map3DFarBoxBatch {
     /// A chunk's pre-filtered distant box range.
     public struct Entry: Equatable, Sendable {
         public let source: Int
+        /// Decision 1418: the first box of `source`'s buffer it draws (0:
+        /// the city's; the tree clumps start after them).
+        public let first: Int
         public let count: Int
         public let triangles: Int
         public let seen: Bool
         public let reveal: Float
 
-        public init(source: Int, count: Int, triangles: Int, seen: Bool = false, reveal: Float = 1) {
+        public init(source: Int, first: Int = 0, count: Int, triangles: Int, seen: Bool = false, reveal: Float = 1) {
             self.source = source
+            self.first = first
             self.count = count
             self.triangles = triangles
             self.seen = seen
@@ -67,10 +71,13 @@ public enum Map3DFarBoxBatch {
     /// One contiguous slice of `Map3DBoxInstance`s copied from `source`'s buffer.
     public struct Piece: Equatable, Sendable {
         public let source: Int
+        /// Decision 1418: the first box of `source`'s buffer copied.
+        public let first: Int
         public let count: Int
 
-        public init(source: Int, count: Int) {
+        public init(source: Int, first: Int = 0, count: Int) {
             self.source = source
+            self.first = first
             self.count = count
         }
     }
@@ -114,13 +121,13 @@ public enum Map3DFarBoxBatch {
 
         for entry in entries where entry.count > 0 {
             if entry.seen {
-                seePieces.append(Piece(source: entry.source, count: entry.count))
+                seePieces.append(Piece(source: entry.source, first: entry.first, count: entry.count))
                 seeCount += entry.count
                 seeTriangles += entry.triangles
             } else if allowsReveal, entry.reveal < 0.999 {
                 revealing.append(entry)
             } else {
-                solidPieces.append(Piece(source: entry.source, count: entry.count))
+                solidPieces.append(Piece(source: entry.source, first: entry.first, count: entry.count))
                 solidCount += entry.count
                 solidTriangles += entry.triangles
             }
@@ -143,7 +150,7 @@ public enum Map3DFarBoxBatch {
         var count = 0
         var triangles = 0
         for entry in entries where entry.count > 0 {
-            pieces.append(Piece(source: entry.source, count: entry.count))
+            pieces.append(Piece(source: entry.source, first: entry.first, count: entry.count))
             count += entry.count
             triangles += entry.triangles
         }
