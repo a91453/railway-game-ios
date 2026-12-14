@@ -158,6 +158,8 @@ public enum RealLineStock {
         case Map3DKyotoSubway20.key: language.text("Kyoto Subway Series 20", "京都市營地下鐵 20 系")
         // Decision 1455: the Kita-Osaka Kyuko's trains, through onto the Midosuji Line.
         case Map3DKitaOsaka9000.key: language.text("Kita-Osaka 9000 series", "北大阪急行 9000 形")
+        // Decision 1457: the Hanshin Main Line's locals, beside the 1000 series.
+        case Map3DHanshin5700.key: language.text("Hanshin Series 5700", "阪神 5700 系")
         // Decision 1041 (continued): the Kumamoto City Tram's.
         case Map3DKumamotoTram.key: language.text("Kumamoto low-floor tram", "熊本市電低地板電車")
         // Decision 1116: the Nagasaki trams' three types.
