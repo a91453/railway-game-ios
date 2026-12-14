@@ -47,6 +47,11 @@ final class Map3DTrainOwnGlassTests: XCTestCase {
             // saloon glass's colour; only slot 8 is lit.
             text = mesh
             slot = UInt8(Map3DHankyu1000.glassIndex)
+        } else if let mesh = Map3DKitaOsaka9000.encoded[model.name] {
+            // Decision 1455: the Kita-Osaka 9000's cab glass (slot 6) is
+            // the mask's dark; only slot 8 is lit.
+            text = mesh
+            slot = UInt8(Map3DKitaOsaka9000.glassIndex)
         } else {
             return nil
         }

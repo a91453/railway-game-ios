@@ -547,6 +547,7 @@ Series 225-100	225系100番台
 Series 271 Haruka	271系はるか
 Series 281 Haruka	281系はるか
 Series 30000	30000系
+Series 30000 / Kita-Osaka 9000	30000系／北大阪急行9000形
 Series 321	321系
 Series 323	323系
 Series 400	400系
