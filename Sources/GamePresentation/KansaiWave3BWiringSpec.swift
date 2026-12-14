@@ -240,7 +240,7 @@ enum KansaiWave3BWiringSpec {
             .init("K11", "天神橋筋六丁目", "天神橋筋六丁目", "Tenjimbashisuji 6-chome", "てんじんばしすじろくちょうめ", .high, "osakametro|天神橋筋六丁目", .shared),
             .init("K12", "扇町", "扇町", "Ogimachi", "おうぎまち", .medium, "osakametro|扇町", .new),
             .init("K13", "南森町", "南森町", "Minami-morimachi", "みなみもりまち", .medium, "osakametro|南森町", .shared),
-            .init("K14", "北濱", "北浜", "Kitahama", "きたはま", .medium, "osakametro|北濱", .new),
+            .init("K14", "北濱", "北浜", "Kitahama", "きたはま", .low, "osakametro|北濱", .new),
             .init("K15", "堺筋本町", "堺筋本町", "Sakaisuji-Hommachi", "さかいすじほんまち", .high, "osakametro|堺筋本町", .shared),
             .init("K16", "長堀橋", "長堀橋", "Nagahoribashi", "ながほりばし", .medium, "osakametro|長堀橋", .new),
             .init("K17", "日本橋", "日本橋", "Nippombashi", "にっぽんばし", .high, "osakametro|日本橋", .new),

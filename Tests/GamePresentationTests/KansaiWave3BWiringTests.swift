@@ -1040,11 +1040,11 @@ final class KansaiWave3BWiringTests: XCTestCase {
     func testEveryRiskyStationHasAReading() throws {
         let table = KansaiWave3BPronunciationOverrides.japanese
         let entries = KansaiWave3BPronunciationOverrides.entries
-        XCTAssertEqual(entries.count, 78)
+        XCTAssertEqual(entries.count, 77)
         XCTAssertEqual(entries.filter { $0.risk == .high }.count, 38)
-        XCTAssertEqual(entries.filter { $0.risk == .medium }.count, 39)
+        XCTAssertEqual(entries.filter { $0.risk == .medium }.count, 38)
         XCTAssertEqual(entries.filter { $0.risk == .low }.map(\.zhKey), ["宇宙廣場"])
-        XCTAssertEqual(table.count, 97)
+        XCTAssertEqual(table.count, 95)
 
         // Every name at risk, in either language, is given its reading.
         var risky = 0
@@ -1060,7 +1060,7 @@ final class KansaiWave3BWiringTests: XCTestCase {
                 XCTAssertTrue(KansaiWave3BPronunciationOverrides.isHiragana(station.hiraganaReading), line.row(station))
             }
         }
-        XCTAssertEqual(risky, 85)
+        XCTAssertEqual(risky, 84)
         for (name, reading) in table {
             XCTAssertNil(table[reading], "\(name) reads as another key")
         }
