@@ -282,13 +282,14 @@ public struct Map3DRealTrains: Sendable {
     /// Decision 461: and a line's ``Formation/alternate`` for its
     /// odd-numbered trains. Decision 978: and the Kyushu Shinkansen's
     /// 800 series six, as it always runs. Decision 1152 (continued): and
-    /// a run of its own (``Formation/runs``), as that run's.
+    /// a run of its own (``Formation/runs``), as that run's. Decision
+    /// 1457: and the Hanshin 5700 series four, as it always runs.
     static func formation(of line: Formation, system: String, number: Int, locked: Set<String> = []) -> Formation {
         if let own = line.runs[number] { return own }
         let key = line.alternate.map { number % 2 != 0 ? $0 : line.key }
             ?? variantKey(system: system, key: line.key, number: number, locked: locked)
         let cars = key == "emu900" ? Map3DEMU900.sequence.count : key == "emu700" ? Map3DEMU700.formationCars
-            : key == Map3DKyushu800.key ? Map3DKyushu800.cars : line.cars
+            : key == Map3DKyushu800.key ? Map3DKyushu800.cars : key == Map3DHanshin5700.key ? Map3DHanshin5700.cars : line.cars
         return Formation(key: key, cars: cars)
     }
 

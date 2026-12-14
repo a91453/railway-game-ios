@@ -121,6 +121,10 @@ public enum Map3DAircraft {
     /// stands after, turning the way it will go.
     static let pushSpeed = 2.0
     static let pushPause = 40.0
+    /// Decision 1399: how far, metres, a taxiing aircraft waiting at a
+    /// junction keeps its nose outside the wingtip of the aircraft it
+    /// gives way to (``AirportTaxiConflictResolver``).
+    static let wingtipClearance = 4.5
 
     /// The landings and take-offs of each of a world's airports in each
     /// hour of a day, worked out once a day (``Map3DAircraft/Laid/frame``

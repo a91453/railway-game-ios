@@ -132,4 +132,60 @@ final class RealLineStoreysTests: XCTestCase {
             "Player-built station outside stationReach of declared real sites may still join"
         )
     }
+
+    /// Decision 1399 (review L51 P3-8): `RealRailways.station(id:)` finds
+    /// exactly what the linear search found, for every station.
+    func testStationByIDMatchesTheLinearSearch() throws {
+        let session = try KansaiRailwaysTests.kansai(flat: true, held: true)
+        let railways = try XCTUnwrap(session.railways)
+        XCTAssertFalse(railways.stations.isEmpty)
+        for station in railways.stations {
+            XCTAssertEqual(railways.station(id: station.id), railways.stations.first { $0.id == station.id })
+        }
+        XCTAssertNil(railways.station(id: "osakametro|no such station"))
+    }
+
+    /// Decision 1399: one `DeclaredStations` built for a purchase answers
+    /// as each call building its own did, stations acquired or not.
+    func testPrebuiltDeclaredStationsGiveTheSameAnswers() throws {
+        // The Midosuji Line bought (its stations known by the purchase),
+        // and, on a map with nothing bought, stations of the player's at
+        // Umeda, Osaka-umeda, Shin-Osaka and between the first two.
+        let bought = try KansaiRailwaysTests.kansai(flat: true, held: false)
+        let lines = try [Self.midosuji, Self.hankyu, Self.tokaido].map { id in
+            try XCTUnwrap(bought.buyableRealLines.first { $0.id == id })
+        }
+        _ = try SharedStationLayoutTests.buy([Self.midosuji], on: bought)
+        let built = try KansaiRailwaysTests.kansai(flat: true, held: true)
+        let names = ["梅田", "大阪梅田", "新大阪"], systems = ["osakametro", "hankyu", "jrwest"]
+
+        var separate = 0
+        for (round, session) in [bought, built].enumerated() {
+            let railways = try XCTUnwrap(session.railways)
+            let frame = try XCTUnwrap(RealWorldFrame(world: session.world))
+            let points = try names.indices.map { index in
+                try XCTUnwrap(RealLineLaying.realPoint(of: names[index], system: systems[index], railways: railways, frame: frame))
+            }
+            if round == 1 {
+                _ = try session.world.buildStation(named: "My Custom Hub", at: points[0].plan)
+                _ = try session.world.buildStation(named: "My Hankyu Terminal", at: points[1].plan)
+                _ = try session.world.buildStation(named: "My Shin-Osaka", at: points[2].plan)
+                _ = try session.world.buildStation(named: "Player Midway", at: ((points[0] + points[1]) * 0.5).plan)
+            }
+            let laying = session.realLineLaying
+            let declared = RealLineLaying.DeclaredStations(railways: railways, frame: frame, language: laying.language)
+            XCTAssertFalse(declared.entries.isEmpty)
+            for index in names.indices {
+                for station in session.world.stations {
+                    let alone = laying.isAnotherRealStation(station, than: names[index], of: lines[index], at: points[index],
+                                                            railways: railways, frame: frame)
+                    let shared = laying.isAnotherRealStation(station, than: names[index], of: lines[index], at: points[index],
+                                                             railways: railways, frame: frame, declaredStations: declared)
+                    XCTAssertEqual(shared, alone, "\(station.name) against \(names[index])")
+                    if alone { separate += 1 }
+                }
+            }
+        }
+        XCTAssertGreaterThan(separate, 0, "some answer is that the stations are separate")
+    }
 }

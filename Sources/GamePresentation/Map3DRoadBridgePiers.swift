@@ -188,15 +188,17 @@ extension Map3DMesh {
     /// a column `pier.column` across under one cap `pier.cap` across, from
     /// under the lower deck's girder up to the higher's; a deck's own the
     /// same boxes as before.
-    mutating func addPier(_ pier: Map3DRoadBridgePiers.Standing, look: Map3DElevatedLook) {
+    @discardableResult
+    mutating func addPier(_ pier: Map3DRoadBridgePiers.Standing, look: Map3DElevatedLook) -> Bool {
         let under = pier.lowTop - 0.04 - look.girderDepth
         let cap = under - look.capHeight
-        guard cap - pier.foot.y > 0.3 else { return }
+        guard cap - pier.foot.y > 0.3 else { return false }
         addBox(base: pier.foot, forward: pier.forward, length: look.column, width: pier.column, height: cap - pier.foot.y, top: look.colour,
                side: look.colour, frontPaint: look.paint, flankPaint: look.paint, capped: false)
         addBox(base: Map3DPoint(pier.foot.x, cap, pier.foot.z), forward: pier.forward, length: look.capAlong, width: pier.cap,
                height: look.capHeight + (pier.deckTop - pier.lowTop), top: look.colour, side: look.colour, frontPaint: look.paint,
                flankPaint: look.paint)
+        return true
     }
 }
 
@@ -330,6 +332,8 @@ extension Map3DScene.Builder {
                                                                width: width, anchor: Map3DPoint(Float(middle.x), 0, Float(middle.z))))
                     }
                     mesh(at: Map3DPoint(Float(middle.x), 0, Float(middle.z))) { $0.append(built) }
+                    // Decision 1400: a clear night lends the overhead map only near one.
+                    markRaisedDeck(along: line)
                 } else {
                     addRampWalls(barriers, at: line[line.count / 2], width: width, look: look)
                 }
@@ -338,17 +342,15 @@ extension Map3DScene.Builder {
         addRoadBridgePiers(piers, look: look)
     }
 
-    /// The drawn ground a road bridge's pier with a column `column`
-    /// across stands on at scene point (`x`, `z`); `nil` where none may
-    /// stand: by the track (decision 391), in a cutting, under a deck a
-    /// suspension bridge's cables carry (decision 869) or a landmark
-    /// bridge's (decision 944).
+    /// The open ground under a road bridge's column at (`x`, `z`).
+    /// No column stands by the track, in a rail, motorway or surveyed
+    /// roadbed cutting, or under a suspension or landmark bridge.
     mutating func roadPierGround(x: Float, z: Float, column: Float) -> Float? {
         guard !nearTrack(x: x, z: z, within: column / 2 + 3),
-              trackCover.trenches.piece(at: Map3DBaseMap.Point(x: Double(x), z: Double(z))) == nil,
+              cutting(at: Map3DBaseMap.Point(x: Double(x), z: Double(z))) == nil,
               !hangsFromCables(x: x, z: z),
               !standsOnArchBridge(x: x, z: z) else { return nil }
-        return drawnGround(x: x, z: z)
+        return openGround(x: x, z: z)
     }
 
     /// Decision 1417: `piers` stood (``Map3DRoadBridgePiers/standing(look:ground:)``),
@@ -365,7 +367,9 @@ extension Map3DScene.Builder {
                 order.append(chunk)
                 built[chunk] = (pier.anchor, Map3DMesh())
             }
-            built[chunk]?.mesh.addPier(pier, look: look)
+            if built[chunk]?.mesh.addPier(pier, look: look) == true {
+                state.elevated.roadBridgePiers.append(pier.foot)
+            }
         }
         for chunk in order {
             guard let part = built[chunk], !part.mesh.vertices.isEmpty else { continue }
@@ -375,14 +379,15 @@ extension Map3DScene.Builder {
 
     /// Decision 391: the walls of a ramp (or a low deck) along the lines
     /// of `sides` (left, right of the way), its top's middle, from its
-    /// edges down to the drawn ground, in the chunk `at` is in.
+    /// edges down into the open ground, in the chunk `at` is in.
     mutating func addRampWalls(_ sides: [[[Map3DPoint]]], at: Map3DPoint, width: Float, look: Map3DElevatedLook) {
         var built = Map3DMesh()
         for (lines, side) in zip(sides, [Float(-1), 1]) {
             for line in lines where line.count > 1 {
                 let across = Map3DMesh.acrossDirections(line)
                 let edges = line.indices.map { line[$0] + across[$0] * (side * width / 2) + Map3DPoint(0, -0.04, 0) }
-                let feet = edges.map { Map3DPoint($0.x, drawnGround(x: $0.x, z: $0.z) - 0.3, $0.z) }
+                let feet = edges.map { Map3DPoint($0.x, openGround(x: $0.x, z: $0.z) - 0.3, $0.z) }
+                state.elevated.rampWallFeet.append(contentsOf: feet)
                 for index in 1..<line.count {
                     // Facing out from the road.
                     let (a, b) = side > 0 ? (index - 1, index) : (index, index - 1)

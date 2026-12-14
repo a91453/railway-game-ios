@@ -324,10 +324,11 @@ struct Map3DPreviewScreen: View {
         .onGeometryChange(for: EdgeInsets.self) { $0.reservedRegionInsets } action: { reservedInsets = $0 }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { screenWidth = $0 }
         .task(id: Map3DSceneKey(world: session.map3DWorld, hasHeights: session.heights != nil, hasRailways: session.railways != nil, focus: focus, palette: linePalette, facades: Map3DQuality.scenesKeepFacades, vintageLines: session.vintageLineIDs, mapPackChanges: MapPackDownloads.changes).pinningWeek(to: quickBuildTool != nil ? built?.key : nil)) {
-            let built = await Map3DSceneCache.shared.scene(for: session, focus: focus, palette: linePalette, base: built, pinWeek: quickBuildTool != nil)
+            let made = await Map3DSceneCache.shared.scene(for: session, focus: focus, palette: linePalette, base: built, pinWeek: quickBuildTool != nil)
             // A newer world or the heights file started another build: a
             // cancelled one may finish after it and must not replace it.
-            guard !Task.isCancelled else { return }
+            // Decision 1451: a first build cancelled unbuilt brings none.
+            guard !Task.isCancelled, let built = made else { return }
             if self.built == nil || built.buildNumber == nil || self.built?.buildNumber != built.buildNumber {
                 self.built = built
                 sceneVersion &+= 1

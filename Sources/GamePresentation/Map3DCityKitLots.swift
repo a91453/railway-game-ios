@@ -44,6 +44,11 @@ extension Map3DScene.Builder {
         /// The paving under the whole lot, if any (a civic lot's
         /// forecourt; a factory's yard is its own).
         var pad: UInt32?
+        /// Decision 1437: its place in ``cityKitLayouts``, the prototype
+        /// its models are drawn from close up (``Map3DCityKitPrototypes``);
+        /// `nil` for a layout not among them, which is copied into the
+        /// chunk's closest detail as before.
+        var prototype: Int?
 
         /// `parts`' models, each at `x` ahead and `right` of the middle,
         /// turned `angle` (StationKitBuilder's), boxed from farther in
@@ -108,7 +113,11 @@ extension Map3DScene.Builder {
         let saved = target
         if saved != .far {
             target = .close
-            mesh(at: base) { $0.append(layout.mesh, at: base, forward: forward) }
+            // Decision 1437: an instance of the layout's prototype, not a
+            // copy of its models, where it can be drawn so.
+            if !addCityKitInstance(layout, base: base, forward: forward) {
+                mesh(at: base) { $0.append(layout.mesh, at: base, forward: forward) }
+            }
             target = .standIn
         }
         mesh(at: base) { mesh in
@@ -176,7 +185,7 @@ extension Map3DScene.Builder {
     /// (32.4 m) with its gym side on at the back left, its door to the
     /// play things at the back right; the civic kit's primary school; its
     /// kindergarten.
-    static let cityKitSchools: [CityKitLayout] = {
+    private static func schoolLayouts() -> [CityKitLayout] {
         var layouts: [CityKitLayout] = []
         let school = studio(Map3DPlayerSchoolHospital.schoolName, 10, 0, (top: Map3DPalette.terracottaTile, side: Map3DPalette.schoolWalls))
         let gym = studio(Map3DPlayerSchoolHospital.gymName, -9.2, -5.4, angle: 0, (top: Map3DPalette.gymGreen, side: Map3DPalette.schoolWalls))
@@ -187,13 +196,13 @@ extension Map3DScene.Builder {
         layouts.append(CityKitLayout(lot: 24, [civic(.primarySchool, 0, 0, classroomColours)]))
         layouts.append(CityKitLayout(lot: 16, [civic(.kindergarten, 0, 0, classroomColours)]))
         return layouts
-    }()
+    }
 
     /// Clinics and public offices, the largest first: the studio's
     /// hospital with tables either side of its drive (as the player's);
     /// the library beside the clinic; the clinic beside a police post or
     /// a post office; the community hall; the clinic alone.
-    static let cityKitOffices: [CityKitLayout] = {
+    private static func officeLayouts() -> [CityKitLayout] {
         var layouts: [CityKitLayout] = []
         let hospital = studio(Map3DPlayerSchoolHospital.hospitalName, -1, 0, (top: Map3DPalette.cityRoofs[5].color, side: Map3DPalette.tileWhite))
         if !hospital.isEmpty {
@@ -208,14 +217,16 @@ extension Map3DScene.Builder {
         layouts.append(CityKitLayout(lot: 16, [civic(.communityHall, 0, 0, hallColours)]))
         layouts.append(CityKitLayout(lot: 13, [civic(.clinic, 0, 0, clinicColours)]))
         return layouts.sorted { $0.lot > $1.lot }
-    }()
+    }
 
     /// Fire stations, the largest first: with a police post beside it,
     /// and alone.
-    static let cityKitFireStations: [CityKitLayout] = [
-        CityKitLayout(lot: 28, [civic(.fireStation, 0, -6.5, fireColours), civic(.policePost, 0, 7.5, policeColours)]),
-        CityKitLayout(lot: 15, [civic(.fireStation, 0, 0, fireColours)]),
-    ]
+    private static func fireStationLayouts() -> [CityKitLayout] {
+        [
+            CityKitLayout(lot: 28, [civic(.fireStation, 0, -6.5, fireColours), civic(.policePost, 0, 7.5, policeColours)]),
+            CityKitLayout(lot: 15, [civic(.fireStation, 0, 0, fireColours)]),
+        ]
+    }
 
     // MARK: Factory lots
 
@@ -236,7 +247,7 @@ extension Map3DScene.Builder {
     /// and the warehouse, their doors to the front; before them the
     /// loading canopy, the gantry crane over a 20 ft box, a 40 ft box
     /// along the right, the yard office at the front and a forklift.
-    static let cityKitWorksYard: CityKitLayout = {
+    private static func worksYardLayout() -> CityKitLayout {
         let wall = Map3DPalette.concreteWalls[0]
         let ochre = Map3DContainerWagon.ochre, rust = Map3DContainerWagon.rust
         return CityKitLayout(lot: 30, pad: nil, [
@@ -249,7 +260,31 @@ extension Map3DScene.Builder {
             works(.containerOffice, 12.5, 0, 0, (top: Map3DPalette.roof, side: StationKitBuilder.white)),
             works(.forklift, 2.5, 1, .pi / 2),
         ])
+    }
+
+    // MARK: Prototypes
+
+    /// Decision 1437: every kit layout a city lot draws, each numbered by
+    /// its place here (``CityKitLayout/prototype``): the schools, the
+    /// clinics and offices, the fire stations (each the largest first, as
+    /// ``civicKitLayout(lot:pick:floors:look:)`` reads them) and the works
+    /// yard.
+    static let cityKitLayouts: [CityKitLayout] = numberedCityKits.all
+
+    /// Each layout made once, numbered, and where each kind's run of them
+    /// lies in ``cityKitLayouts``.
+    private static let numberedCityKits: (all: [CityKitLayout], schools: Range<Int>, offices: Range<Int>, fireStations: Range<Int>) = {
+        let schools = schoolLayouts(), offices = officeLayouts(), fireStations = fireStationLayouts()
+        var all = schools + offices + fireStations + [worksYardLayout()]
+        for index in all.indices { all[index].prototype = index }
+        let officesFrom = schools.count, fireStationsFrom = officesFrom + offices.count
+        return (all, 0..<officesFrom, officesFrom..<fireStationsFrom, fireStationsFrom..<(fireStationsFrom + fireStations.count))
     }()
+
+    static let cityKitSchools: [CityKitLayout] = Array(cityKitLayouts[numberedCityKits.schools])
+    static let cityKitOffices: [CityKitLayout] = Array(cityKitLayouts[numberedCityKits.offices])
+    static let cityKitFireStations: [CityKitLayout] = Array(cityKitLayouts[numberedCityKits.fireStations])
+    static let cityKitWorksYard: CityKitLayout = cityKitLayouts[cityKitLayouts.count - 1]
 
     /// Close up, before a factory shed's doors: a forklift facing them,
     /// its middle 2.6 m out, and a pipe bundle along the doors 1.5 m out
