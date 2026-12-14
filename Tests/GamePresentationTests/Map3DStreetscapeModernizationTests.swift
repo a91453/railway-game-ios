@@ -388,6 +388,9 @@ final class Map3DStreetscapeModernizationTests: XCTestCase {
         let forward = built(Array(0..<400))
         XCTAssertLessThanOrEqual(forward.triangleCount, Map3DRealFacade.chunkBudget)
         XCTAssertGreaterThan(forward.triangleCount, 0)
+        // A chunk's fronts are drawn in the model look (decision 451's
+        // `close`), which keeps the shops' light its own warm colour.
+        XCTAssertEqual(Map3DLook.colour(Map3DRealFacade.shopLight, strength: Map3DLook.close), Map3DRealFacade.shopLight)
         XCTAssertTrue(forward.vertices.contains { $0.layer == Map3DVertex.glowing && $0.color == Map3DRealFacade.shopLight })
         let backward = built(Array((0..<400).reversed()))
         XCTAssertEqual(backward.indices, forward.indices)
