@@ -152,11 +152,19 @@ final class MultiRegionDemandODTests: XCTestCase {
         XCTAssertTrue(wrong.contains("goldenWeekPeak has 0 profiles, not 1"), "\(wrong)")
 
         let gentle = try XCTUnwrap(RailAirShareCurve(
-            knots: [.init(minutes: 60, bps: 9_500), .init(minutes: 420, bps: 1_500)], contestedFromMinutes: 180, transferPenaltyMinutes: 15,
+            knots: [.init(minutes: 60, bps: 9_500), .init(minutes: 180, bps: 8_500), .init(minutes: 420, bps: 1_500)],
+            contestedFromMinutes: 180, transferPenaltyMinutes: 15,
             airAdjustmentBpsPerMinute: 20, airAdjustmentCapBps: 1_000
         ))
         let noWall = MultiRegionDemandODEngine.validateAllProfiles(curve: gentle)
         XCTAssertTrue(noWall.contains("the curve's share at 240 minutes is not 5500"), "\(noWall)")
+
+        let straight = try XCTUnwrap(RailAirShareCurve(
+            knots: [.init(minutes: 60, bps: 9_500), .init(minutes: 420, bps: 1_500)], contestedFromMinutes: 180, transferPenaltyMinutes: 15,
+            airAdjustmentBpsPerMinute: 20, airAdjustmentCapBps: 1_000
+        ))
+        let missingElbow = MultiRegionDemandODEngine.validateAllProfiles(curve: straight)
+        XCTAssertTrue(missingElbow.contains("the curve's share at 180 minutes is not 8500"), "\(missingElbow)")
     }
 
     // MARK: The four-hour wall
