@@ -181,11 +181,18 @@ extension Map3DRealTrains {
             // Decision 1468: the Sakaisuji Line's odd-numbered trains the
             // Hankyu 1300 series running through. Decision 1469: the
             // Sennichimae Line's 25 series, four cars.
+            // Decision 1474: the Chuo Line runs the 30000A series
+            // alongside the 400 series and 20 series on every fourth run.
+            // Decision 1475: the Chuo Line's alternate 20 series six-car fleet.
             switch id {
             case "M":
                 return Formation(key: Map3DOsakaMetro30000.key, cars: Map3DOsakaMetro30000.cars, alternate: Map3DKitaOsaka9000.key)
-            // Decision 1475: the Chuo Line's alternate 20 series six-car fleet.
-            case "C": return Formation(key: Map3DOsakaMetro400.key, cars: Map3DOsakaMetro400.cars, alternate: Map3DOsakaMetro20.key)
+            case "C":
+                let three = Formation(key: Map3DOsakaMetro30000A.key, cars: Map3DOsakaMetro30000A.cars)
+                var runs: [Int: Formation] = [:]
+                for run in stride(from: 2, to: 300, by: 4) { runs[run] = three }
+                return Formation(key: Map3DOsakaMetro400.key, cars: Map3DOsakaMetro400.cars,
+                                 alternate: Map3DOsakaMetro20.key, runs: runs)
             case "K": return Formation(key: Map3DOsakaMetro66.key, cars: Map3DOsakaMetro66.cars, alternate: Map3DHankyu1300.key)
             case "T": return Formation(key: Map3DOsakaMetro22.key, cars: Map3DOsakaMetro22.cars)
             case "Y": return Formation(key: Map3DOsakaMetro23.key, cars: Map3DOsakaMetro23.cars)

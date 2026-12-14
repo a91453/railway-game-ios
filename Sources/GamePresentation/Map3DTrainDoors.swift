@@ -436,6 +436,11 @@ public enum Map3DTrainDoors {
         // the tail turned round (``Map3DTrainSet/osakaMetro20(far:)``).
         add(Map3DOsakaMetro20.key, meshes: ["head": "osaka-metro-20-cab", "car": "osaka-metro-20-mid",
                                             "tail": "osaka-metro-20-cab"], turning: back)
+        // Decision 1474: the Osaka Metro 30000A series Chuo Line
+        // 6-car set (no pantograph car), the tail turned round.
+        add(Map3DOsakaMetro30000A.key, meshes: ["head": "osaka-metro-30000a-cab",
+                                                "car": "osaka-metro-30000a-mid",
+                                                "tail": "osaka-metro-30000a-cab"], turning: back)
         return table
     }()
 
