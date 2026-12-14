@@ -120,6 +120,7 @@ enum Map3DTrainOwnGlassList {
         "set-kitaOsaka9000", // Decision 1455: the Kita-Osaka Kyuko 9000 series, near and far.
         "set-kyotoSubway20", // Decision 1453: the Kyoto Municipal Subway 20 series, near and far.
         "set-hanshin5700", // Decision 1457: the Hanshin 5700 series, near and far.
+        "set-nankai8300", // Decision 1461: the Nankai 8300 series, near and far.
     ]
 
     /// Every studio car checked face by face (`Map3DTrainOwnGlassTests`):
@@ -191,6 +192,7 @@ enum Map3DTrainOwnGlassList {
         { far in Map3DKitaOsaka9000.Unit.allCases.map { Map3DKitaOsaka9000.model($0, far: far) } }, // Decision 1455: the Kita-Osaka 9000 series.
         { far in Map3DKyotoSubway20.Unit.allCases.map { Map3DKyotoSubway20.model($0, far: far) } }, // Decision 1453: the Kyoto Subway 20 series.
         { far in Map3DHanshin5700.Unit.allCases.map { Map3DHanshin5700.model($0, far: far) } }, // Decision 1457: the Hanshin 5700 series.
+        { far in Map3DNankai8300.Unit.allCases.map { Map3DNankai8300.model($0, far: far) } }, // Decision 1461: the Nankai 8300 series.
     ]
 
     /// The studio cars whose dark faces were never taken for glass, so
