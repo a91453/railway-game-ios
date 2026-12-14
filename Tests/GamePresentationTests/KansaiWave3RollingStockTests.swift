@@ -237,7 +237,7 @@ final class KansaiWave3RollingStockTests: XCTestCase {
         XCTAssertTrue(spec.reusedModelKeys.isSubset(of: Set(spec.modelTraction.keys)))
         XCTAssertEqual(spec.reusedModelKeys, [
             Map3DOsakaMetro30000.key, Map3DOsakaMetro400.key, Map3DOsakaMetro22.key, Map3DOsakaMetro23.key,
-            Map3DOsakaMetro66.key, Map3DKitaOsaka9000.key,
+            Map3DOsakaMetro66.key, Map3DKitaOsaka9000.key, Map3DKitaOsaka8000.key,
             Map3DHankyu2300.key, Map3DHankyu1000.key, Map3DHankyu8000.key, Map3DHankyu9000.key,
             Map3DHanshin1000.key, Map3DHanshin5700.key, Map3DKintetsu5820.key, Map3DKintetsu8A.key,
             Map3DJRWest207.key, Map3DJRWest321.key, Map3DJRWest223.key, Map3DJRWest225.key,
@@ -245,14 +245,14 @@ final class KansaiWave3RollingStockTests: XCTestCase {
         // Nothing stands in for a line any more but the metro line with no model of its own.
         XCTAssertEqual(spec.lines.filter { $0.standInKey != nil }.map(\.id), ["osakametro:S"])
         XCTAssertEqual(spec.pendingModels, [
-            "北大阪急行 8000 形", "大阪地鐵 30000A 系", "大阪地鐵 20 系",
+            "大阪地鐵 30000A 系", "大阪地鐵 20 系",
             "阪急 1300 系", "阪神 8000 系", "近鐵 9020 系", "大阪地鐵 25 系",
         ])
         // The game has these already.
         let pending = Set(spec.pendingModels)
         for name in ["阪神 1000 系", "阪神 5700 系", "大阪地鐵 30000 系", "阪急 2300 系", "JR 223 系", "JR 225 系", "阪急 1000 系",
                      "阪急 8000 系", "阪急 9000 系", "大阪地鐵 400 系", "大阪地鐵 22 系", "大阪地鐵 23 系", "大阪地鐵 66 系",
-                     "近鐵 8A 系", "近鐵 5820 系", "北大阪急行 9000 形", "JR 207 系", "JR 321 系"] {
+                     "近鐵 8A 系", "近鐵 5820 系", "北大阪急行 9000 形", "北大阪急行 8000 形", "JR 207 系", "JR 321 系"] {
             XCTAssertFalse(pending.contains(name), name)
         }
         XCTAssertEqual(spec.pendingModels.count, pending.count)
@@ -265,7 +265,7 @@ final class KansaiWave3RollingStockTests: XCTestCase {
     func testModelsToday() {
         // What `japanFormation` draws each line as on `main` today.
         let drawn = Dictionary(uniqueKeysWithValues: spec.lines.map { ($0.id, spec.drawnModelKeys(of: $0)) })
-        XCTAssertEqual(drawn["kitaosaka:NB"], [Map3DKitaOsaka9000.key, Map3DOsakaMetro30000.key])
+        XCTAssertEqual(drawn["kitaosaka:NB"], [Map3DKitaOsaka9000.key, Map3DOsakaMetro30000.key, Map3DKitaOsaka8000.key])
         XCTAssertEqual(drawn["hankyu:HKKB"], [Map3DHankyu1000.key, Map3DHankyu8000.key])
         XCTAssertEqual(drawn["hankyu:HKTB"], [Map3DHankyu1000.key, Map3DHankyu9000.key])
         XCTAssertEqual(drawn["osakametro:C"], [Map3DOsakaMetro400.key])
