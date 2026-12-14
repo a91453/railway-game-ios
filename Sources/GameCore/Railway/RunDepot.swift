@@ -525,7 +525,11 @@ extension GameWorld {
             }
             guard let index = foundIndex, let placement = trains[index].placement else { continue }
             let trip: LineTrip?
-            let query = RunDepotQuery(train: trains[index].id, from: placement, to: station, way: way)
+            // Decision 1398: on a line with lanes, kept by the lane of
+            // the run it would be sent for too, which names the platforms
+            // its way ends at (``emptyRun(of:for:to:facing:paths:)``).
+            let lane = emptyRunLane(of: trains[index], on: line, to: station, memo: &memo.directions.paths)
+            let query = RunDepotQuery(train: trains[index].id, from: placement, to: station, way: way, lane: lane)
             if let known = memo.runDepotTrips[query] {
                 trip = known
             } else {
@@ -900,7 +904,9 @@ extension GameWorld {
                   other.timetable.count > 1, other.timetable.last?.station == station,
                   self.station(id: other.timetable[0].station)?.isDepot == true
             else { continue }
-            if let own, let theirs = ownBerths(of: other, at: station, memo: &memo), own.isDisjoint(with: theirs) { continue }
+            // Decision 1398: asked as ``endsWithRoom(of:besides:for:memo:)``
+            // asks it.
+            if keepsClear(other, of: own, at: station, memo: &memo) { continue }
             coming += 1
         }
         return free.count > coming
@@ -984,7 +990,12 @@ extension GameWorld {
         guard pending.indices.contains(already) else { return nil }
         let outbound = pending[already].outbound
         var edges: Set<TrackEdgeID> = []
-        for pref in line.routePreferences where pref.to == stopIndex && (pref.from < stopIndex) == outbound {
+        // Decision 1398 (decision 1304, §6 point 3): on a line with lanes,
+        // only the preferences a run of the lane it is for takes; they
+        // were every lane's. With no lane, every preference, as before.
+        let lane = emptyRunLane(of: train, on: line, to: call, memo: &memo)
+        let routes = lane.map { Self.preferences(line.routePreferences, of: line, takenBy: $0) } ?? line.routePreferences
+        for pref in routes where pref.to == stopIndex && (pref.from < stopIndex) == outbound {
             edges.insert(pref.platform.edge)
             for alt in pref.alternates { edges.insert(alt.edge) }
         }
@@ -1077,11 +1088,27 @@ extension GameWorld {
     /// then the line's first. Not a stop between: a train left on a
     /// through platform there stands in every later train's way, and
     /// faces only one way out.
-    private func endsWithRoom(of line: ServiceLine, besides here: StationID, for train: Train, memo: inout PathMemo) -> [StationID] {
+    ///
+    /// Decision 1398 (ENDS-WITH-ROOM-COMING-INCONSISTENT): but not a
+    /// train on its way that is kept to berths none of which is one of
+    /// `train`'s own there (``keepsClear(_:of:at:memo:)``), as
+    /// ``endHasRoom(_:for:memo:)`` has counted since decision 1286. The
+    /// free berths were already `train`'s own alone, while every train
+    /// bound for the station still counted against them: another line's
+    /// train bound for that line's platforms, which `train` never takes,
+    /// left an end with a free platform of its own looking full, and the
+    /// train in the way was not sent there. Where `train` keeps to no
+    /// berths of its own, every train on its way counts, as before.
+    func endsWithRoom(of line: ServiceLine, besides here: StationID, for train: Train, memo: inout PathMemo) -> [StationID] {
         guard !line.isRing, let first = line.stops.first, let last = line.stops.last, first != last else { return [] }
         var ends: [(station: StationID, room: Int)] = []
         for station in [first, last] where station != here {
-            let coming = trains.count { $0.id != train.id && $0.execution != nil && $0.timetable.last?.station == station }
+            let own = ownBerths(of: train, at: station, memo: &memo)
+            var coming = 0
+            for other in trains where other.id != train.id && other.execution != nil && other.timetable.last?.station == station {
+                if keepsClear(other, of: own, at: station, memo: &memo) { continue }
+                coming += 1
+            }
             let room = freeEndBerths(station, for: train, memo: &memo).count - coming
             if room > 0 { ends.append((station, room)) }
         }
