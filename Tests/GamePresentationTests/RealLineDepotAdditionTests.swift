@@ -232,23 +232,28 @@ final class RealLineDepotAdditionTests: XCTestCase {
     /// sends them out, and two real days run as the line bought with it
     /// does: no run of the second day left unsent that the line bought
     /// with it sends.
-    func testTheOldLineWithItsDepotAddedRunsTwoRealDays() throws {
-        func missed(_ world: GameWorld) throws -> (missed: Int, runs: Int, deadlocked: Int) {
-            var world = world
-            var deadlocked = 0
-            for _ in 0..<51 {
-                try world.advance(ticks: 60)
-                deadlocked = max(deadlocked, world.deadlockedTrains().count)
-            }
-            let today = world.clock.now.seconds / GameTime.secondsPerDay
-            var missed = 0, runs = 0
-            for line in world.lines where line.hasRuns {
-                let yesterday = zip(line.runs, line.runDays).filter { run, _ in run.days & (1 << StationDemand.weekday(ofDay: today - 1)) != 0 }
-                runs += yesterday.count
-                missed += yesterday.count { _, day in (day ?? -1) < today - 1 }
-            }
-            return (missed, runs, deadlocked)
+    /// `world` run on to three in the morning two days on: the runs of
+    /// the second day left unsent, every run of that day, and the most
+    /// trains deadlocked at an hour's end.
+    static func missed(_ world: GameWorld) throws -> (missed: Int, runs: Int, deadlocked: Int) {
+        var world = world
+        var deadlocked = 0
+        for _ in 0..<51 {
+            try world.advance(ticks: 60)
+            deadlocked = max(deadlocked, world.deadlockedTrains().count)
         }
+        let today = world.clock.now.seconds / GameTime.secondsPerDay
+        var missed = 0, runs = 0
+        for line in world.lines where line.hasRuns {
+            let yesterday = zip(line.runs, line.runDays).filter { run, _ in run.days & (1 << StationDemand.weekday(ofDay: today - 1)) != 0 }
+            runs += yesterday.count
+            missed += yesterday.count { _, day in (day ?? -1) < today - 1 }
+        }
+        return (missed, runs, deadlocked)
+    }
+
+    func testTheOldLineWithItsDepotAddedRunsTwoRealDays() throws {
+        let missed = Self.missed
         // A day of the old line, the depot added at two in the morning,
         // after the last train.
         let (session, id) = try Self.ankengBoughtWithoutItsDepot()
@@ -265,5 +270,141 @@ final class RealLineDepotAdditionTests: XCTestCase {
         FileHandle.standardError.write(Data("Ankeng two days: depot added \(added), bought with it \(bought)\n".utf8))
         XCTAssertLessThanOrEqual(added.missed, bought.missed)
         XCTAssertEqual(added.deadlocked, 0)
+    }
+
+    /// Decision 1449 (review L54 P2-2): a line left with fewer trains than
+    /// the timetable the depot brings needs (sold here; a line bought
+    /// with an older, smaller timetable is the same) is sold the rest with
+    /// the depot, like its own trains, one to a siding, in the price; and
+    /// runs two real days as the line bought with the depot does.
+    func testTheDepotBringsTheTrainsItsTimetableNeeds() throws {
+        let (session, id) = try Self.ankengBoughtWithoutItsDepot()
+        XCTAssertTrue(session.perform { (world: inout GameWorld) throws(GameError) in
+            try world.advance(ticks: 26 * 60)
+            return ""
+        })
+        let needed = try XCTUnwrap(session.railways?.metroRuns["ntalrt:K"]).overnight.values.reduce(0, +)
+        let own = try XCTUnwrap(session.world.line(id: id)?.trains)
+        XCTAssertEqual(own.count, needed)
+        session.selectLine(id)
+        let whole = try XCTUnwrap(session.selectedLineRealDepotOffer)
+        XCTAssertEqual(whole.newTrains, 0)
+        XCTAssertNil(whole.addition?.newTrains)
+        let wholePrice = try XCTUnwrap(whole.price)
+
+        // Two of the line's trains sold.
+        let sold = Array(own.suffix(2))
+        XCTAssertTrue(session.perform { (world: inout GameWorld) throws(GameError) in
+            for train in sold {
+                try world.unassignTrain(train)
+                if world.train(id: train)?.execution != nil { try world.stopTrainService(train) }
+                try world.unplaceTrain(train)
+                try world.sellTrain(train)
+            }
+            return ""
+        }, session.message?.text ?? "")
+        let kept = try XCTUnwrap(session.world.line(id: id)?.trains)
+        XCTAssertEqual(kept.count, needed - 2)
+        let model = try XCTUnwrap(session.world.train(id: kept[0]))
+        let service = try XCTUnwrap(session.world.line(id: id)?.trainsInService)
+
+        let offer = try XCTUnwrap(session.selectedLineRealDepotOffer)
+        XCTAssertNil(offer.problem, offer.problem ?? "")
+        let bought = try XCTUnwrap(offer.addition?.newTrains)
+        XCTAssertEqual(offer.newTrains, 2)
+        XCTAssertEqual(bought.names.count, 2)
+        XCTAssertEqual(bought.type, model.type)
+        XCTAssertEqual(bought.cars, model.cars)
+        XCTAssertEqual(bought.performance, model.performance)
+        XCTAssertTrue(offer.summaryText(in: .traditionalChinese).contains("新時刻表還要 2 列車"), offer.summaryText(in: .traditionalChinese))
+        // The price is the depot's and two such trains'.
+        var shop = session.world.pricingCopy()
+        let opening = shop.economy.balance
+        for name in bought.names {
+            let train = try bought.type.map { try shop.purchaseTrain(named: name, as: $0) } ?? shop.purchaseTrain(named: name)
+            try shop.setTrainCars(train.id, to: bought.cars)
+        }
+        XCTAssertEqual(try XCTUnwrap(offer.price), wholePrice + (opening - shop.economy.balance))
+
+        let unbuilt = session.world
+        let before = session.world.economy.balance
+        XCTAssertTrue(session.addRealDepot(offer), session.message?.text ?? "")
+        XCTAssertEqual(before - session.world.economy.balance, offer.price)
+        let world = session.world
+        let line = try XCTUnwrap(world.line(id: id))
+        XCTAssertEqual(line.trains.count, needed)
+        XCTAssertEqual(Array(line.trains.prefix(kept.count)), kept)
+        XCTAssertEqual(line.trainsInService, TrainsInService(peak: service.peak + 2, offPeak: service.offPeak + 2, low: service.low + 2))
+        let depot = try XCTUnwrap(world.stations.first(where: \.isDepot))
+        let sidings = world.network.platforms(of: depot.id)
+        var standing: Set<TrackEdgeID> = []
+        for train in line.trains.dropFirst(kept.count) {
+            let new = try XCTUnwrap(world.train(id: train))
+            XCTAssertTrue(bought.names.contains(new.name), new.name)
+            XCTAssertEqual(new.type, model.type)
+            XCTAssertEqual(new.cars, model.cars)
+            XCTAssertEqual(new.performance, model.performance)
+            guard case .onEdge(let traversal, let offset)? = new.position else { return XCTFail("\(new.name) is not on the track") }
+            XCTAssertTrue(sidings.contains { $0.edge == traversal.edge && $0.start <= offset && offset <= $0.end }, "\(new.name) stands in the depot")
+            XCTAssertTrue(standing.insert(traversal.edge).inserted, "one to a siding")
+        }
+        // The command log keeps the trains (decision 193) and replays them alike.
+        let command = PlayerCommand.addRealLineDepot(try XCTUnwrap(offer.addition))
+        let decoded = try JSONDecoder().decode(PlayerCommand.self, from: JSONEncoder().encode(command))
+        XCTAssertEqual(decoded, command)
+        var replayed = unbuilt
+        _ = try session.apply(decoded, to: &replayed)
+        XCTAssertEqual(replayed.economy.balance, world.economy.balance)
+        XCTAssertEqual(replayed.trains, world.trains)
+        XCTAssertEqual(replayed.line(id: id), world.line(id: id))
+
+        let added = try Self.missed(world)
+        let withIt = try Self.missed(DepotReturnReportTests.bought("ntalrt:K", rules: .realistic))
+        FileHandle.standardError.write(Data("Ankeng two days, two trains short: depot added \(added), bought with it \(withIt)\n".utf8))
+        XCTAssertLessThanOrEqual(added.missed, withIt.missed)
+        XCTAssertEqual(added.deadlocked, 0)
+    }
+
+    /// Decision 1449 (review L54 P2-1): the Hanshin Main Line's ends were
+    /// counted with the Amagasaki depot beside the line (decision 1427),
+    /// so where it cannot be laid the line is not bought without it: the
+    /// timetable's positioning runs, which only a line without its depot
+    /// keeps, stand six trains at once at each end, which has five
+    /// tracks. The other lines with depots only beside the line are
+    /// still bought without them, as before; a line with one past an end
+    /// never was (decision 489).
+    func testTheHanshinMainLineIsNotBoughtWithoutItsDepot() throws {
+        XCTAssertFalse(RealLineLaying.boughtWithoutItsDepot("hanshin:HS"))
+        for id in ["sanying:LB", "tymc:A", "jrwest:R", "jrwest:O", "kintetsu:A"] {
+            XCTAssertTrue(RealLineLaying.boughtWithoutItsDepot(id), id)
+        }
+        for id in ["ntalrt:K", "ntdlrt:V", "trtc:R_XBT"] {
+            XCTAssertFalse(RealLineLaying.boughtWithoutItsDepot(id), id)
+        }
+        XCTAssertEqual(RealLineDepotSite.sites(of: "hanshin:HS").filter(\.endsCountedWithIt).count, 1)
+
+        // Why, from the line's timetable: with its positioning runs kept,
+        // each end stands more trains at once than its tracks.
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let pack = root.appendingPathComponent("RailwayGameApp/Resources/MapPacks/kansai/metro_runs.json")
+        let runs = try XCTUnwrap(RealLineRuns.metroLines(data: Data(contentsOf: pack))["hanshin:HS"])
+        XCTAssertTrue(runs.runs.contains { $0.positioning || $0.train == "回送" })
+        for end in [runs.stops.first, runs.stops.last].compactMap(\.self) {
+            var most = 0
+            for day in 0..<7 {
+                let events = runs.runs.filter { $0.days.contains(day) }.flatMap { run -> [(Int64, Int)] in
+                    (run.calls.first?.station == end ? [(run.calls[0].departure, -1)] : [])
+                        + (run.calls.last?.station == end ? [(run.calls[run.calls.count - 1].arrival, 1)] : [])
+                }.sorted { $0.0 == $1.0 ? $0.1 < $1.1 : $0.0 < $1.0 }
+                var standing = runs.overnight[end] ?? 0
+                most = max(most, standing)
+                for (_, change) in events {
+                    standing += change
+                    most = max(most, standing)
+                }
+            }
+            XCTAssertEqual(runs.tracks[end], 5, end)
+            XCTAssertEqual(most, 6, end)
+        }
     }
 }

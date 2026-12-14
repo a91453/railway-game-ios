@@ -195,6 +195,48 @@ public enum MapPackErrorText {
     private static let described = try! NSRegularExpression(pattern: #"Domain=([A-Za-z0-9_.]+) Code=(-?[0-9]+)"#)
 }
 
+/// Decision 1451: which errors of the system's asset pack downloads mean
+/// something other than a failure. On 0.7.0 (172) asking for a pack's
+/// newest version while the system already had its download scheduled
+/// failed with `BAErrorDomain (100)` (`DownloadAlreadyScheduled`) on every
+/// try, and the app retried for nothing.
+public enum MapPackErrorClassifier {
+    /// The system's asset pack error domain.
+    public static let backgroundAssetsDomain = "BAErrorDomain"
+    /// `BAErrorCodeDownloadAlreadyScheduled`.
+    public static let alreadyScheduledCode = 100
+    /// How deep a chain of underlying errors is followed.
+    static let deepest = 8
+
+    /// Whether `domain` and `code` say a download of the pack is already
+    /// scheduled with the system.
+    public static func isAlreadyScheduled(domain: String, code: Int) -> Bool {
+        domain == backgroundAssetsDomain && code == alreadyScheduledCode
+    }
+
+    /// Whether `error`, or an error it wraps (`NSUnderlyingErrorKey`, or
+    /// one of `NSMultipleUnderlyingErrorsKey`), says the download is
+    /// already scheduled.
+    public static func isAlreadyScheduled(_ error: any Error) -> Bool {
+        var pending: [(error: NSError, depth: Int)] = [(error as NSError, 0)]
+        while let (next, depth) = pending.popLast() {
+            if isAlreadyScheduled(domain: next.domain, code: next.code) { return true }
+            guard depth < deepest else { continue }
+            if let underlying = next.userInfo[NSUnderlyingErrorKey] as? NSError {
+                pending.append((underlying, depth + 1))
+            }
+            if let several = next.userInfo[multipleUnderlyingErrorsKey] as? [NSError] {
+                pending += several.map { ($0, depth + 1) }
+            }
+        }
+        return false
+    }
+
+    /// `NSMultipleUnderlyingErrorsKey`, by its value (not every Foundation
+    /// names it).
+    public static let multipleUnderlyingErrorsKey = "NSMultipleUnderlyingErrorsKey"
+}
+
 /// Decision 1288: what went wrong with a download, as far as the player can
 /// do something about it.
 public enum MapPackTrouble: Equatable, Sendable {

@@ -336,6 +336,8 @@ extension Map3DScene.Builder {
         // Decision 947: a guideway in place of the rails, the bed and
         // the viaduct.
         if let guideway {
+            // Decision 1400: a raised guideway is a deck over the street too.
+            if kind == .viaduct || kind == .bridge { markRaisedDeck(along: line) }
             addGuideway(line, kind: kind, guideway: guideway)
             return
         }
@@ -357,9 +359,11 @@ extension Map3DScene.Builder {
             }
         case .viaduct, .bridge:
             // Decision 407: drawn with the rest (addViaducts()).
-            let grounds = line.map { ground(at: $0) }
+            let grounds = line.map { openGround(x: $0.x, z: $0.z) }
             addDeckShadow(line, grounds: grounds, width: viaduct.look(over: kind).deckWidth)
             state.elevated.viaducts.add(line, grounds: grounds, kind: kind, viaduct: viaduct, from: along)
+            // Decision 1400: a clear night lends the overhead map only near one.
+            markRaisedDeck(along: line)
             // Decision 964: an embedded track's paving on the deck.
             if track == .embedded { mesh(at: middle) { Map3DTrackKind.addEmbeddedSurface(along: line, green: false, into: &$0) } }
         case .surface, .embankment, .cutting:
@@ -368,7 +372,7 @@ extension Map3DScene.Builder {
                 // in the road's asphalt with no concrete bed, kerbs, lawn, or bank.
                 break
             }
-            let lifts = line.map { $0.y - ground(at: $0) }
+            let lifts = line.map { $0.y - openGround(x: $0.x, z: $0.z) }
             let depth = max(0.45, (lifts.reduce(0, +) / Float(lifts.count)) - Self.bedDrop)
             let bank = kind == .embankment ? Map3DPalette.embankment : Map3DPalette.ballast
             // Decision 391 (續篇二): open over a road passing under it.

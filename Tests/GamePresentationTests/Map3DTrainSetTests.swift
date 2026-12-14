@@ -230,10 +230,20 @@ final class Map3DTrainSetTests: XCTestCase {
                     : [Map3DKyushu787.key, Map3DKyushu787.key + "Far"].contains(set.key) ? 3.6...4.9
                     // Decision 1274: the Hankyu 2300's pantograph cars, their two pantographs raised to 4.77 m.
                     : [Map3DHankyu2300.key, Map3DHankyu2300.key + "Far"].contains(set.key) ? 3.6...4.8
+                    // Decision 1450: the Hankyu 1000's cars 2 and 6, their two pantographs raised to 4.77 m.
+                    : [Map3DHankyu1000.key, Map3DHankyu1000.key + "Far"].contains(set.key) ? 3.6...4.8
+                    // Decision 1453: the Kyoto Subway 20's cars 2 and 5, their two pantographs raised to 4.65 m.
+                    : [Map3DKyotoSubway20.key, Map3DKyotoSubway20.key + "Far"].contains(set.key) ? 3.6...4.7
+                    // Decision 1457: the Hanshin 5700's cars 2 and 3, their pantographs raised to 4.65 m.
+                    : [Map3DHanshin5700.key, Map3DHanshin5700.key + "Far"].contains(set.key) ? 3.6...4.7
+                    // Decision 1461: the Nankai 8300's cab cars, their pantographs raised to 4.65 m.
+                    : [Map3DNankai8300.key, Map3DNankai8300.key + "Far"].contains(set.key) ? 3.6...4.7
                     // Decision 1291: the Keihan 8000's car 1 and car 7, their two pantographs raised to 4.70 m.
                     : [Map3DKeihan8000.key, Map3DKeihan8000.key + "Far"].contains(set.key) ? 3.6...4.8
                     // Decision 1294: the Kintetsu 80000's pantograph cars, raised to 4.70 m.
                     : [Map3DKintetsu80000.key, Map3DKintetsu80000.key + "Far"].contains(set.key) ? 3.6...4.8
+                    // Decision 1441: the Kintetsu 5820 and 8A's pantograph cars, raised to 4.70 m.
+                    : [Map3DKintetsu5820.key, Map3DKintetsu5820.key + "Far", Map3DKintetsu8A.key, Map3DKintetsu8A.key + "Far"].contains(set.key) ? 3.6...4.8
                     // Decision 531: the forest railway's low cars, 3.05 and 3.22 m.
                     : alishan ? 3.0...3.3
                     : nanakuma ? 3.1...3.2

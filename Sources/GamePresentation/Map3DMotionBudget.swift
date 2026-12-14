@@ -436,6 +436,25 @@ public struct Map3DLoadGovernor: Equatable, Sendable {
         return "\(parts[0]), \(Map3DLoadLevel.all[rung].summary)"
     }
 
+    /// Decision 1451: whether a half second's measurement is worth taking:
+    /// only once the still scene has chunks to draw (`chunks` > 0) and the
+    /// frames are not held back on purpose (`framePacingThrottled`, a sheet
+    /// over the map or the game paused). While the scene is still being
+    /// built the frames are slow for the build, not for what is drawn, so
+    /// stepping down then only lowers the look for nothing (0.7.0 (172):
+    /// a 30 s load stepped Automatic down to its lowest rung and kept it).
+    public static func shouldSample(chunks: Int, framePacingThrottled: Bool = false) -> Bool {
+        chunks > 0 && !framePacingThrottled
+    }
+
+    /// Decision 1451: takes `sample` only when ``shouldSample(chunks:framePacingThrottled:)``
+    /// says so; whether the level changed (never while nothing is drawn).
+    @discardableResult
+    public mutating func record(_ sample: Sample, chunks: Int, framePacingThrottled: Bool = false) -> Bool {
+        guard Self.shouldSample(chunks: chunks, framePacingThrottled: framePacingThrottled) else { return false }
+        return record(sample)
+    }
+
     /// Takes a half second's measurement; whether the level changed.
     @discardableResult
     public mutating func record(_ sample: Sample) -> Bool {

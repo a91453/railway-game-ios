@@ -80,6 +80,10 @@ struct Map3DRoadBed: Sendable {
     static let tolerance: Float = 0.05
     /// Concrete wall embed depth into ground, metres.
     static let wallFoot: Float = 0.3
+    /// Decision 1430: horizontal thickness, coping depth and visible drop for a rail, metres.
+    static let wallThickness: Float = 0.30
+    static let coping: Float = 0.08
+    static let railDrop: Float = 2
     /// Longitudinal smoothing parameters (local linear LOESS).
     static let smoothRadius: Double = 36
     static let smoothSigma: Double = 16
@@ -149,6 +153,36 @@ struct Map3DRoadBed: Sendable {
                         if Self.pointInPolygon(p, e.ring) { return true }
                         for (a, b) in zip(e.ring, e.ring.dropFirst() + e.ring.prefix(1)) {
                             if Map3DRoadBridges.nearest(p, a, b).distance <= margin { return true }
+                        }
+                    }
+                }
+            }
+            return false
+        }
+
+        /// A wall can pass a narrow footprint between two samples. Sweep its
+        /// half-width plus the cut's setback along the whole centre line.
+        func blocksWall(from start: Map3DPoint, to end: Map3DPoint, halfWidth: Float) -> Bool {
+            guard !isEmpty else { return false }
+            let a = Point(x: Double(start.x), z: Double(start.z))
+            let b = Point(x: Double(end.x), z: Double(end.z))
+            let margin = Double(halfWidth) + 0.20
+            let x0 = min(a.x, b.x) - margin, x1 = max(a.x, b.x) + margin
+            let z0 = min(a.z, b.z) - margin, z1 = max(a.z, b.z) + margin
+            let lo = Map3DRoadBed.key(x0, z0), hi = Map3DRoadBed.key(x1, z1)
+            for row in lo.row...hi.row {
+                for column in lo.column...hi.column {
+                    for idx in cells[Map3DScene.ChunkKey(column: column, row: row)] ?? [] {
+                        let e = entries[idx]
+                        guard e.maxX >= x0, e.minX <= x1, e.maxZ >= z0, e.minZ <= z1 else { continue }
+                        if Self.pointInPolygon(a, e.ring) { return true }
+                        var c = e.ring.last!
+                        for d in e.ring {
+                            if Map3DRoadBridges.crossing(a, b, c, d) != nil
+                                || Map3DRoadBridges.nearest(d, a, b).distance < margin
+                                || Map3DRoadBridges.nearest(a, c, d).distance < margin
+                                || Map3DRoadBridges.nearest(b, c, d).distance < margin { return true }
+                            c = d
                         }
                     }
                 }
@@ -1349,34 +1383,54 @@ extension Map3DScene.Builder {
         typealias Point = Map3DBaseMap.Point
         let step = Map3DRoadBed.step
         let east = originX / Self.metre, south = originY / Self.metre
-        struct Edge { let top: Map3DPoint; let ground: Float; let over: Float; let under: Float; let low: Bool; let rise: Float }
+        let cutColour = self.look.streets == .hongKong ? Map3DPalette.paved : look.colour
+        let buildings = state.roadBed.buildingGuard
+        struct Edge {
+            let top: Map3DPoint
+            let outward: Map3DPoint
+            let ground: Float
+            let over: Float
+            let under: Float
+            let low: Bool
+            let rise: Float
+
+            var drop: Float { low ? over + rise : 0 }
+        }
         func needsFill(_ edge: Edge?) -> Bool { edge.map { $0.low && $0.over >= Map3DRoadBed.wall } ?? false }
         func needsCut(_ edge: Edge?) -> Bool { edge.map { $0.low && $0.under > Map3DRoadBed.cutWall } ?? false }
+        func needsRail(_ edge: Edge?) -> Bool { (edge?.drop ?? 0) >= Map3DRoadBed.railDrop }
+
+        func layWall(_ first: RoadWallSection, _ last: RoadWallSection, reversed: Bool, colour: UInt32) {
+            let middle = (first.top + last.top) * 0.5
+            mesh(at: middle) {
+                $0.addRoadWall(reversed ? last : first, reversed ? first : last,
+                               colour: colour, paint: look.paint, buildings: buildings)
+            }
+        }
+        // Keep the exposed face on the original edge. The thickness goes
+        // into the retained soil, following the pavement's mitre at bends.
+        func layFill(_ first: Edge, _ firstFoot: Float, _ last: Edge, _ lastFoot: Float, side: Int) {
+            func section(_ edge: Edge, _ foot: Float) -> RoadWallSection {
+                RoadWallSection(top: edge.top, foot: min(foot, edge.top.y - 0.01),
+                                back: -edge.outward * Map3DRoadBed.wallThickness, drop: edge.drop)
+            }
+            layWall(section(first, firstFoot), section(last, lastFoot), reversed: side == 0, colour: look.colour)
+        }
+        func layCut(_ first: Edge, _ firstTop: Float, _ last: Edge, _ lastTop: Float, side: Int) {
+            func section(_ edge: Edge, _ crest: Float) -> RoadWallSection {
+                let foot = edge.top.y - 0.15
+                return RoadWallSection(top: Map3DPoint(edge.top.x, max(crest, foot + 0.01), edge.top.z), foot: foot,
+                                       back: edge.outward * Map3DRoadBed.wallThickness, drop: 0)
+            }
+            layWall(section(first, firstTop), section(last, lastTop), reversed: side == 1, colour: cutColour)
+        }
 
         for road in roads where road.points.count >= 2 && road.bridgeLevel == 0 {
+            // Taiwan's freeway slopes and raised decks belong to the grade and bridge builders.
+            if road.kind == .motorway && self.look.streets == .taiwan { continue }
             let half = Map3DRoadBed.half(road.kind, ramp: road.isRamp)
             let lift = (Self.sidewalk(of: road.kind) > 0 && !road.isRamp ? Self.sidewalkLift : Self.lift(of: road.kind)) - 0.02
             let allowsCutWall = road.kind != .motorway
-            func layFill(_ first: Map3DPoint, _ firstFoot: Float, _ last: Map3DPoint, _ lastFoot: Float, side: Int) {
-                let feet = [Map3DPoint(first.x, firstFoot, first.z), Map3DPoint(last.x, lastFoot, last.z)]
-                mesh(at: Map3DPoint((first.x + last.x) / 2, 0, (first.z + last.z) / 2)) {
-                    if side == 0 {
-                        $0.addQuad(feet[1], feet[0], first, last, color: look.colour, paint: look.paint)
-                    } else {
-                        $0.addQuad(feet[0], feet[1], last, first, color: look.colour, paint: look.paint)
-                    }
-                }
-            }
-            func layCut(_ firstBottom: Map3DPoint, _ firstTop: Float, _ lastBottom: Map3DPoint, _ lastTop: Float, side: Int) {
-                let tops = [Map3DPoint(firstBottom.x, firstTop, firstBottom.z), Map3DPoint(lastBottom.x, lastTop, lastBottom.z)]
-                mesh(at: Map3DPoint((firstBottom.x + lastBottom.x) / 2, 0, (firstBottom.z + lastBottom.z) / 2)) {
-                    if side == 0 {
-                        $0.addQuad(firstBottom, lastBottom, tops[1], tops[0], color: look.colour, paint: look.paint)
-                    } else {
-                        $0.addQuad(lastBottom, firstBottom, tops[0], tops[1], color: look.colour, paint: look.paint)
-                    }
-                }
-            }
             let ways: [(x: Double, z: Double)?] = zip(road.points, road.points.dropFirst()).map { a, b in
                 let dx = b.x - a.x, dz = b.z - a.z, length = (dx * dx + dz * dz).squareRoot()
                 return length > 0.01 ? (dx / length, dz / length) : nil
@@ -1435,10 +1489,10 @@ extension Map3DScene.Builder {
                         let ground = drawnGround(x: Float(edge.x), z: Float(edge.z))
                         let otherBed = state.roadBed.level(at: probe, along: nil, onDeck: false, beyond: 0)
                         let beside = max(ground, otherBed ?? ground)
-                        let inBldg = state.roadBed.buildingGuard.contains(edge, margin: 0.25)
-                            || state.roadBed.buildingGuard.contains(probe, margin: 0.25)
+                        let inBldg = buildings.contains(edge, margin: 0.25) || buildings.contains(probe, margin: 0.25)
                         let cutDepth = (allowsCutWall && otherBed == nil && !inBldg) ? (ground - (top + 0.02)) : 0
-                        return Edge(top: Map3DPoint(Float(edge.x), top, Float(edge.z)), ground: ground,
+                        return Edge(top: Map3DPoint(Float(edge.x), top, Float(edge.z)),
+                                    outward: Map3DPoint(Float(out.x), 0, Float(out.z)), ground: ground,
                                     over: bed + lift - beside, under: cutDepth,
                                     low: raised.rise < look.parapet && !raised.onBridge, rise: raised.rise)
                     })
@@ -1448,10 +1502,9 @@ extension Map3DScene.Builder {
                         guard outside(before: before, after: along, side: sign), corner(before: before, after: along, side: sign) == nil,
                               let first = ended[side], let last = edges[0][side] else { continue }
                         if needsFill(first) || needsFill(last) {
-                            layFill(first.top, first.ground - Self.wallFoot, last.top, last.ground - Self.wallFoot, side: side)
+                            layFill(first, first.ground - Self.wallFoot, last, last.ground - Self.wallFoot, side: side)
                         } else if needsCut(first) || needsCut(last) {
-                            layCut(first.top + Map3DPoint(0, -0.15, 0), first.ground + 0.08,
-                                   last.top + Map3DPoint(0, -0.15, 0), last.ground + 0.08, side: side)
+                            layCut(first, first.ground + 0.08, last, last.ground + 0.08, side: side)
                         }
                     }
                 }
@@ -1463,6 +1516,7 @@ extension Map3DScene.Builder {
                         if let number = station.number, number % 32 == 0 { return true }
                         let before = edges[place - 1][side], after = edges[place + 1][side]
                         if needsFill(here) != needsFill(before) || needsFill(here) != needsFill(after) { return true }
+                        if needsRail(here) != needsRail(before) || needsRail(here) != needsRail(after) { return true }
                         if needsCut(here) != needsCut(before) || needsCut(here) != needsCut(after) { return true }
                         if needsCut(here) || needsCut(before) || needsCut(after), let before, let after {
                             let span = stations[place + 1].travelled - stations[place - 1].travelled
@@ -1491,7 +1545,7 @@ extension Map3DScene.Builder {
                                 proud = max(proud, firstFoot + (lastFoot - firstFoot) * share - (between.ground - Self.wallFoot))
                             }
                             firstFoot -= proud; lastFoot -= proud
-                            layFill(first.top, firstFoot, last.top, lastFoot, side: side)
+                            layFill(first, firstFoot, last, lastFoot, side: side)
                         } else if needsCut(first) || needsCut(last) {
                             var firstCrest = first.ground + 0.08, lastCrest = last.ground + 0.08
                             let span = stations[to].travelled - stations[from].travelled
@@ -1502,8 +1556,7 @@ extension Map3DScene.Builder {
                                 dip = max(dip, (between.ground + 0.08) - (firstCrest + (lastCrest - firstCrest) * share))
                             }
                             firstCrest += dip; lastCrest += dip
-                            layCut(first.top + Map3DPoint(0, -0.15, 0), firstCrest,
-                                   last.top + Map3DPoint(0, -0.15, 0), lastCrest, side: side)
+                            layCut(first, firstCrest, last, lastCrest, side: side)
                         }
                     }
                 }
@@ -1512,4 +1565,82 @@ extension Map3DScene.Builder {
     }
 
     static let wallFoot: Float = 0.3
+}
+
+/// One end of a wall. `back` runs horizontally from the exposed face
+/// into the soil. Only fills carry a drop for the railing.
+private struct RoadWallSection: Sendable {
+    let top: Map3DPoint
+    let foot: Float
+    let back: Map3DPoint
+    let drop: Float
+
+    var bottom: Map3DPoint { Map3DPoint(top.x, foot, top.z) }
+    var cap: Map3DPoint { top + Map3DPoint.up * Map3DRoadBed.coping }
+    var centre: Map3DPoint { top + back * 0.5 }
+}
+
+private extension Map3DMesh {
+    /// Decision 1430. The exposed face runs from a to b with the soil
+    /// behind it. End faces close both the wall and its coping.
+    mutating func addRoadWall(_ a: RoadWallSection, _ b: RoadWallSection, colour: UInt32, paint: Map3DPaint,
+                              buildings: Map3DRoadBed.BuildingGuard) {
+        let span = Map3DPoint(b.top.x - a.top.x, 0, b.top.z - a.top.z).length
+        guard span > 0 else { return }
+        if !buildings.isEmpty, buildings.blocksWall(from: a.centre, to: b.centre,
+                                                   halfWidth: max(a.back.length, b.back.length) * 0.5) {
+            // Don't lose a whole 64 m panel to one building. Keep the
+            // original mesh owner, bisecting only the affected stretch.
+            guard span > Float(Map3DRoadBed.step) else { return }
+            let mid = RoadWallSection(top: (a.top + b.top) * 0.5, foot: (a.foot + b.foot) * 0.5,
+                                      back: (a.back + b.back) * 0.5, drop: (a.drop + b.drop) * 0.5)
+            addRoadWall(a, mid, colour: colour, paint: paint, buildings: buildings)
+            addRoadWall(mid, b, colour: colour, paint: paint, buildings: buildings)
+            return
+        }
+
+        let shade = Map3DColor.shaded(colour, 0.88)
+        let lowA = a.bottom, lowB = b.bottom
+        let highA = a.cap, highB = b.cap
+        addQuad(lowA, lowB, b.top, a.top, color: colour, paint: paint)
+        addQuad(lowB + b.back, lowA + a.back, a.top + a.back, b.top + b.back, color: shade, paint: paint)
+        addQuad(lowA, lowA + a.back, lowB + b.back, lowB, color: shade, paint: paint)
+        addQuad(lowA, highA, highA + a.back, lowA + a.back, color: shade, paint: paint)
+        addQuad(lowB, lowB + b.back, highB + b.back, highB, color: shade, paint: paint)
+        addQuad(a.top, b.top, highB, highA, color: Map3DPalette.bridge, paint: paint)
+        addQuad(b.top + b.back, a.top + a.back, highA + a.back, highB + b.back, color: Map3DPalette.bridge, paint: paint)
+        addQuad(highA, highB, highB + b.back, highA + a.back, color: Map3DPalette.cityRoof, paint: paint)
+
+        // The samples either side of a threshold crossing are kept. Clip
+        // just the rail to the crossing, excluding buried feet and coping.
+        let limit = Map3DRoadBed.railDrop
+        guard max(a.drop, b.drop) >= limit else { return }
+        var first = highA + a.back * 0.25, last = highB + b.back * 0.25
+        if min(a.drop, b.drop) < limit {
+            let crossing = first + (last - first) * ((limit - a.drop) / (b.drop - a.drop))
+            if a.drop < limit { first = crossing } else { last = crossing }
+        }
+        addRoadWallRail(from: first, to: last)
+    }
+
+    mutating func addRoadWallRail(from a: Map3DPoint, to b: Map3DPoint) {
+        let run = Map3DPoint(b.x - a.x, 0, b.z - a.z)
+        guard let along = run.normalized else { return }
+        let height: Float = 1, width: Float = 0.08
+        let colour = Map3DPalette.rail
+        addRibbon(along: [a, b], width: width, lift: height, depth: width, top: colour, side: colour)
+        // Two intersecting strips per post, one at the centre of each
+        // roughly six-metre bay. Adjacent panels never double up a post.
+        let count = max(1, Int((run.length / 6).rounded(.up)))
+        let up = Map3DPoint.up * (height - width)
+        let half = min(width, run.length) * 0.5
+        let across = along.cross(.up)
+        for i in 0..<count {
+            let base = a + (b - a) * ((Float(i) + 0.5) / Float(count))
+            for axis in [along, across] {
+                let left = base - axis * half, right = base + axis * half
+                addQuad(left, right, right + up, left + up, color: colour)
+            }
+        }
+    }
 }

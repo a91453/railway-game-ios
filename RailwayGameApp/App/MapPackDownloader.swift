@@ -992,7 +992,28 @@ enum MapPackDownloader {
                         end(.success(()))
                     }
                 } catch {
-                    end(.failure(error))
+                    // Decision 1451: the system already has this pack's
+                    // download scheduled (`BAErrorDomain (100)`, 0.7.0
+                    // (172) on every try at a new version): not a failure.
+                    // Its download is waited for (the stall and cancel
+                    // watch below still give up on it), then the pack on
+                    // the device is taken as it is.
+                    guard MapPackErrorClassifier.isAlreadyScheduled(error) else {
+                        end(.failure(error))
+                        return
+                    }
+                    log.notice("map pack \(pack.id, privacy: .public) download already scheduled by the system; waiting for it")
+                    do {
+                        try await waitForScheduledDownload(pack, for: target, manager: manager)
+                        if #available(iOS 26.4, *) {
+                            try await manager.ensureLocalAvailability(of: pack, requireLatestVersion: false)
+                        } else {
+                            try await manager.ensureLocalAvailability(of: pack)
+                        }
+                        end(isCancelled(target) ? .failure(MapPackCancelled()) : .success(()))
+                    } catch {
+                        end(.failure(error))
+                    }
                 }
             }
             Task.detached {
@@ -1014,6 +1035,33 @@ enum MapPackDownloader {
                 }
             }
         }
+    }
+
+    /// Decision 1451: waits while the system's own scheduled download of
+    /// `pack` goes on: until the pack is no longer downloading (iOS 26.4
+    /// on), or its download finished or failed (before). Cancelled with
+    /// the task, or by the player; the caller's stall watch gives up on a
+    /// download that stands still.
+    private static func waitForScheduledDownload(_ pack: AssetPack, for target: Target, manager: AssetPackManager) async throws {
+        if #available(iOS 26.4, *) {
+            while await manager.localStatus(ofAssetPackWithID: pack.id).contains(.downloading) {
+                try checkCancelled(target)
+                try await Task.sleep(nanoseconds: 2_000_000_000)
+            }
+            try checkCancelled(target)
+            return
+        }
+        for await update in manager.statusUpdates(forAssetPackWithID: pack.id) {
+            try Task.checkCancellation()
+            try checkCancelled(target)
+            switch update {
+            case .finished: return
+            case let .failed(_, error): throw error
+            case .began, .paused, .downloading: continue
+            @unknown default: continue
+            }
+        }
+        try Task.checkCancellation()
     }
 
     /// Decision 1288: asks the system for its packs' newest versions, and
@@ -1140,18 +1188,26 @@ enum MapPackDownloader {
             if !refetched, refusal == .differsFromBundled {
                 restartProgress(target)
                 var named: [String] = []
-                do {
-                    // Decision 1331: given up on after a while.
-                    named = try await MapPackPhaseDeadline.run(.checkForUpdates) { () async throws -> [String] in
-                        let updating = try await manager.checkForUpdates().0
-                        return ids.filter(updating.contains)
+                let updateIDs: [String]
+                if #available(iOS 26.4, *) {
+                    // Decision 1451: asking for the newest version is
+                    // enough from iOS 26.4; checking for updates first
+                    // scheduled the same download with the system, and the
+                    // ask then failed with `BAErrorDomain (100)`.
+                    updateIDs = ids
+                } else {
+                    do {
+                        // Decision 1331: given up on after a while.
+                        named = try await MapPackPhaseDeadline.run(.checkForUpdates) { () async throws -> [String] in
+                            let updating = try await manager.checkForUpdates().0
+                            return ids.filter(updating.contains)
+                        }
+                    } catch {
+                        updateProblems.append("checkForUpdates: \(MapPackErrorText.codesFirst(describeError(error)))")
                     }
-                } catch {
-                    updateProblems.append("checkForUpdates: \(MapPackErrorText.codesFirst(describeError(error)))")
+                    updateIDs = named
                 }
                 try checkCancelled(target)
-                var updateIDs = named
-                if #available(iOS 26.4, *) { updateIDs = ids }
                 log.notice("map pack \(target.assetPackID, privacy: .public) differs from the app's; updating: \(named.joined(separator: ", "), privacy: .public); asking for the newest of \(updateIDs.count)")
                 if !updateIDs.isEmpty {
                     note(target, .downloading)

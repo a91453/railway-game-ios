@@ -328,6 +328,7 @@ The First Line	最初の路線
 The Fukuoka City Subway’s three lines, the Kuko, Hakozaki and Nanakuma lines, with their stations’ names in Chinese, English and Japanese. There is no published timetable, so their trains run at estimated intervals.	福岡市地下鉄の空港線・箱崎線・七隈線の3路線で、駅名は中国語・英語・日本語です。公開された時刻表がないため、列車は推定の運転間隔で走ります。
 The Fukuoka subway's Kuko and Hakozaki lines no longer queue late before their termini, and Kumamoto trams no longer get stuck going back to the depot in the morning.	福岡市地下鉄の空港線・箱崎線が終点手前で並んで遅れることがなくなり、熊本市電が朝に車庫へ戻るときに動けなくなることもなくなりました。
 The Green Line (Wuri–Wenxin–Beitun) from Beitun Main Station to HSR Taichung Station.	北屯総站〜高鉄台中駅間の緑線（烏日文心北屯線）。
+The Hanshin 5700 series joins the train showcase, and runs half of the Hanshin Main Line's locals as four cars.	阪神5700系が車両展示に加わり、阪神本線の普通列車の半数を4両編成で走るようになりました。
 The High Speed Rail could not be built from the real-world data.	実地図データから高鉄を建設できませんでした。
 The Hohi Line climbs out of Tateno by its real switchback: trains reverse at Tateno and again on the turnback track above it, instead of going round two loops.	豊肥本線は立野から実際のスイッチバックで上ります。列車は立野で一度、その上の引上線でもう一度折り返し、2つのループを回らなくなりました。
 The Hohi Line from Kumamoto over Aso to Oita is on sale on the Japan map, its Kyushu Odan Limited Express run by the red KiHa 185, with the ASO BOY! too.	日本地図で豊肥本線（熊本〜阿蘇〜大分）を買収できます。特急「九州横断特急」は赤いキハ185系が走り、「あそぼーい！」も走ります。
@@ -356,6 +357,7 @@ The Mizuho and Sakura now run their real timetable from Kagoshima-Chuo through H
 The Nagasaki Electric Tramway’s Routes 1 and 3, with their stops’ names in Chinese, English and Japanese, at estimated times.	長崎電気軌道の1系統と3系統。電停名は中国語・英語・日本語で、電車は推定の時刻で走ります。
 The Nagasaki tram's Routes 1 and 3 are on sale together on the Japan map, running from their own depots.	日本マップで長崎路面電車の1・3系統をまとめて買収できるようになり、専用車庫から出庫します。
 The Nanakuma Line in Fukuoka and the Disneyland Resort Line in Hong Kong are now sold by themselves.	福岡の七隈線と香港のディズニーリゾートラインが、他の路線とセットでなく単独で購入できるようになりました。
+The Nankai 8300 series joins the train showcase, and runs the Nankai Main Line's trains as four cars.	南海8300系が車両展示に加わり、南海本線を4両編成で走るようになりました。
 The New Pingxi Coal Mine near Shifen stopped digging in 1997 and became a museum, but the line kept running. See where this year made and lost money, and start next year from there.	十分の近くの新平渓炭鉱は1997年に採掘をやめて博物館になったが、線路は走り続けた。今年どこで稼いでどこで損したかを見て、来年はそこから始めよう。
 The Nippo Line from Kokura to Oita and on to Miyazaki Airport is on sale on the Japan map, run by the Sonic, the Nichirin and the Hyuga.	日本地図で日豊本線（小倉〜大分〜宮崎空港）を買収できます。「ソニック」「にちりん」「ひゅうが」が走ります。
 The Nishi-Kyushu Shinkansen runs the N700S Kamome, and the suspended monorail has a new model.	西九州新幹線はN700S かもめになり、懸垂式モノレールは新しいモデルになりました。
@@ -436,10 +438,12 @@ The first one came ashore at {0} in {1} {2}.	最初の1編成は{2}年{1}月に{
 The first one came ashore at {0} on {1} {2} {3}.	最初の1編成は{3}年{2}月{1}日に{0}で陸揚げされました。
 The first ones arrived in Taiwan.	初編成が台湾に到着しました。
 The first stretch is straight. Lay the next one from its end and it bends along.	最初の区間は直線です。その端から次を敷くと、なめらかに曲がります。
+The first time you choose a real-world map, the game says which regions open later by air and asks you to confirm, and a map whose download failed can be tried again with one tap.	初めて実在の地図を選ぶとき、ほかの地域は航路の開設後に遊べることを説明して確認を求めます。ダウンロードに失敗した地図はタップ1回で再試行できます。
 The first train has left {0} for {1}.	一番列車が{0}を発車し、{1}へ向かいました。
 The fullest section is {0}% full	最も混む区間の乗車率 {0}%
 The fullest train of a day leaves {0} full on average	1日で最も混む便の平均乗車率は{0}
 The game as it is now is kept as an autosave, so you can come back to it.	現在のゲームは自動保存として残るので、あとで戻れます。
+The game is not affiliated with Abeno Harukas or the Kintetsu Group.	本ゲームはあべのハルカスおよび近鉄グループとは関係ありません。
 The game is not affiliated with any of the operators above.	本ゲームは上記のいずれの事業者とも関係ありません。
 The game is running at {0}, slower than {1}.	ゲームは{0}で動作しており、設定の{1}より遅くなっています。
 The game no longer closes by itself shortly after opening while a map downloads.	地図のダウンロード中に、起動してすぐゲームが勝手に終了する問題を修正しました。
@@ -572,6 +576,7 @@ The top of the railway world.	鉄道界の頂点です。
 The total covers the stretch before it.	合計はその前の1区間のみです。
 The total covers the {0} stretches before it.	合計はその前の{0}区間のみです。
 The towers keep going up, and the people living in them need trains too. Put another station near the new high-rise blocks.	ビルはどんどん建っていて、そこに住む人にも列車が必要です。新しい高層ビル街の近くにもう1つ駅を置きましょう。
+The tower’s footprint checked against:	タワーの平面形状の照合：
 The town builds on zones near a busy station, one cell a day.	利用者の多い駅の近くの用途地域に、都市が1日1マスずつ建てます。
 The town has enough of this for now: it builds when demand comes back.	都市には今これが十分あります：需要が戻ると建ちます。
 The town has put up its first building on land you zoned: {0}.	あなたが指定した用途地域に、都市が最初の建物を建てました：{0}。
@@ -598,7 +603,10 @@ The tracks curve too much here	ここは線路のカーブが大きすぎる
 The tracks turn too sharply for an X crossover there.	そこは線路の曲がりが急すぎて、X形渡り線を置けません。
 The train cannot follow that path: each step must lead to joined track, without turning back.	列車はその進路を走れません：各区間はつながった線路へ進み、折り返してはいけません。
 The train catalogue's card says what kind of line a train suits and, opened from a line, how many riders a day pay its fixed cost there.	車種カタログのカードに、その車両がどんな路線に向いているかが出ます。路線から開くと、1日に何人乗ればその路線で固定費をまかなえるかも分かります。
+The train showcase has another Kansai train: the Hankyu 1000 series of the Kobe and Takarazuka Lines.	車両展示に関西の車両が追加されました：神戸線・宝塚線の阪急1000系（8両編成）。
+The train showcase has another Kansai train: the Kita-Osaka Kyuko 9000 series, which also runs every other train on the Midosuji Line.	車両展示に関西の車両が追加されました：北大阪急行9000形（10両編成）。御堂筋線でも1本おきに走ります。
 The train showcase has four more Kansai trains: the 281 series Haruka, the Osaka Loop Line's 323 series, the Kintetsu 80000 Hinotori and the Nankai 50000 Rapi:t.	列車展示に京阪神の4形式を追加しました：281系はるか、大阪環状線 323系、近鉄80000系ひのとり、南海50000系ラピート。
+The train showcase has six more Kansai trains: Osaka Metro's 400 and 66 series, the Kintetsu 5820 and 8A series, and JR West's 321 and refurbished 207 series.	列車展示に京阪神の6形式を追加しました：Osaka Metro 400系・66系、近鉄5820系・8A系、JR西日本321系・207系体質改善車。
 The train showcase has three more JR Kyushu trains: the 815 series local train, the blue 883 series Sonic and the red KiHa 185.	列車展示にJR九州の3形式が加わりました。815系近郊形電車、青い883系「ソニック」、赤いキハ185系です。
 The trains are back in Checheng! I sawed timber in the mill here when I was young, and the old mill is a museum now, so bring the visitors round.	車埕に列車が戻ってきた！若いころここの製材所で木を挽いていたんだ。古い製材所は今は博物館だから、お客さんを連れてきておくれ。
 The trains pay for themselves in about {0} {1}	約{0}日で購入費を回収
@@ -987,6 +995,7 @@ Update available	更新があります
 Update the app to sync	同期にはアプリの更新が必要
 Updated the platforms trains stop at in {0}, in order.	{0}で列車が停まるホームを順に更新しました。
 Updated the tracks the line takes between these stops.	この停車駅間で路線が通る線路を更新しました。
+Updating an installed map pack no longer stalls on a duplicate download error, so new city scenery installs cleanly.	インストール済みマップパックの更新時に重複ダウンロードエラーで止まらなくなり、新しい街並みがそのまま入ります。
 Upgrade to a {0}	{0}にアップグレード
 Upgraded 3D landmarks across Taiwan, Hong Kong, Kyushu and Rovaniemi with sky-reflective glass, heritage brick, weathered patina bronze, warm limestone, terracotta and slate tile tones.	台湾・香港・九州・ロヴァニエミの3Dランドマーク配色を刷新し、青空ガラス・赤レンガ・緑青・石材・瓦の質感を向上しました。
 Upgraded bogies on 11 THSR, Shinkansen, JR Kyushu, and Keikyu trains with sculpted wheels, axles, fishbelly frames, and axleboxes.	台湾高鉄・新幹線・JR九州・京急の11車種に車輪・魚腹台車枠・軸箱を作り込んだ新型立体台車を採用しました。
@@ -1007,6 +1016,7 @@ Vehicle	車両
 Version	バージョン
 Version: {0}	バージョン：{0}
 Viaduct	高架
+Viaduct piers and ramp walls in railway cuttings now reach down to the cutting floor instead of hanging in mid-air.	鉄道の切通しの中にある高架橋の橋脚やランプの擁壁が、宙に浮かず掘り下げた地面まで届くようになりました。
 Viaducts and bridges	高架と橋
 View	視点
 View Celebration & Credits	達成記念とクレジットを再表示
@@ -1097,6 +1107,7 @@ When a freight train delivers cargo to a freight yard at an outside connection, 
 When a line has no trains yet, buying from the train catalog puts them in service at once, and the station hint no longer covers the build-a-line card.	まだ列車のない路線では、車種カタログで購入するとすぐ運行を始めます。駅のヒントが路線作成のカードを隠さなくなりました。
 When a line opens while you are building, the map stays where you are working.	建設中に路線が開業しても、地図は作業中の場所から動きません。
 When a year closes, the report opens by itself: revenue against costs, profit and what the company owns and owes. Compare it with last year's. Tap Data at the bottom at any time for the day, week, month and year so far (under More reports and settings, when they are folded).	1年が締まると報告が自動で開きます。収入と費用、利益、会社の資産と負債が表示されるので、前年と比べてみましょう。下の「データ」をタップすれば、いつでもその日・週・月・年初からの数字を見られます（折りたたまれているときは「その他のレポートと設定」の中）。
+When bought, the Hanshin Main Line now comes with 20 trains and a 12-track Amagasaki Depot and allows five minutes to turn at each end, so far fewer trains run late.	阪神本線を買収すると20編成と12線の尼崎車庫が付き、両端で5分の折り返し時間を取るため、遅れが大幅に減りました。
 When do cabin announcements play, and how do I mute them?	車内放送はいつ流れますか？ミュートする方法は？
 When following a train on the 3D map, only the train you are following shows through buildings and terrain.	3D地図で列車を追尾しているとき、追尾中の列車だけが建物や地形を透かして表示されるようになりました。
 When no train runs at night, the game runs at top speed until just before the first train of the morning, then goes back to your speed.	夜に列車が走らないとき、朝の始発の直前まで最高速度で進め、その後元の速度に戻します。
@@ -1268,6 +1279,7 @@ Zoning tool	用途地域ツール
 Zoom in closer: the real lines are laid for a view up to 40 km across.	もっと拡大してください：実在の路線は表示範囲40km以内で敷きます。
 Zoom out to see both towns	地図を縮小して2つの町を見渡す
 Zoom out to see the town	地図を縮小して町を見渡す
+Zoomed out in 3D, hillsides, riverbanks and street trees stay green to the horizon instead of going bare 1.6 km away.	3Dで引いて見ても、山の斜面や川岸、街路樹が1.6 km先で急に消えず、地平線まで緑が続きます。
 taking up the old track: 	旧線路の撤去：
 target headways	目標運転間隔
 the crossover: 	渡り線：
@@ -1290,6 +1302,8 @@ track or stations	線路や駅
 track shapes	線路形状
 traffic and stations	交通と駅
 trains	本
+trains and moving	列車と動く要素
+translucent and late	半透明と後半
 try running more trains	増発してみる
 try running trains less often	運転間隔を広げてみる
 try stopping trains at the line's ends	路線の両端で列車を止めてみる

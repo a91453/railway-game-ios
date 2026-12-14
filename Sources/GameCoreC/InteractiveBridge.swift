@@ -601,6 +601,15 @@ private func constructCatalogLine(
         acc + (draft.trackGeometry(of: edgeID)?.length ?? 0)
     }
 
+    // Decision 1446: on a map with no population source, use the catalog's
+    // ridership from the first purchase. Managed land demand would reject
+    // setStationDemand and refresh every station from empty catchments.
+    // Leave populated maps and maps that read land on demand alone.
+    if draft.accounts.mode == .management, draft.landDemand, draft.ground.isMapped,
+       draft.land.isEmpty, draft.landBlocks == nil, draft.stations.isEmpty, draft.placedBuildings.isEmpty {
+        draft.setLandDemand(false)
+    }
+
     // Build stations and attach level platforms on their platform edges.
     var stationIDs: [StationID] = []
     stationIDs.reserveCapacity(count)
@@ -608,8 +617,10 @@ private func constructCatalogLine(
         let stopSpec = spec.stops[i]
         let station = try draft.buildStation(named: stopSpec.name, at: stopPoints[i])
         stationIDs.append(station.id)
-        let demand = StationDemand(kind: stopSpec.demandKind, dailyTrips: stopSpec.dailyTrips)
-        try? draft.setStationDemand(station.id, to: demand)
+        if !draft.landDemand || draft.accounts.mode == .free {
+            let demand = StationDemand(kind: stopSpec.demandKind, dailyTrips: stopSpec.dailyTrips)
+            try draft.setStationDemand(station.id, to: demand)
+        }
     }
 
     for (stationIdx, planIdx) in platformPlanIndices {
@@ -757,6 +768,8 @@ public func worldSave(
 /// or Free Play (`managementMode == 0`, unlimited funds).
 @c(rg_world_create_taiwan_new)
 public func worldCreateTaiwanNew(_ managementMode: Int32) -> UnsafeMutableRawPointer? {
+    // Match ConstructionCosts.newGame. The regional frame and larger cash
+    // balance let the player buy a whole corridor from the Taiwan catalog.
     let costs = ConstructionCosts(
         track: Money(480_000),
         station: Money(60_000_000),
@@ -764,31 +777,68 @@ public func worldCreateTaiwanNew(_ managementMode: Int32) -> UnsafeMutableRawPoi
         car: Money(12_000_000)
     )
     let startingBalance = Money(15_000_000_000) // NT$ 150,000,000
-    guard let bounds = try? WorldBounds(width: 4_194_304, height: 4_194_304) else { return nil }
+    let eventSeed: UInt32 = 1
+    guard let bounds = try? WorldBounds(width: 4_194_304, height: 4_194_304),
+          let anchor = GeoAnchor(latitude: 250_414_751, longitude: 1_213_111_694),
+          let disruptions = Disruptions(level: .light, country: HolidayCalendar.home, seed: eventSeed)
+    else { return nil }
     var world = GameWorld(
         bounds: bounds,
         economy: GameEconomy(balance: startingBalance, costs: costs)
     )
-    if let anchor = GeoAnchor(latitude: 250_414_751, longitude: 1_213_111_694) {
-        world.setGeoAnchor(anchor)
-    }
+    // Decision 1446: mirror GamePresentation's newGame(rules: .realistic)
+    // using GameCore commands. Free play changes only the funding rules.
+    world.setGeoAnchor(anchor)
     let isManagement = managementMode != 0
     world.setEconomyMode(isManagement ? .management : .free)
     world.setUnlimitedFunds(!isManagement)
-    try? world.setTrafficControl(true)
+    do {
+        try world.setTrafficControl(true)
+        try world.setFareBaseline(FareRules.standardFare)
+        try world.mapGround()
+    } catch {
+        return nil
+    }
+    world.setPassengerRoutingMode(.network)
+    world.setWeeklyDemand(true)
+    world.setBusSubsidies(true)
+    world.setBusSatisfactionFeedback(true)
+    world.setTransitDisruptions(true)
+    world.setDemandEvents(seed: eventSeed)
+    world.setDisruptions(disruptions)
+    world.setTownGrowth(true)
+    world.setDistanceDemand(true)
+    world.setOutsideConnections(true) // The regional map ends on land.
+    world.setDoorCrowding(true)
     world.setKeepLeft(true)
+    world.setRealisticOperation(true)
+    world.setBlockSections(true)
+    world.setCurveSpeedLimits(true)
     world.setRealCarLengths(true)
     world.setRollingStockEconomics(true)
     world.setLineAccounts(true)
     world.setFlexDispatch(true)
-    world.setPassengerRoutingMode(.network)
-    world.setWeeklyDemand(true)
+    // Match newGame(land: []) with an empty road grid. GameCoreC has no
+    // importer for people, roads, water or slopes. Only heights are filled
+    // by ensureGroundBlocks when buying a line. Without GamePresentation's
+    // catalogs, leave tourism off, festival sites, venues and airports
+    // empty, and let city requests draw only from available candidates.
+    world.enableRoads()
+    world.setLandDemand(true)
     world.setTidalDemand(true)
-    world.setDistanceDemand(true)
-    try? world.mapGround()
+    world.setCityBuildings(true)
+    world.setCityDemand(true)
+    world.setCityFootprints(true)
+    world.setAreaBuyOut(true)
+    world.enableBuildingMaterials()
+    world.setCityRequests(seed: eventSeed)
     // Start morning operations at 07:00 on Day 1 (42 ticks × 10 min/tick = 420 min).
     world.setSpeed(.fast)
-    try? world.advance(ticks: 42)
+    do {
+        try world.advance(ticks: 42)
+    } catch {
+        return nil
+    }
     world.setSpeed(.x10)
     return Unmanaged.passRetained(WorldBox(world: world)).toOpaque()
 }

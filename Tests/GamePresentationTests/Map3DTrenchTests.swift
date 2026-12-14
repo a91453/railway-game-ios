@@ -28,6 +28,147 @@ final class Map3DTrenchTests: XCTestCase {
 
     private static let lineY: Int64 = 32_768
 
+    private func cuttingBuilder(at place: (Double, Double)?) throws -> Map3DScene.Builder {
+        var world = try cuttingWorld()
+        if let (latitude, longitude) = place {
+            world.setGeoAnchor(try XCTUnwrap(GeoAnchor(latitudeDegrees: latitude, longitudeDegrees: longitude)))
+        }
+        var builder = Map3DScene.Builder(originX: 0, originY: 0, region: WorldRegion(bounds: world.bounds), world: world)
+        builder.trackCover = Map3DTrackCover(world.railwaySnapshot(), builder: &builder)
+        return builder
+    }
+
+    /// Decision 1429: compare the very same cutting, with and without an
+    /// urban anchor. A road or bore built with the old initializer stays sloped.
+    func testOnlyUrbanRailCuttingsLoseTheGrassSlopes() throws {
+        let plain = Map3DTrenches.Section(rail: Map3DPoint(0, 0, 0), across: Map3DPoint(0, 0, 1), floor: (3, 3), rim: (6, 6))
+        XCTAssertEqual(plain.profile, .sloped)
+        let sloped: [(Double, Double)?] = [nil, (24.1372, 120.6869), (66.4980, 25.7053), (33.5973, 130.4481),
+                                          (34.8913, 135.6792), (22.46, 114.25)]
+        for place in sloped {
+            let cut = try cuttingBuilder(at: place).trackCover.trenches
+            let deep = try XCTUnwrap(cut.runs.joined().first { abs($0.rail.x - 512) < 64 })
+            XCTAssertEqual(deep.profile, .sloped)
+            XCTAssertEqual(deep.rim.minus, 2.9 + 20 - deep.floorHeight, accuracy: 0.001)
+            XCTAssertEqual(deep.rim.plus, 10.7, accuracy: 0.001)
+            XCTAssertNotNil(cut.piece(at: .init(x: 512, z: 520)))
+        }
+        for place in [(22.30, 114.17), (34.70, 135.50), (34.99, 135.76), (34.69, 135.19)] {
+            let cut = try cuttingBuilder(at: place).trackCover.trenches
+            let deep = try XCTUnwrap(cut.runs.joined().first { abs($0.rail.x - 512) < 64 })
+            XCTAssertEqual(deep.profile, .walled)
+            XCTAssertEqual(deep.floor.minus, 2.9, accuracy: 0.001)
+            XCTAssertEqual(deep.rim.minus, 3.3, accuracy: 0.001)
+            XCTAssertEqual(deep.rim.plus, 3.3, accuracy: 0.001)
+            XCTAssertNotNil(cut.piece(at: .init(x: 512, z: 515.2)))
+            XCTAssertNil(cut.piece(at: .init(x: 512, z: 515.4)))
+        }
+    }
+
+    /// The edge of the 8 km circle falls within this one level stretch.
+    /// The cut follows each sample, even with the same map anchor.
+    func testOneCuttingCanLeaveTheCity() throws {
+        var builder = try cuttingBuilder(at: (22.3037, 114.2427))
+        let cut = builder.trackCover.trenches
+        let run = try XCTUnwrap(cut.runs.first { sections in
+            sections.first?.profile == .walled && sections.last?.profile == .sloped
+        })
+        let index = try XCTUnwrap(run.firstIndex { $0.profile == .sloped })
+        let a = run[index - 1], b = run[index]
+        XCTAssertLessThan(a.rim.plus, b.rim.plus)
+        builder.addTrenches()
+        let vertices = builder.meshes.values.flatMap(\.vertices)
+        // The concrete meets the grass at the same rim, with no step.
+        let rim = b.edge(1, b.rim.plus)
+        let seam = vertices.filter { abs($0.x - rim.x) < 0.001 && abs($0.z - rim.z) < 0.001 && abs($0.y - 20) < 0.001 }
+        XCTAssertTrue(seam.contains { $0.color == Map3DElevatedLook.roadBridge.colour })
+        XCTAssertTrue(seam.contains { $0.color == Map3DPalette.embankment })
+    }
+
+    func testConcreteFacesStandOverBothFeetWithCopingOutToTheGround() throws {
+        var builder = try cuttingBuilder(at: (22.30, 114.17))
+        builder.addGround()
+        builder.addTrenches()
+        let meshes = Array(builder.meshes.values)
+        let look = Map3DElevatedLook.roadBridge
+        let walls = meshes.flatMap(\.vertices).filter {
+            $0.color == look.colour && $0.layer == look.paint.layer && abs($0.x - 512) < 50 && abs($0.ny) < 0.001
+        }
+        for side: Float in [-1, 1] {
+            let face = walls.filter { $0.nz * side < -0.999 }
+            XCTAssertEqual(try XCTUnwrap(face.map(\.y).min()), 12.2, accuracy: 0.001)
+            XCTAssertEqual(try XCTUnwrap(face.map(\.y).max()), 20, accuracy: 0.001)
+            XCTAssertTrue(face.allSatisfy { abs($0.z - (512 + side * 2.9)) < 0.001 })
+            let cap = Self.heights(over: 510, 512 + side * 3.1, in: meshes, colours: [look.colour])
+            XCTAssertTrue(cap.contains { abs($0 - 20) < 0.001 })
+            XCTAssertTrue(Self.heights(over: 510, 512 + side * 2, in: meshes, colours: [Map3DPalette.ground]).isEmpty)
+            XCTAssertFalse(Self.heights(over: 510, 512 + side * 4, in: meshes, colours: [Map3DPalette.ground]).isEmpty)
+        }
+    }
+
+    func testWallsStayOutsidePlatformsAndSharedFloors() throws {
+        var builder = try cuttingBuilder(at: (34.70, 135.50))
+        let line = [Map3DPoint(480, 13, 512), Map3DPoint(544, 13, 512)]
+        for gap: Float in [15, 15.1] {
+            let other = line.map { $0 + Map3DPoint(0, 0, gap) }
+            let cut = Map3DTrackCover.trenches([
+                (line, [0...1], (false, false), [(true, false), (true, false)], false),
+                (other, [0...1], (false, false), [(false, false), (false, false)], false),
+            ], builder: &builder)
+            let first = cut.runs[0][0], second = cut.runs[1][0]
+            XCTAssertEqual(first.profile, .walled)
+            XCTAssertEqual(first.floor.minus, 5.4, accuracy: 0.001)
+            XCTAssertEqual(first.rim.minus, 5.8, accuracy: 0.001)
+            XCTAssertEqual(first.shared.plus, gap == 15)
+            XCTAssertEqual(second.shared.minus, gap == 15)
+            XCTAssertEqual(first.floor.plus, gap == 15 ? 7.5 : 2.9, accuracy: 0.001)
+            guard gap == 15 else { continue }
+            XCTAssertEqual(first.rim.plus, 8, accuracy: 0.001)
+            XCTAssertNotNil(cut.piece(at: .init(x: 512, z: 519.5)))
+            builder.trackCover.trenches = cut
+            builder.addTrenches()
+            let concrete = builder.meshes.values.flatMap(\.vertices).filter { $0.color == Map3DElevatedLook.roadBridge.colour }
+            XCTAssertTrue(concrete.contains { abs($0.z - 506.6) < 0.001 })
+            XCTAssertFalse(concrete.contains { $0.z > 512 && $0.z < 527 })
+        }
+    }
+
+    func testRoadStillBridgesAtSixAndAHalfMetresOverTheBed() throws {
+        var builder = try cuttingBuilder(at: (22.30, 114.17))
+        for depth: Float in [6.49, 6.5, 6.51] {
+            let rail = 20 - depth + Map3DScene.Builder.bedDrop
+            let line = [Map3DPoint(480, rail, 512), Map3DPoint(544, rail, 512)]
+            let cut = Map3DTrackCover.trenches([(line, [0...1], (false, false), [(false, false), (false, false)], false)], builder: &builder)
+            XCTAssertEqual(cut.runs[0][0].profile, .walled)
+            builder.trackCover.trenches = cut
+            let point = Map3DBaseMap.Point(x: 512, z: 512)
+            XCTAssertEqual(builder.bridgesTrench(at: point, along: (0, 1)), depth >= 6.5)
+            XCTAssertFalse(builder.bridgesTrench(at: point, along: (1, 0)))
+        }
+    }
+
+    func testWalledChunksBuiltApartMatchTheWholeScene() throws {
+        var world = try cuttingWorld()
+        world.setGeoAnchor(try XCTUnwrap(GeoAnchor(latitudeDegrees: 34.66, longitudeDegrees: 135.53)))
+        let scene = Map3DScene(world: world)
+        let grid = Map3DStreaming(scene: scene, map: WorldRegion(bounds: world.bounds))
+        for column in [-1, 0] {
+            let key = Map3DStreaming.Key(column: column, row: 0)
+            let whole = try XCTUnwrap(scene.chunks.first { $0.column == column && $0.row == 0 })
+            // The finished scene restyles colours but keeps the concrete layer.
+            XCTAssertTrue(whole.mesh.vertices.contains {
+                $0.layer == Map3DElevatedLook.roadBridge.paint.layer && abs($0.nz) > 0.999 && abs(abs($0.z) - 2.9) < 0.001
+            })
+            let apart = try XCTUnwrap(Map3DScene.chunks([key], of: grid, world: world).first)
+            XCTAssertEqual(apart.mesh.indices, whole.mesh.indices)
+            let identical = apart.mesh.vertices.withUnsafeBytes { bytes in
+                whole.mesh.vertices.withUnsafeBytes { bytes.elementsEqual($0) }
+            }
+            XCTAssertTrue(identical, "vertex bytes in \(key)")
+            XCTAssertEqual(apart.baseIndexCount, whole.baseIndexCount)
+        }
+    }
+
     static let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
 
     /// The rails' height at `x` metres along the cutting world's track.

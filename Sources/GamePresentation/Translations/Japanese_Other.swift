@@ -10,12 +10,14 @@ extension TranslationTable {
   … {0} more frames further out	  …さらに外側に {0} フレーム
  (down {0}%)	（{0}%下落）
  (passes {0})	（{0}通過）
+ (redrawn ×{0})	（再描画 ×{0}）
  (too few buses for every {0} min)	（{0}分間隔にはバスが不足）
  (total {0})	（計 {0}）
  (up {0}%)	（{0}%上昇）
  (view update {0})	（画面更新 {0}）
  (working {0}, the rest waiting)	（処理 {0}、残りは待機）
  ({0} changing)	（乗り換え{0}）
+ ({0}% of {1}, {2}% of {3} draw calls)	（{1}の{0}%、描画呼び出し{3}の{2}%）
  ({0})	（{0}）
  A closed line's passengers wait overnight for its first train.	運行を終えた路線の乗客は、始発まで駅で一晩待ちます。
  A crossover at each end joins the two tracks, so trains can pass on the double track.	両端の渡り線で2本の線路をつなぎ、複線で列車が行き違えます。
@@ -55,6 +57,7 @@ extension TranslationTable {
  The line calls at the stations picked; its trains run once track joins them.	路線は選んだ駅に停車します。線路がつながると列車が走ります。
  The line's timetable changes with it: add it after the day's last train is in.	ダイヤも変わります：その日の最終列車の入庫後に追加してください。
  The line's timetable changes with it: rebuild after the day's last train is in.	ダイヤも変わります：その日の最終列車の入庫後に改良してください。
+ The new timetable needs {0} more trains: they are bought with it and wait in the depot.	新しいダイヤにはさらに{0}編成が必要です：あわせて購入し、車両基地で待機します。
  The new train waits off the track: 	新しい列車は線路外で待機中：
  The new train waits off the track: there is no room at the line's ends. Try again when a train has left.	新しい列車は線路外で待機中：路線の両端に空きがありません。列車が出た後に再試行してください。
  The railway data is still loading; try again in a few seconds.	鉄道データを読み込み中です。数秒後に再試行してください。
@@ -91,6 +94,7 @@ extension TranslationTable {
  {0} ride your trains from the airport and {1} to it.	空港から{0}人、空港へ{1}人があなたの列車を利用しています。
  {0} {1} in the way and went back to the start of {2} line.	支障となった列車{0}本は路線の始発に戻りました。
  {0} {1} left out where the track could not go.	線路を通せなかった{0}駅は省きました。
+ {0}, {1} draw calls	 {0}、描画呼び出し{1}
  · 	 · 
  · change: 	 · 変更：
  · closed, waiting for the first train	 · 運行終了、始発待ち

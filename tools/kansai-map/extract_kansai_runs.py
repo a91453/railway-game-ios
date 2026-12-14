@@ -142,6 +142,22 @@ LEFT_OUT = {}
 # track beside it, not four: one set stands there overnight, and the
 # others at the stations between (Shin-Osaka and Osaka too).
 MAX_END_OVERNIGHT = {"jrwest:HRK": {"關西機場": 1, "京都": 1}}
+# Decision 1427: the lines whose trains are counted by the game's dwell
+# (`extract_metro_runs.GAME_DWELL_LINES`): 36 s at each call, not the
+# timetable's 25. The Hanshin Main Line's trains turn at Osaka-Umeda and
+# Motomachi 3 min 20 s after coming in; 31 calls 11 s longer each leave
+# them no turn at all, so its 16 trains ran 82 runs a day late. The game
+# buys it with the Amagasaki Depot beside the line, so it is also
+# `extract_metro_runs.DEPOT_BESIDE`; the trains not standing at an end
+# overnight stand there, one a siding (`RealLineDepot.swift`). The other
+# lines' files stay as they are.
+GAME_DWELL_LINES = {"hanshin:HS"}
+# And the time each end gives a train to make a delay good
+# (`extract_metro_runs.LINE_RECOVERY`): with none, 18 trains turned in
+# 2 min at each end, and in the peaks every Motomachi departure left 6 to
+# 7 min late; five minutes at each end take 20, twelve of them in the
+# depot.
+LINE_RECOVERY = {"hanshin:HS": {"大阪梅田": 300, "元町": 300}}
 TRACKS_AT_LEAST = {}
 
 TIMES_NOTE = ("No open timetable ({operator} publishes no GTFS and its timetable pages may not be reused): each day's "
@@ -363,6 +379,9 @@ def runs(pack, lines=RUN_LINES, out=None):
     tool.OUT_BEFORE_FIRST = True
     tool.MAX_END_OVERNIGHT = dict(getattr(tool, "MAX_END_OVERNIGHT", {}), **MAX_END_OVERNIGHT)
     tool.TRACKS_AT_LEAST = dict(tool.TRACKS_AT_LEAST, **TRACKS_AT_LEAST)
+    tool.GAME_DWELL_LINES = set(GAME_DWELL_LINES)
+    tool.LINE_RECOVERY = dict(LINE_RECOVERY)
+    tool.DEPOT_BESIDE = set(GAME_DWELL_LINES)
     name = os.path.basename(out) if out else "metro_runs.json"
     if out is None:
         for key, why in LEFT_OUT.items():

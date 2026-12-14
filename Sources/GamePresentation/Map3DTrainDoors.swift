@@ -353,6 +353,38 @@ public enum Map3DTrainDoors {
             turning: [])
         add(Map3DTrainSet.wenhu370Key, meshes: ["head": "trtc-wenhu-370-a", "car": "trtc-wenhu-370-b",
                                                 "centre": "trtc-wenhu-370-a", "tail": "trtc-wenhu-370-b"], turning: [])
+        // Decision 1458: the eight Kansai cars of wave 3, each role the
+        // mesh its set draws it with, the tails turned round.
+        add(Map3DOsakaMetro400.key, meshes: ["head": "osaka-metro-400-cab", "car": "osaka-metro-400-mid",
+                                             "tail": "osaka-metro-400-cab"], turning: back)
+        add(Map3DOsakaMetro66.key, meshes: ["head": "osaka-metro-66-cab", "car": "osaka-metro-66-mid",
+                                            "panto": "osaka-metro-66-mid-panto", "tail": "osaka-metro-66-cab"],
+            turning: back)
+        add(Map3DJRWest321.key, meshes: ["head": "jr-west-321-cab", "car": "jr-west-321-mid",
+                                         "panto": "jr-west-321-mid-panto", "tail": "jr-west-321-cab-panto"],
+            turning: back)
+        // The 207's 4 + 3: car 4, the four-car set's pantograph cab car,
+        // turned round nose to nose with car 5, the three-car set's cab
+        // car as it is (``Map3DTrainSet/jrWest207(far:)``).
+        add(Map3DJRWest207.key, meshes: ["head": "jr-west-207-cab", "car": "jr-west-207-mid",
+                                         "panto": "jr-west-207-mid-panto", "centre": "jr-west-207-cab-panto",
+                                         "fourth": "jr-west-207-cab", "tail": "jr-west-207-cab-panto"],
+            turning: back.union(["centre"]))
+        add(Map3DKintetsu5820.key, meshes: ["head": "kintetsu-5820-cab", "car": "kintetsu-5820-mid",
+                                            "panto": "kintetsu-5820-mid-panto", "tail": "kintetsu-5820-cab"],
+            turning: back)
+        add(Map3DKintetsu8A.key, meshes: ["head": "kintetsu-8a-cab", "car": "kintetsu-8a-mid",
+                                          "panto": "kintetsu-8a-mid-panto", "tail": "kintetsu-8a-cab-panto"],
+            turning: back)
+        add(Map3DHankyu1000.key, meshes: ["head": "hankyu-1000-cab", "car": "hankyu-1000-mid",
+                                          "panto": "hankyu-1000-mid-panto", "tail": "hankyu-1000-cab"], turning: back)
+        add(Map3DKyotoSubway20.key, meshes: ["head": "kyoto-subway-20-cab", "car": "kyoto-subway-20-mid",
+                                             "panto": "kyoto-subway-20-mid-panto", "tail": "kyoto-subway-20-cab"],
+            turning: back)
+        // Decision 1461: the Nankai 8300's four cars, the cab car at the
+        // back turned round (``Map3DTrainSet/nankai8300(far:)``).
+        add(Map3DNankai8300.key, meshes: ["head": "nankai-8300-cab", "car": "nankai-8300-mid", "tail": "nankai-8300-cab"],
+            turning: back)
         return table
     }()
 
