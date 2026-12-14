@@ -36,7 +36,9 @@ struct Map3DCrossings: Sendable {
         /// A viaduct's pier standing on a road (registered from phase 2b
         /// of the height plan).
         case pierOnRoad
-        /// A road beside a platform or a station building (phase 3).
+        /// A road beside a platform or a station building (phase 3);
+        /// registered from decision 1434 beside the platforms laid on
+        /// the ground (``Map3DScene/Builder/registerRoadsBesidePlatforms(_:)``).
         case roadBesidePlatform
         /// A tram's rails in a road's surface (phase 2b).
         case tramOnRoad
@@ -124,6 +126,27 @@ struct Map3DCrossings: Sendable {
     /// How many of `kind` there are.
     func count(_ kind: Kind) -> Int { crossings.reduce(0) { $0 + ($1.kind == kind ? 1 : 0) } }
 
+    /// Decision 1434: how far at most a road's bed stands off a
+    /// platform's back edge for the road to be beside it, metres: a
+    /// footway or a fence's room. No more than the 4 m
+    /// ``Map3DRoadBed/cells`` reach past each bed, so the one square a
+    /// point of the edge is in lists every road beside it.
+    static let besidePlatform: Double = 3
+    /// Decision 1434: how far apart a platform's back edge is looked at,
+    /// metres, at most.
+    static let besideStep: Double = 4
+    /// Decision 1434: how far apart along a platform one road beside it
+    /// is registered, metres, at least: once where it comes beside it
+    /// and again at the first point looked at this far on (no more than
+    /// ``besideStep`` further), so ``near(_:within:kinds:)`` finds it
+    /// within this of any point along it.
+    static let besideSpacing: Double = 20
+    /// Decision 1434: the sine of the angle under which a road runs
+    /// along a platform, as decision 391 takes a road along the track
+    /// (``roadMeetsTrack(sine:viaduct:bed:ground:roadLift:inTrench:)``);
+    /// one more across it meets the track, and is registered as that.
+    static let besideSine: Double = 0.5
+
     /// Decision 391 (續篇二), moved here as it was from
     /// ``Map3DScene/Builder/addJoins(of:into:)``: how a road on the ground
     /// meets the track out of a tunnel, crossing it at `sine` of the
@@ -201,6 +224,69 @@ extension Map3DScene.Builder {
     /// running along `along` there gives way to (does not bridge).
     mutating func givesWay(at p: Map3DBaseMap.Point, along: (x: Double, z: Double)) -> Bool {
         trackCover.trenches.piece(at: p) != nil && !bridgesTrench(at: p, along: along)
+    }
+
+    /// Decision 1434 (height plan, phase B7): registers the roads on the
+    /// ground beside `platforms` laid on the ground
+    /// (``Map3DCrossings/Kind/roadBesidePlatform``): each road with a bed
+    /// (``Map3DRoadBed``) running along a platform's back edge (the side
+    /// away from its track) within ``Map3DCrossings/besidePlatform`` of
+    /// it, where it comes beside it and every
+    /// ``Map3DCrossings/besideSpacing`` along it, at the edge's point;
+    /// `rail` the height of the platform's line there (the rails' beside
+    /// ordinary track; a guideway's or a tram stop's line raised as it
+    /// is laid), `ground` the road's bed (``roadGround(at:along:onDeck:beyond:)``),
+    /// neither having given way. Not an island's half (its back edge is
+    /// the other half's), not one on a viaduct or a bridge or in a
+    /// tunnel, and not a road on a bridge. Only registered: nothing
+    /// drawn changes.
+    mutating func registerRoadsBesidePlatforms(_ platforms: ArraySlice<LaidPlatform>) {
+        guard !state.roadBed.isEmpty else { return }
+        for platform in platforms where platform.structure == .surface && !platform.island && !platform.onDeck && platform.line.count > 1 {
+            let line = platform.line, across = Map3DMesh.acrossDirections(line)
+            let side: Float = platform.offset >= 0 ? 1 : -1
+            let back = platform.offset + side * platform.width / 2
+            // Each road's last registration along the edge and where it
+            // was last seen beside it, metres along.
+            var runs: [Int: (registered: Double, seen: Double)] = [:]
+            var travelled = 0.0, started = false
+            for index in 1..<line.count {
+                let a = line[index - 1] + across[index - 1] * back, b = line[index] + across[index] * back
+                let dx = Double(b.x - a.x), dz = Double(b.z - a.z), length = (dx * dx + dz * dz).squareRoot()
+                guard length > 0.01 else { continue }
+                let way = (x: dx / length, z: dz / length)
+                let steps = max(1, Int((length / Map3DCrossings.besideStep).rounded(.up)))
+                for step in (started ? 1 : 0)...steps {
+                    let t = Double(step) / Double(steps), at = travelled + length * t
+                    let q = Map3DBaseMap.Point(x: Double(a.x) + dx * t, z: Double(a.z) + dz * t)
+                    // The nearest piece of each road beside it here.
+                    var beside: [Int: (on: Map3DBaseMap.Point, way: (x: Double, z: Double), gap: Double)] = [:]
+                    for (number, segment) in state.roadBed.cells[Map3DRoadBed.key(q.x, q.z)] ?? [] {
+                        let piece = state.roadBed.pieces[number]
+                        guard !piece.onBridge else { continue }
+                        let c = piece.points[segment - 1], d = piece.points[segment]
+                        let rx = d.x - c.x, rz = d.z - c.z, run = (rx * rx + rz * rz).squareRoot()
+                        guard run > 0.01, abs(rx * way.z - rz * way.x) / run < Map3DCrossings.besideSine else { continue }
+                        let near = Map3DRoadBridges.nearest(q, c, d), gap = near.distance - piece.half
+                        guard gap <= Map3DCrossings.besidePlatform, beside[number].map({ gap < $0.gap }) ?? true else { continue }
+                        beside[number] = (on: near.point, way: (x: rx / run, z: rz / run), gap: gap)
+                    }
+                    for (number, found) in beside.sorted(by: { $0.key < $1.key }) {
+                        if let last = runs[number], at - last.seen <= Map3DCrossings.besideStep + 0.01,
+                           at - last.registered < Map3DCrossings.besideSpacing {
+                            runs[number] = (registered: last.registered, seen: at)
+                            continue
+                        }
+                        runs[number] = (registered: at, seen: at)
+                        let ground = roadGround(at: found.on, along: found.way, onDeck: false)
+                        state.crossings.register(Map3DCrossings.Crossing(kind: .roadBesidePlatform, point: q, rail: a.y + (b.y - a.y) * Float(t),
+                                                                         ground: ground, gives: .neither, how: nil))
+                    }
+                }
+                travelled += length
+                started = true
+            }
+        }
     }
 
     /// Decision 1051: registers the level crossings of `crossings` laid
