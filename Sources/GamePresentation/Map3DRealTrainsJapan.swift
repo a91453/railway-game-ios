@@ -153,11 +153,15 @@ extension Map3DRealTrains {
             // with the PRiVACE fourth. Decision 1450: the Kobe (HKKB) and
             // Takarazuka (HKTB) Main Lines' 1000 series, eight cars.
             // Decision 1465: the Kobe Main Line runs the 8000 series as
-            // its odd-numbered alternate fleet.
+            // its odd-numbered alternate fleet. Decision 1466: the
+            // Takarazuka Main Line runs the 9000 series as its
+            // odd-numbered alternate fleet. Decision 1468: the Kyoto
+            // Main Line runs the 1300 series as its odd-numbered
+            // alternate fleet.
             switch id {
-            case "HK": return Formation(key: Map3DHankyu2300.key, cars: Map3DHankyu2300.cars)
+            case "HK": return Formation(key: Map3DHankyu2300.key, cars: Map3DHankyu2300.cars, alternate: Map3DHankyu1300.key)
             case "HKKB": return Formation(key: Map3DHankyu1000.key, cars: Map3DHankyu1000.cars, alternate: Map3DHankyu8000.key)
-            case "HKTB": return Formation(key: Map3DHankyu1000.key, cars: Map3DHankyu1000.cars)
+            case "HKTB": return Formation(key: Map3DHankyu1000.key, cars: Map3DHankyu1000.cars, alternate: Map3DHankyu9000.key)
             default: return nil
             }
         case "osakametro":
@@ -169,12 +173,14 @@ extension Map3DRealTrains {
             // cars, which runs through onto it. Decision 1464: the
             // Tanimachi Line's 22 series, six cars, and the Yotsubashi
             // Line's 23 series, six cars (ready for when they go on sale).
-            // Decision 1469: the Sennichimae Line's 25 series, four cars.
+            // Decision 1468: the Sakaisuji Line's odd-numbered trains the
+            // Hankyu 1300 series running through. Decision 1469: the
+            // Sennichimae Line's 25 series, four cars.
             switch id {
             case "M":
                 return Formation(key: Map3DOsakaMetro30000.key, cars: Map3DOsakaMetro30000.cars, alternate: Map3DKitaOsaka9000.key)
             case "C": return Formation(key: Map3DOsakaMetro400.key, cars: Map3DOsakaMetro400.cars)
-            case "K": return Formation(key: Map3DOsakaMetro66.key, cars: Map3DOsakaMetro66.cars)
+            case "K": return Formation(key: Map3DOsakaMetro66.key, cars: Map3DOsakaMetro66.cars, alternate: Map3DHankyu1300.key)
             case "T": return Formation(key: Map3DOsakaMetro22.key, cars: Map3DOsakaMetro22.cars)
             case "Y": return Formation(key: Map3DOsakaMetro23.key, cars: Map3DOsakaMetro23.cars)
             case "S": return Formation(key: Map3DOsakaMetro25.key, cars: Map3DOsakaMetro25.cars)
@@ -188,9 +194,14 @@ extension Map3DRealTrains {
             // Decision 1455: the Kita-Osaka Kyuko Namboku Line's 9000
             // series, ten cars, its odd-numbered trains the Midosuji
             // Line's 30000 series running through (ready for when it goes
-            // on sale).
-            return id == "NB"
-                ? Formation(key: Map3DKitaOsaka9000.key, cars: Map3DKitaOsaka9000.cars, alternate: Map3DOsakaMetro30000.key) : nil
+            // on sale). Decision 1467: and the 8000 series POLESTAR
+            // sharing every fourth run alongside the 9000.
+            guard id == "NB" else { return nil }
+            let polestar = Formation(key: Map3DKitaOsaka8000.key, cars: Map3DKitaOsaka8000.cars)
+            var runs: [Int: Formation] = [:]
+            for run in stride(from: 2, to: 300, by: 4) { runs[run] = polestar }
+            return Formation(key: Map3DKitaOsaka9000.key, cars: Map3DKitaOsaka9000.cars,
+                             alternate: Map3DOsakaMetro30000.key, runs: runs)
         default:
             return nil
         }

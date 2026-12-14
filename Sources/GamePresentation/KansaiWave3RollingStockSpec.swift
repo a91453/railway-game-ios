@@ -118,6 +118,7 @@ enum KansaiWave3RollingStockSpec {
         Map3DOsakaMetro30000.key: .metroThirdRail,
         Map3DOsakaMetro400.key: .metroThirdRail,
         Map3DKitaOsaka9000.key: .metroThirdRail,
+        Map3DKitaOsaka8000.key: .metroThirdRail,
         Map3DOsakaMetro22.key: .metroThirdRail,
         Map3DOsakaMetro23.key: .metroThirdRail,
         Map3DOsakaMetro25.key: .metroThirdRail,
@@ -125,6 +126,8 @@ enum KansaiWave3RollingStockSpec {
         Map3DHankyu2300.key: .standardOverhead,
         Map3DHankyu1000.key: .standardOverhead,
         Map3DHankyu8000.key: .standardOverhead,
+        Map3DHankyu9000.key: .standardOverhead,
+        Map3DHankyu1300.key: .standardOverhead,
         Map3DHanshin1000.key: .standardOverhead,
         Map3DHanshin5700.key: .standardOverhead,
         Map3DKintetsu80000.key: .standardOverhead,
@@ -149,9 +152,9 @@ enum KansaiWave3RollingStockSpec {
     // The series, by the traction they need.
     private static let metro30000 = stock("大阪地鐵 30000 系", .metroThirdRail, Map3DOsakaMetro30000.key)
     private static let kitakyu9000 = stock("北大阪急行 9000 形", .metroThirdRail, Map3DKitaOsaka9000.key)
-    private static let kitakyu8000 = stock("北大阪急行 8000 形", .metroThirdRail)
+    private static let kitakyu8000 = stock("北大阪急行 8000 形", .metroThirdRail, Map3DKitaOsaka8000.key)
     private static let hankyu2300 = stock("阪急 2300 系", .standardOverhead, Map3DHankyu2300.key)
-    private static let hankyu1300 = stock("阪急 1300 系", .standardOverhead)
+    private static let hankyu1300 = stock("阪急 1300 系", .standardOverhead, Map3DHankyu1300.key)
     private static let hankyu1000 = stock("阪急 1000 系", .standardOverhead, Map3DHankyu1000.key)
     private static let hanshin1000 = stock("阪神 1000 系", .standardOverhead, Map3DHanshin1000.key)
     private static let kintetsu5820 = stock("近鐵 5820 系", .standardOverhead, Map3DKintetsu5820.key)
@@ -172,7 +175,7 @@ enum KansaiWave3RollingStockSpec {
             depot: .surveyPending(candidate: "西宮車庫")),
         KansaiWave3StockLine(
             id: "hankyu:HKTB", chinese: "阪急寶塚線", scope: .wave3A, traction: .standardOverhead, cars: 8,
-            fleet: [hankyu1000, stock("阪急 9000 系", .standardOverhead)], standInKey: nil,
+            fleet: [hankyu1000, stock("阪急 9000 系", .standardOverhead, Map3DHankyu9000.key)], standInKey: nil,
             depot: .surveyPending(candidate: "平井車庫")),
         KansaiWave3StockLine(
             id: "osakametro:T", chinese: "谷町線", scope: .wave3A, traction: .metroThirdRail, cars: 6,

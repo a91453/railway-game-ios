@@ -324,16 +324,17 @@ final class KansaiWave3AWiringTests: XCTestCase {
         XCTAssertEqual(byLine["kitaosaka:NB"]?.modelKey, Map3DKitaOsaka9000.key)
         XCTAssertEqual(byLine["kitaosaka:NB"]?.cars, 10)
         XCTAssertEqual(byLine["kitaosaka:NB"]?.alternateKey, Map3DOsakaMetro30000.key)
+        XCTAssertEqual(byLine["kitaosaka:NB"]?.runKeys, [Map3DKitaOsaka8000.key])
         let midosuji = Map3DRealTrains.formation(system: "osakametro", id: "M", name: "")
         XCTAssertEqual(midosuji.key, Map3DOsakaMetro30000.key)
         XCTAssertEqual(midosuji.alternate, Map3DKitaOsaka9000.key)
-        // Hankyu's 1000 series on both lines (with the 8000 series on Kobe), not the Kyoto Line's 2300.
+        // Hankyu's 1000 series on both lines (with the 8000 series on Kobe and the 9000 on Takarazuka), not the Kyoto Line's 2300.
         XCTAssertEqual(byLine["hankyu:HKKB"]?.modelKey, Map3DHankyu1000.key)
         XCTAssertEqual(byLine["hankyu:HKKB"]?.cars, 8)
         XCTAssertEqual(byLine["hankyu:HKKB"]?.alternateKey, Map3DHankyu8000.key)
         XCTAssertEqual(byLine["hankyu:HKTB"]?.modelKey, Map3DHankyu1000.key)
         XCTAssertEqual(byLine["hankyu:HKTB"]?.cars, 8)
-        XCTAssertNil(byLine["hankyu:HKTB"]?.alternateKey)
+        XCTAssertEqual(byLine["hankyu:HKTB"]?.alternateKey, Map3DHankyu9000.key)
         XCTAssertEqual(Map3DRealTrains.formation(system: "hankyu", id: "HK", name: "").key, Map3DHankyu2300.key)
         // Decision 1464: the Tanimachi Line now runs its own six-car 22 series.
         XCTAssertEqual(byLine["osakametro:T"]?.modelKey, Map3DOsakaMetro22.key)
@@ -357,7 +358,7 @@ final class KansaiWave3AWiringTests: XCTestCase {
                 XCTAssertEqual(formation.key, plan.modelKey, plan.line)
                 XCTAssertEqual(formation.cars, plan.cars, plan.line)
                 XCTAssertEqual(formation.alternate, plan.alternateKey, plan.line)
-                XCTAssertTrue(formation.runs.isEmpty, plan.line)
+                XCTAssertEqual(Set(formation.runs.values.map(\.key)), plan.runKeys, plan.line)
             case .standInNotMapped:
                 XCTAssertNil(Map3DRealTrains.japanFormation(system: system, id: id, name: ""), plan.line)
                 XCTAssertEqual(formation.key, "", plan.line)

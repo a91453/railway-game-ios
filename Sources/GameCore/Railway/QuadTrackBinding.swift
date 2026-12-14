@@ -283,6 +283,15 @@ public struct QuadTrackBinding: Hashable, Sendable {
     /// rounded shorter than the cut ends where its part ends; a piece left
     /// with no length is dropped. A face on the edge moves to `faceEdge`
     /// of its station. Every other member and face stays.
+    ///
+    /// Decision 1433: a piece of track never loses its corridor to the
+    /// rounding. Where both pieces keep track, each keeps at least 1 unit
+    /// of the corridor (the share is held within 1 and the corridor's
+    /// length less 1); a corridor only 1 unit long cannot be cut in two,
+    /// so it goes whole to the longer piece (the first on a tie) and the
+    /// other is dropped, as is a piece with no track, whose corridor goes
+    /// to the piece that has. So no stretch of the corridor is lost while
+    /// track stands for it, and both pieces stay well formed.
     func splitting(
         _ id: TrackEdgeID, at cut: Int64, into first: TrackEdgeID, length firstLength: Int64, _ second: TrackEdgeID, length secondLength: Int64,
         faceEdge: (StationID) -> TrackEdgeID
@@ -297,7 +306,23 @@ public struct QuadTrackBinding: Hashable, Sendable {
             // The corridor at the cut, where the member crosses it.
             var middle = member.corridorStart
             if start < cut, cut < end {
-                let share = (member.corridorEnd - member.corridorStart) * (cut - start) / (end - start)
+                // The track each piece keeps within its part (as `piece`
+                // clamps it), and the first piece's share of the corridor:
+                // in proportion, rounded down, but never 0 or the whole
+                // while both pieces keep track (decision 1433). The share
+                // is less than the corridor's length (cut < end), and the
+                // product stays below 2^62 (``maximumChainage``).
+                let firstTrack = min(cut, firstLength) - min(max(0, start), firstLength)
+                let secondTrack = min(end - cut, secondLength)
+                let span = member.corridorEnd - member.corridorStart
+                var share = span * (cut - start) / (end - start)
+                if firstTrack <= 0 || secondTrack <= 0 {
+                    share = firstTrack > 0 ? span : 0
+                } else if span == 1 {
+                    share = firstTrack >= secondTrack ? 1 : 0
+                } else {
+                    share = min(max(share, 1), span - 1)
+                }
                 middle = member.reversed ? member.corridorEnd - share : member.corridorStart + share
             }
             func piece(on edge: TrackEdgeID, from near: Int64, to far: Int64, length: Int64, corridor: (Int64, Int64)) {

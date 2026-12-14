@@ -445,6 +445,11 @@ extension GameWorld {
         /// the ring's runs (see ``GameWorld/ringPullOutWay(of:to:paths:)``),
         /// each checked against finding it with neither.
         var ringWaysWithTheStepPaths = 0
+        /// Decision 1404: how often the lane of the runs that call at a
+        /// list of stops was found from the index of the line's runs (see
+        /// ``ServiceLine/lane(calling:index:)``), each checked against
+        /// going through every run.
+        var lanesFromTheIndex = 0
     }
 
     @TaskLocal static var answerAudit: AnswerAudit?
@@ -750,7 +755,7 @@ extension GameWorld {
         // Decision 703: the train's line looked up once.
         let line = assignedLine(of: train.id, memo: &memo)
         let routes = line.map { line in
-            hasRoutePreferences(train, on: line) ? legRoutePreferences(for: train, on: line) : []
+            hasRoutePreferences(train, on: line) ? legRoutePreferences(for: train, on: line, paths: &memo.paths) : []
         } ?? []
         let plan = DirectionMemo.Plan(calls: train.timetable.map { DirectionMemo.Call(station: $0.station, reverses: $0.reverses) },
                                       length: train.length, repeats: train.timetablePeriod != nil, routes: routes)
