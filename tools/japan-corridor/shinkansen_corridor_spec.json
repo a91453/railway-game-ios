@@ -1,0 +1,1640 @@
+{
+  "_readme": "Decision 1480: the Tokaido and Sanyo Shinkansen as one corridor across five region maps (jp-tokyo, jp-nagoya, jp-kansai, jp-sanyo, fukuoka): its 35 stations in order from Tokyo, their names in three languages and their reading, km, region, platform layout and building, the four border portals the corridor crosses (as GameCore's BorderPortalCatalog has them), the five train types' stops and formations, and the six PLATEAU stations' registration points. tools/japan-corridor/shinkansen_corridor_contracts.py checks it; Sources/GamePresentation/ShinkansenCorridorSpec.swift holds it in Swift and Tests/GamePresentationTests/ShinkansenCorridorTests.swift holds the two to each other. Station codes TKnn and SYnn are this project's (decision 1257 and the Fukuoka map), not the operators'. operatingKm is the fare km (営業キロ); Sanyo's from Tokuyama west run by the Gantoku Line, as fares do (622.3 to Hakata, the line's own 644.0). actualKm is the measured route length (実キロ).",
+  "decision": 1480,
+  "version": 1,
+  "asOf": "2026-12",
+  "sources": [
+    "Station order and km: ja.wikipedia.org 東海道新幹線 (section 駅一覧) and 山陽新幹線 (section 駅一覧), every row read verbatim from the raw wikitext on 2026-12-14; Sanyo actual km also agree with en.wikipedia.org Sanyo Shinkansen's station table.",
+    "Actual km cross-checked against this repository's OpenStreetMap measurements: tools/kansai-map/kansai_sources.json (stationKm of SYK and TK) and tools/fukuoka-map/sanyo-shinkansen/sanyoshinkansen.json (d from Hakata). © OpenStreetMap contributors, ODbL 1.0.",
+    "Border portals: Sources/GameCore/World/MultiRegionContracts.swift BorderPortalCatalog (decision 1245).",
+    "PLATEAU registration points and rail heights: tools/nagoya-map/nagoya_wave1_spec.json plateau_stations (decision 1405).",
+    "Formations: Sources/GamePresentation/Map3DRealTrainsJapan.swift (decisions 1029, 1066, 1301)."
+  ],
+  "corridor": {
+    "regions": [
+      "jp-tokyo",
+      "jp-nagoya",
+      "jp-kansai",
+      "jp-sanyo",
+      "fukuoka"
+    ],
+    "sharedStation": "shin-osaka",
+    "operatingKm": 1174.9,
+    "actualKm": 1069.1
+  },
+  "lines": [
+    {
+      "id": "tokaidoshinkansen",
+      "ja": "東海道新幹線",
+      "zh": "東海道新幹線",
+      "en": "Tokaido Shinkansen",
+      "operatorJa": "東海旅客鉄道",
+      "from": "tokyo",
+      "to": "shin-osaka",
+      "stations": 17,
+      "operatingKm": 552.6,
+      "actualKm": 515.4,
+      "maxSpeedKmh": 285,
+      "gaugeMm": 1435,
+      "electrification": "AC 25 kV 60 Hz overhead"
+    },
+    {
+      "id": "sanyoshinkansen",
+      "ja": "山陽新幹線",
+      "zh": "山陽新幹線",
+      "en": "Sanyo Shinkansen",
+      "operatorJa": "西日本旅客鉄道",
+      "from": "shin-osaka",
+      "to": "hakata",
+      "stations": 19,
+      "operatingKm": 622.3,
+      "actualKm": 553.7,
+      "maxSpeedKmh": 300,
+      "gaugeMm": 1435,
+      "electrification": "AC 25 kV 60 Hz overhead"
+    }
+  ],
+  "stations": [
+    {
+      "id": "tokyo",
+      "ja": "東京",
+      "kana": "とうきょう",
+      "zh": "東京",
+      "en": "Tokyo",
+      "regionID": "jp-tokyo",
+      "lines": {
+        "tokaidoshinkansen": {
+          "code": "TK01",
+          "operatingKm": 0.0,
+          "actualKm": 0.0
+        }
+      },
+      "corridorKm": {
+        "operating": 0.0,
+        "actual": 0.0
+      },
+      "kmGrade": "verified",
+      "layout": {
+        "faces": 3,
+        "platformTracks": 6,
+        "passTracks": 0,
+        "trackNumbers": "14–19"
+      },
+      "layoutClass": "bespoke",
+      "layoutCertainty": "verified",
+      "building": "plateau"
+    },
+    {
+      "id": "shinagawa",
+      "ja": "品川",
+      "kana": "しながわ",
+      "zh": "品川",
+      "en": "Shinagawa",
+      "regionID": "jp-tokyo",
+      "lines": {
+        "tokaidoshinkansen": {
+          "code": "TK02",
+          "operatingKm": 6.8,
+          "actualKm": 6.8
+        }
+      },
+      "corridorKm": {
+        "operating": 6.8,
+        "actual": 6.8
+      },
+      "kmGrade": "verified",
+      "layout": {
+        "faces": 2,
+        "platformTracks": 4,
+        "passTracks": 0,
+        "trackNumbers": "21–24"
+      },
+      "layoutClass": "twoIslandFourTrack",
+      "layoutCertainty": "verified",
+      "building": "plateau"
+    },
+    {
+      "id": "shin-yokohama",
+      "ja": "新横浜",
+      "kana": "しんよこはま",
+      "zh": "新橫濱",
+      "en": "Shin-Yokohama",
+      "regionID": "jp-tokyo",
+      "lines": {
+        "tokaidoshinkansen": {
+          "code": "TK03",
+          "operatingKm": 28.8,
+          "actualKm": 25.5
+        }
+      },
+      "corridorKm": {
+        "operating": 28.8,
+        "actual": 25.5
+      },
+      "kmGrade": "verified",
+      "layout": {
+        "faces": 2,
+        "platformTracks": 4,
+        "passTracks": 0,
+        "trackNumbers": null
+      },
+      "layoutClass": "twoIslandFourTrack",
+      "layoutCertainty": "pendingVerification",
+      "building": "plateau"
+    },
+    {
+      "id": "odawara",
+      "ja": "小田原",
+      "kana": "おだわら",
+      "zh": "小田原",
+      "en": "Odawara",
+      "regionID": "jp-tokyo",
+      "lines": {
+        "tokaidoshinkansen": {
+          "code": "TK04",
+          "operatingKm": 83.9,
+          "actualKm": 76.7
+        }
+      },
+      "corridorKm": {
+        "operating": 83.9,
+        "actual": 76.7
+      },
+      "kmGrade": "verified",
+      "layout": {
+        "faces": 2,
+        "platformTracks": 2,
+        "passTracks": 2,
+        "trackNumbers": null
+      },
+      "layoutClass": "twoSideTwoPass",
+      "layoutCertainty": "pendingVerification",
+      "building": "sharedTemplate"
+    },
+    {
+      "id": "atami",
+      "ja": "熱海",
+      "kana": "あたみ",
+      "zh": "熱海",
+      "en": "Atami",
+      "regionID": "jp-tokyo",
+      "lines": {
+        "tokaidoshinkansen": {
+          "code": "TK05",
+          "operatingKm": 104.6,
+          "actualKm": 95.4
+        }
+      },
+      "corridorKm": {
+        "operating": 104.6,
+        "actual": 95.4
+      },
+      "kmGrade": "verified",
+      "layout": {
+        "faces": 2,
+        "platformTracks": 2,
+        "passTracks": 0,
+        "trackNumbers": null
+      },
+      "layoutClass": "twoSideNoPass",
+      "layoutCertainty": "pendingVerification",
+      "building": "sharedTemplate"
+    },
+    {
+      "id": "mishima",
+      "ja": "三島",
+      "kana": "みしま",
+      "zh": "三島",
+      "en": "Mishima",
+      "regionID": "jp-nagoya",
+      "lines": {
+        "tokaidoshinkansen": {
+          "code": "TK06",
+          "operatingKm": 120.7,
+          "actualKm": 111.3
+        }
+      },
+      "corridorKm": {
+        "operating": 120.7,
+        "actual": 111.3
+      },
+      "kmGrade": "verified",
+      "layout": {
+        "faces": 2,
+        "platformTracks": 2,
+        "passTracks": 1,
+        "trackNumbers": null
+      },
+      "layoutClass": "twoSideOnePass",
+      "layoutCertainty": "pendingVerification",
+      "building": "sharedTemplate"
+    },
+    {
+      "id": "shin-fuji",
+      "ja": "新富士",
+      "kana": "しんふじ",
+      "zh": "新富士",
+      "en": "Shin-Fuji",
+      "regionID": "jp-nagoya",
+      "lines": {
+        "tokaidoshinkansen": {
+          "code": "TK07",
+          "operatingKm": 146.2,
+          "actualKm": 135.0
+        }
+      },
+      "corridorKm": {
+        "operating": 146.2,
+        "actual": 135.0
+      },
+      "kmGrade": "verified",
+      "layout": {
+        "faces": 2,
+        "platformTracks": 2,
+        "passTracks": 2,
+        "trackNumbers": null
+      },
+      "layoutClass": "twoSideTwoPass",
+      "layoutCertainty": "pendingVerification",
+      "building": "sharedTemplate"
+    },
+    {
+      "id": "shizuoka",
+      "ja": "静岡",
+      "kana": "しずおか",
+      "zh": "靜岡",
+      "en": "Shizuoka",
+      "regionID": "jp-nagoya",
+      "lines": {
+        "tokaidoshinkansen": {
+          "code": "TK08",
+          "operatingKm": 180.2,
+          "actualKm": 167.4
+        }
+      },
+      "corridorKm": {
+        "operating": 180.2,
+        "actual": 167.4
+      },
+      "kmGrade": "verified",
+      "layout": {
+        "faces": 2,
+        "platformTracks": 2,
+        "passTracks": 2,
+        "trackNumbers": null
+      },
+      "layoutClass": "twoSideTwoPass",
+      "layoutCertainty": "pendingVerification",
+      "building": "ownModel"
+    },
+    {
+      "id": "kakegawa",
+      "ja": "掛川",
+      "kana": "かけがわ",
+      "zh": "掛川",
+      "en": "Kakegawa",
+      "regionID": "jp-nagoya",
+      "lines": {
+        "tokaidoshinkansen": {
+          "code": "TK09",
+          "operatingKm": 229.3,
+          "actualKm": 211.3
+        }
+      },
+      "corridorKm": {
+        "operating": 229.3,
+        "actual": 211.3
+      },
+      "kmGrade": "verified",
+      "layout": {
+        "faces": 2,
+        "platformTracks": 2,
+        "passTracks": 2,
+        "trackNumbers": null
+      },
+      "layoutClass": "twoSideTwoPass",
+      "layoutCertainty": "pendingVerification",
+      "building": "sharedTemplate"
+    },
+    {
+      "id": "hamamatsu",
+      "ja": "浜松",
+      "kana": "はままつ",
+      "zh": "濱松",
+      "en": "Hamamatsu",
+      "regionID": "jp-nagoya",
+      "lines": {
+        "tokaidoshinkansen": {
+          "code": "TK10",
+          "operatingKm": 257.1,
+          "actualKm": 238.9
+        }
+      },
+      "corridorKm": {
+        "operating": 257.1,
+        "actual": 238.9
+      },
+      "kmGrade": "verified",
+      "layout": {
+        "faces": 2,
+        "platformTracks": 2,
+        "passTracks": 2,
+        "trackNumbers": null
+      },
+      "layoutClass": "twoSideTwoPass",
+      "layoutCertainty": "verified",
+      "building": "plateau"
+    },
+    {
+      "id": "toyohashi",
+      "ja": "豊橋",
+      "kana": "とよはし",
+      "zh": "豐橋",
+      "en": "Toyohashi",
+      "regionID": "jp-nagoya",
+      "lines": {
+        "tokaidoshinkansen": {
+          "code": "TK11",
+          "operatingKm": 293.6,
+          "actualKm": 274.2
+        }
+      },
+      "corridorKm": {
+        "operating": 293.6,
+        "actual": 274.2
+      },
+      "kmGrade": "verified",
+      "layout": {
+        "faces": 2,
+        "platformTracks": 2,
+        "passTracks": 1,
+        "trackNumbers": null
+      },
+      "layoutClass": "twoSideOnePass",
+      "layoutCertainty": "verified",
+      "building": "plateau"
+    },
+    {
+      "id": "mikawa-anjo",
+      "ja": "三河安城",
+      "kana": "みかわあんじょう",
+      "zh": "三河安城",
+      "en": "Mikawa-Anjo",
+      "regionID": "jp-nagoya",
+      "lines": {
+        "tokaidoshinkansen": {
+          "code": "TK12",
+          "operatingKm": 336.3,
+          "actualKm": 312.8
+        }
+      },
+      "corridorKm": {
+        "operating": 336.3,
+        "actual": 312.8
+      },
+      "kmGrade": "verified",
+      "layout": {
+        "faces": 2,
+        "platformTracks": 2,
+        "passTracks": 2,
+        "trackNumbers": null
+      },
+      "layoutClass": "twoSideTwoPass",
+      "layoutCertainty": "pendingVerification",
+      "building": "sharedTemplate"
+    },
+    {
+      "id": "nagoya",
+      "ja": "名古屋",
+      "kana": "なごや",
+      "zh": "名古屋",
+      "en": "Nagoya",
+      "regionID": "jp-nagoya",
+      "lines": {
+        "tokaidoshinkansen": {
+          "code": "TK13",
+          "operatingKm": 366.0,
+          "actualKm": 342.0
+        }
+      },
+      "corridorKm": {
+        "operating": 366.0,
+        "actual": 342.0
+      },
+      "kmGrade": "verified",
+      "layout": {
+        "faces": 2,
+        "platformTracks": 4,
+        "passTracks": 0,
+        "trackNumbers": "14–17"
+      },
+      "layoutClass": "twoIslandFourTrack",
+      "layoutCertainty": "verified",
+      "building": "plateau"
+    },
+    {
+      "id": "gifu-hashima",
+      "ja": "岐阜羽島",
+      "kana": "ぎふはしま",
+      "zh": "岐阜羽島",
+      "en": "Gifu-Hashima",
+      "regionID": "jp-nagoya",
+      "lines": {
+        "tokaidoshinkansen": {
+          "code": "TK14",
+          "operatingKm": 396.3,
+          "actualKm": 367.1
+        }
+      },
+      "corridorKm": {
+        "operating": 396.3,
+        "actual": 367.1
+      },
+      "kmGrade": "verified",
+      "layout": {
+        "faces": 2,
+        "platformTracks": 2,
+        "passTracks": 2,
+        "trackNumbers": null
+      },
+      "layoutClass": "twoSideTwoPass",
+      "layoutCertainty": "pendingVerification",
+      "building": "sharedTemplate"
+    },
+    {
+      "id": "maibara",
+      "ja": "米原",
+      "kana": "まいばら",
+      "zh": "米原",
+      "en": "Maibara",
+      "regionID": "jp-kansai",
+      "lines": {
+        "tokaidoshinkansen": {
+          "code": "TK15",
+          "operatingKm": 445.9,
+          "actualKm": 408.2
+        }
+      },
+      "corridorKm": {
+        "operating": 445.9,
+        "actual": 408.2
+      },
+      "kmGrade": "verified",
+      "layout": {
+        "faces": 2,
+        "platformTracks": 4,
+        "passTracks": 0,
+        "trackNumbers": null
+      },
+      "layoutClass": "twoIslandFourTrack",
+      "layoutCertainty": "pendingVerification",
+      "building": "sharedTemplate"
+    },
+    {
+      "id": "kyoto",
+      "ja": "京都",
+      "kana": "きょうと",
+      "zh": "京都",
+      "en": "Kyoto",
+      "regionID": "jp-kansai",
+      "lines": {
+        "tokaidoshinkansen": {
+          "code": "TK16",
+          "operatingKm": 513.6,
+          "actualKm": 476.3
+        }
+      },
+      "corridorKm": {
+        "operating": 513.6,
+        "actual": 476.3
+      },
+      "kmGrade": "verified",
+      "layout": {
+        "faces": 2,
+        "platformTracks": 4,
+        "passTracks": 0,
+        "trackNumbers": null
+      },
+      "layoutClass": "twoIslandFourTrack",
+      "layoutCertainty": "pendingVerification",
+      "building": "ownModel"
+    },
+    {
+      "id": "shin-osaka",
+      "ja": "新大阪",
+      "kana": "しんおおさか",
+      "zh": "新大阪",
+      "en": "Shin-Osaka",
+      "regionID": "jp-kansai",
+      "lines": {
+        "tokaidoshinkansen": {
+          "code": "TK17",
+          "operatingKm": 552.6,
+          "actualKm": 515.4
+        },
+        "sanyoshinkansen": {
+          "code": "SY19",
+          "operatingKm": 0.0,
+          "actualKm": 0.0
+        }
+      },
+      "corridorKm": {
+        "operating": 552.6,
+        "actual": 515.4
+      },
+      "kmGrade": "verified",
+      "layout": null,
+      "layoutClass": null,
+      "layoutCertainty": "pendingVerification",
+      "building": "ownModel"
+    },
+    {
+      "id": "shin-kobe",
+      "ja": "新神戸",
+      "kana": "しんこうべ",
+      "zh": "新神戶",
+      "en": "Shin-Kobe",
+      "regionID": "jp-kansai",
+      "lines": {
+        "sanyoshinkansen": {
+          "code": "SY18",
+          "operatingKm": 36.9,
+          "actualKm": 32.6
+        }
+      },
+      "corridorKm": {
+        "operating": 589.5,
+        "actual": 548.0
+      },
+      "kmGrade": "verified",
+      "layout": {
+        "faces": 2,
+        "platformTracks": 2,
+        "passTracks": 0,
+        "trackNumbers": null
+      },
+      "layoutClass": "twoSideNoPass",
+      "layoutCertainty": "verified",
+      "building": "ownModel"
+    },
+    {
+      "id": "nishi-akashi",
+      "ja": "西明石",
+      "kana": "にしあかし",
+      "zh": "西明石",
+      "en": "Nishi-Akashi",
+      "regionID": "jp-sanyo",
+      "lines": {
+        "sanyoshinkansen": {
+          "code": "SY17",
+          "operatingKm": 59.7,
+          "actualKm": 54.8
+        }
+      },
+      "corridorKm": {
+        "operating": 612.3,
+        "actual": 570.2
+      },
+      "kmGrade": "verified",
+      "layout": {
+        "faces": 2,
+        "platformTracks": 2,
+        "passTracks": 2,
+        "trackNumbers": null
+      },
+      "layoutClass": "twoSideTwoPass",
+      "layoutCertainty": "pendingVerification",
+      "building": "sharedTemplate"
+    },
+    {
+      "id": "himeji",
+      "ja": "姫路",
+      "kana": "ひめじ",
+      "zh": "姬路",
+      "en": "Himeji",
+      "regionID": "jp-sanyo",
+      "lines": {
+        "sanyoshinkansen": {
+          "code": "SY16",
+          "operatingKm": 91.7,
+          "actualKm": 85.9
+        }
+      },
+      "corridorKm": {
+        "operating": 644.3,
+        "actual": 601.3
+      },
+      "kmGrade": "verified",
+      "layout": null,
+      "layoutClass": null,
+      "layoutCertainty": "pendingVerification",
+      "building": "ownModel"
+    },
+    {
+      "id": "aioi",
+      "ja": "相生",
+      "kana": "あいおい",
+      "zh": "相生",
+      "en": "Aioi",
+      "regionID": "jp-sanyo",
+      "lines": {
+        "sanyoshinkansen": {
+          "code": "SY15",
+          "operatingKm": 112.4,
+          "actualKm": 105.9
+        }
+      },
+      "corridorKm": {
+        "operating": 665.0,
+        "actual": 621.3
+      },
+      "kmGrade": "verified",
+      "layout": {
+        "faces": 2,
+        "platformTracks": 2,
+        "passTracks": 2,
+        "trackNumbers": null
+      },
+      "layoutClass": "twoSideTwoPass",
+      "layoutCertainty": "pendingVerification",
+      "building": "sharedTemplate"
+    },
+    {
+      "id": "okayama",
+      "ja": "岡山",
+      "kana": "おかやま",
+      "zh": "岡山",
+      "en": "Okayama",
+      "regionID": "jp-sanyo",
+      "lines": {
+        "sanyoshinkansen": {
+          "code": "SY14",
+          "operatingKm": 180.3,
+          "actualKm": 160.9
+        }
+      },
+      "corridorKm": {
+        "operating": 732.9,
+        "actual": 676.3
+      },
+      "kmGrade": "verified",
+      "layout": {
+        "faces": 2,
+        "platformTracks": 4,
+        "passTracks": 0,
+        "trackNumbers": "21–24"
+      },
+      "layoutClass": "twoIslandFourTrack",
+      "layoutCertainty": "verified",
+      "building": "ownModel"
+    },
+    {
+      "id": "shin-kurashiki",
+      "ja": "新倉敷",
+      "kana": "しんくらしき",
+      "zh": "新倉敷",
+      "en": "Shin-Kurashiki",
+      "regionID": "jp-sanyo",
+      "lines": {
+        "sanyoshinkansen": {
+          "code": "SY13",
+          "operatingKm": 205.5,
+          "actualKm": 186.7
+        }
+      },
+      "corridorKm": {
+        "operating": 758.1,
+        "actual": 702.1
+      },
+      "kmGrade": "verified",
+      "layout": {
+        "faces": 2,
+        "platformTracks": 2,
+        "passTracks": 2,
+        "trackNumbers": null
+      },
+      "layoutClass": "twoSideTwoPass",
+      "layoutCertainty": "pendingVerification",
+      "building": "sharedTemplate"
+    },
+    {
+      "id": "fukuyama",
+      "ja": "福山",
+      "kana": "ふくやま",
+      "zh": "福山",
+      "en": "Fukuyama",
+      "regionID": "jp-sanyo",
+      "lines": {
+        "sanyoshinkansen": {
+          "code": "SY12",
+          "operatingKm": 238.6,
+          "actualKm": 217.7
+        }
+      },
+      "corridorKm": {
+        "operating": 791.2,
+        "actual": 733.1
+      },
+      "kmGrade": "verified",
+      "layout": null,
+      "layoutClass": null,
+      "layoutCertainty": "pendingVerification",
+      "building": "ownModel"
+    },
+    {
+      "id": "shin-onomichi",
+      "ja": "新尾道",
+      "kana": "しんおのみち",
+      "zh": "新尾道",
+      "en": "Shin-Onomichi",
+      "regionID": "jp-sanyo",
+      "lines": {
+        "sanyoshinkansen": {
+          "code": "SY11",
+          "operatingKm": 258.7,
+          "actualKm": 235.1
+        }
+      },
+      "corridorKm": {
+        "operating": 811.3,
+        "actual": 750.5
+      },
+      "kmGrade": "verified",
+      "layout": {
+        "faces": 2,
+        "platformTracks": 2,
+        "passTracks": 2,
+        "trackNumbers": null
+      },
+      "layoutClass": "twoSideTwoPass",
+      "layoutCertainty": "pendingVerification",
+      "building": "sharedTemplate"
+    },
+    {
+      "id": "mihara",
+      "ja": "三原",
+      "kana": "みはら",
+      "zh": "三原",
+      "en": "Mihara",
+      "regionID": "jp-sanyo",
+      "lines": {
+        "sanyoshinkansen": {
+          "code": "SY10",
+          "operatingKm": 270.2,
+          "actualKm": 245.6
+        }
+      },
+      "corridorKm": {
+        "operating": 822.8,
+        "actual": 761.0
+      },
+      "kmGrade": "verified",
+      "layout": {
+        "faces": 2,
+        "platformTracks": 2,
+        "passTracks": 2,
+        "trackNumbers": null
+      },
+      "layoutClass": "twoSideTwoPass",
+      "layoutCertainty": "pendingVerification",
+      "building": "sharedTemplate"
+    },
+    {
+      "id": "higashi-hiroshima",
+      "ja": "東広島",
+      "kana": "ひがしひろしま",
+      "zh": "東廣島",
+      "en": "Higashi-Hiroshima",
+      "regionID": "jp-sanyo",
+      "lines": {
+        "sanyoshinkansen": {
+          "code": "SY09",
+          "operatingKm": 309.8,
+          "actualKm": 276.5
+        }
+      },
+      "corridorKm": {
+        "operating": 862.4,
+        "actual": 791.9
+      },
+      "kmGrade": "verified",
+      "layout": {
+        "faces": 2,
+        "platformTracks": 2,
+        "passTracks": 2,
+        "trackNumbers": null
+      },
+      "layoutClass": "twoSideTwoPass",
+      "layoutCertainty": "pendingVerification",
+      "building": "sharedTemplate"
+    },
+    {
+      "id": "hiroshima",
+      "ja": "広島",
+      "kana": "ひろしま",
+      "zh": "廣島",
+      "en": "Hiroshima",
+      "regionID": "jp-sanyo",
+      "lines": {
+        "sanyoshinkansen": {
+          "code": "SY08",
+          "operatingKm": 341.6,
+          "actualKm": 305.8
+        }
+      },
+      "corridorKm": {
+        "operating": 894.2,
+        "actual": 821.2
+      },
+      "kmGrade": "verified",
+      "layout": {
+        "faces": 2,
+        "platformTracks": 4,
+        "passTracks": 0,
+        "trackNumbers": "11–14"
+      },
+      "layoutClass": "twoIslandFourTrack",
+      "layoutCertainty": "verified",
+      "building": "ownModel"
+    },
+    {
+      "id": "shin-iwakuni",
+      "ja": "新岩国",
+      "kana": "しんいわくに",
+      "zh": "新岩國",
+      "en": "Shin-Iwakuni",
+      "regionID": "fukuoka",
+      "lines": {
+        "sanyoshinkansen": {
+          "code": "SY07",
+          "operatingKm": 383.0,
+          "actualKm": 350.0
+        }
+      },
+      "corridorKm": {
+        "operating": 935.6,
+        "actual": 865.4
+      },
+      "kmGrade": "verified",
+      "layout": {
+        "faces": 2,
+        "platformTracks": 2,
+        "passTracks": 2,
+        "trackNumbers": null
+      },
+      "layoutClass": "twoSideTwoPass",
+      "layoutCertainty": "pendingVerification",
+      "building": "sharedTemplate"
+    },
+    {
+      "id": "tokuyama",
+      "ja": "徳山",
+      "kana": "とくやま",
+      "zh": "德山",
+      "en": "Tokuyama",
+      "regionID": "fukuoka",
+      "lines": {
+        "sanyoshinkansen": {
+          "code": "SY06",
+          "operatingKm": 430.1,
+          "actualKm": 388.1
+        }
+      },
+      "corridorKm": {
+        "operating": 982.7,
+        "actual": 903.5
+      },
+      "kmGrade": "verified",
+      "layout": null,
+      "layoutClass": null,
+      "layoutCertainty": "pendingVerification",
+      "building": "ownModel"
+    },
+    {
+      "id": "shin-yamaguchi",
+      "ja": "新山口",
+      "kana": "しんやまぐち",
+      "zh": "新山口",
+      "en": "Shin-Yamaguchi",
+      "regionID": "fukuoka",
+      "lines": {
+        "sanyoshinkansen": {
+          "code": "SY05",
+          "operatingKm": 474.4,
+          "actualKm": 429.2
+        }
+      },
+      "corridorKm": {
+        "operating": 1027.0,
+        "actual": 944.6
+      },
+      "kmGrade": "verified",
+      "layout": null,
+      "layoutClass": null,
+      "layoutCertainty": "pendingVerification",
+      "building": "ownModel"
+    },
+    {
+      "id": "asa",
+      "ja": "厚狭",
+      "kana": "あさ",
+      "zh": "厚狹",
+      "en": "Asa",
+      "regionID": "fukuoka",
+      "lines": {
+        "sanyoshinkansen": {
+          "code": "SY04",
+          "operatingKm": 509.5,
+          "actualKm": 453.3
+        }
+      },
+      "corridorKm": {
+        "operating": 1062.1,
+        "actual": 968.7
+      },
+      "kmGrade": "verified",
+      "layout": null,
+      "layoutClass": null,
+      "layoutCertainty": "pendingVerification",
+      "building": "ownModel"
+    },
+    {
+      "id": "shin-shimonoseki",
+      "ja": "新下関",
+      "kana": "しんしものせき",
+      "zh": "新下關",
+      "en": "Shin-Shimonoseki",
+      "regionID": "fukuoka",
+      "lines": {
+        "sanyoshinkansen": {
+          "code": "SY03",
+          "operatingKm": 536.1,
+          "actualKm": 477.1
+        }
+      },
+      "corridorKm": {
+        "operating": 1088.7,
+        "actual": 992.5
+      },
+      "kmGrade": "verified",
+      "layout": null,
+      "layoutClass": null,
+      "layoutCertainty": "pendingVerification",
+      "building": "ownModel"
+    },
+    {
+      "id": "kokura",
+      "ja": "小倉",
+      "kana": "こくら",
+      "zh": "小倉",
+      "en": "Kokura",
+      "regionID": "fukuoka",
+      "lines": {
+        "sanyoshinkansen": {
+          "code": "SY02",
+          "operatingKm": 555.1,
+          "actualKm": 497.8
+        }
+      },
+      "corridorKm": {
+        "operating": 1107.7,
+        "actual": 1013.2
+      },
+      "kmGrade": "verified",
+      "layout": null,
+      "layoutClass": null,
+      "layoutCertainty": "pendingVerification",
+      "building": "ownModel"
+    },
+    {
+      "id": "hakata",
+      "ja": "博多",
+      "kana": "はかた",
+      "zh": "博多",
+      "en": "Hakata",
+      "regionID": "fukuoka",
+      "lines": {
+        "sanyoshinkansen": {
+          "code": "SY01",
+          "operatingKm": 622.3,
+          "actualKm": 553.7
+        }
+      },
+      "corridorKm": {
+        "operating": 1174.9,
+        "actual": 1069.1
+      },
+      "kmGrade": "verified",
+      "layout": null,
+      "layoutClass": null,
+      "layoutCertainty": "pendingVerification",
+      "building": "ownModel"
+    }
+  ],
+  "layoutClasses": {
+    "twoSideTwoPass": {
+      "faces": 2,
+      "platformTracks": 2,
+      "passTracks": 2,
+      "ja": "相対式 2 面 2 線＋通過線 2"
+    },
+    "twoIslandFourTrack": {
+      "faces": 2,
+      "platformTracks": 4,
+      "passTracks": 0,
+      "ja": "島式 2 面 4 線"
+    },
+    "twoSideNoPass": {
+      "faces": 2,
+      "platformTracks": 2,
+      "passTracks": 0,
+      "ja": "相対式 2 面 2 線（通過線なし）"
+    },
+    "twoSideOnePass": {
+      "faces": 2,
+      "platformTracks": 2,
+      "passTracks": 1,
+      "ja": "相対式 2 面 2 線＋通過線 1"
+    }
+  },
+  "templateStations": [
+    "odawara",
+    "atami",
+    "mishima",
+    "shin-fuji",
+    "kakegawa",
+    "mikawa-anjo",
+    "gifu-hashima",
+    "maibara",
+    "nishi-akashi",
+    "aioi",
+    "shin-kurashiki",
+    "shin-onomichi",
+    "mihara",
+    "higashi-hiroshima",
+    "shin-iwakuni"
+  ],
+  "portals": [
+    {
+      "id": "portal-tokaido-east",
+      "line": "tokaidoshinkansen",
+      "eastStation": "atami",
+      "westStation": "mishima",
+      "fromRegion": "jp-nagoya",
+      "toRegion": "jp-tokyo",
+      "latitude": 351039112,
+      "longitude": 1390197404,
+      "headingDegrees": 98,
+      "eastboundHeadingDegrees": 98,
+      "westboundHeadingDegrees": 278,
+      "tunnelSectionID": "tokaido-shin-tanna-tunnel",
+      "tunnelJa": "新丹那トンネル",
+      "handoverSpeedLimitKmh": {
+        "eastbound": 285,
+        "westbound": 285
+      }
+    },
+    {
+      "id": "portal-tokaido-central",
+      "line": "tokaidoshinkansen",
+      "eastStation": "gifu-hashima",
+      "westStation": "maibara",
+      "fromRegion": "jp-kansai",
+      "toRegion": "jp-nagoya",
+      "latitude": 353610561,
+      "longitude": 1364133866,
+      "headingDegrees": 95,
+      "eastboundHeadingDegrees": 95,
+      "westboundHeadingDegrees": 275,
+      "tunnelSectionID": null,
+      "tunnelJa": null,
+      "handoverSpeedLimitKmh": {
+        "eastbound": 285,
+        "westbound": 285
+      }
+    },
+    {
+      "id": "portal-sanyo-kansai",
+      "line": "sanyoshinkansen",
+      "eastStation": "shin-kobe",
+      "westStation": "nishi-akashi",
+      "fromRegion": "jp-sanyo",
+      "toRegion": "jp-kansai",
+      "latitude": 346978189,
+      "longitude": 1351523830,
+      "headingDegrees": 80,
+      "eastboundHeadingDegrees": 80,
+      "westboundHeadingDegrees": 260,
+      "tunnelSectionID": "sanyo-kobe-tunnel",
+      "tunnelJa": "神戸トンネル",
+      "handoverSpeedLimitKmh": {
+        "eastbound": 275,
+        "westbound": 275
+      }
+    },
+    {
+      "id": "portal-kanmon",
+      "line": "sanyoshinkansen",
+      "eastStation": "hiroshima",
+      "westStation": "shin-iwakuni",
+      "fromRegion": "fukuoka",
+      "toRegion": "jp-sanyo",
+      "latitude": 342275036,
+      "longitude": 1321866577,
+      "headingDegrees": 29,
+      "eastboundHeadingDegrees": 29,
+      "westboundHeadingDegrees": 209,
+      "tunnelSectionID": "sanyo-iwakuni-tunnel",
+      "tunnelJa": "岩国トンネル",
+      "handoverSpeedLimitKmh": {
+        "eastbound": 300,
+        "westbound": 300
+      }
+    }
+  ],
+  "services": [
+    {
+      "id": "nozomi",
+      "ja": "のぞみ",
+      "kana": "のぞみ",
+      "zh": "希望",
+      "en": "Nozomi",
+      "through": true,
+      "range": [
+        "tokyo",
+        "hakata"
+      ],
+      "segments": [
+        {
+          "line": "tokaidoshinkansen",
+          "from": "tokyo",
+          "to": "shin-osaka",
+          "formations": [
+            {
+              "model": "n700s",
+              "cars": 16
+            }
+          ]
+        },
+        {
+          "line": "sanyoshinkansen",
+          "from": "shin-osaka",
+          "to": "hakata",
+          "formations": [
+            {
+              "model": "n700s",
+              "cars": 16
+            }
+          ]
+        }
+      ],
+      "requiredStops": [
+        "tokyo",
+        "shinagawa",
+        "shin-yokohama",
+        "nagoya",
+        "kyoto",
+        "shin-osaka",
+        "shin-kobe",
+        "okayama",
+        "hiroshima",
+        "kokura",
+        "hakata"
+      ],
+      "optionalStops": [
+        "himeji",
+        "fukuyama",
+        "tokuyama",
+        "shin-yamaguchi"
+      ],
+      "continuesOnto": null
+    },
+    {
+      "id": "hikari",
+      "ja": "ひかり",
+      "kana": "ひかり",
+      "zh": "光",
+      "en": "Hikari",
+      "through": true,
+      "range": [
+        "tokyo",
+        "okayama"
+      ],
+      "segments": [
+        {
+          "line": "tokaidoshinkansen",
+          "from": "tokyo",
+          "to": "shin-osaka",
+          "formations": [
+            {
+              "model": "n700s",
+              "cars": 16
+            }
+          ]
+        },
+        {
+          "line": "sanyoshinkansen",
+          "from": "shin-osaka",
+          "to": "okayama",
+          "formations": [
+            {
+              "model": "n700s",
+              "cars": 16
+            }
+          ]
+        }
+      ],
+      "requiredStops": [
+        "tokyo",
+        "shinagawa",
+        "shin-yokohama",
+        "nagoya",
+        "kyoto",
+        "shin-osaka"
+      ],
+      "optionalStops": [
+        "odawara",
+        "atami",
+        "mishima",
+        "shizuoka",
+        "hamamatsu",
+        "toyohashi",
+        "gifu-hashima",
+        "maibara",
+        "shin-kobe",
+        "nishi-akashi",
+        "himeji",
+        "aioi",
+        "okayama"
+      ],
+      "continuesOnto": null
+    },
+    {
+      "id": "kodama",
+      "ja": "こだま",
+      "kana": "こだま",
+      "zh": "回聲",
+      "en": "Kodama",
+      "through": false,
+      "range": [
+        "tokyo",
+        "hakata"
+      ],
+      "segments": [
+        {
+          "line": "tokaidoshinkansen",
+          "from": "tokyo",
+          "to": "shin-osaka",
+          "formations": [
+            {
+              "model": "n700s",
+              "cars": 16
+            }
+          ]
+        },
+        {
+          "line": "sanyoshinkansen",
+          "from": "shin-osaka",
+          "to": "hakata",
+          "formations": [
+            {
+              "model": "shinkansen500",
+              "cars": 8
+            },
+            {
+              "model": "kyushuN700",
+              "cars": 8
+            }
+          ]
+        }
+      ],
+      "requiredStops": [
+        "tokyo",
+        "shinagawa",
+        "shin-yokohama",
+        "odawara",
+        "atami",
+        "mishima",
+        "shin-fuji",
+        "shizuoka",
+        "kakegawa",
+        "hamamatsu",
+        "toyohashi",
+        "mikawa-anjo",
+        "nagoya",
+        "gifu-hashima",
+        "maibara",
+        "kyoto",
+        "shin-osaka",
+        "shin-kobe",
+        "nishi-akashi",
+        "himeji",
+        "aioi",
+        "okayama",
+        "shin-kurashiki",
+        "fukuyama",
+        "shin-onomichi",
+        "mihara",
+        "higashi-hiroshima",
+        "hiroshima",
+        "shin-iwakuni",
+        "tokuyama",
+        "shin-yamaguchi",
+        "asa",
+        "shin-shimonoseki",
+        "kokura",
+        "hakata"
+      ],
+      "optionalStops": [],
+      "continuesOnto": null
+    },
+    {
+      "id": "mizuho",
+      "ja": "みずほ",
+      "kana": "みずほ",
+      "zh": "瑞穗",
+      "en": "Mizuho",
+      "through": false,
+      "range": [
+        "shin-osaka",
+        "hakata"
+      ],
+      "segments": [
+        {
+          "line": "sanyoshinkansen",
+          "from": "shin-osaka",
+          "to": "hakata",
+          "formations": [
+            {
+              "model": "kyushuN700",
+              "cars": 8
+            }
+          ]
+        }
+      ],
+      "requiredStops": [
+        "shin-osaka",
+        "shin-kobe",
+        "okayama",
+        "hiroshima",
+        "kokura",
+        "hakata"
+      ],
+      "optionalStops": [
+        "himeji"
+      ],
+      "continuesOnto": {
+        "system": "kyushushinkansen",
+        "realLineID": "kyushushinkansen:THROUGH",
+        "terminusJa": "鹿児島中央"
+      }
+    },
+    {
+      "id": "sakura",
+      "ja": "さくら",
+      "kana": "さくら",
+      "zh": "櫻花",
+      "en": "Sakura",
+      "through": false,
+      "range": [
+        "shin-osaka",
+        "hakata"
+      ],
+      "segments": [
+        {
+          "line": "sanyoshinkansen",
+          "from": "shin-osaka",
+          "to": "hakata",
+          "formations": [
+            {
+              "model": "kyushuN700",
+              "cars": 8
+            }
+          ]
+        }
+      ],
+      "requiredStops": [
+        "shin-osaka",
+        "shin-kobe",
+        "okayama",
+        "hiroshima",
+        "kokura",
+        "hakata"
+      ],
+      "optionalStops": [
+        "himeji",
+        "fukuyama",
+        "tokuyama",
+        "shin-yamaguchi"
+      ],
+      "continuesOnto": {
+        "system": "kyushushinkansen",
+        "realLineID": "kyushushinkansen:THROUGH",
+        "terminusJa": "鹿児島中央"
+      }
+    }
+  ],
+  "plateau": [
+    {
+      "id": "tokyo",
+      "latitude": 35.6811621,
+      "longitude": 139.7671837,
+      "railHeightM": 8.52,
+      "level": "elevated",
+      "tracks": "14–19",
+      "layoutJa": "3 面 6 線"
+    },
+    {
+      "id": "shinagawa",
+      "latitude": 35.6291573,
+      "longitude": 139.7394131,
+      "railHeightM": 0.5,
+      "level": "ground",
+      "tracks": "21–24",
+      "layoutJa": "2 面 4 線"
+    },
+    {
+      "id": "shin-yokohama",
+      "latitude": 35.5073721,
+      "longitude": 139.6176041,
+      "railHeightM": 8.5,
+      "level": "elevated",
+      "tracks": null,
+      "layoutJa": "2 面 4 線"
+    },
+    {
+      "id": "hamamatsu",
+      "latitude": 34.703824,
+      "longitude": 137.7351811,
+      "railHeightM": 8.52,
+      "level": "elevated",
+      "tracks": null,
+      "layoutJa": "相對式 2 面 2 線＋通過線 2"
+    },
+    {
+      "id": "toyohashi",
+      "latitude": 34.7628747,
+      "longitude": 137.3815645,
+      "railHeightM": 0.0,
+      "level": "ground",
+      "tracks": null,
+      "layoutJa": "2 面 3 線"
+    },
+    {
+      "id": "nagoya",
+      "latitude": 35.1706855,
+      "longitude": 136.8818302,
+      "railHeightM": 7.0,
+      "level": "elevated",
+      "tracks": "14–17",
+      "layoutJa": "2 面 4 線"
+    }
+  ],
+  "pending": [
+    {
+      "scope": "shin-yokohama",
+      "field": "layout",
+      "resolveWhen": "Check faces, platform and pass tracks against the operator's station plan or two public sources."
+    },
+    {
+      "scope": "odawara",
+      "field": "layout",
+      "resolveWhen": "Check faces, platform and pass tracks against the operator's station plan or two public sources."
+    },
+    {
+      "scope": "atami",
+      "field": "layout",
+      "resolveWhen": "Check faces, platform and pass tracks against the operator's station plan or two public sources."
+    },
+    {
+      "scope": "mishima",
+      "field": "layout",
+      "resolveWhen": "Check faces, platform and pass tracks against the operator's station plan or two public sources."
+    },
+    {
+      "scope": "shin-fuji",
+      "field": "layout",
+      "resolveWhen": "Check faces, platform and pass tracks against the operator's station plan or two public sources."
+    },
+    {
+      "scope": "shizuoka",
+      "field": "layout",
+      "resolveWhen": "Check faces, platform and pass tracks against the operator's station plan or two public sources."
+    },
+    {
+      "scope": "kakegawa",
+      "field": "layout",
+      "resolveWhen": "Check faces, platform and pass tracks against the operator's station plan or two public sources."
+    },
+    {
+      "scope": "mikawa-anjo",
+      "field": "layout",
+      "resolveWhen": "Check faces, platform and pass tracks against the operator's station plan or two public sources."
+    },
+    {
+      "scope": "gifu-hashima",
+      "field": "layout",
+      "resolveWhen": "Check faces, platform and pass tracks against the operator's station plan or two public sources."
+    },
+    {
+      "scope": "maibara",
+      "field": "layout",
+      "resolveWhen": "Check faces, platform and pass tracks against the operator's station plan or two public sources."
+    },
+    {
+      "scope": "kyoto",
+      "field": "layout",
+      "resolveWhen": "Check faces, platform and pass tracks against the operator's station plan or two public sources."
+    },
+    {
+      "scope": "shin-osaka",
+      "field": "layout",
+      "resolveWhen": "Check faces, platform and pass tracks against the operator's station plan or two public sources."
+    },
+    {
+      "scope": "nishi-akashi",
+      "field": "layout",
+      "resolveWhen": "Check faces, platform and pass tracks against the operator's station plan or two public sources."
+    },
+    {
+      "scope": "himeji",
+      "field": "layout",
+      "resolveWhen": "Check faces, platform and pass tracks against the operator's station plan or two public sources."
+    },
+    {
+      "scope": "aioi",
+      "field": "layout",
+      "resolveWhen": "Check faces, platform and pass tracks against the operator's station plan or two public sources."
+    },
+    {
+      "scope": "shin-kurashiki",
+      "field": "layout",
+      "resolveWhen": "Check faces, platform and pass tracks against the operator's station plan or two public sources."
+    },
+    {
+      "scope": "fukuyama",
+      "field": "layout",
+      "resolveWhen": "Check faces, platform and pass tracks against the operator's station plan or two public sources."
+    },
+    {
+      "scope": "shin-onomichi",
+      "field": "layout",
+      "resolveWhen": "Check faces, platform and pass tracks against the operator's station plan or two public sources."
+    },
+    {
+      "scope": "mihara",
+      "field": "layout",
+      "resolveWhen": "Check faces, platform and pass tracks against the operator's station plan or two public sources."
+    },
+    {
+      "scope": "higashi-hiroshima",
+      "field": "layout",
+      "resolveWhen": "Check faces, platform and pass tracks against the operator's station plan or two public sources."
+    },
+    {
+      "scope": "shin-iwakuni",
+      "field": "layout",
+      "resolveWhen": "Check faces, platform and pass tracks against the operator's station plan or two public sources."
+    },
+    {
+      "scope": "tokuyama",
+      "field": "layout",
+      "resolveWhen": "Check faces, platform and pass tracks against the operator's station plan or two public sources."
+    },
+    {
+      "scope": "shin-yamaguchi",
+      "field": "layout",
+      "resolveWhen": "Check faces, platform and pass tracks against the operator's station plan or two public sources."
+    },
+    {
+      "scope": "asa",
+      "field": "layout",
+      "resolveWhen": "Check faces, platform and pass tracks against the operator's station plan or two public sources."
+    },
+    {
+      "scope": "shin-shimonoseki",
+      "field": "layout",
+      "resolveWhen": "Check faces, platform and pass tracks against the operator's station plan or two public sources."
+    },
+    {
+      "scope": "kokura",
+      "field": "layout",
+      "resolveWhen": "Check faces, platform and pass tracks against the operator's station plan or two public sources."
+    },
+    {
+      "scope": "hakata",
+      "field": "layout",
+      "resolveWhen": "Check faces, platform and pass tracks against the operator's station plan or two public sources."
+    },
+    {
+      "scope": "portal-tokaido-central",
+      "field": "tunnelSectionID",
+      "resolveWhen": "The tunnel east of Maibara has no name on OpenStreetMap; name it when the Nagoya or Kansai map lays it."
+    },
+    {
+      "scope": "services",
+      "field": "tph",
+      "resolveWhen": "Trains an hour per type are left to the timetable work of each region; this spec fixes only stops and formations."
+    }
+  ]
+}

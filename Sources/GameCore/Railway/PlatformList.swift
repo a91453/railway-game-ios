@@ -19,7 +19,7 @@ extension GameWorld {
     func platformList(of candidate: Train, stop: Int, memo: inout PathMemo) -> (preference: LineRoutePreference, list: [TrackPlatform])? {
         guard candidate.timetable.indices.contains(stop) else { return nil }
         let from = stop == 0 ? candidate.timetable.count - 1 : stop - 1
-        guard let preference = routePreference(for: candidate, from: from, to: stop, known: &memo.trainLines),
+        guard let preference = routePreference(for: candidate, from: from, to: stop, paths: &memo),
               let list = preference.platformList
         else { return nil }
         return (preference, list)
