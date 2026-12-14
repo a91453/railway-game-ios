@@ -162,6 +162,10 @@ extension Map3DRealTrains {
             case "K": return Formation(key: Map3DOsakaMetro66.key, cars: Map3DOsakaMetro66.cars)
             default: return nil
             }
+        case "kyotosubway":
+            // Decision 1453: the Karasuma Line's 20 series, six cars (ready
+            // for when it goes on sale); the Tozai Line has no model yet.
+            return id == "K" ? Formation(key: Map3DKyotoSubway20.key, cars: Map3DKyotoSubway20.cars) : nil
         default:
             return nil
         }
