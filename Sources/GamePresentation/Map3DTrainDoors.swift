@@ -381,6 +381,10 @@ public enum Map3DTrainDoors {
         add(Map3DKyotoSubway20.key, meshes: ["head": "kyoto-subway-20-cab", "car": "kyoto-subway-20-mid",
                                              "panto": "kyoto-subway-20-mid-panto", "tail": "kyoto-subway-20-cab"],
             turning: back)
+        // Decision 1461: the Nankai 8300's four cars, the cab car at the
+        // back turned round (``Map3DTrainSet/nankai8300(far:)``).
+        add(Map3DNankai8300.key, meshes: ["head": "nankai-8300-cab", "car": "nankai-8300-mid", "tail": "nankai-8300-cab"],
+            turning: back)
         return table
     }()
 
