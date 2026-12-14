@@ -200,7 +200,16 @@ extension GameWorld {
             let line: LineID
             let station: StationID
             let length: Int64
+            /// Decision 1398: the lane of the run the empty run is for
+            /// (``GameWorld/emptyRunLane(of:on:to:memo:)``); `nil`, as
+            /// every one was before, for the line's platforms of any lane.
+            var lane: RunLane? = nil
         }
+        /// Decision 1398: by line, whether it has both a preference and a
+        /// run of a lane (decision 1304), so an empty run of it can be
+        /// for a lane's run (``GameWorld/hasLanes(_:memo:)``); the lines
+        /// do not change within one advance or question.
+        var lanedLines: [LineID: Bool] = [:]
         /// Decision 1306: by line, the index of its runs (see
         /// ``LineRunIndex``), each with the runs it is of: one of other
         /// runs is worked out again (``runIndex(of:)``).

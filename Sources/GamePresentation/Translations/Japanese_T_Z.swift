@@ -328,6 +328,8 @@ The First Line	最初の路線
 The Fukuoka City Subway’s three lines, the Kuko, Hakozaki and Nanakuma lines, with their stations’ names in Chinese, English and Japanese. There is no published timetable, so their trains run at estimated intervals.	福岡市地下鉄の空港線・箱崎線・七隈線の3路線で、駅名は中国語・英語・日本語です。公開された時刻表がないため、列車は推定の運転間隔で走ります。
 The Fukuoka subway's Kuko and Hakozaki lines no longer queue late before their termini, and Kumamoto trams no longer get stuck going back to the depot in the morning.	福岡市地下鉄の空港線・箱崎線が終点手前で並んで遅れることがなくなり、熊本市電が朝に車庫へ戻るときに動けなくなることもなくなりました。
 The Green Line (Wuri–Wenxin–Beitun) from Beitun Main Station to HSR Taichung Station.	北屯総站〜高鉄台中駅間の緑線（烏日文心北屯線）。
+The Hankyu 8000 series joins the train showcase, and runs every other train on the Hankyu Kobe Line as eight cars.	阪急8000系が車両展示に加わり、阪急神戸線で1本おきに8両編成で走るようになりました。
+The Hankyu 9000 series joins the train showcase, and runs every other train on the Hankyu Takarazuka Line as eight cars.	阪急9000系が車両展示に加わり、阪急宝塚線で1本おきに8両編成で走るようになりました。
 The Hanshin 5700 series joins the train showcase, and runs half of the Hanshin Main Line's locals as four cars.	阪神5700系が車両展示に加わり、阪神本線の普通列車の半数を4両編成で走るようになりました。
 The High Speed Rail could not be built from the real-world data.	実地図データから高鉄を建設できませんでした。
 The Hohi Line climbs out of Tateno by its real switchback: trains reverse at Tateno and again on the turnback track above it, instead of going round two loops.	豊肥本線は立野から実際のスイッチバックで上ります。列車は立野で一度、その上の引上線でもう一度折り返し、2つのループを回らなくなりました。
@@ -357,6 +359,7 @@ The Mizuho and Sakura now run their real timetable from Kagoshima-Chuo through H
 The Nagasaki Electric Tramway’s Routes 1 and 3, with their stops’ names in Chinese, English and Japanese, at estimated times.	長崎電気軌道の1系統と3系統。電停名は中国語・英語・日本語で、電車は推定の時刻で走ります。
 The Nagasaki tram's Routes 1 and 3 are on sale together on the Japan map, running from their own depots.	日本マップで長崎路面電車の1・3系統をまとめて買収できるようになり、専用車庫から出庫します。
 The Nanakuma Line in Fukuoka and the Disneyland Resort Line in Hong Kong are now sold by themselves.	福岡の七隈線と香港のディズニーリゾートラインが、他の路線とセットでなく単独で購入できるようになりました。
+The Nankai 8300 series joins the train showcase, and runs the Nankai Main Line's trains as four cars.	南海8300系が車両展示に加わり、南海本線を4両編成で走るようになりました。
 The New Pingxi Coal Mine near Shifen stopped digging in 1997 and became a museum, but the line kept running. See where this year made and lost money, and start next year from there.	十分の近くの新平渓炭鉱は1997年に採掘をやめて博物館になったが、線路は走り続けた。今年どこで稼いでどこで損したかを見て、来年はそこから始めよう。
 The Nippo Line from Kokura to Oita and on to Miyazaki Airport is on sale on the Japan map, run by the Sonic, the Nichirin and the Hyuga.	日本地図で日豊本線（小倉〜大分〜宮崎空港）を買収できます。「ソニック」「にちりん」「ひゅうが」が走ります。
 The Nishi-Kyushu Shinkansen runs the N700S Kamome, and the suspended monorail has a new model.	西九州新幹線はN700S かもめになり、懸垂式モノレールは新しいモデルになりました。

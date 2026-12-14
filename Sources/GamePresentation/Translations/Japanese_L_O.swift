@@ -376,10 +376,12 @@ Name This Save	セーブデータに名前を付ける
 Names	駅名
 Names and operators	名称と事業者
 Nankai 50000 series Rapi:t	南海 50000系「ラピート」
+Nankai 8300 series	南海 8300系
 Nankai Airport Line	南海空港線
 Nankai Electric Railway	南海電気鉄道
 Nankai Main Line	南海本線
 Nankai Series 50000 Rapi:t	南海50000系ラピート
+Nankai Series 8300	南海8300系
 Nantou · opened 28 December 2009	南投 · 2009年12月28日開業
 Narrow-body jet	ナローボディ機
 National Cultural Heritage Database	国家文化資産網
@@ -871,9 +873,12 @@ Ordinary track	普通の線路
 Original 3/4 white-key motifs you can preview, share, or customize in Compose.	試聴・共有コードのコピー・作曲でのアレンジがそのままできる3/4拍子の白鍵オリジナル旋律です。
 Original Presets	オリジナルプリセット
 Osaka International Airport (Itami)	大阪国際空港（伊丹）
+Osaka Metro 22 series	Osaka Metro 22系
+Osaka Metro 23 series	Osaka Metro 23系
 Osaka Metro 30000 series	Osaka Metro 30000系
 Osaka Metro 400 series	Osaka Metro 400系
 Osaka Metro 66 series	Osaka Metro 66系
+Osaka Metro's 22 and 23 series join the train showcase, and the Tanimachi and Yotsubashi Lines run their own six-car trains.	Osaka Metro 22系・23系が車両展示に加わり、谷町線・四つ橋線がそれぞれの6両編成で走るようになりました。
 Osaka Metro’s Midosuji Line, the Sanyo Shinkansen from Shin-Kobe to Shin-Osaka, the Tokaido Shinkansen from Shin-Osaka to Maibara, JR West’s Kyoto, Kobe, Osaka Loop, Hanwa and Kansai Airport Lines (with the Haruka limited express), Hankyu’s Kyoto Main Line, Hanshin’s Main and Namba Lines and Kintetsu’s Namba and Nara Lines, with their stations’ names in Chinese, English and Japanese. Some lines run at estimated intervals, while through-running, rapid and limited-express services follow scheduled calling patterns.	Osaka Metro御堂筋線、山陽新幹線の新神戸〜新大阪、東海道新幹線の新大阪〜米原、JR西日本のJR京都線・JR神戸線・大阪環状線・阪和線・関西空港線（特急「はるか」を含む）、阪急京都本線、阪神本線・阪神なんば線、近鉄難波線・奈良線で、駅名は中国語・英語・日本語です。一部の路線は推定の運転間隔で走り、直通列車や快速急行・特急は時刻表の停車パターンに従って運行します。
 Osaka's skyline on the Kansai 3D map gains the Umeda Sky Building, with its floating garden between the twin towers, and the 300 m Abeno Harukas by Tennoji.	京阪神の3D地図の大阪の街並みに、2棟の間に空中庭園が浮かぶ梅田スカイビルと、天王寺の高さ300 mのあべのハルカスが加わりました。
 Osaka, Shin-Osaka, Kyoto and Hankyu Osaka-Umeda stations join in 3D, with surveyed elevated roads and bridges across Kansai's six prefectures.	大阪駅・新大阪駅・京都駅・阪急大阪梅田駅の3D実景駅舎を追加し、関西6府県の高架道路や橋も高さ別に立体表示されます。

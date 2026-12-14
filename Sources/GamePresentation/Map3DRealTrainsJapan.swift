@@ -140,17 +140,26 @@ extension Map3DRealTrains {
             return id == "KH" || id == "KHN" ? Formation(key: Map3DKeihan8000.key, cars: Map3DKeihan8000.cars) : nil
         case "nankai":
             // Decision 1349: the 50000 series (the rapi:t), six cars, on
-            // the Airport Line; it stands in on the Main Line too, whose
-            // commuter trains have no model yet.
-            return id == "NK" || id == "NKA" ? Formation(key: Map3DNankai50000.key, cars: Map3DNankai50000.cars) : nil
+            // the Airport Line. Decision 1461: the Main Line's own
+            // commuter trains, the 8300 series' four cars, where the
+            // rapi:t stood in for them.
+            switch id {
+            case "NK": return Formation(key: Map3DNankai8300.key, cars: Map3DNankai8300.cars)
+            case "NKA": return Formation(key: Map3DNankai50000.key, cars: Map3DNankai50000.cars)
+            default: return nil
+            }
         case "hankyu":
             // Decision 1274: the Kyoto Main Line's 2300 series, eight cars
             // with the PRiVACE fourth. Decision 1450: the Kobe (HKKB) and
-            // Takarazuka (HKTB) Main Lines' 1000 series, eight cars (ready
-            // for when they go on sale).
+            // Takarazuka (HKTB) Main Lines' 1000 series, eight cars.
+            // Decision 1465: the Kobe Main Line runs the 8000 series as
+            // its odd-numbered alternate fleet. Decision 1466: the
+            // Takarazuka Main Line runs the 9000 series as its
+            // odd-numbered alternate fleet.
             switch id {
             case "HK": return Formation(key: Map3DHankyu2300.key, cars: Map3DHankyu2300.cars)
-            case "HKKB", "HKTB": return Formation(key: Map3DHankyu1000.key, cars: Map3DHankyu1000.cars)
+            case "HKKB": return Formation(key: Map3DHankyu1000.key, cars: Map3DHankyu1000.cars, alternate: Map3DHankyu8000.key)
+            case "HKTB": return Formation(key: Map3DHankyu1000.key, cars: Map3DHankyu1000.cars, alternate: Map3DHankyu9000.key)
             default: return nil
             }
         case "osakametro":
@@ -159,12 +168,16 @@ extension Map3DRealTrains {
             // Sakaisuji Line's refurbished 66 series, eight (ready for
             // when it goes on sale). Decision 1455: the Midosuji Line's
             // odd-numbered trains the Kita-Osaka Kyuko 9000 series, ten
-            // cars, which runs through onto it.
+            // cars, which runs through onto it. Decision 1464: the
+            // Tanimachi Line's 22 series, six cars, and the Yotsubashi
+            // Line's 23 series, six cars (ready for when they go on sale).
             switch id {
             case "M":
                 return Formation(key: Map3DOsakaMetro30000.key, cars: Map3DOsakaMetro30000.cars, alternate: Map3DKitaOsaka9000.key)
             case "C": return Formation(key: Map3DOsakaMetro400.key, cars: Map3DOsakaMetro400.cars)
             case "K": return Formation(key: Map3DOsakaMetro66.key, cars: Map3DOsakaMetro66.cars)
+            case "T": return Formation(key: Map3DOsakaMetro22.key, cars: Map3DOsakaMetro22.cars)
+            case "Y": return Formation(key: Map3DOsakaMetro23.key, cars: Map3DOsakaMetro23.cars)
             default: return nil
             }
         case "kyotosubway":

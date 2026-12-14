@@ -12,7 +12,7 @@ import GameCore
 // ground.
 //
 // The slop-taipei elevated decks (`build-elevated.mjs`, MIT, Copyright (c)
-// 2026 Mr.doob; `Railway/slop-taipei-reference-clean/`) give each node of
+// 2026 Mr.doob) give each node of
 // the raised roads one height, a Dijkstra over the roads' shared nodes, so
 // whatever meets at a node meets at one height. The tiles keep no node ids
 // (a junction is where one road's point lies on another, within

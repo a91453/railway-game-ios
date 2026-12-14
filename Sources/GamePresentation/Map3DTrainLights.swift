@@ -56,7 +56,18 @@ public enum Map3DTrainLights {
     /// (``Map3DKitaOsaka9000/cabReach``). Decision 1457: and the Hanshin
     /// 5700's, whose crew door's window ends 1.50 m from each end and whose
     /// first saloon window begins 1.99 m from it
-    /// (``Map3DHanshin5700/cabReach``).
+    /// (``Map3DHanshin5700/cabReach``). Decision 1461: and the Nankai
+    /// 8300's, whose first passenger door's glass begins 2.66 m from each
+    /// coupler (``Map3DNankai8300/cabReach``). Decision 1464: and the
+    /// Osaka Metro 22 and 23 series', whose first passenger door's front
+    /// pane begins 2.320 m from each coupler (``Map3DOsakaMetro22/cabReach``,
+    /// ``Map3DOsakaMetro23/cabReach``). Decision 1465: and the Hankyu 8000
+    /// series', whose first narrow saloon pane begins 2.131 m from each
+    /// coupler while the crew door's rear edge ends at 1.656 m
+    /// (``Map3DHankyu8000/cabReach``). Decision 1466: and the Hankyu 9000
+    /// series', whose first narrow saloon pane begins 2.195 m from each
+    /// coupler while the crew door's rear edge ends at 1.625 m
+    /// (``Map3DHankyu9000/cabReach``).
     private static let customCabReach: [(prefix: String, reach: Float)] = [
         ("set-" + Map3DKyushuKiha185.key, 1.5),
         ("set-emu3000", Map3DEMU3000.cabReach),
@@ -68,6 +79,11 @@ public enum Map3DTrainLights {
         ("set-dieselRailcar", Map3DTRADiesel.railcarCabReach),
         ("set-" + Map3DKitaOsaka9000.key, Map3DKitaOsaka9000.cabReach),
         ("set-" + Map3DHanshin5700.key, Map3DHanshin5700.cabReach),
+        ("set-" + Map3DNankai8300.key, Map3DNankai8300.cabReach),
+        ("set-" + Map3DOsakaMetro22.key, Map3DOsakaMetro22.cabReach),
+        ("set-" + Map3DOsakaMetro23.key, Map3DOsakaMetro23.cabReach),
+        ("set-" + Map3DHankyu8000.key, Map3DHankyu8000.cabReach),
+        ("set-" + Map3DHankyu9000.key, Map3DHankyu9000.cabReach),
     ]
 
     static func cabReach(for modelName: String) -> Float {
