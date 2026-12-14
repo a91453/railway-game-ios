@@ -226,7 +226,7 @@ public struct Map3DScene: Sendable {
     /// Decision 1463: what Hong Kong's footbridges and slopes drew and
     /// left out, for `HKFootbridgesAndSlopesTests`. Not part of what is
     /// drawn.
-    private(set) var hongKongWalkways = Builder.HongKongWalkwayState()
+    var hongKongWalkways = Builder.HongKongWalkwayState()
 
     /// Decision 820: how long each step of building the scene took, in
     /// seconds, in the order they ran, for the build-time report
