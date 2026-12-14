@@ -6,9 +6,17 @@ import GameCore
 // grilles (鐵窗), air conditioners, blade signs (直式招牌) and rooftop rooms
 // (頂樓加蓋). Decision 267's parts and colours, on the walls decision 352
 // finds facing a street (`adWalls`, `facesStreet`), in sizes and shares from
-// the Taipei streetscape spec (`Railway/slop-taipei-reference-clean`,
-// `TAIWAN_STREETSCAPE.md` §c.1, §c.8, §c.12). No models made by hand; the
-// same every time for the same building (seeded where it stands on the map).
+// the Taipei streetscape notes of hebe13579/slop-taipei (MIT; §c.1, §c.8,
+// §c.12 below). No models made by hand; the same every time for the same
+// building (seeded where it stands on the map).
+//
+// Decision 1392: the shopfronts set back in the ground floor's frame: at
+// each bay a fascia (門楣) in the colours of the shop whose projecting sign
+// (upright, square or round) hangs beside it, the shop's window or its
+// rolling shutter on the wall behind, a warm light along its top; and an old
+// town's narrow fronts: a shophouse or house of up to five storeys on a
+// street wall of at most 30 m in bays of 3.2–4.2 m (a 透天厝's frontage), the
+// arcade's pillars that much closer, where larger lots and towers keep 5 m.
 
 /// Decision 610: when the 3D map draws the real buildings' street fronts.
 public enum Map3DRealFacade {
@@ -53,6 +61,45 @@ public enum Map3DRealFacade {
     static let signShare: Float = 0.55
     /// §c.12: a rooftop room on 30–50% of older walk-ups.
     static let roomShare: Float = 0.4
+    /// Decision 1392: an old town's narrow bay, metres (a 透天厝's 3.2–4.2 m
+    /// frontage), on a shophouse or house of at most ``fineMostStoreys``
+    /// on a street wall at most ``fineLongestWall`` long.
+    static let fineBay: ClosedRange<Float> = 3.2...4.2
+    static let fineMostStoreys = 5
+    static let fineLongestWall: Float = 30
+    /// Decision 1392: a shopfront behind a rolling shutter (鐵捲門) at one in
+    /// five bays.
+    static let shutterShare: Float = 0.2
+    /// Decision 1392: how far the shopfront's frame (the arcade's pillars
+    /// and fascia, or the fascia alone) stands out of the wall it is set
+    /// back behind, and the fascia's height, metres.
+    static let arcadeFrame: Float = 0.5
+    static let fasciaFrame: Float = 0.35
+    static let fasciaHeight: Float = 0.6
+    /// Decision 1392: the shop's light, rolling shutter and painted front
+    /// (``Map3DPalette``).
+    static let shopLight = Map3DPalette.shopLight
+    static let shutterGrey = Map3DPalette.shutterGrey
+    static let shopInterior = Map3DPalette.shopInterior
+
+    /// Decision 1392: whether a building of `kind` and `storeys` whose
+    /// longest street wall is `longestWall` long has an old town's narrow
+    /// fronts.
+    static func isFineGrain(kind: Map3DScene.Builder.RealKind, storeys: Int, longestWall: Float) -> Bool {
+        switch kind {
+        case .shophouse, .house: storeys <= fineMostStoreys && longestWall <= fineLongestWall
+        default: false
+        }
+    }
+
+    /// Decision 1392: the bays along a street wall `length` long: an old
+    /// town's narrow ones (``fineBay``, its width by `share`) or ``bay``'s.
+    static func bays(along length: Float, fine: Bool, share: Float) -> Int {
+        let share = min(max(share, 0), 1)
+        let width = fine ? fineBay.lowerBound + (fineBay.upperBound - fineBay.lowerBound) * share : bay
+        return min(mostBays, max(1, Int((length / width).rounded())))
+    }
+
     /// The most triangles of street fronts a chunk holds: two thirds of
     /// decision 267's closest detail's busiest chunk round Banqiao
     /// (15,534), so the two together stay under twice it. Over it, a
@@ -135,8 +182,11 @@ extension Map3DScene.Builder {
         let storey = above > 0 ? (height - street.height) / Float(above) : 0
         let polygon = [outline]
         var front = Map3DMesh()
-        for (index, side) in walls.sorted(by: { $0.length > $1.length }).prefix(Map3DRealFacade.mostWalls).enumerated() {
-            let count = min(Map3DRealFacade.mostBays, max(1, Int((side.length / Map3DRealFacade.bay).rounded())))
+        let sides = walls.sorted(by: { $0.length > $1.length }).prefix(Map3DRealFacade.mostWalls)
+        // Decision 1392: an old town's narrow fronts.
+        let fine = Map3DRealFacade.isFineGrain(kind: kind, storeys: storeys, longestWall: sides.first?.length ?? 0)
+        for (index, side) in sides.enumerated() {
+            let count = Map3DRealFacade.bays(along: side.length, fine: fine, share: r(990))
             let bay = side.length / Float(count)
             let along = side.direction, out = side.normal
             for at in 0..<count {
@@ -152,15 +202,26 @@ extension Map3DScene.Builder {
                                      top: Map3DColor.shaded(wall, 0.92), side: Map3DColor.shaded(wall, 0.88))
                     }
                 }
+                // Decision 1392: the bay's shop, whose fascia and sign are
+                // one shop's colours.
+                let shop = Map3DShopNames.shop(r(salt + 3)), board = Map3DColor.rgb(shop.board)
+                if street.shops {
+                    Self.addShopfront(&front, foot: foot, along: along, out: out, bay: bay, street: street, board: board,
+                                      shutter: r(salt + 41) < Map3DRealFacade.shutterShare, look: r(salt + 42))
+                }
                 // §c.8: a blade sign at the bay's edge, 0.9–1.4 m out,
                 // 2–4.5 m tall from just over the ground floor.
+                // Decision 1392: or a square or round one on a bracket.
                 if street.shops, street.height > 0, above > 0, r(salt) < Map3DRealFacade.signShare {
                     let reach = 0.9 + 0.5 * r(salt + 1)
                     let tall = min(2 + 2.5 * r(salt + 2), height - street.height - 0.6)
-                    if tall >= 1.5 {
-                        let spot = foot + along * (bay / 2 - 0.6) + out * (reach / 2) + Map3DPoint(0, street.height + 0.3, 0)
-                        let board = Self.pick(Map3DPalette.signs, r(salt + 3))
-                        Self.addStub(&front, base: spot, out: out, depth: reach, width: 0.25, height: tall, top: Map3DPalette.tileWhite, side: board)
+                    let form = Map3DShopSignForm.pick(r(salt + 40))
+                    let wallFoot = foot + along * (bay / 2 - 0.6) + Map3DPoint(0, street.height + 0.3, 0)
+                    if form != .vertical, height - street.height - 0.3 >= Map3DShopSignForm.squareSide + 0.4 {
+                        Self.addShopSignBody(&front, form: form, wall: wallFoot, facing: out, board: board)
+                    } else if tall >= 1.5 {
+                        Self.addStub(&front, base: wallFoot + out * (reach / 2), out: out, depth: reach, width: 0.25, height: tall,
+                                     top: Map3DPalette.tileWhite, side: board)
                     }
                 }
                 // The floors above: a grille over a home's window (and a
@@ -201,6 +262,49 @@ extension Map3DScene.Builder {
         }
         guard !front.isEmpty else { return }
         state.facades.facadeParts[key(of: centre), default: []].append((r(999), front))
+    }
+
+    /// Decision 1392: a shopfront set back in its bay of the ground floor
+    /// (`bay` wide, its middle at `foot` on the wall): the fascia (門楣)
+    /// across the bay's top in the shop's `board`, standing out of the
+    /// wall as far as the arcade's pillars (``Map3DRealFacade/arcadeFrame``)
+    /// or, with no arcade, ``Map3DRealFacade/fasciaFrame``; under it, on the
+    /// wall, the shop's window (a shop's front painted, one of `look`'s) or,
+    /// `shutter`, its rolling shutter, from a step's height (nothing but an
+    /// arcade's pillars stands from the pavement itself); along the window's
+    /// top the warm light inside. 12 triangles (10 behind a shutter).
+    static func addShopfront(_ mesh: inout Map3DMesh, foot: Map3DPoint, along: Map3DPoint, out: Map3DPoint, bay: Float, street: FrontStreetLevel,
+                             board: UInt32, shutter: Bool, look: Float) {
+        let fascia = Map3DRealFacade.fasciaHeight, step: Float = 0.12
+        let opening = street.height - fascia - step
+        guard opening >= 1.9, bay >= 2 else { return }
+        let frame = street.arcade ? Map3DRealFacade.arcadeFrame : Map3DRealFacade.fasciaFrame
+        // Between the pillars under an arcade; the bay less a reveal at
+        // each end without one.
+        let wide = street.arcade ? bay - 0.5 : bay - 0.3
+        addStub(&mesh, base: foot + out * (frame / 2) + Map3DPoint(0, street.height - fascia, 0), out: out, depth: frame, width: wide,
+                height: fascia, top: Map3DColor.shaded(board, 0.8), side: board)
+        let window = wide - 0.2, bottom = foot + out * 0.03 + Map3DPoint(0, step, 0)
+        let paint = shutter ? Map3DPaint.bays(.shutter, bay: window, floors: 1)
+            : Map3DPaint.bays(pick(Map3DSurface.shops, look), bay: window, floors: 1)
+        addWallPanel(&mesh, bottom: bottom, along: along, out: out, width: window, height: opening - (shutter ? 0 : 0.2),
+                     color: shutter ? Map3DRealFacade.shutterGrey : Map3DRealFacade.shopInterior, paint: paint)
+        guard !shutter else { return }
+        let lit = mesh.vertices.count
+        addWallPanel(&mesh, bottom: bottom + Map3DPoint(0, opening - 0.2, 0), along: along, out: out, width: window, height: 0.2,
+                     color: Map3DRealFacade.shopLight, paint: nil)
+        mesh.makeGlowing(from: lit)
+    }
+
+    /// Decision 1392: a flat upright panel `width` wide and `height` tall
+    /// on a wall, its bottom edge's middle at `bottom`, facing `out`.
+    static func addWallPanel(_ mesh: inout Map3DMesh, bottom: Map3DPoint, along: Map3DPoint, out: Map3DPoint, width: Float, height: Float,
+                             color: UInt32, paint: Map3DPaint?) {
+        guard width > 0, height > 0 else { return }
+        let side = along * (width / 2), up = Map3DPoint(0, height, 0)
+        var corners = [bottom - side, bottom + side, bottom + side + up, bottom - side + up]
+        if let normal = Map3DMesh.normal(of: corners), normal.dot(out) < 0 { corners.reverse() }
+        mesh.addQuad(corners[0], corners[1], corners[2], corners[3], color: color, paint: paint)
     }
 
     /// Decision 610: the street fronts of each chunk into its ``Map3DScene/Chunk/facade``,
