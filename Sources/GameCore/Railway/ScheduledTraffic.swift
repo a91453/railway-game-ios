@@ -1195,7 +1195,22 @@ extension GameWorld {
                 other = further.other
                 continue
             }
-            return waitingRoute(of: next, memo: &memo) == nil && !isStranded(next, memo: &memo) ? wait : nil
+            if let request = waitingRoute(of: next, memo: &memo) {
+                guard !request.departs else { return nil }
+                // Decision 1363: a train following another into a siding holds
+                // a partial reservation (`!request.departs`), not a stopped
+                // departure; chase the train holding its remaining route so a
+                // waiting train on the other side keeps its meet wait unless
+                // there is a true deadlock cycle.
+                let route = envelopeCover(of: next, memo: &memo)
+                if let blocker = holder(of: route, except: next.id, holders: trackHolders(memo: &memo)),
+                   let blockerTrain = self.train(id: blocker), blockerTrain.execution != nil {
+                    other = blocker
+                    continue
+                }
+                return nil
+            }
+            return !isStranded(next, memo: &memo) ? wait : nil
         }
         return wait
     }

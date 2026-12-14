@@ -743,9 +743,9 @@ struct RealLineDepotSite: Sendable {
     /// three of Yuli where its sidings cannot be laid.
     static let taitung = RealLineDepotSite(
         line: RealBranchLine.taitungLine, english: "Taitung Depot", chinese: "臺東機務分段",
-        junction: (22.800000, 121.123180),
-        yard: ((22.802000, 121.124650), (22.805200, 121.125000)),
-        sidings: 12, beyond: nil, compact: true, stablesFor: "臺東"
+        junction: (22.801500, 121.123350),
+        yard: ((22.803300, 121.124850), (22.806500, 121.124900)),
+        sidings: 12, beyond: nil, compact: true, stablesFor: "臺東", standsClearOfItsCrossover: true
     )
 
     /// Decision 1363: the Taitung Line's Yuli sidings (玉里留置線), beside

@@ -41,6 +41,9 @@ extension GameWorld {
             let envelopes = authorityEnvelopes(of: candidate, along: route.stretches)
             precomputedEnvelopes = envelopes
             if let end = approachEnd(of: candidate, envelopes), let limit = approachLimit(of: candidate, envelopes) {
+                if let opposing = opposingApproachCutOff(by: candidate, routeStretches: route.stretches, memo: &memo) {
+                    return .held(by: opposing)
+                }
                 return reservingApproach(candidate, envelopes: envelopes, limit: end, taking: limit, following: following, memo: &memo)
             }
         }
@@ -211,6 +214,52 @@ extension GameWorld {
             precondition(again == result, "indexed followerCutOff does not match full scan")
         }
         return result
+    }
+
+    /// Decision 1363: when `candidate`, about to depart on a long leg with a
+    /// moving approach window (decision 1125), shares single-track stretches
+    /// in the opposite direction with a train already on the way holding only
+    /// part of its own route (in ``followingIndex(memo:)``), waits for that
+    /// opposing train rather than setting off head-on into its unreserved
+    /// corridor. Never triggers on wholly double-track legs (whose opposing
+    /// tracks are separate edges).
+    private func opposingApproachCutOff(by candidate: Train, routeStretches stretches: [TrackStretch], memo: inout DirectionMemo) -> TrainID? {
+        let index = followingIndex(memo: &memo)
+        guard index.count > 0 else { return nil }
+        var places: [Int] = []
+        var seenEdges: Set<TrackEdgeID> = []
+        var opposingTraversals: Set<TrackTraversal> = []
+        for stretch in stretches {
+            opposingTraversals.insert(stretch.traversal.reversed)
+            if seenEdges.insert(stretch.traversal.edge).inserted,
+               let list = index.byEdge[stretch.traversal.edge] {
+                places.append(contentsOf: list)
+            }
+        }
+        guard !places.isEmpty else { return nil }
+        if places.count > 1 { places.sort() }
+        var standing: [TrackResource]?
+        var path: TrackCover?
+        var kept: [[TrackResource]]?
+        var lastPlace = -1
+        for place in places {
+            if place == lastPlace { continue }
+            lastPlace = place
+            let other = trains[place]
+            guard other.id != candidate.id, other.position != nil,
+                  let entry = index.entries[place],
+                  entry.envelopes.length > Self.approachReach else { continue }
+            guard entry.envelopes.stretches.contains(where: { opposingTraversals.contains($0.traversal) }) else { continue }
+            let route = entry.cover
+            if standing == nil { standing = occupied(candidate) }
+            guard !standing!.contains(where: route.contains) else { continue }
+            if path == nil { path = cover(of: stretches, foulingEnds: foulingEndsTable(memo: &memo.paths)) }
+            guard !occupied(other).contains(where: path!.contains) else { continue }
+            if kept == nil { kept = self.keptStanding(by: candidate, standing!, memo: &memo) }
+            guard !kept!.contains(where: { $0.contains(where: route.contains) }) else { continue }
+            return other.id
+        }
+        return nil
     }
 
     /// Decision 1199 (TICK-PERF): maintains the spatial index of currently

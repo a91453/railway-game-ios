@@ -115,7 +115,7 @@ final class RealLineDepotCensusTests: XCTestCase {
         XCTAssertEqual(Set(beside.map(\.chinese)), [
             "花蓮機務段", "臺東機務分段", "新大阪引上線", "鳥飼車輛基地", "西大寺檢車區", "博多綜合車輛所", "川內留置線", "熊本綜合車輛所",
         ])
-        XCTAssertEqual(beside.filter(\.standsClearOfItsCrossover).map(\.chinese), ["花蓮機務段"])
+        XCTAssertEqual(Set(beside.filter(\.standsClearOfItsCrossover).map(\.chinese)), ["花蓮機務段", "臺東機務分段"])
         for site in beside {
             let marks = RealLineDepotLayout.marks(at: 0, ramp: site.rampLength)
             XCTAssertEqual(marks.map { $0 / RealLineAcquisition.metre }, [-130, -30, 0, 140, 170, 270], site.english)
