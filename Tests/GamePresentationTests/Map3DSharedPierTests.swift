@@ -351,6 +351,36 @@ final class Map3DSharedPierTests: XCTestCase {
         XCTAssertEqual(piers(yard), [[0, 1, 2, 3], [4, 5, 6, 7], [8, 9]])
     }
 
+    /// Decision 1447 (REVIEW-L54 P2-4): tracks on one level share a pier,
+    /// a slight difference and a grade's rise along included; a track a
+    /// level above or below (a flyover's ramp beside the line) stands on
+    /// its own, its girders not left over a cap at the lower one's.
+    func testOnlyTracksOnOneLevelStandOnOnePier() {
+        func piers(_ requests: [Map3DViaducts.Pier]) -> [[Int]] { Map3DViaducts.sharedPiers(of: requests) }
+        /// A railway's request at (`x`, `y`, `z`), its line running east
+        /// up `grade`.
+        func at(_ x: Float, _ y: Float, _ z: Float, grade: Float = 0) -> Map3DViaducts.Pier {
+            Map3DViaducts.Pier(top: Map3DPoint(x, y, z), foot: 20, forward: Map3DPoint(8, 8 * grade, 0), kind: .viaduct, viaduct: .railway)
+        }
+        // One level: a pair, and a pair 0.3 m apart in height.
+        XCTAssertEqual(piers([at(0, 30, 0), at(0, 30, 4)]), [[0, 1]])
+        XCTAssertEqual(piers([at(0, 30, 0), at(0, 30.3, 4)]), [[0, 1]])
+        XCTAssertEqual(piers([at(0, 30, 0), at(0, 30, 4), at(0, 30.3, 8), at(0, 29.8, 12)]), [[0, 1, 2, 3]])
+        // On a 4% grade, 15 m along: 0.6 m higher, and level with it.
+        XCTAssertEqual(piers([at(0, 30, 0, grade: 0.04), at(15, 30.6, 4, grade: 0.04)]), [[0, 1]])
+        XCTAssertEqual(piers([at(15, 30.6, 4, grade: 0.04), at(0, 30, 0, grade: 0.04)]), [[0, 1]], "asked of the higher one")
+        XCTAssertEqual(piers([at(0, 30, 0, grade: 0.04), at(15, 30, 4, grade: 0.04)]), [[0], [1]], "0.6 m under the grade")
+        // Two levels: a pair beside a track 7 m above, and a ramp 1 m up.
+        XCTAssertEqual(piers([at(0, 30, 0), at(0, 37, 4)]), [[0], [1]])
+        XCTAssertEqual(piers([at(0, 37, 0), at(0, 30, 4)]), [[0], [1]])
+        XCTAssertEqual(piers([at(0, 30, 0), at(0, 30, 4), at(0, 37, 8)]), [[0, 1], [2]])
+        XCTAssertEqual(piers([at(0, 37, 8), at(0, 30, 0), at(0, 30, 4)]), [[0], [1, 2]])
+        XCTAssertEqual(piers([at(0, 30, 0), at(0, 31, 4)]), [[0], [1]])
+        // A track on another level between two on one: they stand apart,
+        // too far across (8 m) to share without it.
+        XCTAssertEqual(piers([at(0, 30, 0), at(0, 37, 4), at(0, 30, 8)]), [[0], [1], [2]])
+    }
+
     /// A pier under one track or a pair stands exactly where decision 407
     /// stood it, and under three or four under the middle of the outer
     /// two at the lowest girder.
