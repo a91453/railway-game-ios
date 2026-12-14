@@ -78,6 +78,11 @@ public enum FrameCostPart: String, CaseIterable, Hashable, Sendable {
     /// Decision 488: the building tool's preview worked out afresh (a new
     /// site, at each step of a drag), wherever it is read.
     case buildingPreview
+    /// Decision 1451: buying real lines (``GameSession/acquireRealLines(_:)``
+    /// and ``GameSession/acquireRealLine(_:)``) and installing the real
+    /// world's data read again (a map pack that came), on the main thread:
+    /// on 0.7.0 (172) stalls of 3 to 5 s were counted in "other".
+    case purchase
 
     /// The part this one is a piece of, when it is one: its time is in
     /// the parent's too.
@@ -133,6 +138,7 @@ public enum FrameCostPart: String, CaseIterable, Hashable, Sendable {
         case .hudBody: language.text("status bar", "狀態列")
         case .stationMasterBody: language.text("station master", "站長")
         case .buildingPreview: language.text("building preview", "建物預覽")
+        case .purchase: language.text("buying lines and maps", "買線與地圖安裝")
         }
     }
 }
