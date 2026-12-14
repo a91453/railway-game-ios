@@ -205,7 +205,7 @@ enum KansaiWave3RollingStockSpec {
         // Through-running partners on the map already.
         KansaiWave3StockLine(
             id: "hanshin:HS", chinese: "阪神本線", scope: .gameExisting, traction: .standardOverhead, cars: 6,
-            fleet: [hanshin1000, stock("阪神 8000 系", .standardOverhead), stock("阪神 5700 系", .standardOverhead)],
+            fleet: [hanshin1000, stock("阪神 8000 系", .standardOverhead), stock("阪神 5700 系", .standardOverhead, Map3DHanshin5700.key)],
             standInKey: nil, depot: .measured(english: "Amagasaki Depot")),
         KansaiWave3StockLine(
             id: "hanshin:HSN", chinese: "阪神難波線", scope: .gameExisting, traction: .standardOverhead,
