@@ -57,15 +57,135 @@ final class Phase5ABridgeTests: XCTestCase {
         return try JSONSerialization.data(withJSONObject: object)
     }
 
-    /// A new Taiwan game with Bannan line bought, run every 6 minutes:
-    /// its handle and the line's index.
-    private func bannanGame() throws -> (handle: UnsafeMutableRawPointer, line: Int32) {
-        let handle = try XCTUnwrap(worldCreateTaiwanNew(0))
+    // MARK: - Taiwan new games (decision 1446)
+
+    func testTaiwanNewGameMatchesRealisticRulesInBothModes() throws {
+        let anchor = try XCTUnwrap(GeoAnchor(latitude: 250_414_751, longitude: 1_213_111_694))
+        let bounds = try WorldBounds(width: 4_194_304, height: 4_194_304)
+        // An explicit empty map, so newGame does not found random towns.
+        let expected = GameWorld.newGame(anchor: anchor, bounds: bounds, land: [], rules: .realistic)
+        for mode in [Int32(1), 0] {
+            let handle = try XCTUnwrap(worldCreateTaiwanNew(mode))
+            defer { worldFree(handle) }
+            let actual = try world(handle)
+            XCTAssertEqual(actual.geoAnchor, anchor)
+            XCTAssertEqual(actual.bounds, bounds)
+            XCTAssertEqual(actual.economy.balance.amount, 15_000_000_000)
+            XCTAssertEqual(actual.economy.costs, expected.economy.costs)
+            XCTAssertEqual(actual.clock.now.seconds, 7 * 3_600)
+            XCTAssertEqual(actual.clock.speed, .x10)
+            XCTAssertTrue(actual.ground.isMapped)
+            XCTAssertTrue(actual.ground.isEmpty)
+            XCTAssertTrue(actual.land.isEmpty)
+            XCTAssertEqual(actual.landBlocks, expected.landBlocks)
+            XCTAssertEqual(actual.terrain, expected.terrain)
+            XCTAssertEqual(actual.roads, expected.roads)
+            XCTAssertEqual(actual.mapExpansion, expected.mapExpansion)
+            XCTAssertEqual(actual.wholeMapOpen, expected.wholeMapOpen)
+
+            XCTAssertEqual(actual.accounts.mode, mode == 0 ? .free : expected.accounts.mode)
+            XCTAssertEqual(actual.economy.unlimitedFunds, mode == 0 ? true : expected.economy.unlimitedFunds)
+            XCTAssertEqual(actual.annualTaxes, expected.annualTaxes)
+            XCTAssertEqual(actual.accounts.fareBaseline, expected.accounts.fareBaseline)
+            XCTAssertEqual(actual.accounts.fareRules, expected.accounts.fareRules)
+            XCTAssertEqual(actual.isTrafficControlEnabled, expected.isTrafficControlEnabled)
+            XCTAssertEqual(actual.keepLeft, expected.keepLeft)
+            XCTAssertEqual(actual.realCarLengths, expected.realCarLengths)
+            XCTAssertEqual(actual.rollingStockEconomics, expected.rollingStockEconomics)
+            XCTAssertEqual(actual.lineAccounts, expected.lineAccounts)
+            XCTAssertEqual(actual.flexDispatch, expected.flexDispatch)
+            XCTAssertEqual(actual.doorCrowding, expected.doorCrowding)
+            XCTAssertEqual(actual.realisticOperation, expected.realisticOperation)
+            XCTAssertEqual(actual.blockSections, expected.blockSections)
+            XCTAssertEqual(actual.curveSpeedLimits, expected.curveSpeedLimits)
+            XCTAssertEqual(actual.switchInterlocking, expected.switchInterlocking)
+
+            XCTAssertEqual(actual.passengerRoutingMode, expected.passengerRoutingMode)
+            XCTAssertEqual(actual.passengerPatience, expected.passengerPatience)
+            XCTAssertEqual(actual.modeShift, expected.modeShift)
+            XCTAssertEqual(actual.realTransfers, expected.realTransfers)
+            XCTAssertEqual(actual.weeklyDemand, expected.weeklyDemand)
+            XCTAssertEqual(actual.tidalDemand, expected.tidalDemand)
+            XCTAssertEqual(actual.distanceDemand, expected.distanceDemand)
+            XCTAssertEqual(actual.farDemand, expected.farDemand)
+            XCTAssertEqual(actual.outsideConnections, expected.outsideConnections)
+            XCTAssertEqual(actual.busSubsidies, expected.busSubsidies)
+            XCTAssertEqual(actual.busSatisfactionFeedback, expected.busSatisfactionFeedback)
+            XCTAssertEqual(actual.transitDisruptions, expected.transitDisruptions)
+            XCTAssertEqual(actual.demandEvents?.seed, expected.demandEvents?.seed)
+            XCTAssertEqual(actual.disruptions, expected.disruptions)
+            XCTAssertEqual(actual.townGrowth, expected.townGrowth)
+            XCTAssertEqual(actual.landDemand, expected.landDemand)
+            XCTAssertEqual(actual.cityBuildings, expected.cityBuildings)
+            XCTAssertEqual(actual.cityDemand, expected.cityDemand)
+            XCTAssertEqual(actual.cityFootprints, expected.cityFootprints)
+            XCTAssertEqual(actual.areaBuyOut, expected.areaBuyOut)
+            XCTAssertEqual(actual.freight?.buildingMaterials, expected.freight?.buildingMaterials)
+            XCTAssertEqual(actual.cityRequests?.seed, expected.cityRequests?.seed)
+
+            // These lists and the requests they generate depend on map data.
+            XCTAssertNil(actual.tourism)
+            XCTAssertEqual(actual.demandEvents?.sites, [])
+            XCTAssertEqual(actual.demandEvents?.venues, [])
+            XCTAssertTrue(actual.airports.isEmpty)
+        }
+    }
+
+    /// A new Taiwan game with Bannan line bought, run every 6 minutes.
+    private func bannanGame(managementMode: Int32 = 0) throws -> (handle: UnsafeMutableRawPointer, line: Int32, spent: Int64) {
+        let handle = try XCTUnwrap(worldCreateTaiwanNew(managementMode))
         var spent: Int64 = 0, index: Int32 = -1
         XCTAssertEqual(worldBuyLine(handle, "trtc:BL", &spent, &index), rgStatusOk)
         XCTAssertGreaterThanOrEqual(index, 0)
         XCTAssertEqual(worldLineSetHeadway(handle, index, 6), rgStatusOk)
-        return (handle, index)
+        return (handle, index, spent)
+    }
+
+    func testBannanPurchaseAndServiceInBothModes() throws {
+        for mode in [Int32(1), 0] {
+            let game = try bannanGame(managementMode: mode)
+            defer { worldFree(game.handle) }
+            let bought = try world(game.handle)
+            let line = try XCTUnwrap(bought.lines.first)
+            XCTAssertEqual(game.line, 0)
+            XCTAssertEqual(line.code?.text, "BL")
+            XCTAssertEqual(line.stops.count, 7)
+            XCTAssertEqual(line.trains.count, 4)
+            XCTAssertEqual(line.targetHeadways, TargetHeadways(peak: 6, offPeak: 6, low: 8))
+            if mode == 1 {
+                XCTAssertGreaterThan(game.spent, 0)
+                XCTAssertEqual(game.spent, bought.accounts.assets.reduce(Int64(0)) { $0 + $1.cost.amount })
+                XCTAssertFalse(bought.landDemand, "An empty managed map needs the catalog's station demand")
+            } else {
+                XCTAssertEqual(game.spent, 0)
+                XCTAssertTrue(bought.landDemand)
+            }
+            XCTAssertEqual(bought.economy.balance.amount, 15_000_000_000 - game.spent)
+            XCTAssertEqual(line.stops.compactMap { bought.stationDemand(of: $0)?.dailyTrips },
+                           [6_500, 8_000, 13_500, 18_000, 14_500, 15_000, 10_000])
+
+            XCTAssertEqual(worldAdvance(game.handle, 240), 1)
+            XCTAssertEqual(worldSeconds(game.handle), 7 * 3_600 + 240)
+            XCTAssertEqual(worldAdvance(game.handle, 360), 1)
+            let running = try world(game.handle)
+            XCTAssertEqual(running.clock.now.seconds, 7 * 3_600 + 600)
+            XCTAssertTrue(running.trains.contains { $0.position != bought.train(id: $0.id)?.position })
+            XCTAssertTrue(line.stops.contains { running.passengerLedger(of: $0).released > 0 })
+        }
+    }
+
+    func testBannanPurchaseLeavesOnDemandLandInCharge() throws {
+        let fresh = try XCTUnwrap(worldCreateTaiwanNew(1))
+        defer { worldFree(fresh) }
+        var source = try world(fresh)
+        source.setLandOnDemand()
+        let handle = try load(JSONEncoder().encode(SavedGame(world: source)))
+        defer { worldFree(handle) }
+        XCTAssertEqual(worldBuyLine(handle, "trtc:BL", nil, nil), rgStatusOk)
+        let bought = try world(handle)
+        XCTAssertTrue(bought.landDemand)
+        XCTAssertNotNil(bought.landBlocks)
+        XCTAssertTrue(bought.stations.allSatisfy { bought.stationDemand(of: $0.id) == nil })
     }
 
     // MARK: - Paused lines through a save

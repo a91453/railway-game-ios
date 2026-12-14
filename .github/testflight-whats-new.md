@@ -1,13 +1,23 @@
-0.7.0 (171) 測試重點
+0.7.0 (173) 熱修與測試重點
 
-0.7.0 首支測試版（含 170 全部 3D 記憶體與效能修正）：
-- 綠色低地板電車換上更精細的新模型（近／遠景一致），到站會開關車門。
-- 3D 近看時，京阪、近鐵、南海、500 系、九州觀光列車、台鐵柴客與客車、輕軌、路面電車和文湖線停站也會開關車門。
-- 路線與車站面板新增班距、轉乘與行車建議，一眼掌握營運重點。
-- 優化 3D 農田邊界繪製，相鄰田埂不再重疊閃爍。
+這版新增：
+- 列車展示新增阪急 1000 系（神戶線、寶塚線的八輛編成）。
+
+修好了：
+- 已裝過的地圖包有新版時，不再因重複排程錯誤（BAErrorDomain 100）卡在舊版，新版關西／各地場景包可正常完成下載更新。
+- 大型路網開啟 3D 時，地圖包重試不再讓取消中的場景建置層層重疊耗盡記憶體導致閃退；首次載入畫面期間也不會誤把自動畫質鎖死在最低檔。
+- 九州實景地圖已買豐肥本線時，熊本市電 A 系統不再因交會高度不足無法購買。
+- 幫既有實景路線加蓋車庫時會補配時刻表所需列車，阪神本線也不再於無尼崎車庫狀態下誤售。
 
 請幫忙看：
-- 更新後開啟「這版新增」小卡（繁中／英／日）是否顯示正常。
-- 近看各線列車停站開關車門（含綠色低地板電車）、開啟路線／車站面板查看營運建議與田野 3D 邊界。
+- 已裝過關西地圖包並跑過大型路網的存檔，更新到 173 後確認關西地圖包順利更新、開 3D 幾分鐘不閃退且自動畫質正常。
+- 列車展示看阪急 1000 系；若遇問題請用 TestFlight 截圖回饋。
 
-謝謝！
+What's new in 0.7.0 (173)
+- Train showcase: the Hankyu 1000 series of the Kobe and Takarazuka Lines.
+Fixed:
+- Installed map packs now update cleanly without stalling on a duplicate download error (BAErrorDomain 100).
+- Opening 3D on a large network no longer piles up cancelled scene builds (crash) or locks automatic graphics quality to the lowest tier while loading.
+- Kyushu map: Kumamoto Tram A Line can now be bought after the Hohi Line.
+- Adding a depot to a real-world line now buys the trains its timetable needs, and the Hanshin Main Line requires its Amagasaki depot.
+Please test updating from 172 on an existing Kansai save and opening 3D view. Report issues with TestFlight screenshot feedback.
