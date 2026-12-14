@@ -78,6 +78,23 @@ public struct RealLineBundle: Hashable, Sendable {
         return RealBranchLine.airportExpressCorridorNoteText(blockSections: blockSections, in: language)
     }
 
+    /// Decision 1403: the one-line reminder the list of lines for sale
+    /// shows under a bundle holding Hong Kong's Airport Express
+    /// (`hkmtr:AEL`), whichever rules are set: under simple rules it keeps
+    /// to its own track, under realistic signalling it shares the Tung
+    /// Chung Line's west of Tsing Yi (decision 1289). The card says which
+    /// applies now (``corridorNoteText(blockSections:in:)``). `nil` for
+    /// bundles without it.
+    public func sharedTrackNote(in language: DisplayLanguage) -> String? {
+        guard lines.contains(where: { $0.id == SharedCorridorSpec.airportExpressOnTungChung.line }) else {
+            return nil
+        }
+        return language.text(
+            "Shares tracks with the Tung Chung Line west of Tsing Yi under signalling rules",
+            "號誌規則下青衣以西與東涌綫共軌"
+        )
+    }
+
     /// Decision 1058 (BUNDLE-SHARED-TRACK, the owner on 2026-11-29: 「福岡
     /// 三條其實沒共線 應該能拆開買 有共線的在一起買」): the lines that only
     /// meet another of their system at an interchange, on track and
@@ -476,11 +493,16 @@ extension GameSession {
     /// refusal says why.
     @discardableResult
     public func acquireRealLines(_ offer: RealLineBundleOffer) -> Bool {
+        // Decision 1451: timed, so a stall it causes is named.
+        FrameCostMeter.shared.measure(.purchase) { buyRealLines(offer) }
+    }
+
+    private func buyRealLines(_ offer: RealLineBundleOffer) -> Bool {
         guard let acquisitions = offer.acquisitions, let first = offer.offers.first else {
             message = StatusMessage(kind: .failure, text: offer.problemText(in: language) ?? "")
             return false
         }
-        guard acquisitions.count > 1 else { return acquireRealLine(first) }
+        guard acquisitions.count > 1 else { return buyRealLine(first) }
         let ownedBefore = Set(world.mapExpansion?.owned ?? [])
         let names = acquisitions.map(\.lineName).joined(separator: language.text(", ", "、"))
         let stations = Set(acquisitions.flatMap { $0.stops.map(\.name) }).count

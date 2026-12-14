@@ -419,7 +419,8 @@ struct Map3DFollowFrameCount {
         }
         var seen: [Seen] = chunks.map { chunk in
             let detailed = !chunk.coarse && camera.wantsDetail(minimum: chunk.minimum, maximum: chunk.maximum)
-            let closeUp = !chunk.close.isEmpty
+            // Decision 1437: or its kit layouts, drawn with it.
+            let closeUp = (!chunk.close.isEmpty || !chunk.cityKits.isEmpty)
                 && camera.drawsClose(minimum: chunk.minimum, maximum: chunk.maximum, detailed: detailed, coarse: chunk.coarse)
             let level = eachItsOwn
                 ? Map3DFarDetail.level(distance: Map3DFarDetail.distance(minimum: chunk.minimum, maximum: chunk.maximum, from: camera))
@@ -450,7 +451,7 @@ struct Map3DFollowFrameCount {
             seen[entry.place].closeUp = false
         }
         // The main pass.
-        var propModels: Set<Int> = [], signs = 0, boxes = 0
+        var propModels: Set<Int> = [], signs = 0, boxes = 0, kitPrototypes: Set<Int> = []
         for one in seen where one.inView && one.share != .nothing {
             let chunk = one.chunk, afar = chunk.farLevels[one.level]
             drawn += 1
@@ -466,6 +467,9 @@ struct Map3DFollowFrameCount {
                 add("in full: city", (chunk.mesh.indices.count - chunk.baseIndexCount) / 3, draws: 0)
                 if one.closeUp {
                     add("in full: closest detail", chunk.close.indices.count / 3)
+                    // Decision 1437: a draw a prototype, counted below.
+                    add("in full: kit layouts", Map3DCityKitPrototypes.triangles(of: chunk.cityKits), draws: 0)
+                    kitPrototypes.formUnion(chunk.cityKits.map(\.prototype))
                     add("in full: street fronts", chunk.facade.indices.count / 3)
                 } else {
                     add("in full: stand-ins", chunk.standIn.indices.count / 3)
@@ -488,11 +492,11 @@ struct Map3DFollowFrameCount {
         }
         // Decision 1212: a draw call a model of street furniture, one for
         // the signs, one for the boxes.
-        mainDraws += propModels.count + (signs > 0 ? 1 : 0) + (boxes > 0 ? 1 : 0)
+        mainDraws += propModels.count + (signs > 0 ? 1 : 0) + (boxes > 0 ? 1 : 0) + kitPrototypes.count
         // The sun's map, the frame it is drawn again.
         guard let region = Map3DSunShadow.region(camera: camera, sun: sunWay, size: 2_048) else { return }
         let sunMatrix = region.matrix
-        var sunModels: Set<Int> = [], sunBoxes = 0
+        var sunModels: Set<Int> = [], sunBoxes = 0, sunKits: Set<Int> = []
         for one in seen where one.share != .nothing && Map3DCamera.sees(minimum: one.chunk.minimum, maximum: one.chunk.maximum, through: sunMatrix) {
             let chunk = one.chunk, afar = chunk.farLevels[one.level]
             let sunAfar = chunk.farLevels[Map3DSunShadow.farLevel(one.level, fine: fineSun)]
@@ -508,13 +512,18 @@ struct Map3DFollowFrameCount {
                 let props = propTriangles(chunk, shadow: true)
                 add(props.triangles, draws: 0)
                 sunModels.formUnion(props.models)
+                // Decision 1437: the kit layouts close up cast their models'.
+                if one.closeUp {
+                    add(Map3DCityKitPrototypes.triangles(of: chunk.cityKits), draws: 0)
+                    sunKits.formUnion(chunk.cityKits.map(\.prototype))
+                }
             } else if one.share < .ground {
                 add(sunAfar.far / 3)
                 add(sunAfar.boxTriangles, draws: 0)
                 sunBoxes += sunAfar.boxes
             }
         }
-        sunDraws += sunModels.count + (sunBoxes > 0 ? 1 : 0)
+        sunDraws += sunModels.count + (sunBoxes > 0 ? 1 : 0) + sunKits.count
     }
 }
 

@@ -289,6 +289,32 @@ final class Map3DMotionBudgetTests: XCTestCase {
         XCTAssertEqual(other.rung, 4)
     }
 
+    /// Decision 1451: while the scene is still being built (no chunks) a
+    /// slow half second is the build's, not the look's: no step down.
+    func testItTakesNoSampleWhileTheSceneHasNoChunks() {
+        XCTAssertFalse(Map3DLoadGovernor.shouldSample(chunks: 0))
+        XCTAssertFalse(Map3DLoadGovernor.shouldSample(chunks: 0, framePacingThrottled: true))
+        XCTAssertFalse(Map3DLoadGovernor.shouldSample(chunks: 12, framePacingThrottled: true))
+        XCTAssertTrue(Map3DLoadGovernor.shouldSample(chunks: 1))
+        XCTAssertTrue(Map3DLoadGovernor.shouldSample(chunks: 576, framePacingThrottled: false))
+
+        // 30 s of a sky-only load at 20 frames a second: nothing changes.
+        let sky = Map3DLoadGovernor.Sample(framesPerSecond: 20, aim: 60, gpuMilliseconds: 1, drawingStreets: false)
+        var loading = Map3DLoadGovernor()
+        for _ in 0..<60 { XCTAssertFalse(loading.record(sky, chunks: 0)) }
+        XCTAssertEqual(loading, Map3DLoadGovernor(), "no sample taken, no streak kept")
+        // Once chunks are drawn the same samples step it down as before.
+        var drawn = Map3DLoadGovernor()
+        XCTAssertFalse(drawn.record(sky, chunks: 40))
+        XCTAssertFalse(drawn.record(sky, chunks: 40))
+        XCTAssertTrue(drawn.record(sky, chunks: 40))
+        XCTAssertNotEqual(drawn.level, Map3DLoadGovernor().level, "stepped down")
+        // A held-back frame rate takes no sample either.
+        var paced = Map3DLoadGovernor()
+        for _ in 0..<10 { XCTAssertFalse(paced.record(Self.heavy, chunks: 40, framePacingThrottled: true)) }
+        XCTAssertEqual(paced, Map3DLoadGovernor())
+    }
+
     func testTheGPUBehindAloneSparesTheGPUBeforeTheStreets() {
         var governor = Map3DLoadGovernor(top: 3)
         var levels: [String] = []

@@ -35,6 +35,9 @@ public struct Map3DFrameBuffers<Buffer> {
         /// Decision 1212: merged per-frame batches for street props (main & sun shadow),
         /// distant city boxes (solid, see-through & sun shadow), and street signs.
         case propBatch, propShadowBatch, farBoxSolid, farBoxSeeThrough, farBoxShadow, signBatch
+        /// Decision 1437: the city's kit layouts' instances close up, merged
+        /// a prototype at a time (main and sun shadow).
+        case cityKitBatch, cityKitShadowBatch
     }
 
     /// How many sets there are: as many frames as the GPU may have in
