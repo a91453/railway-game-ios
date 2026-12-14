@@ -114,8 +114,8 @@ enum Map3DShopSignForm: Int, Sendable, CaseIterable {
     static let reach: Float = 0.8
     /// The sides a round box is cut with.
     static let roundSides = 12
-    /// The bracket's dark metal.
-    static let bracket = Map3DColor.rgb(0x3A3D40)
+    /// The bracket's dark metal (``Map3DPalette/signBracket``).
+    static let bracket = Map3DPalette.signBracket
 }
 
 extension Map3DScene.Builder {

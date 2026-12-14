@@ -76,14 +76,11 @@ public enum Map3DRealFacade {
     static let arcadeFrame: Float = 0.5
     static let fasciaFrame: Float = 0.35
     static let fasciaHeight: Float = 0.6
-    /// Decision 1392: the warm light inside a shop, seen along the top of
-    /// its window.
-    static let shopLight = Map3DColor.rgb(0xFFE2B0)
-    /// Decision 1392: a rolling shutter's grey, and the shade an open
-    /// shop's painted front is drawn in (a little lighter than an
-    /// arcade's shadow, its own so nothing takes it for one).
-    static let shutterGrey = Map3DColor.rgb(0xB9BCBF)
-    static let shopInterior = Map3DColor.rgb(0x76706A)
+    /// Decision 1392: the shop's light, rolling shutter and painted front
+    /// (``Map3DPalette``).
+    static let shopLight = Map3DPalette.shopLight
+    static let shutterGrey = Map3DPalette.shutterGrey
+    static let shopInterior = Map3DPalette.shopInterior
 
     /// Decision 1392: whether a building of `kind` and `storeys` whose
     /// longest street wall is `longestWall` long has an old town's narrow

@@ -970,8 +970,11 @@ struct Map3DRoadMarkings {
                         // Half a metre before the crossing's bars, the way
                         // that traffic comes.
                         let back = Self.crosswalkDepth / 2 + 0.5
-                        let foot = Map3DBaseMap.Point(x: zebra.point.x - way.x * back - way.z * keep * kerb,
-                                                      z: zebra.point.z - way.z * back + way.x * keep * kerb)
+                        // Decision 1392: facing the chord's way, its foot
+                        // beside the road's own segment, where the kerb is.
+                        let local = Self.dot(way, zebraOut) > 0 ? zebra.out : Map3DBaseMap.Point(x: -zebra.out.x, z: -zebra.out.z)
+                        let foot = Map3DBaseMap.Point(x: zebra.point.x - local.x * back - local.z * keep * kerb,
+                                                      z: zebra.point.z - local.z * back + local.x * keep * kerb)
                         crossingSigns.append(CrossingSign(foot: foot, along: way))
                     }
                 }
@@ -1070,7 +1073,9 @@ struct Map3DRoadMarkings {
                 }
             }
             // The signal at the kerb by the stop line, on the pavement.
-            signals.append(Signal(foot: moved(line.point, right(way), kerb), along: way, road: road, group: group))
+            // Decision 1392: facing the chord's way, its foot beside the
+            // road's own segment there, where the kerb is.
+            signals.append(Signal(foot: moved(line.point, right(toward(line.out)), kerb), along: way, road: road, group: group))
             // Decision 596: the traffic coming in waits at the stop line; who
             // crosses here waits at the crossing's ends.
             stops.append(Stop(point: line.point, along: way, road: road, group: group))
@@ -1189,12 +1194,15 @@ struct Map3DRoadMarkings {
     private mutating func addWalks(_ arm: Arm, crosswalk: Double, kerb: Double, road: Map3DSignalTiming.Road, group: Int) {
         guard let end = arm.place(crosswalk + Self.crosswalkDepth / 2 + Self.walkGap) else { return }
         let keep = Double(region.trafficSide)
-        // Decision 1392: across the arm's 12 m chord there.
+        // Decision 1392: each looks across the arm's 12 m chord there, its
+        // foot on the pavement beside the road's own segment (the kerb
+        // follows the segment, not the chord: on a bend the chord's side
+        // would set it off the pavement).
         let out = arm.heading(at: crosswalk + Self.crosswalkDepth / 2 + Self.walkGap) ?? end.out
-        let toward = Map3DBaseMap.Point(x: -out.x, z: -out.z)
-        let across = Map3DBaseMap.Point(x: -toward.z * keep, z: toward.x * keep)
+        let across = Map3DBaseMap.Point(x: out.z * keep, z: -out.x * keep)
+        let kerbSide = Map3DBaseMap.Point(x: end.out.z * keep, z: -end.out.x * keep)
         for side in [1.0, -1.0] {
-            walks.append(Walk(foot: Map3DBaseMap.Point(x: end.point.x + across.x * side * kerb, z: end.point.z + across.z * side * kerb),
+            walks.append(Walk(foot: Map3DBaseMap.Point(x: end.point.x + kerbSide.x * side * kerb, z: end.point.z + kerbSide.z * side * kerb),
                               facing: Map3DBaseMap.Point(x: -across.x * side, z: -across.z * side),
                               road: road == .main ? .cross : .main, group: group))
         }
