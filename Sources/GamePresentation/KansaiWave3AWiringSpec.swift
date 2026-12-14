@@ -319,14 +319,16 @@ struct KansaiWave3AFleetPlan: Hashable, Sendable {
     var cars: Int
     /// The set the line's odd-numbered trains are drawn as, if any.
     var alternateKey: String?
+    /// Additional sets drawn on selected runs (``Map3DRealTrains/Formation/runs``).
+    var runKeys: Set<String> = []
     var status: Status
 
     static let wave3A: [KansaiWave3AFleetPlan] = [
-        // Decision 1455: the Kita-Osaka Kyuko's own 9000 series, ten cars,
-        // its odd-numbered trains the Midosuji Line's 30000 series running
-        // through to Minoh-kayano.
+        // Decision 1455 / 1467: the Kita-Osaka Kyuko's 9000 series, its
+        // odd-numbered trains the Midosuji Line's 30000 series running
+        // through to Minoh-kayano, and every fourth run the 8000 series.
         .init(line: "kitaosaka:NB", modelKey: Map3DKitaOsaka9000.key, cars: Map3DKitaOsaka9000.cars,
-              alternateKey: Map3DOsakaMetro30000.key, status: .drawn),
+              alternateKey: Map3DOsakaMetro30000.key, runKeys: [Map3DKitaOsaka8000.key], status: .drawn),
         // Decision 1450 / 1465: Hankyu's 1000 series on both lines, with
         // the 8000 series as Kobe's odd-numbered alternate fleet.
         .init(line: "hankyu:HKKB", modelKey: Map3DHankyu1000.key, cars: Map3DHankyu1000.cars, alternateKey: Map3DHankyu8000.key, status: .drawn),

@@ -928,8 +928,10 @@ Kintetsu Railway	近畿日本鉄道
 Kintetsu Series 5820	近鉄5820系
 Kintetsu Series 80000 Hinotori	近鉄80000系ひのとり
 Kintetsu Series 8A	近鉄8A系
+Kita-Osaka 8000 series	北大阪急行8000形
 Kita-Osaka 9000 / Series 30000	北大阪急行9000形／30000系
 Kita-Osaka 9000 series	北大阪急行9000形
+Kita-Osaka Kyuko 8000 series	北大阪急行 8000形
 Kita-Osaka Kyuko 9000 series	北大阪急行 9000形
 Kitakyushu Monorail	北九州モノレール
 Kobe Airport	神戸空港

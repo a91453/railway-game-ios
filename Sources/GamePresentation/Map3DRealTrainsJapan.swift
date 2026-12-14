@@ -186,9 +186,14 @@ extension Map3DRealTrains {
             // Decision 1455: the Kita-Osaka Kyuko Namboku Line's 9000
             // series, ten cars, its odd-numbered trains the Midosuji
             // Line's 30000 series running through (ready for when it goes
-            // on sale).
-            return id == "NB"
-                ? Formation(key: Map3DKitaOsaka9000.key, cars: Map3DKitaOsaka9000.cars, alternate: Map3DOsakaMetro30000.key) : nil
+            // on sale). Decision 1467: and the 8000 series POLESTAR
+            // sharing every fourth run alongside the 9000.
+            guard id == "NB" else { return nil }
+            let polestar = Formation(key: Map3DKitaOsaka8000.key, cars: Map3DKitaOsaka8000.cars)
+            var runs: [Int: Formation] = [:]
+            for run in stride(from: 2, to: 300, by: 4) { runs[run] = polestar }
+            return Formation(key: Map3DKitaOsaka9000.key, cars: Map3DKitaOsaka9000.cars,
+                             alternate: Map3DOsakaMetro30000.key, runs: runs)
         default:
             return nil
         }
