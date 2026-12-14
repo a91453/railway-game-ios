@@ -555,7 +555,7 @@ public enum Map3DCabModels {
              "jrwest223", "hankyu2300", "osakametro30000",
              "jrwest225", "keihan8000", "hanshin1000", "jrwest323", "jrwest321", "jrwest207", "hankyu1000",
              "hankyu8000", "hankyu9000", "hankyu1300",
-             "kyotosubway20", "kitaosaka9000", "kitaosaka8000", "hanshin5700", "nankai8300",
+             "kyotosubway20", "kitaosaka9000", "kitaosaka8000", "hanshin5700", "hanshin8000", "nankai8300",
              "kintetsu9020",
              "osakametro22", "osakametro23", "osakametro25",
              "mtrurbanline", "mtrtuenmaline", "mtreastrailline", "mtrtungchung",

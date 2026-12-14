@@ -427,6 +427,11 @@ public enum Map3DTrainDoors {
         // car turned round.
         add(Map3DKintetsu9020.key, meshes: ["head": "kintetsu-9020-cab-panto", "tail": "kintetsu-9020-cab"],
             turning: back)
+        // Decision 1473: the Hanshin 8000 series' four roles, its back half's
+        // pantograph cars (`pantoBack`) and tail cab car turned round.
+        add(Map3DHanshin8000.key, meshes: ["head": "hanshin-8000-cab", "panto": "hanshin-8000-mid-panto",
+                                           "pantoBack": "hanshin-8000-mid-panto", "tail": "hanshin-8000-cab"],
+            turning: back)
         return table
     }()
 

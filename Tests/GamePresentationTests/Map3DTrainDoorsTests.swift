@@ -497,7 +497,7 @@ final class Map3DTrainDoorsTests: XCTestCase {
                               "jrWest323", "jrWest281", "jrWest271", "osakaMetro30000", "hankyu2300", "hanshin1000",
                               // Decision 1347: the green tram, its cars two sections each.
                               "greenTram"]
-        + phase2B + kansaiWave3 + [Map3DNankai8300.key, Map3DHankyu8000.key, Map3DHankyu9000.key, Map3DKitaOsaka8000.key, Map3DHankyu1300.key, Map3DOsakaMetro25.key, Map3DKintetsu9020.key] + kitaOsakaHanshin + osakaMetro22And23
+        + phase2B + kansaiWave3 + [Map3DNankai8300.key, Map3DHankyu8000.key, Map3DHankyu9000.key, Map3DKitaOsaka8000.key, Map3DHankyu1300.key, Map3DOsakaMetro25.key, Map3DKintetsu9020.key, Map3DHanshin8000.key] + kitaOsakaHanshin + osakaMetro22And23
 
     /// Decision 1458: the eight Kansai cars of wave 3.
     static let kansaiWave3 = ["osakaMetro400", "osakaMetro66", "jrWest321", "jrWest207", "kintetsu5820", "kintetsu8A",
@@ -583,9 +583,10 @@ final class Map3DTrainDoorsTests: XCTestCase {
         // decision 1467: and the Kita-Osaka 8000 series's 2 meshes and 24 doors;
         // decision 1468: and the Hankyu 1300 series's 3 meshes and 24 doors;
         // decision 1469: and the Osaka Metro 25 series's 2 meshes and 24 doors;
-        // decision 1470: and the Kintetsu 9020 series's 2 meshes and 16 doors.
-        XCTAssertEqual(used.count, 162)
-        XCTAssertEqual(doors, 1364)
+        // decision 1470: and the Kintetsu 9020 series's 2 meshes and 16 doors;
+        // decision 1473: and the Hanshin 8000 series's 2 meshes and 24 doors.
+        XCTAssertEqual(used.count, 164)
+        XCTAssertEqual(doors, 1388)
     }
 
     /// Decision 1347: whether `car`'s doors (each its left and right
@@ -1017,6 +1018,40 @@ final class Map3DTrainDoorsTests: XCTestCase {
             XCTAssertTrue(doors.allSatisfy { abs($0.x.upperBound - $0.x.lowerBound - 1.30) < 0.001 }, name)
             let leaves = try XCTUnwrap(pack.index(of: name).flatMap { pack.doorRigs[$0] }, name).leaves
             XCTAssertEqual(leaves.count, 16, name)
+        }
+    }
+
+    /// Decision 1473: the Hanshin 8000's four roles (`head`, `panto`, `pantoBack`, `tail`)
+    /// open their meshes' doors, with both `pantoBack` and `tail` turned round;
+    /// three double doors a side, none a crew door.
+    func testHanshin8000RolesTurnWithTheirCars() throws {
+        let table = Doors.definitions
+        func xs(_ name: String) throws -> [ClosedRange<Float>] { try XCTUnwrap(table[name], name).map(\.x) }
+        func mesh(_ name: String) throws -> [Map3DCarDoor] { try XCTUnwrap(Map3DTrainDoorTable.doors[name], name) }
+        let key = Map3DHanshin8000.key
+        let names = table.keys.filter { $0.hasPrefix("set-\(key)-") }.sorted()
+        XCTAssertEqual(names, ["head", "panto", "pantoBack", "tail"].map { "set-\(key)-\($0)" })
+        XCTAssertNil(table["set-\(key)-car"])
+        XCTAssertNil(table["set-\(key)Far-head"], "far cars keep their doors shut")
+        let cab = try mesh("hanshin-8000-cab"), mid = try mesh("hanshin-8000-mid-panto")
+        XCTAssertEqual(table["set-\(key)-head"], cab)
+        XCTAssertEqual(table["set-\(key)-panto"], mid)
+        let pantoBack = try XCTUnwrap(table["set-\(key)-pantoBack"])
+        XCTAssertEqual(try xs("set-\(key)-pantoBack"), mid.map { -$0.x.upperBound ... -$0.x.lowerBound })
+        XCTAssertEqual(pantoBack.map(\.left), mid.map(\.right))
+        XCTAssertEqual(pantoBack.map(\.side), mid.map { -$0.side })
+        let tail = try XCTUnwrap(table["set-\(key)-tail"])
+        XCTAssertEqual(try xs("set-\(key)-tail"), cab.map { -$0.x.upperBound ... -$0.x.lowerBound })
+        XCTAssertEqual(tail.map(\.left), cab.map(\.right))
+        XCTAssertEqual(tail.map(\.side), cab.map { -$0.side })
+        let pack = Map3DModelPack.standard.withoutVertices()
+        for name in names {
+            let doors = try XCTUnwrap(table[name], name)
+            XCTAssertEqual(doors.count, 6, name)
+            XCTAssertTrue(doors.allSatisfy { !$0.crew }, name)
+            XCTAssertTrue(doors.allSatisfy { abs($0.x.upperBound - $0.x.lowerBound - 1.30) < 0.001 }, name)
+            let leaves = try XCTUnwrap(pack.index(of: name).flatMap { pack.doorRigs[$0] }, name).leaves
+            XCTAssertEqual(leaves.count, 12, name)
         }
     }
 }
