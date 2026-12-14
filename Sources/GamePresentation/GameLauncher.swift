@@ -2424,7 +2424,9 @@ public final class GameLauncher {
                     )
                 }
             }.value
-            self.install(data, roads: roads)
+            // Decision 1451: timed, so a stall it causes (a map pack that
+            // came, read again) is named rather than counted in "other".
+            FrameCostMeter.shared.measure(.purchase) { self.install(data, roads: roads) }
         }
     }
 

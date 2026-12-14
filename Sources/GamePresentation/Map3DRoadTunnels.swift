@@ -262,8 +262,21 @@ extension Map3DScene.Builder {
             vertex.y = max(-Self.roadPortalDeepest, min(part.floor, ground(vertex.x, vertex.z) - Map3DRoadTunnelPortals.embed))
         }
         mesh.append(local, at: origin, forward: along)
+        // Clip the synthetic hillside mound against active rail/road cuts so a neighbouring
+        // sunken road or rail trench is never buried under an adjacent portal's side slope.
+        var hillside = Map3DMesh()
         Self.addPortalHillside(part, gallery: portal.style == .daylightGallery, color: cover.color, paint: cover.paint,
-                               ground: ground, world: world, clear: { p in clear.contains { $0.contains(p) } }, into: &mesh)
+                               ground: ground, world: world, clear: { p in clear.contains { $0.contains(p) } }, into: &hillside)
+        if !hillside.indices.isEmpty {
+            let points = hillside.vertices.map(\.position)
+            let triangles = hillside.indices.map { Int($0) }
+            let clipped = outsideTrenches(points, triangles: triangles, lift: 0, roadCuts: true, roadBedCuts: true, level: true)
+            if clipped.points.count == points.count && clipped.triangles.count == triangles.count {
+                mesh.append(hillside)
+            } else if !clipped.triangles.isEmpty {
+                mesh.addFlat(clipped.points, triangles: clipped.triangles, color: cover.color, paint: cover.paint)
+            }
+        }
         // The floor over the drawn ground, which would show through the
         // opening (the road's own surface stops at the entrance): under a
         // gallery's open roof the road, lit; inside each bore dark.

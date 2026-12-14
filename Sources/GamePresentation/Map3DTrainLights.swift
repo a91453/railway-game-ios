@@ -50,7 +50,10 @@ public enum Map3DTrainLights {
     /// panorama's side windows are the passengers'
     /// (``Map3DKyushuAsoboy/cabReach``), and the 45DR1000's, whose first
     /// saloon windows begin 2.29 m from each end and whose cab glass ends
-    /// 0.73 m from it (``Map3DTRADiesel/railcarCabReach``).
+    /// 0.73 m from it (``Map3DTRADiesel/railcarCabReach``). Decision 1455:
+    /// and the Kita-Osaka Kyuko 9000 series', whose first passenger door's
+    /// glass begins 2.31 to 2.33 m from each coupler
+    /// (``Map3DKitaOsaka9000/cabReach``).
     private static let customCabReach: [(prefix: String, reach: Float)] = [
         ("set-" + Map3DKyushuKiha185.key, 1.5),
         ("set-emu3000", Map3DEMU3000.cabReach),
@@ -60,6 +63,7 @@ public enum Map3DTrainLights {
         ("set-" + Map3DN700SKamome.key, Map3DN700SKamome.cabReach),
         ("set-" + Map3DKyushuAsoboy.key, Map3DKyushuAsoboy.cabReach),
         ("set-dieselRailcar", Map3DTRADiesel.railcarCabReach),
+        ("set-" + Map3DKitaOsaka9000.key, Map3DKitaOsaka9000.cabReach),
     ]
 
     static func cabReach(for modelName: String) -> Float {

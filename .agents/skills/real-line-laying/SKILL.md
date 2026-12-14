@@ -11,7 +11,7 @@ description: 收購真實路線怎麼鋪（RealLineLaying、RealLineAcquisition�
 
 - 收購鋪線主程式在 `Sources/GamePresentation/RealLineAcquisition.swift`；共站路線以 `RealLineBundle` 整組出售，新地圖須補進 `SharedStationLayoutTests.mapsChecked` 與 `RealLineBundleTests`。
 - 改完必跑測試（須涵蓋同站不同購買順序與拆線重買）：
-  `swift test --skip-build --filter SharedStationLayoutTests`
+  `swift test --skip-build --filter "SharedStationLayoutTests|SharedStationLayoutKansaiTests"`（京阪神的共站在後者，決策 1452）
   `swift test --skip-build --filter "RealLineAcquisitionTests|RealLineRebuildTests|RealLineBoughtAgainTests|RealLineBundleTests"`
 - 可用 `SHARED_STATION_REPORT=/tmp/shared.txt` 輸出改前／改後各共站高度與價格對照；3D 預覽見 `tools/map3d-preview/README.md`。
 - 照 `CLAUDE.md` 回報 VERIFIED／UNVERIFIED（只改 `.json` 時刻表免重編 Swift，macOS Release 下不覆寫 `tools/train-models/hashes.lock.json`）。

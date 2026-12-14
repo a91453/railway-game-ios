@@ -1,0 +1,71 @@
+{
+  "comment" : "Decision 782: the models of the registered train kyotoSubway20: FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
+  "lampCount" : 8,
+  "lamps" : "a0abcc396c275c49",
+  "models" : {
+    "light-set-kyotoSubway20-car" : {
+      "hash" : "125cce54a3b754f5",
+      "triangles" : 272
+    },
+    "light-set-kyotoSubway20-head" : {
+      "hash" : "ea5daa57d88f9b51",
+      "triangles" : 252
+    },
+    "light-set-kyotoSubway20-panto" : {
+      "hash" : "125cce54a3b754f5",
+      "triangles" : 272
+    },
+    "light-set-kyotoSubway20-tail" : {
+      "hash" : "9f697e8e6656d351",
+      "triangles" : 252
+    },
+    "light-set-kyotoSubway20Far-car" : {
+      "hash" : "ddd246879d4a42f5",
+      "triangles" : 104
+    },
+    "light-set-kyotoSubway20Far-head" : {
+      "hash" : "bb9b91b5e98ed161",
+      "triangles" : 92
+    },
+    "light-set-kyotoSubway20Far-panto" : {
+      "hash" : "ddd246879d4a42f5",
+      "triangles" : 104
+    },
+    "light-set-kyotoSubway20Far-tail" : {
+      "hash" : "524dc7f03614d161",
+      "triangles" : 92
+    },
+    "set-kyotoSubway20-car" : {
+      "hash" : "352af41a66c8fdf6",
+      "triangles" : 3696
+    },
+    "set-kyotoSubway20-head" : {
+      "hash" : "73d9f833642d2f8b",
+      "triangles" : 4214
+    },
+    "set-kyotoSubway20-panto" : {
+      "hash" : "487ee7437e3ff042",
+      "triangles" : 4048
+    },
+    "set-kyotoSubway20-tail" : {
+      "hash" : "f55ac7dfaf575163",
+      "triangles" : 4214
+    },
+    "set-kyotoSubway20Far-car" : {
+      "hash" : "7e81a9f8d5e3701f",
+      "triangles" : 1488
+    },
+    "set-kyotoSubway20Far-head" : {
+      "hash" : "60a3601099f87e8d",
+      "triangles" : 1918
+    },
+    "set-kyotoSubway20Far-panto" : {
+      "hash" : "a54f57845889c0d0",
+      "triangles" : 1720
+    },
+    "set-kyotoSubway20Far-tail" : {
+      "hash" : "d692f0e4f8d01b07",
+      "triangles" : 1918
+    }
+  }
+}

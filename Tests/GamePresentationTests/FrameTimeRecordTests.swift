@@ -170,6 +170,138 @@ final class FrameTimeRecordTests: XCTestCase {
         XCTAssertFalse(read.lines(in: .english).joined().contains("that frame"))
     }
 
+    /// Decision 1432 (MEAS-0): every frame's four stages are counted into
+    /// the stretch's (the sun's shadow map only over the frames that drew
+    /// it again), the frame with the most triangles keeps its own, the
+    /// four draw calls add up to that frame's, and the report says both in
+    /// either language.
+    func testAFramesFourStagesAreTimedAndTheirDrawCallsAddUp() throws {
+        func stages(sun: (Double, Int)? = nil, _ opaque: (Double, Int), _ moving: (Double, Int), _ late: (Double, Int)) -> FrameTimePasses {
+            FrameTimePasses(
+                sunShadow: sun.map { FrameTimePasses.Pass(milliseconds: $0.0, drawCalls: $0.1) },
+                opaqueScene: FrameTimePasses.Pass(milliseconds: opaque.0, drawCalls: opaque.1),
+                movingItems: FrameTimePasses.Pass(milliseconds: moving.0, drawCalls: moving.1),
+                translucentAndLate: FrameTimePasses.Pass(milliseconds: late.0, drawCalls: late.1)
+            )
+        }
+        let light = stages((3.0, 120), (1.0, 50), (0.4, 30))
+        let heavy = stages(sun: (2.0, 100), (4.0, 200), (1.5, 60), (0.5, 47))
+        let lighter = stages((2.0, 110), (0.5, 40), (0.3, 20))
+        XCTAssertEqual(heavy.drawCalls, 407, "the four stages' are the frame's")
+        XCTAssertEqual(heavy.milliseconds, 8)
+        XCTAssertEqual(light.drawCalls, 200, "no sun map drawn: three stages")
+        // A stage's time is kept to a hundredth, and is never below 0.
+        XCTAssertEqual(FrameTimePasses.Pass(milliseconds: 3.14159, drawCalls: 1).milliseconds, 3.14)
+        XCTAssertEqual(FrameTimePasses.Pass(milliseconds: -2, drawCalls: 1).milliseconds, 0)
+        XCTAssertEqual(FrameTimePasses.Pass(milliseconds: .nan, drawCalls: 1).milliseconds, 0)
+
+        let meter = FrameTimeMeter()
+        meter.begin(context3D, at: 0, wall: 0)
+        beat(meter, Array(repeating: 16.7, count: 12), from: 1)
+        meter.drew(cpuMilliseconds: 6, triangles: 900_000, drawCalls: light.drawCalls, chunks: 90,
+                   peak: FrameTimePeak(scene: 700_000, sunMap: 0, passes: light))
+        meter.drew(cpuMilliseconds: 11, triangles: 2_540_868, drawCalls: heavy.drawCalls, chunks: 140,
+                   peak: FrameTimePeak(scene: 1_400_000, sunMap: 900_000, camera: 148, passes: heavy))
+        meter.drew(cpuMilliseconds: 5, triangles: 800_000, drawCalls: lighter.drawCalls, chunks: 150,
+                   peak: FrameTimePeak(scene: 600_000, sunMap: 0, passes: lighter))
+        // An older caller's frame, with nothing said of its stages: its CPU
+        // time is counted, and no stage.
+        meter.drew(cpuMilliseconds: 5, triangles: 100, drawCalls: 1, chunks: 1)
+        let segment = try XCTUnwrap(meter.end(at: 3))
+        XCTAssertEqual(segment.cpu?.count, 4)
+        XCTAssertEqual(segment.passes, FrameTimePassStats(
+            sunShadow: FrameTimeStats(count: 1, median: 2, p95: 2, p99: 2, longest: 2),
+            opaqueScene: FrameTimeStats(count: 3, median: 3, p95: 4, p99: 4, longest: 4),
+            movingItems: FrameTimeStats(count: 3, median: 1, p95: 1.5, p99: 1.5, longest: 1.5),
+            translucentAndLate: FrameTimeStats(count: 3, median: 0.4, p95: 0.5, p99: 0.5, longest: 0.5)
+        ))
+        // The frame with the most triangles keeps its own stages.
+        XCTAssertEqual(segment.peak, FrameTimePeak(scene: 1_400_000, sunMap: 900_000, camera: 148, passes: heavy))
+        XCTAssertEqual(segment.peak?.passes?.drawCalls, 407)
+        XCTAssertEqual(segment.drawCalls, 407)
+
+        // Written and read again, nothing is lost.
+        var log = FrameTimeLog()
+        log.add(segment)
+        let read = FrameTimeLog.decoded(try log.encoded())
+        XCTAssertEqual(read, log)
+        XCTAssertEqual(read.segments.first?.passes?.opaqueScene?.p95, 4)
+        XCTAssertEqual(read.segments.first?.peak?.passes?.sunShadow, FrameTimePasses.Pass(milliseconds: 2, drawCalls: 100))
+        XCTAssertEqual(read.segments.first?.peak?.passes?.opaqueScene, FrameTimePasses.Pass(milliseconds: 4, drawCalls: 200))
+        XCTAssertEqual(read.segments.first?.peak?.passes?.translucentAndLate.drawCalls, 47)
+
+        let english = try XCTUnwrap(log.reportText(in: .english))
+        XCTAssertTrue(english.contains(
+            "  CPU encode by stage (3 frames), median / p95: sun shadow 2.0 / 2.0 ms (redrawn ×1) · opaque scene 3.0 / 4.0 ms"
+                + " · trains and moving 1.0 / 1.5 ms · translucent and late 0.4 / 0.5 ms"
+        ), english)
+        XCTAssertTrue(english.contains(
+            "  frame with the most triangles, encode: sun shadow 2.00 ms, 100 draw calls"
+                + " · opaque scene 4.00 ms, 200 draw calls (50% of 8.00 ms, 49% of 407 draw calls)"
+                + " · trains and moving 1.50 ms, 60 draw calls · translucent and late 0.50 ms, 47 draw calls"
+        ), english)
+        // After the line of the most triangles, which reads as it did.
+        let most = try XCTUnwrap(english.range(of: "most 2540868 triangles, 407 draw calls, 150 chunks (that frame: scene budgeted 1400000"))
+        XCTAssertLessThan(most.lowerBound, try XCTUnwrap(english.range(of: "CPU encode by stage")).lowerBound)
+        let chinese = try XCTUnwrap(log.reportText(in: .traditionalChinese))
+        XCTAssertTrue(chinese.contains(
+            "  各階段 CPU 編碼（3 格），中位數／p95：太陽陰影 2.0 / 2.0 ms（重畫 ×1） · 不透明場景 3.0 / 4.0 ms"
+                + " · 列車與動件 1.0 / 1.5 ms · 半透明與後段 0.4 / 0.5 ms"
+        ), chinese)
+        XCTAssertTrue(chinese.contains(
+            "  三角形最多那一格的編碼：太陽陰影 2.00 ms、100 draw call"
+                + " · 不透明場景 4.00 ms、200 draw call（占 8.00 ms 的 50%、407 draw call 的 49%）"
+                + " · 列車與動件 1.50 ms、60 draw call · 半透明與後段 0.50 ms、47 draw call"
+        ), chinese)
+        // A frame that did not draw the sun's map again says three stages.
+        XCTAssertEqual(
+            light.line(in: .english),
+            "frame with the most triangles, encode: opaque scene 3.00 ms, 120 draw calls (68% of 4.40 ms, 60% of 200 draw calls)"
+                + " · trains and moving 1.00 ms, 50 draw calls · translucent and late 0.40 ms, 30 draw calls"
+        )
+        XCTAssertNil(FrameTimePassStats().line(in: .english), "no stage timed, no line")
+        // The flat map's stretch has no stages, whatever it is handed.
+        let flat = FrameTimeMeter()
+        flat.begin(context2D, at: 0, wall: 0)
+        beat(flat, Array(repeating: 16.7, count: 12), from: 1)
+        flat.drew(cpuMilliseconds: 5, triangles: 100, drawCalls: 200, chunks: 1, peak: FrameTimePeak(scene: 90, sunMap: 0, passes: light))
+        XCTAssertNil(try XCTUnwrap(flat.end(at: 3)).passes)
+    }
+
+    /// Decision 1432: a `frame-times.json` kept before it, with no stage
+    /// in a stretch or in its heaviest frame, still reads and reports as
+    /// it did, and written again gains no such part.
+    func testARecordKeptBeforeTheStagesStillReads() throws {
+        let old = #"{"segments":[{"began":1765000000,"chunks":140,"#
+            + #""context":{"lines":12,"map3D":"automatic, lower full","screen":"follow3D","speed":"normal","stations":184},"#
+            + #""cpu":{"count":600,"longest":14.2,"median":6.1,"p95":9.8,"p99":12},"drawCalls":407,"#
+            + #""gpu":{"count":600,"longest":15,"median":7.5,"p95":11,"p99":13.1},"#
+            + #""intervals":{"count":599,"longest":41.7,"median":16.7,"p95":16.8,"p99":33.3},"#
+            + #""memoryLeast":1300,"memoryPeak":1875,"memoryWarnings":0,"notPresented":0,"#
+            + #""peak":{"camera":148,"level":"lower full","scene":1400000,"sunMap":900000},"#
+            + #""seconds":10,"stalls":{"long":0,"severe":0,"short":0},"thermal":["nominal"],"triangles":2540868}]}"#
+        let log = FrameTimeLog.decoded(Data(old.utf8))
+        XCTAssertEqual(log.segments.count, 1, "an old record is not thrown away")
+        let segment = try XCTUnwrap(log.segments.first)
+        XCTAssertNil(segment.passes)
+        XCTAssertEqual(segment.peak, FrameTimePeak(scene: 1_400_000, sunMap: 900_000, level: "lower full", camera: 148))
+        XCTAssertNil(segment.peak?.passes)
+        XCTAssertEqual(segment.cpu, FrameTimeStats(count: 600, median: 6.1, p95: 9.8, p99: 12, longest: 14.2))
+        XCTAssertEqual(segment.drawCalls, 407)
+        let english = try XCTUnwrap(log.reportText(in: .english))
+        XCTAssertTrue(english.contains(
+            "most 2540868 triangles, 407 draw calls, 140 chunks"
+                + " (that frame: scene budgeted 1400000, sun map 900000, the rest 240868, camera 148 m; lower full)"
+        ), english)
+        XCTAssertFalse(english.contains("encode"), english)
+        let chinese = try XCTUnwrap(log.reportText(in: .traditionalChinese))
+        XCTAssertFalse(chinese.contains("編碼"), chinese)
+        XCTAssertFalse(String(decoding: try log.encoded(), as: UTF8.self).contains("passes"))
+        // Callers written before it go on as they were.
+        XCTAssertNil(FrameTimePeak(scene: 90, sunMap: 0).passes)
+        XCTAssertNil(FrameTimeSegment(context: context3D, began: 0, seconds: 60, intervals: nil).passes)
+    }
+
     func testThe3DMapsWorkMemoryAndHeat() throws {
         let meter = FrameTimeMeter()
         meter.begin(context3D, at: 0, wall: 0)

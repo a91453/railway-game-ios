@@ -142,7 +142,7 @@ final class Map3DSceneRebuildTests: XCTestCase {
                 || x.far.vertices != y.far.vertices || x.far.indices != y.far.indices || x.farBoxes != y.farBoxes
                 || x.close.vertices != y.close.vertices || x.standIn.vertices != y.standIn.vertices
                 || x.shadows.vertices != y.shadows.vertices || x.props.map(\.floats) != y.props.map(\.floats)
-                || x.signs != y.signs || x.cityTops != y.cityTops || x.coarse != y.coarse
+                || x.signs != y.signs || x.cityTops != y.cityTops || x.coarse != y.coarse || x.cityKits != y.cityKits
         }.map { "\($0.0.column),\($0.0.row)" }
         XCTAssertEqual(differing, [], file: file, line: line)
     }

@@ -77,6 +77,8 @@ final class Map3DStreamingTests: XCTestCase {
             // Decision 610: and the real buildings' street fronts.
             XCTAssertEqual(chunk.facade.vertices, same.facade.vertices, "\(key)")
             XCTAssertEqual(chunk.facade.indices, same.facade.indices, "\(key)")
+            // Decision 1437: and the kit layouts drawn as instances.
+            XCTAssertEqual(chunk.cityKits, same.cityKits, "\(key)")
             fronts += chunk.facade.triangleCount
         }
         // A busy place: the city, the station and the track are there.

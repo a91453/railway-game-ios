@@ -36,6 +36,12 @@ public struct RealLineListing: Hashable, Sendable {
     public let note: RealLineLandNote?
 
     public var isBuyable: Bool { note == nil }
+
+    /// Decision 1403: the row's shared-track reminder, only for the
+    /// Airport Express's bundle (``RealLineBundle/sharedTrackNote(in:)``).
+    public func sharedTrackNote(in language: DisplayLanguage) -> String? {
+        bundle.sharedTrackNote(in: language)
+    }
 }
 
 extension GameSession {
