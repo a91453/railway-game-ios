@@ -1,0 +1,219 @@
+{
+ "version": 1,
+ "decision": 1485,
+ "task": "SHINKANSEN-FLEET-DEPOT-OPERATIONS-SPEC",
+ "checkedOn": "2026-12-14",
+ "swiftSpec": "Sources/GamePresentation/ShinkansenFleetDepotSpec.swift",
+ "sources": {
+  "regions": "Sources/GameCore/World/MultiRegionContracts.swift 的 RegionID 與 BorderPortalCatalog（決策 1245）。",
+  "models": "Sources/GamePresentation/Map3D*.swift 各車型的 `public static let key`；路線車型見 Map3DRealTrainsJapan.swift（決策 977、998、1029、1066、1291、1301）。",
+  "formations": "JR 東海、JR 西日本、JR 九州公開的車輛介紹與列車編成（N700S、N700A、N700 7000/8000 番台、700 系 7000 番台、500 系 V 編成、N700S 8000 番台、800 系）。長度為先頭車 27.35 m（500 系 27.0 m）加中間車 25 m。",
+  "depots": "日文維基百科「博多総合車両所」（広島支所、岡山支所、本所）、「鳥飼車両基地」、「名古屋車両所」、「大井車両基地」條目，2026-12-14 查閱。只有一個公開來源的股道數記為 public-single-source，沒有來源或未用於本契約的記為 pending。"
+ },
+ "electrification": {"gaugeMm": 1435, "power": "AC 25 kV 60 Hz"},
+ "platformRequirementM": [
+  {"cars": 6, "meters": 160},
+  {"cars": 8, "meters": 210},
+  {"cars": 16, "meters": 410}
+ ],
+ "tokaidoUniformCars": 16,
+ "sections": [
+  {"id": "tokaido", "nameJA": "東海道新幹線", "systemID": "tokaidoshinkansen", "network": null, "endsJA": ["東京", "新大阪"],
+   "regions": ["jp-tokyo", "jp-nagoya", "jp-kansai"], "maxKmh": 285, "platformCars": 16, "allowedCars": [16],
+   "portals": ["portal-tokaido-east", "portal-tokaido-central"],
+   "note": "全線 16 輛統一編組：月台安全門與乘車位置依 16 輛對位，8 輛與 6 輛不得排入。"},
+  {"id": "sanyo", "nameJA": "山陽新幹線", "systemID": "sanyoshinkansen", "network": null, "endsJA": ["新大阪", "博多"],
+   "regions": ["jp-kansai", "jp-sanyo", "fukuoka"], "maxKmh": 300, "platformCars": 16, "allowedCars": [8, 16],
+   "portals": ["portal-sanyo-kansai", "portal-kanmon"],
+   "note": "16 輛與 8 輛混用；新大阪、新神戸屬 jp-kansai，山口縣與小倉、博多屬 fukuoka（決策 1245）。"},
+  {"id": "kyushu", "nameJA": "九州新幹線（鹿児島ルート）", "systemID": "kyushushinkansen", "network": "KS", "endsJA": ["博多", "鹿児島中央"],
+   "regions": ["fukuoka"], "maxKmh": 260, "platformCars": 8, "allowedCars": [6, 8], "portals": [],
+   "note": "月台為 8 輛長，16 輛不得自博多南下。"},
+  {"id": "nishiKyushu", "nameJA": "西九州新幹線", "systemID": "kyushushinkansen", "network": "NK", "endsJA": ["武雄温泉", "長崎"],
+   "regions": ["fukuoka"], "maxKmh": 260, "platformCars": 6, "allowedCars": [6], "portals": [],
+   "note": "與其他新幹線不相連的獨立區間，只跑 6 輛かもめ。"}
+ ],
+ "formations": [
+  {"id": "n700s-16", "series": "N700S", "operatorsJA": ["JR東海", "JR西日本"], "cars": 16, "lengthM": 404.7, "topKmh": 300,
+   "services": ["のぞみ", "ひかり", "こだま"],
+   "speeds": [{"section": "tokaido", "kmh": 285}, {"section": "sanyo", "kmh": 300}],
+   "model": {"status": "in-game", "key": "n700s"}},
+  {"id": "n700a-16", "series": "N700A", "operatorsJA": ["JR東海", "JR西日本"], "cars": 16, "lengthM": 404.7, "topKmh": 300,
+   "services": ["のぞみ", "ひかり", "こだま"],
+   "speeds": [{"section": "tokaido", "kmh": 285}, {"section": "sanyo", "kmh": 300}],
+   "model": {"status": "pending-new-model", "proposedKey": "n700a", "standInKey": "n700s"}},
+  {"id": "n700-7000-8000", "series": "N700 7000/8000", "operatorsJA": ["JR西日本", "JR九州"], "cars": 8, "lengthM": 204.7, "topKmh": 300,
+   "services": ["みずほ", "さくら", "つばめ"],
+   "speeds": [{"section": "sanyo", "kmh": 300}, {"section": "kyushu", "kmh": 260}],
+   "model": {"status": "in-game", "key": "kyushuN700"}},
+  {"id": "700-7000", "series": "700 7000", "operatorsJA": ["JR西日本"], "cars": 8, "lengthM": 204.7, "topKmh": 285,
+   "services": ["ひかりレールスター", "こだま"],
+   "speeds": [{"section": "sanyo", "kmh": 285}],
+   "model": {"status": "pending-new-model", "proposedKey": "series700RailStar", "standInKey": "series700"}},
+  {"id": "500-v", "series": "500 V", "operatorsJA": ["JR西日本"], "cars": 8, "lengthM": 204.0, "topKmh": 285,
+   "services": ["こだま"],
+   "speeds": [{"section": "sanyo", "kmh": 285}],
+   "model": {"status": "in-game", "key": "shinkansen500"}},
+  {"id": "n700s-8000-kamome", "series": "N700S 8000", "operatorsJA": ["JR九州"], "cars": 6, "lengthM": 154.7, "topKmh": 260,
+   "services": ["かもめ"],
+   "speeds": [{"section": "nishiKyushu", "kmh": 260}],
+   "model": {"status": "in-game", "key": "n700sKamome"}},
+  {"id": "800-6", "series": "800", "operatorsJA": ["JR九州"], "cars": 6, "lengthM": 154.7, "topKmh": 260,
+   "services": ["つばめ"],
+   "speeds": [{"section": "kyushu", "kmh": 260}],
+   "model": {"status": "in-game", "key": "kyushu800"}}
+ ],
+ "portals": [
+  {"id": "portal-tokaido-east", "section": "tokaido", "from": "jp-nagoya", "to": "jp-tokyo", "handoverKmh": 285},
+  {"id": "portal-tokaido-central", "section": "tokaido", "from": "jp-kansai", "to": "jp-nagoya", "handoverKmh": 285},
+  {"id": "portal-sanyo-kansai", "section": "sanyo", "from": "jp-sanyo", "to": "jp-kansai", "handoverKmh": 275},
+  {"id": "portal-kanmon", "section": "sanyo", "from": "fukuoka", "to": "jp-sanyo", "handoverKmh": 300}
+ ],
+ "depots": [
+  {"id": "oi", "nameJA": "東京仕業検査車両所（大井車両基地）", "operatorJA": "JR東海", "region": "jp-tokyo", "sections": ["tokaido"],
+   "accessJA": "品川以南自本線分岐的回送線",
+   "trackGroups": [
+    {"id": "oi-stabling", "kind": "stabling", "maxCars": 16, "tracks": null, "trackNumbers": null, "trackCountSource": "pending"}
+   ]},
+  {"id": "nagoya-hibitsu", "nameJA": "名古屋車両所（日比津）", "operatorJA": "JR東海", "region": "jp-nagoya", "sections": ["tokaido"],
+   "accessJA": "名古屋駅西側的回送線",
+   "trackGroups": [
+    {"id": "nagoya-hibitsu-arrival", "kind": "arrivalDeparture", "maxCars": 16, "tracks": null, "trackNumbers": null, "trackCountSource": "pending"}
+   ]},
+  {"id": "torikai", "nameJA": "鳥飼車両基地（大阪仕業検査車両所）", "operatorJA": "JR東海", "region": "jp-kansai", "sections": ["tokaido"],
+   "accessJA": "新大阪駅東側的回送線",
+   "trackGroups": [
+    {"id": "torikai-arrival", "kind": "arrivalDeparture", "maxCars": 16, "tracks": null, "trackNumbers": null, "trackCountSource": "pending"},
+    {"id": "torikai-stabling", "kind": "stabling", "maxCars": 16, "tracks": null, "trackNumbers": null, "trackCountSource": "pending"}
+   ]},
+  {"id": "okayama", "nameJA": "博多総合車両所 岡山支所", "operatorJA": "JR西日本", "region": "jp-sanyo", "sections": ["sanyo"],
+   "accessJA": "岡山駅西側（北長瀬）",
+   "trackGroups": [
+    {"id": "okayama-stabling", "kind": "stabling", "maxCars": null, "tracks": 14, "trackNumbers": null, "trackCountSource": "public-single-source"},
+    {"id": "okayama-inspection", "kind": "inspection", "maxCars": null, "tracks": 2, "trackNumbers": null, "trackCountSource": "public-single-source"}
+   ]},
+  {"id": "hiroshima", "nameJA": "博多総合車両所 広島支所", "operatorJA": "JR西日本", "region": "jp-sanyo", "sections": ["sanyo"],
+   "accessJA": "広島駅東側（矢賀）分岐的單線入出庫線",
+   "trackGroups": [
+    {"id": "hiroshima-arrival-8", "kind": "arrivalDeparture", "maxCars": 8, "tracks": 6, "trackNumbers": [12, 13, 14, 15, 16, 17], "trackCountSource": "public-single-source"},
+    {"id": "hiroshima-arrival-16", "kind": "arrivalDeparture", "maxCars": 16, "tracks": 3, "trackNumbers": [18, 19, 20], "trackCountSource": "public-single-source"},
+    {"id": "hiroshima-stabling", "kind": "stabling", "maxCars": null, "tracks": 8, "trackNumbers": null, "trackCountSource": "public-single-source"},
+    {"id": "hiroshima-inspection", "kind": "inspection", "maxCars": null, "tracks": 2, "trackNumbers": null, "trackCountSource": "public-single-source"}
+   ]},
+  {"id": "hakata", "nameJA": "博多総合車両所（本所）", "operatorJA": "JR西日本", "region": "fukuoka", "sections": ["sanyo"],
+   "accessJA": "博多南線（博多駅經回送線，所內設博多南駅）",
+   "trackGroups": [
+    {"id": "hakata-arrival", "kind": "arrivalDeparture", "maxCars": 16, "tracks": null, "trackNumbers": null, "trackCountSource": "pending"}
+   ]},
+  {"id": "kumamoto", "nameJA": "熊本総合車両所", "operatorJA": "JR九州", "region": "fukuoka", "sections": ["kyushu"],
+   "accessJA": "熊本駅以南",
+   "trackGroups": [
+    {"id": "kumamoto-stabling", "kind": "stabling", "maxCars": 8, "tracks": null, "trackNumbers": null, "trackCountSource": "pending"}
+   ]},
+  {"id": "omura", "nameJA": "大村車両基地", "operatorJA": "JR九州", "region": "fukuoka", "sections": ["nishiKyushu"],
+   "accessJA": "新大村駅附近",
+   "trackGroups": [
+    {"id": "omura-stabling", "kind": "stabling", "maxCars": 6, "tracks": null, "trackNumbers": null, "trackCountSource": "pending"}
+   ]}
+ ],
+ "overnight": {
+  "basis": "game-baseline",
+  "note": "各基地末班入庫與首班出庫的編成數是遊戲自己的最小規劃基準，不是實際運用數；各區時刻表進遊戲時改為由時刻表推算。",
+  "lastInboundWindow": {"start": "23:00", "end": "24:00"},
+  "firstOutboundWindow": {"start": "06:00", "end": "07:00"},
+  "depots": [
+   {"depot": "oi", "expected": "pending",
+    "lastInbound": [{"formation": "n700s-16", "sets": 4}, {"formation": "n700a-16", "sets": 2}],
+    "firstOutbound": [{"formation": "n700s-16", "sets": 4}, {"formation": "n700a-16", "sets": 2}],
+    "requiredMinimumTracks": [{"cars": 16, "tracks": 6}]},
+   {"depot": "nagoya-hibitsu", "expected": "pending",
+    "lastInbound": [{"formation": "n700s-16", "sets": 1}, {"formation": "n700a-16", "sets": 1}],
+    "firstOutbound": [{"formation": "n700s-16", "sets": 1}, {"formation": "n700a-16", "sets": 1}],
+    "requiredMinimumTracks": [{"cars": 16, "tracks": 2}]},
+   {"depot": "torikai", "expected": "pending",
+    "lastInbound": [{"formation": "n700s-16", "sets": 2}, {"formation": "n700a-16", "sets": 1}],
+    "firstOutbound": [{"formation": "n700s-16", "sets": 2}, {"formation": "n700a-16", "sets": 1}],
+    "requiredMinimumTracks": [{"cars": 16, "tracks": 3}]},
+   {"depot": "hiroshima", "expected": "balanced",
+    "lastInbound": [{"formation": "n700s-16", "sets": 1}, {"formation": "n700a-16", "sets": 1}, {"formation": "n700-7000-8000", "sets": 2}, {"formation": "700-7000", "sets": 3}, {"formation": "500-v", "sets": 2}],
+    "firstOutbound": [{"formation": "n700s-16", "sets": 1}, {"formation": "n700a-16", "sets": 1}, {"formation": "n700-7000-8000", "sets": 2}, {"formation": "700-7000", "sets": 3}, {"formation": "500-v", "sets": 2}],
+    "expectedPlan": [
+     {"formation": "n700s-16", "trackGroup": "hiroshima-arrival-16", "sets": 1},
+     {"formation": "n700a-16", "trackGroup": "hiroshima-arrival-16", "sets": 1},
+     {"formation": "n700-7000-8000", "trackGroup": "hiroshima-arrival-8", "sets": 2},
+     {"formation": "700-7000", "trackGroup": "hiroshima-arrival-8", "sets": 3},
+     {"formation": "500-v", "trackGroup": "hiroshima-arrival-8", "sets": 1},
+     {"formation": "500-v", "trackGroup": "hiroshima-arrival-16", "sets": 1}
+    ]},
+   {"depot": "hakata", "expected": "pending",
+    "lastInbound": [{"formation": "n700s-16", "sets": 2}, {"formation": "n700-7000-8000", "sets": 3}],
+    "firstOutbound": [{"formation": "n700s-16", "sets": 2}, {"formation": "n700-7000-8000", "sets": 3}],
+    "requiredMinimumTracks": [{"cars": 16, "tracks": 2}, {"cars": 8, "tracks": 3}]},
+   {"depot": "kumamoto", "expected": "pending",
+    "lastInbound": [{"formation": "n700-7000-8000", "sets": 2}, {"formation": "800-6", "sets": 2}],
+    "firstOutbound": [{"formation": "n700-7000-8000", "sets": 2}, {"formation": "800-6", "sets": 2}],
+    "requiredMinimumTracks": [{"cars": 8, "tracks": 2}, {"cars": 6, "tracks": 2}]},
+   {"depot": "omura", "expected": "pending",
+    "lastInbound": [{"formation": "n700s-8000-kamome", "sets": 2}],
+    "firstOutbound": [{"formation": "n700s-8000-kamome", "sets": 2}],
+    "requiredMinimumTracks": [{"cars": 6, "tracks": 2}]}
+  ]
+ },
+ "forbidden": {
+  "runs": [
+   {"formation": "n700-7000-8000", "section": "tokaido", "reason": "8 輛不得排入東海道 16 輛統一編組"},
+   {"formation": "700-7000", "section": "tokaido", "reason": "8 輛不得排入東海道 16 輛統一編組"},
+   {"formation": "500-v", "section": "tokaido", "reason": "8 輛不得排入東海道 16 輛統一編組"},
+   {"formation": "800-6", "section": "tokaido", "reason": "6 輛不得排入東海道 16 輛統一編組"},
+   {"formation": "n700s-8000-kamome", "section": "tokaido", "reason": "西九州獨立運用"},
+   {"formation": "n700s-16", "section": "kyushu", "reason": "16 輛超過九州新幹線 8 輛月台"},
+   {"formation": "n700a-16", "section": "kyushu", "reason": "16 輛超過九州新幹線 8 輛月台"},
+   {"formation": "n700s-16", "section": "nishiKyushu", "reason": "16 輛超過西九州新幹線 6 輛月台"},
+   {"formation": "n700s-8000-kamome", "section": "sanyo", "reason": "西九州獨立運用"},
+   {"formation": "n700s-8000-kamome", "section": "kyushu", "reason": "西九州獨立運用"},
+   {"formation": "800-6", "section": "sanyo", "reason": "800 系只跑九州新幹線"},
+   {"formation": "700-7000", "section": "kyushu", "reason": "レールスター只跑山陽"},
+   {"formation": "500-v", "section": "kyushu", "reason": "V 編成只跑山陽"}
+  ],
+  "crossings": [
+   {"formation": "n700-7000-8000", "portal": "portal-tokaido-central"},
+   {"formation": "n700-7000-8000", "portal": "portal-tokaido-east"},
+   {"formation": "700-7000", "portal": "portal-tokaido-central"},
+   {"formation": "500-v", "portal": "portal-tokaido-central"},
+   {"formation": "800-6", "portal": "portal-kanmon"},
+   {"formation": "n700s-8000-kamome", "portal": "portal-kanmon"},
+   {"formation": "n700s-16", "portal": "portal-hokuriku-south"},
+   {"formation": "n700s-16", "portal": "portal-unknown"}
+  ],
+  "stabling": [
+   {"formation": "n700s-16", "trackGroup": "hiroshima-arrival-8"},
+   {"formation": "n700a-16", "trackGroup": "hiroshima-arrival-8"},
+   {"formation": "n700-7000-8000", "trackGroup": "oi-stabling"},
+   {"formation": "500-v", "trackGroup": "torikai-arrival"},
+   {"formation": "n700s-8000-kamome", "trackGroup": "hakata-arrival"},
+   {"formation": "n700s-16", "trackGroup": "kumamoto-stabling"},
+   {"formation": "800-6", "trackGroup": "hakata-arrival"},
+   {"formation": "700-7000", "trackGroup": "hiroshima-inspection"},
+   {"formation": "700-7000", "trackGroup": "hiroshima-stabling"}
+  ]
+ },
+ "pendingItems": [
+  {"id": "depot-oi-tracks", "scope": "oi-stabling", "detail": "大井車両基地的留置與着発股道數沒有公開來源，待官方或第二來源。"},
+  {"id": "depot-nagoya-hibitsu-tracks", "scope": "nagoya-hibitsu-arrival", "detail": "名古屋車両所：日文維基百科記載着発収容線 11 本，只有單一來源，待第二來源；線長未記載。"},
+  {"id": "depot-torikai-tracks", "scope": "torikai-arrival", "detail": "鳥飼車両基地：日文維基百科記載着発収容線 17 本（出典 2002 年雜誌），只有單一來源且年代久，待第二來源。"},
+  {"id": "depot-torikai-stabling-tracks", "scope": "torikai-stabling", "detail": "鳥飼車両基地：日文維基百科記載電留線 20 本（西 16、東 4），只有單一來源，待第二來源；各線長未記載。"},
+  {"id": "depot-hakata-tracks", "scope": "hakata-arrival", "detail": "博多総合車両所本所：日文維基百科記載着発収容線 21 本（其中 1 本兼博多南駅月台）與電留線 6 本，只有單一來源，待第二來源；8 輛與 16 輛線的分配未記載。"},
+  {"id": "depot-kumamoto-tracks", "scope": "kumamoto-stabling", "detail": "熊本総合車両所的股道數與線長沒有核對；maxCars 8 依九州新幹線最長編成推定。"},
+  {"id": "depot-omura-tracks", "scope": "omura-stabling", "detail": "大村車両基地的股道數與線長沒有核對；maxCars 6 依西九州新幹線編成推定。"},
+  {"id": "depot-okayama-length-split", "scope": "okayama-stabling", "detail": "岡山支所電留線 14 本中 16 輛與 8 輛線的分配沒有公開記載，未知前不配車。"},
+  {"id": "depot-okayama-second-source", "scope": "okayama", "detail": "岡山支所電留線 14 本、檢修線 2 本只有日文維基百科一個來源，待第二來源。"},
+  {"id": "depot-hiroshima-second-source", "scope": "hiroshima", "detail": "広島支所 12–17 番 8 輛、18–20 番 16 輛、留置線 8、檢修線 2 只有日文維基百科一個來源，且該條目對 2010 年增設的着発収容線數前後不一，待第二來源。"},
+  {"id": "depot-hiroshima-stabling-length", "scope": "hiroshima-stabling", "detail": "広島支所留置線 8 本的有效長未記載，未知前不配車。"},
+  {"id": "shin-osaka-jr-west-overnight", "scope": "jp-kansai", "detail": "JR 西日本在新大阪站內夜間停放的 8 輛編成沒有模型化；鳥飼屬東海道，不收 8 輛。"},
+  {"id": "nishi-kyushu-platform-length", "scope": "nishiKyushu", "detail": "西九州新幹線月台實際建設長度待核對；本契約以 6 輛運用為準。"},
+  {"id": "model-n700a", "scope": "n700a-16", "detail": "N700A 沒有自己的 3D 模型，暫以 n700s 代畫；新模型鍵 n700a 待實裝。"},
+  {"id": "model-700-7000", "scope": "700-7000", "detail": "700 系 7000 番台（ひかりレールスター）沒有自己的 3D 模型，暫以 16 輛 series700 代畫；新模型鍵 series700RailStar 待實裝。"},
+  {"id": "overnight-baseline", "scope": "overnight", "detail": "各基地末班入庫與首班出庫編成數是遊戲基準，各區時刻表進遊戲時改由時刻表推算。"},
+  {"id": "regions-not-open", "scope": "jp-tokyo jp-nagoya jp-kansai jp-sanyo", "detail": "這四區在 RegionID.isOpenForGameplay 仍為 false；本契約只供開區接線時讀用。"}
+ ]
+}
