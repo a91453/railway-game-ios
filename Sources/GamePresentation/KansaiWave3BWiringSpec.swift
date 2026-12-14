@@ -526,6 +526,9 @@ enum KansaiWave3BTrackLevels {
         "hanshin:HS|神戶三宮": .init(.underground, 0),
         "hankyu:HKKB|神戶三宮": .init(.elevated, 0),
         "jrwest:A|三之宮": .init(.elevated, 0),
+        // Nankai's Namba viaduct (line on sale already) sits apart from
+        // Midosuji, Yotsubashi, Sennichimae, Osaka-Namba and JR-Namba.
+        "nankai:NK|難波": .init(.elevated, 0),
     ]
 
     /// All three.
@@ -892,7 +895,7 @@ struct NambaComplexInterchangeSpec: Hashable, Sendable {
             Member(levelKey: "hanshin:HSN|大阪難波", stationBody: "hanshin|大阪難波", level: .underground, tier: 0, axis: .eastWest, standing: .onSale),
             Member(levelKey: "kintetsu:A|大阪難波", stationBody: "kintetsu|大阪難波", level: .underground, tier: 0, axis: .eastWest, standing: .onSale),
             Member(levelKey: "jrwest:Q|JR難波", stationBody: "jrwest|JR難波", level: .underground, tier: 0, axis: .northSouth, standing: .notOnMap),
-            Member(levelKey: "nankai:NK|難波", stationBody: "nankai|難波", level: .elevated, tier: 0, axis: .northSouth, standing: .notOnMap),
+            Member(levelKey: "nankai:NK|難波", stationBody: "nankai|難波", level: .elevated, tier: 0, axis: .northSouth, standing: .onSale),
         ],
         links: [
             Link(a: "hanshin|大阪難波", b: "kintetsu|大阪難波", relation: .coBuiltThrough, candidateMetres: 0),

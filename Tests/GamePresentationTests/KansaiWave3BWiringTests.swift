@@ -444,7 +444,7 @@ final class KansaiWave3BWiringTests: XCTestCase {
             XCTAssertFalse(contract.undeclared.contains(key), key)
         }
         let declared = KansaiWave3BTrackLevels.declared
-        XCTAssertEqual(declared.count, 26)
+        XCTAssertEqual(declared.count, 27)
         XCTAssertEqual(
             declared.count,
             KansaiWave3BTrackLevels.contracted.count + KansaiWave3BTrackLevels.neighbours.count + KansaiWave3BTrackLevels.proposed.count
@@ -697,16 +697,18 @@ final class KansaiWave3BWiringTests: XCTestCase {
         XCTAssertNil(namba.relation(between: "osakametro|難波", and: "osakametro|梅田"))
         XCTAssertFalse(namba.mayShareAStation("osakametro|難波", "osakametro|梅田"))
 
-        // JR-Namba is under the ground, Nankai's Namba on its viaduct;
-        // neither railway is on the map.
+        // JR-Namba is under the ground off the map; Nankai's Namba is on
+        // sale on its viaduct, its level kept here until declared in the game.
         let offMap = namba.members.filter { $0.standing == .notOnMap }
-        XCTAssertEqual(offMap.map(\.stationBody), ["jrwest|JR難波", "nankai|難波"])
-        XCTAssertEqual(offMap.map(\.level), [.underground, .elevated])
+        XCTAssertEqual(offMap.map(\.stationBody), ["jrwest|JR難波"])
+        XCTAssertEqual(offMap.map(\.level), [.underground])
         let onSale = try Self.sections()
         for member in offMap {
             XCTAssertNil(onSale[member.line], member.line)
             XCTAssertNil(RealTrackLevel.declared[member.levelKey], member.levelKey)
         }
+        XCTAssertNotNil(onSale["nankai:NK"], "nankai:NK")
+        XCTAssertNil(RealTrackLevel.declared["nankai:NK|難波"], "nankai:NK|難波")
 
         // Distances are the map pack's.
         let pack = try Self.packCoordinates()
