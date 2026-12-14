@@ -67,6 +67,16 @@ final class Map3DTrainOwnGlassTests: XCTestCase {
             // mask's dark; only slot 7 is lit.
             text = mesh
             slot = UInt8(Map3DNankai8300.glassIndex)
+        } else if let mesh = Map3DOsakaMetro22.encoded[model.name] {
+            // Decision 1464: the Osaka Metro 22's cab glass (slot 7) is
+            // dark; only slot 8 is lit.
+            text = mesh
+            slot = UInt8(Map3DOsakaMetro22.glassIndex)
+        } else if let mesh = Map3DOsakaMetro23.encoded[model.name] {
+            // Decision 1464: the Osaka Metro 23's cab glass (slot 7) is
+            // dark; only slot 8 is lit.
+            text = mesh
+            slot = UInt8(Map3DOsakaMetro23.glassIndex)
         } else {
             return nil
         }
