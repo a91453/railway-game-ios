@@ -330,6 +330,7 @@ The First Line	最初の路線
 The Fukuoka City Subway’s three lines, the Kuko, Hakozaki and Nanakuma lines, with their stations’ names in Chinese, English and Japanese. There is no published timetable, so their trains run at estimated intervals.	福岡市地下鉄の空港線・箱崎線・七隈線の3路線で、駅名は中国語・英語・日本語です。公開された時刻表がないため、列車は推定の運転間隔で走ります。
 The Fukuoka subway's Kuko and Hakozaki lines no longer queue late before their termini, and Kumamoto trams no longer get stuck going back to the depot in the morning.	福岡市地下鉄の空港線・箱崎線が終点手前で並んで遅れることがなくなり、熊本市電が朝に車庫へ戻るときに動けなくなることもなくなりました。
 The Green Line (Wuri–Wenxin–Beitun) from Beitun Main Station to HSR Taichung Station.	北屯総站〜高鉄台中駅間の緑線（烏日文心北屯線）。
+The Hankyu 1300 series joins the train showcase, and runs every other train on the Hankyu Kyoto and Osaka Metro Sakaisuji Lines as eight cars.	阪急1300系が車両展示に加わり、阪急京都線とOsaka Metro堺筋線で1本おきに8両編成で走るようになりました。
 The Hankyu 8000 series joins the train showcase, and runs every other train on the Hankyu Kobe Line as eight cars.	阪急8000系が車両展示に加わり、阪急神戸線で1本おきに8両編成で走るようになりました。
 The Hankyu 9000 series joins the train showcase, and runs every other train on the Hankyu Takarazuka Line as eight cars.	阪急9000系が車両展示に加わり、阪急宝塚線で1本おきに8両編成で走るようになりました。
 The Hanshin 5700 series joins the train showcase, and runs half of the Hanshin Main Line's locals as four cars.	阪神5700系が車両展示に加わり、阪神本線の普通列車の半数を4両編成で走るようになりました。
@@ -368,6 +369,7 @@ The Nippo Line from Kokura to Oita and on to Miyazaki Airport is on sale on the 
 The Nishi-Kyushu Shinkansen runs the N700S Kamome, and the suspended monorail has a new model.	西九州新幹線はN700S かもめになり、懸垂式モノレールは新しいモデルになりました。
 The OSM base map of real-world maps in Taiwan (OSM in the map style menu), which works without a network: sea, rivers, woods, parks, roads, boundaries and place names. The 3D map lays its sea, rivers, woods, parks and roads on the ground.	台湾の実在の地図の OSM ベースマップ（地図スタイルメニューの「OSM」）。ネットワークなしで表示できます：海、川、森林、公園、道路、境界、地名。3D地図では、海、川、森林、公園、道路を地面に描きます。
 The OSM base map of real-world maps outside Taiwan (OSM in the map style menu).	台湾以外の実在の地図の OSM ベースマップ（地図スタイルメニューの「OSM」）。
+The Osaka Metro 25 series joins the train showcase, and runs the Sennichimae Line's trains as four cars.	Osaka Metro 25系が車両展示に加わり、千日前線で4両編成として走るようになりました。
 The Peak Tram in Hong Kong can be followed on the 3D map, and its track now shows ballast, sleepers and rails.	香港のピークトラムを3D地図で追従できるようになり、線路には道床、枕木、レールが描かれます。
 The Pingxi Line is ours now, built for coal and losing money. Reach {0} riders a day and a year's net profit of {1}. The Sky Lantern Festival brings crowds to Shifen and Pingxi: get trains ready for it!	平渓線は私たちの路線になりました。石炭輸送のために造られ、赤字が続いています。1日の利用者{0}人、年間純利益{1}を達成しましょう。天灯祭りには十分と平渓に人が押し寄せます。列車を備えておきましょう！
 The Puyuma's roof now carries two air-conditioning covers per car, as the real train does.	普悠瑪号の屋根を実車どおり、1両につき大きな冷房カバー2つにしました。

@@ -142,6 +142,8 @@ public enum RealLineStock {
         // Decision 1464: the Tanimachi and Yotsubashi Lines' commuter trains.
         case Map3DOsakaMetro22.key: language.text("Series 22", "22 系")
         case Map3DOsakaMetro23.key: language.text("Series 23", "23 系")
+        // Decision 1469: the Sennichimae Line's trains.
+        case Map3DOsakaMetro25.key: language.text("Series 25", "25 系")
         // Decision 1291: the JR Kyoto and Kobe Lines' other fleet, and
         // Kansai's trains for the lines not yet on sale.
         case Map3DJRWest225.key: language.text("Series 225-100", "225 系 100 番台")
@@ -168,6 +170,8 @@ public enum RealLineStock {
         case Map3DHankyu8000.key: language.text("Hankyu Series 8000", "阪急 8000 系")
         // Decision 1466: the Hankyu Takarazuka Line's alternate 9000 series fleet.
         case Map3DHankyu9000.key: language.text("Hankyu Series 9000", "阪急 9000 系")
+        // Decision 1468: the Hankyu Kyoto and Sakaisuji Lines' alternate 1300 series fleet.
+        case Map3DHankyu1300.key: language.text("Hankyu Series 1300", "阪急 1300 系")
         // Decision 1453: the Kyoto Municipal Subway Karasuma Line's trains.
         case Map3DKyotoSubway20.key: language.text("Kyoto Subway Series 20", "京都市營地下鐵 20 系")
         // Decision 1455: the Kita-Osaka Kyuko's trains, through onto the Midosuji Line.
