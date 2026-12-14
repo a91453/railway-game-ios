@@ -156,7 +156,7 @@ extension Map3DScene.Builder {
                 let triangles = Earcut.triangulate([corners.map { (x: $0.x - first.x, y: $0.y - first.y) }])
                 // Each triangle cut until no side is longer than `longest`,
                 // its pieces by the block their middle lies in.
-                var byChunk: [ChunkKey: (points: [Map3DPoint], normals: [Map3DPoint], triangles: [Int])] = [:]
+                var byChunk: [ChunkKey: (anchor: Map3DPoint, points: [Map3DPoint], normals: [Map3DPoint], triangles: [Int])] = [:]
                 var index = 0
                 while index + 2 < triangles.count {
                     var stack = [(corners[triangles[index]], corners[triangles[index + 1]], corners[triangles[index + 2]])]
@@ -188,8 +188,9 @@ extension Map3DScene.Builder {
                             state.hongKongWalkways.slopeTrianglesOnRoads += 1
                             continue
                         }
-                        let key = key(of: Map3DPoint(Float(centre.x), 0, Float(centre.z)))
-                        var batch = byChunk[key] ?? (points: [], normals: [], triangles: [])
+                        let anchor = Map3DPoint(Float(centre.x), 0, Float(centre.z))
+                        let key = key(of: anchor)
+                        var batch = byChunk[key] ?? (anchor: anchor, points: [], normals: [], triangles: [])
                         for corner in [a, b, c] {
                             let x = Float((corner.x - originX) / Self.metre), z = Float((corner.y - originY) / Self.metre)
                             batch.triangles.append(batch.points.count)
@@ -201,8 +202,8 @@ extension Map3DScene.Builder {
                     }
                 }
                 for key in byChunk.keys.sorted() {
-                    guard let batch = byChunk[key], let anchor = batch.points.first else { continue }
-                    mesh(at: anchor) {
+                    guard let batch = byChunk[key] else { continue }
+                    mesh(at: batch.anchor) {
                         $0.addFlat(batch.points, triangles: batch.triangles, color: look.colour, paint: look.paint, normals: batch.normals)
                     }
                 }

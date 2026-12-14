@@ -114,8 +114,11 @@ public final class HKSlopes: Sendable {
         box = (try read.i32(), try read.i32(), try read.i32(), try read.i32())
         let faceCount = Int(try read.u32()), wallCount = Int(try read.u32()), cornerCount = Int(try read.u32())
         _ = try read.u32()
-        // A face takes 18 bytes at least, a wall 16, a corner 4.
-        guard faceCount * 18 + wallCount * 16 + cornerCount * 4 <= read.bytes.count else { throw read.damaged("counts past its end") }
+        // The header takes 40 bytes, each face 14 at least (8 metadata,
+        // 2 ring length, 4 extra for its first corner), a wall 16, a corner 4.
+        guard Self.headerSize + faceCount * 14 + wallCount * 16 + cornerCount * 4 <= read.bytes.count else {
+            throw read.damaged("counts past its end")
+        }
         var faces: [Face] = [], ringCorners: [Range<Int>] = [], corners: [Corner] = []
         faces.reserveCapacity(faceCount)
         corners.reserveCapacity(cornerCount)
