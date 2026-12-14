@@ -414,6 +414,28 @@ public enum Map3DTrainDoors {
         // pantograph car), the tail turned round.
         add(Map3DKitaOsaka8000.key, meshes: ["head": "kita-osaka-8000-cab", "car": "kita-osaka-8000-mid",
                                              "tail": "kita-osaka-8000-cab"], turning: back)
+        // Decision 1468: the Hankyu 1300 series' three units (same cab
+        // mesh at front and tail turned round).
+        add(Map3DHankyu1300.key, meshes: ["head": "hankyu-1300-cab", "car": "hankyu-1300-mid",
+                                          "panto": "hankyu-1300-mid-panto", "tail": "hankyu-1300-cab"],
+            turning: back)
+        // Decision 1469: the Osaka Metro 25 series (no pantograph car),
+        // the tail cab car turned round.
+        add(Map3DOsakaMetro25.key, meshes: ["head": "osaka-metro-25-cab", "car": "osaka-metro-25-mid",
+                                            "tail": "osaka-metro-25-cab"], turning: back)
+        // Decision 1470: the Kintetsu 9020 series' two-car unit, its tail cab
+        // car turned round.
+        add(Map3DKintetsu9020.key, meshes: ["head": "kintetsu-9020-cab-panto", "tail": "kintetsu-9020-cab"],
+            turning: back)
+        // Decision 1473: the Hanshin 8000 series' four roles, its back half's
+        // pantograph cars (`pantoBack`) and tail cab car turned round.
+        add(Map3DHanshin8000.key, meshes: ["head": "hanshin-8000-cab", "panto": "hanshin-8000-mid-panto",
+                                           "pantoBack": "hanshin-8000-mid-panto", "tail": "hanshin-8000-cab"],
+            turning: back)
+        // Decision 1475: the Osaka Metro 20 series (no pantograph car),
+        // the tail turned round (``Map3DTrainSet/osakaMetro20(far:)``).
+        add(Map3DOsakaMetro20.key, meshes: ["head": "osaka-metro-20-cab", "car": "osaka-metro-20-mid",
+                                            "tail": "osaka-metro-20-cab"], turning: back)
         // Decision 1474: the Osaka Metro 30000A series Chuo Line
         // 6-car set (no pantograph car), the tail turned round.
         add(Map3DOsakaMetro30000A.key, meshes: ["head": "osaka-metro-30000a-cab",

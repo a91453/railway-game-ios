@@ -126,8 +126,13 @@ extension Map3DRealTrains {
             }
         case "hanshin" where id == "HS":
             // Decision 1457: the Main Line's locals, the 1000 series' six
-            // cars, its odd-numbered trains the 5700 series' four.
-            return Formation(key: Map3DHanshin1000.key, cars: 6, alternate: Map3DHanshin5700.key)
+            // cars, its odd-numbered trains the 5700 series' four. Decision
+            // 1473: every fourth train (2, 6, 10, …) the 8000 series' six.
+            let series8000 = Formation(key: Map3DHanshin8000.key, cars: Map3DHanshin8000.cars)
+            let runs = Dictionary(uniqueKeysWithValues: stride(from: 2, to: 300, by: 4).map {
+                ($0, series8000)
+            })
+            return Formation(key: Map3DHanshin1000.key, cars: 6, alternate: Map3DHanshin5700.key, runs: runs)
         case "hanshin" where id == "HSN", "kintetsu" where id == "A":
             // The pack has all-stop services only. Use the shared commuter
             // stock here and reserve the 80000 for limited expresses.
@@ -155,9 +160,11 @@ extension Map3DRealTrains {
             // Decision 1465: the Kobe Main Line runs the 8000 series as
             // its odd-numbered alternate fleet. Decision 1466: the
             // Takarazuka Main Line runs the 9000 series as its
-            // odd-numbered alternate fleet.
+            // odd-numbered alternate fleet. Decision 1468: the Kyoto
+            // Main Line runs the 1300 series as its odd-numbered
+            // alternate fleet.
             switch id {
-            case "HK": return Formation(key: Map3DHankyu2300.key, cars: Map3DHankyu2300.cars)
+            case "HK": return Formation(key: Map3DHankyu2300.key, cars: Map3DHankyu2300.cars, alternate: Map3DHankyu1300.key)
             case "HKKB": return Formation(key: Map3DHankyu1000.key, cars: Map3DHankyu1000.cars, alternate: Map3DHankyu8000.key)
             case "HKTB": return Formation(key: Map3DHankyu1000.key, cars: Map3DHankyu1000.cars, alternate: Map3DHankyu9000.key)
             default: return nil
@@ -171,8 +178,12 @@ extension Map3DRealTrains {
             // cars, which runs through onto it. Decision 1464: the
             // Tanimachi Line's 22 series, six cars, and the Yotsubashi
             // Line's 23 series, six cars (ready for when they go on sale).
+            // Decision 1468: the Sakaisuji Line's odd-numbered trains the
+            // Hankyu 1300 series running through. Decision 1469: the
+            // Sennichimae Line's 25 series, four cars.
             // Decision 1474: the Chuo Line runs the 30000A series
-            // alongside the 400 series on every fourth run.
+            // alongside the 400 series and 20 series on every fourth run.
+            // Decision 1475: the Chuo Line's alternate 20 series six-car fleet.
             switch id {
             case "M":
                 return Formation(key: Map3DOsakaMetro30000.key, cars: Map3DOsakaMetro30000.cars, alternate: Map3DKitaOsaka9000.key)
@@ -181,10 +192,11 @@ extension Map3DRealTrains {
                 var runs: [Int: Formation] = [:]
                 for run in stride(from: 2, to: 300, by: 4) { runs[run] = three }
                 return Formation(key: Map3DOsakaMetro400.key, cars: Map3DOsakaMetro400.cars,
-                                 alternate: Map3DOsakaMetro30000A.key, runs: runs)
-            case "K": return Formation(key: Map3DOsakaMetro66.key, cars: Map3DOsakaMetro66.cars)
+                                 alternate: Map3DOsakaMetro20.key, runs: runs)
+            case "K": return Formation(key: Map3DOsakaMetro66.key, cars: Map3DOsakaMetro66.cars, alternate: Map3DHankyu1300.key)
             case "T": return Formation(key: Map3DOsakaMetro22.key, cars: Map3DOsakaMetro22.cars)
             case "Y": return Formation(key: Map3DOsakaMetro23.key, cars: Map3DOsakaMetro23.cars)
+            case "S": return Formation(key: Map3DOsakaMetro25.key, cars: Map3DOsakaMetro25.cars)
             default: return nil
             }
         case "kyotosubway":
