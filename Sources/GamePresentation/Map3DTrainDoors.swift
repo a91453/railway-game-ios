@@ -385,6 +385,14 @@ public enum Map3DTrainDoors {
         // back turned round (``Map3DTrainSet/nankai8300(far:)``).
         add(Map3DNankai8300.key, meshes: ["head": "nankai-8300-cab", "car": "nankai-8300-mid", "tail": "nankai-8300-cab"],
             turning: back)
+        // Decision 1462: the Kita-Osaka 9000 (no pantograph car) and the
+        // Hanshin 5700 (its two-pantograph M1 the panto, the M2 the car),
+        // the tails turned round.
+        add(Map3DKitaOsaka9000.key, meshes: ["head": "kita-osaka-9000-cab", "car": "kita-osaka-9000-mid",
+                                             "tail": "kita-osaka-9000-cab"], turning: back)
+        add(Map3DHanshin5700.key, meshes: ["head": "hanshin-5700-cab", "car": "hanshin-5700-mid-1panto",
+                                           "panto": "hanshin-5700-mid-2panto", "tail": "hanshin-5700-cab"],
+            turning: back)
         return table
     }()
 

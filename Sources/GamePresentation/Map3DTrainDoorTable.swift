@@ -29,12 +29,19 @@
 ///
 /// Decision 1461: the Nankai 8300 series' cab and middle cars too, from
 /// the same tool and the very GLBs of its meshes; no crew door node.
+///
+/// Decision 1462: the Kita-Osaka Kyuko 9000 and the Hanshin 5700 too, the
+/// same way; neither has a crew door node, and each door is one node.
 enum Map3DTrainDoorTable {
     typealias Door = Map3DCarDoor
 
     /// Each near mesh's doors, the left wall's (+y) and the right's, in its
-    /// triangles' order.
-    static let doors: [String: [Door]] = [
+    /// triangles' order (kept in parts so Swift type-checks in small units).
+    static let doors: [String: [Door]] = [part1, part2, part3, part4, part5, part6].reduce(into: [:]) { all, part in
+        for (mesh, entries) in part { all[mesh] = entries }
+    }
+
+    private static let part1: [String: [Door]] = [
         "emu900-ed": [
             Door(x: 4.57...5.93, z: 1.11...3.1, side: 1, wall: 1.38, left: 3526..<3632),
             Door(x: -1.03 ... 0.33, z: 1.11...3.1, side: 1, wall: 1.38, left: 3632..<3738),
@@ -173,6 +180,30 @@ enum Map3DTrainDoorTable {
             Door(x: -0.65 ... 0.65, z: 1.11...2.93, side: 1, wall: 1.31, left: 1828..<1990),
             Door(x: 5.15...6.45, z: 1.11...2.93, side: 1, wall: 1.31, left: 1990..<2152),
         ],
+        "hanshin-5700-cab": [
+            Door(x: 5.13...6.43, z: 1.1...3.06, side: 1, wall: 1.3, left: 0..<138),
+            Door(x: -0.65 ... 0.65, z: 1.1...3.06, side: 1, wall: 1.3, left: 138..<276),
+            Door(x: -6.43 ... -5.13, z: 1.1...3.06, side: 1, wall: 1.3, left: 276..<414),
+            Door(x: 5.13...6.43, z: 1.1...3.06, side: -1, wall: 1.3, right: 1307..<1445),
+            Door(x: -0.65 ... 0.65, z: 1.1...3.06, side: -1, wall: 1.3, right: 1445..<1583),
+            Door(x: -6.43 ... -5.13, z: 1.1...3.06, side: -1, wall: 1.3, right: 1583..<1721),
+        ],
+        "hanshin-5700-mid-1panto": [
+            Door(x: 5.13...6.43, z: 1.1...3.06, side: 1, wall: 1.3, left: 0..<138),
+            Door(x: -0.65 ... 0.65, z: 1.1...3.06, side: 1, wall: 1.3, left: 138..<276),
+            Door(x: -6.43 ... -5.13, z: 1.1...3.06, side: 1, wall: 1.3, left: 276..<414),
+            Door(x: 5.13...6.43, z: 1.1...3.06, side: -1, wall: 1.3, right: 1172..<1310),
+            Door(x: -0.65 ... 0.65, z: 1.1...3.06, side: -1, wall: 1.3, right: 1310..<1448),
+            Door(x: -6.43 ... -5.13, z: 1.1...3.06, side: -1, wall: 1.3, right: 1448..<1586),
+        ],
+        "hanshin-5700-mid-2panto": [
+            Door(x: 5.13...6.43, z: 1.1...3.06, side: 1, wall: 1.3, left: 0..<138),
+            Door(x: -0.65 ... 0.65, z: 1.1...3.06, side: 1, wall: 1.3, left: 138..<276),
+            Door(x: -6.43 ... -5.13, z: 1.1...3.06, side: 1, wall: 1.3, left: 276..<414),
+            Door(x: 5.13...6.43, z: 1.1...3.06, side: -1, wall: 1.3, right: 1172..<1310),
+            Door(x: -0.65 ... 0.65, z: 1.1...3.06, side: -1, wall: 1.3, right: 1310..<1448),
+            Door(x: -6.43 ... -5.13, z: 1.1...3.06, side: -1, wall: 1.3, right: 1448..<1586),
+        ],
         "jr-west-207-cab": [
             Door(x: -7.85 ... -6.55, z: 1.15...3.0, side: -1, wall: 1.39, right: 1336..<1440),
             Door(x: -3.05 ... -1.75, z: 1.15...3.0, side: -1, wall: 1.39, right: 1440..<1544),
@@ -193,6 +224,9 @@ enum Map3DTrainDoorTable {
             Door(x: 1.75...3.05, z: 1.15...3.0, side: 1, wall: 1.39, left: 1958..<2062),
             Door(x: 6.55...7.85, z: 1.15...3.0, side: 1, wall: 1.39, left: 2062..<2164),
         ],
+    ]
+
+    private static let part2: [String: [Door]] = [
         "jr-west-207-mid": [
             Door(x: -7.85 ... -6.55, z: 1.15...3.0, side: -1, wall: 1.39, right: 768..<872),
             Door(x: -3.05 ... -1.75, z: 1.15...3.0, side: -1, wall: 1.39, right: 872..<976),
@@ -387,6 +421,9 @@ enum Map3DTrainDoorTable {
             Door(x: -0.65 ... 0.65, z: 1.15...2.98, side: 1, wall: 1.4, left: 1644..<1742),
             Door(x: 6.55...7.85, z: 1.15...2.98, side: 1, wall: 1.4, left: 1742..<1840),
         ],
+    ]
+
+    private static let part3: [String: [Door]] = [
         "jr-west-323-mid-2panto": [
             Door(x: -7.85 ... -6.55, z: 1.15...2.98, side: -1, wall: 1.4, right: 1252..<1350),
             Door(x: -0.65 ... 0.65, z: 1.15...2.98, side: -1, wall: 1.4, right: 1350..<1448),
@@ -549,6 +586,29 @@ enum Map3DTrainDoorTable {
             Door(x: -2.97 ... -1.67, z: 1.27...3.11, side: -1, wall: 1.25, right: 1092..<1186),
             Door(x: -7.61 ... -6.31, z: 1.27...3.11, side: -1, wall: 1.25, right: 1186..<1280),
         ],
+        "kita-osaka-9000-cab": [
+            Door(x: -7.25 ... -5.95, z: 1.15...3.04, side: 1, wall: 1.28, left: 984..<1076),
+            Door(x: -2.85 ... -1.55, z: 1.15...3.04, side: 1, wall: 1.28, left: 1076..<1168),
+            Door(x: 1.55...2.85, z: 1.15...3.04, side: 1, wall: 1.28, left: 1168..<1260),
+            Door(x: 5.95...7.25, z: 1.15...3.04, side: 1, wall: 1.28, left: 1260..<1352),
+            Door(x: -7.25 ... -5.95, z: 1.15...3.04, side: -1, wall: 1.28, right: 1352..<1444),
+            Door(x: -2.85 ... -1.55, z: 1.15...3.04, side: -1, wall: 1.28, right: 1444..<1536),
+            Door(x: 1.55...2.85, z: 1.15...3.04, side: -1, wall: 1.28, right: 1536..<1628),
+            Door(x: 5.95...7.25, z: 1.15...3.04, side: -1, wall: 1.28, right: 1628..<1720),
+        ],
+        "kita-osaka-9000-mid": [
+            Door(x: -7.25 ... -5.95, z: 1.15...3.04, side: 1, wall: 1.28, left: 540..<632),
+            Door(x: -2.85 ... -1.55, z: 1.15...3.04, side: 1, wall: 1.28, left: 632..<724),
+            Door(x: 1.55...2.85, z: 1.15...3.04, side: 1, wall: 1.28, left: 724..<816),
+            Door(x: 5.95...7.25, z: 1.15...3.04, side: 1, wall: 1.28, left: 816..<908),
+            Door(x: -7.25 ... -5.95, z: 1.15...3.04, side: -1, wall: 1.28, right: 908..<1000),
+            Door(x: -2.85 ... -1.55, z: 1.15...3.04, side: -1, wall: 1.28, right: 1000..<1092),
+            Door(x: 1.55...2.85, z: 1.15...3.04, side: -1, wall: 1.28, right: 1092..<1184),
+            Door(x: 5.95...7.25, z: 1.15...3.04, side: -1, wall: 1.28, right: 1184..<1276),
+        ],
+    ]
+
+    private static let part4: [String: [Door]] = [
         "klrt-alstom-citadis305/back": [
             Door(x: -13.69 ... -12.37, z: 0.35...2.74, side: 1, wall: 1.24, left: 0..<56),
             Door(x: -13.69 ... -12.37, z: 0.35...2.74, side: -1, wall: 1.24, right: 1174..<1230),
@@ -711,6 +771,9 @@ enum Map3DTrainDoorTable {
             Door(x: -3.05 ... -1.75, z: 1.1...3.06, side: -1, wall: 1.34, right: 1545..<1655),
             Door(x: -7.85 ... -6.55, z: 1.1...3.06, side: -1, wall: 1.34, right: 1655..<1765),
         ],
+    ]
+
+    private static let part5: [String: [Door]] = [
         "nankai-8300-mid": [
             Door(x: 6.55...7.85, z: 1.1...3.06, side: 1, wall: 1.34, left: 0..<110),
             Door(x: 1.75...3.05, z: 1.1...3.06, side: 1, wall: 1.34, left: 110..<220),
@@ -883,6 +946,9 @@ enum Map3DTrainDoorTable {
             Door(x: -8.95 ... -8.05, z: 1.16...3.13, side: -1, wall: 1.28, right: 4378..<4445),
             Door(x: 4.85...5.75, z: 1.16...3.13, side: -1, wall: 1.28, right: 4445..<4512),
         ],
+    ]
+
+    private static let part6: [String: [Door]] = [
         "tra-emu3000-em": [
             Door(x: -8.45 ... -7.55, z: 1.16...3.13, side: 1, wall: 1.28, left: 2454..<2521),
             Door(x: 7.55...8.45, z: 1.16...3.13, side: 1, wall: 1.28, left: 2521..<2588),
