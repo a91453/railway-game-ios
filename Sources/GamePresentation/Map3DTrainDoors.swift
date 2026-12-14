@@ -419,6 +419,10 @@ public enum Map3DTrainDoors {
         add(Map3DHankyu1300.key, meshes: ["head": "hankyu-1300-cab", "car": "hankyu-1300-mid",
                                           "panto": "hankyu-1300-mid-panto", "tail": "hankyu-1300-cab"],
             turning: back)
+        // Decision 1469: the Osaka Metro 25 series (no pantograph car),
+        // the tail cab car turned round.
+        add(Map3DOsakaMetro25.key, meshes: ["head": "osaka-metro-25-cab", "car": "osaka-metro-25-mid",
+                                            "tail": "osaka-metro-25-cab"], turning: back)
         return table
     }()
 
