@@ -280,5 +280,16 @@ public enum Map3DPalette {
     /// ...under a blue, green, silver or grey sheet-steel roof.
     static let hallRoofs: [UInt32] = [rgb(0x2D68AC), rgb(0x3C8A5A), rgb(0x8A949E), rgb(0x4F7FB0), roof]
 
+    /// Decision 1392: the warm light inside a shop, seen along the top of
+    /// its window.
+    static let shopLight = rgb(0xFFE2B0)
+    /// Decision 1392: a rolling shutter's (鐵捲門) grey.
+    static let shutterGrey = rgb(0xB9BCBF)
+    /// Decision 1392: an open shop's painted front, a little lighter than
+    /// an arcade's shadow so nothing takes it for one.
+    static let shopInterior = rgb(0x76706A)
+    /// Decision 1392: a projecting shop sign's dark metal bracket.
+    static let signBracket = rgb(0x3A3D40)
+
     private static func rgb(_ hex: UInt32) -> UInt32 { Map3DColor.rgb(hex) }
 }
