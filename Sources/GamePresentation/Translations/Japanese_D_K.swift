@@ -570,11 +570,13 @@ Hankyu Series 8000	阪急8000系
 Hankyu Series 9000	阪急9000系
 Hanshin 1000 series	阪神 1000系
 Hanshin 5700 series	阪神 5700系
+Hanshin 8000 series	阪神 8000系
 Hanshin Electric Railway	阪神電気鉄道
 Hanshin Main Line	阪神本線
 Hanshin Namba Line	阪神なんば線
 Hanshin Series 1000	阪神1000系
 Hanshin Series 5700	阪神5700系
+Hanshin Series 8000	阪神8000系
 Harbour	港
 Heading to {0}	{0}へ向かう
 Heading to {0}, {1} to go	{0}へ向かう、あと{1}
