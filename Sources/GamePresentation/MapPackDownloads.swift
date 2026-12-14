@@ -76,6 +76,9 @@ public enum MapPackDownloads {
         var damaged: [String: [URL]] = [:]
         var changes = 0
         var changesRead = 0
+        // Decision 1451: the `pack.json` of each city's pack as taken, so a
+        // pack taken again unchanged does not move ``changes``.
+        var takenManifests: [OverseasMap: Data] = [:]
     }
 
     private static let store = Store()
@@ -155,6 +158,8 @@ public enum MapPackDownloads {
                 if sound { stillSound.insert(part) }
             }
         }
+        // Decision 1451: the taken pack's `pack.json`, read outside the lock.
+        let takenManifest: Data? = if case let .success(inspected) = found { try? inspected.pack.file("pack", "json") } else { nil }
         store.lock.lock()
         defer { store.lock.unlock() }
         switch found {
@@ -189,15 +194,32 @@ public enum MapPackDownloads {
                 }
                 pack = MapPack(root: pack.root, files: mergedFiles, activeParts: active)
             }
+            // Decision 1451: only a pack that reads differently moves
+            // ``changes`` (and with it the 3D scene's key): 0.7.0 (172)
+            // took the same pack again on every failed update and rebuilt
+            // the whole 3D scene each time.
+            let changed = !Self.readsTheSame(store.packs[city], takenManifest: store.takenManifests[city], as: pack, manifest: takenManifest)
             store.packs[city] = pack
+            store.takenManifests[city] = takenManifest
             store.clues[city] = nil
-            store.changes += 1
+            if changed { store.changes += 1 }
             return nil
         case let .failure(refused):
             store.clues[city] = refused.clue
             store.damaged[city.packFolder] = refused.damaged.isEmpty ? nil : refused.damaged
             return refused.refusal
         }
+    }
+
+    /// Decision 1451: whether `new` (its `pack.json` `manifest`) reads the
+    /// same as `old`, taken before with `takenManifest`: the same folder,
+    /// the same files at the same places, the same parts, and the same
+    /// `pack.json` (a file replaced where it lay lists another size). A
+    /// manifest that could not be read is never the same.
+    static func readsTheSame(_ old: MapPack?, takenManifest: Data?, as new: MapPack, manifest: Data?) -> Bool {
+        guard let old, let takenManifest, let manifest else { return false }
+        return old.root == new.root && old.locatedFiles == new.locatedFiles && old.activeParts == new.activeParts
+            && takenManifest == manifest
     }
 
     /// Decision 1331: whether a part's file of `bytes`, listed at `listed`
@@ -335,8 +357,12 @@ public enum MapPackDownloads {
                 merged[name] = url
             }
             let active = (existing.activeParts ?? Set()).union([part.folder])
-            store.packs[part.city] = MapPack(root: existing.root, files: merged, activeParts: active)
-            store.changes += 1
+            // Decision 1451: a part taken again where it already lay does
+            // not move ``changes``.
+            if merged != existing.locatedFiles || active != existing.activeParts {
+                store.packs[part.city] = MapPack(root: existing.root, files: merged, activeParts: active)
+                store.changes += 1
+            }
             updatedPack = true
         }
         store.lock.unlock()
@@ -359,6 +385,7 @@ public enum MapPackDownloads {
         store.lock.lock()
         defer { store.lock.unlock() }
         if store.packs.removeValue(forKey: city) != nil { store.changes += 1 }
+        store.takenManifests[city] = nil
         store.statuses[city] = nil
         store.clues[city] = nil
         store.ways[city] = nil
@@ -384,6 +411,7 @@ public enum MapPackDownloads {
         store.lock.lock()
         defer { store.lock.unlock() }
         if store.packs.removeValue(forKey: city) != nil { store.changes += 1 }
+        store.takenManifests[city] = nil
         store.damaged[city.packFolder] = nil
         store.clues[city] = nil
         store.ways[city] = nil
@@ -1494,6 +1522,13 @@ public enum MapPackFileCheck {
         let directoryCompression = data[data.startIndex + 97], tileCompression = data[data.startIndex + 98]
         guard directoryCompression <= 4, tileCompression <= 4 else { return "a compression PMTiles does not have" }
         if directoryCompression == 2 {
+            // Decision 1428: gzip's two first bytes are read only when the
+            // root directory has both, and both within the file (a root
+            // directory of one byte, the file's last, was read one byte
+            // past the end).
+            guard rootLength >= 2, rootOffset <= count - 2 else {
+                return "its root directory is shorter than a gzip header (cut short)"
+            }
             let root = Int(rootOffset)
             guard data[data.startIndex + root] == 0x1F, data[data.startIndex + root + 1] == 0x8B else {
                 return "its root directory is not gzip (overwritten)"

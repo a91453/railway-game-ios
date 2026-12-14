@@ -1,5 +1,7 @@
 // Decision 1318. Resolve one airfield's taxi paths together, once per set of
 // plans. Only the time used to draw ground movement can change.
+// Decision 1399: a taxi hold stops with its nose outside the wingtip of
+// the aircraft it waits for; when it moves again is unchanged.
 public enum AirportTaxiConflictResolver {
     public typealias FlightID = Map3DAircraft.FlightID
 
@@ -125,6 +127,10 @@ public enum AirportTaxiConflictResolver {
         public let reserved: Range<Double>
         public let requested: Range<Double>
         public fileprivate(set) var resolved: Range<Double>
+        /// Decision 1399: how far from here the yielding aircraft's nose
+        /// waits: the priority aircraft's half wingspan and
+        /// ``Map3DAircraft/wingtipClearance``.
+        fileprivate let clearing: Double
 
         fileprivate var releaseDelay: Double {
             let delay = reserved.upperBound - requested.lowerBound
@@ -209,19 +215,28 @@ public enum AirportTaxiConflictResolver {
             // its right endpoints once. A later release can never invalidate
             // an earlier one, including a boundary touched exactly.
             let previous = delay
+            var reach = 0.0
             for check in ordered[start..<remaining.startIndex].sorted(by: { $0.releaseDelay < $1.releaseDelay }) {
                 let candidate = (check.requested.lowerBound + delay)..<(check.requested.upperBound + delay)
                 if candidate.overlaps(check.reserved) {
                     conflicts.append(check)
                     delay = check.releaseDelay
+                    reach = max(reach, check.clearing)
                 } else if check.requested.overlaps(check.reserved) {
                     conflicts.append(check)
                 }
             }
             if delay > previous {
-                // Hold just upstream, never in the preceding junction or
+                // Hold upstream, never in the preceding junction or
                 // halfway through a pushback. A push waits at its stand.
-                let stop = entry <= flight.taxiStart ? flight.startSecond : max(clear, flight.taxiStart, entry - 1 / Map3DAircraft.taxiSpeed)
+                // Decision 1399: the entry puts the nose 1.3 m short of
+                // the first junction; stop at least 1 m before that, and
+                // far enough back that the nose stays out of the wingtip
+                // of each aircraft it waits for. Release is unchanged:
+                // the hold ends `delay` after the stop, so it reaches the
+                // entry `delay` late as before.
+                let lead = max(1, reach - 1.3)
+                let stop = entry <= flight.taxiStart ? flight.startSecond : max(clear, flight.taxiStart, entry - lead / Map3DAircraft.taxiSpeed)
                 guard delay < flight.slack, stop >= clear, stop < entry, let point = flight.ground(at: stop) else {
                     diagnostics.append(Diagnostic(flight: flight.id, reason: delay < flight.slack ? .noHoldPoint : .insufficientSlack,
                                                   requiredDelay: delay, availableSlack: flight.slack))
@@ -293,6 +308,7 @@ public enum AirportTaxiConflictResolver {
 
     private static func encounters(_ flight: Flight, _ path: [Segment], _ prior: Movement, _ other: [Segment]) -> [Conflict] {
         var seen: Set<Conflict> = [], checks: [Conflict] = []
+        let clearing = Double(Map3DAircraftStudies.dimensions(prior.flight.kind).wingspan) / 2 + Map3DAircraft.wingtipClearance
         for a in path {
             for b in other {
                 guard let (t, s) = a.intersection(b) else { continue }
@@ -316,7 +332,7 @@ public enum AirportTaxiConflictResolver {
                 }
                 let check = Conflict(kind: kind, priority: prior.flight.id, yielding: flight.id,
                                      from: a.a + (a.b - a.a) * Float(t.lowerBound), to: a.a + (a.b - a.a) * Float(t.upperBound),
-                                     reserved: reserved, requested: requested, resolved: requested)
+                                     reserved: reserved, requested: requested, resolved: requested, clearing: clearing)
                 // Consecutive segments can report the same vertex. Keep
                 // path order, independent of the set's hash seed.
                 if seen.insert(check).inserted { checks.append(check) }

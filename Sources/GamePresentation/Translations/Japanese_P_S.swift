@@ -215,6 +215,7 @@ Railways: © OpenStreetMap · {0}	鉄道：© OpenStreetMap · {0}
 Rain	雨
 Rain and thunder recordings	雨と雷の録音
 Raise	上げる
+Raise 1 m	1 m上げる
 Raise track 8 m	線路を8 m上げる
 Raise {0} {1}	{0}を{1}上げる
 Ran past the stop	オーバーラン
@@ -540,13 +541,18 @@ Sell · {0}	売却 · {0}
 Send {0} Here	{0}をここへ送る
 Sends	発送
 Sent {0} to {1}, {2} along the track.	{0}を{1}へ送りました（線路沿いに{2}）。
+Series 207 refurbished	207系体質改善車
 Series 223-2000	223系2000番台
 Series 225-100	225系100番台
 Series 271 Haruka	271系はるか
 Series 281 Haruka	281系はるか
 Series 30000	30000系
+Series 30000 / Kita-Osaka 9000	30000系／北大阪急行9000形
+Series 321	321系
 Series 323	323系
+Series 400	400系
 Series 500	500系
+Series 66	66系
 Series 700	700系
 Series 787	787系
 Series 800	800系
@@ -575,6 +581,7 @@ Share Network	路線網を共有
 Share Photo	写真を共有
 Share Postcard	ポストカードを共有
 Share code copied	共有コードをコピーしました
+Shares tracks with the Tung Chung Line west of Tsing Yi under signalling rules	信号ルールでは青衣より西で東涌線と線路を共用
 Shenao Line	深澳線
 Shift Report	乗務総評
 Shift stop {0}	乗務{0}駅目
@@ -975,6 +982,7 @@ status bar	ステータスバー
 steep grade	急勾配
 stopped	運休
 stopped by you	手動で停止中
+sun shadow	太陽影
 surface	地平
 """#
 }

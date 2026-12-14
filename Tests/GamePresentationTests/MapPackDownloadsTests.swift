@@ -47,6 +47,60 @@ final class MapPackDownloadsTests: XCTestCase {
         XCTAssertNil(MapPack.current(.hongKong))
     }
 
+    /// Decision 1451: 0.7.0 (172) took the same pack again after every
+    /// failed update, and each time moved `changes` and with it the 3D
+    /// scene's key, starting the whole scene's build again. A pack taken
+    /// again unchanged moves nothing; another folder or another
+    /// `pack.json` does.
+    func testThePackTakenAgainUnchangedDoesNotMoveChanges() throws {
+        let root = try downloaded()
+        let start = MapPackDownloads.changes
+        XCTAssertNil(MapPackDownloads.use(.hongKong, root: root, bundled: nil))
+        XCTAssertEqual(MapPackDownloads.changes, start + 1, "taken the first time")
+        XCTAssertNil(MapPackDownloads.use(.hongKong, root: root, bundled: nil))
+        XCTAssertNil(MapPackDownloads.use(.hongKong, root: root, bundled: nil))
+        XCTAssertEqual(MapPackDownloads.changes, start + 1, "the same pack again")
+        XCTAssertEqual(MapPack.current(.hongKong)?.root, root)
+
+        // Another folder (another version's files) is a change.
+        let other = try downloaded()
+        XCTAssertNil(MapPackDownloads.use(.hongKong, root: other, bundled: nil))
+        XCTAssertEqual(MapPackDownloads.changes, start + 2)
+        XCTAssertEqual(MapPack.current(.hongKong)?.root, other)
+        XCTAssertNil(MapPackDownloads.use(.hongKong, root: other, bundled: nil))
+        XCTAssertEqual(MapPackDownloads.changes, start + 2)
+
+        // The same folder whose pack.json was replaced where it lay is a
+        // change too.
+        let manifestURL = other.appendingPathComponent("pack.json")
+        var manifest = try Data(contentsOf: manifestURL)
+        manifest.append(contentsOf: Array("\n".utf8))
+        try manifest.write(to: manifestURL)
+        XCTAssertNil(MapPackDownloads.use(.hongKong, root: other, bundled: nil))
+        XCTAssertEqual(MapPackDownloads.changes, start + 3)
+
+        // Forgotten and taken again: both move it, as before.
+        MapPackDownloads.forget(.hongKong)
+        XCTAssertEqual(MapPackDownloads.changes, start + 4)
+        XCTAssertNil(MapPackDownloads.use(.hongKong, root: other, bundled: nil))
+        XCTAssertEqual(MapPackDownloads.changes, start + 5)
+    }
+
+    func testReadsTheSameNeedsTheSameFolderFilesPartsAndManifest() {
+        let root = URL(fileURLWithPath: "/tmp/a/hongkong"), file = URL(fileURLWithPath: "/tmp/x/basemap.pmtiles")
+        let pack = MapPack(root: root, files: ["basemap.pmtiles": file], activeParts: [])
+        let json = Data("{}".utf8)
+        XCTAssertTrue(MapPackDownloads.readsTheSame(pack, takenManifest: json, as: pack, manifest: json))
+        XCTAssertFalse(MapPackDownloads.readsTheSame(nil, takenManifest: json, as: pack, manifest: json), "nothing taken before")
+        XCTAssertFalse(MapPackDownloads.readsTheSame(pack, takenManifest: nil, as: pack, manifest: json))
+        XCTAssertFalse(MapPackDownloads.readsTheSame(pack, takenManifest: json, as: pack, manifest: nil), "an unread pack.json")
+        XCTAssertFalse(MapPackDownloads.readsTheSame(pack, takenManifest: json, as: pack, manifest: Data("{ }".utf8)))
+        XCTAssertFalse(MapPackDownloads.readsTheSame(pack, takenManifest: json, as: MapPack(root: URL(fileURLWithPath: "/tmp/b/hongkong"), files: ["basemap.pmtiles": file], activeParts: []), manifest: json))
+        XCTAssertFalse(MapPackDownloads.readsTheSame(pack, takenManifest: json, as: MapPack(root: root, files: [:], activeParts: []), manifest: json))
+        XCTAssertFalse(MapPackDownloads.readsTheSame(pack, takenManifest: json, as: MapPack(root: root, files: ["basemap.pmtiles": file], activeParts: ["x"]), manifest: json))
+        XCTAssertFalse(MapPackDownloads.readsTheSame(pack, takenManifest: json, as: MapPack(root: root, files: ["basemap.pmtiles": file], activeParts: nil), manifest: json))
+    }
+
     /// DEBUG-150: 0.6.0 (150) on the owner's iPhone found no file of any
     /// pack where the system said it was. The shared folder is searched for
     /// them by their path from `MapPacks`, the newest copy kept, and a pack
@@ -823,6 +877,10 @@ final class MapPackDownloadsTests: XCTestCase {
         XCTAssertEqual(MapPack.current(.fukuoka)?.activeParts, ["fukuoka-saga"])
         XCTAssertEqual(MapPack.current(.fukuoka)?.baseMapFiles.count, 2)
         XCTAssertEqual(MapPack.current(.fukuoka)?.buildingsFiles.count, 2)
+        // Decision 1451: Saga taken again where it lay does not move changes.
+        XCTAssertNil(MapPackDownloads.usePart(saga, root: root, expected: manifestData))
+        XCTAssertEqual(MapPackDownloads.changes, changesBeforeSaga + 1)
+        XCTAssertEqual(MapPack.current(.fukuoka)?.activeParts, ["fukuoka-saga"])
 
         // Kumamoto missing -> .incomplete; wrong size -> .differsFromBundled; expected == nil -> accepted (.earlier fallback).
         // Decision 1331: but not one cut to less than half its listed size.
@@ -915,5 +973,27 @@ final class MapPackDownloadsTests: XCTestCase {
         MapPackDownloads.note(kumamoto, .removed)
         XCTAssertFalse(MapPackDownloads.updateStillEarlier(kumamoto))
         XCTAssertFalse(MapPackDownloads.ask(kumamoto), "removed by player")
+    }
+
+    /// Decision 1428: a PMTiles archive whose gzip root directory is one
+    /// byte is damaged, and when that byte is the file's last, finding so
+    /// reads nothing past the end (it stopped the app).
+    func testAPMTilesRootDirectoryOfOneByteIsDamagedAndNotReadPastTheEnd() {
+        let problem = "its root directory is shorter than a gzip header (cut short)"
+        let sound = MapPackFixtures.pmtiles(bytes: 200)
+        XCTAssertNil(MapPackFileCheck.problem(name: "basemap.pmtiles", data: sound))
+        // The root directory the file's last byte, the tile data before it.
+        var last = sound
+        last[8] = 199
+        last[16] = 1
+        last[56] = 127
+        last[64] = 72
+        last[199] = 0x1F
+        XCTAssertEqual(last.count, 200)
+        XCTAssertEqual(MapPackFileCheck.problem(name: "basemap.pmtiles", data: last), problem)
+        // One byte where it was, the byte after it another section's.
+        var short = sound
+        short[16] = 1
+        XCTAssertEqual(MapPackFileCheck.problem(name: "basemap.pmtiles", data: short), problem)
     }
 }

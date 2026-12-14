@@ -172,6 +172,13 @@ public enum Map3DFarDetail {
         public var boxes: Int
         public var boxTriangles: Int
         public var shadows: Int
+        /// Decision 1418: the tree clumps drawn (``Map3DScene/Chunk/farCanopy``),
+        /// where they start in the chunk's box buffer (after ``boxes``'s
+        /// city, so the sun's shadow map, which draws ``boxes``, leaves
+        /// them out) and their triangles.
+        public var canopy = 0
+        public var canopyFirst = 0
+        public var canopyTriangles = 0
     }
 
     public struct Steps: Equatable, Sendable {
@@ -274,10 +281,11 @@ extension Map3DScene.Chunk {
     /// beside its buffers.
     public var farLevels: [Map3DFarDetail.Counts] {
         (0..<Map3DFarDetail.ranks).map { level in
-            let boxes = farBoxCount(at: level)
+            let boxes = farBoxCount(at: level), canopy = farCanopyCount(at: level)
             return Map3DFarDetail.Counts(base: baseIndexCount(at: level), far: farIndexCount(at: level), boxes: boxes,
                                          boxTriangles: farBoxes.prefix(boxes).reduce(0) { $0 + $1.triangleCount },
-                                         shadows: shadowIndexCount(at: level))
+                                         shadows: shadowIndexCount(at: level), canopy: canopy, canopyFirst: farCanopy.isEmpty ? 0 : farBoxes.count,
+                                         canopyTriangles: farCanopy.prefix(canopy).reduce(0) { $0 + $1.triangleCount })
         }
     }
 
@@ -286,7 +294,8 @@ extension Map3DScene.Chunk {
     /// simplified city, the city's boxes and its shadows.
     public func farFrame(at level: Int) -> (triangles: Int, drawCalls: Int) {
         let drawn = farLevels[min(max(level, 0), Map3DFarDetail.always)]
-        let counts = [drawn.base / 3, drawn.far / 3, drawn.boxTriangles, drawn.shadows / 3]
+        // Decision 1418: the tree clumps in the boxes' draw.
+        let counts = [drawn.base / 3, drawn.far / 3, drawn.boxTriangles + drawn.canopyTriangles, drawn.shadows / 3]
         return (counts.reduce(0, +), counts.filter { $0 > 0 }.count)
     }
 }

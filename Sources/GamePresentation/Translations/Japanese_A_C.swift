@@ -81,6 +81,7 @@ A line's chosen path runs along that track. Clear the line's path first.	路線�
 A loop outside each track and a platform between each loop and its track, so fast trains can pass stopping ones.	各線の外側に待避線を設け、待避線と本線の間にホーム。速い列車が各停を追い越せます。
 A managed company's city sets each station's ridership. Only free play can change it.	経営モードでは各駅の利用者数を都市が決めます。フリープレイでのみ変更できます。
 A managed company's ridership comes from the land round its stations.	経営モードの利用者は駅周辺の土地から生まれます。
+A map that downloads damaged is no longer treated as ready, and one stuck download no longer holds up the maps queued behind it.	壊れた状態でダウンロードされた地図を使用可能と見なさなくなり、1つのダウンロードが止まっても後ろに並ぶ地図を妨げなくなりました。
 A map whose new version is out now updates by itself, and Settings shows an Update button for it.	新しい版が出た地図は自動で更新され、設定に「更新」ボタンが表示されます。
 A map {0} by {1} is not supported.	{0}×{1}の地図には対応していません。
 A melody needs at least one note, and at most {0}.	メロディは1音以上、{0}音までです。
@@ -182,6 +183,7 @@ ATS-P braking: end of platform	ATS-Pブレーキ：ホーム終端
 ATS-P braking: over the limit	ATS-Pブレーキ：速度超過
 ATS-P braking: signal at stop	ATS-Pブレーキ：停止信号
 ATS-P: keep under {0} km/h	ATS-P：{0} km/h以下に
+Abeno Harukas	あべのハルカス
 About	情報
 About 5 minutes across · 5:00 to 2:00 the next day · {0} a ride	所要約5分 · 5:00〜翌2:00 · 1回{0}
 About a 10-minute walk · about {0} trips a day	徒歩約10分 · 1日約{0}旅客
@@ -262,6 +264,7 @@ Added three Taiwanese landmark cable-stayed bridges—Gaoping River Bridge, New 
 Added two Hong Kong heritage landmarks: The Peninsula Hong Kong in Tsim Sha Tsui and the Court of Final Appeal Building in Central.	香港マップに歴史的ランドマーク2件（尖沙咀のザ・ペニンシュラ香港、中環の終審法院ビル）を追加しました。
 Added two Kowloon landmarks on the Hong Kong map: Hong Kong West Kowloon Station and the Hong Kong Coliseum in Hung Hom.	香港マップの九龍に高速鉄道香港西九龍駅と紅磡・香港体育館（コロシアム）の2つのランドマークを追加しました。
 Added {0} to {1} as pattern {2}.	{1}に{0}を停車パターン{2}として追加しました。
+Adding a depot to an existing real-world line now buys the trains its timetable needs, and the Hanshin Main Line no longer runs without its Amagasaki depot.	既存の実景路線に車庫を追加するとダイヤに必要な編成も補充され、阪神本線が尼崎車庫なしで売られることもなくなりました。
 Address: {0}	住所：{0}
 Adds {0}	{0}延長
 Adjusts to what this device can do: more while it runs smoothly, a little less when it struggles.	端末の性能に合わせます：なめらかなときは多めに、重いときは少し控えめにします。
@@ -378,7 +381,9 @@ Assist	アシスト中
 Assistant Stationmaster	助役
 At 60× and faster, the high-speed guardrail automatically steps the clock down to 10× without pausing when a train gets stuck, a station fills up or cash enters insolvency. Tap the banner at the top to jump straight to the problem or return to your previous speed. You can toggle the guardrail or each alert category in Settings → Secretary.	60×以上の高速運転中、列車の立ち往生・駅の満員・資金危機が起きると、高倍速ガードレールが一時停止せず自動で10×へ減速します。上部のバナーから問題箇所へ移動したり、元の速度に戻したりできます。オン／オフや対象カテゴリは「設定 → 秘書」で変更できます。
 At Kumamoto Station, the Kyushu Shinkansen's passing tracks are straightened so buying lines there succeeds regardless of order.	熊本駅の九州新幹線待避線を直線化し、どの路線から買収しても問題なく購入できるようになりました。
+At Shin-Osaka, the Shinkansen's six tracks now lie between the station's island platforms, and the station no longer stretches upward once the Shinkansen is bought; several Kansai hubs also put their platforms where the real ones are.	新大阪駅で新幹線の6線が島式ホームの間に収まり、新幹線を買収しても駅舎が上に引き伸ばされなくなりました。関西のいくつかの主要駅でもホームが実際の位置に合います。
 At Stand	駐機中
+At airports, a plane waiting at a taxiway crossing now holds clear of the other plane's wingtips.	空港の誘導路の交差点で待つ飛行機が、ほかの機体の翼端にかからない位置で止まるようになりました。
 At busy hours it crowds to {0} of its room, at the ordinary fare.	混雑時は定員の{0}まで乗車できます。運賃は通常どおりです。
 At its busiest a train was {0}% full yesterday. Fewer or shorter trains would carry everyone for less.	昨日、最も混んだ列車でも乗車率は{0}%でした。列車を減らすか短くすれば、より安く全員を運べます。
 At its busiest a train was {0}% full yesterday: full enough, with room to spare.	昨日、最も混んだ列車の乗車率は{0}%：十分に乗っていて、余裕もあります。
@@ -606,6 +611,7 @@ By the clock it takes {0} more.	実時間では{0}多くかかります。
 By the clock they take the same time.	実時間では同じです。
 By the water + {0}	水辺 + {0}
 CONCOURSE DEPARTURES	コンコース発車案内
+CPU encode by stage ({0} frames), median / p95: 	段階別CPUエンコード（{0}フレーム）、中央値 / p95：
 CSDI Portal Terms and Conditions of Use	CSDI Portal 利用規約
 Cab	運転台
 Cab Announcement Chime	車内放送チャイム
@@ -809,6 +815,7 @@ Contains data from the National Land Survey of Finland Administrative Borders 1:
 Contains data from the National Land Survey of Finland Elevation model 10 m, 08/2023, under the Creative Commons Attribution 4.0 licence.	Contains data from the National Land Survey of Finland Elevation model 10 m, 08/2023、Creative Commons Attribution 4.0 ライセンスに基づき利用。
 Contains data from the National Land Survey of Finland Topographic Database and Buildings 3D (2022), under the Creative Commons Attribution 4.0 licence. Uses and newer buildings: © OpenStreetMap contributors, under the Open Database License (ODbL) 1.0, data to November 2026. Storeys that are neither measured nor recorded are this game’s estimate.	Contains data from the National Land Survey of Finland Topographic Database and Buildings 3D (2022)、Creative Commons Attribution 4.0 ライセンスに基づき利用。用途と新しい建物：© OpenStreetMap contributors、Open Database License (ODbL) 1.0 に基づき利用、2026年11月までのデータです。実測も記録もない階数は本ゲームの推定です。
 Continue Tutorial (Step {0})	チュートリアルを続ける（ステップ{0}）
+Continues existing track	既存の線路を延長
 Contracts	契約
 Contracts and Borrowing…	契約と借入…
 Convenience store	コンビニ
@@ -917,6 +924,7 @@ buy this air route	この航空路線を買収
 buy this land	この土地を買う
 buy {0}	{0}を買収
 buy {0} station	{0}駅を買収
+buying lines and maps	路線購入と地図導入
 c	c
 career goal: {0}	経営目標：{0}
 change bus model	バス車種を変更
