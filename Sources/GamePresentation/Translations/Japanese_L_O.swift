@@ -873,6 +873,7 @@ Ordinary track	普通の線路
 Original 3/4 white-key motifs you can preview, share, or customize in Compose.	試聴・共有コードのコピー・作曲でのアレンジがそのままできる3/4拍子の白鍵オリジナル旋律です。
 Original Presets	オリジナルプリセット
 Osaka International Airport (Itami)	大阪国際空港（伊丹）
+Osaka Metro 20 series	Osaka Metro 20系
 Osaka Metro 22 series	Osaka Metro 22系
 Osaka Metro 23 series	Osaka Metro 23系
 Osaka Metro 25 series	Osaka Metro 25系

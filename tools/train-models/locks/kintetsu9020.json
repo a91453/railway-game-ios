@@ -1,0 +1,39 @@
+{
+  "comment" : "Decision 782: the models of the registered train kintetsu9020: FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
+  "lampCount" : 4,
+  "lamps" : "87f4cb3cdb04d20c",
+  "models" : {
+    "light-set-kintetsu9020-head" : {
+      "hash" : "81bc47039a76f1c9",
+      "triangles" : 152
+    },
+    "light-set-kintetsu9020-tail" : {
+      "hash" : "b24226d07e2134c9",
+      "triangles" : 152
+    },
+    "light-set-kintetsu9020Far-head" : {
+      "hash" : "b8f77898eee8409",
+      "triangles" : 80
+    },
+    "light-set-kintetsu9020Far-tail" : {
+      "hash" : "54dc6978725a3c09",
+      "triangles" : 80
+    },
+    "set-kintetsu9020-head" : {
+      "hash" : "73b2665e0e2fcb45",
+      "triangles" : 4754
+    },
+    "set-kintetsu9020-tail" : {
+      "hash" : "52dc8353e740e8cf",
+      "triangles" : 4002
+    },
+    "set-kintetsu9020Far-head" : {
+      "hash" : "9462543c34528e19",
+      "triangles" : 1996
+    },
+    "set-kintetsu9020Far-tail" : {
+      "hash" : "c70d1a45189f052e",
+      "triangles" : 1728
+    }
+  }
+}
