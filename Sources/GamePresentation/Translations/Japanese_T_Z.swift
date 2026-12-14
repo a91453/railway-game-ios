@@ -601,6 +601,7 @@ The tracks curve too much here	ここは線路のカーブが大きすぎる
 The tracks turn too sharply for an X crossover there.	そこは線路の曲がりが急すぎて、X形渡り線を置けません。
 The train cannot follow that path: each step must lead to joined track, without turning back.	列車はその進路を走れません：各区間はつながった線路へ進み、折り返してはいけません。
 The train catalogue's card says what kind of line a train suits and, opened from a line, how many riders a day pay its fixed cost there.	車種カタログのカードに、その車両がどんな路線に向いているかが出ます。路線から開くと、1日に何人乗ればその路線で固定費をまかなえるかも分かります。
+The train showcase has another Kansai train: the Hankyu 1000 series of the Kobe and Takarazuka Lines.	車両展示に関西の車両が追加されました：神戸線・宝塚線の阪急1000系（8両編成）。
 The train showcase has four more Kansai trains: the 281 series Haruka, the Osaka Loop Line's 323 series, the Kintetsu 80000 Hinotori and the Nankai 50000 Rapi:t.	列車展示に京阪神の4形式を追加しました：281系はるか、大阪環状線 323系、近鉄80000系ひのとり、南海50000系ラピート。
 The train showcase has six more Kansai trains: Osaka Metro's 400 and 66 series, the Kintetsu 5820 and 8A series, and JR West's 321 and refurbished 207 series.	列車展示に京阪神の6形式を追加しました：Osaka Metro 400系・66系、近鉄5820系・8A系、JR西日本321系・207系体質改善車。
 The train showcase has three more JR Kyushu trains: the 815 series local train, the blue 883 series Sonic and the red KiHa 185.	列車展示にJR九州の3形式が加わりました。815系近郊形電車、青い883系「ソニック」、赤いキハ185系です。
@@ -991,6 +992,7 @@ Update available	更新があります
 Update the app to sync	同期にはアプリの更新が必要
 Updated the platforms trains stop at in {0}, in order.	{0}で列車が停まるホームを順に更新しました。
 Updated the tracks the line takes between these stops.	この停車駅間で路線が通る線路を更新しました。
+Updating an installed map pack no longer stalls on a duplicate download error, so new city scenery installs cleanly.	インストール済みマップパックの更新時に重複ダウンロードエラーで止まらなくなり、新しい街並みがそのまま入ります。
 Upgrade to a {0}	{0}にアップグレード
 Upgraded 3D landmarks across Taiwan, Hong Kong, Kyushu and Rovaniemi with sky-reflective glass, heritage brick, weathered patina bronze, warm limestone, terracotta and slate tile tones.	台湾・香港・九州・ロヴァニエミの3Dランドマーク配色を刷新し、青空ガラス・赤レンガ・緑青・石材・瓦の質感を向上しました。
 Upgraded bogies on 11 THSR, Shinkansen, JR Kyushu, and Keikyu trains with sculpted wheels, axles, fishbelly frames, and axleboxes.	台湾高鉄・新幹線・JR九州・京急の11車種に車輪・魚腹台車枠・軸箱を作り込んだ新型立体台車を採用しました。

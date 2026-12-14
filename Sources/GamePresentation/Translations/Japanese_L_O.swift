@@ -754,6 +754,7 @@ On the Kansai map, buy Keihan's Main, Oto and Nakanoshima Lines and Nankai's Mai
 On the Kansai map, buy the Hanshin Main Line, the Hanshin Namba Line and the Kintetsu Namba and Nara Lines together, and change at Amagasaki and Osaka-Namba.	京阪神の地図で阪神本線・阪神なんば線・近鉄難波線・奈良線をまとめて買収でき、尼崎と大阪難波で乗り換えられます。
 On the Kansai map, the Haruka now ends at its bay platform beside Kyoto Station instead of running through the building, and the Osaka Loop Line stops at platforms 1 and 2 at Osaka Station.	京阪神の地図で特急「はるか」が京都駅の駅舎を突き抜けず、駅舎横の頭端式ホームに止まるようになりました。大阪環状線は大阪駅の1・2番線に止まります。
 On the Kyushu map, Munakata Taisha's Hetsumiya stands in its real place and Fukuoka Tower has its true width.	九州の地図で宗像大社辺津宮が正しい位置に立ち、福岡タワーの幅も実測どおりになりました。
+On the Kyushu map, the Kumamoto Tram A Line can now be bought cleanly after the Hohi Line is already in place.	九州マップで豊肥本線を先に購入していても、熊本市電A系統が交差高さ不足で買えなくなる問題を直しました。
 On the Simulator the figures say little about a device.	シミュレータでの数値は実機の参考になりません。
 On the TRA Yilan Line under realistic rules, the 06:45 train from Yilan is sent out again instead of staying in the depot.	リアルなルールの台鉄宜蘭線で、宜蘭6:45発の始発列車が車庫に残らず、再び発車するようになりました。
 On the TRA Yilan Line under realistic rules, trains no longer come to a stand for good at Luodong in the evening, so the rest of the day's trains run.	リアルルールの台鉄宜蘭線で、夕方に羅東で列車が止まったままにならなくなり、その後の列車も通常どおり運行します。
@@ -841,6 +842,7 @@ OpenFreeMap © OpenMapTiles Data from OpenStreetMap. The map data is © OpenStre
 OpenMapTiles schema	OpenMapTiles スキーマ
 OpenStreetMap copyright	OpenStreetMap 著作権
 OpenStreetMap data © OpenStreetMap contributors, under the Open Database License.	OpenStreetMap データは © OpenStreetMap contributors、Open Database License に基づき利用。
+Opening 3D view on a large network no longer piles up cancelled scene builds or drops automatic graphics quality while the first frame loads.	大きな路線網で3Dを開いてもキャンセルされた構築が重なって落ちず、初回読み込み中に自動画質が下がらなくなりました。
 Opening the 3D map no longer rewrites the train models to storage at every launch.	3D地図を開くたび、列車モデルをストレージへ書き直さなくなりました。
 Opening the network	路線網を開いています
 Opens in lesson {0}	レッスン{0}で解放
