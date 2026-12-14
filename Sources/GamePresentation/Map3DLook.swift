@@ -41,7 +41,9 @@ public enum Map3DLook {
         // Decision 699: the airfields' pavement and paint, which a paler
         // grey would lose on the pale ground.
         // Decision 720: the ground under the city's lots and where they meet, and the city's roofs.
-        return Set(palette + played + [Map3DPalette.cityRoof]).union(Map3DPalette.groundMixes).union(Map3DScooter.parked).union(functional).union(Map3DScene.Builder.Airfield.kept)
+        // Decision 1392: the shops' warm light, a light the shader adds
+        // after dark (as the tunnels' lamps), not a wall to make pale.
+        return Set(palette + played + [Map3DPalette.cityRoof, Map3DRealFacade.shopLight]).union(Map3DPalette.groundMixes).union(Map3DScooter.parked).union(functional).union(Map3DScene.Builder.Airfield.kept)
     }()
 
     /// Decision 451: the colours that tell the player something, which a
