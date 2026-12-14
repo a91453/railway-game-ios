@@ -138,6 +138,8 @@ public enum RealLineStock {
         case Map3DOsakaMetro30000.key: language.text("Series 30000", "30000 系")
         // Decision 1440: the Chuo and Sakaisuji Lines' trains.
         case Map3DOsakaMetro400.key: language.text("Series 400", "400 系")
+        // Decision 1475: the Chuo Line's alternate 20 series fleet.
+        case Map3DOsakaMetro20.key: language.text("Series 20", "20 系")
         case Map3DOsakaMetro66.key: language.text("Series 66", "66 系")
         // Decision 1464: the Tanimachi and Yotsubashi Lines' commuter trains.
         case Map3DOsakaMetro22.key: language.text("Series 22", "22 系")
@@ -161,6 +163,7 @@ public enum RealLineStock {
         // Decision 1441: Kintetsu commuter sets.
         case Map3DKintetsu5820.key: language.text("Kintetsu Series 5820", "近鐵 5820 系")
         case Map3DKintetsu8A.key: language.text("Kintetsu Series 8A", "近鐵 8A 系")
+        case Map3DKintetsu9020.key: language.text("Kintetsu Series 9020", "近鐵 9020 系")
         // Decision 1442: the JR Takarazuka, Gakkentoshi and Tozai Lines' trains.
         case Map3DJRWest321.key: language.text("Series 321", "321 系")
         case Map3DJRWest207.key: language.text("Series 207 refurbished", "207 系體質改善車")
@@ -180,6 +183,8 @@ public enum RealLineStock {
         case Map3DKitaOsaka8000.key: language.text("Kita-Osaka 8000 series", "北大阪急行 8000 形")
         // Decision 1457: the Hanshin Main Line's locals, beside the 1000 series.
         case Map3DHanshin5700.key: language.text("Hanshin Series 5700", "阪神 5700 系")
+        // Decision 1473: the Hanshin Main Line's 8000 series express fleet.
+        case Map3DHanshin8000.key: language.text("Hanshin Series 8000", "阪神 8000 系")
         // Decision 1041 (continued): the Kumamoto City Tram's.
         case Map3DKumamotoTram.key: language.text("Kumamoto low-floor tram", "熊本市電低地板電車")
         // Decision 1116: the Nagasaki trams' three types.
@@ -208,6 +213,8 @@ public enum RealLineStock {
         case Map3DKyushu885.key: language.text("Series 885 / 787", "885／787 系")
         // Decision 1455: the Midosuji and Kita-Osaka Kyuko lines' two fleets.
         case Map3DOsakaMetro30000.key: language.text("Series 30000 / Kita-Osaka 9000", "30000 系／北大阪急行 9000 形")
+        // Decision 1475: the Chuo Line's 400 and 20 series fleets.
+        case Map3DOsakaMetro400.key: language.text("Series 400 / Series 20", "400 系／20 系")
         case Map3DKitaOsaka9000.key: language.text("Kita-Osaka 9000 / Series 30000", "北大阪急行 9000 形／30000 系")
         // Decision 1116.
         case Map3DNagasakiTram.lineKey: language.text("Nagasaki tram 3000 / 5000 / 6000 types", "長崎電氣軌道 3000／5000／6000 形")

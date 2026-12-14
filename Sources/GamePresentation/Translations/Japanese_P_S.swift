@@ -541,6 +541,7 @@ Sell · {0}	売却 · {0}
 Send {0} Here	{0}をここへ送る
 Sends	発送
 Sent {0} to {1}, {2} along the track.	{0}を{1}へ送りました（線路沿いに{2}）。
+Series 20	20系
 Series 207 refurbished	207系体質改善車
 Series 22	22系
 Series 223-2000	223系2000番台
@@ -554,6 +555,7 @@ Series 30000 / Kita-Osaka 9000	30000系／北大阪急行9000形
 Series 321	321系
 Series 323	323系
 Series 400	400系
+Series 400 / Series 20	400系／20系
 Series 500	500系
 Series 66	66系
 Series 700	700系
