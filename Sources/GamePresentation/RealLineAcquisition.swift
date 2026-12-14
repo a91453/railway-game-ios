@@ -3995,7 +3995,8 @@ extension RealLineLaying {
                 // Decision 1119: or where the line passes the yard.
                 let sidedAt = site.sidedAtTheYard ? path.nearest(points[1]).along : j
                 let side = (points[1] - path.point(at: sidedAt)).dot(path.tangent(at: sidedAt).normal)
-                if side < 0 || site.mayLeaveTheFirstTrack, withinSecond(reach.lowerBound, reach.upperBound),
+                if side < 0 || site.mayLeaveTheFirstTrack,
+                   let stretch = seconds.first(where: { reach.lowerBound > $0.a + ramp + gap && reach.upperBound < $0.b - ramp - gap }),
                    !spans.contains(where: { $0.overlaps(reach) }), !taken.contains(where: { $0.overlaps(reach) }) {
                     forced += marks
                     // Decision 1360: a node a train's length past the
@@ -4005,7 +4006,7 @@ extension RealLineLaying {
                     if site.standsClearOfItsCrossover, let end = site.stablesFor.flatMap({ runs.stops.firstIndex(of: $0) }) {
                         let clear = Double(platformLength) + RealWorldDemo.platformMargin + gap
                         let at = end == 0 ? marks[0] - clear : marks[marks.count - 1] + clear
-                        if at > second.a + ramp + gap, at < second.b - ramp - gap, !spans.contains(where: { $0.contains(at) }) {
+                        if at > stretch.a + ramp + gap, at < stretch.b - ramp - gap, !spans.contains(where: { $0.contains(at) }) {
                             forced.append(at)
                         }
                     }
