@@ -223,6 +223,11 @@ public struct Map3DScene: Sendable {
     /// for the far view's report (`Map3DFarViewTests`).
     let layers: [LayerTriangles]
 
+    /// Decision 1463: what Hong Kong's footbridges and slopes drew and
+    /// left out, for `HKFootbridgesAndSlopesTests`. Not part of what is
+    /// drawn.
+    private(set) var hongKongWalkways = Builder.HongKongWalkwayState()
+
     /// Decision 820: how long each step of building the scene took, in
     /// seconds, in the order they ran, for the build-time report
     /// (`Map3DSceneBuildTimeReportTests`). Not part of what is drawn.
