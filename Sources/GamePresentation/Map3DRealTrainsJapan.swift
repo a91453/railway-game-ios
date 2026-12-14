@@ -151,11 +151,13 @@ extension Map3DRealTrains {
         case "hankyu":
             // Decision 1274: the Kyoto Main Line's 2300 series, eight cars
             // with the PRiVACE fourth. Decision 1450: the Kobe (HKKB) and
-            // Takarazuka (HKTB) Main Lines' 1000 series, eight cars (ready
-            // for when they go on sale).
+            // Takarazuka (HKTB) Main Lines' 1000 series, eight cars.
+            // Decision 1465: the Kobe Main Line runs the 8000 series as
+            // its odd-numbered alternate fleet.
             switch id {
             case "HK": return Formation(key: Map3DHankyu2300.key, cars: Map3DHankyu2300.cars)
-            case "HKKB", "HKTB": return Formation(key: Map3DHankyu1000.key, cars: Map3DHankyu1000.cars)
+            case "HKKB": return Formation(key: Map3DHankyu1000.key, cars: Map3DHankyu1000.cars, alternate: Map3DHankyu8000.key)
+            case "HKTB": return Formation(key: Map3DHankyu1000.key, cars: Map3DHankyu1000.cars)
             default: return nil
             }
         case "osakametro":

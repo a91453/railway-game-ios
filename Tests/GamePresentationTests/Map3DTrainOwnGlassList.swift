@@ -123,6 +123,7 @@ enum Map3DTrainOwnGlassList {
         "set-nankai8300", // Decision 1461: the Nankai 8300 series, near and far.
         "set-osakaMetro22", // Decision 1464: the Osaka Metro 22 series, near and far.
         "set-osakaMetro23", // Decision 1464: the Osaka Metro 23 series, near and far.
+        "set-hankyu8000", // Decision 1465: the Hankyu 8000 series, near and far.
     ]
 
     /// Every studio car checked face by face (`Map3DTrainOwnGlassTests`):
@@ -197,6 +198,7 @@ enum Map3DTrainOwnGlassList {
         { far in Map3DNankai8300.Unit.allCases.map { Map3DNankai8300.model($0, far: far) } }, // Decision 1461: the Nankai 8300 series.
         { far in Map3DOsakaMetro22.Unit.allCases.map { Map3DOsakaMetro22.model($0, far: far) } }, // Decision 1464: the Osaka Metro 22 series.
         { far in Map3DOsakaMetro23.Unit.allCases.map { Map3DOsakaMetro23.model($0, far: far) } }, // Decision 1464: the Osaka Metro 23 series.
+        { far in Map3DHankyu8000.Unit.allCases.map { Map3DHankyu8000.model($0, far: far) } }, // Decision 1465: the Hankyu 8000 series.
     ]
 
     /// The studio cars whose dark faces were never taken for glass, so
@@ -255,5 +257,9 @@ enum Map3DTrainOwnGlassList {
         "kintetsu-5820-",
         "kintetsu-8a-",
         "hankyu-1000-", // Decision 1450: the 1000's dark is its recesses, back walls, equipment, wheels and gangways.
+        "hankyu-8000-cab-far", // Decision 1465: far Hankyu 8000 cars omit the window-height charcoal strips kept on near cars.
+        "hankyu-8000-mid-far",
+        "hankyu-8000-mid-panto-far",
+        "hankyu-8000-cab-nopanto-far",
     ]
 }
