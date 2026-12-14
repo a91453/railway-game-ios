@@ -315,8 +315,8 @@ final class KansaiWave3AWiringTests: XCTestCase {
     func testFleetPlan() {
         let plans = KansaiWave3AFleetPlan.wave3A
         XCTAssertEqual(plans.map(\.line), Self.lineIDs)
-        XCTAssertEqual(plans.filter { $0.status == .drawn }.map(\.line), ["kitaosaka:NB", "hankyu:HKKB", "hankyu:HKTB"])
-        XCTAssertEqual(plans.filter { $0.status == .standInNotMapped }.map(\.line), ["osakametro:T"])
+        XCTAssertEqual(plans.filter { $0.status == .drawn }.map(\.line), Self.lineIDs)
+        XCTAssertEqual(plans.filter { $0.status == .standInNotMapped }.map(\.line), [])
         let byLine = Dictionary(uniqueKeysWithValues: plans.map { ($0.line, $0) })
         // The Kita-Osaka Kyuko's 9000 series, the Midosuji Line's 30000
         // series its odd-numbered trains, as the Midosuji Line has them
@@ -334,8 +334,8 @@ final class KansaiWave3AWiringTests: XCTestCase {
             XCTAssertNil(byLine[line]?.alternateKey, line)
         }
         XCTAssertEqual(Map3DRealTrains.formation(system: "hankyu", id: "HK", name: "").key, Map3DHankyu2300.key)
-        // The Tanimachi Line: six cars, the 30000 series standing in.
-        XCTAssertEqual(byLine["osakametro:T"]?.modelKey, Map3DOsakaMetro30000.key)
+        // Decision 1464: the Tanimachi Line now runs its own six-car 22 series.
+        XCTAssertEqual(byLine["osakametro:T"]?.modelKey, Map3DOsakaMetro22.key)
         XCTAssertEqual(byLine["osakametro:T"]?.cars, 6)
         XCTAssertNil(byLine["osakametro:T"]?.alternateKey)
     }

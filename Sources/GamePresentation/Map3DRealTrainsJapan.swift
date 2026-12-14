@@ -164,12 +164,16 @@ extension Map3DRealTrains {
             // Sakaisuji Line's refurbished 66 series, eight (ready for
             // when it goes on sale). Decision 1455: the Midosuji Line's
             // odd-numbered trains the Kita-Osaka Kyuko 9000 series, ten
-            // cars, which runs through onto it.
+            // cars, which runs through onto it. Decision 1464: the
+            // Tanimachi Line's 22 series, six cars, and the Yotsubashi
+            // Line's 23 series, six cars (ready for when they go on sale).
             switch id {
             case "M":
                 return Formation(key: Map3DOsakaMetro30000.key, cars: Map3DOsakaMetro30000.cars, alternate: Map3DKitaOsaka9000.key)
             case "C": return Formation(key: Map3DOsakaMetro400.key, cars: Map3DOsakaMetro400.cars)
             case "K": return Formation(key: Map3DOsakaMetro66.key, cars: Map3DOsakaMetro66.cars)
+            case "T": return Formation(key: Map3DOsakaMetro22.key, cars: Map3DOsakaMetro22.cars)
+            case "Y": return Formation(key: Map3DOsakaMetro23.key, cars: Map3DOsakaMetro23.cars)
             default: return nil
             }
         case "kyotosubway":
