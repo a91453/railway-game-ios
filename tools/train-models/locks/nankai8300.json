@@ -1,0 +1,55 @@
+{
+  "comment" : "Decision 782: the models of the registered train nankai8300: FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
+  "lampCount" : 6,
+  "lamps" : "1a71b2a9aa3f250e",
+  "models" : {
+    "light-set-nankai8300-car" : {
+      "hash" : "4d89432cc29af595",
+      "triangles" : 192
+    },
+    "light-set-nankai8300-head" : {
+      "hash" : "82d107bbfc6d84c5",
+      "triangles" : 180
+    },
+    "light-set-nankai8300-tail" : {
+      "hash" : "3086def98633b7c5",
+      "triangles" : 180
+    },
+    "light-set-nankai8300Far-car" : {
+      "hash" : "f390521a982dcb15",
+      "triangles" : 88
+    },
+    "light-set-nankai8300Far-head" : {
+      "hash" : "2746390d6708e28d",
+      "triangles" : 84
+    },
+    "light-set-nankai8300Far-tail" : {
+      "hash" : "5943de01b8ff7e8d",
+      "triangles" : 84
+    },
+    "set-nankai8300-car" : {
+      "hash" : "496f6d171b62bdbe",
+      "triangles" : 3432
+    },
+    "set-nankai8300-head" : {
+      "hash" : "9c0a138c48b6c41e",
+      "triangles" : 4668
+    },
+    "set-nankai8300-tail" : {
+      "hash" : "c290447645f6a18f",
+      "triangles" : 4668
+    },
+    "set-nankai8300Far-car" : {
+      "hash" : "42b497faa663fa74",
+      "triangles" : 1316
+    },
+    "set-nankai8300Far-head" : {
+      "hash" : "a354abd2e95caf9c",
+      "triangles" : 1944
+    },
+    "set-nankai8300Far-tail" : {
+      "hash" : "775d7710b173358c",
+      "triangles" : 1944
+    }
+  }
+}

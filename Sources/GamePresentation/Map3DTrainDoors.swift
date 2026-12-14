@@ -381,6 +381,10 @@ public enum Map3DTrainDoors {
         add(Map3DKyotoSubway20.key, meshes: ["head": "kyoto-subway-20-cab", "car": "kyoto-subway-20-mid",
                                              "panto": "kyoto-subway-20-mid-panto", "tail": "kyoto-subway-20-cab"],
             turning: back)
+        // Decision 1461: the Nankai 8300's four cars, the cab car at the
+        // back turned round (``Map3DTrainSet/nankai8300(far:)``).
+        add(Map3DNankai8300.key, meshes: ["head": "nankai-8300-cab", "car": "nankai-8300-mid", "tail": "nankai-8300-cab"],
+            turning: back)
         // Decision 1462: the Kita-Osaka 9000 (no pantograph car) and the
         // Hanshin 5700 (its two-pantograph M1 the panto, the M2 the car),
         // the tails turned round.

@@ -87,13 +87,16 @@ final class KansaiWave2BKeihanNankaiTests: XCTestCase {
     }
 
     func testFormationsGaugesAndNames() throws {
-        for (id, key, cars) in [("keihan:KH", "keihan8000", 8), ("keihan:KHN", "keihan8000", 8), ("nankai:NK", "nankai50000", 6), ("nankai:NKA", "nankai50000", 6)] {
+        // Decision 1461: the Main Line draws the 8300 series' four cars;
+        // its trains still have the six cars they were bought with.
+        for (id, key, cars, bought) in [("keihan:KH", "keihan8000", 8, 8), ("keihan:KHN", "keihan8000", 8, 8),
+                                        ("nankai:NK", "nankai8300", 4, 6), ("nankai:NKA", "nankai50000", 6, 6)] {
             let formation = try XCTUnwrap(RealLineStock.formation(ofRealLine: id), id)
             XCTAssertEqual(formation.key, key, id)
             XCTAssertEqual(formation.cars, cars, id)
             XCTAssertNotNil(Map3DTrainSet.set(forKey: formation.key, count: cars), id)
             let parts = id.split(separator: ":").map(String.init)
-            XCTAssertEqual(DemoRealLines.cars(ofLine: "\(parts[0])|\(parts[1])", system: parts[0]), cars, id)
+            XCTAssertEqual(DemoRealLines.cars(ofLine: "\(parts[0])|\(parts[1])", system: parts[0]), bought, id)
         }
         XCTAssertEqual(TrackGauge.ofRealLine("keihan:KH"), .standard)
         XCTAssertEqual(TrackGauge.ofRealLine("keihan:KHN"), .standard)
