@@ -94,7 +94,7 @@ final class Map3DHankyu1300Tests: XCTestCase {
             for (name, sign) in [(set.headName, Float(1)), (set.tailName, -1)] {
                 let car = try XCTUnwrap(models.first { $0.name == name }, name)
                 let lit = try XCTUnwrap(Map3DTrainLights.windowModel(of: car), name)
-                let narrow = lit.vertices.filter { $0.x * sign > 7.4 && $0.x * sign < 8.0 }
+                let narrow = lit.vertices.filter { $0.x * sign > 7.2 && $0.x * sign < 8.0 }
                 XCTAssertEqual(narrow.count, far ? 12 : 36, "\(name): front narrow saloon window lit")
                 let plain = Map3DModelPack.Model(name: "plain", vertices: car.vertices, minimum: car.minimum, maximum: car.maximum)
                 XCTAssertEqual(Map3DTrainLights.cabReach(for: plain.name), 2.8)
