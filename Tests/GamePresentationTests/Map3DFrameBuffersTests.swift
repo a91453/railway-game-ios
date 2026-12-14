@@ -140,6 +140,8 @@ final class Map3DFrameBuffersTests: XCTestCase {
         var ring = Map3DFrameBuffers<Fake>()
         let batchUses: [Map3DFrameBuffers<Fake>.Use] = [
             .propBatch, .propShadowBatch, .farBoxSolid, .farBoxSeeThrough, .farBoxShadow, .signBatch,
+            // Decision 1437: the kit layouts' instances, main and sun shadow.
+            .cityKitBatch, .cityKitShadowBatch,
         ]
         XCTAssertTrue(batchUses.allSatisfy { Map3DFrameBuffers<Fake>.Use.allCases.contains($0) })
         XCTAssertEqual(ring.generation(.propBatch), 0)

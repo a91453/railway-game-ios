@@ -43,6 +43,10 @@ public struct Map3DScene: Sendable {
         /// buildings' boxes): drawn with the full mesh, but not when
         /// ``close`` is, which they would hide.
         public let standIn: Map3DMesh
+        /// Decision 1437: the city lots' kit layouts drawn close up, as
+        /// ``close`` is, each an instance of its shared prototype
+        /// (``Map3DCityKitPrototypes``) rather than a copy in ``close``.
+        public var cityKits: [Map3DCityKitInstance] = []
         /// Decision 232: the soft shadows on its ground, drawn after
         /// everything else.
         public let shadows: Map3DMesh
@@ -79,6 +83,12 @@ public struct Map3DScene: Sendable {
         public var farSteps = Map3DFarDetail.Steps()
         public var farBoxSteps = Map3DFarDetail.Steps()
         public var shadowSteps = Map3DFarDetail.Steps()
+        /// Decision 1400: whether a raised deck crosses it (a viaduct, a
+        /// track's bridge, a quad-track deck or a road bridge clear of the
+        /// ground), so the clear night's street-light pools have something
+        /// overhead to be dimmed under here
+        /// (``Map3DRoadPresentation/wantsNightOverhead(lights:sunStrength:raisedDeckInView:)``).
+        public var raisedDeck = false
         /// Decision 1325: the platform guides whose middle stands in this
         /// chunk, set only on chunks streamed in (`Map3DScene.chunks(_:of:…)`),
         /// so a train stopping beyond the scene's own region opens its

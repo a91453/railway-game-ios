@@ -163,6 +163,26 @@ COUNT_GAME_DWELL = False
 GAME_DWELL_IN_TIMES = set()
 # Decision 898: `extract_branch_runs.RECOVERY`, for those lines too.
 RECOVERY = {}
+# Decision 1427: the lines, by their game id, that count their trains by
+# the game's dwell (and `RECOVERY`) though the tool lays them no depot
+# (`parked`). The Hanshin Main Line's 31 calls between its ends, 11 s
+# longer each in the game, brought each train in 341 s after its
+# timetable's 3 min 20 s turn: 16 trains on paper, 18 in the game, and 82
+# runs a day late. Set by `tools/kansai-map/extract_kansai_runs.py`; empty
+# for every other region, whose files stay as they are.
+GAME_DWELL_LINES = set()
+# Decision 1427: `RECOVERY` for one line, by its game id, in place of the
+# one every line counting the game's dwell shares.
+LINE_RECOVERY = {}
+# Decision 1427: the lines laid here as `parked` that the game buys with a
+# depot beside the line (`RealLineDepot.swift`), by their game id: the
+# game runs none of their positioning runs (decision 479), its depot
+# takes in the trains an end has no further run for, so their ends'
+# tracks are counted as `depot_tracks` counts them, without those runs.
+# The Hanshin Main Line's evening runs out to the stations between waited
+# at each end for the last train through, six trains at once on five
+# tracks, which the game never stands.
+DEPOT_BESIDE = set()
 # Decision 605: the lines whose trips pass the stations they skip, as the
 # Taoyuan Airport MRT's express trains pass every station but Taipei Main,
 # New Taipei Industrial Park, Chang Gung Memorial Hospital and the two
@@ -457,7 +477,7 @@ def ring_line(timetable, names, home_name=None, train_type="輕軌"):
     return {"stops": names, "loop": True, "overnight": {home: most}, "tracks": {s: 2 for s in names}, "runs": runs}, None
 
 
-def parked(tool, found, days, stops, line, prompt=True, max_end={}):
+def parked(tool, found, days, stops, line, prompt=True, max_end={}, depot=False):
     """`line` with the trains an end station has no track for overnight
     standing instead at the stations next to it, one at each, a
     positioning run bringing each to the end for its first run and taking
@@ -482,6 +502,14 @@ def parked(tool, found, days, stops, line, prompt=True, max_end={}):
     line, problem = tool.line_runs({"trains": found}, days, stops, start=start, prompt=prompt)
     if problem:
         return None, problem
+    if depot:
+        # Decision 1427 (`DEPOT_BESIDE`): the ends as the game stands
+        # trains there, its depot holding those the stations between do
+        # overnight; at least the trains an end holds overnight.
+        real = [r for r in line["runs"] if not r.get("positioning")]
+        counted = depot_tracks(tool, real, line["overnight"], stops, tuple(s for s in line["overnight"] if s not in ends))
+        for end in ends:
+            line["tracks"][end] = max(counted[end], line["overnight"].get(end, 0))
     worst = {s: n for s, n in line["tracks"].items() if n > (END_TRACKS if s in ends else 3)}
     if worst:
         return None, f"stations need more tracks than the game lays: {worst}"
@@ -651,9 +679,9 @@ def main(folder, out):
         depots = DEPOT_ENDS.get(game_id)
         # Decision 898: a line with a depot counts its trains by the game's
         # dwell, and with time to make a delay good.
-        if COUNT_GAME_DWELL and (depots or game_id in MID_DEPOTS or game_id in STABLED_AT):
+        if (COUNT_GAME_DWELL and (depots or game_id in MID_DEPOTS or game_id in STABLED_AT)) or game_id in GAME_DWELL_LINES:
             tool.LATE_PER_CALL = 0 if game_id in GAME_DWELL_IN_TIMES else max(0, GAME_DWELL - DWELL)
-            tool.RECOVERY = RECOVERY
+            tool.RECOVERY = LINE_RECOVERY.get(game_id, RECOVERY)
         stable = STABLED_AT.get(game_id)
         if stable:
             # Decision 1041: every train comes from the one station it
@@ -743,7 +771,8 @@ def main(folder, out):
             elif capped:
                 print(f"{label}: laid with fewer tracks than the timetable would stand at once: {capped}")
         elif not problem:
-            line, problem = parked(tool, found, days, stops, line, "spare" if metro else True, max_end=MAX_END_OVERNIGHT.get(game_id, {}))
+            line, problem = parked(tool, found, days, stops, line, "spare" if metro else True, max_end=MAX_END_OVERNIGHT.get(game_id, {}),
+                                   depot=game_id in DEPOT_BESIDE)
         tool.LATE_PER_CALL, tool.RECOVERY = 0, {}
         if problem:
             print(f"{label}: left out: {problem}")

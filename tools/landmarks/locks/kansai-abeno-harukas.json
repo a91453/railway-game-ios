@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark kansai-abeno-harukas: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "kansai-abeno-harukas" : {
+      "hash" : "a1a108da0edc61ce",
+      "triangles" : 4796
+    },
+    "kansai-abeno-harukas-far" : {
+      "hash" : "223ef88b4fbdd14a",
+      "triangles" : 2192
+    }
+  }
+}
