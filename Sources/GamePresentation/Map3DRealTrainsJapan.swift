@@ -155,9 +155,12 @@ extension Map3DRealTrains {
             // Decision 1274: the Midosuji Line's 30000 series, ten cars.
             // Decision 1440: the Chuo Line's 400 series, six cars, and the
             // Sakaisuji Line's refurbished 66 series, eight (ready for
-            // when it goes on sale).
+            // when it goes on sale). Decision 1455: the Midosuji Line's
+            // odd-numbered trains the Kita-Osaka Kyuko 9000 series, ten
+            // cars, which runs through onto it.
             switch id {
-            case "M": return Formation(key: Map3DOsakaMetro30000.key, cars: Map3DOsakaMetro30000.cars)
+            case "M":
+                return Formation(key: Map3DOsakaMetro30000.key, cars: Map3DOsakaMetro30000.cars, alternate: Map3DKitaOsaka9000.key)
             case "C": return Formation(key: Map3DOsakaMetro400.key, cars: Map3DOsakaMetro400.cars)
             case "K": return Formation(key: Map3DOsakaMetro66.key, cars: Map3DOsakaMetro66.cars)
             default: return nil
@@ -166,6 +169,13 @@ extension Map3DRealTrains {
             // Decision 1453: the Karasuma Line's 20 series, six cars (ready
             // for when it goes on sale); the Tozai Line has no model yet.
             return id == "K" ? Formation(key: Map3DKyotoSubway20.key, cars: Map3DKyotoSubway20.cars) : nil
+        case "kitaosaka":
+            // Decision 1455: the Kita-Osaka Kyuko Namboku Line's 9000
+            // series, ten cars, its odd-numbered trains the Midosuji
+            // Line's 30000 series running through (ready for when it goes
+            // on sale).
+            return id == "NB"
+                ? Formation(key: Map3DKitaOsaka9000.key, cars: Map3DKitaOsaka9000.cars, alternate: Map3DOsakaMetro30000.key) : nil
         default:
             return nil
         }

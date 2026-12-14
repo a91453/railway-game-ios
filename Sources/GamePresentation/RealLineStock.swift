@@ -156,6 +156,8 @@ public enum RealLineStock {
         case Map3DHankyu1000.key: language.text("Hankyu Series 1000", "阪急 1000 系")
         // Decision 1453: the Kyoto Municipal Subway Karasuma Line's trains.
         case Map3DKyotoSubway20.key: language.text("Kyoto Subway Series 20", "京都市營地下鐵 20 系")
+        // Decision 1455: the Kita-Osaka Kyuko's trains, through onto the Midosuji Line.
+        case Map3DKitaOsaka9000.key: language.text("Kita-Osaka 9000 series", "北大阪急行 9000 形")
         // Decision 1041 (continued): the Kumamoto City Tram's.
         case Map3DKumamotoTram.key: language.text("Kumamoto low-floor tram", "熊本市電低地板電車")
         // Decision 1116: the Nagasaki trams' three types.
@@ -182,6 +184,9 @@ public enum RealLineStock {
         case Map3DKyushuN700.key: language.text("N700 / Series 800", "N700／800 系")
         case Map3DN700S.key: language.text("N700S / Series 700", "N700S／700 系")
         case Map3DKyushu885.key: language.text("Series 885 / 787", "885／787 系")
+        // Decision 1455: the Midosuji and Kita-Osaka Kyuko lines' two fleets.
+        case Map3DOsakaMetro30000.key: language.text("Series 30000 / Kita-Osaka 9000", "30000 系／北大阪急行 9000 形")
+        case Map3DKitaOsaka9000.key: language.text("Kita-Osaka 9000 / Series 30000", "北大阪急行 9000 形／30000 系")
         // Decision 1116.
         case Map3DNagasakiTram.lineKey: language.text("Nagasaki tram 3000 / 5000 / 6000 types", "長崎電氣軌道 3000／5000／6000 形")
         case Map3DKagoshimaTram.lineKey: language.text("Kagoshima City Tram 1000 / 7000 / 7500 types", "鹿兒島市電 1000／7000／7500 形")
