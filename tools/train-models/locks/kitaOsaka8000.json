@@ -1,0 +1,55 @@
+{
+  "comment" : "Decision 782: the models of the registered train kitaOsaka8000: FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
+  "lampCount" : 6,
+  "lamps" : "295cc4d8923c3b81",
+  "models" : {
+    "light-set-kitaOsaka8000-car" : {
+      "hash" : "9892cc9cfb853cf5",
+      "triangles" : 128
+    },
+    "light-set-kitaOsaka8000-head" : {
+      "hash" : "c9bdc85f3fbe44bd",
+      "triangles" : 124
+    },
+    "light-set-kitaOsaka8000-tail" : {
+      "hash" : "9c65801939e8b4bd",
+      "triangles" : 124
+    },
+    "light-set-kitaOsaka8000Far-car" : {
+      "hash" : "f2138b3c38960319",
+      "triangles" : 64
+    },
+    "light-set-kitaOsaka8000Far-head" : {
+      "hash" : "4deb3752081c6881",
+      "triangles" : 60
+    },
+    "light-set-kitaOsaka8000Far-tail" : {
+      "hash" : "33876db718cfac81",
+      "triangles" : 60
+    },
+    "set-kitaOsaka8000-car" : {
+      "hash" : "28af80a4a3fc19b6",
+      "triangles" : 3260
+    },
+    "set-kitaOsaka8000-head" : {
+      "hash" : "9c7648fb8fddf57c",
+      "triangles" : 3928
+    },
+    "set-kitaOsaka8000-tail" : {
+      "hash" : "cb9b5b2d44464fc4",
+      "triangles" : 3928
+    },
+    "set-kitaOsaka8000Far-car" : {
+      "hash" : "4e53aeac5afea63e",
+      "triangles" : 1416
+    },
+    "set-kitaOsaka8000Far-head" : {
+      "hash" : "48ddd3ae07687c88",
+      "triangles" : 1870
+    },
+    "set-kitaOsaka8000Far-tail" : {
+      "hash" : "aed2116cd9daaab0",
+      "triangles" : 1870
+    }
+  }
+}
