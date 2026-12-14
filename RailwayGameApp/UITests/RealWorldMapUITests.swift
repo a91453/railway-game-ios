@@ -424,7 +424,10 @@ final class RealWorldMapUITests: XCTestCase {
         ]
         app.launch()
         defer { app.terminate() }
-        startARealWorldGameFromTaipei(in: app, placeDrags: 40)
+        // 60, not 40: the guidance above the maps (decision 1426) is some
+        // screens of the largest text more to drag past (decision 1454).
+        // A drag is a few seconds, well within the allowance.
+        startARealWorldGameFromTaipei(in: app, placeDrags: 60)
         XCTAssertTrue(app.descendants(matching: .any)["map"].firstMatch.appears(within: 15), "The game starts")
     }
 
@@ -803,13 +806,17 @@ final class RealWorldMapUITests: XCTestCase {
             }
             // Measure the drag band only once the picker has replaced New
             // Game and stopped moving. At accessibility sizes the overseas
-            // summaries start folded, so even 40 drags should be ample
-            // (90 fell short in run 48993306277).
+            // summaries start folded (90 drags fell short in run
+            // 48993306277 before they did).
+            // Decision 1454: the list's first row is the guidance (decision
+            // 1426), so it is what says the list is there. The whole of
+            // Taiwan's row comes after it: with large text on a phone on
+            // its side the guidance fills the list, and that row is not
+            // made until the list is dragged (run 49172023997). Dragging
+            // to Taipei passes it.
             if let holder {
                 XCTAssertTrue(app.staticTexts["realWorld.firstMapHint"].appears(within: 15), "Missing the first map hint")
                 XCTAssertTrue(holder.appears(within: 15), "Missing the place list")
-                let firstMap = holder.descendants(matching: .any)["realWorld.wholeTaiwan"].firstMatch
-                XCTAssertTrue(firstMap.appears(within: 15), "Missing the first map in the picker")
                 holder.waitUntilStill()
                 XCTAssertGreaterThanOrEqual(holder.frame.intersection(app.frame).height, 44, "No room to drag the place list")
             }
