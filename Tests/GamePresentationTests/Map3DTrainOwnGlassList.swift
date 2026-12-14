@@ -117,6 +117,7 @@ enum Map3DTrainOwnGlassList {
         "set-osakaMetro400", // Decision 1440: the Osaka Metro 400 series, near and far.
         "set-osakaMetro66", // Decision 1440: the Osaka Metro 66 series, near and far.
         "set-hankyu1000", // Decision 1450: the Hankyu 1000 series, near and far.
+        "set-kitaOsaka9000", // Decision 1455: the Kita-Osaka Kyuko 9000 series, near and far.
         "set-kyotoSubway20", // Decision 1453: the Kyoto Municipal Subway 20 series, near and far.
         "set-hanshin5700", // Decision 1457: the Hanshin 5700 series, near and far.
     ]
@@ -187,6 +188,7 @@ enum Map3DTrainOwnGlassList {
         { far in Map3DOsakaMetro400.Unit.allCases.map { Map3DOsakaMetro400.model($0, far: far) } }, // Decision 1440: the Osaka Metro 400.
         { far in Map3DOsakaMetro66.Unit.allCases.map { Map3DOsakaMetro66.model($0, far: far) } }, // Decision 1440: the Osaka Metro 66.
         { far in Map3DHankyu1000.Unit.allCases.map { Map3DHankyu1000.model($0, far: far) } }, // Decision 1450: the Hankyu 1000 series.
+        { far in Map3DKitaOsaka9000.Unit.allCases.map { Map3DKitaOsaka9000.model($0, far: far) } }, // Decision 1455: the Kita-Osaka 9000 series.
         { far in Map3DKyotoSubway20.Unit.allCases.map { Map3DKyotoSubway20.model($0, far: far) } }, // Decision 1453: the Kyoto Subway 20 series.
         { far in Map3DHanshin5700.Unit.allCases.map { Map3DHanshin5700.model($0, far: far) } }, // Decision 1457: the Hanshin 5700 series.
     ]
