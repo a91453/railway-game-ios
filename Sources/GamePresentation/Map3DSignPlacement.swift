@@ -8,6 +8,207 @@ import GameCore
 // OpenStreetMap's named places, ODbL), and billboards, LED screens and
 // banners on tall commercial buildings by `tools/pipeline/signs.mjs`'s
 // `placeAds` (MIT). Near only, like the street furniture.
+//
+// Decision 1392: a shop's projecting sign a lightbox upright, square or
+// round on a bracket, and its fascia over the shopfront the same shop's:
+// one invented everyday shop (``Map3DShopNames``) gives both their word and
+// their colours, so a street never pairs one shop's board with another's.
+// The names are this project's own, never a real shop's or chain's
+// (art-style §7); the boards say the atlas's word for the kind of shop.
+
+/// Decision 1392: an everyday Taiwanese shop of the streets' signs: its
+/// invented name, the atlas's word for what it sells
+/// (``Map3DSignAtlas/shopWords``) and its board's colour (0xRRGGBB).
+struct Map3DShopName: Sendable, Equatable {
+    let name: String
+    let word: String
+    let board: UInt32
+
+    /// The word's place in the atlas.
+    var picture: Int { Map3DSignAtlas.word(word) ?? 0 }
+    /// Its letters' colour on its board.
+    var letters: UInt32 { Map3DScene.Builder.letters(on: board) }
+}
+
+/// Decision 1392: the shops the streets' signs belong to: invented, everyday
+/// names of a Taiwanese street (a family name, a place's or a wish's word
+/// before what it sells), none a real shop's or chain's, each in a colour of
+/// its trade.
+enum Map3DShopNames {
+    static let all: [Map3DShopName] = [
+        Map3DShopName(name: "晨光早餐店", word: "早餐店", board: 0xF6C400),
+        Map3DShopName(name: "老街豆漿", word: "早餐店", board: 0xF4F1EA),
+        Map3DShopName(name: "老張牛肉麵", word: "牛肉麵", board: 0xC8102E),
+        Map3DShopName(name: "巷口麵店", word: "麵店", board: 0x7A1F2B),
+        Map3DShopName(name: "福記水餃", word: "水餃", board: 0xE8650A),
+        Map3DShopName(name: "好味便當", word: "便當", board: 0xC8102E),
+        Map3DShopName(name: "阿嬤滷肉飯", word: "滷肉飯", board: 0x3A2414),
+        Map3DShopName(name: "小巷咖啡", word: "咖啡", board: 0x3A2414),
+        Map3DShopName(name: "禾豐麵包坊", word: "麵包", board: 0xF4F1EA),
+        Map3DShopName(name: "青山茶飲", word: "手搖飲", board: 0x16794C),
+        Map3DShopName(name: "古早味豆花", word: "豆花", board: 0xF6C400),
+        Map3DShopName(name: "南門冰菓室", word: "冰店", board: 0x0F6FC6),
+        Map3DShopName(name: "夜香鹹酥雞", word: "鹹酥雞", board: 0xE8650A),
+        Map3DShopName(name: "阿玉肉圓", word: "肉圓", board: 0x7A1F2B),
+        Map3DShopName(name: "金城燒臘", word: "燒臘", board: 0xC8102E),
+        Map3DShopName(name: "清粥小菜", word: "粥", board: 0xF4F1EA),
+        Map3DShopName(name: "家常自助餐", word: "自助餐", board: 0x1757A6),
+        Map3DShopName(name: "大明眼鏡", word: "眼鏡行", board: 0x14213D),
+        Map3DShopName(name: "仁愛藥局", word: "藥局", board: 0x16794C),
+        Map3DShopName(name: "文昌文具行", word: "文具行", board: 0x1757A6),
+        Map3DShopName(name: "新生書店", word: "書店", board: 0x1F7A7A),
+        Map3DShopName(name: "春花花店", word: "花店", board: 0xD93B7E),
+        Map3DShopName(name: "潔白洗衣店", word: "洗衣店", board: 0x0F6FC6),
+        Map3DShopName(name: "金興五金行", word: "五金行", board: 0xF6C400),
+        Map3DShopName(name: "建成水電行", word: "五金行", board: 0x1757A6),
+        Map3DShopName(name: "鮮果水果行", word: "水果行", board: 0x16794C),
+        Map3DShopName(name: "光華照相館", word: "照相館", board: 0x151515),
+        Map3DShopName(name: "時光鐘錶行", word: "鐘錶行", board: 0x14213D),
+        Map3DShopName(name: "永興電器行", word: "電器行", board: 0x1757A6),
+        Map3DShopName(name: "順風機車行", word: "機車行", board: 0xC8102E),
+        Map3DShopName(name: "萬能鎖匙刻印", word: "刻印", board: 0x5A5D61),
+        Map3DShopName(name: "小雅髮廊", word: "美髮", board: 0xD93B7E),
+        Map3DShopName(name: "仁心牙醫診所", word: "牙醫", board: 0x0F6FC6),
+        Map3DShopName(name: "安康診所", word: "診所", board: 0x16794C),
+        Map3DShopName(name: "保安中藥行", word: "中藥行", board: 0x3A2414),
+        Map3DShopName(name: "飛輪腳踏車", word: "腳踏車", board: 0xE8650A),
+        Map3DShopName(name: "山韻茶行", word: "茶行", board: 0x1F7A7A),
+        Map3DShopName(name: "豐年米店", word: "米店", board: 0xF4F1EA),
+        Map3DShopName(name: "步步鞋店", word: "鞋店", board: 0x151515),
+        Map3DShopName(name: "錦繡布行", word: "布行", board: 0x7A1F2B),
+        Map3DShopName(name: "毛孩寵物", word: "寵物", board: 0xE8650A),
+        Map3DShopName(name: "花漾服飾", word: "服飾", board: 0xD93B7E),
+        Map3DShopName(name: "明德補習班", word: "補習班", board: 0x1757A6),
+        Map3DShopName(name: "全涼冷氣", word: "冷氣", board: 0x0F6FC6),
+        Map3DShopName(name: "快印影印", word: "影印", board: 0x5A5D61),
+        Map3DShopName(name: "阿福雜貨店", word: "雜貨店", board: 0xF6C400),
+        Map3DShopName(name: "好運彩券行", word: "彩券行", board: 0xC8102E),
+    ]
+
+    /// The shop a share from 0 to 1 picks.
+    static func shop(_ share: Float) -> Map3DShopName {
+        all[min(max(Int(share * Float(all.count)), 0), all.count - 1)]
+    }
+}
+
+/// Decision 1392: what a shop's projecting sign is: an upright lightbox
+/// (直式招牌, decision 267's blade), a square box or a round one on a
+/// bracket out from the wall.
+enum Map3DShopSignForm: Int, Sendable, CaseIterable {
+    case vertical
+    case square
+    case round
+
+    /// The form a share from 0 to 1 picks: most upright, a quarter square,
+    /// a fifth round.
+    static func pick(_ share: Float) -> Map3DShopSignForm {
+        share < 0.55 ? .vertical : share < 0.8 ? .square : .round
+    }
+
+    /// A square box's side and depth, a round one's radius and depth, and
+    /// how far out from the wall either's middle stands, metres.
+    static let squareSide: Float = 1.0
+    static let squareDepth: Float = 0.22
+    static let roundRadius: Float = 0.5
+    static let roundDepth: Float = 0.18
+    static let reach: Float = 0.8
+    /// The sides a round box is cut with.
+    static let roundSides = 12
+    /// The bracket's dark metal (``Map3DPalette/signBracket``).
+    static let bracket = Map3DPalette.signBracket
+}
+
+extension Map3DScene.Builder {
+    /// Decision 1392: the body of a square or round projecting sign of
+    /// `form` on `mesh`: its box `reach` out from the wall at `wall` (the
+    /// wall's face under the box's foot) along `facing`, and the bracket
+    /// over it from the wall, the box in `board` (a vertex colour). An
+    /// upright one is ``addFrontDetail``'s box or ``addStub``'s. Returns
+    /// the box's middle.
+    @discardableResult
+    static func addShopSignBody(_ mesh: inout Map3DMesh, form: Map3DShopSignForm, wall: Map3DPoint, facing: Map3DPoint, board: UInt32) -> Map3DPoint {
+        let reach = Map3DShopSignForm.reach
+        switch form {
+        case .vertical, .square:
+            let side = Map3DShopSignForm.squareSide
+            mesh.addBox(base: wall + facing * reach, forward: facing, length: side, width: Map3DShopSignForm.squareDepth, height: side,
+                        top: Map3DColor.shaded(board, 1.05), side: board)
+            mesh.addBox(base: wall + facing * (reach / 2) + Map3DPoint(0, side, 0), forward: facing, length: reach, width: 0.06, height: 0.06,
+                        top: Map3DShopSignForm.bracket, side: Map3DShopSignForm.bracket)
+            return wall + facing * reach + Map3DPoint(0, side / 2, 0)
+        case .round:
+            let radius = Map3DShopSignForm.roundRadius
+            let middle = wall + facing * reach + Map3DPoint(0, radius, 0)
+            addDisc(&mesh, centre: middle, facing: facing, radius: radius, depth: Map3DShopSignForm.roundDepth,
+                    sides: Map3DShopSignForm.roundSides, color: board)
+            mesh.addBox(base: wall + facing * (reach / 2) + Map3DPoint(0, 2 * radius - 0.05, 0), forward: facing, length: reach, width: 0.06,
+                        height: 0.06, top: Map3DShopSignForm.bracket, side: Map3DShopSignForm.bracket)
+            return middle
+        }
+    }
+
+    /// Decision 1392: a round box standing upright on `centre`, its two
+    /// faces looking along the wall (across `facing`), `depth` thick:
+    /// both faces and the rim, each turned out.
+    static func addDisc(_ mesh: inout Map3DMesh, centre: Map3DPoint, facing: Map3DPoint, radius: Float, depth: Float, sides: Int, color: UInt32) {
+        guard sides >= 3, let out = Map3DPoint(facing.x, 0, facing.z).normalized else { return }
+        let across = Map3DPoint(-out.z, 0, out.x)
+        func rim(_ index: Int) -> Map3DPoint {
+            let angle = Float(index) * 2 * Float.pi / Float(sides)
+            return out * (radius * cosf(angle)) + Map3DPoint(0, radius * sinf(angle), 0)
+        }
+        for side: Float in [1, -1] {
+            let face = centre + across * (side * depth / 2)
+            var ring = (0..<sides).map { face + rim($0) }
+            if let normal = (ring[1] - ring[0]).cross(ring[2] - ring[0]).normalized, normal.dot(across * side) < 0 { ring.reverse() }
+            mesh.addFacet(ring, color: Map3DColor.shaded(color, 0.95))
+        }
+        for index in 0..<sides {
+            let a = rim(index), b = rim((index + 1) % sides)
+            let half = across * (depth / 2)
+            var quad = [centre + a + half, centre + b + half, centre + b - half, centre + a - half]
+            let outward = (a + b) * 0.5
+            if let normal = Map3DMesh.normal(of: quad), normal.dot(outward) < 0 { quad.reverse() }
+            mesh.addQuad(quad[0], quad[1], quad[2], quad[3], color: Map3DColor.shaded(color, 0.82))
+        }
+    }
+
+    /// Decision 1392: the words on both faces of a square or round
+    /// projecting sign whose box's middle is `middle`, read from either
+    /// way along the street, its shop's `word` in its colours.
+    static func shopSignFaces(form: Map3DShopSignForm, middle: Map3DPoint, facing: Map3DPoint, shop: Map3DShopName, closes: Float) -> [Map3DSign] {
+        let across = Map3DPoint(-facing.z, 0, facing.x)
+        let (half, width, height): (Float, Float, Float) = form == .round
+            ? (Map3DShopSignForm.roundDepth / 2, Map3DShopSignForm.roundRadius * 1.52, Map3DShopSignForm.roundRadius * 0.56)
+            : (Map3DShopSignForm.squareDepth / 2, Map3DShopSignForm.squareSide * 0.86, Map3DShopSignForm.squareSide * 0.36)
+        return [Float(1), -1].map { side in
+            Map3DSign(kind: .across, centre: middle + across * (side * (half + 0.012)), facing: across * side, width: width, height: height,
+                      picture: shop.picture, seed: 0, board: shop.board, letters: shop.letters, closes: closes)
+        }
+    }
+
+    /// Decision 1392: a shop's fascia (門楣招牌) over its front on a row
+    /// house: a board of its shop's colour across `width` of the front at
+    /// `front`, between the awning (at most 2.95 m up) and the ground
+    /// floor's top `groundFloor`, its word across it. None where they
+    /// leave less than ``fasciaLeast``.
+    static func addFascia(_ mesh: inout Map3DMesh, front: Map3DPoint, facing: Map3DPoint, width: Float, groundFloor: Float, shop: Map3DShopName,
+                          closes: Float) -> [Map3DSign] {
+        let bottom = min(2.95, groundFloor - 0.35) + 0.1, top = groundFloor - 0.08
+        let height = min(fasciaTallest, top - bottom)
+        guard height >= fasciaLeast, width > 1.5 else { return [] }
+        let wide = width * 0.78, board = Map3DColor.rgb(shop.board)
+        mesh.addBox(base: front + facing * 0.06 + Map3DPoint(0, bottom, 0), forward: facing, length: 0.12, width: wide, height: height,
+                    top: Map3DColor.shaded(board, 1.05), side: board)
+        return [Map3DSign(kind: .across, centre: front + facing * (0.12 + 0.02) + Map3DPoint(0, bottom + height / 2, 0), facing: facing,
+                          width: wide * 0.94, height: height * 0.8, picture: shop.picture, seed: 0, board: shop.board, letters: shop.letters,
+                          closes: closes)]
+    }
+
+    /// Decision 1392: a fascia's tallest and least height, metres.
+    static let fasciaTallest: Float = 0.9
+    static let fasciaLeast: Float = 0.45
+}
 
 extension Map3DScene.Builder {
     /// Decision 352: `sign` in its chunk, when the city is built in full.

@@ -120,6 +120,12 @@ enum Map3DTrainOwnGlassList {
         "set-kitaOsaka9000", // Decision 1455: the Kita-Osaka Kyuko 9000 series, near and far.
         "set-kyotoSubway20", // Decision 1453: the Kyoto Municipal Subway 20 series, near and far.
         "set-hanshin5700", // Decision 1457: the Hanshin 5700 series, near and far.
+        "set-nankai8300", // Decision 1461: the Nankai 8300 series, near and far.
+        "set-osakaMetro22", // Decision 1464: the Osaka Metro 22 series, near and far.
+        "set-osakaMetro23", // Decision 1464: the Osaka Metro 23 series, near and far.
+        "set-hankyu8000", // Decision 1465: the Hankyu 8000 series, near and far.
+        "set-kitaOsaka8000", // Decision 1467: the Kita-Osaka Kyuko 8000 series POLESTAR, near and far.
+        "set-hankyu9000", // Decision 1466: the Hankyu 9000 series, near and far.
     ]
 
     /// Every studio car checked face by face (`Map3DTrainOwnGlassTests`):
@@ -191,6 +197,12 @@ enum Map3DTrainOwnGlassList {
         { far in Map3DKitaOsaka9000.Unit.allCases.map { Map3DKitaOsaka9000.model($0, far: far) } }, // Decision 1455: the Kita-Osaka 9000 series.
         { far in Map3DKyotoSubway20.Unit.allCases.map { Map3DKyotoSubway20.model($0, far: far) } }, // Decision 1453: the Kyoto Subway 20 series.
         { far in Map3DHanshin5700.Unit.allCases.map { Map3DHanshin5700.model($0, far: far) } }, // Decision 1457: the Hanshin 5700 series.
+        { far in Map3DNankai8300.Unit.allCases.map { Map3DNankai8300.model($0, far: far) } }, // Decision 1461: the Nankai 8300 series.
+        { far in Map3DOsakaMetro22.Unit.allCases.map { Map3DOsakaMetro22.model($0, far: far) } }, // Decision 1464: the Osaka Metro 22 series.
+        { far in Map3DOsakaMetro23.Unit.allCases.map { Map3DOsakaMetro23.model($0, far: far) } }, // Decision 1464: the Osaka Metro 23 series.
+        { far in Map3DHankyu8000.Unit.allCases.map { Map3DHankyu8000.model($0, far: far) } }, // Decision 1465: the Hankyu 8000 series.
+        { far in Map3DKitaOsaka8000.Unit.allCases.map { Map3DKitaOsaka8000.model($0, far: far) } }, // Decision 1467: the Kita-Osaka Kyuko 8000 series.
+        { far in Map3DHankyu9000.Unit.allCases.map { Map3DHankyu9000.model($0, far: far) } }, // Decision 1466: the Hankyu 9000 series.
     ]
 
     /// The studio cars whose dark faces were never taken for glass, so
@@ -249,5 +261,9 @@ enum Map3DTrainOwnGlassList {
         "kintetsu-5820-",
         "kintetsu-8a-",
         "hankyu-1000-", // Decision 1450: the 1000's dark is its recesses, back walls, equipment, wheels and gangways.
+        "hankyu-8000-cab-far", // Decision 1465: far Hankyu 8000 cars omit the window-height charcoal strips kept on near cars.
+        "hankyu-8000-mid-far",
+        "hankyu-8000-mid-panto-far",
+        "hankyu-8000-cab-nopanto-far",
     ]
 }

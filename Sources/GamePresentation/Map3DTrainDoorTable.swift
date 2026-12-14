@@ -26,12 +26,30 @@
 /// 400 and 66, the JR West 321 and 207, the Kintetsu 5820 and 8A, the
 /// Hankyu 1000 and the Kyoto subway's 20), from the same tool and the
 /// very GLBs of the game's meshes; none has a crew door node.
+///
+/// Decision 1461: the Nankai 8300 series' cab and middle cars too, from
+/// the same tool and the very GLBs of its meshes; no crew door node.
+///
+/// Decision 1462: the Kita-Osaka Kyuko 9000 and the Hanshin 5700 too, the
+/// same way; neither has a crew door node, and each door is one node.
+///
+/// Decision 1465: the Hankyu 8000 series' four near units too (`cab`,
+/// `mid`, `mid-panto`, `cab-nopanto`), three 1.30 m double doors a side,
+/// left side first then right, in each unit's triangles' order.
+///
+/// Decision 1466: the Hankyu 9000 series' four near units too (`cab`,
+/// `mid`, `mid-panto`, `cab-nopanto`), three 1.30 m double doors a side,
+/// left side first then right, in each unit's triangles' order.
 enum Map3DTrainDoorTable {
     typealias Door = Map3DCarDoor
 
     /// Each near mesh's doors, the left wall's (+y) and the right's, in its
-    /// triangles' order.
-    static let doors: [String: [Door]] = [
+    /// triangles' order (kept in parts so Swift type-checks in small units).
+    static let doors: [String: [Door]] = [part1, part2, part3, part4, part5, part6, part7].reduce(into: [:]) { all, part in
+        for (mesh, entries) in part { all[mesh] = entries }
+    }
+
+    private static let part1: [String: [Door]] = [
         "emu900-ed": [
             Door(x: 4.57...5.93, z: 1.11...3.1, side: 1, wall: 1.38, left: 3526..<3632),
             Door(x: -1.03 ... 0.33, z: 1.11...3.1, side: 1, wall: 1.38, left: 3632..<3738),
@@ -170,6 +188,30 @@ enum Map3DTrainDoorTable {
             Door(x: -0.65 ... 0.65, z: 1.11...2.93, side: 1, wall: 1.31, left: 1828..<1990),
             Door(x: 5.15...6.45, z: 1.11...2.93, side: 1, wall: 1.31, left: 1990..<2152),
         ],
+        "hanshin-5700-cab": [
+            Door(x: 5.13...6.43, z: 1.1...3.06, side: 1, wall: 1.3, left: 0..<138),
+            Door(x: -0.65 ... 0.65, z: 1.1...3.06, side: 1, wall: 1.3, left: 138..<276),
+            Door(x: -6.43 ... -5.13, z: 1.1...3.06, side: 1, wall: 1.3, left: 276..<414),
+            Door(x: 5.13...6.43, z: 1.1...3.06, side: -1, wall: 1.3, right: 1307..<1445),
+            Door(x: -0.65 ... 0.65, z: 1.1...3.06, side: -1, wall: 1.3, right: 1445..<1583),
+            Door(x: -6.43 ... -5.13, z: 1.1...3.06, side: -1, wall: 1.3, right: 1583..<1721),
+        ],
+        "hanshin-5700-mid-1panto": [
+            Door(x: 5.13...6.43, z: 1.1...3.06, side: 1, wall: 1.3, left: 0..<138),
+            Door(x: -0.65 ... 0.65, z: 1.1...3.06, side: 1, wall: 1.3, left: 138..<276),
+            Door(x: -6.43 ... -5.13, z: 1.1...3.06, side: 1, wall: 1.3, left: 276..<414),
+            Door(x: 5.13...6.43, z: 1.1...3.06, side: -1, wall: 1.3, right: 1172..<1310),
+            Door(x: -0.65 ... 0.65, z: 1.1...3.06, side: -1, wall: 1.3, right: 1310..<1448),
+            Door(x: -6.43 ... -5.13, z: 1.1...3.06, side: -1, wall: 1.3, right: 1448..<1586),
+        ],
+        "hanshin-5700-mid-2panto": [
+            Door(x: 5.13...6.43, z: 1.1...3.06, side: 1, wall: 1.3, left: 0..<138),
+            Door(x: -0.65 ... 0.65, z: 1.1...3.06, side: 1, wall: 1.3, left: 138..<276),
+            Door(x: -6.43 ... -5.13, z: 1.1...3.06, side: 1, wall: 1.3, left: 276..<414),
+            Door(x: 5.13...6.43, z: 1.1...3.06, side: -1, wall: 1.3, right: 1172..<1310),
+            Door(x: -0.65 ... 0.65, z: 1.1...3.06, side: -1, wall: 1.3, right: 1310..<1448),
+            Door(x: -6.43 ... -5.13, z: 1.1...3.06, side: -1, wall: 1.3, right: 1448..<1586),
+        ],
         "jr-west-207-cab": [
             Door(x: -7.85 ... -6.55, z: 1.15...3.0, side: -1, wall: 1.39, right: 1336..<1440),
             Door(x: -3.05 ... -1.75, z: 1.15...3.0, side: -1, wall: 1.39, right: 1440..<1544),
@@ -190,6 +232,9 @@ enum Map3DTrainDoorTable {
             Door(x: 1.75...3.05, z: 1.15...3.0, side: 1, wall: 1.39, left: 1958..<2062),
             Door(x: 6.55...7.85, z: 1.15...3.0, side: 1, wall: 1.39, left: 2062..<2164),
         ],
+    ]
+
+    private static let part2: [String: [Door]] = [
         "jr-west-207-mid": [
             Door(x: -7.85 ... -6.55, z: 1.15...3.0, side: -1, wall: 1.39, right: 768..<872),
             Door(x: -3.05 ... -1.75, z: 1.15...3.0, side: -1, wall: 1.39, right: 872..<976),
@@ -384,6 +429,9 @@ enum Map3DTrainDoorTable {
             Door(x: -0.65 ... 0.65, z: 1.15...2.98, side: 1, wall: 1.4, left: 1644..<1742),
             Door(x: 6.55...7.85, z: 1.15...2.98, side: 1, wall: 1.4, left: 1742..<1840),
         ],
+    ]
+
+    private static let part3: [String: [Door]] = [
         "jr-west-323-mid-2panto": [
             Door(x: -7.85 ... -6.55, z: 1.15...2.98, side: -1, wall: 1.4, right: 1252..<1350),
             Door(x: -0.65 ... 0.65, z: 1.15...2.98, side: -1, wall: 1.4, right: 1350..<1448),
@@ -546,6 +594,29 @@ enum Map3DTrainDoorTable {
             Door(x: -2.97 ... -1.67, z: 1.27...3.11, side: -1, wall: 1.25, right: 1092..<1186),
             Door(x: -7.61 ... -6.31, z: 1.27...3.11, side: -1, wall: 1.25, right: 1186..<1280),
         ],
+        "kita-osaka-9000-cab": [
+            Door(x: -7.25 ... -5.95, z: 1.15...3.04, side: 1, wall: 1.28, left: 984..<1076),
+            Door(x: -2.85 ... -1.55, z: 1.15...3.04, side: 1, wall: 1.28, left: 1076..<1168),
+            Door(x: 1.55...2.85, z: 1.15...3.04, side: 1, wall: 1.28, left: 1168..<1260),
+            Door(x: 5.95...7.25, z: 1.15...3.04, side: 1, wall: 1.28, left: 1260..<1352),
+            Door(x: -7.25 ... -5.95, z: 1.15...3.04, side: -1, wall: 1.28, right: 1352..<1444),
+            Door(x: -2.85 ... -1.55, z: 1.15...3.04, side: -1, wall: 1.28, right: 1444..<1536),
+            Door(x: 1.55...2.85, z: 1.15...3.04, side: -1, wall: 1.28, right: 1536..<1628),
+            Door(x: 5.95...7.25, z: 1.15...3.04, side: -1, wall: 1.28, right: 1628..<1720),
+        ],
+        "kita-osaka-9000-mid": [
+            Door(x: -7.25 ... -5.95, z: 1.15...3.04, side: 1, wall: 1.28, left: 540..<632),
+            Door(x: -2.85 ... -1.55, z: 1.15...3.04, side: 1, wall: 1.28, left: 632..<724),
+            Door(x: 1.55...2.85, z: 1.15...3.04, side: 1, wall: 1.28, left: 724..<816),
+            Door(x: 5.95...7.25, z: 1.15...3.04, side: 1, wall: 1.28, left: 816..<908),
+            Door(x: -7.25 ... -5.95, z: 1.15...3.04, side: -1, wall: 1.28, right: 908..<1000),
+            Door(x: -2.85 ... -1.55, z: 1.15...3.04, side: -1, wall: 1.28, right: 1000..<1092),
+            Door(x: 1.55...2.85, z: 1.15...3.04, side: -1, wall: 1.28, right: 1092..<1184),
+            Door(x: 5.95...7.25, z: 1.15...3.04, side: -1, wall: 1.28, right: 1184..<1276),
+        ],
+    ]
+
+    private static let part4: [String: [Door]] = [
         "klrt-alstom-citadis305/back": [
             Door(x: -13.69 ... -12.37, z: 0.35...2.74, side: 1, wall: 1.24, left: 0..<56),
             Door(x: -13.69 ... -12.37, z: 0.35...2.74, side: -1, wall: 1.24, right: 1174..<1230),
@@ -697,6 +768,29 @@ enum Map3DTrainDoorTable {
         "nankai-50000-mid-panto": [
             Door(x: 8.15...9.25, z: 1.13...3.44, side: -1, wall: 1.33, right: 2160..<2234),
             Door(x: 8.15...9.25, z: 1.13...3.44, side: 1, wall: 1.33, left: 2234..<2308),
+        ],
+        "nankai-8300-cab": [
+            Door(x: 6.55...7.85, z: 1.1...3.06, side: 1, wall: 1.34, left: 0..<110),
+            Door(x: 1.75...3.05, z: 1.1...3.06, side: 1, wall: 1.34, left: 110..<220),
+            Door(x: -3.05 ... -1.75, z: 1.1...3.06, side: 1, wall: 1.34, left: 220..<330),
+            Door(x: -7.85 ... -6.55, z: 1.1...3.06, side: 1, wall: 1.34, left: 330..<440),
+            Door(x: 6.55...7.85, z: 1.1...3.06, side: -1, wall: 1.34, right: 1325..<1435),
+            Door(x: 1.75...3.05, z: 1.1...3.06, side: -1, wall: 1.34, right: 1435..<1545),
+            Door(x: -3.05 ... -1.75, z: 1.1...3.06, side: -1, wall: 1.34, right: 1545..<1655),
+            Door(x: -7.85 ... -6.55, z: 1.1...3.06, side: -1, wall: 1.34, right: 1655..<1765),
+        ],
+    ]
+
+    private static let part5: [String: [Door]] = [
+        "nankai-8300-mid": [
+            Door(x: 6.55...7.85, z: 1.1...3.06, side: 1, wall: 1.34, left: 0..<110),
+            Door(x: 1.75...3.05, z: 1.1...3.06, side: 1, wall: 1.34, left: 110..<220),
+            Door(x: -3.05 ... -1.75, z: 1.1...3.06, side: 1, wall: 1.34, left: 220..<330),
+            Door(x: -7.85 ... -6.55, z: 1.1...3.06, side: 1, wall: 1.34, left: 330..<440),
+            Door(x: 6.55...7.85, z: 1.1...3.06, side: -1, wall: 1.34, right: 1158..<1268),
+            Door(x: 1.75...3.05, z: 1.1...3.06, side: -1, wall: 1.34, right: 1268..<1378),
+            Door(x: -3.05 ... -1.75, z: 1.1...3.06, side: -1, wall: 1.34, right: 1378..<1488),
+            Door(x: -7.85 ... -6.55, z: 1.1...3.06, side: -1, wall: 1.34, right: 1488..<1598),
         ],
         "ntpc-lrt-ankeng/back": [
             Door(x: -14.635 ... -13.275, z: 0.35...2.76, side: 1, wall: 1.24, left: 0..<62),
@@ -860,6 +954,9 @@ enum Map3DTrainDoorTable {
             Door(x: -8.95 ... -8.05, z: 1.16...3.13, side: -1, wall: 1.28, right: 4378..<4445),
             Door(x: 4.85...5.75, z: 1.16...3.13, side: -1, wall: 1.28, right: 4445..<4512),
         ],
+    ]
+
+    private static let part6: [String: [Door]] = [
         "tra-emu3000-em": [
             Door(x: -8.45 ... -7.55, z: 1.16...3.13, side: 1, wall: 1.28, left: 2454..<2521),
             Door(x: 7.55...8.45, z: 1.16...3.13, side: 1, wall: 1.28, left: 2521..<2588),
@@ -985,6 +1082,133 @@ enum Map3DTrainDoorTable {
             Door(x: -6.99 ... -5.41, z: 1.3...3.19, side: 1, wall: 1.44, left: 1360..<1516),
             Door(x: -0.79 ... 0.79, z: 1.3...3.19, side: 1, wall: 1.44, left: 1516..<1672),
             Door(x: 5.41...6.99, z: 1.3...3.19, side: 1, wall: 1.44, left: 1672..<1828),
+        ],
+    ]
+
+    private static let part7: [String: [Door]] = [
+        "osaka-metro-22-cab": [
+            Door(x: -7.5 ... -6.2, z: 1.15...3.0, side: -1, wall: 1.35, right: 1936..<2016),
+            Door(x: -3.0 ... -1.7, z: 1.15...3.0, side: -1, wall: 1.35, right: 2016..<2096),
+            Door(x: 1.5...2.8, z: 1.15...3.0, side: -1, wall: 1.35, right: 2096..<2176),
+            Door(x: 6.0...7.3, z: 1.15...3.0, side: -1, wall: 1.35, right: 2176..<2256),
+            Door(x: -7.5 ... -6.2, z: 1.15...3.0, side: 1, wall: 1.35, left: 2256..<2336),
+            Door(x: -3.0 ... -1.7, z: 1.15...3.0, side: 1, wall: 1.35, left: 2336..<2416),
+            Door(x: 1.5...2.8, z: 1.15...3.0, side: 1, wall: 1.35, left: 2416..<2496),
+            Door(x: 6.0...7.3, z: 1.15...3.0, side: 1, wall: 1.35, left: 2496..<2576),
+        ],
+        "osaka-metro-22-mid": [
+            Door(x: -7.4 ... -6.1, z: 1.15...3.0, side: -1, wall: 1.35, right: 632..<712),
+            Door(x: -2.9 ... -1.6, z: 1.15...3.0, side: -1, wall: 1.35, right: 712..<792),
+            Door(x: 1.6...2.9, z: 1.15...3.0, side: -1, wall: 1.35, right: 792..<872),
+            Door(x: 6.1...7.4, z: 1.15...3.0, side: -1, wall: 1.35, right: 872..<952),
+            Door(x: -7.4 ... -6.1, z: 1.15...3.0, side: 1, wall: 1.35, left: 952..<1032),
+            Door(x: -2.9 ... -1.6, z: 1.15...3.0, side: 1, wall: 1.35, left: 1032..<1112),
+            Door(x: 1.6...2.9, z: 1.15...3.0, side: 1, wall: 1.35, left: 1112..<1192),
+            Door(x: 6.1...7.4, z: 1.15...3.0, side: 1, wall: 1.35, left: 1192..<1272),
+        ],
+        "osaka-metro-23-cab": [
+            Door(x: -7.5 ... -6.2, z: 1.15...3.0, side: -1, wall: 1.35, right: 2120..<2200),
+            Door(x: -3.0 ... -1.7, z: 1.15...3.0, side: -1, wall: 1.35, right: 2200..<2280),
+            Door(x: 1.5...2.8, z: 1.15...3.0, side: -1, wall: 1.35, right: 2280..<2360),
+            Door(x: 6.0...7.3, z: 1.15...3.0, side: -1, wall: 1.35, right: 2360..<2440),
+            Door(x: -7.5 ... -6.2, z: 1.15...3.0, side: 1, wall: 1.35, left: 2440..<2520),
+            Door(x: -3.0 ... -1.7, z: 1.15...3.0, side: 1, wall: 1.35, left: 2520..<2600),
+            Door(x: 1.5...2.8, z: 1.15...3.0, side: 1, wall: 1.35, left: 2600..<2680),
+            Door(x: 6.0...7.3, z: 1.15...3.0, side: 1, wall: 1.35, left: 2680..<2760),
+        ],
+        "osaka-metro-23-mid": [
+            Door(x: -7.4 ... -6.1, z: 1.15...3.0, side: -1, wall: 1.35, right: 632..<712),
+            Door(x: -2.9 ... -1.6, z: 1.15...3.0, side: -1, wall: 1.35, right: 712..<792),
+            Door(x: 1.6...2.9, z: 1.15...3.0, side: -1, wall: 1.35, right: 792..<872),
+            Door(x: 6.1...7.4, z: 1.15...3.0, side: -1, wall: 1.35, right: 872..<952),
+            Door(x: -7.4 ... -6.1, z: 1.15...3.0, side: 1, wall: 1.35, left: 952..<1032),
+            Door(x: -2.9 ... -1.6, z: 1.15...3.0, side: 1, wall: 1.35, left: 1032..<1112),
+            Door(x: 1.6...2.9, z: 1.15...3.0, side: 1, wall: 1.35, left: 1112..<1192),
+            Door(x: 6.1...7.4, z: 1.15...3.0, side: 1, wall: 1.35, left: 1192..<1272),
+        ],
+        "hankyu-8000-cab": [
+            Door(x: 5.25...6.55, z: 1.1...3.06, side: 1, wall: 1.33, left: 0..<92),
+            Door(x: -0.65 ... 0.65, z: 1.1...3.06, side: 1, wall: 1.33, left: 92..<184),
+            Door(x: -6.55 ... -5.25, z: 1.1...3.06, side: 1, wall: 1.33, left: 184..<276),
+            Door(x: 5.25...6.55, z: 1.1...3.06, side: -1, wall: 1.33, right: 1129..<1221),
+            Door(x: -0.65 ... 0.65, z: 1.1...3.06, side: -1, wall: 1.33, right: 1221..<1313),
+            Door(x: -6.55 ... -5.25, z: 1.1...3.06, side: -1, wall: 1.33, right: 1313..<1405),
+        ],
+        "hankyu-8000-mid": [
+            Door(x: 5.25...6.55, z: 1.1...3.06, side: 1, wall: 1.33, left: 0..<92),
+            Door(x: -0.65 ... 0.65, z: 1.1...3.06, side: 1, wall: 1.33, left: 92..<184),
+            Door(x: -6.55 ... -5.25, z: 1.1...3.06, side: 1, wall: 1.33, left: 184..<276),
+            Door(x: 5.25...6.55, z: 1.1...3.06, side: -1, wall: 1.33, right: 1042..<1134),
+            Door(x: -0.65 ... 0.65, z: 1.1...3.06, side: -1, wall: 1.33, right: 1134..<1226),
+            Door(x: -6.55 ... -5.25, z: 1.1...3.06, side: -1, wall: 1.33, right: 1226..<1318),
+        ],
+        "hankyu-8000-mid-panto": [
+            Door(x: 5.25...6.55, z: 1.1...3.06, side: 1, wall: 1.33, left: 0..<92),
+            Door(x: -0.65 ... 0.65, z: 1.1...3.06, side: 1, wall: 1.33, left: 92..<184),
+            Door(x: -6.55 ... -5.25, z: 1.1...3.06, side: 1, wall: 1.33, left: 184..<276),
+            Door(x: 5.25...6.55, z: 1.1...3.06, side: -1, wall: 1.33, right: 1042..<1134),
+            Door(x: -0.65 ... 0.65, z: 1.1...3.06, side: -1, wall: 1.33, right: 1134..<1226),
+            Door(x: -6.55 ... -5.25, z: 1.1...3.06, side: -1, wall: 1.33, right: 1226..<1318),
+        ],
+        "hankyu-8000-cab-nopanto": [
+            Door(x: 5.25...6.55, z: 1.1...3.06, side: 1, wall: 1.33, left: 0..<92),
+            Door(x: -0.65 ... 0.65, z: 1.1...3.06, side: 1, wall: 1.33, left: 92..<184),
+            Door(x: -6.55 ... -5.25, z: 1.1...3.06, side: 1, wall: 1.33, left: 184..<276),
+            Door(x: 5.25...6.55, z: 1.1...3.06, side: -1, wall: 1.33, right: 1129..<1221),
+            Door(x: -0.65 ... 0.65, z: 1.1...3.06, side: -1, wall: 1.33, right: 1221..<1313),
+            Door(x: -6.55 ... -5.25, z: 1.1...3.06, side: -1, wall: 1.33, right: 1313..<1405),
+        ],
+        "hankyu-9000-cab": [
+            Door(x: 5.25...6.55, z: 1.15...3.04, side: 1, wall: 1.30, left: 0..<82),
+            Door(x: -0.65 ... 0.65, z: 1.15...3.04, side: 1, wall: 1.30, left: 1220..<1302),
+            Door(x: -6.55 ... -5.25, z: 1.15...3.04, side: 1, wall: 1.30, left: 1302..<1384),
+            Door(x: 5.25...6.55, z: 1.15...3.04, side: -1, wall: 1.30, right: 1384..<1466),
+            Door(x: -0.65 ... 0.65, z: 1.15...3.04, side: -1, wall: 1.30, right: 1466..<1548),
+            Door(x: -6.55 ... -5.25, z: 1.15...3.04, side: -1, wall: 1.30, right: 1548..<1630),
+        ],
+        "hankyu-9000-mid": [
+            Door(x: 5.25...6.55, z: 1.15...3.04, side: 1, wall: 1.30, left: 0..<82),
+            Door(x: -0.65 ... 0.65, z: 1.15...3.04, side: 1, wall: 1.30, left: 670..<752),
+            Door(x: -6.55 ... -5.25, z: 1.15...3.04, side: 1, wall: 1.30, left: 752..<834),
+            Door(x: 5.25...6.55, z: 1.15...3.04, side: -1, wall: 1.30, right: 834..<916),
+            Door(x: -0.65 ... 0.65, z: 1.15...3.04, side: -1, wall: 1.30, right: 916..<998),
+            Door(x: -6.55 ... -5.25, z: 1.15...3.04, side: -1, wall: 1.30, right: 998..<1080),
+        ],
+        "hankyu-9000-mid-panto": [
+            Door(x: 5.25...6.55, z: 1.15...3.04, side: 1, wall: 1.30, left: 0..<82),
+            Door(x: -0.65 ... 0.65, z: 1.15...3.04, side: 1, wall: 1.30, left: 670..<752),
+            Door(x: -6.55 ... -5.25, z: 1.15...3.04, side: 1, wall: 1.30, left: 752..<834),
+            Door(x: 5.25...6.55, z: 1.15...3.04, side: -1, wall: 1.30, right: 834..<916),
+            Door(x: -0.65 ... 0.65, z: 1.15...3.04, side: -1, wall: 1.30, right: 916..<998),
+            Door(x: -6.55 ... -5.25, z: 1.15...3.04, side: -1, wall: 1.30, right: 998..<1080),
+        ],
+        "hankyu-9000-cab-nopanto": [
+            Door(x: 5.25...6.55, z: 1.15...3.04, side: 1, wall: 1.30, left: 0..<82),
+            Door(x: -0.65 ... 0.65, z: 1.15...3.04, side: 1, wall: 1.30, left: 1220..<1302),
+            Door(x: -6.55 ... -5.25, z: 1.15...3.04, side: 1, wall: 1.30, left: 1302..<1384),
+            Door(x: 5.25...6.55, z: 1.15...3.04, side: -1, wall: 1.30, right: 1384..<1466),
+            Door(x: -0.65 ... 0.65, z: 1.15...3.04, side: -1, wall: 1.30, right: 1466..<1548),
+            Door(x: -6.55 ... -5.25, z: 1.15...3.04, side: -1, wall: 1.30, right: 1548..<1630),
+        ],
+        "kita-osaka-8000-cab": [
+            Door(x: -7.25 ... -5.95, z: 1.15...3.04, side: 1, wall: 1.31, left: 1040..<1142),
+            Door(x: -2.85 ... -1.55, z: 1.15...3.04, side: 1, wall: 1.31, left: 1142..<1244),
+            Door(x: 1.55...2.85, z: 1.15...3.04, side: 1, wall: 1.31, left: 1244..<1346),
+            Door(x: 5.95...7.25, z: 1.15...3.04, side: 1, wall: 1.31, left: 1346..<1458),
+            Door(x: -7.25 ... -5.95, z: 1.15...3.04, side: -1, wall: 1.31, right: 1458..<1560),
+            Door(x: -2.85 ... -1.55, z: 1.15...3.04, side: -1, wall: 1.31, right: 1560..<1662),
+            Door(x: 1.55...2.85, z: 1.15...3.04, side: -1, wall: 1.31, right: 1662..<1764),
+            Door(x: 5.95...7.25, z: 1.15...3.04, side: -1, wall: 1.31, right: 1764..<1876),
+        ],
+        "kita-osaka-8000-mid": [
+            Door(x: -7.25 ... -5.95, z: 1.15...3.04, side: 1, wall: 1.31, left: 468..<570),
+            Door(x: -2.85 ... -1.55, z: 1.15...3.04, side: 1, wall: 1.31, left: 570..<672),
+            Door(x: 1.55...2.85, z: 1.15...3.04, side: 1, wall: 1.31, left: 672..<774),
+            Door(x: 5.95...7.25, z: 1.15...3.04, side: 1, wall: 1.31, left: 774..<876),
+            Door(x: -7.25 ... -5.95, z: 1.15...3.04, side: -1, wall: 1.31, right: 876..<978),
+            Door(x: -2.85 ... -1.55, z: 1.15...3.04, side: -1, wall: 1.31, right: 978..<1080),
+            Door(x: 1.55...2.85, z: 1.15...3.04, side: -1, wall: 1.31, right: 1080..<1182),
+            Door(x: 5.95...7.25, z: 1.15...3.04, side: -1, wall: 1.31, right: 1182..<1284),
         ],
     ]
 }

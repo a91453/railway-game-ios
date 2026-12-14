@@ -165,10 +165,11 @@ final class MapPackDownloadsTests: XCTestCase {
         try FileManager.default.removeItem(at: whole)
 
         // Read from the manifest's folder alone, it is the device's refusal.
+        let listedFiles = apart.count
         XCTAssertEqual(MapPackDownloads.use(.hongKong, root: manifestOnly, bundled: try bundled), .incomplete("airfields.json"))
         XCTAssertNil(MapPackDownloads.root(.hongKong))
         let clue = try XCTUnwrap(MapPackDownloads.clue(.hongKong))
-        XCTAssertTrue(clue.contains("found 0 of 20 files"), clue)
+        XCTAssertTrue(clue.contains("found 0 of \(listedFiles) files"), clue)
         XCTAssertTrue(clue.contains("manifest-only/hongkong (1 item)"), clue)
 
         // Looked for one by one, it is taken, and read from where each lies.
@@ -191,7 +192,7 @@ final class MapPackDownloadsTests: XCTestCase {
         apart["water.json"] = nil
         XCTAssertEqual(MapPackDownloads.use(.hongKong, locators: locators, bundled: try bundled), .incomplete("water.json"))
         let missing = try XCTUnwrap(MapPackDownloads.clue(.hongKong))
-        XCTAssertTrue(missing.contains("found 19 of 20 files (0, 19 by locator)"), missing)
+        XCTAssertTrue(missing.contains("found \(listedFiles - 1) of \(listedFiles) files (0, \(listedFiles - 1) by locator)"), missing)
     }
 
     /// CRASH-159: 0.6.0 (159) stopped on a player's iPhone while it looked
@@ -800,14 +801,14 @@ final class MapPackDownloadsTests: XCTestCase {
 
     /// How large a pack is, by what its `pack.json` lists: Japan's whole
     /// map, every prefecture's part with it, well over a hundred
-    /// megabytes; Hong Kong's some fourteen.
+    /// megabytes; Hong Kong's some twenty-three.
     func testAPacksSizeIsWhatItsPackJSONLists() throws {
         let japan = try XCTUnwrap(HongKongRailwaysTests.pack(.fukuoka)?.file("pack", "json"))
         let megabytes = try XCTUnwrap(MapPackDownloads.megabytes(listedIn: japan))
         XCTAssertGreaterThan(megabytes, 120)
         XCTAssertLessThan(megabytes, 400)
         let hongKong = try XCTUnwrap(MapPackDownloads.megabytes(listedIn: try bundled.file("pack", "json")))
-        XCTAssertTrue((10 ... 20).contains(hongKong), "\(hongKong)")
+        XCTAssertTrue((10 ... 30).contains(hongKong), "\(hongKong)")
         XCTAssertNil(MapPackDownloads.megabytes(listedIn: Data("{}".utf8)))
         XCTAssertNil(OverseasMap.fukuoka.downloadMegabytes, "the tests' process carries no pack.json")
     }

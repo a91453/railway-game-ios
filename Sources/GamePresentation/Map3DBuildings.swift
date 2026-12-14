@@ -552,12 +552,25 @@ extension Map3DScene.Builder {
             }
         }
         guard sign, r(12) < 0.7 else { return [] }
-        let height: Float = floors >= 3 ? 3.2 : 2.4
-        let foot = front + facing * 0.45 + across * (width / 2 - 0.5) + Map3DPoint(0, groundFloor + 0.3, 0), board = pick(Map3DPalette.signs, r(13))
-        mesh.addBox(base: foot, forward: facing, length: 0.7, width: 0.25, height: height, top: Map3DPalette.tileWhite, side: board)
-        let word = pick(streetWords, r(14))
-        return bladeSigns(middle: foot + Map3DPoint(0, height / 2, 0), facing: facing, height: height, board: Map3DColor.hex(board), word: word,
-                          closes: Map3DSignAtlas.closes(word, share: r(15)))
+        // Decision 1392: one shop's projecting sign (upright, square or
+        // round) and its fascia over the shopfront, its word and colours
+        // on both.
+        let shop = Map3DShopNames.shop(r(14)), form = Map3DShopSignForm.pick(r(13))
+        let board = Map3DColor.rgb(shop.board), word = shop.picture
+        let closes = Map3DSignAtlas.closes(word, share: r(15))
+        let wall = front + across * (width / 2 - 0.5) + Map3DPoint(0, groundFloor + 0.3, 0)
+        var signs: [Map3DSign]
+        if form == .vertical {
+            let height: Float = floors >= 3 ? 3.2 : 2.4
+            let foot = wall + facing * 0.45
+            mesh.addBox(base: foot, forward: facing, length: 0.7, width: 0.25, height: height, top: Map3DPalette.tileWhite, side: board)
+            signs = bladeSigns(middle: foot + Map3DPoint(0, height / 2, 0), facing: facing, height: height, board: shop.board, word: word, closes: closes)
+        } else {
+            let middle = addShopSignBody(&mesh, form: form, wall: wall, facing: facing, board: board)
+            signs = shopSignFaces(form: form, middle: middle, facing: facing, shop: shop, closes: closes)
+        }
+        signs += addFascia(&mesh, front: front, facing: facing, width: width, groundFloor: groundFloor, shop: shop, closes: closes)
+        return signs
     }
 
     /// Decision 267: what stands at a row house's foot. Under an arcade

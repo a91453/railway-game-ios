@@ -497,11 +497,17 @@ final class Map3DTrainDoorsTests: XCTestCase {
                               "jrWest323", "jrWest281", "jrWest271", "osakaMetro30000", "hankyu2300", "hanshin1000",
                               // Decision 1347: the green tram, its cars two sections each.
                               "greenTram"]
-        + phase2B + kansaiWave3
+        + phase2B + kansaiWave3 + [Map3DNankai8300.key, Map3DHankyu8000.key, Map3DHankyu9000.key, Map3DKitaOsaka8000.key] + kitaOsakaHanshin + osakaMetro22And23
 
     /// Decision 1458: the eight Kansai cars of wave 3.
     static let kansaiWave3 = ["osakaMetro400", "osakaMetro66", "jrWest321", "jrWest207", "kintetsu5820", "kintetsu8A",
                               "hankyu1000", "kyotoSubway20"]
+
+    /// Decision 1462: the Kita-Osaka 9000 and the Hanshin 5700.
+    static let kitaOsakaHanshin = ["kitaOsaka9000", "hanshin5700"]
+
+    /// Decision 1464: the Osaka Metro 22 and 23 series.
+    static let osakaMetro22And23 = [Map3DOsakaMetro22.key, Map3DOsakaMetro23.key]
 
     /// Decision 1353: the sets of the second stage's 2B.
     static let phase2B = ["keihan8000", "kintetsu80000", "nankai50000", "shinkansen500", "kyushuTamatebako",
@@ -567,9 +573,16 @@ final class Map3DTrainDoorsTests: XCTestCase {
         // Decision 1353: and 2B's 53 (the light rail's halves two each)
         // and their roles' 314; plus decision 1347's 3 meshes and 24 doors;
         // decision 1458: and the Kansai wave 3's 26 meshes and their
-        // roles' 248.
-        XCTAssertEqual(used.count, 134)
-        XCTAssertEqual(doors, 1108)
+        // roles' 248; decision 1461: the Nankai 8300's 2 meshes and its
+        // three roles' 24; decision 1462: and the Kita-Osaka 9000's and
+        // decision 1462: and the Kita-Osaka 9000's and
+        // the Hanshin 5700's 5 meshes and their roles' 48; decision 1464:
+        // and the Osaka Metro 22 and 23 series's 4 meshes and their roles' 48;
+        // decision 1465: and the Hankyu 8000 series's 4 meshes and 24 doors;
+        // decision 1466: and the Hankyu 9000 series's 4 meshes and 24 doors;
+        // decision 1467: and the Kita-Osaka 8000 series's 2 meshes and 24 doors.
+        XCTAssertEqual(used.count, 155)
+        XCTAssertEqual(doors, 1300)
     }
 
     /// Decision 1347: whether `car`'s doors (each its left and right
@@ -722,5 +735,198 @@ final class Map3DTrainDoorsTests: XCTestCase {
         XCTAssertEqual(try xs("set-jrWest207-centre"), mirrored(try mesh("jr-west-207-cab-panto")))
         XCTAssertEqual(try xs("set-jrWest207-fourth"), try mesh("jr-west-207-cab"))
         XCTAssertNil(table["set-osakaMetro400-panto"])
+    }
+
+    /// Decision 1462: the Kita-Osaka 9000's and the Hanshin 5700's cars
+    /// open their meshes' doors, the tails turned round (the same spans,
+    /// as the doors stand evenly about the car's middle, but each side's
+    /// triangles the other's); every door two leaves, none a crew door.
+    func testKitaOsaka9000AndHanshin5700RolesTurnWithTheirCars() throws {
+        let table = Doors.definitions
+        func mesh(_ name: String) throws -> [Map3DCarDoor] { try XCTUnwrap(Map3DTrainDoorTable.doors[name], name) }
+        let sets: [(key: String, meshes: [String: String], doors: Int)] = [
+            ("kitaOsaka9000", ["head": "kita-osaka-9000-cab", "car": "kita-osaka-9000-mid", "tail": "kita-osaka-9000-cab"], 4),
+            ("hanshin5700", ["head": "hanshin-5700-cab", "car": "hanshin-5700-mid-1panto", "panto": "hanshin-5700-mid-2panto",
+                             "tail": "hanshin-5700-cab"], 3),
+        ]
+        XCTAssertEqual(sets.map(\.key), Self.kitaOsakaHanshin)
+        let pack = Map3DModelPack.standard.withoutVertices()
+        for set in sets {
+            XCTAssertEqual(Set(table.keys.filter { $0.hasPrefix("set-\(set.key)-") }),
+                           Set(set.meshes.keys.map { "set-\(set.key)-\($0)" }), set.key)
+            for (role, name) in set.meshes {
+                let car = try XCTUnwrap(table["set-\(set.key)-\(role)"], role), own = try mesh(name)
+                XCTAssertEqual(car.count, 2 * set.doors, "\(set.key) \(role)")
+                if role == "tail" {
+                    XCTAssertEqual(car.map(\.x), own.map { -$0.x.upperBound ... -$0.x.lowerBound }, set.key)
+                    XCTAssertEqual(car.map(\.left), own.map(\.right), set.key)
+                    XCTAssertEqual(car.map(\.side), own.map { -$0.side }, set.key)
+                } else {
+                    XCTAssertEqual(car, own, "\(set.key) \(role)")
+                }
+                XCTAssertTrue(car.allSatisfy { !$0.crew }, "\(set.key) \(role)")
+                let rig = pack.index(of: "set-\(set.key)-\(role)").flatMap { pack.doorRigs[$0] }
+                XCTAssertEqual(try XCTUnwrap(rig, "\(set.key) \(role)").leaves.count, 4 * set.doors, "\(set.key) \(role)")
+            }
+        }
+        XCTAssertNil(table["set-kitaOsaka9000-panto"])
+        XCTAssertNil(table["set-kitaOsaka9000Far-head"])
+        XCTAssertNil(table["set-hanshin5700Far-head"])
+    }
+
+    /// Decision 1461: the Nankai 8300's cab car opens its mesh's doors at
+    /// the front and turned round at the back, its middle cars theirs;
+    /// four double doors a side, none a crew door, no pantograph role.
+    func testNankai8300RolesTurnWithTheirCars() throws {
+        let table = Doors.definitions
+        func xs(_ name: String) throws -> [ClosedRange<Float>] { try XCTUnwrap(table[name], name).map(\.x) }
+        func mesh(_ name: String) throws -> [ClosedRange<Float>] {
+            try XCTUnwrap(Map3DTrainDoorTable.doors[name], name).map(\.x)
+        }
+        let key = Map3DNankai8300.key
+        XCTAssertEqual(try xs("set-\(key)-head"), try mesh("nankai-8300-cab"))
+        XCTAssertEqual(try xs("set-\(key)-car"), try mesh("nankai-8300-mid"))
+        XCTAssertEqual(try xs("set-\(key)-tail"), try mesh("nankai-8300-cab").map { -$0.upperBound ... -$0.lowerBound })
+        // Turned round, its doors fall where they stood: they are even about the middle.
+        XCTAssertEqual(Set(try xs("set-\(key)-tail").map { [$0.lowerBound, $0.upperBound] }),
+                       Set(try xs("set-\(key)-head").map { [$0.lowerBound, $0.upperBound] }))
+        let head = try XCTUnwrap(table["set-\(key)-head"]), tail = try XCTUnwrap(table["set-\(key)-tail"])
+        XCTAssertEqual(head.map(\.left), tail.map(\.right))
+        XCTAssertEqual(head.map(\.side), tail.map { -$0.side })
+        let names = table.keys.filter { $0.hasPrefix("set-\(key)-") }.sorted()
+        XCTAssertEqual(names, ["car", "head", "tail"].map { "set-\(key)-\($0)" })
+        XCTAssertNil(table["set-\(key)Far-head"], "far cars keep their doors shut")
+        let pack = Map3DModelPack.standard.withoutVertices()
+        for name in names {
+            let doors = try XCTUnwrap(table[name], name)
+            XCTAssertEqual(doors.count, 8, name)
+            XCTAssertTrue(doors.allSatisfy { !$0.crew }, name)
+            XCTAssertTrue(doors.allSatisfy { abs($0.x.upperBound - $0.x.lowerBound - 1.30) < 0.001 }, name)
+            let leaves = try XCTUnwrap(pack.index(of: name).flatMap { pack.doorRigs[$0] }, name).leaves
+            XCTAssertEqual(leaves.count, 16, name)
+        }
+    }
+
+    /// Decision 1464: the Osaka Metro 22 and 23 series's cab cars open
+    /// their meshes' doors at the front and turned round at the back,
+    /// their middle cars theirs; four double doors a side, none a crew
+    /// door, no pantograph role.
+    func testOsakaMetro22And23RolesTurnWithTheirCars() throws {
+        let table = Doors.definitions
+        func xs(_ name: String) throws -> [ClosedRange<Float>] { try XCTUnwrap(table[name], name).map(\.x) }
+        func mesh(_ name: String) throws -> [Map3DCarDoor] { try XCTUnwrap(Map3DTrainDoorTable.doors[name], name) }
+        let sets: [(key: String, cab: String, mid: String)] = [
+            (Map3DOsakaMetro22.key, "osaka-metro-22-cab", "osaka-metro-22-mid"),
+            (Map3DOsakaMetro23.key, "osaka-metro-23-cab", "osaka-metro-23-mid"),
+        ]
+        XCTAssertEqual(sets.map(\.key), Self.osakaMetro22And23)
+        let pack = Map3DModelPack.standard.withoutVertices()
+        for set in sets {
+            let names = table.keys.filter { $0.hasPrefix("set-\(set.key)-") }.sorted()
+            XCTAssertEqual(names, ["car", "head", "tail"].map { "set-\(set.key)-\($0)" }, set.key)
+            XCTAssertNil(table["set-\(set.key)-panto"], set.key)
+            XCTAssertNil(table["set-\(set.key)Far-head"], "far cars keep their doors shut")
+            XCTAssertEqual(table["set-\(set.key)-head"], try mesh(set.cab), set.key)
+            XCTAssertEqual(table["set-\(set.key)-car"], try mesh(set.mid), set.key)
+            let cab = try mesh(set.cab), tail = try XCTUnwrap(table["set-\(set.key)-tail"], set.key)
+            XCTAssertEqual(try xs("set-\(set.key)-tail"), cab.map { -$0.x.upperBound ... -$0.x.lowerBound }, set.key)
+            XCTAssertEqual(tail.map(\.left), cab.map(\.right), set.key)
+            XCTAssertEqual(tail.map(\.side), cab.map { -$0.side }, set.key)
+            for name in names {
+                let doors = try XCTUnwrap(table[name], name)
+                XCTAssertEqual(doors.count, 8, name)
+                XCTAssertTrue(doors.allSatisfy { !$0.crew }, name)
+                XCTAssertTrue(doors.allSatisfy { abs($0.x.upperBound - $0.x.lowerBound - 1.30) < 0.001 }, name)
+                let leaves = try XCTUnwrap(pack.index(of: name).flatMap { pack.doorRigs[$0] }, name).leaves
+                XCTAssertEqual(leaves.count, 16, name)
+            }
+        }
+    }
+
+    /// Decision 1465: the Hankyu 8000's four units open their meshes'
+    /// doors, with its pantograph-less cab car turned round at the tail;
+    /// three double doors a side, none a crew door.
+    func testHankyu8000RolesTurnWithTheirCars() throws {
+        let table = Doors.definitions
+        func xs(_ name: String) throws -> [ClosedRange<Float>] { try XCTUnwrap(table[name], name).map(\.x) }
+        func mesh(_ name: String) throws -> [Map3DCarDoor] { try XCTUnwrap(Map3DTrainDoorTable.doors[name], name) }
+        let key = Map3DHankyu8000.key
+        let names = table.keys.filter { $0.hasPrefix("set-\(key)-") }.sorted()
+        XCTAssertEqual(names, ["car", "head", "panto", "tail"].map { "set-\(key)-\($0)" })
+        XCTAssertNil(table["set-\(key)Far-head"], "far cars keep their doors shut")
+        XCTAssertEqual(table["set-\(key)-head"], try mesh("hankyu-8000-cab"))
+        XCTAssertEqual(table["set-\(key)-car"], try mesh("hankyu-8000-mid"))
+        XCTAssertEqual(table["set-\(key)-panto"], try mesh("hankyu-8000-mid-panto"))
+        let cabNoPanto = try mesh("hankyu-8000-cab-nopanto"), tail = try XCTUnwrap(table["set-\(key)-tail"])
+        XCTAssertEqual(try xs("set-\(key)-tail"), cabNoPanto.map { -$0.x.upperBound ... -$0.x.lowerBound })
+        XCTAssertEqual(tail.map(\.left), cabNoPanto.map(\.right))
+        XCTAssertEqual(tail.map(\.side), cabNoPanto.map { -$0.side })
+        let pack = Map3DModelPack.standard.withoutVertices()
+        for name in names {
+            let doors = try XCTUnwrap(table[name], name)
+            XCTAssertEqual(doors.count, 6, name)
+            XCTAssertTrue(doors.allSatisfy { !$0.crew }, name)
+            XCTAssertTrue(doors.allSatisfy { abs($0.x.upperBound - $0.x.lowerBound - 1.30) < 0.001 }, name)
+            let leaves = try XCTUnwrap(pack.index(of: name).flatMap { pack.doorRigs[$0] }, name).leaves
+            XCTAssertEqual(leaves.count, 12, name)
+        }
+    }
+
+    /// Decision 1466: the Hankyu 9000's four units open their meshes'
+    /// doors, with its pantograph-less cab car turned round at the tail;
+    /// three double doors a side, none a crew door.
+    func testHankyu9000RolesTurnWithTheirCars() throws {
+        let table = Doors.definitions
+        func xs(_ name: String) throws -> [ClosedRange<Float>] { try XCTUnwrap(table[name], name).map(\.x) }
+        func mesh(_ name: String) throws -> [Map3DCarDoor] { try XCTUnwrap(Map3DTrainDoorTable.doors[name], name) }
+        let key = Map3DHankyu9000.key
+        let names = table.keys.filter { $0.hasPrefix("set-\(key)-") }.sorted()
+        XCTAssertEqual(names, ["car", "head", "panto", "tail"].map { "set-\(key)-\($0)" })
+        XCTAssertNil(table["set-\(key)Far-head"], "far cars keep their doors shut")
+        XCTAssertEqual(table["set-\(key)-head"], try mesh("hankyu-9000-cab"))
+        XCTAssertEqual(table["set-\(key)-car"], try mesh("hankyu-9000-mid"))
+        XCTAssertEqual(table["set-\(key)-panto"], try mesh("hankyu-9000-mid-panto"))
+        let cabNoPanto = try mesh("hankyu-9000-cab-nopanto"), tail = try XCTUnwrap(table["set-\(key)-tail"])
+        XCTAssertEqual(try xs("set-\(key)-tail"), cabNoPanto.map { -$0.x.upperBound ... -$0.x.lowerBound })
+        XCTAssertEqual(tail.map(\.left), cabNoPanto.map(\.right))
+        XCTAssertEqual(tail.map(\.side), cabNoPanto.map { -$0.side })
+        let pack = Map3DModelPack.standard.withoutVertices()
+        for name in names {
+            let doors = try XCTUnwrap(table[name], name)
+            XCTAssertEqual(doors.count, 6, name)
+            XCTAssertTrue(doors.allSatisfy { !$0.crew }, name)
+            XCTAssertTrue(doors.allSatisfy { abs($0.x.upperBound - $0.x.lowerBound - 1.30) < 0.001 }, name)
+            let leaves = try XCTUnwrap(pack.index(of: name).flatMap { pack.doorRigs[$0] }, name).leaves
+            XCTAssertEqual(leaves.count, 12, name)
+        }
+    }
+
+    /// Decision 1467: the Kita-Osaka 8000's three roles open their meshes'
+    /// doors, the tail cab car turned round at the back; four double doors
+    /// a side, none a crew door.
+    func testKitaOsaka8000RolesTurnWithTheirCars() throws {
+        let table = Doors.definitions
+        func xs(_ name: String) throws -> [ClosedRange<Float>] { try XCTUnwrap(table[name], name).map(\.x) }
+        func mesh(_ name: String) throws -> [Map3DCarDoor] { try XCTUnwrap(Map3DTrainDoorTable.doors[name], name) }
+        let key = Map3DKitaOsaka8000.key
+        let names = table.keys.filter { $0.hasPrefix("set-\(key)-") }.sorted()
+        XCTAssertEqual(names, ["car", "head", "tail"].map { "set-\(key)-\($0)" })
+        XCTAssertNil(table["set-\(key)-panto"])
+        XCTAssertNil(table["set-\(key)Far-head"], "far cars keep their doors shut")
+        XCTAssertEqual(table["set-\(key)-head"], try mesh("kita-osaka-8000-cab"))
+        XCTAssertEqual(table["set-\(key)-car"], try mesh("kita-osaka-8000-mid"))
+        let cab = try mesh("kita-osaka-8000-cab"), tail = try XCTUnwrap(table["set-\(key)-tail"])
+        XCTAssertEqual(try xs("set-\(key)-tail"), cab.map { -$0.x.upperBound ... -$0.x.lowerBound })
+        XCTAssertEqual(tail.map(\.left), cab.map(\.right))
+        XCTAssertEqual(tail.map(\.side), cab.map { -$0.side })
+        let pack = Map3DModelPack.standard.withoutVertices()
+        for name in names {
+            let doors = try XCTUnwrap(table[name], name)
+            XCTAssertEqual(doors.count, 8, name)
+            XCTAssertTrue(doors.allSatisfy { !$0.crew }, name)
+            XCTAssertTrue(doors.allSatisfy { abs($0.x.upperBound - $0.x.lowerBound - 1.30) < 0.001 }, name)
+            let leaves = try XCTUnwrap(pack.index(of: name).flatMap { pack.doorRigs[$0] }, name).leaves
+            XCTAssertEqual(leaves.count, 16, name)
+        }
     }
 }

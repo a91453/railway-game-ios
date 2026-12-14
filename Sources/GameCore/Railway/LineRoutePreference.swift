@@ -423,16 +423,39 @@ extension GameWorld {
         return routePreference(for: train, on: lines[index], from: from, to: to)
     }
 
+    /// ``routePreference(for:from:to:known:)``, the train's line looked up
+    /// in `paths` and its lane found from the index of the line's runs
+    /// kept there (decision 1404).
+    func routePreference(for train: Train, from: Int, to: Int, paths: inout PathMemo) -> LineRoutePreference? {
+        guard let index = assignedLineIndex(of: train.id, known: &paths.trainLines) else { return nil }
+        return routePreference(for: train, on: lines[index], from: from, to: to, paths: &paths)
+    }
+
     /// The route `line`, the line `train` is assigned to, names for the
     /// leg of its timetable.
     func routePreference(for train: Train, on line: ServiceLine, from: Int, to: Int) -> LineRoutePreference? {
+        routePreference(for: train, on: line, from: from, to: to, lane: { line.lane(calling: $0) })
+    }
+
+    /// ``routePreference(for:on:from:to:)``, the train's lane found from
+    /// the index of the line's runs kept in `paths` (decision 1404, see
+    /// ``ServiceLine/lane(calling:index:)``) rather than by going through
+    /// every run: the same lane, so the same preference.
+    func routePreference(for train: Train, on line: ServiceLine, from: Int, to: Int, paths: inout PathMemo) -> LineRoutePreference? {
+        routePreference(for: train, on: line, from: from, to: to, lane: { line.lane(calling: $0, index: paths.runIndex(of: line)) })
+    }
+
+    /// ``routePreference(for:on:from:to:)``, with `lane` giving the lane of
+    /// the line's runs that call at a list of stops: asked only for a leg
+    /// that has a lane's preference.
+    private func routePreference(for train: Train, on line: ServiceLine, from: Int, to: Int, lane: ([Int]) -> RunLane?) -> LineRoutePreference? {
         // Decision 133: a run's calls are the line's stops one way, each
         // once, so its legs are the line's.
         // Decision 1304: the leg's preference for the lane of the run the
         // train is on (``ServiceLine/lane(calling:)``).
         if line.hasRuns {
             guard let order = runOrder(of: train, on: line), order.indices.contains(from), order.indices.contains(to) else { return nil }
-            return line.routePreferences.preference(from: order[from], to: order[to]) { line.lane(calling: order) }
+            return line.routePreferences.preference(from: order[from], to: order[to]) { lane(order) }
         }
         guard let stream = line.dispatchStream(of: train.id), !line.routes(ofService: stream.service).isEmpty,
               let order = routeOrder(of: train, on: line, stream: stream), order.indices.contains(from), order.indices.contains(to) else { return nil }
@@ -444,6 +467,21 @@ extension GameWorld {
     /// first), its calls' order in `line` worked out once rather than once
     /// a leg: neither order reads the leg.
     func legRoutePreferences(for train: Train, on line: ServiceLine) -> [LineRoutePreference?] {
+        legRoutePreferences(for: train, on: line, lane: { line.lane(calling: $0) })
+    }
+
+    /// ``legRoutePreferences(for:on:)``, the train's lane found from the
+    /// index of the line's runs kept in `paths` (decision 1404, see
+    /// ``ServiceLine/lane(calling:index:)``): the same lane, so the same
+    /// preferences.
+    func legRoutePreferences(for train: Train, on line: ServiceLine, paths: inout PathMemo) -> [LineRoutePreference?] {
+        legRoutePreferences(for: train, on: line, lane: { line.lane(calling: $0, index: paths.runIndex(of: line)) })
+    }
+
+    /// ``legRoutePreferences(for:on:)``, with `found` giving the lane of
+    /// the line's runs that call at a list of stops: asked at most once,
+    /// and only when a leg has a lane's preference.
+    private func legRoutePreferences(for train: Train, on line: ServiceLine, lane found: ([Int]) -> RunLane?) -> [LineRoutePreference?] {
         let count = train.timetable.count
         let legs = train.timetable.indices.map { ($0, ($0 + 1) % count) }
         if line.hasRuns {
@@ -453,7 +491,7 @@ extension GameWorld {
             return legs.map { from, to in
                 guard order.indices.contains(from), order.indices.contains(to) else { return nil }
                 return line.routePreferences.preference(from: order[from], to: order[to]) {
-                    if lane == nil { lane = .some(line.lane(calling: order)) }
+                    if lane == nil { lane = .some(found(order)) }
                     return lane ?? nil
                 }
             }

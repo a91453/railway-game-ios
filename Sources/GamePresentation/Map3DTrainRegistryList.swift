@@ -66,5 +66,11 @@ extension Map3DTrainRegistry {
         Map3DKitaOsaka9000.registration,
         Map3DKyotoSubway20.registration,
         Map3DHanshin5700.registration,
+        Map3DNankai8300.registration,
+        Map3DOsakaMetro22.registration,
+        Map3DOsakaMetro23.registration,
+        Map3DHankyu8000.registration,
+        Map3DKitaOsaka8000.registration,
+        Map3DHankyu9000.registration,
     ]
 }
