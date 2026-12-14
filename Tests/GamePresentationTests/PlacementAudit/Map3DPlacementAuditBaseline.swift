@@ -4,9 +4,7 @@
 /// (red); one under it is a fix, and the pull request that makes it
 /// lowers the number here (red until it does), so that it cannot come
 /// back unseen. The test's log prints every count (`PLACEMENT-AUDIT`
-/// lines) and which to lower. Each phase of the repair plan
-/// (`railway-assets-private-2`
-/// `docs/audits/road-height-placement-2026-11-29/PLAN.md`) brings its
+/// lines) and which to lower. Each phase of the repair plan brings its
 /// categories to its target. A pull request that changes what is
 /// measured (the base maps' monthly rebuild, a line put on sale) moves
 /// the counts either way: it writes the new numbers here and says why.
@@ -155,19 +153,42 @@ enum Map3DPlacementAuditBaseline {
         let d9: Int
         let d10: Int
         let d11: Int
+        let d13: Int
+
+        // Decision 1439: all three kinds of feet reach or pass below
+        // openGround, so D13 is zero in every country's sample and whole.
+        init(r1: Int, r2: Int, r3: Int, r4: Int, d1: Int, d2: Int, d3: Int, d4: Int, d5: Int, d6: Int,
+             d7: Int, d8: Int, d9: Int, d10: Int, d11: Int, d13: Int = 0) {
+            self.r1 = r1
+            self.r2 = r2
+            self.r3 = r3
+            self.r4 = r4
+            self.d1 = d1
+            self.d2 = d2
+            self.d3 = d3
+            self.d4 = d4
+            self.d5 = d5
+            self.d6 = d6
+            self.d7 = d7
+            self.d8 = d8
+            self.d9 = d9
+            self.d10 = d10
+            self.d11 = d11
+            self.d13 = d13
+        }
 
         var byCategory: [String: Int] {
             [
                 "R1": r1, "R2": r2, "R3": r3, "R4": r4,
                 "D1": d1, "D2": d2, "D3": d3, "D4": d4,
                 "D5": d5, "D6": d6, "D7": d7, "D8": d8,
-                "D9": d9, "D10": d10, "D11": d11,
+                "D9": d9, "D10": d10, "D11": d11, "D13": d13,
             ]
         }
     }
 
     /// The categories counted, in the order the log prints them.
-    static let counted = ["R1", "R2", "R3", "R4", "D1", "D2", "D3", "D4", "D5", "D6", "D7", "D8", "D9", "D10", "D11"]
+    static let counted = ["R1", "R2", "R3", "R4", "D1", "D2", "D3", "D4", "D5", "D6", "D7", "D8", "D9", "D10", "D11", "D13"]
 
     /// The categories this test cannot count, and why: they are held to
     /// the audits' numbers by the pull requests of phase 5, with fixtures

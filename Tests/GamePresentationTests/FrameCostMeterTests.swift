@@ -134,6 +134,19 @@ final class FrameCostMeterTests: XCTestCase {
         XCTAssertFalse(FrameCostPart.soundPlayback.isOnMainThread)
     }
 
+    /// Decision 1451: buying lines and installing a map pack read again are
+    /// a part of their own, taken out of the longest frame's "other", and
+    /// written in a record by a name an older build reads back.
+    func testBuyingLinesAndMapsIsAPartOfItsOwn() {
+        XCTAssertNil(FrameCostPart.purchase.parent)
+        XCTAssertTrue(FrameCostPart.purchase.isOnMainThread)
+        XCTAssertTrue(FrameCostPart.purchase.isTimedApart)
+        XCTAssertEqual(FrameCostPart(rawValue: "purchase"), .purchase)
+        XCTAssertEqual(FrameCostPart.purchase.title(in: .english), "buying lines and maps")
+        XCTAssertEqual(FrameCostPart.purchase.title(in: .traditionalChinese), "買線與地圖安裝")
+        XCTAssertEqual(FrameCostPart.purchase.title(in: .japanese), "路線購入と地図導入")
+    }
+
     func testEveryPartHasANameInBothLanguages() {
         for part in FrameCostPart.allCases {
             XCTAssertFalse(part.title(in: .english).isEmpty)

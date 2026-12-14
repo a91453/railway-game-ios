@@ -1,0 +1,149 @@
+{
+  "decision": 1438,
+  "lines": [
+    {
+      "key": "kyotosubway:K",
+      "sections": [
+        {
+          "system": "kyotosubway",
+          "lineID": "K",
+          "ja": "烏丸線",
+          "zh": "烏丸線",
+          "en": "Karasuma Line",
+          "colour": "#3CB371",
+          "operator": "京都市",
+          "n02Lines": [
+            "烏丸線"
+          ],
+          "osm": {
+            "relations": [
+              536800
+            ],
+            "kind": "route"
+          },
+          "track": {
+            "gaugeMm": 1435,
+            "loadingGauge": "metro",
+            "electrification": "DC 1500 V overhead",
+            "maxSpeedKmh": 75,
+            "singleTrack": false
+          },
+          "run": {
+            "topSpeedKmh": 75,
+            "rate": 0.9,
+            "slack": 1.1,
+            "dwellSec": 30
+          },
+          "realKm": [
+            {
+              "from": "国際会館",
+              "to": "竹田",
+              "km": 13.7,
+              "grade": "official"
+            }
+          ],
+          "stations": [
+            {"code": "K01", "stationKey": "國際會館", "ja": "国際会館", "kana": "こくさいかいかん", "en": "Kokusaikaikan"},
+            {"code": "K02", "stationKey": "松崎", "ja": "松ヶ崎", "kana": "まつがさき", "en": "Matsugasaki"},
+            {"code": "K03", "stationKey": "北山", "ja": "北山", "kana": "きたやま", "en": "Kitayama"},
+            {"code": "K04", "stationKey": "北大路", "ja": "北大路", "kana": "きたおおじ", "en": "Kitaoji"},
+            {"code": "K05", "stationKey": "鞍馬口", "ja": "鞍馬口", "kana": "くらまぐち", "en": "Kuramaguchi"},
+            {"code": "K06", "stationKey": "今出川", "ja": "今出川", "kana": "いまでがわ", "en": "Imadegawa"},
+            {"code": "K07", "stationKey": "丸太町", "ja": "丸太町", "kana": "まるたまち", "en": "Marutamachi"},
+            {"code": "K08", "stationKey": "烏丸御池", "ja": "烏丸御池", "kana": "からすまおいけ", "en": "Karasuma Oike"},
+            {"code": "K09", "stationKey": "四条", "ja": "四条", "kana": "しじょう", "en": "Shijo"},
+            {"code": "K10", "stationKey": "五条", "ja": "五条", "kana": "ごじょう", "en": "Gojo"},
+            {"code": "K11", "stationKey": "京都", "ja": "京都", "kana": "きょうと", "en": "Kyoto"},
+            {"code": "K12", "stationKey": "九条", "ja": "九条", "kana": "くじょう", "en": "Kujo"},
+            {"code": "K13", "stationKey": "十条", "ja": "十条", "kana": "じゅうじょう", "en": "Jujo"},
+            {"code": "K14", "stationKey": "水雞橋", "ja": "くいな橋", "kana": "くいなばし", "en": "Kuinabashi"},
+            {"code": "K15", "stationKey": "竹田", "ja": "竹田", "kana": "たけだ", "en": "Takeda"}
+          ]
+        }
+      ],
+      "service": {
+        "headwaySec": {
+          "K": {
+            "peak": 240,
+            "offpeak": 450,
+            "grade": "estimate"
+          }
+        },
+        "tiers": []
+      }
+    },
+    {
+      "key": "kyotosubway:T",
+      "sections": [
+        {
+          "system": "kyotosubway",
+          "lineID": "T",
+          "ja": "東西線",
+          "zh": "東西線",
+          "en": "Tozai Line",
+          "colour": "#FF4500",
+          "operator": "京都市",
+          "n02Lines": [
+            "東西線"
+          ],
+          "osm": {
+            "relations": [
+              536803
+            ],
+            "kind": "route"
+          },
+          "track": {
+            "gaugeMm": 1435,
+            "loadingGauge": "metro",
+            "electrification": "DC 1500 V overhead",
+            "maxSpeedKmh": 75,
+            "singleTrack": false
+          },
+          "run": {
+            "topSpeedKmh": 75,
+            "rate": 0.9,
+            "slack": 1.1,
+            "dwellSec": 30
+          },
+          "realKm": [
+            {
+              "from": "六地蔵",
+              "to": "太秦天神川",
+              "km": 17.5,
+              "grade": "official"
+            }
+          ],
+          "stations": [
+            {"code": "T01", "stationKey": "六地藏", "ja": "六地蔵", "kana": "ろくじぞう", "en": "Rokujizo"},
+            {"code": "T02", "stationKey": "石田", "ja": "石田", "kana": "いしだ", "en": "Ishida"},
+            {"code": "T03", "stationKey": "醍醐", "ja": "醍醐", "kana": "だいご", "en": "Daigo"},
+            {"code": "T04", "stationKey": "小野", "ja": "小野", "kana": "おの", "en": "Ono"},
+            {"code": "T05", "stationKey": "椥辻", "ja": "椥辻", "kana": "なぎつじ", "en": "Nagitsuji"},
+            {"code": "T06", "stationKey": "東野", "ja": "東野", "kana": "ひがしの", "en": "Higashino"},
+            {"code": "T07", "stationKey": "山科", "ja": "山科", "kana": "やましな", "en": "Yamashina"},
+            {"code": "T08", "stationKey": "御陵", "ja": "御陵", "kana": "みささぎ", "en": "Misasagi"},
+            {"code": "T09", "stationKey": "蹴上", "ja": "蹴上", "kana": "けあげ", "en": "Keage"},
+            {"code": "T10", "stationKey": "東山", "ja": "東山", "kana": "ひがしやま", "en": "Higashiyama"},
+            {"code": "T11", "stationKey": "三条京阪", "ja": "三条京阪", "kana": "さんじょうけいはん", "en": "Sanjo Keihan"},
+            {"code": "T12", "stationKey": "京都市役所前", "ja": "京都市役所前", "kana": "きょうとしやくしょまえ", "en": "Kyoto Shiyakusho-mae"},
+            {"code": "T13", "stationKey": "烏丸御池", "ja": "烏丸御池", "kana": "からすまおいけ", "en": "Karasuma Oike"},
+            {"code": "T14", "stationKey": "二条城前", "ja": "二条城前", "kana": "にじょうじょうまえ", "en": "Nijojo-mae"},
+            {"code": "T15", "stationKey": "二条", "ja": "二条", "kana": "にじょう", "en": "Nijo"},
+            {"code": "T16", "stationKey": "西大路御池", "ja": "西大路御池", "kana": "にしおおじおいけ", "en": "Nishioji Oike"},
+            {"code": "T17", "stationKey": "太秦天神川", "ja": "太秦天神川", "kana": "うずまさてんじんがわ", "en": "Uzumasa Tenjingawa"}
+          ]
+        }
+      ],
+      "service": {
+        "headwaySec": {
+          "T": {
+            "peak": 240,
+            "offpeak": 450,
+            "grade": "estimate"
+          }
+        },
+        "tiers": []
+      }
+    }
+  ]
+}

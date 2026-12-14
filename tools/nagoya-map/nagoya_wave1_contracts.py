@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Check the Nagoya and Tokai corridor Wave 1 plan against itself and the game (decision 1405).
+"""Check the Nagoya and Tokai corridor Wave 1 plan against itself and the game
+(decision 1405; the airport's published figures, decision 1436).
 
     python3 -I tools/nagoya-map/nagoya_wave1_contracts.py [--summary]
 
@@ -8,6 +9,7 @@ fails; exits 0 when the contract and the game agree.
 """
 import argparse
 from collections import Counter
+from datetime import date
 import json
 import math
 from pathlib import Path
@@ -80,6 +82,32 @@ OFFSET_TOLERANCE_M = 0.5
 GSI_TOLERANCE_M = 150.0
 EARTH_M = 6371008.8
 
+# Chubu Centrair's published figures (decision 1436). Kept here as well as in
+# the JSON so that an edit to one of them alone is caught.
+AMENDMENTS = [1436]
+FOOT_M = 0.3048
+ELEVATION_MAX_M = 5.0    # the island is lower than the 5 m first written down
+AIRPORT = {
+    "elevationM": 3.7, "elevationFt": 12,                # aerodrome elevation, given with the reference point
+    "runwayElevationM": 4.57, "runwayElevationFt": 15,   # both ends of the runway
+    "runway": ("18/36", 3500, 60),
+    "plannedRunway": (3290, 45),
+    "approvedOn": "2025-02-17",
+    "plannedOpeningBy": "2028-03-31",
+    "verifiedSince": "2026-12-13",
+}
+ARP = {"lat": 34 + 51 / 60 + 30 / 3600, "lon": 136 + 48 / 60 + 19 / 3600}
+ARP_TOLERANCE_M = 30.0   # published to the second of arc
+STATION_FROM_ARP_M = 2000.0
+AIRPORT_SOURCES = (
+    "https://www.centrair.jp/",
+    "https://www.mlit.go.jp/report/press/kouku18_hh_000058.html",
+    "https://www.pref.aichi.jp/soshiki/kouku/0000005832.html",
+    "https://www.jma.go.jp/jma/kishou/know/kouku/2_kannsoku/28_kikohyo/RJGG_e.pdf",
+    "https://skyvector.com/airport/RJGG/Chubu-Centrair-International-Airport",
+)
+STALE = ("未逐項重查", "沒有逐項重查", "未重查")
+
 STATION_KEYS = {"code", "line", "ja", "zh", "en", "kana", "hub", "readingSource"}
 STATION_OPTIONAL = {"zhAlt", "enAlt", "hardReading", "note"}
 KANA = re.compile(r"[ぁ-ゖ]+(?:ー[ぁ-ゖ]+)*")
@@ -107,6 +135,13 @@ def text_ok(value):
 
 def number(value):
     return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
+def iso_date(value):
+    try:
+        return isinstance(value, str) and date.fromisoformat(value).isoformat() == value
+    except ValueError:
+        return False
 
 
 def distance_m(a, b):
@@ -142,6 +177,11 @@ def stations_by_code(contract):
 def check_header(contract):
     if (contract.get("version"), contract.get("decision")) != (1, 1405):
         return ["unexpected version or decision"]
+    amendments = contract.get("amendments")
+    if not (isinstance(amendments, list) and all(isinstance(a, dict) for a in amendments)
+            and [a.get("decision") for a in amendments] == AMENDMENTS
+            and all(iso_date(a.get("date")) and text_ok(a.get("scope")) for a in amendments)):
+        return [f"amendments must list decisions {AMENDMENTS}, each with a date and a scope"]
     return []
 
 
@@ -340,6 +380,98 @@ def check_interchanges(contract):
     return problems
 
 
+def check_airport_elevation(a):
+    """The aerodrome elevation and the runway ends' are two published figures."""
+    problems = []
+    for metres, feet in (("elevationM", "elevationFt"), ("runwayElevationM", "runwayElevationFt")):
+        m, ft = a.get(metres), a.get(feet)
+        if not number(m) or type(ft) is not int:
+            problems.append(f"airport: invalid {metres} or {feet}")
+        elif not 0 < m < ELEVATION_MAX_M:
+            problems.append(f"airport: {metres} {m:g} m must be above sea level and below {ELEVATION_MAX_M:g} m")
+        elif abs(m - ft * FOOT_M) > 0.05:
+            problems.append(f"airport: {metres} {m:g} m does not match {feet} {ft} ft")
+        elif (m, ft) != (AIRPORT[metres], AIRPORT[feet]):
+            problems.append(f"airport: {metres} must be the published {AIRPORT[metres]} m ({AIRPORT[feet]} ft)")
+    if not text_ok(a.get("elevationNote")):
+        problems.append("airport: invalid elevationNote")
+    return problems
+
+
+def check_planned_runway(a):
+    """The alternative runway is on record but is not an operating runway yet."""
+    p = a.get("plannedRunway")
+    if not isinstance(p, dict):
+        return ["airport: missing plannedRunway"]
+    problems = []
+    for field in ("nameJA", "nameZH", "approvedBy", "note"):
+        if not text_ok(p.get(field)):
+            problems.append(f"airport: invalid plannedRunway {field}")
+    if (p.get("role"), p.get("status")) != ("alternative", "planned"):
+        problems.append("airport: plannedRunway must stay a planned alternative runway until it opens")
+    size = (p.get("lengthM"), p.get("widthM"))
+    if not all(type(n) is int for n in size) or size != AIRPORT["plannedRunway"]:
+        problems.append("airport: plannedRunway must be {} × {} m".format(*AIRPORT["plannedRunway"]))
+    approved, opening = p.get("approvedOn"), p.get("plannedOpeningBy")
+    if not (iso_date(approved) and iso_date(opening) and approved < opening):
+        problems.append("airport: plannedRunway needs approvedOn before plannedOpeningBy, as dates")
+    elif (approved, opening) != (AIRPORT["approvedOn"], AIRPORT["plannedOpeningBy"]):
+        problems.append(f"airport: plannedRunway was approved on {AIRPORT['approvedOn']} "
+                        f"to open by {AIRPORT['plannedOpeningBy']}")
+    return problems
+
+
+def check_rail_station_position(a):
+    """Two public coordinates of the airport station disagree; both stay on
+    record, with how far apart they are, until the map is laid."""
+    pos = a.get("railStationPosition")
+    if not isinstance(pos, dict):
+        return ["airport: missing railStationPosition"]
+    problems = []
+    if pos.get("station") != a.get("railStation"):
+        problems.append("airport: railStationPosition is for another station")
+    if pos.get("status") not in ("pending", "resolved") or not text_ok(pos.get("resolution")):
+        problems.append("airport: railStationPosition needs a status and how it is resolved")
+    points = pos.get("candidates")
+    if not isinstance(points, list) or len(points) < 2 or not all(
+            isinstance(c, dict) and text_ok(c.get("source")) and inside(c, REGION_BOX["jp-nagoya"]) for c in points):
+        return problems + ["airport: railStationPosition needs two or more sourced candidates in the Nagoya region"]
+    centre = a.get("referencePoint")
+    if inside(centre, REGION_BOX["jp-nagoya"]):
+        for c in points:
+            if distance_m(centre, c) > STATION_FROM_ARP_M:
+                problems.append(f"airport: rail station candidate {distance_m(centre, c):.0f} m from the "
+                                f"reference point, over {STATION_FROM_ARP_M:.0f} m")
+    gap = max(distance_m(c, d) for c in points for d in points)
+    if not number(pos.get("differenceM")) or abs(gap - pos["differenceM"]) > 1:
+        problems.append(f"airport: rail station candidates are {gap:.1f} m apart, not differenceM")
+    return problems
+
+
+def check_airport_sources(contract):
+    """Every figure names its publisher and when it was last checked."""
+    problems = []
+    a = contract["airport"]
+    text = (contract.get("sources") or {}).get("airport")
+    if not text_ok(text):
+        problems.append("sources.airport: invalid")
+        text = ""
+    for url in AIRPORT_SOURCES:
+        if url not in text:
+            problems.append(f"sources.airport: missing {url}")
+    checked = a.get("verifiedOn")
+    if not iso_date(checked) or checked < AIRPORT["verifiedSince"] or checked not in str(a.get("verification")):
+        problems.append(f"airport: verifiedOn must be a date from {AIRPORT['verifiedSince']} on "
+                        f"that the verification text repeats")
+    texts = {"sources.airport": text}
+    texts.update((f"airport.{field}", a.get(field)) for field in ("verification", "note", "elevationNote"))
+    for field, value in texts.items():
+        for word in STALE:
+            if isinstance(value, str) and word in value:
+                problems.append(f"{field}: still says {word}")
+    return problems
+
+
 def check_airport(contract):
     problems = []
     a = contract["airport"]
@@ -353,6 +485,9 @@ def check_airport(contract):
             problems.append(f"airport: invalid {field}")
     if not inside(a.get("referencePoint"), REGION_BOX["jp-nagoya"]):
         problems.append("airport: reference point outside the Nagoya region")
+    elif distance_m(a["referencePoint"], ARP) > ARP_TOLERANCE_M:
+        problems.append(f"airport: reference point {distance_m(a['referencePoint'], ARP):.0f} m from the published one")
+    problems += check_airport_elevation(a)
     runways = a.get("runways")
     if not isinstance(runways, list) or len(runways) != 1:
         problems.append("airport: Wave 1 expects a single runway")
@@ -364,6 +499,9 @@ def check_airport(contract):
         if not (number(runway.get("lengthM")) and 1000 <= runway["lengthM"] <= 5000
                 and number(runway.get("widthM")) and 30 <= runway["widthM"] <= 80):
             problems.append("airport: invalid runway size")
+        elif (runway.get("designator"), runway["lengthM"], runway["widthM"]) != AIRPORT["runway"]:
+            problems.append("airport: the main runway is {} {} × {} m".format(*AIRPORT["runway"]))
+    problems += check_planned_runway(a)
     lid, code = a.get("railLine"), a.get("railStation")
     line = lines.get(lid)
     if line is None or not line.get("stations") or line["stations"][-1] != code:
@@ -374,6 +512,8 @@ def check_airport(contract):
     minutes = a.get("fastestRailToMeitetsuNagoyaMin")
     if type(minutes) is not int or minutes <= 0 or (line and line.get("fastestToAirportMin") != minutes):
         problems.append("airport: fastest rail time differs from the line")
+    problems += check_rail_station_position(a)
+    problems += check_airport_sources(contract)
     return problems
 
 
@@ -625,9 +765,12 @@ def summary(contract):
         out.append(f"- {p['nameJA']}（{p['region']}）登錄 {reg['lat']}, {reg['lon']}；原點偏 "
                    f"{math.hypot(off['east'], off['north']):.1f} m；railHeight {rail}；{p['plateau']['dataset']}")
     a = contract["airport"]
-    out += ["", f"機場：{a['nameJA']}（{a['iata']}/{a['icao']}），跑道 "
+    planned = a["plannedRunway"]
+    out += ["", f"機場：{a['nameJA']}（{a['iata']}/{a['icao']}），標高 {a['elevationM']:g} m"
+            f"（跑道端 {a['runwayElevationM']:g} m），跑道 "
             + "、".join(f"{r['designator']} {r['lengthM']}×{r['widthM']} m" for r in a["runways"])
-            + f"，鐵路 {a['railStation']}"]
+            + f"，{planned['nameZH']} {planned['lengthM']}×{planned['widthM']} m（預定 {planned['plannedOpeningBy']} 前啟用）"
+            + f"，鐵路 {a['railStation']}（{a['verifiedOn']} 查核）"]
     game = contract["game"]
     out.append("遊戲現況：" + "、".join(f"{flag}={str(game[flag]).lower()}" for flag in FLAGS))
     return "\n".join(out)
