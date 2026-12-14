@@ -64,7 +64,10 @@ public enum Map3DTrainLights {
     /// ``Map3DOsakaMetro23/cabReach``). Decision 1465: and the Hankyu 8000
     /// series', whose first narrow saloon pane begins 2.131 m from each
     /// coupler while the crew door's rear edge ends at 1.656 m
-    /// (``Map3DHankyu8000/cabReach``). Decision 1467: and the Kita-Osaka
+    /// (``Map3DHankyu8000/cabReach``). Decision 1466: and the Hankyu 9000
+    /// series', whose first narrow saloon pane begins 2.195 m from each
+    /// coupler while the crew door's rear edge ends at 1.625 m
+    /// (``Map3DHankyu9000/cabReach``). Decision 1467: and the Kita-Osaka
     /// Kyuko 8000 series', whose first passenger door's lit pane begins
     /// 2.355 m from each coupler while the crew door's rear edge ends
     /// at 1.590 m (``Map3DKitaOsaka8000/cabReach``).
@@ -83,6 +86,7 @@ public enum Map3DTrainLights {
         ("set-" + Map3DOsakaMetro22.key, Map3DOsakaMetro22.cabReach),
         ("set-" + Map3DOsakaMetro23.key, Map3DOsakaMetro23.cabReach),
         ("set-" + Map3DHankyu8000.key, Map3DHankyu8000.cabReach),
+        ("set-" + Map3DHankyu9000.key, Map3DHankyu9000.cabReach),
         ("set-" + Map3DKitaOsaka8000.key, Map3DKitaOsaka8000.cabReach),
     ]
 
