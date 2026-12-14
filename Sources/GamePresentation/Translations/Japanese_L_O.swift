@@ -875,6 +875,7 @@ Original Presets	オリジナルプリセット
 Osaka International Airport (Itami)	大阪国際空港（伊丹）
 Osaka Metro 22 series	Osaka Metro 22系
 Osaka Metro 23 series	Osaka Metro 23系
+Osaka Metro 25 series	Osaka Metro 25系
 Osaka Metro 30000 series	Osaka Metro 30000系
 Osaka Metro 400 series	Osaka Metro 400系
 Osaka Metro 66 series	Osaka Metro 66系

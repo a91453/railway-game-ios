@@ -120,6 +120,7 @@ enum KansaiWave3RollingStockSpec {
         Map3DKitaOsaka9000.key: .metroThirdRail,
         Map3DOsakaMetro22.key: .metroThirdRail,
         Map3DOsakaMetro23.key: .metroThirdRail,
+        Map3DOsakaMetro25.key: .metroThirdRail,
         Map3DOsakaMetro66.key: .standardOverhead,
         Map3DHankyu2300.key: .standardOverhead,
         Map3DHankyu1000.key: .standardOverhead,
@@ -227,7 +228,7 @@ enum KansaiWave3RollingStockSpec {
             depot: .surveyPending(candidate: "東吉田檢車場")),
         KansaiWave3StockLine(
             id: "osakametro:S", chinese: "千日前線", scope: .outsideSpec, traction: .metroThirdRail, cars: 4,
-            fleet: [stock("大阪地鐵 25 系", .metroThirdRail)], standInKey: Map3DOsakaMetro30000.key,
+            fleet: [stock("大阪地鐵 25 系", .metroThirdRail, Map3DOsakaMetro25.key)], standInKey: nil,
             depot: .surveyPending(candidate: nil)),
     ]
 

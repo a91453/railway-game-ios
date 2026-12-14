@@ -546,6 +546,7 @@ Series 22	22系
 Series 223-2000	223系2000番台
 Series 225-100	225系100番台
 Series 23	23系
+Series 25	25系
 Series 271 Haruka	271系はるか
 Series 281 Haruka	281系はるか
 Series 30000	30000系

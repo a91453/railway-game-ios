@@ -137,6 +137,8 @@ public enum RealLineStock {
         // Decision 1464: the Tanimachi and Yotsubashi Lines' commuter trains.
         case Map3DOsakaMetro22.key: language.text("Series 22", "22 系")
         case Map3DOsakaMetro23.key: language.text("Series 23", "23 系")
+        // Decision 1469: the Sennichimae Line's trains.
+        case Map3DOsakaMetro25.key: language.text("Series 25", "25 系")
         // Decision 1291: the JR Kyoto and Kobe Lines' other fleet, and
         // Kansai's trains for the lines not yet on sale.
         case Map3DJRWest225.key: language.text("Series 225-100", "225 系 100 番台")

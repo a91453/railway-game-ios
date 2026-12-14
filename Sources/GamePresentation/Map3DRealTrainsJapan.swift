@@ -169,6 +169,7 @@ extension Map3DRealTrains {
             // cars, which runs through onto it. Decision 1464: the
             // Tanimachi Line's 22 series, six cars, and the Yotsubashi
             // Line's 23 series, six cars (ready for when they go on sale).
+            // Decision 1469: the Sennichimae Line's 25 series, four cars.
             switch id {
             case "M":
                 return Formation(key: Map3DOsakaMetro30000.key, cars: Map3DOsakaMetro30000.cars, alternate: Map3DKitaOsaka9000.key)
@@ -176,6 +177,7 @@ extension Map3DRealTrains {
             case "K": return Formation(key: Map3DOsakaMetro66.key, cars: Map3DOsakaMetro66.cars)
             case "T": return Formation(key: Map3DOsakaMetro22.key, cars: Map3DOsakaMetro22.cars)
             case "Y": return Formation(key: Map3DOsakaMetro23.key, cars: Map3DOsakaMetro23.cars)
+            case "S": return Formation(key: Map3DOsakaMetro25.key, cars: Map3DOsakaMetro25.cars)
             default: return nil
             }
         case "kyotosubway":
