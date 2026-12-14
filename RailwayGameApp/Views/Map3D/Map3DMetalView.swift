@@ -1108,8 +1108,10 @@ final class Map3DMetalView: MTKView {
     }
 
     /// Decision 417: the device keeps the rung it climbed to, for the 3D
-    /// look and the system it climbed on (not in the save).
-    nonisolated static let rungKey = "map3DLoadRung"
+    /// look and the system it climbed on (not in the save). Decision 1451:
+    /// `.v2` drops the rung 0.7.0 (172) kept after stepping down while the
+    /// scene was still loading, so those devices climb again.
+    nonisolated static let rungKey = "map3DLoadRung.v2"
 
     /// Decision 417: starts on the rung the 3D look and this device start
     /// on (``Map3DLoadGovernor/start(for:device:remembered:memory:)``,
@@ -3369,10 +3371,12 @@ final class Map3DMetalView: MTKView {
         // Decision 417: the CPU's and the GPU's times say what to step down.
         // Playable 3D (Step 1): skip recording while intentionally frame-paced
         // (sheet covered or paused-idle) so throttling never causes false step-downs.
-        if !isFramePacingThrottled,
-           load.record(Map3DLoadGovernor.Sample(framesPerSecond: stats.framesPerSecond, aim: Double(preferredFramesPerSecond),
+        // Decision 1451: nor while the scene is still being built (no
+        // chunks yet): the frames are slow for the build, not the look.
+        if load.record(Map3DLoadGovernor.Sample(framesPerSecond: stats.framesPerSecond, aim: Double(preferredFramesPerSecond),
                                                 cpuMilliseconds: stats.cpuMilliseconds, gpuMilliseconds: stats.gpuMilliseconds,
-                                                drawingStreets: lastLife.people + lastLife.vehicles > 0)) {
+                                                drawingStreets: lastLife.people + lastLife.vehicles > 0),
+                       chunks: chunks.count, framePacingThrottled: isFramePacingThrottled) {
             rememberRung()
         }
         // Decision 460: a step down when little memory is left, before the

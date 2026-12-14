@@ -116,6 +116,7 @@ enum Map3DTrainOwnGlassList {
         "set-kintetsu8A",
         "set-osakaMetro400", // Decision 1440: the Osaka Metro 400 series, near and far.
         "set-osakaMetro66", // Decision 1440: the Osaka Metro 66 series, near and far.
+        "set-hankyu1000", // Decision 1450: the Hankyu 1000 series, near and far.
     ]
 
     /// Every studio car checked face by face (`Map3DTrainOwnGlassTests`):
@@ -183,6 +184,7 @@ enum Map3DTrainOwnGlassList {
         { far in Map3DKintetsu8A.Unit.allCases.map { Map3DKintetsu8A.model($0, far: far) } },
         { far in Map3DOsakaMetro400.Unit.allCases.map { Map3DOsakaMetro400.model($0, far: far) } }, // Decision 1440: the Osaka Metro 400.
         { far in Map3DOsakaMetro66.Unit.allCases.map { Map3DOsakaMetro66.model($0, far: far) } }, // Decision 1440: the Osaka Metro 66.
+        { far in Map3DHankyu1000.Unit.allCases.map { Map3DHankyu1000.model($0, far: far) } }, // Decision 1450: the Hankyu 1000 series.
     ]
 
     /// The studio cars whose dark faces were never taken for glass, so
@@ -240,5 +242,6 @@ enum Map3DTrainOwnGlassList {
         "nankai-50000-", // Decision 1294: the 50000's dark is its ribs, louvres, lamp rims, door frames, crew door windows and floor.
         "kintetsu-5820-",
         "kintetsu-8a-",
+        "hankyu-1000-", // Decision 1450: the 1000's dark is its recesses, back walls, equipment, wheels and gangways.
     ]
 }
