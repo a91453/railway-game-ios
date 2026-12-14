@@ -1539,11 +1539,19 @@ public enum MapPackFileCheck {
 
     /// The grids' kinds, as their readers take them (``HeightGrid``).
     private static let grids: [String: Int] = ["TWHG": 1, "TWLC": 1, "TWCV": 1, "TWLP": 1, "HKRL": 1, "STRL": 2]
+    /// Decision 1463: the files of records, not grids, with their versions
+    /// (``HKFootbridges``, ``HKSlopes``): their readers check the rest.
+    private static let records: [String: Int] = ["HKFB": HKFootbridges.version, "HKSL": HKSlopes.version]
 
     private static func gridProblem(_ data: Data) -> String? {
+        let magic = String(decoding: data.prefix(4), as: UTF8.self)
+        if let version = records[magic] {
+            guard data.count >= HKFootbridges.headerSize else { return "shorter than its header" }
+            guard Int(little(data, 4, 2)) == version else { return "a \(magic) file of another version" }
+            return zeroed(data, start: false) ? "zeros where its last records should be" : nil
+        }
         let header = 4 + 2 + 2 + 8 * 3 + 4 * 2
         guard data.count >= header else { return "shorter than a grid's header" }
-        let magic = String(decoding: data.prefix(4), as: UTF8.self)
         guard let version = grids[magic] else {
             return magic.utf8.allSatisfy({ (0x30 ... 0x39).contains($0) || (0x41 ... 0x5A).contains($0) })
                 ? zerosProblem(data) : "no grid header"

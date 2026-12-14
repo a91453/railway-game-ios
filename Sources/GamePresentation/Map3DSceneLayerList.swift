@@ -45,5 +45,6 @@ extension Map3DScene.Builder {
         /// Decision 1437: the kit layouts laid as instances (``CityKitState``).
         var cityKits = CityKitState()
         var farCanopy = FarCanopyState()
+        var hongKongWalkways = HongKongWalkwayState()
     }
 }
