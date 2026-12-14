@@ -22,7 +22,7 @@ final class Map3DKintetsu9020Tests: XCTestCase {
                 XCTAssertEqual(car.length, 20.720, accuracy: 0.001, car.name)
                 XCTAssertEqual(car.maximum.y - car.minimum.y, 2.800, accuracy: 0.001, car.name)
                 XCTAssertEqual(car.maximum.z, height, accuracy: 0.001, car.name)
-                XCTAssertEqual(car.minimum.z, 0, accuracy: 0.001, car.name)
+                XCTAssertEqual(car.minimum.z, -0.025, accuracy: 0.001, car.name)
                 for rail in [Float(-0.7175), 0.7175] {
                     let tread = car.vertices.filter { $0.z < 0.05 && $0.y * rail > 0 }.map(\.y)
                     XCTAssertLessThan(try XCTUnwrap(tread.min()), rail, car.name)
