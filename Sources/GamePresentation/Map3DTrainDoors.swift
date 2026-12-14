@@ -410,6 +410,10 @@ public enum Map3DTrainDoors {
         add(Map3DHankyu9000.key, meshes: ["head": "hankyu-9000-cab", "car": "hankyu-9000-mid",
                                           "panto": "hankyu-9000-mid-panto", "tail": "hankyu-9000-cab-nopanto"],
             turning: back)
+        // Decision 1467: the Kita-Osaka 8000 series POLESTAR (no
+        // pantograph car), the tail turned round.
+        add(Map3DKitaOsaka8000.key, meshes: ["head": "kita-osaka-8000-cab", "car": "kita-osaka-8000-mid",
+                                             "tail": "kita-osaka-8000-cab"], turning: back)
         return table
     }()
 

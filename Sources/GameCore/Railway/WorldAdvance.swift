@@ -614,5 +614,11 @@ extension GameWorld {
         let to: StationID
         /// Decision 535: the way round a ring the run out is for.
         var way: RingDirection? = nil
+        /// Decision 1398: the lane of the run the run out is for
+        /// (``GameWorld/emptyRunLane(of:on:to:memo:)``), which names the
+        /// platforms it keeps to there. It changes as the stop's trains
+        /// and runs do, while the trips are kept from one advance to the
+        /// next; `nil` for every line without lanes.
+        var lane: RunLane? = nil
     }
 }

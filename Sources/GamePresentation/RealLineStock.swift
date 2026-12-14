@@ -32,6 +32,7 @@ public enum RealLineStock {
     /// otherwise its primary key.
     static func setKey(ofRealLine id: String, number: Int) -> String? {
         guard let formation = formation(ofRealLine: id) else { return nil }
+        if let own = formation.runs[number] { return own.key }
         return formation.alternate.map { number % 2 != 0 ? $0 : formation.key } ?? formation.key
     }
 
@@ -58,6 +59,10 @@ public enum RealLineStock {
                 }
                 if hohi, let own = world.train(id: train).flatMap({ hohiKey(of: $0, in: world) }) {
                     keys[train] = own
+                    continue
+                }
+                if let own = formation.runs[train.rawValue] {
+                    keys[train] = own.key
                     continue
                 }
                 keys[train] = formation.alternate.map { train.rawValue % 2 != 0 ? $0 : formation.key } ?? formation.key
@@ -167,6 +172,8 @@ public enum RealLineStock {
         case Map3DKyotoSubway20.key: language.text("Kyoto Subway Series 20", "京都市營地下鐵 20 系")
         // Decision 1455: the Kita-Osaka Kyuko's trains, through onto the Midosuji Line.
         case Map3DKitaOsaka9000.key: language.text("Kita-Osaka 9000 series", "北大阪急行 9000 形")
+        // Decision 1467: the Kita-Osaka Kyuko's 8000 series POLESTAR.
+        case Map3DKitaOsaka8000.key: language.text("Kita-Osaka 8000 series", "北大阪急行 8000 形")
         // Decision 1457: the Hanshin Main Line's locals, beside the 1000 series.
         case Map3DHanshin5700.key: language.text("Hanshin Series 5700", "阪神 5700 系")
         // Decision 1041 (continued): the Kumamoto City Tram's.
