@@ -193,14 +193,16 @@ final class KansaiWave3RollingStockTests: XCTestCase {
     }
 
     func testUnknownModelsAndLinesAreRejected() {
-        // The Tanimachi Line's 22 series has no set yet; a set of another place is not in the table.
-        XCTAssertNil(spec.modelTraction["osakaMetro22"])
-        XCTAssertEqual(KansaiWave3StockValidator.violations(dispatching: "osakaMetro22", onto: "osakametro:T"),
-                       [.unknownModel(line: "osakametro:T", model: "osakaMetro22")])
+        // A series with no set yet is not in the table.
+        XCTAssertNil(spec.modelTraction["osakaMetroMissing"])
+        XCTAssertEqual(KansaiWave3StockValidator.violations(dispatching: "osakaMetroMissing", onto: "osakametro:T"),
+                       [.unknownModel(line: "osakametro:T", model: "osakaMetroMissing")])
         XCTAssertEqual(KansaiWave3StockValidator.violations(dispatching: Map3DFukuokaAirportLine.key, onto: "osakametro:T"),
                        [.unknownModel(line: "osakametro:T", model: Map3DFukuokaAirportLine.key)])
         // The sets the lines' own series now have fit.
         XCTAssertEqual(KansaiWave3StockValidator.violations(dispatching: Map3DOsakaMetro400.key, onto: "osakametro:C"), [])
+        XCTAssertEqual(KansaiWave3StockValidator.violations(dispatching: Map3DOsakaMetro22.key, onto: "osakametro:T"), [])
+        XCTAssertEqual(KansaiWave3StockValidator.violations(dispatching: Map3DOsakaMetro23.key, onto: "osakametro:Y"), [])
         XCTAssertEqual(KansaiWave3StockValidator.violations(dispatching: Map3DKitaOsaka9000.key, onto: "osakametro:M"), [])
         XCTAssertEqual(KansaiWave3StockValidator.violations(dispatching: Map3DKintetsu8A.key, onto: "kintetsu:A"), [])
         XCTAssertEqual(KansaiWave3StockValidator.violations(dispatching: Map3DHankyu2300.key, onto: "kintetsu:KN"),
@@ -234,20 +236,21 @@ final class KansaiWave3RollingStockTests: XCTestCase {
     func testReusedAndPendingModels() {
         XCTAssertTrue(spec.reusedModelKeys.isSubset(of: Set(spec.modelTraction.keys)))
         XCTAssertEqual(spec.reusedModelKeys, [
-            Map3DOsakaMetro30000.key, Map3DOsakaMetro400.key, Map3DOsakaMetro66.key, Map3DKitaOsaka9000.key,
+            Map3DOsakaMetro30000.key, Map3DOsakaMetro400.key, Map3DOsakaMetro22.key, Map3DOsakaMetro23.key,
+            Map3DOsakaMetro66.key, Map3DKitaOsaka9000.key,
             Map3DHankyu2300.key, Map3DHankyu1000.key, Map3DHanshin1000.key, Map3DHanshin5700.key, Map3DKintetsu5820.key, Map3DKintetsu8A.key,
             Map3DJRWest207.key, Map3DJRWest321.key, Map3DJRWest223.key, Map3DJRWest225.key,
         ])
-        // Nothing stands in for a line any more but the two metro lines with no model of their own.
-        XCTAssertEqual(spec.lines.filter { $0.standInKey != nil }.map(\.id), ["osakametro:Y", "osakametro:S"])
+        // Nothing stands in for a line any more but the metro line with no model of its own.
+        XCTAssertEqual(spec.lines.filter { $0.standInKey != nil }.map(\.id), ["osakametro:S"])
         XCTAssertEqual(spec.pendingModels, [
-            "北大阪急行 8000 形", "阪急 8000 系", "阪急 9000 系", "大阪地鐵 22 系", "大阪地鐵 30000A 系", "大阪地鐵 20 系",
-            "大阪地鐵 23 系", "阪急 1300 系", "阪神 8000 系", "近鐵 9020 系", "大阪地鐵 25 系",
+            "北大阪急行 8000 形", "阪急 8000 系", "阪急 9000 系", "大阪地鐵 30000A 系", "大阪地鐵 20 系",
+            "阪急 1300 系", "阪神 8000 系", "近鐵 9020 系", "大阪地鐵 25 系",
         ])
         // The game has these already.
         let pending = Set(spec.pendingModels)
         for name in ["阪神 1000 系", "阪神 5700 系", "大阪地鐵 30000 系", "阪急 2300 系", "JR 223 系", "JR 225 系", "阪急 1000 系",
-                     "大阪地鐵 400 系", "大阪地鐵 66 系", "近鐵 8A 系", "近鐵 5820 系", "北大阪急行 9000 形",
+                     "大阪地鐵 400 系", "大阪地鐵 22 系", "大阪地鐵 23 系", "大阪地鐵 66 系", "近鐵 8A 系", "近鐵 5820 系", "北大阪急行 9000 形",
                      "JR 207 系", "JR 321 系"] {
             XCTAssertFalse(pending.contains(name), name)
         }
@@ -275,7 +278,9 @@ final class KansaiWave3RollingStockTests: XCTestCase {
             XCTAssertEqual(drawn[id], [Map3DHanshin1000.key], id)
         }
         XCTAssertEqual(drawn["osakametro:K"], [Map3DOsakaMetro66.key])
-        XCTAssertEqual(spec.notYetDrawn, ["osakametro:T", "osakametro:Y", "osakametro:S"])
+        XCTAssertEqual(drawn["osakametro:T"], [Map3DOsakaMetro22.key])
+        XCTAssertEqual(drawn["osakametro:Y"], [Map3DOsakaMetro23.key])
+        XCTAssertEqual(spec.notYetDrawn, ["osakametro:S"])
         // Modelled, but not what the map draws on the line: the JR Kobe
         // Line's 223 and 225, and Kintetsu's 5820 and 8A, which no line
         // draws yet.
@@ -299,6 +304,8 @@ final class KansaiWave3RollingStockTests: XCTestCase {
         }
         XCTAssertEqual(spec.line("kitaosaka:NB")?.cars, Map3DKitaOsaka9000.cars)
         XCTAssertEqual(spec.line("osakametro:C")?.cars, Map3DOsakaMetro400.cars)
+        XCTAssertEqual(spec.line("osakametro:T")?.cars, Map3DOsakaMetro22.cars)
+        XCTAssertEqual(spec.line("osakametro:Y")?.cars, Map3DOsakaMetro23.cars)
         XCTAssertEqual(spec.line("osakametro:K")?.cars, Map3DOsakaMetro66.cars)
         XCTAssertEqual(spec.line("hankyu:HKKB")?.cars, Map3DHankyu1000.cars)
         XCTAssertEqual(spec.line("jrwest:G")?.cars, Map3DJRWest321.cars)

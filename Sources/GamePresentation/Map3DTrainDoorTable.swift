@@ -37,7 +37,7 @@ enum Map3DTrainDoorTable {
 
     /// Each near mesh's doors, the left wall's (+y) and the right's, in its
     /// triangles' order (kept in parts so Swift type-checks in small units).
-    static let doors: [String: [Door]] = [part1, part2, part3, part4, part5, part6].reduce(into: [:]) { all, part in
+    static let doors: [String: [Door]] = [part1, part2, part3, part4, part5, part6, part7].reduce(into: [:]) { all, part in
         for (mesh, entries) in part { all[mesh] = entries }
     }
 
@@ -1074,6 +1074,49 @@ enum Map3DTrainDoorTable {
             Door(x: -6.99 ... -5.41, z: 1.3...3.19, side: 1, wall: 1.44, left: 1360..<1516),
             Door(x: -0.79 ... 0.79, z: 1.3...3.19, side: 1, wall: 1.44, left: 1516..<1672),
             Door(x: 5.41...6.99, z: 1.3...3.19, side: 1, wall: 1.44, left: 1672..<1828),
+        ],
+    ]
+
+    private static let part7: [String: [Door]] = [
+        "osaka-metro-22-cab": [
+            Door(x: -7.5 ... -6.2, z: 1.15...3.0, side: -1, wall: 1.35, right: 1936..<2016),
+            Door(x: -3.0 ... -1.7, z: 1.15...3.0, side: -1, wall: 1.35, right: 2016..<2096),
+            Door(x: 1.5...2.8, z: 1.15...3.0, side: -1, wall: 1.35, right: 2096..<2176),
+            Door(x: 6.0...7.3, z: 1.15...3.0, side: -1, wall: 1.35, right: 2176..<2256),
+            Door(x: -7.5 ... -6.2, z: 1.15...3.0, side: 1, wall: 1.35, left: 2256..<2336),
+            Door(x: -3.0 ... -1.7, z: 1.15...3.0, side: 1, wall: 1.35, left: 2336..<2416),
+            Door(x: 1.5...2.8, z: 1.15...3.0, side: 1, wall: 1.35, left: 2416..<2496),
+            Door(x: 6.0...7.3, z: 1.15...3.0, side: 1, wall: 1.35, left: 2496..<2576),
+        ],
+        "osaka-metro-22-mid": [
+            Door(x: -7.4 ... -6.1, z: 1.15...3.0, side: -1, wall: 1.35, right: 632..<712),
+            Door(x: -2.9 ... -1.6, z: 1.15...3.0, side: -1, wall: 1.35, right: 712..<792),
+            Door(x: 1.6...2.9, z: 1.15...3.0, side: -1, wall: 1.35, right: 792..<872),
+            Door(x: 6.1...7.4, z: 1.15...3.0, side: -1, wall: 1.35, right: 872..<952),
+            Door(x: -7.4 ... -6.1, z: 1.15...3.0, side: 1, wall: 1.35, left: 952..<1032),
+            Door(x: -2.9 ... -1.6, z: 1.15...3.0, side: 1, wall: 1.35, left: 1032..<1112),
+            Door(x: 1.6...2.9, z: 1.15...3.0, side: 1, wall: 1.35, left: 1112..<1192),
+            Door(x: 6.1...7.4, z: 1.15...3.0, side: 1, wall: 1.35, left: 1192..<1272),
+        ],
+        "osaka-metro-23-cab": [
+            Door(x: -7.5 ... -6.2, z: 1.15...3.0, side: -1, wall: 1.35, right: 2120..<2200),
+            Door(x: -3.0 ... -1.7, z: 1.15...3.0, side: -1, wall: 1.35, right: 2200..<2280),
+            Door(x: 1.5...2.8, z: 1.15...3.0, side: -1, wall: 1.35, right: 2280..<2360),
+            Door(x: 6.0...7.3, z: 1.15...3.0, side: -1, wall: 1.35, right: 2360..<2440),
+            Door(x: -7.5 ... -6.2, z: 1.15...3.0, side: 1, wall: 1.35, left: 2440..<2520),
+            Door(x: -3.0 ... -1.7, z: 1.15...3.0, side: 1, wall: 1.35, left: 2520..<2600),
+            Door(x: 1.5...2.8, z: 1.15...3.0, side: 1, wall: 1.35, left: 2600..<2680),
+            Door(x: 6.0...7.3, z: 1.15...3.0, side: 1, wall: 1.35, left: 2680..<2760),
+        ],
+        "osaka-metro-23-mid": [
+            Door(x: -7.4 ... -6.1, z: 1.15...3.0, side: -1, wall: 1.35, right: 632..<712),
+            Door(x: -2.9 ... -1.6, z: 1.15...3.0, side: -1, wall: 1.35, right: 712..<792),
+            Door(x: 1.6...2.9, z: 1.15...3.0, side: -1, wall: 1.35, right: 792..<872),
+            Door(x: 6.1...7.4, z: 1.15...3.0, side: -1, wall: 1.35, right: 872..<952),
+            Door(x: -7.4 ... -6.1, z: 1.15...3.0, side: 1, wall: 1.35, left: 952..<1032),
+            Door(x: -2.9 ... -1.6, z: 1.15...3.0, side: 1, wall: 1.35, left: 1032..<1112),
+            Door(x: 1.6...2.9, z: 1.15...3.0, side: 1, wall: 1.35, left: 1112..<1192),
+            Door(x: 6.1...7.4, z: 1.15...3.0, side: 1, wall: 1.35, left: 1192..<1272),
         ],
     ]
 }
