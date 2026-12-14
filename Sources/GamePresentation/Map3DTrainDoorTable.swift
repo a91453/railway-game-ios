@@ -36,6 +36,10 @@
 /// Decision 1465: the Hankyu 8000 series' four near units too (`cab`,
 /// `mid`, `mid-panto`, `cab-nopanto`), three 1.30 m double doors a side,
 /// left side first then right, in each unit's triangles' order.
+///
+/// Decision 1466: the Hankyu 9000 series' four near units too (`cab`,
+/// `mid`, `mid-panto`, `cab-nopanto`), three 1.30 m double doors a side,
+/// left side first then right, in each unit's triangles' order.
 enum Map3DTrainDoorTable {
     typealias Door = Map3DCarDoor
 
@@ -1153,6 +1157,58 @@ enum Map3DTrainDoorTable {
             Door(x: 5.25...6.55, z: 1.1...3.06, side: -1, wall: 1.33, right: 1129..<1221),
             Door(x: -0.65 ... 0.65, z: 1.1...3.06, side: -1, wall: 1.33, right: 1221..<1313),
             Door(x: -6.55 ... -5.25, z: 1.1...3.06, side: -1, wall: 1.33, right: 1313..<1405),
+        ],
+        "hankyu-9000-cab": [
+            Door(x: 5.25...6.55, z: 1.15...3.04, side: 1, wall: 1.30, left: 0..<82),
+            Door(x: -0.65 ... 0.65, z: 1.15...3.04, side: 1, wall: 1.30, left: 1220..<1302),
+            Door(x: -6.55 ... -5.25, z: 1.15...3.04, side: 1, wall: 1.30, left: 1302..<1384),
+            Door(x: 5.25...6.55, z: 1.15...3.04, side: -1, wall: 1.30, right: 1384..<1466),
+            Door(x: -0.65 ... 0.65, z: 1.15...3.04, side: -1, wall: 1.30, right: 1466..<1548),
+            Door(x: -6.55 ... -5.25, z: 1.15...3.04, side: -1, wall: 1.30, right: 1548..<1630),
+        ],
+        "hankyu-9000-mid": [
+            Door(x: 5.25...6.55, z: 1.15...3.04, side: 1, wall: 1.30, left: 0..<82),
+            Door(x: -0.65 ... 0.65, z: 1.15...3.04, side: 1, wall: 1.30, left: 670..<752),
+            Door(x: -6.55 ... -5.25, z: 1.15...3.04, side: 1, wall: 1.30, left: 752..<834),
+            Door(x: 5.25...6.55, z: 1.15...3.04, side: -1, wall: 1.30, right: 834..<916),
+            Door(x: -0.65 ... 0.65, z: 1.15...3.04, side: -1, wall: 1.30, right: 916..<998),
+            Door(x: -6.55 ... -5.25, z: 1.15...3.04, side: -1, wall: 1.30, right: 998..<1080),
+        ],
+        "hankyu-9000-mid-panto": [
+            Door(x: 5.25...6.55, z: 1.15...3.04, side: 1, wall: 1.30, left: 0..<82),
+            Door(x: -0.65 ... 0.65, z: 1.15...3.04, side: 1, wall: 1.30, left: 670..<752),
+            Door(x: -6.55 ... -5.25, z: 1.15...3.04, side: 1, wall: 1.30, left: 752..<834),
+            Door(x: 5.25...6.55, z: 1.15...3.04, side: -1, wall: 1.30, right: 834..<916),
+            Door(x: -0.65 ... 0.65, z: 1.15...3.04, side: -1, wall: 1.30, right: 916..<998),
+            Door(x: -6.55 ... -5.25, z: 1.15...3.04, side: -1, wall: 1.30, right: 998..<1080),
+        ],
+        "hankyu-9000-cab-nopanto": [
+            Door(x: 5.25...6.55, z: 1.15...3.04, side: 1, wall: 1.30, left: 0..<82),
+            Door(x: -0.65 ... 0.65, z: 1.15...3.04, side: 1, wall: 1.30, left: 1220..<1302),
+            Door(x: -6.55 ... -5.25, z: 1.15...3.04, side: 1, wall: 1.30, left: 1302..<1384),
+            Door(x: 5.25...6.55, z: 1.15...3.04, side: -1, wall: 1.30, right: 1384..<1466),
+            Door(x: -0.65 ... 0.65, z: 1.15...3.04, side: -1, wall: 1.30, right: 1466..<1548),
+            Door(x: -6.55 ... -5.25, z: 1.15...3.04, side: -1, wall: 1.30, right: 1548..<1630),
+        ],
+        "kita-osaka-8000-cab": [
+            Door(x: -7.25 ... -5.95, z: 1.15...3.04, side: 1, wall: 1.31, left: 1040..<1142),
+            Door(x: -2.85 ... -1.55, z: 1.15...3.04, side: 1, wall: 1.31, left: 1142..<1244),
+            Door(x: 1.55...2.85, z: 1.15...3.04, side: 1, wall: 1.31, left: 1244..<1346),
+            Door(x: 5.95...7.25, z: 1.15...3.04, side: 1, wall: 1.31, left: 1346..<1458),
+            Door(x: -7.25 ... -5.95, z: 1.15...3.04, side: -1, wall: 1.31, right: 1458..<1560),
+            Door(x: -2.85 ... -1.55, z: 1.15...3.04, side: -1, wall: 1.31, right: 1560..<1662),
+            Door(x: 1.55...2.85, z: 1.15...3.04, side: -1, wall: 1.31, right: 1662..<1764),
+            Door(x: 5.95...7.25, z: 1.15...3.04, side: -1, wall: 1.31, right: 1764..<1876),
+        ],
+        "kita-osaka-8000-mid": [
+            Door(x: -7.25 ... -5.95, z: 1.15...3.04, side: 1, wall: 1.31, left: 468..<570),
+            Door(x: -2.85 ... -1.55, z: 1.15...3.04, side: 1, wall: 1.31, left: 570..<672),
+            Door(x: 1.55...2.85, z: 1.15...3.04, side: 1, wall: 1.31, left: 672..<774),
+            Door(x: 5.95...7.25, z: 1.15...3.04, side: 1, wall: 1.31, left: 774..<876),
+            Door(x: -7.25 ... -5.95, z: 1.15...3.04, side: -1, wall: 1.31, right: 876..<978),
+            Door(x: -2.85 ... -1.55, z: 1.15...3.04, side: -1, wall: 1.31, right: 978..<1080),
+            Door(x: 1.55...2.85, z: 1.15...3.04, side: -1, wall: 1.31, right: 1080..<1182),
+            Door(x: 5.95...7.25, z: 1.15...3.04, side: -1, wall: 1.31, right: 1182..<1284),
         ],
         "hankyu-1300-cab": [
             Door(x: -6.51 ... -5.21, z: 1.14...2.976, side: -1, wall: 1.315, right: 2105..<2223),

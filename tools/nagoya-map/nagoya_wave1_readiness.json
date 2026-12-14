@@ -1,0 +1,114 @@
+{
+  "version": 1,
+  "decision": 1472,
+  "task": "NAGOYA-WAVE1-READINESS-PIPELINE",
+  "checkedOn": "2026-12-14",
+  "spec": "nagoya_wave1_spec.json",
+  "traction": {
+    "classes": {
+      "cape-dc1500-overhead": {
+        "gaugeMm": 1067,
+        "current": "DC",
+        "volts": 1500,
+        "collection": "overhead",
+        "zh": "1,067 mm／直流 1,500 V 架空線"
+      },
+      "standard-dc1500-overhead": {
+        "gaugeMm": 1435,
+        "current": "DC",
+        "volts": 1500,
+        "collection": "overhead",
+        "zh": "1,435 mm／直流 1,500 V 架空線"
+      },
+      "standard-dc600-thirdRail": {
+        "gaugeMm": 1435,
+        "current": "DC",
+        "volts": 600,
+        "collection": "thirdRail",
+        "zh": "1,435 mm／直流 600 V 第三軌"
+      }
+    },
+    "lines": {
+      "meitetsu:TA": {
+        "class": "cape-dc1500-overhead",
+        "sources": [
+          "Wikipedia 日文版「名鉄常滑線」：軌間 1,067 mm、直流 1,500 V 架空電車線方式",
+          "Wikipedia 英文版「Meitetsu Airport Line」：常滑線延伸，同一諸元",
+          "© OpenStreetMap contributors（ODbL）常滑線軌線 gauge=1067、voltage=1500"
+        ]
+      },
+      "jrcentral:CA": {
+        "class": "cape-dc1500-overhead",
+        "sources": [
+          "Wikipedia 英文版「Tōkaidō Main Line」：1,067 mm、1,500 V DC overhead line",
+          "© OpenStreetMap contributors（ODbL）東海道本線軌線 gauge=1067、voltage=1500"
+        ]
+      },
+      "jrcentral:CF": {
+        "class": "cape-dc1500-overhead",
+        "sources": [
+          "Wikipedia 英文版「Chūō Main Line」：1,067 mm、1,500 V DC overhead lines",
+          "© OpenStreetMap contributors（ODbL）中央本線軌線 gauge=1067、voltage=1500"
+        ]
+      },
+      "kintetsu:E": {
+        "class": "standard-dc1500-overhead",
+        "sources": [
+          "Wikipedia 英文版「Kintetsu Nagoya Line」：1,435 mm（1959 年前為 1,067 mm）、1,500 V DC overhead line",
+          "© OpenStreetMap contributors（ODbL）近鉄名古屋線軌線 gauge=1435、voltage=1500、electrified=contact_line"
+        ]
+      },
+      "nagoyasubway:H": {
+        "class": "standard-dc600-thirdRail",
+        "sources": [
+          "Wikipedia 日文版「名古屋市営地下鉄」：東山線・名城線・名港線 1,435 mm、直流 600 V 第三軌条方式",
+          "Wikipedia 英文版「Nagoya Municipal Subway」：Higashiyama、Meijō、Meikō Lines 1,435 mm、600 V DC third rail"
+        ]
+      },
+      "nagoyasubway:M": {
+        "class": "standard-dc600-thirdRail",
+        "sources": [
+          "Wikipedia 日文版「名古屋市営地下鉄」：東山線・名城線・名港線 1,435 mm、直流 600 V 第三軌条方式",
+          "Wikipedia 英文版「Meijō Line」：1,435 mm、600 V DC third rail"
+        ]
+      },
+      "aonami:AN": {
+        "class": "cape-dc1500-overhead",
+        "sources": [
+          "名古屋市公開的西名古屋港線事業計畫資料（開業前）：軌間 1,067 mm、直流 1,500 V、架空單線式",
+          "Wikipedia 英文版「Aonami Line」：1,067 mm",
+          "© OpenStreetMap contributors（ODbL）あおなみ線軌線 gauge=1067、voltage=1500"
+        ]
+      }
+    },
+    "rollingStock": {
+      "meitetsu:TA|2000系 ミュースカイ": "cape-dc1500-overhead",
+      "meitetsu:TA|2200系": "cape-dc1500-overhead",
+      "meitetsu:TA|3300系等一般車": "cape-dc1500-overhead",
+      "jrcentral:CA|313系 5000番台": "cape-dc1500-overhead",
+      "jrcentral:CA|313系 0番台": "cape-dc1500-overhead",
+      "jrcentral:CA|315系 3000番台": "cape-dc1500-overhead",
+      "jrcentral:CF|315系 0番台": "cape-dc1500-overhead",
+      "kintetsu:E|5200系": "standard-dc1500-overhead",
+      "kintetsu:E|2610系": "standard-dc1500-overhead",
+      "kintetsu:E|1000、1010、1201、1230系群、9000系等": "standard-dc1500-overhead",
+      "nagoyasubway:H|N1000形": "standard-dc600-thirdRail",
+      "nagoyasubway:H|5050形": "standard-dc600-thirdRail",
+      "nagoyasubway:M|2000形": "standard-dc600-thirdRail",
+      "aonami:AN|1000形": "cape-dc1500-overhead"
+    },
+    "verification": "2026-12-14 以網路搜尋讀到各頁的諸元摘要，每條線至少兩個來源相同。營運者的官方諸元表沒有直接開啟；接地圖包前，以營運者公開資料再對一次。車輛的分類跟所屬線相同，沒有逐車查銘板。"
+  },
+  "voice": {
+    "pronunciationSource": "Sources/GamePresentation/CabAnnouncerPronunciation.swift",
+    "risk": {
+      "high": "spec 標 hardReading 的站：日文讀稿用平假名",
+      "medium": "有改名附註、異寫或替代英文拼法的站：日文讀稿用平假名，錄音前核對新舊站名",
+      "low": "其餘站：日文讀稿用日文站名"
+    }
+  },
+  "gameGauge": {
+    "source": "Sources/GameCore/Railway/TrackGauge.swift",
+    "function": "ofRealLine"
+  }
+}

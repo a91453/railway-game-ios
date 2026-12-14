@@ -405,6 +405,15 @@ public enum Map3DTrainDoors {
         add(Map3DHankyu8000.key, meshes: ["head": "hankyu-8000-cab", "car": "hankyu-8000-mid",
                                           "panto": "hankyu-8000-mid-panto", "tail": "hankyu-8000-cab-nopanto"],
             turning: back)
+        // Decision 1466: the Hankyu 9000 series' four units, its
+        // pantograph-less cab car turned round at the tail.
+        add(Map3DHankyu9000.key, meshes: ["head": "hankyu-9000-cab", "car": "hankyu-9000-mid",
+                                          "panto": "hankyu-9000-mid-panto", "tail": "hankyu-9000-cab-nopanto"],
+            turning: back)
+        // Decision 1467: the Kita-Osaka 8000 series POLESTAR (no
+        // pantograph car), the tail turned round.
+        add(Map3DKitaOsaka8000.key, meshes: ["head": "kita-osaka-8000-cab", "car": "kita-osaka-8000-mid",
+                                             "tail": "kita-osaka-8000-cab"], turning: back)
         // Decision 1468: the Hankyu 1300 series' three units (same cab
         // mesh at front and tail turned round).
         add(Map3DHankyu1300.key, meshes: ["head": "hankyu-1300-cab", "car": "hankyu-1300-mid",
