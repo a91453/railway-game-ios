@@ -155,9 +155,11 @@ extension Map3DRealTrains {
             // Decision 1465: the Kobe Main Line runs the 8000 series as
             // its odd-numbered alternate fleet. Decision 1466: the
             // Takarazuka Main Line runs the 9000 series as its
-            // odd-numbered alternate fleet.
+            // odd-numbered alternate fleet. Decision 1468: the Kyoto
+            // Main Line runs the 1300 series as its odd-numbered
+            // alternate fleet.
             switch id {
-            case "HK": return Formation(key: Map3DHankyu2300.key, cars: Map3DHankyu2300.cars)
+            case "HK": return Formation(key: Map3DHankyu2300.key, cars: Map3DHankyu2300.cars, alternate: Map3DHankyu1300.key)
             case "HKKB": return Formation(key: Map3DHankyu1000.key, cars: Map3DHankyu1000.cars, alternate: Map3DHankyu8000.key)
             case "HKTB": return Formation(key: Map3DHankyu1000.key, cars: Map3DHankyu1000.cars, alternate: Map3DHankyu9000.key)
             default: return nil
@@ -171,11 +173,13 @@ extension Map3DRealTrains {
             // cars, which runs through onto it. Decision 1464: the
             // Tanimachi Line's 22 series, six cars, and the Yotsubashi
             // Line's 23 series, six cars (ready for when they go on sale).
+            // Decision 1468: the Sakaisuji Line's odd-numbered trains the
+            // Hankyu 1300 series running through.
             switch id {
             case "M":
                 return Formation(key: Map3DOsakaMetro30000.key, cars: Map3DOsakaMetro30000.cars, alternate: Map3DKitaOsaka9000.key)
             case "C": return Formation(key: Map3DOsakaMetro400.key, cars: Map3DOsakaMetro400.cars)
-            case "K": return Formation(key: Map3DOsakaMetro66.key, cars: Map3DOsakaMetro66.cars)
+            case "K": return Formation(key: Map3DOsakaMetro66.key, cars: Map3DOsakaMetro66.cars, alternate: Map3DHankyu1300.key)
             case "T": return Formation(key: Map3DOsakaMetro22.key, cars: Map3DOsakaMetro22.cars)
             case "Y": return Formation(key: Map3DOsakaMetro23.key, cars: Map3DOsakaMetro23.cars)
             default: return nil
