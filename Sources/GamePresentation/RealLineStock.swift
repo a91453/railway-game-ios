@@ -154,6 +154,8 @@ public enum RealLineStock {
         case Map3DJRWest207.key: language.text("Series 207 refurbished", "207 系體質改善車")
         // Decision 1450: the Hankyu Kobe and Takarazuka Lines' trains.
         case Map3DHankyu1000.key: language.text("Hankyu Series 1000", "阪急 1000 系")
+        // Decision 1453: the Kyoto Municipal Subway Karasuma Line's trains.
+        case Map3DKyotoSubway20.key: language.text("Kyoto Subway Series 20", "京都市營地下鐵 20 系")
         // Decision 1455: the Kita-Osaka Kyuko's trains, through onto the Midosuji Line.
         case Map3DKitaOsaka9000.key: language.text("Kita-Osaka 9000 series", "北大阪急行 9000 形")
         // Decision 1041 (continued): the Kumamoto City Tram's.

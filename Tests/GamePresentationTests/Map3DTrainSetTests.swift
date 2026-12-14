@@ -232,6 +232,8 @@ final class Map3DTrainSetTests: XCTestCase {
                     : [Map3DHankyu2300.key, Map3DHankyu2300.key + "Far"].contains(set.key) ? 3.6...4.8
                     // Decision 1450: the Hankyu 1000's cars 2 and 6, their two pantographs raised to 4.77 m.
                     : [Map3DHankyu1000.key, Map3DHankyu1000.key + "Far"].contains(set.key) ? 3.6...4.8
+                    // Decision 1453: the Kyoto Subway 20's cars 2 and 5, their two pantographs raised to 4.65 m.
+                    : [Map3DKyotoSubway20.key, Map3DKyotoSubway20.key + "Far"].contains(set.key) ? 3.6...4.7
                     // Decision 1291: the Keihan 8000's car 1 and car 7, their two pantographs raised to 4.70 m.
                     : [Map3DKeihan8000.key, Map3DKeihan8000.key + "Far"].contains(set.key) ? 3.6...4.8
                     // Decision 1294: the Kintetsu 80000's pantograph cars, raised to 4.70 m.
