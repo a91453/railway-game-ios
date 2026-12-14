@@ -276,5 +276,6 @@ enum Map3DTrainOwnGlassList {
         "hankyu-8000-mid-panto-far",
         "hankyu-8000-cab-nopanto-far",
         "hankyu-1300-", // Decision 1468: Hankyu 1300 uses silver window frames and keeps its dark charcoal hardware off side windows, so colour matching lights no extra dark glass.
+        "osaka-metro-20-", // Decision 1475: Osaka Metro 20 keeps its dark charcoal hardware off side windows, so colour matching lights no extra dark glass.
     ]
 }
