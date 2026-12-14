@@ -7,12 +7,15 @@
 ## 一行指令
 
 ```sh
-git clone --local ~/Developer/railway-game-ios ~/Developer/testflight-local   # 第一次；之後 git fetch
-cd ~/Developer/testflight-local && git checkout -B local-testflight origin/main
+git -C ~/Developer/railway-game-ios fetch origin main
+git -C ~/Developer/railway-game-ios worktree add /tmp/wt-release-local -b local-testflight origin/main
+cd /tmp/wt-release-local
 tools/release/testflight-local.sh
+cd ~/Developer/railway-game-ios
+git worktree remove /tmp/wt-release-local && git branch -D local-testflight
 ```
 
-用另外 clone 的資料夾，不要在別的 session 正在用的 checkout 裡跑：腳本要乾淨的 `origin/main`，跑的時候會暫時把品牌寫進工作副本（結束時放回去）。
+用另外的 worktree（不要在 `~/Developer/` 另開 5 GB 完整 clone），不要在別的 session 正在用的 checkout 裡跑：腳本要乾淨的 `origin/main`，跑的時候會暫時把品牌寫進工作副本（結束時放回去）。
 
 `--no-upload` 只封存、匯出、檢查 IPA，不傳任何東西給 Apple；`--archive <路徑>` 重用已經封存好的 archive（同一個 build 號）。
 
@@ -75,5 +78,5 @@ tools/release/testflight-local.sh --build 153 --external --whats-new ~/RailwayTe
 - 發版鑰匙圈當唯一鑰匙圈的那幾分鐘，其他 App 讀不到登入鑰匙圈；跑完會自動改回。腳本被強制結束（`kill -9`、當機）而沒改回時，在終端機跑 `security list-keychains -d user -s ~/Library/Keychains/login.keychain-db && security default-keychain -d user -s ~/Library/Keychains/login.keychain-db`。
 - 不要的時候：developer.apple.com → Certificates 撤銷那張開發憑證，App Store Connect 撤銷 API 金鑰，刪掉 `~/.appstoreconnect/`。
 - 本機發版不會變成「成功的 `testflight.yml` run」：本機腳本會讀 `last-release.json`，但下一次 **CI** 發版只認 CI 上一次的 commit，會把本機已經傳過的地圖包再傳一次（多一個要審的版本，內部測試不受影響）。
-- 封存、IPA、log 在 `~/RailwayTestFlight/<build>/`；IPA 裡有發佈用的描述檔，build 出來之後就刪掉整個資料夾。
+- 封存、IPA、log 在 `~/RailwayTestFlight/<build>/`；上傳並經 App Store Connect 確認收到後，腳本會自動清除該版的 `DerivedData`、`export`、`upload`、`asset-packs`，且 `~/RailwayTestFlight/` 僅自動保留最新 2 版完整 `.xcarchive`，更早版本自動抽存 `dSYMs`、`archive-Info.plist` 與文字紀錄後清理剩餘封存檔。
 - 不要把 `~/RailwayTestFlight/` 或 `.p8` 複製進任何 repo。
