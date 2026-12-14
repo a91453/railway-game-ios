@@ -124,6 +124,7 @@ enum KansaiWave3RollingStockSpec {
         Map3DHankyu2300.key: .standardOverhead,
         Map3DHankyu1000.key: .standardOverhead,
         Map3DHankyu8000.key: .standardOverhead,
+        Map3DHankyu1300.key: .standardOverhead,
         Map3DHanshin1000.key: .standardOverhead,
         Map3DHanshin5700.key: .standardOverhead,
         Map3DKintetsu80000.key: .standardOverhead,
@@ -150,7 +151,7 @@ enum KansaiWave3RollingStockSpec {
     private static let kitakyu9000 = stock("北大阪急行 9000 形", .metroThirdRail, Map3DKitaOsaka9000.key)
     private static let kitakyu8000 = stock("北大阪急行 8000 形", .metroThirdRail)
     private static let hankyu2300 = stock("阪急 2300 系", .standardOverhead, Map3DHankyu2300.key)
-    private static let hankyu1300 = stock("阪急 1300 系", .standardOverhead)
+    private static let hankyu1300 = stock("阪急 1300 系", .standardOverhead, Map3DHankyu1300.key)
     private static let hankyu1000 = stock("阪急 1000 系", .standardOverhead, Map3DHankyu1000.key)
     private static let hanshin1000 = stock("阪神 1000 系", .standardOverhead, Map3DHanshin1000.key)
     private static let kintetsu5820 = stock("近鐵 5820 系", .standardOverhead, Map3DKintetsu5820.key)
