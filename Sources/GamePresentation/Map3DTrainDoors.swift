@@ -414,6 +414,11 @@ public enum Map3DTrainDoors {
         // pantograph car), the tail turned round.
         add(Map3DKitaOsaka8000.key, meshes: ["head": "kita-osaka-8000-cab", "car": "kita-osaka-8000-mid",
                                              "tail": "kita-osaka-8000-cab"], turning: back)
+        // Decision 1468: the Hankyu 1300 series' three units (same cab
+        // mesh at front and tail turned round).
+        add(Map3DHankyu1300.key, meshes: ["head": "hankyu-1300-cab", "car": "hankyu-1300-mid",
+                                          "panto": "hankyu-1300-mid-panto", "tail": "hankyu-1300-cab"],
+            turning: back)
         return table
     }()
 
