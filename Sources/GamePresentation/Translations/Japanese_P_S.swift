@@ -542,8 +542,10 @@ Send {0} Here	{0}をここへ送る
 Sends	発送
 Sent {0} to {1}, {2} along the track.	{0}を{1}へ送りました（線路沿いに{2}）。
 Series 207 refurbished	207系体質改善車
+Series 22	22系
 Series 223-2000	223系2000番台
 Series 225-100	225系100番台
+Series 23	23系
 Series 271 Haruka	271系はるか
 Series 281 Haruka	281系はるか
 Series 30000	30000系
