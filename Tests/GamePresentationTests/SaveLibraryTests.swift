@@ -54,6 +54,86 @@ final class SaveLibraryTests: XCTestCase {
         XCTAssertEqual(try SaveLibrary.decode(data), DemoWorld.make(in: .english))
     }
 
+    func testLatestAutosaveReadsOnlyTheMapNeededForRotation() throws {
+        let library = SaveLibrary(directory: directory)
+        XCTAssertNil(library.latestAutosave())
+        let anchor = try XCTUnwrap(GeoAnchor(latitude: 250_000_000, longitude: 1_210_000_000))
+        var grown = GameWorld.newGame(anchor: anchor)
+        let larger = try WorldBounds(width: grown.bounds.width + 1024, height: grown.bounds.height)
+        try grown.growMap(to: larger)
+        for world in [GameWorld.newGame(), DemoWorld.make(in: .english), grown] {
+            try library.save(world, as: .autosave, at: date(0))
+            let latest = try XCTUnwrap(library.latestAutosave())
+            let map = try latest.map.get()
+            XCTAssertEqual(latest.stamp, library.latestAutosaveStamp())
+            XCTAssertEqual(map.bounds, world.bounds)
+            XCTAssertEqual(map.geoAnchor, world.geoAnchor)
+            XCTAssertEqual(map.geoAnchorBounds, world.geoAnchorBounds)
+            XCTAssertEqual(try library.latestAutosave(known: world)?.map.get(), map)
+        }
+    }
+
+    func testLatestAutosaveRejectsInvalidHeadersAndIncompleteWorlds() throws {
+        let library = SaveLibrary(directory: directory)
+        let entry = try library.save(.newGame(), as: .autosave, at: date(0))
+        let url = directory.appendingPathComponent(entry.id)
+        let data = try Data(contentsOf: url)
+        let file = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let game = try XCTUnwrap(file["game"] as? [String: Any])
+        let world = try XCTUnwrap(game["world"] as? [String: Any])
+        func rejected(_ value: [String: Any], _ problem: SaveError) throws {
+            try JSONSerialization.data(withJSONObject: value).write(to: url, options: .atomic)
+            let latest = try XCTUnwrap(library.latestAutosave())
+            XCTAssertEqual(latest.map, .failure(problem))
+        }
+        for key in ["app", "savedAt", "summary", "game"] {
+            var broken = file
+            broken[key] = nil
+            try rejected(broken, .notASave)
+        }
+        var changed = file
+        var body = game
+        body["saveVersion"] = nil
+        changed["game"] = body
+        try rejected(changed, .notASave)
+        body["saveVersion"] = SavedGame.currentVersion + 1
+        changed["game"] = body
+        try rejected(changed, .newerVersion(SavedGame.currentVersion + 1))
+        body["saveVersion"] = 0
+        changed["game"] = body
+        try rejected(changed, .damaged)
+        body = game
+        body["world"] = nil
+        changed["game"] = body
+        try rejected(changed, .damaged)
+        for key in ["bounds", "clock", "economy", "stations", "trains", "nextStationID", "nextTrainID"] {
+            var partial = world
+            partial[key] = nil
+            body["world"] = partial
+            changed["game"] = body
+            try rejected(changed, .damaged)
+        }
+        for key in ["geoAnchor", "geoAnchorBounds"] {
+            var partial = world
+            partial[key] = key == "geoAnchor" ? ["latitude": 900_000_001, "longitude": 0] : ["width": 1, "height": 1]
+            body["world"] = partial
+            changed["game"] = body
+            try rejected(changed, .damaged)
+        }
+        var legacy = world
+        legacy["map"] = ["width": 8, "height": 4, "occupied": []] as [String: Any]
+        body["world"] = legacy
+        changed["game"] = body
+        try rejected(changed, .damaged) // Both map and bounds.
+        legacy["bounds"] = nil
+        body["world"] = legacy
+        body["saveVersion"] = 5
+        changed["game"] = body
+        try JSONSerialization.data(withJSONObject: changed).write(to: url, options: .atomic)
+        let latest = try XCTUnwrap(library.latestAutosave())
+        XCTAssertEqual(try latest.map.get().bounds, try WorldBounds(width: 8192, height: 4096))
+    }
+
     func testTheSummaryReadsInBothLanguages() {
         let summary = SaveSummary(world: DemoWorld.make(in: .english))
         XCTAssertEqual(summary.text(in: .english), "Day 1 · 00:00 · \(Money(212_640_000).moneyText) · 5 stations · 3 lines · 4 trains")
@@ -138,6 +218,103 @@ final class SaveLibraryTests: XCTestCase {
         XCTAssertEqual(SaveListText.rowMenuIdentifier(of: manual), "saves.menu.\(manual.id)")
         XCTAssertEqual(SaveListText.RowAction.allCases.map { $0.title(in: .traditionalChinese) }, ["重新命名", "匯出", "刪除"])
         XCTAssertEqual(SaveListText.rowMenuLabel(in: .english), "Save Options")
+    }
+
+    func testStreamingHeaderHandlesMultiChunkWorldInAnyKeyOrder() throws {
+        let library = SaveLibrary(directory: directory)
+        let demo = DemoWorld.make(in: .english)
+        let row = try library.save(demo, as: .manual, at: date(0), named: "大圖測試 \\\"站名\\\" 🚉")
+        try library.save(demo, as: .autosave, at: date(30), row: row.id)
+
+        // Inject multi-hundred-KB nested JSON inside "world" (well across
+        // the 64 KiB streaming chunk boundary) and place "saveVersion",
+        // "summary", and "row" AFTER the huge "world" object to verify key
+        // order independence and chunk-boundary string/UTF-8 handling.
+        let baseData = try Data(contentsOf: directory.appendingPathComponent("autosave.json"))
+        let file = try XCTUnwrap(JSONSerialization.jsonObject(with: baseData) as? [String: Any])
+        let game = try XCTUnwrap(file["game"] as? [String: Any])
+        var world = try XCTUnwrap(game["world"] as? [String: Any])
+        let fillerChunk = String(repeating: "新幹線🚉路線\"測試\"\\/", count: 6_000)
+        world["largeFiller"] = [fillerChunk, ["nested": fillerChunk, "count": 42]]
+        let orderedJSON = """
+        {
+          "app": "RailwayGame",
+          "news": {"entries": [\(String(repeating: #"{"title":"測試"}"#, count: 1_500).replacingOccurrences(of: "}{", with: "},{"))]},
+          "game": {
+            "world": \(String(decoding: try JSONSerialization.data(withJSONObject: world), as: UTF8.self)),
+            "saveVersion": \(SavedGame.currentVersion)
+          },
+          "savedAt": "2026-10-02T12:00:30Z",
+          "row": "\(row.id)",
+          "summary": \(String(decoding: try JSONSerialization.data(withJSONObject: try XCTUnwrap(file["summary"])), as: UTF8.self))
+        }
+        """
+        let autosaveURL = directory.appendingPathComponent("autosave.json")
+        try Data(orderedJSON.utf8).write(to: autosaveURL, options: .atomic)
+        XCTAssertGreaterThan(try Data(contentsOf: autosaveURL).count, 180_000)
+
+        let fresh = SaveLibrary(directory: directory)
+        let entries = fresh.entries()
+        let listedAutosave = try XCTUnwrap(entries.first { $0.id == "autosave.json" })
+        XCTAssertNil(listedAutosave.problem)
+        XCTAssertEqual(listedAutosave.row, row.id)
+        XCTAssertEqual(listedAutosave.summary, SaveSummary(world: demo))
+
+        let latest = try XCTUnwrap(fresh.latestAutosave())
+        let map = try latest.map.get()
+        XCTAssertEqual(map.bounds, demo.bounds)
+        XCTAssertEqual(map.geoAnchor, demo.geoAnchor)
+        XCTAssertEqual(map.geoAnchorBounds, demo.geoAnchorBounds)
+
+        // Corrupt JSON inside a large "world" block must still be rejected as .notASave.
+        let truncated = String(orderedJSON.dropLast(5))
+        try Data(truncated.utf8).write(to: autosaveURL, options: .atomic)
+        let damagedEntries = SaveLibrary(directory: directory).entries()
+        XCTAssertEqual(damagedEntries.first { $0.id == "autosave.json" }?.problem, .notASave)
+        XCTAssertEqual(SaveLibrary(directory: directory).latestAutosave()?.map, .failure(.notASave))
+
+        // Overwriting a manual row with an existing earlier version must still
+        // skip identical retries while keeping genuine progressions, even when
+        // both files share the same summary with a multi-chunk world payload.
+        var grown = demo
+        try grown.advance(ticks: 3)
+        try fresh.save(grown, as: .manual, at: date(60), row: row.id)
+        try fresh.save(grown, as: .manual, at: date(120), row: row.id)
+        try grown.advance(ticks: 3)
+        try fresh.save(grown, as: .manual, at: date(180), row: row.id)
+        let updatedRow = try XCTUnwrap(SaveLibrary(directory: directory).entries().first { $0.id == row.id })
+        XCTAssertEqual(updatedRow.earlierVersions, 2)
+
+        // Two saves with matching summaries but differing savedAt timestamps
+        // should still detect identical worlds across the raw world slice path
+        // without creating a duplicate version when another manual save arrives.
+        try fresh.save(grown, as: .manual, at: date(240), row: row.id)
+        let afterRetry = try XCTUnwrap(SaveLibrary(directory: directory).entries().first { $0.id == row.id })
+        XCTAssertEqual(afterRetry.earlierVersions, 2)
+    }
+
+    func testStreamingAutosaveHeaderValidatesLegacyTilesCount() throws {
+        let library = SaveLibrary(directory: directory)
+        let entry = try library.save(.newGame(), as: .autosave, at: date(0))
+        let url = directory.appendingPathComponent(entry.id)
+        var file = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        var game = try XCTUnwrap(file["game"] as? [String: Any])
+        var world = try XCTUnwrap(game["world"] as? [String: Any])
+        world["bounds"] = nil
+        world["map"] = ["width": 2, "height": 3, "tiles": [0, 1, 2, 3, 4, 5]] as [String: Any]
+        game["world"] = world
+        game["saveVersion"] = 5
+        file["game"] = game
+        try JSONSerialization.data(withJSONObject: file).write(to: url, options: .atomic)
+        let valid = try XCTUnwrap(library.latestAutosave())
+        XCTAssertEqual(try valid.map.get().bounds, try WorldBounds(width: 2048, height: 3072))
+
+        var badWorld = world
+        badWorld["map"] = ["width": 2, "height": 3, "tiles": [0, 1, 2]] as [String: Any]
+        game["world"] = badWorld
+        file["game"] = game
+        try JSONSerialization.data(withJSONObject: file).write(to: url, options: .atomic)
+        XCTAssertEqual(library.latestAutosave()?.map, .failure(.damaged))
     }
 
     /// 2026-10-02 12:00:00 UTC plus `seconds`.

@@ -14,6 +14,18 @@ final class ManualDriveTests: XCTestCase {
         return train.topSpeed / train.acceleration + train.topSpeed / train.braking + (metres - up - down) / train.topSpeed
     }
 
+    /// Decision 1401: the matching second-by-second timetable speeds so
+    /// ``ManualDrive/allowance(train:course:speeds:)`` gives the same
+    /// power-curve allowance the live session adds (decision 1234).
+    private func timetableSpeeds(_ metres: Double, train: ManualDrive.Train) -> [Double] {
+        let up = train.topSpeed / train.acceleration, down = train.topSpeed / train.braking
+        let total = timetableSeconds(metres, train: train)
+        let cruiseEnd = total - down
+        return stride(from: 0.5, to: total, by: 1).map {
+            $0 < up ? train.acceleration * $0 : $0 < cruiseEnd ? train.topSpeed : max(0, train.braking * (total - $0))
+        }
+    }
+
     /// Full power, then the timetable's brake step from where it stops the
     /// train a little short, then a light brake to the mark.
     private func driveByTheBook(_ drive: inout ManualDrive) {
@@ -59,7 +71,9 @@ final class ManualDriveTests: XCTestCase {
         let speed = drive.speed
         drive.advance(seconds: 4)
         XCTAssertEqual(drive.speed - speed, train.acceleration * 4, accuracy: 1e-6, "full power is its acceleration")
-        for _ in 0..<60 { drive.advance(seconds: 2) }
+        // Decision 1401: past its knee (33 km/h) its pull falls, so 110
+        // km/h takes some 135 seconds from a stand (73 at one rate).
+        for _ in 0..<80 { drive.advance(seconds: 2) }
         XCTAssertEqual(drive.speed, train.topSpeed, "never over its top speed")
         XCTAssertEqual(drive.drive, .holding)
 
@@ -78,7 +92,10 @@ final class ManualDriveTests: XCTestCase {
         XCTAssertEqual(drive.applied, -train.braking * 1.4, accuracy: 1e-9)
         drive.set(.emergency)
         for _ in 0..<3 { drive.advance(seconds: 1) }
-        XCTAssertEqual(drive.applied, -train.braking * ManualDrive.emergencyShare, accuracy: 1e-9)
+        // Decision 1401: the emergency brake is its kind's: an intercity
+        // train's 1.2 times the full service brake (1.6 for every train before).
+        XCTAssertEqual(train.emergencyShare, 1.4 * 1.2, accuracy: 1e-12)
+        XCTAssertEqual(drive.applied, -train.braking * train.emergencyShare, accuracy: 1e-9)
         XCTAssertTrue(drive.usedEmergency)
     }
 
@@ -101,9 +118,12 @@ final class ManualDriveTests: XCTestCase {
     func testDrivenByTheBookItStopsOnTheMarkOnTimeWithTopMarks() throws {
         for (performance, metres) in [(TrainPerformance.standard, 3_000.0), (.metro, 1_200), (.emu800, 8_000)] {
             let train = ManualDrive.Train(performance)
-            // The timetable's whole seconds, as a run's are.
-            let scheduled = timetableSeconds(metres, train: train).rounded(.up)
-            var drive = ManualDrive(train: train, course: .init(stop: metres, scheduled: scheduled))
+            // The timetable's whole seconds, plus the power-curve allowance the
+            // live session gives (decisions 1234 and 1401).
+            let base = timetableSeconds(metres, train: train).rounded(.up)
+            let timetable = ManualDrive.Course(stop: metres, scheduled: base)
+            let allowance = ManualDrive.allowance(train: train, course: timetable, speeds: timetableSpeeds(metres, train: train))
+            var drive = ManualDrive(train: train, course: .init(stop: metres, scheduled: base + allowance))
             driveByTheBook(&drive)
             let result = try XCTUnwrap(drive.result)
             XCTAssertEqual(result.outcome, .stopped)
@@ -341,32 +361,40 @@ final class ManualDriveTests: XCTestCase {
         }
     }
 
-    func testFullPowerKeepsItsAccelerationToTheKneeSpeedAndItsPowerBeyond() {
+    /// Decision 1401, in place of decision 1234's one knee worked out from
+    /// the acceleration: the kind's knee and fade speeds.
+    func testFullPowerKeepsItsAccelerationToTheKneeItsPowerToTheFadeThenLess() {
         let commuter = ManualDrive.Train(.metro), express = ManualDrive.Train(.express), highSpeed = ManualDrive.Train(.highSpeed)
-        // The harder it starts, the sooner its power is spent.
-        XCTAssertEqual(commuter.kneeSpeed, commuter.topSpeed * 0.4, accuracy: 1e-9, "a commuter train: four tenths of its top speed")
-        XCTAssertEqual(express.kneeSpeed, express.topSpeed * 0.5, accuracy: 1e-9, "0.25 over its 0.5 m/s²")
-        XCTAssertEqual(highSpeed.kneeSpeed, highSpeed.topSpeed * ManualDrive.kneeAcceleration / highSpeed.acceleration, accuracy: 1e-9)
-        XCTAssertEqual(ManualDrive.Train(.dieselExpress).kneeSpeed / ManualDrive.Train(.dieselExpress).topSpeed, 0.85, accuracy: 1e-9,
-                       "one that starts gently keeps its acceleration nearly to the top")
+        XCTAssertEqual(commuter.kneeSpeed, commuter.topSpeed * 0.45, accuracy: 1e-9, "a metro: its power from 45 per cent of its top speed")
+        XCTAssertEqual(commuter.fadeSpeed, commuter.topSpeed, accuracy: 1e-9, "and all the way to it")
+        XCTAssertEqual(express.kneeSpeed, express.topSpeed * 0.3, accuracy: 1e-9, "an intercity train: from 30 per cent")
+        XCTAssertEqual(express.fadeSpeed, express.topSpeed * 0.9, accuracy: 1e-9)
+        XCTAssertEqual(highSpeed.kneeSpeed, highSpeed.topSpeed * 0.47, accuracy: 1e-9, "a high-speed train: from 47 per cent")
+        XCTAssertEqual(highSpeed.fadeSpeed, highSpeed.topSpeed * 0.85, accuracy: 1e-9)
+        XCTAssertEqual(ManualDrive.Train(.dieselExpress).traction.template, .diesel)
         for train in [commuter, express, highSpeed, self.train] {
             // Up to the knee: one rate, whatever the speed.
             for share in [0.0, 0.3, 0.7, 1.0] {
                 XCTAssertEqual(train.acceleration(at: train.kneeSpeed * share), train.acceleration, accuracy: 1e-12)
             }
-            // Beyond it: one power, so the pull falls as the speed rises.
-            let knee = train.kneeSpeed, power = train.pull(at: knee) * knee
+            // Beyond it: one power to the fade speed, then less, so it
+            // gains speed more slowly the faster it runs.
+            let knee = train.kneeSpeed, fade = train.fadeSpeed, power = train.acceleration * knee
             var last = train.acceleration
             for share in stride(from: 1.05, through: train.topSpeed / knee, by: 0.05) {
                 let speed = knee * share, gains = train.acceleration(at: speed)
                 XCTAssertLessThan(gains, last, "it gains speed more slowly the faster it runs")
-                XCTAssertLessThanOrEqual(train.pull(at: speed) * speed, power * (1 + 1e-9), "never more than its power")
+                if speed <= fade {
+                    XCTAssertEqual(gains * speed, power, accuracy: power * 1e-9, "one power to the fade speed")
+                } else {
+                    XCTAssertEqual(gains * speed * speed, power * fade, accuracy: power * fade * 1e-9, "then with the square of the speed")
+                }
+                XCTAssertEqual(train.pull(at: speed), gains + train.resistance(at: speed), accuracy: 1e-12, "its pull is that and the resistance")
                 last = gains
             }
-            XCTAssertEqual(train.pull(at: knee * 1.2) * knee * 1.2, power, accuracy: power * 1e-9, "the same power just past the knee")
-            XCTAssertGreaterThanOrEqual(train.acceleration(at: train.topSpeed), train.acceleration * ManualDrive.leastPullShare - 1e-12,
-                                        "and still reaches its top speed")
+            XCTAssertGreaterThan(train.acceleration(at: train.topSpeed), 0, "and still reaches its top speed")
         }
+        XCTAssertEqual(highSpeed.acceleration(at: highSpeed.topSpeed) / highSpeed.acceleration, 0.47 * 0.85, accuracy: 1e-12)
         // On the way: the express gains speed at its full rate below the
         // knee, more slowly above it, and takes longer to its top speed
         // than its acceleration alone would.
@@ -388,14 +416,19 @@ final class ManualDriveTests: XCTestCase {
         XCTAssertGreaterThan(seconds, express.topSpeed / express.acceleration + 10)
         XCTAssertEqual(drive.drive, .holding)
         XCTAssertEqual(drive.net, 0, accuracy: 1e-9, "at its top speed the pull only holds it")
-        // The commuter is away first; at speed the express still pulls.
+        // The commuter is away first; at 60 km/h each is past its knee.
         XCTAssertGreaterThan(commuter.acceleration(at: 5), express.acceleration(at: 5) * 2)
-        XCTAssertEqual(express.acceleration(at: 60 / 3.6) / express.acceleration, 1, accuracy: 1e-12, "at 60 km/h the express has all of its own")
-        XCTAssertLessThan(commuter.acceleration(at: 60 / 3.6) / commuter.acceleration, 0.6, "the commuter little more than half")
-        // A lower power step is the same share of the pull at any speed.
+        XCTAssertEqual(commuter.acceleration(at: 60 / 3.6) / commuter.acceleration, 0.6, accuracy: 1e-12, "the metro's knee at 36 km/h")
+        XCTAssertEqual(express.acceleration(at: 60 / 3.6) / express.acceleration, 0.65, accuracy: 1e-12, "the express's at 39 km/h")
+        // A lower power step is its share of the start's pull, as before,
+        // until the curve comes down to it; then it pulls as full power.
+        var slow = running(express, at: 20, notch: ManualDrive.Notch(step: 3))
+        run(&slow, seconds: 5)
+        XCTAssertLessThan(slow.speed, express.kneeSpeed)
+        XCTAssertEqual(slow.net, 0.6 * (express.acceleration + express.resistance(at: slow.speed)) - express.resistance(at: slow.speed), accuracy: 2e-3)
         var half = running(express, at: 100, notch: ManualDrive.Notch(step: 3))
         run(&half, seconds: 5)
-        XCTAssertEqual(half.net, 0.6 * express.pull(at: half.speed) - express.resistance(at: half.speed), accuracy: 2e-3)
+        XCTAssertEqual(half.net, express.acceleration(at: half.speed), accuracy: 2e-3, "held under the curve")
     }
 
     func testItRollsAgainstAResistanceThatGrowsWithTheSquareOfTheSpeed() {
@@ -755,20 +788,27 @@ final class ManualDriveTests: XCTestCase {
         XCTAssertFalse(braking.isProtecting)
         XCTAssertNil(braking.protection)
         XCTAssertTrue(braking.protected, "what it did stays told")
-        // A run driven by the book never meets it.
+        // A run driven by the book never meets it. Decision 1401: the book
+        // reads each brake step at the speed (a high-speed train's grows
+        // as it slows), and lets the train roll where even the first step
+        // would bring it to a stand short of the mark.
         for (performance, metres) in [(TrainPerformance.standard, 3_000.0), (.metro, 1_200), (.emu800, 8_000), (.highSpeed, 30_000)] {
             let train = ManualDrive.Train(performance)
             var book = ManualDrive(train: train, course: .init(stop: metres, scheduled: 3_000), protects: true)
             book.set(.fullPower)
-            var said = 0
+            var said = 0, braking = false
             while !book.isOver {
                 let needed = book.speed * book.speed / (2 * train.braking) + book.speed * (train.braking / ManualDrive.jerk) / 2 + book.speed * 0.3
                 if book.notch.step > 0, book.remaining <= needed + 3 {
                     book.set(ManualDrive.Notch(step: -ManualDrive.timetableBrakeStep))
-                } else if book.notch.step < 0, book.speed > 0.2 {
+                    braking = true
+                } else if braking, book.speed > 0.2 {
                     let wanted = book.remaining > 0.2 ? book.speed * book.speed / (2 * book.remaining) : train.braking * 1.4
-                    let step = Int((wanted / train.braking * Double(ManualDrive.timetableBrakeStep)).rounded(.up))
-                    book.set(ManualDrive.Notch(step: -min(max(step, 1), ManualDrive.Notch.brakeSteps)))
+                    let first = train.braking(step: 1, at: book.speed)
+                    let step = wanted < first * 0.5 ? 0 : min(max(Int((wanted / first).rounded(.up)), 1), ManualDrive.Notch.brakeSteps)
+                    book.set(ManualDrive.Notch(step: -step))
+                } else if braking, book.notch == .neutral {
+                    book.set(ManualDrive.Notch(step: -1))
                 }
                 book.advance(seconds: 1.0 / 60)
                 if book.protection != nil { said += 1 }

@@ -1,0 +1,71 @@
+{
+  "comment" : "Decision 782: the models of the registered train kintetsu5820: FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
+  "lampCount" : 8,
+  "lamps" : "86033b266e6a5c09",
+  "models" : {
+    "light-set-kintetsu5820-car" : {
+      "hash" : "cb42ac536b5f3141",
+      "triangles" : 208
+    },
+    "light-set-kintetsu5820-head" : {
+      "hash" : "21bb8547152663d",
+      "triangles" : 188
+    },
+    "light-set-kintetsu5820-panto" : {
+      "hash" : "cb42ac536b5f3141",
+      "triangles" : 208
+    },
+    "light-set-kintetsu5820-tail" : {
+      "hash" : "26428b289c0d4b3d",
+      "triangles" : 188
+    },
+    "light-set-kintetsu5820Far-car" : {
+      "hash" : "fee3801f4439305",
+      "triangles" : 104
+    },
+    "light-set-kintetsu5820Far-head" : {
+      "hash" : "f258da2eb95e9e69",
+      "triangles" : 92
+    },
+    "light-set-kintetsu5820Far-panto" : {
+      "hash" : "fee3801f4439305",
+      "triangles" : 104
+    },
+    "light-set-kintetsu5820Far-tail" : {
+      "hash" : "94ecc4eee61eae69",
+      "triangles" : 92
+    },
+    "set-kintetsu5820-car" : {
+      "hash" : "3603956d7a8a3d3",
+      "triangles" : 3248
+    },
+    "set-kintetsu5820-head" : {
+      "hash" : "f3503f7555fc5f3f",
+      "triangles" : 4090
+    },
+    "set-kintetsu5820-panto" : {
+      "hash" : "ca1fe9b0347ec300",
+      "triangles" : 3860
+    },
+    "set-kintetsu5820-tail" : {
+      "hash" : "3689e2fc0035b254",
+      "triangles" : 4090
+    },
+    "set-kintetsu5820Far-car" : {
+      "hash" : "218e83802ceae111",
+      "triangles" : 1432
+    },
+    "set-kintetsu5820Far-head" : {
+      "hash" : "ba4d5f382a1be8c1",
+      "triangles" : 1968
+    },
+    "set-kintetsu5820Far-panto" : {
+      "hash" : "da00fbd65677752",
+      "triangles" : 1660
+    },
+    "set-kintetsu5820Far-tail" : {
+      "hash" : "88658b887cf63e14",
+      "triangles" : 1968
+    }
+  }
+}

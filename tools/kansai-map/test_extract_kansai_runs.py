@@ -104,9 +104,10 @@ class SettingsTests(unittest.TestCase):
         self.assertEqual([key for key in er.ORDER if key in kc.ON_SALE], list(kc.ON_SALE))
         self.assertEqual(set(er.ORDER), set(keys) - set(er.LEFT_OUT))
 
-    def test_hanshin_and_kintetsu_passenger_trips(self):
+    def test_private_railway_passenger_trips(self):
         lines = {l["id"]: l for l in er.read(BUNDLED, "metro_runs.json")["lines"]}
-        for key, count in (("hanshin:HS", 250), ("hanshin:HSN", 250), ("kintetsu:A", 270)):
+        for key, count in (("hanshin:HS", 250), ("hanshin:HSN", 250), ("kintetsu:A", 270),
+                           ("keihan:KH", 326), ("keihan:KHN", 222), ("nankai:NK", 250), ("nankai:NKA", 218)):
             line = lines[key]
             trips = [r for r in line["runs"] if r["type"] != "回送"]
             self.assertEqual(len(trips), count)
@@ -116,6 +117,37 @@ class SettingsTests(unittest.TestCase):
             stored = next(l for l in er.read(BUNDLED, system + ".json")["lines"] if l["id"] == lid)
             for period in ("peak", "offpeak"):
                 self.assertEqual(er.SERVICE[key][period], stored[period + "HeadwaySec"])
+
+    def test_the_hanshin_main_line_has_trains_for_the_game_s_dwell(self):
+        # Decision 1427: only the Hanshin Main Line is counted by the
+        # game's dwell, with five minutes at each end: its 31 calls 11 s
+        # longer each and the two turns take 20 trains, where the
+        # timetable alone would take 16; twelve of them stand between the
+        # ends overnight, in the Amagasaki Depot's twelve sidings.
+        self.assertEqual(er.GAME_DWELL_LINES, {"hanshin:HS"})
+        self.assertEqual(set(er.LINE_RECOVERY), {"hanshin:HS"})
+        sys.path.insert(0, os.path.join(HERE, "..", "real-timetables"))
+        import extract_branch_runs as branch
+        import extract_metro_runs as metro
+        line = next(l for l in er.read(BUNDLED, "metro_runs.json")["lines"] if l["id"] == "hanshin:HS")
+        trips = [r for r in line["runs"] if not r.get("positioning")]
+        late = metro.GAME_DWELL - metro.DWELL
+        self.assertEqual(late, 11)
+        self.addCleanup(setattr, branch, "LATE_PER_CALL", branch.LATE_PER_CALL)
+        self.addCleanup(setattr, branch, "RECOVERY", branch.RECOVERY)
+        ends = (line["stops"][0], line["stops"][-1])
+        self.assertEqual(sum(line["overnight"].values()), 20)
+        self.assertEqual(sum(n for s, n in line["overnight"].items() if s not in ends), 12)
+        for per_call, recovery, trains in ((0, {}, 16), (late, {}, 18), (late, er.LINE_RECOVERY["hanshin:HS"], 20)):
+            branch.LATE_PER_CALL, branch.RECOVERY = per_call, recovery
+            self.assertEqual(max(sum(branch.needs(trips, day).values()) for day in range(7)), trains, (per_call, recovery))
+        # Every run of every weekday finds a train, the game's dwell and
+        # the ends' five minutes counted; Motomachi's 05:40 too, whose
+        # train a positioning run brings with those five minutes to spare.
+        for day in range(7):
+            _, stuck = branch.play(line["runs"], day, line["overnight"])
+            self.assertIsNone(stuck, day)
+        self.assertTrue(all(line["tracks"][end] <= metro.END_TRACKS for end in ends))
 
     def test_the_pack_s_own_system_comes_first(self):
         found = er.systems()

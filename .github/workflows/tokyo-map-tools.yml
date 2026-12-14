@@ -1,0 +1,35 @@
+name: Tokyo map tools
+
+on:
+  pull_request:
+    paths:
+      - "tools/tokyo-map/**"
+      - "tools/nagoya-map/nagoya_wave1_spec.json"
+      - ".github/workflows/tokyo-map-tools.yml"
+  push:
+    branches: [main]
+    paths:
+      - "tools/tokyo-map/**"
+      - "tools/nagoya-map/nagoya_wave1_spec.json"
+      - ".github/workflows/tokyo-map-tools.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tokyo-map-tools-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Validate Tokyo lines and shared PLATEAU inventory
+        run: python3 -I tools/tokyo-map/tokyo_wave12_contracts.py --summary
+      - name: Tests
+        run: python3 -B -m unittest discover -s tools/tokyo-map

@@ -673,6 +673,42 @@ final class MapPackSaveGuardTests: XCTestCase {
         XCTAssertNotNil(whole.heights)
     }
 
+    /// Decision 1397: the target loads normally, but a latest with no
+    /// readable map must never cost the player one of the five slots.
+    func testGoingBackProtectsTheLatestWhenItsSummaryCannotBeUsed() async throws {
+        let world = try taiwanGame(after: 60)
+        let valid = try SaveLibrary.encode(world, at: date(60))
+        var file = try XCTUnwrap(JSONSerialization.jsonObject(with: valid) as? [String: Any])
+        var game = try XCTUnwrap(file["game"] as? [String: Any])
+        game["world"] = [:] as [String: Any]
+        file["game"] = game
+        let incomplete = try JSONSerialization.data(withJSONObject: file)
+        let manifest = try XCTUnwrap(Self.manifest(.rovaniemi))
+        let place = try XCTUnwrap(OverseasPlace(city: .rovaniemi, manifest: manifest))
+        var overseas = GameWorld.newGame(anchor: place.anchor, bounds: place.layout.anchorBounds ?? place.bounds, land: [])
+        try overseas.growMap(to: place.bounds)
+        XCTAssertTrue(place.holds(overseas))
+        let missing = try SaveLibrary.encode(overseas, at: date(60))
+        for latest in [Data(valid.dropLast()), incomplete, missing] {
+            let directory = folder()
+            let library = SaveLibrary(directory: directory)
+            for minute in 1...SaveLibrary.autosaveSlots {
+                try library.saveAutosaveSlot(try taiwanGame(after: minute), at: date(Double(minute)))
+            }
+            try latest.write(to: directory.appendingPathComponent(SaveLibrary.autosaveFile))
+            let before = try slots(in: directory)
+            let launcher = GameLauncher(library: library, language: .english)
+            launcher.overseasAwaited = [place]
+            let target = try XCTUnwrap(library.autosaves().first { $0.id == SaveLibrary.slotFile(3) })
+            await launcher.load(target, at: date(61))?.value
+            await launcher.savesWritten()
+            XCTAssertEqual(launcher.session?.world, try taiwanGame(after: 3))
+            XCTAssertEqual(try slots(in: directory), before)
+            let kept = try XCTUnwrap(library.entries().first { $0.kind == .manual })
+            XCTAssertEqual(try Data(contentsOf: directory.appendingPathComponent(kept.id)), latest)
+        }
+    }
+
     /// Going back from the start screen to the highest-numbered healthy
     /// slot while `autosave.json` comes from a newer version: the newer
     /// latest is moved apart rather than left in place for the next

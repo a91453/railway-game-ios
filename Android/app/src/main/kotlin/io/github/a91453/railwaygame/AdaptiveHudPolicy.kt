@@ -59,39 +59,144 @@ val COMPACT_HEIGHT_BREAKPOINT_DP: Dp = 480.dp
 val MAX_SIDE_PANEL_WIDTH_DP: Dp = 380.dp
 const val MAX_SIDE_PANEL_WIDTH_FRACTION: Float = 0.45f
 
-fun resolveHudLayoutMode(maxWidth: Dp, maxHeight: Dp): HudLayoutMode = when {
+/**
+ * Decision 1406: at `fontScale >= 1.3f` a side card may grow to
+ * `min(480.dp, 50% width)` so the larger text still fits, but never wider: the
+ * map keeps at least half the window.
+ */
+val LARGE_FONT_MAX_SIDE_PANEL_WIDTH_DP: Dp = 480.dp
+const val LARGE_FONT_MAX_SIDE_PANEL_WIDTH_FRACTION: Float = 0.5f
+
+/** Narrowest side card the layouts ever draw. */
+val MIN_SIDE_PANEL_WIDTH_DP: Dp = 220.dp
+
+/**
+ * Decision 1406: the narrowest side card that still reads at [fontScale]
+ * (`240.dp` of 1× text). A tablet window whose capped side card is narrower
+ * than this falls back to the full-width bottom drawer.
+ */
+fun minReadableSidePanelWidth(fontScale: Float): Dp = 240.dp * plannedFontScale(fontScale)
+
+/**
+ * Layout regime for a window. [fontScale] (decision 1406) only moves a tall,
+ * wide window from the side card to the bottom drawer when the side card could
+ * not hold the larger text; short landscape windows keep the rail (a bottom
+ * drawer would be shorter still) and widen the card instead.
+ */
+fun resolveHudLayoutMode(maxWidth: Dp, maxHeight: Dp, fontScale: Float = 1f): HudLayoutMode = when {
     maxWidth < NARROW_WINDOW_BREAKPOINT_DP -> HudLayoutMode.NARROW_BOTTOM_SHEET
     maxHeight < COMPACT_HEIGHT_BREAKPOINT_DP -> HudLayoutMode.PHONE_LANDSCAPE_RAIL
+    isLargeFontScale(fontScale) &&
+        computeSidePanelWidth(maxWidth, fontScale = fontScale) < minReadableSidePanelWidth(fontScale) ->
+        HudLayoutMode.NARROW_BOTTOM_SHEET
     else -> HudLayoutMode.TABLET_FOLDABLE_DOCK
 }
 
 /**
  * Computes the single-side floating card width on tablet/foldable/wide windows.
  * Enforces the `ipad-layout-1120` cap `min(380.dp, maxWidth * 0.45f)` and avoids
- * crossing a separating vertical fold hinge when in book mode.
+ * crossing a separating vertical fold hinge when in book mode. At
+ * `fontScale >= 1.3f` the cap becomes `min(480.dp, maxWidth * 0.5f)` (decision 1406).
  */
 fun computeSidePanelWidth(
     maxWidth: Dp,
     foldPosture: FoldPostureInfo = FoldPostureInfo(),
     isRtl: Boolean = false,
+    fontScale: Float = 1f,
 ): Dp {
-    val capped = minOf(MAX_SIDE_PANEL_WIDTH_DP, maxWidth * MAX_SIDE_PANEL_WIDTH_FRACTION)
+    val capped = if (isLargeFontScale(fontScale)) {
+        minOf(LARGE_FONT_MAX_SIDE_PANEL_WIDTH_DP, maxWidth * LARGE_FONT_MAX_SIDE_PANEL_WIDTH_FRACTION)
+    } else {
+        minOf(MAX_SIDE_PANEL_WIDTH_DP, maxWidth * MAX_SIDE_PANEL_WIDTH_FRACTION)
+    }
     if (!foldPosture.isBookMode) return capped
     val trailingPaneSpace = if (isRtl) {
         foldPosture.hingeBoundsLeftDp - 24.dp
     } else {
         maxWidth - foldPosture.hingeBoundsRightDp - 24.dp
     }
-    return if (trailingPaneSpace >= 220.dp) minOf(capped, trailingPaneSpace) else capped
+    return if (trailingPaneSpace >= MIN_SIDE_PANEL_WIDTH_DP) minOf(capped, trailingPaneSpace) else capped
 }
 
 /**
  * Computes the compact-height phone-landscape side panel width so even combined
- * with the trailing vertical tool rail it never crowds the 3D scene beyond 45%.
+ * with the trailing vertical tool rail it never crowds the 3D scene beyond 45%
+ * (50% at `fontScale >= 1.3f`, decision 1406, upper clamp 296 → 424 dp).
  */
-fun computePhoneLandscapePanelWidth(maxWidth: Dp): Dp {
-    val budget = minOf(MAX_SIDE_PANEL_WIDTH_DP, maxWidth * MAX_SIDE_PANEL_WIDTH_FRACTION) - 56.dp
-    return budget.coerceIn(220.dp, 296.dp)
+fun computePhoneLandscapePanelWidth(maxWidth: Dp, fontScale: Float = 1f): Dp {
+    if (!isLargeFontScale(fontScale)) {
+        val budget = minOf(MAX_SIDE_PANEL_WIDTH_DP, maxWidth * MAX_SIDE_PANEL_WIDTH_FRACTION) - 56.dp
+        return budget.coerceIn(MIN_SIDE_PANEL_WIDTH_DP, 296.dp)
+    }
+    val budget = minOf(
+        LARGE_FONT_MAX_SIDE_PANEL_WIDTH_DP,
+        maxWidth * LARGE_FONT_MAX_SIDE_PANEL_WIDTH_FRACTION,
+    ) - 56.dp
+    return budget.coerceIn(MIN_SIDE_PANEL_WIDTH_DP, 424.dp)
+}
+
+/**
+ * Decision 1406: width the panel's own content gets inside its card (card width
+ * minus the card's padding, and for the bottom drawer the outer 12 dp margins).
+ * Panels read it through `LocalPanelContentWidth` to pick their [PanelLayoutPolicy].
+ */
+fun computePanelContentWidth(layoutMode: HudLayoutMode, maxWidth: Dp, sidePanelWidth: Dp): Dp = when (layoutMode) {
+    HudLayoutMode.NARROW_BOTTOM_SHEET -> (maxWidth - 24.dp - 28.dp).coerceAtLeast(120.dp)
+    HudLayoutMode.PHONE_LANDSCAPE_RAIL -> (sidePanelWidth - 24.dp).coerceAtLeast(120.dp)
+    HudLayoutMode.TABLET_FOLDABLE_DOCK -> (sidePanelWidth - 26.dp).coerceAtLeast(120.dp)
+}
+
+/** Smallest bottom drawer the narrow layout draws; it scrolls below this. */
+val MIN_NARROW_DRAWER_HEIGHT_DP: Dp = 140.dp
+
+/**
+ * Decision 1406: max height of the narrow layout's bottom drawer. Keeps the
+ * existing `min(420, max(58%, 180))` on ordinary phones (tabletop posture keeps
+ * its hinge rule), lets large text use up to `min(520, 70%)`, and never lets the
+ * drawer run under the top HUD or the bottom dock on short windows; the drawer
+ * scrolls, so its last action stays reachable.
+ */
+fun computeNarrowDrawerMaxHeight(
+    maxWidth: Dp,
+    maxHeight: Dp,
+    fontScale: Float = 1f,
+    foldPosture: FoldPostureInfo = FoldPostureInfo(),
+): Dp {
+    if (foldPosture.isTabletop && foldPosture.hingeBoundsBottomDp > 0.dp) {
+        return (maxHeight - foldPosture.hingeBoundsBottomDp - 88.dp).coerceIn(150.dp, 380.dp)
+    }
+    val large = isLargeFontScale(fontScale)
+    val base = if (large) {
+        minOf(520.dp, (maxHeight * 0.70f).coerceAtLeast(180.dp))
+    } else {
+        minOf(420.dp, (maxHeight * 0.58f).coerceAtLeast(180.dp))
+    }
+    val topReserve = when (resolveNarrowTopHudLayout(maxWidth, fontScale)) {
+        NarrowTopHudLayout.SINGLE_ROW -> 64.dp
+        NarrowTopHudLayout.TWO_ROW -> 116.dp
+        NarrowTopHudLayout.STACKED -> if (large) 132.dp else 116.dp
+    }
+    val bottomReserve = if (large) 100.dp else 84.dp
+    val room = maxHeight - topReserve - bottomReserve - 8.dp
+    return minOf(base, room).coerceAtLeast(MIN_NARROW_DRAWER_HEIGHT_DP)
+}
+
+/**
+ * Decision 1406: spacing between the trailing rail's [itemCount] 48 dp buttons
+ * in [availableHeight]. 4 dp when they fit, 0 dp when that is what makes them
+ * fit; when even that is too tall (short landscape split windows) the rail
+ * scrolls, see [toolRailNeedsScroll].
+ */
+fun computeToolRailItemSpacing(availableHeight: Dp, itemCount: Int): Dp {
+    val count = itemCount.coerceAtLeast(1)
+    val withGaps = MIN_TOUCH_TARGET_DP * count + 4.dp * (count - 1)
+    return if (availableHeight >= withGaps) 4.dp else 0.dp
+}
+
+fun toolRailNeedsScroll(availableHeight: Dp, itemCount: Int): Boolean {
+    val count = itemCount.coerceAtLeast(1)
+    val spacing = computeToolRailItemSpacing(availableHeight, count)
+    return availableHeight < MIN_TOUCH_TARGET_DP * count + spacing * (count - 1)
 }
 
 /**

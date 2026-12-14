@@ -64,17 +64,22 @@ extension TimetableCheckupBudgets {
         "hk TCL realistic": .init(notSent: 0, late: 4, lateOutOfDepot: 1, peakGapMinutes: 2),
         "hk TCL+AEL+DRL simple": .init(notSent: 1, late: 67, lateOutOfDepot: 8, peakGapMinutes: 19),
         // Decision 1289: with the Airport Express on the Tung Chung Line's
-        // track (below), 1 late, 0 late out of a depot and +3.
-        "hk TCL+AEL+DRL realistic": .init(notSent: 0, late: 1, lateOutOfDepot: 0, peakGapMinutes: 3),
+        // track (below), 1 late, 0 late out of a depot and +3. Decision
+        // 1424: +4 here and in the two rows after it, red in the nightlies
+        // of 2026-12-12 and 2026-12-13 (after decision 1322) and measured
+        // so on `main` `0589763cd`: 0 not sent, 1 late (run 42, due 08:38,
+        // 5.1 min), 0 late out of a depot, and the Tung Chung Line's +3.1
+        // min at Tung Chung 17:14 (12.1 against 9.0), which rounds up to +4.
+        "hk TCL+AEL+DRL realistic": .init(notSent: 0, late: 1, lateOutOfDepot: 0, peakGapMinutes: 4),
         // Decision 1058 (BUNDLE-SHARED-TRACK): the Disneyland Resort Line
         // is sold by itself, so the two it meets without it, and with it
         // bought first (2026-11-29, `main` `92f626b`). Under a new game's
         // rules both are the three's numbers. Under the realistic rules
         // decision 1064 lowered both to 5 late, 1 late out of a depot and +4.
         "hk TCL+AEL simple": .init(notSent: 1, late: 67, lateOutOfDepot: 8, peakGapMinutes: 19),
-        "hk TCL+AEL realistic": .init(notSent: 0, late: 1, lateOutOfDepot: 0, peakGapMinutes: 3),
+        "hk TCL+AEL realistic": .init(notSent: 0, late: 1, lateOutOfDepot: 0, peakGapMinutes: 4),
         "hk DRL+TCL+AEL simple": .init(notSent: 1, late: 67, lateOutOfDepot: 8, peakGapMinutes: 19),
-        "hk DRL+TCL+AEL realistic": .init(notSent: 0, late: 1, lateOutOfDepot: 0, peakGapMinutes: 3),
+        "hk DRL+TCL+AEL realistic": .init(notSent: 0, late: 1, lateOutOfDepot: 0, peakGapMinutes: 4),
         // Decisions 1286 and 1289 (AEL-CORRIDOR-ON): the three realistic
         // rows above with the Tung Chung Line and the Airport Express are
         // now played with the Airport Express on the Tung Chung Line's

@@ -471,17 +471,44 @@ public struct Map3DStreaming: Sendable {
     /// the camera (metres) are shed before anything in the forward corridor.
     public static let rearKeepOnMemoryShed: Float = 1_024
 
+    /// Decision 1408: whether `key` lies behind `target` on a way running
+    /// `forward` (a unit vector, scene x and z): its middle more than
+    /// ``rearKeepOnMemoryShed`` back along the way, and its square that far
+    /// from the target. What a followed train has passed and will not see
+    /// again unless it turns round.
+    static func isBehind(_ key: Key, target: Map3DPoint, forward: SIMD2<Float>) -> Bool {
+        guard distance(of: key, to: target) > rearKeepOnMemoryShed else { return false }
+        let side = Map3DScene.chunkSize
+        let centre = SIMD2((Float(key.column) + 0.5) * side, (Float(key.row) + 0.5) * side)
+        return ((centre - SIMD2(target.x, target.z)) * forward).sum() < -rearKeepOnMemoryShed
+    }
+
     /// Decision 1359: process headroom includes scene construction, models
     /// and the rest of the app, which the resident chunk budget cannot see.
     public enum MemoryPressure: Sendable {
         case normal, warning, critical
 
+        /// Decision 1408: a level is left only with this part of its
+        /// threshold more headroom than the threshold (a quarter: 625 MiB
+        /// to leave critical, 1,250 MiB to leave warning).
+        public static let recoveryDivisor: UInt64 = 4
+
         /// Zero means unknown. Keep a warning in force for the watch's
         /// ten-second cooldown, including after a view is reopened.
-        public init(available: UInt64, at seconds: Double = 0, lastWarning: Double? = nil) {
-            if available > 0 && available < 500 << 20 {
+        ///
+        /// Decision 1408: `was` is the level before. A level is left only
+        /// with a part more headroom (``recoveryDivisor``) than it was entered at, so
+        /// headroom hovering at a threshold (what a block being built and
+        /// the chunks let go for it move by hundreds of MiB) does not start
+        /// full-size blocks and a second builder each time it reads a
+        /// megabyte over. Entering a level is as before.
+        public init(available: UInt64, at seconds: Double = 0, lastWarning: Double? = nil, was: MemoryPressure = .normal) {
+            let critical: UInt64 = 500 << 20, warning: UInt64 = 1_000 << 20
+            let leaveCritical = critical + critical / Self.recoveryDivisor
+            let leaveWarning = warning + warning / Self.recoveryDivisor
+            if available > 0 && available < (was == .critical ? leaveCritical : critical) {
                 self = .critical
-            } else if (available > 0 && available < 1_000 << 20)
+            } else if (available > 0 && available < (was == .normal ? warning : leaveWarning))
                         || (lastWarning.map { seconds - $0 < 10 } ?? false) {
                 self = .warning
             } else {
@@ -513,6 +540,15 @@ public struct Map3DStreaming: Sendable {
         /// (``Map3DScene/Chunk/coarse``), built again in full when the
         /// target comes within ``Map3DScene/detailRadius``.
         public private(set) var coarse: Set<Key>
+        /// Decision 1408: the chunks let go behind a moving target while
+        /// memory or the buffers' budget ran short
+        /// (``shed(farFrom:radius:seeing:ahead:critical:)``): not planned
+        /// again while they still lie behind it out of the camera's sight
+        /// (``Map3DStreaming/isBehind(_:target:forward:)``), so what was
+        /// let go for headroom is not built straight back into it. One the
+        /// camera turns to, the target comes back to, or a turn puts ahead
+        /// is wanted again as before.
+        public private(set) var leftBehind: Set<Key> = []
         /// HSRPACE (decision 861): the blocks being built (at most
         /// ``Map3DStreaming/builders``, or ``Map3DStreaming/emergencyBuilders``
         /// during dense-city emergency catch-up), each with its detail scope.
@@ -599,6 +635,11 @@ public struct Map3DStreaming: Sendable {
         /// a strip of ground in the middle of nothing. Without `room` (the
         /// scene's buffers are over what the device holds, decision 711)
         /// none of them is built, and those standing are kept.
+        ///
+        /// Decision 1408: nothing of ``leftBehind`` is planned, filled into
+        /// a block or built back as the scene's own while it stays behind
+        /// the target out of `camera`'s sight; a player's edit there
+        /// (`priority`) is still built.
         public mutating func step(target: Map3DPoint, at seconds: Double, stops: [Map3DPoint] = [],
                                   ahead: SIMD2<Float>? = nil, sight: Float = 0,
                                   seeing camera: Map3DCamera? = nil, room: Bool = true,
@@ -623,7 +664,28 @@ public struct Map3DStreaming: Sendable {
             let stops = limited ? [] : stops
             let velocity = Self.velocity(motion: motion.velocity, ahead: ahead)
             guard (velocity.x * velocity.x + velocity.y * velocity.y).squareRoot() <= Map3DStreaming.fastest else { return (drop, []) }
-            let plan = grid.plan(target: target, velocity: velocity, built: built, building: Set(building), keeping: stops)
+            var plan = grid.plan(target: target, velocity: velocity, built: built, building: Set(building), keeping: stops)
+            // Decision 1408: what was let go behind the target stays gone
+            // while it is still behind and out of sight.
+            keepLeftBehind(target: target, velocity: velocity, seeing: camera)
+            // And while memory or the buffers' budget is short and the
+            // target really moves, nothing behind it out of sight is worth
+            // building: a chunk at the disc's side the builders had not
+            // reached before the train passed it, or a simplified one
+            // waiting to be built in full.
+            let pace = simd_length(velocity)
+            let passed: SIMD2<Float>? = !room && simd_length(motion.velocity) >= Map3DStreaming.still && pace >= Map3DStreaming.still
+                ? velocity / pace : nil
+            let lattice = grid
+            func isPassed(_ key: Key) -> Bool {
+                guard let passed, Map3DStreaming.isBehind(key, target: target, forward: passed) else { return false }
+                return !(camera.map { lattice.isSeen(key, by: $0, slack: Map3DStreaming.slack) } ?? false)
+            }
+            if passed != nil {
+                let missed = plan.build.filter { !leftBehind.contains($0) && isPassed($0) }
+                leftBehind.formUnion(missed)
+            }
+            if !leftBehind.isEmpty { plan.build.removeAll(where: leftBehind.contains) }
             // Decision 714: what the camera sees is kept.
             let inSight = camera.map { Set(grid.seen(by: $0, slack: Map3DStreaming.slack)) } ?? []
             drop += plan.drop.filter { !scene.contains($0) && !inSight.contains($0) }
@@ -652,7 +714,7 @@ public struct Map3DStreaming: Sendable {
                 var seen = Set<Key>()
                 let candidates = plan.build + inFlight.filter { !$0.coarseOnly }.flatMap(\.keys)
                 for key in candidates where seen.insert(key).inserted {
-                    guard !built.contains(key), !coarseUnderway.contains(key) else { continue }
+                    guard !built.contains(key), !coarseUnderway.contains(key), !isPassed(key) else { continue }
                     guard let soon = grid.wantedIn(key, target: target, velocity: velocity),
                           soon <= Map3DStreaming.emergencyCoarseDistance else { continue }
                     imminentWithSoon.append((key, soon))
@@ -700,6 +762,7 @@ public struct Map3DStreaming: Sendable {
             // HSRPACE: the coarse chunks to build in full: near the target
             // (decision 368) and on the way ahead, the soonest reached first.
             let upgrade = coarse.subtracting(underway).compactMap { key -> (key: Key, soon: Float)? in
+                guard !isPassed(key) else { return nil }
                 let distance = Map3DStreaming.distance(of: key, to: target)
                 if distance <= Map3DScene.detailRadius { return (key, distance) }
                 guard Map3DStreaming.isOnTheWay(key, target: target, velocity: velocity) else { return nil }
@@ -714,9 +777,9 @@ public struct Map3DStreaming: Sendable {
             let urgentShape = isEmergencyMissing
                 ? Map3DStreaming.urgentBlockShape(for: velocity, rescue: false)
                 : (columns: Map3DStreaming.blockSide, rows: Map3DStreaming.blockSide)
-            let fill = (room && !isEmergencyMissing)
+            let fill: Set<Key> = (room && !isEmergencyMissing)
                 ? Set(grid.wantedWithin(slack: Map3DStreaming.slack, target: target, velocity: velocity).map(\.key))
-                    .subtracting(built).subtracting(underway)
+                    .subtracting(built).subtracting(underway).subtracting(leftBehind).filter { !isPassed($0) }
                 : []
             var block = Map3DStreaming.block(of: plan.build, filling: fill, columns: min(side, urgentShape.columns), rows: min(side, urgentShape.rows))
             var soonest = missingSoonest
@@ -766,7 +829,7 @@ public struct Map3DStreaming: Sendable {
             }
             if block.isEmpty {
                 // The kept chunks again, the soonest first.
-                block = Map3DStreaming.block(of: grid.wanted(target: target, velocity: velocity).filter(stale.contains), side: side)
+                block = Map3DStreaming.block(of: grid.wanted(target: target, velocity: velocity).filter { stale.contains($0) && !isPassed($0) }, side: side)
             }
             // Defer distant simplification and refilling the outer scene.
             if block.isEmpty, limited { return (drop, []) }
@@ -782,7 +845,8 @@ public struct Map3DStreaming: Sendable {
                 let moving = simd_length(velocity) >= Map3DStreaming.still
                 let far = built.subtracting(coarse).subtracting(stale).subtracting(stopKeys.map(\.key))
                     .filter { Map3DStreaming.distance(of: $0, to: target) > Map3DScene.detailRadius + Map3DStreaming.slack
-                        && (!moving || scene.contains($0)) && !Map3DStreaming.isOnTheWay($0, target: target, velocity: velocity) }
+                        && (!moving || scene.contains($0)) && !Map3DStreaming.isOnTheWay($0, target: target, velocity: velocity)
+                        && !isPassed($0) }
                 block = Map3DStreaming.block(of: nearest(far))
             }
             if block.isEmpty, !gone.isEmpty {
@@ -793,7 +857,7 @@ public struct Map3DStreaming: Sendable {
                 // let go off the screen is not built again at once.
                 block = Map3DStreaming.block(of: nearest(gone.filter { key in
                     let distance = Map3DStreaming.distance(of: key, to: target)
-                    guard !built.contains(key), distance <= sight else { return false }
+                    guard !built.contains(key), !leftBehind.contains(key), !isPassed(key), distance <= sight else { return false }
                     guard let camera else { return true }
                     return distance <= Map3DStreaming.around || grid.isSeen(key, by: camera, slack: Map3DStreaming.slack)
                 }))
@@ -821,6 +885,12 @@ public struct Map3DStreaming: Sendable {
         /// keeps), and those it sees are kept however far: pulled out
         /// over the heaviest save, the 600 MB budget let go of the scene's
         /// chunks at the screen's edge and left them empty.
+        ///
+        /// Decision 1408: with `camera`, behind a target that really moves,
+        /// those further back than ``Map3DStreaming/rearKeepOnMemoryShed``
+        /// that it does not see go too; and whatever is let go behind the
+        /// target, with or without `camera`, is kept out of the plan while
+        /// it stays there (``leftBehind``). The farthest is still first.
         public mutating func shed(farFrom target: Map3DPoint, radius: Float, seeing camera: Map3DCamera? = nil,
                                   ahead: SIMD2<Float>? = nil, critical: Bool = false) -> [Key] {
             let reach = max(radius, Map3DStreaming.around)
@@ -834,8 +904,19 @@ public struct Map3DStreaming: Sendable {
                     && !grid.isSeen($0.key, by: camera) }
             } else if let camera {
                 let kept = Set(grid.wantedWithin(slack: Map3DStreaming.slack, target: target, velocity: velocity).map(\.key))
-                candidates = candidates.filter { $0.distance > Map3DStreaming.around && !kept.contains($0.key)
-                    && !grid.isSeen($0.key, by: camera, slack: Map3DStreaming.slack) }
+                // Decision 1408: while the target really moves (not only
+                // heads somewhere, decision 583), what it has left behind
+                // out of the camera's sight goes too, though it is within
+                // ``Map3DStreaming/around``: a followed train kept a disc
+                // of some 190 chunks round it, half of them behind it and
+                // off the screen, which no budget or warning could let go.
+                let passing = simd_length(motion.velocity) >= Map3DStreaming.still && speed >= Map3DStreaming.still
+                let forward: SIMD2<Float>? = passing ? velocity / speed : nil
+                candidates = candidates.filter { entry in
+                    let behind = forward.map { Map3DStreaming.isBehind(entry.key, target: target, forward: $0) } ?? false
+                    guard behind || (entry.distance > Map3DStreaming.around && !kept.contains(entry.key)) else { return false }
+                    return !grid.isSeen(entry.key, by: camera, slack: Map3DStreaming.slack)
+                }
             } else if speed >= Map3DStreaming.still {
                 // Moving fast (e.g. HSR at 10×): shed chunks left behind beyond
                 // `rearKeepOnMemoryShed` and off to the sides, while preserving
@@ -858,7 +939,36 @@ public struct Map3DStreaming: Sendable {
             }
             let far = candidates.sorted { ($0.distance, $0.key) > ($1.distance, $1.key) }.map(\.key)
             letGo(far)
+            // Decision 1408: those of them behind the target are not
+            // planned again while they stay there.
+            if speed >= Map3DStreaming.still {
+                let forward = velocity / speed
+                leftBehind.formUnion(far.filter { Map3DStreaming.isBehind($0, target: target, forward: forward) })
+            }
+            keepLeftBehind(target: target, velocity: velocity, seeing: camera)
             return far
+        }
+
+        /// Decision 1408: ``leftBehind`` kept to the chunks still behind
+        /// `target` heading along `velocity` (``Map3DStreaming/Window/velocity(motion:ahead:)``),
+        /// out of `camera`'s sight, not built again since, and near enough
+        /// for the plan to want (``Map3DStreaming/around`` and its slack):
+        /// the rest are the plan's again, and the set stays the size of
+        /// the half disc behind the target however long the run. None once
+        /// the target has no heading (it stands still with nothing followed).
+        private mutating func keepLeftBehind(target: Map3DPoint, velocity: SIMD2<Float>, seeing camera: Map3DCamera?) {
+            guard !leftBehind.isEmpty else { return }
+            let speed = simd_length(velocity)
+            guard speed >= Map3DStreaming.still else {
+                leftBehind = []
+                return
+            }
+            let forward = velocity / speed
+            leftBehind = leftBehind.filter { key in
+                guard !built.contains(key), Map3DStreaming.isBehind(key, target: target, forward: forward),
+                      Map3DStreaming.distance(of: key, to: target) <= Map3DStreaming.around + Map3DStreaming.slack else { return false }
+                return !(camera.map { grid.isSeen(key, by: $0, slack: Map3DStreaming.slack) } ?? false)
+            }
         }
 
         /// Decision 711: `keys` are no longer held (let go by
@@ -921,6 +1031,7 @@ public struct Map3DStreaming: Sendable {
             let wasBuilt = built
             built.formUnion(keys)
             stale.subtract(keys)
+            leftBehind.subtract(keys)
             // Decision 711: the scene's chunks let go are the scene's again.
             scene.formUnion(gone.intersection(keys))
             gone.subtract(keys)
@@ -936,6 +1047,29 @@ public struct Map3DStreaming: Sendable {
             planned = nil
             return true
         }
+    }
+
+    // MARK: - Handing a block over
+
+    /// Decision 1408: each of `built` made ready by `make` and let go of
+    /// before the next is made, in the order they stand; `built` is left
+    /// empty. A block's chunks as they are built hold every vertex once
+    /// more than the buffers made from them: made ready all together, the
+    /// whole block stood twice over until the last buffer was made, and on
+    /// until the main thread took it. Taken out one at a time, the most
+    /// held is the larger of the two and one chunk. The caller hands over
+    /// the only reference to `built`; while something else holds it, the
+    /// chunks stay until that lets go.
+    public static func handOver<Built, Ready>(_ built: inout [Built], to make: (Built) -> Ready?) -> [Ready] {
+        var ready: [Ready] = []
+        ready.reserveCapacity(built.count)
+        // Taken from the end, so turned round first.
+        built.reverse()
+        while let next = built.popLast() {
+            if let made = make(next) { ready.append(made) }
+        }
+        built = []
+        return ready
     }
 
     // MARK: - Motion

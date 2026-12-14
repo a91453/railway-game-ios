@@ -35,6 +35,7 @@ Passengers waiting for a train there leave.	そこで列車を待っている乗
 Passers-by change with the place and the hour, and there are as many scooters as each place has: many in Taiwan, few in Japan and Hong Kong, none in Finland.	通行人は場所と時間帯で変わり、バイクの数も土地ごとです。台湾は多く、日本と香港は少なく、フィンランドにはいません。
 Passes	通過
 Past	行き過ぎ
+Past Zhudong is Hexing, a little wooden station where the trains still stop. People used to come from all over to take photos at the Love Station park beside it. The park closed in October 2025, but I still tell my friends to ride out and see it.	竹東の先は合興。今も列車が停まる小さな木造の駅です。隣の「愛情駅」の公園には、昔あちこちから写真を撮りに人が来ていました。公園は2025年10月に閉園しましたが、今でも友達には乗って見に行ってって勧めています。
 Past, {0} past the stopping point	行き過ぎ、停止位置を{0}超過
 Paste & Import	貼り付けて読み込み
 Path: stops {0} ahead	進路：{0}先で停車
@@ -88,7 +89,9 @@ Pinch or tap − to zoom, drag to move, until both numbered rings show.	ピン�
 Pinch or tap − to zoom, drag to move. Blocks: green homes, blue shops, orange offices.	ピンチか「−」で拡大・縮小、ドラッグで移動します。ブロックは建物で、緑が住宅、青が商業、オレンジがオフィスです。
 Pinch to move closer or farther.	ピンチで寄る・離れる。
 Pinch to zoom; drag to see other hours.	ピンチで拡大縮小、ドラッグで他の時間帯を表示します。
+Pinch with two fingers: the camera comes closer or stands farther back, and keeps following.	2本指でピンチします。カメラが近づいたり離れたりしながら、追従を続けます。
 Pingxi Line	平渓線
+Pingxi Line: Sky Lanterns	平渓線：天灯の空
 Pink	ピンク
 Place	地名
 Place Name (Lands Department)	地名データ（地政総署）
@@ -105,7 +108,6 @@ Platform for {0} · {1}	{0}分のホーム · {1}
 Platform layout	ホームの配置
 Platform length	ホームの長さ
 Platform not set, {0} min	ホーム未指定 {0}分
-Polished 3D field edges so neighboring farmland plots meet cleanly without overlapping lines.	3Dの農地境界を見直し、隣り合う田畑の畦が重なってちらつかないように整えました。
 Platform on track {0} ({1} m)	線路{0}のホーム（{1} m）
 Platform on track {0} · route chosen automatically	ホームは線路 {0} · 経路は自動
 Platform screen doors	ホームドア
@@ -126,6 +128,7 @@ Play the arrival bell	到着ベルを再生
 Play the departure melody	発車メロディを再生
 Play {0}	{0}を再生
 Playground	遊び場
+Polished 3D field edges so neighboring farmland plots meet cleanly without overlapping lines.	3Dの農地境界を見直し、隣り合う田畑の畦が重なってちらつかないように整えました。
 Pond garden	池のある庭園
 Poor	悪い
 Population	人口
@@ -138,7 +141,6 @@ Power	力行
 Power {0}	力行{0}
 Prefecture Packs ({0}/{1})	各県の地図パック（{0}/{1}）
 Preparing the map…	地図を準備中…
-Preview	プレビュー
 Preview bar 1 of {0}	{0}の1小節目を試聴
 Preview {0}	{0}を試聴
 Previous	前へ
@@ -166,6 +168,7 @@ Project PLATEAU: Tosu City (2025)	Project PLATEAU：鳥栖市（2025）
 Public	公共
 Public holidays of	祝日の地域
 Public holidays raise demand on every line, announced a week ahead. Rain lowers it, a typhoon (announced days ahead) cuts it at the stations in its path, and fuel spells change the day's energy cost. Light is half as strong as Standard. Applies to this game only.	祝日は全路線の需要を増やし、1週間前に発表されます。雨は需要を減らし、台風（数日前に発表）は進路上の駅の需要を大きく下げ、燃料価格の変動はその日のエネルギー費を変えます。「軽め」は「標準」の半分の強さです。このゲームにのみ適用されます。
+Public holidays raise passenger numbers, and typhoons and fuel price spells change them for a few days. The station master warns you days ahead. Choose how strongly they bite when you start a new game (New Game options) or later in Settings.	祝日は乗客を増やし、台風や燃料価格の変動は数日間それを変えます。駅長が何日か前に知らせてくれます。影響の強さは、ニューゲームを始めるとき（ニューゲームの設定）か、あとで「設定」で選べます。
 Punctuality	定時率
 Purple	紫
 Push-pull Tze-Chiang	プッシュプル自強号
@@ -199,6 +202,7 @@ Rail Discovery	鉄道巡礼
 Railway	鉄道
 Railway Data	鉄道データ
 Railway Station	鉄道駅
+Railway Town	鉄道の町
 Railway Tycoon	鉄道王
 Railway museum	鉄道博物館
 Railway sound materials (てつおん素材), 313 series (3000 番台), from Simulation Country GAPAN 月本國, https://gepponkoku.nation.jp. The game plays none of the recordings themselves: its sounds are made after them.	てつおん素材 313系（3000 番台）、Simulation Country GAPAN 月本國、https://gepponkoku.nation.jp。ゲームは録音そのものは再生せず、それをもとに音を作っています。
@@ -211,6 +215,7 @@ Railways: © OpenStreetMap · {0}	鉄道：© OpenStreetMap · {0}
 Rain	雨
 Rain and thunder recordings	雨と雷の録音
 Raise	上げる
+Raise 1 m	1 m上げる
 Raise track 8 m	線路を8 m上げる
 Raise {0} {1}	{0}を{1}上げる
 Ran past the stop	オーバーラン
@@ -384,6 +389,7 @@ Roads	道路
 Roads across every map rise and fall more smoothly, and Hong Kong's hillside streets follow surveyed levels with retaining walls along steep cuts.	各マップの道路がよりなめらかに起伏し、香港の坂道は実測の高さに沿って斜面を切り下げ、擁壁を設けます。
 Roads and buses are on. Switch the Transit tool to Roads to lay your own.	道路とバスがオンになりました。交通ツールを「道路」に切り替えると道路を敷けます。
 Roads and buses are on. The roads grow toward your stations each month.	道路とバスがオンになりました。道路は毎月駅へ向かって伸びます。
+Roads belong to the city: on a blank map they grow from each town toward your stations a little each month, and on a real-world map they are the real streets. You can also lay your own. Until a road reaches a station, its station panel can build a short station road to the nearest one. Buses run from a station along the roads: choose the Transit tool, tap the station, then tap roads for the stops. A city bus runs only in town, from stop to stop: tap a road away from a station to start one, then tap roads for its other stops. A game saved without roads can turn them on from the Transit tool.	道路は都市のものです。白紙の地図では毎月少しずつ各町から駅へ向かって延び、実在の地図では実際の道路です。自分で道路を敷くこともできます。道路が駅に届くまでは、駅パネルからいちばん近い道路まで短い駅前道路を建設できます。バスは駅から道路を走ります。「交通」ツールを選んで駅をタップし、停留所にする道路をタップします。市内バスは町の中だけを停留所から停留所へ走ります。駅から離れた道路をタップして始め、ほかの停留所にする道路をタップします。道路なしで保存したゲームでも「交通」ツールから道路をオンにできます。
 Roads can't be turned on in the tutorial or a lesson.	チュートリアルやレッスン中は道路をオンにできません。
 Room for {0} t · full in about {1} without freight service.	空き{0} t・貨物運行なしで約{1}後に満杯。
 Room for {0} t · full in about {1} · next delivery in about {2}.	空き{0} t・満杯まで約{1}・次便配達まで約{2}。
@@ -514,6 +520,7 @@ See {0} in 3D	{0}を3Dで見る
 Seed {0}.	シード {0}。
 Seen at 	見られる空港：
 Seen here: 	見られる場所：
+Sees about as much as your eyes do.	人の目とほぼ同じ範囲が写ります。
 Select	選択
 Select All	すべて選択
 Select a line first.	先に路線を選んでください。
@@ -534,13 +541,18 @@ Sell · {0}	売却 · {0}
 Send {0} Here	{0}をここへ送る
 Sends	発送
 Sent {0} to {1}, {2} along the track.	{0}を{1}へ送りました（線路沿いに{2}）。
+Series 207 refurbished	207系体質改善車
 Series 223-2000	223系2000番台
 Series 225-100	225系100番台
 Series 271 Haruka	271系はるか
 Series 281 Haruka	281系はるか
 Series 30000	30000系
+Series 30000 / Kita-Osaka 9000	30000系／北大阪急行9000形
+Series 321	321系
 Series 323	323系
+Series 400	400系
 Series 500	500系
+Series 66	66系
 Series 700	700系
 Series 787	787系
 Series 800	800系
@@ -569,6 +581,7 @@ Share Network	路線網を共有
 Share Photo	写真を共有
 Share Postcard	ポストカードを共有
 Share code copied	共有コードをコピーしました
+Shares tracks with the Tung Chung Line west of Tsing Yi under signalling rules	信号ルールでは青衣より西で東涌線と線路を共用
 Shenao Line	深澳線
 Shift Report	乗務総評
 Shift stop {0}	乗務{0}駅目
@@ -625,6 +638,7 @@ Shows the forecast of the next seven days.	今後7日間の予報を表示しま
 Shows the station's details.	駅の詳細を表示します。
 Shows the track, train and building tools at the map's edge.	地図の端に線路・列車・建物ツールを表示します。
 Shows the train at its platform in 3D.	列車が停まるホームを3Dで表示します。
+Shows the train with the street around it, as a passer-by sees it.	通行人の目線で、列車と周りの街並みを写します。
 Shows up to {0} trains at once. To add another, take one off first.	一度に最大{0}本まで表示します。追加するには先に1本外してください。
 Shows your railway, trains and town in 3D.	あなたの鉄道、列車、町を3Dで表示します。
 Shows {0} {1} of train: {2}.{3}	展示中の列車 {0}形式：{2}。{3}
@@ -652,6 +666,7 @@ Signed a term loan of {0} for {1}. {2} is due on {3}.	期間{1}の定期借入{0
 Silver	銀
 Simple	シンプル
 Simple Station	簡易駅
+Simple rules, the default: trains keep their speed through curves, every train costs the same, and there is no weather or building materials. Realistic rules add these, with block signals, punctuality and crowded doors. Under simple rules a new line comes with a train, and Add a Train in the line panel puts on another, with a passing loop where the track is single. Choose in New Game Options; a game keeps its rules to the end, and Settings shows which it has.	初期設定のシンプルルールでは、列車はカーブでも速度を落とさず、どの列車も費用は同じで、天気や建材もありません。リアルルールではこれらに加えて、閉そく信号、定時性、ドアの混雑が加わります。シンプルルールでは新しい路線に列車が1本付き、路線パネルの「列車を増発」でもう1本走らせると、単線の区間には待避線ができます。ルールは「ニューゲームの設定」で選びます。ゲームは最後まで同じルールで進み、どちらのルールかは「設定」で確認できます。
 Simulator: a reference for the CPU side only, not GPU figures.	シミュレーター：CPU側の参考値のみで、GPUの数値ではありません。
 Since opening: profit {0}	開業以来の利益 {0}
 Single	単線駅
@@ -765,6 +780,7 @@ Start at the station nearest the sight, so the track joins your line.	名所に�
 Start at the station nearest the third town, so the track joins your line.	3つ目の町にいちばん近い駅から始めると、線路が路線につながります。
 Start crossover	始点側渡り線
 Start from	元にするメロディ
+Start in {0} on your first real-world map?	最初の実在の地図に{0}を選びますか？
 Started slowly ({0}) at {1}	{1}に起動が遅延（{0}）
 Starting cash	初期資金
 Starts a new shift from this train's next departure.	この列車の次の発車から新しい乗務を始めます。
@@ -816,7 +832,7 @@ Stations and their Japanese names: made by processing “National Land Numerical
 Stations and their Japanese names: made by processing “National Land Numerical Information (Railway Data)” (Ministry of Land, Infrastructure, Transport and Tourism), CC BY 4.0 (「国土数値情報（鉄道データ）」（国土交通省）を加工して作成). Track, tunnels and viaducts: © OpenStreetMap contributors, ODbL 1.0; the two Shinkansen lines’ track centrelines aligned with the Geospatial Information Authority of Japan’s Optimized Vector Tiles (国土地理院最適化ベクトルタイルを加工して作成). The game is not affiliated with Osaka Metro, West Japan Railway Company, Central Japan Railway Company, Hankyu Corporation or the Government of Japan.	駅と日本語駅名：「国土数値情報（鉄道データ）」（国土交通省）を加工して作成、CC BY 4.0。線路、トンネル、高架：© OpenStreetMap contributors, ODbL 1.0。新幹線2路線の線路中心線は国土地理院最適化ベクトルタイルを加工して作成。本ゲームはOsaka Metro、西日本旅客鉄道、東海旅客鉄道、阪急電鉄および日本国政府とは関係ありません。
 Stations and their Japanese names: made by processing “National Land Numerical Information (Railway Data)” (Ministry of Land, Infrastructure, Transport and Tourism), CC BY 4.0 (「国土数値情報（鉄道データ）」（国土交通省）を加工して作成). Track, tunnels and viaducts: © OpenStreetMap contributors, ODbL 1.0; track centrelines and missing bridges aligned with the Geospatial Information Authority of Japan’s Optimized Vector Tiles (国土地理院最適化ベクトルタイルを加工して作成). The game is not affiliated with Kyushu Railway Company or the Government of Japan.	駅と日本語駅名：「国土数値情報（鉄道データ）」（国土交通省）を加工して作成、CC BY 4.0。線路、トンネル、高架：© OpenStreetMap contributors, ODbL 1.0。線路中心線および未記載の橋梁は国土地理院最適化ベクトルタイルを加工して作成。本ゲームは九州旅客鉄道株式会社および日本国政府とは関係ありません。
 Stations and their Japanese names: made by processing “National Land Numerical Information (Railway Data)” (Ministry of Land, Infrastructure, Transport and Tourism), CC BY 4.0 (「国土数値情報（鉄道データ）」（国土交通省）を加工して作成). Track, tunnels and viaducts: © OpenStreetMap contributors, ODbL 1.0; track centrelines and missing bridges aligned with the Geospatial Information Authority of Japan’s Optimized Vector Tiles (国土地理院最適化ベクトルタイルを加工して作成). The game is not affiliated with West Japan Railway Company or the Government of Japan.	駅と日本語駅名：「国土数値情報（鉄道データ）」（国土交通省）を加工して作成、CC BY 4.0。線路、トンネル、高架：© OpenStreetMap contributors, ODbL 1.0。線路中心線および未記載の橋梁は国土地理院最適化ベクトルタイルを加工して作成。本ゲームは西日本旅客鉄道株式会社および日本国政府とは関係ありません。
-Stations and their Japanese names: made by processing “National Land Numerical Information (Railway Data)” (Ministry of Land, Infrastructure, Transport and Tourism), CC BY 4.0 (「国土数値情報（鉄道データ）」（国土交通省）を加工して作成). Track, tunnels and viaducts: © OpenStreetMap contributors, ODbL 1.0; track centrelines and missing bridges of the two Shinkansen lines, JR Kyoto and Kobe Lines, Midosuji Line and Hankyu Kyoto Main Line aligned with the Geospatial Information Authority of Japan’s Optimized Vector Tiles (国土地理院最適化ベクトルタイルを加工して作成). The game is not affiliated with Osaka Metro, West Japan Railway Company, Central Japan Railway Company, Hankyu Corporation or the Government of Japan.	駅と日本語駅名：「国土数値情報（鉄道データ）」（国土交通省）を加工して作成、CC BY 4.0。線路、トンネル、高架：© OpenStreetMap contributors, ODbL 1.0。新幹線2路線、JR京都・神戸線、御堂筋線および阪急京都本線の線路中心線と未記載の橋梁は国土地理院最適化ベクトルタイルを加工して作成。本ゲームはOsaka Metro、西日本旅客鉄道、東海旅客鉄道、阪急電鉄および日本国政府とは関係ありません。
+Stations and their Japanese names: made by processing “National Land Numerical Information (Railway Data)” (Ministry of Land, Infrastructure, Transport and Tourism), CC BY 4.0 (「国土数値情報（鉄道データ）」（国土交通省）を加工して作成). Track, tunnels and viaducts: © OpenStreetMap contributors, ODbL 1.0; track centrelines and missing bridges of the two Shinkansen lines, JR Kyoto, Kobe, Hanwa and Kansai Airport Lines, Midosuji Line and Hankyu Kyoto Main Line (and missing bridges on the Osaka Loop, Hanshin Main and Kintetsu Namba–Nara Lines) aligned with the Geospatial Information Authority of Japan’s Optimized Vector Tiles (国土地理院最適化ベクトルタイルを加工して作成). The game is not affiliated with Osaka Metro, West Japan Railway Company, Central Japan Railway Company, Hankyu Corporation, Hanshin Electric Railway, Kintetsu Railway or the Government of Japan.	駅と日本語駅名：「国土数値情報（鉄道データ）」（国土交通省）を加工して作成、CC BY 4.0。線路、トンネル、高架：© OpenStreetMap contributors, ODbL 1.0。新幹線2路線、JR京都・神戸・阪和・関西空港線、御堂筋線および阪急京都本線の線路中心線と未記載の橋梁（ならびに大阪環状線・阪神本線・近鉄難波線・奈良線の未記載の橋梁）は国土地理院最適化ベクトルタイルを加工して作成。本ゲームはOsaka Metro、西日本旅客鉄道、東海旅客鉄道、阪急電鉄、阪神電気鉄道、近畿日本鉄道および日本国政府とは関係ありません。
 Stations and their Japanese names: made by processing “National Land Numerical Information (Railway Data)” (Ministry of Land, Infrastructure, Transport and Tourism), CC BY 4.0 (「国土数値情報（鉄道データ）」（国土交通省）を加工して作成). Track, viaducts and depot: © OpenStreetMap contributors, ODbL 1.0; track centrelines aligned with the Geospatial Information Authority of Japan’s Optimized Vector Tiles (国土地理院最適化ベクトルタイルを加工して作成). The game is not affiliated with Kitakyushu Rapid Railway Company or the Government of Japan.	駅と日本語駅名：「国土数値情報（鉄道データ）」（国土交通省）を加工して作成、CC BY 4.0。線路、高架、車両基地：© OpenStreetMap contributors, ODbL 1.0。線路中心線は国土地理院最適化ベクトルタイルを加工して作成。本ゲームは北九州高速鉄道株式会社および日本国政府とは関係ありません。
 Stations and their Japanese names: made by processing “National Land Numerical Information (Railway Data)” (Ministry of Land, Infrastructure, Transport and Tourism), CC BY 4.0 (「国土数値情報（鉄道データ）」（国土交通省）を加工して作成). Track, viaducts and the line colour: © OpenStreetMap contributors, ODbL 1.0. The game is not affiliated with Kyushu Railway Company or the Government of Japan.	駅と日本語駅名：「国土数値情報（鉄道データ）」（国土交通省）を加工して作成、CC BY 4.0。線路、高架、路線色：© OpenStreetMap contributors, ODbL 1.0。本ゲームは九州旅客鉄道株式会社および日本国政府とは関係ありません。
 Stations and their Japanese names: made by processing “National Land Numerical Information (Railway Data)” (Ministry of Land, Infrastructure, Transport and Tourism), CC BY 4.0 (「国土数値情報（鉄道データ）」（国土交通省）を加工して作成). Track, viaducts and the line colour: © OpenStreetMap contributors, ODbL 1.0; track centrelines and missing bridges aligned with the Geospatial Information Authority of Japan’s Optimized Vector Tiles (国土地理院最適化ベクトルタイルを加工して作成). The game is not affiliated with Kyushu Railway Company or the Government of Japan.	駅と日本語駅名：「国土数値情報（鉄道データ）」（国土交通省）を加工して作成、CC BY 4.0。線路、高架、路線色：© OpenStreetMap contributors, ODbL 1.0。線路中心線および未記載の橋梁は国土地理院最適化ベクトルタイルを加工して作成。本ゲームは九州旅客鉄道株式会社および日本国政府とは関係ありません。
@@ -883,6 +899,7 @@ Storage rent (daily)	保管料（日次）
 Storage rent {0} a day: trains have brought {1} t of building materials that lie here, and each ton beyond {2} t pays rent.	保管料 1日{0}：列車で運ばれた建材が{1} tここに残っていて、{2} tを超える分に保管料がかかります。
 Straight	直線
 Straight on from the track	線路からまっすぐ延長
+Street	街角スナップ
 Street bus stop	路上バス停
 Street lights, poles, signals, bus stops and roadside trees on the 3D map stand on the pavement or the ground, no longer in the air or in the road.	3D地図の街灯、電柱、信号機、バス停、街路樹が歩道や地面の上に立ち、宙に浮いたり車道に立ったりしなくなりました。
 Street trams stop at low open-air stops, some building materials trains now run silver cement wagons from cement silo yards, and Ōmura depot stands beside the Nishi-Kyushu Shinkansen.	路面電車は屋根のない低い電停に停まり、一部の建材列車は銀色のセメント貨車になってセメントサイロの貨物駅から出発し、西九州新幹線の横には大村車両基地が建ちました。
@@ -965,6 +982,7 @@ status bar	ステータスバー
 steep grade	急勾配
 stopped	運休
 stopped by you	手動で停止中
+sun shadow	太陽影
 surface	地平
 """#
 }

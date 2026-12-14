@@ -14,6 +14,26 @@ extension TimetableCheckupBudgets {
     /// 0 late (worst 0.2 min), 0 late out of depot (4/4 on time) and +0.0 min
     /// peak gap (7.5 against 7.5 at Shin-Kobe 07:07).
     static let kansaiFull: [String: TimetableCheckup.Budget] = [
+        // Decision 1424 gave the Hanshin Main Line (`hanshin:HS`, decision
+        // 1333, 250 runs) its first numbers: 16 six-car sets turned at
+        // 大阪梅田 and 元町 in 3 min 20 s, and 31 calls 11 s longer each in
+        // the game (36 s, not the timetable's 25) left them no turn: 0 / 82
+        // / 2 / +13 realistic, 3 / 93 / 4 / +18 simple. Decision 1427
+        // (`tools/kansai-map/extract_kansai_runs.py`'s `GAME_DWELL_LINES`
+        // and `LINE_RECOVERY`) counts the sets by the game's dwell and five
+        // minutes at each end: 20 sets, the twelve not at an end overnight
+        // in the Amagasaki Depot's twelve sidings. Measured 2026-12-13:
+        // realistic 12 late (82), worst 元町 05:40 26.7 min; the rest are
+        // 元町's first runs out of the depot (05:50 18 min, 06:00 17 min,
+        // 07:52 6 min: the depot is 24 stations from 元町) and its 07:30 to
+        // 08:22 step-up to 7.5 min, 6 to 11 min late; peak gap +4.5 min
+        // (12.0 against 7.5 at 元町 07:48). Simple 61 late (93), 3 not sent
+        // (元町 05:40, 18:00, 18:07), 9 of 21 runs out of the depot late
+        // (4 of 12 before; more sets come out of it), worst gap still
+        // 元町 18:39, 25.0 against 7.5. What is left is the depot's distance
+        // from 元町, the decision's next step.
+        "hanshin:HS realistic": .init(notSent: 0, late: 12, lateOutOfDepot: 3, peakGapMinutes: 5),
+        "hanshin:HS simple": .init(notSent: 3, late: 61, lateOutOfDepot: 9, peakGapMinutes: 18),
         "jrwest:O realistic": .init(notSent: 0, late: 4, lateOutOfDepot: 3, peakGapMinutes: 3),
         "jrwest:O simple": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 1),
         "osakametro:M realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 1),

@@ -263,18 +263,16 @@ public struct SaveLibrary: Sendable {
         }.map(\.element)
     }
 
-    /// The header of save file `name` (a path in the folder), read whole
-    /// only when the file is not the one last read (decision 497: a save
-    /// of the high-speed demo takes some 190 ms to read, and the list read
-    /// every save each time); `nil` when it cannot be read.
+    /// The header of save file `name` (a path in the folder), read via a
+    /// streaming header scan only when the file is not the one last read
+    /// (decision 497, 1456); `nil` when it cannot be read.
     private func cachedHeader(ofFile name: String) -> Result<Header, SaveError>? {
         let file = url(of: name)
         let stamp = HeaderCache.Stamp(of: file)
         if let stamp, let known = headers.header(of: name, stamped: stamp) {
             return known
         }
-        guard let data = try? Data(contentsOf: file) else { return nil }
-        let header = Self.header(of: data)
+        guard let header = Self.header(ofFile: file) else { return nil }
         headers.keep(header, of: name, stamped: stamp, read: true)
         return header
     }
@@ -352,12 +350,12 @@ public struct SaveLibrary: Sendable {
         _ world: GameWorld, news: NewsLog? = nil, as kind: Kind, at date: Date, named playerName: String? = nil, row: String? = nil
     ) throws(SaveError) -> Entry {
         let row = row.flatMap(Self.validRow)
-        let data = try Self.encode(world, row: kind == .autosave ? row : nil, at: date)
         let name = kind == .autosave ? Self.autosaveFile : (row ?? freeName(for: date))
         do {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             let staged = kind == .manual ? try stageVersion(of: name) : false
             do {
+                let data = try Self.encode(world, row: kind == .autosave ? row : nil, at: date)
                 try data.write(to: url(of: name), options: .atomic)
             } catch {
                 if staged { unstageVersion(of: name) }
@@ -366,6 +364,8 @@ public struct SaveLibrary: Sendable {
             // Written: what was there becomes the newest earlier version.
             // Failing only leaves it waiting, for the next save to finish.
             if staged { try? commitVersion(of: name) }
+        } catch let error as SaveError {
+            throw error
         } catch {
             throw .fileSystem
         }
@@ -462,20 +462,25 @@ public struct SaveLibrary: Sendable {
     ///
     /// Likewise going back from the start screen when the latest autosave
     /// is not known to be playable now (``latestAutosave()``): its map is
-    /// missing, damaged or too old, a later build wrote it, or it was
-    /// written again since it was read.
+    /// missing, damaged or too old, its contents cannot be read, a later
+    /// build wrote it, or it was written again since it was read.
     public func keepLatestAutosaveApart() throws(SaveError) {
         let fileManager = FileManager.default
         let latest = url(of: Self.autosaveFile)
         guard fileManager.fileExists(atPath: latest.path) else { return }
         let held = entry(named: Self.autosaveFile)
         if held.problem == nil, let row = held.row, fileManager.fileExists(atPath: url(of: row).path) {
-            try keepInRow(held, row: row)
-            // Kept in its row: what is left is written over by the next
-            // autosave if it cannot be removed now.
-            try? fileManager.removeItem(at: latest)
-            try? fileManager.removeItem(at: url(of: Self.newsFile(of: Self.autosaveFile)))
-            return
+            do throws(SaveError) {
+                try keepInRow(held, row: row)
+                // Kept in its row: what is left is written over by the next
+                // autosave if it cannot be removed now.
+                try? fileManager.removeItem(at: latest)
+                try? fileManager.removeItem(at: url(of: Self.newsFile(of: Self.autosaveFile)))
+                return
+            } catch .damaged {
+                // The list header can still name a row when the world is
+                // unreadable. Preserve its bytes separately below.
+            }
         }
         let name = freeName(for: held.savedAt ?? Date())
         do {
@@ -495,13 +500,11 @@ public struct SaveLibrary: Sendable {
         let modified: Date?
     }
 
-    /// Decision 1343: the latest autosave as read now: its stamp, and its
-    /// game or why that cannot be read. Read before going back from the
-    /// start screen, so a latest that cannot be played now is kept apart
-    /// (``keepLatestAutosaveApart()``), never taken in turn.
+    /// Decisions 1343, 1397: only the map needed to decide whether the
+    /// latest can be kept in turn. Opening it still validates the full game.
     public struct LatestAutosave: Sendable {
         public let stamp: AutosaveStamp
-        public let game: Result<GameWorld, SaveError>
+        public let map: Result<SavedMap, SaveError>
     }
 
     /// Decision 1343: the stamp of the latest autosave, or `nil` when
@@ -515,14 +518,13 @@ public struct SaveLibrary: Sendable {
         )
     }
 
-    /// Decision 1343: the latest autosave and its game, or `nil` when
-    /// there is none; `known`, its game read already (the latest is the
-    /// one being opened), is not read again.
+    /// The latest autosave's map, or `nil` for no file. Reuse the game
+    /// being opened when it is the latest. Otherwise read the stamped file
+    /// once, independently of the list cache (which needs no world keys).
     public func latestAutosave(known: GameWorld? = nil) -> LatestAutosave? {
         guard let stamp = latestAutosaveStamp() else { return nil }
-        if let known { return LatestAutosave(stamp: stamp, game: .success(known)) }
-        let game = Result { () throws(SaveError) in try load(entry(named: Self.autosaveFile)) }
-        return LatestAutosave(stamp: stamp, game: game)
+        if let known { return LatestAutosave(stamp: stamp, map: .success(SavedMap(known))) }
+        return LatestAutosave(stamp: stamp, map: Self.autosaveMap(ofFile: url(of: Self.autosaveFile)))
     }
 
     /// Keeps the newest autosave as a save of the player's own before
@@ -781,10 +783,10 @@ public struct SaveLibrary: Sendable {
     }
 
     private func entryOfVersion(_ name: String, of row: String) -> Entry {
-        guard let data = try? Data(contentsOf: url(of: name)) else {
+        guard let scannedHeader = Self.header(ofFile: url(of: name)) else {
             return Entry(id: name, kind: .manual, savedAt: nil, summary: nil, problem: .fileSystem)
         }
-        switch Self.header(of: data) {
+        switch scannedHeader {
         case .success(let header):
             return Entry(id: name, kind: .manual, savedAt: header.savedAt, summary: header.summary, problem: nil, name: playerName(of: row))
         case .failure(let problem):
@@ -820,8 +822,9 @@ public struct SaveLibrary: Sendable {
             try? fileManager.removeItem(at: url(of: Self.versionsPath(of: row)))
             return false
         }
-        if let kept = try? Data(contentsOf: url(of: Self.versionFile(1, of: row))),
-           let now = try? Data(contentsOf: current), kept == now || Self.holdSameGame(kept, now) { return false }
+        let keptFile = url(of: Self.versionFile(1, of: row))
+        if fileManager.fileExists(atPath: keptFile.path),
+           SaveHeaderScanner.equalStreams(keptFile, current) || Self.holdSameGame(keptFile, current) { return false }
         let incoming = incoming(of: row)
         try fileManager.createDirectory(at: incoming.save.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? fileManager.removeItem(at: incoming.news)
@@ -910,14 +913,20 @@ public struct SaveLibrary: Sendable {
     /// earlier saves are never pushed out. Nothing when the row, or one of
     /// its versions, is that game already.
     private func keepInRow(_ entry: Entry, row: String) throws(SaveError) {
-        let data: Data
-        do {
-            data = try Data(contentsOf: url(of: entry.id))
-        } catch {
+        let source = url(of: entry.id)
+        guard let probe = try? FileHandle(forReadingFrom: source) else {
             throw .fileSystem
         }
+        try? probe.close()
         for name in [row] + versionFiles(of: row) {
-            if let held = try? Data(contentsOf: url(of: name)), Self.holdSameGame(data, held) { return }
+            let heldFile = url(of: name)
+            if FileManager.default.fileExists(atPath: heldFile.path), Self.holdSameGame(source, heldFile) { return }
+        }
+        let data: Data
+        do {
+            data = try Data(contentsOf: source)
+        } catch {
+            throw .fileSystem
         }
         let name = Self.autosaveVersionFile(of: row)
         do {
@@ -936,14 +945,39 @@ public struct SaveLibrary: Sendable {
         }
     }
 
-    /// Whether save files `a` and `b` hold the same world. Their summaries
-    /// are compared first, so two different games are told apart without
-    /// reading either world.
-    private static func holdSameGame(_ a: Data, _ b: Data) -> Bool {
-        guard case .success(let first) = header(of: a), case .success(let second) = header(of: b),
-              first.summary == second.summary,
-              let one = try? decode(a), let other = try? decode(b) else { return false }
+    /// Whether save files `urlA` and `urlB` hold the same world.
+    ///
+    /// Decision 1456: compares streaming headers and (when summaries match)
+    /// raw `"world"` byte ranges in O(1) memory before ever loading or
+    /// decoding either full world, releasing the first world's buffer before
+    /// reading the second if a structural decode comparison is required.
+    private static func holdSameGame(_ urlA: URL, _ urlB: URL) -> Bool {
+        guard let scanA = try? SaveHeaderScanner.scan(url: urlA, includeAutosaveMap: false),
+              let scanB = try? SaveHeaderScanner.scan(url: urlB, includeAutosaveMap: false),
+              case .success(let first) = header(ofScan: scanA),
+              case .success(let second) = header(ofScan: scanB),
+              first.summary == second.summary else { return false }
+        if first.game.saveVersion == second.game.saveVersion,
+           first.game.saveVersion >= 1,
+           let rangeA = scanA.worldByteRange,
+           let rangeB = scanB.worldByteRange,
+           SaveHeaderScanner.equalStreams(urlA, range: rangeA, urlB, range: rangeB) {
+            return decodeWorldFromFile(urlA) != nil
+        }
+        guard let one = decodeWorldFromFile(urlA), let other = decodeWorldFromFile(urlB) else { return false }
         return one == other
+    }
+
+    private static func decodeWorldFromFile(_ url: URL) -> GameWorld? {
+        #if canImport(ObjectiveC)
+        return autoreleasepool {
+            guard let data = try? Data(contentsOf: url) else { return nil }
+            return try? decode(data)
+        }
+        #else
+        guard let data = try? Data(contentsOf: url) else { return nil }
+        return try? decode(data)
+        #endif
     }
 
     /// `world` saved at `date` as a file to share, named after the app and
@@ -1037,14 +1071,53 @@ public struct SaveLibrary: Sendable {
 
     /// The file's header, after checking it is this app's and of a version
     /// this build reads.
+    ///
+    /// Decision 1456: uses ``SaveHeaderScanner`` so reading a header never
+    /// builds a full-file `JSONDecoder` parse tree.
     private static func header(of data: Data) -> Result<Header, SaveError> {
-        guard let header = try? decoder.decode(Header.self, from: data), header.app == appName else {
+        guard let scan = SaveHeaderScanner.scan(data: data, includeAutosaveMap: false) else { return .failure(.notASave) }
+        return header(ofScan: scan)
+    }
+
+    private static func header(ofFile url: URL) -> Result<Header, SaveError>? {
+        do {
+            let scan = try SaveHeaderScanner.scan(url: url, includeAutosaveMap: false)
+            return header(ofScan: scan)
+        } catch SaveHeaderScanner.ScanError.ioError {
+            return nil
+        } catch {
             return .failure(.notASave)
         }
-        guard header.game.saveVersion <= SavedGame.currentVersion else {
-            return .failure(.newerVersion(header.game.saveVersion))
-        }
+    }
+
+    private static func header(ofScan scan: SaveHeaderScanner.ScanResult) -> Result<Header, SaveError> {
+        guard let header = try? decoder.decode(Header.self, from: scan.headerJSON) else { return .failure(.notASave) }
+        if let problem = header.problem { return .failure(problem) }
         return .success(header)
+    }
+
+    private static func autosaveMap(ofFile url: URL) -> Result<SavedMap, SaveError> {
+        let scan: SaveHeaderScanner.ScanResult
+        do {
+            scan = try SaveHeaderScanner.scan(url: url, includeAutosaveMap: true)
+        } catch SaveHeaderScanner.ScanError.ioError {
+            return .failure(.fileSystem)
+        } catch {
+            return .failure(.notASave)
+        }
+        guard let header = try? decoder.decode(Header.self, from: scan.headerJSON) else {
+            return .failure(.notASave)
+        }
+        if let problem = header.problem { return .failure(problem) }
+        guard header.game.saveVersion >= 1,
+              !scan.duplicateBoundsAndMap,
+              !scan.legacyMapFailure,
+              let mapJSON = scan.autosaveMapJSON,
+              let world = try? decoder.decode(SavedMap.self, from: mapJSON),
+              header.summary.realWorld != true || world.geoAnchor != nil else {
+            return .failure(.damaged)
+        }
+        return .success(world)
     }
 
     private static var decoder: JSONDecoder {
@@ -1386,6 +1459,12 @@ private struct Header: Codable {
 }
 
 extension Header {
+    var problem: SaveError? {
+        guard app == SaveLibrary.appName else { return .notASave }
+        guard game.saveVersion <= SavedGame.currentVersion else { return .newerVersion(game.saveVersion) }
+        return nil
+    }
+
     init(app: String, savedAt: Date, summary: SaveSummary, saveVersion: Int, row: String? = nil) {
         self.init(app: app, savedAt: savedAt, summary: summary, game: Game(saveVersion: saveVersion), row: row)
     }
@@ -1394,6 +1473,56 @@ extension Header {
     /// second, as the file keeps it), or `nil`.
     var asRead: Header? {
         try? HeaderCache.decoder.decode(Header.self, from: HeaderCache.encoder.encode(self))
+    }
+}
+
+/// The fields that identify a map, including a map that has grown.
+public struct SavedMap: Decodable, Equatable, Sendable {
+    public let bounds: WorldBounds
+    public let geoAnchor: GeoAnchor?
+    public let geoAnchorBounds: WorldBounds?
+
+    init(_ world: GameWorld) {
+        bounds = world.bounds
+        geoAnchor = world.geoAnchor
+        geoAnchorBounds = world.geoAnchorBounds
+    }
+
+    private enum Keys: String, CodingKey {
+        case bounds, map, geoAnchor, geoAnchorBounds, stations, trains, clock, economy, nextStationID, nextTrainID
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let world = try decoder.container(keyedBy: Keys.self)
+        // GameWorld requires these even on a blank map. Check the arrays'
+        // shape without constructing stations, trains or the rail network.
+        _ = try world.nestedUnkeyedContainer(forKey: .stations)
+        _ = try world.nestedUnkeyedContainer(forKey: .trains)
+        _ = try world.decode(GameClock.self, forKey: .clock)
+        _ = try world.decode(GameEconomy.self, forKey: .economy)
+        guard try world.decode(Int.self, forKey: .nextStationID) > 0,
+              try world.decode(Int.self, forKey: .nextTrainID) > 0,
+              world.contains(.bounds) != world.contains(.map) else { throw SaveError.damaged }
+        if world.contains(.bounds) {
+            bounds = try world.decode(WorldBounds.self, forKey: .bounds)
+        } else {
+            // Before version 6 the dimensions were in tiles (LegacyGrid).
+            enum Grid: String, CodingKey { case width, height, tiles, occupied }
+            let grid = try world.nestedContainer(keyedBy: Grid.self, forKey: .map)
+            let width = try grid.decode(Int.self, forKey: .width)
+            let height = try grid.decode(Int.self, forKey: .height)
+            guard (1...1024).contains(width), (1...1024).contains(height),
+                  grid.contains(.tiles) != grid.contains(.occupied) else { throw SaveError.damaged }
+            let full = grid.contains(.tiles)
+            let entries = try grid.nestedUnkeyedContainer(forKey: full ? .tiles : .occupied)
+            guard entries.count == (full ? width * height : 0) else { throw SaveError.damaged }
+            bounds = try WorldBounds(width: Int64(width) * 1024, height: Int64(height) * 1024)
+        }
+        geoAnchor = world.contains(.geoAnchor) ? try world.decode(GeoAnchor.self, forKey: .geoAnchor) : nil
+        geoAnchorBounds = try world.decodeIfPresent(WorldBounds.self, forKey: .geoAnchorBounds)
+        if let part = geoAnchorBounds {
+            guard geoAnchor != nil, part != bounds, part.width <= bounds.width, part.height <= bounds.height else { throw SaveError.damaged }
+        }
     }
 }
 

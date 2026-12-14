@@ -16,12 +16,12 @@ extension DataSourceCredits {
                     id: "kansaiLines",
                     title: language.text("Railways of Osaka, Kyoto and Kobe", "大阪、京都、神戶的鐵道"),
                     detail: language.text(
-                        "Osaka Metro’s Midosuji Line, the Sanyo Shinkansen from Shin-Kobe to Shin-Osaka, the Tokaido Shinkansen from Shin-Osaka to Maibara, JR West’s Kyoto and Kobe Lines and Osaka Loop Line and Hankyu’s Kyoto Main Line, with their stations’ names in Chinese, English and Japanese. There is no published timetable, so their trains run at estimated intervals and call at every station.",
-                        "大阪地鐵御堂筋線、山陽新幹線新神戶到新大阪、東海道新幹線新大阪到米原、JR西日本的京都・神戶線與大阪環狀線，以及阪急京都本線，車站有中文、英文與日文站名。沒有公開的時刻表，所以列車照估計的班距行駛，每站都停。"
+                        "Osaka Metro’s Midosuji Line, the Sanyo Shinkansen from Shin-Kobe to Shin-Osaka, the Tokaido Shinkansen from Shin-Osaka to Maibara, JR West’s Kyoto, Kobe, Osaka Loop, Hanwa and Kansai Airport Lines (with the Haruka limited express), Hankyu’s Kyoto Main Line, Hanshin’s Main and Namba Lines and Kintetsu’s Namba and Nara Lines, with their stations’ names in Chinese, English and Japanese. Some lines run at estimated intervals, while through-running, rapid and limited-express services follow scheduled calling patterns.",
+                        "大阪地鐵御堂筋線、山陽新幹線新神戶到新大阪、東海道新幹線新大阪到米原、JR西日本的京都・神戶線、大阪環狀線、阪和線與關西機場線（含特急遙號）、阪急京都本線、阪神本線與難波線，以及近鐵難波・奈良線，車站有中文、英文與日文站名。部分路線照估計的班距行駛，直通與快急／特急班次依時刻表停靠或跳站。"
                     ),
                     notice: language.text(
-                        "Stations and their Japanese names: made by processing “National Land Numerical Information (Railway Data)” (Ministry of Land, Infrastructure, Transport and Tourism), CC BY 4.0 (「国土数値情報（鉄道データ）」（国土交通省）を加工して作成). Track, tunnels and viaducts: © OpenStreetMap contributors, ODbL 1.0; track centrelines and missing bridges of the two Shinkansen lines, JR Kyoto and Kobe Lines, Midosuji Line and Hankyu Kyoto Main Line aligned with the Geospatial Information Authority of Japan’s Optimized Vector Tiles (国土地理院最適化ベクトルタイルを加工して作成). The game is not affiliated with Osaka Metro, West Japan Railway Company, Central Japan Railway Company, Hankyu Corporation or the Government of Japan.",
-                        "車站與日文站名：「国土数値情報（鉄道データ）」（国土交通省）を加工して作成，CC BY 4.0。軌道、隧道與高架：© OpenStreetMap 貢獻者，ODbL 1.0；兩條新幹線、JR 京都・神戶線、御堂筋線與阪急京都本線的軌道中心線與漏標橋梁以国土地理院最適化ベクトルタイルを加工して作成（日本國土地理院最適化向量圖磚加工校準）。本遊戲與 Osaka Metro、西日本旅客鐵道、東海旅客鐵道、阪急電鐵、日本政府沒有任何關係。"
+                        "Stations and their Japanese names: made by processing “National Land Numerical Information (Railway Data)” (Ministry of Land, Infrastructure, Transport and Tourism), CC BY 4.0 (「国土数値情報（鉄道データ）」（国土交通省）を加工して作成). Track, tunnels and viaducts: © OpenStreetMap contributors, ODbL 1.0; track centrelines and missing bridges of the two Shinkansen lines, JR Kyoto, Kobe, Hanwa and Kansai Airport Lines, Midosuji Line and Hankyu Kyoto Main Line (and missing bridges on the Osaka Loop, Hanshin Main and Kintetsu Namba–Nara Lines) aligned with the Geospatial Information Authority of Japan’s Optimized Vector Tiles (国土地理院最適化ベクトルタイルを加工して作成). The game is not affiliated with Osaka Metro, West Japan Railway Company, Central Japan Railway Company, Hankyu Corporation, Hanshin Electric Railway, Kintetsu Railway or the Government of Japan.",
+                        "車站與日文站名：「国土数値情報（鉄道データ）」（国土交通省）を加工して作成，CC BY 4.0。軌道、隧道與高架：© OpenStreetMap 貢獻者，ODbL 1.0；兩條新幹線、JR 京都・神戶・阪和・關西機場線、御堂筋線與阪急京都本線的軌道中心線與漏標橋梁（以及大阪環狀線、阪神本線與近鐵難波・奈良線漏標橋梁）以国土地理院最適化ベクトルタイルを加工して作成（日本國土地理院最適化向量圖磚加工校準）。本遊戲與 Osaka Metro、西日本旅客鐵道、東海旅客鐵道、阪急電鐵、阪神電氣鐵道、近畿日本鐵道、日本政府沒有任何關係。"
                     ),
                     links: [
                         landNumericalRailwayData(in: language),
@@ -60,6 +60,36 @@ extension DataSourceCredits {
                     ),
                     links: [
                         openStreetMapCopyright(in: language),
+                    ]
+                ),
+                // Decision 1444: Abeno Harukas on the 3D map, made from
+                // OpenStreetMap's outline on the GSI DEM's ground, its west
+                // tower's corners checked against PLATEAU's Osaka City
+                // (2025) model, which PDL 1.0 asks to be named as processed.
+                DataSourceCredit(
+                    id: "kansaiAbenoHarukas",
+                    title: language.text("Abeno Harukas", "阿倍野 HARUKAS"),
+                    detail: language.text(
+                        "On Kansai’s 3D map, the shape of Abeno Harukas and the ground it stands on.",
+                        "京阪神的 3D 地圖上，阿倍野 HARUKAS 的外形與它所在的地面。"
+                    ),
+                    notice: language.text("Outline and storeys: © OpenStreetMap contributors, ODbL 1.0.", "外框與樓層：© OpenStreetMap 貢獻者，ODbL 1.0。")
+                        + " " + language.text(
+                            "Ground: made by processing the Geospatial Information Authority of Japan’s elevation tiles (国土地理院の標高タイルを加工して作成).",
+                            "地面：国土地理院の標高タイルを加工して作成（以日本國土地理院的標高圖磚加工製作）。"
+                        )
+                        + " " + language.text("The tower’s footprint checked against:", "塔樓的平面以此核對：")
+                        + " 3D都市モデル（Project PLATEAU）大阪市（2025）（国土交通省／大阪市）（https://www.geospatial.jp/ckan/dataset/plateau-27100-osaka-shi-2025）を加工して作成. "
+                        + language.text(
+                            "The game is not affiliated with Abeno Harukas or the Kintetsu Group.",
+                            "本遊戲與阿倍野 HARUKAS、近鐵集團沒有任何關係。"
+                        ),
+                    links: [
+                        openStreetMapCopyright(in: language),
+                        DataSourceCredit.Link(title: language.text("GSI terms of use", "國土地理院使用條款"), url: "https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html"),
+                        DataSourceCredit.Link(title: "Project PLATEAU", url: "https://www.mlit.go.jp/plateau/site-policy/"),
+                        DataSourceCredit.Link(title: language.text("Project PLATEAU: Osaka City (2025)", "Project PLATEAU：大阪市（2025）"),
+                                              url: "https://www.geospatial.jp/ckan/dataset/plateau-27100-osaka-shi-2025"),
                     ]
                 ),
                 DataSourceCredit(

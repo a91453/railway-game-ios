@@ -667,10 +667,14 @@ extension RealLineLaying {
     /// GRADE-CROSSING-SHALUN: the edge of `world` that a node of a piece
     /// at `position` (``RealLineAcquisition/Piece/crossings``) stands on,
     /// and how far along it: the one passing nearest, within a metre.
-    static func edge(under position: WorldCoordinate, in world: GameWorld) -> (edge: TrackEdgeID, distance: Int64)? {
+    static func edge(
+        under position: WorldCoordinate, in world: GameWorld, reach: [TrackEdgeID: PlanRect] = [:]
+    ) -> (edge: TrackEdgeID, distance: Int64)? {
         let point = WorldVector(position.plan)
         var best: (edge: TrackEdgeID, distance: Int64, away: Double)?
         for edge in world.network.edges {
+            if let box = reach[edge.id],
+               position.x < box.minX || position.x > box.maxX || position.y < box.minY || position.y > box.maxY { continue }
             guard let track = world.trackGeometry(of: edge.id) else { continue }
             for segment in track.points.indices.dropLast() {
                 let c = WorldVector(track.points[segment].plan), d = WorldVector(track.points[segment + 1].plan)
@@ -874,8 +878,14 @@ extension RealLineLaying {
             for edge in edges where point.x >= edge.low.x - reach && point.x <= edge.high.x + reach && point.y >= edge.low.y - reach && point.y <= edge.high.y + reach {
                 // The point of the edge nearest the line through `point`
                 // square to `way`, among those within reach.
-                guard let near = edge.coarse.filter({ ($0.point - point).length <= reach + Double(step) })
-                    .min(by: { abs(($0.point - point).dot(way)) < abs(($1.point - point).dot(way)) }) else { continue }
+                var near: (chainage: Int64, along: Double)?
+                for sample in edge.coarse {
+                    let delta = sample.point - point
+                    guard delta.length <= reach + Double(step) else { continue }
+                    let along = abs(delta.dot(way))
+                    if along < near?.along ?? .infinity { near = (sample.chainage, along) }
+                }
+                guard let near else { continue }
                 var best: (chainage: Int64, along: Double)?
                 var chainage = max(0, near.chainage - step)
                 while chainage <= min(edge.geometry.length, near.chainage + step) {
@@ -1001,12 +1011,13 @@ extension RealLineLaying {
         }
         let gap = RealWorldDemo.shortestEdge
         let samples = TrackSamples(Set(track), in: world)
+        var cuts = CorridorCuts(in: world)
         func junction(at along: Double, onward: Bool) -> CorridorJunction? {
             let first = path.point(at: along), tangent = path.tangent(at: along)
             guard let junction = Self.corridorJunction(
                 first: first, second: first - tangent.normal * HighSpeedDemo.trackOffset, way: onward ? tangent : tangent.reversed, tracks: samples
             ) else { return nil }
-            guard Self.mayBeCut(for: junction, in: world) else { return nil }
+            guard cuts.mayBeCut(near: junction.onNear.at, far: junction.onFar.at) else { return nil }
             return junction
         }
         let low = max(spans[stop].upperBound + gap, second.a + ramp + gap)
@@ -1200,15 +1211,53 @@ extension RealLineLaying {
         }
     }
 
-    /// Decision 1281: whether the world's track may be cut at each place
-    /// `junction` joins at, in the order its pieces are built.
-    static func mayBeCut(for junction: CorridorJunction, in world: GameWorld) -> Bool {
-        var probe = world.pricingCopy()
-        for place in [junction.onNear, junction.onFar] {
-            if probe.network.nodes.contains(where: { $0.position == place.at }) { continue }
-            guard let under = edge(under: place.at, in: probe), (try? probe.splitTrackEdge(under.edge, at: under.distance)) != nil else { return false }
+    /// Decision 1397: both ends search the same uncut network. Only the
+    /// funded starting value is shared. No trial sees an earlier cut.
+    struct CorridorCuts {
+        private let world: GameWorld
+        private let pricingCopy: (GameWorld) -> GameWorld
+        private lazy var funded = pricingCopy(world)
+        private lazy var nodes = Set(world.network.nodes.map(\.position))
+
+        init(in world: GameWorld, pricingCopy: @escaping (GameWorld) -> GameWorld = { $0.pricingCopy() }) {
+            self.world = world
+            self.pricingCopy = pricingCopy
         }
-        return true
+
+        // A cubic stays inside its control points' box. Include the full
+        // metre on either side, even at another height. Keep network order
+        // for ties. New edges after a split have no box and are always read.
+        private lazy var reach: [TrackEdgeID: PlanRect] = {
+            let margin = Int64(RealLineAcquisition.metre)
+            var boxes: [TrackEdgeID: PlanRect] = [:]
+            for edge in world.network.edges {
+                guard let a = world.network.node(edge.from)?.position, let b = world.network.node(edge.to)?.position else { continue }
+                var lowX = min(a.x, b.x), highX = max(a.x, b.x)
+                var lowY = min(a.y, b.y), highY = max(a.y, b.y)
+                if case .cubic(let c, let d) = edge.curve {
+                    lowX = min(lowX, c.x, d.x)
+                    highX = max(highX, c.x, d.x)
+                    lowY = min(lowY, c.y, d.y)
+                    highY = max(highY, c.y, d.y)
+                }
+                boxes[edge.id] = PlanRect(minX: lowX - margin, minY: lowY - margin, maxX: highX + margin, maxY: highY + margin)
+            }
+            return boxes
+        }()
+
+        mutating func mayBeCut(near: WorldCoordinate, far: WorldCoordinate) -> Bool {
+            let cutNear = !nodes.contains(near)
+            guard cutNear || !nodes.contains(far) else { return true }
+            guard let first = RealLineLaying.edge(under: cutNear ? near : far, in: world, reach: reach),
+                  world.trackEdgeSplitRefusal(first.edge, at: first.distance) == nil else { return false }
+            var trial = funded
+            guard (try? trial.splitTrackEdge(first.edge, at: first.distance)) != nil else { return false }
+            // The near split may have supplied the node or replaced the
+            // edge under the far point. Only this network can decide it.
+            if !cutNear || trial.network.nodes.contains(where: { $0.position == far }) { return true }
+            guard let second = RealLineLaying.edge(under: far, in: trial, reach: reach) else { return false }
+            return (try? trial.splitTrackEdge(second.edge, at: second.distance)) != nil
+        }
     }
 
     /// Decision 1281: the two pieces of `junction`, from the line's own

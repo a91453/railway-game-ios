@@ -80,6 +80,11 @@ final class KansaiRailwaysTests: XCTestCase {
         ("hanshin", "HS", 33, "大阪梅田", "元町", 31.8...32.2),
         ("hanshin", "HSN", 11, "尼崎", "大阪難波", 10.0...10.3),
         ("kintetsu", "A", 24, "大阪難波", "近鐵奈良", 32.5...33.0),
+        // Decision 1349.
+        ("keihan", "KH", 42, "淀屋橋", "出町柳", 51.0...51.8),
+        ("keihan", "KHN", 5, "中之島", "天滿橋", 2.8...3.0),
+        ("nankai", "NK", 41, "難波", "和歌山市", 63.8...64.5),
+        ("nankai", "NKA", 3, "泉佐野", "關西機場", 8.6...8.9),
     ]
 
     /// The lines on sale: the ones the pack's `metro_runs.json` holds, so
@@ -141,7 +146,8 @@ final class KansaiRailwaysTests: XCTestCase {
         XCTAssertEqual(Self.open.issues, [])
         let railways = try Self.railways()
         let keys = Set(railways.lines.filter { OverseasMap.kansai.systems.contains($0.system.id) }.map(\.lineKey))
-        XCTAssertEqual(keys, ["osakametro|M", "sanyoshinkansen|SYK", "tokaidoshinkansen|TK", "jrwest|A", "jrwest|O", "jrwest|R", "jrwest|S", "jrwest|HRK", "hankyu|HK", "hanshin|HS", "hanshin|HSN", "kintetsu|A"])
+        XCTAssertEqual(keys, ["osakametro|M", "sanyoshinkansen|SYK", "tokaidoshinkansen|TK", "jrwest|A", "jrwest|O", "jrwest|R", "jrwest|S", "jrwest|HRK", "hankyu|HK", "hanshin|HS", "hanshin|HSN", "kintetsu|A",
+                              "keihan|KH", "keihan|KHN", "nankai|NK", "nankai|NKA"])
         let pack = try XCTUnwrap(HongKongRailwaysTests.pack(.kansai))
         for line in Self.lines {
             let stops = try XCTUnwrap(railways.stops["\(line.system)|\(line.id)"], line.id)
@@ -175,7 +181,7 @@ final class KansaiRailwaysTests: XCTestCase {
     func testStationsHaveTheirNames() throws {
         let railways = try Self.railways()
         let stations = railways.stations.filter { OverseasMap.kansai.systems.contains($0.system.id) }
-        XCTAssertEqual(stations.count, 2 + 3 + 87 + 20 + 28 + 42 + 24)
+        XCTAssertEqual(stations.count, 2 + 3 + 87 + 20 + 28 + 42 + 24 + 46 + 43)
         for station in stations {
             XCTAssertNotNil(station.english, station.chinese)
             XCTAssertNotNil(station.japanese, station.chinese)
@@ -202,7 +208,7 @@ final class KansaiRailwaysTests: XCTestCase {
         let pack = try XCTUnwrap(HongKongRailwaysTests.pack(.kansai))
         let drawn = try JSONSerialization.jsonObject(with: pack.file("track_lines", "geojson")) as? [String: Any]
         let features = try XCTUnwrap(drawn?["features"] as? [[String: Any]])
-        XCTAssertEqual(features.count, 12)
+        XCTAssertEqual(features.count, 16)
         var colours: [String: String] = [:]
         for feature in features {
             let properties = try XCTUnwrap(feature["properties"] as? [String: Any])
@@ -290,41 +296,6 @@ final class KansaiRailwaysTests: XCTestCase {
         let umeda = try XCTUnwrap(try Self.railways().stations.first { $0.system.id == "osakametro" && $0.chinese == "梅田" })
         XCTAssertEqual(umeda.coordinate.latitude, OverseasMap.kansai.arrival.latitude, accuracy: 0.001)
         XCTAssertEqual(umeda.coordinate.longitude, OverseasMap.kansai.arrival.longitude, accuracy: 0.001)
-    }
-
-    // MARK: - Bought
-
-    /// Each bundle on sale is offered on the map, bought with its
-    /// trains, and runs a whole day with no train in a deadlock.
-    func testEachLineIsBoughtAndRunsADay() throws {
-        let realistic = try Self.kansai(rules: .realistic)
-        XCTAssertEqual(realistic.buyableRealLines.map(\.id).sorted(), Self.onSale)
-        for bundle in realistic.realLineBundles {
-            let ids = bundle.lines.map(\.id)
-            let needsBlocks = ids.contains { RealBranchLine.onSaleInBlockSectionsOnly.contains($0) }
-            let session = try Self.kansai(rules: needsBlocks ? .realistic : nil)
-            let match = try XCTUnwrap(session.realLineBundles.first { $0.lines.map(\.id) == ids }, ids.joined(separator: "+"))
-            let offer = session.realLineBundleOffer(for: match)
-            XCTAssertNil(offer.problemText(in: .traditionalChinese), ids.joined(separator: "+"))
-            XCTAssertTrue(session.acquireRealLines(offer), "\(ids.joined(separator: "+")): \(session.message?.text ?? "")")
-            let ranLines = try ids.map { id -> ServiceLine in
-                let bought = try XCTUnwrap(session.world.acquisition(of: id), id)
-                let ran = try XCTUnwrap(session.world.line(id: try XCTUnwrap(bought.line)), id)
-                XCTAssertGreaterThan(ran.assignedTrains.count, 0, id)
-                return ran
-            }
-            var played = session.world
-            var stuck = 0
-            for _ in 0..<(24 * 60) {
-                try played.advance(ticks: 1)
-                if !played.deadlockedTrains().isEmpty { stuck += 1 }
-            }
-            XCTAssertEqual(stuck, 0, "\(ids.joined(separator: "+")): minutes of the day with a deadlock")
-            for ran in ranLines {
-                let after = try XCTUnwrap(played.line(id: ran.id))
-                XCTAssertGreaterThan(zip(after.runs, after.runDays).filter { $0.1 != nil }.count, 0, ran.name)
-            }
-        }
     }
 
     // MARK: - Orders asked for

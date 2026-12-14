@@ -68,6 +68,7 @@ Lay the base map’s roads, rivers, woods and parks on the 3D map’s ground.	�
 Lay the real lines here	この一帯の実在路線を敷く
 Lay the {0}	{0}を実在どおりに敷く
 Lay the {0} ferry	{0}航路を引く
+Lay track	線路を敷く
 Lay track between two towns, give each a platform, then pick both in the Lines panel.	2つの町の間に線路を敷き、それぞれにホームを設けてから、路線パネルで両駅を選んでください。
 Lay track, build stations and open a line.	線路を敷き、駅を建て、路線を開設します。
 Layers	レイヤー
@@ -97,10 +98,12 @@ Left a full station	満員の駅から去った
 Left behind (times)	乗り残し（回）
 Left {0} min ago	{0}分前に発車
 Left: {0}	左：{0}
+Legend says villagers once hid in the hills from bandits, and whoever went back first sent up a lantern to say all was safe. Lantern season's nearly here, and more people come in to write their wishes every day.	言い伝えでは、昔、村人が匪賊から山に隠れて、先に村へ戻った人が天灯を上げて無事を知らせたんだって。もうすぐ天灯の季節で、願いごとを書きに来る人が日に日に増えているよ。
 Leisure	レジャー
 Leisure farm	観光農園
 Leisure farm · about {0} {1} here today, in the morning and home in the afternoon	観光農園 · 今日は約{0}人が午前に来て午後に帰宅
 Length	長さ
+Length: {0}	長さ：{0}
 Lengthening a platform is free; it grows along its own track, as far as the track is level and clear.	ホームの延長は無料です。線路が平坦で空いている所まで、自分の線路に沿って延びます。
 Lens	レンズ
 Lesson {0} passed	レッスン{0}クリア
@@ -126,6 +129,7 @@ Line	路線
 Line #{0}	路線 #{0}
 Line & Train	路線・種別
 Line Code	路線記号
+Line Details	路線の設定
 Line Up	滑走路進入
 Line code {0}	路線記号 {0}
 Line name	路線名
@@ -137,6 +141,7 @@ Line's default	路線の既定
 Line: {0}	路線：{0}
 Linear-motor metro	リニア地下鉄
 Lines	路線
+Lines and stations now show travel-time, frequency and transfer advice right in their panels.	路線や駅のパネルに所要時間・運転間隔・乗り換えの助言が表示されるようになりました。
 Lines: {0}	路線：{0}
 Link all three towns by rail	3つの町すべてを鉄道で結ぶ
 Link all {0} towns by rail	全{0}町を鉄道で結ぶ
@@ -144,12 +149,15 @@ Link for Transfers	乗り換えに設定
 Link its station to more stations where people live and more passengers ride; the airport draws more flights as they do.	この駅を人が住む駅へもっとつなぐと列車の利用者が増え、それに応じて空港の便も増えます。
 Link the two towns by rail	2つの町を鉄道で結ぶ
 Lists what needs you.	対応が必要なことを一覧にします。
+Liu Mingchuan's Railway	劉銘伝の鉄道
+Liu resigned through ill health in 1891, before the Keelung–Taipei line even opened. When the railway reached Hsinchu in 1893, his successor stopped there, citing cost and hard engineering. The track is done; now bring more riders aboard each day.	劉銘伝は1891年、基隆〜台北の線が開通する前に病で職を辞した。1893年に鉄道が新竹に達すると、後任は費用と難工事を理由にそこで止めてしまった。線路はできた。あとは毎日もっと多くの人を乗せよう。
 Live	リアルタイム
 Live Departure Board	発車案内板
 Load	乗車率
 Load Factor	乗車率
 Load {0}%	乗車率 {0}%
 Loading the 3D city…	3D都市を読み込み中…
+Loading the map… This usually takes a few seconds.	地図を読み込んでいます（通常は数秒かかります）。
 Loading trains	列車を読み込み中
 Loan	借入金
 Loan interest	借入金利息
@@ -158,7 +166,6 @@ Loan {0} · {1} a day in interest	借入金 {0} · 利息 1日{1}
 Loans	借入金
 Loans are borrowed and repaid {0} at a time, up to {1} in all, and no more than is owed.	借入と返済は{0}単位で、合計{1}まで、借入額を超えて返済はできません。
 Loans are on hold while funds are unlimited. Turn unlimited funds off to borrow or repay.	資金無制限の間は借入金が停止します。借入・返済するには資金無制限をオフにしてください。
-Lines and stations now show travel-time, frequency and transfer advice right in their panels.	路線や駅のパネルに所要時間・運転間隔・乗り換えの助言が表示されるようになりました。
 Local Feeder	地域接続
 Locating…	測位中…
 Location is off for this app. Search for a place or move the map instead, or turn location on in Settings.	このアプリの位置情報はオフです。場所を検索するか地図を動かすか、「設定」で位置情報をオンにしてください。
@@ -182,8 +189,10 @@ Loop	待避線
 Losing money	赤字のみ
 Lost money yesterday	昨日赤字
 Low	閑散
+Low morning sun from the east, just after sunrise.	日の出直後、東から低く差す朝の光です。
 Low-rise	低層
 Lower	下げる
+Lower 1 m	1 m下げる
 Lower track 8 m	線路を8 m下げる
 Lower {0} {1}	{0}を{1}下げる
 Lowest build cost	建設費が最安
@@ -198,7 +207,6 @@ Made by processing the 2020 Population Census and the 2021 Economic Census for B
 Made by processing the Geospatial Information Authority of Japan’s elevation tiles (国土地理院の標高タイルを加工して作成) along streets from © OpenStreetMap contributors, under the Open Database License (ODbL) 1.0; smoothed along each street.	国土地理院の標高タイルを加工して作成。© OpenStreetMap contributors（Open Database License (ODbL) 1.0）の道路中心線に沿って取得し、各道路ごとに平滑化しています。
 Made by processing the Geospatial Information Authority of Japan’s elevation tiles (国土地理院の標高タイルを加工して作成).	国土地理院の標高タイルを加工して作成
 Made for mountain lines: it climbs track other trains cannot.	山岳路線専用：ほかの列車が登れない山の線路を走れます。
-Made order	作成順
 Made the track double	複線化しました
 Maglev	リニア
 Maglev guideway	リニア用ガイドウェイ
@@ -242,7 +250,7 @@ Mass Rapid Transit (data.gov.tw)	捷運（data.gov.tw）
 Master Lin	林親方
 Match Device	端末に合わせる
 Match map (auto)	マップに合わせる（自動）
-Materials (realistic rules only): towns need them to grow. Outside connections: riders arrive from beyond the map's edge. Transfers (real-world maps): a station within 450 m of a real station gets riders changing from the real trains. Buying the map applies to a blank map; real-world maps decide for themselves.	建材（リアルルールのみ）：町の成長に必要です。地図外との接続：地図の外から旅客が来ます。乗り換え（実在の地図）：実在の駅から450 m以内の駅に、実在の列車から乗り換える旅客が来ます。地図の購入は白紙の地図に適用され、実在の地図は独自に決まります。
+Materials (realistic rules only): towns need them to grow. Outside connections: riders arrive from beyond the map's edge. Transfers (real-world maps): a station within 450 m of a real station gets riders changing from the real trains. Expanding the map with game funds applies to a blank map; real-world maps decide for themselves.	建材（リアルルールのみ）：町の成長に必要です。地図外との接続：地図の外から旅客が来ます。乗り換え（実在の地図）：実在の駅から450 m以内の駅に、実在の列車から乗り換える旅客が来ます。ゲーム内資金での地図の拡張は白紙の地図に適用され、実在の地図は独自に決まります。
 Mayor Chen	陳町長
 Mechanical relay click with brisk bell decay	リレー音とキレのある余韻のレトロチャイム
 Medium metro	中型地下鉄
@@ -294,7 +302,9 @@ Month {0} against the month before	{0}か月目と前月の比較
 Month {0} report: {1}	{0}か月目の月報：{1}
 Monthly report	月次レポート
 More	その他
+More and more customers come into town by train to buy tea. Shouldn't the ones who ride further pay a bit more?	列車で町へ茶を買いに来るお客がどんどん増えている。遠くから乗る人には、少し多めに払ってもらってもいいんじゃないか？
 More options	その他のオプション
+More people are starting to take the train. Put stations where the people are, and right in the middle of town is best.	列車に乗る人が増えてきました。駅は人のいる所に置きましょう。町の真ん中がいちばんです。
 More residents make a larger city. Its kind is the work it has more of than most cities, or tourism when your trains bring many visitors to its sights.	住民が多いほど都市の規模が大きくなります。種類は他の都市より多い仕事で決まり、列車が観光地に多くの観光客を運ぶと観光中心になります。
 More riders at {0}	{0}の利用者を増やす
 More rules	その他のルール
@@ -339,6 +349,9 @@ My Melodies	マイメロディ
 My Melodies ({0}/{1})	マイメロディ（{0}/{1}）
 My Railway	マイ鉄道
 My cab chime	マイ車内チャイム
+My dream is to make our company the biggest railway company in the country. Make money, reinvest it, make more. You know how it goes.	わしの夢は、この会社を国でいちばんの鉄道会社にすることだ。稼いで、また投資して、もっと稼ぐ。わかるだろう。
+My engine, Teng-Yun, came all the way from Germany. She's a little thing and wheezes on every steep grade, but hook on more coaches and each run carries a lot more people.	わしの機関車、騰雲号ははるばるドイツから来たんだ。小さくて急な坂のたびにあえぐが、客車をもっとつなげば1回でずっと多くの人を運べるぞ。
+My father spent his whole life digging coal at Shidi, and the coal trains left Jingtong every day. Now the cargo is people, so give them a reason to come back.	父は一生、石底で石炭を掘っていたよ。石炭列車は毎日菁桐を出ていった。今の積み荷は人だ。また来たくなる理由を作ってやってくれ。
 My melody {0}	マイメロディ {0}
 N	北
 N700	N700
@@ -363,6 +376,9 @@ Name This Save	セーブデータに名前を付ける
 Names	駅名
 Names and operators	名称と事業者
 Nankai 50000 series Rapi:t	南海 50000系「ラピート」
+Nankai Airport Line	南海空港線
+Nankai Electric Railway	南海電気鉄道
+Nankai Main Line	南海本線
 Nankai Series 50000 Rapi:t	南海50000系ラピート
 Nantou · opened 28 December 2009	南投 · 2009年12月28日開業
 Narrow-body jet	ナローボディ機
@@ -386,6 +402,8 @@ Nearby City Buses	周辺の路線バス
 Needs attention	要注意
 Needs attention: {0}	要注意：{0}
 Needs double track	複線が必要
+Neiwan Line: Into the Hakka Hills	内湾線：客家の山里へ
+Neiwan! Have you eaten yet? Come in, I'll make you a bowl of rice noodles. This was a town for timber and coal once, then it went quiet. Now the old street fills up every weekend, and all of it arrives by train.	内湾だよ！ごはん食べた？入って入って、米粉を1杯作ってあげる。ここは昔、木材と石炭の町で、それから寂れてしまったの。今は週末になると老街がいっぱいで、みんな列車で来るのよ。
 Net change in cash	現金の増減額
 Net from financing	財務活動による純額
 Net from investing	投資活動による純額
@@ -455,6 +473,7 @@ Ngong Ping Cable Car	昂坪ロープウェイ
 Night	夜間
 Night Control Room	ナイト指令室
 Night High-Contrast	夜間ハイコントラスト
+Night Lights	夜景
 Night market	夜市
 Nippo Line	日豊本線
 Nippo Line (Kokura–Oita)	日豊本線（小倉〜大分）
@@ -489,6 +508,7 @@ No line matches.	該当する路線はありません。
 No line runs here	通る路線なし
 No line runs over a depot's sidings, and a line would then have no way along its stops.	車両基地の留置線を通る路線はなく、路線が停車駅間を走れなくなります。
 No line yet. Tap Lines, then Pick on Map and your two stations.	まだ路線がありません。「路線」→「地図で選ぶ」の順にタップし、2つの駅をタップしてください。
+No line: the train belongs to no line, so it carries no one and has nowhere to go; No path ahead is what such a train, or one whose track was cut, shows. Put it on a line: select the train, open Lines, pick the line and assign the train to it (or give the line a new train there). If a train on a line shows No path ahead, check that the line's track still joins all its stops.	「路線なし」は、列車がどの路線にも属していないので、誰も運ばず行き先もない状態です。「前方に進路なし」は、そうした列車や線路が切れた列車に表示されます。列車を路線に入れましょう。列車を選んで「路線」を開き、路線を選んで列車を割り当てます（またはそこで路線に新しい列車を入れます）。路線の列車に「前方に進路なし」と出たら、路線の線路がまだすべての停車駅をつないでいるか確かめましょう。
 No loan	借入金なし
 No matching routes or stations	一致する路線・駅がありません
 No matching viewpoints	一致する見どころがありません
@@ -681,6 +701,7 @@ On Hong Kong’s map, how many passengers and flights the airport has in a day, 
 On Hong Kong’s map, how many people live and work round each station, which sets how many ride from it and where they go.	香港の地図で各駅の周りに住む人と働く人の数。駅の利用者数と行き先を決めます。
 On Hong Kong’s map, the land and the sea, roads, parks, woods and place names, on the flat map and the 3D map.	香港の地図の陸と海、道路、公園、森林、地名。平面地図と3D地図の両方で使います。
 On Kansai’s 3D map, how the roads rise and fall along the hills.	京阪神の3Dマップで、坂道に沿った道路の起伏を表すデータです。
+On Kansai’s 3D map, the shape of Abeno Harukas and the ground it stands on.	京阪神の3Dマップで、あべのハルカスの形と建つ地面。
 On Kansai’s map, how many passengers and flights each of these airports has in a day, and where their flights go.	関西の地図で、これらの空港それぞれの1日の旅客数と便数、および就航先。
 On Kansai’s map, the outlines and uses of the buildings on the 3D map, and their storeys where they are recorded.	京阪神の3D地図の建物の形と用途、および記録のある階数。
 On Kansai’s map, the sea, lakes and rivers, roads, parks, the airports and place names, on the flat map and the 3D map.	京阪神の地図の海と湖と川、道路、公園、空港、地名。平面地図と3D地図の両方で使います。
@@ -691,13 +712,17 @@ On Taiwan’s 3D map, how roads across the main island and Kinmen track surveyed
 On Time	定刻
 On a map of Taiwan, how often it rains and thunders in each month in each part of the island: the north’s wet winters, the south’s dry ones and summer thunderstorms.	台湾の地図の各地で、月ごとに雨や雷がどれくらいあるか：北部の雨の多い冬、南部の乾いた冬、夏の雷雨。
 On a map of the real place.	実在の場所の地図で。
+On a map that is bought tile by tile, tap Expand Map at the bottom left of the map (put the build tools away first; while building, the message about land not yet yours has the same button), then tap a tile next to one you own. The price depends on how many tiles you own, and you must have carried enough riders in a day to unlock the next. Track and stations can only be built on land you own.	区画ごとに買い足す地図では、地図左下の「地図を拡張」をタップし（先に建設ツールをしまいます。建設中は、まだ自社の土地でないことを知らせるメッセージに同じボタンがあります）、自社の区画の隣の区画をタップします。価格は持っている区画の数で決まり、次の区画を開けるには1日に十分な乗客を運んでいる必要があります。線路と駅は自社の土地にしか建設できません。
 On a real-world map, acquire every real railway line available for sale.	実景マップで、買収可能な実在鉄道路線をすべて買収します。
+On a real-world map, open Lines: Real lines for sale lists the TRA branch lines whose stations are all on the map, such as the Pingxi or Jiji Line. Tap one to see its price; it comes with its track, stations, trains and real timetable. A station on such a line has the same button at the top of its panel. When none is listed, the line under the heading says why.	実在の地図で「路線」を開くと、「買収できる実在路線」に、駅がすべて地図上にある台湾鉄道の支線（平渓線や集集線など）が並びます。タップすると価格が表示され、線路・駅・列車・実際の時刻表が一緒に付いてきます。そうした路線の駅でも、駅パネルの上部に同じボタンがあります。1つも並んでいないときは、見出しの下にその理由が表示されます。
 On a real-world map, tap a search result and Build Here is there at once; places whose names match come first.	実在の地図の場所選びでは、検索結果をタップするとすぐ「ここに建設」を押せます。名前が一致する場所が先頭に並びます。
 On a trip: try again when it finishes	運行中：便が終わってから再試行
 On approach	進入中
+On narrow windows, Split View and the largest text sizes, the photo menus, map alerts, the delay choice and the next station while driving are no longer cut off.	狭いウィンドウやSplit View、最大の文字サイズでも、撮影メニュー、地図の通知、遅延の選択、運転中の次の駅名が切れなくなりました。
 On older iPhones the 3D map runs more smoothly and uses less battery.	古いiPhoneでも3D地図がなめらかに動き、電池も長持ちします。
 On sale · {0}	販売中 · {0}
 On show	展示中
+On single track, trains wait for each other at the passing loops. Make a stretch double track and they run through it.	単線では、列車は待避線で互いを待ちます。一部の区間を複線にすれば、列車はそこを止まらずに走り抜けます。
 On the 3D map, Kaohsiung Station's green canopy no longer overlaps the Kaohsiung Main Station landmark.	3D地図で高雄駅の駅舎が高雄駅ランドマークと重ならなくなりました。
 On the 3D map, buses and cars keep to the road on hills and flyovers instead of sinking into it or floating over it.	3D地図で、バスや車が坂道や高架道路の路面に沿って走るようになり、路面に沈んだり浮いたりしなくなりました。
 On the 3D map, roads and their markings hug the ground, distant crossings and centre lines no longer shimmer, and street lights stay under low bridges at night.	3D地図の道路と路面標示が地面にしっかり沿うようになり、遠くの横断歩道や中央線がちらつかず、夜の高架下の街灯の光も橋の上に漏れなくなりました。
@@ -725,7 +750,11 @@ On the Japan map, the Kumamoto tram no longer leaves Kengunmachi without a tram 
 On the Japan map, the main hall and watchtower of Yoshinogari and the Mandaken mine now stand.	日本地図に吉野ヶ里遺跡の主祭殿と物見櫓、万田坑が加わりました。
 On the Kansai map you can buy Osaka Metro's Midosuji Line, JR's Kyoto and Kobe Lines and Hankyu's Kyoto Line; at Shin-Osaka they cross on three levels.	京阪神の地図でOsaka Metro御堂筋線、JR京都線・神戸線、阪急京都線を買収できます。新大阪では3路線が立体交差します。
 On the Kansai map, JR's Hanwa Line and Kansai Airport Line are on sale with Hineno Depot; under realistic rules, the Haruka limited express from Kyoto to Kansai Airport comes with them.	京阪神の地図でJR阪和線と関西空港線を日根野支所付きで買収できます。リアルルールでは京都〜関西空港の特急「はるか」も加わります。
+On the Kansai map, buy Keihan's Main, Oto and Nakanoshima Lines and Nankai's Main and Airport Lines, and change at Kyobashi, Yodoyabashi, Namba, Shin-Imamiya and Kansai Airport.	京阪神の地図で京阪本線・鴨東線・中之島線と南海本線・空港線を買収でき、京橋、淀屋橋、難波、新今宮、関西空港で乗り換えられます。
 On the Kansai map, buy the Hanshin Main Line, the Hanshin Namba Line and the Kintetsu Namba and Nara Lines together, and change at Amagasaki and Osaka-Namba.	京阪神の地図で阪神本線・阪神なんば線・近鉄難波線・奈良線をまとめて買収でき、尼崎と大阪難波で乗り換えられます。
+On the Kansai map, the Haruka now ends at its bay platform beside Kyoto Station instead of running through the building, and the Osaka Loop Line stops at platforms 1 and 2 at Osaka Station.	京阪神の地図で特急「はるか」が京都駅の駅舎を突き抜けず、駅舎横の頭端式ホームに止まるようになりました。大阪環状線は大阪駅の1・2番線に止まります。
+On the Kyushu map, Munakata Taisha's Hetsumiya stands in its real place and Fukuoka Tower has its true width.	九州の地図で宗像大社辺津宮が正しい位置に立ち、福岡タワーの幅も実測どおりになりました。
+On the Kyushu map, the Kumamoto Tram A Line can now be bought cleanly after the Hohi Line is already in place.	九州マップで豊肥本線を先に購入していても、熊本市電A系統が交差高さ不足で買えなくなる問題を直しました。
 On the Simulator the figures say little about a device.	シミュレータでの数値は実機の参考になりません。
 On the TRA Yilan Line under realistic rules, the 06:45 train from Yilan is sent out again instead of staying in the depot.	リアルなルールの台鉄宜蘭線で、宜蘭6:45発の始発列車が車庫に残らず、再び発車するようになりました。
 On the TRA Yilan Line under realistic rules, trains no longer come to a stand for good at Luodong in the evening, so the rest of the day's trains run.	リアルルールの台鉄宜蘭線で、夕方に羅東で列車が止まったままにならなくなり、その後の列車も通常どおり運行します。
@@ -739,12 +768,13 @@ On the first of every month the city asks for up to three things. Take one on an
 On the ground	地平
 On the map, arrows on a line's colour show a track its trains take one way only.	地図上の路線色の矢印は、列車がその線路を一方向にしか通らないことを示します。
 On the mark	停止位置ぴったり
+On the real-world map of Taiwan you can buy the North-Link Line from Su'aoxin to Hualien, with its Hualien depot and real timetable. It shares Su'aoxin with the Yilan Line.	台湾の実在の地図で北廻線（蘇澳新〜花蓮）を花蓮機務段と実際の時刻表付きで買収できます。蘇澳新駅は宜蘭線と共用です。
 On the stopping point	停止位置ぴったり
 On the track	線路上
 On the train roster's Arrange page, the rows and the hours scroll again; hold a name or a box still to drag it.	列車運用表の「配置」ページで上下左右のスクロールが再び機能するようになりました。車両名や枠を長押しするとドラッグできます。
 On this device only	この端末のみ
 On this line, about {0} riders a day pay this train's fixed cost (its trips cost more).	この路線では、1日約{0}人の運賃でこの列車の固定費をまかなえます（走行費は別）。
-On time	定刻率
+On time	定刻
 On time {0}: {1} of {2} trips over {3} min late	定時率{0}：{2}便中{1}便が{3}分超の遅れ
 On time, 7 days	7日間の定時率
 On time, last {0} days: {1} (Taiwan Railway, past year: {2})	直近{0}日の定時率：{1}（台鉄の過去1年：{2}）
@@ -767,20 +797,30 @@ One platform beside a single track.	単線の脇にホーム1面。
 One station. A line needs a second one along the track.	駅が1つできました。路線には線路沿いにもう1駅必要です。
 One to three letters A–Z or digits, such as BL or R2. Leave it empty for a code from the line's colour.	A～Zの英字または数字1～3文字（例：BL、R2）。空欄にすると路線色から付けます。
 One track swings out round the station so the two tracks share one platform between them. Lines keep their platforms; a train in the way goes back to the start of its line.	片方の線路を駅の外側へ振り出し、2線で1面のホームを共有します。路線のホーム指定は維持され、支障する列車は路線の始発に戻ります。
+One train leaves people waiting. Run a second: the two pass each other at a passing loop on the single track.	列車1本では待たされる人が出ます。2本目を走らせましょう。2本の列車は単線の途中の待避線で行き違います。
+One year, and Jingtong's platform is as lively as when I was a boy. My father would say the line struck a new seam, and this one's made of passengers.	1年たって、菁桐のホームはわしが子どものころみたいににぎやかだ。父なら、この線は新しい鉱脈を掘り当てたと言うだろう。今度の鉱脈は乗客だ。
+One year, and the trains from Ershui to Checheng are full every day. When I was young I watched timber ride this line out of the hills; now it's visitors riding in.	1年たって、二水から車埕までの列車は毎日満員です。若いころは木材がこの線で山から出ていくのを見ていたが、今は観光客が乗ってやって来る。
+One year, and the trains to Neiwan run full all week. The old people will tell you the line came for timber and stayed for the people. I'll put an extra egg in your noodles.	1年たって、内湾行きの列車は1週間ずっと満員。お年寄りは言うのよ、この線は木材のために来て、人のために残ったって。あなたの米粉には卵を1つおまけしておくわ。
 Only a managed company can borrow.	借り入れできるのは経営モードのみです。
 Only a managed company can sign a term loan. Free play cannot.	定期借入を契約できるのは経営モードのみです。フリープレイでは契約できません。
 Only affordable	購入可能のみ
 Only the stations picked	選んだ駅のみ
+Only the track layout: an island platform stands between the two tracks, so the new track lies 11 m out and needs 88 m of straight, level track past each end of the platform; side platforms stand outside each track, 5 m apart, and need 50 m. Trains and passengers use both the same way. Each choice in the station panel's platform track menu shows its cost.	違うのは線路の配置だけです。島式ホームは2本の線路の間にあるので、新しい線路は11 m外側に敷かれ、ホームの両端の先に88 mずつ直線で平坦な線路が必要です。相対式ホームはそれぞれの線路の外側にあって線路の間隔は5 m、必要な長さは50 mです。列車と乗客はどちらも同じように使います。駅パネルのホーム線メニューに、それぞれの費用が表示されます。
 Only the types this line's track carries are listed.	この路線の線路を走れる車種だけを表示しています。
 Only {0} trains run on it, and it joins only the same guideway. It can't cross ordinary track on the level: go over or under it.	{0}の列車だけが走れ、同じ軌道桁にしかつながりません。普通の線路とは平面交差できないので、上か下を越えてください。
 Only {0}% of {1}'s passengers got a train yesterday. At 80% the town round it grows taller: run more trains.	昨日、{1}の乗客のうち列車に乗れたのは{0}%だけでした。80%になると周辺の町が高層化します：増発しましょう。
 Opacity	不透明度
 Open Bus Route	バス路線を開設
+Open Collection in Settings and pick a train. One finger turns the camera round it, a pinch comes closer or moves back, and two fingers move the camera sideways.	「設定」で「図鑑」を開き、列車を選びます。1本指でカメラが列車の周りを回り、ピンチで近づいたり離れたりし、2本指でカメラを横に動かせます。
 Open Ferry Route	フェリー航路を開設
 Open Ferry Route · {0}	フェリー航路を開設 · {0}
 Open Finance	財務を開く
 Open Government Data License	Open Government Data License
 Open Line	路線を開業
+Open Lines and pick the line. Under Headway and trains, choose how often a train should come, then tap the button once. The trains the line lacks are bought and set off evenly apart; if it has more than it needs, the extra ones go to no line: those waiting back to the depot, the others after their trip. If a time of day is set to more trains than the line has, a warning says so, with a button that buys the rest. On single track trains can only pass at stations, so a line holds just a few trains: to run more, build double track or passing loops (see "Why does my line run only one train at a time?").	「路線」を開いて路線を選びます。「運転間隔と列車数」で列車が来る間隔を選び、ボタンを1回タップします。足りない列車が購入され、等間隔で出発します。多すぎる列車は路線から外れ、待機中の列車は車両基地へ、走行中の列車はその運行を終えてから戻ります。ある時間帯に路線の列車より多い本数が設定されていると警告が出て、残りを購入するボタンが表示されます。単線では列車は駅でしか行き違えないので、走れる本数はわずかです。もっと走らせるには、複線か待避線を建設しましょう（「なぜ路線に列車が1本しか走らないの？」を参照）。
+Open Lines and tap Network Flow at its top left (or the button in the Passenger load map layer's key). Lines lists each line's riders yesterday, length, riders per kilometre and peak trains. Busiest lists the sections fullest against what their trains carry. Unmet lists those waiting half an hour or more, those who took a scooter, a car or found the fare too high, and stations with riders no line joins. Tap a row to see it on the map.	「路線」を開き、左上の「路線網分析」をタップします（「輸送量」地図レイヤーの凡例のボタンからも開けます）。「路線」には各路線の昨日の利用者数、長さ、1 kmあたりの利用者数、ピーク時の列車本数が並びます。「最混雑区間」には、列車の輸送力に対していちばん混む区間が並びます。「未充足需要」には、30分以上待った人、スクーターや車を使った人、運賃が高すぎると感じた人、どの路線ともつながらない利用者のいる駅が並びます。行をタップすると地図上に表示されます。
+Open Lines, pick the line, and under Add an express (stopping pattern) on the line's page choose the first and last stop and tap Add: a run over part of the line is a short working; switch on Non-stop to call at the two ends only. They run beside the all-stops trains, so give the line enough trains for all of them.	「路線」を開いて路線を選び、路線ページの「急行を追加（停車パターン）」で最初と最後の停車駅を選び、「追加」をタップします。路線の一部だけを走る運行が区間運転です。「直行」をオンにすると両端の駅にだけ停まります。各駅停車と並んで走るので、すべてに足りるだけの列車を路線に入れましょう。
+Open Lines, pick the line, choose how often a train comes and tap Buy … and Start Service: the trains are bought, wait at the first station and leave in turn. A line with no train carries no one, and the station master says so. More trains mean shorter waits but higher running costs; add cars when stations are crowded and trains when they are full.	「路線」を開いて路線を選び、運転間隔を選んで「…本購入して運行開始」をタップします。列車が購入され、始発駅で待ってから順に発車します。列車のない路線は誰も運ばず、駅長がそう知らせてくれます。列車を増やすと待ち時間は短くなりますが、運行費は上がります。駅が混んでいたら車両を増やし、列車が満員なら列車を増やしましょう。
 Open a ferry with the Transit tool's Ferries mode: tap piers on the shore, or lay one of these crossings where the map has it.	「交通ツール」の「フェリー」モードで開設：岸の桟橋をタップするか、地図にあるこれらの航路を引きます。
 Open a second line	2本目の路線を開設
 Open a second line; riders change trains where the lines meet.	2本目の路線を開設。路線が交わる駅で乗客が乗り換えます。
@@ -788,6 +828,9 @@ Open and pause	開いて一時停止
 Open for {0} more day{1}	あと{0}日受付
 Open the Melody Workshop from Settings, a station panel or a line panel to compose your own station departure melodies and choose a 1-bar chime that plays before cabin announcements. In the Sound Hub, each passenger line can use different melodies for its outbound and inbound directions. To share a melody with friends—even offline—tap Copy Code to copy its plain-text share code, or Import Code to load one.	「設定」、駅パネル、路線パネルから「メロディ工房」と「サウンドハブ」を開くと、駅の発車メロディを自作したり、車内放送の前に鳴る1小節のチャイムを選んだりできます。旅客路線ごとに、往路・復路で別のメロディを設定することも可能です。作ったメロディは「コードをコピー」でテキストの共有コードにし、オフラインでも「コードを読み込む」から友達と交換できます。
 Open the company's figures	経営データを開く
+Open the game menu (the three lines at the top) and choose Report a Problem. It writes a note with the version, your device and what is in the game, for Mail, Messages or any app you choose; you may also attach the game's save and what you did since, so the problem can be played again. Nothing is sent until you send it. Settings has the same button, and the report says where to send it.	ゲームメニュー（上部の三本線）を開き、「問題を報告」を選びます。バージョン、端末、ゲームの状況を書いたメモができ、メール、メッセージ、好きなアプリで送れます。ゲームのセーブデータとその後の操作を添付すると、問題を再現できます。あなたが送信するまで何も送られません。「設定」にも同じボタンがあり、報告画面に送り先が書かれています。
+Open the game menu and choose Tutorial. The station master's first-line card on the start screen also starts a short tutorial game of about five minutes.	ゲームメニューを開いて「チュートリアル」を選びます。スタート画面の駅長の「最初の路線」カードからも、5分ほどの短いチュートリアルゲームを始められます。
+Open the game menu, choose Make a Postcard, then Share Network. A friend who opens it can start a game from your network or just look round it.	ゲームメニューを開き、「ポストカードを作る」から「路線網を共有」を選びます。受け取った友達は、あなたの路線網からゲームを始めたり、眺めたりできます。
 Open this bus route	このバス路線を開設
 Open this ferry route	このフェリー航路を開設
 Open this line	この路線を開く
@@ -799,6 +842,7 @@ OpenFreeMap © OpenMapTiles Data from OpenStreetMap. The map data is © OpenStre
 OpenMapTiles schema	OpenMapTiles スキーマ
 OpenStreetMap copyright	OpenStreetMap 著作権
 OpenStreetMap data © OpenStreetMap contributors, under the Open Database License.	OpenStreetMap データは © OpenStreetMap contributors、Open Database License に基づき利用。
+Opening 3D view on a large network no longer piles up cancelled scene builds or drops automatic graphics quality while the first frame loads.	大きな路線網で3Dを開いてもキャンセルされた構築が重なって落ちず、初回読み込み中に自動画質が下がらなくなりました。
 Opening the 3D map no longer rewrites the train models to storage at every launch.	3D地図を開くたび、列車モデルをストレージへ書き直さなくなりました。
 Opening the network	路線網を開いています
 Opens in lesson {0}	レッスン{0}で解放
@@ -828,7 +872,10 @@ Original 3/4 white-key motifs you can preview, share, or customize in Compose.	�
 Original Presets	オリジナルプリセット
 Osaka International Airport (Itami)	大阪国際空港（伊丹）
 Osaka Metro 30000 series	Osaka Metro 30000系
-Osaka Metro’s Midosuji Line, the Sanyo Shinkansen from Shin-Kobe to Shin-Osaka, the Tokaido Shinkansen from Shin-Osaka to Maibara, JR West’s Kyoto and Kobe Lines and Osaka Loop Line and Hankyu’s Kyoto Main Line, with their stations’ names in Chinese, English and Japanese. There is no published timetable, so their trains run at estimated intervals and call at every station.	Osaka Metro御堂筋線、山陽新幹線の新神戸〜新大阪、東海道新幹線の新大阪〜米原、JR西日本のJR京都線・JR神戸線と大阪環状線、阪急京都本線で、駅名は中国語・英語・日本語です。公開された時刻表がないため、列車は推定の運転間隔で走り、各駅に停車します。
+Osaka Metro 400 series	Osaka Metro 400系
+Osaka Metro 66 series	Osaka Metro 66系
+Osaka Metro’s Midosuji Line, the Sanyo Shinkansen from Shin-Kobe to Shin-Osaka, the Tokaido Shinkansen from Shin-Osaka to Maibara, JR West’s Kyoto, Kobe, Osaka Loop, Hanwa and Kansai Airport Lines (with the Haruka limited express), Hankyu’s Kyoto Main Line, Hanshin’s Main and Namba Lines and Kintetsu’s Namba and Nara Lines, with their stations’ names in Chinese, English and Japanese. Some lines run at estimated intervals, while through-running, rapid and limited-express services follow scheduled calling patterns.	Osaka Metro御堂筋線、山陽新幹線の新神戸〜新大阪、東海道新幹線の新大阪〜米原、JR西日本のJR京都線・JR神戸線・大阪環状線・阪和線・関西空港線（特急「はるか」を含む）、阪急京都本線、阪神本線・阪神なんば線、近鉄難波線・奈良線で、駅名は中国語・英語・日本語です。一部の路線は推定の運転間隔で走り、直通列車や快速急行・特急は時刻表の停車パターンに従って運行します。
+Osaka's skyline on the Kansai 3D map gains the Umeda Sky Building, with its floating garden between the twin towers, and the 300 m Abeno Harukas by Tennoji.	京阪神の3D地図の大阪の街並みに、2棟の間に空中庭園が浮かぶ梅田スカイビルと、天王寺の高さ300 mのあべのハルカスが加わりました。
 Osaka, Shin-Osaka, Kyoto and Hankyu Osaka-Umeda stations join in 3D, with surveyed elevated roads and bridges across Kansai's six prefectures.	大阪駅・新大阪駅・京都駅・阪急大阪梅田駅の3D実景駅舎を追加し、関西6府県の高架道路や橋も高さ別に立体表示されます。
 Other	その他
 Other Americas	その他の南北アメリカ
@@ -836,10 +883,13 @@ Other Asia	その他のアジア
 Other Effects	その他の効果音
 Other Europe	その他のヨーロッパ
 Other Oceania and Africa	その他のオセアニア・アフリカ
+Other regions unlock when flights begin. Rovaniemi is always available.	ほかの地域は航空路線が開通すると遊べます。ロヴァニエミはいつでも遊べます。
+Our investigation finds more and more people moving near the stations, and agents say land by the station is the hottest property in town.	取材の結果、駅の近くに引っ越す人がますます増えていることがわかりました。不動産業者によると、駅前の土地は町いちばんの人気物件だそうです。
 Out of days	時間切れ
 Outbound	往路
 Outbound (To {0})	往路（{0}方面）
 Outer ring (reverse)	外回り（逆順）
+Outline and storeys: © OpenStreetMap contributors, ODbL 1.0.	外形と階数：© OpenStreetMap contributors、ODbL 1.0。
 Outlines and heights: Building data, Lands Department, Government of the Hong Kong SAR, via the CSDI Portal (Common Spatial Data Infrastructure), used under the CSDI Portal Terms and Conditions of Use; the Government and the Lands Department keep their intellectual property rights in the data. What each building is used for: © OpenStreetMap contributors, under the Open Database License (ODbL) 1.0, data to November 2026; the file made from them and the tool that makes it come with the app. Where a building’s height is not recorded, the game estimates it from the recorded buildings like it and from WorldPop’s population (CC BY 4.0). The shapes of the landmark towers and Penny’s Bay waterfront resort hotels, and where the Tsing Ma Bridge’s towers stand and how tall they are: 3D Visualisation Map (non-textured individualised models), Lands Department, Government of the Hong Kong SAR, via Open3Dhk and the CSDI Portal, used under the CSDI Portal Terms and Conditions of Use; the Government and the Lands Department keep their intellectual property rights in the data. Hong Kong International Airport’s terminals and control tower: the game’s own models, checked against the Lands Department’s outlines.	形と高さ：Building data、香港特別行政区政府地政総署、CSDI Portal（Common Spatial Data Infrastructure）経由、CSDI Portal の利用規約に基づき利用。データの知的財産権は香港特別行政区政府および地政総署に帰属します。建物の用途：© OpenStreetMap contributors、Open Database License (ODbL) 1.0 に基づき利用、2026年11月までのデータです。これから作ったファイルと、それを作るツールはアプリに同梱しています。高さの記録がない建物は、記録のある同種の建物と WorldPop の人口（CC BY 4.0）からゲームが推定します。ランドマークタワーと竹篙湾海浜の3棟のリゾートホテルの形、および青馬大橋の主塔の位置と高さ：3D Visualisation Map（non-textured individualised models）、香港特別行政区政府地政総署、Open3Dhk および CSDI Portal 経由、CSDI Portal の利用規約に基づき利用。データの知的財産権は香港特別行政区政府および地政総署に帰属します。香港国際空港のターミナルビルと管制塔：ゲーム独自のモデルで、地政総署の建物の外形と照合しています。
 Outlines and heights: Building data, Lands Department, Government of the Hong Kong SAR, via the CSDI Portal (Common Spatial Data Infrastructure), used under the CSDI Portal Terms and Conditions of Use; the Government and the Lands Department keep their intellectual property rights in the data. What each building is used for: © OpenStreetMap contributors, under the Open Database License (ODbL) 1.0, data to November 2026; the file made from them and the tool that makes it come with the app. Where a building’s height is not recorded, the game estimates it from the recorded buildings like it and from WorldPop’s population (CC BY 4.0). The shapes of the landmark towers, and where the Tsing Ma Bridge’s towers stand and how tall they are: 3D Visualisation Map (non-textured individualised models), Lands Department, Government of the Hong Kong SAR, via Open3Dhk; the Government and the Lands Department keep their intellectual property rights in the data.	形と高さ：Building data、香港特別行政区政府地政総署、CSDI Portal（Common Spatial Data Infrastructure）経由、CSDI Portal の利用規約に基づき利用。データの知的財産権は香港特別行政区政府および地政総署に帰属します。建物の用途：© OpenStreetMap contributors、Open Database License (ODbL) 1.0 に基づき利用、2026年11月までのデータです。これから作ったファイルと、それを作るツールはアプリに同梱しています。高さの記録がない建物は、記録のある同種の建物と WorldPop の人口（CC BY 4.0）からゲームが推定します。ランドマークタワーの形と、青馬大橋の主塔の位置と高さ：3D Visualisation Map（non-textured individualised models）、香港特別行政区政府地政総署、Open3Dhk 経由。データの知的財産権は香港特別行政区政府および地政総署に帰属します。
 Outlines: © OpenStreetMap contributors, ODbL 1.0.	外形：© OpenStreetMap contributors、ODbL 1.0。
@@ -915,6 +965,7 @@ of track	線路延長
 on no line	路線未割当
 on the mark	停止位置ぴったり
 on time	定刻
+opaque scene	不透明シーン
 open this bus route	このバス路線を開設
 open this ferry route	このフェリー航路を開設
 open this line with a train	列車1本でこの路線を開設
