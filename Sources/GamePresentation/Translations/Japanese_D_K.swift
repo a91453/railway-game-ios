@@ -168,6 +168,7 @@ Drive Again	もう一度運転
 Drive this train to its next stop yourself.	この列車を次の停車駅まで自分で運転します。
 Drivers and dispatchers	運転士と指令員
 Drives on to the next stop with the same settings.	同じ設定のまま次の駅まで運転を続けます。
+Driving a train feels truer to its kind: it pulls hard from a stand and eases off near top speed, high-speed trains brake more firmly as they slow for a station, and each kind has its own emergency brake.	列車の運転が車種ごとの特性に近づきました。発進は力強く、最高速度付近では加速が緩やかになり、高速列車は駅に向けて減速するほどブレーキがよく効き、非常ブレーキも車種ごとに異なります。
 Drop {0} on a row of another line	{0}を別の路線の行にドロップ
 Drop {0} on the row of the line it should run	{0}を走らせる路線の行にドロップ
 Due	期日
@@ -387,6 +388,7 @@ Fold the legend	凡例をたたむ
 Folded	折りたたみ
 Follow	追従
 Follow a Bus	バスに追従
+Follow an electric train or metro as it pulls away and its motor now rises in one smooth note from 30 to 55 km/h.	電車や地下鉄の発進を追いかけると、時速30〜55 kmでモーター音がなめらかに上がっていきます。
 Follow any train from inside a 3D cab with six train-matched interiors, raindrops and wipers on the glass, and a clean-view toggle.	3D運転台ビューを追加。車種に合わせた6種類の運転台、雨の日の雨粒とワイパーを備え、ワンタップでクリア視界にも切り替えられます。
 Follow in 3D	3Dで追従
 Following	追従中
@@ -395,6 +397,7 @@ Following a train at 1×, the camera now comes in close at ordinary train speeds
 Following a train for a long time, or watching trains run into a big station, no longer gets slower and slower.	列車を長く追いかけたり、大きな駅に列車が入るのを見ていたりしても、だんだん重くならなくなりました。
 Following a train from behind or from the side, the camera now comes closer and wider the faster it goes, so the ground rushes past at speed. Reduce Motion turns this off.	列車を後方や横から追いかけるとき、速いほどカメラが近く広角になり、地面が流れるスピード感が出ます。「視差効果を減らす」がオンのときは変わりません。
 Following a train from the cab at ten times speed on mountain lines such as the Hohi Line runs more smoothly.	豊肥本線などの山岳路線で、運転席視点の10倍速追従がなめらかになりました。
+Following a train in 3D lets go of the scenery left behind out of sight, and towns full of schools, clinics and factories use far less memory up close, so there is less stutter.	3Dで列車を追うとき後方の見えない景色を解放し、学校や診療所、工場の多い街の近景もメモリを大幅に節約するため、カクつきが減りました。
 Following a train, tap Window again to look out of the other side.	列車を追いかけているとき、「車窓」をもう一度タップすると反対側の車窓に切り替わります。
 Following {0}	{0}に続行
 Follows one of your trains. Tap again for the next one.	あなたの列車の1本を追います。もう一度タップで次の列車へ。
@@ -538,6 +541,7 @@ Grey	グレー
 Ground	地面
 Ground 0 m	地上 0 m
 Ground-level stations on the Japan map have Japanese station buildings that go up a size as the station grows, long single-post platform roofs and railings at the platform ends.	日本地図の地上駅は日本の駅舎になり、駅を拡張すると一回り大きくなります。ホームには一本柱の長い上屋と、端に柵が付きました。
+Ground: made by processing the Geospatial Information Authority of Japan’s elevation tiles (国土地理院の標高タイルを加工して作成).	地面：国土地理院の標高タイルを加工して作成。
 Grow the map's towns to {0} residents.	沿線の街を発展させ、マップの総人口を {0} 人にします。
 Grow the town round {0}	{0}周辺の町を育てる
 Grown from {0} to {1} trips a day · {2} yesterday	1日{0}→{1}旅客に増加 · 昨日{2}
@@ -556,13 +560,17 @@ Halt	招呼駅
 Hamlet	集落
 Handed {0} to the city.	{0}を都市に引き渡しました。
 Handle	ハンドル
+Hankyu 1000 series	阪急 1000系
 Hankyu 2300 series	阪急 2300系
+Hankyu Series 1000	阪急1000系
 Hankyu Series 2300	阪急2300系
 Hanshin 1000 series	阪神 1000系
+Hanshin 5700 series	阪神 5700系
 Hanshin Electric Railway	阪神電気鉄道
 Hanshin Main Line	阪神本線
 Hanshin Namba Line	阪神なんば線
 Hanshin Series 1000	阪神1000系
+Hanshin Series 5700	阪神5700系
 Harbour	港
 Heading to {0}	{0}へ向かう
 Heading to {0}, {1} to go	{0}へ向かう、あと{1}
@@ -726,8 +734,12 @@ Imported melody "{0}".	メロディ「{0}」を読み込みました。
 Improved cabin announcement pronunciation for station names across Taiwan, Hong Kong, Kyushu and Lapland.	台湾・香港・九州・ラップランドの駅名について、車内放送の読み上げ精度を改善しました。
 In 3D on large networks, the map now loads only the current region's map packs and sheds distant chunks early to keep memory smooth.	大規模路線網の3D表示で、現在の地域の地図パックのみを読み込み、遠方のチャンクを早めに解放してメモリ消費を抑えるようにしました。
 In 3D, more than a dozen trains look closer to the real ones, from the EMU3000 and the push-pull Tze-Chiang to JR Kyushu's 787, 883 and 885 and the monorail.	3DでEMU3000やプッシュプル自強号から、JR九州の787系・883系・885系、モノレールまで、十数種類の列車が実車に近づきました。
+In 3D, railway cuttings in central Osaka, Kyoto, Kobe and West Kowloon now have upright concrete walls instead of wide grass banks.	3Dで大阪・京都・神戸・西九龍の市街地にある鉄道の切通しが、幅の広い草の斜面ではなく垂直のコンクリート擁壁になりました。
+In 3D, retaining walls along hillside roads have real thickness and a coping, high fills get a railing, and three or four viaducts side by side share one pier.	3Dで坂道沿いの擁壁に厚みと笠木が付き、高い盛土には防護柵が付き、3〜4本並んだ高架橋は1本の橋脚を共用します。
+In 3D, the shops in front of big stations include a new office block with an arcade, a columned bank and a metro entrance you can see leads underground.	3Dで大きな駅の駅前に、アーケード付きのオフィスビル、列柱のある銀行、地下へ続くのが分かる地下鉄出入口が建つようになりました。
 In 3D, the wooden stations at Zhuifen, Bao'an and Jiji look like the real buildings, with their forecourts, palm, fences, flower pots and name boards.	3Dで追分・保安・集集の木造駅舎が実物どおりになり、駅前広場、ヤシの木、柵、植木鉢、駅名板もそのまま残っています。
 In Build → Station, pick a 1-track, 2-track or 4-track template card, tap the track, then tap ✓. Each template sets a matching platform layout and suggested car length (4, 6 or 8 cars). On double track, 2-track templates switch between island and side platforms, and both 2-track and 4-track templates let you toggle the start and end crossovers on or off before building.	「建設 → 駅」で1線・2線・4線のテンプレートカードを選び、線路をタップして ✓ を押します。各テンプレートは対応するホーム配置と推奨両数（4両・6両・8両）を自動で設定します。複線では2線テンプレートで島式・相対式を切り替えられ、2線・4線とも建設前に始点側・終点側の渡り線を個別にオン／オフできます。
+In Japanese, the lessons, challenge cards, stories and Help are now all in Japanese, starting places such as Osaka and Kobe read in Japanese, and several mistranslated words are fixed.	日本語表示で、レッスン、チャレンジカード、ストーリー、ヘルプがすべて日本語になり、大阪や神戸などの開始地点も日本語で表示され、いくつかの誤訳も直りました。
 In Kumamoto, Nagasaki and Kagoshima, street-tram rails now sit flush with the road, with trams, stops and wires following the surface; owned lines update automatically.	熊本・長崎・鹿児島の市電レールが路面と同じ高さに埋め込まれ、電車・電停・架線も路面に沿うようになりました。購入済み路線も自動反映されます。
 In Lines, each leg of a line has a route menu; the map button beside it outlines the path on the map, with arrows the way the trains go and the numbers of the tracks.	「路線」では各区間に経路メニューがあります。横の地図ボタンで経路が地図上に表示され、列車の進行方向の矢印と線路番号が示されます。
 In Service	運行中
@@ -736,6 +748,7 @@ In depot / off track	車両基地／線路外
 In iCloud	iCloudに保存済み
 In narrow windows on iPad, the side panel turns into a bottom drawer so the map is no longer squeezed.	iPad の狭いウインドウではサイドパネルが下からのドロワーになり、地図が狭くならなくなりました。
 In new games, each bus route has a daily satisfaction score that nudges its riders up or down, and road works, fuel prices and car-free days come and go.	新しいゲームでは、バス路線ごとに毎日の満足度があり利用者が増減します。道路工事、燃料・電気代の変動、カーフリーデーも起こります。
+In rain or on wet ground, the dry patch under bridges keeps up when you pan quickly, and clear nights in flat cities with no viaducts cost the phone less.	雨の日や路面が濡れているときに視点を素早く動かしても橋の下の雨よけの範囲がすぐに追従し、高架のない平地の晴れた夜は端末の負担も軽くなりました。
 In realistic mode, peak-hour punctuality on Hong Kong's South Island, East Rail (Lok Ma Chau) and Tung Chung lines is much better, as following trains no longer block the terminus early.	リアルモードで、香港の南港島線・東鉄線（落馬洲）・東涌線のラッシュ時の定時運行率が大幅に改善し、後続列車が終点の進路を早めに塞がなくなりました。
 In service	運行中
 In stop order	停車順
@@ -747,6 +760,7 @@ In the Lines panel, select the line and tap Add a Train.	路線パネルで路�
 In the Transit tool, switch to Roads and drag across the map where the road goes, then tap the button to lay it. Water and steep slopes can't take a road. To take up one of your roads, tap it in Roads and confirm. Only your own roads can be taken up, and a road a bus route runs on must wait until you change the route.	「交通」ツールで「道路」に切り替え、道路を通したい場所を地図上でドラッグして、ボタンをタップすると敷けます。水の上や急な斜面には道路を敷けません。自分の道路をはがすには、「道路」でその道路をタップして確認します。はがせるのは自分の道路だけで、バス路線が通る道路は路線を変えるまではがせません。
 In the early 1920s the Taiwan Electric Power Company laid a line from Ershui into the hills to carry materials for the Sun Moon Lake hydroelectric works; the Government-General bought it in 1927 and named it the Jiji Line. Lay it again, Ershui to Checheng, the longest branch of the Taiwan Railway: past Jiji's wooden station, wrecked by the 921 earthquake and rebuilt, to Checheng's timber village at its end, and fill its trains with visitors.	1920年代初め、台湾電力株式会社は日月潭水力発電所の工事資材を運ぶため、二水から山あいへ鉄道を敷きました。1927年に台湾総督府が買い取り、集集線と名付けます。二水から車埕まで、台湾鉄道でいちばん長い支線をもう一度敷きましょう。921地震で壊れて再建された木造の集集駅を過ぎ、終点の木材の集落・車埕まで。列車を観光客でいっぱいにしましょう。
 In the garage, the train story card closes again with the phone held sideways, and the camera turns while the buttons are hidden.	車庫で端末を横向きにしても名車紹介カードを閉じられるようになり、ボタンを隠している間もカメラを回せます。
+In the list of real lines to buy, the Airport Express now says it shares the Tung Chung Line's tracks west of Tsing Yi under signalling rules.	買収できる実在路線の一覧に、信号ルールではエアポート・エクスプレスが青衣より西で東涌線と線路を共用することが表示されるようになりました。
 In the train	乗車
 Inbound	復路
 Inbound (To {0})	復路（{0}方面）
@@ -817,10 +831,12 @@ JR Kyushu Yufuin no Mori	JR九州 ゆふいんの森
 JR Kyushu’s Hohi Line from Kumamoto over Aso to Oita, with its eleven stations’ names in Chinese, English and Japanese. Its trains are the ASO BOY! and run to JR Kyushu’s timetable of its limited expresses; it has overhead wire only from Kumamoto to Higo-Ozu.	熊本から阿蘇を越えて大分へ向かうJR九州豊肥本線で、11駅の駅名は中国語・英語・日本語です。列車はあそぼーい！で、JR九州の特急の時刻表どおりに走ります。架線があるのは熊本〜肥後大津間だけです。
 JR Kyushu’s Nippo Line from Kokura to Oita and on to Miyazaki Airport, with its stations’ names in Chinese, English and Japanese. Its trains are the Sonic, the Nichirin and the Hyuga and run to JR Kyushu’s timetable of its limited expresses.	小倉から大分を経て宮崎空港へ向かうJR九州日豊本線で、駅名は中国語・英語・日本語です。列車はソニック・にちりん・ひゅうがで、JR九州の特急の時刻表どおりに走ります。
 JR Kyushu’s Relay Kamome from Hakata to Takeo-Onsen, with its six stations’ names in Chinese, English and Japanese. Its trains meet the Nishi-Kyushu Shinkansen across the platform at Takeo-Onsen, at estimated times.	博多〜武雄温泉間のJR九州リレーかもめで、6駅の駅名は中国語・英語・日本語です。武雄温泉で西九州新幹線と対面乗り換えで接続し、推定の時刻で走ります。
+JR West 207 series refurbished	JR西日本 207系体質改善車
 JR West 223 series 2000	JR西日本 223系2000番台
 JR West 225 series 100	JR西日本 225系100番台
 JR West 271 series Haruka	JR西日本 271系「はるか」
 JR West 281 series Haruka	JR西日本 281系「はるか」
+JR West 321 series	JR西日本 321系
 JR West 323 series	JR西日本 323系
 JR West 500 series 7000	JR西日本 500系7000番台
 JR West’s Sanyo Shinkansen from Hakata to Shin-Iwakuni, with its seven stations’ names in Chinese, English and Japanese, at estimated times.	博多〜新岩国間のJR西日本山陽新幹線で、7駅の駅名は中国語・英語・日本語です。列車は推定の時刻で走ります。
@@ -907,7 +923,12 @@ Kindergarten	幼稚園
 Kintetsu 80000 series Hinotori	近鉄 80000系「ひのとり」
 Kintetsu Namba and Nara Line	近鉄難波線・奈良線
 Kintetsu Railway	近畿日本鉄道
+Kintetsu Series 5820	近鉄5820系
 Kintetsu Series 80000 Hinotori	近鉄80000系ひのとり
+Kintetsu Series 8A	近鉄8A系
+Kita-Osaka 9000 / Series 30000	北大阪急行9000形／30000系
+Kita-Osaka 9000 series	北大阪急行9000形
+Kita-Osaka Kyuko 9000 series	北大阪急行 9000形
 Kitakyushu Monorail	北九州モノレール
 Kobe Airport	神戸空港
 Kobe Airport is on the Kansai map, and Japan's airports count their domestic and international passengers apart.	京阪神マップに神戸空港を追加し、日本の各空港で国内線と国際線の旅客数を分けて集計するようになりました。
@@ -924,6 +945,8 @@ Kumamoto, Saga, Kitakyushu, Amakusa, Nagasaki and Iki Airports	熊本・佐賀�
 Kumamoto, Saga, Kitakyushu, Amakusa, Nagasaki, Iki, Kagoshima, Yamaguchi Ube, Iwakuni Kintaikyo, Oita and Miyazaki Airports	熊本・佐賀・北九州・天草・長崎・壱岐・鹿児島・山口宇部・岩国錦帯橋・大分・宮崎空港
 Kurume Station on Kyushu's map now has its elevated Shinkansen vault and twin red-brick arched entrances.	九州マップの久留米駅に、九州新幹線の曲面ガラス高架駅舎と東西の赤レンガ大アーチ駅門が加わりました。
 Kurume Station on the Japan map now has its curved-glass Shinkansen viaduct hall and twin red-brick arched entrances.	九州の久留米駅が、九州新幹線の曲面ガラス高架駅舎と東西の赤れんがアーチ駅口になりました。
+Kyoto Municipal Subway 20 series	京都市営地下鉄 20系
+Kyoto Subway Series 20	京都市営地下鉄20系
 Kyushu Shinkansen	九州新幹線
 Kyushu and Yamaguchi	九州・山口
 Kyushu and Yamaguchi place names	九州・山口の地名
@@ -948,6 +971,7 @@ fewer riders	少なめ
 first	初回
 flat ground on real-world maps	実在の地図でも平坦な地形
 followed train	追従中の列車
+frame with the most triangles, encode: 	三角形が最多のフレームのエンコード：
 free	無料
 from {0}, {1} s	{0}から{1}秒
 game day {0} {1}	ゲーム{0}日目 {1}

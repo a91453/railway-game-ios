@@ -579,10 +579,10 @@ Read and respect `docs/ARCHITECTURE.md`. In short:
   fixed with a pull request. A TestFlight release still waits for the
   user (below).
 - The account runs at most 40 jobs at once, 5 of them macOS; a full Swift
-  tier is 19 jobs (ARCHITECTURE decision 187; decision 411's shared build
+  tier is 20 jobs (ARCHITECTURE decision 187; decision 411's shared build
   added the build job, decision 544's continuation cut the shards from 20
   to 14, decision 563 made the self-test a job of its own, decision 620
-  split rest in two;
+  split rest in two, decision 1452 split rest in three;
   `docs/research/CI_INCIDENT_2026-10-12.md`). So:
   - Never cancel a push run of `main` (`ci.yml`), by hand or from a session:
     its concurrency group already keeps a burst of merges to the run in

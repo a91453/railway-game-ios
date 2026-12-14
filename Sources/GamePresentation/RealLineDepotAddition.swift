@@ -41,6 +41,21 @@ public struct RealLineDepotAddition: Hashable, Sendable, Codable {
     /// timetable a line bought with the depot runs, whose trains stand in
     /// it overnight, not at stations between; `nil` to keep the line's.
     let runs: [LineRun]?
+    /// Decision 1449: the trains bought with it, standing in its sidings,
+    /// where those runs need more than the line has (as many as a line
+    /// bought with the depot now has); `nil` for none, as every addition
+    /// of before, so a command log recorded before reads and replays as
+    /// it did.
+    var newTrains: NewTrains? = nil
+
+    /// Decision 1449: the trains an addition buys, each like the line's
+    /// own (``Train/type``, ``Train/cars``, ``Train/performance``).
+    struct NewTrains: Hashable, Sendable, Codable {
+        let names: [String]
+        let type: TrainType?
+        let cars: Int
+        let performance: TrainPerformance
+    }
 }
 
 /// What the line panel's "add the depot" card shows (decision 557).
@@ -64,6 +79,10 @@ public struct RealLineDepotOffer: Sendable {
     /// changes with the depot, so it is added only once the day's last
     /// train is in (``GameWorld/setLineRuns(_:to:)``).
     public let waitsForTheLastTrain: Bool
+
+    /// Decision 1449: how many trains the line's new timetable needs that
+    /// it does not have, bought with it.
+    public var newTrains: Int { addition?.newTrains?.names.count ?? 0 }
 
     /// Whether the card's button adds it now, with `balance` in hand.
     public func canAdd(balance: Money) -> Bool {
@@ -90,6 +109,12 @@ public struct RealLineDepotOffer: Sendable {
             "\(name), past \(beyond) where the real one stands: \(sidings) sidings, for \(cost). The line's trains then go back to it at night.",
             "\(name)建在\(beyond)過去、真實機廠的位置：\(sidings) 股停車線，\(cost)。加建後這條線的列車晚上回機廠過夜。"
         )
+        if newTrains > 0 {
+            text += language.text(
+                " The new timetable needs \(newTrains) more trains: they are bought with it and wait in the depot.",
+                "新時刻表還要 \(newTrains) 列車，會一起買下，停在機廠。"
+            )
+        }
         if waitsForTheLastTrain {
             text += language.text(
                 " The line's timetable changes with it: add it after the day's last train is in.",
@@ -346,13 +371,30 @@ extension RealLineDepotAddition {
         let runs = realRuns.map { real in real.runs.map { $0.lineRun(stops: real.stops, reversed: true) } }
         let positioning = Set(zip(realRuns?.runs ?? [], runs ?? []).filter { $0.0.positioning || $0.0.train == "回送" }.map { RealLineRunKey($0.1) })
         let waits = runs != nil && !Self.isAtRest(line, runs: runs ?? [], positioning: positioning, in: world)
+        // Decision 1449: where those runs need more trains than the line
+        // has (a line bought with an older timetable, or one the player
+        // has sold trains of), the trains a line bought with the depot
+        // now has (``RealLineAcquisition/trains``, one for each standing
+        // overnight), the rest bought with it, like the line's own, one
+        // to a siding. Without them the runs the line had no train for
+        // were never sent. None for a line left with no train at all,
+        // which has none to buy them like.
+        let newTrains: NewTrains? = {
+            guard runs != nil, let realRuns, let own = line.trains.lazy.compactMap(world.train(id:)).first else { return nil }
+            let short = min(realRuns.overnight.values.reduce(0, +) - line.trains.count, laid.depot.platforms.count)
+            guard short > 0 else { return nil }
+            return NewTrains(
+                names: (0..<short).map { RealWorldDemo.trainName(line: line.name, number: line.trains.count + $0 + 1, in: language) },
+                type: own.type, cars: own.cars, performance: own.performance
+            )
+        }()
 
         // GameCore's answer and the price, on a funded copy. A tile the
         // track reaches between the samples is bought with the others.
         while true {
             let addition = RealLineDepotAddition(
                 line: id, realLine: site.line, anchor: anchor, tiles: tiles.isEmpty ? nil : tiles, pieces: [connector] + laid.pieces, depot: laid.depot,
-                runs: runs
+                runs: runs, newTrains: newTrains
             )
             var probe = world.pricingCopy()
             // Priced with the line's trains at rest: the runs are set only
@@ -481,6 +523,7 @@ extension RealLineLaying {
             // lays the purchase's.
             let depot = addition.depot
             let station = try world.buildStation(named: depot.name, at: depot.at)
+            var sidings: [(edge: TrackEdgeID, offset: Int64)] = []
             for at in depot.platforms {
                 guard addition.pieces.indices.contains(at.piece - 1), edges.indices.contains(at.piece) else { throw .invalidTrackGeometry }
                 let distances = addition.pieces[at.piece - 1].distances, built = edges[at.piece]
@@ -491,6 +534,7 @@ extension RealLineLaying {
                 var offset = Int64(((at.distance - a) / max(b - a, 1) * Double(edgeLength)).rounded())
                 if offset + depot.length > edgeLength { offset = max(0, edgeLength - depot.length - Int64(RealLineAcquisition.metre)) }
                 try world.addTrackPlatform(station.id, on: built[index], from: offset, to: offset + depot.length)
+                sidings.append((built[index], offset))
             }
             try world.setStationDepot(station.id, to: true)
             try world.setLineDepots(line.id, to: line.depots + [station.id])
@@ -510,6 +554,41 @@ extension RealLineLaying {
                     try world.assignTrain(id, to: line.id, pattern: pattern)
                 }
             }
+            if let trains = addition.newTrains {
+                try Self.buy(trains, for: line, at: sidings, length: depot.length, in: &world)
+            }
         }
+    }
+
+    /// Decision 1449: `trains` bought and stood in the depot's `sidings`,
+    /// one to each, facing along it, as the purchase stands the trains
+    /// its depot holds overnight, and put on `line`; its trains in
+    /// service at each level raised by as many.
+    private static func buy(
+        _ trains: RealLineDepotAddition.NewTrains, for line: ServiceLine, at sidings: [(edge: TrackEdgeID, offset: Int64)], length: Int64,
+        in world: inout GameWorld
+    ) throws(GameError) {
+        guard trains.names.count <= sidings.count else { throw .invalidTrackGeometry }
+        for (name, siding) in zip(trains.names, sidings) {
+            let train: TrainID
+            if let type = trains.type {
+                train = try world.purchaseTrain(named: name, as: type).id
+            } else {
+                train = try world.purchaseTrain(named: name).id
+            }
+            try world.setTrainCars(train, to: trains.cars)
+            try world.setTrainPerformance(train, to: trains.performance)
+            let front = siding.offset + length
+            try world.placeTrain(train, at: .onEdge(TrackTraversal(edge: siding.edge, direction: .forward), offset: front))
+            try world.setTrainContinuation(train, along: [], stoppingAt: front)
+            try world.setTrainMovementRate(train, to: 512)
+            try world.assignTrain(train, to: line.id)
+        }
+        guard let service = world.line(id: line.id)?.trainsInService else { return }
+        let added = trains.names.count
+        try world.setLineTrainsInService(line.id, to: TrainsInService(
+            peak: min(service.peak + added, TrainsInService.maximum), offPeak: min(service.offPeak + added, TrainsInService.maximum),
+            low: min(service.low + added, TrainsInService.maximum)
+        ))
     }
 }

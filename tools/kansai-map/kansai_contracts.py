@@ -612,10 +612,9 @@ def staged_files(staged=STAGED):
     """{name: bytes} of every staged file, for `kansai_sources.json`."""
     out = {}
     for folder, subdirs, names in os.walk(staged):
-        # Decision 1431 has its own manifest. Prune only the sibling stage,
-        # including when the production stage is copied for an offline check.
-        if folder == os.fspath(staged) and "wave3a" in subdirs:
-            subdirs.remove("wave3a")
+        # Independent Wave 3 manifests, including in copies of the main stage.
+        if folder == os.fspath(staged):
+            subdirs[:] = [d for d in subdirs if d not in ("wave3a", "wave3b", "wave3d")]
         subdirs.sort()
         for name in sorted(names):
             path = os.path.join(folder, name)

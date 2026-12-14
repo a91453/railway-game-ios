@@ -341,6 +341,7 @@ private struct JourneyFeelSection: View {
     @State private var plan: JourneyPlan?
     @State private var delayMinutes = 0.0
     @State private var delayOn = JourneyFeelComparison.Side.change
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     /// Nothing while folded or until two stations are picked.
     private var inputs: JourneyPlan.Inputs? {
@@ -447,14 +448,15 @@ private struct JourneyFeelSection: View {
     /// Which way the delay falls on, and how long it is.
     private func delayControls(language: DisplayLanguage) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Picker(selection: $delayOn) {
-                Text(verbatim: JourneyFeelComparison.Side.direct.title(in: language)).tag(JourneyFeelComparison.Side.direct)
-                Text(verbatim: JourneyFeelComparison.Side.change.title(in: language)).tag(JourneyFeelComparison.Side.change)
-            } label: {
-                Text(verbatim: JourneyFeelComparison.delayOnTitle(in: language))
+            // Decision 1403: two segments cut "With a change" at the
+            // accessibility sizes in a narrow window; a menu wraps.
+            if typeSize.isAccessibilitySize {
+                delayOnPicker(language: language)
+                    .pickerStyle(.menu)
+            } else {
+                delayOnPicker(language: language)
+                    .pickerStyle(.segmented)
             }
-            .pickerStyle(.segmented)
-            .accessibilityIdentifier("journeyFeel.delayOn")
             Text(verbatim: JourneyFeelComparison.delayText(minutes: Int(delayMinutes), in: language))
                 .font(.footnote)
                 .monospacedDigit()
@@ -466,6 +468,17 @@ private struct JourneyFeelSection: View {
                 .accessibilityValue(Text(verbatim: JourneyFeelComparison.delayText(minutes: Int(delayMinutes), in: language)))
                 .accessibilityIdentifier("journeyFeel.delay")
         }
+    }
+
+    /// Which way the delay falls on: the direct train or the change.
+    private func delayOnPicker(language: DisplayLanguage) -> some View {
+        Picker(selection: $delayOn) {
+            Text(verbatim: JourneyFeelComparison.Side.direct.title(in: language)).tag(JourneyFeelComparison.Side.direct)
+            Text(verbatim: JourneyFeelComparison.Side.change.title(in: language)).tag(JourneyFeelComparison.Side.change)
+        } label: {
+            Text(verbatim: JourneyFeelComparison.delayOnTitle(in: language))
+        }
+        .accessibilityIdentifier("journeyFeel.delayOn")
     }
 
     /// One way: its name and lines, then each part a line, then its total;

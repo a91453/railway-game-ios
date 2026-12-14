@@ -3,10 +3,8 @@ import Foundation
 @testable import GamePresentation
 import XCTest
 
-/// PLACEMENT-AUDIT (phase 0 of the road and rail placement repair plan,
-/// `railway-assets-private-2` `docs/audits/road-height-placement-2026-11-29/PLAN.md`):
-/// the two audits' seventeen kinds of thing laid at the wrong height or in
-/// the wrong place, counted from the scene's own data (no drawing), each
+/// PLACEMENT-AUDIT covers the original seventeen road and rail placement
+/// categories plus D13 (decision 1439). It uses the scene's own data, each
 /// country's lines all bought, the road audit's 21 regions built as the
 /// scene builds them. The counts may not rise above
 /// ``Map3DPlacementAuditBaseline/counts``, nor fall below it without the
@@ -59,6 +57,8 @@ import XCTest
 ///   (stretches).
 /// - D12: a road's width or lanes off OpenStreetMap: not counted here
 ///   (the base map keeps neither), the audit's number.
+/// - D13: a railway pier, road bridge pier or ramp wall foot more than
+///   0.10 m above the open ground at its final position (feet).
 ///
 /// A stretch is a run of samples along one road (or track) breaking the
 /// rule, so a long one counts once.
@@ -125,6 +125,8 @@ final class Map3DPlacementAuditTests: XCTestCase {
         "Sources/GamePresentation/Map3DRoadMarkings.swift",
         "Sources/GamePresentation/Map3DRealGround.swift",
         "Sources/GamePresentation/Map3DViaducts.swift",
+        "Sources/GamePresentation/Map3DQuadTrackRender.swift",
+        "Sources/GamePresentation/Map3DSurfaces.swift",
         "Sources/GamePresentation/Map3DScenePlatforms.swift",
         "Sources/GamePresentation/Map3DTrench.swift",
         "Sources/GamePresentation/Map3DTrackCover.swift",
@@ -177,7 +179,7 @@ final class Map3DPlacementAuditTests: XCTestCase {
     ///
     /// REVIEW-L46 P2-1 (`NIGHTLY-TAIWAN-AUDIT-TIMEOUT`): Taiwan's whole audit
     /// spends ~90% of its time in the per-station surface platform check
-    /// (R1/R2) and ~8.5% in the road regions (D1–D11). Splitting a country
+    /// (R1/R2) and ~8.5% in the road regions (D1–D11, D13). Splitting a country
     /// into `1/2` and `2/2` divides the surface stations across both shards
     /// weighted against the road regions (each region counts as
     /// ``regionStationWeight`` stations), while keeping R3, R4 and every road
@@ -207,7 +209,7 @@ final class Map3DPlacementAuditTests: XCTestCase {
         }
 
         /// Whether this shard audits the whole-network railway checks (R3, R4)
-        /// and every road region (D1–D11).
+        /// and every road region (D1–D11, D13).
         var includesRoadsAndRailway: Bool { index == total }
 
         /// The contiguous half-open slice of surface stations this shard audits.
@@ -631,7 +633,7 @@ final class Map3DPlacementAuditTests: XCTestCase {
         return (floating, buried)
     }
 
-    // MARK: - The roads (D1–D11)
+    // MARK: - The roads (D1–D11, D13)
 
     typealias Point = Map3DBaseMap.Point
 
@@ -963,7 +965,20 @@ final class Map3DPlacementAuditTests: XCTestCase {
             if abs(builder.roadGround(at: end.point, onDeck: false) - nearest.point.y) > 0.1 { open += 1 }
         }
         add("D9", open)
+        add("D13", floatingFeet(&builder))
         return counts
+    }
+
+    /// D13 counts each leg and each wall sample. A buried foot is fine.
+    static func floatingFeet(_ builder: inout Map3DScene.Builder) -> Int {
+        let elevated = builder.state.elevated
+        var count = 0
+        for feet in [elevated.piers, elevated.roadBridgePiers, elevated.rampWallFeet] {
+            for foot in feet where abs(Double(foot.x)) <= half && abs(Double(foot.z)) <= half {
+                if foot.y > builder.openGround(x: foot.x, z: foot.z) + 0.10 { count += 1 }
+            }
+        }
+        return count
     }
 
     /// Whether ring `ring` (any turning) holds `p`.

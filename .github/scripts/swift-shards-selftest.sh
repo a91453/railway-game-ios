@@ -944,13 +944,13 @@ else
   echo "FAIL selected parts with GameCore classes: $parts"
   failures=$((failures + 1))
 fi
-# Decision 620: rest's two parts split rest exactly, each class in one
-# part, a weighted class in a part of its own.
-printf 'M.A/t\nM.B/t\nM.AirportLineWholeIslandTests/t1\nM.AirportLineWholeIslandTests/t2\nM.%s/t\n' "$("$script" classes | head -1)" >"$work/rest.txt"
+# Decision 620 / 1452 (CIOPT-35): rest's three parts split rest exactly, each
+# class in one part, a weighted class in a part of its own.
+printf 'M.A/t\nM.B/t\nM.C/t\nM.AirportLineWholeIslandTests/t1\nM.AirportLineWholeIslandTests/t2\nM.%s/t\n' "$("$script" classes | head -1)" >"$work/rest.txt"
 rest_all="$(SWIFT_TEST_LIST_FILE="$work/rest.txt" "$script" select rest | sort | tr '\n' ' ')"
-rest_parts="$(for k in 1 2; do SWIFT_TEST_LIST_FILE="$work/rest.txt" "$script" select "rest-$k" | tr '\n' ' '; echo; done)"
+rest_parts="$(for k in 1 2 3; do SWIFT_TEST_LIST_FILE="$work/rest.txt" "$script" select "rest-$k" | tr '\n' ' '; echo; done)"
 rest_union="$(tr ' ' '\n' <<<"$rest_parts" | sed '/^$/d' | sort | tr '\n' ' ')"
-if [[ "$rest_parts" == $'M.AirportLineWholeIslandTests/t1 M.AirportLineWholeIslandTests/t2 \nM.A/t M.B/t ' && "$rest_union" == "$rest_all" ]]; then
+if [[ "$rest_parts" == $'M.AirportLineWholeIslandTests/t1 M.AirportLineWholeIslandTests/t2 \nM.A/t M.C/t \nM.B/t ' && "$rest_union" == "$rest_all" ]]; then
   echo "ok   pass  rest's parts split rest by the classes' weights"
 else
   echo "FAIL rest parts: $rest_parts (rest: $rest_all)"
