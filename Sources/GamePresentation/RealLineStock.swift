@@ -138,6 +138,8 @@ public enum RealLineStock {
         case Map3DOsakaMetro30000.key: language.text("Series 30000", "30000 系")
         // Decision 1440: the Chuo and Sakaisuji Lines' trains.
         case Map3DOsakaMetro400.key: language.text("Series 400", "400 系")
+        // Decision 1475: the Chuo Line's alternate 20 series fleet.
+        case Map3DOsakaMetro20.key: language.text("Series 20", "20 系")
         case Map3DOsakaMetro66.key: language.text("Series 66", "66 系")
         // Decision 1464: the Tanimachi and Yotsubashi Lines' commuter trains.
         case Map3DOsakaMetro22.key: language.text("Series 22", "22 系")
@@ -211,6 +213,8 @@ public enum RealLineStock {
         case Map3DKyushu885.key: language.text("Series 885 / 787", "885／787 系")
         // Decision 1455: the Midosuji and Kita-Osaka Kyuko lines' two fleets.
         case Map3DOsakaMetro30000.key: language.text("Series 30000 / Kita-Osaka 9000", "30000 系／北大阪急行 9000 形")
+        // Decision 1475: the Chuo Line's 400 and 20 series fleets.
+        case Map3DOsakaMetro400.key: language.text("Series 400 / Series 20", "400 系／20 系")
         case Map3DKitaOsaka9000.key: language.text("Kita-Osaka 9000 / Series 30000", "北大阪急行 9000 形／30000 系")
         // Decision 1116.
         case Map3DNagasakiTram.lineKey: language.text("Nagasaki tram 3000 / 5000 / 6000 types", "長崎電氣軌道 3000／5000／6000 形")

@@ -236,7 +236,7 @@ final class KansaiWave3RollingStockTests: XCTestCase {
     func testReusedAndPendingModels() {
         XCTAssertTrue(spec.reusedModelKeys.isSubset(of: Set(spec.modelTraction.keys)))
         XCTAssertEqual(spec.reusedModelKeys, [
-            Map3DOsakaMetro30000.key, Map3DOsakaMetro400.key, Map3DOsakaMetro22.key, Map3DOsakaMetro23.key,
+            Map3DOsakaMetro30000.key, Map3DOsakaMetro400.key, Map3DOsakaMetro20.key, Map3DOsakaMetro22.key, Map3DOsakaMetro23.key,
             Map3DOsakaMetro25.key, Map3DOsakaMetro66.key, Map3DKitaOsaka9000.key, Map3DKitaOsaka8000.key,
             Map3DHankyu2300.key, Map3DHankyu1300.key, Map3DHankyu1000.key, Map3DHankyu8000.key, Map3DHankyu9000.key,
             Map3DHanshin1000.key, Map3DHanshin5700.key, Map3DHanshin8000.key, Map3DKintetsu5820.key, Map3DKintetsu8A.key, Map3DKintetsu9020.key,
@@ -245,12 +245,12 @@ final class KansaiWave3RollingStockTests: XCTestCase {
         // Every line now has a model of its own.
         XCTAssertEqual(spec.lines.filter { $0.standInKey != nil }.map(\.id), [])
         XCTAssertEqual(spec.pendingModels, [
-            "大阪地鐵 30000A 系", "大阪地鐵 20 系",
+            "大阪地鐵 30000A 系",
         ])
         // The game has these already.
         let pending = Set(spec.pendingModels)
         for name in ["阪神 1000 系", "阪神 5700 系", "阪神 8000 系", "大阪地鐵 30000 系", "阪急 2300 系", "阪急 1300 系", "JR 223 系", "JR 225 系", "阪急 1000 系",
-                     "阪急 8000 系", "阪急 9000 系", "大阪地鐵 400 系", "大阪地鐵 22 系", "大阪地鐵 23 系", "大阪地鐵 25 系", "大阪地鐵 66 系",
+                     "阪急 8000 系", "阪急 9000 系", "大阪地鐵 400 系", "大阪地鐵 20 系", "大阪地鐵 22 系", "大阪地鐵 23 系", "大阪地鐵 25 系", "大阪地鐵 66 系",
                      "近鐵 8A 系", "近鐵 5820 系", "近鐵 9020 系", "北大阪急行 9000 形", "北大阪急行 8000 形", "JR 207 系", "JR 321 系"] {
             XCTAssertFalse(pending.contains(name), name)
         }
@@ -267,7 +267,7 @@ final class KansaiWave3RollingStockTests: XCTestCase {
         XCTAssertEqual(drawn["kitaosaka:NB"], [Map3DKitaOsaka9000.key, Map3DOsakaMetro30000.key, Map3DKitaOsaka8000.key])
         XCTAssertEqual(drawn["hankyu:HKKB"], [Map3DHankyu1000.key, Map3DHankyu8000.key])
         XCTAssertEqual(drawn["hankyu:HKTB"], [Map3DHankyu1000.key, Map3DHankyu9000.key])
-        XCTAssertEqual(drawn["osakametro:C"], [Map3DOsakaMetro400.key])
+        XCTAssertEqual(drawn["osakametro:C"], [Map3DOsakaMetro400.key, Map3DOsakaMetro20.key])
         for id in ["jrwest:H", "jrwest:HZ", "jrwest:G"] {
             XCTAssertEqual(drawn[id], [Map3DJRWest321.key, Map3DJRWest207.key], id)
         }
