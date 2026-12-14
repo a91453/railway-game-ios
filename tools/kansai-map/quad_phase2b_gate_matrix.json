@@ -167,6 +167,7 @@
     "A4": "QuadTrackBindingTests",
     "B0": "KeihanQuadLayoutTests",
     "B3": "QuadWalkTests",
+    "B4": "QuadRunPlanTests",
     "B5": "QuadFleetDepotTests",
     "B6": "KansaiQuadInterchangeTests",
     "D0": "Map3DQuadZeroDiffHarnessTests",
