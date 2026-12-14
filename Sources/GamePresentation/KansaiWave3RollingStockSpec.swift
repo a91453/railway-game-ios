@@ -111,14 +111,26 @@ struct KansaiWave3ThroughPair: Hashable, Sendable {
 
 enum KansaiWave3RollingStockSpec {
     /// The gauge and supply of every existing set a Kansai line may draw.
+    /// The Kyoto Municipal Subway's 20 series is here though no line below
+    /// runs it: it shares its name with the Osaka Metro Chuo Line's 20
+    /// series (third rail, still to be modelled), and is overhead-wired.
     static let modelTraction: [String: KansaiTraction] = [
         Map3DOsakaMetro30000.key: .metroThirdRail,
+        Map3DOsakaMetro400.key: .metroThirdRail,
+        Map3DKitaOsaka9000.key: .metroThirdRail,
+        Map3DOsakaMetro66.key: .standardOverhead,
         Map3DHankyu2300.key: .standardOverhead,
+        Map3DHankyu1000.key: .standardOverhead,
         Map3DHanshin1000.key: .standardOverhead,
         Map3DKintetsu80000.key: .standardOverhead,
+        Map3DKintetsu5820.key: .standardOverhead,
+        Map3DKintetsu8A.key: .standardOverhead,
         Map3DKeihan8000.key: .standardOverhead,
+        Map3DKyotoSubway20.key: .standardOverhead,
+        Map3DJRWest207.key: .capeOverhead,
         Map3DJRWest223.key: .capeOverhead,
         Map3DJRWest225.key: .capeOverhead,
+        Map3DJRWest321.key: .capeOverhead,
         Map3DJRWest323.key: .capeOverhead,
         Map3DJRWest271.key: .capeOverhead,
         Map3DJRWest281.key: .capeOverhead,
@@ -131,16 +143,16 @@ enum KansaiWave3RollingStockSpec {
 
     // The series, by the traction they need.
     private static let metro30000 = stock("大阪地鐵 30000 系", .metroThirdRail, Map3DOsakaMetro30000.key)
-    private static let kitakyu9000 = stock("北大阪急行 9000 形", .metroThirdRail)
+    private static let kitakyu9000 = stock("北大阪急行 9000 形", .metroThirdRail, Map3DKitaOsaka9000.key)
     private static let kitakyu8000 = stock("北大阪急行 8000 形", .metroThirdRail)
     private static let hankyu2300 = stock("阪急 2300 系", .standardOverhead, Map3DHankyu2300.key)
     private static let hankyu1300 = stock("阪急 1300 系", .standardOverhead)
-    private static let hankyu1000 = stock("阪急 1000 系", .standardOverhead)
+    private static let hankyu1000 = stock("阪急 1000 系", .standardOverhead, Map3DHankyu1000.key)
     private static let hanshin1000 = stock("阪神 1000 系", .standardOverhead, Map3DHanshin1000.key)
-    private static let kintetsu5820 = stock("近鐵 5820 系", .standardOverhead)
+    private static let kintetsu5820 = stock("近鐵 5820 系", .standardOverhead, Map3DKintetsu5820.key)
     private static let kintetsu9020 = stock("近鐵 9020 系", .standardOverhead)
-    private static let jr207 = stock("JR 207 系", .capeOverhead)
-    private static let jr321 = stock("JR 321 系", .capeOverhead)
+    private static let jr207 = stock("JR 207 系", .capeOverhead, Map3DJRWest207.key)
+    private static let jr321 = stock("JR 321 系", .capeOverhead, Map3DJRWest321.key)
 
     /// Every line, the contract's Wave 3 first, in its order.
     static let lines: [KansaiWave3StockLine] = [
@@ -151,11 +163,11 @@ enum KansaiWave3RollingStockSpec {
             depot: .surveyPending(candidate: "桃山台車庫")),
         KansaiWave3StockLine(
             id: "hankyu:HKKB", chinese: "阪急神戶線", scope: .wave3A, traction: .standardOverhead, cars: 8,
-            fleet: [hankyu1000, stock("阪急 8000 系", .standardOverhead)], standInKey: Map3DHankyu2300.key,
+            fleet: [hankyu1000, stock("阪急 8000 系", .standardOverhead)], standInKey: nil,
             depot: .surveyPending(candidate: "西宮車庫")),
         KansaiWave3StockLine(
             id: "hankyu:HKTB", chinese: "阪急寶塚線", scope: .wave3A, traction: .standardOverhead, cars: 8,
-            fleet: [hankyu1000, stock("阪急 9000 系", .standardOverhead)], standInKey: Map3DHankyu2300.key,
+            fleet: [hankyu1000, stock("阪急 9000 系", .standardOverhead)], standInKey: nil,
             depot: .surveyPending(candidate: "平井車庫")),
         KansaiWave3StockLine(
             id: "osakametro:T", chinese: "谷町線", scope: .wave3A, traction: .metroThirdRail, cars: 6,
@@ -164,18 +176,18 @@ enum KansaiWave3RollingStockSpec {
         // Wave 3B.
         KansaiWave3StockLine(
             id: "osakametro:C", chinese: "中央線", scope: .wave3B, traction: .metroThirdRail, cars: 6,
-            fleet: [stock("大阪地鐵 400 系", .metroThirdRail), stock("大阪地鐵 30000A 系", .metroThirdRail),
-                    stock("大阪地鐵 20 系", .metroThirdRail)],
-            standInKey: Map3DOsakaMetro30000.key, depot: .surveyPending(candidate: "森之宮檢車場")),
+            fleet: [stock("大阪地鐵 400 系", .metroThirdRail, Map3DOsakaMetro400.key),
+                    stock("大阪地鐵 30000A 系", .metroThirdRail), stock("大阪地鐵 20 系", .metroThirdRail)],
+            standInKey: nil, depot: .surveyPending(candidate: "森之宮檢車場")),
         KansaiWave3StockLine(
             id: "jrwest:H", chinese: "JR 學研都市線", scope: .wave3B, traction: .capeOverhead, cars: 7,
-            fleet: [jr207, jr321], standInKey: Map3DJRWest323.key, depot: .surveyPending(candidate: nil)),
+            fleet: [jr321, jr207], standInKey: nil, depot: .surveyPending(candidate: nil)),
         KansaiWave3StockLine(
             id: "jrwest:HZ", chinese: "JR 東西線", scope: .wave3B, traction: .capeOverhead, cars: 7,
-            fleet: [jr207, jr321], standInKey: Map3DJRWest323.key, depot: .surveyPending(candidate: nil)),
+            fleet: [jr321, jr207], standInKey: nil, depot: .surveyPending(candidate: nil)),
         KansaiWave3StockLine(
             id: "jrwest:G", chinese: "JR 寶塚線", scope: .wave3B, traction: .capeOverhead, cars: 7,
-            fleet: [jr207, jr321, stock("JR 223 系", .capeOverhead, Map3DJRWest223.key),
+            fleet: [jr321, jr207, stock("JR 223 系", .capeOverhead, Map3DJRWest223.key),
                     stock("JR 225 系", .capeOverhead, Map3DJRWest225.key)],
             standInKey: nil, depot: .surveyPending(candidate: nil)),
         // Wave 3C.
@@ -202,12 +214,12 @@ enum KansaiWave3RollingStockSpec {
         KansaiWave3StockLine(
             id: "kintetsu:A", chinese: "近鐵難波・奈良線", scope: .gameExisting, traction: .standardOverhead,
             cars: Map3DHanshin1000.cars,
-            fleet: [hanshin1000, stock("近鐵 8A 系", .standardOverhead), kintetsu5820, kintetsu9020],
+            fleet: [hanshin1000, stock("近鐵 8A 系", .standardOverhead, Map3DKintetsu8A.key), kintetsu5820, kintetsu9020],
             standInKey: nil, depot: .measured(english: "Saidaiji Depot")),
         // Named by the work order, in neither file yet.
         KansaiWave3StockLine(
             id: "osakametro:K", chinese: "堺筋線", scope: .outsideSpec, traction: .standardOverhead, cars: 8,
-            fleet: [stock("大阪地鐵 66 系", .standardOverhead), hankyu1300], standInKey: Map3DHankyu2300.key,
+            fleet: [stock("大阪地鐵 66 系", .standardOverhead, Map3DOsakaMetro66.key), hankyu1300], standInKey: nil,
             depot: .surveyPending(candidate: "東吉田檢車場")),
         KansaiWave3StockLine(
             id: "osakametro:S", chinese: "千日前線", scope: .outsideSpec, traction: .metroThirdRail, cars: 4,
@@ -239,6 +251,36 @@ enum KansaiWave3RollingStockSpec {
     /// The existing sets the lines draw, their own or a stand-in.
     static var reusedModelKeys: Set<String> {
         Set(lines.flatMap { $0.fleet.compactMap(\.modelKey) + [$0.standInKey].compactMap { $0 } })
+    }
+
+    /// The sets ``Map3DRealTrains/japanFormation(system:id:name:)`` draws
+    /// `line` as today: its main set, its odd-numbered trains' and those
+    /// of single runs, each once; empty for a line it has none for.
+    static func drawnModelKeys(of line: KansaiWave3StockLine) -> [String] {
+        guard let drawn = Map3DRealTrains.japanFormation(system: line.system, id: line.network, name: line.network),
+              !drawn.key.isEmpty else { return [] }
+        let runs = drawn.runs.keys.sorted().compactMap { drawn.runs[$0]?.key }
+        var seen: Set<String> = []
+        return ([drawn.key] + [drawn.alternate].compactMap { $0 } + runs).filter { !$0.isEmpty && seen.insert($0).inserted }
+    }
+
+    /// The lines ``Map3DRealTrains/japanFormation(system:id:name:)`` has no
+    /// set for yet.
+    static var notYetDrawn: [String] {
+        lines.filter { drawnModelKeys(of: $0).isEmpty }.map(\.id)
+    }
+
+    /// By line, the series of its fleet the game has a model of but does
+    /// not draw on it today (``drawnModelKeys(of:)``): a model in the game
+    /// is not yet a model on the line. Lines with none are left out.
+    static var modelledButNotDrawn: [String: [String]] {
+        var found: [String: [String]] = [:]
+        for line in lines {
+            let drawn = Set(drawnModelKeys(of: line))
+            let names = line.fleet.filter { stock in stock.modelKey.map { !drawn.contains($0) } ?? false }.map(\.name)
+            if !names.isEmpty { found[line.id] = names }
+        }
+        return found
     }
 
     /// Lines whose system GameCore does not yet lay at a gauge
@@ -291,9 +333,8 @@ enum KansaiWave3StockValidator {
             if let key = line.standInKey {
                 found += dispatching(key, onto: line)
             }
-            // The set the 3D map draws the line as today, where it draws one.
-            let drawn = Map3DRealTrains.japanFormation(system: line.system, id: line.network, name: line.network)
-            if let key = drawn?.key, !key.isEmpty {
+            // The sets the 3D map draws the line as today, where it draws one.
+            for key in KansaiWave3RollingStockSpec.drawnModelKeys(of: line) {
                 found += dispatching(key, onto: line)
             }
             if let gauge = TrackGauge.ofRealLine(line.id), gauge.rails != [line.traction.gauge] {
