@@ -359,6 +359,7 @@ The Mizuho and Sakura now run their real timetable from Kagoshima-Chuo through H
 The Nagasaki Electric Tramway’s Routes 1 and 3, with their stops’ names in Chinese, English and Japanese, at estimated times.	長崎電気軌道の1系統と3系統。電停名は中国語・英語・日本語で、電車は推定の時刻で走ります。
 The Nagasaki tram's Routes 1 and 3 are on sale together on the Japan map, running from their own depots.	日本マップで長崎路面電車の1・3系統をまとめて買収できるようになり、専用車庫から出庫します。
 The Nanakuma Line in Fukuoka and the Disneyland Resort Line in Hong Kong are now sold by themselves.	福岡の七隈線と香港のディズニーリゾートラインが、他の路線とセットでなく単独で購入できるようになりました。
+The Nankai 8300 series joins the train showcase, and runs the Nankai Main Line's trains as four cars.	南海8300系が車両展示に加わり、南海本線を4両編成で走るようになりました。
 The New Pingxi Coal Mine near Shifen stopped digging in 1997 and became a museum, but the line kept running. See where this year made and lost money, and start next year from there.	十分の近くの新平渓炭鉱は1997年に採掘をやめて博物館になったが、線路は走り続けた。今年どこで稼いでどこで損したかを見て、来年はそこから始めよう。
 The Nippo Line from Kokura to Oita and on to Miyazaki Airport is on sale on the Japan map, run by the Sonic, the Nichirin and the Hyuga.	日本地図で日豊本線（小倉〜大分〜宮崎空港）を買収できます。「ソニック」「にちりん」「ひゅうが」が走ります。
 The Nishi-Kyushu Shinkansen runs the N700S Kamome, and the suspended monorail has a new model.	西九州新幹線はN700S かもめになり、懸垂式モノレールは新しいモデルになりました。
