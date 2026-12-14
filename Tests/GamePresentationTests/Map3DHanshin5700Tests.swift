@@ -213,7 +213,9 @@ final class Map3DHanshin5700Tests: XCTestCase {
         XCTAssertEqual(main.alternate, Map3DHanshin5700.key)
         for number in 1...6 {
             let train = Map3DRealTrains.formation(of: main, system: "hanshin", number: number)
-            XCTAssertEqual(train.key, number % 2 != 0 ? Map3DHanshin5700.key : Map3DHanshin1000.key, "train \(number)")
+            let expectedKey = number % 2 != 0 ? Map3DHanshin5700.key
+                : (number % 4 == 2 ? Map3DHanshin8000.key : Map3DHanshin1000.key)
+            XCTAssertEqual(train.key, expectedKey, "train \(number)")
             XCTAssertEqual(train.cars, number % 2 != 0 ? 4 : 6, "train \(number)")
             XCTAssertEqual(RealLineStock.setKey(ofRealLine: "hanshin:HS", number: number), train.key, "train \(number)")
         }
