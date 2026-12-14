@@ -603,6 +603,10 @@ public struct OverseasGround: Sendable {
         // Decision 1176 / 1223: the pack's and its parts' surveyed street
         // levels go with its ground.
         heights?.streetLevels = StreetLevelGrid.load(pack.files(named: "road_levels.dat"))
+        // Decision 1463: and its footbridges and man-made slopes, only
+        // decoration, so a pack may leave them out.
+        heights?.footbridges = try grid("footbridges", "dat", HKFootbridges.init(data:))
+        heights?.slopes = try grid("slopes", "dat", HKSlopes.init(data:))
         self.heights = heights
         landCover = try grid("landcover", "dat", LandCoverGrid.init(data:))
         placeNames = try grid("place_names", "json", PlaceNames.init(data:))

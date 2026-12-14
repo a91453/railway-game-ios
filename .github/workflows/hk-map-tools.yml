@@ -1,0 +1,46 @@
+# The Hong Kong map's data tools (decisions 1459 and 1463, tools/hk-map/README.md):
+# offline unit tests for Phase B4 footbridges, Phase B5 slopes and HK1980 grid
+# conversion using Python's standard library alone. No network access, no
+# secrets, no macOS.
+name: Hong Kong map tools
+
+on:
+  pull_request:
+    paths:
+      - "tools/hk-map/**"
+      - "RailwayGameApp/Resources/MapPacks/hongkong/**"
+      - "Sources/GamePresentation/HK1980Grid.swift"
+      - "Sources/GamePresentation/HKFootbridges.swift"
+      - "Sources/GamePresentation/HKSlopes.swift"
+      - "Sources/GamePresentation/Map3DHongKongWalkways.swift"
+      - ".github/workflows/hk-map-tools.yml"
+  push:
+    branches: [main]
+    paths:
+      - "tools/hk-map/**"
+      - "RailwayGameApp/Resources/MapPacks/hongkong/**"
+      - "Sources/GamePresentation/HK1980Grid.swift"
+      - "Sources/GamePresentation/HKFootbridges.swift"
+      - "Sources/GamePresentation/HKSlopes.swift"
+      - "Sources/GamePresentation/Map3DHongKongWalkways.swift"
+      - ".github/workflows/hk-map-tools.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hk-map-tools-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  tools-tests:
+    name: Hong Kong map tool tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Run tools/hk-map offline unit tests
+        run: python3 -B -m unittest discover -s tools/hk-map -v
