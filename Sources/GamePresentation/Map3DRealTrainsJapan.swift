@@ -174,7 +174,8 @@ extension Map3DRealTrains {
             switch id {
             case "M":
                 return Formation(key: Map3DOsakaMetro30000.key, cars: Map3DOsakaMetro30000.cars, alternate: Map3DKitaOsaka9000.key)
-            case "C": return Formation(key: Map3DOsakaMetro400.key, cars: Map3DOsakaMetro400.cars)
+            // Decision 1475: the Chuo Line's alternate 20 series six-car fleet.
+            case "C": return Formation(key: Map3DOsakaMetro400.key, cars: Map3DOsakaMetro400.cars, alternate: Map3DOsakaMetro20.key)
             case "K": return Formation(key: Map3DOsakaMetro66.key, cars: Map3DOsakaMetro66.cars)
             case "T": return Formation(key: Map3DOsakaMetro22.key, cars: Map3DOsakaMetro22.cars)
             case "Y": return Formation(key: Map3DOsakaMetro23.key, cars: Map3DOsakaMetro23.cars)

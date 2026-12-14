@@ -125,6 +125,7 @@ enum Map3DTrainOwnGlassList {
         "set-osakaMetro23", // Decision 1464: the Osaka Metro 23 series, near and far.
         "set-hankyu8000", // Decision 1465: the Hankyu 8000 series, near and far.
         "set-hankyu9000", // Decision 1466: the Hankyu 9000 series, near and far.
+        "set-osakaMetro20", // Decision 1475: the Osaka Metro 20 series, near and far.
     ]
 
     /// Every studio car checked face by face (`Map3DTrainOwnGlassTests`):
@@ -201,6 +202,7 @@ enum Map3DTrainOwnGlassList {
         { far in Map3DOsakaMetro23.Unit.allCases.map { Map3DOsakaMetro23.model($0, far: far) } }, // Decision 1464: the Osaka Metro 23 series.
         { far in Map3DHankyu8000.Unit.allCases.map { Map3DHankyu8000.model($0, far: far) } }, // Decision 1465: the Hankyu 8000 series.
         { far in Map3DHankyu9000.Unit.allCases.map { Map3DHankyu9000.model($0, far: far) } }, // Decision 1466: the Hankyu 9000 series.
+        { far in Map3DOsakaMetro20.Unit.allCases.map { Map3DOsakaMetro20.model($0, far: far) } }, // Decision 1475: the Osaka Metro 20 series.
     ]
 
     /// The studio cars whose dark faces were never taken for glass, so
