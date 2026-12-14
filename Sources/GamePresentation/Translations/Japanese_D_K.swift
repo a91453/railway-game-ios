@@ -932,6 +932,7 @@ Kintetsu Railway	近畿日本鉄道
 Kintetsu Series 5820	近鉄5820系
 Kintetsu Series 80000 Hinotori	近鉄80000系ひのとり
 Kintetsu Series 8A	近鉄8A系
+Kintetsu Series 9020	近鉄9020系
 Kita-Osaka 8000 series	北大阪急行8000形
 Kita-Osaka 9000 / Series 30000	北大阪急行9000形／30000系
 Kita-Osaka 9000 series	北大阪急行9000形

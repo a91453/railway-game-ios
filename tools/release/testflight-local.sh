@@ -6,6 +6,7 @@
 # one differs and what the owner has to press.
 #
 #   tools/release/testflight-local.sh [--build N] [--carry-map-packs yes|no]
+#                                     [--external] [--whats-new FILE] [--stale-card]
 #                                     [--archive PATH] [--no-upload] [--skip-packs]
 #
 #   --build N        CFBundleVersion; default: <newest successful
@@ -26,10 +27,11 @@
 #   --no-upload      stop after the IPA check (nothing is sent to Apple)
 #   --skip-packs     do not upload map packs (an earlier run already did)
 #
-# Needs: a clean checkout at origin/main (or a branch on it changing only
-# docs/ and tools/release/; anything else is refused), Xcode 27 or later, gh
+# Needs: a clean worktree or checkout at origin/main (for example
+# `git worktree add /tmp/wt-release-174 origin/main`; or a branch on it changing
+# only docs/ and tools/release/; anything else is refused), Xcode 27 or later, gh
 # signed in (for the team ID, the app ID and the last release), the private
-# assets checkout beside this one for the brand, and an App Store Connect
+# assets checkout beside the main repo for the brand, and an App Store Connect
 # API key with the Admin role (App Manager cannot use the cloud-managed
 # distribution certificate): ~/.appstoreconnect/private_keys/AuthKey_<id>.p8
 # and ~/.appstoreconnect/local-release.env with ASC_KEY_ID, ASC_ISSUER_ID
@@ -168,11 +170,20 @@ trap put_back EXIT INT TERM
 
 step "Brand"
 brand=""
-for candidate in ../railway-assets-private-2 ../railway-assets-private; do
-  if [[ -f "$candidate/branding/game-brand.json" ]]; then
-    brand="$candidate/branding/game-brand.json"
-    break
-  fi
+brand_parents=("..")
+common_git_dir="$(git -C "$repo" rev-parse --git-common-dir 2>/dev/null || true)"
+if [[ -n "$common_git_dir" ]]; then
+  common_git_abs="$(cd "$repo" && cd "$common_git_dir" && pwd)"
+  brand_parents+=("$(dirname "$(dirname "$common_git_abs")")")
+fi
+brand_parents+=("$HOME/Developer")
+for parent in "${brand_parents[@]}"; do
+  for candidate in "$parent/railway-assets-private-2" "$parent/railway-assets-private"; do
+    if [[ -f "$candidate/branding/game-brand.json" ]]; then
+      brand="$candidate/branding/game-brand.json"
+      break 2
+    fi
+  done
 done
 [[ -n "$brand" ]] || die "no branding/game-brand.json in ../railway-assets-private-2 or ../railway-assets-private."
 python3 -I tools/brand/apply_brand.py "$brand" >/dev/null
@@ -312,6 +323,44 @@ if [[ "$external" == true ]]; then
   ((external_status == 0)) || exit "$external_status"
 fi
 
+step "Cleanup"
+rm -rf "$work/DerivedData" "$work/export" "$work/upload" "$work/asset-packs"
+python3 - "$HOME/RailwayTestFlight" <<'PY'
+import pathlib, shutil, sys
+
+root = pathlib.Path(sys.argv[1])
+if not root.is_dir():
+    sys.exit(0)
+
+def parse_build(name):
+    parts = name.split(".")
+    if all(p.isdigit() for p in parts):
+        return tuple(int(p) for p in parts)
+    return None
+
+archived = []
+for entry in root.iterdir():
+    if not entry.is_dir():
+        continue
+    key = parse_build(entry.name)
+    arc = entry / "RailwayGame.xcarchive"
+    if key is not None and arc.is_dir():
+        archived.append((key, entry, arc))
+
+archived.sort(key=lambda item: item[0], reverse=True)
+for _, entry, arc in archived[2:]:
+    dsyms_src = arc / "dSYMs"
+    dsyms_dst = entry / "dSYMs"
+    info_src = arc / "Info.plist"
+    if info_src.is_file() and not (entry / "archive-Info.plist").exists():
+        shutil.copy2(info_src, entry / "archive-Info.plist")
+    if dsyms_src.is_dir() and not dsyms_dst.exists():
+        shutil.move(str(dsyms_src), str(dsyms_dst))
+    if not dsyms_src.exists() and (dsyms_dst.is_dir() or not arc.joinpath("dSYMs").exists()):
+        shutil.rmtree(arc)
+        print(f"Pruned old archive {entry.name} (kept dSYMs and logs).")
+PY
+
 echo
 echo "https://appstoreconnect.apple.com/apps/$app_id/testflight/ios"
-echo "Archive and logs: $work (delete it when the build is out)."
+echo "Release metadata & kept dSYMs/archives (newest 2 full .xcarchive retained): $work"
