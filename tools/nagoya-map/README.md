@@ -15,9 +15,32 @@ python3 -I -B -m unittest discover -s tools/nagoya-map             # 同上，�
 
 `-B` 不寫 `__pycache__`。若沒有加 `-B`，跑完後要刪掉 `tools/nagoya-map/__pycache__`。
 
+## 就緒檢查（決策 1472）
+
+[決策 1472](../../docs/decisions/1472.md) 在合約上加一層就緒檢查，給錄音、建包和接大站的人用。它先跑上面的合約驗證，再讀 [nagoya_wave1_readiness.json](nagoya_wave1_readiness.json)（軌距、供電與各線來源）和遊戲的兩個 Swift 檔（`TrackGauge.swift`、`CabAnnouncerPronunciation.swift`，只讀）。同樣只用標準庫、離線執行，有問題時印到 stderr 並回傳 1。
+
+```sh
+python3 -I -B tools/nagoya-map/nagoya_wave1_readiness.py             # 一行結果
+python3 -I -B tools/nagoya-map/nagoya_wave1_readiness.py --ledger    # 日英語音待錄清冊（Markdown）
+python3 -I -B tools/nagoya-map/nagoya_wave1_readiness.py --matrix    # 轉乘、名城線環狀、軌距供電相容矩陣
+python3 -I -B tools/nagoya-map/nagoya_wave1_readiness.py --pending   # 大站與機場還沒定的欄位（JSON）
+python3 -I -B tools/nagoya-map/test_nagoya_wave1_readiness.py        # 57 項測試
+```
+
+| 檢查 | 內容 |
+|---|---|
+| 語音清冊 | 日文站名相同的站合成一個語音鍵（繁中站名），80 站成 70 鍵，日英各錄一段，共 140 段。每站剛好在一個鍵裡；繁中、日文、英文都不可跨站重複；樞紐 `distinctNames` 的站（名鉄名古屋、近鉄名古屋）不可併進名古屋。全假名站名要和平假名讀音一致。風險分三級：spec 標 `hardReading` 為高；有改名附註、異寫或替代拼法為中；高、中的日文讀稿用平假名。 |
+| 播報讀音表撞鍵 | 遊戲的 `CabAnnouncerPronunciation` 不分地圖。名古屋的日文、繁中或英文站名若已是表裡的鍵，且讀法不是這裡的讀音，就會被讀成別張地圖的念法，驗證器會報錯。目前 0 個。 |
+| 轉乘拓撲 | 7 條線經樞紐互通，任兩線最多轉 2 次。名城線從 M01 經核心站與 `closingVia` 到 M28，再回 M01 閉合，環上有 4 個轉乘站。 |
+| 軌距與供電 | 三類：1,067 mm／直流 1,500 V 架空線（名鐵、JR 兩線、あおなみ線）、1,435 mm／直流 1,500 V 架空線（近鐵名古屋線）、1,435 mm／直流 600 V 第三軌（東山線、名城線）。JSON 和程式各存一份；每條線至少兩個來源。spec 的每個車系都要分類，且只能跑所屬類別的線。 |
+| 遊戲的軌距 | 讀 `TrackGauge.ofRealLine`。系統已登錄時，軌距必須和本表相同，且不可是新幹線規格。看不懂的寫法會報錯，不會略過。 |
+| 大站與機場 | 7 座大站的登錄座標、外框、三角形、軌高、出典要齊；有高架月台的站要有 `railHeightM`。機場的參考點、兩個標高、跑道、鐵路站要齊，跑道端標高不可低於機場標高，TA24 座標只能是 `pending` 或附量法的 `resolved`。 |
+
+`--pending` 列出 spec 還沒定的欄位，每項有 `scope`、`field`、`reason`、`resolveWhen`，全部從 spec 和遊戲現況推出，不補任何數值。目前 27 項：80 站沒有站點座標；7 座大站沒有 `map` 和站底地面標高；名古屋在來線高度、品川兩個方案、品川與新橫濱各一組沒記軌高、東京與品川的 PLATEAU 提供者只有一個來源；機場 TA24 座標、跑道兩端座標與真方位、代替跑道編號、AIP 原文；遊戲還不認得 `aonami`、`jrcentral`、`meitetsu`、`nagoyasubway` 四個系統的軌距，以及遊戲派車只看軌距、分不出近鐵與地下鐵供電不同。
+
 ## CI 自動檢查
 
-`.github/workflows/nagoya-map-tools.yml`（決策 1410）在 Ubuntu 上跑 `nagoya_wave1_contracts.py --summary` 與本資料夾全部測試（`python3 -B -m unittest discover -s tools/nagoya-map`）。pull request 和推上 `main` 時，改到 `tools/nagoya-map/**`、`RailwayGameApp/Resources/MapPacks/**`（驗證器逐一比對地圖包資料夾名稱，所以整個資料夾都要看）或 `Sources/GameCore/World/MultiRegionContracts.swift`（`isOpenForGameplay`）就會觸發，也可以手動執行。
+`.github/workflows/nagoya-map-tools.yml`（決策 1410）在 Ubuntu 上跑 `nagoya_wave1_contracts.py --summary` 與本資料夾全部測試（`python3 -B -m unittest discover -s tools/nagoya-map`），決策 1472 的就緒測試也在內。pull request 和推上 `main` 時，改到 `tools/nagoya-map/**`、`RailwayGameApp/Resources/MapPacks/**`（驗證器逐一比對地圖包資料夾名稱，所以整個資料夾都要看）或 `Sources/GameCore/World/MultiRegionContracts.swift`（`isOpenForGameplay`）就會觸發，也可以手動執行。
 
 ## 合約內容
 
@@ -71,10 +94,14 @@ python3 -I -B -m unittest discover -s tools/nagoya-map             # 同上，�
 - 代替跑道啟用後（預定 2028-03-31 前），要把它移進 `runways`、補上跑道編號，並放寬驗證器的單跑道檢查。
 - TA24 的站點座標還沒定案，兩個公開座標相差約 54 m。
 - 每條線的 `uncertain` 列出拿不準的班次和停車種別，例如 μSKY 停車站、稲沢是否停快速、名城線日中班距、あおなみ線最高速度。
+- 軌距與供電取自網路上讀到的諸元摘要，沒有直接開啟營運者的官方諸元表；接地圖包前再對一次（決策 1472）。
+- 就緒檢查會讀 `TrackGauge.swift` 和 `CabAnnouncerPronunciation.swift`，但 CI 工作流程只在改到本資料夾、地圖包或區域開關時觸發，改這兩個 Swift 檔不會自動重跑（決策 1472 後續）。
 
 ## 出典
 
 站名、讀音和班次取自 JR 東海、名古屋鐵道、近畿日本鐵道、名古屋市交通局和あおなみ線（名古屋臨海高速鐵道）的公開站一覽與 2026-03-14 改正時刻表，並參考國土交通省令和 7 年度主要區間混雜率資料。3D 模型出典是 Project PLATEAU（国土交通省與各市區町村，PDL 1.0，與 CC BY 4.0 相容）。軌道方位角由 [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)（ODbL 1.0）的軌線推算。
+
+軌距與供電（決策 1472）取自 Wikipedia 日文與英文版各線條目、名古屋市公開的西名古屋港線事業計畫資料，以及 [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)（ODbL 1.0）軌線的 `gauge`、`voltage` 標籤；每條線的來源列在 [nagoya_wave1_readiness.json](nagoya_wave1_readiness.json) 的 `traction.lines`。
 
 機場資料的出處如下，查核日 2026-12-13。
 
