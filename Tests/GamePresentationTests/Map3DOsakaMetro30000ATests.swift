@@ -12,7 +12,7 @@ final class Map3DOsakaMetro30000ATests: XCTestCase {
     private static let key = Map3DOsakaMetro30000A.key
 
     /// Every car decodes whole at the real size (18.90 m cab, 18.70 m mid,
-    /// 2.88 m wide, 3.94 m high without pantographs), wheels straddling the
+    /// 2.88 m wide, 3.97 m high without pantographs), wheels straddling the
     /// 1,435 mm standard-gauge rails; only saloon glass (slot 10) is marked,
     /// keeping cab glass (slot 9) dark.
     func testEveryCarDecodesAtTheRealSize() throws {
@@ -31,7 +31,7 @@ final class Map3DOsakaMetro30000ATests: XCTestCase {
                 XCTAssertEqual(car.length, spec.length, accuracy: 0.002, car.name)
                 XCTAssertEqual(car.minimum.x, -spec.length / 2, accuracy: 0.002, car.name)
                 XCTAssertEqual(car.maximum.y - car.minimum.y, 2.880, accuracy: 0.002, car.name)
-                XCTAssertEqual(car.maximum.z, 3.940, accuracy: 0.002, car.name)
+                XCTAssertEqual(car.maximum.z, 3.970, accuracy: 0.002, car.name)
                 XCTAssertEqual(car.minimum.z, -0.025, accuracy: 0.002, car.name)
                 for rail in [Float(-0.7175), 0.7175] {
                     let tread = car.vertices.filter { $0.z < 0.05 && $0.y * rail > 0 }.map(\.y)

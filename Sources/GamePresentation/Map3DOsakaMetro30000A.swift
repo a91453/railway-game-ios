@@ -11,7 +11,7 @@ import Map3DMeshData
 ///
 /// Charcoal body wrap with champagne gold horizontal band rising into a
 /// slight arc at the black cab mask, white arches and sparkle-dot pattern
-/// across four double doors a side, flush roof air conditioners (3.940 m
+/// across four double doors a side, flush roof air conditioners (3.970 m
 /// high) and WS-300 bogies with third-rail collector shoes.
 public enum Map3DOsakaMetro30000A {
     /// The cars the game draws, each with its cab (if it has one) at +x.
