@@ -1,0 +1,598 @@
+{
+  "decision": 1435,
+  "task": "KANSAI-WAVE3B-DATA-PIPELINE",
+  "staged": "tools/kansai-map/staged/wave3b",
+  "newestTrackEdit": "2026-08-10T15:34:17Z",
+  "notes": [
+    "jrwest H 鴻池新田: OpenStreetMap says 'Kōnoikeshinden;Konoikeshinden', kept 'Konoike-shinden'"
+  ],
+  "stopNodes": {
+    "osakametro:C": {
+      "C09": 12517912680,
+      "C10": 6621493574,
+      "C11": 5470490421,
+      "C12": 537520677,
+      "C13": 537520788,
+      "C14": 537520917,
+      "C15": 7944112747,
+      "C16": 7944112740,
+      "C17": 7944112736,
+      "C18": 7944112730,
+      "C19": 7944112719,
+      "C20": 7944112708,
+      "C21": 7944112703,
+      "C22": 7944112692,
+      "C23": 7944112751
+    },
+    "jrwest:H": {
+      "JR-H18": 7775113761,
+      "JR-H19": 267462158,
+      "JR-H20": 267462153,
+      "JR-H21": 267462367,
+      "JR-H22": 267462007,
+      "JR-H23": 267461931,
+      "JR-H24": 7829098370,
+      "JR-H25": 3951184157,
+      "JR-H26": 267461922,
+      "JR-H27": 267462116,
+      "JR-H28": 267461991,
+      "JR-H29": 267462156,
+      "JR-H30": 267462282,
+      "JR-H31": 11377440613,
+      "JR-H32": 5069522501,
+      "JR-H33": 9099410046,
+      "JR-H34": 5057640844,
+      "JR-H35": 11377440619,
+      "JR-H36": 11377440575,
+      "JR-H37": 8645679778,
+      "JR-H38": 8015750310,
+      "JR-H39": 8071102843,
+      "JR-H40": 7947592448,
+      "JR-H41": 2169900204
+    },
+    "jrwest:HZ": {
+      "JR-H41Z": 2169900204,
+      "JR-H42": 8068700989,
+      "JR-H43": 8068690468,
+      "JR-H44": 8068690458,
+      "JR-H45": 8068700994,
+      "JR-H46": 8068700992,
+      "JR-H47": 3627096141,
+      "JR-H48": 3627096167,
+      "JR-H49": 8018060089
+    },
+    "jrwest:G": {
+      "JR-G47": 3203302172,
+      "JR-G48": 8018060092,
+      "JR-G49": 8018060089,
+      "JR-G50": 8018046705,
+      "JR-G51": 8018075210,
+      "JR-G52": 7943657207,
+      "JR-G53": 8018075208,
+      "JR-G54": 8018075205,
+      "JR-G55": 8018060096,
+      "JR-G56": 8018075200,
+      "JR-G57": 8018075199,
+      "JR-G58": 8018049953,
+      "JR-G59": 8018059885,
+      "JR-G60": 8018059963,
+      "JR-G61": 6151260840,
+      "JR-G62": 8018126468,
+      "JR-G63": 7835222975,
+      "JR-G64": 8018126466,
+      "JR-G65": 8018042604,
+      "JR-G66": 8018057689,
+      "JR-G67": 8018053725,
+      "JR-G68": 8018037729,
+      "JR-G69": 8017960369
+    }
+  },
+  "rawOsmKm": {
+    "osakametro:C": 21.08984,
+    "jrwest:H": 44.831774,
+    "jrwest:HZ": 12.332767,
+    "jrwest:G": 66.516192
+  },
+  "yumeshima": {
+    "platforms": [
+      {
+        "name": "夢洲",
+        "node": 12517912680,
+        "n02ToStopM": 170.5,
+        "n02ToTrackM": 8.0,
+        "projectedM": 170.01
+      },
+      {
+        "name": "コスモスクエア",
+        "node": 6621493574,
+        "n02ToStopM": 11.58,
+        "n02ToTrackM": 11.58,
+        "projectedM": 3268.21
+      }
+    ],
+    "n02ProjectedKm": 3.0982,
+    "osmStopKm": 3.268404,
+    "officialKm": 3.2
+  },
+  "inputs": {
+    "N02-25_Station.geojson": {
+      "sha256": "908e2c3036e9c80760ae3514be3682c77f81f0bd60ab5fb1b3da1aa9352bbd94",
+      "licence": "「国土数値情報（鉄道データ）」（国土交通省）https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N02-2025.html を加工して作成, CC BY 4.0",
+      "from": "https://nlftp.mlit.go.jp/ksj/gml/data/N02/N02-25/N02-25_GML.zip"
+    },
+    "kansai.pbf": {
+      "sha256": "d26e019442d4a733539788d117cbfe9de95373bbabcaa2ae7191b0892daec216",
+      "licence": "ODbL 1.0, © OpenStreetMap contributors",
+      "from": "https://osmtoday.com/asia/japan/kansai.pbf"
+    }
+  },
+  "gsi": {
+    "credit": "出典：国土地理院最適化ベクトルタイル（国土地理院コンテンツ利用規約）",
+    "source": "https://cyberjapandata.gsi.go.jp/xyz/optimal_bvmap-v1/optimal_bvmap-v1.pmtiles",
+    "method": "tools/kansai-map/build_kansai_wave3b.py",
+    "measurement": "before/after include distances across missing tiles. cachedAfter uses 5 m samples in cached tiles. JR and subway only in their own graphs, 25 degree heading and 35 degree junction limits. No gap jumps or inferred bridges.",
+    "lines": [
+      {
+        "lineKey": "osakametro|C",
+        "before": {
+          "median_m": 1457.819,
+          "p95_m": 6261.324,
+          "max_m": 6469.756,
+          "max_turn_deg": 10.6
+        },
+        "after": {
+          "median_m": 1457.604,
+          "p95_m": 6261.339,
+          "max_m": 6469.756,
+          "max_turn_deg": 10.4
+        },
+        "match": {
+          "total_probes": 913,
+          "matched_probes": 97,
+          "fallback_probes": 816,
+          "gap_jumps": 0
+        },
+        "bridgesRecovered": 0,
+        "offlineTiles": {
+          "requested": 60,
+          "cached": 5,
+          "missing": 55,
+          "sha256": {
+            "16/57427/26032": "20328bfc3b9faefd06846a3bf972c7d2cb1f2f6fb0d0fc8ffbb68bf06d706726",
+            "16/57428/26031": "bfb36b55765969edd418f35ab47b1ccccb9c2f143e5982693d5123600b731576",
+            "16/57428/26032": "e003ddf025364e5d6636f630f73e0c4b76a88b235f207726c8b3c48284fb5a66",
+            "16/57435/26029": "f95ba36865f5c94adb780deba7e36756cfadf2f3d0651f7e9d6ca126d1fee8cb",
+            "16/57441/26029": "43370a3cb0f26e0a58f48def442c3a818f54656165571918f8967e5dd7c0fed6"
+          }
+        },
+        "cachedAfter": {
+          "samples": 424,
+          "uncachedSamples": 3795,
+          "overLimit": 0,
+          "median_m": 0.025,
+          "p95_m": 0.126,
+          "max_m": 0.383
+        },
+        "applied": true,
+        "limits": {
+          "maxFallback": 816,
+          "maxTurnDeg": 15.0,
+          "maxMissingTiles": 55,
+          "maxM": 2.0
+        },
+        "maxOffsetM": 20,
+        "probeStepM": 25.0,
+        "allowance": "55 missing z16 tiles. Keep OSM at 816 fallback probes. Apply the 2 m gate only inside cached tiles."
+      },
+      {
+        "lineKey": "jrwest|H",
+        "before": {
+          "median_m": 17740.339,
+          "p95_m": 24732.24,
+          "max_m": 26172.823,
+          "max_turn_deg": 12.1
+        },
+        "after": {
+          "median_m": 17738.696,
+          "p95_m": 24732.232,
+          "max_m": 26172.823,
+          "max_turn_deg": 17.4
+        },
+        "match": {
+          "total_probes": 1724,
+          "matched_probes": 37,
+          "fallback_probes": 1687,
+          "gap_jumps": 0
+        },
+        "bridgesRecovered": 0,
+        "offlineTiles": {
+          "requested": 153,
+          "cached": 3,
+          "missing": 150,
+          "sha256": {
+            "16/57441/26025": "1bc0efa85f6be5a2faa72fd46cdef15f23fdca2fec9e68cebb13a092ae50e7e0",
+            "16/57441/26026": "4fe842bfb538de869b7b718066574985ef6f830d2575910eaad7b18a76c925fc",
+            "16/57442/26025": "361fcbd45496439efbc74533df8c56dc26f0118961765852c0745771bd4c1b6c"
+          }
+        },
+        "cachedAfter": {
+          "samples": 173,
+          "uncachedSamples": 8773,
+          "overLimit": 0,
+          "median_m": 0.013,
+          "p95_m": 0.232,
+          "max_m": 0.369
+        },
+        "applied": true,
+        "limits": {
+          "maxFallback": 1687,
+          "maxTurnDeg": 18,
+          "maxMissingTiles": 150,
+          "maxM": 2.0
+        },
+        "maxOffsetM": 18,
+        "probeStepM": 30.0,
+        "allowance": "150 missing z16 tiles. Keep OSM at 1687 fallback probes. Apply the 2 m gate only inside cached tiles. Allow 18 degrees within 5 m of 34.696693, 135.542665 at the OSM to RailCL transition east of Kyobashi."
+      },
+      {
+        "lineKey": "jrwest|HZ",
+        "before": {
+          "median_m": 10.717,
+          "p95_m": 1361.31,
+          "max_m": 1559.132,
+          "max_turn_deg": 13.9
+        },
+        "after": {
+          "median_m": 0.203,
+          "p95_m": 1361.313,
+          "max_m": 1559.121,
+          "max_turn_deg": 14.5
+        },
+        "match": {
+          "total_probes": 317,
+          "matched_probes": 190,
+          "fallback_probes": 127,
+          "gap_jumps": 0
+        },
+        "bridgesRecovered": 0,
+        "offlineTiles": {
+          "requested": 42,
+          "cached": 25,
+          "missing": 17,
+          "sha256": {
+            "16/57422/26018": "174ca7dc37a0614bbb7129145a36c32befd7b29bbf43b2f8fd27d4da1d4d7cf1",
+            "16/57423/26018": "cb3ddcf204e497c89eb493f8c6a5a1868b2dcb9581f60dae6e178ad0dfb8bcd2",
+            "16/57424/26018": "af71266e00dac7f190734e70f3eda03607dc3e0655339ca085439981a2132343",
+            "16/57425/26018": "7093f942dd7f53cb5f1ba13312eef055344d052ff05c62136962316cfac996eb",
+            "16/57425/26019": "ee4e970b61b46af257b62c67a969b960f598d341c7da9cab93f8fb4ccd265b28",
+            "16/57426/26018": "24908ec7ca53dda69654a315070f5c1997e223968e9c4c44024576c13a4e5ec2",
+            "16/57426/26019": "68e268d6c702e0d68ba95153957c703e6d0e01ba0dd55dc4384ff78b11e642f9",
+            "16/57427/26019": "cea84d54211f9b577d743714d9cfc964d50ab2efe0c75e1d6ae495d96d6be224",
+            "16/57427/26020": "8ece935248b821b05201b36b3e41d0272e8b6fba11c495013464c17989b6d4fd",
+            "16/57430/26025": "81cac27f5e2a508001e33b102185682493c961867fbad45c744a911afaba3902",
+            "16/57430/26026": "c68d6ec429189afb38bc916fb213ed71a878c443ee74e69b1bdd7e64231f2f2c",
+            "16/57431/26026": "46f45b9abff7906443601dd34718d897ec3f84ed15eecace8a47499fc75e0ad2",
+            "16/57432/26025": "3f97ca552a78113524aa58a5efa7409719c02bc2e6c7f665cb72fa5180d534be",
+            "16/57432/26026": "aa4cea540af19425205819a49c46d38b07fff68f2e49573be9abf50e2d796f8d",
+            "16/57433/26025": "f3fd32371bb99c433a4ff1b99d07264e54ecc06d6a5cf938fe507f2af9c63e96",
+            "16/57433/26026": "ebdfe34fef42ad44673346eb283c659f2bc095af7c341d6b74084924a4759d3c",
+            "16/57434/26025": "560140615eb6ad09b74286ffdb820415e624ffb77e4e77f5a74ddc76b798a8cb",
+            "16/57435/26025": "e573aec225270848a363e3e2c91298d00622f3df0c49886268591b9fde64bac0",
+            "16/57437/26026": "0988e39e953e065a4e016abd5f0e5ad4466d19cb1d209619e5e1d82a4448a724",
+            "16/57438/26026": "770dac6cfa31ba0e93eb5be873180546b9328a76267cf31dd39e3718940e8d94",
+            "16/57439/26026": "cc0c3589610f2ca026c1db95fef3544025a123927c3c98edd3fce91ffc6a8d43",
+            "16/57440/26025": "54753d02b6f5fa7333c6543725a23958931cbd743b79bbaf2992373681c494c0",
+            "16/57440/26026": "3b34f168d4c01b8c105aedb8d45f16ee4e6c7c80497e91e86f08662c745128d6",
+            "16/57441/26025": "1bc0efa85f6be5a2faa72fd46cdef15f23fdca2fec9e68cebb13a092ae50e7e0",
+            "16/57441/26026": "4fe842bfb538de869b7b718066574985ef6f830d2575910eaad7b18a76c925fc"
+          }
+        },
+        "cachedAfter": {
+          "samples": 1402,
+          "uncachedSamples": 1064,
+          "overLimit": 0,
+          "median_m": 0.032,
+          "p95_m": 0.309,
+          "max_m": 0.492
+        },
+        "applied": true,
+        "limits": {
+          "maxFallback": 127,
+          "maxTurnDeg": 15.0,
+          "maxMissingTiles": 17,
+          "maxM": 2.0
+        },
+        "maxOffsetM": 25,
+        "probeStepM": 45,
+        "allowance": "17 missing z16 tiles. Keep OSM at 127 fallback probes. Apply the 2 m gate only inside cached tiles. Use 45 m spacing to ease the transition at the underground tile edge."
+      },
+      {
+        "lineKey": "jrwest|G",
+        "before": {
+          "median_m": 14177.537,
+          "p95_m": 37004.239,
+          "max_m": 38759.466,
+          "max_turn_deg": 11.5
+        },
+        "after": {
+          "median_m": 14179.309,
+          "p95_m": 37004.334,
+          "max_m": 38759.466,
+          "max_turn_deg": 12.1
+        },
+        "match": {
+          "total_probes": 2497,
+          "matched_probes": 368,
+          "fallback_probes": 2129,
+          "gap_jumps": 0
+        },
+        "bridgesRecovered": 0,
+        "offlineTiles": {
+          "requested": 218,
+          "cached": 34,
+          "missing": 184,
+          "sha256": {
+            "16/57420/26010": "2500decc5c0083a7354b67bc010f0d1364daf37019ecc596eeb4ae83af88e7d7",
+            "16/57420/26011": "b7587c7cd59a1865ba6cbf43fe7cd1938573afecc1f92a63d3faf22d6d4be202",
+            "16/57420/26017": "3d79848518e1477b19409815d3ebd7787d0a45c1e9ce8fdd6517e158f8407bb7",
+            "16/57420/26018": "ba1f9834889d8d9c290d1b8ee66928b4125dc79de0f14c9daae7a42ec8058f35",
+            "16/57421/26010": "e4e09870f206da433021e8fd906847e749b680960a3e68f7438fed3d73380885",
+            "16/57421/26011": "b12dce02e873cdcc4021f672bfad6ad3529f6b5aa818b052e3d247c872e74933",
+            "16/57421/26017": "9f873df57140116918c8362fd486e4c2d38080f02e3eda3b5a6de5a1fe47c64f",
+            "16/57421/26018": "7b72d620927074db022c2dfb6e78e41a1c4db87a6b64e787564166006e86ad4d",
+            "16/57422/26017": "6f43bc0f596f19ef2a0ee3c622bb087e46b1c924b0d86735382a2753c37bb325",
+            "16/57422/26018": "174ca7dc37a0614bbb7129145a36c32befd7b29bbf43b2f8fd27d4da1d4d7cf1",
+            "16/57423/26018": "cb3ddcf204e497c89eb493f8c6a5a1868b2dcb9581f60dae6e178ad0dfb8bcd2",
+            "16/57424/26018": "af71266e00dac7f190734e70f3eda03607dc3e0655339ca085439981a2132343",
+            "16/57425/26018": "7093f942dd7f53cb5f1ba13312eef055344d052ff05c62136962316cfac996eb",
+            "16/57425/26019": "ee4e970b61b46af257b62c67a969b960f598d341c7da9cab93f8fb4ccd265b28",
+            "16/57426/26018": "24908ec7ca53dda69654a315070f5c1997e223968e9c4c44024576c13a4e5ec2",
+            "16/57426/26019": "68e268d6c702e0d68ba95153957c703e6d0e01ba0dd55dc4384ff78b11e642f9",
+            "16/57427/26019": "cea84d54211f9b577d743714d9cfc964d50ab2efe0c75e1d6ae495d96d6be224",
+            "16/57427/26020": "8ece935248b821b05201b36b3e41d0272e8b6fba11c495013464c17989b6d4fd",
+            "16/57428/26020": "a9562177b39a9b727d6152a6258988f95c88498525ad7c8c7bddfe065e0555ec",
+            "16/57428/26021": "4f0085b036c4f8448ce1f4a1969620a5a9922c4da5b57f904dd44c8ab4c9a800",
+            "16/57428/26022": "e81762f77bd7556af2085b23039915f43cdfcaccca537b588192932ba7c2646c",
+            "16/57429/26021": "fc3ab1e554f934ae197bb3a7965963da3bf2a1bf73607f7573142e878ca36046",
+            "16/57429/26022": "70ec2bc529260a8070ad4a0e56e38591bb1adbdcd160c359c2104ac5480b79f3",
+            "16/57429/26023": "1474f54cc961a7733c988e513e34a7c06cb4e4e34b15dd725b8044e83a95d682",
+            "16/57430/26022": "f8fc05c6781ce3c3ef6f56ae16c95963e66f82902b087604415075a58aa46f1e",
+            "16/57430/26023": "3205c7d6ea7c61c4e35b51a76c8ef257898107c2f3816c2fabd854d1a7c85461",
+            "16/57430/26024": "c863b8682ec015e44c5106cf04a9f5a6f9034fef2931c39bf87323c11c872c70",
+            "16/57431/26024": "051be4fad38c57a7661b33a993b104835b3ff9309fca6fd5dd38ece198aead0a",
+            "16/57431/26025": "c712e16d12a84550aa8c5cc3153dfe845d5c1195bd0c3a68557af506bf64570a",
+            "16/57432/26025": "3f97ca552a78113524aa58a5efa7409719c02bc2e6c7f665cb72fa5180d534be",
+            "16/57433/26024": "946651c0d7cbbf79aef55825a4561aabe507ff9d1465008a2cf48397af171395",
+            "16/57433/26025": "f3fd32371bb99c433a4ff1b99d07264e54ecc06d6a5cf938fe507f2af9c63e96",
+            "16/57434/26024": "80cabb2faa3d0713c50d7d997583ad57207d8defc233d2ccc4739dc1f078517e",
+            "16/57434/26025": "560140615eb6ad09b74286ffdb820415e624ffb77e4e77f5a74ddc76b798a8cb"
+          }
+        },
+        "cachedAfter": {
+          "samples": 1964,
+          "uncachedSamples": 11305,
+          "overLimit": 0,
+          "median_m": 0.042,
+          "p95_m": 0.338,
+          "max_m": 0.492
+        },
+        "applied": true,
+        "limits": {
+          "maxFallback": 2129,
+          "maxTurnDeg": 15.0,
+          "maxMissingTiles": 184,
+          "maxM": 2.0
+        },
+        "maxOffsetM": 40,
+        "probeStepM": 30.0,
+        "allowance": "184 missing z16 tiles. Keep OSM at 2129 fallback probes. Apply the 2 m gate only inside cached tiles."
+      }
+    ]
+  },
+  "lines": [
+    {
+      "system": "osakametro",
+      "id": "C",
+      "osmRelations": [
+        444881
+      ],
+      "stations": 15,
+      "km": 21.0892,
+      "points": 835,
+      "stationKm": {
+        "夢洲": 0.0,
+        "宇宙廣場": 3.268,
+        "大阪港": 5.6724,
+        "朝潮橋": 7.2276,
+        "弁天町": 8.7806,
+        "九條": 10.0902,
+        "阿波座": 11.6333,
+        "本町": 12.6084,
+        "堺筋本町": 13.3598,
+        "谷町四丁目": 14.3247,
+        "森之宮": 15.6577,
+        "綠橋": 16.9181,
+        "深江橋": 18.0026,
+        "高井田": 19.3312,
+        "長田": 21.0892
+      },
+      "againstReal": [
+        {
+          "from": "夢洲",
+          "to": "長田",
+          "realKm": 21.1,
+          "measuredKm": 21.0892
+        },
+        {
+          "from": "夢洲",
+          "to": "コスモスクエア",
+          "realKm": 3.2,
+          "measuredKm": 3.268
+        },
+        {
+          "from": "コスモスクエア",
+          "to": "長田",
+          "realKm": 17.9,
+          "measuredKm": 17.8212
+        }
+      ],
+      "tunnelKm": 14.76,
+      "viaductKm": 5.95,
+      "groundKm": 0.37,
+      "endToEndSec": 1916
+    },
+    {
+      "system": "jrwest",
+      "id": "H",
+      "osmRelations": [
+        11815532
+      ],
+      "stations": 24,
+      "km": 44.8368,
+      "points": 1701,
+      "stationKm": {
+        "木津": 0.0,
+        "西木津": 2.2871,
+        "祝園": 5.2078,
+        "下狛": 7.5191,
+        "JR三山木": 9.5057,
+        "同志社前": 10.539,
+        "京田邊": 12.4466,
+        "大住": 14.6831,
+        "松井山手": 17.0502,
+        "長尾": 18.7078,
+        "藤阪": 20.316,
+        "津田": 21.8493,
+        "河內磐船": 24.9975,
+        "星田": 27.1319,
+        "寢屋川公園": 28.8472,
+        "忍之丘": 30.1803,
+        "四條畷": 32.0174,
+        "野崎": 33.3696,
+        "住道": 35.6302,
+        "鴻池新田": 37.9875,
+        "德庵": 39.845,
+        "放出": 41.7321,
+        "鴫野": 43.4943,
+        "京橋": 44.8368
+      },
+      "againstReal": [
+        {
+          "from": "木津",
+          "to": "京橋",
+          "realKm": 44.8,
+          "measuredKm": 44.8368
+        }
+      ],
+      "tunnelKm": 0.11,
+      "viaductKm": 12.63,
+      "groundKm": 32.1,
+      "endToEndSec": 3484
+    },
+    {
+      "system": "jrwest",
+      "id": "HZ",
+      "osmRelations": [
+        11816511
+      ],
+      "stations": 9,
+      "km": 12.335,
+      "points": 228,
+      "stationKm": {
+        "京橋": 0.0,
+        "大阪城北詰": 0.909,
+        "大阪天滿宮": 2.1811,
+        "北新地": 3.5925,
+        "新福島": 4.7655,
+        "海老江": 5.9877,
+        "御幣島": 8.5324,
+        "加島": 10.3163,
+        "尼崎": 12.335
+      },
+      "againstReal": [
+        {
+          "from": "京橋",
+          "to": "尼崎",
+          "realKm": 12.5,
+          "measuredKm": 12.335
+        }
+      ],
+      "tunnelKm": 10.2,
+      "viaductKm": 0.29,
+      "groundKm": 1.85,
+      "endToEndSec": 1066
+    },
+    {
+      "system": "jrwest",
+      "id": "G",
+      "osmRelations": [
+        18799641,
+        11808856
+      ],
+      "stations": 23,
+      "km": 66.5089,
+      "points": 2222,
+      "stationKm": {
+        "大阪": 0.0,
+        "塚本": 3.2768,
+        "尼崎": 7.5052,
+        "塚口": 10.4844,
+        "猪名寺": 11.9606,
+        "伊丹": 13.7708,
+        "北伊丹": 16.1097,
+        "川西池田": 18.9493,
+        "中山寺": 22.5879,
+        "寶塚": 25.8971,
+        "生瀨": 27.7782,
+        "西宮名鹽": 29.981,
+        "武田尾": 33.173,
+        "道場": 38.1185,
+        "三田": 41.8037,
+        "新三田": 44.9758,
+        "廣野": 47.8332,
+        "相野": 52.0707,
+        "藍本": 56.2654,
+        "草野": 58.5417,
+        "古市": 61.5956,
+        "南矢代": 64.2113,
+        "篠山口": 66.5089
+      },
+      "againstReal": [
+        {
+          "from": "大阪",
+          "to": "篠山口",
+          "realKm": 66.1,
+          "measuredKm": 66.5089
+        },
+        {
+          "from": "大阪",
+          "to": "尼崎",
+          "realKm": 7.7,
+          "measuredKm": 7.5052
+        },
+        {
+          "from": "尼崎",
+          "to": "篠山口",
+          "realKm": 58.4,
+          "measuredKm": 59.0037
+        }
+      ],
+      "tunnelKm": 8.07,
+      "viaductKm": 7.24,
+      "groundKm": 51.2,
+      "endToEndSec": 4080
+    }
+  ],
+  "files": {
+    "jrwest/jrwest.json": 100325,
+    "jrwest/rail_structures.json": 26041,
+    "jrwest/station_names.json": 3113,
+    "jrwest/track_lines.geojson": 95845,
+    "jrwest/track_stations.geojson": 15298,
+    "osakametro/osakametro.json": 21011,
+    "osakametro/rail_structures.json": 6742,
+    "osakametro/station_names.json": 1223,
+    "osakametro/track_lines.geojson": 19944,
+    "osakametro/track_stations.geojson": 4873
+  }
+}

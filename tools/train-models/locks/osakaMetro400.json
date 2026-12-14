@@ -1,0 +1,55 @@
+{
+  "comment" : "Decision 782: the models of the registered train osakaMetro400: FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
+  "lampCount" : 6,
+  "lamps" : "b89e1983b9b959d7",
+  "models" : {
+    "light-set-osakaMetro400-car" : {
+      "hash" : "fbe5f6a31d0a5f1d",
+      "triangles" : 156
+    },
+    "light-set-osakaMetro400-head" : {
+      "hash" : "91b9b781f8537285",
+      "triangles" : 132
+    },
+    "light-set-osakaMetro400-tail" : {
+      "hash" : "b98c9bb28ac8bf85",
+      "triangles" : 132
+    },
+    "light-set-osakaMetro400Far-car" : {
+      "hash" : "665edbe02550516d",
+      "triangles" : 52
+    },
+    "light-set-osakaMetro400Far-head" : {
+      "hash" : "49a65742987a3051",
+      "triangles" : 44
+    },
+    "light-set-osakaMetro400Far-tail" : {
+      "hash" : "4ffb034cfcc02751",
+      "triangles" : 44
+    },
+    "set-osakaMetro400-car" : {
+      "hash" : "c2c41a148416ef6e",
+      "triangles" : 3212
+    },
+    "set-osakaMetro400-head" : {
+      "hash" : "436d2e123f549738",
+      "triangles" : 3888
+    },
+    "set-osakaMetro400-tail" : {
+      "hash" : "741ebeb0d0460010",
+      "triangles" : 3888
+    },
+    "set-osakaMetro400Far-car" : {
+      "hash" : "2f0b9156df226f55",
+      "triangles" : 1420
+    },
+    "set-osakaMetro400Far-head" : {
+      "hash" : "e76421bcd54531f7",
+      "triangles" : 1908
+    },
+    "set-osakaMetro400Far-tail" : {
+      "hash" : "60d0bb039d01d1e9",
+      "triangles" : 1908
+    }
+  }
+}

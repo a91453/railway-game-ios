@@ -117,4 +117,48 @@ final class RealLineListingTests: XCTestCase {
             }
         }
     }
+
+    /// Decision 1403: the Airport Express's row (alone or sold with the
+    /// Tung Chung Line) says in all three languages that it shares the
+    /// Tung Chung Line's track west of Tsing Yi under signalling rules;
+    /// the Tung Chung Line's and the Island Line's rows by themselves, and
+    /// a Taiwan line's, say nothing of it.
+    func testOnlyTheAirportExpressRowCarriesTheSharedTrackNote() throws {
+        let ael = RealBranchLine(network: "AEL", english: "Airport Express", chinese: "機場快綫",
+                                 stops: ["香港", "九龍", "青衣", "機場", "博覽館"], system: "hkmtr")
+        let tcl = RealBranchLine(network: "TCL", english: "Tung Chung Line", chinese: "東涌綫",
+                                 stops: ["香港", "九龍", "奧運", "南昌", "荔景", "青衣", "欣澳", "東涌"], system: "hkmtr")
+        let isl = RealBranchLine(network: "ISL", english: "Island Line", chinese: "港島綫",
+                                 stops: ["堅尼地城", "香港大學", "西營盤", "上環", "中環", "金鐘", "柴灣"], system: "hkmtr")
+        let pingxi = RealBranchLine(network: "PINGXI", english: "Pingxi Line", chinese: "平溪線", stops: ["瑞芳", "十分", "菁桐"])
+        func row(_ lines: [RealBranchLine]) -> RealLineListing {
+            RealLineListing(bundle: RealLineBundle(lines), metres: 1_200, note: nil)
+        }
+
+        for listing in [row([ael]), row([tcl, ael])] {
+            let chinese = try XCTUnwrap(listing.sharedTrackNote(in: .traditionalChinese), listing.bundle.id)
+            let english = try XCTUnwrap(listing.sharedTrackNote(in: .english), listing.bundle.id)
+            let japanese = try XCTUnwrap(listing.sharedTrackNote(in: .japanese), listing.bundle.id)
+            XCTAssertEqual(chinese, "號誌規則下青衣以西與東涌綫共軌")
+            XCTAssertEqual(english, "Shares tracks with the Tung Chung Line west of Tsing Yi under signalling rules")
+            XCTAssertEqual(japanese, "信号ルールでは青衣より西で東涌線と線路を共用")
+            XCTAssertEqual(Set([chinese, english, japanese]).count, 3, "three languages, none falling back to English")
+            // Its own line, not the card's longer note or the bundle's.
+            XCTAssertNotEqual(chinese, listing.bundle.corridorNoteText(blockSections: true, in: .traditionalChinese))
+            XCTAssertNotEqual(chinese, listing.bundle.corridorNoteText(blockSections: false, in: .traditionalChinese))
+            XCTAssertNotEqual(chinese, listing.bundle.togetherText(in: .traditionalChinese))
+            XCTAssertEqual(listing.sharedTrackNote(in: .english), listing.bundle.sharedTrackNote(in: .english))
+            XCTAssertTrue(listing.isBuyable)
+        }
+        // Said whether or not the land reaches it, beside the land note.
+        let far = RealLineListing(bundle: RealLineBundle([ael]), metres: 40_000, note: RealLineLandNote(metres: 40_000))
+        XCTAssertFalse(far.isBuyable)
+        XCTAssertEqual(far.sharedTrackNote(in: .traditionalChinese), "號誌規則下青衣以西與東涌綫共軌")
+
+        for listing in [row([tcl]), row([isl]), row([pingxi]), row([tcl, isl])] {
+            for language in [DisplayLanguage.traditionalChinese, .english, .japanese] {
+                XCTAssertNil(listing.sharedTrackNote(in: language), "\(listing.bundle.id) \(language)")
+            }
+        }
+    }
 }
