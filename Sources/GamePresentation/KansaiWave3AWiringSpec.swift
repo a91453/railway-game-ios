@@ -301,28 +301,40 @@ enum KansaiWave3APronunciationOverrides {
 
 // MARK: - Trains
 
-/// The trains each Wave 3A line is to run.
+/// The trains each Wave 3A line is to run, as
+/// ``Map3DRealTrains/formation(system:id:name:)`` draws them.
 struct KansaiWave3AFleetPlan: Hashable, Sendable {
     enum Status: Hashable, Sendable {
-        /// The model is in the game.
-        case available
-        /// The model is still to be made; the line runs the interim one.
-        case pendingModel
+        /// The map already draws the line with this model, cars and
+        /// alternate (``Map3DRealTrains/japanFormation(system:id:name:)``).
+        case drawn
+        /// The map names no train for the line yet and draws boxes; the
+        /// model is the nearest the game has, to stand in when the line is
+        /// wired.
+        case standInNotMapped
     }
 
     var line: String
     var modelKey: String
     var cars: Int
+    /// The set the line's odd-numbered trains are drawn as, if any.
+    var alternateKey: String?
     var status: Status
-    var interimKey: String?
 
     static let wave3A: [KansaiWave3AFleetPlan] = [
-        // Midosuji Line's 30000 series, which runs through to Minoh-kayano.
-        .init(line: "kitaosaka:NB", modelKey: Map3DOsakaMetro30000.key, cars: Map3DOsakaMetro30000.cars, status: .available, interimKey: nil),
-        // The Tanimachi Line's 30000 series runs six cars.
-        .init(line: "osakametro:T", modelKey: Map3DOsakaMetro30000.key, cars: 6, status: .available, interimKey: nil),
-        .init(line: "hankyu:HKKB", modelKey: "hankyu1000", cars: 8, status: .pendingModel, interimKey: Map3DHankyu2300.key),
-        .init(line: "hankyu:HKTB", modelKey: "hankyu1000", cars: 8, status: .pendingModel, interimKey: Map3DHankyu2300.key),
+        // Decision 1455: the Kita-Osaka Kyuko's own 9000 series, ten cars,
+        // its odd-numbered trains the Midosuji Line's 30000 series running
+        // through to Minoh-kayano.
+        .init(line: "kitaosaka:NB", modelKey: Map3DKitaOsaka9000.key, cars: Map3DKitaOsaka9000.cars,
+              alternateKey: Map3DOsakaMetro30000.key, status: .drawn),
+        // Decision 1450: Hankyu's 1000 series, eight cars, on both lines.
+        .init(line: "hankyu:HKKB", modelKey: Map3DHankyu1000.key, cars: Map3DHankyu1000.cars, alternateKey: nil, status: .drawn),
+        .init(line: "hankyu:HKTB", modelKey: Map3DHankyu1000.key, cars: Map3DHankyu1000.cars, alternateKey: nil, status: .drawn),
+        // The Tanimachi Line's six-car trains: the map has no train for it
+        // yet. The 30000 series stands in; the game's set is the Midosuji
+        // Line's, ten fixed cars with red bands, so the wiring decides the
+        // Tanimachi Line's own cars and purple bands.
+        .init(line: "osakametro:T", modelKey: Map3DOsakaMetro30000.key, cars: 6, alternateKey: nil, status: .standInNotMapped),
     ]
 }
 

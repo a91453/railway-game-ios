@@ -314,21 +314,55 @@ final class KansaiWave3AWiringTests: XCTestCase {
 
     func testFleetPlan() {
         let plans = KansaiWave3AFleetPlan.wave3A
-        XCTAssertEqual(plans.map(\.line).sorted(), Self.lineIDs.sorted())
-        let midosuji = Map3DRealTrains.formation(system: "osakametro", id: "M", name: "").key
-        let kyoto = Map3DRealTrains.formation(system: "hankyu", id: "HK", name: "").key
-        for plan in plans {
-            XCTAssertGreaterThan(plan.cars, 0, plan.line)
+        XCTAssertEqual(plans.map(\.line), Self.lineIDs)
+        XCTAssertEqual(plans.filter { $0.status == .drawn }.map(\.line), ["kitaosaka:NB", "hankyu:HKKB", "hankyu:HKTB"])
+        XCTAssertEqual(plans.filter { $0.status == .standInNotMapped }.map(\.line), ["osakametro:T"])
+        let byLine = Dictionary(uniqueKeysWithValues: plans.map { ($0.line, $0) })
+        // The Kita-Osaka Kyuko's 9000 series, the Midosuji Line's 30000
+        // series its odd-numbered trains, as the Midosuji Line has them
+        // the other way round.
+        XCTAssertEqual(byLine["kitaosaka:NB"]?.modelKey, Map3DKitaOsaka9000.key)
+        XCTAssertEqual(byLine["kitaosaka:NB"]?.cars, 10)
+        XCTAssertEqual(byLine["kitaosaka:NB"]?.alternateKey, Map3DOsakaMetro30000.key)
+        let midosuji = Map3DRealTrains.formation(system: "osakametro", id: "M", name: "")
+        XCTAssertEqual(midosuji.key, Map3DOsakaMetro30000.key)
+        XCTAssertEqual(midosuji.alternate, Map3DKitaOsaka9000.key)
+        // Hankyu's 1000 series on both lines, not the Kyoto Line's 2300.
+        for line in ["hankyu:HKKB", "hankyu:HKTB"] {
+            XCTAssertEqual(byLine[line]?.modelKey, Map3DHankyu1000.key, line)
+            XCTAssertEqual(byLine[line]?.cars, 8, line)
+            XCTAssertNil(byLine[line]?.alternateKey, line)
+        }
+        XCTAssertEqual(Map3DRealTrains.formation(system: "hankyu", id: "HK", name: "").key, Map3DHankyu2300.key)
+        // The Tanimachi Line: six cars, the 30000 series standing in.
+        XCTAssertEqual(byLine["osakametro:T"]?.modelKey, Map3DOsakaMetro30000.key)
+        XCTAssertEqual(byLine["osakametro:T"]?.cars, 6)
+        XCTAssertNil(byLine["osakametro:T"]?.alternateKey)
+    }
+
+    /// Each plan against what ``Map3DRealTrains`` draws for the line on
+    /// `main` today: a line marked drawn has exactly its model, cars and
+    /// alternate; a line not yet mapped draws boxes. When the wiring names
+    /// the Tanimachi Line's train, this goes red until the plan says so.
+    func testCarsMatchWhatTheMapDrawsToday() throws {
+        for plan in KansaiWave3AFleetPlan.wave3A {
+            let parts = plan.line.split(separator: ":").map(String.init)
+            XCTAssertEqual(parts.count, 2, plan.line)
+            let system = try XCTUnwrap(parts.first, plan.line), id = try XCTUnwrap(parts.last, plan.line)
+            let formation = Map3DRealTrains.formation(system: system, id: id, name: "")
             switch plan.status {
-            case .available:
-                XCTAssertEqual(plan.modelKey, midosuji, plan.line)
-                XCTAssertNil(plan.interimKey, plan.line)
-            case .pendingModel:
-                XCTAssertTrue(plan.line.hasPrefix("hankyu:"), plan.line)
-                XCTAssertEqual(plan.modelKey, "hankyu1000", plan.line)
-                XCTAssertEqual(plan.interimKey, kyoto, plan.line)
+            case .drawn:
+                XCTAssertNotNil(Map3DRealTrains.japanFormation(system: system, id: id, name: ""), plan.line)
+                XCTAssertEqual(formation.key, plan.modelKey, plan.line)
+                XCTAssertEqual(formation.cars, plan.cars, plan.line)
+                XCTAssertEqual(formation.alternate, plan.alternateKey, plan.line)
+                XCTAssertTrue(formation.runs.isEmpty, plan.line)
+            case .standInNotMapped:
+                XCTAssertNil(Map3DRealTrains.japanFormation(system: system, id: id, name: ""), plan.line)
+                XCTAssertEqual(formation.key, "", plan.line)
+                XCTAssertEqual(formation.cars, 3, plan.line)
+                XCTAssertNotEqual(plan.modelKey, "", plan.line)
             }
         }
-        XCTAssertEqual(plans.filter { $0.status == .available }.map(\.line), ["kitaosaka:NB", "osakametro:T"])
     }
 }
