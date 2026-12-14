@@ -118,6 +118,8 @@ enum KansaiWave3RollingStockSpec {
         Map3DOsakaMetro30000.key: .metroThirdRail,
         Map3DOsakaMetro400.key: .metroThirdRail,
         Map3DKitaOsaka9000.key: .metroThirdRail,
+        Map3DOsakaMetro22.key: .metroThirdRail,
+        Map3DOsakaMetro23.key: .metroThirdRail,
         Map3DOsakaMetro66.key: .standardOverhead,
         Map3DHankyu2300.key: .standardOverhead,
         Map3DHankyu1000.key: .standardOverhead,
@@ -172,7 +174,7 @@ enum KansaiWave3RollingStockSpec {
             depot: .surveyPending(candidate: "平井車庫")),
         KansaiWave3StockLine(
             id: "osakametro:T", chinese: "谷町線", scope: .wave3A, traction: .metroThirdRail, cars: 6,
-            fleet: [stock("大阪地鐵 22 系", .metroThirdRail), metro30000], standInKey: nil,
+            fleet: [stock("大阪地鐵 22 系", .metroThirdRail, Map3DOsakaMetro22.key), metro30000], standInKey: nil,
             depot: .surveyPending(candidate: "八尾車庫")),
         // Wave 3B.
         KansaiWave3StockLine(
@@ -194,7 +196,7 @@ enum KansaiWave3RollingStockSpec {
         // Wave 3C.
         KansaiWave3StockLine(
             id: "osakametro:Y", chinese: "四橋線", scope: .wave3C, traction: .metroThirdRail, cars: 6,
-            fleet: [stock("大阪地鐵 23 系", .metroThirdRail)], standInKey: Map3DOsakaMetro30000.key,
+            fleet: [stock("大阪地鐵 23 系", .metroThirdRail, Map3DOsakaMetro23.key)], standInKey: nil,
             depot: .surveyPending(candidate: "綠木檢車場")),
         // The contract's comparison lines.
         KansaiWave3StockLine(
