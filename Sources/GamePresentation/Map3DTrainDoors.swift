@@ -400,6 +400,11 @@ public enum Map3DTrainDoors {
                                             "tail": "osaka-metro-22-cab"], turning: back)
         add(Map3DOsakaMetro23.key, meshes: ["head": "osaka-metro-23-cab", "car": "osaka-metro-23-mid",
                                             "tail": "osaka-metro-23-cab"], turning: back)
+        // Decision 1465: the Hankyu 8000 series' four units, its
+        // pantograph-less cab car turned round at the tail.
+        add(Map3DHankyu8000.key, meshes: ["head": "hankyu-8000-cab", "car": "hankyu-8000-mid",
+                                          "panto": "hankyu-8000-mid-panto", "tail": "hankyu-8000-cab-nopanto"],
+            turning: back)
         return table
     }()
 

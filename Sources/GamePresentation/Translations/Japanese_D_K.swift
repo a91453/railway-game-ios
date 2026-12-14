@@ -562,8 +562,10 @@ Handed {0} to the city.	{0}を都市に引き渡しました。
 Handle	ハンドル
 Hankyu 1000 series	阪急 1000系
 Hankyu 2300 series	阪急 2300系
+Hankyu 8000 series	阪急 8000系
 Hankyu Series 1000	阪急1000系
 Hankyu Series 2300	阪急2300系
+Hankyu Series 8000	阪急8000系
 Hanshin 1000 series	阪神 1000系
 Hanshin 5700 series	阪神 5700系
 Hanshin Electric Railway	阪神電気鉄道
