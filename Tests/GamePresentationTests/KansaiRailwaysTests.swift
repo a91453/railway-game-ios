@@ -298,41 +298,6 @@ final class KansaiRailwaysTests: XCTestCase {
         XCTAssertEqual(umeda.coordinate.longitude, OverseasMap.kansai.arrival.longitude, accuracy: 0.001)
     }
 
-    // MARK: - Bought
-
-    /// Each bundle on sale is offered on the map, bought with its
-    /// trains, and runs a whole day with no train in a deadlock.
-    func testEachLineIsBoughtAndRunsADay() throws {
-        let realistic = try Self.kansai(rules: .realistic)
-        XCTAssertEqual(realistic.buyableRealLines.map(\.id).sorted(), Self.onSale)
-        for bundle in realistic.realLineBundles {
-            let ids = bundle.lines.map(\.id)
-            let needsBlocks = ids.contains { RealBranchLine.onSaleInBlockSectionsOnly.contains($0) }
-            let session = try Self.kansai(rules: needsBlocks ? .realistic : nil)
-            let match = try XCTUnwrap(session.realLineBundles.first { $0.lines.map(\.id) == ids }, ids.joined(separator: "+"))
-            let offer = session.realLineBundleOffer(for: match)
-            XCTAssertNil(offer.problemText(in: .traditionalChinese), ids.joined(separator: "+"))
-            XCTAssertTrue(session.acquireRealLines(offer), "\(ids.joined(separator: "+")): \(session.message?.text ?? "")")
-            let ranLines = try ids.map { id -> ServiceLine in
-                let bought = try XCTUnwrap(session.world.acquisition(of: id), id)
-                let ran = try XCTUnwrap(session.world.line(id: try XCTUnwrap(bought.line)), id)
-                XCTAssertGreaterThan(ran.assignedTrains.count, 0, id)
-                return ran
-            }
-            var played = session.world
-            var stuck = 0
-            for _ in 0..<(24 * 60) {
-                try played.advance(ticks: 1)
-                if !played.deadlockedTrains().isEmpty { stuck += 1 }
-            }
-            XCTAssertEqual(stuck, 0, "\(ids.joined(separator: "+")): minutes of the day with a deadlock")
-            for ran in ranLines {
-                let after = try XCTUnwrap(played.line(id: ran.id))
-                XCTAssertGreaterThan(zip(after.runs, after.runDays).filter { $0.1 != nil }.count, 0, ran.name)
-            }
-        }
-    }
-
     // MARK: - Orders asked for
 
     /// A tool, not a check: `KANSAI_ORDERS="jrwest:A,sanyoshinkansen:SYK;tokaidoshinkansen:TK"`

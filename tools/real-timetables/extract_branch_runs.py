@@ -205,8 +205,11 @@ def rescue(found, day, start):
             if probe is None:
                 continue
             took = probe[-1][1] - probe[0][2]
-            # Decision 898: and what the game's train loses on the way.
-            sets_off = leaves - TURNAROUND - took - LATE_PER_CALL * (len(probe) - 2)
+            # Decision 898: and what the game's train loses on the way;
+            # decision 1427, and the `RECOVERY` `ready_after` gives it
+            # where it comes in (the Hanshin Main Line's Motomachi: its
+            # 05:40 found the train brought for it not ready).
+            sets_off = leaves - TURNAROUND - took - LATE_PER_CALL * (len(probe) - 2) - RECOVERY.get(origin, 0)
             free = min(times)
             # The train free soonest, the nearest of those free alike (the
             # light rails' trains standing overnight short of a terminal).

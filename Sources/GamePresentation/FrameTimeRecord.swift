@@ -246,6 +246,129 @@ public struct FrameTimeStall: Codable, Hashable, Sendable {
     }
 }
 
+/// Decision 1432 (MEAS-0): a 3D frame's drawing taken apart into four
+/// stages, in the order they are drawn: the CPU time spent encoding each
+/// (no wait for a drawable or for the GPU among it) and the draw calls it
+/// made. The four draw calls add up to the frame's (``drawCalls``); the
+/// four times are less than the frame's CPU time, which also has what
+/// comes before the first stage (placing, culling, filling buffers) and
+/// after the last (handing the frame over).
+public struct FrameTimePasses: Codable, Hashable, Sendable {
+    /// One stage of a frame.
+    public struct Pass: Codable, Hashable, Sendable {
+        /// The CPU time encoding it, in milliseconds, to a hundredth.
+        public var milliseconds: Double
+        public var drawCalls: Int
+
+        /// A time below 0 or not a number is 0.
+        public init(milliseconds: Double, drawCalls: Int) {
+            self.milliseconds = milliseconds.isFinite ? (max(0, milliseconds) * 100).rounded() / 100 : 0
+            self.drawCalls = drawCalls
+        }
+    }
+
+    /// The sun's shadow map, its own pass before the frame's; `nil` in a
+    /// frame that did not draw it again (most do not).
+    public var sunShadow: Pass?
+    /// The still scene: the chunks' ground, track, city, closest detail
+    /// and fronts, their city seen through, and the far city's boxes.
+    public var opaqueScene: Pass
+    /// What moves and what stands on the street: the trains, their open
+    /// doors, the people and vehicles, the street furniture, the signs.
+    public var movingItems: Pass
+    /// The rest, to the end of the frame's pass: the sky, the ground
+    /// shadows and light pools, the view underground, glass, outlines and
+    /// building previews, glows, steam, rain and the cab.
+    public var translucentAndLate: Pass
+
+    public init(sunShadow: Pass? = nil, opaqueScene: Pass, movingItems: Pass, translucentAndLate: Pass) {
+        self.sunShadow = sunShadow
+        self.opaqueScene = opaqueScene
+        self.movingItems = movingItems
+        self.translucentAndLate = translucentAndLate
+    }
+
+    /// The four stages' draw calls: the frame's.
+    public var drawCalls: Int {
+        (sunShadow?.drawCalls ?? 0) + opaqueScene.drawCalls + movingItems.drawCalls + translucentAndLate.drawCalls
+    }
+
+    /// The four stages' CPU time, in milliseconds.
+    public var milliseconds: Double {
+        (sunShadow?.milliseconds ?? 0) + opaqueScene.milliseconds + movingItems.milliseconds + translucentAndLate.milliseconds
+    }
+
+    /// The stages' names in a report, in the order they are drawn.
+    static func titles(in language: DisplayLanguage) -> [String] {
+        [language.text("sun shadow", "太陽陰影"), language.text("opaque scene", "不透明場景"),
+         language.text("trains and moving", "列車與動件"), language.text("translucent and late", "半透明與後段")]
+    }
+
+    /// `part` of `whole`, in whole percent; 0 of nothing.
+    static func percent(_ part: Double, of whole: Double) -> Int {
+        whole > 0 ? Int((part / whole * 100).rounded()) : 0
+    }
+
+    /// The report's line for the frame it is of: each stage's time and
+    /// draw calls, and after the still scene's, its share of the four.
+    func line(in language: DisplayLanguage) -> String {
+        func ms(_ value: Double) -> String { String(format: "%.2f ms", value) }
+        let titles = Self.titles(in: language)
+        let total = milliseconds, calls = drawCalls
+        var parts: [String] = []
+        let passes: [Pass?] = [sunShadow, opaqueScene, movingItems, translucentAndLate]
+        for (index, pass) in passes.enumerated() {
+            guard let pass else { continue }
+            var part = titles[index] + language.text(" \(ms(pass.milliseconds)), \(pass.drawCalls) draw calls",
+                                                     " \(ms(pass.milliseconds))、\(pass.drawCalls) draw call")
+            // The still scene's share of the four.
+            if index == 1 {
+                let time = Self.percent(pass.milliseconds, of: total), count = Self.percent(Double(pass.drawCalls), of: Double(calls))
+                part += language.text(" (\(time)% of \(ms(total)), \(count)% of \(calls) draw calls)",
+                                      "（占 \(ms(total)) 的 \(time)%、\(calls) draw call 的 \(count)%）")
+            }
+            parts.append(part)
+        }
+        return language.text("frame with the most triangles, encode: ", "三角形最多那一格的編碼：") + parts.joined(separator: " · ")
+    }
+}
+
+/// Decision 1432 (MEAS-0): the four stages' CPU encode time over a
+/// stretch's frames, each in milliseconds; the sun's shadow map only over
+/// the frames that drew it again (its `count` says how many).
+public struct FrameTimePassStats: Codable, Hashable, Sendable {
+    public var sunShadow: FrameTimeStats?
+    public var opaqueScene: FrameTimeStats?
+    public var movingItems: FrameTimeStats?
+    public var translucentAndLate: FrameTimeStats?
+
+    public init(sunShadow: FrameTimeStats? = nil, opaqueScene: FrameTimeStats? = nil, movingItems: FrameTimeStats? = nil,
+                translucentAndLate: FrameTimeStats? = nil) {
+        self.sunShadow = sunShadow
+        self.opaqueScene = opaqueScene
+        self.movingItems = movingItems
+        self.translucentAndLate = translucentAndLate
+    }
+
+    /// The report's line: each stage's median and 95th percentile, or
+    /// `nil` with no stage timed.
+    func line(in language: DisplayLanguage) -> String? {
+        let titles = FrameTimePasses.titles(in: language)
+        var parts: [String] = []
+        for (index, stats) in [sunShadow, opaqueScene, movingItems, translucentAndLate].enumerated() {
+            guard let stats else { continue }
+            var part = titles[index] + String(format: " %.1f / %.1f ms", stats.median, stats.p95)
+            // Not drawn every frame: over how many it was.
+            if index == 0 { part += language.text(" (redrawn ×\(stats.count))", "（重畫 ×\(stats.count)）") }
+            parts.append(part)
+        }
+        guard !parts.isEmpty else { return nil }
+        let frames = opaqueScene?.count ?? 0
+        return language.text("CPU encode by stage (\(frames) frames), median / p95: ", "各階段 CPU 編碼（\(frames) 格），中位數／p95：")
+            + parts.joined(separator: " · ")
+    }
+}
+
 /// One stretch of frames on one screen in one context, summed up.
 /// Decision 1244: the frame of a stretch that drew the most triangles,
 /// taken apart. A stretch's triangles, draw calls and chunks are each
@@ -268,12 +391,18 @@ public struct FrameTimePeak: Codable, Hashable, Sendable {
     /// followed train's views stand 60 to some 300 m off, a view pinched
     /// out or flying in to the train far more, and sees far more chunks.
     public var camera: Int?
+    /// Decision 1432: the frame's four stages, their CPU encode time and
+    /// draw calls; `nil` when not given, and in a record kept before it.
+    /// Every frame's are counted into the stretch's
+    /// (``FrameTimeSegment/passes``); the kept frame's stay here.
+    public var passes: FrameTimePasses?
 
-    public init(scene: Int, sunMap: Int, level: String? = nil, camera: Int? = nil) {
+    public init(scene: Int, sunMap: Int, level: String? = nil, camera: Int? = nil, passes: FrameTimePasses? = nil) {
         self.scene = scene
         self.sunMap = sunMap
         self.level = level
         self.camera = camera
+        self.passes = passes
     }
 
     /// "that frame: scene budgeted 1500000, sun map 800000, the rest
@@ -311,6 +440,9 @@ public struct FrameTimeSegment: Codable, Hashable, Sendable {
     /// Decision 1244: the frame that drew ``triangles``, taken apart; `nil`
     /// in a record kept before it.
     public var peak: FrameTimePeak?
+    /// Decision 1432: the 3D map's four stages' CPU encode time a frame;
+    /// `nil` when no frame gave its stages, and in a record kept before it.
+    public var passes: FrameTimePassStats?
     /// The app's memory: the most it used (`phys_footprint`) and the least
     /// left to it (`os_proc_available_memory`), in megabytes, and how many
     /// low-memory warnings came.
@@ -325,9 +457,10 @@ public struct FrameTimeSegment: Codable, Hashable, Sendable {
         context: FrameTimeContext, began: Double, seconds: Double, intervals: FrameTimeStats?, notPresented: Int = 0,
         stalls: FrameTimeStalls = FrameTimeStalls(), longest: FrameTimeStall? = nil, cpu: FrameTimeStats? = nil, gpu: FrameTimeStats? = nil,
         triangles: Int = 0, drawCalls: Int = 0, chunks: Int = 0, memoryPeak: Int? = nil, memoryLeast: Int? = nil, memoryWarnings: Int = 0,
-        thermal: [String] = [], peak: FrameTimePeak? = nil
+        thermal: [String] = [], peak: FrameTimePeak? = nil, passes: FrameTimePassStats? = nil
     ) {
         self.peak = peak
+        self.passes = passes
         self.context = context
         self.began = began
         self.seconds = seconds
@@ -393,6 +526,10 @@ public struct FrameTimeSegment: Codable, Hashable, Sendable {
                                       "最多 \(triangles) 三角形、\(drawCalls) draw call、\(chunks) 場景塊")
                 + (peak.map { " (\($0.text(of: triangles)))" } ?? ""))
             lines.append("  " + work.joined(separator: " · "))
+            // Decision 1432: the four stages, over the stretch and in the
+            // frame with the most triangles; nothing for a record without.
+            if let line = passes?.line(in: language) { lines.append("  " + line) }
+            if let line = peak?.passes?.line(in: language) { lines.append("  " + line) }
         }
         var memory: [String] = []
         if let memoryPeak { memory.append(language.text("memory up to \(memoryPeak) MB", "記憶體最高 \(memoryPeak) MB")) }
@@ -506,10 +643,27 @@ public final class FrameTimeMeter: @unchecked Sendable {
         var drawCalls = 0
         var chunks = 0
         var peak: FrameTimePeak?
+        /// Decision 1432: made with the stretch's first frame that gives
+        /// its stages, so the flat map's stretches hold none.
+        var passes: PassTally?
         var memoryPeak: Int?
         var memoryLeast: Int?
         var memoryWarnings = 0
         var thermal: [String] = []
+    }
+
+    /// Decision 1432: the four stages' CPU encode time, each in fixed
+    /// counts as the frame's CPU time is.
+    private struct PassTally {
+        var sunShadow = FrameTimeDistribution()
+        var opaqueScene = FrameTimeDistribution()
+        var movingItems = FrameTimeDistribution()
+        var translucentAndLate = FrameTimeDistribution()
+
+        var summary: FrameTimePassStats {
+            FrameTimePassStats(sunShadow: sunShadow.summary, opaqueScene: opaqueScene.summary, movingItems: movingItems.summary,
+                               translucentAndLate: translucentAndLate.summary)
+        }
     }
 
     private let lock = NSLock()
@@ -611,11 +765,21 @@ public final class FrameTimeMeter: @unchecked Sendable {
 
     /// The 3D map's CPU time for a frame and what it drew. Decision 1244:
     /// and that frame taken apart (`peak`), kept of the frame with the
-    /// most triangles.
+    /// most triangles. Decision 1432: and every frame's four stages
+    /// (``FrameTimePeak/passes``) counted, each adding one to fixed counts.
     public func drew(cpuMilliseconds: Double, triangles: Int, drawCalls: Int, chunks: Int, peak: FrameTimePeak? = nil) {
         lock.withLock {
             guard tally != nil else { return }
             tally!.cpu.add(cpuMilliseconds)
+            if let passes = peak?.passes {
+                // Changed where they are (review J, J2), and made once a
+                // stretch.
+                if tally!.passes == nil { tally!.passes = PassTally() }
+                if let sunShadow = passes.sunShadow { tally!.passes!.sunShadow.add(sunShadow.milliseconds) }
+                tally!.passes!.opaqueScene.add(passes.opaqueScene.milliseconds)
+                tally!.passes!.movingItems.add(passes.movingItems.milliseconds)
+                tally!.passes!.translucentAndLate.add(passes.translucentAndLate.milliseconds)
+            }
             if triangles > tally!.triangles { tally!.peak = peak }
             tally!.triangles = max(tally!.triangles, triangles)
             tally!.drawCalls = max(tally!.drawCalls, drawCalls)
@@ -677,7 +841,7 @@ public final class FrameTimeMeter: @unchecked Sendable {
             cpu: isPresented ? ended.cpu.summary : nil, gpu: isPresented ? ended.gpu.summary : nil,
             triangles: ended.triangles, drawCalls: ended.drawCalls, chunks: ended.chunks,
             memoryPeak: ended.memoryPeak, memoryLeast: ended.memoryLeast, memoryWarnings: ended.memoryWarnings, thermal: ended.thermal,
-            peak: isPresented ? ended.peak : nil
+            peak: isPresented ? ended.peak : nil, passes: isPresented ? ended.passes?.summary : nil
         )
     }
 }

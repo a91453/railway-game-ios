@@ -1,0 +1,71 @@
+{
+  "comment" : "Decision 782: the models of the registered train kintetsu8A: FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
+  "lampCount" : 8,
+  "lamps" : "725229aaef497736",
+  "models" : {
+    "light-set-kintetsu8A-car" : {
+      "hash" : "c7e5e19e283597dd",
+      "triangles" : 216
+    },
+    "light-set-kintetsu8A-head" : {
+      "hash" : "42eb9f25a3a22bc1",
+      "triangles" : 192
+    },
+    "light-set-kintetsu8A-panto" : {
+      "hash" : "c7e5e19e283597dd",
+      "triangles" : 216
+    },
+    "light-set-kintetsu8A-tail" : {
+      "hash" : "5da6d312197a6c1",
+      "triangles" : 192
+    },
+    "light-set-kintetsu8AFar-car" : {
+      "hash" : "8790c4509ac44cdd",
+      "triangles" : 72
+    },
+    "light-set-kintetsu8AFar-head" : {
+      "hash" : "b06658ce9dd74a05",
+      "triangles" : 64
+    },
+    "light-set-kintetsu8AFar-panto" : {
+      "hash" : "8790c4509ac44cdd",
+      "triangles" : 72
+    },
+    "light-set-kintetsu8AFar-tail" : {
+      "hash" : "43fe1121b6745a05",
+      "triangles" : 64
+    },
+    "set-kintetsu8A-car" : {
+      "hash" : "a718f06003185642",
+      "triangles" : 3432
+    },
+    "set-kintetsu8A-head" : {
+      "hash" : "c5a003978df41fe5",
+      "triangles" : 4179
+    },
+    "set-kintetsu8A-panto" : {
+      "hash" : "2b6bface61bb9cd2",
+      "triangles" : 3844
+    },
+    "set-kintetsu8A-tail" : {
+      "hash" : "1e61c3954441eeac",
+      "triangles" : 4639
+    },
+    "set-kintetsu8AFar-car" : {
+      "hash" : "58436c144a21471a",
+      "triangles" : 1128
+    },
+    "set-kintetsu8AFar-head" : {
+      "hash" : "fe4a8957a78941fe",
+      "triangles" : 1781
+    },
+    "set-kintetsu8AFar-panto" : {
+      "hash" : "815d1211acbf3b96",
+      "triangles" : 1302
+    },
+    "set-kintetsu8AFar-tail" : {
+      "hash" : "b7c52db286694234",
+      "triangles" : 1972
+    }
+  }
+}

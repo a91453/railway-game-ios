@@ -114,15 +114,20 @@ extension Map3DRealTrains {
             // its odd-numbered trains the 225 series 100's I sets, eight
             // cars, the line's two Special Rapid fleets. Decision 1294: the
             // Osaka Loop Line's 323 series, eight cars, ready for when the
-            // line goes on sale.
+            // line goes on sale. Decision 1442: the JR Takarazuka (G),
+            // Gakkentoshi (H) and Tozai (HZ) Lines' 321 series, seven cars,
+            // their odd-numbered trains the 207 series refurbished's 4 + 3.
             switch id {
             case "A", "R", "S": return Formation(key: Map3DJRWest223.key, cars: Map3DJRWest223.cars, alternate: Map3DJRWest225.key)
             case "O": return Formation(key: Map3DJRWest323.key, cars: Map3DJRWest323.cars)
             case "HRK": return Formation(key: Map3DJRWest281.key, cars: Map3DJRWest281.cars, alternate: Map3DJRWest271.key)
+            case "G", "H", "HZ": return Formation(key: Map3DJRWest321.key, cars: Map3DJRWest321.cars, alternate: Map3DJRWest207.key)
             default: return nil
             }
         case "hanshin" where id == "HS":
-            return Formation(key: Map3DHanshin1000.key, cars: 6)
+            // Decision 1457: the Main Line's locals, the 1000 series' six
+            // cars, its odd-numbered trains the 5700 series' four.
+            return Formation(key: Map3DHanshin1000.key, cars: 6, alternate: Map3DHanshin5700.key)
         case "hanshin" where id == "HSN", "kintetsu" where id == "A":
             // The pack has all-stop services only. Use the shared commuter
             // stock here and reserve the 80000 for limited expresses.
@@ -140,11 +145,39 @@ extension Map3DRealTrains {
             return id == "NK" || id == "NKA" ? Formation(key: Map3DNankai50000.key, cars: Map3DNankai50000.cars) : nil
         case "hankyu":
             // Decision 1274: the Kyoto Main Line's 2300 series, eight cars
-            // with the PRiVACE fourth.
-            return id == "HK" ? Formation(key: Map3DHankyu2300.key, cars: Map3DHankyu2300.cars) : nil
+            // with the PRiVACE fourth. Decision 1450: the Kobe (HKKB) and
+            // Takarazuka (HKTB) Main Lines' 1000 series, eight cars (ready
+            // for when they go on sale).
+            switch id {
+            case "HK": return Formation(key: Map3DHankyu2300.key, cars: Map3DHankyu2300.cars)
+            case "HKKB", "HKTB": return Formation(key: Map3DHankyu1000.key, cars: Map3DHankyu1000.cars)
+            default: return nil
+            }
         case "osakametro":
             // Decision 1274: the Midosuji Line's 30000 series, ten cars.
-            return id == "M" ? Formation(key: Map3DOsakaMetro30000.key, cars: Map3DOsakaMetro30000.cars) : nil
+            // Decision 1440: the Chuo Line's 400 series, six cars, and the
+            // Sakaisuji Line's refurbished 66 series, eight (ready for
+            // when it goes on sale). Decision 1455: the Midosuji Line's
+            // odd-numbered trains the Kita-Osaka Kyuko 9000 series, ten
+            // cars, which runs through onto it.
+            switch id {
+            case "M":
+                return Formation(key: Map3DOsakaMetro30000.key, cars: Map3DOsakaMetro30000.cars, alternate: Map3DKitaOsaka9000.key)
+            case "C": return Formation(key: Map3DOsakaMetro400.key, cars: Map3DOsakaMetro400.cars)
+            case "K": return Formation(key: Map3DOsakaMetro66.key, cars: Map3DOsakaMetro66.cars)
+            default: return nil
+            }
+        case "kyotosubway":
+            // Decision 1453: the Karasuma Line's 20 series, six cars (ready
+            // for when it goes on sale); the Tozai Line has no model yet.
+            return id == "K" ? Formation(key: Map3DKyotoSubway20.key, cars: Map3DKyotoSubway20.cars) : nil
+        case "kitaosaka":
+            // Decision 1455: the Kita-Osaka Kyuko Namboku Line's 9000
+            // series, ten cars, its odd-numbered trains the Midosuji
+            // Line's 30000 series running through (ready for when it goes
+            // on sale).
+            return id == "NB"
+                ? Formation(key: Map3DKitaOsaka9000.key, cars: Map3DKitaOsaka9000.cars, alternate: Map3DOsakaMetro30000.key) : nil
         default:
             return nil
         }
