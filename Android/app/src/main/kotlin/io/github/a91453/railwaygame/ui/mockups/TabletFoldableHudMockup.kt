@@ -103,7 +103,7 @@ private fun AdaptivePhase3PreviewHost(
                 showDevTelemetry = false,
                 hudHidden = false,
                 isFollowingTrain = isFollowingTrain,
-                trackedTrainIndex = if (isFollowingTrain) 0 else null,
+                followedTrainId = if (isFollowingTrain) 1001L else null,
                 foldPostureOverride = foldPosture,
                 simulatedSafePadding = safePadding,
             )

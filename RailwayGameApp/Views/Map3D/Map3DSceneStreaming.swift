@@ -233,7 +233,7 @@ final class Map3DModelBuffers: @unchecked Sendable {
         return buffers.reduce(0) { $0 + ($1 == nil ? 0 : 1) }
     }
 
-    /// Bytes of the buffers made so far.
+    /// Bytes of the buffers currently cached.
     var bytes: Int {
         lock.lock()
         defer { lock.unlock() }
@@ -260,6 +260,15 @@ final class Map3DModelBuffers: @unchecked Sendable {
         let buffer = upload(doors.file, at: slot)
         doorBuffers[index] = buffer
         return buffer
+    }
+
+    /// The frame being drawn keeps its own references. The next one that
+    /// needs these doors can upload them again from the mapped file.
+    func releaseDoorBuffers() {
+        lock.withLock {
+            for buffer in doorBuffers.values { bytesMade -= buffer.length }
+            doorBuffers.removeAll()
+        }
     }
 
     private func upload(_ file: Map3DModelVertexFile, at index: Int) -> MTLBuffer? {
@@ -312,7 +321,10 @@ final class Map3DSceneCache {
     static let shared = Map3DSceneCache()
     private var key: Map3DSceneKey?
     private weak var game: GameSession?
-    private var building: Task<Map3DBuiltScene, Never>?
+    /// Decision 1451: `nil` for a first build cancelled before it was
+    /// done (no scene before it to fall back to), which then builds no
+    /// chunk buffers and logs nothing.
+    private var building: Task<Map3DBuiltScene?, Never>?
     /// Decision 1183: whether `building` has completed and whether it is a
     /// whole-scene rebuild (so incremental player edits never block behind an
     /// in-flight 600-chunk rebuild when the screen already displays a `base`).
@@ -333,6 +345,8 @@ final class Map3DSceneCache {
 
     func memoryRunsShort() {
         lastMemoryWarning = CACurrentMediaTime()
+        // Both the system warning and the renderer's early warning come here.
+        Map3DTrainModels.shared.uploaded?.buffers.releaseDoorBuffers()
         clear()
     }
 
@@ -376,17 +390,28 @@ final class Map3DSceneCache {
     }
 
     func scene(for session: GameSession, focus: (x: Double, y: Double)?, palette: LinePalette,
-               base: Map3DBuiltScene? = nil, pinWeek: Bool = false) async -> Map3DBuiltScene {
+               base: Map3DBuiltScene? = nil, pinWeek: Bool = false) async -> Map3DBuiltScene? {
         await task(for: session, focus: focus, palette: palette, prebuildBuffers: true, base: base, pinWeek: pinWeek).value
     }
 
     private enum IncrementalSource: Sendable {
-        case task(Task<Map3DBuiltScene, Never>, focus: (x: Double, y: Double)?)
+        case task(Task<Map3DBuiltScene?, Never>, focus: (x: Double, y: Double)?)
         case ready(Map3DBuiltScene, focus: (x: Double, y: Double)?)
+
+        /// The scene to build from; `nil` when the build it waited for was
+        /// cancelled with nothing to show (decision 1451).
+        var scene: Map3DBuiltScene? {
+            get async {
+                switch self {
+                case .task(let task, _): await task.value
+                case .ready(let scene, _): scene
+                }
+            }
+        }
     }
 
     private func task(for session: GameSession, focus: (x: Double, y: Double)?, palette: LinePalette, prebuildBuffers: Bool = false,
-                      base: Map3DBuiltScene? = nil, pinWeek: Bool = false) -> Task<Map3DBuiltScene, Never> {
+                      base: Map3DBuiltScene? = nil, pinWeek: Bool = false) -> Task<Map3DBuiltScene?, Never> {
         let vintageLines = session.vintageLineIDs
         let rawKey = Map3DSceneKey(world: session.map3DWorld, hasHeights: session.heights != nil, hasRailways: session.railways != nil, focus: focus, palette: palette,
                                    facades: Map3DQuality.scenesKeepFacades, vintageLines: vintageLines, mapPackChanges: MapPackDownloads.changes)
@@ -401,7 +426,7 @@ final class Map3DSceneCache {
         // weekly skyline rebuild was in flight), cancel the superseded weekly
         // rebuild and reuse `base` immediately with zero work.
         if let base, base.key == key, Map3DScene.holds(focus, in: base.scene.region, world: world) {
-            let reused = Task { base }
+            let reused = Task<Map3DBuiltScene?, Never> { base }
             if !buildingDone, let previous = self.key, key.differsOnlyInWeek(from: previous) {
                 building?.cancel()
                 self.key = key
@@ -512,16 +537,14 @@ final class Map3DSceneCache {
         case .task: self.region ?? Map3DScene.region(world: world, focus: centre)
         case nil: Map3DScene.region(world: world, focus: centre)
         }
-        let task = Task.detached(priority: priority) {
+        let task = Task.detached(priority: priority) { () async -> Map3DBuiltScene? in
             let seconds = { (duration: Duration) in Double(duration.components.seconds) + Double(duration.components.attoseconds) * 1e-18 }
             let vintageEdges = Map3DVintageLineAccessories.vintageEdges(in: world, lines: vintageLines)
             // Decision 517 續 (PR 3b): the scene before, once built, with
             // its chunks round the change built again from its files.
-            if let partOf {
-                let old: Map3DBuiltScene = switch partOf {
-                case .task(let task, _): await task.value
-                case .ready(let scene, _): scene
-                }
+            // Decision 1451: a scene before it that was cancelled unbuilt
+            // leaves nothing to build from: this one is built whole.
+            if let partOf, let old = await partOf.scene {
                 if Task.isCancelled { return old }
                 let clock = ContinuousClock()
                 let started = clock.now
@@ -584,7 +607,12 @@ final class Map3DSceneCache {
                                            focus: centre)
                 }
             }
-            if Task.isCancelled, let fallback = cancelledFallback { return fallback }
+            // Decision 1451: cancelled, it stops here even with no scene
+            // before it to fall back to (a first build), and at each step
+            // below, before the chunks' buffers are made and the build is
+            // logged: 0.7.0 (172) built the whole scene and its buffers for
+            // nothing each time a first build was replaced.
+            if Task.isCancelled { return cancelledFallback }
             let clock = ContinuousClock()
             let started = clock.now
             // Select whole packs before mapping the roads or buildings.
@@ -607,10 +635,10 @@ final class Map3DSceneCache {
                                           temples: BaseMapFiles.temples(temples),
                                           noBuild: BaseMapFiles.noBuildLand(noBuild, airfields: airfields), water: water,
                                           facades: facades, vintageEdges: vintageEdges)
-            if Task.isCancelled, let fallback = cancelledFallback { return fallback }
+            if Task.isCancelled { return cancelledFallback }
             let read = clock.now
             let scene = source.scene(focus: centre)
-            if Task.isCancelled, let fallback = cancelledFallback { return fallback }
+            if Task.isCancelled { return cancelledFallback }
             let upload = maker.map { Map3DBuiltScene.Upload($0.make(scene.chunks)) }
             let number = Map3DSceneBuildLog.shared.add(Map3DSceneBuildTime(
                 why: why, realWorld: world.geoAnchor != nil, edges: world.network.edges.count, chunks: scene.chunks.count,
@@ -784,6 +812,9 @@ final class Map3DChunkStreamer {
     /// MEM3D (decision 749 續): when the chunks off the screen were last
     /// let go for the budget, so it is tried at most four times a second.
     private var shedAt: CFTimeInterval = -.infinity
+    /// Decision 1408: the memory level of the last frame, which is left
+    /// only with headroom to spare (``Map3DStreaming/MemoryPressure/recoveryDivisor``).
+    private var pressure = Map3DStreaming.MemoryPressure.normal
 
     /// The chunks built since that `scene` (built anew round the same
     /// place) does not hold whole: kept until built again.
@@ -872,7 +903,8 @@ final class Map3DChunkStreamer {
     func step(_ camera: Map3DCamera, at time: CFTimeInterval) {
         guard window != nil, let source else { return }
         let memory = Map3DStreaming.MemoryPressure(available: UInt64(os_proc_available_memory()), at: time,
-                                                   lastWarning: Map3DSceneCache.shared.lastMemoryWarning)
+                                                   lastWarning: Map3DSceneCache.shared.lastMemoryWarning, was: pressure)
+        pressure = memory
         let budget = Map3DSceneBudget.bytes(memory: FrameTimeRecorder.memoryTier)
         // MEM3D (decision 749 續): over the budget, what the camera has
         // turned from goes, so what it now sees can be built.
@@ -929,8 +961,11 @@ final class Map3DChunkStreamer {
                 await self?.finished(nil, keys: build, generation: generation, coarseOnly: coarseOnly, usedHighPriority: useHighPriority)
                 return
             }
-            let chunks = source.chunks(build, of: grid, trackCover: trackCover, detail: detail, detailAhead: detailAhead, facadesOverride: useFacades, skeletonOnly: coarseOnly)
-            let ready = maker?.make(chunks) ?? Map3DReadyChunks(chunks: [])
+            // Decision 1408: each chunk's vertices let go as its buffers are
+            // made, so the block is not held twice over on the way.
+            var chunks = source.chunks(build, of: grid, trackCover: trackCover, detail: detail, detailAhead: detailAhead, facadesOverride: useFacades, skeletonOnly: coarseOnly)
+            let ready = maker?.make(consuming: &chunks) ?? Map3DReadyChunks(chunks: [])
+            chunks = []
             await self?.finished(ready, keys: build, generation: generation, coarseOnly: coarseOnly, usedHighPriority: useHighPriority)
         }
     }

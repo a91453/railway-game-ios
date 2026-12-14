@@ -71,8 +71,14 @@ public enum MapPackDownloads {
         // Decision 1331: those the player removed and that did not all go.
         var removalFailed: Set<OverseasMap> = []
         var partRemovalFailed: Set<MapPackPart> = []
+        // Decision 1413: the files found damaged, by pack folder
+        // (`fukuoka`, `fukuoka-saga`), for a clean retry.
+        var damaged: [String: [URL]] = [:]
         var changes = 0
         var changesRead = 0
+        // Decision 1451: the `pack.json` of each city's pack as taken, so a
+        // pack taken again unchanged does not move ``changes``.
+        var takenManifests: [OverseasMap: Data] = [:]
     }
 
     private static let store = Store()
@@ -87,6 +93,10 @@ public enum MapPackDownloads {
         case incomplete(String)
         /// The download's `pack.json` is not the app's own copy of it.
         case differsFromBundled
+        /// Decision 1413: a file its `pack.json` lists is there at the
+        /// listed size but is not whole or not of its kind (cut short and
+        /// padded, zeroed, overwritten): ``MapPackFileCheck``.
+        case damaged(String)
     }
 
     /// Takes the pack downloaded to `root` for `city` when it is whole and
@@ -128,10 +138,36 @@ public enum MapPackDownloads {
     @discardableResult
     public static func use(_ city: OverseasMap, locators: [Locator], expected: Data?, removedParts: Set<String> = []) -> Refusal? {
         let found = inspect(city, locators: locators, expected: expected, removedParts: removedParts)
+        // Decision 1413: the parts verified before, checked again outside
+        // the lock (their contents are read) before they stay active.
+        let earlierParts: [MapPackPart: [String: URL]] = {
+            store.lock.lock()
+            defer { store.lock.unlock() }
+            return store.partFiles.filter { $0.key.city == city }
+        }()
+        var stillSound: Set<MapPackPart> = []
+        if case let .success(inspected) = found, inspected.pack.activeParts != nil {
+            for (part, storedURLs) in earlierParts where !removedParts.contains(part.folder) {
+                let listed = inspected.manifest.files.filter { $0.key.hasPrefix("\(part.folder)/") }
+                let sound = !listed.isEmpty && listed.allSatisfy { name, entry in
+                    guard let url = storedURLs[name],
+                          let bytes = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.int64Value
+                    else { return false }
+                    return bytes == entry.bytes && MapPackFileCheck.problem(name: name, at: url) == nil
+                }
+                if sound { stillSound.insert(part) }
+            }
+        }
+        // Decision 1451: the taken pack's `pack.json`, read outside the lock.
+        let takenManifest: Data? = if case let .success(inspected) = found { try? inspected.pack.file("pack", "json") } else { nil }
         store.lock.lock()
         defer { store.lock.unlock() }
         switch found {
         case let .success(inspected):
+            store.damaged[city.packFolder] = inspected.damaged[city.packFolder]
+            for folder in city.partFolders where !removedParts.contains(folder) {
+                store.damaged[folder] = inspected.damaged[folder]
+            }
             var pack = inspected.pack
             if var active = pack.activeParts {
                 var mergedFiles = pack.locatedFiles
@@ -146,12 +182,9 @@ public enum MapPackDownloads {
                     let prefix = "\(part.folder)/"
                     let listed = manifestFiles.filter { $0.key.hasPrefix(prefix) }
                     guard !listed.isEmpty else { continue }
-                    let stillValid = listed.allSatisfy { name, entry in
-                        guard let url = storedURLs[name],
-                              let bytes = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.int64Value
-                        else { return false }
-                        return bytes == entry.bytes
-                    }
+                    // Decision 1413: whole at its size and of its kind, as
+                    // checked above (a file damaged since is not kept).
+                    let stillValid = stillSound.contains(part) && earlierParts[part] == storedURLs
                     if stillValid {
                         active.insert(part.folder)
                         for (name, url) in storedURLs {
@@ -161,14 +194,32 @@ public enum MapPackDownloads {
                 }
                 pack = MapPack(root: pack.root, files: mergedFiles, activeParts: active)
             }
+            // Decision 1451: only a pack that reads differently moves
+            // ``changes`` (and with it the 3D scene's key): 0.7.0 (172)
+            // took the same pack again on every failed update and rebuilt
+            // the whole 3D scene each time.
+            let changed = !Self.readsTheSame(store.packs[city], takenManifest: store.takenManifests[city], as: pack, manifest: takenManifest)
             store.packs[city] = pack
+            store.takenManifests[city] = takenManifest
             store.clues[city] = nil
-            store.changes += 1
+            if changed { store.changes += 1 }
             return nil
         case let .failure(refused):
             store.clues[city] = refused.clue
+            store.damaged[city.packFolder] = refused.damaged.isEmpty ? nil : refused.damaged
             return refused.refusal
         }
+    }
+
+    /// Decision 1451: whether `new` (its `pack.json` `manifest`) reads the
+    /// same as `old`, taken before with `takenManifest`: the same folder,
+    /// the same files at the same places, the same parts, and the same
+    /// `pack.json` (a file replaced where it lay lists another size). A
+    /// manifest that could not be read is never the same.
+    static func readsTheSame(_ old: MapPack?, takenManifest: Data?, as new: MapPack, manifest: Data?) -> Bool {
+        guard let old, let takenManifest, let manifest else { return false }
+        return old.root == new.root && old.locatedFiles == new.locatedFiles && old.activeParts == new.activeParts
+            && takenManifest == manifest
     }
 
     /// Decision 1331: whether a part's file of `bytes`, listed at `listed`
@@ -224,11 +275,22 @@ public enum MapPackDownloads {
         var missing: String?
         var sizeMismatch = false
         var mismatchDetails: [String] = []
+        // Decision 1413: files at a usable size whose contents are not
+        // whole or not of their kind; the first one names the refusal.
+        var damaged: [(name: String, url: URL, problem: String)] = []
+        var damagedName: String?
         for (name, entry) in entries {
             var exactHit: URL?
             var nonEmptyHit: (url: URL, bytes: Int64)?
+            var sawDamaged = false
             for locate in locators {
                 guard let url = locate(name), let bytes = size(url), bytes > 0 else { continue }
+                let usableSize = bytes == entry.bytes || (expected == nil && Self.mayBeEarlierVersion(bytes: bytes, listed: entry.bytes))
+                if usableSize, let problem = MapPackFileCheck.problem(name: name, at: url) {
+                    damaged.append((name, url, problem))
+                    sawDamaged = true
+                    continue
+                }
                 if bytes == entry.bytes {
                     exactHit = url
                     break
@@ -236,6 +298,10 @@ public enum MapPackDownloads {
                 if nonEmptyHit == nil {
                     nonEmptyHit = (url, bytes)
                 }
+            }
+            if exactHit == nil, nonEmptyHit == nil, sawDamaged {
+                if damagedName == nil { damagedName = name }
+                continue
             }
             if let exactHit {
                 found[name] = exactHit
@@ -260,18 +326,30 @@ public enum MapPackDownloads {
             }
             store.lock.lock()
             store.partClues[part] = "found \(found.count) of \(entries.count) files for \(part.folder); \(missing) listed \(manifest.files[missing]?.bytes ?? 0) B, at \(tried.isEmpty ? "nowhere" : tried.joined(separator: ", "))"
+            store.damaged[part.folder] = damaged.isEmpty ? nil : damaged.map(\.url)
             store.lock.unlock()
             return .incomplete(missing)
+        }
+        if let damagedName {
+            store.lock.lock()
+            store.partClues[part] = Self.damageClue(damaged, of: entries.count, in: part.folder)
+            store.damaged[part.folder] = damaged.map(\.url)
+            store.lock.unlock()
+            return .damaged(damagedName)
         }
         if sizeMismatch {
             store.lock.lock()
             store.partClues[part] = mismatchDetails.joined(separator: "; ")
+            store.damaged[part.folder] = damaged.isEmpty ? nil : damaged.map(\.url)
             store.lock.unlock()
             return .differsFromBundled
         }
         store.lock.lock()
         store.partFiles[part] = found
         store.partClues[part] = nil
+        // Decision 1413: a damaged copy passed over for a sound one is
+        // still kept for a clean retry to remove.
+        store.damaged[part.folder] = damaged.isEmpty ? nil : damaged.map(\.url)
         var updatedPack = false
         if let existing = store.packs[part.city] {
             var merged = existing.locatedFiles
@@ -279,8 +357,12 @@ public enum MapPackDownloads {
                 merged[name] = url
             }
             let active = (existing.activeParts ?? Set()).union([part.folder])
-            store.packs[part.city] = MapPack(root: existing.root, files: merged, activeParts: active)
-            store.changes += 1
+            // Decision 1451: a part taken again where it already lay does
+            // not move ``changes``.
+            if merged != existing.locatedFiles || active != existing.activeParts {
+                store.packs[part.city] = MapPack(root: existing.root, files: merged, activeParts: active)
+                store.changes += 1
+            }
             updatedPack = true
         }
         store.lock.unlock()
@@ -303,6 +385,7 @@ public enum MapPackDownloads {
         store.lock.lock()
         defer { store.lock.unlock() }
         if store.packs.removeValue(forKey: city) != nil { store.changes += 1 }
+        store.takenManifests[city] = nil
         store.statuses[city] = nil
         store.clues[city] = nil
         store.ways[city] = nil
@@ -317,6 +400,8 @@ public enum MapPackDownloads {
         store.partPercents = store.partPercents.filter { $0.key.city != city }
         store.partUpdateStillEarlier = store.partUpdateStillEarlier.filter { $0.city != city }
         store.partFiles = store.partFiles.filter { $0.key.city != city }
+        store.damaged[city.packFolder] = nil
+        for folder in city.partFolders { store.damaged[folder] = nil }
     }
 
     /// Decision 1229: forgets only the base pack record of `city` during a
@@ -326,6 +411,8 @@ public enum MapPackDownloads {
         store.lock.lock()
         defer { store.lock.unlock() }
         if store.packs.removeValue(forKey: city) != nil { store.changes += 1 }
+        store.takenManifests[city] = nil
+        store.damaged[city.packFolder] = nil
         store.clues[city] = nil
         store.ways[city] = nil
         store.percents[city] = nil
@@ -358,6 +445,7 @@ public enum MapPackDownloads {
         store.partPercents[part] = nil
         store.partUpdateStillEarlier.remove(part)
         store.partQueued.remove(part)
+        store.damaged[part.folder] = nil
         store.lock.unlock()
         if changed { NotificationCenter.default.post(name: statusChanged, object: nil) }
     }
@@ -663,6 +751,93 @@ public enum MapPackDownloads {
         return store.partRemovalFailed.contains(part)
     }
 
+    // MARK: - Decision 1413: damaged files and their clean retry
+
+    /// Decision 1413: the files of `city`'s base pack last found at their
+    /// listed size but damaged (``MapPackFileCheck``), wherever they lie.
+    public static func damagedFiles(_ city: OverseasMap) -> [URL] {
+        store.lock.lock()
+        defer { store.lock.unlock() }
+        return store.damaged[city.packFolder] ?? []
+    }
+
+    /// Decision 1413: the files of `part` last found damaged.
+    public static func damagedFiles(_ part: MapPackPart) -> [URL] {
+        store.lock.lock()
+        defer { store.lock.unlock() }
+        return store.damaged[part.folder] ?? []
+    }
+
+    /// Decision 1413: removes the damaged files of `city`'s base pack that
+    /// lie in one of `owned` (the app's own copies, never the system's
+    /// download, which only fetching the pack whole replaces), so the next
+    /// look copies them afresh. What did not go stays listed and is said in
+    /// the problem report, so a retry tries it again rather than it being
+    /// taken for done.
+    @discardableResult
+    public static func removeDamagedFiles(
+        _ city: OverseasMap, within owned: [URL], remove: (URL) throws -> Void = { try FileManager.default.removeItem(at: $0) }
+    ) -> MapPackCleanup {
+        let cleanup = removeDamaged(folder: city.packFolder, within: owned, remove: remove)
+        if let note = cleanup.note { addToClue(city, note) }
+        return cleanup
+    }
+
+    /// Decision 1413: ``removeDamagedFiles(_:within:remove:)-swift.type.method`` for `part`.
+    @discardableResult
+    public static func removeDamagedFiles(
+        _ part: MapPackPart, within owned: [URL], remove: (URL) throws -> Void = { try FileManager.default.removeItem(at: $0) }
+    ) -> MapPackCleanup {
+        let cleanup = removeDamaged(folder: part.folder, within: owned, remove: remove)
+        if let note = cleanup.note { addToClue(part, note) }
+        return cleanup
+    }
+
+    private static func removeDamaged(folder: String, within owned: [URL], remove: (URL) throws -> Void) -> MapPackCleanup {
+        let listed: [URL] = {
+            store.lock.lock()
+            defer { store.lock.unlock() }
+            return store.damaged[folder] ?? []
+        }()
+        func resolved(_ url: URL) -> String {
+            url.resolvingSymlinksInPath().standardizedFileURL.path
+        }
+        let bases = owned.map { base -> String in
+            let path = resolved(base)
+            return path.hasSuffix("/") ? path : path + "/"
+        }
+        var cleanup = MapPackCleanup()
+        var seen: Set<String> = []
+        for url in listed where seen.insert(resolved(url)).inserted {
+            let path = resolved(url)
+            guard bases.contains(where: path.hasPrefix) else {
+                cleanup.notOwned.append(url)
+                continue
+            }
+            // Gone only when it is no longer there: a remover that said
+            // nothing and left it is a failure too.
+            if FileManager.default.fileExists(atPath: url.path) {
+                do {
+                    try remove(url)
+                } catch {
+                    cleanup.failed.append(url)
+                    continue
+                }
+                if FileManager.default.fileExists(atPath: url.path) {
+                    cleanup.failed.append(url)
+                    continue
+                }
+            }
+            cleanup.removed.append(url)
+            MapPackFileCheck.forget(url)
+        }
+        store.lock.lock()
+        let left = cleanup.failed + cleanup.notOwned
+        store.damaged[folder] = left.isEmpty ? nil : left
+        store.lock.unlock()
+        return cleanup
+    }
+
     /// Decision 1288: what went wrong with `city`'s download, as its
     /// failure, or how an earlier version came to be read, tells.
     public static func trouble(_ city: OverseasMap) -> MapPackTrouble? {
@@ -810,10 +985,14 @@ public enum MapPackDownloads {
     /// Decision 1229: asks for `part` when the player starts, opens a save,
     /// buys land, or acquires a real line in that prefecture and it is
     /// neither downloaded, downloading, nor removed by the player.
+    /// Decision 1413: nor when the player removed its city's map (its
+    /// parts then stand as not asked for, and asking for one would fetch
+    /// the removed map again); that comes back only from the settings.
     @discardableResult
     public static func ask(_ part: MapPackPart) -> Bool {
         store.lock.lock()
-        let asker = (store.partStatuses[part] ?? .bundled).canBeAsked ? store.partAsker : nil
+        let cityRemoved = store.statuses[part.city] == .removed
+        let asker = !cityRemoved && (store.partStatuses[part] ?? .bundled).canBeAsked ? store.partAsker : nil
         store.lock.unlock()
         guard let asker else { return false }
         asker(part)
@@ -856,6 +1035,8 @@ public enum MapPackDownloads {
             let cityStatus = status(city)
             var line = "\(city.assetPackID) \(cityStatus.reportText)"
             if cityStatus == .downloading, isQueued(city) { line += " (queued)" }
+            // Decision 1413: a removal that did not all go is not "removed".
+            if removalFailed(city) { line += " (removal did not all go)" }
             switch cityStatus {
             case .refused: if let clue = clue(city) { line = "\(line) (\(clue))" }
             case .downloaded: if let way = way(city) { line = "\(line) (\(way))" }
@@ -876,6 +1057,7 @@ public enum MapPackDownloads {
                         : part.folder
                     var item = "\(short): \(partStatus.reportText)"
                     if partStatus == .downloading, isQueued(part) { item += " (queued)" }
+                    if removalFailed(part) { item += " (removal failed)" }
                     switch partStatus {
                     case .refused: if let clue = clue(part) { item += " (\(clue))" }
                     case .downloaded: if let way = way(part) { item += " (\(way))" }
@@ -926,12 +1108,25 @@ public enum MapPackDownloads {
     private struct Refused: Error {
         let refusal: Refusal
         let clue: String
+        /// Decision 1413: the base files found damaged.
+        var damaged: [URL] = []
     }
 
     private struct Inspected {
         let pack: MapPack
         let manifest: Manifest
         let verifiedParts: [String: [String: URL]]
+        /// Decision 1413: the files found damaged (and passed over), by
+        /// pack folder: the city's and each part's.
+        let damaged: [String: [URL]]
+    }
+
+    /// Decision 1413: what a problem report says of the damaged files
+    /// `damaged` of a pack folder listing `count` files.
+    private static func damageClue(_ damaged: [(name: String, url: URL, problem: String)], of count: Int, in folder: String) -> String {
+        let named = damaged.prefix(3).map { "\($0.name) at \(shortened($0.url)): \($0.problem)" }
+        let more = damaged.count > 3 ? " (and \(damaged.count - 3) more)" : ""
+        return "damaged: \(named.joined(separator: "; "))\(more); \(count) files listed for \(folder)"
     }
 
     /// ``check(_:root:bundled:)`` with each file looked for by `locators`
@@ -1007,21 +1202,33 @@ public enum MapPackDownloads {
             partGroups[folder, default: []].append(entry)
         }
         // Every base file it lists: the first place in `searchOrder` that
-        // holds it at its size.
+        // holds it at its size, whole and of its kind (decision 1413: a
+        // damaged copy at one place does not shadow a sound one at the next).
         // CRASH-159: each locator is asked once per file, in a plain loop.
         var files: [String: URL] = [:]
         var byLocator = Array(repeating: 0, count: locators.count)
         var missing: String?
+        var damaged: [(name: String, url: URL, problem: String)] = []
+        var damagedName: String?
         for (name, entry) in baseEntries {
             var hit: (index: Int, url: URL)?
+            var sawDamaged = false
             for index in searchOrder {
-                if let url = locators[index](name), size(url) == entry.bytes {
-                    hit = (index, url)
-                    break
+                guard let url = locators[index](name), size(url) == entry.bytes else { continue }
+                if let problem = MapPackFileCheck.problem(name: name, at: url) {
+                    damaged.append((name, url, problem))
+                    sawDamaged = true
+                    continue
                 }
+                hit = (index, url)
+                break
             }
             guard let hit else {
-                if missing == nil { missing = name }
+                if sawDamaged {
+                    if damagedName == nil { damagedName = name }
+                } else if missing == nil {
+                    missing = name
+                }
                 continue
             }
             byLocator[hit.index] += 1
@@ -1033,7 +1240,18 @@ public enum MapPackDownloads {
             let tried = searchOrder.compactMap { locators[$0](missing) }.map { url in "\(shortened(url)) \(size(url).map { "\($0) B" } ?? "absent")" }
             return .failure(Refused(
                 refusal: .incomplete(missing),
-                clue: "found \(found) of \(baseEntries.count) files\(split); pack.json in \(describe(root)); \(missing) listed \(chosen.manifest.files[missing]?.bytes ?? 0) B, at \(tried.isEmpty ? "nowhere" : tried.joined(separator: ", "))"
+                clue: "found \(found) of \(baseEntries.count) files\(split); pack.json in \(describe(root)); \(missing) listed \(chosen.manifest.files[missing]?.bytes ?? 0) B, at \(tried.isEmpty ? "nowhere" : tried.joined(separator: ", "))",
+                damaged: damaged.map(\.url)
+            ))
+        }
+        // Decision 1413: at its size everywhere it was found, and damaged
+        // everywhere: not read (a ground cut short would be played on and
+        // saved over), and fetched whole at the player's Download Again.
+        if let damagedName {
+            return .failure(Refused(
+                refusal: .damaged(damagedName),
+                clue: "\(damageClue(damaged, of: baseEntries.count, in: city.packFolder)); pack.json in \(describe(root))",
+                damaged: damaged.map(\.url)
             ))
         }
         if let carried = expected, carried != chosen.data {
@@ -1046,6 +1264,7 @@ public enum MapPackDownloads {
         }
         let activeParts: Set<String>?
         var verifiedParts: [String: [String: URL]] = [:]
+        var damagedByFolder: [String: [URL]] = damaged.isEmpty ? [:] : [city.packFolder: damaged.map(\.url)]
         if partGroups.isEmpty {
             activeParts = nil
         } else {
@@ -1057,10 +1276,15 @@ public enum MapPackDownloads {
                 for (name, entry) in entries {
                     var hit: URL?
                     for index in searchOrder {
-                        if let url = locators[index](name), size(url) == entry.bytes {
-                            hit = url
-                            break
+                        guard let url = locators[index](name), size(url) == entry.bytes else { continue }
+                        // Decision 1413: a damaged part is left out, as one
+                        // not whole is.
+                        if MapPackFileCheck.problem(name: name, at: url) != nil {
+                            damagedByFolder[folder, default: []].append(url)
+                            continue
                         }
+                        hit = url
+                        break
                     }
                     guard let hit else {
                         complete = false
@@ -1081,7 +1305,8 @@ public enum MapPackDownloads {
         return .success(Inspected(
             pack: MapPack(root: root, files: files, activeParts: activeParts),
             manifest: chosen.manifest,
-            verifiedParts: verifiedParts
+            verifiedParts: verifiedParts,
+            damaged: damagedByFolder
         ))
     }
 
@@ -1145,6 +1370,263 @@ public enum MapPackDownloads {
 
         let id: String
         let files: [String: Entry]
+    }
+}
+
+/// Decision 1413: what removing a pack's damaged files came to
+/// (``MapPackDownloads/removeDamagedFiles(_:within:remove:)-swift.type.method``).
+public struct MapPackCleanup: Equatable, Sendable {
+    /// Removed (or already gone): the next look copies them afresh.
+    public var removed: [URL] = []
+    /// In the app's own folder and still there: try again.
+    public var failed: [URL] = []
+    /// In the system's download, not the app's to remove: only fetching
+    /// the pack whole replaces them.
+    public var notOwned: [URL] = []
+
+    public init() {}
+
+    /// Whether every damaged file the app may remove went.
+    public var isComplete: Bool {
+        failed.isEmpty
+    }
+
+    /// What a problem report adds, `nil` when nothing is left to say.
+    var note: String? {
+        var parts: [String] = []
+        if !failed.isEmpty { parts.append("could not remove \(failed.count) damaged file(s), retry") }
+        if !notOwned.isEmpty { parts.append("\(notOwned.count) damaged file(s) in the system's download, fetch whole") }
+        return parts.isEmpty ? nil : parts.joined(separator: "; ")
+    }
+}
+
+/// Decision 1413 (App Store 1.0 B06/P03): whether a map pack's file is
+/// whole and of its kind, beyond being there at the size `pack.json`
+/// lists. A download cut short and padded to its size, zeroed by the
+/// system, or overwritten is the same size as a good one; read, it gives a
+/// ground with holes that a game is then played on and saved over. Each
+/// kind of file the packs hold is checked by what its reader needs:
+///
+/// - `.json`, `.geojson`: parses, and its top level is an object or a list.
+/// - `.pmtiles`: a PMTiles v3 header whose root directory, metadata, leaf
+///   directories and tile data all lie inside the file, a root directory
+///   that starts as its compression says, and a last tile that is not
+///   zeros (``PMTilesArchive`` reads the same header).
+/// - `.dat`: a grid in the heights file's form (``HeightGrid``: `TWHG`,
+///   `TWLC`, `TWCV`, `TWLP`, `HKRL`, `STRL`): its row offsets in order and
+///   filling the file, and its first, middle and last rows decoding to a
+///   whole row each.
+/// - `.bin` holding station names' audio (`ftyp` at its start): ISO media
+///   boxes one after another to its very end.
+/// - Anything else: not zeros at its start and end.
+///
+/// A file's answer is kept by its path, size and change date, so a pack
+/// looked at again (each launch, each part) is read once.
+public enum MapPackFileCheck {
+    private final class Memory: @unchecked Sendable {
+        let lock = NSLock()
+        var answers: [String: (size: Int64, changed: Date?, problem: String?)] = [:]
+    }
+
+    private static let memory = Memory()
+
+    /// Why the file at `url`, listed in `pack.json` as `name`, is not
+    /// whole or not of its kind; `nil` when it is sound.
+    public static func problem(name: String, at url: URL) -> String? {
+        let path = url.standardizedFileURL.path
+        let attributes = try? FileManager.default.attributesOfItem(atPath: path)
+        guard let size = (attributes?[.size] as? NSNumber)?.int64Value else { return "unreadable" }
+        let changed = attributes?[.modificationDate] as? Date
+        memory.lock.lock()
+        let known = memory.answers[path]
+        memory.lock.unlock()
+        if let known, known.size == size, known.changed == changed { return known.problem }
+        let found: String?
+        if let data = try? Data(contentsOf: url, options: .alwaysMapped) {
+            found = data.count == size ? problem(name: name, data: data) : "changed while read"
+        } else {
+            found = "unreadable"
+        }
+        memory.lock.lock()
+        memory.answers[path] = (size, changed, found)
+        memory.lock.unlock()
+        return found
+    }
+
+    /// Forgets what was found of the file at `url` (removed, or to be
+    /// looked at again).
+    public static func forget(_ url: URL) {
+        memory.lock.lock()
+        memory.answers[url.standardizedFileURL.path] = nil
+        memory.lock.unlock()
+    }
+
+    /// ``problem(name:at:)`` of a file's bytes `data`.
+    public static func problem(name: String, data: Data) -> String? {
+        guard !data.isEmpty else { return "empty" }
+        let kind = (name as NSString).pathExtension.lowercased()
+        let bytes = [UInt8](data.prefix(min(data.count, 64)))
+        switch kind {
+        case "json", "geojson":
+            return jsonProblem(data)
+        case "pmtiles":
+            return pmtilesProblem(data)
+        case "dat":
+            return gridProblem(data)
+        case "bin" where bytes.count >= 8 && bytes[4 ..< 8].elementsEqual("ftyp".utf8):
+            return boxesProblem(data)
+        default:
+            return zerosProblem(data)
+        }
+    }
+
+    private static func jsonProblem(_ data: Data) -> String? {
+        guard let object = try? JSONSerialization.jsonObject(with: data) else { return "not JSON (cut short or overwritten)" }
+        guard object is [String: Any] || object is [Any] else { return "JSON whose top level is not an object or a list" }
+        return nil
+    }
+
+    /// Whether the last up to 64 bytes of `data` (and its first, when
+    /// `start`) are all zeros.
+    private static func zeroed(_ data: Data, start: Bool) -> Bool {
+        let tail = data.suffix(64)
+        let head = start ? data.prefix(64) : Data()
+        return tail.allSatisfy { $0 == 0 } && head.allSatisfy { $0 == 0 }
+    }
+
+    private static func zerosProblem(_ data: Data) -> String? {
+        zeroed(data, start: true) ? "zeros where data should be" : nil
+    }
+
+    /// Little-endian unsigned number of `size` bytes at `offset` of `data`.
+    private static func little(_ data: Data, _ offset: Int, _ size: Int) -> UInt64 {
+        (0 ..< size).reduce(UInt64(0)) { $0 | UInt64(data[data.startIndex + offset + $1]) << (8 * UInt64($1)) }
+    }
+
+    private static func big(_ data: Data, _ offset: Int, _ size: Int) -> UInt64 {
+        (0 ..< size).reduce(UInt64(0)) { $0 << 8 | UInt64(data[data.startIndex + offset + $1]) }
+    }
+
+    private static func pmtilesProblem(_ data: Data) -> String? {
+        let count = UInt64(data.count)
+        guard data.count >= 127, data.prefix(7).elementsEqual("PMTiles".utf8), data[data.startIndex + 7] == 3 else {
+            return "no PMTiles v3 header"
+        }
+        let sections = [("root directory", 8), ("metadata", 24), ("leaf directories", 40), ("tile data", 56)]
+        for (section, at) in sections {
+            let offset = little(data, at, 8), length = little(data, at + 8, 8)
+            guard offset <= count, length <= count - offset else { return "its \(section) runs past its end (cut short)" }
+        }
+        let rootOffset = little(data, 8, 8), rootLength = little(data, 16, 8)
+        guard rootOffset >= 127, rootLength > 0, little(data, 64, 8) > 0 else { return "no root directory or no tiles" }
+        let directoryCompression = data[data.startIndex + 97], tileCompression = data[data.startIndex + 98]
+        guard directoryCompression <= 4, tileCompression <= 4 else { return "a compression PMTiles does not have" }
+        if directoryCompression == 2 {
+            // Decision 1428: gzip's two first bytes are read only when the
+            // root directory has both, and both within the file (a root
+            // directory of one byte, the file's last, was read one byte
+            // past the end).
+            guard rootLength >= 2, rootOffset <= count - 2 else {
+                return "its root directory is shorter than a gzip header (cut short)"
+            }
+            let root = Int(rootOffset)
+            guard data[data.startIndex + root] == 0x1F, data[data.startIndex + root + 1] == 0x8B else {
+                return "its root directory is not gzip (overwritten)"
+            }
+        }
+        return zeroed(data, start: false) ? "zeros where its last tile should be" : nil
+    }
+
+    /// The grids' kinds, as their readers take them (``HeightGrid``).
+    private static let grids: [String: Int] = ["TWHG": 1, "TWLC": 1, "TWCV": 1, "TWLP": 1, "HKRL": 1, "STRL": 2]
+
+    private static func gridProblem(_ data: Data) -> String? {
+        let header = 4 + 2 + 2 + 8 * 3 + 4 * 2
+        guard data.count >= header else { return "shorter than a grid's header" }
+        let magic = String(decoding: data.prefix(4), as: UTF8.self)
+        guard let version = grids[magic] else {
+            return magic.utf8.allSatisfy({ (0x30 ... 0x39).contains($0) || (0x41 ... 0x5A).contains($0) })
+                ? zerosProblem(data) : "no grid header"
+        }
+        guard Int(little(data, 4, 2)) == version else { return "a \(magic) grid of another version" }
+        let north = Double(bitPattern: little(data, 8, 8)), west = Double(bitPattern: little(data, 16, 8))
+        let cell = Double(bitPattern: little(data, 24, 8))
+        let rows = Int(little(data, 32, 4)), columns = Int(little(data, 36, 4))
+        guard north.isFinite, west.isFinite, cell.isFinite, cell > 0, (1 ... 1 << 20).contains(rows), (1 ... 1 << 20).contains(columns) else {
+            return "a grid header out of shape"
+        }
+        let start = header + 4 * (rows + 1)
+        guard data.count >= start else { return "its row offsets run past its end (cut short)" }
+        var offsets: [Int] = []
+        offsets.reserveCapacity(rows + 1)
+        for row in 0 ... rows {
+            offsets.append(Int(little(data, header + 4 * row, 4)))
+        }
+        guard offsets.first == 0, zip(offsets, offsets.dropFirst()).allSatisfy({ $0 <= $1 }), offsets.last == data.count - start else {
+            return "its rows are not in order or do not fill it"
+        }
+        for row in Set([0, rows / 2, rows - 1]).sorted() {
+            guard decodesRow(data, from: start + offsets[row], to: start + offsets[row + 1], columns: columns) else {
+                return "row \(row) does not decode (zeroed or overwritten)"
+            }
+        }
+        return nil
+    }
+
+    /// Whether `data[from ..< to]` decodes to `columns` heights as
+    /// ``HeightGrid`` reads a row: zigzag varint steps, `0, n` a run of `n`.
+    private static func decodesRow(_ data: Data, from: Int, to end: Int, columns: Int) -> Bool {
+        var index = from
+        var decoded = 0
+        var height = 0
+        func varint() -> Int? {
+            var value = 0, shift = 0
+            while index < end, shift < 35 {
+                let byte = data[data.startIndex + index]
+                index += 1
+                value |= Int(byte & 0x7F) << shift
+                if byte < 0x80 { return value }
+                shift += 7
+            }
+            return nil
+        }
+        while index < end {
+            guard let value = varint() else { return false }
+            if value == 0 {
+                guard let run = varint(), run > 0, decoded + run <= columns else { return false }
+                decoded += run
+            } else {
+                height += (value >> 1) ^ -(value & 1)
+                guard decoded < columns, Int(Int16.min) ... Int(Int16.max) ~= height else { return false }
+                decoded += 1
+            }
+        }
+        return decoded == columns
+    }
+
+    /// ISO base media boxes (`size`, `type`; size 1: a 64-bit size after)
+    /// one after another to the file's very end, as concatenated audio
+    /// clips are.
+    private static func boxesProblem(_ data: Data) -> String? {
+        var at = 0
+        var boxes = 0
+        while at < data.count {
+            guard data.count - at >= 8 else { return "a box cut short at \(at)" }
+            var size = big(data, at, 4)
+            var head: UInt64 = 8
+            let type = data[(data.startIndex + at + 4) ..< (data.startIndex + at + 8)]
+            guard type.allSatisfy({ (0x20 ... 0x7E).contains($0) }) else { return "no box at \(at) (zeroed or overwritten)" }
+            if size == 1 {
+                guard data.count - at >= 16 else { return "a box cut short at \(at)" }
+                size = big(data, at + 8, 8)
+                head = 16
+            }
+            guard size >= head else { return "a box of no size at \(at) (zeroed or overwritten)" }
+            guard size <= UInt64(data.count - at) else { return "a box at \(at) runs past its end (cut short)" }
+            at += Int(size)
+            boxes += 1
+        }
+        return boxes > 0 ? nil : "no boxes"
     }
 }
 
@@ -1257,9 +1739,11 @@ extension OverseasMap {
     /// (``MapPackDownloads/percent(_:)``), `megabytes` how large the pack
     /// is (``downloadMegabytes``), said of one that waits for the player
     /// to ask for it. Decision 1331: `queued`, whether its download waits
-    /// for another map's to be done.
+    /// for another map's to be done. Decision 1426: only the picker has a
+    /// tappable retry. A save's status message has no action.
     public func notDownloadedText(
-        _ status: MapPackStatus, in language: DisplayLanguage, percent: Int? = nil, megabytes: Int? = nil, queued: Bool = false
+        _ status: MapPackStatus, in language: DisplayLanguage, percent: Int? = nil, megabytes: Int? = nil,
+        queued: Bool = false, canTap: Bool = false
     ) -> String {
         // JAPAN-MAP-NAME: the map's name as the map picker says it (Japan's).
         let name = pickerName(in: language)
@@ -1291,6 +1775,14 @@ extension OverseasMap {
                 "The map of \(name) is not on this device yet. Tap here to download it.",
                 "\(name)的地圖還沒下載。點這裡開始下載。"
             )
+        case .failed where canTap: return language.text(
+            "The map of \(name) failed to download. Tap here to try again.",
+            "\(name)的地圖下載失敗。點這裡再試一次。"
+        )
+        case .refused where canTap: return language.text(
+            "The downloaded map of \(name) could not be used. Tap here to try again. Your saves are safe.",
+            "\(name)的地圖下載後無法使用。點這裡再試一次。存檔都會留著。"
+        )
         // Decision 1288: one that stopped is tried again in the settings.
         case let .failed(error) where MapPackTrouble(failure: error) != nil: return language.text(
             "The map of \(name) stopped downloading. Tap Try Again for it in Settings.",

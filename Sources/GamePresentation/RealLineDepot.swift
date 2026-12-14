@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Map3DTrackLayout
 
 // Decision 479: a real line bought with its real depot. The Sanying
 // Line's trains stood overnight on the main track at stations between its
@@ -90,6 +91,16 @@ struct RealLineDepotSite: Sendable {
     /// Hualien depot, 1.3 km from Hualien: the two waited for each other
     /// all night). `false`: as the depots of before.
     var standsClearOfItsCrossover = false
+    /// Decision 1449: whether the line's end tracks were counted with
+    /// this depot beside the line taking in the trains an end has no
+    /// further run for (`extract_metro_runs.DEPOT_BESIDE`, decision 1427),
+    /// so that, like a line with a depot past its end (``beyond``), it is
+    /// not bought without it: without the depot the timetable's
+    /// positioning runs stay, and the Hanshin Main Line's evening ones,
+    /// leaving each end after the last train through, stood six trains at
+    /// once on its five tracks at Osaka-Umeda and at Motomachi
+    /// (24:16–24:56). `false`: as the depots of before.
+    var endsCountedWithIt = false
 
     /// Decision 602: where a fanned yard's lead runs and how its sidings
     /// split. The lead goes on from the line's end through `leads` (the
@@ -790,12 +801,21 @@ struct RealLineDepotSite: Sendable {
     )
 
     // Decision 1333: compact yards beside the two lines, based on
-    // OSM railway land 391419537 and 161661566 (ODbL 1.0).
+    // OSM railway land 391419537 and 161661566 (ODbL 1.0). Decision 1427:
+    // the Hanshin Main Line runs 20 sets, counted by the game's dwell and
+    // five minutes at each end (`extract_kansai_runs.GAME_DWELL_LINES`),
+    // and the twelve not standing at an end overnight stand here, one
+    // siding each; a set the sidings had no room for stood on the main
+    // track at a station between, with no run to take it away (the
+    // depot's own runs replace the timetable's positioning runs), and the
+    // line stood still all day. Decision 1449: its ends' five tracks
+    // were counted with it (``endsCountedWithIt``), so the line is not
+    // bought without it.
     static let amagasaki = RealLineDepotSite(
         line: "hanshin:HS", english: "Amagasaki Depot", chinese: "尼崎車庫",
         junction: (34.71728, 135.42255),
         yard: ((34.71655, 135.42205), (34.71594, 135.42490)),
-        sidings: 8, beyond: nil, compact: true, sidingCars: 8
+        sidings: 12, beyond: nil, compact: true, sidingCars: 8, endsCountedWithIt: true
     )
 
     static let saidaiji = RealLineDepotSite(

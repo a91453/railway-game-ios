@@ -118,6 +118,8 @@ public struct RealRailways: Sendable {
             switch id {
             case "hanshin": language.text("Hanshin Electric Railway", "阪神電鐵")
             case "kintetsu": language.text("Kintetsu Railway", "近畿日本鐵道")
+            case "keihan": language.text("Keihan Electric Railway", "京阪電鐵")
+            case "nankai": language.text("Nankai Electric Railway", "南海電鐵")
             default: language.text(english, chinese)
             }
         }
@@ -406,6 +408,8 @@ public struct RealRailways: Sendable {
     /// data's and the one shown) and Japanese names: indices in the site's
     /// order.
     private let stationIndicesByKey: [String: [Int]]
+    /// Decision 1399: ``stations`` by ``Station/id``, each id once.
+    private let stationIndexByID: [String: Int]
 
     /// The railways in the site's `track_lines.geojson`,
     /// `track_stations.geojson` and `i18n/stations.json`.
@@ -502,6 +506,13 @@ public struct RealRailways: Sendable {
             }
         }
         stationIndicesByKey = byKey
+        stationIndexByID = Dictionary(stations.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
+    }
+
+    /// Decision 1399: the station whose ``Station/id`` is `id`, as
+    /// `stations.first { $0.id == id }` finds it, without the search.
+    func station(id: String) -> Station? {
+        stationIndexByID[id].map { stations[$0] }
     }
 
     /// The lines that come within `metres` of `anchor`.

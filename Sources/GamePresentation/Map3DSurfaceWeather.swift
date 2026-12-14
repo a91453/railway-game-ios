@@ -93,6 +93,27 @@ public struct Map3DShelter: Hashable, Sendable {
     public static func redrawInterval(planInterval: Double, looksDown: Bool, sunStrength: Float) -> Double {
         looksDown && sunStrength <= 0 ? max(planInterval, Map3DSunShadow.loweredInterval) : planInterval
     }
+
+    /// Decision 1400: how far the square's middle may move, as a share of
+    /// its half side, before the shelter's map is redrawn at once instead
+    /// of after ``redrawInterval(planInterval:looksDown:sunStrength:)``.
+    public static let jumpShare: Float = 0.5
+
+    /// Decision 1400 (L51 P3-6): whether a map drawn for `drawn` is redrawn
+    /// for `wanted` without waiting out the interval: when the map changes
+    /// hands (the sun's to the shelter's or back), or when the shelter's
+    /// square has moved ``jumpShare`` of its half side or more, so a fast
+    /// pan never leaves the view's middle outside the map for a second. A
+    /// still camera asks nothing (the drawn map is not stale), and small
+    /// moves keep the interval.
+    public static func redrawsAtOnce(drawn: Map3DSunShadow.Region, wanted: Map3DSunShadow.Region) -> Bool {
+        let down = Self.looksDown(wanted)
+        if Self.looksDown(drawn) != down { return true }
+        guard down else { return false }
+        let dx = wanted.centre.x - drawn.centre.x, dz = wanted.centre.z - drawn.centre.z
+        let reach = wanted.extent * jumpShare
+        return dx * dx + dz * dz >= reach * reach
+    }
 }
 
 /// Decision 1285: everything the weather does to the 3D map that takes

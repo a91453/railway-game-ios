@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Map3DTrackLayout
 
 // QUAD-TRACK-PHASE2B-A1-A3-CORE (decision 1336): the four main tracks of
 // a four-track line (decisions 1304, 1307) laid along a real way over the

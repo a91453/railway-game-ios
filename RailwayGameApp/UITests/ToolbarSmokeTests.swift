@@ -880,8 +880,7 @@ extension XCUIApplication {
         // Clear of the holder's edges, where a navigation or home bar can
         // lie over it.
         var band = area.insetBy(dx: 0, dy: 24)
-        // Where the small drags that bring a row seen into the band are
-        // made.
+        // Where a drag can start and end without touching the search bar.
         var pullArea = area
         // And clear of a search field in the navigation bar's drawer: the
         // rows scroll under the glass bar, and a touch on a row lying there
@@ -937,7 +936,9 @@ extension XCUIApplication {
                 let down = y < band.minY
                 drag(in: pullArea, at: area.midX, from: down ? 0.35 : 0.65, to: down ? 0.65 : 0.35)
             } else {
-                drag(in: area, at: area.midX, from: 0.85, to: 0.15)
+                // A lazy row can pass right through the visible band
+                // between queries if we drag across the search drawer too.
+                drag(in: pullArea, at: area.midX, from: 0.85, to: 0.15)
             }
         }
         return inBand(middle())

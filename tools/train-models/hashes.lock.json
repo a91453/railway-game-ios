@@ -2889,6 +2889,14 @@
       "hash": "1d955bff82c6ceb3",
       "triangles": 76
     },
+    "prop-tree-banyan": {
+      "hash": "66f34d32178a2c86",
+      "triangles": 614
+    },
+    "prop-tree-banyan-far": {
+      "hash": "3c97fdc6fba07f5",
+      "triangles": 260
+    },
     "prop-tree-broadleaf": {
       "hash": "7d641070039fefa6",
       "triangles": 214

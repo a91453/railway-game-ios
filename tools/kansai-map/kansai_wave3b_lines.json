@@ -1,0 +1,173 @@
+{
+  "decision": 1435,
+  "_readme": "Rows are [code, N02, ja, stationKey, en] from kansai_wave3_spec.json. Colour follows the OSM route (G uses 11808856). Run parameters and headways are estimates for staging only. H uses a conservative singleTrack flag. Use trackSections for the actual change at Matsuiyamate. G counts the four passenger tracks of the A corridor, then the pair to Sasayamaguchi.",
+  "lines": [
+    {
+      "key": "osakametro:C",
+      "service": {"headwaySec": {"C": {"peak": 400, "offpeak": 600, "grade": "estimate"}}, "tiers": []},
+      "sections": [{
+        "system": "osakametro",
+        "lineID": "C",
+        "ja": "中央線",
+        "zh": "中央線",
+        "en": "Chuo Line",
+        "colour": "#019A66",
+        "operator": "大阪市高速電気軌道",
+        "n02Lines": ["4号線(中央線)"],
+        "osm": {"kind": "route", "relations": [444881]},
+        "track": {"gaugeMm": 1435, "loadingGauge": "metro", "electrification": "DC 750 V third rail", "maxSpeedKmh": 95, "singleTrack": false},
+        "run": {"topSpeedKmh": 70, "rate": 0.9, "slack": 1.1, "dwellSec": 30},
+        "realKm": [
+          {"from": "夢洲", "to": "長田", "km": 21.1, "grade": "official", "sources": ["https://subway.osakametro.co.jp/news/news_release/20241213_chuo_line_dia.php"]},
+          {"from": "夢洲", "to": "コスモスクエア", "km": 3.2, "grade": "official", "sources": ["https://subway.osakametro.co.jp/guide/page/kasan_zisseki/kasan_genjyou2024.pdf"]},
+          {"from": "コスモスクエア", "to": "長田", "km": 17.9, "grade": "official", "sources": ["https://subway.osakametro.co.jp/news/news_release/20241213_chuo_line_dia.php"]}
+        ],
+        "stations": [
+          ["C09", "夢洲", "夢洲", "夢洲", "Yumeshima"],
+          ["C10", "コスモスクエア", "コスモスクエア", "宇宙廣場", "Cosmosquare"],
+          ["C11", "大阪港", "大阪港", "大阪港", "Osakako"],
+          ["C12", "朝潮橋", "朝潮橋", "朝潮橋", "Asashiobashi"],
+          ["C13", "弁天町", "弁天町", "弁天町", "Bentencho"],
+          ["C14", "九条", "九条", "九條", "Kujo"],
+          ["C15", "阿波座", "阿波座", "阿波座", "Awaza"],
+          ["C16", "本町", "本町", "本町", "Hommachi"],
+          ["C17", "堺筋本町", "堺筋本町", "堺筋本町", "Sakaisuji-Hommachi"],
+          ["C18", "谷町四丁目", "谷町四丁目", "谷町四丁目", "Tanimachi 4-chome"],
+          ["C19", "森ノ宮", "森ノ宮", "森之宮", "Morinomiya"],
+          ["C20", "緑橋", "緑橋", "綠橋", "Midoribashi"],
+          ["C21", "深江橋", "深江橋", "深江橋", "Fukaebashi"],
+          ["C22", "高井田", "高井田", "高井田", "Takaida"],
+          ["C23", "長田", "長田", "長田", "Nagata"]
+        ]
+      }]
+    },
+    {
+      "key": "jrwest:H",
+      "service": {"headwaySec": {"H": {"peak": 600, "offpeak": 900, "grade": "estimate"}}, "tiers": []},
+      "sections": [{
+        "system": "jrwest",
+        "lineID": "H",
+        "ja": "学研都市線",
+        "zh": "JR 學研都市線",
+        "en": "Gakkentoshi Line",
+        "colour": "#EE3689",
+        "operator": "西日本旅客鉄道",
+        "n02Lines": ["片町線"],
+        "osm": {"kind": "route", "relations": [11815532]},
+        "track": {"gaugeMm": 1067, "loadingGauge": "conventional", "electrification": "DC 1500 V overhead", "maxSpeedKmh": 110, "singleTrack": true},
+        "run": {"topSpeedKmh": 95, "rate": 0.7, "slack": 1.1, "dwellSec": 30},
+        "trackSections": [{"from": "JR-H18", "to": "JR-H26", "tracks": 1, "maxSpeedKmh": 95}, {"from": "JR-H26", "to": "JR-H41", "tracks": 2, "maxSpeedKmh": 110}],
+        "trackSource": "https://www.city.kizugawa.lg.jp/0000000563.html",
+        "realKm": [
+          {"from": "木津", "to": "京橋", "km": 44.8, "grade": "official", "sources": ["https://www.westjr.co.jp/company/info/issue/data/pdf/data2025_07.pdf#page=2"]}
+        ],
+        "stations": [
+          ["JR-H18", "木津", "木津", "木津", "Kizu"],
+          ["JR-H19", "西木津", "西木津", "西木津", "Nishikizu"],
+          ["JR-H20", "祝園", "祝園", "祝園", "Hosono"],
+          ["JR-H21", "下狛", "下狛", "下狛", "Shimokoma"],
+          ["JR-H22", "JR三山木", "JR三山木", "JR三山木", "JR Miyamaki"],
+          ["JR-H23", "同志社前", "同志社前", "同志社前", "Doshishamae"],
+          ["JR-H24", "京田辺", "京田辺", "京田邊", "Kyotanabe"],
+          ["JR-H25", "大住", "大住", "大住", "Osumi"],
+          ["JR-H26", "松井山手", "松井山手", "松井山手", "Matsuiyamate"],
+          ["JR-H27", "長尾", "長尾", "長尾", "Nagao"],
+          ["JR-H28", "藤阪", "藤阪", "藤阪", "Fujisaka"],
+          ["JR-H29", "津田", "津田", "津田", "Tsuda"],
+          ["JR-H30", "河内磐船", "河内磐船", "河內磐船", "Kawachi-Iwafune"],
+          ["JR-H31", "星田", "星田", "星田", "Hoshida"],
+          ["JR-H32", "寝屋川公園", "寝屋川公園", "寢屋川公園", "Neyagawa-Koen"],
+          ["JR-H33", "忍ヶ丘", "忍ケ丘", "忍之丘", "Shinobugaoka"],
+          ["JR-H34", "四条畷", "四条畷", "四條畷", "Shijonawate"],
+          ["JR-H35", "野崎", "野崎", "野崎", "Nozaki"],
+          ["JR-H36", "住道", "住道", "住道", "Suminodo"],
+          ["JR-H37", "鴻池新田", "鴻池新田", "鴻池新田", "Konoike-shinden"],
+          ["JR-H38", "徳庵", "徳庵", "德庵", "Tokuan"],
+          ["JR-H39", "放出", "放出", "放出", "Hanaten"],
+          ["JR-H40", "鴫野", "鴫野", "鴫野", "Shigino"],
+          ["JR-H41", "京橋", "京橋", "京橋", "Kyobashi"]
+        ]
+      }]
+    },
+    {
+      "key": "jrwest:HZ",
+      "service": {"headwaySec": {"HZ": {"peak": 240, "offpeak": 300, "grade": "estimate"}}, "tiers": []},
+      "sections": [{
+        "system": "jrwest",
+        "lineID": "HZ",
+        "ja": "JR東西線",
+        "zh": "JR 東西線",
+        "en": "JR Tozai Line",
+        "colour": "#FF1493",
+        "operator": "西日本旅客鉄道",
+        "n02Lines": ["JR東西線"],
+        "osm": {"kind": "route", "relations": [11816511]},
+        "track": {"gaugeMm": 1067, "loadingGauge": "conventional", "electrification": "DC 1500 V overhead", "maxSpeedKmh": 90, "singleTrack": false},
+        "run": {"topSpeedKmh": 90, "rate": 0.7, "slack": 1.1, "dwellSec": 30},
+        "realKm": [
+          {"from": "京橋", "to": "尼崎", "km": 12.5, "grade": "official", "sources": ["https://www.westjr.co.jp/company/info/issue/data/pdf/data2025_07.pdf#page=2"]}
+        ],
+        "stations": [
+          ["JR-H41Z", "京橋", "京橋", "京橋", "Kyobashi"],
+          ["JR-H42", "大阪城北詰", "大阪城北詰", "大阪城北詰", "Osakajo-kitazume"],
+          ["JR-H43", "大阪天満宮", "大阪天満宮", "大阪天滿宮", "Osaka Temmangu"],
+          ["JR-H44", "北新地", "北新地", "北新地", "Kitashinchi"],
+          ["JR-H45", "新福島", "新福島", "新福島", "Shin-Fukushima"],
+          ["JR-H46", "海老江", "海老江", "海老江", "Ebie"],
+          ["JR-H47", "御幣島", "御幣島", "御幣島", "Mitejima"],
+          ["JR-H48", "加島", "加島", "加島", "Kashima"],
+          ["JR-H49", "尼崎", "尼崎", "尼崎", "Amagasaki"]
+        ]
+      }]
+    },
+    {
+      "key": "jrwest:G",
+      "service": {"headwaySec": {"G": {"peak": 900, "offpeak": 1800, "grade": "estimate"}}, "tiers": []},
+      "sections": [{
+        "system": "jrwest",
+        "lineID": "G",
+        "ja": "JR宝塚線",
+        "zh": "JR 寶塚線",
+        "en": "JR Takarazuka Line",
+        "colour": "#FEC210",
+        "operator": "西日本旅客鉄道",
+        "n02Lines": ["福知山線", "東海道線"],
+        "osm": {"kind": "route", "relations": [18799641, 11808856], "join": "塚口", "note": "18799641 via Tsukamoto to Tsukaguchi, then 11808856. The latter alone skips Tsukamoto."},
+        "track": {"gaugeMm": 1067, "loadingGauge": "conventional", "electrification": "DC 1500 V overhead", "maxSpeedKmh": 120, "singleTrack": false},
+        "run": {"topSpeedKmh": 110, "rate": 0.7, "slack": 1.1, "dwellSec": 30},
+        "trackSections": [{"from": "JR-G47", "to": "JR-G49", "tracks": 4}, {"from": "JR-G49", "to": "JR-G69", "tracks": 2}],
+        "trackSource": "https://www.fdma.go.jp/bousaikeikaku/kinki/hyogo/items/05hyogo_daikibojiko.pdf#page=21",
+        "realKm": [
+          {"from": "大阪", "to": "篠山口", "km": 66.1, "grade": "derived", "sources": ["https://ekitan.com/rail-company/4/fare/sf-5006/st-4834", "https://www.fdma.go.jp/bousaikeikaku/kinki/hyogo/items/05hyogo_daikibojiko.pdf#page=21"]},
+          {"from": "大阪", "to": "尼崎", "km": 7.7, "grade": "secondary", "sources": ["https://ekitan.com/rail-company/4/fare/sf-5006/st-4834"]},
+          {"from": "尼崎", "to": "篠山口", "km": 58.4, "grade": "official", "sources": ["https://www.fdma.go.jp/bousaikeikaku/kinki/hyogo/items/05hyogo_daikibojiko.pdf#page=21"]}
+        ],
+        "stations": [
+          ["JR-G47", "大阪", "大阪", "大阪", "Osaka"],
+          ["JR-G48", "塚本", "塚本", "塚本", "Tsukamoto"],
+          ["JR-G49", "尼崎", "尼崎", "尼崎", "Amagasaki"],
+          ["JR-G50", "塚口", "塚口", "塚口", "Tsukaguchi"],
+          ["JR-G51", "猪名寺", "猪名寺", "猪名寺", "Inadera"],
+          ["JR-G52", "伊丹", "伊丹", "伊丹", "Itami"],
+          ["JR-G53", "北伊丹", "北伊丹", "北伊丹", "Kita-Itami"],
+          ["JR-G54", "川西池田", "川西池田", "川西池田", "Kawanishi-Ikeda"],
+          ["JR-G55", "中山寺", "中山寺", "中山寺", "Nakayamadera"],
+          ["JR-G56", "宝塚", "宝塚", "寶塚", "Takarazuka"],
+          ["JR-G57", "生瀬", "生瀬", "生瀨", "Namaze"],
+          ["JR-G58", "西宮名塩", "西宮名塩", "西宮名鹽", "Nishinomiya-Najio"],
+          ["JR-G59", "武田尾", "武田尾", "武田尾", "Takedao"],
+          ["JR-G60", "道場", "道場", "道場", "Dojo"],
+          ["JR-G61", "三田", "三田", "三田", "Sanda"],
+          ["JR-G62", "新三田", "新三田", "新三田", "Shin-Sanda"],
+          ["JR-G63", "広野", "広野", "廣野", "Hirono"],
+          ["JR-G64", "相野", "相野", "相野", "Aino"],
+          ["JR-G65", "藍本", "藍本", "藍本", "Aimoto"],
+          ["JR-G66", "草野", "草野", "草野", "Kusano"],
+          ["JR-G67", "古市", "古市", "古市", "Furuichi"],
+          ["JR-G68", "南矢代", "南矢代", "南矢代", "Minami-Yashiro"],
+          ["JR-G69", "篠山口", "篠山口", "篠山口", "Sasayamaguchi"]
+        ]
+      }]
+    }
+  ]
+}

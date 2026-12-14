@@ -164,6 +164,7 @@
     "track": "RealLineQuadTrackTests",
     "A1": "RealLineLaneRoundTripTests",
     "A3": "RealLineQuadMainTracksTests",
+    "A4": "QuadTrackBindingTests",
     "B0": "KeihanQuadLayoutTests",
     "B3": "QuadWalkTests",
     "B5": "QuadFleetDepotTests",
@@ -172,6 +173,7 @@
     "D2": "QuadTrackPhase2BD2RenderTests",
     "D3": "QuadTrackPhase2BD3PlatformsOverheadTests",
     "D5": "QuadTrackPhase2BD5VehiclePoseTests",
+    "D6": "QuadLayoutParityTests",
     "D8": "Map3DQuadAcceptanceHarnessTests"
   }
 }
