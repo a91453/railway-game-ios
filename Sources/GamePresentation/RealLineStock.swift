@@ -156,6 +156,8 @@ public enum RealLineStock {
         case Map3DHankyu1000.key: language.text("Hankyu Series 1000", "阪急 1000 系")
         // Decision 1453: the Kyoto Municipal Subway Karasuma Line's trains.
         case Map3DKyotoSubway20.key: language.text("Kyoto Subway Series 20", "京都市營地下鐵 20 系")
+        // Decision 1457: the Hanshin Main Line's locals, beside the 1000 series.
+        case Map3DHanshin5700.key: language.text("Hanshin Series 5700", "阪神 5700 系")
         // Decision 1041 (continued): the Kumamoto City Tram's.
         case Map3DKumamotoTram.key: language.text("Kumamoto low-floor tram", "熊本市電低地板電車")
         // Decision 1116: the Nagasaki trams' three types.

@@ -52,6 +52,11 @@ final class Map3DTrainOwnGlassTests: XCTestCase {
             // the mask's dark; only slot 6 is lit.
             text = mesh
             slot = UInt8(Map3DKyotoSubway20.glassIndex)
+        } else if let mesh = Map3DHanshin5700.encoded[model.name] {
+            // Decision 1457: the Hanshin 5700's cab glass (slot 5) is the
+            // mask's dark; only slot 6 is lit.
+            text = mesh
+            slot = UInt8(Map3DHanshin5700.glassIndex)
         } else {
             return nil
         }
