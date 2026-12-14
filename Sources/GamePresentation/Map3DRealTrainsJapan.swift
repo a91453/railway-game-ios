@@ -125,7 +125,9 @@ extension Map3DRealTrains {
             default: return nil
             }
         case "hanshin" where id == "HS":
-            return Formation(key: Map3DHanshin1000.key, cars: 6)
+            // Decision 1457: the Main Line's locals, the 1000 series' six
+            // cars, its odd-numbered trains the 5700 series' four.
+            return Formation(key: Map3DHanshin1000.key, cars: 6, alternate: Map3DHanshin5700.key)
         case "hanshin" where id == "HSN", "kintetsu" where id == "A":
             // The pack has all-stop services only. Use the shared commuter
             // stock here and reserve the 80000 for limited expresses.
