@@ -405,6 +405,10 @@ public enum Map3DTrainDoors {
         add(Map3DHankyu8000.key, meshes: ["head": "hankyu-8000-cab", "car": "hankyu-8000-mid",
                                           "panto": "hankyu-8000-mid-panto", "tail": "hankyu-8000-cab-nopanto"],
             turning: back)
+        // Decision 1470: the Kintetsu 9020 series' two-car unit, its tail cab
+        // car turned round.
+        add(Map3DKintetsu9020.key, meshes: ["head": "kintetsu-9020-cab-panto", "tail": "kintetsu-9020-cab"],
+            turning: back)
         return table
     }()
 

@@ -245,7 +245,9 @@ final class Map3DTrainSetTests: XCTestCase {
                     // Decision 1294: the Kintetsu 80000's pantograph cars, raised to 4.70 m.
                     : [Map3DKintetsu80000.key, Map3DKintetsu80000.key + "Far"].contains(set.key) ? 3.6...4.8
                     // Decision 1441: the Kintetsu 5820 and 8A's pantograph cars, raised to 4.70 m.
-                    : [Map3DKintetsu5820.key, Map3DKintetsu5820.key + "Far", Map3DKintetsu8A.key, Map3DKintetsu8A.key + "Far"].contains(set.key) ? 3.6...4.8
+                    // Decision 1470: the Kintetsu 9020's Mc pantograph car, twin pans raised to 4.70 m.
+                    : [Map3DKintetsu5820.key, Map3DKintetsu5820.key + "Far", Map3DKintetsu8A.key, Map3DKintetsu8A.key + "Far",
+                       Map3DKintetsu9020.key, Map3DKintetsu9020.key + "Far"].contains(set.key) ? 3.6...4.8
                     // Decision 531: the forest railway's low cars, 3.05 and 3.22 m.
                     : alishan ? 3.0...3.3
                     : nanakuma ? 3.1...3.2

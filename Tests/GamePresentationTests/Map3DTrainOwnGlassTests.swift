@@ -82,6 +82,11 @@ final class Map3DTrainOwnGlassTests: XCTestCase {
             // saloon glass's colour; only slot 8 is lit.
             text = mesh
             slot = UInt8(Map3DHankyu8000.glassIndex)
+        } else if let mesh = Map3DKintetsu9020.encoded[model.name] {
+            // Decision 1470: the Kintetsu 9020's cab glass (slot 8) shares
+            // the saloon glass colour; only slot 9 is lit.
+            text = mesh
+            slot = UInt8(Map3DKintetsu9020.glassIndex)
         } else {
             return nil
         }
