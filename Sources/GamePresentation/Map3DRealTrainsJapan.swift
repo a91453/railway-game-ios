@@ -128,8 +128,9 @@ extension Map3DRealTrains {
             // Decision 1457: the Main Line's locals, the 1000 series' six
             // cars, its odd-numbered trains the 5700 series' four. Decision
             // 1473: every fourth train (2, 6, 10, …) the 8000 series' six.
+            let series8000 = Formation(key: Map3DHanshin8000.key, cars: Map3DHanshin8000.cars)
             let runs = Dictionary(uniqueKeysWithValues: stride(from: 2, to: 300, by: 4).map {
-                ($0, (key: Map3DHanshin8000.key, cars: Map3DHanshin8000.cars))
+                ($0, series8000)
             })
             return Formation(key: Map3DHanshin1000.key, cars: 6, alternate: Map3DHanshin5700.key, runs: runs)
         case "hanshin" where id == "HSN", "kintetsu" where id == "A":
