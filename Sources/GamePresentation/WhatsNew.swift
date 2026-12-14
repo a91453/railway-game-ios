@@ -39,6 +39,34 @@ public enum WhatsNew {
     /// The released builds' news, the newest first. The next build's lines
     /// wait in `WhatsNewNext/` until its release.
     public static let entries: [Entry] = [
+        // 173: Hankyu 1000 showcase (1450); 172 hotfix for map pack BAErrorDomain 100, 3D cancelled scene builds & automatic load governor (1451), Kumamoto Tram A Hohi clearance (1448), Hanshin depot guard & depot addition train top-up (1449).
+        Entry(
+            id: "2026-12-14-173",
+            items: [
+                Line(
+                    english: "The train showcase has another Kansai train: the Hankyu 1000 series of the Kobe and Takarazuka Lines.",
+                    chinese: "列車展示多了阪急 1000 系（神戶線、寶塚線的八輛編成）。"
+                ),
+            ],
+            fixes: [
+                Line(
+                    english: "Updating an installed map pack no longer stalls on a duplicate download error, so new city scenery installs cleanly.",
+                    chinese: "已裝過的地圖包有新版時不再因重複排程失敗卡住，新場景可順利更新。"
+                ),
+                Line(
+                    english: "Opening 3D view on a large network no longer piles up cancelled scene builds or drops automatic graphics quality while the first frame loads.",
+                    chinese: "大型路網開啟 3D 時不再重疊重建場景導致閃退，首次載入畫面也不會誤降自動畫質。"
+                ),
+                Line(
+                    english: "On the Kyushu map, the Kumamoto Tram A Line can now be bought cleanly after the Hohi Line is already in place.",
+                    chinese: "九州地圖已買豐肥本線時，熊本市電 A 系統不再因交會高度不足無法購買。"
+                ),
+                Line(
+                    english: "Adding a depot to an existing real-world line now buys the trains its timetable needs, and the Hanshin Main Line no longer runs without its Amagasaki depot.",
+                    chinese: "幫既有實景路線加蓋車庫時會補配時刻表所需列車，阪神本線也不再於無車庫狀態下誤售。"
+                ),
+            ]
+        ),
         // 172: Kansai Keihan/Nankai (1349), North-Link (1360), Umeda Sky + Abeno Harukas (1443, 1444), showcase Osaka Metro 400/66, Kintetsu 5820/8A, JR West 321/207 (1440, 1441, 1442), manual-drive traction (1401), VVVF 45 km/h (1412), station-front commercial (1393), far canopy (1418), cutting walls (1429), road walls + shared piers (1430, 1417), HK AEL list note (1403), Japanese lessons/help/start places (1416, 1423, 1428), first-map hint + retry (1426); Haruka Kyoto + Osaka Loop (1385), Shin-Osaka + Kansai platform ends (1384, 1415, 1395), Hanshin 20 sets + Amagasaki 12 (1427), map pack integrity/queue (1413), 3D memory (1408, 1437), narrow/large-text UI (1403, 1396), Munakata + Fukuoka Tower (1411), cutting pier feet (1439), taxiway wingtip hold (1399), rain shelter (1400).
         Entry(
             id: "2026-12-14-172",

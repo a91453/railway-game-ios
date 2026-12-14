@@ -264,6 +264,7 @@ Added three Taiwanese landmark cable-stayed bridges—Gaoping River Bridge, New 
 Added two Hong Kong heritage landmarks: The Peninsula Hong Kong in Tsim Sha Tsui and the Court of Final Appeal Building in Central.	香港マップに歴史的ランドマーク2件（尖沙咀のザ・ペニンシュラ香港、中環の終審法院ビル）を追加しました。
 Added two Kowloon landmarks on the Hong Kong map: Hong Kong West Kowloon Station and the Hong Kong Coliseum in Hung Hom.	香港マップの九龍に高速鉄道香港西九龍駅と紅磡・香港体育館（コロシアム）の2つのランドマークを追加しました。
 Added {0} to {1} as pattern {2}.	{1}に{0}を停車パターン{2}として追加しました。
+Adding a depot to an existing real-world line now buys the trains its timetable needs, and the Hanshin Main Line no longer runs without its Amagasaki depot.	既存の実景路線に車庫を追加するとダイヤに必要な編成も補充され、阪神本線が尼崎車庫なしで売られることもなくなりました。
 Address: {0}	住所：{0}
 Adds {0}	{0}延長
 Adjusts to what this device can do: more while it runs smoothly, a little less when it struggles.	端末の性能に合わせます：なめらかなときは多めに、重いときは少し控えめにします。
