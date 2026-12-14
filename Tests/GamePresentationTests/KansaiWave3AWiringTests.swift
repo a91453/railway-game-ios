@@ -327,12 +327,13 @@ final class KansaiWave3AWiringTests: XCTestCase {
         let midosuji = Map3DRealTrains.formation(system: "osakametro", id: "M", name: "")
         XCTAssertEqual(midosuji.key, Map3DOsakaMetro30000.key)
         XCTAssertEqual(midosuji.alternate, Map3DKitaOsaka9000.key)
-        // Hankyu's 1000 series on both lines, not the Kyoto Line's 2300.
-        for line in ["hankyu:HKKB", "hankyu:HKTB"] {
-            XCTAssertEqual(byLine[line]?.modelKey, Map3DHankyu1000.key, line)
-            XCTAssertEqual(byLine[line]?.cars, 8, line)
-            XCTAssertNil(byLine[line]?.alternateKey, line)
-        }
+        // Hankyu's 1000 series on both lines (with the 8000 series on Kobe), not the Kyoto Line's 2300.
+        XCTAssertEqual(byLine["hankyu:HKKB"]?.modelKey, Map3DHankyu1000.key)
+        XCTAssertEqual(byLine["hankyu:HKKB"]?.cars, 8)
+        XCTAssertEqual(byLine["hankyu:HKKB"]?.alternateKey, Map3DHankyu8000.key)
+        XCTAssertEqual(byLine["hankyu:HKTB"]?.modelKey, Map3DHankyu1000.key)
+        XCTAssertEqual(byLine["hankyu:HKTB"]?.cars, 8)
+        XCTAssertNil(byLine["hankyu:HKTB"]?.alternateKey)
         XCTAssertEqual(Map3DRealTrains.formation(system: "hankyu", id: "HK", name: "").key, Map3DHankyu2300.key)
         // Decision 1464: the Tanimachi Line now runs its own six-car 22 series.
         XCTAssertEqual(byLine["osakametro:T"]?.modelKey, Map3DOsakaMetro22.key)
