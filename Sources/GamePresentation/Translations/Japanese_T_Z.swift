@@ -37,6 +37,8 @@ Taipei temple models	台北の寺廟モデル
 Taipei usage permit summaries	台北市使用執照摘要
 Taipei · opened 4 July 2007	台北 · 2007年7月4日開業
 Taipei, {0} lines · {1}	台北、{0}路線 · {1}
+Taitung Depot	台東機務分段
+Taitung Line	台東線
 Taiwan	台湾
 Taiwan High Speed Rail	台湾高速鉄道
 Taiwan Railway	台鉄
@@ -1275,6 +1277,7 @@ Your saves are in your iCloud (synced {0}), so you can go on playing on your oth
 Your weekly challenge days go on Game Center's weekly leaderboard, and your achievements show in Game Center.	週間チャレンジの達成日数はGame Centerの週間ランキングに載り、実績もGame Centerに表示されます。
 Yours to run from today's first train	本日の始発から経営
 Yours to run from tomorrow's first train	明日の始発から経営
+Yuli Sidings	玉里留置線
 Y{0} {1} {2}	{0}年目 {1} {2}
 Zhudong! They say the cement works and the forest yards were what kept this town busy in my day. We got off here by the hundred, lunch boxes in hand, and the platform was all noise.	竹東だ！わしらのころは、セメント工場と林場がこの町を支えていたそうだ。弁当箱を手に何百人もここで降りて、ホームはいつも大にぎわいだった。
 Zone	用途地域

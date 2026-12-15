@@ -140,12 +140,13 @@ public enum TaiwanBranchThroughSpec {
     public static let unitsPerMetre: Int64 = 64
     /// The standard car pitch: 16 m.
     public static let standardPitch: Int64 = 1_024
-    /// Cars of a branch line's trains and of the eastern trunk's (the Yilan
-    /// and North-Link lines, `RealLineAcquisition`'s `isEasternTrunkLine`).
+    /// Cars of a branch line's trains and of the eastern trunk's (the Yilan,
+    /// North-Link and Taitung lines, `RealLineAcquisition`'s
+    /// `isEasternTrunkLine`).
     public static let branchCars = 3
     public static let easternTrunkCars = 8
     /// The lines that run ``easternTrunkCars``, in trunk order.
-    public static let easternTrunkLines = ["宜蘭線", "北迴線"]
+    public static let easternTrunkLines = ["宜蘭線", "北迴線", "臺東線"]
     /// Stations of the Taiwan Railway whose platforms hold more cars than
     /// the line's trains (``RealBranchLine/realPlatformCars``): none.
     public static let traOverrides: [String] = []
