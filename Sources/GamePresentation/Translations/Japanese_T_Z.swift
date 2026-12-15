@@ -613,6 +613,8 @@ The tracks curve too much here	ここは線路のカーブが大きすぎる
 The tracks turn too sharply for an X crossover there.	そこは線路の曲がりが急すぎて、X形渡り線を置けません。
 The train cannot follow that path: each step must lead to joined track, without turning back.	列車はその進路を走れません：各区間はつながった線路へ進み、折り返してはいけません。
 The train catalogue's card says what kind of line a train suits and, opened from a line, how many riders a day pay its fixed cost there.	車種カタログのカードに、その車両がどんな路線に向いているかが出ます。路線から開くと、1日に何人乗ればその路線で固定費をまかなえるかも分かります。
+The train showcase adds Kansai's Hankyu 8000 and 9000 and Kintetsu 9020.	列車展示に関西の阪急8000・9000系と近鉄9020系を追加しました。
+The train showcase adds Osaka Metro 20, 22, 23, 25, and 30000A, Kita-Osaka 8000, and Kyoto Subway 20.	列車展示に大阪メトロ20・22・23・25・30000A系、北大阪急行8000形、京都市営地下鉄20系を追加しました。
 The train showcase has another Kansai train: the Hankyu 1000 series of the Kobe and Takarazuka Lines.	車両展示に関西の車両が追加されました：神戸線・宝塚線の阪急1000系（8両編成）。
 The train showcase has another Kansai train: the Kita-Osaka Kyuko 9000 series, which also runs every other train on the Midosuji Line.	車両展示に関西の車両が追加されました：北大阪急行9000形（10両編成）。御堂筋線でも1本おきに走ります。
 The train showcase has four more Kansai trains: the 281 series Haruka, the Osaka Loop Line's 323 series, the Kintetsu 80000 Hinotori and the Nankai 50000 Rapi:t.	列車展示に京阪神の4形式を追加しました：281系はるか、大阪環状線 323系、近鉄80000系ひのとり、南海50000系ラピート。

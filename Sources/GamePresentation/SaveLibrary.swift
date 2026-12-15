@@ -918,9 +918,15 @@ public struct SaveLibrary: Sendable {
             throw .fileSystem
         }
         try? probe.close()
+        // Decision 1596 (REVIEW-L55 P3-3): the autosave's header is read
+        // once, and its world decoded at most once, for the row and all
+        // its versions.
+        var held = HeldSave(source)
         for name in [row] + versionFiles(of: row) {
             let heldFile = url(of: name)
-            if FileManager.default.fileExists(atPath: heldFile.path), Self.holdSameGame(source, heldFile) { return }
+            guard FileManager.default.fileExists(atPath: heldFile.path) else { continue }
+            var kept = HeldSave(heldFile)
+            if Self.holdSameGame(&held, &kept) { return }
         }
         let data: Data
         do {
@@ -945,27 +951,98 @@ public struct SaveLibrary: Sendable {
         }
     }
 
-    /// Whether save files `urlA` and `urlB` hold the same world.
+    /// Whether save files `urlA` and `urlB` hold the same world
+    /// (``holdSameGame(_:_:)``).
+    private static func holdSameGame(_ urlA: URL, _ urlB: URL) -> Bool {
+        var first = HeldSave(urlA), second = HeldSave(urlB)
+        return holdSameGame(&first, &second)
+    }
+
+    /// Whether saves `first` and `second` hold the same world.
     ///
     /// Decision 1456: compares streaming headers and (when summaries match)
     /// raw `"world"` byte ranges in O(1) memory before ever loading or
-    /// decoding either full world, releasing the first world's buffer before
-    /// reading the second if a structural decode comparison is required.
-    private static func holdSameGame(_ urlA: URL, _ urlB: URL) -> Bool {
-        guard let scanA = try? SaveHeaderScanner.scan(url: urlA, includeAutosaveMap: false),
-              let scanB = try? SaveHeaderScanner.scan(url: urlB, includeAutosaveMap: false),
-              case .success(let first) = header(ofScan: scanA),
-              case .success(let second) = header(ofScan: scanB),
-              first.summary == second.summary else { return false }
-        if first.game.saveVersion == second.game.saveVersion,
-           first.game.saveVersion >= 1,
+    /// decoding either full world. Decision 1596 (REVIEW-L55 P2-5): equal
+    /// world bytes under headers that read are the same game, with no
+    /// decoding at all; otherwise each world is decoded in turn into a
+    /// digest of its canonical encoding (``WorldDigest``) and let go
+    /// before the other is read, so two whole worlds are never held at
+    /// once.
+    static func holdSameGame(_ first: inout HeldSave, _ second: inout HeldSave) -> Bool {
+        guard let scanA = first.scan, let scanB = second.scan,
+              let headerA = first.header, let headerB = second.header,
+              headerA.summary == headerB.summary else { return false }
+        if headerA.game.saveVersion == headerB.game.saveVersion,
+           headerA.game.saveVersion >= 1,
            let rangeA = scanA.worldByteRange,
            let rangeB = scanB.worldByteRange,
-           SaveHeaderScanner.equalStreams(urlA, range: rangeA, urlB, range: rangeB) {
-            return decodeWorldFromFile(urlA) != nil
+           SaveHeaderScanner.equalStreams(first.url, range: rangeA, second.url, range: rangeB) {
+            return true
         }
-        guard let one = decodeWorldFromFile(urlA), let other = decodeWorldFromFile(urlB) else { return false }
+        guard let one = first.worldDigest() else { return false }
+        guard let other = second.worldDigest() else { return false }
         return one == other
+    }
+
+    /// Decision 1596 (REVIEW-L55 P2-5, P3-3): a save file compared with
+    /// others by ``holdSameGame(_:_:)``: its header scanned once, when it
+    /// is made, and its world, when a comparison needs it, decoded once
+    /// into a ``WorldDigest`` and let go.
+    struct HeldSave {
+        let url: URL
+        fileprivate let scan: SaveHeaderScanner.ScanResult?
+        fileprivate let header: Header?
+        private var digest: WorldDigest?
+        private var digestRead = false
+        /// How many times its world was decoded: at most once.
+        private(set) var decodes = 0
+
+        init(_ url: URL) {
+            self.url = url
+            let scan = try? SaveHeaderScanner.scan(url: url, includeAutosaveMap: false)
+            self.scan = scan
+            if let scan, case .success(let header) = SaveLibrary.header(ofScan: scan) {
+                self.header = header
+            } else {
+                self.header = nil
+            }
+        }
+
+        /// Its world's digest, `nil` when the world does not decode.
+        mutating func worldDigest() -> WorldDigest? {
+            if !digestRead {
+                digestRead = true
+                decodes += 1
+                digest = SaveLibrary.worldDigest(ofFile: url)
+            }
+            return digest
+        }
+    }
+
+    /// Decision 1596: a world as compared without keeping it: the length
+    /// and hash of its save (``SavedGame``) encoded with sorted keys, which
+    /// two equal worlds encode alike whatever version or key order their
+    /// files were written in. Only compared within one run of the app.
+    struct WorldDigest: Equatable {
+        let length: Int
+        let hash: Int
+    }
+
+    private static func worldDigest(ofFile url: URL) -> WorldDigest? {
+        #if canImport(ObjectiveC)
+        return autoreleasepool { decodeWorldFromFile(url).flatMap(digest(of:)) }
+        #else
+        return decodeWorldFromFile(url).flatMap(digest(of:))
+        #endif
+    }
+
+    static func digest(of world: GameWorld) -> WorldDigest? {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        guard let data = try? encoder.encode(SavedGame(world: world)) else { return nil }
+        var hasher = Hasher()
+        data.withUnsafeBytes { hasher.combine(bytes: $0) }
+        return WorldDigest(length: data.count, hash: hasher.finalize())
     }
 
     private static func decodeWorldFromFile(_ url: URL) -> GameWorld? {

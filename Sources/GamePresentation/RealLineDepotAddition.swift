@@ -384,7 +384,7 @@ extension RealLineDepotAddition {
             let short = min(realRuns.overnight.values.reduce(0, +) - line.trains.count, laid.depot.platforms.count)
             guard short > 0 else { return nil }
             return NewTrains(
-                names: (0..<short).map { RealWorldDemo.trainName(line: line.name, number: line.trains.count + $0 + 1, in: language) },
+                names: Self.newTrainNames(line: line.name, count: short, taken: Set(world.trains.map(\.name)), in: language),
                 type: own.type, cars: own.cars, performance: own.performance
             )
         }()
@@ -433,6 +433,23 @@ extension RealLineDepotAddition {
 }
 
 extension RealLineDepotAddition {
+    /// Decision 1596 (REVIEW-L55 P3-4): the names of `count` trains bought
+    /// for line `line` with its depot, the line's own train names
+    /// (``RealWorldDemo/trainName(line:number:in:)``) by the lowest
+    /// numbers no train of `taken` is called, so a train bought after the
+    /// player sold one numbered between is never named as one still
+    /// running.
+    static func newTrainNames(line: String, count: Int, taken: Set<String>, in language: DisplayLanguage) -> [String] {
+        var names: [String] = []
+        var number = 1
+        while names.count < count {
+            let name = RealWorldDemo.trainName(line: line, number: number, in: language)
+            if !taken.contains(name) { names.append(name) }
+            number += 1
+        }
+        return names
+    }
+
     /// Whether no run of `runs` (or the line's own) is due or under way:
     /// none leaves within the time it may still be sent out early
     /// (``LineRun/earliestDispatch``), and each that left has been in

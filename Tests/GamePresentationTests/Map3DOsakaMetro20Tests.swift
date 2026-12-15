@@ -165,9 +165,9 @@ final class Map3DOsakaMetro20Tests: XCTestCase {
         XCTAssertEqual(RealLineStock.name(ofSet: Self.key, in: .english), "Series 20")
         XCTAssertEqual(RealLineStock.name(ofSet: Self.key, in: .traditionalChinese), "20 系")
         XCTAssertEqual(RealLineStock.name(ofSet: Self.key, in: .japanese), "20系")
-        XCTAssertEqual(RealLineStock.lineName(ofSet: Map3DOsakaMetro400.key, in: .english), "Series 400 / Series 20")
-        XCTAssertEqual(RealLineStock.lineName(ofSet: Map3DOsakaMetro400.key, in: .traditionalChinese), "400 系／20 系")
-        XCTAssertEqual(RealLineStock.lineName(ofSet: Map3DOsakaMetro400.key, in: .japanese), "400系／20系")
+        XCTAssertEqual(RealLineStock.lineName(ofSet: Map3DOsakaMetro400.key, in: .english), "Series 400 / 20 / 30000A")
+        XCTAssertEqual(RealLineStock.lineName(ofSet: Map3DOsakaMetro400.key, in: .traditionalChinese), "400 系／20 系／30000A 系")
+        XCTAssertEqual(RealLineStock.lineName(ofSet: Map3DOsakaMetro400.key, in: .japanese), "400系／20系／30000A系")
         XCTAssertEqual(Map3DTrainRegistry.trains.filter { $0.id == Self.key }.count, 1)
     }
 
