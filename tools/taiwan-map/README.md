@@ -42,7 +42,7 @@ python3 -I -m unittest discover -s tools/taiwan-map -v
 - `check_stations`：同線無重複站名與站碼、4 位數站碼、三語站名非空且無頭尾空白、英文為 ASCII、里程嚴格遞增、座標落在台灣本島外框內、`passing_tracks` 為正整數或 `null`。
 - `check_shared`：跨線共站（蘇澳新、花蓮、臺東、三貂嶺）的站碼、座標、三語站名、交會股數與旗標完全一致；`shared_stations` 與各線站序完全吻合；一站碼唯一對應一站名。
 - `check_segments`：單雙線區間從首站連續覆蓋到末站無缺口、不回頭、同股道數不拆段；單線段依可停股數（`≥ 2`）精確切分 `passing` 與 `no_passing`；雙線段不列交會清單；`partly` 僅限雙線段且含兩處界點與 `(0, 1)` 平行比例。
-- `check_sale`：已開賣區間必為路線自有區段、`platform_tracks` 與售賣站序完全一致、雙線旗標與售賣區間股道數吻合。
+- `check_sale`：已開賣區間必為路線自有區段、`platform_tracks` 與售賣站序完全一致、雙線旗標與售賣區間股道數吻合；`mixed: true`（單雙線混合，決策 1363）的區間必須單、雙線段都有，且有它的 `RealLineTrackProfile`。
 - `check_pronunciation`：國語觀察清單僅含合約車站且注音格式合法；日語方針為 `undecided`/`onyomi`/`kunyomi`；日語候選讀音皆為平假名，且 `ja_candidates` 與 `ja_needs_reading` 不重複。
 - `check_planned`：後續波次車庫必位於所服務每條線的車站上、股數為 `[最少, 最多]`、波次落在服務路線波次內；規劃時刻表僅對應未開賣路線、波次一致且檔名符合 `tra-<line>-schedule.json`。
 
@@ -70,7 +70,7 @@ python3 -I -m unittest discover -s tools/taiwan-map -v
 
 1. **Wave 1（混合單雙線鋪線接線）**（決策 1360 已完成）：將 `RealLineTrackProfile.of(_:)` 接入 `RealLineAcquisition` 鋪線流程，新增臺東線 8 段 `RealLineTrackProfile` 宣告後，將 `"tra:臺東線"` 加入 `game.track_profiles`。
 2. **Wave 2（北迴線開賣＋花蓮機務段）**（決策 1360 已完成；花蓮機務段先只屬北迴線，臺東線開賣時再決定是否共用）：補齊 `station_names.json` 的 `新城 (太魯閣)`（並可視需求一併補 `新馬`）、新增 `tra-north-link-schedule.json`、註冊 `RealBranchLine.names` 與花蓮機務段後，更新 `北迴線` 的 `wave: 0`、`sale`、`names_pending`、`planned` 與 `game`。
-3. **Wave 3（臺東線開賣＋玉里留置線＋臺東機務分段）**：依 Wave 1 混合單雙線與 8 段切分上架臺東線，新增 `tra-taitung-schedule.json` 與兩座機廠／留置線，同步更新合約。
+3. **Wave 3（臺東線開賣＋玉里留置線＋臺東機務分段）**（決策 1363 已完成）：依 Wave 1 混合單雙線與 8 段切分上架臺東線（`sale.mixed: true`，`check_sale` 要求售賣區間同時有單線與雙線段，且 `game.track_profiles` 有 `tra:臺東線`），新增 `tra-taitung-schedule.json` 與臺東機務分段、玉里留置線（`game.depots` 的 `tra:臺東線`），兩者已從 `planned` 移除。花蓮不另設臺東線的機廠，也不共用北迴線的花蓮機務段（理由見決策 1363）；臺東機務分段是否也給南迴線用，留給 Wave 4 決定。
 4. **Wave 4（南迴線開賣＋枋寮留置線）**：補齊 `station_names.json` 的 `枋野`（維持 `passenger: false` 號誌站，不停靠、不播報），敲定枋野–大武全線單線覆寫或沿用資料段，並新增枋寮留置線後同步更新合約（`tra-south-link-schedule.json` 已由決策 1367 先收進遊戲；開賣時把它從 `planned.timetables` 與 `game.timetables_bundled` 一併移除）。
 
 ## 尚未拍板的決策點（開賣前確認）

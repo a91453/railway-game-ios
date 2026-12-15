@@ -22,6 +22,11 @@ enum TimetableCheckupWorlds {
         if id == AlishanSaleTests.id {
             return try DepotReturnReportTests.bought(id, rules: rules, side: 1 << 22, balance: Money(1_000_000_000_000))
         }
+        // Decision 1363: the Taitung Line, Taitung to Hualien (151 km, 133 km
+        // north to south), wider than the North-Link Line's map.
+        if id == RealBranchLine.taitungLine {
+            return try DepotReturnReportTests.bought(id, rules: rules, side: 1 << 24, balance: Money(1_000_000_000_000))
+        }
         // Decision 1360: the North-Link Line, Su'aoxin to Hualien (~80 km).
         if id == RealBranchLine.yilanLine || id == RealBranchLine.northLinkLine {
             return try DepotReturnReportTests.bought(id, rules: rules, side: 1 << 23, balance: Money(1_000_000_000_000))
