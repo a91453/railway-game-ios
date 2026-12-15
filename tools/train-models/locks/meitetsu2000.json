@@ -4,20 +4,20 @@
   "lamps" : "85244582b97279f2",
   "models" : {
     "light-set-meitetsu2000-car" : {
-      "hash" : "f8a7f4386d5eab49",
-      "triangles" : 76
+      "hash" : "ebf7fcc3dc94b67d",
+      "triangles" : 140
     },
     "light-set-meitetsu2000-head" : {
-      "hash" : "d7e6f19adfcfde19",
-      "triangles" : 76
+      "hash" : "90889e16fe95f9c5",
+      "triangles" : 140
     },
     "light-set-meitetsu2000-panto" : {
-      "hash" : "f8a7f4386d5eab49",
-      "triangles" : 76
+      "hash" : "ebf7fcc3dc94b67d",
+      "triangles" : 140
     },
     "light-set-meitetsu2000-tail" : {
-      "hash" : "9b587c66fab54419",
-      "triangles" : 76
+      "hash" : "8bc036ec1e3959c5",
+      "triangles" : 140
     },
     "light-set-meitetsu2000Far-car" : {
       "hash" : "cc6929ec124d6d21",
@@ -36,36 +36,36 @@
       "triangles" : 76
     },
     "set-meitetsu2000-car" : {
-      "hash" : "7a5dfc7eb67ea9ce",
-      "triangles" : 2672
+      "hash" : "8d013b6ae32a7122",
+      "triangles" : 3768
     },
     "set-meitetsu2000-head" : {
-      "hash" : "c96a7f7c4fe000bf",
-      "triangles" : 3232
+      "hash" : "dc8dfec9f87c4544",
+      "triangles" : 4330
     },
     "set-meitetsu2000-panto" : {
-      "hash" : "439fb8d53482a9df",
-      "triangles" : 2888
+      "hash" : "d9601c1c2718eba5",
+      "triangles" : 3984
     },
     "set-meitetsu2000-tail" : {
-      "hash" : "27d1121097136ea7",
-      "triangles" : 3448
+      "hash" : "205c6a5a22c1cfe0",
+      "triangles" : 4546
     },
     "set-meitetsu2000Far-car" : {
-      "hash" : "5833c9b833492855",
-      "triangles" : 1096
+      "hash" : "3f6f85985f2718db",
+      "triangles" : 1360
     },
     "set-meitetsu2000Far-head" : {
-      "hash" : "2e60c1089b13d026",
-      "triangles" : 1538
+      "hash" : "61e96eaaec04c906",
+      "triangles" : 1818
     },
     "set-meitetsu2000Far-panto" : {
-      "hash" : "5a6716c6e542f1e3",
-      "triangles" : 1192
+      "hash" : "211a56bc0a4f5f6f",
+      "triangles" : 1456
     },
     "set-meitetsu2000Far-tail" : {
-      "hash" : "6d04a463141070d8",
-      "triangles" : 1634
+      "hash" : "abc78d3a816562c9",
+      "triangles" : 1914
     }
   }
 }

@@ -1,16 +1,16 @@
 import XCTest
 @testable import GamePresentation
 
-/// Decision 1555: the four-car Meitetsu airport express.
+/// Decision 1555 & 1609 (revision 3): the four-car Meitetsu airport express.
 final class Map3DMeitetsu2000Tests: XCTestCase {
     typealias Train = Map3DMeitetsu2000
 
     func testEightMeshesKeepTheirFacesAndDimensions() throws {
         let units: [(Train.Unit, Int, Int, Float, Float)] = [
-            (.cab, 3_232, 1_538, 19.415, 4.0385),
-            (.middle, 2_672, 1_096, 19.600, 4.0385),
-            (.middlePantograph, 2_888, 1_192, 19.600, 4.500),
-            (.cabPantograph, 3_448, 1_634, 19.415, 4.500),
+            (.cab, 4_330, 1_818, 19.415, 4.0385),
+            (.middle, 3_768, 1_360, 19.600, 4.0385),
+            (.middlePantograph, 3_984, 1_456, 19.600, 4.500),
+            (.cabPantograph, 4_546, 1_914, 19.415, 4.500),
         ]
         XCTAssertEqual(Train.encoded.count, 8)
         XCTAssertEqual(Train.meshPalette.count, 12)
@@ -108,8 +108,9 @@ final class Map3DMeitetsu2000Tests: XCTestCase {
                 XCTAssertEqual(Map3DTrainLights.cabReach(for: car.name), 2.128)
                 let lit = try XCTUnwrap(Map3DTrainLights.windowModel(of: car))
                 let glass = car.vertices.filter { $0.layer == Map3DVertex.trainGlass }
-                XCTAssertEqual(lit.triangleCount, 76, car.name)
-                panes += lit.triangleCount / 2
+                XCTAssertEqual(lit.triangleCount, set.far == nil ? 76 : 140, car.name)
+                // Near door panes round their corners (80 tris for 8 panes vs 16 far); all 38 panes per car light.
+                panes += set.far == nil ? lit.triangleCount / 2 : 38
                 XCTAssertEqual(lit.vertexCount, glass.count, car.name)
                 for (pane, source) in zip(lit.vertices, glass) {
                     XCTAssertEqual(pane.x, source.x + source.nx * Map3DTrainLights.paneProud, accuracy: 0.0001)
@@ -119,7 +120,7 @@ final class Map3DMeitetsu2000Tests: XCTestCase {
                 if car.name == set.headName || car.name == set.tailName {
                     let sign: Float = car.name == set.headName ? 1 : -1
                     let cab = car.vertices.filter { $0.color == Map3DTrainStyle.glass && $0.layer != Map3DVertex.trainGlass }
-                    XCTAssertEqual(cab.count, 3 * (set.far == nil ? 126 : 148), car.name)
+                    XCTAssertEqual(cab.count, 3 * (set.far == nil ? 126 : 164), car.name)
                     XCTAssertTrue(cab.allSatisfy { !$0.glows })
                     let limit = car.length / 2 - Train.cabReach
                     XCTAssertTrue(cab.contains { sign * $0.x > limit })
@@ -144,7 +145,7 @@ final class Map3DMeitetsu2000Tests: XCTestCase {
             for (door, source) in zip(doors, mesh) {
                 XCTAssertFalse(door.crew)
                 XCTAssertEqual(door.wall, 1.300)
-                XCTAssertEqual(door.triangles(side: door.side).count, 38)
+                XCTAssertEqual(door.triangles(side: door.side).count, 102)
                 if role == "tail" {
                     XCTAssertEqual(door.x, -source.x.upperBound ... -source.x.lowerBound)
                     XCTAssertEqual(door.side, -source.side)
