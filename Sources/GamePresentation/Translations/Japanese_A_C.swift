@@ -177,6 +177,9 @@ A yard on this line is full · next delivery in about {0} ({1} t/train).	沿線�
 A yard on this line is full; schedule freight trains to deliver cargo.	沿線の貨物ヤードが満杯です。貨物列車を運行して配達してください。
 A year closes at the end of December.	毎年12月31日に年度を締めます。
 A year's net profit of {0}	年間純利益{0}
+A {0}-car train is too long to stop here.	{0} 両編成は長すぎてこの駅に停車できません。
+A {0}-car train stopping here opens all its doors.	{0} 両編成はこの駅ですべての扉を開きます。
+A {0}-car train stopping here opens the doors of the {1} cars at the platform; cars {2} stay shut.	{0} 両編成はこの駅でホームにかかる {1} 両の扉を開き、{2} 号車の扉は開きません。
 ASO BOY!	あそぼーい！
 ATS-P braked	ATS-Pが作動
 ATS-P braking: end of platform	ATS-Pブレーキ：ホーム終端
