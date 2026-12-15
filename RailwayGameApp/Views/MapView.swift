@@ -254,10 +254,17 @@ struct MapView: View {
     /// What the map shows of traffic control (Stage V4e), taken from the
     /// session when the world changes, not on every pan or zoom.
     @State private var traffic = TrafficOverlay()
+    /// Decision 1590: single-track meet bottlenecks and section closures
+    /// shown on the traffic control overlay legend.
+    @State private var trafficOperationalSummary = TrafficOverlayOperationalSummary(bottlenecks: [], closure: nil)
+    /// Decision 1590: section-closure impact cached off the main actor
+    /// and recomputed only when closed/closing track changes.
+    @State private var trafficClosureDetail: TrackClosureOverlayDetail?
     /// The lines along their track and the transfer groups' links
     /// (decision 84), worked out off the main actor when the track, the
     /// lines or the groups change.
     @State private var lineMap = LineMap()
+    @State private var lineMapVersion = 0
     /// Which stations are named zoomed out (decision 89), worked out with
     /// the lines' map.
     @State private var stationLabels = StationLabels()
@@ -790,7 +797,8 @@ struct MapView: View {
                 // their own, so that what they hold is not part of this
                 // closure's own value and stack.
                 .modifier(MapTopColumnOverlay(
-                    session: session, traffic: traffic, showsFrameRate: showsFrameRate,
+                    session: session, traffic: traffic, trafficOperational: trafficOperationalSummary,
+                    showsFrameRate: showsFrameRate,
                     // Mac playtest A3: clear of the tools column only.
                     clear: EdgeInsets(top: clear.top, leading: (topLeading ?? insets.leading) + screenEdges.leading,
                                       bottom: clear.bottom, trailing: clear.trailing),
@@ -1237,6 +1245,7 @@ struct MapView: View {
             .onChange(of: screen.showsMap3D) { was, shown in
                 guard CoveredMap.refreshesOnUncover(wasCovered: was, covered: shown) else { return }
                 traffic = session.trafficOverlay
+                refreshTrafficOperationalSummary()
                 followCamera.reset()
                 centerOnFollowedTrain(projection: projection)
             }
@@ -1287,7 +1296,13 @@ struct MapView: View {
             // again (``CoveredMap``): each change drew the track again.
             guard CoveredMap.takesTraffic(covered: screen.showsMap3D) else { return }
             // Decision 64, later fix: read with the tick, off the main actor.
-            FrameCostMeter.shared.measure(.mapTraffic) { traffic = session.trafficOverlay }
+            FrameCostMeter.shared.measure(.mapTraffic) {
+                traffic = session.trafficOverlay
+                refreshTrafficOperationalSummary()
+            }
+        }
+        .task(id: TrafficClosureKey(world: session.world, lineMapVersion: lineMapVersion, shown: CoveredMap.takesTraffic(covered: screen.showsMap3D))) {
+            await workOutTrafficClosureDetail()
         }
         // Decision 379 續四: and once a step's glide stops going on.
         .onChange(of: session.glideKey, initial: true) { _, key in
@@ -1349,6 +1364,7 @@ struct MapView: View {
             }.value
             if !Task.isCancelled {
                 lineMap = map
+                lineMapVersion &+= 1
                 stationLabels = labels
                 miniMap = mini
             }
@@ -1592,6 +1608,35 @@ struct MapView: View {
         guard !Task.isCancelled, yield != realRailwayYield else { return }
         realRailwayYield = yield
         realRailwayYieldVersion &+= 1
+    }
+
+    /// Decision 1590: refreshes the single-track bottleneck and section-closure
+    /// summary shown under the traffic control key.
+    private func refreshTrafficOperationalSummary() {
+        let hasClosures = !session.world.closedTrack.isEmpty || !session.world.closingTrack.isEmpty
+        trafficOperationalSummary = TrafficOverlayOperationalSummary(
+            bottlenecks: session.world.singleTrackMeetBottlenecks(in: traffic),
+            closure: hasClosures ? trafficClosureDetail : nil
+        )
+    }
+
+    /// Decision 1590: computes section-closure impact off the main actor when
+    /// closed or closing edges are present.
+    private func workOutTrafficClosureDetail() async {
+        let world = session.world
+        guard CoveredMap.takesTraffic(covered: screen.showsMap3D),
+              !world.closedTrack.isEmpty || !world.closingTrack.isEmpty else {
+            trafficClosureDetail = nil
+            refreshTrafficOperationalSummary()
+            return
+        }
+        let currentLineMap = lineMap
+        let detail = await Task.detached(priority: .utility) {
+            world.trackClosureOverlayDetail(lineMap: currentLineMap)
+        }.value
+        guard !Task.isCancelled else { return }
+        trafficClosureDetail = detail
+        refreshTrafficOperationalSummary()
     }
 
     /// Decision 311: the building layer's switches in its legend.
@@ -2492,36 +2537,138 @@ private struct TrafficKey: Equatable {
     }
 }
 
+/// Decision 1590: triggers off-main section-closure analysis only while track
+/// is closed or closing on a visible 2D map.
+private struct TrafficClosureKey: Equatable {
+    let closedTrack: [TrackEdgeID]
+    let closingTrack: [TrackEdgeID]
+    let lines: [LineMapKey.Line]
+    let network: RailwayNetwork
+    let lineMapVersion: Int
+    let shown: Bool
+
+    init(world: GameWorld, lineMapVersion: Int, shown: Bool) {
+        let closed = world.closedTrack
+        let closing = world.closingTrack
+        self.shown = shown
+        closedTrack = closed
+        closingTrack = closing
+        let active = shown && (!closed.isEmpty || !closing.isEmpty)
+        lines = active ? LineMapKey(world: world).lines : []
+        network = active ? world.network : RailwayNetwork()
+        self.lineMapVersion = active ? lineMapVersion : 0
+    }
+}
+
 /// The traffic overlay's key (Stage V4e): how many trains have movement
 /// authority, wait and are deadlocked, in the map's colours; read out as
-/// the overlay's summary. Shown only while there is something to show, and
-/// never in the way of a tap on the map.
+/// the overlay's summary, together with Decision 1590's operational status,
+/// single-track bottlenecks and section-closure advice. Shown only while
+/// there is something to show, and never in the way of a tap on the map.
 private struct TrafficLegend: View {
     let traffic: TrafficOverlay
+    let operational: TrafficOverlayOperationalSummary
     let language: DisplayLanguage
 
     var body: some View {
-        if let summary = traffic.summary(in: language) {
+        let summary = traffic.summary(in: language)
+        if summary != nil || operational.hasNotableDetails {
             let deadlocked = traffic.waits.filter(\.isDeadlocked).count
-            // Theme: kept for Phase 8. The counts are in the traffic
-            // overlay's colours on the map.
-            // Each count says what it counts (decision 123): "●3" alone
-            // meant nothing to a player.
-            HStack(spacing: 8) {
-                count(traffic.authorities.count, Palette.metroGreen, language.text("cleared", "可行駛"))
-                // Decision 205: as the waiting trains' dashed navy rings.
-                count(traffic.waits.count - deadlocked, Palette.ink, language.text("waiting", "等候"), dashed: true)
-                count(deadlocked, Palette.metroRed, language.text("deadlocked", "死結"))
+            let voiceOver = operational.voiceOverDescription(for: summary, in: language)
+            VStack(alignment: .leading, spacing: 4) {
+                if summary != nil {
+                    // Theme: kept for Phase 8. The counts are in the traffic
+                    // overlay's colours on the map.
+                    // Each count says what it counts (decision 123): "●3" alone
+                    // meant nothing to a player.
+                    HStack(spacing: 8) {
+                        count(traffic.authorities.count, Palette.metroGreen, language.text("cleared", "可行駛"))
+                        // Decision 205: as the waiting trains' dashed navy rings.
+                        count(traffic.waits.count - deadlocked, Palette.ink, language.text("waiting", "等候"), dashed: true)
+                        count(deadlocked, Palette.metroRed, language.text("deadlocked", "死結"))
+                    }
+                    .font(.caption2.monospacedDigit().weight(.semibold))
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .glassBackground(in: Capsule())
+                }
+
+                // Decision 1590: operational status line (normal / single-track
+                // queue / section closure / meet deadlock).
+                HStack(spacing: 5) {
+                    Circle()
+                        .fill(statusColor(operational.status))
+                        .frame(width: 7, height: 7)
+                    Text(verbatim: operational.statusLine(in: language))
+                        .font(.caption2.monospacedDigit().weight(.semibold))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .glassBackground(in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .frame(maxWidth: 340, alignment: .leading)
+
+                if operational.worstBottleneck != nil || operational.closure?.detourSummary(in: language) != nil {
+                    VStack(alignment: .leading, spacing: 3) {
+                        if let worst = operational.worstBottleneck {
+                            HStack(spacing: 5) {
+                                Text(verbatim: worst.level.text(in: language))
+                                    .font(.caption2.weight(.bold))
+                                    .foregroundStyle(bottleneckForeground(worst.level))
+                                    .padding(.horizontal, 5)
+                                    .padding(.vertical, 1)
+                                    .background(bottleneckColor(worst.level), in: Capsule())
+                                Text(verbatim: worst.label(in: language))
+                                    .font(.caption2.monospacedDigit().weight(.medium))
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                            Text(verbatim: worst.advice(in: language))
+                                .font(.caption2)
+                                .foregroundStyle(Theme.textSecondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        if let detour = operational.closure?.detourSummary(in: language) {
+                            Text(verbatim: detour)
+                                .font(.caption2)
+                                .foregroundStyle(Theme.textSecondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 5)
+                    .glassBackground(in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .frame(maxWidth: 340, alignment: .leading)
+                }
             }
-            .font(.caption2.monospacedDigit().weight(.semibold))
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
-            .glassBackground(in: Capsule())
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(verbatim: summary))
-            .accessibilityIdentifier("map.traffic")
+            .accessibilityLabel(Text(verbatim: voiceOver ?? summary ?? ""))
+            .accessibilityIdentifier(summary != nil ? "map.traffic" : "map.traffic.closure")
             .allowsHitTesting(false)
             .padding(12)
+        }
+    }
+
+    private func statusColor(_ status: TrafficOverlayOperationalSummary.Status) -> Color {
+        switch status {
+        case .normal: Palette.metroGreen
+        case .singleTrackQueue: Palette.metroAmber
+        case .sectionClosure: Theme.warning
+        case .meetDeadlock: Palette.metroRed
+        }
+    }
+
+    private func bottleneckColor(_ level: SingleTrackMeetBottleneck.Level) -> Color {
+        switch level {
+        case .low: Theme.success
+        case .moderate: Theme.warning
+        case .severe, .deadlock: Theme.error
+        }
+    }
+
+    private func bottleneckForeground(_ level: SingleTrackMeetBottleneck.Level) -> Color {
+        switch level {
+        case .low, .moderate: Theme.onPrimary
+        case .severe, .deadlock: Theme.onError
         }
     }
 
@@ -3373,6 +3520,7 @@ enum MapPaintPhase {
 private struct MapTopColumnOverlay: ViewModifier {
     let session: GameSession
     let traffic: TrafficOverlay
+    let trafficOperational: TrafficOverlayOperationalSummary
     let showsFrameRate: Bool
     let clear: EdgeInsets
     @Binding var topColumnDepth: CGFloat
@@ -3404,7 +3552,7 @@ private struct MapTopColumnOverlay: ViewModifier {
                             .padding(.top, 4)
                             .transition(.move(edge: .top).combined(with: .opacity))
                     } else {
-                        TrafficLegend(traffic: traffic, language: session.language)
+                        TrafficLegend(traffic: traffic, operational: trafficOperational, language: session.language)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     // Decision 1345: the build estimate, kept while the

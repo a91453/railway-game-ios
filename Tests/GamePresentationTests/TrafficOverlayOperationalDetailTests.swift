@@ -340,4 +340,78 @@ final class TrafficOverlayOperationalDetailTests: XCTestCase {
         }
         XCTAssertEqual(TrafficOverlayOperationalSummary.Status.allCases.map { $0.text(in: .traditionalChinese) }, ["正常順暢", "單線排隊", "交會死結", "區間封鎖中"])
     }
+
+    // MARK: - Map overlay VoiceOver & MapView wiring (Decision 1612)
+
+    func testVoiceOverDescriptionPreservesOverlaySummaryAndAddsAdviceAndDetours() {
+        let bottleneck = SingleTrackMeetBottleneck(
+            stations: [StationID(rawValue: 1)], stationNames: ["Hualien"],
+            waitingTrains: [TrainID(rawValue: 1), TrainID(rawValue: 2)], holders: [TrainID(rawValue: 3)],
+            meetCount: 2, standAsideCount: 0, deadlockCount: 0, isMutual: false,
+            maxEstimatedWaitSeconds: 360, level: .moderate
+        )
+        let closure = TrackClosureOverlayDetail(
+            impact: TrackClosureImpact(
+                edges: [.edge(1)],
+                severity: .moderate,
+                affectedLines: [
+                    TrackClosureImpact.AffectedLine(
+                        id: LineID(rawValue: 1), name: "Line 1", isFreight: false,
+                        status: .detoured(detourLines: [LineID(rawValue: 2)], extraHops: 1, extraDistanceMetres: 1_200),
+                        brokenStopPairs: [
+                            TrackClosureImpact.StationPair(from: StationID(rawValue: 1), to: StationID(rawValue: 2), fromName: "A", toName: "B"),
+                        ]
+                    ),
+                ],
+                strandedLines: [],
+                detourAvailable: true,
+                suggestedDetourLines: [LineID(rawValue: 2)],
+                suggestedDetourLineNames: ["Orange Line"],
+                detourHopDelta: 1,
+                detourDistanceDeltaMetres: 1_200,
+                crossLineImpacts: [],
+                estimatedDailyPassengers: 100,
+                impactedStationPairs: 1
+            ),
+            closedEdgeCount: 1, closingEdgeCount: 0
+        )
+        let summary = TrafficOverlayOperationalSummary(bottlenecks: [bottleneck], closure: closure)
+        XCTAssertEqual(summary.worstBottleneck, bottleneck)
+        XCTAssertEqual(closure.detourSummary(in: .english), "Detour via Orange Line")
+        XCTAssertEqual(closure.detourSummary(in: .traditionalChinese), "可改搭 Orange Line")
+        XCTAssertEqual(closure.detourSummary(in: .japanese), "迂回候補: Orange Line")
+
+        let voiceOver = summary.voiceOverDescription(for: "3 trains cleared to run · 2 waiting", in: .english)
+        XCTAssertNotNil(voiceOver)
+        XCTAssertTrue(voiceOver?.hasPrefix("3 trains cleared to run") == true)
+        XCTAssertTrue(voiceOver?.contains("Section closed") == true)
+        XCTAssertTrue(voiceOver?.contains(bottleneck.advice(in: .english)) == true)
+        XCTAssertTrue(voiceOver?.contains("Detour via Orange Line") == true)
+
+        let closureOnly = TrafficOverlayOperationalSummary(bottlenecks: [], closure: closure)
+            .voiceOverDescription(for: nil, in: .traditionalChinese)
+        XCTAssertEqual(
+            closureOnly,
+            "區間封鎖中 · 影響 1 條路線 · 暫停 1 個區間 · 建議改道轉乘 · 可改搭 Orange Line"
+        )
+
+        let empty = TrafficOverlayOperationalSummary(bottlenecks: [], closure: nil)
+        XCTAssertFalse(empty.hasNotableDetails)
+        XCTAssertNil(empty.voiceOverDescription(for: nil, in: .english))
+        XCTAssertEqual(
+            empty.voiceOverDescription(for: "2 trains cleared to run", in: .english),
+            "2 trains cleared to run · Running smoothly"
+        )
+    }
+
+    func testMapViewWiresTrafficOperationalSummaryAndPreservesUIIdentifier() throws {
+        let mapView = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("RailwayGameApp/Views/MapView.swift")
+        let source = try String(contentsOf: mapView, encoding: .utf8)
+        XCTAssertTrue(source.contains("singleTrackMeetBottlenecks(in: traffic)"))
+        XCTAssertTrue(source.contains("trackClosureOverlayDetail(lineMap: currentLineMap)"))
+        XCTAssertTrue(source.contains("operational.voiceOverDescription(for: summary, in: language)"))
+        XCTAssertTrue(source.contains(".accessibilityIdentifier(summary != nil ? \"map.traffic\" : \"map.traffic.closure\")"))
+    }
 }
