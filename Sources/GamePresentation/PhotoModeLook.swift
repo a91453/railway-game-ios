@@ -58,6 +58,12 @@ public struct PhotoModeLook: Hashable, Sendable {
     /// The camera as the mode opened, and the lens chosen since.
     public private(set) var composition: PhotoComposition
     public private(set) var light: Light = .live
+    /// Decision 1605: the photo render style chosen (``.standard`` or ``.isometricInk``).
+    public private(set) var style: Map3DPhotoRenderStyle = .standard
+    /// Decision 1605: current 45° azimuth turn index when ``style`` is ``.isometricInk``.
+    public private(set) var isometricStep = 0
+    /// Decision 1605: isometric ink parameters borrowed when ``style`` is ``.isometricInk``.
+    public private(set) var inkConfig: Map3DIsometricInkConfig = .standard
     /// The minute of the day ``Light/custom`` lights, 0 to a day's last.
     public var customMinute = 0 {
         didSet { customMinute = min(max(customMinute, 0), Int(GameTime.minutesPerDay) - 1) }
@@ -73,13 +79,47 @@ public struct PhotoModeLook: Hashable, Sendable {
 
     /// Whether anything differs from how the mode opened: what Cancel
     /// undoes.
-    public var isChanged: Bool { lens != nil || light != .live }
+    public var isChanged: Bool { lens != nil || light != .live || style != .standard }
 
     /// `camera` with `lens` (``PhotoComposition/choose(_:for:ground:)``):
     /// framed the same size, or for `nil` with the entry's lens, distance
     /// and tilt.
     public mutating func choose(_ lens: PhotoLensPreset?, for camera: Map3DCamera, ground: (_ x: Float, _ z: Float) -> Float) -> Map3DCamera {
         composition.choose(lens, for: camera, ground: ground)
+    }
+
+    /// Decision 1605: switches between ``Map3DPhotoRenderStyle/standard`` and
+    /// ``Map3DPhotoRenderStyle/isometricInk``. Entering isometric ink snaps
+    /// to the nearest 45° azimuth and sets the telephoto isometric angle
+    /// while preserving target framing size; returning to standard restores
+    /// the active lens preset (or entry camera lens, distance and tilt).
+    public mutating func choose(
+        _ style: Map3DPhotoRenderStyle,
+        for camera: Map3DCamera,
+        ground: (_ x: Float, _ z: Float) -> Float
+    ) -> Map3DCamera {
+        self.style = style
+        switch style {
+        case .isometricInk:
+            isometricStep = inkConfig.nearestTurnStep(for: camera.heading)
+            return inkConfig.isometricCamera(framing: camera, turnStep: isometricStep, ground: ground)
+        case .standard:
+            isometricStep = 0
+            return composition.choose(lens, for: camera, ground: ground)
+        }
+    }
+
+    /// Decision 1605: turns the isometric camera by `delta` 45° steps.
+    /// Returns `nil` when ``style`` is not ``Map3DPhotoRenderStyle/isometricInk``.
+    public mutating func rotateIsometric(
+        by delta: Int = 1,
+        for camera: Map3DCamera,
+        ground: (_ x: Float, _ z: Float) -> Float
+    ) -> Map3DCamera? {
+        guard style == .isometricInk else { return nil }
+        let turns = inkConfig.turnStepCount
+        isometricStep = ((isometricStep + delta) % turns + turns) % turns
+        return inkConfig.isometricCamera(framing: camera, turnStep: isometricStep, ground: ground)
     }
 
     /// Lights with `light`; the player's own minute starts at the light
@@ -101,8 +141,9 @@ public struct PhotoModeLook: Hashable, Sendable {
     }
 
     /// Decision 1310's choice that draws the next frame on `day`: the
-    /// light chosen, and the lens chosen as an angle the frame borrows
-    /// (a followed train's camera sets its own lens every frame).
+    /// light chosen, the lens chosen as an angle the frame borrows, and
+    /// decision 1605's render style (a followed train's camera sets its own
+    /// lens every frame).
     public func frame(on day: Map3DSunPath.Day) -> PhotoModeLight {
         var config: PhotoModeLight
         switch light {
@@ -111,24 +152,32 @@ public struct PhotoModeLook: Hashable, Sendable {
         case .custom: config = PhotoModeLight(preset: .custom, customMinute: customMinute)
         }
         config.lens = lens?.lens
+        config.style = style
+        config.inkConfig = inkConfig
         return config
     }
 
-    /// Cancel: the game's light, and the camera's own lens back with the
-    /// entry's distance and tilt where it looks now; `nil` (the camera
-    /// stays) when no lens was chosen, so a spot flown to keeps its view.
+    /// Cancel: the game's light and standard render style again, and the
+    /// camera's own lens back with the entry's distance and tilt where it
+    /// looks now; `nil` (the camera stays) when neither lens nor isometric
+    /// style changed the camera, so a spot flown to keeps its view.
     public mutating func reset(_ camera: Map3DCamera) -> Map3DCamera? {
+        let hadCameraChange = lens != nil || style == .isometricInk
         light = .live
+        style = .standard
+        isometricStep = 0
         composition.choose(.followWorld)
-        guard lens != nil else { return nil }
+        guard hadCameraChange else { return nil }
         return composition.choose(nil, for: camera) { _, _ in 0 }
     }
 
     /// The camera as the mode ends: the entry's whole, on the screen as
-    /// it is now (``PhotoComposition/leaving(_:)``); the lens and light go
-    /// back to none and the game's.
+    /// it is now (``PhotoComposition/leaving(_:)``); the lens, light and
+    /// render style go back to none, standard and the game's.
     public mutating func leaving(_ camera: Map3DCamera) -> Map3DCamera {
         light = .live
+        style = .standard
+        isometricStep = 0
         return composition.leaving(camera)
     }
 

@@ -122,6 +122,62 @@ public struct Map3DIsometricInkConfig: Equatable, Hashable, Codable, Sendable {
         2 * atanf(12 / telephotoLensMM) * 180 / .pi
     }
 
+    /// Decision 1605: ``verticalFieldOfViewDegrees`` in radians, for ``Map3DCamera/lens``.
+    public var verticalFieldOfViewRadians: Float {
+        verticalFieldOfViewDegrees * .pi / 180
+    }
+
+    /// Decision 1605: ``Map3DCamera/pitch`` in radians from straight down
+    /// corresponding to ``elevationDegrees`` below the horizon (`90° - elevation`).
+    public var isometricTiltRadians: Float {
+        (.pi / 2) - (elevationDegrees * .pi / 180)
+    }
+
+    /// Decision 1605: how many ``azimuthStepDegrees`` steps make a full turn.
+    public var turnStepCount: Int {
+        max(1, Int((360 / azimuthStepDegrees).rounded()))
+    }
+
+    /// Decision 1605: the ``azimuthStepDegrees`` step closest to `heading` (radians).
+    public func nearestTurnStep(for heading: Float) -> Int {
+        guard heading.isFinite else { return 0 }
+        let stepRad = azimuthStepDegrees * .pi / 180
+        guard stepRad > 0 else { return 0 }
+        let turns = turnStepCount
+        let raw = Int((heading / stepRad).rounded())
+        return ((raw % turns) + turns) % turns
+    }
+
+    /// Decision 1605: `camera` set to this isometric view at `turnStep`
+    /// (preserving the apparent size of `camera.target` while keeping the
+    /// eye at least 12 m clear of `ground`).
+    public func isometricCamera(
+        framing camera: Map3DCamera,
+        turnStep: Int,
+        ground: (_ x: Float, _ z: Float) -> Float
+    ) -> Map3DCamera {
+        var goal = camera
+        let turns = turnStepCount
+        let normalized = ((turnStep % turns) + turns) % turns
+        goal.heading = Float(normalized) * azimuthStepDegrees * .pi / 180
+        let fov = verticalFieldOfViewRadians
+        let currentFov = max(camera.fieldOfViewTall, 1e-4)
+        let scale = tanf(currentFov / 2) / max(tanf(fov / 2), 1e-4)
+        goal.distance = min(max(camera.distance * scale, Map3DCamera.nearest), Map3DCamera.farthest)
+        goal.lens = fov
+        var tilt = isometricTiltRadians
+        goal.pitch = tilt
+        let minEyeClearance: Float = 12
+        let stepDown: Float = 2 * .pi / 180
+        while tilt > 0 {
+            let eye = goal.eye
+            if eye.y >= ground(eye.x, eye.z) + minEyeClearance { break }
+            tilt = max(tilt - stepDown, 0)
+            goal.pitch = tilt
+        }
+        return goal
+    }
+
     /// The direction the camera looks along at turn `step` (each
     /// ``azimuthStepDegrees`` round from looking along +x), one metre long,
     /// down by ``elevationDegrees``.

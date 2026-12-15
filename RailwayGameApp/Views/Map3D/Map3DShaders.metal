@@ -112,6 +112,11 @@ struct Map3DUniforms {
     // Decision 1233: xy, that place's x and z less whole patternWrap metres
     // (Map3DCamera.Relative.wrapped), for the ground's repeating patterns.
     float4 patternOrigin;
+    // Decision 1605 (Isometric Ink photo filter, Decision 1589 uniforms):
+    // inkOutline = (thicknessPx [0 when standard], depthEdgeThreshold, normalEdgeThreshold, celBands)
+    // inkColour  = (inkR, inkG, inkB, warmShadowLift)
+    float4 inkOutline;
+    float4 inkColour;
     // Decision 1233 (nearTreeClearance): for a draw of trees, how near the
     // eye a tree is gone (x) and from how far it stands whole (y), in metres
     // from its trunk, and the model's height (z); all 0 for any other draw.
@@ -607,6 +612,36 @@ constant float streetAmberMix = 0.65;
 // FP16 (2026-12-03): the colours, the light and the fog's mix in half
 // precision; the fog's distances in metres and the haze's exponentials in
 // float, the share of fog they come to then taken to half.
+static inline half3 map3dApplyIsometricInk(half3 finalColour, float3 world, float3 normal, float fogFactor, constant Map3DUniforms &uniforms) {
+    float thickness = uniforms.inkOutline.x;
+    if (thickness <= 0.0) { return finalColour; }
+
+    float bands = max(2.0, floor(uniforms.inkOutline.w + 0.5));
+    float lift = clamp(uniforms.inkColour.w, 0.0, 0.5);
+    float luma = clamp(dot(float3(finalColour), float3(0.2126, 0.7152, 0.0722)), 0.0, 1.0);
+    float band = min(floor(luma * bands), bands - 1.0);
+    float quantizedLuma = lift + (1.0 - lift) * (band / (bands - 1.0));
+    half3 scaled = finalColour * half(quantizedLuma / max(luma, 0.06));
+    half3 shadowFloor = max(finalColour, half3(lift * 0.85, lift * 0.82, lift * 0.78));
+    half3 celColour = luma < 0.06 ? mix(finalColour, shadowFloor, 0.45h) : clamp(scaled, 0.0h, 1.0h);
+    half3 flatColour = mix(finalColour, celColour, half(0.75 * (1.0 - fogFactor * 0.8)));
+
+    float dist = max(distance(world, uniforms.eye.xyz), 1.0);
+    float depthDelta = length(float2(dfdx(dist), dfdy(dist))) / dist;
+    float3 unitNormal = normalize(normal);
+    float3 dndx = dfdx(unitNormal);
+    float3 dndy = dfdy(unitNormal);
+    float normalCrease = clamp(0.5 * (dot(dndx, dndx) + dot(dndy, dndy)), 0.0, 2.0);
+    float widthScale = clamp(thickness / 1.5, 0.5, 2.0);
+    float depthStart = max(uniforms.inkOutline.y, 1e-4);
+    float normalStart = max(1.0 - uniforms.inkOutline.z, 1e-4);
+    float depthEdge = smoothstep(depthStart, depthStart * 2.0, depthDelta * widthScale);
+    float normalEdge = smoothstep(normalStart, normalStart * 2.0, normalCrease * widthScale);
+    float edge = max(depthEdge, normalEdge) * (1.0 - smoothstep(0.35, 0.9, fogFactor));
+
+    return mix(flatColour, half3(uniforms.inkColour.rgb), half(edge * 0.92));
+}
+
 half4 map3dLit(half3 base, half3 glow, half4 mirrored, float3 normal, float3 world, float sunSeen, constant Map3DUniforms &uniforms,
                bool soft = false, float kept = 1.0) {
     half3 light;
@@ -634,7 +669,8 @@ half4 map3dLit(half3 base, half3 glow, half4 mirrored, float3 normal, float3 wor
     fog = 1.0 - (1.0 - fog) * (1.0 - map3dHaze(uniforms.eye.y, way, far, uniforms.fog.z, uniforms.fog.w));
     half3 fogTint = half3(uniforms.fogColor.rgb * mix(float3(1.0), uniforms.colourGrade.rgb, fogGradeMix));
     half fogged = half(fog);
-    return half4(map3dFinish(mix(lit, fogTint, fogged) + glow * (1.0h - fogged * 0.7h)), 1.0h);
+    half3 finished = map3dFinish(mix(lit, fogTint, fogged) + glow * (1.0h - fogged * 0.7h));
+    return half4(map3dApplyIsometricInk(finished, world, normal, fog, uniforms), 1.0h);
 }
 
 // Decision 356: glass and water mirror the sky, the sun and at night the

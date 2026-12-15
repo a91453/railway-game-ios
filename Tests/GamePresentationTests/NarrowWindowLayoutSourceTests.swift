@@ -43,7 +43,7 @@ final class NarrowWindowLayoutSourceTests: XCTestCase {
         XCTAssertTrue(settings.contains("HStack(spacing: 8) { controls(light) }"))
         XCTAssertTrue(settings.contains("VStack(spacing: 8) { controls(light) }"))
         let controls = try function("controls", in: settings)
-        for identifier in ["map3D.photoMode.light", "map3D.photoMode.lens", "map3D.photoMode.cancel"] {
+        for identifier in ["map3D.photoMode.light", "map3D.photoMode.lens", "map3D.photoMode.style", "map3D.photoMode.isoTurn", "map3D.photoMode.cancel"] {
             XCTAssertTrue(controls.contains("\"\(identifier)\""), identifier)
         }
     }

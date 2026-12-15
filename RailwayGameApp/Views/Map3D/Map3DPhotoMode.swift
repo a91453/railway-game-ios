@@ -126,6 +126,8 @@ final class Map3DPhotoModeState {
         let light = look.frame(on: sun)
         preview?.lighting = light.lighting(at: world.clock.now, place: Map3DSunPlace(world: world), on: sun)
         preview?.lens = light.lens
+        preview?.renderStyle = light.style
+        preview?.inkConfig = light.inkConfig
     }
 
     /// Stops lending each frame a light and a lens; every frame drawn
@@ -151,6 +153,35 @@ final class Map3DPhotoModeState {
         }
     }
 
+    /// Decision 1605: switches between standard rendering and the isometric
+    /// ink illustration filter (decision 1589). A free camera flies to the
+    /// isometric telephoto angle on entry and restores the active lens on
+    /// exit; a followed train's or trackside camera keeps its own motion.
+    func choose(_ style: Map3DPhotoRenderStyle, ground: @escaping (_ x: Float, _ z: Float) -> Float, reduceMotion: Bool) {
+        guard var look, let mapView, style != look.style else { return }
+        let before = look
+        _ = look.choose(style, for: mapView.camera, ground: ground)
+        self.look = look
+        guard mapView.following == nil, mapView.steerCamera == nil else { return }
+        mapView.fly(reduceMotion: reduceMotion) { camera in
+            var framing = before
+            return framing.choose(style, for: camera, ground: ground)
+        }
+    }
+
+    /// Decision 1605: turns the isometric ink camera clockwise by `delta` 45° steps.
+    func rotateIsometric(by delta: Int = 1, ground: @escaping (_ x: Float, _ z: Float) -> Float, reduceMotion: Bool) {
+        guard var look, let mapView, look.style == .isometricInk else { return }
+        let before = look
+        guard look.rotateIsometric(by: delta, for: mapView.camera, ground: ground) != nil else { return }
+        self.look = look
+        guard mapView.following == nil, mapView.steerCamera == nil else { return }
+        mapView.fly(reduceMotion: reduceMotion) { camera in
+            var framing = before
+            return framing.rotateIsometric(by: delta, for: camera, ground: ground)
+        }
+    }
+
     /// Decision 1598: lights the frames with `light`, from the game's time.
     func choose(_ light: PhotoModeLook.Light, at live: GameTime) {
         guard let sun, look?.light != light else { return }
@@ -162,16 +193,16 @@ final class Map3DPhotoModeState {
         look?.customMinute = minute
     }
 
-    /// Decision 1598: Cancel. The game's light again, and a lens chosen
-    /// given back with the entry's distance and tilt where the camera
-    /// looks now; nothing outside the mode changes.
+    /// Decision 1598: Cancel. The game's light and standard render style again,
+    /// and a lens or isometric camera chosen given back with the entry's
+    /// distance and tilt where the camera looks now; nothing outside the mode changes.
     func reset(reduceMotion: Bool) {
         guard var look else { return }
-        let hadLens = look.lens != nil
+        let hadCameraChange = look.lens != nil || look.style == .isometricInk
         let before = look
         _ = look.reset(mapView?.camera ?? before.composition.entry)
         self.look = look
-        guard hadLens, let mapView, mapView.following == nil, mapView.steerCamera == nil else { return }
+        guard hadCameraChange, let mapView, mapView.following == nil, mapView.steerCamera == nil else { return }
         mapView.fly(reduceMotion: reduceMotion) { camera in
             var back = before
             return back.reset(camera)
@@ -314,6 +345,8 @@ private final class Map3DPhotoPreview {
     private weak var view: Map3DMetalView?
     var lighting: Map3DLighting?
     var lens: PhotoModeLight.Lens?
+    var renderStyle: Map3DPhotoRenderStyle = .standard
+    var inkConfig: Map3DIsometricInkConfig = .standard
     private let link: UIUpdateLink
     private let onCamera: (@MainActor (Map3DCamera, CFTimeInterval) -> Void)?
     private var frame: PhotoModeLight.Frame?
@@ -326,6 +359,9 @@ private final class Map3DPhotoPreview {
             guard let self, let view = self.view else { return }
             frame = PhotoModeLight.Frame()
             if let lighting { frame?.apply(lighting, to: &view.lighting) }
+            if renderStyle != .standard {
+                frame?.apply(renderStyle, inkConfig: inkConfig, to: &view.photoRenderStyle, inkConfig: &view.isometricInkConfig)
+            }
         }
         // The renderer has just moved the camera (including following a
         // train) and is about to compute both projection matrices.
@@ -343,7 +379,8 @@ private final class Map3DPhotoPreview {
 
     private func restore() {
         if let frame, let view {
-            frame.restore(camera: &view.camera, lighting: &view.lighting)
+            frame.restore(camera: &view.camera, lighting: &view.lighting,
+                          style: &view.photoRenderStyle, inkConfig: &view.isometricInkConfig)
         }
         frame = nil
     }
@@ -438,6 +475,9 @@ struct Map3DPhotoBar: View {
     /// Decision 1598: a lens chosen (`nil`: the camera's own), framed
     /// over the scene's ground by the screen.
     let chooseLens: (PhotoLensPreset?) -> Void
+    /// Decision 1605: switches render style or turns the isometric angle.
+    let chooseStyle: (Map3DPhotoRenderStyle) -> Void
+    let rotateIsometric: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Decision 1340: what the trackside buttons ask of the screen.
@@ -466,7 +506,8 @@ struct Map3DPhotoBar: View {
                 VStack(spacing: 10) {
                     if let sun = state.sun, let look = state.look {
                         Map3DPhotoSettings(state: state, session: session, look: look, sun: sun, language: language,
-                                           chooseLens: chooseLens, reduceMotion: reduceMotion)
+                                           chooseLens: chooseLens, chooseStyle: chooseStyle,
+                                           rotateIsometric: rotateIsometric, reduceMotion: reduceMotion)
                             .disabled(!isReady)
                     }
                     ViewThatFits(in: .horizontal) {
@@ -686,6 +727,8 @@ private struct Map3DPhotoSettings: View {
     let sun: Map3DSunPath.Day
     let language: DisplayLanguage
     let chooseLens: (PhotoLensPreset?) -> Void
+    let chooseStyle: (Map3DPhotoRenderStyle) -> Void
+    let rotateIsometric: () -> Void
     let reduceMotion: Bool
 
     private struct Key: Equatable, Sendable {
@@ -782,6 +825,46 @@ private struct Map3DPhotoSettings: View {
         .accessibilityLabel(Text(verbatim: focalLength))
         .accessibilityValue(Text(verbatim: light.lens?.title(in: language) ?? language.text("Default", "預設")))
         .accessibilityIdentifier("map3D.photoMode.lens")
+
+        let renderStyleTitle = language.text("Render Style", "畫面風格")
+        Menu {
+            Section {
+                ForEach(Map3DPhotoRenderStyle.allCases, id: \.self) { style in
+                    Button { chooseStyle(style) } label: {
+                        if light.style == style {
+                            Label(style.title(in: language), systemImage: "checkmark")
+                        } else {
+                            Text(verbatim: style.title(in: language))
+                        }
+                    }
+                }
+            } header: {
+                Text(verbatim: renderStyleTitle)
+            }
+        } label: {
+            menuLabel(light.style == .isometricInk ? language.text("Ink", "描線") : language.text("Style", "風格"))
+        }
+        .accessibilityLabel(Text(verbatim: renderStyleTitle))
+        .accessibilityValue(Text(verbatim: light.style.title(in: language)))
+        .accessibilityIdentifier("map3D.photoMode.style")
+
+        if light.style == .isometricInk {
+            Button(action: rotateIsometric) {
+                Label {
+                    Text(verbatim: "45°")
+                } icon: {
+                    Image(systemName: "rotate.right")
+                }
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+                .padding(.horizontal, 12)
+                .frame(minWidth: 44, minHeight: 44)
+                .glassBackground(in: Capsule(), interactive: true)
+            }
+            .accessibilityLabel(Text(verbatim: language.text("Rotate 45°", "旋轉 45°")))
+            .accessibilityHint(Text(verbatim: language.text("Turns the isometric view by 45 degrees.", "將等角視角順時針旋轉 45 度。")))
+            .accessibilityIdentifier("map3D.photoMode.isoTurn")
+        }
 
         if light.isChanged {
             Button { state.reset(reduceMotion: reduceMotion) } label: {

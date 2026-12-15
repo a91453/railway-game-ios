@@ -950,6 +950,7 @@ Turns the camera slowly round the boats.	カメラが船の周りをゆっくり
 Turns the camera slowly round the cabins.	カメラがゴンドラの周りをゆっくり回ります。
 Turns the camera slowly round the stand.	カメラが駐機スポットの周りをゆっくり回ります。
 Turns the camera slowly round the trains.	カメラが列車の周りをゆっくり回ります。
+Turns the isometric view by 45 degrees.	アイソメ視点を時計回りに45度回転します。
 Turns too sharply	曲がりが急すぎる
 Turns {0}° left	左へ{0}°
 Turns {0}° right	右へ{0}°
