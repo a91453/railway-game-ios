@@ -122,6 +122,10 @@ final class Map3DTrainOwnGlassTests: XCTestCase {
             // at night and only saloon glass (slot 9) lights.
             text = mesh
             slot = UInt8(Map3DOsakaMetro20.glassIndex)
+        } else if let mesh = Map3DNagoyaN1000.encoded[model.name] {
+            // Decision 1551: the same colour also serves the cab and side displays.
+            text = mesh
+            slot = UInt8(Map3DNagoyaN1000.glassIndex)
         } else {
             return nil
         }

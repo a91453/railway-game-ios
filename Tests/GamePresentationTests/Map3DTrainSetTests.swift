@@ -203,8 +203,11 @@ final class Map3DTrainSetTests: XCTestCase {
                 let kagoshima = Map3DKagoshimaTram.Unit.allCases.contains { [$0.key, $0.key + "Far"].contains(set.key) }
                 // Decision 1123: the Wenhu line's rubber-tyred cars, 2.54 and 2.56 m wide.
                 let wenhu = Self.wenhu.contains(set.key)
+                // Decision 1551: the N1000 is 2.548 m wide and reaches 3.440 m above the rail.
+                let n1000 = [Map3DNagoyaN1000.key, Map3DNagoyaN1000.key + "Far"].contains(set.key)
                 XCTAssertTrue((alishan ? 2.1...2.35 : nanakuma ? 2.45...2.55 : maglev ? 3.65...3.75 : steamCoach ? 2.36...2.40
-                               : kumamoto ? 2.39...2.41 : nagasaki ? 2.29...2.31 : kagoshima ? 2.43...2.48 : wenhu ? 2.53...2.57 : 2.6...3.5).contains(model.maximum.y - model.minimum.y), "\(name): \(model.maximum.y - model.minimum.y) m wide")
+                               : kumamoto ? 2.39...2.41 : nagasaki ? 2.29...2.31 : kagoshima ? 2.43...2.48 : wenhu ? 2.53...2.57
+                               : n1000 ? 2.54...2.55 : 2.6...3.5).contains(model.maximum.y - model.minimum.y), "\(name): \(model.maximum.y - model.minimum.y) m wide")
                 XCTAssertEqual(model.minimum.z, 0, accuracy: 0.1, "\(name) stands on the rail")
                 // The low-floor tram is lower than a train.
                 let height: ClosedRange<Float> = name == set.headName && ["E500CK", "STAR", "MINGRI", "E500CKFar", "STARFar", "MINGRIFar", "pushPull", "pushPullFar", "pushPullE1000", "pushPullE1000Far"].contains(set.key) ? 5.2...5.5
