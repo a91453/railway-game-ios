@@ -293,7 +293,8 @@ struct Map3DPreviewScreen: View {
                               canTrackside: session.followedTrain != nil && session.manualDrivePhase == nil,
                               go: goToPhotoSpot,
                               openSpots: openCameraSpots, shoot: shootPhoto, close: closePhotoMode,
-                              trackside: tracksideCamera, chooseLens: choosePhotoLens)
+                              trackside: tracksideCamera, chooseLens: choosePhotoLens,
+                              chooseStyle: choosePhotoStyle, rotateIsometric: rotatePhotoIsometric)
             }
             // Decision 414: the idle mode's veil and caption, and its tap.
             if ambient != nil, let ambientScreen, let endAmbient {
@@ -875,6 +876,18 @@ struct Map3DPreviewScreen: View {
     private func choosePhotoLens(_ lens: PhotoLensPreset?) {
         guard let scene else { return }
         photoMode.choose(lens, ground: Self.ground(of: scene, in: session.map3DWorld), reduceMotion: reduceMotion)
+    }
+
+    /// Decision 1605: switches render style (standard / isometric ink).
+    private func choosePhotoStyle(_ style: Map3DPhotoRenderStyle) {
+        guard let scene else { return }
+        photoMode.choose(style, ground: Self.ground(of: scene, in: session.map3DWorld), reduceMotion: reduceMotion)
+    }
+
+    /// Decision 1605: rotates the isometric ink view by 45°.
+    private func rotatePhotoIsometric() {
+        guard let scene else { return }
+        photoMode.rotateIsometric(by: 1, ground: Self.ground(of: scene, in: session.map3DWorld), reduceMotion: reduceMotion)
     }
 
     /// A spot the camera flies to follows nothing: a follow still held

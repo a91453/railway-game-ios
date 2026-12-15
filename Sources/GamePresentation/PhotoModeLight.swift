@@ -22,11 +22,23 @@ public struct PhotoModeLight: Equatable, Sendable {
     /// No selection preserves the current camera, including a cab's wider lens.
     public var lens: Lens?
     public var customMinute: Int
+    /// Decision 1605: render style borrowed for the frame (``Map3DPhotoRenderStyle/standard`` by default).
+    public var style: Map3DPhotoRenderStyle
+    /// Decision 1605: isometric ink parameters when `style == .isometricInk`.
+    public var inkConfig: Map3DIsometricInkConfig
 
-    public init(preset: Preset = .live, lens: Lens? = nil, customMinute: Int = 0) {
+    public init(
+        preset: Preset = .live,
+        lens: Lens? = nil,
+        customMinute: Int = 0,
+        style: Map3DPhotoRenderStyle = .standard,
+        inkConfig: Map3DIsometricInkConfig = .standard
+    ) {
         self.preset = preset
         self.lens = lens
         self.customMinute = customMinute
+        self.style = style
+        self.inkConfig = inkConfig
     }
 
     /// Both Live and a sunset that disappeared as the day changed keep
@@ -61,6 +73,8 @@ public struct PhotoModeLight: Equatable, Sendable {
         private var light: (live: Map3DLighting, preview: Map3DLighting)?
         private var originalLens: Float?
         private var previewLens: Float?
+        private var renderStyle: (live: Map3DPhotoRenderStyle, preview: Map3DPhotoRenderStyle)?
+        private var inkConfig: (live: Map3DIsometricInkConfig, preview: Map3DIsometricInkConfig)?
 
         public init() {}
 
@@ -77,11 +91,36 @@ public struct PhotoModeLight: Equatable, Sendable {
             camera.lens = previewLens
         }
 
+        /// Decision 1605: borrows the photo render style for one frame.
+        public mutating func apply(
+            _ preview: Map3DPhotoRenderStyle,
+            inkConfig previewInk: Map3DIsometricInkConfig = .standard,
+            to style: inout Map3DPhotoRenderStyle,
+            inkConfig currentInk: inout Map3DIsometricInkConfig
+        ) {
+            renderStyle = (renderStyle?.live ?? style, preview)
+            inkConfig = (inkConfig?.live ?? currentInk, previewInk)
+            style = preview
+            currentInk = previewInk
+        }
+
         /// A new live update can arrive before the display callbacks end.
         /// Give back only the values that are still ours.
         public func restore(camera: inout Map3DCamera, lighting: inout Map3DLighting) {
             if let previewLens, camera.lens == previewLens { camera.lens = originalLens }
             if let light, lighting == light.preview { lighting = light.live }
+        }
+
+        /// Decision 1605: restores camera, lighting and photo render style at the end of a frame.
+        public func restore(
+            camera: inout Map3DCamera,
+            lighting: inout Map3DLighting,
+            style: inout Map3DPhotoRenderStyle,
+            inkConfig currentInk: inout Map3DIsometricInkConfig
+        ) {
+            restore(camera: &camera, lighting: &lighting)
+            if let renderStyle, style == renderStyle.preview { style = renderStyle.live }
+            if let inkConfig, currentInk == inkConfig.preview { currentInk = inkConfig.live }
         }
     }
 }

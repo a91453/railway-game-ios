@@ -118,12 +118,16 @@ final class Map3DCameraRelativeShaderTests: XCTestCase {
         let end = try XCTUnwrap(source.range(of: "};", range: start.upperBound..<source.endIndex))
         let fields = source[start.upperBound..<end.lowerBound].split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { $0.hasPrefix("float4") }
-        XCTAssertEqual(Array(fields.suffix(4)), ["float4 colourGrade;", "float4 cameraOrigin;", "float4 patternOrigin;", "float4 nearTree;"])
+        XCTAssertEqual(Array(fields.suffix(6)), [
+            "float4 colourGrade;", "float4 cameraOrigin;", "float4 patternOrigin;",
+            "float4 inkOutline;", "float4 inkColour;", "float4 nearTree;",
+        ])
         XCTAssertEqual(fields.first, "float4x4 viewProjection;")
-        // 2 matrices, the night windows' 16 rows and 18 rows more (decision
-        // 1285 added the surfaces' and the trees' two): 172 floats.
+        // 2 matrices, the night windows' 16 rows and 20 rows more (decision
+        // 1285 added the surfaces' and the trees' two; decision 1605 added the
+        // isometric ink filter's two): 180 floats.
         let floats = fields.reduce(0) { $0 + ($1.hasPrefix("float4x4") ? 16 : $1.contains("[16]") ? 64 : 4) }
-        XCTAssertEqual(floats, 172)
+        XCTAssertEqual(floats, 180)
         let view = try metalView()
         XCTAssertTrue(view.contains("let relative = camera.relative(depthScale: cabVariant != nil ? Map3DCabViewMode.worldDepthScale : nil)"))
         XCTAssertTrue(view.contains("let uniforms = uniformValues(relative, seconds: start, sun: sunRegion.drawn)"))
@@ -132,6 +136,7 @@ final class Map3DCameraRelativeShaderTests: XCTestCase {
                     + Map3DNightGlow.grade(for: shown).floats
                     + [relative.origin.x, relative.origin.y, relative.origin.z, 0]
                     + [relative.wrapped.x, relative.wrapped.z, 0, 0]
+                    + inkUniformValues()
                     + Map3DCamera.nearTreeRow(height: nil)
         """))
         XCTAssertEqual(Map3DCamera.nearTreeRow(height: nil), [0, 0, 0, 0], "no draw clears trees unless it says so")

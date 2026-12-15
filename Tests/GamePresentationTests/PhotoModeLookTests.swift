@@ -209,4 +209,58 @@ final class PhotoModeLookTests: XCTestCase {
             }
         }
     }
+
+    func testIsometricInkChoiceRotationAndRestore() throws {
+        let place = Map3DSunPlace.taipei
+        let day = Map3DSunPath.day(at: live, place: place)
+        for entry in entries() {
+            var look = PhotoModeLook(entering: entry)
+            let preChosen = look.choose(.wide, for: entry, ground: ground)
+            let isoCam = look.choose(style: .isometricInk, for: preChosen, ground: ground)
+            XCTAssertEqual(look.style, .isometricInk)
+            XCTAssertTrue(look.isChanged)
+            XCTAssertEqual(isoCam.lens ?? 0, Map3DIsometricInkConfig.standard.verticalFieldOfViewRadians, accuracy: 1e-5)
+            XCTAssertEqual(isoCam.target, preChosen.target)
+            XCTAssertEqual(look.frame(on: day).style, .isometricInk)
+
+            let step0 = look.isometricStep
+            let rotated = try XCTUnwrap(look.rotateIsometric(by: 1, for: isoCam, ground: ground))
+            XCTAssertEqual(look.isometricStep, (step0 + 1) % 8)
+            XCTAssertEqual(rotated.distance, isoCam.distance, accuracy: 1e-3, "rotation keeps distance stable")
+            XCTAssertEqual(rotated.heading, Float(look.isometricStep) * 45 * .pi / 180, accuracy: 1e-5)
+
+            // Frame borrows style and restores it cleanly
+            var drawn = rotated
+            var light = Map3DLighting(minute: 720)
+            var style = Map3DPhotoRenderStyle.standard
+            var ink = Map3DIsometricInkConfig.standard
+            let config = look.frame(on: day)
+            var frame = PhotoModeLight.Frame()
+            frame.apply(config.style, inkConfig: config.inkConfig, to: &style, inkConfig: &ink)
+            XCTAssertEqual(style, .isometricInk)
+            frame.restore(camera: &drawn, lighting: &light, style: &style, inkConfig: &ink)
+            XCTAssertEqual(style, .standard)
+
+            // Returning to standard restores active lens preset framing
+            let backToWide = look.choose(style: .standard, for: rotated, ground: ground)
+            XCTAssertEqual(look.style, .standard)
+            XCTAssertEqual(backToWide.lens, PhotoLensPreset.wide.verticalFieldOfView)
+            XCTAssertEqual(look.frame(on: day).style, .standard)
+
+            // Cancel resets style as well as camera & light
+            _ = look.choose(style: .isometricInk, for: backToWide, ground: ground)
+            let reset = try XCTUnwrap(look.reset(rotated))
+            XCTAssertEqual(look.style, .standard)
+            XCTAssertEqual(reset.lens, entry.lens)
+            XCTAssertEqual(reset.pitch, entry.pitch)
+            XCTAssertFalse(look.isChanged)
+
+            // Leaving resets style and restores entry camera
+            _ = look.choose(style: .isometricInk, for: entry, ground: ground)
+            let left = look.leaving(rotated)
+            XCTAssertEqual(look.style, .standard)
+            XCTAssertEqual(left.lens, entry.lens)
+            XCTAssertEqual(left.pitch, entry.pitch)
+        }
+    }
 }

@@ -305,6 +305,7 @@ Rename Spot	視点の名前を変更
 Rename Station	駅名を変更
 Rename the station	駅名を変更
 Renamed {0} to {1}.	{0}を{1}に改名しました。
+Render Style	表示スタイル
 Rent	賃料収入
 Rent and side businesses	賃料と付帯事業
 Rent and subsidiary sales	賃料と子会社売上
@@ -403,6 +404,7 @@ Room for {0} waiting · {1} waiting now	待合定員{0}人 · 現在{1}人待ち
 Room for {0} waiting, so fewer are turned away when it fills.	待合定員が{0}人になり、満員時に断られる人が減ります。
 Room on board	車内の余裕
 Roster	運用表
+Rotate 45°	45°回転
 Round the ring	環状一周
 Round the ring: {0} stations, {1} trains and the real timetable	環状一周：{0}駅、列車{1}本、実際のダイヤ
 Round trip	往復
@@ -894,6 +896,7 @@ Stopped: the game was switched to free play	中止：フリープレイに切り
 Stopping assist	停車アシスト
 Stopping assist helped	停車アシスト使用
 Stopping position	停止位置
+Stopping trains' tracks	各駅停車の線路
 Stopping: best {0}, worst {1}	停止：最良 {0}、最悪 {1}
 Stopping: {0}	停止：{0}
 Stops	停車駅
@@ -924,6 +927,7 @@ Structure	構造
 Structure comparison	構造の比較
 Stuck trains	立ち往生列車
 Students ride your trains to it on school days. Families move in nearby, and land around it is worth more.	登校日には学生があなたの列車で通います。近くに家族が移り住み、周辺の地価も上がります。
+Style	スタイル
 Style — {0}	スタイル — {0}
 Subsidiaries (daily)	子会社（日次）
 Subsidiary costs	子会社費用

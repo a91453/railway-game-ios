@@ -130,6 +130,9 @@ final class Map3DMetalView: MTKView {
     /// compass.
     var landed: (@MainActor () -> Void)?
     var lighting = Map3DLighting(minute: 12 * 60)
+    /// Decision 1605: active render style & isometric ink configuration (borrowed per frame by Photo Mode).
+    var photoRenderStyle: Map3DPhotoRenderStyle = .standard
+    var isometricInkConfig: Map3DIsometricInkConfig = .standard
     /// Decision 277: the day's weather. The first is shown at once; a
     /// later one turns the light over ``Map3DWeather/changeSeconds``.
     var weather: Map3DWeather? {
@@ -3298,7 +3301,15 @@ final class Map3DMetalView: MTKView {
             + Map3DNightGlow.grade(for: shown).floats
             + [relative.origin.x, relative.origin.y, relative.origin.z, 0]
             + [relative.wrapped.x, relative.wrapped.z, 0, 0]
+            + inkUniformValues()
             + Map3DCamera.nearTreeRow(height: nil)
+    }
+
+    private func inkUniformValues() -> [Float] {
+        guard photoRenderStyle == .isometricInk else { return [Float](repeating: 0, count: 8) }
+        let row = isometricInkConfig.uniformRow()
+        let col = isometricInkConfig.inkUniformRow()
+        return [row.x, row.y, row.z, row.w, col.x, col.y, col.z, col.w]
     }
 
     /// Decision 485: watches the main run loop while the view is in a

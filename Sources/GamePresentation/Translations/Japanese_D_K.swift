@@ -322,6 +322,7 @@ Fares are too high; lower fares bring them back	運賃が高すぎます。値�
 Fares must be 0 or more, and distance steps must start at 0 km, follow on without gaps, and end with one that has no end.	運賃は0以上で、距離の段階は0 kmから隙間なく続き、最後は終点なしにしてください。
 Fares the passes covered	乗車券で賄った運賃
 Fares: {0}.	運賃：{0}。
+Fast trains' tracks	優等列車の線路
 Feeder bus {0}	フィーダーバス{0}系統
 Felt Piano	フェルトピアノ
 Ferries	フェリー
@@ -796,6 +797,7 @@ Indigo	藍
 Industrial	工業
 Industrial Building	工業施設
 Industry	工業
+Ink	線画
 Inner ring (stop order)	内回り（駅順）
 Inspection Pit	検査ピット
 Inspects this stop in 3D.	この停留所を3Dで見ます。
