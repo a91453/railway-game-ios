@@ -933,6 +933,7 @@ Kindergarten	幼稚園
 Kintetsu 80000 series Hinotori	近鉄 80000系「ひのとり」
 Kintetsu Namba and Nara Line	近鉄難波線・奈良線
 Kintetsu Railway	近畿日本鉄道
+Kintetsu Series 5200	近鉄5200系
 Kintetsu Series 5820	近鉄5820系
 Kintetsu Series 80000 Hinotori	近鉄80000系ひのとり
 Kintetsu Series 8A	近鉄8A系

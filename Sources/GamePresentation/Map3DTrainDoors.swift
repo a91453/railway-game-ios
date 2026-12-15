@@ -423,6 +423,10 @@ public enum Map3DTrainDoors {
         // the tail cab car turned round.
         add(Map3DOsakaMetro25.key, meshes: ["head": "osaka-metro-25-cab", "car": "osaka-metro-25-mid",
                                             "tail": "osaka-metro-25-cab"], turning: back)
+        // Decision 1554. Both middle cars carry a PT48. Only the tail turns.
+        add(Map3DKintetsu5200.key, meshes: ["head": "kintetsu-5200-cab", "car": "kintetsu-5200-mid-panto",
+                                            "panto": "kintetsu-5200-mid-panto", "tail": "kintetsu-5200-cab"],
+            turning: back)
         // Decision 1470: the Kintetsu 9020 series' two-car unit, its tail cab
         // car turned round.
         add(Map3DKintetsu9020.key, meshes: ["head": "kintetsu-9020-cab-panto", "tail": "kintetsu-9020-cab"],
