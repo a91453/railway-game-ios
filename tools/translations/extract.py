@@ -159,6 +159,10 @@ def parse_argument(src, i):
         (segments, args), j = parse_literal(src, i)
         pieces = (segments, args)
         k = skip_space(src, j)
+        # An explicit template preserves adjacent arguments at runtime.
+        if src.startswith("as DisplayTextTemplate", k):
+            j = k + len("as DisplayTextTemplate")
+            k = skip_space(src, j)
         if src[k] in ",)":
             return pieces, src[start:j], j
         i = j
