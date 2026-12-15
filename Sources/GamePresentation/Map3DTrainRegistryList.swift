@@ -84,6 +84,7 @@ extension Map3DTrainRegistry {
         Map3DAonami1000.registration,
         Map3DNagoya2000.registration,
         Map3DNagoyaN1000.registration,
+        Map3DNagoya5050.registration,
         Map3DJRCentral315.registration,
     ]
 }
