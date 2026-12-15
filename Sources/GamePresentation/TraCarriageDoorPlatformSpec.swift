@@ -63,7 +63,7 @@ struct TraCarType: Sendable, Equatable, Codable {
 }
 
 /// The six representative formations.
-enum TraFormationID: String, Sendable, Equatable, Codable, CaseIterable {
+public enum TraFormationID: String, Sendable, Equatable, Codable, CaseIterable {
     /// EMU500 4 輛區間車.
     case emu500Quad
     /// EMU800 8 輛區間快.

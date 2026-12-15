@@ -1963,7 +1963,10 @@ struct StationPanel: View {
         let details = session.realStationDetails(of: station.id)
         // Decision 353: whether its station stamp is in the passport.
         let stamp = session.stationStampStatus(of: station.id)
-        if !details.isEmpty || stamp != nil {
+        // Decision 1614: on the Taitung and South-Link Lines, the tracks
+        // and how the trains open their doors (decision 1592's card).
+        let sdo = session.realStationSDOGuide(of: station.id)
+        if !details.isEmpty || stamp != nil || sdo != nil {
             Section {
                 ForEach(details, id: \.self) { line in
                     Text(verbatim: line)
@@ -1979,9 +1982,64 @@ struct StationPanel: View {
                     .font(.footnote)
                     .accessibilityIdentifier("station.stamp")
                 }
+                if let sdo {
+                    stationTrackSDORows(sdo)
+                }
             } header: {
                 Text("Real Station")
             }
+        }
+    }
+
+    /// Decision 1614: decision 1592's card in the real station's section:
+    /// the kind of track and the platform's usable length, how the longest
+    /// train stopping here opens its doors, the usual 4, 8 and 12 cars in
+    /// one text, and whether the 3D map has the station's own building.
+    @ViewBuilder
+    private func stationTrackSDORows(_ sdo: StationTrackSDOCard) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(verbatim: sdo.kindText)
+                .font(.subheadline.weight(.semibold))
+            Text(verbatim: sdo.trackSummary)
+                .font(.footnote)
+                .foregroundStyle(Theme.textSecondary)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("station.sdo.tracks")
+        Label {
+            Text(verbatim: sdo.sdoHint)
+        } icon: {
+            Image(systemName: Self.sdoSymbol(sdo.requested?.verdict))
+                .foregroundStyle(Self.sdoColor(sdo.requested?.verdict))
+        }
+        .font(.footnote)
+        .accessibilityIdentifier("station.sdo.hint")
+        Text(verbatim: sdo.commonStops.map(\.hint).joined(separator: "\n"))
+            .font(.caption)
+            .foregroundStyle(Theme.textSecondary)
+            .accessibilityIdentifier("station.sdo.stops")
+        if !sdo.studioText.isEmpty {
+            Text(verbatim: sdo.studioText)
+                .font(.caption)
+                .foregroundStyle(Theme.textSecondary)
+        }
+    }
+
+    private static func sdoSymbol(_ verdict: TraStopVerdict?) -> String {
+        switch verdict {
+        case .allDoorsOpen: "checkmark.circle"
+        case .selectiveDoorOperation: "door.left.hand.open"
+        case .rejected: "exclamationmark.triangle.fill"
+        case nil: "questionmark.circle"
+        }
+    }
+
+    private static func sdoColor(_ verdict: TraStopVerdict?) -> Color {
+        switch verdict {
+        case .allDoorsOpen: Theme.success
+        case .selectiveDoorOperation: Theme.warning
+        case .rejected: Theme.error
+        case nil: Theme.textSecondary
         }
     }
 
