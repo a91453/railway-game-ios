@@ -104,7 +104,8 @@ final class QuadCarPosesTests: XCTestCase {
             let angle = Double(step) * Double.pi / 360
             let x = centre.x + radius * cos(angle)
             let y = centre.y + radius * sin(angle)
-            let z = radius * angle * 0.025
+            // Chainage runs nose (step 0) to tail (step 180), so height decreases with step for a +25‰ climb.
+            let z = radius * (Double.pi / 2 - angle) * 0.025
             mine.append(QuadCarSampler.Point(x: x, y: y, z: z))
             reference.append(QuadVehiclePose.Point3D(x: x, y: y, z: z))
         }
