@@ -276,7 +276,7 @@ class Voice(Readiness):
         self.assertFinds(self.voice(), "hub tokyo is split over 2 recording keys")
 
     def test_key_spanning_hubs(self):
-        self.station("KK31")["ja"] = "品川"
+        self.station("KK37")["ja"] = "品川"
         self.assertFinds(self.voice(), "品川 spans hubs")
 
     def test_branch_end_split_from_main_line(self):

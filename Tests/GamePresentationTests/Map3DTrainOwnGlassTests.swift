@@ -36,7 +36,10 @@ final class Map3DTrainOwnGlassTests: XCTestCase {
     private func passengerGlass(in model: Map3DModelPack.Model) throws -> [Bool]? {
         let text: String
         let slot: UInt8
-        if let mesh = Map3DKintetsu5820.encoded[model.name] {
+        if let mesh = Map3DKintetsu5200.encoded[model.name] {
+            text = mesh
+            slot = 8 // Slot 7 includes the dark edges and dividers of the end windows.
+        } else if let mesh = Map3DKintetsu5820.encoded[model.name] {
             text = mesh
             slot = 9
         } else if let mesh = Map3DKintetsu8A.encoded[model.name] {
@@ -97,6 +100,10 @@ final class Map3DTrainOwnGlassTests: XCTestCase {
             // stays dark at night and only saloon glass (slot 10) lights.
             text = mesh
             slot = UInt8(Map3DOsakaMetro30000A.glassIndex)
+        } else if let mesh = Map3DNagoya2000.encoded[model.name] {
+            // Decision 1552: slot 10 has the same colour but belongs to the cab.
+            text = mesh
+            slot = 11
         } else if let mesh = Map3DHankyu1300.encoded[model.name] {
             // Decision 1468: the Hankyu 1300's cab glass (slot 7) stays dark
             // at night and only saloon glass (slot 8) lights.
@@ -122,6 +129,18 @@ final class Map3DTrainOwnGlassTests: XCTestCase {
             // at night and only saloon glass (slot 9) lights.
             text = mesh
             slot = UInt8(Map3DOsakaMetro20.glassIndex)
+        } else if let mesh = Map3DAonami1000.encoded[model.name] {
+            // Decision 1553. Cab and saloon glass share a colour, only slot 11 lights.
+            text = mesh
+            slot = UInt8(Map3DAonami1000.glassIndex)
+        } else if let mesh = Map3DJRCentral315.encoded[model.name] {
+            // Decision 1550: cab glass shares the passenger glass colour.
+            text = mesh
+            slot = UInt8(Map3DJRCentral315.glassIndex)
+        } else if let mesh = Map3DNagoyaN1000.encoded[model.name] {
+            // Decision 1551: the same colour also serves the cab and side displays.
+            text = mesh
+            slot = UInt8(Map3DNagoyaN1000.glassIndex)
         } else {
             return nil
         }
@@ -196,7 +215,9 @@ final class Map3DTrainOwnGlassTests: XCTestCase {
             // are charcoal and their window bands dark: those lit no
             // longer. The cars of `Map3DTrainOwnGlassList.darkNeverGlass`
             // had no dark taken for glass.
-            if !Map3DTrainOwnGlassList.darkNeverGlass.contains(where: model.name.hasPrefix) {
+            if Map3DTrainOwnGlassList.darkNeverGlassExact.contains(model.name) {
+                XCTAssertEqual(panes.triangleCount, byColour.triangleCount, model.name)
+            } else if !Map3DTrainOwnGlassList.darkNeverGlass.contains(where: model.name.hasPrefix) {
                 XCTAssertLessThan(panes.triangleCount, byColour.triangleCount, "\(model.name): the dark greys no longer lit")
             }
         }

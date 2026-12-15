@@ -80,6 +80,8 @@ public enum Map3DTrainLights {
     /// the Osaka Metro 30000A series', whose first passenger door's lit
     /// pane begins 2.288 m from each coupler while the crew door sits
     /// further forward (``Map3DOsakaMetro30000A/cabReach``).
+    /// Decision 1550: the 315 series keeps its first passenger door lit
+    /// on both end cars (``Map3DJRCentral315/cabReach``).
     private static let customCabReach: [(prefix: String, reach: Float)] = [
         ("set-" + Map3DKyushuKiha185.key, 1.5),
         ("set-emu3000", Map3DEMU3000.cabReach),
@@ -99,10 +101,15 @@ public enum Map3DTrainLights {
         ("set-" + Map3DKitaOsaka8000.key, Map3DKitaOsaka8000.cabReach),
         ("set-" + Map3DHankyu1300.key, Map3DHankyu1300.cabReach),
         ("set-" + Map3DOsakaMetro25.key, Map3DOsakaMetro25.cabReach),
+        ("set-" + Map3DKintetsu5200.key, Map3DKintetsu5200.cabReach),
         ("set-" + Map3DKintetsu9020.key, Map3DKintetsu9020.cabReach),
         ("set-" + Map3DHanshin8000.key, Map3DHanshin8000.cabReach),
         ("set-" + Map3DOsakaMetro20.key, Map3DOsakaMetro20.cabReach),
         ("set-" + Map3DOsakaMetro30000A.key, Map3DOsakaMetro30000A.cabReach),
+        ("set-" + Map3DAonami1000.key, Map3DAonami1000.cabReach),
+        ("set-" + Map3DJRCentral315.key, Map3DJRCentral315.cabReach),
+        ("set-" + Map3DNagoyaN1000.key, Map3DNagoyaN1000.cabReach),
+        ("set-" + Map3DNagoya2000.key, Map3DNagoya2000.cabReach),
     ]
 
     static func cabReach(for modelName: String) -> Float {

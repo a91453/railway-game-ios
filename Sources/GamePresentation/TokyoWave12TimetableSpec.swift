@@ -492,10 +492,10 @@ enum TokyoWave12TimetableSpec {
             patterns: [
                 .init(
                     id: "keikyu:KK|local", lineID: "keikyu:KK", jaName: "普通", kind: .local, direction: nil,
-                    trunk: true, segments: [.init(lineID: "keikyu:KK", from: "KK01", to: "KK31")],
+                    trunk: true, segments: [.init(lineID: "keikyu:KK", from: "KK01", to: "KK37")],
                     stops: [
                         "KK01", "KK02", "KK03", "KK04", "KK05", "KK06", "KK07", "KK08", "KK09", "KK10", "KK11", "KK18", "KK19", "KK20",
-                        "KK21", "KK22", "KK23", "KK24", "KK25", "KK26", "KK27", "KK28", "KK29", "KK30", "KK31",
+                        "KK27", "KK28", "KK29", "KK30", "KK31", "KK32", "KK33", "KK34", "KK35", "KK36", "KK37",
                     ],
                     overtakeAt: [], planningRunMinutes: 40, minTurnaroundSeconds: 240,
                     peak: .init(headwaySeconds: 360, activeConsists: 15), offpeak: .init(headwaySeconds: 600, activeConsists: 9),
@@ -503,9 +503,9 @@ enum TokyoWave12TimetableSpec {
                 ),
                 .init(
                     id: "keikyu:KK|kaitoku", lineID: "keikyu:KK", jaName: "快特", kind: .express, direction: nil,
-                    trunk: true, segments: [.init(lineID: "keikyu:KK", from: "KK00", to: "KK31")],
-                    stops: ["KK00", "KK01", "KK11", "KK20", "KK31"],
-                    overtakeAt: ["KK08", "KK11", "KK28"], planningRunMinutes: 20, minTurnaroundSeconds: 240,
+                    trunk: true, segments: [.init(lineID: "keikyu:KK", from: "KK00", to: "KK37")],
+                    stops: ["KK00", "KK01", "KK11", "KK20", "KK37"],
+                    overtakeAt: ["KK08", "KK11", "KK34"], planningRunMinutes: 20, minTurnaroundSeconds: 240,
                     peak: .init(headwaySeconds: 360, activeConsists: 8), offpeak: .init(headwaySeconds: 600, activeConsists: 5),
                     lateNight: nil
                 ),

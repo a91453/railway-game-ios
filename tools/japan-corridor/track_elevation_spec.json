@@ -965,11 +965,11 @@
       "note": "雜色～京急川崎以高架為基準"
     },
     {
-      "id": "keikyu:KK|KK21..KK30",
+      "id": "keikyu:KK|KK27..KK36",
       "region": "jp-tokyo",
       "lineID": "keikyu:KK",
-      "from": "KK21",
-      "to": "KK30",
+      "from": "KK27",
+      "to": "KK36",
       "branch": false,
       "tier": "atGrade",
       "deckTiers": [],
@@ -977,11 +977,11 @@
       "note": "八丁畷～神奈川以地面為基準"
     },
     {
-      "id": "keikyu:KK|KK31",
+      "id": "keikyu:KK|KK37",
       "region": "jp-tokyo",
       "lineID": "keikyu:KK",
-      "from": "KK31",
-      "to": "KK31",
+      "from": "KK37",
+      "to": "KK37",
       "branch": false,
       "tier": "standardViaduct",
       "deckTiers": [],
@@ -2375,13 +2375,13 @@
       "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
     },
     {
-      "id": "keikyu:KK|KK21..KK30",
+      "id": "keikyu:KK|KK27..KK36",
       "scope": "segment",
       "what": "八丁畷～神奈川以地面為基準",
       "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
     },
     {
-      "id": "keikyu:KK|KK31",
+      "id": "keikyu:KK|KK37",
       "scope": "segment",
       "what": "京急橫濱站為高架",
       "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
