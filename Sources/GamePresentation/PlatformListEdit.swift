@@ -82,16 +82,15 @@ public enum PlatformListEdit {
 }
 
 extension GameWorld {
-    /// Decision 755: leg `from` → `to` of line `id`'s service (its own for
-    /// `pattern` `nil`) as its list of platforms, in `language`; `nil`
-    /// when the leg names no platform.
-    public func platformListLeg(_ id: LineID, from: Int, to: Int, pattern: Int? = nil, in language: DisplayLanguage) -> PlatformListLeg? {
+    /// Decision 755 / 1606: leg `from` → `to` of line `id`'s service (its own for
+    /// `pattern` `nil`, and for `lane` on a four-track service) as its list
+    /// of platforms, in `language`; `nil` when the leg names no platform.
+    public func platformListLeg(_ id: LineID, from: Int, to: Int, pattern: Int? = nil, lane: RunLane? = nil, in language: DisplayLanguage) -> PlatformListLeg? {
         guard let line = line(id: id) else { return nil }
         if let pattern, !line.patterns.indices.contains(pattern) { return nil }
+        if lane != nil, pattern != nil { return nil }
         let routes = pattern.map { line.patterns[$0].routePreferences } ?? line.routePreferences
-        // Decision 1304: the leg's preference of no lane is the one the
-        // player sees and edits.
-        guard let preference = routes.first(where: { $0.from == from && $0.to == to && $0.lane == nil }) else { return nil }
+        guard let preference = routes.first(where: { $0.from == from && $0.to == to && $0.lane == lane }) else { return nil }
         let station = preference.platform.station
         let list = preference.platformList ?? [preference.platform]
         let trainIDs = pattern.map { line.patterns[$0].trains } ?? line.trains
@@ -140,34 +139,34 @@ extension GameWorld {
 }
 
 extension GameSession {
-    /// ``GameWorld/platformListLeg(_:from:to:pattern:in:)`` of the
+    /// ``GameWorld/platformListLeg(_:from:to:pattern:lane:in:)`` of the
     /// selected line.
-    public func platformListLeg(from: Int, to: Int, pattern: Int? = nil) -> PlatformListLeg? {
+    public func platformListLeg(from: Int, to: Int, pattern: Int? = nil, lane: RunLane? = nil) -> PlatformListLeg? {
         guard let line = selectedLine else { return nil }
-        return world.platformListLeg(line.id, from: from, to: to, pattern: pattern, in: language)
+        return world.platformListLeg(line.id, from: from, to: to, pattern: pattern, lane: lane, in: language)
     }
 
     /// Adds `platform` to the end of the selected line's list for the leg.
-    public func addSelectedLinePlatform(_ platform: TrackPlatform, from: Int, to: Int, pattern: Int? = nil) {
-        editSelectedLinePlatforms(from: from, to: to, pattern: pattern) { PlatformListEdit.adding(platform, to: $0) }
+    public func addSelectedLinePlatform(_ platform: TrackPlatform, from: Int, to: Int, pattern: Int? = nil, lane: RunLane? = nil) {
+        editSelectedLinePlatforms(from: from, to: to, pattern: pattern, lane: lane) { PlatformListEdit.adding(platform, to: $0) }
     }
 
     /// Takes the platform at `index` (1 or later) off the leg's list.
-    public func removeSelectedLinePlatform(at index: Int, from: Int, to: Int, pattern: Int? = nil) {
-        editSelectedLinePlatforms(from: from, to: to, pattern: pattern) { PlatformListEdit.removing(at: index, from: $0) }
+    public func removeSelectedLinePlatform(at index: Int, from: Int, to: Int, pattern: Int? = nil, lane: RunLane? = nil) {
+        editSelectedLinePlatforms(from: from, to: to, pattern: pattern, lane: lane) { PlatformListEdit.removing(at: index, from: $0) }
     }
 
     /// Moves the platform at `index` (1 or later) of the leg's list
     /// `offset` places.
-    public func moveSelectedLinePlatform(at index: Int, by offset: Int, from: Int, to: Int, pattern: Int? = nil) {
-        editSelectedLinePlatforms(from: from, to: to, pattern: pattern) { PlatformListEdit.moving(at: index, by: offset, in: $0) }
+    public func moveSelectedLinePlatform(at index: Int, by offset: Int, from: Int, to: Int, pattern: Int? = nil, lane: RunLane? = nil) {
+        editSelectedLinePlatforms(from: from, to: to, pattern: pattern, lane: lane) { PlatformListEdit.moving(at: index, by: offset, in: $0) }
     }
 
-    private func editSelectedLinePlatforms(from: Int, to: Int, pattern: Int?, _ edit: (LineRoutePreference) -> LineRoutePreference?) {
+    private func editSelectedLinePlatforms(from: Int, to: Int, pattern: Int?, lane: RunLane?, _ edit: (LineRoutePreference) -> LineRoutePreference?) {
         guard let line = requireSelectedLine() else { return }
         if let pattern, !line.patterns.indices.contains(pattern) { return }
         var routes = pattern.map { line.patterns[$0].routePreferences } ?? line.routePreferences
-        guard let index = routes.firstIndex(where: { $0.from == from && $0.to == to && $0.lane == nil }), let edited = edit(routes[index]) else { return }
+        guard let index = routes.firstIndex(where: { $0.from == from && $0.to == to && $0.lane == lane }), let edited = edit(routes[index]) else { return }
         routes[index] = edited
         let station = world.station(id: edited.platform.station)?.name ?? ""
         let chosen = routes

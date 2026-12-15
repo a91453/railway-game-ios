@@ -301,6 +301,7 @@ Expanding the map	地図を拡張中
 Expected if late	遅れ時の予測
 Expert	エキスパート
 Export	書き出し
+Express	優等列車
 Express 	急行 
 Express Coach	高速バス
 Extend a line and read its card.	路線を延長し、路線カードを読みます。

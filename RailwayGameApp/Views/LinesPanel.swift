@@ -104,6 +104,9 @@ struct LinesPanel: View {
     @State private var showsDiagram = false
     /// The leg whose route list is open (player's report on 154).
     @State private var routeChoosing: RouteChoosing?
+    /// Decision 1606: selected service lane (`nil` = shared) while editing
+    /// routes of a four-track line (`line.hasRouteLanes`).
+    @State private var routeLaneChoice: RouteLaneSelection?
     /// Decision 512: whether the selected line's train roster is open.
     @State private var showsRoster = false
     /// Decision 1344: whether the selected line's service capacity
@@ -2439,24 +2442,56 @@ struct LinesPanel: View {
     /// decision 201: the map button beside a leg shows its path on the map
     /// (arrows the way the trains go, the numbers along it), and each
     /// choice's map button in the route list shows it before it is picked.
+    /// Decision 1606: four-track lines select stopping vs fast vs shared
+    /// tracks for the line's main service.
+    @ViewBuilder
     private func routeMenus(_ line: ServiceLine, pattern: Int?) -> some View {
         let calls = pattern.map { line.patterns[$0].calls } ?? Array(line.stops.indices)
         let outward = line.isRing ? calls + [0] : calls
         let order = line.isRing ? outward + outward.dropLast().reversed() : calls + calls.dropLast().reversed()
         let pairs = Array(zip(order, order.dropFirst()))
         let preview = session.routePreview
-        return ForEach(pairs.indices, id: \.self) { index in
+        let lane = routeLane(for: line, pattern: pattern)
+        let language = session.language
+        if pattern == nil, line.hasRouteLanes {
+            TickStable(StableKey(line.id, lane, language)) {
+                Picker(language.text("Service tracks", "車種軌道"), selection: Binding<Int>(
+                    get: {
+                        switch lane {
+                        case nil: 0
+                        case .local: 1
+                        case .express: 2
+                        }
+                    },
+                    set: { pick in
+                        let next: RunLane? = pick == 1 ? .local : (pick == 2 ? .express : nil)
+                        routeLaneChoice = RouteLaneSelection(line: line.id, lane: next)
+                    }
+                )) {
+                    Text(verbatim: language.text("Shared", "共用")).tag(0)
+                    Text(verbatim: language.text("Local", "普通車")).tag(1)
+                    Text(verbatim: language.text("Express", "快車")).tag(2)
+                }
+                .pickerStyle(.segmented)
+                .accessibilityIdentifier("line.route.lane")
+            }
+        }
+        ForEach(pairs.indices, id: \.self) { index in
             let pair = pairs[index]
+            let routeID = routeIdentifier(pattern: pattern, from: pair.0, to: pair.1, lane: lane)
             // Player's report on 154: worked out once a command, not at
             // every tick (decision 912's texts walk every line calling at
             // the station).
-            let route = memo.routeLeg(line.id, from: pair.0, to: pair.1, pattern: pattern, of: session)
+            let route = memo.routeLeg(line.id, from: pair.0, to: pair.1, pattern: pattern, lane: lane, of: session)
             let leg = "\(name(of: line.stops[pair.0])) → \(name(of: line.stops[pair.1]))"
-            let previewing = session.isPreviewingRoute(from: pair.0, to: pair.1, pattern: pattern)
-            let previewText = previewing ? preview?.text(in: session.language) : nil
+            let previewing = session.isPreviewingRoute(from: pair.0, to: pair.1, pattern: pattern, lane: lane)
+            let previewText = previewing ? preview.map { drawn in
+                let text = drawn.text(in: language)
+                return drawn.laneText(in: language).map { language.text("\($0) · \(text)", "\($0)・\(text)") } ?? text
+            } : nil
             // Decision 184, later: drawn from these values alone, so a
             // running game's ticks leave the row alone.
-            TickStable(StableKey(line.id, pattern, pair.0, pair.1, route, leg, previewing, previewText)) {
+            TickStable(StableKey(line.id, pattern, lane, pair.0, pair.1, route, leg, previewing, previewText)) {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 8) {
                         // Player's report on 154: the choices in a list of
@@ -2464,12 +2499,19 @@ struct LinesPanel: View {
                         // again and sent back to its top while it was
                         // scrolled (and cut a long walk of tracks short).
                         Button {
-                            routeChoosing = RouteChoosing(line: line.id, pattern: pattern, from: pair.0, to: pair.1, leg: leg)
+                            routeChoosing = RouteChoosing(line: line.id, pattern: pattern, lane: lane, from: pair.0, to: pair.1, leg: leg)
                         } label: {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(verbatim: leg)
-                                if let selectedText = route.selectedText { Text(selectedText).font(.caption) }
-                                else { Text("Automatic route").font(.caption) }
+                                if let selectedText = route.selectedText {
+                                    Text(selectedText).font(.caption)
+                                } else if let fallbackText = route.fallbackText {
+                                    Text(verbatim: language.text("Shared: \(fallbackText)", "共用：\(fallbackText)"))
+                                        .font(.caption)
+                                        .foregroundStyle(Theme.textSecondary)
+                                } else {
+                                    Text("Automatic route").font(.caption)
+                                }
                                 if let transferNote = route.transferNote {
                                     Label {
                                         Text(verbatim: transferNote)
@@ -2484,12 +2526,12 @@ struct LinesPanel: View {
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.borderless)
-                        .accessibilityIdentifier("line.route.\(pattern ?? -1).\(pair.0).\(pair.1)")
+                        .accessibilityIdentifier("line.route.\(routeID)")
                         Button {
                             if previewing {
-                                session.endRoutePreview(from: pair.0, to: pair.1, pattern: pattern)
+                                session.endRoutePreview(from: pair.0, to: pair.1, pattern: pattern, lane: lane)
                             } else {
-                                session.previewRoute(from: pair.0, to: pair.1, pattern: pattern)
+                                session.previewRoute(from: pair.0, to: pair.1, pattern: pattern, lane: lane)
                             }
                         } label: {
                             Image(systemName: previewing ? "map.fill" : "map")
@@ -2498,7 +2540,7 @@ struct LinesPanel: View {
                         }
                         .buttonStyle(.borderless)
                         .accessibilityLabel(previewing ? Text("Hide from Map") : Text("Show on Map"))
-                        .accessibilityIdentifier("line.route.preview.\(pattern ?? -1).\(pair.0).\(pair.1)")
+                        .accessibilityIdentifier("line.route.preview.\(routeID)")
                     }
                     if let previewText {
                         Text(verbatim: previewText)
@@ -2507,7 +2549,7 @@ struct LinesPanel: View {
                             .accessibilityIdentifier("line.route.preview.text")
                     }
                     if let platforms = route.platforms {
-                        platformListRows(platforms, from: pair.0, to: pair.1, pattern: pattern)
+                        platformListRows(platforms, from: pair.0, to: pair.1, pattern: pattern, lane: lane)
                     }
                 }
             }
@@ -2519,20 +2561,31 @@ struct LinesPanel: View {
         }
     }
 
+    private func routeLane(for line: ServiceLine, pattern: Int?) -> RunLane? {
+        guard pattern == nil, line.hasRouteLanes else { return nil }
+        if let kept = routeLaneChoice, kept.line == line.id { return kept.lane }
+        return line.defaultRouteLane
+    }
+
+    private func routeIdentifier(pattern: Int?, from: Int, to: Int, lane: RunLane?) -> String {
+        let base = "\(pattern ?? -1).\(from).\(to)"
+        return lane.map { "\(base).\($0.rawValue)" } ?? base
+    }
+
     /// The route list of the leg being chosen (``routeChoosing``), worked
     /// out once a command as its row is.
     @ViewBuilder
     private func routeChoiceList(_ choosing: RouteChoosing) -> some View {
-        let route = memo.routeLeg(choosing.line, from: choosing.from, to: choosing.to, pattern: choosing.pattern, of: session)
+        let route = memo.routeLeg(choosing.line, from: choosing.from, to: choosing.to, pattern: choosing.pattern, lane: choosing.lane, of: session)
         RouteChoiceList(
             leg: choosing.leg, choices: route.choiceTexts, chosen: route.selected.flatMap { route.choices.firstIndex(of: $0) },
-            hasChosen: route.selected != nil, pattern: choosing.pattern, from: choosing.from, to: choosing.to, language: session.language
+            hasChosen: route.selected != nil, pattern: choosing.pattern, lane: choosing.lane, from: choosing.from, to: choosing.to, language: session.language
         ) { choice in
             routeChoosing = nil
-            session.setSelectedLineRoute(from: choosing.from, to: choosing.to, preference: choice.map { route.choices[$0] }, pattern: choosing.pattern)
+            session.setSelectedLineRoute(from: choosing.from, to: choosing.to, preference: choice.map { route.choices[$0] }, pattern: choosing.pattern, lane: choosing.lane)
         } preview: { choice in
             routeChoosing = nil
-            session.previewRoute(from: choosing.from, to: choosing.to, pattern: choosing.pattern,
+            session.previewRoute(from: choosing.from, to: choosing.to, pattern: choosing.pattern, lane: choosing.lane,
                                  choice: choice.map { .preference(route.choices[$0]) } ?? .automatic)
         } close: {
             routeChoosing = nil
@@ -2544,9 +2597,9 @@ struct LinesPanel: View {
     /// its trains try them, each but the first with buttons to move it up,
     /// down or off the list; a menu adding another of the station's
     /// platforms; and what keeps the list from working.
-    private func platformListRows(_ leg: PlatformListLeg, from: Int, to: Int, pattern: Int?) -> some View {
+    private func platformListRows(_ leg: PlatformListLeg, from: Int, to: Int, pattern: Int?, lane: RunLane?) -> some View {
         let language = session.language
-        let id = "\(pattern ?? -1).\(from).\(to)"
+        let id = routeIdentifier(pattern: pattern, from: from, to: to, lane: lane)
         return VStack(alignment: .leading, spacing: 2) {
             ForEach(leg.entries.indices, id: \.self) { index in
                 let entry = leg.entries[index]
@@ -2565,13 +2618,13 @@ struct LinesPanel: View {
                     .accessibilityIdentifier("line.platforms.entry.\(id).\(index)")
                     if index >= 1 {
                         platformButton("chevron.up", label: language.text("Move up", "往前移"), disabled: index == 1) {
-                            session.moveSelectedLinePlatform(at: index, by: -1, from: from, to: to, pattern: pattern)
+                            session.moveSelectedLinePlatform(at: index, by: -1, from: from, to: to, pattern: pattern, lane: lane)
                         }
                         platformButton("chevron.down", label: language.text("Move down", "往後移"), disabled: index == leg.entries.count - 1) {
-                            session.moveSelectedLinePlatform(at: index, by: 1, from: from, to: to, pattern: pattern)
+                            session.moveSelectedLinePlatform(at: index, by: 1, from: from, to: to, pattern: pattern, lane: lane)
                         }
                         platformButton("minus.circle", label: language.text("Remove from the list", "從清單移除"), disabled: false) {
-                            session.removeSelectedLinePlatform(at: index, from: from, to: to, pattern: pattern)
+                            session.removeSelectedLinePlatform(at: index, from: from, to: to, pattern: pattern, lane: lane)
                         }
                         .accessibilityIdentifier("line.platforms.remove.\(id).\(index)")
                     }
@@ -2589,7 +2642,7 @@ struct LinesPanel: View {
                 Menu {
                     ForEach(leg.choices.indices, id: \.self) { choice in
                         Button {
-                            session.addSelectedLinePlatform(leg.choices[choice], from: from, to: to, pattern: pattern)
+                            session.addSelectedLinePlatform(leg.choices[choice], from: from, to: to, pattern: pattern, lane: lane)
                         } label: {
                             Text(verbatim: leg.choiceTexts[choice])
                         }
@@ -4503,10 +4556,18 @@ private struct TrainPaintRows: View {
     }
 }
 
+/// Decision 1606: which lane is open for a line's service tracks in
+/// ``LinesPanel`` (`nil` means shared fallback).
+private struct RouteLaneSelection: Equatable {
+    let line: LineID
+    let lane: RunLane?
+}
+
 /// The leg whose route list is open (``RouteChoiceList``).
 struct RouteChoosing: Identifiable, Hashable {
     let line: LineID
     let pattern: Int?
+    let lane: RunLane?
     let from: Int
     let to: Int
     /// "Taipei → Banqiao".
@@ -4532,6 +4593,7 @@ struct RouteChoiceList: View, Equatable {
     /// choices).
     let hasChosen: Bool
     let pattern: Int?
+    let lane: RunLane?
     let from: Int
     let to: Int
     let language: DisplayLanguage
@@ -4543,7 +4605,7 @@ struct RouteChoiceList: View, Equatable {
 
     nonisolated static func == (lhs: RouteChoiceList, rhs: RouteChoiceList) -> Bool {
         lhs.leg == rhs.leg && lhs.choices == rhs.choices && lhs.chosen == rhs.chosen && lhs.hasChosen == rhs.hasChosen
-            && lhs.pattern == rhs.pattern && lhs.from == rhs.from && lhs.to == rhs.to && lhs.language == rhs.language
+            && lhs.pattern == rhs.pattern && lhs.lane == rhs.lane && lhs.from == rhs.from && lhs.to == rhs.to && lhs.language == rhs.language
     }
 
     var body: some View {
@@ -4553,6 +4615,10 @@ struct RouteChoiceList: View, Equatable {
                     row(nil, isChosen: !hasChosen)
                     ForEach(choices.indices, id: \.self) { choice in
                         row(choice, isChosen: chosen == choice)
+                    }
+                } header: {
+                    if let laneText = RoutePreview.laneText(lane, in: language) {
+                        Text(verbatim: laneText)
                     }
                 } footer: {
                     Text(verbatim: language.text(
@@ -4572,7 +4638,8 @@ struct RouteChoiceList: View, Equatable {
     }
 
     private func row(_ choice: Int?, isChosen: Bool) -> some View {
-        let id = "\(pattern ?? -1).\(from).\(to)"
+        let base = "\(pattern ?? -1).\(from).\(to)"
+        let id = lane.map { "\(base).\($0.rawValue)" } ?? base
         return HStack(spacing: 8) {
             Button {
                 choose(choice)
