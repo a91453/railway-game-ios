@@ -1,14 +1,14 @@
 @testable import GamePresentation
 import XCTest
 
-/// Decision 1554. Kintetsu Nagoya Line, Tc1 – M1 – M2 – Tc2.
+/// Decisions 1554 and 1604 (revision 3 bogies). Kintetsu Nagoya Line, Tc1 – M1 – M2 – Tc2.
 final class Map3DKintetsu5200Tests: XCTestCase {
     private let key = Map3DKintetsu5200.key
 
     func testBothDistancesKeepTheCarEnvelopeAndStandardGauge() throws {
         let units: [(Map3DKintetsu5200.Unit, Int, Int, Float)] = [
-            (.cab, 4_034, 1_928, 4.010),
-            (.middlePantograph, 3_720, 1_776, 4.700),
+            (.cab, 4_482, 1_920, 4.010),
+            (.middlePantograph, 4_168, 1_768, 4.700),
         ]
         XCTAssertEqual(Map3DKintetsu5200.Unit.allCases, units.map { $0.0 })
         for (unit, nearCount, farCount, height) in units {

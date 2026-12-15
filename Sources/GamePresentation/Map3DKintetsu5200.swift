@@ -2,6 +2,9 @@ import Foundation
 import Map3DMeshData
 
 /// Decision 1554. Kintetsu 5200 series on the Nagoya Line, 20.72 m per car over the couplers.
+/// Decision 1604: revision 3 replaces only the bogies (fish-belly side frames whose
+/// bolsters reach 20-40 mm into the underframe); body, livery, glass and door
+/// triangles are unchanged.
 public enum Map3DKintetsu5200 {
     public enum Unit: String, CaseIterable, Sendable {
         case cab = "kintetsu-5200-cab"
@@ -38,7 +41,7 @@ public enum Map3DKintetsu5200 {
         showcase: [
             Map3DShowcase.Entry(key, "Kintetsu Series 5200", "近鐵 5200 系", .japan, cars: cars, fixed: true, gauge: 1.435),
         ],
-        triangles: 1_750...4_100, length: 20.71...20.73)
+        triangles: 1_750...4_550, length: 20.71...20.73)
 }
 
 extension Map3DTrainSet {
