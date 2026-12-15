@@ -136,6 +136,8 @@ enum Map3DTrainOwnGlassList {
         "set-nagoya2000", // Decision 1552: the Meijo Line 2000 series.
         "set-nagoyaN1000", // Decision 1551: the Higashiyama Line, near and far.
         "set-hanshin8000", // Decision 1473: the Hanshin 8000 series, near and far.
+        "set-jrcentral313", // Decision 1567: the JR Central 313 series, near and far.
+        "set-meitetsu2000", // Decision 1555: Mu-Sky, near and far.
         "set-jrcentral315", // Decision 1550: the JR Central 315 series, near and far.
     ]
 
@@ -224,6 +226,8 @@ enum Map3DTrainOwnGlassList {
         { far in Map3DNagoya2000.Unit.allCases.map { Map3DNagoya2000.model($0, far: far) } }, // Decision 1552.
         { far in Map3DNagoyaN1000.Unit.allCases.map { Map3DNagoyaN1000.model($0, far: far) } }, // Decision 1551.
         { far in Map3DHanshin8000.Unit.allCases.map { Map3DHanshin8000.model($0, far: far) } }, // Decision 1473: the Hanshin 8000 series.
+        { far in Map3DJRCentral313.Unit.allCases.map { Map3DJRCentral313.model($0, far: far) } }, // Decision 1567: the JR Central 313 series.
+        { far in Map3DMeitetsu2000.Unit.allCases.map { Map3DMeitetsu2000.model($0, far: far) } }, // Decision 1555: Mu-Sky.
         { far in Map3DJRCentral315.Unit.allCases.map { Map3DJRCentral315.model($0, far: far) } }, // Decision 1550: the JR Central 315 series.
     ]
 

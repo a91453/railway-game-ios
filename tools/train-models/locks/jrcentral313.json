@@ -1,0 +1,103 @@
+{
+  "comment" : "Decision 782: the models of the registered train jrcentral313: FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
+  "lampCount" : 12,
+  "lamps" : "f576080c25a9e2df",
+  "models" : {
+    "light-set-jrcentral313-car" : {
+      "hash" : "84fd5112df57cc45",
+      "triangles" : 144
+    },
+    "light-set-jrcentral313-centre" : {
+      "hash" : "d4336afaf392589d",
+      "triangles" : 132
+    },
+    "light-set-jrcentral313-fourth" : {
+      "hash" : "ed1ca09d8327679d",
+      "triangles" : 132
+    },
+    "light-set-jrcentral313-head" : {
+      "hash" : "ed1ca09d8327679d",
+      "triangles" : 132
+    },
+    "light-set-jrcentral313-panto" : {
+      "hash" : "84fd5112df57cc45",
+      "triangles" : 144
+    },
+    "light-set-jrcentral313-tail" : {
+      "hash" : "d4336afaf392589d",
+      "triangles" : 132
+    },
+    "light-set-jrcentral313Far-car" : {
+      "hash" : "6b8e56e89387205d",
+      "triangles" : 64
+    },
+    "light-set-jrcentral313Far-centre" : {
+      "hash" : "9cfd58beb9df7379",
+      "triangles" : 60
+    },
+    "light-set-jrcentral313Far-fourth" : {
+      "hash" : "5e9fd85a26870879",
+      "triangles" : 60
+    },
+    "light-set-jrcentral313Far-head" : {
+      "hash" : "5e9fd85a26870879",
+      "triangles" : 60
+    },
+    "light-set-jrcentral313Far-panto" : {
+      "hash" : "6b8e56e89387205d",
+      "triangles" : 64
+    },
+    "light-set-jrcentral313Far-tail" : {
+      "hash" : "9cfd58beb9df7379",
+      "triangles" : 60
+    },
+    "set-jrcentral313-car" : {
+      "hash" : "617a386b63c7a4c",
+      "triangles" : 2852
+    },
+    "set-jrcentral313-centre" : {
+      "hash" : "3e3e9c5dfe9a47bb",
+      "triangles" : 4042
+    },
+    "set-jrcentral313-fourth" : {
+      "hash" : "3d4859064aea0eae",
+      "triangles" : 4434
+    },
+    "set-jrcentral313-head" : {
+      "hash" : "cd932181a4706c88",
+      "triangles" : 4434
+    },
+    "set-jrcentral313-panto" : {
+      "hash" : "3bd182d4258864c9",
+      "triangles" : 3232
+    },
+    "set-jrcentral313-tail" : {
+      "hash" : "a37c2a96bfe80a1e",
+      "triangles" : 4042
+    },
+    "set-jrcentral313Far-car" : {
+      "hash" : "322db5a12a27ab6d",
+      "triangles" : 1248
+    },
+    "set-jrcentral313Far-centre" : {
+      "hash" : "5889653bdecc7553",
+      "triangles" : 1748
+    },
+    "set-jrcentral313Far-fourth" : {
+      "hash" : "2e29902f813a2a35",
+      "triangles" : 1996
+    },
+    "set-jrcentral313Far-head" : {
+      "hash" : "964807db9f321afc",
+      "triangles" : 1996
+    },
+    "set-jrcentral313Far-panto" : {
+      "hash" : "5773fe8ec382749e",
+      "triangles" : 1484
+    },
+    "set-jrcentral313Far-tail" : {
+      "hash" : "1456f24c2ef0bd6f",
+      "triangles" : 1748
+    }
+  }
+}

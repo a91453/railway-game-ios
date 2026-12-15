@@ -48,6 +48,7 @@ Taiwan Railway Corporation, 2026: train timetables, from TRA open data (ods.rail
 Taiwan Railway Corporation, daily entries and exits by station; Taipei Rapid Transit Corporation, hourly entries and exits by station; Taichung Mass Rapid Transit Corporation, riders by station; Kaohsiung City Government, entries and exits by station of the Kaohsiung Metro: used under the Open Government Data License, version 1.0. Taiwan High Speed Rail Corporation, passengers entering and leaving each station; New Taipei Metro Corporation, daily riders by station; Taoyuan Metro Corporation, riders by station: from their published operating statistics.	台湾鉄路股份有限公司「台鉄毎日各站点進出站人数」、台北大衆捷運股份有限公司「台北捷運各站分時進出量統計」、台中捷運股份有限公司「捷運各站旅運量」、高雄市政府「高雄都会区大衆捷運系統各站旅運量」：Open Government Data License, version 1.0 に基づき利用。台湾高速鉄路股份有限公司「各站進出旅客人数」、新北大衆捷運股份有限公司「每日全線各站運量統計表」、桃園大衆捷運股份有限公司「各站旅運量統計」：各社が公表している営業統計によります。
 Taiwan railway history	台湾鉄道史
 Taiwan's 3D maps show the latest buildings: ones put up or mapped since September appear, and ones pulled down are gone.	台湾の3D地図の建物を最新にしました。9月以降に建った・描かれた建物が現れ、取り壊された建物は消えました。
+Taiwan's real-world map adds the Taitung Line from Taitung to Hualien with real passing loops, timetable, and 3D Guanshan Old, Fuli, and Yuli stations.	台湾の実景マップに台東線（台東〜花蓮）を追加。単線・複線と実ダイヤに加え、旧関山・富里・玉里の3D駅舎が登場します。
 Taiwan’s OpenStreetMap base map	台湾の OpenStreetMap ベースマップ
 Taiwan’s Railways	台湾の鉄道
 Taiwan’s real city and county bus routes: their stops in order, the roads they take and how often they run. Where a route has no timetable, its headway is an estimate and says so.	台湾の実在の市内・県内バス路線：停留所の順序、経路、運転間隔。時刻表のない路線の運転間隔は推定で、その旨を表示します。
@@ -367,9 +368,9 @@ The Nankai 8300 series joins the train showcase, and runs the Nankai Main Line's
 The New Pingxi Coal Mine near Shifen stopped digging in 1997 and became a museum, but the line kept running. See where this year made and lost money, and start next year from there.	十分の近くの新平渓炭鉱は1997年に採掘をやめて博物館になったが、線路は走り続けた。今年どこで稼いでどこで損したかを見て、来年はそこから始めよう。
 The Nippo Line from Kokura to Oita and on to Miyazaki Airport is on sale on the Japan map, run by the Sonic, the Nichirin and the Hyuga.	日本地図で日豊本線（小倉〜大分〜宮崎空港）を買収できます。「ソニック」「にちりん」「ひゅうが」が走ります。
 The Nishi-Kyushu Shinkansen runs the N700S Kamome, and the suspended monorail has a new model.	西九州新幹線はN700S かもめになり、懸垂式モノレールは新しいモデルになりました。
-The Osaka Metro 20 series joins the train showcase, and runs every other train on the Chuo Line as six cars.	Osaka Metro 20系が車両展示に加わり、中央線で1本おきに6両編成で走るようになりました。
 The OSM base map of real-world maps in Taiwan (OSM in the map style menu), which works without a network: sea, rivers, woods, parks, roads, boundaries and place names. The 3D map lays its sea, rivers, woods, parks and roads on the ground.	台湾の実在の地図の OSM ベースマップ（地図スタイルメニューの「OSM」）。ネットワークなしで表示できます：海、川、森林、公園、道路、境界、地名。3D地図では、海、川、森林、公園、道路を地面に描きます。
 The OSM base map of real-world maps outside Taiwan (OSM in the map style menu).	台湾以外の実在の地図の OSM ベースマップ（地図スタイルメニューの「OSM」）。
+The Osaka Metro 20 series joins the train showcase, and runs every other train on the Chuo Line as six cars.	Osaka Metro 20系が車両展示に加わり、中央線で1本おきに6両編成で走るようになりました。
 The Osaka Metro 25 series joins the train showcase, and runs the Sennichimae Line's trains as four cars.	Osaka Metro 25系が車両展示に加わり、千日前線で4両編成として走るようになりました。
 The Osaka Metro 30000A series joins the train showcase, and runs every fourth train on the Chuo Line as six cars.	Osaka Metro 30000A系が車両展示に加わり、中央線では4本に1本が同系の6両編成で走るようになりました。
 The Peak Tram in Hong Kong can be followed on the 3D map, and its track now shows ballast, sleepers and rails.	香港のピークトラムを3D地図で追従できるようになり、線路には道床、枕木、レールが描かれます。

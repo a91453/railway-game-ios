@@ -173,7 +173,8 @@ public enum RealLineStock {
         // Decision 1442: the JR Takarazuka, Gakkentoshi and Tozai Lines' trains.
         case Map3DJRWest321.key: language.text("Series 321", "321 系")
         case Map3DJRWest207.key: language.text("Series 207 refurbished", "207 系體質改善車")
-        // Decision 1550: Nagoya's first showcase train.
+        // Decisions 1550 and 1567: Nagoya's JR Central trains.
+        case Map3DJRCentral313.key: language.text("JR Central 313 series", "JR 東海 313 系")
         case Map3DJRCentral315.key: language.text("JR Central 315 series", "JR 東海 315 系")
         // Decision 1450: the Hankyu Kobe and Takarazuka Lines' trains.
         case Map3DHankyu1000.key: language.text("Hankyu Series 1000", "阪急 1000 系")
@@ -194,6 +195,7 @@ public enum RealLineStock {
         case Map3DHanshin5700.key: language.text("Hanshin Series 5700", "阪神 5700 系")
         // Decision 1473: the Hanshin Main Line's 8000 series express fleet.
         case Map3DHanshin8000.key: language.text("Hanshin Series 8000", "阪神 8000 系")
+        case Map3DMeitetsu2000.key: language.text("Meitetsu Series 2000 Mu-Sky", "名鐵 2000 系 μSKY")
         // Decision 1041 (continued): the Kumamoto City Tram's.
         case Map3DKumamotoTram.key: language.text("Kumamoto low-floor tram", "熊本市電低地板電車")
         // Decision 1116: the Nagasaki trams' three types.
