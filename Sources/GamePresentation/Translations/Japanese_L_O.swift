@@ -258,6 +258,7 @@ Medium metro	中型地下鉄
 Meet	行き違い
 Meets {0} station	{0}駅に接続
 Megalopolis	メガロポリス
+Meitetsu Series 2000 Mu-Sky	名鉄2000系 ミュースカイ
 Melody 1	メロディ1
 Melody 2	メロディ2
 Melody 3	メロディ3

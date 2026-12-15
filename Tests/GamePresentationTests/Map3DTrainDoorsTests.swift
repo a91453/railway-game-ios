@@ -323,7 +323,7 @@ final class Map3DTrainDoorsTests: XCTestCase {
                         continue
                     }
                     let width = door.x.upperBound - door.x.lowerBound
-                    let double = !Doors.singleLeaf(name) && width >= 1.15
+                    let double = name.hasPrefix("set-meitetsu2000-") || (!Doors.singleLeaf(name) && width >= 1.15)
                     let mid = (door.x.upperBound + door.x.lowerBound) / 2
                     let travels: [Float] = double ? [0.42 * width, -0.42 * width] : [(mid >= 0 ? -1 : 1) * min(0.85 * width, 0.72)]
                     if double { doubles += 1 } else { singles += 1 }
@@ -498,7 +498,7 @@ final class Map3DTrainDoorsTests: XCTestCase {
                               // Decision 1347: the green tram, its cars two sections each.
                               "greenTram"]
         + phase2B + kansaiWave3 + [Map3DNankai8300.key, Map3DHankyu8000.key, Map3DHankyu9000.key, Map3DKitaOsaka8000.key, Map3DHankyu1300.key, Map3DOsakaMetro25.key, Map3DKintetsu9020.key, Map3DHanshin8000.key, Map3DOsakaMetro20.key, Map3DOsakaMetro30000A.key] + kitaOsakaHanshin + osakaMetro22And23
-        + [Map3DJRCentral315.key, Map3DNagoyaN1000.key, Map3DNagoya2000.key, Map3DAonami1000.key, Map3DKintetsu5200.key]
+        + [Map3DJRCentral315.key, Map3DNagoyaN1000.key, Map3DNagoya2000.key, Map3DAonami1000.key, Map3DKintetsu5200.key, Map3DMeitetsu2000.key]
 
     /// Decision 1458: the eight Kansai cars of wave 3.
     static let kansaiWave3 = ["osakaMetro400", "osakaMetro66", "jrWest321", "jrWest207", "kintetsu5820", "kintetsu8A",
@@ -587,14 +587,15 @@ final class Map3DTrainDoorsTests: XCTestCase {
         // decision 1470: and the Kintetsu 9020 series's 2 meshes and 16 doors;
         // decision 1473: and the Hanshin 8000 series's 2 meshes and 24 doors;
         // decision 1474: and the Osaka Metro 30000A series's 2 meshes and 24 doors;
-        // decision 1475: and the Osaka Metro 20 series's 2 meshes and 24 doors.
+        // decision 1475: and the Osaka Metro 20 series's 2 meshes and 24 doors;
         // decision 1550: the 315 series adds 3 meshes and 4 roles of 6 doors;
         // decision 1551: the N1000 adds 2 meshes and 6 doors each on head, car and tail;
         // decision 1552: the Nagoya 2000 adds 2 meshes and 6 doors for each of 3 roles;
         // decision 1553: the Aonami 1000 adds 2 meshes and 6 doors on each of four roles;
-        // decision 1554: the Kintetsu 5200 adds 2 meshes and 6 doors for each of four roles.
-        XCTAssertEqual(used.count, 179)
-        XCTAssertEqual(doors, 1544)
+        // decision 1554: the Kintetsu 5200 adds 2 meshes and 6 doors for each of four roles;
+        // decision 1555: and Mu-Sky's 4 meshes and 16 doors.
+        XCTAssertEqual(used.count, 183)
+        XCTAssertEqual(doors, 1560)
     }
 
     /// Decision 1347: whether `car`'s doors (each its left and right

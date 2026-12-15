@@ -540,7 +540,7 @@ public enum Map3DCabModels {
              "taroko", "puyuma", "emu3000", "haifeng", "shanlan":
             return .maglev
         case "apm", "skyrail", "monorail",
-             "taoyuanairport1000", "taoyuanairport2000",
+             "taoyuanairport1000", "taoyuanairport2000", "meitetsu2000",
              "mtrairportexpress", "mtrsouthislandline", "mtrdisneylandline",
              "wenhu", "wenhuval256", "wenhu370", "sanying":
             return .airport
