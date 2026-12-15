@@ -1,7 +1,7 @@
 {
   "comment" : "Decision 782: the models of the registered train aonami1000: FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
   "lampCount" : 8,
-  "lamps" : "4a84501003a22e5c",
+  "lamps" : "5064d0afcb214f6b",
   "models" : {
     "light-set-aonami1000-car" : {
       "hash" : "50bf666f2c96c48d",
@@ -36,36 +36,36 @@
       "triangles" : 72
     },
     "set-aonami1000-car" : {
-      "hash" : "28a9ee6a48627c",
-      "triangles" : 3032
+      "hash" : "251abea08ab07838",
+      "triangles" : 3416
     },
     "set-aonami1000-head" : {
-      "hash" : "7beca1d6cc6cf12c",
-      "triangles" : 3520
+      "hash" : "22c4524b3bd3b4fe",
+      "triangles" : 3904
     },
     "set-aonami1000-panto" : {
-      "hash" : "28a9ee6a48627c",
-      "triangles" : 3032
+      "hash" : "251abea08ab07838",
+      "triangles" : 3416
     },
     "set-aonami1000-tail" : {
-      "hash" : "518c5ab0427f1f2a",
-      "triangles" : 3520
+      "hash" : "f5ba941e89966eff",
+      "triangles" : 3904
     },
     "set-aonami1000Far-car" : {
-      "hash" : "78340736c3ea2360",
-      "triangles" : 1444
+      "hash" : "a7ae80b5f3912719",
+      "triangles" : 1448
     },
     "set-aonami1000Far-head" : {
-      "hash" : "edeb5a3bd41c681e",
-      "triangles" : 1624
+      "hash" : "d620dd71bb3a7871",
+      "triangles" : 1628
     },
     "set-aonami1000Far-panto" : {
-      "hash" : "78340736c3ea2360",
-      "triangles" : 1444
+      "hash" : "a7ae80b5f3912719",
+      "triangles" : 1448
     },
     "set-aonami1000Far-tail" : {
-      "hash" : "b62f626aeb00ebf7",
-      "triangles" : 1624
+      "hash" : "dc139d5564c2ba24",
+      "triangles" : 1628
     }
   }
 }

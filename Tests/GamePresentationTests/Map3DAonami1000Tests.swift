@@ -2,13 +2,13 @@ import Foundation
 @testable import GamePresentation
 import XCTest
 
-/// Decision 1553. Aonami Line 1000 series, Tc2 – M2 – M1 – Tc1.
+/// Decision 1553 & 1610. Aonami Line 1000 series, Tc2 – M2 – M1 – Tc1 (R3 bogies).
 final class Map3DAonami1000Tests: XCTestCase {
     private let key = Map3DAonami1000.key
 
     func testFourMeshesKeepTheirSizeAndTriangleCounts() throws {
         let units: [(Map3DAonami1000.Unit, Int, Int, Float)] = [
-            (.cab, 3_520, 1_624, 4.005), (.middlePantograph, 3_032, 1_444, 4.500),
+            (.cab, 3_904, 1_628, 4.005), (.middlePantograph, 3_416, 1_448, 4.500),
         ]
         XCTAssertEqual(Map3DAonami1000.encoded.count, 4)
         XCTAssertEqual(Map3DAonami1000.meshPalette.count, 14)
@@ -61,7 +61,7 @@ final class Map3DAonami1000Tests: XCTestCase {
             XCTAssertEqual(row.length, 80, accuracy: 0.001)
             let cars = row.cars.map { pack.models[$0.model] }
             XCTAssertEqual(cars.map(\.name), ["head", "panto", "panto", "tail"].map { "set-\(setKey)-\($0)" })
-            XCTAssertEqual(cars.map(\.triangleCount).reduce(0, +), far ? 6_136 : 13_104)
+            XCTAssertEqual(cars.map(\.triangleCount).reduce(0, +), far ? 6_152 : 14_640)
             for (index, car) in cars.enumerated() {
                 XCTAssertTrue(car.vertices.contains { $0.layer == Map3DVertex.trainSteel }, car.name)
                 let shoe = car.vertices.filter { $0.z > 4.49 }
