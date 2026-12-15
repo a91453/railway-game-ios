@@ -311,6 +311,7 @@ The 2D and 3D maps now show the nearest station, street or place name under the 
 The 3D buildings of Osaka, Shin-Osaka, Kyoto, Hankyu’s Osaka-umeda, Kansai Airport, Nankai’s Namba, Shin-Imamiya and Tennoji Stations.	大阪駅、新大阪駅、京都駅、阪急大阪梅田駅、関西空港駅、南海なんば駅、新今宮駅、天王寺駅の3D駅舎。
 The 3D city did not load: 	3D都市を読み込めませんでした：
 The 3D city loads from the game's website: connect to the internet and try again.	3D都市はゲームのウェブサイトから読み込みます：インターネットに接続して再試行してください。
+The 3D map draws this station's own building.	3Dマップにはこの駅専用の駅舎が描かれます。
 The 3D map now shows subtle directional place labels along the screen edges as you rotate the camera, alongside one-tap compass reset to north.	3Dマップを回転すると画面端に各方面の地名案内が淡く表示され、コンパスからワンタップで真北へ戻せます。
 The 3D map's buttons and cards stay on screen on a phone held sideways, in Spotter TV and while following a train.	スマートフォンを横向きにしても、スポッターTVや列車追従中の3Dマップのボタンやカードが画面外に切れなくなりました。
 The 3D train garage now showcases trains inside six miniature dioramas with automatic backdrop matching and expandable trilingual train story cards.	3D車庫に6つのミニチュアジオラマを新設し、車両に合わせた自動背景切替や3言語対応の車両ストーリーカードを追加しました。
@@ -729,6 +730,7 @@ This track is too short for a platform: lay it longer, then put the station on i
 This train costs {0} an hour on a line, plus its trips.	この列車は路線上で1時間{0}かかり、運行ごとの費用が加わります。
 This train doesn't fit this track's gauge: Taiwan Railway trains need 1,067 mm track, high-speed and metro trains 1,435 mm, a Shinkansen-size train Shinkansen-size track, and the Alishan train its 762 mm track.	この列車はこの線路の軌間に合いません：台鉄の列車は1,067 mm、高速鉄道と地下鉄は1,435 mm、新幹線サイズの列車は新幹線規格の線路、阿里山の列車は762 mmの線路が必要です。
 This train doesn't run on this kind of track: monorail and maglev trains need their own guideway, and other trains can't use one.	この列車はこの種類の線路を走れません：モノレールとリニアの列車は専用の軌道桁が必要で、他の列車は使えません。
+This train's door layout is not known, so its stop here cannot be checked.	この編成の扉の配置が分からないため、この駅での停車を確認できません。
 This trip	この便
 This week	今週
 This week's leaderboard	今週のランキング

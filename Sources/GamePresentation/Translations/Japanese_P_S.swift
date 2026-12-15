@@ -35,6 +35,7 @@ Passengers of 2025 and flights of the year to March 2026: Fukuoka City, from the
 Passengers waiting for a train there leave.	そこで列車を待っている乗客は去ります。
 Passers-by change with the place and the hour, and there are as many scooters as each place has: many in Taiwan, few in Japan and Hong Kong, none in Finland.	通行人は場所と時間帯で変わり、バイクの数も土地ごとです。台湾は多く、日本と香港は少なく、フィンランドにはいません。
 Passes	通過
+Passing station on a single-track stretch	単線区間の交換駅
 Past	行き過ぎ
 Past Zhudong is Hexing, a little wooden station where the trains still stop. People used to come from all over to take photos at the Love Station park beside it. The park closed in October 2025, but I still tell my friends to ride out and see it.	竹東の先は合興。今も列車が停まる小さな木造の駅です。隣の「愛情駅」の公園には、昔あちこちから写真を撮りに人が来ていました。公園は2025年10月に閉園しましたが、今でも友達には乗って見に行ってって勧めています。
 Past, {0} past the stopping point	行き過ぎ、停止位置を{0}超過
@@ -741,6 +742,7 @@ Source: Statistics Finland, Population grid data 1 km × 1 km 2025 and Paavo –
 Source: Tourism Administration, Ministry of Transportation and Communications, monthly visitors to the principal scenic spots in Taiwan, 2024. Used under the Open Government Data License, version 1.0. Which sight matches which official spot is this game's own work.	出典：台湾交通部観光署、国内主要観光地の月別来訪者数、2024年。Open Government Data License, version 1.0 に基づき利用。観光地と公式の地点の対応づけは本ゲームによるものです。
 Source: Väylävirasto (Finnish Transport Infrastructure Agency) / Digiroad (CC BY 4.0) and the National Land Survey of Finland Elevation model 2 m (CC BY 4.0). Smoothed along each street.	出典：Väylävirasto（フィンランド運輸インフラ庁）／Digiroad（CC BY 4.0）および National Land Survey of Finland Elevation model 2 m（CC BY 4.0）。各道路に沿って平滑化しています。
 South	南
+South-Link Line	南廻線
 Souvenir sales	土産物店売上
 Souvenir shop at its top level (2).	土産物店は最高レベル（2）です。
 Souvenir shop level {0} · {1}	土産物店をレベル{0}に · {1}
@@ -813,6 +815,8 @@ Station chimes ring when a train arrives. Other effects: building, changing tool
 Station chimes ring when a train arrives. Other effects: building, changing tools, income and warnings. In silent mode the game makes no sound.	列車が着くと駅のチャイムが鳴ります。その他の効果音：建設、ツール切り替え、収入、警告。消音モードではゲームの音は鳴りません。
 Station mall	駅ビル
 Station master	駅長
+Station on a double-track stretch	複線区間の駅
+Station on a single-track stretch	単線区間の駅
 Station order and names: MOTC TDX. Colour: MOTC TDX. Times: set from TDX’s official headways and first and last trains.	駅順と駅名：交通部 TDX。路線色：交通部 TDX。時刻：TDX の公式の運転間隔と始発・終電から設定。
 Station order and names: MOTC TDX. Colour: the red of the Alishan Forest Railway’s logo.	駅順と駅名：交通部 TDX。路線色：阿里山森林鉄道ロゴの赤。
 Station order and names: MOTC TDX. Colours: Kaohsiung Metro’s website. Times: MOTC TDX’s station timetables.	駅順と駅名：交通部 TDX。路線色：高雄MRTのウェブサイト。時刻：交通部 TDX の駅時刻表。

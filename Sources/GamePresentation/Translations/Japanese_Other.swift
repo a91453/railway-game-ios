@@ -421,6 +421,7 @@ extension TranslationTable {
 {0} m long · {1} m wingspan	全長{0} m · 翼幅{1} m
 {0} m of track and a platform, the station named {1} as the real one, to extend both ways from here.	線路{0} mとホーム1面。駅名は実際どおり{1}で、ここから両方向へ延ばせます。
 {0} m · ~{1} min walk	{0} m・徒歩約 {1} 分
+{0} main tracks, {1} side tracks, platform track {2} m	本線 {0} 本、側線 {1} 本、ホーム線の有効長 {2} m
 {0} meets · {1} overtakes	行き違い{0} · 追い越し{1}
 {0} min	{0}分
 {0} min ago	{0}分前
@@ -556,6 +557,7 @@ extension TranslationTable {
 {0} stations, {1} km, {2} {3}	{0}駅、{1} km、列車{2}本
 {0} stations, {1} lines	{0}駅、{1}路線
 {0} stations, {1} lines, {2} trains	{0}駅、{1}路線、{2}列車
+{0} stations; a {1}-car train opens only some doors at {2} of them.	全 {0} 駅。{1} 両編成はそのうち {2} 駅で一部の扉だけを開きます。
 {0} stays in the fleet, not assigned to {1}: 	{0}は{1}に割り当てられず、保有車両に残ります：
 {0} stops	{0}駅
 {0} stops at {1}.	{0}は{1}に停車します。
@@ -673,6 +675,7 @@ extension TranslationTable {
 {0}, ends here	{0}（終点）
 {0}, high-speed	{0}、高速鉄道
 {0}, past {1} where the real one stands: {2} sidings, for {3}. The line's trains then go back to it at night.	{0}：実際の位置である{1}の先に留置線{2}本、{3}。以後、列車は夜間ここへ戻ります。
+{0}-track hub station with stabling tracks	{0} 線の拠点駅（留置線あり）
 {0}.{1} km	{0}.{1} km
 {0}.{1} km left	残り {0}.{1} km
 {0}/yr	{0}/年
@@ -698,11 +701,13 @@ extension TranslationTable {
 {0}: nothing to show yet.	{0}：まだ表示するデータがありません。
 {0}: sales {1}, costs {2}, profit {3}	{0}：売上 {1}、費用 {2}、利益 {3}
 {0}: start in {1}	{0}：{1}から開始
+{0}: station tracks and doors	{0}：各駅の線路と扉
 {0}: stuck	{0}：立ち往生
 {0}: the whole map	{0}：地図全体
 {0}: the {1} ferry already sails.	{0}：{1}フェリーはすでに運航中です。
 {0}: the {1} ferry is laid. Choose its boats, then open it.	{0}：{1}フェリーの航路を引きました。船を選んで開設してください。
 {0}: this map has no shore here for its pier yet.	{0}：この地図にはまだ桟橋を置ける岸がありません。
+{0}: tracks and doors	{0}：線路と扉
 {0}: {1}	{0}：{1}
 {0}: {1} to build, plus the land's value for {2} m²	{0}：建設費{1}、ほかに{2} m²分の土地価格
 {0}: {1} track on the {2}, for {3}.	{0}：{2}に{1}の線路を{3}で設けました。
