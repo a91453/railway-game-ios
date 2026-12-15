@@ -1,8 +1,9 @@
 import Foundation
 import Map3DMeshData
 
-/// Decision 1551: the Higashiyama Line's third-rail N1000, six cars
-/// over 93.48 m with the cab at each end facing out.
+/// Decision 1551 & 1611: the Higashiyama Line's third-rail N1000, six cars
+/// over 93.48 m with the cab at each end facing out; revision 3 replaces the
+/// bogies and far-LOD wedges so they meet the underframe cleanly.
 public enum Map3DNagoyaN1000 {
     public enum Unit: String, CaseIterable, Sendable {
         case cab = "nagoya-n1000-cab"
@@ -40,7 +41,7 @@ public enum Map3DNagoyaN1000 {
             Map3DShowcase.Entry(key, "Nagoya Municipal N1000", "名古屋市營 N1000 形", .japan,
                                 cars: cars, fixed: true, gauge: 1.435),
         ],
-        triangles: 1_390...4_500, length: 15.50...15.65)
+        triangles: 1_350...4_500, length: 15.50...15.65)
 }
 
 extension Map3DTrainSet {

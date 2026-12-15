@@ -1,13 +1,13 @@
 import XCTest
 @testable import GamePresentation
 
-/// Decision 1551: the six-car Higashiyama Line N1000 in the showcase and the running pack.
+/// Decision 1551 & 1611: the six-car Higashiyama Line N1000 in the showcase and the running pack (R3 bogies).
 final class Map3DNagoyaN1000Tests: XCTestCase {
     private let key = Map3DNagoyaN1000.key
 
-    func testRevisionTwoMeshesKeepEveryTriangleAndTheirDimensions() throws {
+    func testRevisionThreeMeshesKeepEveryTriangleAndTheirDimensions() throws {
         let units: [(Map3DNagoyaN1000.Unit, Int, Int)] = [
-            (.cab, 4_438, 2_080), (.middle, 3_180, 1_396),
+            (.cab, 4_438, 2_048), (.middle, 3_180, 1_364),
         ]
         for (unit, nearCount, farCount) in units {
             for far in [false, true] {
@@ -53,7 +53,7 @@ final class Map3DNagoyaN1000Tests: XCTestCase {
             XCTAssertEqual(row.length, 93.48, accuracy: 0.01)
             let cars = row.cars.map { pack.models[$0.model] }
             XCTAssertEqual(cars.map(\.name), roles.map { "set-\(setKey)-\($0)" })
-            XCTAssertEqual(cars.reduce(0) { $0 + $1.triangleCount }, far ? 9_744 : 21_596)
+            XCTAssertEqual(cars.reduce(0) { $0 + $1.triangleCount }, far ? 9_552 : 21_596)
         }
     }
 
