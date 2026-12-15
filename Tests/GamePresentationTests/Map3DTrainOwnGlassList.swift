@@ -132,6 +132,7 @@ enum Map3DTrainOwnGlassList {
         "set-osakaMetro30000A", // Decision 1474: the Osaka Metro 30000A series, near and far.
         "set-osakaMetro20", // Decision 1475: the Osaka Metro 20 series, near and far.
         "set-hanshin8000", // Decision 1473: the Hanshin 8000 series, near and far.
+        "set-jrcentral313", // Decision 1567: the JR Central 313 series, near and far.
         "set-jrcentral315", // Decision 1550: the JR Central 315 series, near and far.
     ]
 
@@ -216,6 +217,7 @@ enum Map3DTrainOwnGlassList {
         { far in Map3DOsakaMetro30000A.Unit.allCases.map { Map3DOsakaMetro30000A.model($0, far: far) } }, // Decision 1474: the Osaka Metro 30000A series.
         { far in Map3DOsakaMetro20.Unit.allCases.map { Map3DOsakaMetro20.model($0, far: far) } }, // Decision 1475: the Osaka Metro 20 series.
         { far in Map3DHanshin8000.Unit.allCases.map { Map3DHanshin8000.model($0, far: far) } }, // Decision 1473: the Hanshin 8000 series.
+        { far in Map3DJRCentral313.Unit.allCases.map { Map3DJRCentral313.model($0, far: far) } }, // Decision 1567: the JR Central 313 series.
         { far in Map3DJRCentral315.Unit.allCases.map { Map3DJRCentral315.model($0, far: far) } }, // Decision 1550: the JR Central 315 series.
     ]
 

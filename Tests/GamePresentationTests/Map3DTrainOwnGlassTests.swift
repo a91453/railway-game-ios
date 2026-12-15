@@ -122,6 +122,10 @@ final class Map3DTrainOwnGlassTests: XCTestCase {
             // at night and only saloon glass (slot 9) lights.
             text = mesh
             slot = UInt8(Map3DOsakaMetro20.glassIndex)
+        } else if let mesh = Map3DJRCentral313.encoded[model.name] {
+            // Decision 1567: only passenger glass lights, including on the coupled cabs.
+            text = mesh
+            slot = UInt8(Map3DJRCentral313.glassIndex)
         } else if let mesh = Map3DJRCentral315.encoded[model.name] {
             // Decision 1550: cab glass shares the passenger glass colour.
             text = mesh
