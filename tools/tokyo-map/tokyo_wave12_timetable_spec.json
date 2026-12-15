@@ -233,9 +233,9 @@
           "kind": "local",
           "trunk": true,
           "segments": [
-            {"lineID": "keikyu:KK", "from": "KK01", "to": "KK31"}
+            {"lineID": "keikyu:KK", "from": "KK01", "to": "KK37"}
           ],
-          "stops": ["KK01", "KK02", "KK03", "KK04", "KK05", "KK06", "KK07", "KK08", "KK09", "KK10", "KK11", "KK18", "KK19", "KK20", "KK21", "KK22", "KK23", "KK24", "KK25", "KK26", "KK27", "KK28", "KK29", "KK30", "KK31"],
+          "stops": ["KK01", "KK02", "KK03", "KK04", "KK05", "KK06", "KK07", "KK08", "KK09", "KK10", "KK11", "KK18", "KK19", "KK20", "KK27", "KK28", "KK29", "KK30", "KK31", "KK32", "KK33", "KK34", "KK35", "KK36", "KK37"],
           "overtakeAt": [],
           "planningRunMinutes": 40,
           "minTurnaroundSeconds": 240,
@@ -250,10 +250,10 @@
           "kind": "express",
           "trunk": true,
           "segments": [
-            {"lineID": "keikyu:KK", "from": "KK00", "to": "KK31"}
+            {"lineID": "keikyu:KK", "from": "KK00", "to": "KK37"}
           ],
-          "stops": ["KK00", "KK01", "KK11", "KK20", "KK31"],
-          "overtakeAt": ["KK08", "KK11", "KK28"],
+          "stops": ["KK00", "KK01", "KK11", "KK20", "KK37"],
+          "overtakeAt": ["KK08", "KK11", "KK34"],
           "planningRunMinutes": 20,
           "minTurnaroundSeconds": 240,
           "peak": {"headwaySeconds": 360, "activeConsists": 8},
