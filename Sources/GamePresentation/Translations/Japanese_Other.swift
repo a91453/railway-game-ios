@@ -130,6 +130,7 @@ extension TranslationTable {
 , next stop {0}	、次は{0}
 , not shown	、未表示
 , passed after {0}	、{0}でクリア
+, pulling down {0} city building{1}	（市内の建物を{0}棟解体）
 , shown {0}	、表示 {0}
 , started {0} times	、{0}回開始
 , stop ahead in {0}	、停止位置まで{0}
@@ -139,7 +140,9 @@ extension TranslationTable {
 , too fast for the stopping assist: brake harder	、速すぎてアシスト不可：ブレーキを強めてください
 , {0} built again	、再構築 {0}
 , {0} frames not on screen	、画面に出なかったフレーム{0}
+, {0} jobs moving in	（雇用{0}人分を移転）
 , {0} km/h in {1}	、{1}先 {0} km/h制限
+, {0} residents moving in	（住民{0}人が入居）
 -2 m	-2 m
 -{0}/yr	-{0}/年
 .	。
@@ -201,6 +204,7 @@ extension TranslationTable {
 3D Map of This Game	このゲームの3D地図
 3D Pedestrian Network	3D歩行者ネットワーク
 3D Pedestrian Network and 5 m Digital Terrain Model (along streets outside the pedestrian network), Lands Department, Government of the Hong Kong SAR, via the CSDI Portal (Common Spatial Data Infrastructure), used under the CSDI Portal Terms and Conditions of Use; the Government and the Lands Department keep their intellectual property rights in the data. Smoothed along each street.	3D Pedestrian Network および 5 m Digital Terrain Model（歩行者ネットワーク外の道路に使用）、香港特別行政区政府地政総署、CSDI Portal（Common Spatial Data Infrastructure）経由、CSDI Portal の利用規約に基づき利用。データの知的財産権は香港特別行政区政府および地政総署に帰属します。各道路に沿って平滑化しています。
+3D Pedestrian Network, Lands Department, Government of the Hong Kong SAR, via the CSDI Portal (Common Spatial Data Infrastructure), used under the CSDI Portal Terms and Conditions of Use; the Government and the Lands Department keep their intellectual property rights in the data. Simplified for the game.	3D Pedestrian Network、香港特別行政区政府地政総署、CSDI Portal（Common Spatial Data Infrastructure）経由、CSDI Portal の利用規約に基づき利用。データの知的財産権は香港特別行政区政府および地政総署に帰属します。ゲーム用に簡略化しています。
 3D Photo	3D写真
 3D Quality	3Dの画質
 3D Visualisation Map	3D Visualisation Map
@@ -314,7 +318,7 @@ extension TranslationTable {
 {0} flights and {1} air passengers today	今日の発着 {0}便、旅客 {1}人
 {0} flights and {1} air passengers today.	今日の発着 {0}便、旅客 {1}人。
 {0} flights are open. On the start screen, tap New Game, then Real-World Map: {1} is at the top of the list.	{0}便が就航しました。スタート画面で「ニューゲーム」→「実在の地図」をタップすると、一覧の一番上に{1}があります。
-{0} flights each way a day ({1} in real life) · {2} × {3}	1日片道{0}便（実際は{1}便）· {3} {2}機
+{0} flights each way a day ({1} in real life) · {2} × {3}	1日片道{0}便（実際は{1}便）· {3}×{2}
 {0} flights: {1} of {2} rode your trains yesterday. Reach {3} in a day, or buy an air route to {4}, to open the {5} map.	{0}便：昨日は{2}人中{1}人があなたの列車に乗りました。1日{3}人に達するか、{4}への航空路線を買うと{5}の地図が開きます。
 {0} floors · {1} m	{0}階建て · {1} m
 {0} for {1}.	{0}（{1}）。

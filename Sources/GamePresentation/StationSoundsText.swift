@@ -105,9 +105,9 @@ extension GameSession {
         let done = perform(.setStationChime(station.id, chime)) { _, _, after in
             let rung = StationChime.of(station.id, in: after)
             return chime == nil
-                ? language.text("\(station.name) rings its own bell again: \(rung.title(in: .english)).",
+                ? language.text("\(station.name) rings its own bell again: \(rung.title(in: language)).",
                                 "\(station.name) 的到站鈴改回自動：\(rung.title(in: .traditionalChinese))。")
-                : language.text("\(station.name) now rings the \(rung.title(in: .english)).",
+                : language.text("\(station.name) now rings the \(rung.title(in: language)).",
                                 "\(station.name) 的到站鈴改為\(rung.title(in: .traditionalChinese))。")
         }
         if done != nil { previewSelectedStationChime() }
@@ -124,7 +124,7 @@ extension GameSession {
             guard let melody else {
                 return language.text("\(station.name) plays each line's own melody again.", "\(station.name) 的發車旋律改回依路線。")
             }
-            return language.text("\(station.name) now plays \(melody.title(in: .english)) as doors close.",
+            return language.text("\(station.name) now plays \(melody.title(in: language)) as doors close.",
                                  "\(station.name) 的發車旋律改為\(melody.title(in: .traditionalChinese))。")
         }
         if done != nil { previewSelectedStationMelody() }

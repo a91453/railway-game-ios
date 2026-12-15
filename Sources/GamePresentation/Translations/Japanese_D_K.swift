@@ -291,7 +291,7 @@ Exits {0}: on screen: {1}; in the background: {2}.	終了 {0}：画面表示中�
 Expand Map	地図を拡張
 Expand the map	地図を拡張
 Expand the map with game funds	ゲーム内資金で地図を拡張
-Expand: {0}	拡張：{0}
+Expand: {0}	駅改良：{0}
 Expanded	展開中
 Expanding needs {0} people a day through the station.	拡張には1日{0}人の駅利用が必要です。
 Expanding the map	地図を拡張中
@@ -652,11 +652,13 @@ Hong Kong: you start with about 33 by 33 km round Kowloon and buy the rest of it
 Hong Kong’s Railways	香港の鉄道
 Hong Kong’s buildings	香港の建物
 Hong Kong’s eighteen districts and local place names for the current location label, station naming and city requests.	香港18区と各地の地名。現在地表示、駅名の設定、都市からの依頼に使います。
+Hong Kong’s footbridges	香港の歩道橋
 Hong Kong’s hills and sea: how high the ground is where track is laid, and the hill shading of the map.	香港の山と海：線路を敷く場所の地面の高さと、地図の陰影起伏。
 Hong Kong’s land use	香港の土地利用
 Hong Kong’s map	香港の地図
 Hong Kong’s people	香港の人口
 Hong Kong’s place names	香港の地名
+Hong Kong’s slopes	香港の斜面
 Hong Kong’s street levels	香港の道路の高さ
 Hong Kong’s terrain	香港の地形
 Hong Kong’s weather	香港の天気
@@ -833,6 +835,7 @@ Its stops come down and its buses go. Nothing is refunded.	停留所は撤去さ
 Its stops reach up to {0} trips a day, about {1} min door to station	停留所周辺で1日最大{0}旅客、家から駅まで約{1}分
 Its trains finish the trip they are on.	列車は運行中の便を最後まで走ります。
 Its {0} {1} sold with it, for {2}.	その列車{0}本も一緒に{2}で売却されます。
+JR Central 315 series	JR東海 315系
 JR Kyushu ASO BOY!	JR九州 あそぼーい！
 JR Kyushu Ibusuki no Tamatebako	JR九州 指宿のたまて箱
 JR Kyushu Yufuin no Mori	JR九州 ゆふいんの森
