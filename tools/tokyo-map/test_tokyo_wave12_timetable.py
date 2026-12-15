@@ -178,7 +178,7 @@ class PatternMutationTests(TimetableTestCase):
         self.reject("keikyu:KK-airport|airportRapid: route")
 
     def test_overtake_at_an_end(self):
-        self.patterns["keikyu:KK|kaitoku"]["overtakeAt"].append("KK31")
+        self.patterns["keikyu:KK|kaitoku"]["overtakeAt"].append("KK37")
         self.reject("keikyu:KK|kaitoku: overtakeAt")
 
     def test_short_turnaround(self):
