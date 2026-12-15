@@ -1,8 +1,9 @@
 import Foundation
 import Map3DMeshData
 
-/// Decision 1553. The Aonami Line's four-car 1000 series, 20 m per car
-/// over couplers on 1,067 mm gauge.
+/// Decision 1553 & 1610: The Aonami Line's four-car 1000 series, 20 m per car
+/// over couplers on 1,067 mm gauge. Revision 3 upgrades the bogies to match
+/// the real underframe without gaps.
 public enum Map3DAonami1000 {
     public enum Unit: String, CaseIterable, Sendable {
         case cab = "aonami-1000-cab"
@@ -42,7 +43,7 @@ public enum Map3DAonami1000 {
         showcase: [
             Map3DShowcase.Entry(key, "Aonami 1000 series", "あおなみ線 1000 形", .japan, cars: cars, fixed: true, gauge: 1.067),
         ],
-        triangles: 1_440...3_550, length: 19.95...20.05)
+        triangles: 1_440...4_000, length: 19.95...20.05)
 }
 
 extension Map3DTrainSet {
