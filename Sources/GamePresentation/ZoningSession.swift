@@ -156,7 +156,7 @@ extension GameSession {
         zonedCellsAwaitingBuilding = []
         let say = { (language: DisplayLanguage) in
             language.text(
-                "The town has put up its first building on land you zoned: \(zone.title(in: .english)).",
+                "The town has put up its first building on land you zoned: \(zone.title(in: language)).",
                 "你劃的分區蓋起第一棟建物了：\(zone.title(in: .traditionalChinese))。"
             )
         }
@@ -298,7 +298,7 @@ extension GameSession {
             return language.text("Kept for your track and buildings: the city builds nothing new here.", "保留給軌道或公司建物：城市不在這裡蓋新建物。")
         default:
             let help = language.text(
-                "Tap or drag: growing stations build \(zone.title(in: .english).lowercased()) on empty zoned cells first, those worth most first. Zoned cells near your buildings are worth more.",
+                "Tap or drag: growing stations build \(zone.title(in: language).lowercased()) on empty zoned cells first, those worth most first. Zoned cells near your buildings are worth more.",
                 "點一格或拖曳一塊範圍：成長中的車站先在空的分區格蓋\(zone.title(in: .traditionalChinese))，地價高的先蓋；公司建物附近的分區格地價較高。"
             )
             // Decision 139: homes, shops, offices and factories wait for

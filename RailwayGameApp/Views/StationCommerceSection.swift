@@ -75,7 +75,7 @@ struct StationCommerceSection: View {
                     }
                 }
             } header: {
-                Text(verbatim: language.text("Shops", "車站商業"))
+                Text(verbatim: language == .english ? "Shops" : language.text("Station shops", "車站商業"))
             } footer: {
                 if card.level == nil {
                     Text(verbatim: StationCommerceCard.explanation(in: language))

@@ -421,6 +421,18 @@ enum Map3DFuliStation {
     ]
 }
 
+/// Decision 1563: Yuli's 2016 station, with a sloping concrete facade
+/// and circular skylights above the glazed gallery.
+enum Map3DYuliStation {
+    /// GLB order: concreteWall, soffitWood, silverClad, roofGrey,
+    /// plinthConcrete, brickAccent, columnBrown, frameDark, paneSky.
+    static let meshPalette: [UInt32] = [
+        Map3DPalette.shopInterior, Map3DPalette.washing[4], Map3DPalette.tankSteel,
+        Map3DPalette.cityRoofs[1].color, Map3DPalette.concrete, Map3DPalette.heritageBrick,
+        Map3DPalette.cityRoofs[2].color, Map3DPalette.tymetroDark, Map3DPalette.paneSky,
+    ]
+}
+
 /// Decision 929: the real stations whose building is the studio's own
 /// model of it, by the catalog's id. The models' own space is the generic
 /// station's (decision 899): metres, +x along the platforms, +y towards
@@ -459,6 +471,8 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
     /// Decision 1549.
     case guanshanOld = "station-tra_sched-d399d60f"
     case fuli = "station-tra_sched-a040f676"
+    /// Decision 1563.
+    case yuli = "station-tra_sched-7d7ee06e"
 
     /// How far behind the origin the platform side's clear line is for
     /// platform-side buildings.
@@ -473,11 +487,11 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
 
     /// Whether the model's platform side is a straight wall short of the
     /// clear line (Tainan's and Chiayi's at y 4.5, no eaves), or a canopy
-    /// short of it (Beimen's at y 4.8, Guanshan's and Fuli's at y 5.8).
+    /// short of it (Beimen's at y 4.8, Guanshan's, Fuli's and Yuli's at y 5.8).
     /// Draw that wall or canopy on the line.
     var backsOnThePlatforms: Bool {
         self == .tainan || self == .chiayi || self == .beimen
-            || self == .guanshanOld || self == .fuli || keepsKitForecourt
+            || self == .guanshanOld || self == .fuli || self == .yuli || keepsKitForecourt
     }
 
     /// Coordinate quantisation per metre (`100` for `--centimetres` models
@@ -511,6 +525,7 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
         case .jiji: "station-jiji"
         case .guanshanOld: "station-guanshan-old"
         case .fuli: "station-fuli"
+        case .yuli: "station-yuli"
         }
     }
 
@@ -539,6 +554,7 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
         case .jiji: Map3DJijiStation.meshPalette
         case .guanshanOld: Map3DGuanshanOldStation.meshPalette
         case .fuli: Map3DFuliStation.meshPalette
+        case .yuli: Map3DYuliStation.meshPalette
         }
     }
 
@@ -569,6 +585,7 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
         case .jiji: Map3DJijiStation.encoded[name]
         case .guanshanOld: Map3DGuanshanOldStation.encoded[name]
         case .fuli: Map3DFuliStation.encoded[name]
+        case .yuli: Map3DYuliStation.encoded[name]
         }
         guard let text, let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, perMetre: perMetre)
@@ -750,4 +767,8 @@ extension Map3DTaichungOldStation {
 
 extension Map3DTainanStation {
     static var encoded: [String: String] { Map3DMeshData.Map3DTainanStationMesh.encoded }
+}
+
+extension Map3DYuliStation {
+    static var encoded: [String: String] { Map3DMeshData.Map3DYuliStationMesh.encoded }
 }

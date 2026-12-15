@@ -471,7 +471,7 @@ public struct CityCellInfo: Hashable, Sendable {
             lines.append(language.text("By the water + \(water)", "臨水 + \(water)"))
         }
         if let zone {
-            lines.append(language.text("Zoned: \(zone.title(in: .english))", "分區：\(zone.title(in: .traditionalChinese))"))
+            lines.append(language.text("Zoned: \(zone.title(in: language))", "分區：\(zone.title(in: .traditionalChinese))"))
             // Decision 514: whether the town will build it, and why not.
             if let outlook {
                 lines.append("\(outlook.title(in: language))\(language.text(": ", "："))\(outlook.explanation(in: language))")

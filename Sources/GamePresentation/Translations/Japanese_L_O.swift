@@ -227,6 +227,7 @@ Make this line	この路線を作る
 Makes again the edit Undo took back. Only until another edit or game time moves on.	取り消した編集をやり直します。別の編集をするかゲーム時間が進むまで使えます。
 Mall	ショッピングモール
 Mallard ducks and mute swan families now glide across lakes, park ponds and quiet harbours.	湖や公園の池、穏やかな港湾にマガモの群れやコブハクチョウの親子が浮かぶようになりました。
+Man-made slopes on DATA.GOV.HK	DATA.GOV.HK の人工斜面データ
 Management	経営モード
 Manager Ye	葉店主
 Manual drive adds notch clicks and air brake hiss, trains gain steel bridge rumble, door locks and passing wind, cabs muffle rain, and stations hum with crowd murmur.	手動運転のノッチ音と空気ブレーキ排気音、鉄橋の響き、すれ違い風圧、戸閉め音、運転台の雨音、駅のざわめきを追加しました。
@@ -371,6 +372,8 @@ Nagasaki tram 3000 type	長崎電気軌道 3000形
 Nagasaki tram 5000 type	長崎電気軌道 5000形
 Nagasaki tram 6000 type	長崎電気軌道 6000形
 Nagasaki's and Kagoshima's trams are now their own types, and the garage has three Kyushu sightseeing trains, ASO BOY! among them.	長崎と鹿児島の電車がそれぞれ自社の形式になり、車庫には「あそぼーい！」など九州の観光列車3本が加わりました。
+Nagoya Municipal 2000	名古屋市営 2000形
+Nagoya Municipal N1000	名古屋市営 N1000形
 Name	名前
 Name This Save	セーブデータに名前を付ける
 Names	駅名
@@ -659,7 +662,7 @@ Noto Sans CJK, © Adobe (http://www.adobe.com/), with Reserved Font Name 'Source
 Noto Sans licence	Noto Sans ライセンス
 Now	現在
 Now at the station	駅の現況
-Now flown by {0} aircraft, for {1}.	{0}機での運航に変更しました（{1}）。
+Now flown by {0} aircraft, for {1}.	{0}での運航に変更しました（{1}）。
 Now tap the other station.	次にもう一方の駅をタップしてください。
 Now tap where it ends.	次に終点をタップしてください。
 Now {0} flights each way a day.	1日片道{0}便になりました。
@@ -698,6 +701,8 @@ On Fukuoka’s map, the sea and rivers, roads, parks, the airport and place name
 On Hong Kong's 3D map, eight landmarks such as the Bank of China Tower, the ICC and the Clock Tower are more detailed and no longer flicker.	香港の3D地図で、中国銀行タワー、ICC、時計塔など8つのランドマークがより精細になり、ちらつかなくなりました。
 On Hong Kong’s 3D map, how the roads rise and fall along the hills.	香港の3Dマップで、坂道に沿った道路の起伏を表すデータです。
 On Hong Kong’s 3D map, the colour of the ground outside the city, its woods, scrub, grassland, farms and wetlands, and the trees in its woods.	香港の3D地図で、市街地以外の地面の色（森林、低木、草地、農地、湿地）と森林の木々。
+On Hong Kong’s 3D map, the footbridges and elevated walkways over its streets, open, covered or enclosed, at their real heights, with their stairs, ramps, escalators and lifts.	香港の3Dマップでは、道路をまたぐ歩道橋や高架歩道を実際の高さで再現しています。屋根のないもの、屋根付きのもの、屋内型のものがあり、階段やスロープ、エスカレーター、エレベーターも備えています。
+On Hong Kong’s 3D map, the man-made slopes on its hillsides, grassed or hard-surfaced, and their retaining walls.	香港の3Dマップに表示される丘陵地の人工斜面（芝生やコンクリートなどで覆われた法面）と擁壁です。
 On Hong Kong’s 3D map, where each building stands, its outline and how tall it is.	香港の3D地図で、各建物の位置、形、高さ。
 On Hong Kong’s map, how many passengers and flights the airport has in a day, and its flights to Taiwan.	香港の地図で、空港の1日の旅客数と便数、および台湾行きの路線。
 On Hong Kong’s map, how many people live and work round each station, which sets how many ride from it and where they go.	香港の地図で各駅の周りに住む人と働く人の数。駅の利用者数と行き先を決めます。
@@ -882,7 +887,7 @@ Osaka Metro 30000A series	Osaka Metro 30000A系
 Osaka Metro 400 series	Osaka Metro 400系
 Osaka Metro 66 series	Osaka Metro 66系
 Osaka Metro's 22 and 23 series join the train showcase, and the Tanimachi and Yotsubashi Lines run their own six-car trains.	Osaka Metro 22系・23系が車両展示に加わり、谷町線・四つ橋線がそれぞれの6両編成で走るようになりました。
-Osaka Metro’s Midosuji Line, the Sanyo Shinkansen from Shin-Kobe to Shin-Osaka, the Tokaido Shinkansen from Shin-Osaka to Maibara, JR West’s Kyoto, Kobe, Osaka Loop, Hanwa and Kansai Airport Lines (with the Haruka limited express), Hankyu’s Kyoto Main Line, Hanshin’s Main and Namba Lines and Kintetsu’s Namba and Nara Lines, with their stations’ names in Chinese, English and Japanese. Some lines run at estimated intervals, while through-running, rapid and limited-express services follow scheduled calling patterns.	Osaka Metro御堂筋線、山陽新幹線の新神戸〜新大阪、東海道新幹線の新大阪〜米原、JR西日本のJR京都線・JR神戸線・大阪環状線・阪和線・関西空港線（特急「はるか」を含む）、阪急京都本線、阪神本線・阪神なんば線、近鉄難波線・奈良線で、駅名は中国語・英語・日本語です。一部の路線は推定の運転間隔で走り、直通列車や快速急行・特急は時刻表の停車パターンに従って運行します。
+Osaka Metro’s Midosuji Line, the Sanyo Shinkansen from Shin-Kobe to Shin-Osaka, the Tokaido Shinkansen from Shin-Osaka to Maibara, JR West’s Kyoto, Kobe, Osaka Loop, Hanwa and Kansai Airport Lines (with the Haruka limited express), Hankyu’s Kyoto Main Line, Hanshin’s Main and Namba Lines, Kintetsu’s Namba and Nara Lines, Keihan’s Main, Oto and Nakanoshima Lines and Nankai’s Main and Airport Lines, with their stations’ names in Chinese, English and Japanese. Some lines run at estimated intervals, while through-running, rapid and limited-express services follow scheduled calling patterns.	Osaka Metro御堂筋線、山陽新幹線の新神戸〜新大阪、東海道新幹線の新大阪〜米原、JR西日本のJR京都線・JR神戸線・大阪環状線・阪和線・関西空港線（特急「はるか」を含む）、阪急京都本線、阪神本線・阪神なんば線、近鉄難波線・奈良線、京阪電鉄（京阪本線・鴨東線・中之島線）、南海電鉄（南海本線・空港線）の各路線と、中国語・英語・日本語の駅名。一部の路線は推定の運転間隔で走り、直通列車や快速急行・特急は時刻表の停車パターンに従って運行します。
 Osaka's skyline on the Kansai 3D map gains the Umeda Sky Building, with its floating garden between the twin towers, and the 300 m Abeno Harukas by Tennoji.	京阪神の3D地図の大阪の街並みに、2棟の間に空中庭園が浮かぶ梅田スカイビルと、天王寺の高さ300 mのあべのハルカスが加わりました。
 Osaka, Shin-Osaka, Kyoto and Hankyu Osaka-Umeda stations join in 3D, with surveyed elevated roads and bridges across Kansai's six prefectures.	大阪駅・新大阪駅・京都駅・阪急大阪梅田駅の3D実景駅舎を追加し、関西6府県の高架道路や橋も高さ別に立体表示されます。
 Other	その他
