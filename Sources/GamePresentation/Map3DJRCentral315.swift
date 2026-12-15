@@ -2,7 +2,9 @@ import Foundation
 import Map3DMeshData
 
 /// Decision 1550: JR Central's 315 series, the fixed eight-car 0 subseries.
-/// The studio's revision 2 meshes were converted by glb_to_swift.py.
+/// Decision 1603: the studio's revision 3 meshes, converted by glb_to_swift.py,
+/// replace revision 2's bogies with fish-belly side frames whose air-spring
+/// seats and bolster bite 20 to 40 mm into the underframe on a slanted top.
 public enum Map3DJRCentral315 {
     /// Each cab faces +x before the tail car is turned round.
     public enum Unit: String, CaseIterable, Sendable {
@@ -46,7 +48,7 @@ public enum Map3DJRCentral315 {
         showcase: [
             Map3DShowcase.Entry(key, "JR Central 315 series", "JR 東海 315 系", .japan, cars: cars, fixed: true, gauge: 1.067),
         ],
-        triangles: 1_420...4_200, length: 20.05...20.15)
+        triangles: 1_420...4_600, length: 20.05...20.15)
 }
 
 extension Map3DTrainSet {
