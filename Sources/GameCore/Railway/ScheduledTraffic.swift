@@ -1199,9 +1199,11 @@ extension GameWorld {
                 guard !request.departs else { return nil }
                 // Decision 1363: a train following another into a siding holds
                 // a partial reservation (`!request.departs`), not a stopped
-                // departure; chase the train holding its remaining route so a
-                // waiting train on the other side keeps its meet wait unless
-                // there is a true deadlock cycle.
+                // departure; chase the train holding its remaining route only
+                // when `next` is itself stopped short so a moving meet/overtake
+                // service does not break its waiter's hold prematurely.
+                let step = travelling(next, distance: 1, memo: &memo)
+                guard step.position == next.position && step.cursor == next.movement.cursor else { return nil }
                 let route = envelopeCover(of: next, memo: &memo)
                 if let blocker = holder(of: route, except: next.id, holders: trackHolders(memo: &memo)),
                    let blockerTrain = self.train(id: blocker), blockerTrain.execution != nil {

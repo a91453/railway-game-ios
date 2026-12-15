@@ -51,6 +51,8 @@ extension GameWorld {
                       case .granted(let granted) = reserving(rerouted(train, along: way, stop: stop, cycle: cycle),
                                                               following: true, memo: &memo.directions)
                 else { continue }
+                let step = travelling(granted, distance: 1, memo: &memo.directions)
+                guard step.position != granted.position || step.cursor != granted.movement.cursor else { continue }
                 let there = placement(start, after: way)
                 var standing = train
                 standing.position = there.position

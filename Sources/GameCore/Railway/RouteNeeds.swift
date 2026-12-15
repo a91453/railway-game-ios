@@ -218,11 +218,12 @@ extension GameWorld {
 
     /// Decision 1363: when `candidate`, about to depart on a long leg with a
     /// moving approach window (decision 1125), shares single-track stretches
-    /// in the opposite direction with a train already on the way holding only
-    /// part of its own route (in ``followingIndex(memo:)``), waits for that
-    /// opposing train rather than setting off head-on into its unreserved
-    /// corridor. Never triggers on wholly double-track legs (whose opposing
-    /// tracks are separate edges).
+    /// in the opposite direction totaling more than ``approachReach`` with a
+    /// train already on the way holding only part of its own route (in
+    /// ``followingIndex(memo:)``), waits for that opposing train rather than
+    /// setting off head-on into its unreserved corridor. Never triggers on
+    /// double-track legs or short shared terminal/crossover throats whose
+    /// opposing stretches fit within ``approachReach``.
     private func opposingApproachCutOff(by candidate: Train, routeStretches stretches: [TrackStretch], memo: inout DirectionMemo) -> TrainID? {
         let index = followingIndex(memo: &memo)
         guard index.count > 0 else { return nil }
@@ -249,7 +250,12 @@ extension GameWorld {
             guard other.id != candidate.id, other.position != nil,
                   let entry = index.entries[place],
                   entry.envelopes.length > Self.approachReach else { continue }
-            guard entry.envelopes.stretches.contains(where: { opposingTraversals.contains($0.traversal) }) else { continue }
+            var opposingLength: Int64 = 0
+            for stretch in entry.envelopes.stretches where opposingTraversals.contains(stretch.traversal) {
+                opposingLength &+= stretch.to - stretch.from
+                if opposingLength > Self.approachReach { break }
+            }
+            guard opposingLength > Self.approachReach else { continue }
             let route = entry.cover
             if standing == nil { standing = occupied(candidate) }
             guard !standing!.contains(where: route.contains) else { continue }
