@@ -132,7 +132,8 @@ extension Map3DRealTrains {
             let runs = Dictionary(uniqueKeysWithValues: stride(from: 2, to: 300, by: 4).map {
                 ($0, series8000)
             })
-            return Formation(key: Map3DHanshin1000.key, cars: 6, alternate: Map3DHanshin5700.key, runs: runs)
+            return Formation(key: Map3DHanshin1000.key, cars: 6, alternate: Map3DHanshin5700.key, runs: runs,
+                             runsFollowTrainNumber: true)
         case "hanshin" where id == "HSN", "kintetsu" where id == "A":
             // The pack has all-stop services only. Use the shared commuter
             // stock here and reserve the 80000 for limited expresses.
@@ -192,7 +193,7 @@ extension Map3DRealTrains {
                 var runs: [Int: Formation] = [:]
                 for run in stride(from: 2, to: 300, by: 4) { runs[run] = three }
                 return Formation(key: Map3DOsakaMetro400.key, cars: Map3DOsakaMetro400.cars,
-                                 alternate: Map3DOsakaMetro20.key, runs: runs)
+                                 alternate: Map3DOsakaMetro20.key, runs: runs, runsFollowTrainNumber: true)
             case "K": return Formation(key: Map3DOsakaMetro66.key, cars: Map3DOsakaMetro66.cars, alternate: Map3DHankyu1300.key)
             case "T": return Formation(key: Map3DOsakaMetro22.key, cars: Map3DOsakaMetro22.cars)
             case "Y": return Formation(key: Map3DOsakaMetro23.key, cars: Map3DOsakaMetro23.cars)
@@ -214,7 +215,7 @@ extension Map3DRealTrains {
             var runs: [Int: Formation] = [:]
             for run in stride(from: 2, to: 300, by: 4) { runs[run] = polestar }
             return Formation(key: Map3DKitaOsaka9000.key, cars: Map3DKitaOsaka9000.cars,
-                             alternate: Map3DOsakaMetro30000.key, runs: runs)
+                             alternate: Map3DOsakaMetro30000.key, runs: runs, runsFollowTrainNumber: true)
         default:
             return nil
         }

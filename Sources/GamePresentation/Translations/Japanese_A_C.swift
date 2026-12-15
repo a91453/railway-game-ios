@@ -830,7 +830,6 @@ Copyright (c) 2021 MapLibre contributors, (c) 2018-2021 MapTiler.com, (c) 2014-2
 Copyright (c) 2026 Mr.doob, under the MIT License.	Copyright (c) 2026 Mr.doob、MIT License に基づき利用。
 Copyright (c) 2026 Yong Su, under the MIT License. It bundles three.js, postprocessing, N8AO, takram three-geospatial, ez-tree, lil-gui and earcut; the page is on the game's website, and their licences (MIT, Zlib, ISC) are next to it, at the link below.	Copyright (c) 2026 Yong Su、MIT Licenseで利用。three.js、postprocessing、N8AO、takram three-geospatial、ez-tree、lil-gui、earcutを同梱しています。ページはゲームのウェブサイトにあり、それぞれのライセンス（MIT、Zlib、ISC）も下のリンク先で読めます。
 Coral Red	コーラルレッド
-Corrected Tokyo Keikyu Main Line and Haneda Airport station names and coordinates.	東京マップの京急本線および羽田空港周辺の駅名と座標を修正しました。
 Cost	費用
 Cost an hour	1時間の費用
 Cost {0}	費用 {0}

@@ -134,7 +134,9 @@ public enum TractionPowerNeutralSectionEngine {
         precondition(value >= 0, "isqrt of a negative number")
         if value < 2 { return value }
         var x = value
-        var y = (x + 1) / 2
+        // Decision 1596 (REVIEW-L55 P3-9): half of `x` rounded up, as
+        // `(x + 1) / 2` but without overflowing at `Int64.max`.
+        var y = x / 2 + x % 2
         while y < x {
             x = y
             y = (x + value / x) / 2

@@ -559,7 +559,7 @@ Series 30000A	30000A系
 Series 321	321系
 Series 323	323系
 Series 400	400系
-Series 400 / Series 20	400系／20系
+Series 400 / 20 / 30000A	400系／20系／30000A系
 Series 500	500系
 Series 66	66系
 Series 700	700系

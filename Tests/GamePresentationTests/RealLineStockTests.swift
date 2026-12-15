@@ -148,6 +148,81 @@ final class RealLineStockTests: XCTestCase {
         XCTAssertEqual(pack.layout(forType: Map3DKyushu800.key, count: 8)?.count, Map3DKyushu800.cars)
         XCTAssertEqual(pack.layout(forType: Map3DKyushuN700.key, count: 8)?.count, Map3DKyushuN700.cars)
     }
+
+    /// Decision 1596 (REVIEW-L55 P2-1): a bought line's trains look up its
+    /// ``Map3DRealTrains/Formation/runs`` by their own number only on the
+    /// Kansai lines whose every fourth train runs a third fleet. The Hohi
+    /// Line's runs and the Sanyo Shinkansen's are the runs of the line's
+    /// day: a bought Hohi Line train 4 off the ASO BOY!'s runs stays a
+    /// KiHa 185, and bought Sanyo Shinkansen trains 2 and 6 stay sixteen-car
+    /// N700S, not Kyushu's eight-car N700 or the 500 series.
+    func testRunsFollowTheTrainNumberOnlyOnKansaisThirdFleetLines() throws {
+        XCTAssertEqual(RealLineStock.setKey(ofRealLine: "jrkyushu:HH", number: 4), Map3DKyushuKiha185.key)
+        XCTAssertEqual(RealLineStock.setKey(ofRealLine: "jrkyushu:HH", number: 0), Map3DKyushuKiha185.key)
+        XCTAssertEqual(RealLineStock.setKey(ofRealLine: "jrkyushu:HH", number: 12), Map3DKyushuKiha185.key)
+        XCTAssertEqual(RealLineStock.setKey(ofRealLine: "sanyoshinkansen:SYK", number: 2), Map3DN700S.key)
+        XCTAssertEqual(RealLineStock.setKey(ofRealLine: "sanyoshinkansen:SYK", number: 6), Map3DN700S.key)
+        XCTAssertEqual(RealLineStock.setKey(ofRealLine: "sanyoshinkansen:SYK", number: 3), Map3DSeries700.key)
+        // The Kansai lines' third fleets by train number, as before.
+        XCTAssertEqual(RealLineStock.setKey(ofRealLine: "hanshin:HS", number: 2), Map3DHanshin8000.key)
+        XCTAssertEqual(RealLineStock.setKey(ofRealLine: "hanshin:HS", number: 4), Map3DHanshin1000.key)
+        XCTAssertEqual(RealLineStock.setKey(ofRealLine: "hanshin:HS", number: 1), Map3DHanshin5700.key)
+        XCTAssertEqual(RealLineStock.setKey(ofRealLine: "osakametro:C", number: 6), Map3DOsakaMetro30000A.key)
+        XCTAssertEqual(RealLineStock.setKey(ofRealLine: "osakametro:C", number: 4), Map3DOsakaMetro400.key)
+        XCTAssertEqual(RealLineStock.setKey(ofRealLine: "osakametro:C", number: 5), Map3DOsakaMetro20.key)
+        XCTAssertEqual(RealLineStock.setKey(ofRealLine: "kitaosaka:NB", number: 2), Map3DKitaOsaka8000.key)
+        XCTAssertEqual(RealLineStock.setKey(ofRealLine: "kitaosaka:NB", number: 4), Map3DKitaOsaka9000.key)
+
+        // The same through ``RealLineStock/setKeys(in:)``, each line bought
+        // with trains numbered past 6.
+        let expected: [String: (Int) -> String] = [
+            "jrkyushu:HH": { _ in Map3DKyushuKiha185.key },
+            "sanyoshinkansen:SYK": { $0 % 2 != 0 ? Map3DSeries700.key : Map3DN700S.key },
+            "hanshin:HS": { $0 % 4 == 2 ? Map3DHanshin8000.key : $0 % 2 != 0 ? Map3DHanshin5700.key : Map3DHanshin1000.key },
+            "osakametro:C": { $0 % 4 == 2 ? Map3DOsakaMetro30000A.key : $0 % 2 != 0 ? Map3DOsakaMetro20.key : Map3DOsakaMetro400.key },
+            "kitaosaka:NB": { $0 % 4 == 2 ? Map3DKitaOsaka8000.key : $0 % 2 != 0 ? Map3DOsakaMetro30000.key : Map3DKitaOsaka9000.key },
+        ]
+        let track = TestLine(tiles: 7, row: 1)
+        for (realLine, key) in expected {
+            var world = try makeWorld(width: 8_192, height: 4_096, balance: 10_000_000, speed: .normal)
+            try track.build(in: &world)
+            let alpha = try track.buildStation(named: "Alpha", beside: 1, at: 0, in: &world)
+            let beta = try track.buildStation(named: "Beta", beside: 3, at: 0, in: &world)
+            let line = try world.createLine(named: realLine, stops: [alpha, beta])
+            var trains: [TrainID] = []
+            while trains.count < 10 {
+                let train = try world.purchaseTrain(named: "T\(trains.count)").id
+                try world.assignTrain(train, to: line.id)
+                trains.append(train)
+            }
+            XCTAssertTrue(trains.contains { $0.rawValue == 4 } && trains.contains { $0.rawValue == 6 }, realLine)
+            world.acquisitions.append(LineAcquisition(realLine: realLine, line: line.id, day: 0, value: .zero))
+            let keys = RealLineStock.setKeys(in: world)
+            for train in trains {
+                XCTAssertEqual(keys[train], key(train.rawValue), "\(realLine): train \(train.rawValue)")
+            }
+        }
+    }
+
+    /// Decision 1596 (REVIEW-L55 P3-5): a bought line's stock names every
+    /// fleet it is drawn as: the Chuo Line's 30000A, the Kita-Osaka
+    /// Kyuko's 8000, the Hanshin Main Line's 5700 and 8000 and the Hankyu
+    /// Kyoto Main Line's 1300, in all three languages.
+    func testBoughtLinesNameEachFleetTheyRun() {
+        let names: [(String, String, String, String)] = [
+            ("osakametro:C", "Series 400 / 20 / 30000A", "400 系／20 系／30000A 系", "400系／20系／30000A系"),
+            ("kitaosaka:NB", "Kita-Osaka 9000 / 8000 / Series 30000", "北大阪急行 9000 形／8000 形／30000 系", "北大阪急行9000形／8000形／30000系"),
+            ("hanshin:HS", "Hanshin Series 1000 / 5700 / 8000", "阪神 1000 系／5700 系／8000 系", "阪神1000系／5700系／8000系"),
+            ("hankyu:HK", "Hankyu Series 2300 / 1300", "阪急 2300 系／1300 系", "阪急2300系／1300系"),
+            // A line of the 1000 series only keeps its one name.
+            ("hanshin:HSN", "Hanshin Series 1000", "阪神 1000 系", "阪神1000系"),
+        ]
+        for (line, english, chinese, japanese) in names {
+            XCTAssertEqual(RealLineStock.lineName(ofRealLine: line, in: .english), english, line)
+            XCTAssertEqual(RealLineStock.lineName(ofRealLine: line, in: .traditionalChinese), chinese, line)
+            XCTAssertEqual(RealLineStock.lineName(ofRealLine: line, in: .japanese), japanese, line)
+        }
+    }
 }
 
 /// Decision 536's screenshot scene builds: its two bought lines' trains

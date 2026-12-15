@@ -29,10 +29,13 @@ public enum RealLineStock {
     /// The set key train number `number` of the real line `id` is drawn as:
     /// its ``Map3DRealTrains/Formation/alternate`` for odd-numbered trains
     /// (matching ``Map3DRealTrains/formation(of:system:number:locked:)``),
-    /// otherwise its primary key.
+    /// otherwise its primary key. Decision 1596: a train whose number is
+    /// one of its ``Map3DRealTrains/Formation/runs`` the set of that run,
+    /// only on a line whose runs follow the train's number
+    /// (``Map3DRealTrains/Formation/runsFollowTrainNumber``).
     static func setKey(ofRealLine id: String, number: Int) -> String? {
         guard let formation = formation(ofRealLine: id) else { return nil }
-        if let own = formation.runs[number] { return own.key }
+        if formation.runsFollowTrainNumber, let own = formation.runs[number] { return own.key }
         return formation.alternate.map { number % 2 != 0 ? $0 : formation.key } ?? formation.key
     }
 
@@ -61,7 +64,10 @@ public enum RealLineStock {
                     keys[train] = own
                     continue
                 }
-                if let own = formation.runs[train.rawValue] {
+                // Decision 1596: only where the runs follow the train's
+                // number; the Hohi Line's and the Sanyo Shinkansen's are
+                // the runs of the line's day.
+                if formation.runsFollowTrainNumber, let own = formation.runs[train.rawValue] {
                     keys[train] = own.key
                     continue
                 }
@@ -69,6 +75,17 @@ public enum RealLineStock {
             }
         }
         return keys
+    }
+
+    /// Decision 1596: what the trains of the real line `id` are called
+    /// (``lineName(ofSet:in:)`` of its set), but the Hanshin Main Line's
+    /// three fleets together (decisions 1457 and 1473): its set, the 1000
+    /// series, is also the only stock of lines that run no other.
+    static func lineName(ofRealLine id: String, in language: DisplayLanguage) -> String? {
+        if id == "hanshin:HS" {
+            return language.text("Hanshin Series 1000 / 5700 / 8000", "阪神 1000 系／5700 系／8000 系")
+        }
+        return setKey(ofRealLine: id).flatMap { lineName(ofSet: $0, in: language) }
     }
 
     /// The Hohi Line (decision 1144).
@@ -224,9 +241,13 @@ public enum RealLineStock {
         case Map3DKyushu885.key: language.text("Series 885 / 787", "885／787 系")
         // Decision 1455: the Midosuji and Kita-Osaka Kyuko lines' two fleets.
         case Map3DOsakaMetro30000.key: language.text("Series 30000 / Kita-Osaka 9000", "30000 系／北大阪急行 9000 形")
-        // Decision 1475: the Chuo Line's 400 and 20 series fleets.
-        case Map3DOsakaMetro400.key: language.text("Series 400 / Series 20", "400 系／20 系")
-        case Map3DKitaOsaka9000.key: language.text("Kita-Osaka 9000 / Series 30000", "北大阪急行 9000 形／30000 系")
+        // Decision 1475: the Chuo Line's 400 and 20 series fleets;
+        // decision 1596: and its 30000A series (decision 1474).
+        case Map3DOsakaMetro400.key: language.text("Series 400 / 20 / 30000A", "400 系／20 系／30000A 系")
+        // Decision 1596: the Kita-Osaka Kyuko's 8000 series too (decision 1467).
+        case Map3DKitaOsaka9000.key: language.text("Kita-Osaka 9000 / 8000 / Series 30000", "北大阪急行 9000 形／8000 形／30000 系")
+        // Decision 1596: the Hankyu Kyoto Main Line's 1300 series (decision 1468).
+        case Map3DHankyu2300.key: language.text("Hankyu Series 2300 / 1300", "阪急 2300 系／1300 系")
         // Decision 1116.
         case Map3DNagasakiTram.lineKey: language.text("Nagasaki tram 3000 / 5000 / 6000 types", "長崎電氣軌道 3000／5000／6000 形")
         case Map3DKagoshimaTram.lineKey: language.text("Kagoshima City Tram 1000 / 7000 / 7500 types", "鹿兒島市電 1000／7000／7500 形")
@@ -248,8 +269,7 @@ extension GameWorld {
     /// Decision 536: what the trains of line `id` are, when it is a real
     /// line the company bought; `nil` for any other.
     public func boughtStockText(ofLine id: LineID, in language: DisplayLanguage) -> String? {
-        guard let acquisition = acquisitions.first(where: { $0.kind == .railway && $0.line == id }),
-              let key = RealLineStock.setKey(ofRealLine: acquisition.realLine) else { return nil }
-        return RealLineStock.lineName(ofSet: key, in: language)
+        guard let acquisition = acquisitions.first(where: { $0.kind == .railway && $0.line == id }) else { return nil }
+        return RealLineStock.lineName(ofRealLine: acquisition.realLine, in: language)
     }
 }
