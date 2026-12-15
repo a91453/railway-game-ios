@@ -108,8 +108,8 @@ public struct StationCommerceCard: Hashable, Sendable {
     public func offerTitle(in language: DisplayLanguage) -> String? {
         guard let offer else { return nil }
         return level == nil
-            ? language.text("Build a \(offer.level.title(in: .english).lowercased())", "蓋\(offer.level.title(in: .traditionalChinese))")
-            : language.text("Upgrade to a \(offer.level.title(in: .english).lowercased())", "升級成\(offer.level.title(in: .traditionalChinese))")
+            ? language.text("Build a \(offer.level.title(in: language).lowercased())", "蓋\(offer.level.title(in: .traditionalChinese))")
+            : language.text("Upgrade to a \(offer.level.title(in: language).lowercased())", "升級成\(offer.level.title(in: .traditionalChinese))")
     }
 
     /// What the section says before anything is built.
@@ -135,7 +135,7 @@ extension GameSession {
         let command: PlayerCommand.Edit = station.commerce == nil ? .buildStationCommerce(id) : .upgradeStationCommerce(id)
         perform(.edit(command)) { _, _, _ in
             language.text(
-                "\(station.name) has a \(next.title(in: .english).lowercased()) for \(next.price.moneyText).",
+                "\(station.name) has a \(next.title(in: language).lowercased()) for \(next.price.moneyText).",
                 "\(station.name)開了\(next.title(in: .traditionalChinese))，花費 \(next.price.moneyText)。"
             )
         }

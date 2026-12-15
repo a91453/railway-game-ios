@@ -156,7 +156,7 @@ Tap one station on the map, then the other. The stations between are added for y
 Tap one station, then the other	駅をひとつタップし、次にもうひとつをタップ
 Tap one town, then the other	一方の町をタップし、次にもう一方をタップ
 Tap or drag to clear zones.	タップかドラッグで用途地域を解除します。
-Tap or drag: growing stations build {0} on empty zoned cells first, those worth most first. Zoned cells near your buildings are worth more.	タップかドラッグ：成長中の駅が空いた指定マスに{0}を建てます。価値の高いマスから順に建てます。自分の建物の近くのマスほど価値が上がります。
+Tap or drag: growing stations build {0} on empty zoned cells first, those worth most first. Zoned cells near your buildings are worth more.	タップまたはドラッグで用途を「{0}」に指定します。駅が発展すると、指定した空きマスのうち地価の高いところから建物が建ちます。自社の建物に近いほど地価が上がります。
 Tap planes on the 3D map or turn on Spotter TV to collect all 4 types across 7 original colourways.	3Dマップで航空機をタップするかスポッターTVをオンにして、4機種×7種のオリジナル塗装を集めましょう。
 Tap planes on the 3D map or turn on Spotter TV to collect all 6 types across 7 original colourways.	3Dマップで航空機をタップするかスポッターTVをオンにして、6機種×7種のオリジナル塗装を集めましょう。
 Tap roads for its other stops, in the order the bus calls. Tap a stop again to take it away.	バスが停まる順に道路をタップして停留所を置きます。もう一度タップすると外れます。
