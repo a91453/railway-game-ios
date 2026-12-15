@@ -329,7 +329,11 @@ final class Map3DSceneCache {
     /// whole-scene rebuild (so incremental player edits never block behind an
     /// in-flight 600-chunk rebuild when the screen already displays a `base`).
     private var buildingDone = false
-    private var buildingIsFull = false
+    /// Decision 1597 (REVIEW-L55 P3-2): whether `building` builds the whole
+    /// scene, set by the build itself when one meant to follow another
+    /// falls back to building it whole.
+    private var buildingWhole = OSAllocatedUnfairLock(initialState: false)
+    private var buildingIsFull: Bool { buildingWhole.withLock { $0 } }
     /// Review L-1: a build still running when let go is held until it ends.
     private var hold = Map3DSceneHold()
     /// What the scene built or building covers.
@@ -370,7 +374,7 @@ final class Map3DSceneCache {
         game = nil
         building = nil
         buildingDone = false
-        buildingIsFull = false
+        buildingWhole = OSAllocatedUnfairLock(initialState: false)
         region = nil
         builtFocus = nil
         lastShownBuild = nil
@@ -433,7 +437,7 @@ final class Map3DSceneCache {
                 game = session
                 building = reused
                 buildingDone = true
-                buildingIsFull = false
+                buildingWhole = OSAllocatedUnfairLock(initialState: false)
                 region = base.scene.region
                 builtFocus = base.focus
                 let number = hold.start()
@@ -537,6 +541,9 @@ final class Map3DSceneCache {
         case .task: self.region ?? Map3DScene.region(world: world, focus: centre)
         case nil: Map3DScene.region(world: world, focus: centre)
         }
+        // Decision 1597 (REVIEW-L55 P3-2): whether this build builds the
+        // whole scene, which it says itself when it was to follow another.
+        let whole = OSAllocatedUnfairLock(initialState: partOf == nil)
         let task = Task.detached(priority: priority) { () async -> Map3DBuiltScene? in
             let seconds = { (duration: Duration) in Double(duration.components.seconds) + Double(duration.components.attoseconds) * 1e-18 }
             let vintageEdges = Map3DVintageLineAccessories.vintageEdges(in: world, lines: vintageLines)
@@ -607,6 +614,11 @@ final class Map3DSceneCache {
                                            focus: centre)
                 }
             }
+            // Decision 1597 (REVIEW-L55 P3-2): from here it builds the
+            // whole scene, also when it was to follow a build before it
+            // (cancelled with nothing to show, or one it does not fit), so
+            // decision 1232's guard stacks no second whole build on it.
+            whole.withLock { $0 = true }
             // Decision 1451: cancelled, it stops here even with no scene
             // before it to fall back to (a first build), and at each step
             // below, before the chunks' buffers are made and the build is
@@ -637,8 +649,13 @@ final class Map3DSceneCache {
                                           facades: facades, vintageEdges: vintageEdges)
             if Task.isCancelled { return cancelledFallback }
             let read = clock.now
-            let scene = source.scene(focus: centre)
-            if Task.isCancelled { return cancelledFallback }
+            // Decision 1597 (REVIEW-L55 P2-4, decision 1451's H2c): the
+            // build looks at its cancel between the scene's layers too, so
+            // one replaced while it runs stops there rather than build the
+            // whole scene beside the one replacing it.
+            guard let scene = source.scene(focus: centre, isCancelled: { Task.isCancelled }), !Task.isCancelled else {
+                return cancelledFallback
+            }
             let upload = maker.map { Map3DBuiltScene.Upload($0.make(scene.chunks)) }
             let number = Map3DSceneBuildLog.shared.add(Map3DSceneBuildTime(
                 why: why, realWorld: world.geoAnchor != nil, edges: world.network.edges.count, chunks: scene.chunks.count,
@@ -650,7 +667,7 @@ final class Map3DSceneCache {
         game = session
         building = task
         buildingDone = false
-        buildingIsFull = partOf == nil
+        buildingWhole = whole
         region = nextRegion
         builtFocus = centre
         let number = hold.start()
@@ -740,10 +757,12 @@ struct Map3DChunkSource: Sendable {
     /// Decision 1095 (FUSE-LINE-ERA): track edges rendered in vintage era style.
     let vintageEdges: Set<TrackEdgeID>
 
-    func scene(focus: (x: Double, y: Double)?) -> Map3DScene {
-        Map3DScene(world: world, snapshot: snapshot, skyline: skyline, focus: focus, baseMap: baseMap, cityTiles: cityTiles,
-                   footprints: footprints, heights: heights, landCover: landCover, lineBands: lineBands, railways: railways, temples: temples, noBuild: noBuild,
-                   water: water, facades: facades, vintageEdges: vintageEdges)
+    /// Decision 1597 (REVIEW-L55 P2-4): `nil` when `isCancelled` said so
+    /// between the scene's layers (``Map3DSceneCancelled``).
+    func scene(focus: (x: Double, y: Double)?, isCancelled: () -> Bool = { false }) -> Map3DScene? {
+        try? Map3DScene(world: world, snapshot: snapshot, skyline: skyline, focus: focus, baseMap: baseMap, cityTiles: cityTiles,
+                        footprints: footprints, heights: heights, landCover: landCover, lineBands: lineBands, railways: railways, temples: temples,
+                        noBuild: noBuild, water: water, facades: facades, vintageEdges: vintageEdges, isCancelled: isCancelled)
     }
 
     /// Decision 517 續 (PR 3b): the same files for `world`, its track,
@@ -755,7 +774,7 @@ struct Map3DChunkSource: Sendable {
     }
 
     /// Decision 517 續 (PR 3b): `old` with its chunks at `keys` built
-    /// again from this, as ``scene(focus:)`` builds the whole (the city in
+    /// again from this, as ``scene(focus:isCancelled:)`` builds the whole (the city in
     /// full round the middle on a map that builds ahead, decision 368).
     func scene(rebuilding keys: Set<Map3DStreaming.Key>, of old: Map3DScene) -> Map3DScene {
         Map3DScene(rebuilding: keys, of: old, world: world, snapshot: snapshot, skyline: skyline, baseMap: baseMap, cityTiles: cityTiles,
