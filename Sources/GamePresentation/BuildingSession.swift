@@ -391,7 +391,9 @@ extension GameSession {
     /// them once anyone does, for the building tool.
     public var placedBuildingsText: String {
         let count = world.placedBuildings.count
-        let placed = language.text(count == 1 ? "1 building placed" : "\(count) buildings placed", "已蓋 \(count) 棟")
+        let placed = count == 1
+            ? language.text("1 building placed", "已蓋 1 棟")
+            : language.text("\(count) buildings placed", "已蓋 \(count) 棟")
         let residents = world.placedBuildings.reduce(Int64(0)) { $0 + $1.residents }
         let jobs = world.placedBuildings.reduce(Int64(0)) { $0 + $1.jobs }
         guard residents + jobs > 0 else { return placed }

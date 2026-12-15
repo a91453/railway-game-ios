@@ -762,6 +762,8 @@ Clear Timetable	時刻表をクリア
 Clear search	検索をクリア
 Clear the Results	結果をクリア
 Clear {0}'s timetable?	{0}の時刻表をクリアしますか？
+Cleared the zone of 1 cell.	1マスの用途地域を解除しました。
+Cleared the zones of {0} cells.	{0}マスの用途地域を解除しました。
 Cleared {0}'s timetable.	{0}の時刻表をクリアしました。
 Clears ground roads	地上道路をふさがない
 Climbing	上昇中

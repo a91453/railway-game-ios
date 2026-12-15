@@ -928,6 +928,7 @@ lay this track	この線路を敷く
 layers	レイヤー
 least left {0} MB	最小空き {0} MB
 lengthen the platforms	ホームを延長
+line	路線
 line codes	路線記号
 lines	路線
 longest frame {0} · other {1}	最長フレーム {0} · その他 {1}

@@ -986,7 +986,9 @@ south side	南側
 southeast	南東
 southwest	南西
 stalls 50–100 ms ×{0}, 100–250 ms ×{1}, 250 ms or more (severe) ×{2}	カクつき 50–100 ms ×{0}、100–250 ms ×{1}、250 ms以上（深刻）×{2}
+station	駅
 station master	駅長
+stations	駅
 status bar	ステータスバー
 steep grade	急勾配
 stopped	運休
