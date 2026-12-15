@@ -15,10 +15,9 @@ extension GameWorld {
         let platforms = trackPlatforms(of: id)
         if !platforms.isEmpty {
             let length = NetworkBuilding.lengthText(platforms.reduce(0) { $0 + $1.length }, in: language)
-            parts.append(language.text(
-                platforms.count == 1 ? "1 platform, \(length)" : "\(platforms.count) platforms, \(length)",
-                "\(platforms.count) 座月台，共 \(length)"
-            ))
+            parts.append(platforms.count == 1
+                ? language.text("1 platform, \(length)", "1 座月台，共 \(length)")
+                : language.text("\(platforms.count) platforms, \(length)", "\(platforms.count) 座月台，共 \(length)"))
         }
         return parts.joined(separator: " · ")
     }
@@ -166,7 +165,7 @@ extension Train {
 
     /// "1 car", "3 cars", or "3 節車廂".
     static func carsText(_ cars: Int, in language: DisplayLanguage) -> String {
-        language.text(cars == 1 ? "1 car" : "\(cars) cars", "\(cars) 節車廂")
+        cars == 1 ? language.text("1 car", "1 節車廂") : language.text("\(cars) cars", "\(cars) 節車廂")
     }
 
     /// Whether the train has a path left on the track network: an edge

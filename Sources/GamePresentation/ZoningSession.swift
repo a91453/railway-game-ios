@@ -112,14 +112,13 @@ extension GameSession {
                 return language.text("No cell changed.", "沒有格子改變。")
             }
             guard let zone else {
-                return language.text(
-                    changed == 1 ? "Cleared the zone of 1 cell." : "Cleared the zones of \(changed) cells.", "清除 \(changed) 格的分區。"
-                )
+                return changed == 1
+                    ? language.text("Cleared the zone of 1 cell.", "清除 1 格的分區。")
+                    : language.text("Cleared the zones of \(changed) cells.", "清除 \(changed) 格的分區。")
             }
-            let zoned = language.text(
-                changed == 1 ? "Zoned 1 cell: \(zone.title(in: .english))." : "Zoned \(changed) cells: \(zone.title(in: .english)).",
-                "劃設\(zone.title(in: .traditionalChinese)) \(changed) 格。"
-            )
+            let zoned = changed == 1
+                ? language.text("Zoned 1 cell: \(zone.title(in: language)).", "劃設\(zone.title(in: language)) 1 格。")
+                : language.text("Zoned \(changed) cells: \(zone.title(in: language)).", "劃設\(zone.title(in: language)) \(changed) 格。")
             return [zoned, outlookNote(of: rectangle)].compactMap(\.self).joined(separator: language.text(" ", ""))
         } != nil
         if zoned { awaitBuilding(on: rectangle, for: zone) }
@@ -233,10 +232,9 @@ extension GameSession {
             let total = counts.values.reduce(0, +)
             return far == total
                 ? language.text("No station is near enough for the town to build here.", "這裡離車站太遠，城市不會來蓋。")
-                : language.text(
-                    far == 1 ? "1 of them is too far from a station to be built." : "\(far) of them are too far from a station to be built.",
-                    "其中 \(far) 格離車站太遠，不會蓋。"
-                )
+                : far == 1
+                    ? language.text("1 of them is too far from a station to be built.", "其中 1 格離車站太遠，不會蓋。")
+                    : language.text("\(far) of them are too far from a station to be built.", "其中 \(far) 格離車站太遠，不會蓋。")
         }
         guard (counts[.builds] ?? 0) == 0 else { return nil }
         if (counts[.waitsForStation] ?? 0) > 0 {
@@ -251,7 +249,9 @@ extension GameSession {
     /// How many cells are zoned, for the zoning tool.
     public var zonedCellsText: String {
         let count = world.zones.cells.count
-        return language.text(count == 1 ? "1 cell zoned" : "\(count) cells zoned", "已劃分區 \(count) 格")
+        return count == 1
+            ? language.text("1 cell zoned", "已劃分區 1 格")
+            : language.text("\(count) cells zoned", "已劃分區 \(count) 格")
     }
 
     /// The city's demand (decision 139), for the zoning tool: "City demand:
