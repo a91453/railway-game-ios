@@ -1,0 +1,1061 @@
+{
+  "version": 1,
+  "decision": 1483,
+  "task": "NAGOYA-WAVE1-TIMETABLE-OPERATIONS-SPEC",
+  "checkedOn": "2026-12-14",
+  "spec": "nagoya_wave1_spec.json",
+  "readiness": "nagoya_wave1_readiness.json",
+  "buildsOn": [1405, 1436, 1472, 1476],
+  "swift": "Sources/GamePresentation/NagoyaWave1TimetableSpec.swift",
+  "bases": {
+    "spec": "直接取自 nagoya_wave1_spec.json（尖峰、離峰本數與班距、離峰車種分配、μSKY 28 分、站表）",
+    "gameDefault": "本決策為遊戲排點定的預設值（深夜本數、規劃表定速度、折返秒數、步行秒數），不是官方時刻表數字；官方資料到手時改這裡並同步 Swift",
+    "pending": "公開庫沒有、不猜的項目，全部列在 pendingItems"
+  },
+  "periods": {
+    "peak": "spec.service.peakTph（最混雜 1 小時，國交省混雜率資料等）",
+    "offpeak": "spec.service.offpeakTph（日間標準小時）",
+    "lateNight": "ceil(offpeakTph / 2)，gameDefault"
+  },
+  "formulas": {
+    "headway": "60 / tph 是平均班距（分）；peakHeadwayMin、offpeakHeadwayMin 照抄 spec 的四捨五入值，與 60 / tph 相差不超過 0.15",
+    "departureTemplate": "第 i 班於整點後 phase + floor(i × 3600 / tph) 秒，i = 0..tph-1",
+    "oneWaySeconds": "ceil(round(lengthKm × 1000) × 3600 / (planningSpeedKmh × 1000))；μSKY 用 spec 的 28 分",
+    "roundTripSeconds": "直線：2 × (最慢班型 oneWaySeconds + minTurnaroundSeconds)；環狀：一圈 oneWaySeconds + minTurnaroundSeconds（金山的每圈調整時間）",
+    "requiredActiveConsists": "ceil(roundTripSeconds × tph / 3600)，等同 ceil(roundTripMinutes / (60 / tph))；整數運算；環狀線兩個方向各算一次再相加",
+    "fleetUpperBound": "線別 fleet 以最慢班型的整線來回乘上最繁忙區段的 tph，是上限而不是官方運用數"
+  },
+  "minTurnaroundFloorSeconds": 120,
+  "lines": [
+    {
+      "id": "meitetsu:TA",
+      "topology": "linear",
+      "peakTph": 17,
+      "peakHeadwayMin": 3.5,
+      "offpeakTph": 8,
+      "offpeakHeadwayMin": 7.5,
+      "lateNightTph": 4,
+      "lateNightBasis": "gameDefault",
+      "minTurnaroundSeconds": 300,
+      "departureTemplate": {
+        "peak": [0, 211, 423, 635, 847, 1058, 1270, 1482, 1694, 1905, 2117, 2329, 2541, 2752, 2964, 3176, 3388],
+        "offpeak": [0, 450, 900, 1350, 1800, 2250, 2700, 3150],
+        "lateNight": [0, 900, 1800, 2700]
+      },
+      "patterns": [
+        {
+          "id": "meitetsu:TA|musky",
+          "gameService": "μSKY",
+          "stops": ["NH36", "NH34", "NH33", "TA24"],
+          "partialStops": ["TA09", "TA22"],
+          "peakTph": null,
+          "offpeakTph": 2,
+          "lateNightTph": 0,
+          "oneWaySeconds": 1680,
+          "oneWayBasis": "spec",
+          "planningSpeedKmh": null,
+          "series": "2000系 ミュースカイ",
+          "cars": 8,
+          "modelKey": "nagoya-wave1/meitetsu-2000-musky",
+          "modelStatus": "pendingWave1Model"
+        },
+        {
+          "id": "meitetsu:TA|ltdexp",
+          "gameService": "特急",
+          "stops": ["NH36", "NH34", "NH33", "TA09", "TA22", "TA24"],
+          "partialStops": ["TA10", "TA12", "TA16", "TA23"],
+          "peakTph": null,
+          "offpeakTph": 2,
+          "lateNightTph": 0,
+          "oneWaySeconds": 2193,
+          "oneWayBasis": "gameDefault",
+          "planningSpeedKmh": 55,
+          "series": "2200系",
+          "cars": 8,
+          "modelKey": "nagoya-wave1/meitetsu-2200",
+          "modelStatus": "pendingWave1Model"
+        },
+        {
+          "id": "meitetsu:TA|local",
+          "gameService": "普通",
+          "stops": ["NH36", "NH34", "NH33", "TA03", "TA07", "TA09", "TA10", "TA12", "TA16", "TA22", "TA23", "TA24"],
+          "partialStops": [],
+          "peakTph": null,
+          "offpeakTph": 4,
+          "lateNightTph": 4,
+          "oneWaySeconds": 3015,
+          "oneWayBasis": "gameDefault",
+          "planningSpeedKmh": 40,
+          "series": "3300系等一般車",
+          "cars": 6,
+          "modelKey": "nagoya-wave1/meitetsu-3300-general",
+          "modelStatus": "pendingWave1Model"
+        }
+      ],
+      "overtakes": [
+        {
+          "faster": "meitetsu:TA|musky",
+          "slower": "meitetsu:TA|ltdexp",
+          "atStations": "pending"
+        },
+        {
+          "faster": "meitetsu:TA|musky",
+          "slower": "meitetsu:TA|local",
+          "atStations": "pending"
+        },
+        {
+          "faster": "meitetsu:TA|ltdexp",
+          "slower": "meitetsu:TA|local",
+          "atStations": "pending"
+        }
+      ],
+      "fleet": {
+        "basisPattern": "meitetsu:TA|local",
+        "roundTripSeconds": 6630,
+        "peak": 32,
+        "offpeak": 15,
+        "lateNight": 8
+      },
+      "nightStabling": {
+        "consists": 32,
+        "depot": "pending",
+        "trackCount": null
+      },
+      "offpeakVerified": true
+    },
+    {
+      "id": "jrcentral:CA",
+      "topology": "linear",
+      "peakTph": 15,
+      "peakHeadwayMin": 4.0,
+      "offpeakTph": 8,
+      "offpeakHeadwayMin": 7.5,
+      "lateNightTph": 4,
+      "lateNightBasis": "gameDefault",
+      "minTurnaroundSeconds": 300,
+      "departureTemplate": {
+        "peak": [0, 240, 480, 720, 960, 1200, 1440, 1680, 1920, 2160, 2400, 2640, 2880, 3120, 3360],
+        "offpeak": [0, 450, 900, 1350, 1800, 2250, 2700, 3150],
+        "lateNight": [0, 900, 1800, 2700]
+      },
+      "patterns": [
+        {
+          "id": "jrcentral:CA|newrapid",
+          "gameService": "新快速",
+          "stops": ["CA42", "CA47", "CA52", "CA54", "CA58", "CA60", "CA66", "CA68", "CA72", "CA74"],
+          "partialStops": ["CA71"],
+          "peakTph": null,
+          "offpeakTph": 4,
+          "lateNightTph": 0,
+          "oneWaySeconds": 5282,
+          "oneWayBasis": "gameDefault",
+          "planningSpeedKmh": 70,
+          "series": "313系 5000番台",
+          "cars": 8,
+          "modelKey": "nagoya-wave1/jrc-313-5000",
+          "modelStatus": "pendingWave1Model"
+        },
+        {
+          "id": "jrcentral:CA|local",
+          "gameService": "普通",
+          "stops": ["CA42", "CA47", "CA52", "CA54", "CA58", "CA60", "CA61", "CA66", "CA68", "CA71", "CA72", "CA74"],
+          "partialStops": [],
+          "peakTph": null,
+          "offpeakTph": 4,
+          "lateNightTph": 4,
+          "oneWaySeconds": 8216,
+          "oneWayBasis": "gameDefault",
+          "planningSpeedKmh": 45,
+          "series": "313系 0番台",
+          "cars": 4,
+          "modelKey": "nagoya-wave1/jrc-313-0",
+          "modelStatus": "pendingWave1Model"
+        }
+      ],
+      "overtakes": [
+        {
+          "faster": "jrcentral:CA|newrapid",
+          "slower": "jrcentral:CA|local",
+          "atStations": "pending"
+        }
+      ],
+      "fleet": {
+        "basisPattern": "jrcentral:CA|local",
+        "roundTripSeconds": 17032,
+        "peak": 71,
+        "offpeak": 38,
+        "lateNight": 19
+      },
+      "nightStabling": {
+        "consists": 71,
+        "depot": "pending",
+        "trackCount": null
+      },
+      "offpeakVerified": true
+    },
+    {
+      "id": "jrcentral:CF",
+      "topology": "linear",
+      "peakTph": 14,
+      "peakHeadwayMin": 4.3,
+      "offpeakTph": 6,
+      "offpeakHeadwayMin": 10.0,
+      "lateNightTph": 3,
+      "lateNightBasis": "gameDefault",
+      "minTurnaroundSeconds": 240,
+      "departureTemplate": {
+        "peak": [0, 257, 514, 771, 1028, 1285, 1542, 1800, 2057, 2314, 2571, 2828, 3085, 3342],
+        "offpeak": [0, 600, 1200, 1800, 2400, 3000],
+        "lateNight": [0, 1200, 2400]
+      },
+      "patterns": [
+        {
+          "id": "jrcentral:CF|sectrapid",
+          "gameService": "區間快速",
+          "stops": ["CF00", "CF01", "CF03", "CF04", "CF06", "CF07", "CF09", "CF12"],
+          "partialStops": ["CF02", "CF05", "CF08"],
+          "peakTph": null,
+          "offpeakTph": 3,
+          "lateNightTph": 0,
+          "oneWaySeconds": 2896,
+          "oneWayBasis": "gameDefault",
+          "planningSpeedKmh": 45,
+          "series": "315系 0番台",
+          "cars": 8,
+          "modelKey": "nagoya-wave1/jrc-315-0",
+          "modelStatus": "pendingWave1Model"
+        },
+        {
+          "id": "jrcentral:CF|local",
+          "gameService": "普通",
+          "stops": ["CF00", "CF01", "CF02", "CF03", "CF04", "CF05", "CF06", "CF07", "CF08", "CF09", "CF12"],
+          "partialStops": [],
+          "peakTph": null,
+          "offpeakTph": 3,
+          "lateNightTph": 3,
+          "oneWaySeconds": 3430,
+          "oneWayBasis": "gameDefault",
+          "planningSpeedKmh": 38,
+          "series": "315系 0番台",
+          "cars": 8,
+          "modelKey": "nagoya-wave1/jrc-315-0",
+          "modelStatus": "pendingWave1Model"
+        }
+      ],
+      "overtakes": [
+        {
+          "faster": "jrcentral:CF|sectrapid",
+          "slower": "jrcentral:CF|local",
+          "atStations": "pending"
+        }
+      ],
+      "fleet": {
+        "basisPattern": "jrcentral:CF|local",
+        "roundTripSeconds": 7340,
+        "peak": 29,
+        "offpeak": 13,
+        "lateNight": 7
+      },
+      "nightStabling": {
+        "consists": 29,
+        "depot": "pending",
+        "trackCount": null
+      },
+      "offpeakVerified": true
+    },
+    {
+      "id": "kintetsu:E",
+      "topology": "linear",
+      "peakTph": 18,
+      "peakHeadwayMin": 3.3,
+      "offpeakTph": 8,
+      "offpeakHeadwayMin": 7.5,
+      "lateNightTph": 4,
+      "lateNightBasis": "gameDefault",
+      "minTurnaroundSeconds": 300,
+      "departureTemplate": {
+        "peak": [0, 200, 400, 600, 800, 1000, 1200, 1400, 1600, 1800, 2000, 2200, 2400, 2600, 2800, 3000, 3200, 3400],
+        "offpeak": [0, 450, 900, 1350, 1800, 2250, 2700, 3150],
+        "lateNight": [0, 900, 1800, 2700]
+      },
+      "patterns": [
+        {
+          "id": "kintetsu:E|express",
+          "gameService": "急行",
+          "stops": ["E01", "E08", "E11", "E13", "E17", "E21", "E31", "E39"],
+          "partialStops": ["E24", "E29", "E38"],
+          "peakTph": null,
+          "offpeakTph": 3,
+          "lateNightTph": 0,
+          "oneWaySeconds": 4353,
+          "oneWayBasis": "gameDefault",
+          "planningSpeedKmh": 55,
+          "series": "5200系",
+          "cars": 4,
+          "modelKey": "nagoya-wave1/kintetsu-5200",
+          "modelStatus": "pendingWave1Model"
+        },
+        {
+          "id": "kintetsu:E|local",
+          "gameService": "普通",
+          "stops": ["E01", "E08", "E11", "E13", "E17", "E21", "E24", "E29", "E31", "E38", "E39"],
+          "partialStops": [],
+          "peakTph": null,
+          "offpeakTph": 5,
+          "lateNightTph": 4,
+          "oneWaySeconds": 5985,
+          "oneWayBasis": "gameDefault",
+          "planningSpeedKmh": 40,
+          "series": "1000、1010、1201、1230系群、9000系等",
+          "cars": 3,
+          "modelKey": "nagoya-wave1/kintetsu-1000-group",
+          "modelStatus": "pendingWave1Model"
+        }
+      ],
+      "overtakes": [
+        {
+          "faster": "kintetsu:E|express",
+          "slower": "kintetsu:E|local",
+          "atStations": "pending"
+        }
+      ],
+      "fleet": {
+        "basisPattern": "kintetsu:E|local",
+        "roundTripSeconds": 12570,
+        "peak": 63,
+        "offpeak": 28,
+        "lateNight": 14
+      },
+      "nightStabling": {
+        "consists": 63,
+        "depot": "pending",
+        "trackCount": null
+      },
+      "offpeakVerified": false
+    },
+    {
+      "id": "nagoyasubway:H",
+      "topology": "linear",
+      "peakTph": 20,
+      "peakHeadwayMin": 3.0,
+      "offpeakTph": 10,
+      "offpeakHeadwayMin": 6.0,
+      "lateNightTph": 5,
+      "lateNightBasis": "gameDefault",
+      "minTurnaroundSeconds": 180,
+      "departureTemplate": {
+        "peak": [0, 180, 360, 540, 720, 900, 1080, 1260, 1440, 1620, 1800, 1980, 2160, 2340, 2520, 2700, 2880, 3060, 3240, 3420],
+        "offpeak": [0, 360, 720, 1080, 1440, 1800, 2160, 2520, 2880, 3240],
+        "lateNight": [0, 720, 1440, 2160, 2880]
+      },
+      "patterns": [
+        {
+          "id": "nagoyasubway:H|local",
+          "gameService": "普通",
+          "stops": ["H01", "H03", "H04", "H08", "H09", "H10", "H12", "H13", "H14", "H16", "H17", "H18", "H20", "H22"],
+          "partialStops": [],
+          "peakTph": 20,
+          "offpeakTph": 10,
+          "lateNightTph": 5,
+          "oneWaySeconds": 2318,
+          "oneWayBasis": "gameDefault",
+          "planningSpeedKmh": 32,
+          "series": "N1000形",
+          "cars": 6,
+          "modelKey": "nagoya-wave1/nagoya-subway-n1000",
+          "modelStatus": "pendingWave1Model"
+        }
+      ],
+      "overtakes": [],
+      "fleet": {
+        "basisPattern": "nagoyasubway:H|local",
+        "roundTripSeconds": 4996,
+        "peak": 28,
+        "offpeak": 14,
+        "lateNight": 7
+      },
+      "nightStabling": {
+        "consists": 28,
+        "depot": "pending",
+        "trackCount": null
+      },
+      "offpeakVerified": false
+    },
+    {
+      "id": "nagoyasubway:M",
+      "topology": "loop",
+      "peakTph": 19,
+      "peakHeadwayMin": 3.2,
+      "offpeakTph": 6,
+      "offpeakHeadwayMin": 10.0,
+      "lateNightTph": 3,
+      "lateNightBasis": "gameDefault",
+      "minTurnaroundSeconds": 120,
+      "departureTemplate": {
+        "peak": [0, 189, 378, 568, 757, 947, 1136, 1326, 1515, 1705, 1894, 2084, 2273, 2463, 2652, 2842, 3031, 3221, 3410],
+        "offpeak": [0, 600, 1200, 1800, 2400, 3000],
+        "lateNight": [0, 1200, 2400]
+      },
+      "patterns": [
+        {
+          "id": "nagoyasubway:M|loop",
+          "gameService": "普通（雙向環狀）",
+          "stops": ["M01", "M03", "M05", "M06", "M07", "M11", "M12", "M13", "M17", "M18", "M20", "M23"],
+          "partialStops": [],
+          "peakTph": 19,
+          "offpeakTph": 6,
+          "lateNightTph": 3,
+          "oneWaySeconds": 2970,
+          "oneWayBasis": "gameDefault",
+          "planningSpeedKmh": 32,
+          "series": "2000形",
+          "cars": 6,
+          "modelKey": "nagoya-wave1/nagoya-subway-2000",
+          "modelStatus": "pendingWave1Model"
+        }
+      ],
+      "overtakes": [],
+      "fleet": {
+        "basisPattern": "nagoyasubway:M|loop",
+        "roundTripSeconds": 3090,
+        "peak": 34,
+        "offpeak": 12,
+        "lateNight": 6
+      },
+      "nightStabling": {
+        "consists": 34,
+        "depot": "pending",
+        "trackCount": null
+      },
+      "offpeakVerified": false
+    },
+    {
+      "id": "aonami:AN",
+      "topology": "linear",
+      "peakTph": 6,
+      "peakHeadwayMin": 10.0,
+      "offpeakTph": 4,
+      "offpeakHeadwayMin": 15.0,
+      "lateNightTph": 2,
+      "lateNightBasis": "gameDefault",
+      "minTurnaroundSeconds": 180,
+      "departureTemplate": {
+        "peak": [0, 600, 1200, 1800, 2400, 3000],
+        "offpeak": [0, 900, 1800, 2700],
+        "lateNight": [0, 1800]
+      },
+      "patterns": [
+        {
+          "id": "aonami:AN|local",
+          "gameService": "普通",
+          "stops": ["AN01", "AN02", "AN04", "AN06", "AN07", "AN08", "AN09", "AN11"],
+          "partialStops": [],
+          "peakTph": 6,
+          "offpeakTph": 4,
+          "lateNightTph": 2,
+          "oneWaySeconds": 1440,
+          "oneWayBasis": "gameDefault",
+          "planningSpeedKmh": 38,
+          "series": "1000形",
+          "cars": 4,
+          "modelKey": "nagoya-wave1/aonami-1000",
+          "modelStatus": "pendingWave1Model"
+        }
+      ],
+      "overtakes": [],
+      "fleet": {
+        "basisPattern": "aonami:AN|local",
+        "roundTripSeconds": 3240,
+        "peak": 6,
+        "offpeak": 4,
+        "lateNight": 2
+      },
+      "nightStabling": {
+        "consists": 6,
+        "depot": "pending",
+        "trackCount": null
+      },
+      "offpeakVerified": true
+    }
+  ],
+  "meijoLoop": {
+    "lineID": "nagoyasubway:M",
+    "referenceStation": "M01",
+    "clockwise": ["M01", "M03", "M05", "M06", "M07", "M11", "M12", "M13", "M17", "M18", "M20", "M23", "M24", "M25", "M26", "M27", "M28", "M01"],
+    "counterClockwise": ["M01", "M28", "M27", "M26", "M25", "M24", "M23", "M20", "M18", "M17", "M13", "M12", "M11", "M07", "M06", "M05", "M03", "M01"],
+    "clockwiseJA": "右回り",
+    "counterClockwiseJA": "左回り",
+    "directionNote": "clockwise 取站號遞增（金山→上前津→榮…→新瑞橋→金山），counterClockwise 取遞減；官方「右回り／左回り」與站號方向的對應依 spec 的 uncertain 待官方時刻表確認",
+    "lapSeconds": 2970,
+    "recoverySecondsPerLap": 120,
+    "antiSimultaneousGuardSeconds": 60,
+    "phaseRule": "clockwise 自 M01 以 0 秒起發；counterClockwise 晚 3600 / (2 × tph)（整數除法）秒，兩向在 M01 的最近間隔不小於 antiSimultaneousGuardSeconds",
+    "dispatch": {
+      "peak": {
+        "tph": 19,
+        "clockwise": [0, 189, 378, 568, 757, 947, 1136, 1326, 1515, 1705, 1894, 2084, 2273, 2463, 2652, 2842, 3031, 3221, 3410],
+        "counterClockwise": [94, 283, 472, 662, 851, 1041, 1230, 1420, 1609, 1799, 1988, 2178, 2367, 2557, 2746, 2936, 3125, 3315, 3504]
+      },
+      "offpeak": {
+        "tph": 6,
+        "clockwise": [0, 600, 1200, 1800, 2400, 3000],
+        "counterClockwise": [300, 900, 1500, 2100, 2700, 3300]
+      },
+      "lateNight": {
+        "tph": 3,
+        "clockwise": [0, 1200, 2400],
+        "counterClockwise": [600, 1800, 3000]
+      }
+    },
+    "meikoThroughRunningInWave1": false,
+    "meiko": "名港線（金山—名古屋港）與名城線在金山（M01）分岐直通；nagoya_wave1_spec.json 沒有收錄名港線各站，Wave 1 不排它的班，留作後續擴充（決策 1405、1476）"
+  },
+  "airportExpress": {
+    "lineID": "meitetsu:TA",
+    "pattern": "meitetsu:TA|musky",
+    "origin": "NH36",
+    "railStation": "TA24",
+    "airportIATA": "NGO",
+    "strictSubsetOf": ["meitetsu:TA|ltdexp", "meitetsu:TA|local"],
+    "oneWayFrom": "airport.fastestRailToMeitetsuNagoyaMin（28 分 × 60）",
+    "flightBankWindows": "pending",
+    "overtakeRule": "μSKY 與特急的停站（含部分停車站）都是普通停站的嚴格子集，單程時間嚴格較短；離峰 8 本/h 中 μSKY 2、特急 2、普通 4（spec 的準急 2 本併入遊戲的「普通」，因為 gameServices 沒有準急）。待避站在官方配線確認前不指定"
+  },
+  "transfers": [
+    {
+      "hub": "nagoya",
+      "pairs": [
+        {
+          "a": "CA68",
+          "b": "CF00",
+          "walkSeconds": 120,
+          "basis": "gameDefault"
+        },
+        {
+          "a": "CA68",
+          "b": "H08",
+          "walkSeconds": 300,
+          "basis": "gameDefault"
+        },
+        {
+          "a": "CA68",
+          "b": "AN01",
+          "walkSeconds": 240,
+          "basis": "gameDefault"
+        },
+        {
+          "a": "CA68",
+          "b": "NH36",
+          "walkSeconds": 300,
+          "basis": "gameDefault"
+        },
+        {
+          "a": "CA68",
+          "b": "E01",
+          "walkSeconds": 300,
+          "basis": "gameDefault"
+        },
+        {
+          "a": "CF00",
+          "b": "H08",
+          "walkSeconds": 300,
+          "basis": "gameDefault"
+        },
+        {
+          "a": "CF00",
+          "b": "AN01",
+          "walkSeconds": 240,
+          "basis": "gameDefault"
+        },
+        {
+          "a": "CF00",
+          "b": "NH36",
+          "walkSeconds": 300,
+          "basis": "gameDefault"
+        },
+        {
+          "a": "CF00",
+          "b": "E01",
+          "walkSeconds": 300,
+          "basis": "gameDefault"
+        },
+        {
+          "a": "H08",
+          "b": "AN01",
+          "walkSeconds": 420,
+          "basis": "gameDefault"
+        },
+        {
+          "a": "H08",
+          "b": "NH36",
+          "walkSeconds": 300,
+          "basis": "gameDefault"
+        },
+        {
+          "a": "H08",
+          "b": "E01",
+          "walkSeconds": 300,
+          "basis": "gameDefault"
+        },
+        {
+          "a": "AN01",
+          "b": "NH36",
+          "walkSeconds": 420,
+          "basis": "gameDefault"
+        },
+        {
+          "a": "AN01",
+          "b": "E01",
+          "walkSeconds": 420,
+          "basis": "gameDefault"
+        },
+        {
+          "a": "NH36",
+          "b": "E01",
+          "walkSeconds": 240,
+          "basis": "gameDefault"
+        }
+      ],
+      "external": [
+        {
+          "member": "CA68",
+          "target": "tokaidoshinkansen",
+          "walkSeconds": 180,
+          "inWave1": false,
+          "basis": "gameDefault"
+        },
+        {
+          "member": "CF00",
+          "target": "tokaidoshinkansen",
+          "walkSeconds": 180,
+          "inWave1": false,
+          "basis": "gameDefault"
+        },
+        {
+          "member": "H08",
+          "target": "tokaidoshinkansen",
+          "walkSeconds": 360,
+          "inWave1": false,
+          "basis": "gameDefault"
+        },
+        {
+          "member": "AN01",
+          "target": "tokaidoshinkansen",
+          "walkSeconds": 300,
+          "inWave1": false,
+          "basis": "gameDefault"
+        },
+        {
+          "member": "NH36",
+          "target": "tokaidoshinkansen",
+          "walkSeconds": 420,
+          "inWave1": false,
+          "basis": "gameDefault"
+        },
+        {
+          "member": "E01",
+          "target": "tokaidoshinkansen",
+          "walkSeconds": 420,
+          "inWave1": false,
+          "basis": "gameDefault"
+        }
+      ]
+    },
+    {
+      "hub": "kanayama",
+      "pairs": [
+        {
+          "a": "NH34",
+          "b": "CA66",
+          "walkSeconds": 180,
+          "basis": "gameDefault"
+        },
+        {
+          "a": "NH34",
+          "b": "CF01",
+          "walkSeconds": 180,
+          "basis": "gameDefault"
+        },
+        {
+          "a": "NH34",
+          "b": "M01",
+          "walkSeconds": 240,
+          "basis": "gameDefault"
+        },
+        {
+          "a": "CA66",
+          "b": "CF01",
+          "walkSeconds": 120,
+          "basis": "gameDefault"
+        },
+        {
+          "a": "CA66",
+          "b": "M01",
+          "walkSeconds": 240,
+          "basis": "gameDefault"
+        },
+        {
+          "a": "CF01",
+          "b": "M01",
+          "walkSeconds": 240,
+          "basis": "gameDefault"
+        }
+      ],
+      "external": []
+    },
+    {
+      "hub": "sakae",
+      "pairs": [
+        {
+          "a": "H10",
+          "b": "M05",
+          "walkSeconds": 180,
+          "basis": "gameDefault"
+        }
+      ],
+      "external": []
+    },
+    {
+      "hub": "ozone",
+      "pairs": [
+        {
+          "a": "CF04",
+          "b": "M12",
+          "walkSeconds": 240,
+          "basis": "gameDefault"
+        }
+      ],
+      "external": []
+    },
+    {
+      "hub": "chikusa",
+      "pairs": [
+        {
+          "a": "CF03",
+          "b": "H12",
+          "walkSeconds": 180,
+          "basis": "gameDefault"
+        }
+      ],
+      "external": []
+    },
+    {
+      "hub": "motoyama",
+      "pairs": [
+        {
+          "a": "H16",
+          "b": "M17",
+          "walkSeconds": 180,
+          "basis": "gameDefault"
+        }
+      ],
+      "external": []
+    },
+    {
+      "hub": "chubu-airport",
+      "pairs": [],
+      "external": [
+        {
+          "member": "TA24",
+          "target": "airport:NGO",
+          "walkSeconds": null,
+          "inWave1": false,
+          "basis": "pending"
+        }
+      ]
+    },
+    {
+      "hub": "gifu",
+      "pairs": [],
+      "external": [
+        {
+          "member": "CA74",
+          "target": "outside:meitetsu-gifu",
+          "walkSeconds": null,
+          "inWave1": false,
+          "basis": "pending"
+        }
+      ]
+    },
+    {
+      "hub": "toyohashi",
+      "pairs": [],
+      "external": [
+        {
+          "member": "CA42",
+          "target": "tokaidoshinkansen",
+          "walkSeconds": 180,
+          "inWave1": false,
+          "basis": "gameDefault"
+        }
+      ]
+    }
+  ],
+  "shinkansen": {
+    "system": "tokaidoshinkansen",
+    "inWave1": false,
+    "portals": ["portal-tokaido-central", "portal-tokaido-east"],
+    "services": [
+      {
+        "name": "のぞみ",
+        "stopsAt": ["nagoya"],
+        "partialStopsAt": []
+      },
+      {
+        "name": "ひかり",
+        "stopsAt": ["nagoya"],
+        "partialStopsAt": ["toyohashi"]
+      },
+      {
+        "name": "こだま",
+        "stopsAt": ["nagoya", "toyohashi"],
+        "partialStopsAt": []
+      }
+    ],
+    "connectionWindowRule": "Wave 1 線之間：[walkSeconds, walkSeconds + ceil(3600 / 接續線該時段 tph)]；新幹線端只給下限 walkSeconds，上限待新幹線班次（Wave 1 範圍外）",
+    "note": "東海道新幹線不在 Wave 1：只登錄名古屋、豐橋兩樞紐的步行緩衝與 MultiRegionContracts 的兩座邊界 Portal，不排新幹線的班"
+  },
+  "outOfScope": ["東海道新幹線的班次（只登錄轉乘緩衝與邊界 Portal）", "名港線（金山—名古屋港）直通與各站", "櫻通線、鶴舞線、上飯田線", "名鐵名古屋本線（名鉄岐阜、豊橋方向）、豊橋鐵道"],
+  "pendingItems": [
+    {
+      "scope": "timetable",
+      "field": "departureSecondsByStation",
+      "reason": "公開庫沒有逐站官方發車秒表；departureTemplate 只是以平均班距排的整點模板"
+    },
+    {
+      "scope": "patterns",
+      "field": "oneWaySeconds",
+      "reason": "除 μSKY（spec 的 28 分）外，單程秒數都由 planningSpeedKmh 推算，待官方時刻表核對"
+    },
+    {
+      "scope": "transfers",
+      "field": "walkSeconds",
+      "reason": "各樞紐步行轉乘秒數是遊戲預設值，待實地或營運者公開的轉乘時間核對"
+    },
+    {
+      "scope": "meitetsu:TA",
+      "field": "peakTph.split",
+      "reason": "spec 只有尖峰合計本數，各車種分配待官方時刻表"
+    },
+    {
+      "scope": "meitetsu:TA",
+      "field": "lateNightTph",
+      "reason": "深夜本數取 ceil(offpeakTph / 2) 的遊戲預設，末班時刻待官方時刻表"
+    },
+    {
+      "scope": "meitetsu:TA",
+      "field": "nightStabling.depot",
+      "reason": "夜間留置的車庫名稱與股道數公開庫沒有"
+    },
+    {
+      "scope": "meitetsu:TA",
+      "field": "modelKeys",
+      "reason": "代表車型的 3D 模型尚未交付，鍵名是 Wave 1 預留"
+    },
+    {
+      "scope": "meitetsu:TA|musky",
+      "field": "partialStops",
+      "reason": "部分列車停靠的站，待官方停車站一覽"
+    },
+    {
+      "scope": "meitetsu:TA|ltdexp",
+      "field": "partialStops",
+      "reason": "部分列車停靠的站，待官方停車站一覽"
+    },
+    {
+      "scope": "meitetsu:TA|musky>meitetsu:TA|ltdexp",
+      "field": "atStations",
+      "reason": "待避站待官方配線與時刻表"
+    },
+    {
+      "scope": "meitetsu:TA|musky>meitetsu:TA|local",
+      "field": "atStations",
+      "reason": "待避站待官方配線與時刻表"
+    },
+    {
+      "scope": "meitetsu:TA|ltdexp>meitetsu:TA|local",
+      "field": "atStations",
+      "reason": "待避站待官方配線與時刻表"
+    },
+    {
+      "scope": "jrcentral:CA",
+      "field": "peakTph.split",
+      "reason": "spec 只有尖峰合計本數，各車種分配待官方時刻表"
+    },
+    {
+      "scope": "jrcentral:CA",
+      "field": "lateNightTph",
+      "reason": "深夜本數取 ceil(offpeakTph / 2) 的遊戲預設，末班時刻待官方時刻表"
+    },
+    {
+      "scope": "jrcentral:CA",
+      "field": "nightStabling.depot",
+      "reason": "夜間留置的車庫名稱與股道數公開庫沒有"
+    },
+    {
+      "scope": "jrcentral:CA",
+      "field": "modelKeys",
+      "reason": "代表車型的 3D 模型尚未交付，鍵名是 Wave 1 預留"
+    },
+    {
+      "scope": "jrcentral:CA|newrapid",
+      "field": "partialStops",
+      "reason": "部分列車停靠的站，待官方停車站一覽"
+    },
+    {
+      "scope": "jrcentral:CA|newrapid>jrcentral:CA|local",
+      "field": "atStations",
+      "reason": "待避站待官方配線與時刻表"
+    },
+    {
+      "scope": "jrcentral:CF",
+      "field": "peakTph.split",
+      "reason": "spec 只有尖峰合計本數，各車種分配待官方時刻表"
+    },
+    {
+      "scope": "jrcentral:CF",
+      "field": "lateNightTph",
+      "reason": "深夜本數取 ceil(offpeakTph / 2) 的遊戲預設，末班時刻待官方時刻表"
+    },
+    {
+      "scope": "jrcentral:CF",
+      "field": "nightStabling.depot",
+      "reason": "夜間留置的車庫名稱與股道數公開庫沒有"
+    },
+    {
+      "scope": "jrcentral:CF",
+      "field": "modelKeys",
+      "reason": "代表車型的 3D 模型尚未交付，鍵名是 Wave 1 預留"
+    },
+    {
+      "scope": "jrcentral:CF|sectrapid",
+      "field": "partialStops",
+      "reason": "部分列車停靠的站，待官方停車站一覽"
+    },
+    {
+      "scope": "jrcentral:CF|sectrapid>jrcentral:CF|local",
+      "field": "atStations",
+      "reason": "待避站待官方配線與時刻表"
+    },
+    {
+      "scope": "kintetsu:E",
+      "field": "peakTph.split",
+      "reason": "spec 只有尖峰合計本數，各車種分配待官方時刻表"
+    },
+    {
+      "scope": "kintetsu:E",
+      "field": "offpeakTph",
+      "reason": "spec 的離峰本數或分配只有單一來源"
+    },
+    {
+      "scope": "kintetsu:E",
+      "field": "lateNightTph",
+      "reason": "深夜本數取 ceil(offpeakTph / 2) 的遊戲預設，末班時刻待官方時刻表"
+    },
+    {
+      "scope": "kintetsu:E",
+      "field": "nightStabling.depot",
+      "reason": "夜間留置的車庫名稱與股道數公開庫沒有"
+    },
+    {
+      "scope": "kintetsu:E",
+      "field": "modelKeys",
+      "reason": "代表車型的 3D 模型尚未交付，鍵名是 Wave 1 預留"
+    },
+    {
+      "scope": "kintetsu:E|express",
+      "field": "partialStops",
+      "reason": "部分列車停靠的站，待官方停車站一覽"
+    },
+    {
+      "scope": "kintetsu:E|express>kintetsu:E|local",
+      "field": "atStations",
+      "reason": "待避站待官方配線與時刻表"
+    },
+    {
+      "scope": "nagoyasubway:H",
+      "field": "offpeakTph",
+      "reason": "spec 的離峰本數或分配只有單一來源"
+    },
+    {
+      "scope": "nagoyasubway:H",
+      "field": "lateNightTph",
+      "reason": "深夜本數取 ceil(offpeakTph / 2) 的遊戲預設，末班時刻待官方時刻表"
+    },
+    {
+      "scope": "nagoyasubway:H",
+      "field": "nightStabling.depot",
+      "reason": "夜間留置的車庫名稱與股道數公開庫沒有"
+    },
+    {
+      "scope": "nagoyasubway:H",
+      "field": "modelKeys",
+      "reason": "代表車型的 3D 模型尚未交付，鍵名是 Wave 1 預留"
+    },
+    {
+      "scope": "nagoyasubway:M",
+      "field": "offpeakTph",
+      "reason": "spec 的離峰本數或分配只有單一來源"
+    },
+    {
+      "scope": "nagoyasubway:M",
+      "field": "lateNightTph",
+      "reason": "深夜本數取 ceil(offpeakTph / 2) 的遊戲預設，末班時刻待官方時刻表"
+    },
+    {
+      "scope": "nagoyasubway:M",
+      "field": "nightStabling.depot",
+      "reason": "夜間留置的車庫名稱與股道數公開庫沒有"
+    },
+    {
+      "scope": "nagoyasubway:M",
+      "field": "modelKeys",
+      "reason": "代表車型的 3D 模型尚未交付，鍵名是 Wave 1 預留"
+    },
+    {
+      "scope": "aonami:AN",
+      "field": "lateNightTph",
+      "reason": "深夜本數取 ceil(offpeakTph / 2) 的遊戲預設，末班時刻待官方時刻表"
+    },
+    {
+      "scope": "aonami:AN",
+      "field": "nightStabling.depot",
+      "reason": "夜間留置的車庫名稱與股道數公開庫沒有"
+    },
+    {
+      "scope": "aonami:AN",
+      "field": "modelKeys",
+      "reason": "代表車型的 3D 模型尚未交付，鍵名是 Wave 1 預留"
+    },
+    {
+      "scope": "meijoLoop",
+      "field": "directionNames",
+      "reason": "右回り／左回り與站號方向的對應是 spec 的 uncertain"
+    },
+    {
+      "scope": "meijoLoop",
+      "field": "counterClockwiseTph",
+      "reason": "spec 只量了金山→東別院方向，反方向本數先取相同"
+    },
+    {
+      "scope": "airportExpress",
+      "field": "flightBankWindows",
+      "reason": "中部國際機場航班尖峰時段公開庫沒有"
+    },
+    {
+      "scope": "chubu-airport|airport:NGO",
+      "field": "walkSeconds",
+      "reason": "Wave 1 範圍外的轉乘，步行時間待定"
+    },
+    {
+      "scope": "gifu|outside:meitetsu-gifu",
+      "field": "walkSeconds",
+      "reason": "Wave 1 範圍外的轉乘，步行時間待定"
+    },
+    {
+      "scope": "shinkansen",
+      "field": "connectionWindows",
+      "reason": "新幹線班次在 Wave 1 範圍外，接駁窗口只有下限"
+    }
+  ]
+}

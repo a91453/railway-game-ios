@@ -222,6 +222,13 @@ extension Map3DScene {
         // (after stations so elevated stations omit inner piers and add end piers).
         builder.addViaducts()
         builder.mark("viaducts")
+        // Decision 1463: Hong Kong's man-made slopes, their retaining walls
+        // clear of the roads' own (decision 1182), and its footbridges,
+        // clear of the track, where its pack has them.
+        if real != nil, let worldFrame, heights?.footbridges != nil || heights?.slopes != nil {
+            builder.addHongKongWalkways(footbridges: heights?.footbridges, slopes: heights?.slopes, frame: worldFrame)
+            builder.mark("Hong Kong footbridges and slopes")
+        }
         let stations = cleared.union(stationCells).union(runways)
         // MRT-SHELL-CLEAR-OUTLINE: the real buildings are cleared by the
         // runways and what has no outline of its own; the track and the
@@ -424,6 +431,7 @@ extension Map3DScene {
             if !result.batches.isEmpty { builder.mark("field edges") }
         }
         layers = builder.layers
+        hongKongWalkways = builder.state.hongKongWalkways
 
         chunks = builder.takeChunks(keeping: keepingChunks)
         builder.time("chunks")
