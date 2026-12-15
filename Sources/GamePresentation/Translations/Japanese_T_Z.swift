@@ -365,9 +365,11 @@ The Nankai 8300 series joins the train showcase, and runs the Nankai Main Line's
 The New Pingxi Coal Mine near Shifen stopped digging in 1997 and became a museum, but the line kept running. See where this year made and lost money, and start next year from there.	十分の近くの新平渓炭鉱は1997年に採掘をやめて博物館になったが、線路は走り続けた。今年どこで稼いでどこで損したかを見て、来年はそこから始めよう。
 The Nippo Line from Kokura to Oita and on to Miyazaki Airport is on sale on the Japan map, run by the Sonic, the Nichirin and the Hyuga.	日本地図で日豊本線（小倉〜大分〜宮崎空港）を買収できます。「ソニック」「にちりん」「ひゅうが」が走ります。
 The Nishi-Kyushu Shinkansen runs the N700S Kamome, and the suspended monorail has a new model.	西九州新幹線はN700S かもめになり、懸垂式モノレールは新しいモデルになりました。
+The Osaka Metro 20 series joins the train showcase, and runs every other train on the Chuo Line as six cars.	Osaka Metro 20系が車両展示に加わり、中央線で1本おきに6両編成で走るようになりました。
 The OSM base map of real-world maps in Taiwan (OSM in the map style menu), which works without a network: sea, rivers, woods, parks, roads, boundaries and place names. The 3D map lays its sea, rivers, woods, parks and roads on the ground.	台湾の実在の地図の OSM ベースマップ（地図スタイルメニューの「OSM」）。ネットワークなしで表示できます：海、川、森林、公園、道路、境界、地名。3D地図では、海、川、森林、公園、道路を地面に描きます。
 The OSM base map of real-world maps outside Taiwan (OSM in the map style menu).	台湾以外の実在の地図の OSM ベースマップ（地図スタイルメニューの「OSM」）。
 The Osaka Metro 25 series joins the train showcase, and runs the Sennichimae Line's trains as four cars.	Osaka Metro 25系が車両展示に加わり、千日前線で4両編成として走るようになりました。
+The Osaka Metro 30000A series joins the train showcase, and runs every fourth train on the Chuo Line as six cars.	Osaka Metro 30000A系が車両展示に加わり、中央線では4本に1本が同系の6両編成で走るようになりました。
 The Peak Tram in Hong Kong can be followed on the 3D map, and its track now shows ballast, sleepers and rails.	香港のピークトラムを3D地図で追従できるようになり、線路には道床、枕木、レールが描かれます。
 The Pingxi Line is ours now, built for coal and losing money. Reach {0} riders a day and a year's net profit of {1}. The Sky Lantern Festival brings crowds to Shifen and Pingxi: get trains ready for it!	平渓線は私たちの路線になりました。石炭輸送のために造られ、赤字が続いています。1日の利用者{0}人、年間純利益{1}を達成しましょう。天灯祭りには十分と平渓に人が押し寄せます。列車を備えておきましょう！
 The Puyuma's roof now carries two air-conditioning covers per car, as the real train does.	普悠瑪号の屋根を実車どおり、1両につき大きな冷房カバー2つにしました。
