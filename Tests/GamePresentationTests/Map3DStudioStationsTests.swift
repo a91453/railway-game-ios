@@ -38,6 +38,7 @@ final class Map3DStudioStationsTests: XCTestCase {
             .zhuifen: (2568, 1016, 20.42, 7.2), .baoan: (2204, 800, 21.1, 6.8),
             .jiji: (2532, 1168, 24.84, 6.6),
             .guanshanOld: (2894, 1094, 20.0, 7.6), .fuli: (1844, 864, 28.0, 9.2),
+            .yuli: (2418, 1082, 34.0, 9.6),
         ]
         for own in Map3DStudioStation.allCases {
             let want = try XCTUnwrap(expected[own])
@@ -83,6 +84,7 @@ final class Map3DStudioStationsTests: XCTestCase {
         XCTAssertEqual(try station("station-tra_sched-29dab41a").name, "集集")
         XCTAssertEqual(try station("station-tra_sched-d399d60f").name, "關山")
         XCTAssertEqual(try station("station-tra_sched-a040f676").name, "富里")
+        XCTAssertEqual(try station("station-tra_sched-7d7ee06e").name, "玉里")
         for own in Map3DStudioStation.allCases {
             var kit = StationKitBuilder()
             kit.house(try station(own.rawValue))
@@ -347,6 +349,66 @@ final class Map3DStudioStationsTests: XCTestCase {
             let panes = hall.filter { $0.color == Map3DPalette.paneSky && abs($0.y + 1.65) < 0.02 }
             XCTAssertTrue(panes.contains { $0.z < 0.2 }, "window base far \(far)")
             XCTAssertTrue(panes.contains { $0.z > 2.5 }, "window top far \(far)")
+        }
+    }
+
+    /// Decision 1563: Yuli's 2016 facade, skylights and platform canopy.
+    func testYuliStationDecodesAndShowsArchitecturalFeatures() throws {
+        let yuli = Map3DStudioStation.yuli
+        let entry = try station(yuli.rawValue)
+        XCTAssertEqual(entry.name, "玉里")
+        XCTAssertEqual(entry.profile, .regional)
+        XCTAssertEqual(yuli.meshPalette, [
+            Map3DPalette.shopInterior, Map3DPalette.washing[4], Map3DPalette.tankSteel,
+            Map3DPalette.cityRoofs[1].color, Map3DPalette.concrete, Map3DPalette.heritageBrick,
+            Map3DPalette.cityRoofs[2].color, Map3DPalette.tymetroDark, Map3DPalette.paneSky,
+        ])
+        for far in [false, true] {
+            let model = try XCTUnwrap(yuli.model(far: far))
+            let vertices = model.vertices, label = model.name
+            var kit = StationKitBuilder(), recipe = StationKitBuilder()
+            if far {
+                kit.studioStation(yuli, far: true)
+            } else {
+                kit.house(entry)
+            }
+            recipe.genericHouse(entry, expansion: nil, far: far)
+            XCTAssertEqual(kit.mesh.triangleCount, model.triangleCount, label)
+            XCTAssertNotEqual(kit.mesh.triangleCount, recipe.mesh.triangleCount, label)
+            XCTAssertEqual(Set(vertices.map(\.color)), Set(yuli.meshPalette), label)
+            XCTAssertEqual(model.minimum.y, -5.7, accuracy: 0.001, label)
+            XCTAssertEqual(model.maximum.y, 5.8, accuracy: 0.001, label)
+            XCTAssertEqual(try XCTUnwrap(kit.mesh.bounds).min.x, 7, accuracy: 0.01, label)
+
+            // The concrete front rises to the right beneath the wooden soffit.
+            let wall = vertices.filter { $0.color == Map3DPalette.shopInterior && $0.y < -4.4 }
+            XCTAssertTrue(wall.contains { $0.x < -7 && abs($0.z - 8.26) < 0.02 }, "left edge \(label)")
+            XCTAssertTrue(wall.contains { $0.x > 5 && $0.z > 9.2 }, "right edge \(label)")
+            XCTAssertTrue(vertices.contains { $0.color == Map3DPalette.washing[4] && $0.y < -5.6 && $0.z > 9 }, label)
+            for colour in [Map3DPalette.tankSteel, Map3DPalette.paneSky] {
+                XCTAssertTrue(vertices.contains {
+                    $0.color == colour && $0.x < -9 && $0.y < -2 && $0.y > -5 && $0.z > 7
+                }, "skylight \(label)")
+            }
+
+            let gallery = vertices.filter { $0.x < -8 && $0.y < -2 }
+            XCTAssertTrue(gallery.contains { $0.color == Map3DPalette.heritageBrick && $0.z > 4 }, label)
+            let panes = gallery.filter { $0.color == Map3DPalette.paneSky && abs($0.y + 2.18) < 0.01 }
+            XCTAssertTrue(panes.contains { $0.z < 0.5 }, "lower gallery \(label)")
+            XCTAssertTrue(panes.contains { $0.z > 6 }, "upper gallery \(label)")
+            XCTAssertTrue(gallery.contains { $0.color == Map3DPalette.tymetroDark && $0.y < -4.5 && $0.z > 7 }, label)
+            // The three high windows on the right share one pane in the far model.
+            let vents = vertices.filter {
+                $0.color == Map3DPalette.paneSky && abs($0.x - 5.97) < 0.02 && $0.y < -1.8 && $0.z > 6.3
+            }
+            XCTAssertEqual(Set(vents.map(\.y)).count, far ? 2 : 6, "high windows \(label)")
+
+            let posts = vertices.filter { $0.color == Map3DPalette.cityRoofs[2].color && $0.y > 5.2 }
+            XCTAssertTrue(posts.contains { $0.x < -15 && $0.z > 3.5 }, "platform posts \(label)")
+            let canopy = vertices.filter { $0.color == Map3DPalette.cityRoofs[1].color && $0.y > 5.7 }
+            for end: Float in [-16.8, 16.8] {
+                XCTAssertTrue(canopy.contains { abs($0.x - end) < 0.01 && abs($0.z - 3.86) < 0.01 }, "canopy \(label)")
+            }
         }
     }
 

@@ -165,6 +165,7 @@
     "A1": "RealLineLaneRoundTripTests",
     "A3": "RealLineQuadMainTracksTests",
     "A4": "QuadTrackBindingTests",
+    "A5": "QuadBindingPlannerTests",
     "B0": "KeihanQuadLayoutTests",
     "B3": "QuadWalkTests",
     "B4": "QuadRunPlanTests",
