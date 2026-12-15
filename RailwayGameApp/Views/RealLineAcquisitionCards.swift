@@ -547,7 +547,7 @@ struct AirRoutesPage: View {
             Button {
                 session.setAirRouteSize(id, to: size)
             } label: {
-                Text(verbatim: language.text("Fly \(size.name(in: .english))", "改用\(size.name(in: .traditionalChinese))"))
+                Text(verbatim: language.text("Fly \(size.name(in: language))", "改用\(size.name(in: .traditionalChinese))"))
             }
         } message: { change in
             let id = change.id, size = change.size

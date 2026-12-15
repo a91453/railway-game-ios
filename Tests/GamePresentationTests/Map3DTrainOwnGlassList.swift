@@ -133,6 +133,7 @@ enum Map3DTrainOwnGlassList {
         "set-osakaMetro20", // Decision 1475: the Osaka Metro 20 series, near and far.
         "set-nagoyaN1000", // Decision 1551: the Higashiyama Line, near and far.
         "set-hanshin8000", // Decision 1473: the Hanshin 8000 series, near and far.
+        "set-jrcentral315", // Decision 1550: the JR Central 315 series, near and far.
     ]
 
     /// Every studio car checked face by face (`Map3DTrainOwnGlassTests`):
@@ -217,6 +218,14 @@ enum Map3DTrainOwnGlassList {
         { far in Map3DOsakaMetro20.Unit.allCases.map { Map3DOsakaMetro20.model($0, far: far) } }, // Decision 1475: the Osaka Metro 20 series.
         { far in Map3DNagoyaN1000.Unit.allCases.map { Map3DNagoyaN1000.model($0, far: far) } }, // Decision 1551.
         { far in Map3DHanshin8000.Unit.allCases.map { Map3DHanshin8000.model($0, far: far) } }, // Decision 1473: the Hanshin 8000 series.
+        { far in Map3DJRCentral315.Unit.allCases.map { Map3DJRCentral315.model($0, far: far) } }, // Decision 1550: the JR Central 315 series.
+    ]
+
+    /// Decision 1550: use exact names here because the 315's mid-panto
+    /// shares the mid prefix but has extra dark faces picked up by colour.
+    static let darkNeverGlassExact: Set<String> = [
+        "jrcentral-315-cab", "jrcentral-315-cab-far",
+        "jrcentral-315-mid", "jrcentral-315-mid-far",
     ]
 
     /// The studio cars whose dark faces were never taken for glass, so
