@@ -293,8 +293,8 @@ extension GameSession {
         let language = language
         let bought = perform(edit) { _, before, after in
             let price = before.economy.balance - after.economy.balance
-            return language.text("\(listing.title(in: .english)) now flies, for \(price.moneyText).",
-                                 "\(listing.title(in: .traditionalChinese)) 開航了，花費 \(price.moneyText)。")
+            return language.text("\(listing.title(in: language)) now flies, for \(price.moneyText).",
+                                 "\(listing.title(in: language)) 開航了，花費 \(price.moneyText)。")
         } != nil
         // Decision 763: a route to a closed map's airport opens it.
         if bought { onAirRouteBought?() }

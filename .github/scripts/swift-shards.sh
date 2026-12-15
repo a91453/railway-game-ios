@@ -1063,20 +1063,41 @@ set -euo pipefail
 # weights of CLASS_WEIGHTS' CIOPT-36 note the three parts come to
 # 1,358-1,422 s, below the campaigns, so no class of rest moves to a
 # campaign (that would only lengthen the longest campaign).
+# Decision 1593 (CIOPT-37, 2026-12-15, the nightly 49551000589, every
+# campaign and rest shard, and main's push 49541629028, selected-1..20, both
+# of 771da7bc4): the campaigns took 933-2,079 s of tests (19.9-38.7 minutes
+# of job) though their weights were within 1,493-1,636: KansaiShinkansenThroughTests
+# (308 for 443 s), SharedStationLayoutSanyoTests (254 for 383 s) and
+# Map3DSceneRebuildTests (186 for 278 s) were weighed low, a group of
+# campaigns-7 and -10 classes high, and slow runners took campaigns-2, -3
+# and -8. Ten classes move (seconds: the slower of the two runs):
+#   campaigns-2  -> -10  KansaiShinkansenThroughTests 443
+#   campaigns-3  -> -7   Map3DSceneRebuildTests 278
+#   campaigns-8  -> -6   Map3DKansaiStationsTests 624
+#   campaigns-4  -> -11  KansaiStationAlignmentKyotoTests 323
+#   campaigns-6  -> -5   ShinkansenThroughRunsTests 304
+#   campaigns-12 -> -8   NorthLinkLineSaleTests 126
+#   campaigns-3  -> -1   KansaiWave2ADayTests 136
+#   campaigns-2  -> -8   SaveMutationSecondHalfTests 107
+#   campaigns-12 -> -7   Map3DStreamingTests 67
+#   campaigns-3  -> -7   HighSpeedDemoDayTests 45
+# Every campaign then comes to 1,526-1,573 s of those runs' slower times
+# (it was 1,127-2,079); campaigns-13 (KansaiEveryLineFlatTests alone 1,364 s)
+# is the heaviest. rest stays three parts.
 classes_of() {
   case "$1" in
-    campaigns-1) echo "Map3DSceneMemoryTests KernelDifferentialTests ScheduledOvertakeTrackLastPropertyTests BusReadAheadTests RoadDrawRealMapTests NightSkipTests RoadsTurnOnTests CityRequestsTests TraceDragCostTests BusRouteTests HongKongMapTests RovaniemiRailwaysTests HongKongBuildingsTests HongKongRailwaysTests HongKongBoughtAgainTests HongKongHarbourFerryTests RealLineListingTests HongKongSharedTrackBuyOrderTests TimetableCheckupTests Map3DStreamingPaceTests Map3DPlacementAuditLandmarksTests Map3DTrackKindsTests TimetableCheckupTaiwanTests UndergroundStationsTests KansaiHanwaKankuClearanceTests QuadBindingPlannerTests KansaiWave2BInterchangeTests ServiceRepeatingPropertyTests" ;;
-    campaigns-2) echo "KansaiWave2BKeihanNankaiTests SaveMutationSecondHalfTests Map3DBuildingsTests Map3DSurfaceTests ScheduledOvertakeTrackMiddlePropertyTests VerticalRailwayPropertyTests OnboardingTests Map3DChuKuangPassengerTests Map3DPPIntegrationTests Map3DStationsTests SingleTrackCapacityPropertyTests PolicyTests PingxiChallengeTests RealLineRebuildTests Map3DStationExteriorsTests LineDispatchPropertyTests BoardingPropertyTests Map3DSceneryPropsTests ThsrExpressThroughAndSpeedTests SharedStationLayoutSanyoTests KansaiShinkansenThroughTests ServicePropertyTests RealLineQuadTrackTests QuadTrackLaneTests Map3DQuadAcceptanceHarnessTests Map3DNightAndGroundTests RealLineBoughtAgainKansaiTests" ;;
-    campaigns-3) echo "KansaiWave2ADayTests DemoRealLinesTrackTests ScheduledTrafficSecondHalfPropertyTests Map3DBoxInstanceTests EconomySecondHalfPropertyTests Map3DPropsTests RealWorldDataLoadTests FlexDispatchPropertyTests Map3DC341Tests LessonGuideTests RealRoadCellsTests RealWorldExpansionTests Map3DTEMU2000Tests CityGrowthTests WenhuLineTests Map3DSceneRebuildTests TrainPortraitTests Map3DCoachesTests BoughtLineGroundTests ServiceLinePropertyTests SharedStationLayoutHongKongTests LiujiaLineTrainsTests HighSpeedDemoDayTests Map3DQuadZeroDiffHarnessTests RealLineQuadMainTracksTests KansaiShinOsakaTests SanyoShinkansenOldMapTests RealLineAcquisitionTests" ;;
-    campaigns-4) echo "KansaiWave2AInterchangeTests QuadWalkTests KeihanQuadLayoutTests NetworkServicePropertyTests TrafficFollowingPropertyTests Map3DRealTracksTests Map3DC341IntegrationTests TRADemoTests RealBusesTests NetworkSectionPropertyTests Map3DEMU500Tests RealWorldDemoRoadsTests Map3DRoadBridgeTests CoverageGridTests Map3DLandmarksTests Map3DModelPackLockTests Map3DStationLandmarksTests RealLineDualGroundTests RealLineDepotCensusTests DemoRealLinesEverySystemTests KansaiStationAlignmentKyotoTests QuadCarPosesTests SharedStationLayoutShinkansenTests" ;;
-    campaigns-5) echo "GoldenScenarioTests Map3DDetailTests SeededStreetPlanTests DeadlockPropertyTests Map3DBreezyBlueIntegrationTests Map3DTaichungGreenTests Map3DTaipeiLandmarksTests PassengerRouteSearchTests SanyingLineFreezeTests RealLineOfferPreparingTests Map3DEstateKitTests RealLineStockTests HongKongTungChungDayTests RealLineDepotAdditionTests LandCoverGridTests KyushuShinkansenSouthTests SanyoShinkansenTests ThsrTaichungPlatformsTests NippoLineTests HongKongDepotTests RealUndergroundTests KagoshimaTramTests KansaiHanwaKankuTests RealLineLaneRoundTripTests QuadFleetDepotTests QuadRolloutGateTests" ;;
-    campaigns-6) echo "Map3DTests DanhaiBlueThenGreenSimpleDayTests Map3DStreetsTests EconomyPropertyTests DanhaiGreenLineDayTests NewGameSavePropertyTests MetroStructuresTests FrameTimeBenchTests Map3DTrainLabelsTests TurnbackTests WeeklyPunctualityTests Map3DLotGroundTests Map3DEMU800Tests Map3DBusLayerTests Map3DPlacementAuditTests ShinkansenThroughRunsTests RealLineBoughtAgainTests KitakyushuMonorailSaleTests OsakaLoopLineTests HongKongEveryLineTests KaohsiungLightRailDayTests QuadExtensionsTests" ;;
-    campaigns-7) echo "HighSpeedDemoTests Map3DStreetLifeTests Map3DBuildReturnTests HighSpeedDemoBatchTests Map3DTrainSetTests Map3DNextDepartureTests DanhaiDepotTests Map3DC371C381Tests ScreenshotSceneTests DemoRealLinesTests WorldStateMachineTests ReplayFixtureTests Map3DMeshSimplifierTests TraceOverlapTests Map3DRoadTunnelTests KyushuShinkansenTests RealLineBoughtAgainHongKongTests RealLineGradeCapTests Map3DPlacementAuditOverheadLineTests ScreenshotStreetFrontsTests HohiLineTests SharedStationLayoutTests TaitungLineSaleTests QuadConnectionsTests Map3DRealBuildingsTests KansaiWave2BDayTests" ;;
-    campaigns-8) echo "ReservationShortcutTests ScheduledOvertakeTrackFinalPropertyTests AnkengLineTests LocalPassTests OccupiedRoutingPropertyTests Map3DEMU900IntegrationTests BusRoadsRealMapTests LineAccountsTests LessonTests LoopLineBoardingTests Map3DFarViewTests Map3DSignTests Map3DKansaiStationsTests TrafficControlPropertyTests Map3DParksTests QuadRunPlanTests" ;;
+    campaigns-1) echo "Map3DSceneMemoryTests KernelDifferentialTests ScheduledOvertakeTrackLastPropertyTests BusReadAheadTests RoadDrawRealMapTests NightSkipTests RoadsTurnOnTests CityRequestsTests TraceDragCostTests BusRouteTests HongKongMapTests RovaniemiRailwaysTests HongKongBuildingsTests HongKongRailwaysTests HongKongBoughtAgainTests HongKongHarbourFerryTests RealLineListingTests HongKongSharedTrackBuyOrderTests TimetableCheckupTests Map3DStreamingPaceTests Map3DPlacementAuditLandmarksTests Map3DTrackKindsTests TimetableCheckupTaiwanTests UndergroundStationsTests KansaiHanwaKankuClearanceTests QuadBindingPlannerTests KansaiWave2BInterchangeTests ServiceRepeatingPropertyTests KansaiWave2ADayTests" ;;
+    campaigns-2) echo "KansaiWave2BKeihanNankaiTests Map3DBuildingsTests Map3DSurfaceTests ScheduledOvertakeTrackMiddlePropertyTests VerticalRailwayPropertyTests OnboardingTests Map3DChuKuangPassengerTests Map3DPPIntegrationTests Map3DStationsTests SingleTrackCapacityPropertyTests PolicyTests PingxiChallengeTests RealLineRebuildTests Map3DStationExteriorsTests LineDispatchPropertyTests BoardingPropertyTests Map3DSceneryPropsTests ThsrExpressThroughAndSpeedTests SharedStationLayoutSanyoTests ServicePropertyTests RealLineQuadTrackTests QuadTrackLaneTests Map3DQuadAcceptanceHarnessTests Map3DNightAndGroundTests RealLineBoughtAgainKansaiTests" ;;
+    campaigns-3) echo "DemoRealLinesTrackTests ScheduledTrafficSecondHalfPropertyTests Map3DBoxInstanceTests EconomySecondHalfPropertyTests Map3DPropsTests RealWorldDataLoadTests FlexDispatchPropertyTests Map3DC341Tests LessonGuideTests RealRoadCellsTests RealWorldExpansionTests Map3DTEMU2000Tests CityGrowthTests WenhuLineTests TrainPortraitTests Map3DCoachesTests BoughtLineGroundTests ServiceLinePropertyTests SharedStationLayoutHongKongTests LiujiaLineTrainsTests Map3DQuadZeroDiffHarnessTests RealLineQuadMainTracksTests KansaiShinOsakaTests SanyoShinkansenOldMapTests RealLineAcquisitionTests" ;;
+    campaigns-4) echo "KansaiWave2AInterchangeTests QuadWalkTests KeihanQuadLayoutTests NetworkServicePropertyTests TrafficFollowingPropertyTests Map3DRealTracksTests Map3DC341IntegrationTests TRADemoTests RealBusesTests NetworkSectionPropertyTests Map3DEMU500Tests RealWorldDemoRoadsTests Map3DRoadBridgeTests CoverageGridTests Map3DLandmarksTests Map3DModelPackLockTests Map3DStationLandmarksTests RealLineDualGroundTests RealLineDepotCensusTests DemoRealLinesEverySystemTests QuadCarPosesTests SharedStationLayoutShinkansenTests" ;;
+    campaigns-5) echo "GoldenScenarioTests Map3DDetailTests SeededStreetPlanTests DeadlockPropertyTests Map3DBreezyBlueIntegrationTests Map3DTaichungGreenTests Map3DTaipeiLandmarksTests PassengerRouteSearchTests SanyingLineFreezeTests RealLineOfferPreparingTests Map3DEstateKitTests RealLineStockTests HongKongTungChungDayTests RealLineDepotAdditionTests LandCoverGridTests KyushuShinkansenSouthTests SanyoShinkansenTests ThsrTaichungPlatformsTests NippoLineTests HongKongDepotTests RealUndergroundTests KagoshimaTramTests KansaiHanwaKankuTests RealLineLaneRoundTripTests QuadFleetDepotTests QuadRolloutGateTests ShinkansenThroughRunsTests" ;;
+    campaigns-6) echo "Map3DTests DanhaiBlueThenGreenSimpleDayTests Map3DStreetsTests EconomyPropertyTests DanhaiGreenLineDayTests NewGameSavePropertyTests MetroStructuresTests FrameTimeBenchTests Map3DTrainLabelsTests TurnbackTests WeeklyPunctualityTests Map3DLotGroundTests Map3DEMU800Tests Map3DBusLayerTests Map3DPlacementAuditTests RealLineBoughtAgainTests KitakyushuMonorailSaleTests OsakaLoopLineTests HongKongEveryLineTests KaohsiungLightRailDayTests QuadExtensionsTests Map3DKansaiStationsTests" ;;
+    campaigns-7) echo "HighSpeedDemoTests Map3DStreetLifeTests Map3DBuildReturnTests HighSpeedDemoBatchTests Map3DTrainSetTests Map3DNextDepartureTests DanhaiDepotTests Map3DC371C381Tests ScreenshotSceneTests DemoRealLinesTests WorldStateMachineTests ReplayFixtureTests Map3DMeshSimplifierTests TraceOverlapTests Map3DRoadTunnelTests KyushuShinkansenTests RealLineBoughtAgainHongKongTests RealLineGradeCapTests Map3DPlacementAuditOverheadLineTests ScreenshotStreetFrontsTests HohiLineTests SharedStationLayoutTests TaitungLineSaleTests QuadConnectionsTests Map3DRealBuildingsTests KansaiWave2BDayTests Map3DSceneRebuildTests Map3DStreamingTests HighSpeedDemoDayTests" ;;
+    campaigns-8) echo "ReservationShortcutTests ScheduledOvertakeTrackFinalPropertyTests AnkengLineTests LocalPassTests OccupiedRoutingPropertyTests Map3DEMU900IntegrationTests BusRoadsRealMapTests LineAccountsTests LessonTests LoopLineBoardingTests Map3DFarViewTests Map3DSignTests TrafficControlPropertyTests Map3DParksTests QuadRunPlanTests NorthLinkLineSaleTests SaveMutationSecondHalfTests" ;;
     campaigns-9) echo "SaveMutationTests Map3DPlatformClearanceTests ScheduledTrafficPropertyTests DanhaiBothLinesDayTests SanyingLineRealisticDayTests RealRailwayTracingTests ContinuousTrackPropertyTests DeadlockSearchCostTests LineLossFixesTests NetworkPostcardTests LoadJourneyCacheTests WaterGridTests BusStopLabelsRealMapTests Map3DTrainShapeRefreshTests TaoyuanAirportLineTests FukuokaRailwaysTests RealLineBoughtAgainKyushuTests RealLineBundleTests SanyoThroughDeadlockTests KansaiHanwaKankuDayTests Map3DCoarseChunkTests" ;;
-    campaigns-10) echo "ServiceRepeatingSecondHalfPropertyTests BusOneWayAndTunnelRealMapTests PassengerPlanKeyTests Map3DTEMU1000Tests ScheduledOvertakeTrackPropertyTests TRADemoDayTests CommandLogTests RealWorldDemoTests ScheduledTrafficTests SparseCityLandTests WholeTaiwanTests Map3DFreightTrainTests Map3DKaohsiungLRTTests Map3DModelTests WenhuUndergroundTests SingleTrackLengthTests Map3DHSRStudioStationTests SharedStationLayoutAirportLinesTests LoopsStraightBesidePlatformsTests YilanLineSaleTests Map3DPlacementAuditAirfieldTests KyushuShinkansenOldMapTests Map3DKyushuLandmarksTests Map3DRealGroundTests PlatformNameBoardStylesTests ThsrEndPlatformsTests Map3DTrackLayoutTests QuadTrackPhase2BD2RenderTests KansaiStationAlignmentOsakaTests" ;;
-    campaigns-11) echo "KansaiWave2AHanshinKintetsuTests SanyingLineSimpleDayTests Map3DRealTrainsTests Map3DEMU800IntegrationTests TimetablePropertyTests Map3DTourismEMU500Tests Map3DShadowTests Map3DEMU3000Tests Map3DStationKitTests SharedNetworkTests LineRoutePreferencePropertyTests MoneyTextSourceTests DemoSightsAndTransfersTests SharedStationLayoutKyushuTests KumamotoTramTests Map3DCableStayedBridgeTests Map3DFrontageTests HongKongSharedCorridorTests HongKongCorridorBoughtAgainTests Map3DBusesTests AirRoutesTests KansaiStationAlignmentShinOsakaTests" ;;
-    campaigns-12) echo "DanhaiBlueThenGreenRealisticDayTests Map3DHandoffTests PassengerPropertyTests RealWorldDemoGroundTests Map3DSceneKitTests Map3DEMU900Tests LandImportTests Map3DTrainMaterialTests OneRowPerGameTests KansaiEveryLineTests NorthLinkLineSaleTests QuadTrackPhase2BD3PlatformsOverheadTests QuadTrackPhase2BD5VehiclePoseTests QuadTrackBindingTests QuadLayoutParityTests KansaiQuadInterchangeTests Map3DStreetScootersTests Map3DStreamingTests" ;;
+    campaigns-10) echo "ServiceRepeatingSecondHalfPropertyTests BusOneWayAndTunnelRealMapTests PassengerPlanKeyTests Map3DTEMU1000Tests ScheduledOvertakeTrackPropertyTests TRADemoDayTests CommandLogTests RealWorldDemoTests ScheduledTrafficTests SparseCityLandTests WholeTaiwanTests Map3DFreightTrainTests Map3DKaohsiungLRTTests Map3DModelTests WenhuUndergroundTests SingleTrackLengthTests Map3DHSRStudioStationTests SharedStationLayoutAirportLinesTests LoopsStraightBesidePlatformsTests YilanLineSaleTests Map3DPlacementAuditAirfieldTests KyushuShinkansenOldMapTests Map3DKyushuLandmarksTests Map3DRealGroundTests PlatformNameBoardStylesTests ThsrEndPlatformsTests Map3DTrackLayoutTests QuadTrackPhase2BD2RenderTests KansaiStationAlignmentOsakaTests KansaiShinkansenThroughTests" ;;
+    campaigns-11) echo "KansaiWave2AHanshinKintetsuTests SanyingLineSimpleDayTests Map3DRealTrainsTests Map3DEMU800IntegrationTests TimetablePropertyTests Map3DTourismEMU500Tests Map3DShadowTests Map3DEMU3000Tests Map3DStationKitTests SharedNetworkTests LineRoutePreferencePropertyTests MoneyTextSourceTests DemoSightsAndTransfersTests SharedStationLayoutKyushuTests KumamotoTramTests Map3DCableStayedBridgeTests Map3DFrontageTests HongKongSharedCorridorTests HongKongCorridorBoughtAgainTests Map3DBusesTests AirRoutesTests KansaiStationAlignmentShinOsakaTests KansaiStationAlignmentKyotoTests" ;;
+    campaigns-12) echo "DanhaiBlueThenGreenRealisticDayTests Map3DHandoffTests PassengerPropertyTests RealWorldDemoGroundTests Map3DSceneKitTests Map3DEMU900Tests LandImportTests Map3DTrainMaterialTests OneRowPerGameTests KansaiEveryLineTests QuadTrackPhase2BD3PlatformsOverheadTests QuadTrackPhase2BD5VehiclePoseTests QuadTrackBindingTests QuadLayoutParityTests KansaiQuadInterchangeTests Map3DStreetScootersTests" ;;
     campaigns-13) echo "LinePatternPropertyTests PassengerCheckOnceTests Map3DTrainOcclusionTests Map3DChuKuangIntegrationTests Map3DOpenEveryStartTests IdleTrainDeadlockTests SanyingDepotTests TurnbackPropertyTests TrafficSpeedTests SavedGameTests NewGameBalanceTests KansaiEveryLineFlatTests" ;;
     *) return 1 ;;
   esac
@@ -1274,65 +1295,78 @@ selected_pattern() {
 # Map3DStreamingMemoryGuardTests 6, Map3DTEMU2000Tests 6, OverseasStartLandTests
 # 6, Map3DEMU3000Tests 5, on the last line). A class of rest the run timed
 # under 5 s keeps its weight. The table and its reasons: docs/decisions/1570.md.
-CLASS_WEIGHTS="HongKongSharedTrackBuyOrderTests:104 HongKongHarbourFerryTests:126 KyushuShinkansenTests:117
-  Map3DSceneLayerRegistryTests:15 HongKongBaseMapTests:51 Map3DModelCatalogTests:4 Map3DCableStayedBridgeTests:60
+# Decision 1593 (CIOPT-37, 2026-12-15): the slower of the nightly
+# 49551000589 and main's push 49541629028 (both 771da7bc4), as the note at
+# the top says. Every class of 300 s or more takes it (Map3DStationLandmarksTests
+# 711 -> 1054, KansaiRailwaysDayTests 720 -> 958, Map3DFarViewTests 810 -> 1009,
+# KansaiEveryLineTests 1258 -> 1428 ...; 15), so selected deals each of the
+# three 1,000-second classes a part of its own; a class of 20-300 s takes
+# it when it is off by a quarter or more (91); a class weighed 10 or more
+# that both runs timed under its weight / 1.8 and under 20 s comes down
+# (15); and the three classes of 10 s or more with no weight take theirs
+# (Map3DAonami1000Tests 14, Map3DFerriesTests 12, Map3DYellowTitTests 12, on
+# the last line). SingleTrackCapacityPropertyTests, ServicePropertyTests,
+# HighSpeedDemoTests and LineLossFixesTests, which the self-test reads, keep
+# theirs. The table: docs/decisions/1593.md.
+CLASS_WEIGHTS="HongKongSharedTrackBuyOrderTests:69 HongKongHarbourFerryTests:126 KyushuShinkansenTests:117
+  Map3DSceneLayerRegistryTests:15 HongKongBaseMapTests:51 Map3DModelCatalogTests:4 Map3DCableStayedBridgeTests:38
   DepotLadderSpacingTests:8 Map3DGroundTintTests:7 RoadLookRealTests:6 StationSecondNameTests:3
   Map3DLevelCrossingDeckTests:7 Map3DXRayRealTests:11 Map3DNightTests:7 Map3DRegionLookTests:15
-  HongKongLandCoverTests:7 TrainRosterTests:8 ScreenDoorAlignmentTests:16 Map3DRoundaboutTests:8
+  HongKongLandCoverTests:7 TrainRosterTests:8 ScreenDoorAlignmentTests:5 Map3DRoundaboutTests:8
   TermLoanBoardTests:6 Map3DBlockMemoTests:4 FairSingleTrackTests:4 Map3DRoofContrastTests:7
-  Map3DScreenDoorsTests:2 Map3DGuanduBridgeTests:8 Map3DNorthernMapTests:11 SharedStationLayoutTests:84
-  RealLineBoughtAgainTests:59 SharedStationLayoutShinkansenTests:188 SharedStationLayoutHongKongTests:37
-  SharedStationLayoutKyushuTests:430 RealLineBoughtAgainHongKongTests:39 RealLineBoughtAgainKyushuTests:161
-  SanyoShinkansenTests:260 KyushuShinkansenOldMapTests:125 NippoLineTests:379 KagoshimaTramTests:49
-  SanyoShinkansenOldMapTests:115 KumamotoTramTests:86 Map3DStreetScootersTests:80 Map3DStationLandmarksTests:711
+  Map3DScreenDoorsTests:2 Map3DGuanduBridgeTests:8 Map3DNorthernMapTests:11 SharedStationLayoutTests:56
+  RealLineBoughtAgainTests:59 SharedStationLayoutShinkansenTests:127 SharedStationLayoutHongKongTests:37
+  SharedStationLayoutKyushuTests:346 RealLineBoughtAgainHongKongTests:39 RealLineBoughtAgainKyushuTests:161
+  SanyoShinkansenTests:184 KyushuShinkansenOldMapTests:77 NippoLineTests:259 KagoshimaTramTests:49
+  SanyoShinkansenOldMapTests:115 KumamotoTramTests:63 Map3DStreetScootersTests:38 Map3DStationLandmarksTests:1054
   StationAlignmentReportTests:28 RelayKamomeTests:24 Map3DKyushuLandmarksTests:116 NishiKyushuShinkansenTests:17
-  RealLineBundleTests:128 HongKongBoughtAgainTests:23 PlatformNameBoardStylesTests:81 UndergroundStationsTests:28
-  Map3DHSRStudioStationTests:42 Map3DStreamingPaceTests:51 TrainPortraitTests:23 Map3DHKWestKowloonTests:11
-  Map3DSuspensionBridgeTests:22 FukuokaRailwaysTests:89 RealUndergroundTests:84 TimetableCheckupTests:37
+  RealLineBundleTests:128 HongKongBoughtAgainTests:23 PlatformNameBoardStylesTests:54 UndergroundStationsTests:28
+  Map3DHSRStudioStationTests:25 Map3DStreamingPaceTests:33 TrainPortraitTests:32 Map3DHKWestKowloonTests:11
+  Map3DSuspensionBridgeTests:22 FukuokaRailwaysTests:89 RealUndergroundTests:84 TimetableCheckupTests:47
   TimetableCheckupTaiwanTests:44 HongKongDepotTests:102 RovaniemiRailwaysTests:23 HongKongBuildingsTests:64
-  LandCoverGridTests:16 Map3DChristmasLiveryTests:15 Map3DWinterLightsTests:28 RovaniemiBuildingsTests:22
+  LandCoverGridTests:16 Map3DChristmasLiveryTests:15 Map3DWinterLightsTests:35 RovaniemiBuildingsTests:22
   TerminalPlatformWaitTests:12 HolderUpdateTests:13 Map3DCityPaletteTests:20 SpacingRingTests:8
   FerryFollowTests:15 HongKongAirportTests:19 TrafficMeetIndexTests:18 RoadJoinDrawRealMapTests:2
-  HongKongTungChungDayTests:35 Map3DFarViewTests:810 HongKongEveryLineTests:59 HongKongMapTests:39
-  DemoRealLinesEverySystemTests:46 WenhuUndergroundTests:58 AirportLineWholeIslandTests:26
-  HongKongRailwaysTests:17 Map3DCablewaysTests:30 Map3DNearestTrackTests:17 SingleLineThreeTrainsTests:14
-  AirCollectionTests:11 DemoRealLinesTrainTypeTests:3 Map3DCoachesTests:38 AirRoutesTests:130
+  HongKongTungChungDayTests:26 Map3DFarViewTests:1009 HongKongEveryLineTests:59 HongKongMapTests:39
+  DemoRealLinesEverySystemTests:75 WenhuUndergroundTests:40 AirportLineWholeIslandTests:26
+  HongKongRailwaysTests:17 Map3DCablewaysTests:20 Map3DNearestTrackTests:25 SingleLineThreeTrainsTests:14
+  AirCollectionTests:11 DemoRealLinesTrainTypeTests:3 Map3DCoachesTests:60 AirRoutesTests:89
   TrafficPlanKeptTests:9 Map3DStationExteriorBatch2MapTests:6 Map3DAircraftLayerTests:5 Map3DAirfieldsTests:50
-  Map3DRoadTunnelTests:19 Map3DFarSightTests:4 NewTrainArrivalTests:5 Map3DStationExteriorsTests:84
-  Map3DSceneMemoryTests:135 KaohsiungLightRailDayTests:69 WenhuLineTests:62 SaveMutationSecondHalfTests:76
-  RealLineRebuildTests:26 RealLineListingTests:116 TaoyuanAirportLineTests:61 Map3DSceneRebuildTests:186
+  Map3DRoadTunnelTests:19 Map3DFarSightTests:4 NewTrainArrivalTests:5 Map3DStationExteriorsTests:112
+  Map3DSceneMemoryTests:172 KaohsiungLightRailDayTests:69 WenhuLineTests:83 SaveMutationSecondHalfTests:107
+  RealLineRebuildTests:39 RealLineListingTests:116 TaoyuanAirportLineTests:61 Map3DSceneRebuildTests:278
   Map3DBusesTests:209 RealLineAcquisitionTests:88 SaveMutationTests:80 Map3DBusLayerTests:125
-  HighSpeedDemoTests:169 LiujiaLineTrainsTests:52 HighSpeedDemoDayTests:35 ServicePropertyTests:48
-  ServiceRepeatingPropertyTests:66 Map3DStreetLifeTests:132 TrafficControlPropertyTests:61
-  LinePatternPropertyTests:39 SingleTrackLengthTests:14 Map3DPlatformClearanceTests:36 LineDispatchPropertyTests:53
-  Map3DCoarseChunkTests:55 Map3DModelTests:40 GoldenScenarioTests:54 TrafficFollowingPropertyTests:34
-  Map3DC341IntegrationTests:26 Map3DTests:59 ServiceLinePropertyTests:42 Map3DStreetsTests:58
-  Map3DBuildReturnTests:29 NetworkServicePropertyTests:28 DemoRealLinesTrackTests:12 BoardingPropertyTests:38
-  SanyingLineSimpleDayTests:15 Map3DRealBuildingsTests:175 Map3DTrainSetTests:11 PassengerCheckOnceTests:39
-  ServiceRepeatingSecondHalfPropertyTests:61 Map3DSurfaceTests:36 RealLineDepotAdditionTests:36
+  HighSpeedDemoTests:169 LiujiaLineTrainsTests:88 HighSpeedDemoDayTests:45 ServicePropertyTests:48
+  ServiceRepeatingPropertyTests:47 Map3DStreetLifeTests:76 TrafficControlPropertyTests:61
+  LinePatternPropertyTests:39 SingleTrackLengthTests:37 Map3DPlatformClearanceTests:36 LineDispatchPropertyTests:74
+  Map3DCoarseChunkTests:55 Map3DModelTests:24 GoldenScenarioTests:35 TrafficFollowingPropertyTests:34
+  Map3DC341IntegrationTests:26 Map3DTests:59 ServiceLinePropertyTests:57 Map3DStreetsTests:58
+  Map3DBuildReturnTests:29 NetworkServicePropertyTests:28 DemoRealLinesTrackTests:12 BoardingPropertyTests:53
+  SanyingLineSimpleDayTests:15 Map3DRealBuildingsTests:113 Map3DTrainSetTests:11 PassengerCheckOnceTests:39
+  ServiceRepeatingSecondHalfPropertyTests:38 Map3DSurfaceTests:49 RealLineDepotAdditionTests:26
   DanhaiBothLinesDayTests:26 OldStationCrossoverTests:20 DemoSightsAndTransfersTests:28 HighSpeedDemoBatchTests:23
   Map3DNightAndGroundTests:141 ScheduledTrafficPropertyTests:38 SeededStreetPlanTests:19 DanhaiBlueThenGreenSimpleDayTests:25
-  Map3DBuildingsTests:20 Map3DHandoffTests:13 DanhaiBlueThenGreenRealisticDayTests:13 Map3DC341Tests:18
+  Map3DBuildingsTests:29 Map3DHandoffTests:13 DanhaiBlueThenGreenRealisticDayTests:20 Map3DC341Tests:18
   Map3DStreamingTests:67 ReservationShortcutTests:26 SanyingLineRealisticDayTests:14 DanhaiGreenLineDayTests:10
-  EconomyPropertyTests:26 Map3DEMU900IntegrationTests:16 Map3DSceneryPropsTests:54 Map3DEMU700IntegrationTests:6
-  FollowBusTests:30 KernelDifferentialTests:17 Map3DRealGroundTests:125 ScheduledOvertakeTrackMiddlePropertyTests:15
-  Map3DEMU800IntegrationTests:8 Map3DPropsTests:91 Map3DTrainOcclusionTests:34 PassengerPlanKeyTests:20
-  AmbientRealTrainsTests:10 Map3DPPIntegrationTests:9 RealLineRunningSideTests:7 ScheduledTrafficSecondHalfPropertyTests:25
-  Map3DEMU500Tests:8 TimetablePropertyTests:20 DeadlockPropertyTests:19 EconomySecondHalfPropertyTests:19
-  Map3DNextDepartureTests:24 RealRailwayTracingTests:161 Map3DDuplexSteamTests:11 VerticalRailwayPropertyTests:18
-  BusOneWayAndTunnelRealMapTests:75 Map3DSignTests:35 ScheduledOvertakeTrackLastPropertyTests:12
-  ScreenshotLandmarkTests:5 TRADemoTests:21 DanhaiDepotTests:27 DoubleTrackDeadlockTests:6
-  Map3DChuKuangIntegrationTests:5 Map3DTourismEMU500Tests:8 NewGameSavePropertyTests:17 RealWorldDataLoadTests:41
+  EconomyPropertyTests:26 Map3DEMU900IntegrationTests:27 Map3DSceneryPropsTests:86 Map3DEMU700IntegrationTests:6
+  FollowBusTests:30 KernelDifferentialTests:17 Map3DRealGroundTests:125 ScheduledOvertakeTrackMiddlePropertyTests:23
+  Map3DEMU800IntegrationTests:8 Map3DPropsTests:118 Map3DTrainOcclusionTests:60 PassengerPlanKeyTests:20
+  AmbientRealTrainsTests:10 Map3DPPIntegrationTests:9 RealLineRunningSideTests:7 ScheduledTrafficSecondHalfPropertyTests:33
+  Map3DEMU500Tests:8 TimetablePropertyTests:20 DeadlockPropertyTests:19 EconomySecondHalfPropertyTests:27
+  Map3DNextDepartureTests:24 RealRailwayTracingTests:161 Map3DDuplexSteamTests:1 VerticalRailwayPropertyTests:18
+  BusOneWayAndTunnelRealMapTests:51 Map3DSignTests:46 ScheduledOvertakeTrackLastPropertyTests:12
+  ScreenshotLandmarkTests:5 TRADemoTests:21 DanhaiDepotTests:20 DoubleTrackDeadlockTests:6
+  Map3DChuKuangIntegrationTests:5 Map3DTourismEMU500Tests:8 NewGameSavePropertyTests:17 RealWorldDataLoadTests:58
   WorldSharedAcrossTasksTests:24 ContinuousTrackPropertyTests:15 FollowBusVisibleTests:13
-  Map3DDetailTests:19 Map3DShadowTests:30 ScheduledOvertakeTrackFinalPropertyTests:15 AnkengLineTests:8
-  Map3DBoxInstanceTests:16 Map3DC371C381Tests:19 Map3DCableCarTests:16 Map3DFrontageTests:55
+  Map3DDetailTests:19 Map3DShadowTests:30 ScheduledOvertakeTrackFinalPropertyTests:20 AnkengLineTests:8
+  Map3DBoxInstanceTests:21 Map3DC371C381Tests:19 Map3DCableCarTests:16 Map3DFrontageTests:37
   Map3DKaohsiungLRTTests:3 Map3DTrainMaterialTests:6 OnboardingTests:12 Map3DTaichungGreenTests:3
-  MetroStructuresTests:3 ScreenshotStreetFrontsTests:51 TRADemoDayTests:9 BusReadAheadTests:9
-  CommandLogTests:12 Map3DE500Tests:4 RealBusesTests:6 ScheduledOvertakeTrackPropertyTests:22
+  MetroStructuresTests:3 ScreenshotStreetFrontsTests:35 TRADemoDayTests:9 BusReadAheadTests:9
+  CommandLogTests:12 Map3DE500Tests:4 RealBusesTests:6 ScheduledOvertakeTrackPropertyTests:12
   Map3DBreezyBlueIntegrationTests:4 Map3DOpenEveryStartTests:22 PassengerPropertyTests:11
   RealWorldDemoGroundTests:4 DeadlockSearchCostTests:10 Map3DRealTracksTests:9 Map3DRoundhouseStockTests:2
-  LineLossFixesTests:9 Map3DInterchangeStreetTests:36 Map3DTaipeiLandmarksTests:15 RealWorldDemoTests:4
-  RoadDrawRealMapTests:12 ScreenshotSceneTests:81 FrameTimeBenchTests:10 IdleTrainDeadlockTests:8
+  LineLossFixesTests:9 Map3DInterchangeStreetTests:27 Map3DTaipeiLandmarksTests:15 RealWorldDemoTests:4
+  RoadDrawRealMapTests:6 ScreenshotSceneTests:46 FrameTimeBenchTests:10 IdleTrainDeadlockTests:8
   Map3DParksTests:46 Map3DRealTrainsTests:13 Map3DSceneKitTests:15 Map3DTrainLabelsTests:7
   NetworkPostcardTests:8 NetworkSectionPropertyTests:8 NightSkipTests:6 SanyingDepotTests:4
   CablewayToolTests:12 DemoRealLinesTests:4 FerryPierSnapTests:7 LessonGuideTests:6 LiveOvertakeTests:7
@@ -1351,55 +1385,56 @@ CLASS_WEIGHTS="HongKongSharedTrackBuyOrderTests:104 HongKongHarbourFerryTests:12
   Map3DFreightTrainTests:20 Map3DSunMoonCabinTests:2 Map3DTaipeiMetro461Tests:2 MapTrainCarsOnTrackTests:2
   MonthlyReportTests:2 NewsSessionTests:3 RealTRAScheduleTests:3 SavedGameTests:22 ScheduledOvertakeTrackTests:2
   StationCommerceCardTests:2 TraceOverlapTests:2 TrafficControlTests:2 TrainSessionPropertyTests:2
-  TrainTripLogTests:2 Map3DTrackKindsTests:34 ThsrExpressThroughAndSpeedTests:54 ShinkansenThroughRunsTests:388
-  Map3DFarSets420Tests:4 HeldDepartureMemoTests:11 Map3DPlacementAuditTests:130 SharedStationLayoutSanyoTests:254
-  ThsrEndPlatformsTests:125 BoughtLineGroundTests:28 SharedStationLayoutAirportLinesTests:28
-  RealLineGradeCapTests:110 LoopsStraightBesidePlatformsTests:229 Map3DPlacementAuditAirfieldTests:72
-  Map3DPlacementAuditLandmarksTests:46 Map3DRoadStackRampTests:38 Map3DPlacementAuditOverheadLineTests:58
-  CatalogLineStockTests:13 Map3DOmuraDepotTests:17 ThsrTaichungPlatformsTests:111 YilanLineSaleTests:118
-  NorthLinkLineSaleTests:116 TaitungLineSaleTests:175 Map3DSunMoonLandmarksTests:8 CurrentPlaceNameTests:3 ThsrDemoPlatformsAndViaductDeckTests:35
-  HohiLineTests:45 AlishanSaleTests:41 YilanLineExpressRunsTests:22 NagasakiTramTests:21 MapGrowthLayoutTests:24
+  TrainTripLogTests:2 Map3DTrackKindsTests:34 ThsrExpressThroughAndSpeedTests:80 ShinkansenThroughRunsTests:304
+  Map3DFarSets420Tests:4 HeldDepartureMemoTests:11 Map3DPlacementAuditTests:130 SharedStationLayoutSanyoTests:383
+  ThsrEndPlatformsTests:125 BoughtLineGroundTests:43 SharedStationLayoutAirportLinesTests:20
+  RealLineGradeCapTests:74 LoopsStraightBesidePlatformsTests:134 Map3DPlacementAuditAirfieldTests:47
+  Map3DPlacementAuditLandmarksTests:46 Map3DRoadStackRampTests:25 Map3DPlacementAuditOverheadLineTests:35
+  CatalogLineStockTests:20 Map3DOmuraDepotTests:17 ThsrTaichungPlatformsTests:111 YilanLineSaleTests:68
+  NorthLinkLineSaleTests:116 TaitungLineSaleTests:175 Map3DSunMoonLandmarksTests:8 CurrentPlaceNameTests:3 ThsrDemoPlatformsAndViaductDeckTests:22
+  HohiLineTests:30 AlishanSaleTests:26 YilanLineExpressRunsTests:22 NagasakiTramTests:29 MapGrowthLayoutTests:24
   Map3DLandmarkRegistryTests:38 Map3DPushPullTests:11 Map3DLandmarkPlinthTests:49 OverseasStartLandJapanTests:15
   FukuokaGroundTests:24 GameCoreCTests:12 Map3DLandmarkGroundTests:13 JapanBusRoadsTests:10
   Map3DRoadBedTests:24 TrafficCoreKeptTests:10 MapPackDownloadsTests:8 TickPerf1235Tests:3
-  KansaiRailwaysTests:6 RealLineBoughtAgainKansaiTests:195 Map3DPaintLUTTests:7 KansaiShinOsakaTests:498
-  KansaiEveryLineTests:1258 KitakyushuMonorailSaleTests:260 SanyoThroughDeadlockTests:103 KansaiEveryLineFlatTests:1331
-  Map3DKansaiStationsTests:549 HongKongSharedCorridorTests:124 HongKongCorridorBoughtAgainTests:170
+  KansaiRailwaysTests:6 RealLineBoughtAgainKansaiTests:195 Map3DPaintLUTTests:7 KansaiShinOsakaTests:596
+  KansaiEveryLineTests:1428 KitakyushuMonorailSaleTests:260 SanyoThroughDeadlockTests:103 KansaiEveryLineFlatTests:1364
+  Map3DKansaiStationsTests:623 HongKongSharedCorridorTests:84 HongKongCorridorBoughtAgainTests:112
   RealLineDualGroundTests:38 Map3DClosedMeshCCWTests:13 KansaiWave2AHanshinKintetsuTests:68
-  KansaiWave2AInterchangeTests:27 KansaiWave2ADayTests:118 OsakaLoopLineTests:153 KansaiShinkansenThroughTests:308
-  KansaiHanwaKankuTests:390 KansaiHanwaKankuClearanceTests:402 KansaiHanwaKankuDayTests:520
+  KansaiWave2AInterchangeTests:42 KansaiWave2ADayTests:118 OsakaLoopLineTests:153 KansaiShinkansenThroughTests:443
+  KansaiHanwaKankuTests:286 KansaiHanwaKankuClearanceTests:330 KansaiHanwaKankuDayTests:509
   RealLineStoreysTests:20 HongKongEveryLineFlatTests:13 LandPriceGridTests:9 AlishanWholeLineTraceTests:4
   AmbientAndTimbreAudioTests:3 AutoServiceTests:3 CabStationAudioLibraryTests:2 CityTitleReportTests:2
   CoachCatalogTests:6 CoverageSummaryTests:2 CrowdSurgeAdviceTests:3 DiscoverableEntriesTests:3
-  ExplorationBountyTests:2 FukuokaBuildingsTests:9 GameLoopTests:2 GarageDioramaTests:10 HakozakiThroughTests:7
+  ExplorationBountyTests:2 FukuokaBuildingsTests:9 GameLoopTests:2 GarageDioramaTests:1 HakozakiThroughTests:7
   JourneyTraceReuseTests:3 KansaiAirportsTests:8 KyushuStreetLevelsTests:2 LineOpeningCeremonyTests:3
   LineRemovalTrainsTests:9 LongTracedLineTests:3 ManualDriveSessionTests:2 ManualDriveStopTests:2
   ManualDriveTests:2 Map3DBikeParkingTests:7 Map3DCablewayClearanceTests:10 Map3DClassicStationsTests:27
-  Map3DCoachLiveryTests:16 Map3DCrossroadsClusterTests:2 Map3DDR3100Tests:3 Map3DDepotShedHeightTests:2
-  Map3DFieldEdgesSceneWiringTests:53 QuadTrackBindingTests:1 QuadLayoutParityTests:1 Map3DFinlandStreetTests:13 Map3DFinlandTrains2Tests:16
+  Map3DCoachLiveryTests:1 Map3DCrossroadsClusterTests:2 Map3DDR3100Tests:3 Map3DDepotShedHeightTests:2
+  Map3DFieldEdgesSceneWiringTests:38 QuadTrackBindingTests:1 QuadLayoutParityTests:1 Map3DFinlandStreetTests:1 Map3DFinlandTrains2Tests:1
   Map3DFukuokaLandmarksTests:2 Map3DFukuokaTanksTests:2 Map3DGroundGridSeamTests:8 Map3DHKAirportTests:13
-  Map3DHKDreamParkTests:5 Map3DHongKongLandmarksTests:5 Map3DHongKongVehiclesTests:12 Map3DJapanRoadsideRestaurantTests:2
+  Map3DHKDreamParkTests:5 Map3DHongKongLandmarksTests:5 Map3DHongKongVehiclesTests:1 Map3DJapanRoadsideRestaurantTests:2
   Map3DKansaiModelsTests:2 Map3DKumamotoTramTests:4 Map3DLandmarkGroundPlateTests:4 Map3DModelPackSizeTests:4
   Map3DModelPackSlimTests:4 Map3DModelVertexFileTests:10 Map3DPengwanBridgeTests:2 Map3DPlacementAuditBuildingsTests:2
   Map3DPlacementAuditCablewaysTests:3 Map3DPlacementAuditWaterTests:4 Map3DPlatformFootTests:5
-  Map3DPlayerScreenDoorsTests:2 Map3DQuadZeroDiffHarnessTests:43 Map3DR100IntegrationTests:5
+  Map3DPlayerScreenDoorsTests:2 Map3DQuadZeroDiffHarnessTests:57 Map3DR100IntegrationTests:5
   Map3DRoadRampGradeTests:3 Map3DRovaniemiStationWinterTests:7 Map3DSanying466Tests:5 Map3DSeeThroughTests:7
   Map3DSnowSceneTests:8 Map3DStationExteriorBatch1Tests:4 Map3DStationExteriorFootprintsTests:4
   Map3DStudioStationsTests:3 Map3DTrainDoorsTests:3 Map3DTrainOwnGlassListTests:2 Map3DTrainOwnGlassTests:7
-  Map3DTrussBridgesTests:6 Map3DTunnelTests:3 MapPackSaveGuardTests:134 MelodyWorkshopTests:6
+  Map3DTrussBridgesTests:6 Map3DTunnelTests:3 MapPackSaveGuardTests:100 MelodyWorkshopTests:6
   ModeShiftTextTests:4 MountainTraceTests:2 OverseasMapStationTests:2 OverseasPlaceNamesTests:2
-  OverseasSightsTests:4 OverseasStartLandHongKongTests:4 PerFrameMemoTests:4 PhotoSpotsTests:11
+  OverseasSightsTests:4 OverseasStartLandHongKongTests:4 PerFrameMemoTests:4 PhotoSpotsTests:6
   PlaceNamingTests:2 PlatformNameBoardLongNamesTests:2 PopTravelTests:3 PopulationGridTests:2
   RealCoachesTests:3 RealLineQuadMainTracksTests:6 RealLineQuadTrackTests:4 RealLineTrackProfileTests:3
   RealRailwayGameplayTests:2 RovaniemiEveryLineFlatTests:5 RovaniemiEveryLineTests:4 RunAttributionTests:93
   SightVisitorsTests:6 TaiwanStreetLevelsTests:2 TamsuiShellsBoughtTests:2 ThsrSaleTests:13
   TimetableCheckupAllBoughtTests:8 TracePreviewDrawnOnceTests:2 TrackGeometryProblemTests:2
   TrainPaintTests:7 TrainPurchaseEstimateTests:2 TrainTypePickTests:3 WorldPathNearTests:2
-  KansaiWave2BKeihanNankaiTests:113 KansaiWave2BInterchangeTests:175 KansaiWave2BDayTests:225
-  KansaiStationAlignmentKyotoTests:322 KansaiStationAlignmentOsakaTests:127 KansaiStationAlignmentShinOsakaTests:81 SharedStationLayoutKansaiTests:520 KansaiRailwaysDayTests:720
-  KansaiStationTrackAlignmentTests:185 Map3DOsakaAbenoHarukasTests:103 Map3DCableNightLightsTests:16 AnswerAuditTests:15 LanguageChoiceTests:15 Map3DCityBusTests:12
-  Map3DBusRegistryTests:15 CollectionShowcaseTests:11 Map3DEMU800Tests:20 Map3DRoadMarkingTests:12 LineRunIndexTests:10 Phase5ABridgeTests:14 RealLineDepotCensusTests:28
-  HKFootbridgesAndSlopesTests:47 KumamotoTramCrossingTests:61 Map3DChuKuangPassengerTests:11 Map3DEMU3000Tests:5 Map3DMeshSimplifierTests:7 Map3DStreamingMemoryGuardTests:6 Map3DTEMU2000Tests:6 OverseasStartLandTests:6 SantaFlightTests:12"
+  KansaiWave2BKeihanNankaiTests:145 KansaiWave2BInterchangeTests:119 KansaiWave2BDayTests:134
+  KansaiStationAlignmentKyotoTests:323 KansaiStationAlignmentOsakaTests:86 KansaiStationAlignmentShinOsakaTests:56 SharedStationLayoutKansaiTests:482 KansaiRailwaysDayTests:958
+  KansaiStationTrackAlignmentTests:114 Map3DOsakaAbenoHarukasTests:67 Map3DCableNightLightsTests:16 AnswerAuditTests:15 LanguageChoiceTests:1 Map3DCityBusTests:1
+  Map3DBusRegistryTests:1 CollectionShowcaseTests:11 Map3DEMU800Tests:20 Map3DRoadMarkingTests:1 LineRunIndexTests:10 Phase5ABridgeTests:14 RealLineDepotCensusTests:43
+  HKFootbridgesAndSlopesTests:47 KumamotoTramCrossingTests:90 Map3DChuKuangPassengerTests:11 Map3DEMU3000Tests:5 Map3DMeshSimplifierTests:7 Map3DStreamingMemoryGuardTests:6 Map3DTEMU2000Tests:6 OverseasStartLandTests:6 SantaFlightTests:1
+  Map3DAonami1000Tests:14 Map3DFerriesTests:12 Map3DYellowTitTests:12"
 CLASS_WEIGHT_DEFAULT=1
 
 # With SELECTED_PART=k/n, the test IDs on stdin of the k-th of n parts. Each

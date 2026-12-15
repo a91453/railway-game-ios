@@ -4661,8 +4661,8 @@ public enum WhatsNew {
         guard !words.isEmpty else { return true }
         let lines = (entries.first.map { $0.items + $0.fixes } ?? []).flatMap { [$0.english, $0.chinese] }
         let haystack = ([
-            title(in: .english), title(in: .traditionalChinese),
-            helpDetail(in: .english), helpDetail(in: .traditionalChinese),
+            title(in: .english), title(in: .traditionalChinese), title(in: .japanese),
+            helpDetail(in: .english), helpDetail(in: .traditionalChinese), helpDetail(in: .japanese),
             "update version 更新 版本 新功能",
         ] + lines).joined(separator: "\n").lowercased()
         return words.allSatisfy { haystack.contains($0) }
