@@ -53,6 +53,13 @@ enum SaveHeaderScanner {
         return try? scan(&cursor, includeAutosaveMap: includeAutosaveMap)
     }
 
+    /// Decision 1595: scans the bytes `readChunk` hands out, a chunk a call,
+    /// `nil` or an empty chunk ending the stream (for tests of a reader).
+    static func scan(readChunk: @escaping () throws -> Data?, includeAutosaveMap: Bool) throws -> ScanResult {
+        var cursor = ByteCursor(chunkSize: 65_536, readChunk: readChunk)
+        return try scan(&cursor, includeAutosaveMap: includeAutosaveMap)
+    }
+
     static func equalStreams(_ lhs: URL, range lhsRange: Range<Int64>? = nil, _ rhs: URL, range rhsRange: Range<Int64>? = nil) -> Bool {
         guard let left = try? FileHandle(forReadingFrom: lhs) else { return false }
         defer { try? left.close() }
@@ -741,22 +748,21 @@ enum SaveHeaderScanner {
             consumedFromPriorChunks += Int64(buffer.count)
             index = 0
             buffer.removeAll(keepingCapacity: true)
-            while true {
-                let next: Data?
-                do {
-                    next = try readChunk()
-                } catch {
-                    throw ScanError.ioError
-                }
-                guard let next else {
-                    reachedEOF = true
-                    return false
-                }
-                if !next.isEmpty {
-                    buffer.append(contentsOf: next)
-                    return true
-                }
+            let next: Data?
+            do {
+                next = try readChunk()
+            } catch {
+                throw ScanError.ioError
             }
+            // Decision 1595: an empty chunk is the end of the file too, as
+            // `nil` is; a reader that keeps answering with no bytes must not
+            // keep the scan going round for ever.
+            guard let next, !next.isEmpty else {
+                reachedEOF = true
+                return false
+            }
+            buffer.append(contentsOf: next)
+            return true
         }
     }
 }

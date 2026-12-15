@@ -1196,7 +1196,11 @@ extension GameWorld {
                 continue
             }
             if let request = waitingRoute(of: next, memo: &memo) {
-                guard !request.departs else { return nil }
+                // Decision 1595: the chase below is for a single-track meet
+                // only (`wait`, the train's own wait, decides at every step);
+                // an overtake on double track lets go of its express held
+                // short of the station, as decisions 59 and 294 have it.
+                guard !request.departs, wait.kind == .meet else { return nil }
                 // Decision 1363: a train following another into a siding holds
                 // a partial reservation (`!request.departs`), not a stopped
                 // departure; chase the train holding its remaining route only
