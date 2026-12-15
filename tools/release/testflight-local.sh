@@ -170,13 +170,16 @@ trap put_back EXIT INT TERM
 
 step "Brand"
 brand=""
-brand_parents=("..")
+# The main checkout's parent first, then ~/Developer, and the worktree's own
+# parent last: a worktree under /tmp must not pick up a stray assets copy
+# beside it in /tmp before the one beside the main repo.
+brand_parents=()
 common_git_dir="$(git -C "$repo" rev-parse --git-common-dir 2>/dev/null || true)"
 if [[ -n "$common_git_dir" ]]; then
   common_git_abs="$(cd "$repo" && cd "$common_git_dir" && pwd)"
   brand_parents+=("$(dirname "$(dirname "$common_git_abs")")")
 fi
-brand_parents+=("$HOME/Developer")
+brand_parents+=("$HOME/Developer" "$(dirname "$repo")")
 for parent in "${brand_parents[@]}"; do
   for candidate in "$parent/railway-assets-private-2" "$parent/railway-assets-private"; do
     if [[ -f "$candidate/branding/game-brand.json" ]]; then
@@ -185,7 +188,7 @@ for parent in "${brand_parents[@]}"; do
     fi
   done
 done
-[[ -n "$brand" ]] || die "no branding/game-brand.json in ../railway-assets-private-2 or ../railway-assets-private."
+[[ -n "$brand" ]] || die "no branding/game-brand.json in railway-assets-private-2 or railway-assets-private beside the main repo, in ~/Developer or beside this checkout."
 python3 -I tools/brand/apply_brand.py "$brand" >/dev/null
 echo "Applied the brand from $(dirname "$(dirname "$brand")")."
 
@@ -325,7 +328,7 @@ fi
 
 step "Cleanup"
 rm -rf "$work/DerivedData" "$work/export" "$work/upload" "$work/asset-packs"
-python3 - "$HOME/RailwayTestFlight" <<'PY'
+python3 -I - "$HOME/RailwayTestFlight" <<'PY'
 import pathlib, shutil, sys
 
 root = pathlib.Path(sys.argv[1])
