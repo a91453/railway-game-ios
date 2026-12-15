@@ -398,6 +398,29 @@ enum Map3DBeimenStation {
     ]
 }
 
+/// Decision 1549: Guanshan's old station, with a peach porch below the
+/// white gable and a green timber canopy facing the platforms.
+enum Map3DGuanshanOldStation {
+    /// GLB order: greenClapboard, gableWhite, porchPeach, roofGrey,
+    /// plinthConcrete, canopyRail, woodTrim, paneDark.
+    static let meshPalette: [UInt32] = [
+        Map3DPalette.bracketGreen, Map3DPalette.wallCream, Map3DPalette.taipeiTempleSoffitWarm,
+        Map3DPalette.cityRoofs[1].color, Map3DPalette.concrete, Map3DPalette.roofSlate,
+        Map3DPalette.timber, Map3DPalette.tymetroDark,
+    ]
+}
+
+/// Decision 1549: Fuli's white clock tower and two granary halls.
+enum Map3DFuliStation {
+    /// GLB order: towerWhite, granaryWood, louverWood, canopyConcrete,
+    /// plinthConcrete, breezeBlock, frameDark, paneSky, brickAccent.
+    static let meshPalette: [UInt32] = [
+        Map3DPalette.wallCream, Map3DPalette.limestoneWarm, Map3DPalette.trunk,
+        Map3DPalette.trackPad, Map3DPalette.concrete, Map3DPalette.cityRoofs[1].color,
+        Map3DPalette.tymetroDark, Map3DPalette.paneSky, Map3DPalette.redBrick,
+    ]
+}
+
 /// Decision 929: the real stations whose building is the studio's own
 /// model of it, by the catalog's id. The models' own space is the generic
 /// station's (decision 899): metres, +x along the platforms, +y towards
@@ -433,6 +456,9 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
     case zhuifen = "station-tra_sched-3acfda8b"
     case baoan = "station-tra_sched-7711185c"
     case jiji = "station-tra_sched-29dab41a"
+    /// Decision 1549.
+    case guanshanOld = "station-tra_sched-d399d60f"
+    case fuli = "station-tra_sched-a040f676"
 
     /// How far behind the origin the platform side's clear line is for
     /// platform-side buildings.
@@ -447,10 +473,11 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
 
     /// Whether the model's platform side is a straight wall short of the
     /// clear line (Tainan's and Chiayi's at y 4.5, no eaves), or a canopy
-    /// short of it (Beimen's at y 4.8, its posts at 4.6): it is drawn with
-    /// that wall or canopy on the line, as the others' backs are.
+    /// short of it (Beimen's at y 4.8, Guanshan's and Fuli's at y 5.8).
+    /// Draw that wall or canopy on the line.
     var backsOnThePlatforms: Bool {
-        self == .tainan || self == .chiayi || self == .beimen || keepsKitForecourt
+        self == .tainan || self == .chiayi || self == .beimen
+            || self == .guanshanOld || self == .fuli || keepsKitForecourt
     }
 
     /// Coordinate quantisation per metre (`100` for `--centimetres` models
@@ -482,6 +509,8 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
         case .zhuifen: "station-zhuifen"
         case .baoan: "station-baoan"
         case .jiji: "station-jiji"
+        case .guanshanOld: "station-guanshan-old"
+        case .fuli: "station-fuli"
         }
     }
 
@@ -508,6 +537,8 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
         case .zhuifen: Map3DZhuifenStation.meshPalette
         case .baoan: Map3DBaoanStation.meshPalette
         case .jiji: Map3DJijiStation.meshPalette
+        case .guanshanOld: Map3DGuanshanOldStation.meshPalette
+        case .fuli: Map3DFuliStation.meshPalette
         }
     }
 
@@ -536,6 +567,8 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
         case .zhuifen: Map3DZhuifenStation.encoded[name]
         case .baoan: Map3DBaoanStation.encoded[name]
         case .jiji: Map3DJijiStation.encoded[name]
+        case .guanshanOld: Map3DGuanshanOldStation.encoded[name]
+        case .fuli: Map3DFuliStation.encoded[name]
         }
         guard let text, let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, perMetre: perMetre)
@@ -661,6 +694,14 @@ extension Map3DDongshanStation {
 
 extension Map3DErshuiStation {
     static var encoded: [String: String] { Map3DMeshData.Map3DErshuiStationMesh.encoded }
+}
+
+extension Map3DFuliStation {
+    static var encoded: [String: String] { Map3DMeshData.Map3DFuliStationMesh.encoded }
+}
+
+extension Map3DGuanshanOldStation {
+    static var encoded: [String: String] { Map3DMeshData.Map3DGuanshanOldStationMesh.encoded }
 }
 
 extension Map3DHexingStation {
