@@ -548,7 +548,7 @@ extension GameWorld {
                 if train.timetable[stop - 1].reverses { placement = turnedRound(placement) }
                 let target = train.timetable[stop].station
                 // plannedPath(for:from:departing:to:), with the searches kept.
-                let preferred = routePreference(for: train, from: stop - 1, to: stop, known: &paths.trainLines).flatMap {
+                let preferred = routePreference(for: train, from: stop - 1, to: stop, paths: &paths).flatMap {
                     preferredPath(from: placement.position, preference: $0, length: train.length, memo: &paths)
                 }
                 guard let path = preferred ?? self.path(from: placement.position, toStation: target, length: train.length, memo: &paths) else { valid = false; break }

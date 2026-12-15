@@ -328,6 +328,9 @@ The First Line	最初の路線
 The Fukuoka City Subway’s three lines, the Kuko, Hakozaki and Nanakuma lines, with their stations’ names in Chinese, English and Japanese. There is no published timetable, so their trains run at estimated intervals.	福岡市地下鉄の空港線・箱崎線・七隈線の3路線で、駅名は中国語・英語・日本語です。公開された時刻表がないため、列車は推定の運転間隔で走ります。
 The Fukuoka subway's Kuko and Hakozaki lines no longer queue late before their termini, and Kumamoto trams no longer get stuck going back to the depot in the morning.	福岡市地下鉄の空港線・箱崎線が終点手前で並んで遅れることがなくなり、熊本市電が朝に車庫へ戻るときに動けなくなることもなくなりました。
 The Green Line (Wuri–Wenxin–Beitun) from Beitun Main Station to HSR Taichung Station.	北屯総站〜高鉄台中駅間の緑線（烏日文心北屯線）。
+The Hankyu 1300 series joins the train showcase, and runs every other train on the Hankyu Kyoto and Osaka Metro Sakaisuji Lines as eight cars.	阪急1300系が車両展示に加わり、阪急京都線とOsaka Metro堺筋線で1本おきに8両編成で走るようになりました。
+The Hankyu 8000 series joins the train showcase, and runs every other train on the Hankyu Kobe Line as eight cars.	阪急8000系が車両展示に加わり、阪急神戸線で1本おきに8両編成で走るようになりました。
+The Hankyu 9000 series joins the train showcase, and runs every other train on the Hankyu Takarazuka Line as eight cars.	阪急9000系が車両展示に加わり、阪急宝塚線で1本おきに8両編成で走るようになりました。
 The Hanshin 5700 series joins the train showcase, and runs half of the Hanshin Main Line's locals as four cars.	阪神5700系が車両展示に加わり、阪神本線の普通列車の半数を4両編成で走るようになりました。
 The High Speed Rail could not be built from the real-world data.	実地図データから高鉄を建設できませんでした。
 The Hohi Line climbs out of Tateno by its real switchback: trains reverse at Tateno and again on the turnback track above it, instead of going round two loops.	豊肥本線は立野から実際のスイッチバックで上ります。列車は立野で一度、その上の引上線でもう一度折り返し、2つのループを回らなくなりました。
@@ -343,6 +346,7 @@ The Japan map now reaches Yamaguchi Prefecture, with a Shimonoseki start, two ai
 The Japan map's introduction now tells of Fukuoka, Saga, Nagasaki and Kumamoto and the lines you can buy there.	日本地図の紹介文を、福岡・佐賀・長崎・熊本の4県と今買える路線の内容に書き直しました。
 The Kagoshima City Tram’s Routes 1 and 2, with their stops’ names in Chinese, English and Japanese, to its timetable.	鹿児島市電の1系統と2系統。電停名は中国語・英語・日本語で、電車は時刻表どおりに走ります。
 The Kagoshima tram's Routes 1 and 2 are on sale together on the Japan map, running to their real timetable from their own depots.	日本地図で鹿児島市電の1系統・2系統をまとめて買収できます。電車は実際の時刻表どおりに自分の車庫から出発します。
+The Kita-Osaka Kyuko 8000 series POLESTAR joins the train showcase, and runs alongside the 9000 series on the Namboku Line as ten cars.	北大阪急行8000形「ポールスター」が車両展示に加わり、南北線で9000形とともに10両編成で走るようになりました。
 The Kitakyushu Monorail from Kokura to Kikugaoka, with its stations’ names in Chinese, English and Japanese, at estimated times.	小倉〜企救丘間の北九州モノレールで、駅名は中国語・英語・日本語です。列車は推定の時刻で走ります。
 The Kumamoto City Tram's Lines A and B are on sale together on the Japan map: white and wine-red low-floor trams run to their real timetable from their own depots.	日本地図で熊本市電のA系統・B系統をまとめて買えます。白とワインレッドの超低床電車が、実際の時刻表どおりに自前の車庫から出庫します。
 The Kumamoto City Tram’s Lines A and B, with their stops’ names in Chinese, English and Japanese and their trams’ real timetable.	熊本市電のA系統とB系統。電停名は中国語・英語・日本語で、電車は実際の時刻表どおりに走ります。
@@ -357,11 +361,15 @@ The Mizuho and Sakura now run their real timetable from Kagoshima-Chuo through H
 The Nagasaki Electric Tramway’s Routes 1 and 3, with their stops’ names in Chinese, English and Japanese, at estimated times.	長崎電気軌道の1系統と3系統。電停名は中国語・英語・日本語で、電車は推定の時刻で走ります。
 The Nagasaki tram's Routes 1 and 3 are on sale together on the Japan map, running from their own depots.	日本マップで長崎路面電車の1・3系統をまとめて買収できるようになり、専用車庫から出庫します。
 The Nanakuma Line in Fukuoka and the Disneyland Resort Line in Hong Kong are now sold by themselves.	福岡の七隈線と香港のディズニーリゾートラインが、他の路線とセットでなく単独で購入できるようになりました。
+The Nankai 8300 series joins the train showcase, and runs the Nankai Main Line's trains as four cars.	南海8300系が車両展示に加わり、南海本線を4両編成で走るようになりました。
 The New Pingxi Coal Mine near Shifen stopped digging in 1997 and became a museum, but the line kept running. See where this year made and lost money, and start next year from there.	十分の近くの新平渓炭鉱は1997年に採掘をやめて博物館になったが、線路は走り続けた。今年どこで稼いでどこで損したかを見て、来年はそこから始めよう。
 The Nippo Line from Kokura to Oita and on to Miyazaki Airport is on sale on the Japan map, run by the Sonic, the Nichirin and the Hyuga.	日本地図で日豊本線（小倉〜大分〜宮崎空港）を買収できます。「ソニック」「にちりん」「ひゅうが」が走ります。
 The Nishi-Kyushu Shinkansen runs the N700S Kamome, and the suspended monorail has a new model.	西九州新幹線はN700S かもめになり、懸垂式モノレールは新しいモデルになりました。
+The Osaka Metro 20 series joins the train showcase, and runs every other train on the Chuo Line as six cars.	Osaka Metro 20系が車両展示に加わり、中央線で1本おきに6両編成で走るようになりました。
 The OSM base map of real-world maps in Taiwan (OSM in the map style menu), which works without a network: sea, rivers, woods, parks, roads, boundaries and place names. The 3D map lays its sea, rivers, woods, parks and roads on the ground.	台湾の実在の地図の OSM ベースマップ（地図スタイルメニューの「OSM」）。ネットワークなしで表示できます：海、川、森林、公園、道路、境界、地名。3D地図では、海、川、森林、公園、道路を地面に描きます。
 The OSM base map of real-world maps outside Taiwan (OSM in the map style menu).	台湾以外の実在の地図の OSM ベースマップ（地図スタイルメニューの「OSM」）。
+The Osaka Metro 25 series joins the train showcase, and runs the Sennichimae Line's trains as four cars.	Osaka Metro 25系が車両展示に加わり、千日前線で4両編成として走るようになりました。
+The Osaka Metro 30000A series joins the train showcase, and runs every fourth train on the Chuo Line as six cars.	Osaka Metro 30000A系が車両展示に加わり、中央線では4本に1本が同系の6両編成で走るようになりました。
 The Peak Tram in Hong Kong can be followed on the 3D map, and its track now shows ballast, sleepers and rails.	香港のピークトラムを3D地図で追従できるようになり、線路には道床、枕木、レールが描かれます。
 The Pingxi Line is ours now, built for coal and losing money. Reach {0} riders a day and a year's net profit of {1}. The Sky Lantern Festival brings crowds to Shifen and Pingxi: get trains ready for it!	平渓線は私たちの路線になりました。石炭輸送のために造られ、赤字が続いています。1日の利用者{0}人、年間純利益{1}を達成しましょう。天灯祭りには十分と平渓に人が押し寄せます。列車を備えておきましょう！
 The Puyuma's roof now carries two air-conditioning covers per car, as the real train does.	普悠瑪号の屋根を実車どおり、1両につき大きな冷房カバー2つにしました。

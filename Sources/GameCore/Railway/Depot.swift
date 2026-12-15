@@ -344,8 +344,15 @@ extension GameWorld {
                 let facing = facingOnly ? way.flatMap { ringBerths(of: end, facing: $0, on: line, length: train.length, paths: &paths) } : nil
                 if facingOnly, facing == nil { continue }
                 // Decision 1286: to a stop of the line, the way to one of
-                // its own berths there.
-                let own = facing == nil ? ownBerths(of: line, at: end, length: train.length, memo: &paths) : nil
+                // its own berths there. Decision 1398: those of the lane
+                // of the run it is for, on a line with lanes.
+                let own: Set<Berth>?
+                if facing == nil {
+                    let lane = emptyRunLane(of: train, on: line, to: end, memo: &paths)
+                    own = ownBerths(of: line, at: end, length: train.length, lane: lane, memo: &paths)
+                } else {
+                    own = nil
+                }
                 for turns in [false, true] {
                     let from = turns ? turnedRound(placement) : placement
                     let found = facing.map { self.path(from: from.position, toStation: end, length: train.length, eligible: $0, keepingLeft: true, memo: &paths) }

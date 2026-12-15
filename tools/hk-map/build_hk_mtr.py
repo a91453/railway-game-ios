@@ -313,6 +313,9 @@ PLAND = "Planning Department land utilization"
 # (`tools/census-grid/hongkong_census_grid.py`).
 CENSTATD = "Census and Statistics Department"
 PLAND_UNITS = "Planning Department planning units"
+# Decisions 1459 and 1463: the Geotechnical Engineering Office's man-made
+# slopes, simplified for the game (build_hk_slopes.py).
+CEDD = "Civil Engineering and Development Department"
 # Decision 712: how far Hong Kong's map reaches, in degrees: the box of
 # WorldPop's grid of Hong Kong (`build_hk_ground.py`), which holds all its
 # land and every line here, some 62 km by 45 km. The game lays the city's
@@ -348,6 +351,13 @@ SOURCES = {
                         "which roads are drawn": OSM,
                         "the 5 m terrain model along streets outside the pedestrian network": LANDSD,
                         "the smoothing, the 0.00008 degree cells and the fade": OURS},
+    # Decisions 1459 and 1463 (build_hk_footbridges.py, build_hk_slopes.py).
+    "footbridges.dat": {"the footbridges' and elevated walkways' lines and levels, and their stairs, ramps, escalators "
+                        "and lifts": LANDSD_PEDESTRIAN,
+                        "which segments make a bridge, its category, rise and corridor, the 3.0 m width "
+                        "(build_hk_footbridges.py)": OURS},
+    "slopes.dat": {"the registered man-made slopes' outlines, classes, heights and angles": CEDD,
+                   "the simplified faces, their surfaces and the retaining walls' lines (build_hk_slopes.py)": OURS},
     "track_lines.geojson": {"geometry": OSM, "color": OSM, "id (MTR's line code)": MTR, "name": OURS},
     "track_stations.geojson": {"geometry": OSM, "name (checked against MTR's list)": OSM, "name of 茘景 and 茘枝角 (MTR's form of 荔)": MTR, "color": OSM,
                                "code (MTR's station code)": MTR},
@@ -386,12 +396,16 @@ def write_manifest(folder):
     if "buildings.pmtiles" in files:
         licences[LANDSD_BUILDINGS] = ("Building, Lands Department, Government of the Hong Kong SAR, via the CSDI Portal; "
                                       "CSDI Portal Terms and Conditions of Use")
-    if "road_levels.dat" in files:
+    if "road_levels.dat" in files or "footbridges.dat" in files:
         licences[LANDSD_PEDESTRIAN] = ("3D Pedestrian Network, Lands Department, Government of the Hong Kong SAR, via the CSDI "
                                        "Portal; CSDI Portal Terms and Conditions of Use")
     if "landcover.dat" in files:
         licences[PLAND] = ("2025 Raster Grids on Land Utilization, Planning Department, Government of the Hong Kong SAR, "
                            "via DATA.GOV.HK and the CSDI Portal; DATA.GOV.HK Terms and Conditions of Use")
+    if "slopes.dat" in files:
+        licences[CEDD] = ("Registered Man-made Slopes, Geotechnical Engineering Office, Civil Engineering and Development "
+                          "Department, Government of the Hong Kong SAR, via the CSDI Portal and DATA.GOV.HK, simplified for "
+                          "the game; Terms and Conditions of Use of GEO Data and DATA.GOV.HK Terms and Conditions of Use")
     write(folder, "pack.json", {
         "id": "hongkong", "system": SYSTEM, "decision": 697,
         "english": "Hong Kong", "chinese": "香港",

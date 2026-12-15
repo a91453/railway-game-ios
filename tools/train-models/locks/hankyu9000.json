@@ -1,0 +1,71 @@
+{
+  "comment" : "Decision 782: the models of the registered train hankyu9000: FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
+  "lampCount" : 8,
+  "lamps" : "36e6c35f5c6d0800",
+  "models" : {
+    "light-set-hankyu9000-car" : {
+      "hash" : "b66f92856e6ee6d1",
+      "triangles" : 128
+    },
+    "light-set-hankyu9000-head" : {
+      "hash" : "32312ed72f50d561",
+      "triangles" : 128
+    },
+    "light-set-hankyu9000-panto" : {
+      "hash" : "b66f92856e6ee6d1",
+      "triangles" : 128
+    },
+    "light-set-hankyu9000-tail" : {
+      "hash" : "2588c46f72c1861",
+      "triangles" : 128
+    },
+    "light-set-hankyu9000Far-car" : {
+      "hash" : "c4cebd7f5719a5f1",
+      "triangles" : 48
+    },
+    "light-set-hankyu9000Far-head" : {
+      "hash" : "2b5373ed6caa5ae9",
+      "triangles" : 48
+    },
+    "light-set-hankyu9000Far-panto" : {
+      "hash" : "c4cebd7f5719a5f1",
+      "triangles" : 48
+    },
+    "light-set-hankyu9000Far-tail" : {
+      "hash" : "cec8782885d74ae9",
+      "triangles" : 48
+    },
+    "set-hankyu9000-car" : {
+      "hash" : "192f25851a6fd821",
+      "triangles" : 3440
+    },
+    "set-hankyu9000-head" : {
+      "hash" : "51fd368e09720af9",
+      "triangles" : 4590
+    },
+    "set-hankyu9000-panto" : {
+      "hash" : "9a598153cac04a4",
+      "triangles" : 3920
+    },
+    "set-hankyu9000-tail" : {
+      "hash" : "e2eef5764ef0f18c",
+      "triangles" : 4110
+    },
+    "set-hankyu9000Far-car" : {
+      "hash" : "691e940731ff9a75",
+      "triangles" : 1216
+    },
+    "set-hankyu9000Far-head" : {
+      "hash" : "5d6a7add4f7a2d95",
+      "triangles" : 1994
+    },
+    "set-hankyu9000Far-panto" : {
+      "hash" : "f25d3b45800b7ff8",
+      "triangles" : 1448
+    },
+    "set-hankyu9000Far-tail" : {
+      "hash" : "99b1de52e1f181a6",
+      "triangles" : 1762
+    }
+  }
+}
