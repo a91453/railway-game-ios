@@ -39,10 +39,18 @@ final class RailAirportApronTurnaroundTests: XCTestCase {
         XCTAssertEqual(Registry.aircraftTypes.count, 9)
         XCTAssertEqual(Registry.airports.map(\.code), ["NGO", "KIX", "HKG", "TPE", "TSA", "FUK"])
         XCTAssertEqual(Registry.railLinks.map(\.id), ["NGO-MUSKY", "KIX-HARUKA", "KIX-RAPIT", "HKG-AEL", "TPE-AMRT"])
-        XCTAssertEqual(Registry.scenarios.map(\.id), (1...12).map { n in n < 10 ? "S0" + String(n) : "S" + String(n) })
-        XCTAssertEqual(Registry.cases.map(\.id), (1...16).map { n in n < 10 ? "C0" + String(n) : "C" + String(n) })
+        let expectedScenarios: [String] = (1...12).map { n in
+            n < 10 ? "S0\(n)" : "S\(n)"
+        }
+        let expectedCases: [String] = (1...16).map { n in
+            n < 10 ? "C0\(n)" : "C\(n)"
+        }
+        let scenarioIds: [String] = Registry.scenarios.map { $0.id }
+        let caseIds: [String] = Registry.cases.map { $0.id }
+        XCTAssertEqual(scenarioIds, expectedScenarios)
+        XCTAssertEqual(caseIds, expectedCases)
         let listed = Registry.scenarios.flatMap(\.caseIds)
-        XCTAssertEqual(listed.sorted(), Registry.cases.map(\.id))
+        XCTAssertEqual(listed.sorted(), caseIds)
         for standard in Registry.cases {
             let scenario = Registry.scenarios.first { scenario in scenario.caseIds.contains(standard.id) }
             XCTAssertEqual(scenario?.id, standard.scenario, standard.id)
