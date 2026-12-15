@@ -96,7 +96,7 @@ final class RealLineDepotCensusTests: XCTestCase {
             .deletingLastPathComponent().deletingLastPathComponent()
         let held = try RealLineRuns.metroLines(data: Data(contentsOf: root.appendingPathComponent("tools/kansai-map/held_runs.json")))
         XCTAssertTrue(held.isEmpty, "Review any new held lines separately from the sale list")
-        XCTAssertEqual(tables.count, 70)
+        XCTAssertEqual(tables.count, 71)
         var sites: [RealLineDepotSite] = []
         for (key, runs) in tables {
             if key == "kyushushinkansen:KS2" || key.contains(" to ") {
@@ -108,8 +108,8 @@ final class RealLineDepotCensusTests: XCTestCase {
             if key == "kumamotocity:B" || key == "kagoshimatram:2" { continue }
             try checkCapacity(id, runs: runs)
         }
-        XCTAssertEqual(sites.count, 36)
-        XCTAssertEqual(sites.reduce(0) { $0 + $1.sidings }, 475)
+        XCTAssertEqual(sites.count, 37)
+        XCTAssertEqual(sites.reduce(0) { $0 + $1.sidings }, 493)
         sites += RealLineDepotSite.sites(of: KyushuShinkansenOldMapTests.south)
         let beside = sites.filter { $0.stablesFor != nil }
         XCTAssertEqual(Set(beside.map(\.chinese)), [
@@ -150,7 +150,7 @@ final class RealLineDepotCensusTests: XCTestCase {
         let ids = cards.flatMap { $0 }
         let expected: (lines: Int, yards: Int, sets: Int)
         switch map {
-        case .taiwan: expected = (20, 17, 250)
+        case .taiwan: expected = (21, 18, 268)
         case .hongKong: expected = (6, 2, 36)
         case .fukuoka: expected = (17, 11, 198)
         case .kansai: expected = (16, 6, 239)

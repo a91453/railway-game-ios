@@ -105,8 +105,9 @@ END_TRACKS = 5
 # Decision 535 (PR W): the Wenhu Line runs on into a depot past each end,
 # the Muzha depot past Taipei Zoo and the Neihu depot past Taipei Nangang
 # Exhibition Center. Decision 535 (continued, ANKENGDEPOT): the Ankeng LRT
-# runs on into the Ankeng depot past Shuangcheng.
-DEPOT_ENDS = {"ntdlrt:V": ("崁頂",), "trtc:BR": ("動物園", "南港展覽館"), "ntalrt:K": ("雙城",)}
+# runs on into the Ankeng depot past Shuangcheng. Decision 1607: the
+# Taichung Metro Green Line runs on into the Beitun depot past Beitun Main.
+DEPOT_ENDS = {"ntdlrt:V": ("崁頂",), "trtc:BR": ("動物園", "南港展覽館"), "ntalrt:K": ("雙城",), "tmrt:TG": ("北屯總站",)}
 # Decision 556: the lines bought with real depots beside the line between
 # its ends (`RealLineDepotSite` with no `beyond`), by their game id: the
 # Taoyuan Airport MRT's Luzhu depot between Shanbi and Kengkou and its
@@ -125,8 +126,10 @@ MID_DEPOTS = {"tymc:A"}
 # runs to and from the depot) start trains at stations near the depot:
 # each is brought from it before its first run of the day and taken back
 # after its last (`stabled`), as few trains as the day can be run with.
-# Set by `tools/fukuoka-map/extract_fukuoka_runs.py` for Kumamoto's trams.
-STABLED_AT = {}
+# Set by `tools/fukuoka-map/extract_fukuoka_runs.py` for Kumamoto's trams;
+# Decision 1607 adds the Taichung Metro Green Line, stabling all trainsets
+# at Beitun Depot past 北屯總站.
+STABLED_AT = {"tmrt:TG": "北屯總站"}
 # The tracks such a line's end station is laid with: its own and a loop
 # either side, as a street tram's terminus has room for (Kumamoto's have
 # two). The depot takes in the trains it has no room for; deeper loops
@@ -142,8 +145,9 @@ STABLED_END_TRACKS = 3
 # (`sent_back_early`). An end may be given as `(end, to)`: its trains
 # then go to `to` (the line's depot) rather than where its positioning
 # runs went. Set by `tools/fukuoka-map/extract_fukuoka_runs.py` for
-# Kagoshima's Routes 1 and 2.
-BACK_EARLY = {}
+# Kagoshima's Routes 1 and 2. Decision 1607 returns excess Taichung Metro
+# Green Line trains at THSR Taichung Station straight to Beitun Main Depot.
+BACK_EARLY = {"tmrt:TG": (("高鐵臺中站", "北屯總站"),)}
 # Decision 898: the game's least dwell at a station (`ServiceDwell.minimum`),
 # in seconds, and whether a line bought with a depot counts its trains by
 # it. A timetable's call is `DWELL` long, so the game's train comes in

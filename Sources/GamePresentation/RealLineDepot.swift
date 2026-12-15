@@ -317,6 +317,28 @@ struct RealLineDepotSite: Sendable {
         strip: Strip(banks: 2)
     )
 
+    /// Decision 1607: the Beitun Depot (北屯機廠, landuse way 343357875)
+    /// of the Taichung Metro Green Line, past Beitun Main Station: its
+    /// north lead (ways 1088472256 and 879106305) leaves the end of the
+    /// line northbound, turns east round the north edge of the depot
+    /// (way 506315943), and fans south-southwest into its 20 yard tracks
+    /// (ways 506315946 to 506315965, north midpoint 24.190499, 120.710920
+    /// to south midpoint 24.188674, 120.709969). The real timetable stands
+    /// all 18 trainsets overnight at Beitun Main (`STABLED_AT`), one per
+    /// siding (`Fan`), while excess evening sets arriving at THSR
+    /// Taichung return straight to Beitun Depot (`BACK_EARLY`).
+    static let beitun = RealLineDepotSite(
+        line: "tmrt:TG", english: "Beitun Depot", chinese: "北屯機廠",
+        junction: (24.189186, 120.708858),
+        yard: ((24.190499, 120.710920), (24.188674, 120.709969)),
+        sidings: 18, beyond: "北屯總站", compact: true,
+        fan: Fan(
+            leads: [(24.190327, 120.708676), (24.191658, 120.708754), (24.191900, 120.709950)],
+            throat: (24.191250, 120.710850),
+            towardShed: 9
+        )
+    )
+
     /// Decision 829: the Wong Chuk Hang Depot (黃竹坑車廠, the building way
     /// 454129803), the South Island Line's, under the podium south of
     /// Wong Chuk Hang station (`tools/rail-depots/hk_depot_site.py`,
@@ -877,7 +899,7 @@ struct RealLineDepotSite: Sendable {
 
     static func sites(of line: String) -> [RealLineDepotSite] {
         [
-            sanxia, danhai, muzha, neihu, ankeng, luzhu, qingpu, klrt,
+            sanxia, danhai, muzha, neihu, ankeng, luzhu, qingpu, klrt, beitun,
             wongChukHang, siuHoWan, hashimoto, tomiai, sendai, hakataGeneral, kumamotoBefore1082, tomiaiBefore1082, oe, kamiKumamoto, urakami, hotarujaya,
             kagoshimaKotsukyoku, taniyama, kikugaoka, morinomiya, torikai, shinOsakaSidings, hineno, amagasaki, saidaiji,
             thsrNangang, thsrWuri, thsrZuoying,
