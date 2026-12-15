@@ -293,7 +293,7 @@ struct Map3DPreviewScreen: View {
                               canTrackside: session.followedTrain != nil && session.manualDrivePhase == nil,
                               go: goToPhotoSpot,
                               openSpots: openCameraSpots, shoot: shootPhoto, close: closePhotoMode,
-                              trackside: tracksideCamera)
+                              trackside: tracksideCamera, chooseLens: choosePhotoLens)
             }
             // Decision 414: the idle mode's veil and caption, and its tap.
             if ambient != nil, let ambientScreen, let endAmbient {
@@ -528,8 +528,9 @@ struct Map3DPreviewScreen: View {
             stopSpotterTV(stopFollow: false)
             tappedAircraftCard = nil
             // Decision 987: a train the photo mode followed is let go.
+            // Decision 1598: the camera goes back as the mode found it.
             cameraLink.onViewChanged = nil
-            if photoMode.close() { session.stopFollowingTrain() }
+            if photoMode.close(giving: .whole) { session.stopFollowingTrain() }
             session.endManualDrive()
             session.setMap3DOpen(false)
             FrameTimeRecorder.shared.show3D(false)
@@ -840,16 +841,40 @@ struct Map3DPreviewScreen: View {
                 return
             }
             leavePhotoFollow()
+            // Decision 1598: with the lens chosen, framed the same size.
+            let lens = photoMode.look?.lens
             view.fly(reduceMotion: reduceMotion) { camera in
                 PhotoSpots.camera(station: station, in: world, scene: scene, from: camera)
+                    .map { Self.framed($0, with: lens, ground: Self.ground(of: scene, in: world)) }
             }
         case .skyline:
             let turn = photoMode.tour.nextSkylineTurn()
             leavePhotoFollow()
+            let lens = photoMode.look?.lens
             view.fly(reduceMotion: reduceMotion) { camera in
-                PhotoSpots.skylineCamera(from: camera, turn: turn, in: world, scene: scene)
+                Self.framed(PhotoSpots.skylineCamera(from: camera, turn: turn, in: world, scene: scene),
+                            with: lens, ground: Self.ground(of: scene, in: world))
             }
         }
+    }
+
+    /// Decision 1598: the height of `scene`'s drawn ground at a scene x
+    /// and z, what a lens preset keeps the eye over.
+    private static func ground(of scene: Map3DScene, in world: GameWorld) -> (_ x: Float, _ z: Float) -> Float {
+        { x, z in scene.drawnGround.height(x: x, z: z, world: world) }
+    }
+
+    /// Decision 1598: a spot's camera with the lens chosen, framed as the
+    /// spot frames it with the map's own (``PhotoLensPreset/camera(framing:ground:)``).
+    private static func framed(_ camera: Map3DCamera, with lens: PhotoLensPreset?,
+                               ground: (_ x: Float, _ z: Float) -> Float) -> Map3DCamera {
+        lens?.camera(framing: camera, ground: ground) ?? camera
+    }
+
+    /// Decision 1598: decision 1414's lens chosen in the photo mode.
+    private func choosePhotoLens(_ lens: PhotoLensPreset?) {
+        guard let scene else { return }
+        photoMode.choose(lens, ground: Self.ground(of: scene, in: session.map3DWorld), reduceMotion: reduceMotion)
     }
 
     /// A spot the camera flies to follows nothing: a follow still held
@@ -884,15 +909,21 @@ struct Map3DPreviewScreen: View {
     }
 
     /// Leaves the photo mode: a train it followed is let go, and the
-    /// camera tilts as the map's own again.
+    /// camera flies back as the mode found it (decision 1598).
     private func closePhotoMode() {
         // Decision 1340: a train the player followed before the trackside
         // camera stood by the track is followed again as the mode closes.
         let back = photoMode.stopTrackside()
+        // Decision 1598: the camera the mode was entered with, its lens,
+        // tilt and place, read before the mode lets it go.
+        let look = photoMode.look
         if photoMode.close() { session.stopFollowingTrain() }
         if let back, back.photoView == nil { session.followTrain(back.train) }
         guard !session.isFollowingVehicle, let view = cameraLink.view else { return }
-        view.fly(reduceMotion: reduceMotion) { PhotoSpots.cameraLeaving($0) }
+        view.fly(reduceMotion: reduceMotion) { camera in
+            guard var look else { return PhotoSpots.cameraLeaving(camera) }
+            return look.leaving(camera)
+        }
     }
 
     /// Decision 1340 (the app's side of decision 1319): stands the camera

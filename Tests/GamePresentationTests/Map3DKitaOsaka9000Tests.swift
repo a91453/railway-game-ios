@@ -223,9 +223,9 @@ final class Map3DKitaOsaka9000Tests: XCTestCase {
         XCTAssertEqual(RealLineStock.name(ofSet: key, in: .english), "Kita-Osaka 9000 series")
         XCTAssertEqual(RealLineStock.name(ofSet: key, in: .traditionalChinese), "北大阪急行 9000 形")
         XCTAssertEqual(RealLineStock.name(ofSet: key, in: .japanese), "北大阪急行9000形")
-        XCTAssertEqual(RealLineStock.lineName(ofSet: key, in: .english), "Kita-Osaka 9000 / Series 30000")
-        XCTAssertEqual(RealLineStock.lineName(ofSet: key, in: .traditionalChinese), "北大阪急行 9000 形／30000 系")
-        XCTAssertEqual(RealLineStock.lineName(ofSet: key, in: .japanese), "北大阪急行9000形／30000系")
+        XCTAssertEqual(RealLineStock.lineName(ofSet: key, in: .english), "Kita-Osaka 9000 / 8000 / Series 30000")
+        XCTAssertEqual(RealLineStock.lineName(ofSet: key, in: .traditionalChinese), "北大阪急行 9000 形／8000 形／30000 系")
+        XCTAssertEqual(RealLineStock.lineName(ofSet: key, in: .japanese), "北大阪急行9000形／8000形／30000系")
         let midosuji = Map3DOsakaMetro30000.key
         XCTAssertEqual(RealLineStock.name(ofSet: midosuji, in: .traditionalChinese), "30000 系")
         XCTAssertEqual(RealLineStock.lineName(ofSet: midosuji, in: .english), "Series 30000 / Kita-Osaka 9000")

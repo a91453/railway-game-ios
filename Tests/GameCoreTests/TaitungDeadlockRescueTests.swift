@@ -229,4 +229,61 @@ final class TaitungDeadlockRescueTests: XCTestCase {
         followerWorld = followerWorld.replacing(strandedAhead)
         XCTAssertNil(followerWorld.scheduledTrafficWait(of: east), "dead/stranded blocker breaks the wait")
     }
+
+    /// Decision 1595: the chase above is for a single-track meet only. A
+    /// slow train waiting on the loop to be overtaken (decisions 59 and
+    /// 294) whose express is held short of the station behind another
+    /// train stops waiting for it, as before decision 1363, rather than
+    /// waiting for the train ahead of the express too.
+    func testOvertakeWaitDoesNotChaseItsExpressBlocker() throws {
+        var world = try ScheduledTrafficTests.overtake()
+        let slow = TrainID(rawValue: 1), fast = TrainID(rawValue: 2)
+        try world.advance(ticks: 5)
+        let wait = try XCTUnwrap(world.scheduledTrafficWait(of: slow), "slow waits on the loop")
+        XCTAssertEqual(wait.kind, .overtake)
+        XCTAssertEqual(wait.other, fast)
+
+        // Hold `fast` on e1 short of M, following into the main berth (`e2`)
+        // where a live train not yet due to leave stands: move `fast` back
+        // with no reservation, stand that train in the berth, then give
+        // `fast` the part of its route it holds.
+        var f = try XCTUnwrap(world.train(id: fast))
+        f.position = .onEdge(SingleTrackMeet.forward(1), offset: 6_000)
+        f.trailEdges = []
+        f.execution = .travellingToStop(1, cycle: 0)
+        f.movement.edges = [.edge(2)]
+        f.movement.end = 9_216
+        f.movement.cursor = 0
+        f.reservation = []
+        world = world.replacing(f)
+        let ahead = try SingleTrackMeet.stand(&world, edge: SingleTrackMeet.forward(2), offset: 9_216, cars: 1)
+        try world.setTrainTimetable(ahead, to: [
+            .init(station: SingleTrackMeet.middle, arrival: .init(seconds: 0), departure: .init(seconds: 3_000)),
+            .init(station: SingleTrackMeet.east, arrival: .init(seconds: 3_300), departure: .init(seconds: 3_360)),
+        ])
+        try world.startTrainService(ahead)
+        f.reservation = world.authorityEnvelope(of: f, to: 6_656).filter {
+            if case .span(let span) = $0 { return span.edge == .edge(1) }
+            return false
+        }.sorted()
+        // It has come as far as it holds: stopped short of M.
+        let left = try XCTUnwrap(world.authorityLeft(of: f))
+        let stopped = world.travelling(f, distance: left)
+        f.position = stopped.position
+        f.movement.cursor = stopped.cursor
+        world = world.replacing(f)
+
+        let express = try XCTUnwrap(world.train(id: fast))
+        var memo = world.questionMemo()
+        XCTAssertTrue(world.isFollowing(express), "fast holds its route only part of the way")
+        let request = try XCTUnwrap(world.waitingRoute(of: express, memo: &memo))
+        XCTAssertFalse(request.departs)
+        let route = world.envelopeCover(of: express, memo: &memo)
+        let holders = world.trackHolders(memo: &memo)
+        XCTAssertEqual(world.holder(of: route, except: fast, holders: holders), ahead, "the train ahead holds fast's way on")
+        let plan = world.trafficPlan(memo: &memo)
+        XCTAssertNil(world.pendingTrafficWait(try XCTUnwrap(world.train(id: ahead)), plan: plan), "and waits for nobody")
+        XCTAssertEqual(world.scheduledTrafficWaits().first { $0.train == slow }?.kind, .overtake)
+        XCTAssertNil(world.scheduledTrafficWait(of: slow), "the overtake wait is let go, as before decision 1363")
+    }
 }

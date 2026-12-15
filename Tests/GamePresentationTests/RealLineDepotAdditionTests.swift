@@ -8,6 +8,18 @@ import XCTest
 /// it; reading the save changes nothing.
 @MainActor
 final class RealLineDepotAdditionTests: XCTestCase {
+    /// Decision 1596 (REVIEW-L55 P3-4): trains bought with a depot take
+    /// the lowest numbers no train is called by: after train 2 of three is
+    /// sold, the first new one is train 2, the next train 4.
+    func testNewTrainsTakeTheFirstNumbersNoTrainHas() {
+        let taken: Set<String> = ["安坑輕軌列車 1", "安坑輕軌列車 3", "Other Train 2"]
+        XCTAssertEqual(RealLineDepotAddition.newTrainNames(line: "安坑輕軌", count: 3, taken: taken, in: .traditionalChinese),
+                       ["安坑輕軌列車 2", "安坑輕軌列車 4", "安坑輕軌列車 5"])
+        XCTAssertEqual(RealLineDepotAddition.newTrainNames(line: "Ankeng", count: 2, taken: ["Ankeng Train 1"], in: .english),
+                       ["Ankeng Train 2", "Ankeng Train 3"])
+        XCTAssertEqual(RealLineDepotAddition.newTrainNames(line: "Ankeng", count: 0, taken: [], in: .english), [])
+    }
+
     /// A game round the Ankeng LRT with it bought as it was before decision
     /// 535 (continued): no depot, its trains overnight at stations between.
     static func ankengBoughtWithoutItsDepot(rules: NewGameRules = .realistic) throws -> (session: GameSession, line: LineID) {

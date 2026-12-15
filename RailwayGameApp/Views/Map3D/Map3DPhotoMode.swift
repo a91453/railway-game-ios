@@ -24,10 +24,12 @@ final class Map3DPhotoModeState {
     private(set) var notice: Notice?
     /// Counts the pictures saved, for the touch that says so.
     private(set) var saved = 0
-    var light = PhotoModeLight()
+    /// Decision 1598: the lens and light chosen (decision 1414's presets)
+    /// and the camera the mode was entered with, which it gives back as
+    /// it ends; `nil` while the mode is closed or has no map view yet.
+    private(set) var look: PhotoModeLook?
     private(set) var sun: Map3DSunPath.Day?
     @ObservationIgnored private(set) weak var mapView: Map3DMetalView?
-    @ObservationIgnored private(set) var originalLens: Float?
     @ObservationIgnored private var preview: Map3DPhotoPreview?
     /// Decision 1340 (the app's side of decision 1319): the train the
     /// trackside camera waits for by the track; `nil` while it is not set up.
@@ -61,7 +63,7 @@ final class Map3DPhotoModeState {
         // Map3DView registers its Metal view weakly on creation. Prefer the
         // live camera link when available, falling back to the shared view.
         self.mapView = mapView ?? FrameTimeBenchRunner.shared.view3D
-        originalLens = self.mapView?.camera.lens
+        look = self.mapView.map { PhotoModeLook(entering: Self.entryCamera(of: $0)) }
         isOpen = true
         showsControls = true
         tour = PhotoTour()
@@ -69,14 +71,35 @@ final class Map3DPhotoModeState {
         say(language.text("Tap the map to hide these buttons, and again to bring them back.", "點一下地圖可以收起這些按鈕，再點一下叫回來。"), symbol: "hand.tap.fill")
     }
 
+    /// Decision 1598: the camera the mode remembers on entry. A followed
+    /// train's or the trackside camera's lens and tilt are theirs, not
+    /// the map's: the map's own view over the same place is kept instead.
+    private static func entryCamera(of view: Map3DMetalView) -> Map3DCamera {
+        guard view.following != nil || view.steerCamera != nil else { return view.camera }
+        return PhotoSpots.cameraLeaving(view.camera) ?? view.camera
+    }
+
+    /// Decision 1598: how the camera goes back as the mode closes, where
+    /// no flight takes it back (``Map3DPreviewScreen``'s leaving does).
+    enum CameraReturn {
+        /// The whole camera the mode was entered with: the 3D map closing.
+        case whole
+        /// Only its lens, distance and tilt, where it looks now: another
+        /// map or game under it, where the old place means nothing.
+        case inPlace
+    }
+
     /// Whether the mode itself started the follow it ends as it closes.
+    /// `giving` puts the camera back at once (``CameraReturn``); the
+    /// frame-by-frame light and lens end with the preview either way.
     @discardableResult
-    func close() -> Bool {
+    func close(giving cameraReturn: CameraReturn? = nil) -> Bool {
         cancelPreview()
         stopTrackside()
+        if let cameraReturn { giveCameraBack(cameraReturn) }
+        look = nil
         sun = nil
         mapView = nil
-        originalLens = nil
         defer {
             isOpen = false
             followView = nil
@@ -88,27 +111,90 @@ final class Map3DPhotoModeState {
     func updateDay(in world: GameWorld) {
         let day = Map3DSunPath.day(at: world.clock.now, place: Map3DSunPlace(world: world))
         sun = day
-        if !light.preset.isAvailable(on: day) { light.preset = .live }
+        look?.keepAvailable(on: day)
         updatePreview(in: world)
     }
 
     func updatePreview(in world: GameWorld) {
-        guard isOpen, let sun else { return }
-        guard light.preset != .live || light.lens != nil else {
+        guard isOpen, let sun, let look, look.isChanged else {
             cancelPreview()
             return
         }
         if preview == nil, let mapView {
             preview = Map3DPhotoPreview(view: mapView)
         }
+        let light = look.frame(on: sun)
         preview?.lighting = light.lighting(at: world.clock.now, place: Map3DSunPlace(world: world), on: sun)
         preview?.lens = light.lens
     }
 
+    /// Stops lending each frame a light and a lens; every frame drawn
+    /// after it is the game's own (``PhotoModeLight/Frame``).
     func cancelPreview() {
         preview?.stop()
         preview = nil
-        light = PhotoModeLight()
+    }
+
+    /// Decision 1598: chooses decision 1414's `lens` (`nil`: the camera's
+    /// own). A free camera flies to frame what it looks at the same size
+    /// (``PhotoLensPreset/camera(framing:ground:)``); a followed train's or
+    /// the trackside camera keeps its place and only draws with the lens.
+    func choose(_ lens: PhotoLensPreset?, ground: @escaping (_ x: Float, _ z: Float) -> Float, reduceMotion: Bool) {
+        guard var look, let mapView, lens != look.lens else { return }
+        let before = look
+        _ = look.choose(lens, for: mapView.camera, ground: ground)
+        self.look = look
+        guard mapView.following == nil, mapView.steerCamera == nil else { return }
+        mapView.fly(reduceMotion: reduceMotion) { camera in
+            var framing = before
+            return framing.choose(lens, for: camera, ground: ground)
+        }
+    }
+
+    /// Decision 1598: lights the frames with `light`, from the game's time.
+    func choose(_ light: PhotoModeLook.Light, at live: GameTime) {
+        guard let sun, look?.light != light else { return }
+        look?.choose(light, at: live, on: sun)
+    }
+
+    /// Decision 1310's minute of the player's own.
+    func setCustomMinute(_ minute: Int) {
+        look?.customMinute = minute
+    }
+
+    /// Decision 1598: Cancel. The game's light again, and a lens chosen
+    /// given back with the entry's distance and tilt where the camera
+    /// looks now; nothing outside the mode changes.
+    func reset(reduceMotion: Bool) {
+        guard var look else { return }
+        let hadLens = look.lens != nil
+        let before = look
+        _ = look.reset(mapView?.camera ?? before.composition.entry)
+        self.look = look
+        guard hadLens, let mapView, mapView.following == nil, mapView.steerCamera == nil else { return }
+        mapView.fly(reduceMotion: reduceMotion) { camera in
+            var back = before
+            return back.reset(camera)
+        }
+    }
+
+    /// Decision 1598: puts the camera back at once. A flight still under
+    /// way (a lens being framed) is replaced by one that gives the entry's
+    /// lens and tilt back from wherever the camera then is, so neither it
+    /// nor a camera the map sets when it opens again keeps the mode's. A
+    /// followed train's camera is the follow's, which sets its own lens
+    /// and tilt every frame and gives the map's own back when it ends.
+    private func giveCameraBack(_ cameraReturn: CameraReturn) {
+        guard var look, let mapView, mapView.following == nil else { return }
+        let before = look
+        switch cameraReturn {
+        case .whole: mapView.camera = look.leaving(mapView.camera)
+        case .inPlace: mapView.camera = look.leavingInPlace(mapView.camera)
+        }
+        mapView.fly(reduceMotion: true) { camera in
+            var still = before
+            return still.leavingInPlace(camera)
+        }
     }
 
     /// Decision 1340: stands the camera at `spotter`'s spot by the track,
@@ -157,7 +243,11 @@ final class Map3DPhotoModeState {
             preview?.stop()
             preview = nil
             mapView = currentView
-            originalLens = currentView?.camera.lens
+            // Decision 1598: a mode opened before the map's view was up
+            // remembers the first camera it is bound to.
+            if isOpen, look == nil, let currentView {
+                look = PhotoModeLook(entering: Self.entryCamera(of: currentView))
+            }
             if outcome.rebindPreview {
                 updatePreview(in: world)
             }
@@ -345,6 +435,9 @@ struct Map3DPhotoBar: View {
     let shoot: () -> Void
     let close: () -> Void
     let trackside: (Trackside) -> Void
+    /// Decision 1598: a lens chosen (`nil`: the camera's own), framed
+    /// over the scene's ground by the screen.
+    let chooseLens: (PhotoLensPreset?) -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Decision 1340: what the trackside buttons ask of the screen.
@@ -371,8 +464,9 @@ struct Map3DPhotoBar: View {
                         }
                 }
                 VStack(spacing: 10) {
-                    if let sun = state.sun {
-                        Map3DPhotoSettings(state: state, session: session, sun: sun, language: language)
+                    if let sun = state.sun, let look = state.look {
+                        Map3DPhotoSettings(state: state, session: session, look: look, sun: sun, language: language,
+                                           chooseLens: chooseLens, reduceMotion: reduceMotion)
                             .disabled(!isReady)
                     }
                     ViewThatFits(in: .horizontal) {
@@ -430,14 +524,16 @@ struct Map3DPhotoBar: View {
         .onChange(of: session.map3DWorld.clock.now.date, initial: true) { _, _ in
             state.updateDay(in: session.map3DWorld)
         }
-        .onChange(of: state.light) { _, _ in state.updatePreview(in: session.map3DWorld) }
+        .onChange(of: state.look) { _, _ in state.updatePreview(in: session.map3DWorld) }
         // Decision 1340: a follow begun elsewhere takes the camera from
         // its spot by the track.
         .onChange(of: session.isFollowingVehicle) { _, following in
             if following { state.stopTrackside() }
         }
-        .onChange(of: ObjectIdentifier(session)) { _, _ in state.close() }
-        .onChange(of: CameraSpotStore.mapKey(for: session.map3DWorld)) { _, _ in state.close() }
+        // Decision 1598: another game or map under the mode gives the
+        // camera its own lens and tilt back where it stands.
+        .onChange(of: ObjectIdentifier(session)) { _, _ in state.close(giving: .inPlace) }
+        .onChange(of: CameraSpotStore.mapKey(for: session.map3DWorld)) { _, _ in state.close(giving: .inPlace) }
         .onDisappear {
             state.cancelPreview()
             state.stopTrackside()
@@ -448,14 +544,10 @@ struct Map3DPhotoBar: View {
         .sensoryFeedback(.success, trigger: state.saved)
     }
 
+    /// The screen flies the camera back as the mode found it (decision
+    /// 1598, ``Map3DPhotoModeState/look``); a follow still on owns it.
     private func leave() {
-        let view = state.mapView, lens = state.originalLens
         close()
-        // The screen queued a flight back to the ordinary map tilt and
-        // native lens. Replace that goal before the next frame when the
-        // original lens was explicit. An ongoing follow owns its camera.
-        guard let lens, let view, !session.isFollowingVehicle else { return }
-        view.fly(reduceMotion: reduceMotion) { $0.leavingPhotoMode(restoring: lens) }
     }
 
     /// The spots, each written out: a `ForEach`'s row closure in a
@@ -583,27 +675,33 @@ struct Map3DPhotoBar: View {
 }
 
 /// Keep the menus stable as the game ticks. Read the clock only when the
-/// player starts editing a custom time, starting from the light they see.
+/// player chooses a light, starting a custom time from the light they see.
+/// Decision 1598: the menus offer decision 1414's lens presets and lights
+/// (``PhotoModeLook``), in its words; all of it goes away with the other
+/// photo buttons, and none of it is in a picture saved.
 private struct Map3DPhotoSettings: View {
     let state: Map3DPhotoModeState
     let session: GameSession
+    let look: PhotoModeLook
     let sun: Map3DSunPath.Day
     let language: DisplayLanguage
+    let chooseLens: (PhotoLensPreset?) -> Void
+    let reduceMotion: Bool
 
     private struct Key: Equatable, Sendable {
-        let light: PhotoModeLight
+        let look: PhotoModeLook
         let sun: Map3DSunPath.Day
         let language: DisplayLanguage
     }
 
     var body: some View {
-        let light = state.light
-        if light.preset == .custom {
+        let light = look
+        if light.light == .custom {
             let time = clockText(minuteOfDay: light.customMinute)
             HStack {
                 Slider(value: Binding(
-                    get: { Double(state.light.customMinute) },
-                    set: { state.light.customMinute = Int($0.rounded()) }
+                    get: { Double(state.look?.customMinute ?? 0) },
+                    set: { state.setCustomMinute(Int($0.rounded())) }
                 ), in: 0...Double(GameTime.minutesPerDay - 1), step: 1)
                 .accessibilityLabel(Text(verbatim: language.text("Time of Day", "時段")))
                 .accessibilityValue(Text(verbatim: time))
@@ -617,7 +715,7 @@ private struct Map3DPhotoSettings: View {
         // Decision 1403: in a row where it fits, else one under
         // another (the largest type sizes on a narrow phone or an iPad's
         // Split View), not cut. No `ForEach` outside the menus (CRASH101).
-        TickStable(Key(light: light, sun: sun, language: language)) {
+        TickStable(Key(look: light, sun: sun, language: language)) {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 8) { controls(light) }
                 VStack(spacing: 8) { controls(light) }
@@ -628,50 +726,75 @@ private struct Map3DPhotoSettings: View {
 
     /// The time-of-day and lens menus, and Cancel while either is set.
     @ViewBuilder
-    private func controls(_ light: PhotoModeLight) -> some View {
+    private func controls(_ light: PhotoModeLook) -> some View {
+        let timeOfDay = language.text("Time of Day", "時段")
         Menu {
-            ForEach(PhotoModeLight.Preset.allCases, id: \.self) { preset in
-                Button {
-                    if preset == .custom {
-                        state.light.customMinute = light.time(at: session.map3DWorld.clock.now, on: sun).minuteOfDay
+            Section {
+                ForEach(PhotoModeLook.Light.menu, id: \.self) { choice in
+                    Button {
+                        state.choose(choice, at: session.map3DWorld.clock.now)
+                    } label: {
+                        if light.light == choice {
+                            Label(choice.title(in: language), systemImage: "checkmark")
+                        } else {
+                            Text(verbatim: choice.title(in: language))
+                        }
                     }
-                    state.light.preset = preset
-                } label: {
-                    Text(verbatim: name(preset))
+                    .disabled(!choice.isAvailable(on: sun))
+                    .accessibilityHint(Text(verbatim: hint(choice)))
                 }
-                .disabled(!preset.isAvailable(on: sun))
+            } header: {
+                Text(verbatim: timeOfDay)
             }
         } label: {
-            menuLabel(name(light.preset))
+            menuLabel(light.light.title(in: language))
         }
-        .accessibilityLabel(Text(verbatim: language.text("Time of Day", "時段")))
-        .accessibilityValue(Text(verbatim: name(light.preset)))
+        .accessibilityLabel(Text(verbatim: timeOfDay))
+        .accessibilityValue(Text(verbatim: light.light.title(in: language)))
         .accessibilityIdentifier("map3D.photoMode.light")
 
         let focalLength = language.text("Equivalent Focal Length", "等效焦距")
         Menu {
             Section {
-                ForEach(PhotoModeLight.Lens.allCases, id: \.self) { lens in
-                    Button { state.light.lens = lens } label: {
-                        Text(verbatim: name(lens))
+                Button { chooseLens(nil) } label: {
+                    if light.lens == nil {
+                        Label(language.text("Default", "預設"), systemImage: "checkmark")
+                    } else {
+                        Text(verbatim: language.text("Default", "預設"))
                     }
+                }
+                ForEach(PhotoLensPreset.allCases, id: \.self) { preset in
+                    Button { chooseLens(preset) } label: {
+                        if light.lens == preset {
+                            Label(preset.title(in: language), systemImage: "checkmark")
+                        } else {
+                            Text(verbatim: preset.title(in: language))
+                        }
+                    }
+                    .accessibilityHint(Text(verbatim: preset.hint(in: language)))
                 }
             } header: {
                 Text(verbatim: focalLength)
             }
         } label: {
-            menuLabel(light.lens == .native ? "35°" : light.lens.map(name) ?? language.text("Lens", "鏡頭"))
+            menuLabel(light.lens.map { language.text("\($0.focalLength) mm", "\($0.focalLength) mm") } ?? language.text("Lens", "鏡頭"))
         }
         .accessibilityLabel(Text(verbatim: focalLength))
-        .accessibilityValue(Text(verbatim: light.lens.map(name) ?? language.text("Default", "預設")))
+        .accessibilityValue(Text(verbatim: light.lens?.title(in: language) ?? language.text("Default", "預設")))
         .accessibilityIdentifier("map3D.photoMode.lens")
 
-        if light.preset != .live || light.lens != nil {
-            Button(action: state.cancelPreview) {
+        if light.isChanged {
+            Button { state.reset(reduceMotion: reduceMotion) } label: {
                 menuLabel(language.text("Cancel", "取消"))
             }
             .accessibilityIdentifier("map3D.photoMode.cancel")
         }
+    }
+
+    /// What a light does, or why the day does not have it.
+    private func hint(_ choice: PhotoModeLook.Light) -> String {
+        if !choice.isAvailable(on: sun), case .preset(let preset) = choice, let why = preset.unavailable(in: language) { return why }
+        return choice.hint(in: language) ?? ""
     }
 
     private func menuLabel(_ title: String) -> some View {
@@ -682,21 +805,6 @@ private struct Map3DPhotoSettings: View {
             .padding(.horizontal, 12)
             .frame(minWidth: 44, minHeight: 44)
             .glassBackground(in: Capsule(), interactive: true)
-    }
-
-    private func name(_ preset: PhotoModeLight.Preset) -> String {
-        switch preset {
-        case .live: language.text("Live", "即時")
-        case .dawn: language.text("Dawn", "晨曦")
-        case .solarNoon: language.text("Solar Noon", "太陽正午")
-        case .goldenHour: language.text("Golden Hour", "黃金時刻")
-        case .blueHour: language.text("Blue Hour", "藍調時刻")
-        case .custom: language.text("Custom", "自訂")
-        }
-    }
-
-    private func name(_ lens: PhotoModeLight.Lens) -> String {
-        lens == .native ? language.text("Default (35°)", "預設（35°）") : language.text("\(lens.rawValue) mm", "\(lens.rawValue) mm")
     }
 }
 

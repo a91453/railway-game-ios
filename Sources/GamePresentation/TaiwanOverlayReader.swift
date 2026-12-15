@@ -333,8 +333,11 @@ public enum TaiwanOverlayReader {
     }
 
     /// Reads a container's structure and records (no signature: for file
-    /// checks and tests).
-    public static func read(_ bytes: [UInt8], expecting layer: TaiwanOverlayLayer? = nil) throws -> TaiwanOverlayPack {
+    /// checks and tests). Decision 1596 (REVIEW-L55 P3-8): internal, so
+    /// the app can reach a pack only through the signed
+    /// ``read(_:signature:trustedKeys:expecting:)``; tests reach it with
+    /// `@testable import`.
+    static func read(_ bytes: [UInt8], expecting layer: TaiwanOverlayLayer? = nil) throws -> TaiwanOverlayPack {
         guard bytes.count <= TaiwanOverlaySpec.maximumBytes else { throw TaiwanOverlayError.tooLarge(bytes.count) }
         var header = TaiwanOverlayCursor(bytes: bytes, at: 0, end: bytes.count)
         guard Array(try header.take(4)) == TaiwanOverlaySpec.magic else { throw TaiwanOverlayError.badMagic }

@@ -359,7 +359,7 @@ Fits {0} · {1} here (set: {2})	この区間は{0} · {1}まで（設定{2}両�
 Five original 3/4 departure melody presets are now in the Melody Workshop and Sound Hub to preview, customize, or share.	メロディ工房とサウンドハブに3/4拍子のオリジナル発車メロディ5種を追加し、試聴・編集・共有コード出力ができます。
 Fixed	修正
 Fixed Hakata's station building disappearing in 3D when adjacent tracks overlap and prevented THSR train tails from drifting off curves.	隣接線路が重なった際に博多駅舎が消える問題と、台湾高鉄の後尾車がカーブでずれる問題を修正しました。
-Fixed Japanese news log and credits phrasing, offline map cache handling, and compact iPad HUD layout.	日本語のニュース履歴とクレジット表記、オフライン地図キャッシュ処理、iPad向けHUDレイアウトを修正しました。
+Fixed Japanese news log and credits phrasing.	日本語のニュース履歴とクレジット表記を修正しました。
 Fixed a crash on iPad when tapping the 2D map's (i) attribution button.	iPadで2Dマップ右下の「(i)」データ提供元ボタンをタップした際にクラッシュする問題を修正しました。
 Fixed crashes and high CPU load while following trains or returning to 3D on large networks.	大規模路線網で3D追尾中や3Dに戻った際に高負荷やクラッシュが起きる不具合を修正しました。
 Fixed floating shadows beneath trains on viaducts and bridges, and added sloped coastal plinths so elevated stations like Beppu sit flush with the ground.	高架・橋上の列車の地面影が浮く不具合を修正し、別府駅など傾斜地の高架駅に基壇を設けて1階が地面に揃うようにしました。
@@ -569,6 +569,7 @@ Hankyu 9000 series	阪急 9000系
 Hankyu Series 1000	阪急1000系
 Hankyu Series 1300	阪急1300系
 Hankyu Series 2300	阪急2300系
+Hankyu Series 2300 / 1300	阪急2300系／1300系
 Hankyu Series 8000	阪急8000系
 Hankyu Series 9000	阪急9000系
 Hanshin 1000 series	阪神 1000系
@@ -578,6 +579,7 @@ Hanshin Electric Railway	阪神電気鉄道
 Hanshin Main Line	阪神本線
 Hanshin Namba Line	阪神なんば線
 Hanshin Series 1000	阪神1000系
+Hanshin Series 1000 / 5700 / 8000	阪神1000系／5700系／8000系
 Hanshin Series 5700	阪神5700系
 Hanshin Series 8000	阪神8000系
 Harbour	港
@@ -892,18 +894,17 @@ Kagoshima City Tram Route 2 under realistic rules now departs Korimoto on schedu
 Kagoshima City Transportation Bureau	鹿児島市交通局
 Kagoshima's Kamō Hachiman Shrine now has the giant camphor tree Kamō no Ōkusu, and Hong Kong's Victoria Park the seated bronze statue of Queen Victoria.	鹿児島の蒲生八幡神社に巨樹「蒲生の大クス」、香港のヴィクトリア公園にヴィクトリア女王の座像を追加しました。
 Kansai	関西
+Kansai 3D trains now open animated side doors at stations.	関西の3D車両で停車時のドア開閉アニメーションを追加しました。
 Kansai Airport, Nankai’s Namba, Shin-Imamiya and Tennoji Stations stand in 3D on the Kansai map.	京阪神マップの関西空港駅、南海なんば駅、新今宮駅、天王寺駅に実在の3D駅舎が登場しました。
 Kansai Airport, Nankai’s Namba, Shin-Imamiya and Tennoji Stations: drawn from OpenStreetMap outlines and track lines.	関西空港駅、南海なんば駅、新今宮駅、天王寺駅：OpenStreetMap の外形と線路データから作成。
 Kansai Airports: traffic report	関西エアポート：利用状況
 Kansai International Airport	関西国際空港
 Kansai International and Osaka Itami airports are now open on the Kansai map: fly between Kansai and Taiwan via KIX, or to Kyushu via Itami.	関西マップに関西国際空港と大阪伊丹空港を追加しました。関西国際空港からは台湾路線、伊丹空港からは九州への国内線を開設できます。
 Kansai International, Osaka International (Itami) and Kobe Airports	関西国際空港、大阪国際空港（伊丹）、神戸空港
-Kansai and Taiwan 3D trains now open animated side doors at stations, with selective door operation on short platforms.	関西・台湾の3D車両で停車時のドア開閉アニメーションを追加し、短いホームでの選択開閉に対応しました。
 Kansai has its own scenic spots for the 3D tour and its own exploration missions in the station stamp passport.	京阪神に3D巡りの名所と、駅スタンプ帳の沿線探索ミッションを追加しました。
 Kansai has its own trains, six landmarks such as Osaka Castle and Kiyomizu-dera, and cab announcements for all 99 stations in Japanese and English.	京阪神には専用の車両と、大阪城や清水寺など6つのランドマークがあり、全99駅で日英の車内放送が流れます。
 Kansai place names	京阪神の地名
-Kansai subways add Osaka Metro 20, 22, 23, 25, and 30000A, Kita-Osaka 8000 and 9000, and Kyoto Subway 20 series.	関西の地下鉄に大阪メトロ20・22・23・25・30000A系、北大阪急行8000・9000形、京都市営地下鉄20系を追加しました。
-Kansai's showcase and lines add Hankyu 1300, 8000, and 9000, Hanshin 5700 and 8000, Nankai 8300, and Kintetsu 9020.	関西に阪急1300・8000・9000系、阪神5700・8000系、南海8300系、近鉄9020系を追加し路線でも運用します。
+Kansai's lines now run Hankyu 1300, Hanshin 5700 and 8000, Nankai 8300, and Kita-Osaka 9000 trains.	関西の路線で阪急1300系、阪神5700・8000系、南海8300系、北大阪急行9000形が走るようになりました。
 Kansai’s Railways	関西の鉄道
 Kansai’s buildings	京阪神の建物
 Kansai’s hills and plains: how high the ground is where track is laid, and the hill shading of the map.	京阪神の山と平野：線路を敷く場所の地面の高さと、地図の陰影起伏。
@@ -945,7 +946,7 @@ Kintetsu Series 80000 Hinotori	近鉄80000系ひのとり
 Kintetsu Series 8A	近鉄8A系
 Kintetsu Series 9020	近鉄9020系
 Kita-Osaka 8000 series	北大阪急行8000形
-Kita-Osaka 9000 / Series 30000	北大阪急行9000形／30000系
+Kita-Osaka 9000 / 8000 / Series 30000	北大阪急行9000形／8000形／30000系
 Kita-Osaka 9000 series	北大阪急行9000形
 Kita-Osaka Kyuko 8000 series	北大阪急行 8000形
 Kita-Osaka Kyuko 9000 series	北大阪急行 9000形

@@ -176,6 +176,15 @@ final class TractionPowerNeutralSectionTests: XCTestCase {
     func testIntegerSquareRoot() {
         XCTAssertEqual([0, 1, 2, 15, 16, 17, 1_000_000, 999_999].map { Engine.isqrt($0) }, [0, 1, 1, 3, 4, 4, 1_000, 999])
         XCTAssertEqual(Engine.isqrt(Int64(3_037_000_499) * 3_037_000_499), 3_037_000_499)
+        // Decision 1596 (REVIEW-L55 P3-9): the largest Int64 and its
+        // neighbours, which overflowed in the first guess.
+        XCTAssertEqual(Engine.isqrt(Int64.max), 3_037_000_499)
+        XCTAssertEqual(Engine.isqrt(Int64.max - 1), 3_037_000_499)
+        XCTAssertEqual(Engine.isqrt(Int64(3_037_000_499) * 3_037_000_499 - 1), 3_037_000_498)
+        for value in Int64(0)...2_000 {
+            let root = Engine.isqrt(value)
+            XCTAssertTrue(root * root <= value && (root + 1) * (root + 1) > value, "\(value)")
+        }
     }
 
     func testCoastingPhysics() {

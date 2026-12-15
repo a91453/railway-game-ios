@@ -115,4 +115,14 @@ final class Map3DKintetsuWave3Tests: XCTestCase {
             }
         }
     }
+
+    /// Decision 1596 (REVIEW-L55 P3-6): the 5820 and 8A series take the
+    /// slim commuter cab of their batch (the 5200's and 9020's), near and
+    /// far.
+    func testTheyTakeTheSlimCabOfTheirBatch() {
+        for key in [Map3DKintetsu5820.key, Map3DKintetsu8A.key, Map3DKintetsu5200.key, Map3DKintetsu9020.key] {
+            XCTAssertEqual(Map3DCabModels.variant(forModelKey: key), .slim, key)
+            XCTAssertEqual(Map3DCabModels.variant(forModelKey: key + "Far"), .slim, key)
+        }
+    }
 }

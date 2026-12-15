@@ -34,6 +34,14 @@ public struct Map3DRealTrains: Sendable {
         /// Hohi Line's ASO BOY! among its Kyushu Odan Limited Expresses);
         /// empty for a line whose runs all run its stock.
         var runs: [Int: Formation] = [:]
+        /// Decision 1596: whether ``runs`` also picks the set a train of
+        /// the line drawn after it is bought runs as, by the train's own
+        /// number (``RealLineStock/setKeys(in:)``): Kansai's lines whose
+        /// every fourth train runs a third fleet (decisions 1467, 1473,
+        /// 1474). `false` where ``runs`` holds the runs of the line's day
+        /// (the Hohi Line's, the Sanyo Shinkansen's), which a bought
+        /// train's number is not.
+        var runsFollowTrainNumber: Bool = false
     }
 
     /// A stretch of a line within the scene: how far along the line's
