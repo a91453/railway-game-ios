@@ -226,6 +226,7 @@ extension TranslationTable {
 3D Quality	3Dの画質
 3D Visualisation Map	3D Visualisation Map
 3D circling	3D周回
+3D cities refresh streetscape buildings and Shinkansen sound barriers, and the Hong Kong map pack adds footbridges and retaining slopes.	3Dの街並みと新幹線防音壁を一新し、香港マップパックに歩道橋と法面を追加しました。
 3D follow cameras now lead moving trains smoothly ahead, tunnel portal wingwalls clear adjacent tracks, and train cars light up sequentially entering tunnels.	3D追尾カメラが進行方向へ自然に先読みし、斜交トンネル坑口の擁壁が隣接線路を避け、トンネル出入時の車内灯が1両ずつ点灯・消灯します。
 3D following a train	3D列車追従
 3D frames on screen	3Dの画面表示フレーム

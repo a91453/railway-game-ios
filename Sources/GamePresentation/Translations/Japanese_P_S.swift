@@ -228,6 +228,7 @@ Re-form the line's trains	路線の列車を組み替える
 Reach half the residents and jobs	住民と職場の半分をカバー
 Reached on Day {0}	{0} 日目に達成
 Read your line's card	路線カードを読む
+Reading save summaries no longer loads full snapshots, and depots reliably keep timetables supplied across all real-world lines.	セーブ一覧の読み込みで全体スナップショットを展開しないよう改善し、実景路線の車庫配車を安定化しました。
 Reading the real-world data…	実在の地図データを読み込み中…
 Reading the roads	道路を読み込み中
 Reading the save	セーブデータを読み込み中
@@ -581,6 +582,7 @@ Sets the camera up by the track ahead of the train and turns it with the train a
 Sets the fastest its trains are planned to run.	この路線の列車の計画上の最高速度を設定します。
 Settings	設定
 Settled at the end of each hour. Staff, energy and the rest of the day's costs are paid at midnight.	毎時の終わりに精算されます。人件費、エネルギーなど1日の費用は深夜0時に支払われます。
+Seven Nagoya-area trains debut in the showcase: JR Central 315 and 313, Nagoya Subway N1000 and 2000, Aonami 1000, Kintetsu 5200, and Meitetsu 2000.	車両展示に名古屋圏の7形式が登場：JR東海315・313系、名古屋市営N1000・2000形、あおなみ線1000形、近鉄5200系、名鉄2000系。
 Several lines end near {0}: tap one to make this its depot.	{0}の近くで終わる路線が複数あります：タップしてこの車両基地を割り当てます。
 Shan-Lan sightseeing train	山嵐号
 Shandao Temple	善導寺

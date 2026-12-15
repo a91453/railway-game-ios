@@ -39,6 +39,50 @@ public enum WhatsNew {
     /// The released builds' news, the newest first. The next build's lines
     /// wait in `WhatsNewNext/` until its release.
     public static let entries: [Entry] = [
+        // 174: Taitung Line + Guanshan Old/Fuli/Yuli 3D stations (1407, 1529, 1563), Kansai Wave 3 14 trains + 3D doors & Taiwan SDO (1453-1475, 1458, 1462, 1530), Nagoya Wave 1 7 showcase trains (1550-1555, 1567), streetscape + Shinkansen barriers + HK footbridges/slopes (1392, 1463); save header streaming (1456), depot census/order (1445, 1398), Tokyo Keikyu coords (1571), Japanese news/credits & UI/cache polish (1528, 1561).
+        Entry(
+            id: "2026-12-15-174",
+            items: [
+                Line(
+                    english: "Taiwan's real-world map adds the Taitung Line from Taitung to Hualien with real passing loops, timetable, and 3D Guanshan Old, Fuli, and Yuli stations.",
+                    chinese: "台灣實景地圖新增臺東線（臺東至花蓮），含單雙線、真實時刻與關山舊站、富里、玉里 3D 站房。"
+                ),
+                Line(
+                    english: "Kansai's showcase and lines add Hankyu 1300, 8000, and 9000, Hanshin 5700 and 8000, Nankai 8300, and Kintetsu 9020.",
+                    chinese: "關西新增阪急 1300／8000／9000、阪神 5700／8000、南海 8300 與近鐵 9020 系。"
+                ),
+                Line(
+                    english: "Kansai subways add Osaka Metro 20, 22, 23, 25, and 30000A, Kita-Osaka 8000 and 9000, and Kyoto Subway 20 series.",
+                    chinese: "關西地鐵新增大阪 20／22／23／25／30000A、北急 8000／9000 與京都 20 系。"
+                ),
+                Line(
+                    english: "Seven Nagoya-area trains debut in the showcase: JR Central 315 and 313, Nagoya Subway N1000 and 2000, Aonami 1000, Kintetsu 5200, and Meitetsu 2000.",
+                    chinese: "列車展示新增名古屋七款：JR東海315／313、市營N1000／2000、青波1000、近鐵5200、名鐵2000。"
+                ),
+                Line(
+                    english: "3D cities refresh streetscape buildings and Shinkansen sound barriers, and the Hong Kong map pack adds footbridges and retaining slopes.",
+                    chinese: "3D 街景與新幹線隔音牆翻新，香港地圖包新增人行天橋與人工護坡。"
+                ),
+                Line(
+                    english: "Kansai and Taiwan 3D trains now open animated side doors at stations, with selective door operation on short platforms.",
+                    chinese: "關西與台灣 3D 列車到站新增車門開關動畫，短月台支援選擇性車門操作。"
+                ),
+            ],
+            fixes: [
+                Line(
+                    english: "Reading save summaries no longer loads full snapshots, and depots reliably keep timetables supplied across all real-world lines.",
+                    chinese: "讀取存檔清單不再載入整份存檔快照，各實景路線機廠補車與配車邏輯更穩定。"
+                ),
+                Line(
+                    english: "Corrected Tokyo Keikyu Main Line and Haneda Airport station names and coordinates.",
+                    chinese: "修正東京京急本線與羽田機場周邊站名與座標位置。"
+                ),
+                Line(
+                    english: "Fixed Japanese news log and credits phrasing, offline map cache handling, and compact iPad HUD layout.",
+                    chinese: "修正日文新聞紀錄與鳴謝用語、離線地圖快取處理，以及 iPad 窄版介面排版。"
+                ),
+            ]
+        ),
         // 173: Hankyu 1000 showcase (1450); 172 hotfix for map pack BAErrorDomain 100, 3D cancelled scene builds & automatic load governor (1451), Kumamoto Tram A Hohi clearance (1448), Hanshin depot guard & depot addition train top-up (1449).
         Entry(
             id: "2026-12-14-173",

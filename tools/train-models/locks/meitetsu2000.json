@@ -1,0 +1,71 @@
+{
+  "comment" : "Decision 782: the models of the registered train meitetsu2000: FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
+  "lampCount" : 8,
+  "lamps" : "85244582b97279f2",
+  "models" : {
+    "light-set-meitetsu2000-car" : {
+      "hash" : "f8a7f4386d5eab49",
+      "triangles" : 76
+    },
+    "light-set-meitetsu2000-head" : {
+      "hash" : "d7e6f19adfcfde19",
+      "triangles" : 76
+    },
+    "light-set-meitetsu2000-panto" : {
+      "hash" : "f8a7f4386d5eab49",
+      "triangles" : 76
+    },
+    "light-set-meitetsu2000-tail" : {
+      "hash" : "9b587c66fab54419",
+      "triangles" : 76
+    },
+    "light-set-meitetsu2000Far-car" : {
+      "hash" : "cc6929ec124d6d21",
+      "triangles" : 76
+    },
+    "light-set-meitetsu2000Far-head" : {
+      "hash" : "b68ecd5a6b359e69",
+      "triangles" : 76
+    },
+    "light-set-meitetsu2000Far-panto" : {
+      "hash" : "cc6929ec124d6d21",
+      "triangles" : 76
+    },
+    "light-set-meitetsu2000Far-tail" : {
+      "hash" : "bd4b6fc672fb7169",
+      "triangles" : 76
+    },
+    "set-meitetsu2000-car" : {
+      "hash" : "7a5dfc7eb67ea9ce",
+      "triangles" : 2672
+    },
+    "set-meitetsu2000-head" : {
+      "hash" : "c96a7f7c4fe000bf",
+      "triangles" : 3232
+    },
+    "set-meitetsu2000-panto" : {
+      "hash" : "439fb8d53482a9df",
+      "triangles" : 2888
+    },
+    "set-meitetsu2000-tail" : {
+      "hash" : "27d1121097136ea7",
+      "triangles" : 3448
+    },
+    "set-meitetsu2000Far-car" : {
+      "hash" : "5833c9b833492855",
+      "triangles" : 1096
+    },
+    "set-meitetsu2000Far-head" : {
+      "hash" : "2e60c1089b13d026",
+      "triangles" : 1538
+    },
+    "set-meitetsu2000Far-panto" : {
+      "hash" : "5a6716c6e542f1e3",
+      "triangles" : 1192
+    },
+    "set-meitetsu2000Far-tail" : {
+      "hash" : "6d04a463141070d8",
+      "triangles" : 1634
+    }
+  }
+}
