@@ -454,6 +454,10 @@ public enum Map3DTrainDoors {
                                             "panto": "jr-central-313-mid-panto", "centre": "jr-central-313-cab",
                                             "fourth": "jr-central-313-cab-panto", "tail": "jr-central-313-cab"],
             turning: back.union(["centre"]))
+        // Decision 1600: cars 3 and 4 are turned round, the centre car with the tail.
+        add(Map3DMeitetsu3500.key, meshes: ["head": "meitetsu-3500-cab", "car": "meitetsu-3500-mid-panto",
+                                            "panto": "meitetsu-3500-mid-panto", "centre": "meitetsu-3500-mid-panto",
+                                            "tail": "meitetsu-3500-cab"], turning: back.union(["centre"]))
         add(Map3DMeitetsu2000.key, meshes: ["head": "meitetsu-2000-cab", "car": "meitetsu-2000-mid",
                                             "panto": "meitetsu-2000-mid-panto", "tail": "meitetsu-2000-cab-panto"], turning: back)
         // Decision 1553. Both middle cars face forward, including the fallback car role.

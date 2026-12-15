@@ -1402,6 +1402,23 @@ enum Map3DTrainDoorTable {
             Door(x: 1.6...2.9, z: 1.15...3.0, side: 1, wall: 1.364, left: 2246..<2300),
             Door(x: 6.1...7.4, z: 1.15...3.0, side: 1, wall: 1.364, left: 2300..<2356),
         ],
+        // Decision 1600: Meitetsu 3500, 1 cm inside the door glass's 1.291 m.
+        "meitetsu-3500-cab": [
+            Door(x: 4.9...6.2, z: 1.06...2.92, side: 1, wall: 1.281, left: 2622..<2730),
+            Door(x: -0.65 ... 0.65, z: 1.06...2.92, side: 1, wall: 1.281, left: 2730..<2838),
+            Door(x: -6.15 ... -4.85, z: 1.06...2.92, side: 1, wall: 1.281, left: 2838..<2946),
+            Door(x: 4.9...6.2, z: 1.06...2.92, side: -1, wall: 1.281, right: 2946..<3054),
+            Door(x: -0.65 ... 0.65, z: 1.06...2.92, side: -1, wall: 1.281, right: 3054..<3162),
+            Door(x: -6.15 ... -4.85, z: 1.06...2.92, side: -1, wall: 1.281, right: 3162..<3270),
+        ],
+        "meitetsu-3500-mid-panto": [
+            Door(x: 4.85...6.15, z: 1.06...2.92, side: 1, wall: 1.281, left: 2052..<2160),
+            Door(x: -0.65 ... 0.65, z: 1.06...2.92, side: 1, wall: 1.281, left: 2160..<2268),
+            Door(x: -6.15 ... -4.85, z: 1.06...2.92, side: 1, wall: 1.281, left: 2268..<2376),
+            Door(x: 4.85...6.15, z: 1.06...2.92, side: -1, wall: 1.281, right: 2676..<2784),
+            Door(x: -0.65 ... 0.65, z: 1.06...2.92, side: -1, wall: 1.281, right: 2784..<2892),
+            Door(x: -6.15 ... -4.85, z: 1.06...2.92, side: -1, wall: 1.281, right: 2892..<3000),
+        ],
         // Decision 1555: Mu-Sky, 1 cm inside the recessed door glass.
         "meitetsu-2000-cab": [
             Door(x: -8.95 ... -7.95, z: 1.07...2.9, side: 1, wall: 1.300, left: 2516..<2554),

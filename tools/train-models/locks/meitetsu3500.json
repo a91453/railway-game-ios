@@ -1,0 +1,87 @@
+{
+  "comment" : "Decision 782: the models of the registered train meitetsu3500: FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
+  "lampCount" : 10,
+  "lamps" : "350a1123b2902d25",
+  "models" : {
+    "light-set-meitetsu3500-car" : {
+      "hash" : "5c0615d27880bc6d",
+      "triangles" : 168
+    },
+    "light-set-meitetsu3500-centre" : {
+      "hash" : "336eebab07a3856d",
+      "triangles" : 168
+    },
+    "light-set-meitetsu3500-head" : {
+      "hash" : "e1198429f94a2185",
+      "triangles" : 164
+    },
+    "light-set-meitetsu3500-panto" : {
+      "hash" : "5c0615d27880bc6d",
+      "triangles" : 168
+    },
+    "light-set-meitetsu3500-tail" : {
+      "hash" : "f50f586552785085",
+      "triangles" : 164
+    },
+    "light-set-meitetsu3500Far-car" : {
+      "hash" : "6dcc3b1c6d341525",
+      "triangles" : 72
+    },
+    "light-set-meitetsu3500Far-centre" : {
+      "hash" : "5d857a713482f425",
+      "triangles" : 72
+    },
+    "light-set-meitetsu3500Far-head" : {
+      "hash" : "e1e2f7b1e7fa3e99",
+      "triangles" : 68
+    },
+    "light-set-meitetsu3500Far-panto" : {
+      "hash" : "6dcc3b1c6d341525",
+      "triangles" : 72
+    },
+    "light-set-meitetsu3500Far-tail" : {
+      "hash" : "5184c1fee12ad499",
+      "triangles" : 68
+    },
+    "set-meitetsu3500-car" : {
+      "hash" : "670ef91486dd045e",
+      "triangles" : 3544
+    },
+    "set-meitetsu3500-centre" : {
+      "hash" : "7da7790216415067",
+      "triangles" : 3544
+    },
+    "set-meitetsu3500-head" : {
+      "hash" : "a0e742954598fcf5",
+      "triangles" : 3914
+    },
+    "set-meitetsu3500-panto" : {
+      "hash" : "670ef91486dd045e",
+      "triangles" : 3544
+    },
+    "set-meitetsu3500-tail" : {
+      "hash" : "bef1e1eb33b97171",
+      "triangles" : 3914
+    },
+    "set-meitetsu3500Far-car" : {
+      "hash" : "d2966a3a299ad84b",
+      "triangles" : 1392
+    },
+    "set-meitetsu3500Far-centre" : {
+      "hash" : "d53716ec010a3bf7",
+      "triangles" : 1392
+    },
+    "set-meitetsu3500Far-head" : {
+      "hash" : "50249558097eeab0",
+      "triangles" : 1766
+    },
+    "set-meitetsu3500Far-panto" : {
+      "hash" : "d2966a3a299ad84b",
+      "triangles" : 1392
+    },
+    "set-meitetsu3500Far-tail" : {
+      "hash" : "7f0d287208bfe6df",
+      "triangles" : 1766
+    }
+  }
+}

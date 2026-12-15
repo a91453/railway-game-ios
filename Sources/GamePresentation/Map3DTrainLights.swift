@@ -110,6 +110,7 @@ public enum Map3DTrainLights {
         ("set-" + Map3DOsakaMetro30000A.key, Map3DOsakaMetro30000A.cabReach),
         ("set-" + Map3DJRCentral313.key, Map3DJRCentral313.cabReach),
         ("set-" + Map3DMeitetsu2000.key, Map3DMeitetsu2000.cabReach),
+        ("set-" + Map3DMeitetsu3500.key, Map3DMeitetsu3500.cabReach),
         ("set-" + Map3DAonami1000.key, Map3DAonami1000.cabReach),
         ("set-" + Map3DJRCentral315.key, Map3DJRCentral315.cabReach),
         ("set-" + Map3DNagoyaN1000.key, Map3DNagoyaN1000.cabReach),

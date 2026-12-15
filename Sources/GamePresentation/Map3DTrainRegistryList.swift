@@ -80,6 +80,7 @@ extension Map3DTrainRegistry {
         Map3DHanshin8000.registration,
         Map3DJRCentral313.registration,
         Map3DMeitetsu2000.registration,
+        Map3DMeitetsu3500.registration,
         Map3DKintetsu5200.registration,
         Map3DAonami1000.registration,
         Map3DNagoya2000.registration,
