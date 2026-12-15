@@ -203,11 +203,14 @@ final class Map3DTrainSetTests: XCTestCase {
                 let kagoshima = Map3DKagoshimaTram.Unit.allCases.contains { [$0.key, $0.key + "Far"].contains(set.key) }
                 // Decision 1123: the Wenhu line's rubber-tyred cars, 2.54 and 2.56 m wide.
                 let wenhu = Self.wenhu.contains(set.key)
-                // Decision 1552: the Meijo Line's third-rail cars are 2.546 m wide and 3.430 m high.
-                let nagoya2000 = [Map3DNagoya2000.key, Map3DNagoya2000.key + "Far"].contains(set.key)
+                // Decision 1551 & 1552: Nagoya N1000 (2.548 m) & 2000 (2.546 m) third-rail cars.
+                let nagoyaSubwaySmall = [
+                    Map3DNagoyaN1000.key, Map3DNagoyaN1000.key + "Far",
+                    Map3DNagoya2000.key, Map3DNagoya2000.key + "Far",
+                ].contains(set.key)
                 XCTAssertTrue((alishan ? 2.1...2.35 : nanakuma ? 2.45...2.55 : maglev ? 3.65...3.75 : steamCoach ? 2.36...2.40
                                : kumamoto ? 2.39...2.41 : nagasaki ? 2.29...2.31 : kagoshima ? 2.43...2.48 : wenhu ? 2.53...2.57
-                               : nagoya2000 ? 2.54...2.55 : 2.6...3.5).contains(model.maximum.y - model.minimum.y), "\(name): \(model.maximum.y - model.minimum.y) m wide")
+                               : nagoyaSubwaySmall ? 2.54...2.55 : 2.6...3.5).contains(model.maximum.y - model.minimum.y), "\(name): \(model.maximum.y - model.minimum.y) m wide")
                 XCTAssertEqual(model.minimum.z, 0, accuracy: 0.1, "\(name) stands on the rail")
                 // The low-floor tram is lower than a train.
                 let height: ClosedRange<Float> = name == set.headName && ["E500CK", "STAR", "MINGRI", "E500CKFar", "STARFar", "MINGRIFar", "pushPull", "pushPullFar", "pushPullE1000", "pushPullE1000Far"].contains(set.key) ? 5.2...5.5
@@ -241,6 +244,8 @@ final class Map3DTrainSetTests: XCTestCase {
                     : [Map3DHankyu9000.key, Map3DHankyu9000.key + "Far"].contains(set.key) ? 3.6...4.8
                     // Decision 1468: the Hankyu 1300's cars 2 and 6, their two single-arm pantographs raised to 4.77 m.
                     : [Map3DHankyu1300.key, Map3DHankyu1300.key + "Far"].contains(set.key) ? 3.6...4.8
+                    // Decision 1550: the 315 series raises one pantograph to 4.50 m on cars 2, 3, 6 and 7.
+                    : [Map3DJRCentral315.key, Map3DJRCentral315.key + "Far"].contains(set.key) ? 3.6...4.6
                     // Decision 1453: the Kyoto Subway 20's cars 2 and 5, their two pantographs raised to 4.65 m.
                     : [Map3DKyotoSubway20.key, Map3DKyotoSubway20.key + "Far"].contains(set.key) ? 3.6...4.7
                     // Decision 1457: the Hanshin 5700's cars 2 and 3, their pantographs raised to 4.65 m.

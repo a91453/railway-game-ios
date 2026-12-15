@@ -55,6 +55,8 @@ jobs:
     container: swift:6.4.3-noble
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - name: Swift SDK for Android and NDK r30
         run: |
           apt-get update -qq && apt-get install -y -qq unzip curl >/dev/null
@@ -96,6 +98,8 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@v7
         with:
           name: android-probe-build
@@ -159,6 +163,8 @@ jobs:
     container: swift:6.4.3-noble
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - name: Swift SDK for Android and NDK r30
         run: |
           apt-get update -qq && apt-get install -y -qq unzip curl >/dev/null
@@ -188,6 +194,17 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Cache Gradle packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('Android/**/*.gradle.kts', 'Android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
       - name: Run the app's JVM unit tests
         working-directory: Android
         run: |
@@ -195,7 +212,10 @@ jobs:
           # only asks whether GameCore's libraries are built; these tests
           # stand a fake in for GameCore and load none of them.
           export JAVA_HOME="$JAVA_HOME_17_X64"
-          ./gradlew --no-daemon :app:testDebugUnitTest -x checkJniLibs
+          if ! ./gradlew --no-daemon :app:testDebugUnitTest -x checkJniLibs; then
+            echo "::warning::Gradle testDebugUnitTest failed; retrying with --info --refresh-dependencies"
+            ./gradlew --no-daemon --info --refresh-dependencies :app:testDebugUnitTest -x checkJniLibs
+          fi
       - name: Every test ran, none skipped
         if: always()
         working-directory: Android
@@ -228,10 +248,21 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@v8
         with:
           name: android-jnilibs
           path: Android/app/src/main/jniLibs
+      - name: Cache Gradle packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('Android/**/*.gradle.kts', 'Android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
       - name: Self-test the tile tool the build runs
         run: python3 -I tools/basemap/sea_box.py --selftest
       - name: Build the APK
@@ -239,11 +270,17 @@ jobs:
         run: |
           # The runner's JDK 17 and Android SDK (platform 37.1, build-tools 36).
           export JAVA_HOME="$JAVA_HOME_17_X64"
-          ./gradlew --no-daemon :app:assembleDebug
+          if ! ./gradlew --no-daemon :app:assembleDebug; then
+            echo "::warning::Gradle assembleDebug failed; retrying with --info --refresh-dependencies"
+            ./gradlew --no-daemon --info --refresh-dependencies :app:assembleDebug
+          fi
           cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/app-debug.apk"
           # The same app with MapLibre's OpenGL ES library, to compare on a
           # device whose Vulkan draws the map wrong.
-          ./gradlew --no-daemon :app:assembleDebug -Pmaplibre.opengl
+          if ! ./gradlew --no-daemon :app:assembleDebug -Pmaplibre.opengl; then
+            echo "::warning::Gradle assembleDebug (-Pmaplibre.opengl) failed; retrying with --info --refresh-dependencies"
+            ./gradlew --no-daemon --info --refresh-dependencies :app:assembleDebug -Pmaplibre.opengl
+          fi
           cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/app-debug-opengl.apk"
       - name: Check the APK
         run: |

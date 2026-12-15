@@ -126,6 +126,14 @@ final class Map3DTrainOwnGlassTests: XCTestCase {
             // at night and only saloon glass (slot 9) lights.
             text = mesh
             slot = UInt8(Map3DOsakaMetro20.glassIndex)
+        } else if let mesh = Map3DJRCentral315.encoded[model.name] {
+            // Decision 1550: cab glass shares the passenger glass colour.
+            text = mesh
+            slot = UInt8(Map3DJRCentral315.glassIndex)
+        } else if let mesh = Map3DNagoyaN1000.encoded[model.name] {
+            // Decision 1551: the same colour also serves the cab and side displays.
+            text = mesh
+            slot = UInt8(Map3DNagoyaN1000.glassIndex)
         } else {
             return nil
         }
@@ -200,7 +208,9 @@ final class Map3DTrainOwnGlassTests: XCTestCase {
             // are charcoal and their window bands dark: those lit no
             // longer. The cars of `Map3DTrainOwnGlassList.darkNeverGlass`
             // had no dark taken for glass.
-            if !Map3DTrainOwnGlassList.darkNeverGlass.contains(where: model.name.hasPrefix) {
+            if Map3DTrainOwnGlassList.darkNeverGlassExact.contains(model.name) {
+                XCTAssertEqual(panes.triangleCount, byColour.triangleCount, model.name)
+            } else if !Map3DTrainOwnGlassList.darkNeverGlass.contains(where: model.name.hasPrefix) {
                 XCTAssertLessThan(panes.triangleCount, byColour.triangleCount, "\(model.name): the dark greys no longer lit")
             }
         }
