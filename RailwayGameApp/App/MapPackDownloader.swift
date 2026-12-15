@@ -1004,9 +1004,17 @@ enum MapPackDownloader {
                     }
                     log.notice("map pack \(pack.id, privacy: .public) download already scheduled by the system; waiting for it")
                     do {
-                        try await waitForScheduledDownload(pack, for: target, manager: manager)
+                        try await waitForScheduledDownload(pack, for: target, latest: latest, manager: manager)
                         if #available(iOS 26.4, *) {
                             try await manager.ensureLocalAvailability(of: pack, requireLatestVersion: false)
+                            // Decision 1597 (REVIEW-L55 P2-3): an earlier
+                            // version left on the device is not taken as
+                            // the newest asked for.
+                            let behind = await versionBehind(pack, manager: manager)
+                            if MapPackScheduledWait.isStillEarlier(latest: latest, behind: behind) {
+                                end(.failure(MapPackStillEarlier(wanted: pack.version, local: localVersion(of: pack, manager: manager))))
+                                return
+                            }
                         } else {
                             try await manager.ensureLocalAvailability(of: pack)
                         }
@@ -1042,11 +1050,26 @@ enum MapPackDownloader {
     /// on), or its download finished or failed (before). Cancelled with
     /// the task, or by the player; the caller's stall watch gives up on a
     /// download that stands still.
-    private static func waitForScheduledDownload(_ pack: AssetPack, for target: Target, manager: AssetPackManager) async throws {
+    /// Decision 1597 (REVIEW-L55 P2-3): from iOS 26.4 also while the
+    /// download is scheduled and not yet begun: the pack not on the device,
+    /// or (`latest`) older than `pack` (``MapPackScheduledWait``).
+    private static func waitForScheduledDownload(_ pack: AssetPack, for target: Target, latest: Bool, manager: AssetPackManager) async throws {
         if #available(iOS 26.4, *) {
-            while await manager.localStatus(ofAssetPackWithID: pack.id).contains(.downloading) {
+            var wait = MapPackScheduledWait(startedAt: Date().timeIntervalSinceReferenceDate)
+            while true {
+                try Task.checkCancellation()
                 try checkCancelled(target)
-                try await Task.sleep(nanoseconds: 2_000_000_000)
+                let status = await manager.localStatus(ofAssetPackWithID: pack.id)
+                let behind: Bool? = if latest { await versionBehind(pack, manager: manager) } else { nil }
+                let reading = MapPackScheduledWait.Reading.of(
+                    downloading: status.contains(.downloading),
+                    onDevice: manager.assetPackIsAvailableLocally(withID: pack.id),
+                    latest: latest,
+                    versionBehind: behind,
+                    updatePending: !status.isDisjoint(with: [.outOfDate, .updateAvailable])
+                )
+                guard wait.step(reading, now: Date().timeIntervalSinceReferenceDate) == .wait else { break }
+                try await Task.sleep(nanoseconds: UInt64(MapPackScheduledWait.pollSeconds * 1_000_000_000))
             }
             try checkCancelled(target)
             return
@@ -1062,6 +1085,31 @@ enum MapPackDownloader {
             }
         }
         try Task.checkCancellation()
+    }
+
+    /// Decision 1597 (REVIEW-L55 P2-3): whether the pack on the device is
+    /// older than `pack`: by its version from iOS 27.2, before that by its
+    /// status relative to `pack`; `nil` when the system does not say (or
+    /// the pack is not on the device).
+    @available(iOS 26.4, *)
+    private static func versionBehind(_ pack: AssetPack, manager: AssetPackManager) async -> Bool? {
+        if #available(iOS 27.2, *) {
+            guard let local = try? manager.localVersion(ofAssetPackWithID: pack.id) else { return nil }
+            return local < pack.version
+        }
+        guard let status = try? await manager.status(relativeTo: pack) else { return nil }
+        if status.contains(.upToDate) { return false }
+        if !status.isDisjoint(with: [.outOfDate, .updateAvailable, .obsolete]) { return true }
+        return nil
+    }
+
+    /// Decision 1597: the version of `pack` on the device, for the
+    /// problem report, where the system says (iOS 27.2 on).
+    private static func localVersion(of pack: AssetPack, manager: AssetPackManager) -> Int? {
+        if #available(iOS 27.2, *) {
+            return try? manager.localVersion(ofAssetPackWithID: pack.id)
+        }
+        return nil
     }
 
     /// Decision 1288: asks the system for its packs' newest versions, and

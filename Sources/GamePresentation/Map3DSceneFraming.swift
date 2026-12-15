@@ -107,15 +107,33 @@ extension Map3DScene {
                 landCover: LandCoverGrid? = nil,
                 lineBands: Map3DLineBands? = nil, railways: RealRailways? = nil, temples: RealTemples? = nil, noBuild: RealNoBuildLand? = nil,
                 water: WaterGrid? = nil, facades: Bool = true, vintageEdges: Set<TrackEdgeID> = []) {
+        // Decision 1597: never cancelled, so it never throws.
+        try! self.init(world: world, snapshot: snapshot, skyline: skyline, focus: focus, baseMap: baseMap, cityTiles: cityTiles,
+                       footprints: footprints, heights: heights, landCover: landCover, lineBands: lineBands, railways: railways,
+                       temples: temples, noBuild: noBuild, water: water, facades: facades, vintageEdges: vintageEdges,
+                       isCancelled: { false })
+    }
+
+    /// Decision 1597 (REVIEW-L55 P2-4, decision 1451's H2c): the scene as
+    /// above, given up on between its layers (throwing
+    /// ``Map3DSceneCancelled``) once `isCancelled` says so: a first build
+    /// replaced while it runs stops there rather than build the whole
+    /// scene for nothing.
+    public init(world: GameWorld, snapshot: RailwaySnapshot? = nil, skyline: CitySkyline? = nil, focus: (x: Double, y: Double)? = nil,
+                baseMap: BaseMapTiles? = nil, cityTiles: [CityTileArea] = [], footprints: FootprintTiles? = nil, heights: HeightGrid? = nil,
+                landCover: LandCoverGrid? = nil,
+                lineBands: Map3DLineBands? = nil, railways: RealRailways? = nil, temples: RealTemples? = nil, noBuild: RealNoBuildLand? = nil,
+                water: WaterGrid? = nil, facades: Bool = true, vintageEdges: Set<TrackEdgeID> = [],
+                isCancelled: () -> Bool) throws(Map3DSceneCancelled) {
         // Decision 368: on a map the camera builds ahead on (decision 358),
         // the city in full only round the middle, which the window builds
         // in full as the camera comes near.
-        self.init(world: world, snapshot: snapshot, skyline: skyline, frame: Self.frame(world: world, focus: focus), baseMap: baseMap,
-                  cityTiles: cityTiles, footprints: footprints, heights: heights, landCover: landCover, lineBands: lineBands, railways: railways,
-                  temples: temples, noBuild: noBuild, water: water,
-                  detail: Map3DStreaming.streams(world) ? Map3DPoint(0, 0, 0) : nil, facades: facades,
-                  studies: Self.studyRegion(world: world, scene: Self.frame(world: world, focus: focus).region),
-                  vintageEdges: vintageEdges)
+        try self.init(world: world, snapshot: snapshot, skyline: skyline, frame: Self.frame(world: world, focus: focus), baseMap: baseMap,
+                      cityTiles: cityTiles, footprints: footprints, heights: heights, landCover: landCover, lineBands: lineBands, railways: railways,
+                      temples: temples, noBuild: noBuild, water: water,
+                      detail: Map3DStreaming.streams(world) ? Map3DPoint(0, 0, 0) : nil, facades: facades,
+                      studies: Self.studyRegion(world: world, scene: Self.frame(world: world, focus: focus).region),
+                      vintageEdges: vintageEdges, isCancelled: isCancelled)
     }
 
     /// Review L14-7: where a station study (decision 625) of a scene of
@@ -195,4 +213,11 @@ extension Map3DScene {
         }
         return (chunks, scene.fieldEdges)
     }
+}
+
+/// Decision 1597 (REVIEW-L55 P2-4): a scene's build given up on between
+/// its layers, its caller having said it is no longer wanted
+/// (``Map3DScene/init(world:snapshot:skyline:focus:baseMap:cityTiles:footprints:heights:landCover:lineBands:railways:temples:noBuild:water:facades:vintageEdges:isCancelled:)``).
+public struct Map3DSceneCancelled: Error, Equatable, Sendable {
+    public init() {}
 }

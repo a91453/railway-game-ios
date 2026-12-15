@@ -97,6 +97,37 @@ final class PortableLineAcquisitionTests: XCTestCase {
         }
     }
 
+    /// Decision 1597 (REVIEW-L55 P3-1): a track length whose tracks fit in
+    /// 64 bits but whose rounding up to whole pricing lengths would not has
+    /// no quote, rather than trapping; one just below still rounds up.
+    func testAQuoteNearTheLimitIsRefusedRatherThanTrapping() throws {
+        let snapshot = try PortableWorldSnapshot(world: kansaiWorld())
+        let loop = try XCTUnwrap(enabled.offer(routeKey: Self.loop))
+        let length = ConstructionCosts.trackPricingLength
+        func offer(routeUnits: Int64, structureUnits: Int64) -> PortableLineOffer {
+            PortableLineOffer(
+                regionID: loop.regionID, realLineID: loop.realLineID, layout: .doubleTrack, layoutVersion: loop.layoutVersion,
+                mapRevision: loop.mapRevision, requiredSubPacks: loop.requiredSubPacks, requiredSections: loop.requiredSections,
+                tier: loop.tier, dailyRiders: loop.dailyRiders, stations: loop.stations, routeUnits: routeUnits,
+                structureUnits: structureUnits, structure: loop.structure, trainType: loop.trainType, trains: loop.trains,
+                carsPerTrain: loop.carsPerTrain, timetable: loop.timetable, availability: loop.availability
+            )
+        }
+        // Two tracks of `Int64.max / 2` is `Int64.max - 1`: the product
+        // fits, adding `length - 1` to round up does not.
+        let half = Int64.max / 2
+        XCTAssertNil(PortableAcquisitionQuote.make(offer: offer(routeUnits: half, structureUnits: 0), snapshot: snapshot),
+                     "on the ground")
+        XCTAssertNil(PortableAcquisitionQuote.make(offer: offer(routeUnits: half, structureUnits: half), snapshot: snapshot),
+                     "raised")
+
+        // Lengths that still round up within 64 bits give the same counts
+        // as before: one unit over a whole length is one length more.
+        let small = PortableAcquisitionQuote.make(offer: offer(routeUnits: length / 2 + 1, structureUnits: 0), snapshot: snapshot)
+        XCTAssertEqual(small?.surfacePricingLengths, 2, "two tracks of half a length and a unit round up to two")
+        XCTAssertEqual(small?.structurePricingLengths, 0)
+    }
+
     // MARK: - Codable and the replay digest
 
     func testThePlanRoundTripsWithItsReplayDigest() throws {

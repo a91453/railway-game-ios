@@ -57,6 +57,31 @@ extension Map3DScene {
          studies: WorldRegion? = nil, vintageEdges: Set<TrackEdgeID> = [], farBuildingsOnly: Bool = false,
          keepingChunks: Set<ChunkKey>? = nil,
          fieldEdges fieldEdgeRequest: Map3DFieldEdges.Request? = nil) {
+        // Decision 1597: never cancelled, so it never throws.
+        try! self.init(world: world, snapshot: snapshot, skyline: skyline, frame: frame, baseMap: baseMap, cityTiles: cityTiles,
+                       footprints: footprintTiles, heights: heights, landCover: landCover, lineBands: lineBands, railways: railways,
+                       temples: temples, noBuild: noBuild, water: water, trackCover: trackCover, detail: detail, detailAhead: detailAhead,
+                       instancingBoxes: instancingBoxes, facades: facades, studies: studies, vintageEdges: vintageEdges,
+                       farBuildingsOnly: farBuildingsOnly, keepingChunks: keepingChunks, fieldEdges: fieldEdgeRequest,
+                       isCancelled: { false })
+    }
+
+    /// Decision 1597 (REVIEW-L55 P2-4, decision 1451's H2c): the scene as
+    /// above, given up on between its layers once `isCancelled` says so
+    /// (``Map3DSceneCancelled``), so a first build replaced while it runs
+    /// stops rather than build the whole scene for nothing.
+    init(world: GameWorld, snapshot: RailwaySnapshot?, skyline: CitySkyline?, frame: (region: WorldRegion, originX: Double, originY: Double),
+         baseMap: BaseMapTiles?, cityTiles: [CityTileArea], footprints footprintTiles: FootprintTiles? = nil, heights: HeightGrid?,
+         landCover: LandCoverGrid? = nil, lineBands: Map3DLineBands?, railways: RealRailways?, temples: RealTemples?, noBuild: RealNoBuildLand? = nil,
+         water: WaterGrid? = nil, trackCover: Map3DTrackCover? = nil, detail: Map3DPoint? = nil, detailAhead: Map3DPoint? = nil, instancingBoxes: Bool = true, facades: Bool = true,
+         studies: WorldRegion? = nil, vintageEdges: Set<TrackEdgeID> = [], farBuildingsOnly: Bool = false,
+         keepingChunks: Set<ChunkKey>? = nil,
+         fieldEdges fieldEdgeRequest: Map3DFieldEdges.Request? = nil,
+         isCancelled: () -> Bool) throws(Map3DSceneCancelled) {
+        func checkCancelled() throws(Map3DSceneCancelled) {
+            if isCancelled() { throw Map3DSceneCancelled() }
+        }
+        try checkCancelled()
         (region, originX, originY) = frame
         self.footprintTiles = footprintTiles
         // Where the world lies on the Earth, worked out once for every
@@ -80,6 +105,7 @@ extension Map3DScene {
         // and the forests' trees.
         if let landCover, let worldFrame { builder.readLandCover(landCover, frame: worldFrame) }
         builder.time("read the land cover")
+        try checkCancelled()
         // Decision 732: Hong Kong's streets on its map.
         builder.streetLife.region = builder.look.streets
         builder.state.streets.taipeiOutline = Map3DStreetScooters.taipei(in: worldFrame, region: builder.look.streets)
@@ -97,6 +123,7 @@ extension Map3DScene {
         // Decision 1110 (continued): a park's ground level from fence to fence.
         if baseMap != nil, let worldFrame { builder.fixLevelledSites(frame: worldFrame, under: snapshot) }
         builder.time("level the ground under the track")
+        try checkCancelled()
         // Decision 234: on a real-world map, the base map's water, cover
         // and roads; the ground's own water then gives way to its finer
         // shores.
@@ -118,6 +145,7 @@ extension Map3DScene {
             if let noBuild { builder.prepareNoBuild(noBuild, frame: frame) }
         }
         builder.time("read the base map")
+        try checkCancelled()
         let airfields = real == nil ? nil : noBuild?.airfields
         // Decision 359 (續): the whole network's, so a chunk built apart
         // lays a bore beside another as the whole scene does; decision 375:
@@ -133,6 +161,7 @@ extension Map3DScene {
         }
         builder.planUndergroundExits(snapshot, frame: worldFrame)
         builder.time("track cover")
+        try checkCancelled()
         if let real {
             if let worldFrame, let tiles = footprintTiles {
                 let expand = Map3DRoadBed.reach * Double(WorldCoordinate.unitsPerMetre)
@@ -152,8 +181,10 @@ extension Map3DScene {
         builder.mark("ground")
         drawnGround = builder.groundGrid()
         builder.time("ground grid")
+        try checkCancelled()
         let taken = real.map { builder.addBaseMap($0) } ?? Builder.TakenGround()
         builder.time("base map")
+        try checkCancelled()
         // Decision 438: the player's own roads, which the base map has not.
         if real != nil { builder.addOwnRoads(baseMap: baseMap, frame: worldFrame) }
         builder.mark("own roads")
@@ -181,6 +212,7 @@ extension Map3DScene {
         builder.addPlatforms(snapshot, frame: worldFrame)
         platformGuides = Dictionary(grouping: builder.state.platforms.guides, by: \.station)
         builder.mark("the player's track and platforms")
+        try checkCancelled()
         // Decision 941 (later): the real map's roads crossing the track on
         // the level, the player's and the real lines', at level crossings.
         if real != nil { builder.addRealLevelCrossings() }
@@ -222,6 +254,7 @@ extension Map3DScene {
         // (after stations so elevated stations omit inner piers and add end piers).
         builder.addViaducts()
         builder.mark("viaducts")
+        try checkCancelled()
         // Decision 1463: Hong Kong's man-made slopes, their retaining walls
         // clear of the roads' own (decision 1182), and its footbridges,
         // clear of the track, where its pack has them.
@@ -245,6 +278,7 @@ extension Map3DScene {
         // they cross it, and of the stations' buildings.
         if real == nil, world.geoAnchor == nil { builder.addSeededStreets(city, clearOf: cleared) }
         builder.mark("landmarks and stations")
+        try checkCancelled()
         seededStreets = SeededStreetPlan(edges: builder.state.streets.streetEdges)
         stationExteriors = builder.state.exteriors.stationExteriors
         // Decision 322: the shops, clear of the streets.
@@ -267,6 +301,7 @@ extension Map3DScene {
         if let railways, let worldFrame { builder.addRealLines(railways, frame: worldFrame) }
         builder.addOverheadLine()
         builder.mark("overhead line")
+        try checkCancelled()
         // Decision 436: the platforms' small things, close up.
         // Decision 882: the second names on the platforms' name boards.
         if let railways, let worldFrame {
@@ -293,6 +328,7 @@ extension Map3DScene {
         // swan families on unfrozen lakes, park ponds and sheltered harbor docks.
         builder.addWaterfowl(clearOf: cleared.union(builder.state.realTrains.realTrackCells).union(builtOn))
         builder.mark("trees, bushes and platform things")
+        try checkCancelled()
         // Decision 229 續: the street lights' pools, seen at night.
         builder.addLampPools()
         builder.mark("street lights' pools")
@@ -389,6 +425,7 @@ extension Map3DScene {
                 if full || farBuildingsOnly { standing.formUnion(cells) }
             }
             builder.mark("real buildings (footprints)")
+            try checkCancelled()
             if full {
                 // Decision 723: the cells the real buildings cover little
                 // of, which the houses along the roads are laid on, between
@@ -405,6 +442,7 @@ extension Map3DScene {
             }
             builder.addCity(city, clearOf: clearOfCity, takenBy: cityTaken, besideRoads: taken.byRoads, thinlyBuilt: thinlyBuilt)
             builder.mark("the game's own city")
+            try checkCancelled()
             if full {
                 // Decision 811: the land cover's forests' trees, on nothing
                 // built.
@@ -417,6 +455,7 @@ extension Map3DScene {
         builder.target = .base
         builder.addPlacedBuildings()
         builder.mark("the player's buildings")
+        try checkCancelled()
         // Decision 1210: retain pre-clearance spots before clipping drops
         // ground/truncated segments so incremental rebuilds stay reversible.
         unclippedStreetLifeSpots = builder.streetLife.spots

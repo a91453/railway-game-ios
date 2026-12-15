@@ -422,9 +422,11 @@ public struct PortableAcquisitionQuote: Hashable, Codable, Sendable {
         let length = ConstructionCosts.trackPricingLength
         guard let laid = multiplied(offer.routeUnits, tracks),
               let surfaceUnits = multiplied(offer.routeUnits - offer.structureUnits, tracks),
-              let structureUnits = multiplied(offer.structureUnits, tracks) else { return nil }
-        let surfaceLengths = (surfaceUnits + length - 1) / length
-        let structureLengths = (structureUnits + length - 1) / length
+              let structureUnits = multiplied(offer.structureUnits, tracks),
+              // Decision 1597 (REVIEW-L55 P3-1): rounded up without
+              // trapping; an offer near `Int64.max` has no quote.
+              let surfaceLengths = added(surfaceUnits, length - 1).map({ $0 / length }),
+              let structureLengths = added(structureUnits, length - 1).map({ $0 / length }) else { return nil }
         guard let weighted = multiplied(structureLengths, offer.structure.structure.costFactor).flatMap({ added($0, surfaceLengths) }),
               let track = multiplied(weighted, snapshot.costs.track.amount),
               let stations = multiplied(Int64(offer.stations), tracks / 2).flatMap({ multiplied($0, snapshot.costs.station.amount) }),
