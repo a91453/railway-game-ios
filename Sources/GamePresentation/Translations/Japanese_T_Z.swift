@@ -817,6 +817,7 @@ Trace real	実在線をなぞる
 Traced the real railway for {0} ({1} pieces of track) for {2}.	実際の路線に沿って{0}（{1}区間）を{2}で敷きました。
 Track	線路
 Track #{0}	区間 #{0}
+Track Circuits	軌道回路
 Track already ends at that point. Tap the end of that track instead.	その地点はすでに線路の端です。その線路の端をタップしてください。
 Track and structures	線路と構造物
 Track building now shows a side-by-side comparison card for surface, elevated, and tunnel costs and annual upkeep, with one-tap switching.	線路敷設プレビューに地上・高架・トンネルの建設費と年間維持費を並べてワンタップ切替できる比較カードを追加しました。
@@ -837,6 +838,7 @@ Track open again.	線路を再開しました。
 Track still ends there. Remove that track first.	まだ線路がつながっています。先にその線路を撤去してください。
 Track system	軌道方式
 Track too short: lay it longer	線路が短すぎます：長く敷いてください
+Track watched: {0} km	監視中の線路：{0} km
 Track with a platform on it cannot be removed until the platform goes. In Build → Network, choose Remove and tap the track: the card lists its platforms, each with a “Remove platform” button; then tap Remove Track. The station panel also has a button for each platform, and Demolish Station removes the station with all its platforms. Undo brings back what you removed.	ホームがある線路は、先にホームを撤去しないと撤去できません。「建設」→「路線網」で「撤去」を選んで線路をタップすると、カードにホームが並び、それぞれに「ホームを撤去」ボタンがあります。そのあと「線路を撤去」をタップします。駅パネルにもホームごとのボタンがあり、「駅を解体」ですべてのホームごと駅を撤去します。撤去したものは「取り消す」で元に戻せます。
 Track {0}	レール面 {0}
 Track {0} · ground {1}	レール面 {0}・地面 {1}
@@ -850,6 +852,7 @@ Tracks {0}, stopping on {1}	線路 {0} を経由、{1} に停車
 Tracks, stations and buildings placed in 3D now appear right away even while running at 6000× speed or expanding into new cities.	3Dマップで6000倍速の再生中や新しい街への拡張中に線路・駅・建物を配置しても、すぐ実体モデルが表示されるようになりました。
 Trackside	沿線撮影
 Trackside Camera	沿線撮影カメラ
+Traction Substation	き電変電所
 Traffic control is off. Trains no longer wait for each other.	運行管理がオフです。列車は互いに待たなくなります。
 Traffic control is on. Trains take their whole route before they leave.	運行管理がオンです。列車は発車前に進路全体を確保します。
 Traffic control off	運行管理オフ
@@ -878,8 +881,11 @@ Trains are too slow; faster trains or a straighter line bring them back	列車�
 Trains can change track here either way.	ここでは列車がどちら向きにも線路を移れます。
 Trains can't run: no track joins this line's stations.	列車を運行できません：この路線の駅をつなぐ線路がありません。
 Trains cannot run from {0} to {1}: check the track between them.	列車が{0}から{1}へ走れません：2駅の間の線路を確認してください。
+Trains drawing power: {0}	電力を使用中の列車：{0}編成
 Trains for {0}	{0}の列車
 Trains in service at the peak	ピーク時に運行中の列車
+Trains in the depot: {0} of {1}	車両基地にいる列車：{1}編成中{0}編成
+Trains in the fleet: {0}	保有列車：{0}編成
 Trains just right	列車がちょうど良い
 Trains keep their speed through curves, every train costs the same, and there is no weather or building materials.	列車はカーブでも減速せず、どの列車も同じ価格で、天気や建設資材はありません。
 Trains leave in pairs: the second {0} min after the first.	列車は2本1組で発車します：2本目は1本目の{0}分後です。
@@ -892,6 +898,7 @@ Trains run from 06:00. Fares come in each hour; a faster speed gets there sooner
 Trains run nearly empty	列車がほぼ空
 Trains running	運行中の列車
 Trains running late often wait for each other: add passing loops or a second track, or run them less often.	遅れる列車は互いを待つことが多いです：待避線や複線を追加するか、運転間隔を延ばしましょう。
+Trains running: {0} · Late: {1}	運行中の列車：{0}編成 · 遅延：{1}編成
 Trains start at 06:00. Tap the speed beside ▶︎ to go faster.	列車は06:00から走ります。▶︎の横の速度をタップすると速くなります。
 Trains start from the first. Stations the track passes are added for you.	列車は先に選んだ駅から出発します。線路が通る途中の駅は自動で加わります。
 Trains stop at {0} on a platform track that does not lead to {1}, though another platform does: join the two tracks (select the track, then Add X crossover).	列車が{0}で止まるホームの線路は{1}方面につながっていません（別のホームはつながっています）：線路を選んで「X形渡り線を追加」で2本をつないでください。

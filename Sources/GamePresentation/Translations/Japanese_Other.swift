@@ -615,6 +615,7 @@ extension TranslationTable {
 {0} {1}, {2} along	{0} {1}、起点から{2}
 {0} {1}: a problem	{0} {1}：問題の報告
 {0} · Funds {1}	{0} · 資金 {1}
+{0} · Lines: {1} · On time: {2}	{0} · 路線：{1} · 定時率：{2}
 {0} · every {1} min · {2}	{0} · {1}分間隔 · {2}
 {0} · every {1} min · {2} an hour each way	{0}・{1} 分間隔・片方向毎時 {2} 本
 {0} · existing building	{0} · 既存の建物

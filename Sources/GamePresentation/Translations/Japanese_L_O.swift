@@ -424,6 +424,7 @@ Net worth	純資産
 Network	路線網
 Network Flow	路線網分析
 Network Postcard	路線網ポストカード
+Network Status Wall	路線網状況表示盤
 Neutral	ニュートラル
 New	追加
 New Bus Route from Here	この駅から新しいバス路線
@@ -873,6 +874,7 @@ Operating ratio	営業係数
 Operating ratio at most	営業係数の上限
 Operation	運行状況
 Operations	運行
+Operations Control Centre	運行指令所
 Operations Section Chief	運輸区長
 Optional, with no deadline and no failure. Reaching it plays the credits once and lets you keep playing.	任意選択で、期限や失敗はありません。達成すると一度だけクレジットが表示され、その後も続けて遊べます。
 Orange	オレンジ
@@ -919,6 +921,7 @@ Over the Tamsui! The way to Taoyuan is open.	淡水河を越えました！桃�
 Over the last {0} {1} the company made {2} a day; with this loan, about {3}.	過去{0}日の会社の利益は1日{2}、この借入後は約{3}です。
 Over the limit for {0} s	{0}秒間速度超過
 Over water: bridge or tunnel	水上：橋かトンネルで
+Overhead Crane	天井クレーン
 Overseas Maps	海外の地図
 Overtake	追い越し
 Overtaking	待避駅

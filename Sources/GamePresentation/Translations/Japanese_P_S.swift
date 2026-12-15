@@ -17,6 +17,7 @@ Parks & Civic	公園・公共
 Parks are no longer built in nature reserves, national parks or on water.	公園が自然保護区・国立公園・水上に造られなくなりました。
 Part of this stretch already has a second track. Choose “This piece only” to double the piece picked.	この区間の一部はすでに複線です。「この区間のみ」を選び、選んだ区間だけを複線化してください。
 Pass lesson {0} to open it.	レッスン{0}をクリアすると開きます。
+Passenger Information Desk	旅客案内卓
 Passenger load	輸送量
 Passengers	旅客数
 Passengers already waiting there stay.	すでに待っている乗客は残ります。
@@ -446,6 +447,7 @@ Running cost {0} a day	運行費 1日{0}
 Running costs	運行費用
 Running costs paid	運行費の支払
 Running empty	回送中
+Running normally	平常運転
 Running trains	運行
 Running {0} over {1}, due {2}	{1}を{0}で走行、{2}着予定
 Runs as its line is planned.	路線の設定どおりに走ります。
@@ -665,6 +667,7 @@ Sign a term loan for {0}?	{0}の定期借入を契約しますか？
 Sign and Borrow {0}	契約して{0}を借り入れ
 Sign in to Game Center	Game Centerにサインイン
 Signal ahead: keep under {0} km/h	前方に信号：{0} km/h以下に
+Signal and Power Room	信号・電力室
 Signal at stop: wait	停止信号：お待ちください
 Signal station	信号場
 Signal stations: on the Alishan Forest Railway, trains now stop at Diyi Fendao and Dier Fendao only to reverse up the zigzag, as the real ones do, with no one getting on or off. They show as small diamonds on the map.	信号場：阿里山森林鉄道の第一分道・第二分道では、実物どおり列車はスイッチバックで折り返すためだけに停まり、乗り降りはありません。地図では小さなひし形で表示します。
@@ -850,7 +853,9 @@ Stations and their Japanese names: made by processing “National Land Numerical
 Stations of lines you buy line up with the real platforms, and Tainan's 1936 station building stands where it really is.	買収した路線の駅は実際のホームの位置にそろい、台南の1936年の駅舎は本来の場所に移りました。
 Stations playing it go back to each line's own.	このメロディを使う駅は各路線のメロディに戻ります。
 Stations ready. Open Lines and join them into a line.	駅の準備ができました。「路線」を開いて駅を路線で結びましょう。
+Stations served: {0}	営業中の駅：{0}駅
 Stations tapped for a new line after its ends, or added to a line, go where the track passes them, so the line still shows and its trains call there.	起点と終点の後に選んだ駅や路線に追加した駅は、線路の通る順に入るので、路線は表示されたままで列車も停車します。
+Stations under signal control: {0}	信号制御下の駅：{0}駅
 Statistical areas’ boundaries	統計区の境界
 Statistical areas’ population	統計区の人口
 Status	状況
