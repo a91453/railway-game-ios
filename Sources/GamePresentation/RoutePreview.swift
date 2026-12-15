@@ -27,25 +27,31 @@ public struct RoutePreview: Equatable, Sendable {
 
     /// What to show: the leg of line `line`'s service (its own, or its
     /// pattern at index `pattern`) from call `from` to call `to` (indices
-    /// in the line's stops), with `choice`.
+    /// in the line's stops), as the trains of `lane` drive it (decision
+    /// 1585; `nil`, as before, the trains of no lane), with `choice`.
     public struct Request: Hashable, Sendable {
         public let line: LineID
         public let pattern: Int?
         public let from: Int
         public let to: Int
+        /// Decision 1585: whose trains on a four-track line: the fast
+        /// ones', the stopping ones', or (`nil`) those of no lane.
+        public let lane: RunLane?
         public let choice: Choice
 
-        public init(line: LineID, pattern: Int?, from: Int, to: Int, choice: Choice = .current) {
+        public init(line: LineID, pattern: Int?, from: Int, to: Int, lane: RunLane? = nil, choice: Choice = .current) {
             self.line = line
             self.pattern = pattern
             self.from = from
             self.to = to
+            self.lane = lane
             self.choice = choice
         }
 
-        /// Whether `self` shows the same leg as `other`, whatever its choice.
+        /// Whether `self` shows the same leg, for the same lane, as
+        /// `other`, whatever its choice.
         public func isLeg(of other: Request) -> Bool {
-            line == other.line && pattern == other.pattern && from == other.from && to == other.to
+            line == other.line && pattern == other.pattern && from == other.from && to == other.to && lane == other.lane
         }
     }
 
@@ -83,28 +89,50 @@ public struct RoutePreview: Equatable, Sendable {
     public let focus: WorldCoordinate?
 
     /// The leg `request` asks for in `world`, or `nil` when the line, its
-    /// pattern or the leg does not exist, the choice does not fit the leg,
-    /// or the line's journey cannot be driven. A ring is shown the way its
-    /// journey goes (inner); a leg only its other way takes has no preview.
+    /// pattern or the leg does not exist, the choice does not fit the leg
+    /// (another leg's, or another lane's), a pattern is asked for with a
+    /// lane (only the line's own service has runs, so lanes), or the line's
+    /// journey cannot be driven. A ring is shown the way its journey goes
+    /// (inner); a leg only its other way takes has no preview.
+    ///
+    /// Decision 1585: with a lane, the leg is shown as that lane's trains
+    /// drive it: each leg by its preference of the lane, or else of no
+    /// lane (decision 1304), never another lane's. A choice replaces only
+    /// the leg's preference of the request's lane (of no lane without
+    /// one); `.automatic` for a lane drops its own, so its trains fall back
+    /// to the leg's preference of no lane, if any.
     ///
     /// Costs one ``GameWorld/lineJourney(_:pattern:)``.
     public init?(_ request: Request, in world: GameWorld) {
         guard let line = world.line(id: request.line) else { return nil }
         if let pattern = request.pattern, !line.patterns.indices.contains(pattern) { return nil }
+        if request.lane != nil, request.pattern != nil { return nil }
         var world = world
         var routes = request.pattern.map { line.patterns[$0].routePreferences } ?? line.routePreferences
         switch request.choice {
         case .current:
             break
         case .automatic, .preference:
-            // Decision 1304: the leg's preference of no lane; a lane's stays.
-            routes.removeAll { $0.from == request.from && $0.to == request.to && $0.lane == nil }
+            // Decision 1304: the leg's preference of the request's lane (of
+            // no lane without one); the other lanes' stay.
+            routes.removeAll { route in route.from == request.from && route.to == request.to && route.lane == request.lane }
             if case .preference(let preference) = request.choice {
-                guard preference.from == request.from, preference.to == request.to else { return nil }
-                routes.append(preference)
+                guard preference.from == request.from, preference.to == request.to,
+                      preference.lane == nil || preference.lane == request.lane else { return nil }
+                routes.append(Self.preference(preference, lane: request.lane))
             }
             do throws(GameError) {
                 try world.setLineRoutePreferences(line.id, to: routes, pattern: request.pattern)
+            } catch {
+                return nil
+            }
+        }
+        if let lane = request.lane {
+            // Decision 1585: a line's journey is no run's, so of no lane;
+            // the lane's trains are driven by giving the copy, as of no
+            // lane, what each leg names for them.
+            do throws(GameError) {
+                try world.setLineRoutePreferences(line.id, to: Self.preferences(routes, takenBy: lane))
             } catch {
                 return nil
             }
@@ -137,6 +165,25 @@ public struct RoutePreview: Equatable, Sendable {
         }
     }
 
+    /// The preferences a train of `lane` takes among `routes`, each as of
+    /// no lane: a leg's of `lane`, or else its one of no lane; never
+    /// another lane's (decision 1304's `preference(from:to:lane:)`).
+    private static func preferences(_ routes: [LineRoutePreference], takenBy lane: RunLane) -> [LineRoutePreference] {
+        routes.compactMap { route in
+            if route.lane == lane { return preference(route, lane: nil) }
+            guard route.lane == nil, !routes.contains(where: { other in
+                other.from == route.from && other.to == route.to && other.lane == lane
+            }) else { return nil }
+            return route
+        }
+    }
+
+    /// `preference` for the trains of `lane` instead of its own.
+    private static func preference(_ preference: LineRoutePreference, lane: RunLane?) -> LineRoutePreference {
+        LineRoutePreference(from: preference.from, to: preference.to, tracks: preference.tracks,
+                            platform: preference.platform, alternates: preference.alternates, lane: lane)
+    }
+
     /// Whether `walk` holds `tracks` in their order, one after the other.
     private static func contains(_ walk: [TrackTraversal], inOrder tracks: [TrackTraversal]) -> Bool {
         guard !tracks.isEmpty else { return true }
@@ -165,6 +212,18 @@ public struct RoutePreview: Equatable, Sendable {
             "This choice does not join the track the train comes from; it would take: \(path)",
             "這個選擇接不上列車來的軌道，列車會改走：\(path)"
         )
+    }
+
+    /// Decision 1585: whose trains the preview shows on a four-track
+    /// line, "Fast trains' tracks" or "Stopping trains' tracks" (in
+    /// Chinese "快車走的軌道", "普通車走的軌道"); `nil` for a leg shown
+    /// for the trains of no lane.
+    public func laneText(in language: DisplayLanguage) -> String? {
+        switch request.lane {
+        case nil: nil
+        case .express: language.text("Fast trains' tracks", "快車走的軌道")
+        case .local: language.text("Stopping trains' tracks", "普通車走的軌道")
+        }
     }
 
     // MARK: - Texts of the choices
@@ -301,21 +360,24 @@ extension GameSession {
 
     /// Shows the leg of the selected line's service (its own, or its
     /// pattern at index `pattern`) from call `from` to call `to` on the
-    /// map, with `choice`.
-    public func previewRoute(from: Int, to: Int, pattern: Int?, choice: RoutePreview.Choice = .current) {
+    /// map, as the trains of `lane` drive it (decision 1585), with
+    /// `choice`.
+    public func previewRoute(from: Int, to: Int, pattern: Int?, lane: RunLane? = nil, choice: RoutePreview.Choice = .current) {
         guard let line = selectedLineID else { return }
-        routePreviewRequest = RoutePreview.Request(line: line, pattern: pattern, from: from, to: to, choice: choice)
+        routePreviewRequest = RoutePreview.Request(line: line, pattern: pattern, from: from, to: to, lane: lane, choice: choice)
     }
 
-    /// Whether the map shows that leg of the selected line, with any choice.
-    public func isPreviewingRoute(from: Int, to: Int, pattern: Int?) -> Bool {
+    /// Whether the map shows that leg of the selected line for `lane`'s
+    /// trains, with any choice.
+    public func isPreviewingRoute(from: Int, to: Int, pattern: Int?, lane: RunLane? = nil) -> Bool {
         guard let request = routePreviewRequest, let line = selectedLineID else { return false }
-        return request.isLeg(of: RoutePreview.Request(line: line, pattern: pattern, from: from, to: to))
+        return request.isLeg(of: RoutePreview.Request(line: line, pattern: pattern, from: from, to: to, lane: lane))
     }
 
-    /// Stops showing that leg; another leg's preview stays.
-    public func endRoutePreview(from: Int, to: Int, pattern: Int?) {
-        if isPreviewingRoute(from: from, to: to, pattern: pattern) { routePreviewRequest = nil }
+    /// Stops showing that leg for `lane`'s trains; another leg's, or
+    /// another lane's, preview stays.
+    public func endRoutePreview(from: Int, to: Int, pattern: Int?, lane: RunLane? = nil) {
+        if isPreviewingRoute(from: from, to: to, pattern: pattern, lane: lane) { routePreviewRequest = nil }
     }
 
     /// Stops showing any leg: the line panel closed.
