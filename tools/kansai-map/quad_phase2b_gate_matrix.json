@@ -171,6 +171,7 @@
     "B5": "QuadFleetDepotTests",
     "B6": "KansaiQuadInterchangeTests",
     "B7": "QuadRolloutGateTests",
+    "B8": "QuadConnectionsTests",
     "D0": "Map3DQuadZeroDiffHarnessTests",
     "D1": "Map3DTrackLayoutTests",
     "D2": "QuadTrackPhase2BD2RenderTests",
