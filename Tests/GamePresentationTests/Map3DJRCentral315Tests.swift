@@ -2,12 +2,13 @@ import XCTest
 @testable import GamePresentation
 
 /// Decision 1550: the eight-car 315 series in the showcase and the running pack.
+/// Decision 1603: revision 3's bogies.
 final class Map3DJRCentral315Tests: XCTestCase {
     private let key = Map3DJRCentral315.key
 
-    func testRevisionTwoMeshesKeepEveryTriangleAndTheirDimensions() throws {
+    func testRevisionThreeMeshesKeepEveryTriangleAndTheirDimensions() throws {
         let units: [(Map3DJRCentral315.Unit, Int, Int)] = [
-            (.cab, 4_156, 2_064), (.middle, 3_200, 1_428), (.middlePantograph, 3_548, 1_608),
+            (.cab, 4_540, 2_056), (.middle, 3_584, 1_420), (.middlePantograph, 3_932, 1_600),
         ]
         for (unit, nearCount, farCount) in units {
             for far in [false, true] {
