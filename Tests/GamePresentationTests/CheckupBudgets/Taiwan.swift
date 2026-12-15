@@ -96,6 +96,28 @@ extension TimetableCheckupBudgets {
         //   against 46.6.
         "tra:北迴線 simple": .init(notSent: 38, late: 22, lateOutOfDepot: 8, peakGapMinutes: 44),
         "tra:北迴線 realistic": .init(notSent: 1, late: 15, lateOutOfDepot: 6, peakGapMinutes: 8),
+        // Decision 1594 (DEBUG-174): the Taitung Line (decision 1363,
+        // #3522, `c00a32129`; 65 runs of the day, 臺東 depot and 玉里
+        // sidings) went on sale with no budget, as the North-Link Line
+        // did (decision 1424). Its first nightly, run 49551000589 on
+        // `main` `771da7bc4`:
+        // - simple: 10 not sent, 13 late (worst 28.7 min), 2 of 15 late
+        //   out of a depot (worst 15.7 min), worst gap 花蓮 09:01, 68.0
+        //   min against 39.0. That gap is 402 (自強, 花蓮 08:22, next
+        //   call 瑞穗 08:58) not sent: 07:53 (4516) to 09:01 (406) is the
+        //   68 min. Without block sections a train holds its whole route
+        //   to its next call, and 402's passes 13 stops and two
+        //   single-track stretches (壽豐–花蓮 17.2 km, 瑞穗–光復 19.9 km)
+        //   while 4015, 407, 4517 and 411 come the other way, as
+        //   `tra:宜蘭線 simple`. The other 9 not sent were not traced.
+        // - realistic: 3 not sent, 5 late (worst 30.7 min, a run out of
+        //   a depot), 2 of 16 late out of a depot, +0 (34.7 min against
+        //   38.0 at 臺東 18:38). The 3 not sent are a game fault, not
+        //   the timetable's, left for a later fix of the dispatching
+        //   (the long single-track stretches' cut-off and 玉里's dawn
+        //   pull-outs first); lower this budget with it.
+        "tra:臺東線 simple": .init(notSent: 10, late: 13, lateOutOfDepot: 2, peakGapMinutes: 29),
+        "tra:臺東線 realistic": .init(notSent: 3, late: 5, lateOutOfDepot: 2, peakGapMinutes: 0),
         "ntalrt:K simple": .init(notSent: 0, late: 2, lateOutOfDepot: 0, peakGapMinutes: 0),
         "ntalrt:K realistic": .init(notSent: 0, late: 1, lateOutOfDepot: 0, peakGapMinutes: 0),
         "sanying:LB simple": .init(notSent: 0, late: 7, lateOutOfDepot: 0, peakGapMinutes: 5),
