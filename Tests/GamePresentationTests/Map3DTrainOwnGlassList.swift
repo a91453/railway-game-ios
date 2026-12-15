@@ -131,6 +131,7 @@ enum Map3DTrainOwnGlassList {
         "set-hankyu9000", // Decision 1466: the Hankyu 9000 series, near and far.
         "set-osakaMetro30000A", // Decision 1474: the Osaka Metro 30000A series, near and far.
         "set-osakaMetro20", // Decision 1475: the Osaka Metro 20 series, near and far.
+        "set-aonami1000", // Decision 1553: the Aonami 1000 series, near and far.
         "set-hanshin8000", // Decision 1473: the Hanshin 8000 series, near and far.
     ]
 
@@ -214,6 +215,7 @@ enum Map3DTrainOwnGlassList {
         { far in Map3DHankyu9000.Unit.allCases.map { Map3DHankyu9000.model($0, far: far) } }, // Decision 1466: the Hankyu 9000 series.
         { far in Map3DOsakaMetro30000A.Unit.allCases.map { Map3DOsakaMetro30000A.model($0, far: far) } }, // Decision 1474: the Osaka Metro 30000A series.
         { far in Map3DOsakaMetro20.Unit.allCases.map { Map3DOsakaMetro20.model($0, far: far) } }, // Decision 1475: the Osaka Metro 20 series.
+        { far in Map3DAonami1000.Unit.allCases.map { Map3DAonami1000.model($0, far: far) } }, // Decision 1553.
         { far in Map3DHanshin8000.Unit.allCases.map { Map3DHanshin8000.model($0, far: far) } }, // Decision 1473: the Hanshin 8000 series.
     ]
 
@@ -279,5 +281,6 @@ enum Map3DTrainOwnGlassList {
         "hankyu-8000-cab-nopanto-far",
         "hankyu-1300-", // Decision 1468: Hankyu 1300 uses silver window frames and keeps its dark charcoal hardware off side windows, so colour matching lights no extra dark glass.
         "osaka-metro-20-", // Decision 1475: Osaka Metro 20 keeps its dark charcoal hardware off side windows, so colour matching lights no extra dark glass.
+        "aonami-1000-", // Decision 1553: no charcoal at saloon window height is mistaken for glass in either mesh pair.
     ]
 }

@@ -441,6 +441,10 @@ public enum Map3DTrainDoors {
         add(Map3DOsakaMetro30000A.key, meshes: ["head": "osaka-metro-30000a-cab",
                                                 "car": "osaka-metro-30000a-mid",
                                                 "tail": "osaka-metro-30000a-cab"], turning: back)
+        // Decision 1553. Both middle cars face forward, including the fallback car role.
+        add(Map3DAonami1000.key, meshes: ["head": "aonami-1000-cab", "car": "aonami-1000-mid-panto",
+                                         "panto": "aonami-1000-mid-panto", "tail": "aonami-1000-cab"],
+            turning: back)
         return table
     }()
 
