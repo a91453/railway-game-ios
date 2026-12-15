@@ -86,11 +86,13 @@ Departure chime	発車チャイム
 Departure melody	発車メロディ
 Departure: warm rising · Arrival/Terminus: gentle falling	発車は明るい上昇音、到着・終点は穏やかな下降音
 Depot	車両基地
+Depot Workshop	車両検修庫
 Depot sidings	車両基地の留置線
 Depot {0}	車両基地 {0}
 Depots	所属車両基地
 Depots (daily)	車両基地（日次）
 Depots on the 3D map now have four new facilities: a train wash, an inspection shed, a crew dormitory, and a track maintenance base.	3D地図の車両基地に、自動洗車機・単線検修庫・乗務員宿舎・保線基地の4つの施設外観が加わりました。
+Depots on the network: {0}	路線網の車両基地：{0}か所
 Depreciation	減価償却費
 Depreciation and write-offs	減価償却と除却
 Deselect All	すべて選択解除
@@ -111,6 +113,7 @@ Discovery	巡礼
 Dismiss building info	建物情報を閉じる
 Dismiss flight card	便情報カードを閉じる
 Dismiss slowdown notice	減速通知を閉じる
+Dispatch Desks	指令卓
 Dispatched by line	路線で配車
 Display Currency	表示通貨
 Disruptions	変動要因
@@ -586,6 +589,7 @@ Heading to {0}, {1} to go	{0}へ向かう、あと{1}
 Headway	運転間隔
 Headway and trains	運転間隔と列車数
 Hear voice cabin announcements for next stops, transfers and terminal arrivals while following or driving trains at 1× or 10×.	1倍・10倍速での追従や手動運転中に、次の駅・乗り換え・終点を案内する車内放送を追加しました。いつでもミュートできます。
+Heavy delays	大幅遅延
 Height above ground	地上からの高さ
 Height and steep slopes	標高と急斜面
 Height {0} m	標高 {0} m
@@ -791,6 +795,7 @@ Industrial	工業
 Industrial Building	工業施設
 Industry	工業
 Inner ring (stop order)	内回り（駅順）
+Inspection Pit	検査ピット
 Inspects this stop in 3D.	この停留所を3Dで見ます。
 Intensity	利用密度
 Interchange bell	乗換駅のベル
@@ -798,6 +803,7 @@ Intercity Coaches	高速バス
 Intercity coach routes	都市間バス路線
 Interest in all	利息合計
 Interest paid	利息の支払
+Interlocking Relays	連動装置リレー
 Into the red: a loss this month	赤字転落：今月は損失
 Investing activities	投資活動
 Island	島式
@@ -805,6 +811,7 @@ Island Airport	離島空港
 Island airport	離島の空港
 Island airport up close	離島空港を間近で
 Island platform	島式ホーム
+Isometric Ink	アイソメ線画
 It also downloads when its flights open or you pick this map for a new game.	就航したとき、または新しいゲームでこの地図を選んだときにも自動でダウンロードします。
 It calls at an outside connection's yard: cargo let off there also sells for {0} a ton; the outside buys {1} t more today.	外部接続駅の貨物ヤードに停車します：そこで降ろした貨物は1 tあたり{0}でも売れます。域外は今日あと{1} t買い取ります。
 It does not get dark here today.	今日はここでは暗くなりません。

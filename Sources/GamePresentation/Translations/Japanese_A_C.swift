@@ -457,6 +457,7 @@ Blue Train sightseeing train	藍皮解憂号
 Boarding	乗車中
 Boats sail 7:00 to 19:00 on weekdays and to 20:00 at weekends, and stay in port when a typhoon reaches a pier.	平日は7:00〜19:00、週末は20:00まで運航し、台風が桟橋に来ると欠航します。
 Boats: {0}	船：{0}隻
+Bogie Bay	台車整備場
 Bookmark Spot	視点に登録
 Bookmarked	登録済み
 Bookmarks	ブックマーク
