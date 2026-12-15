@@ -1330,5 +1330,22 @@ enum Map3DTrainDoorTable {
             Door(x: 1.6...2.9, z: 1.15...3.0, side: 1, wall: 1.364, left: 2246..<2300),
             Door(x: 6.1...7.4, z: 1.15...3.0, side: 1, wall: 1.364, left: 2300..<2356),
         ],
+        // Decision 1552: the opening sits 1 cm inside the inner door face.
+        "nagoya-2000-cab": [
+            Door(x: -5.5 ... -4.2, z: 0.9...2.75, side: -1, wall: 1.183, right: 2132..<2222),
+            Door(x: -0.65 ... 0.65, z: 0.9...2.75, side: -1, wall: 1.183, right: 2222..<2312),
+            Door(x: 4.2...5.5, z: 0.9...2.75, side: -1, wall: 1.183, right: 2312..<2402),
+            Door(x: -5.5 ... -4.2, z: 0.9...2.75, side: 1, wall: 1.183, left: 2402..<2492),
+            Door(x: -0.65 ... 0.65, z: 0.9...2.75, side: 1, wall: 1.183, left: 2492..<2582),
+            Door(x: 4.2...5.5, z: 0.9...2.75, side: 1, wall: 1.183, left: 2582..<2672),
+        ],
+        "nagoya-2000-mid": [
+            Door(x: -5.5 ... -4.2, z: 0.9...2.75, side: -1, wall: 1.183, right: 1300..<1390),
+            Door(x: -0.65 ... 0.65, z: 0.9...2.75, side: -1, wall: 1.183, right: 1390..<1480),
+            Door(x: 4.2...5.5, z: 0.9...2.75, side: -1, wall: 1.183, right: 1480..<1570),
+            Door(x: -5.5 ... -4.2, z: 0.9...2.75, side: 1, wall: 1.183, left: 1570..<1660),
+            Door(x: -0.65 ... 0.65, z: 0.9...2.75, side: 1, wall: 1.183, left: 1660..<1750),
+            Door(x: 4.2...5.5, z: 0.9...2.75, side: 1, wall: 1.183, left: 1750..<1840),
+        ],
     ]
 }
