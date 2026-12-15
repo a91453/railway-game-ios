@@ -1,0 +1,71 @@
+{
+  "comment" : "Decision 782: the models of the registered train kintetsu2610: FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
+  "lampCount" : 8,
+  "lamps" : "286296bc3f140202",
+  "models" : {
+    "light-set-kintetsu2610-car" : {
+      "hash" : "b4f211c6a2c14c16",
+      "triangles" : 122
+    },
+    "light-set-kintetsu2610-head" : {
+      "hash" : "65b19e733dd8922d",
+      "triangles" : 128
+    },
+    "light-set-kintetsu2610-panto" : {
+      "hash" : "31c0e94834249269",
+      "triangles" : 128
+    },
+    "light-set-kintetsu2610-tail" : {
+      "hash" : "df61603d78b0532d",
+      "triangles" : 128
+    },
+    "light-set-kintetsu2610Far-car" : {
+      "hash" : "6d721ca879e88f7e",
+      "triangles" : 62
+    },
+    "light-set-kintetsu2610Far-head" : {
+      "hash" : "cc7e05660664738d",
+      "triangles" : 64
+    },
+    "light-set-kintetsu2610Far-panto" : {
+      "hash" : "7a11a9380b0dade5",
+      "triangles" : 64
+    },
+    "light-set-kintetsu2610Far-tail" : {
+      "hash" : "b6a330e2cc28498d",
+      "triangles" : 64
+    },
+    "set-kintetsu2610-car" : {
+      "hash" : "c310fee383639037",
+      "triangles" : 3280
+    },
+    "set-kintetsu2610-head" : {
+      "hash" : "e28ae779c922dac0",
+      "triangles" : 4400
+    },
+    "set-kintetsu2610-panto" : {
+      "hash" : "32f7fe62a6e20f7d",
+      "triangles" : 3956
+    },
+    "set-kintetsu2610-tail" : {
+      "hash" : "59b72a0a86cac4ab",
+      "triangles" : 4700
+    },
+    "set-kintetsu2610Far-car" : {
+      "hash" : "83e41aeed9c8c48d",
+      "triangles" : 1384
+    },
+    "set-kintetsu2610Far-head" : {
+      "hash" : "59b637ae0c91c6a6",
+      "triangles" : 1960
+    },
+    "set-kintetsu2610Far-panto" : {
+      "hash" : "13379d0615d32d33",
+      "triangles" : 1656
+    },
+    "set-kintetsu2610Far-tail" : {
+      "hash" : "c84fd0ce750240b2",
+      "triangles" : 2084
+    }
+  }
+}

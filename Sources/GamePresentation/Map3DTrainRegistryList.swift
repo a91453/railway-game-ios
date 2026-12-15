@@ -82,6 +82,7 @@ extension Map3DTrainRegistry {
         Map3DMeitetsu2000.registration,
         Map3DMeitetsu3500.registration,
         Map3DKintetsu5200.registration,
+        Map3DKintetsu2610.registration,
         Map3DAonami1000.registration,
         Map3DNagoya2000.registration,
         Map3DNagoyaN1000.registration,
