@@ -1,0 +1,2449 @@
+{
+  "version": 1,
+  "decision": 1487,
+  "task": "JAPAN-CORRIDOR-TTS-ANNOUNCEMENT-SPEC",
+  "checkedOn": "2026-12-15",
+  "sources": {
+    "nagoya": "tools/nagoya-map/nagoya_wave1_spec.json（決策 1405、1436）與 Sources/GamePresentation/NagoyaWave1WiringSpec.swift（決策 1476）：中、高風險語音鍵逐鍵照抄日文站名、中英文站名、平假名讀音與站號",
+    "tokyo": "Sources/GamePresentation/TokyoWave12WiringSpec.swift（決策 1478）與 tools/tokyo-map/tokyo_wave12_readiness.json（決策 1477）：中、高風險語音鍵逐鍵照抄日文站名、平假名讀音、風險與 <線>|<站號>；高、中風險的理由照抄 1477 的 voice.high、voice.medium，馬喰町、麹町的讀音照抄 namedOutOfScope",
+    "shinkansen": "東海道・山陽新幹線 35 站的日文站名與讀音照 JR 東海、JR 西日本的站一覽；新大阪、新神戶、京都、米原、新岩國、德山、新山口、厚狹、新下關、小倉、博多的中英文站名照遊戲京阪神與九州地圖包的 station_names.json；東京、品川、新橫濱、名古屋、豐橋、濱松照決策 1476 的 PLATEAU 站表",
+    "regions": "站的所屬區域照 Sources/GameCore/World/MultiRegionContracts.swift 的 BorderPortalCatalog.japan（決策 1245）：新丹那隧道以東屬東京、岐阜與滋賀縣界以東屬名古屋、神戶隧道以東屬京阪神、山口與廣島縣界以東屬山陽、其西屬九州（fukuoka）",
+    "announcer": "Sources/GamePresentation/CabAnnouncerPronunciation.swift（決策 1201）只讀：中文同音字的寫法照它的體例（花畑町→花田町、笹貫→替貫），本表任何名字在它的表裡只能對到原名、日文站名或本表的平假名"
+  },
+  "rules": {
+    "ja": "jaRisk 不是 low 的站，日文語音送 jaHiragana；low 的站送 jaName。日文播報不得有拉丁字母或只出現在中文資料的字",
+    "zhHant": "有 zhOverride 的站送同音字，否則送 zhName。中文播報不得有假名（含・與ー）或只出現在日文資料的字",
+    "en": "英文播報只送 enDisplay，整句只能是可列印的 ASCII",
+    "stationKey": "<regionID>:<jaName>：同字異音的站（東京日本橋にほんばし、大阪日本橋にっぽんばし）因區域不同而分成兩鍵",
+    "scriptMarkers": "scriptMarkers.zhOnly 是只有繁體中文寫的字（國、鐵、點），scriptMarkers.jaOnly 是只有日文寫的新字體與和製漢字（国、鉄、点、込、畑、糀、笹）。日文的站名、範本與名稱不得有前者；中文實際送出的字（zhOverride，沒有時 zhName）與中文範本不得有後者，所以中文站名含和製漢字的站一定要有 zhOverride"
+  },
+  "expected": {
+    "entries": 136,
+    "bySource": {
+      "tokaido-sanyo-shinkansen": 35,
+      "nagoya-wave1": 22,
+      "tokyo-wave12": 74,
+      "outside-wave": 5
+    },
+    "byRisk": {
+      "high": 70,
+      "medium": 44,
+      "low": 22
+    },
+    "zhOverrides": 6
+  },
+  "entries": [
+    {
+      "stationKey": "jp-tokyo:東京",
+      "regionID": "jp-tokyo",
+      "source": "tokaido-sanyo-shinkansen",
+      "zhName": "東京",
+      "jaName": "東京",
+      "enName": "Tokyo",
+      "jaHiragana": "とうきょう",
+      "jaRisk": "low",
+      "zhOverride": null,
+      "enDisplay": "Tokyo",
+      "riskReason": "東海道新幹線起點；決策 1478 東京 Wave 1＋2 列低風險，照用",
+      "sourceRows": []
+    },
+    {
+      "stationKey": "jp-tokyo:品川",
+      "regionID": "jp-tokyo",
+      "source": "tokaido-sanyo-shinkansen",
+      "zhName": "品川",
+      "jaName": "品川",
+      "enName": "Shinagawa",
+      "jaHiragana": "しながわ",
+      "jaRisk": "low",
+      "zhOverride": null,
+      "enDisplay": "Shinagawa",
+      "riskReason": "決策 1478 列低風險（樞紐 shinagawa），本表照用以免兩邊讀稿分歧",
+      "sourceRows": []
+    },
+    {
+      "stationKey": "jp-tokyo:新横浜",
+      "regionID": "jp-tokyo",
+      "source": "tokaido-sanyo-shinkansen",
+      "zhName": "新橫濱",
+      "jaName": "新横浜",
+      "enName": "Shin-Yokohama",
+      "jaHiragana": "しんよこはま",
+      "jaRisk": "low",
+      "zhOverride": null,
+      "enDisplay": "Shin-Yokohama",
+      "riskReason": "一般讀法，日文語音不會念錯",
+      "sourceRows": []
+    },
+    {
+      "stationKey": "jp-tokyo:小田原",
+      "regionID": "jp-tokyo",
+      "source": "tokaido-sanyo-shinkansen",
+      "zhName": "小田原",
+      "jaName": "小田原",
+      "enName": "Odawara",
+      "jaHiragana": "おだわら",
+      "jaRisk": "medium",
+      "zhOverride": null,
+      "enDisplay": "Odawara",
+      "riskReason": "原讀わら（不是はら）：おだわら",
+      "sourceRows": []
+    },
+    {
+      "stationKey": "jp-tokyo:熱海",
+      "regionID": "jp-tokyo",
+      "source": "tokaido-sanyo-shinkansen",
+      "zhName": "熱海",
+      "jaName": "熱海",
+      "enName": "Atami",
+      "jaHiragana": "あたみ",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Atami",
+      "riskReason": "熱讀あた（不是ねつ）：熟字訓あたみ",
+      "sourceRows": []
+    },
+    {
+      "stationKey": "jp-nagoya:三島",
+      "regionID": "jp-nagoya",
+      "source": "tokaido-sanyo-shinkansen",
+      "zhName": "三島",
+      "jaName": "三島",
+      "enName": "Mishima",
+      "jaHiragana": "みしま",
+      "jaRisk": "low",
+      "zhOverride": null,
+      "enDisplay": "Mishima",
+      "riskReason": "一般讀法",
+      "sourceRows": []
+    },
+    {
+      "stationKey": "jp-nagoya:新富士",
+      "regionID": "jp-nagoya",
+      "source": "tokaido-sanyo-shinkansen",
+      "zhName": "新富士",
+      "jaName": "新富士",
+      "enName": "Shin-Fuji",
+      "jaHiragana": "しんふじ",
+      "jaRisk": "low",
+      "zhOverride": null,
+      "enDisplay": "Shin-Fuji",
+      "riskReason": "一般讀法",
+      "sourceRows": []
+    },
+    {
+      "stationKey": "jp-nagoya:静岡",
+      "regionID": "jp-nagoya",
+      "source": "tokaido-sanyo-shinkansen",
+      "zhName": "靜岡",
+      "jaName": "静岡",
+      "enName": "Shizuoka",
+      "jaHiragana": "しずおか",
+      "jaRisk": "low",
+      "zhOverride": null,
+      "enDisplay": "Shizuoka",
+      "riskReason": "一般讀法",
+      "sourceRows": []
+    },
+    {
+      "stationKey": "jp-nagoya:掛川",
+      "regionID": "jp-nagoya",
+      "source": "tokaido-sanyo-shinkansen",
+      "zhName": "掛川",
+      "jaName": "掛川",
+      "enName": "Kakegawa",
+      "jaHiragana": "かけがわ",
+      "jaRisk": "low",
+      "zhOverride": null,
+      "enDisplay": "Kakegawa",
+      "riskReason": "一般讀法",
+      "sourceRows": []
+    },
+    {
+      "stationKey": "jp-nagoya:浜松",
+      "regionID": "jp-nagoya",
+      "source": "tokaido-sanyo-shinkansen",
+      "zhName": "濱松",
+      "jaName": "浜松",
+      "enName": "Hamamatsu",
+      "jaHiragana": "はままつ",
+      "jaRisk": "low",
+      "zhOverride": null,
+      "enDisplay": "Hamamatsu",
+      "riskReason": "一般讀法；和東京的浜松町（はままつちょう）不同站",
+      "sourceRows": []
+    },
+    {
+      "stationKey": "jp-nagoya:豊橋",
+      "regionID": "jp-nagoya",
+      "source": "tokaido-sanyo-shinkansen",
+      "zhName": "豐橋",
+      "jaName": "豊橋",
+      "enName": "Toyohashi",
+      "jaHiragana": "とよはし",
+      "jaRisk": "low",
+      "zhOverride": null,
+      "enDisplay": "Toyohashi",
+      "riskReason": "決策 1476 名古屋 Wave 1 列低風險（樞紐 toyohashi），本表照用",
+      "sourceRows": []
+    },
+    {
+      "stationKey": "jp-nagoya:三河安城",
+      "regionID": "jp-nagoya",
+      "source": "tokaido-sanyo-shinkansen",
+      "zhName": "三河安城",
+      "jaName": "三河安城",
+      "enName": "Mikawa-Anjo",
+      "jaHiragana": "みかわあんじょう",
+      "jaRisk": "medium",
+      "zhOverride": null,
+      "enDisplay": "Mikawa-Anjo",
+      "riskReason": "安城讀あんじょう（城不讀しろ）",
+      "sourceRows": []
+    },
+    {
+      "stationKey": "jp-nagoya:名古屋",
+      "regionID": "jp-nagoya",
+      "source": "tokaido-sanyo-shinkansen",
+      "zhName": "名古屋",
+      "jaName": "名古屋",
+      "enName": "Nagoya",
+      "jaHiragana": "なごや",
+      "jaRisk": "low",
+      "zhOverride": null,
+      "enDisplay": "Nagoya",
+      "riskReason": "決策 1476 名古屋 Wave 1 列低風險（樞紐 nagoya），本表照用",
+      "sourceRows": []
+    },
+    {
+      "stationKey": "jp-nagoya:岐阜羽島",
+      "regionID": "jp-nagoya",
+      "source": "tokaido-sanyo-shinkansen",
+      "zhName": "岐阜羽島",
+      "jaName": "岐阜羽島",
+      "enName": "Gifu-Hashima",
+      "jaHiragana": "ぎふはしま",
+      "jaRisk": "medium",
+      "zhOverride": null,
+      "enDisplay": "Gifu-Hashima",
+      "riskReason": "羽島讀はしま（不濁成はじま）",
+      "sourceRows": []
+    },
+    {
+      "stationKey": "jp-kansai:米原",
+      "regionID": "jp-kansai",
+      "source": "tokaido-sanyo-shinkansen",
+      "zhName": "米原",
+      "jaName": "米原",
+      "enName": "Maibara",
+      "jaHiragana": "まいばら",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Maibara",
+      "riskReason": "米讀まい、原濁成ばら：まいばら；町名讀まいはら，也常被念成よねはら",
+      "sourceRows": []
+    },
+    {
+      "stationKey": "jp-kansai:京都",
+      "regionID": "jp-kansai",
+      "source": "tokaido-sanyo-shinkansen",
+      "zhName": "京都",
+      "jaName": "京都",
+      "enName": "Kyoto",
+      "jaHiragana": "きょうと",
+      "jaRisk": "low",
+      "zhOverride": null,
+      "enDisplay": "Kyoto",
+      "riskReason": "一般讀法",
+      "sourceRows": []
+    },
+    {
+      "stationKey": "jp-kansai:新大阪",
+      "regionID": "jp-kansai",
+      "source": "tokaido-sanyo-shinkansen",
+      "zhName": "新大阪",
+      "jaName": "新大阪",
+      "enName": "Shin-Osaka",
+      "jaHiragana": "しんおおさか",
+      "jaRisk": "low",
+      "zhOverride": null,
+      "enDisplay": "Shin-Osaka",
+      "riskReason": "一般讀法；東海道與山陽新幹線的接點",
+      "sourceRows": []
+    },
+    {
+      "stationKey": "jp-kansai:新神戸",
+      "regionID": "jp-kansai",
+      "source": "tokaido-sanyo-shinkansen",
+      "zhName": "新神戶",
+      "jaName": "新神戸",
+      "enName": "Shin-Kobe",
+      "jaHiragana": "しんこうべ",
+      "jaRisk": "medium",
+      "zhOverride": null,
+      "enDisplay": "Shin-Kobe",
+      "riskReason": "神戸讀こうべ（熟字訓，不是かんべ）",
+      "sourceRows": []
+    },
+    {
+      "stationKey": "jp-sanyo:西明石",
+      "regionID": "jp-sanyo",
+      "source": "tokaido-sanyo-shinkansen",
+      "zhName": "西明石",
+      "jaName": "西明石",
+      "enName": "Nishi-Akashi",
+      "jaHiragana": "にしあかし",
+      "jaRisk": "medium",
+      "zhOverride": null,
+      "enDisplay": "Nishi-Akashi",
+      "riskReason": "明石讀あかし（不是めいせき）",
+      "sourceRows": []
+    },
+    {
+      "stationKey": "jp-sanyo:姫路",
+      "regionID": "jp-sanyo",
+      "source": "tokaido-sanyo-shinkansen",
+      "zhName": "姬路",
+      "jaName": "姫路",
+      "enName": "Himeji",
+      "jaHiragana": "ひめじ",
+      "jaRisk": "low",
+      "zhOverride": null,
+      "enDisplay": "Himeji",
+      "riskReason": "一般讀法",
+      "sourceRows": []
+    },
+    {
+      "stationKey": "jp-sanyo:相生",
+      "regionID": "jp-sanyo",
+      "source": "tokaido-sanyo-shinkansen",
+      "zhName": "相生",
+      "jaName": "相生",
+      "enName": "Aioi",
+      "jaHiragana": "あいおい",
+      "jaRisk": "high",
+      "zhOverride": "香生",
+      "enDisplay": "Aioi",
+      "riskReason": "相生讀あいおい（不是そうせい、あいしょう）；中文語音的「相」可能念成去聲，改送同音的「香生」",
+      "sourceRows": []
+    },
+    {
+      "stationKey": "jp-sanyo:岡山",
+      "regionID": "jp-sanyo",
+      "source": "tokaido-sanyo-shinkansen",
+      "zhName": "岡山",
+      "jaName": "岡山",
+      "enName": "Okayama",
+      "jaHiragana": "おかやま",
+      "jaRisk": "low",
+      "zhOverride": null,
+      "enDisplay": "Okayama",
+      "riskReason": "一般讀法",
+      "sourceRows": []
+    },
+    {
+      "stationKey": "jp-sanyo:新倉敷",
+      "regionID": "jp-sanyo",
+      "source": "tokaido-sanyo-shinkansen",
+      "zhName": "新倉敷",
+      "jaName": "新倉敷",
+      "enName": "Shin-Kurashiki",
+      "jaHiragana": "しんくらしき",
+      "jaRisk": "low",
+      "zhOverride": null,
+      "enDisplay": "Shin-Kurashiki",
+      "riskReason": "一般讀法",
+      "sourceRows": []
+    },
+    {
+      "stationKey": "jp-sanyo:福山",
+      "regionID": "jp-sanyo",
+      "source": "tokaido-sanyo-shinkansen",
+      "zhName": "福山",
+      "jaName": "福山",
+      "enName": "Fukuyama",
+      "jaHiragana": "ふくやま",
+      "jaRisk": "low",
+      "zhOverride": null,
+      "enDisplay": "Fukuyama",
+      "riskReason": "一般讀法",
+      "sourceRows": []
+    },
+    {
+      "stationKey": "jp-sanyo:新尾道",
+      "regionID": "jp-sanyo",
+      "source": "tokaido-sanyo-shinkansen",
+      "zhName": "新尾道",
+      "jaName": "新尾道",
+      "enName": "Shin-Onomichi",
+      "jaHiragana": "しんおのみち",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Shin-Onomichi",
+      "riskReason": "尾道讀おのみち：字面沒有的「の」要補上",
+      "sourceRows": []
+    },
+    {
+      "stationKey": "jp-sanyo:三原",
+      "regionID": "jp-sanyo",
+      "source": "tokaido-sanyo-shinkansen",
+      "zhName": "三原",
+      "jaName": "三原",
+      "enName": "Mihara",
+      "jaHiragana": "みはら",
+      "jaRisk": "low",
+      "zhOverride": null,
+      "enDisplay": "Mihara",
+      "riskReason": "一般讀法",
+      "sourceRows": []
+    },
+    {
+      "stationKey": "jp-sanyo:東広島",
+      "regionID": "jp-sanyo",
+      "source": "tokaido-sanyo-shinkansen",
+      "zhName": "東廣島",
+      "jaName": "東広島",
+      "enName": "Higashi-Hiroshima",
+      "jaHiragana": "ひがしひろしま",
+      "jaRisk": "low",
+      "zhOverride": null,
+      "enDisplay": "Higashi-Hiroshima",
+      "riskReason": "一般讀法",
+      "sourceRows": []
+    },
+    {
+      "stationKey": "jp-sanyo:広島",
+      "regionID": "jp-sanyo",
+      "source": "tokaido-sanyo-shinkansen",
+      "zhName": "廣島",
+      "jaName": "広島",
+      "enName": "Hiroshima",
+      "jaHiragana": "ひろしま",
+      "jaRisk": "low",
+      "zhOverride": null,
+      "enDisplay": "Hiroshima",
+      "riskReason": "一般讀法",
+      "sourceRows": []
+    },
+    {
+      "stationKey": "fukuoka:新岩国",
+      "regionID": "fukuoka",
+      "source": "tokaido-sanyo-shinkansen",
+      "zhName": "新岩國",
+      "jaName": "新岩国",
+      "enName": "Shin-Iwakuni",
+      "jaHiragana": "しんいわくに",
+      "jaRisk": "medium",
+      "zhOverride": null,
+      "enDisplay": "Shin-Iwakuni",
+      "riskReason": "岩国讀いわくに（国讀くに，不是こく）",
+      "sourceRows": []
+    },
+    {
+      "stationKey": "fukuoka:徳山",
+      "regionID": "fukuoka",
+      "source": "tokaido-sanyo-shinkansen",
+      "zhName": "德山",
+      "jaName": "徳山",
+      "enName": "Tokuyama",
+      "jaHiragana": "とくやま",
+      "jaRisk": "low",
+      "zhOverride": null,
+      "enDisplay": "Tokuyama",
+      "riskReason": "一般讀法；播報表已把中文寫法「德山」轉成日文「徳山」",
+      "sourceRows": []
+    },
+    {
+      "stationKey": "fukuoka:新山口",
+      "regionID": "fukuoka",
+      "source": "tokaido-sanyo-shinkansen",
+      "zhName": "新山口",
+      "jaName": "新山口",
+      "enName": "Shin-Yamaguchi",
+      "jaHiragana": "しんやまぐち",
+      "jaRisk": "low",
+      "zhOverride": null,
+      "enDisplay": "Shin-Yamaguchi",
+      "riskReason": "一般讀法",
+      "sourceRows": []
+    },
+    {
+      "stationKey": "fukuoka:厚狭",
+      "regionID": "fukuoka",
+      "source": "tokaido-sanyo-shinkansen",
+      "zhName": "厚狹",
+      "jaName": "厚狭",
+      "enName": "Asa",
+      "jaHiragana": "あさ",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Asa",
+      "riskReason": "厚讀あ、狭讀さ：あさ，兩字都不是常用讀法",
+      "sourceRows": []
+    },
+    {
+      "stationKey": "fukuoka:新下関",
+      "regionID": "fukuoka",
+      "source": "tokaido-sanyo-shinkansen",
+      "zhName": "新下關",
+      "jaName": "新下関",
+      "enName": "Shin-Shimonoseki",
+      "jaHiragana": "しんしものせき",
+      "jaRisk": "medium",
+      "zhOverride": null,
+      "enDisplay": "Shin-Shimonoseki",
+      "riskReason": "下関讀しものせき：字面沒有的「の」要補上",
+      "sourceRows": []
+    },
+    {
+      "stationKey": "fukuoka:小倉",
+      "regionID": "fukuoka",
+      "source": "tokaido-sanyo-shinkansen",
+      "zhName": "小倉",
+      "jaName": "小倉",
+      "enName": "Kokura",
+      "jaHiragana": "こくら",
+      "jaRisk": "medium",
+      "zhOverride": null,
+      "enDisplay": "Kokura",
+      "riskReason": "北九州的小倉讀こくら，京都的小倉讀おぐら（同字異音）；播報表（決策 1201）已讀こくら",
+      "sourceRows": []
+    },
+    {
+      "stationKey": "fukuoka:博多",
+      "regionID": "fukuoka",
+      "source": "tokaido-sanyo-shinkansen",
+      "zhName": "博多",
+      "jaName": "博多",
+      "enName": "Hakata",
+      "jaHiragana": "はかた",
+      "jaRisk": "low",
+      "zhOverride": null,
+      "enDisplay": "Hakata",
+      "riskReason": "一般讀法；播報表（決策 1201）註明日文語音念得對",
+      "sourceRows": []
+    },
+    {
+      "stationKey": "jp-nagoya:聚楽園",
+      "regionID": "jp-nagoya",
+      "source": "nagoya-wave1",
+      "zhName": "聚樂園",
+      "jaName": "聚楽園",
+      "enName": "Shūrakuen",
+      "jaHiragana": "しゅうらくえん",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Shurakuen",
+      "riskReason": "聚楽讀しゅうらく（不是じゅらく）：しゅうらくえん",
+      "sourceRows": [
+        "TA07"
+      ]
+    },
+    {
+      "stationKey": "jp-nagoya:常滑",
+      "regionID": "jp-nagoya",
+      "source": "nagoya-wave1",
+      "zhName": "常滑",
+      "jaName": "常滑",
+      "enName": "Tokoname",
+      "jaHiragana": "とこなめ",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Tokoname",
+      "riskReason": "滑讀なめ：とこなめ",
+      "sourceRows": [
+        "TA22"
+      ]
+    },
+    {
+      "stationKey": "jp-nagoya:中部国際空港",
+      "regionID": "jp-nagoya",
+      "source": "nagoya-wave1",
+      "zhName": "中部國際機場",
+      "jaName": "中部国際空港",
+      "enName": "Central Japan International Airport",
+      "jaHiragana": "ちゅうぶこくさいくうこう",
+      "jaRisk": "medium",
+      "zhOverride": null,
+      "enDisplay": "Central Japan International Airport",
+      "riskReason": "中文另寫「中部國際空港」（決策 1405 的 zhAlt）；日文讀稿用平假名",
+      "sourceRows": [
+        "TA24"
+      ]
+    },
+    {
+      "stationKey": "jp-nagoya:蒲郡",
+      "regionID": "jp-nagoya",
+      "source": "nagoya-wave1",
+      "zhName": "蒲郡",
+      "jaName": "蒲郡",
+      "enName": "Gamagōri",
+      "jaHiragana": "がまごおり",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Gamagori",
+      "riskReason": "郡讀ごおり：がまごおり",
+      "sourceRows": [
+        "CA47"
+      ]
+    },
+    {
+      "stationKey": "jp-nagoya:大府",
+      "regionID": "jp-nagoya",
+      "source": "nagoya-wave1",
+      "zhName": "大府",
+      "jaName": "大府",
+      "enName": "Ōbu",
+      "jaHiragana": "おおぶ",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Obu",
+      "riskReason": "府濁成ぶ：おおぶ",
+      "sourceRows": [
+        "CA60"
+      ]
+    },
+    {
+      "stationKey": "jp-nagoya:鶴舞",
+      "regionID": "jp-nagoya",
+      "source": "nagoya-wave1",
+      "zhName": "鶴舞",
+      "jaName": "鶴舞",
+      "enName": "Tsurumai",
+      "jaHiragana": "つるまい",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Tsurumai",
+      "riskReason": "站名讀つるまい；同名的鶴舞公園讀つるま",
+      "sourceRows": [
+        "CF02"
+      ]
+    },
+    {
+      "stationKey": "jp-nagoya:勝川",
+      "regionID": "jp-nagoya",
+      "source": "nagoya-wave1",
+      "zhName": "勝川",
+      "jaName": "勝川",
+      "enName": "Kachigawa",
+      "jaHiragana": "かちがわ",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Kachigawa",
+      "riskReason": "勝讀かち：かちがわ",
+      "sourceRows": [
+        "CF06"
+      ]
+    },
+    {
+      "stationKey": "jp-nagoya:神領",
+      "regionID": "jp-nagoya",
+      "source": "nagoya-wave1",
+      "zhName": "神領",
+      "jaName": "神領",
+      "enName": "Jinryō",
+      "jaHiragana": "じんりょう",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Jinryo",
+      "riskReason": "じんりょう，不是かみりょう",
+      "sourceRows": [
+        "CF08"
+      ]
+    },
+    {
+      "stationKey": "jp-nagoya:近鉄富田",
+      "regionID": "jp-nagoya",
+      "source": "nagoya-wave1",
+      "zhName": "近鐵富田",
+      "jaName": "近鉄富田",
+      "enName": "Kintetsu-Tomida",
+      "jaHiragana": "きんてつとみだ",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Kintetsu-Tomida",
+      "riskReason": "富田讀とみだ（濁），不是とみた",
+      "sourceRows": [
+        "E17"
+      ]
+    },
+    {
+      "stationKey": "jp-nagoya:白子",
+      "regionID": "jp-nagoya",
+      "source": "nagoya-wave1",
+      "zhName": "白子",
+      "jaName": "白子",
+      "enName": "Shiroko",
+      "jaHiragana": "しろこ",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Shiroko",
+      "riskReason": "しろこ，不是しらこ",
+      "sourceRows": [
+        "E31"
+      ]
+    },
+    {
+      "stationKey": "jp-nagoya:高畑",
+      "regionID": "jp-nagoya",
+      "source": "nagoya-wave1",
+      "zhName": "高畑",
+      "jaName": "高畑",
+      "enName": "Takabata",
+      "jaHiragana": "たかばた",
+      "jaRisk": "high",
+      "zhOverride": "高田",
+      "enDisplay": "Takabata",
+      "riskReason": "畑是和製漢字，讀たかばた（濁）；中文語音改送「高田」，照決策 1201 花畑町的做法",
+      "sourceRows": [
+        "H01"
+      ]
+    },
+    {
+      "stationKey": "jp-nagoya:星ヶ丘",
+      "regionID": "jp-nagoya",
+      "source": "nagoya-wave1",
+      "zhName": "星丘",
+      "jaName": "星ヶ丘",
+      "enName": "Hoshigaoka",
+      "jaHiragana": "ほしがおか",
+      "jaRisk": "medium",
+      "zhOverride": null,
+      "enDisplay": "Hoshigaoka",
+      "riskReason": "ヶ讀が：ほしがおか；中文另寫「星ヶ丘」（zhAlt）",
+      "sourceRows": [
+        "H18"
+      ]
+    },
+    {
+      "stationKey": "jp-nagoya:上社",
+      "regionID": "jp-nagoya",
+      "source": "nagoya-wave1",
+      "zhName": "上社",
+      "jaName": "上社",
+      "enName": "Kamiyashiro",
+      "jaHiragana": "かみやしろ",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Kamiyashiro",
+      "riskReason": "社讀やしろ：かみやしろ",
+      "sourceRows": [
+        "H20"
+      ]
+    },
+    {
+      "stationKey": "jp-nagoya:藤が丘",
+      "regionID": "jp-nagoya",
+      "source": "nagoya-wave1",
+      "zhName": "藤丘",
+      "jaName": "藤が丘",
+      "enName": "Fujigaoka",
+      "jaHiragana": "ふじがおか",
+      "jaRisk": "medium",
+      "zhOverride": null,
+      "enDisplay": "Fujigaoka",
+      "riskReason": "2004 年起站名寫作「藤が丘」（原「藤ヶ丘」）",
+      "sourceRows": [
+        "H22"
+      ]
+    },
+    {
+      "stationKey": "jp-nagoya:上前津",
+      "regionID": "jp-nagoya",
+      "source": "nagoya-wave1",
+      "zhName": "上前津",
+      "jaName": "上前津",
+      "enName": "Kami-Maezu",
+      "jaHiragana": "かみまえづ",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Kami-Maezu",
+      "riskReason": "津濁成づ：かみまえづ",
+      "sourceRows": [
+        "M03"
+      ]
+    },
+    {
+      "stationKey": "jp-nagoya:名古屋城",
+      "regionID": "jp-nagoya",
+      "source": "nagoya-wave1",
+      "zhName": "名古屋城",
+      "jaName": "名古屋城",
+      "enName": "Nagoya-jō",
+      "jaHiragana": "なごやじょう",
+      "jaRisk": "medium",
+      "zhOverride": null,
+      "enDisplay": "Nagoyajo",
+      "riskReason": "2023-01-04 由「市役所」改名",
+      "sourceRows": [
+        "M07"
+      ]
+    },
+    {
+      "stationKey": "jp-nagoya:八事",
+      "regionID": "jp-nagoya",
+      "source": "nagoya-wave1",
+      "zhName": "八事",
+      "jaName": "八事",
+      "enName": "Yagoto",
+      "jaHiragana": "やごと",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Yagoto",
+      "riskReason": "やごと，不是はちじ",
+      "sourceRows": [
+        "M20"
+      ]
+    },
+    {
+      "stationKey": "jp-nagoya:新瑞橋",
+      "regionID": "jp-nagoya",
+      "source": "nagoya-wave1",
+      "zhName": "新瑞橋",
+      "jaName": "新瑞橋",
+      "enName": "Aratamabashi",
+      "jaHiragana": "あらたまばし",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Aratamabashi",
+      "riskReason": "瑞讀あらたま（熟字訓）：あらたまばし",
+      "sourceRows": [
+        "M23"
+      ]
+    },
+    {
+      "stationKey": "jp-nagoya:ささしまライブ",
+      "regionID": "jp-nagoya",
+      "source": "nagoya-wave1",
+      "zhName": "笹島演奏廳",
+      "jaName": "ささしまライブ",
+      "enName": "Sasashima-raibu",
+      "jaHiragana": "ささしまらいぶ",
+      "jaRisk": "medium",
+      "zhOverride": "替島演奏廳",
+      "enDisplay": "Sasashima-raibu",
+      "riskReason": "官方英文採羅馬字 Sasashima-raibu；笹是和製漢字，中文語音改送「替島演奏廳」，照決策 1201 笹貫的做法",
+      "sourceRows": [
+        "AN02"
+      ]
+    },
+    {
+      "stationKey": "jp-nagoya:港北",
+      "regionID": "jp-nagoya",
+      "source": "nagoya-wave1",
+      "zhName": "港北",
+      "jaName": "港北",
+      "enName": "Kōhoku",
+      "jaHiragana": "こうほく",
+      "jaRisk": "medium",
+      "zhOverride": null,
+      "enDisplay": "Kohoku",
+      "riskReason": "2022-03-12 由「名古屋競馬場前」改名",
+      "sourceRows": [
+        "AN07"
+      ]
+    },
+    {
+      "stationKey": "jp-nagoya:稲永",
+      "regionID": "jp-nagoya",
+      "source": "nagoya-wave1",
+      "zhName": "稻永",
+      "jaName": "稲永",
+      "enName": "Inaei",
+      "jaHiragana": "いなえい",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Inaei",
+      "riskReason": "永讀えい：いなえい",
+      "sourceRows": [
+        "AN09"
+      ]
+    },
+    {
+      "stationKey": "jp-nagoya:金城ふ頭",
+      "regionID": "jp-nagoya",
+      "source": "nagoya-wave1",
+      "zhName": "金城埠頭",
+      "jaName": "金城ふ頭",
+      "enName": "Kinjō-futō",
+      "jaHiragana": "きんじょうふとう",
+      "jaRisk": "medium",
+      "zhOverride": null,
+      "enDisplay": "Kinjo-futo",
+      "riskReason": "ふ頭讀ふとう；中文另寫「金城ふ頭」（zhAlt）",
+      "sourceRows": [
+        "AN11"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:御徒町",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "御徒町",
+      "jaName": "御徒町",
+      "enName": "Okachimachi",
+      "jaHiragana": "おかちまち",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Okachimachi",
+      "riskReason": "御徒讀おかち，不是ごと",
+      "sourceRows": [
+        "jreast:JY|JY04",
+        "jreast:JK|JK29"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:鶯谷",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "鶯谷",
+      "jaName": "鶯谷",
+      "enName": "Uguisudani",
+      "jaHiragana": "うぐいすだに",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Uguisudani",
+      "riskReason": "うぐいすだに，谷讀だに",
+      "sourceRows": [
+        "jreast:JY|JY06",
+        "jreast:JK|JK31"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:日暮里",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "日暮里",
+      "jaName": "日暮里",
+      "enName": "Nippori",
+      "jaHiragana": "にっぽり",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Nippori",
+      "riskReason": "熟字訓にっぽり",
+      "sourceRows": [
+        "jreast:JY|JY07",
+        "jreast:JK|JK32"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:西日暮里",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "西日暮里",
+      "jaName": "西日暮里",
+      "enName": "Nishi-Nippori",
+      "jaHiragana": "にしにっぽり",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Nishi-Nippori",
+      "riskReason": "熟字訓にしにっぽり",
+      "sourceRows": [
+        "jreast:JY|JY08",
+        "jreast:JK|JK33"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:駒込",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "駒込",
+      "jaName": "駒込",
+      "enName": "Komagome",
+      "jaHiragana": "こまごめ",
+      "jaRisk": "medium",
+      "zhOverride": "駒入",
+      "enDisplay": "Komagome",
+      "riskReason": "和別站讀音相套（決策 1477 的規則）；込是和製漢字，中文語音改送「駒入」",
+      "sourceRows": [
+        "jreast:JY|JY10"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:高田馬場",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "高田馬場",
+      "jaName": "高田馬場",
+      "enName": "Takadanobaba",
+      "jaHiragana": "たかだのばば",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Takadanobaba",
+      "riskReason": "たかだのばば：田不濁、中間多一個の；和新馬場的「ばんば」不同",
+      "sourceRows": [
+        "jreast:JY|JY15"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:高輪ゲートウェイ",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "高輪Gateway",
+      "jaName": "高輪ゲートウェイ",
+      "enName": "Takanawa Gateway",
+      "jaHiragana": "たかなわげーとうぇい",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Takanawa Gateway",
+      "riskReason": "漢字加外來語，讀稿用平假名たかなわげーとうぇい",
+      "sourceRows": [
+        "jreast:JY|JY26",
+        "jreast:JK|JK21"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:田町",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "田町",
+      "jaName": "田町",
+      "enName": "Tamachi",
+      "jaHiragana": "たまち",
+      "jaRisk": "medium",
+      "zhOverride": null,
+      "enDisplay": "Tamachi",
+      "riskReason": "町讀まち（決策 1477 的規則：町讀まち或ちょう）",
+      "sourceRows": [
+        "jreast:JY|JY27",
+        "jreast:JK|JK22"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:浜松町",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "濱松町",
+      "jaName": "浜松町",
+      "enName": "Hamamatsucho",
+      "jaHiragana": "はままつちょう",
+      "jaRisk": "medium",
+      "zhOverride": null,
+      "enDisplay": "Hamamatsucho",
+      "riskReason": "町讀ちょう（決策 1477 的規則：町讀まち或ちょう）",
+      "sourceRows": [
+        "jreast:JY|JY28",
+        "jreast:JK|JK23"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:新橋",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "新橋",
+      "jaName": "新橋",
+      "enName": "Shimbashi",
+      "jaHiragana": "しんばし",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Shimbashi",
+      "riskReason": "しんばし，橋連濁；和中野新橋同字串，不可共用語音",
+      "sourceRows": [
+        "jreast:JY|JY29",
+        "jreast:JK|JK24",
+        "jreast:JT|JT02",
+        "metro:G|G08",
+        "toei:A|A10",
+        "jreast:JO|JO18"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:有楽町",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "有樂町",
+      "jaName": "有楽町",
+      "enName": "Yurakucho",
+      "jaHiragana": "ゆうらくちょう",
+      "jaRisk": "medium",
+      "zhOverride": null,
+      "enDisplay": "Yurakucho",
+      "riskReason": "町讀ちょう（決策 1477 的規則：町讀まち或ちょう）",
+      "sourceRows": [
+        "jreast:JY|JY30",
+        "jreast:JK|JK25"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:磯子",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "磯子",
+      "jaName": "磯子",
+      "enName": "Isogo",
+      "jaHiragana": "いそご",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Isogo",
+      "riskReason": "子濁成ご：いそご",
+      "sourceRows": [
+        "jreast:JK|JK06"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:山手",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "山手",
+      "jaName": "山手",
+      "enName": "Yamate",
+      "jaHiragana": "やまて",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Yamate",
+      "riskReason": "根岸線的山手讀やまて，不是山手線的やまのて",
+      "sourceRows": [
+        "jreast:JK|JK08"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:石川町",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "石川町",
+      "jaName": "石川町",
+      "enName": "Ishikawacho",
+      "jaHiragana": "いしかわちょう",
+      "jaRisk": "medium",
+      "zhOverride": null,
+      "enDisplay": "Ishikawacho",
+      "riskReason": "町讀ちょう（決策 1477 的規則：町讀まち或ちょう）",
+      "sourceRows": [
+        "jreast:JK|JK09"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:桜木町",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "櫻木町",
+      "jaName": "桜木町",
+      "enName": "Sakuragicho",
+      "jaHiragana": "さくらぎちょう",
+      "jaRisk": "medium",
+      "zhOverride": null,
+      "enDisplay": "Sakuragicho",
+      "riskReason": "町讀ちょう（決策 1477 的規則：町讀まち或ちょう）",
+      "sourceRows": [
+        "jreast:JK|JK11"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:大井町",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "大井町",
+      "jaName": "大井町",
+      "enName": "Oimachi",
+      "jaHiragana": "おおいまち",
+      "jaRisk": "medium",
+      "zhOverride": null,
+      "enDisplay": "Oimachi",
+      "riskReason": "町讀まち（決策 1477 的規則：町讀まち或ちょう）",
+      "sourceRows": [
+        "jreast:JK|JK19"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:上中里",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "上中里",
+      "jaName": "上中里",
+      "enName": "Kami-Nakazato",
+      "jaHiragana": "かみなかざと",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Kami-Nakazato",
+      "riskReason": "かみなかざと，里讀ざと",
+      "sourceRows": [
+        "jreast:JK|JK35"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:蕨",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "蕨",
+      "jaName": "蕨",
+      "enName": "Warabi",
+      "jaHiragana": "わらび",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Warabi",
+      "riskReason": "單字罕用字：わらび",
+      "sourceRows": [
+        "jreast:JK|JK41"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:与野",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "與野",
+      "jaName": "与野",
+      "enName": "Yono",
+      "jaHiragana": "よの",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Yono",
+      "riskReason": "よの，野讀の",
+      "sourceRows": [
+        "jreast:JK|JK45"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:御茶ノ水",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "御茶之水",
+      "jaName": "御茶ノ水",
+      "enName": "Ochanomizu",
+      "jaHiragana": "おちゃのみず",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Ochanomizu",
+      "riskReason": "御讀お、ノ讀の：おちゃのみず",
+      "sourceRows": [
+        "jreast:JC|JC03",
+        "metro:M|M20"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:四ツ谷",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "四谷",
+      "jaName": "四ツ谷",
+      "enName": "Yotsuya",
+      "jaHiragana": "よつや",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Yotsuya",
+      "riskReason": "JR 和丸ノ内線寫「四ツ谷」，丸ノ内線四谷三丁目寫「四谷」：同音異寫，讀稿核對",
+      "sourceRows": [
+        "jreast:JC|JC04",
+        "metro:M|M12"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:中野",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "中野",
+      "jaName": "中野",
+      "enName": "Nakano",
+      "jaHiragana": "なかの",
+      "jaRisk": "medium",
+      "zhOverride": null,
+      "enDisplay": "Nakano",
+      "riskReason": "和別站讀音相套（決策 1477 的規則）",
+      "sourceRows": [
+        "jreast:JC|JC06"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:阿佐ケ谷",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "阿佐谷",
+      "jaName": "阿佐ケ谷",
+      "enName": "Asagaya",
+      "jaHiragana": "あさがや",
+      "jaRisk": "medium",
+      "zhOverride": null,
+      "enDisplay": "Asagaya",
+      "riskReason": "ケ讀が（決策 1477 的規則）",
+      "sourceRows": [
+        "jreast:JC|JC08"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:吉祥寺",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "吉祥寺",
+      "jaName": "吉祥寺",
+      "enName": "Kichijoji",
+      "jaHiragana": "きちじょうじ",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Kichijoji",
+      "riskReason": "きちじょうじ，不是きっしょうじ",
+      "sourceRows": [
+        "jreast:JC|JC11"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:国立",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "國立",
+      "jaName": "国立",
+      "enName": "Kunitachi",
+      "jaHiragana": "くにたち",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Kunitachi",
+      "riskReason": "くにたち，不是こくりつ",
+      "sourceRows": [
+        "jreast:JC|JC18"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:豊田",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "豐田",
+      "jaName": "豊田",
+      "enName": "Toyoda",
+      "jaHiragana": "とよだ",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Toyoda",
+      "riskReason": "中央線的豊田讀とよだ，愛知的豊田讀とよた",
+      "sourceRows": [
+        "jreast:JC|JC21"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:日本橋",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "日本橋",
+      "jaName": "日本橋",
+      "enName": "Nihombashi",
+      "jaHiragana": "にほんばし",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Nihombashi",
+      "riskReason": "東京讀にほんばし，大阪的日本橋讀にっぽんばし（同字異音）",
+      "sourceRows": [
+        "metro:G|G11",
+        "toei:A|A13"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:末広町",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "末廣町",
+      "jaName": "末広町",
+      "enName": "Suehirocho",
+      "jaHiragana": "すえひろちょう",
+      "jaRisk": "medium",
+      "zhOverride": null,
+      "enDisplay": "Suehirocho",
+      "riskReason": "町讀ちょう（決策 1477 的規則：町讀まち或ちょう）",
+      "sourceRows": [
+        "metro:G|G14"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:稲荷町",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "稻荷町",
+      "jaName": "稲荷町",
+      "enName": "Inaricho",
+      "jaHiragana": "いなりちょう",
+      "jaRisk": "medium",
+      "zhOverride": null,
+      "enDisplay": "Inaricho",
+      "riskReason": "町讀ちょう（決策 1477 的規則：町讀まち或ちょう）",
+      "sourceRows": [
+        "metro:G|G17"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:田原町",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "田原町",
+      "jaName": "田原町",
+      "enName": "Tawaramachi",
+      "jaHiragana": "たわらまち",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Tawaramachi",
+      "riskReason": "たわらまち，不是たはらちょう",
+      "sourceRows": [
+        "metro:G|G18"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:南阿佐ケ谷",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "南阿佐谷",
+      "jaName": "南阿佐ケ谷",
+      "enName": "Minami-Asagaya",
+      "jaHiragana": "みなみあさがや",
+      "jaRisk": "medium",
+      "zhOverride": null,
+      "enDisplay": "Minami-Asagaya",
+      "riskReason": "ケ讀が（決策 1477 的規則）",
+      "sourceRows": [
+        "metro:M|M02"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:中野坂上",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "中野坂上",
+      "jaName": "中野坂上",
+      "enName": "Nakano-Sakaue",
+      "jaHiragana": "なかのさかうえ",
+      "jaRisk": "medium",
+      "zhOverride": null,
+      "enDisplay": "Nakano-Sakaue",
+      "riskReason": "丸ノ内線本線 M06 與方南町支線 m06 的接點：一個語音鍵、兩個站碼",
+      "sourceRows": [
+        "metro:M|M06",
+        "metro:M|m06"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:新宿御苑前",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "新宿御苑前",
+      "jaName": "新宿御苑前",
+      "enName": "Shinjuku-Gyoemmae",
+      "jaHiragana": "しんじゅくぎょえんまえ",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Shinjuku-Gyoemmae",
+      "riskReason": "御苑讀ぎょえん",
+      "sourceRows": [
+        "metro:M|M10"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:四谷三丁目",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "四谷三丁目",
+      "jaName": "四谷三丁目",
+      "enName": "Yotsuya-Sanchome",
+      "jaHiragana": "よつやさんちょうめ",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Yotsuya-Sanchome",
+      "riskReason": "寫「四谷」不帶ツ，和四ツ谷同音異寫；丁目讀ちょうめ",
+      "sourceRows": [
+        "metro:M|M11"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:霞ケ関",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "霞關",
+      "jaName": "霞ケ関",
+      "enName": "Kasumigaseki",
+      "jaHiragana": "かすみがせき",
+      "jaRisk": "medium",
+      "zhOverride": null,
+      "enDisplay": "Kasumigaseki",
+      "riskReason": "ケ讀が（決策 1477 的規則）",
+      "sourceRows": [
+        "metro:M|M15"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:大手町",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "大手町",
+      "jaName": "大手町",
+      "enName": "Otemachi",
+      "jaHiragana": "おおてまち",
+      "jaRisk": "medium",
+      "zhOverride": null,
+      "enDisplay": "Otemachi",
+      "riskReason": "町讀まち（決策 1477 的規則：町讀まち或ちょう）",
+      "sourceRows": [
+        "metro:M|M18"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:淡路町",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "淡路町",
+      "jaName": "淡路町",
+      "enName": "Awajicho",
+      "jaHiragana": "あわじちょう",
+      "jaRisk": "medium",
+      "zhOverride": null,
+      "enDisplay": "Awajicho",
+      "riskReason": "町讀ちょう（決策 1477 的規則：町讀まち或ちょう）",
+      "sourceRows": [
+        "metro:M|M19"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:茗荷谷",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "茗荷谷",
+      "jaName": "茗荷谷",
+      "enName": "Myogadani",
+      "jaHiragana": "みょうがだに",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Myogadani",
+      "riskReason": "みょうがだに，谷讀だに",
+      "sourceRows": [
+        "metro:M|M23"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:方南町",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "方南町",
+      "jaName": "方南町",
+      "enName": "Honancho",
+      "jaHiragana": "ほうなんちょう",
+      "jaRisk": "medium",
+      "zhOverride": null,
+      "enDisplay": "Honancho",
+      "riskReason": "方南町支線終點，站碼小寫 m03",
+      "sourceRows": [
+        "metro:M|m03"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:中野富士見町",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "中野富士見町",
+      "jaName": "中野富士見町",
+      "enName": "Nakano-Fujimicho",
+      "jaHiragana": "なかのふじみちょう",
+      "jaRisk": "medium",
+      "zhOverride": null,
+      "enDisplay": "Nakano-Fujimicho",
+      "riskReason": "町讀ちょう（決策 1477 的規則：町讀まち或ちょう）",
+      "sourceRows": [
+        "metro:M|m04"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:中野新橋",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "中野新橋",
+      "jaName": "中野新橋",
+      "enName": "Nakano-Shimbashi",
+      "jaHiragana": "なかのしんばし",
+      "jaRisk": "medium",
+      "zhOverride": null,
+      "enDisplay": "Nakano-Shimbashi",
+      "riskReason": "含「新橋」兩字，播報不可截成新橋",
+      "sourceRows": [
+        "metro:M|m05"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:馬込",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "馬込",
+      "jaName": "馬込",
+      "enName": "Magome",
+      "jaHiragana": "まごめ",
+      "jaRisk": "medium",
+      "zhOverride": "馬入",
+      "enDisplay": "Magome",
+      "riskReason": "和別站讀音相套（決策 1477 的規則）；込是和製漢字，中文語音改送「馬入」",
+      "sourceRows": [
+        "toei:A|A02"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:中延",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "中延",
+      "jaName": "中延",
+      "enName": "Nakanobu",
+      "jaHiragana": "なかのぶ",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Nakanobu",
+      "riskReason": "なかのぶ；和中野（なかの）讀音相套",
+      "sourceRows": [
+        "toei:A|A03"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:戸越",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "戶越",
+      "jaName": "戸越",
+      "enName": "Togoshi",
+      "jaHiragana": "とごし",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Togoshi",
+      "riskReason": "とごし，越濁成ごし",
+      "sourceRows": [
+        "toei:A|A04"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:三田",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "三田",
+      "jaName": "三田",
+      "enName": "Mita",
+      "jaHiragana": "みた",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Mita",
+      "riskReason": "東京讀みた，京阪神三田讀さんだ（同字異音）；和三鷹（みたか）只差一音",
+      "sourceRows": [
+        "toei:A|A08"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:大門",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "大門",
+      "jaName": "大門",
+      "enName": "Daimon",
+      "jaHiragana": "だいもん",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Daimon",
+      "riskReason": "だいもん，不是おおもん",
+      "sourceRows": [
+        "toei:A|A09"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:宝町",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "寶町",
+      "jaName": "宝町",
+      "enName": "Takaracho",
+      "jaHiragana": "たからちょう",
+      "jaRisk": "medium",
+      "zhOverride": null,
+      "enDisplay": "Takaracho",
+      "riskReason": "町讀ちょう（決策 1477 的規則：町讀まち或ちょう）",
+      "sourceRows": [
+        "toei:A|A12"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:人形町",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "人形町",
+      "jaName": "人形町",
+      "enName": "Ningyocho",
+      "jaHiragana": "にんぎょうちょう",
+      "jaRisk": "medium",
+      "zhOverride": null,
+      "enDisplay": "Ningyocho",
+      "riskReason": "町讀ちょう（決策 1477 的規則：町讀まち或ちょう）",
+      "sourceRows": [
+        "toei:A|A14"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:東日本橋",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "東日本橋",
+      "jaName": "東日本橋",
+      "enName": "Higashi-Nihombashi",
+      "jaHiragana": "ひがしにほんばし",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Higashi-Nihombashi",
+      "riskReason": "ひがしにほんばし，日本橋同字異音",
+      "sourceRows": [
+        "toei:A|A15"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:浅草橋",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "淺草橋",
+      "jaName": "浅草橋",
+      "enName": "Asakusabashi",
+      "jaHiragana": "あさくさばし",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Asakusabashi",
+      "riskReason": "あさくさばし，橋連濁；和浅草不同站",
+      "sourceRows": [
+        "toei:A|A16"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:本所吾妻橋",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "本所吾妻橋",
+      "jaName": "本所吾妻橋",
+      "enName": "Honjo-Azumabashi",
+      "jaHiragana": "ほんじょあづまばし",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Honjo-Azumabashi",
+      "riskReason": "吾妻讀あづま（づ不是ず）",
+      "sourceRows": [
+        "toei:A|A19"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:押上",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "押上",
+      "jaName": "押上",
+      "enName": "Oshiage",
+      "jaHiragana": "おしあげ",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Oshiage",
+      "riskReason": "おしあげ，上讀あげ",
+      "sourceRows": [
+        "toei:A|A20"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:北品川",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "北品川",
+      "jaName": "北品川",
+      "enName": "Kitashinagawa",
+      "jaHiragana": "きたしながわ",
+      "jaRisk": "medium",
+      "zhOverride": null,
+      "enDisplay": "Kitashinagawa",
+      "riskReason": "在品川站的南邊，播報方向容易說錯",
+      "sourceRows": [
+        "keikyu:KK|KK02"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:新馬場",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "新馬場",
+      "jaName": "新馬場",
+      "enName": "Shimbamba",
+      "jaHiragana": "しんばんば",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Shimbamba",
+      "riskReason": "しんばんば；和高田馬場的「ばば」不同",
+      "sourceRows": [
+        "keikyu:KK|KK03"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:鮫洲",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "鮫洲",
+      "jaName": "鮫洲",
+      "enName": "Samezu",
+      "jaHiragana": "さめず",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Samezu",
+      "riskReason": "さめず，洲讀ず",
+      "sourceRows": [
+        "keikyu:KK|KK05"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:立会川",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "立會川",
+      "jaName": "立会川",
+      "enName": "Tachiaigawa",
+      "jaHiragana": "たちあいがわ",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Tachiaigawa",
+      "riskReason": "会讀あい：たちあいがわ",
+      "sourceRows": [
+        "keikyu:KK|KK06"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:大森町",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "大森町",
+      "jaName": "大森町",
+      "enName": "Omorimachi",
+      "jaHiragana": "おおもりまち",
+      "jaRisk": "medium",
+      "zhOverride": null,
+      "enDisplay": "Omorimachi",
+      "riskReason": "町讀まち（決策 1477 的規則：町讀まち或ちょう）",
+      "sourceRows": [
+        "keikyu:KK|KK09"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:京急蒲田",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "京急蒲田",
+      "jaName": "京急蒲田",
+      "enName": "Keikyu Kamata",
+      "jaHiragana": "けいきゅうかまた",
+      "jaRisk": "medium",
+      "zhOverride": null,
+      "enDisplay": "Keikyu Kamata",
+      "riskReason": "和 JR 蒲田不同站",
+      "sourceRows": [
+        "keikyu:KK|KK11"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:雑色",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "雜色",
+      "jaName": "雑色",
+      "enName": "Zoshiki",
+      "jaHiragana": "ぞうしき",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Zoshiki",
+      "riskReason": "ぞうしき，不是ざっしょく",
+      "sourceRows": [
+        "keikyu:KK|KK18"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:京急川崎",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "京急川崎",
+      "jaName": "京急川崎",
+      "enName": "Keikyu Kawasaki",
+      "jaHiragana": "けいきゅうかわさき",
+      "jaRisk": "medium",
+      "zhOverride": null,
+      "enDisplay": "Keikyu Kawasaki",
+      "riskReason": "和 JR 川崎不同站",
+      "sourceRows": [
+        "keikyu:KK|KK20"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:八丁畷",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "八丁畷",
+      "jaName": "八丁畷",
+      "enName": "Hatchonawate",
+      "jaHiragana": "はっちょうなわて",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Hatchonawate",
+      "riskReason": "畷為罕用字：はっちょうなわて",
+      "sourceRows": [
+        "keikyu:KK|KK21"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:花月総持寺",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "花月總持寺",
+      "jaName": "花月総持寺",
+      "enName": "Kagetsu-Sojiji",
+      "jaHiragana": "かげつそうじじ",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Kagetsu-Sojiji",
+      "riskReason": "持讀じ：かげつそうじじ",
+      "sourceRows": [
+        "keikyu:KK|KK24"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:生麦",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "生麥",
+      "jaName": "生麦",
+      "enName": "Namamugi",
+      "jaHiragana": "なまむぎ",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Namamugi",
+      "riskReason": "なまむぎ",
+      "sourceRows": [
+        "keikyu:KK|KK25"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:神奈川新町",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "神奈川新町",
+      "jaName": "神奈川新町",
+      "enName": "Kanagawa-Shimmachi",
+      "jaHiragana": "かながわしんまち",
+      "jaRisk": "medium",
+      "zhOverride": null,
+      "enDisplay": "Kanagawa-Shimmachi",
+      "riskReason": "町讀まち（決策 1477 的規則：町讀まち或ちょう）",
+      "sourceRows": [
+        "keikyu:KK|KK28"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:糀谷",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "糀谷",
+      "jaName": "糀谷",
+      "enName": "Kojiya",
+      "jaHiragana": "こうじや",
+      "jaRisk": "high",
+      "zhOverride": "麴谷",
+      "enDisplay": "Kojiya",
+      "riskReason": "糀為和製漢字：こうじや；和麹町（こうじまち）同音異字；中文語音改送「麴谷」",
+      "sourceRows": [
+        "keikyu:KK-airport|KK12"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:天空橋",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "天空橋",
+      "jaName": "天空橋",
+      "enName": "Tenkubashi",
+      "jaHiragana": "てんくうばし",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Tenkubashi",
+      "riskReason": "てんくうばし，橋連濁",
+      "sourceRows": [
+        "keikyu:KK-airport|KK15"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:羽田空港第3ターミナル",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "羽田機場第3航廈",
+      "jaName": "羽田空港第3ターミナル",
+      "enName": "Haneda Airport Terminal 3",
+      "jaHiragana": "はねだくうこうだいさんたーみなる",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Haneda Airport Terminal 3",
+      "riskReason": "數字念成だいさん；和第1・第2ターミナル只差一個數字",
+      "sourceRows": [
+        "keikyu:KK-airport|KK16"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:羽田空港第1・第2ターミナル",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "羽田機場第1、第2航廈",
+      "jaName": "羽田空港第1・第2ターミナル",
+      "enName": "Haneda Airport Terminal 1 and 2",
+      "jaHiragana": "はねだくうこうだいいち・だいにたーみなる",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Haneda Airport Terminal 1 and 2",
+      "riskReason": "數字念成だいいち・だいに；和第3ターミナル只差一個數字",
+      "sourceRows": [
+        "keikyu:KK-airport|KK17"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:保土ケ谷",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "保土谷",
+      "jaName": "保土ケ谷",
+      "enName": "Hodogaya",
+      "jaHiragana": "ほどがや",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Hodogaya",
+      "riskReason": "ケ讀が：ほどがや",
+      "sourceRows": [
+        "jreast:JO|JO12"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:祐天寺",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "祐天寺",
+      "jaName": "祐天寺",
+      "enName": "Yutenji",
+      "jaHiragana": "ゆうてんじ",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Yutenji",
+      "riskReason": "ゆうてんじ",
+      "sourceRows": [
+        "tokyu:TY|TY04"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:妙蓮寺",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "妙蓮寺",
+      "jaName": "妙蓮寺",
+      "enName": "Myorenji",
+      "jaHiragana": "みょうれんじ",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Myorenji",
+      "riskReason": "みょうれんじ",
+      "sourceRows": [
+        "tokyu:TY|TY17"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:白楽",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "白樂",
+      "jaName": "白楽",
+      "enName": "Hakuraku",
+      "jaHiragana": "はくらく",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Hakuraku",
+      "riskReason": "はくらく，不是しらく",
+      "sourceRows": [
+        "tokyu:TY|TY18"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:東白楽",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "東白樂",
+      "jaName": "東白楽",
+      "enName": "Higashi-Hakuraku",
+      "jaHiragana": "ひがしはくらく",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Higashi-Hakuraku",
+      "riskReason": "ひがしはくらく",
+      "sourceRows": [
+        "tokyu:TY|TY19"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:反町",
+      "regionID": "jp-tokyo",
+      "source": "tokyo-wave12",
+      "zhName": "反町",
+      "jaName": "反町",
+      "enName": "Tammachi",
+      "jaHiragana": "たんまち",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Tammachi",
+      "riskReason": "たんまち，不是そりまち",
+      "sourceRows": [
+        "tokyu:TY|TY20"
+      ]
+    },
+    {
+      "stationKey": "jp-tokyo:馬喰町",
+      "regionID": "jp-tokyo",
+      "source": "outside-wave",
+      "zhName": "馬喰町",
+      "jaName": "馬喰町",
+      "enName": "Bakurocho",
+      "jaHiragana": "ばくろちょう",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Bakurocho",
+      "riskReason": "東京 Wave 1＋2 以外，決策 1477 已記讀音（namedOutOfScope）：馬喰讀ばくろ",
+      "sourceRows": []
+    },
+    {
+      "stationKey": "jp-tokyo:麹町",
+      "regionID": "jp-tokyo",
+      "source": "outside-wave",
+      "zhName": "麴町",
+      "jaName": "麹町",
+      "enName": "Kojimachi",
+      "jaHiragana": "こうじまち",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Kojimachi",
+      "riskReason": "東京 Wave 1＋2 以外，決策 1477 已記讀音（namedOutOfScope）：和糀谷（こうじや）同音異字",
+      "sourceRows": []
+    },
+    {
+      "stationKey": "jp-nagoya:大須観音",
+      "regionID": "jp-nagoya",
+      "source": "outside-wave",
+      "zhName": "大須觀音",
+      "jaName": "大須観音",
+      "enName": "Osu Kannon",
+      "jaHiragana": "おおすかんのん",
+      "jaRisk": "medium",
+      "zhOverride": null,
+      "enDisplay": "Osu Kannon",
+      "riskReason": "名古屋 Wave 1 以外（鶴舞線）：大須讀おおす，観音讀かんのん",
+      "sourceRows": []
+    },
+    {
+      "stationKey": "jp-nagoya:御器所",
+      "regionID": "jp-nagoya",
+      "source": "outside-wave",
+      "zhName": "御器所",
+      "jaName": "御器所",
+      "enName": "Gokiso",
+      "jaHiragana": "ごきそ",
+      "jaRisk": "high",
+      "zhOverride": null,
+      "enDisplay": "Gokiso",
+      "riskReason": "名古屋 Wave 1 以外（鶴舞線、櫻通線）：御讀ご、器讀き、所讀そ，三字都不是常用讀法",
+      "sourceRows": []
+    },
+    {
+      "stationKey": "jp-nagoya:吹上",
+      "regionID": "jp-nagoya",
+      "source": "outside-wave",
+      "zhName": "吹上",
+      "jaName": "吹上",
+      "enName": "Fukiage",
+      "jaHiragana": "ふきあげ",
+      "jaRisk": "medium",
+      "zhOverride": null,
+      "enDisplay": "Fukiage",
+      "riskReason": "名古屋 Wave 1 以外（櫻通線）：上讀あげ（不是うえ、かみ）",
+      "sourceRows": []
+    }
+  ],
+  "shinkansenOrder": [
+    "jp-tokyo:東京",
+    "jp-tokyo:品川",
+    "jp-tokyo:新横浜",
+    "jp-tokyo:小田原",
+    "jp-tokyo:熱海",
+    "jp-nagoya:三島",
+    "jp-nagoya:新富士",
+    "jp-nagoya:静岡",
+    "jp-nagoya:掛川",
+    "jp-nagoya:浜松",
+    "jp-nagoya:豊橋",
+    "jp-nagoya:三河安城",
+    "jp-nagoya:名古屋",
+    "jp-nagoya:岐阜羽島",
+    "jp-kansai:米原",
+    "jp-kansai:京都",
+    "jp-kansai:新大阪",
+    "jp-kansai:新神戸",
+    "jp-sanyo:西明石",
+    "jp-sanyo:姫路",
+    "jp-sanyo:相生",
+    "jp-sanyo:岡山",
+    "jp-sanyo:新倉敷",
+    "jp-sanyo:福山",
+    "jp-sanyo:新尾道",
+    "jp-sanyo:三原",
+    "jp-sanyo:東広島",
+    "jp-sanyo:広島",
+    "fukuoka:新岩国",
+    "fukuoka:徳山",
+    "fukuoka:新山口",
+    "fukuoka:厚狭",
+    "fukuoka:新下関",
+    "fukuoka:小倉",
+    "fukuoka:博多"
+  ],
+  "languages": [
+    {
+      "language": "ja",
+      "voice": "ja-JP",
+      "leftDoor": "左側",
+      "rightDoor": "右側",
+      "listSeparator": "、",
+      "listFinalSeparator": "、",
+      "sentenceSeparator": ""
+    },
+    {
+      "language": "zhHant",
+      "voice": "zh-TW",
+      "leftDoor": "左",
+      "rightDoor": "右",
+      "listSeparator": "、",
+      "listFinalSeparator": "、",
+      "sentenceSeparator": ""
+    },
+    {
+      "language": "en",
+      "voice": "en-US",
+      "leftDoor": "left",
+      "rightDoor": "right",
+      "listSeparator": ", ",
+      "listFinalSeparator": " and ",
+      "sentenceSeparator": " "
+    }
+  ],
+  "templates": [
+    {
+      "kind": "approachingStation",
+      "language": "ja",
+      "body": "まもなく、{station}です。",
+      "bodyWithTunnel": null,
+      "doorSentence": "お出口は{door}です。"
+    },
+    {
+      "kind": "approachingStation",
+      "language": "zhHant",
+      "body": "列車即將抵達{station}。",
+      "bodyWithTunnel": null,
+      "doorSentence": "請由{door}側車門下車。"
+    },
+    {
+      "kind": "approachingStation",
+      "language": "en",
+      "body": "We will soon arrive at {station}.",
+      "bodyWithTunnel": null,
+      "doorSentence": "The doors on the {door} side will open."
+    },
+    {
+      "kind": "approachingInterchange",
+      "language": "ja",
+      "body": "まもなく、{station}です。{transfers}は、お乗り換えです。",
+      "bodyWithTunnel": null,
+      "doorSentence": "お出口は{door}です。"
+    },
+    {
+      "kind": "approachingInterchange",
+      "language": "zhHant",
+      "body": "列車即將抵達{station}，要轉乘{transfers}的旅客，請在本站下車。",
+      "bodyWithTunnel": null,
+      "doorSentence": "請由{door}側車門下車。"
+    },
+    {
+      "kind": "approachingInterchange",
+      "language": "en",
+      "body": "We will soon arrive at {station}. Please change here for {transfers}.",
+      "bodyWithTunnel": null,
+      "doorSentence": "The doors on the {door} side will open."
+    },
+    {
+      "kind": "shinkansenThroughBorder",
+      "language": "ja",
+      "body": "この列車は、まもなく{corridor}に入ります。次は、{station}に停まります。",
+      "bodyWithTunnel": "この列車は、まもなく{tunnel}を通過し、{corridor}に入ります。次は、{station}に停まります。",
+      "doorSentence": null
+    },
+    {
+      "kind": "shinkansenThroughBorder",
+      "language": "zhHant",
+      "body": "本列車即將進入{corridor}。下一停靠站，{station}。",
+      "bodyWithTunnel": "本列車即將通過{tunnel}，進入{corridor}。下一停靠站，{station}。",
+      "doorSentence": null
+    },
+    {
+      "kind": "shinkansenThroughBorder",
+      "language": "en",
+      "body": "This train will soon enter the {corridor}. The next stop is {station}.",
+      "bodyWithTunnel": "This train will soon pass through the {tunnel} and enter the {corridor}. The next stop is {station}.",
+      "doorSentence": null
+    },
+    {
+      "kind": "terminatingStation",
+      "language": "ja",
+      "body": "まもなく、終点、{station}です。お忘れ物のないよう、ご注意ください。",
+      "bodyWithTunnel": null,
+      "doorSentence": "お出口は{door}です。"
+    },
+    {
+      "kind": "terminatingStation",
+      "language": "zhHant",
+      "body": "列車即將抵達終點站{station}，請記得攜帶您的隨身物品。",
+      "bodyWithTunnel": null,
+      "doorSentence": "請由{door}側車門下車。"
+    },
+    {
+      "kind": "terminatingStation",
+      "language": "en",
+      "body": "We will soon make our final stop at {station}. Please make sure you have all your belongings with you.",
+      "bodyWithTunnel": null,
+      "doorSentence": "The doors on the {door} side will open."
+    }
+  ],
+  "corridors": [
+    {
+      "id": "tokaido-shinkansen",
+      "systemID": "tokaidoshinkansen",
+      "name": {
+        "ja": "東海道新幹線",
+        "zhHant": "東海道新幹線",
+        "en": "Tokaido Shinkansen line"
+      }
+    },
+    {
+      "id": "sanyo-shinkansen",
+      "systemID": "sanyoshinkansen",
+      "name": {
+        "ja": "山陽新幹線",
+        "zhHant": "山陽新幹線",
+        "en": "Sanyo Shinkansen line"
+      }
+    },
+    {
+      "id": "kyushu-shinkansen",
+      "systemID": "kyushushinkansen",
+      "name": {
+        "ja": "九州新幹線",
+        "zhHant": "九州新幹線",
+        "en": "Kyushu Shinkansen line"
+      }
+    }
+  ],
+  "areas": [
+    {
+      "regionID": "jp-tokyo",
+      "name": {
+        "ja": "首都圏",
+        "zhHant": "首都圈",
+        "en": "Tokyo area"
+      }
+    },
+    {
+      "regionID": "jp-nagoya",
+      "name": {
+        "ja": "東海地方",
+        "zhHant": "東海地區",
+        "en": "Tokai area"
+      }
+    },
+    {
+      "regionID": "jp-kansai",
+      "name": {
+        "ja": "関西地方",
+        "zhHant": "關西地區",
+        "en": "Kansai area"
+      }
+    },
+    {
+      "regionID": "jp-sanyo",
+      "name": {
+        "ja": "山陽地方",
+        "zhHant": "山陽地區",
+        "en": "Sanyo area"
+      }
+    },
+    {
+      "regionID": "fukuoka",
+      "name": {
+        "ja": "九州・山口地方",
+        "zhHant": "九州與山口地區",
+        "en": "Kyushu and Yamaguchi area"
+      }
+    }
+  ],
+  "tunnels": [
+    {
+      "id": "tokaido-shin-tanna-tunnel",
+      "portalID": "portal-tokaido-east",
+      "jaName": "新丹那トンネル",
+      "jaSpoken": "しんたんなトンネル",
+      "zhName": "新丹那隧道",
+      "enName": "Shin-Tanna Tunnel"
+    },
+    {
+      "id": "sanyo-rokko-tunnel",
+      "portalID": null,
+      "jaName": "六甲トンネル",
+      "jaSpoken": "ろっこうトンネル",
+      "zhName": "六甲隧道",
+      "enName": "Rokko Tunnel"
+    },
+    {
+      "id": "sanyo-kobe-tunnel",
+      "portalID": "portal-sanyo-kansai",
+      "jaName": "神戸トンネル",
+      "jaSpoken": "こうべトンネル",
+      "zhName": "神戶隧道",
+      "enName": "Kobe Tunnel"
+    },
+    {
+      "id": "sanyo-iwakuni-tunnel",
+      "portalID": "portal-kanmon",
+      "jaName": "岩国トンネル",
+      "jaSpoken": "いわくにトンネル",
+      "zhName": "岩國隧道",
+      "enName": "Iwakuni Tunnel"
+    },
+    {
+      "id": "sanyo-shin-kanmon-tunnel",
+      "portalID": null,
+      "jaName": "新関門トンネル",
+      "jaSpoken": "しんかんもんトンネル",
+      "zhName": "新關門隧道",
+      "enName": "Shin-Kanmon Tunnel"
+    }
+  ],
+  "borders": [
+    {
+      "portalID": "portal-kanmon",
+      "fromRegion": "fukuoka",
+      "toRegion": "jp-sanyo",
+      "tunnelID": "sanyo-iwakuni-tunnel",
+      "corridorID": "sanyo-shinkansen"
+    },
+    {
+      "portalID": "portal-sanyo-kansai",
+      "fromRegion": "jp-sanyo",
+      "toRegion": "jp-kansai",
+      "tunnelID": "sanyo-kobe-tunnel",
+      "corridorID": "sanyo-shinkansen"
+    },
+    {
+      "portalID": "portal-tokaido-central",
+      "fromRegion": "jp-kansai",
+      "toRegion": "jp-nagoya",
+      "tunnelID": null,
+      "corridorID": "tokaido-shinkansen"
+    },
+    {
+      "portalID": "portal-tokaido-east",
+      "fromRegion": "jp-nagoya",
+      "toRegion": "jp-tokyo",
+      "tunnelID": "tokaido-shin-tanna-tunnel",
+      "corridorID": "tokaido-shinkansen"
+    }
+  ],
+  "scriptMarkers": {
+    "zhOnly": "國鐵點廣濱戶櫻樂關轉乘將靜豐會總與寶淺稻雜麥觀區圈攜帶隨廳驛狹德姬橫號您",
+    "jaOnly": "国鉄点広浜戸桜楽関転乗将静豊会総与宝浅稲雑麦観区圏携帯随庁駅狭徳姫横号込畑糀笹栄"
+  }
+}
