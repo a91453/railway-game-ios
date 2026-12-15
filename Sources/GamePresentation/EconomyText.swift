@@ -96,7 +96,7 @@ extension Money {
             return language.base == .english ? "Prices are in New Taiwan dollars (NT$); the US$ figures are a rough guide." : nil
         }
         return language.text(
-            "Prices are shown in \(currency.displayName(in: .english)) (\(currency.symbol)) at a fixed reference rate; switch back to \(DisplayCurrency.twd.symbol) in Settings.",
+            "Prices are shown in \(currency.displayName(in: language)) (\(currency.symbol)) at a fixed reference rate; switch back to \(DisplayCurrency.twd.symbol) in Settings.",
             "金額依固定參考匯率顯示為\(currency.displayName(in: .traditionalChinese))（\(currency.symbol)），可在設定切換回新台幣。"
         )
     }

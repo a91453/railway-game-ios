@@ -171,12 +171,15 @@
     "B5": "QuadFleetDepotTests",
     "B6": "KansaiQuadInterchangeTests",
     "B7": "QuadRolloutGateTests",
+    "B8": "QuadConnectionsTests",
     "D0": "Map3DQuadZeroDiffHarnessTests",
     "D1": "Map3DTrackLayoutTests",
     "D2": "QuadTrackPhase2BD2RenderTests",
     "D3": "QuadTrackPhase2BD3PlatformsOverheadTests",
     "D5": "QuadTrackPhase2BD5VehiclePoseTests",
     "D6": "QuadLayoutParityTests",
-    "D8": "Map3DQuadAcceptanceHarnessTests"
+    "D7": "QuadCarPosesTests",
+    "D8": "Map3DQuadAcceptanceHarnessTests",
+    "E1": "QuadExtensionsTests"
   }
 }
