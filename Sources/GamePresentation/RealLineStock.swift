@@ -182,6 +182,7 @@ public enum RealLineStock {
         case Map3DHankyu9000.key: language.text("Hankyu Series 9000", "阪急 9000 系")
         // Decision 1468: the Hankyu Kyoto and Sakaisuji Lines' alternate 1300 series fleet.
         case Map3DHankyu1300.key: language.text("Hankyu Series 1300", "阪急 1300 系")
+        case Map3DAonami1000.key: language.text("Aonami 1000 series", "あおなみ線 1000 形")
         // Decision 1453: the Kyoto Municipal Subway Karasuma Line's trains.
         case Map3DKyotoSubway20.key: language.text("Kyoto Subway Series 20", "京都市營地下鐵 20 系")
         // Decision 1455: the Kita-Osaka Kyuko's trains, through onto the Midosuji Line.
