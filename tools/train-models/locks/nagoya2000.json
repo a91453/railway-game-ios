@@ -1,0 +1,55 @@
+{
+  "comment" : "Decision 782: the models of the registered train nagoya2000: FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
+  "lampCount" : 6,
+  "lamps" : "f507e62721ddbc7a",
+  "models" : {
+    "light-set-nagoya2000-car" : {
+      "hash" : "e87627c8517d22f5",
+      "triangles" : 144
+    },
+    "light-set-nagoya2000-head" : {
+      "hash" : "253c067d592c65b9",
+      "triangles" : 124
+    },
+    "light-set-nagoya2000-tail" : {
+      "hash" : "e3cb0449bbc3ebb9",
+      "triangles" : 124
+    },
+    "light-set-nagoya2000Far-car" : {
+      "hash" : "66811aa80a70f64d",
+      "triangles" : 48
+    },
+    "light-set-nagoya2000Far-head" : {
+      "hash" : "f017e5d8b247df81",
+      "triangles" : 44
+    },
+    "light-set-nagoya2000Far-tail" : {
+      "hash" : "431e5b3880ef7d81",
+      "triangles" : 44
+    },
+    "set-nagoya2000-car" : {
+      "hash" : "d55d2c3b39268756",
+      "triangles" : 3364
+    },
+    "set-nagoya2000-head" : {
+      "hash" : "a3e1c741f9c013a4",
+      "triangles" : 4212
+    },
+    "set-nagoya2000-tail" : {
+      "hash" : "9670017bc2c2de71",
+      "triangles" : 4212
+    },
+    "set-nagoya2000Far-car" : {
+      "hash" : "4d68d9445cb56bf0",
+      "triangles" : 1228
+    },
+    "set-nagoya2000Far-head" : {
+      "hash" : "78426d68ff69505d",
+      "triangles" : 1620
+    },
+    "set-nagoya2000Far-tail" : {
+      "hash" : "d717b295fbff8067",
+      "triangles" : 1620
+    }
+  }
+}
