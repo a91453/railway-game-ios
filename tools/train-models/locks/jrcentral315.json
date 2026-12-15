@@ -1,0 +1,71 @@
+{
+  "comment" : "Decision 782: the models of the registered train jrcentral315: FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
+  "lampCount" : 8,
+  "lamps" : "f47df47117a5f656",
+  "models" : {
+    "light-set-jrcentral315-car" : {
+      "hash" : "4213cf64c20e6ea5",
+      "triangles" : 168
+    },
+    "light-set-jrcentral315-head" : {
+      "hash" : "fc5056d947f879d9",
+      "triangles" : 144
+    },
+    "light-set-jrcentral315-panto" : {
+      "hash" : "4213cf64c20e6ea5",
+      "triangles" : 168
+    },
+    "light-set-jrcentral315-tail" : {
+      "hash" : "f88f054194b3f7d9",
+      "triangles" : 144
+    },
+    "light-set-jrcentral315Far-car" : {
+      "hash" : "bdbacf7dcf833e5",
+      "triangles" : 72
+    },
+    "light-set-jrcentral315Far-head" : {
+      "hash" : "8c5e9055a01169ad",
+      "triangles" : 64
+    },
+    "light-set-jrcentral315Far-panto" : {
+      "hash" : "bdbacf7dcf833e5",
+      "triangles" : 72
+    },
+    "light-set-jrcentral315Far-tail" : {
+      "hash" : "159da59dd63699ad",
+      "triangles" : 64
+    },
+    "set-jrcentral315-car" : {
+      "hash" : "531662bd42a55b74",
+      "triangles" : 3200
+    },
+    "set-jrcentral315-head" : {
+      "hash" : "3f8a101e200f7325",
+      "triangles" : 4156
+    },
+    "set-jrcentral315-panto" : {
+      "hash" : "fd658c0a3a6f4706",
+      "triangles" : 3548
+    },
+    "set-jrcentral315-tail" : {
+      "hash" : "5dafb61cff90bbda",
+      "triangles" : 4156
+    },
+    "set-jrcentral315Far-car" : {
+      "hash" : "fee49e356862ac71",
+      "triangles" : 1428
+    },
+    "set-jrcentral315Far-head" : {
+      "hash" : "d9a7676eefddf1e7",
+      "triangles" : 2064
+    },
+    "set-jrcentral315Far-panto" : {
+      "hash" : "75958e99211bb4af",
+      "triangles" : 1608
+    },
+    "set-jrcentral315Far-tail" : {
+      "hash" : "d1a89ead3e947ef1",
+      "triangles" : 2064
+    }
+  }
+}
