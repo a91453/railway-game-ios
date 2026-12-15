@@ -285,7 +285,7 @@ extension GameSession {
         guard let station = selectedStation, world.freightFacility(at: station.id)?.product != kind else { return }
         perform(.setFreightProduct(station.id, kind)) { _, _, _ in
             language.text(
-                "\(station.name)'s yard sends \(kind.title(in: .english).lowercased()).",
+                "\(station.name)'s yard sends \(kind.title(in: language).lowercased()).",
                 "\(station.name) 的貨運場改出\(kind.title(in: .traditionalChinese))。"
             )
         }
