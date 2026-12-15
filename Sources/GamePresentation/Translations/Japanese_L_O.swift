@@ -375,6 +375,7 @@ Nagasaki tram 5000 type	長崎電気軌道 5000形
 Nagasaki tram 6000 type	長崎電気軌道 6000形
 Nagasaki's and Kagoshima's trams are now their own types, and the garage has three Kyushu sightseeing trains, ASO BOY! among them.	長崎と鹿児島の電車がそれぞれ自社の形式になり、車庫には「あそぼーい！」など九州の観光列車3本が加わりました。
 Nagoya Municipal 2000	名古屋市営 2000形
+Nagoya Municipal 5050	名古屋市営 5050形
 Nagoya Municipal N1000	名古屋市営 N1000形
 Name	名前
 Name This Save	セーブデータに名前を付ける

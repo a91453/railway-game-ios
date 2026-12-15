@@ -24,6 +24,13 @@
 /// `main` `0589763cd` (`PLACEMENT_AUDIT_ONLY=hongKong,finland`; D7 by
 /// region 18 + 0 + 8 + 5, D11 149 + 37 + 40 + 155). The sample is
 /// unchanged.
+///
+/// Decision 1594 (DEBUG-174, 2026-12-15): the whole audit's D7 `31 → 29`
+/// (中環金鐘 18 → 16; by region 16 + 0 + 8 + 5, D11 unchanged), fewer
+/// in nightly 49551000589 on `main` `771da7bc4`: decision 1392 (#3498,
+/// `ac7da7ba7`) stands the signal posts on the kerb. Not #3508's
+/// footbridges and slopes, which the audit's own road steps do not add.
+/// The sample is unchanged.
 extension Map3DPlacementAuditBaseline {
     static let sampleHongKong = CountryCounts(
         // R1: the height plan's phase 3 (#2893) hangs a platform's walls
@@ -57,7 +64,7 @@ extension Map3DPlacementAuditBaseline {
         d4: 5,
         d5: 4,
         d6: 0,
-        d7: 31,
+        d7: 29,
         d8: 0,
         d9: 65,
         d10: 57,

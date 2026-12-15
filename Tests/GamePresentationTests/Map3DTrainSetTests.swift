@@ -210,8 +210,10 @@ final class Map3DTrainSetTests: XCTestCase {
                     XCTAssertEqual(model.maximum.y - model.minimum.y, 2.700, accuracy: 0.001, name)
                 }
                 // Decision 1551 & 1552: Nagoya N1000 (2.548 m) & 2000 (2.546 m, 3.430 m high) third-rail cars.
+                // Decision 1587: the 5050 (2.546 m).
                 let nagoya2000 = [Map3DNagoya2000.key, Map3DNagoya2000.key + "Far"].contains(set.key)
-                let nagoyaSubwaySmall = nagoya2000 || [Map3DNagoyaN1000.key, Map3DNagoyaN1000.key + "Far"].contains(set.key)
+                let nagoyaSubwaySmall = nagoya2000 || [Map3DNagoyaN1000.key, Map3DNagoyaN1000.key + "Far",
+                                                       Map3DNagoya5050.key, Map3DNagoya5050.key + "Far"].contains(set.key)
                 XCTAssertTrue((alishan ? 2.1...2.35 : nanakuma ? 2.45...2.55 : maglev ? 3.65...3.75 : steamCoach ? 2.36...2.40
                                : kumamoto ? 2.39...2.41 : nagasaki ? 2.29...2.31 : kagoshima ? 2.43...2.48 : wenhu ? 2.53...2.57
                                : nagoyaSubwaySmall ? 2.54...2.55 : 2.6...3.5).contains(model.maximum.y - model.minimum.y), "\(name): \(model.maximum.y - model.minimum.y) m wide")
