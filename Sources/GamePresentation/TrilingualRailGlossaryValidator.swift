@@ -520,7 +520,7 @@ public enum TrilingualRailGlossaryValidator {
                     number = number * 10 + Int(text[probe].value - 0x30)
                     probe += 1
                 }
-                if probe > cursor, probe < count, text[probe] == "$" {
+                if probe > cursor, probe < count, text[probe].value == 0x24 {
                     position = number
                     cursor = probe + 1
                 }
