@@ -21,6 +21,7 @@ extension TranslationTable {
  ({0})	（{0}）
  A closed line's passengers wait overnight for its first train.	運行を終えた路線の乗客は、始発まで駅で一晩待ちます。
  A crossover at each end joins the two tracks, so trains can pass on the double track.	両端の渡り線で2本の線路をつなぎ、複線で列車が行き違えます。
+ A crossover goes in beside a station, so trains can pass there.	駅の横に渡り線を設け、列車がそこで行き違えるようにします。
  A crossover joins the second track to the track it meets.	2本目は交わる線路と渡り線でつながりました。
  A crossover joins the two tracks at one end.	片端の渡り線で2本の線路がつながります。
  A crossover joins the two tracks beside it, so trains can pass on the double track.	横の渡り線で2本の線路をつなぎ、複線で列車が行き違えます。
@@ -40,6 +41,8 @@ extension TranslationTable {
  It stops there: {0}	そこで停止：{0}
  Its passing loop is not in yet: a train is on that track now. Once it has passed, tap Add a Train and the loop goes in with the next train.	待避線はまだ造られていません：今その線路に列車がいます。通過後に「列車を追加」をタップすると、次の列車と一緒に造られます。
  Its single track has no place for {0} trains to pass between {1} and {2}, so they would stand waiting for each other: tap Add a Passing Loop Here on the line's card.	単線の{1}〜{2}間に{0}本の列車が行き違う場所がなく、互いに待ち続けます：路線カードの「ここに待避線を追加」をタップしてください。
+ Its station gets a platform on the second track.	途中の駅にも2本目の線路側にホームを設けます。
+ Its {0} stations get platforms on the second track.	途中の{0}駅にも2本目の線路側にホームを設けます。
  Laid out as {0}.	配線：{0}。
  Laid single where it joins; add the second track with Upgrade to double track.	接続部は単線で敷きます。2本目は「複線化」で追加してください。
  Left as they were: 	変更なし：
@@ -79,6 +82,7 @@ extension TranslationTable {
  and {0} more	ほか{0}か所
  next day	（翌日）
  to {0}	（{0}まで）
+ {0} crossovers go in beside its stations, so trains can pass there.	駅の横に渡り線を{0}組設け、列車がそこで行き違えるようにします。
  {0} have patterns or route choices: add it to their stops by hand.	{0}は停車パターンか経路設定があるため、手動で停車駅に加えてください。
  {0} is set to run {1} {2}: tap Run {3} on the train card, or set it in the Lines panel.	{0}は{1}本運行の設定です：列車カードの「{3}本運行」をタップするか、路線パネルで設定してください。
  {0} left the track: the line already runs every train it can there. Give {1} another line, or sell {2}.	{0}は線路から外れました：この路線はそこで走れる列車をすべて運行中です。別の路線に配属するか、売却してください。
@@ -153,13 +157,26 @@ extension TranslationTable {
 0 m	0 m
 0m	0m
 1 Track	1線
+1 alert	通知 1件
+1 boat	1隻
+1 building placed	建設済み 1棟
+1 car	1両
+1 cell zoned	用途地域 1マス
 1 island loop · 2 tracks	交換用 島式 1面2線
 1 island · 2 tracks	島式 1面2線
+1 leg on set tracks	指定進路 1区間
+1 of them is too far from a station to be built.	そのうち1マスは駅から遠すぎるため、建物が建ちません。
+1 platform, {0}	ホーム1面、{0}
+1 resident.	住民 1人。
+1 save from your other device is downloading.	別の端末のセーブ1件をダウンロード中です。
+1 save from your other device needs a newer version of the game: update the app to get it.	別の端末のセーブ1件は新しいバージョンのゲームが必要です。アプリをアップデートすると同期できます。
+1 save is waiting to go up to iCloud; it goes when you are online.	1件のセーブがiCloudへのアップロード待ちです。オンラインになるとアップロードされます。
 1 save, or import one from a file	セーブデータ1件、ファイルから読み込みも可
 1 side platform	相対式ホーム 1面1線
 1 stop · tap the line's next station	1駅 · 路線の次の駅をタップ
 1 stop · {0} points	1駅 · {0}点
 1 train	1編成
+1 train can wait at the line's ends at once. Once it leaves, add more with Add a Train.	起終点に一度に停められるのは1本だけです。発車したら「列車を増発」で追加してください。
 1 transfer	乗り換え1回
 1 year	1年
 1,067 mm (Taiwan Railway, Japanese lines)	1,067 mm（台鉄、日本の在来線）
@@ -281,6 +298,7 @@ extension TranslationTable {
 {0} a train, {1} a day to keep on the line	1編成{0}、路線での維持費1日{1}
 {0} above ground	地上{0}
 {0} aircraft · {1} passengers · {2}{3} a day	{0}機 · 旅客{1}人 · 1日{2}{3}
+{0} alerts	通知 {0}件
 {0} an hour	1時間{0}
 {0} and {1} more	{0}ほか{1}路線
 {0} apart	距離 {0}
@@ -292,12 +310,16 @@ extension TranslationTable {
 {0} at {1} · due {2}	{0} · 年利 {1} · 期日 {2}
 {0} before {1}	{1}の手前 {0}
 {0} begins: +{1}% demand on every line for {2} day{3}.	{0}開始：{2}日間、全路線の需要が+{1}%。
+{0} boats	{0}隻
+{0} buildings placed	建設済み {0}棟
 {0} bus routes	路線バス {0} 系統
 {0} cannot be added: 	{0}を追加できません：
 {0} cannot be rebuilt: 	{0}を改良できません：
 {0} carries passengers again.	{0}は旅客路線に戻りました。
+{0} cars	{0}両
 {0} cars ({1} m)	{0}両（{1} m）
 {0} cells of your road	自分の道路 {0} マス
+{0} cells zoned	用途地域 {0}マス
 {0} closing	{0}決算
 {0} coach routes	高速バス {0} 路線
 {0} coaches call today, with {1} passengers getting on and off.	今日は高速バス{0}便が停車し、{1}人が乗り降りします。
@@ -389,6 +411,7 @@ extension TranslationTable {
 {0} leaves {1} at {2}.	{0}は{2}に{1}を発車します。
 {0} leaves {1} in the same minute	{0}も同じ分に{1}を発車
 {0} left its transfer group. Passengers who needed the walk leave.	{0}は乗り換えグループから外れました。徒歩連絡が必要だった乗客は去ります。
+{0} legs on set tracks	指定進路 {0}区間
 {0} less than now	現在より{0}少ない
 {0} lines	{0}路線
 {0} lines, {1} in all	{0}路線、計{1}
@@ -455,6 +478,7 @@ extension TranslationTable {
 {0} of tax is due at the end of month {1}, in {2} day{3}. We have the cash; keep it until then.	{1}月末に税金{0}の支払いがあります（あと{2}日）。現金はあるので、それまで取っておきましょう。
 {0} of the trains' kilometres run empty, paid for like the rest. Stop trains at the line's ends.	列車の走行距離の{0}が回送で、ほかと同じく費用がかかります。列車を路線の両端に留めてください。
 {0} of the {1} fullest sections carry more than their seats	混雑上位{1}区間のうち{0}区間が定員超過
+{0} of them are too far from a station to be built.	そのうち{0}マスは駅から遠すぎるため、建物が建ちません。
 {0} of {1} have a station on a line	{0}/{1}町に路線の駅あり
 {0} of {1} is on a run. Wait for it to finish, or take it off the line first.	{1}の{0}が運行中です。終わるのを待つか、先に路線から外してください。
 {0} of {1} people	{0}／{1}人
@@ -480,12 +504,14 @@ extension TranslationTable {
 {0} platform here	ここに{0}のホーム
 {0} platform here, on both tracks	ここに{0}のホーム（両線）
 {0} platforms	{0}面のホーム
+{0} platforms, {1}	ホーム{0}面、{1}
 {0} plays each line's own melody again.	{0}の発車メロディを路線ごとに戻しました。
 {0} points	{0}点
 {0} point{1} to {2}	あと{0}ポイントで{2}
 {0} real lines acquired	実在路線 {0} 本を買収済み
 {0} residents	住民{0}人
 {0} residents · {1} jobs	住民{0}人 · 雇用{1}人
+{0} residents.	住民 {0}人。
 {0} riders	{0}人
 {0} riders a day	1日の利用者{0}人
 {0} riders/km	{0}人／km
@@ -505,6 +531,9 @@ extension TranslationTable {
 {0} s early	{0}秒早着
 {0} s late	{0}秒遅れ
 {0} save	{0}のセーブデータ
+{0} saves are waiting to go up to iCloud; they go when you are online.	{0}件のセーブがiCloudへのアップロード待ちです。オンラインになるとアップロードされます。
+{0} saves from your other device are downloading.	別の端末のセーブ{0}件をダウンロード中です。
+{0} saves from your other device need a newer version of the game: update the app to get them.	別の端末のセーブ{0}件は新しいバージョンのゲームが必要です。アプリをアップデートすると同期できます。
 {0} saves were changed on this device and another, so both of each are kept: the other device's are in Saves.	{0}件のセーブデータがこの端末と他の端末で変更されたため、それぞれ両方を残しました：他の端末のものは「セーブデータ」にあります。
 {0} saves, or import one from a file	セーブデータ{0}件、ファイルから読み込みも可
 {0} seats	{0}席
@@ -545,6 +574,7 @@ extension TranslationTable {
 {0} track, station or train items have no purchase cost on record and are listed at {1}.	線路・駅・列車の{0}件に取得原価の記録がなく、{1}で計上しています。
 {0} tracks	{0}線
 {0} trains	列車{0}本
+{0} trains can wait at the line's ends at once. Once they leave, add more with Add a Train.	起終点に一度に停められるのは{0}本までです。発車したら「列車を増発」で追加してください。
 {0} trains carry {1} riders a day each: the fares don't come to twice what the trains cost to keep (staff, energy, maintenance). Take some trains off the line, or use shorter ones.	列車{0}本がそれぞれ1日{1}人を運んでいます：運賃収入が列車の維持費（人件費、エネルギー、保守）の2倍に届きません。路線から列車を何本か外すか、短い列車にしてください。
 {0} transfers	乗り換え{0}回
 {0} turns round at its ends again.	{0}は再び両端で折り返します。
