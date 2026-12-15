@@ -19,9 +19,10 @@ let identity: [Float] = [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]
     // Decision 1233: the last three rows (where positions are counted
     // from, the patterns' place, the near trees) left 0: the matrix here is
     // the scene's own, so nothing is taken from a position. Decision 1285:
-    // 172 floats, the weather's three rows (144..<156) left 0 too: dry, no
-    // snow, no wind; the colour grade's row after them.
-    var u=[Float](repeating:0,count:172);u.replaceSubrange(0..<16,with:matrix)
+    // 180 floats, the weather's three rows (144..<156) and isometric ink's
+    // two rows (168..<176) left 0 too: dry, no snow, no wind, standard style;
+    // the colour grade's row before the origin and ink rows.
+    var u=[Float](repeating:0,count:180);u.replaceSubrange(0..<16,with:matrix)
     u[17]=1;u[24]=0.925;u[25]=0.871;u[26]=0.806;u[28]=0.6;u[29]=0.6;u[30]=0.6
     u[36]=eye.x;u[37]=eye.y;u[38]=eye.z;u[40]=1000;u[41]=2000;u[43]=100;u[45]=night
     u[112]=1;u[115]=1;u[116]=0.35;u[117]=0.55;u[118]=0.75;u[32]=0.50;u[33]=0.65;u[34]=0.80

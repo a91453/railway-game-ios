@@ -216,7 +216,7 @@ final class PhotoModeLookTests: XCTestCase {
         for entry in entries() {
             var look = PhotoModeLook(entering: entry)
             let preChosen = look.choose(.wide, for: entry, ground: ground)
-            let isoCam = look.choose(.isometricInk, for: preChosen, ground: ground)
+            let isoCam = look.choose(style: .isometricInk, for: preChosen, ground: ground)
             XCTAssertEqual(look.style, .isometricInk)
             XCTAssertTrue(look.isChanged)
             XCTAssertEqual(isoCam.lens ?? 0, Map3DIsometricInkConfig.standard.verticalFieldOfViewRadians, accuracy: 1e-5)
@@ -242,13 +242,13 @@ final class PhotoModeLookTests: XCTestCase {
             XCTAssertEqual(style, .standard)
 
             // Returning to standard restores active lens preset framing
-            let backToWide = look.choose(.standard, for: rotated, ground: ground)
+            let backToWide = look.choose(style: .standard, for: rotated, ground: ground)
             XCTAssertEqual(look.style, .standard)
             XCTAssertEqual(backToWide.lens, PhotoLensPreset.wide.verticalFieldOfView)
             XCTAssertEqual(look.frame(on: day).style, .standard)
 
             // Cancel resets style as well as camera & light
-            _ = look.choose(.isometricInk, for: backToWide, ground: ground)
+            _ = look.choose(style: .isometricInk, for: backToWide, ground: ground)
             let reset = try XCTUnwrap(look.reset(rotated))
             XCTAssertEqual(look.style, .standard)
             XCTAssertEqual(reset.lens, entry.lens)
@@ -256,7 +256,7 @@ final class PhotoModeLookTests: XCTestCase {
             XCTAssertFalse(look.isChanged)
 
             // Leaving resets style and restores entry camera
-            _ = look.choose(.isometricInk, for: entry, ground: ground)
+            _ = look.choose(style: .isometricInk, for: entry, ground: ground)
             let left = look.leaving(rotated)
             XCTAssertEqual(look.style, .standard)
             XCTAssertEqual(left.lens, entry.lens)

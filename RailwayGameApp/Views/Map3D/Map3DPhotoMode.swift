@@ -160,12 +160,12 @@ final class Map3DPhotoModeState {
     func choose(_ style: Map3DPhotoRenderStyle, ground: @escaping (_ x: Float, _ z: Float) -> Float, reduceMotion: Bool) {
         guard var look, let mapView, style != look.style else { return }
         let before = look
-        _ = look.choose(style, for: mapView.camera, ground: ground)
+        _ = look.choose(style: style, for: mapView.camera, ground: ground)
         self.look = look
         guard mapView.following == nil, mapView.steerCamera == nil else { return }
         mapView.fly(reduceMotion: reduceMotion) { camera in
             var framing = before
-            return framing.choose(style, for: camera, ground: ground)
+            return framing.choose(style: style, for: camera, ground: ground)
         }
     }
 

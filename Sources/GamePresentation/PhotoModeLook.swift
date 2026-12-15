@@ -94,7 +94,7 @@ public struct PhotoModeLook: Hashable, Sendable {
     /// while preserving target framing size; returning to standard restores
     /// the active lens preset (or entry camera lens, distance and tilt).
     public mutating func choose(
-        _ style: Map3DPhotoRenderStyle,
+        style: Map3DPhotoRenderStyle,
         for camera: Map3DCamera,
         ground: (_ x: Float, _ z: Float) -> Float
     ) -> Map3DCamera {
