@@ -1,0 +1,71 @@
+{
+  "comment" : "Decision 782: the models of the registered train hanshin8000: FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
+  "lampCount" : 8,
+  "lamps" : "fb3e782fc08b12b1",
+  "models" : {
+    "light-set-hanshin8000-head" : {
+      "hash" : "f17212663ff74ac",
+      "triangles" : 160
+    },
+    "light-set-hanshin8000-panto" : {
+      "hash" : "7f485457cbdeebd5",
+      "triangles" : 160
+    },
+    "light-set-hanshin8000-pantoBack" : {
+      "hash" : "5a91139399684ad5",
+      "triangles" : 160
+    },
+    "light-set-hanshin8000-tail" : {
+      "hash" : "baedeaa554b7f1ac",
+      "triangles" : 160
+    },
+    "light-set-hanshin8000Far-head" : {
+      "hash" : "1c33584ec5dd5c65",
+      "triangles" : 64
+    },
+    "light-set-hanshin8000Far-panto" : {
+      "hash" : "bf5f12791a5644dd",
+      "triangles" : 64
+    },
+    "light-set-hanshin8000Far-pantoBack" : {
+      "hash" : "d7a30bb0c2d245dd",
+      "triangles" : 64
+    },
+    "light-set-hanshin8000Far-tail" : {
+      "hash" : "5ea52b5b7075dd65",
+      "triangles" : 64
+    },
+    "set-hanshin8000-head" : {
+      "hash" : "a981af5602e202d3",
+      "triangles" : 4190
+    },
+    "set-hanshin8000-panto" : {
+      "hash" : "1b99f88ae162d615",
+      "triangles" : 3364
+    },
+    "set-hanshin8000-pantoBack" : {
+      "hash" : "b8fa762c7407fa06",
+      "triangles" : 3364
+    },
+    "set-hanshin8000-tail" : {
+      "hash" : "6dc5bac6574948d1",
+      "triangles" : 4190
+    },
+    "set-hanshin8000Far-head" : {
+      "hash" : "421a194e7ba9cf81",
+      "triangles" : 1962
+    },
+    "set-hanshin8000Far-panto" : {
+      "hash" : "90c9c1f55741cd48",
+      "triangles" : 1356
+    },
+    "set-hanshin8000Far-pantoBack" : {
+      "hash" : "8e733e68a80f3e97",
+      "triangles" : 1356
+    },
+    "set-hanshin8000Far-tail" : {
+      "hash" : "bffd385579de4a1b",
+      "triangles" : 1962
+    }
+  }
+}
