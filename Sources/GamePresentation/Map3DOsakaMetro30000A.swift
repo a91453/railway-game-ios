@@ -1,13 +1,12 @@
 import Foundation
 import Map3DMeshData
 
-/// Decision 1474 (OSAKA-METRO-30000A): Osaka Metro's 30000A series
-/// (Chuo Line sparkle-dot livery) as a fixed six-car third-rail set
-/// (`1 cab (32650) – 4 mid – 1 cab (32950 turned round)`, 112.600 m over
-/// couplers, 2.880 m wide, 1,435 mm gauge, DC 750 V, no pantograph), made
-/// new by the local studio from photographs (studio task W3-21, two
-/// independent review rounds) and written into
-/// ``Map3DOsakaMetro30000AMesh`` by `tools/train-models/glb_to_swift.py`.
+/// Decision 1474 (OSAKA-METRO-30000A) & Decision 1608 (revision 4 bogies):
+/// Osaka Metro's 30000A series (Chuo Line sparkle-dot livery) as a fixed
+/// six-car third-rail set (`1 cab (32650) – 4 mid – 1 cab (32950 turned round)`,
+/// 112.600 m over couplers, 2.880 m wide, 1,435 mm gauge, DC 750 V, no
+/// pantograph), revision 4 upgrading the WS-300 bogies, bolsters and far-LOD
+/// wedges (1,492–4,624 triangles) while keeping body, doors and glass unchanged.
 ///
 /// Charcoal body wrap with champagne gold horizontal band rising into a
 /// slight arc at the black cab mask, white arches and sparkle-dot pattern
@@ -61,8 +60,8 @@ public enum Map3DOsakaMetro30000A {
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex)
     }
 
-    /// Decision 782: its set, near and far, its showcase row (six fixed
-    /// cars) and its cars' triangles (1,500 to 4,624) and lengths
+    /// Decision 782 & 1608: its set, near and far, its showcase row (six fixed
+    /// cars) and its cars' triangles (1,492 to 4,624) and lengths
     /// (18.70 m and 18.90 m).
     static let registration = Map3DTrainRegistration(
         id: "osakaMetro30000A",
