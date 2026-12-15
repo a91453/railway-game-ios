@@ -126,8 +126,13 @@ extension Map3DRealTrains {
             }
         case "hanshin" where id == "HS":
             // Decision 1457: the Main Line's locals, the 1000 series' six
-            // cars, its odd-numbered trains the 5700 series' four.
-            return Formation(key: Map3DHanshin1000.key, cars: 6, alternate: Map3DHanshin5700.key)
+            // cars, its odd-numbered trains the 5700 series' four. Decision
+            // 1473: every fourth train (2, 6, 10, …) the 8000 series' six.
+            let series8000 = Formation(key: Map3DHanshin8000.key, cars: Map3DHanshin8000.cars)
+            let runs = Dictionary(uniqueKeysWithValues: stride(from: 2, to: 300, by: 4).map {
+                ($0, series8000)
+            })
+            return Formation(key: Map3DHanshin1000.key, cars: 6, alternate: Map3DHanshin5700.key, runs: runs)
         case "hanshin" where id == "HSN", "kintetsu" where id == "A":
             // The pack has all-stop services only. Use the shared commuter
             // stock here and reserve the 80000 for limited expresses.
@@ -176,10 +181,18 @@ extension Map3DRealTrains {
             // Decision 1468: the Sakaisuji Line's odd-numbered trains the
             // Hankyu 1300 series running through. Decision 1469: the
             // Sennichimae Line's 25 series, four cars.
+            // Decision 1474: the Chuo Line runs the 30000A series
+            // alongside the 400 series and 20 series on every fourth run.
+            // Decision 1475: the Chuo Line's alternate 20 series six-car fleet.
             switch id {
             case "M":
                 return Formation(key: Map3DOsakaMetro30000.key, cars: Map3DOsakaMetro30000.cars, alternate: Map3DKitaOsaka9000.key)
-            case "C": return Formation(key: Map3DOsakaMetro400.key, cars: Map3DOsakaMetro400.cars)
+            case "C":
+                let three = Formation(key: Map3DOsakaMetro30000A.key, cars: Map3DOsakaMetro30000A.cars)
+                var runs: [Int: Formation] = [:]
+                for run in stride(from: 2, to: 300, by: 4) { runs[run] = three }
+                return Formation(key: Map3DOsakaMetro400.key, cars: Map3DOsakaMetro400.cars,
+                                 alternate: Map3DOsakaMetro20.key, runs: runs)
             case "K": return Formation(key: Map3DOsakaMetro66.key, cars: Map3DOsakaMetro66.cars, alternate: Map3DHankyu1300.key)
             case "T": return Formation(key: Map3DOsakaMetro22.key, cars: Map3DOsakaMetro22.cars)
             case "Y": return Formation(key: Map3DOsakaMetro23.key, cars: Map3DOsakaMetro23.cars)
