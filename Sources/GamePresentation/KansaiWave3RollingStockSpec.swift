@@ -117,6 +117,8 @@ enum KansaiWave3RollingStockSpec {
     static let modelTraction: [String: KansaiTraction] = [
         Map3DOsakaMetro30000.key: .metroThirdRail,
         Map3DOsakaMetro400.key: .metroThirdRail,
+        Map3DOsakaMetro30000A.key: .metroThirdRail,
+        Map3DOsakaMetro20.key: .metroThirdRail,
         Map3DKitaOsaka9000.key: .metroThirdRail,
         Map3DKitaOsaka8000.key: .metroThirdRail,
         Map3DOsakaMetro22.key: .metroThirdRail,
@@ -130,6 +132,7 @@ enum KansaiWave3RollingStockSpec {
         Map3DHankyu1300.key: .standardOverhead,
         Map3DHanshin1000.key: .standardOverhead,
         Map3DHanshin5700.key: .standardOverhead,
+        Map3DHanshin8000.key: .standardOverhead,
         Map3DKintetsu80000.key: .standardOverhead,
         Map3DKintetsu5820.key: .standardOverhead,
         Map3DKintetsu8A.key: .standardOverhead,
@@ -186,7 +189,8 @@ enum KansaiWave3RollingStockSpec {
         KansaiWave3StockLine(
             id: "osakametro:C", chinese: "中央線", scope: .wave3B, traction: .metroThirdRail, cars: 6,
             fleet: [stock("大阪地鐵 400 系", .metroThirdRail, Map3DOsakaMetro400.key),
-                    stock("大阪地鐵 30000A 系", .metroThirdRail), stock("大阪地鐵 20 系", .metroThirdRail)],
+                    stock("大阪地鐵 30000A 系", .metroThirdRail, Map3DOsakaMetro30000A.key),
+                    stock("大阪地鐵 20 系", .metroThirdRail, Map3DOsakaMetro20.key)],
             standInKey: nil, depot: .surveyPending(candidate: "森之宮檢車場")),
         KansaiWave3StockLine(
             id: "jrwest:H", chinese: "JR 學研都市線", scope: .wave3B, traction: .capeOverhead, cars: 7,
@@ -214,7 +218,7 @@ enum KansaiWave3RollingStockSpec {
         // Through-running partners on the map already.
         KansaiWave3StockLine(
             id: "hanshin:HS", chinese: "阪神本線", scope: .gameExisting, traction: .standardOverhead, cars: 6,
-            fleet: [hanshin1000, stock("阪神 8000 系", .standardOverhead), stock("阪神 5700 系", .standardOverhead, Map3DHanshin5700.key)],
+            fleet: [hanshin1000, stock("阪神 8000 系", .standardOverhead, Map3DHanshin8000.key), stock("阪神 5700 系", .standardOverhead, Map3DHanshin5700.key)],
             standInKey: nil, depot: .measured(english: "Amagasaki Depot")),
         KansaiWave3StockLine(
             id: "hanshin:HSN", chinese: "阪神難波線", scope: .gameExisting, traction: .standardOverhead,
