@@ -139,4 +139,60 @@ final class JapaneseInterpolationTests: XCTestCase {
         XCTAssertTrue(japanese.detail.contains("京阪電鉄（京阪本線・鴨東線・中之島線）、南海電鉄（南海本線・空港線）"))
         XCTAssertTrue(japanese.notice.contains("京阪電気鉄道、南海電気鉄道"))
     }
+
+    // Decision 1572: counts said with `cond ? "1 x" : "n xs"` are now two
+    // `language.text` calls each, so the table has both.
+    func testZoningMessagesAndCountsReadInJapanese() throws {
+        let session = GameSession(world: try makeWorld(width: 131_072, height: 98_304), language: .japanese)
+        session.selectTool(.building)
+        session.buildingMode = .zone
+        XCTAssertEqual(session.zonedCellsText, "用途地域 0マス")
+        XCTAssertTrue(session.tapBuildingTool(at: PlanPoint(x: 5_000, y: 9_000), reach: 0))
+        XCTAssertTrue(try XCTUnwrap(session.message?.text).hasPrefix("1マスを「住宅」に指定しました。"))
+        XCTAssertEqual(session.zonedCellsText, "用途地域 1マス")
+        session.zoningZone = .commercial
+        XCTAssertTrue(session.endZoneDrag(from: PlanPoint(x: 5_000, y: 9_000), to: PlanPoint(x: 13_000, y: 17_000)))
+        XCTAssertTrue(try XCTUnwrap(session.message?.text).hasPrefix("9マスを「商業」に指定しました。"))
+        XCTAssertEqual(session.zonedCellsText, "用途地域 9マス")
+        session.zoningZone = nil
+        XCTAssertTrue(session.endZoneDrag(from: PlanPoint(x: 5_000, y: 9_000), to: PlanPoint(x: 9_000, y: 9_000)))
+        XCTAssertEqual(session.message?.text, "2マスの用途地域を解除しました。")
+        XCTAssertTrue(session.tapBuildingTool(at: PlanPoint(x: 13_000, y: 9_000), reach: 0))
+        XCTAssertEqual(session.message?.text, "1マスの用途地域を解除しました。")
+    }
+
+    func testFerryBoatsFollowTheLanguage() {
+        XCTAssertEqual(FerryText.boats(1, in: .english), "1 boat")
+        XCTAssertEqual(FerryText.boats(3, in: .english), "3 boats")
+        XCTAssertEqual(FerryText.boats(3, in: .traditionalChinese), "3 艘船")
+        XCTAssertEqual(FerryText.boats(1, in: .japanese), "1隻")
+        XCTAssertEqual(FerryText.boats(3, in: .japanese), "3隻")
+        XCTAssertEqual(DisplayLanguage.japanese.text("\(FerryText.boats(3, in: .japanese)) now sail.", ""), "運航：3隻。")
+    }
+
+    func testCountsReadInJapanese() {
+        XCTAssertEqual(MapClutter.badgeText(1, in: .japanese), "通知 1件")
+        XCTAssertEqual(MapClutter.badgeText(3, in: .japanese), "通知 3件")
+        XCTAssertEqual(MapClutter.badgeText(3, in: .english), "3 alerts")
+        XCTAssertEqual(MapClutter.badgeText(3, in: .traditionalChinese), "3 則提醒")
+        XCTAssertEqual(Train.carsText(1, in: .japanese), "1両")
+        XCTAssertEqual(Train.carsText(6, in: .japanese), "6両")
+        XCTAssertEqual(Train.carsText(6, in: .english), "6 cars")
+        XCTAssertEqual(
+            CloudSaves.waiting(uploads: 1, downloads: 2, needsUpdate: 0).footnote(in: .japanese),
+            "1件のセーブがiCloudへのアップロード待ちです。オンラインになるとアップロードされます。 別の端末のセーブ2件をダウンロード中です。"
+        )
+        XCTAssertEqual(
+            CloudSaves.waiting(uploads: 2, downloads: 0, needsUpdate: 0).footnote(in: .english),
+            "2 saves are waiting to go up to iCloud; they go when you are online."
+        )
+    }
+
+    func testHelpSearchFindsJapaneseTitles() {
+        XCTAssertTrue(WhatsNew.shows(matching: "新機能"))
+        XCTAssertTrue(WhatsNew.shows(matching: "最新アップデート"))
+        XCTAssertTrue(DataSourcesEntry.shows(matching: "ライセンス"))
+        XCTAssertTrue(DataSourcesEntry.shows(matching: "データ出典"))
+        XCTAssertFalse(DataSourcesEntry.shows(matching: "存在しない語"))
+    }
 }

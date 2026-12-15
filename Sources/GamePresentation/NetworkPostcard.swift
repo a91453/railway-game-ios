@@ -107,8 +107,8 @@ public struct NetworkPostcard: Hashable, Sendable {
         let all: [(Int64, Figure)] = [
             (figures.yesterdayRiders, Figure(value: figures.yesterdayRiders.groupedText, label: language.text("riders yesterday", "昨日旅客"))),
             (figures.trackMetres, Figure(value: RankMeasure.network.valueText(figures.trackMetres), label: language.text("of track", "路網長度"))),
-            (Int64(figures.stations), Figure(value: (Int64(figures.stations)).groupedText, label: language.text(figures.stations == 1 ? "station" : "stations", "座車站"))),
-            (Int64(lines), Figure(value: (Int64(lines)).groupedText, label: language.text(lines == 1 ? "line" : "lines", "條路線"))),
+            (Int64(figures.stations), Figure(value: (Int64(figures.stations)).groupedText, label: figures.stations == 1 ? language.text("station", "座車站") : language.text("stations", "座車站"))),
+            (Int64(lines), Figure(value: (Int64(lines)).groupedText, label: lines == 1 ? language.text("line", "條路線") : language.text("lines", "條路線"))),
         ]
         return Array(all.filter { $0.0 != 0 }.map(\.1).prefix(figureLimit))
     }

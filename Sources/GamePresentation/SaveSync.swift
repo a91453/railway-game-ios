@@ -837,22 +837,28 @@ public enum CloudSaves: Hashable, Sendable {
         case let .waiting(uploads, downloads, needsUpdate):
             var parts: [String] = []
             if uploads > 0 {
-                parts.append(language.text(
-                    uploads == 1 ? "1 save is waiting to go up to iCloud; it goes when you are online." : "\(uploads) saves are waiting to go up to iCloud; they go when you are online.",
-                    "\(uploads) 個存檔等待上傳到 iCloud，連上網路後會自動上傳。"
-                ))
+                parts.append(uploads == 1
+                    ? language.text("1 save is waiting to go up to iCloud; it goes when you are online.", "1 個存檔等待上傳到 iCloud，連上網路後會自動上傳。")
+                    : language.text(
+                        "\(uploads) saves are waiting to go up to iCloud; they go when you are online.",
+                        "\(uploads) 個存檔等待上傳到 iCloud，連上網路後會自動上傳。"
+                    ))
             }
             if downloads > 0 {
-                parts.append(language.text(
-                    downloads == 1 ? "1 save from your other device is downloading." : "\(downloads) saves from your other device are downloading.",
-                    "另一台裝置的 \(downloads) 個存檔正在下載。"
-                ))
+                parts.append(downloads == 1
+                    ? language.text("1 save from your other device is downloading.", "另一台裝置的 1 個存檔正在下載。")
+                    : language.text("\(downloads) saves from your other device are downloading.", "另一台裝置的 \(downloads) 個存檔正在下載。"))
             }
             if needsUpdate > 0 {
-                parts.append(language.text(
-                    needsUpdate == 1 ? "1 save from your other device needs a newer version of the game: update the app to get it." : "\(needsUpdate) saves from your other device need a newer version of the game: update the app to get them.",
-                    "另一台裝置的 \(needsUpdate) 個存檔來自較新版本的遊戲，請更新 App 後再同步。"
-                ))
+                parts.append(needsUpdate == 1
+                    ? language.text(
+                        "1 save from your other device needs a newer version of the game: update the app to get it.",
+                        "另一台裝置的 1 個存檔來自較新版本的遊戲，請更新 App 後再同步。"
+                    )
+                    : language.text(
+                        "\(needsUpdate) saves from your other device need a newer version of the game: update the app to get them.",
+                        "另一台裝置的 \(needsUpdate) 個存檔來自較新版本的遊戲，請更新 App 後再同步。"
+                    ))
             }
             return parts.joined(separator: language.text(" ", ""))
         case .incomplete:

@@ -415,13 +415,15 @@ extension GameSession {
             // Read from the cash at each look (``lineConfirmationPreview``).
             shortfall: nil,
             trackLimit: card.trainsNeeded > running
-                ? language.text(
-                    running == 1
-                        ? "1 train can wait at the line's ends at once. Once it leaves, add more with Add a Train."
-                        : "\(running) trains can wait at the line's ends at once. Once they leave, add more with Add a Train.",
-                    running == 1
-                        ? "起訖站一次只能停 1 列。等它開出後，再按「加開一列車」。"
-                        : "起訖站一次只能停 \(running) 列。等它們開出後，再按「加開一列車」。")
+                ? (running == 1
+                    ? language.text(
+                        "1 train can wait at the line's ends at once. Once it leaves, add more with Add a Train.",
+                        "起訖站一次只能停 1 列。等它開出後，再按「加開一列車」。"
+                    )
+                    : language.text(
+                        "\(running) trains can wait at the line's ends at once. Once they leave, add more with Add a Train.",
+                        "起訖站一次只能停 \(running) 列。等它們開出後，再按「加開一列車」。"
+                    ))
                 : nil
         )
         return (preview, found.plan)

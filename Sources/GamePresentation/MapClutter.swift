@@ -148,7 +148,7 @@ public enum MapClutter {
 
     /// The badge's words, "3 alerts", for VoiceOver and the list's title.
     public static func badgeText(_ count: Int, in language: DisplayLanguage) -> String {
-        language.text(count == 1 ? "1 alert" : "\(count) alerts", "\(count) 則提醒")
+        count == 1 ? language.text("1 alert", "1 則提醒") : language.text("\(count) alerts", "\(count) 則提醒")
     }
 
     /// What a bubble that names one of several alerts adds: "+2".

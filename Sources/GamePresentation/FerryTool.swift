@@ -537,7 +537,7 @@ extension GameSession {
     /// for nothing.
     public func setFerryBoats(_ id: FerryRouteID, to boats: Int) {
         perform(.setFerryBoats(id, boats: boats)) { _, _, _ in
-            language.text("\(FerryText.boats(boats, in: .english)) now sail.", "現在有 \(boats) 艘船。")
+            language.text("\(FerryText.boats(boats, in: language)) now sail.", "現在有 \(boats) 艘船。")
         }
     }
 
@@ -733,7 +733,7 @@ extension GameSession {
         ))
         if let headway = route.headway {
             rows.append(language.text(
-                "A boat every \(headway) min · \(FerryText.boats(route.boats, in: .english)) · \(route.dailyCapacity(onDay: today).groupedText) seats a day · \(FerryRoute.fare.moneyText) a ride",
+                "A boat every \(headway) min · \(FerryText.boats(route.boats, in: language)) · \(route.dailyCapacity(onDay: today).groupedText) seats a day · \(FerryRoute.fare.moneyText) a ride",
                 "每 \(headway) 分一班 · \(route.boats) 艘船 · 一天 \(route.dailyCapacity(onDay: today).groupedText) 個座位 · 每人 \(FerryRoute.fare.moneyText)"
             ))
         } else {
@@ -800,8 +800,8 @@ public enum FerryText {
         )
     }
 
-    /// "1 boat" / "2 boats" (English only).
+    /// "1 boat" / "2 boats" in `language`.
     static func boats(_ count: Int, in language: DisplayLanguage) -> String {
-        count == 1 ? "1 boat" : "\(count) boats"
+        count == 1 ? language.text("1 boat", "1 艘船") : language.text("\(count) boats", "\(count) 艘船")
     }
 }
