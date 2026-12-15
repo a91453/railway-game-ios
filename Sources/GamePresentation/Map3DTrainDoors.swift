@@ -423,6 +423,10 @@ public enum Map3DTrainDoors {
         // the tail cab car turned round.
         add(Map3DOsakaMetro25.key, meshes: ["head": "osaka-metro-25-cab", "car": "osaka-metro-25-mid",
                                             "tail": "osaka-metro-25-cab"], turning: back)
+        // Decision 1554. Both middle cars carry a PT48. Only the tail turns.
+        add(Map3DKintetsu5200.key, meshes: ["head": "kintetsu-5200-cab", "car": "kintetsu-5200-mid-panto",
+                                            "panto": "kintetsu-5200-mid-panto", "tail": "kintetsu-5200-cab"],
+            turning: back)
         // Decision 1470: the Kintetsu 9020 series' two-car unit, its tail cab
         // car turned round.
         add(Map3DKintetsu9020.key, meshes: ["head": "kintetsu-9020-cab-panto", "tail": "kintetsu-9020-cab"],
@@ -436,6 +440,10 @@ public enum Map3DTrainDoors {
         // the tail turned round (``Map3DTrainSet/osakaMetro20(far:)``).
         add(Map3DOsakaMetro20.key, meshes: ["head": "osaka-metro-20-cab", "car": "osaka-metro-20-mid",
                                             "tail": "osaka-metro-20-cab"], turning: back)
+        // Decision 1552: three double doors a side on each Meijo Line car.
+        add(Map3DNagoya2000.key, meshes: ["head": "nagoya-2000-cab",
+                                         "car": "nagoya-2000-mid",
+                                         "tail": "nagoya-2000-cab"], turning: back)
         // Decision 1474: the Osaka Metro 30000A series Chuo Line
         // 6-car set (no pantograph car), the tail turned round.
         add(Map3DOsakaMetro30000A.key, meshes: ["head": "osaka-metro-30000a-cab",
@@ -443,6 +451,17 @@ public enum Map3DTrainDoors {
                                                 "tail": "osaka-metro-30000a-cab"], turning: back)
         add(Map3DMeitetsu2000.key, meshes: ["head": "meitetsu-2000-cab", "car": "meitetsu-2000-mid",
                                             "panto": "meitetsu-2000-mid-panto", "tail": "meitetsu-2000-cab-panto"], turning: back)
+        // Decision 1553. Both middle cars face forward, including the fallback car role.
+        add(Map3DAonami1000.key, meshes: ["head": "aonami-1000-cab", "car": "aonami-1000-mid-panto",
+                                         "panto": "aonami-1000-mid-panto", "tail": "aonami-1000-cab"],
+            turning: back)
+        // Decision 1550: the 315 series uses the same cab mesh at both ends.
+        add(Map3DJRCentral315.key, meshes: ["head": "jrcentral-315-cab", "car": "jrcentral-315-mid",
+                                            "panto": "jrcentral-315-mid-panto", "tail": "jrcentral-315-cab"],
+            turning: back)
+        // Decision 1551: the sixth car faces the other way.
+        add(Map3DNagoyaN1000.key, meshes: ["head": "nagoya-n1000-cab", "car": "nagoya-n1000-mid",
+                                          "tail": "nagoya-n1000-cab"], turning: back)
         return table
     }()
 

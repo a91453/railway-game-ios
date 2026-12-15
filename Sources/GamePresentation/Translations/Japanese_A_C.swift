@@ -356,6 +356,7 @@ Another level from {0}	{0}と別の階
 Another level, {0} min	別の階へ {0}分
 Another year gone. Shiqiuling cost many lives to dig, so let's make this railway last: check this year's books and start with whichever stretch loses money.	また1年がたった。獅球嶺は多くの命を犠牲にして掘られたんだ。この鉄道を長く続けよう。今年の帳簿を確かめて、赤字の区間から手を付けてくれ。
 Any station page opens a full-screen departure board (classic split-flap or modern LED) with high-contrast night mode and live per-second countdowns.	各駅ページから全画面発車標（パタパタ式／LED式切替、夜間高コントラスト発光・秒単位カウントダウン付き）を開けるようになりました。
+Aonami 1000 series	あおなみ線 1000形
 Appearance	外観
 Apple Maps	Appleマップ
 Applied {0} to {1} {2}, {3} stations.	{0}を{1}路線の{3}駅に適用しました。

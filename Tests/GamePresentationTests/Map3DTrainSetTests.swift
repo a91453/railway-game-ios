@@ -209,8 +209,12 @@ final class Map3DTrainSetTests: XCTestCase {
                     XCTAssertEqual(model.length, cab ? 19.415 : 19.600, accuracy: 0.002, name)
                     XCTAssertEqual(model.maximum.y - model.minimum.y, 2.700, accuracy: 0.001, name)
                 }
+                // Decision 1551 & 1552: Nagoya N1000 (2.548 m) & 2000 (2.546 m, 3.430 m high) third-rail cars.
+                let nagoya2000 = [Map3DNagoya2000.key, Map3DNagoya2000.key + "Far"].contains(set.key)
+                let nagoyaSubwaySmall = nagoya2000 || [Map3DNagoyaN1000.key, Map3DNagoyaN1000.key + "Far"].contains(set.key)
                 XCTAssertTrue((alishan ? 2.1...2.35 : nanakuma ? 2.45...2.55 : maglev ? 3.65...3.75 : steamCoach ? 2.36...2.40
-                               : kumamoto ? 2.39...2.41 : nagasaki ? 2.29...2.31 : kagoshima ? 2.43...2.48 : wenhu ? 2.53...2.57 : 2.6...3.5).contains(model.maximum.y - model.minimum.y), "\(name): \(model.maximum.y - model.minimum.y) m wide")
+                               : kumamoto ? 2.39...2.41 : nagasaki ? 2.29...2.31 : kagoshima ? 2.43...2.48 : wenhu ? 2.53...2.57
+                               : nagoyaSubwaySmall ? 2.54...2.55 : 2.6...3.5).contains(model.maximum.y - model.minimum.y), "\(name): \(model.maximum.y - model.minimum.y) m wide")
                 XCTAssertEqual(model.minimum.z, 0, accuracy: 0.1, "\(name) stands on the rail")
                 // The low-floor tram is lower than a train.
                 let height: ClosedRange<Float> = name == set.headName && ["E500CK", "STAR", "MINGRI", "E500CKFar", "STARFar", "MINGRIFar", "pushPull", "pushPullFar", "pushPullE1000", "pushPullE1000Far"].contains(set.key) ? 5.2...5.5
@@ -244,6 +248,10 @@ final class Map3DTrainSetTests: XCTestCase {
                     : [Map3DHankyu9000.key, Map3DHankyu9000.key + "Far"].contains(set.key) ? 3.6...4.8
                     // Decision 1468: the Hankyu 1300's cars 2 and 6, their two single-arm pantographs raised to 4.77 m.
                     : [Map3DHankyu1300.key, Map3DHankyu1300.key + "Far"].contains(set.key) ? 3.6...4.8
+                    // Decision 1553: Aonami 1000, CU731 at 4.005 m and raised PT7134 at 4.500 m.
+                    : [Map3DAonami1000.key, Map3DAonami1000.key + "Far"].contains(set.key) ? 3.9...4.6
+                    // Decision 1550: the 315 series raises one pantograph to 4.50 m on cars 2, 3, 6 and 7.
+                    : [Map3DJRCentral315.key, Map3DJRCentral315.key + "Far"].contains(set.key) ? 3.6...4.6
                     // Decision 1453: the Kyoto Subway 20's cars 2 and 5, their two pantographs raised to 4.65 m.
                     : [Map3DKyotoSubway20.key, Map3DKyotoSubway20.key + "Far"].contains(set.key) ? 3.6...4.7
                     // Decision 1457: the Hanshin 5700's cars 2 and 3, their pantographs raised to 4.65 m.
@@ -257,6 +265,8 @@ final class Map3DTrainSetTests: XCTestCase {
                     : [Map3DKeihan8000.key, Map3DKeihan8000.key + "Far"].contains(set.key) ? 3.6...4.8
                     // Decision 1294: the Kintetsu 80000's pantograph cars, raised to 4.70 m.
                     : [Map3DKintetsu80000.key, Map3DKintetsu80000.key + "Far"].contains(set.key) ? 3.6...4.8
+                    // Decision 1554: both middle cars carry a PT48 raised to 4.70 m.
+                    : [Map3DKintetsu5200.key, Map3DKintetsu5200.key + "Far"].contains(set.key) ? 3.9...4.8
                     // Decision 1441: the Kintetsu 5820 and 8A's pantograph cars, raised to 4.70 m.
                     // Decision 1470: the Kintetsu 9020's Mc pantograph car, twin pans raised to 4.70 m.
                     : [Map3DKintetsu5820.key, Map3DKintetsu5820.key + "Far", Map3DKintetsu8A.key, Map3DKintetsu8A.key + "Far",
@@ -264,6 +274,7 @@ final class Map3DTrainSetTests: XCTestCase {
                     // Decision 531: the forest railway's low cars, 3.05 and 3.22 m.
                     : alishan ? 3.0...3.3
                     : nanakuma ? 3.1...3.2
+                    : nagoya2000 ? 3.42...3.44
                     : kumamoto ? 5.05...5.15
                     // Decision 864: the Finnish double-deck coaches, 5.2 m (decision 900: the control car and the sleepers too).
                     // Decision 930: the night train's restaurant car a single-deck one, 3.97 m.

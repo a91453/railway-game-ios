@@ -165,12 +165,14 @@
     "A1": "RealLineLaneRoundTripTests",
     "A3": "RealLineQuadMainTracksTests",
     "A4": "QuadTrackBindingTests",
+    "A5": "QuadBindingPlannerTests",
     "B0": "KeihanQuadLayoutTests",
     "B3": "QuadWalkTests",
     "B4": "QuadRunPlanTests",
     "B5": "QuadFleetDepotTests",
     "B6": "KansaiQuadInterchangeTests",
     "B7": "QuadRolloutGateTests",
+    "B8": "QuadConnectionsTests",
     "D0": "Map3DQuadZeroDiffHarnessTests",
     "D1": "Map3DTrackLayoutTests",
     "D2": "QuadTrackPhase2BD2RenderTests",
@@ -178,6 +180,7 @@
     "D5": "QuadTrackPhase2BD5VehiclePoseTests",
     "D6": "QuadLayoutParityTests",
     "D7": "QuadCarPosesTests",
-    "D8": "Map3DQuadAcceptanceHarnessTests"
+    "D8": "Map3DQuadAcceptanceHarnessTests",
+    "E1": "QuadExtensionsTests"
   }
 }

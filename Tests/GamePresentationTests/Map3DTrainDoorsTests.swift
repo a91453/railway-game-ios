@@ -498,7 +498,7 @@ final class Map3DTrainDoorsTests: XCTestCase {
                               // Decision 1347: the green tram, its cars two sections each.
                               "greenTram"]
         + phase2B + kansaiWave3 + [Map3DNankai8300.key, Map3DHankyu8000.key, Map3DHankyu9000.key, Map3DKitaOsaka8000.key, Map3DHankyu1300.key, Map3DOsakaMetro25.key, Map3DKintetsu9020.key, Map3DHanshin8000.key, Map3DOsakaMetro20.key, Map3DOsakaMetro30000A.key] + kitaOsakaHanshin + osakaMetro22And23
-        + [Map3DMeitetsu2000.key]
+        + [Map3DJRCentral315.key, Map3DNagoyaN1000.key, Map3DNagoya2000.key, Map3DAonami1000.key, Map3DKintetsu5200.key, Map3DMeitetsu2000.key]
 
     /// Decision 1458: the eight Kansai cars of wave 3.
     static let kansaiWave3 = ["osakaMetro400", "osakaMetro66", "jrWest321", "jrWest207", "kintetsu5820", "kintetsu8A",
@@ -588,9 +588,14 @@ final class Map3DTrainDoorsTests: XCTestCase {
         // decision 1473: and the Hanshin 8000 series's 2 meshes and 24 doors;
         // decision 1474: and the Osaka Metro 30000A series's 2 meshes and 24 doors;
         // decision 1475: and the Osaka Metro 20 series's 2 meshes and 24 doors;
+        // decision 1550: the 315 series adds 3 meshes and 4 roles of 6 doors;
+        // decision 1551: the N1000 adds 2 meshes and 6 doors each on head, car and tail;
+        // decision 1552: the Nagoya 2000 adds 2 meshes and 6 doors for each of 3 roles;
+        // decision 1553: the Aonami 1000 adds 2 meshes and 6 doors on each of four roles;
+        // decision 1554: the Kintetsu 5200 adds 2 meshes and 6 doors for each of four roles;
         // decision 1555: and Mu-Sky's 4 meshes and 16 doors.
-        XCTAssertEqual(used.count, 172)
-        XCTAssertEqual(doors, 1452)
+        XCTAssertEqual(used.count, 183)
+        XCTAssertEqual(doors, 1560)
     }
 
     /// Decision 1347: whether `car`'s doors (each its left and right
@@ -967,6 +972,29 @@ final class Map3DTrainDoorsTests: XCTestCase {
         }
     }
 
+    func testAonami1000TurnsOnlyTheRearCabsDoors() throws {
+        let table = Doors.definitions
+        let cab = try XCTUnwrap(Map3DTrainDoorTable.doors["aonami-1000-cab"])
+        let mid = try XCTUnwrap(Map3DTrainDoorTable.doors["aonami-1000-mid-panto"])
+        XCTAssertEqual(table["set-aonami1000-head"], cab)
+        XCTAssertEqual(table["set-aonami1000-car"], mid)
+        XCTAssertEqual(table["set-aonami1000-panto"], mid)
+        let tail = try XCTUnwrap(table["set-aonami1000-tail"])
+        XCTAssertEqual(tail.map(\.x), cab.map { -$0.x.upperBound ... -$0.x.lowerBound })
+        XCTAssertEqual(tail.map(\.side), cab.map { -$0.side })
+        XCTAssertEqual(tail.map(\.left), cab.map(\.right))
+        XCTAssertEqual(tail.map(\.right), cab.map(\.left))
+        for doors in [cab, mid] {
+            XCTAssertEqual(doors.map(\.side), [-1, -1, -1, 1, 1, 1])
+            for door in doors {
+                XCTAssertFalse(door.crew)
+                XCTAssertEqual(door.wall, 1.312)
+                XCTAssertEqual(door.x.upperBound - door.x.lowerBound, 1.30, accuracy: 0.001)
+                XCTAssertEqual(door.triangles(side: door.side).count, 50)
+            }
+        }
+    }
+
     /// Decision 1474: the Osaka Metro 30000A's three roles open their
     /// meshes' doors, the tail cab car turned round at the back; four
     /// double doors a side, none a crew door.
@@ -993,6 +1021,24 @@ final class Map3DTrainDoorsTests: XCTestCase {
             XCTAssertTrue(doors.allSatisfy { abs($0.x.upperBound - $0.x.lowerBound - 1.30) < 0.001 }, name)
             let leaves = try XCTUnwrap(pack.index(of: name).flatMap { pack.doorRigs[$0] }, name).leaves
             XCTAssertEqual(leaves.count, 16, name)
+        }
+    }
+
+    func testKintetsu5200TurnsOnlyTheTrailingCabsDoors() throws {
+        let prefix = "set-\(Map3DKintetsu5200.key)-"
+        let cab = try XCTUnwrap(Map3DTrainDoorTable.doors["kintetsu-5200-cab"])
+        let panto = try XCTUnwrap(Map3DTrainDoorTable.doors["kintetsu-5200-mid-panto"])
+        XCTAssertEqual(Doors.definitions[prefix + "head"], cab)
+        XCTAssertEqual(Doors.definitions[prefix + "car"], panto)
+        XCTAssertEqual(Doors.definitions[prefix + "panto"], panto)
+        let tail = try XCTUnwrap(Doors.definitions[prefix + "tail"])
+        XCTAssertEqual(tail.map(\.x), cab.map { -$0.x.upperBound ... -$0.x.lowerBound })
+        XCTAssertEqual(tail.map(\.side), cab.map { -$0.side })
+        XCTAssertEqual(tail.map(\.left), cab.map(\.right))
+        XCTAssertEqual(tail.map(\.right), cab.map(\.left))
+        for doors in [cab, panto] {
+            XCTAssertEqual(doors.map(\.side), [-1, -1, -1, 1, 1, 1])
+            XCTAssertTrue(doors.allSatisfy { !$0.crew && $0.wall == 1.310 })
         }
     }
 
