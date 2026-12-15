@@ -2,12 +2,12 @@ import Foundation
 @testable import GamePresentation
 import XCTest
 
-/// Decision 1474 (OSAKA-METRO-30000A): Osaka Metro's 30000A series
-/// (``Map3DOsakaMetro30000A``), fixed six-car third-rail trains of the Chuo
-/// Line (`osakametro:C`). `Map3DTrainRegistryTests`, `Map3DModelPackLockTests`,
-/// `Map3DTrainSetTests`, `Map3DTrainDoorsTests`, `KansaiWave3RollingStockTests`
-/// and `Map3DTrainOwnGlassTests` check them with the rest; this file covers
-/// what is specific to the 30000A series.
+/// Decision 1474 (OSAKA-METRO-30000A) & Decision 1608 (revision 4 bogies):
+/// Osaka Metro's 30000A series (``Map3DOsakaMetro30000A``), fixed six-car
+/// third-rail trains of the Chuo Line (`osakametro:C`). `Map3DTrainRegistryTests`,
+/// `Map3DModelPackLockTests`, `Map3DTrainSetTests`, `Map3DTrainDoorsTests`,
+/// `KansaiWave3RollingStockTests` and `Map3DTrainOwnGlassTests` check them with
+/// the rest; this file covers what is specific to the 30000A series.
 final class Map3DOsakaMetro30000ATests: XCTestCase {
     private static let key = Map3DOsakaMetro30000A.key
 
@@ -17,8 +17,8 @@ final class Map3DOsakaMetro30000ATests: XCTestCase {
     /// keeping cab glass (slot 9) dark.
     func testEveryCarDecodesAtTheRealSize() throws {
         let specs: [(unit: Map3DOsakaMetro30000A.Unit, near: Int, far: Int, length: Float)] = [
-            (.cab, 4_624, 2_000, 18.900),
-            (.middle, 3_784, 1_500, 18.700),
+            (.cab, 4_624, 1_992, 18.900),
+            (.middle, 3_784, 1_492, 18.700),
         ]
         for spec in specs {
             for far in [false, true] {
