@@ -169,6 +169,8 @@ public enum RealLineStock {
         // Decision 1442: the JR Takarazuka, Gakkentoshi and Tozai Lines' trains.
         case Map3DJRWest321.key: language.text("Series 321", "321 系")
         case Map3DJRWest207.key: language.text("Series 207 refurbished", "207 系體質改善車")
+        // Decision 1550: Nagoya's first showcase train.
+        case Map3DJRCentral315.key: language.text("JR Central 315 series", "JR 東海 315 系")
         // Decision 1450: the Hankyu Kobe and Takarazuka Lines' trains.
         case Map3DHankyu1000.key: language.text("Hankyu Series 1000", "阪急 1000 系")
         // Decision 1465: the Hankyu Kobe Line's alternate 8000 series fleet.
