@@ -149,7 +149,7 @@ Previous Spot	前の見どころ
 Price	価格
 Price {0}	価格 {0}
 Price {0} · on the books at {1}	売却額 {0} · 簿価 {1}
-Prices are shown in {0} ({1}) at a fixed reference rate; switch back to {2} in Settings.	金額は固定参考レートで{0}（{1}）表示されます。設定から{2}に戻せます。
+Prices are shown in {0} ({1}) at a fixed reference rate; switch back to {2} in Settings.	金額は固定の参考レートで{0}（{1}）に換算して表示されます。設定で{2}に戻せます。
 Primary school	小学校
 Privacy Policy	プライバシーポリシー
 Problem: {0}	問題：{0}
@@ -266,6 +266,8 @@ Redo	やり直す
 Redo is off during the tutorial.	チュートリアル中はやり直せません。
 Reference photograph	参考写真
 Refreshed the HUD, economy panel, build rail, follow bar and Settings appearance cards; opening a panel in 3D gently shifts the camera aside.	HUD・収支パネル・建設レール・列車追従バーと設定の外観カードを刷新し、3Dでパネルを開くとカメラが滑らかに譲るようになりました。
+Registered Man-made Slopes	登録人工斜面
+Registered Man-made Slopes, Geotechnical Engineering Office, Civil Engineering and Development Department, Government of the Hong Kong SAR, via the CSDI Portal and DATA.GOV.HK, used under the Terms and Conditions of Use of GEO Data and DATA.GOV.HK’s Terms and Conditions of Use; the Government keeps its intellectual property rights in the data. Simplified for the game into outlines and walls: not the original official records.	登録人工斜面（Registered Man-made Slopes）、香港特別行政区政府土木工程拓展署土力工程処、CSDI Portal および DATA.GOV.HK 経由。GEO データ利用規約および DATA.GOV.HK の利用規約に基づき利用。データの知的財産権は香港特別行政区政府に帰属します。ゲーム用に斜面の輪郭と擁壁に簡略化しており、公式記録の原本ではありません。
 Regulars along the line: about {0} a day	沿線の常連客：1日約{0}人
 Relay Kamome	リレーかもめ
 Released	発生
@@ -596,7 +598,7 @@ Shift: {0} stops · {1} points	この乗務：{0}駅 · {1}点
 Shop	商店
 Shoppers ride your trains to it at dawn and home before ten; its stall rents are its income. Closed on Mondays.	買い物客が夜明けにあなたの列車で訪れ、10時前に帰ります。屋台の賃料が収入です。月曜定休。
 Shopping	商業
-Shops	駅ナカ店舗
+Shops	商業
 Shops in the station earn from the people who pass through it: the busier the station, the more they make.	駅の店舗は駅を通る人から稼ぎます：駅がにぎわうほど売上が増えます。
 Short	手前
 Short by {0}	資金不足 {0}
@@ -816,6 +818,7 @@ Station pages now include an expandable Off-Station Bus Feeders card listing nea
 Station panels now show a 24-hour ridership strip highlighting busy and quiet hours with a plain-language tip.	駅パネルに24時間利用者バーを追加し、混雑帯と閑散帯をひと目で把握できるアドバイスを表示します。
 Station shop takings	駅の店舗売上
 Station shop upkeep	駅の店舗維持費
+Station shops	駅ナカ店舗
 Station shops (daily)	駅の店舗（日次）
 Station staff	駅員
 Station stamp collected: {0}	駅スタンプを獲得：{0}
@@ -838,7 +841,7 @@ Stations and their Japanese names: made by processing “National Land Numerical
 Stations and their Japanese names: made by processing “National Land Numerical Information (Railway Data)” (Ministry of Land, Infrastructure, Transport and Tourism), CC BY 4.0 (「国土数値情報（鉄道データ）」（国土交通省）を加工して作成). Track, tunnels and viaducts: © OpenStreetMap contributors, ODbL 1.0; the two Shinkansen lines’ track centrelines aligned with the Geospatial Information Authority of Japan’s Optimized Vector Tiles (国土地理院最適化ベクトルタイルを加工して作成). The game is not affiliated with Osaka Metro, West Japan Railway Company, Central Japan Railway Company, Hankyu Corporation or the Government of Japan.	駅と日本語駅名：「国土数値情報（鉄道データ）」（国土交通省）を加工して作成、CC BY 4.0。線路、トンネル、高架：© OpenStreetMap contributors, ODbL 1.0。新幹線2路線の線路中心線は国土地理院最適化ベクトルタイルを加工して作成。本ゲームはOsaka Metro、西日本旅客鉄道、東海旅客鉄道、阪急電鉄および日本国政府とは関係ありません。
 Stations and their Japanese names: made by processing “National Land Numerical Information (Railway Data)” (Ministry of Land, Infrastructure, Transport and Tourism), CC BY 4.0 (「国土数値情報（鉄道データ）」（国土交通省）を加工して作成). Track, tunnels and viaducts: © OpenStreetMap contributors, ODbL 1.0; track centrelines and missing bridges aligned with the Geospatial Information Authority of Japan’s Optimized Vector Tiles (国土地理院最適化ベクトルタイルを加工して作成). The game is not affiliated with Kyushu Railway Company or the Government of Japan.	駅と日本語駅名：「国土数値情報（鉄道データ）」（国土交通省）を加工して作成、CC BY 4.0。線路、トンネル、高架：© OpenStreetMap contributors, ODbL 1.0。線路中心線および未記載の橋梁は国土地理院最適化ベクトルタイルを加工して作成。本ゲームは九州旅客鉄道株式会社および日本国政府とは関係ありません。
 Stations and their Japanese names: made by processing “National Land Numerical Information (Railway Data)” (Ministry of Land, Infrastructure, Transport and Tourism), CC BY 4.0 (「国土数値情報（鉄道データ）」（国土交通省）を加工して作成). Track, tunnels and viaducts: © OpenStreetMap contributors, ODbL 1.0; track centrelines and missing bridges aligned with the Geospatial Information Authority of Japan’s Optimized Vector Tiles (国土地理院最適化ベクトルタイルを加工して作成). The game is not affiliated with West Japan Railway Company or the Government of Japan.	駅と日本語駅名：「国土数値情報（鉄道データ）」（国土交通省）を加工して作成、CC BY 4.0。線路、トンネル、高架：© OpenStreetMap contributors, ODbL 1.0。線路中心線および未記載の橋梁は国土地理院最適化ベクトルタイルを加工して作成。本ゲームは西日本旅客鉄道株式会社および日本国政府とは関係ありません。
-Stations and their Japanese names: made by processing “National Land Numerical Information (Railway Data)” (Ministry of Land, Infrastructure, Transport and Tourism), CC BY 4.0 (「国土数値情報（鉄道データ）」（国土交通省）を加工して作成). Track, tunnels and viaducts: © OpenStreetMap contributors, ODbL 1.0; track centrelines and missing bridges of the two Shinkansen lines, JR Kyoto, Kobe, Hanwa and Kansai Airport Lines, Midosuji Line and Hankyu Kyoto Main Line (and missing bridges on the Osaka Loop, Hanshin Main and Kintetsu Namba–Nara Lines) aligned with the Geospatial Information Authority of Japan’s Optimized Vector Tiles (国土地理院最適化ベクトルタイルを加工して作成). The game is not affiliated with Osaka Metro, West Japan Railway Company, Central Japan Railway Company, Hankyu Corporation, Hanshin Electric Railway, Kintetsu Railway or the Government of Japan.	駅と日本語駅名：「国土数値情報（鉄道データ）」（国土交通省）を加工して作成、CC BY 4.0。線路、トンネル、高架：© OpenStreetMap contributors, ODbL 1.0。新幹線2路線、JR京都・神戸・阪和・関西空港線、御堂筋線および阪急京都本線の線路中心線と未記載の橋梁（ならびに大阪環状線・阪神本線・近鉄難波線・奈良線の未記載の橋梁）は国土地理院最適化ベクトルタイルを加工して作成。本ゲームはOsaka Metro、西日本旅客鉄道、東海旅客鉄道、阪急電鉄、阪神電気鉄道、近畿日本鉄道および日本国政府とは関係ありません。
+Stations and their Japanese names: made by processing “National Land Numerical Information (Railway Data)” (Ministry of Land, Infrastructure, Transport and Tourism), CC BY 4.0 (「国土数値情報（鉄道データ）」（国土交通省）を加工して作成). Track, tunnels and viaducts: © OpenStreetMap contributors, ODbL 1.0; track centrelines and missing bridges of the two Shinkansen lines, JR Kyoto, Kobe, Hanwa and Kansai Airport Lines, Midosuji Line and Hankyu Kyoto Main Line (and missing bridges on the Osaka Loop, Hanshin Main and Kintetsu Namba–Nara Lines) aligned with the Geospatial Information Authority of Japan’s Optimized Vector Tiles (国土地理院最適化ベクトルタイルを加工して作成). The game is not affiliated with Osaka Metro, West Japan Railway Company, Central Japan Railway Company, Hankyu Corporation, Hanshin Electric Railway, Kintetsu Railway, Keihan Electric Railway, Nankai Electric Railway or the Government of Japan.	駅と日本語駅名：「国土数値情報（鉄道データ）」（国土交通省）を加工して作成、CC BY 4.0。線路、トンネル、高架：© OpenStreetMap contributors, ODbL 1.0。新幹線2路線、JR京都・神戸・阪和・関西空港線、御堂筋線および阪急京都本線の線路中心線と未記載の橋梁（ならびに大阪環状線・阪神本線・近鉄難波線・奈良線の未記載の橋梁）は国土地理院最適化ベクトルタイルを加工して作成。本ゲームはOsaka Metro、西日本旅客鉄道、東海旅客鉄道、阪急電鉄、阪神電気鉄道、近畿日本鉄道、京阪電気鉄道、南海電気鉄道および日本国政府とは関係ありません。
 Stations and their Japanese names: made by processing “National Land Numerical Information (Railway Data)” (Ministry of Land, Infrastructure, Transport and Tourism), CC BY 4.0 (「国土数値情報（鉄道データ）」（国土交通省）を加工して作成). Track, viaducts and depot: © OpenStreetMap contributors, ODbL 1.0; track centrelines aligned with the Geospatial Information Authority of Japan’s Optimized Vector Tiles (国土地理院最適化ベクトルタイルを加工して作成). The game is not affiliated with Kitakyushu Rapid Railway Company or the Government of Japan.	駅と日本語駅名：「国土数値情報（鉄道データ）」（国土交通省）を加工して作成、CC BY 4.0。線路、高架、車両基地：© OpenStreetMap contributors, ODbL 1.0。線路中心線は国土地理院最適化ベクトルタイルを加工して作成。本ゲームは北九州高速鉄道株式会社および日本国政府とは関係ありません。
 Stations and their Japanese names: made by processing “National Land Numerical Information (Railway Data)” (Ministry of Land, Infrastructure, Transport and Tourism), CC BY 4.0 (「国土数値情報（鉄道データ）」（国土交通省）を加工して作成). Track, viaducts and the line colour: © OpenStreetMap contributors, ODbL 1.0. The game is not affiliated with Kyushu Railway Company or the Government of Japan.	駅と日本語駅名：「国土数値情報（鉄道データ）」（国土交通省）を加工して作成、CC BY 4.0。線路、高架、路線色：© OpenStreetMap contributors, ODbL 1.0。本ゲームは九州旅客鉄道株式会社および日本国政府とは関係ありません。
 Stations and their Japanese names: made by processing “National Land Numerical Information (Railway Data)” (Ministry of Land, Infrastructure, Transport and Tourism), CC BY 4.0 (「国土数値情報（鉄道データ）」（国土交通省）を加工して作成). Track, viaducts and the line colour: © OpenStreetMap contributors, ODbL 1.0; track centrelines and missing bridges aligned with the Geospatial Information Authority of Japan’s Optimized Vector Tiles (国土地理院最適化ベクトルタイルを加工して作成). The game is not affiliated with Kyushu Railway Company or the Government of Japan.	駅と日本語駅名：「国土数値情報（鉄道データ）」（国土交通省）を加工して作成、CC BY 4.0。線路、高架、路線色：© OpenStreetMap contributors, ODbL 1.0。線路中心線および未記載の橋梁は国土地理院最適化ベクトルタイルを加工して作成。本ゲームは九州旅客鉄道株式会社および日本国政府とは関係ありません。

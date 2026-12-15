@@ -75,7 +75,8 @@ public struct NewsItem: Hashable, Codable, Sendable, Identifiable {
     /// The text in `language`, else in the other.
     public func text(in language: DisplayLanguage) -> String {
         switch language {
-        case .english, .japanese: english ?? chinese ?? ""
+        case .english: english ?? chinese ?? ""
+        case .japanese: english.map { TranslationTable.japanese.translate($0) } ?? chinese ?? ""
         case .traditionalChinese: chinese ?? english ?? ""
         }
     }

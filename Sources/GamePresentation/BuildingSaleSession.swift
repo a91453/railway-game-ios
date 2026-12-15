@@ -31,7 +31,7 @@ extension GameSession {
         guard let preview = salePreview else { return [] }
         let quote = preview.quote, building = preview.building
         let name = language.text(
-            "\(building.kind.title(in: .english)) #\(building.id.rawValue)", "\(building.kind.title(in: .traditionalChinese)) #\(building.id.rawValue)"
+            "\(building.kind.title(in: language)) #\(building.id.rawValue)", "\(building.kind.title(in: .traditionalChinese)) #\(building.id.rawValue)"
         )
         let full = quote.capacity > 0 ? quote.occupants * 100 / quote.capacity : 0
         let people = language.text(
