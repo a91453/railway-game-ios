@@ -126,6 +126,10 @@ final class Map3DTrainOwnGlassTests: XCTestCase {
             // Decision 1550: cab glass shares the passenger glass colour.
             text = mesh
             slot = UInt8(Map3DJRCentral315.glassIndex)
+        } else if let mesh = Map3DNagoyaN1000.encoded[model.name] {
+            // Decision 1551: the same colour also serves the cab and side displays.
+            text = mesh
+            slot = UInt8(Map3DNagoyaN1000.glassIndex)
         } else {
             return nil
         }
