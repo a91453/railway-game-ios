@@ -259,7 +259,9 @@ public struct CityTitle: Hashable, Sendable {
         let count = residents.groupedText
         // The same words on a map whose land is read in as it is needed:
         // a new game in a real city has millions there before any line.
-        let people = language.text(residents == 1 ? "1 resident." : "\(count) residents.", "居民 \(count) 人。")
+        let people = residents == 1
+            ? language.text("1 resident.", "居民 \(count) 人。")
+            : language.text("\(count) residents.", "居民 \(count) 人。")
         guard let next = rank.next, let more = residentsToNext else {
             return people + language.text(" The largest size there is.", "已經是最大的規模。")
         }

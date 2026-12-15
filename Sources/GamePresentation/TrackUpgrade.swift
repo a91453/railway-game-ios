@@ -354,18 +354,20 @@ extension GameSession {
             break
         }
         if !stations.isEmpty {
-            note += language.text(
-                stations.count == 1 ? " Its station gets a platform on the second track." : " Its \(stations.count) stations get platforms on the second track.",
-                "經過的 \(stations.count) 個車站在第二條軌道也加月台。"
-            )
+            note += stations.count == 1
+                ? language.text(" Its station gets a platform on the second track.", "經過的 1 個車站在第二條軌道也加月台。")
+                : language.text(
+                    " Its \(stations.count) stations get platforms on the second track.",
+                    "經過的 \(stations.count) 個車站在第二條軌道也加月台。"
+                )
         }
         if !stationCrossovers.isEmpty {
-            note += language.text(
-                stationCrossovers.count == 1
-                    ? " A crossover goes in beside a station, so trains can pass there."
-                    : " \(stationCrossovers.count) crossovers go in beside its stations, so trains can pass there.",
-                "車站旁加 \(stationCrossovers.count) 組渡線，列車可以在站內交會。"
-            )
+            note += stationCrossovers.count == 1
+                ? language.text(" A crossover goes in beside a station, so trains can pass there.", "車站旁加 1 組渡線，列車可以在站內交會。")
+                : language.text(
+                    " \(stationCrossovers.count) crossovers go in beside its stations, so trains can pass there.",
+                    "車站旁加 \(stationCrossovers.count) 組渡線，列車可以在站內交會。"
+                )
         }
         return TrackUpgradeMemo(key: key, preview: TrackUpgradePreview(
             track: [plan.parallelPoints] + plan.crossoverPoints + stationCrossovers.map(\.geometryPoints), cost: cost,

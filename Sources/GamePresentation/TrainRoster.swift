@@ -186,7 +186,7 @@ public struct TrainRoster: Equatable, Sendable {
         /// Its second line: "Large metro · 6 cars"; "Not on the track".
         public func detailText(in language: DisplayLanguage) -> String {
             guard isPlaced else { return language.text("Not on the track", "還沒放上軌道") }
-            let cars = language.text(cars == 1 ? "1 car" : "\(cars) cars", "\(cars) 節")
+            let cars = cars == 1 ? language.text("1 car", "1 節") : language.text("\(cars) cars", "\(cars) 節")
             guard let type else { return cars }
             return type.title(in: language) + " · " + cars
         }

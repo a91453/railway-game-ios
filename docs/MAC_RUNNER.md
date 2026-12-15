@@ -25,7 +25,7 @@ PR 的 iOS 建置（`ios-build.yml` 的 build job）在作者的 Mac 在線又�
 
 4. 回到 Runners 頁，`chien-mac` 應該是綠色 Idle。
 
-現況（2026-11-26）：已上線，裝在 `/Users/cirunner/actions-runner`，labels 是 `self-hosted`、`macOS`、`ARM64`、`chien-mac`。
+現況（2026-11-26）：已上線，裝在 runner 帳號的 `$HOME/actions-runner`，labels 是 `self-hosted`、`macOS`、`ARM64`、`chien-mac`。
 **還要加一個標籤**：Runners 頁點 `chien-mac` → Labels 旁的齒輪 → 輸入 `xcode-27.2` → 建立並勾選。加之前 PR 都還是用 GitHub 的機器。
 
 **Xcode 不要自動更新**：App Store → 設定，關掉「自動更新」（或至少別讓 Xcode 自己升級）。要升級 Xcode 時：
