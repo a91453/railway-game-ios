@@ -449,6 +449,11 @@ public enum Map3DTrainDoors {
         add(Map3DOsakaMetro30000A.key, meshes: ["head": "osaka-metro-30000a-cab",
                                                 "car": "osaka-metro-30000a-mid",
                                                 "tail": "osaka-metro-30000a-cab"], turning: back)
+        // Decision 1567: the last cab of each part of the 6 + 2 faces back.
+        add(Map3DJRCentral313.key, meshes: ["head": "jr-central-313-cab-panto", "car": "jr-central-313-mid",
+                                            "panto": "jr-central-313-mid-panto", "centre": "jr-central-313-cab",
+                                            "fourth": "jr-central-313-cab-panto", "tail": "jr-central-313-cab"],
+            turning: back.union(["centre"]))
         add(Map3DMeitetsu2000.key, meshes: ["head": "meitetsu-2000-cab", "car": "meitetsu-2000-mid",
                                             "panto": "meitetsu-2000-mid-panto", "tail": "meitetsu-2000-cab-panto"], turning: back)
         // Decision 1553. Both middle cars face forward, including the fallback car role.
