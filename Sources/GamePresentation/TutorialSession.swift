@@ -993,7 +993,7 @@ extension GameSession {
             }
             if case .putUpBuilding(let kind) = goal, buildingKind != kind {
                 return TutorialHint(language.text(
-                    "Tap \(kind.title(in: .english)) first.", "先點「\(kind.title(in: .traditionalChinese))」。"
+                    "Tap \(kind.title(in: language)) first.", "先點「\(kind.title(in: .traditionalChinese))」。"
                 ))
             }
             if let preview = buildingPreview, let problem = preview.problem {
