@@ -185,6 +185,7 @@ public enum RealLineStock {
         case Map3DNankai8300.key: language.text("Nankai Series 8300", "南海 8300 系")
         // Decision 1441: Kintetsu commuter sets.
         case Map3DKintetsu5200.key: language.text("Kintetsu Series 5200", "近鐵 5200 系")
+        case Map3DKintetsu2610.key: language.text("Kintetsu Series 2610", "近鐵 2610 系")
         case Map3DKintetsu5820.key: language.text("Kintetsu Series 5820", "近鐵 5820 系")
         case Map3DKintetsu8A.key: language.text("Kintetsu Series 8A", "近鐵 8A 系")
         case Map3DKintetsu9020.key: language.text("Kintetsu Series 9020", "近鐵 9020 系")

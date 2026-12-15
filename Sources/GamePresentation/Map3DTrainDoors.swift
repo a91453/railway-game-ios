@@ -474,6 +474,9 @@ public enum Map3DTrainDoors {
         // Decision 1587: the 5050's sixth car faces the other way too.
         add(Map3DNagoya5050.key, meshes: ["head": "nagoya-5050-cab", "car": "nagoya-5050-mid",
                                           "tail": "nagoya-5050-cab"], turning: back)
+        // Decision 1588: the 2610's car 4 (Mc) is its own mesh, turned round.
+        add(Map3DKintetsu2610.key, meshes: ["head": "kintetsu-2610-tc", "panto": "kintetsu-2610-m",
+                                            "car": "kintetsu-2610-t", "tail": "kintetsu-2610-mc"], turning: back)
         return table
     }()
 
