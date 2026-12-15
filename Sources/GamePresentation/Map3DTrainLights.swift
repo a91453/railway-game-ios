@@ -107,6 +107,7 @@ public enum Map3DTrainLights {
         ("set-" + Map3DOsakaMetro30000A.key, Map3DOsakaMetro30000A.cabReach),
         ("set-" + Map3DJRCentral315.key, Map3DJRCentral315.cabReach),
         ("set-" + Map3DNagoyaN1000.key, Map3DNagoyaN1000.cabReach),
+        ("set-" + Map3DNagoya2000.key, Map3DNagoya2000.cabReach),
     ]
 
     static func cabReach(for modelName: String) -> Float {
