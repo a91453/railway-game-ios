@@ -1,0 +1,71 @@
+{
+  "comment" : "Decision 782: the models of the registered train kintetsu5200: FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
+  "lampCount" : 8,
+  "lamps" : "50cd1c4294d68e32",
+  "models" : {
+    "light-set-kintetsu5200-car" : {
+      "hash" : "ad893d2df62b5bad",
+      "triangles" : 128
+    },
+    "light-set-kintetsu5200-head" : {
+      "hash" : "79037742d00da662",
+      "triangles" : 116
+    },
+    "light-set-kintetsu5200-panto" : {
+      "hash" : "ad893d2df62b5bad",
+      "triangles" : 128
+    },
+    "light-set-kintetsu5200-tail" : {
+      "hash" : "53d347c0f60fa362",
+      "triangles" : 116
+    },
+    "light-set-kintetsu5200Far-car" : {
+      "hash" : "6693058686a15cd",
+      "triangles" : 80
+    },
+    "light-set-kintetsu5200Far-head" : {
+      "hash" : "bd82347cd2f82742",
+      "triangles" : 68
+    },
+    "light-set-kintetsu5200Far-panto" : {
+      "hash" : "6693058686a15cd",
+      "triangles" : 80
+    },
+    "light-set-kintetsu5200Far-tail" : {
+      "hash" : "c26f270ac3e23b42",
+      "triangles" : 68
+    },
+    "set-kintetsu5200-car" : {
+      "hash" : "893f1687b252e86d",
+      "triangles" : 3720
+    },
+    "set-kintetsu5200-head" : {
+      "hash" : "fb884e61d2107233",
+      "triangles" : 4034
+    },
+    "set-kintetsu5200-panto" : {
+      "hash" : "893f1687b252e86d",
+      "triangles" : 3720
+    },
+    "set-kintetsu5200-tail" : {
+      "hash" : "b34653e2301e840a",
+      "triangles" : 4034
+    },
+    "set-kintetsu5200Far-car" : {
+      "hash" : "4297fbeefc686cca",
+      "triangles" : 1776
+    },
+    "set-kintetsu5200Far-head" : {
+      "hash" : "5b448b9b28a60cf7",
+      "triangles" : 1928
+    },
+    "set-kintetsu5200Far-panto" : {
+      "hash" : "4297fbeefc686cca",
+      "triangles" : 1776
+    },
+    "set-kintetsu5200Far-tail" : {
+      "hash" : "b4dd7a11a1b0b98a",
+      "triangles" : 1928
+    }
+  }
+}

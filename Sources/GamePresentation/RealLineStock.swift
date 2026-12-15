@@ -132,6 +132,9 @@ public enum RealLineStock {
         // Decision 1164: the Hohi Line's local railcars.
         case Map3DKyushuKiha200.key: language.text("KiHa 200 series", "キハ200 系")
         case Map3DKyushuKiha200.key220: language.text("KiHa 220", "キハ220 形")
+        // Decision 1551: Nagoya's Higashiyama Line.
+        case Map3DNagoyaN1000.key: language.text("Nagoya Municipal N1000", "名古屋市營 N1000 形")
+        case Map3DNagoya2000.key: language.text("Nagoya Municipal 2000", "名古屋市營 2000 形")
         // Decision 1274: Kansai's three lines' trains.
         case Map3DJRWest223.key: language.text("Series 223-2000", "223 系 2000 番台")
         case Map3DHankyu2300.key: language.text("Hankyu Series 2300", "阪急 2300 系")
@@ -163,6 +166,7 @@ public enum RealLineStock {
         // Decision 1461: the Nankai Main Line's commuter trains.
         case Map3DNankai8300.key: language.text("Nankai Series 8300", "南海 8300 系")
         // Decision 1441: Kintetsu commuter sets.
+        case Map3DKintetsu5200.key: language.text("Kintetsu Series 5200", "近鐵 5200 系")
         case Map3DKintetsu5820.key: language.text("Kintetsu Series 5820", "近鐵 5820 系")
         case Map3DKintetsu8A.key: language.text("Kintetsu Series 8A", "近鐵 8A 系")
         case Map3DKintetsu9020.key: language.text("Kintetsu Series 9020", "近鐵 9020 系")
@@ -180,6 +184,7 @@ public enum RealLineStock {
         case Map3DHankyu9000.key: language.text("Hankyu Series 9000", "阪急 9000 系")
         // Decision 1468: the Hankyu Kyoto and Sakaisuji Lines' alternate 1300 series fleet.
         case Map3DHankyu1300.key: language.text("Hankyu Series 1300", "阪急 1300 系")
+        case Map3DAonami1000.key: language.text("Aonami 1000 series", "あおなみ線 1000 形")
         // Decision 1453: the Kyoto Municipal Subway Karasuma Line's trains.
         case Map3DKyotoSubway20.key: language.text("Kyoto Subway Series 20", "京都市營地下鐵 20 系")
         // Decision 1455: the Kita-Osaka Kyuko's trains, through onto the Midosuji Line.
@@ -190,6 +195,7 @@ public enum RealLineStock {
         case Map3DHanshin5700.key: language.text("Hanshin Series 5700", "阪神 5700 系")
         // Decision 1473: the Hanshin Main Line's 8000 series express fleet.
         case Map3DHanshin8000.key: language.text("Hanshin Series 8000", "阪神 8000 系")
+        case Map3DMeitetsu2000.key: language.text("Meitetsu Series 2000 Mu-Sky", "名鐵 2000 系 μSKY")
         // Decision 1041 (continued): the Kumamoto City Tram's.
         case Map3DKumamotoTram.key: language.text("Kumamoto low-floor tram", "熊本市電低地板電車")
         // Decision 1116: the Nagasaki trams' three types.
