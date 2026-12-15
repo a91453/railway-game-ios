@@ -50,6 +50,7 @@ Delay	遅延
 Delay on	遅延の発生先
 Delay: {0} min	遅延：{0}分
 Delayed	遅延
+Delays on this trip are not measured yet.	この区間の遅延はまだ実測データがありません。
 Delete	削除
 Delete "{0}"	「{0}」を削除
 Delete ({0})	削除（{0}）

@@ -180,6 +180,7 @@ A year's net profit of {0}	年間純利益{0}
 A {0}-car train is too long to stop here.	{0} 両編成は長すぎてこの駅に停車できません。
 A {0}-car train stopping here opens all its doors.	{0} 両編成はこの駅ですべての扉を開きます。
 A {0}-car train stopping here opens the doors of the {1} cars at the platform; cars {2} stay shut.	{0} 両編成はこの駅でホームにかかる {1} 両の扉を開き、{2} 号車の扉は開きません。
+A {0} min delay feels like {1} to passengers. Running on time matters more than running fast.	{0}分の遅延は乗客にとって{1}の損失に感じられます。速度よりも定時性が重要です。
 ASO BOY!	あそぼーい！
 ATS-P braked	ATS-Pが作動
 ATS-P braking: end of platform	ATS-Pブレーキ：ホーム終端
@@ -392,6 +393,7 @@ At busy hours it crowds to {0} of its room, at the ordinary fare.	混雑時は�
 At its busiest a train was {0}% full yesterday. Fewer or shorter trains would carry everyone for less.	昨日、最も混んだ列車でも乗車率は{0}%でした。列車を減らすか短くすれば、より安く全員を運べます。
 At its busiest a train was {0}% full yesterday: full enough, with room to spare.	昨日、最も混んだ列車の乗車率は{0}%：十分に乗っていて、余裕もあります。
 At its stand	スポットに駐機中
+At most {0} trains an hour can leave, so a {1} round trip fits {2}, one every {3}. More trains would only wait their turn.	1時間あたり最大{0}本まで発車できるため、往復{1}では{2}（{3}間隔）が上限です。これ以上増発しても発車待ちになるだけです。
 At right angles to the track	線路と直角
 At {0}	{0}に停車中
 At {0} · leaves {1}	{0}に停泊中 · {1}発

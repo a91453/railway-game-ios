@@ -451,6 +451,7 @@ Running costs	運行費用
 Running costs paid	運行費の支払
 Running empty	回送中
 Running normally	平常運転
+Running on time: delays cost this trip nothing.	定時運行中：遅延による体感時間の損失はありません。
 Running trains	運行
 Running {0} over {1}, due {2}	{1}を{0}で走行、{2}着予定
 Runs as its line is planned.	路線の設定どおりに走ります。
@@ -689,6 +690,7 @@ Single	単線駅
 Single track	単線
 Single track ahead is taken: add a passing platform or double the track	前方の単線が使用中：行き違い用ホームを追加するか複線化
 Single track from {0} to {1} is the tightest stretch: trains both ways hold it for {2} min a round trip. A passing loop there lets more trains run.	{0}〜{1}間の単線が最も詰まっています。両方向の列車が1往復ごとに {2} 分占有します。ここに待避線を設けると増発できます。
+Single track holds this line to {0}{1}: trains can only pass at loops. Passing loops or double track let it run more.	単線のため、この路線の運行上限は{0}{1}です。列車は待避線で行き違う必要があるため、待避線の追加や複線化で増発できます。
 Single track with no passing station: under traffic control the line runs at most {0} {1}. Add a second platform track at a station on the way, or double the track.	行き違いできる駅のない単線：運行管理では最大{0}本しか運行できません。途中駅にホームの線路を追加するか、複線化してください。
 Single track, as the real railway is here.	実際の路線どおり単線です。
 Single, island	単線・島式
