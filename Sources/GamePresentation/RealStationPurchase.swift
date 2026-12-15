@@ -187,7 +187,10 @@ extension GameSession {
         let systems = realStationSystems(of: suggestion)
         let system = systems.first { $0.id == wanted } ?? systems[0]
         func refused(_ english: String, _ chinese: String) -> RealStationOffer {
-            RealStationOffer(suggestion: suggestion, system: system, purchase: nil, metres: 0, price: nil, problem: language.text(english, chinese))
+            refused(problem: language.text(english, chinese))
+        }
+        func refused(problem: String) -> RealStationOffer {
+            RealStationOffer(suggestion: suggestion, system: system, purchase: nil, metres: 0, price: nil, problem: problem)
         }
         guard let traces = realRailwayTraces, let frame = RealWorldFrame(world: world),
               let real = suggestion.stations.first(where: { $0.system.id == system.id }) else {
@@ -289,7 +292,7 @@ extension GameSession {
                 let price = try priced(single)
                 return RealStationOffer(suggestion: suggestion, system: system, purchase: single, metres: metres, price: price, problem: nil)
             } catch {
-                return refused(error.playerMessage(in: .english), error.playerMessage(in: .traditionalChinese))
+                return refused(problem: error.playerMessage(in: language))
             }
         }
         let level = Double(Self.realStationLevelRunOn)

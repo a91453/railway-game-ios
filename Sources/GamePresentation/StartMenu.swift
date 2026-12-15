@@ -303,8 +303,8 @@ public enum DataSourcesEntry {
         let words = query.split(whereSeparator: \.isWhitespace).map { $0.lowercased() }
         guard !words.isEmpty else { return true }
         let haystack = [
-            title(in: .english), title(in: .traditionalChinese),
-            detail(in: .english), detail(in: .traditionalChinese),
+            title(in: .english), title(in: .traditionalChinese), title(in: .japanese),
+            detail(in: .english), detail(in: .traditionalChinese), detail(in: .japanese),
             "OpenStreetMap OSM ODbL credits copyright attribution 版權 出處 開放資料",
         ].joined(separator: "\n").lowercased()
         return words.allSatisfy { haystack.contains($0) }

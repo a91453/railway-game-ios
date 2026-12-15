@@ -113,21 +113,41 @@ extension Map3DPlacementAuditBaseline {
     /// measured so on `main` `0589763cd` (`PLACEMENT_AUDIT_ONLY=japan`; D2
     /// by region 0 + 0 + 1 + 0 + 10 + 0, Nagasaki's 10; D11 0 + 10 + 11 +
     /// 28 + 50 + 16).
+    ///
+    /// Decision 1594 (DEBUG-174, 2026-12-15): nightly 49551000589 on
+    /// `main` `771da7bc4` (`Placement audit (japan)`): D1 10 → 12, D2
+    /// 11 → 16, D4 11 → 13, D5 7 → 12, D10 73 → 75, D11 115 → 123, and
+    /// D7 11 → 10. Not new geometry but a new coverage: decision 1448
+    /// (#3485, `5dd8925e4`) let the audit's first start (start 0) buy
+    /// Kumamoto's city tram after the Hōhi Main Line, the Kyushu
+    /// Shinkansen and the Kagoshima Main Line, so 熊本站／田崎橋 is now
+    /// measured with the 田崎橋 street track for the first time, where
+    /// before the tram was refused there and its region was measured
+    /// alone in a later start. By region (佐賀, 博多, 天神, 熊本市電,
+    /// 熊本站, 長崎): D2 0 + 0 + 1 + 0 + 5 + 10, D11 0 + 10 + 11 + 17 +
+    /// 35 + 50 (熊本站 D2 +5 and D11 +7 of the +8), D1 0 + 1 + 1 + 4 + 6
+    /// + 0, D10 0 + 0 + 2 + 33 + 11 + 29, D4 0 + 7 + 1 + 1 + 2 + 2, D5
+    /// 0 + 0 + 0 + 4 + 2 + 6. D7 0 + 0 + 2 + 1 + 1 + 6: decision 1392
+    /// (#3498, `ac7da7ba7`) stands the signal posts on the kerb. The
+    /// attribution reads the regions' counts in the log, not hit by hit,
+    /// and the old start-0 log was not reread (UNVERIFIED). 熊本站's five
+    /// D2 road steps over 3 m are real and players can see them; they
+    /// are left for a later fix, which lowers D2 here to 11.
     static let wholeJapan = CountryCounts(
         r1: 54,
         r2: 0,
         r3: 0,
         r4: 1,
-        d1: 10,
-        d2: 11,
+        d1: 12,
+        d2: 16,
         d3: 0,
-        d4: 11,
-        d5: 7,
+        d4: 13,
+        d5: 12,
         d6: 19,
-        d7: 11,
+        d7: 10,
         d8: 0,
         d9: 23,
-        d10: 73,
-        d11: 115
+        d10: 75,
+        d11: 123
     )
 }

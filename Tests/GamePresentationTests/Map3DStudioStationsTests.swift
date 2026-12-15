@@ -39,6 +39,7 @@ final class Map3DStudioStationsTests: XCTestCase {
             .jiji: (2532, 1168, 24.84, 6.6),
             .guanshanOld: (2894, 1094, 20.0, 7.6), .fuli: (1844, 864, 28.0, 9.2),
             .yuli: (2418, 1082, 34.0, 9.6),
+            .ruisui: (2476, 866, 34.0, 9.6), .guangfu: (2792, 1176, 53.4, 9.2),
         ]
         for own in Map3DStudioStation.allCases {
             let want = try XCTUnwrap(expected[own])
@@ -85,6 +86,8 @@ final class Map3DStudioStationsTests: XCTestCase {
         XCTAssertEqual(try station("station-tra_sched-d399d60f").name, "關山")
         XCTAssertEqual(try station("station-tra_sched-a040f676").name, "富里")
         XCTAssertEqual(try station("station-tra_sched-7d7ee06e").name, "玉里")
+        XCTAssertEqual(try station("station-tra_sched-db8a829d").name, "瑞穗")
+        XCTAssertEqual(try station("station-tra_sched-25fe06cf").name, "光復")
         for own in Map3DStudioStation.allCases {
             var kit = StationKitBuilder()
             kit.house(try station(own.rawValue))
@@ -409,6 +412,156 @@ final class Map3DStudioStationsTests: XCTestCase {
             for end: Float in [-16.8, 16.8] {
                 XCTAssertTrue(canopy.contains { abs($0.x - end) < 0.01 && abs($0.z - 3.86) < 0.01 }, "canopy \(label)")
             }
+        }
+    }
+
+    /// Decision 1583: the model of `own` near or far, checked against the
+    /// kit (it replaces the regional recipe), its palette (all of it near,
+    /// `farPalette` far) and its platform-side canopy on the kit's x 7.
+    private func checkedStudioModel(_ own: Map3DStudioStation, name: String, far: Bool, canopy: Float,
+                                    farPalette: [UInt32]) throws -> Map3DModelPack.Model {
+        let entry = try station(own.rawValue)
+        XCTAssertEqual(entry.name, name)
+        XCTAssertEqual(entry.profile, .regional)
+        let model = try XCTUnwrap(own.model(far: far))
+        let label = model.name
+        var kit = StationKitBuilder(), recipe = StationKitBuilder()
+        if far {
+            kit.studioStation(own, far: true)
+        } else {
+            kit.house(entry)
+        }
+        recipe.genericHouse(entry, expansion: nil, far: far)
+        XCTAssertEqual(kit.mesh.triangleCount, model.triangleCount, label)
+        XCTAssertNotEqual(kit.mesh.triangleCount, recipe.mesh.triangleCount, label)
+        XCTAssertEqual(Set(model.vertices.map(\.color)), Set(far ? farPalette : own.meshPalette), label)
+        XCTAssertEqual(model.minimum.y, -5.7, accuracy: 0.001, label)
+        XCTAssertEqual(model.maximum.y, canopy, accuracy: 0.001, label)
+        XCTAssertEqual(try XCTUnwrap(kit.mesh.bounds).min.x, 7, accuracy: 0.01, label)
+        return model
+    }
+
+    /// Decision 1583: Ruisui's S-shaped roof peaking at x −5, its four
+    /// pairs of sage V columns, the clerestory under the peak and the
+    /// three front steps (one slope far).
+    func testRuisuiStationDecodesAndShowsArchitecturalFeatures() throws {
+        let ruisui = Map3DStudioStation.ruisui
+        XCTAssertEqual(ruisui.meshPalette, [
+            Map3DPalette.tymetroRoof, Map3DPalette.tymetroHardware, Map3DPalette.tankSteel,
+            Map3DPalette.cityRoofs[1].color, Map3DPalette.taipeiTempleRoofGreen, Map3DPalette.concrete,
+            Map3DPalette.concreteWalls[2], Map3DPalette.tymetroSilver, Map3DPalette.tymetroDark,
+            Map3DPalette.paneSky,
+        ])
+        let farPalette = ruisui.meshPalette.filter { colour in colour != Map3DPalette.concreteWalls[2] }
+        XCTAssertEqual(farPalette.count, 9)
+        for far in [false, true] {
+            let model = try checkedStudioModel(ruisui, name: "瑞穗", far: far, canopy: 5.8, farPalette: farPalette)
+            let vertices = model.vertices, label = model.name
+            func near(_ value: Float, _ target: Float) -> Bool { abs(value - target) < 0.01 }
+
+            // The roof's highest point is at x −5, front and back eaves; it
+            // falls to 7.2 m at the left end and 5.5 m at the right.
+            XCTAssertEqual(model.maximum.z, 9.6, accuracy: 0.001, label)
+            let peak = vertices.filter { vertex in vertex.z > 9.55 }
+            XCTAssertFalse(peak.isEmpty, label)
+            XCTAssertTrue(peak.allSatisfy { vertex in near(vertex.x, -5) && near(abs(vertex.y), 4.4) }, label)
+            XCTAssertTrue(peak.contains { vertex in vertex.color == Map3DPalette.tymetroRoof }, label)
+            let roof = vertices.filter { vertex in vertex.color == Map3DPalette.tymetroRoof }
+            XCTAssertEqual(roof.filter { vertex in near(vertex.x, -17) }.map(\.z).max() ?? 0, 7.2, accuracy: 0.01, label)
+            XCTAssertEqual(roof.filter { vertex in near(vertex.x, 17) }.map(\.z).max() ?? 0, 5.5, accuracy: 0.01, label)
+
+            // Four pairs of sage V columns on the forecourt side, each
+            // narrow at its plinth and splayed under the canopy, and four
+            // more columns on the platform side.
+            let sage = vertices.filter { vertex in vertex.color == Map3DPalette.taipeiTempleRoofGreen }
+            let front = sage.filter { vertex in vertex.y < -4 }
+            for centre: Float in [-14.2, -8.8, 1.6, 10.2] {
+                let pair = front.filter { vertex in abs(vertex.x - centre) < 1.5 }
+                let foot = pair.filter { vertex in vertex.z < 1 }.map { vertex in abs(vertex.x - centre) }
+                let head = pair.filter { vertex in vertex.z > 3.5 }.map { vertex in vertex.x - centre }
+                XCTAssertLessThan(foot.max() ?? 99, 0.35, "V foot \(centre) \(label)")
+                XCTAssertLessThan(head.min() ?? 0, -1, "V head \(centre) \(label)")
+                XCTAssertGreaterThan(head.max() ?? 0, 1, "V head \(centre) \(label)")
+                XCTAssertTrue(vertices.contains { vertex in
+                    vertex.color == Map3DPalette.concrete && abs(vertex.x - centre) < 0.45 && vertex.y < -4.8
+                        && near(vertex.z, 0.44)
+                }, "V plinth \(centre) \(label)")
+            }
+            XCTAssertTrue(front.allSatisfy { vertex in
+                [-14.2, -8.8, 1.6, 10.2].contains { (centre: Float) in abs(vertex.x - centre) < 1.5 }
+            }, label)
+            XCTAssertTrue(sage.contains { vertex in vertex.y > 4 && vertex.z > 3 }, "platform columns \(label)")
+
+            // The clerestory glazing under the peak, both long sides.
+            let clerestory = vertices.filter { vertex in vertex.color == Map3DPalette.paneSky && vertex.z > 9 }
+            for side: Float in [-3.1, 3.1] {
+                XCTAssertTrue(clerestory.contains { vertex in near(vertex.x, -5) && near(vertex.y, side) }, label)
+            }
+
+            // The front steps between x −7.8 and 1.4: three treads close
+            // up, a single slope from the lowest edge far.
+            let treads: [(y: Float, z: Float)] = far ? [(-4.68, 0.22)] : [(-4.68, 0.22), (-4.22, 0.44), (-3.76, 0.65)]
+            for tread in treads {
+                for end: Float in [-7.8, 1.4] {
+                    XCTAssertTrue(vertices.contains { vertex in
+                        vertex.color == Map3DPalette.concrete && near(vertex.x, end) && near(vertex.y, tread.y)
+                            && near(vertex.z, tread.z)
+                    }, "step \(tread.z) \(end) \(label)")
+                }
+            }
+        }
+        // The far model drops the clerestory's silver mullions.
+        let closeUp = try XCTUnwrap(ruisui.model())
+        XCTAssertTrue(closeUp.vertices.contains { vertex in vertex.color == Map3DPalette.concreteWalls[2] && vertex.z > 9 })
+    }
+
+    /// Decision 1583: Guangfu's two-storey middle block under its wavy
+    /// roof, the low canopy's two raised wings, the timber louvres, the
+    /// tall brick piers and the grey colonnade along the forecourt.
+    func testGuangfuStationDecodesAndShowsArchitecturalFeatures() throws {
+        let guangfu = Map3DStudioStation.guangfu
+        XCTAssertEqual(guangfu.meshPalette, [
+            Map3DPalette.tymetroRoof, Map3DPalette.concreteWalls[2], Map3DPalette.tankSteel,
+            Map3DPalette.limestoneWarm, Map3DPalette.shopInterior, Map3DPalette.trunk,
+            Map3DPalette.cityRoofs[1].color, Map3DPalette.concrete, Map3DPalette.tymetroDark,
+            Map3DPalette.paneSky,
+        ])
+        for far in [false, true] {
+            let model = try checkedStudioModel(guangfu, name: "光復", far: far, canopy: 5.75,
+                                               farPalette: guangfu.meshPalette)
+            let vertices = model.vertices, label = model.name
+            func near(_ value: Float, _ target: Float) -> Bool { abs(value - target) < 0.01 }
+
+            // The upper roof covers only the middle block, highest at x −12.6.
+            XCTAssertEqual(model.maximum.z, 9.2, accuracy: 0.001, label)
+            let roof = vertices.filter { vertex in vertex.color == Map3DPalette.tymetroRoof }
+            let upper = roof.filter { vertex in vertex.z > 7 }
+            XCTAssertEqual(upper.map(\.x).min() ?? 0, -15.2, accuracy: 0.01, label)
+            XCTAssertEqual(upper.map(\.x).max() ?? 0, 13.2, accuracy: 0.01, label)
+            XCTAssertTrue(roof.contains { vertex in near(vertex.x, -12.6) && near(vertex.z, 9.2) }, label)
+            // The low canopy's wings crest at x −21.5 and 19.5, beyond the block.
+            for (x, z): (Float, Float) in [(-21.5, 5.2), (19.5, 4.6)] {
+                XCTAssertTrue(roof.contains { vertex in near(vertex.x, x) && near(vertex.y, -5.7) && near(vertex.z, z) },
+                              "wing \(x) \(label)")
+                XCTAssertLessThan(roof.filter { vertex in near(vertex.x, x) }.map(\.z).max() ?? 99, z + 0.01, label)
+            }
+
+            // Timber louvres on the front, up to the upper floor.
+            let louvres = vertices.filter { vertex in vertex.color == Map3DPalette.trunk && vertex.y < -2.5 }
+            XCTAssertLessThan(louvres.map(\.z).min() ?? 99, 1.3, "louvres \(label)")
+            XCTAssertGreaterThan(louvres.map(\.z).max() ?? 0, 7.5, "louvres \(label)")
+            // Brick piers rising to the upper roof between them.
+            let piers = vertices.filter { vertex in vertex.color == Map3DPalette.shopInterior && vertex.z > 8.5 }
+            XCTAssertTrue(piers.contains { vertex in near(vertex.x, -13.42) && vertex.y < -2 }, "piers \(label)")
+            XCTAssertTrue(piers.contains { vertex in vertex.y > 3 }, "piers \(label)")
+            // The grey colonnade in front: twelve columns close up, six far,
+            // from the ground to under the canopy.
+            let columns = vertices.filter { vertex in vertex.color == Map3DPalette.cityRoofs[1].color && vertex.y < -4.5 }
+            XCTAssertEqual(Set(columns.map(\.x)).count, far ? 12 : 24, "colonnade \(label)")
+            XCTAssertLessThan(columns.map(\.z).min() ?? 99, 0.1, "colonnade \(label)")
+            XCTAssertGreaterThan(columns.map(\.z).max() ?? 0, 4.8, "colonnade \(label)")
+            XCTAssertTrue(vertices.contains { vertex in vertex.color == Map3DPalette.cityRoofs[1].color && vertex.y > 5.7 },
+                          "platform columns \(label)")
         }
     }
 

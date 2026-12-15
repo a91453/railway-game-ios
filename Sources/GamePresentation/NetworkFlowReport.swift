@@ -95,7 +95,9 @@ public struct NetworkFlowReport: Equatable, Sendable {
                 let count = (Int64(intensity.rounded())).groupedText
                 return language.text("\(count) riders/km", "\(count) 人次／公里")
             case .peakTrains:
-                return language.text(peakTrains == 1 ? "1 train" : "\(peakTrains) trains", "\(peakTrains) 列")
+                return peakTrains == 1
+                    ? language.text("1 train", "1 列")
+                    : language.text("\(peakTrains) trains", "\(peakTrains) 列")
             }
         }
     }

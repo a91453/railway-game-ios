@@ -30,10 +30,9 @@ public enum AdvancedDetails {
         var parts: [String] = []
         let routed = line.routePreferences.count + line.patterns.reduce(0) { $0 + $1.routePreferences.count }
         if routed > 0 {
-            parts.append(language.text(
-                routed == 1 ? "1 leg on set tracks" : "\(routed) legs on set tracks",
-                "\(routed) 段指定進路"
-            ))
+            parts.append(routed == 1
+                ? language.text("1 leg on set tracks", "1 段指定進路")
+                : language.text("\(routed) legs on set tracks", "\(routed) 段指定進路"))
         }
         if line.targetHeadways != .none || line.patterns.contains(where: { $0.targetHeadways != .none }) {
             parts.append(language.text("target headways", "目標班距"))

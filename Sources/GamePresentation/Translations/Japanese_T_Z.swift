@@ -1285,6 +1285,8 @@ Y{0} {1} {2}	{0}年目 {1} {2}
 Zhudong! They say the cement works and the forest yards were what kept this town busy in my day. We got off here by the hundred, lunch boxes in hand, and the platform was all noise.	竹東だ！わしらのころは、セメント工場と林場がこの町を支えていたそうだ。弁当箱を手に何百人もここで降りて、ホームはいつも大にぎわいだった。
 Zone	用途地域
 Zone cells inside the map, at most {0} cells a side at a time.	用途地域は地図内で、1回に一辺{0}マスまでです。
+Zoned 1 cell: {0}.	1マスを「{0}」に指定しました。
+Zoned {0} cells: {1}.	{0}マスを「{1}」に指定しました。
 Zoned: {0}	用途地域：{0}
 Zones near a station fill in once its trains carry passengers and the town grows.	駅の近くの用途地域は、列車が乗客を運び都市が成長すると埋まっていきます。
 Zoning	用途地域

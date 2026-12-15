@@ -16,11 +16,11 @@ final class KansaiQuadInterchangeTests: XCTestCase {
     static let metre = RealLineAcquisition.metre
     static let jr = "jrwest:A", loop = "jrwest:O", midosuji = "osakametro:M", hankyu = "hankyu:HK"
     static let sanyo = "sanyoshinkansen:SYK", tokaido = "tokaidoshinkansen:TK"
-    static let version = "quad-core-33-v1"
+    static let contractVersion = "quad-core-33-v1"
     static let checker = QuadInterchangeChecker.standard
 
     static func context(_ order: [String] = [KansaiQuadInterchangeTests.jr], line: String? = KansaiQuadInterchangeTests.jr) -> QuadInterchangeContext {
-        QuadInterchangeContext(line: line, version: version, purchaseOrder: order)
+        QuadInterchangeContext(line: line, version: contractVersion, purchaseOrder: order)
     }
 
     /// A point `x` metres east and `y` south.
@@ -80,7 +80,7 @@ final class KansaiQuadInterchangeTests: XCTestCase {
         XCTAssertEqual(found.tracks, ["jrwest:A/EU", "jrwest:A/LU"])
         XCTAssertEqual(found.measured, 3.5, accuracy: 1e-9)
         XCTAssertEqual(found.required, 4, accuracy: 1e-9)
-        XCTAssertEqual(found.version, Self.version)
+        XCTAssertEqual(found.version, Self.contractVersion)
         XCTAssertEqual(found.purchaseOrder, [Self.jr])
         XCTAssertLessThan(found.margin, 0)
     }
