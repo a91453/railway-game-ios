@@ -433,6 +433,34 @@ enum Map3DYuliStation {
     ]
 }
 
+/// Decision 1583: Ruisui's 2016 station, under an S-shaped metal roof
+/// with a clerestory ribbon, on four pairs of sage V columns.
+enum Map3DRuisuiStation {
+    /// GLB order: roofMetal, fasciaSteel, canopySoffit, stoneWall,
+    /// vColumnSage, plinthConcrete, mullionSilver, shutterSilver,
+    /// frameDark, paneSky (the far model has no mullionSilver).
+    static let meshPalette: [UInt32] = [
+        Map3DPalette.tymetroRoof, Map3DPalette.tymetroHardware, Map3DPalette.tankSteel,
+        Map3DPalette.cityRoofs[1].color, Map3DPalette.taipeiTempleRoofGreen, Map3DPalette.concrete,
+        Map3DPalette.concreteWalls[2], Map3DPalette.tymetroSilver, Map3DPalette.tymetroDark,
+        Map3DPalette.paneSky,
+    ]
+}
+
+/// Decision 1583: Guangfu's 2016 station, two arched wings with timber
+/// louvres between brick piers behind a colonnade of grey columns.
+enum Map3DGuangfuStation {
+    /// GLB order: roofMetal, fasciaWhite, canopySoffit, wallCream,
+    /// brickPier, louverWood, columnGrey, plinthConcrete, frameDark,
+    /// paneSky.
+    static let meshPalette: [UInt32] = [
+        Map3DPalette.tymetroRoof, Map3DPalette.concreteWalls[2], Map3DPalette.tankSteel,
+        Map3DPalette.limestoneWarm, Map3DPalette.shopInterior, Map3DPalette.trunk,
+        Map3DPalette.cityRoofs[1].color, Map3DPalette.concrete, Map3DPalette.tymetroDark,
+        Map3DPalette.paneSky,
+    ]
+}
+
 /// Decision 929: the real stations whose building is the studio's own
 /// model of it, by the catalog's id. The models' own space is the generic
 /// station's (decision 899): metres, +x along the platforms, +y towards
@@ -473,6 +501,9 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
     case fuli = "station-tra_sched-a040f676"
     /// Decision 1563.
     case yuli = "station-tra_sched-7d7ee06e"
+    /// Decision 1583.
+    case ruisui = "station-tra_sched-db8a829d"
+    case guangfu = "station-tra_sched-25fe06cf"
 
     /// How far behind the origin the platform side's clear line is for
     /// platform-side buildings.
@@ -487,11 +518,13 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
 
     /// Whether the model's platform side is a straight wall short of the
     /// clear line (Tainan's and Chiayi's at y 4.5, no eaves), or a canopy
-    /// short of it (Beimen's at y 4.8, Guanshan's, Fuli's and Yuli's at y 5.8).
+    /// short of it (Beimen's at y 4.8, Guanshan's, Fuli's, Yuli's and
+    /// Ruisui's at y 5.8, Guangfu's at y 5.75).
     /// Draw that wall or canopy on the line.
     var backsOnThePlatforms: Bool {
         self == .tainan || self == .chiayi || self == .beimen
-            || self == .guanshanOld || self == .fuli || self == .yuli || keepsKitForecourt
+            || self == .guanshanOld || self == .fuli || self == .yuli
+            || self == .ruisui || self == .guangfu || keepsKitForecourt
     }
 
     /// Coordinate quantisation per metre (`100` for `--centimetres` models
@@ -526,6 +559,8 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
         case .guanshanOld: "station-guanshan-old"
         case .fuli: "station-fuli"
         case .yuli: "station-yuli"
+        case .ruisui: "station-ruisui"
+        case .guangfu: "station-guangfu"
         }
     }
 
@@ -555,6 +590,8 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
         case .guanshanOld: Map3DGuanshanOldStation.meshPalette
         case .fuli: Map3DFuliStation.meshPalette
         case .yuli: Map3DYuliStation.meshPalette
+        case .ruisui: Map3DRuisuiStation.meshPalette
+        case .guangfu: Map3DGuangfuStation.meshPalette
         }
     }
 
@@ -586,6 +623,8 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
         case .guanshanOld: Map3DGuanshanOldStation.encoded[name]
         case .fuli: Map3DFuliStation.encoded[name]
         case .yuli: Map3DYuliStation.encoded[name]
+        case .ruisui: Map3DRuisuiStation.encoded[name]
+        case .guangfu: Map3DGuangfuStation.encoded[name]
         }
         guard let text, let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, perMetre: perMetre)
@@ -717,6 +756,10 @@ extension Map3DFuliStation {
     static var encoded: [String: String] { Map3DMeshData.Map3DFuliStationMesh.encoded }
 }
 
+extension Map3DGuangfuStation {
+    static var encoded: [String: String] { Map3DMeshData.Map3DGuangfuStationMesh.encoded }
+}
+
 extension Map3DGuanshanOldStation {
     static var encoded: [String: String] { Map3DMeshData.Map3DGuanshanOldStationMesh.encoded }
 }
@@ -747,6 +790,10 @@ extension Map3DRinanStation {
 
 extension Map3DRuifangStation {
     static var encoded: [String: String] { Map3DMeshData.Map3DRuifangStationMesh.encoded }
+}
+
+extension Map3DRuisuiStation {
+    static var encoded: [String: String] { Map3DMeshData.Map3DRuisuiStationMesh.encoded }
 }
 
 extension Map3DShanjiaStation {
