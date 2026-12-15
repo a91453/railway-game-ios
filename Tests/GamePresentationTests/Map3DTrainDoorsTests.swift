@@ -323,7 +323,7 @@ final class Map3DTrainDoorsTests: XCTestCase {
                         continue
                     }
                     let width = door.x.upperBound - door.x.lowerBound
-                    let double = !Doors.singleLeaf(name) && width >= 1.15
+                    let double = name.hasPrefix("set-meitetsu2000-") || (!Doors.singleLeaf(name) && width >= 1.15)
                     let mid = (door.x.upperBound + door.x.lowerBound) / 2
                     let travels: [Float] = double ? [0.42 * width, -0.42 * width] : [(mid >= 0 ? -1 : 1) * min(0.85 * width, 0.72)]
                     if double { doubles += 1 } else { singles += 1 }
@@ -498,6 +498,7 @@ final class Map3DTrainDoorsTests: XCTestCase {
                               // Decision 1347: the green tram, its cars two sections each.
                               "greenTram"]
         + phase2B + kansaiWave3 + [Map3DNankai8300.key, Map3DHankyu8000.key, Map3DHankyu9000.key, Map3DKitaOsaka8000.key, Map3DHankyu1300.key, Map3DOsakaMetro25.key, Map3DKintetsu9020.key, Map3DHanshin8000.key, Map3DOsakaMetro20.key, Map3DOsakaMetro30000A.key] + kitaOsakaHanshin + osakaMetro22And23
+        + [Map3DMeitetsu2000.key]
 
     /// Decision 1458: the eight Kansai cars of wave 3.
     static let kansaiWave3 = ["osakaMetro400", "osakaMetro66", "jrWest321", "jrWest207", "kintetsu5820", "kintetsu8A",
@@ -586,9 +587,10 @@ final class Map3DTrainDoorsTests: XCTestCase {
         // decision 1470: and the Kintetsu 9020 series's 2 meshes and 16 doors;
         // decision 1473: and the Hanshin 8000 series's 2 meshes and 24 doors;
         // decision 1474: and the Osaka Metro 30000A series's 2 meshes and 24 doors;
-        // decision 1475: and the Osaka Metro 20 series's 2 meshes and 24 doors.
-        XCTAssertEqual(used.count, 168)
-        XCTAssertEqual(doors, 1436)
+        // decision 1475: and the Osaka Metro 20 series's 2 meshes and 24 doors;
+        // decision 1555: and Mu-Sky's 4 meshes and 16 doors.
+        XCTAssertEqual(used.count, 172)
+        XCTAssertEqual(doors, 1452)
     }
 
     /// Decision 1347: whether `car`'s doors (each its left and right

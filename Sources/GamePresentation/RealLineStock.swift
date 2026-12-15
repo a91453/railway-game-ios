@@ -187,6 +187,7 @@ public enum RealLineStock {
         case Map3DHanshin5700.key: language.text("Hanshin Series 5700", "阪神 5700 系")
         // Decision 1473: the Hanshin Main Line's 8000 series express fleet.
         case Map3DHanshin8000.key: language.text("Hanshin Series 8000", "阪神 8000 系")
+        case Map3DMeitetsu2000.key: language.text("Meitetsu Series 2000 Mu-Sky", "名鐵 2000 系 μSKY")
         // Decision 1041 (continued): the Kumamoto City Tram's.
         case Map3DKumamotoTram.key: language.text("Kumamoto low-floor tram", "熊本市電低地板電車")
         // Decision 1116: the Nagasaki trams' three types.

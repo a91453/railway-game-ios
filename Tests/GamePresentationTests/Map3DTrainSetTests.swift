@@ -203,6 +203,12 @@ final class Map3DTrainSetTests: XCTestCase {
                 let kagoshima = Map3DKagoshimaTram.Unit.allCases.contains { [$0.key, $0.key + "Far"].contains(set.key) }
                 // Decision 1123: the Wenhu line's rubber-tyred cars, 2.54 and 2.56 m wide.
                 let wenhu = Self.wenhu.contains(set.key)
+                let muSky = registered?.id == Map3DMeitetsu2000.key
+                if muSky {
+                    let cab = name == set.headName || name == set.tailName
+                    XCTAssertEqual(model.length, cab ? 19.415 : 19.600, accuracy: 0.002, name)
+                    XCTAssertEqual(model.maximum.y - model.minimum.y, 2.700, accuracy: 0.001, name)
+                }
                 XCTAssertTrue((alishan ? 2.1...2.35 : nanakuma ? 2.45...2.55 : maglev ? 3.65...3.75 : steamCoach ? 2.36...2.40
                                : kumamoto ? 2.39...2.41 : nagasaki ? 2.29...2.31 : kagoshima ? 2.43...2.48 : wenhu ? 2.53...2.57 : 2.6...3.5).contains(model.maximum.y - model.minimum.y), "\(name): \(model.maximum.y - model.minimum.y) m wide")
                 XCTAssertEqual(model.minimum.z, 0, accuracy: 0.1, "\(name) stands on the rail")
@@ -245,6 +251,8 @@ final class Map3DTrainSetTests: XCTestCase {
                     : [Map3DHanshin5700.key, Map3DHanshin5700.key + "Far", Map3DHanshin8000.key, Map3DHanshin8000.key + "Far"].contains(set.key) ? 3.6...4.7
                     // Decision 1461: the Nankai 8300's cab cars, their pantographs raised to 4.65 m.
                     : [Map3DNankai8300.key, Map3DNankai8300.key + "Far"].contains(set.key) ? 3.6...4.7
+                    // Decision 1555: Mu-Sky's raised pantographs on cars 3 and 4.
+                    : muSky ? 3.9...4.6
                     // Decision 1291: the Keihan 8000's car 1 and car 7, their two pantographs raised to 4.70 m.
                     : [Map3DKeihan8000.key, Map3DKeihan8000.key + "Far"].contains(set.key) ? 3.6...4.8
                     // Decision 1294: the Kintetsu 80000's pantograph cars, raised to 4.70 m.
