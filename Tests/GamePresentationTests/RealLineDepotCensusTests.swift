@@ -96,7 +96,7 @@ final class RealLineDepotCensusTests: XCTestCase {
             .deletingLastPathComponent().deletingLastPathComponent()
         let held = try RealLineRuns.metroLines(data: Data(contentsOf: root.appendingPathComponent("tools/kansai-map/held_runs.json")))
         XCTAssertTrue(held.isEmpty, "Review any new held lines separately from the sale list")
-        XCTAssertEqual(tables.count, 69)
+        XCTAssertEqual(tables.count, 70)
         var sites: [RealLineDepotSite] = []
         for (key, runs) in tables {
             if key == "kyushushinkansen:KS2" || key.contains(" to ") {
@@ -108,14 +108,14 @@ final class RealLineDepotCensusTests: XCTestCase {
             if key == "kumamotocity:B" || key == "kagoshimatram:2" { continue }
             try checkCapacity(id, runs: runs)
         }
-        XCTAssertEqual(sites.count, 34)
-        XCTAssertEqual(sites.reduce(0) { $0 + $1.sidings }, 459)
+        XCTAssertEqual(sites.count, 36)
+        XCTAssertEqual(sites.reduce(0) { $0 + $1.sidings }, 475)
         sites += RealLineDepotSite.sites(of: KyushuShinkansenOldMapTests.south)
         let beside = sites.filter { $0.stablesFor != nil }
         XCTAssertEqual(Set(beside.map(\.chinese)), [
-            "花蓮機務段", "新大阪引上線", "鳥飼車輛基地", "西大寺檢車區", "博多綜合車輛所", "川內留置線", "熊本綜合車輛所",
+            "花蓮機務段", "臺東機務分段", "新大阪引上線", "鳥飼車輛基地", "西大寺檢車區", "博多綜合車輛所", "川內留置線", "熊本綜合車輛所",
         ])
-        XCTAssertEqual(beside.filter(\.standsClearOfItsCrossover).map(\.chinese), ["花蓮機務段"])
+        XCTAssertEqual(Set(beside.filter(\.standsClearOfItsCrossover).map(\.chinese)), ["花蓮機務段", "臺東機務分段"])
         for site in beside {
             let marks = RealLineDepotLayout.marks(at: 0, ramp: site.rampLength)
             XCTAssertEqual(marks.map { $0 / RealLineAcquisition.metre }, [-130, -30, 0, 140, 170, 270], site.english)
@@ -150,7 +150,7 @@ final class RealLineDepotCensusTests: XCTestCase {
         let ids = cards.flatMap { $0 }
         let expected: (lines: Int, yards: Int, sets: Int)
         switch map {
-        case .taiwan: expected = (19, 15, 234)
+        case .taiwan: expected = (20, 17, 250)
         case .hongKong: expected = (6, 2, 36)
         case .fukuoka: expected = (17, 11, 198)
         case .kansai: expected = (16, 6, 239)
