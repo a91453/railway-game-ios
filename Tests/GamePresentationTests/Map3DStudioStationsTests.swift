@@ -37,6 +37,7 @@ final class Map3DStudioStationsTests: XCTestCase {
             .beimen: (1772, 484, 16.5, 6.2),
             .zhuifen: (2568, 1016, 20.42, 7.2), .baoan: (2204, 800, 21.1, 6.8),
             .jiji: (2532, 1168, 24.84, 6.6),
+            .guanshanOld: (2894, 1094, 20.0, 7.6), .fuli: (1844, 864, 28.0, 9.2),
         ]
         for own in Map3DStudioStation.allCases {
             let want = try XCTUnwrap(expected[own])
@@ -80,6 +81,8 @@ final class Map3DStudioStationsTests: XCTestCase {
         XCTAssertEqual(try station("station-tra_sched-3acfda8b").name, "追分")
         XCTAssertEqual(try station("station-tra_sched-7711185c").name, "保安")
         XCTAssertEqual(try station("station-tra_sched-29dab41a").name, "集集")
+        XCTAssertEqual(try station("station-tra_sched-d399d60f").name, "關山")
+        XCTAssertEqual(try station("station-tra_sched-a040f676").name, "富里")
         for own in Map3DStudioStation.allCases {
             var kit = StationKitBuilder()
             kit.house(try station(own.rawValue))
@@ -283,6 +286,67 @@ final class Map3DStudioStationsTests: XCTestCase {
             XCTAssertFalse(top.isEmpty, "far \(far)")
             XCTAssertTrue(top.allSatisfy { $0.color == Map3DPalette.arcade }, "far \(far)")
             XCTAssertLessThan(top.map(\.y).max() ?? 99, 0, "far \(far)")
+        }
+    }
+
+    /// Decision 1549: the two Taitung Line stations keep their distinctive
+    /// facades and their platform-side canopies at both viewing distances.
+    func testGuanshanOldAndFuliStationsDecodeAndShowArchitecturalFeatures() throws {
+        let guanshan = Map3DStudioStation.guanshanOld, fuli = Map3DStudioStation.fuli
+        XCTAssertEqual(guanshan.meshPalette, [
+            Map3DPalette.bracketGreen, Map3DPalette.wallCream, Map3DPalette.taipeiTempleSoffitWarm,
+            Map3DPalette.cityRoofs[1].color, Map3DPalette.concrete, Map3DPalette.roofSlate,
+            Map3DPalette.timber, Map3DPalette.tymetroDark,
+        ])
+        XCTAssertEqual(fuli.meshPalette, [
+            Map3DPalette.wallCream, Map3DPalette.limestoneWarm, Map3DPalette.trunk,
+            Map3DPalette.trackPad, Map3DPalette.concrete, Map3DPalette.cityRoofs[1].color,
+            Map3DPalette.tymetroDark, Map3DPalette.paneSky, Map3DPalette.redBrick,
+        ])
+        func checkedVertices(_ own: Map3DStudioStation, name: String, far: Bool) throws -> [Map3DVertex] {
+            let entry = try station(own.rawValue)
+            XCTAssertEqual(entry.name, name)
+            XCTAssertEqual(entry.profile, .regional)
+            let model = try XCTUnwrap(own.model(far: far))
+            let label = "\(name) far \(far)"
+            var kit = StationKitBuilder(), recipe = StationKitBuilder()
+            if far {
+                kit.studioStation(own, far: true)
+            } else {
+                kit.house(entry)
+            }
+            recipe.genericHouse(entry, expansion: nil, far: far)
+            XCTAssertEqual(kit.mesh.triangleCount, model.triangleCount, label)
+            XCTAssertNotEqual(kit.mesh.triangleCount, recipe.mesh.triangleCount, label)
+            XCTAssertEqual(model.maximum.y, 5.8, accuracy: 0.001, label)
+            XCTAssertEqual(try XCTUnwrap(kit.mesh.bounds).min.x, 7, accuracy: 0.01, label)
+            XCTAssertEqual(Set(model.vertices.map(\.color)), Set(own.meshPalette), label)
+            return model.vertices
+        }
+        for far in [false, true] {
+            let old = try checkedVertices(guanshan, name: "關山", far: far)
+            XCTAssertTrue(old.contains { $0.color == Map3DPalette.taipeiTempleSoffitWarm && $0.y < -3 && $0.z > 4 }, "far \(far)")
+            // The five corners of the broken-slope gable above the front porch.
+            let gable = old.filter { $0.color == Map3DPalette.wallCream && $0.y < -3 }
+            let outline: [(Float, Float)] = [(-2.49, 4.52), (-1.15, 6.42), (1, 7.36), (3.15, 6.42), (4.49, 4.52)]
+            for (x, z) in outline {
+                XCTAssertTrue(gable.contains { abs($0.x - x) < 0.02 && abs($0.z - z) < 0.02 }, "gable \(x), \(z) far \(far)")
+            }
+            for colour in [Map3DPalette.bracketGreen, Map3DPalette.cityRoofs[1].color] {
+                XCTAssertTrue(old.contains { $0.color == colour && $0.y > 5.7 && $0.z > 3 }, "canopy far \(far)")
+            }
+
+            let hall = try checkedVertices(fuli, name: "富里", far: far)
+            let tower = hall.filter { $0.color == Map3DPalette.wallCream && $0.z > 8.5 }
+            XCTAssertFalse(tower.isEmpty, "far \(far)")
+            XCTAssertTrue(tower.allSatisfy { $0.x < -5 }, "far \(far)")
+            XCTAssertTrue(hall.contains { $0.color == Map3DPalette.limestoneWarm && $0.x > 5 && $0.z > 6 }, "granary far \(far)")
+            XCTAssertTrue(hall.contains { $0.color == Map3DPalette.trunk && $0.y < -3 }, "louvers far \(far)")
+            XCTAssertTrue(hall.contains { $0.color == Map3DPalette.redBrick && $0.x < -5 && $0.y < 0 }, "brick far \(far)")
+            // Both ends of the same recessed glazing on the forecourt side.
+            let panes = hall.filter { $0.color == Map3DPalette.paneSky && abs($0.y + 1.65) < 0.02 }
+            XCTAssertTrue(panes.contains { $0.z < 0.2 }, "window base far \(far)")
+            XCTAssertTrue(panes.contains { $0.z > 2.5 }, "window top far \(far)")
         }
     }
 

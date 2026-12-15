@@ -49,6 +49,20 @@ final class NewsLogTests: XCTestCase {
         XCTAssertEqual(both.text(in: .english), "Hello")
         XCTAssertEqual(both.text(in: .traditionalChinese), "你好")
         XCTAssertEqual(only.text(in: .english), "已儲存")
+        XCTAssertEqual(only.text(in: .japanese), "已儲存")
+    }
+
+    func testJapaneseNewsTranslatesStoredSentencesAndKeepsTheirArguments() {
+        var log = NewsLog()
+        let goal = log.add(day: 1, .goal, english: "Goal met: 1,000", chinese: "達成目標：一千")
+        XCTAssertEqual(goal.text(in: .japanese), "目標達成：1,000")
+        XCTAssertEqual(goal.text(in: .english), "Goal met: 1,000")
+        XCTAssertEqual(goal.text(in: .traditionalChinese), "達成目標：一千")
+
+        let sold = log.add(day: 2, .success, english: "The air route is sold.", chinese: nil)
+        XCTAssertEqual(sold.text(in: .japanese), "航空路線を売却しました。")
+        XCTAssertEqual(sold.text(in: .traditionalChinese), "The air route is sold.")
+        XCTAssertEqual(log.add(day: 3, .advice, english: nil, chinese: nil).text(in: .japanese), "")
     }
 
     func testTheLogRoundTripsAndRefusesAnOutOfOrderOrLaterFile() throws {

@@ -327,7 +327,7 @@ public struct CompanyRank: Hashable, Sendable {
             return language.text("The top of the railway world.", "已經是鐵道界的頂點。")
         }
         return language.text(
-            "\(points) point\(points == 1 ? "" : "s") to \(next.title(in: .english))",
+            "\(points) point\(points == 1 ? "" : "s") to \(next.title(in: language))",
             "再 \(points) 分升為\(next.title(in: .traditionalChinese))"
         )
     }

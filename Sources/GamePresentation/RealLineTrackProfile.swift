@@ -28,14 +28,18 @@ import Map3DTrackLayout
 // Decision 1360 (TAIWAN-MIXED-TRACK-AND-NORTH-LINK): the purchase asks
 // it. ``RealBranchLine/trackLegs(stops:)`` gives the laying each leg's
 // tracks, from the line's own profile; the second track runs along the
-// line's run of double legs only (``secondTrack(legs:spans:laid:gap:ramp:)``),
+// line's run of double legs only (``secondTracks(legs:spans:laid:gap:ramp:)``),
 // out from the first past the station its double legs begin at and back
 // onto it past the one they end at, so both tracks have a platform at a
 // cut; a station of a single stretch is laid as a single line's is, with
 // the loops its timetable stands trains on. A line of two tracks all its
-// way, or one, is laid exactly as before. A line whose double legs come
-// in more than one run (the Taitung Line, declared here for the sale that
-// lays it) is not laid yet.
+// way, or one, is laid exactly as before.
+//
+// Decision 1363 (TAITUNG-LINE-AND-MULTI-DOUBLE-RUNS): a line whose double
+// legs come in more than one run (the Taitung Line's four) has a second
+// track for each run (``secondTracks(legs:spans:laid:gap:ramp:)``), each
+// leaving and rejoining the first past its own cuts, each its own piece
+// of the purchase.
 //
 // Neither reference lays a line whose track count changes on the way:
 // native.
@@ -429,10 +433,9 @@ extension RealLineTrackProfile {
     /// Decision 1360: TRA's Taitung Line, Taitung to Hualien as `tra.json`
     /// has its stations, as the line's measured sections give it
     /// (`tra_track_sections.json`): eight stretches, double and single by
-    /// turns, 50 km of two tracks and 101 km of one. Declared for the sale
-    /// that lays it; it is not on sale yet, and its double legs come in
-    /// four runs, which the purchase does not lay yet
-    /// (``secondTrack(legs:spans:laid:gap:ramp:)``).
+    /// turns, 50 km of two tracks and 101 km of one. Decision 1363: on
+    /// sale, its double legs' four runs each with a second track of its
+    /// own (``secondTracks(legs:spans:laid:gap:ramp:)``).
     static let taitungLine = RealLineTrackProfile(lines: ["tra:臺東線"], segments: [
         TrackSegmentSpec(from: "臺東", to: "山里", tracks: 2),
         TrackSegmentSpec(from: "山里", to: "東里", tracks: 1),
@@ -493,38 +496,54 @@ extension RealLineTrackProfile {
     }
 
     /// Where the second track of a line whose legs are `legs` runs along
-    /// its way, by its stations' stretches there (`spans`, one a stop in
-    /// the line's order: a station's platforms and loops, as the purchase
-    /// lays them). `laid` is where a line of two tracks all its way has it
-    /// (from past its first station's stretch to short of its last's, out
-    /// beside the first over `out`), and such a line keeps it. A line with
-    /// one run of double legs that begins or ends at a station between its
-    /// ends (a cut) has it leave the first track `gap` and `ramp` short of
-    /// that station's stretch, out beside it over `ramp`, and come back
-    /// onto it as far past the stretch of the station the run ends at, so
-    /// both tracks have a platform at a cut and the single legs beyond
-    /// have the first track alone. `nil` where it has no double leg, more
-    /// than one run of them (not laid yet), or a turnout that would stand
-    /// in the stretch of the station before or after it.
-    static func secondTrack(
+    /// its way, one stretch for each of its runs of double legs
+    /// (``doubleRuns(of:)``), in the line's order, by its stations'
+    /// stretches there (`spans`, one a stop in the line's order: a
+    /// station's platforms and loops, as the purchase lays them). `laid`
+    /// is where a line of two tracks all its way has it (from past its
+    /// first station's stretch to short of its last's, out beside the
+    /// first over `out`), and such a line keeps it, as its one stretch. A
+    /// run of double legs that begins or ends at a station between the
+    /// line's ends (a cut) has its stretch leave the first track `gap` and
+    /// `ramp` short of that station's stretch, out beside it over `ramp`,
+    /// and come back onto it as far past the stretch of the station the run
+    /// ends at, so both tracks have a platform at a cut and the single legs
+    /// beyond have the first track alone; a run from or to an end of the
+    /// line has `laid`'s end there. `nil` where it has no double leg, or a
+    /// turnout would stand in the stretch of the station before or after
+    /// its run, or within `gap` of the turnout of the stretch before it.
+    ///
+    /// Decision 1363 (TAITUNG-LINE-AND-MULTI-DOUBLE-RUNS): every run, each
+    /// stretch laid on its own (the Taitung Line's four); decision 1360
+    /// laid only one.
+    static func secondTracks(
         legs: [Int], spans: [ClosedRange<Double>], laid: (a: Double, b: Double, out: Double), gap: Double, ramp: Double
-    ) -> (a: Double, b: Double, out: Double)? {
+    ) -> [(a: Double, b: Double, out: Double)]? {
         // A line of two tracks all its way (every line sold before
         // decision 1360 that has a second track): as it was laid.
-        guard !legs.allSatisfy({ $0 >= 2 }) else { return laid }
+        guard !legs.allSatisfy({ $0 >= 2 }) else { return [laid] }
         let runs = doubleRuns(of: legs)
-        guard runs.count == 1, let run = runs.first, spans.count == legs.count + 1 else { return nil }
-        var second = laid
-        if run.lowerBound > 0 {
-            second.a = spans[run.lowerBound].lowerBound - gap - ramp
-            second.out = ramp
-            guard second.a > spans[run.lowerBound - 1].upperBound + gap else { return nil }
+        guard !runs.isEmpty, spans.count == legs.count + 1 else { return nil }
+        var stretches: [(a: Double, b: Double, out: Double)] = []
+        for run in runs {
+            var second = laid
+            if run.lowerBound > 0 {
+                second.a = spans[run.lowerBound].lowerBound - gap - ramp
+                second.out = ramp
+                guard second.a > spans[run.lowerBound - 1].upperBound + gap else { return nil }
+            }
+            if run.upperBound < spans.count - 1 {
+                second.b = spans[run.upperBound].upperBound + gap + ramp
+                guard second.b < spans[run.upperBound + 1].lowerBound - gap else { return nil }
+            }
+            // A single edge of the first track alone between the turnout
+            // the stretch before rejoins it at and the one this leaves at.
+            if let before = stretches.last {
+                guard second.a > before.b + gap else { return nil }
+            }
+            stretches.append(second)
         }
-        if run.upperBound < spans.count - 1 {
-            second.b = spans[run.upperBound].upperBound + gap + ramp
-            guard second.b < spans[run.upperBound + 1].lowerBound - gap else { return nil }
-        }
-        return second
+        return stretches
     }
 }
 

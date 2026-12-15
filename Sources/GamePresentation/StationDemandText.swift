@@ -706,8 +706,8 @@ extension GameSession {
     public func setSelectedStationOperationMode(_ mode: StationOperationMode) {
         guard let station = requireSelectedStation() else { return }
         perform(.setStationOperationMode(station.id, mode)) { _, _, _ in
-            language.text("\(station.name): \(mode.title(in: .english)).",
-                                 "\(station.name)：\(mode.title(in: .traditionalChinese))。")
+            language.text("\(station.name): \(mode.title(in: language))." as DisplayTextTemplate,
+                          "\(station.name)：\(mode.title(in: .traditionalChinese))。")
         }
     }
 

@@ -99,7 +99,7 @@ public struct StationExpansionCard: Hashable, Sendable {
     public func offerTitle(in language: DisplayLanguage) -> String? {
         guard let offer else { return nil }
         return language.text(
-            "Expand: \(offer.expansion.title(in: .english).lowercased())",
+            "Expand: \(offer.expansion.title(in: language).lowercased())",
             "擴建：\(offer.expansion.title(in: .traditionalChinese))"
         )
     }
