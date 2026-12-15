@@ -36,7 +36,10 @@ final class Map3DTrainOwnGlassTests: XCTestCase {
     private func passengerGlass(in model: Map3DModelPack.Model) throws -> [Bool]? {
         let text: String
         let slot: UInt8
-        if let mesh = Map3DKintetsu5820.encoded[model.name] {
+        if let mesh = Map3DKintetsu5200.encoded[model.name] {
+            text = mesh
+            slot = 8 // Slot 7 includes the dark edges and dividers of the end windows.
+        } else if let mesh = Map3DKintetsu5820.encoded[model.name] {
             text = mesh
             slot = 9
         } else if let mesh = Map3DKintetsu8A.encoded[model.name] {

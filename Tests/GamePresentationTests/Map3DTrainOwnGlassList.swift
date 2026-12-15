@@ -112,6 +112,7 @@ enum Map3DTrainOwnGlassList {
         "green-tram-", // Decision 1347: its sections and whole tram for scene authors.
         "set-jrWest321", // Decision 1442: the 321 series, near and far.
         "set-jrWest207", // Decision 1442: the 207 series refurbished, near and far.
+        "set-kintetsu5200",
         "set-kintetsu5820",
         "set-kintetsu8A",
         "set-osakaMetro400", // Decision 1440: the Osaka Metro 400 series, near and far.
@@ -199,6 +200,7 @@ enum Map3DTrainOwnGlassList {
         { far in [Map3DKyushuKiha185.model(far: far)] }, // Decision 1152 (continued): the KiHa 185 series.
         { far in Map3DKyushuKiha200.Unit.allCases.map { Map3DKyushuKiha200.model($0, far: far) } }, // Decision 1164: the KiHa 200 and 220.
         { far in Map3DGreenTram.Section.allCases.map { Map3DGreenTram.model($0, far: far) } }, // Decision 1347: the green tram's sections.
+        { far in Map3DKintetsu5200.Unit.allCases.map { Map3DKintetsu5200.model($0, far: far) } },
         { far in Map3DKintetsu5820.Unit.allCases.map { Map3DKintetsu5820.model($0, far: far) } },
         { far in Map3DKintetsu8A.Unit.allCases.map { Map3DKintetsu8A.model($0, far: far) } },
         { far in Map3DOsakaMetro400.Unit.allCases.map { Map3DOsakaMetro400.model($0, far: far) } }, // Decision 1440: the Osaka Metro 400.
