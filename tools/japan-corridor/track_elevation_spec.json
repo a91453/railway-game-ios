@@ -1,0 +1,2624 @@
+{
+  "schema": "JAPAN-EXPANSION-TRACK-LEVEL-SPEC",
+  "decision": 1491,
+  "version": 1,
+  "unit": "cm",
+  "datum": "每一層的 elevationCm 是軌面相對於節點當地地面的高度（四ツ谷為 JR 掘割底）；整數公分，不用浮點",
+  "clearanceRule": "交叉節點的各層由上往下排；相鄰兩層的高差要不小於下層各線淨空類別的最大值；兩層同高即為碰撞",
+  "sources": [
+    "Sources/GamePresentation/NagoyaWave1WiringSpec.swift（決策 1476）：名古屋 7 線線 ID、站碼與供電",
+    "Sources/GamePresentation/TokyoWave12WiringSpec.swift（決策 1478）：東京 11 線線 ID、站碼與供電",
+    "Sources/GameCore/World/MultiRegionContracts.swift（決策 1245）：BorderPortalCatalog 的四座新幹線 Portal",
+    "Sources/GamePresentation/RealLineSharedCorridor.swift：RealTrackLevel 的地下／地面／高架三級（只讀）"
+  ],
+  "tiers": [
+    {
+      "id": "deepUnderground",
+      "elevationCm": -2200,
+      "zh": "深層地下",
+      "examples": "潛盾或深層明挖，如都營淺草線、跨河潛盾、總武快速線東京站"
+    },
+    {
+      "id": "shallowUnderground",
+      "elevationCm": -1100,
+      "zh": "標準地下",
+      "examples": "明挖地下線，如東山線、名城線、銀座線、丸之內線"
+    },
+    {
+      "id": "mountainTunnel",
+      "elevationCm": 0,
+      "zh": "山嶽長隧道",
+      "examples": "洞內以隧道結構包覆，軌面與洞口同高，如新丹那、六甲、新關門隧道"
+    },
+    {
+      "id": "streetTram",
+      "elevationCm": 0,
+      "zh": "路面電車",
+      "examples": "與道路共用路權，如岡山電軌、廣島電鐵市內線"
+    },
+    {
+      "id": "atGrade",
+      "elevationCm": 0,
+      "zh": "地面",
+      "examples": "專用路權的地面線、路堤與淺掘割"
+    },
+    {
+      "id": "lowViaduct",
+      "elevationCm": 650,
+      "zh": "低高架",
+      "examples": "低高架或二樓進站，如廣電駅前大橋線進廣島站 2 樓"
+    },
+    {
+      "id": "standardViaduct",
+      "elevationCm": 950,
+      "zh": "標準高架",
+      "examples": "都市高架線、新幹線標準高架"
+    },
+    {
+      "id": "upperViaduct",
+      "elevationCm": 1600,
+      "zh": "上層高架",
+      "examples": "跨線高架或雙層高架的上層，如東京站中央線、京急蒲田 3 樓"
+    },
+    {
+      "id": "seaBridge",
+      "elevationCm": 1300,
+      "zh": "跨海橋",
+      "examples": "跨海或機場聯絡橋，如中部國際機場聯絡橋、瀨戶大橋"
+    }
+  ],
+  "clearanceClasses": [
+    {
+      "id": "overhead",
+      "minimumCm": 600,
+      "zh": "架空線（直流 1,500 V／交流 25 kV）",
+      "appliesTo": "下層為架空線供電的軌道"
+    },
+    {
+      "id": "thirdRail",
+      "minimumCm": 500,
+      "zh": "第三軌／膠輪導軌",
+      "appliesTo": "下層為第三軌供電的軌道"
+    },
+    {
+      "id": "streetTram",
+      "minimumCm": 550,
+      "zh": "路面電車直流 600 V 架空線",
+      "appliesTo": "下層為路面電車"
+    }
+  ],
+  "externalLines": [
+    {
+      "lineID": "tokaidoshinkansen:TK",
+      "traction": "overhead",
+      "provisional": false,
+      "nameJa": "東海道新幹線",
+      "reason": "名古屋、東京、品川的交叉節點與兩座東海道 Portal；遊戲已用此 ID（RealTrackLevel.declared）"
+    },
+    {
+      "lineID": "sanyoshinkansen:SYK",
+      "traction": "overhead",
+      "provisional": false,
+      "nameJa": "山陽新幹線",
+      "reason": "新神戶、岡山、廣島與兩座山陽 Portal；遊戲已用此 ID"
+    },
+    {
+      "lineID": "hiroden:city",
+      "traction": "streetTram",
+      "provisional": true,
+      "nameJa": "広島電鉄 市内線・駅前大橋線",
+      "reason": "山陽 Phase 4 沒有接線規格；ID 待地圖包命名"
+    },
+    {
+      "lineID": "okaden:higashiyama",
+      "traction": "streetTram",
+      "provisional": true,
+      "nameJa": "岡山電気軌道 東山本線",
+      "reason": "同上"
+    },
+    {
+      "lineID": "jrwest:sanyo-okayama",
+      "traction": "overhead",
+      "provisional": true,
+      "nameJa": "JR 山陽本線（岡山）",
+      "reason": "同上；JR 西日本的路線記號待地圖包決定"
+    },
+    {
+      "lineID": "jrwest:sanyo-hiroshima",
+      "traction": "overhead",
+      "provisional": true,
+      "nameJa": "JR 山陽本線（廣島）",
+      "reason": "同上"
+    },
+    {
+      "lineID": "kobesubway:S",
+      "traction": "overhead",
+      "provisional": true,
+      "nameJa": "神戸市営地下鉄 西神・山手線",
+      "reason": "新神戶交叉節點的下層；屬京阪神，不在 Wave 3 規格"
+    },
+    {
+      "lineID": "twr:R",
+      "traction": "overhead",
+      "provisional": true,
+      "nameJa": "東京臨海高速鉄道 りんかい線",
+      "reason": "大井町交叉節點的下層；不在東京 Wave 1+2"
+    }
+  ],
+  "segments": [
+    {
+      "id": "meitetsu:TA|NH36",
+      "region": "jp-nagoya",
+      "lineID": "meitetsu:TA",
+      "from": "NH36",
+      "to": "NH36",
+      "branch": false,
+      "tier": "shallowUnderground",
+      "deckTiers": [],
+      "surveyStatus": "tierConfirmed",
+      "note": "名鐵名古屋站為地下站，與近鐵名古屋站並列在同一層"
+    },
+    {
+      "id": "meitetsu:TA|NH34..TA07",
+      "region": "jp-nagoya",
+      "lineID": "meitetsu:TA",
+      "from": "NH34",
+      "to": "TA07",
+      "branch": false,
+      "tier": "atGrade",
+      "deckTiers": [],
+      "surveyStatus": "templateBaseline",
+      "note": "金山～聚樂園以地面為基準；沿線高架與掘割的轉折點待逐站量測"
+    },
+    {
+      "id": "meitetsu:TA|TA09",
+      "region": "jp-nagoya",
+      "lineID": "meitetsu:TA",
+      "from": "TA09",
+      "to": "TA09",
+      "branch": false,
+      "tier": "standardViaduct",
+      "deckTiers": [],
+      "surveyStatus": "templateBaseline",
+      "note": "太田川站為高架站（河和線分岐），上下兩層月台的高程待量測"
+    },
+    {
+      "id": "meitetsu:TA|TA10..TA16",
+      "region": "jp-nagoya",
+      "lineID": "meitetsu:TA",
+      "from": "TA10",
+      "to": "TA16",
+      "branch": false,
+      "tier": "atGrade",
+      "deckTiers": [],
+      "surveyStatus": "templateBaseline",
+      "note": "尾張橫須賀～新舞子以地面為基準，高架區間待量測"
+    },
+    {
+      "id": "meitetsu:TA|TA22..TA23",
+      "region": "jp-nagoya",
+      "lineID": "meitetsu:TA",
+      "from": "TA22",
+      "to": "TA23",
+      "branch": false,
+      "tier": "standardViaduct",
+      "deckTiers": [],
+      "surveyStatus": "templateBaseline",
+      "note": "常滑、臨空常滑為高架站；高架起點待量測"
+    },
+    {
+      "id": "meitetsu:TA|TA24",
+      "region": "jp-nagoya",
+      "lineID": "meitetsu:TA",
+      "from": "TA24",
+      "to": "TA24",
+      "branch": false,
+      "tier": "seaBridge",
+      "deckTiers": [],
+      "surveyStatus": "templateBaseline",
+      "note": "空港線經中部國際機場聯絡橋跨海進入機場島；機場站樓層待開圖量測"
+    },
+    {
+      "id": "jrcentral:CA|CA42..CA61",
+      "region": "jp-nagoya",
+      "lineID": "jrcentral:CA",
+      "from": "CA42",
+      "to": "CA61",
+      "branch": false,
+      "tier": "atGrade",
+      "deckTiers": [],
+      "surveyStatus": "templateBaseline",
+      "note": "豐橋～共和以地面為基準；蒲郡、刈谷等高架站待逐站量測"
+    },
+    {
+      "id": "jrcentral:CA|CA66",
+      "region": "jp-nagoya",
+      "lineID": "jrcentral:CA",
+      "from": "CA66",
+      "to": "CA66",
+      "branch": false,
+      "tier": "atGrade",
+      "deckTiers": [],
+      "surveyStatus": "tierConfirmed",
+      "note": "金山綜合站：JR 與名鐵月台在地面，站房跨在軌道上"
+    },
+    {
+      "id": "jrcentral:CA|CA68",
+      "region": "jp-nagoya",
+      "lineID": "jrcentral:CA",
+      "from": "CA68",
+      "to": "CA68",
+      "branch": false,
+      "tier": "standardViaduct",
+      "deckTiers": [],
+      "surveyStatus": "tierConfirmed",
+      "note": "JR 名古屋站在來線月台為高架"
+    },
+    {
+      "id": "jrcentral:CA|CA71",
+      "region": "jp-nagoya",
+      "lineID": "jrcentral:CA",
+      "from": "CA71",
+      "to": "CA71",
+      "branch": false,
+      "tier": "atGrade",
+      "deckTiers": [],
+      "surveyStatus": "templateBaseline",
+      "note": "稻澤以地面為基準"
+    },
+    {
+      "id": "jrcentral:CA|CA72..CA74",
+      "region": "jp-nagoya",
+      "lineID": "jrcentral:CA",
+      "from": "CA72",
+      "to": "CA74",
+      "branch": false,
+      "tier": "standardViaduct",
+      "deckTiers": [],
+      "surveyStatus": "templateBaseline",
+      "note": "尾張一宮、岐阜為高架站；高架起點待量測"
+    },
+    {
+      "id": "jrcentral:CF|CF00",
+      "region": "jp-nagoya",
+      "lineID": "jrcentral:CF",
+      "from": "CF00",
+      "to": "CF00",
+      "branch": false,
+      "tier": "standardViaduct",
+      "deckTiers": [],
+      "surveyStatus": "tierConfirmed",
+      "note": "JR 名古屋站在來線月台為高架"
+    },
+    {
+      "id": "jrcentral:CF|CF01",
+      "region": "jp-nagoya",
+      "lineID": "jrcentral:CF",
+      "from": "CF01",
+      "to": "CF01",
+      "branch": false,
+      "tier": "atGrade",
+      "deckTiers": [],
+      "surveyStatus": "tierConfirmed",
+      "note": "金山綜合站地面月台"
+    },
+    {
+      "id": "jrcentral:CF|CF02",
+      "region": "jp-nagoya",
+      "lineID": "jrcentral:CF",
+      "from": "CF02",
+      "to": "CF02",
+      "branch": false,
+      "tier": "standardViaduct",
+      "deckTiers": [],
+      "surveyStatus": "templateBaseline",
+      "note": "鶴舞站為高架站"
+    },
+    {
+      "id": "jrcentral:CF|CF03",
+      "region": "jp-nagoya",
+      "lineID": "jrcentral:CF",
+      "from": "CF03",
+      "to": "CF03",
+      "branch": false,
+      "tier": "atGrade",
+      "deckTiers": [],
+      "surveyStatus": "templateBaseline",
+      "note": "千種站位於掘割內，低於路面；以地面為基準，掘割深度待量測"
+    },
+    {
+      "id": "jrcentral:CF|CF04",
+      "region": "jp-nagoya",
+      "lineID": "jrcentral:CF",
+      "from": "CF04",
+      "to": "CF04",
+      "branch": false,
+      "tier": "standardViaduct",
+      "deckTiers": [],
+      "surveyStatus": "templateBaseline",
+      "note": "大曾根站為高架站"
+    },
+    {
+      "id": "jrcentral:CF|CF05",
+      "region": "jp-nagoya",
+      "lineID": "jrcentral:CF",
+      "from": "CF05",
+      "to": "CF05",
+      "branch": false,
+      "tier": "atGrade",
+      "deckTiers": [],
+      "surveyStatus": "templateBaseline",
+      "note": "新守山以地面為基準"
+    },
+    {
+      "id": "jrcentral:CF|CF06",
+      "region": "jp-nagoya",
+      "lineID": "jrcentral:CF",
+      "from": "CF06",
+      "to": "CF06",
+      "branch": false,
+      "tier": "standardViaduct",
+      "deckTiers": [],
+      "surveyStatus": "templateBaseline",
+      "note": "勝川站為高架站"
+    },
+    {
+      "id": "jrcentral:CF|CF07..CF12",
+      "region": "jp-nagoya",
+      "lineID": "jrcentral:CF",
+      "from": "CF07",
+      "to": "CF12",
+      "branch": false,
+      "tier": "atGrade",
+      "deckTiers": [],
+      "surveyStatus": "templateBaseline",
+      "note": "春日井～多治見以地面為基準，定光寺一帶的山區隧道待量測"
+    },
+    {
+      "id": "kintetsu:E|E01",
+      "region": "jp-nagoya",
+      "lineID": "kintetsu:E",
+      "from": "E01",
+      "to": "E01",
+      "branch": false,
+      "tier": "shallowUnderground",
+      "deckTiers": [],
+      "surveyStatus": "tierConfirmed",
+      "note": "近鐵名古屋站為地下站，與名鐵名古屋站並列在同一層"
+    },
+    {
+      "id": "kintetsu:E|E08..E17",
+      "region": "jp-nagoya",
+      "lineID": "kintetsu:E",
+      "from": "E08",
+      "to": "E17",
+      "branch": false,
+      "tier": "atGrade",
+      "deckTiers": [],
+      "surveyStatus": "templateBaseline",
+      "note": "近鐵蟹江～近鐵富田以地面為基準"
+    },
+    {
+      "id": "kintetsu:E|E21",
+      "region": "jp-nagoya",
+      "lineID": "kintetsu:E",
+      "from": "E21",
+      "to": "E21",
+      "branch": false,
+      "tier": "standardViaduct",
+      "deckTiers": [],
+      "surveyStatus": "templateBaseline",
+      "note": "近鐵四日市站為高架站"
+    },
+    {
+      "id": "kintetsu:E|E24..E39",
+      "region": "jp-nagoya",
+      "lineID": "kintetsu:E",
+      "from": "E24",
+      "to": "E39",
+      "branch": false,
+      "tier": "atGrade",
+      "deckTiers": [],
+      "surveyStatus": "templateBaseline",
+      "note": "鹽濱～津以地面為基準"
+    },
+    {
+      "id": "nagoyasubway:H|H01..H04",
+      "region": "jp-nagoya",
+      "lineID": "nagoyasubway:H",
+      "from": "H01",
+      "to": "H04",
+      "branch": false,
+      "tier": "shallowUnderground",
+      "deckTiers": [],
+      "surveyStatus": "tierConfirmed",
+      "note": "高畑～中村公園為明挖地下段"
+    },
+    {
+      "id": "nagoyasubway:H|H08",
+      "region": "jp-nagoya",
+      "lineID": "nagoyasubway:H",
+      "from": "H08",
+      "to": "H08",
+      "branch": false,
+      "tier": "deepUnderground",
+      "deckTiers": [],
+      "surveyStatus": "templateBaseline",
+      "note": "名古屋站東山線從名鐵、近鐵地下站下方穿過，模板放在深層；實際深度待量測"
+    },
+    {
+      "id": "nagoyasubway:H|H09..H18",
+      "region": "jp-nagoya",
+      "lineID": "nagoyasubway:H",
+      "from": "H09",
+      "to": "H18",
+      "branch": false,
+      "tier": "shallowUnderground",
+      "deckTiers": [],
+      "surveyStatus": "tierConfirmed",
+      "note": "伏見～星丘為明挖地下段"
+    },
+    {
+      "id": "nagoyasubway:H|H20..H22",
+      "region": "jp-nagoya",
+      "lineID": "nagoyasubway:H",
+      "from": "H20",
+      "to": "H22",
+      "branch": false,
+      "tier": "standardViaduct",
+      "deckTiers": [],
+      "surveyStatus": "templateBaseline",
+      "note": "一社～上社之間出地面轉高架，藤が丘為高架終點站；出洞口位置待量測"
+    },
+    {
+      "id": "nagoyasubway:M|M01..M03",
+      "region": "jp-nagoya",
+      "lineID": "nagoyasubway:M",
+      "from": "M01",
+      "to": "M03",
+      "branch": false,
+      "tier": "shallowUnderground",
+      "deckTiers": [],
+      "surveyStatus": "tierConfirmed",
+      "note": "名城線全線地下"
+    },
+    {
+      "id": "nagoyasubway:M|M05",
+      "region": "jp-nagoya",
+      "lineID": "nagoyasubway:M",
+      "from": "M05",
+      "to": "M05",
+      "branch": false,
+      "tier": "deepUnderground",
+      "deckTiers": [],
+      "surveyStatus": "templateBaseline",
+      "note": "榮站名城線從東山線下方穿過，模板放在深層"
+    },
+    {
+      "id": "nagoyasubway:M|M06..M13",
+      "region": "jp-nagoya",
+      "lineID": "nagoyasubway:M",
+      "from": "M06",
+      "to": "M13",
+      "branch": false,
+      "tier": "shallowUnderground",
+      "deckTiers": [],
+      "surveyStatus": "tierConfirmed",
+      "note": "名城線全線地下"
+    },
+    {
+      "id": "nagoyasubway:M|M17",
+      "region": "jp-nagoya",
+      "lineID": "nagoyasubway:M",
+      "from": "M17",
+      "to": "M17",
+      "branch": false,
+      "tier": "deepUnderground",
+      "deckTiers": [],
+      "surveyStatus": "templateBaseline",
+      "note": "本山站名城線從東山線下方穿過，模板放在深層"
+    },
+    {
+      "id": "nagoyasubway:M|M18..M23",
+      "region": "jp-nagoya",
+      "lineID": "nagoyasubway:M",
+      "from": "M18",
+      "to": "M23",
+      "branch": false,
+      "tier": "shallowUnderground",
+      "deckTiers": [],
+      "surveyStatus": "tierConfirmed",
+      "note": "名城線全線地下"
+    },
+    {
+      "id": "aonami:AN|AN01..AN11",
+      "region": "jp-nagoya",
+      "lineID": "aonami:AN",
+      "from": "AN01",
+      "to": "AN11",
+      "branch": false,
+      "tier": "standardViaduct",
+      "deckTiers": [],
+      "surveyStatus": "templateBaseline",
+      "note": "あおなみ線以高架為主；地面段與金城ふ頭的高程待量測"
+    },
+    {
+      "id": "jreast:JY|JY01..JY04",
+      "region": "jp-tokyo",
+      "lineID": "jreast:JY",
+      "from": "JY01",
+      "to": "JY04",
+      "branch": false,
+      "tier": "standardViaduct",
+      "deckTiers": [],
+      "surveyStatus": "tierConfirmed",
+      "note": "東京～御徒町為高架橋"
+    },
+    {
+      "id": "jreast:JY|JY05..JY19",
+      "region": "jp-tokyo",
+      "lineID": "jreast:JY",
+      "from": "JY05",
+      "to": "JY19",
+      "branch": false,
+      "tier": "atGrade",
+      "deckTiers": [],
+      "surveyStatus": "templateBaseline",
+      "note": "上野～原宿以地面為基準；路堤、掘割與高田馬場、新大久保一帶的高架交錯，待逐站量測"
+    },
+    {
+      "id": "jreast:JY|JY20",
+      "region": "jp-tokyo",
+      "lineID": "jreast:JY",
+      "from": "JY20",
+      "to": "JY20",
+      "branch": false,
+      "tier": "standardViaduct",
+      "deckTiers": [],
+      "surveyStatus": "tierConfirmed",
+      "note": "澀谷站山手線月台為高架"
+    },
+    {
+      "id": "jreast:JY|JY21..JY27",
+      "region": "jp-tokyo",
+      "lineID": "jreast:JY",
+      "from": "JY21",
+      "to": "JY27",
+      "branch": false,
+      "tier": "atGrade",
+      "deckTiers": [],
+      "surveyStatus": "templateBaseline",
+      "note": "惠比壽～田町以地面為基準；五反田高架、目黑掘割待量測"
+    },
+    {
+      "id": "jreast:JY|JY28..JY30",
+      "region": "jp-tokyo",
+      "lineID": "jreast:JY",
+      "from": "JY28",
+      "to": "JY30",
+      "branch": false,
+      "tier": "standardViaduct",
+      "deckTiers": [],
+      "surveyStatus": "tierConfirmed",
+      "note": "濱松町～有樂町為高架橋"
+    },
+    {
+      "id": "jreast:JK|JK01..JK05",
+      "region": "jp-tokyo",
+      "lineID": "jreast:JK",
+      "from": "JK01",
+      "to": "JK05",
+      "branch": false,
+      "tier": "atGrade",
+      "deckTiers": [],
+      "surveyStatus": "templateBaseline",
+      "note": "大船～新杉田以地面為基準"
+    },
+    {
+      "id": "jreast:JK|JK06..JK11",
+      "region": "jp-tokyo",
+      "lineID": "jreast:JK",
+      "from": "JK06",
+      "to": "JK11",
+      "branch": false,
+      "tier": "standardViaduct",
+      "deckTiers": [],
+      "surveyStatus": "templateBaseline",
+      "note": "根岸線磯子～櫻木町以高架為基準，轉折點待量測"
+    },
+    {
+      "id": "jreast:JK|JK12..JK22",
+      "region": "jp-tokyo",
+      "lineID": "jreast:JK",
+      "from": "JK12",
+      "to": "JK22",
+      "branch": false,
+      "tier": "atGrade",
+      "deckTiers": [],
+      "surveyStatus": "templateBaseline",
+      "note": "橫濱～田町以地面為基準"
+    },
+    {
+      "id": "jreast:JK|JK23..JK29",
+      "region": "jp-tokyo",
+      "lineID": "jreast:JK",
+      "from": "JK23",
+      "to": "JK29",
+      "branch": false,
+      "tier": "standardViaduct",
+      "deckTiers": [],
+      "surveyStatus": "tierConfirmed",
+      "note": "濱松町～御徒町為高架橋"
+    },
+    {
+      "id": "jreast:JK|JK30..JK37",
+      "region": "jp-tokyo",
+      "lineID": "jreast:JK",
+      "from": "JK30",
+      "to": "JK37",
+      "branch": false,
+      "tier": "atGrade",
+      "deckTiers": [],
+      "surveyStatus": "templateBaseline",
+      "note": "上野～東十條以地面為基準"
+    },
+    {
+      "id": "jreast:JK|JK38",
+      "region": "jp-tokyo",
+      "lineID": "jreast:JK",
+      "from": "JK38",
+      "to": "JK38",
+      "branch": false,
+      "tier": "standardViaduct",
+      "deckTiers": [],
+      "surveyStatus": "tierConfirmed",
+      "note": "赤羽站為高架站"
+    },
+    {
+      "id": "jreast:JK|JK39..JK47",
+      "region": "jp-tokyo",
+      "lineID": "jreast:JK",
+      "from": "JK39",
+      "to": "JK47",
+      "branch": false,
+      "tier": "atGrade",
+      "deckTiers": [],
+      "surveyStatus": "templateBaseline",
+      "note": "川口～大宮以地面為基準"
+    },
+    {
+      "id": "jreast:JC|JC01",
+      "region": "jp-tokyo",
+      "lineID": "jreast:JC",
+      "from": "JC01",
+      "to": "JC01",
+      "branch": false,
+      "tier": "upperViaduct",
+      "deckTiers": [],
+      "surveyStatus": "tierConfirmed",
+      "note": "東京站中央線月台在重層高架上層，高於山手線、京濱東北線與新幹線"
+    },
+    {
+      "id": "jreast:JC|JC02",
+      "region": "jp-tokyo",
+      "lineID": "jreast:JC",
+      "from": "JC02",
+      "to": "JC02",
+      "branch": false,
+      "tier": "standardViaduct",
+      "deckTiers": [],
+      "surveyStatus": "tierConfirmed",
+      "note": "神田站為高架"
+    },
+    {
+      "id": "jreast:JC|JC03..JC06",
+      "region": "jp-tokyo",
+      "lineID": "jreast:JC",
+      "from": "JC03",
+      "to": "JC06",
+      "branch": false,
+      "tier": "atGrade",
+      "deckTiers": [],
+      "surveyStatus": "templateBaseline",
+      "note": "御茶ノ水、四ツ谷位於掘割，新宿、中野在地面；以地面為基準"
+    },
+    {
+      "id": "jreast:JC|JC07..JC15",
+      "region": "jp-tokyo",
+      "lineID": "jreast:JC",
+      "from": "JC07",
+      "to": "JC15",
+      "branch": false,
+      "tier": "standardViaduct",
+      "deckTiers": [],
+      "surveyStatus": "templateBaseline",
+      "note": "高圓寺～武藏小金井以高架為基準（三鷹站一帶待量測）"
+    },
+    {
+      "id": "jreast:JC|JC16..JC24",
+      "region": "jp-tokyo",
+      "lineID": "jreast:JC",
+      "from": "JC16",
+      "to": "JC24",
+      "branch": false,
+      "tier": "atGrade",
+      "deckTiers": [],
+      "surveyStatus": "templateBaseline",
+      "note": "國分寺～高尾以地面為基準"
+    },
+    {
+      "id": "jreast:JT|JT01..JT02",
+      "region": "jp-tokyo",
+      "lineID": "jreast:JT",
+      "from": "JT01",
+      "to": "JT02",
+      "branch": false,
+      "tier": "standardViaduct",
+      "deckTiers": [],
+      "surveyStatus": "tierConfirmed",
+      "note": "東京、新橋為高架"
+    },
+    {
+      "id": "jreast:JT|JT03..JT05",
+      "region": "jp-tokyo",
+      "lineID": "jreast:JT",
+      "from": "JT03",
+      "to": "JT05",
+      "branch": false,
+      "tier": "atGrade",
+      "deckTiers": [],
+      "surveyStatus": "tierConfirmed",
+      "note": "品川、川崎、橫濱在地面"
+    },
+    {
+      "id": "metro:G|G01",
+      "region": "jp-tokyo",
+      "lineID": "metro:G",
+      "from": "G01",
+      "to": "G01",
+      "branch": false,
+      "tier": "upperViaduct",
+      "deckTiers": [],
+      "surveyStatus": "tierConfirmed",
+      "note": "澀谷站銀座線月台在 3 樓，路線跨過 JR 進入西側車庫"
+    },
+    {
+      "id": "metro:G|G02..G19",
+      "region": "jp-tokyo",
+      "lineID": "metro:G",
+      "from": "G02",
+      "to": "G19",
+      "branch": false,
+      "tier": "shallowUnderground",
+      "deckTiers": [],
+      "surveyStatus": "tierConfirmed",
+      "note": "銀座線為淺層明挖地下線"
+    },
+    {
+      "id": "metro:M|M01..M11",
+      "region": "jp-tokyo",
+      "lineID": "metro:M",
+      "from": "M01",
+      "to": "M11",
+      "branch": false,
+      "tier": "shallowUnderground",
+      "deckTiers": [],
+      "surveyStatus": "tierConfirmed",
+      "note": "荻窪～四谷三丁目為明挖地下段"
+    },
+    {
+      "id": "metro:M|M12",
+      "region": "jp-tokyo",
+      "lineID": "metro:M",
+      "from": "M12",
+      "to": "M12",
+      "branch": false,
+      "tier": "lowViaduct",
+      "deckTiers": [],
+      "surveyStatus": "templateBaseline",
+      "note": "四ツ谷站丸之內線在地上，跨過 JR 掘割；高程以 JR 掘割底為基準"
+    },
+    {
+      "id": "metro:M|M13..M21",
+      "region": "jp-tokyo",
+      "lineID": "metro:M",
+      "from": "M13",
+      "to": "M21",
+      "branch": false,
+      "tier": "shallowUnderground",
+      "deckTiers": [],
+      "surveyStatus": "tierConfirmed",
+      "note": "赤坂見附～本鄉三丁目為地下段；御茶ノ水東側跨神田川的露出段另列待定"
+    },
+    {
+      "id": "metro:M|M22",
+      "region": "jp-tokyo",
+      "lineID": "metro:M",
+      "from": "M22",
+      "to": "M22",
+      "branch": false,
+      "tier": "lowViaduct",
+      "deckTiers": [],
+      "surveyStatus": "templateBaseline",
+      "note": "後樂園站為地上高架站"
+    },
+    {
+      "id": "metro:M|M23",
+      "region": "jp-tokyo",
+      "lineID": "metro:M",
+      "from": "M23",
+      "to": "M23",
+      "branch": false,
+      "tier": "atGrade",
+      "deckTiers": [],
+      "surveyStatus": "templateBaseline",
+      "note": "茗荷谷站在地面"
+    },
+    {
+      "id": "metro:M|M24..M25",
+      "region": "jp-tokyo",
+      "lineID": "metro:M",
+      "from": "M24",
+      "to": "M25",
+      "branch": false,
+      "tier": "shallowUnderground",
+      "deckTiers": [],
+      "surveyStatus": "tierConfirmed",
+      "note": "新大塚、池袋為地下站"
+    },
+    {
+      "id": "metro:M|m03..m06",
+      "region": "jp-tokyo",
+      "lineID": "metro:M",
+      "from": "m03",
+      "to": "m06",
+      "branch": true,
+      "tier": "shallowUnderground",
+      "deckTiers": [],
+      "surveyStatus": "tierConfirmed",
+      "note": "方南町支線全線地下"
+    },
+    {
+      "id": "toei:A|A01..A20",
+      "region": "jp-tokyo",
+      "lineID": "toei:A",
+      "from": "A01",
+      "to": "A20",
+      "branch": false,
+      "tier": "deepUnderground",
+      "deckTiers": [],
+      "surveyStatus": "templateBaseline",
+      "note": "淺草線全線地下，模板放在深層；各站深度待量測"
+    },
+    {
+      "id": "keikyu:KK|KK00",
+      "region": "jp-tokyo",
+      "lineID": "keikyu:KK",
+      "from": "KK00",
+      "to": "KK00",
+      "branch": false,
+      "tier": "deepUnderground",
+      "deckTiers": [],
+      "surveyStatus": "templateBaseline",
+      "note": "泉岳寺與淺草線共用月台，與 toei:A 同層"
+    },
+    {
+      "id": "keikyu:KK|KK01",
+      "region": "jp-tokyo",
+      "lineID": "keikyu:KK",
+      "from": "KK01",
+      "to": "KK01",
+      "branch": false,
+      "tier": "lowViaduct",
+      "deckTiers": [],
+      "surveyStatus": "templateBaseline",
+      "note": "京急品川站高於 JR 月台，在八ツ山跨過 JR；改建為地面站的計畫另列待定"
+    },
+    {
+      "id": "keikyu:KK|KK02",
+      "region": "jp-tokyo",
+      "lineID": "keikyu:KK",
+      "from": "KK02",
+      "to": "KK02",
+      "branch": false,
+      "tier": "atGrade",
+      "deckTiers": [],
+      "surveyStatus": "templateBaseline",
+      "note": "北品川站前有平交道"
+    },
+    {
+      "id": "keikyu:KK|KK03..KK10",
+      "region": "jp-tokyo",
+      "lineID": "keikyu:KK",
+      "from": "KK03",
+      "to": "KK10",
+      "branch": false,
+      "tier": "standardViaduct",
+      "deckTiers": [],
+      "surveyStatus": "templateBaseline",
+      "note": "新馬場～梅屋敷以高架為基準"
+    },
+    {
+      "id": "keikyu:KK|KK11",
+      "region": "jp-tokyo",
+      "lineID": "keikyu:KK",
+      "from": "KK11",
+      "to": "KK11",
+      "branch": false,
+      "tier": "standardViaduct",
+      "deckTiers": [
+        "upperViaduct"
+      ],
+      "surveyStatus": "tierConfirmed",
+      "note": "京急蒲田為雙層高架：2 樓上行、3 樓下行（含往羽田的空港線列車）"
+    },
+    {
+      "id": "keikyu:KK|KK18..KK20",
+      "region": "jp-tokyo",
+      "lineID": "keikyu:KK",
+      "from": "KK18",
+      "to": "KK20",
+      "branch": false,
+      "tier": "standardViaduct",
+      "deckTiers": [],
+      "surveyStatus": "templateBaseline",
+      "note": "雜色～京急川崎以高架為基準"
+    },
+    {
+      "id": "keikyu:KK|KK21..KK30",
+      "region": "jp-tokyo",
+      "lineID": "keikyu:KK",
+      "from": "KK21",
+      "to": "KK30",
+      "branch": false,
+      "tier": "atGrade",
+      "deckTiers": [],
+      "surveyStatus": "templateBaseline",
+      "note": "八丁畷～神奈川以地面為基準"
+    },
+    {
+      "id": "keikyu:KK|KK31",
+      "region": "jp-tokyo",
+      "lineID": "keikyu:KK",
+      "from": "KK31",
+      "to": "KK31",
+      "branch": false,
+      "tier": "standardViaduct",
+      "deckTiers": [],
+      "surveyStatus": "templateBaseline",
+      "note": "京急橫濱站為高架"
+    },
+    {
+      "id": "keikyu:KK-airport|KK12",
+      "region": "jp-tokyo",
+      "lineID": "keikyu:KK-airport",
+      "from": "KK12",
+      "to": "KK12",
+      "branch": false,
+      "tier": "standardViaduct",
+      "deckTiers": [],
+      "surveyStatus": "templateBaseline",
+      "note": "糀谷站為高架（蒲田連續立體交叉）"
+    },
+    {
+      "id": "keikyu:KK-airport|KK13",
+      "region": "jp-tokyo",
+      "lineID": "keikyu:KK-airport",
+      "from": "KK13",
+      "to": "KK13",
+      "branch": false,
+      "tier": "shallowUnderground",
+      "deckTiers": [],
+      "surveyStatus": "templateBaseline",
+      "note": "大鳥居站為地下站"
+    },
+    {
+      "id": "keikyu:KK-airport|KK14",
+      "region": "jp-tokyo",
+      "lineID": "keikyu:KK-airport",
+      "from": "KK14",
+      "to": "KK14",
+      "branch": false,
+      "tier": "atGrade",
+      "deckTiers": [],
+      "surveyStatus": "templateBaseline",
+      "note": "穴守稻荷以地面為基準"
+    },
+    {
+      "id": "keikyu:KK-airport|KK15..KK17",
+      "region": "jp-tokyo",
+      "lineID": "keikyu:KK-airport",
+      "from": "KK15",
+      "to": "KK17",
+      "branch": false,
+      "tier": "deepUnderground",
+      "deckTiers": [],
+      "surveyStatus": "templateBaseline",
+      "note": "天空橋起潛入地下，穿過羽田機場進第 3 與第 1・第 2 航廈；模板放在深層"
+    },
+    {
+      "id": "jreast:JO|JO19..JO18",
+      "region": "jp-tokyo",
+      "lineID": "jreast:JO",
+      "from": "JO19",
+      "to": "JO18",
+      "branch": false,
+      "tier": "deepUnderground",
+      "deckTiers": [],
+      "surveyStatus": "tierConfirmed",
+      "note": "總武・橫須賀線東京站、新橋站為深層地下站"
+    },
+    {
+      "id": "jreast:JO|JO17..JO09",
+      "region": "jp-tokyo",
+      "lineID": "jreast:JO",
+      "from": "JO17",
+      "to": "JO09",
+      "branch": false,
+      "tier": "atGrade",
+      "deckTiers": [],
+      "surveyStatus": "templateBaseline",
+      "note": "品川起出地面；西大井、武藏小杉一帶的高架待量測"
+    },
+    {
+      "id": "tokyu:TY|TY01",
+      "region": "jp-tokyo",
+      "lineID": "tokyu:TY",
+      "from": "TY01",
+      "to": "TY01",
+      "branch": false,
+      "tier": "deepUnderground",
+      "deckTiers": [],
+      "surveyStatus": "tierConfirmed",
+      "note": "澀谷站東橫線為地下 5 樓"
+    },
+    {
+      "id": "tokyu:TY|TY02",
+      "region": "jp-tokyo",
+      "lineID": "tokyu:TY",
+      "from": "TY02",
+      "to": "TY02",
+      "branch": false,
+      "tier": "atGrade",
+      "deckTiers": [],
+      "surveyStatus": "templateBaseline",
+      "note": "代官山以地面為基準"
+    },
+    {
+      "id": "tokyu:TY|TY03..TY06",
+      "region": "jp-tokyo",
+      "lineID": "tokyu:TY",
+      "from": "TY03",
+      "to": "TY06",
+      "branch": false,
+      "tier": "standardViaduct",
+      "deckTiers": [],
+      "surveyStatus": "templateBaseline",
+      "note": "中目黑～都立大學以高架為基準"
+    },
+    {
+      "id": "tokyu:TY|TY07",
+      "region": "jp-tokyo",
+      "lineID": "tokyu:TY",
+      "from": "TY07",
+      "to": "TY07",
+      "branch": false,
+      "tier": "atGrade",
+      "deckTiers": [],
+      "surveyStatus": "templateBaseline",
+      "note": "自由之丘以地面為基準"
+    },
+    {
+      "id": "tokyu:TY|TY08..TY09",
+      "region": "jp-tokyo",
+      "lineID": "tokyu:TY",
+      "from": "TY08",
+      "to": "TY09",
+      "branch": false,
+      "tier": "shallowUnderground",
+      "deckTiers": [],
+      "surveyStatus": "templateBaseline",
+      "note": "田園調布、多摩川為地下站"
+    },
+    {
+      "id": "tokyu:TY|TY10..TY19",
+      "region": "jp-tokyo",
+      "lineID": "tokyu:TY",
+      "from": "TY10",
+      "to": "TY19",
+      "branch": false,
+      "tier": "atGrade",
+      "deckTiers": [],
+      "surveyStatus": "templateBaseline",
+      "note": "新丸子～東白樂以地面為基準，路堤與高架交錯待量測"
+    },
+    {
+      "id": "tokyu:TY|TY20",
+      "region": "jp-tokyo",
+      "lineID": "tokyu:TY",
+      "from": "TY20",
+      "to": "TY20",
+      "branch": false,
+      "tier": "shallowUnderground",
+      "deckTiers": [],
+      "surveyStatus": "templateBaseline",
+      "note": "反町為地下站"
+    },
+    {
+      "id": "tokyu:TY|TY21",
+      "region": "jp-tokyo",
+      "lineID": "tokyu:TY",
+      "from": "TY21",
+      "to": "TY21",
+      "branch": false,
+      "tier": "deepUnderground",
+      "deckTiers": [],
+      "surveyStatus": "templateBaseline",
+      "note": "橫濱站東橫線為深層地下站（與港未來線直通）"
+    },
+    {
+      "id": "tokaidoshinkansen:TK|東京",
+      "region": "jp-tokyo",
+      "lineID": "tokaidoshinkansen:TK",
+      "from": "東京",
+      "to": "東京",
+      "branch": false,
+      "tier": "standardViaduct",
+      "deckTiers": [],
+      "surveyStatus": "tierConfirmed",
+      "note": "東京站新幹線月台為高架，與山手線、京濱東北線並列"
+    },
+    {
+      "id": "tokaidoshinkansen:TK|品川",
+      "region": "jp-tokyo",
+      "lineID": "tokaidoshinkansen:TK",
+      "from": "品川",
+      "to": "品川",
+      "branch": false,
+      "tier": "atGrade",
+      "deckTiers": [],
+      "surveyStatus": "tierConfirmed",
+      "note": "品川站新幹線月台在地面"
+    },
+    {
+      "id": "tokaido-shin-tanna-tunnel",
+      "region": "jp-nagoya",
+      "lineID": "tokaidoshinkansen:TK",
+      "from": "熱海",
+      "to": "三島",
+      "branch": false,
+      "tier": "mountainTunnel",
+      "deckTiers": [],
+      "surveyStatus": "tierConfirmed",
+      "note": "新丹那隧道（7.96 km），portal-tokaido-east 在洞內"
+    },
+    {
+      "id": "portal-tokaido-central-open",
+      "region": "jp-nagoya",
+      "lineID": "tokaidoshinkansen:TK",
+      "from": "米原",
+      "to": "岐阜羽島",
+      "branch": false,
+      "tier": "atGrade",
+      "deckTiers": [],
+      "surveyStatus": "templateBaseline",
+      "note": "滋賀、岐阜縣界；目錄沒有登錄隧道 ID，照目錄當作露天交接"
+    },
+    {
+      "id": "tokaidoshinkansen:TK|名古屋",
+      "region": "jp-nagoya",
+      "lineID": "tokaidoshinkansen:TK",
+      "from": "名古屋",
+      "to": "名古屋",
+      "branch": false,
+      "tier": "standardViaduct",
+      "deckTiers": [],
+      "surveyStatus": "tierConfirmed",
+      "note": "名古屋站新幹線月台為高架，與 JR 在來線並列"
+    },
+    {
+      "id": "sanyo-rokko-tunnel",
+      "region": "jp-kansai",
+      "lineID": "sanyoshinkansen:SYK",
+      "from": "新神戸",
+      "to": "新大阪",
+      "branch": false,
+      "tier": "mountainTunnel",
+      "deckTiers": [],
+      "surveyStatus": "tierConfirmed",
+      "note": "六甲隧道（16.25 km），新神戶東側"
+    },
+    {
+      "id": "sanyoshinkansen:SYK|新神戸",
+      "region": "jp-kansai",
+      "lineID": "sanyoshinkansen:SYK",
+      "from": "新神戸",
+      "to": "新神戸",
+      "branch": false,
+      "tier": "standardViaduct",
+      "deckTiers": [],
+      "surveyStatus": "tierConfirmed",
+      "note": "新神戶站夾在六甲隧道與神戶隧道之間，月台架在生田川上"
+    },
+    {
+      "id": "sanyo-kobe-tunnel",
+      "region": "jp-sanyo",
+      "lineID": "sanyoshinkansen:SYK",
+      "from": "新神戸",
+      "to": "西明石",
+      "branch": false,
+      "tier": "mountainTunnel",
+      "deckTiers": [],
+      "surveyStatus": "tierConfirmed",
+      "note": "神戶隧道（7.97 km），portal-sanyo-kansai 在洞內"
+    },
+    {
+      "id": "sanyoshinkansen:SYK|岡山",
+      "region": "jp-sanyo",
+      "lineID": "sanyoshinkansen:SYK",
+      "from": "岡山",
+      "to": "岡山",
+      "branch": false,
+      "tier": "standardViaduct",
+      "deckTiers": [],
+      "surveyStatus": "tierConfirmed",
+      "note": "岡山站新幹線月台為高架"
+    },
+    {
+      "id": "sanyoshinkansen:SYK|広島",
+      "region": "jp-sanyo",
+      "lineID": "sanyoshinkansen:SYK",
+      "from": "広島",
+      "to": "広島",
+      "branch": false,
+      "tier": "upperViaduct",
+      "deckTiers": [],
+      "surveyStatus": "templateBaseline",
+      "note": "廣島站新幹線月台在 2 樓南北自由通路之上，模板放在上層高架"
+    },
+    {
+      "id": "sanyo-iwakuni-tunnel",
+      "region": "fukuoka",
+      "lineID": "sanyoshinkansen:SYK",
+      "from": "新岩国",
+      "to": "広島",
+      "branch": false,
+      "tier": "mountainTunnel",
+      "deckTiers": [],
+      "surveyStatus": "tierConfirmed",
+      "note": "岩國隧道；portal-kanmon 以此隧道遮住換圖（山口縣留在九州地圖）"
+    },
+    {
+      "id": "sanyo-shin-kanmon-tunnel",
+      "region": "fukuoka",
+      "lineID": "sanyoshinkansen:SYK",
+      "from": "新下関",
+      "to": "小倉",
+      "branch": false,
+      "tier": "mountainTunnel",
+      "deckTiers": [],
+      "surveyStatus": "tierConfirmed",
+      "note": "新關門隧道（18.71 km）；山口縣留在九州地圖，屬 fukuoka 區"
+    },
+    {
+      "id": "hiroden:city|広島駅",
+      "region": "jp-sanyo",
+      "lineID": "hiroden:city",
+      "from": "広島駅",
+      "to": "広島駅",
+      "branch": false,
+      "tier": "lowViaduct",
+      "deckTiers": [],
+      "surveyStatus": "templateBaseline",
+      "note": "2025 年駅前大橋線開業，路面電車經高架進入廣島站南口 2 樓"
+    },
+    {
+      "id": "hiroden:city|広島駅..稲荷町",
+      "region": "jp-sanyo",
+      "lineID": "hiroden:city",
+      "from": "広島駅",
+      "to": "稲荷町",
+      "branch": false,
+      "tier": "streetTram",
+      "deckTiers": [],
+      "surveyStatus": "templateBaseline",
+      "note": "由 2 樓坡道下到駅前大橋的路面"
+    },
+    {
+      "id": "hiroden:city|稲荷町..紙屋町東",
+      "region": "jp-sanyo",
+      "lineID": "hiroden:city",
+      "from": "稲荷町",
+      "to": "紙屋町東",
+      "branch": false,
+      "tier": "streetTram",
+      "deckTiers": [],
+      "surveyStatus": "tierConfirmed",
+      "note": "市內線與道路共用路權"
+    },
+    {
+      "id": "okaden:higashiyama|岡山駅前..東山",
+      "region": "jp-sanyo",
+      "lineID": "okaden:higashiyama",
+      "from": "岡山駅前",
+      "to": "東山・おかでんミュージアム駅",
+      "branch": false,
+      "tier": "streetTram",
+      "deckTiers": [],
+      "surveyStatus": "tierConfirmed",
+      "note": "東山本線與道路共用路權"
+    },
+    {
+      "id": "jrwest:sanyo-okayama|岡山",
+      "region": "jp-sanyo",
+      "lineID": "jrwest:sanyo-okayama",
+      "from": "岡山",
+      "to": "岡山",
+      "branch": false,
+      "tier": "atGrade",
+      "deckTiers": [],
+      "surveyStatus": "tierConfirmed",
+      "note": "岡山站在來線月台在地面"
+    },
+    {
+      "id": "jrwest:sanyo-hiroshima|広島",
+      "region": "jp-sanyo",
+      "lineID": "jrwest:sanyo-hiroshima",
+      "from": "広島",
+      "to": "広島",
+      "branch": false,
+      "tier": "atGrade",
+      "deckTiers": [],
+      "surveyStatus": "tierConfirmed",
+      "note": "廣島站在來線月台在地面"
+    },
+    {
+      "id": "kobesubway:S|新神戸",
+      "region": "jp-kansai",
+      "lineID": "kobesubway:S",
+      "from": "新神戸",
+      "to": "新神戸",
+      "branch": false,
+      "tier": "deepUnderground",
+      "deckTiers": [],
+      "surveyStatus": "templateBaseline",
+      "note": "西神・山手線新神戶站在新幹線站下方"
+    },
+    {
+      "id": "twr:R|大井町",
+      "region": "jp-tokyo",
+      "lineID": "twr:R",
+      "from": "大井町",
+      "to": "大井町",
+      "branch": false,
+      "tier": "deepUnderground",
+      "deckTiers": [],
+      "surveyStatus": "templateBaseline",
+      "note": "りんかい線大井町站為深層地下站"
+    }
+  ],
+  "crossings": [
+    {
+      "id": "nagoya-station",
+      "region": "jp-nagoya",
+      "nameJa": "名古屋",
+      "surveyStatus": "templateBaseline",
+      "note": "JR 在來線、新幹線、あおなみ線並列在高架；名鐵與近鐵並列在地下 1 層；東山線在其下方穿過",
+      "levels": [
+        {
+          "tier": "standardViaduct",
+          "lines": [
+            {
+              "lineID": "jrcentral:CA",
+              "station": "CA68",
+              "track": "both",
+              "traction": "overhead"
+            },
+            {
+              "lineID": "jrcentral:CF",
+              "station": "CF00",
+              "track": "both",
+              "traction": "overhead"
+            },
+            {
+              "lineID": "aonami:AN",
+              "station": "AN01",
+              "track": "both",
+              "traction": "overhead"
+            },
+            {
+              "lineID": "tokaidoshinkansen:TK",
+              "station": "名古屋",
+              "track": "both",
+              "traction": "overhead"
+            }
+          ]
+        },
+        {
+          "tier": "shallowUnderground",
+          "lines": [
+            {
+              "lineID": "meitetsu:TA",
+              "station": "NH36",
+              "track": "both",
+              "traction": "overhead"
+            },
+            {
+              "lineID": "kintetsu:E",
+              "station": "E01",
+              "track": "both",
+              "traction": "overhead"
+            }
+          ]
+        },
+        {
+          "tier": "deepUnderground",
+          "lines": [
+            {
+              "lineID": "nagoyasubway:H",
+              "station": "H08",
+              "track": "both",
+              "traction": "thirdRail"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kanayama",
+      "region": "jp-nagoya",
+      "nameJa": "金山",
+      "surveyStatus": "templateBaseline",
+      "note": "JR 與名鐵在地面，名城線在地下",
+      "levels": [
+        {
+          "tier": "atGrade",
+          "lines": [
+            {
+              "lineID": "jrcentral:CA",
+              "station": "CA66",
+              "track": "both",
+              "traction": "overhead"
+            },
+            {
+              "lineID": "jrcentral:CF",
+              "station": "CF01",
+              "track": "both",
+              "traction": "overhead"
+            },
+            {
+              "lineID": "meitetsu:TA",
+              "station": "NH34",
+              "track": "both",
+              "traction": "overhead"
+            }
+          ]
+        },
+        {
+          "tier": "shallowUnderground",
+          "lines": [
+            {
+              "lineID": "nagoyasubway:M",
+              "station": "M01",
+              "track": "both",
+              "traction": "thirdRail"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sakae",
+      "region": "jp-nagoya",
+      "nameJa": "栄",
+      "surveyStatus": "templateBaseline",
+      "note": "東山線在上，名城線在下",
+      "levels": [
+        {
+          "tier": "shallowUnderground",
+          "lines": [
+            {
+              "lineID": "nagoyasubway:H",
+              "station": "H10",
+              "track": "both",
+              "traction": "thirdRail"
+            }
+          ]
+        },
+        {
+          "tier": "deepUnderground",
+          "lines": [
+            {
+              "lineID": "nagoyasubway:M",
+              "station": "M05",
+              "track": "both",
+              "traction": "thirdRail"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chikusa",
+      "region": "jp-nagoya",
+      "nameJa": "千種",
+      "surveyStatus": "templateBaseline",
+      "note": "中央線在掘割內，東山線在其下方穿過",
+      "levels": [
+        {
+          "tier": "atGrade",
+          "lines": [
+            {
+              "lineID": "jrcentral:CF",
+              "station": "CF03",
+              "track": "both",
+              "traction": "overhead"
+            }
+          ]
+        },
+        {
+          "tier": "shallowUnderground",
+          "lines": [
+            {
+              "lineID": "nagoyasubway:H",
+              "station": "H12",
+              "track": "both",
+              "traction": "thirdRail"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ozone",
+      "region": "jp-nagoya",
+      "nameJa": "大曽根",
+      "surveyStatus": "templateBaseline",
+      "note": "中央線高架，名城線在地下",
+      "levels": [
+        {
+          "tier": "standardViaduct",
+          "lines": [
+            {
+              "lineID": "jrcentral:CF",
+              "station": "CF04",
+              "track": "both",
+              "traction": "overhead"
+            }
+          ]
+        },
+        {
+          "tier": "shallowUnderground",
+          "lines": [
+            {
+              "lineID": "nagoyasubway:M",
+              "station": "M12",
+              "track": "both",
+              "traction": "thirdRail"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "motoyama",
+      "region": "jp-nagoya",
+      "nameJa": "本山",
+      "surveyStatus": "templateBaseline",
+      "note": "東山線在上，名城線在下",
+      "levels": [
+        {
+          "tier": "shallowUnderground",
+          "lines": [
+            {
+              "lineID": "nagoyasubway:H",
+              "station": "H16",
+              "track": "both",
+              "traction": "thirdRail"
+            }
+          ]
+        },
+        {
+          "tier": "deepUnderground",
+          "lines": [
+            {
+              "lineID": "nagoyasubway:M",
+              "station": "M17",
+              "track": "both",
+              "traction": "thirdRail"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tokyo-station",
+      "region": "jp-tokyo",
+      "nameJa": "東京",
+      "surveyStatus": "tierConfirmed",
+      "note": "中央線重層高架在最上；山手、京濱東北、東海道線與新幹線並列在高架；丸之內線在地下；總武・橫須賀線在深層地下",
+      "levels": [
+        {
+          "tier": "upperViaduct",
+          "lines": [
+            {
+              "lineID": "jreast:JC",
+              "station": "JC01",
+              "track": "both",
+              "traction": "overhead"
+            }
+          ]
+        },
+        {
+          "tier": "standardViaduct",
+          "lines": [
+            {
+              "lineID": "jreast:JY",
+              "station": "JY01",
+              "track": "both",
+              "traction": "overhead"
+            },
+            {
+              "lineID": "jreast:JK",
+              "station": "JK26",
+              "track": "both",
+              "traction": "overhead"
+            },
+            {
+              "lineID": "jreast:JT",
+              "station": "JT01",
+              "track": "both",
+              "traction": "overhead"
+            },
+            {
+              "lineID": "tokaidoshinkansen:TK",
+              "station": "東京",
+              "track": "both",
+              "traction": "overhead"
+            }
+          ]
+        },
+        {
+          "tier": "shallowUnderground",
+          "lines": [
+            {
+              "lineID": "metro:M",
+              "station": "M17",
+              "track": "both",
+              "traction": "thirdRail"
+            }
+          ]
+        },
+        {
+          "tier": "deepUnderground",
+          "lines": [
+            {
+              "lineID": "jreast:JO",
+              "station": "JO19",
+              "track": "both",
+              "traction": "overhead"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shinagawa",
+      "region": "jp-tokyo",
+      "nameJa": "品川",
+      "surveyStatus": "templateBaseline",
+      "note": "京急在 JR 之上，經八ツ山跨過 JR；JR 各線與新幹線在地面",
+      "levels": [
+        {
+          "tier": "lowViaduct",
+          "lines": [
+            {
+              "lineID": "keikyu:KK",
+              "station": "KK01",
+              "track": "both",
+              "traction": "overhead"
+            }
+          ]
+        },
+        {
+          "tier": "atGrade",
+          "lines": [
+            {
+              "lineID": "jreast:JY",
+              "station": "JY25",
+              "track": "both",
+              "traction": "overhead"
+            },
+            {
+              "lineID": "jreast:JK",
+              "station": "JK20",
+              "track": "both",
+              "traction": "overhead"
+            },
+            {
+              "lineID": "jreast:JT",
+              "station": "JT03",
+              "track": "both",
+              "traction": "overhead"
+            },
+            {
+              "lineID": "jreast:JO",
+              "station": "JO17",
+              "track": "both",
+              "traction": "overhead"
+            },
+            {
+              "lineID": "tokaidoshinkansen:TK",
+              "station": "品川",
+              "track": "both",
+              "traction": "overhead"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "keikyu-kamata",
+      "region": "jp-tokyo",
+      "nameJa": "京急蒲田",
+      "surveyStatus": "tierConfirmed",
+      "note": "雙層高架：3 樓下行（往橫濱、往羽田），2 樓上行（往品川）",
+      "levels": [
+        {
+          "tier": "upperViaduct",
+          "lines": [
+            {
+              "lineID": "keikyu:KK",
+              "station": "KK11",
+              "track": "down",
+              "traction": "overhead"
+            }
+          ]
+        },
+        {
+          "tier": "standardViaduct",
+          "lines": [
+            {
+              "lineID": "keikyu:KK",
+              "station": "KK11",
+              "track": "up",
+              "traction": "overhead"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "oimachi",
+      "region": "jp-tokyo",
+      "nameJa": "大井町",
+      "surveyStatus": "templateBaseline",
+      "note": "京濱東北線在地面，りんかい線在深層地下穿過",
+      "levels": [
+        {
+          "tier": "atGrade",
+          "lines": [
+            {
+              "lineID": "jreast:JK",
+              "station": "JK19",
+              "track": "both",
+              "traction": "overhead"
+            }
+          ]
+        },
+        {
+          "tier": "deepUnderground",
+          "lines": [
+            {
+              "lineID": "twr:R",
+              "station": "大井町",
+              "track": "both",
+              "traction": "overhead"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shibuya",
+      "region": "jp-tokyo",
+      "nameJa": "渋谷",
+      "surveyStatus": "tierConfirmed",
+      "note": "銀座線 3 樓跨過山手線高架；東橫線在地下 5 樓",
+      "levels": [
+        {
+          "tier": "upperViaduct",
+          "lines": [
+            {
+              "lineID": "metro:G",
+              "station": "G01",
+              "track": "both",
+              "traction": "thirdRail"
+            }
+          ]
+        },
+        {
+          "tier": "standardViaduct",
+          "lines": [
+            {
+              "lineID": "jreast:JY",
+              "station": "JY20",
+              "track": "both",
+              "traction": "overhead"
+            }
+          ]
+        },
+        {
+          "tier": "deepUnderground",
+          "lines": [
+            {
+              "lineID": "tokyu:TY",
+              "station": "TY01",
+              "track": "both",
+              "traction": "overhead"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "yotsuya",
+      "region": "jp-tokyo",
+      "nameJa": "四ツ谷",
+      "surveyStatus": "templateBaseline",
+      "note": "丸之內線在地上跨過中央線的掘割；高程以掘割底為基準",
+      "levels": [
+        {
+          "tier": "lowViaduct",
+          "lines": [
+            {
+              "lineID": "metro:M",
+              "station": "M12",
+              "track": "both",
+              "traction": "thirdRail"
+            }
+          ]
+        },
+        {
+          "tier": "atGrade",
+          "lines": [
+            {
+              "lineID": "jreast:JC",
+              "station": "JC04",
+              "track": "both",
+              "traction": "overhead"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shinjuku",
+      "region": "jp-tokyo",
+      "nameJa": "新宿",
+      "surveyStatus": "tierConfirmed",
+      "note": "JR 在地面，丸之內線在其下方東西向穿過",
+      "levels": [
+        {
+          "tier": "atGrade",
+          "lines": [
+            {
+              "lineID": "jreast:JY",
+              "station": "JY17",
+              "track": "both",
+              "traction": "overhead"
+            },
+            {
+              "lineID": "jreast:JC",
+              "station": "JC05",
+              "track": "both",
+              "traction": "overhead"
+            }
+          ]
+        },
+        {
+          "tier": "shallowUnderground",
+          "lines": [
+            {
+              "lineID": "metro:M",
+              "station": "M08",
+              "track": "both",
+              "traction": "thirdRail"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "yokohama",
+      "region": "jp-tokyo",
+      "nameJa": "横浜",
+      "surveyStatus": "templateBaseline",
+      "note": "JR 在地面，東橫線在深層地下",
+      "levels": [
+        {
+          "tier": "atGrade",
+          "lines": [
+            {
+              "lineID": "jreast:JK",
+              "station": "JK12",
+              "track": "both",
+              "traction": "overhead"
+            },
+            {
+              "lineID": "jreast:JT",
+              "station": "JT05",
+              "track": "both",
+              "traction": "overhead"
+            },
+            {
+              "lineID": "jreast:JO",
+              "station": "JO13",
+              "track": "both",
+              "traction": "overhead"
+            }
+          ]
+        },
+        {
+          "tier": "deepUnderground",
+          "lines": [
+            {
+              "lineID": "tokyu:TY",
+              "station": "TY21",
+              "track": "both",
+              "traction": "overhead"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shin-kobe",
+      "region": "jp-kansai",
+      "nameJa": "新神戸",
+      "surveyStatus": "templateBaseline",
+      "note": "新幹線高架在上，地下鐵西神・山手線在下方",
+      "levels": [
+        {
+          "tier": "standardViaduct",
+          "lines": [
+            {
+              "lineID": "sanyoshinkansen:SYK",
+              "station": "新神戸",
+              "track": "both",
+              "traction": "overhead"
+            }
+          ]
+        },
+        {
+          "tier": "deepUnderground",
+          "lines": [
+            {
+              "lineID": "kobesubway:S",
+              "station": "新神戸",
+              "track": "both",
+              "traction": "overhead"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "okayama",
+      "region": "jp-sanyo",
+      "nameJa": "岡山",
+      "surveyStatus": "templateBaseline",
+      "note": "新幹線高架在西側咽喉跨過在來線",
+      "levels": [
+        {
+          "tier": "standardViaduct",
+          "lines": [
+            {
+              "lineID": "sanyoshinkansen:SYK",
+              "station": "岡山",
+              "track": "both",
+              "traction": "overhead"
+            }
+          ]
+        },
+        {
+          "tier": "atGrade",
+          "lines": [
+            {
+              "lineID": "jrwest:sanyo-okayama",
+              "station": "岡山",
+              "track": "both",
+              "traction": "overhead"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hiroshima",
+      "region": "jp-sanyo",
+      "nameJa": "広島",
+      "surveyStatus": "templateBaseline",
+      "note": "新幹線在最上；廣電經駅前大橋線進入站房 2 樓；在來線在地面",
+      "levels": [
+        {
+          "tier": "upperViaduct",
+          "lines": [
+            {
+              "lineID": "sanyoshinkansen:SYK",
+              "station": "広島",
+              "track": "both",
+              "traction": "overhead"
+            }
+          ]
+        },
+        {
+          "tier": "lowViaduct",
+          "lines": [
+            {
+              "lineID": "hiroden:city",
+              "station": "広島駅",
+              "track": "both",
+              "traction": "streetTram"
+            }
+          ]
+        },
+        {
+          "tier": "atGrade",
+          "lines": [
+            {
+              "lineID": "jrwest:sanyo-hiroshima",
+              "station": "広島",
+              "track": "both",
+              "traction": "overhead"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "portals": [
+    {
+      "portalID": "portal-tokaido-east",
+      "fromRegion": "jp-nagoya",
+      "toRegion": "jp-tokyo",
+      "systemID": "tokaidoshinkansen",
+      "lineID": "tokaidoshinkansen:TK",
+      "tunnelSectionID": "tokaido-shin-tanna-tunnel",
+      "fromSideTier": "mountainTunnel",
+      "toSideTier": "mountainTunnel",
+      "surveyStatus": "tierConfirmed",
+      "note": "新丹那隧道洞內交接，兩側同為隧道層"
+    },
+    {
+      "portalID": "portal-tokaido-central",
+      "fromRegion": "jp-kansai",
+      "toRegion": "jp-nagoya",
+      "systemID": "tokaidoshinkansen",
+      "lineID": "tokaidoshinkansen:TK",
+      "tunnelSectionID": null,
+      "fromSideTier": "atGrade",
+      "toSideTier": "atGrade",
+      "surveyStatus": "templateBaseline",
+      "note": "目錄註解說交界在一座地圖上無名的隧道，但沒有登錄隧道 ID；照目錄以地面交接"
+    },
+    {
+      "portalID": "portal-sanyo-kansai",
+      "fromRegion": "jp-sanyo",
+      "toRegion": "jp-kansai",
+      "systemID": "sanyoshinkansen",
+      "lineID": "sanyoshinkansen:SYK",
+      "tunnelSectionID": "sanyo-kobe-tunnel",
+      "fromSideTier": "mountainTunnel",
+      "toSideTier": "mountainTunnel",
+      "surveyStatus": "tierConfirmed",
+      "note": "神戶隧道洞內交接；新神戶屬京阪神"
+    },
+    {
+      "portalID": "portal-kanmon",
+      "fromRegion": "fukuoka",
+      "toRegion": "jp-sanyo",
+      "systemID": "sanyoshinkansen",
+      "lineID": "sanyoshinkansen:SYK",
+      "tunnelSectionID": "sanyo-iwakuni-tunnel",
+      "fromSideTier": "mountainTunnel",
+      "toSideTier": "mountainTunnel",
+      "surveyStatus": "templateBaseline",
+      "note": "目錄的交界點在小瀨川橋（岩國隧道與大竹隧道之間），換圖藏在岩國隧道內；橋面高程待量測"
+    }
+  ],
+  "pendingItems": [
+    {
+      "id": "meitetsu:TA|NH34..TA07",
+      "scope": "segment",
+      "what": "金山～聚樂園以地面為基準；沿線高架與掘割的轉折點待逐站量測",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "meitetsu:TA|TA09",
+      "scope": "segment",
+      "what": "太田川站為高架站（河和線分岐），上下兩層月台的高程待量測",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "meitetsu:TA|TA10..TA16",
+      "scope": "segment",
+      "what": "尾張橫須賀～新舞子以地面為基準，高架區間待量測",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "meitetsu:TA|TA22..TA23",
+      "scope": "segment",
+      "what": "常滑、臨空常滑為高架站；高架起點待量測",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "meitetsu:TA|TA24",
+      "scope": "segment",
+      "what": "空港線經中部國際機場聯絡橋跨海進入機場島；機場站樓層待開圖量測",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "jrcentral:CA|CA42..CA61",
+      "scope": "segment",
+      "what": "豐橋～共和以地面為基準；蒲郡、刈谷等高架站待逐站量測",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "jrcentral:CA|CA71",
+      "scope": "segment",
+      "what": "稻澤以地面為基準",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "jrcentral:CA|CA72..CA74",
+      "scope": "segment",
+      "what": "尾張一宮、岐阜為高架站；高架起點待量測",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "jrcentral:CF|CF02",
+      "scope": "segment",
+      "what": "鶴舞站為高架站",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "jrcentral:CF|CF03",
+      "scope": "segment",
+      "what": "千種站位於掘割內，低於路面；以地面為基準，掘割深度待量測",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "jrcentral:CF|CF04",
+      "scope": "segment",
+      "what": "大曾根站為高架站",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "jrcentral:CF|CF05",
+      "scope": "segment",
+      "what": "新守山以地面為基準",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "jrcentral:CF|CF06",
+      "scope": "segment",
+      "what": "勝川站為高架站",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "jrcentral:CF|CF07..CF12",
+      "scope": "segment",
+      "what": "春日井～多治見以地面為基準，定光寺一帶的山區隧道待量測",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "kintetsu:E|E08..E17",
+      "scope": "segment",
+      "what": "近鐵蟹江～近鐵富田以地面為基準",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "kintetsu:E|E21",
+      "scope": "segment",
+      "what": "近鐵四日市站為高架站",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "kintetsu:E|E24..E39",
+      "scope": "segment",
+      "what": "鹽濱～津以地面為基準",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "nagoyasubway:H|H08",
+      "scope": "segment",
+      "what": "名古屋站東山線從名鐵、近鐵地下站下方穿過，模板放在深層；實際深度待量測",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "nagoyasubway:H|H20..H22",
+      "scope": "segment",
+      "what": "一社～上社之間出地面轉高架，藤が丘為高架終點站；出洞口位置待量測",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "nagoyasubway:M|M05",
+      "scope": "segment",
+      "what": "榮站名城線從東山線下方穿過，模板放在深層",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "nagoyasubway:M|M17",
+      "scope": "segment",
+      "what": "本山站名城線從東山線下方穿過，模板放在深層",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "aonami:AN|AN01..AN11",
+      "scope": "segment",
+      "what": "あおなみ線以高架為主；地面段與金城ふ頭的高程待量測",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "jreast:JY|JY05..JY19",
+      "scope": "segment",
+      "what": "上野～原宿以地面為基準；路堤、掘割與高田馬場、新大久保一帶的高架交錯，待逐站量測",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "jreast:JY|JY21..JY27",
+      "scope": "segment",
+      "what": "惠比壽～田町以地面為基準；五反田高架、目黑掘割待量測",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "jreast:JK|JK01..JK05",
+      "scope": "segment",
+      "what": "大船～新杉田以地面為基準",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "jreast:JK|JK06..JK11",
+      "scope": "segment",
+      "what": "根岸線磯子～櫻木町以高架為基準，轉折點待量測",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "jreast:JK|JK12..JK22",
+      "scope": "segment",
+      "what": "橫濱～田町以地面為基準",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "jreast:JK|JK30..JK37",
+      "scope": "segment",
+      "what": "上野～東十條以地面為基準",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "jreast:JK|JK39..JK47",
+      "scope": "segment",
+      "what": "川口～大宮以地面為基準",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "jreast:JC|JC03..JC06",
+      "scope": "segment",
+      "what": "御茶ノ水、四ツ谷位於掘割，新宿、中野在地面；以地面為基準",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "jreast:JC|JC07..JC15",
+      "scope": "segment",
+      "what": "高圓寺～武藏小金井以高架為基準（三鷹站一帶待量測）",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "jreast:JC|JC16..JC24",
+      "scope": "segment",
+      "what": "國分寺～高尾以地面為基準",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "metro:M|M12",
+      "scope": "segment",
+      "what": "四ツ谷站丸之內線在地上，跨過 JR 掘割；高程以 JR 掘割底為基準",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "metro:M|M22",
+      "scope": "segment",
+      "what": "後樂園站為地上高架站",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "metro:M|M23",
+      "scope": "segment",
+      "what": "茗荷谷站在地面",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "toei:A|A01..A20",
+      "scope": "segment",
+      "what": "淺草線全線地下，模板放在深層；各站深度待量測",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "keikyu:KK|KK00",
+      "scope": "segment",
+      "what": "泉岳寺與淺草線共用月台，與 toei:A 同層",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "keikyu:KK|KK01",
+      "scope": "segment",
+      "what": "京急品川站高於 JR 月台，在八ツ山跨過 JR；改建為地面站的計畫另列待定",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "keikyu:KK|KK02",
+      "scope": "segment",
+      "what": "北品川站前有平交道",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "keikyu:KK|KK03..KK10",
+      "scope": "segment",
+      "what": "新馬場～梅屋敷以高架為基準",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "keikyu:KK|KK18..KK20",
+      "scope": "segment",
+      "what": "雜色～京急川崎以高架為基準",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "keikyu:KK|KK21..KK30",
+      "scope": "segment",
+      "what": "八丁畷～神奈川以地面為基準",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "keikyu:KK|KK31",
+      "scope": "segment",
+      "what": "京急橫濱站為高架",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "keikyu:KK-airport|KK12",
+      "scope": "segment",
+      "what": "糀谷站為高架（蒲田連續立體交叉）",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "keikyu:KK-airport|KK13",
+      "scope": "segment",
+      "what": "大鳥居站為地下站",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "keikyu:KK-airport|KK14",
+      "scope": "segment",
+      "what": "穴守稻荷以地面為基準",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "keikyu:KK-airport|KK15..KK17",
+      "scope": "segment",
+      "what": "天空橋起潛入地下，穿過羽田機場進第 3 與第 1・第 2 航廈；模板放在深層",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "jreast:JO|JO17..JO09",
+      "scope": "segment",
+      "what": "品川起出地面；西大井、武藏小杉一帶的高架待量測",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "tokyu:TY|TY02",
+      "scope": "segment",
+      "what": "代官山以地面為基準",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "tokyu:TY|TY03..TY06",
+      "scope": "segment",
+      "what": "中目黑～都立大學以高架為基準",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "tokyu:TY|TY07",
+      "scope": "segment",
+      "what": "自由之丘以地面為基準",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "tokyu:TY|TY08..TY09",
+      "scope": "segment",
+      "what": "田園調布、多摩川為地下站",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "tokyu:TY|TY10..TY19",
+      "scope": "segment",
+      "what": "新丸子～東白樂以地面為基準，路堤與高架交錯待量測",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "tokyu:TY|TY20",
+      "scope": "segment",
+      "what": "反町為地下站",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "tokyu:TY|TY21",
+      "scope": "segment",
+      "what": "橫濱站東橫線為深層地下站（與港未來線直通）",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "portal-tokaido-central-open",
+      "scope": "segment",
+      "what": "滋賀、岐阜縣界；目錄沒有登錄隧道 ID，照目錄當作露天交接",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "sanyoshinkansen:SYK|広島",
+      "scope": "segment",
+      "what": "廣島站新幹線月台在 2 樓南北自由通路之上，模板放在上層高架",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "hiroden:city|広島駅",
+      "scope": "segment",
+      "what": "2025 年駅前大橋線開業，路面電車經高架進入廣島站南口 2 樓",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "hiroden:city|広島駅..稲荷町",
+      "scope": "segment",
+      "what": "由 2 樓坡道下到駅前大橋的路面",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "kobesubway:S|新神戸",
+      "scope": "segment",
+      "what": "西神・山手線新神戶站在新幹線站下方",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "twr:R|大井町",
+      "scope": "segment",
+      "what": "りんかい線大井町站為深層地下站",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "nagoya-station",
+      "scope": "crossing",
+      "what": "JR 在來線、新幹線、あおなみ線並列在高架；名鐵與近鐵並列在地下 1 層；東山線在其下方穿過",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "kanayama",
+      "scope": "crossing",
+      "what": "JR 與名鐵在地面，名城線在地下",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "sakae",
+      "scope": "crossing",
+      "what": "東山線在上，名城線在下",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "chikusa",
+      "scope": "crossing",
+      "what": "中央線在掘割內，東山線在其下方穿過",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "ozone",
+      "scope": "crossing",
+      "what": "中央線高架，名城線在地下",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "motoyama",
+      "scope": "crossing",
+      "what": "東山線在上，名城線在下",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "shinagawa",
+      "scope": "crossing",
+      "what": "京急在 JR 之上，經八ツ山跨過 JR；JR 各線與新幹線在地面",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "oimachi",
+      "scope": "crossing",
+      "what": "京濱東北線在地面，りんかい線在深層地下穿過",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "yotsuya",
+      "scope": "crossing",
+      "what": "丸之內線在地上跨過中央線的掘割；高程以掘割底為基準",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "yokohama",
+      "scope": "crossing",
+      "what": "JR 在地面，東橫線在深層地下",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "shin-kobe",
+      "scope": "crossing",
+      "what": "新幹線高架在上，地下鐵西神・山手線在下方",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "okayama",
+      "scope": "crossing",
+      "what": "新幹線高架在西側咽喉跨過在來線",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "hiroshima",
+      "scope": "crossing",
+      "what": "新幹線在最上；廣電經駅前大橋線進入站房 2 樓；在來線在地面",
+      "resolveWhen": "開圖時以營運者縱斷面圖、PLATEAU 與國土地理院標高逐站量測，確認層級後改為 tierConfirmed"
+    },
+    {
+      "id": "portal-tokaido-central",
+      "scope": "portal",
+      "what": "目錄註解說交界在一座地圖上無名的隧道，但沒有登錄隧道 ID；照目錄以地面交接",
+      "resolveWhen": "開圖時量測交接點的軌面高程，必要時在 BorderPortalCatalog 補隧道 ID"
+    },
+    {
+      "id": "portal-kanmon",
+      "scope": "portal",
+      "what": "目錄的交界點在小瀨川橋（岩國隧道與大竹隧道之間），換圖藏在岩國隧道內；橋面高程待量測",
+      "resolveWhen": "開圖時量測交接點的軌面高程，必要時在 BorderPortalCatalog 補隧道 ID"
+    },
+    {
+      "id": "keikyu-shinagawa-ground-level",
+      "scope": "general",
+      "what": "京急品川站改建為地面站的工程完成後，KK01 由 lowViaduct 改為 atGrade，品川交叉節點要重排",
+      "resolveWhen": "改建完成、新月台啟用時"
+    },
+    {
+      "id": "marunouchi-kanda-river-bridge",
+      "scope": "general",
+      "what": "丸之內線御茶ノ水～本鄉三丁目之間以橋梁跨神田川露出地面，分段表目前只到站為止",
+      "resolveWhen": "加入站間轉折點（洞口）的資料形式時"
+    },
+    {
+      "id": "okaden-station-plaza",
+      "scope": "general",
+      "what": "岡山電軌乘入岡山站前廣場的工程完成後，岡山駅前站位置與路面段要更新",
+      "resolveWhen": "乘入工程完成時"
+    },
+    {
+      "id": "nagoya-sakuradori",
+      "scope": "general",
+      "what": "櫻通線不在 Wave 1；加入時名古屋站地下要再排一層",
+      "resolveWhen": "名古屋 Wave 2 加入櫻通線時"
+    },
+    {
+      "id": "portal-hokuriku-south",
+      "scope": "general",
+      "what": "portal-hokuriku-south 不在本單三區範圍，沒有高程錨點",
+      "resolveWhen": "北陸區開圖時"
+    },
+    {
+      "id": "game-crossing-clearance-8m",
+      "scope": "general",
+      "what": "遊戲鋪線用的 TrackStructure.clearance 為 8 m，大於本合約的最低淨空；低高架跨地面（6.5 m）等節點鋪線時會被抬高",
+      "resolveWhen": "接線 PR 決定以哪一個值為準時"
+    }
+  ]
+}

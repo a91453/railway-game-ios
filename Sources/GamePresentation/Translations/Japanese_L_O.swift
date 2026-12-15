@@ -873,10 +873,12 @@ Ordinary track	普通の線路
 Original 3/4 white-key motifs you can preview, share, or customize in Compose.	試聴・共有コードのコピー・作曲でのアレンジがそのままできる3/4拍子の白鍵オリジナル旋律です。
 Original Presets	オリジナルプリセット
 Osaka International Airport (Itami)	大阪国際空港（伊丹）
+Osaka Metro 20 series	Osaka Metro 20系
 Osaka Metro 22 series	Osaka Metro 22系
 Osaka Metro 23 series	Osaka Metro 23系
 Osaka Metro 25 series	Osaka Metro 25系
 Osaka Metro 30000 series	Osaka Metro 30000系
+Osaka Metro 30000A series	Osaka Metro 30000A系
 Osaka Metro 400 series	Osaka Metro 400系
 Osaka Metro 66 series	Osaka Metro 66系
 Osaka Metro's 22 and 23 series join the train showcase, and the Tanimachi and Yotsubashi Lines run their own six-car trains.	Osaka Metro 22系・23系が車両展示に加わり、谷町線・四つ橋線がそれぞれの6両編成で走るようになりました。
