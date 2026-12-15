@@ -217,6 +217,8 @@ public enum RealLineStock {
         case Map3DMeitetsu2000.key: language.text("Meitetsu Series 2000 Mu-Sky", "名鐵 2000 系 μSKY")
         // Decision 1600: the Meitetsu 3500 series's fixed four-car set.
         case Map3DMeitetsu3500.key: language.text("Meitetsu Series 3500", "名鐵 3500 系")
+        // Decision 1602: the Meitetsu 2200 series, reserved-seat and commuter cars in one set.
+        case Map3DMeitetsu2200.key: language.text("Meitetsu Series 2200", "名鐵 2200 系")
         // Decision 1041 (continued): the Kumamoto City Tram's.
         case Map3DKumamotoTram.key: language.text("Kumamoto low-floor tram", "熊本市電低地板電車")
         // Decision 1116: the Nagasaki trams' three types.

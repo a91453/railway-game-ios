@@ -1551,5 +1551,43 @@ enum Map3DTrainDoorTable {
             Door(x: 1.7...3.0, z: 1.18...3.1, side: 1, wall: 1.280, left: 2248..<2308),
             Door(x: 6.4...7.7, z: 1.18...3.1, side: 1, wall: 1.280, left: 2308..<2368),
         ],
+        // Decision 1602: the 2200 series, 1 cm inside the recessed door glass:
+        // 1.00 m one-leaf doors on the reserved-seat cars, 1.30 m double doors on the rest.
+        "meitetsu-2200-cab-special": [
+            Door(x: -8.95 ... -7.95, z: 1.07...2.9, side: 1, wall: 1.300, left: 2918..<2936),
+            Door(x: 5.43...6.43, z: 1.07...2.9, side: 1, wall: 1.300, left: 2936..<2954),
+            Door(x: -8.95 ... -7.95, z: 1.07...2.9, side: -1, wall: 1.300, right: 3170..<3188),
+            Door(x: 5.43...6.43, z: 1.07...2.9, side: -1, wall: 1.300, right: 3188..<3206),
+        ],
+        "meitetsu-2200-mid-special": [
+            Door(x: -8.95 ... -7.95, z: 1.07...2.9, side: 1, wall: 1.300, left: 2296..<2314),
+            Door(x: 5.0...6.0, z: 1.07...2.9, side: 1, wall: 1.300, left: 2314..<2332),
+            Door(x: -8.95 ... -7.95, z: 1.07...2.9, side: -1, wall: 1.300, right: 2332..<2350),
+            Door(x: 5.0...6.0, z: 1.07...2.9, side: -1, wall: 1.300, right: 2350..<2368),
+        ],
+        "meitetsu-2200-mid-general": [
+            Door(x: -6.85 ... -5.55, z: 1.07...2.9, side: 1, wall: 1.300, left: 2700..<2738),
+            Door(x: -0.65 ... 0.65, z: 1.07...2.9, side: 1, wall: 1.300, left: 2738..<2776),
+            Door(x: 5.55...6.85, z: 1.07...2.9, side: 1, wall: 1.300, left: 2776..<2814),
+            Door(x: -6.85 ... -5.55, z: 1.07...2.9, side: -1, wall: 1.300, right: 2814..<2852),
+            Door(x: -0.65 ... 0.65, z: 1.07...2.9, side: -1, wall: 1.300, right: 2852..<2890),
+            Door(x: 5.55...6.85, z: 1.07...2.9, side: -1, wall: 1.300, right: 2890..<2928),
+        ],
+        "meitetsu-2200-mid-general-panto": [
+            Door(x: -6.85 ... -5.55, z: 1.07...2.9, side: 1, wall: 1.300, left: 2700..<2738),
+            Door(x: -0.65 ... 0.65, z: 1.07...2.9, side: 1, wall: 1.300, left: 2738..<2776),
+            Door(x: 5.55...6.85, z: 1.07...2.9, side: 1, wall: 1.300, left: 2776..<2814),
+            Door(x: -6.85 ... -5.55, z: 1.07...2.9, side: -1, wall: 1.300, right: 3030..<3068),
+            Door(x: -0.65 ... 0.65, z: 1.07...2.9, side: -1, wall: 1.300, right: 3068..<3106),
+            Door(x: 5.55...6.85, z: 1.07...2.9, side: -1, wall: 1.300, right: 3106..<3144),
+        ],
+        "meitetsu-2200-cab-general": [
+            Door(x: -6.8 ... -5.5, z: 1.07...2.9, side: 1, wall: 1.300, left: 3174..<3212),
+            Door(x: -0.6 ... 0.7, z: 1.07...2.9, side: 1, wall: 1.300, left: 3212..<3250),
+            Door(x: 5.6...6.9, z: 1.07...2.9, side: 1, wall: 1.300, left: 3250..<3288),
+            Door(x: -6.8 ... -5.5, z: 1.07...2.9, side: -1, wall: 1.300, right: 3504..<3542),
+            Door(x: -0.6 ... 0.7, z: 1.07...2.9, side: -1, wall: 1.300, right: 3542..<3580),
+            Door(x: 5.6...6.9, z: 1.07...2.9, side: -1, wall: 1.300, right: 3580..<3618),
+        ],
     ]
 }

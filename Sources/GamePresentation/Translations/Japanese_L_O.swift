@@ -259,6 +259,7 @@ Meet	行き違い
 Meets {0} station	{0}駅に接続
 Megalopolis	メガロポリス
 Meitetsu Series 2000 Mu-Sky	名鉄2000系 ミュースカイ
+Meitetsu Series 2200	名鉄2200系
 Meitetsu Series 3500	名鉄3500系
 Melody 1	メロディ1
 Melody 2	メロディ2

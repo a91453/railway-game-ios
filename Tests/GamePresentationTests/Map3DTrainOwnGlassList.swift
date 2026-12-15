@@ -141,6 +141,7 @@ enum Map3DTrainOwnGlassList {
         "set-jrcentral313", // Decision 1567: the JR Central 313 series, near and far.
         "set-meitetsu2000", // Decision 1555: Mu-Sky, near and far.
         "set-meitetsu3500", // Decision 1600: the Meitetsu 3500 series, near and far.
+        "set-meitetsu2200", // Decision 1602: the Meitetsu 2200 series, near and far.
         "set-jrcentral315", // Decision 1550: the JR Central 315 series, near and far.
     ]
 
@@ -234,6 +235,7 @@ enum Map3DTrainOwnGlassList {
         { far in Map3DJRCentral313.Unit.allCases.map { Map3DJRCentral313.model($0, far: far) } }, // Decision 1567: the JR Central 313 series.
         { far in Map3DMeitetsu2000.Unit.allCases.map { Map3DMeitetsu2000.model($0, far: far) } }, // Decision 1555: Mu-Sky.
         { far in Map3DMeitetsu3500.Unit.allCases.map { Map3DMeitetsu3500.model($0, far: far) } }, // Decision 1600: the Meitetsu 3500 series.
+        { far in Map3DMeitetsu2200.Unit.allCases.map { Map3DMeitetsu2200.model($0, far: far) } }, // Decision 1602.
         { far in Map3DJRCentral315.Unit.allCases.map { Map3DJRCentral315.model($0, far: far) } }, // Decision 1550: the JR Central 315 series.
     ]
 
