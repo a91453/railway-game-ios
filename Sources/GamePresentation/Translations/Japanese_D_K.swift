@@ -291,7 +291,7 @@ Exits {0}: on screen: {1}; in the background: {2}.	終了 {0}：画面表示中�
 Expand Map	地図を拡張
 Expand the map	地図を拡張
 Expand the map with game funds	ゲーム内資金で地図を拡張
-Expand: {0}	拡張：{0}
+Expand: {0}	駅改良：{0}
 Expanded	展開中
 Expanding needs {0} people a day through the station.	拡張には1日{0}人の駅利用が必要です。
 Expanding the map	地図を拡張中
@@ -561,16 +561,24 @@ Hamlet	集落
 Handed {0} to the city.	{0}を都市に引き渡しました。
 Handle	ハンドル
 Hankyu 1000 series	阪急 1000系
+Hankyu 1300 series	阪急 1300系
 Hankyu 2300 series	阪急 2300系
+Hankyu 8000 series	阪急 8000系
+Hankyu 9000 series	阪急 9000系
 Hankyu Series 1000	阪急1000系
+Hankyu Series 1300	阪急1300系
 Hankyu Series 2300	阪急2300系
+Hankyu Series 8000	阪急8000系
+Hankyu Series 9000	阪急9000系
 Hanshin 1000 series	阪神 1000系
 Hanshin 5700 series	阪神 5700系
+Hanshin 8000 series	阪神 8000系
 Hanshin Electric Railway	阪神電気鉄道
 Hanshin Main Line	阪神本線
 Hanshin Namba Line	阪神なんば線
 Hanshin Series 1000	阪神1000系
 Hanshin Series 5700	阪神5700系
+Hanshin Series 8000	阪神8000系
 Harbour	港
 Heading to {0}	{0}へ向かう
 Heading to {0}, {1} to go	{0}へ向かう、あと{1}
@@ -644,11 +652,13 @@ Hong Kong: you start with about 33 by 33 km round Kowloon and buy the rest of it
 Hong Kong’s Railways	香港の鉄道
 Hong Kong’s buildings	香港の建物
 Hong Kong’s eighteen districts and local place names for the current location label, station naming and city requests.	香港18区と各地の地名。現在地表示、駅名の設定、都市からの依頼に使います。
+Hong Kong’s footbridges	香港の歩道橋
 Hong Kong’s hills and sea: how high the ground is where track is laid, and the hill shading of the map.	香港の山と海：線路を敷く場所の地面の高さと、地図の陰影起伏。
 Hong Kong’s land use	香港の土地利用
 Hong Kong’s map	香港の地図
 Hong Kong’s people	香港の人口
 Hong Kong’s place names	香港の地名
+Hong Kong’s slopes	香港の斜面
 Hong Kong’s street levels	香港の道路の高さ
 Hong Kong’s terrain	香港の地形
 Hong Kong’s weather	香港の天気
@@ -825,6 +835,7 @@ Its stops come down and its buses go. Nothing is refunded.	停留所は撤去さ
 Its stops reach up to {0} trips a day, about {1} min door to station	停留所周辺で1日最大{0}旅客、家から駅まで約{1}分
 Its trains finish the trip they are on.	列車は運行中の便を最後まで走ります。
 Its {0} {1} sold with it, for {2}.	その列車{0}本も一緒に{2}で売却されます。
+JR Central 315 series	JR東海 315系
 JR Kyushu ASO BOY!	JR九州 あそぼーい！
 JR Kyushu Ibusuki no Tamatebako	JR九州 指宿のたまて箱
 JR Kyushu Yufuin no Mori	JR九州 ゆふいんの森
@@ -926,8 +937,11 @@ Kintetsu Railway	近畿日本鉄道
 Kintetsu Series 5820	近鉄5820系
 Kintetsu Series 80000 Hinotori	近鉄80000系ひのとり
 Kintetsu Series 8A	近鉄8A系
+Kintetsu Series 9020	近鉄9020系
+Kita-Osaka 8000 series	北大阪急行8000形
 Kita-Osaka 9000 / Series 30000	北大阪急行9000形／30000系
 Kita-Osaka 9000 series	北大阪急行9000形
+Kita-Osaka Kyuko 8000 series	北大阪急行 8000形
 Kita-Osaka Kyuko 9000 series	北大阪急行 9000形
 Kitakyushu Monorail	北九州モノレール
 Kobe Airport	神戸空港

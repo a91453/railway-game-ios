@@ -298,7 +298,10 @@ extension Map3DScene.Builder {
         // Decision 732: Hong Kong's centre lines white.
         let centreLine = streets.hasYellowCentreLines ? Map3DPalette.centreLine : Self.paint
         for (number, road) in roads.enumerated() where Self.hasCentreLine(road) {
-            for piece in markings.centreLines(of: road, number: number) {
+            // Decision 1392: a one-way road's lane lines stop before its
+            // stop lines.
+            let pieces = road.oneway ? markings.laneLinePieces(of: road, number: number) : markings.centreLines(of: road, number: number)
+            for piece in pieces {
                 // Decision 920's later note: a one-way road has no centre
                 // line, its lanes white broken lines.
                 if road.oneway {

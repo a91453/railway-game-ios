@@ -32,6 +32,7 @@ public enum RealLineStock {
     /// otherwise its primary key.
     static func setKey(ofRealLine id: String, number: Int) -> String? {
         guard let formation = formation(ofRealLine: id) else { return nil }
+        if let own = formation.runs[number] { return own.key }
         return formation.alternate.map { number % 2 != 0 ? $0 : formation.key } ?? formation.key
     }
 
@@ -58,6 +59,10 @@ public enum RealLineStock {
                 }
                 if hohi, let own = world.train(id: train).flatMap({ hohiKey(of: $0, in: world) }) {
                     keys[train] = own
+                    continue
+                }
+                if let own = formation.runs[train.rawValue] {
+                    keys[train] = own.key
                     continue
                 }
                 keys[train] = formation.alternate.map { train.rawValue % 2 != 0 ? $0 : formation.key } ?? formation.key
@@ -133,7 +138,16 @@ public enum RealLineStock {
         case Map3DOsakaMetro30000.key: language.text("Series 30000", "30000 系")
         // Decision 1440: the Chuo and Sakaisuji Lines' trains.
         case Map3DOsakaMetro400.key: language.text("Series 400", "400 系")
+        // Decision 1474: the Chuo Line's 30000A series.
+        case Map3DOsakaMetro30000A.key: language.text("Series 30000A", "30000A 系")
+        // Decision 1475: the Chuo Line's alternate 20 series fleet.
+        case Map3DOsakaMetro20.key: language.text("Series 20", "20 系")
         case Map3DOsakaMetro66.key: language.text("Series 66", "66 系")
+        // Decision 1464: the Tanimachi and Yotsubashi Lines' commuter trains.
+        case Map3DOsakaMetro22.key: language.text("Series 22", "22 系")
+        case Map3DOsakaMetro23.key: language.text("Series 23", "23 系")
+        // Decision 1469: the Sennichimae Line's trains.
+        case Map3DOsakaMetro25.key: language.text("Series 25", "25 系")
         // Decision 1291: the JR Kyoto and Kobe Lines' other fleet, and
         // Kansai's trains for the lines not yet on sale.
         case Map3DJRWest225.key: language.text("Series 225-100", "225 系 100 番台")
@@ -146,20 +160,35 @@ public enum RealLineStock {
         case Map3DJRWest323.key: language.text("Series 323", "323 系")
         case Map3DKintetsu80000.key: language.text("Kintetsu Series 80000 Hinotori", "近鐵 80000 系「火之鳥」")
         case Map3DNankai50000.key: language.text("Nankai Series 50000 Rapi:t", "南海 50000 系 Rapi:t")
+        // Decision 1461: the Nankai Main Line's commuter trains.
+        case Map3DNankai8300.key: language.text("Nankai Series 8300", "南海 8300 系")
         // Decision 1441: Kintetsu commuter sets.
         case Map3DKintetsu5820.key: language.text("Kintetsu Series 5820", "近鐵 5820 系")
         case Map3DKintetsu8A.key: language.text("Kintetsu Series 8A", "近鐵 8A 系")
+        case Map3DKintetsu9020.key: language.text("Kintetsu Series 9020", "近鐵 9020 系")
         // Decision 1442: the JR Takarazuka, Gakkentoshi and Tozai Lines' trains.
         case Map3DJRWest321.key: language.text("Series 321", "321 系")
         case Map3DJRWest207.key: language.text("Series 207 refurbished", "207 系體質改善車")
+        // Decision 1550: Nagoya's first showcase train.
+        case Map3DJRCentral315.key: language.text("JR Central 315 series", "JR 東海 315 系")
         // Decision 1450: the Hankyu Kobe and Takarazuka Lines' trains.
         case Map3DHankyu1000.key: language.text("Hankyu Series 1000", "阪急 1000 系")
+        // Decision 1465: the Hankyu Kobe Line's alternate 8000 series fleet.
+        case Map3DHankyu8000.key: language.text("Hankyu Series 8000", "阪急 8000 系")
+        // Decision 1466: the Hankyu Takarazuka Line's alternate 9000 series fleet.
+        case Map3DHankyu9000.key: language.text("Hankyu Series 9000", "阪急 9000 系")
+        // Decision 1468: the Hankyu Kyoto and Sakaisuji Lines' alternate 1300 series fleet.
+        case Map3DHankyu1300.key: language.text("Hankyu Series 1300", "阪急 1300 系")
         // Decision 1453: the Kyoto Municipal Subway Karasuma Line's trains.
         case Map3DKyotoSubway20.key: language.text("Kyoto Subway Series 20", "京都市營地下鐵 20 系")
         // Decision 1455: the Kita-Osaka Kyuko's trains, through onto the Midosuji Line.
         case Map3DKitaOsaka9000.key: language.text("Kita-Osaka 9000 series", "北大阪急行 9000 形")
+        // Decision 1467: the Kita-Osaka Kyuko's 8000 series POLESTAR.
+        case Map3DKitaOsaka8000.key: language.text("Kita-Osaka 8000 series", "北大阪急行 8000 形")
         // Decision 1457: the Hanshin Main Line's locals, beside the 1000 series.
         case Map3DHanshin5700.key: language.text("Hanshin Series 5700", "阪神 5700 系")
+        // Decision 1473: the Hanshin Main Line's 8000 series express fleet.
+        case Map3DHanshin8000.key: language.text("Hanshin Series 8000", "阪神 8000 系")
         // Decision 1041 (continued): the Kumamoto City Tram's.
         case Map3DKumamotoTram.key: language.text("Kumamoto low-floor tram", "熊本市電低地板電車")
         // Decision 1116: the Nagasaki trams' three types.
@@ -188,6 +217,8 @@ public enum RealLineStock {
         case Map3DKyushu885.key: language.text("Series 885 / 787", "885／787 系")
         // Decision 1455: the Midosuji and Kita-Osaka Kyuko lines' two fleets.
         case Map3DOsakaMetro30000.key: language.text("Series 30000 / Kita-Osaka 9000", "30000 系／北大阪急行 9000 形")
+        // Decision 1475: the Chuo Line's 400 and 20 series fleets.
+        case Map3DOsakaMetro400.key: language.text("Series 400 / Series 20", "400 系／20 系")
         case Map3DKitaOsaka9000.key: language.text("Kita-Osaka 9000 / Series 30000", "北大阪急行 9000 形／30000 系")
         // Decision 1116.
         case Map3DNagasakiTram.lineKey: language.text("Nagasaki tram 3000 / 5000 / 6000 types", "長崎電氣軌道 3000／5000／6000 形")
