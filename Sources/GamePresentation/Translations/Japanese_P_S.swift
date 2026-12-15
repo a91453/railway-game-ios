@@ -375,6 +375,7 @@ Riders pay {0} the fare and fewer ride: best where its seats fill anyway.	運賃
 Riders standing by the door slow everyone down.	ドア付近に立つ客が乗り降りを遅らせています。
 Riders today	本日の利用者
 Riders up {0}% on the week before	利用者 前週比 +{0}%
+Riders will pay up to {0} end to end; this fare charges {1}.	乗客は全区間で最大 {0} まで払います。この運賃は {1} です。
 Riders yesterday	昨日の利用者
 Riders yesterday per kilometre of route	路線1 kmあたりの昨日の利用者
 Riders yesterday, all day	昨日の終日利用者
@@ -990,6 +991,7 @@ runs once	1回のみ
 save version {0}	セーブバージョン {0}
 screen	画面
 second track right	2本目は右
+semi-fast high-speed rail	新幹線（主要駅停車タイプ）
 sharp curves	急曲線
 short	短縮
 silver by day {0}	{0}日目までに銀

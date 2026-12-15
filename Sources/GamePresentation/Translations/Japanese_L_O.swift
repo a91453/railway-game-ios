@@ -175,6 +175,7 @@ Long section	縦断面
 Long section and costs	縦断面と費用
 Long-haul wide-body jet	長距離大型ワイドボディ機
 Longer than the platforms at {0}, so its last car stops past the end: lengthen one to {1} m (tap the station, then Platforms), or take the train off the track and shorten it to {2} {3}	{0}のホームより長く、最後尾がホームからはみ出します：ホームを{1} mに延ばす（駅をタップして「ホーム」）か、列車を線路から外して{2}両に短くしてください
+Longest line {0}: about {1} km, run as {2}.	最長路線 {0}：約 {1} km、{2}として計算。
 Look	外観
 Look Out of the Left Window	左側の車窓を見る
 Look Out of the Right Window	右側の車窓を見る
@@ -501,6 +502,7 @@ No clear spot by the track ahead of this train.	この列車の前方に見通�
 No coaches today because of the typhoon.	今日は台風のため高速バスは運休です。
 No costs this period	今期の費用はありません
 No days recorded yet.	日別の記録はまだありません。
+No delays recorded yet, so riders count it as on time.	遅延の記録がまだないため、乗客は定時運行とみなします。
 No depot yet: make a station no line stops at a depot on its panel, or lay sidings with the network tool's Depot.	車両基地がまだありません：どの路線も停車しない駅のパネルで車両基地にするか、路線網ツールの「車両基地」で留置線を敷いてください。
 No development	開発なし
 No direct train between these stations.	この2駅間に直通列車はありません。
@@ -786,6 +788,7 @@ On the train roster's Arrange page, the rows and the hours scroll again; hold a 
 On this device only	この端末のみ
 On this line, about {0} riders a day pay this train's fixed cost (its trips cost more).	この路線では、1日約{0}人の運賃でこの列車の固定費をまかなえます（走行費は別）。
 On time	定刻
+On time (average delay {0} min): riders accept a higher fare.	定時運行（平均遅延 {0} 分）：乗客は高めの運賃も受け入れます。
 On time {0}: {1} of {2} trips over {3} min late	定時率{0}：{2}便中{1}便が{3}分超の遅れ
 On time, 7 days	7日間の定時率
 On time, last {0} days: {1} (Taiwan Railway, past year: {2})	直近{0}日の定時率：{1}（台鉄の過去1年：{2}）

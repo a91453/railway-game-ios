@@ -664,6 +664,7 @@ This challenge was saved with holidays and events on: they stay as they are, and
 This choice does not join the track the train comes from; it would take: {0}	この選択は列車が来る線路とつながっていません。経路は次のようになります：{0}
 This curve is too short or too sharp for a platform: lay it longer and gentler, or tap a straighter place.	このカーブはホームには短すぎるか急すぎます：長くゆるやかに敷くか、もっとまっすぐな場所をタップしてください。
 This depot is already one of the line's.	この車両基地はすでにこの路線のものです。
+This fare, {0} end to end, is above the {1} riders will pay: expect fewer riders.	この運賃は全区間 {0} で、乗客が払える {1} を超えています：利用者が減ります。
 This game	このゲーム
 This game has no IDs left for anything more of this kind.	このゲームでは、この種類の項目に使える番号が残っていません。
 This game has no building materials.	このゲームには建設資材がありません。

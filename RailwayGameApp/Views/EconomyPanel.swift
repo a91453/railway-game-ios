@@ -577,6 +577,39 @@ struct EconomyPanel: View {
         }
     }
 
+    /// Decision 1616: decision 1578's reading of the longest line at the
+    /// fare on the stepper.
+    @ViewBuilder
+    private func corridorCompetitionText(_ rules: FareRules) -> some View {
+        if let insight = session.corridorCompetitionInsight(for: rules, in: session.language) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: insight.texts.corridor)
+                    .foregroundStyle(Theme.textSecondary)
+                Text(verbatim: insight.texts.delay)
+                    .foregroundStyle(insight.isPunctual ? Theme.textSecondary : Theme.warning)
+                Text(verbatim: insight.texts.health)
+                    .foregroundStyle(corridorHealthColor(insight.health.level))
+                if let air = insight.texts.air {
+                    Text(verbatim: air)
+                        .foregroundStyle(Theme.textSecondary)
+                }
+            }
+            .font(.caption)
+            .monospacedDigit()
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("economy.corridorCompetition")
+        }
+    }
+
+    private func corridorHealthColor(_ level: CorridorPricingHealth.Level) -> Color {
+        switch level {
+        case .premiumRoom: Theme.success
+        case .withinCeiling: Theme.textSecondary
+        case .overCeiling: Theme.warning
+        }
+    }
+
     private var faresSection: some View {
         Section {
             LabeledContent("Rules", value: accounts.effectiveFareRules.displayText(in: session.language))
@@ -621,6 +654,9 @@ struct EconomyPanel: View {
                     .accessibilityIdentifier("economy.highSpeedFares")
             }
             fareDemandText(.distance(bands), id: "economy.bandDemand")
+            // Decision 1616: the longest line's delays, the fare riders
+            // will pay on it, and its share against flights.
+            corridorCompetitionText(.distance(bands))
             Button {
                 session.setFareRules(.distance(bands))
             } label: {

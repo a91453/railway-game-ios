@@ -663,6 +663,14 @@ struct AirRouteOfferSheet: View {
                         row(language.text("Flight", "航程"), language.text("\(km.groupedText) km", "\(km.groupedText) 公里"))
                         row(language.text("Real flights", "真實班數"), language.text("\(route.realDepartures) each way a day", "每天來回各 \(route.realDepartures) 班"))
                         row(language.text("Fare", "票價"), language.text("\(route.fare.moneyText) a passenger", "每人 \(route.fare.moneyText)"))
+                        // Decision 1616: how trains would share a corridor this long.
+                        if km >= 150, let rail = session.airRouteRailCompetitionHint(for: listing, km: Int(km), in: language) {
+                            Text(verbatim: rail)
+                                .font(.footnote)
+                                .foregroundStyle(Theme.textSecondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .accessibilityIdentifier("air.offer.railCompetition")
+                        }
                     }
                     row(language.text("Passengers", "旅客"), language.text(
                         "about \((listing.destination.yearlyPassengers / 365).groupedText) a day, both ways",
