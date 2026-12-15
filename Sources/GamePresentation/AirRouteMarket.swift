@@ -336,7 +336,7 @@ extension GameSession {
         let language = language
         perform(.setAirRouteSize(id, size)) { _, before, after in
             let price = before.economy.balance - after.economy.balance
-            return language.text("Now flown by \(size.name(in: .english).lowercased()) aircraft, for \(price.moneyText).",
+            return language.text("Now flown by \(size.name(in: language).lowercased()) aircraft, for \(price.moneyText).",
                                  "改用\(size.name(in: .traditionalChinese))，花費 \(price.moneyText)。")
         }
     }
@@ -362,7 +362,7 @@ extension GameSession {
         let km = max(1, (route.metres + 500) / 1_000)
         var rows: [String] = []
         rows.append(language.text(
-            "\(route.departures) flights each way a day (\(route.realDepartures) in real life) · \(route.aircraft) × \(route.size.name(in: .english).lowercased())",
+            "\(route.departures) flights each way a day (\(route.realDepartures) in real life) · \(route.aircraft) × \(route.size.name(in: language).lowercased())",
             "每天來回各 \(route.departures) 班（真實 \(route.realDepartures) 班）· \(route.aircraft) 架\(route.size.name(in: .traditionalChinese))"
         ))
         rows.append(language.text(

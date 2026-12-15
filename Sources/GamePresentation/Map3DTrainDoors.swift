@@ -441,6 +441,13 @@ public enum Map3DTrainDoors {
         add(Map3DOsakaMetro30000A.key, meshes: ["head": "osaka-metro-30000a-cab",
                                                 "car": "osaka-metro-30000a-mid",
                                                 "tail": "osaka-metro-30000a-cab"], turning: back)
+        // Decision 1550: the 315 series uses the same cab mesh at both ends.
+        add(Map3DJRCentral315.key, meshes: ["head": "jrcentral-315-cab", "car": "jrcentral-315-mid",
+                                            "panto": "jrcentral-315-mid-panto", "tail": "jrcentral-315-cab"],
+            turning: back)
+        // Decision 1551: the sixth car faces the other way.
+        add(Map3DNagoyaN1000.key, meshes: ["head": "nagoya-n1000-cab", "car": "nagoya-n1000-mid",
+                                          "tail": "nagoya-n1000-cab"], turning: back)
         return table
     }()
 

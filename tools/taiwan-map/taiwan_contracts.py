@@ -285,6 +285,16 @@ def check_sale(contract):
         if sorted(sale.get("platform_tracks", {})) != sorted(sold):
             problems.append(f"{line['id']}'s platform_tracks are not exactly the stations sold ({sale['from']} to {sale['to']})")
         tracks = {count for pair, count in pair_tracks(line).items() if pair[0] in sold and pair[1] in sold}
+        if sale.get("mixed"):
+            # Decision 1363: laid from its track profile, two tracks where
+            # the stretch has two and one where it has one.
+            if sale.get("double_track") or tracks != {1, 2}:
+                problems.append(
+                    f"{line['id']} is recorded as sold on one and two tracks (mixed) "
+                    f"but its stretches between {sale['from']} and {sale['to']} have {sorted(tracks)} tracks")
+            if f"tra:{line['id']}" not in contract["game"]["track_profiles"]:
+                problems.append(f"{line['id']} is recorded as sold on one and two tracks (mixed) but game.track_profiles does not have tra:{line['id']}")
+            continue
         expected = {2} if sale.get("double_track") else {1}
         if tracks != expected:
             problems.append(
@@ -862,7 +872,8 @@ def ledger(contract):
         tracks = "、".join(part for part in (f"雙 {double:.1f} km" if double else "", f"單 {single:.1f} km" if single else "") if part)
         sale = line.get("sale")
         if sale:
-            state = f"已開賣 `{sale['network']}`（{sale['from']}–{sale['to']}，鋪{'雙' if sale['double_track'] else '單'}線）"
+            laid = "單雙線混合" if sale.get("mixed") else "雙線" if sale["double_track"] else "單線"
+            state = f"已開賣 `{sale['network']}`（{sale['from']}–{sale['to']}，鋪{laid}）"
         else:
             state = "未開賣（站、線形、股道資料已在遊戲裡）"
         rows.append(f"| {line['zh']}（{stations[0]['name']}–{stations[-1]['name']}） | {len(stations)} | {stations[-1]['km'] - stations[0]['km']:.1f} km | {tracks} | {state} | {line['wave']} |")
