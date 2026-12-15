@@ -217,6 +217,7 @@ extension Map3DScene {
             oceanParkCableway = old.oceanParkCableway
             turningRides = old.turningRides
             freightYards = old.freightYards
+            cutawayFacilities = old.cutawayFacilities
             levelCrossings = old.levelCrossings
             platformGuides = old.platformGuides
             screenDoors = builder.shared.screenDoors(of: world)
@@ -244,6 +245,7 @@ extension Map3DScene {
         var herd = old.reindeerHerd.placements.filter { !keys.contains(grid.key(of: $0.point)) }
         var turning = old.turningRides.placements.filter { !keys.contains(grid.key(of: $0.foot)) }
         var yards = old.freightYards.filter { !keys.contains(grid.key(of: $0.centre)) }
+        var cutaways = old.cutawayFacilities.filter { !keys.contains(grid.key(of: $0.origin)) }
         var left = keys.sorted()
         while !left.isEmpty {
             let block = Map3DStreaming.block(of: left)
@@ -270,6 +272,8 @@ extension Map3DScene {
             turning += part.turningRides.placements.filter { wanted.contains(grid.key(of: $0.foot)) }
             // Decision 837: and the freight yards.
             yards += part.freightYards.filter { wanted.contains(grid.key(of: $0.centre)) }
+            // Decision 1615: and the cutaway buildings beside the depots.
+            cutaways += part.cutawayFacilities.filter { wanted.contains(grid.key(of: $0.origin)) }
             crossings += part.levelCrossings.filter { wanted.contains(grid.key(of: $0.point)) }
             guides += part.platformGuides.values.joined().filter { wanted.contains(grid.key(of: $0.middle)) }
             life.spots += part.unclippedStreetLifeSpots.filter { Self.isStations($0) && wanted.contains(grid.key(of: $0.path.points[0])) }
@@ -283,6 +287,7 @@ extension Map3DScene {
         oceanParkCableway = old.oceanParkCableway
         turningRides = Map3DTurningRides(placements: turning)
         freightYards = yards
+        cutawayFacilities = cutaways
         levelCrossings = crossings
         platformGuides = Dictionary(grouping: guides, by: \.station)
         screenDoors = builder.shared.screenDoors(of: world)

@@ -117,6 +117,7 @@ Level-crossing lamps flash, freight-yard gantry cranes move, and the snowy Finla
 Liabilities and equity	負債・純資産
 Licence	ライセンス
 Licences	ライセンス
+Lifts the roofs off the depot buildings near the camera. Tap inside one for its live figures.	カメラ近くの車両基地の建物の屋根を外します。建物の中をタップすると、リアルタイムの運行状況を表示します。
 Light	ライト
 Light Rail	ライトレール
 Light blue	水色
@@ -501,6 +502,7 @@ No clear spot by the track ahead of this train.	この列車の前方に見通�
 No coaches today because of the typhoon.	今日は台風のため高速バスは運休です。
 No costs this period	今期の費用はありません
 No days recorded yet.	日別の記録はまだありません。
+No depot buildings near the camera to open.	カメラの近くに屋根を外せる車両基地の建物がありません。
 No depot yet: make a station no line stops at a depot on its panel, or lay sidings with the network tool's Depot.	車両基地がまだありません：どの路線も停車しない駅のパネルで車両基地にするか、路線網ツールの「車両基地」で留置線を敷いてください。
 No development	開発なし
 No direct train between these stations.	この2駅間に直通列車はありません。

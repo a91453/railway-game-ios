@@ -294,7 +294,16 @@ struct Map3DPreviewScreen: View {
                               go: goToPhotoSpot,
                               openSpots: openCameraSpots, shoot: shootPhoto, close: closePhotoMode,
                               trackside: tracksideCamera, chooseLens: choosePhotoLens,
-                              chooseStyle: choosePhotoStyle, rotateIsometric: rotatePhotoIsometric)
+                              chooseStyle: choosePhotoStyle, rotateIsometric: rotatePhotoIsometric,
+                              toggleCutaway: togglePhotoCutaway)
+            }
+            // Decision 1615: the card of a spot tapped inside an open
+            // cutaway building, over the photo mode's buttons or alone.
+            if photoMode.isOpen, ambient == nil, let card = photoMode.cutawayCard {
+                Map3DCutawayCardOverlay(card: card, language: language, close: closeCutawayCard)
+                    .padding(CGFloat(HUDMargins.edge))
+                    .padding(reservedInsets)
+                    .transition(.card(from: .top, reduceMotion: reduceMotion))
             }
             // Decision 414: the idle mode's veil and caption, and its tap.
             if ambient != nil, let ambientScreen, let endAmbient {
@@ -322,6 +331,8 @@ struct Map3DPreviewScreen: View {
                    value: session.airFlightWindow != nil)
         // Decision 987: the map's own controls go as the photo mode's come.
         .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: photoMode.isOpen)
+        // Decision 1615: and a cutaway spot's card comes and goes.
+        .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: photoMode.cutawayCard)
         .onGeometryChange(for: EdgeInsets.self) { $0.reservedRegionInsets } action: { reservedInsets = $0 }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { screenWidth = $0 }
         .task(id: Map3DSceneKey(world: session.map3DWorld, hasHeights: session.heights != nil, hasRailways: session.railways != nil, focus: focus, palette: linePalette, facades: Map3DQuality.scenesKeepFacades, vintageLines: session.vintageLineIDs, mapPackChanges: MapPackDownloads.changes).pinningWeek(to: quickBuildTool != nil ? built?.key : nil)) {
@@ -500,6 +511,10 @@ struct Map3DPreviewScreen: View {
             feed.manualDrive = { [weak session] now in session?.stepManualDrive(at: now) }
             feed.onPassingTrain = { [weak session] in session?.playSound?(.passingTrain) }
             feed.nearbyStationAmbience = { [weak session] ambience in session?.nearbyStationAmbience = ambience }
+            // Decision 1615: the cutaway buildings open as the photo mode says.
+            feed.cutawayProgress = { [weak photoMode] time in
+                photoMode?.cutawayProgress(at: time, reduceMotion: UIAccessibility.isReduceMotionEnabled) ?? 0
+            }
             session.isCabView = isInCabView
             session.cabAnnouncerEnabled = cabAnnouncerEnabled
             session.cabFollowView = activeTrainFollowView
@@ -544,6 +559,7 @@ struct Map3DPreviewScreen: View {
             audio?.setSleighBells(nil)
             feed.onPassingTrain = nil
             feed.nearbyStationAmbience = nil
+            feed.cutawayProgress = nil
             session.nearbyStationAmbience = nil
             session.isCabView = false
             session.cabFollowView = nil
@@ -801,12 +817,29 @@ struct Map3DPreviewScreen: View {
 
     /// What a tap on the map does: in the photo mode it puts the mode's
     /// buttons away or brings them back; else decision 517 續's tap, where
-    /// stations can be opened.
+    /// stations can be opened. Decision 1615: with the cutaway buildings
+    /// open, a tap on a spot inside one opens its card (the same spot again
+    /// puts it away), and a tap elsewhere puts a card away first.
     private func mapTap(ambient: AmbientScreen?) -> (@MainActor (Map3DCamera, CGPoint) -> Void)? {
         if ambient != nil { return nil }
         if photoMode.isOpen {
             let photoMode = photoMode
-            return { @MainActor _, _ in photoMode.toggleControls() }
+            guard photoMode.showsCutaway, let scene, !scene.cutawayFacilities.isEmpty else {
+                return { @MainActor _, _ in photoMode.toggleControls() }
+            }
+            let session = session, placements = scene.cutawayFacilities
+            return { @MainActor camera, point in
+                let language = DisplayLanguage.app, eye = camera.eye
+                let ray = camera.ray(throughX: Float(point.x), y: Float(point.y))
+                if let pick = Map3DCutawayPlacement.pickHotspot(ray: ray, placements: placements.filter { $0.isNear(eye) },
+                                                                world: session.map3DWorld, language: language) {
+                    photoMode.showCutawayCard(pick, language: language)
+                } else if photoMode.cutawayCard != nil {
+                    photoMode.closeCutawayCard()
+                } else {
+                    photoMode.toggleControls()
+                }
+            }
         }
         if openStation == nil { return nil }
         return { @MainActor camera, point in tapped(camera, at: point) }
@@ -882,6 +915,26 @@ struct Map3DPreviewScreen: View {
     private func choosePhotoStyle(_ style: Map3DPhotoRenderStyle) {
         guard let scene else { return }
         photoMode.choose(style, ground: Self.ground(of: scene, in: session.map3DWorld), reduceMotion: reduceMotion)
+    }
+
+    /// Decision 1615: opens or closes the depots' cutaway buildings, and
+    /// says so: where none stands near the camera, that there is none.
+    private func togglePhotoCutaway() {
+        photoMode.toggleCutaway(reduceMotion: reduceMotion)
+        guard photoMode.showsCutaway else { return }
+        let language = DisplayLanguage.app
+        let eye = cameraLink.view?.camera.eye
+        if let scene, let eye, scene.cutawayFacilities.contains(where: { $0.isNear(eye) }) {
+            photoMode.say(language.text("Tap inside an open building for its live figures.", "點掀開的建築內部，看即時營運數字。"),
+                          symbol: "hand.tap.fill")
+        } else {
+            photoMode.say(language.text("No depot buildings near the camera to open.", "鏡頭附近沒有可以掀頂的機廠建築。"),
+                          symbol: "exclamationmark.circle.fill")
+        }
+    }
+
+    private func closeCutawayCard() {
+        photoMode.closeCutawayCard()
     }
 
     /// Decision 1605: rotates the isometric ink view by 45°.

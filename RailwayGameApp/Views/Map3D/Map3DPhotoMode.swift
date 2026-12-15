@@ -39,6 +39,35 @@ final class Map3DPhotoModeState {
     @ObservationIgnored private var spotterTurned: CFTimeInterval?
     /// What the camera goes back to when the trackside camera is put away.
     @ObservationIgnored private var tracksideReturn: TracksideReturn?
+    /// Decision 1615: whether the depots' cutaway buildings near the
+    /// camera are open (their roofs lifted off), and the card of the spot
+    /// inside one last tapped; `nil` for none.
+    private(set) var showsCutaway = false
+    private(set) var cutawayCard: CutawayCard?
+    /// Decision 1615: where the roofs started from at the last switch, and
+    /// when (on the display's clock); `nil`: where the switch says, at once.
+    @ObservationIgnored private var cutawayFrom: Float = 0
+    @ObservationIgnored private var cutawayBegan: CFTimeInterval?
+    /// Decision 1615: how long the roofs take to lift off or come back.
+    static let cutawaySeconds: CFTimeInterval = 0.45
+
+    /// Decision 1615: a spot's card inside a cutaway building: the
+    /// building, how its network runs, and the spot's live numbers.
+    struct CutawayCard: Equatable {
+        let placement: Map3DCutawayPlacement
+        let facilityTitle: String
+        let status: Map3DCutawayStatus
+        let statusTitle: String
+        let hotspot: Map3DCutawayHotspot
+
+        init(_ pick: Map3DCutawayPick, language: DisplayLanguage) {
+            placement = pick.placement
+            facilityTitle = pick.facility.title(in: language)
+            status = pick.snapshot.status
+            statusTitle = pick.snapshot.status.title(in: language)
+            hotspot = pick.hotspot
+        }
+    }
 
     /// Decision 1340: the train the camera followed before it stood by the
     /// track, and the view the photo mode followed it from (`nil`: the
@@ -66,6 +95,7 @@ final class Map3DPhotoModeState {
         look = self.mapView.map { PhotoModeLook(entering: Self.entryCamera(of: $0)) }
         isOpen = true
         showsControls = true
+        closeCutaway()
         tour = PhotoTour()
         followView = nil
         say(language.text("Tap the map to hide these buttons, and again to bring them back.", "點一下地圖可以收起這些按鈕，再點一下叫回來。"), symbol: "hand.tap.fill")
@@ -100,6 +130,8 @@ final class Map3DPhotoModeState {
         look = nil
         sun = nil
         mapView = nil
+        // Decision 1615: the buildings closed again and their card gone.
+        closeCutaway()
         defer {
             isOpen = false
             followView = nil
@@ -197,6 +229,8 @@ final class Map3DPhotoModeState {
     /// and a lens or isometric camera chosen given back with the entry's
     /// distance and tilt where the camera looks now; nothing outside the mode changes.
     func reset(reduceMotion: Bool) {
+        // Decision 1615: Cancel closes the cutaway buildings too.
+        if showsCutaway { toggleCutaway(reduceMotion: reduceMotion) }
         guard var look else { return }
         let hadCameraChange = look.lens != nil || look.style == .isometricInk
         let before = look
@@ -311,6 +345,52 @@ final class Map3DPhotoModeState {
 
     func toggleControls() {
         showsControls.toggle()
+    }
+
+    /// Decision 1615: opens the cutaway buildings near the camera, or
+    /// closes them and puts their card away: over ``cutawaySeconds`` from
+    /// wherever they are, at once with Reduce Motion.
+    func toggleCutaway(reduceMotion: Bool, at time: CFTimeInterval = CACurrentMediaTime()) {
+        cutawayFrom = cutawayProgress(at: time, reduceMotion: reduceMotion)
+        cutawayBegan = reduceMotion ? nil : time
+        showsCutaway.toggle()
+        if !showsCutaway { cutawayCard = nil }
+        // A paused game with a still camera draws few frames a second.
+        mapView?.noteCameraInteraction()
+    }
+
+    /// Decision 1615: how open the cutaway buildings are at `time` on the
+    /// display's clock, 0 closed to 1 open, moving evenly over
+    /// ``cutawaySeconds`` (the roof's own ease is
+    /// ``Map3DCutawayAssembly/roofTransform(progress:)``'s).
+    func cutawayProgress(at time: CFTimeInterval, reduceMotion: Bool) -> Float {
+        let target: Float = showsCutaway ? 1 : 0
+        guard !reduceMotion, let began = cutawayBegan else { return target }
+        let share = Float(min(max((time - began) / Self.cutawaySeconds, 0), 1))
+        return cutawayFrom + (target - cutawayFrom) * share
+    }
+
+    /// Decision 1615: the card of a spot tapped inside an open building;
+    /// the same spot tapped again puts it away.
+    func showCutawayCard(_ pick: Map3DCutawayPick, language: DisplayLanguage) {
+        let card = CutawayCard(pick, language: language)
+        if cutawayCard?.placement == card.placement, cutawayCard?.hotspot.kind == card.hotspot.kind {
+            cutawayCard = nil
+        } else {
+            cutawayCard = card
+        }
+    }
+
+    func closeCutawayCard() {
+        cutawayCard = nil
+    }
+
+    /// Decision 1615: the buildings closed at once and no card.
+    private func closeCutaway() {
+        showsCutaway = false
+        cutawayCard = nil
+        cutawayFrom = 0
+        cutawayBegan = nil
     }
 
     func showControls() {
@@ -478,6 +558,8 @@ struct Map3DPhotoBar: View {
     /// Decision 1605: switches render style or turns the isometric angle.
     let chooseStyle: (Map3DPhotoRenderStyle) -> Void
     let rotateIsometric: () -> Void
+    /// Decision 1615: opens or closes the depots' cutaway buildings.
+    let toggleCutaway: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Decision 1340: what the trackside buttons ask of the screen.
@@ -507,7 +589,8 @@ struct Map3DPhotoBar: View {
                     if let sun = state.sun, let look = state.look {
                         Map3DPhotoSettings(state: state, session: session, look: look, sun: sun, language: language,
                                            chooseLens: chooseLens, chooseStyle: chooseStyle,
-                                           rotateIsometric: rotateIsometric, reduceMotion: reduceMotion)
+                                           rotateIsometric: rotateIsometric, toggleCutaway: toggleCutaway,
+                                           showsCutaway: state.showsCutaway, reduceMotion: reduceMotion)
                             .disabled(!isReady)
                     }
                     ViewThatFits(in: .horizontal) {
@@ -729,12 +812,15 @@ private struct Map3DPhotoSettings: View {
     let chooseLens: (PhotoLensPreset?) -> Void
     let chooseStyle: (Map3DPhotoRenderStyle) -> Void
     let rotateIsometric: () -> Void
+    let toggleCutaway: () -> Void
+    let showsCutaway: Bool
     let reduceMotion: Bool
 
     private struct Key: Equatable, Sendable {
         let look: PhotoModeLook
         let sun: Map3DSunPath.Day
         let language: DisplayLanguage
+        let cutaway: Bool
     }
 
     var body: some View {
@@ -758,7 +844,7 @@ private struct Map3DPhotoSettings: View {
         // Decision 1403: in a row where it fits, else one under
         // another (the largest type sizes on a narrow phone or an iPad's
         // Split View), not cut. No `ForEach` outside the menus (CRASH101).
-        TickStable(Key(look: light, sun: sun, language: language)) {
+        TickStable(Key(look: light, sun: sun, language: language, cutaway: showsCutaway)) {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 8) { controls(light) }
                 VStack(spacing: 8) { controls(light) }
@@ -865,6 +951,29 @@ private struct Map3DPhotoSettings: View {
             .accessibilityHint(Text(verbatim: language.text("Turns the isometric view by 45 degrees.", "將等角視角順時針旋轉 45 度。")))
             .accessibilityIdentifier("map3D.photoMode.isoTurn")
         }
+
+        // Decision 1615: the depots' cutaway buildings near the camera,
+        // their roofs lifted off.
+        let cutawayTitle = language.text("Cutaway", "掀頂剖視")
+        Button(action: toggleCutaway) {
+            Label {
+                Text(verbatim: cutawayTitle)
+            } icon: {
+                Image(systemName: "cube.transparent")
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.75)
+            .foregroundStyle(showsCutaway ? Theme.primary : Theme.textPrimary)
+            .padding(.horizontal, 12)
+            .frame(minWidth: 44, minHeight: 44)
+            .glassBackground(in: Capsule(), interactive: true)
+            .overlay { if showsCutaway { Capsule().strokeBorder(Theme.primary, lineWidth: 2) } }
+        }
+        .accessibilityLabel(Text(verbatim: cutawayTitle))
+        .accessibilityHint(Text(verbatim: language.text("Lifts the roofs off the depot buildings near the camera. Tap inside one for its live figures.",
+                                                        "掀開鏡頭附近機廠建築的屋頂，點建築內部看即時營運數字。")))
+        .accessibilityAddTraits(showsCutaway ? .isSelected : [])
+        .accessibilityIdentifier("map3D.photoMode.cutaway")
 
         if light.isChanged {
             Button { state.reset(reduceMotion: reduceMotion) } label: {

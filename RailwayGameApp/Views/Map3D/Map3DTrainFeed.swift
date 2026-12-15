@@ -131,6 +131,30 @@ final class Map3DTrainFeed {
     private var cachedFirstPlatformPoint: Map3DPoint?
     private var cachedLastPlatformPoint: Map3DPoint?
     private var cachedPlatformPoints: [Map3DPoint] = []
+    /// Decision 1615: how far open the cutaway buildings beside the depots
+    /// are, 0 closed to 1 open, at a display time (the photo mode's
+    /// ``Map3DPhotoModeState/cutawayProgress(at:reduceMotion:)``); `nil`:
+    /// closed.
+    var cutawayProgress: (@MainActor (CFTimeInterval) -> Float)?
+    /// Decision 1615: the world the control centre's wall lamps are read
+    /// from, and whether they are to be read again (after each tick).
+    private var cutawayWorld: GameWorld?
+    private var cutawayBands: [Map3DCutawayStatus] = []
+    private var cutawayBandsStale = true
+    /// Decision 1615: each building made once for the wall lamps it shows,
+    /// and each one stood in the scene, its body and closed roof placed.
+    private struct CutawayKey: Hashable {
+        let facility: Map3DCutawayFacilityKind
+        let bands: [Map3DCutawayStatus]
+    }
+    private struct PlacedCutaway {
+        let key: CutawayKey
+        let assembly: Map3DCutawayAssembly
+        let body: Map3DMesh
+        let closedRoof: Map3DMesh
+    }
+    private var cutawayAssemblies: [CutawayKey: Map3DCutawayAssembly] = [:]
+    private var placedCutaways: [Map3DCutawayPlacement: PlacedCutaway] = [:]
 
     /// Decision 485: the glide and the heights the tick worked out off
     /// the main actor (the glide shared with the 2D map under this one),
@@ -147,6 +171,10 @@ final class Map3DTrainFeed {
         allowsTrainSimAudio = !world.clock.isPaused && world.clock.speed.tenthsPerTick <= GameSpeed.x60.tenthsPerTick
         manualDriveSpeedMPS = session.manualDriveReading.map { Float($0.speed) / 3.6 }
         isCabAudio = session.isCabView
+        // Decision 1615: the control centre's wall lamps are read again
+        // the next time one is drawn.
+        cutawayWorld = world
+        cutawayBandsStale = true
     }
 
     /// Decision 339: the game clock the real trains are drawn at, or none
@@ -374,12 +402,54 @@ final class Map3DTrainFeed {
                 reach: reach.farModel
             )
         }
+        // Decision 1615: and the cutaway buildings beside the depots near
+        // the eye, their roofs lifting off as the photo mode opens them.
+        addCutaways(in: scene, to: &frame, eye: eye)
         // Decision 889: and now and then by day the station master's yellow
         // tit, landing on the platform the camera looks at.
         if let models, let tit = yellowTit(in: scene, eye: eye, target: target ?? eye, daytime: !lit, at: now) {
             Map3DYellowTit.add(tit, to: &frame, pack: models)
         }
         return frame
+    }
+
+    /// Decision 1615: the cutaway buildings within
+    /// ``Map3DCutawayPlacement/drawRange`` of `eye` added to the frame's
+    /// boxes: each body placed once, the roof as the cutaway's progress
+    /// has it (left out once it has faded), the control centre's wall lit
+    /// as the lines run.
+    private func addCutaways(in scene: Map3DScene, to frame: inout Map3DTrains.Frame, eye: Map3DPoint) {
+        let near = scene.cutawayFacilities.filter { $0.isNear(eye) }
+        guard !near.isEmpty else { return }
+        let progress = cutawayProgress?(CACurrentMediaTime()) ?? 0
+        if cutawayBandsStale, near.contains(where: { $0.facility == .operationsControlCenter }), let world = cutawayWorld {
+            cutawayBands = Map3DCutawayTelemetryBuilder.snapshot(from: world, facility: .operationsControlCenter,
+                                                                 language: DisplayLanguage.app).occWallStatusBands
+            cutawayBandsStale = false
+        }
+        if placedCutaways.count > 32 { placedCutaways.removeAll() }
+        if cutawayAssemblies.count > 12 { cutawayAssemblies.removeAll() }
+        for placement in near {
+            let key = CutawayKey(facility: placement.facility, bands: placement.facility == .operationsControlCenter ? cutawayBands : [])
+            let placed: PlacedCutaway
+            if let kept = placedCutaways[placement], kept.key == key {
+                placed = kept
+            } else {
+                let assembly = cutawayAssemblies[key] ?? Map3DCutawayMeshBuilder.assembly(for: key.facility, wallBands: key.bands)
+                cutawayAssemblies[key] = assembly
+                var body = Map3DMesh(), roof = Map3DMesh()
+                placement.addBody(of: assembly, to: &body)
+                placement.addRoof(of: assembly, progress: 0, to: &roof)
+                placed = PlacedCutaway(key: key, assembly: assembly, body: body, closedRoof: roof)
+                placedCutaways[placement] = placed
+            }
+            frame.boxes.append(placed.body)
+            if progress <= 0 {
+                frame.boxes.append(placed.closedRoof)
+            } else {
+                placement.addRoof(of: placed.assembly, progress: progress, to: &frame.boxes)
+            }
+        }
     }
 
     /// Decision 708: the real coach routes, `nil` until they are read

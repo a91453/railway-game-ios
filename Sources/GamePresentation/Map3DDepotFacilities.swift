@@ -555,7 +555,92 @@ extension Map3DScene.Builder {
             ])
         }
 
+        // 5. Decision 1615: decision 1589's three cutaway buildings on the lot.
+        placeCutaways(shedBack: shedBack, shedOut: shedOut, shedFacing: shedFacing, shedWide: shedWide,
+                      shedDepth: shedDepth, track: track, occupied: occupied)
+
         return used
+    }
+
+    /// Decision 1615: stands decision 1589's cutaway buildings (the
+    /// control centre, the signal and power room, the workshop, in that
+    /// order) on the depot's lot, each at the first of its spots behind
+    /// the shed or beyond its ends that is clear as the depot's side-lot
+    /// parts are (``Map3DScene/Builder/isClearOfTrack(_:)``,
+    /// ``Map3DScene/Builder/isClearOfRoads(_:)``, no other building's
+    /// footprint, nor another cutaway's), its floor where
+    /// ``Map3DDepotFacilities/shedFloor(track:low:high:)`` puts it and its
+    /// base down to the lowest ground (``Map3DDepotFacilities/baseFoot(floor:low:)``).
+    /// They are drawn by the frame, near the camera, not into the chunks:
+    /// only ``Map3DScene/cutawayFacilities`` records them, so nothing the
+    /// chunks draw moves; one with no clear spot is left out.
+    private mutating func placeCutaways(shedBack: Map3DPoint, shedOut: Map3DPoint, shedFacing: Map3DPoint,
+                                        shedWide: Float, shedDepth: Float, track: Float?, occupied: [[Map3DPoint]]) {
+        var taken = occupied + state.stations.cutawayFacilities.map(\.footprint)
+        let gap: Float = 5
+        for facility in [Map3DCutawayFacilityKind.operationsControlCenter, .signalAndPowerRoom, .depotWorkshop] {
+            let box = Map3DCutawayPlacement.bounds(of: facility)
+            let halfLength = box.size.x / 2, halfWidth = box.size.z / 2
+            // Plan middles: two rows behind the shed, along it and past
+            // its ends; then beyond each end, beside the shed.
+            var middles: [Map3DPoint] = []
+            for row in [shedDepth + gap + halfWidth, shedDepth + 2 * gap + 3 * halfWidth] {
+                for step: Float in [0, -1, 1, -2, 2] {
+                    middles.append(shedBack + shedOut * row + shedFacing * (step * (2 * halfLength + gap)))
+                }
+            }
+            for sign: Float in [1, -1] {
+                middles.append(shedBack + shedOut * (shedDepth / 2) + shedFacing * (sign * (shedWide / 2 + gap + halfLength)))
+            }
+            for middle in middles {
+                // The building's origin is its own (0, 0, 0), not its box's middle.
+                let probe = Map3DCutawayPlacement(facility: facility, origin: Map3DPoint(middle.x, 0, middle.z), forward: shedFacing)
+                let shift = probe.worldPoint(fromLocal: Map3DPoint(box.centre.x, 0, box.centre.z)) - probe.origin
+                let at = Map3DPoint(middle.x - shift.x, 0, middle.z - shift.z)
+                let fp = Map3DCutawayPlacement(facility: facility, origin: at, forward: shedFacing).footprint
+                guard !Self.overlaps(fp, taken), isClearOfRoads(fp), isClearOfTrack(fp), isClearOfTrackSpans(fp) else { continue }
+                let ground = drawnGround(x: at.x, z: at.z)
+                let heights = Map3DDepotFacilities.samples(fp).map { drawnGround(x: $0.x, z: $0.z) }
+                let low = heights.min() ?? ground, high = heights.max() ?? ground
+                let floor = Map3DDepotFacilities.shedFloor(track: track ?? ground, low: low, high: high)
+                let base = Map3DDepotFacilities.baseFoot(floor: floor, low: low) ?? floor
+                let placement = Map3DCutawayPlacement(facility: facility, origin: Map3DPoint(at.x, floor, at.z),
+                                                      forward: shedFacing, baseY: base)
+                state.stations.cutawayFacilities.append(placement)
+                taken.append(placement.footprint)
+                break
+            }
+        }
+    }
+
+    /// Decision 1615: whether no piece of track out of a tunnel passes
+    /// within `margin` metres of the rectangle `footprint` (its corners in
+    /// ``Map3DMesh/footprint(centre:forward:length:width:)``'s order),
+    /// read along each piece every metre: ``isClearOfTrack(_:)`` reads
+    /// only the points a line is drawn through, which a long straight
+    /// piece has few of.
+    func isClearOfTrackSpans(_ footprint: [Map3DPoint], margin: Float = 4) -> Bool {
+        guard footprint.count == 4 else { return false }
+        let middle = footprint.reduce(Map3DPoint.zero) { $0 + $1 } * 0.25
+        guard let along = (footprint[0] - footprint[3]).normalized, let across = (footprint[1] - footprint[0]).normalized else { return false }
+        let halfAlong = (footprint[0] - footprint[3]).length / 2 + margin, halfAcross = (footprint[1] - footprint[0]).length / 2 + margin
+        let reach = halfAlong + halfAcross
+        func near(_ p: Map3DPoint) -> Bool {
+            let d = p - middle
+            return abs(d.dot(along)) < halfAlong && abs(d.dot(across)) < halfAcross
+        }
+        for line in state.track.trackLines where line.kind != .tunnel {
+            for (a, b) in zip(line.points, line.points.dropFirst()) {
+                let span = Map3DPoint(b.x - a.x, 0, b.z - a.z), length = span.length
+                // The piece's nearest point to the middle, seen from above.
+                let t = length > 0 ? min(max((middle - a).dot(span) / (length * length), 0), 1) : 0
+                let nearest = a + span * t
+                guard Map3DPoint(nearest.x - middle.x, 0, nearest.z - middle.z).length < reach else { continue }
+                let steps = max(1, Int(length.rounded(.up)))
+                for step in 0...steps where near(a + span * (Float(step) / Float(steps))) { return false }
+            }
+        }
+        return true
     }
 
     /// Finds the closest straight, non-tunnel track span on the depot's throat/lead

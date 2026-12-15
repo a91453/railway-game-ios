@@ -365,6 +365,88 @@ struct Map3DBuildingCardOverlay: View {
     }
 }
 
+/// Decision 1615: the card of a spot tapped inside an open cutaway
+/// building in the photo mode, at the top of the 3D map: the building, how
+/// the network runs (its lamp), the spot and its live numbers.
+struct Map3DCutawayCardOverlay: View {
+    let card: Map3DPhotoModeState.CutawayCard
+    let language: DisplayLanguage
+    let close: () -> Void
+
+    var body: some View {
+        VStack {
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: "cube.transparent")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.primary)
+                    .frame(width: 28, height: 28)
+                    .background(Theme.primary.opacity(0.16), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(verbatim: card.hotspot.title)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Theme.textPrimary)
+                    HStack(spacing: 6) {
+                        Text(verbatim: card.facilityTitle)
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(Theme.textSecondary)
+                        HStack(spacing: 4) {
+                            Circle()
+                                .fill(statusColor)
+                                .frame(width: 8, height: 8)
+                                .accessibilityHidden(true)
+                            Text(verbatim: card.statusTitle)
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(statusColor)
+                        }
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(statusColor.opacity(0.14), in: Capsule())
+                    }
+                    Text(verbatim: card.hotspot.summary)
+                        .font(.caption)
+                        .foregroundStyle(Theme.textPrimary)
+                        .monospacedDigit()
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Button(action: close) {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.body)
+                        .foregroundStyle(Theme.textSecondary)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .padding(.top, -8)
+                .padding(.trailing, -8)
+                .accessibilityLabel(Text(verbatim: language.text("Close", "關閉")))
+                .accessibilityIdentifier("map3D.cutaway.close")
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .glassBackground(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(statusColor.opacity(0.35), lineWidth: 1)
+            )
+            .frame(maxWidth: 360)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("map3D.cutaway.card")
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private var statusColor: Color {
+        switch card.status {
+        case .nominal: Theme.success
+        case .watch: Theme.warning
+        case .congested: Palette.metroRed
+        }
+    }
+}
+
 /// Decision 269, later & Decision 1077: the 3D map's compass, only while the
 /// map does not face north, as in Apple Maps. A round button the size of the
 /// close button above it; the needle, red to the north and white to the south
