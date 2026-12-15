@@ -449,6 +449,13 @@ public enum Map3DTrainDoors {
         add(Map3DOsakaMetro30000A.key, meshes: ["head": "osaka-metro-30000a-cab",
                                                 "car": "osaka-metro-30000a-mid",
                                                 "tail": "osaka-metro-30000a-cab"], turning: back)
+        // Decision 1567: the last cab of each part of the 6 + 2 faces back.
+        add(Map3DJRCentral313.key, meshes: ["head": "jr-central-313-cab-panto", "car": "jr-central-313-mid",
+                                            "panto": "jr-central-313-mid-panto", "centre": "jr-central-313-cab",
+                                            "fourth": "jr-central-313-cab-panto", "tail": "jr-central-313-cab"],
+            turning: back.union(["centre"]))
+        add(Map3DMeitetsu2000.key, meshes: ["head": "meitetsu-2000-cab", "car": "meitetsu-2000-mid",
+                                            "panto": "meitetsu-2000-mid-panto", "tail": "meitetsu-2000-cab-panto"], turning: back)
         // Decision 1553. Both middle cars face forward, including the fallback car role.
         add(Map3DAonami1000.key, meshes: ["head": "aonami-1000-cab", "car": "aonami-1000-mid-panto",
                                          "panto": "aonami-1000-mid-panto", "tail": "aonami-1000-cab"],
@@ -575,10 +582,12 @@ public enum Map3DTrainDoors {
         var panels: [(side: Sides, travel: Float, vertices: [Map3DVertex], windows: [Map3DVertex])] = []
         var backs: [Sides: [Map3DVertex]] = [:]
         let oneLeaf = singleLeaf(model.name)
+        // Decision 1555: Mu-Sky's 1 m passenger doors split at the centre.
+        let muSky = model.name.hasPrefix("set-\(Map3DMeitetsu2000.key)-")
         for door in doors where !door.crew {
             let width = door.x.upperBound - door.x.lowerBound
             let mid = (door.x.upperBound + door.x.lowerBound) / 2
-            let double = !oneLeaf && width >= 1.15
+            let double = muSky || (!oneLeaf && width >= 1.15)
             for sign: Float in [1, -1] where door.side == 0 || door.side == sign {
                 let side: Sides = sign > 0 ? .left : .right
                 let first = panels.count
