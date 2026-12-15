@@ -1,8 +1,10 @@
 import Foundation
 import Map3DMeshData
 
-/// Decision 1555: Meitetsu's four-car Mu-Sky airport express, on 1,067 mm gauge.
+/// Decision 1555 & 1609 (revision 3): Meitetsu's four-car Mu-Sky airport express, on 1,067 mm gauge.
 /// The two cab cars are 19.415 m over couplers and the middle cars 19.600 m.
+/// Revision 3 adds elliptical cantrail shoulders, curved gangway diaphragms,
+/// rounded saloon-door glass and cab side windows, and fish-belly SS-164C/SS-026C bogies.
 public enum Map3DMeitetsu2000 {
     public enum Unit: String, CaseIterable, Sendable {
         case cab = "meitetsu-2000-cab"
@@ -43,7 +45,7 @@ public enum Map3DMeitetsu2000 {
             Map3DShowcase.Entry(key, "Meitetsu Series 2000 Mu-Sky", "名鐵 2000 系 μSKY", .japan,
                                 cars: cars, fixed: true, gauge: 1.067),
         ],
-        triangles: 1_090...3_500, length: 19.35...19.65)
+        triangles: 1_350...4_600, length: 19.35...19.65)
 }
 
 extension Map3DTrainSet {
