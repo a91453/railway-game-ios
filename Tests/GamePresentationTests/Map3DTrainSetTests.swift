@@ -209,6 +209,14 @@ final class Map3DTrainSetTests: XCTestCase {
                     XCTAssertEqual(model.length, cab ? 19.415 : 19.600, accuracy: 0.002, name)
                     XCTAssertEqual(model.maximum.y - model.minimum.y, 2.700, accuracy: 0.001, name)
                 }
+                // Decision 1602: the 2200 series' five meshes, each its own length.
+                let meitetsu2200 = registered?.id == Map3DMeitetsu2200.key
+                if meitetsu2200 {
+                    let length: Float = name == set.headName ? 19.415 : name == set.fourthName ? 19.600
+                        : name == set.tailName ? 18.630 : 18.830
+                    XCTAssertEqual(model.length, length, accuracy: 0.002, name)
+                    XCTAssertEqual(model.maximum.y - model.minimum.y, 2.700, accuracy: 0.001, name)
+                }
                 // Decision 1551 & 1552: Nagoya N1000 (2.548 m) & 2000 (2.546 m, 3.430 m high) third-rail cars.
                 // Decision 1587: the 5050 (2.546 m).
                 let nagoya2000 = [Map3DNagoya2000.key, Map3DNagoya2000.key + "Far"].contains(set.key)
@@ -265,6 +273,8 @@ final class Map3DTrainSetTests: XCTestCase {
                     : [Map3DNankai8300.key, Map3DNankai8300.key + "Far"].contains(set.key) ? 3.6...4.7
                     // Decision 1555: Mu-Sky's raised pantographs on cars 3 and 4.
                     : muSky ? 3.9...4.6
+                    // Decision 1602: the 2200 series' raised pantographs on cars 1, 4 and 6.
+                    : meitetsu2200 ? 3.9...4.6
                     // Decision 1291: the Keihan 8000's car 1 and car 7, their two pantographs raised to 4.70 m.
                     : [Map3DKeihan8000.key, Map3DKeihan8000.key + "Far"].contains(set.key) ? 3.6...4.8
                     // Decision 1294: the Kintetsu 80000's pantograph cars, raised to 4.70 m.
