@@ -97,6 +97,10 @@ final class Map3DTrainOwnGlassTests: XCTestCase {
             // stays dark at night and only saloon glass (slot 10) lights.
             text = mesh
             slot = UInt8(Map3DOsakaMetro30000A.glassIndex)
+        } else if let mesh = Map3DNagoya2000.encoded[model.name] {
+            // Decision 1552: slot 10 has the same colour but belongs to the cab.
+            text = mesh
+            slot = 11
         } else if let mesh = Map3DHankyu1300.encoded[model.name] {
             // Decision 1468: the Hankyu 1300's cab glass (slot 7) stays dark
             // at night and only saloon glass (slot 8) lights.

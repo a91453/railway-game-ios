@@ -134,6 +134,7 @@ public enum RealLineStock {
         case Map3DKyushuKiha200.key220: language.text("KiHa 220", "キハ220 形")
         // Decision 1551: Nagoya's Higashiyama Line.
         case Map3DNagoyaN1000.key: language.text("Nagoya Municipal N1000", "名古屋市營 N1000 形")
+        case Map3DNagoya2000.key: language.text("Nagoya Municipal 2000", "名古屋市營 2000 形")
         // Decision 1274: Kansai's three lines' trains.
         case Map3DJRWest223.key: language.text("Series 223-2000", "223 系 2000 番台")
         case Map3DHankyu2300.key: language.text("Hankyu Series 2300", "阪急 2300 系")
