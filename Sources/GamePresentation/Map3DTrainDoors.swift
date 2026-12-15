@@ -467,6 +467,9 @@ public enum Map3DTrainDoors {
         // Decision 1551: the sixth car faces the other way.
         add(Map3DNagoyaN1000.key, meshes: ["head": "nagoya-n1000-cab", "car": "nagoya-n1000-mid",
                                           "tail": "nagoya-n1000-cab"], turning: back)
+        // Decision 1587: the 5050's sixth car faces the other way too.
+        add(Map3DNagoya5050.key, meshes: ["head": "nagoya-5050-cab", "car": "nagoya-5050-mid",
+                                          "tail": "nagoya-5050-cab"], turning: back)
         return table
     }()
 
