@@ -13,6 +13,7 @@ extension GameWorld {
         DeadlockRescue(order: 400, decision: 58, name: "spareSteppingAside") { world, stuck, memo in world.spareSteppingAside(in: stuck, memo: &memo) },
         DeadlockRescue(order: 500, decision: 255, name: "serviceTurningBackShort") { world, stuck, memo in world.serviceTurningBackShort(in: stuck, memo: &memo) },
         DeadlockRescue(order: 600, decision: 571, name: "serviceTakingAFreeBerthAgainstTheWay") { world, stuck, memo in world.serviceTakingAFreeBerthAgainstTheWay(in: stuck, memo: &memo) },
+        DeadlockRescue(order: 650, decision: 1363, name: "followingServiceChangingBerth") { world, stuck, memo in world.followingServiceChangingBerth(in: stuck, memo: &memo) },
         DeadlockRescue(order: 700, decision: 556, name: "standingAsideServiceTakingAFreeBerth") { world, stuck, memo in world.standingAsideServiceTakingAFreeBerth(in: stuck, memo: &memo) },
         DeadlockRescue(order: 800, decision: 577, name: "departureIgnoringFollowerClaims") { world, stuck, memo in world.departureIgnoringFollowerClaims(in: stuck, memo: &memo) },
         DeadlockRescue(order: 900, decision: 556, name: "runTrainPutOnItsRun") { world, stuck, memo in world.runTrainPutOnItsRun(in: stuck, memo: &memo) },

@@ -1,0 +1,73 @@
+{
+  "decision": 1460,
+  "lines": [
+    {
+      "key": "osakametro:Y",
+      "sections": [
+        {
+          "system": "osakametro",
+          "lineID": "Y",
+          "ja": "四つ橋線",
+          "zh": "四橋線",
+          "en": "Yotsubashi Line",
+          "colour": "#0078BE",
+          "operator": "大阪市高速電気軌道",
+          "n02Lines": [
+            "3号線(四つ橋線)"
+          ],
+          "osm": {
+            "relations": [
+              8028854
+            ],
+            "reverse": 444899,
+            "kind": "route"
+          },
+          "track": {
+            "gaugeMm": 1435,
+            "loadingGauge": "metro",
+            "electrification": "DC 750 V third rail",
+            "maxSpeedKmh": 70,
+            "singleTrack": false
+          },
+          "run": {
+            "topSpeedKmh": 70,
+            "rate": 0.9,
+            "slack": 1.1,
+            "dwellSec": 30
+          },
+          "realKm": [
+            {
+              "from": "西梅田",
+              "to": "住之江公園",
+              "km": 11.4,
+              "grade": "official"
+            }
+          ],
+          "stations": [
+            {"code": "Y11", "stationKey": "西梅田", "ja": "西梅田", "kana": "にしうめだ", "en": "Nishi-Umeda"},
+            {"code": "Y12", "stationKey": "肥後橋", "ja": "肥後橋", "kana": "ひごばし", "en": "Higobashi"},
+            {"code": "Y13", "stationKey": "本町", "ja": "本町", "kana": "ほんまち", "en": "Hommachi"},
+            {"code": "Y14", "stationKey": "四橋", "ja": "四ツ橋", "kana": "よつばし", "en": "Yotsubashi"},
+            {"code": "Y15", "stationKey": "難波", "ja": "なんば", "n02": "難波", "kana": "なんば", "en": "Namba"},
+            {"code": "Y16", "stationKey": "大國町", "ja": "大国町", "kana": "だいこくちょう", "en": "Daikokucho"},
+            {"code": "Y17", "stationKey": "花園町", "ja": "花園町", "kana": "はなぞのちょう", "en": "Hanazonocho"},
+            {"code": "Y18", "stationKey": "岸里", "ja": "岸里", "kana": "きしのさと", "en": "Kishinosato"},
+            {"code": "Y19", "stationKey": "玉出", "ja": "玉出", "kana": "たまで", "en": "Tamade"},
+            {"code": "Y20", "stationKey": "北加賀屋", "ja": "北加賀屋", "kana": "きたかがや", "en": "Kitakagaya"},
+            {"code": "Y21", "stationKey": "住之江公園", "ja": "住之江公園", "kana": "すみのえこうえん", "en": "Suminoekoen"}
+          ]
+        }
+      ],
+      "service": {
+        "headwaySec": {
+          "Y": {
+            "peak": 180,
+            "offpeak": 360,
+            "grade": "estimate"
+          }
+        },
+        "tiers": []
+      }
+    }
+  ]
+}

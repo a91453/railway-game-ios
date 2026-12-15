@@ -1,0 +1,55 @@
+{
+  "comment" : "Decision 782: the models of the registered train osakaMetro23: FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
+  "lampCount" : 6,
+  "lamps" : "2dc9a40bd27aaeca",
+  "models" : {
+    "light-set-osakaMetro23-car" : {
+      "hash" : "c17a2986f15e80dd",
+      "triangles" : 64
+    },
+    "light-set-osakaMetro23-head" : {
+      "hash" : "a85c43cf7159a9ad",
+      "triangles" : 60
+    },
+    "light-set-osakaMetro23-tail" : {
+      "hash" : "6968a82bb2e33ead",
+      "triangles" : 60
+    },
+    "light-set-osakaMetro23Far-car" : {
+      "hash" : "e62736cf90379abd",
+      "triangles" : 64
+    },
+    "light-set-osakaMetro23Far-head" : {
+      "hash" : "2749de1b389abf95",
+      "triangles" : 60
+    },
+    "light-set-osakaMetro23Far-tail" : {
+      "hash" : "1f88c98d73922d95",
+      "triangles" : 60
+    },
+    "set-osakaMetro23-car" : {
+      "hash" : "1226eb463e0677cf",
+      "triangles" : 3036
+    },
+    "set-osakaMetro23-head" : {
+      "hash" : "19aead1200f8a36e",
+      "triangles" : 4680
+    },
+    "set-osakaMetro23-tail" : {
+      "hash" : "787eee93d4a058f",
+      "triangles" : 4680
+    },
+    "set-osakaMetro23Far-car" : {
+      "hash" : "a198dd7e84362c1",
+      "triangles" : 1380
+    },
+    "set-osakaMetro23Far-head" : {
+      "hash" : "8060d2f5551304b3",
+      "triangles" : 1948
+    },
+    "set-osakaMetro23Far-tail" : {
+      "hash" : "61750af8ed2b926d",
+      "triangles" : 1948
+    }
+  }
+}
