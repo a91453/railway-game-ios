@@ -73,6 +73,15 @@ class KeptSentencesTests(unittest.TestCase):
 class CoverageTests(unittest.TestCase):
     """The game's own: every sentence kept in a value has Japanese."""
 
+    def test_explicit_templates_keep_adjacent_arguments(self):
+        source = r'language.text("Built \(name)\(extra)." as DisplayTextTemplate, "完成。")'
+        with tempfile.NamedTemporaryFile("w", suffix=".swift", encoding="utf-8") as f:
+            f.write(source)
+            f.flush()
+            row, = extract.calls(f.name)
+        self.assertEqual(row["key"], "Built {0}{1}.")
+        self.assertEqual(row["args"], ["name", "extra"])
+
     def test_every_card_beat_and_help_sentence_has_japanese(self):
         have = table.read(table.path_of(extract.ROOT, "ja"))
         found = extract.unique(extract.all_calls())
