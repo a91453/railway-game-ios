@@ -306,8 +306,9 @@ class BranchThrough(unittest.TestCase):
     # Decision 1360 made the eight-car EMUs every eastern trunk line's.
 
     def test_eastern_trunk_lines_from_swift(self):
-        self.assertEqual(check.eastern_trunk_lines(self.data["acquisition"]), ["宜蘭線", "北迴線"])
-        self.assertEqual(self.platforms["easternTrunkLines"], ["宜蘭線", "北迴線"])
+        # Decision 1363 put the Taitung Line on sale as the third eastern trunk line.
+        self.assertEqual(check.eastern_trunk_lines(self.data["acquisition"]), ["宜蘭線", "北迴線", "臺東線"])
+        self.assertEqual(self.platforms["easternTrunkLines"], ["宜蘭線", "北迴線", "臺東線"])
         self.assertEqual(self.platforms["easternTrunkCars"], 8)
 
     def test_cars_back_to_the_yilan_line_only(self):
@@ -321,12 +322,14 @@ class BranchThrough(unittest.TestCase):
 
     def test_north_link_dropped_from_eastern_trunk(self):
         self.data["acquisition"] = self.data["acquisition"].replace(
-            "var isEasternTrunkLine: Bool { isYilanLine || isNorthLinkLine }", "var isEasternTrunkLine: Bool { isYilanLine }")
+            "var isEasternTrunkLine: Bool { isYilanLine || isNorthLinkLine || isTaitungLine }",
+            "var isEasternTrunkLine: Bool { isYilanLine || isTaitungLine }")
         self.rejects("Swift isEasternTrunkLine")
 
     def test_eastern_trunk_not_a_tra_line(self):
         self.data["acquisition"] = self.data["acquisition"].replace(
-            "{ isYilanLine || isNorthLinkLine }", "{ isYilanLine || isNorthLinkLine || isTaiwanHighSpeedRail }")
+            "{ isYilanLine || isNorthLinkLine || isTaitungLine }",
+            "{ isYilanLine || isNorthLinkLine || isTaitungLine || isTaiwanHighSpeedRail }")
         self.rejects("isTaiwanHighSpeedRail: .* is not a TRA line")
 
     def test_eastern_trunk_line_id_changed(self):
@@ -336,16 +339,17 @@ class BranchThrough(unittest.TestCase):
 
     def test_eastern_trunk_lines_keep_yilan_and_north_link(self):
         self.data["acquisition"] = self.data["acquisition"].replace(
-            'static let northLinkLine = "tra:北迴線"', 'static let northLinkLine = "tra:臺東線"')
+            "{ isYilanLine || isNorthLinkLine || isTaitungLine }", "{ isYilanLine || isTaitungLine }")
         self.platforms["easternTrunkLines"] = ["宜蘭線", "臺東線"]
         self.rejects("lost 宜蘭線 or 北迴線")
 
     def test_eastern_trunk_line_must_be_on_sale(self):
         self.data["acquisition"] = self.data["acquisition"].replace(
-            "{ isYilanLine || isNorthLinkLine }", "{ isYilanLine || isNorthLinkLine || isTaitungLine }"
-        ) + '    var isTaitungLine: Bool { id == Self.taitungLine }\n    static let taitungLine = "tra:臺東線"\n'
-        self.platforms["easternTrunkLines"] = ["宜蘭線", "北迴線", "臺東線"]
-        self.rejects(r"easternTrunkLines not on sale: \['臺東線'\]")
+            "{ isYilanLine || isNorthLinkLine || isTaitungLine }",
+            "{ isYilanLine || isNorthLinkLine || isTaitungLine || isSouthLinkLine }"
+        ) + '    var isSouthLinkLine: Bool { id == Self.southLinkLine }\n    static let southLinkLine = "tra:南迴線"\n'
+        self.platforms["easternTrunkLines"] = ["宜蘭線", "北迴線", "臺東線", "南迴線"]
+        self.rejects(r"easternTrunkLines not on sale: \['南迴線'\]")
 
     def test_station_order_southbound(self):
         stops = self.platforms["stations"]

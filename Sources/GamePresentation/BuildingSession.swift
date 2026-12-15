@@ -330,21 +330,31 @@ extension GameSession {
         let placed = perform(.placeBuilding(kind, at: point, look: look == 0 ? nil : look)) { outcome, _, world in
             guard let building = outcome.building else { return "" }
             let cleared = outcome.number
-            let english = kind.title(in: .english).lowercased(), chinese = kind.title(in: .traditionalChinese)
-            var bought = cleared == 0 ? ("", "") : (
-                cleared == 1 ? ", pulling down 1 city building" : ", pulling down \(cleared) city buildings",
+            let shown = kind.title(in: language).lowercased(), chinese = kind.title(in: .traditionalChinese)
+            var bought = cleared == 0 ? "" : language.text(
+                ", pulling down \(cleared) city building\(cleared == 1 ? "" : "s")" as DisplayTextTemplate,
                 "，拆除城市建物 \(cleared) 棟"
             )
             // Decision 146: buying out by area, who moved in.
-            if world.areaBuyOut, let movingIn = Self.movingInText(residents: building.residents, jobs: building.jobs, moving: true) {
-                bought = (bought.0 + ", " + movingIn.english, bought.1 + "，" + movingIn.chinese)
+            if world.areaBuyOut {
+                if language == .japanese {
+                    if building.residents > 0 {
+                        bought += language.text(", \(building.residents) residents moving in", "，搬進居民 \(building.residents) 人")
+                    }
+                    if building.jobs > 0 {
+                        bought += language.text(", \(building.jobs) jobs moving in", "，搬進工作 \(building.jobs) 個")
+                    }
+                } else if let movingIn = Self.movingInText(residents: building.residents, jobs: building.jobs, moving: true) {
+                    bought += language.text(", " + movingIn.english, "，" + movingIn.chinese)
+                }
             }
+            // A finished string loses the boundary between adjacent arguments.
             guard building.cost > .zero else {
-                return language.text("Built \(english)\(bought.0).", "蓋好\(chinese)\(bought.1)。")
+                return language.text("Built \(shown)\(bought)." as DisplayTextTemplate, "蓋好\(chinese)\(bought)。")
             }
             return language.text(
-                "Built \(english) for \(building.cost.moneyText)\(bought.0).",
-                "蓋好\(chinese)，花費 \(building.cost.moneyText)\(bought.1)。"
+                "Built \(shown) for \(building.cost.moneyText)\(bought)." as DisplayTextTemplate,
+                "蓋好\(chinese)，花費 \(building.cost.moneyText)\(bought)。"
             )
         }
         if placed != nil {
@@ -635,7 +645,7 @@ extension GameSession {
         let kind = buildingKind
         let building = Money(kind.floorArea * PlacedBuildingRules.floorCost.amount)
         return language.text(
-            "\(kind.title(in: .english)): \(building.moneyText) to build, plus the land's value for \(kind.footprintArea) m²",
+            "\(kind.title(in: language)): \(building.moneyText) to build, plus the land's value for \(kind.footprintArea) m²",
             "\(kind.title(in: .traditionalChinese))：建造費 \(building.moneyText)，另加 \(kind.footprintArea) m² 的土地使用權（依地價）"
         )
     }
