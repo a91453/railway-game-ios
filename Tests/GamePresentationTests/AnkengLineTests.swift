@@ -37,10 +37,14 @@ final class AnkengLineTests: XCTestCase {
     /// begins (Kōrimoto, Wakita), and Route 2's trams stand in the
     /// Kotsukyoku depot along the line, so the game drops its positioning
     /// runs and sends its own from the depot.
+    /// Nor is the Kaohsiung Metro Orange Line (`krtc:KO`, decision 1617):
+    /// all 12 trainsets stand overnight in the Daliao Depot past Daliao,
+    /// none at a station between, so its morning positioning runs leave
+    /// Daliao for the intermediate station where a morning run begins.
     func testATrainStandingAtAStationBetweenComesInFromBeyondIt() throws {
         let railways = try BundledRealData.railways()
         XCTAssertNotNil(railways.metroRuns["ntalrt:K"], "the Ankeng LRT's runs")
-        for (id, line) in railways.metroRuns where id != "tymc:A" && id != RealBranchLine.taiwanHighSpeedRail && !id.hasPrefix("kagoshimatram:") {
+        for (id, line) in railways.metroRuns where id != "tymc:A" && id != RealBranchLine.taiwanHighSpeedRail && !id.hasPrefix("kagoshimatram:") && id != "krtc:KO" {
             let stops = line.stops
             for run in line.runs where run.positioning {
                 guard let last = run.calls.last?.station, let first = run.calls.first?.station,

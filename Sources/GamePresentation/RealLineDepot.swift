@@ -339,6 +339,29 @@ struct RealLineDepotSite: Sendable {
         )
     )
 
+    /// Decision 1617: the Daliao Depot (大寮機廠) of the Kaohsiung Metro
+    /// Orange Line, past Daliao: the line's two tracks run on from the end
+    /// of Daliao's platform south-south-east into its leads (OSM), the
+    /// second lead beside the first until they join 411 m on, to the
+    /// throat at the yard's north end, where the stabling tracks run
+    /// south-south-east (``yard``: the middle of their north ends and of
+    /// their south ends, 140 m apart). The real timetable stands all 12
+    /// trainsets overnight at Daliao (`STABLED_AT`), one per siding
+    /// (`Fan`), and spare evening sets at Hamasen go straight back
+    /// (`BACK_EARLY`).
+    static let daliao = RealLineDepotSite(
+        line: "krtc:KO", english: "Daliao Depot", chinese: "大寮機廠",
+        junction: (22.621439, 120.391004),
+        yard: ((22.615760, 120.395494), (22.614695, 120.396222)),
+        sidings: 12, beyond: "大寮", compact: true,
+        fan: Fan(
+            leads: [(22.620806, 120.391477), (22.619243, 120.392784), (22.617949, 120.393684), (22.617021, 120.394457), (22.616538, 120.395275)],
+            throat: (22.616355, 120.395580),
+            towardShed: 6,
+            second: (on: (22.621174, 120.391368), joins: (22.617770, 120.393756))
+        )
+    )
+
     /// Decision 829: the Wong Chuk Hang Depot (黃竹坑車廠, the building way
     /// 454129803), the South Island Line's, under the podium south of
     /// Wong Chuk Hang station (`tools/rail-depots/hk_depot_site.py`,
@@ -899,7 +922,7 @@ struct RealLineDepotSite: Sendable {
 
     static func sites(of line: String) -> [RealLineDepotSite] {
         [
-            sanxia, danhai, muzha, neihu, ankeng, luzhu, qingpu, klrt, beitun,
+            sanxia, danhai, muzha, neihu, ankeng, luzhu, qingpu, klrt, beitun, daliao,
             wongChukHang, siuHoWan, hashimoto, tomiai, sendai, hakataGeneral, kumamotoBefore1082, tomiaiBefore1082, oe, kamiKumamoto, urakami, hotarujaya,
             kagoshimaKotsukyoku, taniyama, kikugaoka, morinomiya, torikai, shinOsakaSidings, hineno, amagasaki, saidaiji,
             thsrNangang, thsrWuri, thsrZuoying,

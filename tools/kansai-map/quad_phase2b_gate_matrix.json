@@ -169,6 +169,7 @@
     "B0": "KeihanQuadLayoutTests",
     "B3": "QuadWalkTests",
     "B4": "QuadRunPlanTests",
+    "routePanel": "QuadRoutePanelTests",
     "B5": "QuadFleetDepotTests",
     "B6": "KansaiQuadInterchangeTests",
     "B7": "QuadRolloutGateTests",
