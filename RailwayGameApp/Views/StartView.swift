@@ -190,6 +190,12 @@ struct StartView: View {
             // Decision 397, later: whether the saves are in iCloud.
             if foot {
                 CloudSaveStatusLine(launcher: launcher, identifier: "start.syncNow")
+                if !launcher.entries.isEmpty {
+                    SaveIntegrityCard(entries: launcher.entries, language: launcher.language, identifier: "start.saveHealth")
+                        .padding(14)
+                        .background(Theme.panel, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Theme.panelBorder))
+                }
             }
         }
     }
@@ -789,7 +795,8 @@ struct SaveListView: View {
     var body: some View {
         let language = launcher.language
         let saves = SaveLibrary.sorted(launcher.otherSaves, by: order)
-        let isEmpty = launcher.otherSaves.isEmpty && launcher.olderAutosaves.isEmpty
+        // Even a lone Continue save has a health report.
+        let isEmpty = launcher.entries.isEmpty
         NavigationStack {
             Group {
                 if selecting {
@@ -1014,6 +1021,12 @@ struct SaveListView: View {
                 Section {
                     CloudSaveStatusLine(launcher: launcher, identifier: "saves.syncNow")
                 }
+            }
+            if !isEmpty {
+                Section {
+                    SaveIntegrityCard(entries: launcher.entries, language: language, identifier: "saves.saveHealth")
+                }
+                .listRowBackground(Theme.panel)
             }
             if !launcher.olderAutosaves.isEmpty {
                 Section {
@@ -1306,6 +1319,75 @@ struct SaveListView: View {
             return name
         }
         return entry.savedAt?.formatted(date: .abbreviated, time: .shortened) ?? entry.id
+    }
+}
+
+/// Decision 1636: the same read-only disclosure on Start and in Saves.
+private struct SaveIntegrityCard: View {
+    let entries: [SaveLibrary.Entry]
+    let language: DisplayLanguage
+    let identifier: String
+    @State private var report: SaveMigrationIntegrityAdvisor?
+
+    private struct Snapshot: Equatable {
+        let entries: [SaveLibrary.Entry]
+        let language: DisplayLanguage
+    }
+
+    var body: some View {
+        let snapshot = Snapshot(entries: entries, language: language)
+        VStack(alignment: .leading) {
+            if let report {
+                DisclosureGroup {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(verbatim: report.backupAdvice)
+                        Text(verbatim: report.atomicWrite)
+                        ForEach(report.rows) { row in
+                            Divider()
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(verbatim: row.name)
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(Theme.textPrimary)
+                                Text(verbatim: row.compatibility)
+                                Text(verbatim: row.capacity)
+                                if let fingerprint = row.fingerprint {
+                                    Text(verbatim: fingerprint)
+                                        .font(.caption)
+                                        .foregroundStyle(Theme.textSecondary)
+                                }
+                            }
+                            .foregroundStyle(row.needsReview ? Theme.warning : Theme.textSecondary)
+                            .accessibilityElement(children: .combine)
+                            .accessibilityIdentifier("\(identifier).\(row.id)")
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.vertical, 6)
+                } label: {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(verbatim: report.title)
+                            .font(.headline)
+                            .foregroundStyle(Theme.textPrimary)
+                        Text(verbatim: report.summary)
+                            .foregroundStyle(report.needsReview ? Theme.warning : Theme.success)
+                        Text(verbatim: report.protection)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                }
+                .tint(Theme.primary)
+                .accessibilityIdentifier(identifier)
+            }
+        }
+        .font(.footnote)
+        .monospacedDigit()
+        .foregroundStyle(Theme.textSecondary)
+        .multilineTextAlignment(.leading)
+        .fixedSize(horizontal: false, vertical: true)
+        .task(id: snapshot) {
+            let updated = await SaveMigrationIntegrityAdvisor.report(entries: snapshot.entries, in: snapshot.language)
+            guard !Task.isCancelled else { return }
+            report = updated
+        }
     }
 }
 

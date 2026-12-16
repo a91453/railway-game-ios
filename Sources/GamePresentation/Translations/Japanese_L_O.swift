@@ -275,6 +275,7 @@ Melody timbre: {0}	メロディ音色：{0}
 Melody workshop	メロディ工房
 Met on day {0}: {1}	{0}日目に達成：{1}
 Met: the badge comes at midnight.	達成：深夜0時にバッジを獲得します。
+Metadata fingerprint · {0}	メタデータのフィンガープリント · {0}
 Metro	地下鉄
 Metropolis	大都会
 Mia	Mia
@@ -510,6 +511,7 @@ No depot buildings near the camera to open.	カメラの近くに屋根を外せ
 No depot yet: make a station no line stops at a depot on its panel, or lay sidings with the network tool's Depot.	車両基地がまだありません：どの路線も停車しない駅のパネルで車両基地にするか、路線網ツールの「車両基地」で留置線を敷いてください。
 No development	開発なし
 No direct train between these stations.	この2駅間に直通列車はありません。
+No earlier autosaves passed both checks.	バージョンとサイズの条件を満たす以前の自動保存はありません。
 No free siding at {0}: waiting here	{0}に空き留置線なし：ここで待機
 No height of these ends gets through. Try a shorter stretch, or a point on each side of the water.	両端の高さをどう変えても通れません。区間を短くするか、水の両岸に1点ずつ置いてください。
 No height works: try a shorter stretch	通れる高さなし：区間を短く
@@ -928,6 +930,7 @@ Over a footbridge, {0} min	跨線橋経由 {0}分
 Over the Tamsui! The way to Taoyuan is open.	淡水河を越えました！桃園への道が開けました。
 Over the last {0} {1} the company made {2} a day; with this loan, about {3}.	過去{0}日の会社の利益は1日{2}、この借入後は約{3}です。
 Over the limit for {0} s	{0}秒間速度超過
+Over the {0} MiB limit by {1} B	上限 {0} MiB を {1} B 超過
 Over water: bridge or tunnel	水上：橋かトンネルで
 Overhead Crane	天井クレーン
 Overseas Maps	海外の地図

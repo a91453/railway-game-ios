@@ -92,6 +92,7 @@ A new game has Traffic control on: a train takes its whole route before it leave
 A new game runs at 600 times real time: a second on your screen is ten minutes in the game, so a high-speed train at 300 km/h crosses 50 km of map in a second. The map and the track are true to scale. To watch a train at its real speed, tap it and follow it, then tap 1× (real time) or 10× on the follow bar at the top of the map; the status bar shows the train's speed in km/h. You can also choose any speed from the speed menu beside the pause button. The game keeps the speed you chose when you stop following. If the status bar says "falling behind", the device cannot run the game that fast: choose a slower speed.	新しいゲームは実時間の600倍で進みます。画面の1秒がゲームの10分なので、時速300 kmの高速列車は1秒で地図上の50 kmを走ります。地図と線路は実寸どおりです。列車を実際の速さで見るには、列車をタップして追従し、地図上部の追従バーで1×（実時間）か10×をタップします。ステータスバーに列車の速度がkm/hで表示されます。一時停止ボタンの横の速度メニューから好きな速度も選べます。追従をやめても選んだ速度のままです。ステータスバーに「処理が追いついていません」と出たら、端末がその速さで動かせないので、遅い速度を選びましょう。
 A new language shows the next time the game opens.	新しい言語は次にゲームを開いたときに反映されます。
 A new map each time.	毎回新しい地図。
+A new save replaces the old file only after writing finishes.	新しいデータの書き込みが完了してから、元のファイルを置き換えます。
 A new stretch of track	新しい線路区間
 A new train joined the fleet: {0}	新型車両が仲間入り：{0}
 A newer version of this map is out. Tap Update to download it.	この地図の新しいバージョンがあります。「更新」をタップしてダウンロードしてください。
@@ -177,10 +178,10 @@ A yard on this line is full · next delivery in about {0} ({1} t/train).	沿線�
 A yard on this line is full; schedule freight trains to deliver cargo.	沿線の貨物ヤードが満杯です。貨物列車を運行して配達してください。
 A year closes at the end of December.	毎年12月31日に年度を締めます。
 A year's net profit of {0}	年間純利益{0}
+A {0} min delay feels like {1} to passengers. Running on time matters more than running fast.	{0}分の遅延は乗客にとって{1}の損失に感じられます。速度よりも定時性が重要です。
 A {0}-car train is too long to stop here.	{0} 両編成は長すぎてこの駅に停車できません。
 A {0}-car train stopping here opens all its doors.	{0} 両編成はこの駅ですべての扉を開きます。
 A {0}-car train stopping here opens the doors of the {1} cars at the platform; cars {2} stay shut.	{0} 両編成はこの駅でホームにかかる {1} 両の扉を開き、{2} 号車の扉は開きません。
-A {0} min delay feels like {1} to passengers. Running on time matters more than running fast.	{0}分の遅延は乗客にとって{1}の損失に感じられます。速度よりも定時性が重要です。
 ASO BOY!	あそぼーい！
 ATS-P braked	ATS-Pが作動
 ATS-P braking: end of platform	ATS-Pブレーキ：ホーム終端
@@ -325,6 +326,7 @@ All on time	全列車定刻
 All real island stations…	実際の島式駅すべて…
 All requests	すべての依頼
 All running well. Keep it up!	すべて順調です。この調子で！
+All save versions and sizes are within limits.	すべてのセーブデータがバージョンとサイズの条件を満たしています。
 All stops 	各駅停車 
 All years	全期間
 All {0} melody slots are full. Delete one before importing.	マイメロディは上限の{0}曲に達しています。1曲削除してから読み込んでください。
@@ -417,6 +419,7 @@ Automatic colour	自動配色
 Automatic: {0}	自動：{0}
 Automatically rotates the camera across landing, taking-off and taxiing flights.	離着陸やタキシング中の航空機をカメラで自動巡回します。
 Automatically shows local currency on Hong Kong, Japan and Finland maps at fixed reference rates. Underlying prices and game balance stay unchanged.	香港・日本・フィンランドのマップでは固定参考レートで現地通貨を自動表示します。内部の価格とゲームバランスは変わりません。
+Autosave · {0}	自動保存 · {0}
 Average delay {0} min feels like {1} min to riders, about three times as long.	平均遅延 {0} 分は、乗客には {1} 分、約3倍に感じられます。
 Average land value within 800 m: {0} a m²	800m圏の平均地価：1 m²あたり{0}
 Avg Load	平均乗車率
@@ -431,6 +434,7 @@ Back to the cab	運転台に戻る
 Back to the map	地図に戻る
 Back to the train	列車に戻る
 Back to {0}	{0}へ戻る
+Back up first, then migrate in stages · {0}	先にバックアップを取り、段階的に移行してください · {0}
 Background music now adapts across metro, coastal, countryside, mountain and Nordic chamber tracks with smooth crossfades, plus a mood picker in Settings.	都会・海辺・田園・山岳・北欧の5曲の室内楽BGMを追加し、風景や時間帯に応じて滑らかに切り替わります（設定で固定も可能）。
 Badge earned: {0}	バッジ獲得：{0}
 Balance sheet	貸借対照表
@@ -441,6 +445,7 @@ Banqiao recording	板橋の録音
 Bar 1 → Cab chime	1小節目を車内チャイムに
 Bar 1: {0}	1小節目: {0}
 Base {0}	基本 {0}
+Basic protection · Earlier autosaves passing both checks · {0}	基本保護 · 条件を満たす以前の自動保存 {0} 件
 Battery Saver	省電力
 Before that	それ以前
 Behind	後方
@@ -826,6 +831,7 @@ Contains data from the National Land Survey of Finland Administrative Borders 1:
 Contains data from the National Land Survey of Finland Elevation model 10 m, 08/2023, under the Creative Commons Attribution 4.0 licence.	Contains data from the National Land Survey of Finland Elevation model 10 m, 08/2023、Creative Commons Attribution 4.0 ライセンスに基づき利用。
 Contains data from the National Land Survey of Finland Topographic Database and Buildings 3D (2022), under the Creative Commons Attribution 4.0 licence. Uses and newer buildings: © OpenStreetMap contributors, under the Open Database License (ODbL) 1.0, data to November 2026. Storeys that are neither measured nor recorded are this game’s estimate.	Contains data from the National Land Survey of Finland Topographic Database and Buildings 3D (2022)、Creative Commons Attribution 4.0 ライセンスに基づき利用。用途と新しい建物：© OpenStreetMap contributors、Open Database License (ODbL) 1.0 に基づき利用、2026年11月までのデータです。実測も記録もない階数は本ゲームの推定です。
 Continue Tutorial (Step {0})	チュートリアルを続ける（ステップ{0}）
+Continue · {0}	続きから · {0}
 Continues existing track	既存の線路を延長
 Contracts	契約
 Contracts and Borrowing…	契約と借入…
