@@ -22,6 +22,9 @@ struct TourismPanel: View {
     /// Decision 695: the airports' day, worked out once when the panel
     /// opens (it asks the network who can ride to each terminal).
     @State private var airportDays: [AirportDay] = []
+    /// Decision 1618: whether the other country's seasonal specials are
+    /// shown, folded away at first.
+    @State private var showsOtherSpecials = false
 
     var body: some View {
         let language = session.language
@@ -60,6 +63,9 @@ struct TourismPanel: View {
                             ))
                         }
                     }
+                    // Decision 1618: the seasonal specials this month and
+                    // next (kept by the session for the command and month).
+                    seasonalSpecials(session.seasonalTourismBoard, language: language)
                     ForEach(onMap) { row in
                         Section {
                             header(row)
@@ -219,6 +225,37 @@ struct TourismPanel: View {
         .accessibilityIdentifier("tourism.airport.\(day.airport.id)")
     }
 
+    /// Decision 1618: decision 1591's specials running this month or
+    /// starting next month, the map's own country first and the other
+    /// folded away. Only read: nothing here changes the world.
+    private func seasonalSpecials(_ board: SeasonalTourismBoard, language: DisplayLanguage) -> some View {
+        Section {
+            if let empty = board.emptyText(in: language) {
+                Text(verbatim: empty)
+                    .font(.footnote)
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            ForEach(board.featuredCards(in: language)) { card in
+                SeasonalSpecialCard(card: card)
+            }
+            if !board.elsewhere.isEmpty {
+                DisclosureGroup(isExpanded: $showsOtherSpecials) {
+                    ForEach(board.elsewhereCards(in: language)) { card in
+                        SeasonalSpecialCard(card: card)
+                    }
+                } label: {
+                    Text(verbatim: board.elsewhereTitle(in: language))
+                }
+                .accessibilityIdentifier("tourism.specials.elsewhere")
+            }
+        } header: {
+            Text(verbatim: board.headerText(in: language))
+                .accessibilityIdentifier("tourism.seasonalSpecials")
+        } footer: {
+            Text(verbatim: board.footerText(in: language))
+        }
+    }
+
     private func header(_ row: AttractionRow) -> some View {
         HStack {
             // Decision 696: the museum's own mark, a star for the rest.
@@ -278,6 +315,64 @@ struct TourismPanel: View {
                 .font(.footnote)
                 .foregroundStyle(Theme.textSecondary)
         }
+    }
+}
+
+/// Decision 1618: one seasonal special's card in the sights panel: its
+/// name and whether it runs now or next month, its days and country, the
+/// train it suits, whether the network can run it or which stations it
+/// lacks, the extra sightseers and trains, and its story. The words come
+/// from ``SeasonalTourismCard``.
+private struct SeasonalSpecialCard: View {
+    let card: SeasonalTourismCard
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        // The badge under the name at the accessibility sizes, beside it
+        // otherwise.
+        let heading = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
+        VStack(alignment: .leading, spacing: 4) {
+            heading {
+                Text(verbatim: card.title)
+                    .font(.subheadline.weight(.semibold))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Text(verbatim: card.phaseText)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(card.isInSeason ? Theme.primary : Theme.textSecondary)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 2)
+                    .background(Capsule().fill((card.isInSeason ? Theme.primary : Theme.textSecondary).opacity(0.15)))
+            }
+            Text(verbatim: card.scheduleText)
+                .font(.footnote)
+                .foregroundStyle(Theme.textSecondary)
+            Text(verbatim: card.trainText)
+                .font(.footnote)
+            Label {
+                Text(verbatim: card.readinessText)
+                    .fixedSize(horizontal: false, vertical: true)
+            } icon: {
+                Image(systemName: card.isEligible ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                    .foregroundStyle(card.isEligible ? Theme.success : Theme.warning)
+                    .accessibilityHidden(true)
+            }
+            .font(.footnote)
+            if let forecast = card.forecastText {
+                Text(verbatim: forecast)
+                    .font(.footnote)
+                    .monospacedDigit()
+            }
+            Text(verbatim: card.summary)
+                .font(.footnote)
+                .foregroundStyle(Theme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.vertical, 2)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("tourism.special.\(card.id)")
     }
 }
 
