@@ -744,6 +744,8 @@ Chu-Kuang, E500 locomotive	莒光号（E500電気機関車）
 Chu-Kuang, R100 diesel	莒光号（R100ディーゼル機関車）
 Chu-Kuang, R200 diesel	莒光号（R200ディーゼル機関車）
 Chuseok	チュソク
+Circular Line	環状線
+Circular Line train	環状線車両
 Cities	都市
 City	都市
 City Airport	都市空港
