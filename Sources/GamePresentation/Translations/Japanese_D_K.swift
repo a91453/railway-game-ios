@@ -9,6 +9,9 @@ extension TranslationTable {
 DATA.GOV.HK Terms and Conditions of Use	DATA.GOV.HK 利用規約
 DR1000 railcar	DR1000形気動車
 DR3100 diesel Tze-Chiang	DR3100 気動車自強号
+Daily revenue	1日の収入
+Daily riders	1日の予想利用者数
+Daily upkeep	1日の維持費
 Dajia Mazu Pilgrimage	大甲媽祖巡礼
 Danhai Light Rail and Taoyuan Airport MRT trains keep better time: trains going back to the depot no longer hold up the others.	淡海ライトレールと桃園空港MRTの定時性が向上しました。車庫へ戻る回送列車がほかの列車を妨げなくなりました。
 Danhai light rail train	淡海ライトレール車両
@@ -44,6 +47,7 @@ Dear Ma, work on the Sun Moon Lake power plant began this year, and soon everyth
 Debt ratio	負債比率
 Decrease	減少
 Deep Navy	ディープネイビー
+Deep tunnel (−3)	大深度トンネル（−3）
 Default	標準
 Default (35°)	標準（35°）
 Delay	遅延
@@ -237,8 +241,10 @@ Elevated +{0} m	高架 +{0} m
 Elevated roads on the 3D map: stacked decks each keep their own height and ramps follow the road round its bends, so far fewer roads break into steps.	3D地図の高架道路：上下に重なる道路がそれぞれの高さを保ち、ランプはカーブに沿って下るようになったため、路面の段差が大幅に減りました。
 Elevated stations in Japan now have station houses under the viaduct and enclosed halls for Shinkansen and expanded stations.	日本の高架駅に高架下駅舎を追加し、新幹線駅と拡張駅は屋根付き高架駅コンコースになりました。
 Elevated stations on lines you buy now stand at a real viaduct's height, about 10 m up, instead of climbing higher than the viaduct either side.	買収した路線の高架駅は実際の高架の高さ（地上約10 m）になり、両側の高架より高く飛び出さなくなりました。
+Elevation	高さ
 Elevation model 2 m	2m数値標高モデル
 Elsewhere	その他
+Embankment (+1)	盛土（+1）
 Emergency brake	非常ブレーキ
 Empty	なし
 Empty land	空き地
@@ -323,6 +329,7 @@ Fares	運賃
 Fares and costs, last {0} {1}	運賃と費用（過去{0}日）
 Fares are in. Tap Finish.	運賃が入りました。「チュートリアル完了」をタップしてください。
 Fares are too high; lower fares bring them back	運賃が高すぎます。値下げすれば戻ってきます
+Fares do not cover upkeep.	運賃収入で維持費を賄えません。
 Fares must be 0 or more, and distance steps must start at 0 km, follow on without gaps, and end with one that has no end.	運賃は0以上で、距離の段階は0 kmから隙間なく続き、最後は終点なしにしてください。
 Fares the passes covered	乗車券で賄った運賃
 Fares: {0}.	運賃：{0}。
@@ -623,6 +630,7 @@ High Speed Rail operating statistics	高鉄の営業統計
 High Speed Railway (data.gov.tw)	高速鉄路（data.gov.tw）
 High school	高校
 High speed	高速鉄道
+High viaduct (+3)	超高架（+3）
 High-Speed Rail	高速鉄道
 High-rises	高層ビル
 High-speed	高速鉄道

@@ -126,6 +126,7 @@ Light metro	小型地下鉄
 Light monorail	小型モノレール
 Light or dark with your device.	端末のライト／ダーク設定に合わせて切り替わります。
 Light, like a printed route map.	明るい配色。印刷された路線図のように。
+Limited budget	予算不足
 Line	路線
 Line #{0}	路線 #{0}
 Line & Train	路線・種別
@@ -345,6 +346,7 @@ Moves only while it waits at {0}	{0}で発車待ちのときのみ移動可
 Mr Chou	周社長
 Mr Walsh	ウォルシュさん
 Multi-door metro	多扉地下鉄
+Multi-line blueprint planner	複数路線の建設計画シミュレーター
 Municipalities, designated-city wards and local district names across Kyushu and Yamaguchi for the current location label, station naming and city requests.	九州7県と山口県の市区町村、政令指定都市の行政区および各地名。現在地表示、駅名の設定、都市からの依頼に使います。
 Municipalities, designated-city wards and local district names across Shiga, Kyoto, Osaka, Hyogo, Nara and Wakayama for the current location label, station naming and city requests.	滋賀・京都・大阪・兵庫・奈良・和歌山の2府4県の市区町村、政令指定都市の行政区および各地名。現在地表示、駅名の設定、都市からの依頼に使います。
 Municipality and ward boundaries and locality centroids: made by processing 2020 Population Census small-area boundaries (Statistics Bureau, Ministry of Internal Affairs and Communications) from e-Stat (「令和2年国勢調査」小地域境界（総務省統計局）（政府統計の総合窓口（e-Stat））を加工して作成). Municipal codes and readings: Ministry of Internal Affairs and Communications (PDL 1.0). Locality romanizations: Japan Post postal code data. Multilingual labels: Wikidata (CC0).	「令和2年国勢調査」小地域境界（総務省統計局）（政府統計の総合窓口（e-Stat））を加工して作成（市区町村・行政区境界および小地域重心）。地方公共団体コード・読み：総務省（PDL 1.0）。地名ローマ字：日本郵便 郵便番号データ。多言語ラベル：Wikidata（CC0）。
@@ -432,6 +434,7 @@ Network	路線網
 Network Flow	路線網分析
 Network Postcard	路線網ポストカード
 Network Status Wall	路線網状況表示盤
+Network expansion	路線網の拡張
 Neutral	ニュートラル
 New	追加
 New Bus Route from Here	この駅から新しいバス路線
@@ -449,6 +452,7 @@ New Tze-Chiang	新自強号
 New Year	元日
 New Year's Eve countdown	年越しカウントダウン
 New best! {0}	新記録！{0}
+New borrowing	新規借入額
 New line	新しい路線
 New line from here	この駅から新しい路線
 New track on the ground	新線路：地平
@@ -525,8 +529,10 @@ No line calls at {0}.	{0}に停車する路線がありません。
 No line matches.	該当する路線はありません。
 No line runs here	通る路線なし
 No line runs over a depot's sidings, and a line would then have no way along its stops.	車両基地の留置線を通る路線はなく、路線が停車駅間を走れなくなります。
+No line serves {0}.	{0}に停車する路線がありません。
 No line yet. Tap Lines, then Pick on Map and your two stations.	まだ路線がありません。「路線」→「地図で選ぶ」の順にタップし、2つの駅をタップしてください。
 No line: the train belongs to no line, so it carries no one and has nowhere to go; No path ahead is what such a train, or one whose track was cut, shows. Put it on a line: select the train, open Lines, pick the line and assign the train to it (or give the line a new train there). If a train on a line shows No path ahead, check that the line's track still joins all its stops.	「路線なし」は、列車がどの路線にも属していないので、誰も運ばず行き先もない状態です。「前方に進路なし」は、そうした列車や線路が切れた列車に表示されます。列車を路線に入れましょう。列車を選んで「路線」を開き、路線を選んで列車を割り当てます（またはそこで路線に新しい列車を入れます）。路線の列車に「前方に進路なし」と出たら、路線の線路がまだすべての停車駅をつないでいるか確かめましょう。
+No lines in this phase. Choose another phase.	この工期に該当する路線がありません。別の工期を選んでください。
 No loan	借入金なし
 No matching routes or stations	一致する路線・駅がありません
 No matching viewpoints	一致する見どころがありません
@@ -539,6 +545,7 @@ No one lives along your lines yet.	沿線にはまだ誰も住んでいません
 No one lives in the ring, so few would ride. Try nearer the houses.	円の中に住む人がいないので、利用者はわずかです。家の近くで試してください。
 No one rides this line yet, so its fares cannot be estimated.	この路線にはまだ利用者がいないため、運賃を見積もれません。
 No path ahead	前方に進路なし
+No payback	回収不可
 No platform built: 	ホーム未建設：
 No platform here: see the Network panel	ここにホームは置けません：「路線網」パネルを参照
 No platform yet. Add one with the network tool.	ホームがまだありません。路線網ツールで追加してください。
@@ -603,6 +610,7 @@ No trains on {0}	{0}に列車なし
 No trains ran on this day.	この日に走った列車はありません。
 No trains run until the morning. Runs the game at top speed until just before the first one leaves.	朝まで列車は走りません。始発の直前まで最高速度でゲームを進めます。
 No two stations of a real line are in view here.	ここには同じ実在路線の駅が2つ以上表示されていません。
+No water	水域なし
 No way for trains on {0}.	列車が{0}を通れません。
 No way for trains on {0}. The map shows the rest of the line.	列車が{0}を通れません。地図には残りの区間を表示しています。
 No way on to {0}: check the track to it	{0}へ進めません：そこまでの線路を確認してください
@@ -885,6 +893,7 @@ Operating lines	運行中の路線
 Operating profit	営業利益
 Operating ratio	営業係数
 Operating ratio at most	営業係数の上限
+Operating reserve	運転資金の予備費
 Operation	運行状況
 Operations	運行
 Operations Control Centre	運行指令所

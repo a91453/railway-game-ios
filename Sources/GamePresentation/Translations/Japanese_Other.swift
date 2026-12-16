@@ -331,6 +331,7 @@ extension TranslationTable {
 {0} d	{0}日
 {0} d ago	{0}日前
 {0} d {1} h	{0}日{1}時間
+{0} days	{0}日
 {0} day{1} left	残り{0}日
 {0} deadlocked	デッドロック {0} 本
 {0} domestic passengers, {1} international and cross-strait.	国内線{0}人、国際線・両岸路線{1}人。
@@ -678,6 +679,7 @@ extension TranslationTable {
 {0}, ends here	{0}（終点）
 {0}, high-speed	{0}、高速鉄道
 {0}, past {1} where the real one stands: {2} sidings, for {3}. The line's trains then go back to it at night.	{0}：実際の位置である{1}の先に留置線{2}本、{3}。以後、列車は夜間ここへ戻ります。
+{0}, section {1}	{0}の第{1}区間
 {0}-track hub station with stabling tracks	{0} 線の拠点駅（留置線あり）
 {0}.{1} km	{0}.{1} km
 {0}.{1} km left	残り {0}.{1} km
