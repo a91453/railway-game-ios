@@ -314,6 +314,7 @@ Fair	普通
 Families ride your trains to it in the day, most at weekends and fewer in the rain; its tickets and lunches are its income.	家族連れが日中あなたの列車で訪れます。週末に最も多く、雨の日は少なめです。入場券と昼食が収入です。
 Family	系列
 Fang	阿芳
+Fangliao Sidings	枋寮留置線
 Far	遠景
 Fare	運賃
 Fare revenue	運賃収入

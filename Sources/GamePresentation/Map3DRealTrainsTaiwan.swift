@@ -85,6 +85,10 @@ extension Map3DRealTrains {
     /// the timetable does not say how many coupled).
     static let dr3100 = Formation(key: "dieselExpress", cars: 3)
 
+    /// Decision 1601: the timetable's `carName` of the Blue Train, the
+    /// South-Link Line's sightseeing charter (trains 5898 and 5899).
+    static let blueTrainModel = "普通車(專)"
+
     /// Decision 532: the formation a Taiwan Railway train of `model` (its
     /// timetable's `carName`) is drawn as, `rail-3d`'s
     /// `integration/formations.js` `baseFormation`: the EMU3000's twelve
@@ -93,7 +97,12 @@ extension Map3DRealTrains {
     /// each end, decision 511's DR3100, and a Chu-Kuang's locomotive and
     /// eight coaches; `nil` for any other (a local train), which runs as
     /// its line's.
+    /// Decision 1601: and the South-Link Line's sightseeing charter, the
+    /// Blue Train (`普通車(專)`, trains 5898 and 5899), its R100
+    /// locomotive and five blue coaches, before the Chu-Kuang's
+    /// `普通車` takes it.
     static func traFormation(model: String) -> Formation? {
+        if model == blueTrainModel { return Formation(key: "BLUE", cars: 6) }
         if model.hasPrefix("自強(3000") || model == "110K" || model == "110M" { return Formation(key: "emu3000", cars: 12) }
         if model.contains("(太,") { return Formation(key: "taroko", cars: 8) }
         if model.contains("(普,") { return Formation(key: "puyuma", cars: 8) }

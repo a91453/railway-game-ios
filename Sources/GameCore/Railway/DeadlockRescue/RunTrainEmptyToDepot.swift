@@ -28,8 +28,10 @@ extension GameWorld {
                   !isInDepot(trains[index], of: line)
             else { continue }
             let standing = Set(stationsStoppedAt(by: id))
+            let berth: TrackEdgeID? = if case .onEdge(let traversal, _)? = trains[index].position { traversal.edge } else { nil }
             guard stuck.contains(where: { other in
-                other.key != id && other.value.candidate.timetable.dropFirst().contains { standing.contains($0.station) }
+                other.key != id && (other.value.candidate.timetable.dropFirst().contains { standing.contains($0.station) }
+                    || Self.emptyRun(other.value.candidate, passesOver: berth))
             }) else { continue }
             for depot in line.depots {
                 guard let trip = emptyRun(of: line, for: trains[index], to: [depot]), depotHasRoom(depot, for: trains[index]),
@@ -49,5 +51,15 @@ extension GameWorld {
             }
         }
         return nil
+    }
+
+    /// Decision 1601: whether `candidate`, an empty run, goes over `berth`
+    /// on the way still ahead of it: a train standing there is in the way
+    /// of a run through its station to a depot past it (the South-Link
+    /// Line's Fangliao sidings, past the platforms of Fangliao), though the
+    /// run does not call there.
+    static func emptyRun(_ candidate: Train, passesOver berth: TrackEdgeID?) -> Bool {
+        guard candidate.isDeadheading, let berth else { return false }
+        return candidate.movement.edges.dropFirst(candidate.movement.cursor).contains(berth)
     }
 }
