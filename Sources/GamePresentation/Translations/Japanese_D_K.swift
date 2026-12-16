@@ -477,6 +477,7 @@ Fukuoka’s people	福岡の人口
 Fukuoka’s street levels	福岡の道路の高さ
 Fukuoka’s terrain	福岡の地形
 Full	満員
+Full closure for repairs	復旧作業のため全線閉鎖
 Full railway museum	鉄道博物館の展示を満杯にする
 Full stations	満員駅
 Full-height	フルスクリーン型ホームドア
@@ -752,6 +753,7 @@ Idle Mode	ぼんやりモード
 Idle mode	ぼんやりモード
 If an on-time direct high-speed line ran these {0} km, trains would carry about {1}% of travellers and planes {2}%.	定時運行の新幹線速達タイプがこの {0} km を走れば、鉄道が旅客の約 {1}%、飛行機が {2}% を運びます。
 If high-speed rail like {0} (average delay {1} min) ran these {2} km, trains would carry about {3}% of travellers and planes {4}%.	{0}（平均遅延 {1} 分）のような新幹線がこの {2} km を走れば、鉄道が旅客の約 {3}%、飛行機が {4}% を運びます。
+If signalling fails or the section closes	信号故障・線路閉鎖時の試算
 If you hear nothing, turn off silent mode and turn the volume up.	聞こえないときは、消音モードをオフにして音量を上げてください。
 If you want towers around a station, you have to carry everyone off its platform. Wherever people are left waiting, add trains there first.	駅の周りにビルを建てたいなら、ホームの人を全員運ばなければなりません。待たされる人がいる所から、まず列車を増やしましょう。
 Import	読み込み
