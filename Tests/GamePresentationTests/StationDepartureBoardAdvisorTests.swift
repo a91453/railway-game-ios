@@ -126,7 +126,7 @@ final class StationDepartureBoardAdvisorTests: XCTestCase {
 
     func testLiveHighSpeedSetShiftsExpectedSecondsAndKeepsScheduledMinute() throws {
         var world = try makeWorld(balance: 1_000_000, speed: .normal)
-        let track = TestLine(tiles: 7)
+        let track = TestLine(tiles: 7, gauge: .shinkansen)
         try track.build(in: &world)
         let a = try track.buildStation(named: "A", beside: 1, at: 1, in: &world)
         let b = try track.buildStation(named: "B", beside: 3, at: 1, in: &world)
