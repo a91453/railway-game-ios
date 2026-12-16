@@ -295,6 +295,9 @@ public struct RealBranchLine: Hashable, Sendable {
     var isNorthLinkLine: Bool { id == Self.northLinkLine }
     /// Decision 1363: whether it is the TRA Taitung Line (Taitung–Hualien).
     var isTaitungLine: Bool { id == Self.taitungLine }
+    /// Decision 1601: whether it is the TRA South-Link Line
+    /// (Fangliao–Taitung).
+    var isSouthLinkLine: Bool { id == Self.southLinkLine }
     /// Decision 1360: whether it is one of the TRA's eastern trunk lines on
     /// sale, the Yilan Line or the North-Link Line, laid alike: double
     /// track, eight-car EMUs on platforms with loops reaching past them,
@@ -303,7 +306,9 @@ public struct RealBranchLine: Hashable, Sendable {
     /// Decision 1363: and the Taitung Line, laid alike but for its single
     /// stretches (``RealLineTrackProfile/taitungLine``), whose stations are
     /// laid as a single line's are, with their real passing loops.
-    var isEasternTrunkLine: Bool { isYilanLine || isNorthLinkLine || isTaitungLine }
+    /// Decision 1601: and the South-Link Line, single but for its one
+    /// double stretch (``RealLineTrackProfile/southLinkLine``).
+    var isEasternTrunkLine: Bool { isYilanLine || isNorthLinkLine || isTaitungLine || isSouthLinkLine }
     /// KYUSHU-LOOPS-STRAIGHT (decision 993 §11) & decision 1082: the Kyushu
     /// Shinkansen, whose loops reach further so they run straight beside
     /// the platform (``RealLineLayout/ends(of:at:)``).
@@ -334,6 +339,11 @@ public struct RealBranchLine: Hashable, Sendable {
     /// data.
     static let taitungNetwork = "臺東線"
     static let taitungLine = "tra:臺東線"
+
+    /// Decision 1601: the TRA South-Link Line's network name and id in the
+    /// data.
+    static let southLinkNetwork = "南迴線"
+    static let southLinkLine = "tra:南迴線"
 
     /// KS-OLD-SAVE-SOUTH (decision 1082's later note): Kumamoto to
     /// Shin-Minamata (decision 1030), sold only on a map that holds the
@@ -1189,6 +1199,8 @@ public struct RealBranchLine: Hashable, Sendable {
         if isNorthLinkLine { return language.text("North-Link Line", "北迴線") }
         // Decision 1363: and the Taitung Line's (台東線).
         if isTaitungLine { return language.text("Taitung Line", "臺東線") }
+        // Decision 1601: and the South-Link Line's (南廻線).
+        if isSouthLinkLine { return language.text("South-Link Line", "南迴線") }
         return language.text(english, chinese)
     }
 
@@ -1241,7 +1253,8 @@ public struct RealBranchLine: Hashable, Sendable {
     }
 
     /// The lines on sale (decision 315; decision 1093 adds the Yilan Line;
-    /// decision 1360 the North-Link Line; decision 1363 the Taitung Line).
+    /// decision 1360 the North-Link Line; decision 1363 the Taitung Line;
+    /// decision 1601 the South-Link Line).
     static let names: [String: (english: String, chinese: String)] = [
         "PINGXI": ("Pingxi Line", "平溪線"),
         "JIJI": ("Jiji Line", "集集線"),
@@ -1252,6 +1265,7 @@ public struct RealBranchLine: Hashable, Sendable {
         yilanNetwork: ("Yilan Line", "宜蘭線"),
         northLinkNetwork: ("North-Link Line", "北迴線"),
         taitungNetwork: ("Taitung Line", "臺東線"),
+        southLinkNetwork: ("South-Link Line", "南迴線"),
     ]
 
     /// The lines on sale that are double track, laid with a second track
@@ -1259,7 +1273,8 @@ public struct RealBranchLine: Hashable, Sendable {
     /// the Yilan Line, decision 1360 the North-Link Line); the others run
     /// on a single track with passing loops. Decision 1363: the Taitung
     /// Line is in neither: its profile (``RealLineTrackProfile/taitungLine``)
-    /// lays it double and single by stretches.
+    /// lays it double and single by stretches. Decision 1601: nor the
+    /// South-Link Line (``RealLineTrackProfile/southLinkLine``).
     static let doubleTrack: Set<String> = ["LIUJIA", "SHALUN", yilanNetwork, northLinkNetwork]
 
     /// Decision 603: the light rails and metros on sale (by ``id``) laid
@@ -3045,7 +3060,7 @@ extension RealLineLaying {
             // with 4-level Shin-Osaka loops) use `layouts[stop]` so the run-on
             // fits both the deepest loop and any throat crossover.
             let layout = longer[stop] || throatStop == stop || line.id == "hanshin:HSN" || line.id == "sanyoshinkansen:SYK" || line.id == "tokaidoshinkansen:TK"
-                || line.isNorthLinkLine || line.isTaitungLine
+                || line.isNorthLinkLine || line.isTaitungLine || line.isSouthLinkLine
                 ? layouts[stop] : line.stationLayout
             // Decision 1279: and on past the crossover there, which takes
             // the trains out from the second track's platforms over to the

@@ -811,6 +811,31 @@ struct RealLineDepotSite: Sendable {
         sidings: 4, beyond: nil, compact: true
     )
 
+    /// Decision 1601: the South-Link Line's Fangliao sidings (枋寮留置線),
+    /// past Fangliao, the line's west end, where the Pingtung Line runs
+    /// on north-west. The real sidings lie inside the station's ground
+    /// (OpenStreetMap, ODbL: ways 101917170, 101917171, 101917177,
+    /// 798047351 and 1054705378, with the turntable 1054705380, on the
+    /// station land 101917164), and its head shunt runs north over the
+    /// Beishi Creek bridge (way 101917168, 22.3706 to 22.3710) as far as
+    /// 22.3726 (way 1054715526). A single-track line cannot take a depot
+    /// between its stations, so the game's leaves past the end
+    /// (``beyond``): the junction stands on the real track 5.6 m off way
+    /// 101917167, south of the bridge and 0.27 km north-west of the station,
+    /// and the yard runs on north-west, parallel to the Pingtung Line
+    /// (way 966439376, bearing about -35 degrees) and 57 to 93 m east of
+    /// it, where the real head shunt goes. Its six sidings hold the five
+    /// sets that stand at Fangliao overnight
+    /// (`tools/real-timetables/extract_south_link_runs.py`); the four of
+    /// Taitung stand on Taitung's own four tracks, Taitung Depot being
+    /// the Taitung Line's (decision 1363).
+    static let fangliao = RealLineDepotSite(
+        line: RealBranchLine.southLinkLine, english: "Fangliao Sidings", chinese: "枋寮留置線",
+        junction: (22.370268, 120.593767),
+        yard: ((22.372319, 120.592807), (22.374541, 120.591144)),
+        sidings: 6, beyond: "枋寮", compact: true
+    )
+
     /// Decision 1300: JR West's Suita General Rolling Stock Depot
     /// Morinomiya Branch (吹田総合車両所森ノ宮支所, OSM `landuse=railway`
     /// way 360576803), beside the Osaka Loop Line (`jrwest:O`) east of it
@@ -927,7 +952,7 @@ struct RealLineDepotSite: Sendable {
             kagoshimaKotsukyoku, taniyama, kikugaoka, morinomiya, torikai, shinOsakaSidings, hineno, amagasaki, saidaiji,
             thsrNangang, thsrWuri, thsrZuoying,
             yilanBadu, yilanDepot, yilanSuaoxin,
-            hualien, taitung, yuli,
+            hualien, taitung, yuli, fangliao,
         ].filter { $0.line == line }
     }
 
@@ -972,6 +997,8 @@ struct RealLineDepotSite: Sendable {
         // Decision 1363: the Taitung Line's two, written out alike.
         case RealBranchLine.taitungLine:
             english == "Yuli Sidings" ? language.text("Yuli Sidings", "玉里留置線") : language.text("Taitung Depot", "臺東機務分段")
+        // Decision 1601: the South-Link Line's, written out alike.
+        case RealBranchLine.southLinkLine: language.text("Fangliao Sidings", "枋寮留置線")
         default: language.text(english, chinese)
         }
     }

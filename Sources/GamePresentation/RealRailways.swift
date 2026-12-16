@@ -874,6 +874,9 @@ extension RealRailways {
                 // Decision 1363: a weekday of the Taitung Line, Taitung to
                 // Hualien, as the North-Link Line's.
                 "tra-taitung": { try file("tra-taitung-schedule", "json") },
+                // Decision 1601: a weekday of the South-Link Line, Fangliao
+                // to Taitung (decision 1367's file), as the Taitung Line's.
+                "tra-south-link": { try file("tra-south-link-schedule", "json") },
             ],
             // Decision 532: Taiwan Railway's every train of a week, on the
             // real lines (the DR3100's of decision 511 among them).

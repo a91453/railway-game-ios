@@ -35,13 +35,14 @@ Design notes, as `extract_north_link_runs.py` (decision 1360) and
   (decision 605); each limited express keeps the timetable's `carName` as
   its `model` (decision 1127).
 - The trains stand overnight at the two ends, five at 枋寮 (Fangliao
-  sidings) and four at 臺東 (Taitung depot, shared with the Taitung Line):
-  nine sets, balancing the week with only two positioning runs (one Friday
+  sidings) and four at 臺東, on its four tracks (decision 1601: the
+  Taitung depot is the Taitung Line's, bought with it alone): nine sets, balancing the week with only two positioning runs (one Friday
   night after the Friday-only westbound express and one Saturday morning
   before the Saturday-only eastbound express) and zero daytime weekday
   positioning runs.
 - Station `tracks`: 枋寮 and 臺東 as many as stand there at once with the
-  depots taking those that wait long (`extract_metro_runs.depot_tracks`);
+  Fangliao sidings taking those that wait long at 枋寮
+  (`extract_metro_runs.depot_tracks`); 臺東's four hold its overnight sets;
   every intermediate station as many tracks as its real station has where a
   train may stand (`PASSING`, from `tra_overtake_tracks.json`): 內獅 has 1
   track (no passing), 枋野 has 3 tracks (signal crossing station), 大武,
@@ -58,9 +59,10 @@ ALIASES = {}
 BOUNDARY_STOPS = {"枋寮", "臺東"}
 SIGNAL_STATIONS = {"枋野"}
 OVERNIGHT = {"枋寮": 5, "臺東": 4}
-# Both ends have depot / stabling sidings of the line's own or shared:
-# 枋寮's in the Fangliao sidings, 臺東's in the Taitung depot.
-DEPOTS = ("枋寮", "臺東")
+# 枋寮's overnight sets stand in the Fangliao sidings past the station
+# (decision 1601); 臺東's on its own four tracks, as many as stand there at
+# once overnight, the Taitung depot being the Taitung Line's.
+DEPOTS = ("枋寮",)
 # Intermediate stations along the line and how many tracks each has where a
 # train may stand (`tra_overtake_tracks.json`'s maximum per direction):
 # 內獅 has 1 track (cannot pass two trains); 枋野 is a signal crossing
@@ -179,7 +181,7 @@ def entry(data, tra, overnight=OVERNIGHT):
     at_depot = metro.depot_tracks(branch, line["runs"], line["overnight"], stops, DEPOTS)
     tracks = {}
     for s in stops:
-        if s in DEPOTS:
+        if s in DEPOTS or s in BOUNDARY_STOPS:
             tracks[s] = at_depot[s]
         elif s in PASSING:
             tracks[s] = PASSING[s]

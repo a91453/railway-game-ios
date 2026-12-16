@@ -224,6 +224,18 @@ extension GameWorld {
     /// setting off head-on into its unreserved corridor. Never triggers on
     /// double-track legs or short shared terminal/crossover throats whose
     /// opposing stretches fit within ``approachReach``.
+    ///
+    /// A candidate standing on that train's route is let go, as
+    /// ``followerCutOff(by:routeStretches:memo:)`` lets it (the train waits
+    /// for it there), but for decision 1601 not one standing on the berth
+    /// that route ends on: setting off it only meets the train head-on on
+    /// the single line, whose way to the berth ``berthChange(memo:)`` or
+    /// ``followingServiceChangingBerth(in:memo:)`` turns to another
+    /// platform of the station if it must. On the South-Link Line 441, out
+    /// of Fangliao non-stop to Dawu, and 422, past Dawu and bound for the
+    /// Fangliao berth 441 stood on, each took its moving window into the
+    /// single line between Fangshan and Fangye from its own end and stood
+    /// face to face there for good.
     private func opposingApproachCutOff(by candidate: Train, routeStretches stretches: [TrackStretch], memo: inout DirectionMemo) -> TrainID? {
         let index = followingIndex(memo: &memo)
         guard index.count > 0 else { return nil }
@@ -258,7 +270,7 @@ extension GameWorld {
             guard opposingLength > Self.approachReach else { continue }
             let route = entry.cover
             if standing == nil { standing = occupied(candidate) }
-            guard !standing!.contains(where: route.contains) else { continue }
+            if standing!.contains(where: route.contains), !standsOnTheBerth(of: other, candidate) { continue }
             if path == nil { path = cover(of: stretches, foulingEnds: foulingEndsTable(memo: &memo.paths)) }
             guard !occupied(other).contains(where: path!.contains) else { continue }
             if kept == nil { kept = self.keptStanding(by: candidate, standing!, memo: &memo) }
@@ -266,6 +278,14 @@ extension GameWorld {
             return other.id
         }
         return nil
+    }
+
+    /// Decision 1601: whether `candidate` stands on the track where the
+    /// route of `other`, a train coming at it, ends: the berth `other` is
+    /// bound for at the station `candidate` leaves.
+    private func standsOnTheBerth(of other: Train, _ candidate: Train) -> Bool {
+        guard let berth = other.movement.edges.last, case .onEdge(let traversal, _)? = candidate.position else { return false }
+        return traversal.edge == berth
     }
 
     /// Decision 1199 (TICK-PERF): maintains the spatial index of currently

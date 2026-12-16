@@ -129,9 +129,13 @@ public struct RealLineBundle: Hashable, Sendable {
     /// which meets the Circular Light Rail only at Hamasen, its end: its
     /// own platforms underground below the light rail's street stop, no
     /// track between them, so each is bought on its own, in either order.
+    /// Decision 1601: and the South-Link Line (`tra:南迴線`), which meets
+    /// the Taitung Line at Taitung, the end of both, on platforms of its
+    /// own beside the Taitung Line's, so each is bought on its own, in
+    /// either order.
     static let interchangeOnly: Set<String> = [
         "fksubway:N", "hkmtr:DRL", RealBranchLine.yilanLine, "jrkyushu:HH", "jrwest:O", RealBranchLine.northLinkLine, RealBranchLine.taitungLine,
-        "krtc:KO",
+        "krtc:KO", RealBranchLine.southLinkLine,
     ]
 
     /// Decision 1301: lines of two different railway operators that run

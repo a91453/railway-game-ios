@@ -500,4 +500,56 @@ final class RealLineTrackProfileTests: XCTestCase {
             laid: laid, gap: 30, ramp: 100
         ))
     }
+
+    /// The South-Link Line's stations, Fangliao first, as `tra.json` lists
+    /// them.
+    static let southLinkStops = ["枋寮", "加祿", "內獅", "枋山", "枋野", "大武", "瀧溪", "金崙", "太麻里", "知本", "康樂", "臺東"]
+
+    /// Decision 1601: the South-Link Line's profile, single all its way
+    /// but for Fangye to Dawu, the leg its measured sections give two
+    /// tracks (`tra_track_sections.json`, the double stretch between the
+    /// 中央號誌 and 古莊號誌 signal posts, ``TaiwanSouthLinkSpec``): one
+    /// stretch of second track, Fangye and Dawu the cuts; its single
+    /// stretches pass where their real tracks let them, never at Neishi.
+    func testTheSouthLinkLineIsDeclaredAsItsSectionsAre() throws {
+        let profile = RealLineTrackProfile.southLinkLine
+        XCTAssertEqual(RealLineTrackProfile.declared(for: [RealBranchLine.southLinkLine])?.lines, [RealBranchLine.southLinkLine])
+        XCTAssertEqual(profile.issues(stops: Self.southLinkStops), [])
+        let legs = try XCTUnwrap(profile.legs(stops: Self.southLinkStops))
+        XCTAssertEqual(legs, [1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1])
+        XCTAssertEqual(profile.legs(alongEitherWay: Array(Self.southLinkStops.reversed())), Array(legs.reversed()))
+        XCTAssertEqual(RealLineTrackProfile.doubleRuns(of: legs), [4...5], "枋野–大武")
+        XCTAssertEqual(profile.cuts(stops: Self.southLinkStops).map(\.name), ["枋野", "大武"])
+        // As the measured sections have each leg.
+        let sections = try XCTUnwrap(JSONSerialization.jsonObject(with: BundledRealData.file("tra_track_sections", "json")) as? [String: Any])
+        let pairs = try XCTUnwrap(sections["pairs"] as? [String: [String: Any]])
+        for (leg, (west, east)) in zip(legs, zip(Self.southLinkStops, Self.southLinkStops.dropFirst())) {
+            let key = [west, east].sorted().joined(separator: "|")
+            XCTAssertEqual(try XCTUnwrap(pairs[key]?["tracks"] as? Int, key), leg, key)
+        }
+        // And as the line's spec has its one double stretch, between the
+        // two signal posts on the leg from Fangye to Dawu.
+        let double = TaiwanSouthLinkSpec.segments.filter(\.isDoubleTrack)
+        XCTAssertEqual(double.map(\.from), ["中央號誌"])
+        XCTAssertEqual(double.map(\.to), ["古莊號誌"])
+        let points = TaiwanSouthLinkSpec.locations.map(\.name)
+        let fangye = try XCTUnwrap(points.firstIndex(of: "枋野")), dawu = try XCTUnwrap(points.firstIndex(of: "大武"))
+        XCTAssertTrue(points[fangye...dawu].contains("中央號誌") && points[fangye...dawu].contains("古莊號誌"))
+
+        let runs = try XCTUnwrap(BundledRealData.railways().branchRuns[RealBranchLine.southLinkNetwork], "on sale (decision 1601)")
+        XCTAssertEqual(runs.stops, Self.southLinkStops, "sold from Fangliao, the profile's order")
+        XCTAssertEqual(
+            profile.passingStops(stops: Self.southLinkStops, tracks: runs.tracks).map { Self.southLinkStops[$0] },
+            ["枋寮", "加祿", "枋山", "枋野", "大武", "瀧溪", "金崙", "太麻里", "知本", "康樂", "臺東"]
+        )
+        XCTAssertEqual(runs.tracks["內獅"], 1, "no passing at Neishi")
+
+        let southLink = RealBranchLine(network: RealBranchLine.southLinkNetwork, english: "South-Link Line", chinese: "南迴線", stops: Self.southLinkStops)
+        XCTAssertFalse(southLink.isDoubleTrack, "mixed: neither all double nor all single")
+        XCTAssertTrue(southLink.isSouthLinkLine)
+        XCTAssertTrue(southLink.isEasternTrunkLine)
+        XCTAssertEqual(southLink.overtakeStations, [])
+        XCTAssertEqual(southLink.trackLegs(stops: southLink.stops), legs)
+        XCTAssertEqual(Self.southLinkStops.filter { southLink.hasSecondTrack(at: $0) }, ["枋野", "大武"])
+    }
 }
