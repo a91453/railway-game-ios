@@ -45,8 +45,8 @@ final class RailAirportApronTurnaroundTests: XCTestCase {
         let expectedCases: [String] = (1...16).map { n in
             n < 10 ? "C0\(n)" : "C\(n)"
         }
-        let scenarioIds: [String] = Registry.scenarios.map { $0.id }
-        let caseIds: [String] = Registry.cases.map { $0.id }
+        let scenarioIds: [String] = Registry.scenarios.map(\.id)
+        let caseIds: [String] = Registry.cases.map(\.id)
         XCTAssertEqual(scenarioIds, expectedScenarios)
         XCTAssertEqual(caseIds, expectedCases)
         let listed = Registry.scenarios.flatMap(\.caseIds)
