@@ -21,6 +21,7 @@ struct TodaySettlementsSection: View {
     private final class Cache {
         var minute: Int64?
         var settled: TripSettlements?
+        var icClearing: TodayICClearingSummary?
     }
 
     private var minute: Int64 {
@@ -30,7 +31,10 @@ struct TodaySettlementsSection: View {
     /// This minute's settlements, read again when the minute has changed.
     private func current() -> TripSettlements? {
         if cache.minute != minute {
-            cache.settled = TripSettlements(world: session.world, limit: 8)
+            let world = session.world
+            let settled = TripSettlements(world: world, limit: 8)
+            cache.settled = settled
+            cache.icClearing = TodayICClearingSummary(world: world, settled: settled, language: session.language)
             cache.minute = minute
         }
         return cache.settled
@@ -42,6 +46,9 @@ struct TodaySettlementsSection: View {
             if let settled = current(), settled.completed > 0 || !settled.entries.isEmpty {
                 Section {
                     summary(settled, language: language)
+                    if let clearing = cache.icClearing {
+                        ICClearingRow(summary: clearing, currency: session.displayCurrency)
+                    }
                     ForEach(settled.entries) { entry in
                         row(entry, language: language)
                     }
@@ -116,5 +123,41 @@ struct TodaySettlementsSection: View {
             }
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+private struct ICClearingRow: View {
+    let summary: TodayICClearingSummary
+    let currency: DisplayCurrency
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(verbatim: summary.systemName + " · " + summary.basis)
+                .bold()
+                .foregroundStyle(Theme.textPrimary)
+            LabeledContent {
+                Text(verbatim: summary.amountText(summary.operatorNet, in: currency))
+                    .bold()
+                    .foregroundStyle(Theme.success)
+            } label: {
+                Text(verbatim: summary.netLabel)
+            }
+            LabeledContent {
+                Text(verbatim: summary.amountText(summary.clearingFee, in: currency))
+                    .foregroundStyle(Theme.textPrimary)
+            } label: {
+                Text(verbatim: summary.feeLabel)
+            }
+            Text(verbatim: summary.splitText(in: currency))
+                .font(.caption)
+            Text(verbatim: summary.ruleSummary)
+                .font(.caption)
+        }
+        .font(.subheadline)
+        .foregroundStyle(Theme.textSecondary)
+        .monospacedDigit()
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("goals.settlements.icClearing")
     }
 }
