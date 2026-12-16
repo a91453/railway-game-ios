@@ -177,10 +177,10 @@ A yard on this line is full · next delivery in about {0} ({1} t/train).	沿線�
 A yard on this line is full; schedule freight trains to deliver cargo.	沿線の貨物ヤードが満杯です。貨物列車を運行して配達してください。
 A year closes at the end of December.	毎年12月31日に年度を締めます。
 A year's net profit of {0}	年間純利益{0}
+A {0} min delay feels like {1} to passengers. Running on time matters more than running fast.	{0}分の遅延は乗客にとって{1}の損失に感じられます。速度よりも定時性が重要です。
 A {0}-car train is too long to stop here.	{0} 両編成は長すぎてこの駅に停車できません。
 A {0}-car train stopping here opens all its doors.	{0} 両編成はこの駅ですべての扉を開きます。
 A {0}-car train stopping here opens the doors of the {1} cars at the platform; cars {2} stay shut.	{0} 両編成はこの駅でホームにかかる {1} 両の扉を開き、{2} 号車の扉は開きません。
-A {0} min delay feels like {1} to passengers. Running on time matters more than running fast.	{0}分の遅延は乗客にとって{1}の損失に感じられます。速度よりも定時性が重要です。
 ASO BOY!	あそぼーい！
 ATS-P braked	ATS-Pが作動
 ATS-P braking: end of platform	ATS-Pブレーキ：ホーム終端
@@ -413,6 +413,7 @@ Automatic (Departure & Arrival)	自動（発車／到着で切替）
 Automatic (as the track it joins)	自動（接続する線路と同じ）
 Automatic ({0} / {1})	自動（{0}／{1}）
 Automatic ({0})	自動（{0}）
+Automatic block failure · run on sight	自動閉そく故障・見通し運転
 Automatic colour	自動配色
 Automatic: {0}	自動：{0}
 Automatically rotates the camera across landing, taking-off and taxiing flights.	離着陸やタキシング中の航空機をカメラで自動巡回します。
@@ -480,6 +481,7 @@ Both ends are on track already, so their height cannot change. Tap a new point o
 Both ends join track: heights can't change	両端が線路に接続：高さ変更不可
 Both feel about the same.	どちらも体感はほぼ同じです。
 Both maps start with these options.	どちらの地図もこの設定で始まります。
+Both tracks open	上下線とも通行可
 Both · {0}, two sides	両方・{0}、両側
 Bought	買収済み
 Bought lines	買収した路線
@@ -795,6 +797,7 @@ Closed to passengers: trains run through, no one boards, changes or travels to i
 Closed to trains	閉鎖中、列車は通れません
 Closed unexpectedly at {0}	{0}に予期せず終了
 Closes the flight and shows the airport it left on the 3D map.	フライトを閉じ、出発した空港を3D地図で表示します。
+Closing after trains clear	列車が抜け次第、線路閉鎖
 Closing called off. The track stays open.	閉鎖を取り消しました。線路は開いたままです。
 Closing once trains have passed	列車の通過後に閉鎖
 Closing once trains have passed. No new trains are sent this way.	列車の通過後に閉鎖します。新たな列車は入りません。
@@ -820,6 +823,7 @@ Company · {0}	自社塗装 · {0}
 Completed in {0} days: {1}	{0}日で達成：{1}
 Compose	作曲
 Compose length	小節数
+Confirmed single-track token · visibility under {0} m	指令確認済みの指導通信式・視距離{0} m未満
 Constitution Day	行憲記念日
 Construction	建設
 Contains data from the National Land Survey of Finland Administrative Borders 1:100,000 (2026) and Geographic Names (09/2026), under the Creative Commons Attribution 4.0 licence.	フィンランド国立土地測量局（Maanmittauslaitos）行政区画境界 1:100,000（2026）および地名データ（2026年9月）のデータを含みます（クリエイティブ・コモンズ 表示 4.0 国際ライセンス）。

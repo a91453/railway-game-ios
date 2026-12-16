@@ -101,6 +101,7 @@ Place {0} Here	{0}をここに置く
 Placed {0} at {1}, on {2} going {3}.	{0}を{1}、{2}に{3}向きで置きました。
 Placed {0} at {1}, platform {2}, on {3} going {4}.	{0}を{1}の{2}番線、{3}に{4}向きで置きました。
 Placing buildings in 3D far from where you opened the 3D map no longer gets stuck as a cyan box, and appears right away.	3Dマップを開いた場所から離れた街区に建物を建てても水色の箱のまま残らず、すぐ立体で表示されるようになりました。
+Plan buses on full closure, or below {0}% capacity if repairs exceed {1} min and trains cannot turn back. First bus after {2} min.	全面運休時、または輸送力が{0}%未満で復旧に{1}分を超え、折り返せない場合はバス代行を推奨します。初便は{2}分後の見込みです。
 Planned	計画
 Planned trips a day	1日の計画旅客数
 Planning the line and its price…	路線と価格を計画中…
@@ -270,6 +271,7 @@ Redo	やり直す
 Redo is off during the tutorial.	チュートリアル中はやり直せません。
 Reference photograph	参考写真
 Refreshed the HUD, economy panel, build rail, follow bar and Settings appearance cards; opening a panel in 3D gently shifts the camera aside.	HUD・収支パネル・建設レール・列車追従バーと設定の外観カードを刷新し、3Dでパネルを開くとカメラが滑らかに譲るようになりました。
+Regional sight limit {0} km/h	この地域の見通し運転の上限 {0} km/h
 Registered Man-made Slopes	登録人工斜面
 Registered Man-made Slopes, Geotechnical Engineering Office, Civil Engineering and Development Department, Government of the Hong Kong SAR, via the CSDI Portal and DATA.GOV.HK, used under the Terms and Conditions of Use of GEO Data and DATA.GOV.HK’s Terms and Conditions of Use; the Government keeps its intellectual property rights in the data. Simplified for the game into outlines and walls: not the original official records.	登録人工斜面（Registered Man-made Slopes）、香港特別行政区政府土木工程拓展署土力工程処、CSDI Portal および DATA.GOV.HK 経由。GEO データ利用規約および DATA.GOV.HK の利用規約に基づき利用。データの知的財産権は香港特別行政区政府に帰属します。ゲーム用に斜面の輪郭と擁壁に簡略化しており、公式記録の原本ではありません。
 Regulars along the line: about {0} a day	沿線の常連客：1日約{0}人
@@ -704,6 +706,7 @@ Single track with no passing station: under traffic control the line runs at mos
 Single track, as the real railway is here.	実際の路線どおり単線です。
 Single, island	単線・島式
 Single, one side	単線・片面
+Single-track and degraded signalling advisor	単線区間と信号故障時の保安ガイド
 Sits in a car and looks out of the window.	車内に座って窓の外を眺めます。
 Sits in the cabin and looks out of the window.	客室に座り、窓の外を眺めます。
 Six Kagoshima landmarks added: Sengan-en, Tsurumaru Castle Gate, Terukuni Shrine, Sakurajima Ferry, Aquarium and City Hall.	鹿児島に6つのランドマーク（仙巌園・鶴丸城御楼門・照国神社・桜島フェリーターミナル・いおワールドかごしま水族館・市役所）を追加しました。
