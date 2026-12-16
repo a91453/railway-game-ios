@@ -254,10 +254,12 @@ Energy {0}{1}%	エネルギー{0}{1}%
 Enter a name.	名前を入力してください。
 Entering depot	入庫中
 Entries	入場
+Entry length {0} / {1} m · Reserve {2} m at buffer stop	進入時の編成長 {0} / 有効長 {1} m · 車止めまで {2} m 確保
 Equity	純資産
 Equivalent Focal Length	35mm判換算焦点距離
 Ershui and Shuili stations on the Jiji Line now have their real-life station buildings on the 3D map.	集集線の二水駅と水里駅が、3D地図で実際の駅舎を再現した建物になりました。
 Est. every {0} min	約 {0} 分間隔
+Est. train weight {0} t · Equivalent ruling grade {1}‰	推定列車総重量 {0} t · 換算勾配 {1}‰
 Estimate in seconds · up to {0} departures an hour each way	秒単位の試算・片方向あたり毎時最大{0}本
 Estimate · 1 stretch	工事見積 · 1区間
 Estimate · {0} stretches	工事見積 · {0}区間
@@ -444,6 +446,7 @@ Freight is near the bottom again.	「貨物」はまた下のほうにありま�
 Freight is near the bottom of the station panel.	「貨物」は駅パネルの下のほうにあります。
 Freight line	貨物路線
 Freight only	貨物のみ
+Freight tonnage and siding assessment	貨物列車のけん引定数と専用線の入換判定
 Freight trains can sell cargo outside: what they bring to a freight yard at an outside connection earns a price per ton on top of its fare, up to a daily limit. Building materials left unused at a station now pay a small storage rent.	外部連絡駅の貨物ヤードへ運んだ貨物は運賃とは別に域外販売できるようになりました（1日の上限あり）。余った建材には少額の保管料がかかります。
 Freight: {0} t made, {1} t delivered, {2} t waiting, {3} t on board, {4} t spilled or lost.	貨物：生産{0} t、配達{1} t、出荷待ち{2} t、積載中{3} t、溢れ・損失{4} t。
 Friend's Network	友だちの路線網
@@ -608,6 +611,7 @@ Height {0} m	標高 {0} m
 Height: {0}	高さ：{0}
 Height: {0} to {1}	高さ：{0}から{1}
 Help	ヘルプ
+Helper locomotive required	補機の連結が必要
 Hidden, they keep working as set.	隠しても設定どおりに動きます。
 Hide	非表示
 Hide Buttons	ボタンを隠す
@@ -812,6 +816,7 @@ Ink	線画
 Inner ring (stop order)	内回り（駅順）
 Inspection Pit	検査ピット
 Inspects this stop in 3D.	この停留所を3Dで見ます。
+Insufficient buffer stop clearance	車止めまでの余裕が不足
 Intensity	利用密度
 Interchange bell	乗換駅のベル
 Intercity Coaches	高速バス

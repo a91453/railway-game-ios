@@ -423,6 +423,7 @@ Autosave · {0}	自動保存 · {0}
 Average delay {0} min feels like {1} min to riders, about three times as long.	平均遅延 {0} 分は、乗客には {1} 分、約3倍に感じられます。
 Average land value within 800 m: {0} a m²	800m圏の平均地価：1 m²あたり{0}
 Avg Load	平均乗車率
+Axle load {0} / {1} kg	軸重 {0} / {1} kg
 Back	戻る
 Back in the black: a profit this month	黒字転換：今月は利益
 Back in the day, the timber cut up on Mount Danda all rode this line out of the mountains. The 'cheng' in Checheng is Taiwanese for 'yard', and the yard out front used to be packed with push cars.	昔は丹大山で伐った木材が、みんなこの線で山から運び出されたんだ。車埕の「埕」は台湾語で「広場」のことで、駅前の広場は昔、トロッコでいっぱいだったよ。
@@ -776,6 +777,7 @@ Clear Timetable	時刻表をクリア
 Clear search	検索をクリア
 Clear the Results	結果をクリア
 Clear {0}'s timetable?	{0}の時刻表をクリアしますか？
+Cleared for siding entry	専用線に進入可能
 Cleared the zone of 1 cell.	1マスの用途地域を解除しました。
 Cleared the zones of {0} cells.	{0}マスの用途地域を解除しました。
 Cleared {0}'s timetable.	{0}の時刻表をクリアしました。
@@ -870,6 +872,8 @@ Crisp metallic concourse bell	澄んだ金属のコンコースベル
 Crosses a track on the flat: trains go straight across.	線路と平面交差します：列車は直進のみです。
 Crosses a track: go over, under, or join it	線路と交差：越える・くぐる・接続する
 Crosses {0} tracks on the flat: trains go straight across.	{0}本の線路と平面交差します：列車は直進のみです。
+Crossing closure {0} / {1} s	踏切遮断時間 {0} / {1} 秒
+Crossing requires {0} separate moves	踏切では{0}回に分けて推進
 Crossover too long	渡り線が長すぎる
 Crossover too short	渡り線が短すぎる
 Crossroads	交差点

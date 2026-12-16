@@ -167,6 +167,8 @@ Project PLATEAU: Osaka City (2025)	Project PLATEAU：大阪市（2025）
 Project PLATEAU: Sasebo City (2022)	Project PLATEAU：佐世保市（2022）
 Project PLATEAU: Takeo City (2022)	Project PLATEAU：武雄市（2022）
 Project PLATEAU: Tosu City (2025)	Project PLATEAU：鳥栖市（2025）
+Propelling speed too high	推進運転の制限速度を超過
+Propelling {0} / {1} km/h · Yard entry {2} / {3} km/h	推進 {0} / {1} km/h · 構内進入 {2} / {3} km/h
 Public	公共
 Public holidays of	祝日の地域
 Public holidays raise demand on every line, announced a week ahead. Rain lowers it, a typhoon (announced days ahead) cuts it at the stations in its path, and fuel spells change the day's energy cost. Light is half as strong as Standard. Applies to this game only.	祝日は全路線の需要を増やし、1週間前に発表されます。雨は需要を減らし、台風（数日前に発表）は進路上の駅の需要を大きく下げ、燃料価格の変動はその日のエネルギー費を変えます。「軽め」は「標準」の半分の強さです。このゲームにのみ適用されます。
@@ -273,6 +275,8 @@ Refreshed the HUD, economy panel, build rail, follow bar and Settings appearance
 Registered Man-made Slopes	登録人工斜面
 Registered Man-made Slopes, Geotechnical Engineering Office, Civil Engineering and Development Department, Government of the Hong Kong SAR, via the CSDI Portal and DATA.GOV.HK, used under the Terms and Conditions of Use of GEO Data and DATA.GOV.HK’s Terms and Conditions of Use; the Government keeps its intellectual property rights in the data. Simplified for the game into outlines and walls: not the original official records.	登録人工斜面（Registered Man-made Slopes）、香港特別行政区政府土木工程拓展署土力工程処、CSDI Portal および DATA.GOV.HK 経由。GEO データ利用規約および DATA.GOV.HK の利用規約に基づき利用。データの知的財産権は香港特別行政区政府に帰属します。ゲーム用に斜面の輪郭と擁壁に簡略化しており、公式記録の原本ではありません。
 Regulars along the line: about {0} a day	沿線の常連客：1日約{0}人
+Rejected for excess axle load	軸重制限を超えるため運転不可
+Rejected for excess tonnage	けん引定数を超えるため運転不可
 Relay Kamome	リレーかもめ
 Released	発生
 Remaining until {0} MiB · {1} B	上限 {0} MiB まで残り {1} B
@@ -679,6 +683,8 @@ Shun Feng 166	順風166号
 Side	側
 Side platform	相対式ホーム
 Side streets meeting bridge ramps now slope smoothly up to meet the ramp instead of dropping off at a step.	高架や跨線橋のランプにつながる側道が滑らかな坂で接続され、交差点に段差ができなくなりました。
+Siding axle limit exceeded	専用線の軸重制限を超過
+Siding entry not assessed	専用線への進入は未判定
 Sidings where your trains stand for the night.	列車が夜を過ごす留置線です。
 Sight	名所
 Sights	観光地
@@ -775,6 +781,7 @@ Special Class	特等駅
 Speed	速度
 Speed limit	制限速度
 Speed limit {0} km/h	制限速度 {0} km/h
+Split into {0} parts at the yard	操車場で{0}編成に分割
 Split-Flap	パタパタ
 Sports arena	アリーナ
 Sports arena · about {0} {1} here today, all home at once when the game ends	アリーナ · 今日は約{0}人のファンが来て試合終了で一斉に帰宅
