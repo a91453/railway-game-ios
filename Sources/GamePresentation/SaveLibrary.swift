@@ -60,6 +60,11 @@ public struct SaveLibrary: Sendable {
         /// the game as last left without saving.
         public let earlierVersions: Int
 
+        /// Decision 1636: metadata already read when listing the folder.
+        /// Neither field is persisted or used to decide what loads.
+        let listedVersion: Int?
+        let listedBytes: Int?
+
         /// How long ago it was saved, by the clock on the wall (decision
         /// 192): "just now", "12 min ago", "3 h ago", "2 d ago"; "剛剛",
         /// "12 分鐘前"…; `nil` when that is not known.
@@ -69,7 +74,7 @@ public struct SaveLibrary: Sendable {
 
         init(
             id: String, kind: Kind, savedAt: Date?, summary: SaveSummary?, problem: SaveError?, name: String? = nil,
-            row: String? = nil, earlierVersions: Int = 0
+            row: String? = nil, earlierVersions: Int = 0, listedVersion: Int? = nil, listedBytes: Int? = nil
         ) {
             self.id = id
             self.kind = kind
@@ -79,6 +84,8 @@ public struct SaveLibrary: Sendable {
             self.name = name
             self.row = kind == .manual ? SaveLibrary.row(of: id) : row
             self.earlierVersions = earlierVersions
+            self.listedVersion = listedVersion
+            self.listedBytes = listedBytes
         }
     }
 
@@ -222,8 +229,9 @@ public struct SaveLibrary: Sendable {
 
     private func entry(named name: String) -> Entry {
         let kind: Kind = Self.isAutosave(name) ? .autosave : .manual
-        guard let header = cachedHeader(ofFile: name) else {
-            return Entry(id: name, kind: kind, savedAt: nil, summary: nil, problem: .fileSystem)
+        let stamp = HeaderCache.Stamp(of: url(of: name))
+        guard let header = cachedHeader(ofFile: name, stamp: stamp) else {
+            return Entry(id: name, kind: kind, savedAt: nil, summary: nil, problem: .fileSystem, listedBytes: stamp?.size)
         }
         let given = playerName(of: name)
         let versions = kind == .manual ? versionFiles(of: name).count : 0
@@ -231,10 +239,14 @@ public struct SaveLibrary: Sendable {
         case .success(let header):
             return Entry(
                 id: name, kind: kind, savedAt: header.savedAt, summary: header.summary, problem: nil, name: given,
-                row: header.row.flatMap(Self.validRow), earlierVersions: versions
+                row: header.row.flatMap(Self.validRow), earlierVersions: versions,
+                listedVersion: header.game.saveVersion, listedBytes: stamp?.size
             )
         case .failure(let problem):
-            return Entry(id: name, kind: kind, savedAt: nil, summary: nil, problem: problem, name: given, earlierVersions: versions)
+            return Entry(
+                id: name, kind: kind, savedAt: nil, summary: nil, problem: problem, name: given,
+                earlierVersions: versions, listedBytes: stamp?.size
+            )
         }
     }
 
@@ -266,9 +278,8 @@ public struct SaveLibrary: Sendable {
     /// The header of save file `name` (a path in the folder), read via a
     /// streaming header scan only when the file is not the one last read
     /// (decision 497, 1456); `nil` when it cannot be read.
-    private func cachedHeader(ofFile name: String) -> Result<Header, SaveError>? {
+    private func cachedHeader(ofFile name: String, stamp: HeaderCache.Stamp?) -> Result<Header, SaveError>? {
         let file = url(of: name)
-        let stamp = HeaderCache.Stamp(of: file)
         if let stamp, let known = headers.header(of: name, stamped: stamp) {
             return known
         }

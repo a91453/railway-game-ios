@@ -283,7 +283,7 @@ jobs:
     # starts, and on 2026-11-26 one layer of it took 24 minutes (decision
     # 582, later: a slow pull no longer cancels a good run).
     timeout-minutes: 60
-    container: swift:6.4-noble
+    container: public.ecr.aws/docker/library/swift:6.4-noble
     outputs:
       cache-key: ${{ steps.key.outputs.key }}
     steps:
@@ -375,7 +375,7 @@ jobs:
     if: needs.swift-build.outputs.cache-key != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    container: swift:6.4-noble
+    container: public.ecr.aws/docker/library/swift:6.4-noble
     steps:
       - uses: actions/checkout@v5
         with:
@@ -412,7 +412,7 @@ jobs:
     # the job's limit: on 2026-11-26 (#2736) one layer took 24 minutes and
     # the job was cancelled two minutes into its tests (decision 582, later).
     timeout-minutes: 70
-    container: swift:6.4-noble
+    container: public.ecr.aws/docker/library/swift:6.4-noble
     strategy:
       # The shards are independent: let every one finish so a failing run
       # shows all its failures at once.
@@ -480,7 +480,7 @@ jobs:
     if: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && needs.swift-build.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 90
-    container: swift:6.4-noble
+    container: public.ecr.aws/docker/library/swift:6.4-noble
     strategy:
       fail-fast: false
       matrix:
@@ -554,7 +554,7 @@ jobs:
     if: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && needs.swift-build.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    container: swift:6.4-noble
+    container: public.ecr.aws/docker/library/swift:6.4-noble
     strategy:
       fail-fast: false
       matrix:
@@ -624,7 +624,7 @@ jobs:
     if: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && needs.swift-build.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: ${{ matrix.minutes }}
-    container: swift:6.4-noble
+    container: public.ecr.aws/docker/library/swift:6.4-noble
     strategy:
       fail-fast: false
       matrix:
@@ -694,7 +694,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     continue-on-error: true
-    container: swift:6.4-noble
+    container: public.ecr.aws/docker/library/swift:6.4-noble
     steps:
       # Depth 2: the pull request merged into its base, and the base.
       - uses: actions/checkout@v5

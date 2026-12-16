@@ -442,7 +442,7 @@ struct Map3DCutawayCardOverlay: View {
         switch card.status {
         case .nominal: Theme.success
         case .watch: Theme.warning
-        case .congested: Palette.metroRed
+        case .congested: Theme.error
         }
     }
 }

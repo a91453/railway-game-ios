@@ -52,7 +52,7 @@ python3 -I -m unittest discover -s tools/taiwan-map -v
 
 - `check_lines_in_game`：`tra.json` 站序與里程、`track_stations.geojson` 地圖座標（並確認與 `tra.json` 相距 `≤ 50 m`）、`tra_station_info.json` 站碼、`station_names.json`（`systems.tra_sched`）英日文站名、`tra_overtake_tracks.json` 可停股數，以及 `game.stations_without_names` 與 `names_pending` 同步。
 - `check_tracks_in_game`：全部 101 個相鄰站對在 `tra_track_sections.json` 的股道數、長度誤差（`≤ 0.2 km`）與 `parallelFrac`（南迴線大武｜枋野 `0.739`）。
-- `check_sale_in_game`：`tra_branch_runs.json` 的售賣站序與月台股數；尚未開賣路線的規劃時刻表檔案在資源目錄裡，若且唯若 `game.timetables_bundled` 列了它（決策 1402：`tra-south-link-schedule.json` 已先收進遊戲、南迴線仍待 Wave 4 開賣），且該清單只能列規劃中的時刻表。
+- `check_sale_in_game`：`tra_branch_runs.json` 的售賣站序與月台股數；尚未開賣路線的規劃時刻表檔案在資源目錄裡，若且唯若 `game.timetables_bundled` 列了它（決策 1402：`tra-south-link-schedule.json` 曾先收進遊戲、等南迴線開賣；決策 1601 開賣後清單是空的），且該清單只能列規劃中的時刻表。
 - `check_neighbours_in_game`：合約路線與其他台鐵路線的銜接站（`junctions_outside`）、同一台鐵站名在 `tra.json` 跨線座標一致，以及與他系統同名車站（`homonyms`：新竹、新莊、景美、沙崙、頂埔）。
 - `check_cab_audio`：台灣預錄站名語音清單涵蓋全部 105 站（現有 `en-US`、`zh-TW`），英文讀稿與 `shown(en)`（或 `audio_en`，如新城 (太魯閣) 的 `Xincheng, Taroko`）吻合，國語讀稿與站名一致。
 
@@ -71,10 +71,10 @@ python3 -I -m unittest discover -s tools/taiwan-map -v
 1. **Wave 1（混合單雙線鋪線接線）**（決策 1360 已完成）：將 `RealLineTrackProfile.of(_:)` 接入 `RealLineAcquisition` 鋪線流程，新增臺東線 8 段 `RealLineTrackProfile` 宣告後，將 `"tra:臺東線"` 加入 `game.track_profiles`。
 2. **Wave 2（北迴線開賣＋花蓮機務段）**（決策 1360 已完成；花蓮機務段先只屬北迴線，臺東線開賣時再決定是否共用）：補齊 `station_names.json` 的 `新城 (太魯閣)`（並可視需求一併補 `新馬`）、新增 `tra-north-link-schedule.json`、註冊 `RealBranchLine.names` 與花蓮機務段後，更新 `北迴線` 的 `wave: 0`、`sale`、`names_pending`、`planned` 與 `game`。
 3. **Wave 3（臺東線開賣＋玉里留置線＋臺東機務分段）**（決策 1363 已完成）：依 Wave 1 混合單雙線與 8 段切分上架臺東線（`sale.mixed: true`，`check_sale` 要求售賣區間同時有單線與雙線段，且 `game.track_profiles` 有 `tra:臺東線`），新增 `tra-taitung-schedule.json` 與臺東機務分段、玉里留置線（`game.depots` 的 `tra:臺東線`），兩者已從 `planned` 移除。花蓮不另設臺東線的機廠，也不共用北迴線的花蓮機務段（理由見決策 1363）；臺東機務分段是否也給南迴線用，留給 Wave 4 決定。
-4. **Wave 4（南迴線開賣＋枋寮留置線）**：補齊 `station_names.json` 的 `枋野`（維持 `passenger: false` 號誌站，不停靠、不播報），敲定枋野–大武全線單線覆寫或沿用資料段，並新增枋寮留置線後同步更新合約（`tra-south-link-schedule.json` 已由決策 1367 先收進遊戲；開賣時把它從 `planned.timetables` 與 `game.timetables_bundled` 一併移除）。
+4. **Wave 4（南迴線開賣＋枋寮留置線）**（決策 1601 已完成）：南迴線以 `wave: 0`、`sale.mixed: true` 上架（`game.track_profiles` 有 `tra:南迴線`：枋野–大武一段雙線，即中央號誌–古莊號誌那段，其餘單線，沿用 `tra_track_sections.json` 的資料段）。`枋野` 的站名本來就在 `station_names.json`，班次一律通過不停（`passes`）。枋寮留置線（`game.depots` 的 `tra:南迴線`：`fangliao`）鋪在枋寮站外、屏東線方向；臺東的 4 組過夜車停在臺東自己的 4 股，不共用臺東線的臺東機務分段（理由見決策 1601）。`tra-south-link-schedule.json` 已從 `planned.timetables` 與 `game.timetables_bundled` 移除，`planned` 現在是空的。
 
 ## 尚未拍板的決策點（開賣前確認）
 
-1. **南迴線枋野–大武股道處理**：`tra_track_sections.json` 因中央號誌–古莊號誌平行佔比 `0.739` 標為 `tracks: 2`，但該檔說明亦註記南迴線無添築雙線紀錄；合約目前如實對齊資源檔並以 `partly` 註記，Wave 4 建議在 `RealLineTrackProfile` 以全線單線覆寫（枋野作號誌交會點），或在站序另決定是否納入中央／古莊號誌站。
+1. **南迴線枋野–大武股道處理**（決策 1601 已拍板）：沿用資料段，枋野–大武鋪雙線，代表真實的中央號誌–古莊號誌雙線段（維基百科：南迴線只有這段雙線）；中央、古莊兩個號誌站不加進站序。
 2. **日語線名漢字寫法**：遊戲既有介面翻譯檔（`Japanese_T_Z.swift`）使用 `北廻線`、`台東線`、`南廻線`，而車庫列車故事（`GarageTrainStories.swift`）使用 `南迴線`；上架台鐵 `RealBranchLine.japaneseNames` 與介面鍵前需統一採用 `廻` 或 `迴`。
 3. **日語播報讀音方針（`pronunciation.ja_policy`）**：台灣預錄語音目前僅有 `en-US` 與 `zh-TW`，日語仰賴 `AVSpeechSynthesizer`；日治時期地名（池上、瑞穗、豐田、鹿野、關山、山里）要採音讀（如 `ちじょう`、`ずいすい`）或日本讀法（如 `いけがみ`、`みずほ`）待拍板，並應以實機語音試聽 `zh_watch`（瀧溪、枋寮、枋山、枋野、內獅、菁桐、車埕）與 `ja_needs_reading` 16 站後再寫入 `CabAnnouncerPronunciation.swift`。

@@ -136,11 +136,12 @@ final class Map3DTrainFeed {
     /// ``Map3DPhotoModeState/cutawayProgress(at:reduceMotion:)``); `nil`:
     /// closed.
     var cutawayProgress: (@MainActor (CFTimeInterval) -> Float)?
-    /// Decision 1615: the world the control centre's wall lamps are read
-    /// from, and whether they are to be read again (after each tick).
-    private var cutawayWorld: GameWorld?
+    /// Track and line edits can leave the train glide unchanged, especially
+    /// while paused. Read the live command revision even between glide updates.
+    private weak var cutawaySession: GameSession?
+    private var cutawayMinute: Int64?
+    private var cutawayReading: (minute: Int64, revision: Int)?
     private var cutawayBands: [Map3DCutawayStatus] = []
-    private var cutawayBandsStale = true
     /// Decision 1615: each building made once for the wall lamps it shows,
     /// and each one stood in the scene, its body and closed roof placed.
     private struct CutawayKey: Hashable {
@@ -171,15 +172,15 @@ final class Map3DTrainFeed {
         allowsTrainSimAudio = !world.clock.isPaused && world.clock.speed.tenthsPerTick <= GameSpeed.x60.tenthsPerTick
         manualDriveSpeedMPS = session.manualDriveReading.map { Float($0.speed) / 3.6 }
         isCabAudio = session.isCabView
-        // Decision 1615: the control centre's wall lamps are read again
-        // the next time one is drawn.
-        cutawayWorld = world
-        cutawayBandsStale = true
+        if cutawaySession !== session { cutawayReading = nil }
+        cutawaySession = session
+        cutawayMinute = world.clock.now.minute
     }
 
     /// Decision 339: the game clock the real trains are drawn at, or none
     /// when the player hides them.
     func updateRealClock(world: GameWorld, shown: Bool, glides: Bool) {
+        cutawayMinute = world.clock.now.minute
         realClock = shown ? RealTrainClock(world: world, previous: realClock, time: Date().timeIntervalSinceReferenceDate) : nil
         realGlides = glides
     }
@@ -422,10 +423,12 @@ final class Map3DTrainFeed {
         let near = scene.cutawayFacilities.filter { $0.isNear(eye) }
         guard !near.isEmpty else { return }
         let progress = cutawayProgress?(CACurrentMediaTime()) ?? 0
-        if cutawayBandsStale, near.contains(where: { $0.facility == .operationsControlCenter }), let world = cutawayWorld {
-            cutawayBands = Map3DCutawayTelemetryBuilder.snapshot(from: world, facility: .operationsControlCenter,
-                                                                 language: DisplayLanguage.app).occWallStatusBands
-            cutawayBandsStale = false
+        if let session = cutawaySession, let minute = cutawayMinute,
+           cutawayReading?.minute != minute || cutawayReading?.revision != session.commandRevision,
+           near.contains(where: { $0.facility == .operationsControlCenter }) {
+            let world = session.map3DWorld
+            cutawayBands = Map3DCutawayTelemetryBuilder.wallBands(for: world)
+            cutawayReading = (minute, session.commandRevision)
         }
         if placedCutaways.count > 32 { placedCutaways.removeAll() }
         if cutawayAssemblies.count > 12 { cutawayAssemblies.removeAll() }

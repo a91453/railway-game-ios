@@ -54,6 +54,7 @@ Taiwan Railway Corporation, 2026: train timetables, from TRA open data (ods.rail
 Taiwan Railway Corporation, daily entries and exits by station; Taipei Rapid Transit Corporation, hourly entries and exits by station; Taichung Mass Rapid Transit Corporation, riders by station; Kaohsiung City Government, entries and exits by station of the Kaohsiung Metro: used under the Open Government Data License, version 1.0. Taiwan High Speed Rail Corporation, passengers entering and leaving each station; New Taipei Metro Corporation, daily riders by station; Taoyuan Metro Corporation, riders by station: from their published operating statistics.	台湾鉄路股份有限公司「台鉄毎日各站点進出站人数」、台北大衆捷運股份有限公司「台北捷運各站分時進出量統計」、台中捷運股份有限公司「捷運各站旅運量」、高雄市政府「高雄都会区大衆捷運系統各站旅運量」：Open Government Data License, version 1.0 に基づき利用。台湾高速鉄路股份有限公司「各站進出旅客人数」、新北大衆捷運股份有限公司「每日全線各站運量統計表」、桃園大衆捷運股份有限公司「各站旅運量統計」：各社が公表している営業統計によります。
 Taiwan railway history	台湾鉄道史
 Taiwan's 3D maps show the latest buildings: ones put up or mapped since September appear, and ones pulled down are gone.	台湾の3D地図の建物を最新にしました。9月以降に建った・描かれた建物が現れ、取り壊された建物は消えました。
+Taiwan's real-world map adds the Taichung Metro Green Line and Kaohsiung Metro Orange Line, complete with Beitun and Daliao Depots.	台湾の実景マップに台中メトロ緑線と高雄メトロオレンジ線が加わり、北屯・大寮車両基地も収録しました。
 Taiwan's real-world map adds the Taitung Line from Taitung to Hualien with real passing loops, timetable, and 3D Guanshan Old, Fuli, and Yuli stations.	台湾の実景マップに台東線（台東〜花蓮）を追加。単線・複線と実ダイヤに加え、旧関山・富里・玉里の3D駅舎が登場します。
 Taiwan’s OpenStreetMap base map	台湾の OpenStreetMap ベースマップ
 Taiwan’s Railways	台湾の鉄道
@@ -567,7 +568,7 @@ The server is still offering the previous version. The new one may still be proc
 The shape of Longshan Temple, Xingtian Temple, Zhinan Temple, six more of Taipei’s temples and a church in 3D maps, painted in the game’s colours.	3D地図の龍山寺、行天宮、指南宮など台北の寺廟9か所と教会1か所の形。ゲームの配色で塗っています。
 The shared melody contains notes outside the workshop's range.	共有コード内の音符が工房の許容範囲を超えています。
 The shared melody has an invalid name.	共有コード内のメロディ名が無効です。
-The shortest gap between trains holds this line to {0}{1}.	列車間の最短運転間隔により、この路線の運行上限は{0}{1}です。
+The shortest gap between trains holds this line to {0}.	列車間の最短運転間隔により、この路線の運行上限は{0}です。
 The sidings cannot curve out from here: try the other side or fewer sidings.	ここからは留置線を分岐できません：反対側にするか、本数を減らしてください。
 The sidings run on straight from it.	留置線はそこからまっすぐ延びます。
 The sound of a train you follow, which the game makes to sound like these recordings: a KTX in Korea and two trains in Taiwan.	追従中の列車の走行音で、ゲームが次の録音に似せて作っています：韓国のKTXと台湾の2本の列車。
@@ -816,6 +817,7 @@ Touch the small map, or drag a finger across it: the main map goes where your fi
 Tour Guide	巡礼ガイド
 Tour done. Lesson 1 is passed, with its stars, once a day's riders reach {0}; Lessons on the start screen has {1} more.	ツアー完了。1日の利用者が{0}に達するとレッスン1をクリアし、星がもらえます。スタート画面の「レッスン」にはあと{1}個あります。
 Tourism & Venues	観光・施設
+Tourism, economy, and settings add seasonal special train boards, HSR-air fare advice, IC fare clearing summaries, and offline map cache budgets.	観光・財務・設定画面に季節観光列車ボード、新幹線と航空の運賃提案、IC清算内訳、オフライン地図容量管理を追加しました。
 Tourists are coming	観光客が来ます
 Tourists for {0}	{0}への観光客
 Tourists ride to a sight from a station within 800 m. A souvenir shop, a hotel or a sightseeing train calling nearby raises its stars, and more of them come.	観光客は名所から800 m以内の駅まで列車で来ます。近くに土産物店やホテルができたり観光列車が停車したりすると星が増え、観光客も増えます。
@@ -968,6 +970,7 @@ Turns too sharply	曲がりが急すぎる
 Turns {0}° left	左へ{0}°
 Turns {0}° right	右へ{0}°
 Turntable	ターンテーブル
+Tutorial skipped. You can choose Continue Tutorial from the menu.	チュートリアルをスキップしました。メニューの「チュートリアルを続ける」から再開できます。
 Tutorials and blank maps stay in 2D.	チュートリアルと白紙の地図は2Dのままです。
 Two Lines	2つの路線
 Two large cabins: one goes up as the other comes down	大型ゴンドラ2台：1台が上ると、もう1台が下ります
