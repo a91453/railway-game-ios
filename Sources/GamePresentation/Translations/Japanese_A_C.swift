@@ -882,6 +882,7 @@ Custom	カスタム
 Custom 1-bar chime	カスタム1小節チャイム
 Custom performance	カスタム性能
 Custom: {0}	カスタム: {0}
+Cutaway	断面ビュー
 a few more riders	やや多い
 a fixed 16 km map	16 km固定の地図
 a limited express	特急列車

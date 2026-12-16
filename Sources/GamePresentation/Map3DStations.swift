@@ -285,6 +285,9 @@ extension Map3DScene.Builder {
         /// floor and the foot of the base under it (its floor's height
         /// when it has none).
         var depotSheds: [StationID: (corners: [Map3DPoint], base: Float)] = [:]
+        /// Decision 1615: the cutaway buildings stood beside the depots,
+        /// drawn by the frame, not the chunks (``Map3DScene/cutawayFacilities``).
+        var cutawayFacilities: [Map3DCutawayPlacement] = []
         /// MRT-SHELL-CLEAR-OUTLINE: the outlines of the stations' own
         /// buildings (the Tamsui line's shells, the kit's houses, the
         /// depots' sheds), ``Map3DScene/Builder/stationOutlineMargin``

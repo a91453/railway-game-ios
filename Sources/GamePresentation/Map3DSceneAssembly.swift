@@ -295,6 +295,8 @@ extension Map3DScene {
         // Decision 1110: the parts that turn of the landmarks stood.
         turningRides = Map3DTurningRides(placements: builder.state.turning.placements)
         freightYards = builder.state.freight.freightYardPlaces
+        // Decision 1615: and the cutaway buildings beside the depots.
+        cutawayFacilities = builder.state.stations.cutawayFacilities
         screenDoors = builder.shared.screenDoors(of: world)
         // Decision 326: the overhead line, its masts clear of the platforms;
         // on a real-world map, none along the real lines without one.

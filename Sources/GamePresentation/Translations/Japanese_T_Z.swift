@@ -151,6 +151,7 @@ Tap another station	別の駅をタップ
 Tap any stop to fly to it on the map. Walk times are outdoor estimates.	停留所をタップすると地図上の位置へ移動します。徒歩時間は屋外の目安です。
 Tap destination on the 3D map	3D地図で行き先をタップ
 Tap for help	タップでヘルプ
+Tap inside an open building for its live figures.	屋根を外した建物の中をタップすると、リアルタイムの運行状況を表示します。
 Tap it again to build, or drag it somewhere else.	もう一度タップで建設、またはドラッグで移動。
 Tap one of your buildings first.	先に自分の建物をタップしてください。
 Tap one of your buildings to demolish it.	解体する建物をタップしてください。

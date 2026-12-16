@@ -572,3 +572,223 @@ public enum Map3DCutawayTelemetryBuilder {
         }
     }
 }
+
+// MARK: - Standing in the scene (decision 1615)
+
+/// A box in a cutaway building's own metres (x along, y up, z right)
+/// (decision 1615).
+public struct Map3DCutawayBounds: Equatable, Hashable, Sendable {
+    public let min: Map3DPoint
+    public let max: Map3DPoint
+
+    public init(min: Map3DPoint, max: Map3DPoint) {
+        self.min = min
+        self.max = max
+    }
+
+    public var centre: Map3DPoint { (min + max) * 0.5 }
+    public var size: Map3DPoint { max - min }
+
+    /// Whether `point` is within the box, `margin` metres round it.
+    public func contains(_ point: Map3DPoint, margin: Float = 0) -> Bool {
+        point.x >= min.x - margin && point.x <= max.x + margin
+            && point.y >= min.y - margin && point.y <= max.y + margin
+            && point.z >= min.z - margin && point.z <= max.z + margin
+    }
+
+    /// The box round the parts of `meshes` (none: a point at the origin).
+    static func round(_ meshes: [Map3DMesh]) -> Map3DCutawayBounds {
+        let boxes = meshes.compactMap(\.bounds)
+        guard let first = boxes.first else { return Map3DCutawayBounds(min: .zero, max: .zero) }
+        var low = first.min, high = first.max
+        for box in boxes.dropFirst() {
+            low = Map3DPoint(Swift.min(low.x, box.min.x), Swift.min(low.y, box.min.y), Swift.min(low.z, box.min.z))
+            high = Map3DPoint(Swift.max(high.x, box.max.x), Swift.max(high.y, box.max.y), Swift.max(high.z, box.max.z))
+        }
+        return Map3DCutawayBounds(min: low, max: high)
+    }
+}
+
+/// Where a cutaway building stands in the 3D map, beside a depot
+/// (decision 1615): its floor's middle at ``origin`` (the building's own
+/// origin, ``Map3DCutawayMeshBuilder``'s metres), its long side along
+/// level ``forward``, and the foot of the concrete base under it at
+/// ``baseY`` (its floor's height when it has none). Its own axes are
+/// those of ``Map3DMesh``'s `append(_:at:forward:)`: x along `forward`, y
+/// up, z to the right of `forward` seen from above.
+public struct Map3DCutawayPlacement: Equatable, Hashable, Sendable {
+    /// How near the camera's eye a cutaway building is drawn, in metres.
+    public static let drawRange: Float = 600
+    /// The least opacity the lifting roof is still drawn at; under it the
+    /// roof is left out.
+    public static let roofShownOpacity: Float = 0.08
+
+    public let facility: Map3DCutawayFacilityKind
+    public let origin: Map3DPoint
+    /// Level and one metre long.
+    public let forward: Map3DPoint
+    public let baseY: Float
+
+    /// A `forward` that is not level is laid level; one with no level part
+    /// is +x. A `baseY` over the floor, or not a number, is the floor's.
+    public init(facility: Map3DCutawayFacilityKind, origin: Map3DPoint, forward: Map3DPoint, baseY: Float? = nil) {
+        self.facility = facility
+        self.origin = origin
+        self.forward = Map3DPoint(forward.x, 0, forward.z).normalized ?? Map3DPoint(1, 0, 0)
+        let base = baseY ?? origin.y
+        self.baseY = base.isFinite ? Swift.min(base, origin.y) : origin.y
+    }
+
+    /// The building's +z, to the right of ``forward`` seen from above.
+    public var right: Map3DPoint { forward.cross(.up) }
+
+    /// Whether a concrete base stands under its floor.
+    public var hasBase: Bool { origin.y - baseY > 0.001 }
+
+    /// The scene point of the building's own point `local`.
+    public func worldPoint(fromLocal local: Map3DPoint) -> Map3DPoint {
+        origin + forward * local.x + Map3DPoint(0, local.y, 0) + right * local.z
+    }
+
+    /// The building's own point of the scene point `world`.
+    public func localPoint(fromWorld world: Map3DPoint) -> Map3DPoint {
+        localDirection(fromWorld: world - origin)
+    }
+
+    /// A scene direction turned into the building's own axes.
+    public func localDirection(fromWorld direction: Map3DPoint) -> Map3DPoint {
+        Map3DPoint(direction.dot(forward), direction.y, direction.dot(right))
+    }
+
+    /// The box round the whole building, its roof closed, in its own metres.
+    public var localBounds: Map3DCutawayBounds { Self.bounds(of: facility) }
+
+    /// The box round `facility`'s three parts, its roof closed.
+    public static func bounds(of facility: Map3DCutawayFacilityKind) -> Map3DCutawayBounds {
+        extents[facility]?.all ?? Map3DCutawayBounds(min: .zero, max: .zero)
+    }
+
+    /// The box round `facility`'s floor and walls alone: what its base
+    /// stands under.
+    static func shellBounds(of facility: Map3DCutawayFacilityKind) -> Map3DCutawayBounds {
+        extents[facility]?.shell ?? Map3DCutawayBounds(min: .zero, max: .zero)
+    }
+
+    private struct Extents: Sendable {
+        let all: Map3DCutawayBounds
+        let shell: Map3DCutawayBounds
+    }
+
+    /// Each building's boxes, measured once from its geometry.
+    private static let extents: [Map3DCutawayFacilityKind: Extents] = {
+        var table: [Map3DCutawayFacilityKind: Extents] = [:]
+        for facility in Map3DCutawayFacilityKind.allCases {
+            let assembly = Map3DCutawayMeshBuilder.assembly(for: facility)
+            table[facility] = Extents(all: Map3DCutawayBounds.round([assembly.shell, assembly.roof, assembly.interior]),
+                                      shell: Map3DCutawayBounds.round([assembly.shell]))
+        }
+        return table
+    }()
+
+    /// The four corners of the ground it takes, roof and all, at its
+    /// floor's height, in ``Map3DMesh/footprint(centre:forward:length:width:)``'s
+    /// order (front left, front right, back right, back left).
+    public var footprint: [Map3DPoint] {
+        let box = localBounds
+        return Map3DMesh.footprint(centre: worldPoint(fromLocal: Map3DPoint(box.centre.x, 0, box.centre.z)), forward: forward,
+                                   length: box.size.x, width: box.size.z)
+    }
+
+    /// How far along `ray` it enters and leaves the building's box, in
+    /// metres; `nil` when the ray misses it (or it is behind the ray).
+    public func span(of ray: Map3DRay) -> (enter: Float, exit: Float)? {
+        let o = localPoint(fromWorld: ray.origin), d = localDirection(fromWorld: ray.direction), box = localBounds
+        guard o.x.isFinite, o.y.isFinite, o.z.isFinite, d.x.isFinite, d.y.isFinite, d.z.isFinite else { return nil }
+        var enter: Float = 0, exit = Float.infinity
+        for (from, step, low, high) in [(o.x, d.x, box.min.x, box.max.x), (o.y, d.y, box.min.y, box.max.y), (o.z, d.z, box.min.z, box.max.z)] {
+            if abs(step) < 1e-6 {
+                guard from >= low, from <= high else { return nil }
+                continue
+            }
+            let a = (low - from) / step, b = (high - from) / step
+            enter = Swift.max(enter, Swift.min(a, b))
+            exit = Swift.min(exit, Swift.max(a, b))
+            guard enter <= exit else { return nil }
+        }
+        return (enter, exit)
+    }
+
+    /// Where `ray` first meets the building's box, in the scene; the ray's
+    /// own start when it starts inside; `nil` when it misses.
+    public func intersect(ray: Map3DRay) -> Map3DPoint? {
+        span(of: ray).map { ray.point(at: $0.enter) }
+    }
+
+    /// Whether its floor's middle is within `range` metres of `eye`.
+    public func isNear(_ eye: Map3DPoint, range: Float = Map3DCutawayPlacement.drawRange) -> Bool {
+        (origin - eye).length <= range
+    }
+
+    /// `assembly`'s floor, walls and inside stood here, with the concrete
+    /// base under its walls when it has one.
+    public func addBody(of assembly: Map3DCutawayAssembly, to mesh: inout Map3DMesh) {
+        mesh.append(assembly.shell, at: origin, forward: forward)
+        mesh.append(assembly.interior, at: origin, forward: forward)
+        guard hasBase else { return }
+        let shell = Self.shellBounds(of: facility)
+        let middle = worldPoint(fromLocal: Map3DPoint(shell.centre.x, 0, shell.centre.z))
+        mesh.addBox(base: Map3DPoint(middle.x, baseY, middle.z), forward: forward, length: shell.size.x, width: shell.size.z,
+                    height: origin.y - baseY, top: Map3DPalette.concrete, side: Map3DPalette.concrete, capped: false)
+    }
+
+    /// `assembly`'s roof stood here as it is at `progress` of the cutaway
+    /// (``Map3DCutawayAssembly/roofTransform(progress:)``): lifted, and
+    /// left out once it has faded under ``roofShownOpacity``. Whether it
+    /// was drawn.
+    @discardableResult
+    public func addRoof(of assembly: Map3DCutawayAssembly, progress: Float, to mesh: inout Map3DMesh) -> Bool {
+        let roof = assembly.roofTransform(progress: progress)
+        guard roof.isVisible, roof.opacity > Self.roofShownOpacity else { return false }
+        mesh.append(assembly.roof, at: origin + Map3DPoint(0, roof.lift, 0), forward: forward)
+        return true
+    }
+
+    /// The spot of one of `placements` a tap along `ray` lands on, with
+    /// the card for it from `world` as it stands, in `language`: within
+    /// the first building along the ray that has a spot near it, the spot
+    /// the ray passes nearest (``Map3DCutawayHitTest/pick(point:in:)``
+    /// at the ray's point nearest each spot, inside the building's box).
+    /// `nil` when the ray passes no spot. Reads the world only.
+    public static func pickHotspot(ray: Map3DRay, placements: [Map3DCutawayPlacement], world: GameWorld,
+                                   language: DisplayLanguage) -> Map3DCutawayPick? {
+        let crossed = placements.compactMap { placement in placement.span(of: ray).map { (placement, $0) } }
+            .sorted { $0.1.enter < $1.1.enter }
+        for (placement, span) in crossed {
+            let o = placement.localPoint(fromWorld: ray.origin), d = placement.localDirection(fromWorld: ray.direction)
+            var best: (kind: Map3DCutawayHotspotKind, distance: Float)?
+            for kind in placement.facility.hotspotKinds {
+                let spot = Map3DCutawayHotspot(kind: kind, title: "", summary: "")
+                let t = Swift.min(Swift.max((spot.position - o).dot(d), span.enter), span.exit)
+                let nearest = o + d * t
+                guard Map3DCutawayHitTest.pick(point: nearest, in: [spot]) != nil else { continue }
+                let distance = (nearest - spot.position).length
+                if distance < best?.distance ?? .infinity { best = (kind, distance) }
+            }
+            guard let found = best else { continue }
+            let snapshot = Map3DCutawayTelemetryBuilder.snapshot(from: world, facility: placement.facility, language: language)
+            guard let hotspot = snapshot.hotspots.first(where: { $0.kind == found.kind }) else { continue }
+            return Map3DCutawayPick(placement: placement, snapshot: snapshot, hotspot: hotspot)
+        }
+        return nil
+    }
+}
+
+/// A tap on a cutaway's spot (decision 1615): the building, its card's
+/// numbers as the world stands and the spot.
+public struct Map3DCutawayPick: Equatable, Sendable {
+    public let placement: Map3DCutawayPlacement
+    public let snapshot: Map3DCutawaySnapshot
+    public let hotspot: Map3DCutawayHotspot
+
+    public var facility: Map3DCutawayFacilityKind { placement.facility }
+}

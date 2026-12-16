@@ -192,6 +192,10 @@ public struct Map3DScene: Sendable {
     public let turningRides: Map3DTurningRides
     /// Decision 837: where its freight yards stand (``Map3DFreightYard``).
     public let freightYards: [Map3DFreightYard.Place]
+    /// Decision 1615: the cutaway buildings beside its depots (decision
+    /// 1589's control centre, signal and power room and workshop), drawn
+    /// each frame near the camera and opened in the photo mode.
+    public let cutawayFacilities: [Map3DCutawayPlacement]
     /// Decision 847: which of its platforms have screen doors, for the
     /// underground ones drawn through the ground (``Map3DXRay``).
     public let screenDoors: Map3DScreenDoors.Plan
