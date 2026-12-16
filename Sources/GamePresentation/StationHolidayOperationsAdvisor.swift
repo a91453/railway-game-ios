@@ -26,7 +26,7 @@ public enum StationHolidayOperationsAdvisor {
     }
 
     public static func advisory(world: GameWorld, station: StationID, language: DisplayLanguage) -> StationHolidayAdvisory? {
-        guard let map = RailDiscoveryRegion.detect(for: world),
+        guard !Task.isCancelled, let map = RailDiscoveryRegion.detect(for: world),
               let region = region(for: map),
               world.station(id: station)?.operationMode.allowsService == true else { return nil }
         let today = world.clock.now.date
@@ -153,9 +153,9 @@ public enum StationHolidayOperationsAdvisor {
             : language.holidayText("\(days) 天後預告", days == 1 ? "In 1 day" : "In \(days) days", "\(days)日後の予告")
         let fraction = (multiplier % 1_000) / 10
         let factor = "\(multiplier / 1_000).\(fraction < 10 ? "0" : "")\(fraction)×"
-        let trips = language.holidayText("旅次 \(factor)", "Ridership \(factor)", "利用者数 \(factor)")
+        let trips = language.holidayText("旅客量 \(factor)", "Ridership \(factor)", "利用者数 \(factor)")
         let title = "\(event.occasion.title(language)) · \(when) · \(trips)"
-        let base = language.holidayText("預估單向 \(planned) 班", planned == 1 ? "Est. 1 one-way run" : "Est. \(planned) one-way runs",
+        let base = language.holidayText("預估單向 \(planned) 班", planned == 1 ? "About 1 train each way" : "About \(planned) trains each way",
                                         "片道\(planned)本の見込み")
         var plan = "\(service.name) · \(base)"
         if requested > 0 {
@@ -164,8 +164,8 @@ public enum StationHolidayOperationsAdvisor {
         let reason: String?
         switch limit {
         case .demandMet: reason = nil
-        case .blockHeadway: reason = language.holidayText("閉塞間隔", "block headway", "閉そく間隔")
-        case .turnbackSlots: reason = language.holidayText("折返股道", "turnback tracks", "折返し線")
+        case .blockHeadway: reason = language.holidayText("閉塞間隔", "block headway", "閉塞間隔")
+        case .turnbackSlots: reason = language.holidayText("折返股道", "turnback tracks", "折り返し線")
         case .spareConsists: reason = language.holidayText("備用編組", "spare trains", "予備編成")
         }
         if let reason {
@@ -216,7 +216,7 @@ private extension StationHolidayOperationsAdvisor {
             $0.runs == $1.runs ? $0.line.id > $1.line.id : $0.runs < $1.runs
         }) else { return nil }
         let line = schedule.line
-        guard let start = line.stops.first, let end = line.stops.last else { return nil }
+        guard !Task.isCancelled, let start = line.stops.first, let end = line.stops.last else { return nil }
         let tracks = TrainDiagram.singleTrackSections(of: line.id, in: world)
         var seconds: [Int] = []
         if tracks.contains(true) {
@@ -293,6 +293,7 @@ private extension StationHolidayOperationsAdvisor {
         var journey: LineJourney?
         let services: [Int?] = [nil] + line.patterns.indices.map { $0 }
         for index in services {
+            guard !Task.isCancelled else { return nil }
             let pattern = index.map { line.patterns[$0] }
             if let pattern, !pattern.calls.contains(where: { line.stops[$0] == station }) { continue }
             let fleet = pattern?.trains ?? line.trains

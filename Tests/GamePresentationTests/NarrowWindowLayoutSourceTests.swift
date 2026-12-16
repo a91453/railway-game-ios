@@ -35,13 +35,13 @@ final class NarrowWindowLayoutSourceTests: XCTestCase {
         return String(text[start.lowerBound..<end.upperBound])
     }
 
-    /// Decision 1310's menus: in a row where they fit, else one under
-    /// another, the same controls in both.
-    func testThePhotoModeMenusStackWhereARowDoesNotFit() throws {
+    /// Decision 1641 keeps all six controls in one scrollable row.
+    func testThePhotoModeMenusScrollWhereARowDoesNotFit() throws {
         let settings = try type("private struct Map3DPhotoSettings: View {", in: source("Map3D/Map3DPhotoMode.swift"))
-        XCTAssertTrue(settings.contains("ViewThatFits(in: .horizontal) {"))
+        XCTAssertTrue(settings.contains("ScrollView(.horizontal, showsIndicators: false) {"))
+        XCTAssertFalse(settings.contains("ViewThatFits("))
         XCTAssertTrue(settings.contains("HStack(spacing: 8) { controls(light) }"))
-        XCTAssertTrue(settings.contains("VStack(spacing: 8) { controls(light) }"))
+        XCTAssertFalse(settings.contains("VStack(spacing: 8) { controls(light) }"))
         let controls = try function("controls", in: settings)
         for identifier in ["map3D.photoMode.light", "map3D.photoMode.lens", "map3D.photoMode.style", "map3D.photoMode.isoTurn", "map3D.photoMode.cutaway", "map3D.photoMode.cancel"] {
             XCTAssertTrue(controls.contains("\"\(identifier)\""), identifier)

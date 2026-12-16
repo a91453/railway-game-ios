@@ -1,6 +1,6 @@
 import Foundation
 import GameCore
-import GamePresentation
+@testable import GamePresentation
 import XCTest
 
 final class TimetableTurnaroundAdvisorTests: XCTestCase {
@@ -58,6 +58,8 @@ final class TimetableTurnaroundAdvisorTests: XCTestCase {
         XCTAssertEqual(missed.decision.statusCode, .delayedOutbound)
         XCTAssertEqual(missed.decision.outboundDelaySec, 61)
         XCTAssertEqual(missed.statusText, "預估回程誤點 2 分")
+        XCTAssertEqual(try advice(.b, cars: 4, stop: 180, late: 151, language: .japanese).statusText,
+                       "折り返し列車は約 2 分遅れの見込み")
         let early = try advice(.b, cars: 4, stop: 120, late: -34)
         XCTAssertEqual(early.decision.statusCode, .onTime)
         XCTAssertEqual(early.decision.availableBufferSec, 154)
@@ -142,13 +144,21 @@ final class TimetableTurnaroundAdvisorTests: XCTestCase {
         let pattern = try world.addLinePattern(line.id, calling: [0, 1])
         try world.assignTrain(id, to: line.id, pattern: pattern)
         let waiting = try XCTUnwrap(Advisor.summary(world: world, trainID: id, language: .japanese))
-        XCTAssertEqual(waiting.title, "終着駅の折返し整備 · Beta")
+        XCTAssertEqual(waiting.title, "終着駅での折り返し整備 · Beta")
         XCTAssertEqual(waiting.decision.availableBufferSec, 120)
         XCTAssertEqual(waiting.decision.statusCode, .recovered)
         try world.setLineDwell(line.id, seconds: 240)
         let longer = try XCTUnwrap(Advisor.summary(world: world, trainID: id, language: .english))
         XCTAssertEqual(longer.decision.availableBufferSec, 240)
         XCTAssertEqual(longer.decision.statusCode, .onTime)
+    }
+
+    func testArrivalDelayAtTheInt64LimitRejectsOnlyOverflowingTimes() {
+        XCTAssertEqual(Advisor.arrivalDelay(actual: .max, scheduled: 0, cycle: 1, period: .max), 0)
+        XCTAssertEqual(Advisor.arrivalDelay(actual: 0, scheduled: .max, cycle: 0, period: nil), -Int64.max)
+        XCTAssertNil(Advisor.arrivalDelay(actual: .max, scheduled: 0, cycle: 2, period: .max))
+        XCTAssertNil(Advisor.arrivalDelay(actual: .max, scheduled: 1, cycle: 1, period: .max))
+        XCTAssertNil(Advisor.arrivalDelay(actual: .min, scheduled: 1, cycle: 0, period: nil))
     }
 
     func testAtTheTerminusUsesActualArrivalInTheCurrentCycle() throws {

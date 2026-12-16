@@ -841,14 +841,14 @@ private struct Map3DPhotoSettings: View {
             .frame(minHeight: 44)
             .glassBackground(in: Capsule())
         }
-        // Decision 1403: in a row where it fits, else one under
-        // another (the largest type sizes on a narrow phone or an iPad's
-        // Split View), not cut. No `ForEach` outside the menus (CRASH101).
+        // Keep one row even at compact height. The menus contain ForEach,
+        // so keep them out of ViewThatFits measurement (CRASH-101).
         TickStable(Key(look: light, sun: sun, language: language, cutaway: showsCutaway)) {
-            ViewThatFits(in: .horizontal) {
+            ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) { controls(light) }
-                VStack(spacing: 8) { controls(light) }
             }
+            .defaultScrollAnchor(.center, for: .alignment)
+            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
             .font(.subheadline.weight(.semibold))
         }
     }

@@ -16,9 +16,9 @@ final class TodayICClearingSummaryTests: XCTestCase {
             (nil, .easyCardNTD, "悠遊卡", 20, 201),
             (.taiwan, .easyCardNTD, "悠遊卡", 20, 201),
             (.hongKong, .octopusHKD, "八達通", 15, 151),
-            (.kansai, .manacaSuicaJPY, "ICOCA／Suica", 10, 100),
-            (.kyushu, .manacaSuicaJPY, "ICOCA／Suica", 10, 100),
-            (.rovaniemi, .walttiEUR, "HSL 卡", 5, 50),
+            (.kansai, .manacaSuicaJPY, "ICOCA 卡", 10, 100),
+            (.kyushu, .manacaSuicaJPY, "SUGOCA／nimoca", 10, 100),
+            (.rovaniemi, .walttiEUR, "Waltti 卡", 5, 50),
         ]
         let registry = RailICFareClearingRegistry.standard
         for (region, system, name, rate, fee) in cases {
@@ -28,7 +28,9 @@ final class TodayICClearingSummaryTests: XCTestCase {
             XCTAssertEqual(summary.systemName, name)
             XCTAssertEqual(summary.feePermille, rate)
             XCTAssertEqual(summary.clearingFee, fee)
-            XCTAssertTrue(summary.basis.contains("27 班"))
+            XCTAssertEqual(summary.basis, "27 班全額刷卡試算")
+            XCTAssertEqual(summary.splitLabel, region == .kansai || region == .kyushu
+                           ? "跨區 IC 拆帳示意（起步票價模型）" : "依起步票價拆帳示例")
             let rule = try XCTUnwrap(registry.cardRule(system))
             XCTAssertTrue(summary.ruleSummary.contains("\(rule.sameStationWindowSec / 60) 分鐘"))
             let weights = registry.operators.filter { $0.system == system }.map(\.baseFareMinor)
@@ -52,6 +54,7 @@ final class TodayICClearingSummaryTests: XCTestCase {
         ))
         XCTAssertEqual(tiny.allocations.map(\.amount), [Money(1), .zero])
         XCTAssertEqual(tiny.clearingFee, .zero)
+        XCTAssertEqual(tiny.basis, "Estimate if all 1 trip paid by card")
         XCTAssertTrue(tiny.splitText(in: .twd).contains(Money(1).centsText(in: .twd)))
         let maximum = Money(Int64.max)
         for region in RailDiscoveryRegion.allCases {
@@ -74,6 +77,7 @@ final class TodayICClearingSummaryTests: XCTestCase {
                     + row.allocations.map(\.name)
             }
             let english = try strings(.english)
+            XCTAssertEqual(english[1], "Estimate if all 3 trips paid by card")
             XCTAssertTrue(english.allSatisfy { !$0.isEmpty })
             for language in [DisplayLanguage.traditionalChinese, .japanese] {
                 let localized = try strings(language)

@@ -44,7 +44,10 @@ final class AnkengLineTests: XCTestCase {
     func testATrainStandingAtAStationBetweenComesInFromBeyondIt() throws {
         let railways = try BundledRealData.railways()
         XCTAssertNotNil(railways.metroRuns["ntalrt:K"], "the Ankeng LRT's runs")
+        // Decision 1640: the two metro lines dispatch their own empty
+        // trains from beside the line and discard all positioning runs.
         for (id, line) in railways.metroRuns where id != "tymc:A" && id != RealBranchLine.taiwanHighSpeedRail && !id.hasPrefix("kagoshimatram:") && id != "krtc:KO" {
+            if id == "trtc:Y" || id == "krtc:KR" { continue }
             let stops = line.stops
             for run in line.runs where run.positioning {
                 guard let last = run.calls.last?.station, let first = run.calls.first?.station,
