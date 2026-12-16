@@ -18,7 +18,7 @@ final class RealLineStockTests: XCTestCase {
             "tra:LIUJIA": "emu800", "tra:SHALUN": "emu800",
             "ntdlrt:V": "danhaiLRT", "ntdlrt:VB": "danhaiLRT", "ntalrt:K": "ankengLRT",
             "trtc:R_XBT": "metroC371", "trtc:G_XBT": "metroC371", "trtc:BR": "wenhu370", "sanying:LB": Map3DTrainSet.sanyingKey,
-            "tmrt:TG": "taichungGreen", "krtc:KO": "kaohsiung",
+            "tmrt:TG": "taichungGreen", "krtc:KO": "kaohsiung", "krtc:KR": "kaohsiung", "trtc:Y": "circular610",
         ]
         for (line, key) in expected {
             XCTAssertEqual(RealLineStock.setKey(ofRealLine: line), key, line)

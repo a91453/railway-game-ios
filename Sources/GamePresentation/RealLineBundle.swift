@@ -133,9 +133,11 @@ public struct RealLineBundle: Hashable, Sendable {
     /// the Taitung Line at Taitung, the end of both, on platforms of its
     /// own beside the Taitung Line's, so each is bought on its own, in
     /// either order.
+    /// Decision 1640: neither the Red Line nor the Circular Line runs
+    /// through onto the lines it meets.
     static let interchangeOnly: Set<String> = [
         "fksubway:N", "hkmtr:DRL", RealBranchLine.yilanLine, "jrkyushu:HH", "jrwest:O", RealBranchLine.northLinkLine, RealBranchLine.taitungLine,
-        "krtc:KO", RealBranchLine.southLinkLine,
+        "krtc:KO", "krtc:KR", "trtc:Y", RealBranchLine.southLinkLine,
     ]
 
     /// Decision 1301: lines of two different railway operators that run

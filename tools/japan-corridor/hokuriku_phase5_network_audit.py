@@ -34,6 +34,9 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+from audit_hygiene import FORBIDDEN, TEST_DIGESTS, contains_forbidden
+
 PRESENTATION = ROOT / "Sources/GamePresentation"
 SPEC_SWIFT = PRESENTATION / "HokurikuPhase5NetworkSpec.swift"
 ENGINE_SWIFT = PRESENTATION / "HokurikuPhase5NetworkEngine.swift"
@@ -61,10 +64,6 @@ SYSTEMS = {
     "ac25k60Hz": ("ac", 25000, 60),
     "nonElectrified": ("none", 0, 0),
 }
-# Written split so this file does not hold the words it looks for.
-FORBIDDEN_WORDS = ["@" + "claude", "/" + "Users/", "chien" + "linyeh", "railway-assets-" + "private",
-                   "railway-reference-" + "private", "duet-" + "ultra", "Swift" + "RailMac", "update" + "/",
-                   "reference" + "_snapshot", "rail-" + "reference", "site_archive" + "_clean"]
 
 ROW_TYPES = {
     "stations": "HokurikuPhase5Station",
@@ -591,15 +590,14 @@ def cross_checks(spec):
     return found
 
 
-def leak_scan():
+def leak_scan(digests=FORBIDDEN):
     found = []
     for path in (SPEC_SWIFT, ENGINE_SWIFT, TEST_SWIFT, DECISION_MD, Path(__file__).resolve()):
         if not path.exists():
             continue
         text = path.read_text(encoding="utf-8")
-        for word in FORBIDDEN_WORDS:
-            if word in text:
-                found.append(f"{path.name}: holds a forbidden word")
+        if contains_forbidden(text, digests):
+            found.append(f"{path.name}: holds a forbidden word")
         if path.suffix == ".swift" and "$" in text:
             found.append(f"{path.name}: holds a dollar sign")
     return found
@@ -693,6 +691,7 @@ def selftest():
     assert plan(base, "kagayaki", "tsurugi-rapid", "komatsu") == "invalid:slowPasses"
     assert overtake(base, "nowhere", False) == "unknown:station-nowhere"
     assert leak_scan() == [], leak_scan()
+    assert any("forbidden" in problem for problem in leak_scan(TEST_DIGESTS))
     print("selftest OK")
     return 0
 

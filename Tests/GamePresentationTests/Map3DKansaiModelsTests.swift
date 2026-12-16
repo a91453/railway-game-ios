@@ -12,7 +12,7 @@ import XCTest
 /// and landmarks (``Map3DOsakaCastleKeep``,
 /// ``Map3DOsakaTsutenkaku``, ``Map3DKyotoTower``,
 /// ``Map3DKyotoKiyomizuDera``, ``Map3DKyotoFushimiInari``,
-/// ``Map3DKobePortTower``). `Map3DTrainRegistryTests`,
+/// ``Map3DKobePortTower`` and decision 1639's ``Map3DKyotoTogetsukyo``). `Map3DTrainRegistryTests`,
 /// `Map3DLandmarkRegistryTests`, `Map3DModelPackLockTests` and
 /// `Map3DTrainOwnGlassTests` check them with the rest; this file what is
 /// theirs alone.
@@ -304,6 +304,7 @@ final class Map3DKansaiModelsTests: XCTestCase {
     static let landmarks = [
         Map3DOsakaCastleKeep.registration, Map3DOsakaTsutenkaku.registration, Map3DKyotoTower.registration,
         Map3DKyotoKiyomizuDera.registration, Map3DKyotoFushimiInari.registration, Map3DKobePortTower.registration,
+        Map3DKyotoTogetsukyo.registration,
     ]
 
     /// They are the Kansai map's, and each model faces the way its

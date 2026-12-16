@@ -219,6 +219,29 @@ enum Map3DKobePortTower {
         size: (26.10, 26.10, 109.50))
 }
 
+/// Decision 1639: Togetsukyo (渡月橋) over the Katsura at Arashiyama.
+/// The studio's +x runs north along OSM way 519319727 (5.9° east of
+/// north after `--turn 84.1`), with the upstream posts on the west.
+enum Map3DKyotoTogetsukyo {
+    static let palette: [UInt32] = [
+        Map3DPalette.trackInsulator,
+        Map3DPalette.timberSiding,
+        Map3DPalette.portal,
+        Map3DPalette.concrete,
+        Map3DPalette.slateRoofTile,
+        Map3DPalette.tymetroDark,
+    ]
+
+    static let registration = Map3DLandmarkRegistration(
+        id: "kansai-kyoto-togetsukyo", map: "kansai",
+        latitude: 35.0128703, longitude: 135.6777636,
+        // The road at the abutments, measured from the riverbed.
+        deck: 5.3,
+        palette: palette,
+        encoded: encoded,
+        size: (27.18, 154.46, 7.25))
+}
+
 extension Map3DOsakaCastleKeep {
     static var encoded: [String: String] { Map3DMeshData.Map3DOsakaCastleKeepMesh.encoded }
 }
@@ -241,4 +264,8 @@ extension Map3DKyotoFushimiInari {
 
 extension Map3DKobePortTower {
     static var encoded: [String: String] { Map3DMeshData.Map3DKobePortTowerMesh.encoded }
+}
+
+extension Map3DKyotoTogetsukyo {
+    static var encoded: [String: String] { Map3DMeshData.Map3DKyotoTogetsukyoMesh.encoded }
 }

@@ -277,6 +277,7 @@ Melody timbre: {0}	メロディ音色：{0}
 Melody workshop	メロディ工房
 Met on day {0}: {1}	{0}日目に達成：{1}
 Met: the badge comes at midnight.	達成：深夜0時にバッジを獲得します。
+Metadata fingerprint · {0}	メタデータのフィンガープリント · {0}
 Metro	地下鉄
 Metropolis	大都会
 Mia	Mia
@@ -433,6 +434,7 @@ Network	路線網
 Network Flow	路線網分析
 Network Postcard	路線網ポストカード
 Network Status Wall	路線網状況表示盤
+Network example	路線網の例
 Neutral	ニュートラル
 New	追加
 New Bus Route from Here	この駅から新しいバス路線
@@ -514,6 +516,7 @@ No depot buildings near the camera to open.	カメラの近くに屋根を外せ
 No depot yet: make a station no line stops at a depot on its panel, or lay sidings with the network tool's Depot.	車両基地がまだありません：どの路線も停車しない駅のパネルで車両基地にするか、路線網ツールの「車両基地」で留置線を敷いてください。
 No development	開発なし
 No direct train between these stations.	この2駅間に直通列車はありません。
+No earlier autosaves passed both checks.	バージョンとサイズの条件を満たす以前の自動保存はありません。
 No free siding at {0}: waiting here	{0}に空き留置線なし：ここで待機
 No height of these ends gets through. Try a shorter stretch, or a point on each side of the water.	両端の高さをどう変えても通れません。区間を短くするか、水の両岸に1点ずつ置いてください。
 No height works: try a shorter stretch	通れる高さなし：区間を短く
@@ -581,6 +584,7 @@ No station within 800 m: build one nearby, or zone closer to a station.	800 m以
 No term loans	定期借入なし
 No term loans yet.	定期借入はまだありません。
 No third-rail shoe	第三軌条用の集電靴なし
+No through trains · 0 pairs/h	通行不可・毎時0往復
 No tourists come to this map, so a temple, a night market or a railway museum would have no visitors.	この地図には観光客が来ないため、寺院、夜市、鉄道博物館には誰も来ません。
 No track joins these stations yet	これらの駅を結ぶ線路がまだありません
 No track joins these stations yet.	これらの駅を結ぶ線路がまだありません。
@@ -630,6 +634,7 @@ None (Open Play)	なし（自由経営）
 None of the autosaves can be loaded.	どの自動保存も読み込めません。
 None of the usual four (too many trains, trains too far apart, empty running, nearly empty trains) stands out: see which cost above is the largest.	よくある4つの原因（列車が多すぎる、運転間隔が長すぎる、回送、ほぼ空の列車）は目立ちません：上の費用で最も大きいものを確認してください。
 Normal	通常
+Normal operation	通常運転
 North	北
 North-Link Line	北廻線
 Nose	機首
@@ -824,6 +829,8 @@ One more train: the same trains an hour, {0} min less between trains.	1編成増
 One platform beside a single track.	単線の脇にホーム1面。
 One station. A line needs a second one along the track.	駅が1つできました。路線には線路沿いにもう1駅必要です。
 One to three letters A–Z or digits, such as BL or R2. Leave it empty for a code from the line's colour.	A～Zの英字または数字1～3文字（例：BL、R2）。空欄にすると路線色から付けます。
+One token allows up to {0} trains in one direction. Reverse only after all trains clear and the token returns.	通票は一区間に1つ。同じ方向に最大{0}本まで続行できます。全列車が区間を出て通票を返却してから方向を切り替えます。
+One track remains open	片線のみ通行可
 One track swings out round the station so the two tracks share one platform between them. Lines keep their platforms; a train in the way goes back to the start of its line.	片方の線路を駅の外側へ振り出し、2線で1面のホームを共有します。路線のホーム指定は維持され、支障する列車は路線の始発に戻ります。
 One train leaves people waiting. Run a second: the two pass each other at a passing loop on the single track.	列車1本では待たされる人が出ます。2本目を走らせましょう。2本の列車は単線の途中の待避線で行き違います。
 One year, and Jingtong's platform is as lively as when I was a boy. My father would say the line struck a new seam, and this one's made of passengers.	1年たって、菁桐のホームはわしが子どものころみたいににぎやかだ。父なら、この線は新しい鉱脈を掘り当てたと言うだろう。今度の鉱脈は乗客だ。
@@ -939,6 +946,7 @@ Over a footbridge, {0} min	跨線橋経由 {0}分
 Over the Tamsui! The way to Taoyuan is open.	淡水河を越えました！桃園への道が開けました。
 Over the last {0} {1} the company made {2} a day; with this loan, about {3}.	過去{0}日の会社の利益は1日{2}、この借入後は約{3}です。
 Over the limit for {0} s	{0}秒間速度超過
+Over the {0} MiB limit by {1} B	上限 {0} MiB を {1} B 超過
 Over water: bridge or tunnel	水上：橋かトンネルで
 Overhead Crane	天井クレーン
 Overseas Maps	海外の地図

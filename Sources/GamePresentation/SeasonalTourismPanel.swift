@@ -77,14 +77,14 @@ public struct SeasonalTourismBoard: Equatable, Sendable {
 
     /// The section's title.
     public func headerText(in language: DisplayLanguage) -> String {
-        GarageTrainStories.Trilingual("Seasonal specials", "季節觀光特車", "季節の観光臨時列車").text(in: language)
+        GarageTrainStories.Trilingual("Seasonal specials", "季節觀光列車", "季節の観光臨時列車").text(in: language)
     }
 
     /// The section's footnote.
     public func footerText(in language: DisplayLanguage) -> String {
         GarageTrainStories.Trilingual(
             "Specials running this month and starting next month. Open their stations and add the extra trains on the line to carry the crowds.",
-            "本月進行中與下月開始的觀光特車。開通沿線車站、在路線上加開列車，就能載走湧來的觀光客。",
+            "本月進行中與下月開始的觀光列車。開通沿線車站、在路線上加開列車，就能載走湧來的觀光客。",
             "今月運行中と来月から始まる観光臨時列車です。沿線の駅を開業し、路線に増発列車を加えれば観光客を運べます。"
         ).text(in: language)
     }
@@ -96,14 +96,14 @@ public struct SeasonalTourismBoard: Equatable, Sendable {
         guard let mapRegion else {
             return GarageTrainStories.Trilingual(
                 "No seasonal specials this month or next.",
-                "本月與下月沒有季節觀光特車。",
+                "本月與下月沒有季節觀光列車。",
                 "今月と来月は季節の観光臨時列車がありません。"
             ).text(in: language)
         }
         let region = mapRegion.title(in: language)
         return GarageTrainStories.Trilingual(
             "No seasonal specials in \(region) this month or next.",
-            "\(region)本月與下月沒有季節觀光特車。",
+            "\(region)本月與下月沒有季節觀光列車。",
             "\(region)では今月と来月、季節の観光臨時列車がありません。"
         ).text(in: language)
     }
