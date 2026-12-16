@@ -113,7 +113,7 @@ extension GameWorld {
     /// only to `taking` (no farther than `limit`), and the rest block by
     /// block as it goes (see ``extendAuthorities()``).
     func reservingApproach(_ candidate: Train, envelopes: AuthorityEnvelopes, limit: Int64, taking: Int64, following: Bool,
-                           memo: inout DirectionMemo) -> Reserving {
+                           advancingBehindStanding: Bool = false, memo: inout DirectionMemo) -> Reserving {
         // Decision 1199 (TICK-PERF): test the approach via `TrackCover`
         // rather than materializing thousands of spans into a `Set`, and reuse
         // the cover and envelopes if falling back to `followingAuthority`.
@@ -124,7 +124,8 @@ extension GameWorld {
             train.reservation = (taking < limit ? authorityEnvelope(envelopes, to: taking) : Set(approachCover.resources)).sorted()
             return .granted(train)
         }
-        if following, let train = followingAuthority(of: candidate, route: approachCover, limit: limit, envelopes: envelopes, memo: &memo) {
+        if following, let train = followingAuthority(of: candidate, route: approachCover, limit: advancingBehindStanding ? taking : limit,
+                                                     envelopes: envelopes, advancingBehindStanding: advancingBehindStanding, memo: &memo) {
             return .granted(train)
         }
         return .held(by: holder)

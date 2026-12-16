@@ -19,6 +19,11 @@ final class SanyingLineFreezeTests: XCTestCase {
         let offer = session.realLineOffer(for: line, raising: .viaducts, depot: false).offer
         XCTAssertNil(offer.acquisition?.depot)
         XCTAssertTrue(session.acquireRealLine(offer), session.message?.text ?? "")
+        // A fast tick spans ten minutes. After decision 1626 the morning
+        // deadlock falls between 06:20 and 06:30. Start five minutes in
+        // so a tick reads the waiting trains at 06:25.
+        session.setSpeed(.normal)
+        session.advance(ticks: 5)
         session.setSpeed(.fast)
         let before = session.situationAlertsWorkedOut
         var stuck = 0
