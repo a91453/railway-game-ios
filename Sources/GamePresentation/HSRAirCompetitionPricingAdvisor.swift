@@ -121,12 +121,13 @@ enum HSRAirCompetitionPricingAdvisor {
     }
 
     /// Line `line`'s length stop to stop, in world units.
-    static func lengthUnits(of line: ServiceLine, in world: GameWorld) -> Int64 {
-        let points = line.stops.compactMap { world.station(id: $0)?.point }
-        guard points.count >= 2 else { return 0 }
+    static func lengthUnits(of line: ServiceLine, in stations: [StationID: Station]) -> Int64 {
+        var previous: PlanPoint?
         var total: Int64 = 0
-        for index in 1..<points.count {
-            total += squareRoot(squaredDistance(points[index - 1], points[index]))
+        for stop in line.stops {
+            guard let point = stations[stop]?.point else { continue }
+            if let previous { total += squareRoot(squaredDistance(previous, point)) }
+            previous = point
         }
         return total
     }
@@ -238,17 +239,20 @@ enum HSRAirCompetitionPricingAdvisor {
     }
 
     /// The company's longest passenger line and its length in world units;
-    /// the lowest ID among equals.
-    static func longestLine(in world: GameWorld, where include: (ServiceLine) -> Bool = { _ in true }) -> (line: ServiceLine, units: Int64)? {
+    /// the lowest ID among equals. Reuse the index for the fare endpoints.
+    static func longestLine(in world: GameWorld, where include: (ServiceLine) -> Bool = { _ in true })
+        -> (line: ServiceLine, units: Int64, stations: [StationID: Station])? {
+        lazy var stations = Dictionary(world.stations.lazy.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         var best: (line: ServiceLine, units: Int64)?
         for line in world.lines where !line.isFreight && !line.stops.isEmpty && include(line) {
-            let units = lengthUnits(of: line, in: world)
+            let units = lengthUnits(of: line, in: stations)
             guard units > 0 else { continue }
             if best == nil || units > best!.units || (units == best!.units && line.id.rawValue < best!.line.id.rawValue) {
                 best = (line, units)
             }
         }
-        return best
+        guard let best else { return nil }
+        return (best.line, best.units, stations)
     }
 
     static func corridorCase(
@@ -335,12 +339,12 @@ extension GameWorld {
         let line = longest.line
         let km = Advisor.kilometres(longest.units)
         guard let tier = Advisor.tier(of: line, km: km, in: self),
-              let first = line.stops.first.flatMap({ station(id: $0) })
+              let first = line.stops.first.flatMap({ longest.stations[$0] })
         else { return nil }
         let pattern = Advisor.pattern(of: line, tier: tier)
         // The trip the fare is read for: from the first stop to the one
         // farthest from it in a straight line.
-        let ends = line.stops.compactMap { station(id: $0) }
+        let ends = line.stops.lazy.compactMap { longest.stations[$0] }
         guard let far = ends.max(by: { Advisor.squaredDistance(first.point, $0.point) < Advisor.squaredDistance(first.point, $1.point) }),
               far.id != first.id
         else { return nil }

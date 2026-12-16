@@ -28,6 +28,9 @@ import sys
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+from audit_hygiene import FORBIDDEN, TEST_DIGESTS, contains_forbidden
+
 SWIFT_SPEC = ROOT / "Sources" / "GamePresentation" / "BlueprintMultilineDraftSpec.swift"
 SWIFT_ENGINE = ROOT / "Sources" / "GamePresentation" / "BlueprintMultilineDraftEngine.swift"
 SWIFT_TESTS = ROOT / "Tests" / "GamePresentationTests" / "BlueprintMultilineDraftTests.swift"
@@ -709,14 +712,6 @@ SWIFT_FORBIDDEN_TYPES = re.compile(r"\b(Double|Float|Float16|Float32|Float64|Flo
 SWIFT_TYPE_DECL = re.compile(r"^\s*(?:public\s+|internal\s+|private\s+|fileprivate\s+)?(?:struct|enum|class|actor|protocol|typealias)\s+(\w+)", re.M)
 SWIFT_EXTENSION = re.compile(r"^\s*(?:public\s+)?extension\s+(\w+)", re.M)
 
-# The words no file of this decision may hold, spelled in pieces so this file
-# does not hit its own scan.
-FORBIDDEN_WORDS = [
-    "@" + "claude", "/" + "Users/", "chien" + "linyeh", "railway-assets" + "-private",
-    "railway-reference" + "-private", "duet" + "-ultra", "SwiftRail" + "Mac", "upd" + "ate/",
-    "reference" + "_snapshot", "rail" + "-reference", "site_archive" + "_clean",
-]
-
 
 def check_data(data, with_digest=True):
     problems = []
@@ -812,16 +807,15 @@ def check_swift():
     return problems
 
 
-def check_words():
+def check_words(digests=FORBIDDEN):
     problems = []
     for path in (SWIFT_SPEC, SWIFT_ENGINE, SWIFT_TESTS, DECISION_DOC, Path(__file__).resolve()):
         if not path.exists():
             problems.append("%s is missing" % path.name)
             continue
         text = path.read_text(encoding="utf-8")
-        for word in FORBIDDEN_WORDS:
-            if word in text:
-                problems.append("%s holds a forbidden word" % path.name)
+        if contains_forbidden(text, digests):
+            problems.append("%s holds a forbidden word" % path.name)
     if DECISION_DOC.exists():
         first = DECISION_DOC.read_text(encoding="utf-8").splitlines()[0]
         if not first.startswith("### %d. " % DECISION):
@@ -937,6 +931,9 @@ def run_selftest():
         failed += 1
     else:
         print("ok FNV-1a 64 offset and prime")
+    if not any("forbidden" in problem for problem in check_words(TEST_DIGESTS)):
+        print("FAIL forbidden word missed")
+        failed += 1
     print("selftest %s" % ("FAILED" if failed else "OK"))
     return 1 if failed else 0
 

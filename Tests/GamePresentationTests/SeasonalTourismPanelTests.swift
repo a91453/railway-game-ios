@@ -75,7 +75,7 @@ final class SeasonalTourismPanelTests: XCTestCase {
         let board = SeasonalTourismBoard(month: 4, openedStationNames: [], mapRegion: .japan, catalog: taiwanOnly)
         XCTAssertEqual(board.featured, [])
         XCTAssertFalse(board.elsewhere.isEmpty)
-        XCTAssertEqual(board.emptyText(in: .traditionalChinese), "日本本月與下月沒有季節觀光特車。")
+        XCTAssertEqual(board.emptyText(in: .traditionalChinese), "日本本月與下月沒有季節觀光列車。")
         XCTAssertEqual(board.emptyText(in: .english), "No seasonal specials in Japan this month or next.")
         XCTAssertEqual(board.emptyText(in: .japanese), "日本では今月と来月、季節の観光臨時列車がありません。")
         XCTAssertEqual(board.elsewhereTitle(in: .traditionalChinese), "其他地區（\(board.elsewhere.count)）")

@@ -106,6 +106,10 @@ final class TrainDiagramAnomalyAdvisorTests: XCTestCase {
         let result = report([late], plans)
         XCTAssertEqual(result.anomalies.first?.kind, .terminalTurnaroundShortfall)
         XCTAssertEqual(result.anomalies.first?.impactSec, 1)
+        XCTAssertEqual(report([late], plans, language: .traditionalChinese).anomalies.first?.detail,
+                       "終點站折返時間估計不足 1 秒")
+        XCTAssertEqual(report([late], plans, language: .japanese).anomalies.first?.detail,
+                       "終着駅での折り返し時間が約1秒不足")
         let atTerminal = sample(1, due: due, arrived: due + margin + 10)
         XCTAssertEqual(report([atTerminal], plans).anomalies.first?.impactSec, 10)
         let early = sample(1, due: due, arrived: due - 20)

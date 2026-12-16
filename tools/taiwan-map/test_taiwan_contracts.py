@@ -30,6 +30,30 @@ def segment(contract, line_id, first):
     return next(entry for entry in line(contract, line_id)["segments"] if entry["from"] == first)
 
 
+def pending_south_link(contract):
+    """`contract` with the South-Link Line as decision 1357 recorded it
+    before decision 1601 put it on sale: wave 4, no sale, its depot and
+    timetable planned, the timetable bundled ahead of the sale (decision
+    1402), and none of it in the game's lists."""
+    south = line(contract, "南迴線")
+    south["sale"], south["wave"] = None, 4
+    contract["planned"]["depots"] = [{"name": "枋寮留置線", "at": "枋寮", "serves": ["南迴線"], "sidings": [4, 6], "wave": 4}]
+    contract["planned"]["timetables"] = [{"line": "南迴線", "file": "tra-south-link-schedule.json", "wave": 4}]
+    game = contract["game"]
+    game["on_sale"].remove("南迴線")
+    game["track_profiles"].remove("tra:南迴線")
+    del game["depots"]["tra:南迴線"]
+    game["timetables_bundled"] = ["tra-south-link-schedule.json"]
+    return contract
+
+
+def game_before_the_south_link(game):
+    """`game` as it was before decision 1601: no runs of the South-Link
+    Line, its timetable file already bundled."""
+    game["branch_runs"] = [entry for entry in game["branch_runs"] if entry["network"] != "南迴線"]
+    return game
+
+
 class Contract(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -229,8 +253,11 @@ class TheContractItself(Contract):
         self.assertFinds(tc.check_sale(contract), "JIJI", "not two of its stations")
 
     def test_wave_0_is_a_line_for_sale(self):
-        self.assertEqual({entry["id"]: entry["wave"] for entry in self.contract["lines"] if entry["wave"]},
-                         {"南迴線": 4})
+        # Decision 1601: the South-Link Line, the last of the waves, is for sale.
+        self.assertEqual({entry["id"]: entry["wave"] for entry in self.contract["lines"] if entry["wave"]}, {})
+        line(self.contract, "南迴線")["wave"] = 4
+        self.assertFinds(tc.check_shape(self.contract), "南迴線", "wave 4", "recorded")
+        pending_south_link(self.contract)
         line(self.contract, "南迴線")["wave"] = 0
         self.assertFinds(tc.check_shape(self.contract), "南迴線", "wave 0")
         line(self.contract, "南迴線")["wave"] = 4
@@ -258,9 +285,12 @@ class TheContractItself(Contract):
         self.assertFinds(tc.check_pronunciation(self.contract), "ja_policy")
 
     def test_what_later_waves_add(self):
-        planned = self.contract["planned"]
-        # The Taitung Line's depots and timetable are in the game since
-        # decision 1363; the South-Link Line's are still to come.
+        # Decision 1601: every wave's depots and timetables are in the
+        # game; the South-Link Line's, as they were planned before it went
+        # on sale, show what the checks refuse.
+        self.assertEqual(self.contract["planned"], {"depots": [], "timetables": []})
+        planned = pending_south_link(self.contract)["planned"]
+        self.assertEqual(tc.check_planned(self.contract), [])
         self.assertEqual([depot["at"] for depot in planned["depots"]], ["枋寮"])
         self.assertEqual([entry["line"] for entry in planned["timetables"]], ["南迴線"])
         planned["depots"][0]["at"] = "池上站"
@@ -379,10 +409,10 @@ class TheContractAgainstTheGame(Contract):
         self.assertEqual(runs["北迴線"]["stops"][0::12], ["蘇澳新", "花蓮"])
         # Decision 1363: the Taitung Line, sold from Taitung to Hualien.
         self.assertEqual(runs["臺東線"]["stops"][0::26], ["臺東", "花蓮"])
-        # The South-Link timetable is already bundled (decision 1402,
-        # game.timetables_bundled); a planned timetable found in the game is
-        # test_a_timetable_bundled_before_its_line_is_for_sale's case.
-        self.game["branch_runs"].append({"network": "南迴線", "stops": ["枋寮", "臺東"], "tracks": {}})
+        # Decision 1601: the South-Link Line, sold from Fangliao to Taitung.
+        self.assertEqual(runs["南迴線"]["stops"][0::11], ["枋寮", "臺東"])
+        # Its runs with the contract as it was before its sale.
+        pending_south_link(self.contract)
         problems = tc.check_sale_in_game(self.contract, self.game)
         self.assertFinds(problems, "JIJI is recorded as sold along")
         self.assertFinds(problems, "PINGXI's platform_tracks")
@@ -391,8 +421,12 @@ class TheContractAgainstTheGame(Contract):
         self.assertFinds(tc.check_sale_in_game(self.contract, self.game), "SHALUN is recorded as for sale", "no runs")
 
     def test_a_timetable_bundled_before_its_line_is_for_sale(self):
-        # Decision 1402: the South-Link timetable is in the game, the line not yet for sale.
-        self.assertEqual(self.contract["game"]["timetables_bundled"], ["tra-south-link-schedule.json"])
+        # Decision 1402: the South-Link timetable was in the game before
+        # the line was for sale (decision 1601), as the game and the
+        # contract were then.
+        self.assertEqual(self.contract["game"]["timetables_bundled"], [])
+        pending_south_link(self.contract)
+        game_before_the_south_link(self.game)
         self.assertIn("tra-south-link-schedule.json", self.game["files"])
         self.assertIsNone(line(self.contract, "南迴線").get("sale"))
         self.assertEqual(tc.check_sale_in_game(self.contract, self.game), [])
@@ -412,6 +446,7 @@ class TheContractAgainstTheGame(Contract):
 
     def test_a_bundled_timetable_whose_line_goes_on_sale(self):
         # Selling the South-Link Line leaves its planned entry and bundled file behind until both are dropped.
+        pending_south_link(self.contract)
         south = line(self.contract, "南迴線")
         south["sale"], south["wave"] = {"network": "南迴線", "from": "枋寮", "to": "臺東"}, 0
         self.assertFinds(tc.check_planned(self.contract), "tra-south-link-schedule.json", "already for sale")
@@ -590,7 +625,7 @@ class TheGamesSource(Contract):
             tc.depots(SWIFT_DEPOTS, {})
 
     def test_the_game_as_it_is(self):
-        self.assertEqual(sorted(self.swift["names"]), ["JIJI", "LIUJIA", "NEIWAN", "PINGXI", "SHALUN", "SHENAO", "北迴線", "宜蘭線", "臺東線"])
+        self.assertEqual(sorted(self.swift["names"]), ["JIJI", "LIUJIA", "NEIWAN", "PINGXI", "SHALUN", "SHENAO", "北迴線", "南迴線", "宜蘭線", "臺東線"])
         self.assertEqual(self.swift["double_track"], ["LIUJIA", "SHALUN", "北迴線", "宜蘭線"])
         self.assertEqual(self.swift["names"]["宜蘭線"], ("Yilan Line", "宜蘭線"))
         self.assertEqual(self.swift["names"]["北迴線"], ("North-Link Line", "北迴線"))
@@ -598,13 +633,18 @@ class TheGamesSource(Contract):
         self.assertEqual(self.swift["depots"]["tra:北迴線"], ["hualien"])
         self.assertEqual(self.swift["names"]["臺東線"], ("Taitung Line", "臺東線"))
         self.assertEqual(self.swift["depots"]["tra:臺東線"], ["taitung", "yuli"])
-        self.assertEqual([each for each in self.swift["track_profiles"] if each.startswith("tra:")], ["tra:臺東線"])
+        # Decision 1601: the South-Link Line, its profile and the Fangliao sidings.
+        self.assertEqual(self.swift["names"]["南迴線"], ("South-Link Line", "南迴線"))
+        self.assertEqual(self.swift["depots"]["tra:南迴線"], ["fangliao"])
+        self.assertEqual([each for each in self.swift["track_profiles"] if each.startswith("tra:")], ["tra:臺東線", "tra:南迴線"])
         self.assertEqual(self.swift["aliases"]["新城(太魯閣)"], "新城")
         for check in (tc.check_sale_in_swift, tc.check_spoken_in_swift, tc.check_aliases_in_swift):
             self.assertEqual(check(self.contract, self.swift), [], check.__name__)
 
     def test_a_line_that_goes_on_sale_must_be_recorded(self):
-        self.swift["names"]["南迴線"] = ("South-Link Line", "南迴線")
+        # The South-Link Line on sale in the game, the contract as it was
+        # before (decision 1601).
+        pending_south_link(self.contract)
         problems = tc.check_sale_in_swift(self.contract, self.swift)
         self.assertFinds(problems, "game.on_sale")
         self.assertFinds(problems, "南迴線 is for sale in the game", "move it to wave 0")
@@ -620,9 +660,11 @@ class TheGamesSource(Contract):
         self.assertFinds(problems, "NEIWAN's sale.double_track is False")
 
     def test_a_profile_a_japanese_name_or_a_depot_of_the_tras_must_be_recorded(self):
-        self.swift["track_profiles"].append("tra:南迴線")
+        # The South-Link Line's profile and depot in the game (decision
+        # 1601), the contract without them.
+        self.contract["game"]["track_profiles"].remove("tra:南迴線")
+        del self.contract["game"]["depots"]["tra:南迴線"]
         self.swift["japanese_line_names"].append("tra_sched|宜蘭線")
-        self.swift["depots"]["tra:南迴線"] = ["fangliao"]
         problems = tc.check_sale_in_swift(self.contract, self.swift)
         self.assertFinds(problems, "game.track_profiles", "tra:南迴線")
         self.assertFinds(problems, "game.japanese_line_names", "tra_sched|宜蘭線")
@@ -664,7 +706,8 @@ class TheLedger(Contract):
         self.assertEqual(text.count("\n| "), 8)
         for words in ("| 北迴線（花蓮–蘇澳新） | 13 | 79.6 km | 雙 79.6 km | 已開賣 `北迴線`（蘇澳新–花蓮，鋪雙線） | 0 |", "| 臺東線（臺東–花蓮） | 27 | 151.3 km | 雙 50.0 km、單 101.3 km |",
                       "已開賣 `NEIWAN`（竹中–內灣，鋪單線）", "已開賣 `宜蘭線`（八堵–蘇澳，鋪雙線）", "沒有英文、日文站名的站：新馬\n", "太麻里→太麻李",
-                      "已先收進遊戲、路線未開賣的時刻表：tra-south-link-schedule.json\n"):
+                      "| 南迴線（枋寮–臺東） | 12 | 98.1 km | 雙 23.2 km、單 74.9 km | 已開賣 `南迴線`（枋寮–臺東，鋪單雙線混合） | 0 |",
+                      "已先收進遊戲、路線未開賣的時刻表：沒有\n"):
             self.assertIn(words, text)
 
     def test_the_command(self):

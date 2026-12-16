@@ -839,6 +839,29 @@ extension GameWorld {
         return parts
     }
 
+    /// Decision 1626: waiting out on the line needs a stricter check than
+    /// borrowing track for a detour. Even the default route must be one-way.
+    /// Include the candidate's own return and every pattern on its line,
+    /// including those without a second train placed to run them.
+    func hasOpposingTraffic(_ reverse: Set<TrackTraversal>, for candidate: Train, memo: inout DirectionMemo) -> Bool {
+        let parts = opposingParts(for: candidate, memo: &memo)
+        if parts.directions.contains(where: { !$0.isDisjoint(with: reverse) }) { return true }
+        if !serviceDirections(of: candidate, memo: &memo).isDisjoint(with: reverse) { return true }
+        if let line = assignedLine(of: candidate.id, memo: &memo) {
+            for service in 0..<line.serviceCount {
+                for plan in linePlans(of: line, service: service, length: candidate.length, memo: &memo) {
+                    if !plan.planned.directions.isDisjoint(with: reverse) { return true }
+                }
+            }
+        }
+        // A manual movement has no service plan. Also check bodies and
+        // paths already set, even beyond the track currently reserved.
+        return trains.contains { other in
+            other.id != candidate.id && other.position != nil &&
+                !ways(of: other).isDisjoint(with: reverse)
+        }
+    }
+
     /// Decision 1235 (TICK-PERF-2): ``opposingParts(for:memo:)`` for
     /// `candidate` as ``scheduledBerthPath(_:from:target:stop:normal:plan:berthPenalty:edgePenalty:memo:)``
     /// asks it (the train standing where it would set off, along its

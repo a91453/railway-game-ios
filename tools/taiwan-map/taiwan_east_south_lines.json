@@ -11,7 +11,7 @@
   "tracks": "RailwayGameApp/Resources/RealRailways/tra_track_sections.json 的 pairs（站間股道數）",
   "passing_tracks": "RailwayGameApp/Resources/RealRailways/tra_overtake_tracks.json 的 dirs（各方向可停股數的最大值）",
   "sale": "Sources/GamePresentation/RealLineAcquisition.swift 的 RealBranchLine.names、doubleTrack 與 tra_branch_runs.json 的 stops、tracks",
-  "line_names": "已開賣的線取 RealBranchLine.names；北迴線、臺東線、南迴線的英文是台鐵的 North-Link、Taitung、South-Link Line；北迴線的日文「北廻線」照參考網站的日文介面，已在遊戲的翻譯表（決策 1360）；臺東線、南迴線的日文是候選",
+  "line_names": "已開賣的線取 RealBranchLine.names；北迴線、臺東線、南迴線的英文是台鐵的 North-Link、Taitung、South-Link Line；北迴線的日文「北廻線」照參考網站的日文介面，已在遊戲的翻譯表（決策 1360）；臺東線的日文「台東線」（決策 1363）、南迴線的日文「南廻線」（決策 1601）已在遊戲的翻譯表",
   "double_track_real": "維基百科各線條目的正線數目（2026-12-13 讀）：北迴線複線；內灣線新竹–竹中雙線、竹中–內灣單線；沙崙線全線雙線；南迴線只有中央號誌–古莊號誌雙線"
  },
  "station_data_aliases": {"新城 (太魯閣)": "新城"},
@@ -137,9 +137,9 @@
    "kind": "trunk",
    "zh": "南迴線",
    "en": "South-Link Line",
-   "ja": "南迴線",
-   "wave": 4,
-   "sale": null,
+   "ja": "南廻線",
+   "wave": 0,
+   "sale": {"network": "南迴線", "from": "枋寮", "to": "臺東", "double_track": false, "mixed": true, "platform_tracks": {"枋寮": 3, "加祿": 4, "內獅": 1, "枋山": 2, "枋野": 3, "大武": 3, "瀧溪": 3, "金崙": 3, "太麻里": 2, "知本": 2, "康樂": 2, "臺東": 4}},
    "stations": [
     {"name": "枋寮", "code": "5120", "km": 0, "lat": 22.368247, "lon": 120.595286, "en": "Fangliao", "ja": "枋寮", "passing_tracks": 2},
     {"name": "加祿", "code": "5130", "km": 5.36, "lat": 22.330951, "lon": 120.625001, "en": "Jialu", "ja": "加禄", "passing_tracks": 4},
@@ -289,20 +289,16 @@
   "ja_needs_reading": ["富里", "東里", "玉里", "新城 (太魯閣)", "和平", "大富", "萬榮", "鳳林", "平和", "太麻里", "知本", "大武", "瀧溪", "金崙", "枋寮", "加祿"]
  },
  "planned": {
-  "depots": [
-   {"name": "枋寮留置線", "at": "枋寮", "serves": ["南迴線"], "sidings": [4, 6], "wave": 4}
-  ],
-  "timetables": [
-   {"line": "南迴線", "file": "tra-south-link-schedule.json", "wave": 4}
-  ]
+  "depots": [],
+  "timetables": []
  },
  "game": {
-  "on_sale": ["JIJI", "LIUJIA", "NEIWAN", "PINGXI", "SHALUN", "SHENAO", "北迴線", "宜蘭線", "臺東線"],
+  "on_sale": ["JIJI", "LIUJIA", "NEIWAN", "PINGXI", "SHALUN", "SHENAO", "北迴線", "南迴線", "宜蘭線", "臺東線"],
   "double_track": ["LIUJIA", "SHALUN", "北迴線", "宜蘭線"],
-  "track_profiles": ["tra:臺東線"],
+  "track_profiles": ["tra:南迴線", "tra:臺東線"],
   "japanese_line_names": [],
-  "depots": {"tra:北迴線": ["hualien"], "tra:宜蘭線": ["yilanBadu", "yilanDepot", "yilanSuaoxin"], "tra:臺東線": ["taitung", "yuli"]},
-  "timetables_bundled": ["tra-south-link-schedule.json"],
+  "depots": {"tra:北迴線": ["hualien"], "tra:南迴線": ["fangliao"], "tra:宜蘭線": ["yilanBadu", "yilanDepot", "yilanSuaoxin"], "tra:臺東線": ["taitung", "yuli"]},
+  "timetables_bundled": [],
   "stations_without_names": ["新馬"],
   "cab_audio_languages": ["en-US", "zh-TW"],
   "zh_spoken": {"太麻里": "太麻李", "猴硐": "侯洞", "玉里": "玉李"},

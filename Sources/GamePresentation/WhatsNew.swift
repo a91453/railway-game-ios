@@ -39,6 +39,50 @@ public enum WhatsNew {
     /// The released builds' news, the newest first. The next build's lines
     /// wait in `WhatsNewNext/` until its release.
     public static let entries: [Entry] = [
+        // 175: Taiwan South-Link Line + Fangliao sidings + Breezy Blue 6-car (1601), Taichung Green Line + Beitun Depot (1607), Kaohsiung Orange Line + Daliao Depot (1617); 3D cutaway (1615), Meitetsu 2200 (1602) & 5 Kansai/Nagoya bogie R3/R4 upgrades (1608-1613); 12/11 feedback #1 line hours shortcut (1625) & #3 double-track block advance behind standing train (1626); quad-track UI (1606), traffic overlay bottlenecks (1612), station SDO guide (1614), HSR-air pricing (1616), seasonal tourism board (1618), offline map storage budget + PrivacyInfo (1619), diagram anomaly (1620), turnaround crew (1621), holiday ops (1622), IC clearing (1623), reliability 3.01x & TPH capacity insight (1624).
+        Entry(
+            id: "2026-12-16-175",
+            items: [
+                Line(
+                    english: "On the Taiwan real-world map you can buy the South-Link Line from Fangliao to Taitung, meeting the Taitung Line at Taitung. The Blue Train on the line now shows as its own blue coaches.",
+                    chinese: "臺灣實景地圖可以買南迴線（枋寮到臺東），在臺東接臺東線；沿線的藍皮解憂號也換成自己的藍色車廂。"
+                ),
+                Line(
+                    english: "Taiwan's real-world map adds the Taichung Metro Green Line and Kaohsiung Metro Orange Line, complete with Beitun and Daliao Depots.",
+                    chinese: "台灣實景地圖新增台中捷運綠線與高雄捷運橘線，並附北屯機廠與大寮機廠。"
+                ),
+                Line(
+                    english: "3D map and photo mode add a building cutaway view, Meitetsu 2200 joins the showcase, and five Kansai and Nagoya trains receive bogie refinements.",
+                    chinese: "3D 地圖與拍照模式新增建築剖面透視；展示櫃新增名鐵 2200 系，並精修關西與名古屋五款列車轉向架。"
+                ),
+                Line(
+                    english: "Lines list now shows operating hours with one-tap first and last train setup, and quad-track corridors let you pick local or express tracks.",
+                    chinese: "路線總覽直接顯示營運時間並支援一鍵設定首末班車；四軌路段新增快慢線股道選擇與停靠設定。"
+                ),
+                Line(
+                    english: "On double-track lines with block sections, following trains now advance to the last clear block outside a station instead of waiting at the previous stop.",
+                    chinese: "複線閉塞區間中，前車停靠車站時後車可推進至站外最後安全閉塞分界點等候，不再留在前一站空等。"
+                ),
+                Line(
+                    english: "Station, timetable, and train diagram panels add delay anomaly checks, turnaround crew estimates, holiday surge forecasts, SDO door guides, and capacity insights.",
+                    chinese: "車站、時刻表與運行圖新增異常偵測、折返整備、假日尖峰預估、選擇性車門引導、體感延誤與容量洞察。"
+                ),
+                Line(
+                    english: "Tourism, economy, and settings add seasonal special train boards, HSR-air fare advice, IC fare clearing summaries, and offline map cache budgets.",
+                    chinese: "觀光、財務與設定頁新增季節觀光專列看板、高鐵航空比價建議、電子票證拆帳摘要與離線地圖空間管理。"
+                ),
+            ],
+            fixes: [
+                Line(
+                    english: "Fixed single-track head-on waits, depot return blocking, and Taitung berth deadlocks on Taiwan's eastern and southern lines.",
+                    chinese: "修正東部與南迴單線對向長途車卡死、回送進機廠受阻及臺東站換股互鎖問題。"
+                ),
+                Line(
+                    english: "Fixed Japanese capacity limit phrasing and added the required disk space API declaration for offline map storage.",
+                    chinese: "修正日文路線容量上限敘述，並補齊離線地圖快取所需的磁碟空間隱私宣告。"
+                ),
+            ]
+        ),
         // 174: Taitung Line + Guanshan Old/Fuli/Yuli 3D stations (1407, 1529, 1563), Kansai Wave 3 15 trains, 5 on lines and 10 in the showcase, + Kansai 3D doors (1453-1475, 1458, 1462, 1530), Nagoya Wave 1 7 showcase trains (1550-1555, 1567), streetscape + HK footbridges/slopes (1392, 1463); save header streaming (1456), depot census/order (1445, 1398), Japanese news/credits (1528, 1561). Decision 1596 (REVIEW-L55 P2-2): lines claiming Shinkansen sound barriers, selective door operation, the Keikyu coordinates, the offline cache and the iPad HUD, none of them wired into the app, removed.
         Entry(
             id: "2026-12-15-174",

@@ -27,6 +27,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+from audit_hygiene import FORBIDDEN, TEST_DIGESTS, contains_forbidden
+
 SPEC = ROOT / "Sources/GamePresentation/HSRAirCompetitionPricingSpec.swift"
 ENGINE = ROOT / "Sources/GamePresentation/HSRAirCompetitionPricingEngine.swift"
 TESTS = ROOT / "Tests/GamePresentationTests/HSRAirCompetitionPricingTests.swift"
@@ -37,11 +40,6 @@ RECORD_LINE = re.compile(r'^\s*(HSRAirCompetitionPricing\w+)\((.*)\),?\s*\Z')
 CONSTANT = re.compile(r'static let (\w+) = (-?[0-9][0-9_]*)[ \t]*(?=\n|\Z)')
 FLOAT_TOKENS = re.compile(r'\b(Double|Float|Float32|Float64|Float80|CGFloat|Decimal|NSDecimalNumber)\b')
 DOLLAR = chr(36)
-FORBIDDEN = (
-    "@" + "claude", "/Us" + "ers/", "chien" + "linyeh", "railway-assets" + "-private",
-    "railway-reference" + "-private", "duet" + "-ultra", "Swift" + "RailMac", "upd" + "ate/",
-    "reference" + "_snapshot", "rail" + "-reference", "site_archive" + "_clean",
-)
 DISTANCE_SWEEP = range(150, 3001, 10)
 
 
@@ -332,15 +330,14 @@ def doc_rows(doc_text):
     return rows
 
 
-def hygiene_problems(texts):
+def hygiene_problems(texts, digests=FORBIDDEN):
     problems = []
     for name, text in texts:
         for number, line in enumerate(text.splitlines(), 1):
             if DOLLAR in line:
                 problems.append(f"{name}:{number} has a dollar sign")
-            for word in FORBIDDEN:
-                if word in line:
-                    problems.append(f"{name}:{number} has a forbidden word")
+            if contains_forbidden(line, digests):
+                problems.append(f"{name}:{number} has a forbidden word")
     return problems
 
 
@@ -498,8 +495,8 @@ def selftest():
     assert any("floating" in p for p in check(spec_text, doc_text, floaty, tests_text, audit_text)[0])
     dollar = engine_text + "\n// " + DOLLAR + "0\n"
     assert any("dollar" in p for p in check(spec_text, doc_text, dollar, tests_text, audit_text)[0])
-    leaky = doc_text + "\n" + FORBIDDEN[1] + "\n"
-    assert any("forbidden" in p for p in check(spec_text, leaky, engine_text, tests_text, audit_text)[0])
+    leaky = "clean line\nMixed case at the end: DeCiSiOn"
+    assert hygiene_problems([("Sample", leaky)], TEST_DIGESTS) == ["Sample:2 has a forbidden word"]
     print("selftest: OK")
     return 0
 

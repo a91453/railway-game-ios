@@ -235,6 +235,7 @@ extension TranslationTable {
 3D frames on screen, following a train	3Dの画面表示フレーム（列車追従）
 3D isn't available on this device.	この端末では3Dを利用できません。
 3D lighting now shifts smoothly by sun elevation from neutral daylight to warm amber dusk and cool blue night, with soft warm-amber ground pools under streetlights and ahead of running train headlights.	3D照明が太陽高度に合わせて昼・夕暮れ・深夜へ滑らかに移り変わり、街灯や列車ヘッドライト前方に柔らかな光だまりが広がります。
+3D map and photo mode add a building cutaway view, Meitetsu 2200 joins the showcase, and five Kansai and Nagoya trains receive bogie refinements.	3Dマップと写真モードに建物の断面ビューを追加。展示に名鉄2200系が加わり、関西・名古屋の5形式の台車も精密化しました。
 3D map panning compensates for oblique tilt, train cameras gently bank into curves, aircraft land with a smooth flare and tight take-off tracking, and station crowds stay clear of tracks.	3Dマップの斜め移動に遠近補正を加え、列車カメラのカーブ傾斜や航空機の自然なフレア着陸、ホーム上の線路離隔を強化しました。
 3D map: {0}	3D地図：{0}
 3D roads across Taiwan, Kyushu, Hong Kong and Rovaniemi now follow surveyed ground elevations for smoother hillsides and fewer floating roads.	台湾・九州・香港・ロヴァニエミの3D道路が実測標高に沿うようになり、坂道がなめらかで浮きや埋まりが減りました。
@@ -408,6 +409,7 @@ extension TranslationTable {
 {0} km	{0} km
 {0} km and more	{0} km以上
 {0} km · {1} min a flight · {2} a passenger · {3} seats a day	{0} km · 1便{1}分 · 1人{2} · 1日{3}席
+{0} km/h · {1} s · single track up to {2} pairs/h	{0} km/h・通過に{1}秒・単線で毎時最大{2}往復
 {0} km² ({1} × {2} km)	{0} km²（{1} × {2} km）
 {0} late, up to {1} min	遅れ{0}本、最大{1}分
 {0} leaves {1} at {2}.	{0}は{2}に{1}を発車します。

@@ -704,7 +704,7 @@ struct StationPanel: View {
         }
     }
 
-    /// One way to make the journey in three lines, and its rides when
+    /// One way to make the journey, how it feels, and its rides when
     /// tapped; a ride that starts with a walk says so first.
     private func journeyOptionRow(_ option: JourneyPlan.Option, index: Int, language: DisplayLanguage) -> some View {
         let rows = option.rows(in: language)
@@ -736,6 +736,14 @@ struct StationPanel: View {
             .accessibilityHint(Text(verbatim: language.text("Shows or hides each ride.", "顯示或隱藏每一段。")))
             .accessibilityAddTraits(.isButton)
             .accessibilityIdentifier("journey.option.\(index)")
+            // Keep the summary outside the button's combined VoiceOver label.
+            if let summary = option.perceivedSummaryText(in: language), !summary.isEmpty {
+                Text(verbatim: summary)
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(Theme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("station.journey.perceived")
+            }
             if isOpen {
                 ForEach(rows.legs) { leg in
                     VStack(alignment: .leading, spacing: 2) {

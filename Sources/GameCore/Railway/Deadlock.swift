@@ -583,10 +583,27 @@ extension GameWorld {
             let station = train.timetable[stop].station
             // The berths the other trains on their way there will stand at.
             var taken: Set<TrackEdgeID> = []
+            var fallback: Set<TrackEdgeID> = []
             for other in trains where other.id != train.id {
-                guard case .travellingToStop(let call, _)? = other.execution, other.timetable[call].station == station else { continue }
+                guard case .travellingToStop(let call, _)? = other.execution,
+                      other.timetable[call].station == station else { continue }
                 if let last = other.movement.edges.last {
-                    taken.insert(last)
+                    // Decision 1601: only a stopped pull-out waiting behind
+                    // this terminating service can yield its berth, and only
+                    // when no other free berth is available.
+                    if blockSections, stopped, blocked, !train.isDeadheading,
+                       train.call(after: stop, cycle: cycle) == nil,
+                       other.isDeadheading, let origin = other.timetable.first?.station,
+                       self.station(id: origin)?.isDepot == true,
+                       Self.comesThrough(other, position), case .onEdge(let here, _) = position,
+                       pathAhead(of: other).first(where: { $0.edge == here.edge }) == here,
+                       waitingRoute(of: other, memo: &dispatch.directions)?.departs == false,
+                       holder(of: envelopeCover(of: other), except: other.id,
+                              holders: trackHolders(memo: &dispatch.directions)) == train.id {
+                        fallback.insert(last)
+                    } else {
+                        taken.insert(last)
+                    }
                 } else if case .onEdge(let traversal, _)? = other.position {
                     taken.insert(traversal.edge)
                 }
@@ -595,19 +612,37 @@ extension GameWorld {
             let left = routeLength(of: train)
             let (limit, overflow) = left.addingReportingOverflow(Self.detourAllowance)
             var best: (train: Train, distance: Int64)?
+            var borrowed: (train: Train, distance: Int64)?
             for berth in berths(of: station, length: train.length) where !taken.contains(berth.traversal.edge) {
+                let yields = fallback.contains(berth.traversal.edge)
+                if yields && best != nil { continue }
+                let shortest = (yields ? borrowed?.distance : best?.distance) ?? Int64.max
                 guard let free = path(from: position, toStation: station, length: train.length, avoiding: blocking, only: berth),
                       let way = path(from: position, toStation: station, length: train.length, avoiding: blocking,
                                      forbidden: forbidden.subtracting(terminusTraversals(along: free, to: station)), only: berth),
-                      way.distance > 0, overflow || way.distance <= limit, way.distance < best?.distance ?? .max,
+                      way.distance > 0, overflow || way.distance <= limit, way.distance < shortest,
                       case .granted(let granted) = reserving(stopped ? rerouted(train, along: way, stop: stop, cycle: cycle) : diverted(train, along: way, left: left),
                                                              following: true, memo: &dispatch.directions)
                 else { continue }
-                best = (granted, way.distance)
+                if yields { borrowed = (granted, way.distance) } else { best = (granted, way.distance) }
             }
-            if let best { return best.train }
+            if let chosen = best ?? borrowed { return chosen.train }
         }
         return nil
+    }
+
+    /// Decision 1601: whether `other`'s way, past the track it is on, goes
+    /// through `position`: it comes behind the train standing there and
+    /// reaches its berth only after that train has gone on, so its berth
+    /// is not one ``berthChange(memo:)`` keeps that train from. At Taitung,
+    /// with the Taitung and South-Link lines bought, a train from Hualien
+    /// stood short of its platform, where a train with no service stood,
+    /// and the empty run out of the Taitung Depot behind it was bound for
+    /// the one free platform of the Taitung Line: none of the three moved
+    /// again that evening.
+    static func comesThrough(_ other: Train, _ position: TrainPosition) -> Bool {
+        guard case .onEdge(let here, _) = position else { return false }
+        return other.movement.edges.dropFirst(other.movement.cursor + 1).contains(here.edge)
     }
 
     /// Decision 1111: whether `train`, with block sections, waits short of

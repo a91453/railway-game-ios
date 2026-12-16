@@ -30,9 +30,11 @@ struct TimetableEditor: View {
                     if let line = session.world.lineTrainTimetable(of: train.id, in: session.language) {
                         lineSection(line)
                         tripSection(train)
+                        turnaroundSection(train)
                         lineActionsSection(line)
                     } else {
                         overviewSection(train)
+                        turnaroundSection(train)
                         stopsSection(train)
                         addSection(train)
                     }
@@ -151,6 +153,53 @@ struct TimetableEditor: View {
             }
         } footer: {
             Text("A trip under way is finished first; after that the train's timetable is its own to change.")
+        }
+    }
+
+    // MARK: - Both kinds of timetable
+
+    @ViewBuilder
+    private func turnaroundSection(_ train: Train) -> some View {
+        if let advice = TimetableTurnaroundAdvisor.summary(
+            world: session.world, trainID: train.id, language: session.language
+        ) {
+            Section {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(verbatim: advice.statusText)
+                        .bold()
+                        .foregroundStyle(turnaroundColor(advice.decision.statusCode))
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(Theme.chip, in: RoundedRectangle(cornerRadius: 8))
+                        .accessibilityIdentifier("timetable.turnaroundStatus")
+                    Text(verbatim: advice.conclusion)
+                    Text(verbatim: advice.windowText)
+                    Text(verbatim: advice.minimumText)
+                        .bold()
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(verbatim: advice.clearanceText)
+                        Text(verbatim: advice.parallelText)
+                        Text(verbatim: advice.relayText)
+                    }
+                    .font(.footnote)
+                    .foregroundStyle(Theme.textSecondary)
+                }
+                .font(.subheadline)
+                .monospacedDigit()
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("timetable.turnaroundAdvisory")
+            } header: {
+                Text(verbatim: advice.title)
+            }
+        }
+    }
+
+    private func turnaroundColor(_ status: TurnaroundStatusCode) -> Color {
+        switch status {
+        case .onTime: Theme.success
+        case .recovered, .reserveSubstituted: Theme.warning
+        case .delayedOutbound, .returnRunCancelled, .rejected: Theme.error
         }
     }
 

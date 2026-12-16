@@ -62,7 +62,7 @@ public enum Map3DOsakaMetro20 {
 
     /// Decision 782 / Decision 1613: its set, near and far, its showcase
     /// row (six fixed cars) and its cars' triangles (1,456 to 4,064; R3
-    /// DS-20 bogie refresh in `railway-assets-private-2` PR #1616) and
+    /// DS-20 bogie refresh in 素材庫 PR #1616) and
     /// lengths (18.70 m and 18.90 m).
     static let registration = Map3DTrainRegistration(
         id: "osakaMetro20",

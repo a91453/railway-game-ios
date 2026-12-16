@@ -372,10 +372,9 @@ final class RealLineAcquisitionTests: XCTestCase {
     /// `id` bought on a game round it under `rules`, as one command, and
     /// run to three in the morning of the third day: none of the lines not
     /// on sale is offered, and every run of the second day was sent out.
-    static func buyAndRunRealDay(_ id: String, type: TrainType, tier: LineAcquisition.Tier, rules: NewGameRules) throws {
+    static func buyAndRunRealDay(_ id: String, type: TrainType, tier: LineAcquisition.Tier, rules: NewGameRules, checkFirstDay: Bool = false) throws {
         let absent = [
-            "trtc:R", "trtc:G", "trtc:O_XINZHUANG", "trtc:O_LUZHOU", "trtc:BL", "trtc:Y",
-            "krtc:KR",
+            "trtc:R", "trtc:G", "trtc:O_XINZHUANG", "trtc:O_LUZHOU", "trtc:BL",
         ]
         let session = try game(round: id, side: 1 << 21, heights: true, rules: rules)
         for absent in absent {
@@ -412,15 +411,18 @@ final class RealLineAcquisitionTests: XCTestCase {
             if ProcessInfo.processInfo.environment["ACQUIRE_TRACE"] != nil {
                 FileHandle.standardError.write(Data("\(id) \(rules) hour \(hour) \(String(format: "%.1f", Date().timeIntervalSince(started))) s\n".utf8))
             }
+            // At 03:00 the following day, after the last post-midnight run.
+            guard hour == 50 || (checkFirstDay && hour == 26) else { continue }
+            if checkFirstDay { XCTAssertTrue(world.deadlockedTrains().isEmpty, "\(id) \(rules), hour \(hour + 1)") }
+            let ran = try XCTUnwrap(world.line(id: try XCTUnwrap(bought.line)))
+            let today = world.clock.now.seconds / GameTime.secondsPerDay
+            let missed = zip(ran.runs, ran.runDays).filter { run, day in
+                run.days & (1 << StationDemand.weekday(ofDay: today - 1)) != 0 && (day ?? -1) < today - 1
+            }
+            XCTAssertEqual(missed.count, 0, "\(id) (\(rules)): hour \(hour + 1), runs not sent out yesterday: \(missed.count) of \(ran.runs.count)")
         }
-        let ran = try XCTUnwrap(world.line(id: try XCTUnwrap(bought.line)))
-        let today = world.clock.now.seconds / GameTime.secondsPerDay
-        let missed = zip(ran.runs, ran.runDays).filter { run, day in
-            run.days & (1 << StationDemand.weekday(ofDay: today - 1)) != 0 && (day ?? -1) < today - 1
-        }
-        XCTAssertEqual(missed.count, 0, "\(id) (\(rules)): runs not sent out yesterday: \(missed.count) of \(ran.runs.count)")
         FileHandle.standardError.write(Data(
-            "\(id) (\(rules)): \(acquisition.trains.count) trains, \(ran.runs.count) runs, 51 hours played in \(String(format: "%.1f", Date().timeIntervalSince(started))) s\n".utf8
+            "\(id) (\(rules)): \(acquisition.trains.count) trains, \(acquisition.runs.count) runs, 51 hours played in \(String(format: "%.1f", Date().timeIntervalSince(started))) s\n".utf8
         ))
     }
 

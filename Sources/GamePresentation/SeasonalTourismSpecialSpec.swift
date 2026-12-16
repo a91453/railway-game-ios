@@ -140,7 +140,7 @@ extension SeasonalTourismSpecialSpec {
             summary: GarageTrainStories.Trilingual(
                 "Lantern night fills the valley: extra railcars shuttle crowds from Ruifang up to Shifen, Pingxi and Jingtong.",
                 "天燈節湧入大批遊客，加開柴油客車從瑞芳往返十分、平溪與菁桐，把人潮送進山谷。",
-                "天灯祭の夜は谷が人でいっぱい。瑞芳から十分・平渓・菁桐へ気動車を増発して観客を運ぼう。"
+                "天灯祭の夜は谷が人でいっぱい。瑞芳から十分・平渓・菁桐へ気動車を増発して見物客を運ぶ。"
             )
         ),
         SeasonalTourismSpecialSpec(
