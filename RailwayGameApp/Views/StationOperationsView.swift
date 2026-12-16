@@ -3,7 +3,7 @@ import GamePresentation
 import SwiftUI
 
 /// The station panel's operations page (ARCHITECTURE decision 224, option
-/// A "月台俯視圖", `a91453/railway-reference-private: Railway/game-art-previews/docs/art/railway-ui-redesign-2026-10-14/s4-*.png`): how
+/// A "月台俯視圖", 素材庫 railway-ui-redesign-2026-10-14, s4): how
 /// many wait, each platform as a track seen from above with the train
 /// standing at it now and how busy it has been, then the weather of the
 /// next days. ``StationOperations`` works it out from the world; this view
@@ -58,9 +58,14 @@ struct StationOperationsSection: View {
             // Finding parallel tracks searches the network. Use a snapshot,
             // once per game day or edit, and discard a superseded result.
             let world = session.world
-            let advisory = await Task.detached(priority: .userInitiated) { [station, language] in
+            let handle = Task.detached(priority: .userInitiated) { [station, language] in
                 StationHolidayOperationsAdvisor.advisory(world: world, station: station, language: language)
-            }.value
+            }
+            let advisory = await withTaskCancellationHandler {
+                await handle.value
+            } onCancel: {
+                handle.cancel()
+            }
             guard !Task.isCancelled else { return }
             holiday = advisory.map { (key, $0) }
         }

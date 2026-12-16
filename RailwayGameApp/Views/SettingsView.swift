@@ -488,7 +488,8 @@ struct SettingsView: View {
                 }
                 .accessibilityIdentifier("settings.mapPack.reinstall")
             }
-            MapPackStorageSummary(playing: playingMapPack, revision: mapPackQueueChanges)
+            let storageLanguage = languageChoice.appleLanguages?.first.map { DisplayLanguage(localization: $0) } ?? .app
+            MapPackStorageSummary(playing: playingMapPack, revision: mapPackQueueChanges, language: storageLanguage)
                 .id(playingMapPack)
             // Decision 776, later: how each open city's map pack stands.
             ForEach(OverseasMap.allCases.filter(OverseasMaps.open.contains), id: \.self) { city in
@@ -1402,15 +1403,20 @@ struct SettingsView: View {
     }
 }
 
-/// Decision 1619. Only status changes refresh storage, never progress ticks.
+/// Refresh on status or language changes, never on progress ticks.
 private struct MapPackStorageSummary: View {
+    private struct RefreshKey: Equatable {
+        let revision: Int
+        let language: DisplayLanguage
+    }
+
     let playing: OverseasMap?
     let revision: Int
+    let language: DisplayLanguage
     @State private var summary: MapPackStorageAdvisor.ViewData?
     @State private var unavailable = false
 
     var body: some View {
-        let language = DisplayLanguage.app
         let title = MapPackStorageAdvisor.title(in: language)
         VStack(alignment: .leading, spacing: 6) {
             Text(verbatim: title)
@@ -1446,7 +1452,7 @@ private struct MapPackStorageSummary: View {
         .fixedSize(horizontal: false, vertical: true)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("settings.mapPack.storageSummary")
-        .task(id: revision) {
+        .task(id: RefreshKey(revision: revision, language: language)) {
             let result = await MapPackStorageAdvisor.load(playing: playing, language: language)
             guard !Task.isCancelled else { return }
             summary = result
