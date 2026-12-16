@@ -368,10 +368,12 @@ Fits {0} · {1} here (set: {2})	この区間は{0} · {1}まで（設定{2}両�
 Five original 3/4 departure melody presets are now in the Melody Workshop and Sound Hub to preview, customize, or share.	メロディ工房とサウンドハブに3/4拍子のオリジナル発車メロディ5種を追加し、試聴・編集・共有コード出力ができます。
 Fixed	修正
 Fixed Hakata's station building disappearing in 3D when adjacent tracks overlap and prevented THSR train tails from drifting off curves.	隣接線路が重なった際に博多駅舎が消える問題と、台湾高鉄の後尾車がカーブでずれる問題を修正しました。
+Fixed Japanese capacity limit phrasing and added the required disk space API declaration for offline map storage.	日本語の輸送力上限の表記を修正し、オフライン地図キャッシュに必要なディスク容量APIのプライバシー宣言を追加しました。
 Fixed Japanese news log and credits phrasing.	日本語のニュース履歴とクレジット表記を修正しました。
 Fixed a crash on iPad when tapping the 2D map's (i) attribution button.	iPadで2Dマップ右下の「(i)」データ提供元ボタンをタップした際にクラッシュする問題を修正しました。
 Fixed crashes and high CPU load while following trains or returning to 3D on large networks.	大規模路線網で3D追尾中や3Dに戻った際に高負荷やクラッシュが起きる不具合を修正しました。
 Fixed floating shadows beneath trains on viaducts and bridges, and added sloped coastal plinths so elevated stations like Beppu sit flush with the ground.	高架・橋上の列車の地面影が浮く不具合を修正し、別府駅など傾斜地の高架駅に基壇を設けて1階が地面に揃うようにしました。
+Fixed single-track head-on waits, depot return blocking, and Taitung berth deadlocks on Taiwan's eastern and southern lines.	台湾の東部・南廻線における単線対向列車の行き詰まり、回送入庫の閉塞、台東駅の番線変更デッドロックを修正しました。
 Fixed square sea seams and repeated island labels on Hong Kong's 2D base map (takes effect once the Hong Kong map pack updates).	香港2Dマップのビクトリア・ハーバーやラマ島周辺で見られた海の四角い継ぎ目と島名の重複を修正しました（香港パック更新後に反映）。
 Fixed the 3D manual-driving view menu flickering on FPS updates, improved high-speed location labels, and fixed 2D map reload after deleting a Japan pack.	3D手動運転の視点メニューのちらつき、高速列車追従時の現在地表示、日本の県パック削除後に2D地図が再読込されない不具合を修正しました。
 Flat	平坦

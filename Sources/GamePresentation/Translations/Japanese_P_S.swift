@@ -850,6 +850,7 @@ Station stamps collected: {0} and {1} more	駅スタンプを獲得：{0}ほか{
 Station stamps {0}	駅スタンプ {0}
 Station templates	駅テンプレート
 Station {0}	駅 {0}
+Station, timetable, and train diagram panels add delay anomaly checks, turnaround crew estimates, holiday surge forecasts, SDO door guides, and capacity insights.	駅・時刻表・ダイヤ画面に異常検知、折返し整備、連休需要予測、ドアカット案内、体感遅延・輸送力分析を追加しました。
 Station: {0}	駅：{0}
 Stationmaster	駅長
 Stations	駅

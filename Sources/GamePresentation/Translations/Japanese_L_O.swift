@@ -143,6 +143,7 @@ Line: {0}	路線：{0}
 Linear-motor metro	リニア地下鉄
 Lines	路線
 Lines and stations now show travel-time, frequency and transfer advice right in their panels.	路線や駅のパネルに所要時間・運転間隔・乗り換えの助言が表示されるようになりました。
+Lines list now shows operating hours with one-tap first and last train setup, and quad-track corridors let you pick local or express tracks.	路線一覧に運行時間を表示し、始発・終電をワンタップで設定可能に。複々線区間では緩行線・急行線の選択に対応しました。
 Lines: {0}	路線：{0}
 Link all three towns by rail	3つの町すべてを鉄道で結ぶ
 Link all {0} towns by rail	全{0}町を鉄道で結ぶ
@@ -735,6 +736,7 @@ On a real-world map, open Lines: Real lines for sale lists the TRA branch lines 
 On a real-world map, tap a search result and Build Here is there at once; places whose names match come first.	実在の地図の場所選びでは、検索結果をタップするとすぐ「ここに建設」を押せます。名前が一致する場所が先頭に並びます。
 On a trip: try again when it finishes	運行中：便が終わってから再試行
 On approach	進入中
+On double-track lines with block sections, following trains now advance to the last clear block outside a station instead of waiting at the previous stop.	複線閉塞区間では、先行列車が駅に停車中でも後続列車が手前の安全閉塞境界まで前進して待機できるようになりました。
 On narrow windows, Split View and the largest text sizes, the photo menus, map alerts, the delay choice and the next station while driving are no longer cut off.	狭いウィンドウやSplit View、最大の文字サイズでも、撮影メニュー、地図の通知、遅延の選択、運転中の次の駅名が切れなくなりました。
 On older iPhones the 3D map runs more smoothly and uses less battery.	古いiPhoneでも3D地図がなめらかに動き、電池も長持ちします。
 On sale · {0}	販売中 · {0}
@@ -780,6 +782,7 @@ On the TRA Yilan Line, limited expresses run as their own trains: the EMU3000, P
 On the Taiwan 3D map, streets the building map left bare are lined with the homes really sold there, as tall as they are: the towers round Taoyuan's high-speed station now stand.	台湾の3D地図で建物図に抜けていた通りには、実際に売買された住宅が実際の階数で建ちます。桃園の高速鉄道駅周辺の高層ビルも建ちました。
 On the Taiwan map, Fo Guang Shan, Yehliu's Queen's Head, the Bitan Suspension Bridge and the Peng Wan Bridge now stand where they are, and the Tamsui line's elevated stations have a new model.	台湾の地図に佛光山・野柳の女王頭・碧潭吊橋・鵬湾跨海大橋が実際の場所に加わり、淡水線の高架駅は新しいモデルになりました。
 On the Taiwan map, land is dear where real land is dear: a lot in a city's middle costs far more than one in the hills, whatever you zone it.	台湾の地図では地価が実際の相場どおりになりました。市の中心の土地は山間部よりずっと高く、用途地域を変えても同じです。
+On the Taiwan real-world map you can buy the South-Link Line from Fangliao to Taitung, meeting the Taitung Line at Taitung. The Blue Train on the line now shows as its own blue coaches.	台湾の実景マップで南廻線（枋寮〜台東）を購入でき、台東駅で台東線と接続します。藍皮解憂号も専用の青い客車で走ります。
 On the card, turn on Freight line, then tap Open Line.	カードで「貨物路線」をオンにしてから、「路線を開業」をタップします。
 On the first of every month the city asks for up to three things. Take one on and meet it in time: the subsidy is paid on the first of the next month and the city trusts you a star more. Missing one costs a star, never money. Two stars of trust let you hold two at once, four stars three.	毎月1日に都市が最大3件の依頼を出します。引き受けて期限内に達成すると、翌月1日に補助金が入り、信頼が星1つ上がります。未達成なら星1つ下がるだけで、お金は取られません。星2つで2件、星4つで3件まで同時に引き受けられます。
 On the ground	地平
