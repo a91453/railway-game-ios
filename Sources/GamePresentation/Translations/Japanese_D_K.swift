@@ -933,8 +933,11 @@ Kansai’s street levels	京阪神の道路の高さ
 Kansai’s terrain	京阪神の地形
 Kaohsiung Metro	高雄MRT
 Kaohsiung Metro Orange Line	高雄メトロオレンジライン
+Kaohsiung Metro Red Line	高雄メトロレッドライン
 Kaohsiung Metro entries and exits	高雄MRTの駅別入場・出場
 Kaohsiung Metro train	高雄メトロ車両
+Kaohsiung North Depot	高雄メトロ北車両基地
+Kaohsiung South Depot	高雄メトロ南車両基地
 Kaohsiung light rail CAF / Citadis	高雄ライトレール CAF／Citadis
 Kaohsiung light rail CAF Urbos	高雄ライトレール CAF Urbos
 Kaohsiung light rail Citadis	高雄ライトレール Citadis
