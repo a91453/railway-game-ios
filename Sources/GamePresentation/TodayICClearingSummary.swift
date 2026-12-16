@@ -38,8 +38,7 @@ public struct TodayICClearingSummary: Equatable, Sendable {
             }
         }
 
-        // ICOCA/Suica and HSL are display names for the regional estimates.
-        // Decision 1566 has one shared Japanese rule and one Finnish rule.
+        // Kansai and Kyushu share the sample operators and weights from decision 1566.
         let system: RailICFareClearingCardSystem
         switch region ?? .taiwan {
         case .taiwan:
@@ -48,12 +47,15 @@ public struct TodayICClearingSummary: Equatable, Sendable {
         case .hongKong:
             system = .octopusHKD
             systemName = label("Octopus", "八達通", "オクトパスカード")
-        case .kansai, .kyushu:
+        case .kansai:
             system = .manacaSuicaJPY
-            systemName = label("ICOCA / Suica", "ICOCA／Suica", "ICOCA・Suica")
+            systemName = label("ICOCA card", "ICOCA 卡", "ICOCAカード")
+        case .kyushu:
+            system = .manacaSuicaJPY
+            systemName = label("SUGOCA / nimoca", "SUGOCA／nimoca", "SUGOCA・nimoca")
         case .rovaniemi:
             system = .walttiEUR
-            systemName = label("HSL card", "HSL 卡", "HSLカード")
+            systemName = label("Waltti card", "Waltti 卡", "Walttiカード")
         }
 
         let registry = RailICFareClearingRegistry.standard
@@ -80,11 +82,11 @@ public struct TodayICClearingSummary: Equatable, Sendable {
         let extras = RailICFareClearingGateEngine.allocate(Int(residual), weights: weights)
         func operatorName(_ op: RailICFareClearingOperator) -> String {
             switch op.id {
-            case "tra": label("TRA", "臺鐵", "台湾鉄道")
-            case "trtc": label("Taipei Metro", "北捷", "台北メトロ")
-            case "tymetro": label("Taoyuan Metro", "桃捷", "桃園メトロ")
-            case "mtr": label("MTR", "港鐵", "香港鉄路")
-            case "light-rail": label("Light Rail", "輕鐵", "軽鉄")
+            case "tra": label("TRA", "台鐵", "台鉄")
+            case "trtc": label("Taipei Metro", "北捷", "台北MRT")
+            case "tymetro": label("Taoyuan Airport MRT", "機捷", "桃園空港MRT")
+            case "mtr": label("MTR", "港鐵", "香港MTR")
+            case "light-rail": label("Light Rail", "輕鐵", "ライトレール")
             case "meitetsu": label("Meitetsu", "名鐵", "名鉄")
             case "nagoya-subway": label("Nagoya Subway", "名古屋地下鐵", "名古屋市営地下鉄")
             case "jr-east": label("JR East", "JR 東日本", "JR東日本")
@@ -97,11 +99,14 @@ public struct TodayICClearingSummary: Equatable, Sendable {
         allocations = zip(operators, extras).map { op, extra in
             Allocation(name: operatorName(op), amount: Money(cycles * Int64(op.baseFareMinor) + Int64(extra)))
         }
-        basis = label("Estimate for 100% card payment",
+        let trips = completed == 1 ? "trip" : "trips"
+        basis = label("Estimate if all \(completed) \(trips) paid by card",
                       "\(completed) 班全額刷卡試算", "\(completed)便すべてをIC決済とした試算")
         netLabel = label("Net to operators", "業者淨收", "事業者の手取り")
         feeLabel = label("Clearing fee", "清分中心手續費", "精算手数料") + " (\(feePermille)‰)"
-        splitLabel = label("Example split by starting fare", "依起步票價拆帳示例", "初乗り運賃に応じた配分例")
+        splitLabel = system == .manacaSuicaJPY
+            ? label("Sample clearing split (starting fare)", "跨區 IC 拆帳示意（起步票價模型）", "IC精算の配分モデル例（初乗り運賃比）")
+            : label("Example split by starting fare", "依起步票價拆帳示例", "初乗り運賃に応じた配分例")
         let minutes = rule.sameStationWindowSec / Int(GameTime.secondsPerMinute)
         ruleSummary = label("Free exit at the same station within \(minutes) min",
                             "同站進出 \(minutes) 分鐘內免費", "同じ駅での入出場は\(minutes)分以内なら無料")

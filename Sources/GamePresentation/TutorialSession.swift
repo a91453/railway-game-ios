@@ -281,6 +281,10 @@ extension GameSession {
         guard let shown = tutorial else { return }
         skippedTutorial = shown
         tutorial = nil
+        message = StatusMessage(kind: .success, text: language.text(
+            "Tutorial skipped. You can choose Continue Tutorial from the menu.",
+            "已略過教學，可從選單「繼續教學」接著做。"
+        ))
     }
 
     /// Takes the skipped tutorial up again at the step it was skipped on

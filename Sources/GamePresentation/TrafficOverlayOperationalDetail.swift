@@ -43,10 +43,10 @@ public struct SingleTrackMeetBottleneck: Equatable, Hashable, Sendable {
             case (.moderate, .japanese): "混雑"
             case (.severe, .english): "Severe"
             case (.severe, .traditionalChinese): "嚴重"
-            case (.severe, .japanese): "深刻"
+            case (.severe, .japanese): "激しい混雑"
             case (.deadlock, .english): "Deadlock"
             case (.deadlock, .traditionalChinese): "死結"
-            case (.deadlock, .japanese): "膠着"
+            case (.deadlock, .japanese): "立ち往生"
             }
         }
     }
@@ -348,11 +348,11 @@ public struct TrackClosureOverlayDetail: Equatable, Hashable, Sendable {
             case (.none, .traditionalChinese): "未影響營運"
             case (.none, .japanese): "運行への影響なし"
             case (.parallelTrack, .english): "Running on the other track"
-            case (.parallelTrack, .traditionalChinese): "改走另一線維持運行"
-            case (.parallelTrack, .japanese): "片線で運行継続"
+            case (.parallelTrack, .traditionalChinese): "改走另一股軌道維持運行"
+            case (.parallelTrack, .japanese): "単線運転で運行継続"
             case (.railDetour, .english): "Detour by rail advised"
             case (.railDetour, .traditionalChinese): "建議改道轉乘"
-            case (.railDetour, .japanese): "鉄道での迂回を推奨"
+            case (.railDetour, .japanese): "振替輸送を推奨"
             case (.replacementBus, .english): "Replacement buses advised"
             case (.replacementBus, .traditionalChinese): "建議接駁巴士"
             case (.replacementBus, .japanese): "代行バスを推奨"
@@ -411,7 +411,7 @@ public struct TrackClosureOverlayDetail: Equatable, Hashable, Sendable {
         switch language {
         case .english: isClosingOnly ? "Section closing" : "Section closed"
         case .traditionalChinese: isClosingOnly ? "區間封鎖準備中" : "區間封鎖中"
-        case .japanese: isClosingOnly ? "区間閉鎖準備中" : "区間閉鎖中"
+        case .japanese: isClosingOnly ? "運転見合わせ予定" : "運転見合わせ中"
         }
     }
 
@@ -441,7 +441,7 @@ public struct TrackClosureOverlayDetail: Equatable, Hashable, Sendable {
         switch language {
         case .english: return "Detour via \(detourLineNames.joined(separator: ", "))"
         case .traditionalChinese: return "可改搭 \(detourLineNames.joined(separator: "、"))"
-        case .japanese: return "迂回候補: \(detourLineNames.joined(separator: "・"))"
+        case .japanese: return "振替候補：\(detourLineNames.joined(separator: "・"))"
         }
     }
 }
@@ -483,10 +483,10 @@ public struct TrafficOverlayOperationalSummary: Equatable, Hashable, Sendable {
             case (.singleTrackQueue, .japanese): "単線で行き違い待ち"
             case (.meetDeadlock, .english): "Meet deadlock"
             case (.meetDeadlock, .traditionalChinese): "交會死結"
-            case (.meetDeadlock, .japanese): "行き違いで膠着"
+            case (.meetDeadlock, .japanese): "行き違いで立ち往生"
             case (.sectionClosure, .english): "Section closed"
             case (.sectionClosure, .traditionalChinese): "區間封鎖中"
-            case (.sectionClosure, .japanese): "区間閉鎖中"
+            case (.sectionClosure, .japanese): "運転見合わせ中"
             }
         }
     }

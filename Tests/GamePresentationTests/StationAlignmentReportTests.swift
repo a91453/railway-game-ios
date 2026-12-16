@@ -501,6 +501,10 @@ final class StationAlignmentReportTests: XCTestCase {
         // `real_platforms.json`, so laid as before.
         "南港/tra_sched": "another line's platforms matched",
         "南港/thsr_sched": "another line's platforms matched",
+        // KRTC Qiaotou Station's elevated platforms are not in the OSM
+        // extract, so the only platforms within reach are TRA Qiaotou's
+        // 32.3 m beside it: not kept in `real_platforms.json`.
+        "橋頭火車站/krtc": "another line's platforms matched",
         // Taipei's underground TRA platforms among the THSR's and the
         // metro's: its match 15.6 m beside, past ``RealPlatformEnds/acrossTrusted``.
         "臺北/tra_sched": "match not trusted (15.6 m across)",

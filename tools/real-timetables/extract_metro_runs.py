@@ -108,10 +108,13 @@ END_TRACKS = 5
 # runs on into the Ankeng depot past Shuangcheng. Decision 1607: the
 # Taichung Metro Green Line runs on into the Beitun depot past Beitun Main.
 # Decision 1617: the Kaohsiung Metro Orange Line runs on into the Daliao
-# depot past Daliao.
+# depot past Daliao. Decision 1640: the Red and Circular lines have
+# depots beside the line that take the trains of the named ends.
 DEPOT_ENDS = {
     "ntdlrt:V": ("崁頂",), "trtc:BR": ("動物園", "南港展覽館"), "ntalrt:K": ("雙城",), "tmrt:TG": ("北屯總站",),
     "krtc:KO": ("大寮",),
+    "krtc:KR": ("小港", "岡山車站"),
+    "trtc:Y": ("大坪林",),
 }
 # Decision 556: the lines bought with real depots beside the line between
 # its ends (`RealLineDepotSite` with no `beyond`), by their game id: the
@@ -135,7 +138,7 @@ MID_DEPOTS = {"tymc:A"}
 # Decision 1607 adds the Taichung Metro Green Line, stabling all trainsets
 # at Beitun Depot past 北屯總站; decision 1617 the Kaohsiung Metro Orange
 # Line, every trainset at the Daliao Depot past 大寮.
-STABLED_AT = {"tmrt:TG": "北屯總站", "krtc:KO": "大寮"}
+STABLED_AT = {"tmrt:TG": "北屯總站", "krtc:KO": "大寮", "trtc:Y": "大坪林"}
 # The tracks such a line's end station is laid with: its own and a loop
 # either side, as a street tram's terminus has room for (Kumamoto's have
 # two). The depot takes in the trains it has no room for; deeper loops
@@ -648,6 +651,30 @@ TRACKS_AT_LEAST = {}
 OUT_BEFORE_FIRST = False
 
 
+def circular_pull_outs(runs):
+    """Decision 1640: as in decision 1158, work the morning starts a
+    stop at a time. Without blocks an empty train needs the whole route
+    clear at once. With blocks the next wave needs trains at Shisizhang
+    while those from the far end are still standing at Dapinglin.
+    Leave the published trips and the night moves alone.
+    """
+    count = 0
+    for run in runs:
+        calls = run["calls"]
+        if not run.get("positioning") or calls[0][0] != "大坪林" or calls[0][1] >= 7 * 3600:
+            continue
+        if calls[-1][0] in ("幸福", "新埔民生", "板橋", "橋和"):
+            # The depot joins the line before Shisizhang.
+            calls.pop(0)
+            calls[0][1] = calls[0][2]
+        elif calls[-1][0] != "十四張":
+            continue
+        count += 1
+        del run["positioning"]
+        run.update(train=f"出庫{count}", type="捷運")
+    return count
+
+
 def main(folder, out):
     tool = branch_tool()
     tool.OUT_BEFORE_FIRST = OUT_BEFORE_FIRST
@@ -818,7 +845,9 @@ def main(folder, out):
             if names_passed:
                 run["passes"] = names_passed
         real = sum(1 for r in line["runs"] if not r.get("positioning"))
-        print(f"{label}: {stops[0]}–{stops[-1]}, {real} real trips, {len(line['runs']) - real} positioning runs, "
+        worked = circular_pull_outs(line["runs"]) if game_id == "trtc:Y" else 0
+        extra = f"{worked} scheduled pull-outs, " if worked else ""
+        print(f"{label}: {stops[0]}–{stops[-1]}, {real} real trips, {extra}{len(line['runs']) - real - worked} positioning runs, "
               f"{sum(line['overnight'].values())} trainsets, overnight {line['overnight']}, "
               f"tracks {{{', '.join(f'{k} {v}' for k, v in line['tracks'].items() if v > 1)}}}")
         entry = {"id": game_id, "network": line_id}

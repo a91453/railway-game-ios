@@ -32,6 +32,9 @@ final class MapPackStorageAdvisorTests: XCTestCase {
             XCTAssertEqual(data.hint, .healthy)
             XCTAssertNil(data.cleanupHint)
         }
+        XCTAssertEqual(summary(free: gib, language: .traditionalChinese).tier, "裝置空間 · 吃緊")
+        XCTAssertEqual(summary(free: 2 * gib, language: .traditionalChinese).tier, "裝置空間 · 標準")
+        XCTAssertEqual(summary(free: 9 * gib, language: .traditionalChinese).tier, "裝置空間 · 充裕")
         XCTAssertEqual(summary(taiwan: gib / 2, free: gib).fraction, 0.5)
         XCTAssertEqual(summary(taiwan: 0).fraction, 0)
         XCTAssertEqual(summary(taiwan: 2 * gib, free: gib).fraction, 1)
@@ -152,7 +155,9 @@ final class MapPackStorageAdvisorTests: XCTestCase {
         let source = try String(contentsOf: root.appendingPathComponent("RailwayGameApp/Views/SettingsView.swift"), encoding: .utf8)
         let start = try XCTUnwrap(source.range(of: "private var mapSection: some View"))
         let rows = try XCTUnwrap(source.range(of: "ForEach(OverseasMap.", range: start.upperBound..<source.endIndex))
-        XCTAssertTrue(source[start.upperBound..<rows.lowerBound].contains("MapPackStorageSummary(playing: playingMapPack, revision: mapPackQueueChanges)"))
+        let section = source[start.upperBound..<rows.lowerBound]
+        XCTAssertTrue(section.contains("languageChoice.appleLanguages"))
+        XCTAssertTrue(section.contains("MapPackStorageSummary(playing: playingMapPack, revision: mapPackQueueChanges, language: storageLanguage)"))
         let status = try XCTUnwrap(source.range(of: "MapPackDownloads.statusChanged", range: rows.upperBound..<source.endIndex))
         let progress = try XCTUnwrap(source.range(of: "MapPackDownloads.progressChanged", range: status.upperBound..<source.endIndex))
         XCTAssertTrue(source[status.upperBound..<progress.lowerBound].contains("mapPackQueueChanges += 1"))
@@ -161,7 +166,7 @@ final class MapPackStorageAdvisorTests: XCTestCase {
         let body = source[card.upperBound..<end.lowerBound]
         for required in [
             "settings.mapPack.storageSummary", "settings.mapPack.storageCleanupHint", ".monospacedDigit()",
-            "ProgressView(value:", ".task(id: revision)", "await MapPackStorageAdvisor.load", "Task.isCancelled",
+            "ProgressView(value:", ".task(id: RefreshKey(revision: revision, language: language))", "await MapPackStorageAdvisor.load", "Task.isCancelled",
         ] {
             XCTAssertTrue(body.contains(required), required)
         }
