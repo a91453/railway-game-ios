@@ -40,6 +40,7 @@ final class Map3DStudioStationsTests: XCTestCase {
             .guanshanOld: (2894, 1094, 20.0, 7.6), .fuli: (1844, 864, 28.0, 9.2),
             .yuli: (2418, 1082, 34.0, 9.6),
             .ruisui: (2476, 866, 34.0, 9.6), .guangfu: (2792, 1176, 53.4, 9.2),
+            .fenglin: (2236, 1008, 77.5, 8.8), .zhiben: (2976, 1084, 50.74, 8.0),
         ]
         for own in Map3DStudioStation.allCases {
             let want = try XCTUnwrap(expected[own])
@@ -88,6 +89,8 @@ final class Map3DStudioStationsTests: XCTestCase {
         XCTAssertEqual(try station("station-tra_sched-7d7ee06e").name, "玉里")
         XCTAssertEqual(try station("station-tra_sched-db8a829d").name, "瑞穗")
         XCTAssertEqual(try station("station-tra_sched-25fe06cf").name, "光復")
+        XCTAssertEqual(try station("station-tra_sched-9a91e508").name, "鳳林")
+        XCTAssertEqual(try station("station-tra_sched-db04a72b").name, "知本")
         for own in Map3DStudioStation.allCases {
             var kit = StationKitBuilder()
             kit.house(try station(own.rawValue))
@@ -417,9 +420,9 @@ final class Map3DStudioStationsTests: XCTestCase {
 
     /// Decision 1583: the model of `own` near or far, checked against the
     /// kit (it replaces the regional recipe), its palette (all of it near,
-    /// `farPalette` far) and its platform-side canopy on the kit's x 7.
-    private func checkedStudioModel(_ own: Map3DStudioStation, name: String, far: Bool, canopy: Float,
-                                    farPalette: [UInt32]) throws -> Map3DModelPack.Model {
+    /// `farPalette` far) and its platform-side edge on the kit's x 7.
+    private func checkedStudioModel(_ own: Map3DStudioStation, name: String, far: Bool, front: Float = -5.7,
+                                    platformEdge: Float, farPalette: [UInt32]) throws -> Map3DModelPack.Model {
         let entry = try station(own.rawValue)
         XCTAssertEqual(entry.name, name)
         XCTAssertEqual(entry.profile, .regional)
@@ -435,8 +438,8 @@ final class Map3DStudioStationsTests: XCTestCase {
         XCTAssertEqual(kit.mesh.triangleCount, model.triangleCount, label)
         XCTAssertNotEqual(kit.mesh.triangleCount, recipe.mesh.triangleCount, label)
         XCTAssertEqual(Set(model.vertices.map(\.color)), Set(far ? farPalette : own.meshPalette), label)
-        XCTAssertEqual(model.minimum.y, -5.7, accuracy: 0.001, label)
-        XCTAssertEqual(model.maximum.y, canopy, accuracy: 0.001, label)
+        XCTAssertEqual(model.minimum.y, front, accuracy: 0.001, label)
+        XCTAssertEqual(model.maximum.y, platformEdge, accuracy: 0.001, label)
         XCTAssertEqual(try XCTUnwrap(kit.mesh.bounds).min.x, 7, accuracy: 0.01, label)
         return model
     }
@@ -455,7 +458,7 @@ final class Map3DStudioStationsTests: XCTestCase {
         let farPalette = ruisui.meshPalette.filter { colour in colour != Map3DPalette.concreteWalls[2] }
         XCTAssertEqual(farPalette.count, 9)
         for far in [false, true] {
-            let model = try checkedStudioModel(ruisui, name: "瑞穗", far: far, canopy: 5.8, farPalette: farPalette)
+            let model = try checkedStudioModel(ruisui, name: "瑞穗", far: far, platformEdge: 5.8, farPalette: farPalette)
             let vertices = model.vertices, label = model.name
             func near(_ value: Float, _ target: Float) -> Bool { abs(value - target) < 0.01 }
 
@@ -527,7 +530,7 @@ final class Map3DStudioStationsTests: XCTestCase {
             Map3DPalette.paneSky,
         ])
         for far in [false, true] {
-            let model = try checkedStudioModel(guangfu, name: "光復", far: far, canopy: 5.75,
+            let model = try checkedStudioModel(guangfu, name: "光復", far: far, platformEdge: 5.75,
                                                farPalette: guangfu.meshPalette)
             let vertices = model.vertices, label = model.name
             func near(_ value: Float, _ target: Float) -> Bool { abs(value - target) < 0.01 }
@@ -562,6 +565,83 @@ final class Map3DStudioStationsTests: XCTestCase {
             XCTAssertGreaterThan(columns.map(\.z).max() ?? 0, 4.8, "colonnade \(label)")
             XCTAssertTrue(vertices.contains { vertex in vertex.color == Map3DPalette.cityRoofs[1].color && vertex.y > 5.7 },
                           "platform columns \(label)")
+        }
+    }
+
+    /// Decision 1638: Fenglin's tobacco barn and two smaller gables,
+    /// Zhiben's ribbed brick walls and off-centre timber truss.
+    func testFenglinAndZhibenStationsDecodeAndShowArchitecturalFeatures() throws {
+        let fenglin = Map3DStudioStation.fenglin, zhiben = Map3DStudioStation.zhiben
+        XCTAssertEqual(fenglin.meshPalette, [
+            Map3DPalette.patinaGreen, Map3DPalette.limestoneWarm, Map3DPalette.wallCream,
+            Map3DPalette.redBrick, Map3DPalette.timberSiding, Map3DPalette.tankSteel,
+            Map3DPalette.cityRoofs[1].color, Map3DPalette.concrete, Map3DPalette.tymetroDark,
+            Map3DPalette.paneSky,
+        ])
+        XCTAssertEqual(zhiben.meshPalette, [
+            Map3DPalette.redBrick, Map3DPalette.wallCream, Map3DPalette.limestoneWarm,
+            Map3DPalette.trunk, Map3DPalette.timberSiding, Map3DPalette.tankSteel,
+            Map3DPalette.cityRoofs[1].color, Map3DPalette.concrete, Map3DPalette.tymetroDark,
+            Map3DPalette.paneSky,
+        ])
+        func near(_ value: Float, _ target: Float) -> Bool { abs(value - target) < 0.02 }
+        for far in [false, true] {
+            let barn = try checkedStudioModel(fenglin, name: "鳳林", far: far, front: -5.9,
+                                              platformEdge: 5.8, farPalette: fenglin.meshPalette)
+            let roof = barn.vertices.filter { $0.color == Map3DPalette.patinaGreen }
+            // The brick gables reach just under the main ridge, above the front louvres.
+            let brick = barn.vertices.filter { $0.color == Map3DPalette.redBrick }
+            let ridge = roof.filter { near($0.z, barn.maximum.z) }
+            let centre: Float = -1.5
+            for side: Float in [-1, 1] {
+                XCTAssertTrue(brick.contains { ($0.x - centre) * side > 10 && $0.z > 8 }, barn.name)
+                XCTAssertTrue(ridge.contains { ($0.x - centre) * side > 15 && $0.y > 0 }, barn.name)
+            }
+            XCTAssertTrue(barn.vertices.contains {
+                $0.color == Map3DPalette.timberSiding && $0.y < 0 && $0.z > 6
+            }, "louvres \(barn.name)")
+            // The porch pitches along X, the north wing across Y.
+            let porch = roof.filter { near($0.y, barn.minimum.y) }
+            XCTAssertTrue(porch.contains { near($0.x, centre) && near($0.z, 6) }, "porch \(barn.name)")
+            let north = roof.filter { $0.x > 27 && $0.z > 4 }
+            XCTAssertTrue(north.contains { near($0.z, 6.1) && near($0.y, 1.75) }, "north ridge \(barn.name)")
+            for side: Float in [-1, 1] {
+                XCTAssertTrue(porch.contains { ($0.x - centre) * side > 7 && $0.z < 4 }, "porch eaves \(barn.name)")
+                XCTAssertTrue(north.contains { $0.y * side > 1 && $0.z < 4.5 }, "north eaves \(barn.name)")
+            }
+            XCTAssertTrue(barn.vertices.contains {
+                $0.color == Map3DPalette.concrete && near($0.y, barn.maximum.y) && near($0.z, 0)
+            }, "platform plinth \(barn.name)")
+
+            let hall = try checkedStudioModel(zhiben, name: "知本", far: far, front: -5.93,
+                                              platformEdge: 5.93, farPalette: zhiben.meshPalette)
+            // Cream ribs project past each face of the brick hall. Each has two X edges.
+            let wall = hall.vertices.filter { $0.color == Map3DPalette.redBrick }
+            for side: Float in [-1, 1] {
+                let face = try XCTUnwrap(wall.map { $0.y * side }.max())
+                let ribs = hall.vertices.filter { $0.color == Map3DPalette.wallCream && $0.y * side > face }
+                let count = far ? (side < 0 ? 8 : 4) : 15
+                let tops = Set(ribs.filter { $0.z > 7 }.map(\.x))
+                XCTAssertEqual(tops.count, count * 2, "ribs \(side) \(hall.name)")
+                XCTAssertEqual(tops, Set(ribs.filter { $0.z < 1 }.map(\.x)), "rib feet \(side) \(hall.name)")
+            }
+            // The entrance ridge and king post sit right of centre, flanked by two braces.
+            let entrance: Float = 6.5
+            let metal = hall.vertices.filter { $0.color == Map3DPalette.tankSteel }
+            let truss = hall.vertices.filter { $0.color == Map3DPalette.trunk && $0.y < -5 }
+            XCTAssertTrue(metal.contains {
+                near($0.y, hall.minimum.y) && near($0.x, entrance) && near($0.z, 5.45)
+            }, "entrance \(hall.name)")
+            XCTAssertTrue(truss.contains { abs($0.x - entrance) < 0.2 && $0.z > 5 }, "king post \(hall.name)")
+            for side: Float in [-1, 1] {
+                XCTAssertTrue(truss.contains { ($0.x - entrance) * side > 2 && $0.z > 4 }, "brace \(hall.name)")
+            }
+            // A separate flat canopy spans the full platform side.
+            for end in [hall.minimum.x, hall.maximum.x] {
+                XCTAssertTrue(metal.contains {
+                    near($0.x, end) && near($0.y, hall.maximum.y) && near($0.z, 3.6)
+                }, "platform canopy \(hall.name)")
+            }
         }
     }
 
