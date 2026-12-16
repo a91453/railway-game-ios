@@ -170,19 +170,43 @@ final class BlockAdvanceBehindStandingTests: XCTestCase {
         guard case .held = s.world.reservingDeparture(shared) else { return XCTFail("e2 is bidirectional") }
     }
 
-    func testAnIdleTrainMustBeStoppedAtAPlatformAndFaceOurWay() throws {
+    func testIdleTrainOnTheOnlyPlatformKeepsFollowerAtA() throws {
+        var s = try scene()
+        // Even with a timetable and a positive rate, it has no departure.
+        try s.world.stopTrainService(s.leader)
+        try assertHeld(s)
+    }
+
+    func testFinalDwellKeepsFollowerAtAWhileTheServiceIsStillActive() throws {
+        var s = try scene()
+        let last = try XCTUnwrap(s.world.train(id: s.leader)?.timetable.first)
+        try s.world.stopTrainService(s.leader)
+        try s.world.setTrainTimetable(s.leader, to: [last])
+        try s.world.startTrainService(s.leader)
+        XCTAssertEqual(s.world.train(id: s.leader)?.execution, .waitingAtStop(0))
+        try assertHeld(s)
+    }
+
+    func testManuallyHeldServiceWithAnOnwardCallKeepsFollowerAtA() throws {
+        var s = try scene()
+        try s.world.setTrainMovementRate(s.leader, to: 0)
+        try assertHeld(s)
+    }
+
+    func testStandingServiceMustFaceOurWay() throws {
         var s = try scene()
         let candidate = try s.onLine(returningVia: [3, 7, 6, 5, 1])
         try s.world.stopTrainService(s.leader)
-        try s.world.setTrainMovementRate(s.leader, to: 0)
-        guard case .granted(let granted) = s.world.reservingDeparture(candidate) else { return XCTFail("idle at B") }
-        XCTAssertNotNil(s.world.authorityLeft(of: granted))
         try s.world.reverseTrain(s.leader)
         try s.world.setTrainContinuation(s.leader, along: [], stoppingAt: 15_360)
+        try s.world.startTrainService(s.leader)
         XCTAssertEqual(s.world.stationsStoppedAt(by: s.leader), [s.b])
         guard case .held = s.world.reservingDeparture(candidate) else { return XCTFail("facing the follower") }
-        try s.world.reverseTrain(s.leader)
-        try s.world.setTrainContinuation(s.leader, along: [], stoppingAt: 18_432)
+    }
+
+    func testAnotherTrainStoppedBetweenStationsPreventsAdvancing() throws {
+        var s = try scene()
+        let candidate = try s.onLine(returningVia: [3, 7, 6, 5, 1])
         let stalled = try SingleTrackMeet.stand(&s.world, edge: SingleTrackMeet.forward(2), offset: 350_000)
         try s.world.setTrainMovementRate(stalled, to: 0)
         XCTAssertTrue(s.world.stationsStoppedAt(by: stalled).isEmpty)

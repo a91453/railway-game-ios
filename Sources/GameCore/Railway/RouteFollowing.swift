@@ -373,14 +373,10 @@ extension GameWorld {
     /// train holds (see ``holder(of:except:)``), or `nil` if it may not
     /// follow them, or that leaves it no way to go.
     ///
-    /// It may follow only trains it can be sure leave its route, or go on
-    /// from it without turning back: every train that holds track of its
-    /// `route` (or fouls it, or waits for it) must be a service travelling
-    /// to a call with its whole route held (it waits for nobody), and the
-    /// call it travels to is off `route`, or it goes on from there to a
-    /// call after it without turning round. A train standing, turning
-    /// round, ending its service or following another itself, it waits for
-    /// whole, as before.
+    /// Every train holding, fouling or waiting for its route must lead
+    /// the way (see ``isLeading(_:onto:for:)``). On the last departure
+    /// attempt with block sections, it may also follow a service dwelling
+    /// at a platform if that service will continue without turning round.
     ///
     /// `route` is asked a resource at a time (see ``TrackCover``), and
     /// `memo` keeps the trains' holders.
@@ -398,13 +394,17 @@ extension GameWorld {
         for (place, other) in trains.enumerated() where other.id != candidate.id && other.position != nil {
             guard holding[place] || holder(of: route, except: candidate.id, waitedForBy: other, holders: holders) else { continue }
             if isLeading(other, onto: route, for: candidate) { continue }
-            // Decision 1626: a spent path at a platform, never a train
-            // stopped between stations or facing us on our route.
+            // Decision 1626: a final dwell also has waitingAtStop. Require
+            // an onward call as in isLeading, or keep the follower at its
+            // stop so dispatch can reroute it or move the idle train.
             guard advancingBehindStanding, isTrafficControlEnabled, blockSections,
-                  let station = stationsStoppedAt(by: other.id).first else { return nil }
+                  case .waitingAtStop(let stop, let cycle)? = other.execution, other.movement.rate > 0,
+                  other.call(after: stop, cycle: cycle) != nil else { return nil }
+            let call = other.timetable[stop]
+            guard !call.reverses, isStopped(other, at: call.station) else { return nil }
             let candidateWays = ways(of: candidate)
             if ways(of: other).contains(where: { candidateWays.contains($0.reversed) }) { return nil }
-            standingAt.append(station)
+            standingAt.append(call.station)
         }
         // The longest distance whose track no other train holds.
         let blocked = blockedTrack(except: candidate.id, holders: holders)
