@@ -8,9 +8,11 @@ extension TranslationTable {
     static let japaneseSource_Other = #"""
  	 
   … {0} more frames further out	  …さらに外側に {0} フレーム
+ (delays not measured)	（遅延未計測）
  (down {0}%)	（{0}%下落）
  (passes {0})	（{0}通過）
  (redrawn ×{0})	（再描画 ×{0}）
+ (the hourly limit would allow {0})	（1時間あたりの上限では{0}まで）
  (too few buses for every {0} min)	（{0}分間隔にはバスが不足）
  (total {0})	（計 {0}）
  (up {0}%)	（{0}%上昇）

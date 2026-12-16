@@ -84,6 +84,7 @@ Takes a photo of the cabins to save or share.	ゴンドラの写真を撮って�
 Takes a photo of the trains to save or share.	列車の写真を撮って保存・共有します。
 Takes in the whole scene: the line, the town and the sky.	路線、街並み、空まで景色全体を収めます。
 Takes it off the track and brings {0}.	線路から外し、{0}を受け取ります。
+Takes {0} min, feels like {1} to passengers	所要{0}分、体感では{1}
 Taking off	離陸中
 Taking off from Rovaniemi Airport	ロヴァニエミ空港から離陸
 Tallest freeway bridges	国道の最も高い橋
@@ -561,6 +562,7 @@ The server is still offering the previous version. The new one may still be proc
 The shape of Longshan Temple, Xingtian Temple, Zhinan Temple, six more of Taipei’s temples and a church in 3D maps, painted in the game’s colours.	3D地図の龍山寺、行天宮、指南宮など台北の寺廟9か所と教会1か所の形。ゲームの配色で塗っています。
 The shared melody contains notes outside the workshop's range.	共有コード内の音符が工房の許容範囲を超えています。
 The shared melody has an invalid name.	共有コード内のメロディ名が無効です。
+The shortest gap between trains holds this line to {0}{1}.	列車間の最短運転間隔により、この路線の運行上限は{0}{1}です。
 The sidings cannot curve out from here: try the other side or fewer sidings.	ここからは留置線を分岐できません：反対側にするか、本数を減らしてください。
 The sidings run on straight from it.	留置線はそこからまっすぐ延びます。
 The sound of a train you follow, which the game makes to sound like these recordings: a KTX in Korea and two trains in Taiwan.	追従中の列車の走行音で、ゲームが次の録音に似せて作っています：韓国のKTXと台湾の2本の列車。
@@ -694,6 +696,7 @@ This line is already yours.	この路線はすでにあなたのものです。
 This line lost {0} yesterday: the stations are too close and too few ride. Extend it to the next town{1}.{2}	この路線は昨日{0}の赤字でした：駅が近すぎ、利用者が少なすぎます。次の町へ延伸しましょう{1}。{2}
 This line runs on mountain track, which only a mountain train such as the Alishan Forest Railway's can climb. Choose that type.	この路線には山岳線路があり、阿里山森林鉄道のような登山列車しか登れません。その車種を選んでください。
 This line runs to a fixed timetable or cannot run yet, so there is nothing to estimate.	この路線は固定ダイヤで運行しているか、まだ運行できないため試算できません。
+This line's round trip isn't known yet, so how many trains it can run can't be told.	この路線の往復所要時間がまだ不明なため、運行可能な最大列車本数を算出できません。
 This line's route cannot be measured yet.	この路線の経路はまだ測れません。
 This map has no roads of its own. Turn roads on, then lay your own in the Transit tool and run buses on them.	この地図には元々道路がありません。道路をオンにして、交通ツールで道路を敷き、バスを走らせてください。
 This map holds only part of the {0}. A line is for sale when all its stations are on the map.	この地図には{0}の一部しか入っていません。全駅が地図内にある路線を購入できます。
