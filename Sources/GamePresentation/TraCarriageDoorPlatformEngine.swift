@@ -16,7 +16,7 @@
 import Foundation
 
 /// What a stop at a platform allows.
-enum TraStopVerdict: String, Sendable, Equatable, Codable, CaseIterable {
+public enum TraStopVerdict: String, Sendable, Equatable, Codable, CaseIterable {
     /// The whole train fits: every passenger door opens on the platform.
     case allDoorsOpen
     /// The train is longer than the platform but overhangs at most one
@@ -83,22 +83,22 @@ struct TraPlatformGuideSign: Sendable, Equatable, Codable {
 }
 
 /// The answer of a stop.
-struct TraStopResult: Sendable, Equatable, Codable {
-    let formation: TraFormationID
+public struct TraStopResult: Sendable, Equatable, Codable {
+    public let formation: TraFormationID
     let platformLengthCm: Int
     /// Where car 1's front stands, cm from the platform's front end.
     let headCm: Int
     let cars: [TraPlacedCar]
-    let verdict: TraStopVerdict
+    public let verdict: TraStopVerdict
     let reasons: [TraRejectReason]
     /// The cars whose doors open, by number; empty when rejected.
-    let openCars: [Int]
+    public let openCars: [Int]
     /// Vehicles with passenger doors.
-    let passengerCars: Int
+    public let passengerCars: Int
     let openDoors: Int
     let totalDoors: Int
     /// Passenger cars kept shut under selective door operation.
-    let lockedCars: [Int]
+    public let lockedCars: [Int]
     let frontOverhangCm: Int
     let rearOverhangCm: Int
     let accessibleCar: Int

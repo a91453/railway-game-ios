@@ -39,7 +39,7 @@ struct EastSouthConstant: Sendable, Equatable, Codable {
 }
 
 /// Which line a node belongs to.
-enum EastSouthLine: String, Sendable, Equatable, Codable, CaseIterable {
+public enum EastSouthLine: String, Sendable, Equatable, Codable, CaseIterable {
     /// 臺東線, 花蓮–臺東.
     case taitungLine
     /// 南迴線, 臺東–枋寮.

@@ -14,6 +14,8 @@ TRA open data	台鉄オープンデータ
 TRA {0}	台鉄 {0}
 Taichung City Government, Taichung building map (2022, 2024 and 2025); Taipei City Government, Taipei building permit map and Taipei usage permit summaries; New Taipei City Government, New Taipei building permits; Tainan City Government, Tainan usage permits and parcel centres; Hsinchu City Government, Hsinchu City usage permits; Ministry of the Interior, Department of Land Administration, real-price registry of real estate transactions; and the door-number points of Taiwan’s cities and counties by their governments, through OpenAddresses and Overture Maps; used under the Open Government Data License, version 1.0. European Commission, Joint Research Centre (2023): GHS-BUILT-H R2023A, average building height, doi:10.2905/85005901-3A49-48DD-9D19-6261354F56FE, under CC BY 4.0.	台中市政府「台中市建物図」（2022・2024・2025年）、台北市政府「台北市建築執照套絵図」「台北市歴年使用執照摘要」、新北市政府「新北市建築執照存査」、台南市政府「台南市政府使用執照資料」「台南市宗地地号属性資料」、新竹市政府「新竹市使用執照清冊」、内政部地政司「不動産買売実価登録批次資料」、各県市政府の門牌座標（OpenAddresses、Overture Maps 経由）。Open Government Data License, version 1.0 に基づき利用。European Commission, Joint Research Centre (2023): GHS-BUILT-H R2023A（平均建物高さ）、doi:10.2905/85005901-3A49-48DD-9D19-6261354F56FE、CC BY 4.0 に基づき利用。
 Taichung Metro	台中MRT
+Taichung Metro Green Line	台中メトログリーンライン
+Taichung Metro Green Line train	台中メトログリーンライン車両
 Taichung Metro riders by station	台中MRTの駅別利用者
 Taichung Station's elevated building and Nangang Station with its twin towers and C building have new models that match the real ones.	台中駅の高架駅舎と、A・Bツインタワー・C棟を含む南港駅が、実物に合わせた新しいモデルになりました。
 Taichung Station, the Taiwan Provincial City God Temple, the Omura depot office and Fenqihu Station now sit where and how they really do.	台中駅、台湾省城隍廟、大村車両基地の事務所、奮起湖駅の位置と向きを実景に合わせて修正しました。
@@ -82,6 +84,7 @@ Takes a photo of the cabins to save or share.	ゴンドラの写真を撮って�
 Takes a photo of the trains to save or share.	列車の写真を撮って保存・共有します。
 Takes in the whole scene: the line, the town and the sky.	路線、街並み、空まで景色全体を収めます。
 Takes it off the track and brings {0}.	線路から外し、{0}を受け取ります。
+Takes {0} min, feels like {1} to passengers	所要{0}分、体感では{1}
 Taking off	離陸中
 Taking off from Rovaniemi Airport	ロヴァニエミ空港から離陸
 Tallest freeway bridges	国道の最も高い橋
@@ -560,6 +563,7 @@ The server is still offering the previous version. The new one may still be proc
 The shape of Longshan Temple, Xingtian Temple, Zhinan Temple, six more of Taipei’s temples and a church in 3D maps, painted in the game’s colours.	3D地図の龍山寺、行天宮、指南宮など台北の寺廟9か所と教会1か所の形。ゲームの配色で塗っています。
 The shared melody contains notes outside the workshop's range.	共有コード内の音符が工房の許容範囲を超えています。
 The shared melody has an invalid name.	共有コード内のメロディ名が無効です。
+The shortest gap between trains holds this line to {0}{1}.	列車間の最短運転間隔により、この路線の運行上限は{0}{1}です。
 The sidings cannot curve out from here: try the other side or fewer sidings.	ここからは留置線を分岐できません：反対側にするか、本数を減らしてください。
 The sidings run on straight from it.	留置線はそこからまっすぐ延びます。
 The sound of a train you follow, which the game makes to sound like these recordings: a KTX in Korea and two trains in Taiwan.	追従中の列車の走行音で、ゲームが次の録音に似せて作っています：韓国のKTXと台湾の2本の列車。
@@ -665,6 +669,7 @@ This challenge was saved with holidays and events on: they stay as they are, and
 This choice does not join the track the train comes from; it would take: {0}	この選択は列車が来る線路とつながっていません。経路は次のようになります：{0}
 This curve is too short or too sharp for a platform: lay it longer and gentler, or tap a straighter place.	このカーブはホームには短すぎるか急すぎます：長くゆるやかに敷くか、もっとまっすぐな場所をタップしてください。
 This depot is already one of the line's.	この車両基地はすでにこの路線のものです。
+This fare, {0} end to end, is above the {1} riders will pay: expect fewer riders.	この運賃は全区間 {0} で、乗客が払える {1} を超えています：利用者が減ります。
 This game	このゲーム
 This game has no IDs left for anything more of this kind.	このゲームでは、この種類の項目に使える番号が残っていません。
 This game has no building materials.	このゲームには建設資材がありません。
@@ -693,6 +698,7 @@ This line is already yours.	この路線はすでにあなたのものです。
 This line lost {0} yesterday: the stations are too close and too few ride. Extend it to the next town{1}.{2}	この路線は昨日{0}の赤字でした：駅が近すぎ、利用者が少なすぎます。次の町へ延伸しましょう{1}。{2}
 This line runs on mountain track, which only a mountain train such as the Alishan Forest Railway's can climb. Choose that type.	この路線には山岳線路があり、阿里山森林鉄道のような登山列車しか登れません。その車種を選んでください。
 This line runs to a fixed timetable or cannot run yet, so there is nothing to estimate.	この路線は固定ダイヤで運行しているか、まだ運行できないため試算できません。
+This line's round trip isn't known yet, so how many trains it can run can't be told.	この路線の往復所要時間がまだ不明なため、運行可能な最大列車本数を算出できません。
 This line's route cannot be measured yet.	この路線の経路はまだ測れません。
 This map has no roads of its own. Turn roads on, then lay your own in the Transit tool and run buses on them.	この地図には元々道路がありません。道路をオンにして、交通ツールで道路を敷き、バスを走らせてください。
 This map holds only part of the {0}. A line is for sale when all its stations are on the map.	この地図には{0}の一部しか入っていません。全駅が地図内にある路線を購入できます。

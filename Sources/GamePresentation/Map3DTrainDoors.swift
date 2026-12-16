@@ -477,6 +477,11 @@ public enum Map3DTrainDoors {
         // Decision 1588: the 2610's car 4 (Mc) is its own mesh, turned round.
         add(Map3DKintetsu2610.key, meshes: ["head": "kintetsu-2610-tc", "panto": "kintetsu-2610-m",
                                             "car": "kintetsu-2610-t", "tail": "kintetsu-2610-mc"], turning: back)
+        // Decision 1602: one-leaf doors on the two reserved-seat cars,
+        // double doors on the four commuter cars; only car 6 turns.
+        add(Map3DMeitetsu2200.key, meshes: ["head": "meitetsu-2200-cab-special", "fourth": "meitetsu-2200-mid-special",
+                                            "car": "meitetsu-2200-mid-general", "panto": "meitetsu-2200-mid-general-panto",
+                                            "tail": "meitetsu-2200-cab-general"], turning: back)
         return table
     }()
 

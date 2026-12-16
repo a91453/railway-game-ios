@@ -1112,9 +1112,9 @@ public struct RealBranchLine: Hashable, Sendable {
     var paysForFirstStop: Bool { isUrban && after == nil && !leavesALine }
 
     /// The type of its trains: the game's light metro on a light rail, its
-    /// heavy metro on Taipei's, its medium one on the Sanying Line, its
-    /// APM on the Wenhu Line (decision 535); `nil` (the game's first) on a
-    /// branch line.
+    /// heavy metro on Taipei's and Kaohsiung's (decision 1617), its medium
+    /// one on the Sanying Line, its APM on the Wenhu Line (decision 535);
+    /// `nil` (the game's first) on a branch line.
     var trainType: TrainType? {
         // Decision 1149: mountain trains on the Alishan Forest Railway.
         if isForestRailway { return .alishan }
@@ -1125,7 +1125,8 @@ public struct RealBranchLine: Hashable, Sendable {
         // Shinkansen, which makes the line a high-speed one (decision 168).
         case .metro:
             if isWenhu { return .apm }
-            if system == "mrt" { return .a }
+            // Decision 1617: and Kaohsiung's metro, as the demo has it.
+            if system == "mrt" || system == "krtc" { return .a }
             // Decision 1272: the straddle monorail on the Kitakyushu
             // Monorail, as the demo draws it.
             let type = DemoRealLines.trainType(ofLine: "\(system)|\(network)", system: system)
@@ -1168,6 +1169,10 @@ public struct RealBranchLine: Hashable, Sendable {
         ("mrt", "BR", "Wenhu Line", "文湖線", nil, .metro, false),
         ("tymc", "A", "Taoyuan Airport MRT", "桃園機場捷運", nil, .metro, false),
         ("krtc", "C", "Kaohsiung Circular Light Rail", "高雄環狀輕軌", nil, .lightRail, false),
+        // Decision 1607: Taichung Metro Green Line with Beitun Depot past 北屯總站.
+        ("tmrt", "TG", "Taichung Metro Green Line", "臺中捷運綠線", nil, .metro, false),
+        // Decision 1617: Kaohsiung Metro Orange Line with the Daliao Depot past 大寮.
+        ("krtc", "KO", "Kaohsiung Metro Orange Line", "高雄捷運橘線", nil, .metro, false),
         // THSR-SALE (decision 993): the Taiwan High Speed Rail, Nangang to
         // Zuoying, the real day's trains (`extract_thsr_runs.py`), with a
         // depot past each end, as the Kyushu Shinkansen is sold (decision 975).

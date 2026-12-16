@@ -273,3 +273,134 @@ extension GameSession {
         try world.setLineTargetHeadways(id, to: targets, pattern: nil)
     }
 }
+
+// MARK: - The hourly cap against the line's own limit (decision 1586)
+
+/// Why a line can run no more trains than it does (decision 1586): an
+/// hourly cap on departures (`tphLimit` an hour in each direction) fits
+/// floor(tphLimit × round trip ÷ 3,600) trains on a round trip of
+/// `roundTripSeconds`, one every ceil(round trip ÷ trains) seconds, and the
+/// line's own track may hold it to fewer (`lineMaximumTrains`, GameCore's
+/// ``GameWorld/lineMaximumTrains(_:pattern:)``). 28 an hour on a 20 min
+/// round trip fits 9 trains, one every 134 s. Whichever is lower binds.
+/// Read-only; it changes no target and buys nothing.
+public struct LineCapacityInsight: Hashable, Sendable {
+    /// What holds the line to its most trains.
+    public enum Limit: Hashable, Sendable {
+        /// Single track: trains can only pass at loops or double track.
+        case singleTrack
+        /// The shortest spacing the line allows between its trains.
+        case lineSpacing
+        /// The hourly cap on departures.
+        case hourlyFrequency
+        /// Neither figure is known (no round trip, no cap and no line limit).
+        case unknown
+    }
+
+    public let tphLimit: Int
+    public let roundTripSeconds: Int64
+    /// The most trains the line's track lets it run, or `nil` when unknown.
+    public let lineMaximumTrains: Int?
+    /// Whether single track is what sets `lineMaximumTrains`.
+    public let isSingleTrackLimited: Bool
+
+    public init(tphLimit: Int, roundTripSeconds: Int64, lineMaximumTrains: Int?, isSingleTrackLimited: Bool = false) {
+        self.tphLimit = tphLimit
+        self.roundTripSeconds = roundTripSeconds
+        self.lineMaximumTrains = lineMaximumTrains.flatMap { trains in trains >= 0 ? trains : nil }
+        self.isSingleTrackLimited = isSingleTrackLimited
+    }
+
+    /// floor(tphLimit × round trip ÷ 3,600), the full product kept
+    /// (``LineCapacityAdvisor/fleetCeiling(tph:cycleSeconds:)``); `nil`
+    /// without a cap or a round trip, or past Int64.
+    public var maxTrainsByTPH: Int64? {
+        guard tphLimit > 0, roundTripSeconds > 0 else { return nil }
+        return LineCapacityAdvisor.fleetCeiling(tph: Int64(tphLimit), cycleSeconds: roundTripSeconds)
+    }
+
+    /// ceil(round trip ÷ ``maxTrainsByTPH``) seconds, rounded up so the cap
+    /// is never passed; `nil` when no train fits.
+    public var minimumHeadwaySecondsByTPH: Int64? {
+        guard let trains = maxTrainsByTPH, trains > 0 else { return nil }
+        let (quotient, remainder) = roundTripSeconds.quotientAndRemainder(dividingBy: trains)
+        return quotient + (remainder == 0 ? 0 : 1)
+    }
+
+    /// The most trains the line can run: the lower of the two known.
+    public var effectiveMaximumTrains: Int64? {
+        let byTPH = maxTrainsByTPH.flatMap { trains in trains > 0 ? trains : nil }
+        switch (byTPH, lineMaximumTrains.map(Int64.init)) {
+        case let (cap?, line?): return min(cap, line)
+        case let (cap?, nil): return cap
+        case let (nil, line?): return line
+        case (nil, nil): return nil
+        }
+    }
+
+    /// Which limit binds: the line's track when it allows fewer trains than
+    /// the hourly cap, the cap otherwise (a tie too).
+    public var limit: Limit {
+        let byTPH = maxTrainsByTPH.flatMap { trains in trains > 0 ? trains : nil }
+        let track: Limit = isSingleTrackLimited ? .singleTrack : .lineSpacing
+        switch (byTPH, lineMaximumTrains.map(Int64.init)) {
+        case let (cap?, line?): return line < cap ? track : .hourlyFrequency
+        case (.some, nil): return .hourlyFrequency
+        case (nil, .some): return track
+        case (nil, nil): return .unknown
+        }
+    }
+
+    /// The facts and the advice, in a sentence or two.
+    public func capacityExplanationText(in language: DisplayLanguage) -> String {
+        let trains = effectiveMaximumTrains ?? 0
+        func count(_ n: Int64) -> String { language.text("\(n) \(n == 1 ? "train" : "trains")", "\(n) 列") }
+        let cap = maxTrainsByTPH.flatMap { trains in trains > 0 ? trains : nil }
+        switch limit {
+        case .singleTrack:
+            let beyond = cap.map { capped in language.text(" (the hourly limit would allow \(count(capped)))", "（每小時班次上限可到 \(count(capped))）") } ?? ""
+            return language.text(
+                "Single track holds this line to \(count(trains))\(beyond): trains can only pass at loops. Passing loops or double track let it run more.",
+                "單線只能在待避站交會，這條線最多跑 \(count(trains))\(beyond)。蓋待避線或改雙線才能再多跑。")
+        case .lineSpacing:
+            let beyond = cap.map { capped in language.text(" (the hourly limit would allow \(count(capped)))", "（每小時班次上限可到 \(count(capped))）") } ?? ""
+            return language.text(
+                "The shortest gap between trains holds this line to \(count(trains))\(beyond).",
+                "列車之間的最短間隔讓這條線最多跑 \(count(trains))\(beyond)。")
+        case .hourlyFrequency:
+            let gap = minimumHeadwaySecondsByTPH.map { seconds in Self.durationText(seconds: seconds, in: language) } ?? ""
+            let round = Self.durationText(seconds: roundTripSeconds, in: language)
+            return language.text(
+                "At most \(tphLimit) trains an hour can leave, so a \(round) round trip fits \(count(trains)), one every \(gap). More trains would only wait their turn.",
+                "每小時最多發 \(tphLimit) 班，一圈 \(round)，最多放 \(count(trains))，每 \(gap)一班。再加車只會排隊等發車。")
+        case .unknown:
+            return language.text(
+                "This line's round trip isn't known yet, so how many trains it can run can't be told.",
+                "這條線還不知道跑一圈要多久，無法算出最多能跑幾列。")
+        }
+    }
+
+    /// "2 min 14 s", "45 s", "20 min".
+    static func durationText(seconds: Int64, in language: DisplayLanguage) -> String {
+        let total = seconds.magnitude
+        let minutes = total / 60, rest = total % 60
+        if minutes == 0 { return language.text("\(rest) s", "\(rest) 秒") }
+        if rest == 0 { return language.text("\(minutes) min", "\(minutes) 分") }
+        return language.text("\(minutes) min \(rest) s", "\(minutes) 分 \(rest) 秒")
+    }
+}
+
+extension GameWorld {
+    /// Line `id`'s own service against an hourly cap of `tphLimit` trains
+    /// in each direction (decision 1586): its round trip and the most
+    /// trains its track allows, from GameCore. `nil` for a ring (its count
+    /// pairs both directions) or a line without a journey.
+    public func lineCapacityInsight(_ id: LineID, tphLimit: Int) -> LineCapacityInsight? {
+        guard let line = line(id: id), !line.isRing, let journey = lineJourney(id) else { return nil }
+        let singleTrack: Bool
+        if case .sharedSingleTrack? = lineCapacityAdvice(id)?.bottleneck { singleTrack = true } else { singleTrack = false }
+        return LineCapacityInsight(
+            tphLimit: tphLimit, roundTripSeconds: journey.roundTripSeconds,
+            lineMaximumTrains: lineMaximumTrains(id), isSingleTrackLimited: singleTrack)
+    }
+}

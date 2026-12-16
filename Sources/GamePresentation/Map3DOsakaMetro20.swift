@@ -60,9 +60,10 @@ public enum Map3DOsakaMetro20 {
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex)
     }
 
-    /// Decision 782: its set, near and far, its showcase row (six fixed
-    /// cars) and its cars' triangles (1,476 to 4,000) and lengths
-    /// (18.70 m and 18.90 m).
+    /// Decision 782 / Decision 1613: its set, near and far, its showcase
+    /// row (six fixed cars) and its cars' triangles (1,456 to 4,064; R3
+    /// DS-20 bogie refresh in `railway-assets-private-2` PR #1616) and
+    /// lengths (18.70 m and 18.90 m).
     static let registration = Map3DTrainRegistration(
         id: "osakaMetro20",
         sets: [Map3DTrainSet.osakaMetro20(), .osakaMetro20(far: true)],

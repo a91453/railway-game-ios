@@ -219,7 +219,13 @@ public struct RoutePreview: Equatable, Sendable {
     /// Chinese "快車走的軌道", "普通車走的軌道"); `nil` for a leg shown
     /// for the trains of no lane.
     public func laneText(in language: DisplayLanguage) -> String? {
-        switch request.lane {
+        Self.laneText(request.lane, in: language)
+    }
+
+    /// Decision 1606: label for `lane` ("Fast trains' tracks" /
+    /// "Stopping trains' tracks", or `nil` when shared).
+    public static func laneText(_ lane: RunLane?, in language: DisplayLanguage) -> String? {
+        switch lane {
         case nil: nil
         case .express: language.text("Fast trains' tracks", "快車走的軌道")
         case .local: language.text("Stopping trains' tracks", "普通車走的軌道")
@@ -383,5 +389,24 @@ extension GameSession {
     /// Stops showing any leg: the line panel closed.
     public func endRoutePreviews() {
         if routePreviewRequest != nil { routePreviewRequest = nil }
+    }
+}
+
+public extension ServiceLine {
+    /// Decision 1606: whether this line carries four-track service lanes
+    /// (fast vs stopping trains) on its own timetable service.
+    var hasRouteLanes: Bool {
+        !isRing && (runs.contains { $0.lane != nil } || routePreferences.contains { $0.lane != nil })
+    }
+
+    /// Decision 1606: the lane opened by default when inspecting a laned
+    /// line's routes in ``LinesPanel`` (`.local` when stopping trains or
+    /// preferences exist, otherwise `.express`; `nil` for unlaned lines).
+    var defaultRouteLane: RunLane? {
+        guard hasRouteLanes else { return nil }
+        if runs.contains(where: { $0.lane == .local }) || routePreferences.contains(where: { $0.lane == .local }) {
+            return .local
+        }
+        return .express
     }
 }

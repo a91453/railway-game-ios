@@ -434,6 +434,16 @@ public struct TrackClosureOverlayDetail: Equatable, Hashable, Sendable {
         parts.append(replacement.text(in: language))
         return parts
     }
+
+    /// Suggested rail detour lines for the overlay card, when available.
+    public func detourSummary(in language: DisplayLanguage) -> String? {
+        guard !detourLineNames.isEmpty else { return nil }
+        switch language {
+        case .english: return "Detour via \(detourLineNames.joined(separator: ", "))"
+        case .traditionalChinese: return "可改搭 \(detourLineNames.joined(separator: "、"))"
+        case .japanese: return "迂回候補: \(detourLineNames.joined(separator: "・"))"
+        }
+    }
 }
 
 // MARK: - Summary
@@ -503,6 +513,34 @@ public struct TrafficOverlayOperationalSummary: Equatable, Hashable, Sendable {
     /// Trains held on single track, all bottlenecks together.
     public var waitingTrainCount: Int {
         bottlenecks.reduce(0) { $0 + $1.waitingTrainCount }
+    }
+
+    /// The highest-priority bottleneck (`bottlenecks` is sorted worst first).
+    public var worstBottleneck: SingleTrackMeetBottleneck? {
+        bottlenecks.first
+    }
+
+    /// Whether there is an active single-track bottleneck or track closure.
+    public var hasNotableDetails: Bool {
+        !bottlenecks.isEmpty || closure != nil
+    }
+
+    /// The VoiceOver string combining `overlaySummary` (kept first so
+    /// movement-authority queries keep matching) with operational status,
+    /// worst bottleneck advice and any detour line names.
+    public func voiceOverDescription(for overlaySummary: String?, in language: DisplayLanguage) -> String? {
+        guard overlaySummary != nil || hasNotableDetails else { return nil }
+        var parts: [String] = []
+        if let overlaySummary { parts.append(overlaySummary) }
+        parts.append(statusLine(in: language))
+        if let worst = worstBottleneck {
+            parts.append(worst.label(in: language))
+            parts.append(worst.advice(in: language))
+        }
+        if let detour = closure?.detourSummary(in: language) {
+            parts.append(detour)
+        }
+        return parts.joined(separator: " · ")
     }
 
     /// The status line: the status, then how many bottlenecks and trains

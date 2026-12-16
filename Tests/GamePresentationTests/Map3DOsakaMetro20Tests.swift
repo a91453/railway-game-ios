@@ -17,8 +17,8 @@ final class Map3DOsakaMetro20Tests: XCTestCase {
     /// (slot 9) is marked, keeping cab glass (slot 8) dark.
     func testEveryCarDecodesAtTheRealSize() throws {
         let specs: [(unit: Map3DOsakaMetro20.Unit, near: Int, far: Int, length: Float, width: Float)] = [
-            (.cab, 4_000, 1_964, 18.900, 2.890),
-            (.middle, 3_180, 1_476, 18.700, 2.880),
+            (.cab, 4_064, 1_944, 18.900, 2.890),
+            (.middle, 3_244, 1_456, 18.700, 2.880),
         ]
         for spec in specs {
             for far in [false, true] {

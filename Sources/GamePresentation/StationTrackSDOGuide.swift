@@ -21,7 +21,7 @@
 import Foundation
 
 /// What kind of track a station of the corridor stands on (decision 1592).
-enum StationTrackKind: String, Sendable, Equatable, CaseIterable {
+public enum StationTrackKind: String, Sendable, Equatable, CaseIterable {
     /// A terminal or turn-back hub with four tracks or more and stabling
     /// (花蓮, 玉里, 臺東, 枋寮).
     case hub
@@ -35,66 +35,66 @@ enum StationTrackKind: String, Sendable, Equatable, CaseIterable {
 
 /// One formation's stop at the station, as decision 1529's engine answers
 /// it (decision 1592).
-struct StationTrackSDOStop: Sendable, Equatable {
-    let formation: TraFormationID
+public struct StationTrackSDOStop: Sendable, Equatable {
+    public let formation: TraFormationID
     /// Cars with passenger doors.
-    let cars: Int
+    public let cars: Int
     /// The engine's own answer, unchanged.
-    let result: TraStopResult
+    public let result: TraStopResult
     /// The player's line for it.
-    let hint: String
+    public let hint: String
 
-    var verdict: TraStopVerdict { result.verdict }
+    public var verdict: TraStopVerdict { result.verdict }
     /// How many cars open their doors (0 when it may not stop).
-    var openCars: Int { result.openCars.count }
+    public var openCars: Int { result.openCars.count }
     /// The cars kept shut, by number.
-    var closedCars: [Int] { result.lockedCars }
-    var usesSelectiveDoors: Bool { result.verdict == .selectiveDoorOperation }
+    public var closedCars: [Int] { result.lockedCars }
+    public var usesSelectiveDoors: Bool { result.verdict == .selectiveDoorOperation }
 }
 
 /// The card of one station (decision 1592).
-struct StationTrackSDOCard: Sendable, Equatable {
-    let stationName: String
-    let line: EastSouthLine
-    let kind: StationTrackKind
-    let mainTracks: Int
-    let sidingTracks: Int
+public struct StationTrackSDOCard: Sendable, Equatable {
+    public let stationName: String
+    public let line: EastSouthLine
+    public let kind: StationTrackKind
+    public let mainTracks: Int
+    public let sidingTracks: Int
     /// The platform track's usable length, whole metres.
-    let effectiveLengthM: Int
+    public let effectiveLengthM: Int
     /// Whether the 3D map draws the station's own building.
-    let hasStudioBuilding: Bool
+    public let hasStudioBuilding: Bool
     /// The train asked about; `nil` when no formation of the engine has
     /// that many cars of that length.
-    let requested: StationTrackSDOStop?
+    public let requested: StationTrackSDOStop?
     /// The usual formations: 4, 8 and 12 cars.
-    let commonStops: [StationTrackSDOStop]
-    let title: String
-    let kindText: String
-    let trackSummary: String
+    public let commonStops: [StationTrackSDOStop]
+    public let title: String
+    public let kindText: String
+    public let trackSummary: String
     /// The line for the train asked about.
-    let sdoHint: String
+    public let sdoHint: String
     /// Empty when the station has no building of its own.
-    let studioText: String
+    public let studioText: String
 
-    var totalTracks: Int { mainTracks + sidingTracks }
+    public var totalTracks: Int { mainTracks + sidingTracks }
 }
 
 /// The cards of a whole line, in corridor order from 花蓮 (decision 1592).
-struct StationTrackSDOCorridor: Sendable, Equatable {
-    let line: EastSouthLine
-    let title: String
-    let cards: [StationTrackSDOCard]
+public struct StationTrackSDOCorridor: Sendable, Equatable {
+    public let line: EastSouthLine
+    public let title: String
+    public let cards: [StationTrackSDOCard]
     /// How many stations stop the train asked about with selective doors.
-    let selectiveDoorStations: Int
-    let summary: String
+    public let selectiveDoorStations: Int
+    public let summary: String
 }
 
 /// Builds the cards from the existing data (decision 1592).
-enum StationTrackSDOGuide {
-    static let decision = 1592
+public enum StationTrackSDOGuide {
+    public static let decision = 1592
 
     /// The usual formations every card shows: 4, 8 and 12 cars.
-    static let commonFormations: [TraFormationID] = [.emu500Quad, .emu800Commuter, .emu3000Express]
+    public static let commonFormations: [TraFormationID] = [.emu500Quad, .emu800Commuter, .emu3000Express]
 
     /// The card of the corridor's station `name`, for a train of
     /// `trainCars` cars each `carLengthMM` long; `nil` for a name the
@@ -102,7 +102,7 @@ enum StationTrackSDOGuide {
     /// `lineStops` are the line's stops in order as the game sold it
     /// (``RealLineRuns/stops``): given, the Taitung Line's measured profile
     /// says which stretches are double.
-    static func card(
+    public static func card(
         forStationName name: String, trainCars: Int = 12, carLengthMM: Int = 20_000,
         language: DisplayLanguage, lineStops: [String]? = nil
     ) -> StationTrackSDOCard? {
@@ -133,7 +133,7 @@ enum StationTrackSDOGuide {
     }
 
     /// Every passenger station of `line`, in corridor order from 花蓮.
-    static func corridorOverview(
+    public static func corridorOverview(
         forLine line: EastSouthLine, trainCars: Int = 12, carLengthMM: Int = 20_000,
         language: DisplayLanguage, lineStops: [String]? = nil
     ) -> StationTrackSDOCorridor {
@@ -243,7 +243,7 @@ enum StationTrackSDOGuide {
         return StationTrackSDOStop(formation: formation.id, cars: cars, result: result, hint: hint)
     }
 
-    static func kindText(_ kind: StationTrackKind, tracks: Int, language: DisplayLanguage) -> String {
+    public static func kindText(_ kind: StationTrackKind, tracks: Int, language: DisplayLanguage) -> String {
         switch kind {
         case .hub: language.text("\(tracks)-track hub station with stabling tracks", "\(tracks) 股樞紐站（含留置線）")
         case .doubleTrack: language.text("Station on a double-track stretch", "雙線區間")

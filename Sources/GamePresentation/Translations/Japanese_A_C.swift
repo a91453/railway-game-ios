@@ -180,6 +180,7 @@ A year's net profit of {0}	年間純利益{0}
 A {0}-car train is too long to stop here.	{0} 両編成は長すぎてこの駅に停車できません。
 A {0}-car train stopping here opens all its doors.	{0} 両編成はこの駅ですべての扉を開きます。
 A {0}-car train stopping here opens the doors of the {1} cars at the platform; cars {2} stay shut.	{0} 両編成はこの駅でホームにかかる {1} 両の扉を開き、{2} 号車の扉は開きません。
+A {0} min delay feels like {1} to passengers. Running on time matters more than running fast.	{0}分の遅延は乗客にとって{1}の損失に感じられます。速度よりも定時性が重要です。
 ASO BOY!	あそぼーい！
 ATS-P braked	ATS-Pが作動
 ATS-P braking: end of platform	ATS-Pブレーキ：ホーム終端
@@ -278,6 +279,7 @@ After an update, the Japan map's download no longer stays at 99%: the start scre
 After dark, with street lights and windows lit.	日が暮れて、街灯や窓に明かりがともります。
 After the last train, they go there; before the first, they come out.	終電のあと列車はそこへ入り、始発の前に出てきます。
 After you build two stations joined by track, Build offers their line in one tap; New Line in Lines starts picking stations at once.	線路でつながった駅を2つ建てると、「建設」からワンタップで路線を作れます。「路線」の「新しい路線」を押すとすぐに駅選びが始まります。
+Against flights this far: trains about {0}% of travellers, planes {1}%.	この距離での飛行機との比較：鉄道が旅客の約 {0}%、飛行機が {1}%。
 Against stop order	停車順と逆
 Ah-Kun's letter home	阿坤から家族への手紙
 Ah-Shui	阿水
@@ -392,6 +394,7 @@ At busy hours it crowds to {0} of its room, at the ordinary fare.	混雑時は�
 At its busiest a train was {0}% full yesterday. Fewer or shorter trains would carry everyone for less.	昨日、最も混んだ列車でも乗車率は{0}%でした。列車を減らすか短くすれば、より安く全員を運べます。
 At its busiest a train was {0}% full yesterday: full enough, with room to spare.	昨日、最も混んだ列車の乗車率は{0}%：十分に乗っていて、余裕もあります。
 At its stand	スポットに駐機中
+At most {0} trains an hour can leave, so a {1} round trip fits {2}, one every {3}. More trains would only wait their turn.	1時間あたり最大{0}本まで発車できるため、往復{1}では{2}（{3}間隔）が上限です。これ以上増発しても発車待ちになるだけです。
 At right angles to the track	線路と直角
 At {0}	{0}に停車中
 At {0} · leaves {1}	{0}に停泊中 · {1}発
@@ -414,6 +417,7 @@ Automatic colour	自動配色
 Automatic: {0}	自動：{0}
 Automatically rotates the camera across landing, taking-off and taxiing flights.	離着陸やタキシング中の航空機をカメラで自動巡回します。
 Automatically shows local currency on Hong Kong, Japan and Finland maps at fixed reference rates. Underlying prices and game balance stay unchanged.	香港・日本・フィンランドのマップでは固定参考レートで現地通貨を自動表示します。内部の価格とゲームバランスは変わりません。
+Average delay {0} min feels like {1} min to riders, about three times as long.	平均遅延 {0} 分は、乗客には {1} 分、約3倍に感じられます。
 Average land value within 800 m: {0} a m²	800m圏の平均地価：1 m²あたり{0}
 Avg Load	平均乗車率
 Back	戻る
@@ -881,8 +885,11 @@ Custom: {0}	カスタム: {0}
 Cutaway	断面ビュー
 a few more riders	やや多い
 a fixed 16 km map	16 km固定の地図
+a limited express	特急列車
+a local service	普通列車
 a mix of work	多様な職種
 a new point	新しい地点
+a rapid service	快速列車
 a sight	観光地
 a station gone	撤去された駅
 a town on the map	地図上の町
@@ -905,6 +912,7 @@ add this platform track	このホーム線を追加
 add trains to the line	路線に列車を追加
 add {0}	{0}を増設
 after tick	ティック後
+all-stations high-speed rail	新幹線（各駅停車タイプ）
 arr	着
 assign the train to a line	列車を路線に割り当て
 average use {0}%	平均使用率 {0}%

@@ -375,6 +375,7 @@ Riders pay {0} the fare and fewer ride: best where its seats fill anyway.	運賃
 Riders standing by the door slow everyone down.	ドア付近に立つ客が乗り降りを遅らせています。
 Riders today	本日の利用者
 Riders up {0}% on the week before	利用者 前週比 +{0}%
+Riders will pay up to {0} end to end; this fare charges {1}.	乗客は全区間で最大 {0} まで払います。この運賃は {1} です。
 Riders yesterday	昨日の利用者
 Riders yesterday per kilometre of route	路線1 kmあたりの昨日の利用者
 Riders yesterday, all day	昨日の終日利用者
@@ -451,6 +452,7 @@ Running costs	運行費用
 Running costs paid	運行費の支払
 Running empty	回送中
 Running normally	平常運転
+Running on time: delays cost this trip nothing.	定時運行中：遅延による体感時間の損失はありません。
 Running trains	運行
 Running {0} over {1}, due {2}	{1}を{0}で走行、{2}着予定
 Runs as its line is planned.	路線の設定どおりに走ります。
@@ -578,6 +580,7 @@ Service	運行
 Service Capacity	輸送力の試算
 Service day, the tracks each leg takes and target headways.	運行日、各区間の経路、目標運転間隔。
 Service day: {0}.	運行日：{0}。
+Service tracks	種別ごとの線路
 Set by {0}	価格を決める駅：{0}
 Set for {0}	{0}に設定
 Set when a line runs, how often and where it stops.	路線の運行時間、運転間隔、停車駅を設定します。
@@ -596,6 +599,8 @@ Share Network	路線網を共有
 Share Photo	写真を共有
 Share Postcard	ポストカードを共有
 Share code copied	共有コードをコピーしました
+Shared	共通
+Shared: {0}	共通：{0}
 Shares tracks with the Tung Chung Line west of Tsing Yi under signalling rules	信号ルールでは青衣より西で東涌線と線路を共用
 Shenao Line	深澳線
 Shift Report	乗務総評
@@ -689,6 +694,7 @@ Single	単線駅
 Single track	単線
 Single track ahead is taken: add a passing platform or double the track	前方の単線が使用中：行き違い用ホームを追加するか複線化
 Single track from {0} to {1} is the tightest stretch: trains both ways hold it for {2} min a round trip. A passing loop there lets more trains run.	{0}〜{1}間の単線が最も詰まっています。両方向の列車が1往復ごとに {2} 分占有します。ここに待避線を設けると増発できます。
+Single track holds this line to {0}{1}: trains can only pass at loops. Passing loops or double track let it run more.	単線のため、この路線の運行上限は{0}{1}です。列車は待避線で行き違う必要があるため、待避線の追加や複線化で増発できます。
 Single track with no passing station: under traffic control the line runs at most {0} {1}. Add a second platform track at a station on the way, or double the track.	行き違いできる駅のない単線：運行管理では最大{0}本しか運行できません。途中駅にホームの線路を追加するか、複線化してください。
 Single track, as the real railway is here.	実際の路線どおり単線です。
 Single, island	単線・島式
@@ -990,6 +996,7 @@ runs once	1回のみ
 save version {0}	セーブバージョン {0}
 screen	画面
 second track right	2本目は右
+semi-fast high-speed rail	新幹線（主要駅停車タイプ）
 sharp curves	急曲線
 short	短縮
 silver by day {0}	{0}日目までに銀

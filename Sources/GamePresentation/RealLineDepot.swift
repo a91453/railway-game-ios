@@ -317,6 +317,51 @@ struct RealLineDepotSite: Sendable {
         strip: Strip(banks: 2)
     )
 
+    /// Decision 1607: the Beitun Depot (北屯機廠, landuse way 343357875)
+    /// of the Taichung Metro Green Line, past Beitun Main Station: its
+    /// north lead (ways 1088472256 and 879106305) leaves the end of the
+    /// line northbound, turns east round the north edge of the depot
+    /// (way 506315943), and fans south-southwest into its 20 yard tracks
+    /// (ways 506315946 to 506315965, north midpoint 24.190499, 120.710920
+    /// to south midpoint 24.188674, 120.709969). The real timetable stands
+    /// all 18 trainsets overnight at Beitun Main (`STABLED_AT`), one per
+    /// siding (`Fan`), while excess evening sets arriving at THSR
+    /// Taichung return straight to Beitun Depot (`BACK_EARLY`).
+    static let beitun = RealLineDepotSite(
+        line: "tmrt:TG", english: "Beitun Depot", chinese: "北屯機廠",
+        junction: (24.189186, 120.708858),
+        yard: ((24.190499, 120.710920), (24.188674, 120.709969)),
+        sidings: 18, beyond: "北屯總站", compact: true,
+        fan: Fan(
+            leads: [(24.190327, 120.708676), (24.191658, 120.708754), (24.191900, 120.709950)],
+            throat: (24.191250, 120.710850),
+            towardShed: 9
+        )
+    )
+
+    /// Decision 1617: the Daliao Depot (大寮機廠) of the Kaohsiung Metro
+    /// Orange Line, past Daliao: the line's two tracks run on from the end
+    /// of Daliao's platform south-south-east into its leads (OSM), the
+    /// second lead beside the first until they join 411 m on, to the
+    /// throat at the yard's north end, where the stabling tracks run
+    /// south-south-east (``yard``: the middle of their north ends and of
+    /// their south ends, 140 m apart). The real timetable stands all 12
+    /// trainsets overnight at Daliao (`STABLED_AT`), one per siding
+    /// (`Fan`), and spare evening sets at Hamasen go straight back
+    /// (`BACK_EARLY`).
+    static let daliao = RealLineDepotSite(
+        line: "krtc:KO", english: "Daliao Depot", chinese: "大寮機廠",
+        junction: (22.621439, 120.391004),
+        yard: ((22.615760, 120.395494), (22.614695, 120.396222)),
+        sidings: 12, beyond: "大寮", compact: true,
+        fan: Fan(
+            leads: [(22.620806, 120.391477), (22.619243, 120.392784), (22.617949, 120.393684), (22.617021, 120.394457), (22.616538, 120.395275)],
+            throat: (22.616355, 120.395580),
+            towardShed: 6,
+            second: (on: (22.621174, 120.391368), joins: (22.617770, 120.393756))
+        )
+    )
+
     /// Decision 829: the Wong Chuk Hang Depot (黃竹坑車廠, the building way
     /// 454129803), the South Island Line's, under the podium south of
     /// Wong Chuk Hang station (`tools/rail-depots/hk_depot_site.py`,
@@ -877,7 +922,7 @@ struct RealLineDepotSite: Sendable {
 
     static func sites(of line: String) -> [RealLineDepotSite] {
         [
-            sanxia, danhai, muzha, neihu, ankeng, luzhu, qingpu, klrt,
+            sanxia, danhai, muzha, neihu, ankeng, luzhu, qingpu, klrt, beitun, daliao,
             wongChukHang, siuHoWan, hashimoto, tomiai, sendai, hakataGeneral, kumamotoBefore1082, tomiaiBefore1082, oe, kamiKumamoto, urakami, hotarujaya,
             kagoshimaKotsukyoku, taniyama, kikugaoka, morinomiya, torikai, shinOsakaSidings, hineno, amagasaki, saidaiji,
             thsrNangang, thsrWuri, thsrZuoying,

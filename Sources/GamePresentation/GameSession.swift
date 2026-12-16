@@ -306,6 +306,12 @@ public final class GameSession {
     /// how many times they were (for the tests).
     @ObservationIgnored var sightRowsMemo: SightRowsMemo?
     @ObservationIgnored var sightRowsWorkedOut = 0
+    /// Decision 1618: the sights panel's seasonal specials, kept for the
+    /// command and the game's month they were worked out for
+    /// (``seasonalTourismBoard``), and how many times they were (for the
+    /// tests).
+    @ObservationIgnored var seasonalTourismBoardMemo: SeasonalTourismBoardMemo?
+    @ObservationIgnored var seasonalTourismBoardsWorkedOut = 0
     /// How many times the network tool's previews (the track, a passing
     /// loop, a depot, a platform's levelling) were worked out (for the tests).
     @ObservationIgnored var buildPreviewsWorkedOut = 0

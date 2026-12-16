@@ -125,6 +125,9 @@ public enum RealLineStock {
         case Map3DTrainSet.wenhuVAL256Key: language.text("Wenhu Line VAL256", "文湖線 VAL256")
         case Map3DTrainSet.wenhu370Key: language.text("Wenhu Line Type 370", "文湖線 370 型")
         case Map3DTrainSet.sanyingKey: language.text("Sanying Line train", "三鶯線列車")
+        case "taichungGreen": language.text("Taichung Metro Green Line train", "臺中捷運綠線列車")
+        // Decision 1617: the Kaohsiung Metro Orange Line's Siemens three cars.
+        case "kaohsiung": language.text("Kaohsiung Metro train", "高雄捷運列車")
         case Map3DTrainSet.taoyuanAirport1000Key: language.text("Airport MRT Type 1000", "機場捷運 1000 型")
         case "klrtCAF": language.text("Kaohsiung light rail CAF Urbos", "高雄輕軌 CAF Urbos")
         case "klrtCitadis": language.text("Kaohsiung light rail Citadis", "高雄輕軌 Citadis")
@@ -217,6 +220,8 @@ public enum RealLineStock {
         case Map3DMeitetsu2000.key: language.text("Meitetsu Series 2000 Mu-Sky", "名鐵 2000 系 μSKY")
         // Decision 1600: the Meitetsu 3500 series's fixed four-car set.
         case Map3DMeitetsu3500.key: language.text("Meitetsu Series 3500", "名鐵 3500 系")
+        // Decision 1602: the Meitetsu 2200 series, reserved-seat and commuter cars in one set.
+        case Map3DMeitetsu2200.key: language.text("Meitetsu Series 2200", "名鐵 2200 系")
         // Decision 1041 (continued): the Kumamoto City Tram's.
         case Map3DKumamotoTram.key: language.text("Kumamoto low-floor tram", "熊本市電低地板電車")
         // Decision 1116: the Nagasaki trams' three types.

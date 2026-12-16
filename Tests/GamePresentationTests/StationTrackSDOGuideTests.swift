@@ -1,4 +1,5 @@
 import Foundation
+import GameCore
 import XCTest
 @testable import GamePresentation
 
@@ -186,5 +187,127 @@ final class StationTrackSDOGuideTests: XCTestCase {
         XCTAssertNotEqual(
             Guide.corridorOverview(forLine: .taitungLine, language: .english).summary,
             Guide.corridorOverview(forLine: .taitungLine, language: .japanese).summary)
+    }
+}
+
+/// Decision 1614: the card reaches the station panel through
+/// ``GameSession/realStationSDOGuide(of:)``, for a real station of the
+/// corridor standing where the real one is, with the longest passenger
+/// train stopping there and the Taitung Line's stops as the game sells it.
+extension StationTrackSDOGuideTests {
+    /// A real-world game anchored at TRA station `name`, with the bundled
+    /// data, and the world point of that station.
+    private func realSession(at name: String, realCarLengths: Bool = true) throws -> (GameSession, PlanPoint) {
+        let tra = try BundledRealData.station(name, in: "tra_sched")
+        var world = GameWorld.newGame(anchor: try XCTUnwrap(tra.anchor), balance: Money(100_000_000_000))
+        world.setRealCarLengths(realCarLengths)
+        let session = GameSession(world: world, language: .traditionalChinese)
+        session.railways = try BundledRealData.railways()
+        return (session, try BundledRealData.point(tra.coordinate, in: world))
+    }
+
+    /// `world` in a session with the bundled data.
+    private func session(_ world: GameWorld, language: DisplayLanguage = .traditionalChinese) throws -> GameSession {
+        let session = GameSession(world: world, language: language)
+        session.railways = try BundledRealData.railways()
+        return session
+    }
+
+    /// Dongzhu's 220 m platform stops a 12-car train with selective doors
+    /// when no train calls there; Yuli is a hub with its own building.
+    func testTheSessionGivesTheCardOfARealCorridorStation() throws {
+        let (dongzhuGame, dongzhu) = try realSession(at: "東竹")
+        var world = dongzhuGame.world
+        let id = try world.buildStation(named: "東竹", at: dongzhu).id
+        let card = try XCTUnwrap(try session(world).realStationSDOGuide(of: id))
+        XCTAssertEqual(card.stationName, "東竹")
+        XCTAssertEqual(card.effectiveLengthM, 220)
+        XCTAssertEqual(card.requested?.cars, 12)
+        XCTAssertEqual(card.requested?.verdict, .selectiveDoorOperation)
+        XCTAssertEqual(card.sdoHint, "12 輛編組停靠此站時將開啟靠月台之 10 節車門，第 1、12 車不開門。")
+        XCTAssertEqual(card.commonStops.map(\.cars), [4, 8, 12])
+        XCTAssertEqual(
+            try XCTUnwrap(try session(world, language: .english).realStationSDOGuide(of: id)).sdoHint,
+            "A 12-car train stopping here opens the doors of the 10 cars at the platform; cars 1, 12 stay shut.")
+
+        let (yuliGame, yuliPoint) = try realSession(at: "玉里")
+        world = yuliGame.world
+        let yuli = try world.buildStation(named: "玉里", at: yuliPoint).id
+        let yuliCard = try XCTUnwrap(try session(world).realStationSDOGuide(of: yuli))
+        XCTAssertEqual(yuliCard.kind, .hub)
+        XCTAssertTrue(yuliCard.hasStudioBuilding)
+        XCTAssertEqual(yuliCard.studioText, "3D 地圖上有此站的實景專屬站房。")
+    }
+
+    /// The Taitung Line's stops as the game sells it are given, so the
+    /// measured profile decides: Ji'an a passing station of the single
+    /// 壽豐–花蓮 stretch, Guangfu on the double 光復–壽豐 one.
+    func testTheSessionReadsTheTaitungLinesMeasuredProfile() throws {
+        let stops = try XCTUnwrap(BundledRealData.railways().branchRuns[RealBranchLine.taitungNetwork]?.stops)
+        for (name, kind) in [("吉安", StationTrackKind.singleTrackPassing), ("光復", .doubleTrack)] {
+            let (game, point) = try realSession(at: name)
+            var world = game.world
+            let id = try world.buildStation(named: name, at: point).id
+            let card = try XCTUnwrap(try session(world).realStationSDOGuide(of: id), name)
+            XCTAssertEqual(card.kind, kind, name)
+            XCTAssertEqual(card, Guide.card(forStationName: name, language: .traditionalChinese, lineStops: stops), name)
+        }
+    }
+
+    /// No card for a real station off the corridor, a station far from
+    /// the real one of its name, or a station the data does not know.
+    func testTheSessionGivesNoCardOffTheCorridor() throws {
+        let (taipeiGame, taipei) = try realSession(at: "臺北")
+        var world = taipeiGame.world
+        let id = try world.buildStation(named: "台北", at: taipei).id
+        XCTAssertFalse(try session(world).realStationDetails(of: id).isEmpty, "a real station")
+        XCTAssertNil(try session(world).realStationSDOGuide(of: id), "not on the east coast corridor")
+
+        let (dongzhuGame, dongzhu) = try realSession(at: "東竹")
+        world = dongzhuGame.world
+        // 3 km away: not Dongzhu station.
+        let far = try world.buildStation(named: "東竹", at: PlanPoint(x: dongzhu.x + 3_000 * 64, y: dongzhu.y)).id
+        let mine = try world.buildStation(named: "我的車站", at: PlanPoint(x: dongzhu.x, y: dongzhu.y + 3_000 * 64)).id
+        XCTAssertNil(try session(world).realStationSDOGuide(of: far))
+        XCTAssertNil(try session(world).realStationSDOGuide(of: mine))
+        XCTAssertNil(GameSession(world: world, language: .english).realStationSDOGuide(of: far), "no real data")
+    }
+
+    /// The train asked about is the longest passenger train of the lines
+    /// calling there: 8 standard cars open every door at Dongzhu; a
+    /// 12-car EMU3000 (20.3 m cars, a car's 20 m to the whole metre)
+    /// opens ten.
+    func testTheSessionAsksAboutTheLongestTrainCallingThere() throws {
+        let (game, dongzhu) = try realSession(at: "東竹", realCarLengths: false)
+        var world = game.world
+        let id = try world.buildStation(named: "東竹", at: dongzhu).id
+        let other = try world.buildStation(named: "我的車站", at: PlanPoint(x: dongzhu.x + 2_000 * 64, y: dongzhu.y)).id
+        let line = try world.createLine(named: "東線", stops: [id, other]).id
+        let short = try world.purchaseTrain(named: "Short").id
+        try world.setTrainCars(short, to: 4)
+        try world.assignTrain(short, to: line)
+        let long = try world.purchaseTrain(named: "Long").id
+        try world.setTrainCars(long, to: 8)
+        try world.assignTrain(long, to: line)
+        // A train on no line is not asked about.
+        let spare = try world.purchaseTrain(named: "Spare").id
+        try world.setTrainCars(spare, to: 12)
+
+        let card = try XCTUnwrap(try session(world).realStationSDOGuide(of: id))
+        XCTAssertEqual(card.requested?.cars, 8)
+        XCTAssertEqual(card.requested?.formation, .emu800Commuter)
+        XCTAssertEqual(card.requested?.verdict, .allDoorsOpen)
+        XCTAssertEqual(card.sdoHint, "8 輛編組停靠此站時全部車門開啟。")
+
+        world.setRealCarLengths(true)
+        let express = try world.purchaseTrain(named: "Express", as: .emu3000).id
+        try world.setTrainCars(express, to: 12)
+        try world.assignTrain(express, to: line)
+        let expressGame = try session(world)
+        XCTAssertEqual(expressGame.realStationSDOTrain(at: id).cars, 12)
+        XCTAssertEqual(expressGame.realStationSDOTrain(at: id).carLengthMM, 20_000)
+        let expressCard = try XCTUnwrap(expressGame.realStationSDOGuide(of: id))
+        XCTAssertEqual(expressCard.requested?.formation, .emu3000Express)
+        XCTAssertEqual(expressCard.requested?.openCars, 10)
     }
 }
