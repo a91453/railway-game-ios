@@ -578,6 +578,7 @@ Service	運行
 Service Capacity	輸送力の試算
 Service day, the tracks each leg takes and target headways.	運行日、各区間の経路、目標運転間隔。
 Service day: {0}.	運行日：{0}。
+Service tracks	種別ごとの線路
 Set by {0}	価格を決める駅：{0}
 Set for {0}	{0}に設定
 Set when a line runs, how often and where it stops.	路線の運行時間、運転間隔、停車駅を設定します。
@@ -596,6 +597,8 @@ Share Network	路線網を共有
 Share Photo	写真を共有
 Share Postcard	ポストカードを共有
 Share code copied	共有コードをコピーしました
+Shared	共通
+Shared: {0}	共通：{0}
 Shares tracks with the Tung Chung Line west of Tsing Yi under signalling rules	信号ルールでは青衣より西で東涌線と線路を共用
 Shenao Line	深澳線
 Shift Report	乗務総評

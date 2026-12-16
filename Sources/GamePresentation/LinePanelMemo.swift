@@ -26,6 +26,7 @@ public final class LinePanelMemo {
         let pattern: Int?
         let from: Int
         let to: Int
+        let lane: RunLane?
     }
 
     private struct Staffing: Hashable {
@@ -124,7 +125,7 @@ public final class LinePanelMemo {
     /// ``GameWorld/lineRouteChoices(_:from:to:pattern:)``.
     public func routeChoices(_ id: LineID, from: Int, to: Int, pattern: Int?, of session: GameSession) -> [LineRoutePreference] {
         keep(id, of: session)
-        let leg = Leg(pattern: pattern, from: from, to: to)
+        let leg = Leg(pattern: pattern, from: from, to: to, lane: nil)
         if let kept = routeChoices[leg] { return kept }
         let choices = session.world.lineRouteChoices(id, from: from, to: to, pattern: pattern)
         routeChoices[leg] = choices
@@ -146,31 +147,40 @@ public final class LinePanelMemo {
         public let selected: LineRoutePreference?
         /// ``RoutePreview/choiceText(_:in:)`` of the chosen route.
         public let selectedText: String?
+        /// When inspecting a specific ``RunLane`` that has no preference of
+        /// its own, the shared (`lane == nil`) route text it falls back to.
+        public let fallbackText: String?
         /// ``GameSession/platformTransferNote(_:line:)`` of the chosen route.
         public let transferNote: String?
-        /// ``GameWorld/platformListLeg(_:from:to:pattern:in:)``, once the
+        /// ``GameWorld/platformListLeg(_:from:to:pattern:lane:in:)``, once the
         /// leg names a platform.
         public let platforms: PlatformListLeg?
     }
 
     /// ``RouteLeg`` of line `id`'s leg `from` → `to` of its own service
-    /// (`pattern` `nil`) or of a stopping pattern.
-    public func routeLeg(_ id: LineID, from: Int, to: Int, pattern: Int?, of session: GameSession) -> RouteLeg {
+    /// (`pattern` `nil`, and optional `lane` on a four-track service) or of
+    /// a stopping pattern.
+    public func routeLeg(_ id: LineID, from: Int, to: Int, pattern: Int?, lane: RunLane? = nil, of session: GameSession) -> RouteLeg {
         let choices = routeChoices(id, from: from, to: to, pattern: pattern, of: session)
-        let leg = Leg(pattern: pattern, from: from, to: to)
+        let effectiveLane = pattern == nil ? lane : nil
+        let leg = Leg(pattern: pattern, from: from, to: to, lane: effectiveLane)
         if let kept = routeLegs[leg] { return kept }
         let line = session.world.line(id: id)
         let preferences = line.map { line in
             pattern.flatMap { line.patterns.indices.contains($0) ? line.patterns[$0].routePreferences : nil } ?? line.routePreferences
         } ?? []
-        let selected = preferences.first { $0.from == from && $0.to == to && $0.lane == nil }
+        let selected = preferences.first { $0.from == from && $0.to == to && $0.lane == effectiveLane }
+        let shared = (effectiveLane != nil && selected == nil)
+            ? preferences.first { $0.from == from && $0.to == to && $0.lane == nil }
+            : nil
         let routeLeg = RouteLeg(
             choices: choices,
             choiceTexts: session.routeChoiceTexts(choices, line: id),
             selected: selected,
             selectedText: selected.map { RoutePreview.choiceText($0, in: session.language) },
+            fallbackText: shared.map { RoutePreview.choiceText($0, in: session.language) },
             transferNote: session.platformTransferNote(selected, line: id),
-            platforms: selected == nil ? nil : session.world.platformListLeg(id, from: from, to: to, pattern: pattern, in: session.language)
+            platforms: selected == nil ? nil : session.world.platformListLeg(id, from: from, to: to, pattern: pattern, lane: effectiveLane, in: session.language)
         )
         routeLegs[leg] = routeLeg
         return routeLeg

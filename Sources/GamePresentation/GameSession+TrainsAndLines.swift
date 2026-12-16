@@ -599,22 +599,29 @@ extension GameSession {
         if removed != nil { openedLineID = nil }
     }
 
-    /// One directed leg of the selected service: replace or clear its
-    /// preference through the world's atomic command.
-    public func setSelectedLineRoute(from: Int, to: Int, preference: LineRoutePreference?, pattern: Int? = nil) {
+    /// One directed leg of the selected service (for `lane`, or shared when
+    /// `nil`): replace or clear its preference through the world's atomic
+    /// command.
+    public func setSelectedLineRoute(from: Int, to: Int, preference: LineRoutePreference?, pattern: Int? = nil, lane: RunLane? = nil) {
         guard let line = requireSelectedLine() else { return }
         var routes = pattern.flatMap { line.patterns.indices.contains($0) ? line.patterns[$0].routePreferences : nil } ?? line.routePreferences
-        // Decision 1304: the leg's preference of no lane; a lane's stays.
-        let old = routes.first { $0.from == from && $0.to == to && $0.lane == nil }
-        routes.removeAll { $0.from == from && $0.to == to && $0.lane == nil }
+        // Decision 1304: the leg's preference of this lane; other lanes' stay.
+        let old = routes.first { $0.from == from && $0.to == to && $0.lane == lane }
+        routes.removeAll { $0.from == from && $0.to == to && $0.lane == lane }
         // Decision 755: a new first platform keeps the leg's list behind it.
-        if let preference { routes.append(PlatformListEdit.keepingList(of: old, in: preference)) }
+        if let preference {
+            let aligned = LineRoutePreference(
+                from: preference.from, to: preference.to, tracks: preference.tracks,
+                platform: preference.platform, alternates: preference.alternates, lane: lane
+            )
+            routes.append(PlatformListEdit.keepingList(of: old, in: aligned))
+        }
         let chosen = routes
         let done = perform(.setLineRoutes(line.id, chosen, pattern: pattern)) { _, _, _ in
             language.text("Updated the tracks the line takes between these stops.", "已更新路線在這兩站之間走的軌段。")
         }
-        // Decision 201: the map shows the leg as the trains now take it.
-        if done != nil { previewRoute(from: from, to: to, pattern: pattern) }
+        // Decision 201 / 1606: the map shows the leg as that lane's trains now take it.
+        if done != nil { previewRoute(from: from, to: to, pattern: pattern, lane: lane) }
     }
 
     /// Runs the selected line all day, or from 06:00 to midnight.
