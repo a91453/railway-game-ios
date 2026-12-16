@@ -269,7 +269,9 @@ Redid the edit.	編集をやり直しました。
 Redo	やり直す
 Redo is off during the tutorial.	チュートリアル中はやり直せません。
 Reference photograph	参考写真
+Reference train · {0}	参考車両・{0}
 Refreshed the HUD, economy panel, build rail, follow bar and Settings appearance cards; opening a panel in 3D gently shifts the camera aside.	HUD・収支パネル・建設レール・列車追従バーと設定の外観カードを刷新し、3Dでパネルを開くとカメラが滑らかに譲るようになりました。
+Regional examples only. Speeds and distances are game estimates.	この地域の代表例です。速度と距離はゲーム内の試算値です。
 Registered Man-made Slopes	登録人工斜面
 Registered Man-made Slopes, Geotechnical Engineering Office, Civil Engineering and Development Department, Government of the Hong Kong SAR, via the CSDI Portal and DATA.GOV.HK, used under the Terms and Conditions of Use of GEO Data and DATA.GOV.HK’s Terms and Conditions of Use; the Government keeps its intellectual property rights in the data. Simplified for the game into outlines and walls: not the original official records.	登録人工斜面（Registered Man-made Slopes）、香港特別行政区政府土木工程拓展署土力工程処、CSDI Portal および DATA.GOV.HK 経由。GEO データ利用規約および DATA.GOV.HK の利用規約に基づき利用。データの知的財産権は香港特別行政区政府に帰属します。ゲーム用に斜面の輪郭と擁壁に簡略化しており、公式記録の原本ではありません。
 Regulars along the line: about {0} a day	沿線の常連客：1日約{0}人
@@ -469,8 +471,10 @@ Saidaiji Depot	西大寺検車区
 Sails today, 7:00–{0}:00	本日運航 7:00〜{0}:00
 Same as {0}	{0}と同じ
 Same level as {0}	{0}と同じ階
+Sandiaoling · end of electrification	三貂嶺・電化区間終端
 Santa's sleigh	サンタのそり
 Sanying Line train	三鶯線の車両
+Sanyo	山陽
 Sanyo Shinkansen	山陽新幹線
 Sanyo Shinkansen trains from Hakata now keep to their own track up to Kokura, so fewer run late and fewer departures from Kokura are missed.	博多発の山陽新幹線が小倉まで自分の進行方向の線路を走るようになり、遅れや小倉での発車漏れが減りました。
 Sasebo Station on Kyushu's map now has its own 3D station building and elevated platforms.	九州マップの佐世保駅に、専用の3D駅舎と高架ホームが加わりました。
@@ -540,6 +544,7 @@ Select a station on the map first.	先に地図で駅を選んでください。
 Select a station on the map to add it to the new line.	地図で駅を選んで新しい路線に追加してください。
 Select the station to send {0} to.	{0}を送る駅を選んでください。
 Selected	選択中
+Self power required	自力走行が必要
 Sell	売却
 Sell Route	路線を売却
 Sell day passes at {0}	1日乗車券を{0}で販売
@@ -612,6 +617,7 @@ Shift Report	乗務総評
 Shift stop {0}	乗務{0}駅目
 Shift: 1 stop · {0} points	この乗務：1駅 · {0}点
 Shift: {0} stops · {1} points	この乗務：{0}駅 · {1}点
+Shimonoseki → Moji AC/DC dead section	下関 → 門司 交直デッドセクション
 Shop	商店
 Shoppers ride your trains to it at dawn and home before ten; its stall rents are its income. Closed on Mondays.	買い物客が夜明けにあなたの列車で訪れ、10時前に帰ります。屋台の賃料が収入です。月曜定休。
 Shopping	商業
