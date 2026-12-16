@@ -244,6 +244,7 @@ Real lines for sale	買収できる実在路線
 Real lines for sale ({0})	購入できる実在路線（{0}）
 Real station {0}	実在の駅 {0}
 Real time	実時間
+Real timetable · {0}–{1}	実際のダイヤ · {0}〜{1}
 Real timetable: {0} trains a weekday	実際のダイヤ：平日{0}本
 Real transfers are off: the line has only the riders of the towns along it.	実際の乗り換えはオフです：沿線の町の乗客だけが利用します。
 Real-World Demo	実地図デモ
@@ -454,6 +455,7 @@ Running normally	平常運転
 Running on time: delays cost this trip nothing.	定時運行中：遅延による体感時間の損失はありません。
 Running trains	運行
 Running {0} over {1}, due {2}	{1}を{0}で走行、{2}着予定
+Runs all day · Set first and last trains	24時間運行 · 始発と終電を設定
 Runs as its line is planned.	路線の設定どおりに走ります。
 Runs its whole real timetable. Move the first or last train to leave out the earliest or latest trains; the others keep their times.	実際のダイヤ通りに全便運行します。始発や終電を動かすと、最も早い便や遅い便を運休にできます。ほかの便の時刻は変わりません。
 Runs off the map	地図の外に出る
@@ -579,7 +581,10 @@ Service	運行
 Service Capacity	輸送力の試算
 Service day, the tracks each leg takes and target headways.	運行日、各区間の経路、目標運転間隔。
 Service day: {0}.	運行日：{0}。
+Service hours	運行時間
+Service hours · {0}-minute steps	運行時間 · {0}分単位で調整
 Service tracks	種別ごとの線路
+Set First & Last Train	始発と終電を設定
 Set by {0}	価格を決める駅：{0}
 Set for {0}	{0}に設定
 Set when a line runs, how often and where it stops.	路線の運行時間、運転間隔、停車駅を設定します。

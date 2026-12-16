@@ -190,6 +190,7 @@ struct LinesPanel: View {
                         linesSection
                         advancedSection
                         if let line = session.selectedLine {
+                            serviceHoursSection(line)
                             realRebuildSection(line)
                             depotSection(line)
                             lineSection(line)
@@ -625,7 +626,9 @@ struct LinesPanel: View {
         case .depots: depotSection(line)
         case .stops: stopsSection(line)
         case .services: servicesSections(line)
-        case .settings: lineSection(line)
+        case .settings:
+            serviceHoursSection(line)
+            lineSection(line)
         case .realRebuild: realRebuildSection(line)
         }
     }
@@ -695,7 +698,7 @@ struct LinesPanel: View {
         .background(Color(uiColor: .systemGroupedBackground))
     }
 
-    /// The top of a line's page: its stops in full, whether it runs now,
+    /// The top of a line's page: its hours, stops in full, whether it runs now,
     /// yesterday's figures with its trend. Decision 779: the lines before
     /// and after it are over the page (``lineDetailBar``), on every page.
     private func lineSummarySection(_ line: ServiceLine) -> some View {
@@ -710,6 +713,24 @@ struct LinesPanel: View {
             in: session.language
         )
         return Section {
+            // Decision 1625: Settings starts with these controls, even on a ring.
+            Button {
+                linePage = .settings
+            } label: {
+                HStack {
+                    Text(verbatim: line.serviceHoursSummary(in: session.language))
+                        .monospacedDigit()
+                        .multilineTextAlignment(.leading)
+                    Spacer(minLength: 4)
+                    Image(systemName: "chevron.right")
+                        .accessibilityHidden(true)
+                }
+                .font(.subheadline)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.borderless)
+            .accessibilityIdentifier("line.summary.serviceHours")
             if let metrics {
                 lineMetrics(metrics)
             }
@@ -1872,6 +1893,19 @@ struct LinesPanel: View {
         }
     }
 
+    /// Decision 1625: shared by the settings page and the lessons' long form.
+    private func serviceHoursSection(_ line: ServiceLine) -> some View {
+        let language = session.language
+        return Section {
+            hoursRows(line)
+        } header: {
+            Text(verbatim: line.hasRuns || line.window == .allDay
+                ? language.text("Service hours", "營運時間")
+                : language.text("Service hours · \(LineConfirmation.minuteStep)-minute steps",
+                                "營運時間 · 每次調整 \(LineConfirmation.minuteStep) 分鐘"))
+        }
+    }
+
     /// Decision 1150: when the line runs, its first and last train moved
     /// ten minutes at a time as on the new line's card, or, on a line with
     /// a real timetable, one run at a time (its later note).
@@ -1882,7 +1916,7 @@ struct LinesPanel: View {
             VStack(alignment: .leading, spacing: 4) {
                 // Decision 1150, later: a run at a time, the runs before
                 // the first train and after the last left out.
-                if let first = line.timetableFirstTrainText, let last = line.timetableLastTrainText(in: language) {
+                if let (first, last) = line.timetableTrainTimes(in: language) {
                     hoursStepper(
                         title: language.text("First train", "首班車"), time: first, id: "line.hours.first",
                         earlier: line.runHoursMovingFirst(by: -1) != nil,
@@ -1920,7 +1954,16 @@ struct LinesPanel: View {
                 // Decision 376: lesson 6's guide.
                 .tutorialPanelTarget(.serviceHours)
                 .id(TutorialTarget.serviceHours)
-                if let first = line.window.firstTrainText, let last = line.window.lastTrainText(in: language) {
+                if line.window == .allDay {
+                    Button {
+                        session.setSelectedLineAllDay(false)
+                    } label: {
+                        Text(verbatim: language.text("Set First & Last Train", "自訂首班車與末班車"))
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.bordered)
+                    .accessibilityIdentifier("line.hours.customize")
+                } else if let first = line.window.firstTrainText, let last = line.window.lastTrainText(in: language) {
                     hoursStepper(
                         title: language.text("First train", "首班車"), time: first, id: "line.hours.first",
                         earlier: line.window.movingOpen(by: -LineConfirmation.minuteStep) != line.window,
@@ -2092,7 +2135,6 @@ struct LinesPanel: View {
                     }
                 }
             }
-            hoursRows(line)
             // Decision 49: a ring's trains go on from its last stop to the
             // first, half each way round.
             VStack(alignment: .leading, spacing: 4) {
@@ -2219,7 +2261,7 @@ struct LinesPanel: View {
                 Text(verbatim: confirmation.message)
             }
         } header: {
-            Text(verbatim: "\(line.name) · \(line.window.displayText(in: session.language))")
+            Text(verbatim: line.name)
         } footer: {
             Text(verbatim: session.world.serviceDay.summaryText(in: session.language))
         }
