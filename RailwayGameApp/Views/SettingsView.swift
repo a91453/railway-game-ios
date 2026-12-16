@@ -419,6 +419,12 @@ struct SettingsView: View {
         }
     }
 
+    /// Use the same protection for the storage advice and both kinds of removal.
+    private var playingMapPack: OverseasMap? {
+        guard let session else { return nil }
+        return session.overseasCity ?? launcher.overseasGrounds.first { $0.holds(session.world) }?.city
+    }
+
     /// Decision 182: whether the map shows the time of day and the weather;
     /// decision 304: and the real lines' trains; decision 328: and its
     /// frame readout.
@@ -482,6 +488,8 @@ struct SettingsView: View {
                 }
                 .accessibilityIdentifier("settings.mapPack.reinstall")
             }
+            MapPackStorageSummary(playing: playingMapPack, revision: mapPackQueueChanges)
+                .id(playingMapPack)
             // Decision 776, later: how each open city's map pack stands.
             ForEach(OverseasMap.allCases.filter(OverseasMaps.open.contains), id: \.self) { city in
                 let status = mapPackStatuses[city] ?? MapPackDownloads.status(city)
@@ -561,7 +569,7 @@ struct SettingsView: View {
     @ViewBuilder
     private func mapPackAction(_ city: OverseasMap, status: MapPackStatus) -> some View {
         let language = DisplayLanguage.app
-        let playing = session.map { open in launcher.overseasGrounds.contains { $0.city == city && $0.holds(open.world) } } ?? false
+        let playing = playingMapPack == city
         let _ = mapPackQueueChanges
         let offer = MapPackChoices.offer(
             city, status: status, carried: city.isCarried, playing: playing, queued: MapPackDownloads.isQueued(city)
@@ -634,7 +642,7 @@ struct SettingsView: View {
     @ViewBuilder
     private func mapPackPartsGroup(_ city: OverseasMap) -> some View {
         let language = DisplayLanguage.app
-        let playing = session.map { open in launcher.overseasGrounds.contains { $0.city == city && $0.holds(open.world) } } ?? false
+        let playing = playingMapPack == city
         let parts = city.parts
         let downloadedCount = parts.count { part in
             if city.isCarried { return true }
@@ -1390,6 +1398,67 @@ struct SettingsView: View {
             } label: {
                 Label(title, systemImage: icon)
             }
+        }
+    }
+}
+
+/// Decision 1619. Only status changes refresh storage, never progress ticks.
+private struct MapPackStorageSummary: View {
+    let playing: OverseasMap?
+    let revision: Int
+    @State private var summary: MapPackStorageAdvisor.ViewData?
+    @State private var unavailable = false
+
+    var body: some View {
+        let language = DisplayLanguage.app
+        let title = MapPackStorageAdvisor.title(in: language)
+        VStack(alignment: .leading, spacing: 6) {
+            Text(verbatim: title)
+                .font(.headline)
+            if let summary {
+                Text(verbatim: summary.usage)
+                    .font(.body.monospacedDigit())
+                ProgressView(value: summary.fraction)
+                    .tint(Theme.primary)
+                    .accessibilityLabel(Text(verbatim: title))
+                Text(verbatim: summary.tier)
+                    .foregroundStyle(Theme.textSecondary)
+                Label {
+                    Text(verbatim: summary.hintText)
+                } icon: {
+                    Image(systemName: summary.hint == .healthy ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                }
+                .foregroundStyle(hintColor(summary.hint))
+                if let cleanup = summary.cleanupHint {
+                    Text(verbatim: cleanup)
+                        .monospacedDigit()
+                        .accessibilityIdentifier("settings.mapPack.storageCleanupHint")
+                }
+            } else if unavailable {
+                Text(verbatim: MapPackStorageAdvisor.unavailable(in: language))
+                    .foregroundStyle(Theme.textSecondary)
+            } else {
+                ProgressView()
+                    .accessibilityLabel(Text(verbatim: title))
+            }
+        }
+        .font(.footnote)
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("settings.mapPack.storageSummary")
+        .task(id: revision) {
+            let result = await MapPackStorageAdvisor.load(playing: playing, language: language)
+            guard !Task.isCancelled else { return }
+            summary = result
+            unavailable = result == nil
+        }
+    }
+
+    private func hintColor(_ hint: StorageHint) -> Color {
+        switch hint {
+        case .healthy: Theme.success
+        case .lowDeviceSpace: Theme.error
+        case .brokenPacksFound, .cleanupSuggested, .runtimeCacheOverBudget: Theme.warning
         }
     }
 }
