@@ -373,14 +373,16 @@ public struct LineCapacityInsight: Hashable, Sendable {
         switch limit {
         case .singleTrack:
             let beyond = cap.map { capped in language.text(" (the hourly limit would allow \(count(capped)))", "（每小時班次上限可到 \(count(capped))）") } ?? ""
+            let limitText = "\(count(trains))\(beyond)"
             return language.text(
-                "Single track holds this line to \(count(trains))\(beyond): trains can only pass at loops. Passing loops or double track let it run more.",
-                "單線只能在待避站交會，這條線最多跑 \(count(trains))\(beyond)。蓋待避線或改雙線才能再多跑。")
+                "Single track holds this line to \(limitText): trains can only pass at loops. Passing loops or double track let it run more.",
+                "單線只能在待避站交會，這條線最多跑 \(limitText)。蓋待避線或改雙線才能再多跑。")
         case .lineSpacing:
             let beyond = cap.map { capped in language.text(" (the hourly limit would allow \(count(capped)))", "（每小時班次上限可到 \(count(capped))）") } ?? ""
+            let limitText = "\(count(trains))\(beyond)"
             return language.text(
-                "The shortest gap between trains holds this line to \(count(trains))\(beyond).",
-                "列車之間的最短間隔讓這條線最多跑 \(count(trains))\(beyond)。")
+                "The shortest gap between trains holds this line to \(limitText).",
+                "列車之間的最短間隔讓這條線最多跑 \(limitText)。")
         case .hourlyFrequency:
             let gap = minimumHeadwaySecondsByTPH.map { seconds in Self.durationText(seconds: seconds, in: language) } ?? ""
             let round = Self.durationText(seconds: roundTripSeconds, in: language)

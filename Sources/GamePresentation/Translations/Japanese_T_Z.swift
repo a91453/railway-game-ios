@@ -562,7 +562,7 @@ The server is still offering the previous version. The new one may still be proc
 The shape of Longshan Temple, Xingtian Temple, Zhinan Temple, six more of Taipei’s temples and a church in 3D maps, painted in the game’s colours.	3D地図の龍山寺、行天宮、指南宮など台北の寺廟9か所と教会1か所の形。ゲームの配色で塗っています。
 The shared melody contains notes outside the workshop's range.	共有コード内の音符が工房の許容範囲を超えています。
 The shared melody has an invalid name.	共有コード内のメロディ名が無効です。
-The shortest gap between trains holds this line to {0}{1}.	列車間の最短運転間隔により、この路線の運行上限は{0}{1}です。
+The shortest gap between trains holds this line to {0}.	列車間の最短運転間隔により、この路線の運行上限は{0}です。
 The sidings cannot curve out from here: try the other side or fewer sidings.	ここからは留置線を分岐できません：反対側にするか、本数を減らしてください。
 The sidings run on straight from it.	留置線はそこからまっすぐ延びます。
 The sound of a train you follow, which the game makes to sound like these recordings: a KTX in Korea and two trains in Taiwan.	追従中の列車の走行音で、ゲームが次の録音に似せて作っています：韓国のKTXと台湾の2本の列車。
