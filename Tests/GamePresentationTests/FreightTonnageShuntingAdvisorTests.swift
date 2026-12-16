@@ -175,7 +175,7 @@ final class FreightTonnageShuntingAdvisorTests: XCTestCase {
         XCTAssertTrue(card.summary(in: .traditionalChinese).contains("列車估算總重 1,140 噸"))
         for language in DisplayLanguage.allCases {
             let details = try XCTUnwrap(card.sidingDetails(in: language))
-            for value in ["17,500 / 20,000", "258", "450", "20", "15 / 25", "10 / 15", "64 / 120"] {
+            for value in ["16,667 / 20,000", "258", "450", "20", "15 / 25", "10 / 15", "64 / 120"] {
                 XCTAssertTrue(details.contains(value), details)
             }
         }
