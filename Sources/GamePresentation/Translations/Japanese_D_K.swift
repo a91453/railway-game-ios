@@ -7,6 +7,9 @@
 extension TranslationTable {
     static let japaneseSource_D_K = #"""
 DATA.GOV.HK Terms and Conditions of Use	DATA.GOV.HK 利用規約
+DC 750 V light rail	直流 750 V ライトレール
+DC {0} V overhead	直流 {0} V 架空線
+DC {0} V third rail	直流 {0} V 第三軌条
 DR1000 railcar	DR1000形気動車
 DR3100 diesel Tze-Chiang	DR3100 気動車自強号
 Dajia Mazu Pilgrimage	大甲媽祖巡礼
@@ -104,6 +107,7 @@ Detail	細部
 Did not reach the stop in time	停止位置に間に合わず
 Did you know this station was taken down at the old Yangmei station on the main line and put back up here in 1930? With more people coming by train, the shops out front are getting busier too.	この駅舎、もとは本線の楊梅駅にあったのを解体して、1930年にここへ建て直したって知ってました？列車で来る人が増えて、駅前の店もにぎやかになってきましたよ。
 Diesel railcar recordings	気動車の録音
+Diesel · no wire needed	ディーゼル・非電化区間も走行可
 Difficulty	難易度
 Digiroad	Digiroad
 Digital Terrain Model	Digital Terrain Model
@@ -264,6 +268,7 @@ Est. every {0} min	約 {0} 分間隔
 Estimate in seconds · up to {0} departures an hour each way	秒単位の試算・片方向あたり毎時最大{0}本
 Estimate · 1 stretch	工事見積 · 1区間
 Estimate · {0} stretches	工事見積 · {0}区間
+Estimated fleet power systems	保有車両の電源方式（推定）
 Estimated people: {0}	推定人口：{0}人
 Europe	ヨーロッパ
 Evening	夕方
@@ -466,6 +471,7 @@ Fuel and power cost {0}% less for {1} days.	燃料・電力費が{1}日間{0}%�
 Fuel and power cost {0}% more for {1} days.	燃料・電力費が{1}日間{0}%上がります。
 Fuel and power cost {0}% more for {1} days. A train or two fewer saves on energy.	燃料・電力費が{1}日間{0}%上がります。1〜2本減らせばエネルギー費を節約できます。
 Fuel and power {0}, {1} more day{2}	燃料・電力{0}、残り{1}日
+Fujikawa phase break	富士川 切替セクション
 Fukuoka	福岡
 Fukuoka Airport	福岡空港
 Fukuoka City Subway	福岡市地下鉄
@@ -496,6 +502,7 @@ Fullest {0}: {1} riders, {2}% of the seats	最混雑{0}：{1}人、座席の{2}%
 Funds	資金
 Funicular	ケーブルカー
 Funicular {0}	ケーブルカー{0}
+Fushimi · Higashiyama and Tsurumai lines	伏見・東山線と鶴舞線
 GSI terms of use	国土地理院の利用規約
 Gain or loss on sale (realized)	売却損益（実現）
 Game Center achievements	Game Centerの実績
@@ -558,6 +565,7 @@ Green	緑
 Grey	グレー
 Ground	地面
 Ground 0 m	地上 0 m
+Ground switching · no coasting required	地上切替・惰行不要
 Ground-level stations on the Japan map have Japanese station buildings that go up a size as the station grows, long single-post platform roofs and railings at the platform ends.	日本地図の地上駅は日本の駅舎になり、駅を拡張すると一回り大きくなります。ホームには一本柱の長い上屋と、端に柵が付きました。
 Ground: made by processing the Geospatial Information Authority of Japan’s elevation tiles (国土地理院の標高タイルを加工して作成).	地面：国土地理院の標高タイルを加工して作成。
 Grow the map's towns to {0} residents.	沿線の街を発展させ、マップの総人口を {0} 人にします。
@@ -640,6 +648,8 @@ High-speed riders pay the fare between their two stations, not the fares above: 
 High-speed riders pay {0} a kilometre, or the fare above when it is more.	高速鉄道の乗客は1 kmあたり{0}を払います。上の運賃の方が高ければそちらを払います。
 High-speed set	高速鉄道車両
 Hohi Line	豊肥本線
+Hokkaido	北海道
+Hokuriku	北陸
 Hold a train's name, or a train on the right, and drag it onto a line's row to have it run there. Hold a planned box and drag it sideways to change its times.	列車名か右側の列車を長押しして路線の行へドラッグすると、その路線で走ります。予定の枠を長押しして左右にドラッグすると時刻を変えられます。
 Hold and slide up or down, or swipe up or down to adjust by 1 m.	長押しして上下にスライドするか、上下にスワイプして1 mずつ調整します。
 Hold the height above and slide up or down to raise this end or take it underground.	上の高さを押さえたまま上下にスライドすると、この端を高架にしたり地下に入れたりできます。
@@ -760,6 +770,7 @@ If high-speed rail like {0} (average delay {1} min) ran these {2} km, trains wou
 If signalling fails or the section closes	信号故障・線路閉鎖時の試算
 If you hear nothing, turn off silent mode and turn the volume up.	聞こえないときは、消音モードをオフにして音量を上げてください。
 If you want towers around a station, you have to carry everyone off its platform. Wherever people are left waiting, add trains there first.	駅の周りにビルを建てたいなら、ホームの人を全員運ばなければなりません。待たされる人がいる所から、まず列車を増やしましょう。
+Ikoma · Keihanna and Nara lines	生駒・けいはんな線と奈良線
 Import	読み込み
 Import Code	コードを読み込む
 Import a save from Files or another device	「ファイル」や他の端末からセーブデータを読み込む
@@ -939,6 +950,7 @@ Kansai’s people	京阪神の人口
 Kansai’s station buildings	京阪神の駅舎
 Kansai’s street levels	京阪神の道路の高さ
 Kansai’s terrain	京阪神の地形
+Kanto	関東
 Kaohsiung Metro	高雄MRT
 Kaohsiung Metro Orange Line	高雄メトロオレンジライン
 Kaohsiung Metro Red Line	高雄メトロレッドライン
@@ -949,6 +961,7 @@ Kaohsiung South Depot	高雄メトロ南車両基地
 Kaohsiung light rail CAF / Citadis	高雄ライトレール CAF／Citadis
 Kaohsiung light rail CAF Urbos	高雄ライトレール CAF Urbos
 Kaohsiung light rail Citadis	高雄ライトレール Citadis
+Karuizawa → Sakudaira frequency change	軽井沢 → 佐久平 異周波切替
 Keelung to Hsinchu in just a few months, when it took us six years. The governor would want to push on to Tainan the moment he saw it.	わしらが6年かかった基隆から新竹を、ほんの数か月で。巡撫が見たら、すぐにでも台南まで延ばせと言うだろう。
 Keelung to Hsinchu inside a year, and Teng-Yun's become famous for it. Tell this story back in England and no one would believe me.	1年もたたずに基隆から新竹まで。おかげで騰雲号は有名になった。イギリスに帰ってこの話をしても、誰も信じないだろうな。
 Keelung to Twatutia is open, as in 1891!	基隆〜大稲埕が開通、1891年と同じです！
@@ -968,6 +981,7 @@ KiHa 200 series	キハ200系
 KiHa 220	キハ220
 Kind	種類
 Kindergarten	幼稚園
+Kinosaki Onsen · end of electrification	城崎温泉・電化区間終端
 Kintetsu 80000 series Hinotori	近鉄 80000系「ひのとり」
 Kintetsu Namba and Nara Line	近鉄難波線・奈良線
 Kintetsu Railway	近畿日本鉄道
