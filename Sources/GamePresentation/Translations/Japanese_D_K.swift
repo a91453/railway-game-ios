@@ -344,6 +344,7 @@ Few people ride between its stops.	停留所間の利用者はわずかです。
 Few riders here at night. Evening-oriented buildings nearby can bring more late riders.	この駅は夜間の利用が少なめです。周辺に夜間型の建物を建てると客足が増えます。
 Fewer	減便
 Fewer minutes: more trains, more riders and more costs.	間隔が短いほど列車が増え、利用者も費用も増えます。
+File size unavailable	ファイルサイズを確認できません
 Files that could not be read	読み込めなかったファイル
 Fills to	最大乗車率
 Filter	絞り込み
@@ -420,6 +421,7 @@ Follows the train from above and behind.	列車を後ろ上方から追います
 Follows the train from behind.	列車を後ろから追います。
 Follows this train in 3D.	この列車を3Dで追いかけます。
 For a track of your own to call here, tap it with the network tool's Station mode and choose {0}.	自分の線路をこの駅に停めるには、路線網ツールの「駅」モードでその線路をタップし、{0}を選んでください。
+For {0} backups, keep {1} rotating autosaves and a separate copy before migration.	バックアップは、自動保存を順に入れ替える {1} 世代と移行前に別途保存する 1 世代の計 {0} 世代を推奨します。
 Forecast	予報
 Formosa Star sightseeing train	環島之星
 Formosa Star's E500	環島之星のE500
