@@ -358,6 +358,7 @@ Finnish houses and blocks of flats on the 3D map keep the same roof height as yo
 First Class	一等駅
 First time? Build your first line with the station master (about 5 minutes)	初めてですか？駅長と最初の路線を作りましょう（約5分）
 First train	始発
+First train {0} · Last train {1}	始発 {0} · 終電 {1}
 First, build two stations	まず駅を2つ建設
 Fishing harbours and marinas have a new auction shed and lighthouse, with fishing boats, a yacht club and sailing boats, at your piers too.	漁港とマリーナに新しいせり場と灯台が入り、漁船・ヨットクラブ・帆船も加わりました。自分で建てた桟橋にも船が停まります。
 Fits {0} here (< 1 car; set: {1})	この区間は{0}まで（1両未満・設定{1}両）

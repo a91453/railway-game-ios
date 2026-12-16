@@ -1,3 +1,4 @@
+import Foundation
 import GameCore
 import GamePresentation
 import XCTest
@@ -59,6 +60,93 @@ final class LineHoursTests: XCTestCase {
         XCTAssertEqual(ServiceWindow.hours(open: 330, close: 1380).lastTrainText(in: .traditionalChinese), "23:00")
         XCTAssertNil(ServiceWindow.allDay.firstTrainText)
         XCTAssertNil(ServiceWindow.allDay.lastTrainText(in: .english))
+    }
+
+    // MARK: - Discovering the controls (decision 1625)
+
+    func testTheOverviewFollowsTheAllDaySwitchAndBothSteppers() async throws {
+        try await MainActor.run {
+            let session = GameSession(world: try Self.makeLineWorld(), language: .english)
+            session.setSelectedLineAllDay(true)
+            let allDay = try XCTUnwrap(session.selectedLine)
+            XCTAssertEqual(allDay.serviceHoursSummary(in: .traditionalChinese), "全天 24 小時 · 可自訂首末班車")
+            XCTAssertEqual(allDay.serviceHoursSummary(in: .english), "Runs all day · Set first and last trains")
+            XCTAssertEqual(allDay.serviceHoursSummary(in: .japanese), "24時間運行 · 始発と終電を設定")
+
+            session.setSelectedLineAllDay(false)
+            let standard = try XCTUnwrap(session.selectedLine)
+            XCTAssertEqual(standard.serviceHoursSummary(in: .traditionalChinese), "首班車 06:00 · 末班車 24:00")
+            XCTAssertEqual(standard.serviceHoursSummary(in: .english), "First train 06:00 · Last train 24:00")
+            XCTAssertEqual(standard.serviceHoursSummary(in: .japanese), "始発 06:00 · 終電 24:00")
+
+            session.moveSelectedLineFirstTrain(by: -LineConfirmation.minuteStep)
+            session.moveSelectedLineLastTrain(by: LineConfirmation.minuteStep)
+            let moved = try XCTUnwrap(session.selectedLine)
+            XCTAssertEqual(moved.serviceHoursSummary(in: .traditionalChinese), "首班車 05:50 · 末班車 翌日 00:10")
+            XCTAssertEqual(moved.serviceHoursSummary(in: .english), "First train 05:50 · Last train 00:10 next day")
+            XCTAssertEqual(moved.serviceHoursSummary(in: .japanese), "始発 05:50 · 終電 翌日00:10")
+        }
+    }
+
+    func testTheOverviewShowsOnlyTheRunsStillSent() throws {
+        var world = try Self.makeTimetableWorld()
+        let line = try XCTUnwrap(world.line(id: Self.main))
+        XCTAssertEqual(line.serviceHoursSummary(in: .traditionalChinese), "真實時刻表 · 05:12–翌日 00:20")
+        XCTAssertEqual(line.serviceHoursSummary(in: .english), "Real timetable · 05:12–00:20 next day")
+        XCTAssertEqual(line.serviceHoursSummary(in: .japanese), "実際のダイヤ · 05:12〜翌日00:20")
+
+        try world.setLineRunHours(Self.main, to: LineRunHours(first: 43_200, last: 43_200))
+        let noon = try XCTUnwrap(world.line(id: Self.main))
+        XCTAssertEqual(noon.serviceHoursSummary(in: .traditionalChinese), "真實時刻表 · 12:00–12:00")
+        XCTAssertEqual(noon.serviceHoursSummary(in: .english), "Real timetable · 12:00–12:00")
+        XCTAssertEqual(noon.serviceHoursSummary(in: .japanese), "実際のダイヤ · 12:00〜12:00")
+
+        try world.setLineRunHours(Self.main, to: LineRunHours(first: 87_600, last: 87_600))
+        let late = try XCTUnwrap(world.line(id: Self.main))
+        XCTAssertEqual(late.serviceHoursSummary(in: .traditionalChinese), "真實時刻表 · 翌日 00:20–翌日 00:20")
+    }
+
+    func testTheOverviewLeadsToTheSameHoursControlsAsTheLessons() throws {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let panel = try String(contentsOf: root.appendingPathComponent("RailwayGameApp/Views/LinesPanel.swift"), encoding: .utf8)
+        func function(_ name: String) throws -> String {
+            let start = try XCTUnwrap(panel.range(of: "private func \(name)("), name)
+            let end = try XCTUnwrap(panel.range(of: "\n    }", range: start.upperBound..<panel.endIndex), name)
+            return String(panel[start.upperBound..<end.lowerBound])
+        }
+
+        let summary = try function("lineSummarySection")
+        XCTAssertTrue(summary.contains(#".accessibilityIdentifier("line.summary.serviceHours")"#))
+        XCTAssertTrue(summary.contains("line.serviceHoursSummary(in:") && summary.contains(".monospacedDigit()"))
+        XCTAssertTrue(summary.contains("linePage = .settings"))
+        let detail = try function("lineDetailSection")
+        let settings = try XCTUnwrap(detail.range(of: "case .settings:"))
+        XCTAssertTrue(detail[settings.upperBound...].trimmingCharacters(in: .whitespacesAndNewlines)
+            .hasPrefix("serviceHoursSection(line)"))
+        let reveal = try XCTUnwrap(panel.range(of: ".onChange(of: RevealKey(session)"))
+        XCTAssertTrue(panel[..<reveal.lowerBound].contains("serviceHoursSection(line)"), "The lessons' scrolling form")
+        let section = try function("serviceHoursSection")
+        XCTAssertTrue(section.contains("hoursRows(line)"))
+        XCTAssertFalse(try function("lineSection").contains("hoursRows(line)"))
+
+        let rows = try function("hoursRows")
+        for id in ["line.window", "line.hours.customize", "line.hours.timetable", "line.hours.whole"] {
+            XCTAssertTrue(rows.contains(".accessibilityIdentifier(\"\(id)\")"), id)
+        }
+        for id in ["line.hours.first", "line.hours.last"] {
+            XCTAssertEqual(rows.components(separatedBy: "id: \"\(id)\"").count - 1, 2, "Both kinds of line need \(id)")
+        }
+        XCTAssertTrue(rows.contains(".tutorialPanelTarget(.serviceHours)"))
+        XCTAssertTrue(rows.contains(".id(TutorialTarget.serviceHours)"))
+        XCTAssertTrue(rows.contains("if line.window == .allDay {"))
+        XCTAssertTrue(rows.contains("session.setSelectedLineAllDay(false)"))
+        let stepper = try function("hoursStepper")
+        XCTAssertTrue(stepper.contains(".accessibilityIdentifier(id)"))
+        for view in [summary, section, rows, stepper] {
+            XCTAssertFalse(view.contains("ViewThatFits"), "CRASH101: keep the hours controls out of measured layouts")
+            XCTAssertFalse(view.contains(".foregroundColor("))
+        }
     }
 
     // MARK: - The session

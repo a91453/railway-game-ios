@@ -117,9 +117,35 @@ extension ServiceLine {
     /// leave (decision 1150), or `nil` for a line without runs. A run
     /// setting off after midnight counts past 1440.
     public var timetableHours: (first: Int, last: Int)? {
-        guard let sent = sentRunStarts else { return nil }
-        let starts = runStarts
-        return (Int(starts[sent.first] / GameTime.secondsPerMinute), Int(starts[sent.last] / GameTime.secondsPerMinute))
+        // The overview needs only the two ends. Avoid sorting all departures
+        // on every refresh, keeping the indices for the steppers alone.
+        var first = Int64.max
+        var last = Int64.min
+        for run in runs {
+            guard let start = run.times.first?.departure, sends(run) else { continue }
+            first = min(first, start)
+            last = max(last, start)
+        }
+        guard first <= last else { return nil }
+        return (Int(first / GameTime.secondsPerMinute), Int(last / GameTime.secondsPerMinute))
+    }
+
+    /// Both ends can be after midnight when only late runs are kept.
+    public func timetableTrainTimes(in language: DisplayLanguage) -> (first: String, last: String)? {
+        guard let hours = timetableHours else { return nil }
+        return (GamePresentation.lastTrainText(close: hours.first, in: language),
+                GamePresentation.lastTrainText(close: hours.last, in: language))
+    }
+
+    /// Decision 1625: the overview links these times to the hours editor.
+    public func serviceHoursSummary(in language: DisplayLanguage) -> String {
+        if let (first, last) = timetableTrainTimes(in: language) {
+            return language.text("Real timetable · \(first)–\(last)", "真實時刻表 · \(first)–\(last)")
+        }
+        if let first = window.firstTrainText, let last = window.lastTrainText(in: language) {
+            return language.text("First train \(first) · Last train \(last)", "首班車 \(first) · 末班車 \(last)")
+        }
+        return language.text("Runs all day · Set first and last trains", "全天 24 小時 · 可自訂首末班車")
     }
 
     /// The first train, "05:12", of a line with runs.
