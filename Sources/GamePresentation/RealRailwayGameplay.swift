@@ -122,6 +122,50 @@ extension GameSession {
         return lines
     }
 
+    // MARK: - Tracks and doors on the east coast (decision 1614)
+
+    /// Decision 1614: decision 1592's card of station `id` where it is a
+    /// real passenger station of the Taitung or South-Link Line: the kind
+    /// of track it stands on, its platform track's usable length and how
+    /// the usual formations open their doors there. `nil` for any other
+    /// station, and for one named like a corridor station but standing
+    /// away from it on a real-world map.
+    ///
+    /// The train asked about is the longest passenger train of the lines
+    /// that stop there (``StationTrackSDOGuide/card(forStationName:trainCars:carLengthMM:language:lineStops:)``'s
+    /// 12 cars of 20 m when none does). Its car length is the train's own
+    /// to the whole metre in a world with real car lengths, a standard
+    /// car's 20 m otherwise (a car's 16 m there is the game's measure, not
+    /// a real car's). The Taitung Line's stops as the game sells it let
+    /// the measured profile say which stretches are double.
+    public func realStationSDOGuide(of id: StationID) -> StationTrackSDOCard? {
+        guard let railways, let station = world.station(id: id) else { return nil }
+        let point: PlanPoint? = RealWorldFrame(world: world) == nil ? nil : station.location
+        guard let traName = realTRAStationName(of: station.name, at: point) else { return nil }
+        let train = realStationSDOTrain(at: id)
+        return StationTrackSDOGuide.card(
+            forStationName: traName, trainCars: train.cars, carLengthMM: train.carLengthMM,
+            language: language, lineStops: railways.branchRuns[RealBranchLine.taitungNetwork]?.stops)
+    }
+
+    /// The longest passenger train of the lines that stop at `id`: its
+    /// cars and their length in millimetres; 12 cars of 20 m when no
+    /// passenger line stopping there has a train.
+    func realStationSDOTrain(at id: StationID) -> (cars: Int, carLengthMM: Int) {
+        let standardMM = 20_000
+        var longest: Train?
+        for line in world.lines where !line.isFreight && line.stops.contains(id) {
+            for trainID in line.trains {
+                guard let train = world.train(id: trainID) else { continue }
+                if longest.map({ train.cars > $0.cars }) ?? true { longest = train }
+            }
+        }
+        guard let longest else { return (12, standardMM) }
+        guard world.realCarLengths else { return (longest.cars, standardMM) }
+        let millimetres = Int(longest.carPitch * 1_000 / WorldCoordinate.unitsPerMetre)
+        return (longest.cars, (millimetres + 500) / 1_000 * 1_000)
+    }
+
     // MARK: - Platform length
 
     /// How many cars a platform of a station named `name` at `point` is
