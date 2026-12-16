@@ -46,6 +46,7 @@ Pattern {0} ({1}) calls at {2}. Remove that pattern first: in the Lines panel, t
 Pattern {0} ({1}) calls at {2}. Remove that pattern first: in the Lines panel, turn on Advanced and tap Remove This Pattern under it.	停車パターン{0}（{1}）が{2}に停車します。先にそのパターンを削除してください：路線パネルで「詳細設定」をオンにし、その下の「この停車パターンを削除」をタップします。
 Pause	一時停止
 Pause for important events	重要なイベントで一時停止
+Pause ticket sales into the closed section.	運転見合わせ区間への乗車券の発売を一時停止します。
 Paused	一時停止中
 Paused while you build, so every edit can be undone. Leave the tool or press play to go on.	建設中は一時停止し、すべての編集を取り消せます。ツールを離れるか再生を押すと再開します。
 Paused: {0}.	一時停止中：{0}。
@@ -141,6 +142,7 @@ Population {0}	都市人口 {0} 人
 Potential	潜在需要
 Power	力行
 Power {0}	力行{0}
+Practice only. No buses will be dispatched and no fees charged.	訓練用の試算です。実際の配車や支払いはありません。
 Prefecture Packs ({0}/{1})	各県の地図パック（{0}/{1}）
 Preparing the map…	地図を準備中…
 Preview bar 1 of {0}	{0}の1小節目を試聴
@@ -187,6 +189,7 @@ Puts the platform on the nearest track, named {0}.	最寄りの線路にホー�
 Puts the trackside camera away and follows the train again.	沿線撮影カメラをしまい、また列車を追いかけます。
 Qingming	清明節
 Quarter	4分音符
+Queue clears in {0} min.	約{0}分で待ち列が解消する見込みです。
 Queued behind {0} for a platform at {1}	{1}のホーム待ちで{0}の後ろに待機
 Quiet	空いている
 Quit it and open it again.	終了してから、もう一度開いてください。
@@ -323,6 +326,7 @@ Repaying today: {0} of interest for {1} {2}{3}{4}, {5} in all with the loan.	本
 Repayment quote expired: cannot repay early now.	繰上返済の見積もりの期限が切れました：現在繰上返済できません。
 Repayment quote updated: paying today now costs {0}. Confirm again to repay.	繰上返済の見積もりが更新されました：本日の返済額は合計{0}です。もう一度確認してください。
 Repayment quote updated: today's total is {0}, {1} short of cash.	繰上返済の見積もりが更新されました：本日の返済額は{0}で、現金が{1}不足しています。
+Replacement buses and train turnbacks during a closure	運転見合わせ区間のバス代行輸送と両端での折り返し運転の試算
 Replay it from the game menu. Next, extend your line to the next town.	ゲームメニューからいつでも見直せます。次は路線を隣の町まで延ばしましょう。
 Report a Problem	問題を報告
 Reports	レポート

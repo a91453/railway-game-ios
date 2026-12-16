@@ -109,6 +109,8 @@ Digital Terrain Model, Lands Department, Government of the Hong Kong SAR, via th
 Digitraffic licence	Digitraffic ライセンス
 Direct	直通
 Direct or Change: How the Trip Feels	直通か乗り換えか：体感所要時間
+Direct passengers to the replacement buses.	代行バスに案内します。
+Direct some passengers to Taiwan Railway express trains.	一部の乗客を台鉄の自強号に案内します。
 Direct train	直通
 Discovery	巡礼
 Dismiss building info	建物情報を閉じる
@@ -198,6 +200,7 @@ Each cell of land must lie in the world, appear once, and hold 0 to {0} resident
 Each cell of water must lie in the world, appear once and have no land on it.	水域の各マスは世界内にあり、1回だけ現れ、上に陸地がない必要があります。
 Each day is settled at midnight: fares in, running costs, staff and energy out.	毎日深夜0時に精算します：運賃が入り、運行費・人件費・エネルギー費が出ていきます。
 Each day: fares against costs. A losing line says why, with a fix beside each reason.	毎日、運賃収入と費用を比べます。赤字の路線には理由が表示され、理由ごとに改善ボタンが付きます。
+Each estimate assumes open roads and covers one section. No trains are rescheduled or fees charged.	道路が通行できると仮定し、区間ごとに試算します。実際のダイヤ変更や支払いはありません。
 Each lesson teaches one thing in a short game. Pass one to open the next. Free play has every tool from the start.	各レッスンは短いゲームで1つのことを教えます。クリアすると次が開きます。フリープレイでは最初からすべてのツールを使えます。
 Each line's own	路線ごと
 Each minute of delay feels like {0}.	遅延1分は体感で約{0}です。
@@ -240,6 +243,7 @@ Elevated stations on lines you buy now stand at a real viaduct's height, about 1
 Elevation model 2 m	2m数値標高モデル
 Elsewhere	その他
 Emergency brake	非常ブレーキ
+Emergency bus bridge drill	緊急時のバス代行輸送の試算
 Empty	なし
 Empty land	空き地
 Empty run	回送
@@ -262,6 +266,7 @@ Estimate · 1 stretch	工事見積 · 1区間
 Estimate · {0} stretches	工事見積 · {0}区間
 Estimated people: {0}	推定人口：{0}人
 Europe	ヨーロッパ
+Evacuate passengers and offer full refunds.	乗客を避難させ、運賃を全額払い戻します。
 Evening	夕方
 Evening peak	夕ラッシュ
 Evenly apart	均等に
@@ -327,6 +332,7 @@ Fares: {0}.	運賃：{0}。
 Fast trains' tracks	優等列車の線路
 Feeder bus {0}	フィーダーバス{0}系統
 Felt Piano	フェルトピアノ
+Fenglin	鳳林
 Ferries	フェリー
 Ferries (daily)	フェリー（日次）
 Ferries up close	フェリーを間近で
@@ -360,6 +366,7 @@ First time? Build your first line with the station master (about 5 minutes)	初�
 First train	始発
 First train {0} · Last train {1}	始発 {0} · 終電 {1}
 First, build two stations	まず駅を2つ建設
+First-hour payment to the bus operator · {0} · No extra fare for ticket holders	最初の1時間のバス事業者への支払額 {0}・乗車券があれば追加運賃なし
 Fishing harbours and marinas have a new auction shed and lighthouse, with fishing boats, a yacht club and sailing boats, at your piers too.	漁港とマリーナに新しいせり場と灯台が入り、漁船・ヨットクラブ・帆船も加わりました。自分で建てた桟橋にも船が停まります。
 Fits {0} here (< 1 car; set: {1})	この区間は{0}まで（1両未満・設定{1}両）
 Fits {0} · {1} here (set: {2})	この区間は{0} · {1}まで（設定{2}両）

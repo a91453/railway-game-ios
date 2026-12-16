@@ -177,10 +177,10 @@ A yard on this line is full · next delivery in about {0} ({1} t/train).	沿線�
 A yard on this line is full; schedule freight trains to deliver cargo.	沿線の貨物ヤードが満杯です。貨物列車を運行して配達してください。
 A year closes at the end of December.	毎年12月31日に年度を締めます。
 A year's net profit of {0}	年間純利益{0}
+A {0} min delay feels like {1} to passengers. Running on time matters more than running fast.	{0}分の遅延は乗客にとって{1}の損失に感じられます。速度よりも定時性が重要です。
 A {0}-car train is too long to stop here.	{0} 両編成は長すぎてこの駅に停車できません。
 A {0}-car train stopping here opens all its doors.	{0} 両編成はこの駅ですべての扉を開きます。
 A {0}-car train stopping here opens the doors of the {1} cars at the platform; cars {2} stay shut.	{0} 両編成はこの駅でホームにかかる {1} 両の扉を開き、{2} 号車の扉は開きません。
-A {0} min delay feels like {1} to passengers. Running on time matters more than running fast.	{0}分の遅延は乗客にとって{1}の損失に感じられます。速度よりも定時性が重要です。
 ASO BOY!	あそぼーい！
 ATS-P braked	ATS-Pが作動
 ATS-P braking: end of platform	ATS-Pブレーキ：ホーム終端
@@ -798,6 +798,7 @@ Closes the flight and shows the airport it left on the 3D map.	フライトを�
 Closing called off. The track stays open.	閉鎖を取り消しました。線路は開いたままです。
 Closing once trains have passed	列車の通過後に閉鎖
 Closing once trains have passed. No new trains are sent this way.	列車の通過後に閉鎖します。新たな列車は入りません。
+Coaches required {0} · Available to dispatch {1} · {2} seats per hour each way	必要なバス {0}台・配車可能 {1}台・片道毎時 {2}席
 Coast	海岸
 Code	路線記号
 Codes: {0}	駅番号：{0}
