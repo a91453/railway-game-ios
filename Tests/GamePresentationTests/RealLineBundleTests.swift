@@ -49,8 +49,11 @@ final class RealLineBundleTests: XCTestCase {
         XCTAssertEqual(bundles(of: taiwan).filter { $0.count > 1 }, [["tra:LIUJIA", "tra:NEIWAN"], ["ntdlrt:V", "ntdlrt:VB"]])
         // Decision 1360: the North-Link Line, sold by itself; decision 1363:
         // the Taitung Line, sold by itself; decision 1607: the Taichung
-        // Metro Green Line, sold by itself.
-        XCTAssertEqual(taiwan.realLineBundles.count, 18, "20 lines, two pairs")
+        // Metro Green Line, sold by itself; decision 1617: the Kaohsiung
+        // Metro Orange Line, which meets the Circular Light Rail only at
+        // Hamasen, sold by itself.
+        XCTAssertEqual(taiwan.realLineBundles.count, 19, "21 lines, two pairs")
+        XCTAssertTrue(bundles(of: taiwan).contains(["krtc:KO"]))
         XCTAssertTrue(bundles(of: taiwan).contains([RealBranchLine.northLinkLine]))
         XCTAssertTrue(bundles(of: taiwan).contains([RealBranchLine.taitungLine]))
 
@@ -177,8 +180,10 @@ final class RealLineBundleTests: XCTestCase {
         // Oita (`NippoLineTests.testOitaIsOneStationEitherWay`).
         // Decision 1300: and the Osaka Loop Line, which meets the JR Kyoto
         // and Kobe Lines at Osaka (`OsakaLoopLineTests.testOsakaInterchangeWithJRKyotoKobeInBothOrders`).
+        // Decision 1617: and the Kaohsiung Metro Orange Line, which meets the
+        // Circular Light Rail only at Hamasen (`KaohsiungOrangeLineTests`).
         XCTAssertEqual(RealLineBundle.interchangeOnly, [
-            "fksubway:N", "hkmtr:DRL", RealBranchLine.yilanLine, "jrkyushu:HH", "jrwest:O", RealBranchLine.northLinkLine, RealBranchLine.taitungLine,
+            "fksubway:N", "hkmtr:DRL", RealBranchLine.yilanLine, "jrkyushu:HH", "jrwest:O", RealBranchLine.northLinkLine, RealBranchLine.taitungLine, "krtc:KO",
         ])
         XCTAssertEqual(RealLineBundle.groupingSystem(of: "hkmtr:DRL", system: "hkmtr"), "hkmtr:DRL")
         XCTAssertEqual(RealLineBundle.groupingSystem(of: "hkmtr:TCL", system: "hkmtr"), "hkmtr")

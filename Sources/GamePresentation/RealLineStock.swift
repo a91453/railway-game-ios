@@ -126,6 +126,8 @@ public enum RealLineStock {
         case Map3DTrainSet.wenhu370Key: language.text("Wenhu Line Type 370", "文湖線 370 型")
         case Map3DTrainSet.sanyingKey: language.text("Sanying Line train", "三鶯線列車")
         case "taichungGreen": language.text("Taichung Metro Green Line train", "臺中捷運綠線列車")
+        // Decision 1617: the Kaohsiung Metro Orange Line's Siemens three cars.
+        case "kaohsiung": language.text("Kaohsiung Metro train", "高雄捷運列車")
         case Map3DTrainSet.taoyuanAirport1000Key: language.text("Airport MRT Type 1000", "機場捷運 1000 型")
         case "klrtCAF": language.text("Kaohsiung light rail CAF Urbos", "高雄輕軌 CAF Urbos")
         case "klrtCitadis": language.text("Kaohsiung light rail Citadis", "高雄輕軌 Citadis")

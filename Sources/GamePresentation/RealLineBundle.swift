@@ -125,8 +125,13 @@ public struct RealLineBundle: Hashable, Sendable {
     /// North-Link Line at Hualien, the end of both, on platforms of its own
     /// beside the North-Link Line's, so each is bought on its own, in
     /// either order.
+    /// Decision 1617: and the Kaohsiung Metro Orange Line (`krtc:KO`),
+    /// which meets the Circular Light Rail only at Hamasen, its end: its
+    /// own platforms underground below the light rail's street stop, no
+    /// track between them, so each is bought on its own, in either order.
     static let interchangeOnly: Set<String> = [
         "fksubway:N", "hkmtr:DRL", RealBranchLine.yilanLine, "jrkyushu:HH", "jrwest:O", RealBranchLine.northLinkLine, RealBranchLine.taitungLine,
+        "krtc:KO",
     ]
 
     /// Decision 1301: lines of two different railway operators that run
