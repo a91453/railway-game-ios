@@ -743,6 +743,8 @@ I'm back from Taipei for the weekend to help at home, and the little train out o
 I've already got tomorrow's front page: 'Rail Ties Three Towns Together — No More Bumpy Bus Rides.'	明日の1面はもう決まり。「鉄道が3つの町を結ぶ　揺れるバスはもう要らない」。
 Idle Mode	ぼんやりモード
 Idle mode	ぼんやりモード
+If an on-time direct high-speed line ran these {0} km, trains would carry about {1}% of travellers and planes {2}%.	定時運行の新幹線速達タイプがこの {0} km を走れば、鉄道が旅客の約 {1}%、飛行機が {2}% を運びます。
+If high-speed rail like {0} (average delay {1} min) ran these {2} km, trains would carry about {3}% of travellers and planes {4}%.	{0}（平均遅延 {1} 分）のような新幹線がこの {2} km を走れば、鉄道が旅客の約 {3}%、飛行機が {4}% を運びます。
 If you hear nothing, turn off silent mode and turn the volume up.	聞こえないときは、消音モードをオフにして音量を上げてください。
 If you want towers around a station, you have to carry everyone off its platform. Wherever people are left waiting, add trains there first.	駅の周りにビルを建てたいなら、ホームの人を全員運ばなければなりません。待たされる人がいる所から、まず列車を増やしましょう。
 Import	読み込み
@@ -1000,6 +1002,7 @@ embankment	盛土
 ends here	当駅止まり
 euros	ユーロ
 expand the station	駅を拡張
+express high-speed rail	新幹線（速達タイプ）
 fares	運賃
 fares {0}	運賃{0}
 fewer riders	少なめ
