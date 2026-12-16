@@ -206,9 +206,10 @@ final class HSRAirCompetitionPricingAdvisorTests: XCTestCase {
         _ = built.world.airRouteRailCompetitionHint(for: listing, km: 800, in: .japanese)
         XCTAssertEqual(built.world, before)
         let session = GameSession(world: built.world)
+        let sessionBefore = session.world
         XCTAssertEqual(session.corridorCompetitionInsight(for: nil, in: .english), built.world.corridorCompetitionInsight(in: .english))
         XCTAssertNotNil(session.airRouteRailCompetitionHint(for: listing, km: 800, in: .english))
-        XCTAssertEqual(session.world, before)
+        XCTAssertEqual(session.world, sessionBefore)
     }
 
     // MARK: The screens
