@@ -28,7 +28,7 @@ final class StationHolidayOperationsAdvisorTests: XCTestCase {
         // Same six-hour window, load and train counts as 1527's C03 and C04.
         let block = try XCTUnwrap(Advisor.advisory(event: spring, service: service(.conventionalLimitedExpress),
                                                   language: .traditionalChinese))
-        XCTAssertEqual(block.title, "春節 · 今日生效 · 旅次 1.65×")
+        XCTAssertEqual(block.title, "春節 · 今日生效 · 旅客量 1.65×")
         XCTAssertEqual(block.service, "101 · 預估單向 5 班，建議加班 +4 班（閉塞間隔上限 +2 班）")
         XCTAssertEqual(block.operations, "停站 +22 秒 · 延後收班 33 分")
         let spare = try XCTUnwrap(Advisor.advisory(event: spring, service: service(.highSpeedRail, spares: 1),
@@ -38,7 +38,7 @@ final class StationHolidayOperationsAdvisorTests: XCTestCase {
         for (month, day, name) in [(10, 10, "國慶日"), (12, 31, "跨年")] {
             let holiday = try XCTUnwrap(event(.taiwan, month, day))
             let row = try XCTUnwrap(Advisor.advisory(event: holiday, service: service(.highSpeedRail), language: .traditionalChinese))
-            XCTAssertEqual(row.title, "\(name) · 今日生效 · 旅次 1.40×")
+            XCTAssertEqual(row.title, "\(name) · 今日生效 · 旅客量 1.40×")
             XCTAssertEqual(row.operations, "照常收班")
         }
     }
@@ -58,7 +58,7 @@ final class StationHolidayOperationsAdvisorTests: XCTestCase {
             let holiday = try XCTUnwrap(event(.tokyo, month, day))
             let row = try XCTUnwrap(Advisor.advisory(event: holiday, service: service(.highSpeedRail), language: .japanese))
             XCTAssertEqual(row.title, "\(name) · 本日適用 · 利用者数 1.55×")
-            XCTAssertTrue(row.service.contains("閉そく間隔の上限 +2本"))
+            XCTAssertTrue(row.service.contains("閉塞間隔の上限 +2本"))
         }
         let newYear = try XCTUnwrap(event(.kansai, 1, 1))
         let row = try XCTUnwrap(Advisor.advisory(event: newYear, service: service(.urbanMetro), language: .japanese))
@@ -93,7 +93,7 @@ final class StationHolidayOperationsAdvisorTests: XCTestCase {
         XCTAssertEqual(weekend.mode, .weekendRegular)
         let row = try XCTUnwrap(Advisor.advisory(event: weekend, service: service(.commuterLocal), language: .english))
         XCTAssertEqual(row.title, "Weekend · Today · Ridership 0.70×")
-        XCTAssertEqual(row.service, "101 · Est. 4 one-way runs")
+        XCTAssertEqual(row.service, "101 · About 4 trains each way")
         XCTAssertEqual(row.operations, "Usual last train")
     }
 
@@ -162,7 +162,7 @@ final class StationHolidayOperationsAdvisorTests: XCTestCase {
         try world.setLineRuns(first.id, to: [run(21_600)])
         try world.setLineRuns(second.id, to: [run(21_600), run(25_200)])
         let row = try XCTUnwrap(Advisor.advisory(world: world, station: first.stops[1], language: .traditionalChinese))
-        XCTAssertEqual(row.title, "春節 · 今日生效 · 旅次 0.82×")
+        XCTAssertEqual(row.title, "春節 · 今日生效 · 旅客量 0.82×")
         XCTAssertEqual(row.service, "102 · 預估單向 2 班")
     }
 

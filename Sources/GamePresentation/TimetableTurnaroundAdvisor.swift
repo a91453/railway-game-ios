@@ -63,7 +63,14 @@ public enum TimetableTurnaroundAdvisor {
         }
         guard let terminal = world.station(id: station), !terminal.isDepot, !terminal.isSignal else { return nil }
 
-        let dwell = call.map { $0.departure.seconds - $0.arrival.seconds } ?? 0
+        let dwell: Int64
+        if let call {
+            let (seconds, overflow) = call.departure.seconds.subtractingReportingOverflow(call.arrival.seconds)
+            guard !overflow else { return nil }
+            dwell = seconds
+        } else {
+            dwell = 0
+        }
         let scheduled: Int64
         let estimated: Bool
         if let line, dwell == 0 {
@@ -82,17 +89,28 @@ public enum TimetableTurnaroundAdvisor {
            let call, let times = train.times {
             // lateness(of:) measures departure while waiting. Use arrival here,
             // including the shift of a repeating timetable's current cycle.
-            let due = call.arrival.seconds + cycle * (train.timetablePeriod ?? 0)
-            delay = times.arrival.seconds - due
+            guard let difference = arrivalDelay(actual: times.arrival.seconds, scheduled: call.arrival.seconds,
+                                                cycle: cycle, period: train.timetablePeriod) else { return nil }
+            delay = difference
             actual = world.trackPlatformsAlongWholeTrain(trainID).first { $0.station == station }
         } else {
             delay = world.lateness(of: trainID) ?? 0
             actual = nil
         }
         let platform = actual?.length ?? world.trackPlatforms(of: station).lazy.map(\.length).max() ?? 0
-        return summary(type: train.type, cars: train.cars, scheduledTurnaroundSec: Int(scheduled),
-                       arrivalDelaySec: Int(delay), platformLengthM: Int(platform / WorldCoordinate.unitsPerMetre),
+        return summary(type: train.type, cars: train.cars, scheduledTurnaroundSec: Int(clamping: scheduled),
+                       arrivalDelaySec: Int(clamping: delay),
+                       platformLengthM: Int(clamping: platform / WorldCoordinate.unitsPerMetre),
                        language: language, stationName: terminal.name, estimated: estimated)
+    }
+
+    static func arrivalDelay(actual: Int64, scheduled: Int64, cycle: Int64, period: Int64?) -> Int64? {
+        let (shift, shiftOverflow) = cycle.multipliedReportingOverflow(by: period ?? 0)
+        guard !shiftOverflow else { return nil }
+        let (due, dueOverflow) = scheduled.addingReportingOverflow(shift)
+        guard !dueOverflow else { return nil }
+        let (delay, delayOverflow) = actual.subtractingReportingOverflow(due)
+        return delayOverflow ? nil : delay
     }
 
     /// A what-if for one arrival, without dispatching a driver or changing the timetable.
@@ -137,11 +155,11 @@ public enum TimetableTurnaroundAdvisor {
         let required = time(decision.requiredTurnaroundSec)
         switch decision.statusCode {
         case .onTime:
-            status = words("Enough time", "餘裕足夠", "折返し可能")
+            status = words("Enough time", "餘裕足夠", "折り返し可能")
             let margin = time(available - minimum)
             conclusion = words("Time to spare · \(margin)", "折返餘裕 \(margin)", "余裕時間 \(margin)")
         case .recovered:
-            status = words("Tight turnaround", "折返緊迫", "折返し時間が短い")
+            status = words("Tight turnaround", "折返緊迫", "折り返し時間が短い")
             if relay {
                 conclusion = words("With a relay driver, \(required) is enough.",
                                    "建議接力換班，\(required) 可準點折返。", "運転士を交代すれば \(required) で折り返せます。")
@@ -151,7 +169,7 @@ public enum TimetableTurnaroundAdvisor {
             }
         case .delayedOutbound:
             let minutes = (decision.outboundDelaySec - 1) / 60 + 1
-            status = words("Return expected \(minutes) min late", "預估回程誤點 \(minutes) 分", "折返しは約 \(minutes) 分遅れ")
+            status = words("Return expected \(minutes) min late", "預估回程誤點 \(minutes) 分", "折り返し列車は約 \(minutes) 分遅れの見込み")
             if relay {
                 conclusion = words("Even with a relay driver, allow \(required).",
                                    "即使接力換班仍需 \(required)。", "運転士を交代しても \(required) 必要です。")
@@ -163,7 +181,7 @@ public enum TimetableTurnaroundAdvisor {
                                    "建議延長停留或改派備用編組。", "停車時間を延ばすか、予備編成を手配してください。")
             }
         case .reserveSubstituted, .returnRunCancelled:
-            status = words("Return at risk", "回程有停駛風險", "折返し運休のおそれ")
+            status = words("Return at risk", "回程有停駛風險", "折り返し運休のおそれ")
             conclusion = words("Consider a spare train.", "建議改派備用編組。", "予備編成の手配を検討してください。")
         case .rejected:
             if decision.flags.contains(.trainLongerThanPlatform) {
@@ -178,7 +196,7 @@ public enum TimetableTurnaroundAdvisor {
             }
         }
 
-        let title = words("Terminus turnaround", "終點站折返整備", "終着駅の折返し整備")
+        let title = words("Terminus turnaround", "終點站折返整備", "終着駅での折り返し整備")
         let source = estimated ? words("Estimated stop", "估算停留", "想定停車時間") : words("Scheduled stop", "排定停留", "所定停車時間")
         var window = "\(source) \(time(scheduledTurnaroundSec))"
         if arrivalDelaySec != 0 {
@@ -201,7 +219,7 @@ public enum TimetableTurnaroundAdvisor {
             decision: decision, minimumSec: minimum, relaySavingSec: saving,
             title: stationName.isEmpty ? title : "\(title) · \(stationName)", statusText: status, conclusion: conclusion,
             windowText: window,
-            minimumText: words("Normal minimum \(normal)", "建議最短折返 \(normal)", "通常の最短折返し時間 \(normal)"),
+            minimumText: words("Normal minimum \(normal)", "建議最短折返 \(normal)", "通常の最短折り返し時間 \(normal)"),
             clearanceText: words("First, passengers alight · \(clear)", "先下客淨空 \(clear)", "降車・安全確認 \(clear)"),
             parallelText: words("Then in parallel · Driver walk and cab setup \(change) · Cabin service \(clean)",
                                 "接著同時進行 · 司機步行換端及整備駕駛室 \(change) · 客室整備 \(clean)",

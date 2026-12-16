@@ -301,9 +301,9 @@ private struct DiagramAnomalyCopy {
                              "Possible stop between stations. \(seconds) s late.",
                              "駅間停車の可能性。\(seconds)秒の遅れ")
         case .terminalTurnaroundShortfall:
-            return localized("端站折返時間估計不足 \(seconds) 秒",
+            return localized("終點站折返時間估計不足 \(seconds) 秒",
                              "Terminal turnaround short by an estimated \(seconds) s.",
-                             "終点での折り返し時間が約\(seconds)秒不足")
+                             "終着駅での折り返し時間が約\(seconds)秒不足")
         case .missedTransferCascade:
             return localized("轉乘時間不足 \(seconds) 秒", "Connection short by \(seconds) s.", "乗り換え時間が\(seconds)秒不足")
         }
@@ -363,7 +363,7 @@ private struct DiagramAnomalyCopy {
         let critical = C.deadlockRedLineSec
         let turn = ServiceDwell.terminalMinimum
         return localized(
-            "表定班距至少 \(gap) 秒，同向班距低於表定的 \(percent)% 即為串車。\n區間疑似停滯且誤點達 \(stall) 秒時警示，達 \(critical) 秒為嚴重異常。\n端站折返至少需要 \(turn) 秒。",
+            "表定班距至少 \(gap) 秒，同向班距低於表定的 \(percent)% 即為串車。\n區間疑似停滯且誤點達 \(stall) 秒時警示，達 \(critical) 秒為嚴重異常。\n終點站折返至少需要 \(turn) 秒。",
             "Bunching occurs below \(percent)% of a scheduled gap of at least \(gap) s in the same direction.\nA possible stop between stations triggers a warning at \(stall) s late and becomes critical at \(critical) s.\nAllow at least \(turn) s to turn around.",
             "同方向の所定間隔が\(gap)秒以上で、その\(percent)%未満なら団子運転です。\n駅間停車が疑われる場合、遅れが\(stall)秒で警戒、\(critical)秒で重大異常です。\n折り返しには最低\(turn)秒必要です。")
     }
