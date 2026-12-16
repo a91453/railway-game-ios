@@ -35,7 +35,11 @@ final class BlueprintMultilineDraftAdvisorTests: XCTestCase {
         XCTAssertEqual(full.cost.totalCredits, 23_234_757_500)
         XCTAssertEqual(full.estimate.ridersPerDay, 118_620)
         XCTAssertEqual(full.estimate.paybackDays, 13_767)
-        XCTAssertEqual(Set(advisor.stretches.map { $0.segment.tier }), Set(BlueprintMultilineDraftElevationTier.allCases))
+        let atGrade = try XCTUnwrap(Advisor(scenarioID: "seaBridgeAtGrade"))
+        XCTAssertEqual(
+            Set((advisor.stretches + atGrade.stretches).map { $0.segment.tier }),
+            Set(BlueprintMultilineDraftElevationTier.allCases)
+        )
         XCTAssertEqual(Set(advisor.stretches.map { $0.segment.water }), Set(BlueprintMultilineDraftWaterCrossing.allCases))
         XCTAssertEqual(Set(advisor.stretches.map { $0.segment.tracks }), Set(BlueprintMultilineDraftTrackCount.allCases))
 
