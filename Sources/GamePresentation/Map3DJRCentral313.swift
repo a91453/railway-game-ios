@@ -1,8 +1,8 @@
 import Foundation
 import Map3DMeshData
 
-/// Decision 1567: JR Central's 313 series, a six-car set coupled to a pair.
-/// The studio's revision 2 meshes were converted by glb_to_swift.py.
+/// Decision 1567 / 1634: JR Central's 313 series, a six-car set coupled to a pair.
+/// The studio's revision 3 meshes were converted by glb_to_swift.py.
 public enum Map3DJRCentral313 {
     /// Each cab faces +x before cars 6 and 8 are turned round.
     public enum Unit: String, CaseIterable, Sendable {
