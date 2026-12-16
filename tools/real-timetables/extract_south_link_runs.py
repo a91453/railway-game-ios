@@ -209,17 +209,17 @@ def entry_text(entry):
     return head[:-1] + ',"runs":[\n' + body + "\n]}"
 
 
-def with_entry(existing, text):
+def with_entry(existing, text, network=NETWORK):
     """`tra_branch_runs.json`'s text with the line's entry `text` in place
     of the one it has (or last, where it has none)."""
     head, rest = existing.split(',"lines":[\n', 1)
     parts = rest.rstrip().removesuffix("]}").rstrip().split("\n]},\n")
     parts = [p if p.endswith("\n]}") else p + "\n]}" for p in parts]
-    kept = [p for p in parts if json.loads(p)["network"] != NETWORK]
+    kept = [p for p in parts if json.loads(p)["network"] != network]
     if len(kept) == len(parts):
         kept.append(text)
     else:
-        kept.insert(next(i for i, p in enumerate(parts) if json.loads(p)["network"] == NETWORK), text)
+        kept.insert(next(i for i, p in enumerate(parts) if json.loads(p)["network"] == network), text)
     return head + ',"lines":[\n' + ",\n".join(kept) + "\n]}\n"
 
 

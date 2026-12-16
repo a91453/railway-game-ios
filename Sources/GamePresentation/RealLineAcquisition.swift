@@ -129,7 +129,7 @@ public struct RealBranchLine: Hashable, Sendable {
     /// Decision 1360: and the North-Link Line's eight, as the Yilan Line's;
     /// decision 1363 the Taitung Line's.
     var cars: Int {
-        if isEasternTrunkLine { return 8 }
+        if isTRATrunkLine { return 8 }
         guard isUrban else { return RealLineAcquisition.carsPerTrain }
         // Decision 535 (continued, KLRT): the Kaohsiung light rail's two,
         // its 34 m trains as long as Danhai's, not the Kaohsiung metro's
@@ -262,7 +262,7 @@ public struct RealBranchLine: Hashable, Sendable {
     /// where the through trains (decision 1066) turn back
     /// (``othersTurnBackAt``).
     var turnsBackBetween: Bool {
-        id == "trtc:Y" || isTaoyuanAirport || isTaiwanHighSpeedRail || isEasternTrunkLine || (id == "kyushushinkansen:KS" && endsAt == nil)
+        id == "trtc:Y" || isTaoyuanAirport || isTaiwanHighSpeedRail || isTRATrunkLine || (id == "kyushushinkansen:KS" && endsAt == nil)
             || id == "tokaidoshinkansen:TK"
             || Self.streetTramStop(system: system) != nil || !othersTurnBackAt.isEmpty
     }
@@ -309,6 +309,10 @@ public struct RealBranchLine: Hashable, Sendable {
     /// Decision 1601: and the South-Link Line, single but for its one
     /// double stretch (``RealLineTrackProfile/southLinkLine``).
     var isEasternTrunkLine: Bool { isYilanLine || isNorthLinkLine || isTaitungLine || isSouthLinkLine }
+    /// Decision 1643: Pingtung uses the same eight-car TRA stock, turnbacks
+    /// and station layouts as the eastern trunk, including the western tail.
+    var isPingtungLine: Bool { id == Self.pingtungLine }
+    var isTRATrunkLine: Bool { isEasternTrunkLine || isPingtungLine }
     /// KYUSHU-LOOPS-STRAIGHT (decision 993 §11) & decision 1082: the Kyushu
     /// Shinkansen, whose loops reach further so they run straight beside
     /// the platform (``RealLineLayout/ends(of:at:)``).
@@ -344,6 +348,8 @@ public struct RealBranchLine: Hashable, Sendable {
     /// data.
     static let southLinkNetwork = "南迴線"
     static let southLinkLine = "tra:南迴線"
+    static let pingtungNetwork = "屏東線"
+    static let pingtungLine = "tra:屏東線"
 
     /// KS-OLD-SAVE-SOUTH (decision 1082's later note): Kumamoto to
     /// Shin-Minamata (decision 1030), sold only on a map that holds the
@@ -416,6 +422,9 @@ public struct RealBranchLine: Hashable, Sendable {
         if system == tra && network == yilanNetwork { return yilanFourTrackStations }
         if system == tra && network == northLinkNetwork { return northLinkFourTrackStations }
         if system == tra && network == taitungNetwork { return taitungFourTrackStations }
+        if system == tra && network == pingtungNetwork {
+            return ["美術館", "高雄", "鳳山", "九曲堂", "屏東", "西勢", "潮州", "南州"]
+        }
         return []
     }
 
@@ -519,6 +528,23 @@ public struct RealBranchLine: Hashable, Sendable {
             }
         }
         let island = RealLineAcquisition.islandSpacing, between = HighSpeedDemo.trackOffset
+        // Decision 1643: Chaozhou's six platform tracks, with a second
+        // loop outside each passing loop. The two inner loops come first
+        // for routePreferences. Keep the two island faces at each of the
+        // four-track stops far enough apart to draw the platform.
+        if system == tra, network == pingtungNetwork {
+            if name == "潮州", !end {
+                let inner = RealWorldDemo.groundLoopOffset
+                return [(inner, 1, false), (-inner, 1, true), (inner + island, 2, false), (-inner - island, 2, true)]
+            }
+            if !end, overtakeStations(system: system, network: network).contains(name) {
+                return [(island, 1, false), (-island, 1, true)]
+            }
+            if name == "新左營", end {
+                return [(island, 1, false), (-between, 1, false), (island + between, 2, false),
+                        (-between - island, 2, false), (2 * island + between, 3, false)]
+            }
+        }
         // Give the Namba Line turnbacks their own platforms. A set
         // standing overnight must not block a late Main Line local.
         if system == "hanshin", network == "HS", name == "尼崎", !end {
@@ -828,7 +854,7 @@ public struct RealBranchLine: Hashable, Sendable {
         // 150 m loop reach to hold its 144 m platforms cleanly.
         // Decision 1360: and the North-Link Line's, as the Yilan Line's.
         if Self.streetTramStop(system: system) != nil { return .streetTram }
-        if isEasternTrunkLine { return .metro }
+        if isTRATrunkLine { return .metro }
         return !isUrban ? .branch : trainType == .highSpeed && !isTaiwanHighSpeedRail ? .highSpeed : cars > RealLineLayout.lightRailCars ? .metro : .lightRail
     }
 
@@ -948,7 +974,7 @@ public struct RealBranchLine: Hashable, Sendable {
     /// Only the Taoyuan Airport MRT, so the Danhai and Ankeng depots and
     /// their prices stay as they were.
     /// Decision 1360: and the North-Link Line's, its Hualien depot.
-    var readsGroundBesideYards: Bool { isTaoyuanAirport || isEasternTrunkLine || id == "krtc:KR" || id == "trtc:Y" }
+    var readsGroundBesideYards: Bool { isTaoyuanAirport || isTRATrunkLine || id == "krtc:KR" || id == "trtc:Y" }
 
     /// Decision 712: whether each of its stations is laid where its own
     /// line's point of it is (`track_stations.geojson` has one a line),
@@ -1206,6 +1232,7 @@ public struct RealBranchLine: Hashable, Sendable {
         if isTaitungLine { return language.text("Taitung Line", "臺東線") }
         // Decision 1601: and the South-Link Line's (南廻線).
         if isSouthLinkLine { return language.text("South-Link Line", "南迴線") }
+        if isPingtungLine { return language.text("Pingtung Line", "屏東線") }
         return language.text(english, chinese)
     }
 
@@ -1213,6 +1240,7 @@ public struct RealBranchLine: Hashable, Sendable {
     /// by system and line id; the others are named in English in Japanese,
     /// as in English.
     static let japaneseNames: [String: String] = [
+        "tra_sched|屏東線": "屏東線",
         "fksubway|K": "空港線",
         "fksubway|H": "箱崎線",
         "fksubway|N": "七隈線",
@@ -1271,6 +1299,7 @@ public struct RealBranchLine: Hashable, Sendable {
         northLinkNetwork: ("North-Link Line", "北迴線"),
         taitungNetwork: ("Taitung Line", "臺東線"),
         southLinkNetwork: ("South-Link Line", "南迴線"),
+        pingtungNetwork: ("Pingtung Line", "屏東線"),
     ]
 
     /// The lines on sale that are double track, laid with a second track
@@ -1417,7 +1446,7 @@ struct RealLineLayout {
         // more than three deep either side holds.
         // Decision 1363: the Taitung Line's three deep: Hualien, the end it
         // shares with the North-Link Line, stands seven at once.
-        guard line.isTaiwanHighSpeedRail || line.isEasternTrunkLine else { return self }
+        guard line.isTaiwanHighSpeedRail || line.isTRATrunkLine else { return self }
         return RealLineLayout(
             loopReach: loopReach + RealWorldDemo.platformMargin + WorldPath.tangentReach, loopRamp: loopRamp, loopOffset: loopOffset,
             endLevels: max(endLevels, line.isNorthLinkLine ? 4 : 3)
@@ -3065,7 +3094,7 @@ extension RealLineLaying {
             // with 4-level Shin-Osaka loops) use `layouts[stop]` so the run-on
             // fits both the deepest loop and any throat crossover.
             let layout = longer[stop] || throatStop == stop || line.id == "hanshin:HSN" || line.id == "sanyoshinkansen:SYK" || line.id == "tokaidoshinkansen:TK"
-                || line.isNorthLinkLine || line.isTaitungLine || line.isSouthLinkLine
+                || line.isNorthLinkLine || line.isTaitungLine || line.isSouthLinkLine || line.isPingtungLine
                 ? layouts[stop] : line.stationLayout
             // Decision 1279: and on past the crossover there, which takes
             // the trains out from the second track's platforms over to the
@@ -3248,7 +3277,10 @@ extension RealLineLaying {
             .filter { !$0.isDepot && (WorldVector($0.location) - points[0]).length <= RealLineAcquisition.junctionReach }
         let declaredStations: DeclaredStations? = nearJunction.isEmpty || RealTrackLevel.declared(line: line.id, station: runs.stops[0]) == nil
             ? nil : DeclaredStations(railways: railways, frame: frame, language: language)
+        // Decision 1643: Xinzuoying has its own platforms. Neither
+        // Zuoying of the HSR nor the metro's Zuoying is a TRA junction.
         let junctionStation = nearJunction
+            .filter { !line.isPingtungLine || $0.name == runs.stops[0] }
             .filter { !isAnotherRealStation($0, than: runs.stops[0], of: line, at: points[0], railways: railways, frame: frame, declaredStations: declaredStations) }
             .min { (WorldVector($0.location) - points[0]).length < (WorldVector($1.location) - points[0]).length }
         // Decision 1273: its stops that are a storey of their station
@@ -3550,7 +3582,7 @@ extension RealLineLaying {
         // Keelung River (between Sijiaoting and Ruifang) and the coast
         // crosses water cells its first track misses.
         // Decision 1360: and the North-Link Line, along the Suhua coast.
-        let besideTrack = (line.standsOnItsOwnPoints || line.isEasternTrunkLine) ? HighSpeedDemo.trackOffset : nil
+        let besideTrack = (line.standsOnItsOwnPoints || line.isTRATrunkLine) ? HighSpeedDemo.trackOffset : nil
         func around(_ point: WorldVector) -> [WorldVector] {
             guard let besideTrack else { return [point] }
             return [point] + [(besideTrack, 0.0), (-besideTrack, 0), (0, besideTrack), (0, -besideTrack)].map { dx, dy in
@@ -3806,7 +3838,11 @@ extension RealLineLaying {
             // Decision 1272: not one at a landmark's guideway, which
             // stands as the landmark was built (Kokura's monorail, 10 m over
             // JR's platforms beside it).
-            if stood == nil, storey == nil, !raised, let station, let there = sharedPlatformHeight(of: station),
+            // Decision 1643: the TRA tunnel passes under the surface
+            // circular light rail at Gushan and Science and Technology
+            // Museum. Sharing a name must not pull it up to street level.
+            let belowTram = line.isPingtungLine && (name == "鼓山" || name == "科工館")
+            if stood == nil, storey == nil, !belowTram, !raised, let station, let there = sharedPlatformHeight(of: station),
                (level.low...level.high).contains(there) || under.contains(there) {
                 level = TrackRise.Level(span, at: there)
             }
@@ -5064,6 +5100,9 @@ extension RealLineLaying {
             }.map { $0.lineRun(stops: joined.full.stops) }
         } ?? runs.runs.filter {
             depotsLaid.isEmpty || !depotEnds.isEmpty || !($0.positioning || $0.train == "回送")
+                // Decision 1643: keep the timed transfers that clear the two
+                // termini and Chaozhou. The depot replaces only the rest.
+                || line.isPingtungLine && $0.kind == "調度回送"
                 || line.keepsRunsAwayFromItsEnds && [runs.stops.first, runs.stops.last].contains($0.calls.first?.station)
         }.map { run in
             run.lineRun(stops: runs.stops)
@@ -5155,7 +5194,7 @@ extension RealLineLaying {
                 // Yilan Line, beside its track at Su'aoxin.
                 let crosses = switch error {
                 case .trackConflict: true
-                case .trackTooClose: line.sharesALane || ((line.standsOnItsOwnPoints || line.isEasternTrunkLine) && sharesAStation())
+                case .trackTooClose: line.sharesALane || ((line.standsOnItsOwnPoints || line.isTRATrunkLine) && sharesAStation())
                 default: false
                 }
                 return (RealLineOffer(line: line, acquisition: nil, price: nil, problem: error.playerMessage(in: language)), crosses, bought)

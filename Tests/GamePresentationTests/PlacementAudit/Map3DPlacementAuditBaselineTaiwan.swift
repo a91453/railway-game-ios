@@ -23,6 +23,9 @@ extension Map3DPlacementAuditBaseline {
     /// 2026-12-12 and 2026-12-13 and measured so on `main` `0589763cd`
     /// (`PLACEMENT_AUDIT_ONLY=taiwan PLACEMENT_AUDIT_PART=2/2`; by region
     /// 0 + 1 + 0 + 3 + 2 + 2 + 1 + 0 + 0). Every other cell as before.
+    /// Decision 1643: D4 4 → 5 (all five at Wuri), D11 193 → 192.
+    /// The same nine regions with all 26 lines and with only the 25
+    /// other lines gave identical counts, including both R4 grades.
     static let wholeTaiwan = CountryCounts(
         r1: 0,
         r2: 0,
@@ -31,13 +34,13 @@ extension Map3DPlacementAuditBaseline {
         d1: 1,
         d2: 2,
         d3: 0,
-        d4: 4,
+        d4: 5,
         d5: 1,
         d6: 0,
         d7: 9,
         d8: 0,
         d9: 56,
         d10: 3,
-        d11: 193
+        d11: 192
     )
 }

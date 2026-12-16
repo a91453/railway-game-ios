@@ -625,7 +625,7 @@ class TheGamesSource(Contract):
             tc.depots(SWIFT_DEPOTS, {})
 
     def test_the_game_as_it_is(self):
-        self.assertEqual(sorted(self.swift["names"]), ["JIJI", "LIUJIA", "NEIWAN", "PINGXI", "SHALUN", "SHENAO", "北迴線", "南迴線", "宜蘭線", "臺東線"])
+        self.assertEqual(sorted(self.swift["names"]), ["JIJI", "LIUJIA", "NEIWAN", "PINGXI", "SHALUN", "SHENAO", "北迴線", "南迴線", "宜蘭線", "屏東線", "臺東線"])
         self.assertEqual(self.swift["double_track"], ["LIUJIA", "SHALUN", "北迴線", "宜蘭線"])
         self.assertEqual(self.swift["names"]["宜蘭線"], ("Yilan Line", "宜蘭線"))
         self.assertEqual(self.swift["names"]["北迴線"], ("North-Link Line", "北迴線"))
@@ -636,7 +636,10 @@ class TheGamesSource(Contract):
         # Decision 1601: the South-Link Line, its profile and the Fangliao sidings.
         self.assertEqual(self.swift["names"]["南迴線"], ("South-Link Line", "南迴線"))
         self.assertEqual(self.swift["depots"]["tra:南迴線"], ["fangliao"])
-        self.assertEqual([each for each in self.swift["track_profiles"] if each.startswith("tra:")], ["tra:臺東線", "tra:南迴線"])
+        self.assertEqual(self.swift["names"]["屏東線"], ("Pingtung Line", "屏東線"))
+        self.assertIn("tra_sched|屏東線", self.swift["japanese_line_names"])
+        self.assertEqual(self.swift["depots"]["tra:屏東線"], ["chaozhou"])
+        self.assertEqual([each for each in self.swift["track_profiles"] if each.startswith("tra:")], ["tra:臺東線", "tra:南迴線", "tra:屏東線"])
         self.assertEqual(self.swift["aliases"]["新城(太魯閣)"], "新城")
         for check in (tc.check_sale_in_swift, tc.check_spoken_in_swift, tc.check_aliases_in_swift):
             self.assertEqual(check(self.contract, self.swift), [], check.__name__)

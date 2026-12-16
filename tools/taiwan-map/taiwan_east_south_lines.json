@@ -293,11 +293,11 @@
   "timetables": []
  },
  "game": {
-  "on_sale": ["JIJI", "LIUJIA", "NEIWAN", "PINGXI", "SHALUN", "SHENAO", "北迴線", "南迴線", "宜蘭線", "臺東線"],
+  "on_sale": ["JIJI", "LIUJIA", "NEIWAN", "PINGXI", "SHALUN", "SHENAO", "北迴線", "南迴線", "宜蘭線", "屏東線", "臺東線"],
   "double_track": ["LIUJIA", "SHALUN", "北迴線", "宜蘭線"],
-  "track_profiles": ["tra:南迴線", "tra:臺東線"],
-  "japanese_line_names": [],
-  "depots": {"tra:北迴線": ["hualien"], "tra:南迴線": ["fangliao"], "tra:宜蘭線": ["yilanBadu", "yilanDepot", "yilanSuaoxin"], "tra:臺東線": ["taitung", "yuli"]},
+  "track_profiles": ["tra:南迴線", "tra:屏東線", "tra:臺東線"],
+  "japanese_line_names": ["tra_sched|屏東線"],
+  "depots": {"tra:北迴線": ["hualien"], "tra:南迴線": ["fangliao"], "tra:屏東線": ["chaozhou"], "tra:宜蘭線": ["yilanBadu", "yilanDepot", "yilanSuaoxin"], "tra:臺東線": ["taitung", "yuli"]},
   "timetables_bundled": [],
   "stations_without_names": ["新馬"],
   "cab_audio_languages": ["en-US", "zh-TW"],

@@ -460,8 +460,17 @@ extension RealLineTrackProfile {
         TrackSegmentSpec(from: "大武", to: "臺東", tracks: 1),
     ])
 
+    /// Decision 1643: the Western Line from Xinzuoying to Kaohsiung and
+    /// the Pingtung Line, including the second track from Nanzhou to Linbian.
+    static let pingtungLine = RealLineTrackProfile(lines: ["tra:屏東線"], segments: [
+        TrackSegmentSpec(from: "新左營", to: "潮州", tracks: 2),
+        TrackSegmentSpec(from: "潮州", to: "南州", tracks: 1),
+        TrackSegmentSpec(from: "南州", to: "林邊", tracks: 2),
+        TrackSegmentSpec(from: "林邊", to: "枋寮", tracks: 1),
+    ])
+
     /// The real lines whose track count changes on the way.
-    static let declared = [nippoMainLine, nagasakiRoute5, taitungLine, southLinkLine]
+    static let declared = [nippoMainLine, nagasakiRoute5, taitungLine, southLinkLine, pingtungLine]
 
     /// The declared profile of the lines `lines`, sold apart or as one,
     /// in their order; `nil` where none is declared for exactly those.

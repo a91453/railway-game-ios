@@ -30,7 +30,7 @@ enum TimetableCheckupWorlds {
         // Decision 1360: the North-Link Line, Su'aoxin to Hualien (~80 km).
         // Decision 1601: and the South-Link Line, Fangliao to Taitung (98 km,
         // 58 km south to north, 55 km west to east).
-        if id == RealBranchLine.yilanLine || id == RealBranchLine.northLinkLine || id == RealBranchLine.southLinkLine {
+        if id == RealBranchLine.yilanLine || id == RealBranchLine.northLinkLine || id == RealBranchLine.southLinkLine || id == RealBranchLine.pingtungLine {
             return try DepotReturnReportTests.bought(id, rules: rules, side: 1 << 23, balance: Money(1_000_000_000_000))
         }
         return try DepotReturnReportTests.bought(id, rules: rules, side: id == "tymc:A" ? 1 << 22 : 1 << 21)

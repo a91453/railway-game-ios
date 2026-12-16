@@ -109,6 +109,29 @@ extension RealLineLaying {
     /// ``RealTrackLevel/declared`` does not name it, or names no line that
     /// crosses another there.
     func storey(of line: RealBranchLine, at name: String, railways: RealRailways, frame: RealWorldFrame, traces: RealRailwayTraces) -> Storey? {
+        // Decision 1643: on flat ground keep Banqiao in its tunnel
+        // through the crossing east of the platforms. The elevated
+        // Circular Line also has a station named Banqiao.
+        if line.isTaiwanHighSpeedRail, name == "板橋", !world.ground.isMapped {
+            let crossing = WorldVector(frame.worldPosition(latitude: 25.015940, longitude: 121.467538))
+            return Storey(level: .underground, over: -TrackRise.carriedDepth, stations: [crossing], crossings: [crossing])
+        }
+        // Decision 1643: the Red Line passes below TRA at Kaohsiung.
+        // The two networks use different station names for the crossing.
+        if (line.isPingtungLine && name == "高雄") || (line.id == "krtc:KR" && name == "高雄車站") {
+            let crossing = WorldVector(frame.worldPosition(latitude: 22.639532, longitude: 120.302559))
+            let gap = Double(TrackStructure.clearance) + Self.crossingMargin
+            let depth = TrackRise.carriedDepth + (line.isPingtungLine ? 0 : gap)
+            return Storey(level: .underground, over: -depth, stations: [crossing], crossings: [crossing])
+        }
+        // The game's thirty-track HSR yard runs southwest over the TRA
+        // approach. Extend the Zuoying tunnel to Xinzuoying underneath it.
+        if line.isPingtungLine, name == "新左營" {
+            let station = WorldVector(frame.worldPosition(latitude: 22.687568, longitude: 120.307352))
+            let yard = WorldVector(frame.worldPosition(latitude: 22.680900, longitude: 120.300100))
+            let depth = TrackRise.carriedDepth + Double(TrackStructure.clearance) + Self.crossingMargin
+            return Storey(level: .underground, over: -depth, stations: [station], crossings: [yard])
+        }
         // Decision 1640: the Red Line's station point is nearer the Orange
         // track than its own. Snapping both by system would give them
         // the same direction. Use the intersection of the two traces.
