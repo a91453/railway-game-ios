@@ -126,6 +126,7 @@ Light metro	小型地下鉄
 Light monorail	小型モノレール
 Light or dark with your device.	端末のライト／ダーク設定に合わせて切り替わります。
 Light, like a printed route map.	明るい配色。印刷された路線図のように。
+Limited express	特急
 Line	路線
 Line #{0}	路線 #{0}
 Line & Train	路線・種別
@@ -506,6 +507,7 @@ No cell changed.	変更されたマスはありません。
 No clear spot by the track ahead of this train.	この列車の前方に見通しのよい線路脇の場所が見つかりません。
 No coaches today because of the typhoon.	今日は台風のため高速バスは運休です。
 No costs this period	今期の費用はありません
+No cross-platform connection for this pair.	この2列車は同じホームの向かい側では接続できません。
 No days recorded yet.	日別の記録はまだありません。
 No delays recorded yet, so riders count it as on time.	遅延の記録がまだないため、乗客は定時運行とみなします。
 No depot buildings near the camera to open.	カメラの近くに屋根を外せる車両基地の建物がありません。
@@ -566,6 +568,7 @@ No scheduled delivery yet · earliest yard full in about {0}.	配達ダイヤ未
 No scheduled freight delivery yet.	貨物配達の運行予定はまだありません。
 No section carries riders yet.	乗客を運ぶ区間はまだありません。
 No shore near here: a pier stands on the land beside the water, marked pale blue.	近くに岸がありません：桟橋は水際の陸地（水色のマス）に置きます。
+No siding at this station.	この駅に待避線はありません。
 No stamps yet: on a real-world map, run trains that carry passengers to real stations.	スタンプはまだありません：実在の地図で、実在の駅へ乗客を運ぶ列車を運行してください。
 No station adds to it	地価に影響する駅はありません
 No station could be rebuilt as an island: {0}.	島式に改築できる駅がありませんでした：{0}。
@@ -939,6 +942,7 @@ Overhead Crane	天井クレーン
 Overseas Maps	海外の地図
 Overtake	追い越し
 Overtaking	待避駅
+Overtaking margins and connections	待避線での緩急接続と先行余裕
 Overtaking tracks: {0}	待避線：{0}
 Overture Maps Foundation (overturemaps.org), buildings, release {0} (the 3D maps’ buildings; the coverage file and the city tiles: release 2026-09-23.1), under the Open Database License (ODbL) 1.0. Its footprints in Taiwan are © OpenStreetMap contributors (ODbL 1.0) and, where OpenStreetMap has none, from Qian Shi et al., “A first high-quality vector data of buildings in East Asian countries based on a comprehensive large-scale mapping framework”, Zenodo, 2023 (CC BY 4.0). The coverage file, the city tiles and the footprint tiles the game derives from them come with the app, and a complete machine-readable copy under the same licence is available by writing to {1}.	Overture Maps Foundation（overturemaps.org）buildings、リリース {0}（3D地図の建物。建蔽率ファイルと都市タイルはリリース 2026-09-23.1）、Open Database License (ODbL) 1.0 に基づき利用。台湾の建物形状は © OpenStreetMap contributors（ODbL 1.0）、OpenStreetMap にない場所は Qian Shi et al.「A first high-quality vector data of buildings in East Asian countries based on a comprehensive large-scale mapping framework」、Zenodo、2023（CC BY 4.0）によります。これらからゲームが作った建蔽率ファイル、都市タイル、形状タイルはアプリに同梱しています。同じライセンスの完全な機械可読コピーは {1} 宛てにご連絡いただければ提供します。
 Overture Maps buildings	Overture Maps 建物

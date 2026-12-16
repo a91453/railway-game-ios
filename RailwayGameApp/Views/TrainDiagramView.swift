@@ -20,6 +20,7 @@ struct TrainDiagramView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var diagram: TrainDiagram?
+    @State private var overtakeReport: OvertakeLoopPriorityReport?
     @State private var anomalyReport: TrainDiagramAnomalyReport?
     @State private var showsAnomalies = false
     @State private var history = TrainDiagramHistory()
@@ -50,6 +51,11 @@ struct TrainDiagramView: View {
                         }
                         .padding(.horizontal, 16)
                         chart(diagram, viewport: viewport)
+                        if let overtakeReport {
+                            OvertakeLoopCard(report: overtakeReport, language: language)
+                                .padding(.horizontal, 8)
+                                .padding(.top, 6)
+                        }
                         legend
                     }
                 } else {
@@ -94,6 +100,7 @@ struct TrainDiagramView: View {
         .task(id: line) {
             history = TrainDiagramHistory()
             diagram = nil
+            overtakeReport = nil
             anomalyReport = nil
             showsAnomalies = false
             viewport = nil
@@ -118,12 +125,13 @@ struct TrainDiagramView: View {
         let world = session.world
         guard let stops = world.line(id: line) else {
             diagram = nil
+            overtakeReport = nil
             anomalyReport = nil
             showsAnomalies = false
             return
         }
         let key = SectionsKey(stops: stops.stops, isRing: stops.isRing, edges: world.network.edges.count,
-                              nodes: world.network.nodes.count, platforms: world.stations.reduce(0) { $0 + world.trackPlatforms(of: $1.id).count })
+                              nodes: world.network.nodes.count, platforms: world.network.platforms.count)
         let known = singleTrack?.key == key ? singleTrack?.sections : nil
         let remembered = history.trips
         let line = line
@@ -135,6 +143,9 @@ struct TrainDiagramView: View {
             return (diagram, sections, report)
         }.value
         guard !Task.isCancelled else { return }
+        let advice = await OvertakeLoopPriorityAdvisor.report(for: built, in: world, language: language)
+        guard !Task.isCancelled else { return }
+        overtakeReport = advice
         singleTrack = (key, sections)
         anomalyReport = report
         guard let built else {
@@ -446,6 +457,83 @@ struct TrainDiagramView: View {
             parts.append("\(GameTime(seconds: mark.time).clockText) \(station) \(mark.kindText(in: language)) \(mark.names.joined(separator: "、"))")
         }
         return parts.joined(separator: "；")
+    }
+}
+
+/// Keep the plot usable on a phone. The full estimate follows the same
+/// snapshot as the summary while the player reads it.
+private struct OvertakeLoopCard: View {
+    let report: OvertakeLoopPriorityReport
+    let language: DisplayLanguage
+    @State private var showsDetails = false
+
+    var body: some View {
+        Button {
+            showsDetails = true
+        } label: {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(verbatim: report.title)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.primary)
+                Text(verbatim: report.recommendation)
+                    .font(.subheadline)
+                    .foregroundStyle(report.warning == nil ? Theme.textPrimary : Theme.warning)
+                Text(verbatim: report.timing)
+                    .font(.caption)
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 4)
+            .background(Theme.panel, in: RoundedRectangle(cornerRadius: 12))
+            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.panelBorder))
+        }
+        .buttonStyle(.plain)
+        .monospacedDigit()
+        .accessibilityIdentifier("trainDiagram.overtakeLoopCard")
+        .sheet(isPresented: $showsDetails) {
+            NavigationStack {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(verbatim: report.title).font(.headline)
+                        Text(verbatim: report.corridor).foregroundStyle(Theme.textSecondary)
+                        Text(verbatim: report.trains)
+                        Text(verbatim: report.recommendation)
+                            .font(.headline)
+                            .foregroundStyle(report.warning == nil ? Theme.primary : Theme.warning)
+                        Text(verbatim: report.timing)
+                        if let transfer = report.transfer {
+                            Text(verbatim: transfer)
+                        }
+                        Text(verbatim: report.clearance)
+                            .font(.subheadline)
+                            .foregroundStyle(Theme.textSecondary)
+                        if let warning = report.warning {
+                            Text(verbatim: warning).foregroundStyle(Theme.warning)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding()
+                    .background(Theme.panel, in: RoundedRectangle(cornerRadius: 12))
+                    .padding()
+                }
+                .monospacedDigit()
+                .foregroundStyle(Theme.textPrimary)
+                .background(Theme.background)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button { showsDetails = false } label: {
+                            Text(verbatim: language.text("Close", "關閉"))
+                        }
+                    }
+                }
+                .accessibilityIdentifier("trainDiagram.overtakeLoopDetails")
+            }
+            .presentationDetents([.medium, .large])
+        }
     }
 }
 

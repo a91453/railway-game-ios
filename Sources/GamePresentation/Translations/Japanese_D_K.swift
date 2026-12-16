@@ -262,6 +262,7 @@ Estimate in seconds · up to {0} departures an hour each way	秒単位の試算�
 Estimate · 1 stretch	工事見積 · 1区間
 Estimate · {0} stretches	工事見積 · {0}区間
 Estimated people: {0}	推定人口：{0}人
+Estimates · Train {0} m · Siding {1} m · Free main tracks {2}	推定値・列車長 {0} m・待避線有効長 {1} m・空いている本線 {2}線
 Europe	ヨーロッパ
 Evening	夕方
 Evening peak	夕ラッシュ
@@ -637,6 +638,7 @@ High-speed set	高速鉄道車両
 Hohi Line	豊肥本線
 Hold a train's name, or a train on the right, and drag it onto a line's row to have it run there. Hold a planned box and drag it sideways to change its times.	列車名か右側の列車を長押しして路線の行へドラッグすると、その路線で走ります。予定の枠を長押しして左右にドラッグすると時刻を変えられます。
 Hold and slide up or down, or swipe up or down to adjust by 1 m.	長押しして上下にスライドするか、上下にスワイプして1 mずつ調整します。
+Hold at the previous station	一つ手前の駅で待機
 Hold the height above and slide up or down to raise this end or take it underground.	上の高さを押さえたまま上下にスライドすると、この端を高架にしたり地下に入れたりできます。
 Hold train	列車を止める
 Holds the trains where they are for the picture.	撮影のため列車をその場で止めます。
