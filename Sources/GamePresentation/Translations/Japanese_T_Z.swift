@@ -8,6 +8,7 @@ extension TranslationTable {
     static let japaneseSource_T_Z = #"""
 TEMU1000 Taroko	TEMU1000 太魯閣号
 TEMU2000 Puyuma	TEMU2000 普悠瑪号
+THSR Hsinchu → Miaoli phase break	台湾高鉄 新竹 → 苗栗 き電区分
 TRA	台鉄
 TRA entries and exits	台鉄の駅別入場・出場
 TRA open data	台鉄オープンデータ
@@ -663,6 +664,7 @@ These lines share stations and are bought together: {0}.	これらの路線は�
 These stations have an island platform between their two tracks in real life, but yours has a platform on each side. Tick the ones to rebuild: one track swings out round each, lines keep their platforms, and a train in the way goes back to the start of its line.	これらの駅は実際には2線の間に島式ホームがありますが、あなたの駅は相対式です。改築する駅にチェックを入れてください：各駅で片方の線路を外側へ振り出し、路線のホーム指定は維持され、支障する列車は路線の始発に戻ります。
 These two points are too far apart in height for one stretch. Pick points at more similar heights.	2地点の高低差が大きすぎて1区間ではつなげません。高さの近い地点を選んでください。
 Third Class	三等駅
+Third rail and overhead lines have no through track here.	ここでは第三軌条と架空線の路線は直通できません。
 This	今期
 This building does not come in that look.	この建物にその外観はありません。
 This challenge cannot be started here.	このチャレンジはここでは始められません。
@@ -777,6 +779,7 @@ Today {0} · yesterday {1} · this year {2} · last year {3}	今日 {0} · 昨�
 Today's front page: 'From Rice Paddies to Skyline — All Thanks to a Railway.'	本日の1面：「田んぼから摩天楼へ　すべては鉄道のおかげ」。
 Today's trips	今日の運行
 Today, to {0}:00	今日（{0}:00まで）
+Tohoku	東北
 Too close to the track beside it	隣の線路に近すぎる
 Too far from a station	駅から遠すぎる
 Too far from the sight. Tap your track beside it.	名所から遠すぎます。名所のそばの線路をタップしてください。
@@ -803,6 +806,7 @@ Took {0} off its line. A trip under way is finished.	{0}を路線から外しま
 Took {0} off the track.	{0}を線路から外しました。
 Top speed	最高速度
 Top {0} km/h · accelerates {1} · brakes {2} km/h/s	最高 {0} km/h · 加速 {1} · 減速 {2} km/h/s
+Toride → Fujishiro AC/DC dead section	取手 → 藤代 交直デッドセクション
 Tosu, Kagoshima-Chuo, Nagasaki, Oita, Saga, Miyazaki and Beppu stations on Kyushu's map now have their own 3D buildings and platforms.	九州マップの鳥栖・鹿児島中央・長崎・大分・佐賀・宮崎・別府の7駅に、専用の3D駅舎とホームが加わりました。
 Total	合計
 Total assets	資産合計
@@ -864,6 +868,7 @@ Tracks, stations and buildings placed in 3D now appear right away even while run
 Trackside	沿線撮影
 Trackside Camera	沿線撮影カメラ
 Traction Substation	き電変電所
+Traction power and neutral sections	電化方式とデッドセクションの惰行ガイド
 Traffic control is off. Trains no longer wait for each other.	運行管理がオフです。列車は互いに待たなくなります。
 Traffic control is on. Trains take their whole route before they leave.	運行管理がオンです。列車は発車前に進路全体を確保します。
 Traffic control off	運行管理オフ
@@ -944,6 +949,7 @@ Try Again	再試行
 Try another end.	別の端を試してください。
 Try the other side, This piece only, or another stretch.	反対側、「この区間のみ」、または別の区間を試してください。
 Trying a station bell or saving a melody no longer freezes the game for a few seconds.	発車ベルの試聴や自作メロディの保存時に、ゲームが数秒フリーズする不具合を修正しました。
+Tsuruga → Minami-Imajo AC/DC dead section	敦賀 → 南今庄 交直デッドセクション
 Tunnel	トンネル
 Tunnel {0} m	トンネル {0} m
 Tunnels	トンネル
@@ -990,6 +996,7 @@ Typhoon: −{0}% demand here, {1} more day{2}	台風：この駅の需要−{0}%
 UNSTEADY: the runs differ too much to compare; look for heat, downloads or a first load first.	不安定：回ごとの差が大きく比較できません。先に発熱、ダウンロード、初回読み込みを確認してください。
 Unacquired	未買収
 Unavailable here	この区間は不可
+Unclassified stock	電源方式不明
 Uncle Luo	阿羅伯
 Uncle Song	阿松伯
 Unconstrained by surface	地上の地形に左右されない
@@ -1015,6 +1022,8 @@ Unlimited: building and buying cost nothing, and fares, costs, passengers and to
 Unlocks at {0} riders a day · best so far {1}	1日の利用者{0}人で解放 · 最高記録 {1}
 Unmet	未充足需要
 Unrushed A minor valley motif	ゆったりとしたAマイナーの山間の旋律
+Unsupported frequency · {0} Hz	周波数 {0} Hz に非対応
+Unsupported voltage · {0} V	電圧 {0} V に非対応
 Up close in 3D, high-speed trains and over twenty TRA, Taoyuan Metro, Kansai, JR Kyushu, Hong Kong and monorail trains open and close their doors on the platform side at stations.	3Dで近づいて見ると、高速列車や台鉄・桃園メトロ・京阪神・JR九州・香港・モノレールなど20車種以上の列車が駅に停車中、ホーム側のドアを開閉します。
 Up close in 3D, more trains open and close their doors at stations: Keihan, Kintetsu, Nankai, the 500 series, Kyushu's tourist trains, TRA diesels and coaches, light rail, trams and the Wenhu line.	3Dの近景で駅停車時にドアが開閉する車両が増えました（京阪・近鉄・南海・500系・九州の観光列車・台鉄の気動車と客車・ライトレール・路面電車・文湖線）。
 Up close, the city's own schools, clinics, fire stations and factory yards have detailed buildings, and Taiwanese towns show tin rooms on their roofs and pitched roofs on low houses.	近くで見ると、街の学校、診療所、消防署、工場の貨物ヤードが精巧な建物になり、台湾の街では屋上の増築小屋や低い家の勾配屋根が見えます。

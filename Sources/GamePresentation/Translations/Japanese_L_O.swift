@@ -234,6 +234,7 @@ Mallard ducks and mute swan families now glide across lakes, park ponds and quie
 Man-made slopes on DATA.GOV.HK	DATA.GOV.HK の人工斜面データ
 Management	経営モード
 Manager Ye	葉店主
+Manual cut-off	運転士が手動で遮断
 Manual drive adds notch clicks and air brake hiss, trains gain steel bridge rumble, door locks and passing wind, cabs muffle rain, and stations hum with crowd murmur.	手動運転のノッチ音と空気ブレーキ排気音、鉄橋の響き、すれ違い風圧、戸閉め音、運転台の雨音、駅のざわめきを追加しました。
 Manual driving now models traction curves, drag and grades, rain/snow wheel slip, ATS-P speed protection and a predicted stop pointer.	手動運転に実車準拠の引張力・走行抵抗・勾配、雨雪での空転と滑走、ATS-P速度照査、停止位置予測ポインターを追加しました。
 Many	多
@@ -290,6 +291,7 @@ Milestones: Shiqiuling, Twatutia, the Tamsui bridge, Hsinchu · steam trains onl
 Ming-Ri sightseeing train	鳴日号
 Minibus	小型バス
 Minimize Tutorial	チュートリアルを最小化
+Minimum entry {0} km/h · main breaker open for {1} m	最低進入速度 {0} km/h・主遮断器の開放距離 {1} m
 Ministry of Transportation and Communications, Transport Data eXchange (TDX), 2026: city and county bus routes, stops of routes, route shapes and schedules. 	台湾交通部 Transport Data eXchange（TDX）、2026年：市内・県内バスの路線、路線の停留所順、路線形状、時刻表。
 Ministry of Transportation and Communications, Transport Data eXchange (TDX), 2026: highway bus routes, stops of routes, route shapes, schedules and fares. 	台湾交通部 Transport Data eXchange（TDX）、2026年：公路客運の路線、路線の停留所順、路線形状、時刻表、運賃。
 Ministry of Transportation and Communications, Transport Data eXchange (TDX), 2026: rail stations, lines, station order of lines, line shapes, travel times between stations, headways, station timetables, the High Speed Rail’s daily timetable and its origin–destination fares; Taiwan Railway’s live train delays, 20 November 2025 to 26 October 2026. 	台湾交通部 Transport Data eXchange（TDX）、2026年：鉄道の駅、路線、路線の駅順、路線形状、駅間所要時間、運転間隔、駅時刻表、高鉄の毎日の時刻表と区間運賃。台鉄の列車遅延のリアルタイム情報（2025年11月20日〜2026年10月26日）。
@@ -432,6 +434,7 @@ Network	路線網
 Network Flow	路線網分析
 Network Postcard	路線網ポストカード
 Network Status Wall	路線網状況表示盤
+Network example	路線網の例
 Neutral	ニュートラル
 New	追加
 New Bus Route from Here	この駅から新しいバス路線
@@ -493,6 +496,7 @@ Night market	夜市
 Nippo Line	日豊本線
 Nippo Line (Kokura–Oita)	日豊本線（小倉〜大分）
 Nippo Line (Oita–Miyazaki Airport)	日豊本線（大分〜宮崎空港）
+No AC transformer	交流用変圧器なし
 No Operating Lines	運行中の路線はありません
 No Saved Spots Yet	保存された視点がありません
 No Saves Yet	セーブデータはまだありません
@@ -538,6 +542,7 @@ No one gets on or off at the busiest door.	最も混むドアで乗り降りす�
 No one lives along your lines yet.	沿線にはまだ誰も住んでいません。
 No one lives in the ring, so few would ride. Try nearer the houses.	円の中に住む人がいないので、利用者はわずかです。家の近くで試してください。
 No one rides this line yet, so its fares cannot be estimated.	この路線にはまだ利用者がいないため、運賃を見積もれません。
+No pantograph	パンタグラフなし
 No path ahead	前方に進路なし
 No platform built: 	ホーム未建設：
 No platform here: see the Network panel	ここにホームは置けません：「路線網」パネルを参照
@@ -546,6 +551,7 @@ No real branch line runs through this map.	この地図を通る実在の支線�
 No real line could be laid here.	ここには実在の路線を敷けませんでした。
 No real lines on sale on this map	このマップに買収可能な実在路線はありません
 No record of yesterday yet	昨日の記録はまだありません
+No representative power boundary for this map.	このマップには代表的な電源切替区間のデータがありません。
 No requests this month. New ones come on the 1st.	今月の依頼はありません。新しい依頼は1日に届きます。
 No requests yet. Tap ▶︎: the city asks before long.	まだ依頼はありません。▶︎をタップすると、まもなく都市から依頼が来ます。
 No riders here yet. Connect this station to a line or wait for the area to grow.	この駅にはまだ利用者がいません。路線をつなぐか、周辺の発展を待ちましょう。
@@ -577,6 +583,8 @@ No station within 800 m with a train	800 m以内に列車の停まる駅がな�
 No station within 800 m: build one nearby, or zone closer to a station.	800 m以内に駅がありません：近くに駅を作るか、駅の近くに指定してください。
 No term loans	定期借入なし
 No term loans yet.	定期借入はまだありません。
+No third-rail shoe	第三軌条用の集電靴なし
+No through trains · 0 pairs/h	通行不可・毎時0往復
 No tourists come to this map, so a temple, a night market or a railway museum would have no visitors.	この地図には観光客が来ないため、寺院、夜市、鉄道博物館には誰も来ません。
 No track joins these stations yet	これらの駅を結ぶ線路がまだありません
 No track joins these stations yet.	これらの駅を結ぶ線路がまだありません。
@@ -608,6 +616,7 @@ No way for trains on {0}. The map shows the rest of the line.	列車が{0}を通
 No way on to {0}: check the track to it	{0}へ進めません：そこまでの線路を確認してください
 No way with a change between these stations.	この2駅間に乗り換えのある経路はありません。
 No whole day run yet.	まだ丸1日運行していません。
+No wire	非電化
 No year has closed yet.	まだ締めた年度がありません。
 No. {0}	{0}便
 Nobody buys at this price today.	今日はこの価格では誰も買いません。
@@ -625,6 +634,7 @@ None (Open Play)	なし（自由経営）
 None of the autosaves can be loaded.	どの自動保存も読み込めません。
 None of the usual four (too many trains, trains too far apart, empty running, nearly empty trains) stands out: see which cost above is the largest.	よくある4つの原因（列車が多すぎる、運転間隔が長すぎる、回送、ほぼ空の列車）は目立ちません：上の費用で最も大きいものを確認してください。
 Normal	通常
+Normal operation	通常運転
 North	北
 North-Link Line	北廻線
 Nose	機首
@@ -819,6 +829,8 @@ One more train: the same trains an hour, {0} min less between trains.	1編成増
 One platform beside a single track.	単線の脇にホーム1面。
 One station. A line needs a second one along the track.	駅が1つできました。路線には線路沿いにもう1駅必要です。
 One to three letters A–Z or digits, such as BL or R2. Leave it empty for a code from the line's colour.	A～Zの英字または数字1～3文字（例：BL、R2）。空欄にすると路線色から付けます。
+One token allows up to {0} trains in one direction. Reverse only after all trains clear and the token returns.	通票は一区間に1つ。同じ方向に最大{0}本まで続行できます。全列車が区間を出て通票を返却してから方向を切り替えます。
+One track remains open	片線のみ通行可
 One track swings out round the station so the two tracks share one platform between them. Lines keep their platforms; a train in the way goes back to the start of its line.	片方の線路を駅の外側へ振り出し、2線で1面のホームを共有します。路線のホーム指定は維持され、支障する列車は路線の始発に戻ります。
 One train leaves people waiting. Run a second: the two pass each other at a passing loop on the single track.	列車1本では待たされる人が出ます。2本目を走らせましょう。2本の列車は単線の途中の待避線で行き違います。
 One year, and Jingtong's platform is as lively as when I was a boy. My father would say the line struck a new seam, and this one's made of passengers.	1年たって、菁桐のホームはわしが子どものころみたいににぎやかだ。父なら、この線は新しい鉱脈を掘り当てたと言うだろう。今度の鉱脈は乗客だ。
@@ -827,6 +839,7 @@ One year, and the trains to Neiwan run full all week. The old people will tell y
 Only a managed company can borrow.	借り入れできるのは経営モードのみです。
 Only a managed company can sign a term loan. Free play cannot.	定期借入を契約できるのは経営モードのみです。フリープレイでは契約できません。
 Only affordable	購入可能のみ
+Only self-powered trains can continue.	この先は自力走行できる車両のみ通行できます。
 Only the stations picked	選んだ駅のみ
 Only the track layout: an island platform stands between the two tracks, so the new track lies 11 m out and needs 88 m of straight, level track past each end of the platform; side platforms stand outside each track, 5 m apart, and need 50 m. Trains and passengers use both the same way. Each choice in the station panel's platform track menu shows its cost.	違うのは線路の配置だけです。島式ホームは2本の線路の間にあるので、新しい線路は11 m外側に敷かれ、ホームの両端の先に88 mずつ直線で平坦な線路が必要です。相対式ホームはそれぞれの線路の外側にあって線路の間隔は5 m、必要な長さは50 mです。列車と乗客はどちらも同じように使います。駅パネルのホーム線メニューに、それぞれの費用が表示されます。
 Only the types this line's track carries are listed.	この路線の線路を走れる車種だけを表示しています。

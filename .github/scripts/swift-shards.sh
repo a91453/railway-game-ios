@@ -1434,7 +1434,8 @@ CLASS_WEIGHTS="HongKongSharedTrackBuyOrderTests:69 HongKongHarbourFerryTests:126
   KansaiStationTrackAlignmentTests:114 Map3DOsakaAbenoHarukasTests:67 Map3DCableNightLightsTests:16 AnswerAuditTests:15 LanguageChoiceTests:1 Map3DCityBusTests:1
   Map3DBusRegistryTests:1 CollectionShowcaseTests:11 Map3DEMU800Tests:20 Map3DRoadMarkingTests:1 LineRunIndexTests:10 Phase5ABridgeTests:14 RealLineDepotCensusTests:43
   HKFootbridgesAndSlopesTests:47 KumamotoTramCrossingTests:90 Map3DChuKuangPassengerTests:11 Map3DEMU3000Tests:5 Map3DMeshSimplifierTests:7 Map3DStreamingMemoryGuardTests:6 Map3DTEMU2000Tests:6 OverseasStartLandTests:6 SantaFlightTests:1
-  Map3DAonami1000Tests:14 Map3DFerriesTests:12 Map3DYellowTitTests:12"
+  Map3DAonami1000Tests:14 Map3DFerriesTests:12 Map3DYellowTitTests:12
+  CircularLineTests:92 KaohsiungOrangeLineTests:64 KaohsiungRedLineTests:182 SouthLinkLineSaleTests:119"
 CLASS_WEIGHT_DEFAULT=1
 
 # With SELECTED_PART=k/n, the test IDs on stdin of the k-th of n parts. Each

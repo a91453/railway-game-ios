@@ -409,6 +409,7 @@ extension TranslationTable {
 {0} km	{0} km
 {0} km and more	{0} km以上
 {0} km · {1} min a flight · {2} a passenger · {3} seats a day	{0} km · 1便{1}分 · 1人{2} · 1日{3}席
+{0} km/h · {1} s · single track up to {2} pairs/h	{0} km/h・通過に{1}秒・単線で毎時最大{2}往復
 {0} km² ({1} × {2} km)	{0} km²（{1} × {2} km）
 {0} late, up to {1} min	遅れ{0}本、最大{1}分
 {0} leaves {1} at {2}.	{0}は{2}に{1}を発車します。
@@ -643,6 +644,7 @@ extension TranslationTable {
 {0} · {1} {2}	{0} · {1}旅客
 {0} · {1} {2} · {3}	{0} · {1}人 · {3}
 {0} · {1} · about {2} min	{0} · {1} · 約{2}分
+{0} × {1} cannot cross · {2}	{0}の{1}編成は直通不可・{2}
 {0} → {1}	{0} → {1}
 {0} → {1} · Cash crisis	{0} → {1} · 資金危機
 {0} → {1} · {2} full	{0} → {1} · {2} 満員

@@ -17,6 +17,8 @@ struct InspectorView: View {
     @State private var headWidth: CGFloat = 0
     /// Decision 512: the train whose row of the train roster is open.
     @State private var rosterTrain: RosterFocus?
+    private typealias SignalAdvisor = DegradedSignalSingleTrackAdvisor
+    @State private var signalAdvice: (request: SignalAdvisor.Request, value: SignalAdvisor)?
 
     /// The train the roster opens on.
     private struct RosterFocus: Identifiable {
@@ -24,12 +26,28 @@ struct InspectorView: View {
     }
 
     var body: some View {
-        inspector
-            .themeCard(padding: 10, cornerRadius: 12)
-            .fullScreenCover(item: $rosterTrain) { focus in
-                TrainRosterView(session: session, focus: focus.id)
-                    .coversTheMap(session)
+        let request = SignalAdvisor.request(for: session)
+        VStack(alignment: .leading, spacing: 8) {
+            inspector
+            if let request, let signalAdvice, signalAdvice.request == request {
+                DegradedSignalCard(advice: signalAdvice.value)
             }
+        }
+        .themeCard(padding: 10, cornerRadius: 12)
+        .task(id: request) {
+            guard let request else {
+                signalAdvice = nil
+                return
+            }
+            let snapshot = SignalAdvisor.Snapshot(world: session.world)
+            let value = await SignalAdvisor.advisory(snapshot, request: request)
+            guard !Task.isCancelled else { return }
+            signalAdvice = value.map { (request, $0) }
+        }
+        .fullScreenCover(item: $rosterTrain) { focus in
+            TrainRosterView(session: session, focus: focus.id)
+                .coversTheMap(session)
+        }
     }
 
     @ViewBuilder
@@ -426,6 +444,59 @@ struct InspectorView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { headWidth = $0 }
+    }
+}
+
+/// Decision 1635. Keep the selection's actions above the collapsed advice.
+private struct DegradedSignalCard: View {
+    let advice: DegradedSignalSingleTrackAdvisor
+
+    var body: some View {
+        DisclosureGroup {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(verbatim: advice.section)
+                    .accessibilityIdentifier("inspector.degradedSignal.section")
+                estimate(advice.current)
+                if !advice.comparisons.isEmpty {
+                    Divider()
+                    Text(verbatim: advice.comparisonTitle)
+                        .font(.footnote.bold())
+                        .foregroundStyle(Theme.textPrimary)
+                    ForEach(advice.comparisons) { row in
+                        estimate(row)
+                    }
+                }
+                Divider()
+                Text(verbatim: advice.token)
+                    .accessibilityIdentifier("inspector.degradedSignal.token")
+                Text(verbatim: advice.bus)
+                    .accessibilityIdentifier("inspector.degradedSignal.bus")
+            }
+            .font(.caption)
+            .monospacedDigit()
+            .foregroundStyle(Theme.textSecondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
+        } label: {
+            Text(verbatim: advice.title)
+                .font(.footnote.bold())
+                .foregroundStyle(Theme.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        }
+        .tint(Theme.primary)
+        .accessibilityIdentifier("inspector.degradedSignal")
+    }
+
+    private func estimate(_ row: DegradedSignalSingleTrackAdvisor.Estimate) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(verbatim: row.title)
+                .bold()
+                .foregroundStyle(Theme.textPrimary)
+            Text(verbatim: row.metrics)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("inspector.degradedSignal.\(row.id)")
     }
 }
 
