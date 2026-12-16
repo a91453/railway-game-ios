@@ -25,6 +25,12 @@ extension GameWorld {
 
     /// ``reserving(_:following:)`` with the trains' holders kept in `memo`.
     func reserving(_ candidate: Train, following: Bool = false, memo: inout DirectionMemo) -> Reserving {
+        reserving(candidate, following: following, advancingBehindStanding: false, memo: &memo)
+    }
+
+    // Only the last pass of a departure may advance behind a standing
+    // train. Repeat the normal checks, including both cut-offs.
+    private func reserving(_ candidate: Train, following: Bool, advancingBehindStanding: Bool, memo: inout DirectionMemo) -> Reserving {
         guard isTrafficControlEnabled else { return .granted(candidate) }
         // Its route envelope (see ``routeEnvelope(of:)``), asked a resource
         // at a time, and gathered only to be taken.
@@ -44,7 +50,8 @@ extension GameWorld {
                 if let opposing = opposingApproachCutOff(by: candidate, routeStretches: route.stretches, memo: &memo) {
                     return .held(by: opposing)
                 }
-                return reservingApproach(candidate, envelopes: envelopes, limit: end, taking: limit, following: following, memo: &memo)
+                return reservingApproach(candidate, envelopes: envelopes, limit: end, taking: limit, following: following,
+                                         advancingBehindStanding: advancingBehindStanding, memo: &memo)
             }
         }
         let foulingEnds = foulingEndsTable(memo: &memo.paths)
@@ -62,7 +69,8 @@ extension GameWorld {
                 } else {
                     limit = .max
                 }
-                if let train = followingAuthority(of: candidate, route: envelope, limit: limit, envelopes: precomputedEnvelopes, memo: &memo) {
+                if let train = followingAuthority(of: candidate, route: envelope, limit: limit, envelopes: precomputedEnvelopes,
+                                                 advancingBehindStanding: advancingBehindStanding, memo: &memo) {
                     return .granted(train)
                 }
             }
@@ -479,6 +487,14 @@ extension GameWorld {
                 if case .granted = taken { return taken }
                 if first == nil { first = taken }
             }
+            // Decision 1626: exhaust the list before queuing, and keep
+            // the list's order and restriction on platforms (decision 740).
+            if blockSections {
+                for departure in listed {
+                    let taken = reserving(departure, following: true, advancingBehindStanding: true, memo: &memo)
+                    if case .granted = taken { return taken }
+                }
+            }
             return first!
         }
         return takingAnyDeparture(candidate, memo: &memo)
@@ -544,12 +560,15 @@ extension GameWorld {
             return false
         }.map(\.id))
         let standingBlocked = blockedTrack(except: candidate.id, among: standing, holders: trackHolders(memo: &memo))
-        guard standingBlocked.blocks(envelopeCover(of: candidate, memo: &memo), in: network),
-              let alternative = alternativeRoute(of: candidate, to: station, avoiding: standingBlocked, memo: &memo),
-              goesOn(candidate, along: alternative, stop: stop, paths: &memo.paths),
-              case .granted(let granted) = reserving(rerouted(candidate, along: alternative, stop: stop, cycle: cycle), following: true, memo: &memo)
-        else { return planned }
-        return .granted(granted)
+        guard standingBlocked.blocks(envelopeCover(of: candidate, memo: &memo), in: network) else { return planned }
+        if let alternative = alternativeRoute(of: candidate, to: station, avoiding: standingBlocked, memo: &memo),
+           goesOn(candidate, along: alternative, stop: stop, paths: &memo.paths),
+           case .granted(let granted) = reserving(rerouted(candidate, along: alternative, stop: stop, cycle: cycle), following: true, memo: &memo) {
+            return .granted(granted)
+        }
+        // Decision 1626: only after both ways round a standing train
+        // failed. The outer reservingDeparture still checks whose turn it is.
+        return reserving(candidate, following: true, advancingBehindStanding: true, memo: &memo)
     }
 
     /// Decision 980 (TICK-HELD-ASK-ONCE): the train ``takingAnyDeparture(_:memo:)``

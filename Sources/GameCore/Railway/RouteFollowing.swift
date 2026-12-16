@@ -390,20 +390,32 @@ extension GameWorld {
     /// (``standsAgainstTheLine(_:_:authority:memo:)``).
     func followingAuthority(
         of candidate: Train, route: TrackCover, limit: Int64 = .max,
-        envelopes precomputed: AuthorityEnvelopes? = nil, memo: inout DirectionMemo
+        envelopes precomputed: AuthorityEnvelopes? = nil, advancingBehindStanding: Bool = false, memo: inout DirectionMemo
     ) -> Train? {
         let holders = trackHolders(memo: &memo)
         let holding = holders.holding(route, except: candidate.id, fouling: true, in: network)
+        var standingAt: [StationID] = []
         for (place, other) in trains.enumerated() where other.id != candidate.id && other.position != nil {
             guard holding[place] || holder(of: route, except: candidate.id, waitedForBy: other, holders: holders) else { continue }
-            guard isLeading(other, onto: route, for: candidate) else { return nil }
+            if isLeading(other, onto: route, for: candidate) { continue }
+            // Decision 1626: a spent path at a platform, never a train
+            // stopped between stations or facing us on our route.
+            guard advancingBehindStanding, isTrafficControlEnabled, blockSections,
+                  let station = stationsStoppedAt(by: other.id).first else { return nil }
+            let candidateWays = ways(of: candidate)
+            if ways(of: other).contains(where: { candidateWays.contains($0.reversed) }) { return nil }
+            standingAt.append(station)
         }
         // The longest distance whose track no other train holds.
         let blocked = blockedTrack(except: candidate.id, holders: holders)
         let envelopes = precomputed ?? authorityEnvelopes(of: candidate)
         let clear = clearOfBlocked(blocked, foulingEnds: foulingEndsTable(memo: &memo.paths))
         let free = longestAuthority(envelopes, from: 0, clearBase: clear.base(envelopes.base), clear: clear.stretch)
-        let authority = min(followingAuthority(envelopes, free: free), limit)
+        let following = followingAuthority(envelopes, free: free)
+        // A home signal can cut the last block short. Never start a
+        // queue at an arbitrary point between boundaries.
+        let authority = !standingAt.isEmpty && limit < following
+            ? blockBoundary(envelopes, atOrBefore: limit) : min(following, limit)
         guard authority >= 1 else { return nil }
         // Decision 636: never left standing on track its line runs only
         // the other way.
@@ -413,7 +425,72 @@ extension GameWorld {
         if blockSections, standsOnDepotLead(candidate, envelopes, authority: authority, memo: &memo) { return nil }
         var train = candidate
         train.reservation = authorityEnvelope(envelopes, to: authority).sorted()
+        if !standingAt.isEmpty {
+            guard let held = self.authority(of: train, memo: &memo)?.left, held >= authority,
+                  clearsStation(train, envelopes, at: authority, memo: &memo),
+                  held == authority || clearsStation(train, envelopes, at: held, memo: &memo),
+                  oneWayToBlock(candidate, envelopes, distance: authority, behind: standingAt, memo: &memo)
+            else { return nil }
+        }
         return train
+    }
+
+    /// Decision 1626: check the whole train at the boundary and at the
+    /// last point its reserved spans allow. Rebuild the trail as moveTrains
+    /// does: even a head on plain track can leave the tail over a turnout.
+    private func clearsStation(_ train: Train, _ envelopes: AuthorityEnvelopes, at distance: Int64, memo: inout DirectionMemo) -> Bool {
+        guard distance > train.length, case .onEdge(let start, _)? = train.position else { return false }
+        let end = travelling(train, distance: distance, memo: &memo)
+        guard case .onEdge(_, let offset) = end.position else { return false }
+        var stopped = train
+        stopped.position = end.position
+        stopped.trailEdges = networkTrail(after: start.edge, trail: train.trailEdges,
+                                          entered: train.movement.edges[train.movement.cursor..<end.cursor],
+                                          offset: offset, length: train.length)
+        let body = bodyStretches(of: stopped)
+        guard !body.isEmpty, foulingNodes(covering: body).isEmpty else { return false }
+        for stretch in body {
+            let id = stretch.traversal.edge
+            guard let edge = network.ends(ofEdge: id) else { return false }
+            let (low, high) = stretch.traversal.direction == .forward
+                ? (stretch.from, stretch.to) : (edge.length - stretch.to, edge.length - stretch.from)
+            // A turnout's stem need not itself be a fouling end.
+            if low < RailwayNetwork.junctionZone, (network.node(edge.from)?.ends.count ?? 0) > 2 { return false }
+            if edge.length - high < RailwayNetwork.junctionZone, (network.node(edge.to)?.ends.count ?? 0) > 2 { return false }
+            if network.platforms(on: id).contains(where: { $0.start <= high && low <= $0.end }) { return false }
+        }
+        let occupied = Set(resources(covering: body))
+        guard occupied.isDisjoint(with: envelopes.base) else { return false }
+        for case .span(let span) in occupied where network.foulingSpans[span]?.isEmpty == false { return false }
+        return true
+    }
+
+    /// No opposing use anywhere on the way out, even on an edge already
+    /// cleared by the tail. A timetable without a return working must not
+    /// make single track look one-way: require a way back on separate track.
+    private func oneWayToBlock(_ candidate: Train, _ envelopes: AuthorityEnvelopes, distance: Int64,
+                               behind stations: [StationID], memo: inout DirectionMemo) -> Bool {
+        guard let origin = stationsStoppedAt(by: candidate.id).first else { return false }
+        let end = authorityEnd(envelopes, to: distance)
+        var reverse: Set<TrackTraversal> = []
+        for index in 0...end.index {
+            let stretch = index == end.index ? end.part : envelopes.stretches[index]
+            // A shared departure berth can lead straight to the split.
+            // Never exempt track on which the train would wait.
+            if index == 0, stretch.to - stretch.from <= Self.throatReach,
+               envelopes.ends[index] < distance - candidate.length,
+               transitions(after: stretch.traversal).count > 1,
+               network.platforms(on: stretch.traversal.edge).contains(where: { $0.station == origin }) { continue }
+            if stretch.to > stretch.from { reverse.insert(stretch.traversal.reversed) }
+        }
+        guard !reverse.isEmpty, !hasOpposingTraffic(reverse, for: candidate, memo: &memo) else { return false }
+        return stations.allSatisfy { station in
+            station != origin && berths(of: station, length: candidate.length).contains { berth in
+                let start = TrainPosition.onEdge(berth.traversal, offset: berth.offset)
+                return path(from: start, toStation: origin, length: candidate.length,
+                            avoiding: Set<TrackResource>(), forbidden: reverse) != nil
+            }
+        }
     }
 
     /// Decision 636: whether `candidate`, its head stopped `authority`
