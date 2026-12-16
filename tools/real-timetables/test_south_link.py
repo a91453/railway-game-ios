@@ -293,11 +293,14 @@ class TheRules(unittest.TestCase):
 
         with open(os.path.join(DATA, "tra_branch_runs.json"), encoding="utf-8") as f:
             existing = f.read()
-        existing_lines = json.loads(existing)["lines"]
+        # Decision 1601: the file has the line's entry, which the merge
+        # replaces where it stands; the other lines stay as they are.
+        others = [l for l in json.loads(existing)["lines"] if l["network"] != "南迴線"]
         rendered = RUNS.entry_text(entry)
         merged_once = RUNS.with_entry(existing, rendered)
         parsed_once = json.loads(merged_once)
-        self.assertEqual(len(parsed_once["lines"]), len(existing_lines) + 1)
+        self.assertEqual(len(parsed_once["lines"]), len(others) + 1)
+        self.assertEqual([l["id"] for l in parsed_once["lines"]].count("southlink"), 1)
         self.assertEqual(parsed_once["lines"][-1]["id"], "southlink")
         # Replacing an existing entry is idempotent and does not duplicate.
         merged_twice = RUNS.with_entry(merged_once, rendered)

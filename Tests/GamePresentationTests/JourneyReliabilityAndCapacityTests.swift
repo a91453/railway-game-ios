@@ -125,6 +125,8 @@ final class JourneyReliabilityAndCapacityTests: XCTestCase {
                        "At most 28 trains an hour can leave, so a 20 min round trip fits 9 trains, one every 2 min 14 s. More trains would only wait their turn.")
         XCTAssertEqual(long.capacityExplanationText(in: .traditionalChinese),
                        "每小時最多發 28 班，一圈 20 分，最多放 9 列，每 2 分 14 秒一班。再加車只會排隊等發車。")
+        XCTAssertEqual(long.capacityExplanationText(in: .japanese),
+                       "1時間あたり最大28本まで発車できるため、往復20分では列車9本（2分14秒間隔）が上限です。これ以上増発しても発車待ちになるだけです。")
     }
 
     func testNoRoundTripOrNoCapFallsBackSafely() {
@@ -171,11 +173,17 @@ final class JourneyReliabilityAndCapacityTests: XCTestCase {
                        "Single track holds this line to 4 trains (the hourly limit would allow 9 trains): trains can only pass at loops. Passing loops or double track let it run more.")
         XCTAssertEqual(single.capacityExplanationText(in: .traditionalChinese),
                        "單線只能在待避站交會，這條線最多跑 4 列（每小時班次上限可到 9 列）。蓋待避線或改雙線才能再多跑。")
+        XCTAssertEqual(single.capacityExplanationText(in: .japanese),
+                       "単線のため、この路線の運行上限は列車4本（1時間あたりの上限では列車9本まで）です。列車は待避線で行き違う必要があるため、待避線の追加や複線化で増発できます。")
 
         let spacing = LineCapacityInsight(tphLimit: 28, roundTripSeconds: 1_200, lineMaximumTrains: 6)
         XCTAssertEqual(spacing.limit, .lineSpacing)
         XCTAssertEqual(spacing.capacityExplanationText(in: .english),
                        "The shortest gap between trains holds this line to 6 trains (the hourly limit would allow 9 trains).")
+        XCTAssertEqual(spacing.capacityExplanationText(in: .traditionalChinese),
+                       "列車之間的最短間隔讓這條線最多跑 6 列（每小時班次上限可到 9 列）。")
+        XCTAssertEqual(spacing.capacityExplanationText(in: .japanese),
+                       "列車間の最短運転間隔により、この路線の運行上限は列車6本（1時間あたりの上限では列車9本まで）です。")
 
         let tie = LineCapacityInsight(tphLimit: 28, roundTripSeconds: 1_200, lineMaximumTrains: 9, isSingleTrackLimited: true)
         XCTAssertEqual(tie.limit, .hourlyFrequency, "a tie is the hourly cap's")
@@ -200,5 +208,15 @@ final class JourneyReliabilityAndCapacityTests: XCTestCase {
         XCTAssertEqual(insight.lineMaximumTrains, world.lineMaximumTrains(line))
         XCTAssertEqual(insight.tphLimit, 28)
         XCTAssertNil(world.lineCapacityInsight(LineID(rawValue: 999), tphLimit: 28))
+
+        let before = world
+        let advice = try XCTUnwrap(world.lineCapacityAdvice(line))
+        let cap = LineCapacityInsight.departuresPerHourAtMinimumHeadway
+        let shown = try XCTUnwrap(world.lineCapacityInsight(line, tphLimit: cap, using: advice))
+        XCTAssertEqual(shown, world.lineCapacityInsight(line, tphLimit: cap))
+        XCTAssertEqual(shown.hourlyLimitText(in: .english), "Estimate in seconds · up to 30 departures an hour each way")
+        XCTAssertEqual(shown.hourlyLimitText(in: .traditionalChinese), "按秒試算 · 每向每小時上限 30 班")
+        XCTAssertEqual(shown.hourlyLimitText(in: .japanese), "秒単位の試算・片方向あたり毎時最大30本")
+        XCTAssertEqual(world, before)
     }
 }

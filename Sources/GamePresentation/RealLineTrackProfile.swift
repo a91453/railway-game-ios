@@ -447,8 +447,21 @@ extension RealLineTrackProfile {
         TrackSegmentSpec(from: "壽豐", to: "花蓮", tracks: 1),
     ])
 
+    /// Decision 1601: TRA's South-Link Line, Fangliao to Taitung as
+    /// `tra.json` has its stations: one track all its way but for the
+    /// double stretch between the 中央號誌 and 古莊號誌 signal posts
+    /// (``TaiwanSouthLinkSpec``), which lies on the leg from Fangye to Dawu,
+    /// the only leg the line's measured sections give two tracks
+    /// (`tra_track_sections.json`, 0.739 of it parallel): 23 km of two
+    /// tracks and 75 km of one.
+    static let southLinkLine = RealLineTrackProfile(lines: ["tra:南迴線"], segments: [
+        TrackSegmentSpec(from: "枋寮", to: "枋野", tracks: 1),
+        TrackSegmentSpec(from: "枋野", to: "大武", tracks: 2),
+        TrackSegmentSpec(from: "大武", to: "臺東", tracks: 1),
+    ])
+
     /// The real lines whose track count changes on the way.
-    static let declared = [nippoMainLine, nagasakiRoute5, taitungLine]
+    static let declared = [nippoMainLine, nagasakiRoute5, taitungLine, southLinkLine]
 
     /// The declared profile of the lines `lines`, sold apart or as one,
     /// in their order; `nil` where none is declared for exactly those.

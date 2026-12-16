@@ -118,6 +118,24 @@ extension TimetableCheckupBudgets {
         //   pull-outs first); lower this budget with it.
         "tra:臺東線 simple": .init(notSent: 10, late: 13, lateOutOfDepot: 2, peakGapMinutes: 29),
         "tra:臺東線 realistic": .init(notSent: 3, late: 5, lateOutOfDepot: 2, peakGapMinutes: 0),
+        // Decision 1601: the South-Link Line (40 runs of the day the
+        // checkup looks at; 枋寮 sidings past the line's west end, 臺東's
+        // four sets on its own tracks), measured on the branch
+        // `feat/1601-taiwan-south-link` before its pull request
+        // (`TIMETABLE_CHECKUP_ONLY`, a macOS debug build; GameCore is the
+        // same on Linux):
+        // - simple: 10 not sent, 8 late (worst 26.7 min), 3 of 9 late out
+        //   of a depot (worst 19.2 min), worst gap 臺東 18:38, 98.7 min
+        //   against 41.0. Without block sections a train holds its whole
+        //   route to its next call, as on `tra:臺東線 simple`, and an
+        //   express's next call here is often 40 to 90 km of mostly single
+        //   line away (枋寮 to 大武 or 知本). Not traced run by run.
+        // - realistic: 5 not sent, 6 late (worst 25.7 min, a run out of a
+        //   depot), 3 of 8 late out of a depot, worst gap 臺東 18:33, 63.0
+        //   min against 41.0. The runs not sent were not traced one by
+        //   one; lower these with the single line's dispatching.
+        "tra:南迴線 simple": .init(notSent: 10, late: 8, lateOutOfDepot: 3, peakGapMinutes: 58),
+        "tra:南迴線 realistic": .init(notSent: 5, late: 6, lateOutOfDepot: 3, peakGapMinutes: 22),
         "ntalrt:K simple": .init(notSent: 0, late: 2, lateOutOfDepot: 0, peakGapMinutes: 0),
         "ntalrt:K realistic": .init(notSent: 0, late: 1, lateOutOfDepot: 0, peakGapMinutes: 0),
         "sanying:LB simple": .init(notSent: 0, late: 7, lateOutOfDepot: 0, peakGapMinutes: 5),

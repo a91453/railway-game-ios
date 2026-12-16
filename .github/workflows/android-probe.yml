@@ -52,7 +52,7 @@ jobs:
     name: Build for Android (x86_64, API 33)
     runs-on: ubuntu-24.04
     timeout-minutes: 60
-    container: swift:6.4.3-noble
+    container: public.ecr.aws/docker/library/swift:6.4.3-noble
     steps:
       - uses: actions/checkout@v5
         with:
@@ -160,7 +160,7 @@ jobs:
     name: GameCore's C interface (arm64, x86_64)
     runs-on: ubuntu-24.04
     timeout-minutes: 60
-    container: swift:6.4.3-noble
+    container: public.ecr.aws/docker/library/swift:6.4.3-noble
     steps:
       - uses: actions/checkout@v5
         with:

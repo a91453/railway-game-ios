@@ -306,9 +306,10 @@ class BranchThrough(unittest.TestCase):
     # Decision 1360 made the eight-car EMUs every eastern trunk line's.
 
     def test_eastern_trunk_lines_from_swift(self):
-        # Decision 1363 put the Taitung Line on sale as the third eastern trunk line.
-        self.assertEqual(check.eastern_trunk_lines(self.data["acquisition"]), ["宜蘭線", "北迴線", "臺東線"])
-        self.assertEqual(self.platforms["easternTrunkLines"], ["宜蘭線", "北迴線", "臺東線"])
+        # Decision 1363 put the Taitung Line on sale as the third eastern
+        # trunk line, decision 1601 the South-Link Line as the fourth.
+        self.assertEqual(check.eastern_trunk_lines(self.data["acquisition"]), ["宜蘭線", "北迴線", "臺東線", "南迴線"])
+        self.assertEqual(self.platforms["easternTrunkLines"], ["宜蘭線", "北迴線", "臺東線", "南迴線"])
         self.assertEqual(self.platforms["easternTrunkCars"], 8)
 
     def test_cars_back_to_the_yilan_line_only(self):
@@ -322,14 +323,14 @@ class BranchThrough(unittest.TestCase):
 
     def test_north_link_dropped_from_eastern_trunk(self):
         self.data["acquisition"] = self.data["acquisition"].replace(
-            "var isEasternTrunkLine: Bool { isYilanLine || isNorthLinkLine || isTaitungLine }",
-            "var isEasternTrunkLine: Bool { isYilanLine || isTaitungLine }")
+            "var isEasternTrunkLine: Bool { isYilanLine || isNorthLinkLine || isTaitungLine || isSouthLinkLine }",
+            "var isEasternTrunkLine: Bool { isYilanLine || isTaitungLine || isSouthLinkLine }")
         self.rejects("Swift isEasternTrunkLine")
 
     def test_eastern_trunk_not_a_tra_line(self):
         self.data["acquisition"] = self.data["acquisition"].replace(
-            "{ isYilanLine || isNorthLinkLine || isTaitungLine }",
-            "{ isYilanLine || isNorthLinkLine || isTaitungLine || isTaiwanHighSpeedRail }")
+            "{ isYilanLine || isNorthLinkLine || isTaitungLine || isSouthLinkLine }",
+            "{ isYilanLine || isNorthLinkLine || isTaitungLine || isSouthLinkLine || isTaiwanHighSpeedRail }")
         self.rejects("isTaiwanHighSpeedRail: .* is not a TRA line")
 
     def test_eastern_trunk_line_id_changed(self):
@@ -339,16 +340,17 @@ class BranchThrough(unittest.TestCase):
 
     def test_eastern_trunk_lines_keep_yilan_and_north_link(self):
         self.data["acquisition"] = self.data["acquisition"].replace(
-            "{ isYilanLine || isNorthLinkLine || isTaitungLine }", "{ isYilanLine || isTaitungLine }")
-        self.platforms["easternTrunkLines"] = ["宜蘭線", "臺東線"]
+            "{ isYilanLine || isNorthLinkLine || isTaitungLine || isSouthLinkLine }", "{ isYilanLine || isTaitungLine || isSouthLinkLine }")
+        self.platforms["easternTrunkLines"] = ["宜蘭線", "臺東線", "南迴線"]
         self.rejects("lost 宜蘭線 or 北迴線")
 
     def test_eastern_trunk_line_must_be_on_sale(self):
+        # Decision 1601: every eastern trunk line is on sale; one taken off
+        # sale (from the game's names and the contract) is refused.
         self.data["acquisition"] = self.data["acquisition"].replace(
-            "{ isYilanLine || isNorthLinkLine || isTaitungLine }",
-            "{ isYilanLine || isNorthLinkLine || isTaitungLine || isSouthLinkLine }"
-        ) + '    var isSouthLinkLine: Bool { id == Self.southLinkLine }\n    static let southLinkLine = "tra:南迴線"\n'
-        self.platforms["easternTrunkLines"] = ["宜蘭線", "北迴線", "臺東線", "南迴線"]
+            '        southLinkNetwork: ("South-Link Line", "南迴線"),\n', "")
+        self.data["east"]["game"]["on_sale"].remove("南迴線")
+        del self.data["runs"]["南迴線"]
         self.rejects(r"easternTrunkLines not on sale: \['南迴線'\]")
 
     def test_station_order_southbound(self):

@@ -277,6 +277,7 @@ Registered Man-made Slopes, Geotechnical Engineering Office, Civil Engineering a
 Regulars along the line: about {0} a day	沿線の常連客：1日約{0}人
 Relay Kamome	リレーかもめ
 Released	発生
+Remaining until {0} MiB · {1} B	上限 {0} MiB まで残り {1} B
 Remove	撤去
 Remove Freight Yard	貨物ヤードを撤去
 Remove Last	最後の区間を削除
@@ -410,6 +411,7 @@ Room for {0} waiting, so fewer are turned away when it fills.	待合定員が{0}
 Room on board	車内の余裕
 Roster	運用表
 Rotate 45°	45°回転
+Rotation covered · Earlier autosaves passing both checks · {0}	ローテーションに必要な数を確保 · 条件を満たす以前の自動保存 {0} 件
 Round the ring	環状一周
 Round the ring: {0} stations, {1} trains and the real timetable	環状一周：{0}駅、列車{1}本、実際のダイヤ
 Round trip	往復
@@ -483,8 +485,13 @@ Save Bus Route	バス路線を保存
 Save Current View	現在の視点を保存
 Save Options	セーブのオプション
 Save and jump back to your favorite viewpoints on this map.	この地図のお気に入り視点を保存してワンタップで移動できます。
+Save health · Current format v{0}	セーブデータの状態 · 現在の形式 v{0}
 Save this viewpoint to Camera Spots.	この視点をカメラブックマークに保存します。
 Save up to 10 camera spots per map (with auto-detected place names) and jump back from 2D, 3D, or Photo Mode.	マップごとに最大10箇所のカメラお気に入り（地名自動入力）を保存でき、2D・3D・写真モードからすぐ戻れます。
+Save version unavailable	セーブデータのバージョンを確認できません
+Save v{0} · No migration needed	セーブデータ v{0} · 移行不要
+Save v{0} · Unsupported version	セーブデータ v{0} · 非対応のバージョン
+Save v{0} · Update the app to open it.	セーブデータ v{0} · 読み込むにはアプリを更新してください。
 Save, Export or Go Back	保存・書き出し・戻る
 Saved Spots	保存済みの視点
 Saved the game as "{0}".	「{0}」として保存しました。
@@ -494,6 +501,7 @@ Saves	セーブデータ
 Saves made while a passenger waited for a train that never stops there load again.	停車しない列車を待つ乗客がいる状態で保存したセーブデータも、再び読み込めるようになりました。
 Saves the 3D view as a picture to share.	3Dの画面を共有用の写真として保存します。
 Saves the 3D view, without the buttons, to Photos.	3Dの画面をボタンなしで写真に保存します。
+Saves to review · {0} of {1}	要確認 {0} 件（全 {1} 件）
 Saving…	保存中…
 Scenic	観光
 Schedule	ダイヤ
@@ -614,6 +622,7 @@ Shift Report	乗務総評
 Shift stop {0}	乗務{0}駅目
 Shift: 1 stop · {0} points	この乗務：1駅 · {0}点
 Shift: {0} stops · {1} points	この乗務：{0}駅 · {1}点
+Shisizhang Depot	十四張車両基地
 Shop	商店
 Shoppers ride your trains to it at dawn and home before ten; its stall rents are its income. Closed on Mondays.	買い物客が夜明けにあなたの列車で訪れ、10時前に帰ります。屋台の賃料が収入です。月曜定休。
 Shopping	商業
@@ -701,7 +710,7 @@ Single	単線駅
 Single track	単線
 Single track ahead is taken: add a passing platform or double the track	前方の単線が使用中：行き違い用ホームを追加するか複線化
 Single track from {0} to {1} is the tightest stretch: trains both ways hold it for {2} min a round trip. A passing loop there lets more trains run.	{0}〜{1}間の単線が最も詰まっています。両方向の列車が1往復ごとに {2} 分占有します。ここに待避線を設けると増発できます。
-Single track holds this line to {0}{1}: trains can only pass at loops. Passing loops or double track let it run more.	単線のため、この路線の運行上限は{0}{1}です。列車は待避線で行き違う必要があるため、待避線の追加や複線化で増発できます。
+Single track holds this line to {0}: trains can only pass at loops. Passing loops or double track let it run more.	単線のため、この路線の運行上限は{0}です。列車は待避線で行き違う必要があるため、待避線の追加や複線化で増発できます。
 Single track with no passing station: under traffic control the line runs at most {0} {1}. Add a second platform track at a station on the way, or double the track.	行き違いできる駅のない単線：運行管理では最大{0}本しか運行できません。途中駅にホームの線路を追加するか、複線化してください。
 Single track, as the real railway is here.	実際の路線どおり単線です。
 Single, island	単線・島式
@@ -853,6 +862,7 @@ Station stamps collected: {0} and {1} more	駅スタンプを獲得：{0}ほか{
 Station stamps {0}	駅スタンプ {0}
 Station templates	駅テンプレート
 Station {0}	駅 {0}
+Station, timetable, and train diagram panels add delay anomaly checks, turnaround crew estimates, holiday surge forecasts, SDO door guides, and capacity insights.	駅・時刻表・ダイヤ画面に異常検知、折返し整備、連休需要予測、ドアカット案内、体感遅延・輸送力分析を追加しました。
 Station: {0}	駅：{0}
 Stationmaster	駅長
 Stations	駅

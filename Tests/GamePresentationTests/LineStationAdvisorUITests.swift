@@ -224,10 +224,59 @@ final class LineStationAdvisorUITests: XCTestCase {
         XCTAssertTrue(modals.contains("LineCapacitySheet(session: session, line: id)"))
         XCTAssertTrue(modals.contains("LineProfileSheet(session: session, line: id)"))
         // Worked out off the main actor, never on a tick.
-        XCTAssertTrue(panel.contains("Task.detached(priority: .userInitiated) { world.lineCapacityAdvice(id) }"))
         XCTAssertTrue(panel.contains("LineElevationProfile(line: id, in: world, sampleBudget: budget)"))
         // CRASH101: the legend's ViewThatFits has fixed keys, no ForEach.
         XCTAssertFalse(try function("legend", in: panel).contains("ForEach"))
+    }
+
+    func testJourneySummaryDistinguishesUnmeasuredAndMeasuredDelayInAllLanguages() {
+        let option = JourneyPlan.Option(legs: [], transfers: 0, rideMinutes: 20, waitMinutes: 5,
+                                        transferMinutes: 0, walkMinutes: 0, totalMinutes: 25, fare: nil)
+        XCTAssertEqual(option.perceivedSummaryText(in: .english),
+                       "Takes 25 min, feels like 26.9 min to passengers (delays not measured)")
+        XCTAssertEqual(option.perceivedSummaryText(in: .traditionalChinese), "實際 25 分鐘，乘客感覺像 26.9 分鐘（誤點未測）")
+        XCTAssertEqual(option.perceivedSummaryText(in: .japanese), "所要25分、体感では26.9分（遅延未計測）")
+        XCTAssertEqual(option.perceivedSummaryText(delayMinutes: 10, in: .english), "Takes 35 min, feels like 57 min to passengers")
+        XCTAssertEqual(option.perceivedSummaryText(delayMinutes: 10, in: .traditionalChinese), "實際 35 分鐘，乘客感覺像 57 分鐘")
+        XCTAssertEqual(option.perceivedSummaryText(delayMinutes: 10, in: .japanese), "所要35分、体感では57分")
+    }
+
+    private func capacitySheet() throws -> String {
+        let panel = try source("LinesPanel.swift")
+        let start = try XCTUnwrap(panel.range(of: "private struct LineCapacitySheet: View"))
+        let end = try XCTUnwrap(panel.range(of: "\n}\n", range: start.upperBound..<panel.endIndex))
+        return String(panel[start.lowerBound..<end.upperBound])
+    }
+
+    /// Decision 1624. The leg list and the capacity rows must not be
+    /// measured in a ViewThatFits (CRASH101). Both summaries can wrap.
+    func testJourneyAndCapacitySummariesAreAccessibleAndWrap() throws {
+        let row = try function("journeyOptionRow", in: source("StationPanel.swift"))
+        let sheet = try capacitySheet()
+        XCTAssertTrue(row.contains("option.perceivedSummaryText(in: language)"))
+        XCTAssertTrue(row.contains(#".accessibilityIdentifier("station.journey.perceived")"#))
+        XCTAssertTrue(sheet.contains("insight.hourlyLimitText(in: language)"))
+        XCTAssertTrue(sheet.contains("insight.capacityExplanationText(in: language)"))
+        XCTAssertTrue(sheet.contains(#".accessibilityIdentifier("line.capacity.insight")"#))
+        for view in [row, sheet] {
+            XCTAssertTrue(view.contains(".monospacedDigit()"))
+            XCTAssertTrue(view.contains(".fixedSize(horizontal: false, vertical: true)"))
+            XCTAssertFalse(view.contains(".foregroundColor"))
+            XCTAssertFalse(view.contains("ViewThatFits"))
+        }
+    }
+
+    func testCapacityAndInsightUseTheSameDetachedSnapshot() throws {
+        let load = try function("load", in: capacitySheet())
+        XCTAssertTrue(load.contains("let world = session.world"))
+        let start = try XCTUnwrap(load.range(of: "Task.detached(priority: .userInitiated) {"))
+        let end = try XCTUnwrap(load.range(of: "\n        }", range: start.upperBound..<load.endIndex))
+        let work = load[start.upperBound..<end.lowerBound]
+        XCTAssertTrue(work.contains("world.lineCapacityAdvice(id)"))
+        XCTAssertTrue(work.contains("world.lineCapacityInsight(id, tphLimit:"))
+        XCTAssertFalse(work.contains("session"))
+        XCTAssertTrue(load.contains("task.cancel()"))
+        XCTAssertTrue(load.contains("guard !Task.isCancelled"))
     }
 
     func testTheStationPageShowsTheDwellEstimate() throws {

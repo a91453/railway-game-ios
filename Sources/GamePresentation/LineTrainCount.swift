@@ -304,6 +304,12 @@ public struct LineCapacityInsight: Hashable, Sendable {
     /// Whether single track is what sets `lineMaximumTrains`.
     public let isSingleTrackLimited: Bool
 
+    /// Per direction, before single-track restrictions or rounding a
+    /// particular fleet's headway up to whole dispatch minutes (1624).
+    public static var departuresPerHourAtMinimumHeadway: Int {
+        Int(LineCapacityAdvisor.Frequency(headwayMinutes: ServiceLine.minimumHeadwayMinutes).tph)
+    }
+
     public init(tphLimit: Int, roundTripSeconds: Int64, lineMaximumTrains: Int?, isSingleTrackLimited: Bool = false) {
         self.tphLimit = tphLimit
         self.roundTripSeconds = roundTripSeconds
@@ -351,22 +357,32 @@ public struct LineCapacityInsight: Hashable, Sendable {
         }
     }
 
+    /// Distinguish this estimate from the card's whole-minute schedule.
+    public func hourlyLimitText(in language: DisplayLanguage) -> String {
+        language.text("Estimate in seconds · up to \(tphLimit) departures an hour each way",
+                      "按秒試算 · 每向每小時上限 \(tphLimit) 班")
+    }
+
     /// The facts and the advice, in a sentence or two.
     public func capacityExplanationText(in language: DisplayLanguage) -> String {
         let trains = effectiveMaximumTrains ?? 0
-        func count(_ n: Int64) -> String { language.text("\(n) \(n == 1 ? "train" : "trains")", "\(n) 列") }
+        func count(_ n: Int64) -> String {
+            n == 1 ? language.text("1 train", "1 列") : language.text("\(n) trains", "\(n) 列")
+        }
         let cap = maxTrainsByTPH.flatMap { trains in trains > 0 ? trains : nil }
         switch limit {
         case .singleTrack:
             let beyond = cap.map { capped in language.text(" (the hourly limit would allow \(count(capped)))", "（每小時班次上限可到 \(count(capped))）") } ?? ""
+            let limitText = "\(count(trains))\(beyond)"
             return language.text(
-                "Single track holds this line to \(count(trains))\(beyond): trains can only pass at loops. Passing loops or double track let it run more.",
-                "單線只能在待避站交會，這條線最多跑 \(count(trains))\(beyond)。蓋待避線或改雙線才能再多跑。")
+                "Single track holds this line to \(limitText): trains can only pass at loops. Passing loops or double track let it run more.",
+                "單線只能在待避站交會，這條線最多跑 \(limitText)。蓋待避線或改雙線才能再多跑。")
         case .lineSpacing:
             let beyond = cap.map { capped in language.text(" (the hourly limit would allow \(count(capped)))", "（每小時班次上限可到 \(count(capped))）") } ?? ""
+            let limitText = "\(count(trains))\(beyond)"
             return language.text(
-                "The shortest gap between trains holds this line to \(count(trains))\(beyond).",
-                "列車之間的最短間隔讓這條線最多跑 \(count(trains))\(beyond)。")
+                "The shortest gap between trains holds this line to \(limitText).",
+                "列車之間的最短間隔讓這條線最多跑 \(limitText)。")
         case .hourlyFrequency:
             let gap = minimumHeadwaySecondsByTPH.map { seconds in Self.durationText(seconds: seconds, in: language) } ?? ""
             let round = Self.durationText(seconds: roundTripSeconds, in: language)
@@ -395,12 +411,20 @@ extension GameWorld {
     /// in each direction (decision 1586): its round trip and the most
     /// trains its track allows, from GameCore. `nil` for a ring (its count
     /// pairs both directions) or a line without a journey.
-    public func lineCapacityInsight(_ id: LineID, tphLimit: Int) -> LineCapacityInsight? {
-        guard let line = line(id: id), !line.isRing, let journey = lineJourney(id) else { return nil }
-        let singleTrack: Bool
-        if case .sharedSingleTrack? = lineCapacityAdvice(id)?.bottleneck { singleTrack = true } else { singleTrack = false }
+    /// Pass the same line's advice from this snapshot to avoid repeating
+    /// the path searches for passing stations when showing both estimates.
+    public func lineCapacityInsight(_ id: LineID, tphLimit: Int, using advice: LineCapacityAdvisor? = nil) -> LineCapacityInsight? {
+        guard let line = line(id: id), !line.isRing else { return nil }
+        if let advice = advice ?? lineCapacityAdvice(id) {
+            let singleTrack: Bool
+            if case .sharedSingleTrack = advice.bottleneck { singleTrack = true } else { singleTrack = false }
+            return LineCapacityInsight(
+                tphLimit: tphLimit, roundTripSeconds: advice.cycleSeconds,
+                lineMaximumTrains: advice.maximumTrainsets, isSingleTrackLimited: singleTrack)
+        }
+        guard let journey = lineJourney(id) else { return nil }
         return LineCapacityInsight(
             tphLimit: tphLimit, roundTripSeconds: journey.roundTripSeconds,
-            lineMaximumTrains: lineMaximumTrains(id), isSingleTrackLimited: singleTrack)
+            lineMaximumTrains: lineMaximumTrains(id))
     }
 }

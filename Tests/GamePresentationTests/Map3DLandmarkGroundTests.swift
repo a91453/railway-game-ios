@@ -34,7 +34,7 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         "yamaguchi-kanmon-bridge-shimonoseki", "yamaguchi-kanmon-bridge-moji", "jp-bridges-tenmon", "rovaniemi-candle-bridge",
         "yamaguchi-kintai-bridge", "tw-bitan-bridge", "nagasaki-meganebashi", "jp-bridges-tsujun", "tw-guandu-bridge",
         "tw-pengwan-bridge", "jp-dazaifu-taiko-bridge", "miyazaki-takachiho-bridge-east", "miyazaki-takachiho-bridge-west",
-        "nagasaki-dejima-omotemon",
+        "nagasaki-dejima-omotemon", "kansai-kyoto-togetsukyo",
         // Set into their hillside (`sink`), the floor on the ground at the middle.
         "hk-ocean-park-theatre", "nagasaki-oura-church", "nagasaki-inasa-observatory", "yamaguchi-akama-shrine", "hk-peak-tower",
         "nagasaki-glover-house", "tw-wenwu-main-hall", "tw-wenwu-rear-hall", "tw-wenwu-front-hall", "oita-usa-jingu",

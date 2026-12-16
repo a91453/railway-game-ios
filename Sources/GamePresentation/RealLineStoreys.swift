@@ -109,6 +109,23 @@ extension RealLineLaying {
     /// ``RealTrackLevel/declared`` does not name it, or names no line that
     /// crosses another there.
     func storey(of line: RealBranchLine, at name: String, railways: RealRailways, frame: RealWorldFrame, traces: RealRailwayTraces) -> Storey? {
+        // Decision 1640: the Red Line's station point is nearer the Orange
+        // track than its own. Snapping both by system would give them
+        // the same direction. Use the intersection of the two traces.
+        if name == "美麗島", line.id == "krtc:KR" || line.id == "krtc:KO" {
+            let crossing = WorldVector(frame.worldPosition(latitude: 22.631353, longitude: 120.301809))
+            let gap = Double(TrackStructure.clearance) + Self.crossingMargin
+            let depth = TrackRise.carriedDepth + (line.id == "krtc:KO" ? gap : 0)
+            return Storey(level: .underground, over: -depth, stations: [crossing], crossings: [crossing])
+        }
+        // Decision 1640: the run-on beyond the Circular Line's terminus
+        // crosses the Airport MRT. Their data uses two different names.
+        if (line.id == "trtc:Y" && name == "新北產業園區") || (line.id == "tymc:A" && name == "新北產業園區站") {
+            let crossing = WorldVector(frame.worldPosition(latitude: 25.061776, longitude: 121.459824))
+            let gap = Double(TrackStructure.clearance) + Self.crossingMargin
+            let deck = TrackRise.carriedHeight + (line.id == "trtc:Y" ? gap : 0)
+            return Storey(level: .elevated, over: deck, stations: [crossing], crossings: [crossing])
+        }
         guard RealTrackLevel.declared(line: line.id, station: name) != nil else { return nil }
         // Decision 1333: Hanshin crosses below Midosuji at both ends,
         // under different station names. Do not merge the stations or

@@ -258,6 +258,7 @@ Equity	純資産
 Equivalent Focal Length	35mm判換算焦点距離
 Ershui and Shuili stations on the Jiji Line now have their real-life station buildings on the 3D map.	集集線の二水駅と水里駅が、3D地図で実際の駅舎を再現した建物になりました。
 Est. every {0} min	約 {0} 分間隔
+Estimate in seconds · up to {0} departures an hour each way	秒単位の試算・片方向あたり毎時最大{0}本
 Estimate · 1 stretch	工事見積 · 1区間
 Estimate · {0} stretches	工事見積 · {0}区間
 Estimated people: {0}	推定人口：{0}人
@@ -314,6 +315,7 @@ Fair	普通
 Families ride your trains to it in the day, most at weekends and fewer in the rain; its tickets and lunches are its income.	家族連れが日中あなたの列車で訪れます。週末に最も多く、雨の日は少なめです。入場券と昼食が収入です。
 Family	系列
 Fang	阿芳
+Fangliao Sidings	枋寮留置線
 Far	遠景
 Fare	運賃
 Fare revenue	運賃収入
@@ -342,6 +344,7 @@ Few people ride between its stops.	停留所間の利用者はわずかです。
 Few riders here at night. Evening-oriented buildings nearby can bring more late riders.	この駅は夜間の利用が少なめです。周辺に夜間型の建物を建てると客足が増えます。
 Fewer	減便
 Fewer minutes: more trains, more riders and more costs.	間隔が短いほど列車が増え、利用者も費用も増えます。
+File size unavailable	ファイルサイズを確認できません
 Files that could not be read	読み込めなかったファイル
 Fills to	最大乗車率
 Filter	絞り込み
@@ -366,10 +369,12 @@ Fits {0} · {1} here (set: {2})	この区間は{0} · {1}まで（設定{2}両�
 Five original 3/4 departure melody presets are now in the Melody Workshop and Sound Hub to preview, customize, or share.	メロディ工房とサウンドハブに3/4拍子のオリジナル発車メロディ5種を追加し、試聴・編集・共有コード出力ができます。
 Fixed	修正
 Fixed Hakata's station building disappearing in 3D when adjacent tracks overlap and prevented THSR train tails from drifting off curves.	隣接線路が重なった際に博多駅舎が消える問題と、台湾高鉄の後尾車がカーブでずれる問題を修正しました。
+Fixed Japanese capacity limit phrasing and added the required disk space API declaration for offline map storage.	日本語の輸送力上限の表記を修正し、オフライン地図キャッシュに必要なディスク容量APIのプライバシー宣言を追加しました。
 Fixed Japanese news log and credits phrasing.	日本語のニュース履歴とクレジット表記を修正しました。
 Fixed a crash on iPad when tapping the 2D map's (i) attribution button.	iPadで2Dマップ右下の「(i)」データ提供元ボタンをタップした際にクラッシュする問題を修正しました。
 Fixed crashes and high CPU load while following trains or returning to 3D on large networks.	大規模路線網で3D追尾中や3Dに戻った際に高負荷やクラッシュが起きる不具合を修正しました。
 Fixed floating shadows beneath trains on viaducts and bridges, and added sloped coastal plinths so elevated stations like Beppu sit flush with the ground.	高架・橋上の列車の地面影が浮く不具合を修正し、別府駅など傾斜地の高架駅に基壇を設けて1階が地面に揃うようにしました。
+Fixed single-track head-on waits, depot return blocking, and Taitung berth deadlocks on Taiwan's eastern and southern lines.	台湾の東部・南廻線における単線対向列車の行き詰まり、回送入庫の閉塞、台東駅の番線変更デッドロックを修正しました。
 Fixed square sea seams and repeated island labels on Hong Kong's 2D base map (takes effect once the Hong Kong map pack updates).	香港2Dマップのビクトリア・ハーバーやラマ島周辺で見られた海の四角い継ぎ目と島名の重複を修正しました（香港パック更新後に反映）。
 Fixed the 3D manual-driving view menu flickering on FPS updates, improved high-speed location labels, and fixed 2D map reload after deleting a Japan pack.	3D手動運転の視点メニューのちらつき、高速列車追従時の現在地表示、日本の県パック削除後に2D地図が再読込されない不具合を修正しました。
 Flat	平坦
@@ -416,6 +421,7 @@ Follows the train from above and behind.	列車を後ろ上方から追います
 Follows the train from behind.	列車を後ろから追います。
 Follows this train in 3D.	この列車を3Dで追いかけます。
 For a track of your own to call here, tap it with the network tool's Station mode and choose {0}.	自分の線路をこの駅に停めるには、路線網ツールの「駅」モードでその線路をタップし、{0}を選んでください。
+For {0} backups, keep {1} rotating autosaves and a separate copy before migration.	バックアップは、自動保存を順に入れ替える {1} 世代と移行前に別途保存する 1 世代の計 {0} 世代を推奨します。
 Forecast	予報
 Formosa Star sightseeing train	環島之星
 Formosa Star's E500	環島之星のE500
@@ -931,8 +937,11 @@ Kansai’s street levels	京阪神の道路の高さ
 Kansai’s terrain	京阪神の地形
 Kaohsiung Metro	高雄MRT
 Kaohsiung Metro Orange Line	高雄メトロオレンジライン
+Kaohsiung Metro Red Line	高雄メトロレッドライン
 Kaohsiung Metro entries and exits	高雄MRTの駅別入場・出場
 Kaohsiung Metro train	高雄メトロ車両
+Kaohsiung North Depot	高雄メトロ北車両基地
+Kaohsiung South Depot	高雄メトロ南車両基地
 Kaohsiung light rail CAF / Citadis	高雄ライトレール CAF／Citadis
 Kaohsiung light rail CAF Urbos	高雄ライトレール CAF Urbos
 Kaohsiung light rail Citadis	高雄ライトレール Citadis

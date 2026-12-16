@@ -37,6 +37,20 @@ struct EconomyPanel: View {
     /// The distance steps' first fare, in cents; `nil` until the panel
     /// takes the world's (``FareRules/bandStart(baseline:)``).
     @State private var bandStart: Int64?
+    private struct CorridorInputs: Equatable {
+        let proposedRules: FareRules
+        let language: DisplayLanguage
+        let lines: Int
+        let stations: Int
+        // Includes stop edits, fares and world replacements, even when paused.
+        let commandRevision: Int
+    }
+    private struct CorridorRefresh: Equatable {
+        let inputs: CorridorInputs
+        let minute: Int64
+        let trips: Int
+    }
+    @State private var corridor: (inputs: CorridorInputs, insight: CorridorPricingCompetitionInsight)?
     /// The day pass's price on the stepper, in cents; `nil` until the
     /// player moves it (decision 324).
     @State private var dayPassPrice: Int64?
@@ -580,8 +594,10 @@ struct EconomyPanel: View {
     /// Decision 1616: decision 1578's reading of the longest line at the
     /// fare on the stepper.
     @ViewBuilder
-    private func corridorCompetitionText(_ rules: FareRules) -> some View {
-        if let insight = session.corridorCompetitionInsight(for: rules, in: session.language) {
+    private func corridorCompetitionText(_ inputs: CorridorInputs) -> some View {
+        // Keep the row in place during a clock refresh, never across fare edits.
+        if let corridor, corridor.inputs == inputs {
+            let insight = corridor.insight
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: insight.texts.corridor)
                     .foregroundStyle(Theme.textSecondary)
@@ -611,7 +627,17 @@ struct EconomyPanel: View {
     }
 
     private var faresSection: some View {
-        Section {
+        let language = session.language
+        let start = Binding(
+            get: { bandStart ?? accounts.effectiveFareRules.bandStart(baseline: accounts.fareBaseline) },
+            set: { bandStart = $0 }
+        )
+        let bands = FareRules.distanceBands(startingAt: Money(start.wrappedValue), baseline: accounts.fareBaseline)
+        let network = session.world
+        let inputs = CorridorInputs(proposedRules: .distance(bands), language: language, lines: network.lines.count,
+                                    stations: network.stations.count, commandRevision: session.commandRevision)
+        let refresh = CorridorRefresh(inputs: inputs, minute: network.clock.now.minute, trips: network.tripLog.count)
+        return Section {
             LabeledContent("Rules", value: accounts.effectiveFareRules.displayText(in: session.language))
             let flatFare = flatFareChoice ?? accounts.effectiveFareRules.flatStart(baseline: accounts.fareBaseline)
             Stepper(value: Binding(get: { flatFare }, set: { flatFareChoice = $0 }), in: FareRules.flatFareRange, step: 25) {
@@ -624,12 +650,6 @@ struct EconomyPanel: View {
             }
             // TestFlight 59.1: the distance steps from a fare of the
             // player's, the standard five scaled to it.
-            let language = session.language
-            let start = Binding(
-                get: { bandStart ?? accounts.effectiveFareRules.bandStart(baseline: accounts.fareBaseline) },
-                set: { bandStart = $0 }
-            )
-            let bands = FareRules.distanceBands(startingAt: Money(start.wrappedValue), baseline: accounts.fareBaseline)
             Stepper(value: start, in: FareRules.bandStartRange, step: Int(FareRules.bandStartStep)) {
                 Text(verbatim: language.text("Distance fares from \(Money(start.wrappedValue).centsText)", "階梯票價起價 \(Money(start.wrappedValue).centsText)"))
                     .monospacedDigit()
@@ -656,7 +676,7 @@ struct EconomyPanel: View {
             fareDemandText(.distance(bands), id: "economy.bandDemand")
             // Decision 1616: the longest line's delays, the fare riders
             // will pay on it, and its share against flights.
-            corridorCompetitionText(.distance(bands))
+            corridorCompetitionText(inputs)
             Button {
                 session.setFareRules(.distance(bands))
             } label: {
@@ -669,6 +689,14 @@ struct EconomyPanel: View {
             if accounts.mode == .management {
                 Text(verbatim: FareDemandHint.usualFareText(accounts.fareBaseline, in: session.language))
             }
+        }
+        .task(id: refresh) {
+            let world = session.world
+            let insight = await Task.detached(priority: .userInitiated) {
+                world.corridorCompetitionInsight(for: inputs.proposedRules, in: language)
+            }.value
+            guard !Task.isCancelled else { return }
+            corridor = insight.map { (inputs, $0) }
         }
     }
 

@@ -129,6 +129,14 @@ final class HSRAirCompetitionPricingAdvisorTests: XCTestCase {
         XCTAssertEqual(try insight(built.world).km, 400)
     }
 
+    func testEqualLengthUsesLowerIDUntilStopsChange() throws {
+        var built = try world(kms: [0, 20, 60])
+        let reverse = try built.world.createLine(named: "Reverse", stops: Array(built.stops.reversed())).id
+        XCTAssertEqual(try insight(built.world).line, built.line)
+        try built.world.setLineStops(built.line, to: [built.stops[0], built.stops[1]])
+        XCTAssertEqual(try insight(built.world).line, reverse)
+    }
+
     // MARK: Delays and the fare riders will pay
 
     func testADelayedCorridorFeelsLongerAndHoldsALowerFare() throws {
@@ -225,18 +233,26 @@ final class HSRAirCompetitionPricingAdvisorTests: XCTestCase {
     func testTheEconomyPanelShowsTheCorridorBesideTheDistanceFares() throws {
         let text = try source("EconomyPanel.swift")
         let fares = try XCTUnwrap(text.range(of: "private var faresSection: some View {"))
-        let section = String(text[fares.lowerBound...].prefix(4_000))
+        let next = try XCTUnwrap(text[fares.upperBound...].range(of: "private var dayPassSection:"))
+        let section = String(text[fares.lowerBound..<next.lowerBound])
         let demand = try XCTUnwrap(section.range(of: "fareDemandText(.distance(bands), id: \"economy.bandDemand\")"))
-        let corridor = try XCTUnwrap(section.range(of: "corridorCompetitionText(.distance(bands))"))
+        let corridor = try XCTUnwrap(section.range(of: "corridorCompetitionText(inputs)"))
         XCTAssertLessThan(demand.lowerBound, corridor.lowerBound, "under the distance fares' demand")
-        XCTAssertTrue(text.contains("session.corridorCompetitionInsight(for: rules, in: session.language)"))
+        XCTAssertTrue(section.contains("proposedRules: .distance(bands)"))
+        let task = try XCTUnwrap(section.range(of: ".task(id: refresh)"))
+        let background = try XCTUnwrap(section.range(of: "Task.detached"))
+        let quote = try XCTUnwrap(section.range(of: "world.corridorCompetitionInsight(for: inputs.proposedRules, in: language)"))
+        XCTAssertLessThan(task.lowerBound, background.lowerBound)
+        XCTAssertLessThan(background.lowerBound, quote.lowerBound)
+        XCTAssertTrue(section.contains("guard !Task.isCancelled"))
         XCTAssertTrue(text.contains(".accessibilityIdentifier(\"economy.corridorCompetition\")"))
         for color in ["case .premiumRoom: Theme.success", "case .withinCeiling: Theme.textSecondary", "case .overCeiling: Theme.warning"] {
             XCTAssertTrue(text.contains(color), color)
         }
         // CRASH101: the block is no ViewThatFits and repeats nothing.
         let block = try XCTUnwrap(text.range(of: "private func corridorCompetitionText("))
-        let helper = String(text[block.lowerBound...].prefix(1_500))
+        let helper = text[block.lowerBound..<fares.lowerBound]
+        XCTAssertFalse(helper.contains("corridorCompetitionInsight("))
         XCTAssertFalse(helper.contains("ViewThatFits"))
         XCTAssertFalse(helper.contains("ForEach"))
     }
