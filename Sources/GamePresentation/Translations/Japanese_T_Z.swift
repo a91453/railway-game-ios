@@ -967,6 +967,7 @@ Turns too sharply	曲がりが急すぎる
 Turns {0}° left	左へ{0}°
 Turns {0}° right	右へ{0}°
 Turntable	ターンテーブル
+Tutorial skipped. You can choose Continue Tutorial from the menu.	チュートリアルをスキップしました。メニューの「チュートリアルを続ける」から再開できます。
 Tutorials and blank maps stay in 2D.	チュートリアルと白紙の地図は2Dのままです。
 Two Lines	2つの路線
 Two large cabins: one goes up as the other comes down	大型ゴンドラ2台：1台が上ると、もう1台が下ります

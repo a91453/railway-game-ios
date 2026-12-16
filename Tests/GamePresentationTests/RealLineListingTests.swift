@@ -24,14 +24,14 @@ final class RealLineListingTests: XCTestCase {
         return session
     }
 
-    func testKaohsiungListsItsLightRailFirstAndBuyable() async throws {
+    func testKaohsiungListsItsRedLineFirstAndBuyable() async throws {
         let session = try game(at: 22.6273, 120.3014)
         let listings = session.realLineListings
         XCTAssertGreaterThan(listings.count, 3)
         XCTAssertEqual(listings.map(\.metres), listings.map(\.metres).sorted(), "nearest first")
         let first = try XCTUnwrap(listings.first)
-        XCTAssertEqual(first.line.network, "KO", "the Kaohsiung Metro Orange Line, \(listings.prefix(3).map(\.line.id))")
-        XCTAssertEqual(listings.prefix(2).map(\.line.id), ["krtc:KO", "krtc:C"], "both Kaohsiung lines nearest")
+        XCTAssertEqual(first.line.network, "KR", "the Kaohsiung Metro Red Line, \(listings.prefix(3).map(\.line.id))")
+        XCTAssertEqual(listings.prefix(3).map(\.line.id), ["krtc:KR", "krtc:KO", "krtc:C"], "all three Kaohsiung lines nearest")
         XCTAssertTrue(listings.contains { $0.line.system == "tra_sched" })
         session.refreshRealLineAvailability()
         await session.realLineAvailabilityChecked()

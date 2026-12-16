@@ -415,6 +415,7 @@ Automatic (Departure & Arrival)	自動（発車／到着で切替）
 Automatic (as the track it joins)	自動（接続する線路と同じ）
 Automatic ({0} / {1})	自動（{0}／{1}）
 Automatic ({0})	自動（{0}）
+Automatic block failure · run on sight	自動閉そく故障・見通し運転
 Automatic colour	自動配色
 Automatic: {0}	自動：{0}
 Automatically rotates the camera across landing, taking-off and taxiing flights.	離着陸やタキシング中の航空機をカメラで自動巡回します。
@@ -486,6 +487,7 @@ Both ends are on track already, so their height cannot change. Tap a new point o
 Both ends join track: heights can't change	両端が線路に接続：高さ変更不可
 Both feel about the same.	どちらも体感はほぼ同じです。
 Both maps start with these options.	どちらの地図もこの設定で始まります。
+Both tracks open	上下線とも通行可
 Both · {0}, two sides	両方・{0}、両側
 Bought	買収済み
 Bought lines	買収した路線
@@ -745,6 +747,8 @@ Chu-Kuang, E500 locomotive	莒光号（E500電気機関車）
 Chu-Kuang, R100 diesel	莒光号（R100ディーゼル機関車）
 Chu-Kuang, R200 diesel	莒光号（R200ディーゼル機関車）
 Chuseok	チュソク
+Circular Line	環状線
+Circular Line train	環状線車両
 Cities	都市
 City	都市
 City Airport	都市空港
@@ -802,6 +806,7 @@ Closed to passengers: trains run through, no one boards, changes or travels to i
 Closed to trains	閉鎖中、列車は通れません
 Closed unexpectedly at {0}	{0}に予期せず終了
 Closes the flight and shows the airport it left on the 3D map.	フライトを閉じ、出発した空港を3D地図で表示します。
+Closing after trains clear	列車が抜け次第、線路閉鎖
 Closing called off. The track stays open.	閉鎖を取り消しました。線路は開いたままです。
 Closing once trains have passed	列車の通過後に閉鎖
 Closing once trains have passed. No new trains are sent this way.	列車の通過後に閉鎖します。新たな列車は入りません。
@@ -827,6 +832,7 @@ Company · {0}	自社塗装 · {0}
 Completed in {0} days: {1}	{0}日で達成：{1}
 Compose	作曲
 Compose length	小節数
+Confirmed single-track token · visibility under {0} m	指令確認済みの指導通信式・視距離{0} m未満
 Constitution Day	行憲記念日
 Construction	建設
 Contains data from the National Land Survey of Finland Administrative Borders 1:100,000 (2026) and Geographic Names (09/2026), under the Creative Commons Attribution 4.0 licence.	フィンランド国立土地測量局（Maanmittauslaitos）行政区画境界 1:100,000（2026）および地名データ（2026年9月）のデータを含みます（クリエイティブ・コモンズ 表示 4.0 国際ライセンス）。

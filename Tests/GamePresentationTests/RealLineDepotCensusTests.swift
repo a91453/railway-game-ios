@@ -61,7 +61,11 @@ final class RealLineDepotCensusTests: XCTestCase {
         for site in sites {
             if let end = site.beyond ?? site.stablesFor { XCTAssertTrue(ends.contains(end), site.english) }
         }
-        var middle = sites.filter { $0.beyond == nil }.reduce(0) { $0 + $1.sidings }
+        let middle = sites.filter { $0.beyond == nil }.reduce(0) { total, site in
+            let reserved = site.stablesFor.flatMap { runs.overnight[$0] } ?? 0
+            return total + max(0, site.sidings - reserved)
+        }
+        var pooled = 0
         for (stop, demand) in runs.overnight {
             XCTAssertTrue(runs.stops.contains(stop), "\(id) \(stop)")
             XCTAssertGreaterThanOrEqual(demand, 0, "\(id) \(stop)")
@@ -70,14 +74,13 @@ final class RealLineDepotCensusTests: XCTestCase {
                 let yard = sites.first { $0.beyond == stop || $0.stablesFor == stop }
                 let rooms = yard?.sidings ?? 0
                 XCTAssertGreaterThanOrEqual(platforms + rooms - demand, 0, "\(id) \(stop)")
-                if yard?.stablesFor != nil { middle -= min(demand, rooms) }
-            } else if sites.contains(where: { $0.beyond == nil }) {
-                middle -= demand
+            } else if middle > 0 {
+                pooled += demand
             } else {
                 XCTAssertGreaterThanOrEqual(platforms - demand, 0, "\(id) \(stop)")
             }
         }
-        XCTAssertGreaterThanOrEqual(middle, 0, id)
+        XCTAssertGreaterThanOrEqual(middle, pooled, id)
     }
 
     func testTimetableCapacityIncludingHeldAndOlderVariants() throws {
@@ -96,7 +99,7 @@ final class RealLineDepotCensusTests: XCTestCase {
             .deletingLastPathComponent().deletingLastPathComponent()
         let held = try RealLineRuns.metroLines(data: Data(contentsOf: root.appendingPathComponent("tools/kansai-map/held_runs.json")))
         XCTAssertTrue(held.isEmpty, "Review any new held lines separately from the sale list")
-        XCTAssertEqual(tables.count, 73)
+        XCTAssertEqual(tables.count, 75)
         var sites: [RealLineDepotSite] = []
         for (key, runs) in tables {
             if key == "kyushushinkansen:KS2" || key.contains(" to ") {
@@ -108,14 +111,15 @@ final class RealLineDepotCensusTests: XCTestCase {
             if key == "kumamotocity:B" || key == "kagoshimatram:2" { continue }
             try checkCapacity(id, runs: runs)
         }
-        XCTAssertEqual(sites.count, 39)
-        XCTAssertEqual(sites.reduce(0) { $0 + $1.sidings }, 511)
+        XCTAssertEqual(sites.count, 42)
+        XCTAssertEqual(sites.reduce(0) { $0 + $1.sidings }, 551)
         sites += RealLineDepotSite.sites(of: KyushuShinkansenOldMapTests.south)
         let beside = sites.filter { $0.stablesFor != nil }
         XCTAssertEqual(Set(beside.map(\.chinese)), [
+            "高雄捷運南機廠", "高雄捷運北機廠", "十四張機廠",
             "花蓮機務段", "臺東機務分段", "新大阪引上線", "鳥飼車輛基地", "西大寺檢車區", "博多綜合車輛所", "川內留置線", "熊本綜合車輛所",
         ])
-        XCTAssertEqual(Set(beside.filter(\.standsClearOfItsCrossover).map(\.chinese)), ["花蓮機務段", "臺東機務分段"])
+        XCTAssertEqual(Set(beside.filter(\.standsClearOfItsCrossover).map(\.chinese)), ["花蓮機務段", "臺東機務分段", "高雄捷運南機廠", "高雄捷運北機廠", "十四張機廠"])
         for site in beside {
             let marks = RealLineDepotLayout.marks(at: 0, ramp: site.rampLength)
             XCTAssertEqual(marks.map { $0 / RealLineAcquisition.metre }, [-130, -30, 0, 140, 170, 270], site.english)
@@ -150,7 +154,7 @@ final class RealLineDepotCensusTests: XCTestCase {
         let ids = cards.flatMap { $0 }
         let expected: (lines: Int, yards: Int, sets: Int)
         switch map {
-        case .taiwan: expected = (23, 20, 289)
+        case .taiwan: expected = (25, 23, 331)
         case .hongKong: expected = (6, 2, 36)
         case .fukuoka: expected = (17, 11, 198)
         case .kansai: expected = (16, 6, 239)

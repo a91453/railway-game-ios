@@ -1631,9 +1631,15 @@ struct MapView: View {
             return
         }
         let currentLineMap = lineMap
-        let detail = await Task.detached(priority: .utility) {
-            world.trackClosureOverlayDetail(lineMap: currentLineMap)
-        }.value
+        let handle = Task.detached(priority: .utility) { () -> TrackClosureOverlayDetail? in
+            guard !Task.isCancelled else { return nil }
+            return world.trackClosureOverlayDetail(lineMap: currentLineMap)
+        }
+        let detail = await withTaskCancellationHandler {
+            await handle.value
+        } onCancel: {
+            handle.cancel()
+        }
         guard !Task.isCancelled else { return }
         trafficClosureDetail = detail
         refreshTrafficOperationalSummary()
@@ -2542,20 +2548,15 @@ private struct TrafficKey: Equatable {
 private struct TrafficClosureKey: Equatable {
     let closedTrack: [TrackEdgeID]
     let closingTrack: [TrackEdgeID]
-    let lines: [LineMapKey.Line]
-    let network: RailwayNetwork
+    // LineMapKey already tracks the network and line routes. Wait for the rebuilt map.
     let lineMapVersion: Int
     let shown: Bool
 
     init(world: GameWorld, lineMapVersion: Int, shown: Bool) {
-        let closed = world.closedTrack
-        let closing = world.closingTrack
         self.shown = shown
-        closedTrack = closed
-        closingTrack = closing
-        let active = shown && (!closed.isEmpty || !closing.isEmpty)
-        lines = active ? LineMapKey(world: world).lines : []
-        network = active ? world.network : RailwayNetwork()
+        closedTrack = world.closedTrack
+        closingTrack = world.closingTrack
+        let active = shown && (!closedTrack.isEmpty || !closingTrack.isEmpty)
         self.lineMapVersion = active ? lineMapVersion : 0
     }
 }

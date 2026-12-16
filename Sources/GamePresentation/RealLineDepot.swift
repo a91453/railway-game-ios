@@ -339,6 +339,33 @@ struct RealLineDepotSite: Sendable {
         )
     )
 
+    /// Decision 1640: Kaohsiung Metro's two Red Line yards. The south
+    /// shed (OSM ways 1316259219–1316259236) lies east of the airport
+    /// approach. The north shed (1316259179–1316259187) lies west of
+    /// the line between Ciaotou and Gangshan.
+    static let kaohsiungSouth = RealLineDepotSite(
+        line: "krtc:KR", english: "Kaohsiung South Depot", chinese: "高雄捷運南機廠",
+        junction: (22.573997, 120.333707),
+        yard: ((22.583310, 120.332566), (22.584464, 120.331815)),
+        sidings: 13, beyond: nil, compact: true, stablesFor: "小港", standsClearOfItsCrossover: true
+    )
+
+    static let kaohsiungNorth = RealLineDepotSite(
+        line: "krtc:KR", english: "Kaohsiung North Depot", chinese: "高雄捷運北機廠",
+        junction: (22.768100, 120.306700),
+        yard: ((22.773364, 120.303610), (22.774093, 120.303379)),
+        sidings: 12, beyond: nil, compact: true, stablesFor: "岡山車站", standsClearOfItsCrossover: true
+    )
+
+    /// Decision 1640: the Circular Line's yard north of the Dapinglin
+    /// approach to Shisizhang (OSM lead 555370218, ways 663361068–85).
+    static let shisizhang = RealLineDepotSite(
+        line: "trtc:Y", english: "Shisizhang Depot", chinese: "十四張機廠",
+        junction: (24.982636, 121.534700),
+        yard: ((24.983361, 121.531667), (24.985068, 121.529324)),
+        sidings: 15, beyond: nil, compact: true, stablesFor: "大坪林", standsClearOfItsCrossover: true
+    )
+
     /// Decision 1617: the Daliao Depot (大寮機廠) of the Kaohsiung Metro
     /// Orange Line, past Daliao: the line's two tracks run on from the end
     /// of Daliao's platform south-south-east into its leads (OSM), the
@@ -948,6 +975,7 @@ struct RealLineDepotSite: Sendable {
     static func sites(of line: String) -> [RealLineDepotSite] {
         [
             sanxia, danhai, muzha, neihu, ankeng, luzhu, qingpu, klrt, beitun, daliao,
+            kaohsiungSouth, kaohsiungNorth, shisizhang,
             wongChukHang, siuHoWan, hashimoto, tomiai, sendai, hakataGeneral, kumamotoBefore1082, tomiaiBefore1082, oe, kamiKumamoto, urakami, hotarujaya,
             kagoshimaKotsukyoku, taniyama, kikugaoka, morinomiya, torikai, shinOsakaSidings, hineno, amagasaki, saidaiji,
             thsrNangang, thsrWuri, thsrZuoying,
@@ -982,6 +1010,7 @@ struct RealLineDepotSite: Sendable {
         line.hasPrefix("hkmtr:") || line == "thsr_sched:THSR" || line == "kyushushinkansen:KS"
             || line == RealBranchLine.kyushuShinkansenToShinMinamata || line == "kumamotocity:A" || line == "nagasakitram:1"
             || line == RealBranchLine.yilanLine || line == "kintetsu:A"
+            || line == "krtc:KR" || line == "trtc:Y"
             // Decision 1363: the Taitung depot and the Yuli sidings, east
             // of the line, on its first track's side going up it from
             // Taitung.
