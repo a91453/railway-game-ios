@@ -427,6 +427,22 @@ final class TutorialSessionTests: XCTestCase {
         }
     }
 
+    @MainActor
+    func testSkipClosesTheCardAndNamesTheResumeCommand() {
+        for (language, text) in [
+            (DisplayLanguage.english, "Tutorial skipped. You can choose Continue Tutorial from the menu."),
+            (.traditionalChinese, "已略過教學，可從選單「繼續教學」接著做。"),
+            (.japanese, "チュートリアルをスキップしました。メニューの「チュートリアルを続ける」から再開できます。")
+        ] {
+            let session = GameSession(world: GameWorld.newGame(), language: language)
+            session.startTutorial()
+            session.skipTutorial()
+            XCTAssertNil(session.tutorial)
+            XCTAssertEqual(session.skippedTutorial?.index, 0)
+            XCTAssertEqual(session.message, StatusMessage(kind: .success, text: text))
+        }
+    }
+
     /// Skip keeps the tutorial (TestFlight 54.1; decision 188, later fix):
     /// the game menu takes it up again at the same step, where what was
     /// built in the tutorial still counts, so nothing is built twice; Start

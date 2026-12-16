@@ -472,18 +472,23 @@ public struct Map3DCutawayMetrics: Equatable, Hashable, Sendable {
 
     /// Reads `world`, changing nothing.
     public init(world: GameWorld) {
-        var running = 0, late = 0
-        for train in world.trains where train.position != nil {
-            running += 1
-            if Self.isLate(train.id, in: world) { late += 1 }
-        }
+        let counts = Self.trainCounts(in: world)
         fleet = world.trains.count
-        self.running = running
-        self.late = late
+        running = counts.running
+        late = counts.late
         lines = world.lines.count
         stations = world.stations.count
         depots = world.stations.filter(\.isDepot).count
         trackMetres = world.network.edges.reduce(0) { $0 + $1.length } / WorldCoordinate.unitsPerMetre
+    }
+
+    static func trainCounts(in world: GameWorld) -> (running: Int, late: Int) {
+        var running = 0, late = 0
+        for train in world.trains where train.position != nil {
+            running += 1
+            if isLate(train.id, in: world) { late += 1 }
+        }
+        return (running, late)
     }
 
     static func isLate(_ id: TrainID, in world: GameWorld) -> Bool {
@@ -512,7 +517,7 @@ public enum Map3DCutawayTelemetryBuilder {
     public static func snapshot(from world: GameWorld, facility: Map3DCutawayFacilityKind,
                                 language: DisplayLanguage) -> Map3DCutawaySnapshot {
         let metrics = Map3DCutawayMetrics(world: world)
-        let bands = wallBands(for: world, overall: metrics.status)
+        let bands = world.lines.isEmpty ? [metrics.status] : wallBands(for: world)
         let hotspots = facility.hotspotKinds.map { kind in
             Map3DCutawayHotspot(kind: kind, title: kind.title(in: language),
                                 summary: summary(kind, metrics: metrics, language: language))
@@ -521,9 +526,12 @@ public enum Map3DCutawayTelemetryBuilder {
                                     occWallStatusBands: bands, hotspots: hotspots)
     }
 
-    /// The wall's lamps: each of the first lines' running trains' status.
-    static func wallBands(for world: GameWorld, overall: Map3DCutawayStatus) -> [Map3DCutawayStatus] {
-        guard !world.lines.isEmpty else { return [overall] }
+    /// The wall lamps alone, without counting depots, measuring track or formatting cards.
+    public static func wallBands(for world: GameWorld) -> [Map3DCutawayStatus] {
+        if world.lines.isEmpty {
+            let counts = Map3DCutawayMetrics.trainCounts(in: world)
+            return [.of(running: counts.running, late: counts.late)]
+        }
         return world.lines.prefix(Map3DCutawayMeshBuilder.wallBandCount).map { line in
             var running = 0, late = 0
             for id in line.trains {

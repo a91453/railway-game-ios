@@ -461,6 +461,32 @@ enum Map3DGuangfuStation {
     ]
 }
 
+/// Decision 1638: Fenglin's brick tobacco barn, gabled porch and north
+/// wing from the local studio (lessons in `docs/studio/lessons/tw-station-fenglin.md`).
+enum Map3DFenglinStation {
+    /// GLB order: roofOlive, fasciaCream, wallCream, brickRed, louverWood,
+    /// canopySoffit, columnGrey, plinthConcrete, frameDark, paneSky.
+    static let meshPalette: [UInt32] = [
+        Map3DPalette.patinaGreen, Map3DPalette.limestoneWarm, Map3DPalette.wallCream,
+        Map3DPalette.redBrick, Map3DPalette.timberSiding, Map3DPalette.tankSteel,
+        Map3DPalette.cityRoofs[1].color, Map3DPalette.concrete, Map3DPalette.tymetroDark,
+        Map3DPalette.paneSky,
+    ]
+}
+
+/// Decision 1638: Zhiben's ribbed brick hall and timber entrance truss
+/// from the local studio (lessons in `docs/studio/lessons/tw-station-zhiben.md`).
+enum Map3DZhibenStation {
+    /// GLB order: brickRed, ribCream, parapetStone, timberPost, timberDark,
+    /// canopyRoof, columnGrey, plinthConcrete, frameDark, paneSky.
+    static let meshPalette: [UInt32] = [
+        Map3DPalette.redBrick, Map3DPalette.wallCream, Map3DPalette.limestoneWarm,
+        Map3DPalette.trunk, Map3DPalette.timberSiding, Map3DPalette.tankSteel,
+        Map3DPalette.cityRoofs[1].color, Map3DPalette.concrete, Map3DPalette.tymetroDark,
+        Map3DPalette.paneSky,
+    ]
+}
+
 /// Decision 929: the real stations whose building is the studio's own
 /// model of it, by the catalog's id. The models' own space is the generic
 /// station's (decision 899): metres, +x along the platforms, +y towards
@@ -504,6 +530,9 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
     /// Decision 1583.
     case ruisui = "station-tra_sched-db8a829d"
     case guangfu = "station-tra_sched-25fe06cf"
+    /// Decision 1638.
+    case fenglin = "station-tra_sched-9a91e508"
+    case zhiben = "station-tra_sched-db04a72b"
 
     /// How far behind the origin the platform side's clear line is for
     /// platform-side buildings.
@@ -519,18 +548,19 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
     /// Whether the model's platform side is a straight wall short of the
     /// clear line (Tainan's and Chiayi's at y 4.5, no eaves), or a canopy
     /// short of it (Beimen's at y 4.8, Guanshan's, Fuli's, Yuli's and
-    /// Ruisui's at y 5.8, Guangfu's at y 5.75).
-    /// Draw that wall or canopy on the line.
+    /// Ruisui's at y 5.8, Guangfu's at y 5.75, Zhiben's at y 5.93).
+    /// Fenglin's plinth reaches y 5.8. Draw the outer edge on the line.
     var backsOnThePlatforms: Bool {
         self == .tainan || self == .chiayi || self == .beimen
             || self == .guanshanOld || self == .fuli || self == .yuli
-            || self == .ruisui || self == .guangfu || keepsKitForecourt
+            || self == .ruisui || self == .guangfu || self == .fenglin || self == .zhiben
+            || keepsKitForecourt
     }
 
-    /// Coordinate quantisation per metre (`100` for `--centimetres` models
-    /// reaching more than 32.7 m from the origin, `1000` otherwise).
+    /// Dongshan (x ±40 m) and Fenglin (x ±38.75 m) exceed the 32.7 m
+    /// range of Int16 millimetres, so both use `--centimetres`.
     var perMetre: Float {
-        self == .dongshan ? 100 : 1000
+        self == .dongshan || self == .fenglin ? 100 : 1000
     }
 
     var name: String {
@@ -561,6 +591,8 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
         case .yuli: "station-yuli"
         case .ruisui: "station-ruisui"
         case .guangfu: "station-guangfu"
+        case .fenglin: "station-fenglin"
+        case .zhiben: "station-zhiben"
         }
     }
 
@@ -592,6 +624,8 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
         case .yuli: Map3DYuliStation.meshPalette
         case .ruisui: Map3DRuisuiStation.meshPalette
         case .guangfu: Map3DGuangfuStation.meshPalette
+        case .fenglin: Map3DFenglinStation.meshPalette
+        case .zhiben: Map3DZhibenStation.meshPalette
         }
     }
 
@@ -625,6 +659,8 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
         case .yuli: Map3DYuliStation.encoded[name]
         case .ruisui: Map3DRuisuiStation.encoded[name]
         case .guangfu: Map3DGuangfuStation.encoded[name]
+        case .fenglin: Map3DFenglinStation.encoded[name]
+        case .zhiben: Map3DZhibenStation.encoded[name]
         }
         guard let text, let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, perMetre: perMetre)
@@ -752,6 +788,10 @@ extension Map3DErshuiStation {
     static var encoded: [String: String] { Map3DMeshData.Map3DErshuiStationMesh.encoded }
 }
 
+extension Map3DFenglinStation {
+    static var encoded: [String: String] { Map3DMeshData.Map3DFenglinStationMesh.encoded }
+}
+
 extension Map3DFuliStation {
     static var encoded: [String: String] { Map3DMeshData.Map3DFuliStationMesh.encoded }
 }
@@ -818,4 +858,8 @@ extension Map3DTainanStation {
 
 extension Map3DYuliStation {
     static var encoded: [String: String] { Map3DMeshData.Map3DYuliStationMesh.encoded }
+}
+
+extension Map3DZhibenStation {
+    static var encoded: [String: String] { Map3DMeshData.Map3DZhibenStationMesh.encoded }
 }

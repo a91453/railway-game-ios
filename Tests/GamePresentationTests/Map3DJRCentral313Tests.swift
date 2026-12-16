@@ -1,11 +1,11 @@
 import XCTest
 @testable import GamePresentation
 
-/// Decision 1567: the eight-car 313 series in the showcase and the running pack.
+/// Decision 1567 / 1634: the eight-car 313 series in the showcase and the running pack.
 final class Map3DJRCentral313Tests: XCTestCase {
     private let key = Map3DJRCentral313.key
 
-    func testRevisionTwoMeshesKeepEveryTriangleAndTheirDimensions() throws {
+    func testRevisionThreeMeshesKeepEveryTriangleAndTheirDimensions() throws {
         let units: [(Map3DJRCentral313.Unit, Int, Int)] = [
             (.cabPantograph, 4_434, 1_996), (.cab, 4_042, 1_748),
             (.middlePantograph, 3_232, 1_484), (.middle, 2_852, 1_248),

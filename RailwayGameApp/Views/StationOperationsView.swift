@@ -3,7 +3,7 @@ import GamePresentation
 import SwiftUI
 
 /// The station panel's operations page (ARCHITECTURE decision 224, option
-/// A "月台俯視圖", `a91453/railway-reference-private: Railway/game-art-previews/docs/art/railway-ui-redesign-2026-10-14/s4-*.png`): how
+/// A "月台俯視圖", 素材庫 railway-ui-redesign-2026-10-14, s4): how
 /// many wait, each platform as a track seen from above with the train
 /// standing at it now and how busy it has been, then the weather of the
 /// next days. ``StationOperations`` works it out from the world; this view
@@ -13,8 +13,19 @@ struct StationOperationsSection: View {
     let session: GameSession
     let station: StationID
 
+    private struct ForecastKey: Equatable {
+        let station: StationID
+        let date: GameDate
+        let language: DisplayLanguage
+        let revision: Int
+    }
+
+    @State private var holiday: (key: ForecastKey, advisory: StationHolidayAdvisory)?
+
     var body: some View {
         let language = session.language
+        let key = ForecastKey(station: station, date: session.world.clock.now.date,
+                              language: language, revision: session.commandRevision)
         let page = StationOperations(world: session.world, station: station, use: session.platformUse)
         // Decision 912: the lines that stop at each platform.
         let changes = StationTransfers(world: session.world, station: station)
@@ -33,6 +44,9 @@ struct StationOperationsSection: View {
                                      session.world.line(id: id).map { PlatformTrackRow.Stopping(line: id, code: codes[id], name: $0.name, color: $0.color) }
                                  })
             }
+            if let holiday, holiday.key == key {
+                HolidayOperationsRow(advisory: holiday.advisory)
+            }
             if !page.days.isEmpty {
                 WeatherDaysCard(days: page.days, language: language)
             }
@@ -40,6 +54,21 @@ struct StationOperationsSection: View {
             Text(verbatim: language.text("Now at the station", "車站現況"))
         }
         .accessibilityIdentifier("station.operations")
+        .task(id: key) {
+            // Finding parallel tracks searches the network. Use a snapshot,
+            // once per game day or edit, and discard a superseded result.
+            let world = session.world
+            let handle = Task.detached(priority: .userInitiated) { [station, language] in
+                StationHolidayOperationsAdvisor.advisory(world: world, station: station, language: language)
+            }
+            let advisory = await withTaskCancellationHandler {
+                await handle.value
+            } onCancel: {
+                handle.cancel()
+            }
+            guard !Task.isCancelled else { return }
+            holiday = advisory.map { (key, $0) }
+        }
     }
 
     private func waitingRow(_ page: StationOperations, language: DisplayLanguage) -> some View {
@@ -221,6 +250,27 @@ private struct TrainSideView: View {
                     .frame(width: 18, height: 12)
             }
         }
+    }
+}
+
+/// Decision 1622. Each line wraps independently, including at accessibility sizes.
+private struct HolidayOperationsRow: View {
+    let advisory: StationHolidayAdvisory
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(verbatim: advisory.title)
+                .font(.subheadline.weight(.semibold))
+            Text(verbatim: advisory.service)
+            Text(verbatim: advisory.operations)
+                .foregroundStyle(Theme.textSecondary)
+        }
+        .font(.footnote)
+        .foregroundStyle(Theme.textPrimary)
+        .monospacedDigit()
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("station.holidayOperations")
     }
 }
 

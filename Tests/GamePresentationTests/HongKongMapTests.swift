@@ -204,10 +204,12 @@ final class HongKongMapTests: XCTestCase {
         for id in ran.assignedTrains {
             XCTAssertNotNil(try XCTUnwrap(session.world.train(id: id)).position)
         }
-        // No line of Taiwan's is laid so.
-        XCTAssertFalse(RealBranchLine.urbanLines.contains { rail in
+        // Only the two Taiwan lines whose stations stand apart from an
+        // intersecting line's point (decision 1640) are laid so.
+        let ownPointTaiwan = RealBranchLine.urbanLines.filter { rail in
             RealBranchLine(network: rail.network, english: rail.english, chinese: rail.chinese, stops: [], system: rail.system).standsOnItsOwnPoints
-        })
+        }.map { "\(RealBranchLine.dataSystem(of: $0.system)):\($0.network)" }
+        XCTAssertEqual(Set(ownPointTaiwan), ["trtc:Y", "krtc:KO"])
     }
 
     /// Decision 748: at the South Island Line's stations whose real

@@ -250,6 +250,8 @@ final class Map3DIsometricInkAndCutawayTests: XCTestCase {
     func testTheWallShowsEachLinesStatus() throws {
         let world = try runningDemo()
         let snapshot = Map3DCutawayTelemetryBuilder.snapshot(from: world, facility: .operationsControlCenter, language: .english)
+        XCTAssertFalse(world.lines.isEmpty)
+        XCTAssertEqual(Map3DCutawayTelemetryBuilder.wallBands(for: world), snapshot.occWallStatusBands)
         XCTAssertEqual(snapshot.occWallStatusBands.count, min(world.lines.count, Map3DCutawayMeshBuilder.wallBandCount))
         for (line, band) in zip(world.lines, snapshot.occWallStatusBands) {
             let running = line.trains.filter { world.train(id: $0)?.position != nil }
@@ -259,7 +261,10 @@ final class Map3DIsometricInkAndCutawayTests: XCTestCase {
         let wall = snapshot.hotspots.first { $0.kind == .occNetworkWall }
         XCTAssertTrue(wall?.summary.hasPrefix(snapshot.status.title(in: .english)) ?? false)
         XCTAssertTrue(wall?.summary.contains("Lines: \(world.lines.count)") ?? false)
-        let empty = Map3DCutawayTelemetryBuilder.snapshot(from: GameWorld.newGame(), facility: .operationsControlCenter, language: .english)
+        let noLines = GameWorld.newGame()
+        let empty = Map3DCutawayTelemetryBuilder.snapshot(from: noLines, facility: .operationsControlCenter, language: .english)
+        XCTAssertTrue(noLines.lines.isEmpty)
+        XCTAssertEqual(Map3DCutawayTelemetryBuilder.wallBands(for: noLines), empty.occWallStatusBands)
         XCTAssertEqual(empty.occWallStatusBands, [.nominal], "no line: the network's own lamp")
         XCTAssertNil(empty.metrics.punctualityPermille)
         XCTAssertTrue(empty.hotspots.first { $0.kind == .occNetworkWall }?.summary.hasSuffix("On time: —") ?? false)

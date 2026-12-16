@@ -70,7 +70,7 @@
     "standardPitch": 1024,
     "branchCars": 3,
     "easternTrunkCars": 8,
-    "easternTrunkLines": ["宜蘭線", "北迴線", "臺東線"],
+    "easternTrunkLines": ["宜蘭線", "北迴線", "臺東線", "南迴線"],
     "traOverrides": [],
     "conservative": ["康樂", "金崙", "瀧溪"],
     "consists": {

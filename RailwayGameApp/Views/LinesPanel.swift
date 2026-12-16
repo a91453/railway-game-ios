@@ -4735,6 +4735,7 @@ private struct LineCapacitySheet: View {
     /// The estimate once worked out; `nil` inside when there is none.
     private struct Loaded {
         let card: LineCapacityCard?
+        let insight: LineCapacityInsight?
     }
 
     @State private var loaded: Loaded?
@@ -4781,6 +4782,20 @@ private struct LineCapacitySheet: View {
                             }
                             .font(.subheadline)
                             .accessibilityIdentifier("line.capacity.limit")
+                            if let insight = loaded.insight {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(verbatim: insight.hourlyLimitText(in: language))
+                                        .font(.subheadline.bold())
+                                        .foregroundStyle(Theme.textPrimary)
+                                    Text(verbatim: insight.capacityExplanationText(in: language))
+                                        .font(.footnote)
+                                        .foregroundStyle(Theme.textSecondary)
+                                }
+                                .monospacedDigit()
+                                .fixedSize(horizontal: false, vertical: true)
+                                .accessibilityElement(children: .combine)
+                                .accessibilityIdentifier("line.capacity.insight")
+                            }
                         } footer: {
                             Text(verbatim: card.note)
                         }
@@ -4816,15 +4831,22 @@ private struct LineCapacitySheet: View {
     private func load() async {
         let world = session.world
         let id = line
-        let task = Task.detached(priority: .userInitiated) { world.lineCapacityAdvice(id) }
-        let advice = await withTaskCancellationHandler {
+        let task = Task.detached(priority: .userInitiated) { [world, id] in
+            let advice = world.lineCapacityAdvice(id)
+            let insight = advice.flatMap { plan in
+                world.lineCapacityInsight(id, tphLimit: LineCapacityInsight.departuresPerHourAtMinimumHeadway, using: plan)
+            }
+            return (advice, insight)
+        }
+        let (advice, insight) = await withTaskCancellationHandler {
             await task.value
         } onCancel: {
             task.cancel()
         }
         guard !Task.isCancelled else { return }
         let names = world.line(id: id)?.stops.map { world.station(id: $0)?.name ?? "#\($0.rawValue)" } ?? []
-        loaded = Loaded(card: advice.map { LineCapacityCard(advice: $0, stopNames: names, in: session.language) })
+        let card = advice.map { LineCapacityCard(advice: $0, stopNames: names, in: session.language) }
+        loaded = Loaded(card: card, insight: insight)
     }
 }
 

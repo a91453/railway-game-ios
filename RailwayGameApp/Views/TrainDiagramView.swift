@@ -20,6 +20,8 @@ struct TrainDiagramView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var diagram: TrainDiagram?
+    @State private var anomalyReport: TrainDiagramAnomalyReport?
+    @State private var showsAnomalies = false
     @State private var history = TrainDiagramHistory()
     @State private var viewport: TrainDiagramViewport?
     @State private var singleTrack: (key: SectionsKey, sections: [Bool])?
@@ -40,7 +42,13 @@ struct TrainDiagramView: View {
             Group {
                 if let diagram, let viewport {
                     VStack(spacing: 0) {
-                        summary(diagram)
+                        HStack(spacing: 8) {
+                            summary(diagram)
+                            if let anomalyReport {
+                                anomalyBadge(anomalyReport)
+                            }
+                        }
+                        .padding(.horizontal, 16)
                         chart(diagram, viewport: viewport)
                         legend
                     }
@@ -77,9 +85,17 @@ struct TrainDiagramView: View {
                 }
             }
         }
+        .sheet(isPresented: $showsAnomalies) {
+            if let anomalyReport {
+                TrainDiagramAnomalySheet(report: anomalyReport, language: language)
+                    .presentationDetents([.medium, .large])
+            }
+        }
         .task(id: line) {
             history = TrainDiagramHistory()
             diagram = nil
+            anomalyReport = nil
+            showsAnomalies = false
             viewport = nil
             while !Task.isCancelled {
                 await rebuild()
@@ -102,6 +118,8 @@ struct TrainDiagramView: View {
         let world = session.world
         guard let stops = world.line(id: line) else {
             diagram = nil
+            anomalyReport = nil
+            showsAnomalies = false
             return
         }
         let key = SectionsKey(stops: stops.stops, isRing: stops.isRing, edges: world.network.edges.count,
@@ -109,14 +127,19 @@ struct TrainDiagramView: View {
         let known = singleTrack?.key == key ? singleTrack?.sections : nil
         let remembered = history.trips
         let line = line
-        let (built, sections) = await Task.detached(priority: .userInitiated) {
+        let language = language
+        let (built, sections, report) = await Task.detached(priority: .userInitiated) {
             let sections = known ?? TrainDiagram.singleTrackSections(of: line, in: world)
-            return (TrainDiagram(world: world, line: line, singleTrack: sections, remembered: remembered), sections)
+            let diagram = TrainDiagram(world: world, line: line, singleTrack: sections, remembered: remembered)
+            let report = diagram.map { TrainDiagramAnomalyAdvisor.report(for: $0, in: world, language: language) }
+            return (diagram, sections, report)
         }.value
         guard !Task.isCancelled else { return }
         singleTrack = (key, sections)
+        anomalyReport = report
         guard let built else {
             diagram = nil
+            showsAnomalies = false
             return
         }
         history.record(built)
@@ -128,11 +151,36 @@ struct TrainDiagramView: View {
 
     // MARK: Summary and legend
 
+    private func anomalyBadge(_ report: TrainDiagramAnomalyReport) -> some View {
+        let tint = report.severity == .normal && !report.compensation.isEmpty
+            ? Theme.warning : anomalyColor(report.severity)
+        return Button {
+            showsAnomalies = true
+        } label: {
+            Text(verbatim: report.badge)
+                .font(.caption.weight(.semibold))
+                .monospacedDigit()
+                .foregroundStyle(tint)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(Theme.chip, in: Capsule())
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(verbatim: report.title + " · " + report.badge))
+        .accessibilityInputLabels([Text(verbatim: report.title)])
+        .accessibilityIdentifier("trainDiagram.anomalyBadge")
+    }
+
     private func summary(_ diagram: TrainDiagram) -> some View {
         let late = diagram.lateTrains
         let meets = diagram.marks.filter { $0.kind == .meet }.count
         let overtakes = diagram.marks.filter { $0.kind == .overtake }.count
-        return HStack(spacing: 12) {
+        let layout = horizontalSizeClass == .compact
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+            : AnyLayout(HStackLayout(spacing: 12))
+        return layout {
             if let first = late.first {
                 Label {
                     Text(verbatim: language.text("\(late.count) late, up to \(first.lateMinutes) min",
@@ -149,13 +197,14 @@ struct TrainDiagramView: View {
                 }
                 .foregroundStyle(Theme.success)
             }
-            Spacer(minLength: 8)
+            if horizontalSizeClass != .compact { Spacer(minLength: 8) }
             Text(verbatim: language.text("\(meets) meets · \(overtakes) overtakes", "交會 \(meets) · 越行 \(overtakes)"))
                 .foregroundStyle(Theme.textSecondary)
         }
         .font(.subheadline)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
+        .monospacedDigit()
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, 4)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("trainDiagram.summary")
     }
@@ -397,5 +446,93 @@ struct TrainDiagramView: View {
             parts.append("\(GameTime(seconds: mark.time).clockText) \(station) \(mark.kindText(in: language)) \(mark.names.joined(separator: "、"))")
         }
         return parts.joined(separator: "；")
+    }
+}
+
+@MainActor
+private func anomalyColor(_ severity: TrainDiagramAnomalyReport.Severity) -> Color {
+    switch severity {
+    case .normal: Theme.success
+    case .advisory, .warning: Theme.warning
+    case .critical: Theme.error
+    }
+}
+
+private struct TrainDiagramAnomalySheet: View {
+    let report: TrainDiagramAnomalyReport
+    let language: DisplayLanguage
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    if report.anomalies.isEmpty {
+                        Text(verbatim: report.badge)
+                            .foregroundStyle(report.compensation.isEmpty ? Theme.success : Theme.warning)
+                    }
+                    ForEach(report.anomalies) { @Sendable item in
+                        DiagramAnomalyRow(item: item)
+                    }
+                } header: {
+                    if !report.anomalies.isEmpty {
+                        Text(verbatim: report.badge)
+                            .foregroundStyle(anomalyColor(report.severity))
+                    }
+                }
+                .listRowBackground(Theme.panel)
+
+                if let rules = report.compensationRules {
+                    Section {
+                        Text(verbatim: report.compensationTitle)
+                            .font(.headline)
+                        ForEach(report.compensation) { @Sendable estimate in
+                            Text(verbatim: estimate.summary)
+                        }
+                        Text(verbatim: rules)
+                            .font(.subheadline)
+                            .foregroundStyle(Theme.textSecondary)
+                    }
+                    .listRowBackground(Theme.panel)
+                }
+
+                Section {
+                    Text(verbatim: report.thresholds)
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.textSecondary)
+                } header: {
+                    Text(verbatim: report.thresholdsTitle)
+                }
+                .listRowBackground(Theme.panel)
+            }
+            .monospacedDigit()
+            .foregroundStyle(Theme.textPrimary)
+            .scrollContentBackground(.hidden)
+            .background(Theme.background)
+            .navigationTitle(Text(verbatim: report.title))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button { dismiss() } label: {
+                        Text(verbatim: language.text("Close", "關閉"))
+                    }
+                }
+            }
+            .accessibilityIdentifier("trainDiagram.anomalySheet")
+        }
+    }
+}
+
+private struct DiagramAnomalyRow: View {
+    let item: TrainDiagramAnomalyReport.Item
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(verbatim: item.title)
+                .font(.headline)
+                .foregroundStyle(anomalyColor(item.severity))
+            Text(verbatim: item.detail)
+        }
+        .accessibilityElement(children: .combine)
     }
 }

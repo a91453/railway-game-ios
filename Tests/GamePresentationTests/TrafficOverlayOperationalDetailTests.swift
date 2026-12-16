@@ -245,7 +245,7 @@ final class TrafficOverlayOperationalDetailTests: XCTestCase {
         XCTAssertEqual(Set(bottleneck.stationNames), ["W", "E"])
         XCTAssertEqual(summary.status, .meetDeadlock)
         XCTAssertEqual(summary.statusLine(in: .english), "Meet deadlock · 1 bottleneck · 2 trains waiting")
-        XCTAssertEqual(summary.statusLine(in: .japanese), "行き違いで膠着 · 1か所で滞留 · 2本待ち")
+        XCTAssertEqual(summary.statusLine(in: .japanese), "行き違いで立ち往生 · 1か所で滞留 · 2本待ち")
         XCTAssertTrue(bottleneck.advice(in: .english).contains("passing loop"))
         // Read twice, the same.
         XCTAssertEqual(summary, world.trafficOverlayOperationalSummary(of: world.trafficOverlay()))
@@ -281,7 +281,7 @@ final class TrafficOverlayOperationalDetailTests: XCTestCase {
         let sections = detail.suspendedSectionCount
         XCTAssertEqual(detail.label(in: .english), "Section closed · 1 line affected · \(sections) \(sections == 1 ? "section" : "sections") suspended · Replacement buses advised")
         XCTAssertEqual(detail.label(in: .traditionalChinese), "區間封鎖中 · 影響 1 條路線 · 暫停 \(sections) 個區間 · 建議接駁巴士")
-        XCTAssertEqual(detail.label(in: .japanese), "区間閉鎖中 · 1路線に影響 · \(sections)区間運休 · 代行バスを推奨")
+        XCTAssertEqual(detail.label(in: .japanese), "運転見合わせ中 · 1路線に影響 · \(sections)区間運休 · 代行バスを推奨")
 
         let summary = world.trafficOverlayOperationalSummary(of: world.trafficOverlay())
         XCTAssertEqual(summary.status, .sectionClosure)
@@ -300,7 +300,7 @@ final class TrafficOverlayOperationalDetailTests: XCTestCase {
         XCTAssertEqual(detail.suspendedSectionCount, 0)
         XCTAssertEqual(detail.label(in: .english), "Section closing · 0 lines affected · No service affected")
         XCTAssertEqual(detail.label(in: .traditionalChinese), "區間封鎖準備中 · 影響 0 條路線 · 未影響營運")
-        XCTAssertEqual(detail.label(in: .japanese), "区間閉鎖準備中 · 0路線に影響 · 運行への影響なし")
+        XCTAssertEqual(detail.label(in: .japanese), "運転見合わせ予定 · 0路線に影響 · 運行への影響なし")
         let summary = TrafficOverlayOperationalSummary(bottlenecks: [], closure: detail)
         XCTAssertEqual(summary.statusLine(in: .english), "Section closing · 0 lines affected · No service affected")
     }
@@ -325,6 +325,11 @@ final class TrafficOverlayOperationalDetailTests: XCTestCase {
     /// Every badge has words of its own in each language, and Japanese is
     /// not left in English.
     func testEveryBadgeIsTrilingualAndDistinct() {
+        XCTAssertEqual(SingleTrackMeetBottleneck.Level.severe.text(in: .japanese), "激しい混雑")
+        XCTAssertEqual(SingleTrackMeetBottleneck.Level.deadlock.text(in: .japanese), "立ち往生")
+        XCTAssertEqual(TrackClosureOverlayDetail.Replacement.parallelTrack.text(in: .traditionalChinese), "改走另一股軌道維持運行")
+        XCTAssertEqual(TrackClosureOverlayDetail.Replacement.parallelTrack.text(in: .japanese), "単線運転で運行継続")
+        XCTAssertEqual(TrackClosureOverlayDetail.Replacement.railDetour.text(in: .japanese), "振替輸送を推奨")
         for language in DisplayLanguage.allCases {
             let levels = SingleTrackMeetBottleneck.Level.allCases.map { $0.text(in: language) }
             let statuses = TrafficOverlayOperationalSummary.Status.allCases.map { $0.text(in: language) }
@@ -379,7 +384,7 @@ final class TrafficOverlayOperationalDetailTests: XCTestCase {
         XCTAssertEqual(summary.worstBottleneck, bottleneck)
         XCTAssertEqual(closure.detourSummary(in: .english), "Detour via Orange Line")
         XCTAssertEqual(closure.detourSummary(in: .traditionalChinese), "可改搭 Orange Line")
-        XCTAssertEqual(closure.detourSummary(in: .japanese), "迂回候補: Orange Line")
+        XCTAssertEqual(closure.detourSummary(in: .japanese), "振替候補：Orange Line")
 
         let voiceOver = summary.voiceOverDescription(for: "3 trains cleared to run · 2 waiting", in: .english)
         XCTAssertNotNil(voiceOver)
