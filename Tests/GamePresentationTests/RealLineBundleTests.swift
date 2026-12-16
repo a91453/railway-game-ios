@@ -48,8 +48,9 @@ final class RealLineBundleTests: XCTestCase {
         checkEveryLineIsSoldOnce(taiwan)
         XCTAssertEqual(bundles(of: taiwan).filter { $0.count > 1 }, [["tra:LIUJIA", "tra:NEIWAN"], ["ntdlrt:V", "ntdlrt:VB"]])
         // Decision 1360: the North-Link Line, sold by itself; decision 1363:
-        // the Taitung Line, sold by itself.
-        XCTAssertEqual(taiwan.realLineBundles.count, 17, "19 lines, two pairs")
+        // the Taitung Line, sold by itself; decision 1607: the Taichung
+        // Metro Green Line, sold by itself.
+        XCTAssertEqual(taiwan.realLineBundles.count, 18, "20 lines, two pairs")
         XCTAssertTrue(bundles(of: taiwan).contains([RealBranchLine.northLinkLine]))
         XCTAssertTrue(bundles(of: taiwan).contains([RealBranchLine.taitungLine]))
 

@@ -1168,6 +1168,8 @@ public struct RealBranchLine: Hashable, Sendable {
         ("mrt", "BR", "Wenhu Line", "文湖線", nil, .metro, false),
         ("tymc", "A", "Taoyuan Airport MRT", "桃園機場捷運", nil, .metro, false),
         ("krtc", "C", "Kaohsiung Circular Light Rail", "高雄環狀輕軌", nil, .lightRail, false),
+        // Decision 1607: Taichung Metro Green Line with Beitun Depot past 北屯總站.
+        ("tmrt", "TG", "Taichung Metro Green Line", "臺中捷運綠線", nil, .metro, false),
         // THSR-SALE (decision 993): the Taiwan High Speed Rail, Nangang to
         // Zuoying, the real day's trains (`extract_thsr_runs.py`), with a
         // depot past each end, as the Kyushu Shinkansen is sold (decision 975).
