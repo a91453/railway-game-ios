@@ -281,6 +281,7 @@ Metadata fingerprint · {0}	メタデータのフィンガープリント · {0}
 Metro	地下鉄
 Metropolis	大都会
 Mia	Mia
+Miaoli	苗栗
 Mid-Autumn Festival	中秋節
 Mid-Autumn moon viewing	中秋の月見
 Midday off-peak is quiet here. Shops or leisure spots nearby can fill the daytime lull.	この駅は日中のオフピークが静かです。周辺に商業・レジャー施設を増やすと客流を補えます。
@@ -571,6 +572,7 @@ No saved melodies yet.	保存されたマイメロディはまだありません
 No scheduled delivery yet · earliest yard full in about {0}.	配達ダイヤ未設定・沿線ヤードは最短約{0}で満杯。
 No scheduled freight delivery yet.	貨物配達の運行予定はまだありません。
 No section carries riders yet.	乗客を運ぶ区間はまだありません。
+No section is available for a return trip.	折り返し運転ができる区間はありません。
 No shore near here: a pier stands on the land beside the water, marked pale blue.	近くに岸がありません：桟橋は水際の陸地（水色のマス）に置きます。
 No stamps yet: on a real-world map, run trains that carry passengers to real stations.	スタンプはまだありません：実在の地図で、実在の駅へ乗客を運ぶ列車を運行してください。
 No station adds to it	地価に影響する駅はありません

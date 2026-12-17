@@ -813,6 +813,7 @@ Closing after trains clear	列車が抜け次第、線路閉鎖
 Closing called off. The track stays open.	閉鎖を取り消しました。線路は開いたままです。
 Closing once trains have passed	列車の通過後に閉鎖
 Closing once trains have passed. No new trains are sent this way.	列車の通過後に閉鎖します。新たな列車は入りません。
+Coaches required {0} · Available to dispatch {1} · {2} seats per hour each way	必要なバス {0}台・配車可能 {1}台・片道毎時 {2}席
 Coast	海岸
 Code	路線記号
 Codes: {0}	駅番号：{0}

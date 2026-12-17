@@ -13,6 +13,7 @@ TRA	台鉄
 TRA entries and exits	台鉄の駅別入場・出場
 TRA open data	台鉄オープンデータ
 TRA {0}	台鉄 {0}
+Taichung	台中
 Taichung City Government, Taichung building map (2022, 2024 and 2025); Taipei City Government, Taipei building permit map and Taipei usage permit summaries; New Taipei City Government, New Taipei building permits; Tainan City Government, Tainan usage permits and parcel centres; Hsinchu City Government, Hsinchu City usage permits; Ministry of the Interior, Department of Land Administration, real-price registry of real estate transactions; and the door-number points of Taiwan’s cities and counties by their governments, through OpenAddresses and Overture Maps; used under the Open Government Data License, version 1.0. European Commission, Joint Research Centre (2023): GHS-BUILT-H R2023A, average building height, doi:10.2905/85005901-3A49-48DD-9D19-6261354F56FE, under CC BY 4.0.	台中市政府「台中市建物図」（2022・2024・2025年）、台北市政府「台北市建築執照套絵図」「台北市歴年使用執照摘要」、新北市政府「新北市建築執照存査」、台南市政府「台南市政府使用執照資料」「台南市宗地地号属性資料」、新竹市政府「新竹市使用執照清冊」、内政部地政司「不動産買売実価登録批次資料」、各県市政府の門牌座標（OpenAddresses、Overture Maps 経由）。Open Government Data License, version 1.0 に基づき利用。European Commission, Joint Research Centre (2023): GHS-BUILT-H R2023A（平均建物高さ）、doi:10.2905/85005901-3A49-48DD-9D19-6261354F56FE、CC BY 4.0 に基づき利用。
 Taichung Metro	台中MRT
 Taichung Metro Green Line	台中メトログリーンライン
@@ -531,6 +532,7 @@ The price is on the button.	費用はボタンに表示されています。
 The price is on the button. On double track, the trains each way keep to their own.	費用はボタンに表示されています。複線では、上りと下りの列車がそれぞれ自分の線路を走ります。
 The price is on the button. Time stays paused while you build.	費用はボタンに表示されています。建設中は時間が止まったままです。
 The primary school you build has a new tiled-roof look with a gabled gym, and family restaurants now stand by suburban roads on the Japan map.	自分で建てる小学校が瓦屋根の校舎と切妻屋根の体育館に一新され、日本マップの郊外の道路沿いにファミリーレストランが加わりました。
+The queue will not clear.	待ち列を解消できません。
 The railway's reached Twatutia! Our oolong has sold in New York as 'Formosa Tea' for years, and now people and goods have another way to travel.	鉄道が大稲埕まで来た！うちの烏龍茶は何年も前から「フォルモサ・ティー」としてニューヨークで売れているが、これで人と荷物の行き来にもう一つ道ができた。
 The rain, the typhoon’s wind and the thunder, which the game makes to sound like these recordings in Taipei and Tamsui.	雨、台風の風、雷の音で、ゲームが台北と淡水での次の録音に似せて作っています。
 The real line bends too tightly here	実際の路線のカーブがきつすぎます
@@ -955,6 +957,7 @@ Tunnel {0} m	トンネル {0} m
 Tunnels	トンネル
 Turn On Roads and Buses	道路とバスをオンにする
 Turn a small railway into a great company: {0} of profit in a year, and a company worth {1}.	小さな鉄道を大企業に育てましょう。目標は年間利益{0}、会社の価値{1}です。
+Turn back at {0} · {1} of {2} trainsets · {3} round trips per hour	{0}で折り返し・{2}編成のうち{1}編成を配分・毎時{3}往復
 Turn down	断る
 Turn off Run All Day: after the last train, they go to the depot.	「終日運行」をオフにすると、終電のあと列車は車両基地に入ります。
 Turn off Snap to track to lay a parallel track 4 m or more beside another by hand; "Double" lays both at once.	「線路にスナップ」をオフにすると、他の線路から4 m以上離れた平行線を手で敷けます。「複線」は2本同時に敷きます。
@@ -1087,6 +1090,7 @@ Waiting to be sent out	出庫待ち
 Waiting to download	ダウンロード待ち
 Waiting to sync	同期待ち
 Waiting to take off	離陸待ち
+Waiting {0} · Arriving per hour {1}	待機中 {0}人・毎時さらに {1}人が到着する見込み
 Waiting: {0} opens at {1}	待機中：{0}は{1}に運行開始
 Walk to {0}	{0}まで徒歩
 Walk to {0}, {1} min	{0}まで徒歩 {1}分
@@ -1309,6 +1313,7 @@ Your saves are in your iCloud (synced {0}), so you can go on playing on your oth
 Your weekly challenge days go on Game Center's weekly leaderboard, and your achievements show in Game Center.	週間チャレンジの達成日数はGame Centerの週間ランキングに載り、実績もGame Centerに表示されます。
 Yours to run from today's first train	本日の始発から経営
 Yours to run from tomorrow's first train	明日の始発から経営
+Yuli	玉里
 Yuli Sidings	玉里留置線
 Y{0} {1} {2}	{0}年目 {1} {2}
 Zhudong! They say the cement works and the forest yards were what kept this town busy in my day. We got off here by the hundred, lunch boxes in hand, and the platform was all noise.	竹東だ！わしらのころは、セメント工場と林場がこの町を支えていたそうだ。弁当箱を手に何百人もここで降りて、ホームはいつも大にぎわいだった。
