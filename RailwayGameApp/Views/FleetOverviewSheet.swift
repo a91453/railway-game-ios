@@ -40,6 +40,11 @@ struct FleetOverviewSheet: View {
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
 
+                if !session.world.trains.isEmpty {
+                    FleetTractionCard(session: session)
+                        .listRowBackground(Theme.panel)
+                }
+
                 Section {
                     if session.world.trains.isEmpty {
                         // Decision 122, later: the empty state's picture over its words.
@@ -429,6 +434,94 @@ struct FleetOverviewSheet: View {
         .accessibilityAction {
             session.selectTrain(train.id)
             dismiss()
+        }
+    }
+}
+
+/// Decision 1633. Opening this row is the only action the advisor offers.
+private struct FleetTractionCard: View {
+    private typealias Advisor = TractionPowerNeutralSectionAdvisor
+    let session: GameSession
+    @State private var expanded = false
+    @State private var report: Advisor.Report?
+
+    var body: some View {
+        let language = session.language
+        DisclosureGroup(isExpanded: $expanded) {
+            if expanded {
+                VStack(alignment: .leading, spacing: 10) {
+                    if let report {
+                        contents(report, language: language)
+                    } else {
+                        ProgressView()
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .font(.footnote)
+                .monospacedDigit()
+                .fixedSize(horizontal: false, vertical: true)
+                .task(id: StableKey(session.commandRevision, session.world.trains.count, session.world.geoAnchor, language)) {
+                    report = nil
+                    let snapshot = session.world
+                    let result = await Advisor.report(in: snapshot, language: language)
+                    guard !Task.isCancelled else { return }
+                    report = result
+                }
+            }
+        } label: {
+            Text(verbatim: Advisor.title(in: language))
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Theme.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        }
+        .tint(Theme.primary)
+        .accessibilityIdentifier("fleet.traction")
+    }
+
+    @ViewBuilder
+    private func contents(_ report: Advisor.Report, language: DisplayLanguage) -> some View {
+        Text(verbatim: report.heading)
+            .fontWeight(.semibold)
+            .foregroundStyle(Theme.textPrimary)
+        ForEach(report.supplies) { row in
+            let count = row.count == 1
+                ? language.text("1 train", "1 列")
+                : language.text("\(row.count) trains", "\(row.count) 列")
+            let label = Text(verbatim: row.label).foregroundStyle(Theme.textSecondary)
+            let value = Text(verbatim: count).fontWeight(.semibold).foregroundStyle(Theme.textPrimary)
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    label
+                    Spacer(minLength: 8)
+                    value
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    label
+                    value
+                }
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("fleet.traction.supply.\(row.id)")
+        }
+        Text(verbatim: report.caption)
+            .foregroundStyle(Theme.textSecondary)
+        ForEach(report.crossings) { crossing in
+            Divider()
+            VStack(alignment: .leading, spacing: 4) {
+                Text(verbatim: crossing.title)
+                    .fontWeight(.semibold)
+                Text(verbatim: crossing.supply)
+                    .foregroundStyle(Theme.textSecondary)
+                if let detail = crossing.detail { Text(verbatim: detail) }
+                if let warning = crossing.warning {
+                    Text(verbatim: warning)
+                        .foregroundStyle(Theme.warning)
+                }
+            }
+            .foregroundStyle(Theme.textPrimary)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("fleet.traction.crossing.\(crossing.id)")
         }
     }
 }

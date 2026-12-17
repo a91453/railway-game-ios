@@ -62,6 +62,7 @@ struct StationPanel: View {
     @State private var showsIslandList = false
     /// Decision 1076: the concourse live departure board ("TV mode").
     @State private var showsPIDSBoard = false
+    @State private var highSpeedBoard: StationDepartureBoardAdvisor?
     /// Decision 1091: off-station feeder-bus intelligence card, computed off
     /// the main actor when the selected station or its bus routes change.
     @AppStorage("stationBusTransferExpanded") private var busTransferExpanded = false
@@ -148,6 +149,16 @@ struct StationPanel: View {
         .onChange(of: screen.renamesStationOnOpen) { _, _ in renameIfAsked() }
         .task(id: RidershipKey(world: session.world, station: session.selectedStationID, active: !screen.showsMap3D)) {
             await workOutRidership()
+        }
+        .task(id: departureBoardKey) {
+            guard let key = departureBoardKey else {
+                highSpeedBoard = nil
+                return
+            }
+            let board = await StationDepartureBoardAdvisor.snapshot(
+                world: session.world, station: key.station, region: session.overseasCity?.regionID, language: key.language)
+            guard !Task.isCancelled, highSpeedBoard != board else { return }
+            highSpeedBoard = board
         }
         .task(id: journeyInputs) {
             await workOutJourney()
@@ -343,7 +354,11 @@ struct StationPanel: View {
                 StationDwellLabSection(session: session, station: station.id)
                     .id(station.id)
             }
-        case .departureBoard: departureBoardSection(station)
+        case .departureBoard:
+            departureBoardSection(station)
+            if let board = highSpeedBoard, board.station == station.id, station.operationMode != .closed {
+                StationHighSpeedBoard(board: board).id(station.id)
+            }
         case .journey: journeySection(station)
         case .rename: renameSection(station)
         case .operationMode: operationSection(station)
@@ -529,6 +544,21 @@ struct StationPanel: View {
         }
         guard !Task.isCancelled, let (value, modeShift) = result else { return }
         ridership = (key, value, modeShift)
+    }
+
+    private struct DepartureBoardKey: Equatable {
+        let station: StationID
+        let language: DisplayLanguage
+        let revision: Int
+        let seconds: Int64
+    }
+
+    private var departureBoardKey: DepartureBoardKey? {
+        guard !screen.showsMap3D, !showsPIDSBoard,
+              !session.stationPanelCoversScreen || stationPage == .operations,
+              let id = session.selectedStationID else { return nil }
+        return DepartureBoardKey(station: id, language: session.language,
+                                 revision: session.commandRevision, seconds: session.world.clock.now.seconds)
     }
 
     /// Decision 178: the trains due at the station, a direction at a time,
@@ -2817,6 +2847,119 @@ struct ModeShiftRow: View {
         }
         .font(.footnote)
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// Decision 1628. The direction is local to this card. Its rows only
+/// receive display values, including when SwiftUI measures a narrow list.
+private struct StationHighSpeedBoard: View {
+    let board: StationDepartureBoardAdvisor
+    @State private var selection: ShinkansenDirection?
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        let direction = selection ?? board.initialDirection
+        let rows = board.rows(direction)
+        let stacked = typeSize.isAccessibilitySize
+        Section {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(verbatim: board.title)
+                    .font(.headline)
+                    .accessibilityAddTraits(.isHeader)
+                let layout = stacked
+                    ? AnyLayout(VStackLayout(spacing: 4)) : AnyLayout(HStackLayout(spacing: 4))
+                layout {
+                    choice(.westbound, board.down, selected: direction)
+                    choice(.eastbound, board.up, selected: direction)
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    if rows.isEmpty {
+                        Text(verbatim: board.empty)
+                            .font(.footnote)
+                            .foregroundStyle(AlongTheme.darkColors.textSecondary)
+                    }
+                    ForEach(rows) { @Sendable row in
+                        StationHighSpeedRow(row: row, stacked: stacked)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(10)
+                .background(AlongTheme.darkColors.canvasBackdrop, in: RoundedRectangle(cornerRadius: 10))
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("station.highSpeedBoard")
+        }
+    }
+
+    private func choice(_ direction: ShinkansenDirection, _ label: String, selected: ShinkansenDirection) -> some View {
+        Button {
+            selection = direction
+        } label: {
+            Text(verbatim: label)
+                .font(.subheadline.bold())
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .foregroundStyle(direction == selected ? Theme.onPrimary : Theme.textPrimary)
+                .background(direction == selected ? Theme.primary : Theme.chip, in: RoundedRectangle(cornerRadius: 8))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(direction == selected ? .isSelected : [])
+        .accessibilityIdentifier(direction == .westbound ? "station.highSpeedBoard.down" : "station.highSpeedBoard.up")
+    }
+}
+
+private struct StationHighSpeedRow: View {
+    let row: StationDepartureBoardAdvisor.Row
+    let stacked: Bool
+    private var colors: AlongColors { AlongTheme.darkColors }
+
+    private var statusColor: Color {
+        switch row.status {
+        case .onTime: colors.statusGreen
+        case .delayed: colors.statusOrange
+        case .departing: colors.accentTeal
+        case .departed: colors.textSecondary
+        }
+    }
+
+    var body: some View {
+        let layout = stacked
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
+        VStack(alignment: .leading, spacing: 4) {
+            layout {
+                Text(verbatim: row.departureHHMM)
+                    .font(.system(.headline, design: .monospaced))
+                    .foregroundStyle(colors.accentAmber)
+                    .layoutPriority(1)
+                Text(verbatim: row.service)
+                    .font(.caption.bold())
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 3)
+                    .foregroundStyle(colors.onAccentTeal)
+                    .background(colors.accentTeal, in: RoundedRectangle(cornerRadius: 4))
+                Text(verbatim: row.numberText)
+                    .font(.subheadline.bold())
+            }
+            Text(verbatim: row.destination)
+                .font(.body.bold())
+            layout {
+                Text(verbatim: row.platform)
+                    .foregroundStyle(colors.textSecondary)
+                Text(verbatim: row.statusText)
+                    .bold()
+                    .foregroundStyle(statusColor)
+            }
+            .font(.footnote)
+        }
+        .monospacedDigit()
+        .foregroundStyle(colors.textPrimary)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(8)
+        .background(colors.surfaceInset, in: RoundedRectangle(cornerRadius: 6))
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("station.highSpeedBoard.row.\(row.id)")
     }
 }
 

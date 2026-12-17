@@ -46,6 +46,7 @@ Pattern {0} ({1}) calls at {2}. Remove that pattern first: in the Lines panel, t
 Pattern {0} ({1}) calls at {2}. Remove that pattern first: in the Lines panel, turn on Advanced and tap Remove This Pattern under it.	停車パターン{0}（{1}）が{2}に停車します。先にそのパターンを削除してください：路線パネルで「詳細設定」をオンにし、その下の「この停車パターンを削除」をタップします。
 Pause	一時停止
 Pause for important events	重要なイベントで一時停止
+Pause ticket sales into the closed section.	運転見合わせ区間への乗車券の発売を一時停止します。
 Paused	一時停止中
 Paused while you build, so every edit can be undone. Leave the tool or press play to go on.	建設中は一時停止し、すべての編集を取り消せます。ツールを離れるか再生を押すと再開します。
 Paused: {0}.	一時停止中：{0}。
@@ -59,6 +60,7 @@ Peak	ピーク
 Peak trains	ピーク時列車
 Peak/Off-peak (no night)	ピーク／オフピーク（夜間なし）
 Peak/Off-peak + Night	ピーク／オフピーク＋夜間
+Penghu Airport	澎湖空港
 People	人数
 People and Riders	人口と利用者
 People served	サービス人口
@@ -118,6 +120,7 @@ Platform length	ホームの長さ
 Platform not set, {0} min	ホーム未指定 {0}分
 Platform on track {0} ({1} m)	線路{0}のホーム（{1} m）
 Platform on track {0} · route chosen automatically	ホームは線路 {0} · 経路は自動
+Platform pending	番線未定
 Platform screen doors	ホームドア
 Platform upkeep	ホーム維持費
 Platform upkeep (daily)	ホーム維持費（日次）
@@ -148,6 +151,7 @@ Potential	潜在需要
 Power	力行
 Power systems differ on {0}.	{0}の電化方式が一致しません。
 Power {0}	力行{0}
+Practice only. No buses will be dispatched and no fees charged.	訓練用の試算です。実際の配車や支払いはありません。
 Prefecture Packs ({0}/{1})	各県の地図パック（{0}/{1}）
 Preparing the map…	地図を準備中…
 Preview bar 1 of {0}	{0}の1小節目を試聴
@@ -193,9 +197,11 @@ Puts the 3D buttons away so the flat map runs smoothly on older devices.	3Dボ�
 Puts the controls away and lets the camera move between your trains, stations and lines, and the real trains running on the map. Tap the screen to come back.	操作ボタンを隠し、あなたの列車・駅・路線や地図上を走る実在の列車の間をカメラが巡ります。画面をタップすると戻ります。
 Puts the platform on the nearest track, named {0}.	最寄りの線路にホームを置き、駅名を{0}にします。
 Puts the trackside camera away and follows the train again.	沿線撮影カメラをしまい、また列車を追いかけます。
+Qimei Airport	七美空港
 Qingming	清明節
 Quadruple track	複々線
 Quarter	4分音符
+Queue clears in {0} min.	約{0}分で待ち列が解消する見込みです。
 Queued behind {0} for a platform at {1}	{1}のホーム待ちで{0}の後ろに待機
 Quiet	空いている
 Quit it and open it again.	終了してから、もう一度開いてください。
@@ -278,7 +284,9 @@ Redid the edit.	編集をやり直しました。
 Redo	やり直す
 Redo is off during the tutorial.	チュートリアル中はやり直せません。
 Reference photograph	参考写真
+Reference train · {0}	参考車両・{0}
 Refreshed the HUD, economy panel, build rail, follow bar and Settings appearance cards; opening a panel in 3D gently shifts the camera aside.	HUD・収支パネル・建設レール・列車追従バーと設定の外観カードを刷新し、3Dでパネルを開くとカメラが滑らかに譲るようになりました。
+Regional examples only. Speeds and distances are game estimates.	この地域の代表例です。速度と距離はゲーム内の試算値です。
 Regional sight limit {0} km/h	この地域の見通し運転の上限 {0} km/h
 Registered Man-made Slopes	登録人工斜面
 Registered Man-made Slopes, Geotechnical Engineering Office, Civil Engineering and Development Department, Government of the Hong Kong SAR, via the CSDI Portal and DATA.GOV.HK, used under the Terms and Conditions of Use of GEO Data and DATA.GOV.HK’s Terms and Conditions of Use; the Government keeps its intellectual property rights in the data. Simplified for the game into outlines and walls: not the original official records.	登録人工斜面（Registered Man-made Slopes）、香港特別行政区政府土木工程拓展署土力工程処、CSDI Portal および DATA.GOV.HK 経由。GEO データ利用規約および DATA.GOV.HK の利用規約に基づき利用。データの知的財産権は香港特別行政区政府に帰属します。ゲーム用に斜面の輪郭と擁壁に簡略化しており、公式記録の原本ではありません。
@@ -335,6 +343,7 @@ Repayment quote expired: cannot repay early now.	繰上返済の見積もりの�
 Repayment quote updated: paying today now costs {0}. Confirm again to repay.	繰上返済の見積もりが更新されました：本日の返済額は合計{0}です。もう一度確認してください。
 Repayment quote updated: today's total is {0}, {1} short of cash.	繰上返済の見積もりが更新されました：本日の返済額は{0}で、現金が{1}不足しています。
 Repeated station	駅の重複
+Replacement buses and train turnbacks during a closure	運転見合わせ区間のバス代行輸送と両端での折り返し運転の試算
 Replay it from the game menu. Next, extend your line to the next town.	ゲームメニューからいつでも見直せます。次は路線を隣の町まで延ばしましょう。
 Report a Problem	問題を報告
 Reports	レポート
@@ -486,8 +495,10 @@ Sails today, 7:00–{0}:00	本日運航 7:00〜{0}:00
 Same as {0}	{0}と同じ
 Same level as {0}	{0}と同じ階
 Sample cash	シナリオの現金
+Sandiaoling · end of electrification	三貂嶺・電化区間終端
 Santa's sleigh	サンタのそり
 Sanying Line train	三鶯線の車両
+Sanyo	山陽
 Sanyo Shinkansen	山陽新幹線
 Sanyo Shinkansen trains from Hakata now keep to their own track up to Kokura, so fewer run late and fewer departures from Kokura are missed.	博多発の山陽新幹線が小倉まで自分の進行方向の線路を走るようになり、遅れや小倉での発車漏れが減りました。
 Sasebo Station on Kyushu's map now has its own 3D station building and elevated platforms.	九州マップの佐世保駅に、専用の3D駅舎と高架ホームが加わりました。
@@ -566,6 +577,7 @@ Select a station on the map first.	先に地図で駅を選んでください。
 Select a station on the map to add it to the new line.	地図で駅を選んで新しい路線に追加してください。
 Select the station to send {0} to.	{0}を送る駅を選んでください。
 Selected	選択中
+Self power required	自力走行が必要
 Sell	売却
 Sell Route	路線を売却
 Sell day passes at {0}	1日乗車券を{0}で販売
@@ -638,6 +650,9 @@ Shift Report	乗務総評
 Shift stop {0}	乗務{0}駅目
 Shift: 1 stop · {0} points	この乗務：1駅 · {0}点
 Shift: {0} stops · {1} points	この乗務：{0}駅 · {1}点
+Shimonoseki → Moji AC/DC dead section	下関 → 門司 交直デッドセクション
+Shinkansen	新幹線
+Shinkansen departures	新幹線の発車案内
 Shisizhang Depot	十四張車両基地
 Shop	商店
 Shoppers ride your trains to it at dawn and home before ten; its stall rents are its income. Closed on Mondays.	買い物客が夜明けにあなたの列車で訪れ、10時前に帰ります。屋台の賃料が収入です。月曜定休。
