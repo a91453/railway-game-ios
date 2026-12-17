@@ -295,6 +295,7 @@ Air routes now look at runway length, so a short island runway is no longer sold
 Aircraft	機材
 Aircraft ({0})	機材（{0}）
 Aircraft running costs	航空機運航費
+Aircraft stands and turnaround	駐機スポットと折り返し整備
 Aircraft up close	飛行機を間近で
 Airport	空港
 Airport Line	空港線
@@ -339,6 +340,7 @@ Already on this track: {0}’s platform, {1} m along	既設：{0}のホーム、
 Already on {0}	すでに{0}で運行中
 Always {0}	常に{0}
 Amagasaki Depot	尼崎車庫
+Amakusa Airport	天草空港
 Americas	南北アメリカ
 Amount	金額
 Amount {0}	金額 {0}
@@ -381,6 +383,7 @@ Arriving Soon	まもなく到着
 Articulated Bus	連節バス
 As real	実際どおり
 Asia	アジア
+Aso Kumamoto Airport	阿蘇くまもと空港
 Assets	資産
 Assets written off	資産除却損
 Assign a Train…	列車を割り当て…
@@ -397,9 +400,13 @@ At busy hours it crowds to {0} of its room, at the ordinary fare.	混雑時は�
 At its busiest a train was {0}% full yesterday. Fewer or shorter trains would carry everyone for less.	昨日、最も混んだ列車でも乗車率は{0}%でした。列車を減らすか短くすれば、より安く全員を運べます。
 At its busiest a train was {0}% full yesterday: full enough, with room to spare.	昨日、最も混んだ列車の乗車率は{0}%：十分に乗っていて、余裕もあります。
 At its stand	スポットに駐機中
+At least {0} min from landing to pushback (based on {1})	着陸からプッシュバックまで最短{0}分（{1}を参考）
 At most {0} trains an hour can leave, so a {1} round trip fits {2}, one every {3}. More trains would only wait their turn.	1時間あたり最大{0}本まで発車できるため、往復{1}では{2}（{3}間隔）が上限です。これ以上増発しても発車待ちになるだけです。
 At right angles to the track	線路と直角
 At {0}	{0}に停車中
+At {0} m the adjacent stand is unrestricted.	間隔が{0} mなら、隣のスポットに制限はありません。
+At {0} m the adjacent stand must stay empty.	間隔が{0} mなら、隣のスポットは空けておく必要があります。
+At {0} m the adjacent stand takes wingspans up to {1} m.	間隔が{0} mなら、隣のスポットは翼幅{1} m以下の機材に限ります。
 At {0} · leaves {1}	{0}に停泊中 · {1}発
 At {0}, last stop	{0}に停車中、終点
 At {0}, leaves {1}	{0}に停車中、{1}発
@@ -454,6 +461,7 @@ Battery Saver	省電力
 Before that	それ以前
 Behind	後方
 Beimen station of the Alishan Forest Railway has its own historic timber building, and Fenqihu has its old wooden engine shed.	阿里山森林鉄道の北門駅が歴史ある木造駅舎になり、奮起湖には古い木造の車庫が加わりました。
+Below ICAO C	ICAOコードC未満
 Best day's riders	1日最多利用者
 Best on busy main lines: big cars that take crowds.	利用者の多い幹線向き：大きな車両で混雑をさばけます。
 Best on long-distance runs: comfortable for long rides.	長距離向き：長く乗っても快適です。
@@ -725,6 +733,7 @@ Charge by distance from {0}	距離制運賃にする（{0}から）
 Checked every midnight in your own games; the demos do not count. Kept on this device.	自分のゲームで毎日深夜0時に判定します。デモは対象外です。この端末に記録されます。
 Cherry blossom, ginkgo, zelkova, spruce, cypress, palm trees, and flowering shrubs now enrich streets, stations, and hills.	街路や駅前、山林に桜・イチョウ・ケヤキ・トウヒ・ヒノキ・ヤシや花の低木が加わりました。
 Chi Gu No. 2	旗鼓二号
+Chiayi Airport	嘉義空港
 Chime name	チャイム名
 Choose a Destination	目的地を選択
 Choose a Station	駅を選択
@@ -750,6 +759,7 @@ Chu-Kuang, E500 locomotive	莒光号（E500電気機関車）
 Chu-Kuang, R100 diesel	莒光号（R100ディーゼル機関車）
 Chu-Kuang, R200 diesel	莒光号（R200ディーゼル機関車）
 Chubu	中部
+Chubu Centrair International Airport	中部国際空港
 Chuseok	チュソク
 Circular Line	環状線
 Circular Line train	環状線車両

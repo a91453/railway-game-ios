@@ -58,6 +58,7 @@ Peak	ピーク
 Peak trains	ピーク時列車
 Peak/Off-peak (no night)	ピーク／オフピーク（夜間なし）
 Peak/Off-peak + Night	ピーク／オフピーク＋夜間
+Penghu Airport	澎湖空港
 People	人数
 People and Riders	人口と利用者
 People served	サービス人口
@@ -189,6 +190,7 @@ Puts the 3D buttons away so the flat map runs smoothly on older devices.	3Dボ�
 Puts the controls away and lets the camera move between your trains, stations and lines, and the real trains running on the map. Tap the screen to come back.	操作ボタンを隠し、あなたの列車・駅・路線や地図上を走る実在の列車の間をカメラが巡ります。画面をタップすると戻ります。
 Puts the platform on the nearest track, named {0}.	最寄りの線路にホームを置き、駅名を{0}にします。
 Puts the trackside camera away and follows the train again.	沿線撮影カメラをしまい、また列車を追いかけます。
+Qimei Airport	七美空港
 Qingming	清明節
 Quarter	4分音符
 Queue clears in {0} min.	約{0}分で待ち列が解消する見込みです。

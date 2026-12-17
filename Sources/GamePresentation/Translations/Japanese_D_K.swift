@@ -274,6 +274,7 @@ Estimate · 1 stretch	工事見積 · 1区間
 Estimate · {0} stretches	工事見積 · {0}区間
 Estimated fleet power systems	保有車両の電源方式（推定）
 Estimated people: {0}	推定人口：{0}人
+Estimates use the largest aircraft serving each airport. Overnight parking assumes your fleet returns to its home airport.	各空港に就航する最大の機材で試算します。夜間は自社の全機が出発空港に戻って駐機する想定です。
 Europe	ヨーロッパ
 Evacuate passengers and offer full refunds.	乗客を避難させ、運賃を全額払い戻します。
 Evening	夕方
@@ -301,6 +302,7 @@ Every {0} min · {1} buses	{0} 分間隔・{1} 台
 Every {0} min · {1} buses · {2} riders/day	{0} 分間隔・{1} 台・昨日 {2} 人
 Everyone gets the same map until Sunday night, Taiwan time: {0} days left.	台湾時間の日曜深夜まで全員が同じ地図で遊びます：残り{0}日。
 Everyone gets this map this week. {0} The fewer days it takes, the better.	今週は全員が同じ地図で遊びます。{0}かかった日数が少ないほど高評価です。
+Example · {0}	例 · {0}
 Exhibition	展示会
 Exhibits	展示
 Exhibits…	展示…
@@ -569,6 +571,7 @@ Grand station hall	大駅舎
 Grand temple	大寺院
 Granny Peng	彭阿婆
 Green	緑
+Green Island Airport	緑島空港
 Grey	グレー
 Ground	地面
 Ground 0 m	地上 0 m
@@ -671,6 +674,7 @@ Holidays, weather and typhoons	祝日・天気・台風
 Holidays, weather and typhoons disturb the traffic gently.	休日・天気・台風が交通に少し影響します。
 Holidays, weather and typhoons disturb the traffic in full.	休日・天気・台風が交通にフルに影響します。
 Home	ふるさと
+Home fleet {0} · Stand capacity unknown	配備機材{0}機 · スポット数不明
 Homes	住宅
 Homes & Commerce	住宅・商業
 Hong Kong	香港
@@ -762,6 +766,7 @@ How trains leave: 	発車方式：
 Hsinchu City usage permits	新竹市使用執照
 Hsinchu is a big city, and plenty of people ride from the first day; only past Zhuzhong does the line climb into the hills. A short train fills up fast here, so lengthen it or add another early, and keep fares kind enough that people along the line will ride.	新竹は大都市なので、初日から大勢が乗ります。線路が山へ登っていくのは竹中から先です。短い列車はすぐ満員になるので、早めに列車を長くするか増やしましょう。沿線の人が乗ってくれるよう、運賃は控えめに。
 Hsinchu, Old Taichung, Dongshan, and Chishang stations now have their real-life station buildings in the 3D map.	3Dマップの新竹・旧台中・冬山・池上の4駅が実物を再現した専用駅舎になりました。
+Hualien Airport	花蓮空港
 Hualien Depot	花蓮機務段
 I lived to see it, and not just one tower either. This city came here by train.	生きているうちに見られた。しかも1棟だけじゃない。この都市は鉄道に乗ってやって来たんだ。
 I met a schoolkid on the train today who used to see his friends in the next town only on weekends. Now he just hops on after class.	今日、列車で中学生に会ったの。前は隣町の友達に週末しか会えなかったのに、今は放課後にひょいと乗って会いに行けるんだって。
@@ -777,6 +782,7 @@ If high-speed rail like {0} (average delay {1} min) ran these {2} km, trains wou
 If signalling fails or the section closes	信号故障・線路閉鎖時の試算
 If you hear nothing, turn off silent mode and turn the volume up.	聞こえないときは、消音モードをオフにして音量を上げてください。
 If you want towers around a station, you have to carry everyone off its platform. Wherever people are left waiting, add trains there first.	駅の周りにビルを建てたいなら、ホームの人を全員運ばなければなりません。待たされる人がいる所から、まず列車を増やしましょう。
+Iki Airport	壱岐空港
 Ikoma · Keihanna and Nara lines	生駒・けいはんな線と奈良線
 Import	読み込み
 Import Code	コードを読み込む
@@ -882,6 +888,7 @@ Its stops come down and its buses go. Nothing is refunded.	停留所は撤去さ
 Its stops reach up to {0} trips a day, about {1} min door to station	停留所周辺で1日最大{0}旅客、家から駅まで約{1}分
 Its trains finish the trip they are on.	列車は運行中の便を最後まで走ります。
 Its {0} {1} sold with it, for {2}.	その列車{0}本も一緒に{2}で売却されます。
+Iwakuni Kintaikyo Airport	岩国錦帯橋空港
 JR Central 313 series	JR東海 313系
 JR Central 315 series	JR東海 315系
 JR Kyushu ASO BOY!	JR九州 あそぼーい！
@@ -929,6 +936,7 @@ Jumps the camera to this viewpoint.	カメラをこの視点に移動します�
 Just Look	見るだけ
 KTX recording	KTXの録音
 Kagoshima	鹿児島
+Kagoshima Airport	鹿児島空港
 Kagoshima City Tram	鹿児島市電
 Kagoshima City Tram 1000 / 7000 / 7500 types	鹿児島市電 1000・7000・7500形
 Kagoshima City Tram 1000 type	鹿児島市電 1000形
@@ -958,6 +966,7 @@ Kansai’s station buildings	京阪神の駅舎
 Kansai’s street levels	京阪神の道路の高さ
 Kansai’s terrain	京阪神の地形
 Kanto	関東
+Kaohsiung International Airport	高雄国際空港
 Kaohsiung Metro	高雄MRT
 Kaohsiung Metro Orange Line	高雄メトロオレンジライン
 Kaohsiung Metro Red Line	高雄メトロレッドライン
@@ -1003,6 +1012,7 @@ Kita-Osaka 9000 / 8000 / Series 30000	北大阪急行9000形／8000形／30000�
 Kita-Osaka 9000 series	北大阪急行9000形
 Kita-Osaka Kyuko 8000 series	北大阪急行 8000形
 Kita-Osaka Kyuko 9000 series	北大阪急行 9000形
+Kitakyushu Airport	北九州空港
 Kitakyushu Monorail	北九州モノレール
 Kobe Airport	神戸空港
 Kobe Airport is on the Kansai map, and Japan's airports count their domestic and international passengers apart.	京阪神マップに神戸空港を追加し、日本の各空港で国内線と国際線の旅客数を分けて集計するようになりました。
@@ -1021,6 +1031,7 @@ Kurume Station on Kyushu's map now has its elevated Shinkansen vault and twin re
 Kurume Station on the Japan map now has its curved-glass Shinkansen viaduct hall and twin red-brick arched entrances.	九州の久留米駅が、九州新幹線の曲面ガラス高架駅舎と東西の赤れんがアーチ駅口になりました。
 Kyoto Municipal Subway 20 series	京都市営地下鉄 20系
 Kyoto Subway Series 20	京都市営地下鉄20系
+Kyushu Saga International Airport	九州佐賀国際空港
 Kyushu Shinkansen	九州新幹線
 Kyushu and Yamaguchi	九州・山口
 Kyushu and Yamaguchi place names	九州・山口の地名

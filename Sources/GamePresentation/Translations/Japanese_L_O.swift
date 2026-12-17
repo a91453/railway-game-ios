@@ -35,6 +35,7 @@ Lands at {0}	{0}着予定
 Language	言語
 Lantau, Hong Kong · opened 18 September 2006	香港・ランタオ島 · 2006年9月18日開業
 Lantern Festival	元宵節ランタン祭り
+Lanyu Airport	蘭嶼空港
 Lap {0} · legs {1}	1周 {0} · 各区間 {1}
 Lapland’s hills and river valleys: how high the ground is where track is laid, and the hill shading of the map.	ラップランドの丘と川の谷：線路を敷く場所の地面の高さと、地図の陰影起伏。
 Lapland’s place names	ラップランドの地名
@@ -248,6 +249,7 @@ Map packs: {0}	地図パック：{0}
 Map seed	地図シード
 Map, {0} by {1} kilometres	地図、{0}×{1} km
 Map: {0} of {1} tiles	地図：{0}／{1}マス
+Mapped stands {0} · Home fleet {1}	地図上のスポット数{0} · 配備機材{1}機
 Maps open again on the phones that could not read them after a map update.	地図の更新後に一部の端末で地図を読み込めなかった問題を直しました。
 Marina	マリーナ
 Market	商店街
@@ -300,6 +302,7 @@ Ministry of the Interior and Bureau of Cultural Heritage data under the Open Gov
 Ministry of the Interior, Department of Land Administration: real-price registry of real estate transactions, sales of 2021 to 2026; Ministry of the Interior: township boundaries; and the door-number points of Taiwan’s cities and counties by their governments, through OpenAddresses and Overture Maps. Used under the Open Government Data License, version 1.0. The game takes each sale’s land price over the country’s median of the same zone, on cells of about 230 m.	内政部地政司：不動産取引の実価登録（2021〜2026年の売買）。内政部：郷鎮市区の境界。各県市政府の門牌座標（OpenAddresses、Overture Maps 経由）。Open Government Data License, version 1.0 に基づき利用。ゲームでは各売買の土地単価を全国の同じ用途地域の中央値と比べ、約230mのメッシュで集計しています。
 Ministry of the Interior, Department of Statistics: population of the basic statistical areas (December 2024) and the basic statistical areas’ boundaries; Ministry of the Interior, Department of Household Registration: households and population by village (December 2020); Directorate-General of Budget, Accounting and Statistics: the 2020 Population and Housing Census (residents by township) and the 2021 Industry, Commerce and Service Census (persons engaged by township). Used under the Open Government Data License, version 1.0. The game spreads each area’s people over its buildings, and each township’s jobs over OpenStreetMap’s shops, offices, schools, sights and industrial land (© OpenStreetMap contributors, ODbL 1.0), on cells of about 230 m.	内政部統計処：基本統計区の人口（2024年12月）と基本統計区の境界。内政部戸政司：村里別の世帯数と人口（2020年12月）。行政院主計総処：2020年人口及住宅普査（郷鎮市区別の常住人口）と2021年工業及服務業普査（郷鎮市区別の従業員数）。Open Government Data License, version 1.0 に基づき利用。ゲームでは各区の人口を区内の建物に、各郷鎮市区の就業者を OpenStreetMap の店舗、オフィス、学校、観光地、工業地（© OpenStreetMap contributors, ODbL 1.0）に、約230mのメッシュで配分しています。
 Minutes between trains	運転間隔（分）
+Miyazaki Airport	宮崎空港
 Mizuho and Sakura through trains no longer get stuck at Kokura or Kagoshima-Chuo, and buying the Sanyo Shinkansen at any hour brings them.	「みずほ」「さくら」直通列車が小倉や鹿児島中央で立ち往生しなくなり、何時に山陽新幹線を買収しても直通運転が始まります。
 Mizuho and Sakura through trains now run straight across the Kyushu and Sanyo Shinkansen between Kumamoto and Kokura, stopping for two minutes at Hakata.	九州新幹線と山陽新幹線を買収すると、「みずほ」「さくら」直通列車が熊本〜小倉間を博多2分停車で直通運転します。
 Modern	現代
@@ -377,6 +380,7 @@ NEW	初目撃
 NOAA NCEI: Global Summary of the Day	NOAA NCEI：Global Summary of the Day
 NW	北西
 Nagasaki	長崎
+Nagasaki Airport	長崎空港
 Nagasaki Electric Tramway	長崎電気軌道
 Nagasaki tram 3000 / 5000 / 6000 types	長崎電気軌道 3000・5000・6000形
 Nagasaki tram 3000 type	長崎電気軌道 3000形
@@ -504,6 +508,7 @@ No Saves Yet	セーブデータはまだありません
 No Upcoming Departures	発車予定の列車はありません
 No accounts yet	まだ明細がありません
 No active line serves this station yet. Assign a line and trains to see live departures here.	この駅に停車する運行中の路線はまだありません。路線と列車を割り当てると、ここに発車案内が表示されます。
+No adjacent stand estimate for this size.	この機材では隣のスポットの制限を試算できません。
 No boats: it does not sail.	船がないため運航していません。
 No buses: it does not run.	バスなし：運休中です。
 No buses: the route does not run.	バスなし：路線は運行しません。
@@ -715,6 +720,7 @@ Office workers ride your trains to it in the morning and home late in the evenin
 Offices	オフィス
 Official Melodies	公式発車メロディ
 Offline plain-text ATL1: codes share any custom melody without an internet connection.	ATL1:のテキスト共有コードで、ネット接続なしに自作メロディをやり取りできます。
+Oita Airport	大分空港
 Old town	古い町並み
 Oldest first	古い順
 On	オン
@@ -929,6 +935,7 @@ Other Asia	その他のアジア
 Other Effects	その他の効果音
 Other Europe	その他のヨーロッパ
 Other Oceania and Africa	その他のオセアニア・アフリカ
+Other airports	その他の空港
 Other regions unlock when flights begin. Rovaniemi is always available.	ほかの地域は航空路線が開通すると遊べます。ロヴァニエミはいつでも遊べます。
 Our investigation finds more and more people moving near the stations, and agents say land by the station is the hottest property in town.	取材の結果、駅の近くに引っ越す人がますます増えていることがわかりました。不動産業者によると、駅前の土地は町いちばんの人気物件だそうです。
 Out of days	時間切れ
@@ -952,6 +959,8 @@ Over the limit for {0} s	{0}秒間速度超過
 Over the {0} MiB limit by {1} B	上限 {0} MiB を {1} B 超過
 Over water: bridge or tunnel	水上：橋かトンネルで
 Overhead Crane	天井クレーン
+Overnight stand shortage · {0}	夜間駐機は{0}機分不足
+Overnight stands left · {0}	夜間駐機の空きは{0}機分
 Overseas Maps	海外の地図
 Overtake	追い越し
 Overtaking	待避駅

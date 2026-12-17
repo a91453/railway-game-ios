@@ -15,6 +15,7 @@ TRA open data	台鉄オープンデータ
 TRA {0}	台鉄 {0}
 Taichung	台中
 Taichung City Government, Taichung building map (2022, 2024 and 2025); Taipei City Government, Taipei building permit map and Taipei usage permit summaries; New Taipei City Government, New Taipei building permits; Tainan City Government, Tainan usage permits and parcel centres; Hsinchu City Government, Hsinchu City usage permits; Ministry of the Interior, Department of Land Administration, real-price registry of real estate transactions; and the door-number points of Taiwan’s cities and counties by their governments, through OpenAddresses and Overture Maps; used under the Open Government Data License, version 1.0. European Commission, Joint Research Centre (2023): GHS-BUILT-H R2023A, average building height, doi:10.2905/85005901-3A49-48DD-9D19-6261354F56FE, under CC BY 4.0.	台中市政府「台中市建物図」（2022・2024・2025年）、台北市政府「台北市建築執照套絵図」「台北市歴年使用執照摘要」、新北市政府「新北市建築執照存査」、台南市政府「台南市政府使用執照資料」「台南市宗地地号属性資料」、新竹市政府「新竹市使用執照清冊」、内政部地政司「不動産買売実価登録批次資料」、各県市政府の門牌座標（OpenAddresses、Overture Maps 経由）。Open Government Data License, version 1.0 に基づき利用。European Commission, Joint Research Centre (2023): GHS-BUILT-H R2023A（平均建物高さ）、doi:10.2905/85005901-3A49-48DD-9D19-6261354F56FE、CC BY 4.0 に基づき利用。
+Taichung International Airport	台中国際空港
 Taichung Metro	台中MRT
 Taichung Metro Green Line	台中メトログリーンライン
 Taichung Metro Green Line train	台中メトログリーンライン車両
@@ -25,6 +26,7 @@ Taichung building map (2022)	台中市建物図（2022年）
 Taichung building map (2024)	台中市建物図（2024年）
 Taichung building map (2025)	台中市建物図（2025年）
 Taichung's 3D map now draws its buildings from the city's own building map: every street lined as it really is, and nearly three times as many buildings.	台中市の3D地図は市の建物図を使うようになりました。どの通りも実際どおりに建物が並び、建物の数は約3倍になりました。
+Tainan Airport	台南空港
 Tainan and Chiayi stations now have their own historic station buildings on the 3D map.	台南駅と嘉義駅の2つの歴史的駅舎が、3Dマップ上で専用モデルになりました。
 Tainan parcel centres	台南市宗地資料
 Tainan usage permits	台南市使用執照
@@ -34,6 +36,7 @@ Taipei Metro C371	台北MRT C371
 Taipei Metro C381	台北MRT C381
 Taipei Metro entries and exits	台北MRTの駅別入場・出場
 Taipei Metro {0}	台北MRT {0}
+Taipei Songshan Airport	台北松山空港
 Taipei building permit map	台北市建築執照套絵図
 Taipei garbage truck stops and routes	台北市ごみ収集車の停車地点と経路
 Taipei religious buildings 3D models	台北市宗教建築3Dモデル
@@ -41,6 +44,7 @@ Taipei temple models	台北の寺廟モデル
 Taipei usage permit summaries	台北市使用執照摘要
 Taipei · opened 4 July 2007	台北 · 2007年7月4日開業
 Taipei, {0} lines · {1}	台北、{0}路線 · {1}
+Taitung Airport	台東空港
 Taitung Depot	台東機務分段
 Taitung Line	台東線
 Taiwan	台湾
@@ -1242,6 +1246,7 @@ Xiaowei	小葳
 Xiaoyu	小宇
 Xiluo Bridge and the old Dashu iron bridge now stand over their rivers, and long Taiwan ferry routes sail a Xiaoliuqiu fast ferry.	西螺大橋と大樹旧鉄橋が川に架かり、台湾の長距離フェリーは小琉球の高速船になりました。
 Xiulan	秀蘭
+Yamaguchi Ube Airport	山口宇部空港
 Yard full (0 t free); assign a scheduled freight train to clear it.	貨物ヤードが満杯です（空き0 t）。定期の貨物列車を割り当ててください。
 Yard full (0 t free); next delivery in about {0}.	貨物ヤードが満杯です（空き0 t）。次便の配達まで約{0}です。
 Year	年
