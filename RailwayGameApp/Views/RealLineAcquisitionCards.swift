@@ -500,6 +500,12 @@ struct AirRoutesPage: View {
                     Text(verbatim: language.text("Your air routes", "我的航線"))
                 }
             }
+            if let snapshot = AirportApronTurnaroundAdvisor(world: session.world, language: language) {
+                Section {
+                    AirportApronCard(snapshot: snapshot)
+                        .id(MapPackDownloads.changes)
+                }
+            }
             ForEach(session.world.airports, id: \.id) { airport in
                 let routes = listings.filter { $0.airport == airport.id }
                 if !routes.isEmpty {
@@ -637,6 +643,81 @@ struct AirRoutesPage: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("air.card")
+    }
+}
+
+/// Decision 1630. Keep only stand counts for the lifetime of this map pack
+/// revision. Changing a route or the language reuses the same airfields.
+private struct AirportApronCard: View {
+    let snapshot: AirportApronTurnaroundAdvisor
+    @State private var counts: [String: Int]?
+    @State private var card: AirportApronTurnaroundAdvisor.Card?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if let card, let first = card.rows.first {
+                Text(verbatim: card.title)
+                    .font(.headline)
+                    .foregroundStyle(Theme.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
+                AirportApronRow(row: first)
+                if card.rows.count > 1 {
+                    DisclosureGroup {
+                        ForEach(card.rows.dropFirst()) { @Sendable row in
+                            Divider()
+                            AirportApronRow(row: row)
+                        }
+                    } label: {
+                        Text(verbatim: card.more)
+                            .frame(minHeight: 44)
+                    }
+                    .accessibilityIdentifier("air.apron.more")
+                }
+                Text(verbatim: card.note)
+                    .font(.footnote)
+                    .foregroundStyle(Theme.textSecondary)
+            } else {
+                ProgressView()
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("air.apron")
+        .task(id: snapshot) {
+            if counts == nil {
+                let file = BaseMapFiles.airfields
+                let loaded = try? await AirportApronTurnaroundAdvisor.standCounts {
+                    BaseMapFiles.readAirfields(file)
+                }
+                guard !Task.isCancelled else { return }
+                counts = loaded
+            }
+            guard let counts, let result = try? await snapshot.card(standCounts: counts),
+                  !Task.isCancelled else { return }
+            card = result
+        }
+    }
+}
+
+private struct AirportApronRow: View {
+    let row: AirportApronTurnaroundAdvisor.Row
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(verbatim: row.name)
+                .font(.subheadline.bold())
+                .foregroundStyle(Theme.textPrimary)
+            Text(verbatim: row.turnaround)
+                .foregroundStyle(Theme.textSecondary)
+            Text(verbatim: row.adjacent)
+                .foregroundStyle(row.blocked ? Theme.warning : Theme.textSecondary)
+            Text(verbatim: row.capacity)
+                .foregroundStyle(row.shortfall ? Theme.warning : Theme.textPrimary)
+        }
+        .font(.footnote.monospacedDigit())
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("air.apron.airport.\(row.id)")
     }
 }
 
