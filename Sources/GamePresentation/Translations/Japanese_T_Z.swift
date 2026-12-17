@@ -890,6 +890,7 @@ Train power	列車の電力
 Train recordings	列車の録音
 Train roster	車両運用表
 Train service + {0}	列車の便 + {0}
+Train too long for siding	編成が線路有効長を超過
 Train types	車種一覧
 Train {0}	列車{0}
 Trainee Station Clerk	見習い駅員
@@ -1077,6 +1078,7 @@ Visitors of {0}{1} ride it	{0}{1}の観光客が利用します
 Visitors to your sights can buy one ticket for a day of rides. Holders also ride on to the next sight and drop in at your park, store and hotel near the stations they visit.	観光地に来た人は、1日乗り放題の乗車券を買えます。持っている人は次の観光地まで乗り継ぎ、訪れた駅の近くにあるあなたの遊園地、百貨店、ホテルにも立ち寄ります。
 Visitors walk from the station to the sight.	観光客は駅から名所まで歩きます。
 W	西
+Wagons {0} t · Single-loco rating {1} t	貨車総重量 {0} t · 単機のけん引定数 {1} t
 Wait for your first fares	初めての運賃収入を待つ
 Waited too long and left	待ちきれず去った
 Waited too long and left, at its stops	待ちきれず立ち去った乗客（各停車駅）
@@ -1247,6 +1249,7 @@ Xiaoyu	小宇
 Xiluo Bridge and the old Dashu iron bridge now stand over their rivers, and long Taiwan ferry routes sail a Xiaoliuqiu fast ferry.	西螺大橋と大樹旧鉄橋が川に架かり、台湾の長距離フェリーは小琉球の高速船になりました。
 Xiulan	秀蘭
 Yamaguchi Ube Airport	山口宇部空港
+Yard entry speed too high	構内進入時の制限速度を超過
 Yard full (0 t free); assign a scheduled freight train to clear it.	貨物ヤードが満杯です（空き0 t）。定期の貨物列車を割り当ててください。
 Yard full (0 t free); next delivery in about {0}.	貨物ヤードが満杯です（空き0 t）。次便の配達まで約{0}です。
 Year	年
