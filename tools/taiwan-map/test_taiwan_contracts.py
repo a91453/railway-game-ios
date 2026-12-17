@@ -637,7 +637,6 @@ class TheGamesSource(Contract):
         self.assertEqual(self.swift["names"]["南迴線"], ("South-Link Line", "南迴線"))
         self.assertEqual(self.swift["depots"]["tra:南迴線"], ["fangliao"])
         self.assertEqual(self.swift["names"]["屏東線"], ("Pingtung Line", "屏東線"))
-        self.assertIn("tra_sched|屏東線", self.swift["japanese_line_names"])
         self.assertEqual(self.swift["depots"]["tra:屏東線"], ["chaozhou"])
         self.assertEqual([each for each in self.swift["track_profiles"] if each.startswith("tra:")], ["tra:臺東線", "tra:南迴線", "tra:屏東線"])
         self.assertEqual(self.swift["aliases"]["新城(太魯閣)"], "新城")

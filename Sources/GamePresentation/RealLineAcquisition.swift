@@ -1240,7 +1240,6 @@ public struct RealBranchLine: Hashable, Sendable {
     /// by system and line id; the others are named in English in Japanese,
     /// as in English.
     static let japaneseNames: [String: String] = [
-        "tra_sched|屏東線": "屏東線",
         "fksubway|K": "空港線",
         "fksubway|H": "箱崎線",
         "fksubway|N": "七隈線",
