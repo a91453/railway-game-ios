@@ -53,6 +53,7 @@ Delay	遅延
 Delay on	遅延の発生先
 Delay: {0} min	遅延：{0}分
 Delayed	遅延
+Delayed +{0} min	遅れ +{0}分
 Delays on this trip are not measured yet.	この区間の遅延はまだ実測データがありません。
 Delete	削除
 Delete "{0}"	「{0}」を削除
@@ -77,6 +78,7 @@ Demolished {0}. Its lines no longer call there.	{0}を撤去しました。各�
 Demolished {0}. Too few stops were left on {1}, so the line went too.	{0}を撤去しました。{1}は停車駅が少なくなりすぎたため、路線も削除されました。
 Demolition	解体費
 Demolition Preview ({0})	解体プレビュー（{0}棟）
+Departing soon	まもなく発車
 Department of Civil Affairs, Taipei City Government: Taipei religious buildings 3D models, used under the Open Government Data License, version 1.0.	台北市政府民政局「台北市宗教建築3Dモデル」、Open Government Data License, version 1.0 に基づき利用。
 Department of Environmental Protection, Taipei City Government, 2026: Taipei garbage truck stops and routes. 	台北市政府環境保護局、2026年：「台北市垃圾車点位路線資訊」（ごみ収集車の停車地点と経路）。
 Department of Land Administration, Ministry of the Interior, 2026: the 2026 edition of the 20-metre grid digital terrain model (DTM) of the whole of Taiwan (Copernicus DEM GLO-30 / GLO-90 fallback where the DTM does not reach), along roads from © OpenStreetMap contributors (ODbL 1.0); smoothed along each street. 	台湾内政部地政司、2026年：「2026年版全台湾20公尺網格数値地形模型DTM資料」（未収録の離島は Copernicus DEM GLO-30 / GLO-90 で補完）、© OpenStreetMap contributors（ODbL 1.0）の道路中心線に沿って取得し、各道路ごとに平滑化しています。
@@ -149,6 +151,7 @@ Double track, as the real railway is here.	実際の路線どおり複線です�
 Double, island	複線・島式
 Double, two islands	複線・島式2面
 Double, two sides	複線・相対式
+Downbound	下り
 Downhill {0}‰	下り勾配 {0}‰
 Download	ダウンロード
 Download Again	再ダウンロード
@@ -647,6 +650,7 @@ High-speed crossovers and station tracks are drawn whole again.	高速線の渡�
 High-speed line upkeep	高速鉄道維持費
 High-speed line upkeep (daily)	高速鉄道維持費（日次）
 High-speed rail	高速鉄道
+High-speed rail departures	高速鉄道の発車案内
 High-speed riders pay the fare between their two stations, not the fares above: {0} to {1} ({2}–{3}).	高速鉄道の乗客は上の運賃ではなく、2駅間の運賃を払います：{0}〜{1}（{2}–{3}）。
 High-speed riders pay {0} a kilometre, or the fare above when it is more.	高速鉄道の乗客は1 kmあたり{0}を払います。上の運賃の方が高ければそちらを払います。
 High-speed set	高速鉄道車両

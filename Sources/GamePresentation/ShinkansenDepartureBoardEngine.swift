@@ -142,14 +142,12 @@ public enum ShinkansenDepartureBoardEngine {
         return candidates.prefix(limit).map { row(of: $0.estimate, at: $0.at, nowSeconds: nowSeconds, language: language) }
     }
 
-    private static func row(
-        of estimate: ShinkansenRunEstimate, at index: Int, nowSeconds: Int, language: ShinkansenBoardLanguage
-    ) -> ShinkansenBoardRow {
-        let run = estimate.run
-        let here = estimate.stops[index]
-        let scheduled = here.scheduledDepartureSeconds ?? 0
-        let expected = here.expectedDepartureSeconds ?? scheduled
-        let delayMinutes = run.delaySeconds / 60
+    /// Also used for a live station call (decision 1628), whose timetable
+    /// already gives the exact seconds, including dwell and short turns.
+    static func departure(
+        scheduled: Int, expected: Int, nowSeconds: Int
+    ) -> (hhmm: String, delayMinutes: Int, status: ShinkansenBoardStatus) {
+        let delayMinutes = max(0, expected - scheduled) / 60
         let status: ShinkansenBoardStatus
         if nowSeconds > expected {
             status = .departed
@@ -160,6 +158,17 @@ public enum ShinkansenDepartureBoardEngine {
         } else {
             status = .onTime
         }
+        return (hhmm(scheduled), delayMinutes, status)
+    }
+
+    private static func row(
+        of estimate: ShinkansenRunEstimate, at index: Int, nowSeconds: Int, language: ShinkansenBoardLanguage
+    ) -> ShinkansenBoardRow {
+        let run = estimate.run
+        let here = estimate.stops[index]
+        let scheduled = here.scheduledDepartureSeconds ?? 0
+        let expected = here.expectedDepartureSeconds ?? scheduled
+        let departure = departure(scheduled: scheduled, expected: expected, nowSeconds: nowSeconds)
 
         let through = run.direction == .westbound ? run.template.westThroughDestination : nil
         var callingAt = estimate.stops[(index + 1)...].compactMap {
@@ -178,14 +187,14 @@ public enum ShinkansenDepartureBoardEngine {
             trainNumber: run.trainNumber,
             serviceDisplayName: run.serviceClass.displayName(number: run.trainNumber, in: language),
             destinationDisplayName: destination,
-            departureHHMM: hhmm(scheduled),
+            departureHHMM: departure.hhmm,
             scheduledDepartureSeconds: scheduled,
             expectedDepartureSeconds: expected,
             carCount: run.template.carCount,
             carCountDisplay: ShinkansenBoardLexicon.carCount(run.template.carCount, in: language),
-            delayMinutes: delayMinutes,
-            status: status,
-            statusBadge: status.badge(in: language),
+            delayMinutes: departure.delayMinutes,
+            status: departure.status,
+            statusBadge: departure.status.badge(in: language),
             callingAtDisplayList: callingAt,
             crossesRegions: regions)
     }

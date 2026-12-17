@@ -114,6 +114,7 @@ Platform length	ホームの長さ
 Platform not set, {0} min	ホーム未指定 {0}分
 Platform on track {0} ({1} m)	線路{0}のホーム（{1} m）
 Platform on track {0} · route chosen automatically	ホームは線路 {0} · 経路は自動
+Platform pending	番線未定
 Platform screen doors	ホームドア
 Platform upkeep	ホーム維持費
 Platform upkeep (daily)	ホーム維持費（日次）
@@ -632,6 +633,8 @@ Shift stop {0}	乗務{0}駅目
 Shift: 1 stop · {0} points	この乗務：1駅 · {0}点
 Shift: {0} stops · {1} points	この乗務：{0}駅 · {1}点
 Shimonoseki → Moji AC/DC dead section	下関 → 門司 交直デッドセクション
+Shinkansen	新幹線
+Shinkansen departures	新幹線の発車案内
 Shisizhang Depot	十四張車両基地
 Shop	商店
 Shoppers ride your trains to it at dawn and home before ten; its stall rents are its income. Closed on Mondays.	買い物客が夜明けにあなたの列車で訪れ、10時前に帰ります。屋台の賃料が収入です。月曜定休。

@@ -513,6 +513,7 @@ No coaches today because of the typhoon.	今日は台風のため高速バスは
 No costs this period	今期の費用はありません
 No days recorded yet.	日別の記録はまだありません。
 No delays recorded yet, so riders count it as on time.	遅延の記録がまだないため、乗客は定時運行とみなします。
+No departures in this direction in the next three hours.	この方面は今後3時間、発車する列車がありません。
 No depot buildings near the camera to open.	カメラの近くに屋根を外せる車両基地の建物がありません。
 No depot yet: make a station no line stops at a depot on its panel, or lay sidings with the network tool's Depot.	車両基地がまだありません：どの路線も停車しない駅のパネルで車両基地にするか、路線網ツールの「車両基地」で留置線を敷いてください。
 No development	開発なし
