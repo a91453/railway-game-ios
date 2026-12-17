@@ -182,6 +182,7 @@ A {0} min delay feels like {1} to passengers. Running on time matters more than 
 A {0}-car train is too long to stop here.	{0} 両編成は長すぎてこの駅に停車できません。
 A {0}-car train stopping here opens all its doors.	{0} 両編成はこの駅ですべての扉を開きます。
 A {0}-car train stopping here opens the doors of the {1} cars at the platform; cars {2} stay shut.	{0} 両編成はこの駅でホームにかかる {1} 両の扉を開き、{2} 号車の扉は開きません。
+AC {0} kV {1} Hz	交流 {0} kV {1} Hz
 ASO BOY!	あそぼーい！
 ATS-P braked	ATS-Pが作動
 ATS-P braking: end of platform	ATS-Pブレーキ：ホーム終端
@@ -294,6 +295,7 @@ Air routes now look at runway length, so a short island runway is no longer sold
 Aircraft	機材
 Aircraft ({0})	機材（{0}）
 Aircraft running costs	航空機運航費
+Aircraft stands and turnaround	駐機スポットと折り返し整備
 Aircraft up close	飛行機を間近で
 Airport	空港
 Airport Line	空港線
@@ -340,6 +342,7 @@ Already on this track: {0}’s platform, {1} m along	既設：{0}のホーム、
 Already on {0}	すでに{0}で運行中
 Always {0}	常に{0}
 Amagasaki Depot	尼崎車庫
+Amakusa Airport	天草空港
 Americas	南北アメリカ
 Amount	金額
 Amount {0}	金額 {0}
@@ -382,6 +385,7 @@ Arriving Soon	まもなく到着
 Articulated Bus	連節バス
 As real	実際どおり
 Asia	アジア
+Aso Kumamoto Airport	阿蘇くまもと空港
 Assets	資産
 Assets written off	資産除却損
 Assign a Train…	列車を割り当て…
@@ -398,9 +402,13 @@ At busy hours it crowds to {0} of its room, at the ordinary fare.	混雑時は�
 At its busiest a train was {0}% full yesterday. Fewer or shorter trains would carry everyone for less.	昨日、最も混んだ列車でも乗車率は{0}%でした。列車を減らすか短くすれば、より安く全員を運べます。
 At its busiest a train was {0}% full yesterday: full enough, with room to spare.	昨日、最も混んだ列車の乗車率は{0}%：十分に乗っていて、余裕もあります。
 At its stand	スポットに駐機中
+At least {0} min from landing to pushback (based on {1})	着陸からプッシュバックまで最短{0}分（{1}を参考）
 At most {0} trains an hour can leave, so a {1} round trip fits {2}, one every {3}. More trains would only wait their turn.	1時間あたり最大{0}本まで発車できるため、往復{1}では{2}（{3}間隔）が上限です。これ以上増発しても発車待ちになるだけです。
 At right angles to the track	線路と直角
 At {0}	{0}に停車中
+At {0} m the adjacent stand is unrestricted.	間隔が{0} mなら、隣のスポットに制限はありません。
+At {0} m the adjacent stand must stay empty.	間隔が{0} mなら、隣のスポットは空けておく必要があります。
+At {0} m the adjacent stand takes wingspans up to {1} m.	間隔が{0} mなら、隣のスポットは翼幅{1} m以下の機材に限ります。
 At {0} · leaves {1}	{0}に停泊中 · {1}発
 At {0}, last stop	{0}に停車中、終点
 At {0}, leaves {1}	{0}に停車中、{1}発
@@ -419,6 +427,7 @@ Automatic ({0} / {1})	自動（{0}／{1}）
 Automatic ({0})	自動（{0}）
 Automatic block failure · run on sight	自動閉そく故障・見通し運転
 Automatic colour	自動配色
+Automatic cut-off	車上で自動遮断
 Automatic: {0}	自動：{0}
 Automatically rotates the camera across landing, taking-off and taxiing flights.	離着陸やタキシング中の航空機をカメラで自動巡回します。
 Automatically shows local currency on Hong Kong, Japan and Finland maps at fixed reference rates. Underlying prices and game balance stay unchanged.	香港・日本・フィンランドのマップでは固定参考レートで現地通貨を自動表示します。内部の価格とゲームバランスは変わりません。
@@ -440,6 +449,7 @@ Back to {0}	{0}へ戻る
 Back up first, then migrate in stages · {0}	先にバックアップを取り、段階的に移行してください · {0}
 Background music now adapts across metro, coastal, countryside, mountain and Nordic chamber tracks with smooth crossfades, plus a mood picker in Settings.	都会・海辺・田園・山岳・北欧の5曲の室内楽BGMを追加し、風景や時間帯に応じて滑らかに切り替わります（設定で固定も可能）。
 Badge earned: {0}	バッジ獲得：{0}
+Badu → Qidu phase break	八堵 → 七堵 き電区分
 Balance sheet	貸借対照表
 Balance sheet at year end	年度末の貸借対照表
 Bankrupt on day {0}: too long in the red	{0}日目に破産：赤字が長すぎました
@@ -453,6 +463,7 @@ Battery Saver	省電力
 Before that	それ以前
 Behind	後方
 Beimen station of the Alishan Forest Railway has its own historic timber building, and Fenqihu has its old wooden engine shed.	阿里山森林鉄道の北門駅が歴史ある木造駅舎になり、奮起湖には古い木造の車庫が加わりました。
+Below ICAO C	ICAOコードC未満
 Best day's riders	1日最多利用者
 Best on busy main lines: big cars that take crowds.	利用者の多い幹線向き：大きな車両で混雑をさばけます。
 Best on long-distance runs: comfortable for long rides.	長距離向き：長く乗っても快適です。
@@ -671,6 +682,7 @@ Cancel closing	閉鎖を取り消す
 Cancel station placement	駅の配置を取り消す
 Cancel track draft	線路の下書きを取り消す
 Cannot build here	ここには建設できません
+Cannot coast through within the speed limit.	制限速度内では惰行で通過できません。
 Cannot run the line from here: check the track to {0}	ここから路線を運行できません：{0}までの線路を確認
 Care centre	医療介護センター
 Career Goal Reached	経営目標を達成しました
@@ -723,6 +735,7 @@ Charge by distance from {0}	距離制運賃にする（{0}から）
 Checked every midnight in your own games; the demos do not count. Kept on this device.	自分のゲームで毎日深夜0時に判定します。デモは対象外です。この端末に記録されます。
 Cherry blossom, ginkgo, zelkova, spruce, cypress, palm trees, and flowering shrubs now enrich streets, stations, and hills.	街路や駅前、山林に桜・イチョウ・ケヤキ・トウヒ・ヒノキ・ヤシや花の低木が加わりました。
 Chi Gu No. 2	旗鼓二号
+Chiayi Airport	嘉義空港
 Chime name	チャイム名
 Choose a Destination	目的地を選択
 Choose a Station	駅を選択
@@ -747,6 +760,8 @@ Chu-Kuang, E200 locomotive	莒光号（E200電気機関車）
 Chu-Kuang, E500 locomotive	莒光号（E500電気機関車）
 Chu-Kuang, R100 diesel	莒光号（R100ディーゼル機関車）
 Chu-Kuang, R200 diesel	莒光号（R200ディーゼル機関車）
+Chubu	中部
+Chubu Centrair International Airport	中部国際空港
 Chuseok	チュソク
 Circular Line	環状線
 Circular Line train	環状線車両
@@ -810,6 +825,7 @@ Closing after trains clear	列車が抜け次第、線路閉鎖
 Closing called off. The track stays open.	閉鎖を取り消しました。線路は開いたままです。
 Closing once trains have passed	列車の通過後に閉鎖
 Closing once trains have passed. No new trains are sent this way.	列車の通過後に閉鎖します。新たな列車は入りません。
+Coaches required {0} · Available to dispatch {1} · {2} seats per hour each way	必要なバス {0}台・配車可能 {1}台・片道毎時 {2}席
 Coast	海岸
 Code	路線記号
 Codes: {0}	駅番号：{0}

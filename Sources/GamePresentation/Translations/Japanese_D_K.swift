@@ -7,6 +7,9 @@
 extension TranslationTable {
     static let japaneseSource_D_K = #"""
 DATA.GOV.HK Terms and Conditions of Use	DATA.GOV.HK 利用規約
+DC 750 V light rail	直流 750 V ライトレール
+DC {0} V overhead	直流 {0} V 架空線
+DC {0} V third rail	直流 {0} V 第三軌条
 DR1000 railcar	DR1000形気動車
 DR3100 diesel Tze-Chiang	DR3100 気動車自強号
 Dajia Mazu Pilgrimage	大甲媽祖巡礼
@@ -50,6 +53,7 @@ Delay	遅延
 Delay on	遅延の発生先
 Delay: {0} min	遅延：{0}分
 Delayed	遅延
+Delayed +{0} min	遅れ +{0}分
 Delays on this trip are not measured yet.	この区間の遅延はまだ実測データがありません。
 Delete	削除
 Delete "{0}"	「{0}」を削除
@@ -74,6 +78,7 @@ Demolished {0}. Its lines no longer call there.	{0}を撤去しました。各�
 Demolished {0}. Too few stops were left on {1}, so the line went too.	{0}を撤去しました。{1}は停車駅が少なくなりすぎたため、路線も削除されました。
 Demolition	解体費
 Demolition Preview ({0})	解体プレビュー（{0}棟）
+Departing soon	まもなく発車
 Department of Civil Affairs, Taipei City Government: Taipei religious buildings 3D models, used under the Open Government Data License, version 1.0.	台北市政府民政局「台北市宗教建築3Dモデル」、Open Government Data License, version 1.0 に基づき利用。
 Department of Environmental Protection, Taipei City Government, 2026: Taipei garbage truck stops and routes. 	台北市政府環境保護局、2026年：「台北市垃圾車点位路線資訊」（ごみ収集車の停車地点と経路）。
 Department of Land Administration, Ministry of the Interior, 2026: the 2026 edition of the 20-metre grid digital terrain model (DTM) of the whole of Taiwan (Copernicus DEM GLO-30 / GLO-90 fallback where the DTM does not reach), along roads from © OpenStreetMap contributors (ODbL 1.0); smoothed along each street. 	台湾内政部地政司、2026年：「2026年版全台湾20公尺網格数値地形模型DTM資料」（未収録の離島は Copernicus DEM GLO-30 / GLO-90 で補完）、© OpenStreetMap contributors（ODbL 1.0）の道路中心線に沿って取得し、各道路ごとに平滑化しています。
@@ -102,6 +107,7 @@ Detail	細部
 Did not reach the stop in time	停止位置に間に合わず
 Did you know this station was taken down at the old Yangmei station on the main line and put back up here in 1930? With more people coming by train, the shops out front are getting busier too.	この駅舎、もとは本線の楊梅駅にあったのを解体して、1930年にここへ建て直したって知ってました？列車で来る人が増えて、駅前の店もにぎやかになってきましたよ。
 Diesel railcar recordings	気動車の録音
+Diesel · no wire needed	ディーゼル・非電化区間も走行可
 Difficulty	難易度
 Digiroad	Digiroad
 Digital Terrain Model	Digital Terrain Model
@@ -109,6 +115,8 @@ Digital Terrain Model, Lands Department, Government of the Hong Kong SAR, via th
 Digitraffic licence	Digitraffic ライセンス
 Direct	直通
 Direct or Change: How the Trip Feels	直通か乗り換えか：体感所要時間
+Direct passengers to the replacement buses.	代行バスに案内します。
+Direct some passengers to Taiwan Railway express trains.	一部の乗客を台鉄の自強号に案内します。
 Direct train	直通
 Discovery	巡礼
 Dismiss building info	建物情報を閉じる
@@ -143,6 +151,7 @@ Double track, as the real railway is here.	実際の路線どおり複線です�
 Double, island	複線・島式
 Double, two islands	複線・島式2面
 Double, two sides	複線・相対式
+Downbound	下り
 Downhill {0}‰	下り勾配 {0}‰
 Download	ダウンロード
 Download Again	再ダウンロード
@@ -198,6 +207,7 @@ Each cell of land must lie in the world, appear once, and hold 0 to {0} resident
 Each cell of water must lie in the world, appear once and have no land on it.	水域の各マスは世界内にあり、1回だけ現れ、上に陸地がない必要があります。
 Each day is settled at midnight: fares in, running costs, staff and energy out.	毎日深夜0時に精算します：運賃が入り、運行費・人件費・エネルギー費が出ていきます。
 Each day: fares against costs. A losing line says why, with a fix beside each reason.	毎日、運賃収入と費用を比べます。赤字の路線には理由が表示され、理由ごとに改善ボタンが付きます。
+Each estimate assumes open roads and covers one section. No trains are rescheduled or fees charged.	道路が通行できると仮定し、区間ごとに試算します。実際のダイヤ変更や支払いはありません。
 Each lesson teaches one thing in a short game. Pass one to open the next. Free play has every tool from the start.	各レッスンは短いゲームで1つのことを教えます。クリアすると次が開きます。フリープレイでは最初からすべてのツールを使えます。
 Each line's own	路線ごと
 Each minute of delay feels like {0}.	遅延1分は体感で約{0}です。
@@ -240,6 +250,7 @@ Elevated stations on lines you buy now stand at a real viaduct's height, about 1
 Elevation model 2 m	2m数値標高モデル
 Elsewhere	その他
 Emergency brake	非常ブレーキ
+Emergency bus bridge drill	緊急時のバス代行輸送の試算
 Empty	なし
 Empty land	空き地
 Empty run	回送
@@ -261,9 +272,12 @@ Est. every {0} min	約 {0} 分間隔
 Estimate in seconds · up to {0} departures an hour each way	秒単位の試算・片方向あたり毎時最大{0}本
 Estimate · 1 stretch	工事見積 · 1区間
 Estimate · {0} stretches	工事見積 · {0}区間
+Estimated fleet power systems	保有車両の電源方式（推定）
 Estimated people: {0}	推定人口：{0}人
+Estimates use the largest aircraft serving each airport. Overnight parking assumes your fleet returns to its home airport.	各空港に就航する最大の機材で試算します。夜間は自社の全機が出発空港に戻って駐機する想定です。
 Estimates · Train {0} m · Siding {1} m · Free main tracks {2}	推定値・列車長 {0} m・待避線有効長 {1} m・空いている本線 {2}線
 Europe	ヨーロッパ
+Evacuate passengers and offer full refunds.	乗客を避難させ、運賃を全額払い戻します。
 Evening	夕方
 Evening peak	夕ラッシュ
 Evenly apart	均等に
@@ -289,6 +303,7 @@ Every {0} min · {1} buses	{0} 分間隔・{1} 台
 Every {0} min · {1} buses · {2} riders/day	{0} 分間隔・{1} 台・昨日 {2} 人
 Everyone gets the same map until Sunday night, Taiwan time: {0} days left.	台湾時間の日曜深夜まで全員が同じ地図で遊びます：残り{0}日。
 Everyone gets this map this week. {0} The fewer days it takes, the better.	今週は全員が同じ地図で遊びます。{0}かかった日数が少ないほど高評価です。
+Example · {0}	例 · {0}
 Exhibition	展示会
 Exhibits	展示
 Exhibits…	展示…
@@ -330,6 +345,7 @@ Fares: {0}.	運賃：{0}。
 Fast trains' tracks	優等列車の線路
 Feeder bus {0}	フィーダーバス{0}系統
 Felt Piano	フェルトピアノ
+Fenglin	鳳林
 Ferries	フェリー
 Ferries (daily)	フェリー（日次）
 Ferries up close	フェリーを間近で
@@ -364,6 +380,7 @@ First time? Build your first line with the station master (about 5 minutes)	初�
 First train	始発
 First train {0} · Last train {1}	始発 {0} · 終電 {1}
 First, build two stations	まず駅を2つ建設
+First-hour payment to the bus operator · {0} · No extra fare for ticket holders	最初の1時間のバス事業者への支払額 {0}・乗車券があれば追加運賃なし
 Fishing harbours and marinas have a new auction shed and lighthouse, with fishing boats, a yacht club and sailing boats, at your piers too.	漁港とマリーナに新しいせり場と灯台が入り、漁船・ヨットクラブ・帆船も加わりました。自分で建てた桟橋にも船が停まります。
 Fits {0} here (< 1 car; set: {1})	この区間は{0}まで（1両未満・設定{1}両）
 Fits {0} · {1} here (set: {2})	この区間は{0} · {1}まで（設定{2}両）
@@ -464,6 +481,7 @@ Fuel and power cost {0}% less for {1} days.	燃料・電力費が{1}日間{0}%�
 Fuel and power cost {0}% more for {1} days.	燃料・電力費が{1}日間{0}%上がります。
 Fuel and power cost {0}% more for {1} days. A train or two fewer saves on energy.	燃料・電力費が{1}日間{0}%上がります。1〜2本減らせばエネルギー費を節約できます。
 Fuel and power {0}, {1} more day{2}	燃料・電力{0}、残り{1}日
+Fujikawa phase break	富士川 切替セクション
 Fukuoka	福岡
 Fukuoka Airport	福岡空港
 Fukuoka City Subway	福岡市地下鉄
@@ -494,6 +512,7 @@ Fullest {0}: {1} riders, {2}% of the seats	最混雑{0}：{1}人、座席の{2}%
 Funds	資金
 Funicular	ケーブルカー
 Funicular {0}	ケーブルカー{0}
+Fushimi · Higashiyama and Tsurumai lines	伏見・東山線と鶴舞線
 GSI terms of use	国土地理院の利用規約
 Gain or loss on sale (realized)	売却損益（実現）
 Game Center achievements	Game Centerの実績
@@ -553,9 +572,11 @@ Grand station hall	大駅舎
 Grand temple	大寺院
 Granny Peng	彭阿婆
 Green	緑
+Green Island Airport	緑島空港
 Grey	グレー
 Ground	地面
 Ground 0 m	地上 0 m
+Ground switching · no coasting required	地上切替・惰行不要
 Ground-level stations on the Japan map have Japanese station buildings that go up a size as the station grows, long single-post platform roofs and railings at the platform ends.	日本地図の地上駅は日本の駅舎になり、駅を拡張すると一回り大きくなります。ホームには一本柱の長い上屋と、端に柵が付きました。
 Ground: made by processing the Geospatial Information Authority of Japan’s elevation tiles (国土地理院の標高タイルを加工して作成).	地面：国土地理院の標高タイルを加工して作成。
 Grow the map's towns to {0} residents.	沿線の街を発展させ、マップの総人口を {0} 人にします。
@@ -633,10 +654,13 @@ High-speed crossovers and station tracks are drawn whole again.	高速線の渡�
 High-speed line upkeep	高速鉄道維持費
 High-speed line upkeep (daily)	高速鉄道維持費（日次）
 High-speed rail	高速鉄道
+High-speed rail departures	高速鉄道の発車案内
 High-speed riders pay the fare between their two stations, not the fares above: {0} to {1} ({2}–{3}).	高速鉄道の乗客は上の運賃ではなく、2駅間の運賃を払います：{0}〜{1}（{2}–{3}）。
 High-speed riders pay {0} a kilometre, or the fare above when it is more.	高速鉄道の乗客は1 kmあたり{0}を払います。上の運賃の方が高ければそちらを払います。
 High-speed set	高速鉄道車両
 Hohi Line	豊肥本線
+Hokkaido	北海道
+Hokuriku	北陸
 Hold a train's name, or a train on the right, and drag it onto a line's row to have it run there. Hold a planned box and drag it sideways to change its times.	列車名か右側の列車を長押しして路線の行へドラッグすると、その路線で走ります。予定の枠を長押しして左右にドラッグすると時刻を変えられます。
 Hold and slide up or down, or swipe up or down to adjust by 1 m.	長押しして上下にスライドするか、上下にスワイプして1 mずつ調整します。
 Hold at the previous station	一つ手前の駅で待機
@@ -652,6 +676,7 @@ Holidays, weather and typhoons	祝日・天気・台風
 Holidays, weather and typhoons disturb the traffic gently.	休日・天気・台風が交通に少し影響します。
 Holidays, weather and typhoons disturb the traffic in full.	休日・天気・台風が交通にフルに影響します。
 Home	ふるさと
+Home fleet {0} · Stand capacity unknown	配備機材{0}機 · スポット数不明
 Homes	住宅
 Homes & Commerce	住宅・商業
 Hong Kong	香港
@@ -743,6 +768,7 @@ How trains leave: 	発車方式：
 Hsinchu City usage permits	新竹市使用執照
 Hsinchu is a big city, and plenty of people ride from the first day; only past Zhuzhong does the line climb into the hills. A short train fills up fast here, so lengthen it or add another early, and keep fares kind enough that people along the line will ride.	新竹は大都市なので、初日から大勢が乗ります。線路が山へ登っていくのは竹中から先です。短い列車はすぐ満員になるので、早めに列車を長くするか増やしましょう。沿線の人が乗ってくれるよう、運賃は控えめに。
 Hsinchu, Old Taichung, Dongshan, and Chishang stations now have their real-life station buildings in the 3D map.	3Dマップの新竹・旧台中・冬山・池上の4駅が実物を再現した専用駅舎になりました。
+Hualien Airport	花蓮空港
 Hualien Depot	花蓮機務段
 I lived to see it, and not just one tower either. This city came here by train.	生きているうちに見られた。しかも1棟だけじゃない。この都市は鉄道に乗ってやって来たんだ。
 I met a schoolkid on the train today who used to see his friends in the next town only on weekends. Now he just hops on after class.	今日、列車で中学生に会ったの。前は隣町の友達に週末しか会えなかったのに、今は放課後にひょいと乗って会いに行けるんだって。
@@ -758,6 +784,8 @@ If high-speed rail like {0} (average delay {1} min) ran these {2} km, trains wou
 If signalling fails or the section closes	信号故障・線路閉鎖時の試算
 If you hear nothing, turn off silent mode and turn the volume up.	聞こえないときは、消音モードをオフにして音量を上げてください。
 If you want towers around a station, you have to carry everyone off its platform. Wherever people are left waiting, add trains there first.	駅の周りにビルを建てたいなら、ホームの人を全員運ばなければなりません。待たされる人がいる所から、まず列車を増やしましょう。
+Iki Airport	壱岐空港
+Ikoma · Keihanna and Nara lines	生駒・けいはんな線と奈良線
 Import	読み込み
 Import Code	コードを読み込む
 Import a save from Files or another device	「ファイル」や他の端末からセーブデータを読み込む
@@ -862,6 +890,7 @@ Its stops come down and its buses go. Nothing is refunded.	停留所は撤去さ
 Its stops reach up to {0} trips a day, about {1} min door to station	停留所周辺で1日最大{0}旅客、家から駅まで約{1}分
 Its trains finish the trip they are on.	列車は運行中の便を最後まで走ります。
 Its {0} {1} sold with it, for {2}.	その列車{0}本も一緒に{2}で売却されます。
+Iwakuni Kintaikyo Airport	岩国錦帯橋空港
 JR Central 313 series	JR東海 313系
 JR Central 315 series	JR東海 315系
 JR Kyushu ASO BOY!	JR九州 あそぼーい！
@@ -909,6 +938,7 @@ Jumps the camera to this viewpoint.	カメラをこの視点に移動します�
 Just Look	見るだけ
 KTX recording	KTXの録音
 Kagoshima	鹿児島
+Kagoshima Airport	鹿児島空港
 Kagoshima City Tram	鹿児島市電
 Kagoshima City Tram 1000 / 7000 / 7500 types	鹿児島市電 1000・7000・7500形
 Kagoshima City Tram 1000 type	鹿児島市電 1000形
@@ -937,6 +967,8 @@ Kansai’s people	京阪神の人口
 Kansai’s station buildings	京阪神の駅舎
 Kansai’s street levels	京阪神の道路の高さ
 Kansai’s terrain	京阪神の地形
+Kanto	関東
+Kaohsiung International Airport	高雄国際空港
 Kaohsiung Metro	高雄MRT
 Kaohsiung Metro Orange Line	高雄メトロオレンジライン
 Kaohsiung Metro Red Line	高雄メトロレッドライン
@@ -947,6 +979,7 @@ Kaohsiung South Depot	高雄メトロ南車両基地
 Kaohsiung light rail CAF / Citadis	高雄ライトレール CAF／Citadis
 Kaohsiung light rail CAF Urbos	高雄ライトレール CAF Urbos
 Kaohsiung light rail Citadis	高雄ライトレール Citadis
+Karuizawa → Sakudaira frequency change	軽井沢 → 佐久平 異周波切替
 Keelung to Hsinchu in just a few months, when it took us six years. The governor would want to push on to Tainan the moment he saw it.	わしらが6年かかった基隆から新竹を、ほんの数か月で。巡撫が見たら、すぐにでも台南まで延ばせと言うだろう。
 Keelung to Hsinchu inside a year, and Teng-Yun's become famous for it. Tell this story back in England and no one would believe me.	1年もたたずに基隆から新竹まで。おかげで騰雲号は有名になった。イギリスに帰ってこの話をしても、誰も信じないだろうな。
 Keelung to Twatutia is open, as in 1891!	基隆〜大稲埕が開通、1891年と同じです！
@@ -966,6 +999,7 @@ KiHa 200 series	キハ200系
 KiHa 220	キハ220
 Kind	種類
 Kindergarten	幼稚園
+Kinosaki Onsen · end of electrification	城崎温泉・電化区間終端
 Kintetsu 80000 series Hinotori	近鉄 80000系「ひのとり」
 Kintetsu Namba and Nara Line	近鉄難波線・奈良線
 Kintetsu Railway	近畿日本鉄道
@@ -980,6 +1014,7 @@ Kita-Osaka 9000 / 8000 / Series 30000	北大阪急行9000形／8000形／30000�
 Kita-Osaka 9000 series	北大阪急行9000形
 Kita-Osaka Kyuko 8000 series	北大阪急行 8000形
 Kita-Osaka Kyuko 9000 series	北大阪急行 9000形
+Kitakyushu Airport	北九州空港
 Kitakyushu Monorail	北九州モノレール
 Kobe Airport	神戸空港
 Kobe Airport is on the Kansai map, and Japan's airports count their domestic and international passengers apart.	京阪神マップに神戸空港を追加し、日本の各空港で国内線と国際線の旅客数を分けて集計するようになりました。
@@ -998,6 +1033,7 @@ Kurume Station on Kyushu's map now has its elevated Shinkansen vault and twin re
 Kurume Station on the Japan map now has its curved-glass Shinkansen viaduct hall and twin red-brick arched entrances.	九州の久留米駅が、九州新幹線の曲面ガラス高架駅舎と東西の赤れんがアーチ駅口になりました。
 Kyoto Municipal Subway 20 series	京都市営地下鉄 20系
 Kyoto Subway Series 20	京都市営地下鉄20系
+Kyushu Saga International Airport	九州佐賀国際空港
 Kyushu Shinkansen	九州新幹線
 Kyushu and Yamaguchi	九州・山口
 Kyushu and Yamaguchi place names	九州・山口の地名

@@ -8,11 +8,14 @@ extension TranslationTable {
     static let japaneseSource_T_Z = #"""
 TEMU1000 Taroko	TEMU1000 太魯閣号
 TEMU2000 Puyuma	TEMU2000 普悠瑪号
+THSR Hsinchu → Miaoli phase break	台湾高鉄 新竹 → 苗栗 き電区分
 TRA	台鉄
 TRA entries and exits	台鉄の駅別入場・出場
 TRA open data	台鉄オープンデータ
 TRA {0}	台鉄 {0}
+Taichung	台中
 Taichung City Government, Taichung building map (2022, 2024 and 2025); Taipei City Government, Taipei building permit map and Taipei usage permit summaries; New Taipei City Government, New Taipei building permits; Tainan City Government, Tainan usage permits and parcel centres; Hsinchu City Government, Hsinchu City usage permits; Ministry of the Interior, Department of Land Administration, real-price registry of real estate transactions; and the door-number points of Taiwan’s cities and counties by their governments, through OpenAddresses and Overture Maps; used under the Open Government Data License, version 1.0. European Commission, Joint Research Centre (2023): GHS-BUILT-H R2023A, average building height, doi:10.2905/85005901-3A49-48DD-9D19-6261354F56FE, under CC BY 4.0.	台中市政府「台中市建物図」（2022・2024・2025年）、台北市政府「台北市建築執照套絵図」「台北市歴年使用執照摘要」、新北市政府「新北市建築執照存査」、台南市政府「台南市政府使用執照資料」「台南市宗地地号属性資料」、新竹市政府「新竹市使用執照清冊」、内政部地政司「不動産買売実価登録批次資料」、各県市政府の門牌座標（OpenAddresses、Overture Maps 経由）。Open Government Data License, version 1.0 に基づき利用。European Commission, Joint Research Centre (2023): GHS-BUILT-H R2023A（平均建物高さ）、doi:10.2905/85005901-3A49-48DD-9D19-6261354F56FE、CC BY 4.0 に基づき利用。
+Taichung International Airport	台中国際空港
 Taichung Metro	台中MRT
 Taichung Metro Green Line	台中メトログリーンライン
 Taichung Metro Green Line train	台中メトログリーンライン車両
@@ -23,6 +26,7 @@ Taichung building map (2022)	台中市建物図（2022年）
 Taichung building map (2024)	台中市建物図（2024年）
 Taichung building map (2025)	台中市建物図（2025年）
 Taichung's 3D map now draws its buildings from the city's own building map: every street lined as it really is, and nearly three times as many buildings.	台中市の3D地図は市の建物図を使うようになりました。どの通りも実際どおりに建物が並び、建物の数は約3倍になりました。
+Tainan Airport	台南空港
 Tainan and Chiayi stations now have their own historic station buildings on the 3D map.	台南駅と嘉義駅の2つの歴史的駅舎が、3Dマップ上で専用モデルになりました。
 Tainan parcel centres	台南市宗地資料
 Tainan usage permits	台南市使用執照
@@ -32,6 +36,7 @@ Taipei Metro C371	台北MRT C371
 Taipei Metro C381	台北MRT C381
 Taipei Metro entries and exits	台北MRTの駅別入場・出場
 Taipei Metro {0}	台北MRT {0}
+Taipei Songshan Airport	台北松山空港
 Taipei building permit map	台北市建築執照套絵図
 Taipei garbage truck stops and routes	台北市ごみ収集車の停車地点と経路
 Taipei religious buildings 3D models	台北市宗教建築3Dモデル
@@ -39,6 +44,7 @@ Taipei temple models	台北の寺廟モデル
 Taipei usage permit summaries	台北市使用執照摘要
 Taipei · opened 4 July 2007	台北 · 2007年7月4日開業
 Taipei, {0} lines · {1}	台北、{0}路線 · {1}
+Taitung Airport	台東空港
 Taitung Depot	台東機務分段
 Taitung Line	台東線
 Taiwan	台湾
@@ -530,6 +536,7 @@ The price is on the button.	費用はボタンに表示されています。
 The price is on the button. On double track, the trains each way keep to their own.	費用はボタンに表示されています。複線では、上りと下りの列車がそれぞれ自分の線路を走ります。
 The price is on the button. Time stays paused while you build.	費用はボタンに表示されています。建設中は時間が止まったままです。
 The primary school you build has a new tiled-roof look with a gabled gym, and family restaurants now stand by suburban roads on the Japan map.	自分で建てる小学校が瓦屋根の校舎と切妻屋根の体育館に一新され、日本マップの郊外の道路沿いにファミリーレストランが加わりました。
+The queue will not clear.	待ち列を解消できません。
 The railway's reached Twatutia! Our oolong has sold in New York as 'Formosa Tea' for years, and now people and goods have another way to travel.	鉄道が大稲埕まで来た！うちの烏龍茶は何年も前から「フォルモサ・ティー」としてニューヨークで売れているが、これで人と荷物の行き来にもう一つ道ができた。
 The rain, the typhoon’s wind and the thunder, which the game makes to sound like these recordings in Taipei and Tamsui.	雨、台風の風、雷の音で、ゲームが台北と淡水での次の録音に似せて作っています。
 The real line bends too tightly here	実際の路線のカーブがきつすぎます
@@ -664,6 +671,7 @@ These lines share stations and are bought together: {0}.	これらの路線は�
 These stations have an island platform between their two tracks in real life, but yours has a platform on each side. Tick the ones to rebuild: one track swings out round each, lines keep their platforms, and a train in the way goes back to the start of its line.	これらの駅は実際には2線の間に島式ホームがありますが、あなたの駅は相対式です。改築する駅にチェックを入れてください：各駅で片方の線路を外側へ振り出し、路線のホーム指定は維持され、支障する列車は路線の始発に戻ります。
 These two points are too far apart in height for one stretch. Pick points at more similar heights.	2地点の高低差が大きすぎて1区間ではつなげません。高さの近い地点を選んでください。
 Third Class	三等駅
+Third rail and overhead lines have no through track here.	ここでは第三軌条と架空線の路線は直通できません。
 This	今期
 This building does not come in that look.	この建物にその外観はありません。
 This challenge cannot be started here.	このチャレンジはここでは始められません。
@@ -778,6 +786,7 @@ Today {0} · yesterday {1} · this year {2} · last year {3}	今日 {0} · 昨�
 Today's front page: 'From Rice Paddies to Skyline — All Thanks to a Railway.'	本日の1面：「田んぼから摩天楼へ　すべては鉄道のおかげ」。
 Today's trips	今日の運行
 Today, to {0}:00	今日（{0}:00まで）
+Tohoku	東北
 Too close to the track beside it	隣の線路に近すぎる
 Too far from a station	駅から遠すぎる
 Too far from the sight. Tap your track beside it.	名所から遠すぎます。名所のそばの線路をタップしてください。
@@ -804,6 +813,7 @@ Took {0} off its line. A trip under way is finished.	{0}を路線から外しま
 Took {0} off the track.	{0}を線路から外しました。
 Top speed	最高速度
 Top {0} km/h · accelerates {1} · brakes {2} km/h/s	最高 {0} km/h · 加速 {1} · 減速 {2} km/h/s
+Toride → Fujishiro AC/DC dead section	取手 → 藤代 交直デッドセクション
 Tosu, Kagoshima-Chuo, Nagasaki, Oita, Saga, Miyazaki and Beppu stations on Kyushu's map now have their own 3D buildings and platforms.	九州マップの鳥栖・鹿児島中央・長崎・大分・佐賀・宮崎・別府の7駅に、専用の3D駅舎とホームが加わりました。
 Total	合計
 Total assets	資産合計
@@ -865,6 +875,7 @@ Tracks, stations and buildings placed in 3D now appear right away even while run
 Trackside	沿線撮影
 Trackside Camera	沿線撮影カメラ
 Traction Substation	き電変電所
+Traction power and neutral sections	電化方式とデッドセクションの惰行ガイド
 Traffic control is off. Trains no longer wait for each other.	運行管理がオフです。列車は互いに待たなくなります。
 Traffic control is on. Trains take their whole route before they leave.	運行管理がオンです。列車は発車前に進路全体を確保します。
 Traffic control off	運行管理オフ
@@ -945,11 +956,13 @@ Try Again	再試行
 Try another end.	別の端を試してください。
 Try the other side, This piece only, or another stretch.	反対側、「この区間のみ」、または別の区間を試してください。
 Trying a station bell or saving a melody no longer freezes the game for a few seconds.	発車ベルの試聴や自作メロディの保存時に、ゲームが数秒フリーズする不具合を修正しました。
+Tsuruga → Minami-Imajo AC/DC dead section	敦賀 → 南今庄 交直デッドセクション
 Tunnel	トンネル
 Tunnel {0} m	トンネル {0} m
 Tunnels	トンネル
 Turn On Roads and Buses	道路とバスをオンにする
 Turn a small railway into a great company: {0} of profit in a year, and a company worth {1}.	小さな鉄道を大企業に育てましょう。目標は年間利益{0}、会社の価値{1}です。
+Turn back at {0} · {1} of {2} trainsets · {3} round trips per hour	{0}で折り返し・{2}編成のうち{1}編成を配分・毎時{3}往復
 Turn down	断る
 Turn off Run All Day: after the last train, they go to the depot.	「終日運行」をオフにすると、終電のあと列車は車両基地に入ります。
 Turn off Snap to track to lay a parallel track 4 m or more beside another by hand; "Double" lays both at once.	「線路にスナップ」をオフにすると、他の線路から4 m以上離れた平行線を手で敷けます。「複線」は2本同時に敷きます。
@@ -991,6 +1004,7 @@ Typhoon: −{0}% demand here, {1} more day{2}	台風：この駅の需要−{0}%
 UNSTEADY: the runs differ too much to compare; look for heat, downloads or a first load first.	不安定：回ごとの差が大きく比較できません。先に発熱、ダウンロード、初回読み込みを確認してください。
 Unacquired	未買収
 Unavailable here	この区間は不可
+Unclassified stock	電源方式不明
 Uncle Luo	阿羅伯
 Uncle Song	阿松伯
 Unconstrained by surface	地上の地形に左右されない
@@ -1016,6 +1030,8 @@ Unlimited: building and buying cost nothing, and fares, costs, passengers and to
 Unlocks at {0} riders a day · best so far {1}	1日の利用者{0}人で解放 · 最高記録 {1}
 Unmet	未充足需要
 Unrushed A minor valley motif	ゆったりとしたAマイナーの山間の旋律
+Unsupported frequency · {0} Hz	周波数 {0} Hz に非対応
+Unsupported voltage · {0} V	電圧 {0} V に非対応
 Up close in 3D, high-speed trains and over twenty TRA, Taoyuan Metro, Kansai, JR Kyushu, Hong Kong and monorail trains open and close their doors on the platform side at stations.	3Dで近づいて見ると、高速列車や台鉄・桃園メトロ・京阪神・JR九州・香港・モノレールなど20車種以上の列車が駅に停車中、ホーム側のドアを開閉します。
 Up close in 3D, more trains open and close their doors at stations: Keihan, Kintetsu, Nankai, the 500 series, Kyushu's tourist trains, TRA diesels and coaches, light rail, trams and the Wenhu line.	3Dの近景で駅停車時にドアが開閉する車両が増えました（京阪・近鉄・南海・500系・九州の観光列車・台鉄の気動車と客車・ライトレール・路面電車・文湖線）。
 Up close, the city's own schools, clinics, fire stations and factory yards have detailed buildings, and Taiwanese towns show tin rooms on their roofs and pitched roofs on low houses.	近くで見ると、街の学校、診療所、消防署、工場の貨物ヤードが精巧な建物になり、台湾の街では屋上の増築小屋や低い家の勾配屋根が見えます。
@@ -1023,6 +1039,7 @@ Up to 10 spots per map. Delete one to save a new view.	地図ごとに最大10�
 Up to {0} more · {1} more {2}	あと最大{0} · あと{1}件
 Up to {0} trains of this line are at {1} at once, but the list has {2} platforms: the others wait at the stop before.	この路線の列車は{1}に同時に最大{0}本いますが、一覧のホームは{2}面です：残りは手前の駅で待ちます。
 Up to {0} while following in 3D	3D追従時は最大{0}
+Upbound	上り
 Update	更新
 Update available	更新があります
 Update the app to sync	同期にはアプリの更新が必要
@@ -1081,6 +1098,7 @@ Waiting to be sent out	出庫待ち
 Waiting to download	ダウンロード待ち
 Waiting to sync	同期待ち
 Waiting to take off	離陸待ち
+Waiting {0} · Arriving per hour {1}	待機中 {0}人・毎時さらに {1}人が到着する見込み
 Waiting: {0} opens at {1}	待機中：{0}は{1}に運行開始
 Walk to {0}	{0}まで徒歩
 Walk to {0}, {1} min	{0}まで徒歩 {1}分
@@ -1231,6 +1249,7 @@ Xiaowei	小葳
 Xiaoyu	小宇
 Xiluo Bridge and the old Dashu iron bridge now stand over their rivers, and long Taiwan ferry routes sail a Xiaoliuqiu fast ferry.	西螺大橋と大樹旧鉄橋が川に架かり、台湾の長距離フェリーは小琉球の高速船になりました。
 Xiulan	秀蘭
+Yamaguchi Ube Airport	山口宇部空港
 Yard full (0 t free); assign a scheduled freight train to clear it.	貨物ヤードが満杯です（空き0 t）。定期の貨物列車を割り当ててください。
 Yard full (0 t free); next delivery in about {0}.	貨物ヤードが満杯です（空き0 t）。次便の配達まで約{0}です。
 Year	年
@@ -1303,6 +1322,7 @@ Your saves are in your iCloud (synced {0}), so you can go on playing on your oth
 Your weekly challenge days go on Game Center's weekly leaderboard, and your achievements show in Game Center.	週間チャレンジの達成日数はGame Centerの週間ランキングに載り、実績もGame Centerに表示されます。
 Yours to run from today's first train	本日の始発から経営
 Yours to run from tomorrow's first train	明日の始発から経営
+Yuli	玉里
 Yuli Sidings	玉里留置線
 Y{0} {1} {2}	{0}年目 {1} {2}
 Zhudong! They say the cement works and the forest yards were what kept this town busy in my day. We got off here by the hundred, lunch boxes in hand, and the platform was all noise.	竹東だ！わしらのころは、セメント工場と林場がこの町を支えていたそうだ。弁当箱を手に何百人もここで降りて、ホームはいつも大にぎわいだった。

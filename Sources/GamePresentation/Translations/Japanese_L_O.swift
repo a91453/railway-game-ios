@@ -35,6 +35,7 @@ Lands at {0}	{0}着予定
 Language	言語
 Lantau, Hong Kong · opened 18 September 2006	香港・ランタオ島 · 2006年9月18日開業
 Lantern Festival	元宵節ランタン祭り
+Lanyu Airport	蘭嶼空港
 Lap {0} · legs {1}	1周 {0} · 各区間 {1}
 Lapland’s hills and river valleys: how high the ground is where track is laid, and the hill shading of the map.	ラップランドの丘と川の谷：線路を敷く場所の地面の高さと、地図の陰影起伏。
 Lapland’s place names	ラップランドの地名
@@ -235,6 +236,7 @@ Mallard ducks and mute swan families now glide across lakes, park ponds and quie
 Man-made slopes on DATA.GOV.HK	DATA.GOV.HK の人工斜面データ
 Management	経営モード
 Manager Ye	葉店主
+Manual cut-off	運転士が手動で遮断
 Manual drive adds notch clicks and air brake hiss, trains gain steel bridge rumble, door locks and passing wind, cabs muffle rain, and stations hum with crowd murmur.	手動運転のノッチ音と空気ブレーキ排気音、鉄橋の響き、すれ違い風圧、戸閉め音、運転台の雨音、駅のざわめきを追加しました。
 Manual driving now models traction curves, drag and grades, rain/snow wheel slip, ATS-P speed protection and a predicted stop pointer.	手動運転に実車準拠の引張力・走行抵抗・勾配、雨雪での空転と滑走、ATS-P速度照査、停止位置予測ポインターを追加しました。
 Many	多
@@ -248,6 +250,7 @@ Map packs: {0}	地図パック：{0}
 Map seed	地図シード
 Map, {0} by {1} kilometres	地図、{0}×{1} km
 Map: {0} of {1} tiles	地図：{0}／{1}マス
+Mapped stands {0} · Home fleet {1}	地図上のスポット数{0} · 配備機材{1}機
 Maps open again on the phones that could not read them after a map update.	地図の更新後に一部の端末で地図を読み込めなかった問題を直しました。
 Marina	マリーナ
 Market	商店街
@@ -281,6 +284,7 @@ Metadata fingerprint · {0}	メタデータのフィンガープリント · {0}
 Metro	地下鉄
 Metropolis	大都会
 Mia	Mia
+Miaoli	苗栗
 Mid-Autumn Festival	中秋節
 Mid-Autumn moon viewing	中秋の月見
 Midday off-peak is quiet here. Shops or leisure spots nearby can fill the daytime lull.	この駅は日中のオフピークが静かです。周辺に商業・レジャー施設を増やすと客流を補えます。
@@ -291,6 +295,7 @@ Milestones: Shiqiuling, Twatutia, the Tamsui bridge, Hsinchu · steam trains onl
 Ming-Ri sightseeing train	鳴日号
 Minibus	小型バス
 Minimize Tutorial	チュートリアルを最小化
+Minimum entry {0} km/h · main breaker open for {1} m	最低進入速度 {0} km/h・主遮断器の開放距離 {1} m
 Ministry of Transportation and Communications, Transport Data eXchange (TDX), 2026: city and county bus routes, stops of routes, route shapes and schedules. 	台湾交通部 Transport Data eXchange（TDX）、2026年：市内・県内バスの路線、路線の停留所順、路線形状、時刻表。
 Ministry of Transportation and Communications, Transport Data eXchange (TDX), 2026: highway bus routes, stops of routes, route shapes, schedules and fares. 	台湾交通部 Transport Data eXchange（TDX）、2026年：公路客運の路線、路線の停留所順、路線形状、時刻表、運賃。
 Ministry of Transportation and Communications, Transport Data eXchange (TDX), 2026: rail stations, lines, station order of lines, line shapes, travel times between stations, headways, station timetables, the High Speed Rail’s daily timetable and its origin–destination fares; Taiwan Railway’s live train delays, 20 November 2025 to 26 October 2026. 	台湾交通部 Transport Data eXchange（TDX）、2026年：鉄道の駅、路線、路線の駅順、路線形状、駅間所要時間、運転間隔、駅時刻表、高鉄の毎日の時刻表と区間運賃。台鉄の列車遅延のリアルタイム情報（2025年11月20日〜2026年10月26日）。
@@ -298,6 +303,7 @@ Ministry of the Interior and Bureau of Cultural Heritage data under the Open Gov
 Ministry of the Interior, Department of Land Administration: real-price registry of real estate transactions, sales of 2021 to 2026; Ministry of the Interior: township boundaries; and the door-number points of Taiwan’s cities and counties by their governments, through OpenAddresses and Overture Maps. Used under the Open Government Data License, version 1.0. The game takes each sale’s land price over the country’s median of the same zone, on cells of about 230 m.	内政部地政司：不動産取引の実価登録（2021〜2026年の売買）。内政部：郷鎮市区の境界。各県市政府の門牌座標（OpenAddresses、Overture Maps 経由）。Open Government Data License, version 1.0 に基づき利用。ゲームでは各売買の土地単価を全国の同じ用途地域の中央値と比べ、約230mのメッシュで集計しています。
 Ministry of the Interior, Department of Statistics: population of the basic statistical areas (December 2024) and the basic statistical areas’ boundaries; Ministry of the Interior, Department of Household Registration: households and population by village (December 2020); Directorate-General of Budget, Accounting and Statistics: the 2020 Population and Housing Census (residents by township) and the 2021 Industry, Commerce and Service Census (persons engaged by township). Used under the Open Government Data License, version 1.0. The game spreads each area’s people over its buildings, and each township’s jobs over OpenStreetMap’s shops, offices, schools, sights and industrial land (© OpenStreetMap contributors, ODbL 1.0), on cells of about 230 m.	内政部統計処：基本統計区の人口（2024年12月）と基本統計区の境界。内政部戸政司：村里別の世帯数と人口（2020年12月）。行政院主計総処：2020年人口及住宅普査（郷鎮市区別の常住人口）と2021年工業及服務業普査（郷鎮市区別の従業員数）。Open Government Data License, version 1.0 に基づき利用。ゲームでは各区の人口を区内の建物に、各郷鎮市区の就業者を OpenStreetMap の店舗、オフィス、学校、観光地、工業地（© OpenStreetMap contributors, ODbL 1.0）に、約230mのメッシュで配分しています。
 Minutes between trains	運転間隔（分）
+Miyazaki Airport	宮崎空港
 Mizuho and Sakura through trains no longer get stuck at Kokura or Kagoshima-Chuo, and buying the Sanyo Shinkansen at any hour brings them.	「みずほ」「さくら」直通列車が小倉や鹿児島中央で立ち往生しなくなり、何時に山陽新幹線を買収しても直通運転が始まります。
 Mizuho and Sakura through trains now run straight across the Kyushu and Sanyo Shinkansen between Kumamoto and Kokura, stopping for two minutes at Hakata.	九州新幹線と山陽新幹線を買収すると、「みずほ」「さくら」直通列車が熊本〜小倉間を博多2分停車で直通運転します。
 Modern	現代
@@ -375,6 +381,7 @@ NEW	初目撃
 NOAA NCEI: Global Summary of the Day	NOAA NCEI：Global Summary of the Day
 NW	北西
 Nagasaki	長崎
+Nagasaki Airport	長崎空港
 Nagasaki Electric Tramway	長崎電気軌道
 Nagasaki tram 3000 / 5000 / 6000 types	長崎電気軌道 3000・5000・6000形
 Nagasaki tram 3000 type	長崎電気軌道 3000形
@@ -495,12 +502,14 @@ Night market	夜市
 Nippo Line	日豊本線
 Nippo Line (Kokura–Oita)	日豊本線（小倉〜大分）
 Nippo Line (Oita–Miyazaki Airport)	日豊本線（大分〜宮崎空港）
+No AC transformer	交流用変圧器なし
 No Operating Lines	運行中の路線はありません
 No Saved Spots Yet	保存された視点がありません
 No Saves Yet	セーブデータはまだありません
 No Upcoming Departures	発車予定の列車はありません
 No accounts yet	まだ明細がありません
 No active line serves this station yet. Assign a line and trains to see live departures here.	この駅に停車する運行中の路線はまだありません。路線と列車を割り当てると、ここに発車案内が表示されます。
+No adjacent stand estimate for this size.	この機材では隣のスポットの制限を試算できません。
 No boats: it does not sail.	船がないため運航していません。
 No buses: it does not run.	バスなし：運休中です。
 No buses: the route does not run.	バスなし：路線は運行しません。
@@ -511,6 +520,7 @@ No costs this period	今期の費用はありません
 No cross-platform connection for this pair.	この2列車は同じホームの向かい側では接続できません。
 No days recorded yet.	日別の記録はまだありません。
 No delays recorded yet, so riders count it as on time.	遅延の記録がまだないため、乗客は定時運行とみなします。
+No departures in this direction in the next three hours.	この方面は今後3時間、発車する列車がありません。
 No depot buildings near the camera to open.	カメラの近くに屋根を外せる車両基地の建物がありません。
 No depot yet: make a station no line stops at a depot on its panel, or lay sidings with the network tool's Depot.	車両基地がまだありません：どの路線も停車しない駅のパネルで車両基地にするか、路線網ツールの「車両基地」で留置線を敷いてください。
 No development	開発なし
@@ -541,6 +551,7 @@ No one gets on or off at the busiest door.	最も混むドアで乗り降りす�
 No one lives along your lines yet.	沿線にはまだ誰も住んでいません。
 No one lives in the ring, so few would ride. Try nearer the houses.	円の中に住む人がいないので、利用者はわずかです。家の近くで試してください。
 No one rides this line yet, so its fares cannot be estimated.	この路線にはまだ利用者がいないため、運賃を見積もれません。
+No pantograph	パンタグラフなし
 No path ahead	前方に進路なし
 No platform built: 	ホーム未建設：
 No platform here: see the Network panel	ここにホームは置けません：「路線網」パネルを参照
@@ -549,6 +560,7 @@ No real branch line runs through this map.	この地図を通る実在の支線�
 No real line could be laid here.	ここには実在の路線を敷けませんでした。
 No real lines on sale on this map	このマップに買収可能な実在路線はありません
 No record of yesterday yet	昨日の記録はまだありません
+No representative power boundary for this map.	このマップには代表的な電源切替区間のデータがありません。
 No requests this month. New ones come on the 1st.	今月の依頼はありません。新しい依頼は1日に届きます。
 No requests yet. Tap ▶︎: the city asks before long.	まだ依頼はありません。▶︎をタップすると、まもなく都市から依頼が来ます。
 No riders here yet. Connect this station to a line or wait for the area to grow.	この駅にはまだ利用者がいません。路線をつなぐか、周辺の発展を待ちましょう。
@@ -568,6 +580,7 @@ No saved melodies yet.	保存されたマイメロディはまだありません
 No scheduled delivery yet · earliest yard full in about {0}.	配達ダイヤ未設定・沿線ヤードは最短約{0}で満杯。
 No scheduled freight delivery yet.	貨物配達の運行予定はまだありません。
 No section carries riders yet.	乗客を運ぶ区間はまだありません。
+No section is available for a return trip.	折り返し運転ができる区間はありません。
 No shore near here: a pier stands on the land beside the water, marked pale blue.	近くに岸がありません：桟橋は水際の陸地（水色のマス）に置きます。
 No siding at this station.	この駅に待避線はありません。
 No stamps yet: on a real-world map, run trains that carry passengers to real stations.	スタンプはまだありません：実在の地図で、実在の駅へ乗客を運ぶ列車を運行してください。
@@ -581,6 +594,7 @@ No station within 800 m with a train	800 m以内に列車の停まる駅がな�
 No station within 800 m: build one nearby, or zone closer to a station.	800 m以内に駅がありません：近くに駅を作るか、駅の近くに指定してください。
 No term loans	定期借入なし
 No term loans yet.	定期借入はまだありません。
+No third-rail shoe	第三軌条用の集電靴なし
 No through trains · 0 pairs/h	通行不可・毎時0往復
 No tourists come to this map, so a temple, a night market or a railway museum would have no visitors.	この地図には観光客が来ないため、寺院、夜市、鉄道博物館には誰も来ません。
 No track joins these stations yet	これらの駅を結ぶ線路がまだありません
@@ -613,6 +627,7 @@ No way for trains on {0}. The map shows the rest of the line.	列車が{0}を通
 No way on to {0}: check the track to it	{0}へ進めません：そこまでの線路を確認してください
 No way with a change between these stations.	この2駅間に乗り換えのある経路はありません。
 No whole day run yet.	まだ丸1日運行していません。
+No wire	非電化
 No year has closed yet.	まだ締めた年度がありません。
 No. {0}	{0}便
 Nobody buys at this price today.	今日はこの価格では誰も買いません。
@@ -708,6 +723,7 @@ Office workers ride your trains to it in the morning and home late in the evenin
 Offices	オフィス
 Official Melodies	公式発車メロディ
 Offline plain-text ATL1: codes share any custom melody without an internet connection.	ATL1:のテキスト共有コードで、ネット接続なしに自作メロディをやり取りできます。
+Oita Airport	大分空港
 Old town	古い町並み
 Oldest first	古い順
 On	オン
@@ -835,6 +851,7 @@ One year, and the trains to Neiwan run full all week. The old people will tell y
 Only a managed company can borrow.	借り入れできるのは経営モードのみです。
 Only a managed company can sign a term loan. Free play cannot.	定期借入を契約できるのは経営モードのみです。フリープレイでは契約できません。
 Only affordable	購入可能のみ
+Only self-powered trains can continue.	この先は自力走行できる車両のみ通行できます。
 Only the stations picked	選んだ駅のみ
 Only the track layout: an island platform stands between the two tracks, so the new track lies 11 m out and needs 88 m of straight, level track past each end of the platform; side platforms stand outside each track, 5 m apart, and need 50 m. Trains and passengers use both the same way. Each choice in the station panel's platform track menu shows its cost.	違うのは線路の配置だけです。島式ホームは2本の線路の間にあるので、新しい線路は11 m外側に敷かれ、ホームの両端の先に88 mずつ直線で平坦な線路が必要です。相対式ホームはそれぞれの線路の外側にあって線路の間隔は5 m、必要な長さは50 mです。列車と乗客はどちらも同じように使います。駅パネルのホーム線メニューに、それぞれの費用が表示されます。
 Only the types this line's track carries are listed.	この路線の線路を走れる車種だけを表示しています。
@@ -921,6 +938,7 @@ Other Asia	その他のアジア
 Other Effects	その他の効果音
 Other Europe	その他のヨーロッパ
 Other Oceania and Africa	その他のオセアニア・アフリカ
+Other airports	その他の空港
 Other regions unlock when flights begin. Rovaniemi is always available.	ほかの地域は航空路線が開通すると遊べます。ロヴァニエミはいつでも遊べます。
 Our investigation finds more and more people moving near the stations, and agents say land by the station is the hottest property in town.	取材の結果、駅の近くに引っ越す人がますます増えていることがわかりました。不動産業者によると、駅前の土地は町いちばんの人気物件だそうです。
 Out of days	時間切れ
@@ -944,6 +962,8 @@ Over the limit for {0} s	{0}秒間速度超過
 Over the {0} MiB limit by {1} B	上限 {0} MiB を {1} B 超過
 Over water: bridge or tunnel	水上：橋かトンネルで
 Overhead Crane	天井クレーン
+Overnight stand shortage · {0}	夜間駐機は{0}機分不足
+Overnight stands left · {0}	夜間駐機の空きは{0}機分
 Overseas Maps	海外の地図
 Overtake	追い越し
 Overtaking	待避駅

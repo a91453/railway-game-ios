@@ -17,6 +17,7 @@ struct NetworkFlowSheet: View {
     /// Worked out off the main thread (``NetworkFlowReport/init(world:)``);
     /// `nil` until the first one is ready.
     @State private var report: NetworkFlowReport?
+    @State private var bridge: TrackClosureBusBridgeAdvisor?
     /// The section the hour-by-hour chart shows (decision 478); the
     /// fullest when none is picked.
     @State private var chartSection: Int?
@@ -55,6 +56,9 @@ struct NetworkFlowSheet: View {
                     ProgressView()
                         .frame(maxWidth: .infinity)
                 }
+                if let bridge {
+                    BusBridgeSection(advisor: bridge, language: language)
+                }
                 // Decision 1345: the direct-or-change comparison
                 // (decision 1316), folded until opened, under every page.
                 if session.world.stations.count >= 2 {
@@ -72,6 +76,14 @@ struct NetworkFlowSheet: View {
                 let world = session.world
                 let worked = await Task.detached(priority: .userInitiated) { NetworkFlowReport(world: world) }.value
                 report = worked
+            }
+            .task(id: BridgeRefreshKey(session: session)) {
+                let world = session.world
+                let result = await Task.detached(priority: .userInitiated) {
+                    TrackClosureBusBridgeAdvisor(world: world, language: language)
+                }.value
+                guard !Task.isCancelled else { return }
+                bridge = result
             }
         }
         .gameSheetDetents()
@@ -256,6 +268,77 @@ struct NetworkFlowSheet: View {
     private func show(from a: StationID, to b: StationID) {
         session.lookOver(from: a, to: b)
         screen.panel = nil
+    }
+}
+
+/// Decision 1631. A closure can finish between commands, even when the
+/// flow report's ten-minute window hasn't changed.
+private struct BridgeRefreshKey: Equatable {
+    let revision: Int
+    let closed: [TrackEdgeID]
+    let closing: [TrackEdgeID]
+    let interval: Int64
+    let language: DisplayLanguage
+
+    @MainActor init(session: GameSession) {
+        revision = session.commandRevision
+        closed = session.world.closedTrack
+        closing = session.world.closingTrack
+        interval = closed.isEmpty && closing.isEmpty ? 0 : session.world.clock.now.seconds / 600
+        language = session.language
+    }
+}
+
+private struct BusBridgeSection: View {
+    let advisor: TrackClosureBusBridgeAdvisor
+    let language: DisplayLanguage
+
+    var body: some View {
+        Section {
+            if advisor.isDrill {
+                DisclosureGroup {
+                    details
+                } label: {
+                    Text(verbatim: advisor.title(in: language))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(minHeight: 44)
+                }
+                .accessibilityIdentifier("networkFlow.busBridge.drill")
+            } else {
+                Text(verbatim: advisor.title(in: language))
+                    .font(.headline)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("networkFlow.busBridge.closure")
+                details
+            }
+        }
+    }
+
+    @ViewBuilder private var details: some View {
+        ForEach(advisor.estimates) { @Sendable [language] estimate in
+            VStack(alignment: .leading, spacing: 6) {
+                Text(verbatim: estimate.corridor)
+                    .font(.subheadline.bold())
+                    .accessibilityAddTraits(.isHeader)
+                Text(verbatim: estimate.fleetText(in: language))
+                    .bold()
+                Text(verbatim: estimate.guidanceText(in: language))
+                Text(verbatim: estimate.turnbackText(in: language))
+                Text(verbatim: estimate.settlementText(in: language))
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            .font(.footnote)
+            .monospacedDigit()
+            .foregroundStyle(Theme.textPrimary)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("networkFlow.busBridge.estimate.\(estimate.id)")
+        }
+        Text(verbatim: advisor.note(in: language))
+            .font(.caption)
+            .foregroundStyle(Theme.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 
