@@ -1,7 +1,8 @@
 import Foundation
 import Map3DMeshData
 
-/// Decision 1464: Osaka Metro's Shin-20 / 22 series as the Tanimachi Line
+/// Decision 1464 (updated in decision 1647 to revision-3 DS-20 anti-stilt
+/// bogie meshes): Osaka Metro's Shin-20 / 22 series as the Tanimachi Line
 /// runs it, six fixed cars on the third rail (`1 cab (22600) – 4 mid
 /// (22000..22300) – 1 cab (22900 turned round)`, 112.600 m over the
 /// couplers, 2.880 m wide, 1,435 mm gauge, DC 750 V, no pantograph), made
@@ -59,9 +60,9 @@ public enum Map3DOsakaMetro22 {
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex)
     }
 
-    /// Decision 782: its set, near and far, its showcase row (six fixed
-    /// cars) and its cars' triangles (1,332 to 4,140) and lengths
-    /// (18.70 m and 18.90 m).
+    /// Decision 782 (updated in decision 1647): its set, near and far, its
+    /// showcase row (six fixed cars) and its cars' triangles (1,312 to 4,332)
+    /// and lengths (18.70 m and 18.90 m).
     static let registration = Map3DTrainRegistration(
         id: "osakaMetro22",
         sets: [Map3DTrainSet.osakaMetro22(), .osakaMetro22(far: true)],
@@ -69,7 +70,7 @@ public enum Map3DOsakaMetro22 {
             Map3DShowcase.Entry(key, "Osaka Metro 22 series", "大阪地鐵 22 系", .japan, cars: cars, fixed: true,
                                 gauge: 1.435),
         ],
-        triangles: 1_300...4_200, length: 18.65...18.95)
+        triangles: 1_300...4_400, length: 18.65...18.95)
 }
 
 extension Map3DTrainSet {
