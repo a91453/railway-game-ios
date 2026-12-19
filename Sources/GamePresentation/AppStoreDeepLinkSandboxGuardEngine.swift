@@ -1,10 +1,10 @@
 import Foundation
 
-// Decision 1565: the deterministic engine of the deep-link sanitizer, the
-// environment isolation state machine and the share-card redactor
-// (docs/decisions/1565.md). Integer and ASCII rules only, so the Python audit
-// (`tools/ui-checks/appstore_deeplink_sandbox_guard_audit.py`) can recompute
-// every reference line on its own.
+// Decision 1565, aligned by Decision 1653 (docs/decisions/1653.md): the
+// deterministic engine of the deep-link sanitizer, the environment isolation
+// state machine and the share-card redactor. Integer and ASCII rules only, so
+// the Python audit (`tools/ui-checks/appstore_deeplink_sandbox_guard_audit.py`)
+// can recompute every reference line on its own.
 
 /// A malformed audit script (a contract error, not a player's input).
 public enum DeepLinkSandboxScriptError: Error, Sendable, Equatable, Hashable {
@@ -535,7 +535,19 @@ public enum AppStoreDeepLinkSandboxGuardEngine {
     public static func selfCheck() -> [String] {
         var problems: [String] = []
         if Registry.standardScenarios.count != 12 { problems.append("scenarios") }
-        if Registry.standardAuditCases.count != 16 { problems.append("cases") }
+        if Registry.standardAuditCases.count != 18 { problems.append("cases") }
+        if Registry.allowedRegionIDs != AppStoreIAPEntitlementRegistry.regions.map(\.rawValue) {
+            problems.append("allowedRegionIDs drift")
+        }
+        if Registry.allowedPackIDs != AppStoreIAPEntitlementRegistry.storeKitProductKinds.map(\.rawValue) {
+            problems.append("allowedPackIDs drift")
+        }
+        for packID in Registry.allowedPackIDs {
+            guard let product = IAPProduct(key: packID), product.isWellFormed, product.isStoreKitProduct else {
+                problems.append("non-storekit pack " + packID)
+                continue
+            }
+        }
         let ids = Registry.standardAuditCases.map(\.id)
         if Set(ids).count != ids.count { problems.append("duplicate case id") }
         for scenario in Registry.standardScenarios {
@@ -557,6 +569,17 @@ public enum AppStoreDeepLinkSandboxGuardEngine {
             }
         } catch {
             problems.append("script error")
+        }
+        for item in Registry.standardAuditCases where item.kind == .deepLink {
+            let verdict = sanitize(item.input, todayDayIndex: Registry.referenceTodayDayIndex)
+            if verdict.purchaseTriggered || verdict.saveSlotWritten {
+                problems.append("side effect " + item.id)
+            }
+            if case .rejected = verdict {
+                if verdict.landing != nil || verdict.rejectedFallback != .ignoreSilently {
+                    problems.append("fallback " + item.id)
+                }
+            }
         }
         for environment in DeepLinkSandboxEnvironment.allCases {
             let rule = policy(for: environment)

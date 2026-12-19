@@ -1,19 +1,21 @@
 import Foundation
 
-// Decision 1565: App Store 1.0 deep-link sanitizer, StoreKit sandbox / App
-// Review isolation and share-card redaction contract
-// (APPSTORE-DEEPLINK-SANDBOX-GUARD-SPEC, docs/decisions/1565.md).
+// Decision 1565, aligned by Decision 1653 (docs/decisions/1653.md): App Store
+// 1.0 deep-link sanitizer, StoreKit sandbox / App Review isolation and
+// share-card redaction contract (APPSTORE-DEEPLINK-SANDBOX-GUARD-SPEC).
 //
 // Pure integer values: lengths in chars (Unicode scalars), seeds and day
 // indices as Int64, coordinates in microDegrees. No floating point. Nothing
 // in the app reads this yet; the wiring ticket checks itself against the
-// sixteen reference lines (`AppStoreDeepLinkSandboxGuardEngine.referenceLines()`),
+// eighteen reference lines (`AppStoreDeepLinkSandboxGuardEngine.referenceLines()`),
 // which `tools/ui-checks/appstore_deeplink_sandbox_guard_audit.py` recomputes
 // on its own.
 //
-// Boundaries: receipt and entitlement rules stay in decision 1522
-// (`AppStoreIAPEntitlement*`), the telemetry allow-list in decision 1526
-// (`AppStoreReviewTelemetry*`); nothing here redefines either.
+// Boundaries: receipt and entitlement rules stay in decision 1522 / 1649
+// (`AppStoreIAPEntitlement*`), whose `regions` and `storeKitProductKinds`
+// serve as the single source of truth for `allowedRegionIDs` and
+// `allowedPackIDs`; the telemetry allow-list stays in decision 1526
+// (`AppStoreReviewTelemetry*`). Nothing here redefines either.
 
 // MARK: - Value sources and pending values
 
@@ -152,10 +154,50 @@ public struct DeepLinkSandboxRoute: Sendable, Equatable, Hashable, Codable {
     }
 }
 
+/// What the app may do when a deep link is rejected. There is one case on
+/// purpose: every rejected link (malicious, unlaunched region, or retired
+/// pack) falls back silently without navigating, purchasing, writing saves,
+/// or logging the raw URL.
+public enum DeepLinkSandboxRejectedFallback: String, Sendable, Equatable, Hashable, Codable, CaseIterable {
+    case ignoreSilently
+}
+
 /// The sanitizer's answer.
 public enum DeepLinkSandboxLinkVerdict: Sendable, Equatable, Hashable {
     case accepted(DeepLinkSandboxRoute)
     case rejected(DeepLinkSandboxRejection)
+
+    /// The landing for an accepted link, or `nil` when rejected (`landing=none`).
+    public var landing: DeepLinkSandboxLanding? {
+        switch self {
+        case .accepted(let route): return route.landing
+        case .rejected: return nil
+        }
+    }
+
+    /// The safe fallback for a rejected link (`ignoreSilently`), or `nil` when accepted.
+    public var rejectedFallback: DeepLinkSandboxRejectedFallback? {
+        switch self {
+        case .accepted: return nil
+        case .rejected: return .ignoreSilently
+        }
+    }
+
+    /// Always `false`: neither an accepted nor a rejected link triggers a purchase.
+    public var purchaseTriggered: Bool {
+        switch self {
+        case .accepted(let route): return route.purchaseTriggered
+        case .rejected: return false
+        }
+    }
+
+    /// Always `false`: neither an accepted nor a rejected link writes a save slot.
+    public var saveSlotWritten: Bool {
+        switch self {
+        case .accepted(let route): return route.saveSlotWritten
+        case .rejected: return false
+        }
+    }
 }
 
 // MARK: - Execution environments
@@ -367,6 +409,7 @@ public struct DeepLinkSandboxAuditCase: Sendable, Equatable, Hashable, Codable {
 
 public enum AppStoreDeepLinkSandboxGuardRegistry {
     public static let decisionNumber: Int64 = 1565
+    public static let alignedDecisionNumber: Int64 = 1653
 
     // exactMath
     public static let microDegreesPerDegree: Int64 = 1_000_000
@@ -396,11 +439,16 @@ public enum AppStoreDeepLinkSandboxGuardRegistry {
     public static let universalLinkHost: String = "alongtheline.example"
     public static let universalLinkPathPrefix: String = "/link/"
 
-    public static let allowedRegionIDs: [String] = ["taiwan", "japanKansai", "japanTokyo", "japanNagoya", "hongKong"]
-    public static let allowedPackIDs: [String] = [
-        "regionPack.taiwan", "regionPack.japanKansai", "regionPack.japanTokyo",
-        "regionPack.japanNagoya", "regionPack.hongKong", "allRegionsBundle",
-    ]
+    /// Launch real-world 4-pick-1 region IDs, derived directly from
+    /// `AppStoreIAPEntitlementRegistry.regions` (Decision 1649 / IAP-0):
+    /// `["taiwan", "hongKong", "kyushuYamaguchi", "kansai"]`.
+    public static let allowedRegionIDs: [String] = AppStoreIAPEntitlementRegistry.regions.map(\.rawValue)
+
+    /// Paid StoreKit pack IDs, derived directly from
+    /// `AppStoreIAPEntitlementRegistry.storeKitProductKinds` (Decision 1649 / IAP-0 1A):
+    /// `["allRegionsBundle"]` (sole non-consumable IAP; retired single-region
+    /// packs and free starter records are rejected).
+    public static let allowedPackIDs: [String] = AppStoreIAPEntitlementRegistry.storeKitProductKinds.map(\.rawValue)
     /// Query keys (compared in ASCII lower case) that ask for a side effect a
     /// link must never have.
     public static let forbiddenSideEffectKeys: [String] = [
@@ -482,10 +530,10 @@ public enum AppStoreDeepLinkSandboxGuardRegistry {
     ]
 
     public static let standardScenarios: [DeepLinkSandboxScenario] = [
-        DeepLinkSandboxScenario(id: "S01", title: "cold start opens a region on the map only", guideline: "2.1", caseIDs: ["dl-01-cold-start-region"]),
+        DeepLinkSandboxScenario(id: "S01", title: "cold start opens a launch region on the map only and rejects unlaunched regions", guideline: "2.1", caseIDs: ["dl-01-cold-start-region", "dl-12-unlaunched-region-rejected"]),
         DeepLinkSandboxScenario(id: "S02", title: "universal link to a line clamps its zoom", guideline: "2.1", caseIDs: ["dl-02-universal-line-zoom-clamp"]),
         DeepLinkSandboxScenario(id: "S03", title: "daily challenge link cannot reach a future day", guideline: "2.1", caseIDs: ["dl-03-daily-future-day-clamp"]),
-        DeepLinkSandboxScenario(id: "S04", title: "store pack link never buys by itself", guideline: "3.1.1", caseIDs: ["dl-04-store-pack-page-only", "dl-10-silent-buy-rejected"]),
+        DeepLinkSandboxScenario(id: "S04", title: "store pack link opens only the all-regions bundle and never buys by itself", guideline: "3.1.1", caseIDs: ["dl-04-store-pack-page-only", "dl-10-silent-buy-rejected", "dl-13-retired-pack-rejected"]),
         DeepLinkSandboxScenario(id: "S05", title: "path traversal injections are rejected", guideline: "2.5.2", caseIDs: ["dl-05-dotdot-traversal", "dl-06-nul-byte", "dl-07-double-slash"]),
         DeepLinkSandboxScenario(id: "S06", title: "a foreign host is not a universal link", guideline: "2.5.2", caseIDs: ["dl-08-foreign-host"]),
         DeepLinkSandboxScenario(id: "S07", title: "an oversized value is rejected", guideline: "2.5.2", caseIDs: ["dl-09-value-129-chars"]),
@@ -498,9 +546,9 @@ public enum AppStoreDeepLinkSandboxGuardRegistry {
 
     public static let standardAuditCases: [DeepLinkSandboxAuditCase] = [
         DeepLinkSandboxAuditCase(id: "dl-01-cold-start-region", kind: .deepLink, input: "alongtheline://openRegion?region=taiwan&zoom=8", expected: "dl-01-cold-start-region verdict=accepted reason=none action=openRegion params=region:taiwan,zoom:8 clamped=none landing=mapCameraOnly purchase=false saveWrite=false chars=46"),
-        DeepLinkSandboxAuditCase(id: "dl-02-universal-line-zoom-clamp", kind: .deepLink, input: "https://alongtheline.example/link/openLine?region=japanTokyo&line=yamanote&zoom=40", expected: "dl-02-universal-line-zoom-clamp verdict=accepted reason=none action=openLine params=line:yamanote,region:japanTokyo,zoom:16 clamped=zoom landing=mapCameraOnly purchase=false saveWrite=false chars=82"),
+        DeepLinkSandboxAuditCase(id: "dl-02-universal-line-zoom-clamp", kind: .deepLink, input: "https://alongtheline.example/link/openLine?region=kansai&line=osaka-loop&zoom=40", expected: "dl-02-universal-line-zoom-clamp verdict=accepted reason=none action=openLine params=line:osaka-loop,region:kansai,zoom:16 clamped=zoom landing=mapCameraOnly purchase=false saveWrite=false chars=80"),
         DeepLinkSandboxAuditCase(id: "dl-03-daily-future-day-clamp", kind: .deepLink, input: "alongtheline://openDailyChallenge?day=999&seed=20261215", expected: "dl-03-daily-future-day-clamp verdict=accepted reason=none action=openDailyChallenge params=day:730,seed:20261215 clamped=day landing=challengeSandboxSlot purchase=false saveWrite=false chars=55"),
-        DeepLinkSandboxAuditCase(id: "dl-04-store-pack-page-only", kind: .deepLink, input: "alongtheline://openStorePack?pack=regionPack.japanKansai", expected: "dl-04-store-pack-page-only verdict=accepted reason=none action=openStorePack params=pack:regionPack.japanKansai clamped=none landing=storePageAwaitingTap purchase=false saveWrite=false chars=56"),
+        DeepLinkSandboxAuditCase(id: "dl-04-store-pack-page-only", kind: .deepLink, input: "alongtheline://openStorePack?pack=allRegionsBundle", expected: "dl-04-store-pack-page-only verdict=accepted reason=none action=openStorePack params=pack:allRegionsBundle clamped=none landing=storePageAwaitingTap purchase=false saveWrite=false chars=50"),
         DeepLinkSandboxAuditCase(id: "dl-05-dotdot-traversal", kind: .deepLink, input: "alongtheline://openRegion?region=../../saves/slot1", expected: "dl-05-dotdot-traversal verdict=rejected reason=pathTraversal action=none params=none clamped=none landing=none purchase=false saveWrite=false chars=50"),
         DeepLinkSandboxAuditCase(id: "dl-06-nul-byte", kind: .deepLink, input: "alongtheline://openLine?region=taiwan&line=west%00coast", expected: "dl-06-nul-byte verdict=rejected reason=pathTraversal action=none params=none clamped=none landing=none purchase=false saveWrite=false chars=55"),
         DeepLinkSandboxAuditCase(id: "dl-07-double-slash", kind: .deepLink, input: "https://alongtheline.example//link/openRegion?region=taiwan", expected: "dl-07-double-slash verdict=rejected reason=pathTraversal action=none params=none clamped=none landing=none purchase=false saveWrite=false chars=59"),
@@ -508,6 +556,8 @@ public enum AppStoreDeepLinkSandboxGuardRegistry {
         DeepLinkSandboxAuditCase(id: "dl-09-value-129-chars", kind: .deepLink, input: "alongtheline://openLine?region=taiwan&line=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", expected: "dl-09-value-129-chars verdict=rejected reason=valueTooLong action=none params=none clamped=none landing=none purchase=false saveWrite=false chars=172"),
         DeepLinkSandboxAuditCase(id: "dl-10-silent-buy-rejected", kind: .deepLink, input: "alongtheline://openStorePack?pack=allRegionsBundle&autoBuy=1", expected: "dl-10-silent-buy-rejected verdict=rejected reason=forbiddenSideEffect action=none params=none clamped=none landing=none purchase=false saveWrite=false chars=60"),
         DeepLinkSandboxAuditCase(id: "dl-11-seed-out-of-range", kind: .deepLink, input: "alongtheline://openDailyChallenge?seed=4294967296", expected: "dl-11-seed-out-of-range verdict=rejected reason=outOfRange action=none params=none clamped=none landing=none purchase=false saveWrite=false chars=49"),
+        DeepLinkSandboxAuditCase(id: "dl-12-unlaunched-region-rejected", kind: .deepLink, input: "alongtheline://openRegion?region=japanTokyo", expected: "dl-12-unlaunched-region-rejected verdict=rejected reason=invalidValue action=none params=none clamped=none landing=none purchase=false saveWrite=false chars=43"),
+        DeepLinkSandboxAuditCase(id: "dl-13-retired-pack-rejected", kind: .deepLink, input: "alongtheline://openStorePack?pack=regionPack.kansai", expected: "dl-13-retired-pack-rejected verdict=rejected reason=invalidValue action=none params=none clamped=none landing=none purchase=false saveWrite=false chars=51"),
         DeepLinkSandboxAuditCase(id: "sb-01-production-normal", kind: .sandbox, input: "launch appStoreRelease production 1;save*2;revenue;board;export", expected: "sb-01-production-normal env=productionAppStore save=mainSave mainWrites=2 previewWrites=0 revenueSent=1 revenueBlocked=0 boardSent=1 boardBlocked=0 demoUnlock=false exportable=true exports=1 exportsRejected=0 relatchRejected=0 demoIgnored=1"),
         DeepLinkSandboxAuditCase(id: "sb-02-storekit-sandbox-isolated", kind: .sandbox, input: "launch debug sandbox 0;save*3;revenue*2;board;export", expected: "sb-02-storekit-sandbox-isolated env=storeKitSandbox save=previewSlot mainWrites=0 previewWrites=3 revenueSent=0 revenueBlocked=2 boardSent=0 boardBlocked=1 demoUnlock=false exportable=false exports=0 exportsRejected=1 relatchRejected=0 demoIgnored=0"),
         DeepLinkSandboxAuditCase(id: "sb-03-review-demo-latched", kind: .sandbox, input: "launch appStoreRelease sandbox 1;save;revenue;board;export;launch appStoreRelease production 0;save", expected: "sb-03-review-demo-latched env=appReviewDemo save=previewSlot mainWrites=0 previewWrites=2 revenueSent=0 revenueBlocked=1 boardSent=0 boardBlocked=1 demoUnlock=true exportable=false exports=0 exportsRejected=1 relatchRejected=1 demoIgnored=0"),
@@ -515,6 +565,6 @@ public enum AppStoreDeepLinkSandboxGuardRegistry {
         DeepLinkSandboxAuditCase(id: "sh-02-coarse-card-redacted", kind: .share, input: "lat=-33868800;lon=-70123400;text=Mail rider@example.com idfv=A1B2C3 from ~/Documents/net.json debug-run on time", expected: "sh-02-coarse-card-redacted redactions=4 path=1 email=1 id=1 loc=0 word=1 area=~33S70W coord=coarsened chars=44 after=\"Mail [email] [id] from [path] [word] on time\""),
     ]
 
-    /// FNV-1a 64 of the sixteen reference lines joined with "\n".
-    public static let standardCasesDigestFNV1a64: UInt64 = 0xa4bf_5988_79ad_ae00
+    /// FNV-1a 64 of the eighteen reference lines joined with "\n".
+    public static let standardCasesDigestFNV1a64: UInt64 = 0xef65_0fad_131c_a384
 }
