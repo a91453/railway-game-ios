@@ -730,6 +730,7 @@ Changing feels {0} shorter than the direct train.	乗り換えは直通より体
 Changing here from {0}: about {1} a day	{0}からの乗り換え：1日約{1}人
 Changing lines here is quickest across one island platform. Pick each line's platforms on its page. Passengers walk between the stations of a group to change trains, however far apart, at 5 km/h. Without one they walk only to stations under 450 m away.	この駅での乗り換えは、同じ島式ホームの向かい側が最速です。各路線の停車ホームは路線ページで選びます。同じグループの駅の間は、距離に関係なく乗客が時速5 kmで歩いて乗り換えます。グループがないと450 m以内の駅にしか歩きません。
 Changing {0}	{0}を変更中
+Chaozhou Depot	潮州基地
 Charge by distance from {0}	距離制運賃にする（{0}から）
 Checked every midnight in your own games; the demos do not count. Kept on this device.	自分のゲームで毎日深夜0時に判定します。デモは対象外です。この端末に記録されます。
 Cherry blossom, ginkgo, zelkova, spruce, cypress, palm trees, and flowering shrubs now enrich streets, stations, and hills.	街路や駅前、山林に桜・イチョウ・ケヤキ・トウヒ・ヒノキ・ヤシや花の低木が加わりました。

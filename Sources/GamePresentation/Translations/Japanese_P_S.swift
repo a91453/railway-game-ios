@@ -94,6 +94,7 @@ Pinch or tap − to zoom, drag to move. Blocks: green homes, blue shops, orange 
 Pinch to move closer or farther.	ピンチで寄る・離れる。
 Pinch to zoom; drag to see other hours.	ピンチで拡大縮小、ドラッグで他の時間帯を表示します。
 Pinch with two fingers: the camera comes closer or stands farther back, and keeps following.	2本指でピンチします。カメラが近づいたり離れたりしながら、追従を続けます。
+Pingtung Line	屏東線
 Pingxi Line	平渓線
 Pingxi Line: Sky Lanterns	平渓線：天灯の空
 Pink	ピンク

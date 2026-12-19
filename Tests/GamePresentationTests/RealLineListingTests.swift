@@ -31,7 +31,7 @@ final class RealLineListingTests: XCTestCase {
         XCTAssertEqual(listings.map(\.metres), listings.map(\.metres).sorted(), "nearest first")
         let first = try XCTUnwrap(listings.first)
         XCTAssertEqual(first.line.network, "KR", "the Kaohsiung Metro Red Line, \(listings.prefix(3).map(\.line.id))")
-        XCTAssertEqual(listings.prefix(3).map(\.line.id), ["krtc:KR", "krtc:KO", "krtc:C"], "all three Kaohsiung lines nearest")
+        XCTAssertEqual(listings.prefix(4).map(\.line.id), ["krtc:KR", "krtc:KO", "tra:屏東線", "krtc:C"], "all three Kaohsiung metro lines and Pingtung Line nearest")
         XCTAssertTrue(listings.contains { $0.line.system == "tra_sched" })
         session.refreshRealLineAvailability()
         await session.realLineAvailabilityChecked()

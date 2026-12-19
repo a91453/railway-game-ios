@@ -301,7 +301,9 @@ class TheRules(unittest.TestCase):
         parsed_once = json.loads(merged_once)
         self.assertEqual(len(parsed_once["lines"]), len(others) + 1)
         self.assertEqual([l["id"] for l in parsed_once["lines"]].count("southlink"), 1)
-        self.assertEqual(parsed_once["lines"][-1]["id"], "southlink")
+        original = json.loads(existing)["lines"]
+        index = next(i for i, line in enumerate(original) if line["network"] == "南迴線")
+        self.assertEqual(parsed_once["lines"], original[:index] + [entry] + original[index + 1:])
         # Replacing an existing entry is idempotent and does not duplicate.
         merged_twice = RUNS.with_entry(merged_once, rendered)
         self.assertEqual(merged_twice, merged_once)

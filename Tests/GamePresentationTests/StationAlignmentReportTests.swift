@@ -435,7 +435,7 @@ final class StationAlignmentReportTests: XCTestCase {
     /// South-Link Line and THSR reach past a 32 km world: on the
     /// launcher's Taiwan map.
     static let longLines = [
-        "tymc:A", RealBranchLine.yilanLine, RealBranchLine.northLinkLine, RealBranchLine.taitungLine, RealBranchLine.southLinkLine, ThsrSaleTests.id,
+        "tymc:A", RealBranchLine.yilanLine, RealBranchLine.northLinkLine, RealBranchLine.taitungLine, RealBranchLine.southLinkLine, RealBranchLine.pingtungLine, ThsrSaleTests.id,
     ]
 
     /// Chien, 2026-11-27: only the stations of the lines on sale and
@@ -553,8 +553,17 @@ final class StationAlignmentReportTests: XCTestCase {
             // Zuoying, on the launcher's Taiwan map.
             let osm = try Self.osm("taiwan")
             for id in Self.longLines {
-                let session = try ThsrSaleTests.game(at: 25.047882, 121.517219)
+                // Start on the corridor. From Taipei the four southern
+                // and eastern lines only reported disconnected land.
+                let session = switch id {
+                case RealBranchLine.northLinkLine: try NorthLinkLineSaleTests.game()
+                case RealBranchLine.taitungLine: try TaitungLineSaleTests.game()
+                case RealBranchLine.southLinkLine: try SouthLinkLineSaleTests.game()
+                case RealBranchLine.pingtungLine: try YilanLineSaleTests.game(at: 22.66, 120.49)
+                default: try ThsrSaleTests.game(at: 25.047882, 121.517219)
+                }
                 Self.linesBought(on: session, map: "台灣", osm: osm, only: [id], rows: &rows)
+                XCTAssertNotNil(session.world.acquisition(of: id), id)
             }
             print("STATION_ALIGN taiwan THSR: \(Int(Date().timeIntervalSince(started))) s")
         }
