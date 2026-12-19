@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
-"""Decision 1569: audit of the StoreKit 2 family sharing, free-pick sync and revocation preservation contract.
+"""Decision 1569 (aligned by Decision 1649 / IAP-0b): audit of the StoreKit 2
+family sharing, local/Keychain free-pick sync and IAP-0 option 4A revocation
+preservation contract.
 
 Reads Sources/GamePresentation/AppStoreStoreKitFamilyRevocationSpec.swift,
 Sources/GamePresentation/AppStoreStoreKitFamilyRevocationEngine.swift and
-docs/decisions/1569.md, recomputes the sixteen standard cases with the same
+docs/decisions/1649.md, recomputes the sixteen standard cases with the same
 integer and set rules (an independent Python copy of the engine), and checks
 them verbatim against the Swift registry, its FNV-1a 64 pin and the decision.
 
   --check     the contract (exit 1 on any finding)
   --selftest  the script's own tests and its tamper tests (every tamper must be caught)
-  --pending   the exactMath and gameDefault values still waiting for the owner
+  --pending   the exactMath, ownerDecided and gameDefault values
 
 Standard library only.
 """
@@ -24,30 +26,31 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SPEC_PATH = ROOT / "Sources/GamePresentation/AppStoreStoreKitFamilyRevocationSpec.swift"
 ENGINE_PATH = ROOT / "Sources/GamePresentation/AppStoreStoreKitFamilyRevocationEngine.swift"
-DOC_PATH = ROOT / "docs/decisions/1569.md"
+DOC_PATH = ROOT / "docs/decisions/1649.md"
 
 HEADING = (
-    "### 1569. StoreKit 2 家庭共享繼承、跨裝置單區免費鎖定同步與退款撤銷無損唯讀降級契約"
-    "（APPSTORE-STOREKIT-FAMILY-REVOCATION-SPEC）"
+    "### 1649. App Store 1.0 內購規格定案對齊：單一全地圖解鎖、四選一實景區、4A 存檔保護與五層首區回推"
+    "（IAP-0b）"
 )
-REGIONS = ["taiwan", "japanKansai", "japanTokyo", "japanNagoya", "hongKong"]
+REGIONS = ["taiwan", "hongKong", "kyushuYamaguchi", "kansai"]
 # Enum order is the origin hierarchy: the first origin that grants a region is the one shown.
-ORIGINS = ["directPurchase", "bundleAllRegions", "familyShared", "promoOrTestFlight", "freeStarterPick"]
-PAID = {"directPurchase", "bundleAllRegions"}
+ORIGINS = ["bundleAllRegions", "familyShared", "promoOrTestFlight", "freeStarterPick"]
+PAID = {"bundleAllRegions"}
 REASONS = ["refunded", "familySharingExited", "entitlementExpired"]
 REJECTIONS = [
     "emptyTransactionID", "emptyAccountToken", "negativeTimestamp", "verifiedBeforePurchase", "scopeMismatch",
     "conflictingDuplicate", "unknownTransaction", "revocationBeforePurchase",
 ]
-STATUSES = ["playable", "preservedReadOnly", "locked"]
+STATUSES = ["playable", "existingSavePlayableNewGameLocked", "locked"]
 PICK_VERDICTS = ["winner", "released", "concurrentLost", "lateDuplicate"]
 ASK_STATES = ["awaitingParent", "approved", "expired"]
-PURCHASE_GATES = ["allowed", "alreadyEntitled", "awaitingParentBlocked"]
+PURCHASE_GATES = ["allowed", "alreadyEntitled", "awaitingParentBlocked", "singleRegionPackNotOffered"]
 PICK_GATES = ["allowed", "alreadyEntitled", "refundedRegionNotEligible", "slotLocked"]
 OUTCOMES = ["success", "pending", "userCancelled", "failed"]
 NOTICES = {"success": ("unlocked", 0), "pending": ("awaitingParentApproval", 0),
            "userCancelled": ("none", 0), "failed": ("retryLater", 1)}
 NOTICE_CASES = ["unlocked", "awaitingParentApproval", "none", "retryLater"]
+VALUE_BASES = ["exactMath", "ownerDecided", "gameDefault"]
 ENUMS = {
     "StoreKitFamilyRevocationRegion": REGIONS,
     "StoreKitFamilyRevocationOrigin": ORIGINS,
@@ -60,12 +63,18 @@ ENUMS = {
     "StoreKitFamilyRevocationPickGate": PICK_GATES,
     "StoreKitFamilyRevocationPurchaseOutcome": OUTCOMES,
     "StoreKitFamilyRevocationNotice": NOTICE_CASES,
+    "StoreKitFamilyRevocationValueBasis": VALUE_BASES,
 }
-EXACT_MATH = {"secondsPerDay": 86400}
+EXACT_MATH = {"decisionNumber": 1569, "alignedDecisionNumber": 1649, "secondsPerDay": 86400}
 GAME_DEFAULTS = {"askToBuyHoldWindowSec": 86400, "familyExitCooldownSec": 259200, "freePickConflictWindowSec": 600}
 REQUIRED_EXACT_KEYS = {
     "monotonicEffectiveTime", "entitlementUnion", "originHierarchy", "earliestVerifiedPickWins",
     "singleFreeHolder", "paidRegionNeverRevertsToFree", "revocationEarliestSticky", "saveFilesNeverDeleted",
+}
+REQUIRED_DECIDED_KEYS = {
+    "productLineup": "singleAllRegionsBundle",
+    "revokedSavePolicy": "existingSavePlayableNewGameLocked",
+    "starterRegionPersistence": "fiveLayerLocalKeychainFallback",
 }
 PREFIXES = ("StoreKitFamilyRevocation", "AppStoreStoreKitFamily")
 # Built from pieces so this file does not itself contain the words it bans.
@@ -126,9 +135,9 @@ def validate(g: dict):
     if g["v"] < g["p"]:
         return "verifiedBeforePurchase"
     origin, scope = g["origin"], g["scope"]
-    if origin in ("directPurchase", "freeStarterPick") and scope is None:
+    if origin == "freeStarterPick" and scope is None:
         return "scopeMismatch"
-    if origin == "bundleAllRegions" and scope is not None:
+    if origin in ("bundleAllRegions", "familyShared") and scope is not None:
         return "scopeMismatch"
     return None
 
@@ -247,15 +256,15 @@ class State:
             if primary:
                 status = "playable"
             elif region in self.saves:
-                status = "preservedReadOnly"
+                status = "existingSavePlayableNewGameLocked"
             else:
                 status = "locked"
-            flush = status == "preservedReadOnly" and any(
+            notice = status != "playable" and any(
                 g["tx"] in revoked and g["origin"] != "freeStarterPick" and covers(g["scope"], region)
                 and now - revoked[g["tx"]][0] < self.consts["familyExitCooldownSec"]
                 for g in cur
             )
-            regions[region] = {"origins": origins, "primary": primary, "status": status, "flush": flush}
+            regions[region] = {"origins": origins, "primary": primary, "status": status, "notice": notice}
 
         asks = []
         for ask in sorted((a for a in self.asks if a["acct"] == acct), key=lambda a: (a["at"], scope_token(a["scope"]))):
@@ -282,14 +291,13 @@ class State:
         }
 
     def purchase_gate(self, scope) -> str:
+        if scope is not None:
+            return "singleRegionPackNotOffered"
         snap = self.snapshot()
-        strong = {"directPurchase", "bundleAllRegions", "familyShared"}
-        if scope is None:
-            if all(snap["regions"][r]["origins"] & strong for r in REGIONS):
-                return "alreadyEntitled"
-        elif snap["regions"][scope]["origins"] & (strong | {"freeStarterPick"}):
+        strong = {"bundleAllRegions", "familyShared"}
+        if all(snap["regions"][r]["origins"] & strong for r in REGIONS):
             return "alreadyEntitled"
-        if any(s == scope and state == "awaitingParent" for s, state in snap["asks"]):
+        if any(s is None and state == "awaitingParent" for s, state in snap["asks"]):
             return "awaitingParentBlocked"
         return "allowed"
 
@@ -316,8 +324,8 @@ def format_snapshot(snap: dict) -> str:
         f"now={snap['now']}",
         f"acct={snap['acct']}",
         "play=" + join(f"{r}/{regions[r]['primary']}" for r in REGIONS if regions[r]["status"] == "playable"),
-        "readonly=" + join(r for r in REGIONS if regions[r]["status"] == "preservedReadOnly"),
-        "flush=" + join(r for r in REGIONS if regions[r]["flush"]),
+        "existingSave=" + join(r for r in REGIONS if regions[r]["status"] == "existingSavePlayableNewGameLocked"),
+        "notice=" + join(r for r in REGIONS if regions[r]["notice"]),
         "pick=" + ("open" if snap["holder"] is None else "held:" + snap["holder"]),
         "picks=" + join(f"{tx}:{v}" for tx, v in snap["picks"]),
         "asks=" + join(f"{scope_token(s)}:{st}" for s, st in snap["asks"]),
@@ -464,7 +472,7 @@ def parse_spec(text: str) -> dict:
 
 
 def doc_block(doc_text: str) -> list[str]:
-    match = re.search(r"```text\n(.*?)```", doc_text, re.S)
+    match = re.search(r"```text-family-revocation\n(.*?)```", doc_text, re.S)
     return match.group(1).splitlines() if match else []
 
 
@@ -488,11 +496,14 @@ def audit(spec_text: str, engine_text: str, doc_text: str, test_text: str | None
     for key in REQUIRED_EXACT_KEYS:
         if pending.get(key, ("",))[0] != "exactMath":
             findings.append(f"pending {key} missing or not exactMath")
+    for key, value in REQUIRED_DECIDED_KEYS.items():
+        if pending.get(key) != ("ownerDecided", value):
+            findings.append(f"pending {key} missing or not ownerDecided {value}")
     for key, value in GAME_DEFAULTS.items():
         if pending.get(key) != ("gameDefault", str(value)):
             findings.append(f"pending {key} missing or not gameDefault {value}")
     for key, (basis, _) in pending.items():
-        if basis not in ("exactMath", "gameDefault"):
+        if basis not in VALUE_BASES:
             findings.append(f"pending {key} has basis {basis}")
 
     cases = spec["cases"]
@@ -530,7 +541,7 @@ def audit(spec_text: str, engine_text: str, doc_text: str, test_text: str | None
     if fnv1a64(joined) != spec["pin"]:
         findings.append(f"pin {spec['pin']:016x}, lines hash to {fnv1a64(joined):016x}")
     if doc_block(doc_text) != expected_lines:
-        findings.append("the decision's text block is not the sixteen expected lines verbatim")
+        findings.append("the decision's text-family-revocation block is not the sixteen expected lines verbatim")
     if f"0x{spec['pin']:016x}" not in doc_text.lower():
         findings.append("the decision does not quote the FNV pin")
 
@@ -563,10 +574,11 @@ def audit(spec_text: str, engine_text: str, doc_text: str, test_text: str | None
     if not doc_text.startswith(HEADING + "\n"):
         findings.append("decision heading")
     for needle in (
-        "既有功能與型別邊界查核", "1522", "1560", "1565", "exactMath", "gameDefault", "--pending",
-        "preservedReadOnly", "AppStoreIAPEntitlementEngine", "AppStoreIAPRetryNotificationEngine",
-        "AppStoreDeepLinkSandboxGuardEngine", "freeStarterPick", "familyShared", "promoOrTestFlight",
-        "bundleAllRegions", "directPurchase",
+        "1522", "1569", "1A", "2A", "3A", "4A", "5A",
+        "exactMath", "ownerDecided", "gameDefault", "--pending",
+        "existingSavePlayableNewGameLocked", "singleRegionPackNotOffered",
+        "AppStoreIAPEntitlementEngine", "freeStarterPick", "familyShared",
+        "promoOrTestFlight", "bundleAllRegions",
     ):
         if needle not in doc_text:
             findings.append(f"decision lacks {needle}")
@@ -589,13 +601,14 @@ def cmd_check() -> int:
         print("FAIL", finding)
     if findings:
         return 1
-    print("decision 1569: 16 cases recomputed, 12 scenarios linked, pin and decision match")
+    spec = parse_spec(SPEC_PATH.read_text(encoding="utf-8"))
+    print(f"decision 1569 (aligned 1649): 16 cases recomputed, 12 scenarios linked, digest 0x{spec['pin']:016x}, pin and decision match")
     return 0
 
 
 def cmd_pending() -> int:
     spec = parse_spec(SPEC_PATH.read_text(encoding="utf-8"))
-    for basis in ("exactMath", "gameDefault"):
+    for basis in VALUE_BASES:
         print(f"[{basis}]")
         for key, b, value, note in spec["pending"]:
             if b == basis:
@@ -625,8 +638,11 @@ def tampers(spec: str, engine: str, doc: str):
     yield "day length", sub(spec, "secondsPerDay: Int64 = 86_400", "secondsPerDay: Int64 = 86_000"), engine, doc
     yield "origin order", sub(sub(spec, "    case bundleAllRegions\n", ""), "    case freeStarterPick\n",
                               "    case freeStarterPick\n    case bundleAllRegions\n"), engine, doc
-    yield "status removed", sub(spec, "    case preservedReadOnly\n", ""), engine, doc
-    yield "region removed", sub(spec, "    case hongKong\n", ""), engine, doc
+    yield "directPurchase reintroduced", sub(spec, "    case bundleAllRegions\n", "    case directPurchase\n    case bundleAllRegions\n"), engine, doc
+    yield "4A status removed", sub(spec, "    case existingSavePlayableNewGameLocked\n", ""), engine, doc
+    yield "region removed", sub(spec, "    case kansai\n", ""), engine, doc
+    yield "unlaunched region added", sub(spec, "    case kansai\n", "    case kansai\n    case japanTokyo\n"), engine, doc
+    yield "purchase gate dropped", sub(spec, "    case singleRegionPackNotOffered\n", ""), engine, doc
     yield "reason order", sub(sub(spec, "    case refunded\n", ""), "    case entitlementExpired\n",
                               "    case entitlementExpired\n    case refunded\n"), engine, doc
     yield "expected line", sub(spec, "p2:concurrentLost", "p2:lateDuplicate"), engine, doc
@@ -634,6 +650,7 @@ def tampers(spec: str, engine: str, doc: str):
     yield "pin", sub(spec, "standardCasesDigestFNV1a64: UInt64 = 0x", "standardCasesDigestFNV1a64: UInt64 = 0x1"), engine, doc
     yield "pending value", sub(spec, 'value: "600", note', 'value: "60", note'), engine, doc
     yield "pending basis", sub(spec, 'key: "singleFreeHolder", basis: .exactMath', 'key: "singleFreeHolder", basis: .gameDefault'), engine, doc
+    yield "decided policy tampered", sub(spec, 'value: "existingSavePlayableNewGameLocked"', 'value: "preservedReadOnly"'), engine, doc
     yield "scenario link", sub(spec, 'caseIDs: ["C01"]', 'caseIDs: ["C99"]'), engine, doc
     yield "case removed", re.sub(r'StoreKitFamilyRevocationStandardCase\(\s*id: "C16".*?\n        \),?\n', "", spec, flags=re.S), engine, doc
     yield "float", spec, engine + "\nlet ratio: Double = 0\n", doc
@@ -644,9 +661,9 @@ def tampers(spec: str, engine: str, doc: str):
     yield "prefix", spec + "\npublic enum FamilyThing: Sendable {}\n", engine, doc
     yield "sendable", spec, engine + "\npublic struct StoreKitFamilyRevocationLoose {}\n", doc
     yield "forbidden word", spec, engine, doc + "\n" + FORBIDDEN[2] + "\n"
-    yield "heading", spec, engine, doc.replace("### 1569.", "### 1570.", 1)
+    yield "heading", spec, engine, doc.replace("### 1649.", "### 1650.", 1)
     yield "doc line", spec, engine, sub(doc, "p2:concurrentLost", "p2:winner")
-    yield "doc boundary", spec, engine, doc.replace("既有功能與型別邊界查核", "查核")
+    yield "doc lacks 4A", spec, engine, doc.replace("4A", "4B")
 
 
 def selftest() -> int:
@@ -659,26 +676,29 @@ def selftest() -> int:
     consts = {**EXACT_MATH, **GAME_DEFAULTS}
     expect("fnv empty", fnv1a64("") == FNV_OFFSET)
     expect("fnv a", fnv1a64("a") == 0xAF63DC4C8601EC8C)
-    base_grant = {"tx": "t", "acct": "A", "origin": "directPurchase", "scope": "taiwan", "p": 1, "v": 1, "dev": ""}
-    expect("valid grant", validate(base_grant) is None)
+    base_grant = {"tx": "t", "acct": "A", "origin": "bundleAllRegions", "scope": None, "p": 1, "v": 1, "dev": ""}
+    expect("valid bundle grant", validate(base_grant) is None)
     expect("blank tx", validate({**base_grant, "tx": "  "}) == "emptyTransactionID")
     expect("blank acct", validate({**base_grant, "acct": ""}) == "emptyAccountToken")
     expect("negative", validate({**base_grant, "p": -1, "v": 0}) == "negativeTimestamp")
     expect("verified early", validate({**base_grant, "p": 5, "v": 4}) == "verifiedBeforePurchase")
-    expect("direct all", validate({**base_grant, "scope": None}) == "scopeMismatch")
-    expect("bundle region", validate({**base_grant, "origin": "bundleAllRegions"}) == "scopeMismatch")
+    expect("bundle region mismatch", validate({**base_grant, "scope": "taiwan"}) == "scopeMismatch")
+    expect("family region mismatch", validate({**base_grant, "origin": "familyShared", "scope": "kansai"}) == "scopeMismatch")
     expect("family all ok", validate({**base_grant, "origin": "familyShared", "scope": None}) is None)
-    expect("pick all", validate({**base_grant, "origin": "freeStarterPick", "scope": None}) == "scopeMismatch")
+    expect("pick all mismatch", validate({**base_grant, "origin": "freeStarterPick", "scope": None}) == "scopeMismatch")
+    expect("pick region ok", validate({**base_grant, "origin": "freeStarterPick", "scope": "taiwan"}) is None)
+    # Single-region pack purchase gate returns singleRegionPackNotOffered under 1A.
+    expect("single region pack not offered", "buy kansai=singleRegionPackNotOffered" in run_case(consts, "X", "buy kansai"))
     # The free pick: the earliest verified pick wins, ties go to the device then the transaction.
     tie = run_case(consts, "X", "grant a A freeStarterPick taiwan 5 5 iPhone; grant b A freeStarterPick hongKong 5 5 iPad; snap")
     expect("tie by device", "pick=held:hongKong" in tie and "b:winner,a:concurrentLost" in tie)
     edge = run_case(consts, "X", "grant a A freeStarterPick taiwan 0 0 x; grant b A freeStarterPick hongKong 600 600 x; "
-                                 "grant c A freeStarterPick japanTokyo 601 601 x; snap")
+                                 "grant c A freeStarterPick kyushuYamaguchi 601 601 x; snap")
     expect("window edge", "b:concurrentLost,c:lateDuplicate" in edge)
     clock = run_case(consts, "X", "now 50; now 10; snap; now -1")
     expect("monotonic", "now=50" in clock and clock.endswith("now=rejected:negativeTimestamp"))
-    for bad in ("fly", "now x", "save mars", "grant a A gift taiwan 1 1 -", "pick taiwan -", "acct <blank>",
-                "revoke a 1 lost", "outcome maybe", "snap now"):
+    for bad in ("fly", "now x", "save mars", "save japanTokyo", "grant a A directPurchase taiwan 1 1 -", "pick taiwan -",
+                "acct <blank>", "revoke a 1 lost", "outcome maybe", "snap now"):
         expect(f"script error {bad}", _raises(lambda bad=bad: run_case(consts, "X", bad)))
 
     base = read_all()
@@ -689,7 +709,7 @@ def selftest() -> int:
         count += 1
         if not audit(spec, engine, doc):
             failures.append(f"tamper not caught: {name}")
-    expect("tamper count", count >= 24)
+    expect("tamper count", count >= 28)
 
     for failure in failures:
         print("FAIL", failure)
@@ -715,13 +735,13 @@ def main(argv: list[str]) -> int:
     group.add_argument("--pending", action="store_true")
     group.add_argument("--print-lines", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
+    if args.print_lines:
+        return cmd_print_lines()
     if args.check:
         return cmd_check()
     if args.selftest:
         return selftest()
-    if args.pending:
-        return cmd_pending()
-    return cmd_print_lines()
+    return cmd_pending()
 
 
 if __name__ == "__main__":

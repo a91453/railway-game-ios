@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
-"""Decision 1522: audit of the App Store 1.0 region-unlock entitlement contract.
+"""Decision 1522 (aligned by Decision 1649 / IAP-0b): audit of the App Store 1.0
+region-unlock entitlement contract.
 
 Reads Sources/GamePresentation/AppStoreIAPEntitlementSpec.swift,
 Sources/GamePresentation/AppStoreIAPEntitlementEngine.swift and
-docs/decisions/1522.md, recomputes the sixteen standard cases with the same
+docs/decisions/1649.md, recomputes the sixteen standard cases with the same
 integer and set rules (an independent Python copy of the engine), and checks
 them verbatim against the Swift registry, its FNV-1a 64 pin and the decision.
 
   --check     the contract (exit 1 on any finding)
   --selftest  the script's own tests and its tamper tests (every tamper must be caught)
-  --pending   the values still waiting for the owner, with their gameDefault
+  --pending   the ratified IAP-0 decisions and remaining owner-pending values
 
 Standard library only.
 """
@@ -24,16 +25,23 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SPEC_PATH = ROOT / "Sources/GamePresentation/AppStoreIAPEntitlementSpec.swift"
 ENGINE_PATH = ROOT / "Sources/GamePresentation/AppStoreIAPEntitlementEngine.swift"
-DOC_PATH = ROOT / "docs/decisions/1522.md"
+DOC_PATH = ROOT / "docs/decisions/1649.md"
 
 HEADING = (
-    "### 1522. App Store 1.0 區域解鎖內購權益狀態機、離線快取寬限與恢復購買契約"
-    "（APPSTORE-IAP-ENTITLEMENT-RESTORE-SPEC）"
+    "### 1649. App Store 1.0 內購規格定案對齊：單一全地圖解鎖、四選一實景區、4A 存檔保護與五層首區回推"
+    "（IAP-0b）"
 )
-REGIONS = ["taiwan", "japanKansai", "japanTokyo", "japanNagoya", "hongKong"]
-KINDS = ["starterFreeRegion", "regionPack", "allRegionsBundle"]
+REGIONS = ["taiwan", "hongKong", "kyushuYamaguchi", "kansai"]
+KINDS = ["starterFreeRegion", "allRegionsBundle"]
+STARTER_SOURCES = [
+    "launcherPreferencesFreeMap",
+    "keychainFreeMap",
+    "airRoutesOpenedFirst",
+    "earliestRealWorldSave",
+    "unselectedFirstLaunch",
+]
 STATES = ["verifiedActive", "pendingAskToBuy", "revokedRefunded", "unverifiedSignatureRejected"]
-SAVE_STATUSES = ["playable", "readOnlyLockedUntilRepurchased", "notOwned"]
+SAVE_STATUSES = ["playable", "existingSavePlayableNewGameLocked", "notOwned"]
 RESTORE_OUTCOMES = ["restoredCount", "noPurchasesFound", "networkUnavailableKeptLocalCache"]
 ACCESS = ["verifiedOnline", "cachedPlayable", "cachedPlayableReverifyWhenOnline"]
 VERDICTS = [
@@ -41,7 +49,18 @@ VERDICTS = [
     "awaitingApprovalBlocked", "starterAlreadyLockedBlocked", "notPurchasable",
 ]
 NAMESPACES = {"AppStoreIAPEntitlementRegistry", "AppStoreIAPEntitlementEngine"}
-REQUIRED_PENDING = {"regionPackPriceMinorUnits", "allRegionsBundlePriceMinorUnits", "appStoreProductIdentifiers"}
+REQUIRED_RESOLVED = {
+    "productLineup",
+    "allRegionsBundlePriceMinorUnits",
+    "trainCatalogAndTrademarkPolicy",
+    "revokedSavePolicy",
+    "starterRegionChoice",
+}
+REQUIRED_PENDING = {
+    "appStoreProductIdentifiers",
+    "familySharingEnrollment",
+    "legacyFreeUpgradeFirstLockedBuild",
+}
 # Built from pieces so this file does not itself contain the words it bans.
 FORBIDDEN = [
     "@" + "claude", "/" + "Users/", "chien" + "linyeh", "railway-assets" + "-private",
@@ -87,6 +106,7 @@ def parse_spec(text: str) -> dict:
     spec = {
         "regions": enum_cases(text, "IAPRegion"),
         "kinds": enum_cases(text, "IAPProductKind"),
+        "starterSources": enum_cases(text, "IAPStarterRegionSource"),
         "states": enum_cases(text, "IAPTransactionState"),
         "verdicts": enum_cases(text, "IAPPurchaseVerdict"),
         "saveStatuses": enum_cases(text, "IAPSaveStatus"),
@@ -94,22 +114,44 @@ def parse_spec(text: str) -> dict:
         "access": enum_cases(text, "IAPOfflineAccess"),
         "restore": [c for c in enum_cases(text, "IAPRestoreOutcome")],
     }
-    for name in ("offlineGraceDays", "secondsPerDay", "permilleScale", "regionPackPriceMinorUnits",
-                 "allRegionsBundlePriceMinorUnits", "saveFilesDeletedByEngine", "decisionNumber"):
+    for name in (
+        "offlineGraceDays",
+        "secondsPerDay",
+        "allRegionsBundleEarlyBirdPriceMinorUnits",
+        "allRegionsBundleExpansionPriceMinorUnits",
+        "allRegionsBundlePriceMinorUnits",
+        "saveFilesDeletedByEngine",
+        "decisionNumber",
+        "alignedDecisionNumber",
+    ):
         spec[name] = int_constant(text, name)
+    spec["resolved"] = [
+        {"key": k, "option": o, "value": v, "note": n}
+        for k, o, v, n in re.findall(
+            r'IAPResolvedOwnerDecision\(key: "([^"]*)", option: "([^"]*)", value: "([^"]*)", note: "([^"]*)"\)',
+            text,
+        )
+    ]
     spec["pending"] = [
         {"key": k, "gameDefault": g, "note": n}
         for k, g, n in re.findall(
-            r'IAPPendingOwnerDecision\(key: "([^"]*)", gameDefault: "([^"]*)", note: "([^"]*)"\)', text)
+            r'IAPPendingOwnerDecision\(key: "([^"]*)", gameDefault: "([^"]*)", note: "([^"]*)"\)',
+            text,
+        )
     ]
     spec["scenarios"] = [
         {"id": i, "title": t, "caseID": c}
-        for i, t, c in re.findall(r'IAPReviewScenario\(id: "([^"]*)", title: "([^"]*)", caseID: "([^"]*)"\)', text)
+        for i, t, c in re.findall(
+            r'IAPReviewScenario\(id: "([^"]*)", title: "([^"]*)", caseID: "([^"]*)"\)',
+            text,
+        )
     ]
     spec["cases"] = [
         {"id": i, "title": t, "script": s, "expected": e}
         for i, t, s, e in re.findall(
-            r'IAPStandardCase\(id: "([^"]*)", title: "([^"]*)", script: "([^"]*)", expected: "([^"]*)"\)', text)
+            r'IAPStandardCase\(id: "([^"]*)", title: "([^"]*)", script: "([^"]*)", expected: "([^"]*)"\)',
+            text,
+        )
     ]
     digest = re.search(r"standardCasesDigestFNV1a64: UInt64 = 0x([0-9A-Fa-f_]+)", text)
     if not digest:
@@ -125,6 +167,11 @@ def parse_ranks(engine_text: str) -> dict[str, int]:
     return {name: int(rank) for name, rank in re.findall(r"case \.(\w+): return (\d+)", match.group(1))}
 
 
+def doc_block(doc_text: str) -> list[str]:
+    match = re.search(r"```text-iap-entitlement\n(.*?)```", doc_text, re.S)
+    return match.group(1).splitlines() if match else []
+
+
 # ---------------------------------------------------------------- the engine, again
 
 
@@ -134,8 +181,6 @@ class Model:
         self.ranks = ranks
         self.grace = spec["offlineGraceDays"] * spec["secondsPerDay"]
         self.day = spec["secondsPerDay"]
-        self.permille = spec["permilleScale"]
-        self.pack_price = spec["regionPackPriceMinorUnits"]
         self.bundle_price = spec["allRegionsBundlePriceMinorUnits"]
 
     # products are (kind, region-or-None)
@@ -143,9 +188,13 @@ class Model:
         if key == "allRegionsBundle":
             return ("allRegionsBundle", None)
         parts = key.split(".")
-        if len(parts) != 2 or parts[0] not in ("starterFreeRegion", "regionPack") or parts[1] not in self.regions:
+        if len(parts) != 2 or parts[0] != "starterFreeRegion" or parts[1] not in self.regions:
             raise AuditError(f"bad product {key!r}")
         return (parts[0], parts[1])
+
+    @staticmethod
+    def is_storekit(product) -> bool:
+        return product[0] == "allRegionsBundle"
 
     @staticmethod
     def key_of(product) -> str:
@@ -155,9 +204,19 @@ class Model:
         kind, region = product
         if kind == "starterFreeRegion":
             return self.regions.index(region)
-        if kind == "regionPack":
-            return 5 + self.regions.index(region)
-        return 10
+        return len(self.regions)
+
+    @staticmethod
+    def resolve_starter(fallback: dict) -> tuple[str | None, str]:
+        for key, source in (
+            ("prefs", "launcherPreferencesFreeMap"),
+            ("keychain", "keychainFreeMap"),
+            ("airroute", "airRoutesOpenedFirst"),
+            ("save", "earliestRealWorldSave"),
+        ):
+            if fallback.get(key) is not None:
+                return fallback[key], source
+        return None, "unselectedFirstLaunch"
 
     def merge(self, events):
         groups: dict[tuple[int, int], list] = {}
@@ -165,8 +224,10 @@ class Model:
             groups.setdefault(event[0], []).append(event)
         records, rejected, conflicts = [], 0, 0
         for key in sorted(groups):
-            trusted = [e for e in groups[key]
-                       if e[2] != "unverifiedSignatureRejected" and key[0] > 0 and key[1] >= 0]
+            trusted = [
+                e for e in groups[key]
+                if e[2] != "unverifiedSignatureRejected" and key[0] > 0 and key[1] >= 0
+            ]
             if not trusted:
                 rejected += 1
                 continue
@@ -180,16 +241,23 @@ class Model:
             records.append((key, trusted[0][1], state))
         return records, rejected, conflicts
 
-    def snapshot(self, events) -> dict:
+    def snapshot(self, events, fallback: dict | None = None) -> dict:
+        fallback = fallback or {}
         records, rejected, conflicts = self.merge(events)
+        fb_region, fb_source = self.resolve_starter(fallback)
         starters = [r for r in records if r[1][0] == "starterFreeRegion"]
         live = sorted((r for r in starters if r[2] == "verifiedActive"), key=lambda r: (r[0][1], r[0][0]))
-        starter = live[0][1][1] if live else None
-        locked = any(r[2] in ("verifiedActive", "revokedRefunded") for r in starters)
+        if fb_region is not None:
+            starter, source = fb_region, fb_source
+        elif live:
+            starter, source = live[0][1][1], "keychainFreeMap"
+        else:
+            starter, source = None, "unselectedFirstLaunch"
+        locked = (fb_region is not None) or any(r[2] in ("verifiedActive", "revokedRefunded") for r in starters)
         active = [r for r in records if r[2] == "verifiedActive"]
-        bundle = any(r[1][0] == "allRegionsBundle" for r in active)
-        packs = {r[1][1] for r in active if r[1][0] == "regionPack"}
-        owned = [g for g in self.regions if g == starter or g in packs or bundle]
+        active_storekit = [r for r in active if self.is_storekit(r[1])]
+        bundle = any(r[1][0] == "allRegionsBundle" for r in active_storekit)
+        owned = [g for g in self.regions if g == starter or bundle]
         revoked = [r for r in records if r[2] == "revokedRefunded"]
         revoked_regions: set[str] = set()
         for r in revoked:
@@ -202,12 +270,19 @@ class Model:
             if g in owned:
                 saves.append((g, "playable"))
             elif g in revoked_regions:
-                saves.append((g, "readOnlyLockedUntilRepurchased"))
+                saves.append((g, "existingSavePlayableNewGameLocked"))
         pending = [r[1] for r in records if r[2] == "pendingAskToBuy" and not self.is_owned(r[1], set(owned))]
         return {
-            "owned": owned, "starter": starter, "locked": locked, "bundle": bundle,
-            "pending": self.sorted_unique(pending), "revoked": self.sorted_unique([r[1] for r in revoked]),
-            "saves": saves, "rejected": rejected, "conflicts": conflicts,
+            "owned": owned,
+            "starter": starter,
+            "source": source,
+            "locked": locked,
+            "bundle": bundle,
+            "pending": self.sorted_unique(pending),
+            "revoked": self.sorted_unique([r[1] for r in revoked]),
+            "saves": saves,
+            "rejected": rejected,
+            "conflicts": conflicts,
         }
 
     def is_owned(self, product, owned: set) -> bool:
@@ -221,33 +296,31 @@ class Model:
         return ",".join(items) if items else "-"
 
     def fmt_snap(self, s: dict) -> str:
-        return (f"snap owned={self.lst(s['owned'])} starter={s['starter'] or '-'} locked={int(s['locked'])}"
-                f" bundle={int(s['bundle'])} pending={self.lst([self.key_of(p) for p in s['pending']])}"
-                f" revoked={self.lst([self.key_of(p) for p in s['revoked']])}"
-                f" saves={self.lst([f'{g}:{st}' for g, st in s['saves']])}"
-                f" rejected={s['rejected']} conflicts={s['conflicts']}")
+        return (
+            f"snap owned={self.lst(s['owned'])} starter={s['starter'] or '-'}"
+            f" source={s['source']} locked={int(s['locked'])}"
+            f" bundle={int(s['bundle'])} pending={self.lst([self.key_of(p) for p in s['pending']])}"
+            f" revoked={self.lst([self.key_of(p) for p in s['revoked']])}"
+            f" saves={self.lst([f'{g}:{st}' for g, st in s['saves']])}"
+            f" rejected={s['rejected']} conflicts={s['conflicts']}"
+        )
 
-    def buy(self, product, events) -> str:
+    def buy(self, product, events, fallback: dict | None = None) -> str:
         key = self.key_of(product)
-        s = self.snapshot(events)
+        s = self.snapshot(events, fallback)
         owned = set(s["owned"])
-        if product[0] == "starterFreeRegion":
+        if not self.is_storekit(product):
             return f"buy {key}=notPurchasable charge=0"
         if self.is_owned(product, owned):
             return f"buy {key}=alreadyOwnedBlocked charge=0"
         if product in s["pending"]:
             return f"buy {key}=awaitingApprovalBlocked charge=0"
-        if product[0] == "regionPack":
-            return f"buy {key}=allowedPurchase charge={self.pack_price}"
-        packs = (len(self.regions) - len(owned)) * self.pack_price
-        line = f"buy {key}=allowedPurchase charge={self.bundle_price}"
-        if packs > 0:
-            line += f" permille={self.bundle_price * self.permille // packs}"
-        return line
+        return f"buy {key}=allowedPurchase charge={self.bundle_price}"
 
     def run(self, case_id: str, script: str) -> str:
         events: list = []
         fetched: list = []
+        fallback: dict = {}
         last = 0
         out = [case_id]
         for command in script.split(";"):
@@ -261,26 +334,40 @@ class Model:
                 event = ((int(args[0]), int(args[1])), self.product(args[2]), args[3])
                 (events if verb == "ev" else fetched).append(event)
             elif verb == "verified":
+                if len(args) != 1:
+                    raise AuditError(f"bad command {command!r}")
                 last = int(args[0])
+            elif verb == "fallback":
+                if len(args) != 2 or args[0] not in ("prefs", "keychain", "airroute", "save") or args[1] not in self.regions:
+                    raise AuditError(f"bad command {command!r}")
+                fallback[args[0]] = args[1]
             elif verb == "claim":
-                region, oid, sec = args[0], int(args[1]), int(args[2])
-                s = self.snapshot(events)
+                if len(args) != 1 or args[0] not in self.regions:
+                    raise AuditError(f"bad command {command!r}")
+                region = args[0]
+                s = self.snapshot(events, fallback)
                 if region in s["owned"]:
                     verdict = "alreadyOwnedBlocked"
                 elif s["locked"]:
                     verdict = "starterAlreadyLockedBlocked"
-                elif oid <= 0 or sec < 0:
-                    verdict = "notPurchasable"
                 else:
                     verdict = "allowedFreeClaim"
-                    events.append(((oid, sec), ("starterFreeRegion", region), "verifiedActive"))
+                    fallback["prefs"] = region
+                    fallback["keychain"] = region
                 out.append(f"claim {region}={verdict}")
             elif verb == "buy":
-                out.append(self.buy(self.product(args[0]), events))
+                if len(args) != 1:
+                    raise AuditError(f"bad command {command!r}")
+                out.append(self.buy(self.product(args[0]), events, fallback))
             elif verb == "restore":
+                if len(args) != 2:
+                    raise AuditError(f"bad command {command!r}")
                 network, now = args[0], int(args[1])
                 if network == "online":
-                    count = sum(1 for r in self.merge(fetched)[0] if r[2] == "verifiedActive")
+                    count = sum(
+                        1 for r in self.merge(fetched)[0]
+                        if r[2] == "verifiedActive" and self.is_storekit(r[1])
+                    )
                     events.extend(fetched)
                     last = max(last, now)
                     out.append(f"restore=restoredCount({count})" if count else "restore=noPurchasesFound")
@@ -288,10 +375,12 @@ class Model:
                     out.append("restore=networkUnavailableKeptLocalCache")
                 fetched = []
             elif verb == "access":
+                if len(args) != 2:
+                    raise AuditError(f"bad command {command!r}")
                 network, now = args[0], int(args[1])
                 elapsed = max(0, now - last)
                 days = elapsed // self.day
-                regions = self.lst(self.snapshot(events)["owned"])
+                regions = self.lst(self.snapshot(events, fallback)["owned"])
                 if network == "online":
                     last = max(last, now)
                     access = "verifiedOnline"
@@ -299,11 +388,15 @@ class Model:
                     access = "cachedPlayable" if elapsed <= self.grace else "cachedPlayableReverifyWhenOnline"
                 out.append(f"{network}={access} days={days} regions={regions}")
             elif verb == "replay":
-                before = self.snapshot(events)
+                if args:
+                    raise AuditError(f"bad command {command!r}")
+                before = self.snapshot(events, fallback)
                 events = events + list(reversed(events))
-                out.append("replay=stable" if self.snapshot(events) == before else "replay=diverged")
+                out.append("replay=stable" if self.snapshot(events, fallback) == before else "replay=diverged")
             elif verb == "snap":
-                out.append(self.fmt_snap(self.snapshot(events)))
+                if args:
+                    raise AuditError(f"bad command {command!r}")
+                out.append(self.fmt_snap(self.snapshot(events, fallback)))
             else:
                 raise AuditError(f"unknown command {verb!r}")
         return "|".join(out)
@@ -330,24 +423,52 @@ def audit(spec_text: str, engine_text: str, doc_text: str) -> list[str]:
             if name not in NAMESPACES and "Sendable" not in conformances:
                 errors.append(f"{label}: {name} is not Sendable")
 
-    for field, expected in (("regions", REGIONS), ("kinds", KINDS), ("states", STATES),
-                            ("verdicts", VERDICTS), ("saveStatuses", SAVE_STATUSES),
-                            ("access", ACCESS), ("restore", RESTORE_OUTCOMES)):
+    for field, expected in (
+        ("regions", REGIONS),
+        ("kinds", KINDS),
+        ("starterSources", STARTER_SOURCES),
+        ("states", STATES),
+        ("verdicts", VERDICTS),
+        ("saveStatuses", SAVE_STATUSES),
+        ("access", ACCESS),
+        ("restore", RESTORE_OUTCOMES),
+    ):
         if spec[field] != expected:
             errors.append(f"{field}: {spec[field]} != {expected}")
     if spec["saveActions"] != ["keepUntouched"]:
         errors.append(f"save file actions {spec['saveActions']}: the engine must never delete a save")
-    for name, value in (("offlineGraceDays", 36500), ("secondsPerDay", 86400), ("permilleScale", 1000),
-                        ("saveFilesDeletedByEngine", 0), ("decisionNumber", 1522)):
+    for name, value in (
+        ("offlineGraceDays", 36500),
+        ("secondsPerDay", 86400),
+        ("allRegionsBundleEarlyBirdPriceMinorUnits", 15000),
+        ("allRegionsBundleExpansionPriceMinorUnits", 22000),
+        ("allRegionsBundlePriceMinorUnits", 15000),
+        ("saveFilesDeletedByEngine", 0),
+        ("decisionNumber", 1522),
+        ("alignedDecisionNumber", 1649),
+    ):
         if spec[name] != value:
             errors.append(f"{name} = {spec[name]}, contract says {value}")
 
     if sorted(ranks) != sorted(STATES):
         errors.append(f"stateRank covers {sorted(ranks)}")
         return errors
-    if not (ranks["unverifiedSignatureRejected"] < ranks["pendingAskToBuy"]
-            < ranks["verifiedActive"] < ranks["revokedRefunded"]):
+    if not (
+        ranks["unverifiedSignatureRejected"] < ranks["pendingAskToBuy"]
+        < ranks["verifiedActive"] < ranks["revokedRefunded"]
+    ):
         errors.append(f"stateRank order broken: {ranks}")
+
+    resolved_keys = {r["key"] for r in spec["resolved"]}
+    if not REQUIRED_RESOLVED <= resolved_keys:
+        errors.append(f"resolved lacks {sorted(REQUIRED_RESOLVED - resolved_keys)}")
+    resolved_by_key = {r["key"]: r["value"] for r in spec["resolved"]}
+    if resolved_by_key.get("allRegionsBundlePriceMinorUnits") != str(spec["allRegionsBundlePriceMinorUnits"]):
+        errors.append("resolved allRegionsBundlePriceMinorUnits disagrees with constant")
+    if resolved_by_key.get("productLineup") != "singleAllRegionsBundle":
+        errors.append("resolved productLineup must be singleAllRegionsBundle")
+    if resolved_by_key.get("revokedSavePolicy") != "existingSavePlayableNewGameLocked":
+        errors.append("resolved revokedSavePolicy must be existingSavePlayableNewGameLocked")
 
     pending_keys = {p["key"] for p in spec["pending"]}
     if not REQUIRED_PENDING <= pending_keys:
@@ -355,10 +476,6 @@ def audit(spec_text: str, engine_text: str, doc_text: str) -> list[str]:
     for item in spec["pending"]:
         if not item["gameDefault"]:
             errors.append(f"pending {item['key']} has no gameDefault")
-    by_key = {p["key"]: p["gameDefault"] for p in spec["pending"]}
-    for name in ("regionPackPriceMinorUnits", "allRegionsBundlePriceMinorUnits"):
-        if name in by_key and by_key[name] != str(spec[name]):
-            errors.append(f"pending {name} gameDefault {by_key[name]} != constant {spec[name]}")
 
     case_ids = [c["id"] for c in spec["cases"]]
     if case_ids != [f"C{n:02d}" for n in range(1, 17)]:
@@ -387,10 +504,22 @@ def audit(spec_text: str, engine_text: str, doc_text: str) -> list[str]:
     doc_lines = doc_text.splitlines()
     if not doc_lines or doc_lines[0] != HEADING:
         errors.append("decision heading differs")
-    for line in lines:
-        if line not in doc_lines:
-            errors.append(f"decision lacks the verbatim line of {line.split('|')[0]}")
-    for needle in ("舊版功能與外部專案查核", "1010", "gameDefault", "--pending", "readOnlyLockedUntilRepurchased"):
+    if doc_block(doc_text) != lines:
+        errors.append("decision text-iap-entitlement block differs from the sixteen expected lines")
+    if f"0x{spec['digest']:016x}" not in doc_text.lower():
+        errors.append("decision does not quote the FNV-1a 64 digest")
+    for needle in (
+        "1522",
+        "1569",
+        "1A",
+        "2A",
+        "3A",
+        "4A",
+        "5A",
+        "existingSavePlayableNewGameLocked",
+        "launcherPreferencesFreeMap",
+        "--pending",
+    ):
         if needle not in doc_text:
             errors.append(f"decision lacks {needle!r}")
 
@@ -402,8 +531,11 @@ def audit(spec_text: str, engine_text: str, doc_text: str) -> list[str]:
 
 
 def read_all() -> tuple[str, str, str]:
-    return (SPEC_PATH.read_text(encoding="utf-8"), ENGINE_PATH.read_text(encoding="utf-8"),
-            DOC_PATH.read_text(encoding="utf-8"))
+    return (
+        SPEC_PATH.read_text(encoding="utf-8"),
+        ENGINE_PATH.read_text(encoding="utf-8"),
+        DOC_PATH.read_text(encoding="utf-8"),
+    )
 
 
 def cmd_check() -> int:
@@ -413,14 +545,20 @@ def cmd_check() -> int:
     if errors:
         return 1
     spec = parse_spec(read_all()[0])
-    print(f"OK decision 1522: {len(spec['cases'])} standard cases verbatim, {len(spec['scenarios'])} scenarios, "
-          f"digest 0x{spec['digest']:016x}, {len(spec['pending'])} pending gameDefault values")
+    print(
+        f"OK decision 1522 (aligned 1649): {len(spec['cases'])} standard cases verbatim, "
+        f"{len(spec['scenarios'])} scenarios, digest 0x{spec['digest']:016x}, "
+        f"{len(spec['resolved'])} resolved IAP-0 decisions, {len(spec['pending'])} pending ASC values"
+    )
     return 0
 
 
 def cmd_pending() -> int:
     spec = parse_spec(read_all()[0])
-    print("Decision 1522 values waiting for the owner (gameDefault is what the engine uses meanwhile):")
+    print("Decision 1522 / 1649 ratified IAP-0 decisions:")
+    for item in spec["resolved"]:
+        print(f"  [{item['option']}] {item['key']} = {item['value']} - {item['note']}")
+    print("Remaining values waiting for App Store Connect / release setup:")
     for item in spec["pending"]:
         print(f"  {item['key']}: gameDefault {item['gameDefault']} - {item['note']}")
     return 0
@@ -440,30 +578,36 @@ def tampers(spec: str, engine: str, doc: str):
         yield f"expected {item['id']}", sub(spec, f'expected: "{expected}"', f'expected: "{broken}"'), engine, doc
     yield "grace 365", sub(spec, "offlineGraceDays: Int64 = 36500", "offlineGraceDays: Int64 = 365"), engine, doc
     yield "day length", sub(spec, "secondsPerDay: Int64 = 86400", "secondsPerDay: Int64 = 86000"), engine, doc
-    yield "pack price", sub(spec, "regionPackPriceMinorUnits: Int64 = 15000", "regionPackPriceMinorUnits: Int64 = 15001"), engine, doc
-    yield "bundle price", sub(spec, "allRegionsBundlePriceMinorUnits: Int64 = 39000", "allRegionsBundlePriceMinorUnits: Int64 = 38000"), engine, doc
+    yield "early bird price", sub(spec, "allRegionsBundleEarlyBirdPriceMinorUnits: Int64 = 15000", "allRegionsBundleEarlyBirdPriceMinorUnits: Int64 = 15001"), engine, doc
+    yield "expansion price", sub(spec, "allRegionsBundleExpansionPriceMinorUnits: Int64 = 22000", "allRegionsBundleExpansionPriceMinorUnits: Int64 = 23000"), engine, doc
+    yield "bundle price", sub(spec, "allRegionsBundlePriceMinorUnits: Int64 = 15000", "allRegionsBundlePriceMinorUnits: Int64 = 39000"), engine, doc
     yield "import StoreKit", spec, sub(engine, "import Foundation", "import Foundation\nimport StoreKit"), doc
     yield "import SwiftUI", sub(spec, "import Foundation", "import SwiftUI"), engine, doc
     yield "Double in engine", spec, sub(engine, "let days = elapsed", "let ratio: Double = 0\n        let days = elapsed"), doc
-    yield "Float in spec", sub(spec, "public static let permilleScale", "public static let ratio: Float = 0\n    public static let permilleScale"), engine, doc
-    yield "region dropped", sub(spec, "    case hongKong\n", "", 1), engine, doc
+    yield "Float in spec", sub(spec, "public static let offlineGraceDays", "public static let ratio: Float = 0\n    public static let offlineGraceDays"), engine, doc
+    yield "region dropped", sub(spec, "    case kansai\n", "", 1), engine, doc
+    yield "unlaunched region added", sub(spec, "    case kansai\n", "    case kansai\n    case japanTokyo\n", 1), engine, doc
+    yield "regionPack reintroduced", sub(spec, "    case allRegionsBundle\n", "    case regionPack\n    case allRegionsBundle\n", 1), engine, doc
+    yield "starter source dropped", sub(spec, "    case airRoutesOpenedFirst\n", "", 1), engine, doc
     yield "state renamed", sub(spec, "    case pendingAskToBuy\n", "    case pendingApproval\n"), engine, doc
-    yield "read-only status dropped", sub(spec, "    case readOnlyLockedUntilRepurchased\n", ""), engine, doc
+    yield "4A save status dropped", sub(spec, "    case existingSavePlayableNewGameLocked\n", ""), engine, doc
     yield "delete action", sub(spec, "    case keepUntouched\n", "    case keepUntouched\n    case deleteSaveFile\n"), engine, doc
     yield "rank swapped", spec, sub(sub(engine, "case .verifiedActive: return 2", "case .verifiedActive: return 9"),
                                     "case .revokedRefunded: return 3", "case .revokedRefunded: return 2"), doc
     yield "unverified rank raised", spec, sub(engine, "case .unverifiedSignatureRejected: return 0", "case .unverifiedSignatureRejected: return 5"), doc
     yield "digest pin", re.sub(r"(standardCasesDigestFNV1a64: UInt64 = 0x)([0-9A-Fa-f_]+)", r"\g<1>0000000000000001", spec), engine, doc
-    first_case = parsed["cases"][-1]
-    yield "case dropped", sub(spec, f'IAPStandardCase(id: "{first_case["id"]}"', 'IAPStandardCaseRemoved(id: "C16"'), engine, doc
+    last_case = parsed["cases"][-1]
+    yield "case dropped", sub(spec, f'IAPStandardCase(id: "{last_case["id"]}"', 'IAPStandardCaseRemoved(id: "C16"'), engine, doc
     yield "case id duplicated", sub(spec, 'IAPStandardCase(id: "C02"', 'IAPStandardCase(id: "C01"'), engine, doc
     yield "scenario dropped", sub(spec, 'IAPReviewScenario(id: "S12"', 'IAPReviewScenarioRemoved(id: "S12"'), engine, doc
     yield "scenario dangling", sub(spec, 'caseID: "C11"', 'caseID: "C99"'), engine, doc
-    yield "pending price key dropped", sub(spec, 'IAPPendingOwnerDecision(key: "regionPackPriceMinorUnits"', 'IAPPendingOwnerDecision(key: "regionPackPrice"'), engine, doc
+    yield "resolved lineup changed", sub(spec, 'value: "singleAllRegionsBundle"', 'value: "fivePacksPlusBundle"'), engine, doc
+    yield "resolved save policy changed", sub(spec, 'value: "existingSavePlayableNewGameLocked"', 'value: "readOnlyLockedUntilRepurchased"'), engine, doc
+    yield "pending ASC key dropped", sub(spec, 'IAPPendingOwnerDecision(key: "appStoreProductIdentifiers"', 'IAPPendingOwnerDecision(key: "appStoreIds"'), engine, doc
     yield "pending gameDefault empty", sub(spec, 'gameDefault: "none"', 'gameDefault: ""'), engine, doc
-    yield "heading", spec, engine, sub(doc, "### 1522.", "### 1523.")
+    yield "heading", spec, engine, sub(doc, "### 1649.", "### 1650.")
     yield "doc line dropped", spec, engine, sub(doc, parsed["cases"][4]["expected"], "C05|")
-    yield "doc lacks 1010", spec, engine, doc.replace("1010", "10x10")
+    yield "doc lacks 4A", spec, engine, doc.replace("4A", "4B")
     yield "doc forbidden word", spec, engine, doc + "\n" + FORBIDDEN[1] + "x\n"
     yield "engine forbidden word", spec, engine + "\n// " + FORBIDDEN[9] + "\n", doc
     yield "not Sendable", sub(spec, "public struct IAPLedger: Sendable, Equatable, Codable", "public struct IAPLedger: Equatable, Codable"), engine, doc
@@ -491,16 +635,26 @@ def selftest() -> int:
 
     expect("pristine passes", audit(spec_text, engine_text, doc_text) == [])
     ev = lambda i, s, key, state: ((i, s), model.product(key), state)  # noqa: E731
-    one = [ev(5, 10, "regionPack.taiwan", "verifiedActive"), ev(5, 10, "regionPack.taiwan", "revokedRefunded")]
+    one = [ev(5, 10, "allRegionsBundle", "verifiedActive"), ev(5, 10, "allRegionsBundle", "revokedRefunded")]
     expect("merge order free", model.merge(one) == model.merge(list(reversed(one))))
     expect("merge idempotent", model.merge(one + one) == model.merge(one))
-    expect("unverified cannot revoke", model.merge([ev(5, 10, "regionPack.taiwan", "verifiedActive"),
-                                                    ev(5, 10, "regionPack.taiwan", "unverifiedSignatureRejected")])[0][0][2]
-           == "verifiedActive")
-    union = model.snapshot([ev(1, 1, "allRegionsBundle", "verifiedActive"), ev(2, 2, "regionPack.japanTokyo", "revokedRefunded")])
-    expect("union keeps region", "japanTokyo" in union["owned"])
-    expect("bundle permille", model.buy(("allRegionsBundle", None), []).endswith("permille=520"))
+    expect(
+        "unverified cannot revoke",
+        model.merge([
+            ev(5, 10, "allRegionsBundle", "verifiedActive"),
+            ev(5, 10, "allRegionsBundle", "unverifiedSignatureRejected"),
+        ])[0][0][2] == "verifiedActive",
+    )
+    union = model.snapshot([
+        ev(1, 1, "allRegionsBundle", "revokedRefunded"),
+        ev(2, 2, "allRegionsBundle", "verifiedActive"),
+    ])
+    expect("union keeps all 4 regions", union["owned"] == REGIONS)
+    expect("bundle early-bird charge", model.buy(("allRegionsBundle", None), []).endswith("charge=15000"))
     expect("starter not for sale", "notPurchasable" in model.buy(("starterFreeRegion", "taiwan"), []))
+    expect("regionPack rejected", _raises(lambda: model.product("regionPack.taiwan")))
+    expect("tokyo rejected", _raises(lambda: model.product("starterFreeRegion.japanTokyo")))
+    expect("5-layer fallback order", model.resolve_starter({"airroute": "kyushuYamaguchi", "save": "kansai"}) == ("kyushuYamaguchi", "airRoutesOpenedFirst"))
     expect("bad command raises", _raises(lambda: model.run("X", "teleport")))
 
     count = 0
@@ -508,7 +662,7 @@ def selftest() -> int:
         count += 1
         if not audit(s, e, d):
             failures.append(f"tamper not caught: {name}")
-    expect("at least 36 tampers", count >= 36)
+    expect("at least 40 tampers", count >= 40)
 
     for failure in failures:
         print(f"FAIL {failure}")
@@ -532,10 +686,11 @@ def main(argv: list[str]) -> int:
     group.add_argument("--check", action="store_true")
     group.add_argument("--selftest", action="store_true")
     group.add_argument("--pending", action="store_true")
-    parser.add_argument("--print-lines", action="store_true", help=argparse.SUPPRESS)
+    group.add_argument("--print-lines", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
     if args.print_lines:
-        spec_text, engine_text, _ = read_all()
+        spec_text = SPEC_PATH.read_text(encoding="utf-8")
+        engine_text = ENGINE_PATH.read_text(encoding="utf-8")
         spec = parse_spec(spec_text)
         model = Model(spec, parse_ranks(engine_text))
         lines = [model.run(c["id"], c["script"]) for c in spec["cases"]]

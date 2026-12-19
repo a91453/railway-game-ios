@@ -2,33 +2,52 @@ import Foundation
 import GamePresentation
 import XCTest
 
-/// Decision 1522: the App Store 1.0 region-unlock entitlement contract
+/// Decision 1522, aligned by Decision 1649 (IAP-0b): the App Store 1.0
+/// single-bundle region-unlock entitlement contract, five-layer local/Keychain
+/// free-starter fallback, and 4A non-read-only revocation preservation
 /// (`AppStoreIAPEntitlementRegistry`, `AppStoreIAPEntitlementEngine`).
 final class AppStoreIAPEntitlementTests: XCTestCase {
     typealias Engine = AppStoreIAPEntitlementEngine
     typealias Registry = AppStoreIAPEntitlementRegistry
 
+    private static let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+        .deletingLastPathComponent().deletingLastPathComponent()
+    private static let decisionPath = "docs/decisions/1649.md"
+
     /// The same number `tools/ui-checks/iap_entitlement_restore_audit.py --check`
     /// recomputes from its Python copy of the engine.
-    static let pythonAuditDigest: UInt64 = 0x3615_a153_0267_89bc
+    static let pythonAuditDigest: UInt64 = 0xbf8e_4ec0_dc37_874a
 
-    private func ledger(_ events: [IAPTransactionEvent], verifiedAt: Int64 = 0) -> IAPLedger {
-        IAPLedger(events: events, lastVerifiedAtUnixSec: verifiedAt)
+    private func ledger(
+        _ events: [IAPTransactionEvent],
+        fallback: IAPStarterFallbackInput = IAPStarterFallbackInput(),
+        verifiedAt: Int64 = 0
+    ) -> IAPLedger {
+        IAPLedger(events: events, starterFallback: fallback, lastVerifiedAtUnixSec: verifiedAt)
     }
 
     // MARK: Registry
 
     func testRegistryIsComplete() {
         XCTAssertEqual(Registry.decisionNumber, 1522)
-        XCTAssertEqual(Registry.regions, [.taiwan, .japanKansai, .japanTokyo, .japanNagoya, .hongKong])
-        XCTAssertEqual(Registry.regions.map(\.order), [0, 1, 2, 3, 4])
-        XCTAssertEqual(Registry.productKinds, [.starterFreeRegion, .regionPack, .allRegionsBundle])
+        XCTAssertEqual(Registry.alignedDecisionNumber, 1649)
+        XCTAssertEqual(Registry.regions, [.taiwan, .hongKong, .kyushuYamaguchi, .kansai])
+        XCTAssertEqual(Registry.regions.map(\.order), [0, 1, 2, 3])
+        XCTAssertEqual(Registry.productKinds, [.starterFreeRegion, .allRegionsBundle])
+        XCTAssertEqual(Registry.storeKitProductKinds, [.allRegionsBundle])
+        XCTAssertEqual(
+            Registry.starterRegionSources,
+            [.launcherPreferencesFreeMap, .keychainFreeMap, .airRoutesOpenedFirst, .earliestRealWorldSave, .unselectedFirstLaunch]
+        )
         XCTAssertEqual(
             Registry.transactionStates,
             [.verifiedActive, .pendingAskToBuy, .revokedRefunded, .unverifiedSignatureRejected]
         )
         XCTAssertEqual(Registry.offlineGraceDays, 36500)
         XCTAssertEqual(Registry.offlineGraceSeconds, 3_153_600_000)
+        XCTAssertEqual(Registry.allRegionsBundleEarlyBirdPriceMinorUnits, 15000)
+        XCTAssertEqual(Registry.allRegionsBundleExpansionPriceMinorUnits, 22000)
+        XCTAssertEqual(Registry.allRegionsBundlePriceMinorUnits, 15000)
         XCTAssertEqual(Registry.saveFilesDeletedByEngine, 0)
         XCTAssertEqual(IAPSaveFileAction.allCases, [.keepUntouched])
 
@@ -38,121 +57,139 @@ final class AppStoreIAPEntitlementTests: XCTestCase {
         for scenario in Registry.reviewScenarios {
             XCTAssertTrue(caseIDs.contains(scenario.caseID), scenario.id)
         }
+        let resolvedKeys = Set(Registry.resolvedOwnerDecisions.map(\.key))
+        XCTAssertEqual(
+            resolvedKeys,
+            ["productLineup", "allRegionsBundlePriceMinorUnits", "trainCatalogAndTrademarkPolicy", "revokedSavePolicy", "starterRegionChoice"]
+        )
         let pendingKeys = Set(Registry.pendingOwnerDecisions.map(\.key))
-        XCTAssertTrue(pendingKeys.isSuperset(of: ["regionPackPriceMinorUnits", "allRegionsBundlePriceMinorUnits", "appStoreProductIdentifiers"]))
+        XCTAssertTrue(pendingKeys.isSuperset(of: ["appStoreProductIdentifiers", "familySharingEnrollment", "legacyFreeUpgradeFirstLockedBuild"]))
         XCTAssertTrue(Registry.pendingOwnerDecisions.allSatisfy { !$0.gameDefault.isEmpty })
     }
 
-    func testProductKeysRoundTrip() {
-        let products = IAPRegion.allCases.flatMap { [IAPProduct.starter($0), .pack($0)] } + [.bundle]
+    func testProductKeysRoundTripAndRejectRetiredCatalogEntries() {
+        let products = IAPRegion.allCases.map { IAPProduct.starter($0) } + [.bundle]
         for product in products {
             XCTAssertTrue(product.isWellFormed)
             XCTAssertEqual(IAPProduct(key: product.key), product)
+            XCTAssertEqual(product.isStoreKitProduct, product.kind == .allRegionsBundle)
         }
-        XCTAssertEqual(Set(products.map(\.sortIndex)).count, 11)
-        XCTAssertNil(IAPProduct(key: "regionPack"))
+        XCTAssertEqual(Set(products.map(\.sortIndex)).count, 5)
+        XCTAssertNil(IAPProduct(key: "regionPack.taiwan"))
+        XCTAssertNil(IAPProduct(key: "regionPack.kansai"))
+        XCTAssertNil(IAPProduct(key: "starterFreeRegion.japanTokyo"))
+        XCTAssertNil(IAPProduct(key: "starterFreeRegion.japanNagoya"))
+        XCTAssertNil(IAPProduct(key: "starterFreeRegion.japanKansai"))
+        XCTAssertNil(IAPProduct(key: "starterFreeRegion.rovaniemi"))
         XCTAssertNil(IAPProduct(key: "allRegionsBundle.taiwan"))
-        XCTAssertNil(IAPProduct(key: "regionPack.osaka"))
         XCTAssertFalse(IAPProduct(kind: .allRegionsBundle, region: .taiwan).isWellFormed)
-        XCTAssertFalse(IAPProduct(kind: .regionPack, region: nil).isWellFormed)
+        XCTAssertFalse(IAPProduct(kind: .starterFreeRegion, region: nil).isWellFormed)
     }
 
-    // MARK: Starter
+    // MARK: Five-layer local/Keychain free starter
 
-    func testStarterRegionIsClaimedOnceAndLocked() {
-        let first = Engine.claimStarter(.taiwan, originalTransactionID: 1, purchaseTimestampSec: 10, ledger: IAPLedger())
+    func testFiveLayerStarterFallbackPriorityOrder() {
+        let empty = Engine.resolveStarter(from: IAPStarterFallbackInput())
+        XCTAssertNil(empty.region)
+        XCTAssertEqual(empty.source, .unselectedFirstLaunch)
+        XCTAssertFalse(empty.isLocked)
+
+        let layer4 = Engine.resolveStarter(from: IAPStarterFallbackInput(earliestRealWorldSave: .kansai))
+        XCTAssertEqual(layer4.region, .kansai)
+        XCTAssertEqual(layer4.source, .earliestRealWorldSave)
+        XCTAssertTrue(layer4.isLocked)
+
+        let layer3 = Engine.resolveStarter(from: IAPStarterFallbackInput(
+            airRoutesOpenedFirst: .kyushuYamaguchi,
+            earliestRealWorldSave: .kansai
+        ))
+        XCTAssertEqual(layer3.region, .kyushuYamaguchi)
+        XCTAssertEqual(layer3.source, .airRoutesOpenedFirst)
+
+        let layer2 = Engine.resolveStarter(from: IAPStarterFallbackInput(
+            keychainFreeMap: .hongKong,
+            airRoutesOpenedFirst: .kyushuYamaguchi,
+            earliestRealWorldSave: .kansai
+        ))
+        XCTAssertEqual(layer2.region, .hongKong)
+        XCTAssertEqual(layer2.source, .keychainFreeMap)
+
+        let layer1 = Engine.resolveStarter(from: IAPStarterFallbackInput(
+            launcherPreferencesFreeMap: .taiwan,
+            keychainFreeMap: .hongKong,
+            airRoutesOpenedFirst: .kyushuYamaguchi,
+            earliestRealWorldSave: .kansai
+        ))
+        XCTAssertEqual(layer1.region, .taiwan)
+        XCTAssertEqual(layer1.source, .launcherPreferencesFreeMap)
+    }
+
+    func testStarterRegionIsClaimedLocallyWithoutTierZeroIAP() {
+        let first = Engine.claimStarter(.taiwan, ledger: IAPLedger())
         XCTAssertEqual(first.verdict, .allowedFreeClaim)
+        XCTAssertTrue(first.ledger.events.isEmpty, "Free starter must not require a Price Tier 0 StoreKit transaction")
+        XCTAssertEqual(first.ledger.starterFallback.launcherPreferencesFreeMap, .taiwan)
+        XCTAssertEqual(first.ledger.starterFallback.keychainFreeMap, .taiwan)
+
         let snap = Engine.snapshot(of: first.ledger)
         XCTAssertEqual(snap.starterRegion, .taiwan)
+        XCTAssertEqual(snap.starterSource, .launcherPreferencesFreeMap)
         XCTAssertTrue(snap.starterRegionLocked)
         XCTAssertEqual(snap.ownedRegions, [.taiwan])
+        XCTAssertEqual(snap.verifiedActiveCount, 0)
 
-        let again = Engine.claimStarter(.japanTokyo, originalTransactionID: 2, purchaseTimestampSec: 20, ledger: first.ledger)
+        let again = Engine.claimStarter(.kyushuYamaguchi, ledger: first.ledger)
         XCTAssertEqual(again.verdict, .starterAlreadyLockedBlocked)
         XCTAssertEqual(again.ledger, first.ledger)
-        XCTAssertEqual(
-            Engine.claimStarter(.taiwan, originalTransactionID: 3, purchaseTimestampSec: 30, ledger: first.ledger).verdict,
-            .alreadyOwnedBlocked
-        )
-        // A revoked starter still keeps the free pick spent.
-        let revoked = ledger(first.ledger.events + [IAPTransactionEvent(id: 1, at: 10, .starter(.taiwan), .revokedRefunded)])
-        XCTAssertTrue(Engine.snapshot(of: revoked).starterRegionLocked)
-        XCTAssertEqual(
-            Engine.claimStarter(.hongKong, originalTransactionID: 4, purchaseTimestampSec: 40, ledger: revoked).verdict,
-            .starterAlreadyLockedBlocked
-        )
-        // An owned region does not spend the free pick.
-        let packOwner = ledger([IAPTransactionEvent(id: 9, at: 5, .pack(.hongKong), .verifiedActive)])
-        XCTAssertEqual(
-            Engine.claimStarter(.hongKong, originalTransactionID: 5, purchaseTimestampSec: 50, ledger: packOwner).verdict,
-            .alreadyOwnedBlocked
-        )
-        XCTAssertFalse(Engine.snapshot(of: packOwner).starterRegionLocked)
+        XCTAssertEqual(Engine.claimStarter(.taiwan, ledger: first.ledger).verdict, .alreadyOwnedBlocked)
+
+        // A bundle owner does not spend or mutate the free pick.
+        let bundleOwner = ledger([IAPTransactionEvent(id: 9, at: 5, .bundle, .verifiedActive)])
+        XCTAssertEqual(Engine.claimStarter(.hongKong, ledger: bundleOwner).verdict, .alreadyOwnedBlocked)
+        XCTAssertFalse(Engine.snapshot(of: bundleOwner).starterRegionLocked)
     }
 
-    func testTwoStarterRecordsGrantOnlyTheEarliest() {
+    func testTwoLegacyStarterRecordsGrantOnlyTheEarliest() {
         let snap = Engine.snapshot(of: ledger([
             IAPTransactionEvent(id: 2, at: 100, .starter(.taiwan), .verifiedActive),
             IAPTransactionEvent(id: 1, at: 100, .starter(.hongKong), .verifiedActive),
-            IAPTransactionEvent(id: 3, at: 90, .starter(.japanKansai), .verifiedActive),
+            IAPTransactionEvent(id: 3, at: 90, .starter(.kansai), .verifiedActive),
         ]))
-        XCTAssertEqual(snap.starterRegion, .japanKansai)
-        XCTAssertEqual(snap.ownedRegions, [.japanKansai])
+        XCTAssertEqual(snap.starterRegion, .kansai)
+        XCTAssertEqual(snap.starterSource, .keychainFreeMap)
+        XCTAssertEqual(snap.ownedRegions, [.kansai])
     }
 
-    // MARK: Duplicate purchase guard
+    // MARK: Single-bundle 1A purchase guard
 
-    func testOwnedRegionIsNeverChargedTwice() {
-        let starter = ledger([IAPTransactionEvent(id: 1, at: 1, .starter(.taiwan), .verifiedActive)])
-        let blocked = Engine.evaluatePurchase(.pack(.taiwan), ledger: starter)
+    func testBundleIsSinglePurchasableProductAndNeverChargedTwice() {
+        let starter = Engine.claimStarter(.taiwan, ledger: IAPLedger()).ledger
+        XCTAssertEqual(Engine.evaluatePurchase(.starter(.taiwan), ledger: starter).verdict, .notPurchasable)
+        XCTAssertEqual(Engine.evaluatePurchase(.starter(.kansai), ledger: starter).verdict, .notPurchasable)
+        XCTAssertEqual(Engine.evaluatePurchase(.starter(.kansai), ledger: starter).chargeMinorUnits, 0)
+
+        let allowed = Engine.evaluatePurchase(.bundle, ledger: starter)
+        XCTAssertEqual(allowed.verdict, .allowedPurchase)
+        XCTAssertEqual(allowed.chargeMinorUnits, Registry.allRegionsBundleEarlyBirdPriceMinorUnits)
+
+        let bundled = ledger([IAPTransactionEvent(id: 7, at: 7, .bundle, .verifiedActive)], fallback: starter.starterFallback)
+        let blocked = Engine.evaluatePurchase(.bundle, ledger: bundled)
         XCTAssertEqual(blocked.verdict, .alreadyOwnedBlocked)
         XCTAssertEqual(blocked.chargeMinorUnits, 0)
-        XCTAssertEqual(Engine.evaluatePurchase(.starter(.japanKansai), ledger: starter).verdict, .notPurchasable)
-
-        let allowed = Engine.evaluatePurchase(.pack(.japanKansai), ledger: starter)
-        XCTAssertEqual(allowed.verdict, .allowedPurchase)
-        XCTAssertEqual(allowed.chargeMinorUnits, Registry.regionPackPriceMinorUnits)
-
-        let bundled = ledger([IAPTransactionEvent(id: 7, at: 7, .bundle, .verifiedActive)])
-        for region in IAPRegion.allCases {
-            let decision = Engine.evaluatePurchase(.pack(region), ledger: bundled)
-            XCTAssertEqual(decision.verdict, .alreadyOwnedBlocked, region.rawValue)
-            XCTAssertEqual(decision.chargeMinorUnits, 0)
-        }
-        XCTAssertEqual(Engine.evaluatePurchase(.bundle, ledger: bundled).verdict, .alreadyOwnedBlocked)
-    }
-
-    func testBundleIsBlockedOnceEverySinglePackIsOwned() {
-        var events: [IAPTransactionEvent] = []
-        for (index, region) in IAPRegion.allCases.enumerated() {
-            let decision = Engine.evaluatePurchase(.bundle, ledger: ledger(events))
-            XCTAssertEqual(decision.verdict, .allowedPurchase)
-            let remaining = Int64(IAPRegion.allCases.count - index)
-            XCTAssertEqual(
-                decision.bundleCostPermilleOfRemainingPacks,
-                Registry.allRegionsBundlePriceMinorUnits * 1000 / (remaining * Registry.regionPackPriceMinorUnits)
-            )
-            events.append(IAPTransactionEvent(id: Int64(100 + index), at: 1000, .pack(region), .verifiedActive))
-        }
-        let decision = Engine.evaluatePurchase(.bundle, ledger: ledger(events))
-        XCTAssertEqual(decision.verdict, .alreadyOwnedBlocked)
-        XCTAssertEqual(decision.chargeMinorUnits, 0)
-        XCTAssertNil(decision.bundleCostPermilleOfRemainingPacks)
     }
 
     // MARK: Ask to Buy and signatures
 
     func testAskToBuyKeepsLockedAndDoesNotAskTwice() {
-        let pending = ledger([IAPTransactionEvent(id: 5, at: 5, .pack(.hongKong), .pendingAskToBuy)])
+        let pending = ledger([IAPTransactionEvent(id: 5, at: 5, .bundle, .pendingAskToBuy)])
         let snap = Engine.snapshot(of: pending)
         XCTAssertEqual(snap.ownedRegions, [])
-        XCTAssertEqual(snap.pendingProducts, [.pack(.hongKong)])
-        XCTAssertEqual(Engine.evaluatePurchase(.pack(.hongKong), ledger: pending).verdict, .awaitingApprovalBlocked)
-        XCTAssertEqual(Engine.evaluatePurchase(.pack(.hongKong), ledger: pending).chargeMinorUnits, 0)
-        XCTAssertEqual(Engine.evaluatePurchase(.pack(.japanTokyo), ledger: pending).verdict, .allowedPurchase)
+        XCTAssertEqual(snap.pendingProducts, [.bundle])
+        XCTAssertEqual(Engine.evaluatePurchase(.bundle, ledger: pending).verdict, .awaitingApprovalBlocked)
+        XCTAssertEqual(Engine.evaluatePurchase(.bundle, ledger: pending).chargeMinorUnits, 0)
 
-        let approved = ledger(pending.events + [IAPTransactionEvent(id: 5, at: 5, .pack(.hongKong), .verifiedActive)])
-        XCTAssertEqual(Engine.snapshot(of: approved).ownedRegions, [.hongKong])
+        let approved = ledger(pending.events + [IAPTransactionEvent(id: 5, at: 5, .bundle, .verifiedActive)])
+        XCTAssertEqual(Engine.snapshot(of: approved).ownedRegions, IAPRegion.allCases)
         XCTAssertEqual(Engine.snapshot(of: approved).pendingProducts, [])
     }
 
@@ -163,84 +200,86 @@ final class AppStoreIAPEntitlementTests: XCTestCase {
         XCTAssertEqual(snap.rejectedKeyCount, 1)
 
         let forgedRevoke = ledger([
-            IAPTransactionEvent(id: 9, at: 9, .pack(.japanNagoya), .verifiedActive),
-            IAPTransactionEvent(id: 9, at: 9, .pack(.japanNagoya), .unverifiedSignatureRejected),
+            IAPTransactionEvent(id: 9, at: 9, .bundle, .verifiedActive),
+            IAPTransactionEvent(id: 9, at: 9, .bundle, .unverifiedSignatureRejected),
         ])
-        XCTAssertEqual(Engine.snapshot(of: forgedRevoke).ownedRegions, [.japanNagoya])
+        XCTAssertEqual(Engine.snapshot(of: forgedRevoke).ownedRegions, IAPRegion.allCases)
         XCTAssertEqual(Engine.snapshot(of: forgedRevoke).rejectedKeyCount, 0)
 
         let malformed = ledger([
-            IAPTransactionEvent(id: 0, at: 9, .pack(.taiwan), .verifiedActive),
-            IAPTransactionEvent(id: 3, at: -1, .pack(.taiwan), .verifiedActive),
-            IAPTransactionEvent(id: 4, at: 9, IAPProduct(kind: .regionPack, region: nil), .verifiedActive),
+            IAPTransactionEvent(id: 0, at: 9, .bundle, .verifiedActive),
+            IAPTransactionEvent(id: 3, at: -1, .bundle, .verifiedActive),
+            IAPTransactionEvent(id: 4, at: 9, IAPProduct(kind: .allRegionsBundle, region: .taiwan), .verifiedActive),
         ])
         XCTAssertEqual(Engine.snapshot(of: malformed).ownedRegions, [])
         XCTAssertEqual(Engine.snapshot(of: malformed).rejectedKeyCount, 3)
 
         let conflicting = ledger([
-            IAPTransactionEvent(id: 6, at: 6, .pack(.taiwan), .verifiedActive),
-            IAPTransactionEvent(id: 6, at: 6, .pack(.hongKong), .verifiedActive),
+            IAPTransactionEvent(id: 6, at: 6, .bundle, .verifiedActive),
+            IAPTransactionEvent(id: 6, at: 6, .starter(.hongKong), .verifiedActive),
         ])
         XCTAssertEqual(Engine.snapshot(of: conflicting).ownedRegions, [])
         XCTAssertEqual(Engine.snapshot(of: conflicting).conflictingKeyCount, 1)
     }
 
-    // MARK: Refunds
+    // MARK: 4A Refunds
 
-    func testRefundKeepsTheSaveReadOnlyAndRepurchaseRestoresIt() {
-        let refunded = ledger([
-            IAPTransactionEvent(id: 1, at: 1, .starter(.taiwan), .verifiedActive),
-            IAPTransactionEvent(id: 2, at: 2, .pack(.japanKansai), .verifiedActive),
-            IAPTransactionEvent(id: 2, at: 2, .pack(.japanKansai), .revokedRefunded),
-        ])
+    func testRefund4AKeepsExistingSavesPlayableAndSaveableAndOnlyLocksNewGames() {
+        let refunded = ledger(
+            [
+                IAPTransactionEvent(id: 2, at: 2, .bundle, .verifiedActive),
+                IAPTransactionEvent(id: 2, at: 2, .bundle, .revokedRefunded),
+            ],
+            fallback: IAPStarterFallbackInput(launcherPreferencesFreeMap: .taiwan, keychainFreeMap: .taiwan)
+        )
         let snap = Engine.snapshot(of: refunded)
         XCTAssertEqual(snap.ownedRegions, [.taiwan])
-        XCTAssertEqual(snap.revokedProducts, [.pack(.japanKansai)])
-        XCTAssertEqual(snap.saves.map(\.status), [.playable, .readOnlyLockedUntilRepurchased, .notOwned, .notOwned, .notOwned])
+        XCTAssertEqual(snap.revokedProducts, [.bundle])
+        XCTAssertEqual(
+            snap.saves.map(\.status),
+            [.playable, .existingSavePlayableNewGameLocked, .existingSavePlayableNewGameLocked, .existingSavePlayableNewGameLocked]
+        )
         XCTAssertTrue(snap.saves.allSatisfy { $0.fileAction == .keepUntouched })
-        XCTAssertEqual(Engine.evaluatePurchase(.pack(.japanKansai), ledger: refunded).verdict, .allowedPurchase)
+        for save in snap.saves where save.region != .taiwan {
+            XCTAssertTrue(save.status.canLoadAndPlayExistingSave, save.region.rawValue)
+            XCTAssertTrue(save.status.canSaveExistingGame, save.region.rawValue)
+            XCTAssertFalse(save.status.canStartNewGame, save.region.rawValue)
+        }
+        XCTAssertTrue(snap.saves[0].status.canStartNewGame)
+        XCTAssertEqual(Engine.evaluatePurchase(.bundle, ledger: refunded).verdict, .allowedPurchase)
 
-        let rebought = ledger(refunded.events + [IAPTransactionEvent(id: 3, at: 50, .pack(.japanKansai), .verifiedActive)])
-        XCTAssertEqual(Engine.snapshot(of: rebought).saves[1].status, .playable)
+        let rebought = ledger(
+            refunded.events + [IAPTransactionEvent(id: 3, at: 50, .bundle, .verifiedActive)],
+            fallback: refunded.starterFallback
+        )
+        XCTAssertTrue(Engine.snapshot(of: rebought).saves.allSatisfy { $0.status == .playable && $0.status.canStartNewGame })
     }
 
-    func testRefundedPackStaysOwnedThroughTheBundle() {
+    func testRevokedOlderBundleStillProtectedByActiveRepurchasedBundle() {
         let union = ledger([
-            IAPTransactionEvent(id: 2, at: 2, .pack(.japanTokyo), .verifiedActive),
+            IAPTransactionEvent(id: 2, at: 2, .bundle, .verifiedActive),
+            IAPTransactionEvent(id: 2, at: 2, .bundle, .revokedRefunded),
             IAPTransactionEvent(id: 3, at: 3, .bundle, .verifiedActive),
-            IAPTransactionEvent(id: 2, at: 2, .pack(.japanTokyo), .revokedRefunded),
         ])
         let snap = Engine.snapshot(of: union)
         XCTAssertEqual(snap.ownedRegions, IAPRegion.allCases)
         XCTAssertTrue(snap.saves.allSatisfy { $0.status == .playable })
-        let tokyo = snap.ownership[IAPRegion.japanTokyo.order]
-        XCTAssertFalse(tokyo.viaRegionPack)
-        XCTAssertTrue(tokyo.viaBundle)
-
-        let bundleRefund = ledger([
-            IAPTransactionEvent(id: 1, at: 1, .starter(.hongKong), .verifiedActive),
-            IAPTransactionEvent(id: 3, at: 3, .bundle, .verifiedActive),
-            IAPTransactionEvent(id: 3, at: 3, .bundle, .revokedRefunded),
-        ])
-        XCTAssertEqual(
-            Engine.snapshot(of: bundleRefund).saves.map(\.status),
-            [.readOnlyLockedUntilRepurchased, .readOnlyLockedUntilRepurchased, .readOnlyLockedUntilRepurchased,
-             .readOnlyLockedUntilRepurchased, .playable]
-        )
+        XCTAssertTrue(snap.ownership.allSatisfy { $0.viaBundle })
     }
 
     // MARK: Offline
 
     func testOfflineNeverLocksBoughtRegions() {
-        let cache = ledger([
-            IAPTransactionEvent(id: 1, at: 1, .starter(.taiwan), .verifiedActive),
-            IAPTransactionEvent(id: 2, at: 2, .pack(.japanTokyo), .verifiedActive),
-        ], verifiedAt: 10_000)
+        let cache = ledger(
+            [IAPTransactionEvent(id: 2, at: 2, .bundle, .verifiedActive)],
+            fallback: IAPStarterFallbackInput(launcherPreferencesFreeMap: .taiwan, keychainFreeMap: .taiwan),
+            verifiedAt: 10_000
+        )
         let times: [Int64] = [0, 9_999, 10_000, 10_000 + 3 * 86_400, 10_000 + Registry.offlineGraceSeconds,
                               10_000 + Registry.offlineGraceSeconds + 1, Int64.max, Int64.min]
         for now in times {
             let result = Engine.evaluateAccess(ledger: cache, network: .offline, nowSec: now)
-            XCTAssertEqual(result.playableRegions, [.taiwan, .japanTokyo], "now \(now)")
+            XCTAssertEqual(result.playableRegions, IAPRegion.allCases, "now \(now)")
             XCTAssertEqual(result.ledger, cache, "offline never rewrites the cache")
             XCTAssertGreaterThanOrEqual(result.elapsedDays, 0)
         }
@@ -261,20 +300,32 @@ final class AppStoreIAPEntitlementTests: XCTestCase {
 
     // MARK: Restore
 
-    func testRestoreHasExactlyThreeOutcomes() {
-        let local = ledger([IAPTransactionEvent(id: 1, at: 1, .starter(.taiwan), .verifiedActive)], verifiedAt: 100)
+    func testRestoreHasExactlyThreeOutcomesAndCountsOnlyStoreKitProducts() {
+        let local = ledger(
+            [],
+            fallback: IAPStarterFallbackInput(launcherPreferencesFreeMap: .taiwan, keychainFreeMap: .taiwan),
+            verifiedAt: 100
+        )
         let fetched = [
             IAPTransactionEvent(id: 1, at: 1, .starter(.taiwan), .verifiedActive),
-            IAPTransactionEvent(id: 2, at: 2, .pack(.japanKansai), .verifiedActive),
-            IAPTransactionEvent(id: 3, at: 3, .pack(.hongKong), .revokedRefunded),
-            IAPTransactionEvent(id: 4, at: 4, .pack(.japanNagoya), .pendingAskToBuy),
+            IAPTransactionEvent(id: 2, at: 2, .bundle, .verifiedActive),
+            IAPTransactionEvent(id: 3, at: 3, .bundle, .revokedRefunded),
+            IAPTransactionEvent(id: 4, at: 4, .bundle, .pendingAskToBuy),
             IAPTransactionEvent(id: 5, at: 5, .bundle, .unverifiedSignatureRejected),
         ]
         let restored = Engine.restorePurchases(ledger: IAPLedger(), network: .online, fetched: fetched, nowSec: 500)
-        XCTAssertEqual(restored.outcome, .restoredCount(2))
-        XCTAssertEqual(restored.outcome.label, "restoredCount(2)")
-        XCTAssertEqual(Engine.snapshot(of: restored.ledger).ownedRegions, [.taiwan, .japanKansai])
+        XCTAssertEqual(restored.outcome, .restoredCount(1))
+        XCTAssertEqual(restored.outcome.label, "restoredCount(1)")
+        XCTAssertEqual(Engine.snapshot(of: restored.ledger).ownedRegions, IAPRegion.allCases)
         XCTAssertEqual(restored.ledger.lastVerifiedAtUnixSec, 500)
+
+        let starterOnly = Engine.restorePurchases(
+            ledger: IAPLedger(),
+            network: .online,
+            fetched: [IAPTransactionEvent(id: 1, at: 1, .starter(.hongKong), .verifiedActive)],
+            nowSec: 500
+        )
+        XCTAssertEqual(starterOnly.outcome, .noPurchasesFound)
 
         let none = Engine.restorePurchases(ledger: IAPLedger(), network: .online, fetched: [], nowSec: 500)
         XCTAssertEqual(none.outcome, .noPurchasesFound)
@@ -293,10 +344,10 @@ final class AppStoreIAPEntitlementTests: XCTestCase {
 
     func testMergeIgnoresOrderAndRepetition() {
         let events = [
-            IAPTransactionEvent(id: 2, at: 2, .pack(.japanKansai), .pendingAskToBuy),
-            IAPTransactionEvent(id: 2, at: 2, .pack(.japanKansai), .verifiedActive),
-            IAPTransactionEvent(id: 3, at: 3, .pack(.hongKong), .verifiedActive),
-            IAPTransactionEvent(id: 3, at: 3, .pack(.hongKong), .revokedRefunded),
+            IAPTransactionEvent(id: 2, at: 2, .bundle, .pendingAskToBuy),
+            IAPTransactionEvent(id: 2, at: 2, .bundle, .verifiedActive),
+            IAPTransactionEvent(id: 3, at: 3, .bundle, .verifiedActive),
+            IAPTransactionEvent(id: 3, at: 3, .bundle, .revokedRefunded),
             IAPTransactionEvent(id: 4, at: 4, .bundle, .unverifiedSignatureRejected),
         ]
         let reference = Engine.merge(events)
@@ -337,35 +388,49 @@ final class AppStoreIAPEntitlementTests: XCTestCase {
         XCTAssertEqual(Engine.selfCheck(), [])
     }
 
-    func testDigestMatchesThePythonAudit() throws {
+    func testDigestMatchesThePythonAuditAndDecisionDoc() throws {
         XCTAssertEqual(Engine.fnv1a64(""), 0xcbf2_9ce4_8422_2325)
         XCTAssertEqual(Engine.fnv1a64("a"), 0xaf63_dc4c_8601_ec8c)
         XCTAssertEqual(Engine.fnv1a64("foobar"), 0x8594_4171_f739_67e8)
         let lines = try Engine.standardCaseLines()
         XCTAssertEqual(Engine.fnv1a64(lines.joined(separator: "\n")), Registry.standardCasesDigestFNV1a64)
         XCTAssertEqual(Registry.standardCasesDigestFNV1a64, Self.pythonAuditDigest)
+
+        let decision = try String(contentsOf: Self.root.appendingPathComponent(Self.decisionPath), encoding: .utf8)
+        XCTAssertTrue(decision.hasPrefix("### 1649. "))
+        let block = try XCTUnwrap(decision.components(separatedBy: "```text-iap-entitlement\n").dropFirst().first?
+            .components(separatedBy: "```").first)
+        XCTAssertEqual(block.split(separator: "\n").map(String.init), lines)
     }
 
     func testScriptErrorsAreReported() {
         XCTAssertThrowsError(try Engine.run(caseID: "X", script: "teleport taiwan"))
-        XCTAssertThrowsError(try Engine.run(caseID: "X", script: "buy regionPack.osaka"))
-        XCTAssertThrowsError(try Engine.run(caseID: "X", script: "ev 1 1 regionPack.taiwan maybe"))
-        XCTAssertEqual(try Engine.run(caseID: "X", script: "snap"), "X|snap owned=- starter=- locked=0 bundle=0 pending=- revoked=- saves=- rejected=0 conflicts=0")
+        XCTAssertThrowsError(try Engine.run(caseID: "X", script: "buy regionPack.taiwan"))
+        XCTAssertThrowsError(try Engine.run(caseID: "X", script: "claim japanTokyo"))
+        XCTAssertThrowsError(try Engine.run(caseID: "X", script: "fallback unknown taiwan"))
+        XCTAssertThrowsError(try Engine.run(caseID: "X", script: "ev 1 1 allRegionsBundle maybe"))
+        XCTAssertEqual(
+            try Engine.run(caseID: "X", script: "snap"),
+            "X|snap owned=- starter=- source=unselectedFirstLaunch locked=0 bundle=0 pending=- revoked=- saves=- rejected=0 conflicts=0"
+        )
     }
 
     // MARK: Codable
 
     func testValuesRoundTripThroughJSON() throws {
-        let cache = ledger([
-            IAPTransactionEvent(id: 1, at: 1, .starter(.taiwan), .verifiedActive),
-            IAPTransactionEvent(id: 2, at: 2, .pack(.japanKansai), .revokedRefunded),
-            IAPTransactionEvent(id: 3, at: 3, .bundle, .pendingAskToBuy),
-        ], verifiedAt: 77)
+        let cache = ledger(
+            [
+                IAPTransactionEvent(id: 2, at: 2, .bundle, .revokedRefunded),
+                IAPTransactionEvent(id: 3, at: 3, .bundle, .pendingAskToBuy),
+            ],
+            fallback: IAPStarterFallbackInput(launcherPreferencesFreeMap: .taiwan, keychainFreeMap: .taiwan),
+            verifiedAt: 77
+        )
         let decodedLedger = try JSONDecoder().decode(IAPLedger.self, from: JSONEncoder().encode(cache))
         XCTAssertEqual(decodedLedger, cache)
         let snap = Engine.snapshot(of: cache)
         XCTAssertEqual(try JSONDecoder().decode(IAPEntitlementSnapshot.self, from: JSONEncoder().encode(snap)), snap)
-        for outcome in [IAPRestoreOutcome.restoredCount(3), .noPurchasesFound, .networkUnavailableKeptLocalCache] {
+        for outcome in [IAPRestoreOutcome.restoredCount(1), .noPurchasesFound, .networkUnavailableKeptLocalCache] {
             XCTAssertEqual(try JSONDecoder().decode(IAPRestoreOutcome.self, from: JSONEncoder().encode(outcome)), outcome)
         }
         let cases = Registry.standardCases

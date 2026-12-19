@@ -2,9 +2,10 @@ import Foundation
 import XCTest
 import GamePresentation
 
-/// Decision 1569: StoreKit 2 family sharing, the cross-device free pick, Ask
-/// to Buy, an account switch and the lossless read-only preservation after a
-/// revocation (`AppStoreStoreKitFamilyRevocationEngine`).
+/// Decision 1569, aligned by Decision 1649 (IAP-0b): StoreKit 2 family sharing,
+/// cross-device local/Keychain free-pick sync, Ask to Buy, account switch, and
+/// IAP-0 option 4A preservation (existing saves stay readable, playable and
+/// saveable; only new games in non-free regions lock).
 final class AppStoreStoreKitFamilyRevocationTests: XCTestCase {
     private typealias Engine = AppStoreStoreKitFamilyRevocationEngine
     private typealias Spec = AppStoreStoreKitFamilyRevocationSpec
@@ -13,7 +14,7 @@ final class AppStoreStoreKitFamilyRevocationTests: XCTestCase {
 
     private static let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
         .deletingLastPathComponent().deletingLastPathComponent()
-    private static let decisionPath = "docs/decisions/1569.md"
+    private static let decisionPath = "docs/decisions/1649.md"
     private static let auditPath = "tools/ui-checks/appstore_storekit_family_revocation_audit.py"
 
     private func grant(
@@ -32,11 +33,15 @@ final class AppStoreStoreKitFamilyRevocationTests: XCTestCase {
     // MARK: - Registry
 
     func testRegistryShape() {
-        XCTAssertEqual(StoreKitFamilyRevocationRegion.allCases.count, 5)
+        XCTAssertEqual(Spec.decisionNumber, 1569)
+        XCTAssertEqual(Spec.alignedDecisionNumber, 1649)
+        XCTAssertEqual(StoreKitFamilyRevocationRegion.allCases, [.taiwan, .hongKong, .kyushuYamaguchi, .kansai])
         XCTAssertEqual(StoreKitFamilyRevocationOrigin.allCases.map(\.rawValue),
-                       ["directPurchase", "bundleAllRegions", "familyShared", "promoOrTestFlight", "freeStarterPick"])
-        XCTAssertEqual(StoreKitFamilyRevocationOrigin.allCases.map(\.rank), [0, 1, 2, 3, 4])
-        XCTAssertEqual(StoreKitFamilyRevocationOrigin.allCases.filter(\.isOwnPaid), [.directPurchase, .bundleAllRegions])
+                       ["bundleAllRegions", "familyShared", "promoOrTestFlight", "freeStarterPick"])
+        XCTAssertEqual(StoreKitFamilyRevocationOrigin.allCases.map(\.rank), [0, 1, 2, 3])
+        XCTAssertEqual(StoreKitFamilyRevocationOrigin.allCases.filter(\.isOwnPaid), [.bundleAllRegions])
+        XCTAssertEqual(StoreKitFamilyRevocationRegionStatus.allCases, [.playable, .existingSavePlayableNewGameLocked, .locked])
+        XCTAssertEqual(StoreKitFamilyRevocationPurchaseGate.allCases, [.allowed, .alreadyEntitled, .awaitingParentBlocked, .singleRegionPackNotOffered])
         XCTAssertEqual(Spec.secondsPerDay, 86_400)
         XCTAssertEqual(Spec.askToBuyHoldWindowSec, 86_400)
         XCTAssertEqual(Spec.familyExitCooldownSec, 259_200)
@@ -48,47 +53,58 @@ final class AppStoreStoreKitFamilyRevocationTests: XCTestCase {
         XCTAssertTrue(Spec.scenarios.allSatisfy { scenario in !scenario.caseIDs.isEmpty })
     }
 
-    func testPendingAssumptionsSeparateExactMathFromGameDefaults() {
+    func testPendingAssumptionsSeparateExactMathOwnerDecidedAndGameDefaults() {
         let byKey = Dictionary(uniqueKeysWithValues: Spec.pendingAssumptions.map { entry in (entry.key, entry) })
         XCTAssertEqual(byKey.count, Spec.pendingAssumptions.count)
         for key in ["monotonicEffectiveTime", "entitlementUnion", "originHierarchy", "earliestVerifiedPickWins",
                     "singleFreeHolder", "paidRegionNeverRevertsToFree", "revocationEarliestSticky", "saveFilesNeverDeleted"] {
             XCTAssertEqual(byKey[key]?.basis, .exactMath, key)
         }
+        XCTAssertEqual(byKey["productLineup"]?.basis, .ownerDecided)
+        XCTAssertEqual(byKey["productLineup"]?.value, "singleAllRegionsBundle")
+        XCTAssertEqual(byKey["revokedSavePolicy"]?.basis, .ownerDecided)
+        XCTAssertEqual(byKey["revokedSavePolicy"]?.value, "existingSavePlayableNewGameLocked")
+        XCTAssertEqual(byKey["starterRegionPersistence"]?.basis, .ownerDecided)
+        XCTAssertEqual(byKey["starterRegionPersistence"]?.value, "fiveLayerLocalKeychainFallback")
         XCTAssertEqual(byKey["askToBuyHoldWindowSec"]?.value, String(Spec.askToBuyHoldWindowSec))
         XCTAssertEqual(byKey["familyExitCooldownSec"]?.value, String(Spec.familyExitCooldownSec))
         XCTAssertEqual(byKey["freePickConflictWindowSec"]?.value, String(Spec.freePickConflictWindowSec))
+        XCTAssertEqual(Spec.pendingAssumptions.filter { entry in entry.basis == .ownerDecided }.count, 3)
         XCTAssertEqual(Spec.pendingAssumptions.filter { entry in entry.basis == .gameDefault }.count, 3)
     }
 
-    // MARK: - Family sharing and lossless read-only preservation
+    // MARK: - Family sharing and 4A existing-save preservation
 
-    func testFamilyExitPreservesSavesReadOnlyAndNeverDeletes() {
+    func testFamilyExit4AKeepsExistingSavesPlayableAndSaveableAndOnlyLocksNewGames() {
         var ledger = Ledger(accountToken: "A", effectiveNowSec: 1000,
                             grants: [grant("f1", .familyShared, .allRegions, at: 100)],
-                            savesWithContent: [.taiwan, .japanKansai])
+                            savesWithContent: [.taiwan, .kansai])
         var snapshot = Engine.snapshot(of: ledger)
         XCTAssertTrue(snapshot.regions.allSatisfy { entry in entry.primaryOrigin == .familyShared })
         ledger.revocations.append(StoreKitFamilyRevocationRevocation(transactionID: "f1", revokedAtSec: 2000, reason: .familySharingExited))
         ledger = Engine.advance(ledger, to: 2000).0
         snapshot = Engine.snapshot(of: ledger)
-        for region in [StoreKitFamilyRevocationRegion.taiwan, .japanKansai] {
+        for region in [StoreKitFamilyRevocationRegion.taiwan, .kansai] {
             let state = snapshot.state(of: region)
-            XCTAssertEqual(state?.status, .preservedReadOnly)
-            XCTAssertEqual(state?.unsavedTrialFlushAllowed, true)
+            XCTAssertEqual(state?.status, .existingSavePlayableNewGameLocked)
+            XCTAssertEqual(state?.revocationNoticeWindowActive, true)
             XCTAssertEqual(state?.status.canOpenSave, true)
             XCTAssertEqual(state?.status.canOperateExistingLines, true)
+            XCTAssertEqual(state?.status.canSaveExistingGame, true)
             XCTAssertEqual(state?.status.keepsHistoryAndRecords, true)
-            XCTAssertEqual(state?.status.canBuyNewLine, false)
-            XCTAssertEqual(state?.status.canBuyNewTrain, false)
-            XCTAssertEqual(state?.status.canExpandNetwork, false)
+            XCTAssertEqual(state?.status.canBuyNewLine, true)
+            XCTAssertEqual(state?.status.canBuyNewTrain, true)
+            XCTAssertEqual(state?.status.canExpandNetwork, true)
+            XCTAssertEqual(state?.status.canStartNewGame, false)
         }
         XCTAssertEqual(status(snapshot, .hongKong), .locked)
+        XCTAssertEqual(snapshot.state(of: .hongKong)?.revocationNoticeWindowActive, true)
         XCTAssertEqual(snapshot.saveFilesDeletedByEngine, 0)
         ledger = Engine.advance(ledger, to: 2000 + Spec.familyExitCooldownSec).0
         snapshot = Engine.snapshot(of: ledger)
-        XCTAssertEqual(snapshot.state(of: .taiwan)?.status, .preservedReadOnly)
-        XCTAssertEqual(snapshot.state(of: .taiwan)?.unsavedTrialFlushAllowed, false)
+        XCTAssertEqual(snapshot.state(of: .taiwan)?.status, .existingSavePlayableNewGameLocked)
+        XCTAssertEqual(snapshot.state(of: .taiwan)?.status.canSaveExistingGame, true)
+        XCTAssertEqual(snapshot.state(of: .taiwan)?.revocationNoticeWindowActive, false)
     }
 
     func testFamilyDoesNotReleaseTheFreePick() {
@@ -107,12 +123,12 @@ final class AppStoreStoreKitFamilyRevocationTests: XCTestCase {
     func testEarliestVerifiedPickWinsAcrossDevices() {
         let ledger = Ledger(accountToken: "A", effectiveNowSec: 1000, grants: [
             grant("p1", .freeStarterPick, .region(.taiwan), at: 100, device: "iPhone"),
-            grant("p2", .freeStarterPick, .region(.japanKansai), at: 103, device: "iPad"),
-        ], savesWithContent: [.japanKansai])
+            grant("p2", .freeStarterPick, .region(.kansai), at: 103, device: "iPad"),
+        ], savesWithContent: [.kansai])
         let snapshot = Engine.snapshot(of: ledger)
         XCTAssertEqual(snapshot.pickHolder, .taiwan)
         XCTAssertEqual(snapshot.picks.map(\.verdict), [.winner, .concurrentLost])
-        XCTAssertEqual(status(snapshot, .japanKansai), .preservedReadOnly)
+        XCTAssertEqual(status(snapshot, .kansai), .existingSavePlayableNewGameLocked)
         XCTAssertEqual(Engine.pickGate(for: .hongKong, in: ledger), .slotLocked)
     }
 
@@ -120,8 +136,8 @@ final class AppStoreStoreKitFamilyRevocationTests: XCTestCase {
         let ledger = Ledger(accountToken: "A", effectiveNowSec: 2000, grants: [
             grant("z", .freeStarterPick, .region(.taiwan), at: 0, device: "iPhone"),
             grant("y", .freeStarterPick, .region(.hongKong), at: 0, device: "iPad"),
-            grant("x", .freeStarterPick, .region(.japanTokyo), at: Spec.freePickConflictWindowSec, device: "Mac"),
-            grant("w", .freeStarterPick, .region(.japanNagoya), at: Spec.freePickConflictWindowSec + 1, device: "Mac"),
+            grant("x", .freeStarterPick, .region(.kyushuYamaguchi), at: Spec.freePickConflictWindowSec, device: "Mac"),
+            grant("w", .freeStarterPick, .region(.kansai), at: Spec.freePickConflictWindowSec + 1, device: "Mac"),
         ])
         let snapshot = Engine.snapshot(of: ledger)
         XCTAssertEqual(snapshot.pickHolder, .hongKong)
@@ -129,59 +145,57 @@ final class AppStoreStoreKitFamilyRevocationTests: XCTestCase {
         XCTAssertEqual(snapshot.picks.map(\.verdict), [.winner, .concurrentLost, .concurrentLost, .lateDuplicate])
     }
 
-    func testPaidOwnershipReleasesTheFreeSlot() {
+    func testBundleSupersedesFreeSlotAndRefundRestoresPriorStarter() {
         var ledger = Ledger(accountToken: "A", effectiveNowSec: 300, grants: [
-            grant("p1", .freeStarterPick, .region(.japanKansai), at: 100, device: "iPad"),
-            grant("d1", .directPurchase, .region(.japanKansai), at: 200),
-        ], savesWithContent: [.japanKansai])
+            grant("p1", .freeStarterPick, .region(.kansai), at: 100, device: "iPad"),
+            grant("b1", .bundleAllRegions, .allRegions, at: 200),
+        ], savesWithContent: [.kansai, .kyushuYamaguchi])
         XCTAssertNil(Engine.snapshot(of: ledger).pickHolder)
-        let (picked, gate) = Engine.pickFree(ledger, region: .japanTokyo, deviceID: "iPhone")
-        XCTAssertEqual(gate, .allowed)
-        ledger = picked
-        XCTAssertEqual(Engine.snapshot(of: ledger).pickHolder, .japanTokyo)
-        // The refund of Kansai never turns it into the free region.
-        ledger.revocations.append(StoreKitFamilyRevocationRevocation(transactionID: "d1", revokedAtSec: 400, reason: .refunded))
+        XCTAssertEqual(Engine.purchaseGate(for: .allRegions, in: ledger), .alreadyEntitled)
+        XCTAssertEqual(Engine.purchaseGate(for: .region(.kansai), in: ledger), .singleRegionPackNotOffered)
+        // Refunding the bundle restores prior free Kansai starter and keeps Kyushu-Yamaguchi save playable.
+        ledger.revocations.append(StoreKitFamilyRevocationRevocation(transactionID: "b1", revokedAtSec: 400, reason: .refunded))
         ledger = Engine.advance(ledger, to: 500).0
         let snapshot = Engine.snapshot(of: ledger)
-        XCTAssertEqual(snapshot.pickHolder, .japanTokyo)
-        XCTAssertEqual(status(snapshot, .japanKansai), .preservedReadOnly)
-        XCTAssertEqual(Engine.pickGate(for: .japanKansai, in: ledger), .refundedRegionNotEligible)
-        XCTAssertEqual(Engine.purchaseGate(for: .region(.japanKansai), in: ledger), .allowed)
+        XCTAssertEqual(snapshot.pickHolder, .kansai)
+        XCTAssertEqual(status(snapshot, .kansai), .playable)
+        XCTAssertEqual(status(snapshot, .kyushuYamaguchi), .existingSavePlayableNewGameLocked)
+        XCTAssertEqual(Engine.pickGate(for: .kyushuYamaguchi, in: ledger), .refundedRegionNotEligible)
+        XCTAssertEqual(Engine.purchaseGate(for: .allRegions, in: ledger), .allowed)
     }
 
     // MARK: - Bundle revocation
 
-    func testBundlePartialAndWholeRevocation() {
-        var partial = Ledger(accountToken: "A", effectiveNowSec: 1000, grants: [
-            grant("d1", .directPurchase, .region(.japanKansai), at: 100),
+    func testBundleFallbackToFamilyAndFreeStarter() {
+        var familyFallback = Ledger(accountToken: "A", effectiveNowSec: 1000, grants: [
+            grant("f1", .familyShared, .allRegions, at: 100),
             grant("b1", .bundleAllRegions, .allRegions, at: 200),
-        ], savesWithContent: [.taiwan, .japanKansai, .hongKong])
-        XCTAssertEqual(Engine.snapshot(of: partial).state(of: .japanKansai)?.origins, [.directPurchase, .bundleAllRegions])
-        partial.revocations.append(StoreKitFamilyRevocationRevocation(transactionID: "b1", revokedAtSec: 1000, reason: .refunded))
-        let afterPartial = Engine.snapshot(of: partial)
-        XCTAssertEqual(status(afterPartial, .japanKansai), .playable)
-        XCTAssertEqual(status(afterPartial, .taiwan), .preservedReadOnly)
-        XCTAssertEqual(status(afterPartial, .hongKong), .preservedReadOnly)
-        XCTAssertEqual(status(afterPartial, .japanTokyo), .locked)
+        ], savesWithContent: [.taiwan, .kansai, .hongKong])
+        XCTAssertEqual(Engine.snapshot(of: familyFallback).state(of: .kansai)?.origins, [.bundleAllRegions, .familyShared])
+        familyFallback.revocations.append(StoreKitFamilyRevocationRevocation(transactionID: "b1", revokedAtSec: 1000, reason: .refunded))
+        let afterFamilyFallback = Engine.snapshot(of: familyFallback)
+        XCTAssertTrue(afterFamilyFallback.regions.allSatisfy { entry in entry.status == .playable && entry.primaryOrigin == .familyShared })
 
         var whole = Ledger(accountToken: "A", effectiveNowSec: 1000, grants: [
             grant("p1", .freeStarterPick, .region(.taiwan), at: 100, device: "iPhone"),
             grant("b1", .bundleAllRegions, .allRegions, at: 200),
-        ], savesWithContent: [.taiwan, .japanTokyo])
+        ], savesWithContent: [.taiwan, .hongKong])
         XCTAssertEqual(Engine.snapshot(of: whole).picks.map(\.verdict), [.released])
         whole.revocations.append(StoreKitFamilyRevocationRevocation(transactionID: "b1", revokedAtSec: 500, reason: .refunded))
         let afterWhole = Engine.snapshot(of: whole)
         XCTAssertEqual(afterWhole.pickHolder, .taiwan)
         XCTAssertEqual(afterWhole.state(of: .taiwan)?.primaryOrigin, .freeStarterPick)
-        XCTAssertEqual(status(afterWhole, .japanTokyo), .preservedReadOnly)
+        XCTAssertEqual(status(afterWhole, .hongKong), .existingSavePlayableNewGameLocked)
     }
 
     // MARK: - Ask to Buy and outcomes
 
-    func testAskToBuyNeverReportsAFailure() {
+    func testAskToBuyNeverReportsAFailureAndRejectsSingleRegionPacks() {
         var ledger = Ledger(accountToken: "kid", effectiveNowSec: 1000, grants: [
             grant("p1", .freeStarterPick, .region(.taiwan), at: 100, account: "kid", device: "iPad"),
         ])
+        XCTAssertEqual(Engine.purchaseGate(for: .region(.hongKong), in: ledger), .singleRegionPackNotOffered)
+        XCTAssertEqual(Engine.submitAsk(ledger, scope: .region(.hongKong)).1, .singleRegionPackNotOffered)
         let (asked, gate) = Engine.submitAsk(ledger, scope: .allRegions)
         XCTAssertEqual(gate, .allowed)
         ledger = asked
@@ -200,12 +214,12 @@ final class AppStoreStoreKitFamilyRevocationTests: XCTestCase {
     }
 
     func testAskToBuyExpiresAtTheWindowEdgeAndStaysExpired() {
-        var ledger = Engine.submitAsk(Ledger(accountToken: "A", effectiveNowSec: 1000), scope: .region(.hongKong)).0
+        var ledger = Engine.submitAsk(Ledger(accountToken: "A", effectiveNowSec: 1000), scope: .allRegions).0
         ledger = Engine.advance(ledger, to: 1000 + Spec.askToBuyHoldWindowSec - 1).0
         XCTAssertEqual(Engine.snapshot(of: ledger).asks.map(\.state), [.awaitingParent])
         ledger = Engine.advance(ledger, to: 1000 + Spec.askToBuyHoldWindowSec).0
         XCTAssertEqual(Engine.snapshot(of: ledger).asks.map(\.state), [.expired])
-        XCTAssertEqual(Engine.purchaseGate(for: .region(.hongKong), in: ledger), .allowed)
+        XCTAssertEqual(Engine.purchaseGate(for: .allRegions, in: ledger), .allowed)
         ledger = Engine.advance(ledger, to: 2000).0
         XCTAssertEqual(ledger.effectiveNowSec, 1000 + Spec.askToBuyHoldWindowSec)
         XCTAssertEqual(Engine.snapshot(of: ledger).asks.map(\.state), [.expired])
@@ -213,30 +227,30 @@ final class AppStoreStoreKitFamilyRevocationTests: XCTestCase {
 
     // MARK: - Account switch
 
-    func testAccountSwitchIsolatesPoolsButKeepsSaves() {
+    func testAccountSwitchIsolatesPoolsButKeepsExistingSavesPlayable() {
         var ledger = Ledger(accountToken: "A", effectiveNowSec: 1000, grants: [
-            grant("d1", .directPurchase, .region(.taiwan), at: 100),
+            grant("b1", .bundleAllRegions, .allRegions, at: 100),
             grant("f1", .familyShared, .allRegions, at: 100),
         ], savesWithContent: [.taiwan, .hongKong])
         ledger.accountToken = "B"
         var snapshot = Engine.snapshot(of: ledger)
         XCTAssertEqual(snapshot.isolatedTransactionCount, 2)
         XCTAssertEqual(snapshot.regions.filter { entry in entry.status == .playable }.count, 0)
-        XCTAssertEqual(status(snapshot, .taiwan), .preservedReadOnly)
-        XCTAssertEqual(status(snapshot, .hongKong), .preservedReadOnly)
-        XCTAssertEqual(snapshot.state(of: .taiwan)?.unsavedTrialFlushAllowed, false)
-        ledger = Engine.pickFree(ledger, region: .japanTokyo, deviceID: "iPad").0
+        XCTAssertEqual(status(snapshot, .taiwan), .existingSavePlayableNewGameLocked)
+        XCTAssertEqual(status(snapshot, .hongKong), .existingSavePlayableNewGameLocked)
+        XCTAssertEqual(snapshot.state(of: .taiwan)?.revocationNoticeWindowActive, false)
+        ledger = Engine.pickFree(ledger, region: .kyushuYamaguchi, deviceID: "iPad").0
         ledger.accountToken = "A"
         snapshot = Engine.snapshot(of: ledger)
         XCTAssertEqual(snapshot.isolatedTransactionCount, 1)
         XCTAssertNil(snapshot.pickHolder)
-        XCTAssertEqual(snapshot.state(of: .japanTokyo)?.primaryOrigin, .familyShared)
+        XCTAssertEqual(snapshot.state(of: .kyushuYamaguchi)?.primaryOrigin, .bundleAllRegions)
     }
 
     // MARK: - Validation, idempotence and time
 
     func testRejectsMalformedDeliveries() {
-        let base = grant("t", .directPurchase, .region(.taiwan), at: 10)
+        let base = grant("t", .bundleAllRegions, .allRegions, at: 10)
         XCTAssertNil(Engine.validate(base))
         var blank = base
         blank.transactionID = "  "
@@ -250,9 +264,13 @@ final class AppStoreStoreKitFamilyRevocationTests: XCTestCase {
         var early = base
         early.verifiedAtSec = 9
         XCTAssertEqual(Engine.validate(early), .verifiedBeforePurchase)
-        var wrongScope = base
-        wrongScope.origin = .bundleAllRegions
-        XCTAssertEqual(Engine.validate(wrongScope), .scopeMismatch)
+        var wrongBundleScope = base
+        wrongBundleScope.scope = .region(.taiwan)
+        XCTAssertEqual(Engine.validate(wrongBundleScope), .scopeMismatch)
+        var wrongFamilyScope = grant("f", .familyShared, .region(.kansai), at: 10)
+        XCTAssertEqual(Engine.validate(wrongFamilyScope), .scopeMismatch)
+        wrongFamilyScope.scope = .allRegions
+        XCTAssertNil(Engine.validate(wrongFamilyScope))
         let merged = Engine.merge(grants: [base], revocations: [
             StoreKitFamilyRevocationRevocation(transactionID: "t", revokedAtSec: 5, reason: .refunded),
             StoreKitFamilyRevocationRevocation(transactionID: "", revokedAtSec: 5, reason: .refunded),
@@ -266,24 +284,24 @@ final class AppStoreStoreKitFamilyRevocationTests: XCTestCase {
 
     func testDeliveryOrderAndRepetitionChangeNothing() {
         let deliveries = [
-            grant("d1", .directPurchase, .region(.taiwan), at: 100),
-            grant("p1", .freeStarterPick, .region(.japanKansai), at: 120, device: "iPad"),
+            grant("p1", .freeStarterPick, .region(.kansai), at: 120, device: "iPad"),
             grant("b1", .bundleAllRegions, .allRegions, at: 300),
             grant("p2", .freeStarterPick, .region(.hongKong), at: 125, device: "iPhone"),
+            grant("f1", .familyShared, .allRegions, at: 200),
         ]
         let revocations = [
             StoreKitFamilyRevocationRevocation(transactionID: "b1", revokedAtSec: 400, reason: .refunded),
             StoreKitFamilyRevocationRevocation(transactionID: "b1", revokedAtSec: 350, reason: .familySharingExited),
         ]
         let reference = Engine.snapshot(of: Ledger(accountToken: "A", effectiveNowSec: 1000, grants: deliveries,
-                                                   revocations: revocations, savesWithContent: [.japanTokyo]))
+                                                   revocations: revocations, savesWithContent: [.kyushuYamaguchi]))
         XCTAssertEqual(reference.revoked.map(\.revokedAtSec), [350])
         for order in permutations(Array(deliveries.indices)) {
             let shuffled = order.map { index in deliveries[index] }
             for repeated in [shuffled, shuffled + shuffled.reversed()] {
                 for revocationOrder in [revocations, revocations.reversed()] {
                     let ledger = Ledger(accountToken: "A", effectiveNowSec: 1000, grants: repeated,
-                                        revocations: revocationOrder, savesWithContent: [.japanTokyo])
+                                        revocations: revocationOrder, savesWithContent: [.kyushuYamaguchi])
                     XCTAssertEqual(Engine.snapshot(of: ledger), reference)
                 }
             }
@@ -324,16 +342,17 @@ final class AppStoreStoreKitFamilyRevocationTests: XCTestCase {
     }
 
     func testMalformedScriptsThrow() {
-        for script in ["fly", "now x", "now 1 2", "save mars", "grant a A gift taiwan 1 1 -", "pick taiwan -",
-                       "acct <blank>", "revoke a 1 lost", "outcome maybe", "snap now", "ask europe"] {
+        for script in ["fly", "now x", "now 1 2", "save mars", "save japanTokyo", "grant a A directPurchase taiwan 1 1 -",
+                       "grant a A gift taiwan 1 1 -", "pick taiwan -", "acct <blank>", "revoke a 1 lost",
+                       "outcome maybe", "snap now", "ask europe"] {
             XCTAssertThrowsError(try Engine.run(caseID: "X", script: script), script)
         }
     }
 
     func testDecisionQuotesTheSixteenLinesVerbatim() throws {
         let decision = try String(contentsOf: Self.root.appendingPathComponent(Self.decisionPath), encoding: .utf8)
-        XCTAssertTrue(decision.hasPrefix("### 1569. "))
-        let block = try XCTUnwrap(decision.components(separatedBy: "```text\n").dropFirst().first?
+        XCTAssertTrue(decision.hasPrefix("### 1649. "))
+        let block = try XCTUnwrap(decision.components(separatedBy: "```text-family-revocation\n").dropFirst().first?
             .components(separatedBy: "```").first)
         XCTAssertEqual(block.split(separator: "\n").map(String.init), try Engine.standardCaseLines())
     }
@@ -379,6 +398,7 @@ final class AppStoreStoreKitFamilyRevocationTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode(StoreKitFamilyRevocationSnapshot.self, from: encoder.encode(snapshot)), snapshot)
         XCTAssertEqual(StoreKitFamilyRevocationScope(token: "all"), .allRegions)
         XCTAssertEqual(StoreKitFamilyRevocationScope(token: "hongKong"), .region(.hongKong))
+        XCTAssertNil(StoreKitFamilyRevocationScope(token: "japanTokyo"))
         XCTAssertNil(StoreKitFamilyRevocationScope(token: "mars"))
     }
 
