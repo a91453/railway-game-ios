@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Decision 1565: audit of the App Store 1.0 deep-link, sandbox isolation and share-card contract.
+"""Decision 1565 (aligned by Decision 1653 / IAP-0): audit of the App Store 1.0
+deep-link, sandbox isolation and share-card contract.
 
 Reads Sources/GamePresentation/AppStoreDeepLinkSandboxGuardSpec.swift,
 Sources/GamePresentation/AppStoreDeepLinkSandboxGuardEngine.swift,
+Sources/GamePresentation/AppStoreIAPEntitlementSpec.swift,
 Tests/GamePresentationTests/AppStoreDeepLinkSandboxGuardTests.swift and
-docs/decisions/1565.md, recomputes the sixteen standard cases with its own
+docs/decisions/1653.md, recomputes the eighteen standard cases with its own
 copy of the rules (deep-link sanitizer, environment latch, share redactor),
 and checks them verbatim against the Swift registry, its FNV-1a 64 pin and
 the decision text.
@@ -27,12 +29,19 @@ ROOT = Path(__file__).resolve().parents[2]
 SPEC_PATH = ROOT / "Sources/GamePresentation/AppStoreDeepLinkSandboxGuardSpec.swift"
 ENGINE_PATH = ROOT / "Sources/GamePresentation/AppStoreDeepLinkSandboxGuardEngine.swift"
 TESTS_PATH = ROOT / "Tests/GamePresentationTests/AppStoreDeepLinkSandboxGuardTests.swift"
-DOC_PATH = ROOT / "docs/decisions/1565.md"
+DOC_PATH = ROOT / "docs/decisions/1653.md"
+IAP_SPEC_PATH = ROOT / "Sources/GamePresentation/AppStoreIAPEntitlementSpec.swift"
 
 HEADING = (
-    "### 1565. App Store 1.0 深層連結淨化、沙盒／審核隔離模式與分享圖卡防漏契約"
-    "（APPSTORE-DEEPLINK-SANDBOX-GUARD-SPEC）"
+    "### 1653. App Store 1.0 深層連結淨化白名單對齊 IAP-0 四區與單一全地圖解鎖"
+    "（APPSTORE-DEEPLINK-SANDBOX-GUARD-ALIGN）"
 )
+EXPECTED_REGIONS = ["taiwan", "hongKong", "kyushuYamaguchi", "kansai"]
+EXPECTED_PACKS = ["allRegionsBundle"]
+EXPECTED_IAP_PRODUCT_KINDS = ["starterFreeRegion", "allRegionsBundle"]
+REJECTED_FALLBACKS = ["ignoreSilently"]
+EXPECTED_REGION_BINDING = r"AppStoreIAPEntitlementRegistry.regions.map(\.rawValue)"
+EXPECTED_PACK_BINDING = r"AppStoreIAPEntitlementRegistry.storeKitProductKinds.map(\.rawValue)"
 ACTIONS = ["openRegion", "openLine", "openDailyChallenge", "openStorePack"]
 PARAMETERS = ["region", "line", "pack", "zoom", "day", "seed"]
 ENVIRONMENTS = ["productionAppStore", "testFlightBeta", "storeKitSandbox", "appReviewDemo"]
@@ -65,8 +74,8 @@ GAME_DEFAULTS = [
 CONTRACT_LIMITS = {"maxURLChars": 1024, "maxQueryValueChars": 128}
 REQUIRED_PENDING = {"customScheme", "universalLinkHost", "maxURLChars", "maxQueryValueChars", "forbiddenShareMarkers"}
 NAMESPACES = {"AppStoreDeepLinkSandboxGuardRegistry", "AppStoreDeepLinkSandboxGuardEngine"}
-DOC_NEEDLES = ["舊版功能與既有契約邊界", "1522", "1526", "1535", "1560", "exactMath", "gameDefault", "--pending",
-               "exportableToMainSave", "5.1.1"]
+DOC_NEEDLES = ["舊版功能與既有契約邊界", "1522", "1526", "1535", "1560", "1565", "1649",
+               "exactMath", "gameDefault", "--pending", "exportableToMainSave", "5.1.1"]
 # Built from pieces so this file does not itself hold the words it bans.
 FORBIDDEN = [
     "@" + "claude", "/" + "Users/", "chien" + "linyeh", "railway-assets" + "-private",
@@ -150,19 +159,47 @@ def list_constant(text: str, name: str) -> list[str]:
     return [swift_unescape(item) for item in re.findall(STRING, match.group(1))]
 
 
-def parse_spec(text: str) -> dict:
+def derived_list_expr(text: str, name: str) -> str:
+    match = re.search(r"public static let " + name + r": \[String\] = (.+?)\s*$", text, re.M)
+    if not match:
+        raise AuditError(f"derived list {name} not found")
+    return match.group(1).strip()
+
+
+def parse_iap_source(iap_spec_text: str) -> dict:
+    regions = enum_cases(iap_spec_text, "IAPRegion")
+    kinds = enum_cases(iap_spec_text, "IAPProductKind")
+    match = re.search(r"public var isStoreKitProduct: Bool \{ self == \.(\w+) \}", iap_spec_text)
+    if not match:
+        raise AuditError("IAPProductKind.isStoreKitProduct not found")
+    storekit_kind = match.group(1)
+    storekit_packs = [kind for kind in kinds if kind == storekit_kind]
+    return {
+        "regions": regions,
+        "productKinds": kinds,
+        "storeKitProductKinds": storekit_packs,
+    }
+
+
+def parse_spec(text: str, iap_spec_text: str) -> dict:
+    iap = parse_iap_source(iap_spec_text)
     spec: dict = {
         "actions": enum_cases(text, "DeepLinkSandboxAction"),
         "parameters": enum_cases(text, "DeepLinkSandboxParameter"),
         "environments": enum_cases(text, "DeepLinkSandboxEnvironment"),
         "rejections": enum_cases(text, "DeepLinkSandboxRejection"),
+        "rejectedFallbacks": enum_cases(text, "DeepLinkSandboxRejectedFallback"),
+        "allowedRegionExpr": derived_list_expr(text, "allowedRegionIDs"),
+        "allowedPackExpr": derived_list_expr(text, "allowedPackIDs"),
+        "allowedRegionIDs": iap["regions"],
+        "allowedPackIDs": iap["storeKitProductKinds"],
+        "iapProductKinds": iap["productKinds"],
     }
-    for name in list(EXACT_MATH) + GAME_DEFAULTS + ["decisionNumber", "referenceTodayDayIndex"]:
+    for name in list(EXACT_MATH) + GAME_DEFAULTS + ["decisionNumber", "alignedDecisionNumber", "referenceTodayDayIndex"]:
         spec[name] = int_constant(text, name)
     for name in ("customScheme", "universalLinkScheme", "universalLinkHost", "universalLinkPathPrefix"):
         spec[name] = str_constant(text, name)
-    for name in ("allowedRegionIDs", "allowedPackIDs", "forbiddenSideEffectKeys", "traversalMarkers", "deviceKeys",
-                 "forbiddenShareMarkers"):
+    for name in ("forbiddenSideEffectKeys", "traversalMarkers", "deviceKeys", "forbiddenShareMarkers"):
         spec[name] = list_constant(text, name)
     spec["constants"] = [
         {"name": n, "value": v, "source": s, "note": t}
@@ -563,10 +600,10 @@ def code_lines(text: str) -> list[str]:
     return [line for line in text.splitlines() if not line.strip().startswith("//")]
 
 
-def audit(spec_text: str, engine_text: str, tests_text: str, doc_text: str) -> list[str]:
+def audit(spec_text: str, engine_text: str, tests_text: str, doc_text: str, iap_spec_text: str) -> list[str]:
     errors: list[str] = []
     try:
-        spec = parse_spec(spec_text)
+        spec = parse_spec(spec_text, iap_spec_text)
         required = parse_param_table(spec_text, "requiredParameters")
         optional = parse_param_table(spec_text, "optionalParameters")
         landing = parse_landing(spec_text)
@@ -597,9 +634,19 @@ def audit(spec_text: str, engine_text: str, tests_text: str, doc_text: str) -> l
             errors.append(f"{label}: a dollar sign on a code line")
 
     for field, expected in (("actions", ACTIONS), ("parameters", PARAMETERS), ("environments", ENVIRONMENTS),
-                            ("rejections", REJECTIONS)):
+                            ("rejections", REJECTIONS), ("rejectedFallbacks", REJECTED_FALLBACKS)):
         if spec[field] != expected:
             errors.append(f"{field}: {spec[field]} != {expected}")
+    if spec["allowedRegionExpr"] != EXPECTED_REGION_BINDING:
+        errors.append(f"allowedRegionIDs must derive directly from AppStoreIAPEntitlementRegistry: {spec['allowedRegionExpr']!r}")
+    if spec["allowedPackExpr"] != EXPECTED_PACK_BINDING:
+        errors.append(f"allowedPackIDs must derive directly from AppStoreIAPEntitlementRegistry: {spec['allowedPackExpr']!r}")
+    if spec["allowedRegionIDs"] != EXPECTED_REGIONS:
+        errors.append(f"allowedRegionIDs {spec['allowedRegionIDs']} != IAP-0 launch regions {EXPECTED_REGIONS}")
+    if spec["allowedPackIDs"] != EXPECTED_PACKS:
+        errors.append(f"allowedPackIDs {spec['allowedPackIDs']} != IAP-0 single bundle {EXPECTED_PACKS}")
+    if spec["iapProductKinds"] != EXPECTED_IAP_PRODUCT_KINDS:
+        errors.append(f"IAPProductKind {spec['iapProductKinds']} != {EXPECTED_IAP_PRODUCT_KINDS}")
     if required != REQUIRED:
         errors.append(f"requiredParameters {required} != {REQUIRED}")
     if optional != OPTIONAL:
@@ -616,6 +663,8 @@ def audit(spec_text: str, engine_text: str, tests_text: str, doc_text: str) -> l
 
     if spec["decisionNumber"] != 1565:
         errors.append(f"decisionNumber {spec['decisionNumber']}")
+    if spec["alignedDecisionNumber"] != 1653:
+        errors.append(f"alignedDecisionNumber {spec['alignedDecisionNumber']}")
     for name, value in EXACT_MATH.items():
         if spec[name] != value:
             errors.append(f"{name} = {spec[name]}, exactMath says {value}")
@@ -661,11 +710,14 @@ def audit(spec_text: str, engine_text: str, tests_text: str, doc_text: str) -> l
         errors.append("pending forbiddenShareMarkers differs from the list")
 
     case_ids = [c["id"] for c in spec["cases"]]
-    if len(case_ids) != 16 or len(set(case_ids)) != 16:
-        errors.append(f"standard cases {case_ids}, need 16 distinct")
+    if len(case_ids) != 18 or len(set(case_ids)) != 18:
+        errors.append(f"standard cases {case_ids}, need 18 distinct")
     kinds = [c["kind"] for c in spec["cases"]]
-    if kinds.count("deepLink") < 8 or kinds.count("sandbox") < 3 or kinds.count("share") < 2:
+    if kinds.count("deepLink") < 10 or kinds.count("sandbox") < 3 or kinds.count("share") < 2:
         errors.append(f"case kinds {kinds}")
+    for required_case in ("dl-12-unlaunched-region-rejected", "dl-13-retired-pack-rejected"):
+        if required_case not in case_ids:
+            errors.append(f"missing IAP-0 rejection case {required_case}")
     scenario_ids = [s["id"] for s in spec["scenarios"]]
     if scenario_ids != [f"S{n:02d}" for n in range(1, 13)]:
         errors.append(f"scenarios {scenario_ids}, need S01..S12 once each")
@@ -720,12 +772,15 @@ def audit(spec_text: str, engine_text: str, tests_text: str, doc_text: str) -> l
     return errors
 
 
-def read_all() -> tuple[str, str, str, str]:
-    return tuple(path.read_text(encoding="utf-8") for path in (SPEC_PATH, ENGINE_PATH, TESTS_PATH, DOC_PATH))
+def read_all() -> tuple[str, str, str, str, str]:
+    return tuple(
+        path.read_text(encoding="utf-8")
+        for path in (SPEC_PATH, ENGINE_PATH, TESTS_PATH, DOC_PATH, IAP_SPEC_PATH)
+    )
 
 
-def recompute_lines(spec_text: str) -> list[str]:
-    spec = parse_spec(spec_text)
+def recompute_lines(spec_text: str, iap_spec_text: str) -> list[str]:
+    spec = parse_spec(spec_text, iap_spec_text)
     model = Model(spec)
     return [model.run(c) for c in spec["cases"]]
 
@@ -737,25 +792,29 @@ def cmd_check() -> int:
         print(f"FAIL {error}")
     if errors:
         return 1
-    spec = parse_spec(texts[0])
-    print(f"OK decision 1565: {len(spec['cases'])} standard cases verbatim, {len(spec['scenarios'])} scenarios, "
-          f"digest 0x{spec['digest']:016x}, {len(spec['constants'])} constants, {len(spec['pending'])} pending")
+    spec = parse_spec(texts[0], texts[4])
+    print(f"OK decision 1565 (aligned by {spec['alignedDecisionNumber']}): {len(spec['cases'])} standard cases verbatim, "
+          f"{len(spec['scenarios'])} scenarios, digest 0x{spec['digest']:016x}, "
+          f"{len(spec['constants'])} constants, {len(spec['pending'])} pending")
     return 0
 
 
 def cmd_pending() -> int:
-    spec = parse_spec(SPEC_PATH.read_text(encoding="utf-8"))
-    print("Decision 1565 constants (exactMath is fixed arithmetic; gameDefault is used until measured):")
+    spec = parse_spec(SPEC_PATH.read_text(encoding="utf-8"), IAP_SPEC_PATH.read_text(encoding="utf-8"))
+    print("Decision 1565 / 1653 IAP-0 single-source-of-truth whitelists (ownerDecided via Decision 1649):")
+    print(f"  [ownerDecided] allowedRegionIDs = {','.join(spec['allowedRegionIDs'])} (from AppStoreIAPEntitlementRegistry.regions)")
+    print(f"  [ownerDecided] allowedPackIDs = {','.join(spec['allowedPackIDs'])} (from AppStoreIAPEntitlementRegistry.storeKitProductKinds)")
+    print("Decision 1565 / 1653 constants (exactMath is fixed arithmetic; gameDefault is used until measured):")
     for item in spec["constants"]:
         print(f"  [{item['source']}] {item['name']} = {spec[item['name']]} - {item['note']}")
-    print("Decision 1565 values waiting for the owner or for real data:")
+    print("Decision 1565 / 1653 values waiting for the owner or for real data:")
     for item in spec["pending"]:
         print(f"  [{item['source']}] {item['key']}: gameDefault {item['gameDefault']} - {item['note']}")
     return 0
 
 
-def tampers(spec: str, engine: str, tests: str, doc: str):
-    """(name, spec, engine, tests, doc) variants that each must fail."""
+def tampers(spec: str, engine: str, tests: str, doc: str, iap_spec: str):
+    """(name, spec, engine, tests, doc, iap_spec) variants that each must fail."""
     def sub(text: str, old: str, new: str) -> str:
         if old not in text:
             raise AuditError(f"tamper anchor missing: {old[:50]!r}")
@@ -764,15 +823,18 @@ def tampers(spec: str, engine: str, tests: str, doc: str):
     def esc(text: str) -> str:
         return text.replace("\\", "\\\\").replace('"', '\\"')
 
-    parsed = parse_spec(spec)
+    parsed = parse_spec(spec, iap_spec)
     for item in parsed["cases"]:
         expected = esc(item["expected"])
         broken = expected.replace("=", "=x", 1)
-        yield f"expected {item['id']}", sub(spec, f'expected: "{expected}"', f'expected: "{broken}"'), engine, tests, doc
-    for item in parsed["cases"][:11]:
+        yield f"expected {item['id']}", sub(spec, f'expected: "{expected}"', f'expected: "{broken}"'), engine, tests, doc, iap_spec
+    for item in parsed["cases"]:
+        if item["kind"] != "deepLink":
+            continue
         raw = esc(item["input"])
-        yield f"input {item['id']}", sub(spec, f'input: "{raw}"', f'input: "{raw}9"'), engine, tests, doc
+        yield f"input {item['id']}", sub(spec, f'input: "{raw}"', f'input: "{raw}9"'), engine, tests, doc, iap_spec
     for name, old, new in (
+        ("aligned decision", "alignedDecisionNumber: Int64 = 1653", "alignedDecisionNumber: Int64 = 1654"),
         ("url limit", "maxURLChars: Int64 = 1024", "maxURLChars: Int64 = 2048"),
         ("value limit", "maxQueryValueChars: Int64 = 128", "maxQueryValueChars: Int64 = 130"),
         ("zoom ceiling", "maxZoomLevel: Int64 = 16", "maxZoomLevel: Int64 = 18"),
@@ -787,7 +849,12 @@ def tampers(spec: str, engine: str, tests: str, doc: str):
         ("buy key dropped", '"buy", "purchase", "autobuy", ', '"purchase", '),
         ("device key dropped", '"idfv", "idfa", ', '"idfa", '),
         ("share marker dropped", '"debug", "sandbox", "testflight", ', '"sandbox", '),
-        ("region dropped", '"taiwan", "japanKansai", "japanTokyo", "japanNagoya", "hongKong"]', '"taiwan", "japanKansai", "japanNagoya", "hongKong"]'),
+        ("region hardcoded", EXPECTED_REGION_BINDING, '["taiwan", "hongKong", "kyushuYamaguchi", "kansai"]'),
+        ("region hardcoded with tokyo", EXPECTED_REGION_BINDING, '["taiwan", "hongKong", "kyushuYamaguchi", "kansai", "japanTokyo"]'),
+        ("pack hardcoded", EXPECTED_PACK_BINDING, '["allRegionsBundle"]'),
+        ("pack hardcoded with regionPack", EXPECTED_PACK_BINDING, '["regionPack.kansai", "allRegionsBundle"]'),
+        ("rejected fallback dropped", "    case ignoreSilently\n", ""),
+        ("rejected fallback extra", "    case ignoreSilently\n", "    case ignoreSilently\n    case openStore\n"),
         ("optional seed dropped", "case .openDailyChallenge: return [.day, .seed]", "case .openDailyChallenge: return [.day]"),
         ("landing changed", "case .openStorePack: return .storePageAwaitingTap", "case .openStorePack: return .mapCameraOnly"),
         ("action renamed", "    case openStorePack\n", "    case openStore\n"),
@@ -809,7 +876,7 @@ def tampers(spec: str, engine: str, tests: str, doc: str):
         ("Double", "public static let uuidLength: Int64 = 36", "public static let uuidLength: Int64 = 36\n    public static let ratio: Double = 0"),
         ("dollar", "    public static let decisionNumber: Int64 = 1565", "    public static let decisionNumber: Int64 = 1565\n    static let sign = \"" + DOLLAR + "\""),
     ):
-        yield name, sub(spec, old, new), engine, tests, doc
+        yield name, sub(spec, old, new), engine, tests, doc, iap_spec
     for name, old, new in (
         ("import GameCore", "import Foundation", "import Foundation\nimport GameCore"),
         ("purchase true", "purchaseTriggered: false", "purchaseTriggered: true"),
@@ -819,15 +886,22 @@ def tampers(spec: str, engine: str, tests: str, doc: str):
         ("sandbox main save", "environment: .storeKitSandbox, revenueAnalyticsAllowed: false, leaderboardUploadAllowed: false,\n                saveTarget: .previewSlot", "environment: .storeKitSandbox, revenueAnalyticsAllowed: false, leaderboardUploadAllowed: false,\n                saveTarget: .mainSave"),
         ("engine forbidden word", "import Foundation", "import Foundation\n// " + FORBIDDEN[9]),
     ):
-        yield name, spec, sub(engine, old, new), tests, doc
-    yield "tests pin", spec, engine, re.sub(r"(pythonAuditDigest: UInt64 = 0x)", r"\g<1>1", tests, count=1), doc
-    yield "tests dollar", spec, engine, tests + "\nlet x = \"" + DOLLAR + " 5\"\n", doc
-    yield "tests GameCore", spec, engine, "import GameCore\n" + tests, doc
-    yield "heading", spec, engine, tests, sub(doc, "### 1565.", "### 1566.")
-    yield "doc line dropped", spec, engine, tests, sub(doc, parsed["cases"][3]["expected"], "dl-04|")
-    yield "doc lacks boundary", spec, engine, tests, doc.replace("舊版功能與既有契約邊界", "邊界")
-    yield "doc lacks 1560", spec, engine, tests, doc.replace("1560", "15x60")
-    yield "doc forbidden word", spec, engine, tests, doc + "\n" + FORBIDDEN[1] + "x\n"
+        yield name, spec, sub(engine, old, new), tests, doc, iap_spec
+    for name, old, new in (
+        ("iap region dropped", "    case kyushuYamaguchi\n", ""),
+        ("iap unlaunched region added", "    case kansai\n", "    case kansai\n    case japanTokyo\n"),
+        ("iap regionPack reintroduced", "    case allRegionsBundle\n", "    case regionPack\n    case allRegionsBundle\n"),
+    ):
+        yield name, spec, engine, tests, doc, sub(iap_spec, old, new)
+    yield "tests pin", spec, engine, re.sub(r"(pythonAuditDigest: UInt64 = 0x)", r"\g<1>1", tests, count=1), doc, iap_spec
+    yield "tests dollar", spec, engine, tests + "\nlet x = \"" + DOLLAR + " 5\"\n", doc, iap_spec
+    yield "tests GameCore", spec, engine, "import GameCore\n" + tests, doc, iap_spec
+    yield "heading", spec, engine, tests, sub(doc, "### 1653.", "### 1654."), iap_spec
+    yield "doc line dropped", spec, engine, tests, sub(doc, parsed["cases"][3]["expected"], "dl-04|"), iap_spec
+    yield "doc lacks boundary", spec, engine, tests, doc.replace("舊版功能與既有契約邊界", "邊界"), iap_spec
+    yield "doc lacks 1560", spec, engine, tests, doc.replace("1560", "15x60"), iap_spec
+    yield "doc lacks 1649", spec, engine, tests, doc.replace("1649", "16x49"), iap_spec
+    yield "doc forbidden word", spec, engine, tests, doc + "\n" + FORBIDDEN[1] + "x\n", iap_spec
 
 
 def selftest() -> int:
@@ -843,13 +917,27 @@ def selftest() -> int:
     expect("unescape", swift_unescape('a\\\\b\\u{0}\\"') == 'a\\b\x00"')
 
     texts = read_all()
-    spec = parse_spec(texts[0])
+    spec = parse_spec(texts[0], texts[4])
     model = Model(spec)
     today = spec["referenceTodayDayIndex"]
     reason = lambda raw: model.sanitize(raw, today)[1] if model.sanitize(raw, today)[0] == "rejected" else "accepted"  # noqa: E731
     ok = "alongtheline://openRegion?region=taiwan"
     expect("pristine passes", audit(*texts) == [])
     expect("plain accepted", reason(ok) == "accepted")
+    for launch_region in EXPECTED_REGIONS:
+        expect(f"launch region {launch_region}", reason(f"alongtheline://openRegion?region={launch_region}") == "accepted")
+        expect(f"launch line {launch_region}", reason(f"https://alongtheline.example/link/openLine?region={launch_region}&line=main-1") == "accepted")
+    expect("sole bundle pack accepted", reason("alongtheline://openStorePack?pack=allRegionsBundle") == "accepted")
+    for retired_region in ("japanTokyo", "japanNagoya", "japanKansai", "rovaniemi"):
+        expect(f"retired region {retired_region} rejected", reason(f"alongtheline://openRegion?region={retired_region}") == "invalidValue")
+        expect(f"retired line region {retired_region} rejected", reason(f"https://alongtheline.example/link/openLine?region={retired_region}&line=main-1") == "invalidValue")
+    for retired_pack in (
+        "regionPack.taiwan", "regionPack.hongKong", "regionPack.kyushuYamaguchi", "regionPack.kansai",
+        "regionPack.japanKansai", "regionPack.japanTokyo", "regionPack.japanNagoya", "regionPack.hongKong",
+        "starterFreeRegion.taiwan", "starterFreeRegion.hongKong", "starterFreeRegion.kyushuYamaguchi",
+        "starterFreeRegion.kansai", "allRegionsBundle.taiwan",
+    ):
+        expect(f"retired pack {retired_pack} rejected", reason(f"alongtheline://openStorePack?pack={retired_pack}") == "invalidValue")
     expect("empty", reason("") == "emptyInput")
     expect("zoom ok", reason(ok + "&zoom=8") == "accepted")
     at_limit = "alongtheline://openLine?region=taiwan&line=a" + "b" * 127
@@ -892,11 +980,11 @@ def selftest() -> int:
     expect("bad sandbox raises", _raises(lambda: model.run_sandbox("x", "launch debug moon 0")))
 
     count = 0
-    for name, s, e, t, d in tampers(*texts):
+    for name, s, e, t, d, iap in tampers(*texts):
         count += 1
-        if not audit(s, e, t, d):
+        if not audit(s, e, t, d, iap):
             failures.append(f"tamper not caught: {name}")
-    expect("at least 60 tampers", count >= 60)
+    expect("at least 80 tampers", count >= 80)
 
     for failure in failures:
         print(f"FAIL {failure}")
@@ -920,10 +1008,13 @@ def main(argv: list[str]) -> int:
     group.add_argument("--check", action="store_true")
     group.add_argument("--selftest", action="store_true")
     group.add_argument("--pending", action="store_true")
-    group.add_argument("--lines", action="store_true", help="print the sixteen recomputed lines")
+    group.add_argument("--lines", action="store_true", help="print the eighteen recomputed lines")
     args = parser.parse_args(argv)
     if args.lines:
-        lines = recompute_lines(SPEC_PATH.read_text(encoding="utf-8"))
+        lines = recompute_lines(
+            SPEC_PATH.read_text(encoding="utf-8"),
+            IAP_SPEC_PATH.read_text(encoding="utf-8"),
+        )
         print("\n".join(lines))
         return 0
     if args.check:
