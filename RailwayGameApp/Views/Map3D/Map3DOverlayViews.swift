@@ -167,6 +167,66 @@ final class Map3DCompassEdgeLabelsState {
     var labels: Map3DCompassEdgeLabels = .empty
 }
 
+/// Decision 1648 (`YEO-2`): mirrors the 3D camera's world-space pose for the
+/// corner minimap's live FOV cone so camera motion redraws only
+/// ``Map3DMiniMapOverlay``, never ``Map3DPreviewScreen`` or ``Map3DTopBarStack``.
+@MainActor
+@Observable
+final class Map3DMiniMapState {
+    private(set) var pose: MiniMapCameraPose?
+
+    @ObservationIgnored private var lastCamera: Map3DCamera?
+    @ObservationIgnored private var lastOrigin: (x: Double, y: Double)?
+
+    func update(camera: Map3DCamera, in scene: Map3DScene) {
+        if let prev = lastCamera,
+           let origin = lastOrigin,
+           origin.x == scene.originX,
+           origin.y == scene.originY,
+           abs(prev.target.x - camera.target.x) < 0.5,
+           abs(prev.target.z - camera.target.z) < 0.5,
+           abs(prev.heading - camera.heading) < 0.004,
+           abs(prev.distance - camera.distance) < max(0.5, prev.distance * 0.005),
+           abs(prev.tilt - camera.tilt) < 0.004,
+           prev.fieldOfViewTall == camera.fieldOfViewTall,
+           prev.viewport.width == camera.viewport.width,
+           prev.viewport.height == camera.viewport.height {
+            return
+        }
+        let next = MiniMapCameraPose(camera: camera, in: scene)
+        lastCamera = camera
+        lastOrigin = (scene.originX, scene.originY)
+        if pose != next {
+            pose = next
+        }
+    }
+}
+
+/// Decision 1648 (`YEO-2`): isolated leaf view reading ``Map3DMiniMapState/pose``
+/// so 3D camera movement only updates the corner minimap's FOV cone overlay.
+struct Map3DMiniMapOverlay: View {
+    let map: MiniMap
+    let state: Map3DMiniMapState
+    let language: DisplayLanguage
+    let longestSide: Double
+    let onTap: (MiniMap.WorldPoint) -> Void
+    let onDrag: (MiniMap.WorldPoint) -> Void
+
+    var body: some View {
+        MiniMapView(
+            map: map,
+            cameraPose: state.pose,
+            language: language,
+            longestSide: longestSide,
+            showsCollapsedButton: true,
+            foldAccessibilityID: "map3D.minimap.fold",
+            openAccessibilityID: "map3D.minimap.open",
+            onTap: onTap,
+            onDrag: onDrag
+        )
+    }
+}
+
 /// Decision 1077 (SMALLSF-COMPASS-EDGE-LABELS): subtle directional destination
 /// pills along the top, left and right edges of the 3D map, clear of toolbars,
 /// the clock and ``Map3DCurrentPlaceBadge``, and non-interactive.

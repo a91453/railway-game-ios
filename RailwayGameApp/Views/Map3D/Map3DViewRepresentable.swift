@@ -64,6 +64,8 @@ struct Map3DView: UIViewRepresentable {
     let currentPlace: Map3DCurrentPlaceState
     /// Decision 1077 (SMALLSF-COMPASS-EDGE-LABELS): distant edge destination labels.
     let edgeLabels: Map3DCompassEdgeLabelsState
+    /// Decision 1648 (`YEO-2`): live 3D camera pose for the corner minimap's FOV cone.
+    let miniMapCamera: Map3DMiniMapState
     /// Decision 313: where the screen reads the camera, for the 2D button.
     let cameraLink: Map3DCameraLink
     let quality: Map3DQuality
@@ -116,7 +118,13 @@ struct Map3DView: UIViewRepresentable {
     let onStats: @MainActor (Map3DMetalView.Stats) -> Void
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(compass: compass, currentPlace: currentPlace, edgeLabels: edgeLabels, cameraLink: cameraLink)
+        Coordinator(
+            compass: compass,
+            currentPlace: currentPlace,
+            edgeLabels: edgeLabels,
+            miniMapCamera: miniMapCamera,
+            cameraLink: cameraLink
+        )
     }
 
     /// Decision 230 / 1084: the 3D map's model pack, built in code once
@@ -151,6 +159,7 @@ struct Map3DView: UIViewRepresentable {
             coordinator?.streamer.step(camera, at: time)
             coordinator?.updateCurrentPlace(camera: camera, at: time)
             coordinator?.updateCompassEdgeLabels(camera: camera, at: time)
+            coordinator?.updateMiniMapCamera(camera: camera)
         }
         view.onMemoryShort = { [weak coordinator = context.coordinator] in coordinator?.streamer.shed() }
         view.lookoutBuilt = { [weak coordinator = context.coordinator] eye in coordinator?.streamer.isBuilt(round: eye) ?? true }
@@ -289,6 +298,7 @@ struct Map3DView: UIViewRepresentable {
                     if sceneChanged || needsForceEdge || stationCountChanged {
                         context.coordinator.updateCompassEdgeLabels(camera: view.camera, at: now, force: needsForceEdge)
                     }
+                    context.coordinator.updateMiniMapCamera(camera: view.camera)
                 }
             }
         }
@@ -523,6 +533,7 @@ struct Map3DView: UIViewRepresentable {
         private let compass: Map3DCompassState
         private let currentPlace: Map3DCurrentPlaceState
         private let edgeLabels: Map3DCompassEdgeLabelsState
+        private let miniMapCamera: Map3DMiniMapState
         weak var cameraLink: Map3DCameraLink?
         private var placeTracker = CurrentPlaceNameTracker()
         private var edgeLabelsTracker = Map3DCompassEdgeLabelsTracker()
@@ -540,10 +551,11 @@ struct Map3DView: UIViewRepresentable {
         private var northTurn: (start: Float, began: CFTimeInterval, seconds: Double)?
 
         init(compass: Map3DCompassState, currentPlace: Map3DCurrentPlaceState, edgeLabels: Map3DCompassEdgeLabelsState,
-             cameraLink: Map3DCameraLink? = nil) {
+             miniMapCamera: Map3DMiniMapState, cameraLink: Map3DCameraLink? = nil) {
             self.compass = compass
             self.currentPlace = currentPlace
             self.edgeLabels = edgeLabels
+            self.miniMapCamera = miniMapCamera
             self.cameraLink = cameraLink
             super.init()
             compass.turnNorth = { [weak self] reduceMotion in
@@ -598,6 +610,13 @@ struct Map3DView: UIViewRepresentable {
             ) {
                 edgeLabels.labels = edgeLabelsTracker.current
             }
+        }
+
+        /// Decision 1648 (`YEO-2`): mirrors the 3D camera's world-space pose
+        /// for the corner minimap's live FOV cone.
+        func updateMiniMapCamera(camera: Map3DCamera) {
+            guard let scene = placeContext?.scene else { return }
+            miniMapCamera.update(camera: camera, in: scene)
         }
 
         /// Tells the compass the way the camera faces now.
