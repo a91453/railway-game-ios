@@ -19,8 +19,12 @@ struct TrainDiagramView: View {
     let line: LineID
     @Environment(\.dismiss) private var dismiss
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var diagram: TrainDiagram?
     @State private var overtakeReport: OvertakeLoopPriorityReport?
+    @State private var showsOvertakeDetails = false
+    @State private var overtakeOverride: TrainDiagramOvertakeLayout.UserOverride?
     @State private var anomalyReport: TrainDiagramAnomalyReport?
     @State private var showsAnomalies = false
     @State private var history = TrainDiagramHistory()
@@ -29,6 +33,9 @@ struct TrainDiagramView: View {
     /// The viewport when the pinch or the drag in progress began.
     @State private var gestureStart: TrainDiagramViewport?
     @State private var lastDrag: CGSize = .zero
+    /// Available height of the diagram container, measured rather than read in
+    /// a GeometryReader (CRASHSWEEP-3), used by ``TrainDiagramOvertakeLayout``.
+    @State private var containerHeight: CGFloat?
     /// The chart's size, measured rather than read in a GeometryReader
     /// (CRASHSWEEP-3).
     @State private var chartSize: CGSize = .zero
@@ -38,23 +45,32 @@ struct TrainDiagramView: View {
 
     private var language: DisplayLanguage { session.language }
 
+    private var overtakeLayout: TrainDiagramOvertakeLayout {
+        TrainDiagramOvertakeLayout.resolve(
+            availableHeight: containerHeight.map(Double.init),
+            isCompactVertical: verticalSizeClass == .compact,
+            isAccessibilityDynamicType: dynamicTypeSize.isAccessibilitySize,
+            userOverride: overtakeOverride
+        )
+    }
+
     var body: some View {
+        let layout = overtakeLayout
         NavigationStack {
             Group {
                 if let diagram, let viewport {
                     VStack(spacing: 0) {
-                        HStack(spacing: 8) {
-                            summary(diagram)
-                            if let anomalyReport {
-                                anomalyBadge(anomalyReport)
-                            }
-                        }
-                        .padding(.horizontal, 16)
+                        headerBar(diagram, overtakeLayout: layout)
                         chart(diagram, viewport: viewport)
-                        if let overtakeReport {
-                            OvertakeLoopCard(report: overtakeReport, language: language)
-                                .padding(.horizontal, 8)
-                                .padding(.top, 6)
+                        if let overtakeReport, layout.presentation == .expandedCard {
+                            OvertakeLoopCard(
+                                report: overtakeReport,
+                                language: language,
+                                onOpenDetails: { showsOvertakeDetails = true },
+                                onCollapse: { overtakeOverride = TrainDiagramOvertakeLayout.toggledOverride(from: layout) }
+                            )
+                            .padding(.horizontal, 8)
+                            .padding(.top, 6)
                         }
                         legend
                     }
@@ -63,6 +79,8 @@ struct TrainDiagramView: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { if $0 > 0 { containerHeight = $0 } }
             .background(Theme.background)
             .navigationTitle(Text(verbatim: language.text("Train diagram", "運行圖") + (diagram.map { " · " + $0.lineName } ?? "")))
             .navigationBarTitleDisplayMode(.inline)
@@ -97,10 +115,36 @@ struct TrainDiagramView: View {
                     .presentationDetents([.medium, .large])
             }
         }
+        .sheet(isPresented: $showsOvertakeDetails) {
+            if let overtakeReport {
+                let currentLayout = overtakeLayout
+                OvertakeLoopDetailsSheet(
+                    report: overtakeReport,
+                    language: language,
+                    isInlineExpanded: currentLayout.presentation == .expandedCard,
+                    onToggleInline: {
+                        let next = TrainDiagramOvertakeLayout.toggledOverride(from: currentLayout)
+                        overtakeOverride = next
+                        if currentLayout.presentation == .compactCapsule {
+                            showsOvertakeDetails = false
+                        }
+                    }
+                )
+                .presentationDetents([.medium, .large])
+            }
+        }
+        .onChange(of: verticalSizeClass == .compact) { _, _ in
+            overtakeOverride = nil
+        }
+        .onChange(of: dynamicTypeSize.isAccessibilitySize) { _, _ in
+            overtakeOverride = nil
+        }
         .task(id: line) {
             history = TrainDiagramHistory()
             diagram = nil
             overtakeReport = nil
+            showsOvertakeDetails = false
+            overtakeOverride = nil
             anomalyReport = nil
             showsAnomalies = false
             viewport = nil
@@ -126,6 +170,7 @@ struct TrainDiagramView: View {
         guard let stops = world.line(id: line) else {
             diagram = nil
             overtakeReport = nil
+            showsOvertakeDetails = false
             anomalyReport = nil
             showsAnomalies = false
             return
@@ -154,10 +199,14 @@ struct TrainDiagramView: View {
         let advice = await OvertakeLoopPriorityAdvisor.report(for: built, in: world, language: language)
         guard !Task.isCancelled else { return }
         overtakeReport = advice
+        if advice == nil {
+            showsOvertakeDetails = false
+        }
         singleTrack = (key, sections)
         anomalyReport = report
         guard let built else {
             diagram = nil
+            showsOvertakeDetails = false
             showsAnomalies = false
             return
         }
@@ -170,6 +219,96 @@ struct TrainDiagramView: View {
 
     // MARK: Summary and legend
 
+    @ViewBuilder
+    private func headerBar(_ diagram: TrainDiagram, overtakeLayout: TrainDiagramOvertakeLayout) -> some View {
+        let showCompactOvertake = overtakeReport != nil && overtakeLayout.presentation == .compactCapsule
+        let hasBadges = anomalyReport != nil || showCompactOvertake
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 6) {
+                summary(diagram)
+                if hasBadges {
+                    headerBadgesRow(showCompactOvertake: showCompactOvertake, overtakeLayout: overtakeLayout)
+                }
+            }
+            .padding(.horizontal, 16)
+        } else if hasBadges {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    summary(diagram)
+                    headerBadges(showCompactOvertake: showCompactOvertake, overtakeLayout: overtakeLayout)
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    summary(diagram)
+                    headerBadgesRow(showCompactOvertake: showCompactOvertake, overtakeLayout: overtakeLayout)
+                }
+            }
+            .padding(.horizontal, 16)
+        } else {
+            summary(diagram)
+                .padding(.horizontal, 16)
+        }
+    }
+
+    @ViewBuilder
+    private func headerBadgesRow(showCompactOvertake: Bool, overtakeLayout: TrainDiagramOvertakeLayout) -> some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) {
+                headerBadges(showCompactOvertake: showCompactOvertake, overtakeLayout: overtakeLayout)
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                headerBadges(showCompactOvertake: showCompactOvertake, overtakeLayout: overtakeLayout)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func headerBadges(showCompactOvertake: Bool, overtakeLayout: TrainDiagramOvertakeLayout) -> some View {
+        if showCompactOvertake, let overtakeReport {
+            overtakeBadge(overtakeReport, layout: overtakeLayout)
+        }
+        if let anomalyReport {
+            anomalyBadge(anomalyReport)
+        }
+    }
+
+    private func overtakeBadge(_ report: OvertakeLoopPriorityReport, layout: TrainDiagramOvertakeLayout) -> some View {
+        let tint = report.warning == nil ? Theme.primary : Theme.warning
+        let badgeText = TrainDiagramOvertakeLayout.compactBadgeText(for: report, in: language)
+        return Button {
+            showsOvertakeDetails = true
+        } label: {
+            Label {
+                Text(verbatim: badgeText)
+            } icon: {
+                Image(systemName: report.warning == nil ? "arrow.triangle.branch" : "exclamationmark.triangle.fill")
+            }
+            .font(.caption.weight(.semibold))
+            .monospacedDigit()
+            .foregroundStyle(tint)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(Theme.chip, in: Capsule())
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(verbatim: TrainDiagramOvertakeLayout.compactAccessibilityLabel(for: report)))
+        .accessibilityValue(Text(verbatim: language.text("Collapsed", "已收合")))
+        .accessibilityInputLabels([
+            Text(verbatim: report.title),
+            Text(verbatim: language.text("Loop", "待避")),
+        ])
+        .accessibilityActions {
+            Button {
+                overtakeOverride = TrainDiagramOvertakeLayout.toggledOverride(from: layout)
+            } label: {
+                Text(verbatim: language.text("Show", "顯示"))
+            }
+        }
+        .accessibilityIdentifier("trainDiagram.overtakeLoopBadge")
+    }
+
     private func anomalyBadge(_ report: TrainDiagramAnomalyReport) -> some View {
         let tint = report.severity == .normal && !report.compensation.isEmpty
             ? Theme.warning : anomalyColor(report.severity)
@@ -180,6 +319,7 @@ struct TrainDiagramView: View {
                 .font(.caption.weight(.semibold))
                 .monospacedDigit()
                 .foregroundStyle(tint)
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
                 .background(Theme.chip, in: Capsule())
@@ -196,7 +336,8 @@ struct TrainDiagramView: View {
         let late = diagram.lateTrains
         let meets = diagram.marks.filter { $0.kind == .meet }.count
         let overtakes = diagram.marks.filter { $0.kind == .overtake }.count
-        let layout = horizontalSizeClass == .compact
+        let stack = horizontalSizeClass == .compact || dynamicTypeSize.isAccessibilitySize
+        let layout = stack
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
             : AnyLayout(HStackLayout(spacing: 12))
         return layout {
@@ -216,12 +357,13 @@ struct TrainDiagramView: View {
                 }
                 .foregroundStyle(Theme.success)
             }
-            if horizontalSizeClass != .compact { Spacer(minLength: 8) }
+            if !stack { Spacer(minLength: 8) }
             Text(verbatim: language.text("\(meets) meets · \(overtakes) overtakes", "交會 \(meets) · 越行 \(overtakes)"))
                 .foregroundStyle(Theme.textSecondary)
         }
         .font(.subheadline)
         .monospacedDigit()
+        .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, 4)
         .accessibilityElement(children: .combine)
@@ -468,79 +610,132 @@ struct TrainDiagramView: View {
     }
 }
 
-/// Keep the plot usable on a phone. The full estimate follows the same
-/// snapshot as the summary while the player reads it.
+/// Keep the plot usable on a phone. Shown expanded below the chart on roomy
+/// screens (decision 1658) with a collapse button; folds into the top summary
+/// bar on compact height, accessibility Dynamic Type, or short windows.
 private struct OvertakeLoopCard: View {
     let report: OvertakeLoopPriorityReport
     let language: DisplayLanguage
-    @State private var showsDetails = false
+    let onOpenDetails: () -> Void
+    let onCollapse: () -> Void
 
     var body: some View {
-        Button {
-            showsDetails = true
-        } label: {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(verbatim: report.title)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Theme.primary)
-                Text(verbatim: report.recommendation)
-                    .font(.subheadline)
-                    .foregroundStyle(report.warning == nil ? Theme.textPrimary : Theme.warning)
-                Text(verbatim: report.timing)
-                    .font(.caption)
+        HStack(alignment: .top, spacing: 4) {
+            Button {
+                onOpenDetails()
+            } label: {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(verbatim: report.title)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Theme.primary)
+                    Text(verbatim: report.recommendation)
+                        .font(.subheadline)
+                        .foregroundStyle(report.warning == nil ? Theme.textPrimary : Theme.warning)
+                    Text(verbatim: report.timing)
+                        .font(.caption)
+                        .foregroundStyle(Theme.textSecondary)
+                }
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("trainDiagram.overtakeLoopCard")
+
+            Button {
+                onCollapse()
+            } label: {
+                Image(systemName: "chevron.up")
+                    .font(.caption.weight(.semibold))
                     .foregroundStyle(Theme.textSecondary)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
             }
-            .multilineTextAlignment(.leading)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 4)
-            .background(Theme.panel, in: RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.panelBorder))
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text(verbatim: language.text("Hide", "隱藏") + " · " + report.title))
+            .accessibilityValue(Text(verbatim: language.text("Expanded", "已展開")))
+            .accessibilityIdentifier("trainDiagram.overtakeLoopCollapse")
         }
-        .buttonStyle(.plain)
+        .padding(.leading, 12)
+        .padding(.trailing, 4)
+        .padding(.vertical, 4)
+        .background(Theme.panel, in: RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.panelBorder))
         .monospacedDigit()
-        .accessibilityIdentifier("trainDiagram.overtakeLoopCard")
-        .sheet(isPresented: $showsDetails) {
-            NavigationStack {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text(verbatim: report.title).font(.headline)
-                        Text(verbatim: report.corridor).foregroundStyle(Theme.textSecondary)
-                        Text(verbatim: report.trains)
-                        Text(verbatim: report.recommendation)
-                            .font(.headline)
-                            .foregroundStyle(report.warning == nil ? Theme.primary : Theme.warning)
-                        Text(verbatim: report.timing)
-                        if let transfer = report.transfer {
-                            Text(verbatim: transfer)
-                        }
-                        Text(verbatim: report.clearance)
-                            .font(.subheadline)
-                            .foregroundStyle(Theme.textSecondary)
-                        if let warning = report.warning {
-                            Text(verbatim: warning).foregroundStyle(Theme.warning)
-                        }
+    }
+}
+
+/// Full overtake-loop estimate sheet, hosted by ``TrainDiagramView`` so it
+/// survives orientation and card-collapse changes.
+private struct OvertakeLoopDetailsSheet: View {
+    let report: OvertakeLoopPriorityReport
+    let language: DisplayLanguage
+    let isInlineExpanded: Bool
+    let onToggleInline: () -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(verbatim: report.title).font(.headline)
+                    Text(verbatim: report.corridor).foregroundStyle(Theme.textSecondary)
+                    Text(verbatim: report.trains)
+                    Text(verbatim: report.recommendation)
+                        .font(.headline)
+                        .foregroundStyle(report.warning == nil ? Theme.primary : Theme.warning)
+                    Text(verbatim: report.timing)
+                    if let transfer = report.transfer {
+                        Text(verbatim: transfer)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding()
-                    .background(Theme.panel, in: RoundedRectangle(cornerRadius: 12))
-                    .padding()
-                }
-                .monospacedDigit()
-                .foregroundStyle(Theme.textPrimary)
-                .background(Theme.background)
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button { showsDetails = false } label: {
-                            Text(verbatim: language.text("Close", "關閉"))
-                        }
+                    Text(verbatim: report.clearance)
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.textSecondary)
+                    if let warning = report.warning {
+                        Text(verbatim: warning).foregroundStyle(Theme.warning)
                     }
                 }
-                .accessibilityIdentifier("trainDiagram.overtakeLoopDetails")
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding()
+                .background(Theme.panel, in: RoundedRectangle(cornerRadius: 12))
+                .padding()
             }
-            .presentationDetents([.medium, .large])
+            .monospacedDigit()
+            .foregroundStyle(Theme.textPrimary)
+            .background(Theme.background)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button { dismiss() } label: {
+                        Text(verbatim: language.text("Close", "關閉"))
+                    }
+                    .accessibilityIdentifier("trainDiagram.overtakeLoopDetailsClose")
+                }
+                ToolbarItem(placement: .primaryAction) {
+                    Button {
+                        onToggleInline()
+                    } label: {
+                        Label {
+                            Text(verbatim: isInlineExpanded
+                                 ? language.text("Hide", "隱藏")
+                                 : language.text("Show", "顯示"))
+                        } icon: {
+                            Image(systemName: isInlineExpanded ? "chevron.up" : "chevron.down")
+                        }
+                    }
+                    .accessibilityLabel(Text(verbatim: (isInlineExpanded
+                                                        ? language.text("Hide", "隱藏")
+                                                        : language.text("Show", "顯示"))
+                                             + " · " + report.title))
+                    .accessibilityValue(Text(verbatim: isInlineExpanded
+                                             ? language.text("Expanded", "已展開")
+                                             : language.text("Collapsed", "已收合")))
+                    .accessibilityIdentifier("trainDiagram.overtakeLoopToggleInline")
+                }
+            }
+            .accessibilityIdentifier("trainDiagram.overtakeLoopDetails")
         }
     }
 }
