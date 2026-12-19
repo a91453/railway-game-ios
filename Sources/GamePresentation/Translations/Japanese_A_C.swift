@@ -273,6 +273,7 @@ Added {0} to {1} as pattern {2}.	{1}に{0}を停車パターン{2}として追�
 Adding a depot to an existing real-world line now buys the trains its timetable needs, and the Hanshin Main Line no longer runs without its Amagasaki depot.	既存の実景路線に車庫を追加するとダイヤに必要な編成も補充され、阪神本線が尼崎車庫なしで売られることもなくなりました。
 Address: {0}	住所：{0}
 Adds {0}	{0}延長
+Adjust track sections	区間ごとの工法を調整
 Adjusts to what this device can do: more while it runs smoothly, a little less when it struggles.	端末の性能に合わせます：なめらかなときは多めに、重いときは少し控えめにします。
 Adopt Bar 1 from My Melodies	マイメロディの1小節目を使う
 Advanced	詳細設定
@@ -300,6 +301,7 @@ Aircraft up close	飛行機を間近で
 Airport	空港
 Airport Line	空港線
 Airport MRT Type 1000	空港MRT 1000型
+Airport express	空港特急
 Airport passengers, flights and destinations	空港の旅客数・便数・就航地
 Airports	空港
 Airports and open land	空港と空地
@@ -326,10 +328,13 @@ All main tracks are occupied. Keep one clear for emergencies.	本線がすべて
 All map layers	すべての地図レイヤー
 All my years as mayor, I watched young people rattle off to the next town on the bus every morning. If only there'd been a train.	町長だったころはずっと、若い者が毎朝バスに揺られて隣町へ出ていくのを見ていたよ。鉄道があったらなあ、と思ったものだ。
 All on time	全列車定刻
+All phases	全期
 All real island stations…	実際の島式駅すべて…
 All requests	すべての依頼
 All running well. Keep it up!	すべて順調です。この調子で！
 All save versions and sizes are within limits.	すべてのセーブデータがバージョンとサイズの条件を満たしています。
+All selected lines approved	選択した全路線が着工可能
+All selected lines must qualify together. No lines are built or money spent.	全路線が条件を満たせば一括で着工できます。試算では建設も支払いも行いません。
 All sidings are occupied.	待避線がすべて埋まっています。
 All stops 	各駅停車 
 All years	全期間
@@ -399,6 +404,7 @@ At Shin-Osaka, the Shinkansen's six tracks now lie between the station's island 
 At Stand	駐機中
 At airports, a plane waiting at a taxiway crossing now holds clear of the other plane's wingtips.	空港の誘導路の交差点で待つ飛行機が、ほかの機体の翼端にかからない位置で止まるようになりました。
 At busy hours it crowds to {0} of its room, at the ordinary fare.	混雑時は定員の{0}まで乗車できます。運賃は通常どおりです。
+At grade (0)	地平（0）
 At its busiest a train was {0}% full yesterday. Fewer or shorter trains would carry everyone for less.	昨日、最も混んだ列車でも乗車率は{0}%でした。列車を減らすか短くすれば、より安く全員を運べます。
 At its busiest a train was {0}% full yesterday: full enough, with room to spare.	昨日、最も混んだ列車の乗車率は{0}%：十分に乗っていて、余裕もあります。
 At its stand	スポットに駐機中
@@ -479,9 +485,11 @@ Black	黒
 Black face	黒い前面
 Blank Map	白紙の地図
 Block signals, curve speed limits, punctuality, crowded doors, train prices, building materials and weather all count, passengers who wait too long leave, and income tax is paid once a year.	閉塞信号、カーブの速度制限、定時運行、ドアの混雑、車両価格、建設資材、天気がすべて影響し、待ちすぎた乗客は去り、所得税は年に1回払います。
+Blocked. No funds used.	着工できません。資金はそのままです。
 Blue	青
 Blue Hour	ブルーアワー
 Blue Train sightseeing train	藍皮解憂号
+Blueprint	計画案
 Boarding	乗車中
 Boats sail 7:00 to 19:00 on weekdays and to 20:00 at weekends, and stay in port when a typhoon reaches a pier.	平日は7:00〜19:00、週末は20:00まで運航し、台風が桟橋に来ると欠航します。
 Boats: {0}	船：{0}隻
@@ -495,6 +503,7 @@ Borrow {0}…	{0}を借り入れ…
 Borrowed	借入
 Borrowed for 1 to {0} years. The interest is fixed when you sign, and the loan and its interest are paid in one sum on the due day. A longer term costs more a year. The bank lends up to half of what the company is worth.	期間は1〜{0}年。利息は契約時に固定され、元金と利息は期日に一括で支払います。期間が長いほど年利は高くなります。融資額は会社の価値の半分までです。
 Borrowed {0}.	{0}を借り入れました。
+Borrowing after undo	取り消し後の借入残高
 Borrowing {0} adds {1} of interest each day, paid at midnight.	{0}を借りると毎日{1}の利息が加わり、深夜0時に支払います。
 Both directions share the ring's single track, which limits how many trains fit.	内回りと外回りが環状線の単線を共用しており、入れられる列車の数が限られます。
 Both ends are on track already, so their height cannot change. Tap a new point on each side and raise the stretch between them.	両端とも既存の線路につながっているため、高さを変えられません。両側に新しい点を置き、その間の区間を高くしてください。
@@ -698,8 +707,10 @@ Carrying {0} t of {1} t on {2} train{3}.	列車{2}本で{0} t／{1} tを輸送�
 Cars a train: {0}	編成両数：{0}
 Cars: {0} a car · {1} doors	車両：1両 {0} 人 · ドア {1} か所
 Cash	現金
+Cash after construction	着工後の現金
 Cash at the end	期末現金
 Cash at the start	期首現金
+Cash before construction	着工前の現金
 Cash covers all of it	資金で全区間を建設できます
 Cash covers the stretches priced	見積済みの区間は資金で足ります
 Cash crisis	資金危機
@@ -708,6 +719,7 @@ Cash in hand builds the first {0} of {1} stretches	手持ち資金で最初の{0
 Cash in hand doesn't cover the first stretch	手持ち資金では最初の区間も建設できません
 Cash is below zero with {0} day{1} left before insolvency.	資金が赤字です。あと{0}日で破産します。
 Cash is below zero.	現金がマイナスです。
+Cash restored	取り消し後の現金
 Cash {0}	資金 {0}
 Catchment & Demographics	駅勢圏と人口
 Catchment coverage	駅勢圏のカバー
@@ -722,6 +734,7 @@ Challenges	チャレンジ
 Change	改造
 Change Route	路線を変更
 Change the aircraft?	機材を変更しますか？
+Change the crossing or elevation on {0}, section {1}.	{0}の第{1}区間の横断方法か高さを変更してください。
 Change the line's trains to {0}	路線の列車を{0}に変更
 Change train type	車種を変更
 Change when your line runs	路線の運行時間を変える
@@ -735,6 +748,7 @@ Changing lines here is quickest across one island platform. Pick each line's pla
 Changing {0}	{0}を変更中
 Chaozhou Depot	潮州基地
 Charge by distance from {0}	距離制運賃にする（{0}から）
+Check the route and station layout.	経路と駅の配置を確認してください。
 Checked every midnight in your own games; the demos do not count. Kept on this device.	自分のゲームで毎日深夜0時に判定します。デモは対象外です。この端末に記録されます。
 Cherry blossom, ginkgo, zelkova, spruce, cypress, palm trees, and flowering shrubs now enrich streets, stations, and hills.	街路や駅前、山林に桜・イチョウ・ケヤキ・トウヒ・ヒノキ・ヤシや花の低木が加わりました。
 Chi Gu No. 2	旗鼓二号
@@ -843,6 +857,7 @@ Company Building	自社建物
 Company Feeder Buses	自社フィーダーバス
 Company Line	自社路線
 Company Milestone	経営の記録
+Company balance	会社の残高
 Company equity	純資産
 Company equity {0}	純資産 {0}
 Company name	会社名
@@ -853,8 +868,12 @@ Completed in {0} days: {1}	{0}日で達成：{1}
 Compose	作曲
 Compose length	小節数
 Confirmed single-track token · visibility under {0} m	指令確認済みの指導通信式・視距離{0} m未満
+Conflicting gauges	軌間の不一致
+Conflicting power systems	電化方式の不一致
 Constitution Day	行憲記念日
 Construction	建設
+Construction estimate	着工試算
+Construction phase	工期
 Contains data from the National Land Survey of Finland Administrative Borders 1:100,000 (2026) and Geographic Names (09/2026), under the Creative Commons Attribution 4.0 licence.	フィンランド国立土地測量局（Maanmittauslaitos）行政区画境界 1:100,000（2026）および地名データ（2026年9月）のデータを含みます（クリエイティブ・コモンズ 表示 4.0 国際ライセンス）。
 Contains data from the National Land Survey of Finland Elevation model 10 m, 08/2023, under the Creative Commons Attribution 4.0 licence.	Contains data from the National Land Survey of Finland Elevation model 10 m, 08/2023、Creative Commons Attribution 4.0 ライセンスに基づき利用。
 Contains data from the National Land Survey of Finland Topographic Database and Buildings 3D (2022), under the Creative Commons Attribution 4.0 licence. Uses and newer buildings: © OpenStreetMap contributors, under the Open Database License (ODbL) 1.0, data to November 2026. Storeys that are neither measured nor recorded are this game’s estimate.	Contains data from the National Land Survey of Finland Topographic Database and Buildings 3D (2022)、Creative Commons Attribution 4.0 ライセンスに基づき利用。用途と新しい建物：© OpenStreetMap contributors、Open Database License (ODbL) 1.0 に基づき利用、2026年11月までのデータです。実測も記録もない階数は本ゲームの推定です。
@@ -874,8 +893,10 @@ Copyright (c) 2021 MapLibre contributors, (c) 2018-2021 MapTiler.com, (c) 2014-2
 Copyright (c) 2026 Mr.doob, under the MIT License.	Copyright (c) 2026 Mr.doob、MIT License に基づき利用。
 Copyright (c) 2026 Yong Su, under the MIT License. It bundles three.js, postprocessing, N8AO, takram three-geospatial, ez-tree, lil-gui and earcut; the page is on the game's website, and their licences (MIT, Zlib, ISC) are next to it, at the link below.	Copyright (c) 2026 Yong Su、MIT Licenseで利用。three.js、postprocessing、N8AO、takram three-geospatial、ez-tree、lil-gui、earcutを同梱しています。ページはゲームのウェブサイトにあり、それぞれのライセンス（MIT、Zlib、ISC）も下のリンク先で読めます。
 Coral Red	コーラルレッド
+Core lines	基幹路線
 Cost	費用
 Cost an hour	1時間の費用
+Cost breakdown	工費の内訳
 Cost {0}	費用 {0}
 Costs	費用
 Costs by kind	種類別費用
@@ -903,6 +924,7 @@ Crossing closure {0} / {1} s	踏切遮断時間 {0} / {1} 秒
 Crossing requires {0} separate moves	踏切では{0}回に分けて推進
 Crossover too long	渡り線が長すぎる
 Crossover too short	渡り線が短すぎる
+Crossovers ({0})	渡り線（{0}組）
 Crossroads	交差点
 Crowd surge	大規模イベント
 Crowded · {0}	混雑 · {0}人
@@ -917,9 +939,12 @@ Curve limit {0} km/h	曲線制限 {0} km/h
 Curve too sharp: lay it longer	カーブが急すぎます：長く敷いてください
 Custom	カスタム
 Custom 1-bar chime	カスタム1小節チャイム
+Custom blueprint	独自の建設計画
 Custom performance	カスタム性能
 Custom: {0}	カスタム: {0}
+Cut-and-cover tunnel (−2)	開削トンネル（−2）
 Cutaway	断面ビュー
+Cutting (−1)	切り通し（−1）
 a few more riders	やや多い
 a fixed 16 km map	16 km固定の地図
 a limited express	特急列車

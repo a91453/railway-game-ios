@@ -989,10 +989,10 @@ static inline half4 map3dShadeCore(Map3DVertexOut in, constant Map3DUniforms &un
     bool mirrors = enableReflections && uniforms.mirror.x > 0.0;
     float3 toEye = normalize(uniforms.eye.xyz - in.world);
     // Decision 357: the sun's share, also on what glints in it.
-    float sunSeen = map3dSunSeenImpl(in.world, normal, uniforms, sunShadow, enableSunShadow, shadowSingleTap);
+    float sunSeen;
     if (enableSurfaceArray && mirrors && in.layer < -2.5 && in.layer > -3.5) {
         // Water: tilted by its ripples, the sky by Fresnel's share, and
-        // the sun's glint on them.
+        // the sun's glint on them (sample shadow once with rippled normal).
         float2 slope = map3dRipple(in.wrapped, uniforms.mirror.y, length(fwidth(in.wrapped)));
         normal = normalize(float3(-slope.x, 1.0, -slope.y));
         sunSeen = map3dSunSeenImpl(in.world, normal, uniforms, sunShadow, enableSunShadow, shadowSingleTap);
@@ -1001,6 +1001,8 @@ static inline half4 map3dShadeCore(Map3DVertexOut in, constant Map3DUniforms &un
         mirrored = half4(map3dSeen(float3(r.x, abs(r.y), r.z), uniforms), half(fresnel * uniforms.mirror.x));
         float s = max(dot(r, uniforms.sunDirection.xyz), 0.0);
         glow += half3(uniforms.glint.rgb * ((pow(s, 600.0) * 2.0 + pow(s, 60.0) * 0.2) * uniforms.mirror.z * uniforms.mirror.x * sunSeen));
+    } else {
+        sunSeen = map3dSunSeenImpl(in.world, normal, uniforms, sunShadow, enableSunShadow, shadowSingleTap);
     }
     // Decision 450: a train's glass mirrors the sky by the window's
     // Fresnel and glints in the sun; its stainless body mirrors a little
@@ -1102,7 +1104,8 @@ static inline half4 map3dShadeCore(Map3DVertexOut in, constant Map3DUniforms &un
                 if (material > 0u) {
                     uint layer = material - 1u;
                     float metres = detailRepeat[min(layer - firstMaterial, 3u)];
-                    float3 facing = normalize(in.normal);
+                    // in.layer >= 0 skips the water ripple branch above, so normal already equals normalize(in.normal).
+                    float3 facing = normal;
                     // Decision 1233: the ground's grain from the wrapped place
                     // (the tiles divide patternWrap); a wall's as it was.
                     float2 at = abs(facing.y) > 0.7 ? in.wrapped

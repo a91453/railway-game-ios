@@ -51,6 +51,8 @@ Paused	一時停止中
 Paused while you build, so every edit can be undone. Leave the tool or press play to go on.	建設中は一時停止し、すべての編集を取り消せます。ツールを離れるか再生を押すと再開します。
 Paused: {0}.	一時停止中：{0}。
 Pay {0}	{0}を支払う
+Payback period	投資回収期間
+Payback takes more than 20 years.	投資回収に20年以上かかります。
 Pays back in about {0} days	約{0}日で回収
 Pays {0} when due	期日に{0}支払い
 Peace Memorial Day	和平記念日
@@ -66,6 +68,9 @@ People within {0} km: {1}	{0} km以内の人口：{1}
 Percent full	乗車率
 Period	期間
 Persons engaged by Tertiary Planning Unit	小規劃統計区（TPU）別の就業者数
+Phase 1	第1期
+Phase 2	第2期
+Phase 2 excludes stations and track already built in Phase 1.	第1期で建設済みの駅と線路は第2期の費用に含みません。
 Photo Mode	撮影モード
 Photo mode can set the light of the hour and the lens, and has a trackside camera that waits by the line ahead of the train you follow.	撮影モードで時間帯の光とレンズを選べるようになり、追いかけている列車の前方で待ち構える沿線撮影カメラも使えます。
 Pick 1-, 2- or 4-track station templates with toggleable crossovers, and get automatic slowdown to 10× when 60×+ runs into stuck trains or full stations.	1・2・4番線の駅テンプレートと渡り線切替に対応し、60倍速以上で詰まりや満員・資金難が起きると自動で10倍速に減速します。
@@ -145,11 +150,13 @@ Population grid	人口メッシュ
 Population {0}	都市人口 {0} 人
 Potential	潜在需要
 Power	力行
+Power systems differ on {0}.	{0}の電化方式が一致しません。
 Power {0}	力行{0}
 Practice only. No buses will be dispatched and no fees charged.	訓練用の試算です。実際の配車や支払いはありません。
 Prefecture Packs ({0}/{1})	各県の地図パック（{0}/{1}）
 Preparing the map…	地図を準備中…
 Preview bar 1 of {0}	{0}の1小節目を試聴
+Preview undo	取り消しをプレビュー
 Preview {0}	{0}を試聴
 Previous	前へ
 Previous Line	前の路線
@@ -195,6 +202,7 @@ Puts the platform on the nearest track, named {0}.	最寄りの線路にホー�
 Puts the trackside camera away and follows the train again.	沿線撮影カメラをしまい、また列車を追いかけます。
 Qimei Airport	七美空港
 Qingming	清明節
+Quadruple track	複々線
 Quarter	4分音符
 Queue clears in {0} min.	約{0}分で待ち列が解消する見込みです。
 Queued behind {0} for a platform at {1}	{1}のホーム待ちで{0}の後ろに待機
@@ -340,6 +348,7 @@ Repaying today: {0} of interest for {1} {2}{3}{4}, {5} in all with the loan.	本
 Repayment quote expired: cannot repay early now.	繰上返済の見積もりの期限が切れました：現在繰上返済できません。
 Repayment quote updated: paying today now costs {0}. Confirm again to repay.	繰上返済の見積もりが更新されました：本日の返済額は合計{0}です。もう一度確認してください。
 Repayment quote updated: today's total is {0}, {1} short of cash.	繰上返済の見積もりが更新されました：本日の返済額は{0}で、現金が{1}不足しています。
+Repeated station	駅の重複
 Replacement buses and train turnbacks during a closure	運転見合わせ区間のバス代行輸送と両端での折り返し運転の試算
 Replay it from the game menu. Next, extend your line to the next town.	ゲームメニューからいつでも見直せます。次は路線を隣の町まで延ばしましょう。
 Report a Problem	問題を報告
@@ -402,6 +411,7 @@ Riders −{0}%	利用者 −{0}%
 Riders' view, last {0} {1}	乗客の評価（過去{0}日）
 Riders' view: not rated yet	乗客の評価：未評価
 Ridership	利用者
+Ridership and payback	利用者数と投資回収
 Ridership growth	利用者の伸び
 Rides along in a cabin on the 3D map.	3D地図でゴンドラに同乗します。
 Rides along on a boat on the 3D map.	3D地図で船に同乗します。
@@ -410,6 +420,7 @@ Right Window	右側の車窓
 Right: {0}	右：{0}
 Ring	環状
 Rises with your best day's riders, track, stations, net worth, people near stations, operating ratio and trains on time.	最多利用者数の日、線路、駅、純資産、駅周辺の住民、営業係数、定時運行率で上がります。
+River bridge	河川橋
 Road	道路
 Roads	道路
 Roads across every map rise and fall more smoothly, and Hong Kong's hillside streets follow surveyed levels with retaining walls along steep cuts.	各マップの道路がよりなめらかに起伏し、香港の坂道は実測の高さに沿って斜面を切り下げ、擁壁を設けます。
@@ -459,6 +470,7 @@ Run more trains, or longer ones.	列車を増やすか、長い列車にしま�
 Run on {0}	{0}で運行
 Run the Whole Timetable	全ダイヤで運行
 Run the game a minute to see the riders.	ゲームを1分進めると利用者が見えます。
+Run the simulation again before undoing.	取り消しの前にもう一度試算してください。
 Run trains more often to cut the wait.	列車を増発して待ち時間を短くしましょう。
 Run two trains on one line	1路線で列車を2本運行
 Run {0} by hand	手動運転 {0}回目
@@ -490,6 +502,7 @@ Saidaiji Depot	西大寺検車区
 Sails today, 7:00–{0}:00	本日運航 7:00〜{0}:00
 Same as {0}	{0}と同じ
 Same level as {0}	{0}と同じ階
+Sample cash	シナリオの現金
 Sandiaoling · end of electrification	三貂嶺・電化区間終端
 Santa's sleigh	サンタのそり
 Sanying Line train	三鶯線の車両
@@ -531,6 +544,8 @@ School · about {0} {1} ride here today, in the morning and home after school	�
 Scores come after the line's first full day of running.	評価は路線の運行開始から丸1日たつと表示されます。
 Screen Pace Test	画面描画テスト
 Screen pace test on {0}:	{0}の画面ペーステスト：
+Sea bridge	海上橋
+Sea bridge at grade	地平の海上橋
 Seafoam Green	シーフォームグリーン
 Search Lines	路線を検索
 Search lines or stations	路線・駅を検索
@@ -564,6 +579,7 @@ Seen here: 	見られる場所：
 Sees about as much as your eyes do.	人の目とほぼ同じ範囲が写ります。
 Select	選択
 Select All	すべて選択
+Select All phases to fix the other sections.	「全期」を選ぶと、ほかの工期の区間も調整できます。
 Select a line first.	先に路線を選んでください。
 Select a station on the map first.	先に地図で駅を選んでください。
 Select a station on the map to add it to the new line.	地図で駅を選んで新しい路線に追加してください。
@@ -653,6 +669,7 @@ Shops	商業
 Shops in the station earn from the people who pass through it: the busier the station, the more they make.	駅の店舗は駅を通る人から稼ぎます：駅がにぎわうほど売上が増えます。
 Short	手前
 Short by {0}	資金不足 {0}
+Short by {0}.	資金が{0}不足しています。
 Short games that teach one thing each: build, run, and earn up to 3 stars	1つずつ学べる短いゲーム：建設し、運行し、稼いで最大★3つ
 Short last night: the town grew at a quarter. A raise takes 31 to 169 t, a new block 16 t.	昨夜は建材不足で、町の成長は4分の1でした。建て替えには31〜169 t、新しい区画には16 tが必要です。
 Short of building materials	建設資材が不足
@@ -729,6 +746,7 @@ Silver	銀
 Simple	シンプル
 Simple Station	簡易駅
 Simple rules, the default: trains keep their speed through curves, every train costs the same, and there is no weather or building materials. Realistic rules add these, with block signals, punctuality and crowded doors. Under simple rules a new line comes with a train, and Add a Train in the line panel puts on another, with a passing loop where the track is single. Choose in New Game Options; a game keeps its rules to the end, and Settings shows which it has.	初期設定のシンプルルールでは、列車はカーブでも速度を落とさず、どの列車も費用は同じで、天気や建材もありません。リアルルールではこれらに加えて、閉塞信号、定時性、ドアの混雑が加わります。シンプルルールでは新しい路線に列車が1本付き、路線パネルの「列車を増発」でもう1本走らせると、単線の区間には待避線ができます。ルールは「ニューゲームの設定」で選びます。ゲームは最後まで同じルールで進み、どちらのルールかは「設定」で確認できます。
+Simulate building all selected lines	選択した全路線の着工を試算
 Simulator: a reference for the CPU side only, not GPU figures.	シミュレーター：CPU側の参考値のみで、GPUの数値ではありません。
 Since opening: profit {0}	開業以来の利益 {0}
 Single	単線駅
@@ -741,10 +759,12 @@ Single track, as the real railway is here.	実際の路線どおり単線です�
 Single, island	単線・島式
 Single, one side	単線・片面
 Single-track and degraded signalling advisor	単線区間と信号故障時の保安ガイド
+Single-track crossover	単線の渡り線
 Sits in a car and looks out of the window.	車内に座って窓の外を眺めます。
 Sits in the cabin and looks out of the window.	客室に座り、窓の外を眺めます。
 Six Kagoshima landmarks added: Sengan-en, Tsurumaru Castle Gate, Terukuni Shrine, Sakurajima Ferry, Aquarium and City Hall.	鹿児島に6つのランドマーク（仙巌園・鶴丸城御楼門・照国神社・桜島フェリーターミナル・いおワールドかごしま水族館・市役所）を追加しました。
 Six company side-business buildings, terminal concourse halls, flagship station towers, and three flatiron corner buildings got new 3D looks.	6種の副業ビル、ドーム型頭端駅コンコース、商業旗艦駅ビル、3種の鋭角三角ビルが新しい3Dモデルになりました。
+Six-line network	6路線の計画
 Skip	スキップ
 Skip all	すべてスキップ
 Skip quiet nights automatically	静かな夜を自動スキップ
@@ -888,10 +908,12 @@ Station stamps collected: {0} and {1} more	駅スタンプを獲得：{0}ほか{
 Station stamps {0}	駅スタンプ {0}
 Station templates	駅テンプレート
 Station {0}	駅 {0}
+Station {0} appears twice.	駅{0}が重複しています。
 Station, timetable, and train diagram panels add delay anomaly checks, turnaround crew estimates, holiday surge forecasts, SDO door guides, and capacity insights.	駅・時刻表・ダイヤ画面に異常検知、折り返し整備、連休需要予測、ドアカット案内、体感遅延・輸送力分析を追加しました。
 Station: {0}	駅：{0}
 Stationmaster	駅長
 Stations	駅
+Stations ({0})	駅（{0}駅）
 Stations and line directions playing it fall back to automatic.	このメロディを設定していた駅や路線方向は自動設定に戻ります。
 Stations and their Japanese names: made by processing “National Land Numerical Information (Railway Data)” (Ministry of Land, Infrastructure, Transport and Tourism), CC BY 4.0 (「国土数値情報（鉄道データ）」（国土交通省）を加工して作成). Track, platforms, tunnels and viaducts: © OpenStreetMap contributors, ODbL 1.0. The game is not affiliated with Kyushu Railway Company or the Government of Japan.	駅と日本語駅名：「国土数値情報（鉄道データ）」（国土交通省）を加工して作成、CC BY 4.0。線路、ホーム、トンネル、高架：© OpenStreetMap contributors, ODbL 1.0。本ゲームは九州旅客鉄道株式会社および日本国政府とは関係ありません。
 Stations and their Japanese names: made by processing “National Land Numerical Information (Railway Data)” (Ministry of Land, Infrastructure, Transport and Tourism), CC BY 4.0 (「国土数値情報（鉄道データ）」（国土交通省）を加工して作成). Track, platforms, tunnels and viaducts: © OpenStreetMap contributors, ODbL 1.0; track centrelines and missing bridges aligned with the Geospatial Information Authority of Japan’s Optimized Vector Tiles (国土地理院最適化ベクトルタイルを加工して作成). The game is not affiliated with Kyushu Railway Company or the Government of Japan.	駅と日本語駅名：「国土数値情報（鉄道データ）」（国土交通省）を加工して作成、CC BY 4.0。線路、ホーム、トンネル、高架：© OpenStreetMap contributors, ODbL 1.0。線路中心線および未記載の橋梁は国土地理院最適化ベクトルタイルを加工して作成。本ゲームは九州旅客鉄道株式会社および日本国政府とは関係ありません。

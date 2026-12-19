@@ -437,6 +437,7 @@ The company still owes {0}. Free play pays no interest, so repay the loan before
 The company's brand new and this is all the money we've got, so the three towns are in your hands. Start with a line between two of them and show everyone what a train can do.	会社はできたばかりで、お金はこれで全部だ。3つの町は君にかかっている。まずは2つの町の間に路線を作って、列車の力をみんなに見せてやってくれ。
 The company's money isn't only for laying track. Use the Buildings tool to open a department store, hotel or amusement park beside a station, and the more passengers there are, the better it'll do.	会社の金は線路を敷くためだけのものじゃない。「建物」ツールで駅の隣に百貨店やホテル、遊園地を開けば、乗客が多いほど繁盛するぞ。
 The conifers in the 3D map’s mountain woods, the bushes by the stations and the line, the tanks in the factory yards and the cars on the streets: Kenney’s models, reshaped and in the game’s colours.	3D地図の山林の針葉樹、駅前と沿線の植え込み、工場敷地のタンク、街の自動車：Kenney のモデルを形を変えてゲームの配色にしたもの。
+The crossover on {0}, section {1} needs at least two tracks.	{0}の第{1}区間に渡り線を設置するには複線以上が必要です。
 The data sources page no longer lists the author's own models.	データ出典のページに作者自身のモデルを載せなくなりました。
 The dataset	データセット
 The day's service levels must start at 00:00 and change at later times within the day.	1日の運行区分は00:00から始め、同じ日のより後の時刻で切り替えてください。
@@ -752,6 +753,7 @@ This trip	この便
 This week	今週
 This week's leaderboard	今週のランキング
 This wooden bridge over the Tamsui was finished in 1889, two years before the Keelung line opened, and it was the forerunner of today's Taipei Bridge. Now that we're across, put a station at Taoyuan, because folks there are waiting to ride too.	淡水河にかかるこの木の橋は1889年、基隆への線が開く2年前に完成した、今の台北橋の前身だ。川を渡ったからには桃園に駅を置いてくれ。あそこの人たちも乗るのを待っている。
+This would use {0} of the operating reserve.	運転資金の予備費を{0}取り崩すことになります。
 Three Towns	3つの町
 Three towns grow apart, a few kilometres from each other, with only buses between them. Link all three by rail, and carry their people.	数キロずつ離れた3つの町が、バスだけでつながってばらばらに育っています。3つの町を鉄道で結び、人々を運びましょう。
 Through Shiqiuling! Trains from Keelung reach Badu.	獅球嶺を突破！基隆からの列車が八堵まで届きます。
@@ -817,6 +819,7 @@ Toride → Fujishiro AC/DC dead section	取手 → 藤代 交直デッドセク�
 Tosu, Kagoshima-Chuo, Nagasaki, Oita, Saga, Miyazaki and Beppu stations on Kyushu's map now have their own 3D buildings and platforms.	九州マップの鳥栖・鹿児島中央・長崎・大分・佐賀・宮崎・別府の7駅に、専用の3D駅舎とホームが加わりました。
 Total	合計
 Total assets	資産合計
+Total cost	総工費
 Total liabilities and equity	負債・純資産合計
 Total {0}	合計 {0}
 Total {0}, feels like {1}	合計 {0}、体感{1}
@@ -847,10 +850,12 @@ Track can't be built there: it must stay on the map, at most 64 m above the grou
 Track can't go here	ここには敷けない
 Track cards now preview passenger impact, detour lines, and cross-line transfer disruption before or during a track closure.	線路閉鎖の選択時に影響路線・迂回候補・他路線への乗換影響と予測利用者数を即座に表示します。
 Track closed. Trains go another way or wait.	線路を閉鎖しました。列車は迂回するか待機します。
+Track count	線路数
 Track crosses water only on a bridge at least 4 m above it, or in a tunnel at least 10 m below.	線路が水上を渡れるのは、水面から4 m以上の橋か、10 m以上深いトンネルだけです。
 Track draft clears {0} buildings	線路案で建物{0}棟を解体予定
 Track draft clears {0} buildings (est. {1})	線路案で建物{0}棟を解体予定（解体費 約{1}）
 Track ends here: tap that end	線路の端あり：端をタップ
+Track gauges differ on {0}.	{0}の軌間が一致しません。
 Track height (-64 m to +64 m)	線路の高さ（-64 m〜+64 m）
 Track is already here	すでに線路があります
 Track is already laid all along here.	この区間にはすでに線路があります。
@@ -1016,8 +1021,10 @@ Under realistic rules, a non-stop train far down the line no longer holds up tra
 Under realistic signalling, if you own the Tung Chung Line, trains west of Tsing Yi share its tracks across the Tsing Ma Bridge.	リアル信号ルールで東涌線を所有している場合、青衣より西は東涌線と線路を共用して青馬大橋を渡ります。
 Under simple rules, the Airport Express stays on its own tracks and does not share track with the Tung Chung Line.	簡易ルールでは、エアポート・エクスプレスは東涌線と線路を共用せず専用線路を走ります。
 Underground stations now feature vaulted concourses, B1/B2 escalators and glass street exits fitted cleanly to sloped terrain.	地下駅にドーム天井コンコースとB1/B2エスカレーターを備え、地上出入口は斜面に沿って収まるガラス庇へと刷新しました。
+Underwater shield tunnel	水底シールドトンネル
 Undid the last edit.	直前の編集を取り消しました。
 Undo	取り消す
+Undo fee	取り消し手数料
 Undo is off during the tutorial.	チュートリアル中は取り消せません。
 Undo waits until the real lines are laid.	実在の路線が敷かれるまで取り消せません。
 Unfolded	展開中
@@ -1031,8 +1038,10 @@ Unlimited: building and buying cost nothing, and fares, costs, passengers and to
 Unlocks at {0} riders a day · best so far {1}	1日の利用者{0}人で解放 · 最高記録 {1}
 Unmet	未充足需要
 Unrushed A minor valley motif	ゆったりとしたAマイナーの山間の旋律
+Unserved station	孤立した駅
 Unsupported frequency · {0} Hz	周波数 {0} Hz に非対応
 Unsupported voltage · {0} V	電圧 {0} V に非対応
+Unused credit	借入可能額
 Up close in 3D, high-speed trains and over twenty TRA, Taoyuan Metro, Kansai, JR Kyushu, Hong Kong and monorail trains open and close their doors on the platform side at stations.	3Dで近づいて見ると、高速列車や台鉄・桃園空港MRT・京阪神・JR九州・香港・モノレールなど20車種以上の列車が駅に停車中、ホーム側のドアを開閉します。
 Up close in 3D, more trains open and close their doors at stations: Keihan, Kintetsu, Nankai, the 500 series, Kyushu's tourist trains, TRA diesels and coaches, light rail, trams and the Wenhu line.	3Dの近景で駅停車時にドアが開閉する車両が増えました（京阪・近鉄・南海・500系・九州の観光列車・台鉄の気動車と客車・ライトレール・路面電車・文湖線）。
 Up close, the city's own schools, clinics, fire stations and factory yards have detailed buildings, and Taiwanese towns show tin rooms on their roofs and pitched roofs on low houses.	近くで見ると、街の学校、診療所、消防署、工場の貨物ヤードが精巧な建物になり、台湾の街では屋上の増築小屋や低い家の勾配屋根が見えます。
@@ -1054,6 +1063,7 @@ Uphill {0}‰	上り勾配 {0}‰
 Use Bar 1 of {0}	{0}の1小節目を使う
 Use My Location	現在地を使う
 Use in Compose	作曲に読み込む
+Use sample funds instead	シナリオの資金で試算
 Use the depot {0}	車両基地{0}を使う
 Use the longer siding at {0}	{0}の長い待避線で待避
 Use the riders waiting now	いまの待ち客数に戻す
@@ -1068,6 +1078,7 @@ Vehicle	車両
 Version	バージョン
 Version: {0}	バージョン：{0}
 Viaduct	高架
+Viaduct (+2)	高架（+2）
 Viaduct piers and ramp walls in railway cuttings now reach down to the cutting floor instead of hanging in mid-air.	鉄道の切通しの中にある高架橋の橋脚やランプの擁壁が、宙に浮かず掘り下げた地面まで届くようになりました。
 Viaducts and bridges	高架と橋
 View	視点
@@ -1114,6 +1125,7 @@ Warm, low light just before sunset.	日没直前の、低く暖かい光です�
 Watch the next train in 3D	次の列車を3Dで見る
 Watches the train arrive from the platform of its next stop.	次の停車駅のホームから列車の到着を見ます。
 Water	水域
+Water crossing	水域の横断
 We grew too fast and the money's gone, and if this goes on we'll go bankrupt! Stop the new projects and close the lines that lose money.	急に大きくなりすぎて金が尽きた。このままでは倒産だ！新しい事業を止めて、赤字の路線を閉じてくれ。
 We turned a profit today for the first time! I'm framing today's ledger and hanging it on the office wall.	今日、初めて黒字になった！今日の帳簿を額に入れて、事務所の壁に飾るぞ。
 We're finally in the black! Don't celebrate yet; put that money into the next line that'll earn.	ついに黒字だ！まだ祝うのは早いぞ。その金は次に稼げる路線につぎ込んでくれ。
