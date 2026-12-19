@@ -57,7 +57,13 @@ extension TimetableCheckupBudgets {
         "fukuoka fksubway:K+fksubway:H+fksubway:N simple": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 3),
         "fukuoka fksubway:K+fksubway:H+fksubway:N realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 2),
         "fukuoka fksubway:K+fksubway:H simple": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 4),
-        "fukuoka fksubway:K+fksubway:H realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 2),
+        // Decision 1646: after decision 1626 (advancing behind standing trains
+        // with block sections), `K+H realistic` returns from +2 to its
+        // pre-1242 +3 min peak gap across nightlies 49932453291–50390229847
+        // and `main` `fd1ad6eb1` (空港線 532 runs, 0 not sent, 0 late, worst
+        // 3.4 min, peak gap +2.7 min, 6.0 against 3.3 at 福岡機場 09:12;
+        // 箱崎線 114 runs, 0 / 0 / 0 / +0.0).
+        "fukuoka fksubway:K+fksubway:H realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 3),
         "fukuoka fksubway:N simple": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 3),
         "fukuoka fksubway:N realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 2),
         "fukuoka fksubway:N+fksubway:K+fksubway:H simple": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 3),
