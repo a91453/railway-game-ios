@@ -1,0 +1,381 @@
+#!/usr/bin/env python3
+"""Checks player-facing Swift string literals and String Catalog values for
+prohibited Japanese / Traditional Chinese railway terminology (decision 1645).
+
+    python3 -I tools/translations/check_terms.py --check
+    python3 -I tools/translations/check_terms.py --selftest
+
+Scans all `.swift` files under `Sources/GamePresentation/` (including the
+Japanese translation shards `Translations/Japanese_*.swift`) and
+`RailwayGameApp/Views/`, skipping `TrilingualRailGlossarySpec.swift` which
+holds the glossary's `prohibitedAliases` test fixtures, plus
+`RailwayGameApp/Resources/Localizable.xcstrings`. Only string literal contents
+are checked; `//` and nested `/* ... */` comments are ignored.
+"""
+
+import argparse
+from dataclasses import dataclass
+import json
+import os
+import re
+import sys
+import tempfile
+
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+SCAN_DIRS = ("Sources/GamePresentation", "RailwayGameApp/Views")
+SCAN_CATALOGS = ("RailwayGameApp/Resources/Localizable.xcstrings",)
+# Glossary contract file intentionally lists prohibited aliases as fixtures.
+SKIP_FILES = frozenset({
+    "Sources/GamePresentation/TrilingualRailGlossarySpec.swift",
+})
+
+
+@dataclass(frozen=True)
+class TermRule:
+    term: str
+    pattern: re.Pattern
+    preferred: str
+    note: str
+
+
+# Prohibited terms audited in App Store 1.0 l10n review (decisions 1641 & 1645).
+RULES: tuple[TermRule, ...] = (
+    TermRule("台湾鉄道", re.compile(r"台湾鉄道"), "台鉄", "Unify TRA Japanese name with translation table"),
+    TermRule("台北メトロ", re.compile(r"台北メトロ"), "台北MRT", "Unify Taipei Metro Japanese name"),
+    TermRule("桃園メトロ", re.compile(r"桃園メトロ"), "桃園空港MRT", "Unify Taoyuan Airport MRT Japanese name"),
+    TermRule("台中メトロ", re.compile(r"台中メトロ"), "台中MRT", "Unify Taichung Metro Japanese name"),
+    TermRule("高雄メトロ", re.compile(r"高雄メトロ"), "高雄MRT", "Unify Kaohsiung Metro Japanese name"),
+    TermRule("香港鉄路", re.compile(r"香港鉄路"), "MTR / 香港MTR", "Unify MTR Japanese name"),
+    TermRule("軽鉄", re.compile(r"軽鉄"), "ライトレール", "Unify Hong Kong Light Rail Japanese name"),
+    TermRule("折返し", re.compile(r"折返し"), "折り返し", "Unify okurigana for turnaround"),
+    TermRule("閉そく", re.compile(r"閉そく"), "閉塞", "Unify kanji for block signalling"),
+    TermRule("区間閉鎖", re.compile(r"区間閉鎖"), "運転見合わせ", "Use standard Japanese railway operations phrasing"),
+    # Allow standard Chinese railway term 頭端站 (stub-end terminal station).
+    TermRule("端站", re.compile(r"(?<!頭)端站"), "終點站", "Avoid abbreviated 端站 (頭端站 is allowed)"),
+)
+
+
+@dataclass(frozen=True)
+class Violation:
+    path: str
+    line: int
+    term: str
+    preferred: str
+    snippet: str
+
+
+def extract_swift_string_segments(source: str, filename: str = "<input>") -> list[tuple[int, str]]:
+    """Extracts `(start_line, text)` chunks from every Swift string literal in
+    `source`, skipping `//` and nested `/* ... */` comments, while descending
+    into `\\(...)` interpolations so nested string literals are also checked.
+    """
+    segments: list[tuple[int, str]] = []
+    # Stack frames:
+    #   ("code", paren_depth, is_interpolation)
+    #   ("string", hashes, multiline)
+    stack: list[list] = [["code", 0, False]]
+    n = len(source)
+    i = 0
+    line = 1
+    buf: list[str] = []
+    buf_line = 1
+
+    def flush() -> None:
+        if buf:
+            segments.append((buf_line, "".join(buf)))
+            buf.clear()
+
+    while i < n:
+        frame = stack[-1]
+        if frame[0] == "code":
+            c = source[i]
+            if c == "\n":
+                line += 1
+                i += 1
+                continue
+            if c == "/" and i + 1 < n and source[i + 1] == "/":
+                j = source.find("\n", i + 2)
+                if j < 0:
+                    break
+                line += 1
+                i = j + 1
+                continue
+            if c == "/" and i + 1 < n and source[i + 1] == "*":
+                depth = 1
+                i += 2
+                while i < n and depth > 0:
+                    if source[i] == "\n":
+                        line += 1
+                        i += 1
+                    elif source[i] == "/" and i + 1 < n and source[i + 1] == "*":
+                        depth += 1
+                        i += 2
+                    elif source[i] == "*" and i + 1 < n and source[i + 1] == "/":
+                        depth -= 1
+                        i += 2
+                    else:
+                        i += 1
+                continue
+            if c == "#" or c == '"':
+                j = i
+                while j < n and source[j] == "#":
+                    j += 1
+                if j < n and source[j] == '"':
+                    hashes = j - i
+                    multiline = source.startswith('"""', j)
+                    i = j + (3 if multiline else 1)
+                    stack.append(["string", hashes, multiline])
+                    buf_line = line
+                    continue
+                i = j if j > i else i + 1
+                continue
+            if frame[2]:
+                if c == "(":
+                    frame[1] += 1
+                elif c == ")":
+                    if frame[1] == 0:
+                        stack.pop()
+                        buf_line = line
+                        i += 1
+                        continue
+                    frame[1] -= 1
+            i += 1
+        else:
+            _, hashes, multiline = frame
+            closer = ('"""' if multiline else '"') + "#" * hashes
+            if source.startswith(closer, i):
+                flush()
+                stack.pop()
+                i += len(closer)
+                continue
+            escape = "\\" + "#" * hashes
+            if source.startswith(escape, i):
+                after = i + len(escape)
+                if after < n and source[after] == "(":
+                    flush()
+                    stack.append(["code", 0, True])
+                    i = after + 1
+                    continue
+                if after < n:
+                    escaped = source[after]
+                    if escaped == "\n":
+                        line += 1
+                    elif escaped == "n":
+                        buf.append("\n")
+                    elif escaped == "t":
+                        buf.append("\t")
+                    elif escaped == "r":
+                        buf.append("\r")
+                    else:
+                        buf.append(escaped)
+                    i = after + 1
+                    continue
+            c = source[i]
+            if not buf:
+                buf_line = line
+            if c == "\n":
+                flush()
+                line += 1
+                buf_line = line
+                i += 1
+                continue
+            buf.append(c)
+            i += 1
+
+    if len(stack) != 1:
+        raise ValueError(f"{filename}: unterminated Swift string literal (stack depth {len(stack)})")
+    return segments
+
+
+def scan_text_line(path: str, line_no: int, text: str, rules: tuple[TermRule, ...] = RULES) -> list[Violation]:
+    hits: list[Violation] = []
+    for rule in rules:
+        if rule.pattern.search(text):
+            snippet = text.strip()
+            if len(snippet) > 120:
+                snippet = snippet[:117] + "..."
+            hits.append(Violation(path=path, line=line_no, term=rule.term, preferred=rule.preferred, snippet=snippet))
+    return hits
+
+
+def scan_swift_file(abs_path: str, rel_path: str, rules: tuple[TermRule, ...] = RULES) -> list[Violation]:
+    with open(abs_path, encoding="utf-8") as f:
+        source = f.read()
+    violations: list[Violation] = []
+    for start_line, chunk in extract_swift_string_segments(source, rel_path):
+        for offset, subline in enumerate(chunk.split("\n")):
+            if subline:
+                violations.extend(scan_text_line(rel_path, start_line + offset, subline, rules))
+    return violations
+
+
+def _iter_catalog_values(node, lang: str | None = None):
+    if isinstance(node, dict):
+        if "stringUnit" in node and isinstance(node["stringUnit"], dict):
+            val = node["stringUnit"].get("value")
+            if isinstance(val, str):
+                yield lang or "", val
+        for k, v in node.items():
+            if k == "localizations" and isinstance(v, dict):
+                for loc_lang, loc_node in v.items():
+                    yield from _iter_catalog_values(loc_node, loc_lang)
+            elif k != "stringUnit":
+                yield from _iter_catalog_values(v, lang)
+    elif isinstance(node, list):
+        for item in node:
+            yield from _iter_catalog_values(item, lang)
+
+
+def scan_xcstrings_file(abs_path: str, rel_path: str, rules: tuple[TermRule, ...] = RULES) -> list[Violation]:
+    with open(abs_path, encoding="utf-8") as f:
+        raw_lines = f.readlines()
+    data = json.loads("".join(raw_lines))
+    violations: list[Violation] = []
+    strings = data.get("strings", {})
+    for key, entry in sorted(strings.items()):
+        for loc_lang, value in _iter_catalog_values(entry):
+            for rule in rules:
+                if rule.pattern.search(value):
+                    # Locate best-effort 1-based line number in the JSON file.
+                    line_no = 1
+                    needle = json.dumps(value, ensure_ascii=False)
+                    for idx, raw in enumerate(raw_lines, 1):
+                        if needle in raw:
+                            line_no = idx
+                            break
+                    snippet = f"[{loc_lang}] {key}: {value}"
+                    if len(snippet) > 120:
+                        snippet = snippet[:117] + "..."
+                    violations.append(
+                        Violation(path=rel_path, line=line_no, term=rule.term, preferred=rule.preferred, snippet=snippet)
+                    )
+    return violations
+
+
+def scan_repo(root: str = ROOT, rules: tuple[TermRule, ...] = RULES) -> tuple[int, list[Violation]]:
+    files_scanned = 0
+    violations: list[Violation] = []
+    for rel_dir in SCAN_DIRS:
+        base = os.path.join(root, rel_dir)
+        if not os.path.isdir(base):
+            continue
+        for dirpath, _, filenames in os.walk(base):
+            for fn in sorted(filenames):
+                if not fn.endswith(".swift"):
+                    continue
+                abs_path = os.path.join(dirpath, fn)
+                rel_path = os.path.relpath(abs_path, root).replace(os.sep, "/")
+                if rel_path in SKIP_FILES:
+                    continue
+                files_scanned += 1
+                violations.extend(scan_swift_file(abs_path, rel_path, rules))
+    for rel_cat in SCAN_CATALOGS:
+        abs_path = os.path.join(root, rel_cat)
+        if os.path.isfile(abs_path):
+            files_scanned += 1
+            violations.extend(scan_xcstrings_file(abs_path, rel_cat, rules))
+    return files_scanned, violations
+
+
+def run_selftest() -> int:
+    # 1. Every rule catches its own prohibited term inside a Swift string literal.
+    for rule in RULES:
+        sample = f'let s = "prefix {rule.term} suffix"\n'
+        segs = extract_swift_string_segments(sample)
+        hits = []
+        for ln, chunk in segs:
+            hits.extend(scan_text_line("sample.swift", ln, chunk))
+        assert any(h.term == rule.term and h.line == 1 for h in hits), f"Rule {rule.term} failed to match"
+
+    # 2. Comments (single-line and nested block) are ignored.
+    comment_src = """\
+// 台湾鉄道 台北メトロ 折返し 閉そく 端站
+/* outer 桃園メトロ
+   /* nested 台中メトロ 高雄メトロ */
+   香港鉄路 軽鉄 区間閉鎖 */
+let ok = "台鉄・台北MRT・桃園空港MRT・台中MRT・高雄MRT・香港MTR・ライトレール・折り返し・閉塞・運転見合わせ・終點站"
+"""
+    hits = []
+    for ln, chunk in extract_swift_string_segments(comment_src):
+        hits.extend(scan_text_line("comments.swift", ln, chunk))
+    assert hits == [], f"Unexpected comment/clean hits: {hits}"
+
+    # 3. Raw multiline strings (translation table format) report exact 1-based line numbers.
+    raw_src = '#"""\nGood key\t台鉄\nBad key\t台湾鉄道の支線\nAlso bad\t自動閉そく\n"""#\n'
+    hits = []
+    for ln, chunk in extract_swift_string_segments(raw_src):
+        hits.extend(scan_text_line("Japanese_Test.swift", ln, chunk))
+    assert [(h.line, h.term) for h in hits] == [(3, "台湾鉄道"), (4, "閉そく")], f"Bad raw multiline hits: {hits}"
+
+    # 4. Nested string literals inside string interpolations and escaped quotes work.
+    interp_src = r'''let x = "ok \"quote\" \(flag ? "折返し可能" : "折り返し可能")"''' + "\n"
+    hits = []
+    for ln, chunk in extract_swift_string_segments(interp_src):
+        hits.extend(scan_text_line("interp.swift", ln, chunk))
+    assert [(h.line, h.term) for h in hits] == [(1, "折返し")], f"Bad interp hits: {hits}"
+
+    # 5. 頭端站 (stub-end terminal station) is allowed; standalone 端站 is caught.
+    terminal_src = 'let a = "圓頂頭端站大廳"\nlet b = "端站折返時間估計不足"\n'
+    hits = []
+    for ln, chunk in extract_swift_string_segments(terminal_src):
+        hits.extend(scan_text_line("terminal.swift", ln, chunk))
+    assert [(h.line, h.term) for h in hits] == [(2, "端站")], f"Bad 端站 hits: {hits}"
+
+    # 6. Repo scan skips TrilingualRailGlossarySpec.swift and catches xcstrings violations.
+    with tempfile.TemporaryDirectory() as tmp:
+        gp = os.path.join(tmp, "Sources/GamePresentation")
+        vw = os.path.join(tmp, "RailwayGameApp/Views")
+        rs = os.path.join(tmp, "RailwayGameApp/Resources")
+        os.makedirs(gp)
+        os.makedirs(vw)
+        os.makedirs(rs)
+        with open(os.path.join(gp, "TrilingualRailGlossarySpec.swift"), "w", encoding="utf-8") as f:
+            f.write('let fixture = "軽鉄"\n')
+        with open(os.path.join(vw, "DemoView.swift"), "w", encoding="utf-8") as f:
+            f.write('let title = "区間閉鎖中"\n')
+        with open(os.path.join(rs, "Localizable.xcstrings"), "w", encoding="utf-8") as f:
+            json.dump({
+                "sourceLanguage": "en",
+                "strings": {
+                    "Line": {
+                        "localizations": {
+                            "ja": {"stringUnit": {"state": "translated", "value": "高雄メトロレッドライン"}}
+                        }
+                    }
+                }
+            }, f, ensure_ascii=False, indent=2)
+        count, repo_hits = scan_repo(tmp)
+        assert count == 2, f"Expected 2 scanned files (skipping glossary spec), got {count}"
+        assert {(h.path, h.term) for h in repo_hits} == {
+            ("RailwayGameApp/Views/DemoView.swift", "区間閉鎖"),
+            ("RailwayGameApp/Resources/Localizable.xcstrings", "高雄メトロ"),
+        }, f"Bad repo hits: {repo_hits}"
+
+    print(f"selftest passed ({len(RULES)} rules, 6 test groups)")
+    return 0
+
+
+def main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(description="Check Swift string literals for prohibited railway terminology.")
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--check", action="store_true", help="Scan the repository and exit non-zero on violations.")
+    mode.add_argument("--selftest", action="store_true", help="Run built-in unit tests.")
+    parser.add_argument("--root", default=ROOT, help="Repository root (defaults to this checkout).")
+    args = parser.parse_args(argv[1:])
+
+    if args.selftest:
+        return run_selftest()
+
+    files_scanned, violations = scan_repo(args.root)
+    if violations:
+        for v in violations:
+            print(f"{v.path}:{v.line}: prohibited term '{v.term}' (prefer '{v.preferred}'): {v.snippet}")
+        print(f"FAILED: {len(violations)} prohibited term(s) across {files_scanned} scanned files.", file=sys.stderr)
+        return 1
+    print(f"OK: 0 prohibited terms across {files_scanned} scanned files ({len(RULES)} rules).")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

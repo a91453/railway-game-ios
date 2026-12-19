@@ -246,7 +246,7 @@ public enum StationTrackSDOGuide {
     public static func kindText(_ kind: StationTrackKind, tracks: Int, language: DisplayLanguage) -> String {
         switch kind {
         case .hub: language.text("\(tracks)-track hub station with stabling tracks", "\(tracks) 股樞紐站（含留置線）")
-        case .doubleTrack: language.text("Station on a double-track stretch", "雙線區間")
+        case .doubleTrack: language.text("Station on a double-track stretch", "雙線區間站")
         case .singleTrackPassing: language.text("Passing station on a single-track stretch", "單線區間待避站")
         case .singleTrack: language.text("Station on a single-track stretch", "單線區間站")
         }

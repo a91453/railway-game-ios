@@ -216,7 +216,7 @@ public struct RoutePreview: Equatable, Sendable {
 
     /// Decision 1585: whose trains the preview shows on a four-track
     /// line, "Fast trains' tracks" or "Stopping trains' tracks" (in
-    /// Chinese "快車走的軌道", "普通車走的軌道"); `nil` for a leg shown
+    /// Chinese "快車線", "慢車線"); `nil` for a leg shown
     /// for the trains of no lane.
     public func laneText(in language: DisplayLanguage) -> String? {
         Self.laneText(request.lane, in: language)
@@ -227,8 +227,8 @@ public struct RoutePreview: Equatable, Sendable {
     public static func laneText(_ lane: RunLane?, in language: DisplayLanguage) -> String? {
         switch lane {
         case nil: nil
-        case .express: language.text("Fast trains' tracks", "快車走的軌道")
-        case .local: language.text("Stopping trains' tracks", "普通車走的軌道")
+        case .express: language.text("Fast trains' tracks", "快車線")
+        case .local: language.text("Stopping trains' tracks", "慢車線")
         }
     }
 
@@ -246,13 +246,13 @@ public struct RoutePreview: Equatable, Sendable {
     /// What the line panel's route menu says of `preference`, in the
     /// words the map and the select tool use (decision 201): "Platform on
     /// track #7 · route chosen automatically", "Tracks #16 → #15 → #7
-    /// (platform)"; in Chinese "月台在軌段 #7・自動選路", "軌段 #16 → #15 →
+    /// (platform)"; in Chinese "月台在股道 #7 · 自動選路", "軌段 #16 → #15 →
     /// #7（月台）". The way each track is driven is left to the map's
     /// arrows.
     public static func choiceText(_ preference: LineRoutePreference, in language: DisplayLanguage) -> String {
         let platform = label(of: preference.platform.edge)
         guard !preference.tracks.isEmpty else {
-            return language.text("Platform on track \(platform) · route chosen automatically", "月台在軌段 \(platform)・自動選路")
+            return language.text("Platform on track \(platform) · route chosen automatically", "月台在股道 \(platform) · 自動選路")
         }
         let walk = distinctInOrder(preference.tracks.map { number(of: $0.edge) }).map { "#\($0)" }.joined(separator: " → ")
         return language.text("Tracks \(walk) (platform)", "軌段 \(walk)（月台）")

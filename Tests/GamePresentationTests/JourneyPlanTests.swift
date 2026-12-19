@@ -70,6 +70,7 @@ final class JourneyPlanTests: XCTestCase {
         XCTAssertEqual(option.fareText, "\(Money(1_500).centsText)")
         XCTAssertEqual(option.transfersText(in: .english), "Direct")
         XCTAssertEqual(option.transfersText(in: .traditionalChinese), "直達")
+        XCTAssertEqual(option.transfersText(in: .japanese), "乗り換えなし")
         XCTAssertEqual(option.totalText(in: .english), "\(option.totalMinutes) min")
         XCTAssertEqual(option.linesText, "Coast Line")
     }
