@@ -8,8 +8,9 @@ final class TrackClosureBusBridgeAdvisorTests: XCTestCase {
 
     /// Four calls with unplatformed track between them, so a closure
     /// between B and C leaves a real round trip at either end.
-    private func corridor(trains: Int = 0) throws -> GameWorld {
+    private func corridor(trains: Int = 0, anchor: GeoAnchor? = nil) throws -> GameWorld {
         var world = try makeWorld(width: 15_360, height: 2_048, balance: 2_000_000)
+        if let anchor { world.setGeoAnchor(anchor) }
         try track.build(in: &world)
         var stops: [StationID] = []
         for (index, name) in ["A", "B", "C", "D"].enumerated() {
@@ -37,7 +38,8 @@ final class TrackClosureBusBridgeAdvisorTests: XCTestCase {
     }
 
     func testDrillUsesFenglinYuliAndFirstHourCharter() throws {
-        let world = try corridor()
+        let taiwan = try XCTUnwrap(GeoAnchor(latitude: 250_478_000, longitude: 1_215_170_000))
+        let world = try corridor(anchor: taiwan)
         let before = world
         let advisor = try XCTUnwrap(Advisor(world: world, language: .traditionalChinese))
         XCTAssertTrue(advisor.isDrill)
@@ -57,13 +59,15 @@ final class TrackClosureBusBridgeAdvisorTests: XCTestCase {
     }
 
     func testHighSpeedDrillUsesShortFleetAndProportionalAllocation() throws {
-        var world = try corridor()
+        let taiwan = try XCTUnwrap(GeoAnchor(latitude: 250_478_000, longitude: 1_215_170_000))
+        var world = try corridor(anchor: taiwan)
         let line = try XCTUnwrap(world.lines.first)
         try world.setLinePerformance(line.id, to: .highSpeed)
         let advisor = try XCTUnwrap(Advisor(world: world, language: .english))
         XCTAssertTrue(advisor.isDrill)
         let example = try XCTUnwrap(advisor.estimates.first)
         XCTAssertTrue(example.corridor.contains("Miaoli ↔ Taichung"))
+        XCTAssertTrue(example.guidanceText(in: .traditionalChinese).contains("台鐵自強號"))
         XCTAssertEqual(example.bridge.fleet.requiredBuses, 22)
         XCTAssertEqual(example.bridge.fleet.dispatchedBuses, 12)
         XCTAssertEqual(example.bridge.fleet.shortfallBuses, 10)
@@ -72,6 +76,73 @@ final class TrackClosureBusBridgeAdvisorTests: XCTestCase {
         XCTAssertEqual(example.turnback?.south?.trainsetsAssigned, 13)
         XCTAssertEqual(example.turnback?.north.pairsPerHour, 4)
         XCTAssertEqual(example.turnback?.south?.pairsPerHour, 5)
+    }
+
+    func testNonTaiwanMapsUseDynamicNetworkDrillAndNeutralTrunkReroute() throws {
+        let anchors: [GeoAnchor?] = [
+            nil,
+            try XCTUnwrap(GeoAnchor(latitude: 347_034_000, longitude: 1_354_976_000)), // Kansai
+            try XCTUnwrap(GeoAnchor(latitude: 335_897_000, longitude: 1_304_207_000)), // Kyushu
+            try XCTUnwrap(GeoAnchor(latitude: 222_820_000, longitude: 1_141_585_000)), // Hong Kong
+            try XCTUnwrap(GeoAnchor(latitude: 664_979_000, longitude: 257_058_000)),   // Rovaniemi
+        ]
+        for anchor in anchors {
+            var world = try corridor(anchor: anchor)
+            let localDrill = try XCTUnwrap(Advisor(world: world, language: .traditionalChinese))
+            XCTAssertTrue(localDrill.isDrill)
+            let localEstimate = try XCTUnwrap(localDrill.estimates.first)
+            XCTAssertEqual(localEstimate.corridor, "Local · B ↔ C")
+            XCTAssertFalse(localEstimate.corridor.contains("鳳林"))
+            XCTAssertFalse(localEstimate.corridor.contains("台鐵"))
+
+            let line = try XCTUnwrap(world.lines.first)
+            try world.setLinePerformance(line.id, to: .highSpeed)
+            for (language, expectedAdvice) in [
+                (DisplayLanguage.english, "parallel trunk express trains"),
+                (.traditionalChinese, "替代幹線列車"),
+                (.japanese, "代替の幹線特急列車"),
+            ] {
+                let hsrDrill = try XCTUnwrap(Advisor(world: world, language: language))
+                let estimate = try XCTUnwrap(hsrDrill.estimates.first)
+                XCTAssertEqual(estimate.corridor, "Local · B ↔ C")
+                XCTAssertFalse(estimate.corridor.contains("Miaoli"))
+                XCTAssertFalse(estimate.corridor.contains("苗栗"))
+                let guidance = estimate.guidanceText(in: language)
+                XCTAssertTrue(guidance.contains(expectedAdvice), guidance)
+                XCTAssertFalse(guidance.contains("Taiwan Railway"))
+                XCTAssertFalse(guidance.contains("台鐵"))
+                XCTAssertFalse(guidance.contains("台鉄"))
+            }
+        }
+    }
+
+    func testSettlementTextFollowsDisplayCurrencyActiveAndExplicitOverride() throws {
+        let world = try corridor()
+        let estimate = try XCTUnwrap(Advisor(world: world, language: .english)?.estimates.first)
+        XCTAssertTrue(estimate.settlementText(in: .english, currency: .jpy).contains("¥"))
+        XCTAssertFalse(estimate.settlementText(in: .english, currency: .jpy).contains("NT$"))
+        XCTAssertTrue(estimate.settlementText(in: .traditionalChinese, currency: .hkd).contains("HK$"))
+        XCTAssertFalse(estimate.settlementText(in: .traditionalChinese, currency: .hkd).contains("NT$"))
+        XCTAssertTrue(estimate.settlementText(in: .english, currency: .eur).contains("€"))
+
+        let previousMap = DisplayCurrency.activeMapCurrency
+        let previousMode = CurrencyDisplayMode.saved
+        defer { DisplayCurrency.setActive(mapCurrency: previousMap, mode: previousMode) }
+        DisplayCurrency.setActive(mapCurrency: .jpy, mode: .automatic)
+        let activeText = estimate.settlementText(in: .english)
+        XCTAssertTrue(activeText.contains("¥"), activeText)
+        XCTAssertFalse(activeText.contains("NT$"), activeText)
+    }
+
+    func testCancelledSnapshotReturnsNil() async throws {
+        var world = try corridor(trains: 2)
+        try world.closeTrack(track.edge(7))
+        let live = await Advisor.snapshot(world: world, language: .english)
+        XCTAssertEqual(live, Advisor(world: world, language: .english))
+        let task = Task { await Advisor.snapshot(world: world, language: .english) }
+        task.cancel()
+        let cancelled = await task.value
+        XCTAssertNil(cancelled)
     }
 
     func testClosureUsesRealGapDemandAndAssignedTrainsWithoutChangingWorld() throws {

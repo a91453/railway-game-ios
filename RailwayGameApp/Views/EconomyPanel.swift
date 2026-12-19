@@ -692,9 +692,15 @@ struct EconomyPanel: View {
         }
         .task(id: refresh) {
             let world = session.world
-            let insight = await Task.detached(priority: .userInitiated) {
-                world.corridorCompetitionInsight(for: inputs.proposedRules, in: language)
-            }.value
+            let work = Task.detached(priority: .userInitiated) {
+                guard !Task.isCancelled else { return nil as CorridorPricingCompetitionInsight? }
+                return world.corridorCompetitionInsight(for: inputs.proposedRules, in: language)
+            }
+            let insight = await withTaskCancellationHandler {
+                await work.value
+            } onCancel: {
+                work.cancel()
+            }
             guard !Task.isCancelled else { return }
             corridor = insight.map { (inputs, $0) }
         }

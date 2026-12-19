@@ -61,6 +61,35 @@ public struct StationDepartureBoardAdvisor: Equatable, Sendable {
         eastbound = reader.rows(.eastbound, platforms: platforms, language: language)
     }
 
+    /// Decision 1655: cheap pre-check matching ``init?(world:station:region:language:)``
+    /// so non-high-speed stations skip background scans as the game clock runs.
+    public static func mayApply(world: GameWorld, station: StationID, region: RegionID? = nil) -> Bool {
+        guard let stop = world.station(id: station), stop.operationMode != .closed,
+              !stop.isDepot, !stop.isSignal else { return false }
+        if world.geoAnchor != nil && region != nil && Self.node(stop.name)?.region == region {
+            return true
+        }
+        for line in world.lines where !line.isFreight && line.stops.contains(station) {
+            if line.isHighSpeed { return true }
+            let real = world.acquisitions.first { $0.line == line.id }?.realLine ?? ""
+            if Self.isJapaneseShinkansen(real) || real == RealBranchLine.taiwanHighSpeedRail { return true }
+            if line.assignedTrains.contains(where: { id in
+                guard let train = world.train(id: id) else { return false }
+                return train.type?.isHighSpeed == true && train.execution != nil && !train.isDeadheading
+            }) { return true }
+        }
+        return world.trains.contains { train in
+            train.type?.isHighSpeed == true && !train.isDeadheading && train.execution != nil
+                && train.timetable.contains(where: { $0.station == station })
+                && world.assignedLine(of: train.id) == nil
+        }
+    }
+
+    private static func isJapaneseShinkansen(_ real: String) -> Bool {
+        real.hasPrefix("sanyoshinkansen:") || real.hasPrefix("tokaidoshinkansen:")
+            || real.hasPrefix("kyushushinkansen:")
+    }
+
     private static func node(_ name: String) -> ShinkansenCorridorNode? {
         ShinkansenCorridor.nodes.first {
             $0.name.ja == name || $0.name.zhHant == name || $0.name.en == name
@@ -106,8 +135,7 @@ public struct StationDepartureBoardAdvisor: Equatable, Sendable {
                 guard !line.isFreight, line.stops.contains(station) else { continue }
                 let ids = line.assignedTrains
                 let real = world.acquisitions.first { $0.line == line.id }?.realLine ?? ""
-                let japanese = real.hasPrefix("sanyoshinkansen:") || real.hasPrefix("tokaidoshinkansen:")
-                    || real.hasPrefix("kyushushinkansen:")
+                let japanese = StationDepartureBoardAdvisor.isJapaneseShinkansen(real)
                 let fast = japanese || line.isHighSpeed || real == RealBranchLine.taiwanHighSpeedRail
                 guard fast || ids.contains(where: { id in
                     guard let train = world.train(id: id) else { return false }

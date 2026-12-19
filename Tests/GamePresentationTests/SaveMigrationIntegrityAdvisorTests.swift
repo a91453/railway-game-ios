@@ -153,4 +153,58 @@ final class SaveMigrationIntegrityAdvisorTests: XCTestCase {
         XCTAssertEqual(library.headersRead, reads)
         XCTAssertEqual(try contents(), before)
     }
+
+    func testFractionalSecondTimestampProducesSameFingerprintAsWholeSecondAndGuardsNonFiniteDates() async throws {
+        let summary = SaveSummary(world: .newGame())
+        let fractional = SaveLibrary.Entry(
+            id: "autosave.json", kind: .autosave,
+            savedAt: Date(timeIntervalSince1970: 1_700_000_000.789),
+            summary: summary, problem: nil, listedVersion: 130, listedBytes: 1_024
+        )
+        let nonFinite = SaveLibrary.Entry(
+            id: "bad-date.json", kind: .manual,
+            savedAt: Date(timeIntervalSince1970: .infinity),
+            summary: summary, problem: nil, listedVersion: 130, listedBytes: 1_024
+        )
+        let reportResult = await Advisor.report(entries: [fractional, nonFinite], in: .english)
+        let report = try XCTUnwrap(reportResult)
+        let fingerprint = try XCTUnwrap(report.rows[0].fingerprint)
+        XCTAssertTrue(fingerprint.hasSuffix("e6a2b7f2a692ce05"), fingerprint)
+        XCTAssertNil(report.rows[1].fingerprint)
+    }
+
+    func testImmediateEntriesFromSaveRenameAndAutosaveSlotCarryMetadataAndFingerprint() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let library = SaveLibrary(directory: directory)
+        let world = GameWorld.newGame()
+        let fractionalDate = Date(timeIntervalSince1970: 1_700_000_000.456)
+
+        let manual = try library.save(world, as: .manual, at: fractionalDate)
+        let named = try library.save(world, as: .manual, at: fractionalDate.addingTimeInterval(60), named: "Main")
+        let renamed = try library.rename(manual, to: "Renamed")
+        let slot = try library.saveAutosaveSlot(world, at: fractionalDate.addingTimeInterval(-900)).entry
+
+        for item in [manual, named, renamed, slot] {
+            let fileBytes = try Data(contentsOf: directory.appendingPathComponent(item.id)).count
+            XCTAssertEqual(item.listedVersion, SavedGame.currentVersion)
+            XCTAssertEqual(item.listedBytes, fileBytes)
+        }
+
+        let immediateResult = await Advisor.report(entries: [slot, named, renamed], in: .english)
+        let immediate = try XCTUnwrap(immediateResult)
+        XCTAssertFalse(immediate.needsReview)
+        for row in immediate.rows {
+            XCTAssertTrue(row.compatibility.contains("No migration needed"), row.compatibility)
+            XCTAssertFalse(row.capacity.contains("unavailable"), row.capacity)
+            XCTAssertNotNil(row.fingerprint)
+        }
+
+        let listedResult = await Advisor.report(entries: library.entries(), in: .english)
+        let listed = try XCTUnwrap(listedResult)
+        let listedByID = Dictionary(uniqueKeysWithValues: listed.rows.map { ($0.id, $0.fingerprint) })
+        for row in immediate.rows {
+            XCTAssertEqual(row.fingerprint, listedByID[row.id] ?? nil)
+        }
+    }
 }

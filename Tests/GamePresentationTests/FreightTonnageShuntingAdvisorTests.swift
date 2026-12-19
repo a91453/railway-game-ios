@@ -180,4 +180,16 @@ final class FreightTonnageShuntingAdvisorTests: XCTestCase {
             }
         }
     }
+
+    func testCancelledSnapshotReturnsNilAndLiveSnapshotMatchesInit() async throws {
+        let (world, train) = try service()
+        let selection = try XCTUnwrap(Advisor.Selection(world: world, train: train))
+        let live = await Advisor.snapshot(world: world, selection: selection)
+        let sync = try XCTUnwrap(Advisor(world: world, selection: selection))
+        XCTAssertEqual(live?.result, sync.result)
+        let task = Task { await Advisor.snapshot(world: world, selection: selection) }
+        task.cancel()
+        let cancelled = await task.value
+        XCTAssertNil(cancelled)
+    }
 }

@@ -131,7 +131,7 @@ struct TrainControls: View {
                 }
                 if let freight = FreightTonnageShuntingAdvisor.Selection(world: session.world, train: train.id) {
                     FreightTonnageShuntingCard(session: session, selection: freight, revision: session.commandRevision)
-                        .id(freight)
+                        .id(train.id)
                 }
             } else {
                 Text("No train yet. Buy one, then select a station to place it.")
@@ -545,11 +545,9 @@ private struct FreightTonnageShuntingCard: View {
         .themeCard(padding: 8, cornerRadius: 10)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("train.freightTonnage")
-        .task(id: revision) {
+        .task(id: StableKey(selection, revision)) {
             let world = session.world
-            let estimate = await Task.detached(priority: .userInitiated) { [selection] in
-                FreightTonnageShuntingAdvisor(world: world, selection: selection)
-            }.value
+            let estimate = await FreightTonnageShuntingAdvisor.snapshot(world: world, selection: selection)
             guard !Task.isCancelled else { return }
             advice = estimate
             unavailable = estimate == nil

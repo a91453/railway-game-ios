@@ -465,7 +465,6 @@ private struct FleetTractionCard: View {
                 .monospacedDigit()
                 .fixedSize(horizontal: false, vertical: true)
                 .task(id: StableKey(session.commandRevision, session.world.trains.count, session.world.geoAnchor, language)) {
-                    report = nil
                     let snapshot = session.world
                     let result = await Advisor.report(in: snapshot, language: language)
                     guard !Task.isCancelled else { return }

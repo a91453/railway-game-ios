@@ -176,4 +176,96 @@ final class TractionPowerNeutralSectionAdvisorTests: XCTestCase {
         let result = await task.value
         XCTAssertNil(result)
     }
+
+    func testAllRegisteredRealStockModelKeysHaveElectrificationSupply() {
+        let farKeys = Set(Map3DTrainRegistry.sets.compactMap(\.far))
+        // Generic freight wagons, guided transit guideways and the Peak Tram funicular
+        // do not map to a single conventional railway electrification system.
+        let nonConventionalKeys: Set<String> = [
+            Map3DFreightWagons.emptyKey, Map3DFreightWagons.bulkKey,
+            Map3DFreightWagons.cementKey, Map3DFreightWagons.mixedKey,
+            Map3DGuidedMonorail.key, Map3DGuidedMaglev.key, Map3DGuidedSkyrail.key,
+            Map3DHKPeakTram.key,
+        ]
+        let missing = Map3DTrainRegistry.sets
+            .map(\.key)
+            .filter { !farKeys.contains($0) && !nonConventionalKeys.contains($0) }
+            .filter { Advisor.supply(forModelKey: $0) == nil }
+        XCTAssertEqual(missing, [], "Every registered real-stock 3D model key must have a supply classification")
+
+        let expected: [(String, ElectrificationSystem)] = [
+            (Map3DAonami1000.key, .dc1500Overhead),
+            (Map3DKintetsu2610.key, .dc1500Overhead),
+            (Map3DKintetsu5200.key, .dc1500Overhead),
+            (Map3DKintetsu5820.key, .dc1500Overhead),
+            (Map3DKintetsu80000.key, .dc1500Overhead),
+            (Map3DKintetsu9020.key, .dc1500Overhead),
+            (Map3DMeitetsu2000.key, .dc1500Overhead),
+            (Map3DMeitetsu2200.key, .dc1500Overhead),
+            (Map3DMeitetsu3500.key, .dc1500Overhead),
+            (Map3DKeikyuNew1000.key, .dc1500Overhead),
+            (Map3DFukuokaKaizukaLine.key, .dc1500Overhead),
+            (Map3DN700ST.key, .ac25k60Hz),
+            ("emu700", .ac25k60Hz),
+            ("pushPullE1000", .ac25k60Hz),
+            ("E500CK", .ac25k60Hz),
+            ("MINGRI", .ac25k60Hz),
+            ("STAR", .ac25k60Hz),
+            ("HAIFENG", .ac25k60Hz),
+            ("SHANLAN", .ac25k60Hz),
+            (Map3DKyushuTamatebako.key, .nonElectrified),
+            (Map3DKyushuYufuinNoMori.key, .nonElectrified),
+            ("dieselExpress", .nonElectrified),
+            ("R100CK", .nonElectrified),
+            ("R200CK", .nonElectrified),
+            ("BLUE", .nonElectrified),
+            ("SUMMER", .nonElectrified),
+            ("STEAM", .nonElectrified),
+            (Map3DMTRAirportLine.expressKey, .dc1500Overhead),
+            (Map3DMTRAirportLine.tungChungKey, .dc1500Overhead),
+            (Map3DMTRUrbanLine.key, .dc1500Overhead),
+            (Map3DMTRSouthIslandLine.key, .dc1500Overhead),
+            (Map3DMTRDisneylandLine.key, .dc1500Overhead),
+            (Map3DMTREastRailLine.key, .ac25k50Hz),
+            (Map3DMTRTuenMaLine.key, .ac25k50Hz),
+            (Map3DFinlandSr2.key, .ac25k50Hz),
+            (Map3DFinlandSr3.key, .ac25k50Hz),
+            (Map3DFinlandSleeper.key, .ac25k50Hz),
+            (Map3DFinlandSleeper.sr3Key, .ac25k50Hz),
+            ("wenhu", .dc750ThirdRail),
+            (Map3DTrainSet.wenhuVAL256Key, .dc750ThirdRail),
+            (Map3DTrainSet.wenhu370Key, .dc750ThirdRail),
+            (Map3DTrainSet.taoyuanAirport2000Key, .dc750ThirdRail),
+            (Map3DNagasakiTram.Unit.type3000.key, .dc600Tramway),
+            (Map3DNagasakiTram.Unit.type5000.key, .dc600Tramway),
+            (Map3DNagasakiTram.Unit.type6000.key, .dc600Tramway),
+            (Map3DKagoshimaTram.Unit.type1000.key, .dc600Tramway),
+            (Map3DKagoshimaTram.Unit.type7000.key, .dc600Tramway),
+            (Map3DKagoshimaTram.Unit.type7500.key, .dc600Tramway),
+        ]
+        for (key, system) in expected {
+            XCTAssertEqual(Advisor.supply(forModelKey: key), system, "Unexpected supply for \(key)")
+        }
+    }
+
+    func testHongKongAndFinlandAcquiredLinesAreClassifiedWithoutUnknownStock() async throws {
+        var world = try makeWorld(balance: 10_000_000)
+        let track = TestLine(tiles: 7)
+        try track.build(in: &world)
+        let a = try track.buildStation(named: "Alpha", beside: 1, at: 0, in: &world)
+        let b = try track.buildStation(named: "Beta", beside: 3, at: 0, in: &world)
+        for realLine in ["hkmtr:TWL", "hkmtr:SIL", "hkmtr:DRL", "hkmtr:EAL", "hkmtr:TML", "vr:IC"] {
+            let line = try world.createLine(named: realLine, stops: [a, b])
+            let train = try world.purchaseTrain(named: "T-\(realLine)")
+            try world.assignTrain(train.id, to: line.id)
+            world.acquisitions.append(LineAcquisition(realLine: realLine, line: line.id, day: 0, value: .zero))
+        }
+        let result = try await report(world)
+        XCTAssertFalse(result.supplies.contains { $0.system == nil }, "No acquired HK or Finland stock should be unclassified")
+        let counts = Dictionary(uniqueKeysWithValues: result.supplies.compactMap { row in
+            row.system.map { ($0, row.count) }
+        })
+        XCTAssertEqual(counts[.dc1500Overhead], 3)
+        XCTAssertEqual(counts[.ac25k50Hz], 3)
+    }
 }

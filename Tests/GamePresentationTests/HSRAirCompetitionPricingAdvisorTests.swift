@@ -244,6 +244,7 @@ final class HSRAirCompetitionPricingAdvisorTests: XCTestCase {
         let quote = try XCTUnwrap(section.range(of: "world.corridorCompetitionInsight(for: inputs.proposedRules, in: language)"))
         XCTAssertLessThan(task.lowerBound, background.lowerBound)
         XCTAssertLessThan(background.lowerBound, quote.lowerBound)
+        XCTAssertTrue(section.contains("withTaskCancellationHandler"))
         XCTAssertTrue(section.contains("guard !Task.isCancelled"))
         XCTAssertTrue(text.contains(".accessibilityIdentifier(\"economy.corridorCompetition\")"))
         for color in ["case .premiumRoom: Theme.success", "case .withinCeiling: Theme.textSecondary", "case .overCeiling: Theme.warning"] {
@@ -272,5 +273,16 @@ final class HSRAirCompetitionPricingAdvisorTests: XCTestCase {
         for line in [insight.texts.corridor, insight.texts.delay, insight.texts.health, insight.texts.air ?? ""] {
             XCTAssertFalse(line.contains("riders") || line.contains("Longest"), line)
         }
+    }
+
+    func testCancelledSnapshotReturnsNilAndLiveMatchesSync() async throws {
+        var built = try world(kms: [0, 345])
+        try built.world.setLinePerformance(built.line, to: .highSpeed)
+        let live = await CorridorPricingCompetitionInsight.snapshot(world: built.world, in: .english)
+        XCTAssertEqual(live, built.world.corridorCompetitionInsight(in: .english))
+        let task = Task { await CorridorPricingCompetitionInsight.snapshot(world: built.world, in: .english) }
+        task.cancel()
+        let cancelled = await task.value
+        XCTAssertNil(cancelled)
     }
 }

@@ -121,6 +121,7 @@ Direct	直通
 Direct or Change: How the Trip Feels	直通か乗り換えか：体感所要時間
 Direct passengers to the replacement buses.	代行バスに案内します。
 Direct some passengers to Taiwan Railway express trains.	一部の乗客を台鉄の自強号に案内します。
+Direct some passengers to parallel trunk express trains.	一部の乗客を代替の幹線特急列車に案内します。
 Direct train	直通
 Discovery	巡礼
 Dismiss building info	建物情報を閉じる
@@ -667,6 +668,7 @@ High-speed line upkeep	高速鉄道維持費
 High-speed line upkeep (daily)	高速鉄道維持費（日次）
 High-speed rail	高速鉄道
 High-speed rail departures	高速鉄道の発車案内
+High-speed rail sample	高速鉄道の試算例
 High-speed riders pay the fare between their two stations, not the fares above: {0} to {1} ({2}–{3}).	高速鉄道の乗客は上の運賃ではなく、2駅間の運賃を払います：{0}〜{1}（{2}–{3}）。
 High-speed riders pay {0} a kilometre, or the fare above when it is more.	高速鉄道の乗客は1 kmあたり{0}を払います。上の運賃の方が高ければそちらを払います。
 High-speed set	高速鉄道車両

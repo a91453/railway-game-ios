@@ -203,6 +203,7 @@ enum HSRAirCompetitionPricingAdvisor {
         var total: Int64 = 0
         var count: Int64 = 0
         for trip in world.tripLog where trip.line == line.id && !trip.isDeadhead {
+            if Task.isCancelled { return (0, .noRecord) }
             if let delay = trip.delay {
                 total += max(0, delay)
                 count += 1
@@ -211,6 +212,7 @@ enum HSRAirCompetitionPricingAdvisor {
         var source = CorridorDelaySource.finishedTrips(Int(count))
         if count == 0 {
             for train in line.assignedTrains {
+                if Task.isCancelled { return (0, .noRecord) }
                 if let late = world.lateness(of: train) {
                     total += max(0, late)
                     count += 1
@@ -245,6 +247,7 @@ enum HSRAirCompetitionPricingAdvisor {
         lazy var stations = Dictionary(world.stations.lazy.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         var best: (line: ServiceLine, units: Int64)?
         for line in world.lines where !line.isFreight && !line.stops.isEmpty && include(line) {
+            if Task.isCancelled { return nil }
             let units = lengthUnits(of: line, in: stations)
             guard units > 0 else { continue }
             if best == nil || units > best!.units || (units == best!.units && line.id.rawValue < best!.line.id.rawValue) {
@@ -335,7 +338,7 @@ extension GameWorld {
     /// two stations apart, or longer than any tier runs.
     public func corridorCompetitionInsight(for proposedRules: FareRules? = nil, in language: DisplayLanguage) -> CorridorPricingCompetitionInsight? {
         typealias Advisor = HSRAirCompetitionPricingAdvisor
-        guard accounts.mode == .management, let longest = Advisor.longestLine(in: self) else { return nil }
+        guard !Task.isCancelled, accounts.mode == .management, let longest = Advisor.longestLine(in: self) else { return nil }
         let line = longest.line
         let km = Advisor.kilometres(longest.units)
         guard let tier = Advisor.tier(of: line, km: km, in: self),
@@ -351,6 +354,7 @@ extension GameWorld {
         let fareNow = Advisor.corridorFare(accounts.effectiveFareRules, from: first, to: far, highSpeed: line.isHighSpeed, in: self)
         let fareProposed = proposedRules.map { Advisor.corridorFare($0, from: first, to: far, highSpeed: line.isHighSpeed, in: self) } ?? fareNow
         let delay = Advisor.averageDelay(of: line, in: self)
+        guard !Task.isCancelled else { return nil }
 
         // The fare charged now is the engine's reference fare; the one on
         // the stepper is that reference moved by the same ratio.
@@ -407,6 +411,17 @@ extension GameWorld {
             "If an on-time direct high-speed line ran these \(km) km, trains would carry about \(rail)% of travellers and planes \(air)%.",
             "若有準點的高鐵直達車跑這 \(km) 公里，火車約載 \(rail)% 旅客，飛機 \(air)%。"
         )
+    }
+}
+
+extension CorridorPricingCompetitionInsight {
+    /// Decision 1655: compute ``GameWorld/corridorCompetitionInsight(for:in:)``
+    /// off the main actor with structured task cancellation.
+    @concurrent public static func snapshot(
+        world: GameWorld, proposedRules: FareRules? = nil, in language: DisplayLanguage
+    ) async -> Self? {
+        guard !Task.isCancelled else { return nil }
+        return world.corridorCompetitionInsight(for: proposedRules, in: language)
     }
 }
 
