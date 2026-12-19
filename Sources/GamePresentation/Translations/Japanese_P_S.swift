@@ -782,6 +782,7 @@ Small station bell	小駅のベル
 Small town	小さな町
 Smallest first	少ない順
 Soft, intimate felt hammers for night runs	夜行や普通列車に合う柔らかなフェルト音
+Softens city buildings and ground into warm architectural clay while keeping tracks, trains, stations and water vivid.	街の建物や地面を柔らかな白模型に抑え、線路・列車・駅・水辺の色を鮮やかに際立たせます。
 Solar Noon	太陽正午
 Sold outside	域外販売収入
 Sold outside (hourly)	域外販売（毎時）

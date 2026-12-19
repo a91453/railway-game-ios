@@ -99,6 +99,12 @@ public struct Map3DScene: Sendable {
         /// largest first, and how many of them each far level draws.
         public var farCanopy: [Map3DBoxInstance] = []
         public var farCanopySteps = Map3DFarDetail.Steps()
+        /// Decision 1651 (`YEO-4`): contiguous index ranges of station
+        /// buildings (`ownColourNear` in ``mesh``, `ownColourFar` in ``far``)
+        /// so Clay Overview Mode keeps station exteriors vivid with zero extra
+        /// draw calls when Clay Mode is off.
+        public var stationNearRange: Range<Int> = 0..<0
+        public var stationFarRange: Range<Int> = 0..<0
 
         /// Decision 455: ``far`` and ``farBoxes`` as one mesh, the boxes as
         /// the app's shader draws them.

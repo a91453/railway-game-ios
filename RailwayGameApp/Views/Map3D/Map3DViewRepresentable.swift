@@ -90,6 +90,8 @@ struct Map3DView: UIViewRepresentable {
     let transitMarks: Map3DTransitMarkState
     /// Decision 672: the tunnels and their trains seen through the ground.
     let showsUnderground: Bool
+    /// Decision 1651 (`YEO-4`): optional Architectural Clay / Transit Overview mode (`false` by default).
+    var showsClayOverview = Map3DClayOverviewConfig.defaultEnabled
     /// Decision 1186 (`TRAIN-SIM-3D-CAB`): whether to show the 3D cab interior when in `.cab` follow mode.
     var showsCabInterior = Map3DCabViewMode.defaultShowsCabInterior
     /// Playable 3D (Step 1): whether a management sheet currently covers the
@@ -193,6 +195,7 @@ struct Map3DView: UIViewRepresentable {
         view.lighting = lighting
         view.weather = weather
         view.rain = rain
+        view.showsClayOverview = showsClayOverview
         view.showsCabInterior = showsCabInterior
         view.onStats = onStats
         view.quality = quality

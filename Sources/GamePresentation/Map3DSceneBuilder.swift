@@ -580,10 +580,19 @@ extension Map3DScene {
                     Map3DSnowGround.cover(&mesh)
                     Map3DSnowGround.cover(&far)
                 }
+                let stationNearStart = mesh.indices.count
                 if let own = ownColourNear.removeValue(forKey: key) { mesh.appendOnce(own) }
+                let stationNearRange = stationNearStart..<mesh.indices.count
                 // Always drawn, whatever the far view leaves out of the
                 // city round it (REVIEW-L20 P2-1).
-                if let own = ownColourFar.removeValue(forKey: key) { Map3DFarDetail.appendAlwaysDrawn(own, to: &far, steps: &farSteps.indices) }
+                var stationFarRange = 0..<0
+                if let own = ownColourFar.removeValue(forKey: key) {
+                    let before = far.indices.count
+                    let insertion = farSteps.indices.isEmpty ? before : min(farSteps.indices.counts[Map3DFarDetail.always], before)
+                    Map3DFarDetail.appendAlwaysDrawn(own, to: &far, steps: &farSteps.indices)
+                    let added = far.indices.count - before
+                    if added > 0 { stationFarRange = insertion..<(insertion + added) }
+                }
                 let rawProps = props.removeValue(forKey: key) ?? []
                 let chunkSigns = signs.removeValue(forKey: key) ?? []
                 // The props too: the renderer leaves out a chunk whose box
@@ -630,6 +639,8 @@ extension Map3DScene {
                 chunk.farCanopy = canopy.boxes
                 chunk.farCanopySteps = canopy.steps
                 chunk.raisedDeck = state.elevated.deckChunks.contains(key)
+                chunk.stationNearRange = stationNearRange
+                chunk.stationFarRange = stationFarRange
                 built.append(chunk)
             }
             if wanted != nil {

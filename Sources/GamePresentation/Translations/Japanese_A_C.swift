@@ -806,6 +806,7 @@ Civic Building	公共施設
 Civil Aviation Administration	交通部民用航空局
 Class A Simple Station	甲種簡易駅
 Class B Simple Station	乙種簡易駅
+Clay Overview	白模型俯瞰
 Clean View	クリア視界
 Clear	クリア
 Clear Estimate	見積をクリア
