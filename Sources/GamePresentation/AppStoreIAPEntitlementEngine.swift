@@ -1,13 +1,14 @@
-// Decision 1522, aligned by Decision 1649 (docs/decisions/1649.md): the
-// deterministic engine behind `AppStoreIAPEntitlementRegistry`. It resolves
-// the five-layer local/Keychain free-starter fallback (without relying on a
-// Price Tier 0 App Store non-consumable), merges StoreKit transactions
-// (idempotent, order-free, signatures filtered, refunds applied), derives
-// what the player owns under the single-bundle 1A lineup, guards purchases
-// against charging twice, keeps refunded regions' existing saves playable and
-// saveable while locking only non-free new games (4A, zero save deletion),
-// decides offline play and the Restore Purchases result, and runs the sixteen
-// standard cases.
+// Decision 1522, aligned by Decision 1649 (docs/decisions/1649.md) and
+// Decision 1656 (docs/decisions/1656.md): the deterministic engine behind
+// `AppStoreIAPEntitlementRegistry`. It resolves the five-layer local/Keychain
+// free-starter fallback (without relying on a Price Tier 0 App Store
+// non-consumable), merges StoreKit transactions (idempotent, order-free,
+// signatures filtered, refunds applied), derives what the player owns under
+// the single-bundle 1A lineup, guards purchases against charging twice and
+// blocks reclaiming refunded regions as free starters, keeps refunded regions'
+// existing saves playable and saveable while locking only non-free new games
+// (4A, zero save deletion), decides offline play and the Restore Purchases
+// result, and runs the sixteen standard cases.
 //
 // No StoreKit, no clock, no randomness: the caller passes every transaction,
 // fallback input and timestamp. Integer arithmetic only.
@@ -74,6 +75,19 @@ public struct IAPEntitlementSnapshot: Sendable, Equatable, Codable {
     public var conflictingKeyCount: Int
     /// Verified, non-revoked StoreKit paid purchases (what a restore brings back).
     public var verifiedActiveCount: Int
+
+    /// Regions covered by any revoked/refunded product, in `IAPRegion.allCases` order.
+    public var revokedRegions: [IAPRegion] {
+        var covered: Set<IAPRegion> = []
+        for product in revokedProducts {
+            if let region = product.region {
+                covered.insert(region)
+            } else {
+                covered.formUnion(IAPRegion.allCases)
+            }
+        }
+        return IAPRegion.allCases.filter { covered.contains($0) }
+    }
 }
 
 public struct IAPPurchaseDecision: Sendable, Equatable, Codable {
@@ -186,9 +200,17 @@ public enum AppStoreIAPEntitlementEngine {
         let records = merged.records
 
         let fallback = resolveStarter(from: ledger.starterFallback)
+        let paidStoreKit = records.filter {
+            $0.product.isStoreKitProduct && ($0.state == .verifiedActive || $0.state == .revokedRefunded)
+        }
         let starters = records.filter { $0.product.kind == .starterFreeRegion }
         let effectiveStarterEvent = starters
-            .filter { $0.state == .verifiedActive }
+            .filter { starter in
+                guard starter.state == .verifiedActive else { return false }
+                return !paidStoreKit.contains { paid in
+                    paid.key.purchaseTimestampSec <= starter.key.purchaseTimestampSec
+                }
+            }
             .min { lhs, rhs in
                 if lhs.key.purchaseTimestampSec != rhs.key.purchaseTimestampSec {
                     return lhs.key.purchaseTimestampSec < rhs.key.purchaseTimestampSec
@@ -208,7 +230,8 @@ public enum AppStoreIAPEntitlementEngine {
             starterSource = .unselectedFirstLaunch
         }
         let starterLocked = fallback.isLocked
-            || starters.contains { $0.state == .verifiedActive || $0.state == .revokedRefunded }
+            || effectiveStarterEvent != nil
+            || starters.contains { $0.state == .revokedRefunded }
 
         let active = records.filter { $0.state == .verifiedActive }
         let activeStoreKit = active.filter { $0.product.isStoreKitProduct }
@@ -294,15 +317,21 @@ public enum AppStoreIAPEntitlementEngine {
         )
     }
 
-    /// The free first region (aligned to IAP-0 / 107). Already owned: blocked
-    /// (free pick not spent). Already chosen/resolved via any fallback layer:
-    /// blocked. Otherwise written to Layer 1 (`launcherPreferencesFreeMap`)
-    /// and Layer 2 (`keychainFreeMap`), never creating a Price Tier 0 StoreKit
-    /// transaction.
+    /// The free first region (aligned to IAP-0 / 107 / Decision 1649 §5 /
+    /// Decision 1656). Already owned: blocked (free pick not spent). Previously
+    /// covered by a refunded/revoked grant (including a refunded all-regions
+    /// bundle): blocked with `.refundedRegionNotEligible` (matching
+    /// `AppStoreStoreKitFamilyRevocationEngine.pickGate`). Already
+    /// chosen/resolved via any fallback layer: blocked. Otherwise written to
+    /// Layer 1 (`launcherPreferencesFreeMap`) and Layer 2 (`keychainFreeMap`),
+    /// never creating a Price Tier 0 StoreKit transaction.
     public static func claimStarter(_ region: IAPRegion, ledger: IAPLedger) -> IAPStarterClaimResult {
         let snap = snapshot(of: ledger)
         if snap.ownedRegions.contains(region) {
             return IAPStarterClaimResult(verdict: .alreadyOwnedBlocked, ledger: ledger)
+        }
+        if snap.revokedRegions.contains(region) {
+            return IAPStarterClaimResult(verdict: .refundedRegionNotEligible, ledger: ledger)
         }
         if snap.starterRegionLocked {
             return IAPStarterClaimResult(verdict: .starterAlreadyLockedBlocked, ledger: ledger)

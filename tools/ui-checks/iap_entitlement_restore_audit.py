@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Decision 1522 (aligned by Decision 1649 / IAP-0b): audit of the App Store 1.0
-region-unlock entitlement contract.
+"""Decision 1522 (aligned by Decision 1649 / IAP-0b and Decision 1656): audit of
+the App Store 1.0 region-unlock entitlement contract.
 
 Reads Sources/GamePresentation/AppStoreIAPEntitlementSpec.swift,
 Sources/GamePresentation/AppStoreIAPEntitlementEngine.swift and
-docs/decisions/1649.md, recomputes the sixteen standard cases with the same
+docs/decisions/1656.md, recomputes the sixteen standard cases with the same
 integer and set rules (an independent Python copy of the engine), and checks
 them verbatim against the Swift registry, its FNV-1a 64 pin and the decision.
 
@@ -18,18 +18,23 @@ Standard library only.
 from __future__ import annotations
 
 import argparse
+from hashlib import sha256
 import re
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+from audit_hygiene import FORBIDDEN, TEST_DIGESTS, contains_forbidden
+
 SPEC_PATH = ROOT / "Sources/GamePresentation/AppStoreIAPEntitlementSpec.swift"
 ENGINE_PATH = ROOT / "Sources/GamePresentation/AppStoreIAPEntitlementEngine.swift"
-DOC_PATH = ROOT / "docs/decisions/1649.md"
+TESTS_PATH = ROOT / "Tests/GamePresentationTests/AppStoreIAPEntitlementTests.swift"
+DOC_PATH = ROOT / "docs/decisions/1656.md"
 
 HEADING = (
-    "### 1649. App Store 1.0 內購規格定案對齊：單一全地圖解鎖、四選一實景區、4A 存檔保護與五層首區回推"
-    "（IAP-0b）"
+    "### 1656. 對齊 AppStoreIAPEntitlementEngine 退款區禁轉免費首區保護並遷移兩支 IAP 審計腳本至共用衛生摘要"
+    "（2026-12-20）"
 )
 REGIONS = ["taiwan", "hongKong", "kyushuYamaguchi", "kansai"]
 KINDS = ["starterFreeRegion", "allRegionsBundle"]
@@ -46,7 +51,8 @@ RESTORE_OUTCOMES = ["restoredCount", "noPurchasesFound", "networkUnavailableKept
 ACCESS = ["verifiedOnline", "cachedPlayable", "cachedPlayableReverifyWhenOnline"]
 VERDICTS = [
     "allowedPurchase", "allowedFreeClaim", "alreadyOwnedBlocked",
-    "awaitingApprovalBlocked", "starterAlreadyLockedBlocked", "notPurchasable",
+    "awaitingApprovalBlocked", "refundedRegionNotEligible",
+    "starterAlreadyLockedBlocked", "notPurchasable",
 ]
 NAMESPACES = {"AppStoreIAPEntitlementRegistry", "AppStoreIAPEntitlementEngine"}
 REQUIRED_RESOLVED = {
@@ -61,12 +67,6 @@ REQUIRED_PENDING = {
     "familySharingEnrollment",
     "legacyFreeUpgradeFirstLockedBuild",
 }
-# Built from pieces so this file does not itself contain the words it bans.
-FORBIDDEN = [
-    "@" + "claude", "/" + "Users/", "chien" + "linyeh", "railway-assets" + "-private",
-    "railway-reference" + "-private", "duet" + "-ultra", "Swift" + "RailMac", "update" + "/",
-    "reference" + "_snapshot", "rail" + "-reference", "site_archive" + "_clean",
-]
 FLOAT_TYPES = re.compile(r"\b(Double|Float|Float32|Float64|Float80|CGFloat|Decimal|NSDecimalNumber)\b")
 FNV_OFFSET = 0xCBF29CE484222325
 FNV_PRIME = 0x100000001B3
@@ -245,15 +245,30 @@ class Model:
         fallback = fallback or {}
         records, rejected, conflicts = self.merge(events)
         fb_region, fb_source = self.resolve_starter(fallback)
+        paid_storekit = [
+            r for r in records
+            if self.is_storekit(r[1]) and r[2] in ("verifiedActive", "revokedRefunded")
+        ]
         starters = [r for r in records if r[1][0] == "starterFreeRegion"]
-        live = sorted((r for r in starters if r[2] == "verifiedActive"), key=lambda r: (r[0][1], r[0][0]))
+        live = sorted(
+            (
+                r for r in starters
+                if r[2] == "verifiedActive"
+                and not any(p[0][1] <= r[0][1] for p in paid_storekit)
+            ),
+            key=lambda r: (r[0][1], r[0][0]),
+        )
         if fb_region is not None:
             starter, source = fb_region, fb_source
         elif live:
             starter, source = live[0][1][1], "keychainFreeMap"
         else:
             starter, source = None, "unselectedFirstLaunch"
-        locked = (fb_region is not None) or any(r[2] in ("verifiedActive", "revokedRefunded") for r in starters)
+        locked = (
+            (fb_region is not None)
+            or bool(live)
+            or any(r[2] == "revokedRefunded" for r in starters)
+        )
         active = [r for r in records if r[2] == "verifiedActive"]
         active_storekit = [r for r in active if self.is_storekit(r[1])]
         bundle = any(r[1][0] == "allRegionsBundle" for r in active_storekit)
@@ -280,6 +295,7 @@ class Model:
             "bundle": bundle,
             "pending": self.sorted_unique(pending),
             "revoked": self.sorted_unique([r[1] for r in revoked]),
+            "revoked_regions": [g for g in self.regions if g in revoked_regions],
             "saves": saves,
             "rejected": rejected,
             "conflicts": conflicts,
@@ -348,6 +364,8 @@ class Model:
                 s = self.snapshot(events, fallback)
                 if region in s["owned"]:
                     verdict = "alreadyOwnedBlocked"
+                elif region in s["revoked_regions"]:
+                    verdict = "refundedRegionNotEligible"
                 elif s["locked"]:
                     verdict = "starterAlreadyLockedBlocked"
                 else:
@@ -405,7 +423,15 @@ class Model:
 # ---------------------------------------------------------------- the audit
 
 
-def audit(spec_text: str, engine_text: str, doc_text: str) -> list[str]:
+def audit(
+    spec_text: str,
+    engine_text: str,
+    doc_text: str,
+    test_text: str | None = None,
+    audit_text: str | None = None,
+    *,
+    digests=FORBIDDEN,
+) -> list[str]:
     errors: list[str] = []
     try:
         spec = parse_spec(spec_text)
@@ -511,6 +537,7 @@ def audit(spec_text: str, engine_text: str, doc_text: str) -> list[str]:
     for needle in (
         "1522",
         "1569",
+        "1649",
         "1A",
         "2A",
         "3A",
@@ -518,15 +545,21 @@ def audit(spec_text: str, engine_text: str, doc_text: str) -> list[str]:
         "5A",
         "existingSavePlayableNewGameLocked",
         "launcherPreferencesFreeMap",
+        "refundedRegionNotEligible",
         "--pending",
     ):
         if needle not in doc_text:
             errors.append(f"decision lacks {needle!r}")
 
-    for label, text in (("spec", spec_text), ("engine", engine_text), ("decision", doc_text)):
-        for word in FORBIDDEN:
-            if word in text:
-                errors.append(f"{label}: forbidden word")
+    for label, text in (
+        ("spec", spec_text),
+        ("engine", engine_text),
+        ("decision", doc_text),
+        ("tests", test_text or ""),
+        ("audit", audit_text or ""),
+    ):
+        if contains_forbidden(text, digests):
+            errors.append(f"{label}: forbidden word")
     return errors
 
 
@@ -538,15 +571,23 @@ def read_all() -> tuple[str, str, str]:
     )
 
 
+def read_tests() -> str | None:
+    return TESTS_PATH.read_text(encoding="utf-8") if TESTS_PATH.exists() else None
+
+
+def read_self() -> str:
+    return Path(__file__).read_text(encoding="utf-8")
+
+
 def cmd_check() -> int:
-    errors = audit(*read_all())
+    errors = audit(*read_all(), read_tests(), read_self())
     for error in errors:
         print(f"FAIL {error}")
     if errors:
         return 1
     spec = parse_spec(read_all()[0])
     print(
-        f"OK decision 1522 (aligned 1649): {len(spec['cases'])} standard cases verbatim, "
+        f"OK decision 1522 (aligned 1649 / 1656): {len(spec['cases'])} standard cases verbatim, "
         f"{len(spec['scenarios'])} scenarios, digest 0x{spec['digest']:016x}, "
         f"{len(spec['resolved'])} resolved IAP-0 decisions, {len(spec['pending'])} pending ASC values"
     )
@@ -605,15 +646,14 @@ def tampers(spec: str, engine: str, doc: str):
     yield "resolved save policy changed", sub(spec, 'value: "existingSavePlayableNewGameLocked"', 'value: "readOnlyLockedUntilRepurchased"'), engine, doc
     yield "pending ASC key dropped", sub(spec, 'IAPPendingOwnerDecision(key: "appStoreProductIdentifiers"', 'IAPPendingOwnerDecision(key: "appStoreIds"'), engine, doc
     yield "pending gameDefault empty", sub(spec, 'gameDefault: "none"', 'gameDefault: ""'), engine, doc
-    yield "heading", spec, engine, sub(doc, "### 1649.", "### 1650.")
+    yield "heading", spec, engine, sub(doc, "### 1656.", "### 1657.")
     yield "doc line dropped", spec, engine, sub(doc, parsed["cases"][4]["expected"], "C05|")
     yield "doc lacks 4A", spec, engine, doc.replace("4A", "4B")
-    yield "doc forbidden word", spec, engine, doc + "\n" + FORBIDDEN[1] + "x\n"
-    yield "engine forbidden word", spec, engine + "\n// " + FORBIDDEN[9] + "\n", doc
     yield "not Sendable", sub(spec, "public struct IAPLedger: Sendable, Equatable, Codable", "public struct IAPLedger: Equatable, Codable"), engine, doc
     yield "save files deleted", sub(spec, "saveFilesDeletedByEngine = 0", "saveFilesDeletedByEngine = 1"), engine, doc
     yield "restore outcome renamed", sub(spec, "    case noPurchasesFound\n", "    case nothingRestored\n"), engine, doc
     yield "verdict dropped", sub(spec, "    case alreadyOwnedBlocked\n", ""), engine, doc
+    yield "refunded verdict dropped", sub(spec, "    case refundedRegionNotEligible\n", ""), engine, doc
     yield "script changed", sub(spec, "access offline 269205", "access offline 9269205"), engine, doc
 
 
@@ -629,11 +669,12 @@ def selftest() -> int:
     expect("fnv foobar", fnv1a64("foobar") == 0x85944171F73967E8)
 
     spec_text, engine_text, doc_text = read_all()
+    test_text, audit_text = read_tests(), read_self()
     spec = parse_spec(spec_text)
     ranks = parse_ranks(engine_text)
     model = Model(spec, ranks)
 
-    expect("pristine passes", audit(spec_text, engine_text, doc_text) == [])
+    expect("pristine passes", audit(spec_text, engine_text, doc_text, test_text, audit_text) == [])
     ev = lambda i, s, key, state: ((i, s), model.product(key), state)  # noqa: E731
     one = [ev(5, 10, "allRegionsBundle", "verifiedActive"), ev(5, 10, "allRegionsBundle", "revokedRefunded")]
     expect("merge order free", model.merge(one) == model.merge(list(reversed(one))))
@@ -657,10 +698,70 @@ def selftest() -> int:
     expect("5-layer fallback order", model.resolve_starter({"airroute": "kyushuYamaguchi", "save": "kansai"}) == ("kyushuYamaguchi", "airRoutesOpenedFirst"))
     expect("bad command raises", _raises(lambda: model.run("X", "teleport")))
 
+    refund_claim = model.run(
+        "R1",
+        "ev 3001 100 allRegionsBundle verifiedActive; ev 3001 100 allRegionsBundle revokedRefunded; claim taiwan; claim kansai; snap",
+    )
+    expect(
+        "refunded bundle blocks unselected starter claim",
+        "claim taiwan=refundedRegionNotEligible|claim kansai=refundedRegionNotEligible|snap owned=- starter=- source=unselectedFirstLaunch locked=0"
+        in refund_claim,
+    )
+    single_revoked = model.run(
+        "R2",
+        "ev 1001 100 starterFreeRegion.taiwan revokedRefunded; claim taiwan; claim hongKong",
+    )
+    expect(
+        "single-region revoked starter blocks refunded region and locks other region",
+        single_revoked == "R2|claim taiwan=refundedRegionNotEligible|claim hongKong=starterAlreadyLockedBlocked",
+    )
+    post_refund_legacy = model.snapshot([
+        ev(3001, 100, "allRegionsBundle", "verifiedActive"),
+        ev(3001, 100, "allRegionsBundle", "revokedRefunded"),
+        ev(9001, 250, "starterFreeRegion.kansai", "verifiedActive"),
+    ])
+    expect(
+        "post-purchase legacy starter cannot reclaim refunded bundle",
+        post_refund_legacy["owned"] == [] and post_refund_legacy["starter"] is None and not post_refund_legacy["locked"],
+    )
+
+    expect(
+        "shared TEST_DIGESTS catches clean files",
+        any("forbidden word" in e for e in audit(spec_text, engine_text, doc_text, test_text, audit_text, digests=TEST_DIGESTS)),
+    )
+    probe = "hygiene" + "_probe_1656"
+    marker_digest = {len(probe): {sha256(probe.encode("utf-8")).hexdigest()}}
+    expect("marker digest clean", audit(spec_text, engine_text, doc_text, test_text, audit_text, digests=marker_digest) == [])
+    expect(
+        "doc forbidden word caught",
+        audit(spec_text, engine_text, doc_text + "\n" + probe.swapcase() + "\n", test_text, audit_text, digests=marker_digest)
+        == ["decision: forbidden word"],
+    )
+    expect(
+        "engine forbidden word caught",
+        audit(spec_text, engine_text + "\n// " + probe + "\n", doc_text, test_text, audit_text, digests=marker_digest)
+        == ["engine: forbidden word"],
+    )
+    expect(
+        "spec forbidden word caught",
+        audit(spec_text + "\n// " + probe + "\n", engine_text, doc_text, test_text, audit_text, digests=marker_digest)
+        == ["spec: forbidden word"],
+    )
+    expect(
+        "tests forbidden word caught",
+        audit(spec_text, engine_text, doc_text, (test_text or "") + "\n// " + probe + "\n", audit_text, digests=marker_digest)
+        == ["tests: forbidden word"],
+    )
+    expect(
+        "audit forbidden word caught",
+        audit(spec_text, engine_text, doc_text, test_text, audit_text + "\n# " + probe + "\n", digests=marker_digest)
+        == ["audit: forbidden word"],
+    )
+
     count = 0
     for name, s, e, d in tampers(spec_text, engine_text, doc_text):
         count += 1
-        if not audit(s, e, d):
+        if not audit(s, e, d, digests={}):
             failures.append(f"tamper not caught: {name}")
     expect("at least 40 tampers", count >= 40)
 

@@ -1,12 +1,13 @@
-// Decision 1522, aligned by Decision 1649 (docs/decisions/1649.md): the
-// App Store 1.0 region-unlock entitlement contract (IAP-0 options 1A/2A/4A
-// and 5-layer local/Keychain free-starter fallback). Pure values only: the
-// four launch real-world 4-pick-1 regions, the single non-consumable
-// `allRegionsBundle` plus non-StoreKit `starterFreeRegion` record, the
-// five-layer starter fallback, the four transaction states, the offline grace
-// constant, the early-bird and future expansion step-up pricing constants,
-// twelve App Review / player scenarios and sixteen standard cases whose
-// verbatim output `AppStoreIAPEntitlementEngine` and
+// Decision 1522, aligned by Decision 1649 (docs/decisions/1649.md) and
+// Decision 1656 (docs/decisions/1656.md): the App Store 1.0 region-unlock
+// entitlement contract (IAP-0 options 1A/2A/4A and 5-layer local/Keychain
+// free-starter fallback). Pure values only: the four launch real-world
+// 4-pick-1 regions, the single non-consumable `allRegionsBundle` plus
+// non-StoreKit `starterFreeRegion` record, the five-layer starter fallback,
+// the four transaction states, the offline grace constant, the early-bird and
+// future expansion step-up pricing constants, twelve App Review / player
+// scenarios and sixteen standard cases whose verbatim output
+// `AppStoreIAPEntitlementEngine` and
 // `tools/ui-checks/iap_entitlement_restore_audit.py` both recompute.
 //
 // Nothing here talks to StoreKit, and nothing reads it yet: the StoreKit 2
@@ -225,6 +226,8 @@ public enum IAPPurchaseVerdict: String, Sendable, Equatable, Codable, CaseIterab
     case alreadyOwnedBlocked
     /// The same product is waiting for a parent's approval.
     case awaitingApprovalBlocked
+    /// The region was covered by a refunded/revoked grant and cannot be claimed for free (Decision 1649 §5 / 1656).
+    case refundedRegionNotEligible
     /// The free starter region was already chosen once.
     case starterAlreadyLockedBlocked
     /// The product cannot be bought through the store (starter pick, malformed product).
@@ -414,8 +417,8 @@ public enum AppStoreIAPEntitlementRegistry {
         IAPReviewScenario(id: "S03", title: "選完首區後以早鳥價購買單一全地圖解鎖全部 4 區並擋重複購買", caseID: "C03"),
         IAPReviewScenario(id: "S04", title: "已擁全地圖解鎖再點購買與領首區皆攔截", caseID: "C04"),
         IAPReviewScenario(id: "S05", title: "小孩帳號購買全地圖解鎖觸發 pendingAskToBuy 與核准解鎖", caseID: "C05"),
-        IAPReviewScenario(id: "S06", title: "全地圖解鎖退款依 4A 維持舊存檔可玩可存僅鎖開新局並可重買恢復", caseID: "C06"),
-        IAPReviewScenario(id: "S07", title: "舊全地圖交易退款但新交易仍有效（聯集保護）", caseID: "C07"),
+        IAPReviewScenario(id: "S06", title: "全地圖解鎖退款依 4A 維持舊存檔可玩可存僅鎖開新局、禁轉免費並可重買恢復", caseID: "C06"),
+        IAPReviewScenario(id: "S07", title: "未選首區買斷全地圖退款不可轉免費領回，新交易仍受聯集保護", caseID: "C07"),
         IAPReviewScenario(id: "S08", title: "驗簽失敗不授信也不撤銷有效全地圖解鎖", caseID: "C08"),
         IAPReviewScenario(id: "S09", title: "換新裝置恢復全地圖解鎖並以鑰匙圈回推免費首區", caseID: "C09"),
         IAPReviewScenario(id: "S10", title: "無網路飛航模式玩已買 4 區不掉鎖", caseID: "C10"),
@@ -429,8 +432,8 @@ public enum AppStoreIAPEntitlementRegistry {
         IAPStandardCase(id: "C03", title: "首區後以早鳥價買單一全地圖解鎖全部 4 區", script: "claim taiwan; buy allRegionsBundle; ev 3001 3000 allRegionsBundle verifiedActive; buy allRegionsBundle; snap", expected: "C03|claim taiwan=allowedFreeClaim|buy allRegionsBundle=allowedPurchase charge=15000|buy allRegionsBundle=alreadyOwnedBlocked charge=0|snap owned=taiwan,hongKong,kyushuYamaguchi,kansai starter=taiwan source=launcherPreferencesFreeMap locked=1 bundle=1 pending=- revoked=- saves=taiwan:playable,hongKong:playable,kyushuYamaguchi:playable,kansai:playable rejected=0 conflicts=0"),
         IAPStandardCase(id: "C04", title: "已有全地圖解鎖再點購買與領首區皆攔截", script: "ev 3001 3000 allRegionsBundle verifiedActive; buy allRegionsBundle; claim hongKong; snap", expected: "C04|buy allRegionsBundle=alreadyOwnedBlocked charge=0|claim hongKong=alreadyOwnedBlocked|snap owned=taiwan,hongKong,kyushuYamaguchi,kansai starter=- source=unselectedFirstLaunch locked=0 bundle=1 pending=- revoked=- saves=taiwan:playable,hongKong:playable,kyushuYamaguchi:playable,kansai:playable rejected=0 conflicts=0"),
         IAPStandardCase(id: "C05", title: "小孩帳號購買全地圖解鎖等待家長同意並核准", script: "claim taiwan; ev 2001 2000 allRegionsBundle pendingAskToBuy; buy allRegionsBundle; snap; ev 2001 2000 allRegionsBundle verifiedActive; snap", expected: "C05|claim taiwan=allowedFreeClaim|buy allRegionsBundle=awaitingApprovalBlocked charge=0|snap owned=taiwan starter=taiwan source=launcherPreferencesFreeMap locked=1 bundle=0 pending=allRegionsBundle revoked=- saves=taiwan:playable rejected=0 conflicts=0|snap owned=taiwan,hongKong,kyushuYamaguchi,kansai starter=taiwan source=launcherPreferencesFreeMap locked=1 bundle=1 pending=- revoked=- saves=taiwan:playable,hongKong:playable,kyushuYamaguchi:playable,kansai:playable rejected=0 conflicts=0"),
-        IAPStandardCase(id: "C06", title: "4A 全地圖退款：舊存檔照玩照存僅鎖非免費區開新局，重買恢復", script: "claim taiwan; ev 3001 3000 allRegionsBundle verifiedActive; ev 3001 3000 allRegionsBundle revokedRefunded; snap; buy allRegionsBundle; ev 3002 5000 allRegionsBundle verifiedActive; snap", expected: "C06|claim taiwan=allowedFreeClaim|snap owned=taiwan starter=taiwan source=launcherPreferencesFreeMap locked=1 bundle=0 pending=- revoked=allRegionsBundle saves=taiwan:playable,hongKong:existingSavePlayableNewGameLocked,kyushuYamaguchi:existingSavePlayableNewGameLocked,kansai:existingSavePlayableNewGameLocked rejected=0 conflicts=0|buy allRegionsBundle=allowedPurchase charge=15000|snap owned=taiwan,hongKong,kyushuYamaguchi,kansai starter=taiwan source=launcherPreferencesFreeMap locked=1 bundle=1 pending=- revoked=allRegionsBundle saves=taiwan:playable,hongKong:playable,kyushuYamaguchi:playable,kansai:playable rejected=0 conflicts=0"),
-        IAPStandardCase(id: "C07", title: "舊全地圖交易退款但新交易仍有效（聯集保護）", script: "ev 3001 2000 allRegionsBundle verifiedActive; ev 3001 2000 allRegionsBundle revokedRefunded; ev 3002 3000 allRegionsBundle verifiedActive; snap", expected: "C07|snap owned=taiwan,hongKong,kyushuYamaguchi,kansai starter=- source=unselectedFirstLaunch locked=0 bundle=1 pending=- revoked=allRegionsBundle saves=taiwan:playable,hongKong:playable,kyushuYamaguchi:playable,kansai:playable rejected=0 conflicts=0"),
+        IAPStandardCase(id: "C06", title: "4A 全地圖退款：舊存檔照玩照存僅鎖非免費區開新局、他區禁免費領回，重買恢復", script: "claim taiwan; ev 3001 3000 allRegionsBundle verifiedActive; ev 3001 3000 allRegionsBundle revokedRefunded; snap; claim hongKong; buy allRegionsBundle; ev 3002 5000 allRegionsBundle verifiedActive; snap", expected: "C06|claim taiwan=allowedFreeClaim|snap owned=taiwan starter=taiwan source=launcherPreferencesFreeMap locked=1 bundle=0 pending=- revoked=allRegionsBundle saves=taiwan:playable,hongKong:existingSavePlayableNewGameLocked,kyushuYamaguchi:existingSavePlayableNewGameLocked,kansai:existingSavePlayableNewGameLocked rejected=0 conflicts=0|claim hongKong=refundedRegionNotEligible|buy allRegionsBundle=allowedPurchase charge=15000|snap owned=taiwan,hongKong,kyushuYamaguchi,kansai starter=taiwan source=launcherPreferencesFreeMap locked=1 bundle=1 pending=- revoked=allRegionsBundle saves=taiwan:playable,hongKong:playable,kyushuYamaguchi:playable,kansai:playable rejected=0 conflicts=0"),
+        IAPStandardCase(id: "C07", title: "未選首區全地圖退款禁轉免費首區，新交易聯集保護仍有效", script: "ev 3001 2000 allRegionsBundle verifiedActive; ev 3001 2000 allRegionsBundle revokedRefunded; claim kansai; ev 3002 3000 allRegionsBundle verifiedActive; snap", expected: "C07|claim kansai=refundedRegionNotEligible|snap owned=taiwan,hongKong,kyushuYamaguchi,kansai starter=- source=unselectedFirstLaunch locked=0 bundle=1 pending=- revoked=allRegionsBundle saves=taiwan:playable,hongKong:playable,kyushuYamaguchi:playable,kansai:playable rejected=0 conflicts=0"),
         IAPStandardCase(id: "C08", title: "驗簽失敗不授信也不撤銷有效全地圖解鎖", script: "claim taiwan; ev 3001 2000 allRegionsBundle unverifiedSignatureRejected; buy allRegionsBundle; ev 3002 3000 allRegionsBundle verifiedActive; ev 3002 3000 allRegionsBundle unverifiedSignatureRejected; snap", expected: "C08|claim taiwan=allowedFreeClaim|buy allRegionsBundle=allowedPurchase charge=15000|snap owned=taiwan,hongKong,kyushuYamaguchi,kansai starter=taiwan source=launcherPreferencesFreeMap locked=1 bundle=1 pending=- revoked=- saves=taiwan:playable,hongKong:playable,kyushuYamaguchi:playable,kansai:playable rejected=1 conflicts=0"),
         IAPStandardCase(id: "C09", title: "換新裝置恢復購買還原全地圖解鎖並以鑰匙圈回推首區", script: "fallback keychain hongKong; fetch 3001 3000 allRegionsBundle verifiedActive; restore online 90000; snap; claim kansai", expected: "C09|restore=restoredCount(1)|snap owned=taiwan,hongKong,kyushuYamaguchi,kansai starter=hongKong source=keychainFreeMap locked=1 bundle=1 pending=- revoked=- saves=taiwan:playable,hongKong:playable,kyushuYamaguchi:playable,kansai:playable rejected=0 conflicts=0|claim kansai=alreadyOwnedBlocked"),
         IAPStandardCase(id: "C10", title: "飛航模式玩已買 4 區不掉鎖", script: "claim taiwan; ev 3001 2000 allRegionsBundle verifiedActive; verified 10000; access offline 269205; snap", expected: "C10|claim taiwan=allowedFreeClaim|offline=cachedPlayable days=3 regions=taiwan,hongKong,kyushuYamaguchi,kansai|snap owned=taiwan,hongKong,kyushuYamaguchi,kansai starter=taiwan source=launcherPreferencesFreeMap locked=1 bundle=1 pending=- revoked=- saves=taiwan:playable,hongKong:playable,kyushuYamaguchi:playable,kansai:playable rejected=0 conflicts=0"),
@@ -444,5 +447,5 @@ public enum AppStoreIAPEntitlementRegistry {
 
     /// FNV-1a 64 of every `expected` line joined by "\n" (UTF-8). The audit
     /// script recomputes the lines in Python and checks the same number.
-    public static let standardCasesDigestFNV1a64: UInt64 = 0xbf8e_4ec0_dc37_874a
+    public static let standardCasesDigestFNV1a64: UInt64 = 0x1f79_ddca_b9e3_6764
 }
