@@ -260,11 +260,14 @@ extension GameSession {
             message = StatusMessage(kind: .failure, text: language.text("Select a station on the map first.", "請先在地圖上選擇車站。"))
             return
         }
-        perform(.buildFreightYard(station.id)) { _, _, _ in
+        let built = perform(.buildFreightYard(station.id)) { _, _, _ in
             language.text(
                 "\(station.name) has a freight yard for \(Freight.facilityCost.moneyText).",
                 "\(station.name) 蓋了貨運場，花費 \(Freight.facilityCost.moneyText)。"
             )
+        }
+        if built != nil {
+            playSound?(.heavyWorks)
         }
     }
 
@@ -275,8 +278,11 @@ extension GameSession {
             message = StatusMessage(kind: .failure, text: language.text("Select a station on the map first.", "請先在地圖上選擇車站。"))
             return
         }
-        perform(.removeFreightYard(station.id)) { _, _, _ in
+        let removed = perform(.removeFreightYard(station.id)) { _, _, _ in
             language.text("\(station.name)'s freight yard is gone.", "\(station.name) 的貨運場已拆除。")
+        }
+        if removed != nil {
+            playSound?(.demolished)
         }
     }
 

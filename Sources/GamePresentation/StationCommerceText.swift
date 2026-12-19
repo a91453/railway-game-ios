@@ -144,8 +144,11 @@ extension GameSession {
     /// Demolishes station `id`'s shops: nothing comes back.
     public func demolishStationCommerce(at id: StationID) {
         guard let station = world.station(id: id) else { return }
-        perform(.edit(.demolishStationCommerce(id))) { _, _, _ in
+        let demolished = perform(.edit(.demolishStationCommerce(id))) { _, _, _ in
             language.text("\(station.name)'s shops are gone.", "\(station.name)的商店已經拆除。")
+        }
+        if demolished != nil {
+            playSound?(.demolished)
         }
     }
 }

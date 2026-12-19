@@ -1078,6 +1078,10 @@ final class GameAudio {
         case .compressor: 0.30
         case .airPurge: 0.36
         case .stopSettle: 0.38
+        // Decision 1652: demolition and heavy works SFX, sitting under rail-joint (0.7).
+        case .demolished: 0.52
+        case .dismantled: 0.50
+        case .heavyWorks: 0.58
         }
     }
 
@@ -1149,6 +1153,9 @@ final class GameAudio {
         case .compressor: .seconds(15)
         case .airPurge: .seconds(3)
         case .stopSettle: .seconds(3)
+        case .demolished: .milliseconds(250)
+        case .dismantled: .milliseconds(120)
+        case .heavyWorks: .milliseconds(180)
         }
     }
 
@@ -1157,12 +1164,12 @@ final class GameAudio {
         switch cue {
         case .refused: .error
         case .warning: .warning
-        case .built, .goalMet, .lineAcquired, .newTrain, .lineOpened: .success
+        case .built, .goalMet, .lineAcquired, .newTrain, .lineOpened, .heavyWorks: .success
         case .arrival, .track, .transition, .income, .ticketIssued, .horn,
              .uiTap, .uiToggle, .uiConfirm, .uiCancel, .uiOpen, .departure, .playerDeparture,
              .notchClick, .airBrake, .brakeRelease, .passingTrain, .doorLock, .cabChime,
              .tunnelEntry, .levelCrossingBell, .curveSqueal, .turnoutCross,
-             .compressor, .airPurge, .stopSettle: nil
+             .compressor, .airPurge, .stopSettle, .demolished, .dismantled: nil
         }
     }
 

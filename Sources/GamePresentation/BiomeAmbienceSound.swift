@@ -1,13 +1,16 @@
 import Foundation
 import GameCore
 
-/// Decision 1243 (PR-A1): 3D biome ambience beds, mountain/nordic river-bridge
-/// stream layers, and sparse nature accents (`18–45 s`), pure presentation state
-/// derived from scenic zone, in-game period, weather, camera mode, and speed.
-/// Urban (`.metro`) yields to ``PlatformAmbienceSound`` (`nil`). Never saved.
+/// Decision 1243 (PR-A1) + Decision 1652: 3D biome ambience beds (including `.metro`
+/// urban bed and harbor/waterfront bed), mountain/nordic/metro water-bridge layers,
+/// and sparse accents (`18–45 s`), pure presentation state derived from scenic zone,
+/// in-game period, weather, camera mode, speed, and active station platform ambience
+/// (smoothly ducking `.metro` up to `-6 dB` within 120 m of a platform). Never saved.
 public struct BiomeAmbienceSound: Hashable, Sendable {
     /// Seamless 48 kHz AAC loop beds (`-22.0 LUFS`).
     public enum Bed: String, CaseIterable, Hashable, Sendable {
+        case urbanBed = "env-urban-bed"
+        case harborBed = "env-harbor-bed"
         case coastalBed = "env-coastal-bed"
         case mountainWind = "env-mountain-wind"
         case countrysideWind = "env-countryside-wind"
@@ -20,8 +23,11 @@ public struct BiomeAmbienceSound: Hashable, Sendable {
         }
     }
 
-    /// Sparse one-shot natural accents (`18–45 s`, `-22.0 LUFS`).
+    /// Sparse one-shot biome accents (`18–45 s`, `-22.0 LUFS`).
     public enum Accent: String, CaseIterable, Hashable, Sendable {
+        case urban01 = "env-urban-accent-01"
+        case urban02 = "env-urban-accent-02"
+        case harbor01 = "env-harbor-accent-01"
         case wave01 = "env-wave-01"
         case wave02 = "env-wave-02"
         case wave03 = "env-wave-03"
@@ -39,11 +45,19 @@ public struct BiomeAmbienceSound: Hashable, Sendable {
     public static let cabAttenuation = 0.45
     public static let wetAttenuationDecibels = -9.0
     public static var wetAttenuation: Double { pow(10, wetAttenuationDecibels / 20.0) }
+    /// Decision 1652: maximum attenuation (`-6 dB`) applied to `.metro` urban ambience
+    /// when ``PlatformAmbienceSound`` is active within 120 m of a station platform.
+    public static let platformDuckDecibels = -6.0
+    public static var platformDuckMinGain: Double { pow(10, platformDuckDecibels / 20.0) }
     public static let secondaryWindScale = 0.45
     public static let streamLayerScale = 0.85
     public static let accentIntervalRange: ClosedRange<Double> = 18.0...45.0
     public static let maxSpeed: GameSpeed = .x60
     private static let waterBridgeFocusReachUnits: Int64 = 180 * WorldCoordinate.unitsPerMetre
+    private static let harborKeywords: [String] = [
+        "港", "碼頭", "維港", "維多利亞", "基隆", "旗津",
+        "harbor", "harbour", "port", "pier", "waterfront", "marina", "dock", "keelung", "victoria",
+    ]
 
     public let zone: MusicMoodZone
     public let period: MusicMoodPeriod
@@ -80,13 +94,39 @@ public struct BiomeAmbienceSound: Hashable, Sendable {
         self.accentVolume = accentVolume
     }
 
-    /// Primary loop bed from `lookup.biome_beds[zone][period]`; `nil` for `.metro`.
-    public static func primaryBed(for zone: MusicMoodZone, period: MusicMoodPeriod) -> Bed? {
+    /// Decision 1652: whether `place` names a harbor, port, pier, or urban waterfront
+    /// where ``Bed/harborBed`` and ``Accent/harbor01`` fit better than open-beach surf.
+    public static func isHarborPlace(_ place: CurrentPlaceName?) -> Bool {
+        guard let place else { return false }
+        let combined = [place.primary, place.secondary ?? ""].joined(separator: " ").lowercased()
+        return harborKeywords.contains { combined.contains($0) }
+    }
+
+    /// Decision 1652: smooth ducking gain for `zone` when ``PlatformAmbienceSound`` is
+    /// active within 120 m of a platform. Non-metro zones keep `1.0`; `.metro` ducks
+    /// proportionally to platform crowd proximity down to ``platformDuckMinGain`` (`-6 dB`).
+    public static func platformDuckGain(
+        for zone: MusicMoodZone,
+        platformAmbience: PlatformAmbienceSound?
+    ) -> Double {
+        guard zone == .metro, let platformAmbience, platformAmbience.volume > 0 else {
+            return 1.0
+        }
+        let proximity = min(max(platformAmbience.volume, 0), 1)
+        return pow(10, (platformDuckDecibels * proximity) / 20.0)
+    }
+
+    /// Primary loop bed for `(zone, period, isHarbor)`.
+    public static func primaryBed(
+        for zone: MusicMoodZone,
+        period: MusicMoodPeriod,
+        isHarbor: Bool = false
+    ) -> Bed? {
         switch (zone, period) {
         case (.metro, _):
-            nil
+            .urbanBed
         case (.coastal, _):
-            .coastalBed
+            isHarbor ? .harborBed : .coastalBed
         case (.countryside, .dawn), (.countryside, .day), (.countryside, .dusk):
             .countrysideWind
         case (.countryside, .night):
@@ -108,17 +148,34 @@ public struct BiomeAmbienceSound: Hashable, Sendable {
         return .mountainWind
     }
 
-    /// River-bridge water layer for `.mountain` and `.nordic` crossings.
+    /// Water-bridge layer: mountain stream for `.mountain`/`.nordic` crossings,
+    /// and harbor/waterfront bed for `.metro` river or harbor crossings.
     public static func streamBed(for zone: MusicMoodZone, overWaterBridge: Bool) -> Bed? {
-        guard overWaterBridge, zone == .mountain || zone == .nordic else { return nil }
-        return .streamBed
+        guard overWaterBridge else { return nil }
+        switch zone {
+        case .mountain, .nordic:
+            return .streamBed
+        case .metro:
+            return .harborBed
+        case .coastal, .countryside:
+            return nil
+        }
     }
 
-    /// Sparse natural accent pool for `(zone, period, isWet)`.
-    public static func accents(for zone: MusicMoodZone, period: MusicMoodPeriod, isWet: Bool) -> [Accent] {
+    /// Sparse accent pool for `(zone, period, isWet, isHarbor, overWaterBridge)`.
+    public static func accents(
+        for zone: MusicMoodZone,
+        period: MusicMoodPeriod,
+        isWet: Bool,
+        isHarbor: Bool = false,
+        overWaterBridge: Bool = false
+    ) -> [Accent] {
         switch zone {
+        case .metro:
+            guard !isWet else { return [] }
+            return (isHarbor || overWaterBridge) ? [.urban01, .urban02, .harbor01] : [.urban01, .urban02]
         case .coastal:
-            return [.wave01, .wave02, .wave03]
+            return isHarbor ? [.wave01, .wave02, .wave03, .harbor01] : [.wave01, .wave02, .wave03]
         case .countryside, .mountain:
             guard !isWet else { return [] }
             switch period {
@@ -129,12 +186,12 @@ public struct BiomeAmbienceSound: Hashable, Sendable {
             case .night:
                 return [.owl01]
             }
-        case .metro, .nordic:
+        case .nordic:
             return []
         }
     }
 
-    /// Computes active 3D biome ambience, or `nil` outside 3D view, paused, > 60×, or in `.metro`.
+    /// Computes active 3D biome ambience, or `nil` outside 3D view, paused, or > 60×.
     public static func of(
         zone: MusicMoodZone,
         period: MusicMoodPeriod,
@@ -143,16 +200,25 @@ public struct BiomeAmbienceSound: Hashable, Sendable {
         speed: GameSpeed,
         isPaused: Bool,
         inCab: Bool,
-        overWaterBridge: Bool = false
+        overWaterBridge: Bool = false,
+        isHarbor: Bool = false,
+        platformAmbience: PlatformAmbienceSound? = nil
     ) -> BiomeAmbienceSound? {
         guard is3D, !isPaused, speed.tenthsPerTick <= maxSpeed.tenthsPerTick,
-              let primary = primaryBed(for: zone, period: period)
+              let primary = primaryBed(for: zone, period: period, isHarbor: isHarbor)
         else { return nil }
         let isWet = weather.sky != .clear
-        let volume = (inCab ? cabAttenuation : 1.0) * (isWet ? wetAttenuation : 1.0)
+        let platformDuck = platformDuckGain(for: zone, platformAmbience: platformAmbience)
+        let volume = (inCab ? cabAttenuation : 1.0) * (isWet ? wetAttenuation : 1.0) * platformDuck
         let secondary = secondaryBed(for: zone, period: period)
         let stream = streamBed(for: zone, overWaterBridge: overWaterBridge)
-        let accentPool = accents(for: zone, period: period, isWet: isWet)
+        let accentPool = accents(
+            for: zone,
+            period: period,
+            isWet: isWet,
+            isHarbor: isHarbor,
+            overWaterBridge: overWaterBridge
+        )
         return BiomeAmbienceSound(
             zone: zone,
             period: period,
@@ -173,7 +239,9 @@ public struct BiomeAmbienceSound: Hashable, Sendable {
         zone: MusicMoodZone,
         is3D: Bool,
         inCab: Bool,
-        overWaterBridge: Bool = false
+        overWaterBridge: Bool = false,
+        isHarbor: Bool = false,
+        platformAmbience: PlatformAmbienceSound? = nil
     ) -> BiomeAmbienceSound? {
         of(
             zone: zone,
@@ -183,7 +251,9 @@ public struct BiomeAmbienceSound: Hashable, Sendable {
             speed: world.clock.speed,
             isPaused: world.clock.isPaused,
             inCab: inCab,
-            overWaterBridge: overWaterBridge
+            overWaterBridge: overWaterBridge,
+            isHarbor: isHarbor,
+            platformAmbience: platformAmbience
         )
     }
 

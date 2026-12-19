@@ -892,8 +892,11 @@ extension GameSession {
     /// `GameWorld.removeTrackPlatform(_:on:from:)`.
     public func removeNetworkPlatform(_ platform: TrackPlatform) {
         let name = platformStationName(platform)
-        perform(.removePlatform(platform)) { _, _, _ in
+        let removed = perform(.removePlatform(platform)) { _, _, _ in
             language.text("Removed a platform of \(name).", "已拆除 \(name) 的一座月台。")
+        }
+        if removed != nil {
+            playSound?(.dismantled)
         }
     }
 
@@ -1105,6 +1108,7 @@ extension GameSession {
         }
         if removed != nil {
             networkEdgePoint = nil
+            playSound?(.dismantled)
         } else if message?.text == GameError.trackEdgeHasPlatform(id).playerMessage(in: language) {
             // 56.1: say whose platform it is and where to remove it.
             message = StatusMessage(kind: .failure, text: platformsBlockRemovalText(of: id))

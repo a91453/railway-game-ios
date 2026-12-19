@@ -100,6 +100,15 @@ public enum SoundCue: Hashable, Sendable {
     case airPurge
     /// Decision 1243 (PR-A2): low-frequency suspension rebound when coming to rest.
     case stopSettle
+    /// Decision 1652: concrete/masonry demolition crumble when tearing down a
+    /// building, station, station commerce, or freight yard.
+    case demolished
+    /// Decision 1652: crisp metallic/stone impact when dismantling track,
+    /// platforms, or road stretches.
+    case dismantled
+    /// Decision 1652: weighty foundation thud for heavy engineering works
+    /// (freight yards, real-line depots, and road paving).
+    case heavyWorks
 
     /// When each train in service last arrived at a call, as its service
     /// times record it (`ServiceTimes/arrival`), and whether it stands at
@@ -267,6 +276,10 @@ public enum SoundCue: Hashable, Sendable {
         case .compressor: ("rail-compressor", "m4a")
         case .airPurge: ("rail-air-purge", "m4a")
         case .stopSettle: ("rail-stop-settle", "m4a")
+        // Decision 1652: demolition and heavy engineering works SFX.
+        case .demolished: ("works-demolish", "wav")
+        case .dismantled: ("works-dismantle", "wav")
+        case .heavyWorks: ("works-heavy-place", "wav")
         }
     }
 

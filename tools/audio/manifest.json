@@ -427,6 +427,32 @@
       "loopSeam": 0.0302
     },
     {
+      "file": "env-harbor-accent-01.m4a",
+      "kind": "ambience",
+      "authored": "Author-owned original audio asset, decision 1652",
+      "sha256": "e99c55179d39cca3c5e9da87afb03cdfb5da03400f906d9bf4b584282bab965f",
+      "frames": 232320,
+      "seconds": 4.84,
+      "loudnessLufs": -22.1,
+      "truePeakDbtp": -7.4,
+      "rmsDbfs": -26.03,
+      "largestStep": 0.15952,
+      "endLevel": 0.0
+    },
+    {
+      "file": "env-harbor-bed.m4a",
+      "kind": "ambience",
+      "authored": "Author-owned original audio asset, decision 1652",
+      "sha256": "77a5b1974bdf604c58827ca763250c8bb21d53cca24292935c10850ebde2879c",
+      "frames": 871424,
+      "seconds": 18.1547,
+      "loudnessLufs": -22.1,
+      "truePeakDbtp": -5.9,
+      "rmsDbfs": -23.31,
+      "largestStep": 0.0896,
+      "loopSeam": 0.00967
+    },
+    {
       "file": "env-mountain-wind.m4a",
       "kind": "ambience",
       "authored": "Author-owned original audio asset, decision 1243",
@@ -477,6 +503,45 @@
       "rmsDbfs": -26.88,
       "largestStep": 0.05196,
       "loopSeam": 0.00727
+    },
+    {
+      "file": "env-urban-accent-01.m4a",
+      "kind": "ambience",
+      "authored": "Author-owned original audio asset, decision 1652",
+      "sha256": "ddf39de9b99eff765a3ccf32471cbaff23c92d96a417019fde853547aa2b1b30",
+      "frames": 146101,
+      "seconds": 3.0438,
+      "loudnessLufs": -22.0,
+      "truePeakDbtp": -9.6,
+      "rmsDbfs": -24.68,
+      "largestStep": 0.02966,
+      "endLevel": 0.0
+    },
+    {
+      "file": "env-urban-accent-02.m4a",
+      "kind": "ambience",
+      "authored": "Author-owned original audio asset, decision 1652",
+      "sha256": "1e92fdb54be8e0080b0bb94cee0029cbb04001a3e3c0b06977b131ca128db910",
+      "frames": 222720,
+      "seconds": 4.64,
+      "loudnessLufs": -22.0,
+      "truePeakDbtp": -7.5,
+      "rmsDbfs": -24.5,
+      "largestStep": 0.19247,
+      "endLevel": 0.0
+    },
+    {
+      "file": "env-urban-bed.m4a",
+      "kind": "ambience",
+      "authored": "Author-owned original audio asset, decision 1652",
+      "sha256": "3eadd8a61a90b7f56e6b8068fdb84f9c893b4386e955c5e94c1368ed80d32042",
+      "frames": 410624,
+      "seconds": 8.5547,
+      "loudnessLufs": -22.1,
+      "truePeakDbtp": -9.5,
+      "rmsDbfs": -25.18,
+      "largestStep": 0.08472,
+      "loopSeam": 0.00421
     },
     {
       "file": "env-valley-birds.m4a",
@@ -1963,6 +2028,42 @@
       "peakDbfs": -4.44,
       "rmsDbfs": -21.32,
       "largestStep": 0.39502,
+      "endLevel": 0.0
+    },
+    {
+      "file": "works-demolish.wav",
+      "kind": "sound",
+      "authored": "Author-owned original audio asset, decision 1652",
+      "sha256": "bea571ea32184406287f729fccb623dc021b48a929200fac2f7770fcd7912748",
+      "frames": 90575,
+      "seconds": 1.887,
+      "peakDbfs": -3.5,
+      "rmsDbfs": -18.32,
+      "largestStep": 0.21503,
+      "endLevel": 0.0
+    },
+    {
+      "file": "works-dismantle.wav",
+      "kind": "sound",
+      "authored": "Author-owned original audio asset, decision 1652",
+      "sha256": "193b38eb1c9eb675b59b2465be52699c93539976da64d8172822f43d5c30aebb",
+      "frames": 20977,
+      "seconds": 0.437,
+      "peakDbfs": -3.5,
+      "rmsDbfs": -19.76,
+      "largestStep": 0.72662,
+      "endLevel": 0.0
+    },
+    {
+      "file": "works-heavy-place.wav",
+      "kind": "sound",
+      "authored": "Author-owned original audio asset, decision 1652",
+      "sha256": "613fbe7e0805b2eb23997e364d1a6389a62504dd23090ae7c8b5c9ad5cae1475",
+      "frames": 22934,
+      "seconds": 0.4778,
+      "peakDbfs": -3.5,
+      "rmsDbfs": -19.02,
+      "largestStep": 0.06238,
       "endLevel": 0.0
     }
   ]

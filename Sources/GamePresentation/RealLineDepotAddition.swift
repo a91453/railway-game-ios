@@ -212,12 +212,16 @@ extension GameSession {
             return false
         }
         let name = offer.name
-        return perform(.addRealLineDepot(addition)) { _, _, _ in
+        let built = perform(.addRealLineDepot(addition)) { _, _, _ in
             language.text(
                 "Built \(name): the line's trains go back to it at night from now on.",
                 "已加建\(name)：這條線的列車從現在起晚上回機廠過夜。"
             )
         } != nil
+        if built {
+            playSound?(.heavyWorks)
+        }
+        return built
     }
 
     func build(_ addition: RealLineDepotAddition, in world: inout GameWorld) throws(GameError) {
