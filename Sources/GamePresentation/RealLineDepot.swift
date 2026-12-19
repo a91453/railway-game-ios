@@ -838,6 +838,17 @@ struct RealLineDepotSite: Sendable {
         sidings: 4, beyond: nil, compact: true
     )
 
+    /// Decision 1643: the real depot (OpenStreetMap, ODbL, way 574913676)
+    /// is south of Chaozhou on single track. Put its two-way junction on
+    /// the surface between the viaducts instead (ways 227649752, 530255710),
+    /// with the yard parallel to the tracks on their east side.
+    static let chaozhou = RealLineDepotSite(
+        line: RealBranchLine.pingtungLine, english: "Chaozhou Depot", chinese: "潮州基地",
+        junction: (22.569840, 120.538060),
+        yard: ((22.570950, 120.539520), (22.573450, 120.539790)),
+        sidings: 12, beyond: nil, compact: true, sidingCars: 12
+    )
+
     /// Decision 1601: the South-Link Line's Fangliao sidings (枋寮留置線),
     /// past Fangliao, the line's west end, where the Pingtung Line runs
     /// on north-west. The real sidings lie inside the station's ground
@@ -980,7 +991,7 @@ struct RealLineDepotSite: Sendable {
             kagoshimaKotsukyoku, taniyama, kikugaoka, morinomiya, torikai, shinOsakaSidings, hineno, amagasaki, saidaiji,
             thsrNangang, thsrWuri, thsrZuoying,
             yilanBadu, yilanDepot, yilanSuaoxin,
-            hualien, taitung, yuli, fangliao,
+            hualien, taitung, yuli, fangliao, chaozhou,
         ].filter { $0.line == line }
     }
 
@@ -991,7 +1002,7 @@ struct RealLineDepotSite: Sendable {
     /// yards (`torikai` and `shinOsakaSidings`) also run parallel north-west
     /// of their main lines and fan away from the main line (keeping clear of
     /// the main line and of 1,067 mm Miyahara Depot to the south).
-    var fansAwayFromLine: Bool { line == "tymc:A" || line == "tokaidoshinkansen:TK" || line == "sanyoshinkansen:SYK" || line == "jrwest:R" || line == "hanshin:HS" || line == "kintetsu:A" }
+    var fansAwayFromLine: Bool { line == RealBranchLine.pingtungLine || line == "tymc:A" || line == "tokaidoshinkansen:TK" || line == "sanyoshinkansen:SYK" || line == "jrwest:R" || line == "hanshin:HS" || line == "kintetsu:A" }
 
     /// Decision 829: whether its wye may leave the line's first track,
     /// where its yard lies on that side of the line; the depots of before
@@ -1009,7 +1020,7 @@ struct RealLineDepotSite: Sendable {
     var mayLeaveTheFirstTrack: Bool {
         line.hasPrefix("hkmtr:") || line == "thsr_sched:THSR" || line == "kyushushinkansen:KS"
             || line == RealBranchLine.kyushuShinkansenToShinMinamata || line == "kumamotocity:A" || line == "nagasakitram:1"
-            || line == RealBranchLine.yilanLine || line == "kintetsu:A"
+            || line == RealBranchLine.yilanLine || line == RealBranchLine.pingtungLine || line == "kintetsu:A"
             || line == "krtc:KR" || line == "trtc:Y"
             // Decision 1363: the Taitung depot and the Yuli sidings, east
             // of the line, on its first track's side going up it from
@@ -1028,6 +1039,7 @@ struct RealLineDepotSite: Sendable {
             english == "Yuli Sidings" ? language.text("Yuli Sidings", "玉里留置線") : language.text("Taitung Depot", "臺東機務分段")
         // Decision 1601: the South-Link Line's, written out alike.
         case RealBranchLine.southLinkLine: language.text("Fangliao Sidings", "枋寮留置線")
+        case RealBranchLine.pingtungLine: language.text("Chaozhou Depot", "潮州基地")
         default: language.text(english, chinese)
         }
     }
@@ -1050,7 +1062,7 @@ enum RealLineDepotLayout {
     /// TRACK-GRADE-CAP: how far within ``grade`` of a node's height
     /// another may stand `over` away: a unit less, for the rounding of
     /// both heights to whole units (a 15 m lead was 30.3 ‰).
-    static func climb(over distance: Double) -> Double { max(0, grade * distance - 1) }
+    static func climb(over distance: Double, limit: Double = grade) -> Double { max(0, limit * distance - 1) }
     /// Decision 549 (continued): how much further along its way a yard
     /// may move for its lead to climb clear over water.
     static let furthestYardShift = 240 * metre
@@ -1149,9 +1161,12 @@ extension RealLineDepotLayout {
         // The foot's height within the grade of both turnouts, as near
         // the ground as that lets it (the chord, shorter than the track,
         // keeps the grade under); the yard's as ``yard`` sets it.
+        // The Red Line's long approaches extend outside both yards.
+        // Keep their turnout arms within the main line's ruling grade.
+        let armGrade = site.line == "krtc:KR" ? RealWorldDemo.rulingGrade : grade
         func within(_ ranges: [(from: Int64, over: Double)], _ point: WorldVector) -> Int64? {
-            let low = ranges.map { Double($0.from) - climb(over: $0.over) }.max()!
-            let high = ranges.map { Double($0.from) + climb(over: $0.over) }.min()!
+            let low = ranges.map { Double($0.from) - climb(over: $0.over, limit: armGrade) }.max()!
+            let high = ranges.map { Double($0.from) + climb(over: $0.over, limit: armGrade) }.min()!
             guard low <= high else { return nil }
             return Int64(max(low, min(high, ground(point))).rounded())
         }

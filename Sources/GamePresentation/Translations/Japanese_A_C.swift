@@ -324,6 +324,7 @@ All lines	全路線
 All lines on time, last {0} days: {1} (Taiwan Railway, past year: {2})	全路線の直近{0}日の定時率：{1}（台鉄の過去1年：{2}）
 All lines profitable ({0}+ lines)	全線黒字（運行路線 {0} 本以上）
 All linked	すべて接続済み
+All main tracks are occupied. Keep one clear for emergencies.	本線がすべて埋まっています。緊急時に備えて1線空けてください。
 All map layers	すべての地図レイヤー
 All my years as mayor, I watched young people rattle off to the next town on the bus every morning. If only there'd been a train.	町長だったころはずっと、若い者が毎朝バスに揺られて隣町へ出ていくのを見ていたよ。鉄道があったらなあ、と思ったものだ。
 All on time	全列車定刻
@@ -334,6 +335,7 @@ All running well. Keep it up!	すべて順調です。この調子で！
 All save versions and sizes are within limits.	すべてのセーブデータがバージョンとサイズの条件を満たしています。
 All selected lines approved	選択した全路線が着工可能
 All selected lines must qualify together. No lines are built or money spent.	全路線が条件を満たせば一括で着工できます。試算では建設も支払いも行いません。
+All sidings are occupied.	待避線がすべて埋まっています。
 All stops 	各駅停車 
 All years	全期間
 All {0} melody slots are full. Delete one before importing.	マイメロディは上限の{0}曲に達しています。1曲削除してから読み込んでください。
@@ -439,6 +441,7 @@ Autosave · {0}	自動保存 · {0}
 Average delay {0} min feels like {1} min to riders, about three times as long.	平均遅延 {0} 分は、乗客には {1} 分、約3倍に感じられます。
 Average land value within 800 m: {0} a m²	800m圏の平均地価：1 m²あたり{0}
 Avg Load	平均乗車率
+Axle load {0} / {1} kg	軸重 {0} / {1} kg
 Back	戻る
 Back in the black: a profit this month	黒字転換：今月は利益
 Back in the day, the timber cut up on Mount Danda all rode this line out of the mountains. The 'cheng' in Checheng is Taiwanese for 'yard', and the yard out front used to be packed with push cars.	昔は丹大山で伐った木材が、みんなこの線で山から運び出されたんだ。車埕の「埕」は台湾語で「広場」のことで、駅前の広場は昔、トロッコでいっぱいだったよ。
@@ -742,6 +745,7 @@ Changing feels {0} shorter than the direct train.	乗り換えは直通より体
 Changing here from {0}: about {1} a day	{0}からの乗り換え：1日約{1}人
 Changing lines here is quickest across one island platform. Pick each line's platforms on its page. Passengers walk between the stations of a group to change trains, however far apart, at 5 km/h. Without one they walk only to stations under 450 m away.	この駅での乗り換えは、同じ島式ホームの向かい側が最速です。各路線の停車ホームは路線ページで選びます。同じグループの駅の間は、距離に関係なく乗客が時速5 kmで歩いて乗り換えます。グループがないと450 m以内の駅にしか歩きません。
 Changing {0}	{0}を変更中
+Chaozhou Depot	潮州基地
 Charge by distance from {0}	距離制運賃にする（{0}から）
 Check the route and station layout.	経路と駅の配置を確認してください。
 Checked every midnight in your own games; the demos do not count. Kept on this device.	自分のゲームで毎日深夜0時に判定します。デモは対象外です。この端末に記録されます。
@@ -809,6 +813,7 @@ Clear Timetable	時刻表をクリア
 Clear search	検索をクリア
 Clear the Results	結果をクリア
 Clear {0}'s timetable?	{0}の時刻表をクリアしますか？
+Cleared for siding entry	専用線に進入可能
 Cleared the zone of 1 cell.	1マスの用途地域を解除しました。
 Cleared the zones of {0} cells.	{0}マスの用途地域を解除しました。
 Cleared {0}'s timetable.	{0}の時刻表をクリアしました。
@@ -910,9 +915,12 @@ Created {0} with {1} stops. Set how many trains it runs.	{0}を作成しまし�
 Creation order	作成順
 Credits	クレジット
 Crisp metallic concourse bell	澄んだ金属のコンコースベル
+Cross-platform connection possible with {0} s of extra waiting.	先行列車があと{0}秒待てば、同じホームの向かい側で接続できます。
 Crosses a track on the flat: trains go straight across.	線路と平面交差します：列車は直進のみです。
 Crosses a track: go over, under, or join it	線路と交差：越える・くぐる・接続する
 Crosses {0} tracks on the flat: trains go straight across.	{0}本の線路と平面交差します：列車は直進のみです。
+Crossing closure {0} / {1} s	踏切遮断時間 {0} / {1} 秒
+Crossing requires {0} separate moves	踏切では{0}回に分けて推進
 Crossover too long	渡り線が長すぎる
 Crossover too short	渡り線が短すぎる
 Crossovers ({0})	渡り線（{0}組）

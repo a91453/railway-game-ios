@@ -128,6 +128,7 @@ Light monorail	小型モノレール
 Light or dark with your device.	端末のライト／ダーク設定に合わせて切り替わります。
 Light, like a printed route map.	明るい配色。印刷された路線図のように。
 Limited budget	予算不足
+Limited express	特急
 Line	路線
 Line #{0}	路線 #{0}
 Line & Train	路線・種別
@@ -520,6 +521,7 @@ No cell changed.	変更されたマスはありません。
 No clear spot by the track ahead of this train.	この列車の前方に見通しのよい線路脇の場所が見つかりません。
 No coaches today because of the typhoon.	今日は台風のため高速バスは運休です。
 No costs this period	今期の費用はありません
+No cross-platform connection for this pair.	この2列車は同じホームの向かい側では接続できません。
 No days recorded yet.	日別の記録はまだありません。
 No delays recorded yet, so riders count it as on time.	遅延の記録がまだないため、乗客は定時運行とみなします。
 No departures in this direction in the next three hours.	この方面は今後3時間、発車する列車がありません。
@@ -528,12 +530,14 @@ No depot yet: make a station no line stops at a depot on its panel, or lay sidin
 No development	開発なし
 No direct train between these stations.	この2駅間に直通列車はありません。
 No earlier autosaves passed both checks.	バージョンとサイズの条件を満たす以前の自動保存はありません。
+No estimate for this consist	この編成では試算できません
 No free siding at {0}: waiting here	{0}に空き留置線なし：ここで待機
 No height of these ends gets through. Try a shorter stretch, or a point on each side of the water.	両端の高さをどう変えても通れません。区間を短くするか、水の両岸に1点ずつ置いてください。
 No height works: try a shorter stretch	通れる高さなし：区間を短く
 No holidays, weather or typhoons disturb the traffic.	休日・天気・台風は交通に影響しません。
 No income this period	今期の収入はありません
 No industry within {0} m makes cargo for it.	{0} m以内に貨物を出す工業がありません。
+No level crossing	踏切なし
 No line	路線なし
 No line between	未接続
 No line calls at {0}.	{0}に停車する路線がありません。
@@ -587,6 +591,7 @@ No scheduled freight delivery yet.	貨物配達の運行予定はまだありま
 No section carries riders yet.	乗客を運ぶ区間はまだありません。
 No section is available for a return trip.	折り返し運転ができる区間はありません。
 No shore near here: a pier stands on the land beside the water, marked pale blue.	近くに岸がありません：桟橋は水際の陸地（水色のマス）に置きます。
+No siding at this station.	この駅に待避線はありません。
 No stamps yet: on a real-world map, run trains that carry passengers to real stations.	スタンプはまだありません：実在の地図で、実在の駅へ乗客を運ぶ列車を運行してください。
 No station adds to it	地価に影響する駅はありません
 No station could be rebuilt as an island: {0}.	島式に改築できる駅がありませんでした：{0}。
@@ -838,6 +843,7 @@ One end is too high	片端が高すぎる
 One end would be {0} underground; track goes at most {1} deep.	片端が地下{0}になります。線路は地下{1}までです。
 One end would stand {0} above the ground; track stands at most {1} above it.	片端が地上{0}になります。線路は地上{1}までです。
 One every 15 minutes of play, the last {0} kept. Going back keeps the game you leave as an autosave too.	プレイ15分ごとに1つ、最新{0}件を保存します。戻るとき、離れるゲームも自動保存として残ります。
+One locomotive is enough	機関車1両でけん引可能
 One more train	1編成増やす
 One more train would not shorten the wait.	1編成増やしても運転間隔は縮まりません。
 One more train: +{0} an hour each way, {1} min less between trains.	1編成増やすと：片方向あたり毎時 +{0} 本、運転間隔 {1} 分短縮。
@@ -973,6 +979,7 @@ Overnight stands left · {0}	夜間駐機の空きは{0}機分
 Overseas Maps	海外の地図
 Overtake	追い越し
 Overtaking	待避駅
+Overtaking margins and connections	待避線での緩急接続と先行余裕
 Overtaking tracks: {0}	待避線：{0}
 Overture Maps Foundation (overturemaps.org), buildings, release {0} (the 3D maps’ buildings; the coverage file and the city tiles: release 2026-09-23.1), under the Open Database License (ODbL) 1.0. Its footprints in Taiwan are © OpenStreetMap contributors (ODbL 1.0) and, where OpenStreetMap has none, from Qian Shi et al., “A first high-quality vector data of buildings in East Asian countries based on a comprehensive large-scale mapping framework”, Zenodo, 2023 (CC BY 4.0). The coverage file, the city tiles and the footprint tiles the game derives from them come with the app, and a complete machine-readable copy under the same licence is available by writing to {1}.	Overture Maps Foundation（overturemaps.org）buildings、リリース {0}（3D地図の建物。建蔽率ファイルと都市タイルはリリース 2026-09-23.1）、Open Database License (ODbL) 1.0 に基づき利用。台湾の建物形状は © OpenStreetMap contributors（ODbL 1.0）、OpenStreetMap にない場所は Qian Shi et al.「A first high-quality vector data of buildings in East Asian countries based on a comprehensive large-scale mapping framework」、Zenodo、2023（CC BY 4.0）によります。これらからゲームが作った建蔽率ファイル、都市タイル、形状タイルはアプリに同梱しています。同じライセンスの完全な機械可読コピーは {1} 宛てにご連絡いただければ提供します。
 Overture Maps buildings	Overture Maps 建物

@@ -137,7 +137,7 @@ public struct RealLineBundle: Hashable, Sendable {
     /// through onto the lines it meets.
     static let interchangeOnly: Set<String> = [
         "fksubway:N", "hkmtr:DRL", RealBranchLine.yilanLine, "jrkyushu:HH", "jrwest:O", RealBranchLine.northLinkLine, RealBranchLine.taitungLine,
-        "krtc:KO", "krtc:KR", "trtc:Y", RealBranchLine.southLinkLine,
+        "krtc:KO", "krtc:KR", "trtc:Y", RealBranchLine.southLinkLine, RealBranchLine.pingtungLine,
     ]
 
     /// Decision 1301: lines of two different railway operators that run

@@ -99,6 +99,7 @@ Pinch or tap − to zoom, drag to move. Blocks: green homes, blue shops, orange 
 Pinch to move closer or farther.	ピンチで寄る・離れる。
 Pinch to zoom; drag to see other hours.	ピンチで拡大縮小、ドラッグで他の時間帯を表示します。
 Pinch with two fingers: the camera comes closer or stands farther back, and keeps following.	2本指でピンチします。カメラが近づいたり離れたりしながら、追従を続けます。
+Pingtung Line	屏東線
 Pingxi Line	平渓線
 Pingxi Line: Sky Lanterns	平渓線：天灯の空
 Pink	ピンク
@@ -179,6 +180,8 @@ Project PLATEAU: Osaka City (2025)	Project PLATEAU：大阪市（2025）
 Project PLATEAU: Sasebo City (2022)	Project PLATEAU：佐世保市（2022）
 Project PLATEAU: Takeo City (2022)	Project PLATEAU：武雄市（2022）
 Project PLATEAU: Tosu City (2025)	Project PLATEAU：鳥栖市（2025）
+Propelling speed too high	推進運転の制限速度を超過
+Propelling {0} / {1} km/h · Yard entry {2} / {3} km/h	推進 {0} / {1} km/h · 構内進入 {2} / {3} km/h
 Public	公共
 Public holidays of	祝日の地域
 Public holidays raise demand on every line, announced a week ahead. Rain lowers it, a typhoon (announced days ahead) cuts it at the stations in its path, and fuel spells change the day's energy cost. Light is half as strong as Standard. Applies to this game only.	祝日は全路線の需要を増やし、1週間前に発表されます。雨は需要を減らし、台風（数日前に発表）は進路上の駅の需要を大きく下げ、燃料価格の変動はその日のエネルギー費を変えます。「軽め」は「標準」の半分の強さです。このゲームにのみ適用されます。
@@ -238,6 +241,7 @@ Raise {0} {1}	{0}を{1}上げる
 Ran past the stop	オーバーラン
 Random each game	毎回ランダム
 Range	範囲
+Rapid	快速
 Raster Grids on Land Utilization	Raster Grids on Land Utilization
 Rate a year	年利
 Rate {0} / min	レート {0}／分
@@ -291,6 +295,8 @@ Regional sight limit {0} km/h	この地域の見通し運転の上限 {0} km/h
 Registered Man-made Slopes	登録人工斜面
 Registered Man-made Slopes, Geotechnical Engineering Office, Civil Engineering and Development Department, Government of the Hong Kong SAR, via the CSDI Portal and DATA.GOV.HK, used under the Terms and Conditions of Use of GEO Data and DATA.GOV.HK’s Terms and Conditions of Use; the Government keeps its intellectual property rights in the data. Simplified for the game into outlines and walls: not the original official records.	登録人工斜面（Registered Man-made Slopes）、香港特別行政区政府土木工程拓展署土力工程処、CSDI Portal および DATA.GOV.HK 経由。GEO データ利用規約および DATA.GOV.HK の利用規約に基づき利用。データの知的財産権は香港特別行政区政府に帰属します。ゲーム用に斜面の輪郭と擁壁に簡略化しており、公式記録の原本ではありません。
 Regulars along the line: about {0} a day	沿線の常連客：1日約{0}人
+Rejected for excess axle load	軸重制限を超えるため運転不可
+Rejected for excess tonnage	けん引定数を超えるため運転不可
 Relay Kamome	リレーかもめ
 Released	発生
 Remaining until {0} MiB · {1} B	上限 {0} MiB まで残り {1} B
@@ -457,6 +463,7 @@ Run All Day	終日運行
 Run All Day runs all night; off, set the first and last train. Resting costs less.	「終日運行」がオンだと夜通し走ります。オフにすると始発と終電を設定できます。夜に休ませると費用が下がります。
 Run a line to Santa Claus Village on the Arctic Circle.	北極圏のサンタクロース村まで路線を延ばそう。
 Run a second train: Add a Train and a passing loop.	2本目の列車を運行：列車の追加と待避線。
+Run ahead to {0}	{0}まで先行
 Run at least {0} passenger lines with every operating line turning a profit.	旅客路線を {0} 本以上運行し、運行中の全路線を黒字にします。
 Run driven by hand	手動運転の便
 Run more trains, or longer ones.	列車を増やすか、長い列車にしましょう。
@@ -472,6 +479,7 @@ Run {0} every {1} min? Its trains already reach; each departure costs its runnin
 Run {0} only every {1} min? Fewer departures cost less, but riders wait longer.	{0}を{1}分間隔に減らしますか？発車が減れば費用は下がりますが、乗客の待ち時間は長くなります。
 Run {0} trains	{0}本運行する
 Run {0} {1}, every {2} min (the others go to no line)	{0}本運行、{2}分間隔（残りは路線外へ）
+Run-ahead margin {0} s · Extra wait {1} s	先行余裕 {0}秒・追加待ち時間 {1}秒
 Running	運行中
 Running cost {0} a day	運行費 1日{0}
 Running costs	運行費用
@@ -714,6 +722,8 @@ Shun Feng 166	順風166号
 Side	側
 Side platform	相対式ホーム
 Side streets meeting bridge ramps now slope smoothly up to meet the ramp instead of dropping off at a step.	高架や跨線橋のランプにつながる側道が滑らかな坂で接続され、交差点に段差ができなくなりました。
+Siding axle limit exceeded	専用線の軸重制限を超過
+Siding entry not assessed	専用線への進入は未判定
 Sidings where your trains stand for the night.	列車が夜を過ごす留置線です。
 Sight	名所
 Sights	観光地
@@ -814,6 +824,7 @@ Special Class	特等駅
 Speed	速度
 Speed limit	制限速度
 Speed limit {0} km/h	制限速度 {0} km/h
+Split into {0} parts at the yard	操車場で{0}編成に分割
 Split-Flap	パタパタ
 Sports arena	アリーナ
 Sports arena · about {0} {1} here today, all home at once when the game ends	アリーナ · 今日は約{0}人のファンが来て試合終了で一斉に帰宅

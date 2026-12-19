@@ -95,7 +95,10 @@ extension TimetableCheckupBudgets {
         //   min late and 4146 (10:23) 25; worst gap 蘇澳新 09:10, 54.0 min
         //   against 46.6.
         "tra:北迴線 simple": .init(notSent: 38, late: 22, lateOutOfDepot: 8, peakGapMinutes: 44),
-        "tra:北迴線 realistic": .init(notSent: 1, late: 15, lateOutOfDepot: 6, peakGapMinutes: 8),
+        // Decision 1643: replaying the unmodified base 56c422f61 and
+        // the whole Taiwan branch check both gave 3 / 16 / 6 / +8.
+        // On the base, the unsent runs were 18, 45 and 94.
+        "tra:北迴線 realistic": .init(notSent: 3, late: 16, lateOutOfDepot: 6, peakGapMinutes: 8),
         // Decision 1594 (DEBUG-174): the Taitung Line (decision 1363,
         // #3522, `c00a32129`; 65 runs of the day, 臺東 depot and 玉里
         // sidings) went on sale with no budget, as the North-Link Line
@@ -136,6 +139,12 @@ extension TimetableCheckupBudgets {
         //   one; lower these with the single line's dispatching.
         "tra:南迴線 simple": .init(notSent: 10, late: 8, lateOutOfDepot: 3, peakGapMinutes: 58),
         "tra:南迴線 realistic": .init(notSent: 5, late: 6, lateOutOfDepot: 3, peakGapMinutes: 22),
+        // Decision 1643: Pingtung's 216 passenger runs and 23 transfers.
+        // With block sections only the 12:16 transfer out of Fangliao
+        // (run 103) is not sent. Without them the longest peak gap is
+        // 57 minutes instead of 34 at Chaozhou.
+        "tra:屏東線 simple": .init(notSent: 27, late: 123, lateOutOfDepot: 21, peakGapMinutes: 23),
+        "tra:屏東線 realistic": .init(notSent: 1, late: 39, lateOutOfDepot: 14, peakGapMinutes: 0),
         "ntalrt:K simple": .init(notSent: 0, late: 2, lateOutOfDepot: 0, peakGapMinutes: 0),
         "ntalrt:K realistic": .init(notSent: 0, late: 1, lateOutOfDepot: 0, peakGapMinutes: 0),
         "sanying:LB simple": .init(notSent: 0, late: 7, lateOutOfDepot: 0, peakGapMinutes: 5),

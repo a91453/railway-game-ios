@@ -272,9 +272,10 @@ def check_formulas(data, platforms):
     expect("standardPitch", platforms["standardPitch"], swift_integer(length, "carLength"))
     expect("branchCars", platforms["branchCars"], swift_integer(acquisition, "carsPerTrain"))
     cars = swift_body(acquisition, "var cars: Int")
-    require(cars.startswith(f"if isEasternTrunkLine {{ return {platforms['easternTrunkCars']} }} "
+    require(cars.startswith(f"if isTRATrunkLine {{ return {platforms['easternTrunkCars']} }} "
                             "guard isUrban else { return RealLineAcquisition.carsPerTrain }"), "Swift branch cars")
     # Decision 1360: the eight-car EMUs run on every eastern trunk line for sale.
+    expect("Swift TRA trunk layout", swift_flag(acquisition, "isTRATrunkLine"), "isEasternTrunkLine || isPingtungLine")
     trunks = platforms["easternTrunkLines"]
     expect("Swift isEasternTrunkLine", eastern_trunk_lines(acquisition), trunks)
     expect("easternTrunkLines order", trunks, [k for k in TRUNKS if k in trunks])

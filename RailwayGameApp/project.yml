@@ -54,6 +54,9 @@ targets:
           - "BaseMap/**"
           - "MapPacks"
           - "MapPacks/**"
+          # Decision 1643: the app reads this day from the bundled weekly
+          # service. Keep the expanded reference file for verification.
+          - "RealRailways/tra-pingtung-schedule.json"
       # Decision 151: the base map's tiles and glyphs, copied as one folder
       # (BaseMapFiles finds them by path; the fonts' ranges share names).
       - path: Resources/BaseMap

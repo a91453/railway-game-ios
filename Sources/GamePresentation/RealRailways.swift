@@ -710,6 +710,30 @@ extension RealRailways {
 }
 
 extension RealRailways {
+    /// Decision 1643: the app already carries every Monday call and pass
+    /// in the weekly service. Expand it lazily into the same daily file,
+    /// without shipping a second copy of all those calls and coordinates.
+    private static func pingtungMonday(runs: Data, network: Data) throws -> Data {
+        let tra = RealRailwayOperations(systems: ["tra": network])
+        var stations: [String: RealOperationStation] = [:]
+        for line in tra.lines(inSystem: "tra") where line.id == "縱貫線南段" || line.id == RealBranchLine.pingtungNetwork {
+            for station in line.stations { stations[station.name] = station }
+        }
+        guard let service = try RealLineRuns.branchLines(data: runs)[RealBranchLine.pingtungNetwork] else {
+            throw ResourceError.missing(RealBranchLine.pingtungNetwork)
+        }
+        let monday = service.runs.filter { !$0.positioning && $0.days.contains(1) }
+        let trains = try monday.map { run -> [String: Any] in
+            let stops = try run.calls.map { call -> [String: Any] in
+                guard let station = stations[call.station] else { throw ResourceError.missing(call.station) }
+                return ["name": call.station, "lat": station.latitude, "lon": station.longitude,
+                        "arrSec": call.arrival, "depSec": call.departure, "stop": !run.passes.contains(call.station)]
+            }
+            return ["train": run.train, "carName": run.model ?? run.kind ?? "", "stops": stops]
+        }
+        return try JSONSerialization.data(withJSONObject: ["system": "臺鐵屏東線時刻表", "date": "20261019", "trains": trains])
+    }
+
     /// The result of reading the bundled files: the railways (`nil` when
     /// the three map files cannot be read) and every file that could not
     /// be, and why.
@@ -877,6 +901,12 @@ extension RealRailways {
                 // Decision 1601: a weekday of the South-Link Line, Fangliao
                 // to Taitung (decision 1367's file), as the Taitung Line's.
                 "tra-south-link": { try file("tra-south-link-schedule", "json") },
+                "tra-pingtung": {
+                    do { return try file("tra-pingtung-schedule", "json") }
+                    catch ResourceError.missing {
+                        return try pingtungMonday(runs: file("tra_branch_runs", "json"), network: file("tra", "json"))
+                    }
+                },
             ],
             // Decision 532: Taiwan Railway's every train of a week, on the
             // real lines (the DR3100's of decision 511 among them).

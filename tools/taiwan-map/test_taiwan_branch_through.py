@@ -314,7 +314,7 @@ class BranchThrough(unittest.TestCase):
 
     def test_cars_back_to_the_yilan_line_only(self):
         self.data["acquisition"] = self.data["acquisition"].replace(
-            "if isEasternTrunkLine { return 8 }", "if isYilanLine { return 8 }")
+            "if isTRATrunkLine { return 8 }", "if isYilanLine { return 8 }")
         self.rejects("Swift branch cars")
 
     def test_eight_cars_changed(self):

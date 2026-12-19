@@ -360,6 +360,8 @@ public struct RealLineRuns: Sendable, Equatable {
         /// which a four-track line's lanes are told by
         /// (``RealLineRuns/laned(by:)``); `nil` where the file names none.
         public var kind: String? = nil
+        /// The more specific TRA formation when the weekly table names it.
+        var model: String? = nil
 
         /// Decision 1336: the lane it runs on (`"lane"`, `"local"` or
         /// `"express"`; decision 1304's ``LineRun/lane``), on a line laid
@@ -564,6 +566,7 @@ public struct RealLineRuns: Sendable, Equatable {
             /// line's lanes; anything but a name is read as none, as
             /// every file was before the key was read.
             let type: Kind?
+            let model: String?
             let lane: String?
         }
 
@@ -633,7 +636,7 @@ public struct RealLineRuns: Sendable, Equatable {
             default: throw corrupt("Train \(run.train)'s lane is not local or express, or it has one on a ring.")
             }
             return Run(
-                train: run.train, calls: calls, days: run.days, positioning: run.positioning ?? false, way: way, passes: passes, kind: run.type?.name, lane: lane
+                train: run.train, calls: calls, days: run.days, positioning: run.positioning ?? false, way: way, passes: passes, kind: run.type?.name, model: run.model, lane: lane
             )
         }
         if let conflict = laneConflicts.first {

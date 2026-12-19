@@ -348,6 +348,7 @@ extension TranslationTable {
 {0} flights each way a day ({1} in real life) · {2} × {3}	1日片道{0}便（実際は{1}便）· {3}×{2}
 {0} flights: {1} of {2} rode your trains yesterday. Reach {3} in a day, or buy an air route to {4}, to open the {5} map.	{0}便：昨日は{2}人中{1}人があなたの列車に乗りました。1日{3}人に達するか、{4}への航空路線を買うと{5}の地図が開きます。
 {0} floors · {1} m	{0}階建て · {1} m
+{0} followed by {1}	先行 {0}・後続 {1}
 {0} for {1}.	{0}（{1}）。
 {0} from {1}	{1}から{0}
 {0} from {1} · 	{1}から{0} · 
@@ -621,6 +622,8 @@ extension TranslationTable {
 {0} {1}, most from {2} ({3})	{0} {1}、最多は{2}（{3}）
 {0} {1}, {2} along	{0} {1}、起点から{2}
 {0} {1}: a problem	{0} {1}：問題の報告
+{0} · Dry track and simulated siding, estimate only	{0} · 乾燥したレールと仮想の専用線での試算
+{0} · Dry track, regional route and siding estimates only	{0} · 乾燥したレールと地域の標準路線・専用線での試算
 {0} · Funds {1}	{0} · 資金 {1}
 {0} · Lines: {1} · On time: {2}	{0} · 路線：{1} · 定時率：{2}
 {0} · every {1} min · {2}	{0} · {1}分間隔 · {2}

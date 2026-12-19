@@ -129,6 +129,10 @@ struct TrainControls: View {
                     }
                     commands
                 }
+                if let freight = FreightTonnageShuntingAdvisor.Selection(world: session.world, train: train.id) {
+                    FreightTonnageShuntingCard(session: session, selection: freight, revision: session.commandRevision)
+                        .id(freight)
+                }
             } else {
                 Text("No train yet. Buy one, then select a station to place it.")
                     .font(.footnote)
@@ -490,6 +494,65 @@ struct TrainControls: View {
                 }
                 .accessibilityLabel("Run the train's timetable")
             }
+        }
+    }
+}
+
+/// Decision 1629. Keep the route search off the main actor and leave
+/// the existing controls above the read-only assessment.
+private struct FreightTonnageShuntingCard: View {
+    let session: GameSession
+    let selection: FreightTonnageShuntingAdvisor.Selection
+    let revision: Int
+    @State private var advice: FreightTonnageShuntingAdvisor?
+    @State private var unavailable = false
+
+    var body: some View {
+        let language = session.language
+        VStack(alignment: .leading, spacing: 5) {
+            Text(verbatim: FreightTonnageShuntingAdvisor.title(in: language))
+                .font(.subheadline.bold())
+                .foregroundStyle(Theme.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+            if let advice {
+                Text(verbatim: advice.traction(in: language))
+                    .bold()
+                    .foregroundStyle(advice.needsAction ? Theme.warning : Theme.success)
+                    .accessibilityIdentifier("train.freightTonnage.traction")
+                Text(verbatim: advice.tonnage(in: language))
+                Text(verbatim: advice.summary(in: language))
+                Divider()
+                Text(verbatim: advice.shunting(in: language))
+                    .bold()
+                    .foregroundStyle(advice.sidingWarning ? Theme.warning : Theme.textPrimary)
+                    .accessibilityIdentifier("train.freightTonnage.shunting")
+                if let details = advice.sidingDetails(in: language) {
+                    Text(verbatim: details)
+                }
+                Text(verbatim: advice.note(in: language))
+                    .font(.caption)
+            } else if unavailable {
+                Text(verbatim: FreightTonnageShuntingAdvisor.unavailable(in: language))
+            } else {
+                ProgressView()
+            }
+        }
+        .font(.footnote)
+        .monospacedDigit()
+        .foregroundStyle(Theme.textSecondary)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .themeCard(padding: 8, cornerRadius: 10)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("train.freightTonnage")
+        .task(id: revision) {
+            let world = session.world
+            let estimate = await Task.detached(priority: .userInitiated) { [selection] in
+                FreightTonnageShuntingAdvisor(world: world, selection: selection)
+            }.value
+            guard !Task.isCancelled else { return }
+            advice = estimate
+            unavailable = estimate == nil
         }
     }
 }

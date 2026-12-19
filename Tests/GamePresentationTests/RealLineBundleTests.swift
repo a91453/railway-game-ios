@@ -53,11 +53,12 @@ final class RealLineBundleTests: XCTestCase {
         // Metro Orange Line, which meets the Circular Light Rail only at
         // Hamasen, sold by itself; decision 1601: the South-Link Line,
         // sold by itself.
-        XCTAssertEqual(taiwan.realLineBundles.count, 22, "24 lines, two pairs")
+        XCTAssertEqual(taiwan.realLineBundles.count, 23, "25 lines, two pairs")
         XCTAssertTrue(bundles(of: taiwan).contains(["krtc:KO"]))
         XCTAssertTrue(bundles(of: taiwan).contains([RealBranchLine.northLinkLine]))
         XCTAssertTrue(bundles(of: taiwan).contains([RealBranchLine.taitungLine]))
         XCTAssertTrue(bundles(of: taiwan).contains([RealBranchLine.southLinkLine]))
+        XCTAssertTrue(bundles(of: taiwan).contains([RealBranchLine.pingtungLine]))
 
         let hongKong = try HongKongMapTests.hongKong()
         checkEveryLineIsSoldOnce(hongKong)
@@ -186,7 +187,7 @@ final class RealLineBundleTests: XCTestCase {
         // Circular Light Rail only at Hamasen (`KaohsiungOrangeLineTests`).
         XCTAssertEqual(RealLineBundle.interchangeOnly, [
             "fksubway:N", "hkmtr:DRL", RealBranchLine.yilanLine, "jrkyushu:HH", "jrwest:O", RealBranchLine.northLinkLine, RealBranchLine.taitungLine,
-            "krtc:KO", "krtc:KR", "trtc:Y", RealBranchLine.southLinkLine,
+            "krtc:KO", "krtc:KR", "trtc:Y", RealBranchLine.southLinkLine, RealBranchLine.pingtungLine,
         ])
         XCTAssertEqual(RealLineBundle.groupingSystem(of: "hkmtr:DRL", system: "hkmtr"), "hkmtr:DRL")
         XCTAssertEqual(RealLineBundle.groupingSystem(of: "hkmtr:TCL", system: "hkmtr"), "hkmtr")
