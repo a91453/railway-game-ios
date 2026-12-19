@@ -32,12 +32,19 @@ extension TimetableCheckupBudgets {
         // (4 of 12 before; more sets come out of it), worst gap still
         // 元町 18:39, 25.0 against 7.5. What is left is the depot's distance
         // from 元町, the decision's next step.
-        "hanshin:HS realistic": .init(notSent: 0, late: 12, lateOutOfDepot: 3, peakGapMinutes: 5),
+        // Decision 1646: tightened peak gap +5 → +4 after decision 1626
+        // (nightlies 49932453291–50390229847 and `main` `fd1ad6eb1`: 250 runs,
+        // 0 not sent, 12 late, 3 of 12 late out of a depot, peak gap +3.5 min,
+        // 11.0 against 7.5 at 元町 07:47).
+        "hanshin:HS realistic": .init(notSent: 0, late: 12, lateOutOfDepot: 3, peakGapMinutes: 4),
         "hanshin:HS simple": .init(notSent: 3, late: 61, lateOutOfDepot: 9, peakGapMinutes: 18),
         "jrwest:O realistic": .init(notSent: 0, late: 4, lateOutOfDepot: 3, peakGapMinutes: 3),
         "jrwest:O simple": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 1),
         "osakametro:M realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 1),
         "osakametro:M simple": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 1),
-        "sanyoshinkansen:SYK realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 1),
+        // Decision 1646: tightened peak gap +1 → +0 (282 runs, 0 / 0 / 0,
+        // worst 0.2 min, peak gap +0.0 min across nightlies 49750330616–50390229847
+        // and `main` `fd1ad6eb1`).
+        "sanyoshinkansen:SYK realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 0),
     ]
 }

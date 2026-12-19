@@ -81,7 +81,12 @@ extension TimetableCheckupBudgets {
         // 10:56 (sent 11:10 with the 11:08, before both read off train 6,
         // now off trains 8 and 9 from the depot).
         "tra:宜蘭線 simple": .init(notSent: 39, late: 43, lateOutOfDepot: 16, peakGapMinutes: 29),
-        "tra:宜蘭線 realistic": .init(notSent: 0, late: 14, lateOutOfDepot: 6, peakGapMinutes: 7),
+        // Decision 1646: tightened from 0 / 14 / 6 / +7 after decision 1626
+        // (advancing behind standing trains on double track); measured on
+        // nightlies 49932453291–50390229847 and `main` `fd1ad6eb1`: 173 runs,
+        // 0 not sent, 12 late (worst 28.7 min), 6 of 53 late out of a depot
+        // (worst 17.9 min), peak gap +1.0 min (21.2 against 20.2 at 八堵 19:28).
+        "tra:宜蘭線 realistic": .init(notSent: 0, late: 12, lateOutOfDepot: 6, peakGapMinutes: 2),
         // Decision 1424: the North-Link Line (decision 1360, 93 runs of
         // the second day, Hualien Depot and 蘇澳新) was on sale with no
         // budget. Its first numbers, measured 2026-12-13 (`main`
@@ -145,14 +150,66 @@ extension TimetableCheckupBudgets {
         // 57 minutes instead of 34 at Chaozhou.
         "tra:屏東線 simple": .init(notSent: 27, late: 123, lateOutOfDepot: 21, peakGapMinutes: 23),
         "tra:屏東線 realistic": .init(notSent: 1, late: 39, lateOutOfDepot: 14, peakGapMinutes: 0),
-        "ntalrt:K simple": .init(notSent: 0, late: 2, lateOutOfDepot: 0, peakGapMinutes: 0),
+        // Decision 1646: first budgets for the four Taiwan metro lines opened
+        // in decisions 1607 (`tmrt:TG`), 1617 (`krtc:KO`) and 1640 (`krtc:KR`,
+        // `trtc:Y`), measured on nightlies 49932453291–50390229847 and `main`
+        // `fd1ad6eb1` (post-decision 1643):
+        // - `krtc:KO` (312 runs, 12 sets, Daliao Depot): simple 0 not sent,
+        //   2 late (runs 17 due 06:14 11 min, 21 due 06:20 8 min, both
+        //   哈瑪星→大寮; worst 11.7 min), 0 of 17 late out of a depot, peak gap
+        //   +1.7 min (9.7 against 8.0 at 哈瑪星 19:08); realistic 0 not sent,
+        //   5 late (runs 17 14 min, 21 12 min from 哈瑪星 and their return
+        //   trips 37 06:51 5 min, 40 06:55 7 min, 44 07:01 7 min from 大寮;
+        //   worst 14.7 min), 0 of 13 late out of a depot, +0.0 min peak gap.
+        // - `krtc:KR` (323 runs, 27 sets, South & North Depots): realistic is
+        //   0 / 0 / 0 / +0 (worst 1.7 min); simple 0 not sent, 5 late (all
+        //   岡山車站→小港: runs 37 06:49 5 min, 41 06:56 7 min, 51 07:09 6 min,
+        //   60 07:23 5 min, 530 16:58 5 min; worst 7.7 min), 0 of 36 late out
+        //   of a depot, peak gap +0.7 min (8.7 against 8.0 at 小港 17:58).
+        // - `tmrt:TG` (280 runs, 18 sets, Beitun Depot): realistic is
+        //   0 / 0 / 0 / +0 (worst 1.2 min); simple 0 not sent, 18 late (all
+        //   高鐵臺中站→北屯總站: 14 evening-peak trips 17:30–19:09, 19:02
+        //   positioning run 489 and 00:15/00:21/00:41 runs 488/494/496; worst
+        //   25.7 min), 1 of 21 late out of a depot (run 350 due 18:18, 6.7 min),
+        //   peak gap +3.0 min (12.0 against 9.0 at 高鐵臺中站 17:55).
+        // - `trtc:Y` (338 runs = 329 passenger + 9 dawn pull-outs, 15 sets,
+        //   Shisizhang Depot): simple 0 not sent, 16 late (15 in 05:47–07:48
+        //   plus run 399 at 17:22 5 min; worst 15.7 min), 3 of 19 late out of
+        //   a depot (runs 4, 38, 39; worst 5.7 min), peak gap +4.0 min (11.0
+        //   against 7.0 at 新北產業園區 07:16); realistic 0 not sent, 21 late
+        //   (20 in 05:39–07:31 dawn pull-out queue plus run 399 at 17:22 5 min;
+        //   worst 29.3 min), 6 of 19 late out of a depot (runs 2, 3, 4, 7, 47,
+        //   59; worst 29.3 min), peak gap +3.7 min (10.7 against 7.0 at 大坪林
+        //   17:27). Lower `trtc:Y` once the Shisizhang dawn pull-out queue is
+        //   eased.
+        "krtc:KO simple": .init(notSent: 0, late: 2, lateOutOfDepot: 0, peakGapMinutes: 2),
+        "krtc:KO realistic": .init(notSent: 0, late: 5, lateOutOfDepot: 0, peakGapMinutes: 0),
+        "krtc:KR simple": .init(notSent: 0, late: 5, lateOutOfDepot: 0, peakGapMinutes: 1),
+        // Decision 1646: `ntalrt:K simple` tightened 2 → 1 late (178 runs,
+        // worst 8.7 min, +0.0 min, stable across nightlies 49750330616–50390229847).
+        "ntalrt:K simple": .init(notSent: 0, late: 1, lateOutOfDepot: 0, peakGapMinutes: 0),
         "ntalrt:K realistic": .init(notSent: 0, late: 1, lateOutOfDepot: 0, peakGapMinutes: 0),
         "sanying:LB simple": .init(notSent: 0, late: 7, lateOutOfDepot: 0, peakGapMinutes: 5),
+        "tmrt:TG simple": .init(notSent: 0, late: 18, lateOutOfDepot: 1, peakGapMinutes: 3),
         // TIMETABLE-CHECKUP-SAME-MINUTE: 30 → 21 late out of a depot.
+        // Decision 1646: `trtc:BR simple` left at 6 / 179 / 21 / +10 (measured
+        // 6 / 183 / 21 / +8 within late's 5% room; do not tighten to avoid
+        // oscillation). `trtc:BR realistic` tightened 0 / 159 / 0 / +10 →
+        // 0 / 96 / 0 / +6 after decision 1626 (532 runs, worst 17.1 min, peak
+        // gap +5.6 min, 8.0 against 2.4 at 動物園 18:51).
         "trtc:BR simple": .init(notSent: 6, late: 179, lateOutOfDepot: 21, peakGapMinutes: 10),
-        "trtc:BR realistic": .init(notSent: 0, late: 159, lateOutOfDepot: 0, peakGapMinutes: 10),
-        "tymc:A simple": .init(notSent: 5, late: 123, lateOutOfDepot: 8, peakGapMinutes: 32),
-        "tymc:A realistic": .init(notSent: 0, late: 7, lateOutOfDepot: 4, peakGapMinutes: 2),
+        "trtc:BR realistic": .init(notSent: 0, late: 96, lateOutOfDepot: 0, peakGapMinutes: 6),
+        "trtc:Y simple": .init(notSent: 0, late: 16, lateOutOfDepot: 3, peakGapMinutes: 4),
+        "trtc:Y realistic": .init(notSent: 0, late: 21, lateOutOfDepot: 6, peakGapMinutes: 4),
+        // Decision 1646: `tymc:A simple` tightened 5 / 123 / 8 / +32 →
+        // 5 / 107 / 8 / +14 (333 runs, worst 27.7 min, peak gap +14.0 min,
+        // 22.0 against 8.0 at 台北車站 08:27; stable across nightlies
+        // 49750330616–50390229847). `tymc:A realistic` peak gap +2 → +4 after
+        // decision 1626 (not sent 0, late 7, late out of a depot 4 unchanged;
+        // runs 2, 9, 12, 16, 20, 233, 236, worst 23.7 min, peak gap +3.7 min,
+        // 18.7 against 15.0 at 環北站 19:32).
+        "tymc:A simple": .init(notSent: 5, late: 107, lateOutOfDepot: 8, peakGapMinutes: 14),
+        "tymc:A realistic": .init(notSent: 0, late: 7, lateOutOfDepot: 4, peakGapMinutes: 4),
     ]
 
     /// Taiwan's lines that share a station, bought together (2026-11-18).
