@@ -487,6 +487,107 @@ enum Map3DZhibenStation {
     ]
 }
 
+/// Decision 1650: Fangliao's dark timber arched porch, blue-and-white
+/// vertical louvre upper facade, left glass stair tower, symmetric single-
+/// storey brick wings, and platform-side flat canopy from the local studio
+/// (lessons in `docs/studio/lessons/tw-station-fangliao.md`).
+enum Map3DFangliaoStation {
+    /// GLB order: wallPeach, wallTrim, porchWood, louverBlue, louverWhite,
+    /// roofConcrete, roofPad, frameDark, paneSky.
+    static let meshPalette: [UInt32] = [
+        Map3DPalette.houseWalls[6].color, Map3DPalette.limestoneWarm, Map3DPalette.timberSiding,
+        Map3DPalette.hallRoofs[3], Map3DPalette.shopAwnings[3], Map3DPalette.concrete,
+        Map3DPalette.portal, Map3DPalette.tymetroDark, Map3DPalette.paneSky,
+    ]
+}
+
+/// Decision 1650: Chaozhou's elevated through-track station on the Pingtung
+/// Line from the local studio (lessons in `docs/studio/lessons/tw-station-chaozhou.md`):
+/// a 97.36 × 67.16 × 18.80 m viaduct structure with three stepped wavy metal
+/// roofs on warm-cream V-trusses, east ship-bow porthole concrete wall and
+/// sweeping steel louvre screen, curved glazed front canopy on round columns,
+/// recessed ground concourse, and west two-storey wing; tracks and platforms
+/// pass straight through `X ±48.68, Y -16.00..+29.00, Z 7.55–13.00 m`
+/// (encoded with `--centimetres`, `perMetre: 100`).
+enum Map3DChaozhouStation {
+    /// GLB order: wallConcrete, wallLight, roofMetal, trussSteel,
+    /// louvreGrey, deckDark, frameDark, paneSky.
+    static let meshPalette: [UInt32] = [
+        Map3DPalette.shutterGrey, Map3DPalette.concrete, Map3DPalette.tinRoofs[2],
+        Map3DPalette.mtrCream, Map3DPalette.steel, Map3DPalette.roofSlate,
+        Map3DPalette.tymetroDark, Map3DPalette.paneSky,
+    ]
+
+    static let halfLength: Float = 48.68
+    /// Lateral centre of the elevated track/platform corridor (`Y ∈ [-16.00, +29.00]`).
+    static let trackCenterY: Float = 6.5
+    /// Half-width of the viaduct deck exclusion zone around ``trackCenterY``.
+    static let pierHalfWidth: Float = 24.7
+    static let endPierAlong: Float = 50.68
+    /// Model `+X` compass bearing (`5.4°` NNE), keeping `-Y` facing east onto Xinyi Rd.
+    static let preferredForward = Map3DPoint(0.0941, 0, -0.9956)
+    static let designDeckTop: Float = 7.5
+    static let deckDrop: Float = 0.4
+
+    /// Vertically stretches Chaozhou's piers, canopy columns and west ground wall
+    /// to match an elevated track's `railTop` while keeping the under-viaduct 1F
+    /// concourse (`Z ≤ 4.50 m`) grounded and lifting the deck, porthole wall,
+    /// front canopy and three stepped wave roofs rigidly as a unit.
+    static func stretchedZ(for vertex: Map3DVertex, railTop: Float) -> Float {
+        let targetDeckTop = max(railTop - deckDrop, 6.5)
+        let delta = targetDeckTop - designDeckTop
+        // Under-viaduct 1F concourse & mall: Y ∈ [-17.90, +27.60], Z = 0..4.50 m.
+        if vertex.y >= -18.0 && vertex.y <= 28.5 && vertex.z <= 4.55 { return vertex.z }
+        // Ground pier/column/wall bases and west 1F windows & slim awning (Z ≤ 3.58 m).
+        if vertex.z <= 3.65 { return vertex.z }
+        return vertex.z + delta
+    }
+}
+
+/// Decision 1650: Pingtung's elevated through-track station on the Pingtung
+/// Line from the local studio (lessons in `docs/studio/lessons/tw-station-pingtung.md`):
+/// a 100.00 × 39.50 × 21.50 m viaduct core with ten pointed A-frame cable-stayed
+/// masts above a curved silver roof, cantilevered dark solar louvre overhang,
+/// twin dark slate vertical towers flanking a two-storey glazed lobby, and a
+/// four-crest wavy front canopy on four turquoise inverted-cone tree columns;
+/// tracks and platforms pass straight through `X ±50.00, Y -9.00..+18.50,
+/// Z 7.55–13.50 m` (encoded with `--centimetres`, `perMetre: 100`).
+enum Map3DPingtungStation {
+    /// GLB order: towerSlate, wallConcrete, roofSilver, trussSteel,
+    /// solarPanel, treeGreen, trimSilver, frameDark, paneSky.
+    static let meshPalette: [UInt32] = [
+        Map3DPalette.slateRoofTile, Map3DPalette.concrete, Map3DPalette.tankSteel,
+        Map3DPalette.steel, Map3DPalette.roofSlate, Map3DPalette.klrtGreen,
+        Map3DPalette.shutterGrey, Map3DPalette.tymetroDark, Map3DPalette.paneSky,
+    ]
+
+    static let halfLength: Float = 50.0
+    /// Lateral centre of the elevated track/platform corridor (`Y ∈ [-9.00, +18.50]`).
+    static let trackCenterY: Float = 4.75
+    /// Half-width of the viaduct deck exclusion zone around ``trackCenterY``.
+    static let pierHalfWidth: Float = 14.3
+    static let endPierAlong: Float = 52.0
+    /// Model `+X` compass bearing (`277.6°` WNW), keeping `-Y` facing north onto Zhongshan Rd.
+    static let preferredForward = Map3DPoint(-0.9912, 0, -0.1323)
+    static let designDeckTop: Float = 7.5
+    static let deckDrop: Float = 0.4
+
+    /// Vertically stretches Pingtung's viaduct piers, lobby piers/glazing and
+    /// slate towers to match an elevated track's `railTop` while keeping the
+    /// under-viaduct 1F concourse (`Z ≤ 4.80 m`) and the front wavy canopy plus
+    /// four turquoise tree columns at plaza height (`Z ≤ 7.15 m`), lifting the
+    /// viaduct deck, curved roofs, solar overhang and ten A-frame masts rigidly.
+    static func stretchedZ(for vertex: Map3DVertex, railTop: Float) -> Float {
+        let targetDeckTop = max(railTop - deckDrop, 6.5)
+        let delta = targetDeckTop - designDeckTop
+        // Front wavy entrance canopy and four turquoise tree columns stay at plaza height.
+        if abs(vertex.x) <= 22.30 && vertex.y <= -12.75 && vertex.z <= 7.20 { return vertex.z }
+        // Under-viaduct 1F concourse (Z ≤ 4.80 m), 1F doors/spandrels, and pier/tower bases.
+        if vertex.z <= 4.85 { return vertex.z }
+        return vertex.z + delta
+    }
+}
+
 /// Decision 929: the real stations whose building is the studio's own
 /// model of it, by the catalog's id. The models' own space is the generic
 /// station's (decision 899): metres, +x along the platforms, +y towards
@@ -533,34 +634,106 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
     /// Decision 1638.
     case fenglin = "station-tra_sched-9a91e508"
     case zhiben = "station-tra_sched-db04a72b"
+    /// Decision 1650.
+    case fangliao = "station-tra_sched-971e757f"
+    case chaozhou = "station-tra_sched-5c861937"
+    case pingtung = "station-tra_sched-7106c6c3"
 
     /// How far behind the origin the platform side's clear line is for
     /// platform-side buildings.
     static let platformLine: Float = 6
 
     /// Whether the model is an elevated through-track canopy straddling the
-    /// viaduct (`Y = 0` on track centreline) rather than a building beside the
-    /// `Y = +6` platform line.
+    /// viaduct (`Y = 0` or offset ``ThroughTrackLayout/trackCenterY`` on track
+    /// centreline) rather than a building beside the `Y = +6` platform line.
     var isThroughTrack: Bool {
-        self == .dongshan
+        self == .dongshan || self == .chaozhou || self == .pingtung
     }
 
     /// Whether the model's platform side is a straight wall short of the
     /// clear line (Tainan's and Chiayi's at y 4.5, no eaves), or a canopy
-    /// short of it (Beimen's at y 4.8, Guanshan's, Fuli's, Yuli's and
-    /// Ruisui's at y 5.8, Guangfu's at y 5.75, Zhiben's at y 5.93).
-    /// Fenglin's plinth reaches y 5.8. Draw the outer edge on the line.
+    /// short of it (Beimen's at y 4.8, Guanshan's, Fuli's, Yuli's,
+    /// Ruisui's and Fangliao's at y 5.8, Guangfu's at y 5.75, Zhiben's at
+    /// y 5.93). Fenglin's plinth reaches y 5.8. Draw the outer edge on the line.
     var backsOnThePlatforms: Bool {
         self == .tainan || self == .chiayi || self == .beimen
             || self == .guanshanOld || self == .fuli || self == .yuli
             || self == .ruisui || self == .guangfu || self == .fenglin || self == .zhiben
+            || self == .fangliao
             || keepsKitForecourt
     }
 
-    /// Dongshan (x ±40 m) and Fenglin (x ±38.75 m) exceed the 32.7 m
-    /// range of Int16 millimetres, so both use `--centimetres`.
+    /// Dongshan (x ±40 m), Fenglin (x ±38.75 m), Chaozhou (x ±48.68 m) and
+    /// Pingtung (x ±50 m) exceed the 32.7 m range of Int16 millimetres, so
+    /// they use `--centimetres`.
     var perMetre: Float {
-        self == .dongshan || self == .fenglin ? 100 : 1000
+        self == .dongshan || self == .fenglin || self == .chaozhou || self == .pingtung ? 100 : 1000
+    }
+
+    /// Placement parameters of an elevated through-track studio station.
+    struct ThroughTrackLayout: Sendable {
+        let halfLength: Float
+        let pierHalfWidth: Float
+        let endPierAlong: Float
+        /// Model-space `Y` coordinate aligned with the laid elevated track centreline.
+        let trackCenterY: Float
+        /// Preferred world `+X` bearing so an asymmetric station's `-Y` front faces its plaza.
+        let preferredForward: Map3DPoint?
+    }
+
+    var throughTrackLayout: ThroughTrackLayout? {
+        switch self {
+        case .dongshan:
+            ThroughTrackLayout(halfLength: Map3DDongshanStation.halfLength,
+                               pierHalfWidth: Map3DDongshanStation.halfWidth,
+                               endPierAlong: Map3DDongshanStation.endPierAlong,
+                               trackCenterY: 0, preferredForward: nil)
+        case .chaozhou:
+            ThroughTrackLayout(halfLength: Map3DChaozhouStation.halfLength,
+                               pierHalfWidth: Map3DChaozhouStation.pierHalfWidth,
+                               endPierAlong: Map3DChaozhouStation.endPierAlong,
+                               trackCenterY: Map3DChaozhouStation.trackCenterY,
+                               preferredForward: Map3DChaozhouStation.preferredForward)
+        case .pingtung:
+            ThroughTrackLayout(halfLength: Map3DPingtungStation.halfLength,
+                               pierHalfWidth: Map3DPingtungStation.pierHalfWidth,
+                               endPierAlong: Map3DPingtungStation.endPierAlong,
+                               trackCenterY: Map3DPingtungStation.trackCenterY,
+                               preferredForward: Map3DPingtungStation.preferredForward)
+        default:
+            nil
+        }
+    }
+
+    /// Vertically stretches an elevated through-track vertex to match `railTop`.
+    func stretchedZ(for vertex: Map3DVertex, railTop: Float) -> Float {
+        switch self {
+        case .dongshan: Map3DDongshanStation.stretchedZ(for: vertex, railTop: railTop)
+        case .chaozhou: Map3DChaozhouStation.stretchedZ(for: vertex, railTop: railTop)
+        case .pingtung: Map3DPingtungStation.stretchedZ(for: vertex, railTop: railTop)
+        default: vertex.z
+        }
+    }
+
+    /// Appends an elevated through-track station's near or far mesh into `mesh`
+    /// at model `origin` with right-handed basis `(forward, left, up)`.
+    func appendThroughTrack(_ model: Map3DModelPack.Model, to mesh: inout Map3DMesh, at origin: Map3DPoint,
+                            forward: Map3DPoint, left: Map3DPoint, railTop: Float) {
+        let vertices = model.vertices
+        for start in stride(from: 0, to: vertices.count, by: 3) {
+            let a = vertices[start], b = vertices[start + 1], c = vertices[start + 2]
+            func transform(_ v: Map3DVertex) -> Map3DPoint {
+                let pz = stretchedZ(for: v, railTop: railTop)
+                return origin + forward * v.x + left * v.y + Map3DPoint.up * pz
+            }
+            let p0 = transform(a), p1 = transform(b), p2 = transform(c)
+            let normal = (p1 - p0).cross(p2 - p0).normalized ?? Map3DPoint.up
+            mesh.appendTriangle([
+                Map3DVertex(p0, normal: normal, color: a.color, layer: a.layer),
+                Map3DVertex(p1, normal: normal, color: b.color, layer: b.layer),
+                Map3DVertex(p2, normal: normal, color: c.color, layer: c.layer),
+            ])
+        }
     }
 
     var name: String {
@@ -593,6 +766,9 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
         case .guangfu: "station-guangfu"
         case .fenglin: "station-fenglin"
         case .zhiben: "station-zhiben"
+        case .fangliao: "station-fangliao"
+        case .chaozhou: "station-chaozhou"
+        case .pingtung: "station-pingtung"
         }
     }
 
@@ -626,6 +802,9 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
         case .guangfu: Map3DGuangfuStation.meshPalette
         case .fenglin: Map3DFenglinStation.meshPalette
         case .zhiben: Map3DZhibenStation.meshPalette
+        case .fangliao: Map3DFangliaoStation.meshPalette
+        case .chaozhou: Map3DChaozhouStation.meshPalette
+        case .pingtung: Map3DPingtungStation.meshPalette
         }
     }
 
@@ -661,6 +840,9 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
         case .guangfu: Map3DGuangfuStation.encoded[name]
         case .fenglin: Map3DFenglinStation.encoded[name]
         case .zhiben: Map3DZhibenStation.encoded[name]
+        case .fangliao: Map3DFangliaoStation.encoded[name]
+        case .chaozhou: Map3DChaozhouStation.encoded[name]
+        case .pingtung: Map3DPingtungStation.encoded[name]
         }
         guard let text, let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, perMetre: perMetre)
@@ -679,22 +861,25 @@ extension StationKitBuilder {
 }
 
 extension Map3DScene.Builder {
-    /// Decision 945 (continued): an elevated through-track studio station
-    /// (Dongshan's melon-canopy viaduct station) planned straddling its
+    /// Decision 945 (continued) & Decision 1650: an elevated through-track
+    /// studio station (Dongshan, Chaozhou, Pingtung) planned straddling its
     /// elevated tracks and platforms.
     struct PlacedThroughTrackStudioStation {
         let station: Map3DStudioStation
-        /// Ground origin directly under the station's track centreline (`origin.y == railY - railTop`).
+        /// Ground origin of the station's model space (`origin.y == railY - railTop`).
+        /// Offset by `-left * trackCenterY` when the track corridor is asymmetric in model `Y`.
         let origin: Map3DPoint
         let forward: Map3DPoint
         let left: Map3DPoint
         let railTop: Float
 
         var pierExclusion: ElevatedPierExclusion {
-            ElevatedPierExclusion(origin: origin, forward: forward, left: left,
-                                  halfLength: Map3DDongshanStation.halfLength,
-                                  halfWidth: Map3DDongshanStation.halfWidth,
-                                  endPierAlong: Map3DDongshanStation.endPierAlong)
+            let layout = station.throughTrackLayout
+            let trackOrigin = origin + left * (layout?.trackCenterY ?? 0)
+            return ElevatedPierExclusion(origin: trackOrigin, forward: forward, left: left,
+                                         halfLength: layout?.halfLength ?? Map3DDongshanStation.halfLength,
+                                         halfWidth: layout?.pierHalfWidth ?? Map3DDongshanStation.halfWidth,
+                                         endPierAlong: layout?.endPierAlong ?? Map3DDongshanStation.endPierAlong)
         }
 
         func point(_ x: Float, _ y: Float, _ z: Float) -> Map3DPoint {
@@ -705,7 +890,7 @@ extension Map3DScene.Builder {
     /// Plans an elevated through-track studio station straddling the elevated
     /// platforms `indices` (of ``PlatformState/laidPlatforms``).
     mutating func planThroughTrackStudioStation(_ station: Map3DStudioStation, indices: [Int]) -> PlacedThroughTrackStudioStation? {
-        guard station.isThroughTrack else { return nil }
+        guard let layout = station.throughTrackLayout else { return nil }
         let laid = state.platforms.laidPlatforms
         let paths = indices.compactMap { index in Map3DStreetLife.Path(laid[index].line).map { (index: index, path: $0) } }
         guard !paths.isEmpty, let reference = paths.max(by: { $0.path.length < $1.path.length }) else { return nil }
@@ -728,9 +913,13 @@ extension Map3DScene.Builder {
         let rawRailTop = railY - groundY
         guard rawRailTop >= 5.5 else { return nil }
         let railTop = min(max(rawRailTop, 6), 15)
-        let forward = here.along
+        var forward = here.along
+        if let preferred = layout.preferredForward, forward.dot(preferred) < 0 {
+            forward = -forward
+        }
         let left = Map3DPoint.up.cross(forward)
-        let origin = Map3DPoint(originXZ.x, railY - railTop, originXZ.z)
+        let modelXZ = originXZ - left * layout.trackCenterY
+        let origin = Map3DPoint(modelXZ.x, railY - railTop, modelXZ.z)
         return PlacedThroughTrackStudioStation(station: station, origin: origin, forward: forward, left: left, railTop: railTop)
     }
 
@@ -740,10 +929,10 @@ extension Map3DScene.Builder {
         guard let nearModel = placed.station.model(far: false),
               let farModel = placed.station.model(far: true) else { return [] }
         var near = Map3DMesh(), far = Map3DMesh()
-        Map3DDongshanStation.append(nearModel, to: &near, at: placed.origin,
-                                    forward: placed.forward, left: placed.left, railTop: placed.railTop)
-        Map3DDongshanStation.append(farModel, to: &far, at: placed.origin,
-                                    forward: placed.forward, left: placed.left, railTop: placed.railTop)
+        placed.station.appendThroughTrack(nearModel, to: &near, at: placed.origin,
+                                          forward: placed.forward, left: placed.left, railTop: placed.railTop)
+        placed.station.appendThroughTrack(farModel, to: &far, at: placed.origin,
+                                          forward: placed.forward, left: placed.left, railTop: placed.railTop)
         Map3DLook.restyle(&near, keeping: keptColours, strength: Map3DStationKit.houseLook)
         Map3DLook.restyle(&far, keeping: keptColours, strength: Map3DStationKit.houseLook)
         let key = key(of: placed.origin)
@@ -752,8 +941,12 @@ extension Map3DScene.Builder {
             state.stations.houseTriangleCount += near.triangleCount
         }
         ownColourFar[key, default: Map3DMesh()].append(far)
-        let hl = Map3DDongshanStation.halfLength, hw = Map3DDongshanStation.halfWidth
-        let corners = [(-hl, -hw), (hl, -hw), (hl, hw), (-hl, hw)].map { placed.point($0.0, $0.1, 0) }
+        let corners = [
+            (nearModel.minimum.x, nearModel.minimum.y),
+            (nearModel.maximum.x, nearModel.minimum.y),
+            (nearModel.maximum.x, nearModel.maximum.y),
+            (nearModel.minimum.x, nearModel.maximum.y),
+        ].map { placed.point($0.0, $0.1, 0) }
         let cell = Double(Land.cellLength)
         func index(_ value: Float, _ origin: Double) -> Int { Int(((origin + Double(value) * Self.metre) / cell).rounded(.down)) }
         let columns = corners.map { index($0.x, originX) }, rows = corners.map { index($0.z, originY) }
@@ -766,6 +959,10 @@ extension Map3DScene.Builder {
 
 extension Map3DBeimenStation {
     static var encoded: [String: String] { Map3DMeshData.Map3DBeimenStationMesh.encoded }
+}
+
+extension Map3DChaozhouStation {
+    static var encoded: [String: String] { Map3DMeshData.Map3DChaozhouStationMesh.encoded }
 }
 
 extension Map3DChechengStation {
@@ -786,6 +983,10 @@ extension Map3DDongshanStation {
 
 extension Map3DErshuiStation {
     static var encoded: [String: String] { Map3DMeshData.Map3DErshuiStationMesh.encoded }
+}
+
+extension Map3DFangliaoStation {
+    static var encoded: [String: String] { Map3DMeshData.Map3DFangliaoStationMesh.encoded }
 }
 
 extension Map3DFenglinStation {
@@ -818,6 +1019,10 @@ extension Map3DJingtongStation {
 
 extension Map3DNeiwanStation {
     static var encoded: [String: String] { Map3DMeshData.Map3DNeiwanStationMesh.encoded }
+}
+
+extension Map3DPingtungStation {
+    static var encoded: [String: String] { Map3DMeshData.Map3DPingtungStationMesh.encoded }
 }
 
 extension Map3DPingxiStation {
