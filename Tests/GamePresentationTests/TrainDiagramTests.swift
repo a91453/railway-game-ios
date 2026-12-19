@@ -1,3 +1,4 @@
+import Foundation
 import GameCore
 @testable import GamePresentation
 import XCTest
@@ -351,5 +352,257 @@ final class TrainDiagramTests: XCTestCase {
         view.zoom(by: 8, verticalScale: 1, anchorX: 0.5, anchorY: 0.5, in: diagram)
         XCTAssertEqual(view.ticks().map { $0 % 300 }, Array(repeating: 0, count: view.ticks().count), "a quarter hour: every 5 minutes")
         for tick in view.ticks() { XCTAssertTrue((view.start...(view.start + view.span)).contains(Double(tick))) }
+    }
+
+    // MARK: Overtake advisor layout (decision 1658)
+
+    func testOvertakeLayoutExpandsOnRoomyPortraitAndIPad() {
+        let portrait = TrainDiagramOvertakeLayout.resolve(
+            availableHeight: 715,
+            isCompactVertical: false,
+            isAccessibilityDynamicType: false
+        )
+        XCTAssertEqual(portrait.presentation, .expandedCard)
+        XCTAssertEqual(portrait.automaticPresentation, .expandedCard)
+        XCTAssertNil(portrait.compactReason)
+        XCTAssertEqual(portrait.projectedExpandedChartHeight, 491)
+
+        let ipad = TrainDiagramOvertakeLayout.resolve(
+            availableHeight: 960,
+            isCompactVertical: false,
+            isAccessibilityDynamicType: false
+        )
+        XCTAssertEqual(ipad.presentation, .expandedCard)
+        XCTAssertEqual(ipad.projectedExpandedChartHeight, 736)
+
+        let unmeasured = TrainDiagramOvertakeLayout.resolve(
+            availableHeight: nil,
+            isCompactVertical: false,
+            isAccessibilityDynamicType: false
+        )
+        XCTAssertEqual(unmeasured.presentation, .expandedCard)
+        XCTAssertNil(unmeasured.projectedExpandedChartHeight)
+    }
+
+    func testOvertakeLayoutCollapsesOnCompactVerticalLandscape() {
+        let landscape = TrainDiagramOvertakeLayout.resolve(
+            availableHeight: 330,
+            isCompactVertical: true,
+            isAccessibilityDynamicType: false
+        )
+        XCTAssertEqual(landscape.presentation, .compactCapsule)
+        XCTAssertEqual(landscape.automaticPresentation, .compactCapsule)
+        XCTAssertEqual(landscape.compactReason, .compactVertical)
+        XCTAssertEqual(landscape.projectedExpandedChartHeight, 106)
+
+        for height in [nil, 700.0] as [Double?] {
+            let resolved = TrainDiagramOvertakeLayout.resolve(
+                availableHeight: height,
+                isCompactVertical: true,
+                isAccessibilityDynamicType: false
+            )
+            XCTAssertEqual(resolved.presentation, .compactCapsule)
+            XCTAssertEqual(resolved.compactReason, .compactVertical)
+        }
+    }
+
+    func testOvertakeLayoutCollapsesOnAccessibilityDynamicType() {
+        for height in [nil, 715.0, 1_024.0] as [Double?] {
+            let resolved = TrainDiagramOvertakeLayout.resolve(
+                availableHeight: height,
+                isCompactVertical: false,
+                isAccessibilityDynamicType: true
+            )
+            XCTAssertEqual(resolved.presentation, .compactCapsule)
+            XCTAssertEqual(resolved.automaticPresentation, .compactCapsule)
+            XCTAssertEqual(resolved.compactReason, .accessibilityDynamicType)
+        }
+    }
+
+    func testOvertakeLayoutBoundaryHeightsProtectMinimumChartHeight() {
+        let boundary = TrainDiagramOvertakeLayout.minimumChartHeight
+            + TrainDiagramOvertakeLayout.defaultReservedChromeHeight
+            + TrainDiagramOvertakeLayout.defaultExpandedCardHeight
+        XCTAssertEqual(boundary, 444)
+
+        let atBoundary = TrainDiagramOvertakeLayout.resolve(
+            availableHeight: boundary,
+            isCompactVertical: false,
+            isAccessibilityDynamicType: false
+        )
+        XCTAssertEqual(atBoundary.presentation, .expandedCard)
+        XCTAssertNil(atBoundary.compactReason)
+        XCTAssertEqual(atBoundary.projectedExpandedChartHeight, TrainDiagramOvertakeLayout.minimumChartHeight)
+
+        let justBelow = TrainDiagramOvertakeLayout.resolve(
+            availableHeight: boundary - 0.1,
+            isCompactVertical: false,
+            isAccessibilityDynamicType: false
+        )
+        XCTAssertEqual(justBelow.presentation, .compactCapsule)
+        XCTAssertEqual(justBelow.compactReason, .insufficientChartHeight)
+        XCTAssertLessThan(justBelow.projectedExpandedChartHeight ?? .infinity, TrainDiagramOvertakeLayout.minimumChartHeight)
+
+        let tiny = TrainDiagramOvertakeLayout.resolve(
+            availableHeight: 150,
+            isCompactVertical: false,
+            isAccessibilityDynamicType: false
+        )
+        XCTAssertEqual(tiny.presentation, .compactCapsule)
+        XCTAssertEqual(tiny.projectedExpandedChartHeight, 0)
+        XCTAssertEqual(tiny.compactReason, .insufficientChartHeight)
+
+        for invalid in [0.0, -50.0, .nan, .infinity, -.infinity] {
+            let resolved = TrainDiagramOvertakeLayout.resolve(
+                availableHeight: invalid,
+                isCompactVertical: false,
+                isAccessibilityDynamicType: false
+            )
+            XCTAssertNil(resolved.projectedExpandedChartHeight)
+            XCTAssertEqual(resolved.presentation, .expandedCard)
+        }
+
+        let customFit = TrainDiagramOvertakeLayout.resolve(
+            availableHeight: 450,
+            isCompactVertical: false,
+            isAccessibilityDynamicType: false,
+            minimumChartHeight: 260,
+            reservedChromeHeight: 100,
+            expandedCardHeight: 90
+        )
+        XCTAssertEqual(customFit.presentation, .expandedCard)
+        let customShort = TrainDiagramOvertakeLayout.resolve(
+            availableHeight: 449.5,
+            isCompactVertical: false,
+            isAccessibilityDynamicType: false,
+            minimumChartHeight: 260,
+            reservedChromeHeight: 100,
+            expandedCardHeight: 90
+        )
+        XCTAssertEqual(customShort.presentation, .compactCapsule)
+        XCTAssertEqual(customShort.compactReason, .insufficientChartHeight)
+    }
+
+    func testOvertakeLayoutUserManualOverridesAndToggle() {
+        let roomyAuto = TrainDiagramOvertakeLayout.resolve(
+            availableHeight: 715,
+            isCompactVertical: false,
+            isAccessibilityDynamicType: false
+        )
+        let collapseOverride = TrainDiagramOvertakeLayout.toggledOverride(from: roomyAuto)
+        XCTAssertEqual(collapseOverride, .collapsed)
+
+        let roomyCollapsed = TrainDiagramOvertakeLayout.resolve(
+            availableHeight: 715,
+            isCompactVertical: false,
+            isAccessibilityDynamicType: false,
+            userOverride: collapseOverride
+        )
+        XCTAssertEqual(roomyCollapsed.presentation, .compactCapsule)
+        XCTAssertEqual(roomyCollapsed.automaticPresentation, .expandedCard)
+        XCTAssertNil(TrainDiagramOvertakeLayout.toggledOverride(from: roomyCollapsed),
+                     "returning to the automatic state clears the manual override")
+
+        let landscapeAuto = TrainDiagramOvertakeLayout.resolve(
+            availableHeight: 330,
+            isCompactVertical: true,
+            isAccessibilityDynamicType: false
+        )
+        let expandOverride = TrainDiagramOvertakeLayout.toggledOverride(from: landscapeAuto)
+        XCTAssertEqual(expandOverride, .expanded)
+
+        let landscapeExpanded = TrainDiagramOvertakeLayout.resolve(
+            availableHeight: 330,
+            isCompactVertical: true,
+            isAccessibilityDynamicType: false,
+            userOverride: expandOverride
+        )
+        XCTAssertEqual(landscapeExpanded.presentation, .expandedCard)
+        XCTAssertEqual(landscapeExpanded.automaticPresentation, .compactCapsule)
+        XCTAssertNil(TrainDiagramOvertakeLayout.toggledOverride(from: landscapeExpanded))
+
+        let accessibilityExpanded = TrainDiagramOvertakeLayout.resolve(
+            availableHeight: 715,
+            isCompactVertical: false,
+            isAccessibilityDynamicType: true,
+            userOverride: .expanded
+        )
+        XCTAssertEqual(accessibilityExpanded.presentation, .expandedCard)
+        XCTAssertEqual(accessibilityExpanded.compactReason, .accessibilityDynamicType)
+
+        let shortExpanded = TrainDiagramOvertakeLayout.resolve(
+            availableHeight: 400,
+            isCompactVertical: false,
+            isAccessibilityDynamicType: false,
+            userOverride: .expanded
+        )
+        XCTAssertEqual(shortExpanded.presentation, .expandedCard)
+        XCTAssertEqual(shortExpanded.compactReason, .insufficientChartHeight)
+    }
+
+    func testOvertakeCompactBadgeAndAccessibilityFollowDisplayLanguage() {
+        func makeReport(margin: Int, warning: String?) -> OvertakeLoopPriorityReport {
+            OvertakeLoopPriorityReport(
+                title: "Overtaking margins and connections",
+                corridor: "08:00 · A → C",
+                trains: "L1 followed by F1",
+                recommendation: "Wait here for the faster train",
+                timing: "Run-ahead margin \(margin) s · Extra wait 120 s",
+                transfer: nil,
+                clearance: "Estimates · Train 64 m · Siding 80 m · Free main tracks 2",
+                warning: warning,
+                decision: OvertakeDecisionResult(
+                    statusCode: .okPassThroughRefuge,
+                    selectedAction: .passThroughRefuge,
+                    slowExtraHoldSec: 120,
+                    expressClearMarginSec: margin,
+                    flags: []
+                ),
+                connection: nil
+            )
+        }
+
+        let positive = makeReport(margin: 45, warning: nil)
+        XCTAssertEqual(TrainDiagramOvertakeLayout.compactBadgeText(for: positive, in: .english), "Loop · +45 s")
+        XCTAssertEqual(TrainDiagramOvertakeLayout.compactBadgeText(for: positive, in: .traditionalChinese), "待避 · +45 秒")
+        XCTAssertEqual(TrainDiagramOvertakeLayout.compactBadgeText(for: positive, in: .japanese), "待避線 · +45秒")
+
+        let zero = makeReport(margin: 0, warning: nil)
+        XCTAssertEqual(TrainDiagramOvertakeLayout.compactBadgeText(for: zero, in: .english), "Loop · 0 s")
+        XCTAssertEqual(TrainDiagramOvertakeLayout.compactBadgeText(for: zero, in: .traditionalChinese), "待避 · 0 秒")
+        XCTAssertEqual(TrainDiagramOvertakeLayout.compactBadgeText(for: zero, in: .japanese), "待避線 · 0秒")
+
+        let negative = makeReport(margin: -270, warning: "All sidings are occupied.")
+        XCTAssertEqual(TrainDiagramOvertakeLayout.compactBadgeText(for: negative, in: .english), "Loop · -270 s")
+        XCTAssertEqual(TrainDiagramOvertakeLayout.compactBadgeText(for: negative, in: .traditionalChinese), "待避 · -270 秒")
+        XCTAssertEqual(TrainDiagramOvertakeLayout.compactBadgeText(for: negative, in: .japanese), "待避線 · -270秒")
+
+        let noWarningLabel = TrainDiagramOvertakeLayout.compactAccessibilityLabel(for: positive)
+        XCTAssertEqual(noWarningLabel,
+                       "Overtaking margins and connections · Wait here for the faster train · Run-ahead margin 45 s · Extra wait 120 s")
+        let warningLabel = TrainDiagramOvertakeLayout.compactAccessibilityLabel(for: negative)
+        XCTAssertTrue(warningLabel.hasSuffix(" · All sidings are occupied."))
+    }
+
+    func testTrainDiagramViewWiresOvertakeLayoutWithoutTruncationOrGeometryReader() throws {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("RailwayGameApp/Views/TrainDiagramView.swift")
+        let source = try String(contentsOf: url, encoding: .utf8)
+        XCTAssertTrue(source.contains("TrainDiagramOvertakeLayout.resolve("))
+        XCTAssertTrue(source.contains("@Environment(\\.verticalSizeClass)"))
+        XCTAssertTrue(source.contains("@Environment(\\.dynamicTypeSize)"))
+        XCTAssertTrue(source.contains(".onGeometryChange(for: CGFloat.self)"))
+        XCTAssertFalse(source.contains(".lineLimit(1)"))
+        XCTAssertFalse(source.contains("GeometryReader {"))
+        for identifier in [
+            "trainDiagram.overtakeLoopCard",
+            "trainDiagram.overtakeLoopBadge",
+            "trainDiagram.overtakeLoopDetails",
+            "trainDiagram.overtakeLoopCollapse",
+            "trainDiagram.overtakeLoopToggleInline",
+        ] {
+            XCTAssertTrue(source.contains(".accessibilityIdentifier(\"\(identifier)\")"), "missing \(identifier)")
+        }
     }
 }

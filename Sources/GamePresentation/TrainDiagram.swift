@@ -751,3 +751,142 @@ public struct TrainDiagramViewport: Equatable, Sendable {
         top = min(max(top, 0), 1 - height)
     }
 }
+
+// MARK: - Overtake advisor layout
+
+/// Pure layout decision for the overtake-loop advisor card inside
+/// `TrainDiagramView` (decision 1658).
+///
+/// The diagram lives in a non-scrolling vertical stack whose canvas needs
+/// comfortable height for reading station rows and pinching or dragging. When
+/// vertical space is tight — compact-height landscape on iPhone, accessibility
+/// Dynamic Type sizes, or any window where expanding the three-line card would
+/// push the chart canvas below ``minimumChartHeight`` — the advisor
+/// automatically folds into a compact single-line capsule in the top summary
+/// bar so the chart keeps its height. Players may still collapse on roomy
+/// screens or explicitly expand via ``UserOverride``.
+public struct TrainDiagramOvertakeLayout: Equatable, Sendable {
+    /// How the overtake-loop advisor is rendered in the train diagram.
+    public enum Presentation: String, Equatable, Sendable {
+        /// Full three-line summary card below the chart.
+        case expandedCard
+        /// Single-line compact summary capsule in the top summary bar.
+        case compactCapsule
+    }
+
+    /// Explicit player expand/collapse choice overriding the automatic layout.
+    public enum UserOverride: String, Equatable, Sendable {
+        case expanded
+        case collapsed
+    }
+
+    /// Why the automatic layout chose ``Presentation/compactCapsule``.
+    public enum CompactReason: String, Equatable, Sendable {
+        case compactVertical
+        case accessibilityDynamicType
+        case insufficientChartHeight
+    }
+
+    /// Minimum comfortable height (in points) reserved for the chart canvas
+    /// when deciding whether the expanded three-line card fits.
+    public static let minimumChartHeight: Double = 220
+
+    /// Conservative vertical budget (in points) for the summary header and
+    /// legend chrome outside the chart and advisor card.
+    public static let defaultReservedChromeHeight: Double = 120
+
+    /// Conservative vertical budget (in points) for the expanded three-line
+    /// overtake advisor card and its top spacing.
+    public static let defaultExpandedCardHeight: Double = 104
+
+    /// Resolved presentation after applying `userOverride` (if any).
+    public let presentation: Presentation
+    /// Presentation the layout would choose automatically with no override.
+    public let automaticPresentation: Presentation
+    /// Projected height left for the chart canvas if the card is expanded, or
+    /// `nil` when `availableHeight` has not been measured yet.
+    public let projectedExpandedChartHeight: Double?
+    /// Why the automatic layout chose ``Presentation/compactCapsule``, or `nil`
+    /// when the automatic layout is ``Presentation/expandedCard``.
+    public let compactReason: CompactReason?
+
+    /// Resolves how the overtake-loop advisor should be presented for the
+    /// current viewport geometry and accessibility environment.
+    public static func resolve(
+        availableHeight: Double?,
+        isCompactVertical: Bool,
+        isAccessibilityDynamicType: Bool,
+        userOverride: UserOverride? = nil,
+        minimumChartHeight: Double = Self.minimumChartHeight,
+        reservedChromeHeight: Double = Self.defaultReservedChromeHeight,
+        expandedCardHeight: Double = Self.defaultExpandedCardHeight
+    ) -> TrainDiagramOvertakeLayout {
+        let floor = max(0, minimumChartHeight.isFinite ? minimumChartHeight : Self.minimumChartHeight)
+        let chrome = max(0, reservedChromeHeight.isFinite ? reservedChromeHeight : Self.defaultReservedChromeHeight)
+        let card = max(0, expandedCardHeight.isFinite ? expandedCardHeight : Self.defaultExpandedCardHeight)
+
+        let projected: Double?
+        if let availableHeight, availableHeight.isFinite, availableHeight > 0 {
+            projected = max(0, availableHeight - chrome - card)
+        } else {
+            projected = nil
+        }
+
+        let reason: CompactReason?
+        if isCompactVertical {
+            reason = .compactVertical
+        } else if isAccessibilityDynamicType {
+            reason = .accessibilityDynamicType
+        } else if let projected, projected < floor {
+            reason = .insufficientChartHeight
+        } else {
+            reason = nil
+        }
+
+        let automatic: Presentation = reason == nil ? .expandedCard : .compactCapsule
+        let resolved: Presentation = switch userOverride {
+        case .expanded: .expandedCard
+        case .collapsed: .compactCapsule
+        case nil: automatic
+        }
+
+        return TrainDiagramOvertakeLayout(
+            presentation: resolved,
+            automaticPresentation: automatic,
+            projectedExpandedChartHeight: projected,
+            compactReason: reason
+        )
+    }
+
+    /// Next manual override when the player toggles inline expansion from the
+    /// currently resolved presentation. Clearing the override when returning to
+    /// the automatic state lets future size or orientation changes stay automatic.
+    public static func toggledOverride(from current: TrainDiagramOvertakeLayout) -> UserOverride? {
+        let target: Presentation = current.presentation == .expandedCard ? .compactCapsule : .expandedCard
+        if target == current.automaticPresentation {
+            return nil
+        }
+        return target == .expandedCard ? .expanded : .collapsed
+    }
+
+    /// Compact capsule text for the header badge in the player's chosen
+    /// ``DisplayLanguage`` (e.g. `"Loop · +45 s"`, `"待避 · +45 秒"`, `"待避線 · +45秒"`).
+    public static func compactBadgeText(
+        for report: OvertakeLoopPriorityReport,
+        in language: DisplayLanguage
+    ) -> String {
+        let margin = report.decision.expressClearMarginSec
+        let signed = margin > 0 ? "+\(margin)" : "\(margin)"
+        return language.text("Loop", "待避") + " · " + language.text("\(signed) s", "\(signed) 秒")
+    }
+
+    /// Spoken VoiceOver label for the compact capsule, following the game's
+    /// ``DisplayLanguage`` already embedded in `report`.
+    public static func compactAccessibilityLabel(for report: OvertakeLoopPriorityReport) -> String {
+        var parts = [report.title, report.recommendation, report.timing]
+        if let warning = report.warning, !warning.isEmpty {
+            parts.append(warning)
+        }
+        return parts.joined(separator: " · ")
+    }
+}
