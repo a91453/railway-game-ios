@@ -13,8 +13,8 @@ import SwiftUI
 ///
 /// Shown in a sheet that leaves the map usable at half height, so stations
 /// can be selected for a new line while it is open. Everything shown is
-/// read from `session.world` when the view is drawn, and every control
-/// calls a `GameSession` method that applies one `GameWorld` command.
+/// read from `session.world` when the view is drawn. The blueprint planner
+/// (1627) keeps its trial and undo entirely on its own page.
 struct LinesPanel: View {
     let session: GameSession
 
@@ -172,6 +172,9 @@ struct LinesPanel: View {
                         } else {
                             draftSection
                         }
+                        if session.world.lines.isEmpty, session.tutorial == nil {
+                            Section { blueprintLink }
+                        }
                         // Decision 101: a line without trains offers them next.
                         if let line = session.selectedLine {
                             trainsSection(line)
@@ -281,6 +284,12 @@ struct LinesPanel: View {
                 case .network: networkPage
                 case .forSale: forSalePage
                 case .airRoutes: airRoutesPage
+                case .blueprint:
+                    if let initial = BlueprintMultilineDraftAdvisor.initial {
+                        BlueprintMultilinePanel(session: session, initial: initial)
+                            .panelTitle(BlueprintMultilineDraftAdvisor.title(in: session.language))
+                            .toolbar { doneItem }
+                    }
                 }
             }
             .toolbar {
@@ -452,6 +461,7 @@ struct LinesPanel: View {
                 advancedRows(summary: false)
             }
             newLineButton
+            blueprintLink
             if !session.buyableRealLines.isEmpty || session.realLinesForSaleNote != nil {
                 NavigationLink(value: LinesPanelPage.forSale) {
                     Label {
@@ -464,6 +474,13 @@ struct LinesPanel: View {
             }
             airRoutesLink
         }
+    }
+
+    private var blueprintLink: some View {
+        NavigationLink(value: LinesPanelPage.blueprint) {
+            Text(verbatim: BlueprintMultilineDraftAdvisor.title(in: session.language))
+        }
+        .accessibilityIdentifier("lines.blueprint")
     }
 
     /// Decision 759: the row that opens the air routes page, on a map
@@ -5085,5 +5102,262 @@ private struct LineProfileCanvas: View {
                 onScrub(value.location.x / width)
             })
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { plotWidth = $0 }
+    }
+}
+
+// MARK: - Multi-line blueprint planner (decision 1627)
+
+private struct BlueprintMultilinePanel: View {
+    private typealias Advisor = BlueprintMultilineDraftAdvisor
+    let session: GameSession
+    @State private var advisor: Advisor
+    private var language: DisplayLanguage { session.language }
+
+    init(session: GameSession, initial: BlueprintMultilineDraftAdvisor) {
+        self.session = session
+        _advisor = State(initialValue: initial)
+    }
+
+    var body: some View {
+        let balance = session.world.economy.balance
+        Form {
+            TickStable(StableKey(advisor.scenario.id, advisor.selection, language)) {
+                planSection
+            }
+            TickStable(StableKey(advisor, balance, language)) {
+                let result = advisor.trial ?? advisor.quote(balance: balance)
+                summary(result, balance: balance)
+                if !result.cost.lineIDs.isEmpty {
+                    breakdown(result.cost)
+                    forecast(result.estimate)
+                }
+            }
+            TickStable(StableKey(advisor.draft, advisor.selection, language)) {
+                let stretches = advisor.stretches
+                if !stretches.isEmpty {
+                    constructionSection(stretches)
+                }
+            }
+        }
+        .hardTopScrollEdge()
+    }
+
+    private var planSection: some View {
+        Section {
+            Picker(selection: Binding(get: { advisor.scenario.id }, set: { advisor.selectScenario($0) })) {
+                ForEach(BlueprintMultilineDraftSpec.scenarios, id: \.id) { scenario in
+                    Text(verbatim: Advisor.scenarioTitle(scenario.id, in: language)).tag(scenario.id)
+                }
+            } label: {
+                Text(verbatim: language.text("Blueprint", "藍圖方案"))
+            }
+            .pickerStyle(.menu)
+            .accessibilityIdentifier("blueprint.scenario")
+            Picker(selection: Binding(get: { advisor.selection }, set: { advisor.selectPhase($0) })) {
+                ForEach(BlueprintMultilineDraftSelection.allCases, id: \.self) { phase in
+                    Text(verbatim: Advisor.phaseTitle(phase, in: language)).tag(phase)
+                }
+            } label: {
+                Text(verbatim: language.text("Construction phase", "施工分期"))
+            }
+            .pickerStyle(.menu)
+            .accessibilityIdentifier("blueprint.phase")
+        } footer: {
+            if advisor.selection == .phase2AfterPhase1 {
+                Text(verbatim: language.text("Phase 2 excludes stations and track already built in Phase 1.", "第二期不重複計入第一期已建的車站與軌道。"))
+            }
+        }
+    }
+
+    private func summary(_ result: BlueprintMultilineDraftVerdict, balance: Money) -> some View {
+        Section {
+            if !result.cost.lineIDs.isEmpty {
+                amount(language.text("Total cost", "總造價"), result.cost.totalCredits)
+                    .font(.headline)
+                    .accessibilityIdentifier("blueprint.total")
+                LabeledContent(language.text("Lines", "路線"), value: result.cost.lineIDs.joined(separator: " · "))
+            }
+            LabeledContent(language.text("Company balance", "公司餘額"), value: balance.moneyText)
+                .monospacedDigit()
+                .accessibilityIdentifier("blueprint.balance")
+            Toggle(isOn: $advisor.usesScenarioFunds) {
+                Text(verbatim: language.text("Use sample funds instead", "改用情境資金"))
+            }
+            .accessibilityIdentifier("blueprint.sampleFunds")
+            if advisor.usesScenarioFunds {
+                let funds = advisor.scenario.ledger
+                amount(language.text("Sample cash", "情境現金"), funds.cashCredits)
+                amount(language.text("Unused credit", "剩餘信用額度"), funds.creditLimitCredits - funds.creditDrawnCredits)
+                amount(language.text("Operating reserve", "營運準備金"), funds.reserveBufferCredits)
+            }
+            Button {
+                advisor.simulate(balance: session.world.economy.balance)
+            } label: {
+                Text(verbatim: language.text("Simulate building all selected lines", "試算原子開工"))
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .accessibilityIdentifier("blueprint.simulate")
+            trialResult(result)
+        } header: {
+            Text(verbatim: language.text("Construction estimate", "開工試算"))
+        } footer: {
+            Text(verbatim: language.text("All selected lines must qualify together. No lines are built or money spent.", "所選路線須全部通過才能一起開工。試算不會建線或扣款。"))
+        }
+    }
+
+    @ViewBuilder
+    private func trialResult(_ result: BlueprintMultilineDraftVerdict) -> some View {
+        if let trial = advisor.trial {
+            if trial.receipt == nil {
+                amount(language.text("Cash before construction", "試算前現金"), trial.ledgerAfter.cashCredits)
+            }
+            Text(verbatim: result.isApproved
+                 ? language.text("All selected lines approved", "所選路線全數通過")
+                 : language.text("Blocked. No funds used.", "無法開工，資金未動用。"))
+                .foregroundStyle(result.isApproved ? Theme.success : Theme.warning)
+                .accessibilityIdentifier("blueprint.verdict")
+        }
+        ForEach(result.blockers, id: \.self) { issue in
+            Text(verbatim: Advisor.reason(issue, in: language))
+                .foregroundStyle(Theme.warning)
+                .accessibilityIdentifier("blueprint.blocker.\(issue.code)")
+        }
+        if advisor.hasHiddenConstructionIssue(result) {
+            Text(verbatim: language.text("Select All phases to fix the other sections.", "切換至「全部」即可調整其他分期的路段。"))
+                .foregroundStyle(Theme.textSecondary)
+        }
+        if let receipt = advisor.trial?.receipt {
+            amount(language.text("Cash before construction", "試算前現金"), receipt.before.cashCredits)
+            if receipt.creditDrawnCredits > 0 {
+                amount(language.text("New borrowing", "新增借款"), receipt.creditDrawnCredits)
+            }
+            amount(language.text("Cash after construction", "試算開工後現金"), receipt.after.cashCredits)
+                .accessibilityIdentifier("blueprint.after")
+            Button {
+                advisor.previewUndo()
+            } label: {
+                Text(verbatim: language.text("Preview undo", "預覽撤銷"))
+                    .frame(minHeight: 44)
+            }
+            .accessibilityIdentifier("blueprint.undo")
+            switch advisor.undoOutcome {
+            case .restored(let ledger):
+                amount(language.text("Undo fee", "撤銷手續費"), BlueprintMultilineDraftSpec.undoFeeCredits)
+                    .accessibilityIdentifier("blueprint.undoFee")
+                amount(language.text("Cash restored", "撤銷後現金"), ledger.cashCredits)
+                    .accessibilityIdentifier("blueprint.restored")
+                if receipt.creditDrawnCredits > 0 {
+                    amount(language.text("Borrowing after undo", "撤銷後已借款"), ledger.creditDrawnCredits)
+                }
+            case .stale:
+                Text(verbatim: language.text("Run the simulation again before undoing.", "請重新試算開工再預覽撤銷。"))
+                    .foregroundStyle(Theme.warning)
+            case nil:
+                EmptyView()
+            }
+        }
+    }
+
+    private func amount(_ label: String, _ credits: Int) -> some View {
+        LabeledContent(label, value: Money(Int64(credits)).moneyText)
+            .monospacedDigit()
+    }
+
+    private func breakdown(_ cost: BlueprintMultilineDraftCost) -> some View {
+        Section {
+            amount(language.text("Track", "軌道"), cost.trackCredits)
+            amount(language.text("Land", "用地"), cost.landCredits)
+            amount(language.text("Demolition", "拆屋"), cost.buildingCredits)
+            amount(language.text("Stations (\(cost.stationCount))", "車站（\(cost.stationCount) 座）"), cost.stationCredits)
+            amount(language.text("Crossovers (\(cost.crossoverCount))", "渡線（\(cost.crossoverCount) 組）"), cost.crossoverCredits)
+        } header: {
+            Text(verbatim: language.text("Cost breakdown", "造價明細"))
+                .accessibilityIdentifier("blueprint.cost")
+        }
+    }
+
+    private func forecast(_ estimate: BlueprintMultilineDraftEstimate) -> some View {
+        Section {
+            LabeledContent(language.text("Daily riders", "預估日運量"), value: estimate.ridersPerDay.groupedText)
+                .monospacedDigit()
+                .accessibilityIdentifier("blueprint.riders")
+            amount(language.text("Daily revenue", "每日營收"), estimate.revenueCreditsPerDay)
+            amount(language.text("Daily upkeep", "每日維護費"), estimate.upkeepCreditsPerDay)
+            let days = estimate.paybackDays.map { count in
+                language.text("\(count.groupedText) days", "\(count.groupedText) 天")
+            } ?? language.text("No payback", "無法回本")
+            LabeledContent(language.text("Payback period", "回本天數"), value: days)
+                .monospacedDigit()
+                .foregroundStyle(estimate.warnings.isEmpty ? Theme.textPrimary : Theme.warning)
+                .accessibilityIdentifier("blueprint.payback")
+        } header: {
+            Text(verbatim: language.text("Ridership and payback", "運量與回本試算"))
+        } footer: {
+            if estimate.paybackDays == nil {
+                Text(verbatim: language.text("Fares do not cover upkeep.", "票收不足以支應維護費。"))
+            } else if !estimate.warnings.isEmpty {
+                Text(verbatim: language.text("Payback takes more than 20 years.", "預估超過 20 年才能回本。"))
+            }
+        }
+    }
+
+    private func constructionSection(_ stretches: [Advisor.Stretch]) -> some View {
+        Section {
+            ForEach(stretches) { stretch in
+                let choice = Binding(get: { stretch.construction }, set: { advisor.revise(stretch.id, to: $0) })
+                DisclosureGroup {
+                    constructionPickers(choice, id: stretch.id)
+                    amount(language.text("Track", "軌道"), stretch.trackCredits)
+                    amount(language.text("Land", "用地"), stretch.landCredits)
+                } label: {
+                    stretchLabel(stretch)
+                }
+            }
+        } header: {
+            Text(verbatim: language.text("Adjust track sections", "調整各段工法"))
+        }
+    }
+
+    private func stretchLabel(_ stretch: Advisor.Stretch) -> some View {
+        let phase = Advisor.phaseTitle(stretch.phase == .phase1 ? .phase1Only : .phase2AfterPhase1, in: language)
+        let section = language.text("\(stretch.lineID), section \(stretch.number)", "\(stretch.lineID) 第 \(stretch.number) 段")
+        let meters = language.text("\(stretch.segment.meters.groupedText) m", "\(stretch.segment.meters.groupedText) 公尺")
+        return VStack(alignment: .leading, spacing: 4) {
+            Text(verbatim: [phase, section, stretch.from + "–" + stretch.to, meters].joined(separator: " · "))
+                .monospacedDigit()
+            Text(verbatim: [
+                Advisor.tierTitle(stretch.segment.tier, in: language),
+                Advisor.waterTitle(stretch.segment.water, in: language),
+                Advisor.trackTitle(stretch.segment.tracks, in: language),
+            ].joined(separator: " · "))
+                .font(.subheadline)
+                .foregroundStyle(Theme.textSecondary)
+        }
+        .accessibilityIdentifier("blueprint.section.\(stretch.id)")
+    }
+
+    @ViewBuilder
+    private func constructionPickers(_ choice: Binding<Advisor.Construction>, id: String) -> some View {
+        Picker(language.text("Elevation", "高程"), selection: choice.tier) {
+            ForEach(BlueprintMultilineDraftElevationTier.allCases, id: \.self) { tier in
+                Text(verbatim: Advisor.tierTitle(tier, in: language)).tag(tier)
+            }
+        }
+        .pickerStyle(.menu)
+        .accessibilityIdentifier("blueprint.tier.\(id)")
+        Picker(language.text("Water crossing", "水域跨越"), selection: choice.water) {
+            ForEach(BlueprintMultilineDraftWaterCrossing.allCases, id: \.self) { water in
+                Text(verbatim: Advisor.waterTitle(water, in: language)).tag(water)
+            }
+        }
+        .pickerStyle(.menu)
+        .accessibilityIdentifier("blueprint.water.\(id)")
+        Picker(language.text("Track count", "股道"), selection: choice.tracks) {
+            ForEach(BlueprintMultilineDraftTrackCount.allCases, id: \.self) { tracks in
+                Text(verbatim: Advisor.trackTitle(tracks, in: language)).tag(tracks)
+            }
+        }
+        .pickerStyle(.menu)
+        .accessibilityIdentifier("blueprint.tracks.\(id)")
     }
 }
