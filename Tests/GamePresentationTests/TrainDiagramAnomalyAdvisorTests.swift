@@ -197,10 +197,11 @@ final class TrainDiagramAnomalyAdvisorTests: XCTestCase {
             .appendingPathComponent("RailwayGameApp/Views/TrainDiagramView.swift")
         let source = try String(contentsOf: url, encoding: .utf8)
         let rebuild = try XCTUnwrap(source.range(of: "private func rebuild() async"))
-        let work = try XCTUnwrap(source[rebuild.upperBound...].range(of: "await Task.detached"))
-        let end = try XCTUnwrap(source[work.upperBound...].range(of: "}.value"))
+        let work = try XCTUnwrap(source[rebuild.upperBound...].range(of: "Task.detached"))
+        let end = try XCTUnwrap(source[work.upperBound...].range(of: "withTaskCancellationHandler"))
         let call = "TrainDiagramAnomalyAdvisor.report("
         XCTAssertTrue(source[work.upperBound..<end.lowerBound].contains(call))
+        XCTAssertTrue(source[end.lowerBound...].contains("task.cancel()"))
         XCTAssertEqual(source.components(separatedBy: call).count, 2)
         XCTAssertTrue(source.contains(".accessibilityIdentifier(\"trainDiagram.anomalyBadge\")"))
         XCTAssertTrue(source.contains(".accessibilityIdentifier(\"trainDiagram.anomalySheet\")"))

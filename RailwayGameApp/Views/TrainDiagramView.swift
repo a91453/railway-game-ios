@@ -136,12 +136,20 @@ struct TrainDiagramView: View {
         let remembered = history.trips
         let line = line
         let language = language
-        let (built, sections, report) = await Task.detached(priority: .userInitiated) {
+        let task = Task.detached(priority: .userInitiated) { () -> (TrainDiagram?, [Bool], TrainDiagramAnomalyReport?) in
+            guard !Task.isCancelled else { return (nil, known ?? [], nil) }
             let sections = known ?? TrainDiagram.singleTrackSections(of: line, in: world)
+            guard !Task.isCancelled else { return (nil, sections, nil) }
             let diagram = TrainDiagram(world: world, line: line, singleTrack: sections, remembered: remembered)
+            guard !Task.isCancelled else { return (nil, sections, nil) }
             let report = diagram.map { TrainDiagramAnomalyAdvisor.report(for: $0, in: world, language: language) }
             return (diagram, sections, report)
-        }.value
+        }
+        let (built, sections, report) = await withTaskCancellationHandler {
+            await task.value
+        } onCancel: {
+            task.cancel()
+        }
         guard !Task.isCancelled else { return }
         let advice = await OvertakeLoopPriorityAdvisor.report(for: built, in: world, language: language)
         guard !Task.isCancelled else { return }

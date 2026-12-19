@@ -17,6 +17,8 @@ public enum LinesPanelPage: Hashable, Sendable {
     /// The air routes the company flies and those its airports sell
     /// (decision 759).
     case airRoutes
+    /// Decision 1627: a read-only trial for several proposed lines.
+    case blueprint
 
     /// The stack the panel shows, from the one it shows now: the line page
     /// alone over the list while a line is opened, and without it once
