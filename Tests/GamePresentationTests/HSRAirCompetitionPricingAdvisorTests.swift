@@ -271,6 +271,22 @@ final class HSRAirCompetitionPricingAdvisorTests: XCTestCase {
         let insight = try XCTUnwrap(built.world.corridorCompetitionInsight(for: .flat(Money(1_000_000)), in: .japanese))
         for line in [insight.texts.corridor, insight.texts.delay, insight.texts.health, insight.texts.air ?? ""] {
             XCTAssertFalse(line.contains("riders") || line.contains("Longest"), line)
+            XCTAssertFalse(line.contains("新幹線"), line)
         }
+        XCTAssertTrue(insight.texts.corridor.contains("高速鉄道"), insight.texts.corridor)
+        XCTAssertTrue(insight.texts.health.contains("利用者が減る見込みです。"), insight.texts.health)
+        XCTAssertFalse(insight.texts.health.contains("：利用者が減ります"), insight.texts.health)
+        let chinese = try XCTUnwrap(built.world.corridorCompetitionInsight(for: nil, in: .traditionalChinese))
+        XCTAssertTrue(chinese.texts.corridor.contains("高速鐵路"), chinese.texts.corridor)
+        let listing = try anyListing()
+        let airOwnJA = try XCTUnwrap(built.world.airRouteRailCompetitionHint(for: listing, km: 345, in: .japanese))
+        XCTAssertTrue(airOwnJA.contains("高速鉄道") && !airOwnJA.contains("新幹線"), airOwnJA)
+        let airOwnZH = try XCTUnwrap(built.world.airRouteRailCompetitionHint(for: listing, km: 345, in: .traditionalChinese))
+        XCTAssertTrue(airOwnZH.contains("高速鐵路"), airOwnZH)
+        let plain = try world(kms: [0, 40]).world
+        let airDirectJA = try XCTUnwrap(plain.airRouteRailCompetitionHint(for: listing, km: 500, in: .japanese))
+        XCTAssertTrue(airDirectJA.contains("高速鉄道") && !airDirectJA.contains("新幹線"), airDirectJA)
+        let airDirectZH = try XCTUnwrap(plain.airRouteRailCompetitionHint(for: listing, km: 500, in: .traditionalChinese))
+        XCTAssertTrue(airDirectZH.contains("高速鐵路直達車"), airDirectZH)
     }
 }

@@ -313,13 +313,13 @@ public enum GarageTrainStories {
         ),
         Story(
             key: "metroC341",
-            tagline: Trilingual("Taipei's High-Capacity Stainless Workhorse", "台北捷運高運量經典主力", "台北メトロを支える高輸送力ステンレス車両"),
+            tagline: Trilingual("Taipei's High-Capacity Stainless Workhorse", "台北捷運高運量經典主力", "台北MRTを支える高輸送力ステンレス車両"),
             summary: Trilingual(
                 "Part of Taipei Metro's iconic 6-car heavy-rail fleet, C341 pairs clean stainless bodywork with wide automatic doors to move hundreds of thousands of riders smoothly every day.",
                 "台北捷運高運量路網的重要成員，俐落不鏽鋼車體搭配寬敞車門與明亮車室，每天穩定疏運板南與淡水信義線龐大通勤人潮。",
-                "台北メトロの基幹路線を支える6両編成のステンレス車両。広いドアと明るい車内で毎日の大輸送を軽快にこなします。"
+                "台北MRTの基幹路線を支える6両編成のステンレス車両。広いドアと明るい車内で毎日の大輸送を軽快にこなします。"
             ),
-            route: Trilingual("Taipei Metro Heavy-Rail Lines", "台北捷運高運量路線", "台北メトロ高輸送路線"),
+            route: Trilingual("Taipei Metro Heavy-Rail Lines", "台北捷運高運量路線", "台北MRT高輸送路線"),
             era: Trilingual("2003–Present", "2003 年登場・現役", "2003年〜現役"),
             highlights: [
                 Trilingual("6-car 1,435 mm standard-gauge formation with crisp blue band", "6 輛標準軌編組，車側經典藍帶辨識度極高", "1,435 mm標準軌の6両編成、象徴的なブルーライン"),

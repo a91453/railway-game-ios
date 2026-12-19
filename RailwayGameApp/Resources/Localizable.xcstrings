@@ -290,22 +290,6 @@
         }
       }
     },
-    "Automatic route" : {
-      "localizations" : {
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自動選路"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自動経路"
-          }
-        }
-      }
-    },
     "Show on Map First" : {
       "localizations" : {
         "zh-Hant" : {
@@ -2541,7 +2525,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "台湾鉄道宜蘭線の頭城〜蘇澳新を実際の線形どおりに建設し、平日の実際の列車が運行中"
+            "value" : "台鉄宜蘭線の頭城〜蘇澳新を実際の線形どおりに建設し、平日の実際の列車が運行中"
           }
         }
       }

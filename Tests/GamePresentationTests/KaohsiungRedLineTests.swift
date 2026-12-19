@@ -116,8 +116,8 @@ enum MetroDepotChecks {
 final class KaohsiungRedLineTests: XCTestCase {
     func testRedLineDepots() throws {
         try MetroDepotChecks.buy(
-            "krtc:KR", names: ["高雄捷運紅線", "Kaohsiung Metro Red Line", "高雄メトロレッドライン"],
-            stock: "kaohsiung", stockNames: ["高雄捷運列車", "Kaohsiung Metro train", "高雄メトロ車両"], type: .a, cars: 3,
+            "krtc:KR", names: ["高雄捷運紅線", "Kaohsiung Metro Red Line", "高雄MRTレッドライン"],
+            stock: "kaohsiung", stockNames: ["高雄捷運列車", "Kaohsiung Metro train", "高雄MRT車両"], type: .a, cars: 3,
             overnight: ["小港": 13, "岡山車站": 12, "三多商圈": 1, "楠梓科技園區": 1],
             yards: [("高雄捷運南機廠", "小港", 22.583887, 120.3321905), ("高雄捷運北機廠", "岡山車站", 22.7737285, 120.3039945)]
         )

@@ -17,8 +17,8 @@ Taichung	台中
 Taichung City Government, Taichung building map (2022, 2024 and 2025); Taipei City Government, Taipei building permit map and Taipei usage permit summaries; New Taipei City Government, New Taipei building permits; Tainan City Government, Tainan usage permits and parcel centres; Hsinchu City Government, Hsinchu City usage permits; Ministry of the Interior, Department of Land Administration, real-price registry of real estate transactions; and the door-number points of Taiwan’s cities and counties by their governments, through OpenAddresses and Overture Maps; used under the Open Government Data License, version 1.0. European Commission, Joint Research Centre (2023): GHS-BUILT-H R2023A, average building height, doi:10.2905/85005901-3A49-48DD-9D19-6261354F56FE, under CC BY 4.0.	台中市政府「台中市建物図」（2022・2024・2025年）、台北市政府「台北市建築執照套絵図」「台北市歴年使用執照摘要」、新北市政府「新北市建築執照存査」、台南市政府「台南市政府使用執照資料」「台南市宗地地号属性資料」、新竹市政府「新竹市使用執照清冊」、内政部地政司「不動産買売実価登録批次資料」、各県市政府の門牌座標（OpenAddresses、Overture Maps 経由）。Open Government Data License, version 1.0 に基づき利用。European Commission, Joint Research Centre (2023): GHS-BUILT-H R2023A（平均建物高さ）、doi:10.2905/85005901-3A49-48DD-9D19-6261354F56FE、CC BY 4.0 に基づき利用。
 Taichung International Airport	台中国際空港
 Taichung Metro	台中MRT
-Taichung Metro Green Line	台中メトログリーンライン
-Taichung Metro Green Line train	台中メトログリーンライン車両
+Taichung Metro Green Line	台中MRTグリーンライン
+Taichung Metro Green Line train	台中MRTグリーンライン車両
 Taichung Metro riders by station	台中MRTの駅別利用者
 Taichung Station's elevated building and Nangang Station with its twin towers and C building have new models that match the real ones.	台中駅の高架駅舎と、A・Bツインタワー・C棟を含む南港駅が、実物に合わせた新しいモデルになりました。
 Taichung Station, the Taiwan Provincial City God Temple, the Omura depot office and Fenqihu Station now sit where and how they really do.	台中駅、台湾省城隍廟、大村車両基地の事務所、奮起湖駅の位置と向きを実景に合わせて修正しました。
@@ -54,9 +54,9 @@ Taiwan Railway (data.gov.tw)	台湾鉄路（data.gov.tw）
 Taiwan Railway Corporation, 2026: train timetables and level crossings, from TRA open data (ods.railway.gov.tw). 	国営台湾鉄路股份有限公司、2026年：列車時刻表および踏切、台鉄オープンデータ（ods.railway.gov.tw）より。
 Taiwan Railway Corporation, 2026: train timetables, from TRA open data (ods.railway.gov.tw). 	国営台湾鉄路股份有限公司、2026年：列車時刻表、台鉄オープンデータ（ods.railway.gov.tw）より。
 Taiwan Railway Corporation, daily entries and exits by station; Taipei Rapid Transit Corporation, hourly entries and exits by station; Taichung Mass Rapid Transit Corporation, riders by station; Kaohsiung City Government, entries and exits by station of the Kaohsiung Metro: used under the Open Government Data License, version 1.0. Taiwan High Speed Rail Corporation, passengers entering and leaving each station; New Taipei Metro Corporation, daily riders by station; Taoyuan Metro Corporation, riders by station: from their published operating statistics.	台湾鉄路股份有限公司「台鉄毎日各站点進出站人数」、台北大衆捷運股份有限公司「台北捷運各站分時進出量統計」、台中捷運股份有限公司「捷運各站旅運量」、高雄市政府「高雄都会区大衆捷運系統各站旅運量」：Open Government Data License, version 1.0 に基づき利用。台湾高速鉄路股份有限公司「各站進出旅客人数」、新北大衆捷運股份有限公司「每日全線各站運量統計表」、桃園大衆捷運股份有限公司「各站旅運量統計」：各社が公表している営業統計によります。
-Taiwan railway history	台湾鉄道史
+Taiwan railway history	台湾の鉄道史
 Taiwan's 3D maps show the latest buildings: ones put up or mapped since September appear, and ones pulled down are gone.	台湾の3D地図の建物を最新にしました。9月以降に建った・描かれた建物が現れ、取り壊された建物は消えました。
-Taiwan's real-world map adds the Taichung Metro Green Line and Kaohsiung Metro Orange Line, complete with Beitun and Daliao Depots.	台湾の実景マップに台中メトロ緑線と高雄メトロオレンジ線が加わり、北屯・大寮車両基地も収録しました。
+Taiwan's real-world map adds the Taichung Metro Green Line and Kaohsiung Metro Orange Line, complete with Beitun and Daliao Depots.	台湾の実景マップに台中MRTグリーンラインと高雄MRTオレンジラインが加わり、北屯・大寮車両基地も収録しました。
 Taiwan's real-world map adds the Taitung Line from Taitung to Hualien with real passing loops, timetable, and 3D Guanshan Old, Fuli, and Yuli stations.	台湾の実景マップに台東線（台東〜花蓮）を追加。単線・複線と実ダイヤに加え、旧関山・富里・玉里の3D駅舎が登場します。
 Taiwan’s OpenStreetMap base map	台湾の OpenStreetMap ベースマップ
 Taiwan’s Railways	台湾の鉄道
@@ -679,7 +679,7 @@ This challenge was saved with holidays and events on: they stay as they are, and
 This choice does not join the track the train comes from; it would take: {0}	この選択は列車が来る線路とつながっていません。経路は次のようになります：{0}
 This curve is too short or too sharp for a platform: lay it longer and gentler, or tap a straighter place.	このカーブはホームには短すぎるか急すぎます：長くゆるやかに敷くか、もっとまっすぐな場所をタップしてください。
 This depot is already one of the line's.	この車両基地はすでにこの路線のものです。
-This fare, {0} end to end, is above the {1} riders will pay: expect fewer riders.	この運賃は全区間 {0} で、乗客が払える {1} を超えています：利用者が減ります。
+This fare, {0} end to end, is above the {1} riders will pay: expect fewer riders.	この運賃は全区間 {0} で、乗客が払える {1} を超えています。利用者が減る見込みです。
 This game	このゲーム
 This game has no IDs left for anything more of this kind.	このゲームでは、この種類の項目に使える番号が残っていません。
 This game has no building materials.	このゲームには建設資材がありません。
@@ -1033,7 +1033,7 @@ Unmet	未充足需要
 Unrushed A minor valley motif	ゆったりとしたAマイナーの山間の旋律
 Unsupported frequency · {0} Hz	周波数 {0} Hz に非対応
 Unsupported voltage · {0} V	電圧 {0} V に非対応
-Up close in 3D, high-speed trains and over twenty TRA, Taoyuan Metro, Kansai, JR Kyushu, Hong Kong and monorail trains open and close their doors on the platform side at stations.	3Dで近づいて見ると、高速列車や台鉄・桃園メトロ・京阪神・JR九州・香港・モノレールなど20車種以上の列車が駅に停車中、ホーム側のドアを開閉します。
+Up close in 3D, high-speed trains and over twenty TRA, Taoyuan Metro, Kansai, JR Kyushu, Hong Kong and monorail trains open and close their doors on the platform side at stations.	3Dで近づいて見ると、高速列車や台鉄・桃園空港MRT・京阪神・JR九州・香港・モノレールなど20車種以上の列車が駅に停車中、ホーム側のドアを開閉します。
 Up close in 3D, more trains open and close their doors at stations: Keihan, Kintetsu, Nankai, the 500 series, Kyushu's tourist trains, TRA diesels and coaches, light rail, trams and the Wenhu line.	3Dの近景で駅停車時にドアが開閉する車両が増えました（京阪・近鉄・南海・500系・九州の観光列車・台鉄の気動車と客車・ライトレール・路面電車・文湖線）。
 Up close, the city's own schools, clinics, fire stations and factory yards have detailed buildings, and Taiwanese towns show tin rooms on their roofs and pitched roofs on low houses.	近くで見ると、街の学校、診療所、消防署、工場の貨物ヤードが精巧な建物になり、台湾の街では屋上の増築小屋や低い家の勾配屋根が見えます。
 Up to 10 spots per map. Delete one to save a new view.	地図ごとに最大10件まで保存できます。新しく保存するには古い項目を削除してください。

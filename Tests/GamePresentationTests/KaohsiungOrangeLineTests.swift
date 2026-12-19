@@ -15,7 +15,7 @@ final class KaohsiungOrangeLineTests: XCTestCase {
         let line = try XCTUnwrap(session.buyableRealLines.first { $0.id == "krtc:KO" }, "krtc:KO on sale")
         XCTAssertEqual(line.name(in: .traditionalChinese), "高雄捷運橘線")
         XCTAssertEqual(line.name(in: .english), "Kaohsiung Metro Orange Line")
-        XCTAssertEqual(line.name(in: .japanese), "高雄メトロオレンジライン")
+        XCTAssertEqual(line.name(in: .japanese), "高雄MRTオレンジライン")
         XCTAssertEqual(RealLineStock.setKey(ofRealLine: "krtc:KO"), "kaohsiung")
         XCTAssertEqual(RealLineStock.lineName(ofRealLine: "krtc:KO", in: .traditionalChinese), "高雄捷運列車")
         XCTAssertEqual(RealLineStock.lineName(ofRealLine: "krtc:KO", in: .english), "Kaohsiung Metro train")

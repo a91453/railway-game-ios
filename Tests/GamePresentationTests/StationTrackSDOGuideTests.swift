@@ -57,7 +57,7 @@ final class StationTrackSDOGuideTests: XCTestCase {
         XCTAssertEqual(try card("吉安", stops: stops).kind, .singleTrackPassing)
         XCTAssertEqual(try card("光復").kind, .singleTrackPassing)
         XCTAssertEqual(try card("光復", stops: stops).kind, .doubleTrack)
-        XCTAssertEqual(try card("光復", stops: stops).kindText, "雙線區間")
+        XCTAssertEqual(try card("光復", stops: stops).kindText, "雙線區間站")
         XCTAssertEqual(try card("光復", stops: Array(stops.reversed())).kind, .doubleTrack, "either way round")
         XCTAssertEqual(try card("玉里", stops: stops).kind, .hub)
         XCTAssertEqual(try card("關山", stops: stops).kind, .singleTrackPassing)
