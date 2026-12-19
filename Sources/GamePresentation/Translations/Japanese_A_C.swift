@@ -322,6 +322,7 @@ All lines	全路線
 All lines on time, last {0} days: {1} (Taiwan Railway, past year: {2})	全路線の直近{0}日の定時率：{1}（台鉄の過去1年：{2}）
 All lines profitable ({0}+ lines)	全線黒字（運行路線 {0} 本以上）
 All linked	すべて接続済み
+All main tracks are occupied. Keep one clear for emergencies.	本線がすべて埋まっています。緊急時に備えて1線空けてください。
 All map layers	すべての地図レイヤー
 All my years as mayor, I watched young people rattle off to the next town on the bus every morning. If only there'd been a train.	町長だったころはずっと、若い者が毎朝バスに揺られて隣町へ出ていくのを見ていたよ。鉄道があったらなあ、と思ったものだ。
 All on time	全列車定刻
@@ -329,6 +330,7 @@ All real island stations…	実際の島式駅すべて…
 All requests	すべての依頼
 All running well. Keep it up!	すべて順調です。この調子で！
 All save versions and sizes are within limits.	すべてのセーブデータがバージョンとサイズの条件を満たしています。
+All sidings are occupied.	待避線がすべて埋まっています。
 All stops 	各駅停車 
 All years	全期間
 All {0} melody slots are full. Delete one before importing.	マイメロディは上限の{0}曲に達しています。1曲削除してから読み込んでください。
@@ -892,6 +894,7 @@ Created {0} with {1} stops. Set how many trains it runs.	{0}を作成しまし�
 Creation order	作成順
 Credits	クレジット
 Crisp metallic concourse bell	澄んだ金属のコンコースベル
+Cross-platform connection possible with {0} s of extra waiting.	先行列車があと{0}秒待てば、同じホームの向かい側で接続できます。
 Crosses a track on the flat: trains go straight across.	線路と平面交差します：列車は直進のみです。
 Crosses a track: go over, under, or join it	線路と交差：越える・くぐる・接続する
 Crosses {0} tracks on the flat: trains go straight across.	{0}本の線路と平面交差します：列車は直進のみです。

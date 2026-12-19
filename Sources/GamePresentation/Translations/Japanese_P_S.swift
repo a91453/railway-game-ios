@@ -233,6 +233,7 @@ Raise {0} {1}	{0}を{1}上げる
 Ran past the stop	オーバーラン
 Random each game	毎回ランダム
 Range	範囲
+Rapid	快速
 Raster Grids on Land Utilization	Raster Grids on Land Utilization
 Rate a year	年利
 Rate {0} / min	レート {0}／分
@@ -451,6 +452,7 @@ Run All Day	終日運行
 Run All Day runs all night; off, set the first and last train. Resting costs less.	「終日運行」がオンだと夜通し走ります。オフにすると始発と終電を設定できます。夜に休ませると費用が下がります。
 Run a line to Santa Claus Village on the Arctic Circle.	北極圏のサンタクロース村まで路線を延ばそう。
 Run a second train: Add a Train and a passing loop.	2本目の列車を運行：列車の追加と待避線。
+Run ahead to {0}	{0}まで先行
 Run at least {0} passenger lines with every operating line turning a profit.	旅客路線を {0} 本以上運行し、運行中の全路線を黒字にします。
 Run driven by hand	手動運転の便
 Run more trains, or longer ones.	列車を増やすか、長い列車にしましょう。
@@ -465,6 +467,7 @@ Run {0} every {1} min? Its trains already reach; each departure costs its runnin
 Run {0} only every {1} min? Fewer departures cost less, but riders wait longer.	{0}を{1}分間隔に減らしますか？発車が減れば費用は下がりますが、乗客の待ち時間は長くなります。
 Run {0} trains	{0}本運行する
 Run {0} {1}, every {2} min (the others go to no line)	{0}本運行、{2}分間隔（残りは路線外へ）
+Run-ahead margin {0} s · Extra wait {1} s	先行余裕 {0}秒・追加待ち時間 {1}秒
 Running	運行中
 Running cost {0} a day	運行費 1日{0}
 Running costs	運行費用

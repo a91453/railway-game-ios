@@ -627,6 +627,7 @@ The tracks curve too much here	ここは線路のカーブが大きすぎる
 The tracks turn too sharply for an X crossover there.	そこは線路の曲がりが急すぎて、X形渡り線を置けません。
 The train cannot follow that path: each step must lead to joined track, without turning back.	列車はその進路を走れません：各区間はつながった線路へ進み、折り返してはいけません。
 The train catalogue's card says what kind of line a train suits and, opened from a line, how many riders a day pay its fixed cost there.	車種カタログのカードに、その車両がどんな路線に向いているかが出ます。路線から開くと、1日に何人乗ればその路線で固定費をまかなえるかも分かります。
+The train is too long for the siding.	列車が待避線の有効長を超えています。
 The train showcase adds Kansai's Hankyu 8000 and 9000 and Kintetsu 9020.	列車展示に関西の阪急8000・9000系と近鉄9020系を追加しました。
 The train showcase adds Osaka Metro 20, 22, 23, 25, and 30000A, Kita-Osaka 8000, and Kyoto Subway 20.	列車展示に大阪メトロ20・22・23・25・30000A系、北大阪急行8000形、京都市営地下鉄20系を追加しました。
 The train showcase has another Kansai train: the Hankyu 1000 series of the Kobe and Takarazuka Lines.	車両展示に関西の車両が追加されました：神戸線・宝塚線の阪急1000系（8両編成）。
@@ -1054,6 +1055,7 @@ Use Bar 1 of {0}	{0}の1小節目を使う
 Use My Location	現在地を使う
 Use in Compose	作曲に読み込む
 Use the depot {0}	車両基地{0}を使う
+Use the longer siding at {0}	{0}の長い待避線で待避
 Use the riders waiting now	いまの待ち客数に戻す
 Used the emergency brake	非常ブレーキを使用
 Used the processor heavily at {0}	{0}にプロセッサを多く使用
@@ -1080,6 +1082,7 @@ Visitors walk from the station to the sight.	観光客は駅から名所まで�
 W	西
 Wagons {0} t · Single-loco rating {1} t	貨車総重量 {0} t · 単機のけん引定数 {1} t
 Wait for your first fares	初めての運賃収入を待つ
+Wait here for the faster train	この駅で後続の速い列車を待避
 Waited too long and left	待ちきれず去った
 Waited too long and left, at its stops	待ちきれず立ち去った乗客（各停車駅）
 Waiting	待ち
