@@ -1,12 +1,16 @@
-// Decision 1522 (docs/decisions/1522.md): the deterministic engine behind
-// `AppStoreIAPEntitlementRegistry`. It merges transactions (idempotent,
-// order-free, signatures filtered, refunds applied), derives what the player
-// owns, guards a purchase against charging twice, keeps a refunded region's
-// save read-only instead of deleting it, decides offline play and the
-// Restore Purchases result, and runs the sixteen standard cases.
+// Decision 1522, aligned by Decision 1649 (docs/decisions/1649.md): the
+// deterministic engine behind `AppStoreIAPEntitlementRegistry`. It resolves
+// the five-layer local/Keychain free-starter fallback (without relying on a
+// Price Tier 0 App Store non-consumable), merges StoreKit transactions
+// (idempotent, order-free, signatures filtered, refunds applied), derives
+// what the player owns under the single-bundle 1A lineup, guards purchases
+// against charging twice, keeps refunded regions' existing saves playable and
+// saveable while locking only non-free new games (4A, zero save deletion),
+// decides offline play and the Restore Purchases result, and runs the sixteen
+// standard cases.
 //
-// No StoreKit, no clock, no randomness: the caller passes every transaction
-// and every timestamp. Integer arithmetic only.
+// No StoreKit, no clock, no randomness: the caller passes every transaction,
+// fallback input and timestamp. Integer arithmetic only.
 
 import Foundation
 
@@ -36,10 +40,9 @@ public struct IAPMergeResult: Sendable, Equatable, Codable {
 public struct IAPRegionOwnership: Sendable, Equatable, Codable {
     public var region: IAPRegion
     public var viaStarter: Bool
-    public var viaRegionPack: Bool
     public var viaBundle: Bool
 
-    public var isOwned: Bool { viaStarter || viaRegionPack || viaBundle }
+    public var isOwned: Bool { viaStarter || viaBundle }
 }
 
 public struct IAPRegionSave: Sendable, Equatable, Codable {
@@ -54,9 +57,12 @@ public struct IAPEntitlementSnapshot: Sendable, Equatable, Codable {
     /// In `IAPRegion.allCases` order.
     public var ownedRegions: [IAPRegion]
     public var ownership: [IAPRegionOwnership]
-    /// The free region in force: the earliest verified starter claim.
+    /// The free starter region in force (five-layer local/Keychain fallback,
+    /// falling back to the earliest verified local starter record if present).
     public var starterRegion: IAPRegion?
-    /// Once any starter claim was verified (even if later revoked), no second free pick.
+    /// Which fallback layer supplied `starterRegion` (or `.unselectedFirstLaunch`).
+    public var starterSource: IAPStarterRegionSource
+    /// Once resolved from any fallback layer or verified starter record, no second free pick.
     public var starterRegionLocked: Bool
     public var bundleActive: Bool
     /// Waiting for a parent, and not otherwise owned: show the hint, keep locked.
@@ -66,7 +72,7 @@ public struct IAPEntitlementSnapshot: Sendable, Equatable, Codable {
     public var saves: [IAPRegionSave]
     public var rejectedKeyCount: Int
     public var conflictingKeyCount: Int
-    /// Verified, non-revoked purchases (what a restore brings back).
+    /// Verified, non-revoked StoreKit paid purchases (what a restore brings back).
     public var verifiedActiveCount: Int
 }
 
@@ -75,8 +81,6 @@ public struct IAPPurchaseDecision: Sendable, Equatable, Codable {
     public var verdict: IAPPurchaseVerdict
     /// What starting this purchase may charge; 0 whenever it is blocked or free.
     public var chargeMinorUnits: Int64
-    /// For an allowed bundle: its price as permille of the packs still missing.
-    public var bundleCostPermilleOfRemainingPacks: Int64?
 }
 
 public struct IAPStarterClaimResult: Sendable, Equatable, Codable {
@@ -105,6 +109,30 @@ public enum IAPScriptError: Error, Sendable, Equatable {
 }
 
 public enum AppStoreIAPEntitlementEngine {
+    // MARK: Five-layer starter fallback
+
+    /// Resolves the free starter region strictly by the five-layer fallback order:
+    /// 1. `launcherPreferencesFreeMap`
+    /// 2. `keychainFreeMap`
+    /// 3. `airRoutesOpenedFirst`
+    /// 4. `earliestRealWorldSave`
+    /// 5. `unselectedFirstLaunch`
+    public static func resolveStarter(from input: IAPStarterFallbackInput) -> IAPStarterResolution {
+        if let region = input.launcherPreferencesFreeMap {
+            return IAPStarterResolution(region: region, source: .launcherPreferencesFreeMap)
+        }
+        if let region = input.keychainFreeMap {
+            return IAPStarterResolution(region: region, source: .keychainFreeMap)
+        }
+        if let region = input.airRoutesOpenedFirst {
+            return IAPStarterResolution(region: region, source: .airRoutesOpenedFirst)
+        }
+        if let region = input.earliestRealWorldSave {
+            return IAPStarterResolution(region: region, source: .earliestRealWorldSave)
+        }
+        return IAPStarterResolution(region: nil, source: .unselectedFirstLaunch)
+    }
+
     // MARK: Merge
 
     /// Merge precedence: the higher rank wins for one key, whatever the
@@ -157,8 +185,9 @@ public enum AppStoreIAPEntitlementEngine {
         let merged = merge(ledger.events)
         let records = merged.records
 
+        let fallback = resolveStarter(from: ledger.starterFallback)
         let starters = records.filter { $0.product.kind == .starterFreeRegion }
-        let effectiveStarter = starters
+        let effectiveStarterEvent = starters
             .filter { $0.state == .verifiedActive }
             .min { lhs, rhs in
                 if lhs.key.purchaseTimestampSec != rhs.key.purchaseTimestampSec {
@@ -166,18 +195,29 @@ public enum AppStoreIAPEntitlementEngine {
                 }
                 return lhs.key.originalTransactionID < rhs.key.originalTransactionID
             }
-        let starterRegion = effectiveStarter?.product.region
-        let starterLocked = starters.contains { $0.state == .verifiedActive || $0.state == .revokedRefunded }
+        let starterRegion: IAPRegion?
+        let starterSource: IAPStarterRegionSource
+        if let region = fallback.region {
+            starterRegion = region
+            starterSource = fallback.source
+        } else if let region = effectiveStarterEvent?.product.region {
+            starterRegion = region
+            starterSource = .keychainFreeMap
+        } else {
+            starterRegion = nil
+            starterSource = .unselectedFirstLaunch
+        }
+        let starterLocked = fallback.isLocked
+            || starters.contains { $0.state == .verifiedActive || $0.state == .revokedRefunded }
 
         let active = records.filter { $0.state == .verifiedActive }
-        let bundleActive = active.contains { $0.product.kind == .allRegionsBundle }
-        let packRegions = Set(active.filter { $0.product.kind == .regionPack }.compactMap(\.product.region))
+        let activeStoreKit = active.filter { $0.product.isStoreKitProduct }
+        let bundleActive = activeStoreKit.contains { $0.product.kind == .allRegionsBundle }
 
         let ownership = IAPRegion.allCases.map { region in
             IAPRegionOwnership(
                 region: region,
                 viaStarter: starterRegion == region,
-                viaRegionPack: packRegions.contains(region),
                 viaBundle: bundleActive
             )
         }
@@ -198,7 +238,7 @@ public enum AppStoreIAPEntitlementEngine {
             if ownedSet.contains(region) {
                 status = .playable
             } else if revokedRegions.contains(region) {
-                status = .readOnlyLockedUntilRepurchased
+                status = .existingSavePlayableNewGameLocked
             } else {
                 status = .notOwned
             }
@@ -213,6 +253,7 @@ public enum AppStoreIAPEntitlementEngine {
             ownedRegions: owned,
             ownership: ownership,
             starterRegion: starterRegion,
+            starterSource: starterSource,
             starterRegionLocked: starterLocked,
             bundleActive: bundleActive,
             pendingProducts: sortedUnique(pending),
@@ -220,11 +261,11 @@ public enum AppStoreIAPEntitlementEngine {
             saves: saves,
             rejectedKeyCount: merged.rejectedKeyCount,
             conflictingKeyCount: merged.conflictingKeyCount,
-            verifiedActiveCount: active.count
+            verifiedActiveCount: activeStoreKit.count
         )
     }
 
-    /// A pack or starter is owned when its region is; the bundle when all are.
+    /// A starter is owned when its region is; the bundle when all launch regions are.
     static func isOwned(_ product: IAPProduct, owned: Set<IAPRegion>) -> Bool {
         if let region = product.region { return owned.contains(region) }
         return owned.count == IAPRegion.allCases.count
@@ -241,45 +282,24 @@ public enum AppStoreIAPEntitlementEngine {
         let snap = snapshot(of: ledger)
         let owned = Set(snap.ownedRegions)
         func blocked(_ verdict: IAPPurchaseVerdict) -> IAPPurchaseDecision {
-            IAPPurchaseDecision(product: product, verdict: verdict, chargeMinorUnits: 0, bundleCostPermilleOfRemainingPacks: nil)
+            IAPPurchaseDecision(product: product, verdict: verdict, chargeMinorUnits: 0)
         }
-        guard product.isWellFormed, product.kind != .starterFreeRegion else { return blocked(.notPurchasable) }
+        guard product.isWellFormed, product.isStoreKitProduct else { return blocked(.notPurchasable) }
         if isOwned(product, owned: owned) { return blocked(.alreadyOwnedBlocked) }
         if snap.pendingProducts.contains(product) { return blocked(.awaitingApprovalBlocked) }
-        switch product.kind {
-        case .regionPack:
-            return IAPPurchaseDecision(
-                product: product,
-                verdict: .allowedPurchase,
-                chargeMinorUnits: AppStoreIAPEntitlementRegistry.regionPackPriceMinorUnits,
-                bundleCostPermilleOfRemainingPacks: nil
-            )
-        case .allRegionsBundle:
-            let remaining = Int64(IAPRegion.allCases.count - owned.count)
-            let packs = remaining * AppStoreIAPEntitlementRegistry.regionPackPriceMinorUnits
-            let bundle = AppStoreIAPEntitlementRegistry.allRegionsBundlePriceMinorUnits
-            return IAPPurchaseDecision(
-                product: product,
-                verdict: .allowedPurchase,
-                chargeMinorUnits: bundle,
-                bundleCostPermilleOfRemainingPacks: packs > 0
-                    ? bundle * AppStoreIAPEntitlementRegistry.permilleScale / packs
-                    : nil
-            )
-        case .starterFreeRegion:
-            return blocked(.notPurchasable)
-        }
+        return IAPPurchaseDecision(
+            product: product,
+            verdict: .allowedPurchase,
+            chargeMinorUnits: AppStoreIAPEntitlementRegistry.allRegionsBundlePriceMinorUnits
+        )
     }
 
-    /// The free first region. Already owned: blocked (the free pick is not
-    /// spent). Already chosen once: blocked. Otherwise recorded as a free
-    /// non-consumable, which also locks the choice.
-    public static func claimStarter(
-        _ region: IAPRegion,
-        originalTransactionID: Int64,
-        purchaseTimestampSec: Int64,
-        ledger: IAPLedger
-    ) -> IAPStarterClaimResult {
+    /// The free first region (aligned to IAP-0 / 107). Already owned: blocked
+    /// (free pick not spent). Already chosen/resolved via any fallback layer:
+    /// blocked. Otherwise written to Layer 1 (`launcherPreferencesFreeMap`)
+    /// and Layer 2 (`keychainFreeMap`), never creating a Price Tier 0 StoreKit
+    /// transaction.
+    public static func claimStarter(_ region: IAPRegion, ledger: IAPLedger) -> IAPStarterClaimResult {
         let snap = snapshot(of: ledger)
         if snap.ownedRegions.contains(region) {
             return IAPStarterClaimResult(verdict: .alreadyOwnedBlocked, ledger: ledger)
@@ -287,17 +307,17 @@ public enum AppStoreIAPEntitlementEngine {
         if snap.starterRegionLocked {
             return IAPStarterClaimResult(verdict: .starterAlreadyLockedBlocked, ledger: ledger)
         }
-        let key = IAPTransactionKey(originalTransactionID: originalTransactionID, purchaseTimestampSec: purchaseTimestampSec)
-        guard key.isWellFormed else { return IAPStarterClaimResult(verdict: .notPurchasable, ledger: ledger) }
         var updated = ledger
-        updated.events.append(IAPTransactionEvent(key: key, product: .starter(region), state: .verifiedActive))
+        updated.starterFallback.launcherPreferencesFreeMap = region
+        updated.starterFallback.keychainFreeMap = region
         return IAPStarterClaimResult(verdict: .allowedFreeClaim, ledger: updated)
     }
 
     // MARK: Restore and offline
 
-    /// Offline: nothing is cleared. Online: the store's transactions join the
-    /// cache, and N counts the verified, non-revoked ones it returned.
+    /// Offline: nothing is cleared. Online: StoreKit's transactions join the
+    /// cache, and N counts verified, non-revoked StoreKit paid purchases
+    /// (`allRegionsBundle`); free starter picks are never StoreKit transactions.
     public static func restorePurchases(
         ledger: IAPLedger,
         network: IAPNetwork,
@@ -307,7 +327,9 @@ public enum AppStoreIAPEntitlementEngine {
         guard network == .online else {
             return IAPRestoreResult(outcome: .networkUnavailableKeptLocalCache, ledger: ledger)
         }
-        let restored = merge(fetched).records.filter { $0.state == .verifiedActive }.count
+        let restored = merge(fetched).records.filter {
+            $0.state == .verifiedActive && $0.product.isStoreKitProduct
+        }.count
         var updated = ledger
         updated.events.append(contentsOf: fetched)
         updated.lastVerifiedAtUnixSec = max(ledger.lastVerifiedAtUnixSec, nowSec)
@@ -349,6 +371,7 @@ public enum AppStoreIAPEntitlementEngine {
         let saves = snap.saves.filter { $0.status != .notOwned }.map { "\($0.region.rawValue):\($0.status.rawValue)" }
         return "snap owned=\(list(snap.ownedRegions.map(\.rawValue)))"
             + " starter=\(snap.starterRegion?.rawValue ?? "-")"
+            + " source=\(snap.starterSource.rawValue)"
             + " locked=\(snap.starterRegionLocked ? 1 : 0)"
             + " bundle=\(snap.bundleActive ? 1 : 0)"
             + " pending=\(list(snap.pendingProducts.map(\.key)))"
@@ -359,11 +382,7 @@ public enum AppStoreIAPEntitlementEngine {
     }
 
     public static func format(_ decision: IAPPurchaseDecision) -> String {
-        var line = "buy \(decision.product.key)=\(decision.verdict.rawValue) charge=\(decision.chargeMinorUnits)"
-        if let permille = decision.bundleCostPermilleOfRemainingPacks {
-            line += " permille=\(permille)"
-        }
-        return line
+        "buy \(decision.product.key)=\(decision.verdict.rawValue) charge=\(decision.chargeMinorUnits)"
     }
 
     public static func format(_ result: IAPAccessResult) -> String {
@@ -372,8 +391,9 @@ public enum AppStoreIAPEntitlementEngine {
 
     /// Runs a standard-case script (commands split by ";"):
     /// `ev ID SEC PRODUCT STATE`, `fetch ID SEC PRODUCT STATE`, `verified SEC`,
-    /// `claim REGION ID SEC`, `buy PRODUCT`, `restore online|offline SEC`,
-    /// `access online|offline SEC`, `replay`, `snap`.
+    /// `fallback prefs|keychain|airroute|save REGION`, `claim REGION`,
+    /// `buy PRODUCT`, `restore online|offline SEC`, `access online|offline SEC`,
+    /// `replay`, `snap`.
     public static func run(caseID: String, script: String) throws -> String {
         var ledger = IAPLedger()
         var fetched: [IAPTransactionEvent] = []
@@ -395,12 +415,22 @@ public enum AppStoreIAPEntitlementEngine {
             case "verified":
                 guard args.count == 1, let sec = Int64(args[0]) else { throw IAPScriptError.badArguments(String(command)) }
                 ledger.lastVerifiedAtUnixSec = sec
-            case "claim":
-                guard args.count == 3, let region = IAPRegion(rawValue: args[0]),
-                      let id = Int64(args[1]), let sec = Int64(args[2]) else {
+            case "fallback":
+                guard args.count == 2, let region = IAPRegion(rawValue: args[1]) else {
                     throw IAPScriptError.badArguments(String(command))
                 }
-                let result = claimStarter(region, originalTransactionID: id, purchaseTimestampSec: sec, ledger: ledger)
+                switch args[0] {
+                case "prefs": ledger.starterFallback.launcherPreferencesFreeMap = region
+                case "keychain": ledger.starterFallback.keychainFreeMap = region
+                case "airroute": ledger.starterFallback.airRoutesOpenedFirst = region
+                case "save": ledger.starterFallback.earliestRealWorldSave = region
+                default: throw IAPScriptError.badArguments(String(command))
+                }
+            case "claim":
+                guard args.count == 1, let region = IAPRegion(rawValue: args[0]) else {
+                    throw IAPScriptError.badArguments(String(command))
+                }
+                let result = claimStarter(region, ledger: ledger)
                 ledger = result.ledger
                 output.append("claim \(region.rawValue)=\(result.verdict.rawValue)")
             case "buy":

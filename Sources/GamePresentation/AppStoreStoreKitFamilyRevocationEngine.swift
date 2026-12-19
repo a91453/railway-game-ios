@@ -1,9 +1,11 @@
-// Decision 1569 (docs/decisions/1569.md): the deterministic, integer-only
-// engine of the StoreKit 2 family sharing, free-pick sync and revocation
-// preservation contract. Every answer is derived from a
-// `StoreKitFamilyRevocationLedger` alone: deliveries are validated, merged by
-// transaction (idempotent, order independent), filtered to the signed-in
-// account, and turned into a snapshot that never deletes a save.
+// Decision 1569, aligned by Decision 1649 (docs/decisions/1649.md): the
+// deterministic, integer-only engine of the StoreKit 2 family sharing,
+// local/Keychain free-pick sync and IAP-0 option 4A revocation preservation
+// contract. Every answer is derived from a `StoreKitFamilyRevocationLedger`
+// alone: deliveries are validated, merged by transaction (idempotent, order
+// independent), filtered to the signed-in account, and turned into a snapshot
+// that never deletes a save and keeps existing saves readable, playable and
+// saveable while locking only new games in non-free regions.
 //
 // `tools/ui-checks/appstore_storekit_family_revocation_audit.py` is an
 // independent Python copy of these rules; the sixteen standard cases must
@@ -59,7 +61,7 @@ public enum AppStoreStoreKitFamilyRevocationEngine: Sendable {
         if grant.purchasedAtSec < 0 || grant.verifiedAtSec < 0 { return .negativeTimestamp }
         if grant.verifiedAtSec < grant.purchasedAtSec { return .verifiedBeforePurchase }
         switch (grant.origin, grant.scope) {
-        case (.directPurchase, .allRegions), (.freeStarterPick, .allRegions), (.bundleAllRegions, .region):
+        case (.freeStarterPick, .allRegions), (.bundleAllRegions, .region), (.familyShared, .region):
             return .scopeMismatch
         default:
             return nil
@@ -183,9 +185,10 @@ public enum AppStoreStoreKitFamilyRevocationEngine: Sendable {
         return left.transactionID < right.transactionID
     }
 
-    /// Resolves every device's free picks: the earliest verified pick holds the
-    /// slot; a pick of a region already paid is released; a holder whose region
-    /// became paid is released and the next pick may take the slot.
+    /// Resolves every device's local/Keychain free picks: the earliest verified
+    /// pick holds the slot; a pick of a region already paid is released; a
+    /// holder whose region became paid is released while paid and returns if
+    /// the bundle is later refunded (preserving the original starter pick).
     static func resolvePicks(_ view: LedgerView) -> (holder: Grant?, records: [StoreKitFamilyRevocationPickRecord]) {
         let picks = view.current.filter { grant in grant.origin == .freeStarterPick && !view.isRevoked(grant) }
             .sorted(by: precedes)
@@ -244,17 +247,17 @@ public enum AppStoreStoreKitFamilyRevocationEngine: Sendable {
             if !origins.isEmpty {
                 status = .playable
             } else if ledger.savesWithContent.contains(region) {
-                status = .preservedReadOnly
+                status = .existingSavePlayableNewGameLocked
             } else {
                 status = .locked
             }
-            let flush = status == .preservedReadOnly && view.current.contains { grant in
+            let notice = status != .playable && view.current.contains { grant in
                 guard grant.origin != .freeStarterPick, grant.scope.covers(region),
                       let revoked = view.revokedAt(grant) else { return false }
                 return view.now - revoked < Spec.familyExitCooldownSec
             }
             regions.append(StoreKitFamilyRevocationRegionState(
-                region: region, status: status, origins: origins, unsavedTrialFlushAllowed: flush
+                region: region, status: status, origins: origins, revocationNoticeWindowActive: notice
             ))
         }
 
@@ -298,24 +301,20 @@ public enum AppStoreStoreKitFamilyRevocationEngine: Sendable {
 
     // MARK: - Gates
 
-    /// Before asking StoreKit to buy. A region already granted by a purchase,
-    /// the family or the free pick is not sold again; a promotion does not
-    /// block a purchase. A scope already waiting for a parent is not asked twice.
+    /// Before asking StoreKit to buy (IAP-0 option 1A). Single-region packs
+    /// are not offered. The all-regions bundle is not sold again when already
+    /// granted by own purchase or family sharing; a promotion or TestFlight
+    /// grant does not block purchasing; an active Ask to Buy is not asked twice.
     public static func purchaseGate(for scope: Scope, in ledger: Ledger) -> StoreKitFamilyRevocationPurchaseGate {
-        let snapshot = Self.snapshot(of: ledger)
-        let strong: Set<Origin> = [.directPurchase, .bundleAllRegions, .familyShared]
-        switch scope {
-        case .allRegions:
-            if snapshot.regions.allSatisfy({ entry in !strong.isDisjoint(with: entry.origins) }) {
-                return .alreadyEntitled
-            }
-        case .region(let region):
-            let origins = snapshot.state(of: region)?.origins ?? []
-            if !strong.union([.freeStarterPick]).isDisjoint(with: origins) {
-                return .alreadyEntitled
-            }
+        guard case .allRegions = scope else {
+            return .singleRegionPackNotOffered
         }
-        if snapshot.asks.contains(where: { ask in ask.scope == scope && ask.state == .awaitingParent }) {
+        let snapshot = Self.snapshot(of: ledger)
+        let strong: Set<Origin> = [.bundleAllRegions, .familyShared]
+        if snapshot.regions.allSatisfy({ entry in !strong.isDisjoint(with: entry.origins) }) {
+            return .alreadyEntitled
+        }
+        if snapshot.asks.contains(where: { ask in ask.scope == .allRegions && ask.state == .awaitingParent }) {
             return .awaitingParentBlocked
         }
         return .allowed
@@ -361,7 +360,7 @@ public enum AppStoreStoreKitFamilyRevocationEngine: Sendable {
         return (next, gate)
     }
 
-    /// Records this device's free pick when the pick gate allows it.
+    /// Records this device's local/Keychain free pick when the pick gate allows it.
     public static func pickFree(_ ledger: Ledger, region: Region, deviceID: String) -> (Ledger, StoreKitFamilyRevocationPickGate) {
         let gate = pickGate(for: region, in: ledger)
         guard gate == .allowed else { return (ledger, gate) }
@@ -384,7 +383,7 @@ public enum AppStoreStoreKitFamilyRevocationEngine: Sendable {
 
     // MARK: - Invariants
 
-    /// Every exactMath rule a snapshot must satisfy; empty when it does.
+    /// Every exactMath and 4A rule a snapshot must satisfy; empty when it does.
     public static func invariantViolations(of snapshot: Snapshot, ledger: Ledger) -> [String] {
         var found: [String] = []
         let view = LedgerView(ledger)
@@ -396,15 +395,25 @@ public enum AppStoreStoreKitFamilyRevocationEngine: Sendable {
                entry.status != .playable || entry.origins.contains(.freeStarterPick) {
                 found.append("paidRegionNeverRevertsToFree:\(entry.region.rawValue)")
             }
-            if ledger.savesWithContent.contains(entry.region), entry.status == .locked {
-                found.append("saveFilesNeverDeleted:\(entry.region.rawValue)")
+            if ledger.savesWithContent.contains(entry.region) {
+                let canContinue = entry.status.canOpenSave && entry.status.canOperateExistingLines
+                    && entry.status.canSaveExistingGame && entry.status.canBuyNewLine
+                    && entry.status.canBuyNewTrain && entry.status.canExpandNetwork
+                if entry.status == .locked || !canContinue {
+                    found.append("saveFilesNeverDeleted:\(entry.region.rawValue)")
+                }
             }
-            if entry.status == .preservedReadOnly, !ledger.savesWithContent.contains(entry.region) {
-                found.append("readOnlyWithoutSave:\(entry.region.rawValue)")
+            if entry.status == .existingSavePlayableNewGameLocked {
+                if !ledger.savesWithContent.contains(entry.region) || entry.status.canStartNewGame {
+                    found.append("existingSaveStatusMismatch:\(entry.region.rawValue)")
+                }
             }
             if (entry.status == .playable) == entry.origins.isEmpty { found.append("entitlementUnion:\(entry.region.rawValue)") }
-            if entry.unsavedTrialFlushAllowed, entry.status != .preservedReadOnly {
-                found.append("flushOutsideReadOnly:\(entry.region.rawValue)")
+            if entry.status.canStartNewGame != (entry.status == .playable) {
+                found.append("newGameGateMismatch:\(entry.region.rawValue)")
+            }
+            if entry.revocationNoticeWindowActive, entry.status == .playable {
+                found.append("noticeOnPlayable:\(entry.region.rawValue)")
             }
         }
         let union = Set(view.current.filter { grant in grant.origin != .freeStarterPick && !view.isRevoked(grant) }
@@ -434,10 +443,10 @@ public enum AppStoreStoreKitFamilyRevocationEngine: Sendable {
             "play=" + joined(regions.filter { entry in entry.status == .playable }.map { entry in
                 "\(entry.region.rawValue)/\(entry.primaryOrigin?.rawValue ?? "-")"
             }),
-            "readonly=" + joined(regions.filter { entry in entry.status == .preservedReadOnly }.map { entry in
+            "existingSave=" + joined(regions.filter { entry in entry.status == .existingSavePlayableNewGameLocked }.map { entry in
                 entry.region.rawValue
             }),
-            "flush=" + joined(regions.filter { entry in entry.unsavedTrialFlushAllowed }.map { entry in entry.region.rawValue }),
+            "notice=" + joined(regions.filter { entry in entry.revocationNoticeWindowActive }.map { entry in entry.region.rawValue }),
             "pick=" + (snapshot.pickHolder.map { region in "held:" + region.rawValue } ?? "open"),
             "picks=" + joined(snapshot.picks.map { record in "\(record.transactionID):\(record.verdict.rawValue)" }),
             "asks=" + joined(snapshot.asks.map { record in "\(record.scope.token):\(record.state.rawValue)" }),

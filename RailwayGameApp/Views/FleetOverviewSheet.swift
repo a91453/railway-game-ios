@@ -40,11 +40,6 @@ struct FleetOverviewSheet: View {
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
 
-                if !session.world.trains.isEmpty {
-                    FleetTractionCard(session: session)
-                        .listRowBackground(Theme.panel)
-                }
-
                 Section {
                     if session.world.trains.isEmpty {
                         // Decision 122, later: the empty state's picture over its words.
@@ -79,6 +74,15 @@ struct FleetOverviewSheet: View {
                     }
                 } header: {
                     Text(verbatim: session.language.text("Trains (\(session.world.trains.count))", "列車清單（\(session.world.trains.count)）"))
+                }
+
+                // Decision 1644: keep the traction advisor below the train roster
+                // so Train 1 stays visible immediately in landscape iPhone sheets.
+                if !session.world.trains.isEmpty {
+                    Section {
+                        FleetTractionCard(session: session)
+                            .listRowBackground(Theme.panel)
+                    }
                 }
             }
             .onAppear { sortNow() }

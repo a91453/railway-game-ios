@@ -4,53 +4,146 @@ import SwiftUI
 
 /// The whole map, small, over the map's bottom trailing corner (decision
 /// 116): the ground, the track, the lines and the stations
-/// (``MiniMap``), and a frame round what the map view shows. A tap or a
-/// drag on it moves the map there. Folds to a button, and stays folded or
-/// open as the player left it.
+/// (``MiniMap``), and either a frame round what the 2D map view shows or
+/// (decision 1648) a live 3D camera origin dot and field-of-view fan. A tap
+/// or a drag on it moves the map there. Folds away and stays folded or open
+/// as the player left it (sharing ``openKey`` between 2D and 3D).
 struct MiniMapView: View {
+    /// What indicator is drawn over the small map: the 2D viewport rectangle
+    /// or the 3D camera's live position and field-of-view cone.
+    enum Indicator: Equatable {
+        case frame(WorldRegion)
+        case cameraCone(MiniMapCameraPose?)
+    }
+
     /// What it draws; `nil` until it has been worked out.
     let map: MiniMap?
-    /// What the map view shows.
-    let visible: WorldRegion
+    /// What viewport or 3D camera indicator to draw.
+    let indicator: Indicator
     let language: DisplayLanguage
-    /// Moves the map to the world point given.
-    let onJump: (MiniMap.WorldPoint) -> Void
+    /// Longer side of the small map, in points.
+    let longestSide: Double
+    /// Whether folding leaves a compact glass reopen button in the corner
+    /// (false in 2D per decision 631, true in 3D where no layer sheet exists).
+    let showsCollapsedButton: Bool
+    let foldAccessibilityID: String
+    let openAccessibilityID: String
+    /// Called on tap (or immediate press in 2D) with the tapped world point.
+    let onTapJump: (MiniMap.WorldPoint) -> Void
+    /// Called continuously while dragging with the dragged world point.
+    let onDragJump: (MiniMap.WorldPoint) -> Void
+    /// In 3D, a tap waits for finger release to trigger a smooth camera flight
+    /// while a drag switches to live tracking after moving past the tap slop.
+    let defersTapToRelease: Bool
+
     /// The stored choice, shared with the layer list's switch.
     static let openKey = "map.minimap.open"
     @AppStorage(MiniMapView.openKey) private var isOpen = true
+    @State private var isDraggingJump = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// The small map's longer side, in points.
     static let longestSide = 120.0
 
+    /// 2D map initializer: preserves the existing viewport frame and decision 631
+    /// folding behavior with no collapsed corner button.
+    init(
+        map: MiniMap?,
+        visible: WorldRegion,
+        language: DisplayLanguage,
+        onJump: @escaping (MiniMap.WorldPoint) -> Void
+    ) {
+        self.map = map
+        self.indicator = .frame(visible)
+        self.language = language
+        self.longestSide = Self.longestSide
+        self.showsCollapsedButton = false
+        self.foldAccessibilityID = "map.minimap.fold"
+        self.openAccessibilityID = "map.minimap.open"
+        self.onTapJump = onJump
+        self.onDragJump = onJump
+        self.defersTapToRelease = false
+    }
+
+    /// Decision 1648 (`YEO-2`): 3D map initializer drawing the camera's live
+    /// origin dot and field-of-view cone, with smooth flight on tap and live
+    /// tracking on drag.
+    init(
+        map: MiniMap?,
+        cameraPose: MiniMapCameraPose?,
+        language: DisplayLanguage,
+        longestSide: Double = MiniMapView.longestSide,
+        showsCollapsedButton: Bool = true,
+        foldAccessibilityID: String = "map3D.minimap.fold",
+        openAccessibilityID: String = "map3D.minimap.open",
+        onTap: @escaping (MiniMap.WorldPoint) -> Void,
+        onDrag: @escaping (MiniMap.WorldPoint) -> Void
+    ) {
+        self.map = map
+        self.indicator = .cameraCone(cameraPose)
+        self.language = language
+        self.longestSide = longestSide
+        self.showsCollapsedButton = showsCollapsedButton
+        self.foldAccessibilityID = foldAccessibilityID
+        self.openAccessibilityID = openAccessibilityID
+        self.onTapJump = onTap
+        self.onDragJump = onDrag
+        self.defersTapToRelease = true
+    }
+
     var body: some View {
         Group {
-            // Decision 631: put away, it leaves no button on the map (it was
-            // a second round button beside the 3D and zoom buttons); the
-            // layer list's "Overview Map" brings it back.
+            // Decision 631: put away in 2D, it leaves no button on the map
+            // (the layer list's "Overview Map" brings it back). In 3D there
+            // is no layer list, so a compact reopen button brings it back.
             if isOpen, let map {
                 content(map)
+            } else if !isOpen, showsCollapsedButton, map != nil {
+                collapsedButton
             }
         }
         .animation(MotionRule.pop.layout(reduceMotion: reduceMotion), value: isOpen)
     }
 
+    private var collapsedButton: some View {
+        Button {
+            isOpen = true
+        } label: {
+            Image(systemName: "rectangle.inset.bottomright.filled")
+                .font(.headline)
+                .frame(width: 44, height: 44)
+                .glassBackground(in: Circle(), interactive: true)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Overview Map"))
+        .accessibilityIdentifier(openAccessibilityID)
+        .transition(.pop(from: 0.6, anchor: .bottomTrailing, reduceMotion: reduceMotion))
+    }
+
     private func content(_ map: MiniMap) -> some View {
-        let size = MiniMap.size(of: map.region, longestSide: Self.longestSide)
+        let size = MiniMap.size(of: map.region, longestSide: longestSide)
         let projection = MiniMapProjection(region: map.region, size: size)
         return ZStack(alignment: .topTrailing) {
             MiniMapCanvas(map: map, projection: projection)
                 .equatable()
                 .overlay {
-                    if let frame = projection.frame(of: visible) {
-                        let rect = CGRect(
-                            x: frame.topLeft.x, y: frame.topLeft.y,
-                            width: max(4, frame.bottomRight.x - frame.topLeft.x),
-                            height: max(4, frame.bottomRight.y - frame.topLeft.y)
-                        )
-                        Path(rect)
-                            .stroke(Theme.primary, lineWidth: 1.5)
-                            .allowsHitTesting(false)
+                    switch indicator {
+                    case .frame(let visible):
+                        if let frame = projection.frame(of: visible) {
+                            let rect = CGRect(
+                                x: frame.topLeft.x, y: frame.topLeft.y,
+                                width: max(4, frame.bottomRight.x - frame.topLeft.x),
+                                height: max(4, frame.bottomRight.y - frame.topLeft.y)
+                            )
+                            Path(rect)
+                                .stroke(Theme.primary, lineWidth: 1.5)
+                                .allowsHitTesting(false)
+                        }
+                    case .cameraCone(let pose):
+                        if let pose, let cone = projection.cameraCone(for: pose) {
+                            MiniMapCameraConeOverlay(cone: cone)
+                                .allowsHitTesting(false)
+                        }
                     }
                 }
                 .frame(width: size.width, height: size.height)
@@ -58,7 +151,29 @@ struct MiniMapView: View {
                 .gesture(
                     DragGesture(minimumDistance: 0)
                         .onChanged { drag in
-                            onJump(projection.worldPoint(at: ScreenPoint(x: drag.location.x, y: drag.location.y)))
+                            let worldPoint = projection.worldPoint(at: ScreenPoint(x: drag.location.x, y: drag.location.y))
+                            if !defersTapToRelease {
+                                onDragJump(worldPoint)
+                                return
+                            }
+                            if !isDraggingJump {
+                                let dx = Double(drag.translation.width), dy = Double(drag.translation.height)
+                                if dx * dx + dy * dy >= 16 {
+                                    isDraggingJump = true
+                                    onDragJump(worldPoint)
+                                }
+                            } else {
+                                onDragJump(worldPoint)
+                            }
+                        }
+                        .onEnded { drag in
+                            guard defersTapToRelease else { return }
+                            let wasDragging = isDraggingJump
+                            isDraggingJump = false
+                            if !wasDragging {
+                                let worldPoint = projection.worldPoint(at: ScreenPoint(x: drag.location.x, y: drag.location.y))
+                                onTapJump(worldPoint)
+                            }
                         }
                 )
                 .accessibilityHidden(true)
@@ -74,7 +189,7 @@ struct MiniMapView: View {
             }
             .buttonStyle(CornerFoldButtonStyle())
             .accessibilityLabel(Text(verbatim: language.text("Hide the overview map", "收起小地圖")))
-            .accessibilityIdentifier("map.minimap.fold")
+            .accessibilityIdentifier(foldAccessibilityID)
         }
         .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
         .overlay(
@@ -82,6 +197,48 @@ struct MiniMapView: View {
                 .strokeBorder(Theme.panelBorder, lineWidth: 1)
         )
         .transition(.pop(from: 0.6, anchor: .bottomTrailing, reduceMotion: reduceMotion))
+    }
+}
+
+/// Decision 1648 (`YEO-2`): live 3D camera origin dot and semi-transparent
+/// field-of-view fan drawn over the 2D minimap canvas.
+private struct MiniMapCameraConeOverlay: View {
+    let cone: MiniMapCameraCone
+
+    var body: some View {
+        Canvas { context, _ in
+            let apex = CGPoint(x: cone.apex.x, y: cone.apex.y)
+            if cone.polygon.count >= 3 {
+                var fan = Path()
+                fan.addLines(cone.polygon.map { CGPoint(x: $0.x, y: $0.y) })
+                fan.closeSubpath()
+                let gradient = Gradient(colors: [
+                    Theme.primary.opacity(0.42),
+                    Theme.primary.opacity(0.08),
+                ])
+                context.fill(
+                    fan,
+                    with: .radialGradient(
+                        gradient,
+                        center: apex,
+                        startRadius: 2,
+                        endRadius: CGFloat(max(4, cone.radius))
+                    )
+                )
+                if let leftEdge = cone.arcPoints.first, let rightEdge = cone.arcPoints.last {
+                    var rays = Path()
+                    rays.move(to: apex)
+                    rays.addLine(to: CGPoint(x: leftEdge.x, y: leftEdge.y))
+                    rays.move(to: apex)
+                    rays.addLine(to: CGPoint(x: rightEdge.x, y: rightEdge.y))
+                    context.stroke(rays, with: .color(Theme.primary.opacity(0.6)), lineWidth: 1)
+                }
+            }
+            let haloRect = CGRect(x: apex.x - 4.25, y: apex.y - 4.25, width: 8.5, height: 8.5)
+            context.fill(Path(ellipseIn: haloRect), with: .color(Theme.panel))
+            let dotRect = CGRect(x: apex.x - 2.75, y: apex.y - 2.75, width: 5.5, height: 5.5)
+            context.fill(Path(ellipseIn: dotRect), with: .color(Theme.primary))
+        }
     }
 }
 

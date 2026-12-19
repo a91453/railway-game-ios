@@ -1741,7 +1741,9 @@ final class Map3DMetalView: MTKView {
     /// map's own view where it is, and the camera tilts as the map's own
     /// from there.
     func stopFlyingBack() {
-        guard following == nil, let flying, let still = flying.to else { return }
+        guard following == nil else { return }
+        flightAsked = nil
+        guard let flying, let still = flying.to else { return }
         camera.pitch = still.pitch
         camera.lens = still.lens
         self.flying = nil

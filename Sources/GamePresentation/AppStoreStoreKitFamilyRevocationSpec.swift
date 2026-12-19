@@ -1,12 +1,17 @@
-// Decision 1569 (docs/decisions/1569.md): StoreKit 2 family sharing
-// inheritance, the cross-device sync of the one free region, Ask to Buy, an
-// Apple account switch, and the lossless read-only preservation of a region
-// whose entitlement was refunded, expired or left with the family. Pure
-// values only: the five entitlement origins in hierarchy order, the
-// revocation reasons, the rejections, the region statuses and what each one
-// lets the player do, the exactMath and gameDefault values still waiting for
-// the owner, twelve App Store scenarios and sixteen standard cases whose
-// verbatim output `AppStoreStoreKitFamilyRevocationEngine` and
+// Decision 1569, aligned by Decision 1649 (docs/decisions/1649.md): StoreKit 2
+// family sharing inheritance, the cross-device sync of the one free region
+// (persisted via the five-layer local/Keychain fallback, never an Apple Price
+// Tier 0 IAP), Ask to Buy, an Apple account switch, and the IAP-0 option 4A
+// preservation rule after a refund, expiry or family exit: existing saves stay
+// fully readable, playable and saveable, while only starting new games in
+// non-free regions is locked.
+//
+// Pure values only: the four launch 4-pick-1 regions, the four entitlement
+// origins in hierarchy order (single non-consumable bundle under IAP-0 option
+// 1A), the revocation reasons, the rejections, the region statuses and what
+// each one lets the player do, the exactMath / ownerDecided / gameDefault
+// tables, twelve App Store scenarios and sixteen standard cases whose verbatim
+// output `AppStoreStoreKitFamilyRevocationEngine` and
 // `tools/ui-checks/appstore_storekit_family_revocation_audit.py` both
 // recompute.
 //
@@ -17,43 +22,43 @@
 
 import Foundation
 
-/// The five map regions, in the fixed order every list is printed in.
+/// The four launch real-world 4-pick-1 map regions, in the fixed order every
+/// list is printed in. Rovaniemi is always playable and excluded; unlaunched
+/// expansion regions are added only when their map packs ship (Apple 2.3.1(a)).
 public enum StoreKitFamilyRevocationRegion: String, Sendable, Equatable, Hashable, Codable, CaseIterable {
     case taiwan
-    case japanKansai
-    case japanTokyo
-    case japanNagoya
     case hongKong
+    case kyushuYamaguchi
+    case kansai
 }
 
-/// Where an entitlement comes from. The case order is the hierarchy: when
+/// Where an entitlement comes from (IAP-0 option 1A: single non-consumable
+/// bundle; no single-region packs). The case order is the hierarchy: when
 /// several origins grant one region, the first one is the one shown.
 public enum StoreKitFamilyRevocationOrigin: String, Sendable, Equatable, Hashable, Codable, CaseIterable {
-    /// One region bought by this Apple account (ownership type purchased).
-    case directPurchase
-    /// Every region bought at once by this Apple account.
+    /// The single non-consumable "Unlock All Maps" bought by this Apple account.
     case bundleAllRegions
-    /// A purchase the family organizer shares (ownership type familyShared).
+    /// "Unlock All Maps" shared by the family organizer (ownership type familyShared).
     case familyShared
     /// A promotion or a TestFlight build; may end.
     case promoOrTestFlight
-    /// The one region the player chose for free.
+    /// The one region the player chose for free (five-layer local/Keychain fallback,
+    /// not an Apple Price Tier 0 non-consumable).
     case freeStarterPick
 
     /// Position in the hierarchy; lower wins.
     public var rank: Int {
         switch self {
-        case .directPurchase: return 0
-        case .bundleAllRegions: return 1
-        case .familyShared: return 2
-        case .promoOrTestFlight: return 3
-        case .freeStarterPick: return 4
+        case .bundleAllRegions: return 0
+        case .familyShared: return 1
+        case .promoOrTestFlight: return 2
+        case .freeStarterPick: return 3
         }
     }
 
-    /// Paid by this account itself: only these release the free pick, since a
-    /// family or a promotion can go away.
-    public var isOwnPaid: Bool { self == .directPurchase || self == .bundleAllRegions }
+    /// Paid by this account itself: only own paid purchase supersedes the free
+    /// pick while active, since a family share or promotion can go away.
+    public var isOwnPaid: Bool { self == .bundleAllRegions }
 }
 
 /// What one grant covers.
@@ -109,22 +114,25 @@ public enum StoreKitFamilyRevocationRejection: String, Sendable, Equatable, Hash
     case revocationBeforePurchase
 }
 
-/// What a region is to the player right now.
+/// What a region is to the player right now (Decision 1649, aligned to IAP-0 option 4A).
 public enum StoreKitFamilyRevocationRegionStatus: String, Sendable, Equatable, Hashable, Codable, CaseIterable {
-    /// Entitled: everything allowed.
+    /// Entitled: existing saves and starting new games are both allowed.
     case playable
-    /// Not entitled, but the local save has built lines there: opened, run and
-    /// kept as it is; only new lines and new trains wait for the entitlement.
-    case preservedReadOnly
-    /// Not entitled and nothing built there.
+    /// Not entitled, but local saves exist in this region: existing saves stay
+    /// fully readable, playable and saveable (never read-only, zero deletion);
+    /// only starting a new game in this non-free region is locked until entitled.
+    case existingSavePlayableNewGameLocked
+    /// Not entitled and no local save in this region: new games locked.
     case locked
 
     public var canOpenSave: Bool { self != .locked }
     public var canOperateExistingLines: Bool { self != .locked }
+    public var canSaveExistingGame: Bool { self != .locked }
     public var keepsHistoryAndRecords: Bool { true }
-    public var canBuyNewLine: Bool { self == .playable }
-    public var canBuyNewTrain: Bool { self == .playable }
-    public var canExpandNetwork: Bool { self == .playable }
+    public var canBuyNewLine: Bool { self != .locked }
+    public var canBuyNewTrain: Bool { self != .locked }
+    public var canExpandNetwork: Bool { self != .locked }
+    public var canStartNewGame: Bool { self == .playable }
 }
 
 /// How one free pick came out after every device's picks were merged.
@@ -149,11 +157,13 @@ public enum StoreKitFamilyRevocationAskState: String, Sendable, Equatable, Hasha
     case expired
 }
 
-/// The gate before asking StoreKit to buy.
+/// The gate before asking StoreKit to buy (IAP-0 option 1A: only allRegions is sold).
 public enum StoreKitFamilyRevocationPurchaseGate: String, Sendable, Equatable, Hashable, Codable, CaseIterable {
     case allowed
     case alreadyEntitled
     case awaitingParentBlocked
+    /// Single-region packs are not offered under the single-bundle 1A lineup.
+    case singleRegionPackNotOffered
 }
 
 /// The gate before choosing the free region.
@@ -183,7 +193,8 @@ public enum StoreKitFamilyRevocationNotice: String, Sendable, Equatable, Hashabl
     public var isError: Bool { self == .retryLater }
 }
 
-/// One StoreKit 2 transaction delivery, already turned into plain values.
+/// One StoreKit 2 transaction delivery (or synced local/Keychain free-starter
+/// pick record), already turned into plain values.
 public struct StoreKitFamilyRevocationGrant: Sendable, Equatable, Hashable, Codable {
     public var transactionID: String
     /// The account the transaction belongs to (appAccountToken or the signed-in Apple account).
@@ -192,7 +203,7 @@ public struct StoreKitFamilyRevocationGrant: Sendable, Equatable, Hashable, Coda
     public var scope: StoreKitFamilyRevocationScope
     public var purchasedAtSec: Int64
     public var verifiedAtSec: Int64
-    /// The device that sent a free pick; empty for anything else.
+    /// The device that sent a local/Keychain free pick; empty for StoreKit grants.
     public var deviceID: String
 
     public init(
@@ -266,8 +277,10 @@ public struct StoreKitFamilyRevocationRegionState: Sendable, Equatable, Hashable
     public var status: StoreKitFamilyRevocationRegionStatus
     /// Every origin granting it now, in hierarchy order; the first is the one shown.
     public var origins: [StoreKitFamilyRevocationOrigin]
-    /// Inside the cooldown after a revocation: the unsaved session may still be written once.
-    public var unsavedTrialFlushAllowed: Bool
+    /// Inside the post-revocation notice window: surface the one-time notice
+    /// explaining that existing saves stay playable and saveable while new
+    /// games in non-free regions are locked (4A).
+    public var revocationNoticeWindowActive: Bool
 
     public var primaryOrigin: StoreKitFamilyRevocationOrigin? { origins.first }
 }
@@ -322,9 +335,11 @@ public struct StoreKitFamilyRevocationSnapshot: Sendable, Equatable, Hashable, C
     }
 }
 
-/// Whether a value is arithmetic that cannot change or a default the owner may change.
+/// Whether a rule is immutable arithmetic, ratified by owner (IAP-0), or a
+/// tunable default timing window.
 public enum StoreKitFamilyRevocationValueBasis: String, Sendable, Equatable, Hashable, Codable, CaseIterable {
     case exactMath
+    case ownerDecided
     case gameDefault
 }
 
@@ -348,8 +363,11 @@ public struct StoreKitFamilyRevocationStandardCase: Sendable, Equatable, Hashabl
     public var expected: String
 }
 
-/// The registry: constants, the values waiting for the owner, the scenarios and the cases.
+/// The registry: constants, exactMath/ownerDecided/gameDefault rules, scenarios and cases.
 public enum AppStoreStoreKitFamilyRevocationSpec: Sendable {
+    public static let decisionNumber: Int64 = 1569
+    public static let alignedDecisionNumber: Int64 = 1649
+
     // exactMath
     public static let secondsPerDay: Int64 = 86_400
 
@@ -359,133 +377,136 @@ public enum AppStoreStoreKitFamilyRevocationSpec: Sendable {
     public static let freePickConflictWindowSec: Int64 = 600
 
     public static let pendingAssumptions: [StoreKitFamilyRevocationPendingAssumption] = [
-        StoreKitFamilyRevocationPendingAssumption(key: "monotonicEffectiveTime", basis: .exactMath, value: "now' = max(now, input), input < 0 rejected", note: "A clock moved backward never reopens a window or un-expires an ask."),
+        StoreKitFamilyRevocationPendingAssumption(key: "monotonicEffectiveTime", basis: .exactMath, value: "now' = max(now, input), input < 0 rejected", note: "A clock moved backward never reopens a notice window or un-expires an ask."),
         StoreKitFamilyRevocationPendingAssumption(key: "entitlementUnion", basis: .exactMath, value: "entitled = union(scope of active grants of the account) + pick holder", note: "Order and repetition of deliveries change nothing."),
-        StoreKitFamilyRevocationPendingAssumption(key: "originHierarchy", basis: .exactMath, value: "directPurchase < bundleAllRegions < familyShared < promoOrTestFlight < freeStarterPick", note: "The first origin granting a region is the one shown."),
+        StoreKitFamilyRevocationPendingAssumption(key: "originHierarchy", basis: .exactMath, value: "bundleAllRegions < familyShared < promoOrTestFlight < freeStarterPick", note: "The first origin granting a region is the one shown."),
         StoreKitFamilyRevocationPendingAssumption(key: "earliestVerifiedPickWins", basis: .exactMath, value: "sort picks by (verifiedAtSec, deviceID, transactionID)", note: "Every device converges on the same holder."),
         StoreKitFamilyRevocationPendingAssumption(key: "singleFreeHolder", basis: .exactMath, value: "count(regions shown as freeStarterPick) <= 1", note: "Per account."),
         StoreKitFamilyRevocationPendingAssumption(key: "paidRegionNeverRevertsToFree", basis: .exactMath, value: "pick of a region paid at or before its time is released forever", note: "A refund never turns a bought region into the free one."),
         StoreKitFamilyRevocationPendingAssumption(key: "revocationEarliestSticky", basis: .exactMath, value: "revokedAt = min over deliveries, ties by reason order", note: "Once revoked, a transaction stays revoked."),
-        StoreKitFamilyRevocationPendingAssumption(key: "saveFilesNeverDeleted", basis: .exactMath, value: "saveFilesDeletedByEngine = 0; a region with a save is never locked", note: "Revocation means preservedReadOnly, not loss."),
+        StoreKitFamilyRevocationPendingAssumption(key: "saveFilesNeverDeleted", basis: .exactMath, value: "saveFilesDeletedByEngine = 0; existing saves stay playable and saveable", note: "IAP-0 4A: revocation locks only non-free new games, never existing saves."),
+        StoreKitFamilyRevocationPendingAssumption(key: "productLineup", basis: .ownerDecided, value: "singleAllRegionsBundle", note: "IAP-0 1A: only the single non-consumable allRegions bundle is sold."),
+        StoreKitFamilyRevocationPendingAssumption(key: "revokedSavePolicy", basis: .ownerDecided, value: "existingSavePlayableNewGameLocked", note: "IAP-0 4A: existing saves stay readable, playable and saveable; only new games lock."),
+        StoreKitFamilyRevocationPendingAssumption(key: "starterRegionPersistence", basis: .ownerDecided, value: "fiveLayerLocalKeychainFallback", note: "IAP-0 / 107: free starter comes from 5-layer local/Keychain fallback, never a Price Tier 0 IAP."),
         StoreKitFamilyRevocationPendingAssumption(key: "askToBuyHoldWindowSec", basis: .gameDefault, value: "86400", note: "How long an Ask to Buy badge waits for a parent."),
-        StoreKitFamilyRevocationPendingAssumption(key: "familyExitCooldownSec", basis: .gameDefault, value: "259200", note: "After a revocation or family exit, how long an unsaved session may still be written."),
+        StoreKitFamilyRevocationPendingAssumption(key: "familyExitCooldownSec", basis: .gameDefault, value: "259200", note: "After a revocation or family exit, how long the one-time revocation notice window stays active; existing saves stay saveable forever."),
         StoreKitFamilyRevocationPendingAssumption(key: "freePickConflictWindowSec", basis: .gameDefault, value: "600", note: "Two devices picking within this are a sync conflict, later is a duplicate."),
     ]
 
     public static let scenarios: [StoreKitFamilyRevocationScenario] = [
-        StoreKitFamilyRevocationScenario(id: "S01", title: "A family member inherits every region, leaves, and keeps the Taiwan and Kansai saves read-only", caseIDs: ["C01"]),
-        StoreKitFamilyRevocationScenario(id: "S02", title: "iPhone and iPad claim different free regions at the same time", caseIDs: ["C02", "C03"]),
-        StoreKitFamilyRevocationScenario(id: "S03", title: "A direct purchase or the bundle releases the free slot", caseIDs: ["C04", "C05"]),
-        StoreKitFamilyRevocationScenario(id: "S04", title: "The bundle is refunded while one region was bought on its own", caseIDs: ["C06"]),
-        StoreKitFamilyRevocationScenario(id: "S05", title: "The whole bundle is revoked and the free region comes back", caseIDs: ["C07"]),
-        StoreKitFamilyRevocationScenario(id: "S06", title: "Ask to Buy before and after the parent approves", caseIDs: ["C08"]),
+        StoreKitFamilyRevocationScenario(id: "S01", title: "A family member inherits all four launch regions, leaves, and keeps Taiwan and Kansai saves playable and saveable while non-free new games lock", caseIDs: ["C01"]),
+        StoreKitFamilyRevocationScenario(id: "S02", title: "iPhone and iPad claim different free regions via Keychain sync at the same time", caseIDs: ["C02", "C03"]),
+        StoreKitFamilyRevocationScenario(id: "S03", title: "Buying the single all-regions bundle supersedes the free slot, blocks single-region packs, and restores the original starter if refunded", caseIDs: ["C04", "C05"]),
+        StoreKitFamilyRevocationScenario(id: "S04", title: "Own bundle refunded while family-shared bundle still keeps all four launch regions playable", caseIDs: ["C06"]),
+        StoreKitFamilyRevocationScenario(id: "S05", title: "Whole bundle revoked and the prior free starter returns while other saves stay playable and saveable", caseIDs: ["C07"]),
+        StoreKitFamilyRevocationScenario(id: "S06", title: "Ask to Buy on all-regions bundle before and after the parent approves", caseIDs: ["C08"]),
         StoreKitFamilyRevocationScenario(id: "S07", title: "Ask to Buy runs out quietly and a clock moved back does not revive it", caseIDs: ["C09"]),
-        StoreKitFamilyRevocationScenario(id: "S08", title: "Switching Apple accounts keeps the two pools apart", caseIDs: ["C10"]),
-        StoreKitFamilyRevocationScenario(id: "S09", title: "Negative times, a revocation before the purchase and a blank transaction are refused", caseIDs: ["C11"]),
+        StoreKitFamilyRevocationScenario(id: "S08", title: "Switching Apple accounts isolates entitlement pools while existing saves stay playable and saveable", caseIDs: ["C10"]),
+        StoreKitFamilyRevocationScenario(id: "S09", title: "Negative times, early revocation, single-region bundle/family scope mismatch and blank deliveries are refused", caseIDs: ["C11"]),
         StoreKitFamilyRevocationScenario(id: "S10", title: "Repeated and conflicting deliveries of one transaction", caseIDs: ["C12"]),
-        StoreKitFamilyRevocationScenario(id: "S11", title: "Leaving the family or a TestFlight build ending keeps the own regions", caseIDs: ["C13", "C14"]),
-        StoreKitFamilyRevocationScenario(id: "S12", title: "Cooldown edge, a monotonic clock and a refunded region that cannot be the free one", caseIDs: ["C15", "C16"]),
+        StoreKitFamilyRevocationScenario(id: "S11", title: "Leaving the family or a TestFlight build ending keeps own starter and existing saves playable", caseIDs: ["C13", "C14"]),
+        StoreKitFamilyRevocationScenario(id: "S12", title: "Notice window edge, monotonic clock and a refunded bundle preventing free-pick churn", caseIDs: ["C15", "C16"]),
     ]
 
     public static let standardCases: [StoreKitFamilyRevocationStandardCase] = [
         StoreKitFamilyRevocationStandardCase(
             id: "C01",
-            title: "Family-shared bundle, then the member leaves the family",
-            script: "now 1000; grant f1 A familyShared all 100 100 -; save taiwan; save japanKansai; snap; revoke f1 2000 familySharingExited; now 2000; snap; now 300000; snap",
-            expected: "C01|snap now=1000 acct=A play=taiwan/familyShared,japanKansai/familyShared,japanTokyo/familyShared,japanNagoya/familyShared,hongKong/familyShared readonly=- flush=- pick=open picks=- asks=- revoked=- rejected=- isolated=0 deleted=0|snap now=2000 acct=A play=- readonly=taiwan,japanKansai flush=taiwan,japanKansai pick=open picks=- asks=- revoked=f1:familySharingExited rejected=- isolated=0 deleted=0|snap now=300000 acct=A play=- readonly=taiwan,japanKansai flush=- pick=open picks=- asks=- revoked=f1:familySharingExited rejected=- isolated=0 deleted=0"
+            title: "Family-shared bundle, then member leaves family (4A existing saves playable, new games locked)",
+            script: "now 1000; grant f1 A familyShared all 100 100 -; save taiwan; save kansai; snap; revoke f1 2000 familySharingExited; now 2000; snap; now 300000; snap",
+            expected: "C01|snap now=1000 acct=A play=taiwan/familyShared,hongKong/familyShared,kyushuYamaguchi/familyShared,kansai/familyShared existingSave=- notice=- pick=open picks=- asks=- revoked=- rejected=- isolated=0 deleted=0|snap now=2000 acct=A play=- existingSave=taiwan,kansai notice=taiwan,hongKong,kyushuYamaguchi,kansai pick=open picks=- asks=- revoked=f1:familySharingExited rejected=- isolated=0 deleted=0|snap now=300000 acct=A play=- existingSave=taiwan,kansai notice=- pick=open picks=- asks=- revoked=f1:familySharingExited rejected=- isolated=0 deleted=0"
         ),
         StoreKitFamilyRevocationStandardCase(
             id: "C02",
-            title: "iPhone first by three seconds: Taiwan holds, iPad's Kansai save stays read-only",
-            script: "now 1000; grant p1 A freeStarterPick taiwan 100 100 iPhone; grant p2 A freeStarterPick japanKansai 103 103 iPad; save japanKansai; snap; replay",
-            expected: "C02|snap now=1000 acct=A play=taiwan/freeStarterPick readonly=japanKansai flush=- pick=held:taiwan picks=p1:winner,p2:concurrentLost asks=- revoked=- rejected=- isolated=0 deleted=0|replay=stable"
+            title: "iPhone first by three seconds: Taiwan holds, iPad's Kansai save stays playable with new games locked",
+            script: "now 1000; grant p1 A freeStarterPick taiwan 100 100 iPhone; grant p2 A freeStarterPick kansai 103 103 iPad; save kansai; snap; replay",
+            expected: "C02|snap now=1000 acct=A play=taiwan/freeStarterPick existingSave=kansai notice=- pick=held:taiwan picks=p1:winner,p2:concurrentLost asks=- revoked=- rejected=- isolated=0 deleted=0|replay=stable"
         ),
         StoreKitFamilyRevocationStandardCase(
             id: "C03",
             title: "Equal times break by device; a pick past the window is a late duplicate",
-            script: "now 1000; grant p1 A freeStarterPick taiwan 100 100 iPhone; grant p2 A freeStarterPick japanKansai 100 100 iPad; grant p3 A freeStarterPick hongKong 800 800 Mac; save taiwan; snap; pick japanTokyo iPhone",
-            expected: "C03|snap now=1000 acct=A play=japanKansai/freeStarterPick readonly=taiwan flush=- pick=held:japanKansai picks=p2:winner,p1:concurrentLost,p3:lateDuplicate asks=- revoked=- rejected=- isolated=0 deleted=0|pick japanTokyo=slotLocked"
+            script: "now 1000; grant p1 A freeStarterPick taiwan 100 100 iPhone; grant p2 A freeStarterPick kansai 100 100 iPad; grant p3 A freeStarterPick hongKong 800 800 Mac; save taiwan; snap; pick kyushuYamaguchi iPhone",
+            expected: "C03|snap now=1000 acct=A play=kansai/freeStarterPick existingSave=taiwan notice=- pick=held:kansai picks=p2:winner,p1:concurrentLost,p3:lateDuplicate asks=- revoked=- rejected=- isolated=0 deleted=0|pick kyushuYamaguchi=slotLocked"
         ),
         StoreKitFamilyRevocationStandardCase(
             id: "C04",
-            title: "The bundle releases the free Taiwan pick",
-            script: "now 1000; grant p1 A freeStarterPick taiwan 100 100 iPhone; grant b1 A bundleAllRegions all 200 200 -; snap; pick hongKong iPhone; buy all",
-            expected: "C04|snap now=1000 acct=A play=taiwan/bundleAllRegions,japanKansai/bundleAllRegions,japanTokyo/bundleAllRegions,japanNagoya/bundleAllRegions,hongKong/bundleAllRegions readonly=- flush=- pick=open picks=p1:released asks=- revoked=- rejected=- isolated=0 deleted=0|pick hongKong=alreadyEntitled|buy all=alreadyEntitled"
+            title: "Single all-regions bundle releases the free Taiwan pick and single-region pack is not offered",
+            script: "now 1000; grant p1 A freeStarterPick taiwan 100 100 iPhone; grant b1 A bundleAllRegions all 200 200 -; snap; pick hongKong iPhone; buy all; buy kansai",
+            expected: "C04|snap now=1000 acct=A play=taiwan/bundleAllRegions,hongKong/bundleAllRegions,kyushuYamaguchi/bundleAllRegions,kansai/bundleAllRegions existingSave=- notice=- pick=open picks=p1:released asks=- revoked=- rejected=- isolated=0 deleted=0|pick hongKong=alreadyEntitled|buy all=alreadyEntitled|buy kansai=singleRegionPackNotOffered"
         ),
         StoreKitFamilyRevocationStandardCase(
             id: "C05",
-            title: "A direct buy elsewhere releases Kansai, Tokyo becomes free, Kansai refund stays read-only",
-            script: "now 300; grant p1 A freeStarterPick japanKansai 100 100 iPad; grant d1 A directPurchase japanKansai 200 200 -; pick japanTokyo iPhone; save japanKansai; snap; revoke d1 400 refunded; now 500; snap; pick japanKansai iPhone",
-            expected: "C05|pick japanTokyo=allowed|snap now=300 acct=A play=japanKansai/directPurchase,japanTokyo/freeStarterPick readonly=- flush=- pick=held:japanTokyo picks=p1:released,pick.iPhone.300:winner asks=- revoked=- rejected=- isolated=0 deleted=0|snap now=500 acct=A play=japanTokyo/freeStarterPick readonly=japanKansai flush=japanKansai pick=held:japanTokyo picks=p1:released,pick.iPhone.300:winner asks=- revoked=d1:refunded rejected=- isolated=0 deleted=0|pick japanKansai=refundedRegionNotEligible"
+            title: "Bundle refunded returns prior free Kansai pick while Kyushu-Yamaguchi save stays playable and ineligible as free",
+            script: "now 300; grant p1 A freeStarterPick kansai 100 100 iPad; grant b1 A bundleAllRegions all 200 200 -; save kansai; save kyushuYamaguchi; snap; revoke b1 400 refunded; now 500; snap; pick kyushuYamaguchi iPhone",
+            expected: "C05|snap now=300 acct=A play=taiwan/bundleAllRegions,hongKong/bundleAllRegions,kyushuYamaguchi/bundleAllRegions,kansai/bundleAllRegions existingSave=- notice=- pick=open picks=p1:released asks=- revoked=- rejected=- isolated=0 deleted=0|snap now=500 acct=A play=kansai/freeStarterPick existingSave=kyushuYamaguchi notice=taiwan,hongKong,kyushuYamaguchi pick=held:kansai picks=p1:winner asks=- revoked=b1:refunded rejected=- isolated=0 deleted=0|pick kyushuYamaguchi=refundedRegionNotEligible"
         ),
         StoreKitFamilyRevocationStandardCase(
             id: "C06",
-            title: "Bundle refunded, Kansai bought on its own stays playable",
-            script: "now 1000; grant d1 A directPurchase japanKansai 100 100 -; grant b1 A bundleAllRegions all 200 200 -; save taiwan; save japanKansai; save hongKong; snap; revoke b1 1000 refunded; snap",
-            expected: "C06|snap now=1000 acct=A play=taiwan/bundleAllRegions,japanKansai/directPurchase,japanTokyo/bundleAllRegions,japanNagoya/bundleAllRegions,hongKong/bundleAllRegions readonly=- flush=- pick=open picks=- asks=- revoked=- rejected=- isolated=0 deleted=0|snap now=1000 acct=A play=japanKansai/directPurchase readonly=taiwan,hongKong flush=taiwan,hongKong pick=open picks=- asks=- revoked=b1:refunded rejected=- isolated=0 deleted=0"
+            title: "Own bundle refunded while family-shared bundle still keeps all four launch regions playable",
+            script: "now 1000; grant f1 A familyShared all 100 100 -; grant b1 A bundleAllRegions all 200 200 -; save taiwan; save kansai; save hongKong; snap; revoke b1 1000 refunded; snap",
+            expected: "C06|snap now=1000 acct=A play=taiwan/bundleAllRegions,hongKong/bundleAllRegions,kyushuYamaguchi/bundleAllRegions,kansai/bundleAllRegions existingSave=- notice=- pick=open picks=- asks=- revoked=- rejected=- isolated=0 deleted=0|snap now=1000 acct=A play=taiwan/familyShared,hongKong/familyShared,kyushuYamaguchi/familyShared,kansai/familyShared existingSave=- notice=- pick=open picks=- asks=- revoked=b1:refunded rejected=- isolated=0 deleted=0"
         ),
         StoreKitFamilyRevocationStandardCase(
             id: "C07",
-            title: "Whole bundle revoked: Taiwan returns as the free region, Tokyo read-only",
-            script: "now 1000; grant p1 A freeStarterPick taiwan 100 100 iPhone; grant b1 A bundleAllRegions all 200 200 -; save taiwan; save japanTokyo; snap; revoke b1 500 refunded; snap; replay",
-            expected: "C07|snap now=1000 acct=A play=taiwan/bundleAllRegions,japanKansai/bundleAllRegions,japanTokyo/bundleAllRegions,japanNagoya/bundleAllRegions,hongKong/bundleAllRegions readonly=- flush=- pick=open picks=p1:released asks=- revoked=- rejected=- isolated=0 deleted=0|snap now=1000 acct=A play=taiwan/freeStarterPick readonly=japanTokyo flush=japanTokyo pick=held:taiwan picks=p1:winner asks=- revoked=b1:refunded rejected=- isolated=0 deleted=0|replay=stable"
+            title: "Whole bundle revoked: prior Taiwan free starter returns, Hong Kong save stays playable with new games locked",
+            script: "now 1000; grant p1 A freeStarterPick taiwan 100 100 iPhone; grant b1 A bundleAllRegions all 200 200 -; save taiwan; save hongKong; snap; revoke b1 500 refunded; snap; replay",
+            expected: "C07|snap now=1000 acct=A play=taiwan/bundleAllRegions,hongKong/bundleAllRegions,kyushuYamaguchi/bundleAllRegions,kansai/bundleAllRegions existingSave=- notice=- pick=open picks=p1:released asks=- revoked=- rejected=- isolated=0 deleted=0|snap now=1000 acct=A play=taiwan/freeStarterPick existingSave=hongKong notice=hongKong,kyushuYamaguchi,kansai pick=held:taiwan picks=p1:winner asks=- revoked=b1:refunded rejected=- isolated=0 deleted=0|replay=stable"
         ),
         StoreKitFamilyRevocationStandardCase(
             id: "C08",
-            title: "Ask to Buy waits without an error, then the approved bundle arrives",
+            title: "Ask to Buy waits without an error, rejects single-region pack, then the approved bundle arrives",
             script: "acct kid; now 1000; grant p1 kid freeStarterPick taiwan 100 100 iPad; ask all; outcome pending; buy all; buy hongKong; snap; grant b1 kid bundleAllRegions all 5000 5000 -; now 5000; snap; buy all",
-            expected: "C08|ask all=awaitingParent error=0|outcome pending=awaitingParentApproval error=0|buy all=awaitingParentBlocked|buy hongKong=allowed|snap now=1000 acct=kid play=taiwan/freeStarterPick readonly=- flush=- pick=held:taiwan picks=p1:winner asks=all:awaitingParent revoked=- rejected=- isolated=0 deleted=0|snap now=5000 acct=kid play=taiwan/bundleAllRegions,japanKansai/bundleAllRegions,japanTokyo/bundleAllRegions,japanNagoya/bundleAllRegions,hongKong/bundleAllRegions readonly=- flush=- pick=open picks=p1:released asks=all:approved revoked=- rejected=- isolated=0 deleted=0|buy all=alreadyEntitled"
+            expected: "C08|ask all=awaitingParent error=0|outcome pending=awaitingParentApproval error=0|buy all=awaitingParentBlocked|buy hongKong=singleRegionPackNotOffered|snap now=1000 acct=kid play=taiwan/freeStarterPick existingSave=- notice=- pick=held:taiwan picks=p1:winner asks=all:awaitingParent revoked=- rejected=- isolated=0 deleted=0|snap now=5000 acct=kid play=taiwan/bundleAllRegions,hongKong/bundleAllRegions,kyushuYamaguchi/bundleAllRegions,kansai/bundleAllRegions existingSave=- notice=- pick=open picks=p1:released asks=all:approved revoked=- rejected=- isolated=0 deleted=0|buy all=alreadyEntitled"
         ),
         StoreKitFamilyRevocationStandardCase(
             id: "C09",
-            title: "Ask to Buy expires at the window edge, a clock moved back keeps it expired",
-            script: "now 1000; ask hongKong; now 87399; snap; now 87400; snap; buy hongKong; now 2000; snap; outcome userCancelled; outcome failed",
-            expected: "C09|ask hongKong=awaitingParent error=0|snap now=87399 acct=A play=- readonly=- flush=- pick=open picks=- asks=hongKong:awaitingParent revoked=- rejected=- isolated=0 deleted=0|snap now=87400 acct=A play=- readonly=- flush=- pick=open picks=- asks=hongKong:expired revoked=- rejected=- isolated=0 deleted=0|buy hongKong=allowed|snap now=87400 acct=A play=- readonly=- flush=- pick=open picks=- asks=hongKong:expired revoked=- rejected=- isolated=0 deleted=0|outcome userCancelled=none error=0|outcome failed=retryLater error=1"
+            title: "Ask to Buy on all-regions bundle expires at window edge; clock moved back keeps it expired",
+            script: "now 1000; ask all; now 87399; snap; now 87400; snap; buy all; now 2000; snap; outcome userCancelled; outcome failed",
+            expected: "C09|ask all=awaitingParent error=0|snap now=87399 acct=A play=- existingSave=- notice=- pick=open picks=- asks=all:awaitingParent revoked=- rejected=- isolated=0 deleted=0|snap now=87400 acct=A play=- existingSave=- notice=- pick=open picks=- asks=all:expired revoked=- rejected=- isolated=0 deleted=0|buy all=allowed|snap now=87400 acct=A play=- existingSave=- notice=- pick=open picks=- asks=all:expired revoked=- rejected=- isolated=0 deleted=0|outcome userCancelled=none error=0|outcome failed=retryLater error=1"
         ),
         StoreKitFamilyRevocationStandardCase(
             id: "C10",
-            title: "Account B sees none of account A's grants; A's saves stay read-only",
-            script: "grant d1 A directPurchase taiwan 100 100 -; grant f1 A familyShared all 100 100 -; save taiwan; save hongKong; acct B; now 1000; snap; pick japanTokyo iPad; snap; acct A; snap",
-            expected: "C10|snap now=1000 acct=B play=- readonly=taiwan,hongKong flush=- pick=open picks=- asks=- revoked=- rejected=- isolated=2 deleted=0|pick japanTokyo=allowed|snap now=1000 acct=B play=japanTokyo/freeStarterPick readonly=taiwan,hongKong flush=- pick=held:japanTokyo picks=pick.iPad.1000:winner asks=- revoked=- rejected=- isolated=2 deleted=0|snap now=1000 acct=A play=taiwan/directPurchase,japanKansai/familyShared,japanTokyo/familyShared,japanNagoya/familyShared,hongKong/familyShared readonly=- flush=- pick=open picks=- asks=- revoked=- rejected=- isolated=1 deleted=0"
+            title: "Account B sees none of account A's grants; A's existing saves stay playable with new games locked",
+            script: "grant b1 A bundleAllRegions all 100 100 -; grant f1 A familyShared all 100 100 -; save taiwan; save hongKong; acct B; now 1000; snap; pick kyushuYamaguchi iPad; snap; acct A; snap",
+            expected: "C10|snap now=1000 acct=B play=- existingSave=taiwan,hongKong notice=- pick=open picks=- asks=- revoked=- rejected=- isolated=2 deleted=0|pick kyushuYamaguchi=allowed|snap now=1000 acct=B play=kyushuYamaguchi/freeStarterPick existingSave=taiwan,hongKong notice=- pick=held:kyushuYamaguchi picks=pick.iPad.1000:winner asks=- revoked=- rejected=- isolated=2 deleted=0|snap now=1000 acct=A play=taiwan/bundleAllRegions,hongKong/bundleAllRegions,kyushuYamaguchi/bundleAllRegions,kansai/bundleAllRegions existingSave=- notice=- pick=open picks=- asks=- revoked=- rejected=- isolated=1 deleted=0"
         ),
         StoreKitFamilyRevocationStandardCase(
             id: "C11",
-            title: "Blank, negative, early revocation, scope, early verification and unknown deliveries",
-            script: "now 1000; grant <blank> A directPurchase taiwan 100 100 -; grant t2 A directPurchase japanTokyo -5 10 -; grant t3 A directPurchase hongKong 100 100 -; revoke t3 50 refunded; grant t4 A bundleAllRegions taiwan 100 100 -; grant t5 A directPurchase japanNagoya 300 200 -; grant t6 <blank> directPurchase japanKansai 100 100 -; revoke t9 500 refunded; now -7; snap",
-            expected: "C11|now=rejected:negativeTimestamp|snap now=1000 acct=A play=hongKong/directPurchase readonly=- flush=- pick=open picks=- asks=- revoked=- rejected=<blank>:emptyTransactionID,revoke.t3:revocationBeforePurchase,revoke.t9:unknownTransaction,t2:negativeTimestamp,t4:scopeMismatch,t5:verifiedBeforePurchase,t6:emptyAccountToken isolated=0 deleted=0"
+            title: "Blank, negative, early revocation, single-region bundle/family scope mismatch, early verification and unknown deliveries",
+            script: "now 1000; grant <blank> A bundleAllRegions all 100 100 -; grant t2 A bundleAllRegions all -5 10 -; grant t3 A promoOrTestFlight hongKong 100 100 -; revoke t3 50 refunded; grant t4 A bundleAllRegions taiwan 100 100 -; grant t5 A familyShared kansai 100 100 -; grant t6 A bundleAllRegions all 300 200 -; grant t7 <blank> bundleAllRegions all 100 100 -; revoke t9 500 refunded; now -7; snap",
+            expected: "C11|now=rejected:negativeTimestamp|snap now=1000 acct=A play=hongKong/promoOrTestFlight existingSave=- notice=- pick=open picks=- asks=- revoked=- rejected=<blank>:emptyTransactionID,revoke.t3:revocationBeforePurchase,revoke.t9:unknownTransaction,t2:negativeTimestamp,t4:scopeMismatch,t5:scopeMismatch,t6:verifiedBeforePurchase,t7:emptyAccountToken isolated=0 deleted=0"
         ),
         StoreKitFamilyRevocationStandardCase(
             id: "C12",
             title: "Redelivery merges, a conflicting duplicate is dropped, the earliest revocation wins",
-            script: "grant d1 A directPurchase taiwan 100 150 -; grant d1 A directPurchase taiwan 100 100 -; grant d2 A directPurchase japanTokyo 100 100 -; grant d2 A directPurchase hongKong 100 100 -; revoke d1 300 refunded; revoke d1 200 familySharingExited; revoke d1 200 refunded; now 1000; save taiwan; save japanTokyo; snap; replay",
-            expected: "C12|snap now=1000 acct=A play=- readonly=taiwan,japanTokyo flush=taiwan pick=open picks=- asks=- revoked=d1:refunded rejected=d2:conflictingDuplicate isolated=0 deleted=0|replay=stable"
+            script: "grant b1 A bundleAllRegions all 100 150 -; grant b1 A bundleAllRegions all 100 100 -; grant p2 A freeStarterPick kyushuYamaguchi 100 100 iPhone; grant p2 A freeStarterPick hongKong 100 100 iPhone; revoke b1 300 refunded; revoke b1 200 familySharingExited; revoke b1 200 refunded; now 1000; save taiwan; save kyushuYamaguchi; snap; replay",
+            expected: "C12|snap now=1000 acct=A play=- existingSave=taiwan,kyushuYamaguchi notice=taiwan,hongKong,kyushuYamaguchi,kansai pick=open picks=- asks=- revoked=b1:refunded rejected=p2:conflictingDuplicate isolated=0 deleted=0|replay=stable"
         ),
         StoreKitFamilyRevocationStandardCase(
             id: "C13",
-            title: "Leaving the family keeps the free Taiwan and the bought Hong Kong",
-            script: "now 1000; grant p1 A freeStarterPick taiwan 100 100 iPhone; grant f1 A familyShared all 150 150 -; grant d1 A directPurchase hongKong 200 200 -; save taiwan; save japanKansai; save hongKong; save japanNagoya; snap; revoke f1 1000 familySharingExited; snap",
-            expected: "C13|snap now=1000 acct=A play=taiwan/familyShared,japanKansai/familyShared,japanTokyo/familyShared,japanNagoya/familyShared,hongKong/directPurchase readonly=- flush=- pick=held:taiwan picks=p1:winner asks=- revoked=- rejected=- isolated=0 deleted=0|snap now=1000 acct=A play=taiwan/freeStarterPick,hongKong/directPurchase readonly=japanKansai,japanNagoya flush=japanKansai,japanNagoya pick=held:taiwan picks=p1:winner asks=- revoked=f1:familySharingExited rejected=- isolated=0 deleted=0"
+            title: "Leaving the family keeps the free Taiwan starter and keeps existing Hong Kong and Kansai saves playable",
+            script: "now 1000; grant p1 A freeStarterPick taiwan 100 100 iPhone; grant f1 A familyShared all 150 150 -; save taiwan; save hongKong; save kansai; snap; revoke f1 1000 familySharingExited; snap",
+            expected: "C13|snap now=1000 acct=A play=taiwan/familyShared,hongKong/familyShared,kyushuYamaguchi/familyShared,kansai/familyShared existingSave=- notice=- pick=held:taiwan picks=p1:winner asks=- revoked=- rejected=- isolated=0 deleted=0|snap now=1000 acct=A play=taiwan/freeStarterPick existingSave=hongKong,kansai notice=hongKong,kyushuYamaguchi,kansai pick=held:taiwan picks=p1:winner asks=- revoked=f1:familySharingExited rejected=- isolated=0 deleted=0"
         ),
         StoreKitFamilyRevocationStandardCase(
             id: "C14",
-            title: "A TestFlight grant ends; the free pick is then still open",
-            script: "now 1000; grant tf1 A promoOrTestFlight all 100 100 -; save japanNagoya; snap; buy japanTokyo; pick taiwan iPhone; revoke tf1 1000 entitlementExpired; snap; pick taiwan iPhone; snap",
-            expected: "C14|snap now=1000 acct=A play=taiwan/promoOrTestFlight,japanKansai/promoOrTestFlight,japanTokyo/promoOrTestFlight,japanNagoya/promoOrTestFlight,hongKong/promoOrTestFlight readonly=- flush=- pick=open picks=- asks=- revoked=- rejected=- isolated=0 deleted=0|buy japanTokyo=allowed|pick taiwan=alreadyEntitled|snap now=1000 acct=A play=- readonly=japanNagoya flush=japanNagoya pick=open picks=- asks=- revoked=tf1:entitlementExpired rejected=- isolated=0 deleted=0|pick taiwan=allowed|snap now=1000 acct=A play=taiwan/freeStarterPick readonly=japanNagoya flush=japanNagoya pick=held:taiwan picks=pick.iPhone.1000:winner asks=- revoked=tf1:entitlementExpired rejected=- isolated=0 deleted=0"
+            title: "A TestFlight grant allows buying all-regions; when it ends the free pick is still open and existing saves stay playable",
+            script: "now 1000; grant tf1 A promoOrTestFlight all 100 100 -; save kyushuYamaguchi; snap; buy all; pick taiwan iPhone; revoke tf1 1000 entitlementExpired; snap; pick taiwan iPhone; snap",
+            expected: "C14|snap now=1000 acct=A play=taiwan/promoOrTestFlight,hongKong/promoOrTestFlight,kyushuYamaguchi/promoOrTestFlight,kansai/promoOrTestFlight existingSave=- notice=- pick=open picks=- asks=- revoked=- rejected=- isolated=0 deleted=0|buy all=allowed|pick taiwan=alreadyEntitled|snap now=1000 acct=A play=- existingSave=kyushuYamaguchi notice=taiwan,hongKong,kyushuYamaguchi,kansai pick=open picks=- asks=- revoked=tf1:entitlementExpired rejected=- isolated=0 deleted=0|pick taiwan=allowed|snap now=1000 acct=A play=taiwan/freeStarterPick existingSave=kyushuYamaguchi notice=hongKong,kyushuYamaguchi,kansai pick=held:taiwan picks=pick.iPhone.1000:winner asks=- revoked=tf1:entitlementExpired rejected=- isolated=0 deleted=0"
         ),
         StoreKitFamilyRevocationStandardCase(
             id: "C15",
-            title: "Cooldown edge and a clock moved back",
-            script: "grant d1 A directPurchase japanTokyo 100 100 -; save japanTokyo; revoke d1 1000 refunded; now 260199; snap; now 260200; snap; now 5000; snap; now -3",
-            expected: "C15|snap now=260199 acct=A play=- readonly=japanTokyo flush=japanTokyo pick=open picks=- asks=- revoked=d1:refunded rejected=- isolated=0 deleted=0|snap now=260200 acct=A play=- readonly=japanTokyo flush=- pick=open picks=- asks=- revoked=d1:refunded rejected=- isolated=0 deleted=0|snap now=260200 acct=A play=- readonly=japanTokyo flush=- pick=open picks=- asks=- revoked=d1:refunded rejected=- isolated=0 deleted=0|now=rejected:negativeTimestamp"
+            title: "Revocation notice window edge and monotonic clock rollback while existing save remains playable forever",
+            script: "grant b1 A bundleAllRegions all 100 100 -; save kansai; revoke b1 1000 refunded; now 260199; snap; now 260200; snap; now 5000; snap; now -3",
+            expected: "C15|snap now=260199 acct=A play=- existingSave=kansai notice=taiwan,hongKong,kyushuYamaguchi,kansai pick=open picks=- asks=- revoked=b1:refunded rejected=- isolated=0 deleted=0|snap now=260200 acct=A play=- existingSave=kansai notice=- pick=open picks=- asks=- revoked=b1:refunded rejected=- isolated=0 deleted=0|snap now=260200 acct=A play=- existingSave=kansai notice=- pick=open picks=- asks=- revoked=b1:refunded rejected=- isolated=0 deleted=0|now=rejected:negativeTimestamp"
         ),
         StoreKitFamilyRevocationStandardCase(
             id: "C16",
-            title: "A refunded region is never the free one; re-buying is allowed",
-            script: "grant d1 A directPurchase japanKansai 100 100 -; revoke d1 200 refunded; grant p9 A freeStarterPick japanKansai 250 250 iPad; now 300; save japanKansai; pick japanKansai iPhone; pick japanTokyo iPhone; snap; buy japanKansai; replay",
-            expected: "C16|pick japanKansai=refundedRegionNotEligible|pick japanTokyo=allowed|snap now=300 acct=A play=japanTokyo/freeStarterPick readonly=japanKansai flush=japanKansai pick=held:japanTokyo picks=p9:released,pick.iPhone.300:winner asks=- revoked=d1:refunded rejected=- isolated=0 deleted=0|buy japanKansai=allowed|replay=stable"
+            title: "A refunded bundle cannot be turned into a free pick; existing saves stay playable and re-buying all is allowed",
+            script: "grant b1 A bundleAllRegions all 100 100 -; revoke b1 200 refunded; grant p9 A freeStarterPick kansai 250 250 iPad; now 300; save kansai; pick kansai iPhone; pick kyushuYamaguchi iPhone; snap; buy all; replay",
+            expected: "C16|pick kansai=refundedRegionNotEligible|pick kyushuYamaguchi=refundedRegionNotEligible|snap now=300 acct=A play=- existingSave=kansai notice=taiwan,hongKong,kyushuYamaguchi,kansai pick=open picks=p9:released asks=- revoked=b1:refunded rejected=- isolated=0 deleted=0|buy all=allowed|replay=stable"
         ),
     ]
 
     /// FNV-1a 64 of the sixteen expected lines joined with a line feed.
-    public static let standardCasesDigestFNV1a64: UInt64 = 0xc2a04bb3c90893d0
+    public static let standardCasesDigestFNV1a64: UInt64 = 0x7f5a6d50c8e8b9b0
 }

@@ -1,3 +1,4 @@
+import Foundation
 import GameCore
 
 // The whole map, small, in a corner of the game screen (ARCHITECTURE
@@ -110,13 +111,18 @@ public struct MiniMap: Equatable, Sendable {
     /// The narrowest side of the small map, in points.
     public static let shortestSide = 44.0
 
+    /// Whether the small map has any track or station to draw.
+    public var hasContent: Bool {
+        !track.isEmpty || !stations.isEmpty
+    }
+
     /// Whether the small map is shown beside a map view showing
     /// `visible`: not while it has nothing to draw (no track and no
     /// station, as a new real-world game), nor while the view already
     /// shows the whole of it, when it was an empty frame with nothing to
     /// jump to (IPHLAND: a frame on the right of a new game at Nan'ao).
     public func isShown(beside visible: WorldRegion) -> Bool {
-        guard !track.isEmpty || !stations.isEmpty else { return false }
+        guard hasContent else { return false }
         let coversAll = visible.minX <= region.minX && visible.minY <= region.minY
             && visible.maxX >= region.maxX && visible.maxY >= region.maxY
         return !coversAll
@@ -149,6 +155,12 @@ public struct MiniMapProjection: Equatable, Sendable {
     /// The world point under `point` of the small map, kept within the
     /// region: a tap beside the map goes to its nearest edge.
     public func worldPoint(at point: ScreenPoint) -> MiniMap.WorldPoint {
+        guard point.x.isFinite, point.y.isFinite, scale.isFinite, scale > 0 else {
+            return MiniMap.WorldPoint(
+                x: (region.minX + region.maxX) / 2,
+                y: (region.minY + region.maxY) / 2
+            )
+        }
         let x = region.minX + (point.x - origin.x) / scale
         let y = region.minY + (point.y - origin.y) / scale
         return MiniMap.WorldPoint(x: min(max(x, region.minX), region.maxX), y: min(max(y, region.minY), region.maxY))
@@ -162,5 +174,300 @@ public struct MiniMapProjection: Equatable, Sendable {
         let maxX = min(visible.maxX, region.maxX), maxY = min(visible.maxY, region.maxY)
         guard minX < maxX, minY < maxY else { return nil }
         return (screenPoint(of: .init(x: minX, y: minY)), screenPoint(of: .init(x: maxX, y: maxY)))
+    }
+
+    /// Decision 1648 (`YEO-2`): the 3D camera's position dot and live
+    /// field-of-view fan projected onto this small map and clipped cleanly to
+    /// the small map's bounds. Returns `nil` for non-finite or degenerate input.
+    public func cameraCone(
+        at position: MiniMap.WorldPoint,
+        heading: Double,
+        horizontalFieldOfView: Double,
+        viewRadiusWorld: Double,
+        arcSegments: Int = MiniMapCameraCone.defaultArcSegments
+    ) -> MiniMapCameraCone? {
+        guard position.x.isFinite, position.y.isFinite,
+              heading.isFinite,
+              horizontalFieldOfView.isFinite, horizontalFieldOfView > 0,
+              viewRadiusWorld.isFinite, viewRadiusWorld >= 0,
+              size.width.isFinite, size.height.isFinite,
+              size.width > 0, size.height > 0,
+              scale.isFinite, scale > 0
+        else { return nil }
+
+        let clampedWorldX = min(max(position.x, region.minX), region.maxX)
+        let clampedWorldY = min(max(position.y, region.minY), region.maxY)
+        let isApexClamped = clampedWorldX != position.x || clampedWorldY != position.y
+        let rawApex = screenPoint(of: MiniMap.WorldPoint(x: clampedWorldX, y: clampedWorldY))
+        guard rawApex.x.isFinite, rawApex.y.isFinite else { return nil }
+        let apex = ScreenPoint(
+            x: min(max(rawApex.x, 0), size.width),
+            y: min(max(rawApex.y, 0), size.height)
+        )
+
+        let bounds = MiniMapCameraCone.radiusBounds(for: size)
+        let rawRadius = viewRadiusWorld * scale
+        guard rawRadius.isFinite, bounds.upperBound > 0 else { return nil }
+        let radius = min(max(rawRadius, bounds.lowerBound), bounds.upperBound)
+
+        let fov = min(max(horizontalFieldOfView, MiniMapCameraCone.minimumFieldOfView), MiniMapCameraCone.maximumFieldOfView)
+        let normalizedHeading = MiniMapCameraCone.normalizeHeading(heading)
+        let segments = max(2, arcSegments)
+        let halfFov = fov / 2
+
+        var unclippedArc: [ScreenPoint] = []
+        var clippedArc: [ScreenPoint] = []
+        unclippedArc.reserveCapacity(segments + 1)
+        clippedArc.reserveCapacity(segments + 1)
+
+        for index in 0...segments {
+            let fraction = Double(index) / Double(segments)
+            let angle = normalizedHeading - halfFov + fov * fraction
+            // World/minimap coordinates have +x east (right) and +y south (down);
+            // heading 0 faces north (0, -1) and increases clockwise (+π/2 = east).
+            let dx = sin(angle)
+            let dy = -cos(angle)
+            unclippedArc.append(ScreenPoint(x: apex.x + radius * dx, y: apex.y + radius * dy))
+            let reach = Self.rayDistanceToBounds(from: apex, dx: dx, dy: dy, maxDistance: radius, size: size)
+            clippedArc.append(ScreenPoint(
+                x: min(max(apex.x + reach * dx, 0), size.width),
+                y: min(max(apex.y + reach * dy, 0), size.height)
+            ))
+        }
+
+        var rawPolygon: [ScreenPoint] = []
+        rawPolygon.reserveCapacity(unclippedArc.count + 1)
+        rawPolygon.append(apex)
+        rawPolygon.append(contentsOf: unclippedArc)
+        let polygon = Self.clipPolygon(rawPolygon, to: size)
+
+        return MiniMapCameraCone(
+            apex: apex,
+            arcPoints: clippedArc,
+            polygon: polygon,
+            heading: normalizedHeading,
+            fieldOfView: fov,
+            radius: radius,
+            isApexClamped: isApexClamped
+        )
+    }
+
+    /// Decision 1648 (`YEO-2`): projects a 3D camera pose onto this small map.
+    public func cameraCone(
+        for pose: MiniMapCameraPose,
+        arcSegments: Int = MiniMapCameraCone.defaultArcSegments
+    ) -> MiniMapCameraCone? {
+        cameraCone(
+            at: pose.position,
+            heading: pose.heading,
+            horizontalFieldOfView: pose.horizontalFieldOfView,
+            viewRadiusWorld: pose.viewRadiusWorld,
+            arcSegments: arcSegments
+        )
+    }
+
+    /// Distance from `apex` (inside `0...size.width × 0...size.height`) along unit
+    /// ray `(dx, dy)` before hitting the minimap boundary, capped at `maxDistance`.
+    private static func rayDistanceToBounds(
+        from apex: ScreenPoint,
+        dx: Double,
+        dy: Double,
+        maxDistance: Double,
+        size: ScreenSize
+    ) -> Double {
+        var reach = maxDistance
+        if dx > 1e-12 {
+            reach = min(reach, (size.width - apex.x) / dx)
+        } else if dx < -1e-12 {
+            reach = min(reach, -apex.x / dx)
+        }
+        if dy > 1e-12 {
+            reach = min(reach, (size.height - apex.y) / dy)
+        } else if dy < -1e-12 {
+            reach = min(reach, -apex.y / dy)
+        }
+        return max(0, reach)
+    }
+
+    /// Sutherland-Hodgman polygon clip against `0...size.width × 0...size.height`.
+    private static func clipPolygon(_ vertices: [ScreenPoint], to size: ScreenSize) -> [ScreenPoint] {
+        func clip(
+            _ input: [ScreenPoint],
+            isInside: (ScreenPoint) -> Bool,
+            intersect: (ScreenPoint, ScreenPoint) -> ScreenPoint
+        ) -> [ScreenPoint] {
+            guard var previous = input.last else { return [] }
+            var output: [ScreenPoint] = []
+            output.reserveCapacity(input.count + 2)
+            var previousInside = isInside(previous)
+            for current in input {
+                let currentInside = isInside(current)
+                if currentInside {
+                    if !previousInside {
+                        output.append(intersect(previous, current))
+                    }
+                    output.append(current)
+                } else if previousInside {
+                    output.append(intersect(previous, current))
+                }
+                previous = current
+                previousInside = currentInside
+            }
+            return output
+        }
+
+        func intersectX(_ edgeX: Double) -> (ScreenPoint, ScreenPoint) -> ScreenPoint {
+            { a, b in
+                let denom = b.x - a.x
+                guard abs(denom) > 1e-12 else { return ScreenPoint(x: edgeX, y: a.y) }
+                let t = min(max((edgeX - a.x) / denom, 0), 1)
+                return ScreenPoint(x: edgeX, y: a.y + (b.y - a.y) * t)
+            }
+        }
+
+        func intersectY(_ edgeY: Double) -> (ScreenPoint, ScreenPoint) -> ScreenPoint {
+            { a, b in
+                let denom = b.y - a.y
+                guard abs(denom) > 1e-12 else { return ScreenPoint(x: a.x, y: edgeY) }
+                let t = min(max((edgeY - a.y) / denom, 0), 1)
+                return ScreenPoint(x: a.x + (b.x - a.x) * t, y: edgeY)
+            }
+        }
+
+        var result = vertices
+        result = clip(result, isInside: { $0.x >= 0 }, intersect: intersectX(0))
+        result = clip(result, isInside: { $0.x <= size.width }, intersect: intersectX(size.width))
+        result = clip(result, isInside: { $0.y >= 0 }, intersect: intersectY(0))
+        result = clip(result, isInside: { $0.y <= size.height }, intersect: intersectY(size.height))
+        return result
+    }
+}
+
+/// Decision 1648 (`YEO-2`): the 3D camera's world-space pose distilled for the
+/// 2D corner minimap's live field-of-view cone.
+public struct MiniMapCameraPose: Equatable, Sendable {
+    /// The 3D camera's ground focus point, in world units.
+    public let position: MiniMap.WorldPoint
+    /// Horizontal azimuth in radians clockwise from north (`0` = north, `π/2` = east).
+    public let heading: Double
+    /// Horizontal field of view in radians.
+    public let horizontalFieldOfView: Double
+    /// Approximate forward sight span on the ground, in world units.
+    public let viewRadiusWorld: Double
+
+    public init(
+        position: MiniMap.WorldPoint,
+        heading: Double,
+        horizontalFieldOfView: Double,
+        viewRadiusWorld: Double
+    ) {
+        self.position = position
+        self.heading = heading
+        self.horizontalFieldOfView = horizontalFieldOfView
+        self.viewRadiusWorld = viewRadiusWorld
+    }
+
+    /// Extracts a minimap camera pose from a live ``Map3DCamera`` in `scene`.
+    /// Returns `nil` when any camera coordinate, angle or distance is non-finite
+    /// or degenerate.
+    public init?(camera: Map3DCamera, in scene: Map3DScene) {
+        let worldPos = scene.worldPosition(of: camera.target)
+        let vFov = Double(camera.fieldOfViewTall)
+        let distance = Double(camera.distance)
+        guard worldPos.x.isFinite, worldPos.y.isFinite,
+              camera.heading.isFinite,
+              distance.isFinite, distance > 0,
+              vFov.isFinite, vFov > 0, vFov < .pi
+        else { return nil }
+
+        let width = max(Double(camera.viewport.width.isFinite ? camera.viewport.width : 1), 1)
+        let height = max(Double(camera.viewport.height.isFinite ? camera.viewport.height : 1), 1)
+        let aspect = width / height
+        let hFov = 2 * atan(tan(vFov / 2) * aspect)
+        guard hFov.isFinite, hFov > 0 else { return nil }
+
+        let rawTilt = camera.tilt.isFinite ? Double(camera.tilt) : 0
+        let effectiveTilt = min(max(rawTilt, 0), 65.0 * .pi / 180.0)
+        let halfV = min(max(vFov / 2, 0.05), 60.0 * .pi / 180.0)
+        let topAngle = min(effectiveTilt + halfV, 78.0 * .pi / 180.0)
+        let groundSpanMetres = 2 * distance * sin(topAngle - effectiveTilt) / cos(topAngle)
+        guard groundSpanMetres.isFinite, groundSpanMetres >= 0 else { return nil }
+
+        self.position = MiniMap.WorldPoint(x: worldPos.x, y: worldPos.y)
+        self.heading = MiniMapCameraCone.normalizeHeading(Double(camera.heading))
+        self.horizontalFieldOfView = hFov
+        self.viewRadiusWorld = groundSpanMetres * Double(WorldCoordinate.unitsPerMetre)
+    }
+}
+
+/// Decision 1648 (`YEO-2`): projected 3D camera origin point and clipped
+/// field-of-view fan polygon in small-map screen points.
+public struct MiniMapCameraCone: Equatable, Sendable {
+    /// Default number of segments along the fan's outer arc.
+    public static let defaultArcSegments = 12
+    /// Minimum readable fan radius on the small map, in points.
+    public static let minimumRadius = 14.0
+    /// Maximum fan radius as a share of the small map's longer side.
+    public static let maximumLongestSideShare = 0.42
+    /// Maximum fan radius as a share of the small map's shorter side.
+    public static let maximumShortestSideShare = 0.65
+    /// Minimum horizontal FOV angle rendered for the fan (10°).
+    public static let minimumFieldOfView = 10.0 * .pi / 180.0
+    /// Maximum horizontal FOV angle rendered for the fan (160°).
+    public static let maximumFieldOfView = 160.0 * .pi / 180.0
+
+    /// The camera position dot on the small map, clamped inside bounds.
+    public let apex: ScreenPoint
+    /// Ordered points along the outer arc from left edge to right edge,
+    /// ray-clipped to the small map's bounds.
+    public let arcPoints: [ScreenPoint]
+    /// Closed fan polygon clipped to the small map's bounds (`0...width × 0...height`).
+    public let polygon: [ScreenPoint]
+    /// Normalized camera heading in `(-π, π]` (radians clockwise from north).
+    public let heading: Double
+    /// Effective clamped horizontal field of view in radians.
+    public let fieldOfView: Double
+    /// Effective clamped fan radius in small-map points.
+    public let radius: Double
+    /// True when the camera's world position lay outside the small map's region
+    /// and ``apex`` was clamped to the nearest edge.
+    public let isApexClamped: Bool
+
+    public init(
+        apex: ScreenPoint,
+        arcPoints: [ScreenPoint],
+        polygon: [ScreenPoint],
+        heading: Double,
+        fieldOfView: Double,
+        radius: Double,
+        isApexClamped: Bool
+    ) {
+        self.apex = apex
+        self.arcPoints = arcPoints
+        self.polygon = polygon
+        self.heading = heading
+        self.fieldOfView = fieldOfView
+        self.radius = radius
+        self.isApexClamped = isApexClamped
+    }
+
+    /// Normalizes a finite heading in radians to `(-π, π]`.
+    public static func normalizeHeading(_ radians: Double) -> Double {
+        var angle = radians.truncatingRemainder(dividingBy: 2 * .pi)
+        if angle > .pi {
+            angle -= 2 * .pi
+        } else if angle <= -.pi {
+            angle += 2 * .pi
+        }
+        return angle == 0 ? 0 : angle
+    }
+
+    /// Minimum and maximum fan radius in points for a small map of `size`.
+    public static func radiusBounds(for size: ScreenSize) -> ClosedRange<Double> {
+        let longest = max(size.width, size.height)
+        let shortest = min(size.width, size.height)
+        let upper = max(0, min(longest * maximumLongestSideShare, shortest * maximumShortestSideShare))
+        let lower = min(minimumRadius, upper)
+        return lower...upper
     }
 }
