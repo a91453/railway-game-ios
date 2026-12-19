@@ -1,7 +1,7 @@
 @testable import GamePresentation
 import XCTest
 
-/// Decision 1552: the Meijo Line's third-rail 2000 series.
+/// Decision 1552 (updated in decision 1647): the Meijo Line's third-rail 2000 series.
 final class Map3DNagoya2000Tests: XCTestCase {
     private let key = Map3DNagoya2000.key
 
@@ -12,7 +12,7 @@ final class Map3DNagoya2000Tests: XCTestCase {
         for far in [false, true] {
             for unit in Map3DNagoya2000.Unit.allCases {
                 let car = try XCTUnwrap(Map3DNagoya2000.model(unit, far: far))
-                let triangles = unit == .cab ? (far ? 1_620 : 4_212) : (far ? 1_228 : 3_364)
+                let triangles = unit == .cab ? (far ? 1_636 : 4_276) : (far ? 1_244 : 3_428)
                 XCTAssertEqual(car.triangleCount, triangles, car.name)
                 XCTAssertEqual(car.length, 15.580, accuracy: 0.001, car.name)
                 XCTAssertEqual(car.maximum.y - car.minimum.y, 2.546, accuracy: 0.001, car.name)
@@ -61,7 +61,7 @@ final class Map3DNagoya2000Tests: XCTestCase {
             let roles = ["head", "car", "car", "car", "car", "tail"]
             let cars = row.cars.map { pack.models[$0.model] }
             XCTAssertEqual(cars.map(\.name), roles.map { "set-\(set.key)-\($0)" })
-            XCTAssertEqual(cars.reduce(0) { $0 + $1.triangleCount }, far ? 8_152 : 21_880)
+            XCTAssertEqual(cars.reduce(0) { $0 + $1.triangleCount }, far ? 8_248 : 22_264)
             for model in set.models() {
                 let lamps = model.vertices.filter(\.glows)
                 if model.name == set.middleName {

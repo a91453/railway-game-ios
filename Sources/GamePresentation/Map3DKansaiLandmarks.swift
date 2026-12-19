@@ -242,6 +242,32 @@ enum Map3DKyotoTogetsukyo {
         size: (27.18, 154.46, 7.25))
 }
 
+/// Decision 1647: Tō-ji's five-storied pagoda (東寺五重塔, 1644), Kyoto:
+/// unpainted dark-brown timber and slate-grey hon-gawara roofs rising
+/// 55.00 m above its stone plinth (0.50 m underground skirt). Centred on
+/// OSM way 187657226 (20.52 m by 20.39 m, bearing 0.0°; `--turn 0`).
+enum Map3DKyotoTojiPagoda {
+    static let palette: [UInt32] = [
+        Map3DPalette.slateRoofTile,
+        Map3DPalette.portal,
+        Map3DPalette.timberSiding,
+        Map3DPalette.trackInsulator,
+        Map3DPalette.tymetroDark,
+        Map3DPalette.concrete,
+        Map3DPalette.mtrCharcoal,
+        Map3DPalette.patinaGreen,
+    ]
+
+    static let registration = Map3DLandmarkRegistration(
+        id: "kansai-kyoto-toji-pagoda", map: "kansai",
+        latitude: 34.9798715, longitude: 135.7487227,
+        // Its stone plinth reaches 0.50 m below ground (GSI DEM: 0.36 m of fall).
+        sink: 0.50,
+        palette: palette,
+        encoded: encoded,
+        size: (20.40, 20.40, 55.50))
+}
+
 extension Map3DOsakaCastleKeep {
     static var encoded: [String: String] { Map3DMeshData.Map3DOsakaCastleKeepMesh.encoded }
 }
@@ -268,4 +294,8 @@ extension Map3DKobePortTower {
 
 extension Map3DKyotoTogetsukyo {
     static var encoded: [String: String] { Map3DMeshData.Map3DKyotoTogetsukyoMesh.encoded }
+}
+
+extension Map3DKyotoTojiPagoda {
+    static var encoded: [String: String] { Map3DMeshData.Map3DKyotoTojiPagodaMesh.encoded }
 }

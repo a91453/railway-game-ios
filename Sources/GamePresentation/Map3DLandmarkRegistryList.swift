@@ -237,5 +237,6 @@ extension Map3DLandmarkRegistry {
         Map3DOsakaAbenoHarukas.registration,
         Map3DOsakaUmedaSky.registration,
         Map3DKyotoTogetsukyo.registration,
+        Map3DKyotoTojiPagoda.registration,
     ]
 }
