@@ -69,7 +69,7 @@ final class GameCenterLink {
 
     /// Shows iOS's sign-in screen, kept from the start.
     func signIn() {
-        guard let signInScreen else { return }
+        guard let signInScreen, signInScreen.presentingViewController == nil else { return }
         present(signInScreen)
     }
 
@@ -89,6 +89,8 @@ final class GameCenterLink {
             .first
         guard var top = window?.rootViewController else { return }
         while let next = top.presentedViewController { top = next }
+        guard top !== screen, !top.isBeingPresented, !top.isBeingDismissed,
+              top.transitionCoordinator == nil, !screen.isBeingDismissed else { return }
         top.present(screen, animated: true)
     }
 }
