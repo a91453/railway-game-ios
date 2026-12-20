@@ -497,6 +497,7 @@ fun GameScreen(
                     )
                 } else {
                     FilamentMap3D(
+                        regionFlow = session.region,
                         frameFlow = session.frame,
                         sceneMesh = scene3d,
                         preset = preset,

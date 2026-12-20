@@ -161,6 +161,18 @@ final class GameCoreCTests: XCTestCase {
         }
     }
 
+    func testNonQuadSceneOnlyDrawsTamsuiRiverInTaipei() throws {
+        func hasRiver(latitude: Double, longitude: Double) throws -> Bool {
+            let anchor = try XCTUnwrap(GeoAnchor(latitudeDegrees: latitude, longitudeDegrees: longitude))
+            let world = GameWorld.newGame(anchor: anchor)
+            let mesh = Scene3DBuilder.build(world: world, centerX: 0, centerZ: 0, radiusMetres: 3000)
+            return mesh.vertices.contains { $0.surface == .water }
+        }
+
+        XCTAssertFalse(try hasRiver(latitude: 22.67, longitude: 120.49)) // Pingtung
+        XCTAssertTrue(try hasRiver(latitude: 25.047, longitude: 121.517)) // Taipei
+    }
+
     func testScene3DBridgeExportsTaipeiMeshAndLive3DTrains() throws {
         let data = try saveData()
         let loaded = load(data)
