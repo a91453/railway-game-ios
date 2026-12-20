@@ -63,6 +63,22 @@ public struct LRUCache<Key: Hashable, Value> {
         return removed
     }
 
+    /// Decision 1690: removes the entries whose value `shouldRemove`
+    /// picks, keeping the others in their order; how many went.
+    @discardableResult
+    public mutating func removeAll(where shouldRemove: (Value) throws -> Bool) rethrows -> Int {
+        var gone: Set<Key> = []
+        for (key, value) in entries where try shouldRemove(value) {
+            gone.insert(key)
+        }
+        guard !gone.isEmpty else { return 0 }
+        for key in gone {
+            entries.removeValue(forKey: key)
+        }
+        order.removeAll(where: gone.contains)
+        return gone.count
+    }
+
     /// Removes all entries.
     public mutating func removeAll() {
         entries.removeAll()

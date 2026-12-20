@@ -1109,6 +1109,15 @@ final class Map3DMetalView: MTKView {
         super.init(frame: .zero, device: device)
         colorPixelFormat = .bgra8Unorm
         depthStencilPixelFormat = .depth32Float
+        // Decision 1690: the frame's depth lives only in the GPU's tile
+        // memory. It is tested within the frame's one pass and never kept
+        // (MTKView stores it as don't-care), read back or loaded by a
+        // later pass, so on a device it takes no memory of its own: the
+        // full-screen depth (with its samples) was some 125–250 MB. The
+        // Simulator keeps the default storage.
+        #if !targetEnvironment(simulator)
+        depthStencilStorageMode = .memoryless
+        #endif
         sampleCount = samples
         // Decision 342: reversed depth, 0 the farthest.
         clearDepth = 0
