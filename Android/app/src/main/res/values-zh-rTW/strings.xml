@@ -267,4 +267,26 @@
     <string name="new_game_mode_free">自由模式</string>
     <string name="new_game_mode_free_sub">資金無上限</string>
     <string name="new_game_start_action">啟動</string>
+
+    <!-- Decision 1703: the settings' sources and privacy tab, and the 3D map's OpenStreetMap credit. -->
+    <string name="settings_tab_sources">來源與授權</string>
+    <string name="sources_privacy_heading">隱私與資料安全</string>
+    <string name="sources_privacy_body">本遊戲不蒐集任何個人資料：不需要帳號、沒有廣告，也不追蹤你；存檔只保存在這台裝置上。</string>
+    <string name="sources_privacy_policy_action">隱私權政策</string>
+    <string name="sources_support_action">支援與常見問題</string>
+    <string name="sources_credits_heading">地圖與開源資料來源</string>
+    <string name="credit_osm_title">OpenStreetMap 貢獻者</string>
+    <string name="credit_osm_detail">地圖資料、軌道與車站 · ODbL 1.0</string>
+    <string name="credit_openmaptiles_title">OpenMapTiles</string>
+    <string name="credit_openmaptiles_detail">底圖樣式 · CC BY 4.0／BSD</string>
+    <string name="credit_maplibre_title">MapLibre Native Android</string>
+    <string name="credit_maplibre_detail">2D 地圖 · BSD-2-Clause</string>
+    <string name="credit_filament_title">Google Filament</string>
+    <string name="credit_filament_detail">3D 地圖 · Apache 2.0</string>
+    <string name="credit_swift_title">Swift Runtime 與 FoundationEssentials</string>
+    <string name="credit_swift_detail">執行環境程式庫 · Apache 2.0</string>
+    <string name="sources_disclaimer_heading">獨立模擬作品</string>
+    <string name="sources_disclaimer_body">本遊戲為獨立製作的鐵道模擬作品，與任何真實鐵道或大眾運輸業者並無隸屬、贊助或背書關係。</string>
+    <string name="osm_attribution_label">© OpenStreetMap</string>
+    <string name="osm_attribution_description">地圖資料 © OpenStreetMap 貢獻者，開啟來源與授權。</string>
 </resources>
