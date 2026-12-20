@@ -80,7 +80,8 @@ final class DepotReturnReportTests: XCTestCase {
     /// timetable checkup buys it in (``TimetableCheckupWorlds/taiwan(_:rules:)``:
     /// `DEPOT_RETURN_ONLY=line DEPOT_RETURN_LINE=hanshin:HS`; with
     /// `DEPOT_RETURN_MAP=fukuoka`, on the Kyushu map, as the checkup's
-    /// `testFukuokaShinkansen` buys the Kyushu Shinkansen), so a line the
+    /// `testFukuokaShinkansen` buys the Kyushu Shinkansen; with
+    /// `DEPOT_RETURN_MAP=kansai`, on Kansai's, decision 1711), so a line the
     /// checkup shows late can be watched minute by minute
     /// (`DEPOT_RETURN_WATCH`) without a test of its own.
     func testARealLineByItsID() throws {
@@ -90,6 +91,14 @@ final class DepotReturnReportTests: XCTestCase {
         let id = try XCTUnwrap(environment["DEPOT_RETURN_LINE"], "Set DEPOT_RETURN_LINE=<real line id>.")
         let rules: NewGameRules = environment["DEPOT_RETURN_SIMPLE"] != nil ? .simple : .realistic
         try report(id, Self.resumed() ?? {
+            // Decision 1711: on Kansai's own map, with the lines it is
+            // sold with, as `testKansaiLines` buys it.
+            if environment["DEPOT_RETURN_MAP"] == "kansai" {
+                let session = try TimetableCheckupAllBoughtTests.kansai(rules: rules)
+                let bundle = try XCTUnwrap(session.realLineBundles.first { $0.lines.contains { $0.id == id } }, "\(id) on sale")
+                try TimetableCheckupAllBoughtTests.buyTogether(bundle.lines.map(\.id), in: session)
+                return session.world
+            }
             guard environment["DEPOT_RETURN_MAP"] == "fukuoka" else { return try TimetableCheckupWorlds.taiwan(id, rules: rules) }
             let session = try TimetableCheckupAllBoughtTests.fukuoka(rules: rules)
             try TimetableCheckupAllBoughtTests.buyTogether([id], in: session)
