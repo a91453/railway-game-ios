@@ -17,12 +17,14 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlin.math.hypot
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.geometry.LatLngBounds
+import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression
@@ -42,6 +44,11 @@ import java.io.File
  * The base map in the game's own style (`BaseMapStyle`, the JSON in
  * `assets/basemap/`, Taiwan's bundled tiles), with the world's track and
  * stations over it and a dot for every train, moved each tick.
+ *
+ * Decision 1708: [onViewportChanged] hears where the camera is and how much it
+ * shows each time it moves (for the corner small map), and [cameraRequests]
+ * moves it there: flown for a tap on the small map, at once while dragging.
+ * The zoom and turn are kept.
  */
 @Composable
 fun TrainMap(
@@ -50,6 +57,8 @@ fun TrainMap(
     dark: Boolean,
     onStationTap: ((Int) -> Unit)? = null,
     modifier: Modifier = Modifier,
+    onViewportChanged: ((MiniMap2DViewport) -> Unit)? = null,
+    cameraRequests: Flow<MiniMap2DCameraRequest>? = null,
 ) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -58,6 +67,8 @@ fun TrainMap(
     var stationSource by remember { mutableStateOf<GeoJsonSource?>(null) }
     val latestOnStationTap by rememberUpdatedState(onStationTap)
     val latestMap by rememberUpdatedState(map)
+    val latestOnViewport by rememberUpdatedState(onViewportChanged)
+    var cameraMap by remember { mutableStateOf<MapLibreMap?>(null) }
 
     val view = remember {
         MapLibre.getInstance(context)
@@ -176,6 +187,48 @@ fun TrainMap(
         }
     }
 
+    // Decision 1708: the camera's visible area, once per view (a theme change
+    // sets a new style, not a new camera, so the listeners are not added twice).
+    DisposableEffect(view) {
+        var disposed = false
+        var registered: MapLibreMap? = null
+        val onMove = MapLibreMap.OnCameraMoveListener { registered?.let { m -> viewportOf(m)?.let { latestOnViewport?.invoke(it) } } }
+        val onIdle = MapLibreMap.OnCameraIdleListener { registered?.let { m -> viewportOf(m)?.let { latestOnViewport?.invoke(it) } } }
+        view.getMapAsync { mapLibre ->
+            if (disposed) return@getMapAsync
+            registered = mapLibre
+            mapLibre.addOnCameraMoveListener(onMove)
+            mapLibre.addOnCameraIdleListener(onIdle)
+            cameraMap = mapLibre
+            viewportOf(mapLibre)?.let { latestOnViewport?.invoke(it) }
+        }
+        onDispose {
+            disposed = true
+            registered?.let { m ->
+                m.removeOnCameraMoveListener(onMove)
+                m.removeOnCameraIdleListener(onIdle)
+            }
+            registered = null
+            cameraMap = null
+        }
+    }
+
+    LaunchedEffect(cameraMap, cameraRequests) {
+        val mapLibre = cameraMap ?: return@LaunchedEffect
+        val requests = cameraRequests ?: return@LaunchedEffect
+        requests.collect { request ->
+            val target = request.target
+            if (!target.latitude.isFinite() || !target.longitude.isFinite()) return@collect
+            val update = CameraUpdateFactory.newLatLng(LatLng(target.latitude.coerceIn(-85.0, 85.0), target.longitude))
+            if (request.animated) {
+                mapLibre.easeCamera(update, MINI_MAP_2D_EASE_MILLIS)
+            } else {
+                mapLibre.cancelTransitions()
+                mapLibre.moveCamera(update)
+            }
+        }
+    }
+
     LaunchedEffect(trackSource, stationSource, map.revision) {
         trackSource?.setGeoJson(trackFeatures(map))
         stationSource?.setGeoJson(stationFeatures(map))
@@ -189,6 +242,20 @@ fun TrainMap(
     }
 
     AndroidView({ view }, modifier)
+}
+
+/** How long a tap on the small map flies the 2D camera there (as the 3D one, decision 1672). */
+private const val MINI_MAP_2D_EASE_MILLIS = 380
+
+/** Decision 1708: the visible area of [mapLibre]'s camera, `null` before it has one. */
+private fun viewportOf(mapLibre: MapLibreMap): MiniMap2DViewport? {
+    val bounds = runCatching { mapLibre.projection.visibleRegion.latLngBounds }.getOrNull() ?: return null
+    return MiniMap2DViewport.fromBounds(
+        south = bounds.latitudeSouth,
+        west = bounds.longitudeWest,
+        north = bounds.latitudeNorth,
+        east = bounds.longitudeEast,
+    )
 }
 
 private const val TRACK = "game-track"

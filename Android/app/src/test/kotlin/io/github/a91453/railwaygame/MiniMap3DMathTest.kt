@@ -305,4 +305,232 @@ class MiniMap3DMathTest {
             assertTrue(p.longestSide >= MINI_MAP_3D_BUTTON_SIZE_DP)
         }
     }
+
+    // Decision 1708: line colours and the small map over the 2D map.
+
+    private fun summary(
+        index: Int,
+        id: Long,
+        name: String,
+        colorRgb: Int,
+        stopCount: Int,
+        isRing: Boolean = false,
+    ) = LineSummary(
+        index = index, id = id, name = name, code = "", colorRgb = colorRgb,
+        isRing = isRing, isFreight = false, isHighSpeed = false, hasRuns = true, isOpenNow = true,
+        stopCount = stopCount, assignedTrains = 0, activeTrains = 0, lateTrains = 0, maxLatenessSeconds = 0,
+        headwayMinutes = 0, currentRiders = 0, waitingAlongLine = 0, todayBoardings = 0, todayRevenueCents = 0,
+        todayCostCents = 0, yesterdayBoardings = 0, yesterdayRevenueCents = 0, yesterdayCostCents = 0,
+        recordedPunctualityPermille = -1, runCount = 0, serviceLevel = ServiceLevelKind.PEAK,
+    )
+
+    private fun detail(line: LineSummary, stations: List<Int>) = LineDetail(
+        summary = line,
+        stops = stations.mapIndexed { order, station -> LineStopDetail(order, station, 0, 0, 0, 0, 0) },
+    )
+
+    private val linePlaces = listOf(
+        StationPlace("A", 121.0, 25.0, false, sceneX = 0f, sceneZ = 0f, index = 0),
+        StationPlace("B", 121.01, 25.0, false, sceneX = 1_000f, sceneZ = 0f, index = 1),
+        StationPlace("C", 121.01, 24.99, false, sceneX = 1_000f, sceneZ = 1_100f, index = 2),
+        StationPlace("D", 121.0, 24.99, false, sceneX = 0f, sceneZ = 1_100f, index = 3),
+        StationPlace("X", 121.0, 24.98, false, sceneX = Float.NaN, sceneZ = 0f, index = 4),
+    )
+
+    @Test
+    fun linePaths_followTheStopsInLineOrder_keepColours_andSkipWhatIsUnknown() {
+        val red = summary(index = 1, id = 11, name = "Red", colorRgb = 0xE3002C, stopCount = 3)
+        val blue = summary(index = 0, id = 10, name = "Blue", colorRgb = 0x0070BD, stopCount = 2)
+        val ring = summary(index = 2, id = 12, name = "Ring", colorRgb = -1, stopCount = 4, isRing = true)
+        val unseen = summary(index = 3, id = 13, name = "Unseen", colorRgb = 0x008659, stopCount = 2)
+        var known = emptyMap<Long, MiniMapLineStops>()
+        known = withMiniMapLineStops(known, detail(red, listOf(0, 1, 2)))
+        known = withMiniMapLineStops(known, detail(blue, listOf(3, 2)))
+        known = withMiniMapLineStops(known, detail(ring, listOf(0, 1, 2, 3)))
+        // The same card read again (1 Hz) gives back the very same map.
+        assertTrue(known === withMiniMapLineStops(known, detail(red, listOf(0, 1, 2))))
+
+        val paths = buildMiniMapLinePaths(listOf(red, unseen, ring, blue), known, linePlaces)
+        assertEquals(listOf(0, 1, 2), paths.map { it.lineIndex })
+        assertEquals(0x0070BD, paths[0].colorRgb)
+        assertEquals(0xE3002C, paths[1].colorRgb)
+        assertNull("a line with no colour of its own", paths[2].colorRgb)
+        assertEquals(listOf(MiniMapPoint(0.0, 1_100.0), MiniMapPoint(1_000.0, 1_100.0)), paths[0].points)
+        assertEquals(MiniMapPoint(1_000.0, 1_100.0), paths[1].points.last())
+        // The ring is closed back to its first station.
+        assertEquals(5, paths[2].points.size)
+        assertEquals(paths[2].points.first(), paths[2].points.last())
+        // The same input in another order draws the same.
+        assertEquals(paths, buildMiniMapLinePaths(listOf(blue, ring, red, unseen), known, linePlaces.reversed()))
+
+        // Nothing known, or no lines: nothing drawn over the track.
+        assertTrue(buildMiniMapLinePaths(listOf(red, blue), emptyMap(), linePlaces).isEmpty())
+        assertTrue(buildMiniMapLinePaths(emptyList(), known, linePlaces).isEmpty())
+        // Stops read for another world's line of the same id (another name or stop count) are not used.
+        assertTrue(buildMiniMapLinePaths(listOf(red.copy(name = "Other")), known, linePlaces).isEmpty())
+        assertTrue(buildMiniMapLinePaths(listOf(red.copy(stopCount = 4)), known, linePlaces).isEmpty())
+    }
+
+    @Test
+    fun linePaths_skipMissingAndNonFiniteStations_andRepeatedStops() {
+        val line = summary(index = 0, id = 1, name = "L", colorRgb = 0x123456, stopCount = 5)
+        val known = withMiniMapLineStops(emptyMap(), detail(line, listOf(0, 4, 99, 0, 1)))
+        val path = buildMiniMapLinePaths(listOf(line), known, linePlaces).single()
+        // Station 4 has a NaN point, 99 does not exist, the second 0 repeats the first.
+        assertEquals(listOf(MiniMapPoint(0.0, 0.0), MiniMapPoint(1_000.0, 0.0)), path.points)
+
+        // Fewer than two usable stations: no route.
+        val short = summary(index = 0, id = 2, name = "S", colorRgb = 0x123456, stopCount = 3)
+        val shortKnown = withMiniMapLineStops(emptyMap(), detail(short, listOf(4, 99, 1)))
+        assertTrue(buildMiniMapLinePaths(listOf(short), shortKnown, linePlaces).isEmpty())
+
+        // Stops are kept in stop order even when the card listed them otherwise.
+        val shuffled = LineDetail(
+            summary = line,
+            stops = listOf(
+                LineStopDetail(1, 1, 0, 0, 0, 0, 0),
+                LineStopDetail(0, 3, 0, 0, 0, 0, 0),
+            ),
+        )
+        assertEquals(listOf(3, 1), withMiniMapLineStops(emptyMap(), shuffled)[1L]!!.stationIndices)
+    }
+
+    @Test
+    fun lineDisplayColour_keepsClearColours_andLiftsFaintOnes() {
+        // A clear red stands out on both grounds and is kept.
+        assertEquals(0xE3002C, miniMapLineDisplayRgb(0xE3002C, darkBackground = true))
+        assertEquals(0xE3002C, miniMapLineDisplayRgb(0xE3002C, darkBackground = false))
+        // Navy at night is lightened, pale yellow by day is darkened, each enough to stand out.
+        val navyAtNight = miniMapLineDisplayRgb(0x101040, darkBackground = true)
+        assertTrue(relativeLuminance(navyAtNight) > relativeLuminance(0x101040))
+        assertTrue((relativeLuminance(navyAtNight) + 0.05) / (0.015 + 0.05) >= MINI_MAP_LINE_MIN_CONTRAST)
+        val paleByDay = miniMapLineDisplayRgb(0xFFF5A0, darkBackground = false)
+        assertTrue(relativeLuminance(paleByDay) < relativeLuminance(0xFFF5A0))
+        assertTrue((0.9 + 0.05) / (relativeLuminance(paleByDay) + 0.05) >= MINI_MAP_LINE_MIN_CONTRAST)
+        // Only the colour bits are read.
+        assertEquals(0xE3002C, miniMapLineDisplayRgb(0x7FE3002C, darkBackground = true))
+        // Black at night still ends up visible.
+        val blackAtNight = miniMapLineDisplayRgb(0x000000, darkBackground = true)
+        assertTrue((relativeLuminance(blackAtNight) + 0.05) / (0.015 + 0.05) >= MINI_MAP_LINE_MIN_CONTRAST)
+    }
+
+    private val lonLat = LonLatToScene(a = 100_000.0, b = -12_100_000.0, c = -110_000.0, d = 2_750_000.0)
+
+    @Test
+    fun lonLat_unprojectsWhatItProjects() {
+        for ((lon, lat) in listOf(121.0 to 25.0, 121.5 to 24.0, 120.25 to 22.6)) {
+            val back = lonLat.unproject(lonLat.project(lon, lat))!!
+            assertEquals(lon, back.longitude, 1e-9)
+            assertEquals(lat, back.latitude, 1e-9)
+        }
+        assertNull(lonLat.unproject(MiniMapPoint(Double.NaN, 0.0)))
+        assertNull(lonLat.unproject(MiniMapPoint(0.0, Double.POSITIVE_INFINITY)))
+        assertNull(lonLat.copy(a = 0.0).unproject(MiniMapPoint(0.0, 0.0)))
+        assertNull(lonLat.copy(c = Double.NaN).unproject(MiniMapPoint(0.0, 0.0)))
+    }
+
+    @Test
+    fun viewport2D_roundTripsThroughTheSmallMap_andTapsOutsideGoToTheEdge() {
+        // The region 121.00–121.04 E, 24.96–25.00 N: 4 000 × 4 400 m.
+        val region = MiniMapBounds(0.0, 0.0, 4_000.0, 4_400.0)
+        val projection = MiniMapProjection(region, miniMapSize(region, 132.0))
+        val viewport = MiniMap2DViewport(24.98, 121.02, 0.005, 0.01)
+        val box = projection.viewportBox(viewport, lonLat)!!
+        // 0.02° × 100 000 m × scale wide, 0.01° × 110 000 m × scale tall, centred.
+        assertEquals(2_000.0 * projection.scale, box.width, 1e-6)
+        assertEquals(1_100.0 * projection.scale, box.height, 1e-6)
+        assertFalse(box.isClamped)
+        assertPoint(box.center, (box.left + box.right) / 2, (box.top + box.bottom) / 2, "centre", 1e-6)
+
+        // The box's centre goes back to the 2D map's centre.
+        val back = projection.latLonAt(box.center, lonLat)!!
+        assertEquals(121.02, back.longitude, 1e-9)
+        assertEquals(24.98, back.latitude, 1e-9)
+        // Every point of the small map round-trips: tap → place → small map.
+        for (p in listOf(MiniMapPoint(10.0, 10.0), MiniMapPoint(60.0, 100.0), MiniMapPoint(110.0, 130.0))) {
+            val place = projection.latLonAt(p, lonLat)!!
+            val again = projection.screenPoint(lonLat.project(place.longitude, place.latitude))
+            assertPoint(again, p.x, p.y, "round trip", 1e-6)
+        }
+        // A tap beside the map goes to the region's nearest edge.
+        val beside = projection.latLonAt(MiniMapPoint(-50.0, -50.0), lonLat)!!
+        assertEquals(121.0, beside.longitude, 1e-9)
+        assertEquals(25.0, beside.latitude, 1e-9)
+        assertNull(projection.latLonAt(MiniMapPoint(1.0, 1.0), lonLat.copy(a = 0.0)))
+    }
+
+    @Test
+    fun viewport2D_isClippedWidenedAndGuarded() {
+        val region = MiniMapBounds(0.0, 0.0, 4_000.0, 4_400.0)
+        val projection = MiniMapProjection(region, miniMapSize(region, 132.0))
+        val size = projection.size
+        // Zoomed far out: the box is the whole small map, marked clamped.
+        val wide = projection.viewportBox(MiniMap2DViewport(24.98, 121.02, 5.0, 5.0), lonLat)!!
+        assertTrue(wide.isClamped)
+        assertEquals(0.0, wide.left, 1e-9); assertEquals(size.width, wide.right, 1e-9)
+        assertEquals(0.0, wide.top, 1e-9); assertEquals(size.height, wide.bottom, 1e-9)
+        // Zoomed far in: still drawn at the smallest size, round its centre.
+        val tiny = projection.viewportBox(MiniMap2DViewport(24.98, 121.02, 0.0, 0.0), lonLat)!!
+        assertEquals(MiniMapViewportBox.MINIMUM_SIDE_DP, tiny.width, 1e-9)
+        assertEquals(MiniMapViewportBox.MINIMUM_SIDE_DP, tiny.height, 1e-9)
+        assertEquals(tiny.center.x, (tiny.left + tiny.right) / 2, 1e-9)
+        // Looking at somewhere off the small map: the box and the dot stay inside, at the edge.
+        val away = projection.viewportBox(MiniMap2DViewport(20.0, 130.0, 0.01, 0.01), lonLat)!!
+        assertTrue(away.isClamped)
+        assertTrue(away.left >= 0.0 && away.right <= size.width && away.top >= 0.0 && away.bottom <= size.height)
+        assertEquals(size.width, away.center.x, 1e-9)
+        assertEquals(size.height, away.center.y, 1e-9)
+        assertEquals(MiniMapViewportBox.MINIMUM_SIDE_DP, away.width, 1e-9)
+        // Non-finite or negative input: nothing drawn.
+        assertNull(projection.viewportBox(MiniMap2DViewport(Double.NaN, 121.0, 0.01, 0.01), lonLat))
+        assertNull(projection.viewportBox(MiniMap2DViewport(25.0, Double.POSITIVE_INFINITY, 0.01, 0.01), lonLat))
+        assertNull(projection.viewportBox(MiniMap2DViewport(25.0, 121.0, -0.01, 0.01), lonLat))
+        assertNull(projection.viewportBox(MiniMap2DViewport(25.0, 121.0, 0.01, 0.01), lonLat.copy(b = Double.NaN)))
+        assertNull(MiniMapProjection(region, MiniMapSize(0.0, 0.0)).viewportBox(MiniMap2DViewport(25.0, 121.0, 0.01, 0.01), lonLat))
+    }
+
+    @Test
+    fun viewport2D_fromBounds_readsTheVisibleArea() {
+        val v = MiniMap2DViewport.fromBounds(south = 24.9, west = 121.4, north = 25.1, east = 121.6)!!
+        assertEquals(25.0, v.centerLatitude, 1e-9)
+        assertEquals(121.5, v.centerLongitude, 1e-9)
+        assertEquals(0.1, v.halfSpanLatitude, 1e-9)
+        assertEquals(0.1, v.halfSpanLongitude, 1e-9)
+        // Across the date line.
+        val dateLine = MiniMap2DViewport.fromBounds(south = -1.0, west = 179.0, north = 1.0, east = -179.0)!!
+        assertEquals(180.0, dateLine.centerLongitude, 1e-9)
+        assertEquals(1.0, dateLine.halfSpanLongitude, 1e-9)
+        assertNull(MiniMap2DViewport.fromBounds(Double.NaN, 121.0, 25.0, 122.0))
+        assertNull(MiniMap2DViewport.fromBounds(25.0, 121.0, 24.0, 122.0))
+    }
+
+    @Test
+    fun content_keepsItsLonLatFit_forThe2DMap() {
+        val content = MiniMap3DContent.from(doubleArrayOf(2.0, 121.0, 25.0, 121.01, 24.99), linePlaces.take(4))!!
+        val fit = content.lonLat!!
+        assertPoint(fit.project(121.01, 24.99), 1_000.0, 1_100.0, "fit", accuracy = 0.5)
+        val flat = linePlaces.take(4).map { StationPlace(it.name, it.longitude, it.latitude, it.isDepot, index = it.index) }
+        assertNull(MiniMap3DContent.from(DoubleArray(0), flat)!!.lonLat)
+    }
+
+    @Test
+    fun placement_over2D_staysAboveTheBaseMapLogo() {
+        val rail3D = resolveMiniMap3DPlacement(HudLayoutMode.PHONE_LANDSCAPE_RAIL, HudPanel.NONE, false, false, 866.dp, 393.dp)
+        val rail2D = resolveMiniMap3DPlacement(HudLayoutMode.PHONE_LANDSCAPE_RAIL, HudPanel.NONE, false, false, 866.dp, 393.dp, map2D = true)
+        assertEquals(MiniMap3DCorner.BOTTOM_START, rail2D.corner)
+        assertEquals(rail3D.verticalMargin + MINI_MAP_2D_BOTTOM_START_RESERVE_DP, rail2D.verticalMargin)
+        assertEquals(120.dp, rail2D.longestSide)
+        // A short window takes the reserve off the map's height, not off the logo.
+        val short2D = resolveMiniMap3DPlacement(HudLayoutMode.PHONE_LANDSCAPE_RAIL, HudPanel.NONE, false, false, 700.dp, 200.dp, map2D = true)
+        assertTrue(!short2D.visible || short2D.verticalMargin + short2D.longestSide <= 200.dp - 56.dp - 8.dp)
+        // The other layouts are already above the dock: unchanged.
+        for (mode in listOf(HudLayoutMode.NARROW_BOTTOM_SHEET, HudLayoutMode.TABLET_FOLDABLE_DOCK)) {
+            val w = if (mode == HudLayoutMode.NARROW_BOTTOM_SHEET) 393.dp else 1280.dp
+            val h = if (mode == HudLayoutMode.NARROW_BOTTOM_SHEET) 866.dp else 800.dp
+            assertEquals(
+                resolveMiniMap3DPlacement(mode, HudPanel.NONE, false, false, w, h),
+                resolveMiniMap3DPlacement(mode, HudPanel.NONE, false, false, w, h, map2D = true),
+            )
+        }
+    }
 }

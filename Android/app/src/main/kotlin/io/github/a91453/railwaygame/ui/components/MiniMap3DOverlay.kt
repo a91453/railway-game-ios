@@ -22,6 +22,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -33,14 +35,21 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.a91453.railwaygame.CameraOrbitalState
+import io.github.a91453.railwaygame.LonLatToScene
 import io.github.a91453.railwaygame.MINI_MAP_3D_BUTTON_SIZE_DP
 import io.github.a91453.railwaygame.MINI_MAP_3D_DRAG_THRESHOLD_DP
+import io.github.a91453.railwaygame.MiniMap2DViewport
 import io.github.a91453.railwaygame.MiniMap3DContent
+import io.github.a91453.railwaygame.MiniMapLatLon
+import io.github.a91453.railwaygame.MiniMapLinePath
 import io.github.a91453.railwaygame.MiniMapCameraPose
 import io.github.a91453.railwaygame.MiniMapPoint
 import io.github.a91453.railwaygame.MiniMapProjection
 import io.github.a91453.railwaygame.R
+import io.github.a91453.railwaygame.latLonAt
+import io.github.a91453.railwaygame.miniMapLineDisplayRgb
 import io.github.a91453.railwaygame.miniMapSize
+import io.github.a91453.railwaygame.viewportBox
 import io.github.a91453.railwaygame.ui.theme.AlongTheme
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.StateFlow
@@ -48,6 +57,17 @@ import kotlinx.coroutines.launch
 
 /** How long a tap on the small map flies the camera there. */
 private const val MINI_MAP_FLY_MILLIS = 380
+
+/**
+ * Decision 1708: the small map over the 2D map. [viewportFlow] is the 2D
+ * camera's visible area; a touch goes back to it through [toScene]'s inverse
+ * as [onFocus] (animated for a tap, at once while dragging).
+ */
+class MiniMap2DBinding(
+    val viewportFlow: StateFlow<MiniMap2DViewport?>,
+    val toScene: LonLatToScene,
+    val onFocus: (target: MiniMapLatLon, animated: Boolean) -> Unit,
+)
 
 /**
  * Decision 1672 (Android port of iOS decision 1648, `YEO-2`): the 3D map's
@@ -59,6 +79,12 @@ private const val MINI_MAP_FLY_MILLIS = 380
  * Only the fan reads [orbitFlow] (10 Hz at most), so the camera moving redraws
  * the fan alone: the track layer is cached and the screen above does not
  * recompose.
+ *
+ * Decision 1708: [linePaths] are drawn over the track in each line's colour
+ * (lightened in the dark theme, darkened in the light one when too faint).
+ * With [map2D] the same small map sits over the 2D map: the 2D camera's
+ * visible area is a box instead of the fan, and a tap or drag moves the 2D
+ * camera; [orbitFlow] and [onFocusWorld] are then unused.
  */
 @Composable
 fun MiniMap3DOverlay(
@@ -69,6 +95,8 @@ fun MiniMap3DOverlay(
     longestSide: Dp,
     onFocusWorld: (x: Float, z: Float) -> Unit,
     modifier: Modifier = Modifier,
+    linePaths: List<MiniMapLinePath> = emptyList(),
+    map2D: MiniMap2DBinding? = null,
 ) {
     if (!expanded) {
         AlongHudIconTile(
@@ -86,6 +114,8 @@ fun MiniMap3DOverlay(
     val mapSize = remember(content, longestSide) { miniMapSize(content.region, longestSide.value.toDouble()) }
     val projection = remember(content, mapSize) { MiniMapProjection(content.region, mapSize) }
     val latestFocus by rememberUpdatedState(onFocusWorld)
+    val latest2D by rememberUpdatedState(map2D)
+    val is2D = map2D != null
     val scope = rememberCoroutineScope()
     val flight = remember { arrayOfNulls<Job>(1) }
     val shape = RoundedCornerShape(12.dp)
@@ -101,6 +131,9 @@ fun MiniMap3DOverlay(
         val trackColor = c.textTertiary
         val stationFill = c.badgeStationGold
         val stationRing = c.badgeStationInk
+        val lineCasing = c.surfaceHud
+        val lineFallback = c.accentTeal
+        val darkGround = c.isDark
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -121,21 +154,39 @@ fun MiniMap3DOverlay(
                         val p = projection.screenPoint(s)
                         Offset((p.x * perDp).toFloat(), (p.y * perDp).toFloat())
                     }
+                    val routes = linePaths.map { line ->
+                        val route = Path()
+                        line.points.forEachIndexed { i, point ->
+                            val p = projection.screenPoint(point)
+                            val x = (p.x * perDp).toFloat()
+                            val y = (p.y * perDp).toFloat()
+                            if (i == 0) route.moveTo(x, y) else route.lineTo(x, y)
+                        }
+                        val colour = line.colorRgb
+                            ?.let { Color(0xFF000000L or miniMapLineDisplayRgb(it, darkGround).toLong()) }
+                            ?: lineFallback
+                        route to colour
+                    }
+                    val routeCasing = Stroke(width = 3.4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                    val routeStroke = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
                     val trackStroke = Stroke(width = 1.4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
                     val dotRadius = 2.2.dp.toPx()
                     val ringRadius = 2.9.dp.toPx()
                     onDrawBehind {
                         drawPath(path, trackColor, style = trackStroke)
+                        for ((route, _) in routes) drawPath(route, lineCasing.copy(alpha = 0.85f), style = routeCasing)
+                        for ((route, colour) in routes) drawPath(route, colour, style = routeStroke)
                         for (dot in dots) {
                             drawCircle(stationRing, ringRadius, dot)
                             drawCircle(stationFill, dotRadius, dot)
                         }
                     }
                 }
-                .pointerInput(projection) {
+                .pointerInput(projection, is2D) {
                     val perDp = size.width / mapSize.width.toFloat()
-                    fun worldAt(position: Offset): MiniMapPoint =
-                        projection.worldPoint(MiniMapPoint(position.x / perDp.toDouble(), position.y / perDp.toDouble()))
+                    fun dpAt(position: Offset): MiniMapPoint =
+                        MiniMapPoint(position.x / perDp.toDouble(), position.y / perDp.toDouble())
+                    fun worldAt(position: Offset): MiniMapPoint = projection.worldPoint(dpAt(position))
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
                         down.consume()
@@ -146,7 +197,11 @@ fun MiniMap3DOverlay(
                             val change = event.changes.firstOrNull { it.id == down.id } ?: break
                             if (!change.pressed) {
                                 change.consume()
-                                if (!dragging) {
+                                val binding = latest2D
+                                if (!dragging && binding != null) {
+                                    projection.latLonAt(dpAt(change.position), binding.toScene)
+                                        ?.let { binding.onFocus(it, true) }
+                                } else if (!dragging) {
                                     val to = worldAt(change.position)
                                     flight[0]?.cancel()
                                     val from = orbitFlow.value
@@ -174,8 +229,14 @@ fun MiniMap3DOverlay(
                                 flight[0]?.cancel()
                             }
                             if (dragging) {
-                                val to = worldAt(change.position)
-                                latestFocus(to.x.toFloat(), to.y.toFloat())
+                                val binding = latest2D
+                                if (binding != null) {
+                                    projection.latLonAt(dpAt(change.position), binding.toScene)
+                                        ?.let { binding.onFocus(it, false) }
+                                } else {
+                                    val to = worldAt(change.position)
+                                    latestFocus(to.x.toFloat(), to.y.toFloat())
+                                }
                             }
                             change.consume()
                         }
@@ -183,7 +244,11 @@ fun MiniMap3DOverlay(
                 },
         )
 
-        MiniMap3DConeLayer(projection = projection, mapWidthDp = mapSize.width.toFloat(), orbitFlow = orbitFlow)
+        if (map2D != null) {
+            MiniMap2DViewportLayer(projection = projection, mapWidthDp = mapSize.width.toFloat(), binding = map2D)
+        } else {
+            MiniMap3DConeLayer(projection = projection, mapWidthDp = mapSize.width.toFloat(), orbitFlow = orbitFlow)
+        }
 
         AlongHudIconTile(
             glyph = AlongGlyph.Close,
@@ -243,5 +308,31 @@ private fun MiniMap3DConeLayer(
         }
         drawCircle(ring, 4.6.dp.toPx(), apex)
         drawCircle(accent, 3.2.dp.toPx(), apex)
+    }
+}
+
+/** Decision 1708: the 2D map's visible area and centre: the only part that follows the 2D camera. */
+@Composable
+private fun MiniMap2DViewportLayer(
+    projection: MiniMapProjection,
+    mapWidthDp: Float,
+    binding: MiniMap2DBinding,
+) {
+    val viewport by binding.viewportFlow.collectAsStateWithLifecycle()
+    val box = remember(viewport, projection, binding.toScene) {
+        viewport?.let { projection.viewportBox(it, binding.toScene) }
+    } ?: return
+    val c = AlongTheme.colors
+    val accent = c.accentTeal
+    val ring = c.surfaceHud
+    Canvas(modifier = Modifier.fillMaxSize()) {
+        val perDp = size.width / mapWidthDp
+        val topLeft = Offset((box.left * perDp).toFloat(), (box.top * perDp).toFloat())
+        val boxSize = Size((box.width * perDp).toFloat(), (box.height * perDp).toFloat())
+        drawRect(accent.copy(alpha = 0.22f), topLeft, boxSize)
+        drawRect(accent.copy(alpha = 0.9f), topLeft, boxSize, style = Stroke(width = 1.4.dp.toPx()))
+        val centre = Offset((box.center.x * perDp).toFloat(), (box.center.y * perDp).toFloat())
+        drawCircle(ring, 3.6.dp.toPx(), centre)
+        drawCircle(accent, 2.4.dp.toPx(), centre)
     }
 }
