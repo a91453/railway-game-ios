@@ -16,8 +16,9 @@ final class KansaiWave2BKeihanNankaiTests: XCTestCase {
     /// What each bundle is: its lines, their Japanese names, their stops
     /// and trains, and the station the two share.
     private static let bundles: [(ids: [String], japanese: [String], stops: [Int], trains: [Int], shared: String)] = [
-        (keihan, ["京阪本線・鴨東線", "京阪中之島線"], [42, 5], [28, 4], "天滿橋"),
-        (nankai, ["南海本線", "南海空港線"], [41, 3], [24, 4], "泉佐野"),
+        // Decision 1711: Keihan Main 28 -> 32 sets, Nankai Main 24 -> 28 sets.
+        (keihan, ["京阪本線・鴨東線", "京阪中之島線"], [42, 5], [32, 4], "天滿橋"),
+        (nankai, ["南海本線", "南海空港線"], [41, 3], [28, 4], "泉佐野"),
     ]
 
     func testBuyOnTheRealGround() throws {
