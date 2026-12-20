@@ -279,6 +279,7 @@ Melody 6	メロディ6
 Melody Timbre	メロディ音色
 Melody timbre: {0}	メロディ音色：{0}
 Melody workshop	メロディ工房
+Memory that day: {0}.	その日のメモリ：{0}。
 Met on day {0}: {1}	{0}日目に達成：{1}
 Met: the badge comes at midnight.	達成：深夜0時にバッジを獲得します。
 Metadata fingerprint · {0}	メタデータのフィンガープリント · {0}

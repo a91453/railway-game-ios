@@ -80,6 +80,9 @@ public struct QAStepFrameMetrics: Codable, Hashable, Sendable {
     public var over16ms: Int
     public var over33ms: Int
     public var over50ms: Int
+    /// Decision 1699: hitch time ratio in ms/s (`Σ max(0, Δt − targetFrameMs) / totalSeconds`,
+    /// targeting 60 Hz / `16.67 ms` by default). Optional for backward-compatible decoding of older reports.
+    public var hitchMsPerSecond: Double?
     public var cpuMedMs: Double?
     public var cpuP95Ms: Double?
     public var gpuMedMs: Double?
@@ -95,6 +98,7 @@ public struct QAStepFrameMetrics: Codable, Hashable, Sendable {
         over16ms: Int,
         over33ms: Int,
         over50ms: Int,
+        hitchMsPerSecond: Double? = nil,
         cpuMedMs: Double? = nil,
         cpuP95Ms: Double? = nil,
         gpuMedMs: Double? = nil,
@@ -109,6 +113,7 @@ public struct QAStepFrameMetrics: Codable, Hashable, Sendable {
         self.over16ms = over16ms
         self.over33ms = over33ms
         self.over50ms = over50ms
+        self.hitchMsPerSecond = hitchMsPerSecond.map(QAMath.round2)
         self.cpuMedMs = cpuMedMs
         self.cpuP95Ms = cpuP95Ms
         self.gpuMedMs = gpuMedMs
@@ -120,6 +125,7 @@ public struct QAStepFrameMetrics: Codable, Hashable, Sendable {
     public static func from(
         frameIntervalsMs: [Double],
         durationSeconds: Double,
+        targetFrameMs: Double = 1_000.0 / 60.0,
         cpuStats: FrameTimeStats? = nil,
         gpuStats: FrameTimeStats? = nil
     ) -> QAStepFrameMetrics? {
@@ -136,11 +142,15 @@ public struct QAStepFrameMetrics: Codable, Hashable, Sendable {
         var over16 = 0
         var over33 = 0
         var over50 = 0
+        var totalHitchMs = 0.0
+        let frameBudgetMs = max(targetFrameMs, 1.0)
         for ms in sorted {
             if ms > 16.7 { over16 += 1 }
             if ms > 33.3 { over33 += 1 }
             if ms > 50.0 { over50 += 1 }
+            if ms > frameBudgetMs { totalHitchMs += ms - frameBudgetMs }
         }
+        let hitchRatio = totalSeconds > 0 ? QAMath.round2(totalHitchMs / totalSeconds) : 0
         return QAStepFrameMetrics(
             frameCount: count,
             fps: fps,
@@ -151,6 +161,7 @@ public struct QAStepFrameMetrics: Codable, Hashable, Sendable {
             over16ms: over16,
             over33ms: over33,
             over50ms: over50,
+            hitchMsPerSecond: hitchRatio,
             cpuMedMs: cpuStats.map { QAMath.round2($0.median) },
             cpuP95Ms: cpuStats.map { QAMath.round2($0.p95) },
             gpuMedMs: gpuStats.map { QAMath.round2($0.median) },
@@ -1034,6 +1045,7 @@ public enum QAHarnessEvaluator {
         checkUpper("p95", actual: frameMetrics?.p95Ms, limit: expect.maxP95Ms, unit: "ms")
         checkUpper("p99", actual: frameMetrics?.p99Ms, limit: expect.maxP99Ms, unit: "ms")
         checkUpper("maxFrame", actual: frameMetrics?.maxMs, limit: expect.maxFrameMs, unit: "ms")
+        checkUpper("hitch", actual: frameMetrics?.hitchMsPerSecond, limit: expect.maxHitchMsPerSecond, unit: "ms/s")
         checkUpper("peakMemory", actual: memory?.peakMB, limit: expect.maxPeakMemoryMB, unit: "MB")
         checkUpper("memoryDelta", actual: memory?.deltaMB, limit: expect.maxMemoryDeltaMB, unit: "MB")
         checkLower("minAvailableMemory", actual: memory?.minAvailableMB, limit: expect.minAvailableMemoryMB, unit: "MB")

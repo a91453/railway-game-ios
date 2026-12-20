@@ -93,6 +93,8 @@ public struct QAStepExpectation: Codable, Hashable, Sendable {
     public var maxP95Ms: Double?
     public var maxP99Ms: Double?
     public var maxFrameMs: Double?
+    /// Decision 1699: maximum allowed hitch time ratio in ms/s (Apple Tech Talk 10855: < 5 good, 5–10 noticeable, > 10 severe).
+    public var maxHitchMsPerSecond: Double?
     public var maxPeakMemoryMB: Double?
     public var maxMemoryDeltaMB: Double?
     public var minAvailableMemoryMB: Double?
@@ -112,6 +114,7 @@ public struct QAStepExpectation: Codable, Hashable, Sendable {
         maxP95Ms: Double? = nil,
         maxP99Ms: Double? = nil,
         maxFrameMs: Double? = nil,
+        maxHitchMsPerSecond: Double? = nil,
         maxPeakMemoryMB: Double? = nil,
         maxMemoryDeltaMB: Double? = nil,
         minAvailableMemoryMB: Double? = nil,
@@ -128,6 +131,7 @@ public struct QAStepExpectation: Codable, Hashable, Sendable {
         self.maxP95Ms = maxP95Ms
         self.maxP99Ms = maxP99Ms
         self.maxFrameMs = maxFrameMs
+        self.maxHitchMsPerSecond = maxHitchMsPerSecond
         self.maxPeakMemoryMB = maxPeakMemoryMB
         self.maxMemoryDeltaMB = maxMemoryDeltaMB
         self.minAvailableMemoryMB = minAvailableMemoryMB
@@ -197,6 +201,10 @@ public enum QAStepAction: Hashable, Sendable {
     case inspect
     /// Captures a named PNG screenshot of the active app window.
     case screenshot(name: String)
+    /// Decision 1699: posts `UIApplication.didReceiveMemoryWarningNotification`
+    /// in `DEBUG || QA_HARNESS` builds to exercise the app's own memory-shedding
+    /// handlers deterministically during stress runs.
+    case simulateMemoryWarning
 
     /// Compact single-line description for logs and reports.
     public var summaryText: String {
@@ -256,6 +264,8 @@ public enum QAStepAction: Hashable, Sendable {
             return "inspect"
         case .screenshot(let name):
             return "screenshot(\(name))"
+        case .simulateMemoryWarning:
+            return "simulateMemoryWarning"
         }
     }
 }
@@ -357,6 +367,8 @@ extension QAStepAction: Codable {
             self = .inspect
         case "screenshot":
             self = .screenshot(name: try container.decode(String.self, forKey: .name))
+        case "simulateMemoryWarning":
+            self = .simulateMemoryWarning
         default:
             throw DecodingError.dataCorruptedError(
                 forKey: .type,
@@ -441,6 +453,8 @@ extension QAStepAction: Codable {
         case .screenshot(let name):
             try container.encode("screenshot", forKey: .type)
             try container.encode(name, forKey: .name)
+        case .simulateMemoryWarning:
+            try container.encode("simulateMemoryWarning", forKey: .type)
         }
     }
 }
@@ -458,6 +472,8 @@ public enum QACamera3DMode: String, CaseIterable, Hashable, Sendable {
     case zoomIn = "zoom_in"
     case zoomOut = "zoom_out"
     case pitch
+    /// Decision 1699: smooth horizontal ground pan across adjacent 3D chunks.
+    case pan
 }
 
 /// Cross-platform pure parsers and deterministic camera helpers shared between
@@ -519,6 +535,20 @@ public enum QAHarnessParsers {
             return .overseas(.fukuoka, start: 6)
         case "miyazaki":
             return .overseas(.fukuoka, start: 7)
+        // Decision 1699: Kansai starts matching `kansai/pack.json`:
+        // 0 Osaka, 1 Kyoto, 2 Kobe, 3 Nara, 4 Otsu, 5 Wakayama.
+        case "kansai", "osaka", "keihanshin":
+            return .overseas(.kansai, start: 0)
+        case "kyoto":
+            return .overseas(.kansai, start: 1)
+        case "kobe", "hyogo":
+            return .overseas(.kansai, start: 2)
+        case "nara":
+            return .overseas(.kansai, start: 3)
+        case "otsu", "shiga":
+            return .overseas(.kansai, start: 4)
+        case "wakayama":
+            return .overseas(.kansai, start: 5)
         default:
             return nil
         }
@@ -533,6 +563,7 @@ public enum QAHarnessParsers {
         case "zoom_in", "zoomin": return .zoomIn
         case "zoom_out", "zoomout": return .zoomOut
         case "pitch", "tilt": return .pitch
+        case "pan", "drag": return .pan
         default: return nil
         }
     }
@@ -554,6 +585,19 @@ public enum QAHarnessParsers {
             let wave = sin(t * .pi)
             camera.distance = min(camera.distance, 420)
             camera.lean = min(max(start.lean + (Map3DCamera.mostLean - start.lean) * wave, 0), Map3DCamera.mostLean)
+        case .pan:
+            // Deterministic ground sweep across multiple 3D streaming chunks
+            // along the camera's heading with a gentle lateral oscillation.
+            let span = max(start.distance * 1.5, 900)
+            let forward = span * t
+            let lateral = span * 0.25 * sin(t * 2 * .pi)
+            let sinH = sin(start.heading)
+            let cosH = cos(start.heading)
+            camera.target = Map3DPoint(
+                start.target.x + sinH * forward + cosH * lateral,
+                start.target.y + cosH * forward - sinH * lateral,
+                start.target.z
+            )
         }
         camera.distance = min(max(camera.distance, Map3DCamera.nearest), Map3DCamera.farthest)
         return camera

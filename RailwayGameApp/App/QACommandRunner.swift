@@ -604,6 +604,13 @@ final class QACommandRunner {
                 return .failed("Failed to capture screenshot '\(name)'")
             }
             return .ok(note: path, screenshotPath: path)
+
+        case .simulateMemoryWarning:
+            // Decision 1699: exercises app-side low-memory observers inside
+            // DEBUG / QA_HARNESS builds without relying on private APIs.
+            NotificationCenter.default.post(name: UIApplication.didReceiveMemoryWarningNotification, object: nil)
+            try? await Task.sleep(for: .milliseconds(300))
+            return .ok(note: "posted didReceiveMemoryWarningNotification")
         }
     }
 
@@ -613,6 +620,9 @@ final class QACommandRunner {
         await waitForRealWorldData(launcher: launcher, timeoutSeconds: 30)
         close3D?()
         closePanel?()
+        // Decision 1699: match StartView.onAppear so region switches inside QA
+        // scripts do not retain the previous region's built 3D scene in cache.
+        Map3DSceneCache.shared.clear()
 
         let saveData: Data
         let sourceLabel: String
@@ -683,6 +693,9 @@ final class QACommandRunner {
         await waitForRealWorldData(launcher: launcher, timeoutSeconds: 30)
         close3D?()
         closePanel?()
+        // Decision 1699: match StartView.onAppear so region switches inside QA
+        // scripts do not retain the previous region's built 3D scene in cache.
+        Map3DSceneCache.shared.clear()
 
         let previousRules = launcher.newGameOptions.rules
         let previousDemoMode = launcher.isDemoMode

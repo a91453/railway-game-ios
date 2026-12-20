@@ -129,14 +129,23 @@ public struct DeviceDiagnostics: Codable, Hashable, Sendable {
         /// (the payload's `appVersion` and `metaData`), so its freezes can
         /// be told from an older build's.
         public var app: String?
+        /// Decision 1699: peak memory usage recorded by MetricKit's
+        /// `memoryMetrics.peakMemoryUsage` (e.g. `"1842000 kB"`).
+        public var peakMemory: String?
+        /// Decision 1699: average suspended memory recorded by MetricKit's
+        /// `memoryMetrics.averageSuspendedMemory.averageValue`.
+        public var averageSuspendedMemory: String?
 
         public init(
             begin: Double?, end: Double?, foreground: [String: Int], background: [String: Int], hangs: [Bucket],
-            beginStamp: String? = nil, endStamp: String? = nil, app: String? = nil
+            beginStamp: String? = nil, endStamp: String? = nil, app: String? = nil,
+            peakMemory: String? = nil, averageSuspendedMemory: String? = nil
         ) {
             self.beginStamp = beginStamp
             self.endStamp = endStamp
             self.app = app
+            self.peakMemory = peakMemory
+            self.averageSuspendedMemory = averageSuspendedMemory
             self.begin = begin
             self.end = end
             self.foreground = foreground
@@ -199,14 +208,17 @@ public struct DeviceDiagnostics: Codable, Hashable, Sendable {
                 guard let count = bucket.bucketCount, count > 0 else { return nil }
                 return Bucket(start: bucket.bucketStart ?? "?", end: bucket.bucketEnd ?? "?", count: count)
             }
-        guard exits != nil || !buckets.isEmpty else { return }
+        let peakMemory = Self.nonEmpty(payload.memoryMetrics?.peakMemoryUsage)
+        let averageSuspendedMemory = Self.nonEmpty(payload.memoryMetrics?.averageSuspendedMemory?.averageValue)
+        guard exits != nil || !buckets.isEmpty || peakMemory != nil || averageSuspendedMemory != nil else { return }
         let begin = Self.time(payload.timeStampBegin), end = Self.time(payload.timeStampEnd)
         let version = payload.appVersion ?? payload.latestApplicationVersion ?? payload.metaData?.appVersion
         let build = payload.metaData?.appBuildVersion
         let app = version.map { version in build.map { "\(version) (\($0))" } ?? version } ?? build
         let day = Day(
             begin: begin, end: end, foreground: foreground, background: background, hangs: buckets,
-            beginStamp: begin == nil ? payload.timeStampBegin : nil, endStamp: end == nil ? payload.timeStampEnd : nil, app: app
+            beginStamp: begin == nil ? payload.timeStampBegin : nil, endStamp: end == nil ? payload.timeStampEnd : nil, app: app,
+            peakMemory: peakMemory, averageSuspendedMemory: averageSuspendedMemory
         )
         days.removeAll {
             $0.begin == day.begin && $0.end == day.end && $0.beginStamp == day.beginStamp && $0.endStamp == day.endStamp && $0.app == day.app
@@ -283,6 +295,14 @@ public struct DeviceDiagnostics: Codable, Hashable, Sendable {
             if !day.hangs.isEmpty {
                 let buckets = day.hangs.map { "\($0.start)–\($0.end) ×\($0.count)" }.joined(separator: language.text(", ", "、"))
                 lines.append(language.text("Freezes that day by length: \(buckets).", "那天的卡住，依長度：\(buckets)。"))
+            }
+            let memoryParts = [
+                day.peakMemory.map { language.text("peak \($0)", "峰值 \($0)") },
+                day.averageSuspendedMemory.map { language.text("suspended average \($0)", "暫停平均 \($0)") },
+            ].compactMap { $0 }
+            if !memoryParts.isEmpty {
+                let joined = memoryParts.joined(separator: language.text(", ", "、"))
+                lines.append(language.text("Memory that day: \(joined).", "那天的記憶體：\(joined)。"))
             }
         }
         return lines.joined(separator: "\n")
@@ -404,6 +424,11 @@ public struct DeviceDiagnostics: Codable, Hashable, Sendable {
 
     private static func counts(_ data: [String: Int]?) -> [String: Int] {
         (data ?? [:]).filter { $0.value > 0 }
+    }
+
+    private static func nonEmpty(_ text: String?) -> String? {
+        guard let trimmed = text?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmed.isEmpty else { return nil }
+        return trimmed
     }
 
     /// "2026-10-25 21:03:00 +0000", as MetricKit writes its times.
@@ -595,9 +620,11 @@ private struct RawMetricPayload: Decodable {
     var metaData: RawMetaData?
     var applicationExitMetrics: RawExitMetrics?
     var applicationResponsivenessMetrics: RawResponsiveness?
+    var memoryMetrics: RawMemoryMetrics?
 
     enum CodingKeys: String, CodingKey {
         case timeStampBegin, timeStampEnd, appVersion, latestApplicationVersion, metaData, applicationExitMetrics, applicationResponsivenessMetrics
+        case memoryMetrics
     }
 
     init(from decoder: Decoder) throws {
@@ -609,6 +636,30 @@ private struct RawMetricPayload: Decodable {
         timeStampEnd = c.lenient(.timeStampEnd)
         applicationExitMetrics = c.lenient(.applicationExitMetrics)
         applicationResponsivenessMetrics = c.lenient(.applicationResponsivenessMetrics)
+        memoryMetrics = c.lenient(.memoryMetrics)
+    }
+}
+
+private struct RawMemoryMetrics: Decodable {
+    var peakMemoryUsage: String?
+    var averageSuspendedMemory: RawAverageMetric?
+
+    enum CodingKeys: String, CodingKey { case peakMemoryUsage, averageSuspendedMemory }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        peakMemoryUsage = c.lenient(.peakMemoryUsage)
+        averageSuspendedMemory = c.lenient(.averageSuspendedMemory)
+    }
+}
+
+private struct RawAverageMetric: Decodable {
+    var averageValue: String?
+
+    enum CodingKeys: String, CodingKey { case averageValue }
+
+    init(from decoder: Decoder) throws {
+        averageValue = try decoder.container(keyedBy: CodingKeys.self).lenient(.averageValue)
     }
 }
 

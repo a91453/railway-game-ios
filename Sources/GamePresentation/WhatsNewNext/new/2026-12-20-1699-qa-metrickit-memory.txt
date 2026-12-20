@@ -1,0 +1,2 @@
+en: Problem reports now include MetricKit daily peak and suspended memory figures to help tune performance on 4–6 GB devices.
+zh: 問題回報現會附上系統記錄的每日峰值與暫停平均記憶體，協助持續最佳化 4–6 GB 裝置的流暢度。
