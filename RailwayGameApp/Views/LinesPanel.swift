@@ -2598,7 +2598,7 @@ struct LinesPanel: View {
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.borderless)
-                        .accessibilityLabel(previewing ? Text("Hide from Map") : Text("Show on Map"))
+                        .accessibilityLabel(Text(verbatim: "\(previewing ? language.text("Hide from map", "從地圖隱藏") : language.text("Show on map", "在地圖上看")) · \(leg)"))
                         .accessibilityIdentifier("line.route.preview.\(routeID)")
                     }
                     if let previewText {
@@ -4699,19 +4699,14 @@ struct RouteChoiceList: View, Equatable {
     private func row(_ choice: Int?, isChosen: Bool) -> some View {
         let base = "\(pattern ?? -1).\(from).\(to)"
         let id = lane.map { "\(base).\($0.rawValue)" } ?? base
+        let choiceLabel = choice.map { choices[$0] } ?? language.text("Automatic route", "自動選路")
         return HStack(spacing: 8) {
             Button {
                 choose(choice)
             } label: {
                 HStack(spacing: 8) {
-                    Group {
-                        if let choice {
-                            Text(verbatim: choices[choice])
-                        } else {
-                            Text(verbatim: language.text("Automatic route", "自動選路"))
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    Text(verbatim: choiceLabel)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     if isChosen {
                         Image(systemName: "checkmark")
                             .foregroundStyle(.tint)
@@ -4732,7 +4727,7 @@ struct RouteChoiceList: View, Equatable {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.borderless)
-            .accessibilityLabel(Text("Show on Map First"))
+            .accessibilityLabel(Text(verbatim: "\(language.text("Show on map first", "先在地圖上看")) · \(choiceLabel)"))
             .accessibilityIdentifier("line.route.choice.preview.\(id).\(choice ?? -1)")
         }
     }

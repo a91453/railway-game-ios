@@ -1334,4 +1334,156 @@ final class CabAnnouncerTests: XCTestCase {
         )
         XCTAssertEqual(resolvedEN?.lastPathComponent, "en_taipei_city_hall_154c04.m4a")
     }
+
+    // MARK: - Decision 1698 (Bilingual PA service & transfer line language alignment)
+
+    private func setMinimalRuns(for lineID: LineID, in world: inout GameWorld) throws {
+        let stopCount = try XCTUnwrap(world.line(id: lineID)?.stops.count)
+        let runTimes = (0..<stopCount).map { stop in
+            let at = Int64(10 + stop * 60)
+            return LineRunTime(arrival: at, departure: at)
+        }
+        try world.setLineRuns(lineID, to: [LineRun(from: 0, to: stopCount - 1, times: runTimes)])
+    }
+
+    func testEvaluateAlignsBilingualServiceAndTransferNamesOnTaiwanRealLinesInEnglishUI() throws {
+        var world = try makeCorridorWorld(
+            speed: .x10,
+            names: ("瑞芳", "十分", "菁桐"),
+            lineName: "Pingxi Line",
+            transferLineName: "Taoyuan Airport MRT"
+        )
+        world.setGeoAnchor(try XCTUnwrap(GeoAnchor(latitudeDegrees: 25.0478, longitudeDegrees: 121.5170)))
+        let mainLineID = LineID(rawValue: 1)
+        let transferLineID = LineID(rawValue: 2)
+        try setMinimalRuns(for: mainLineID, in: &world)
+        try setMinimalRuns(for: transferLineID, in: &world)
+        try world.recordLineAcquisition(line: mainLineID, realLine: "tra:PINGXI", dailyRiders: 10, tier: .branch)
+        try world.recordLineAcquisition(line: transferLineID, realLine: "tymc:A", dailyRiders: 10, tier: .metro)
+
+        var fired: CabAnnouncement?
+        for _ in 0..<240 where fired == nil {
+            try world.advance(ticks: 1)
+            fired = CabAnnouncer.evaluate(
+                following: world.train(id: Self.trainID),
+                in: world,
+                view: .cab,
+                language: .english
+            )
+        }
+        let announcement = try XCTUnwrap(fired)
+        XCTAssertEqual(announcement.speechLanguages, [.zhTW, .enUS])
+
+        // Subtitle text stays in UI display language (English).
+        XCTAssertTrue(announcement.text.contains("Pingxi Line"))
+        XCTAssertTrue(announcement.text.contains("Taoyuan Airport MRT"))
+
+        // Spoken segments align per PA language: zh-TW gets Chinese names without Latin leak;
+        // en-US gets English names without CJK leak.
+        let zhSpoken = announcement.segments.compactMap { seg -> String? in
+            if case .spokenText(let text, .zhTW) = seg { return text }
+            return nil
+        }
+        let enSpoken = announcement.segments.compactMap { seg -> String? in
+            if case .spokenText(let text, .enUS) = seg { return text }
+            return nil
+        }
+        XCTAssertEqual(zhSpoken, ["平溪線", "桃園機場捷運"])
+        XCTAssertEqual(enSpoken, ["Pingxi Line", "Taoyuan Airport MRT"])
+
+        // Player-renamed real lines preserve their custom name across PA languages.
+        try world.renameLine(transferLineID, to: "My Airport Express")
+        XCTAssertEqual(
+            CabAnnouncer.transferInfo(at: Self.stationB, excluding: mainLineID, in: world, for: .zhTW).lines,
+            ["My Airport Express"]
+        )
+
+        // Custom line with a non-stop pattern aligns its service-tier suffix per PA language.
+        var expressWorld = try makeCorridorWorld(
+            speed: .x10,
+            names: ("台北", "桃園", "新竹"),
+            lineName: "西海岸",
+            transferLineName: nil
+        )
+        expressWorld.setGeoAnchor(try XCTUnwrap(GeoAnchor(latitudeDegrees: 25.0478, longitudeDegrees: 121.5170)))
+        let expressLineID = LineID(rawValue: 1)
+        let patternIndex = try expressWorld.addLinePattern(expressLineID, calling: [0, 2])
+        try expressWorld.unassignTrain(Self.trainID)
+        try expressWorld.assignTrain(Self.trainID, to: expressLineID, pattern: patternIndex)
+        try expressWorld.setLineTrainsInService(
+            expressLineID,
+            to: TrainsInService(peak: 1, offPeak: 1, low: 1),
+            pattern: patternIndex
+        )
+
+        var expressFired: CabAnnouncement?
+        for _ in 0..<900 where expressFired == nil {
+            try expressWorld.advance(ticks: 1)
+            expressFired = CabAnnouncer.evaluate(
+                following: expressWorld.train(id: Self.trainID),
+                in: expressWorld,
+                view: .cab,
+                language: .english
+            )
+        }
+        let expressAnnouncement = try XCTUnwrap(expressFired)
+        XCTAssertTrue(expressAnnouncement.text.contains("西海岸 Non-stop"))
+        let expressZh = expressAnnouncement.segments.compactMap { seg -> String? in
+            if case .spokenText(let text, .zhTW) = seg { return text }
+            return nil
+        }
+        let expressEn = expressAnnouncement.segments.compactMap { seg -> String? in
+            if case .spokenText(let text, .enUS) = seg { return text }
+            return nil
+        }
+        XCTAssertEqual(expressZh, ["西海岸直達車"])
+        XCTAssertEqual(expressEn, ["西海岸 Non-stop"])
+    }
+
+    func testEvaluateAlignsBilingualJapaneseAndEnglishLineNamesOnKansaiRealLinesInChineseUI() throws {
+        var world = try makeCorridorWorld(
+            speed: .x10,
+            names: ("大阪", "天王寺", "森ノ宮"),
+            lineName: "大阪環狀線",
+            transferLineName: "關空特急遙"
+        )
+        world.setGeoAnchor(try XCTUnwrap(GeoAnchor(latitudeDegrees: 34.6937, longitudeDegrees: 135.5023)))
+        XCTAssertEqual(RailDiscoveryRegion.detect(for: world), .kansai)
+
+        let mainLineID = LineID(rawValue: 1)
+        let transferLineID = LineID(rawValue: 2)
+        try setMinimalRuns(for: mainLineID, in: &world)
+        try setMinimalRuns(for: transferLineID, in: &world)
+        try world.recordLineAcquisition(line: mainLineID, realLine: "jrwest:O", dailyRiders: 10, tier: .metro)
+        try world.recordLineAcquisition(line: transferLineID, realLine: "jrwest:HRK", dailyRiders: 10, tier: .metro)
+
+        var fired: CabAnnouncement?
+        for _ in 0..<240 where fired == nil {
+            try world.advance(ticks: 1)
+            fired = CabAnnouncer.evaluate(
+                following: world.train(id: Self.trainID),
+                in: world,
+                view: .cab,
+                language: .traditionalChinese
+            )
+        }
+        let announcement = try XCTUnwrap(fired)
+        XCTAssertEqual(announcement.speechLanguages, [.jaJP, .enUS])
+
+        // Subtitle text stays in UI display language (Traditional Chinese).
+        XCTAssertTrue(announcement.text.contains("大阪環狀線"))
+        XCTAssertTrue(announcement.text.contains("關空特急遙"))
+
+        // ja-JP track uses official Japanese shinjitai names; en-US track uses English names.
+        let jaSpoken = announcement.segments.compactMap { seg -> String? in
+            if case .spokenText(let text, .jaJP) = seg { return text }
+            return nil
+        }
+        let enSpoken = announcement.segments.compactMap { seg -> String? in
+            if case .spokenText(let text, .enUS) = seg { return text }
+            return nil
+        }
+        XCTAssertEqual(jaSpoken, ["大阪環状線", "特急はるか"])
+        XCTAssertEqual(enSpoken, ["Osaka Loop Line", "Limited Express Haruka"])
+    }
 }

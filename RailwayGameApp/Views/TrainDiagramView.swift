@@ -641,6 +641,7 @@ private struct OvertakeLoopCard: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityHint(Text(verbatim: language.text("Opens the details.", "打開詳細內容。")))
             .accessibilityIdentifier("trainDiagram.overtakeLoopCard")
 
             Button {

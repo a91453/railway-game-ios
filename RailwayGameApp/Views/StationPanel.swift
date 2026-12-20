@@ -1279,10 +1279,12 @@ struct StationPanel: View {
                         Image(systemName: busTransferExpanded ? "chevron.down" : "chevron.right")
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(Theme.textSecondary)
+                            .accessibilityHidden(true)
                     }
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityValue(Text(verbatim: busTransferExpanded ? language.text("Expanded", "展開") : language.text("Collapsed", "收合")))
                 .accessibilityIdentifier("station.busTransfer.toggle")
 
                 if busTransferExpanded {
@@ -1358,6 +1360,7 @@ struct StationPanel: View {
                     HStack(spacing: 3) {
                         Image(systemName: "location.fill")
                             .font(.caption2)
+                            .accessibilityHidden(true)
                         Text(verbatim: stop.distanceText(in: language))
                             .font(.caption.monospacedDigit())
                     }
@@ -3028,6 +3031,7 @@ private struct StationPIDSBoardView: View {
                         HStack(spacing: 3) {
                             Image(systemName: "moon.stars.fill")
                                 .font(.caption2.weight(.semibold))
+                                .accessibilityHidden(true)
                             Text(verbatim: StationPIDSBoard.nightHighContrastBadgeTitle(in: language))
                                 .font(.caption2.weight(.semibold))
                         }

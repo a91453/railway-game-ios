@@ -1532,6 +1532,7 @@ struct CameraSpotsSheet: View {
                             Image(systemName: "location.north.fill")
                                 .font(.caption)
                                 .foregroundStyle(Theme.textSecondary)
+                                .accessibilityHidden(true)
                         }
                         .contentShape(Rectangle())
                     }
@@ -1576,6 +1577,7 @@ struct CameraSpotsSheet: View {
                             Image(systemName: "location.north.fill")
                                 .font(.caption)
                                 .foregroundStyle(Theme.textSecondary)
+                                .accessibilityHidden(true)
                         }
                         .contentShape(Rectangle())
                     }

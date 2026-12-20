@@ -134,12 +134,7 @@ DEFAULT_ALLOWLIST: dict[str, dict[str, AllowlistEntry]] = {
             "Explicit fallback when whole-yen rounding hides a sub-yen shortfall (.centsText(in: .twd))",
         ),
     },
-    RULE_A11Y_TEXT: {
-        "RailwayGameApp/Views/LinesPanel.swift": AllowlistEntry(
-            2,
-            "Legacy system-locale accessibilityLabel Text literals (lines 2601 ternary & 4735)",
-        ),
-    },
+    RULE_A11Y_TEXT: {},
     RULE_DETACHED_TASK: {
         "RailwayGameApp/App/FrameTimeRecorder.swift": AllowlistEntry(1, "Legacy baseline"),
         "RailwayGameApp/App/MapPackDownloader.swift": AllowlistEntry(5, "Legacy baseline"),

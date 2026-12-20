@@ -1679,8 +1679,11 @@ struct Map3DBuildBar: View {
                             .font(.caption2.weight(.bold))
                             .frame(width: 24, height: 24)
                             .background(Theme.textSecondary.opacity(0.16), in: Circle())
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel(Text(verbatim: language.text("Cancel track draft", "取消軌道預覽")))
                     .accessibilityIdentifier("map3D.buildBar.cancel")
                 }
                 .padding(.horizontal, 12)
@@ -1698,8 +1701,11 @@ struct Map3DBuildBar: View {
                             .font(.caption2.weight(.bold))
                             .frame(width: 24, height: 24)
                             .background(Theme.textSecondary.opacity(0.16), in: Circle())
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel(Text(verbatim: language.text("Cancel track draft", "取消軌道預覽")))
                     .accessibilityIdentifier("map3D.buildBar.cancel")
                 }
                 .padding(.horizontal, 12)

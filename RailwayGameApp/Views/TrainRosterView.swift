@@ -490,9 +490,9 @@ struct TrainRosterView: View {
                     // Why a line's train has no planned boxes.
                     if let note = row.dispatchText(in: language) {
                         Text(verbatim: note)
-                            .font(.system(size: 9))
+                            .font(.caption2)
                             .foregroundStyle(Theme.textSecondary)
-                            .lineLimit(1)
+                            .lineLimit(2)
                     }
                 }
             }

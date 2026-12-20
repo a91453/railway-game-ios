@@ -899,7 +899,7 @@ private struct LongSectionView: View {
             .overlay(alignment: .bottomLeading) { axisLabel(chart.bottom) }
             .overlay(alignment: .bottomTrailing) {
                 Text(verbatim: NetworkBuilding.lengthText(length, in: language))
-                    .font(.system(size: 9).monospacedDigit())
+                    .font(.caption2.monospacedDigit())
                     .foregroundStyle(Theme.textSecondary)
                     .padding(2)
             }
@@ -925,7 +925,7 @@ private struct LongSectionView: View {
     /// A height on the chart's edge, to the metre.
     private func axisLabel(_ height: Int64) -> some View {
         Text(verbatim: NetworkBuilding.lengthText(height, in: language))
-            .font(.system(size: 9).monospacedDigit())
+            .font(.caption2.monospacedDigit())
             .foregroundStyle(Theme.textSecondary)
             .padding(2)
     }

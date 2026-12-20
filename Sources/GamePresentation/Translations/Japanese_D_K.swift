@@ -646,6 +646,7 @@ Helper locomotive required	補機の連結が必要
 Hidden, they keep working as set.	隠しても設定どおりに動きます。
 Hide	非表示
 Hide Buttons	ボタンを隠す
+Hide from map	地図から隠す
 Hide the layer buttons	レイヤーボタンを隠す
 Hide the overview map	ミニマップを隠す
 Hides its sections.	この項目を隠します。
