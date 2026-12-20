@@ -148,3 +148,35 @@ python3 -I tools/rail-depots/plot_real_depot.py traces/chaozhou.json game.json c
 - 入出庫線有兩條，都在高架上、都只接潮州站南端：way 795865250（1,315 m，從正線 way 227649755 的終點 node 7444071601，22.546478, 120.535752）與 way 596558644（1,435 m，從站內側線 way 520359979 的南端）。兩條在 22.5347 落到地面進場。基地沒有往南接回正線的軌道（範圍放大到 22.505 到 22.556 查過）。
 - 遊戲鋪 way 795865250 這一條，12 股是上面 `--berths` 那 12 條 way（真實長 286 到 679 m，從道岔起路程 2.0 到 3.0 km）。另一條入出庫線沒鋪：兩條在高架上只隔 4 m。
 - 鋪出來的 12 個月台離真實軌道 0.0 到 7.0 m，都在地面（離地 0.0 到 0.3 m）。
+
+## 線端之後的機廠與引線朝向調查（決策 1700）
+
+真實的正線過了終點站直接變成入出庫線的機廠（`RealLineDepotSite` 有 `beyond` 又有 `traced`），線尾與機廠都沿真實軌道鋪，列車不用折返。軌道表的起點要是正線上、終點站過去的一個節點，所以要把那段正線也讀進來：
+
+```sh
+# 安坑機廠：--also 把正線尾段的 way 當成場內軌道讀；--decked 把這座機廠標成隧道的支線軌道當成地面（場在平台底下）。
+python3 -I tools/rail-depots/extract_real_depot_tracks.py taiwan.pbf --site ankeng=24.9290,121.4718,24.9607,121.5032 --out traces/
+python3 -I tools/rail-depots/extract_real_depot_tracks.py --swift traces/chaozhou.json traces/ankeng.json \
+    --decked ankeng --also 724086716,1140796057 \
+    --berths chaozhou=7444071601:596563786,710709313,596563807,596563818,596563826,838283790,596563858,660882683,660882682,838281835,596563838,596563855 \
+    --berths ankeng=6790847320:1140796069,1140796072,1140796071,1140796078,1140796077,1140796076,1140796075
+```
+
+印出來的是 `RealLineDepotTraces.swift` 的前半（兩張軌道表）；檔尾手寫的 `extension RealLineDepotSite`（`chaozhouOnRealTracks`、`ankengOnRealTracks`）要留著。
+
+- `--also WAY,WAY`：沒標 `service` 的 way（正線尾段、漏標的場內軌道）當成場內軌道，`--suggest` 與 `--swift` 都認。
+- `--decked NAME`：這座機廠的支線軌道即使標 `tunnel` 也當地面。`tunnel=building_passage`（穿過廠房）不用加這個，一律是地面。先套 `--decked` 再套 `--also`，所以 `--also` 加進來的正線隧道還是隧道。
+- 安坑機廠（`RealLineDepotSite.ankengOnRealTracks`，同一份臺灣整包檔）：兩條正線在 node 6790847327／6790847345 結束，之後是入出庫線，高架沿機廠西側往北、繞過北端進場，整段不折返。軌道表從 node 6790847320 起，7 股兩兩相隔 4.5 到 9 m，是手挑的（`--suggest` 要一整排同方向的股，這裡分兩組）。鋪出來 7 個月台離真實股道 0.0 m。
+
+`survey_real_depot_leads.py` 讀同一份 JSON，回答「這座機廠能不能照真實鋪」：
+
+```sh
+python3 -I tools/rail-depots/survey_real_depot_leads.py traces/beitun.json --need 120 --railway subway
+```
+
+- 把相連的支線軌道歸成一群，印每一群的位置、軌道總長、至少 `--need` 公尺的股數、高架／地面／隧道各幾條。
+- 印每一個接上正線的節點：正線是不是在那裡結束（`END`，就是線端之後的機廠）、朝哪個方位開才進得去。只有一個方位的機廠，另一頭來的車要折返。
+- `--near 緯度,經度 --within 公尺` 只看附近的群；`--railway`、`--gauge` 只看某一種軌道（同一個範圍裡有高鐵與臺鐵、或地鐵與路面電車時）；`--json` 給程式讀。
+- 從一個接點不折返到得了幾股，用抽取工具的 `--suggest`（或 `reach`／`berth` 兩個函式）數。
+
+2026-12-20 用的整包檔（都從 osmtoday.com）：`taiwan.pbf` 見上；`kyushu.pbf` 356,822,243 bytes，sha256 `39242272f1f30bc7ae0d70cc503f991395d68bff0dae767646d861765c45cca5`；`kansai.pbf` 398,752,447 bytes，sha256 `d63cb6892379ca86c58cffe2f4f86378bd7a9e2cb9ebfee428c0ef471335e557`；`hong_kong.pbf`，sha256 `d5cc5b9cb2a0b9ce5d805acf9e078af92d229d25ada242ccca14070f4720655c`。46 座的結論在決策 1700 §4。

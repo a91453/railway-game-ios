@@ -28,11 +28,24 @@ final class RealDepotOSMAlignmentTests: XCTestCase {
         }
     }
 
-    /// Decision 1694: off in the game until an empty run can turn round
-    /// at a station on its way to a depot (``GameSession/depotsOnRealTracks``).
-    func testTheGameDoesNotLayThemYet() throws {
+    /// Decision 1694: a depot whose real lead leaves the line toward one
+    /// end only stays off in the game until an empty run can turn round
+    /// at a station on its way to it (``GameSession/depotsOnRealTracks``).
+    /// Decision 1700: one past the line's end, which a train runs on
+    /// into, is what the line is bought with (``RealLineDepotSite/boughtOnRealTracks``);
+    /// ``RealLineDepotSite/sites(of:onRealTracks:)`` still names the old
+    /// one, which a save bought before stands on.
+    func testTheGameLaysOnlyThoseATrainRunsOnInto() throws {
         XCTAssertFalse(try YilanLineSaleTests.game(at: 22.66, 120.49).depotsOnRealTracks)
         XCTAssertTrue(RealLineDepotSite.all.allSatisfy { $0.traced == nil })
+        XCTAssertEqual(RealLineDepotSite.boughtOnRealTracks.map(\.chinese), ["安坑機廠"])
+        XCTAssertTrue(RealLineDepotSite.boughtOnRealTracks.allSatisfy { $0.beyond != nil && $0.traced != nil })
+        for site in RealLineDepotSite.onRealTracks {
+            let laid = RealLineDepotSite.bought(with: site.line, onRealTracks: false).filter { $0.traced != nil }
+            XCTAssertEqual(laid.count, site.beyond == nil ? 0 : 1, site.english)
+            XCTAssertEqual(RealLineDepotSite.bought(with: site.line, onRealTracks: true).filter { $0.traced != nil }.count, 1, site.english)
+            XCTAssertEqual(RealLineDepotSite.bought(with: site.line, onRealTracks: false).count, RealLineDepotSite.sites(of: site.line).count, site.english)
+        }
     }
 
     /// The table the tool writes is what the laying reads it as: every
@@ -70,6 +83,10 @@ final class RealDepotOSMAlignmentTests: XCTestCase {
 
     func testChaozhouStandsOnItsRealTracks() throws {
         try Self.assertStandsOnItsRealTracks("chaozhou")
+    }
+
+    func testAnkengStandsOnItsRealTracks() throws {
+        try Self.assertStandsOnItsRealTracks("ankeng")
     }
 
     /// Decision 1694's check of the depot `name`: each of its platforms'
@@ -115,7 +132,14 @@ final class RealDepotOSMAlignmentTests: XCTestCase {
             for point in points {
                 let over = (Double(point.z) - Double(world.groundHeight(at: point.plan) ?? 0)) / units
                 switch level {
-                case .surface: XCTAssertLessThanOrEqual(abs(over), 3, "\(name) way \(berth.way) is on the ground", file: file, line: line)
+                case .surface:
+                    // On a slope the yard is level with the highest ground
+                    // the laying reads round it, 16 m either side.
+                    let round = [(-16.0, -16.0), (-16, 16), (16, -16), (16, 16), (0, 0)].map { dx, dy -> Double in
+                        let at = PlanPoint(x: point.x + Int64(dx * units), y: point.y + Int64(dy * units))
+                        return abs(Double(point.z) - Double(world.groundHeight(at: at) ?? 0)) / units
+                    }
+                    XCTAssertLessThanOrEqual(round.min() ?? over, 3, "\(name) way \(berth.way) is on the ground", file: file, line: line)
                 case .elevated: XCTAssertGreaterThanOrEqual(over, 4, "\(name) way \(berth.way) is on a bridge", file: file, line: line)
                 case .tunnel: XCTAssertLessThanOrEqual(over, -4, "\(name) way \(berth.way) is in a tunnel", file: file, line: line)
                 }
@@ -129,8 +153,14 @@ final class RealDepotOSMAlignmentTests: XCTestCase {
             let geo = Self.geo(node.position.plan, in: frame)
             return TaitungLineSaleTests.metres((geo.latitude, geo.longitude), root)
         }
-        XCTAssertLessThanOrEqual(try XCTUnwrap(turnouts.min(), file: file, line: line), 50, "\(name)'s lead leaves the line at the real switch", file: file, line: line)
-        let real = Set(trace.berths.flatMap(\.nodes)).sorted().filter { TaitungLineSaleTests.metres(place($0), root) > 150 }
+        // Decision 1700: a depot past the line's end has no such switch:
+        // the line itself runs on over the real lead, checked from its
+        // first node on.
+        let past = bought.site.beyond != nil
+        if !past {
+            XCTAssertLessThanOrEqual(try XCTUnwrap(turnouts.min(), file: file, line: line), 50, "\(name)'s lead leaves the line at the real switch", file: file, line: line)
+        }
+        let real = Set(trace.berths.flatMap(\.nodes)).sorted().filter { past || TaitungLineSaleTests.metres(place($0), root) > 150 }
             .map { WorldVector(frame.worldPosition(latitude: trace.nodes[$0].latitude, longitude: trace.nodes[$0].longitude)) }
         let low = WorldVector(x: real.map(\.x).min() ?? 0, y: real.map(\.y).min() ?? 0), high = WorldVector(x: real.map(\.x).max() ?? 0, y: real.map(\.y).max() ?? 0)
         let margin = 50 * units
@@ -205,6 +235,7 @@ final class RealDepotOSMAlignmentTests: XCTestCase {
     /// tool's output: its site, a new game on its map and the lines to buy.
     static let sites: [String: (site: RealLineDepotSite, game: @MainActor () throws -> GameSession, lines: [String])] = [
         "chaozhou": (RealLineDepotSite.chaozhouOnRealTracks, { try YilanLineSaleTests.game(at: 22.66, 120.49) }, [RealBranchLine.pingtungLine]),
+        "ankeng": (RealLineDepotSite.ankengOnRealTracks, { try RealLineAcquisitionTests.game(round: "ntalrt:K", side: 1 << 21, heights: true) }, ["ntalrt:K"]),
     ]
 
     /// Where a point of `frame`'s world is: latitude, longitude.

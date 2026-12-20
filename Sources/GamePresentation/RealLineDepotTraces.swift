@@ -3,6 +3,105 @@
 
 extension RealLineDepotTrace {
     /// taiwan.pbf (358066549 bytes, sha256 72567ec424c361e137611df33c8898a6d747fe0e4bc8c61f6dfd410f421f0406),
+    /// from node 6790847320: way 1140796069 (123 m of 869), way 1140796072 (124 m of 874), way 1140796071 (126 m of 878), way 1140796078 (100 m of 886), way 1140796077 (101 m of 892), way 1140796076 (103 m of 899), way 1140796075 (105 m of 905).
+    static let ankeng = RealLineDepotTrace(
+        root: 6790847320,
+        nodes: [
+            Node(24.9447990, 121.4886733, .tunnel),
+            Node(24.9443688, 121.4883922, .tunnel),
+            Node(24.9441395, 121.4882490, .tunnel),
+            Node(24.9438168, 121.4880149, .tunnel),
+            Node(24.9434999, 121.4877776, .tunnel),
+            Node(24.9433911, 121.4876779, .surface),
+            Node(24.9432921, 121.4875782, .surface),
+            Node(24.9431310, 121.4873881, .surface),
+            Node(24.9430717, 121.4873168, .surface),
+            Node(24.9430086, 121.4872313, .surface),
+            Node(24.9429814, 121.4871715, .surface),
+            Node(24.9429655, 121.4871180, .surface),
+            Node(24.9429597, 121.4870601, .surface),
+            Node(24.9429661, 121.4870071, .surface),
+            Node(24.9429809, 121.4869608, .surface),
+            Node(24.9430321, 121.4868900, .surface),
+            Node(24.9430829, 121.4868487, .surface),
+            Node(24.9433079, 121.4867307, .elevated),
+            Node(24.9435847, 121.4865893, .elevated),
+            Node(24.9442685, 121.4862421, .elevated),
+            Node(24.9445526, 121.4860893, .elevated),
+            Node(24.9446663, 121.4860368, .elevated),
+            Node(24.9447678, 121.4860117, .elevated),
+            Node(24.9448813, 121.4860120, .elevated),
+            Node(24.9449805, 121.4860211, .elevated),
+            Node(24.9451047, 121.4860495, .elevated),
+            Node(24.9451898, 121.4860773, .elevated),
+            Node(24.9452916, 121.4861257, .elevated),
+            Node(24.9453978, 121.4861762, .elevated),
+            Node(24.9454738, 121.4862281, .elevated),
+            Node(24.9455158, 121.4862781, .elevated),
+            Node(24.9455466, 121.4863515, .elevated),
+            Node(24.9455640, 121.4864489, .surface),
+            Node(24.9455593, 121.4865430, .surface),
+            Node(24.9455133, 121.4866668, .surface),
+            Node(24.9454250, 121.4867499, .surface),
+            Node(24.9453045, 121.4867881, .surface),
+            Node(24.9451641, 121.4868244, .surface),
+            Node(24.9450605, 121.4868478, .surface),
+            Node(24.9449762, 121.4868750, .surface),
+            Node(24.9448431, 121.4869083, .surface),
+            Node(24.9447275, 121.4869164, .surface),
+            Node(24.9446400, 121.4868976, .surface),
+            Node(24.9445658, 121.4868909, .surface),
+            Node(24.9445167, 121.4869063, .surface),
+            Node(24.9435284, 121.4874503, .surface),
+            Node(24.9446436, 121.4868547, .surface),
+            Node(24.9445512, 121.4868439, .surface),
+            Node(24.9444936, 121.4868594, .surface),
+            Node(24.9434929, 121.4874077, .surface),
+            Node(24.9448541, 121.4868783, .surface),
+            Node(24.9447827, 121.4868590, .surface),
+            Node(24.9447288, 121.4868413, .surface),
+            Node(24.9446442, 121.4868136, .surface),
+            Node(24.9445911, 121.4868047, .surface),
+            Node(24.9445416, 121.4867963, .surface),
+            Node(24.9444741, 121.4868111, .surface),
+            Node(24.9434533, 121.4873655, .surface),
+            Node(24.9444955, 121.4867447, .surface),
+            Node(24.9444375, 121.4867353, .surface),
+            Node(24.9443852, 121.4867460, .surface),
+            Node(24.9442053, 121.4868414, .surface),
+            Node(24.9434074, 121.4873132, .surface),
+            Node(24.9446716, 121.4868158, .surface),
+            Node(24.9445622, 121.4867393, .surface),
+            Node(24.9444897, 121.4866950, .surface),
+            Node(24.9444010, 121.4866809, .surface),
+            Node(24.9443342, 121.4866884, .surface),
+            Node(24.9442831, 121.4867071, .surface),
+            Node(24.9441713, 121.4867663, .surface),
+            Node(24.9433679, 121.4872442, .surface),
+            Node(24.9444344, 121.4866611, .surface),
+            Node(24.9443839, 121.4866349, .surface),
+            Node(24.9442873, 121.4866281, .surface),
+            Node(24.9442053, 121.4866481, .surface),
+            Node(24.9441348, 121.4866858, .surface),
+            Node(24.9433122, 121.4871728, .surface),
+            Node(24.9443235, 121.4866037, .surface),
+            Node(24.9442393, 121.4865757, .surface),
+            Node(24.9441761, 121.4865864, .surface),
+            Node(24.9441080, 121.4866241, .surface),
+            Node(24.9432593, 121.4870990, .surface),
+        ],
+        berths: [
+            Berth(way: 1140796069, nodes: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45]),
+            Berth(way: 1140796072, nodes: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 46, 47, 48, 49]),
+            Berth(way: 1140796071, nodes: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 50, 51, 52, 53, 54, 55, 56, 57]),
+            Berth(way: 1140796078, nodes: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 50, 51, 52, 53, 54, 58, 59, 60, 61, 62]),
+            Berth(way: 1140796077, nodes: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 50, 51, 52, 63, 64, 65, 66, 67, 68, 69, 70]),
+            Berth(way: 1140796076, nodes: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 50, 51, 52, 63, 64, 65, 71, 72, 73, 74, 75, 76]),
+            Berth(way: 1140796075, nodes: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 50, 51, 52, 63, 64, 65, 71, 72, 77, 78, 79, 80, 81]),
+        ]
+    )
+
+    /// taiwan.pbf (358066549 bytes, sha256 72567ec424c361e137611df33c8898a6d747fe0e4bc8c61f6dfd410f421f0406),
     /// from node 7444071601: way 596563786 (286 m of 2614), way 710709313 (326 m of 2971), way 596563807 (430 m of 2011), way 596563818 (487 m of 2123), way 596563826 (679 m of 2166), way 838283790 (382 m of 2614), way 596563858 (483 m of 2107), way 660882683 (518 m of 2560), way 660882682 (317 m of 2613), way 838281835 (382 m of 2489), way 596563838 (551 m of 2227), way 596563855 (422 m of 2228).
     static let chaozhou = RealLineDepotTrace(
         root: 7444071601,
@@ -244,5 +343,23 @@ extension RealLineDepotSite {
         yard: RealLineDepotTrace.chaozhou.yard,
         sidings: RealLineDepotTrace.chaozhou.berths.count, beyond: nil, compact: true, sidingCars: 12,
         traced: .chaozhou
+    )
+
+    /// Decision 1700: the Ankeng depot (安坑機廠) on its real tracks
+    /// (``RealLineDepotTrace/ankeng``; OpenStreetMap, ODbL): the line
+    /// runs on from Shuangcheng along its real track (ways 724086716 and
+    /// 1140796057) to where it really ends (node 6790847327), its lead
+    /// goes on from there as the real one does, up the depot's
+    /// west side on its viaduct (way 724086715), round its north end and
+    /// down into the yard, where seven trains stand on the far ends of
+    /// seven real stabling tracks under the depot's deck (ways 1140796069
+    /// to 1140796078). A train from Shuangcheng runs straight in, as the
+    /// real ones do.
+    static let ankengOnRealTracks = RealLineDepotSite(
+        line: "ntalrt:K", english: "Ankeng Depot", chinese: "安坑機廠",
+        junction: (24.944799, 121.4886733),
+        yard: RealLineDepotTrace.ankeng.yard,
+        sidings: RealLineDepotTrace.ankeng.berths.count, beyond: "雙城", compact: true,
+        traced: .ankeng
     )
 }
