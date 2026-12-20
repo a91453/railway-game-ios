@@ -1732,5 +1732,23 @@ enum Map3DTrainDoorTable {
             Door(x: -6.11 ... -5.3, z: 1.14...2.9, side: 1, wall: 1.360, left: 2388..<2454),
             Door(x: 5.3...6.11, z: 1.14...2.9, side: 1, wall: 1.360, left: 2454..<2520),
         ],
+        // Decision 1710: the Tokyo Metro 1000, 1 cm inside the door
+        // faces: three 1.30 m double doors a side on every car.
+        "tokyometro-1000-cab": [
+            Door(x: -4.65 ... -3.35, z: 1.14...2.96, side: -1, wall: 1.185, right: 1642..<1772),
+            Door(x: -0.1 ... 1.2, z: 1.14...2.96, side: -1, wall: 1.185, right: 1772..<1902),
+            Door(x: 4.45...5.75, z: 1.14...2.96, side: -1, wall: 1.185, right: 1902..<2032),
+            Door(x: -4.65 ... -3.35, z: 1.14...2.96, side: 1, wall: 1.185, left: 2032..<2162),
+            Door(x: -0.1 ... 1.2, z: 1.14...2.96, side: 1, wall: 1.185, left: 2162..<2292),
+            Door(x: 4.45...5.75, z: 1.14...2.96, side: 1, wall: 1.185, left: 2292..<2422),
+        ],
+        "tokyometro-1000-mid": [
+            Door(x: -5.2 ... -3.9, z: 1.14...2.96, side: -1, wall: 1.185, right: 452..<582),
+            Door(x: -0.65 ... 0.65, z: 1.14...2.96, side: -1, wall: 1.185, right: 582..<712),
+            Door(x: 3.9...5.2, z: 1.14...2.96, side: -1, wall: 1.185, right: 712..<842),
+            Door(x: -5.2 ... -3.9, z: 1.14...2.96, side: 1, wall: 1.185, left: 842..<972),
+            Door(x: -0.65 ... 0.65, z: 1.14...2.96, side: 1, wall: 1.185, left: 972..<1102),
+            Door(x: 3.9...5.2, z: 1.14...2.96, side: 1, wall: 1.185, left: 1102..<1232),
+        ],
     ]
 }

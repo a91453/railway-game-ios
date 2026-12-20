@@ -1,0 +1,55 @@
+{
+  "comment" : "Decision 782: the models of the registered train tokyoMetro1000: FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
+  "lampCount" : 6,
+  "lamps" : "21460417640a4b73",
+  "models" : {
+    "light-set-tokyoMetro1000-car" : {
+      "hash" : "fdd460fa00bf60cd",
+      "triangles" : 96
+    },
+    "light-set-tokyoMetro1000-head" : {
+      "hash" : "100e7a548f56628d",
+      "triangles" : 92
+    },
+    "light-set-tokyoMetro1000-tail" : {
+      "hash" : "36bf8b4fbe4f158d",
+      "triangles" : 92
+    },
+    "light-set-tokyoMetro1000Far-car" : {
+      "hash" : "a00eaca47dd91cad",
+      "triangles" : 48
+    },
+    "light-set-tokyoMetro1000Far-head" : {
+      "hash" : "343f3a3be7092825",
+      "triangles" : 44
+    },
+    "light-set-tokyoMetro1000Far-tail" : {
+      "hash" : "e1ca3a9ab4e89d25",
+      "triangles" : 44
+    },
+    "set-tokyoMetro1000-car" : {
+      "hash" : "1baef15697a94b25",
+      "triangles" : 2980
+    },
+    "set-tokyoMetro1000-head" : {
+      "hash" : "4471e4982c35da3b",
+      "triangles" : 4566
+    },
+    "set-tokyoMetro1000-tail" : {
+      "hash" : "99d2a0ebca603edb",
+      "triangles" : 4566
+    },
+    "set-tokyoMetro1000Far-car" : {
+      "hash" : "71598d6dc16188e0",
+      "triangles" : 1068
+    },
+    "set-tokyoMetro1000Far-head" : {
+      "hash" : "95070d93327316f5",
+      "triangles" : 1744
+    },
+    "set-tokyoMetro1000Far-tail" : {
+      "hash" : "34df1d545e63e152",
+      "triangles" : 1744
+    }
+  }
+}
