@@ -1,6 +1,7 @@
 package io.github.a91453.railwaygame
 
 import android.content.res.AssetManager
+import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
@@ -25,7 +26,12 @@ class PackedMesh3D(
 object Scene3DAsset {
     const val TAIPEI_PACK_PATH = "scene3d/taipei_pack.m3da"
     const val VERTEX_MATERIAL_PATH = "materials/map3d_vertex.filamat"
-    private const val VERTEX_STRIDE_BYTES = 36
+    internal const val VERTEX_STRIDE_BYTES = 36
+    /** `"M3DA"` read as a little-endian `Int`. */
+    internal const val M3DA_MAGIC = 0x4144334D
+    internal const val M3DA_VERSION = 2
+    /** Magic, version, mesh count and flags. */
+    internal const val M3DA_HEADER_BYTES = 16
 
     fun loadMaterial(assets: AssetManager, path: String = VERTEX_MATERIAL_PATH): ByteBuffer {
         val raw = assets.open(path).use { it.readBytes() }
@@ -35,17 +41,26 @@ object Scene3DAsset {
         }
     }
 
-    fun loadPack(assets: AssetManager, path: String = TAIPEI_PACK_PATH): Map<String, PackedMesh3D> {
-        val raw = assets.open(path).use { it.readBytes() }
+    fun loadPack(assets: AssetManager, path: String = TAIPEI_PACK_PATH): Map<String, PackedMesh3D> =
+        loadPack(assets.open(path).use { it.readBytes() })
+
+    /**
+     * Decision 1717: a regional pack on the disk (`filesDir/assetpacks/scene3d/`),
+     * read by the same parser as the bundled one. Check it first with
+     * [RegionalM3daPackLocator.resolveReadablePackFile].
+     */
+    fun loadPack(file: File): Map<String, PackedMesh3D> = loadPack(file.readBytes())
+
+    fun loadPack(raw: ByteArray): Map<String, PackedMesh3D> {
         val buf = ByteBuffer.wrap(raw).order(ByteOrder.LITTLE_ENDIAN)
-        require(raw.size >= 16) { "M3DA pack too small: ${raw.size} bytes" }
+        require(raw.size >= M3DA_HEADER_BYTES) { "M3DA pack too small: ${raw.size} bytes" }
         require(
             raw[0] == 'M'.code.toByte() && raw[1] == '3'.code.toByte() &&
                 raw[2] == 'D'.code.toByte() && raw[3] == 'A'.code.toByte(),
         ) { "Invalid M3DA magic" }
         buf.position(4)
         val version = buf.int
-        require(version == 2) { "Unsupported M3DA version: $version" }
+        require(version == M3DA_VERSION) { "Unsupported M3DA version: $version" }
         val meshCount = buf.int
         buf.int // flags
 

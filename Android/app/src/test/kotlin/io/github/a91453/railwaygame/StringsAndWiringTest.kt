@@ -160,11 +160,11 @@ class StringsAndWiringTest {
         val english = strings("values")
         // Decision 1703 added the 20 strings of the sources tab and the 3D map's OpenStreetMap credit;
         // decision 1712 the clay overview switch's two; decision 1715 the fleet overview's and
-        // the train diagram's 17.
-        assertEquals(290, english.size)
+        // the train diagram's 17; decision 1717 the saves' health line's and the storage tab's 34.
+        assertEquals(324, english.size)
         for (folder in languages) {
             val table = strings(folder)
-            assertEquals("$folder: how many strings", 290, table.size)
+            assertEquals("$folder: how many strings", 324, table.size)
             for (name in needed) {
                 val text = table[name]
                 assertTrue("$folder lacks $name", text?.isNotBlank() == true)
@@ -191,6 +191,76 @@ class StringsAndWiringTest {
         assertTrue(
             screen.contains("SessionNotice.CRASHED_SAVES_SKIPPED_BUNDLED_OPENED -> R.string.notice_crashed_saves_skipped_demo"),
         )
+    }
+
+    @Test
+    fun decision1717_savesHealthAndStorageTab_areSaidInEveryLanguage_andWired() {
+        val needed = listOf(
+            "settings_tab_storage",
+            "save_health_healthy_fmt", "save_health_attention_title", "save_health_recovery_title",
+            "save_health_issue_damaged_fmt", "save_health_issue_paused_lines_fmt", "save_health_issue_interrupted_fmt",
+            "save_health_issue_failed_launch", "save_health_backup_present", "save_health_backup_missing",
+            "save_health_recovery_hint",
+            "storage_device_heading", "storage_free_fmt", "storage_unavailable",
+            "storage_tier_comfortable", "storage_tier_low", "storage_tier_critical",
+            "storage_saves_fmt", "storage_packs_heading", "storage_pack_usage_fmt",
+            "storage_region_taipei", "storage_region_taiwan_south", "storage_region_kansai",
+            "storage_region_kyushu", "storage_region_hong_kong", "storage_region_rovaniemi",
+            "storage_status_bundled", "storage_status_installed", "storage_status_not_installed",
+            "storage_status_damaged", "storage_status_partial",
+            "storage_cleanup_action_fmt", "storage_cleanup_hint", "storage_cleanup_done_fmt",
+        )
+        assertEquals(34, needed.toSet().size)
+        val english = strings("values")
+        for (folder in languages) {
+            val table = strings(folder)
+            for (name in needed) {
+                val text = table[name]
+                assertTrue("$folder lacks $name", text?.isNotBlank() == true)
+                // What the player reads names no file, no folder and no program.
+                for (word in listOf("m3da", ".part", "sentinel", "autosave_prev", "gamecore", ".json", "crc", "statfs", "assetpacks")) {
+                    assertFalse("$folder/$name says $word", text!!.lowercase().contains(word))
+                }
+                // No unreleased region is offered.
+                for (word in listOf("tokyo", "nagoya", "hokuriku", "東京", "名古屋", "北陸")) {
+                    assertFalse("$folder/$name names $word", text!!.lowercase().contains(word))
+                }
+            }
+        }
+        for (folder in languages.drop(1)) {
+            val table = strings(folder)
+            for (name in needed) {
+                assertTrue("$folder/$name is the English", table.getValue(name) != english.getValue(name))
+            }
+        }
+
+        val panel = source("ui/panels/InteractivePanels.kt")
+        for (name in needed) assertTrue("$name is not shown", panel.contains("R.string.$name"))
+        assertTrue(panel.contains("const val SETTINGS_TAB_STORAGE: Int = 3"))
+        assertTrue(panel.contains("if (saveHealth != null) SaveHealthBanner(report = saveHealth)"))
+        assertTrue(panel.contains("StorageTabContent("))
+        assertTrue(panel.contains("if (snapshot.reclaimableBytes > 0L) {"))
+        // Every new parameter has a default, so every caller stays as it was.
+        assertTrue(panel.contains("saveHealth: SaveHealthReport? = null,"))
+        assertTrue(panel.contains("storageSnapshot: MapPackStorageSnapshot? = null,"))
+        assertTrue(panel.contains("lastCleanupFreedBytes: Long? = null,"))
+        assertTrue(panel.contains("onCleanupStorageRemnants: () -> Unit = {},"))
+
+        // The screen reads both off the main thread and hands them in.
+        val screen = source("GameScreen.kt")
+        val leaf = screen.substring(screen.indexOf("private fun SettingsPanelLeaf("), screen.indexOf("private fun bundledAssetSize("))
+        assertTrue(leaf.contains("withContext(Dispatchers.IO)"))
+        assertTrue(leaf.contains("SaveHealthAdvisor.inspect(File(filesDir, SaveSlotRepository.SAVES_FOLDER), saveSlots)"))
+        assertTrue(leaf.contains("MapPackStorageAdvisor.inspect("))
+        assertTrue(leaf.contains("MapPackStorageAdvisor.cleanupRemnants(RegionalM3daPackLocator.packRoot(filesDir))"))
+        assertTrue(leaf.contains("StatFsStorageSpaceProbe(filesDir)"))
+        assertTrue(screen.contains("HudPanel.SETTINGS -> SettingsPanelLeaf("))
+        for (wire in listOf(
+            "saveHealth = storage.saveHealth,", "storageSnapshot = storage.snapshot,",
+            "lastCleanupFreedBytes = storage.lastCleanupFreedBytes,", "onCleanupStorageRemnants = storage.onCleanup,",
+        )) {
+            assertTrue("$wire is not wired", screen.contains(wire))
+        }
     }
 
     @Test
@@ -284,7 +354,8 @@ class StringsAndWiringTest {
         val panel = source("ui/panels/InteractivePanels.kt")
         for (name in panelStrings) assertTrue("$name is not shown", panel.contains("R.string.$name"))
         assertTrue(panel.contains("const val SETTINGS_TAB_SOURCES: Int = 2"))
-        assertTrue(panel.contains("initialTab.coerceIn(0, SETTINGS_TAB_SOURCES)"))
+        // Decision 1717 added the storage tab after it.
+        assertTrue(panel.contains("initialTab.coerceIn(0, SETTINGS_TAB_STORAGE)"))
         assertTrue(panel.contains("""const val PRIVACY_POLICY_URL: String = "https://www.alongthelinegame.com/privacy""""))
         assertTrue(panel.contains("""const val SUPPORT_URL: String = "https://www.alongthelinegame.com/support""""))
         assertTrue(panel.contains("openExternalUrl(context, PRIVACY_POLICY_URL)"))

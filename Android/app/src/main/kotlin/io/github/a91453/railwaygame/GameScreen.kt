@@ -1,5 +1,6 @@
 package io.github.a91453.railwaygame
 
+import android.content.res.AssetManager
 import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -50,6 +51,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -119,7 +121,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -2917,32 +2921,115 @@ private fun PanelBody(
             onOpenBuild = { onTogglePanel(HudPanel.BUILD) },
             onClose = onClose,
         )
-        HudPanel.SETTINGS -> SettingsSavesPanelContent(
-            themePreference = themePreference,
-            renderTier = renderTier,
-            showDevTelemetry = showDevTelemetry,
-            clayOverview = ops.clayOverview,
-            onClayOverviewChange = ops.onClayOverviewChange,
-            legacy2DEnabled = mode == ViewMode.MAP_2D,
-            showKeyboardHints = showKeyboardHints,
+        HudPanel.SETTINGS -> SettingsPanelLeaf(
             saveSlotsFlow = ops.saveSlotsFlow,
-            feedbackFlow = ops.actionFeedbackFlow,
-            initialTab = ops.settingsInitialTab,
-            currentDayProvider = { ((frameFlow.value?.seconds ?: 0L) / 86_400L + 1L).toInt().coerceAtLeast(1) },
-            onThemePreferenceChange = onThemePreferenceChange,
-            onRenderTierChange = onRenderTierChange,
-            onShowDevTelemetryChange = onShowDevTelemetryChange,
-            onLegacy2DChange = onLegacy2DChange,
-            onSaveCurrentGame = ops.onSaveCurrentGame,
-            onLoadSaveSlot = ops.onLoadSaveSlot,
-            onDeleteSaveSlot = ops.onDeleteSaveSlot,
-            onStartFreshDemo = ops.onStartFreshDemo,
-            onStartTaiwanNewGame = ops.onStartTaiwanNewGame,
-            onDismissFeedback = ops.onDismissFeedback,
-            onClose = onClose,
-        )
+        ) { storage ->
+            SettingsSavesPanelContent(
+                themePreference = themePreference,
+                renderTier = renderTier,
+                showDevTelemetry = showDevTelemetry,
+                clayOverview = ops.clayOverview,
+                onClayOverviewChange = ops.onClayOverviewChange,
+                legacy2DEnabled = mode == ViewMode.MAP_2D,
+                showKeyboardHints = showKeyboardHints,
+                saveSlotsFlow = ops.saveSlotsFlow,
+                feedbackFlow = ops.actionFeedbackFlow,
+                initialTab = ops.settingsInitialTab,
+                currentDayProvider = { ((frameFlow.value?.seconds ?: 0L) / 86_400L + 1L).toInt().coerceAtLeast(1) },
+                onThemePreferenceChange = onThemePreferenceChange,
+                onRenderTierChange = onRenderTierChange,
+                onShowDevTelemetryChange = onShowDevTelemetryChange,
+                onLegacy2DChange = onLegacy2DChange,
+                onSaveCurrentGame = ops.onSaveCurrentGame,
+                onLoadSaveSlot = ops.onLoadSaveSlot,
+                onDeleteSaveSlot = ops.onDeleteSaveSlot,
+                onStartFreshDemo = ops.onStartFreshDemo,
+                onStartTaiwanNewGame = ops.onStartTaiwanNewGame,
+                onDismissFeedback = ops.onDismissFeedback,
+                onClose = onClose,
+                saveHealth = storage.saveHealth,
+                storageSnapshot = storage.snapshot,
+                lastCleanupFreedBytes = storage.lastCleanupFreedBytes,
+                onCleanupStorageRemnants = storage.onCleanup,
+            )
+        }
         HudPanel.NONE -> Unit
     }
+}
+
+/** Decision 1717: what the settings panel shows of the saves' health and the device's storage. */
+private class SettingsStorageState(
+    val saveHealth: SaveHealthReport?,
+    val snapshot: MapPackStorageSnapshot?,
+    val lastCleanupFreedBytes: Long?,
+    val onCleanup: () -> Unit,
+)
+
+/**
+ * Decision 1717: reads the saves' health ([SaveHealthAdvisor]) whenever the
+ * slots change and the storage figures ([MapPackStorageAdvisor]) when the
+ * panel opens and after a cleanup, both on [Dispatchers.IO], keeping the last
+ * answer on screen while the next is read; the panel never waits on a file.
+ */
+@Composable
+private fun SettingsPanelLeaf(
+    saveSlotsFlow: StateFlow<List<SaveSlotSummary>>,
+    content: @Composable (SettingsStorageState) -> Unit,
+) {
+    val context = LocalContext.current
+    val appContext = remember(context) { context.applicationContext }
+    val filesDir = remember(appContext) { appContext.filesDir }
+    val saveSlots by saveSlotsFlow.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    var saveHealth by remember { mutableStateOf<SaveHealthReport?>(null) }
+    var snapshot by remember { mutableStateOf<MapPackStorageSnapshot?>(null) }
+    var lastFreed by remember { mutableStateOf<Long?>(null) }
+    var storageRevision by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(saveSlots, storageRevision) {
+        saveHealth = withContext(Dispatchers.IO) {
+            runCatching {
+                SaveHealthAdvisor.inspect(File(filesDir, SaveSlotRepository.SAVES_FOLDER), saveSlots)
+            }.getOrNull()
+        }
+    }
+    LaunchedEffect(storageRevision) {
+        snapshot = withContext(Dispatchers.IO) {
+            runCatching {
+                MapPackStorageAdvisor.inspect(
+                    packRoot = RegionalM3daPackLocator.packRoot(filesDir),
+                    bundledEstimateBytes = RegionalM3daPackLocator.TAIPEI_BUNDLED_ESTIMATE_BYTES,
+                    probe = StatFsStorageSpaceProbe(filesDir),
+                    bundledAssetSize = { path -> bundledAssetSize(appContext.assets, path) },
+                )
+            }.getOrNull()
+        }
+    }
+    val onCleanup: () -> Unit = remember(filesDir) {
+        {
+            scope.launch {
+                val result = withContext(Dispatchers.IO) {
+                    runCatching { MapPackStorageAdvisor.cleanupRemnants(RegionalM3daPackLocator.packRoot(filesDir)) }.getOrNull()
+                }
+                lastFreed = result?.freedBytes
+                storageRevision += 1
+            }
+        }
+    }
+    content(SettingsStorageState(saveHealth, snapshot, lastFreed, onCleanup))
+}
+
+/**
+ * Decision 1717: a bundled asset's size, `null` when the APK does not carry it.
+ * A compressed asset has no file descriptor; its size is then decision 1716's measure.
+ */
+private fun bundledAssetSize(assets: AssetManager, path: String): Long? {
+    val folder = path.substringBeforeLast('/', "")
+    val name = path.substringAfterLast('/')
+    val present = runCatching { assets.list(folder)?.contains(name) == true }.getOrDefault(false)
+    if (!present) return null
+    return runCatching { assets.openFd(path).use { it.length } }.getOrNull()
+        ?: RegionalM3daPackLocator.TAIPEI_BUNDLED_ESTIMATE_BYTES
 }
 
 @Composable
