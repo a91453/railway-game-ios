@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Checks player-facing Swift string literals and String Catalog values for
-prohibited Japanese / Traditional Chinese railway terminology (decision 1645).
+"""Checks player-facing Swift string literals, String Catalog values, and
+Android `values*/strings.xml` resources for prohibited Japanese / Traditional
+Chinese railway terminology (decisions 1645 & 1670).
 
     python3 -I tools/translations/check_terms.py --check
     python3 -I tools/translations/check_terms.py --selftest
@@ -9,8 +10,10 @@ Scans all `.swift` files under `Sources/GamePresentation/` (including the
 Japanese translation shards `Translations/Japanese_*.swift`) and
 `RailwayGameApp/Views/`, skipping `TrilingualRailGlossarySpec.swift` which
 holds the glossary's `prohibitedAliases` test fixtures, plus
-`RailwayGameApp/Resources/Localizable.xcstrings`. Only string literal contents
-are checked; `//` and nested `/* ... */` comments are ignored.
+`RailwayGameApp/Resources/Localizable.xcstrings` and
+`Android/app/src/main/res/values*/strings.xml`. Only string contents are
+checked; Swift `//` / nested `/* ... */` comments and XML `<!-- ... -->`
+comments are ignored.
 """
 
 import argparse
@@ -20,11 +23,13 @@ import os
 import re
 import sys
 import tempfile
+from xml.parsers import expat
 
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SCAN_DIRS = ("Sources/GamePresentation", "RailwayGameApp/Views")
 SCAN_CATALOGS = ("RailwayGameApp/Resources/Localizable.xcstrings",)
+SCAN_ANDROID_RES_DIRS = ("Android/app/src/main/res",)
 # Glossary contract file intentionally lists prohibited aliases as fixtures.
 SKIP_FILES = frozenset({
     "Sources/GamePresentation/TrilingualRailGlossarySpec.swift",
@@ -39,11 +44,13 @@ class TermRule:
     note: str
 
 
-# Prohibited terms audited in App Store 1.0 l10n review (decisions 1641 & 1645).
+# Prohibited terms audited in App Store 1.0 l10n review (decisions 1641, 1645 & 1670).
 RULES: tuple[TermRule, ...] = (
     TermRule("台湾鉄道", re.compile(r"台湾鉄道"), "台鉄", "Unify TRA Japanese name with translation table"),
     TermRule("台北メトロ", re.compile(r"台北メトロ"), "台北MRT", "Unify Taipei Metro Japanese name"),
     TermRule("桃園メトロ", re.compile(r"桃園メトロ"), "桃園空港MRT", "Unify Taoyuan Airport MRT Japanese name"),
+    TermRule("桃園空港メトロ", re.compile(r"桃園空港メトロ"), "桃園空港MRT", "Unify Taoyuan Airport MRT Japanese name"),
+    TermRule("新北メトロ", re.compile(r"新北メトロ"), "新北MRT", "Unify New Taipei Metro Japanese name"),
     TermRule("台中メトロ", re.compile(r"台中メトロ"), "台中MRT", "Unify Taichung Metro Japanese name"),
     TermRule("高雄メトロ", re.compile(r"高雄メトロ"), "高雄MRT", "Unify Kaohsiung Metro Japanese name"),
     TermRule("香港鉄路", re.compile(r"香港鉄路"), "MTR / 香港MTR", "Unify MTR Japanese name"),
@@ -253,6 +260,85 @@ def scan_xcstrings_file(abs_path: str, rel_path: str, rules: tuple[TermRule, ...
     return violations
 
 
+def scan_android_strings_xml(abs_path: str, rel_path: str, rules: tuple[TermRule, ...] = RULES) -> list[Violation]:
+    """Scans `<string>` and `<item>` values in an Android `strings.xml` file,
+    ignoring XML comments and reporting exact 1-based line numbers.
+    """
+    with open(abs_path, "rb") as f:
+        raw_bytes = f.read()
+
+    parser = expat.ParserCreate()
+    violations: list[Violation] = []
+    # Active entry being collected: [tag_name, entry_label, chunks_of_(line, text)]
+    active: list | None = None
+    active_depth = 0
+    container_name = ""
+
+    def start_element(name: str, attrs: dict[str, str]) -> None:
+        nonlocal active, active_depth, container_name
+        if active is not None:
+            active_depth += 1
+            return
+        if name in ("string-array", "plurals"):
+            container_name = attrs.get("name", "")
+        elif name == "string":
+            active = ["string", attrs.get("name", ""), []]
+            active_depth = 1
+        elif name == "item":
+            quantity = attrs.get("quantity", "")
+            label = f"{container_name}[{quantity}]" if quantity else (container_name or "item")
+            active = ["item", label, []]
+            active_depth = 1
+
+    def char_data(data: str) -> None:
+        if active is not None:
+            active[2].append((parser.CurrentLineNumber, data))
+
+    def end_element(name: str) -> None:
+        nonlocal active, active_depth, container_name
+        if active is not None:
+            active_depth -= 1
+            if active_depth == 0:
+                _, label, chunks = active
+                active = None
+                if not chunks:
+                    return
+                # Reconstruct per-line text segments with exact 1-based line numbers.
+                line_bufs: dict[int, list[str]] = {}
+                for chunk_line, text in chunks:
+                    parts = text.split("\n")
+                    # Expat's CurrentLineNumber for multiline data can point at the
+                    # start of the chunk; advance line number per embedded newline.
+                    for offset, part in enumerate(parts):
+                        if part:
+                            line_bufs.setdefault(chunk_line + offset, []).append(part)
+                for line_no in sorted(line_bufs):
+                    line_text = "".join(line_bufs[line_no])
+                    for rule in rules:
+                        if rule.pattern.search(line_text):
+                            snippet = f"{label}: {line_text.strip()}" if label else line_text.strip()
+                            if len(snippet) > 120:
+                                snippet = snippet[:117] + "..."
+                            violations.append(
+                                Violation(
+                                    path=rel_path,
+                                    line=line_no,
+                                    term=rule.term,
+                                    preferred=rule.preferred,
+                                    snippet=snippet,
+                                )
+                            )
+            return
+        if name in ("string-array", "plurals"):
+            container_name = ""
+
+    parser.StartElementHandler = start_element
+    parser.CharacterDataHandler = char_data
+    parser.EndElementHandler = end_element
+    parser.Parse(raw_bytes, True)
+    return violations
+
+
 def scan_repo(root: str = ROOT, rules: tuple[TermRule, ...] = RULES) -> tuple[int, list[Violation]]:
     files_scanned = 0
     violations: list[Violation] = []
@@ -275,6 +361,18 @@ def scan_repo(root: str = ROOT, rules: tuple[TermRule, ...] = RULES) -> tuple[in
         if os.path.isfile(abs_path):
             files_scanned += 1
             violations.extend(scan_xcstrings_file(abs_path, rel_cat, rules))
+    for rel_res in SCAN_ANDROID_RES_DIRS:
+        res_base = os.path.join(root, rel_res)
+        if not os.path.isdir(res_base):
+            continue
+        for bucket in sorted(os.listdir(res_base)):
+            if bucket != "values" and not bucket.startswith("values-"):
+                continue
+            abs_path = os.path.join(res_base, bucket, "strings.xml")
+            if os.path.isfile(abs_path):
+                rel_path = os.path.relpath(abs_path, root).replace(os.sep, "/")
+                files_scanned += 1
+                violations.extend(scan_android_strings_xml(abs_path, rel_path, rules))
     return files_scanned, violations
 
 
@@ -290,11 +388,11 @@ def run_selftest() -> int:
 
     # 2. Comments (single-line and nested block) are ignored.
     comment_src = """\
-// 台湾鉄道 台北メトロ 折返し 閉そく 端站
+// 台湾鉄道 台北メトロ 桃園空港メトロ 新北メトロ 折返し 閉そく 端站
 /* outer 桃園メトロ
    /* nested 台中メトロ 高雄メトロ */
    香港鉄路 軽鉄 区間閉鎖 */
-let ok = "台鉄・台北MRT・桃園空港MRT・台中MRT・高雄MRT・香港MTR・ライトレール・折り返し・閉塞・運転見合わせ・終點站"
+let ok = "台鉄・台北MRT・桃園空港MRT・新北MRT・台中MRT・高雄MRT・香港MTR・ライトレール・折り返し・閉塞・運転見合わせ・終點站"
 """
     hits = []
     for ln, chunk in extract_swift_string_segments(comment_src):
@@ -352,12 +450,50 @@ let ok = "台鉄・台北MRT・桃園空港MRT・台中MRT・高雄MRT・香港M
             ("RailwayGameApp/Resources/Localizable.xcstrings", "高雄メトロ"),
         }, f"Bad repo hits: {repo_hits}"
 
-    print(f"selftest passed ({len(RULES)} rules, 6 test groups)")
+    # 7. Android values*/strings.xml scanning catches prohibited terms with exact
+    # line numbers, ignores XML comments, and allows 頭端站.
+    with tempfile.TemporaryDirectory() as tmp:
+        res = os.path.join(tmp, "Android/app/src/main/res")
+        for bucket in ("values", "values-ja", "values-zh-rTW"):
+            os.makedirs(os.path.join(res, bucket))
+        with open(os.path.join(res, "values/strings.xml"), "w", encoding="utf-8") as f:
+            f.write('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <string name="app_name">Railway Game</string>\n</resources>\n')
+        with open(os.path.join(res, "values-ja/strings.xml"), "w", encoding="utf-8") as f:
+            f.write(
+                '<?xml version="1.0" encoding="utf-8"?>\n'
+                '<resources>\n'
+                '    <!-- 台北メトロ 桃園空港メトロ 新北メトロ -->\n'
+                '    <string name="ok_line">台北MRT 板南線</string>\n'
+                '    <string name="bad_tymc">桃園空港メトロ</string>\n'
+                '    <string name="bad_ntmc">新北メトロ 環状線</string>\n'
+                '    <string name="bad_trtc">台北メトロ 文湖線</string>\n'
+                '</resources>\n'
+            )
+        with open(os.path.join(res, "values-zh-rTW/strings.xml"), "w", encoding="utf-8") as f:
+            f.write(
+                '<?xml version="1.0" encoding="utf-8"?>\n'
+                '<resources>\n'
+                '    <string name="stub_ok">圓頂頭端站大廳</string>\n'
+                '    <string name="bad_term">端站折返時間不足</string>\n'
+                '</resources>\n'
+            )
+        count, android_hits = scan_repo(tmp)
+        assert count == 3, f"Expected 3 Android XML files, got {count}"
+        assert [(h.path, h.line, h.term) for h in android_hits] == [
+            ("Android/app/src/main/res/values-ja/strings.xml", 5, "桃園空港メトロ"),
+            ("Android/app/src/main/res/values-ja/strings.xml", 6, "新北メトロ"),
+            ("Android/app/src/main/res/values-ja/strings.xml", 7, "台北メトロ"),
+            ("Android/app/src/main/res/values-zh-rTW/strings.xml", 4, "端站"),
+        ], f"Bad Android XML hits: {android_hits}"
+
+    print(f"selftest passed ({len(RULES)} rules, 7 test groups)")
     return 0
 
 
 def main(argv: list[str]) -> int:
-    parser = argparse.ArgumentParser(description="Check Swift string literals for prohibited railway terminology.")
+    parser = argparse.ArgumentParser(
+        description="Check Swift string literals, String Catalogs, and Android strings.xml for prohibited railway terminology."
+    )
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--check", action="store_true", help="Scan the repository and exit non-zero on violations.")
     mode.add_argument("--selftest", action="store_true", help="Run built-in unit tests.")

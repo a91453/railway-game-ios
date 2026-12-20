@@ -91,15 +91,22 @@ data class SceneFocusTarget(
 class Camera3DControlBridge {
     private var panHandler: ((Float, Float) -> Unit)? = null
     private var zoomHandler: ((Double) -> Unit)? = null
+    private var focusHandler: ((Float, Float) -> Unit)? = null
 
-    internal fun bind(onPan: (Float, Float) -> Unit, onZoom: (Double) -> Unit) {
+    internal fun bind(
+        onPan: (Float, Float) -> Unit,
+        onZoom: (Double) -> Unit,
+        onFocus: ((Float, Float) -> Unit)? = null,
+    ) {
         panHandler = onPan
         zoomHandler = onZoom
+        focusHandler = onFocus
     }
 
     internal fun unbind() {
         panHandler = null
         zoomHandler = null
+        focusHandler = null
     }
 
     fun panScreenDp(dxDp: Float, dyDp: Float) {
@@ -108,6 +115,15 @@ class Camera3DControlBridge {
 
     fun zoomByFactor(factor: Double) {
         zoomHandler?.invoke(factor)
+    }
+
+    /**
+     * Decision 1672: moves the camera's ground target to scene ([x], [z]),
+     * keeping heading, pitch and distance (the 3D small map's tap and drag).
+     */
+    fun focusWorld(x: Float, z: Float) {
+        if (!x.isFinite() || !z.isFinite()) return
+        focusHandler?.invoke(x, z)
     }
 }
 
@@ -142,11 +158,17 @@ fun FilamentMap3D(
     onRequestCorridor: (Float, Float) -> Unit,
     onStats: (Stats3D) -> Unit,
     onResolvedTrackedTrain: (Long) -> Unit = {},
+    /**
+     * Decision 1672: the orbit camera at most ten times a second, and only when
+     * it moved (the 3D small map's field-of-view fan). Runs on the main thread.
+     */
+    onCameraOrbit: ((CameraOrbitalState) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val latestOnStationTap by rememberUpdatedState(onStationTap)
+    val latestOnCameraOrbit by rememberUpdatedState(onCameraOrbit)
     val controller = remember(preferOpenGL) {
         FilamentTaipeiController(
             context = context,
@@ -155,6 +177,7 @@ fun FilamentMap3D(
             onStats = onStats,
             onResolvedTrackedTrain = onResolvedTrackedTrain,
             onStationTap = { stationIdx -> latestOnStationTap?.invoke(stationIdx) },
+            onCameraOrbit = { orbit -> latestOnCameraOrbit?.invoke(orbit) },
         )
     }
 
@@ -201,7 +224,7 @@ fun FilamentMap3D(
     }
 
     DisposableEffect(controller, cameraBridge) {
-        cameraBridge?.bind(controller::panByDp, controller::zoomByFactor)
+        cameraBridge?.bind(controller::panByDp, controller::zoomByFactor, controller::focusKeepingOrbit)
         onDispose {
             cameraBridge?.unbind()
         }
@@ -236,6 +259,7 @@ private class FilamentTaipeiController(
     private val onStats: (Stats3D) -> Unit,
     private val onResolvedTrackedTrain: (Long) -> Unit,
     private val onStationTap: (Int) -> Unit,
+    private val onCameraOrbit: (CameraOrbitalState) -> Unit = {},
 ) {
     private class GpuMesh(
         val vertexBuffer: VertexBuffer,
@@ -698,6 +722,40 @@ private class FilamentTaipeiController(
         maybeRequestCorridor(x, z)
     }
 
+    /** Decision 1672: the 3D small map moves the ground target only; heading, pitch and distance stay. */
+    fun focusKeepingOrbit(x: Float, z: Float) {
+        if (destroyed || !x.isFinite() || !z.isFinite()) return
+        if (currentPreset == CameraPreset3D.LIVE_TRAIN) {
+            currentPreset = CameraPreset3D.TAIPEI
+            trackedTrainId = null
+        }
+        targetX = x.toDouble()
+        targetZ = z.toDouble()
+        maybeRequestCorridor(x, z)
+    }
+
+    private var lastOrbitPublishNanos = 0L
+    private var publishedOrbit: CameraOrbitalState? = null
+
+    /** Decision 1672: hands the orbit to [onCameraOrbit] at most every 100 ms, and only when it changed. */
+    private fun publishCameraOrbit(frameTimeNanos: Long) {
+        if (frameTimeNanos - lastOrbitPublishNanos < 100_000_000L) return
+        val orbit = CameraOrbitalState(
+            targetX = targetX,
+            targetY = targetY,
+            targetZ = targetZ,
+            yawDeg = yawDeg,
+            pitchDeg = pitchDeg,
+            distance = distance,
+            viewportWidth = viewportWidth,
+            viewportHeight = viewportHeight,
+        )
+        lastOrbitPublishNanos = frameTimeNanos
+        if (orbit == publishedOrbit) return
+        publishedOrbit = orbit
+        onCameraOrbit(orbit)
+    }
+
     fun setRenderTier(tier: RenderTier3D) {
         if (destroyed) return
         val eco = tier == RenderTier3D.LOW_POWER
@@ -1115,6 +1173,7 @@ private class FilamentTaipeiController(
 
         val cpuStart = System.nanoTime()
         updateTrainsAndCamera(frameTimeNanos)
+        publishCameraOrbit(frameTimeNanos)
         applyDayNightLighting(latestFrame, frameTimeNanos)
 
         val drew = renderer.beginFrame(sc, frameTimeNanos)

@@ -229,6 +229,7 @@ extension TranslationTable {
 3D Visualisation Map	3D Visualisation Map
 3D circling	3D周回
 3D cities refresh streetscape buildings, and the Hong Kong map pack adds footbridges and retaining slopes.	3Dの街並みの建物を一新し、香港マップパックに歩道橋と法面を追加しました。
+3D cities upgrade street furniture, market and park props, emergency and works vehicles, harbor boats and gantry cranes, shops, civic halls, and residential and Nordic houses.	3Dの街並みで街路小物、市場や公園の設備、緊急・工事車両、港湾の船舶やガントリークレーン、商店・公共施設・住宅と北欧民家を刷新しました。
 3D follow cameras now lead moving trains smoothly ahead, tunnel portal wingwalls clear adjacent tracks, and train cars light up sequentially entering tunnels.	3D追尾カメラが進行方向へ自然に先読みし、斜交トンネル坑口の擁壁が隣接線路を避け、トンネル出入時の車内灯が1両ずつ点灯・消灯します。
 3D following a train	3D列車追従
 3D frames on screen	3Dの画面表示フレーム
@@ -242,6 +243,7 @@ extension TranslationTable {
 3D routes add landscape ambience, tunnel, crossing and curve rail SFX, and four shared melody voices selectable in Settings.	3Dマップに沿線の自然環境音やトンネル・踏切・カーブの走行音を追加し、設定で4種類のメロディ音色を選べるようになりました。
 3D scene builds (oldest first):	3Dシーン構築（古い順）：
 3D trees now sway in the breeze and shift leaf colors through the seasons; roofs and roads glisten in rain while staying dry under canopies.	3Dの樹木が風で揺れて季節ごとに葉の色が変わり、雨天時は屋根や路面が濡れて反射し、ホーム屋根や高架下は乾いたままになります。
+3D view adds a corner minimap with a live viewing cone, natural horizon fade, optional Clay Overview mode, and urban and harbor ambience with worksite sound effects.	3D画面に視野扇形付きの隅ミニマップ、遠景の自然な霞み、白模型俯瞰モードを追加し、都会・港湾の環境音と工事効果音も収録しました。
 4 Tracks	4線
 4.033 km · 4 stations and 2 angle stations	4.033 km · 4駅と角度変更所2か所
 5 min earlier	5分早める
