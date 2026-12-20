@@ -18,15 +18,12 @@ internal const val TRAIN_MODEL_POOL_STEP = 8
 /** At most this many train models are made in one frame, so no frame stalls making them all. */
 internal const val TRAIN_MODELS_MADE_PER_FRAME = 16
 
-/** The train models the 3D map has. */
-internal enum class TrainModelVariant { EXPRESS, COMMUTER }
-
 /**
- * The model train [trainId] is drawn with: by its own number, so a train
- * keeps its model when its row or its place among the drawn trains changes.
+ * The train models the 3D map has. Decision 1719: [INTERCITY] (the TRA
+ * EMU3000) joined the two Airport MRT trains; which one a train is drawn
+ * with is [TrainVariantResolver]'s answer from its line, not its number.
  */
-internal fun trainModelVariant(trainId: Long): TrainModelVariant =
-    if (Math.floorMod(trainId, 3L) == 0L) TrainModelVariant.EXPRESS else TrainModelVariant.COMMUTER
+internal enum class TrainModelVariant { EXPRESS, COMMUTER, INTERCITY }
 
 /**
  * Picks the rows of [GameCoreNative.trains3d] to draw, at most [maxDrawn].

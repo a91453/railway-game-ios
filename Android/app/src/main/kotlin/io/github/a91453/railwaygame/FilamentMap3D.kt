@@ -41,6 +41,7 @@ import com.google.android.filament.Renderer
 import com.google.android.filament.Scene
 import com.google.android.filament.Skybox
 import com.google.android.filament.SwapChain
+import com.google.android.filament.Texture
 import com.google.android.filament.ToneMapper
 import com.google.android.filament.VertexBuffer
 import com.google.android.filament.View
@@ -48,6 +49,7 @@ import com.google.android.filament.Viewport
 import com.google.android.filament.android.DisplayHelper
 import com.google.android.filament.android.UiHelper
 import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.util.ArrayDeque
 import kotlin.math.PI
 import kotlin.math.abs
@@ -176,6 +178,13 @@ fun FilamentMap3D(
      * [GameSession.requestCarPoses]. Runs on the main thread.
      */
     onCarPoseTrainsChange: ((IntArray) -> Unit)? = null,
+    /**
+     * Decision 1719: [GameSession.lines] and [GameSession.trainLines], so each
+     * live train is drawn with its line's kind of model ([TrainVariantResolver]);
+     * without them a train is drawn by its length alone.
+     */
+    linesFlow: StateFlow<List<LineSummary>>? = null,
+    trainLinesFlow: StateFlow<Map<Long, Int>>? = null,
 ) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -204,6 +213,20 @@ fun FilamentMap3D(
     }
     LaunchedEffect(controller, frameFlow) {
         frameFlow.collect { controller.updateFrame(it) }
+    }
+    LaunchedEffect(controller, linesFlow) {
+        if (linesFlow == null) {
+            controller.updateLines(emptyList())
+        } else {
+            linesFlow.collect { controller.updateLines(it) }
+        }
+    }
+    LaunchedEffect(controller, trainLinesFlow) {
+        if (trainLinesFlow == null) {
+            controller.updateTrainLines(emptyMap())
+        } else {
+            trainLinesFlow.collect { controller.updateTrainLines(it) }
+        }
     }
     LaunchedEffect(controller, followedTrainFlow) {
         if (followedTrainFlow == null) {
@@ -321,7 +344,13 @@ private class FilamentTaipeiController(
     private val material: Material
     private val matCity: MaterialInstance
     private val matTrain: MaterialInstance
-    private val skybox: Skybox
+    private var skybox: Skybox
+    // Decision 1719: the sky's cubemap (SkyboxGradientBuilder), uploaded only when
+    // its key changes; `null` once it failed, and the sky is then one flat colour.
+    private var skyboxTexture: Texture? = null
+    private var skyboxKey: SkyboxPaletteKey? = null
+    private val skyboxBytes = ByteArray(SkyboxGradientBuilder.byteCount())
+    private var skyExposure: Float = 0f
     private var indirectLight: IndirectLight
     private val retiredIndirectLights = ArrayDeque<Pair<Long, IndirectLight>>()
     private val sunEntity: Int
@@ -354,6 +383,11 @@ private class FilamentTaipeiController(
     private val liveUsed = IntArray(TrainModelVariant.entries.size)
     private val livePlaced = IntArray(TrainModelVariant.entries.size)
     private val trainBudget = TrainRenderBudget()
+    // Decision 1719: each live train's model by its line (TrainVariantResolver),
+    // which models loaded, and the model of each train drawn this frame.
+    private val trainVariants = TrainVariantTable()
+    private val trainModelAvailable = BooleanArray(TrainModelVariant.entries.size)
+    private val drawnKinds = IntArray(trainBudget.maxDrawn)
     // Decision 1712: the drawn trains' numbers (told when they change) and one car's matrix.
     private val carPoseTrainScratch = IntArray(MAX_DRAWN_TRAINS)
     private val carPoseTrainRequest = CarPoseTrainRequest()
@@ -464,8 +498,13 @@ private class FilamentTaipeiController(
             color = floatArrayOf(0.80f, 0.88f, 0.94f)
         }
 
-        // Dynamic skybox driven by GameCore time-of-day (Map3DLighting)
-        skybox = Skybox.Builder().color(0.70f, 0.83f, 0.93f, 1.0f).build(engine)
+        // Decision 1719: a sky cubemap from horizon to zenith with the sun's glow,
+        // driven by GameCore's time of day (Map3DLighting); one flat colour if the
+        // device cannot make it.
+        skyExposure = SkyboxGradientBuilder.filamentExposure(camera.aperture, camera.shutterSpeed, camera.sensitivity)
+        skyboxTexture = createSkyboxTexture()
+        skybox = skyboxTexture?.let { Skybox.Builder().environment(it).build(engine) }
+            ?: Skybox.Builder().color(0.70f, 0.83f, 0.93f, 1.0f).build(engine)
         scene.skybox = skybox
 
         // Sky-to-ground 2-band Spherical Harmonics ambient light (updated dynamically)
@@ -476,6 +515,10 @@ private class FilamentTaipeiController(
             daylight = 1f,
         )
         scene.indirectLight = indirectLight
+        uploadSky(INITIAL_SKY.copy(linearScale = SkyboxGradientBuilder.fitLinearScale(
+            INITIAL_SKY.zenith, INITIAL_SKY.horizon, INITIAL_SKY.ground, INITIAL_SKY.sunGlow,
+            skyLuminance = 22_000f * skyExposure,
+        )))
 
         // Warm Taipei sunlight with cascaded soft shadows (updated every frame from GameCore clock)
         sunEntity = EntityManager.get().create()
@@ -562,6 +605,12 @@ private class FilamentTaipeiController(
         if (c1000 != null && m1000 != null) {
             trainModelMeshes[TrainModelVariant.COMMUTER.ordinal] = TrainModelMeshes(c1000, m1000)
         }
+        // Decision 1719: the TRA EMU3000 for intercity trains (TrainVariantResolver);
+        // without it they fall back to the express, then the commuter model.
+        if (cEmu != null && mEmu != null) {
+            trainModelMeshes[TrainModelVariant.INTERCITY.ordinal] = TrainModelMeshes(cEmu, mEmu)
+        }
+        for (kind in trainModelAvailable.indices) trainModelAvailable[kind] = trainModelMeshes[kind] != null
         // Showcase consists gliding along the Taipei Main Station elevated viaduct (z = -58 m, y = 16.2 m)
         if (cEmu != null && mEmu != null) {
             showcaseConsists.add(createConsist(cEmu, mEmu, cars = 6, carPitch = 20.6f, attach = false))
@@ -773,6 +822,16 @@ private class FilamentTaipeiController(
 
     fun updateFrame(frame: WorldFrame?) {
         latestFrame = frame
+    }
+
+    /** Decision 1719: the lines, for each live train's model. */
+    fun updateLines(lines: List<LineSummary>) {
+        trainVariants.setLines(lines)
+    }
+
+    /** Decision 1719: which line each train runs on, for its model. */
+    fun updateTrainLines(trainLines: Map<Long, Int>) {
+        trainVariants.setTrainLines(trainLines)
     }
 
     fun updateFollowedTrain(state: TrainFollowState?) {
@@ -1303,9 +1362,20 @@ private class FilamentTaipeiController(
         liveNeeded.fill(0)
         var poseTrains = 0
         if (frame != null) {
+            val followedState = followedTrain
             for (place in 0 until drawn) {
-                val id = trainIdAt(frame.trains3d, trainBudget.rowAt(place))
-                liveNeeded[trainModelVariant(id).ordinal] += 1
+                val row = trainBudget.rowAt(place)
+                val id = trainIdAt(frame.trains3d, row)
+                // Decision 1719: by the train's line and length, never its number.
+                val cars = frame.trains3d[row * GameCoreNative.TRAIN_3D_STRIDE + 6]
+                val kind = trainVariants.variantOf(
+                    id,
+                    if (cars.isFinite()) cars.toInt() else 0,
+                    followedState,
+                    trainModelAvailable,
+                ).ordinal
+                drawnKinds[place] = kind
+                liveNeeded[kind] += 1
                 if (id in 0L..Int.MAX_VALUE.toLong() && poseTrains < carPoseTrainScratch.size) {
                     carPoseTrainScratch[poseTrains++] = id.toInt()
                 }
@@ -1328,7 +1398,7 @@ private class FilamentTaipeiController(
                     targetZ = tz.toDouble()
                     maybeRequestCorridor(tx, tz)
                 }
-                val kind = trainModelVariant(trainIdAt(frame.trains3d, row)).ordinal
+                val kind = drawnKinds[place]
                 val pool = livePools[kind]
                 // No model for it this frame (the next frames make more, the nearest
                 // trains first; or its meshes did not load): the train is not drawn.
@@ -1512,7 +1582,15 @@ private class FilamentTaipeiController(
         val zenLinG = srgbToLinear((skyZenithG * fogGradeG).coerceIn(0f, 1f))
         val zenLinB = srgbToLinear((skyZenithB * fogGradeB).coerceIn(0f, 1f))
 
-        skybox.setColor(horLinR, horLinG, horLinB, 1.0f)
+        updateSky(
+            zenith = SkyRgb((skyZenithR * fogGradeR).coerceIn(0f, 1f), (skyZenithG * fogGradeG).coerceIn(0f, 1f), (skyZenithB * fogGradeB).coerceIn(0f, 1f)),
+            horizon = SkyRgb((skyHorizonR * fogGradeR).coerceIn(0f, 1f), (skyHorizonG * fogGradeG).coerceIn(0f, 1f), (skyHorizonB * fogGradeB).coerceIn(0f, 1f)),
+            groundLight = SkyRgb(groundLightR, groundLightG, groundLightB),
+            sunDirX = sunDirX, sunDirY = sunDirY, sunDirZ = sunDirZ,
+            sunGlow = max(sunTintR, max(sunTintG, sunTintB)),
+            ambientLux = ambientLux,
+            flatR = horLinR, flatG = horLinG, flatB = horLinB,
+        )
         renderer.clearOptions = renderer.clearOptions.apply {
             setClearColor(horLinR.toDouble(), horLinG.toDouble(), horLinB.toDouble(), 1.0)
         }
@@ -1538,6 +1616,93 @@ private class FilamentTaipeiController(
         }
         updateParams(matCity)
         updateParams(matTrain)
+    }
+
+    /**
+     * Decision 1719: the sky for this frame. The ground below the horizon is
+     * the horizon darkened as iOS's mirrors see it (× 0.55), a little toward the
+     * hemisphere's ground colour; the sun's glow is how much of the sun shows
+     * (its tint, 0 below the horizon). The cubemap is uploaded only when its
+     * key changes; with no cubemap, the flat horizon colour as before.
+     */
+    private fun updateSky(
+        zenith: SkyRgb,
+        horizon: SkyRgb,
+        groundLight: SkyRgb,
+        sunDirX: Float, sunDirY: Float, sunDirZ: Float,
+        sunGlow: Float,
+        ambientLux: Float,
+        flatR: Float, flatG: Float, flatB: Float,
+    ) {
+        if (skyboxTexture == null) {
+            skybox.setColor(flatR, flatG, flatB, 1.0f)
+            return
+        }
+        val groundPeak = groundLight.peak()
+        fun groundOf(h: Float, g: Float): Float {
+            val hue = if (groundPeak > 0.001f) (g / groundPeak).coerceIn(0f, 1f) else 1f
+            return (h * 0.55f * (0.7f + 0.3f * hue)).coerceIn(0f, 1f)
+        }
+        val ground = SkyRgb(groundOf(horizon.r, groundLight.r), groundOf(horizon.g, groundLight.g), groundOf(horizon.b, groundLight.b))
+        val glow = if (sunGlow.isFinite()) sunGlow.coerceIn(0f, 1f) else 0f
+        val scale = SkyboxGradientBuilder.fitLinearScale(zenith, horizon, ground, glow, ambientLux * skyExposure)
+        if (!uploadSky(SkyboxPalette(zenith, horizon, ground, sunDirX, sunDirY, sunDirZ, glow, scale))) {
+            skybox.setColor(flatR, flatG, flatB, 1.0f)
+        }
+    }
+
+    private fun createSkyboxTexture(): Texture? = try {
+        Texture.Builder()
+            .width(SkyboxGradientBuilder.FACE_SIZE)
+            .height(SkyboxGradientBuilder.FACE_SIZE)
+            .levels(1)
+            .sampler(Texture.Sampler.SAMPLER_CUBEMAP)
+            .format(Texture.InternalFormat.SRGB8_A8)
+            .build(engine)
+    } catch (t: Throwable) {
+        Log.w(TAG, "Sky cubemap unavailable; flat sky colour", t)
+        null
+    }
+
+    /**
+     * Uploads [palette]'s cubemap unless its key is the one uploaded last.
+     * `false` when there is no cubemap (any more): an upload that fails puts
+     * the flat sky back for good.
+     */
+    private fun uploadSky(palette: SkyboxPalette): Boolean {
+        val texture = skyboxTexture ?: return false
+        val key = SkyboxPaletteKey.of(palette)
+        if (key == skyboxKey) return true
+        return try {
+            SkyboxGradientBuilder.build(palette, out = skyboxBytes)
+            // A buffer of its own each time: Filament reads it after this returns.
+            val buffer = ByteBuffer.allocateDirect(skyboxBytes.size).order(ByteOrder.nativeOrder())
+            buffer.put(skyboxBytes).flip()
+            val size = SkyboxGradientBuilder.FACE_SIZE
+            // Filament 1.81 marks Texture.PixelBufferDescriptor deprecated, yet
+            // Texture.setImage takes only it.
+            @Suppress("DEPRECATION")
+            val pixels = Texture.PixelBufferDescriptor(buffer, Texture.Format.RGBA, Texture.Type.UBYTE)
+            // A cubemap's z offset is its first face and its depth the faces (+X, −X, +Y, −Y, +Z, −Z).
+            texture.setImage(engine, 0, 0, 0, 0, size, size, SkyboxGradientBuilder.FACES, pixels)
+            skyboxKey = key
+            true
+        } catch (t: Throwable) {
+            Log.w(TAG, "Sky cubemap upload failed; flat sky colour from now on", t)
+            fallBackToFlatSky()
+            false
+        }
+    }
+
+    private fun fallBackToFlatSky() {
+        val texture = skyboxTexture ?: return
+        val flat = Skybox.Builder().color(0.70f, 0.83f, 0.93f, 1.0f).build(engine)
+        scene.skybox = flat
+        engine.destroySkybox(skybox)
+        engine.destroyTexture(texture)
+        skybox = flat
+        skyboxTexture = null
+        skyboxKey = null
     }
 
     private fun srgbToLinear(c: Float): Float {
@@ -1634,6 +1799,8 @@ private class FilamentTaipeiController(
         engine.destroyMaterialInstance(matTrain)
         engine.destroyMaterial(material)
         engine.destroySkybox(skybox)
+        skyboxTexture?.let { engine.destroyTexture(it) }
+        skyboxTexture = null
         engine.destroyIndirectLight(indirectLight)
         while (retiredIndirectLights.isNotEmpty()) {
             engine.destroyIndirectLight(retiredIndirectLights.removeFirst().second)
@@ -1671,6 +1838,15 @@ private class FilamentTaipeiController(
 
     private companion object {
         const val TAG = "FilamentMap3D"
+
+        /** Decision 1719: the sky before GameCore's first lighting, a clear midday. */
+        val INITIAL_SKY = SkyboxPalette(
+            zenith = SkyRgb(0.42f, 0.62f, 0.88f),
+            horizon = SkyRgb(0.85f, 0.92f, 0.97f),
+            ground = SkyRgb(0.47f, 0.50f, 0.52f),
+            sunDirX = -0.46f, sunDirY = 0.74f, sunDirZ = 0.49f,
+            sunGlow = 0.6f,
+        )
         const val MIN_LOW_POWER_FRAME_NANOS = 30_000_000L
         val HIDDEN_MATRIX = floatArrayOf(
             1f, 0f, 0f, 0f,
