@@ -940,6 +940,7 @@ Curve limit {0} km/h	曲線制限 {0} km/h
 Curve too sharp: lay it longer	カーブが急すぎます：長く敷いてください
 Custom	カスタム
 Custom 1-bar chime	カスタム1小節チャイム
+Custom 3D stations debut at Pingtung, Chaozhou, Fangliao, Taimali, Dawu, Fenglin, and Zhiben; Kansai adds Kyoto's Togetsukyo Bridge and Toji Pagoda, and JR Central 313, Nagoya 2000, and Osaka Metro 22 receive bogie upgrades.	3Dに屏東・潮州・枋寮・太麻里・大武・鳳林・知本の専用駅舎が登場。関西に京都の渡月橋と東寺五重塔を加え、JR東海313系・名古屋市営2000形・Osaka Metro 22系の台車も精密化しました。
 Custom blueprint	独自の建設計画
 Custom performance	カスタム性能
 Custom: {0}	カスタム: {0}
