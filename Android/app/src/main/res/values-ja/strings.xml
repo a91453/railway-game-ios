@@ -291,4 +291,22 @@
     <string name="sources_disclaimer_body">このゲームは独立制作の鉄道シミュレーションです。実在の鉄道・公共交通事業者とは関係がなく、提携・後援・推奨を受けたものではありません。</string>
     <string name="osm_attribution_label">© OpenStreetMap</string>
     <string name="osm_attribution_description">地図データ © OpenStreetMap 貢献者。出典・ライセンスを開きます。</string>
+    <!-- Decision 1715: the train list's Fleet Overview tab and the line's train diagram. -->
+    <string name="trains_tab_list">列車</string>
+    <string name="trains_tab_fleet">車両一覧</string>
+    <string name="fleet_size">保有車両数</string>
+    <string name="fleet_in_service">運行中</string>
+    <string name="fleet_utilization">稼働率</string>
+    <string name="fleet_active_lines">運行中の路線</string>
+    <string name="fleet_filter_all">全路線</string>
+    <string name="fleet_line_unknown">路線なし</string>
+    <string name="fleet_line_no_trains">列車なし</string>
+    <string name="fleet_filter_empty">該当する列車はありません。</string>
+    <string name="line_tab_overview">概要</string>
+    <string name="line_tab_diagram">列車ダイヤ</string>
+    <string name="diagram_now">現在</string>
+    <string name="diagram_outbound">往路</string>
+    <string name="diagram_inbound">復路</string>
+    <string name="diagram_empty">駅が2つ以上になると列車ダイヤが表示されます。</string>
+    <string name="diagram_a11y_fmt">%1$sの列車ダイヤ</string>
 </resources>

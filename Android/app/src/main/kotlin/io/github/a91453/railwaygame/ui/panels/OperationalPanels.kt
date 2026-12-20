@@ -31,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,8 +47,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.os.ConfigurationCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.a91453.railwaygame.DiagramStopInput
+import io.github.a91453.railwaygame.FleetLineSummary
+import io.github.a91453.railwaygame.FleetOverview
+import io.github.a91453.railwaygame.FleetOverviewMath
 import io.github.a91453.railwaygame.InteractiveActionFeedback
 import io.github.a91453.railwaygame.LineDetail
+import io.github.a91453.railwaygame.LineDiagramMath
 import io.github.a91453.railwaygame.LineDispatchState
 import io.github.a91453.railwaygame.LineOperationalHealth
 import io.github.a91453.railwaygame.LineSummary
@@ -58,8 +64,10 @@ import io.github.a91453.railwaygame.StationDetail
 import io.github.a91453.railwaygame.StationOperationKind
 import io.github.a91453.railwaygame.StationPlace
 import io.github.a91453.railwaygame.TrainBadge
+import io.github.a91453.railwaygame.TrainFollowState
 import io.github.a91453.railwaygame.TrainLineBadgeResolver
 import io.github.a91453.railwaygame.WorldEconomySummary
+import io.github.a91453.railwaygame.WorldFrame
 import io.github.a91453.railwaygame.classifyLineHealth
 import io.github.a91453.railwaygame.formatCompactMoney
 import io.github.a91453.railwaygame.formatIntegerCount
@@ -71,9 +79,12 @@ import io.github.a91453.railwaygame.ui.components.AlongGlyphIcon
 import io.github.a91453.railwaygame.ui.components.AlongHudIconTile
 import io.github.a91453.railwaygame.ui.components.AlongHudPill
 import io.github.a91453.railwaygame.ui.components.AlongLineBadge
+import io.github.a91453.railwaygame.ui.components.AlongMeterBar
 import io.github.a91453.railwaygame.ui.components.AlongMetricTile
 import io.github.a91453.railwaygame.ui.components.AlongStatusBadge
 import io.github.a91453.railwaygame.ui.components.AlongTouchTargetBox
+import io.github.a91453.railwaygame.ui.components.AlongUnderlineTabs
+import io.github.a91453.railwaygame.ui.components.LineDiagramView
 import io.github.a91453.railwaygame.ui.components.CtaStyle
 import io.github.a91453.railwaygame.ui.components.StatusTone
 import io.github.a91453.railwaygame.ui.components.alongPointerHover
@@ -432,7 +443,14 @@ private fun MetricPair(
 private object EmptyDispatchFlows {
     val dispatch: StateFlow<LineDispatchState?> = MutableStateFlow(null)
     val feedback: StateFlow<InteractiveActionFeedback?> = MutableStateFlow(null)
+    val frame: StateFlow<WorldFrame?> = MutableStateFlow(null)
+    val trainLines: StateFlow<Map<Long, Int>> = MutableStateFlow(emptyMap())
+    val followed: StateFlow<TrainFollowState?> = MutableStateFlow(null)
 }
+
+/** Decision 1715: the line detail's two tabs. */
+private const val LINE_TAB_OVERVIEW = 0
+private const val LINE_TAB_DIAGRAM = 1
 
 @Composable
 fun LinesPanelLeaf(
@@ -450,6 +468,9 @@ fun LinesPanelLeaf(
     onRemoveTrain: (Int, String) -> Unit = { _, _ -> },
     onSetLineHeadway: (Int, Int, String) -> Unit = { _, _, _ -> },
     onDismissFeedback: () -> Unit = {},
+    frameFlow: StateFlow<WorldFrame?> = EmptyDispatchFlows.frame,
+    trainLinesFlow: StateFlow<Map<Long, Int>> = EmptyDispatchFlows.trainLines,
+    followedTrainFlow: StateFlow<TrainFollowState?> = EmptyDispatchFlows.followed,
 ) {
     val lines by linesFlow.collectAsStateWithLifecycle()
     val detail by lineDetailFlow.collectAsStateWithLifecycle()
@@ -469,6 +490,9 @@ fun LinesPanelLeaf(
             onBackToList = { onSelectLine(null) },
             onSelectStation = onOpenStation,
             onClose = onClose,
+            frameFlow = frameFlow,
+            trainLinesFlow = trainLinesFlow,
+            followedTrainFlow = followedTrainFlow,
         )
     } else {
         LinesOverviewList(
@@ -608,6 +632,9 @@ private fun LineDetailContent(
     onBackToList: () -> Unit,
     onSelectStation: (Int) -> Unit,
     onClose: () -> Unit,
+    frameFlow: StateFlow<WorldFrame?>,
+    trainLinesFlow: StateFlow<Map<Long, Int>>,
+    followedTrainFlow: StateFlow<TrainFollowState?>,
 ) {
     val c = AlongTheme.colors
     val locale = rememberUiLocale()
@@ -615,6 +642,8 @@ private fun LineDetailContent(
     val accent = lineAccentColor(line, c.accentTeal)
     val (statusLabel, statusTone) = lineHealthBadge(line)
     val policy = rememberPanelLayoutPolicy()
+    // Decision 1715: Overview (what was here) or the train diagram; each line opens on Overview.
+    var lineTab by rememberSaveable(line.index) { mutableStateOf(LINE_TAB_OVERVIEW) }
 
     Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
         // Navigation back chip + Close button
@@ -670,225 +699,296 @@ private fun LineDetailContent(
             AlongStatusBadge(text = statusLabel, tone = statusTone)
         }
 
-        // 2x2 Key Metrics Grid (clean sizing inside <= 380dp side panels)
-        val headwayText = if (line.headwayMinutes > 0L) {
-            stringResource(R.string.line_headway_mins_fmt, line.headwayMinutes.toInt())
-        } else {
-            "—"
-        }
-        val punctualityPermille = line.effectivePunctualityPermille
-        val punctualityText = punctualityPermille?.let {
-            String.format(locale, "%.1f%%", it.toDouble() / 10.0)
-        } ?: "—"
-        val punctualityProgress = punctualityPermille?.let { (it / 1000f).coerceIn(0f, 1f) }
-
-        MetricPair(columns = policy.metricColumns) { tileModifier ->
-            AlongMetricTile(
-                label = stringResource(R.string.line_metric_headway),
-                value = headwayText,
-                modifier = tileModifier,
-            )
-            AlongMetricTile(
-                label = stringResource(R.string.line_metric_trains),
-                value = "${line.activeTrains} / ${line.assignedTrains}",
-                valueColor = if (line.lateTrains > 0) c.statusOrange else c.textPrimary,
-                modifier = tileModifier,
-            )
-        }
-
-        MetricPair(columns = policy.metricColumns) { tileModifier ->
-            AlongMetricTile(
-                label = stringResource(R.string.line_metric_riders),
-                value = formatIntegerCount(line.currentRiders, locale),
-                valueColor = c.accentTeal,
-                modifier = tileModifier,
-            )
-            AlongMetricTile(
-                label = stringResource(R.string.line_metric_punctuality),
-                value = punctualityText,
-                valueColor = when {
-                    punctualityPermille == null -> c.textSecondary
-                    punctualityPermille >= 900L -> c.statusGreen
-                    punctualityPermille >= 750L -> c.statusOrange
-                    else -> c.statusRed
-                },
-                progress = punctualityProgress,
-                progressColor = accent,
-                modifier = tileModifier,
-            )
-        }
-
-        // Live Interactive Dispatch & Fleet Controls (Decision 1253)
-        LineDispatchControlCard(
-            dispatchFlow = lineDispatchFlow,
-            feedbackFlow = feedbackFlow,
-            onSetOperating = { operating -> onSetLineOperating(line.index, operating, line.name) },
-            onAddTrain = { onAddTrain(line.index, line.name) },
-            onRemoveTrain = { onRemoveTrain(line.index, line.name) },
-            onSetHeadway = { minutes -> onSetLineHeadway(line.index, minutes, line.name) },
-            onDismissFeedback = onDismissFeedback,
+        AlongUnderlineTabs(
+            tabs = listOf(
+                stringResource(R.string.line_tab_overview),
+                stringResource(R.string.line_tab_diagram),
+            ),
+            selectedIndex = lineTab,
+            accentColor = accent,
+            onSelect = { lineTab = it },
         )
 
-        // Revenue / Cost / Boardings strip
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(10.dp),
-            color = c.surfaceInset,
-            border = BorderStroke(1.dp, c.divider),
-        ) {
-            Column(
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-                verticalArrangement = Arrangement.spacedBy(3.dp),
-            ) {
-                Text(
-                    text = stringResource(
-                        R.string.line_finance_strip_fmt,
-                        formatCompactMoney(line.todayRevenueCents, locale),
-                        formatCompactMoney(line.todayCostCents, locale),
-                        line.todayBoardings,
-                    ),
-                    color = c.textSecondary,
-                    style = AlongTheme.typography.microLabel,
-                    maxLines = policy.bodyMaxLines,
-                    overflow = TextOverflow.Ellipsis,
+        if (lineTab == LINE_TAB_DIAGRAM) {
+            LineDiagramLeaf(
+                detail = detail,
+                stations = stations,
+                accent = accent,
+                frameFlow = frameFlow,
+                trainLinesFlow = trainLinesFlow,
+                followedTrainFlow = followedTrainFlow,
+            )
+        } else {
+            // 2x2 Key Metrics Grid (clean sizing inside <= 380dp side panels)
+            val headwayText = if (line.headwayMinutes > 0L) {
+                stringResource(R.string.line_headway_mins_fmt, line.headwayMinutes.toInt())
+            } else {
+                "—"
+            }
+            val punctualityPermille = line.effectivePunctualityPermille
+            val punctualityText = punctualityPermille?.let {
+                String.format(locale, "%.1f%%", it.toDouble() / 10.0)
+            } ?: "—"
+            val punctualityProgress = punctualityPermille?.let { (it / 1000f).coerceIn(0f, 1f) }
+
+            MetricPair(columns = policy.metricColumns) { tileModifier ->
+                AlongMetricTile(
+                    label = stringResource(R.string.line_metric_headway),
+                    value = headwayText,
+                    modifier = tileModifier,
                 )
-                Text(
-                    text = stringResource(
-                        R.string.line_yesterday_strip_fmt,
-                        formatCompactMoney(line.yesterdayRevenueCents, locale),
-                        formatCompactMoney(line.yesterdayCostCents, locale),
-                        line.yesterdayBoardings,
-                    ),
-                    color = c.textTertiary,
-                    style = AlongTheme.typography.microLabel,
-                    maxLines = policy.bodyMaxLines,
-                    overflow = TextOverflow.Ellipsis,
+                AlongMetricTile(
+                    label = stringResource(R.string.line_metric_trains),
+                    value = "${line.activeTrains} / ${line.assignedTrains}",
+                    valueColor = if (line.lateTrains > 0) c.statusOrange else c.textPrimary,
+                    modifier = tileModifier,
                 )
             }
-        }
 
-        Text(
-            text = stringResource(R.string.line_stops_heading, detail.stops.size),
-            color = c.textSecondary,
-            style = AlongTheme.typography.cardTitle.copy(fontSize = 12.sp),
-        )
+            MetricPair(columns = policy.metricColumns) { tileModifier ->
+                AlongMetricTile(
+                    label = stringResource(R.string.line_metric_riders),
+                    value = formatIntegerCount(line.currentRiders, locale),
+                    valueColor = c.accentTeal,
+                    modifier = tileModifier,
+                )
+                AlongMetricTile(
+                    label = stringResource(R.string.line_metric_punctuality),
+                    value = punctualityText,
+                    valueColor = when {
+                        punctualityPermille == null -> c.textSecondary
+                        punctualityPermille >= 900L -> c.statusGreen
+                        punctualityPermille >= 750L -> c.statusOrange
+                        else -> c.statusRed
+                    },
+                    progress = punctualityProgress,
+                    progressColor = accent,
+                    modifier = tileModifier,
+                )
+            }
 
-        // Vertical Stop Spine (IntrinsicSize.Min keeps spine continuous inside scrollable PanelBody)
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(c.surfaceInset, RoundedCornerShape(12.dp))
-                .border(1.dp, c.divider, RoundedCornerShape(12.dp))
-                .padding(horizontal = 10.dp, vertical = 4.dp),
-        ) {
-            detail.stops.forEachIndexed { idx, stop ->
-                val isFirst = idx == 0
-                val isLast = idx == detail.stops.lastIndex
-                val hasTrain = stop.trainsAtStop > 0
-                val stationName = stations.getOrNull(stop.stationIndex)?.name ?: "#${stop.stationIndex + 1}"
-                val interactionSource = remember(line.index, idx) { MutableInteractionSource() }
-                val hovered by interactionSource.collectIsHoveredAsState()
+            // Live Interactive Dispatch & Fleet Controls (Decision 1253)
+            LineDispatchControlCard(
+                dispatchFlow = lineDispatchFlow,
+                feedbackFlow = feedbackFlow,
+                onSetOperating = { operating -> onSetLineOperating(line.index, operating, line.name) },
+                onAddTrain = { onAddTrain(line.index, line.name) },
+                onRemoveTrain = { onRemoveTrain(line.index, line.name) },
+                onSetHeadway = { minutes -> onSetLineHeadway(line.index, minutes, line.name) },
+                onDismissFeedback = onDismissFeedback,
+            )
 
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(IntrinsicSize.Min)
-                        .heightIn(min = MIN_TOUCH_TARGET_DP)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(if (hovered) accent.copy(alpha = 0.08f) else Color.Transparent)
-                        .alongPointerHover(interactionSource)
-                        .clickable(interactionSource = interactionSource, indication = null) {
-                            if (stop.stationIndex >= 0) onSelectStation(stop.stationIndex)
-                        }
-                        .padding(horizontal = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+            // Revenue / Cost / Boardings strip
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(10.dp),
+                color = c.surfaceInset,
+                border = BorderStroke(1.dp, c.divider),
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
-                    Canvas(
-                        modifier = Modifier
-                            .width(18.dp)
-                            .fillMaxHeight(),
-                    ) {
-                        val cx = size.width / 2f
-                        val cy = size.height / 2f
-                        val spineColor = accent.copy(alpha = 0.85f)
-                        val strokeW = 3.5.dp.toPx()
-                        if (!isFirst) {
-                            drawLine(spineColor, Offset(cx, 0f), Offset(cx, cy), strokeWidth = strokeW)
-                        }
-                        if (!isLast) {
-                            drawLine(spineColor, Offset(cx, cy), Offset(cx, size.height), strokeWidth = strokeW)
-                        }
-                        drawCircle(
-                            color = c.surfaceCard,
-                            radius = if (hasTrain) 7.5.dp.toPx() else 5.5.dp.toPx(),
-                            center = Offset(cx, cy),
-                        )
-                        drawCircle(
-                            color = if (hasTrain) c.accentGoldCta else accent,
-                            radius = if (hasTrain) 5.5.dp.toPx() else 4.dp.toPx(),
-                            center = Offset(cx, cy),
-                        )
-                    }
+                    Text(
+                        text = stringResource(
+                            R.string.line_finance_strip_fmt,
+                            formatCompactMoney(line.todayRevenueCents, locale),
+                            formatCompactMoney(line.todayCostCents, locale),
+                            line.todayBoardings,
+                        ),
+                        color = c.textSecondary,
+                        style = AlongTheme.typography.microLabel,
+                        maxLines = policy.bodyMaxLines,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = stringResource(
+                            R.string.line_yesterday_strip_fmt,
+                            formatCompactMoney(line.yesterdayRevenueCents, locale),
+                            formatCompactMoney(line.yesterdayCostCents, locale),
+                            line.yesterdayBoardings,
+                        ),
+                        color = c.textTertiary,
+                        style = AlongTheme.typography.microLabel,
+                        maxLines = policy.bodyMaxLines,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
 
-                    Column(
+            Text(
+                text = stringResource(R.string.line_stops_heading, detail.stops.size),
+                color = c.textSecondary,
+                style = AlongTheme.typography.cardTitle.copy(fontSize = 12.sp),
+            )
+
+            // Vertical Stop Spine (IntrinsicSize.Min keeps spine continuous inside scrollable PanelBody)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(c.surfaceInset, RoundedCornerShape(12.dp))
+                    .border(1.dp, c.divider, RoundedCornerShape(12.dp))
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
+            ) {
+                detail.stops.forEachIndexed { idx, stop ->
+                    val isFirst = idx == 0
+                    val isLast = idx == detail.stops.lastIndex
+                    val hasTrain = stop.trainsAtStop > 0
+                    val stationName = stations.getOrNull(stop.stationIndex)?.name ?: "#${stop.stationIndex + 1}"
+                    val interactionSource = remember(line.index, idx) { MutableInteractionSource() }
+                    val hovered by interactionSource.collectIsHoveredAsState()
+
+                    Row(
                         modifier = Modifier
-                            .weight(1f)
-                            .padding(vertical = 7.dp),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                            .fillMaxWidth()
+                            .height(IntrinsicSize.Min)
+                            .heightIn(min = MIN_TOUCH_TARGET_DP)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(if (hovered) accent.copy(alpha = 0.08f) else Color.Transparent)
+                            .alongPointerHover(interactionSource)
+                            .clickable(interactionSource = interactionSource, indication = null) {
+                                if (stop.stationIndex >= 0) onSelectStation(stop.stationIndex)
+                            }
+                            .padding(horizontal = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
+                        Canvas(
+                            modifier = Modifier
+                                .width(18.dp)
+                                .fillMaxHeight(),
                         ) {
-                            Text(
-                                text = stationName,
-                                color = c.textPrimary,
-                                style = AlongTheme.typography.cardTitle.copy(fontSize = 13.sp),
-                                maxLines = policy.titleMaxLines,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f, fill = false),
+                            val cx = size.width / 2f
+                            val cy = size.height / 2f
+                            val spineColor = accent.copy(alpha = 0.85f)
+                            val strokeW = 3.5.dp.toPx()
+                            if (!isFirst) {
+                                drawLine(spineColor, Offset(cx, 0f), Offset(cx, cy), strokeWidth = strokeW)
+                            }
+                            if (!isLast) {
+                                drawLine(spineColor, Offset(cx, cy), Offset(cx, size.height), strokeWidth = strokeW)
+                            }
+                            drawCircle(
+                                color = c.surfaceCard,
+                                radius = if (hasTrain) 7.5.dp.toPx() else 5.5.dp.toPx(),
+                                center = Offset(cx, cy),
                             )
-                            if (stop.otherLineCount > 0) {
+                            drawCircle(
+                                color = if (hasTrain) c.accentGoldCta else accent,
+                                radius = if (hasTrain) 5.5.dp.toPx() else 4.dp.toPx(),
+                                center = Offset(cx, cy),
+                            )
+                        }
+
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(vertical = 7.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
                                 Text(
-                                    text = stringResource(R.string.line_stop_transfer_fmt, stop.otherLineCount),
-                                    color = c.accentTeal,
-                                    style = AlongTheme.typography.microLabel.copy(fontWeight = FontWeight.Bold),
+                                    text = stationName,
+                                    color = c.textPrimary,
+                                    style = AlongTheme.typography.cardTitle.copy(fontSize = 13.sp),
+                                    maxLines = policy.titleMaxLines,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false),
+                                )
+                                if (stop.otherLineCount > 0) {
+                                    Text(
+                                        text = stringResource(R.string.line_stop_transfer_fmt, stop.otherLineCount),
+                                        color = c.accentTeal,
+                                        style = AlongTheme.typography.microLabel.copy(fontWeight = FontWeight.Bold),
+                                        maxLines = 1,
+                                        softWrap = false,
+                                    )
+                                }
+                            }
+                            Text(
+                                text = stringResource(R.string.line_stop_waiting_fmt, stop.waitingForLine.toInt()),
+                                color = c.textTertiary,
+                                style = AlongTheme.typography.microLabel,
+                                maxLines = 1,
+                            )
+                        }
+
+                        Column(
+                            modifier = Modifier.padding(vertical = 7.dp),
+                            horizontalAlignment = Alignment.End,
+                        ) {
+                            if (hasTrain || stop.nextArrivalEtaSeconds >= 0L) {
+                                val etaText = formatEtaCountdown(
+                                    etaSeconds = stop.nextArrivalEtaSeconds.coerceAtLeast(0L),
+                                    atPlatform = hasTrain,
+                                )
+                                Text(
+                                    text = etaText,
+                                    color = if (hasTrain) c.accentGoldCta else c.statusGreen,
+                                    style = AlongTheme.typography.chipLabel,
                                     maxLines = 1,
                                     softWrap = false,
                                 )
                             }
-                        }
-                        Text(
-                            text = stringResource(R.string.line_stop_waiting_fmt, stop.waitingForLine.toInt()),
-                            color = c.textTertiary,
-                            style = AlongTheme.typography.microLabel,
-                            maxLines = 1,
-                        )
-                    }
-
-                    Column(
-                        modifier = Modifier.padding(vertical = 7.dp),
-                        horizontalAlignment = Alignment.End,
-                    ) {
-                        if (hasTrain || stop.nextArrivalEtaSeconds >= 0L) {
-                            val etaText = formatEtaCountdown(
-                                etaSeconds = stop.nextArrivalEtaSeconds.coerceAtLeast(0L),
-                                atPlatform = hasTrain,
-                            )
-                            Text(
-                                text = etaText,
-                                color = if (hasTrain) c.accentGoldCta else c.statusGreen,
-                                style = AlongTheme.typography.chipLabel,
-                                maxLines = 1,
-                                softWrap = false,
-                            )
                         }
                     }
                 }
             }
         }
     }
+}
+
+/**
+ * Decision 1715: the line's train diagram, reading the 10 Hz frame here only,
+ * so the rest of the line detail does not recompose each tick.
+ */
+@Composable
+private fun LineDiagramLeaf(
+    detail: LineDetail,
+    stations: List<StationPlace>,
+    accent: Color,
+    frameFlow: StateFlow<WorldFrame?>,
+    trainLinesFlow: StateFlow<Map<Long, Int>>,
+    followedTrainFlow: StateFlow<TrainFollowState?>,
+) {
+    val frame by frameFlow.collectAsStateWithLifecycle()
+    val trainLines by trainLinesFlow.collectAsStateWithLifecycle()
+    val followed by followedTrainFlow.collectAsStateWithLifecycle()
+    val line = detail.summary
+    val stops = remember(detail.stops, stations) {
+        detail.stops.map { stop ->
+            val station = stations.getOrNull(stop.stationIndex)
+            DiagramStopInput(
+                name = station?.name ?: "#${stop.stationIndex + 1}",
+                stationIndex = stop.stationIndex,
+                x = station?.sceneX ?: 0f,
+                z = station?.sceneZ ?: 0f,
+            )
+        }
+    }
+    val liveFrame = frame
+    val diagram = remember(stops, liveFrame, trainLines, followed, line) {
+        val trains = if (liveFrame == null) {
+            emptyList()
+        } else {
+            LineDiagramMath.trainsOnLine(liveFrame.trains3d, liveFrame.train3dCount, line.index) { id ->
+                TrainLineBadgeResolver.lineIndexOf(id, followed, trainLines)
+            }
+        }
+        LineDiagramMath.build(
+            stops = stops,
+            timeOfDaySeconds = liveFrame?.timeOfDaySeconds ?: 0.0,
+            headwayMinutes = line.headwayMinutes,
+            speedKmh = LineDiagramMath.nominalSpeedKmh(line.isHighSpeed),
+            trains = trains,
+            // A line closed now shows its stations and trains, no cadence.
+            drawCadence = line.isOpenNow && (line.headwayMinutes > 0L || line.activeTrains > 0),
+        )
+    }
+    LineDiagramView(diagram = diagram, lineName = line.name, lineColor = accent)
 }
 
 @Composable
@@ -1383,6 +1483,210 @@ private fun StationDetailContent(
                     style = AlongTheme.typography.microLabel,
                 )
             }
+        }
+    }
+}
+
+/**
+ * Decision 1715: the train list's Fleet Overview tab (iOS `FleetOverviewSheet`):
+ * the network's fleet size, trains in service, the share moving and the lines
+ * with trains, then a card per line. Tapping a card lists that line's trains;
+ * Follow follows its first moving train.
+ */
+@Composable
+internal fun FleetOverviewContent(
+    overview: FleetOverview,
+    lines: List<LineSummary>,
+    onShowLineTrains: (Int) -> Unit,
+    onFollowTrain: (Long) -> Unit,
+) {
+    val c = AlongTheme.colors
+    val locale = rememberUiLocale()
+    val policy = rememberPanelLayoutPolicy()
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        MetricPair(columns = policy.metricColumns) { tileModifier ->
+            AlongMetricTile(
+                label = stringResource(R.string.fleet_size),
+                value = formatIntegerCount(overview.totalTrains.toLong(), locale),
+                modifier = tileModifier,
+            )
+            AlongMetricTile(
+                label = stringResource(R.string.fleet_in_service),
+                value = "${overview.movingTrains} / ${overview.totalTrains}",
+                valueColor = c.statusGreen,
+                modifier = tileModifier,
+            )
+        }
+        MetricPair(columns = policy.metricColumns) { tileModifier ->
+            AlongMetricTile(
+                label = stringResource(R.string.fleet_utilization),
+                value = "${overview.utilizationPercent}%",
+                progress = overview.utilization,
+                modifier = tileModifier,
+            )
+            AlongMetricTile(
+                label = stringResource(R.string.fleet_active_lines),
+                value = "${overview.activeLines} / ${overview.lines.size}",
+                modifier = tileModifier,
+            )
+        }
+
+        if (overview.lines.isEmpty() && overview.unassignedTrainIds.isEmpty()) {
+            Text(
+                text = stringResource(R.string.lines_empty_state),
+                color = c.textTertiary,
+                style = AlongTheme.typography.microLabel,
+                modifier = Modifier.padding(vertical = 8.dp),
+            )
+            return
+        }
+
+        overview.lines.forEach { summary ->
+            val line = lines.firstOrNull { it.index == summary.lineIndex }
+            FleetLineCard(
+                summary = summary,
+                accent = line?.let { lineAccentColor(it, c.accentTeal) } ?: c.accentTeal,
+                onShowTrains = { onShowLineTrains(summary.lineIndex) },
+                onFollow = summary.followTargetId?.let { id -> { onFollowTrain(id) } },
+            )
+        }
+        if (overview.unassignedTrainIds.isNotEmpty()) {
+            val ids = overview.unassignedTrainIds
+            FleetLineCard(
+                summary = FleetLineSummary(
+                    lineIndex = FleetOverviewMath.FILTER_NO_LINE,
+                    lineId = -1L,
+                    name = stringResource(R.string.fleet_line_unknown),
+                    code = "—",
+                    colorRgb = -1,
+                    totalTrains = ids.size,
+                    movingTrains = overview.unassignedMovingTrains,
+                    stoppedTrains = ids.size - overview.unassignedMovingTrains,
+                    trainIds = ids,
+                ),
+                accent = c.textTertiary,
+                onShowTrains = { onShowLineTrains(FleetOverviewMath.FILTER_NO_LINE) },
+                onFollow = ids.firstOrNull()?.let { id -> { onFollowTrain(id) } },
+            )
+        }
+    }
+}
+
+@Composable
+private fun FleetLineCard(
+    summary: FleetLineSummary,
+    accent: Color,
+    onShowTrains: () -> Unit,
+    onFollow: (() -> Unit)?,
+) {
+    val c = AlongTheme.colors
+    val policy = rememberPanelLayoutPolicy()
+    val interactionSource = remember(summary.lineIndex) { MutableInteractionSource() }
+    val hovered by interactionSource.collectIsHoveredAsState()
+    val hasTrains = summary.totalTrains > 0
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = MIN_TOUCH_TARGET_DP)
+            .clip(RoundedCornerShape(10.dp))
+            .alongPointerHover(interactionSource)
+            .clickable(interactionSource = interactionSource, indication = null, onClick = onShowTrains),
+        shape = RoundedCornerShape(10.dp),
+        color = if (hovered) accent.copy(alpha = 0.08f).compositeOver(c.surfaceInset) else c.surfaceInset,
+        border = BorderStroke(1.dp, if (hovered) accent.copy(alpha = 0.65f) else c.divider),
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            AlongAdaptiveRow(
+                stacked = policy.stackTrailingContent,
+                leading = { leadingModifier ->
+                    Row(
+                        modifier = leadingModifier,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        AlongLineBadge(code = summary.code, color = accent)
+                        Text(
+                            text = summary.name,
+                            color = c.textPrimary,
+                            style = AlongTheme.typography.cardTitle.copy(fontWeight = FontWeight.Bold),
+                            maxLines = policy.titleMaxLines,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                },
+            ) {
+                if (onFollow != null) {
+                    AlongActionButton(
+                        text = stringResource(R.string.train_follow_action),
+                        style = CtaStyle.SECONDARY,
+                        leadingGlyph = AlongGlyph.Target,
+                        onClick = onFollow,
+                    )
+                } else {
+                    AlongGlyphIcon(glyph = AlongGlyph.ChevronRight, tint = c.textTertiary, size = 14.dp)
+                }
+            }
+            val countText = if (hasTrains) {
+                stringResource(R.string.trains_compact, summary.totalTrains, summary.movingTrains)
+            } else {
+                stringResource(R.string.fleet_line_no_trains)
+            }
+            Text(
+                text = countText,
+                color = if (hasTrains) c.textSecondary else c.textTertiary,
+                style = AlongTheme.typography.microLabel,
+                maxLines = policy.bodyMaxLines,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (hasTrains) {
+                AlongMeterBar(
+                    fraction = FleetOverviewMath.utilization(summary.movingTrains, summary.totalTrains),
+                    fillColor = accent,
+                    trackColor = c.divider,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Decision 1715: which line's trains the train list shows: all lines, then
+ * each line with trains on the track (and trains of no known line when there
+ * are any).
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun TrainListLineFilter(
+    overview: FleetOverview,
+    selectedLine: Int?,
+    onSelectLine: (Int?) -> Unit,
+) {
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        FilterPill(
+            label = stringResource(R.string.fleet_filter_all),
+            selected = selectedLine == null,
+            onClick = { onSelectLine(null) },
+        )
+        overview.lines.filter { it.totalTrains > 0 || it.lineIndex == selectedLine }.forEach { line ->
+            FilterPill(
+                label = line.code,
+                selected = selectedLine == line.lineIndex,
+                onClick = { onSelectLine(line.lineIndex) },
+            )
+        }
+        if (overview.unassignedTrainIds.isNotEmpty() || selectedLine == FleetOverviewMath.FILTER_NO_LINE) {
+            FilterPill(
+                label = stringResource(R.string.fleet_line_unknown),
+                selected = selectedLine == FleetOverviewMath.FILTER_NO_LINE,
+                onClick = { onSelectLine(FleetOverviewMath.FILTER_NO_LINE) },
+            )
         }
     }
 }

@@ -291,4 +291,22 @@
     <string name="sources_disclaimer_body">本遊戲為獨立製作的鐵道模擬作品，與任何真實鐵道或大眾運輸業者並無隸屬、贊助或背書關係。</string>
     <string name="osm_attribution_label">© OpenStreetMap</string>
     <string name="osm_attribution_description">地圖資料 © OpenStreetMap 貢獻者，開啟來源與授權。</string>
+    <!-- Decision 1715: the train list's Fleet Overview tab and the line's train diagram. -->
+    <string name="trains_tab_list">列車</string>
+    <string name="trains_tab_fleet">車隊總覽</string>
+    <string name="fleet_size">車隊規模</string>
+    <string name="fleet_in_service">運轉中</string>
+    <string name="fleet_utilization">運用率</string>
+    <string name="fleet_active_lines">營運中路線</string>
+    <string name="fleet_filter_all">全部路線</string>
+    <string name="fleet_line_unknown">未配屬路線</string>
+    <string name="fleet_line_no_trains">沒有列車</string>
+    <string name="fleet_filter_empty">沒有符合的列車。</string>
+    <string name="line_tab_overview">總覽</string>
+    <string name="line_tab_diagram">運行圖</string>
+    <string name="diagram_now">現在</string>
+    <string name="diagram_outbound">去程</string>
+    <string name="diagram_inbound">返程</string>
+    <string name="diagram_empty">路線有兩個車站後就會顯示運行圖。</string>
+    <string name="diagram_a11y_fmt">%1$s 的運行圖</string>
 </resources>
