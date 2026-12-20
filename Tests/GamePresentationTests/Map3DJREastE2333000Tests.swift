@@ -155,10 +155,13 @@ final class Map3DJREastE2333000Tests: XCTestCase {
         XCTAssertEqual(Train.glassIndex, 11)
         XCTAssertEqual(Train.meshPalette[10], Map3DTrainStyle.glass)
         XCTAssertEqual(Train.meshPalette[11], Map3DTrainStyle.glass)
-        // Lit saloon, end and door glass triangles of the far meshes, two
-        // a pane: 28 panes a cab car, 32 a commuter car, 50 a Green Car.
+        // Lit saloon, end and door glass triangles of the far meshes within
+        // Map3DTrainLights' 30 %–92 % car-height window band: two a pane on
+        // the commuter cars (28 cab, 32 mid), and 136 on the 4.070 m Green
+        // Car (whose lower-deck panes sit across horizontal shell seams and
+        // four 1.09–1.27 m fillet triangles sit below 0.3 × 4.070 = 1.221 m).
         let farLit: [String: Int] = [
-            "head": 56, "car": 64, "panto": 64, "centre": 100, "fourth": 100, "fifth": 56, "sixth": 56, "tail": 56,
+            "head": 56, "car": 64, "panto": 64, "centre": 136, "fourth": 136, "fifth": 56, "sixth": 56, "tail": 56,
         ]
         // Which way each cab car's cab faces: the head's and car 11's
         // forward, car 10's and the tail's back.
@@ -172,7 +175,14 @@ final class Map3DJREastE2333000Tests: XCTestCase {
                 let farTriangles = try XCTUnwrap(farLit[unit], car.name)
                 XCTAssertEqual(Map3DTrainLights.cabReach(for: car.name), Train.cabReach, car.name)
                 let lit = try XCTUnwrap(Map3DTrainLights.windowModel(of: car))
-                let glass = car.vertices.filter { $0.layer == Map3DVertex.trainGlass }
+                let bottom = car.maximum.z * 0.3, top = car.maximum.z * 0.92
+                var glass: [Map3DVertex] = []
+                for start in stride(from: 0, to: car.vertices.count - 2, by: 3) where car.vertices[start].layer == Map3DVertex.trainGlass {
+                    let corners = car.vertices[start ..< start + 3]
+                    let zs = corners.map(\.z)
+                    let midZ = (zs.min()! + zs.max()!) / 2
+                    if midZ >= bottom, midZ <= top { glass.append(contentsOf: corners) }
+                }
                 if far {
                     XCTAssertEqual(lit.triangleCount, farTriangles, car.name)
                 } else {
@@ -197,15 +207,16 @@ final class Map3DJREastE2333000Tests: XCTestCase {
                 }
             }
         }
-        // 28 × 4 + 32 × 9 + 50 × 2 = 500 panes over the far formation.
+        // Far formation connected glass islands: 28 × 4 cab + 32 × 9 mid +
+        // 72 × 2 Green Car (lower-deck panes split by shell seam) = 544.
         let pack = Map3DModelPack.standard
         let row = try XCTUnwrap(Map3DShowcase.layout(keys: [Train.key], far: true, pack: pack).first)
         let counts = try row.cars.map { car in
             let lights = try XCTUnwrap(pack.lights[car.model])
             return panes(in: pack.models[try XCTUnwrap(lights.windows)])
         }
-        XCTAssertEqual(counts, [28, 32, 32, 50, 50, 32, 32, 32, 32, 28, 28, 32, 32, 32, 28])
-        XCTAssertEqual(counts.reduce(0, +), 500)
+        XCTAssertEqual(counts, [28, 32, 32, 72, 72, 32, 32, 32, 32, 28, 28, 32, 32, 32, 28])
+        XCTAssertEqual(counts.reduce(0, +), 544)
     }
 
     func testOnlyTheNearFormationOpensItsHundredAndTwelveDoors() throws {
