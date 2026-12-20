@@ -171,6 +171,7 @@ struct Map3DPreviewScreen: View {
             && driving == nil
             && session.tutorial == nil
             && quickBuildTool == nil
+            && discoveryTour == nil
             && activeBuilding.card == nil
             && !showsAircraftCard
             && (miniMap?.hasContent == true)
@@ -359,14 +360,10 @@ struct Map3DPreviewScreen: View {
         .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: photoMode.cutawayCard)
         .onGeometryChange(for: EdgeInsets.self) { $0.reservedRegionInsets } action: { reservedInsets = $0 }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { screenWidth = $0 }
-        .task(id: Map3DMiniMapKey(world: session.map3DWorld)) {
+        .task(id: MiniMapWorldKey(world: session.map3DWorld, commandRevision: session.commandRevision)) {
             let world = session.map3DWorld
-            let builtMiniMap = await Task.detached(priority: .userInitiated) {
-                MiniMap(world: world)
-            }.value
-            if !Task.isCancelled {
-                miniMap = builtMiniMap
-            }
+            guard let builtMiniMap = await MiniMap.build(world: world), !Task.isCancelled else { return }
+            miniMap = builtMiniMap
         }
         .task(id: Map3DSceneKey(world: session.map3DWorld, hasHeights: session.heights != nil, hasRailways: session.railways != nil, focus: focus, palette: linePalette, facades: Map3DQuality.scenesKeepFacades, vintageLines: session.vintageLineIDs, mapPackChanges: MapPackDownloads.changes).pinningWeek(to: quickBuildTool != nil ? built?.key : nil)) {
             let made = await Map3DSceneCache.shared.scene(for: session, focus: focus, palette: linePalette, base: built, pinWeek: quickBuildTool != nil)
@@ -853,7 +850,7 @@ struct Map3DPreviewScreen: View {
                 next = next.held(over: ground)
             }
             view.camera = next
-            miniMapCamera.update(camera: view.camera, in: scene)
+            miniMapCamera.update(camera: view.camera, in: scene, at: CACurrentMediaTime(), force: true)
         }
     }
 
@@ -2217,33 +2214,6 @@ private struct Map3DBottomBarStack<AircraftCard: View>: View {
                     .padding(.vertical, 8)
                     .glassBackground(in: Capsule())
             }
-        }
-    }
-}
-
-/// Decision 1648 (`YEO-2`): tracks only the world geometry that ``MiniMap``
-/// renders so simulation clock ticks never rebuild the 3D corner minimap.
-private struct Map3DMiniMapKey: Equatable {
-    struct Line: Equatable {
-        let id: LineID
-        let stops: [StationID]
-        let isRing: Bool
-        let color: LineColor?
-    }
-
-    let bounds: WorldBounds
-    let ownedTiles: [MapTile]?
-    let network: RailwayNetwork
-    let stations: [PlanPoint]
-    let lines: [Line]
-
-    init(world: GameWorld) {
-        bounds = world.bounds
-        ownedTiles = world.mapExpansion?.owned
-        network = world.network
-        stations = world.stations.map(\.location)
-        lines = world.lines.map {
-            Line(id: $0.id, stops: $0.stops, isRing: $0.isRing, color: $0.color)
         }
     }
 }

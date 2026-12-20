@@ -695,6 +695,7 @@ Show on the map	地図で見る
 Show the Routes	経路を見る
 Show the comparison	比較を表示
 Show the layer buttons	レイヤーボタンを表示
+Show the overview map	ミニマップを表示
 Show the whole legend	凡例をすべて表示
 Show where people live	人口分布を表示
 Show {0} more stops	残り {0} か所の停留所を表示
