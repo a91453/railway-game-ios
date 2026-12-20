@@ -99,14 +99,20 @@ final class FirstLineGuideTests: XCTestCase {
     /// Review L2-1: the game being played when the tutorial is chosen is
     /// in the saves afterwards, with what was built in it, not lost to
     /// lesson 1.
-    func testTheTutorialKeepsTheGameBeingPlayed() throws {
+    func testTheTutorialKeepsTheGameBeingPlayed() async throws {
         let directory = makeDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
         let (library, launcher, session) = try gameWithAStation(in: directory)
         XCTAssertTrue(FirstLineGuide.offers(in: session, tutorialCompleted: false, choice: nil))
 
         launcher.chooseFirstLineGuide(.tutorial)
+        // Decision 1677: lesson 1 opens once the game is written, off the
+        // main thread.
+        XCTAssertTrue(launcher.isKeepingGame)
+        await launcher.gameKept()
+        XCTAssertFalse(launcher.isKeepingGame)
         XCTAssertEqual(launcher.session?.lesson?.id, Lesson.all[0].id)
+        XCTAssertEqual(launcher.preferences.firstLineGuide, .tutorial)
         XCTAssertEqual(try freePlayGames(in: library).map(\.stations.count), [1],
                        "the game being played is in the saves, its station in it")
     }
@@ -114,7 +120,7 @@ final class FirstLineGuideTests: XCTestCase {
     /// Review L3-4: when the game being played cannot be written, the game
     /// is kept and so is the station master's offer: the answer is not
     /// kept until lesson 1 has started.
-    func testAFailedAutosaveKeepsTheOffer() throws {
+    func testAFailedAutosaveKeepsTheOffer() async throws {
         let directory = makeDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -126,7 +132,9 @@ final class FirstLineGuideTests: XCTestCase {
         XCTAssertTrue(FirstLineGuide.offers(in: session, tutorialCompleted: false, choice: nil))
 
         launcher.chooseFirstLineGuide(.tutorial)
+        await launcher.gameKept()
         XCTAssertTrue(launcher.session === session, "the game that could not be written stays")
+        XCTAssertEqual(session.message?.kind, .failure, "with why on its status line")
         XCTAssertNil(launcher.preferences.firstLineGuide, "not answered yet")
         XCTAssertTrue(FirstLineGuide.offers(in: session, tutorialCompleted: false,
                                             choice: launcher.preferences.firstLineGuide),
@@ -136,12 +144,13 @@ final class FirstLineGuideTests: XCTestCase {
     /// Review L3-1: a lesson started from the goals panel (or a lesson
     /// result's next lesson) keeps the game being played as well, not only
     /// one started from the station master's offer.
-    func testALessonFromTheGoalsPanelKeepsTheGameBeingPlayed() throws {
+    func testALessonFromTheGoalsPanelKeepsTheGameBeingPlayed() async throws {
         let directory = makeDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
         let (library, launcher, _) = try gameWithAStation(in: directory)
 
-        launcher.startLesson(Lesson.all[0])
+        XCTAssertTrue(launcher.startLesson(Lesson.all[0]))
+        await launcher.gameKept()
         XCTAssertEqual(launcher.session?.lesson?.id, Lesson.all[0].id)
         XCTAssertEqual(try freePlayGames(in: library).map(\.stations.count), [1],
                        "the game being played is in the saves, its station in it")

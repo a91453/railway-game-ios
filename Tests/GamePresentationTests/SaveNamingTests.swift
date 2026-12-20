@@ -94,7 +94,8 @@ final class SaveNamingTests: XCTestCase {
         XCTAssertEqual(launcher.session?.message, StatusMessage(kind: .success, text: "已儲存遊戲：「週末」。"))
         let save = try XCTUnwrap(launcher.otherSaves.first { $0.kind == .manual })
         XCTAssertEqual(save.name, "週末")
-        launcher.rename(save, to: "平日")
+        // Decision 1677: renamed off the main thread, the list read with it.
+        await launcher.rename(save, to: "平日").value
         XCTAssertEqual(launcher.otherSaves.first { $0.kind == .manual }?.name, "平日")
         launcher.session?.stopGameLoop()
     }
