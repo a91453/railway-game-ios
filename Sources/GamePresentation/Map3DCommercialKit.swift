@@ -112,10 +112,14 @@ public enum Map3DCommercialKit {
 
     /// Decision 1393: the corner office, the bank branch and the metro
     /// entrance are the studio's (``Map3DCommercialPilot``), `far` their
-    /// `-far` model; Decision 1664: the night-market fryer stall, mobile food
-    /// cart and recycling bin are Wave A2 / Wave A1 studio models.
+    /// `-far` model; Decision 1669: the arcade cafe, stacked shophouse,
+    /// supermarket and gas station are Wave B3-A studio models
+    /// (``Map3DCommercialWave2``), `far` their `-far` model; Decision 1664:
+    /// the night-market fryer stall, mobile food cart and recycling bin are
+    /// Wave A2 / Wave A1 studio models.
     public static func model(for part: Part, far: Bool) -> Map3DModelPack.Model {
         if let studio = Map3DCommercialPilot.model(part, far: far) { return studio }
+        if let studio = Map3DCommercialWave2.model(part, far: far) { return studio }
         switch part {
         case .nightMarketFryer:
             if let m = Map3DMarketParkWorksWaveA2.model(.stallCanopy, facingPlusX: true, named: part.id) { return m }

@@ -51,10 +51,12 @@ final class Map3DCommercialKitTests: XCTestCase {
     }
 
     func testBuildingWindowsHaveBackingWithinFrameDepth() {
-        // Decision 1393: the studio's three (``Map3DCommercialPilot``) have
-        // closed recessed windows in their own colour, no glazing panes
-        // (`Map3DCommercialPilotTests`).
-        for p in Map3DCommercialKit.Part.allCases where p.category == .building && !Map3DCommercialPilot.parts.contains(p) {
+        // Decision 1393: the studio's three (``Map3DCommercialPilot``) and
+        // Decision 1669: Wave B3-A's four (``Map3DCommercialWave2``) have
+        // closed recessed windows in their own colour (`paneSky`), no glazing
+        // panes (`Map3DCommercialPilotTests`, `Map3DWaveB3CommercialCivicTests`).
+        let studioParts = Set(Map3DCommercialPilot.parts + Map3DCommercialWave2.parts)
+        for p in Map3DCommercialKit.Part.allCases where p.category == .building && !studioParts.contains(p) {
             let m = Map3DCommercialKit.model(for: p)
             var checked = 0
             for i in stride(from: 0, to: m.vertices.count, by: 3) {
@@ -119,9 +121,18 @@ final class Map3DCommercialKitTests: XCTestCase {
         // On the scene's foot, not on its paving, which is not drawn.
         XCTAssertEqual(hub.minimum.z, 0, accuracy: 0.001)
         XCTAssertEqual(hub.maximum.z, office.maximum.z, accuracy: 0.001)
-        for example in Map3DCommercialKit.Example.allCases where example != .stationTransitHub {
-            XCTAssertNil(Map3DCommercialKit.farModel(for: example), example.id)
-        }
+        // Decision 1669: commercialAvenue (yellowCafe) and
+        // neighborhoodRetailCorner (supermarket + stackedShopHouse) now also
+        // carry Wave B3-A studio far models; nightMarketAlley has none.
+        let avenueFar = try XCTUnwrap(Map3DCommercialKit.farModel(for: .commercialAvenue))
+        XCTAssertEqual(avenueFar.triangleCount, Map3DCommercialKit.model(for: .yellowCafe, far: true).triangleCount)
+        let cornerFar = try XCTUnwrap(Map3DCommercialKit.farModel(for: .neighborhoodRetailCorner))
+        XCTAssertEqual(
+            cornerFar.triangleCount,
+            Map3DCommercialKit.model(for: .supermarket, far: true).triangleCount
+                + Map3DCommercialKit.model(for: .stackedShopHouse, far: true).triangleCount
+        )
+        XCTAssertNil(Map3DCommercialKit.farModel(for: .nightMarketAlley))
         // The scene in full keeps its name and everything of it.
         let whole = Map3DCommercialKit.model(for: .stationTransitHub)
         XCTAssertEqual(whole.name, "commercial-example-stationTransitHub")

@@ -50,10 +50,11 @@ extension Map3DScene.Builder {
         }
     }()
 
-    /// Decision 1428: what of each scene is drawn when its closest detail
-    /// is not, laid as ``commerceModels``' mesh of it is
-    /// (``Map3DCommercialKit/farModel(for:)``): the transit hub's three
-    /// studio buildings' far models; none for the other scenes.
+    /// Decision 1428 & Decision 1669: what of each scene is drawn when its
+    /// closest detail is not, laid as ``commerceModels``' mesh of it is
+    /// (``Map3DCommercialKit/farModel(for:)``): the transit hub's pilot trio,
+    /// the commercial avenue's arcade cafe, and the retail corner's
+    /// supermarket and stacked shophouse; none for the night-market alley.
     static let commerceFarModels: [Map3DCommercialKit.Example: Map3DMesh] = {
         var models: [Map3DCommercialKit.Example: Map3DMesh] = [:]
         for (example, _) in commerceModels {
