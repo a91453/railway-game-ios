@@ -140,7 +140,9 @@ public enum AndroidScene3DPack {
     /// Converts a train car model (`x` forward, `y` left, `z` up) into
     /// Filament scene axes (`x` forward, `y` up, `z` right) with sequential
     /// triangle indices.
-    private static func trainEntry(named name: String, model: Map3DModelPack.Model) -> Entry {
+    /// Decision 1716: shared with the regional packs
+    /// (``AndroidScene3DRegionalPacks``).
+    static func trainEntry(named name: String, model: Map3DModelPack.Model) -> Entry {
         let lit = litPaneTriangles(of: model)
         var verts: [Map3DVertex] = []
         verts.reserveCapacity(model.vertices.count)
@@ -159,7 +161,13 @@ public enum AndroidScene3DPack {
     /// Builds the Taipei landmarks + studio train models pack positioned in
     /// `world`'s 3D scene coordinates (origin at Station 0, Taipei Main Station).
     public static func encodeTaipeiPack(for world: GameWorld) -> Data {
-        guard let frame = RealWorldFrame(world: world) else { return Data() }
+        taipeiEntries(for: world).map(encode) ?? Data()
+    }
+
+    /// Decision 1716: the Taipei pack's meshes, in its order, before they
+    /// are encoded; `nil` when `world` has no real-world frame.
+    static func taipeiEntries(for world: GameWorld) -> [Entry]? {
+        guard let frame = RealWorldFrame(world: world) else { return nil }
         let originX = Double(world.stations.first?.point.x ?? world.bounds.width / 2)
         let originY = Double(world.stations.first?.point.y ?? world.bounds.height / 2)
         let upm = Double(WorldCoordinate.unitsPerMetre)
@@ -226,7 +234,7 @@ public enum AndroidScene3DPack {
         entries.append(trainEntry(named: "emu3000_cab", model: Map3DEMU3000.model(.ed, far: true)))
         entries.append(trainEntry(named: "emu3000_mid", model: Map3DEMU3000.model(.em, far: true)))
 
-        return encode(entries)
+        return entries
     }
 
     public static func encode(_ entries: [Entry]) -> Data {
