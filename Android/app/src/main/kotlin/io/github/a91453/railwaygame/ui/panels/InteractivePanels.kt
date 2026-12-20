@@ -1,5 +1,8 @@
 package io.github.a91453.railwaygame.ui.panels
 
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -731,8 +734,9 @@ fun LineDispatchControlCard(
 
 /**
  * Unified Settings, 3D Tier, Save Slots & New Game panel (Decision 1253).
- * Uses two clean underline tabs (`Display` | `Saves & Game`) so all controls stay
- * scannable inside tablet floating cards and portrait bottom sheets.
+ * Uses clean underline tabs (`Display` | `Saves & Game` | `Sources`, the third
+ * added by decision 1703) so all controls stay scannable inside tablet
+ * floating cards and portrait bottom sheets.
  */
 @Composable
 fun SettingsSavesPanelContent(
@@ -762,7 +766,7 @@ fun SettingsSavesPanelContent(
     val policy = rememberPanelLayoutPolicy()
     val saveSlots by saveSlotsFlow.collectAsStateWithLifecycle()
     val feedback by feedbackFlow.collectAsStateWithLifecycle()
-    var selectedTab by remember(initialTab) { mutableIntStateOf(initialTab.coerceIn(0, 1)) }
+    var selectedTab by remember(initialTab) { mutableIntStateOf(initialTab.coerceIn(0, SETTINGS_TAB_SOURCES)) }
     var pendingDeleteId by remember { mutableStateOf<String?>(null) }
     // Decision 1419: the new game's mode is the player's choice, a managed company first.
     var newGameManaged by rememberSaveable { mutableStateOf(true) }
@@ -779,6 +783,7 @@ fun SettingsSavesPanelContent(
             tabs = listOf(
                 stringResource(R.string.settings_tab_display),
                 stringResource(R.string.settings_tab_saves),
+                stringResource(R.string.settings_tab_sources),
             ),
             selectedIndex = selectedTab,
             onSelect = { selectedTab = it },
@@ -884,7 +889,7 @@ fun SettingsSavesPanelContent(
                     style = AlongTheme.typography.microLabel,
                 )
             }
-        } else {
+        } else if (selectedTab == 1) {
             ActionFeedbackBanner(
                 feedback = feedback,
                 allowedKinds = SAVE_FEEDBACK_KINDS,
@@ -1078,6 +1083,127 @@ fun SettingsSavesPanelContent(
                 actionLabel = stringResource(R.string.new_game_start_action),
                 onStart = { onStartTaiwanNewGame(taiwanTitle, newGameManaged) },
             )
+        } else {
+            SourcesPrivacyTabContent()
+        }
+    }
+}
+
+/** Decision 1703: the settings tab of sources, licences and privacy (`initialTab` 2). */
+const val SETTINGS_TAB_SOURCES: Int = 2
+
+/** Decision 1703: the website's privacy policy and support pages, as iOS's `GameBrand` names them. */
+const val PRIVACY_POLICY_URL: String = "https://www.alongthelinegame.com/privacy"
+const val SUPPORT_URL: String = "https://www.alongthelinegame.com/support"
+
+/** Opens [url] in the browser; a device with none to open it leaves things as they are. */
+private fun openExternalUrl(context: Context, url: String) {
+    runCatching {
+        context.startActivity(
+            Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+    }
+}
+
+/**
+ * Decision 1703 (Google Play 1.0, P0-6): what the game collects (nothing; no
+ * account, advertising or tracking, saves on the device) with the privacy
+ * policy and support pages, the map data and open-source credits with their
+ * licences, and that the game is an independent work tied to no operator.
+ */
+@Composable
+private fun SourcesPrivacyTabContent() {
+    val c = AlongTheme.colors
+    val context = LocalContext.current
+    val policy = rememberPanelLayoutPolicy()
+    val sectionTitle = AlongTheme.typography.cardTitle.copy(fontSize = 12.sp)
+
+    SourcesCard {
+        Text(
+            text = stringResource(R.string.sources_privacy_heading),
+            color = c.textPrimary,
+            style = AlongTheme.typography.cardTitle.copy(fontSize = 13.sp, fontWeight = FontWeight.Bold),
+        )
+        Text(
+            text = stringResource(R.string.sources_privacy_body),
+            color = c.textSecondary,
+            style = AlongTheme.typography.bodyCompact,
+        )
+        AdaptiveActionPair(stacked = policy.stackActionButtons) { first, second ->
+            AlongActionButton(
+                text = stringResource(R.string.sources_privacy_policy_action),
+                style = CtaStyle.SECONDARY,
+                modifier = first,
+                onClick = { openExternalUrl(context, PRIVACY_POLICY_URL) },
+            )
+            AlongActionButton(
+                text = stringResource(R.string.sources_support_action),
+                style = CtaStyle.SECONDARY,
+                modifier = second,
+                onClick = { openExternalUrl(context, SUPPORT_URL) },
+            )
+        }
+    }
+
+    Text(
+        text = stringResource(R.string.sources_credits_heading),
+        color = c.textSecondary,
+        style = sectionTitle,
+    )
+    SourcesCard {
+        val credits = listOf(
+            R.string.credit_osm_title to R.string.credit_osm_detail,
+            R.string.credit_openmaptiles_title to R.string.credit_openmaptiles_detail,
+            R.string.credit_maplibre_title to R.string.credit_maplibre_detail,
+            R.string.credit_filament_title to R.string.credit_filament_detail,
+            R.string.credit_swift_title to R.string.credit_swift_detail,
+        )
+        credits.forEachIndexed { index, (title, detail) ->
+            if (index > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(c.divider))
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = stringResource(title),
+                    color = c.textPrimary,
+                    // A credit is read whole: never cut short.
+                    style = AlongTheme.typography.cardTitle.copy(fontSize = 13.sp),
+                )
+                Text(
+                    text = stringResource(detail),
+                    color = c.textTertiary,
+                    style = AlongTheme.typography.microLabel,
+                )
+            }
+        }
+    }
+
+    Text(
+        text = stringResource(R.string.sources_disclaimer_heading),
+        color = c.textSecondary,
+        style = sectionTitle,
+    )
+    SourcesCard {
+        Text(
+            text = stringResource(R.string.sources_disclaimer_body),
+            color = c.textSecondary,
+            style = AlongTheme.typography.bodyCompact,
+        )
+    }
+}
+
+@Composable
+private fun SourcesCard(content: @Composable () -> Unit) {
+    val c = AlongTheme.colors
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        color = c.surfaceInset,
+        border = BorderStroke(1.dp, c.divider),
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp),
+        ) {
+            content()
         }
     }
 }

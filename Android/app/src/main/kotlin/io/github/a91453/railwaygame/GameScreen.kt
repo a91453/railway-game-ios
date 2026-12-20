@@ -44,6 +44,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -91,6 +92,7 @@ import io.github.a91453.railwaygame.ui.components.AlongStatusBadge
 import io.github.a91453.railwaygame.ui.components.AlongTouchTargetBox
 import io.github.a91453.railwaygame.ui.components.CtaStyle
 import io.github.a91453.railwaygame.ui.components.LocalPanelContentWidth
+import io.github.a91453.railwaygame.ui.components.LeaderPins3DOverlay
 import io.github.a91453.railwaygame.ui.components.MiniMap3DOverlay
 import io.github.a91453.railwaygame.ui.components.StatusTone
 import io.github.a91453.railwaygame.ui.components.alongPointerHover
@@ -100,6 +102,7 @@ import io.github.a91453.railwaygame.ui.panels.BuildPanelLeaf
 import io.github.a91453.railwaygame.ui.panels.FinancePanelLeaf
 import io.github.a91453.railwaygame.ui.panels.FinanceStatusPillLeaf
 import io.github.a91453.railwaygame.ui.panels.LinesPanelLeaf
+import io.github.a91453.railwaygame.ui.panels.SETTINGS_TAB_SOURCES
 import io.github.a91453.railwaygame.ui.panels.SettingsSavesPanelContent
 import io.github.a91453.railwaygame.ui.panels.StationPanelLeaf
 import io.github.a91453.railwaygame.ui.theme.AlongTheme
@@ -279,8 +282,10 @@ fun GameScreen(
         miniMap3DExpanded = expanded
         miniMapPrefs?.saveMiniMap3DExpanded(expanded)
     }
-    // The orbit camera at 10 Hz at most, read only by the small map's fan.
+    // The orbit camera at 10 Hz at most, read only by the small map's fan and the station pins.
     val cameraOrbitFlow = remember { MutableStateFlow<CameraOrbitalState?>(null) }
+    // Decision 1703: which settings tab opens; the 3D map's OpenStreetMap credit opens the sources tab.
+    var settingsInitialTab by remember { mutableIntStateOf(0) }
     val performWorldSwitch: (PendingWorldSwitch, String?) -> Unit = { request, saveFirstAs ->
         resetSelectionForWorldSwap()
         when (request) {
@@ -312,6 +317,7 @@ fun GameScreen(
     }
     val togglePanel: (HudPanel) -> Unit = { target ->
         if (hudHidden) hudHidden = false
+        if (target == HudPanel.SETTINGS) settingsInitialTab = 0
         val next = if (activePanel == target) HudPanel.NONE else target
         activePanel = next
         if (next == HudPanel.LINES || next == HudPanel.STATIONS || next == HudPanel.FINANCE || next == HudPanel.BUILD) {
@@ -337,6 +343,11 @@ fun GameScreen(
         selectedStationIndex = stationIdx
         session.selectStation(stationIdx)
         activePanel = HudPanel.STATIONS
+    }
+    val openSourcesAndLicences: () -> Unit = {
+        hudHidden = false
+        settingsInitialTab = SETTINGS_TAB_SOURCES
+        activePanel = HudPanel.SETTINGS
     }
     val focusStationIn3D: (StationPlace) -> Unit = { station ->
         mode = ViewMode.MAP_3D
@@ -522,6 +533,20 @@ fun GameScreen(
                         onCameraOrbit = { orbit -> cameraOrbitFlow.value = orbit },
                         modifier = Modifier.fillMaxSize(),
                     )
+                    LeaderPins3DHudSlot(
+                        map = current.map,
+                        orbitFlow = cameraOrbitFlow,
+                        framingShift = cameraFramingShift,
+                        activePanel = activePanel,
+                        hudHidden = hudHidden,
+                        isFollowingTrain = isFollowingTrain,
+                        selectedStationIndex = selectedStationIndex,
+                        onSelectStation = openStationFromMapOrLine,
+                    )
+                    OsmAttribution3DHudSlot(
+                        hudHidden = hudHidden,
+                        onOpenSources = openSourcesAndLicences,
+                    )
                     MiniMap3DHudSlot(
                         map = current.map,
                         orbitFlow = cameraOrbitFlow,
@@ -561,6 +586,7 @@ fun GameScreen(
                     trainLinesFlow = session.trainLines,
                     selectedLineIndex = selectedLineIndex,
                     selectedStationIndex = selectedStationIndex,
+                    settingsInitialTab = settingsInitialTab,
                     onSelectLine = selectLine,
                     onSelectStation = selectStation,
                     onOpenLineFromStation = openLineFromStation,
@@ -849,6 +875,133 @@ private fun MiniMap3DHudSlot(
                     longestSide = placement.longestSide,
                     onFocusWorld = onFocusWorld,
                     modifier = Modifier.align(alignment).then(padding),
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Decision 1703 (Android port of iOS decision 1657, `YEO-3`): the 3D map's
+ * station names on leader lines ([LeaderPins3DOverlay]), kept clear of the
+ * HUD of the same window size, font scale, fold posture and open panel
+ * ([resolveLeaderPinSafeInsets]) and of the system bars and cutouts. Drawn in
+ * the 3D view's own coordinates (the whole screen), under the small map and
+ * the HUD; which stations are interchanges is read from [map] off the main
+ * thread whenever the map changes. Hidden with the HUD.
+ */
+@Composable
+private fun LeaderPins3DHudSlot(
+    map: WorldMap,
+    orbitFlow: StateFlow<CameraOrbitalState?>,
+    framingShift: CameraFramingShift,
+    activePanel: HudPanel,
+    hudHidden: Boolean,
+    isFollowingTrain: Boolean,
+    selectedStationIndex: Int?,
+    onSelectStation: (Int) -> Unit,
+) {
+    val classes by produceState<List<StationPinClass?>?>(initialValue = null, map) {
+        value = withContext(Dispatchers.Default) {
+            val pieces = MiniMap3DContent.from(map.tracks, map.stations)?.tracks.orEmpty()
+            classifyStationPins(map.stations, pieces)
+        }
+    }
+    val shown = classes ?: return
+    if (hudHidden) return
+    val foldPosture = rememberFoldPostureInfo()
+    val layoutDirection = LocalLayoutDirection.current
+    val isRtl = layoutDirection == LayoutDirection.Rtl
+    val density = LocalDensity.current
+    val system = WindowInsets.safeDrawing
+    val sysTop = with(density) { system.getTop(this).toDp() }
+    val sysBottom = with(density) { system.getBottom(this).toDp() }
+    val sysLeft = with(density) { system.getLeft(this, layoutDirection).toDp() }
+    val sysRight = with(density) { system.getRight(this, layoutDirection).toDp() }
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        // The HUD lays itself out inside the safe area, so its rules read that size.
+        val hudWidth = (maxWidth - sysLeft - sysRight).coerceAtLeast(0.dp)
+        val hudHeight = (maxHeight - sysTop - sysBottom).coerceAtLeast(0.dp)
+        val fontScale = density.fontScale
+        val layoutMode = resolveHudLayoutMode(hudWidth, hudHeight, fontScale)
+        val sidePanelWidth = when (layoutMode) {
+            HudLayoutMode.TABLET_FOLDABLE_DOCK -> computeSidePanelWidth(hudWidth, foldPosture, isRtl, fontScale)
+            HudLayoutMode.PHONE_LANDSCAPE_RAIL -> computePhoneLandscapePanelWidth(hudWidth, fontScale)
+            HudLayoutMode.NARROW_BOTTOM_SHEET -> hudWidth
+        }
+        val hud = resolveLeaderPinSafeInsets(
+            layoutMode = layoutMode,
+            narrowTopLayout = resolveNarrowTopHudLayout(hudWidth, fontScale),
+            activePanel = activePanel,
+            hudHidden = false,
+            isFollowingTrain = isFollowingTrain,
+            maxWidthDp = hudWidth.value,
+            fontScale = fontScale,
+            sidePanelWidthDp = sidePanelWidth.value,
+            narrowDrawerMaxHeightDp = computeNarrowDrawerMaxHeight(hudWidth, hudHeight, fontScale, foldPosture).value,
+            isRtl = isRtl,
+        )
+        val insets = LeaderPinInsets(
+            top = hud.top + sysTop.value,
+            left = hud.left + sysLeft.value,
+            bottom = hud.bottom + sysBottom.value,
+            right = hud.right + sysRight.value,
+        )
+        LeaderPins3DOverlay(
+            stations = map.stations,
+            stationClasses = shown,
+            orbitFlow = orbitFlow,
+            framingShift = framingShift,
+            safeInsets = insets,
+            selectedStationIndex = selectedStationIndex,
+            onSelectStation = onSelectStation,
+        )
+    }
+}
+
+/**
+ * Decision 1703 (Google Play 1.0, P0-6): the 3D map's OpenStreetMap credit,
+ * a small capsule in the top start corner under the top HUD
+ * ([resolveOsmAttributionPlacement]), away from the small map's corners. A
+ * tap opens the settings at the sources tab, with the full ODbL credit and
+ * the privacy policy.
+ */
+@Composable
+private fun OsmAttribution3DHudSlot(
+    hudHidden: Boolean,
+    onOpenSources: () -> Unit,
+) {
+    val c = AlongTheme.colors
+    val description = stringResource(R.string.osm_attribution_description)
+    AlongSafeHudBox {
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val fontScale = LocalDensity.current.fontScale
+            val placement = resolveOsmAttributionPlacement(
+                layoutMode = resolveHudLayoutMode(maxWidth, maxHeight, fontScale),
+                narrowTopLayout = resolveNarrowTopHudLayout(maxWidth, fontScale),
+                hudHidden = hudHidden,
+                maxWidthDp = maxWidth.value,
+                fontScale = fontScale,
+            )
+            Box(
+                contentAlignment = Alignment.CenterStart,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(start = placement.startMarginDp.dp, top = placement.topMarginDp.dp)
+                    .height(OSM_ATTRIBUTION_HEIGHT_DP.dp)
+                    .clickable(onClick = onOpenSources)
+                    .semantics { contentDescription = description },
+            ) {
+                Text(
+                    text = stringResource(R.string.osm_attribution_label),
+                    color = c.textSecondary,
+                    style = AlongTheme.typography.microLabel.copy(fontSize = 10.sp),
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier
+                        .background(c.surfaceHud.copy(alpha = 0.78f), RoundedCornerShape(50))
+                        .border(1.dp, c.borderSubtle, RoundedCornerShape(50))
+                        .padding(horizontal = 8.dp, vertical = 3.dp),
                 )
             }
         }

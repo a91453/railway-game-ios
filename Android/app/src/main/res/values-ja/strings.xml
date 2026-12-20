@@ -267,4 +267,26 @@
     <string name="new_game_mode_free">フリープレイ</string>
     <string name="new_game_mode_free_sub">資金無制限</string>
     <string name="new_game_start_action">開始</string>
+
+    <!-- Decision 1703: the settings' sources and privacy tab, and the 3D map's OpenStreetMap credit. -->
+    <string name="settings_tab_sources">出典・ライセンス</string>
+    <string name="sources_privacy_heading">プライバシーとデータの安全</string>
+    <string name="sources_privacy_body">このゲームは個人データを収集しません。アカウント・広告・トラッキングはなく、セーブデータはこの端末内にのみ保存されます。</string>
+    <string name="sources_privacy_policy_action">プライバシーポリシー</string>
+    <string name="sources_support_action">サポート・よくある質問</string>
+    <string name="sources_credits_heading">地図データとオープンソース</string>
+    <string name="credit_osm_title">OpenStreetMap 貢献者</string>
+    <string name="credit_osm_detail">地図データ・線路・駅 · ODbL 1.0</string>
+    <string name="credit_openmaptiles_title">OpenMapTiles</string>
+    <string name="credit_openmaptiles_detail">ベースマップのスタイル · CC BY 4.0／BSD</string>
+    <string name="credit_maplibre_title">MapLibre Native Android</string>
+    <string name="credit_maplibre_detail">2D地図 · BSD-2-Clause</string>
+    <string name="credit_filament_title">Google Filament</string>
+    <string name="credit_filament_detail">3D地図 · Apache 2.0</string>
+    <string name="credit_swift_title">Swift Runtime・FoundationEssentials</string>
+    <string name="credit_swift_detail">ランタイムライブラリ · Apache 2.0</string>
+    <string name="sources_disclaimer_heading">独立制作のシミュレーション</string>
+    <string name="sources_disclaimer_body">このゲームは独立制作の鉄道シミュレーションです。実在の鉄道・公共交通事業者とは関係がなく、提携・後援・推奨を受けたものではありません。</string>
+    <string name="osm_attribution_label">© OpenStreetMap</string>
+    <string name="osm_attribution_description">地図データ © OpenStreetMap 貢献者。出典・ライセンスを開きます。</string>
 </resources>

@@ -267,4 +267,26 @@
     <string name="new_game_mode_free">Free Play</string>
     <string name="new_game_mode_free_sub">Unlimited funds</string>
     <string name="new_game_start_action">Start</string>
+
+    <!-- Decision 1703: the settings' sources and privacy tab, and the 3D map's OpenStreetMap credit. -->
+    <string name="settings_tab_sources">Sources</string>
+    <string name="sources_privacy_heading">Privacy &amp; data safety</string>
+    <string name="sources_privacy_body">This game collects no personal data. There is no account, no advertising and no tracking, and your saves stay on this device.</string>
+    <string name="sources_privacy_policy_action">Privacy policy</string>
+    <string name="sources_support_action">Support &amp; FAQ</string>
+    <string name="sources_credits_heading">Map data &amp; open source</string>
+    <string name="credit_osm_title">OpenStreetMap contributors</string>
+    <string name="credit_osm_detail">Map data, track and stations · ODbL 1.0</string>
+    <string name="credit_openmaptiles_title">OpenMapTiles</string>
+    <string name="credit_openmaptiles_detail">Base map style · CC BY 4.0 / BSD</string>
+    <string name="credit_maplibre_title">MapLibre Native Android</string>
+    <string name="credit_maplibre_detail">2D map · BSD-2-Clause</string>
+    <string name="credit_filament_title">Google Filament</string>
+    <string name="credit_filament_detail">3D map · Apache 2.0</string>
+    <string name="credit_swift_title">Swift Runtime &amp; FoundationEssentials</string>
+    <string name="credit_swift_detail">Runtime libraries · Apache 2.0</string>
+    <string name="sources_disclaimer_heading">Independent simulation</string>
+    <string name="sources_disclaimer_body">This game is an independently made railway simulation. It is not affiliated with, sponsored by or endorsed by any real railway or public transport operator.</string>
+    <string name="osm_attribution_label">© OpenStreetMap</string>
+    <string name="osm_attribution_description">Map data © OpenStreetMap contributors. Opens sources and licences.</string>
 </resources>

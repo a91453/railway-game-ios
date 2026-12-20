@@ -157,10 +157,11 @@ class StringsAndWiringTest {
             "unsaved_switch_save_action", "unsaved_switch_discard_action",
         )
         val english = strings("values")
-        assertEquals(251, english.size)
+        // Decision 1703 added the 20 strings of the sources tab and the 3D map's OpenStreetMap credit.
+        assertEquals(271, english.size)
         for (folder in languages) {
             val table = strings(folder)
-            assertEquals("$folder: how many strings", 251, table.size)
+            assertEquals("$folder: how many strings", 271, table.size)
             for (name in needed) {
                 val text = table[name]
                 assertTrue("$folder lacks $name", text?.isNotBlank() == true)
@@ -227,6 +228,90 @@ class StringsAndWiringTest {
         for (change in listOf("locale", "layoutDirection", "fontScale", "orientation", "screenSize", "uiMode", "density")) {
             assertTrue("the activity restarts on $change", change in handled)
         }
+    }
+
+    @Test
+    fun sourcesTabAndOsmCredit_areSaidInEveryLanguage_andWired() {
+        // Decision 1703 (Google Play 1.0, P0-6): privacy, credits and the independence notice.
+        val panelStrings = listOf(
+            "settings_tab_sources",
+            "sources_privacy_heading", "sources_privacy_body",
+            "sources_privacy_policy_action", "sources_support_action",
+            "sources_credits_heading",
+            "credit_osm_title", "credit_osm_detail",
+            "credit_openmaptiles_title", "credit_openmaptiles_detail",
+            "credit_maplibre_title", "credit_maplibre_detail",
+            "credit_filament_title", "credit_filament_detail",
+            "credit_swift_title", "credit_swift_detail",
+            "sources_disclaimer_heading", "sources_disclaimer_body",
+        )
+        val creditStrings = listOf("osm_attribution_label", "osm_attribution_description")
+        val english = strings("values")
+        for (folder in languages) {
+            val table = strings(folder)
+            for (name in panelStrings + creditStrings) {
+                val text = table[name]
+                assertTrue("$folder lacks $name", text?.isNotBlank() == true)
+                assertTrue("$folder/$name takes arguments", arguments(text!!).isEmpty() && !text.contains('%'))
+            }
+            // The licences are named as they are, in every language.
+            assertTrue(table.getValue("credit_osm_detail").contains("ODbL 1.0"))
+            assertTrue(table.getValue("credit_openmaptiles_detail").contains("CC BY 4.0"))
+            assertTrue(table.getValue("credit_maplibre_detail").contains("BSD-2-Clause"))
+            assertTrue(table.getValue("credit_filament_detail").contains("Apache 2.0"))
+            assertTrue(table.getValue("credit_swift_detail").contains("Apache 2.0"))
+            assertTrue(table.getValue("osm_attribution_label").contains("© OpenStreetMap"))
+            assertTrue(table.getValue("osm_attribution_description").contains("© OpenStreetMap"))
+        }
+        // What is said, not named, is said in each language's own words.
+        val translated = listOf(
+            "settings_tab_sources", "sources_privacy_heading", "sources_privacy_body",
+            "sources_privacy_policy_action", "sources_support_action", "sources_credits_heading",
+            "credit_osm_title", "credit_osm_detail", "sources_disclaimer_heading", "sources_disclaimer_body",
+            "osm_attribution_description",
+        )
+        for (folder in languages.drop(1)) {
+            val table = strings(folder)
+            for (name in translated) {
+                assertTrue("$folder/$name is the English", table.getValue(name) != english.getValue(name))
+            }
+        }
+
+        // The third settings tab shows every one of them and opens the two pages in a browser, safely.
+        val panel = source("ui/panels/InteractivePanels.kt")
+        for (name in panelStrings) assertTrue("$name is not shown", panel.contains("R.string.$name"))
+        assertTrue(panel.contains("const val SETTINGS_TAB_SOURCES: Int = 2"))
+        assertTrue(panel.contains("initialTab.coerceIn(0, SETTINGS_TAB_SOURCES)"))
+        assertTrue(panel.contains("""const val PRIVACY_POLICY_URL: String = "https://www.alongthelinegame.com/privacy""""))
+        assertTrue(panel.contains("""const val SUPPORT_URL: String = "https://www.alongthelinegame.com/support""""))
+        assertTrue(panel.contains("openExternalUrl(context, PRIVACY_POLICY_URL)"))
+        assertTrue(panel.contains("openExternalUrl(context, SUPPORT_URL)"))
+        val opener = panel.substring(panel.indexOf("private fun openExternalUrl("), panel.indexOf("private fun SourcesPrivacyTabContent("))
+        assertTrue(opener.contains("runCatching {"))
+        assertTrue(opener.contains("Intent(Intent.ACTION_VIEW, Uri.parse(url))"))
+        assertTrue(panel.contains("SourcesPrivacyTabContent()"))
+
+        // The 3D map's credit opens that tab, and it and the station pins are mounted with the 3D map only.
+        val screen = source("GameScreen.kt")
+        for (name in creditStrings) assertTrue("$name is not shown", screen.contains("R.string.$name"))
+        assertTrue(screen.contains("settingsInitialTab = SETTINGS_TAB_SOURCES"))
+        assertTrue(screen.contains("settingsInitialTab = settingsInitialTab,"))
+        assertTrue(screen.contains("onOpenSources = openSourcesAndLicences"))
+        assertTrue(screen.contains("onSelectStation = openStationFromMapOrLine,"))
+        val twoD = screen.indexOf("if (mode == ViewMode.MAP_2D) {")
+        val filament = screen.indexOf("FilamentMap3D(", twoD)
+        val pins = screen.indexOf("LeaderPins3DHudSlot(", filament)
+        val credit = screen.indexOf("OsmAttribution3DHudSlot(", filament)
+        val miniMap = screen.indexOf("MiniMap3DHudSlot(", filament)
+        val hud = screen.indexOf("GameHudOverlay(", filament)
+        assertTrue(twoD in 0 until filament)
+        assertTrue("pins over the 3D map, under the small map", filament < pins && pins < miniMap)
+        assertTrue("the credit under the HUD", filament < credit && credit < hud)
+        assertTrue(screen.contains("LeaderPins3DOverlay("))
+        // The 3D view itself is left as it was.
+        val map = source("FilamentMap3D.kt")
+        assertFalse(map.contains("LeaderPins"))
+        assertFalse(map.contains("OpenStreetMap"))
     }
 
     @Test
