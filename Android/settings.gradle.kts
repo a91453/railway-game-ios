@@ -10,6 +10,11 @@ pluginManagement {
     }
     repositories {
         google()
+        // Decision 1720: Google's Maven Central mirror first. GitHub Actions'
+        // shared egress IPs often get HTTP 429 from repo.maven.apache.org, and
+        // Gradle fails at once on a 429 instead of trying the next repository.
+        // mavenCentral() stays right after it as the fallback.
+        maven("https://maven-central.storage-download.googleapis.com/maven2/")
         mavenCentral()
         gradlePluginPortal()
     }
@@ -18,6 +23,8 @@ dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
         google()
+        // Decision 1720: the same mirror first, as for the plugins above.
+        maven("https://maven-central.storage-download.googleapis.com/maven2/")
         mavenCentral()
     }
 }
