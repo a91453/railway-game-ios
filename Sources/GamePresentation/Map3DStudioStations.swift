@@ -588,6 +588,43 @@ enum Map3DPingtungStation {
     }
 }
 
+/// Decision 1663: Taimali's warm red-brown brick station on the South-Link
+/// Line from the local studio (lessons in `docs/studio/lessons/tw-station-taimali.md`):
+/// a 56.80 × 20.90 × 9.60 m stepped two-storey brick hall with seven-bay
+/// shallow-arch scalloped cream eaves and eight grey stone corbels front and
+/// back, a four-bay projecting front porch over five wide steps, three white
+/// louvres on the upper-left wing, symmetric single-storey wings, and a
+/// platform-side flat canopy reaching `Y = +5.80 m` (with near-only railings).
+enum Map3DTaimaliStation {
+    /// GLB order: wallBrick, wallBrickTrim, eaveCream, louverWhite,
+    /// roofConcrete, corbelStone, roofSlate, frameDark, paneSky.
+    static let meshPalette: [UInt32] = [
+        Map3DPalette.heritageBrick, Map3DPalette.redBrick, Map3DPalette.limestoneWarm,
+        Map3DPalette.shopAwnings[3], Map3DPalette.concrete, Map3DPalette.portal,
+        Map3DPalette.slateRoofTile, Map3DPalette.tymetroDark, Map3DPalette.paneSky,
+    ]
+}
+
+/// Decision 1663: Dawu's asymmetric stepped tiled station on the South-Link
+/// Line from the local studio (lessons in `docs/studio/lessons/tw-station-dawu.md`):
+/// a 23.24 × 12.60 × 12.80 m grey-white tiled station with a three-storey
+/// mustard-ochre semi-circular glazed stair tower and double-rail circular
+/// parapet railing on the right, a rear-right equipment tower housing twin
+/// steel water tanks, a deep green marble entrance porch and upper fascia
+/// band, mustard-ochre shallow-arch window hoods, and a platform-side
+/// four-bay five-column gallery reaching `Y = +5.80 m`.
+enum Map3DDawuStation {
+    /// GLB order: wallTileLight, wallTileBand, ochreTower, ochreTrim,
+    /// marbleGreen, plinthConcrete, tankSteel, roofSlate, frameDark,
+    /// paneSky.
+    static let meshPalette: [UInt32] = [
+        Map3DPalette.hallWalls[0], Map3DPalette.hallWalls[2], Map3DPalette.slatGold,
+        Map3DPalette.taipeiTempleRidgeGold, Map3DPalette.bracketGreen, Map3DPalette.concrete,
+        Map3DPalette.tankSteel, Map3DPalette.slateRoofTile, Map3DPalette.tymetroDark,
+        Map3DPalette.paneSky,
+    ]
+}
+
 /// Decision 929: the real stations whose building is the studio's own
 /// model of it, by the catalog's id. The models' own space is the generic
 /// station's (decision 899): metres, +x along the platforms, +y towards
@@ -638,6 +675,9 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
     case fangliao = "station-tra_sched-971e757f"
     case chaozhou = "station-tra_sched-5c861937"
     case pingtung = "station-tra_sched-7106c6c3"
+    /// Decision 1663.
+    case taimali = "station-tra_sched-d5c25f67"
+    case dawu = "station-tra_sched-90cbc82d"
 
     /// How far behind the origin the platform side's clear line is for
     /// platform-side buildings.
@@ -653,13 +693,14 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
     /// Whether the model's platform side is a straight wall short of the
     /// clear line (Tainan's and Chiayi's at y 4.5, no eaves), or a canopy
     /// short of it (Beimen's at y 4.8, Guanshan's, Fuli's, Yuli's,
-    /// Ruisui's and Fangliao's at y 5.8, Guangfu's at y 5.75, Zhiben's at
-    /// y 5.93). Fenglin's plinth reaches y 5.8. Draw the outer edge on the line.
+    /// Ruisui's, Fangliao's, Taimali's and Dawu's at y 5.8, Guangfu's at
+    /// y 5.75, Zhiben's at y 5.93). Fenglin's plinth reaches y 5.8. Draw
+    /// the outer edge on the line.
     var backsOnThePlatforms: Bool {
         self == .tainan || self == .chiayi || self == .beimen
             || self == .guanshanOld || self == .fuli || self == .yuli
             || self == .ruisui || self == .guangfu || self == .fenglin || self == .zhiben
-            || self == .fangliao
+            || self == .fangliao || self == .taimali || self == .dawu
             || keepsKitForecourt
     }
 
@@ -769,6 +810,8 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
         case .fangliao: "station-fangliao"
         case .chaozhou: "station-chaozhou"
         case .pingtung: "station-pingtung"
+        case .taimali: "station-taimali"
+        case .dawu: "station-dawu"
         }
     }
 
@@ -805,6 +848,8 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
         case .fangliao: Map3DFangliaoStation.meshPalette
         case .chaozhou: Map3DChaozhouStation.meshPalette
         case .pingtung: Map3DPingtungStation.meshPalette
+        case .taimali: Map3DTaimaliStation.meshPalette
+        case .dawu: Map3DDawuStation.meshPalette
         }
     }
 
@@ -843,6 +888,8 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
         case .fangliao: Map3DFangliaoStation.encoded[name]
         case .chaozhou: Map3DChaozhouStation.encoded[name]
         case .pingtung: Map3DPingtungStation.encoded[name]
+        case .taimali: Map3DTaimaliStation.encoded[name]
+        case .dawu: Map3DDawuStation.encoded[name]
         }
         guard let text, let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, perMetre: perMetre)
@@ -977,6 +1024,10 @@ extension Map3DChishangStation {
     static var encoded: [String: String] { Map3DMeshData.Map3DChishangStationMesh.encoded }
 }
 
+extension Map3DDawuStation {
+    static var encoded: [String: String] { Map3DMeshData.Map3DDawuStationMesh.encoded }
+}
+
 extension Map3DDongshanStation {
     static var encoded: [String: String] { Map3DMeshData.Map3DDongshanStationMesh.encoded }
 }
@@ -1055,6 +1106,10 @@ extension Map3DShuiliStation {
 
 extension Map3DTaichungOldStation {
     static var encoded: [String: String] { Map3DMeshData.Map3DTaichungOldStationMesh.encoded }
+}
+
+extension Map3DTaimaliStation {
+    static var encoded: [String: String] { Map3DMeshData.Map3DTaimaliStationMesh.encoded }
 }
 
 extension Map3DTainanStation {
