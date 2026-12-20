@@ -1,7 +1,7 @@
 name: Android probe
 # Decision 1103 (Android Spike 1, ANDROID_PORT_STUDY_2026-11.md §8): the
 # package and its tests cross-compiled with swift.org's Swift SDK for Android
-# (6.4.3, NDK r30, API 33, the game's minimum Android), and the save, replay
+# (6.4.4, NDK r30, API 33, the game's minimum Android), and the save, replay
 # and golden fixtures, the 3D model hash lock and EMU3000 run on an Android 13
 # emulator. Only when the code those fixtures pin changes, and by hand. Not
 # part of the gate: Swift CI (gate) does not wait for it.
@@ -40,9 +40,9 @@ concurrency:
   group: android-probe-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 env:
-  SWIFT_VERSION: 6.4.3
-  # swift.org releases.json, "Android SDK" of 6.4.3.
-  SWIFT_ANDROID_SDK_SHA256: a78839edf4ec161e03b9f1e22a0ef94e565ece3f3ce5c03e3c79246c6b71f0a9
+  SWIFT_VERSION: 6.4.4
+  # swift.org releases.json, "Android SDK" of 6.4.4.
+  SWIFT_ANDROID_SDK_SHA256: 02cbb6152920de71709c135d21e4b6797ee136825f834ed68396246f4a20f770
   NDK: android-ndk-r30
   # Google's repository2-3.xml, ndk;30.0.16248370, android-ndk-r30-linux.zip.
   NDK_SHA1: 5107f898313790e449e87eee2183d9a20602dee9
@@ -52,7 +52,8 @@ jobs:
     name: Build for Android (x86_64, API 33)
     runs-on: ubuntu-24.04
     timeout-minutes: 60
-    container: public.ecr.aws/docker/library/swift:6.4.3-noble
+    # Decision 1665: pinned GHCR mirror aligned with SWIFT_VERSION Android SDK.
+    container: ghcr.io/a91453/railway-game-swift:6.4.4-noble
     steps:
       - uses: actions/checkout@v5
         with:
@@ -160,7 +161,8 @@ jobs:
     name: GameCore's C interface (arm64, x86_64)
     runs-on: ubuntu-24.04
     timeout-minutes: 60
-    container: public.ecr.aws/docker/library/swift:6.4.3-noble
+    # Decision 1665: pinned GHCR mirror aligned with SWIFT_VERSION Android SDK.
+    container: ghcr.io/a91453/railway-game-swift:6.4.4-noble
     steps:
       - uses: actions/checkout@v5
         with:

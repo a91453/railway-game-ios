@@ -4,8 +4,8 @@
 
 ## Mac 上要的東西
 
-- swift.org 的 Swift 6.4.3 工具鏈（`swift-6.4.3-RELEASE-osx.pkg`，裝到使用者目錄：`installer -pkg … -target CurrentUserHomeDirectory`）。Xcode 的 Swift 不能用 Android SDK，兩者版本要完全一樣。用完整路徑呼叫：`~/Library/Developer/Toolchains/swift-6.4.3-RELEASE.xctoolchain/usr/bin/swift`，不必改 PATH。
-- Android SDK for Swift：`swift sdk install <swift-6.4.3-RELEASE_android.artifactbundle.tar.gz> --checksum <swift.org releases.json 的值>`。
+- swift.org 的 Swift 6.4.4 工具鏈（`swift-6.4.4-RELEASE-osx.pkg`，裝到使用者目錄：`installer -pkg … -target CurrentUserHomeDirectory`）。Xcode 的 Swift 不能用 Android SDK，兩者版本要完全一樣。用完整路徑呼叫：`~/Library/Developer/Toolchains/swift-6.4.4-RELEASE.xctoolchain/usr/bin/swift`，不必改 PATH。
+- Android SDK for Swift：`swift sdk install <swift-6.4.4-RELEASE_android.artifactbundle.tar.gz> --checksum <swift.org releases.json 的值>`。
 - Android CLI（`android`），用它裝 `platform-tools`、`emulator`、`ndk/30.0.16248370` 與 `system-images/android-33/google_apis/arm64-v8a`（另外可裝 `android-37.0`）。
 - 讓 SDK 認得 NDK：`ANDROID_NDK_HOME=~/Library/Android/sdk/ndk/30.0.16248370 <bundle>/swift-android/scripts/setup-android-sdk.sh`。
 - 模擬器：沒有 JDK 時 `avdmanager` 不能用，AVD 可以手寫 `~/.android/avd/<name>.ini` 與 `<name>.avd/config.ini`（`image.sysdir.1` 指到映像）。要 `google_apis` 映像（`adb root` 才能用）。
@@ -13,7 +13,7 @@
 ## 跑
 
 ```sh
-T=~/Library/Developer/Toolchains/swift-6.4.3-RELEASE.xctoolchain/usr/bin
+T=~/Library/Developer/Toolchains/swift-6.4.4-RELEASE.xctoolchain/usr/bin
 $T/swift build --swift-sdk aarch64-unknown-linux-android33 --build-tests -Xswiftc -warnings-as-errors
 
 # 一個放 .so 的資料夾：SDK 的執行環境與 NDK 的 libc++
