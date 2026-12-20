@@ -289,6 +289,7 @@ Redo	やり直す
 Redo is off during the tutorial.	チュートリアル中はやり直せません。
 Reference photograph	参考写真
 Reference train · {0}	参考車両・{0}
+Refined Japanese railway terminology and regional IC card labels, added a tutorial skip resume hint, and fixed horizontal photo bar and save summary edge cases.	メニューの日本語鉄道用語と地域別ICカード表記を整え、チュートリアル省略後の再開案内を追加し、横向き写真バーやセーブ概要の境界処理を修正しました。
 Refreshed the HUD, economy panel, build rail, follow bar and Settings appearance cards; opening a panel in 3D gently shifts the camera aside.	HUD・収支パネル・建設レール・列車追従バーと設定の外観カードを刷新し、3Dでパネルを開くとカメラが滑らかに譲るようになりました。
 Regional examples only. Speeds and distances are game estimates.	この地域の代表例です。速度と距離はゲーム内の試算値です。
 Regional sight limit {0} km/h	この地域の見通し運転の上限 {0} km/h
@@ -695,6 +696,7 @@ Show on the map	地図で見る
 Show the Routes	経路を見る
 Show the comparison	比較を表示
 Show the layer buttons	レイヤーボタンを表示
+Show the overview map	ミニマップを表示
 Show the whole legend	凡例をすべて表示
 Show where people live	人口分布を表示
 Show {0} more stops	残り {0} か所の停留所を表示
@@ -781,6 +783,7 @@ Small city	小都市
 Small station bell	小駅のベル
 Small town	小さな町
 Smallest first	少ない順
+Smoothed 3D minimap camera updates, tidied compact train diagram and fleet layouts, and improved advisor panel loading and currency display.	3Dミニマップのカメラ更新を滑らかにし、小型画面のダイヤや車両一覧の配置、各案内パネルの読み込みと通貨表示を改善しました。
 Soft, intimate felt hammers for night runs	夜行や普通列車に合う柔らかなフェルト音
 Softens city buildings and ground into warm architectural clay while keeping tracks, trains, stations and water vivid.	街の建物や地面を柔らかな白模型に抑え、線路・列車・駅・水辺の色を鮮やかに際立たせます。
 Solar Noon	太陽正午

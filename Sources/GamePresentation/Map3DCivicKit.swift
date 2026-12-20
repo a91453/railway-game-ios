@@ -81,6 +81,9 @@ public enum Map3DCivicKit {
     }
     /// Opt-in revised kit: near/far share colours and the primary silhouette.
     /// The one-argument entry preserves existing map geometry until integration.
+    /// Decision 1173: `.clinic` and `.communityHall` are ``Map3DCivicRedesign``;
+    /// Decision 1669: `.library`, `.dayCareCenter`, `.policePost` and
+    /// `.postOffice` are Wave B3-B studio models (``Map3DCivicWave2``).
     public static func model(for part: Part, far: Bool, traditional: Bool = true) -> Map3DModelPack.Model {
         // Decision 1173: the clinic and the community hall are the studio's.
         switch part {
@@ -88,6 +91,7 @@ public enum Map3DCivicKit {
         case .communityHall: if let m=Map3DCivicRedesign.model(Map3DCivicRedesign.communityHallName,named:part.id) { return m }
         default: break
         }
+        if let studio = Map3DCivicWave2.model(part, far: far) { return studio }
         var b=StationKitBuilder();b.civic(part, far: far, traditional: traditional)
         return .flat(named:part.id,from:b.mesh)
     }

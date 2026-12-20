@@ -577,6 +577,10 @@ public struct Map3DStreetLife: Sendable {
     /// A frame's figures and vehicles, and how many of each.
     public struct Frame: Sendable {
         public var instances: [Map3DInstance] = []
+        /// Decision 1666: Wave B1 special, logistics, heavy and far-LOD
+        /// passenger vehicles drawn via dedicated lazy prototype buffers
+        /// (``Map3DStreetVehiclesWaveB1/prototypes``).
+        public var waveB1Vehicles: [Map3DInstance] = []
         public var people = 0
         /// Decision 787: of the people, those drawn as the commuter.
         public var closeUps = 0
@@ -585,6 +589,8 @@ public struct Map3DStreetLife: Sendable {
         public var vehicles = 0
         /// Of the vehicles, the buses.
         public var buses = 0
+        /// Total road vehicles drawn in this frame, including Wave B1 prototypes.
+        public var totalVehicles: Int { vehicles + waveB1Vehicles.count }
     }
 
     /// The figures and vehicles at `time` (seconds of any clock) round
@@ -604,7 +610,8 @@ public struct Map3DStreetLife: Sendable {
     /// and the walkers while the little green man is red or flashing;
     /// without it (or `still`) as before, by `time`.
     public func frame(target: Map3DPoint, distance: Float, time: Double, still: Bool = false, lights: Float = 0, detail: Map3DStreetDetail,
-                      activity: Activity, buses: Map3DBuses.Frame = .init(), limits: Map3DStreetLimits? = nil, signals: Double? = nil) -> Frame {
+                      activity: Activity, buses: Map3DBuses.Frame = .init(), limits: Map3DStreetLimits? = nil, signals: Double? = nil,
+                      useFarPassengerLOD: Bool = false) -> Frame {
         var frame = Frame()
         frame.instances = buses.instances
         frame.vehicles = buses.instances.count
@@ -634,9 +641,10 @@ public struct Map3DStreetLife: Sendable {
                 let away = lanes[index].path.boxDistance(to: target)
                 return away < reach ? (index, away) : nil
             }.sorted { $0.1 < $1.1 }
-            for (index, _) in near where frame.vehicles < most.vehicles {
+            for (index, _) in near where frame.totalVehicles < most.vehicles {
                 addVehicles(of: lanes[index], to: &frame, target: target, reach: reach, time: clock, budget: most.vehicles,
-                            mostBuses: most.buses, clearOf: buses.clear, eye: distance, signals: signals)
+                            mostBuses: most.buses, clearOf: buses.clear, eye: distance, signals: signals,
+                            useFarPassengerLOD: useFarPassengerLOD)
             }
         }
         return frame
@@ -737,7 +745,7 @@ public struct Map3DStreetLife: Sendable {
 
     private func addVehicles(of lane: Lane, to frame: inout Frame, target: Map3DPoint, reach: Float, time: Double, budget: Int,
                              mostBuses: Int = Self.mostBuses, clearOf buses: [(point: Map3DPoint, along: Map3DPoint)] = [], eye: Float = 0,
-                             signals: Double? = nil) {
+                             signals: Double? = nil, useFarPassengerLOD: Bool = false) {
         // Decision 400, 10i-6: only the player's buses near this road.
         let buses = buses.filter { lane.path.boxDistance(to: $0.point) < Self.busClearance.along + lane.half }
         let length = lane.path.length
@@ -751,29 +759,36 @@ public struct Map3DStreetLife: Sendable {
         let besideSide = scooterSide - Self.beside.across
         /// The vehicle `along` the lane's path going `direction`, and the
         /// one beside it.
-        func draw(_ vehicle: Vehicle, along: Float, direction: Float) {
+        func draw(_ vehicle: Vehicle, special: (kind: Map3DStreetVehiclesWaveB1.Kind, tint: UInt32)?, along: Float, direction: Float) {
             let place = lane.path.at(along)
+            if let special {
+                let foot = place.point + place.right * (carSide * direction * keep)
+                let ends = min(max(min(along, length - along) / max(special.kind.size(far: false).length, 4), 0), 1)
+                addWaveB1(special.kind, at: foot, forward: place.along * direction, tint: special.tint, ends: ends, to: &frame,
+                          target: target, reach: reach, eye: eye, clearOf: buses)
+                return
+            }
             let side = vehicle.model.isScooter ? scooterSide : carSide
             let foot = place.point + place.right * (side * direction * keep)
             // Coming out of and going into the road's ends.
             // Use the chosen bus body length, rather than the car fade distance.
             let ends = min(max(min(along, length - along) / (vehicle.model.isBus ? 2 * vehicle.model.half : 4), 0), 1)
             add(vehicle.model, at: foot, forward: place.along * direction, tint: vehicle.tint, ends: ends, to: &frame, target: target, reach: reach,
-                eye: eye, clearOf: buses)
+                eye: eye, clearOf: buses, useFarPassengerLOD: useFarPassengerLOD)
             // Decision 446: the one beside it.
-            guard let beside = vehicle.beside, frame.vehicles < budget else { return }
+            guard let beside = vehicle.beside, frame.totalVehicles < budget else { return }
             let behind = along - Self.beside.behind * direction
             guard behind > 0, behind < length else { return }
             let next = lane.path.at(behind)
             add(beside.model, at: next.point + next.right * (besideSide * direction * keep), forward: next.along * direction,
                 tint: beside.tint, ends: min(max(min(behind, length - behind) / 4, 0), 1), to: &frame, target: target, reach: reach, eye: eye,
-                clearOf: buses)
+                clearOf: buses, useFarPassengerLOD: useFarPassengerLOD)
         }
         for direction: Float in lane.twoWay ? [1, -1] : [1] {
             // Decision 596: by the game's clock, waiting at the signals.
             if let second = signals, let schedule = lane.schedules.first(where: { $0.direction == direction }) {
                 var shownBuses = frame.buses
-                for slot in 0..<schedule.count where frame.vehicles < budget {
+                for slot in 0..<schedule.count where frame.totalVehicles < budget {
                     guard let travelled = schedule.position(slot, at: second) else { continue }
                     var vehicle = Self.vehicle(slot, of: schedule.count, lane: lane, direction: direction, spacing: spacing, buses: true, besides: besides,
                                                  region: region)
@@ -782,16 +797,22 @@ public struct Map3DStreetLife: Sendable {
                         if shownBuses >= mostBuses { vehicle = Vehicle(model: .car, tint: vehicle.tint, beside: nil, jitter: vehicle.jitter) }
                         shownBuses += 1
                     }
-                    draw(vehicle, along: direction > 0 ? Float(travelled) : length - Float(travelled), direction: direction)
+                    let special = Map3DStreetVehiclesWaveB1.streetSelection(
+                        index: slot, count: schedule.count, lane: lane, direction: direction, spacing: spacing, baseModel: vehicle.model
+                    )
+                    draw(vehicle, special: special, along: direction > 0 ? Float(travelled) : length - Float(travelled), direction: direction)
                 }
                 continue
             }
-            for index in 0..<count where frame.vehicles < budget {
+            for index in 0..<count where frame.totalVehicles < budget {
                 let vehicle = Self.vehicle(index, of: count, lane: lane, direction: direction, spacing: spacing, buses: frame.buses < mostBuses,
                                            besides: besides, region: region)
+                let special = Map3DStreetVehiclesWaveB1.streetSelection(
+                    index: index, count: count, lane: lane, direction: direction, spacing: spacing, baseModel: vehicle.model
+                )
                 let start = (Float(index) + 0.4 * vehicle.jitter) * spacing
                 let travelled = (Double(start) + Double(lane.speed) * (signals ?? time)).truncatingRemainder(dividingBy: Double(length))
-                draw(vehicle, along: direction > 0 ? Float(travelled) : length - Float(travelled), direction: direction)
+                draw(vehicle, special: special, along: direction > 0 ? Float(travelled) : length - Float(travelled), direction: direction)
             }
         }
     }
@@ -945,14 +966,37 @@ public struct Map3DStreetLife: Sendable {
     /// decision 446: a scooter in full within ``Map3DScooter/detailReach(in:)``
     /// of the eye (`eye` the camera's distance), its block one farther.
     private func add(_ model: Map3DStreetModel, at foot: Map3DPoint, forward: Map3DPoint, tint: UInt32, ends: Float, to frame: inout Frame,
-                     target: Map3DPoint, reach: Float, eye: Float, clearOf buses: [(point: Map3DPoint, along: Map3DPoint)]) {
+                     target: Map3DPoint, reach: Float, eye: Float, clearOf buses: [(point: Map3DPoint, along: Map3DPoint)],
+                     useFarPassengerLOD: Bool = false) {
         let away = Map3DPoint(foot.x - target.x, 0, foot.z - target.z).length
         let size = Self.fade(away, reach: reach) * ends * Self.giveWay(at: foot, to: buses)
-        let drawn = (eye * eye + away * away).squareRoot() < Map3DScooter.detailReach(in: region) ? model : model.far
+        let eyeDistance = (eye * eye + away * away).squareRoot()
+        if useFarPassengerLOD, eyeDistance >= Map3DStreetVehiclesWaveB1.passengerFarReach,
+           let farKind = Map3DStreetVehiclesWaveB1.farPassengerKind(for: model) {
+            guard size > 0 else { return }
+            let prototype = Map3DStreetVehiclesWaveB1.prototypeIndex(for: farKind, far: true)
+            frame.waveB1Vehicles.append(.prop(prototype, at: foot, forward: forward, scale: size, tint: tint))
+            return
+        }
+        let drawn = eyeDistance < Map3DScooter.detailReach(in: region) ? model : model.far
         guard size > 0, let index = Self.models[drawn] else { return }
         frame.instances.append(.prop(index, at: foot, forward: forward, scale: size, tint: tint))
         frame.vehicles += 1
         if model.isBus { frame.buses += 1 }
+    }
+
+    /// Decision 1666: adds one Wave B1 street vehicle prototype instance at
+    /// `foot`, fading cleanly at road ends, reach edge, and beside player buses,
+    /// with near/far LOD switched by distance from the camera eye.
+    private func addWaveB1(_ kind: Map3DStreetVehiclesWaveB1.Kind, at foot: Map3DPoint, forward: Map3DPoint, tint: UInt32, ends: Float,
+                           to frame: inout Frame, target: Map3DPoint, reach: Float, eye: Float,
+                           clearOf buses: [(point: Map3DPoint, along: Map3DPoint)]) {
+        let away = Map3DPoint(foot.x - target.x, 0, foot.z - target.z).length
+        let size = Self.fade(away, reach: reach) * ends * Self.giveWay(at: foot, to: buses)
+        guard size > 0 else { return }
+        let far = kind.isFarPassengerLOD || (eye * eye + away * away).squareRoot() >= Map3DStreetVehiclesWaveB1.specialFarReach
+        let prototype = Map3DStreetVehiclesWaveB1.prototypeIndex(for: kind, far: far)
+        frame.waveB1Vehicles.append(.prop(prototype, at: foot, forward: forward, scale: size, tint: tint))
     }
 
     /// Decision 446: which of the three a scooter is, by `pick`: of the

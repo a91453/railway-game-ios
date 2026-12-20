@@ -62,6 +62,47 @@ public enum Map3DResidentialKit {
         builder.residential(part, far: far, traditional: traditional)
         return .flat(named: part.id, from: builder.mesh)
     }
+
+    /// Decision 1668: Wave B3-C studio suburban courtyard detached houses
+    /// (`+X` street front, `+Y` left, `+Z` up, static 11-slot ``Map3DPalette``,
+    /// near and `-far` LODs). Added alongside ``Part`` without replacing
+    /// `player-house-kit` (``Map3DPlacedHouses``) or existing residential parts.
+    public enum SuburbanHouse: String, CaseIterable, Sendable {
+        case courtyardA = "suburban-house-courtyard-a"
+        case courtyardB = "suburban-house-courtyard-b"
+
+        public var id: String { rawValue }
+
+        public var name: String {
+            switch self {
+            case .courtyardA: "郊區斜頂庭院透天 A"
+            case .courtyardB: "郊區 L 型雙層透天 B"
+            }
+        }
+
+        public var mount: Mount { .ground }
+
+        public var connectors: [Connector] {
+            [Connector(name: "mount", position: .zero, normal: Map3DPoint(0, 0, -1))]
+        }
+
+        var studioUnit: Map3DWaveB3Residential.SuburbanUnit {
+            switch self {
+            case .courtyardA: .courtyardA
+            case .courtyardB: .courtyardB
+            }
+        }
+    }
+
+    /// Decision 1668: returns the Wave B3-C studio suburban courtyard house
+    /// model at near (`far: false`) or far (`far: true`) LOD.
+    public static func model(for house: SuburbanHouse, far: Bool = false) -> Map3DModelPack.Model {
+        let name = far ? house.id + Map3DWaveB3Residential.farSuffix : house.id
+        if let studio = Map3DWaveB3Residential.suburbanModel(house.studioUnit, far: far, named: name) {
+            return studio
+        }
+        return .flat(named: name, from: Map3DMesh())
+    }
 }
 
 extension Map3DResidentialKit.Part {
@@ -82,5 +123,9 @@ extension Map3DResidentialKit.Part {
 extension Map3DModelPack {
     public init(residentialKit parts: [Map3DResidentialKit.Part], includeStandard: Bool = false) {
         models = (includeStandard ? Self.standard.models : []) + parts.map(Map3DResidentialKit.model(for:))
+    }
+
+    public init(suburbanHouses houses: [Map3DResidentialKit.SuburbanHouse], far: Bool = false, includeStandard: Bool = false) {
+        models = (includeStandard ? Self.standard.models : []) + houses.map { Map3DResidentialKit.model(for: $0, far: far) }
     }
 }

@@ -59,84 +59,16 @@ extension StationKitBuilder {
             box(0, 12.0, 0, 17.5, 15.5, 0.35, Map3DPalette.roof)
 
         case .supermarket:
-            box(0, 0, 0, 16, 24, 6.8, Self.commWarmWhite)
-            box(8.05, 4.8, 0, 0.22, 23.5, 1.6, Self.commMint)
-            box(8.18, 5.2, 0, 0.08, 21.0, 0.8, Self.commOrange)
-
-            pane(8.1, 0.45, 3.0, 8.5, 3.8)
-            commAwning(9.2, 4.4, 3.0, length: 2.4, width: 10.5, rise: 0.25, color: Self.commMint)
-            for pz: Float in [-1.5, 7.5] {
-                box(10.2, 0, 3.0 + pz, 0.25, 0.25, 4.4, Self.steel)
-            }
-
-            box(8.8, 0, -6.5, 3.2, 4.2, 0.12, Self.commConcrete)
-            box(8.8, 0.12, -8.4, 3.0, 0.10, 0.95, Self.steel)
-            box(8.8, 0.12, -4.6, 3.0, 0.10, 0.95, Self.steel)
-            box(7.4, 0.12, -6.5, 0.10, 3.8, 0.95, Self.steel)
-            for i in 0..<4 {
-                box(7.9 + Float(i) * 0.65, 0.15, -6.5, 0.85, 0.55, 0.75, Self.commChrome)
-            }
-
-            box(0, 6.8, 0, 16.6, 24.6, 0.35, Map3DPalette.roof)
-            commAirConditionerUnit(-3.5, 7.15, 6.0, length: 1.8, width: 1.2, height: 1.4)
-            commAirConditionerUnit(-3.5, 7.15, 2.5, length: 1.8, width: 1.2, height: 1.4)
-            cylinder(3.0, 7.15, -4.0, radius: 0.95, height: 1.2, color: Self.steel, sides: 8)
+            break // The studio's (Map3DCommercialWave2, decision 1669).
 
         case .cornerOffice:
             break // The studio's (Map3DCommercialPilot, decision 1393).
 
         case .yellowCafe:
-            box(0, 0, 0, 11, 13, 7.5, Map3DPalette.counters[1])
-            box(0, 0, 0, 11.4, 13.4, 0.35, Self.commConcrete)
-            gable(0, 7.5, 0, 11.8, 13.8, 3.2, Map3DPalette.templeRoof)
-
-            box(3.2, 8.5, 0, 1.8, 2.2, 1.6, Self.commWarmWhite)
-            pane(4.15, 8.8, 0, 1.4, 1.1)
-            gable(3.2, 10.1, 0, 2.0, 2.4, 0.85, Map3DPalette.templeRoof)
-
-            for pz: Float in [-3.5, 3.5] {
-                pane(5.55, 4.2, pz, 2.2, 2.4)
-                commStripedAwning(6.4, 6.2, pz, length: 1.6, width: 2.6, rise: 0.45, color1: Self.commMint, color2: Self.commWarmWhite, stripes: 4)
-            }
-
-            pane(5.55, 0.45, 2.2, 3.5, 3.2)
-            box(6.8, 0, -2.5, 3.2, 5.0, 0.25, Self.commWarmWood)
-            box(8.2, 0.25, -2.5, 0.4, 4.6, 0.55, Self.commConcrete)
-            box(8.2, 0.75, -2.5, 0.3, 4.4, 0.35, Map3DProp.greens[1])
+            break // The studio's (Map3DCommercialWave2, decision 1669).
 
         case .gasStation:
-            box(0, 5.2, 0, 13, 20, 0.85, Self.commWarmWhite)
-            box(0, 5.3, 0, 13.4, 20.4, 0.35, Self.commBlue)
-            box(0, 5.65, 0, 13.4, 20.4, 0.30, Self.commRed)
-            for sx: Float in [-3.8, 3.8] {
-                for sz: Float in [-5.5, 5.5] {
-                    box(sx, 0, sz, 0.55, 0.55, 5.2, Self.steel)
-                }
-            }
-
-            for sz: Float in [-5.5, 5.5] {
-                box(0, 0, sz, 7.5, 1.6, 0.25, Self.commConcrete)
-                for bx: Float in [-3.4, 3.4] {
-                    cylinder(bx, 0.25, sz, radius: 0.16, height: 0.85, color: Self.commYellow, sides: 8)
-                }
-                for px: Float in [-1.5, 1.5] {
-                    box(px, 0.25, sz, 0.85, 0.55, 1.65, Self.commDarkRoof)
-                    box(px, 1.1, sz, 0.88, 0.58, 0.45, Self.commBlue)
-                    box(px + 0.44, 0.85, sz, 0.03, 0.40, 0.35, Self.commYellow)
-                    box(px, 0.75, sz - 0.32, 0.2, 0.1, 0.5, Self.commMint)
-                    box(px, 0.75, sz + 0.32, 0.2, 0.1, 0.5, Self.commRed)
-                }
-            }
-
-            box(-7.5, 0, 2.0, 5.5, 8.5, 4.0, Self.commWarmWhite)
-            pane(-4.7, 0.45, 2.0, 6.5, 3.0)
-            box(-7.5, 4.0, 2.0, 5.8, 8.8, 0.25, Map3DPalette.roof)
-
-            box(6.8, 0, 9.5, 0.45, 1.4, 4.2, Self.commBlue)
-            box(6.8, 1.2, 9.5, 0.50, 1.2, 2.6, Self.commDarkRoof)
-            for i in 0..<3 {
-                box(7.06, 1.6 + Float(i) * 0.7, 9.5, 0.02, 0.9, 0.4, Self.commYellow)
-            }
+            break // The studio's (Map3DCommercialWave2, decision 1669).
 
         case .parkingGarage:
             box(0, 0, 0, 18, 16, 9.5, Self.commConcrete)
@@ -178,26 +110,7 @@ extension StationKitBuilder {
             break // The studio's (Map3DCommercialPilot, decision 1393).
 
         case .stackedShopHouse:
-            box(0, 0, 0, 12, 8, 13.5, Self.commWarmWhite)
-            box(4.5, 0, 0, 3.0, 8.0, 3.8, Map3DPalette.tileWhite)
-            for pz: Float in [-3.6, 3.6] {
-                box(5.8, 0, pz, 0.45, 0.45, 3.8, Self.commConcrete)
-            }
-            pane(4.45, 0.35, 0, 5.5, 3.2)
-
-            pane(6.05, 4.2, 0, 5.5, 2.2)
-            box(6.15, 4.2, 0, 0.04, 5.5, 2.2, Self.commMint)
-            pane(6.05, 7.5, 0, 5.5, 2.2)
-            box(6.15, 7.5, 0, 0.04, 5.5, 2.2, Self.commMint)
-
-            box(6.4, 7.0, 0, 0.8, 6.5, 0.15, Self.commConcrete)
-            box(6.75, 7.15, 0, 0.06, 6.5, 0.85, Self.steel)
-            box(6.4, 7.15, -1.8, 0.4, 1.2, 0.45, Map3DProp.greens[2])
-            box(6.4, 7.15, 1.8, 0.4, 1.2, 0.45, Map3DProp.greens[0])
-
-            box(0, 13.5, 0, 11.5, 7.5, 2.8, Self.commMint)
-            gable(0, 16.3, 0, 11.8, 7.8, 1.2, Map3DPalette.roof)
-            commWaterTank(-3.2, 13.5, 2.2, radius: 0.85, height: 1.3)
+            break // The studio's (Map3DCommercialWave2, decision 1669).
 
         case .warehouseStore:
             box(0, 0, 0, 18, 22, 8.5, Self.commConcrete)

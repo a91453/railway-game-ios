@@ -264,7 +264,7 @@ struct StartView: View {
                 // launch the Taiwan High Speed Rail experience directly
                 // without a single-item picker sheet.
                 StartButton(
-                    title: String(localized: "High-Speed Rail Demo"),
+                    title: String(localized: "Taiwan High Speed Rail"),
                     detail: launcher.isOpeningHighSpeedDemo
                         ? String(localized: "Building the High Speed Rail…")
                         : launcher.isLoadingRealWorldData
@@ -491,7 +491,7 @@ private struct DemoPicker: View {
                     // screen, with its steps and its way back, is not
                     // drawn under it.
                     StartButton(
-                        title: String(localized: "High-Speed Rail Demo"),
+                        title: String(localized: "Taiwan High Speed Rail"),
                         detail: launcher.isOpeningHighSpeedDemo
                             ? String(localized: "Building the High Speed Rail…")
                             : launcher.isLoadingRealWorldData

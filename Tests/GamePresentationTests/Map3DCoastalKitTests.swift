@@ -112,11 +112,18 @@ final class Map3DCoastalKitTests: XCTestCase {
         XCTAssertTrue(Map3DCoastalKit.Example.allCases.filter { $0 != .fishingHarbor }.allSatisfy { Map3DCoastalKit.extras(for:$0).isEmpty })
     }
     func testTentPorchRearEdgeMeetsTheActualEndWall() throws {
+        // Decision 1667: `.ridgeTent` is now the studio's `coastal-camp-ridge-tent`
+        // whose entrance door and gabled cream porch awning (`schoolWalls`) extend
+        // forward along +x (`x ∈ [0.69, 2.00]`, `y ∈ [-1.19, 1.19]`) from the
+        // front gable wall (`x = 0.66`) and pitched blue roof (`canopy`), with two
+        // front steel poles (`x ≈ 1.81, y ≈ ±1.03`) meeting the awning underside.
         let m=Map3DCoastalKit.model(for:.ridgeTent)
-        let canopy=m.vertices.filter { abs($0.z-1.24)<0.001 && $0.y>1.3 }
-        let edge=try XCTUnwrap(canopy.map { abs($0.x) }.max())
+        let awning=m.vertices.filter { $0.color==Map3DPalette.schoolWalls && $0.x>1.0 && $0.z>1.2 }
+        let edge=try XCTUnwrap(awning.map { abs($0.y) }.max())
+        XCTAssertGreaterThan(edge,1.0)
         for sign: Float in [-1,1] {
-            XCTAssertLessThan(ray(Map3DPoint(sign*edge,1.30,1.21),Map3DPoint(0,-1,0),m,only:[Map3DPalette.tinRoofs[0]]),0.2,"Porch must attach to the backed tent end, not the air beside its sloping roof")
+            XCTAssertLessThan(ray(Map3DPoint(0.75,sign*0.40,1.45),Map3DPoint(-1,0,0),m,only:[Map3DPalette.schoolWalls,Map3DPalette.canopy]),0.2,"Porch must attach to the backed tent end, not the air beside its sloping roof")
+            XCTAssertLessThan(ray(Map3DPoint(1.81,sign*1.03,1.20),Map3DPoint(0,0,1),m,only:[Map3DPalette.schoolWalls]),0.2,"Front awning pole must meet the porch awning")
         }
     }
     func testHammockRopesMeetClothAndStand() {

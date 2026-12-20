@@ -5,11 +5,46 @@
 // signature that does not match Kotlin's fails when the library loads, not
 // at the first call.
 #include "GameCoreC.h"
+#include <stddef.h>
+
+// Verify the C record layouts match Swift's RGCarPoseHeaderV1 (48 B) and
+// RGCarPose3DV1 (36 B) on every host and target ABI.
+#if defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L
+_Static_assert(sizeof(rg_car_pose_header_v1_t) == RG_CAR_POSE_HEADER_V1_BYTES, "rg_car_pose_header_v1_t must be 48 bytes");
+_Static_assert(offsetof(rg_car_pose_header_v1_t, version) == 0, "header.version offset");
+_Static_assert(offsetof(rg_car_pose_header_v1_t, car_count) == 4, "header.car_count offset");
+_Static_assert(offsetof(rg_car_pose_header_v1_t, snapshot_seq) == 8, "header.snapshot_seq offset");
+_Static_assert(offsetof(rg_car_pose_header_v1_t, origin_x) == 16, "header.origin_x offset");
+_Static_assert(offsetof(rg_car_pose_header_v1_t, origin_y) == 24, "header.origin_y offset");
+_Static_assert(offsetof(rg_car_pose_header_v1_t, world_seconds) == 32, "header.world_seconds offset");
+_Static_assert(offsetof(rg_car_pose_header_v1_t, flags) == 40, "header.flags offset");
+_Static_assert(offsetof(rg_car_pose_header_v1_t, reserved) == 44, "header.reserved offset");
+
+_Static_assert(sizeof(rg_car_pose_3d_v1_t) == RG_CAR_POSE_3D_V1_BYTES, "rg_car_pose_3d_v1_t must be 36 bytes");
+_Static_assert(offsetof(rg_car_pose_3d_v1_t, train_id) == 0, "pose.train_id offset");
+_Static_assert(offsetof(rg_car_pose_3d_v1_t, car_index) == 4, "pose.car_index offset");
+_Static_assert(offsetof(rg_car_pose_3d_v1_t, car_role) == 6, "pose.car_role offset");
+_Static_assert(offsetof(rg_car_pose_3d_v1_t, tunnel_visibility) == 7, "pose.tunnel_visibility offset");
+_Static_assert(offsetof(rg_car_pose_3d_v1_t, model_class) == 8, "pose.model_class offset");
+_Static_assert(offsetof(rg_car_pose_3d_v1_t, flags) == 10, "pose.flags offset");
+_Static_assert(offsetof(rg_car_pose_3d_v1_t, front_x) == 12, "pose.front_x offset");
+_Static_assert(offsetof(rg_car_pose_3d_v1_t, front_y) == 16, "pose.front_y offset");
+_Static_assert(offsetof(rg_car_pose_3d_v1_t, front_z) == 20, "pose.front_z offset");
+_Static_assert(offsetof(rg_car_pose_3d_v1_t, back_x) == 24, "pose.back_x offset");
+_Static_assert(offsetof(rg_car_pose_3d_v1_t, back_y) == 28, "pose.back_y offset");
+_Static_assert(offsetof(rg_car_pose_3d_v1_t, back_z) == 32, "pose.back_z offset");
+#endif
 
 #ifdef __ANDROID__
 
 #include <jni.h>
+#include <limits.h>
 #include <stdlib.h>
+#include <string.h>
+
+#if defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L
+_Static_assert(sizeof(jint) == sizeof(int32_t), "jint must match int32_t");
+#endif
 
 #define CLASS_NAME "io/github/a91453/railwaygame/GameCoreNative"
 
@@ -532,6 +567,107 @@ static jbyteArray region_portal(JNIEnv *env, jclass type, jlong world, jint inde
     return result;
 }
 
+// Decision 1378 + Decision 1670: two-phase count + copy per-car 3D poses via
+// direct ByteBuffers (zero-copy for poses). Writes [requiredCarCount, snapshotSeq]
+// into `out_meta` when provided and returns RG_CAR_POSES_STATUS_*.
+static jint car_poses_3d_v1(
+    JNIEnv *env,
+    jclass type,
+    jlong world,
+    jintArray quad_train_ids,
+    jint region,
+    jlong expected_snapshot_seq,
+    jobject header_buffer,
+    jobject poses_buffer,
+    jlongArray out_meta
+) {
+    (void)type;
+    void *world_ptr = world_of(world);
+    if (world_ptr == NULL) return RG_CAR_POSES_STATUS_INVALID;
+
+    if (out_meta != NULL) {
+        jsize meta_len = (*env)->GetArrayLength(env, out_meta);
+        if ((*env)->ExceptionCheck(env) || meta_len < RG_CAR_POSES_META_STRIDE) {
+            return RG_CAR_POSES_STATUS_INVALID;
+        }
+    }
+
+    void *header_ptr = NULL;
+    if (header_buffer != NULL) {
+        header_ptr = (*env)->GetDirectBufferAddress(env, header_buffer);
+        jlong header_bytes = (*env)->GetDirectBufferCapacity(env, header_buffer);
+        if ((*env)->ExceptionCheck(env) || header_ptr == NULL || header_bytes < (jlong)RG_CAR_POSE_HEADER_V1_BYTES) {
+            return RG_CAR_POSES_STATUS_INVALID;
+        }
+    }
+
+    void *poses_ptr = NULL;
+    int32_t pose_capacity = 0;
+    if (poses_buffer != NULL) {
+        poses_ptr = (*env)->GetDirectBufferAddress(env, poses_buffer);
+        jlong poses_bytes = (*env)->GetDirectBufferCapacity(env, poses_buffer);
+        if ((*env)->ExceptionCheck(env) || poses_ptr == NULL || poses_bytes < 0) {
+            return RG_CAR_POSES_STATUS_INVALID;
+        }
+        if (((uintptr_t)poses_ptr % _Alignof(rg_car_pose_3d_v1_t)) != 0) {
+            return RG_CAR_POSES_STATUS_INVALID;
+        }
+        jlong pose_slots = poses_bytes / (jlong)RG_CAR_POSE_3D_V1_BYTES;
+        pose_capacity = pose_slots > (jlong)INT32_MAX ? INT32_MAX : (int32_t)pose_slots;
+    }
+
+    jint *id_elements = NULL;
+    int32_t id_count = 0;
+    if (quad_train_ids != NULL) {
+        jsize raw_count = (*env)->GetArrayLength(env, quad_train_ids);
+        if ((*env)->ExceptionCheck(env) || raw_count < 0) {
+            return RG_CAR_POSES_STATUS_INVALID;
+        }
+        if (raw_count > 0) {
+            id_elements = (*env)->GetIntArrayElements(env, quad_train_ids, NULL);
+            if (id_elements == NULL) {
+                return RG_CAR_POSES_STATUS_INVALID;
+            }
+            id_count = (int32_t)raw_count;
+        }
+    }
+
+    // Write into an aligned stack header first, then copy out only on statuses
+    // where the header is populated so unaligned sliced direct buffers stay safe.
+    rg_car_pose_header_v1_t header_tmp;
+    memset(&header_tmp, 0, sizeof header_tmp);
+    int32_t required = -1;
+    uint64_t snapshot_seq = 0;
+    int32_t status = rg_world_car_poses_3d_v1(
+        world_ptr,
+        (const int32_t *)id_elements,
+        id_count,
+        (int32_t)region,
+        (uint64_t)expected_snapshot_seq,
+        header_ptr != NULL ? &header_tmp : NULL,
+        poses_ptr,
+        pose_capacity,
+        &required,
+        &snapshot_seq
+    );
+
+    if (id_elements != NULL) {
+        (*env)->ReleaseIntArrayElements(env, quad_train_ids, id_elements, JNI_ABORT);
+    }
+
+    if (header_ptr != NULL &&
+        (status == RG_CAR_POSES_STATUS_OK || status == RG_CAR_POSES_STATUS_INSUFFICIENT_CAPACITY)) {
+        memcpy(header_ptr, &header_tmp, sizeof header_tmp);
+    }
+
+    if (out_meta != NULL && status != RG_CAR_POSES_STATUS_INVALID) {
+        jlong meta[RG_CAR_POSES_META_STRIDE] = {(jlong)required, (jlong)snapshot_seq};
+        (*env)->SetLongArrayRegion(env, out_meta, 0, RG_CAR_POSES_META_STRIDE, meta);
+    }
+
+    return (jint)status;
+}
+
 static const JNINativeMethod methods[] = {
     {"load", "([B)J", (void *)load},
     {"free", "(J)V", (void *)release},
@@ -573,6 +709,7 @@ static const JNINativeMethod methods[] = {
     {"trainFollow", "(JJ[D)I", (void *)train_follow},
     {"region", "(J[J)[B", (void *)region},
     {"regionPortal", "(JI[D)[B", (void *)region_portal},
+    {"carPoses3DV1", "(J[IIJLjava/nio/ByteBuffer;Ljava/nio/ByteBuffer;[J)I", (void *)car_poses_3d_v1},
 };
 
 JNIEXPORT jint JNI_OnLoad(JavaVM *vm, void *reserved) {

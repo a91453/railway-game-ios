@@ -68,13 +68,94 @@ public enum Map3DCoastalKit {
     }
     public static func model(for part: Part) -> Map3DModelPack.Model {
         // Decision 1172: the auction shelter and the beacon tower are the studio's.
+        // Decision 1667: Wave B2-A motor dinghy and Wave B2-B coastal camp quartet.
         switch part {
         case .auctionShelter: if let m=Map3DCoastalRedesign.model(Map3DCoastalRedesign.shelterName,named:part.id) { return m }
         case .beaconTower: if let m=Map3DCoastalRedesign.model(Map3DCoastalRedesign.towerName,named:part.id) { return m }
+        case .motorDinghy: if let m=Map3DHarborWaveB2.model(Map3DHarborWaveB2.motorDinghyName,named:part.id) { return m }
+        case .domeTent: if let m=Map3DHarborWaveB2.model(Map3DHarborWaveB2.campDomeTentName,named:part.id) { return m }
+        case .ridgeTent: if let m=Map3DHarborWaveB2.model(Map3DHarborWaveB2.campRidgeTentName,named:part.id) { return m }
+        case .firePit: if let m=Map3DHarborWaveB2.model(Map3DHarborWaveB2.campFirepitName,named:part.id) { return m }
+        case .campTable: if let m=Map3DHarborWaveB2.model(Map3DHarborWaveB2.campTableSetName,named:part.id) { return m }
         default: break
         }
         var b=StationKitBuilder();b.coastal(part)
         return .flat(named:part.id,from:b.mesh)
+    }
+
+    /// Far-LOD studio model for parts that ship a `-far` mesh (`nil` otherwise).
+    public static func farModel(for part: Part) -> Map3DModelPack.Model? {
+        switch part {
+        case .auctionShelter:
+            Map3DCoastalRedesign.model(Map3DCoastalRedesign.shelterName+Map3DCoastalRedesign.farSuffix,named:part.id+Map3DCoastalRedesign.farSuffix)
+        case .beaconTower:
+            Map3DCoastalRedesign.model(Map3DCoastalRedesign.towerName+Map3DCoastalRedesign.farSuffix,named:part.id+Map3DCoastalRedesign.farSuffix)
+        case .motorDinghy:
+            Map3DHarborWaveB2.model(Map3DHarborWaveB2.motorDinghyName,far:true,named:part.id+Map3DHarborWaveB2.farSuffix)
+        default: nil
+        }
+    }
+
+    /// Decision 1667: Wave B2 harbor working-fleet vessels and modular cargo-terminal
+    /// structures that complement the 24 standalone ``Part`` pieces without altering
+    /// the 24-part catalog contract.
+    public enum HarborAsset: String, CaseIterable, Sendable {
+        case offshoreTrawler, workboat, gantryCrane, pierModule
+
+        public var id: String {
+            switch self {
+            case .offshoreTrawler, .workboat: "coastal-"+rawValue
+            case .gantryCrane, .pierModule: "harbor-"+rawValue
+            }
+        }
+
+        public var name: String {
+            switch self {
+            case .offshoreTrawler: "近海拖網船"
+            case .workboat: "港勤作業艇"
+            case .gantryCrane: "海港橋式龍門吊"
+            case .pierModule: "模組化靠泊棧橋"
+            }
+        }
+
+        public var studioBaseName: String {
+            switch self {
+            case .offshoreTrawler: Map3DHarborWaveB2.offshoreTrawlerName
+            case .workboat: Map3DHarborWaveB2.workboatName
+            case .gantryCrane: Map3DHarborWaveB2.gantryCraneName
+            case .pierModule: Map3DHarborWaveB2.pierModuleName
+            }
+        }
+
+        public var connectors: [Connector] {
+            var result = [Connector(name: "mount", position: .zero, normal: Map3DPoint(0, 0, -1))]
+            switch self {
+            case .offshoreTrawler:
+                result.append(.init(name: "waterline", position: Map3DPoint(0, 0, Map3DHarborWaveB2.offshoreTrawlerWaterline), normal: Map3DPoint(0, 0, 1)))
+            case .workboat:
+                result.append(.init(name: "waterline", position: Map3DPoint(0, 0, Map3DHarborWaveB2.workboatWaterline), normal: Map3DPoint(0, 0, 1)))
+            case .gantryCrane:
+                let rail = Map3DHarborWaveB2.gantryCraneRailHalfGaugeX
+                result += [
+                    .init(name: "landRail", position: Map3DPoint(-rail, 0, 0), normal: Map3DPoint(0, 0, -1)),
+                    .init(name: "seaRail", position: Map3DPoint(rail, 0, 0), normal: Map3DPoint(0, 0, -1)),
+                ]
+            case .pierModule:
+                let deck = Map3DHarborWaveB2.pierModuleDeckHeight
+                let rail = Map3DHarborWaveB2.gantryCraneRailHalfGaugeX
+                result += [
+                    .init(name: "deck", position: Map3DPoint(0, 0, deck), normal: Map3DPoint(0, 0, 1)),
+                    .init(name: "landRail", position: Map3DPoint(-rail, 0, deck), normal: Map3DPoint(0, 0, 1)),
+                    .init(name: "seaRail", position: Map3DPoint(rail, 0, deck), normal: Map3DPoint(0, 0, 1)),
+                ]
+            }
+            return result
+        }
+    }
+
+    public static func model(for asset: HarborAsset, far: Bool = false) -> Map3DModelPack.Model? {
+        let modelID = far ? asset.id + Map3DHarborWaveB2.farSuffix : asset.id
+        return Map3DHarborWaveB2.model(asset.studioBaseName, far: far, named: modelID)
     }
 }
 

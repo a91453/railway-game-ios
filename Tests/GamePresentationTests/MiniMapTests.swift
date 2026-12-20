@@ -1,3 +1,4 @@
+import Foundation
 import GameCore
 import GamePresentation
 import XCTest
@@ -307,5 +308,260 @@ final class MiniMapTests: XCTestCase {
         var badCamera = nearCamera
         badCamera.heading = .nan
         XCTAssertNil(MiniMapCameraPose(camera: badCamera, in: scene))
+    }
+
+    // MARK: - Decision 1662: 3D minimap hot-path throttling, cancellation & contracts
+
+    func testMiniMapWorldKeyStaysStableOnClockTicksAndTracksStructureOrRevision() throws {
+        var world = try makeWorld(width: 16_384, height: 16_384, balance: 200_000)
+        try world.buildStation(named: "Alpha", at: TestLine.centre(1, 0))
+        try world.buildStation(named: "Beta", at: TestLine.centre(3, 0))
+        let n1 = try world.buildTrackNode(at: WorldCoordinate(x: 512, y: 1_536))
+        let n2 = try world.buildTrackNode(at: WorldCoordinate(x: 1_536, y: 1_536))
+        _ = try world.buildTrackEdge(from: n1, to: n2)
+        try world.createLine(named: "Main", stops: [Self.alpha, Self.beta])
+
+        let baseline = MiniMapWorldKey(world: world, commandRevision: 7)
+
+        // Advancing simulation time alone never changes the minimap world key.
+        var ticked = world
+        try ticked.advance(ticks: 60)
+        XCTAssertEqual(MiniMapWorldKey(world: ticked, commandRevision: 7), baseline)
+
+        // Player commands increment commandRevision and invalidate the key immediately.
+        XCTAssertNotEqual(MiniMapWorldKey(world: world, commandRevision: 8), baseline)
+
+        // Structural changes (node, edge, station, line) also invalidate the key directly.
+        var withExtraNode = world
+        let n3 = try withExtraNode.buildTrackNode(at: WorldCoordinate(x: 2_560, y: 1_536))
+        XCTAssertNotEqual(MiniMapWorldKey(world: withExtraNode, commandRevision: 7), baseline)
+
+        var withExtraEdge = withExtraNode
+        _ = try withExtraEdge.buildTrackEdge(from: n2, to: n3)
+        XCTAssertNotEqual(
+            MiniMapWorldKey(world: withExtraEdge, commandRevision: 7),
+            MiniMapWorldKey(world: withExtraNode, commandRevision: 7)
+        )
+
+        var withExtraStation = world
+        try withExtraStation.buildStation(named: "Gamma", at: TestLine.centre(5, 0))
+        XCTAssertNotEqual(MiniMapWorldKey(world: withExtraStation, commandRevision: 7), baseline)
+
+        var withExtraLine = world
+        try withExtraLine.createLine(named: "Branch", stops: [Self.beta, Self.alpha])
+        XCTAssertNotEqual(MiniMapWorldKey(world: withExtraLine, commandRevision: 7), baseline)
+    }
+
+    func testAsyncBuildMatchesSyncInitializerAndRespectsCancellation() async throws {
+        var world = try makeWorld(width: 8_192, height: 4_096, balance: 100_000)
+        for (name, x) in [("Alpha", 1), ("Beta", 3), ("Gamma", 5)] {
+            try world.buildStation(named: name, at: TestLine.centre(x, 0))
+        }
+        let west = try world.buildTrackNode(at: WorldCoordinate(x: 512, y: 1_536))
+        let east = try world.buildTrackNode(at: WorldCoordinate(x: 1_536, y: 1_536))
+        _ = try world.buildTrackEdge(from: west, to: east)
+        let line = try world.createLine(named: "Loop", stops: [Self.alpha, Self.beta, StationID(rawValue: 3)])
+        try world.setLineRing(line.id, to: true)
+
+        let snapshot = world
+        let built = await MiniMap.build(world: snapshot)
+        XCTAssertEqual(built, MiniMap(world: snapshot))
+
+        let cancelledResult: MiniMap? = await withTaskGroup(of: MiniMap?.self) { group in
+            group.cancelAll()
+            group.addTask {
+                await MiniMap.build(world: snapshot)
+            }
+            return await group.next() ?? nil
+        }
+        XCTAssertNil(cancelledResult)
+    }
+
+    func testCameraPoseTrackerSuppressesWhileCollapsedAndSyncsImmediatelyOnExpand() throws {
+        let originX = 100_000.0, originY = 80_000.0
+        let startCamera = Map3DCamera(
+            target: Map3DPoint(0, 0, 0),
+            distance: 600,
+            heading: 0,
+            viewport: (width: 844, height: 390)
+        )
+        let movedCamera = Map3DCamera(
+            target: Map3DPoint(500, 0, -300),
+            distance: 900,
+            heading: .pi / 2,
+            viewport: (width: 844, height: 390)
+        )
+        let startSample = MiniMapCameraPoseTracker.Sample(camera: startCamera, originX: originX, originY: originY)
+        let movedSample = MiniMapCameraPoseTracker.Sample(camera: movedCamera, originX: originX, originY: originY)
+
+        var tracker = MiniMapCameraPoseTracker(isActive: false)
+        XCTAssertFalse(tracker.shouldPublish(startSample, at: 1.0))
+        XCTAssertFalse(tracker.shouldPublish(startSample, at: 1.0, force: true))
+        XCTAssertFalse(tracker.update(startSample, at: 1.0, force: true))
+        XCTAssertNil(tracker.currentPose, "Collapsed minimap must not publish poses")
+
+        // Moving 500 m while collapsed updates only the cached sample, never currentPose.
+        XCTAssertFalse(tracker.update(movedSample, at: 2.0))
+        XCTAssertNil(tracker.currentPose)
+
+        // Expanding immediately syncs the latest camera pose without waiting for the next frame.
+        XCTAssertTrue(tracker.setActive(true, at: 2.01))
+        let expectedMoved = try XCTUnwrap(MiniMapCameraPose(camera: movedCamera, originX: originX, originY: originY))
+        XCTAssertEqual(tracker.currentPose, expectedMoved)
+
+        // Redundant setActive(true) while already active does not republish.
+        XCTAssertFalse(tracker.setActive(true, at: 2.02))
+
+        // Collapsing freezes pose; camera movement while collapsed emits no updates.
+        XCTAssertFalse(tracker.setActive(false, at: 3.0))
+        let farCamera = Map3DCamera(
+            target: Map3DPoint(1_500, 0, 400),
+            distance: 1_200,
+            heading: -.pi / 2,
+            viewport: (width: 844, height: 390)
+        )
+        let farSample = MiniMapCameraPoseTracker.Sample(camera: farCamera, originX: originX, originY: originY)
+        XCTAssertFalse(tracker.update(farSample, at: 4.0))
+        XCTAssertEqual(tracker.currentPose, expectedMoved, "Pose stays untouched while collapsed")
+
+        // Re-expanding immediately jumps to the latest recorded pose.
+        XCTAssertTrue(tracker.setActive(true, at: 4.005))
+        let expectedFar = try XCTUnwrap(MiniMapCameraPose(camera: farCamera, originX: originX, originY: originY))
+        XCTAssertEqual(tracker.currentPose, expectedFar)
+    }
+
+    func testCameraPoseTrackerTimeAndDeltaThresholds() throws {
+        let originX = 128_000.0, originY = 128_000.0
+        let baseCamera = Map3DCamera(
+            target: Map3DPoint(100, 0, 100),
+            distance: 500,
+            heading: 0.2,
+            viewport: (width: 844, height: 390)
+        )
+        let baseSample = MiniMapCameraPoseTracker.Sample(camera: baseCamera, originX: originX, originY: originY)
+
+        var tracker = MiniMapCameraPoseTracker(isActive: true)
+        XCTAssertTrue(tracker.update(baseSample, at: 10.0))
+        let initialPose = try XCTUnwrap(tracker.currentPose)
+
+        // Large movement within the 30 Hz throttle window (< 33.3 ms) is suppressed.
+        var bigMove = baseCamera
+        bigMove.target = Map3DPoint(400, 0, 100)
+        let bigMoveSample = MiniMapCameraPoseTracker.Sample(camera: bigMove, originX: originX, originY: originY)
+        XCTAssertFalse(tracker.shouldPublish(bigMoveSample, at: 10.010))
+        XCTAssertFalse(tracker.update(bigMoveSample, at: 10.020))
+        XCTAssertEqual(tracker.currentPose, initialPose)
+
+        // Once the throttle window elapses, sub-threshold jitter still does not trigger a redraw.
+        var jitter = baseCamera
+        jitter.target = Map3DPoint(100.3, 0, 100.3)
+        jitter.heading = 0.2 + 0.002 + 2 * .pi // wrapped equivalent within threshold
+        jitter.distance = 502.0 // 0.4% < 1%
+        let jitterSample = MiniMapCameraPoseTracker.Sample(camera: jitter, originX: originX, originY: originY)
+        XCTAssertFalse(tracker.hasMeaningfulDelta(from: baseSample, to: jitterSample))
+        XCTAssertFalse(tracker.update(jitterSample, at: 10.050))
+        XCTAssertEqual(tracker.currentPose, initialPose)
+
+        // Crossing position threshold after the interval publishes.
+        var moved = baseCamera
+        moved.target = Map3DPoint(102.0, 0, 100)
+        let movedSample = MiniMapCameraPoseTracker.Sample(camera: moved, originX: originX, originY: originY)
+        XCTAssertTrue(tracker.hasMeaningfulDelta(from: baseSample, to: movedSample))
+        XCTAssertTrue(tracker.update(movedSample, at: 10.050))
+
+        // Crossing heading threshold publishes after interval.
+        var rotated = moved
+        rotated.heading += 0.02
+        let rotatedSample = MiniMapCameraPoseTracker.Sample(camera: rotated, originX: originX, originY: originY)
+        XCTAssertTrue(tracker.update(rotatedSample, at: 10.100))
+
+        // Crossing distance threshold (relative >= 1%) publishes after interval.
+        var zoomed = rotated
+        zoomed.distance = 520
+        let zoomedSample = MiniMapCameraPoseTracker.Sample(camera: zoomed, originX: originX, originY: originY)
+        XCTAssertTrue(tracker.update(zoomedSample, at: 10.150))
+
+        // Crossing tilt threshold publishes after interval.
+        var tilted = zoomed
+        tilted.pitch = zoomed.tilt + 0.02
+        let tiltedSample = MiniMapCameraPoseTracker.Sample(camera: tilted, originX: originX, originY: originY)
+        XCTAssertTrue(tracker.update(tiltedSample, at: 10.200))
+
+        // Forced update (e.g. direct drag on the minimap) bypasses the time window while active.
+        var dragged = tilted
+        dragged.target = Map3DPoint(250, 0, 250)
+        let draggedSample = MiniMapCameraPoseTracker.Sample(camera: dragged, originX: originX, originY: originY)
+        XCTAssertTrue(tracker.update(draggedSample, at: 10.205, force: true))
+
+        // Scene origin shift or viewport resize is treated as meaningful.
+        let shiftedOrigin = MiniMapCameraPoseTracker.Sample(camera: dragged, originX: originX + 512, originY: originY)
+        XCTAssertTrue(tracker.hasMeaningfulDelta(from: draggedSample, to: shiftedOrigin))
+        var resized = dragged
+        resized.viewport = (width: 390, height: 844)
+        XCTAssertTrue(tracker.hasMeaningfulDelta(
+            from: draggedSample,
+            to: MiniMapCameraPoseTracker.Sample(camera: resized, originX: originX, originY: originY)
+        ))
+
+        // Non-finite camera clears pose safely.
+        var bad = dragged
+        bad.heading = .nan
+        XCTAssertTrue(tracker.update(
+            MiniMapCameraPoseTracker.Sample(camera: bad, originX: originX, originY: originY),
+            at: 10.300
+        ))
+        XCTAssertNil(tracker.currentPose)
+    }
+
+    func testMap3DMiniMapSourceContractsAndLocalization() throws {
+        let viewsDir = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("RailwayGameApp/Views")
+
+        func readView(_ rel: String) throws -> String {
+            try String(contentsOf: viewsDir.appendingPathComponent(rel), encoding: .utf8)
+        }
+
+        func typeBlock(_ opening: String, in source: String) throws -> String {
+            let start = try XCTUnwrap(source.range(of: "\n" + opening), opening)
+            let end = try XCTUnwrap(source.range(of: "\n}\n", range: start.upperBound..<source.endIndex), opening)
+            return String(source[start.lowerBound..<end.upperBound])
+        }
+
+        // 1. Map3DMiniMapOverlay must never read state.pose directly (collapsed state stays isolated).
+        let overlaySource = try readView("Map3D/Map3DOverlayViews.swift")
+        let overlayType = try typeBlock("struct Map3DMiniMapOverlay: View {", in: overlaySource)
+        XCTAssertFalse(overlayType.contains("state.pose"), "Map3DMiniMapOverlay must not read state.pose directly")
+        XCTAssertTrue(overlayType.contains("@AppStorage(MiniMapView.openKey)"))
+        XCTAssertTrue(overlayType.contains("Map3DExpandedMiniMap("))
+        XCTAssertTrue(overlayType.contains("MiniMapCollapsedButton("))
+        XCTAssertTrue(overlayType.contains("state.setActive("))
+
+        let expandedType = try typeBlock("private struct Map3DExpandedMiniMap: View {", in: overlaySource)
+        XCTAssertTrue(expandedType.contains("state.pose"))
+
+        // 2. Map3DPreviewScreen uses MiniMapWorldKey + structured MiniMap.build, excludes discoveryTour.
+        let screenSource = try readView("Map3D/Map3DPreviewScreen.swift")
+        XCTAssertFalse(screenSource.contains("struct Map3DMiniMapKey"), "Legacy RailwayNetwork-copying key must stay removed")
+        XCTAssertTrue(screenSource.contains("MiniMapWorldKey(world: session.map3DWorld, commandRevision: session.commandRevision)"))
+        XCTAssertTrue(screenSource.contains("MiniMap.build(world: world)"))
+        XCTAssertFalse(screenSource.contains("Task.detached"), "Map3DPreviewScreen must not run unprotected Task.detached")
+        XCTAssertTrue(screenSource.contains("&& discoveryTour == nil"))
+
+        // 3. Map3DViewRepresentable passes frame timestamp into updateMiniMapCamera.
+        let representableSource = try readView("Map3D/Map3DViewRepresentable.swift")
+        XCTAssertTrue(representableSource.contains("updateMiniMapCamera(camera: camera, at: time)"))
+
+        // 4. MiniMapView localizes collapsed button via in-game language and resets drag state on cancellation.
+        let miniMapViewSource = try readView("MiniMapView.swift")
+        XCTAssertFalse(miniMapViewSource.contains("Text(\"Overview Map\")"))
+        XCTAssertTrue(miniMapViewSource.contains("language.text(\"Show the overview map\", \"顯示小地圖\")"))
+        XCTAssertTrue(miniMapViewSource.contains("@GestureState private var isJumpGestureActive"))
+        XCTAssertTrue(miniMapViewSource.contains(".updating($isJumpGestureActive)"))
+
+        // 5. Trilingual check for the reopen accessibility label.
+        XCTAssertEqual(DisplayLanguage.english.text("Show the overview map", "顯示小地圖"), "Show the overview map")
+        XCTAssertEqual(DisplayLanguage.traditionalChinese.text("Show the overview map", "顯示小地圖"), "顯示小地圖")
+        XCTAssertEqual(DisplayLanguage.japanese.text("Show the overview map", "顯示小地圖"), "ミニマップを表示")
     }
 }

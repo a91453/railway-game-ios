@@ -161,7 +161,7 @@ struct Map3DView: UIViewRepresentable {
             coordinator?.streamer.step(camera, at: time)
             coordinator?.updateCurrentPlace(camera: camera, at: time)
             coordinator?.updateCompassEdgeLabels(camera: camera, at: time)
-            coordinator?.updateMiniMapCamera(camera: camera)
+            coordinator?.updateMiniMapCamera(camera: camera, at: time)
         }
         view.onMemoryShort = { [weak coordinator = context.coordinator] in coordinator?.streamer.shed() }
         view.lookoutBuilt = { [weak coordinator = context.coordinator] eye in coordinator?.streamer.isBuilt(round: eye) ?? true }
@@ -301,7 +301,7 @@ struct Map3DView: UIViewRepresentable {
                     if sceneChanged || needsForceEdge || stationCountChanged {
                         context.coordinator.updateCompassEdgeLabels(camera: view.camera, at: now, force: needsForceEdge)
                     }
-                    context.coordinator.updateMiniMapCamera(camera: view.camera)
+                    context.coordinator.updateMiniMapCamera(camera: view.camera, at: now, force: sceneChanged || isFirstScene)
                 }
             }
         }
@@ -615,11 +615,12 @@ struct Map3DView: UIViewRepresentable {
             }
         }
 
-        /// Decision 1648 (`YEO-2`): mirrors the 3D camera's world-space pose
-        /// for the corner minimap's live FOV cone.
-        func updateMiniMapCamera(camera: Map3DCamera) {
+        /// Decision 1648 (`YEO-2`) & Decision 1662: mirrors the 3D camera's
+        /// world-space pose for the corner minimap's live FOV cone with time
+        /// throttling.
+        func updateMiniMapCamera(camera: Map3DCamera, at time: Double, force: Bool = false) {
             guard let scene = placeContext?.scene else { return }
-            miniMapCamera.update(camera: camera, in: scene)
+            miniMapCamera.update(camera: camera, in: scene, at: time, force: force)
         }
 
         /// Tells the compass the way the camera faces now.

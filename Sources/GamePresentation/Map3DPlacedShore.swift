@@ -82,12 +82,15 @@ extension Map3DScene.Builder.PlacedKitLayout {
         func floats(_ placement: Kit.Placement) -> Bool { placement.part.connectors.contains { $0.name == "waterline" } }
         let boats = extras.map { Part($0.model, $0.position.x, -$0.position.y, $0.position.z - Kit.quayTop, $0.angle) }
         let farBoat = Studio.far[Studio.fishingBoatName]
+        let farFloats = placements.filter(floats).compactMap { placement in
+            Kit.farModel(for: placement.part).map { part(placement, $0) }
+        }
         return Self(ashore: placements.filter { !floats($0) }.map { part($0) },
                     afloat: placements.filter(floats).map { part($0) } + boats,
                     far: placements.filter { $0.part == .auctionShelter }.compactMap { placement in
                         Studio.far[Studio.shelterName].map { part(placement, $0) }
                     },
-                    farAfloat: boats.compactMap { boat in farBoat.map { Part($0, boat.x, boat.right, boat.lift, boat.angle) } },
+                    farAfloat: farFloats + boats.compactMap { boat in farBoat.map { Part($0, boat.x, boat.right, boat.lift, boat.angle) } },
                     quay: (-10, 1, -10, 10), water: (1, 10, -10, 10),
                     gangways: placements.filter { $0.part == .floatingPontoon }.map { (1, -$0.position.y) })
     }()
@@ -104,14 +107,18 @@ extension Map3DScene.Builder.PlacedKitLayout {
             floating += [(4.5, -3.5), (9.5, -8.5), (5, 8.5)].map { Part(sailboat, $0.0, $0.1, -Studio.sailboatWaterline, 0) }
         }
         var standing = [ashore(.mooringBollard, -0.6, -2.6), ashore(.mooringBollard, -0.6, 2.6), ashore(.lifeRingStand, -1, 0),
-                        ashore(.beaconTower, -2.5, -12.5), ashore(.kayakRack, -11, -7, .pi / 2)]
+                        ashore(.beaconTower, -2.5, -12.5), ashore(.kayakRack, -11, -7, .pi / 2), ashore(.campTable, -4.5, -2.0)]
         var far: [Part] = []
         if let clubhouse = Studio.clubhouse {
             standing.append((clubhouse, -8.5, 6, 0, 0))
             if let model = Studio.far[Studio.clubhouseName] { far.append((model, -8.5, 6, 0, 0)) }
         }
         if let model = Studio.far[Studio.towerName] { far.append((model, -2.5, -12.5, 0, 0)) }
-        return Self(ashore: standing, afloat: floating, far: far, farAfloat: [],
+        var farAfloat: [Part] = []
+        if let farDinghy = Map3DCoastalKit.farModel(for: .motorDinghy) {
+            farAfloat.append((farDinghy, 10.5, 8.6, -connector(.motorDinghy, "waterline"), 0))
+        }
+        return Self(ashore: standing, afloat: floating, far: far, farAfloat: farAfloat,
                     quay: (-15, 0, -15, 15), water: (0, 15, -15, 15), gangways: piers.map { (0, $0) })
     }()
 }

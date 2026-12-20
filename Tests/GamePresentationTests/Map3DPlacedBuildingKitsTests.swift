@@ -67,9 +67,11 @@ final class Map3DPlacedBuildingKitsTests: XCTestCase {
             XCTAssertLessThan(shore.far.triangleCount + shore.farAfloat.triangleCount, layout.mesh.triangleCount + shore.afloat.triangleCount, "\(kind)")
         }
         let marina = try XCTUnwrap(Map3DScene.Builder.placedKitLayouts[.marina]?.first?.shore)
-        // Three sailing dinghies at the marina's piers.
-        XCTAssertEqual(marina.afloat.vertices.filter { $0.color == Map3DPalette.kyushuNavy }.count,
-                       3 * (try XCTUnwrap(Map3DCoastalRedesign.sailboat)).vertices.filter { $0.color == Map3DPalette.kyushuNavy }.count)
+        // Three sailing dinghies at the marina's piers, plus (decision 1667) the
+        // studio motor dinghy whose sheer band uses the same `kyushuNavy` slot.
+        let expectedNavy = 3 * (try XCTUnwrap(Map3DCoastalRedesign.sailboat)).vertices.filter { $0.color == Map3DPalette.kyushuNavy }.count
+            + (try XCTUnwrap(Map3DHarborWaveB2.motorDinghy)).vertices.filter { $0.color == Map3DPalette.kyushuNavy }.count
+        XCTAssertEqual(marina.afloat.vertices.filter { $0.color == Map3DPalette.kyushuNavy }.count, expectedNavy)
     }
 
     /// Decision 1172: on level ground with its water half over the water,

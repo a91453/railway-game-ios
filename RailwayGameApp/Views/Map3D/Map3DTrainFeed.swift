@@ -266,7 +266,8 @@ final class Map3DTrainFeed {
         }
         return scene.streetLife.frame(target: camera.target, distance: camera.distance, time: time,
                                       still: UIAccessibility.isReduceMotionEnabled, lights: lights, detail: detail, activity: activity,
-                                      buses: buses, limits: budget.limits(routeBuses: buses.instances.count), signals: signals)
+                                      buses: buses, limits: budget.limits(routeBuses: buses.instances.count), signals: signals,
+                                      useFarPassengerLOD: true)
     }
 
     /// The trains seen from `eye`, `ringed` with its ring (decision 334),

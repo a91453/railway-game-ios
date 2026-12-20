@@ -64,7 +64,7 @@ final class CabAnnouncerSpeaker {
     private var playbackGeneration: UInt64 = 0
 
     private var audioCallbackToken: UInt64 = 0
-    private var activeAudioContinuation: CheckedContinuation<Void, Never>?
+    private var activeAudioContinuation: CheckedContinuation<Bool, Never>?
 
     private var activeUtteranceID: ObjectIdentifier?
     private var activeSpeechContinuation: CheckedContinuation<Void, Never>?
@@ -616,22 +616,34 @@ final class CabAnnouncerSpeaker {
         // makes the audio session active and waits for the audio server),
         // after any pause or stop already sent there.
         let started = await Self.startOffMain(bus.engine)
-        guard audioEngine === bus.engine else { return false }
+        guard !Task.isCancelled, playbackGeneration == generation,
+              audioEngine === bus.engine, playerNode === bus.player else { return false }
         if !started {
             // Reset cached engine graph so a subsequent call after an audio
             // route change or interruption rebuilds cleanly.
             resetAudioEngine()
             return false
         }
-        guard !Task.isCancelled, playbackGeneration == generation else { return false }
+        // The session can stop independently of the main actor, even after
+        // a successful start. Read the live graph at each player operation.
+        func canPlay() -> Bool {
+            !Task.isCancelled && playbackGeneration == generation
+                && audioEngine === bus.engine && playerNode === bus.player
+                && bus.player.engine === bus.engine && bus.engine.isRunning
+        }
 
-        audioCallbackToken &+= 1
-        let expectedToken = audioCallbackToken
+        guard canPlay() else { return false }
         bus.player.stop()
         bus.player.volume = volume
 
-        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
-            self.activeAudioContinuation = continuation
+        let played = await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
+            guard canPlay() else {
+                continuation.resume(returning: false)
+                return
+            }
+            audioCallbackToken &+= 1
+            let expectedToken = audioCallbackToken
+            activeAudioContinuation = continuation
             bus.player.scheduleBuffer(
                 buffer,
                 at: nil,
@@ -643,17 +655,25 @@ final class CabAnnouncerSpeaker {
                 }
             }
             if !bus.player.isPlaying {
+                guard canPlay() else {
+                    // Discard the scheduled buffer and invalidate its late callback.
+                    audioCallbackToken &+= 1
+                    resetAudioEngine()
+                    activeAudioContinuation = nil
+                    continuation.resume(returning: false)
+                    return
+                }
                 bus.player.play()
             }
         }
-        return !Task.isCancelled && playbackGeneration == generation
+        return played && !Task.isCancelled && playbackGeneration == generation
     }
 
     private func completeAudioPlayback(token: UInt64) {
         guard token == audioCallbackToken else { return }
         guard let continuation = activeAudioContinuation else { return }
         activeAudioContinuation = nil
-        continuation.resume()
+        continuation.resume(returning: true)
     }
 
     /// Reads an `.m4a` (or any `AVAudioFile`-supported format) off `@MainActor`
@@ -778,7 +798,7 @@ final class CabAnnouncerSpeaker {
     private func resumePendingContinuations() {
         if let audioContinuation = activeAudioContinuation {
             activeAudioContinuation = nil
-            audioContinuation.resume()
+            audioContinuation.resume(returning: false)
         }
         if let speechContinuation = activeSpeechContinuation {
             activeSpeechContinuation = nil
