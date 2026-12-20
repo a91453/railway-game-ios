@@ -18,18 +18,20 @@ final class RealPOIsTests: XCTestCase {
 
     func testFormatAndInclusiveWindow() throws {
         let kinds: [RealPOIs.Kind] = [.containerPort, .fishingHarbor, .gasStation, .campsite,
-                                      .fireStation, .policeStation, .postOffice, .library, .townHall]
+                                      .fireStation, .policeStation, .postOffice, .library, .townHall,
+                                      .ferryTerminal, .marina]
         XCTAssertEqual(kinds, RealPOIs.Kind.allCases)
-        XCTAssertEqual(kinds.map(\.rawValue), Array(0...8))
-        let json = #"{"version":1,"pois":[9000000,18000000,8,2512345,12123456,2,-9000000,-18000000,1]}"#
+        XCTAssertEqual(kinds.map(\.rawValue), Array(0...10))
+        XCTAssertEqual(kinds.filter(\.isHarbor), [.containerPort, .fishingHarbor, .ferryTerminal, .marina])
+        let json = #"{"version":1,"pois":[9000000,18000000,8,2512345,12123456,2,-9000000,-18000000,1,1000000,-500000,9,1000000,-500000,10]}"#
         let data = try RealPOIs(data: Data(json.utf8))
-        XCTAssertEqual(data.pois.map(\.kind), [.fishingHarbor, .gasStation, .townHall])
-        XCTAssertEqual(data.query(latitude: 25.12345...25.12345, longitude: 121...121.23456), [data.pois[1]])
+        XCTAssertEqual(data.pois.map(\.kind), [.fishingHarbor, .ferryTerminal, .marina, .gasStation, .townHall])
+        XCTAssertEqual(data.query(latitude: 25.12345...25.12345, longitude: 121...121.23456), [data.pois[3]])
         XCTAssertTrue(data.query(latitude: -90...90, longitude: 0...1).isEmpty)
     }
 
     func testCorruption() {
-        for row in ["1", "1,2", "0,0,-1", "0,0,9", "9000001,0,0", "-9000001,0,0",
+        for row in ["1", "1,2", "0,0,-1", "0,0,11", "9000001,0,0", "-9000001,0,0",
                     "0,18000001,0", "0,-18000001,0", "NaN,0,0", "0,1e999,0", "0,0,true", "0,0.1,0"] {
             XCTAssertThrowsError(try RealPOIs(data: Data("{\"version\":1,\"pois\":[\(row)]}".utf8)), row)
         }
@@ -52,6 +54,66 @@ final class RealPOIsTests: XCTestCase {
         XCTAssertNil(dock(-501))
         XCTAssertNil(dock(.nan))
         XCTAssertTrue(Matcher.match(sites: [port, fishing], buildings: [box(1)]).isEmpty)
+    }
+
+    func testFerryAndMarinaClassifyWaterButNeverReplaceFootprints() {
+        let ferry = site(.ferryTerminal, 300), marina = site(.marina, -300)
+        XCTAssertTrue(Matcher.match(sites: [ferry, marina], buildings: [box(1, 300), box(2, -300)]).isEmpty)
+        let sites = [ferry, marina, site(.fishingHarbor, 900)]
+        func dock(_ x: Double) -> RealPOIs.Kind? {
+            HarborDockClassifier.classify(isDock: true, at: Point(x: x, z: 0), sites: sites)
+        }
+        XCTAssertEqual(dock(250), .ferryTerminal)
+        XCTAssertEqual(dock(-250), .marina)
+        XCTAssertEqual(dock(650), .fishingHarbor)
+    }
+
+    func testEqualDistanceOrderIsFerryMarinaFishingContainer() {
+        let order: [RealPOIs.Kind] = [.ferryTerminal, .marina, .fishingHarbor, .containerPort]
+        for (i, winner) in order.enumerated() {
+            for loser in order[(i + 1)...] {
+                for sites in [[site(winner, 100), site(loser, -100)], [site(loser, -100), site(winner, 100)]] {
+                    XCTAssertEqual(HarborDockClassifier.classify(isDock: true, at: Point(x: 0, z: 0), sites: sites),
+                                   winner, "\(winner) over \(loser)")
+                }
+            }
+        }
+    }
+
+    func testOpenWaterNeedsOptIn() {
+        // Victoria Harbour, Hakata and Osaka Bay are drawn as sea, not dock.
+        let sites = [site(.ferryTerminal, 200), site(.containerPort, -450)]
+        func classify(dock: Bool, open: Bool, allow: Bool, _ x: Double = 0) -> RealPOIs.Kind? {
+            HarborDockClassifier.classify(isDock: dock, isOpenWater: open, allowOpenWater: allow,
+                                          at: Point(x: x, z: 0), sites: sites)
+        }
+        XCTAssertNil(classify(dock: false, open: true, allow: false))
+        XCTAssertNil(classify(dock: false, open: false, allow: true))
+        XCTAssertEqual(classify(dock: false, open: true, allow: true), .ferryTerminal)
+        XCTAssertEqual(classify(dock: false, open: true, allow: true, -300), .containerPort)
+        XCTAssertNil(classify(dock: false, open: true, allow: true, 701))
+        XCTAssertEqual(classify(dock: true, open: false, allow: false), .ferryTerminal)
+        XCTAssertNil(HarborDockClassifier.classify(isDock: false, isOpenWater: true, allowOpenWater: true,
+                                                   at: Point(x: .nan, z: 0), sites: sites))
+    }
+
+    func testOverseasWindowsKeepTheirOwnHarbours() throws {
+        // The tool clips each pack to its extent; a window query applies the same bounds.
+        let json = #"{"version":1,"pois":[2257467,11426793,0,2224450,11415300,1,2228700,11416000,9,"# +
+            #"3361000,13040000,9,3157500,13056000,0,3477660,13465820,0,3466980,13521850,9,"# +
+            #"3463000,13539000,0,6650000,2572000,10]}"#
+        let data = try RealPOIs(data: Data(json.utf8))
+        let hongKong = data.query(latitude: 22.15...22.5584, longitude: 113.82...114.45)
+        XCTAssertEqual(hongKong.map(\.kind), [.fishingHarbor, .ferryTerminal])
+        XCTAssertFalse(hongKong.contains { $0.latitude > 22.5584 })
+        let keihanshin = data.query(latitude: 34.3...35.1, longitude: 135.0...135.8)
+        XCTAssertEqual(keihanshin.map(\.kind), [.containerPort, .ferryTerminal])
+        XCTAssertFalse(keihanshin.contains { $0.longitude < 135 })
+        let kyushu = data.query(latitude: 31...34.5, longitude: 129.5...132)
+        XCTAssertEqual(kyushu.map(\.kind), [.containerPort, .ferryTerminal])
+        let rovaniemi = data.query(latitude: 66.4...66.6, longitude: 25.5...26)
+        XCTAssertEqual(rovaniemi.map(\.kind), [.marina])
+        XCTAssertTrue(data.pois.allSatisfy(\.kind.isHarbor))
     }
 
     func testRotatedBoundaryAndNearest() {

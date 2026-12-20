@@ -52,11 +52,14 @@ public enum Map3DRealPOIBuildings: Sendable {
     /// Project through the same frame and scene origin as the footprints.
     /// Return nil outside this window. Supplying a ground sampler opts into
     /// standalone stations. Return nil for water or unavailable terrain.
+    /// `isWater` (decision 1705) also refuses a standalone station on water,
+    /// such as a fuel barge in a typhoon shelter.
     public static func replace(
         footprints: [FootprintInput], pois: RealPOIs? = nil,
         project: (RealPOIs.POI) -> Position?,
         standaloneGroundY: ((Position) -> Double?)? = nil,
-        exclusions: [RealPOIFootprintMatcher.Segment] = []
+        exclusions: [RealPOIFootprintMatcher.Segment] = [],
+        isWater: ((Position) -> Bool)? = nil
     ) -> Output {
         var output = Output()
         guard let pois, !pois.pois.isEmpty else { return output }
@@ -89,7 +92,8 @@ public enum Map3DRealPOIBuildings: Sendable {
                                       groundY: f.groundY, scale: scale, modelName: model.name)
                 output.replacedFootprintIndices.insert(index)
             case let .standalone(center, yaw):
-                guard site.kind == .gasStation, let ground = standaloneGroundY?(center),
+                guard site.kind == .gasStation, isWater?(center) != true,
+                      let ground = standaloneGroundY?(center),
                       Float(ground).isFinite else { continue }
                 placement = Placement(site: site, footprintIndex: nil, center: center, yaw: yaw,
                                       groundY: ground, scale: 1, modelName: model.name)
