@@ -6,9 +6,9 @@
 ///
 /// Only a lit strip: words (the terminus) would need a texture per train,
 /// left for later (decision 436, next step).
-public struct Map3DHeadSign: Equatable, Sendable {
+public struct Map3DHeadSign: Equatable, Sendable, Codable {
     /// The class a train runs as, which colours its sign.
-    public enum Service: Equatable, Sendable {
+    public enum Service: Equatable, Sendable, Codable {
         /// 區間車.
         case local
         /// 自強號.
