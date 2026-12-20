@@ -38,7 +38,7 @@ final class RealDepotOSMAlignmentTests: XCTestCase {
     func testTheGameLaysOnlyThoseATrainRunsOnInto() throws {
         XCTAssertFalse(try YilanLineSaleTests.game(at: 22.66, 120.49).depotsOnRealTracks)
         XCTAssertTrue(RealLineDepotSite.all.allSatisfy { $0.traced == nil })
-        XCTAssertEqual(RealLineDepotSite.boughtOnRealTracks.map(\.chinese), ["安坑機廠"])
+        XCTAssertEqual(RealLineDepotSite.boughtOnRealTracks.map(\.chinese), ["安坑機廠", "大寮機廠", "北屯機廠"])
         XCTAssertTrue(RealLineDepotSite.boughtOnRealTracks.allSatisfy { $0.beyond != nil && $0.traced != nil })
         for site in RealLineDepotSite.onRealTracks {
             let laid = RealLineDepotSite.bought(with: site.line, onRealTracks: false).filter { $0.traced != nil }
@@ -87,6 +87,18 @@ final class RealDepotOSMAlignmentTests: XCTestCase {
 
     func testAnkengStandsOnItsRealTracks() throws {
         try Self.assertStandsOnItsRealTracks("ankeng")
+    }
+
+    func testDaliaoStandsOnItsRealTracks() throws {
+        try Self.assertStandsOnItsRealTracks("daliao")
+    }
+
+    func testBeitunStandsOnItsRealTracks() throws {
+        try Self.assertStandsOnItsRealTracks("beitun")
+    }
+
+    func testHakataGeneralStandsOnItsRealTracks() throws {
+        try Self.assertStandsOnItsRealTracks("hakataGeneral")
     }
 
     /// Decision 1694's check of the depot `name`: each of its platforms'
@@ -176,7 +188,16 @@ final class RealDepotOSMAlignmentTests: XCTestCase {
         let snapshot = world.railwaySnapshot()
         let grades = Dictionary(uniqueKeysWithValues: bought.session.buyableRealLines.map { ($0.id, $0.rulingGrade) })
             .merging(bought.grades) { _, bought in bought }
-        XCTAssertEqual(Map3DPlacementAuditTests.overGrade(world: world, snapshot: snapshot, grades: grades), [], file: file, line: line)
+        var steep = Map3DPlacementAuditTests.overGrade(world: world, snapshot: snapshot, grades: grades)
+        if !steep.isEmpty, let entry = sites[name] {
+            // Decision 1714: on a line of several depots, not what it has
+            // with the game's own yard here too (the Kyushu Shinkansen's
+            // lead at Tomiai, 100 km from Hakata's).
+            let own = try Self.bought(entry, onRealTracks: false, file: file, line: line)
+            let known = Map3DPlacementAuditTests.overGrade(world: own.world, snapshot: own.world.railwaySnapshot(), grades: grades)
+            steep.removeAll(where: known.contains)
+        }
+        XCTAssertEqual(steep, [], file: file, line: line)
         let station = try XCTUnwrap(world.station(id: bought.depot), file: file, line: line)
         let faults = Map3DPlacementAuditTests.platforms(of: station.id, at: station.point, world: world, session: bought.session, snapshot: snapshot)
         XCTAssertFalse(faults.floating || faults.buried, "\(name) floats or is buried", file: file, line: line)
@@ -236,6 +257,9 @@ final class RealDepotOSMAlignmentTests: XCTestCase {
     static let sites: [String: (site: RealLineDepotSite, game: @MainActor () throws -> GameSession, lines: [String])] = [
         "chaozhou": (RealLineDepotSite.chaozhouOnRealTracks, { try YilanLineSaleTests.game(at: 22.66, 120.49) }, [RealBranchLine.pingtungLine]),
         "ankeng": (RealLineDepotSite.ankengOnRealTracks, { try RealLineAcquisitionTests.game(round: "ntalrt:K", side: 1 << 21, heights: true) }, ["ntalrt:K"]),
+        "daliao": (RealLineDepotSite.daliaoOnRealTracks, { try RealLineAcquisitionTests.game(round: "krtc:KO", side: 1 << 21, heights: true) }, ["krtc:KO"]),
+        "beitun": (RealLineDepotSite.beitunOnRealTracks, { try RealLineAcquisitionTests.game(round: "tmrt:TG", side: 1 << 21, heights: true) }, ["tmrt:TG"]),
+        "hakataGeneral": (RealLineDepotSite.hakataGeneralOnRealTracks, { try TimetableCheckupAllBoughtTests.fukuoka(rules: .realistic) }, ["kyushushinkansen:KS"]),
     ]
 
     /// Where a point of `frame`'s world is: latitude, longitude.
