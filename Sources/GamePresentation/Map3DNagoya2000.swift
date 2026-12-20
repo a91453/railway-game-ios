@@ -3,6 +3,8 @@ import Map3DMeshData
 
 /// Decision 1552: Nagoya Municipal Subway's Meijo Line 2000 series.
 /// Six standard-gauge cars draw power from the third rail.
+/// Decision 1647: updated to revision-3 anti-stilt bogie meshes (cab
+/// 4,276/1,636, mid 3,428/1,244 triangles).
 public enum Map3DNagoya2000 {
     public enum Unit: String, CaseIterable, Sendable {
         case cab = "nagoya-2000-cab"

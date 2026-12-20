@@ -254,7 +254,7 @@ public enum RealLineStock {
         // decision 1596: and its 30000A series (decision 1474).
         case Map3DOsakaMetro400.key: language.text("Series 400 / 20 / 30000A", "400 系／20 系／30000A 系")
         // Decision 1596: the Kita-Osaka Kyuko's 8000 series too (decision 1467).
-        case Map3DKitaOsaka9000.key: language.text("Kita-Osaka 9000 / 8000 / Series 30000", "北大阪急行 9000 形／8000 形／30000 系")
+        case Map3DKitaOsaka9000.key: language.text("Kita-Osaka 9000 / 8000, Osaka Metro 30000", "北大阪急行 9000 形／8000 形、大阪 Metro 30000 系")
         // Decision 1596: the Hankyu Kyoto Main Line's 1300 series (decision 1468).
         case Map3DHankyu2300.key: language.text("Hankyu Series 2300 / 1300", "阪急 2300 系／1300 系")
         // Decision 1116.

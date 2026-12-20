@@ -33,6 +33,7 @@ extension GameSession {
         }
         let gone = lines.filter { world.line(id: $0.id) == nil }.map(\.name)
         dropSelectionOfMissing()
+        playSound?(.demolished)
         message = StatusMessage(kind: .success, text: gone.isEmpty
             ? language.text(
                 "Demolished \(station.name). Its lines no longer call there.",

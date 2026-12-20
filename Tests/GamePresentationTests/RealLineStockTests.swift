@@ -212,7 +212,7 @@ final class RealLineStockTests: XCTestCase {
     func testBoughtLinesNameEachFleetTheyRun() {
         let names: [(String, String, String, String)] = [
             ("osakametro:C", "Series 400 / 20 / 30000A", "400 系／20 系／30000A 系", "400系／20系／30000A系"),
-            ("kitaosaka:NB", "Kita-Osaka 9000 / 8000 / Series 30000", "北大阪急行 9000 形／8000 形／30000 系", "北大阪急行9000形／8000形／30000系"),
+            ("kitaosaka:NB", "Kita-Osaka 9000 / 8000, Osaka Metro 30000", "北大阪急行 9000 形／8000 形、大阪 Metro 30000 系", "北大阪急行9000形・8000形、Osaka Metro 30000系"),
             ("hanshin:HS", "Hanshin Series 1000 / 5700 / 8000", "阪神 1000 系／5700 系／8000 系", "阪神1000系／5700系／8000系"),
             ("hankyu:HK", "Hankyu Series 2300 / 1300", "阪急 2300 系／1300 系", "阪急2300系／1300系"),
             // A line of the 1000 series only keeps its one name.

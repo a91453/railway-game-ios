@@ -13,6 +13,8 @@ shard files (`<Language>_Other.swift`, `<Language>_A_C.swift`,
 python3 -I tools/translations/extract.py --coverage ja          # how many sentences have Japanese
 python3 -I tools/translations/batches.py ja OUT_DIR             # the missing ones, in batches for a translator
 python3 -I tools/translations/merge.py ja OUT_DIR/ids.json A.txt B.txt   # add the translator's answers
+python3 -I tools/translations/check_terms.py --check            # check Swift literals & catalog for prohibited terms
+python3 -I tools/translations/check_terms.py --selftest         # self-test the terminology checker
 ```
 
 `extract.py` also reads the sentences the tutorial, the lessons and the first

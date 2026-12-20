@@ -552,4 +552,68 @@ final class SoundCueTests: XCTestCase {
             XCTAssertEqual(told, [1, 1])
         }
     }
+
+    // MARK: - Decision 1652: demolition, dismantle & heavy works cues
+
+    func testWorksAndDemolitionCuesAreBundledInTheManifest() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let manifest = try JSONSerialization.jsonObject(with: Data(contentsOf: root.appendingPathComponent("tools/audio/manifest.json"))) as? [String: Any]
+        let listed = Set((manifest?["files"] as? [[String: Any]] ?? []).compactMap { $0["file"] as? String })
+        let cues: [(SoundCue, String)] = [
+            (.demolished, "works-demolish.wav"),
+            (.dismantled, "works-dismantle.wav"),
+            (.heavyWorks, "works-heavy-place.wav"),
+        ]
+        for (cue, expectedFile) in cues {
+            let file = "\(cue.resource.name).\(cue.resource.extension)"
+            XCTAssertEqual(file, expectedFile)
+            XCTAssertEqual(cue.category, .effects)
+            XCTAssertTrue(listed.contains(file), "\(file) is in the manifest")
+            XCTAssertTrue(
+                FileManager.default.fileExists(atPath: root.appendingPathComponent("RailwayGameApp/Resources/Audio/\(file)").path),
+                "\(file) is bundled"
+            )
+        }
+    }
+
+    @MainActor
+    func testDemolishDismantleAndHeavyWorksPlayTheirCues() throws {
+        var world = try makeWorld(width: 20_480, height: 20_480, balance: 100_000_000)
+        world.enableFreight()
+        let n1 = try world.buildTrackNode(at: WorldCoordinate(x: 2_048, y: 4_096))
+        let n2 = try world.buildTrackNode(at: WorldCoordinate(x: 10_240, y: 4_096))
+        _ = try world.buildTrackEdge(from: n1, to: n2)
+        try world.buildStation(named: "Port", at: PlanPoint(x: 6_144, y: 4_608))
+
+        let session = GameSession(world: world, language: .english)
+        var heard: [SoundCue] = []
+        session.playSound = { heard.append($0) }
+
+        // Place then demolish a building -> .built then .demolished.
+        XCTAssertTrue(session.placeBuilding(at: PlanPoint(x: 14_000, y: 14_000)))
+        let placedID = try XCTUnwrap(session.world.placedBuildings.first?.id)
+        XCTAssertTrue(session.demolishBuilding(placedID))
+        XCTAssertEqual(heard, [.built, .demolished])
+        heard.removeAll()
+
+        // Build then remove a freight yard -> .heavyWorks then .demolished.
+        session.selectStation(StationID(rawValue: 1))
+        session.buildFreightYardAtSelectedStation()
+        session.removeFreightYardAtSelectedStation()
+        XCTAssertEqual(heard, [.heavyWorks, .demolished])
+        heard.removeAll()
+
+        // Demolish the selected station -> .demolished.
+        session.removeSelectedStation()
+        XCTAssertEqual(heard, [.demolished])
+        heard.removeAll()
+
+        // Remove the track edge -> .dismantled.
+        session.selectTool(.network)
+        session.setNetworkMode(.remove)
+        heard.removeAll()
+        session.tapNetwork(at: PlanPoint(x: 6_144, y: 4_096), reach: 512)
+        session.removeNetworkEdge()
+        XCTAssertEqual(heard, [.dismantled])
+    }
 }

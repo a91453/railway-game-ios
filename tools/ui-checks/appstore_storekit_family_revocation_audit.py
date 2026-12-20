@@ -19,11 +19,15 @@ Standard library only.
 from __future__ import annotations
 
 import argparse
+from hashlib import sha256
 import re
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+from audit_hygiene import FORBIDDEN, TEST_DIGESTS, contains_forbidden
+
 SPEC_PATH = ROOT / "Sources/GamePresentation/AppStoreStoreKitFamilyRevocationSpec.swift"
 ENGINE_PATH = ROOT / "Sources/GamePresentation/AppStoreStoreKitFamilyRevocationEngine.swift"
 DOC_PATH = ROOT / "docs/decisions/1649.md"
@@ -77,12 +81,6 @@ REQUIRED_DECIDED_KEYS = {
     "starterRegionPersistence": "fiveLayerLocalKeychainFallback",
 }
 PREFIXES = ("StoreKitFamilyRevocation", "AppStoreStoreKitFamily")
-# Built from pieces so this file does not itself contain the words it bans.
-FORBIDDEN = [
-    "@" + "claude", "/" + "Users/", "chien" + "linyeh", "railway-assets" + "-private",
-    "railway-reference" + "-private", "duet" + "-ultra", "Swift" + "RailMac", "update" + "/",
-    "reference" + "_snapshot", "rail" + "-reference", "site_archive" + "_clean",
-]
 DOLLAR = chr(36)  # the currency sign, kept out of this file's own text
 MONEY = re.compile(re.escape(DOLLAR) + r"( |\\\(|\"|[0-9])")
 FLOAT_TYPES = re.compile(r"\b(Double|Float|Float32|Float64|Float80|CGFloat|Decimal|NSDecimalNumber|TimeInterval)\b")
@@ -476,7 +474,15 @@ def doc_block(doc_text: str) -> list[str]:
     return match.group(1).splitlines() if match else []
 
 
-def audit(spec_text: str, engine_text: str, doc_text: str, test_text: str | None = None) -> list[str]:
+def audit(
+    spec_text: str,
+    engine_text: str,
+    doc_text: str,
+    test_text: str | None = None,
+    audit_text: str | None = None,
+    *,
+    digests=FORBIDDEN,
+) -> list[str]:
     findings: list[str] = []
     try:
         spec = parse_spec(spec_text)
@@ -563,11 +569,15 @@ def audit(spec_text: str, engine_text: str, doc_text: str, test_text: str | None
                 findings.append(f"{label}: type {name} is not named for this contract")
             if "Sendable" not in rest:
                 findings.append(f"{label}: type {name} is not Sendable")
-    for label, text in (("spec", spec_text), ("engine", engine_text), ("decision", doc_text),
-                        ("tests", test_text or "")):
-        for word in FORBIDDEN:
-            if word in text:
-                findings.append(f"{label}: contains a forbidden word")
+    for label, text in (
+        ("spec", spec_text),
+        ("engine", engine_text),
+        ("decision", doc_text),
+        ("tests", test_text or ""),
+        ("audit", audit_text or ""),
+    ):
+        if contains_forbidden(text, digests):
+            findings.append(f"{label}: contains a forbidden word")
         if MONEY.search(text):
             findings.append(f"{label}: writes a currency sign")
 
@@ -595,8 +605,12 @@ def read_tests() -> str | None:
     return path.read_text(encoding="utf-8") if path.exists() else None
 
 
+def read_self() -> str:
+    return Path(__file__).read_text(encoding="utf-8")
+
+
 def cmd_check() -> int:
-    findings = audit(*read_all(), read_tests())
+    findings = audit(*read_all(), read_tests(), read_self())
     for finding in findings:
         print("FAIL", finding)
     if findings:
@@ -660,7 +674,6 @@ def tampers(spec: str, engine: str, doc: str):
     yield "money", spec, engine, doc + '\nprice "' + DOLLAR + '5"\n'
     yield "prefix", spec + "\npublic enum FamilyThing: Sendable {}\n", engine, doc
     yield "sendable", spec, engine + "\npublic struct StoreKitFamilyRevocationLoose {}\n", doc
-    yield "forbidden word", spec, engine, doc + "\n" + FORBIDDEN[2] + "\n"
     yield "heading", spec, engine, doc.replace("### 1649.", "### 1650.", 1)
     yield "doc line", spec, engine, sub(doc, "p2:concurrentLost", "p2:winner")
     yield "doc lacks 4A", spec, engine, doc.replace("4A", "4B")
@@ -702,12 +715,46 @@ def selftest() -> int:
         expect(f"script error {bad}", _raises(lambda bad=bad: run_case(consts, "X", bad)))
 
     base = read_all()
-    findings = audit(*base, read_tests())
+    test_text, audit_text = read_tests(), read_self()
+    findings = audit(*base, test_text, audit_text)
     expect("repository passes: " + "; ".join(findings), not findings)
+    expect(
+        "shared TEST_DIGESTS catches clean files",
+        any("contains a forbidden word" in f for f in audit(*base, test_text, audit_text, digests=TEST_DIGESTS)),
+    )
+    probe = "hygiene" + "_probe_1656"
+    marker_digest = {len(probe): {sha256(probe.encode("utf-8")).hexdigest()}}
+    expect("marker digest clean", audit(*base, test_text, audit_text, digests=marker_digest) == [])
+    expect(
+        "doc forbidden word caught",
+        audit(base[0], base[1], base[2] + "\n" + probe.swapcase() + "\n", test_text, audit_text, digests=marker_digest)
+        == ["decision: contains a forbidden word"],
+    )
+    expect(
+        "engine forbidden word caught",
+        audit(base[0], base[1] + "\n// " + probe + "\n", base[2], test_text, audit_text, digests=marker_digest)
+        == ["engine: contains a forbidden word"],
+    )
+    expect(
+        "spec forbidden word caught",
+        audit(base[0] + "\n// " + probe + "\n", base[1], base[2], test_text, audit_text, digests=marker_digest)
+        == ["spec: contains a forbidden word"],
+    )
+    expect(
+        "tests forbidden word caught",
+        audit(base[0], base[1], base[2], (test_text or "") + "\n// " + probe + "\n", audit_text, digests=marker_digest)
+        == ["tests: contains a forbidden word"],
+    )
+    expect(
+        "audit forbidden word caught",
+        audit(base[0], base[1], base[2], test_text, audit_text + "\n# " + probe + "\n", digests=marker_digest)
+        == ["audit: contains a forbidden word"],
+    )
+
     count = 0
     for name, spec, engine, doc in tampers(*base):
         count += 1
-        if not audit(spec, engine, doc):
+        if not audit(spec, engine, doc, digests={}):
             failures.append(f"tamper not caught: {name}")
     expect("tamper count", count >= 28)
 

@@ -22,7 +22,7 @@ python3 -m unittest tools/audio/test_make_game_audio.py
 |---|---|---|
 | S 合成（56 支） | 正弦波、種子雜訊、樂譜做的音效、到站鈴、行駛與天候循環，與 `crowd-murmur.caf` | 在暫存資料夾重做，每支檔與它的 `manifest.json` 條目逐位元相同；哪台機器都一樣 |
 | P 取樣演奏（18 支） | 取樣樂器演奏的配樂與發車旋律、旋律工作坊的鋼琴音 | 重新演奏（要 Node 與音色庫），比 16-bit PCM：WAV 與無損 CAF 從檔讀回，AAC 只能比條目裡的 `pcmSha256`（目前還沒有，印為略過）；來源欄位要相同。`--strict` 才要編碼後逐位元相同與整個條目相同，因為各平台 ffmpeg 的 AAC 位元組不一樣 |
-| H 手置登記（47 支） | `placed.json`：決策 1243 直接放進來的 44 支，與決策 1088 仍是 Apple AAC 編碼的 3 首氛圍曲（`music-mood-coastal`、`-countryside`、`-metro`，待重編） | 每支檔的 SHA-256 與 `manifest.json` 條目要和 `placed.json` 登記的一樣 |
+| H 手置登記（55 支） | `placed.json`：決策 1243 放進來的 44 支、決策 1652 放進來的 8 支都會／港灣環境音與營建音效，與決策 1088 仍是 Apple AAC 編碼的 3 首氛圍曲（`music-mood-coastal`、`-countryside`、`-metro`，待重編） | 每支檔的 SHA-256 與 `manifest.json` 條目要和 `placed.json` 登記的一樣 |
 
 不論查哪幾層，提交的檔都要剛好是三層的聯集、三層互不重疊、`manifest.json` 剛好列出它們：多一支、少一支、改一個位元組都失敗。做不到的檢查（沒有 Node、沒有音色庫、AAC 沒有 `pcmSha256`）印出略過幾支與原因，不算通過。
 
@@ -341,5 +341,16 @@ python3 tools/audio/make_game_audio.py --pack-1180 RailwayGameApp/Resources/Audi
   - `.stationBell`：`melody-bell-{74,78,82,86,90,93,96}.wav`（雙頻段時變衰減明亮鐘鳴，`damping = 0.12 s`）。
   - `.feltPiano`：`melody-felt-{74,78,82,86,90,93,96}.wav`（多源木質毛氈觸鍵，`damping = 0.14 s`）。
   - `.clockwork`：共用 `melody-bell-{74..96}.wav`，於音符起點混入高通塑形 `melody-clockwork-click.wav`（`mix gain = 0.52`），並套用一階高通 `alpha = 0.86`（makeup `1.15`）、發音期主動彈撥衰減 `active_decay_seconds = 0.24 s` 與快速阻尼 `damping = 0.045 s`，零額外多音取樣；與既有 `.piano`（`melody-piano-{74..96}.wav`）共用 `PlayerMelodySynth.Timbre` 並僅存於裝置端 `UserDefaults`。
+
+## 都會／港灣環境音底與營建施工音效（決策 1652）
+
+補齊 3D `.metro` 都會環境底、港灣／都會水域橋梁層、都會與港灣稀疏點綴及拆除／營建重擊回饋，共 **8 個** 作者自有資產（總容量 `724,969 B`，約 `0.69 MB`），收錄於 `RailwayGameApp/Resources/Audio/` 並登記於 `placed.json` 與 `manifest.json`：
+
+- **都會／港灣環境音景（5 個 `.m4a`，48 kHz 立體聲 90–92 kbps AAC，雙通 `loudnorm` 至 −22.0 ± 0.1 LUFS）**：
+  - 2 個 1.5 s 等功率交叉淡化無縫循環音底：`env-urban-bed.m4a`（都會車流空氣底，8.555 s，−22.05 LUFS，`loopSeam = 0.00421`）與 `env-harbor-bed.m4a`（港灣水岸浪湧底，18.155 s，−22.05 LUFS，`loopSeam = 0.00967`），支援 `.metro` 啟用主環境底、於 120 m 月台人聲範圍內自動平順閃避最高 −6 dB，並於港灣地名或都會跨水橋梁切換／疊加港灣層。
+  - 3 個每 `18–45 s` 稀疏觸發點綴：`env-urban-accent-01.m4a`（遠距都會車輛通過，3.044 s，−22.02 LUFS）、`env-urban-accent-02.m4a`（都會風流與街廓空氣，4.640 s，−22.04 LUFS）、`env-harbor-accent-01.m4a`（港灣碼頭索具風鳴，4.840 s，−22.06 LUFS）。
+- **營建／拆除／重型放置短音效（3 個 `.wav`，48 kHz 16-bit 單聲道 PCM，峰值限制 −3.5 dBFS，裁淨首尾靜音）**：
+  - `works-demolish.wav`（建築／車站／站內商業／貨運場拆除崩落，1.887 s）、`works-dismantle.wav`（軌道／月台／道路拆除敲擊，0.437 s）、`works-heavy-place.wav`（貨運場／真實線機廠／道路鋪設沉穩落地，0.478 s）。
+
 
 

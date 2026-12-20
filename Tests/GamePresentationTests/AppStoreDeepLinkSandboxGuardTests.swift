@@ -2,7 +2,8 @@ import Foundation
 import GamePresentation
 import XCTest
 
-/// Decision 1565: the App Store 1.0 deep-link sanitizer, sandbox / App Review
+/// Decision 1565, aligned by Decision 1653 (IAP-0 four-region & single-bundle
+/// alignment): the App Store 1.0 deep-link sanitizer, sandbox / App Review
 /// isolation and share-card redaction contract
 /// (`AppStoreDeepLinkSandboxGuardRegistry`, `AppStoreDeepLinkSandboxGuardEngine`).
 final class AppStoreDeepLinkSandboxGuardTests: XCTestCase {
@@ -11,11 +12,11 @@ final class AppStoreDeepLinkSandboxGuardTests: XCTestCase {
 
     /// The same number `tools/ui-checks/appstore_deeplink_sandbox_guard_audit.py --check`
     /// recomputes from its Python copy of the rules.
-    static let pythonAuditDigest: UInt64 = 0xa4bf_5988_79ad_ae00
+    static let pythonAuditDigest: UInt64 = 0xef65_0fad_131c_a384
 
     private static let root = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-    private static let decisionPath = "docs/decisions/1565.md"
+    private static let decisionPath = "docs/decisions/1653.md"
     private static let auditPath = "tools/ui-checks/appstore_deeplink_sandbox_guard_audit.py"
 
     private let today = Registry.referenceTodayDayIndex
@@ -37,8 +38,15 @@ final class AppStoreDeepLinkSandboxGuardTests: XCTestCase {
 
     func testRegistryIsComplete() {
         XCTAssertEqual(Registry.decisionNumber, 1565)
+        XCTAssertEqual(Registry.alignedDecisionNumber, 1653)
         XCTAssertEqual(Registry.actions, [.openRegion, .openLine, .openDailyChallenge, .openStorePack])
         XCTAssertEqual(Registry.environments, [.productionAppStore, .testFlightBeta, .storeKitSandbox, .appReviewDemo])
+        XCTAssertEqual(Registry.allowedRegionIDs, ["taiwan", "hongKong", "kyushuYamaguchi", "kansai"])
+        XCTAssertEqual(Registry.allowedRegionIDs, AppStoreIAPEntitlementRegistry.regions.map(\.rawValue))
+        XCTAssertEqual(Registry.allowedPackIDs, ["allRegionsBundle"])
+        XCTAssertEqual(Registry.allowedPackIDs, AppStoreIAPEntitlementRegistry.storeKitProductKinds.map(\.rawValue))
+        XCTAssertEqual(Registry.allowedPackIDs, [IAPProduct.bundle.key])
+        XCTAssertEqual(DeepLinkSandboxRejectedFallback.allCases, [.ignoreSilently])
         XCTAssertEqual(Registry.maxURLChars, 1024)
         XCTAssertEqual(Registry.maxQueryValueChars, 128)
         XCTAssertEqual(Registry.seedMaximum, 4_294_967_295)
@@ -46,9 +54,9 @@ final class AppStoreDeepLinkSandboxGuardTests: XCTestCase {
 
         XCTAssertEqual(Registry.standardScenarios.count, 12)
         XCTAssertEqual(Registry.standardScenarios.map(\.id), (1...12).map { number in "S" + (number < 10 ? "0" : "") + String(number) })
-        XCTAssertEqual(Registry.standardAuditCases.count, 16)
+        XCTAssertEqual(Registry.standardAuditCases.count, 18)
         let ids = Registry.standardAuditCases.map(\.id)
-        XCTAssertEqual(Set(ids).count, 16)
+        XCTAssertEqual(Set(ids).count, 18)
         let covered = Set(Registry.standardScenarios.flatMap(\.caseIDs))
         XCTAssertEqual(covered, Set(ids), "every case belongs to a scenario and every scenario names real cases")
         XCTAssertEqual(Engine.selfCheck(), [])
@@ -70,13 +78,14 @@ final class AppStoreDeepLinkSandboxGuardTests: XCTestCase {
         XCTAssertTrue(Registry.pendingAssumptions.allSatisfy { item in !item.gameDefault.isEmpty })
     }
 
-    // MARK: - The sixteen reference lines
+    // MARK: - The eighteen reference lines
 
     func testStandardCasesMatchTheirExpectedLines() throws {
         for item in Registry.standardAuditCases {
             XCTAssertEqual(try Engine.runCase(item), item.expected, item.id)
         }
         let lines = try Engine.referenceLines()
+        XCTAssertEqual(lines.count, 18)
         XCTAssertEqual(Engine.fnv1a64(lines.joined(separator: "\n")), Registry.standardCasesDigestFNV1a64)
         XCTAssertEqual(Registry.standardCasesDigestFNV1a64, Self.pythonAuditDigest)
         XCTAssertEqual(Engine.fnv1a64(""), 0xCBF2_9CE4_8422_2325)
@@ -87,10 +96,12 @@ final class AppStoreDeepLinkSandboxGuardTests: XCTestCase {
         let lines = Dictionary(uniqueKeysWithValues: try Registry.standardAuditCases.map { item in (item.id, try Engine.runCase(item)) })
         func line(_ id: String) -> String { lines[id] ?? "" }
         XCTAssertTrue(line("dl-01-cold-start-region").contains("verdict=accepted"))
-        XCTAssertTrue(line("dl-02-universal-line-zoom-clamp").contains("zoom:16 clamped=zoom"))
+        XCTAssertTrue(line("dl-02-universal-line-zoom-clamp").contains("line:osaka-loop,region:kansai,zoom:16 clamped=zoom"))
         XCTAssertTrue(line("dl-03-daily-future-day-clamp").contains("day:730,seed:20261215 clamped=day"))
-        XCTAssertTrue(line("dl-04-store-pack-page-only").contains("landing=storePageAwaitingTap purchase=false"))
+        XCTAssertTrue(line("dl-04-store-pack-page-only").contains("params=pack:allRegionsBundle clamped=none landing=storePageAwaitingTap purchase=false"))
         XCTAssertTrue(line("dl-10-silent-buy-rejected").contains("reason=forbiddenSideEffect"))
+        XCTAssertTrue(line("dl-12-unlaunched-region-rejected").contains("verdict=rejected reason=invalidValue action=none params=none clamped=none landing=none"))
+        XCTAssertTrue(line("dl-13-retired-pack-rejected").contains("verdict=rejected reason=invalidValue action=none params=none clamped=none landing=none"))
         for id in ["dl-05-dotdot-traversal", "dl-06-nul-byte", "dl-07-double-slash"] {
             XCTAssertTrue(line(id).contains("reason=pathTraversal"), id)
         }
@@ -109,11 +120,22 @@ final class AppStoreDeepLinkSandboxGuardTests: XCTestCase {
     // MARK: - Deep links
 
     func testApprovedLinksAreNormalizedAndNeverBuyOrWrite() throws {
-        let region = try route("alongtheline://openRegion?region=hongKong")
-        XCTAssertEqual(region.action, .openRegion)
-        XCTAssertEqual(region.landing, .mapCameraOnly)
-        XCTAssertEqual(region.value(of: .region), "hongKong")
-        XCTAssertNil(region.value(of: .zoom))
+        for regionID in ["taiwan", "hongKong", "kyushuYamaguchi", "kansai"] {
+            let openRegionVerdict = Engine.sanitize("alongtheline://openRegion?region=" + regionID, todayDayIndex: today)
+            XCTAssertEqual(openRegionVerdict.landing, .mapCameraOnly, regionID)
+            XCTAssertNil(openRegionVerdict.rejectedFallback, regionID)
+            XCTAssertFalse(openRegionVerdict.purchaseTriggered, regionID)
+            XCTAssertFalse(openRegionVerdict.saveSlotWritten, regionID)
+            let regionRoute = try route("alongtheline://openRegion?region=" + regionID)
+            XCTAssertEqual(regionRoute.action, .openRegion)
+            XCTAssertEqual(regionRoute.value(of: .region), regionID)
+            XCTAssertNil(regionRoute.value(of: .zoom))
+
+            let lineRoute = try route("https://alongtheline.example/link/openLine?region=\(regionID)&line=main-line-1")
+            XCTAssertEqual(lineRoute.action, .openLine)
+            XCTAssertEqual(lineRoute.value(of: .region), regionID)
+            XCTAssertEqual(lineRoute.landing, .mapCameraOnly)
+        }
 
         let universal = try route("HTTPS://AlongTheLine.Example/link/openLine?zoom=1&line=west-coast-2&region=taiwan")
         XCTAssertEqual(universal.parameters.map(\.parameter), [.line, .region, .zoom])
@@ -130,9 +152,63 @@ final class AppStoreDeepLinkSandboxGuardTests: XCTestCase {
 
         let store = try route("alongtheline://openStorePack?pack=allRegionsBundle")
         XCTAssertEqual(store.landing, .storePageAwaitingTap)
-        for accepted in [region, universal, daily, old, store] {
+        XCTAssertEqual(store.value(of: .pack), "allRegionsBundle")
+        let universalStore = try route("https://alongtheline.example/link/openStorePack?pack=allRegionsBundle")
+        XCTAssertEqual(universalStore.landing, .storePageAwaitingTap)
+        for accepted in [universal, daily, old, store, universalStore] {
             XCTAssertFalse(accepted.purchaseTriggered)
             XCTAssertFalse(accepted.saveSlotWritten)
+        }
+    }
+
+    func testRetiredAndUnlaunchedDeepLinksAreRejectedWithSafeFallback() {
+        let retiredOrUnlaunched: [String] = [
+            "alongtheline://openRegion?region=japanTokyo",
+            "alongtheline://openRegion?region=japanNagoya",
+            "alongtheline://openRegion?region=japanKansai",
+            "alongtheline://openRegion?region=rovaniemi",
+            "https://alongtheline.example/link/openLine?region=japanTokyo&line=yamanote&zoom=10",
+            "https://alongtheline.example/link/openLine?region=japanNagoya&line=higashiyama&zoom=10",
+            "https://alongtheline.example/link/openLine?region=japanKansai&line=osaka-loop&zoom=10",
+            "alongtheline://openStorePack?pack=regionPack.taiwan",
+            "alongtheline://openStorePack?pack=regionPack.hongKong",
+            "alongtheline://openStorePack?pack=regionPack.kyushuYamaguchi",
+            "alongtheline://openStorePack?pack=regionPack.kansai",
+            "alongtheline://openStorePack?pack=regionPack.japanKansai",
+            "alongtheline://openStorePack?pack=regionPack.japanTokyo",
+            "alongtheline://openStorePack?pack=regionPack.japanNagoya",
+            "https://alongtheline.example/link/openStorePack?pack=regionPack.taiwan",
+            "alongtheline://openStorePack?pack=starterFreeRegion.taiwan",
+            "alongtheline://openStorePack?pack=starterFreeRegion.hongKong",
+            "alongtheline://openStorePack?pack=starterFreeRegion.kyushuYamaguchi",
+            "alongtheline://openStorePack?pack=starterFreeRegion.kansai",
+            "alongtheline://openStorePack?pack=allRegionsBundle.taiwan",
+            "alongtheline://openStorePack?pack=directPurchase",
+        ]
+        for raw in retiredOrUnlaunched {
+            let verdict = Engine.sanitize(raw, todayDayIndex: today)
+            XCTAssertEqual(verdict, .rejected(.invalidValue), raw)
+            XCTAssertNil(verdict.landing, raw)
+            XCTAssertEqual(verdict.rejectedFallback, .ignoreSilently, raw)
+            XCTAssertFalse(verdict.purchaseTriggered, raw)
+            XCTAssertFalse(verdict.saveSlotWritten, raw)
+            let formatted = Engine.format(verdict, id: "probe", raw: raw)
+            XCTAssertTrue(
+                formatted.contains("verdict=rejected reason=invalidValue action=none params=none clamped=none landing=none purchase=false saveWrite=false"),
+                raw
+            )
+        }
+        for sideEffect in [
+            "alongtheline://openStorePack?pack=allRegionsBundle&autoBuy=1",
+            "alongtheline://openStorePack?pack=allRegionsBundle&purchase=1",
+            "alongtheline://openStorePack?pack=allRegionsBundle&restore=1",
+        ] {
+            let verdict = Engine.sanitize(sideEffect, todayDayIndex: today)
+            XCTAssertEqual(verdict, .rejected(.forbiddenSideEffect), sideEffect)
+            XCTAssertNil(verdict.landing, sideEffect)
+            XCTAssertEqual(verdict.rejectedFallback, .ignoreSilently, sideEffect)
+            XCTAssertFalse(verdict.purchaseTriggered, sideEffect)
+            XCTAssertFalse(verdict.saveSlotWritten, sideEffect)
         }
     }
 
@@ -327,32 +403,43 @@ final class AppStoreDeepLinkSandboxGuardTests: XCTestCase {
 
     func testReferenceLinesAreInTheDecisionVerbatim() throws {
         let decision = try String(contentsOf: Self.root.appendingPathComponent(Self.decisionPath), encoding: .utf8)
-        XCTAssertTrue(decision.hasPrefix("### 1565. App Store 1.0 深層連結淨化、沙盒／審核隔離模式與分享圖卡防漏契約（APPSTORE-DEEPLINK-SANDBOX-GUARD-SPEC）\n"))
+        XCTAssertTrue(decision.hasPrefix("### 1653. App Store 1.0 深層連結淨化白名單對齊 IAP-0 四區與單一全地圖解鎖（APPSTORE-DEEPLINK-SANDBOX-GUARD-ALIGN）\n"))
         let block = try XCTUnwrap(decision.components(separatedBy: "```text\n").dropFirst().first?.components(separatedBy: "```").first)
         XCTAssertEqual(block.split(separator: "\n").map(String.init), try Engine.referenceLines())
-        for boundary in ["舊版功能與既有契約邊界", "1522", "1526", "1535", "1560"] {
+        for boundary in ["舊版功能與既有契約邊界", "1522", "1526", "1535", "1560", "1565", "1649"] {
             XCTAssertTrue(decision.contains(boundary), boundary)
         }
     }
 
-    /// The Python audit recomputes the sixteen lines on its own.
+    /// The Python audit recomputes the eighteen lines on its own and passes `--check`.
     func testPythonAuditRecomputesTheSameLines() throws {
         #if os(macOS) || os(Linux)
         let candidates = ["/usr/bin/python3", "/usr/local/bin/python3", "/opt/homebrew/bin/python3"]
         guard let python = candidates.first(where: { path in FileManager.default.isExecutableFile(atPath: path) }) else {
             throw XCTSkip("python3 is not installed")
         }
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: python)
-        process.arguments = ["-I", Self.root.appendingPathComponent(Self.auditPath).path, "--lines"]
+        let auditFile = Self.root.appendingPathComponent(Self.auditPath).path
+        let linesProcess = Process()
+        linesProcess.executableURL = URL(fileURLWithPath: python)
+        linesProcess.arguments = ["-I", auditFile, "--lines"]
         let pipe = Pipe()
-        process.standardOutput = pipe
-        try process.run()
+        linesProcess.standardOutput = pipe
+        try linesProcess.run()
         let data = pipe.fileHandleForReading.readDataToEndOfFile()
-        process.waitUntilExit()
-        XCTAssertEqual(process.terminationStatus, 0)
+        linesProcess.waitUntilExit()
+        XCTAssertEqual(linesProcess.terminationStatus, 0)
         let output = String(decoding: data, as: UTF8.self).split(separator: "\n").map(String.init)
         XCTAssertEqual(output, try Engine.referenceLines())
+
+        let checkProcess = Process()
+        checkProcess.executableURL = URL(fileURLWithPath: python)
+        checkProcess.arguments = ["-I", auditFile, "--check"]
+        let checkPipe = Pipe()
+        checkProcess.standardOutput = checkPipe
+        try checkProcess.run()
+        _ = checkPipe.fileHandleForReading.readDataToEndOfFile()
+        checkProcess.waitUntilExit()
+        XCTAssertEqual(checkProcess.terminationStatus, 0)
         #else
         throw XCTSkip("no subprocess on this platform")
         #endif
@@ -368,7 +455,9 @@ final class AppStoreDeepLinkSandboxGuardTests: XCTestCase {
         XCTAssertEqual(try decoder.decode([DeepLinkSandboxScenario].self, from: encoder.encode(Registry.standardScenarios)), Registry.standardScenarios)
         XCTAssertEqual(try decoder.decode([DeepLinkSandboxAuditCase].self, from: encoder.encode(Registry.standardAuditCases)), Registry.standardAuditCases)
         XCTAssertEqual(try decoder.decode([DeepLinkSandboxConstant].self, from: encoder.encode(Registry.constants)), Registry.constants)
-        let ledger = try Engine.runSandboxScript(Registry.standardAuditCases[13].input)
+        XCTAssertEqual(try decoder.decode([DeepLinkSandboxRejectedFallback].self, from: encoder.encode(DeepLinkSandboxRejectedFallback.allCases)), DeepLinkSandboxRejectedFallback.allCases)
+        let reviewCase = try XCTUnwrap(Registry.standardAuditCases.first { item in item.id == "sb-03-review-demo-latched" })
+        let ledger = try Engine.runSandboxScript(reviewCase.input)
         XCTAssertEqual(try decoder.decode(DeepLinkSandboxIsolationLedger.self, from: encoder.encode(ledger)), ledger)
         let accepted = try route("alongtheline://openRegion?region=taiwan&zoom=99")
         XCTAssertEqual(try decoder.decode(DeepLinkSandboxRoute.self, from: encoder.encode(accepted)), accepted)

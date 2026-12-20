@@ -431,9 +431,10 @@ Automatic (Departure & Arrival)	自動（発車／到着で切替）
 Automatic (as the track it joins)	自動（接続する線路と同じ）
 Automatic ({0} / {1})	自動（{0}／{1}）
 Automatic ({0})	自動（{0}）
-Automatic block failure · run on sight	自動閉そく故障・見通し運転
+Automatic block failure · run on sight	自動閉塞故障・見通し運転
 Automatic colour	自動配色
 Automatic cut-off	車上で自動遮断
+Automatic route	自動進路
 Automatic: {0}	自動：{0}
 Automatically rotates the camera across landing, taking-off and taxiing flights.	離着陸やタキシング中の航空機をカメラで自動巡回します。
 Automatically shows local currency on Hong Kong, Japan and Finland maps at fixed reference rates. Underlying prices and game balance stay unchanged.	香港・日本・フィンランドのマップでは固定参考レートで現地通貨を自動表示します。内部の価格とゲームバランスは変わりません。
@@ -974,7 +975,7 @@ add this platform track	このホーム線を追加
 add trains to the line	路線に列車を追加
 add {0}	{0}を増設
 after tick	ティック後
-all-stations high-speed rail	新幹線（各駅停車タイプ）
+all-stations high-speed rail	高速鉄道（各駅停車タイプ）
 arr	着
 assign the train to a line	列車を路線に割り当て
 average use {0}%	平均使用率 {0}%

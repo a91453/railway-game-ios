@@ -139,8 +139,16 @@ final class QuadRoutePanelTests: XCTestCase {
         XCTAssertTrue(panel.contains(".accessibilityIdentifier(\"line.route.lane\")"))
         XCTAssertTrue(panel.contains("RoutePreview.laneText(lane, in: language)"))
         XCTAssertTrue(panel.contains("drawn.laneText(in: language)"))
+        XCTAssertTrue(panel.contains(#"language.text("Service tracks", "依車種分線")"#))
+        XCTAssertTrue(panel.contains(#"language.text("Automatic route", "自動選路")"#))
+        XCTAssertFalse(panel.contains(#"Text("Automatic route")"#))
         XCTAssertEqual(RoutePreview.laneText(.express, in: .english), "Fast trains' tracks")
-        XCTAssertEqual(RoutePreview.laneText(.local, in: .traditionalChinese), "普通車走的軌道")
+        XCTAssertEqual(RoutePreview.laneText(.express, in: .traditionalChinese), "快車線")
+        XCTAssertEqual(RoutePreview.laneText(.express, in: .japanese), "急行線")
+        XCTAssertEqual(RoutePreview.laneText(.local, in: .traditionalChinese), "慢車線")
+        XCTAssertEqual(RoutePreview.laneText(.local, in: .japanese), "緩行線")
+        XCTAssertEqual(DisplayLanguage.japanese.text("Service tracks", "依車種分線"), "種別ごとの走行線")
+        XCTAssertEqual(DisplayLanguage.japanese.text("Automatic route", "自動選路"), "自動進路")
         XCTAssertNil(RoutePreview.laneText(nil, in: .english))
     }
 }

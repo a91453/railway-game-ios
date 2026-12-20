@@ -120,7 +120,7 @@ Platform layout	ホームの配置
 Platform length	ホームの長さ
 Platform not set, {0} min	ホーム未指定 {0}分
 Platform on track {0} ({1} m)	線路{0}のホーム（{1} m）
-Platform on track {0} · route chosen automatically	ホームは線路 {0} · 経路は自動
+Platform on track {0} · route chosen automatically	ホームは線路 {0} · 進路は自動
 Platform pending	番線未定
 Platform screen doors	ホームドア
 Platform upkeep	ホーム維持費
@@ -630,7 +630,7 @@ Service day, the tracks each leg takes and target headways.	運行日、各区�
 Service day: {0}.	運行日：{0}。
 Service hours	運行時間
 Service hours · {0}-minute steps	運行時間 · {0}分単位で調整
-Service tracks	種別ごとの線路
+Service tracks	種別ごとの走行線
 Set First & Last Train	始発と終電を設定
 Set by {0}	価格を決める駅：{0}
 Set for {0}	{0}に設定
@@ -745,7 +745,7 @@ Signed a term loan of {0} for {1}. {2} is due on {3}.	期間{1}の定期借入{0
 Silver	銀
 Simple	シンプル
 Simple Station	簡易駅
-Simple rules, the default: trains keep their speed through curves, every train costs the same, and there is no weather or building materials. Realistic rules add these, with block signals, punctuality and crowded doors. Under simple rules a new line comes with a train, and Add a Train in the line panel puts on another, with a passing loop where the track is single. Choose in New Game Options; a game keeps its rules to the end, and Settings shows which it has.	初期設定のシンプルルールでは、列車はカーブでも速度を落とさず、どの列車も費用は同じで、天気や建材もありません。リアルルールではこれらに加えて、閉そく信号、定時性、ドアの混雑が加わります。シンプルルールでは新しい路線に列車が1本付き、路線パネルの「列車を増発」でもう1本走らせると、単線の区間には待避線ができます。ルールは「ニューゲームの設定」で選びます。ゲームは最後まで同じルールで進み、どちらのルールかは「設定」で確認できます。
+Simple rules, the default: trains keep their speed through curves, every train costs the same, and there is no weather or building materials. Realistic rules add these, with block signals, punctuality and crowded doors. Under simple rules a new line comes with a train, and Add a Train in the line panel puts on another, with a passing loop where the track is single. Choose in New Game Options; a game keeps its rules to the end, and Settings shows which it has.	初期設定のシンプルルールでは、列車はカーブでも速度を落とさず、どの列車も費用は同じで、天気や建材もありません。リアルルールではこれらに加えて、閉塞信号、定時性、ドアの混雑が加わります。シンプルルールでは新しい路線に列車が1本付き、路線パネルの「列車を増発」でもう1本走らせると、単線の区間には待避線ができます。ルールは「ニューゲームの設定」で選びます。ゲームは最後まで同じルールで進み、どちらのルールかは「設定」で確認できます。
 Simulate building all selected lines	選択した全路線の着工を試算
 Simulator: a reference for the CPU side only, not GPU figures.	シミュレーター：CPU側の参考値のみで、GPUの数値ではありません。
 Since opening: profit {0}	開業以来の利益 {0}
@@ -910,7 +910,7 @@ Station stamps {0}	駅スタンプ {0}
 Station templates	駅テンプレート
 Station {0}	駅 {0}
 Station {0} appears twice.	駅{0}が重複しています。
-Station, timetable, and train diagram panels add delay anomaly checks, turnaround crew estimates, holiday surge forecasts, SDO door guides, and capacity insights.	駅・時刻表・ダイヤ画面に異常検知、折返し整備、連休需要予測、ドアカット案内、体感遅延・輸送力分析を追加しました。
+Station, timetable, and train diagram panels add delay anomaly checks, turnaround crew estimates, holiday surge forecasts, SDO door guides, and capacity insights.	駅・時刻表・ダイヤ画面に異常検知、折り返し整備、連休需要予測、ドアカット案内、体感遅延・輸送力分析を追加しました。
 Station: {0}	駅：{0}
 Stationmaster	駅長
 Stations	駅
@@ -973,7 +973,7 @@ Stopped: the game was switched to free play	中止：フリープレイに切り
 Stopping assist	停車アシスト
 Stopping assist helped	停車アシスト使用
 Stopping position	停止位置
-Stopping trains' tracks	各駅停車の線路
+Stopping trains' tracks	緩行線
 Stopping: best {0}, worst {1}	停止：最良 {0}、最悪 {1}
 Stopping: {0}	停止：{0}
 Stops	停車駅
@@ -1063,7 +1063,7 @@ runs once	1回のみ
 save version {0}	セーブバージョン {0}
 screen	画面
 second track right	2本目は右
-semi-fast high-speed rail	新幹線（主要駅停車タイプ）
+semi-fast high-speed rail	高速鉄道（主要駅停車タイプ）
 sharp curves	急曲線
 short	短縮
 silver by day {0}	{0}日目までに銀

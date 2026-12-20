@@ -42,9 +42,12 @@ extension GameSession {
             return
         }
         let quote = try? world.stationRoadQuote(at: station.id)
-        perform(.buildStationRoad(station.id)) { _, _, _ in
+        let built = perform(.buildStationRoad(station.id)) { _, _, _ in
             let price = quote?.price.moneyText ?? Money.zero.moneyText
             return language.text("A road now reaches \(station.name), for \(price).", "\(station.name) 的站前路鋪好了，花費 \(price)。")
+        }
+        if built != nil {
+            playSound?(.heavyWorks)
         }
     }
 }

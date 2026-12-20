@@ -2514,7 +2514,7 @@ struct LinesPanel: View {
         let language = session.language
         if pattern == nil, line.hasRouteLanes {
             TickStable(StableKey(line.id, lane, language)) {
-                Picker(language.text("Service tracks", "車種軌道"), selection: Binding<Int>(
+                Picker(language.text("Service tracks", "依車種分線"), selection: Binding<Int>(
                     get: {
                         switch lane {
                         case nil: 0
@@ -2569,7 +2569,7 @@ struct LinesPanel: View {
                                         .font(.caption)
                                         .foregroundStyle(Theme.textSecondary)
                                 } else {
-                                    Text("Automatic route").font(.caption)
+                                    Text(verbatim: language.text("Automatic route", "自動選路")).font(.caption)
                                 }
                                 if let transferNote = route.transferNote {
                                     Label {
@@ -4708,7 +4708,7 @@ struct RouteChoiceList: View, Equatable {
                         if let choice {
                             Text(verbatim: choices[choice])
                         } else {
-                            Text("Automatic route")
+                            Text(verbatim: language.text("Automatic route", "自動選路"))
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)

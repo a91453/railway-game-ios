@@ -117,7 +117,7 @@ Digiroad	Digiroad
 Digital Terrain Model	Digital Terrain Model
 Digital Terrain Model, Lands Department, Government of the Hong Kong SAR, via the CSDI Portal (Common Spatial Data Infrastructure), used under the CSDI Portal Terms and Conditions of Use; the Government and the Lands Department keep their intellectual property rights in the data.	Digital Terrain Model、香港特別行政区政府地政総署、CSDI Portal（Common Spatial Data Infrastructure）経由、CSDI Portal の利用規約に基づき利用。データの知的財産権は香港特別行政区政府および地政総署に帰属します。
 Digitraffic licence	Digitraffic ライセンス
-Direct	直通
+Direct	乗り換えなし
 Direct or Change: How the Trip Feels	直通か乗り換えか：体感所要時間
 Direct passengers to the replacement buses.	代行バスに案内します。
 Direct some passengers to Taiwan Railway express trains.	一部の乗客を台鉄の自強号に案内します。
@@ -351,7 +351,7 @@ Fares do not cover upkeep.	運賃収入で維持費を賄えません。
 Fares must be 0 or more, and distance steps must start at 0 km, follow on without gaps, and end with one that has no end.	運賃は0以上で、距離の段階は0 kmから隙間なく続き、最後は終点なしにしてください。
 Fares the passes covered	乗車券で賄った運賃
 Fares: {0}.	運賃：{0}。
-Fast trains' tracks	優等列車の線路
+Fast trains' tracks	急行線
 Feeder bus {0}	フィーダーバス{0}系統
 Felt Piano	フェルトピアノ
 Fenglin	鳳林
@@ -791,8 +791,8 @@ I'm back from Taipei for the weekend to help at home, and the little train out o
 I've already got tomorrow's front page: 'Rail Ties Three Towns Together — No More Bumpy Bus Rides.'	明日の1面はもう決まり。「鉄道が3つの町を結ぶ　揺れるバスはもう要らない」。
 Idle Mode	ぼんやりモード
 Idle mode	ぼんやりモード
-If an on-time direct high-speed line ran these {0} km, trains would carry about {1}% of travellers and planes {2}%.	定時運行の新幹線速達タイプがこの {0} km を走れば、鉄道が旅客の約 {1}%、飛行機が {2}% を運びます。
-If high-speed rail like {0} (average delay {1} min) ran these {2} km, trains would carry about {3}% of travellers and planes {4}%.	{0}（平均遅延 {1} 分）のような新幹線がこの {2} km を走れば、鉄道が旅客の約 {3}%、飛行機が {4}% を運びます。
+If an on-time direct high-speed line ran these {0} km, trains would carry about {1}% of travellers and planes {2}%.	定時運行の高速鉄道速達タイプがこの {0} km を走れば、鉄道が旅客の約 {1}%、飛行機が {2}% を運びます。
+If high-speed rail like {0} (average delay {1} min) ran these {2} km, trains would carry about {3}% of travellers and planes {4}%.	{0}（平均遅延 {1} 分）のような高速鉄道がこの {2} km を走れば、鉄道が旅客の約 {3}%、飛行機が {4}% を運びます。
 If signalling fails or the section closes	信号故障・線路閉鎖時の試算
 If you hear nothing, turn off silent mode and turn the volume up.	聞こえないときは、消音モードをオフにして音量を上げてください。
 If you want towers around a station, you have to carry everyone off its platform. Wherever people are left waiting, add trains there first.	駅の周りにビルを建てたいなら、ホームの人を全員運ばなければなりません。待たされる人がいる所から、まず列車を増やしましょう。
@@ -831,7 +831,7 @@ In the 3D view, the overhead line's masts on a viaduct stand on its deck instead
 In the 3D view, tunnels on flat ground have portals, side-by-side bridges have no railing between them, and ramps are no longer too steep.	3Dの道路：平地のトンネルに坑口ができ、並んだ橋の間に柵が立たなくなり、ランプが急すぎなくなりました。
 In the Lines panel, select the line and tap Add a Train.	路線パネルで路線を選び、「列車を追加」をタップしてください。
 In the Transit tool, switch to Roads and drag across the map where the road goes, then tap the button to lay it. Water and steep slopes can't take a road. To take up one of your roads, tap it in Roads and confirm. Only your own roads can be taken up, and a road a bus route runs on must wait until you change the route.	「交通」ツールで「道路」に切り替え、道路を通したい場所を地図上でドラッグして、ボタンをタップすると敷けます。水の上や急な斜面には道路を敷けません。自分の道路をはがすには、「道路」でその道路をタップして確認します。はがせるのは自分の道路だけで、バス路線が通る道路は路線を変えるまではがせません。
-In the early 1920s the Taiwan Electric Power Company laid a line from Ershui into the hills to carry materials for the Sun Moon Lake hydroelectric works; the Government-General bought it in 1927 and named it the Jiji Line. Lay it again, Ershui to Checheng, the longest branch of the Taiwan Railway: past Jiji's wooden station, wrecked by the 921 earthquake and rebuilt, to Checheng's timber village at its end, and fill its trains with visitors.	1920年代初め、台湾電力株式会社は日月潭水力発電所の工事資材を運ぶため、二水から山あいへ鉄道を敷きました。1927年に台湾総督府が買い取り、集集線と名付けます。二水から車埕まで、台湾鉄道でいちばん長い支線をもう一度敷きましょう。921地震で壊れて再建された木造の集集駅を過ぎ、終点の木材の集落・車埕まで。列車を観光客でいっぱいにしましょう。
+In the early 1920s the Taiwan Electric Power Company laid a line from Ershui into the hills to carry materials for the Sun Moon Lake hydroelectric works; the Government-General bought it in 1927 and named it the Jiji Line. Lay it again, Ershui to Checheng, the longest branch of the Taiwan Railway: past Jiji's wooden station, wrecked by the 921 earthquake and rebuilt, to Checheng's timber village at its end, and fill its trains with visitors.	1920年代初め、台湾電力株式会社は日月潭水力発電所の工事資材を運ぶため、二水から山あいへ鉄道を敷きました。1927年に台湾総督府が買い取り、集集線と名付けます。二水から車埕まで、台鉄でいちばん長い支線をもう一度敷きましょう。921地震で壊れて再建された木造の集集駅を過ぎ、終点の木材の集落・車埕まで。列車を観光客でいっぱいにしましょう。
 In the garage, the train story card closes again with the phone held sideways, and the camera turns while the buttons are hidden.	車庫で端末を横向きにしても名車紹介カードを閉じられるようになり、ボタンを隠している間もカメラを回せます。
 In the list of real lines to buy, the Airport Express now says it shares the Tung Chung Line's tracks west of Tsing Yi under signalling rules.	買収できる実在路線の一覧に、信号ルールではエアポート・エクスプレスが青衣より西で東涌線と線路を共用することが表示されるようになりました。
 In the train	乗車
@@ -983,12 +983,12 @@ Kansai’s terrain	京阪神の地形
 Kanto	関東
 Kaohsiung International Airport	高雄国際空港
 Kaohsiung Metro	高雄MRT
-Kaohsiung Metro Orange Line	高雄メトロオレンジライン
-Kaohsiung Metro Red Line	高雄メトロレッドライン
+Kaohsiung Metro Orange Line	高雄MRTオレンジライン
+Kaohsiung Metro Red Line	高雄MRTレッドライン
 Kaohsiung Metro entries and exits	高雄MRTの駅別入場・出場
-Kaohsiung Metro train	高雄メトロ車両
-Kaohsiung North Depot	高雄メトロ北車両基地
-Kaohsiung South Depot	高雄メトロ南車両基地
+Kaohsiung Metro train	高雄MRT車両
+Kaohsiung North Depot	高雄MRT北車両基地
+Kaohsiung South Depot	高雄MRT南車両基地
 Kaohsiung light rail CAF / Citadis	高雄ライトレール CAF／Citadis
 Kaohsiung light rail CAF Urbos	高雄ライトレール CAF Urbos
 Kaohsiung light rail Citadis	高雄ライトレール Citadis
@@ -1023,7 +1023,7 @@ Kintetsu Series 80000 Hinotori	近鉄80000系ひのとり
 Kintetsu Series 8A	近鉄8A系
 Kintetsu Series 9020	近鉄9020系
 Kita-Osaka 8000 series	北大阪急行8000形
-Kita-Osaka 9000 / 8000 / Series 30000	北大阪急行9000形／8000形／30000系
+Kita-Osaka 9000 / 8000, Osaka Metro 30000	北大阪急行9000形・8000形、Osaka Metro 30000系
 Kita-Osaka 9000 series	北大阪急行9000形
 Kita-Osaka Kyuko 8000 series	北大阪急行 8000形
 Kita-Osaka Kyuko 9000 series	北大阪急行 9000形
@@ -1065,7 +1065,7 @@ embankment	盛土
 ends here	当駅止まり
 euros	ユーロ
 expand the station	駅を拡張
-express high-speed rail	新幹線（速達タイプ）
+express high-speed rail	高速鉄道（速達タイプ）
 fares	運賃
 fares {0}	運賃{0}
 fewer riders	少なめ

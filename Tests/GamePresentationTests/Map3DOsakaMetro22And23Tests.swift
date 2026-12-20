@@ -42,10 +42,10 @@ final class Map3DOsakaMetro22And23Tests: XCTestCase {
             stockChinese: "22 系",
             stockJapanese: "22系",
             minZ: -0.025,
-            cabNear: 4_140,
-            cabFar: 1_880,
-            midNear: 2_796,
-            midFar: 1_332,
+            cabNear: 4_332,
+            cabFar: 1_860,
+            midNear: 2_988,
+            midFar: 1_312,
             encoded: Map3DOsakaMetro22.encoded,
             models: { far in
                 Map3DOsakaMetro22.Unit.allCases.map { ($0.rawValue, $0.isCab, Map3DOsakaMetro22.model($0, far: far)) }

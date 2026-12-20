@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark kansai-kyoto-toji-pagoda: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "kansai-kyoto-toji-pagoda" : {
+      "hash" : "15d4fa3a98a8e129",
+      "triangles" : 5172
+    },
+    "kansai-kyoto-toji-pagoda-far" : {
+      "hash" : "f960b94d4d160825",
+      "triangles" : 2108
+    }
+  }
+}

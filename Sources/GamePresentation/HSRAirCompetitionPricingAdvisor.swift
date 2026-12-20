@@ -274,9 +274,9 @@ enum HSRAirCompetitionPricingAdvisor {
 
     static func tierText(_ tier: HSRAirCompetitionPricingRailTier, _ pattern: HSRAirCompetitionPricingServicePattern, in language: DisplayLanguage) -> String {
         switch (tier, pattern) {
-        case (.highSpeedShinkansen, .superExpress): language.text("express high-speed rail", "高鐵直達車")
-        case (.highSpeedShinkansen, .semiFast): language.text("semi-fast high-speed rail", "高鐵跳站車")
-        case (.highSpeedShinkansen, .allStop): language.text("all-stations high-speed rail", "高鐵站站停")
+        case (.highSpeedShinkansen, .superExpress): language.text("express high-speed rail", "高速鐵路直達車")
+        case (.highSpeedShinkansen, .semiFast): language.text("semi-fast high-speed rail", "高速鐵路跳站車")
+        case (.highSpeedShinkansen, .allStop): language.text("all-stations high-speed rail", "高速鐵路站站停")
         case (.limitedExpress, _): language.text("a limited express", "特急列車")
         case (.rapidRegional, _): language.text("a rapid service", "快速列車")
         case (.commuterLocal, _): language.text("a local service", "區間車")
@@ -400,12 +400,12 @@ extension GameWorld {
         if let own {
             return language.text(
                 "If high-speed rail like \(own.line.name) (average delay \(delay.minutes) min) ran these \(km) km, trains would carry about \(rail)% of travellers and planes \(air)%.",
-                "若有像 \(own.line.name)（平均誤點 \(delay.minutes) 分）的高鐵跑這 \(km) 公里，火車約載 \(rail)% 旅客，飛機 \(air)%。"
+                "若有像 \(own.line.name)（平均誤點 \(delay.minutes) 分）的高速鐵路跑這 \(km) 公里，火車約載 \(rail)% 旅客，飛機 \(air)%。"
             )
         }
         return language.text(
             "If an on-time direct high-speed line ran these \(km) km, trains would carry about \(rail)% of travellers and planes \(air)%.",
-            "若有準點的高鐵直達車跑這 \(km) 公里，火車約載 \(rail)% 旅客，飛機 \(air)%。"
+            "若有準點的高速鐵路直達車跑這 \(km) 公里，火車約載 \(rail)% 旅客，飛機 \(air)%。"
         )
     }
 }

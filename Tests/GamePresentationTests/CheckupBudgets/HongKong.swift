@@ -59,9 +59,14 @@ extension TimetableCheckupBudgets {
         "hk EAL_LMC simple": .init(notSent: 0, late: 21, lateOutOfDepot: 0, peakGapMinutes: 8),
         "hk EAL_LMC realistic": .init(notSent: 0, late: 3, lateOutOfDepot: 0, peakGapMinutes: 1),
         "hk SIL simple": .init(notSent: 0, late: 68, lateOutOfDepot: 1, peakGapMinutes: 4),
-        "hk SIL realistic": .init(notSent: 0, late: 11, lateOutOfDepot: 1, peakGapMinutes: 4),
+        // Decision 1646: tightened on nightlies 49750330616–50390229847 and
+        // `main` `fd1ad6eb1`: SIL realistic 0 / 11 / 1 / +4 → 0 / 0 / 0 / +2
+        // (458 runs, worst 4.0 min, peak gap +1.0 min, 6.8 against 5.8 at
+        // 海怡半島 07:34); TCL realistic 0 / 4 / 1 / +2 → 0 / 1 / 1 / +0
+        // (274 runs, worst 5.1 min, peak gap +0.0 min).
+        "hk SIL realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 2),
         "hk TCL simple": .init(notSent: 1, late: 67, lateOutOfDepot: 8, peakGapMinutes: 19),
-        "hk TCL realistic": .init(notSent: 0, late: 4, lateOutOfDepot: 1, peakGapMinutes: 2),
+        "hk TCL realistic": .init(notSent: 0, late: 1, lateOutOfDepot: 1, peakGapMinutes: 0),
         "hk TCL+AEL+DRL simple": .init(notSent: 1, late: 67, lateOutOfDepot: 8, peakGapMinutes: 19),
         // Decision 1289: with the Airport Express on the Tung Chung Line's
         // track (below), 1 late, 0 late out of a depot and +3. Decision
@@ -70,16 +75,27 @@ extension TimetableCheckupBudgets {
         // so on `main` `0589763cd`: 0 not sent, 1 late (run 42, due 08:38,
         // 5.1 min), 0 late out of a depot, and the Tung Chung Line's +3.1
         // min at Tung Chung 17:14 (12.1 against 9.0), which rounds up to +4.
-        "hk TCL+AEL+DRL realistic": .init(notSent: 0, late: 1, lateOutOfDepot: 0, peakGapMinutes: 4),
+        // Decision 1646: after decision 1626 (advancing behind standing trains
+        // with block sections), measured across nightlies 49932453291–50390229847
+        // and `main` `fd1ad6eb1`:
+        // - `TCL+AEL+DRL` and `DRL+TCL+AEL` realistic: 0 / 1 / 0 / +4 →
+        //   0 / 3 / 0 / +5 (TCL 3 late: runs 36 due 08:20 5 min, 40 due 08:32
+        //   7 min, 53 due 09:08 6 min, worst 7.1 min, peak gap +3.1 min;
+        //   AEL 0 late, worst 4.7 min, peak gap +4.7 min, 14.7 against 10.0 at
+        //   博覽館 08:43; DRL 0 / 0 / 0 / +0.0).
+        // - `TCL+AEL` realistic: tightened 0 / 1 / 0 / +4 → 0 / 1 / 0 / +2
+        //   (TCL 1 late, worst 5.1 min, peak gap +2.0 min at 東涌 08:25; AEL
+        //   0 late, peak gap +0.7 min).
+        "hk TCL+AEL+DRL realistic": .init(notSent: 0, late: 3, lateOutOfDepot: 0, peakGapMinutes: 5),
         // Decision 1058 (BUNDLE-SHARED-TRACK): the Disneyland Resort Line
         // is sold by itself, so the two it meets without it, and with it
         // bought first (2026-11-29, `main` `92f626b`). Under a new game's
         // rules both are the three's numbers. Under the realistic rules
         // decision 1064 lowered both to 5 late, 1 late out of a depot and +4.
         "hk TCL+AEL simple": .init(notSent: 1, late: 67, lateOutOfDepot: 8, peakGapMinutes: 19),
-        "hk TCL+AEL realistic": .init(notSent: 0, late: 1, lateOutOfDepot: 0, peakGapMinutes: 4),
+        "hk TCL+AEL realistic": .init(notSent: 0, late: 1, lateOutOfDepot: 0, peakGapMinutes: 2),
         "hk DRL+TCL+AEL simple": .init(notSent: 1, late: 67, lateOutOfDepot: 8, peakGapMinutes: 19),
-        "hk DRL+TCL+AEL realistic": .init(notSent: 0, late: 1, lateOutOfDepot: 0, peakGapMinutes: 4),
+        "hk DRL+TCL+AEL realistic": .init(notSent: 0, late: 3, lateOutOfDepot: 0, peakGapMinutes: 5),
         // Decisions 1286 and 1289 (AEL-CORRIDOR-ON): the three realistic
         // rows above with the Tung Chung Line and the Airport Express are
         // now played with the Airport Express on the Tung Chung Line's

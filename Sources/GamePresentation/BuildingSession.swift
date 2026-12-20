@@ -374,7 +374,7 @@ extension GameSession {
         }
         let fee = world.demolitionCost(of: building)
         let name = { (language: DisplayLanguage) in building.kind.title(in: language) }
-        return perform(.demolishBuilding(id)) { _, _, _ in
+        let demolished = perform(.demolishBuilding(id)) { _, _, _ in
             guard fee > .zero else {
                 return language.text(
                     "Demolished \(name(.english).lowercased()).", "拆除\(name(.traditionalChinese))。"
@@ -385,6 +385,10 @@ extension GameSession {
                 "拆除\(name(.traditionalChinese))，花費 \(fee.moneyText)。"
             )
         } != nil
+        if demolished {
+            playSound?(.demolished)
+        }
+        return demolished
     }
 
     /// How many buildings the player has placed, and who lives and works in

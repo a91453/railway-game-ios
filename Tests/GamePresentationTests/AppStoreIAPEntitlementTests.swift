@@ -2,21 +2,23 @@ import Foundation
 import GamePresentation
 import XCTest
 
-/// Decision 1522, aligned by Decision 1649 (IAP-0b): the App Store 1.0
-/// single-bundle region-unlock entitlement contract, five-layer local/Keychain
-/// free-starter fallback, and 4A non-read-only revocation preservation
-/// (`AppStoreIAPEntitlementRegistry`, `AppStoreIAPEntitlementEngine`).
+/// Decision 1522, aligned by Decision 1649 (IAP-0b) and Decision 1656: the
+/// App Store 1.0 single-bundle region-unlock entitlement contract, five-layer
+/// local/Keychain free-starter fallback, refunded-region free-claim guard, and
+/// 4A non-read-only revocation preservation (`AppStoreIAPEntitlementRegistry`,
+/// `AppStoreIAPEntitlementEngine`).
 final class AppStoreIAPEntitlementTests: XCTestCase {
     typealias Engine = AppStoreIAPEntitlementEngine
     typealias Registry = AppStoreIAPEntitlementRegistry
 
     private static let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
         .deletingLastPathComponent().deletingLastPathComponent()
-    private static let decisionPath = "docs/decisions/1649.md"
+    private static let decisionPath = "docs/decisions/1656.md"
+    private static let auditPath = "tools/ui-checks/iap_entitlement_restore_audit.py"
 
     /// The same number `tools/ui-checks/iap_entitlement_restore_audit.py --check`
     /// recomputes from its Python copy of the engine.
-    static let pythonAuditDigest: UInt64 = 0xbf8e_4ec0_dc37_874a
+    static let pythonAuditDigest: UInt64 = 0x1f79_ddca_b9e3_6764
 
     private func ledger(
         _ events: [IAPTransactionEvent],
@@ -42,6 +44,18 @@ final class AppStoreIAPEntitlementTests: XCTestCase {
         XCTAssertEqual(
             Registry.transactionStates,
             [.verifiedActive, .pendingAskToBuy, .revokedRefunded, .unverifiedSignatureRejected]
+        )
+        XCTAssertEqual(
+            IAPPurchaseVerdict.allCases,
+            [
+                .allowedPurchase,
+                .allowedFreeClaim,
+                .alreadyOwnedBlocked,
+                .awaitingApprovalBlocked,
+                .refundedRegionNotEligible,
+                .starterAlreadyLockedBlocked,
+                .notPurchasable,
+            ]
         )
         XCTAssertEqual(Registry.offlineGraceDays, 36500)
         XCTAssertEqual(Registry.offlineGraceSeconds, 3_153_600_000)
@@ -267,6 +281,137 @@ final class AppStoreIAPEntitlementTests: XCTestCase {
         XCTAssertTrue(snap.ownership.allSatisfy { $0.viaBundle })
     }
 
+    func testRefundedBundleWithoutStarterBlocksClaimStarterForAllRegionsAndAllowsRepurchase() {
+        let refunded = ledger([
+            IAPTransactionEvent(id: 3001, at: 1000, .bundle, .verifiedActive),
+            IAPTransactionEvent(id: 3001, at: 1000, .bundle, .revokedRefunded),
+        ])
+        let snap = Engine.snapshot(of: refunded)
+        XCTAssertEqual(snap.ownedRegions, [])
+        XCTAssertNil(snap.starterRegion)
+        XCTAssertFalse(snap.starterRegionLocked)
+        XCTAssertEqual(snap.revokedRegions, IAPRegion.allCases)
+
+        for region in IAPRegion.allCases {
+            let attempt = Engine.claimStarter(region, ledger: refunded)
+            XCTAssertEqual(attempt.verdict, .refundedRegionNotEligible, region.rawValue)
+            XCTAssertEqual(attempt.ledger, refunded, "Blocked claim must not mutate ledger for \(region.rawValue)")
+        }
+
+        // Repurchasing the bundle remains allowed and restores all regions.
+        let repurchase = Engine.evaluatePurchase(.bundle, ledger: refunded)
+        XCTAssertEqual(repurchase.verdict, .allowedPurchase)
+        XCTAssertEqual(repurchase.chargeMinorUnits, Registry.allRegionsBundlePriceMinorUnits)
+
+        // Restoring only the refunded bundle finds zero paid purchases and keeps starter claims blocked.
+        let restoreRefundedOnly = Engine.restorePurchases(
+            ledger: IAPLedger(),
+            network: .online,
+            fetched: refunded.events,
+            nowSec: 5000
+        )
+        XCTAssertEqual(restoreRefundedOnly.outcome, .noPurchasesFound)
+        XCTAssertEqual(Engine.claimStarter(.taiwan, ledger: restoreRefundedOnly.ledger).verdict, .refundedRegionNotEligible)
+
+        // Restoring a fresh repurchased bundle unlocks all 4 regions; claimStarter then reports alreadyOwnedBlocked.
+        let restored = Engine.restorePurchases(
+            ledger: refunded,
+            network: .online,
+            fetched: [IAPTransactionEvent(id: 3002, at: 4000, .bundle, .verifiedActive)],
+            nowSec: 6000
+        )
+        XCTAssertEqual(restored.outcome, .restoredCount(1))
+        XCTAssertEqual(Engine.snapshot(of: restored.ledger).ownedRegions, IAPRegion.allCases)
+        XCTAssertEqual(Engine.claimStarter(.kansai, ledger: restored.ledger).verdict, .alreadyOwnedBlocked)
+    }
+
+    func testRefundedBundlePreservesPriorStarterAndBlocksOtherRefundedRegions() {
+        let claimed = Engine.claimStarter(.taiwan, ledger: IAPLedger()).ledger
+        let refunded = ledger(
+            [
+                IAPTransactionEvent(id: 3001, at: 2000, .bundle, .verifiedActive),
+                IAPTransactionEvent(id: 3001, at: 2000, .bundle, .revokedRefunded),
+            ],
+            fallback: claimed.starterFallback
+        )
+        let snap = Engine.snapshot(of: refunded)
+        XCTAssertEqual(snap.ownedRegions, [.taiwan])
+        XCTAssertEqual(snap.starterRegion, .taiwan)
+        XCTAssertTrue(snap.starterRegionLocked)
+        XCTAssertEqual(snap.revokedRegions, IAPRegion.allCases)
+
+        // Existing claimed starter stays owned and reports alreadyOwnedBlocked.
+        XCTAssertEqual(Engine.claimStarter(.taiwan, ledger: refunded).verdict, .alreadyOwnedBlocked)
+        // Other regions covered by the refunded bundle report refundedRegionNotEligible (aligned with pickGate C05).
+        for region in [IAPRegion.hongKong, .kyushuYamaguchi, .kansai] {
+            let attempt = Engine.claimStarter(region, ledger: refunded)
+            XCTAssertEqual(attempt.verdict, .refundedRegionNotEligible, region.rawValue)
+            XCTAssertEqual(attempt.ledger, refunded)
+        }
+    }
+
+    func testSingleRegionRevokedStarterBlocksRefundedRegionAndLocksUnrefundedRegionPerSpec() {
+        let singleRevoked = ledger([
+            IAPTransactionEvent(id: 1001, at: 1000, .starter(.taiwan), .revokedRefunded),
+        ])
+        let snap = Engine.snapshot(of: singleRevoked)
+        XCTAssertEqual(snap.ownedRegions, [])
+        XCTAssertEqual(snap.revokedRegions, [.taiwan])
+        XCTAssertTrue(snap.starterRegionLocked)
+
+        let refundedAttempt = Engine.claimStarter(.taiwan, ledger: singleRevoked)
+        XCTAssertEqual(refundedAttempt.verdict, .refundedRegionNotEligible)
+        XCTAssertEqual(refundedAttempt.ledger, singleRevoked)
+
+        // Unrefunded other regions follow the starter-slot-locked rule without mutating ledger.
+        for other in [IAPRegion.hongKong, .kyushuYamaguchi, .kansai] {
+            let attempt = Engine.claimStarter(other, ledger: singleRevoked)
+            XCTAssertEqual(attempt.verdict, .starterAlreadyLockedBlocked, other.rawValue)
+            XCTAssertEqual(attempt.ledger, singleRevoked)
+        }
+    }
+
+    func testPendingOrUnverifiedBundleDoesNotBlockFreeStarterClaim() {
+        let pending = ledger([IAPTransactionEvent(id: 2001, at: 1000, .bundle, .pendingAskToBuy)])
+        XCTAssertEqual(Engine.snapshot(of: pending).revokedRegions, [])
+        let claimedPending = Engine.claimStarter(.kansai, ledger: pending)
+        XCTAssertEqual(claimedPending.verdict, .allowedFreeClaim)
+        XCTAssertEqual(Engine.snapshot(of: claimedPending.ledger).ownedRegions, [.kansai])
+
+        let forged = ledger([IAPTransactionEvent(id: 2002, at: 1000, .bundle, .unverifiedSignatureRejected)])
+        XCTAssertEqual(Engine.snapshot(of: forged).revokedRegions, [])
+        let claimedForged = Engine.claimStarter(.hongKong, ledger: forged)
+        XCTAssertEqual(claimedForged.verdict, .allowedFreeClaim)
+        XCTAssertEqual(Engine.snapshot(of: claimedForged.ledger).ownedRegions, [.hongKong])
+    }
+
+    func testPostPurchaseLegacyStarterEventCannotReclaimRefundedBundleRegion() {
+        // Mirrors AppStoreStoreKitFamilyRevocation C16: a legacy starter record at or after a paid bundle is ignored.
+        let postPurchase = ledger([
+            IAPTransactionEvent(id: 3001, at: 100, .bundle, .verifiedActive),
+            IAPTransactionEvent(id: 3001, at: 100, .bundle, .revokedRefunded),
+            IAPTransactionEvent(id: 9001, at: 250, .starter(.kansai), .verifiedActive),
+        ])
+        let postSnap = Engine.snapshot(of: postPurchase)
+        XCTAssertEqual(postSnap.ownedRegions, [])
+        XCTAssertNil(postSnap.starterRegion)
+        XCTAssertFalse(postSnap.starterRegionLocked)
+        XCTAssertEqual(Engine.claimStarter(.kansai, ledger: postPurchase).verdict, .refundedRegionNotEligible)
+
+        // Contrast: a legacy starter record strictly before the bundle is still preserved after refund (mirrors C05/C07).
+        let prePurchase = ledger([
+            IAPTransactionEvent(id: 1001, at: 50, .starter(.taiwan), .verifiedActive),
+            IAPTransactionEvent(id: 3001, at: 100, .bundle, .verifiedActive),
+            IAPTransactionEvent(id: 3001, at: 100, .bundle, .revokedRefunded),
+        ])
+        let preSnap = Engine.snapshot(of: prePurchase)
+        XCTAssertEqual(preSnap.ownedRegions, [.taiwan])
+        XCTAssertEqual(preSnap.starterRegion, .taiwan)
+        XCTAssertTrue(preSnap.starterRegionLocked)
+        XCTAssertEqual(Engine.claimStarter(.taiwan, ledger: prePurchase).verdict, .alreadyOwnedBlocked)
+        XCTAssertEqual(Engine.claimStarter(.kansai, ledger: prePurchase).verdict, .refundedRegionNotEligible)
+    }
+
     // MARK: Offline
 
     func testOfflineNeverLocksBoughtRegions() {
@@ -397,10 +542,39 @@ final class AppStoreIAPEntitlementTests: XCTestCase {
         XCTAssertEqual(Registry.standardCasesDigestFNV1a64, Self.pythonAuditDigest)
 
         let decision = try String(contentsOf: Self.root.appendingPathComponent(Self.decisionPath), encoding: .utf8)
-        XCTAssertTrue(decision.hasPrefix("### 1649. "))
+        XCTAssertTrue(decision.hasPrefix("### 1656. "))
         let block = try XCTUnwrap(decision.components(separatedBy: "```text-iap-entitlement\n").dropFirst().first?
             .components(separatedBy: "```").first)
         XCTAssertEqual(block.split(separator: "\n").map(String.init), lines)
+    }
+
+    func testPythonAuditAgrees() throws {
+        #if os(macOS) || os(Linux)
+        let candidates = ["/usr/bin/python3", "/usr/local/bin/python3", "/opt/homebrew/bin/python3"]
+        guard let python = candidates.first(where: { path in FileManager.default.isExecutableFile(atPath: path) }) else {
+            throw XCTSkip("python3 is not installed")
+        }
+        let script = Self.root.appendingPathComponent(Self.auditPath).path
+        func run(_ flag: String) throws -> (Int32, [String]) {
+            let process = Process()
+            process.executableURL = URL(fileURLWithPath: python)
+            process.arguments = ["-I", "-B", script, flag]
+            let pipe = Pipe()
+            process.standardOutput = pipe
+            try process.run()
+            let data = pipe.fileHandleForReading.readDataToEndOfFile()
+            process.waitUntilExit()
+            return (process.terminationStatus, String(decoding: data, as: UTF8.self).split(separator: "\n").map(String.init))
+        }
+        let (linesStatus, printed) = try run("--print-lines")
+        XCTAssertEqual(linesStatus, 0)
+        XCTAssertEqual(Array(printed.dropLast()), try Engine.standardCaseLines())
+        XCTAssertEqual(printed.last, String(format: "digest 0x%016llx", Registry.standardCasesDigestFNV1a64))
+        let (checkStatus, report) = try run("--check")
+        XCTAssertEqual(checkStatus, 0, report.joined(separator: "\n"))
+        #else
+        throw XCTSkip("no subprocess on this platform")
+        #endif
     }
 
     func testScriptErrorsAreReported() {

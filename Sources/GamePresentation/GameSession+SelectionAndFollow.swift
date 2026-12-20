@@ -311,24 +311,32 @@ extension GameSession {
         }
     }
 
-    /// Decision 1180: notifies the app of station crowd murmur from either
-    /// the followed train's stop state or the 3D camera's nearby platform.
-    func updatePlatformAmbienceSound() {
-        guard let platformAmbienceSound else { return }
+    /// Decision 1180 + 1652: current station crowd murmur from either the followed
+    /// train's stop state or the 3D camera's nearby platform (within 120 m).
+    func currentPlatformAmbience() -> PlatformAmbienceSound? {
         let follow = PlatformAmbienceSound.of(following: followedTrain, in: world, isCab: isCabView)
-        let chosen: PlatformAmbienceSound? = switch (follow, nearbyStationAmbience) {
+        return switch (follow, nearbyStationAmbience) {
         case (let a?, let b?): a.volume >= b.volume ? a : b
         case (let a?, nil): a
         case (nil, let b?): b
         case (nil, nil): nil
         }
-        guard chosen != lastPlatformAmbienceSound else { return }
-        lastPlatformAmbienceSound = chosen
-        platformAmbienceSound(chosen)
     }
 
-    /// Decision 1243 (PR-A1): notifies the app of 3D biome ambience beds and
-    /// river-bridge stream layers for the current focus zone, period, and weather.
+    /// Decision 1180: notifies the app of station crowd murmur from either
+    /// the followed train's stop state or the 3D camera's nearby platform,
+    /// and re-evaluates `.metro` urban ambience ducking when proximity changes.
+    func updatePlatformAmbienceSound() {
+        let chosen = currentPlatformAmbience()
+        guard chosen != lastPlatformAmbienceSound else { return }
+        lastPlatformAmbienceSound = chosen
+        platformAmbienceSound?(chosen)
+        updateBiomeAmbienceSound()
+    }
+
+    /// Decision 1243 (PR-A1) + Decision 1652: notifies the app of 3D biome ambience
+    /// beds (including `.metro` urban/harbor beds with 120 m platform ducking) and
+    /// water-bridge layers for the current focus zone, period, and weather.
     func updateBiomeAmbienceSound() {
         guard let biomeAmbienceSound else { return }
         let train = followedTrain
@@ -356,7 +364,9 @@ extension GameSession {
             zone: zone,
             is3D: isMap3DOpen,
             inCab: isCabView,
-            overWaterBridge: bridge
+            overWaterBridge: bridge,
+            isHarbor: BiomeAmbienceSound.isHarborPlace(musicMoodPlace),
+            platformAmbience: currentPlatformAmbience()
         )
         guard sound != lastBiomeAmbienceSound else { return }
         lastBiomeAmbienceSound = sound
