@@ -281,4 +281,19 @@ final class GameCoreCTests: XCTestCase {
         XCTAssertEqual(worldLighting3D(handle, &lightLater), 1)
         XCTAssertGreaterThan(lightLater[3], lightDay[3])
     }
+
+    /// Decision 1702: `RGVertexSurface` codes match `SURF_*` in
+    /// `Android/materials/map3d_vertex.mat`; lit passenger glass, road paint
+    /// and ice have codes of their own.
+    func testVertexSurfaceCodesMatchTheAndroidMaterial() {
+        XCTAssertEqual(RGVertexSurface.trainGlass.rawValue, 12)
+        XCTAssertEqual(RGVertexSurface.trainBody.rawValue, 13)
+        XCTAssertEqual(RGVertexSurface.concrete.rawValue, 14)
+        XCTAssertEqual(RGVertexSurface.trainGlassLit.rawValue, 15)
+        XCTAssertEqual(RGVertexSurface.roadMarking.rawValue, 16)
+        XCTAssertEqual(RGVertexSurface.ice.rawValue, 17)
+        XCTAssertNil(RGVertexSurface(rawValue: 18))
+        let meta = RGVertex3D.packMeta(surface: .trainGlassLit, seed: 7)
+        XCTAssertEqual(meta & 0xFF, 15)
+    }
 }

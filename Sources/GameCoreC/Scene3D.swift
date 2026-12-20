@@ -42,6 +42,13 @@ public enum RGVertexSurface: UInt8, Sendable {
     case trainGlass = 12
     case trainBody = 13
     case concrete = 14
+    /// Decision 1702: a lit passenger window (`Map3DVertex.trainGlassLit`,
+    /// `transparentGlassLit`), warm at night; `trainGlass` (12) stays dark.
+    case trainGlassLit = 15
+    /// Decision 1702: road paint (`Map3DVertex.roadMarking`).
+    case roadMarking = 16
+    /// Decision 1702: winter ice (`Map3DVertex.ice`).
+    case ice = 17
 }
 
 /// One Filament-ready vertex: 36 bytes, zero padding, matching `RGVertex3D`
