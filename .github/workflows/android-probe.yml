@@ -253,20 +253,15 @@ jobs:
           # Decision 1713 (CIOPT-40): back off before retrying so a transient
           # Maven Central HTTP 429 burst clears instead of getting hammered by
           # an immediate --refresh-dependencies retry.
-          run_gradle() {
-            if ./gradlew --no-daemon "$@"; then
-              return 0
-            fi
-            echo "::warning::Gradle $* failed; sleeping 15s and retrying with local cache"
+          if ! ./gradlew --no-daemon :app:testDebugUnitTest -x checkJniLibs; then
+            echo "::warning::Gradle testDebugUnitTest failed; sleeping 15s and retrying with local cache"
             sleep 15
-            if ./gradlew --no-daemon "$@"; then
-              return 0
+            if ! ./gradlew --no-daemon :app:testDebugUnitTest -x checkJniLibs; then
+              echo "::warning::Gradle testDebugUnitTest failed twice; sleeping 45s and retrying with --info --refresh-dependencies"
+              sleep 45
+              ./gradlew --no-daemon --info --refresh-dependencies :app:testDebugUnitTest -x checkJniLibs
             fi
-            echo "::warning::Gradle $* failed twice; sleeping 45s and retrying with --info --refresh-dependencies"
-            sleep 45
-            ./gradlew --no-daemon --info --refresh-dependencies "$@"
-          }
-          run_gradle :app:testDebugUnitTest -x checkJniLibs
+          fi
       - name: Every test ran, none skipped
         if: always()
         working-directory: Android
@@ -323,24 +318,27 @@ jobs:
           export JAVA_HOME="$JAVA_HOME_17_X64"
           # Decision 1713 (CIOPT-40): polite backoff before refreshing
           # dependencies to avoid exacerbating Maven Central HTTP 429 bursts.
-          run_gradle() {
-            if ./gradlew --no-daemon "$@"; then
-              return 0
-            fi
-            echo "::warning::Gradle $* failed; sleeping 15s and retrying with local cache"
+          if ! ./gradlew --no-daemon :app:assembleDebug; then
+            echo "::warning::Gradle assembleDebug failed; sleeping 15s and retrying with local cache"
             sleep 15
-            if ./gradlew --no-daemon "$@"; then
-              return 0
+            if ! ./gradlew --no-daemon :app:assembleDebug; then
+              echo "::warning::Gradle assembleDebug failed twice; sleeping 45s and retrying with --info --refresh-dependencies"
+              sleep 45
+              ./gradlew --no-daemon --info --refresh-dependencies :app:assembleDebug
             fi
-            echo "::warning::Gradle $* failed twice; sleeping 45s and retrying with --info --refresh-dependencies"
-            sleep 45
-            ./gradlew --no-daemon --info --refresh-dependencies "$@"
-          }
-          run_gradle :app:assembleDebug
+          fi
           cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/app-debug.apk"
           # The same app with MapLibre's OpenGL ES library, to compare on a
           # device whose Vulkan draws the map wrong.
-          run_gradle :app:assembleDebug -Pmaplibre.opengl
+          if ! ./gradlew --no-daemon :app:assembleDebug -Pmaplibre.opengl; then
+            echo "::warning::Gradle assembleDebug (-Pmaplibre.opengl) failed; sleeping 15s and retrying with local cache"
+            sleep 15
+            if ! ./gradlew --no-daemon :app:assembleDebug -Pmaplibre.opengl; then
+              echo "::warning::Gradle assembleDebug (-Pmaplibre.opengl) failed twice; sleeping 45s and retrying with --info --refresh-dependencies"
+              sleep 45
+              ./gradlew --no-daemon --info --refresh-dependencies :app:assembleDebug -Pmaplibre.opengl
+            fi
+          fi
           cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/app-debug-opengl.apk"
       - name: Check the APK
         run: |
