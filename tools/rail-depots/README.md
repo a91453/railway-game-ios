@@ -117,3 +117,34 @@ python3 -I tools/rail-depots/yard_ways.py kansai.pbf 34.7095 135.2425 34.7140 13
 - 石屋川車庫（用地 way 110025493「阪神電鉄 石屋川車庫」）：在石屋川（34.713424, 135.250003）與新在家（34.710650, 135.240715）之間，高架上（`bridge=yes`、`layer=1`），緊貼正線南側。留置線 13 股（way 1319830205 到 1319830217，1,435 mm，長 107 到 259 m），從約 (34.7109, 135.2438) 到 (34.7124, 135.2465)；兩條引線（way 444981986 長 296 m、444982102 長 280 m）在石屋川站西端接上正線。
 - 遊戲的三角線與梯形場要離開正線才放得下：接點在石屋川西邊沿線約 250 m（34.712686, 135.247397），場與正線平行、在正線南邊約 95 m（真的場再往南 40 到 100 m），從 (34.711541, 135.246633) 到 (34.710726, 135.243971)。
 - 阪神電氣鐵道沒有公開石屋川車庫可停幾列。遊戲鋪 8 股（真的 13 股以內）：6 股給晚上停在新在家到神戶三宮之間的 6 組，2 股給早上尖峰後回來的車；6 股、7 股、10 股的量測在決策 1675。俯視圖沒畫。
+
+## 鋪在真實軌道上的機廠（決策 1694）
+
+`extract_real_depot_tracks.py` 從 OpenStreetMap 整包檔讀一座機廠真實的軌道，印出遊戲照著鋪的表（`Sources/GamePresentation/RealLineDepotTraces.swift`）。要 pyosmium（`pip install osmium`，決策 93）。資料是 OpenStreetMap 的（© OpenStreetMap contributors，ODbL 1.0）。
+
+```sh
+curl -LO https://osmtoday.com/asia/taiwan.pbf
+# 1. 一個範圍（南,西,北,東）裡的鐵道用地、每條鐵道 way（種類、高架／地面／隧道、長度、節點）、道岔。臺灣整包約 1 分鐘，一次可以給好幾個 --site。
+python3 -I tools/rail-depots/extract_real_depot_tracks.py taiwan.pbf --site chaozhou=22.5150,120.5280,22.5560,120.5520 --out traces/
+# 2. 從入出庫線離開正線的那個道岔（OSM node）起，建議哪幾股可以停車：每股尾端留 --need 公尺，兩兩至少隔 --apart 公尺。
+python3 -I tools/rail-depots/extract_real_depot_tracks.py --suggest traces/chaozhou.json 7444071601 --count 12 --need 245 --apart 4.3
+# 3. 印出 Swift 表：每一股從那個道岔沿真實軌道走到股尾的節點。
+python3 -I tools/rail-depots/extract_real_depot_tracks.py --swift traces/chaozhou.json \
+    --berths chaozhou=7444071601:596563786,710709313,596563807,596563818,596563826,838283790,596563858,660882683,660882682,838281835,596563838,596563855 \
+    > Sources/GamePresentation/RealLineDepotTraces.swift
+# 4. 把遊戲鋪出來的軌道疊在真實軌道上看（先用測試把遊戲的軌道寫成 JSON）。
+REAL_DEPOT_DUMP=game.json REAL_DEPOT_DUMP_SITE=chaozhou swift test --skip-build --filter RealDepotTrackDumpTests
+python3 -I tools/rail-depots/plot_real_depot.py traces/chaozhou.json game.json chaozhou.png 22.5180,120.5220,22.5480,120.5400
+```
+
+- 路徑不折返：在道岔上只走得通的方向（進來與出去的夾角小於 90 度）。兩股的路徑到分岔的道岔為止共用節點，之後不共用，遊戲靠這個認出哪裡是道岔。
+- `--need`：遊戲的機廠月台長（車數加一）乘 16 m，兩頭各留 16 m。12 輛是 240 m，給 245。
+- `--apart`：GameCore 兩條軌道至少隔 4 m（離共用道岔 512 m 以內可以更近），兩列車也要隔 4 m 才不互相擋。真實的股距常常就是 3.6 到 4.4 m，所以不是每一股都能用，工具會隔股挑。建議的那一排是離道岔總路程最短的一排；`--berths` 可以自己指定。
+- `plot_real_depot.py` 會印每個機廠月台的兩端與中點離最近的真實支線軌道幾公尺、離地面幾公尺。
+
+潮州基地（`RealLineDepotSite.chaozhouOnRealTracks`）：臺灣整包檔 2026-12-20 下載，358,066,549 bytes，sha256 `72567ec424c361e137611df33c8898a6d747fe0e4bc8c61f6dfd410f421f0406`。
+
+- 真的基地在潮州站西南 1.5 到 3 km，屏東線東側。OpenStreetMap 這一帶沒有 `landuse=railway` 的用地多邊形，位置只能從軌道讀。
+- 入出庫線有兩條，都在高架上、都只接潮州站南端：way 795865250（1,315 m，從正線 way 227649755 的終點 node 7444071601，22.546478, 120.535752）與 way 596558644（1,435 m，從站內側線 way 520359979 的南端）。兩條在 22.5347 落到地面進場。基地沒有往南接回正線的軌道（範圍放大到 22.505 到 22.556 查過）。
+- 遊戲鋪 way 795865250 這一條，12 股是上面 `--berths` 那 12 條 way（真實長 286 到 679 m，從道岔起路程 2.0 到 3.0 km）。另一條入出庫線沒鋪：兩條在高架上只隔 4 m。
+- 鋪出來的 12 個月台離真實軌道 0.0 到 7.0 m，都在地面（離地 0.0 到 0.3 m）。

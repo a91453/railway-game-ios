@@ -1,0 +1,370 @@
+import GameCore
+
+// Decision 1694 (REAL-OSM-DEPOT-TRACKS-ENGINE): a depot laid on its real
+// tracks. A site with a trace (``RealLineDepotSite/traced``) has no wye,
+// no ladder and no fan of the game's own: its lead leaves the line at one
+// turnout where the real lead does and runs along the real lead, its
+// switches stand where the real ones do, and each train stands on the far
+// end of a real stabling track. The tracks are OpenStreetMap's
+// (© OpenStreetMap contributors, ODbL 1.0), read by
+// `tools/rail-depots/extract_real_depot_tracks.py`.
+
+/// A real depot's tracks from the switch its lead leaves the line at to
+/// the far end of each track a train stands on.
+struct RealLineDepotTrace: Sendable {
+    /// How a real track stands: on the ground, on a bridge or viaduct, or
+    /// in a tunnel.
+    enum Level: Sendable {
+        case surface, elevated, tunnel
+    }
+
+    /// A node of a real track, and how the track reaching it stands.
+    struct Node: Sendable {
+        let latitude: Double
+        let longitude: Double
+        let level: Level
+
+        init(_ latitude: Double, _ longitude: Double, _ level: Level) {
+            self.latitude = latitude
+            self.longitude = longitude
+            self.level = level
+        }
+    }
+
+    /// A track a train stands on (its OpenStreetMap way), and the way a
+    /// train takes to its far end from the root: indices into
+    /// ``RealLineDepotTrace/nodes``. Two berths share their nodes up to
+    /// the switch they part at and none after.
+    struct Berth: Sendable {
+        let way: Int64
+        let nodes: [Int]
+    }
+
+    /// The OpenStreetMap node the lead leaves the line at.
+    let root: Int64
+    let nodes: [Node]
+    let berths: [Berth]
+
+    /// The middle of the berths' near ends (`need` short of their far
+    /// ends would be nearer; the switch each leaves the others at is
+    /// near enough for a label) and of their far ends.
+    var yard: (start: (latitude: Double, longitude: Double), end: (latitude: Double, longitude: Double)) {
+        func middle(_ picked: [Node]) -> (latitude: Double, longitude: Double) {
+            let count = Double(max(1, picked.count))
+            return (picked.reduce(0) { $0 + $1.latitude } / count, picked.reduce(0) { $0 + $1.longitude } / count)
+        }
+        let far = berths.compactMap { $0.nodes.last.map { nodes[$0] } }
+        let near = berths.compactMap { berth in berth.nodes.dropLast().last.map { nodes[$0] } }
+        return (middle(near), middle(far))
+    }
+}
+
+extension RealLineDepotLayout {
+    /// Decision 1694: how a traced depot is laid.
+    enum Traced {
+        /// How far its lead keeps from the line it runs beside: more than
+        /// the 4 m GameCore keeps between two tracks, with room for the
+        /// line's own curves between its nodes.
+        static let clear = 6 * metre
+        /// Over how much of the line the lead moves out to that, as a
+        /// second track's ramp does.
+        static let ramp = HighSpeedDemo.rampLength
+        /// The lead's first real node this far past the turnout or more.
+        static let firstAfter = 20 * metre
+        /// The furthest two of its nodes stand apart.
+        static let stride = 60 * metre
+        /// Either side of a node, the real track its way is read from.
+        static let reach = 10 * metre
+        /// How much of a grade's limit its lead takes, measured here
+        /// along its real points: the track between two nodes is laid a
+        /// little apart from them.
+        static let ofTheGrade = 0.93
+        /// How high a bridge away from the line stands over the ground,
+        /// and how deep a tunnel under it.
+        static let overGround = 8 * metre
+        static let underGround = 10 * metre
+        /// How far a real berth may bend and still be laid straight.
+        static let straight = 0.75 * metre
+        /// How near the line the lead counts as beside it.
+        static let beside = 3 * clear
+
+        /// How far a train's berth reaches back from a track's far end:
+        /// its platform and a margin either end.
+        static func need(_ length: Int64) -> Double { Double(length) + 2 * RealWorldDemo.platformMargin }
+
+        static func smooth(_ t: Double) -> Double {
+            let t = min(1, max(0, t))
+            return t * t * (3 - 2 * t)
+        }
+
+        /// Which way along the line the lead leaves it (1 up the line, -1
+        /// down it) and which side of it the lead runs (1 its normal's):
+        /// read from the real lead's first 600 m past its first 100.
+        static func bearing(of real: [WorldVector], along path: WorldPath) -> (way: Double, side: Double)? {
+            guard real.count > 1 else { return nil }
+            let root = path.nearest(real[0]).along
+            var run = 0.0, way = 0.0, sides: [Double] = []
+            for (a, b) in zip(real, real.dropFirst()) {
+                run += (b - a).length
+                guard run >= 100 * metre else { continue }
+                let near = path.nearest(b)
+                if way == 0, abs(near.along - root) > 50 * metre { way = near.along > root ? 1 : -1 }
+                sides.append((b - path.point(at: near.along)).dot(path.tangent(at: near.along).normal))
+                if run > 700 * metre { break }
+            }
+            guard way != 0, !sides.isEmpty else { return nil }
+            let side = sides.sorted()[sides.count / 2]
+            return (way, side < 0 ? -1 : 1)
+        }
+
+        /// Where the game lays the real point `point`: itself, but beside
+        /// the line no nearer than ``clear``, and from the turnout at `j`
+        /// moving out to there over ``ramp``. `nil` where the real track
+        /// is across the line (a flyover or dive-under, not laid yet) or
+        /// behind the turnout.
+        static func placed(_ point: WorldVector, along path: WorldPath, at j: Double, way: Double, side: Double) -> WorldVector?? {
+            let near = path.nearest(point)
+            let run = way * (near.along - j)
+            let tangent = path.tangent(at: near.along), on = path.point(at: near.along)
+            let off = side * (point - on).dot(tangent.normal)
+            if near.away >= beside { return run >= firstAfter ? point : nil }
+            if run < firstAfter { return .some(nil) }
+            guard off > -clear / 2 else { return nil }
+            let wanted = max(off, clear) * smooth(run / ramp)
+            return on + tangent.normal * (side * wanted)
+        }
+
+        /// A berth's way as the game lays it: from the turnout on the line
+        /// (`from`, at `j`) to the track's far end. Each point with the
+        /// index of its real node (`-1 - n` for the nth point the game
+        /// adds beside the line before the first real one) and how the
+        /// real track stands there. `nil` where the real way cannot be
+        /// laid (see ``placed(_:along:at:way:side:)``).
+        static func way(
+            of berth: RealLineDepotTrace.Berth, in trace: RealLineDepotTrace, real: [WorldVector], from: WorldVector, along path: WorldPath,
+            at j: Double, bearing: (way: Double, side: Double)
+        ) -> [(id: Int, point: WorldVector, level: RealLineDepotTrace.Level)]? {
+            var out: [(id: Int, point: WorldVector, level: RealLineDepotTrace.Level)] = []
+            for index in berth.nodes {
+                guard let placed = placed(real[index], along: path, at: j, way: bearing.way, side: bearing.side) else { return nil }
+                guard let point = placed else {
+                    // Behind the turnout: only before the first one laid.
+                    guard out.isEmpty else { return nil }
+                    continue
+                }
+                out.append((index, point, trace.nodes[index].level))
+            }
+            guard let first = out.first else { return nil }
+            // Beside the line from the turnout to the first real node.
+            let reached = bearing.way * (path.nearest(first.point).along - j)
+            var lead: [(id: Int, point: WorldVector, level: RealLineDepotTrace.Level)] = [(-1, from, first.level)]
+            var run = firstAfter
+            while run < reached - firstAfter {
+                let along = j + bearing.way * run
+                let point = path.point(at: along) + path.tangent(at: along).normal * (bearing.side * clear * smooth(run / ramp))
+                lead.append((-1 - lead.count, point, first.level))
+                run += firstAfter
+            }
+            return lead + out
+        }
+
+        /// Every point of a traced depot's ways, for the ground under it
+        /// to be read in before it is laid.
+        static func groundSamples(of trace: RealLineDepotTrace, real: [WorldVector], step: Double) -> [PlanPoint] {
+            var seen = Set<Int>(), out: [PlanPoint] = []
+            for berth in trace.berths {
+                for (a, b) in zip(berth.nodes, berth.nodes.dropFirst()) where seen.insert(a &* 1_000_003 &+ b).inserted {
+                    let length = (real[b] - real[a]).length
+                    for k in 0...max(1, Int(length / step)) {
+                        out.append((real[a] + (real[b] - real[a]) * (Double(k) / Double(max(1, Int(length / step))))).plan)
+                    }
+                }
+            }
+            return out
+        }
+    }
+
+    /// Decision 1694: the pieces of a depot laid on its real tracks, from
+    /// piece `first` on, and the depot. `real` is each of the trace's
+    /// nodes on the map; `from` the line's node the lead leaves at, `j`
+    /// along `path`; `lineHeight` the line's height along it; `grade` the
+    /// line's ruling grade, which the lead keeps to as the line does (it
+    /// runs a kilometre and more from the yard, where a yard's own 3 %
+    /// is not looked for). Each berth
+    /// is a piece of its own: the first from the turnout, each other from
+    /// the switch it leaves an earlier one at, to its track's far end,
+    /// where a platform `length` long stands. `nil` where the real tracks
+    /// cannot be laid: the lead cannot get to the yard's height at its
+    /// grade, a berth is shorter than a train, or a track crosses the line.
+    static func lay(
+        _ site: RealLineDepotSite, traced trace: RealLineDepotTrace, real: [WorldVector], along path: WorldPath, at j: Double,
+        from: (at: RealLineAcquisition.NodeAt, point: WorldVector, height: Int64, way: WorldVector), lineHeight: (Double) -> Double,
+        grade: Double = RealLineDepotLayout.grade, first: Int, length: Int64,
+        ground: (WorldVector) -> Double, in language: DisplayLanguage
+    ) -> (pieces: [RealLineAcquisition.Piece], depot: RealLineAcquisition.Depot)? {
+        guard !trace.berths.isEmpty, let lead = trace.berths.first.map({ $0.nodes.map { real[$0] } }),
+              let bearing = Traced.bearing(of: lead, along: path) else { return nil }
+        var ways: [[(id: Int, point: WorldVector, level: RealLineDepotTrace.Level)]] = []
+        for berth in trace.berths {
+            guard let way = Traced.way(of: berth, in: trace, real: real, from: from.point, along: path, at: j, bearing: bearing) else { return nil }
+            ways.append(way)
+        }
+        let count = ways.count
+        // How far along each way each of its points is.
+        let runs: [[Double]] = ways.map { way in
+            var out = [0.0]
+            for (a, b) in zip(way, way.dropFirst()) { out.append(out[out.count - 1] + (b.point - a.point).length) }
+            return out
+        }
+        func point(_ k: Int, _ s: Double) -> WorldVector {
+            let run = runs[k], way = ways[k]
+            let s = min(max(s, 0), run[run.count - 1])
+            let index = min(way.count - 2, max(0, (run.firstIndex { $0 > s } ?? run.count) - 1))
+            let span = run[index + 1] - run[index]
+            return way[index].point + (way[index + 1].point - way[index].point) * (span > 0 ? (s - run[index]) / span : 0)
+        }
+        func tangent(_ k: Int, _ s: Double, from low: Double) -> WorldVector {
+            let end = runs[k][runs[k].count - 1]
+            return (point(k, min(end, s + Traced.reach)) - point(k, max(low, s - Traced.reach))).unit
+        }
+        // Each berth after the first leaves the earlier one it shares the
+        // most track with, at the last node they share.
+        func shared(_ a: Int, _ b: Int) -> Int {
+            var n = 0
+            while n < min(ways[a].count, ways[b].count), ways[a][n].id == ways[b][n].id { n += 1 }
+            return n
+        }
+        var parent = [Int](repeating: 0, count: count), split = [Double](repeating: 0, count: count)
+        for k in 1..<max(1, count) {
+            let best = (0..<k).max { shared($0, k) < shared($1, k) || (shared($0, k) == shared($1, k) && $0 > $1) }!
+            guard shared(best, k) > 0, shared(best, k) < ways[k].count else { return nil }
+            parent[k] = best
+            split[k] = runs[k][shared(best, k) - 1]
+        }
+        let need = Traced.need(length)
+        guard (0..<count).allSatisfy({ runs[$0][runs[$0].count - 1] - need > (count > 1 ? split[$0] : 0) }) else { return nil }
+
+        // Heights. The yard, from the first switch on, is level: at the
+        // ground's height under its berths (or where its real tracks
+        // stand on a bridge or in a tunnel, that high or deep), and the
+        // lead goes from the line's height to it, each point as its real
+        // track stands: beside the line at the line's height, on a bridge
+        // away from it over the ground, on the ground, or under it.
+        func wanted(_ entry: (id: Int, point: WorldVector, level: RealLineDepotTrace.Level)) -> Double {
+            switch entry.level {
+            case .surface: return ground(entry.point)
+            case .tunnel: return ground(entry.point) - Traced.underGround
+            case .elevated:
+                let near = path.nearest(entry.point)
+                return near.away < Traced.beside ? lineHeight(near.along) : ground(entry.point) + Traced.overGround
+            }
+        }
+        let throat = count > 1 ? split[1...].min()! : runs[0][runs[0].count - 1] - need
+        let stood = (0..<count).flatMap { k -> [Double] in
+            let end = runs[k][runs[k].count - 1]
+            let level = ways[k][ways[k].count - 1].level
+            return [end - need, end - need / 2, end].map { wanted((0, point(k, $0), level)) }
+        }.sorted()
+        let yardHeight = stood[stood.count / 2]
+        let rootHeight = Double(from.height)
+        let g = min(Self.grade, grade) * Traced.ofTheGrade
+        guard abs(rootHeight - yardHeight) <= g * throat else { return nil }
+        // The lead's profile at each of its points up to the throat.
+        var profile: [(s: Double, height: Double)] = []
+        do {
+            let before = zip(runs[0], ways[0]).filter { $0.0 < throat }
+            let asked = before.map { wanted($0.1) }
+            for (index, entry) in before.enumerated() {
+                let s = entry.0
+                // The mean of the steepest way under and over what is
+                // asked, each within the grade; then within the grade of
+                // both ends.
+                let under = before.indices.map { asked[$0] - g * abs(before[$0].0 - s) }.max()!
+                let over = before.indices.map { asked[$0] + g * abs(before[$0].0 - s) }.min()!
+                let low = max(rootHeight - g * s, yardHeight - g * (throat - s))
+                let high = min(rootHeight + g * s, yardHeight + g * (throat - s))
+                profile.append((s, index == 0 ? rootHeight : min(high, max(low, (under + over) / 2))))
+            }
+            profile.append((throat, yardHeight))
+        }
+        func height(_ s: Double) -> Int64 {
+            guard s < throat, let next = profile.firstIndex(where: { $0.s > s }), next > 0 else { return Int64(yardHeight.rounded()) }
+            let a = profile[next - 1], b = profile[next]
+            return Int64((a.height + (b.height - a.height) * (s - a.s) / (b.s - a.s)).rounded())
+        }
+
+        // The pieces. A node laid on a berth's way: how far along it, its
+        // node, its point and the track's way there.
+        struct Laid {
+            let s: Double
+            let at: RealLineAcquisition.NodeAt
+            let point: WorldVector
+            let tangent: WorldVector
+        }
+        let gap = Self.gap
+        var pieces: [RealLineAcquisition.Piece] = []
+        var platforms: [RealLineAcquisition.PieceAt] = []
+        var attached = [Laid?](repeating: nil, count: count)
+        attached[0] = Laid(s: 0, at: from.at, point: from.point, tangent: from.way * bearing.way)
+        var middles: [WorldVector] = []
+        for k in 0..<count {
+            guard let start = attached[k] else { return nil }
+            let end = runs[k][runs[k].count - 1], berthFrom = end - need
+            // Its switches in order; one nearer than the shortest edge to
+            // the node before it shares that node.
+            let children = (0..<count).filter { $0 > k && parent[$0] == k }.sorted { split[$0] < split[$1] }
+            var chosen = [start.s]
+            var leaves: [(child: Int, node: Int)] = []
+            for child in children {
+                if split[child] - chosen[chosen.count - 1] >= gap { chosen.append(split[child]) }
+                leaves.append((child, chosen.count - 1))
+            }
+            guard chosen[chosen.count - 1] <= berthFrom + 1 else { return nil }
+            if berthFrom - chosen[chosen.count - 1] >= gap { chosen.append(berthFrom) }
+            let berthNode = chosen.count - 1
+            // No edge short of the berth longer than the stride.
+            var marks: [Double] = [], index: [Int] = []
+            for (a, b) in zip(chosen, chosen.dropFirst()) {
+                index.append(marks.count)
+                let parts = max(1, Int(((b - a) / Traced.stride).rounded(.up)))
+                marks += (0..<parts).map { a + (b - a) * Double($0) / Double(parts) }
+            }
+            index.append(marks.count)
+            marks.append(chosen[chosen.count - 1])
+            let berthAt = index[berthNode]
+            marks.append(end)
+            let piece = first + pieces.count
+            // The berth straight where the real track is.
+            let berthStart = berthAt == 0 ? start.point : point(k, marks[berthAt]), berthEnd = point(k, end)
+            let chord = (berthEnd - berthStart).unit
+            let bends = zip(runs[k], ways[k]).filter { $0.0 > marks[berthAt] }.map { $0.1.point.distance(toSegment: berthStart, berthEnd) }.max() ?? 0
+            let straight = berthAt > 0 && bends <= Traced.straight
+            var laid: [Laid] = []
+            for (n, s) in marks.enumerated() {
+                if n == 0 {
+                    laid.append(start)
+                } else {
+                    let way = n == berthAt && straight || n == marks.count - 1 && straight ? chord : tangent(k, s, from: start.s)
+                    laid.append(Laid(s: s, at: RealLineAcquisition.NodeAt(piece: piece, node: n), point: point(k, s), tangent: way))
+                }
+            }
+            for (child, node) in leaves { attached[child] = laid[index[node]] }
+            var curves: [TrackCurve] = []
+            for (a, b) in zip(laid, laid.dropFirst()) {
+                let last = b.s == end
+                curves.append(last && straight ? .straight : cubic(a.point, leaving: a.tangent, b.point, arriving: b.tangent, handle: (b.point - a.point).length / 3))
+            }
+            let built = Self.piece(
+                laid.enumerated().map { n, node in n == 0 && k == 0 ? coordinate(node.point, from.height) : coordinate(node.point, height(node.s)) },
+                curves, start: start.at
+            )
+            platforms.append(RealLineAcquisition.PieceAt(
+                piece: piece, distance: built.distances[berthAt] + (berthFrom - marks[berthAt]) + RealWorldDemo.platformMargin
+            ))
+            middles.append(point(k, end - need / 2))
+            pieces.append(built)
+        }
+        let centre = middles.reduce(WorldVector(x: 0, y: 0), +) * (1 / Double(middles.count))
+        return (pieces, RealLineAcquisition.Depot(name: site.name(in: language), at: centre.plan, platforms: platforms, length: length))
+    }
+}

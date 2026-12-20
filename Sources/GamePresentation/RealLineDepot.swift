@@ -101,6 +101,14 @@ struct RealLineDepotSite: Sendable {
     /// once on its five tracks at Osaka-Umeda and at Motomachi
     /// (24:16–24:56). `false`: as the depots of before.
     var endsCountedWithIt = false
+    /// Decision 1694: its real tracks, for a depot laid on them
+    /// (``RealLineDepotLayout/lay(_:traced:real:along:at:from:lineHeight:first:length:ground:in:)``):
+    /// one turnout off the line where the real lead leaves it, the lead
+    /// along the real one, and a train on the far end of each real
+    /// stabling track of ``RealLineDepotTrace/berths``. ``junction`` and
+    /// ``yard`` are then the trace's own, and ``sidings`` its berths.
+    /// `nil`: a yard of the game's own shape, as the depots of before.
+    var traced: RealLineDepotTrace? = nil
 
     /// Decision 602: where a fanned yard's lead runs and how its sidings
     /// split. The lead goes on from the line's end through `leads` (the
@@ -849,6 +857,28 @@ struct RealLineDepotSite: Sendable {
         sidings: 12, beyond: nil, compact: true, sidingCars: 12
     )
 
+    /// Decision 1694: the Chaozhou depot (潮州車輛基地) where it really is,
+    /// 1.5 to 3 km south-west of Chaozhou, laid on its real tracks
+    /// (``RealLineDepotTrace/chaozhou``; OpenStreetMap, ODbL): its lead
+    /// leaves the line where the real one does, at the south end of
+    /// Chaozhou's double track (node 7444071601, the end of the main line's
+    /// way 227649755), runs beside the single line on its viaduct as way
+    /// 795865250 does (1.3 km) and down to the yard on the ground, where
+    /// twelve trains stand on the far ends of twelve real tracks. The real
+    /// tracks are about 4 m apart, which is as near as the game lets two
+    /// trains stand, so not every one is taken. Trains reach it only
+    /// through Chaozhou, as the real ones do: one from Fangliao turns
+    /// round at Chaozhou to take the lead. An empty run cannot turn round
+    /// on its way yet, so the line is bought with ``chaozhou`` until one
+    /// can (``onRealTracks``).
+    static let chaozhouOnRealTracks = RealLineDepotSite(
+        line: RealBranchLine.pingtungLine, english: "Chaozhou Depot", chinese: "潮州基地",
+        junction: (22.546478, 120.5357515),
+        yard: RealLineDepotTrace.chaozhou.yard,
+        sidings: RealLineDepotTrace.chaozhou.berths.count, beyond: nil, compact: true, sidingCars: 12,
+        traced: .chaozhou
+    )
+
     /// Decision 1601: the South-Link Line's Fangliao sidings (枋寮留置線),
     /// past Fangliao, the line's west end, where the Pingtung Line runs
     /// on north-west. The real sidings lie inside the station's ground
@@ -1009,16 +1039,30 @@ struct RealLineDepotSite: Sendable {
     /// (``RealLineDepotLayout/marks(at:ramp:)``).
     var rampLength: Double { crossoverRamp ?? HighSpeedDemo.rampLength }
 
-    static func sites(of line: String) -> [RealLineDepotSite] {
-        [
-            sanxia, danhai, muzha, neihu, ankeng, luzhu, qingpu, klrt, beitun, daliao,
-            kaohsiungSouth, kaohsiungNorth, shisizhang,
-            wongChukHang, siuHoWan, hashimoto, tomiai, sendai, hakataGeneral, kumamotoBefore1082, tomiaiBefore1082, oe, kamiKumamoto, urakami, hotarujaya,
-            kagoshimaKotsukyoku, taniyama, kikugaoka, morinomiya, torikai, shinOsakaSidings, hineno, amagasaki, ishiyagawa, saidaiji,
-            thsrNangang, thsrWuri, thsrZuoying,
-            yilanBadu, yilanDepot, yilanSuaoxin,
-            hualien, taitung, yuli, fangliao, chaozhou,
-        ].filter { $0.line == line }
+    /// Every depot a line is bought with.
+    static let all: [RealLineDepotSite] = [
+        sanxia, danhai, muzha, neihu, ankeng, luzhu, qingpu, klrt, beitun, daliao,
+        kaohsiungSouth, kaohsiungNorth, shisizhang,
+        wongChukHang, siuHoWan, hashimoto, tomiai, sendai, hakataGeneral, kumamotoBefore1082, tomiaiBefore1082, oe, kamiKumamoto, urakami, hotarujaya,
+        kagoshimaKotsukyoku, taniyama, kikugaoka, morinomiya, torikai, shinOsakaSidings, hineno, amagasaki, ishiyagawa, saidaiji,
+        thsrNangang, thsrWuri, thsrZuoying,
+        yilanBadu, yilanDepot, yilanSuaoxin,
+        hualien, taitung, yuli, fangliao, chaozhou,
+    ]
+
+    /// Decision 1694: the depots laid on their real tracks
+    /// (``traced``), each in place of the depot of its line and name in
+    /// ``all`` where the laying has them on
+    /// (``RealLineLaying/depotsOnRealTracks``).
+    static let onRealTracks: [RealLineDepotSite] = [chaozhouOnRealTracks]
+
+    /// The depots the line whose runs are `line` is bought with;
+    /// `onRealTracks`, those of ``onRealTracks`` in place of their own.
+    static func sites(of line: String, onRealTracks: Bool = false) -> [RealLineDepotSite] {
+        all.filter { $0.line == line }.map { site in
+            guard onRealTracks else { return site }
+            return Self.onRealTracks.first { $0.line == site.line && $0.chinese == site.chinese } ?? site
+        }
     }
 
     /// Decision 556: whether its sidings fan out away from the line, not
