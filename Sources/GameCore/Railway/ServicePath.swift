@@ -154,6 +154,9 @@ extension GameWorld {
         /// joins its line, is the depot's only way to the line (see
         /// ``GameWorld/isOnlyWay(into:lead:from:)``).
         var singleLead: [TrackEdgeID: Bool] = [:]
+        /// Decision 1674: whether a line is a single line, for a train of
+        /// a length (see ``GameWorld/isSingleLine(_:length:memo:)``).
+        var singleLines: [LineAgainst: Bool] = [:]
         struct LineAgainst: Hashable {
             let line: LineID
             let length: Int64

@@ -143,18 +143,18 @@ extension TimetableCheckupBudgets {
         //   min against 41.0. The runs not sent were not traced one by
         //   one; lower these with the single line's dispatching.
         "tra:南迴線 simple": .init(notSent: 10, late: 8, lateOutOfDepot: 3, peakGapMinutes: 58),
-        // Decision 1674 (crossing at a loop, realistic rules only): 5 / 6 / 3 /
-        // +22 before. The simple rules are as they were.
+        // Decision 1674 (crossing at a loop, and idle trains leaving a full
+        // end of the line empty, realistic rules only): 5 / 6 / 3 / +22
+        // before. Not sent: the 10:14, 17:00 and 19:30 out of Taitung for
+        // Fangliao. Late: two runs, 6.7 minutes at worst. Worst gap 臺東
+        // 18:33, 41.7 min against 41.0. The simple rules are as they were.
         "tra:南迴線 realistic": .init(notSent: 3, late: 2, lateOutOfDepot: 2, peakGapMinutes: 1),
         // Decision 1643: Pingtung's 216 passenger runs and 23 transfers.
         // With block sections only the 12:16 transfer out of Fangliao
         // (run 103) is not sent. Without them the longest peak gap is
         // 57 minutes instead of 34 at Chaozhou.
         "tra:屏東線 simple": .init(notSent: 27, late: 123, lateOutOfDepot: 21, peakGapMinutes: 23),
-        // Decision 1674: 1 / 39 / 14 / +0 before. The one run still not sent
-        // is now the 17:02 out of Fangliao, in the evening peak, where it was
-        // the 12:16: hence the peak gap (49.7 against 39.0 at Chaozhou 17:49).
-        "tra:屏東線 realistic": .init(notSent: 1, late: 27, lateOutOfDepot: 6, peakGapMinutes: 11),
+        "tra:屏東線 realistic": .init(notSent: 1, late: 39, lateOutOfDepot: 14, peakGapMinutes: 0),
         // Decision 1646: first budgets for the four Taiwan metro lines opened
         // in decisions 1607 (`tmrt:TG`), 1617 (`krtc:KO`) and 1640 (`krtc:KR`,
         // `trtc:Y`), measured on nightlies 49932453291–50390229847 and `main`

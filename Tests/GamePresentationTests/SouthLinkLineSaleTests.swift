@@ -265,6 +265,16 @@ final class SouthLinkLineSaleTests: XCTestCase {
         XCTAssertFalse(loops.isEmpty, "no train stood at a loop to cross another")
     }
 
+    /// Decision 1674: the rule is for single lines, and this is one: its
+    /// trains run both ways over more than half of its track.
+    func testTheLineCountsAsASingleLine() throws {
+        let world = try TimetableCheckupWorlds.taiwan(Self.id, rules: .realistic)
+        let line = try XCTUnwrap(world.lines.first(where: \.hasRuns))
+        let train = try XCTUnwrap(line.assignedTrains.first.flatMap { world.train(id: $0) })
+        var memo = GameWorld.PathMemo()
+        XCTAssertTrue(world.isSingleLine(line, length: train.length, memo: &memo))
+    }
+
     /// Every line on sale on the whole of Taiwan bought in one world, the
     /// South-Link and Taitung Lines first, on the real ground and on flat
     /// ground (decision 1268's every-line check, with this line first).

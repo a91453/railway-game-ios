@@ -21,8 +21,20 @@
 // of what it had taken, between loops, it faced the train due on the track
 // ahead of it, and neither could move.
 //
-// Empty runs do not cross so: sent to loops on their way into a depot, the
-// Pingtung Line's day did not end.
+// Only on a single line (more than half of the track its plans run along
+// taken both ways): on the Pingtung Line, double but for 18 km past
+// Chaozhou, trains for Fangliao went from loop to loop through Kaohsiung,
+// 21 stations one after another, and the night's empty trains, now all
+// sent, found the two sets kept at Pingtung for the morning on both tracks
+// towards Kaohsiung.
+//
+// Of the empty runs only one into a depot crosses so: sent to loops on
+// their way, the others made the Pingtung Line's day never end. A train
+// its line would send into a depot sets off empty for a loop when it
+// stands in the way of a deadlock, or at an end of the line with a train
+// on every track: Taitung's four tracks hold the five and six trains the
+// timetable stands there around noon only if those with no run to take
+// leave for Fangliao's sidings, 98 km of single line away.
 //
 // Nothing is saved: a passing place is where the train stands with its
 // path spent, as decision 58 has it. Without block sections nothing
@@ -48,9 +60,34 @@ extension GameWorld {
             let reverse = stretch.traversal.reversed
             guard parts.directions.contains(where: { $0.contains(reverse) }) else { continue }
             shared += stretch.to - stretch.from
-            if shared > Self.crossingSharedTrack { return true }
+            guard shared > Self.crossingSharedTrack else { continue }
+            guard let line = assignedLine(of: candidate.id, memo: &memo) else { return false }
+            return isSingleLine(line, length: candidate.length, memo: &memo.paths)
         }
         return false
+    }
+
+    /// Decision 1674: whether `line` is a single line, for a train of
+    /// `length`: its plans run both ways (see ``oneWayAgainst(_:length:)``)
+    /// over more than half of the track they run along
+    /// (``plannedEdges(of:length:)``), by length. A double
+    /// line with a stretch of single track at one end is none: its trains
+    /// wait at the end of the double track for the single stretch, as they
+    /// did, and are not sent from loop to loop along the whole line.
+    func isSingleLine(_ line: ServiceLine, length: Int64, memo: inout PathMemo) -> Bool {
+        let key = PathMemo.LineAgainst(line: line.id, length: length)
+        if let known = memo.singleLines[key] { return known }
+        let oneWay = Set(oneWayAgainst(line, length: length).map(\.edge))
+        var bothWays: Int64 = 0
+        var all: Int64 = 0
+        for edge in plannedEdges(of: line, length: length) {
+            let track = network.edge(edge)?.length ?? 0
+            all += track
+            if !oneWay.contains(edge) { bothWays += track }
+        }
+        let single = bothWays > all - bothWays
+        memo.singleLines[key] = single
+        return single
     }
 
     /// Decision 1674: the way for `candidate`, a service of `line` about to
@@ -69,7 +106,12 @@ extension GameWorld {
     func crossingPlace(for candidate: Train, standingAt here: StationID, on line: ServiceLine, memo: inout DirectionMemo) -> (path: TrainPath, distance: Int64)? {
         guard case .travellingToStop(let stop, _)? = candidate.execution, let start = candidate.placement else { return nil }
         let call = candidate.timetable[stop].station
-        guard let from = line.stops.firstIndex(of: here), let to = line.stops.firstIndex(of: call), abs(to - from) > 1 else { return nil }
+        guard let from = line.stops.firstIndex(of: here) else { return nil }
+        // An empty run into a depot calls nowhere on the line: its way
+        // runs past the stops whose platforms it goes through.
+        guard let to = line.stops.firstIndex(of: call) ?? stopPast(from, along: candidate.movement.edges, on: line),
+              abs(to - from) > 1
+        else { return nil }
         let route = routeStretches(of: candidate)
         guard route.moves else { return nil }
         let length = route.stretches.reduce(Int64(0)) { $0 + ($1.to - $1.from) }
@@ -134,7 +176,8 @@ extension GameWorld {
     ///   for the loop, taking the way there whole, as fast as it can, as
     ///   ``serviceSettingOffForAPassingPlace(in:memo:)`` sends one; leaving
     ///   a stop so is a departure like any other, counted over the whole
-    ///   way to its call;
+    ///   way to its call. So too an empty run on its way into a depot, but
+    ///   no other empty run;
     /// - a train without a service that a due run would send out is put on
     ///   that run where it stands, as ``runTrainPutOnItsRun(in:memo:)``
     ///   puts one: once due to leave, it is the service above.
@@ -144,7 +187,8 @@ extension GameWorld {
         guard isTrafficControlEnabled, blockSections else { return nil }
         for index in trains.indices {
             let train = trains[index]
-            guard train.position != nil, train.movement.rate > 0, !train.isDeadheading,
+            guard train.position != nil, train.movement.rate > 0,
+                  !train.isDeadheading || (train.execution != nil && train.timetable.last.map { station(id: $0.station)?.isDepot == true } == true),
                   let lineIndex = assignedLineIndex(of: train.id, known: &memo.directions.paths.trainLines), lines[lineIndex].hasRuns,
                   let here = stationsStoppedAt(by: train.id).first
             else { continue }
@@ -152,7 +196,13 @@ extension GameWorld {
             if train.execution == nil {
                 guard let due = dueRun(of: train, on: line, memo: &memo.directions),
                       let candidate = sentOut(train, on: due.timetable, paths: &memo.directions.paths)
-                else { continue }
+                else {
+                    // A train with no run to take, at an end of its line
+                    // with a train on every track.
+                    if everyTrackIsTaken(at: here, of: line),
+                       emptyRunSettingOffForALoop(index, of: line, from: here, memo: &memo) { return train.id }
+                    continue
+                }
                 guard case .held = takingDeparture(candidate, memo: &memo.directions),
                       crossingPlace(for: candidate, standingAt: here, on: line, memo: &memo.directions) != nil
                 else { continue }
@@ -181,6 +231,89 @@ extension GameWorld {
                 serve(departureOf: train.id, from: left, distance: crossing.distance)
             }
             return train.id
+        }
+        return nil
+    }
+
+    /// Decision 1674: `trains[index]`, without a service at the stop `here`
+    /// of `line`, set off empty for a loop on its way into a depot; `false`
+    /// if it is not. A train its line would send into a depot now
+    /// (``runDepotEntryCandidates(of:memo:)``: one too many where it
+    /// stands, or in the way of a service waiting for its route, decision
+    /// 297) but for its way there, which another train keeps, with a loop
+    /// to cross at on that way (``crossingPlace(for:standingAt:on:memo:)``)
+    /// that it can take the way to now. It is put on its empty run and
+    /// leaves at once, in one step: a train put on a run it cannot start
+    /// is no longer one its line can send anywhere else, and on the
+    /// Pingtung Line one so held at Fangliao kept the trains behind it
+    /// from their runs all evening. From the loop it goes on as any
+    /// service at a passing place does (decision 58), or to the next loop
+    /// (``settingOffToCross(memo:)``).
+    ///
+    /// At Taitung, laid with four tracks, the timetable stands five and six
+    /// trains at once around noon, and the line's only depot is at
+    /// Fangliao, 98 km of single track away: the way there is never free
+    /// whole, so the trains that had ended their runs stayed on all four
+    /// tracks, and the expresses crossed at Zhiben and Kangle waited
+    /// outside for up to 52 minutes, marked stuck.
+    mutating func emptyRunSettingOffForALoop(_ index: Int, of line: ServiceLine, from here: StationID, memo: inout DispatchMemo) -> Bool {
+        guard !line.depots.isEmpty, !isInDepot(trains[index], of: line),
+              runDepotEntryCandidates(of: line, memo: &memo).contains(index),
+              let entry = runDepotEntry(of: line, index: index, memo: &memo), var leaving = entry.leaving,
+              case .held = reservingDeparture(leaving, memo: &memo.directions)
+        else { return false }
+        leaving.isDeadheading = true
+        guard let crossing = crossingPlace(for: leaving, standingAt: here, on: line, memo: &memo.directions) else { return false }
+        var aside = leaving
+        follow(crossing.path, &aside)
+        let fastest = run(of: aside, length: crossing.path.distance)
+        aside.times?.run = fastest
+        guard case .granted(let granted) = reserving(aside, memo: &memo.directions) else { return false }
+        // On its empty run, as the dispatcher sends a train into a depot.
+        trains[index].trafficVisits = []
+        trains[index].timetable = leaving.timetable
+        trains[index].timetablePeriod = nil
+        trains[index].execution = .waitingAtStop(0)
+        trains[index].isDeadheading = true
+        trains[index].isStandingAside = false
+        trains[index].times = ServiceTimes(arrival: clock.now)
+        logArrival(of: index)
+        setOff(index, as: granted)
+        serve(departureOf: granted.id, from: 0, distance: crossing.distance)
+        return true
+    }
+
+    /// Decision 1674: whether `station`, an end of `line`, has a train
+    /// standing on each of its platform tracks: the next train in finds
+    /// none. Unlike ``endIsFull(_:of:)`` (decision 1157), whether or not a
+    /// train is on its way in: on a single line the next one waits at a
+    /// loop, its route not yet taken to the end.
+    func everyTrackIsTaken(at station: StationID, of line: ServiceLine) -> Bool {
+        guard !line.isRing, station == line.stops.first || station == line.stops.last else { return false }
+        let tracks = Set(network.platforms(of: station).map(\.edge))
+        guard !tracks.isEmpty else { return false }
+        var taken: Set<TrackEdgeID> = []
+        for other in trains where other.position != nil {
+            for stretch in bodyStretches(of: other) { taken.insert(stretch.traversal.edge) }
+        }
+        return tracks.allSatisfy(taken.contains)
+    }
+
+    /// Decision 1674: the stop of `line` just past the last one, from its
+    /// stop `from` on, whose platforms the way `edges` runs through, one
+    /// way along the line or the other; `nil` where the way runs through
+    /// none next to `from`. An empty run into a depot does not call at the
+    /// line's stops, and its depot is not one of them.
+    func stopPast(_ from: Int, along edges: [TrackEdgeID], on line: ServiceLine) -> Int? {
+        let way = Set(edges)
+        for step in [1, -1] {
+            var next = from + step
+            var last: Int?
+            while line.stops.indices.contains(next), network.platforms(of: line.stops[next]).contains(where: { way.contains($0.edge) }) {
+                last = next
+                next += step
+            }
+            if let last { return last + step }
         }
         return nil
     }

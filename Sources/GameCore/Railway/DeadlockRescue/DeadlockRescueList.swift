@@ -21,5 +21,6 @@ extension GameWorld {
         DeadlockRescue(order: 1100, decision: 556, name: "serviceStandingAsideAnyWay") { world, stuck, memo in world.serviceStandingAsideAnyWay(in: stuck, memo: &memo) },
         DeadlockRescue(order: 1200, decision: 808, name: "trainClearingADepotRun") { world, stuck, memo in world.trainClearingADepotRun(in: stuck, memo: &memo) },
         DeadlockRescue(order: 1300, decision: 816, name: "runTrainLeavingAFullEnd") { world, stuck, memo in world.runTrainLeavingAFullEnd(in: stuck, memo: &memo) },
+        DeadlockRescue(order: 1050, decision: 1674, name: "runTrainEmptyToALoop") { world, stuck, memo in world.runTrainEmptyToALoop(in: stuck, memo: &memo) },
     ].sorted { $0.order < $1.order }
 }

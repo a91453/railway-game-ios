@@ -173,6 +173,17 @@ final class PingtungLineSaleTests: XCTestCase {
         _ = try SharedStationLayoutTests.buy([Self.id, "krtc:KR", "trtc:Y", RealBranchLine.taiwanHighSpeedRail], on: session)
     }
 
+    /// Decision 1674: crossing at a loop is for single lines. This line is
+    /// double but for its southern end, so its trains wait at the end of the
+    /// double track as before.
+    func testTheLineDoesNotCountAsASingleLine() throws {
+        let world = try TimetableCheckupWorlds.taiwan(Self.id, rules: .realistic)
+        let line = try XCTUnwrap(world.lines.first(where: \.hasRuns))
+        let train = try XCTUnwrap(line.assignedTrains.first.flatMap { world.train(id: $0) })
+        var memo = GameWorld.PathMemo()
+        XCTAssertFalse(world.isSingleLine(line, length: train.length, memo: &memo))
+    }
+
     func testTwoDaysWithoutADeadlock() throws {
         var world = try TimetableCheckupWorlds.taiwan(Self.id, rules: .realistic)
         world.setSpeed(.normal)
