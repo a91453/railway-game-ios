@@ -1621,5 +1621,44 @@ enum Map3DTrainDoorTable {
             Door(x: 1.76...3.06, z: 1.14...2.9, side: 1, wall: 1.341, left: 1528..<1588),
             Door(x: 6.58...7.88, z: 1.14...2.9, side: 1, wall: 1.341, left: 1588..<1648),
         ],
+        // Decision 1697: the E233-3000, 1 cm inside the recessed door glass:
+        // four 1.30 m double doors a side on the commuter cars, two 0.81 m
+        // one-leaf doors a side on the double-deck Green Car.
+        "jreast-e233-3000-cab": [
+            Door(x: -7.88 ... -6.58, z: 1.14...2.9, side: -1, wall: 1.378, right: 1968..<2044),
+            Door(x: -3.06 ... -1.76, z: 1.14...2.9, side: -1, wall: 1.378, right: 2044..<2120),
+            Door(x: 1.76...3.06, z: 1.14...2.9, side: -1, wall: 1.378, right: 2120..<2196),
+            Door(x: 5.5...6.8, z: 1.14...2.9, side: -1, wall: 1.378, right: 2196..<2272),
+            Door(x: -7.88 ... -6.58, z: 1.14...2.9, side: 1, wall: 1.378, left: 2272..<2348),
+            Door(x: -3.06 ... -1.76, z: 1.14...2.9, side: 1, wall: 1.378, left: 2348..<2424),
+            Door(x: 1.76...3.06, z: 1.14...2.9, side: 1, wall: 1.378, left: 2424..<2500),
+            Door(x: 5.5...6.8, z: 1.14...2.9, side: 1, wall: 1.378, left: 2500..<2576),
+        ],
+        "jreast-e233-3000-mid": [
+            Door(x: -7.88 ... -6.58, z: 1.14...2.9, side: -1, wall: 1.378, right: 1336..<1412),
+            Door(x: -3.06 ... -1.76, z: 1.14...2.9, side: -1, wall: 1.378, right: 1412..<1488),
+            Door(x: 1.76...3.06, z: 1.14...2.9, side: -1, wall: 1.378, right: 1488..<1564),
+            Door(x: 6.58...7.88, z: 1.14...2.9, side: -1, wall: 1.378, right: 1564..<1640),
+            Door(x: -7.88 ... -6.58, z: 1.14...2.9, side: 1, wall: 1.378, left: 1640..<1716),
+            Door(x: -3.06 ... -1.76, z: 1.14...2.9, side: 1, wall: 1.378, left: 1716..<1792),
+            Door(x: 1.76...3.06, z: 1.14...2.9, side: 1, wall: 1.378, left: 1792..<1868),
+            Door(x: 6.58...7.88, z: 1.14...2.9, side: 1, wall: 1.378, left: 1868..<1944),
+        ],
+        "jreast-e233-3000-mid-panto": [
+            Door(x: -7.88 ... -6.58, z: 1.14...2.9, side: -1, wall: 1.378, right: 1336..<1412),
+            Door(x: -3.06 ... -1.76, z: 1.14...2.9, side: -1, wall: 1.378, right: 1412..<1488),
+            Door(x: 1.76...3.06, z: 1.14...2.9, side: -1, wall: 1.378, right: 1488..<1564),
+            Door(x: 6.58...7.88, z: 1.14...2.9, side: -1, wall: 1.378, right: 1564..<1640),
+            Door(x: -7.88 ... -6.58, z: 1.14...2.9, side: 1, wall: 1.378, left: 1640..<1716),
+            Door(x: -3.06 ... -1.76, z: 1.14...2.9, side: 1, wall: 1.378, left: 1716..<1792),
+            Door(x: 1.76...3.06, z: 1.14...2.9, side: 1, wall: 1.378, left: 1792..<1868),
+            Door(x: 6.58...7.88, z: 1.14...2.9, side: 1, wall: 1.378, left: 1868..<1944),
+        ],
+        "jreast-e233-3000-green": [
+            Door(x: -6.11 ... -5.3, z: 1.14...2.9, side: -1, wall: 1.360, right: 2256..<2322),
+            Door(x: 5.3...6.11, z: 1.14...2.9, side: -1, wall: 1.360, right: 2322..<2388),
+            Door(x: -6.11 ... -5.3, z: 1.14...2.9, side: 1, wall: 1.360, left: 2388..<2454),
+            Door(x: 5.3...6.11, z: 1.14...2.9, side: 1, wall: 1.360, left: 2454..<2520),
+        ],
     ]
 }

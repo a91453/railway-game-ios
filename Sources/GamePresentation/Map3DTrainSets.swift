@@ -35,7 +35,10 @@ public struct Map3DTrainSet: Sendable {
     /// before the tail, in that order and over again, with no back half
     /// (a hauled set's coach roles behind its locomotive).
     var cycleFromFront = false
-    enum Slot: Sendable { case middle, pantograph, centre, fourth }
+    /// Decision 1697: and ``Slot/fifth`` and ``Slot/sixth``, two more
+    /// roles for a ``cycleFromFront`` set (the E233-3000's two cabs
+    /// coupled nose to nose in the middle of its 10 + 5).
+    enum Slot: Sendable { case middle, pantograph, centre, fourth, fifth, sixth }
     /// Decision 399: the cars drawn at their models' own lengths
     /// (``Map3DModelPack/layout(forType:count:)``), not stretched to the
     /// 20 m every other train's are, each touching the next (their models
@@ -96,6 +99,10 @@ public struct Map3DTrainSet: Sendable {
         /// in the back).
         var fourth: Model? = nil
         var fourthBack: Model? = nil
+        /// Decision 1697: the cycle's fifth and sixth cars (``Slot/fifth``,
+        /// ``Slot/sixth``), front-to-back sets only.
+        var fifth: Model? = nil
+        var sixth: Model? = nil
         typealias Model = Map3DModelPack.Model
     }
 
@@ -112,6 +119,8 @@ public struct Map3DTrainSet: Sendable {
     var pantographBackName: String { "set-\(key)-pantoBack" }
     var fourthName: String { "set-\(key)-fourth" }
     var fourthBackName: String { "set-\(key)-fourthBack" }
+    var fifthName: String { "set-\(key)-fifth" }
+    var sixthName: String { "set-\(key)-sixth" }
     func unitName(_ unit: String) -> String { unit == "head" ? headName : "set-\(key)-\(unit)" }
 
     /// The unit `name` (a model's name in the pack) is of this set
@@ -143,6 +152,8 @@ public struct Map3DTrainSet: Sendable {
         if let centre = cars.centreBack { models.append(named(centre, centreBackName)) }
         if let fourth = cars.fourth { models.append(named(fourth, fourthName)) }
         if let fourth = cars.fourthBack { models.append(named(fourth, fourthBackName)) }
+        if let fifth = cars.fifth { models.append(named(fifth, fifthName)) }
+        if let sixth = cars.sixth { models.append(named(sixth, sixthName)) }
         return models
     }
 

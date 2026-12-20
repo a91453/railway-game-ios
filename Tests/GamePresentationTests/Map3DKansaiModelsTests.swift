@@ -150,6 +150,8 @@ final class Map3DKansaiModelsTests: XCTestCase {
             case .pantograph: try XCTUnwrap(cars.pantograph).name
             case .centre: try XCTUnwrap(cars.centre).name
             case .fourth: try XCTUnwrap(cars.fourth).name
+            case .fifth: try XCTUnwrap(cars.fifth).name
+            case .sixth: try XCTUnwrap(cars.sixth).name
             }
         }
         return [cars.head.name] + between + [try XCTUnwrap(cars.tail).name]

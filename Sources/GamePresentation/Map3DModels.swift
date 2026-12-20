@@ -629,6 +629,8 @@ public struct Map3DModelPack: Sendable {
             case .pantograph: return index(of: set.pantographName)
             case .centre: return index(of: set.centreName)
             case .fourth: return index(of: set.fourthName)
+            case .fifth: return index(of: set.fifthName)
+            case .sixth: return index(of: set.sixthName)
             }
         }
         if !set.cycle.isEmpty {
@@ -641,6 +643,9 @@ public struct Map3DModelPack: Sendable {
             case .pantograph: return pick(set.pantographName, set.pantographBackName)
             case .centre: return pick(set.centreName, set.centreBackName)
             case .fourth: return pick(set.fourthName, set.fourthBackName)
+            // Decision 1697: no back versions; a mirrored set draws them as they are.
+            case .fifth: return index(of: set.fifthName)
+            case .sixth: return index(of: set.sixthName)
             }
         }
         if set.centreCars.contains(carIndex), let centre = index(of: set.centreName) { return centre }

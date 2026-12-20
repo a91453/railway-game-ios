@@ -487,6 +487,16 @@ public enum Map3DTrainDoors {
         add(Map3DJREastE235.key, meshes: ["head": "jreast-e235-0-cab", "car": "jreast-e235-0-mid",
                                           "panto": "jreast-e235-0-mid-panto", "tail": "jreast-e235-0-cab"],
             turning: back)
+        // Decision 1697: the E233-3000's 10 + 5, four double doors a side
+        // on every commuter car and two one-leaf doors a side on the Green
+        // Cars; car 5 (Green), car 10 (the basic set's inner cab) and car 15
+        // are turned round, car 11 (the add-on set's inner cab) is not.
+        add(Map3DJREastE2333000.key, meshes: ["head": "jreast-e233-3000-cab", "car": "jreast-e233-3000-mid",
+                                              "panto": "jreast-e233-3000-mid-panto",
+                                              "centre": "jreast-e233-3000-green", "fourth": "jreast-e233-3000-green",
+                                              "fifth": "jreast-e233-3000-cab", "sixth": "jreast-e233-3000-cab",
+                                              "tail": "jreast-e233-3000-cab"],
+            turning: back.union(["fourth", "fifth"]))
         return table
     }()
 
