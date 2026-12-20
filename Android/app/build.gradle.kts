@@ -64,6 +64,18 @@ android {
         }
     }
 
+    buildTypes {
+        // Decision 1704: the release build, unsigned, so that it builds with
+        // no key here. Signing for Google Play is given from outside at release
+        // time (environment, CI secrets), never written into the repository.
+        // R8 stays off for now; proguard-rules.pro already keeps GameCoreNative,
+        // which GameCore's JNI library binds by name, for when it is turned on.
+        getByName("release") {
+            isMinifyEnabled = false
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -104,6 +116,9 @@ tasks.withType<Test>().configureEach {
         "src/main/AndroidManifest.xml",
         fileTree("src/main/kotlin") { include("**/*.kt") },
         repository.resolve(".github/workflows/android-probe.yml"),
+        // Decision 1704: ReleaseAnd16KbGuardTest reads these two as well.
+        "proguard-rules.pro",
+        repository.resolve("tools/android-probe/check-apk-16kb.py"),
     )
         .withPropertyName("filesTheTestsRead")
         .withPathSensitivity(PathSensitivity.RELATIVE)

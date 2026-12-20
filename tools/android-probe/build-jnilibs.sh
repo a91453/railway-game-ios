@@ -59,11 +59,19 @@ for abi in "$@"; do
     done
     [ -f "$out/libGameCoreC.so" ] || { echo "libGameCoreC.so was not built in $products" >&2; exit 1; }
 
-    # Android 15's 16 KB pages: every loadable segment aligned to 16 KB.
+    # Android 15's 16 KB pages: every loadable segment aligned to a power of
+    # two of 16 KB or more (0x4000, or 0x10000 should the toolchain move to
+    # 64 KB); 4 KB stops the build (decision 1704).
     for file in "$out"/*.so; do
-        if "$readelf" -lW "$file" | awk '$1 == "LOAD" && $NF != "0x4000" { bad = 1 } END { exit !bad }'; then
-            echo "$file is not aligned to 16 KB pages" >&2; exit 1
-        fi
+        aligns="$("$readelf" -lW "$file" | awk '$1 == "LOAD" { print $NF }')"
+        [ -n "$aligns" ] || { echo "$file has no loadable segment" >&2; exit 1; }
+        for align in $aligns; do
+            case "$align" in 0x[0-9a-fA-F]*) ;; *) echo "$file: unreadable alignment $align" >&2; exit 1 ;; esac
+            value=$((align))
+            if [ "$value" -lt 16384 ] || [ $((value & (value - 1))) -ne 0 ]; then
+                echo "$file is not aligned to 16 KB pages (a LOAD aligned to $align)" >&2; exit 1
+            fi
+        done
     done
     echo "$abi:"
     ls -l "$out" | awk 'NR > 1 { printf "  %9d  %s\n", $5, $NF; total += $5 } END { printf "  %9d  in all\n", total }'
