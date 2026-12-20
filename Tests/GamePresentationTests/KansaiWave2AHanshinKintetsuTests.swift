@@ -42,7 +42,7 @@ final class KansaiWave2AHanshinKintetsuTests: XCTestCase {
         XCTAssertEqual(heights.count, 8)
         XCTAssertTrue(heights.allSatisfy { $0 < 0 })
         XCTAssertEqual(world.network.platforms(of: stops[1][0]).count, 4)
-        XCTAssertEqual(Set(world.stations.filter(\.isDepot).map(\.name)), ["尼崎車庫", "西大寺檢車區"])
+        XCTAssertEqual(Set(world.stations.filter(\.isDepot).map(\.name)), ["尼崎車庫", "石屋川車庫", "西大寺檢車區"])
         XCTAssertNotNil(session.lineRemovalRefusal(lines[0].id))
         XCTAssertNotNil(session.lineRemovalRefusal(lines[1].id))
     }

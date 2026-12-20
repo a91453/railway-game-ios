@@ -868,6 +868,7 @@ Interest paid	利息の支払
 Interlocking Relays	連動装置リレー
 Into the red: a loss this month	赤字転落：今月は損失
 Investing activities	投資活動
+Ishiyagawa Depot	石屋川車庫
 Island	島式
 Island Airport	離島空港
 Island airport	離島の空港

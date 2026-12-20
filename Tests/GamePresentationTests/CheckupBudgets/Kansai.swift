@@ -36,8 +36,17 @@ extension TimetableCheckupBudgets {
         // (nightlies 49932453291–50390229847 and `main` `fd1ad6eb1`: 250 runs,
         // 0 not sent, 12 late, 3 of 12 late out of a depot, peak gap +3.5 min,
         // 11.0 against 7.5 at 元町 07:47).
-        "hanshin:HS realistic": .init(notSent: 0, late: 12, lateOutOfDepot: 3, peakGapMinutes: 4),
-        "hanshin:HS simple": .init(notSent: 3, late: 61, lateOutOfDepot: 9, peakGapMinutes: 18),
+        // Decision 1675: the Ishiyagawa Depot, 6 km from 元町 (eight
+        // sidings; the six sets standing overnight between 新在家 and
+        // 神戶三宮 are there, not in Amagasaki). Measured 2026-12-20 on
+        // `main` `f5b0e705` with it: realistic 0 late (12; worst 4.2 min),
+        // 0 of 18 runs out of a depot late (3 of 12), peak gap +2.5 min
+        // (10.0 against 7.5 at 元町 07:56); simple 0 not sent (3), 22 late
+        // (61; worst 15.7 min, in the 07:15 to 09:15 and 17:15 to 19:07
+        // peaks), 1 of 22 out of a depot late (9 of 21), peak gap +15.7
+        // min (23.2 against 7.5 at 大阪梅田 17:30; 25.0 at 元町 before).
+        "hanshin:HS realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 3),
+        "hanshin:HS simple": .init(notSent: 0, late: 22, lateOutOfDepot: 1, peakGapMinutes: 16),
         "jrwest:O realistic": .init(notSent: 0, late: 4, lateOutOfDepot: 3, peakGapMinutes: 3),
         "jrwest:O simple": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 1),
         "osakametro:M realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 1),
