@@ -90,5 +90,7 @@ extension Map3DTrainRegistry {
         Map3DJRCentral315.registration,
         Map3DMeitetsu2200.registration,
         Map3DJREastE2330.registration,
+        Map3DJREastE2331000.registration,
+        Map3DJREastE235.registration,
     ]
 }

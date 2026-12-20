@@ -1,0 +1,71 @@
+{
+  "comment" : "Decision 782: the models of the registered train jreastE233_1000: FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
+  "lampCount" : 8,
+  "lamps" : "ddcbb252457dbf35",
+  "models" : {
+    "light-set-jreastE233_1000-car" : {
+      "hash" : "6a4741f367339da9",
+      "triangles" : 144
+    },
+    "light-set-jreastE233_1000-head" : {
+      "hash" : "9f2cafe55c2bb219",
+      "triangles" : 120
+    },
+    "light-set-jreastE233_1000-panto" : {
+      "hash" : "6a4741f367339da9",
+      "triangles" : 144
+    },
+    "light-set-jreastE233_1000-tail" : {
+      "hash" : "345966b58b7c6619",
+      "triangles" : 120
+    },
+    "light-set-jreastE233_1000Far-car" : {
+      "hash" : "dbfa064855dc3075",
+      "triangles" : 64
+    },
+    "light-set-jreastE233_1000Far-head" : {
+      "hash" : "db47812dab80f455",
+      "triangles" : 56
+    },
+    "light-set-jreastE233_1000Far-panto" : {
+      "hash" : "dbfa064855dc3075",
+      "triangles" : 64
+    },
+    "light-set-jreastE233_1000Far-tail" : {
+      "hash" : "af062ae1940f2b55",
+      "triangles" : 56
+    },
+    "set-jreastE233_1000-car" : {
+      "hash" : "d2c2ea83b716d3e1",
+      "triangles" : 3416
+    },
+    "set-jreastE233_1000-head" : {
+      "hash" : "94182b84e73aec69",
+      "triangles" : 4338
+    },
+    "set-jreastE233_1000-panto" : {
+      "hash" : "9a299657f8dcd5f4",
+      "triangles" : 3752
+    },
+    "set-jreastE233_1000-tail" : {
+      "hash" : "fc65b529568cf119",
+      "triangles" : 4338
+    },
+    "set-jreastE233_1000Far-car" : {
+      "hash" : "a37bd2261304ddbc",
+      "triangles" : 1356
+    },
+    "set-jreastE233_1000Far-head" : {
+      "hash" : "dd5139c50c5e55ef",
+      "triangles" : 1944
+    },
+    "set-jreastE233_1000Far-panto" : {
+      "hash" : "d39e2e7ccf3c02b1",
+      "triangles" : 1560
+    },
+    "set-jreastE233_1000Far-tail" : {
+      "hash" : "48514c7398b98a33",
+      "triangles" : 1944
+    }
+  }
+}
