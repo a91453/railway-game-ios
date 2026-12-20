@@ -628,10 +628,10 @@ public struct GameWorld: Equatable, Sendable {
         // Decision 970: ordinary track at the gauge asked for, or at that of
         // the ordinary track it joins.
         let gauge = wantedGauge ?? joinedGauge(from: from, to: to, mountain: mountain)
-        if let other = network.firstConflict(from: from, to: to, curve: curve, geometry: geometry) {
+        if let other = network.firstConflict(from: from, to: to, curve: curve, geometry: geometry, structure: structure, sections: sections) {
             throw .trackConflict(other)
         }
-        if checksSpacing, let other = network.firstTooClose(from: from, to: to, curve: curve, geometry: geometry) {
+        if checksSpacing, let other = network.firstTooClose(from: from, to: to, curve: curve, geometry: geometry, structure: structure, sections: sections) {
             throw .trackTooClose(other)
         }
         let (_, next) = try Self.allocateID(from: network.nextEdgeNumber)
@@ -848,14 +848,14 @@ public struct GameWorld: Equatable, Sendable {
         after.removeEdge(id)
         let (_, nodeNext) = try Self.allocateID(from: after.nextNodeNumber)
         let node = after.addNode(at: middle, next: nodeNext)
-        if let other = after.firstConflict(from: edge.from, to: node, curve: cut.first, geometry: firstGeometry) {
+        if let other = after.firstConflict(from: edge.from, to: node, curve: cut.first, geometry: firstGeometry, structure: edge.structure, sections: firstSections) {
             throw .trackConflict(other)
         }
         let (_, firstNext) = try Self.allocateID(from: after.nextEdgeNumber)
         let first = after.addEdge(from: edge.from, to: node, curve: cut.first, profile: firstProfile, structure: edge.structure,
                                   sections: firstSections, mountain: edge.mountain, system: edge.system, gauge: edge.gauge, geometry: firstGeometry,
                                   next: firstNext)
-        if let other = after.firstConflict(from: node, to: edge.to, curve: cut.second, geometry: secondGeometry) {
+        if let other = after.firstConflict(from: node, to: edge.to, curve: cut.second, geometry: secondGeometry, structure: edge.structure, sections: secondSections) {
             throw .trackConflict(other)
         }
         let (_, secondNext) = try Self.allocateID(from: after.nextEdgeNumber)
@@ -1525,7 +1525,7 @@ public struct GameWorld: Equatable, Sendable {
                   geometry.steepestGrade.isNoSteeper(than: old.maximumGrade) else { throw .invalidTrackGeometry }
             if let tile = firstTileNotOwned(along: geometry.points.map(\.plan)) { throw .mapTileNotOwned(tile) }
             let sections = try sections(of: geometry, structure: old.structure)
-            if let other = plan.network.firstConflict(from: old.from, to: old.to, curve: curve, geometry: geometry) { throw .trackConflict(other) }
+            if let other = plan.network.firstConflict(from: old.from, to: old.to, curve: curve, geometry: geometry, structure: old.structure, sections: sections) { throw .trackConflict(other) }
             plan.network.restoreEdge(old, curve: curve, sections: sections, geometry: geometry)
             // Decision 716: closed, or being closed, as it was.
             if network.closure(of: old.id) != .open { plan.network.setClosure(old.id, network.closure(of: old.id)) }

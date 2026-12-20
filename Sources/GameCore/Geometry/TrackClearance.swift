@@ -23,11 +23,15 @@ struct ClearanceShape {
     let minimum: PlanPoint
     let maximum: PlanPoint
     let geometry: TrackGeometry
+    /// The stretches of the edge in a tunnel, by chainage, in order
+    /// (decision 1709); none for an edge whose structure is not known.
+    let underground: [ClosedRange<Int64>]
 
-    init(from: TrackNodeID, to: TrackNodeID, curve: TrackCurve, geometry: TrackGeometry) {
+    init(from: TrackNodeID, to: TrackNodeID, curve: TrackCurve, geometry: TrackGeometry, underground: [ClosedRange<Int64>] = []) {
         self.from = from
         self.to = to
         self.geometry = geometry
+        self.underground = underground
         let corners = [geometry.points[0].plan, geometry.points[geometry.points.count - 1].plan] + curve.controlPoints
         minimum = PlanPoint(x: corners.map(\.x).min()!, y: corners.map(\.y).min()!)
         maximum = PlanPoint(x: corners.map(\.x).max()!, y: corners.map(\.y).max()!)
@@ -37,12 +41,65 @@ struct ClearanceShape {
     /// turns back (see ``TrackGeometry/height(at:)``).
     var lowest: Int64 { min(geometry.startHeight, geometry.endHeight) }
     var highest: Int64 { max(geometry.startHeight, geometry.endHeight) }
+
+    /// Whether the edge is in a tunnel at `chainage` (decision 1709): inside
+    /// one of its tunnel stretches. Where a stretch ends short of the
+    /// edge's end there is a portal, and the portal itself is not
+    /// underground; a stretch that reaches the edge's end holds that end.
+    func isUnderground(at chainage: Int64) -> Bool {
+        for stretch in underground where stretch.lowerBound <= chainage && chainage <= stretch.upperBound {
+            if chainage == stretch.lowerBound, chainage != 0 { continue }
+            if chainage == stretch.upperBound, chainage != geometry.length { continue }
+            return true
+        }
+        return false
+    }
+
+    /// The clearance the point `s` along this edge and the point `t` along
+    /// `other` must keep: ``TrackStructure/compactClearance`` where both are
+    /// in a tunnel, else ``TrackStructure/overheadClearance``.
+    func requiredClearance(at s: Int64, from other: ClearanceShape, at t: Int64) -> Int64 {
+        !underground.isEmpty && !other.underground.isEmpty && isUnderground(at: s) && other.isUnderground(at: t)
+            ? TrackStructure.compactClearance : TrackStructure.overheadClearance
+    }
+
+    /// The tunnel stretches of an edge `length` long of `structure` with
+    /// `sections` (an automatic edge's; empty for an explicit structure).
+    static func underground(structure: TrackStructure, sections: [TrackSection], length: Int64) -> [ClosedRange<Int64>] {
+        guard !sections.isEmpty else { return structure == .tunnel ? [0...length] : [] }
+        var stretches: [ClosedRange<Int64>] = []
+        var lengths = 0
+        for section in sections {
+            let start = min(length, Int64(lengths) * ConstructionCosts.trackPricingLength)
+            lengths += section.lengths
+            let end = min(length, Int64(lengths) * ConstructionCosts.trackPricingLength)
+            guard section.kind == .tunnel else { continue }
+            if let last = stretches.last, last.upperBound == start {
+                stretches[stretches.count - 1] = last.lowerBound...end
+            } else {
+                stretches.append(start...end)
+            }
+        }
+        return stretches
+    }
+}
+
+extension ClearanceShape {
+    /// The shape of `edge`, whose geometry is `geometry`, with its tunnel
+    /// stretches.
+    init(_ edge: TrackEdge, geometry: TrackGeometry) {
+        self.init(
+            from: edge.from, to: edge.to, curve: edge.curve, geometry: geometry,
+            underground: Self.underground(structure: edge.structure, sections: edge.sections, length: geometry.length))
+    }
 }
 
 enum TrackClearance {
     /// Whether edges `a` and `b` are clear of each other: wherever their
-    /// centre lines meet in plan, one is at least
-    /// ``TrackStructure/clearance`` above the other.
+    /// centre lines meet in plan, one is at least the clearance above the
+    /// other: ``TrackStructure/overheadClearance``, or
+    /// ``TrackStructure/compactClearance`` where both are in a tunnel
+    /// (decision 1709, ``ClearanceShape/requiredClearance(at:from:at:)``).
     ///
     /// Within ``RailwayNetwork/junctionZone`` of a node both end at, they are
     /// not checked. The rest of each centre line (see
@@ -87,8 +144,10 @@ enum TrackClearance {
                         guard !meetings.isEmpty else { continue }
                         let heightsA = meetings.map { a.geometry.height(at: $0.a) }
                         let heightsB = meetings.map { b.geometry.height(at: $0.b) }
-                        guard heightsA.min()! - heightsB.max()! >= TrackStructure.clearance
-                            || heightsB.min()! - heightsA.max()! >= TrackStructure.clearance
+                        // Decision 1709: the most any of the meeting
+                        // points asks.
+                        let clearance = meetings.map { a.requiredClearance(at: $0.a, from: b, at: $0.b) }.max()!
+                        guard heightsA.min()! - heightsB.max()! >= clearance || heightsB.min()! - heightsA.max()! >= clearance
                         else { return false }
                     }
                 }
@@ -209,15 +268,23 @@ extension RailwayNetwork {
     /// no such edge.
     func clearanceShape(of id: TrackEdgeID) -> ClearanceShape? {
         guard let edge = edge(id), let geometry = geometry(of: id) else { return nil }
-        return ClearanceShape(from: edge.from, to: edge.to, curve: edge.curve, geometry: geometry)
+        return ClearanceShape(edge, geometry: geometry)
     }
 
     /// The lowest numbered edge that an edge from `from` to `to` shaped by
     /// `curve` into `geometry` would meet without clearance (see
     /// ``TrackClearance/isClear(_:_:)``), or `nil`. Only edges whose boxes
     /// meet the new edge's are sampled.
-    func firstConflict(from: TrackNodeID, to: TrackNodeID, curve: TrackCurve, geometry: TrackGeometry) -> TrackEdgeID? {
-        let shape = ClearanceShape(from: from, to: to, curve: curve, geometry: geometry)
+    /// `structure` and `sections` are the new edge's (decision 1709: where
+    /// it is in a tunnel); left out, it keeps the overhead clearance
+    /// everywhere.
+    func firstConflict(
+        from: TrackNodeID, to: TrackNodeID, curve: TrackCurve, geometry: TrackGeometry,
+        structure: TrackStructure = .surface, sections: [TrackSection] = []
+    ) -> TrackEdgeID? {
+        let shape = ClearanceShape(
+            from: from, to: to, curve: curve, geometry: geometry,
+            underground: ClearanceShape.underground(structure: structure, sections: sections, length: geometry.length))
         let box = PlanBox(shape)
         for edge in edges {
             // An edge whose box does not meet the new one's is clear of it
@@ -235,7 +302,7 @@ extension RailwayNetwork {
     /// pairs whose boxes meet are sampled.
     func firstConflictingPair(geometries: [TrackGeometry]) -> (TrackEdgeID, TrackEdgeID)? {
         let shapes = zip(edges, geometries).map { edge, geometry in
-            (edge.id, ClearanceShape(from: edge.from, to: edge.to, curve: edge.curve, geometry: geometry))
+            (edge.id, ClearanceShape(edge, geometry: geometry))
         }
         // Every pair whose boxes meet is among the pairs in reach, in the
         // same order as every pair; the rest are clear (``TrackClearance/isClear(_:_:)``

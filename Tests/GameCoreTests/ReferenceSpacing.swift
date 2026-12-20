@@ -80,7 +80,8 @@ extension ReferenceWorld {
 
     /// The chainage along `b` of the nearest point of every piece of `b`
     /// less than 256 in plan from the point `s` along `a`, where `b` there
-    /// is less than 512 above or below it.
+    /// is less than 512 above or below it (384 where both are tunnels,
+    /// decision 1709).
     static func near(_ a: NetworkEdge, at s: Int64, to b: NetworkEdge) -> [Int64] {
         var k = 0
         while k + 2 < a.points.count, a.distances[k + 1] <= s {
@@ -112,7 +113,9 @@ extension ReferenceWorld {
                 guard beside(abs(dx * py - dy * px), lengthSquared) else { continue }
                 at = b.distances[j] + nearestQuotient(along * (b.distances[j + 1] - b.distances[j]), lengthSquared)
             }
-            if abs(height - Self.height(of: b, at: at)) < 512 { found.append(at) }
+            // Decision 1709: two tunnels are on two levels from 384 apart.
+            let levels: Int64 = a.structure == .tunnel && b.structure == .tunnel ? 384 : 512
+            if abs(height - Self.height(of: b, at: at)) < levels { found.append(at) }
         }
         return found
     }
