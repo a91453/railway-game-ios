@@ -85,6 +85,8 @@ A map that downloads damaged is no longer treated as ready, and one stuck downlo
 A map whose new version is out now updates by itself, and Settings shows an Update button for it.	新しい版が出た地図は自動で更新され、設定に「更新」ボタンが表示されます。
 A map {0} by {1} is not supported.	{0}×{1}の地図には対応していません。
 A melody needs at least one note, and at most {0}.	メロディは1音以上、{0}音までです。
+A minute later or earlier; the stops after it move with it.	1分ずつ前後に動かします。以降の停車駅も一緒に動きます。
+A minute longer or shorter, never shorter than the timetable.	1分ずつ長く・短くします。時刻表より短くはなりません。
 A mission each week: finish it within its week for its badge. Badges stay on this device, in every game.	毎週1つのミッション：その週のうちに達成するとバッジを獲得。バッジはこの端末のすべてのゲームに残ります。
 A name for this save, to find it in Saves.	「セーブデータ」で探しやすいよう名前を付けます。
 A new fleet costs {0}; the old aircraft are not paid back.	新しい機材は{0}です。古い機材は返金されません。
@@ -624,6 +626,7 @@ Buy 1 train	列車1本を購入
 Buy Line	路線を買収
 Buy a tile next to one you own.	所有している区画の隣を購入してください。
 Buy a train first.	先に列車を購入してください。
+Buy a train for {0}	{0}で列車を購入
 Buy a type you have never owned and it goes on show the next day, raising the museum's stars.	まだ保有したことのない種類を買うと翌日から展示され、博物館の星が増えます。
 Buy for {0}	{0}で買収
 Buy one	1本購入
@@ -766,6 +769,8 @@ Choose the instrument voice used for your custom melodies and 1-bar cab chimes o
 Choose this	これにする
 Choose what kind of place {0} serves first.	先に{0}が担う地域の種類を選んでください。
 Choose your first real-world map ({0}). Flights unlock the others. Rovaniemi is always available.	{0}から最初の実在の地図を選びます。ほかの地域は航空路線の開通で解放されます。ロヴァニエミはいつでも遊べます。
+Chooses how fast game time runs.	ゲーム時間の速さを選びます。
+Chooses the train to control.	操作する列車を選びます。
 Chooses the trains shown and their cars.	表示する列車と両数を選びます。
 Chooses where to watch the train from; the horn and the photo are here too.	列車を見る位置を選びます。警笛と撮影もここにあります。
 Chosen when you start a new game.	ニューゲーム開始時に選びます。
@@ -886,6 +891,7 @@ Contracts and Borrowing…	契約と借入…
 Convenience store	コンビニ
 Copied {0} as {1}. Assign trains to run it.	{0}を{1}としてコピーしました。運行する列車を割り当ててください。
 Copied {0}'s ridership: {1}.	{0}の利用者をコピーしました：{1}。
+Copies the line's stops and settings as a new line, without its trains.	路線の停車駅と設定を新しい路線にコピーします。列車は含みません。
 Copy	コピー
 Copy Code	コードをコピー
 Copy a station's ridership first.	先に駅の利用者をコピーしてください。

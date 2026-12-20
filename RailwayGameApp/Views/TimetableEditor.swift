@@ -226,7 +226,7 @@ struct TimetableEditor: View {
                         .monospacedDigit()
                 }
                 .disabled(isLocked)
-                .accessibilityHint("A minute longer or shorter, never shorter than the timetable.")
+                .accessibilityHint(Text(verbatim: session.language.text("A minute longer or shorter, never shorter than the timetable.", "每次加減一分鐘，不會短於整份時刻表。")))
             }
             if train.execution != nil {
                 Button {
@@ -309,7 +309,7 @@ struct TimetableEditor: View {
                     .font(.footnote)
             }
             .frame(minHeight: Self.controlHeight)
-            .accessibilityHint("A minute later or earlier; the stops after it move with it.")
+            .accessibilityHint(Text(verbatim: session.language.text("A minute later or earlier; the stops after it move with it.", "每次加減一分鐘；之後的停靠站一起移動。")))
             Stepper(
                 onIncrement: { session.moveSelectedTrainDeparture(at: row.index, by: TimetableEditing.step) },
                 onDecrement: TimetableEditing.canLeaveEarlier(row.index, in: stops)
@@ -319,7 +319,7 @@ struct TimetableEditor: View {
                     .font(.footnote)
             }
             .frame(minHeight: Self.controlHeight)
-            .accessibilityHint("A minute later or earlier; the stops after it move with it.")
+            .accessibilityHint(Text(verbatim: session.language.text("A minute later or earlier; the stops after it move with it.", "每次加減一分鐘；之後的停靠站一起移動。")))
             Toggle("Turn round here", isOn: Binding(
                 get: { row.reverses },
                 set: { _ in session.toggleSelectedTrainReverse(at: row.index) }

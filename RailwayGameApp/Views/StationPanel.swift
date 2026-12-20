@@ -1935,7 +1935,7 @@ struct StationPanel: View {
                 } label: {
                     Image(systemName: "tram.fill")
                 }
-                .accessibilityLabel("Choose a station")
+                .accessibilityLabel(Text(verbatim: session.language.text("Choose a station", "選擇車站")))
             }
             .disabled(stations.isEmpty)
         } else {
@@ -1945,7 +1945,7 @@ struct StationPanel: View {
             } label: {
                 Image(systemName: "tram.fill")
             }
-            .accessibilityLabel("Choose a station")
+            .accessibilityLabel(Text(verbatim: session.language.text("Choose a station", "選擇車站")))
             .accessibilityIdentifier("station.choose")
             .sheet(isPresented: $choosingStation) {
                 stationChooser
@@ -2261,7 +2261,7 @@ struct StationPanel: View {
                     }
                     .buttonStyle(ThemeSelectableButtonStyle(isActive: isActive))
                     .accessibilityLabel(kind.title(in: language))
-                    .accessibilityHint("Sets when its trips start and end over the day.")
+                    .accessibilityHint(Text(verbatim: session.language.text("Sets when its trips start and end over the day.", "決定一天中旅次何時出發、何時抵達。")))
                     .accessibilityAddTraits(isActive ? .isSelected : [])
                 }
             }
@@ -2327,7 +2327,7 @@ struct StationPanel: View {
                 .font(.subheadline.weight(.semibold))
                 .monospacedDigit()
         }
-        .accessibilityHint("Steps through 100, 200, 500, 1,000 and so on, up to 1,000,000 a day.")
+        .accessibilityHint(Text(verbatim: session.language.text("Steps through 100, 200, 500, 1,000 and so on, up to 1,000,000 a day.", "依 100、200、500、1,000 等級距調整，最多每日 1,000,000 人次。")))
     }
 
     // MARK: - Trips by hour

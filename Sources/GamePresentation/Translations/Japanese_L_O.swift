@@ -912,10 +912,12 @@ Opens it right here in 3D.	3Dのまま、ここで開きます。
 Opens once the station has been full, turning people away, on {0} of the last {1} days (so far {2}).	直近{1}日のうち{0}日、満員で人を断ると解放されます（現在{2}日）。
 Opens once {0} people a day pass through (yesterday {1}).	1日{0}人が通過すると解放されます（昨日{1}人）。
 Opens the airports' flights and passengers.	空港の便と旅客を開きます。
+Opens the building tool's sale of this building, with the price it would bring.	建物ツールでこの建物の売却を開き、売却額を表示します。
 Opens the details.	詳細を開きます。
 Opens the line.	路線を開きます。
 Opens the museum's exhibits, one type of train at a time.	博物館の展示を車種ごとに開きます。
 Opens the sights.	観光地を開きます。
+Opens the station panel: its platforms, shops, transfers, riders, depot and more.	駅パネルを開きます：ホーム、店舗、乗り換え、利用者、車両基地など。
 Opens the train types to choose the type of its cars: how many passengers each carries and how many doors it has.	車種一覧を開いて車両の種類を選びます：1両あたりの定員とドア数。
 Opens your company's rank.	会社の格付けを開きます。
 Operating	運行費

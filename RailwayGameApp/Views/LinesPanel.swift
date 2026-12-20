@@ -1104,7 +1104,7 @@ struct LinesPanel: View {
                             Text("Starts")
                                 .font(.footnote)
                         }
-                        .accessibilityHint("Half an hour later or earlier, between the bands around it.")
+                        .accessibilityHint(Text(verbatim: session.language.text("Half an hour later or earlier, between the bands around it.", "每次加減半小時，介於前後兩個時段之間。")))
                     }
                 }
                 .deleteDisabled(index == 0)
@@ -2254,7 +2254,7 @@ struct LinesPanel: View {
             } label: {
                 Label("Duplicate Line", systemImage: "plus.square.on.square")
             }
-            .accessibilityHint("Copies the line's stops and settings as a new line, without its trains.")
+            .accessibilityHint(Text(verbatim: session.language.text("Copies the line's stops and settings as a new line, without its trains.", "把這條路線的車站與設定複製成新路線，不含列車。")))
             .accessibilityIdentifier("line.duplicate")
             Button("Remove \(line.name)", role: .destructive) {
                 lineRemoval = session.lineRemovalConfirmation(line.id)
@@ -4230,7 +4230,7 @@ private struct StopMenu: View, Equatable {
             Image(systemName: "ellipsis.circle")
                 .frame(minWidth: 44, minHeight: 32)
         }
-        .accessibilityLabel("Edit stop \(index + 1), \(stationName)")
+        .accessibilityLabel(Text(verbatim: session.language.text("Edit stop \(index + 1), \(stationName)", "編輯第 \(index + 1) 站，\(stationName)")))
         .removalConfirmation(.removeStop(station: stationName), isPresented: $confirmsRemoval, language: session.language) {
             session.removeStopFromSelectedLine(at: index)
         }

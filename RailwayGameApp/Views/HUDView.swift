@@ -299,8 +299,8 @@ private struct HUDCash: View {
         .overlay(alignment: .bottom) {
             IncomeFloat(pulse: session.incomePulse, language: session.language)
         }
-        .accessibilityLabel("Cash \(text)")
-        .accessibilityHint("Shows fares, running costs and the ledger.")
+        .accessibilityLabel(Text(verbatim: session.language.text("Cash \(text)", "現金 \(text)")))
+        .accessibilityHint(Text(verbatim: session.language.text("Shows fares, running costs and the ledger.", "顯示票收、營運成本與帳本。")))
         // Decision 125: the tutorial's first fares come in here.
         .tutorialTarget(.cash)
     }
@@ -395,7 +395,7 @@ private struct HUDTime: View {
             ForecastView(session: session)
                 .presentationCompactAdaptation(.popover)
         }
-        .accessibilityLabel("Game time \(text)")
+        .accessibilityLabel(Text(verbatim: session.language.text("Game time \(text)", "遊戲時間 \(text)")))
         // Decision 251: the holiday the flag stands for.
         .accessibilityValue(Text(verbatim: holiday ?? ""))
         .accessibilityHint(Text(verbatim: language.text("Shows the forecast of the next seven days.", "顯示未來七天的預報。")))
@@ -580,8 +580,8 @@ private struct GameMenu: View, Equatable {
         }
         .padding(.horizontal, -3)
         .padding(.vertical, -6)
-        .accessibilityLabel("Game menu")
-        .accessibilityHint("Saves the game, exports it as a file, opens the tutorial or the settings, or goes back to the start screen.")
+        .accessibilityLabel(Text(verbatim: language.text("Game menu", "遊戲選單")))
+        .accessibilityHint(Text(verbatim: language.text("Saves the game, exports it as a file, opens the tutorial or the settings, or goes back to the start screen.", "儲存遊戲、匯出成檔案、開啟教學或設定，或回到開始畫面。")))
         .accessibilityIdentifier("hud.menu")
         .tutorialTarget(.gameMenu)
     }
@@ -999,7 +999,7 @@ struct SpeedControl: View {
         // Review E's E2: waits while the demo lays the real lines.
         .disabled(session.isLayingDemoRealLines)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Game speed")
+        .accessibilityLabel(Text(verbatim: language.text("Game speed", "倍速")))
         .tutorialTarget(tutorialTarget)
     }
 }
@@ -1212,8 +1212,8 @@ private struct SpeedMenu: View, Equatable {
             .contentShape(Rectangle())
         }
         .padding(.vertical, -6)
-        .accessibilityLabel("Speed: \(runningSpeed.accessibilityName(in: language))")
-        .accessibilityHint("Chooses how fast game time runs.")
+        .accessibilityLabel(Text(verbatim: language.text("Speed: \(runningSpeed.accessibilityName(in: language))", "倍速：\(runningSpeed.accessibilityName(in: language))")))
+        .accessibilityHint(Text(verbatim: language.text("Chooses how fast game time runs.", "選擇遊戲時間的倍速。")))
     }
 }
 

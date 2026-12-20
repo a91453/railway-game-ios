@@ -256,7 +256,7 @@ private struct QuickEntries: View {
         entry(.lines, systemImage: "point.3.connected.trianglepath.dotted",
               title: session.language.text("Lines", "路線"),
               name: Text("Lines"), id: "entry.lines")
-            .accessibilityHint("Shows the service lines and their timetables.")
+            .accessibilityHint(Text(verbatim: session.language.text("Shows the service lines and their timetables.", "顯示路線與它們的時刻表。")))
             .tutorialTarget(.linesButton)
     }
 
@@ -310,8 +310,8 @@ private struct UndoButton: View {
         }
         .buttonStyle(ThemeSelectableTouchTargetButtonStyle(isActive: false, size: EditButtonSize.drawn))
         .disabled(!session.canUndo)
-        .accessibilityLabel("Undo")
-        .accessibilityHint("Takes back the last edit, refunding what it cost. Only until game time moves on.")
+        .accessibilityLabel(Text(verbatim: session.language.text("Undo", "復原")))
+        .accessibilityHint(Text(verbatim: session.language.text("Takes back the last edit, refunding what it cost. Only until game time moves on.", "撤回上一步編輯，並退回它花的錢。只能在遊戲時間前進之前使用。")))
         .accessibilityIdentifier("controls.undo")
     }
 }
@@ -1569,7 +1569,7 @@ struct StatusBanner: View {
                 // message's 14 after.
                 .buttonStyle(TouchTargetButtonStyle(size: CGSize(width: 26, height: 26)))
                 .foregroundStyle(Theme.textSecondary)
-                .accessibilityLabel("Dismiss message")
+                .accessibilityLabel(Text(verbatim: session.language.text("Dismiss message", "關閉訊息")))
                 .accessibilityIdentifier("banner.dismiss")
             }
             // Decision 584: the train in the way, to go and see it, in the

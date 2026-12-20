@@ -77,6 +77,8 @@ Take off a train	列車を1本外す
 Take on	引き受ける
 Take on the city's requests for a reward.	都市の依頼を引き受けて報酬を得ます。
 Take the railway on to Seaview Point	鉄道を望海岬まで延ばす
+Take the train off its line	列車を路線から外す
+Take the train off the track	列車を線路から外す
 Take this cable car down?	このロープウェイを撤去しますか？
 Take this line's trains off first to change it back to passengers.	旅客路線に戻すには、先にこの路線の列車を外してください。
 Take up this road	この道路を撤去
@@ -90,6 +92,7 @@ Takes a photo of the airport to save or share.	空港の写真を撮って保存
 Takes a photo of the boats to save or share.	船の写真を撮って保存・共有できます。
 Takes a photo of the cabins to save or share.	ゴンドラの写真を撮って保存・共有できます。
 Takes a photo of the trains to save or share.	列車の写真を撮って保存・共有します。
+Takes back the last edit, refunding what it cost. Only until game time moves on.	直前の編集を取り消し、費用を返金します。ゲーム時間が進むまで使えます。
 Takes in the whole scene: the line, the town and the sky.	路線、街並み、空まで景色全体を収めます。
 Takes it off the track and brings {0}.	線路から外し、{0}を受け取ります。
 Takes {0} min, feels like {1} to passengers	所要{0}分、体感では{1}
@@ -901,6 +904,7 @@ Train service + {0}	列車の便 + {0}
 Train too long for siding	編成が線路有効長を超過
 Train types	車種一覧
 Train {0}	列車{0}
+Train: {0}	列車：{0}
 Trainee Station Clerk	見習い駅員
 Trains	列車
 Trains & 3D City	列車と3D都市
