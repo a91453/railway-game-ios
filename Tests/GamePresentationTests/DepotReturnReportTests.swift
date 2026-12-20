@@ -426,6 +426,9 @@ final class DepotReturnReportTests: XCTestCase {
         guard let line = session.buyableRealLines.first(where: { $0.id == id }) else {
             throw XCTSkip("\(id) is not on sale")
         }
+        // Decision 1694: `DEPOT_RETURN_REAL_DEPOTS=1` lays the depots that
+        // have a site on their real tracks there.
+        session.depotsOnRealTracks = ProcessInfo.processInfo.environment["DEPOT_RETURN_REAL_DEPOTS"] != nil
         let offer = session.realLineOffer(for: line)
         XCTAssertTrue(session.acquireRealLine(offer), "\(id): \(offer.problem ?? session.message?.text ?? "")")
         return session.world

@@ -101,6 +101,14 @@ struct RealLineDepotSite: Sendable {
     /// once on its five tracks at Osaka-Umeda and at Motomachi
     /// (24:16–24:56). `false`: as the depots of before.
     var endsCountedWithIt = false
+    /// Decision 1694: its real tracks, for a depot laid on them
+    /// (``RealLineDepotLayout/lay(_:traced:real:along:at:from:lineHeight:first:length:ground:in:)``):
+    /// one turnout off the line where the real lead leaves it, the lead
+    /// along the real one, and a train on the far end of each real
+    /// stabling track of ``RealLineDepotTrace/berths``. ``junction`` and
+    /// ``yard`` are then the trace's own, and ``sidings`` its berths.
+    /// `nil`: a yard of the game's own shape, as the depots of before.
+    var traced: RealLineDepotTrace? = nil
 
     /// Decision 602: where a fanned yard's lead runs and how its sidings
     /// split. The lead goes on from the line's end through `leads` (the
@@ -1009,16 +1017,30 @@ struct RealLineDepotSite: Sendable {
     /// (``RealLineDepotLayout/marks(at:ramp:)``).
     var rampLength: Double { crossoverRamp ?? HighSpeedDemo.rampLength }
 
-    static func sites(of line: String) -> [RealLineDepotSite] {
-        [
-            sanxia, danhai, muzha, neihu, ankeng, luzhu, qingpu, klrt, beitun, daliao,
-            kaohsiungSouth, kaohsiungNorth, shisizhang,
-            wongChukHang, siuHoWan, hashimoto, tomiai, sendai, hakataGeneral, kumamotoBefore1082, tomiaiBefore1082, oe, kamiKumamoto, urakami, hotarujaya,
-            kagoshimaKotsukyoku, taniyama, kikugaoka, morinomiya, torikai, shinOsakaSidings, hineno, amagasaki, ishiyagawa, saidaiji,
-            thsrNangang, thsrWuri, thsrZuoying,
-            yilanBadu, yilanDepot, yilanSuaoxin,
-            hualien, taitung, yuli, fangliao, chaozhou,
-        ].filter { $0.line == line }
+    /// Every depot a line is bought with.
+    static let all: [RealLineDepotSite] = [
+        sanxia, danhai, muzha, neihu, ankeng, luzhu, qingpu, klrt, beitun, daliao,
+        kaohsiungSouth, kaohsiungNorth, shisizhang,
+        wongChukHang, siuHoWan, hashimoto, tomiai, sendai, hakataGeneral, kumamotoBefore1082, tomiaiBefore1082, oe, kamiKumamoto, urakami, hotarujaya,
+        kagoshimaKotsukyoku, taniyama, kikugaoka, morinomiya, torikai, shinOsakaSidings, hineno, amagasaki, ishiyagawa, saidaiji,
+        thsrNangang, thsrWuri, thsrZuoying,
+        yilanBadu, yilanDepot, yilanSuaoxin,
+        hualien, taitung, yuli, fangliao, chaozhou,
+    ]
+
+    /// Decision 1694: the depots laid on their real tracks
+    /// (``traced``), each in place of the depot of its line and name in
+    /// ``all`` where the laying has them on
+    /// (``RealLineLaying/depotsOnRealTracks``).
+    static let onRealTracks: [RealLineDepotSite] = [chaozhouOnRealTracks]
+
+    /// The depots the line whose runs are `line` is bought with;
+    /// `onRealTracks`, those of ``onRealTracks`` in place of their own.
+    static func sites(of line: String, onRealTracks: Bool = false) -> [RealLineDepotSite] {
+        all.filter { $0.line == line }.map { site in
+            guard onRealTracks else { return site }
+            return Self.onRealTracks.first { $0.line == site.line && $0.chinese == site.chinese } ?? site
+        }
     }
 
     /// Decision 556: whether its sidings fan out away from the line, not
