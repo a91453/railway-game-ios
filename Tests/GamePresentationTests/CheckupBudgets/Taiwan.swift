@@ -143,7 +143,12 @@ extension TimetableCheckupBudgets {
         //   min against 41.0. The runs not sent were not traced one by
         //   one; lower these with the single line's dispatching.
         "tra:南迴線 simple": .init(notSent: 10, late: 8, lateOutOfDepot: 3, peakGapMinutes: 58),
-        "tra:南迴線 realistic": .init(notSent: 5, late: 6, lateOutOfDepot: 3, peakGapMinutes: 22),
+        // Decision 1674 (crossing at a loop, and idle trains leaving a full
+        // end of the line empty, realistic rules only): 5 / 6 / 3 / +22
+        // before. Not sent: the 10:14, 17:00 and 19:30 out of Taitung for
+        // Fangliao. Late: two runs, 6.7 minutes at worst. Worst gap 臺東
+        // 18:33, 41.7 min against 41.0. The simple rules are as they were.
+        "tra:南迴線 realistic": .init(notSent: 3, late: 2, lateOutOfDepot: 2, peakGapMinutes: 1),
         // Decision 1643: Pingtung's 216 passenger runs and 23 transfers.
         // With block sections only the 12:16 transfer out of Fangliao
         // (run 103) is not sent. Without them the longest peak gap is
