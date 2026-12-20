@@ -311,6 +311,11 @@ public struct BusRoute: Hashable, Sendable {
     public static let maximumLegMetres: Int64 = 200_000
     /// The days of takings kept.
     public static let keptDays = 30
+
+    // History survives vehicle and timetable edits. Allow a full articulated
+    // bus each way every minute, and ample room for fuel-adjusted running costs.
+    private static let maximumDayRiders = GameTime.minutesPerDay * 2 * BusVehicleKind.articulated.capacity
+    private static let dailyAmounts = Money.zero...Money(GameWorld.maximumHourly)
     /// The most road cells the way between two stops is looked for in.
     static let searchLimit = 65_536
 
@@ -500,8 +505,14 @@ public struct BusRoute: Hashable, Sendable {
             && (0...StationDemand.maximumDailyTrips).contains(localTrips) && (0...GameTime.minutesPerDay).contains(localMinutes)
             && legMetres.allSatisfy { (0...Self.maximumLegMetres).contains($0) } && service.isValid
             && (0...Self.maximumBuses).contains(buses) && (0...StationDemand.maximumDailyTrips).contains(feederTrips)
-            && feederMinutes >= 0 && feederMinutes <= GameTime.minutesPerDay && ridersToday >= 0 && (0..<1_000).contains(riderThousandths)
-            && days.count <= Self.keptDays && days.allSatisfy { $0.riders >= 0 && $0.fares >= .zero && $0.cost >= .zero && $0.subsidy >= .zero && ($0.satisfaction.map { (0...100).contains($0) } ?? true) }
+            && feederMinutes >= 0 && feederMinutes <= GameTime.minutesPerDay
+            && (0...GameWorld.maximumHourly).contains(ridersToday) && (0..<1_000).contains(riderThousandths)
+            && days.count <= Self.keptDays && days.allSatisfy {
+                (0...Self.maximumDayRiders).contains($0.riders)
+                    && Self.dailyAmounts.contains($0.fares) && Self.dailyAmounts.contains($0.cost)
+                    && Self.dailyAmounts.contains($0.subsidy)
+                    && ($0.satisfaction.map { (0...100).contains($0) } ?? true)
+            }
             && zip(days, days.dropFirst()).allSatisfy { $0.day < $1.day }
     }
 }
