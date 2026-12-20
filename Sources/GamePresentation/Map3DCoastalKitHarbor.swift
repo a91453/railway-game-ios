@@ -11,16 +11,7 @@ extension StationKitBuilder {
                 civicTube(Map3DPoint(x,0.61,-0.95),Map3DPoint(x,0.61,0.95),radius:0.025,color:wood,sides:8)
                 box(x,0.575,0.93,0.15,0.36,0.07,wood)
             }
-        case .motorDinghy:
-            coastalHull(length:3.8,width:1.7,height:0.7,color:blue)
-            box(-0.75,0.14,0,0.55,0.75,0.46,white)
-            box(-0.70,0.60,0,0.65,0.85,0.06,white)
-            // Transom bracket, motor, shaft and propeller overlap physically.
-            box(-1.93,0.52,0,0.22,0.35,0.17,steel)
-            box(-2.05,0.60,0,0.38,0.48,0.43,Self.ink)
-            box(-2.05,0.10,0,0.10,0.13,0.55,steel)
-            civicTube(Map3DPoint(-2.18,0.15,0),Map3DPoint(-1.98,0.15,0),radius:0.07,color:steel,sides:8)
-            box(-2.18,0.03,0,0.05,0.10,0.24,steel)
+        case .motorDinghy: break // The studio's (Map3DHarborWaveB2, decision 1667).
         case .boatTrailer:
             for z: Float in [-0.62,0.62] {
                 beam(Map3DPoint(-1.6,0.35,z),Map3DPoint(1.2,0.35,z),0.10,steel)
