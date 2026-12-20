@@ -456,6 +456,65 @@ final class DepotReturnReportTests: XCTestCase {
         return try JSONDecoder().decode(SavedGame.self, from: Data(contentsOf: URL(fileURLWithPath: path))).world
     }
 
+    /// Decision 1693: `DEPOT_RETURN_TRIPS=1` adds what the counted day's
+    /// trips in service took against their timetable, a line each (the
+    /// trip log, decision 223): how late they left their first call, how
+    /// much longer than the timetable they took from there to their last,
+    /// that for each call between, and how late they came in; then the
+    /// game's own time for each leg (the median of the trains that drove
+    /// it, wheels rolling to standing) and for each call (arriving to
+    /// leaving) beside it. A timetable is the game's own when the second
+    /// number is nought: `DEPOT_RETURN_TRIPS=legs` lists every leg.
+    static func tripTimes(of world: GameWorld, onDay counted: Int64, label: String) -> String {
+        func median(_ values: [Int64]) -> Int64 { values.isEmpty ? 0 : values.sorted()[values.count / 2] }
+        func spread(_ values: [Int64]) -> String {
+            let sorted = values.sorted()
+            guard let least = sorted.first, let most = sorted.last else { return "none" }
+            return "\(least)/\(median(sorted))/\(most) s"
+        }
+        var text = ""
+        for line in world.lines.sorted(by: { $0.id.rawValue < $1.id.rawValue }) {
+            let trips = world.tripLog.filter {
+                $0.line == line.id && !$0.isDeadhead && !$0.isInterrupted && $0.arrival != nil
+                    && $0.scheduledDeparture.seconds / GameTime.secondsPerDay == counted
+            }
+            guard !trips.isEmpty else { continue }
+            var leftLate: [Int64] = [], longer: [Int64] = [], aCall: [Int64] = [], cameLate: [Int64] = []
+            var legs: [[StationID]: [Int64]] = [:], dwells: [StationID: [Int64]] = [:]
+            for trip in trips {
+                guard let left = trip.departure, let arrival = trip.arrival else { continue }
+                leftLate.append(left.seconds - trip.scheduledDeparture.seconds)
+                let more = (arrival.seconds - left.seconds) - (trip.scheduledArrival.seconds - trip.scheduledDeparture.seconds)
+                longer.append(more)
+                if trip.calls.count > 2 { aCall.append(more / Int64(trip.calls.count - 2)) }
+                cameLate.append(arrival.seconds - trip.scheduledArrival.seconds)
+                for (from, to) in zip(trip.calls, trip.calls.dropFirst()) {
+                    guard let leaves = from.departure else { continue }
+                    legs[[from.station, to.station], default: []].append(to.arrival.seconds - leaves.seconds)
+                    if let goes = to.departure, to.station != trip.to { dwells[to.station, default: []].append(goes.seconds - to.arrival.seconds) }
+                }
+            }
+            text += "DEPOT_RETURN \(label) trips of \(line.name): \(trips.count); left late \(spread(leftLate)); longer than the timetable \(spread(longer)), "
+            text += "a call between \(spread(aCall)); came in late \(spread(cameLate)) (least/median/most); "
+            text += "a call takes \(spread(dwells.values.map(median)))\n"
+            guard ProcessInfo.processInfo.environment["DEPOT_RETURN_TRIPS"] == "legs" else { continue }
+            // The trips that came in two minutes late or more, by when
+            // they were due out: where a day's lateness begins.
+            let behind = trips.filter { ($0.arrival?.seconds ?? 0) - $0.scheduledArrival.seconds >= 120 }.sorted { $0.scheduledDeparture < $1.scheduledDeparture }
+            for trip in behind.prefix(40) {
+                let due = trip.scheduledDeparture.seconds % GameTime.secondsPerDay
+                let names = [trip.from, trip.to].map { world.station(id: $0)?.name ?? "?" }
+                text += "DEPOT_RETURN \(label) behind: \(String(format: "%02d:%02d:%02d", due / 3_600, due % 3_600 / 60, due % 60)) \(names[0]) to \(names[1]), "
+                text += "left \((trip.departure?.seconds ?? 0) - trip.scheduledDeparture.seconds) s late, came in \((trip.arrival?.seconds ?? 0) - trip.scheduledArrival.seconds) s late\n"
+            }
+            for (pair, seconds) in legs.sorted(by: { ($0.key[0].rawValue, $0.key[1].rawValue) < ($1.key[0].rawValue, $1.key[1].rawValue) }) {
+                let names = pair.map { world.station(id: $0)?.name ?? "?" }
+                text += "DEPOT_RETURN \(label) leg \(names[0]) to \(names[1]): \(spread(seconds)) of \(seconds.count); the call at \(names[1]) \(spread(dwells[pair[1]] ?? []))\n"
+            }
+        }
+        return text
+    }
+
     @discardableResult
     private func report(_ name: String, _ opened: GameWorld) throws -> GameWorld {
         var world = opened
@@ -649,6 +708,22 @@ final class DepotReturnReportTests: XCTestCase {
                         if case .held(let by) = world.reservingDeparture(departing, memo: &memo) { wait += " departure held by \(world.train(id: by)?.name ?? "?")" }
                         if let cut = world.followerCutOff(by: departing, memo: &memo) { wait += " cutting off \(world.train(id: cut)?.name ?? "?")" }
                     }
+                    // Decision 1693: a train standing with nothing to do, and
+                    // what keeps it out of the depot: not one too many there,
+                    // no way in, or its way in taken by another train.
+                    if train.execution == nil, let line = world.lines.first(where: { $0.trains.contains(train.id) }), line.hasRuns,
+                       let index = world.trains.firstIndex(where: { $0.id == train.id }), !world.isInDepot(train, of: line) {
+                        var dispatch = GameWorld.DispatchMemo()
+                        if !world.runDepotEntryCandidates(of: line, memo: &dispatch).contains(index) {
+                            wait += " not sent into a depot"
+                        } else if let entry = world.runDepotEntry(of: line, index: index, memo: &dispatch) {
+                            if let leaving = entry.leaving, case .held(let by) = world.reservingDeparture(leaving, memo: &dispatch.directions) {
+                                wait += " way into the depot held by \(world.train(id: by)?.name ?? "?")"
+                            }
+                        } else {
+                            wait += " no way into a depot"
+                        }
+                    }
                     let tt = train.timetable.map { "\(world.station(id: $0.station)?.name ?? "?")@\(clock($0.departure.seconds).suffix(5))" }.joined(separator: " ")
                     let ends = train.timetable.first.flatMap { world.station(id: $0.station)?.name } ?? "-"
                     let last = train.timetable.last.flatMap { world.station(id: $0.station)?.name } ?? "-"
@@ -797,6 +872,7 @@ final class DepotReturnReportTests: XCTestCase {
             summary += "DEPOT_RETURN \(label) checksum \(String(checksum, radix: 16)) at \(clock(world.clock.now.seconds))\n"
         }
         FileHandle.standardError.write(Data(summary.utf8))
+        if environment["DEPOT_RETURN_TRIPS"] != nil { FileHandle.standardError.write(Data(Self.tripTimes(of: world, onDay: counted, label: label).utf8)) }
         // `DEPOT_RETURN_STRICT=1`: fails on a run not sent out, a late trip or a deadlock,
         // so a finding is a command that turns red (diagnosing-bugs).
         if environment["DEPOT_RETURN_STRICT"] != nil, until != nil {
