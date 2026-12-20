@@ -208,9 +208,11 @@ jobs:
           target_repo="ghcr.io/${owner_lc}/${IMAGE_NAME}"
           read -r -a tags <<<"$TAGS_INPUT"
 
-          echo >>"$GITHUB_STEP_SUMMARY"
-          echo "#### Anonymous pull verification" >>"$GITHUB_STEP_SUMMARY"
-          echo >>"$GITHUB_STEP_SUMMARY"
+          {
+            echo
+            echo "#### Anonymous pull verification"
+            echo
+          } >>"$GITHUB_STEP_SUMMARY"
 
           all_public=true
           for tag in "${tags[@]}"; do

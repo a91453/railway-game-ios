@@ -88,7 +88,13 @@ public enum Map3DTrainOcclusion {
         }
         let results = UnsafeMutableBufferPointer<[Float]>.allocate(capacity: unique.count)
         results.initialize(repeating: [])
-        defer { results.deallocate() }
+        // Decision 1678: each slot's array is let go of before the buffer
+        // is (``Map3DParallel/map(_:_:)`` does the same); deallocating
+        // alone left every model's shades with a reference nothing drops.
+        defer {
+            _ = results.deinitialize()
+            results.deallocate()
+        }
         nonisolated(unsafe) let shared = results
         let order = unique
         DispatchQueue.concurrentPerform(iterations: order.count) { u in

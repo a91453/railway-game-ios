@@ -16,7 +16,7 @@ import GameCore
 /// model and no vertex of the pack changes, so their hashes do not.
 public enum Map3DChristmasLivery {
     /// What a running car's model wears.
-    public struct Wear: Equatable, Sendable {
+    public struct Wear: Equatable, Sendable, Codable {
         /// A cab at its front (model +x): the wreath, the ribbons and the bow there.
         public let front: Bool
         /// A cab at its back.

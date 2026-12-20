@@ -214,4 +214,122 @@ final class BlueprintMultilineDraftAdvisorTests: XCTestCase {
         XCTAssertFalse(page.contains("session.apply("))
         XCTAssertFalse(page.contains("session.undo("))
     }
+
+    /// Decision 1687: SwiftUI `Form` / `List` treats an opaque `EquatableView`
+    /// (`TickStable`) or `AnyView` as a single row cell. Wrapping a `Section`
+    /// (or multiple sections) inside `TickStable` squashes all text and
+    /// controls onto one overlapping row on iPad/iOS. Guard every view file
+    /// under `RailwayGameApp/Views` so this layout collapse cannot recur.
+    func testTickStableNeverWrapsFormSections() throws {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let viewsDir = root.appendingPathComponent("RailwayGameApp/Views")
+        let enumerator = try XCTUnwrap(FileManager.default.enumerator(
+            at: viewsDir,
+            includingPropertiesForKeys: [.isRegularFileKey],
+            options: [.skipsHiddenFiles]
+        ))
+
+        let tickStablePattern = try NSRegularExpression(pattern: #"TickStable\s*\("#)
+        let formOrListPattern = try NSRegularExpression(pattern: #"\b(?:Form|List)\s*(?:\([^)]*\))?\s*\{"#)
+        let sectionWordPattern = try NSRegularExpression(pattern: #"\bSection\b"#)
+
+        func balancedBraceBody(in source: String, from openBraceIndex: String.Index) -> String? {
+            var depth = 0
+            var cursor = openBraceIndex
+            let bodyStart = source.index(after: openBraceIndex)
+            while cursor < source.endIndex {
+                let ch = source[cursor]
+                if ch == "{" { depth += 1 }
+                else if ch == "}" {
+                    depth -= 1
+                    if depth == 0 {
+                        return String(source[bodyStart..<cursor])
+                    }
+                }
+                cursor = source.index(after: cursor)
+            }
+            return nil
+        }
+
+        func balancedParenEnd(in source: String, from openParenIndex: String.Index) -> String.Index? {
+            var depth = 0
+            var cursor = openParenIndex
+            while cursor < source.endIndex {
+                let ch = source[cursor]
+                if ch == "(" { depth += 1 }
+                else if ch == ")" {
+                    depth -= 1
+                    if depth == 0 {
+                        return cursor
+                    }
+                }
+                cursor = source.index(after: cursor)
+            }
+            return nil
+        }
+
+        var scannedFiles = 0
+        for case let fileURL as URL in enumerator where fileURL.pathExtension == "swift" {
+            scannedFiles += 1
+            let relative = fileURL.path.replacingOccurrences(of: viewsDir.path + "/", with: "")
+            let source = try String(contentsOf: fileURL, encoding: .utf8)
+            let fullRange = NSRange(source.startIndex..<source.endIndex, in: source)
+
+            // 1. No TickStable closure outside a native Menu may contain Section.
+            for match in tickStablePattern.matches(in: source, range: fullRange) {
+                guard let matchRange = Range(match.range, in: source),
+                      let openParen = source[matchRange].lastIndex(of: "("),
+                      let closeParen = balancedParenEnd(in: source, from: openParen),
+                      let openBrace = source[closeParen...].firstIndex(of: "{"),
+                      let body = balancedBraceBody(in: source, from: openBrace)
+                else { continue }
+                let firstCodeLine = body
+                    .split(separator: "\n", omittingEmptySubsequences: true)
+                    .map { $0.trimmingCharacters(in: .whitespaces) }
+                    .first { !$0.hasPrefix("//") } ?? ""
+                if firstCodeLine.hasPrefix("Menu") { continue }
+                let bodyRange = NSRange(body.startIndex..<body.endIndex, in: body)
+                XCTAssertNil(
+                    sectionWordPattern.firstMatch(in: body, range: bodyRange),
+                    "\(relative) wraps a Form/List Section inside TickStable; keep Section directly under Form/List and wrap only the individual Picker/Menu row."
+                )
+            }
+
+            // 2. No Form/List may place TickStable or AnyView directly at top level.
+            for match in formOrListPattern.matches(in: source, range: fullRange) {
+                guard let matchRange = Range(match.range, in: source),
+                      let openBrace = source[matchRange].lastIndex(of: "{"),
+                      let body = balancedBraceBody(in: source, from: openBrace)
+                else { continue }
+                var braceDepth = 0
+                for rawLine in body.split(separator: "\n", omittingEmptySubsequences: false) {
+                    let trimmed = rawLine.trimmingCharacters(in: .whitespaces)
+                    if braceDepth == 0 && !trimmed.hasPrefix("//") {
+                        XCTAssertFalse(
+                            trimmed.contains("TickStable(") || trimmed.contains("AnyView("),
+                            "\(relative) puts TickStable/AnyView directly inside Form/List (`\(trimmed)`), which collapses rows on top of each other."
+                        )
+                    }
+                    for ch in rawLine {
+                        if ch == "{" { braceDepth += 1 }
+                        else if ch == "}" { braceDepth -= 1 }
+                    }
+                }
+            }
+        }
+        XCTAssertGreaterThan(scannedFiles, 20)
+
+        // 3. Explicit regression assertions on the two previously broken screens.
+        let mapLayerSheetCode = try String(contentsOf: viewsDir.appendingPathComponent("MapLayerSheet.swift"), encoding: .utf8)
+            .split(separator: "\n", omittingEmptySubsequences: false)
+            .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
+            .joined(separator: "\n")
+        XCTAssertFalse(mapLayerSheetCode.contains("AnyView"), "MapLayerSheet must stay generic over @ViewBuilder MapStyle instead of erasing its top Section to AnyView.")
+
+        let mapView = try String(contentsOf: viewsDir.appendingPathComponent("MapView.swift"), encoding: .utf8)
+        let storedSheet = try XCTUnwrap(mapView.components(separatedBy: "struct StoredMapLayerSheet: View").dropFirst().first)
+            .components(separatedBy: "private struct MapFrameReadout").first ?? ""
+        XCTAssertFalse(storedSheet.contains("AnyView("), "StoredMapLayerSheet.mapStyleSection must not erase Section to AnyView.")
+    }
 }

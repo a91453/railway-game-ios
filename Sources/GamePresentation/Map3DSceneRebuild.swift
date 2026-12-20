@@ -127,14 +127,22 @@ public enum Map3DSceneRebuild {
     /// those to build again. Only the scene's own (a chunk the streaming
     /// window built beyond it is built again by the window, decision 358).
     public static func keys(round points: [(x: Double, y: Double)], in scene: Map3DScene, map: WorldRegion) -> Set<Map3DStreaming.Key> {
-        let grid = Map3DStreaming(scene: scene, map: map)
-        let own = Set(scene.chunks.map { Map3DStreaming.Key(column: $0.column, row: $0.row) })
+        keys(round: points, grid: Map3DStreaming(scene: scene, map: map), region: scene.region,
+             own: Set(scene.chunks.map { Map3DStreaming.Key(column: $0.column, row: $0.row) }))
+    }
+
+    /// Decision 1678: the same from what it reads of the scene alone: its
+    /// `grid`, its `region` and the chunks it has (`own`).
+    static func keys(round points: [(x: Double, y: Double)], grid: Map3DStreaming, region: WorldRegion,
+                     own: Set<Map3DStreaming.Key>) -> Set<Map3DStreaming.Key> {
         // A chunk of the scene's region with nothing in it is none of its
         // chunks; one the change brings something to is built too.
-        let inScene = Self.keys(of: scene.region, in: grid)
+        let inScene = Self.keys(of: region, in: grid)
+        let metre = Double(WorldCoordinate.unitsPerMetre)
         var found = Set<Map3DStreaming.Key>()
         for point in points {
-            let at = scene.point(worldX: point.x, worldY: point.y, height: 0)
+            // As ``Map3DScene/point(worldX:worldY:height:)`` on the ground.
+            let at = Map3DPoint(Float((point.x - grid.originX) / metre), 0, Float((point.y - grid.originY) / metre))
             for key in grid.area(round: at, radius: reach) where own.contains(key) || inScene.contains(key) { found.insert(key) }
         }
         return found

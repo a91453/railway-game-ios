@@ -376,7 +376,13 @@ struct Map3DPreviewScreen: View {
                 sceneVersion &+= 1
             }
         }
-        .task {
+        .task(id: FrameTimeRecorder.memoryTier.keepsSceneBuilt || built != nil) {
+            // Decision 1678: on a device of little memory, not until the
+            // first scene is built: made beside it (on every core, some
+            // 290 MB on a build's first launch) they came at the scene's
+            // own peak. Until they are ready the trains are drawn as boxes
+            // (decision 546). Elsewhere at once, as before.
+            guard FrameTimeRecorder.memoryTier.keepsSceneBuilt || built != nil else { return }
             // K1-1, K2-4: the train models (and their baked shade), made
             // once on another thread, as the train showcase makes them;
             // decision 546: often made already, after the game opened.

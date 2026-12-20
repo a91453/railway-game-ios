@@ -483,12 +483,21 @@ public final class GameLauncher {
         // Review L2-1: `startLesson` writes the game being played first.
         // Review L3-4: the answer is kept only once lesson 1 has started,
         // so a game that could not be written, and is kept, still has the
-        // station master's offer.
-        if choice == .tutorial, !startLesson(Lesson.all[0]) { return }
-        if preferences.firstLineGuide != choice {
-            preferences.firstLineGuide = choice
-            savePreferences()
+        // station master's offer. Decision 1677: that is once the game
+        // being played is written, off the main thread.
+        guard choice == .tutorial else {
+            keepFirstLineGuide(choice)
+            return
         }
+        startLesson(Lesson.all[0]) { [weak self] in
+            self?.keepFirstLineGuide(.tutorial)
+        }
+    }
+
+    private func keepFirstLineGuide(_ choice: FirstLineGuide.Choice) {
+        guard preferences.firstLineGuide != choice else { return }
+        preferences.firstLineGuide = choice
+        savePreferences()
     }
 
     /// Whether the start screen shows the "What's New" card (decision
@@ -1573,21 +1582,34 @@ public final class GameLauncher {
     /// Starts `lesson` (decision 266): its game, with its guide's first step
     /// on screen when it has a guide.
     /// Returns whether the lesson's game was started.
+    ///
+    /// Decision 1677: with a game being played, `true` means the lesson
+    /// starts once that game is written (``gameKept()``).
     @discardableResult
     public func startLesson(_ lesson: Lesson) -> Bool {
+        startLesson(lesson) {}
+    }
+
+    /// ``startLesson(_:)``, with `started` run once the lesson's game has
+    /// started (not when it did not); `waiting` as in
+    /// ``keepingGameFirst(at:waiting:then:)``.
+    @discardableResult
+    private func startLesson(_ lesson: Lesson, waiting: Bool = false, then started: @escaping @MainActor () -> Void) -> Bool {
         // Reviews L2-1 and L3-1: the game being played is written first, as
         // Back to Start writes it, so the lesson leaves it in the saves,
         // whichever way the lesson was started (the station master, the
         // goals panel, a lesson result's next lesson); one that cannot be
-        // written is not left.
-        guard session == nil || autosaveCurrentGame(refreshing: false) else { return false }
-        guard begin(.newGame(lesson: lesson), keepingAutosave: true) else { return false }
-        var plays = preferences.lessonPlays ?? [:]
-        plays[lesson.id, default: LessonPlay()].starts += 1
-        preferences.lessonPlays = plays
-        savePreferences()
-        if !lesson.guide.isEmpty { session?.startTutorial() }
-        return true
+        // written is not left. Decision 1677: written off the main thread.
+        keepingGameFirst(waiting: waiting) { [weak self] in
+            guard let self, self.begin(.newGame(lesson: lesson), keepingAutosave: true) else { return false }
+            var plays = self.preferences.lessonPlays ?? [:]
+            plays[lesson.id, default: LessonPlay()].starts += 1
+            self.preferences.lessonPlays = plays
+            self.savePreferences()
+            if !lesson.guide.isEmpty { self.session?.startTutorial() }
+            started()
+            return true
+        }
     }
 
     /// Keeps the stars `world`'s lesson was passed with, if more than before;
@@ -1710,7 +1732,14 @@ public final class GameLauncher {
     /// for the line, from `line.staff` the line, from `time.play` its
     /// trains.
     public func startTutorial(atStep id: String) {
-        startTutorial()
+        // Decision 1677: the app asks for it at launch, with no game to
+        // write; one open (the tests) is written first, waiting, as before.
+        startLesson(Lesson.all[0], waiting: true) { [weak self] in
+            self?.setUpTutorial(atStep: id)
+        }
+    }
+
+    private func setUpTutorial(atStep id: String) {
         guard let session else { return }
         let steps = Tutorial.standardSteps.map(\.id)
         func reaches(_ step: String) -> Bool {
@@ -1779,15 +1808,20 @@ public final class GameLauncher {
             return loadAutosave([entry], fallingBack: false, at: date)
         }
         let library = library
-        return open(reading: { () throws(SaveError) in (try library.load(entry), library.news(for: entry)) }, world: \.0) { read, roads in
+        return open(reading: { () throws(SaveError) in (try library.load(entry), library.news(for: entry)) }, world: \.0) { read, roads -> Task<Void, Never>? in
             switch read {
             case .success(let (world, news)):
                 // An earlier version (decision 502) may be the one going
                 // back pushes out of its row: it is kept as the autosave.
+                // Decision 1677: written off the main thread; the load
+                // ends once it is.
                 let isVersion = entry.id.hasPrefix(SaveLibrary.versionsFolder + "/")
-                self.begin(world, keepingAutosave: true, news: news, roads: roads, row: entry.row, autosavingAt: isVersion ? date : nil)
+                guard self.begin(world, keepingAutosave: true, news: news, roads: roads, row: entry.row, autosavingAt: isVersion ? date : nil),
+                      isVersion else { return nil }
+                return self.autosaveOfGameBegun
             case .failure(let error):
                 self.message = StatusMessage(kind: .failure, text: error.playerMessage(in: self.language))
+                return nil
             }
         }
     }
@@ -1835,11 +1869,12 @@ public final class GameLauncher {
                 }
             }
             return nil
-        }, world: { $0?.0 }) { loaded, roads in
+        }, world: { $0?.0 }) { loaded, roads -> Task<Void, Never>? in
             let language = self.language
             switch loaded {
             case .success(nil):
                 self.message = StatusMessage(kind: .failure, text: language.text("None of the autosaves can be loaded.", "所有自動存檔都讀不了。"))
+                return nil
             case .success(let (world, news, entry, fellBackTo, latest)?):
                 // Decision 1341: the autosaves taken in turn change only
                 // once the game gone back to is known to open: one whose
@@ -1848,7 +1883,7 @@ public final class GameLauncher {
                 switch self.unplayable(world)?.reason {
                 case .notDownloaded?, .unreadable?, .outdated?:
                     self.begin(world, keepingAutosave: false, news: news, roads: roads, row: entry.row)
-                    return
+                    return nil
                 case .notRead?, nil:
                     break
                 }
@@ -1866,57 +1901,74 @@ public final class GameLauncher {
                 } else {
                     inTurn = nil
                 }
-                let wentBack: Bool
-                do throws(SaveError) {
-                    wentBack = try self.afterSaves { () throws(SaveError) -> Bool in
-                        // Decision 1343: the one gone back to is not
-                        // deleted to make room until it is the latest.
-                        if let (now, log) = current {
-                            try library.saveAutosaveSlot(now, news: log, at: date, row: row, sparing: entry.id)
-                            return true
-                        }
-                        if library.newestAutosave()?.id == entry.id {
-                            // Decision 1343: continuing the newest healthy slot keeps
-                            // a healthy older autosave.json in place, but an unplayable
-                            // or newer-version autosave.json must be moved apart before
-                            // the next autosave overwrites it.
-                            guard entry.id != SaveLibrary.autosaveFile,
-                                  library.latestAutosaveStamp() != nil,
-                                  holdingUnplayable || inTurn == nil || library.latestAutosaveStamp() != inTurn
-                            else { return false }
-                            try library.keepLatestAutosaveApart()
-                            return true
-                        }
-                        // Decision 1343: nor is any of the five pushed out
-                        // for a game on a map that cannot be played now.
-                        if holdingUnplayable || inTurn == nil || library.latestAutosaveStamp() != inTurn {
-                            try library.keepLatestAutosaveApart()
-                            return true
-                        }
-                        // Keep the one gone back to until it is the latest.
-                        try library.keepLatestAutosaveInSlot(sparing: entry.id)
+                // Decision 1343: the one gone back to is not deleted to make
+                // room until it is the latest.
+                let keep: @Sendable () throws(SaveError) -> Bool = { () throws(SaveError) -> Bool in
+                    if let (now, log) = current {
+                        try library.saveAutosaveSlot(now, news: log, at: date, row: row, sparing: entry.id)
                         return true
                     }
-                } catch {
-                    let failure = StatusMessage(kind: .failure, text: error.playerMessage(in: language))
-                    if let playing, self.session === playing {
-                        playing.message = failure
-                    } else {
-                        self.message = failure
+                    if library.newestAutosave()?.id == entry.id {
+                        // Decision 1343: continuing the newest healthy slot keeps
+                        // a healthy older autosave.json in place, but an unplayable
+                        // or newer-version autosave.json must be moved apart before
+                        // the next autosave overwrites it.
+                        guard entry.id != SaveLibrary.autosaveFile,
+                              library.latestAutosaveStamp() != nil,
+                              holdingUnplayable || inTurn == nil || library.latestAutosaveStamp() != inTurn
+                        else { return false }
+                        try library.keepLatestAutosaveApart()
+                        return true
                     }
-                    return
+                    // Decision 1343: nor is any of the five pushed out
+                    // for a game on a map that cannot be played now.
+                    if holdingUnplayable || inTurn == nil || library.latestAutosaveStamp() != inTurn {
+                        try library.keepLatestAutosaveApart()
+                        return true
+                    }
+                    // Keep the one gone back to until it is the latest.
+                    try library.keepLatestAutosaveInSlot(sparing: entry.id)
+                    return true
                 }
-                self.begin(world, keepingAutosave: false, news: news, roads: roads, row: entry.row)
-                if let fellBackTo, let session = self.session {
-                    let clock = fellBackTo.savedAt.map { SaveLibrary.clockText($0) } ?? "–"
-                    session.message = StatusMessage(kind: .failure, text: language.text(
-                        "The newest save could not be loaded. Continued from the save of \(clock).",
-                        "最新的存檔讀不了，已從 \(clock) 的存檔繼續。"
-                    ))
+                let begun = self.gamesBegun
+                let goOn: @MainActor (Result<Bool, SaveError>) -> Void = { kept in
+                    // Decision 1677: another game opened meanwhile stands.
+                    guard self.gamesBegun == begun else { return }
+                    let wentBack: Bool
+                    switch kept {
+                    case .success(let went):
+                        wentBack = went
+                    case .failure(let error):
+                        let failure = StatusMessage(kind: .failure, text: error.playerMessage(in: language))
+                        if let playing, self.session === playing {
+                            playing.message = failure
+                        } else {
+                            self.message = failure
+                        }
+                        return
+                    }
+                    self.begin(world, keepingAutosave: false, news: news, roads: roads, row: entry.row)
+                    if let fellBackTo, let session = self.session {
+                        let clock = fellBackTo.savedAt.map { SaveLibrary.clockText($0) } ?? "–"
+                        session.message = StatusMessage(kind: .failure, text: language.text(
+                            "The newest save could not be loaded. Continued from the save of \(clock).",
+                            "最新的存檔讀不了，已從 \(clock) 的存檔繼續。"
+                        ))
+                    }
+                    if wentBack {
+                        self.autosaveInBackground(at: date)
+                    }
                 }
-                if wentBack {
-                    self.autosaveInBackground(at: date)
+                // Decision 1677 (L58 P1-5): the game being played, kept as
+                // the next autosave taken in turn, is written off the main
+                // thread (seconds on a large map); the load ends once it is
+                // and the game gone back to has opened. The UI tests' launch
+                // reads and writes at once, as before.
+                if self.readsSavesAtOnce {
+                    goOn(Result { () throws(SaveError) in try self.afterSaves(keep) })
+                    return nil
                 }
+                return self.queueAfterSaves(keep, then: goOn)
             case .failure(let error):
                 let failure = StatusMessage(kind: .failure, text: error.playerMessage(in: language))
                 if let playing, self.session === playing {
@@ -1924,6 +1976,7 @@ public final class GameLauncher {
                 } else {
                     self.message = failure
                 }
+                return nil
             }
         }
     }
@@ -1949,13 +2002,14 @@ public final class GameLauncher {
         open(reading: { () throws(SaveError) in
             guard data.count <= SharedNetwork.maximumBytes else { throw .tooLarge }
             return try SaveLibrary.decodeWithNews(data)
-        }, world: \.world) { read, roads in
+        }, world: \.world) { read, roads -> Task<Void, Never>? in
             switch read {
             case .success(let (world, news)):
                 self.begin(world, keepingAutosave: true, news: news, roads: roads)
             case .failure(let error):
                 self.message = StatusMessage(kind: .failure, text: error.playerMessage(in: self.language))
             }
+            return nil
         }
     }
 
@@ -1993,11 +2047,11 @@ public final class GameLauncher {
     private func open<Read: Sendable>(
         reading read: @escaping @Sendable () throws(SaveError) -> Read,
         world: @escaping @Sendable (Read) -> GameWorld?,
-        then finish: @escaping @MainActor (Result<Read, SaveError>, RoadsReadAhead?) -> Void
+        then finish: @escaping @MainActor (Result<Read, SaveError>, RoadsReadAhead?) -> Task<Void, Never>?
     ) -> Task<Void, Never>? {
         guard !isLoadingSave else { return nil }
         if readsSavesAtOnce {
-            finish(Result { () throws(SaveError) in try afterSaves(read) }, nil)
+            _ = finish(Result { () throws(SaveError) in try afterSaves(read) }, nil)
             return nil
         }
         isLoadingSave = true
@@ -2058,7 +2112,16 @@ public final class GameLauncher {
                 showsSaveLoading = false
             }
             guard gamesBegun == begun else { return }
-            finish(result, roads)
+            // Decision 1677: what opening the game writes first (the game
+            // being played, an earlier version kept as the autosave) is
+            // written off the main thread, and the task ends once it is.
+            // Until the game opens, no other save is opened meanwhile.
+            if let written = finish(result, roads) {
+                let opensAfter = gamesBegun == begun
+                if opensAfter { isLoadingSave = true }
+                await written.value
+                if opensAfter { isLoadingSave = false }
+            }
         }
     }
 
@@ -2153,30 +2216,37 @@ public final class GameLauncher {
                 isReadingReceivedNetwork = false
                 switch made {
                 case .success(let world):
-                    guard keepPlayersGame() else { return }
-                    begin(world, keepingAutosave: true, isDemo: true)
+                    // Decision 1677: after a game already being kept.
+                    await gameKept()
+                    guard keepPlayersGame(then: {
+                        self.begin(world, keepingAutosave: true, isDemo: true)
+                    }) else { return }
+                    await gameKept()
                 case .failure(let error):
                     report(error)
                 }
             }
         case .look:
-            guard keepPlayersGame(),
-                  begin(network.world, keepingAutosave: false, news: network.news, isDemo: true) else { return Task {} }
-            isLookingAtSharedNetwork = true
-            lookedAtCompany = network.company
-            session?.message = StatusMessage(kind: .success, text: language.text(
-                "You are looking at a friend's network. Nothing here is saved.",
-                "你在看朋友的路網，這裡的一切都不會存檔。"
-            ))
-            return Task {}
+            guard keepPlayersGame(then: { [weak self] in
+                guard let self, self.begin(network.world, keepingAutosave: false, news: network.news, isDemo: true) else { return false }
+                self.isLookingAtSharedNetwork = true
+                self.lookedAtCompany = network.company
+                self.session?.message = StatusMessage(kind: .success, text: self.language.text(
+                    "You are looking at a friend's network. Nothing here is saved.",
+                    "你在看朋友的路網，這裡的一切都不會存檔。"
+                ))
+                return true
+            }) else { return Task {} }
+            return Task { await self.gameKept() }
         }
     }
 
-    /// Autosaves the game being played before another opens, unless it is
-    /// a network only looked at. Returns whether to go on.
-    private func keepPlayersGame() -> Bool {
-        guard session != nil, !isLookingAtSharedNetwork else { return true }
-        return autosaveCurrentGame(refreshing: false)
+    /// Autosaves the game being played before `next` opens another, unless
+    /// it is a network only looked at; `next` is not run when it cannot be
+    /// written. Decision 1677: written off the main thread
+    /// (``keepingGameFirst(at:waiting:then:)``), the network opened once it is.
+    private func keepPlayersGame(then next: @escaping @MainActor () -> Bool) -> Bool {
+        keepingGameFirst(then: next)
     }
 
     /// `error` where the player is: the game's status line, or the start
@@ -2252,14 +2322,18 @@ public final class GameLauncher {
         // coach stops, once the app has read them.
         let world = Self.withFreePlayFunds(coachNetwork.map { CoachCatalog.withCoachStops(grown, network: $0) } ?? grown)
         let isDemo = isDemo || (news == nil && isDemoMode)
+        autosaveOfGameBegun = nil
         if keepingAutosave {
             do throws(SaveError) {
                 let library = library
                 try afterSaves { () throws(SaveError) in try library.archiveAutosave() }
                 if let date {
                     // A failure here leaves the game playing, kept by the
-                    // next autosave.
-                    _ = try? afterSaves { () throws(SaveError) in try library.save(world, news: news, as: .autosave, at: date, row: row) }
+                    // next autosave. Decision 1677: the game is written
+                    // off the main thread, after the autosave kept above.
+                    autosaveOfGameBegun = queueAfterSaves({ () throws(SaveError) in
+                        _ = try library.save(world, news: news, as: .autosave, at: date, row: row)
+                    }) { _ in }
                 }
             } catch {
                 // Starting anyway would write over the last game.
@@ -2635,6 +2709,14 @@ public final class GameLauncher {
     /// The autosave on leaving the app and the periodic one are written in
     /// the background instead (``autosaveInBackground(at:)``,
     /// ``autosaveSlotInBackground(at:)``).
+    ///
+    /// Decision 1677 (L58 P1-5): the main thread waits here while the whole
+    /// game is encoded and written, so no path of the app calls it with a
+    /// game to write: Back to Start is ``returnToStartInBackground(at:)``,
+    /// and a lesson or a friend's network keeps the game off the main
+    /// thread (``keepingGameFirst(at:waiting:then:)``; Debug builds'
+    /// `-tutorial-step` waits, asked at launch with no game open). It stays
+    /// for the tests and tools that want the file written when it returns.
     @discardableResult
     public func autosaveCurrentGame(at date: Date = Date(), refreshing: Bool = true) -> Bool {
         guard let session else { return false }
@@ -2733,7 +2815,15 @@ public final class GameLauncher {
     }
 
     /// Runs `work`, which reads or changes the saves' folder, after the
-    /// saves queued before it are written.
+    /// saves queued before it are written, the main thread waiting.
+    ///
+    /// Decision 1677 (L58 P1-5): no path of the app writes a game here
+    /// any more; what is left waits for a file moved or a list read
+    /// (``begin(_:keepingAutosave:news:isDemo:roads:row:autosavingAt:startingPart:)``'s
+    /// autosave kept, Back to Start's write a game opened meanwhile waits
+    /// for), the UI tests' ``readsSavesAtOnce`` and the waiting
+    /// ``autosaveCurrentGame(at:refreshing:)`` the tests and tools call.
+    /// Everything else goes through ``queueAfterSaves(_:then:)``.
     @discardableResult
     private func afterSaves<T>(_ work: () throws(SaveError) -> T) throws(SaveError) -> T {
         // PERF-DEVICE 1: the main thread waits here, so an iCloud round
@@ -2745,10 +2835,114 @@ public final class GameLauncher {
         }.get()
     }
 
+    /// Decision 1677 (L58 P1-5): `work`, which reads or changes the saves'
+    /// folder, queued after the saves queued before it (one after another,
+    /// in the order asked) and run off the main thread; `done` then has
+    /// how it went on the main actor. The main thread never waits for it,
+    /// so a game written before another opens, or a save renamed while a
+    /// large autosave is still being written, never holds the screen, nor
+    /// the app's move to the background (which iOS ends the app for when
+    /// the main thread does not answer in time). The task ends once `done`
+    /// has run.
+    @discardableResult
+    private func queueAfterSaves<T: Sendable>(
+        _ work: @escaping @Sendable () throws(SaveError) -> T,
+        then done: @escaping @MainActor (Result<T, SaveError>) -> Void
+    ) -> Task<Void, Never> {
+        let (finished, report) = AsyncStream.makeStream(of: Result<T, SaveError>.self)
+        let savesWaiting = savesWaiting
+        // PERF-DEVICE 1: an iCloud round ahead of it ends at its next save.
+        savesWaiting.queued()
+        saveQueue.async {
+            savesWaiting.began()
+            report.yield(Result(catching: work))
+            report.finish()
+        }
+        return Task {
+            for await result in finished {
+                done(result)
+            }
+        }
+    }
+
+    // MARK: - The game kept before another opens (decision 1677)
+
+    /// Whether the game being played is being written before another
+    /// opens in its place (``keepingGameFirst(at:waiting:then:)``, decision 1677):
+    /// the game is stopped meanwhile, and no other is opened over it.
+    public private(set) var isKeepingGame = false
+
+    @ObservationIgnored private var keepingGame: Task<Void, Never>?
+    /// Decision 1677: the write of the earlier version of a save just
+    /// opened as the autosave (``load(_:at:)``), queued by ``begin``, which
+    /// the load's task waits for; `nil` when the last game begun wrote none.
+    @ObservationIgnored private var autosaveOfGameBegun: Task<Void, Never>?
+
+    /// Returns once the game being played, written before another opens,
+    /// is in the saves and the other opened, or the write failed and the
+    /// game stays (decision 1677); at once when none is being written.
+    public func gameKept() async {
+        await keepingGame?.value
+    }
+
+    /// Runs `next`, which opens another game in place of the one being
+    /// played, once that one is in the saves (Reviews L2-1, L3-1): a lesson
+    /// started from the station master, the goals panel or a lesson
+    /// result, or a friend's network opened. Decision 1677 (L58 P1-5): the
+    /// game is copied now and stopped, and it is written over the autosave
+    /// off the main thread, after the saves queued before it, as Back to
+    /// Start writes it (``returnToStartInBackground(at:)``); on a large
+    /// map a save is seconds of a phone's time, which the main thread
+    /// used to wait out. One that cannot be written is not left: it goes on,
+    /// with why on its status line, and `next` is not run. Nor is it when
+    /// another game opened meanwhile (Back to Start, a save loaded).
+    ///
+    /// With no game, or one nothing of is saved (a friend's network only
+    /// looked at, a game on a map that cannot be played now), `next` runs at
+    /// once and its answer is returned. Otherwise `true`, the switch under
+    /// way; `false`, nothing done, while another is (``isKeepingGame``).
+    ///
+    /// `waiting` writes the game on the main thread, as before, and runs
+    /// `next` at once: only for Debug builds' `-tutorial-step`
+    /// (``startTutorial(atStep:)``), asked at launch with no game open.
+    @discardableResult
+    private func keepingGameFirst(at date: Date = Date(), waiting: Bool = false, then next: @escaping @MainActor () -> Bool) -> Bool {
+        guard !isKeepingGame else { return false }
+        guard let session, !isLookingAtSharedNetwork, !holdsUnplayableGame else { return next() }
+        if waiting {
+            return autosaveCurrentGame(at: date, refreshing: false) && next()
+        }
+        isKeepingGame = true
+        session.stopGameLoop()
+        recordChallengeResult(at: date)
+        let (library, world, news, row, begun) = (library, session.worldToSave, session.news, gameRow, gamesBegun)
+        keepingGame = queueAfterSaves({ () throws(SaveError) in
+            _ = try library.save(world, news: news, as: .autosave, at: date, row: row)
+        }) { [weak self] written in
+            guard let self else { return }
+            self.isKeepingGame = false
+            self.keepingGame = nil
+            guard self.session === session, self.gamesBegun == begun else { return }
+            switch written {
+            case .success:
+                _ = next()
+            case .failure(let error):
+                session.message = StatusMessage(kind: .failure, text: error.playerMessage(in: self.language))
+                if self.isActive { session.startGameLoop() }
+            }
+        }
+        return true
+    }
+
     /// Autosaves and goes back to the start screen. If the autosave fails
     /// the game stays, with the failure on its status line, rather than
     /// being thrown away unsaved, and the player is asked whether to leave
     /// without saving (``unsavedLeaving``, decision 497 P2-6).
+    ///
+    /// Decision 1677: it waits for the autosave on the main thread, so the
+    /// app calls it only with nothing to write
+    /// (``returnToStartInBackground(at:)``); the tests call it to have the
+    /// file written when it returns.
     public func returnToStart() {
         guard session == nil || autosaveCurrentGame(refreshing: false) else {
             if let message = session?.message, message.kind == .failure {
@@ -2921,33 +3115,52 @@ public final class GameLauncher {
     public var saveLibrary: SaveLibrary { library }
 
     /// Names the player's save `entry` `name`, or takes its name away when
-    /// `name` is empty (decision 184).
-    public func rename(_ entry: SaveLibrary.Entry, to name: String) {
-        do throws(SaveError) {
-            let library = library
-            try afterSaves { () throws(SaveError) in try library.rename(entry, to: name) }
-            message = nil
-        } catch {
-            message = StatusMessage(kind: .failure, text: error.playerMessage(in: language))
-        }
-        refresh()
+    /// `name` is empty (decision 184). Decision 1677: off the main thread,
+    /// after the saves queued before it (``changeSaves(_:)``).
+    @discardableResult
+    public func rename(_ entry: SaveLibrary.Entry, to name: String) -> Task<Void, Never> {
+        let library = library
+        return changeSaves { () throws(SaveError) in _ = try library.rename(entry, to: name) }
     }
 
-    public func delete(_ entry: SaveLibrary.Entry) {
+    @discardableResult
+    public func delete(_ entry: SaveLibrary.Entry) -> Task<Void, Never> {
         delete([entry])
     }
 
     /// Deletes `entries` (decision 502: the saves list's selection), all
-    /// or none, each row with its earlier versions.
-    public func delete(_ entries: [SaveLibrary.Entry]) {
-        do throws(SaveError) {
-            let library = library
-            try afterSaves { () throws(SaveError) in try library.delete(entries) }
-            message = nil
-        } catch {
-            message = StatusMessage(kind: .failure, text: error.playerMessage(in: language))
+    /// or none, each row with its earlier versions. Decision 1677: off the
+    /// main thread, after the saves queued before it (``changeSaves(_:)``).
+    @discardableResult
+    public func delete(_ entries: [SaveLibrary.Entry]) -> Task<Void, Never> {
+        let library = library
+        return changeSaves { () throws(SaveError) in try library.delete(entries) }
+    }
+
+    /// Decision 1677 (L58 P1-5): `change` to the saves' folder (a rename,
+    /// a delete), queued after the saves and iCloud round queued before it
+    /// (on the start screen, Back to Start's autosave of a large map may
+    /// still be written) and made off the main thread, the list read again
+    /// with it; the list stays as it was until then. A failure is said on
+    /// the start screen. The task ends once the list is the new one.
+    @discardableResult
+    private func changeSaves(_ change: @escaping @Sendable () throws(SaveError) -> Void) -> Task<Void, Never> {
+        let library = library
+        listRead &+= 1
+        let read = listRead
+        return queueAfterSaves({ () -> (SaveError?, [SaveLibrary.Entry]) in
+            var failure: SaveError?
+            do throws(SaveError) {
+                try change()
+            } catch {
+                failure = error
+            }
+            return (failure, library.entries())
+        }) { [weak self] done in
+            guard let self, case .success(let (failure, list)) = done else { return }
+            self.message = failure.map { StatusMessage(kind: .failure, text: $0.playerMessage(in: self.language)) }
+            if self.listRead == read { self.entries = list }
         }
-        refresh()
     }
 
     // MARK: - Foreground and background
@@ -2964,7 +3177,9 @@ public final class GameLauncher {
             // Decision 397: what another device saved, before Continue.
             syncSaves()
             // Decision 1331: a game found unplayable stays stopped.
-            if unplayableGame == nil || unplayableGame?.reason == .notRead { session?.startGameLoop() }
+            // Decision 1677: so does one being written before another
+            // opens, so nothing played after its copy is lost.
+            if !isKeepingGame, unplayableGame == nil || unplayableGame?.reason == .notRead { session?.startGameLoop() }
             autosaveLoop = Task { [weak self] in
                 while true {
                     do {

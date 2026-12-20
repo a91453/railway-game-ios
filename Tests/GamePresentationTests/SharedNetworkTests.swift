@@ -232,7 +232,9 @@ final class SharedNetworkTests: XCTestCase {
         let sent = DemoWorld.make(in: .english)
         launcher.receiveNetwork(try SaveLibrary.encode(sent, at: date(10)))
         // The player's game is autosaved as it was, then nothing more.
-        launcher.play(try XCTUnwrap(launcher.receivedNetwork), as: .look)
+        // Decision 1677: written off the main thread, the network opened
+        // once it is.
+        await launcher.play(try XCTUnwrap(launcher.receivedNetwork), as: .look).value
         await launcher.savesWritten()
         let before = try directoryContents()
         XCTAssertTrue(launcher.isLookingAtSharedNetwork)
@@ -276,7 +278,7 @@ final class SharedNetworkTests: XCTestCase {
 
         let sent = DemoWorld.make(in: .english)
         launcher.receiveNetwork(try SaveLibrary.encode(sent, at: date(1_000)))
-        launcher.play(try XCTUnwrap(launcher.receivedNetwork), as: .look)
+        await launcher.play(try XCTUnwrap(launcher.receivedNetwork), as: .look).value
         await launcher.savesWritten()
         let back = try XCTUnwrap(library.entries().first { $0.kind == .autosave && (try? library.load($0)) == older })
 
@@ -300,10 +302,10 @@ final class SharedNetworkTests: XCTestCase {
 
         let world = DemoWorld.make(in: .english)
         launcher.receiveNetwork(try SaveLibrary.encode(world, company: "Friend Lines", at: date(10)))
-        launcher.play(try XCTUnwrap(launcher.receivedNetwork), as: .look)
+        await launcher.play(try XCTUnwrap(launcher.receivedNetwork), as: .look).value
         XCTAssertEqual(launcher.companyNameToShare(own: "My Railway"), "Friend Lines")
         launcher.receiveNetwork(try SaveLibrary.encode(world, at: date(20)))
-        launcher.play(try XCTUnwrap(launcher.receivedNetwork), as: .look)
+        await launcher.play(try XCTUnwrap(launcher.receivedNetwork), as: .look).value
         XCTAssertNil(launcher.companyNameToShare(own: "My Railway"), "a file that names none")
 
         // A new game from it is the player's own company.
@@ -311,7 +313,7 @@ final class SharedNetworkTests: XCTestCase {
         await launcher.play(try XCTUnwrap(launcher.receivedNetwork), as: .newGame).value
         XCTAssertEqual(launcher.companyNameToShare(own: "My Railway"), "My Railway")
         launcher.receiveNetwork(try SaveLibrary.encode(world, at: date(40)))
-        launcher.play(try XCTUnwrap(launcher.receivedNetwork), as: .look)
+        await launcher.play(try XCTUnwrap(launcher.receivedNetwork), as: .look).value
         launcher.returnToStart()
         XCTAssertEqual(launcher.companyNameToShare(own: "My Railway"), "My Railway")
     }
@@ -325,7 +327,7 @@ final class SharedNetworkTests: XCTestCase {
         await launcher.continueGame()?.value
         let data = try SaveLibrary.encode(DemoWorld.make(in: .english), at: date(10))
         launcher.receiveNetwork(data)
-        launcher.play(try XCTUnwrap(launcher.receivedNetwork), as: .look)
+        await launcher.play(try XCTUnwrap(launcher.receivedNetwork), as: .look).value
         launcher.receiveNetwork(data)
         await launcher.play(try XCTUnwrap(launcher.receivedNetwork), as: .newGame).value
         XCTAssertFalse(launcher.isLookingAtSharedNetwork)

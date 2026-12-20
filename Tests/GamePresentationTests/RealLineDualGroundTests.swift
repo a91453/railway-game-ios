@@ -45,6 +45,7 @@ final class RealLineDualGroundTests: XCTestCase {
         switch map {
         case .taiwan:
             session.railways = try BundledRealData.railways()
+            session.water = try WaterGrid(data: RealWorldDataLoadTests.file("taiwan_water", "json"))
             session.heights = try HeightGrid(data: RealWorldDataLoadTests.file("taiwan_heights", "dat"))
         case .hongKong:
             let ground = try HongKongMapTests.ground()

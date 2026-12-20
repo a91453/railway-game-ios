@@ -1989,7 +1989,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Railway Game";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Your location is used once to move a real-world map's start square near you. It is not sent anywhere.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Your location is used once, only to center the starting map area near you. The app does not store or upload your precise location.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Saves a postcard or a photo of your railway to Photos when you choose to save it.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -2177,7 +2177,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Railway Game";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Your location is used once to move a real-world map's start square near you. It is not sent anywhere.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Your location is used once, only to center the starting map area near you. The app does not store or upload your precise location.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Saves a postcard or a photo of your railway to Photos when you choose to save it.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;

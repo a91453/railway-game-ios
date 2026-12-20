@@ -1,7 +1,7 @@
 {
   "comment" : "Decision 782: the models of the registered train kyushuYufuinNoMori: FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
   "lampCount" : 8,
-  "lamps" : "38f796b6424d583b",
+  "lamps" : "330057f5776e3fa1",
   "models" : {
     "light-set-kyushuYufuinNoMori-car" : {
       "hash" : "999f5295dbc3b2ad",
@@ -36,36 +36,36 @@
       "triangles" : 64
     },
     "set-kyushuYufuinNoMori-car" : {
-      "hash" : "ec4500d0f5ab6b2",
-      "triangles" : 2456
+      "hash" : "25b3a755d8b09369",
+      "triangles" : 2896
     },
     "set-kyushuYufuinNoMori-centre" : {
-      "hash" : "32c6abf55418d72d",
-      "triangles" : 2544
+      "hash" : "7c36590149a771b0",
+      "triangles" : 2984
     },
     "set-kyushuYufuinNoMori-head" : {
-      "hash" : "56cf1018c9632d16",
-      "triangles" : 4144
+      "hash" : "73206afb8095144f",
+      "triangles" : 4746
     },
     "set-kyushuYufuinNoMori-tail" : {
-      "hash" : "b3779c1063af578e",
-      "triangles" : 4144
+      "hash" : "d43b9e30a6fc2a25",
+      "triangles" : 4746
     },
     "set-kyushuYufuinNoMoriFar-car" : {
-      "hash" : "2bcddff6e8ac63ff",
-      "triangles" : 1144
+      "hash" : "5dd82eb9a3024020",
+      "triangles" : 1224
     },
     "set-kyushuYufuinNoMoriFar-centre" : {
-      "hash" : "2357764cf28f9109",
-      "triangles" : 1264
+      "hash" : "1c2171df2dbde5b",
+      "triangles" : 1344
     },
     "set-kyushuYufuinNoMoriFar-head" : {
-      "hash" : "fe994fed2de52b0a",
-      "triangles" : 2064
+      "hash" : "9631c8d5a7384d35",
+      "triangles" : 2158
     },
     "set-kyushuYufuinNoMoriFar-tail" : {
-      "hash" : "644900c11381928",
-      "triangles" : 2064
+      "hash" : "fc5c45aa031ecab0",
+      "triangles" : 2158
     }
   }
 }

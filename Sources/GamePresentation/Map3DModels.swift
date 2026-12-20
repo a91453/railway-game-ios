@@ -106,6 +106,15 @@ public struct Map3DModelPack: Sendable {
         StandardPack.shared.letGoOfVertices()
     }
 
+    /// Decision 1678: ``standard`` is `slim` from now on, without being
+    /// made: the pack an earlier launch of the same build made and kept
+    /// without its vertices (``Map3DModelManifest``), which is what
+    /// ``letGoOfStandardVertices()`` leaves. Only the app calls it, when
+    /// it draws its models from the file that launch wrote.
+    public static func adoptStandard(_ slim: Map3DModelPack) {
+        StandardPack.shared.adopt(slim)
+    }
+
     /// Decision 608: the pack with every model's name, vertex count and
     /// bounds, its locked sets, lamps and destination signs, but no
     /// vertices.
@@ -136,7 +145,7 @@ public struct Map3DModelPack: Sendable {
         let keys = doorRigs.keys.sorted()
         guard !keys.isEmpty else { return nil }
         let meshes = Map3DModelPack(models: keys.map { doorRigs[$0]!.mesh })
-        let directory = caches.appendingPathComponent("Map3DDoors", isDirectory: true)
+        let directory = caches.appendingPathComponent(Map3DModelManifest.doorsDirectory, isDirectory: true)
         guard let file = Map3DModelVertexFile.kept(meshes, in: directory) else {
             doorRigs = [:]
             return nil
@@ -172,6 +181,15 @@ public struct Map3DModelPack: Sendable {
             lock.lock()
             made = slim
             lock.unlock()
+        }
+
+        /// Decision 1678: `slim` (the pack an earlier launch made, without
+        /// its vertices) is the pack from now on, unless this launch made
+        /// its own, which then lets go of its vertices as above.
+        func adopt(_ slim: Map3DModelPack) {
+            lock.lock()
+            defer { lock.unlock() }
+            made = made?.withoutVertices() ?? slim
         }
     }
     /// The same pack before the shade is baked (decision 439): the recipes as
@@ -1419,5 +1437,73 @@ public struct Map3DPackedInstance: Hashable, Sendable {
             ))
         }
         return out
+    }
+}
+
+// MARK: - Decision 1678: the pack without its vertices, as it is kept
+
+extension Map3DModelPack.Model: Codable {
+    private enum CodingKeys: String, CodingKey {
+        case name, vertexCount, minimum, maximum
+    }
+
+    /// Decision 1678: a model as ``withoutVertices`` leaves it: its name,
+    /// how many vertices it has and its bounds. The vertices are never
+    /// written here; they are in the mapped file (``Map3DModelVertexFile``).
+    public init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        let name = try values.decode(String.self, forKey: .name)
+        let vertexCount = try values.decode(Int.self, forKey: .vertexCount)
+        let minimum = try values.decode(Map3DPoint.self, forKey: .minimum)
+        let maximum = try values.decode(Map3DPoint.self, forKey: .maximum)
+        self.init(name: name, vertexCount: vertexCount, minimum: minimum, maximum: maximum)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var values = encoder.container(keyedBy: CodingKeys.self)
+        try values.encode(name, forKey: .name)
+        try values.encode(vertexCount, forKey: .vertexCount)
+        try values.encode(minimum, forKey: .minimum)
+        try values.encode(maximum, forKey: .maximum)
+    }
+}
+
+extension Map3DModelPack {
+    /// Decision 1678: everything the app keeps of a pack once its vertices
+    /// are in the mapped file (what ``withoutVertices()`` leaves): each
+    /// model's name, vertex count and bounds, the locked sets, the cab
+    /// cars' signs, the lamps, the doors' rigs, the Christmas wear, the
+    /// paint families and the pedestrians. Kept in the manifest beside
+    /// the file (``Map3DModelManifest``), so a later launch has the pack
+    /// without making its vertices again.
+    public struct Slim: Codable, Sendable {
+        var models: [Model]
+        var locked: [String]
+        var headSigns: [Int: Map3DHeadSign]
+        var lights: [Int: Map3DTrainLights.Car]
+        var doorRigs: [Int: Map3DTrainDoors.Rig]
+        var christmas: [Int: Map3DChristmasLivery.Wear]
+        var paintFamilies: [Int: Int]
+        var pedestrianModels: [Int]
+    }
+
+    /// This pack without its vertices, as it is kept.
+    public var slim: Slim {
+        let bare = withoutVertices()
+        return Slim(models: bare.models, locked: bare.locked.sorted(), headSigns: bare.headSigns, lights: bare.lights,
+                    doorRigs: bare.doorRigs, christmas: bare.christmas, paintFamilies: bare.paintFamilies,
+                    pedestrianModels: bare.pedestrianModels.sorted())
+    }
+
+    /// The pack `slim` was taken from, without its vertices.
+    public init(slim: Slim) {
+        self.init(models: slim.models)
+        locked = Set(slim.locked)
+        headSigns = slim.headSigns
+        lights = slim.lights
+        doorRigs = slim.doorRigs
+        christmas = slim.christmas
+        paintFamilies = slim.paintFamilies
+        pedestrianModels = Set(slim.pedestrianModels)
     }
 }

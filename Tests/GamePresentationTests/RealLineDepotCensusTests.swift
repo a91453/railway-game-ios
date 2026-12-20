@@ -116,8 +116,8 @@ final class RealLineDepotCensusTests: XCTestCase {
             if key == "kumamotocity:B" || key == "kagoshimatram:2" { continue }
             try checkCapacity(id, runs: runs)
         }
-        XCTAssertEqual(sites.count, 43)
-        XCTAssertEqual(sites.reduce(0) { $0 + $1.sidings }, 563)
+        XCTAssertEqual(sites.count, 44)
+        XCTAssertEqual(sites.reduce(0) { $0 + $1.sidings }, 571)
         sites += RealLineDepotSite.sites(of: KyushuShinkansenOldMapTests.south)
         let beside = sites.filter { $0.stablesFor != nil }
         XCTAssertEqual(Set(beside.map(\.chinese)), [
@@ -162,7 +162,7 @@ final class RealLineDepotCensusTests: XCTestCase {
         case .taiwan: expected = (26, 24, 354)
         case .hongKong: expected = (6, 2, 36)
         case .fukuoka: expected = (17, 11, 198)
-        case .kansai: expected = (16, 6, 239)
+        case .kansai: expected = (16, 7, 239)
         case .rovaniemi: return XCTFail("outside this census")
         }
         XCTAssertEqual(ids.count, expected.lines, label)

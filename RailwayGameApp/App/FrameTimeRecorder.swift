@@ -147,6 +147,14 @@ final class FrameTimeRecorder: NSObject {
         guard anew || now - lastLook >= 1, let screen else { return }
         lastLook = now
         let world = session?.world
+        #if !DEBUG && !QA_HARNESS
+        // Keep sampling for resume and thermal changes even without a running clock.
+        if let link {
+            let idle = world?.clock.isPaused != false && FrameTimeBenchRunner.shared.running == nil && !FrameCostMeter.shared.isOn
+            let range: CAFrameRateRange = idle ? CAFrameRateRange(minimum: 30, maximum: 30, preferred: 30) : .default
+            if link.preferredFrameRateRange.maximum != range.maximum { link.preferredFrameRateRange = range }
+        }
+        #endif
         let context = FrameTimeContext(
             screen: screen, speed: world?.clock.speed.rawValue, stations: world?.stations.count ?? 0, lines: world?.lines.count ?? 0,
             map3D: Map3DLoadGovernor.report(UserDefaults.standard.string(forKey: Map3DMetalView.rungKey)),

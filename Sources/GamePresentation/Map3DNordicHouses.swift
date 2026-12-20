@@ -35,6 +35,8 @@ enum Map3DNordicHouses {
         case houseC = "nordic-house-c"
         case block3 = "nordic-block-3"
         case block5 = "nordic-block-5"
+        case townhousePitched = "nordic-townhouse-pitched"
+        case cornerMansard = "nordic-corner-mansard"
 
         var body: (length: Float, width: Float) {
             switch self {
@@ -43,10 +45,24 @@ enum Map3DNordicHouses {
             case .houseC: (8.5, 8.0)
             case .block3: (24.0, 11.0)
             case .block5: (30.0, 12.0)
+            case .townhousePitched: (14.0, 9.5)
+            case .cornerMansard: (18.0, 14.0)
             }
         }
 
         var isBlock: Bool { self == .block3 || self == .block5 }
+
+        /// Low 1–2 storey wooden houses whose non-rectangular far stand-ins
+        /// draw a gable roof over eaves lowered by half their span's rise.
+        var isLowHouse: Bool { self == .houseA || self == .houseB || self == .houseC }
+
+        /// Decision 1668: chamfered `+X/-Y` corner apartment suited to dual-street
+        /// corner lots.
+        var isCorner: Bool { self == .cornerMansard }
+
+        /// Decision 1668: Wave B3-C streetfront units that orient `-Y` toward
+        /// adjacent streets when `facadeStreets` is present.
+        var usesStreetFacing: Bool { self == .townhousePitched || self == .cornerMansard }
     }
 
     /// The studio's materials, in the order `glb_to_swift.py --materials`
@@ -75,6 +91,22 @@ enum Map3DNordicHouses {
         return models
     }()
 
+    /// Decision 1668: far LOD meshes (`<unit>-far`) for units that supply one
+    /// (Wave B3-C `townhousePitched` and `cornerMansard`), colour-indexed by
+    /// ``Material`` just like ``models``.
+    static let farModels: [Unit: Map3DModelPack.Model] = {
+        var models: [Unit: Map3DModelPack.Model] = [:]
+        let indices = Material.allCases.map { UInt32($0.rawValue) }
+        for unit in Unit.allCases {
+            let farName = unit.rawValue + Map3DWaveB3Residential.farSuffix
+            guard let text = encoded[farName], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
+                  let model = Map3DRedCommuter.decodedMesh([UInt8](data), named: farName, palette: indices)
+            else { continue }
+            models[unit] = model
+        }
+        return models
+    }()
+
     /// NORDIC-FAR-HEIGHT: how high each model's roof stands over its
     /// ground, metres: a house's ridge, a block's flat roof (its
     /// material's highest corner, so not a chimney). The box a building
@@ -95,10 +127,20 @@ enum Map3DNordicHouses {
         switch kind {
         case .house where pitched, .shophouse where pitched:
             candidates = storeys >= 2 ? [.houseC, .houseA] : [.houseB, .houseA]
-        case .flats where (3...4).contains(storeys):
-            candidates = [.block3]
-        case .flats where (5...6).contains(storeys):
+        case .flats where storeys == 3:
+            candidates = [.block3, .townhousePitched]
+        case .flats where storeys == 4:
+            candidates = [.block3, .cornerMansard, .townhousePitched]
+        case .flats where storeys == 5:
+            candidates = [.block5, .cornerMansard]
+        case .flats where storeys == 6:
             candidates = [.block5]
+        case .shophouse where storeys == 3:
+            candidates = [.townhousePitched]
+        case .shophouse where storeys == 4:
+            candidates = [.cornerMansard, .townhousePitched]
+        case .shophouse where storeys == 5:
+            candidates = [.cornerMansard]
         default:
             return nil
         }
@@ -109,6 +151,30 @@ enum Map3DNordicHouses {
               stretch.contains(length / best.body.length), stretch.contains(width / best.body.width)
         else { return nil }
         return best
+    }
+
+    /// Decision 1668: picks `backLeft` for Wave B3-C Nordic streetfront units
+    /// from nearby streets so `-Y` faces a street (and for
+    /// ``Unit/cornerMansard``, its `+X/-Y` 45° chamfer faces an intersecting
+    /// corner whenever possible). The five original units keep `fallback`.
+    static func prefersBackLeft(for unit: Unit, base: Map3DPoint, along rawAlong: Map3DPoint,
+                                length: Float, width: Float, streets: Set<Map3DScene.ChunkKey>?,
+                                fallback: Bool) -> Bool {
+        guard unit.usesStreetFacing, let streets else { return fallback }
+        let along = Map3DPoint(rawAlong.x, 0, rawAlong.z).normalized ?? Map3DPoint(1, 0, 0)
+        // With `backLeft == true`, model `-Y` faces `front = -(up × along)` and `+X` faces `+along`.
+        let front = Map3DPoint.up.cross(along) * -1
+        let ahead = Map3DScene.Builder.facesStreet(streets, middle: base + front * (width / 2), normal: front)
+        let behind = Map3DScene.Builder.facesStreet(streets, middle: base - front * (width / 2), normal: front * -1)
+        if unit.isCorner {
+            let plusAlong = Map3DScene.Builder.facesStreet(streets, middle: base + along * (length / 2), normal: along)
+            let minusAlong = Map3DScene.Builder.facesStreet(streets, middle: base - along * (length / 2), normal: along * -1)
+            let trueScore = (ahead ? 1 : 0) + (plusAlong ? 1 : 0)
+            let falseScore = (behind ? 1 : 0) + (minusAlong ? 1 : 0)
+            if trueScore != falseScore { return trueScore > falseScore }
+        }
+        if ahead != behind { return ahead }
+        return fallback
     }
 
     /// The colours of `unit`'s materials for a building of `wall` and
@@ -151,5 +217,7 @@ extension Map3DMesh {
 }
 
 extension Map3DNordicHouses {
-    static var encoded: [String: String] { Map3DMeshData.Map3DNordicHousesMesh.encoded }
+    static let encoded: [String: String] =
+        Map3DMeshData.Map3DNordicHousesMesh.encoded
+            .merging(Map3DWaveB3Residential.nordicEncoded) { existing, _ in existing }
 }

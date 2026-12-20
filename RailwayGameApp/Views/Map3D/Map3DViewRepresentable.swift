@@ -333,6 +333,9 @@ struct Map3DView: UIViewRepresentable {
             // pre-uploaded off the main thread whenever ready.
             if let ready = built?.upload?.take(for: neededKeys) {
                 view.replace(neededKeys, ready: ready, openings: scene.trackCover.openings)
+            } else if built?.stagedUpload == true {
+                // Decision 1678: many chunks built again with memory short.
+                view.replaceStaged(neededKeys, from: scene)
             } else {
                 view.replace(neededKeys, from: scene)
             }
@@ -346,7 +349,14 @@ struct Map3DView: UIViewRepresentable {
                 dirtyPoints = Map3DSceneRebuild.changes(from: prevWorld.railwaySnapshot(), prevWorld,
                                                         to: built.source.snapshot, built.source.world)
             }
-            view.show(scene, ready: built?.upload?.take(), keeping: kept)
+            let ready = built?.upload?.take()
+            if !first, ready == nil, built?.stagedUpload == true {
+                // Decision 1678: built with memory short, its buffers not
+                // made ahead: a few chunks a frame in place of the old.
+                view.showStaged(scene, keeping: kept)
+            } else {
+                view.show(scene, ready: ready, keeping: kept)
+            }
         }
         context.coordinator.shownBuild = built?.buildNumber
         context.coordinator.shownWorld = built?.source.world

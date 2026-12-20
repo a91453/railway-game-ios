@@ -170,3 +170,126 @@ public struct Map3DSceneKey: Hashable, Sendable {
             && quadTracks == other.quadTracks
     }
 }
+
+/// Decision 1678: what a game week's rollover builds again. The key above
+/// only says a week went by (``Map3DSceneKey/differsOnlyInWeek(from:)``);
+/// what the week changed in the still scene is the city, which grows by
+/// night, so the two skylines are compared lot by lot and only the chunks
+/// round the lots that differ are built again
+/// (``Map3DScene/init(rebuilding:of:world:snapshot:skyline:baseMap:cityTiles:footprints:heights:landCover:lineBands:railways:temples:noBuild:water:detail:facades:vintageEdges:)``),
+/// as a change to the track's are. The whole scene is still built when the
+/// week also turned the far trees' baked colour (``keepsCanopy(from:to:)``),
+/// when most of it changed (``rebuildsWhole(_:of:)``), or on a map that
+/// does not build ahead (``Map3DSceneRebuild/fits(_:world:focus:)``).
+public enum Map3DWeeklyRebuild {
+    /// The middles (world units, seen from above) of the cells whose lot
+    /// `new` draws otherwise than `old`: one added, taken away, or changed
+    /// in any way (its use, density, side or how full it is). In the
+    /// skylines' own order, north to south and west to east; none when the
+    /// city did not change.
+    public static func changedPoints(from old: CitySkyline, to new: CitySkyline) -> [(x: Double, y: Double)] {
+        let cell = Double(Land.cellLength)
+        var points: [(x: Double, y: Double)] = []
+        func add(_ lot: CitySkyline.Lot) {
+            points.append(((Double(lot.column) + 0.5) * cell, (Double(lot.row) + 0.5) * cell))
+        }
+        // Both are in order by row, then column: walked side by side.
+        let before = old.lots, after = new.lots
+        var i = 0, j = 0
+        while i < before.count, j < after.count {
+            let a = before[i], b = after[j]
+            if (a.row, a.column) == (b.row, b.column) {
+                if a != b { add(b) }
+                i += 1
+                j += 1
+            } else if (a.row, a.column) < (b.row, b.column) {
+                add(a)
+                i += 1
+            } else {
+                add(b)
+                j += 1
+            }
+        }
+        while i < before.count {
+            add(before[i])
+            i += 1
+        }
+        while j < after.count {
+            add(after[j])
+            j += 1
+        }
+        return points
+    }
+
+    /// The chunks of `scene` to build again for the city's change from
+    /// `old` to `new`: those within ``Map3DSceneRebuild/reach`` of a lot
+    /// that differs (``Map3DSceneRebuild/keys(round:in:map:)``), none when
+    /// no lot does.
+    public static func keys(from old: CitySkyline, to new: CitySkyline, in scene: Map3DScene, map: WorldRegion) -> Set<Map3DStreaming.Key> {
+        Map3DSceneRebuild.keys(round: changedPoints(from: old, to: new), in: scene, map: map)
+    }
+
+    /// The same from what it reads of the scene alone: its `grid`, its
+    /// `region` and the chunks it has (`own`).
+    static func keys(from old: CitySkyline, to new: CitySkyline, grid: Map3DStreaming, region: WorldRegion,
+                     own: Set<Map3DStreaming.Key>) -> Set<Map3DStreaming.Key> {
+        Map3DSceneRebuild.keys(round: changedPoints(from: old, to: new), grid: grid, region: region, own: own)
+    }
+
+    /// Whether so many of a scene's `chunks` changed (`keys` of them) that
+    /// it is built whole: over half, where a block at a time with its
+    /// apron takes longer than the whole at once.
+    public static func rebuildsWhole(_ keys: Int, of chunks: Int) -> Bool {
+        keys * 2 > chunks
+    }
+
+    /// Whether the far trees' clumps keep their colour from `old`'s week
+    /// to `new`'s. Their colour is the season's at the start of the game
+    /// week, baked into every chunk that has trees
+    /// (``Map3DFarCanopy/season(of:)``), so a week that turns it changes
+    /// chunks the skyline does not name and the scene is built whole.
+    public static func keepsCanopy(from old: GameWorld, to new: GameWorld) -> Bool {
+        guard Map3DFarCanopy.enabled else { return true }
+        let look = Map3DRegionLook(world: new)
+        return keepsCanopy(from: Map3DFarCanopy.season(of: old), to: Map3DFarCanopy.season(of: new), region: look.streets, snow: look.snow)
+    }
+
+    /// The same for two seasons on a map of `region` (under snow when
+    /// `snow`): every kind of tree's tint the same to within
+    /// ``canopyTolerance``.
+    public static func keepsCanopy(from before: Map3DSeason, to after: Map3DSeason, region: Map3DStreetRegion, snow: Bool) -> Bool {
+        guard before != after else { return true }
+        for kind in Map3DFoliage.Kind.allCases {
+            let strength = Map3DSeason.strength(region: region, snow: snow, kind: kind)
+            let a = before.tint(kind, strength: strength), b = after.tint(kind, strength: strength)
+            for channel in 0..<4 where abs(a[channel] - b[channel]) > canopyTolerance { return false }
+        }
+        return true
+    }
+
+    /// How far a tint's channel may move between two weeks and the clumps
+    /// still count as the same colour: a quarter of the least step a
+    /// screen's 8-bit channel shows. In the weeks a tree's colour holds
+    /// (high summer, deep winter) the tint is worked out between two days
+    /// of one colour and differs only in its last bits.
+    public static let canopyTolerance: Float = 1.0 / 1024
+
+    /// How many chunks a build may make the buffers of ahead whatever the
+    /// memory: a change to the track's or a quiet week's handful.
+    public static let smallUpload = 32
+    /// How many chunks a frame takes of a scene shown a part at a time.
+    public static let stagedBatch = 16
+
+    /// Whether a build of `chunks` chunks makes all their buffers ahead,
+    /// off the main thread, before the view lets go of those it draws. Not
+    /// when it takes the place of a scene on screen (`replacing`) on a
+    /// device of little memory or with memory short: the old buffers and
+    /// the new would stand together, each some hundreds of MB for a real
+    /// city. Its chunks then go to the view a few a frame
+    /// (``stagedBatch``), each taking the place of the old one there.
+    public static func uploadsAhead(chunks: Int, replacing: Bool, tier: DeviceMemoryTier,
+                                    pressure: Map3DStreaming.MemoryPressure) -> Bool {
+        guard replacing, chunks > smallUpload else { return true }
+        return tier != .tight && pressure == .normal
+    }
+}

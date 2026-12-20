@@ -3,7 +3,7 @@ import GameCore
 /// Decision 1325. All dimensions below are in car space (x along,
 /// y left, z up), except the platform test, in scene metres (y up).
 public enum Map3DTrainDoors {
-    public struct Sides: OptionSet, Hashable, Sendable {
+    public struct Sides: OptionSet, Hashable, Sendable, Codable {
         public let rawValue: UInt8
         public init(rawValue: UInt8) { self.rawValue = rawValue }
         public static let left = Self(rawValue: 1)
@@ -504,7 +504,7 @@ public enum Map3DTrainDoors {
     /// the body in that one call, and only the opening side's leaves draw
     /// on their own, a run of leaves sliding the same way at a time
     /// (``groups``), not two calls a leaf on both sides.
-    public struct Rig: Sendable {
+    public struct Rig: Sendable, Codable {
         public private(set) var mesh: Map3DModelPack.Model
         let body: Range<Int>
         let windows: Range<Int>
@@ -582,7 +582,7 @@ public enum Map3DTrainDoors {
         }
     }
 
-    struct Leaf: Sendable {
+    struct Leaf: Sendable, Codable {
         let side: Sides
         let travel: Float
         let vertices: Range<Int>
