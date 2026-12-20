@@ -250,7 +250,7 @@ extension Map3DScene.Builder {
     private static func worksYardLayout() -> CityKitLayout {
         let wall = Map3DPalette.concreteWalls[0]
         let ochre = Map3DContainerWagon.ochre, rust = Map3DContainerWagon.rust
-        return CityKitLayout(lot: 30, pad: nil, [
+        var parts: [CityKitLayout.Part] = [
             works(.maintenanceShed, -7.5, -9, 0, (top: Map3DPalette.canopy, side: wall)),
             works(.warehouse, -8, 5, 0, (top: Map3DPalette.roof, side: wall)),
             works(.loadingCanopy, 6, -9),
@@ -259,7 +259,13 @@ extension Map3DScene.Builder {
             (container(length: 12.192, colour: rust), 6, 13, 0, (top: rust, side: rust)),
             works(.containerOffice, 12.5, 0, 0, (top: Map3DPalette.roof, side: StationKitBuilder.white)),
             works(.forklift, 2.5, 1, .pi / 2),
-        ])
+            // Decision 1664: Wave A2 cargo crates and Wave A1 gate barrier on the apron.
+            works(.ibcTank, 13.0, -7.0, .pi / 2),
+        ]
+        if let barrier = Map3DStreetFurnitureWaveA1.parkingBarrier {
+            parts.append((barrier, 13.8, 6.0, .pi / 2, nil))
+        }
+        return CityKitLayout(lot: 30, pad: nil, parts)
     }
 
     // MARK: Prototypes

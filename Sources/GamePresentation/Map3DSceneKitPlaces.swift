@@ -18,22 +18,27 @@ extension SceneKitBuilder {
             for z: Float in [-1.9,1.9] { box(0.8,0,z,0.09,0.09,2.4,Self.steel) }
             box(0.95,2,0,0.1,4,0.4,Map3DPalette.shopAwnings[0])
         case 5:
+            let lamp = Map3DStreetFurnitureWaveA1.arterialLamp ?? Map3DProp.lamp.model()
             for z: Float in [-1.8,1.8] {
-                box(0,0,z,0.45,0.45,0.16,Map3DPalette.concrete)
-                addModel(Map3DProp.lamp.model(),at:Map3DPoint(0,0.16,z),scale:0.85)
+                box(0,0,z,0.6,0.6,0.16,Map3DPalette.concrete)
+                addModel(lamp,at:Map3DPoint(0,0.16,z),scale:0.85)
             }
         case 6: signal()
         case 7:
             planter(0,0,-1.5,size:1.8);planter(0,0,1.5,size:1.5)
         case 8:
             box(0,0,0,3.4,6,0.15,Map3DPalette.platform)
-            for z: Float in [-2.7,2.7] {
-                box(-1,0.15,z,0.12,0.12,2.8,Self.steel)
-                box(1,0.15,z,0.12,0.12,2.8,Self.steel)
+            if let shelter = Map3DStreetFurnitureWaveA1.model(.busShelter, facingPlusX: true) {
+                addModel(shelter,at:Map3DPoint(0,0.15,0))
+            } else {
+                for z: Float in [-2.7,2.7] {
+                    box(-1,0.15,z,0.12,0.12,2.8,Self.steel)
+                    box(1,0.15,z,0.12,0.12,2.8,Self.steel)
+                }
+                box(-1,0.8,0,0.08,5.5,1.8,Self.glass)
+                box(0,2.95,0,3.8,6.3,0.15,Map3DPalette.canopy)
+                bench(0,0.15,0,length:4)
             }
-            box(-1,0.8,0,0.08,5.5,1.8,Self.glass)
-            box(0,2.95,0,3.8,6.3,0.15,Map3DPalette.canopy)
-            bench(0,0.15,0,length:4)
         case 9:
             // Parked, unoccupied scooters: no rider from the street-life
             // model, and no face or private reference mesh.
@@ -47,8 +52,17 @@ extension SceneKitBuilder {
                 box(0.45,1.05,z,0.08,0.6,0.08,Self.steel)
             }
         case 10:
-            bench(0,0,-1);bench(0,0,1)
-            cylinder(1.6,0,0,radius:0.3,height:0.8,color:Map3DPalette.stone,sides:8)
+            if let benchModel = Map3DStreetFurnitureWaveA1.model(.plazaBench, facingPlusX: true) {
+                addModel(benchModel,at:Map3DPoint(0,0,-1.1))
+                addModel(benchModel,at:Map3DPoint(0,0,1.1))
+            } else {
+                bench(0,0,-1);bench(0,0,1)
+            }
+            if let bin = Map3DStreetFurnitureWaveA1.trashBin {
+                addModel(bin,at:Map3DPoint(1.2,0,0))
+            } else {
+                cylinder(1.6,0,0,radius:0.3,height:0.8,color:Map3DPalette.stone,sides:8)
+            }
         default:
             addModel(Map3DProp.pole.model())
             for z: Float in [-0.8,0,0.8] { beam(Map3DPoint(0,9.4,z),Map3DPoint(4,9.1,z),thickness:0.035,color:Self.ink) }
