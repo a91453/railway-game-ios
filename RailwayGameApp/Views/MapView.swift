@@ -1347,6 +1347,10 @@ struct MapView: View {
             #endif
             try? await Task.sleep(for: Map3DTrainModels.aheadAfter)
             guard !Task.isCancelled, map3DQuality.shows3D, FrameTimeRecorder.memoryTier.keepsSceneBuilt else { return }
+            // Decision 1678: made, they are written to their mapped file
+            // and let go of at once (or mapped from an earlier launch's
+            // file with nothing made), so a game played on the 2D map
+            // alone does not hold their vertices.
             Map3DTrainModels.shared.start()
         }
         .onChange(of: MapWeatherKey(world: session.world), initial: true) { _, _ in

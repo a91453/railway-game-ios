@@ -14,7 +14,7 @@ import GameCore
 /// floats of position at 0, three of normal at 12, four bytes of colour
 /// (red first) at 24, and three floats of texture at 28: where in its
 /// layer (`u`, `v`, in repeats) and the layer (decision 231).
-public struct Map3DVertex: Hashable, Sendable {
+public struct Map3DVertex: Hashable, Sendable, Codable {
     public var x: Float
     public var y: Float
     public var z: Float
@@ -420,7 +420,7 @@ public struct Map3DPaint: Hashable, Sendable {
 }
 
 /// A point or direction in the 3D map's space, in metres.
-public struct Map3DPoint: Hashable, Sendable {
+public struct Map3DPoint: Hashable, Sendable, Codable {
     public var x: Float
     public var y: Float
     public var z: Float

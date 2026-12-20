@@ -132,7 +132,7 @@ public enum Map3DTrainLights {
     }
 
     /// One car's lights: its lamps at each end, and its windows' model.
-    public struct Car: Sendable {
+    public struct Car: Sendable, Codable {
         /// The lamps at its front (+x) and back, model space: the
         /// headlamps lit and the tail lamps lit, three vertices a
         /// triangle, each already glowing.
@@ -144,7 +144,7 @@ public enum Map3DTrainLights {
         public func lamps(atFront: Bool) -> Lamps { atFront ? front : back }
     }
 
-    public struct Lamps: Sendable {
+    public struct Lamps: Sendable, Codable {
         public let head: [Map3DVertex]
         public let tail: [Map3DVertex]
         /// Decision 617: the glows round them, in model space
