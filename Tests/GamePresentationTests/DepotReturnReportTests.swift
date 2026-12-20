@@ -76,6 +76,27 @@ final class DepotReturnReportTests: XCTestCase {
         try report("klrt", Self.resumed() ?? Self.bought("krtc:C"))
     }
 
+    /// Decision 1675: any real line on sale by its id, in the game the
+    /// timetable checkup buys it in (``TimetableCheckupWorlds/taiwan(_:rules:)``:
+    /// `DEPOT_RETURN_ONLY=line DEPOT_RETURN_LINE=hanshin:HS`; with
+    /// `DEPOT_RETURN_MAP=fukuoka`, on the Kyushu map, as the checkup's
+    /// `testFukuokaShinkansen` buys the Kyushu Shinkansen), so a line the
+    /// checkup shows late can be watched minute by minute
+    /// (`DEPOT_RETURN_WATCH`) without a test of its own.
+    func testARealLineByItsID() throws {
+        let environment = ProcessInfo.processInfo.environment
+        guard environment["DEPOT_RETURN_ONLY"] == "line" else { throw XCTSkip("Set DEPOT_RETURN_ONLY=line and DEPOT_RETURN_LINE=<real line id>.") }
+        try wanted("line")
+        let id = try XCTUnwrap(environment["DEPOT_RETURN_LINE"], "Set DEPOT_RETURN_LINE=<real line id>.")
+        let rules: NewGameRules = environment["DEPOT_RETURN_SIMPLE"] != nil ? .simple : .realistic
+        try report(id, Self.resumed() ?? {
+            guard environment["DEPOT_RETURN_MAP"] == "fukuoka" else { return try TimetableCheckupWorlds.taiwan(id, rules: rules) }
+            let session = try TimetableCheckupAllBoughtTests.fukuoka(rules: rules)
+            try TimetableCheckupAllBoughtTests.buyTogether([id], in: session)
+            return session.world
+        }())
+    }
+
     func testTheGreenMountainLine() throws {
         try wanted("danhai")
         try report("danhai", Self.bought("ntdlrt:V"))

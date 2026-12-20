@@ -162,7 +162,7 @@ final class RealLineDepotCensusTests: XCTestCase {
         case .taiwan: expected = (26, 24, 354)
         case .hongKong: expected = (6, 2, 36)
         case .fukuoka: expected = (17, 11, 198)
-        case .kansai: expected = (16, 6, 239)
+        case .kansai: expected = (16, 7, 239)
         case .rovaniemi: return XCTFail("outside this census")
         }
         XCTAssertEqual(ids.count, expected.lines, label)

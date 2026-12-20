@@ -967,6 +967,32 @@ struct RealLineDepotSite: Sendable {
         sidings: 12, beyond: nil, compact: true, sidingCars: 8, endsCountedWithIt: true
     )
 
+    /// Decision 1675 (OVERSEAS-TIMETABLE-DEPOT-CONVERGENCE): the Hanshin
+    /// Main Line's second depot, its real Ishiyagawa Depot (石屋川車庫)
+    /// between Ishiyagawa and Shinzaike, 6 km from Motomachi. With the
+    /// Amagasaki Depot alone (23 km from Motomachi) the six trains that
+    /// stand overnight between Shinzaike and Kobe-Sannomiya stood in
+    /// Amagasaki, and every empty run for a Motomachi departure crossed
+    /// most of the line: 12 runs left late in the morning under the
+    /// realistic rules, and under the simple ones 3 were not sent and 61
+    /// left late. The real yard (OSM railway land 110025493 and its
+    /// thirteen stabling tracks, ways 1319830205 to 1319830217, ODbL
+    /// 1.0; `tools/rail-depots/README.md`) stands on a viaduct against
+    /// the south side of the main tracks; the game's ladder needs room
+    /// off the line, so its junction is 250 m west of Ishiyagawa and
+    /// its yard runs parallel some 95 m south of the line, 40 to 100 m
+    /// south of the real one. Eight sidings (of the real thirteen): the six
+    /// overnight trains and two for trains coming off the morning peak
+    /// (with six, a full yard sent Amagasaki's empty trains to Motomachi
+    /// again, and the simple rules' peak gap there was 6 min longer than
+    /// before; seven, eight and ten measured alike).
+    static let ishiyagawa = RealLineDepotSite(
+        line: "hanshin:HS", english: "Ishiyagawa Depot", chinese: "石屋川車庫",
+        junction: (34.712686, 135.247397),
+        yard: ((34.711541, 135.246633), (34.710726, 135.243971)),
+        sidings: 8, beyond: nil, compact: true
+    )
+
     static let saidaiji = RealLineDepotSite(
         line: "kintetsu:A", english: "Saidaiji Depot", chinese: "西大寺檢車區",
         junction: (34.69220, 135.78600),
@@ -988,7 +1014,7 @@ struct RealLineDepotSite: Sendable {
             sanxia, danhai, muzha, neihu, ankeng, luzhu, qingpu, klrt, beitun, daliao,
             kaohsiungSouth, kaohsiungNorth, shisizhang,
             wongChukHang, siuHoWan, hashimoto, tomiai, sendai, hakataGeneral, kumamotoBefore1082, tomiaiBefore1082, oe, kamiKumamoto, urakami, hotarujaya,
-            kagoshimaKotsukyoku, taniyama, kikugaoka, morinomiya, torikai, shinOsakaSidings, hineno, amagasaki, saidaiji,
+            kagoshimaKotsukyoku, taniyama, kikugaoka, morinomiya, torikai, shinOsakaSidings, hineno, amagasaki, ishiyagawa, saidaiji,
             thsrNangang, thsrWuri, thsrZuoying,
             yilanBadu, yilanDepot, yilanSuaoxin,
             hualien, taitung, yuli, fangliao, chaozhou,
@@ -1030,7 +1056,8 @@ struct RealLineDepotSite: Sendable {
 
     func name(in language: DisplayLanguage) -> String {
         switch line {
-        case "hanshin:HS": language.text("Amagasaki Depot", "尼崎車庫")
+        case "hanshin:HS":
+            english == "Ishiyagawa Depot" ? language.text("Ishiyagawa Depot", "石屋川車庫") : language.text("Amagasaki Depot", "尼崎車庫")
         case "kintetsu:A": language.text("Saidaiji Depot", "西大寺檢車區")
         // Decision 1360: written out, so its Japanese is in the table.
         case RealBranchLine.northLinkLine: language.text("Hualien Depot", "花蓮機務段")
