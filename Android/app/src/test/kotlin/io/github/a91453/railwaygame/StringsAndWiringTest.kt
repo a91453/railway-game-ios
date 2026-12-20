@@ -228,4 +228,54 @@ class StringsAndWiringTest {
             assertTrue("the activity restarts on $change", change in handled)
         }
     }
+
+    @Test
+    fun japaneseAndChineseStrings_avoidDecision1645ProhibitedRailwayTerms() {
+        // Decision 1645 + Decision 1670: unify Japanese/Chinese railway operator names
+        // and terminology across iOS and Android; allow stub-end terminal 頭端站.
+        val prohibited = listOf(
+            "台北メトロ" to Regex("台北メトロ"),
+            "桃園メトロ" to Regex("桃園メトロ"),
+            "桃園空港メトロ" to Regex("桃園空港メトロ"),
+            "新北メトロ" to Regex("新北メトロ"),
+            "台中メトロ" to Regex("台中メトロ"),
+            "高雄メトロ" to Regex("高雄メトロ"),
+            "台湾鉄道" to Regex("台湾鉄道"),
+            "香港鉄路" to Regex("香港鉄路"),
+            "軽鉄" to Regex("軽鉄"),
+            "折返し" to Regex("折返し"),
+            "閉そく" to Regex("閉そく"),
+            "区間閉鎖" to Regex("区間閉鎖"),
+            "端站" to Regex("(?<!頭)端站"),
+        )
+
+        // Guard the standalone 端站 rule itself: 頭端站 is valid, standalone 端站 is rejected.
+        val terminalRule = prohibited.last().second
+        assertFalse(terminalRule.containsMatchIn("圓頂頭端站大廳"))
+        assertTrue(terminalRule.containsMatchIn("端站折返時間不足"))
+
+        for (folder in listOf("values-ja", "values-zh-rTW")) {
+            val table = strings(folder)
+            for ((name, text) in table) {
+                for ((term, pattern) in prohibited) {
+                    assertFalse(
+                        "$folder/$name contains prohibited term '$term': $text",
+                        pattern.containsMatchIn(text),
+                    )
+                }
+            }
+        }
+
+        // Verify the 9 corrected Japanese entries use unified MRT operator names.
+        val ja = strings("values-ja")
+        assertEquals("桃園空港MRT", ja.getValue("catalog_line_tymc_a"))
+        assertEquals("台北MRT 板南線", ja.getValue("catalog_line_trtc_bl"))
+        assertEquals("台北MRT 淡水信義線", ja.getValue("catalog_line_trtc_r"))
+        assertEquals("台北MRT 松山新店線", ja.getValue("catalog_line_trtc_g"))
+        assertEquals("台北MRT 文湖線", ja.getValue("catalog_line_trtc_br"))
+        assertEquals("新北MRT 環状線", ja.getValue("catalog_line_trtc_y"))
+        assertEquals("新北MRT 三鶯線", ja.getValue("catalog_line_sanying_lb"))
+        assertEquals("桃園空港MRT・ライブデモ", ja.getValue("new_game_demo_title"))
+        assertEquals("32編成が稼働する桃園空港MRTの実ダイヤ世界", ja.getValue("new_game_demo_sub"))
+    }
 }
