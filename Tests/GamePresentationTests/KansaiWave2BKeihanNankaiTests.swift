@@ -243,9 +243,13 @@ final class KansaiWave2BDayTests: XCTestCase {
         // 02:39:57, and half an hour is allowed for running late (they
         // came in up to ten minutes late, the last at 02:49). Nothing
         // leaves again before 04:56.
+        // Decision 1711: the two Main Lines' times hold the game's
+        // station, so the midnight departures reach the ends at 01:31
+        // and 01:37 and the last empty run is timetabled into Ishizugawa
+        // at 02:55:39.
         let lines = try ids.map { id in try XCTUnwrap(world.acquisition(of: id)?.line.flatMap { world.line(id: $0) }, id) }
         let lastArrival = try XCTUnwrap(lines.flatMap(\.runs).compactMap { $0.times.last?.arrival }.max())
-        XCTAssertEqual(lastArrival, 95_997, "the timetable's last arrival")
+        XCTAssertEqual(lastArrival, 96_939, "the timetable's last arrival")
         while world.clock.now.seconds < lastArrival + 30 * 60 {
             try world.advance(ticks: 1)
             for train in world.deadlockedTrains() {
