@@ -244,6 +244,50 @@ final class SouthLinkLineSaleTests: XCTestCase {
         )
     }
 
+    /// Decision 1674: the 08:30 out of Fangliao, which calls nowhere before
+    /// Zhiben, is sent out on the first day though trains are coming at it
+    /// over the single line, and trains cross at the loops between. Before,
+    /// it never found its 80 km free and was dropped at 09:00.
+    func testTheMorningExpressOutOfFangliaoCrossesAtALoop() throws {
+        var world = try TimetableCheckupWorlds.taiwan(Self.id, rules: .realistic)
+        world.setSpeed(.normal)
+        let line = try XCTUnwrap(world.lines.first(where: \.hasRuns))
+        let express = try XCTUnwrap(line.runs.firstIndex { $0.times.first?.departure == 8 * 3_600 + 30 * 60 + 47 })
+        var loops: Set<StationID> = []
+        while world.clock.now.seconds < 10 * 3_600 {
+            try world.advance(ticks: 1)
+            for train in world.trains {
+                if let place = world.passingPlace(of: train.id) { loops.insert(place) }
+            }
+        }
+        let played = try XCTUnwrap(world.line(id: line.id))
+        XCTAssertEqual(played.runDays[express], 0, "the 08:30 out of Fangliao was not sent out")
+        XCTAssertFalse(loops.isEmpty, "no train stood at a loop to cross another")
+    }
+
+    /// Decision 1674: the rule is for single lines, and this is one: more
+    /// than half of its track is the only way between its ends.
+    func testTheLineCountsAsASingleLine() throws {
+        let world = try TimetableCheckupWorlds.taiwan(Self.id, rules: .realistic)
+        let line = try XCTUnwrap(world.lines.first(where: \.hasRuns))
+        let train = try XCTUnwrap(line.assignedTrains.first.flatMap { world.train(id: $0) })
+        var memo = GameWorld.PathMemo()
+        XCTAssertTrue(world.isSingleLine(line, length: train.length, memo: &memo))
+    }
+
+    /// Decision 1674: a double line is none, though its plans run both
+    /// ways along one of its tracks: the Sanyo Shinkansen between Shin-Kobe
+    /// and Shin-Osaka, two stations where every train turns round. Counted
+    /// as single, its trains waited to cross at loops it does not have, and
+    /// 27 runs of its day were not sent.
+    func testADoubleLineOfTwoStationsIsNoSingleLine() throws {
+        let world = try TimetableCheckupWorlds.taiwan("sanyoshinkansen:SYK", rules: .realistic)
+        let line = try XCTUnwrap(world.lines.first(where: \.hasRuns))
+        let train = try XCTUnwrap(line.assignedTrains.first.flatMap { world.train(id: $0) })
+        var memo = GameWorld.PathMemo()
+        XCTAssertFalse(world.isSingleLine(line, length: train.length, memo: &memo))
+    }
+
     /// Every line on sale on the whole of Taiwan bought in one world, the
     /// South-Link and Taitung Lines first, on the real ground and on flat
     /// ground (decision 1268's every-line check, with this line first).

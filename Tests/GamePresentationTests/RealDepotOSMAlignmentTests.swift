@@ -1,0 +1,261 @@
+import Foundation
+@testable import GameCore
+@testable import GamePresentation
+import XCTest
+
+/// Decision 1694: a depot laid on its real tracks
+/// (``RealLineDepotSite/traced``) stands where the real one does: every
+/// train on a real stabling track, at the height the real track stands,
+/// with nothing of it floating, buried or steeper than its line. The
+/// helpers here buy a depot's line on its real map and read the game's
+/// track back as latitude and longitude.
+@MainActor
+final class RealDepotOSMAlignmentTests: XCTestCase {
+    /// How far a train may stand from the real track it stands on.
+    static let nearest = 15.0
+
+    /// Every depot with a site on its real tracks is one this class
+    /// buys, so none is added unchecked; and each takes the place of a
+    /// depot the game has, of the same line and name.
+    func testEveryDepotOnRealTracksIsChecked() throws {
+        XCTAssertEqual(RealLineDepotSite.onRealTracks.map(\.english).sorted(), Self.sites.values.map(\.site.english).sorted())
+        for site in RealLineDepotSite.onRealTracks {
+            XCTAssertNotNil(site.traced, site.english)
+            XCTAssertEqual(site.sidings, site.traced?.berths.count, site.english)
+            XCTAssertEqual(RealLineDepotSite.all.filter { $0.line == site.line && $0.chinese == site.chinese }.count, 1, site.english)
+            XCTAssertEqual(RealLineDepotSite.sites(of: site.line, onRealTracks: true).filter { $0.traced != nil }.count, 1, site.english)
+            XCTAssertTrue(RealLineDepotSite.sites(of: site.line).allSatisfy { $0.traced == nil }, site.english)
+        }
+    }
+
+    /// Decision 1694: off in the game until an empty run can turn round
+    /// at a station on its way to a depot (``GameSession/depotsOnRealTracks``).
+    func testTheGameDoesNotLayThemYet() throws {
+        XCTAssertFalse(try YilanLineSaleTests.game(at: 22.66, 120.49).depotsOnRealTracks)
+        XCTAssertTrue(RealLineDepotSite.all.allSatisfy { $0.traced == nil })
+    }
+
+    /// The table the tool writes is what the laying reads it as: every
+    /// berth's way starts at the same switch, two ways share their nodes
+    /// up to the switch they part at and none after, no two berths are
+    /// one track, and each has a train's length of track of its own.
+    func testEveryTraceIsATreeOfRealTracks() throws {
+        for site in RealLineDepotSite.onRealTracks {
+            let trace = try XCTUnwrap(site.traced)
+            XCTAssertEqual(Set(trace.berths.map(\.way)).count, trace.berths.count, site.english)
+            XCTAssertEqual(Set(trace.berths.compactMap(\.nodes.first)), [0], site.english)
+            for berth in trace.berths {
+                XCTAssertTrue(berth.nodes.allSatisfy(trace.nodes.indices.contains), "\(site.english) way \(berth.way)")
+                XCTAssertEqual(Set(berth.nodes).count, berth.nodes.count, "\(site.english) way \(berth.way) runs over a node twice")
+            }
+            let length = RealBranchLine.platformLength(cars: site.sidingCars ?? RealWorldDemo.cars, of: nil, real: false)
+            let need = RealLineDepotLayout.Traced.need(length) / RealLineAcquisition.metre
+            for (a, first) in trace.berths.enumerated() {
+                var own = Set(first.nodes)
+                for (b, second) in trace.berths.enumerated() where a != b {
+                    let shared = zip(first.nodes, second.nodes).prefix { $0 == $1 }.count
+                    XCTAssertGreaterThan(shared, 0, "\(site.english) ways \(first.way) and \(second.way)")
+                    XCTAssertTrue(
+                        Set(first.nodes.dropFirst(shared)).isDisjoint(with: second.nodes.dropFirst(shared)),
+                        "\(site.english) ways \(first.way) and \(second.way) meet again after they part"
+                    )
+                    own.subtract(second.nodes)
+                }
+                let alone = first.nodes.filter(own.contains).map { (trace.nodes[$0].latitude, trace.nodes[$0].longitude) }
+                let metres = zip(alone, alone.dropFirst()).reduce(0) { $0 + TaitungLineSaleTests.metres($1.0, $1.1) }
+                XCTAssertGreaterThanOrEqual(metres, need, "\(site.english) way \(first.way) has \(metres) m of its own")
+            }
+        }
+    }
+
+    func testChaozhouStandsOnItsRealTracks() throws {
+        try Self.assertStandsOnItsRealTracks("chaozhou")
+    }
+
+    /// Decision 1694's check of the depot `name`: each of its platforms'
+    /// ends and middle within ``nearest`` metres of one real stabling
+    /// track, a track to each platform; each as that track stands (on the
+    /// ground within 3 m of it, on a bridge 4 m or more over it, in a
+    /// tunnel as far under); the lead leaving the line within 50 m of the
+    /// real switch; and the placement audit's rules of grade and of
+    /// floating or buried platforms.
+    static func assertStandsOnItsRealTracks(_ name: String, file: StaticString = #filePath, line: UInt = #line) throws {
+        let bought = try Self.bought(name, file: file, line: line)
+        let world = bought.world, frame = bought.frame
+        let trace = try XCTUnwrap(bought.site.traced, "\(name) has a trace", file: file, line: line)
+        let units = Double(WorldCoordinate.unitsPerMetre)
+        func place(_ index: Int) -> (Double, Double) { (trace.nodes[index].latitude, trace.nodes[index].longitude) }
+        // The track that is a berth's alone, from the last switch on.
+        func own(_ berth: RealLineDepotTrace.Berth) -> [(Double, Double)] {
+            let others = Set(trace.berths.filter { $0.way != berth.way }.flatMap(\.nodes))
+            let first = berth.nodes.firstIndex { !others.contains($0) } ?? 0
+            return berth.nodes[max(0, first - 1)...].map(place)
+        }
+        let platforms = world.network.platforms(of: bought.depot)
+        XCTAssertEqual(platforms.count, trace.berths.count, file: file, line: line)
+        XCTAssertEqual(platforms.count, bought.site.sidings, file: file, line: line)
+        var stoodOn: Set<Int64> = []
+        for platform in platforms {
+            let geometry = try XCTUnwrap(world.network.geometry(of: platform.edge), file: file, line: line)
+            let points = [platform.start, (platform.start + platform.end) / 2, platform.end].map { geometry.location(at: $0).position }
+            let at = points.map { point -> (Double, Double) in
+                let geo = Self.geo(point.plan, in: frame)
+                return (geo.latitude, geo.longitude)
+            }
+            let berth = try XCTUnwrap(
+                trace.berths.min { TaitungLineSaleTests.metres(at[1], from: own($0)) < TaitungLineSaleTests.metres(at[1], from: own($1)) },
+                file: file, line: line
+            )
+            XCTAssertTrue(stoodOn.insert(berth.way).inserted, "two platforms on way \(berth.way)", file: file, line: line)
+            for point in at {
+                let away = TaitungLineSaleTests.metres(point, from: own(berth))
+                XCTAssertLessThanOrEqual(away, Self.nearest, "\(name) \(platform.edge) is \(away) m from way \(berth.way)", file: file, line: line)
+            }
+            let level = try XCTUnwrap(berth.nodes.last.map { trace.nodes[$0].level }, file: file, line: line)
+            for point in points {
+                let over = (Double(point.z) - Double(world.groundHeight(at: point.plan) ?? 0)) / units
+                switch level {
+                case .surface: XCTAssertLessThanOrEqual(abs(over), 3, "\(name) way \(berth.way) is on the ground", file: file, line: line)
+                case .elevated: XCTAssertGreaterThanOrEqual(over, 4, "\(name) way \(berth.way) is on a bridge", file: file, line: line)
+                case .tunnel: XCTAssertLessThanOrEqual(over, -4, "\(name) way \(berth.way) is in a tunnel", file: file, line: line)
+                }
+            }
+        }
+        // The lead leaves the line near the real switch: a node there with
+        // a third track off it. And the game has track along every real
+        // track a train takes to a berth, from 150 m past the switch on.
+        let root = try XCTUnwrap(trace.berths.first?.nodes.first.map(place), file: file, line: line)
+        let turnouts = world.network.nodes.filter { $0.ends.count >= 3 }.map { node -> Double in
+            let geo = Self.geo(node.position.plan, in: frame)
+            return TaitungLineSaleTests.metres((geo.latitude, geo.longitude), root)
+        }
+        XCTAssertLessThanOrEqual(try XCTUnwrap(turnouts.min(), file: file, line: line), 50, "\(name)'s lead leaves the line at the real switch", file: file, line: line)
+        let real = Set(trace.berths.flatMap(\.nodes)).sorted().filter { TaitungLineSaleTests.metres(place($0), root) > 150 }
+            .map { WorldVector(frame.worldPosition(latitude: trace.nodes[$0].latitude, longitude: trace.nodes[$0].longitude)) }
+        let low = WorldVector(x: real.map(\.x).min() ?? 0, y: real.map(\.y).min() ?? 0), high = WorldVector(x: real.map(\.x).max() ?? 0, y: real.map(\.y).max() ?? 0)
+        let margin = 50 * units
+        let tracks = world.network.edges.compactMap { world.network.geometry(of: $0.id)?.points.map { WorldVector($0.plan) } }.filter { points in
+            points.contains { $0.x > low.x - margin && $0.x < high.x + margin && $0.y > low.y - margin && $0.y < high.y + margin }
+        }
+        for point in real {
+            let away = tracks.flatMap { zip($0, $0.dropFirst()).map { point.distance(toSegment: $0, $1) } }.min() ?? .infinity
+            let geo = Self.geo(point.plan, in: frame)
+            XCTAssertLessThanOrEqual(away / units, 8, "\(name): no track at \(geo.latitude), \(geo.longitude)", file: file, line: line)
+        }
+
+        let snapshot = world.railwaySnapshot()
+        let grades = Dictionary(uniqueKeysWithValues: bought.session.buyableRealLines.map { ($0.id, $0.rulingGrade) })
+            .merging(bought.grades) { _, bought in bought }
+        XCTAssertEqual(Map3DPlacementAuditTests.overGrade(world: world, snapshot: snapshot, grades: grades), [], file: file, line: line)
+        let station = try XCTUnwrap(world.station(id: bought.depot), file: file, line: line)
+        let faults = Map3DPlacementAuditTests.platforms(of: station.id, at: station.point, world: world, session: bought.session, snapshot: snapshot)
+        XCTAssertFalse(faults.floating || faults.buried, "\(name) floats or is buried", file: file, line: line)
+    }
+
+    /// A line bought on its real map, and its depot's site.
+    struct Bought {
+        let world: GameWorld
+        let frame: RealWorldFrame
+        let site: RealLineDepotSite
+        let depot: StationID
+        let session: GameSession
+        /// The ruling grade of each line bought.
+        let grades: [String: Double]
+    }
+
+    /// The depot named `name` (``sites``) on its real tracks, its line
+    /// bought on the real ground with unlimited funds.
+    static func bought(_ name: String, file: StaticString = #filePath, line: UInt = #line) throws -> Bought {
+        let entry = try XCTUnwrap(sites[name], "\(name) is not one of \(sites.keys.sorted())", file: file, line: line)
+        return try bought(entry, onRealTracks: true, file: file, line: line)
+    }
+
+    /// The depot of `entry` (see ``sites``), its line bought on the real
+    /// ground with unlimited funds; `onRealTracks`, with the depots laid
+    /// on their real tracks.
+    static func bought(
+        _ entry: (site: RealLineDepotSite, game: @MainActor () throws -> GameSession, lines: [String]), onRealTracks: Bool,
+        file: StaticString = #filePath, line: UInt = #line
+    ) throws -> Bought {
+        let site = entry.site, session = try entry.game(), ids = entry.lines
+        session.depotsOnRealTracks = onRealTracks
+        session.perform { (world: inout GameWorld) throws(GameError) -> String in
+            world.setUnlimitedFunds(true)
+            return ""
+        }
+        let grades = Dictionary(uniqueKeysWithValues: session.buyableRealLines.filter { ids.contains($0.id) }.map { ($0.id, $0.rulingGrade) })
+        if ids.count == 1 {
+            let real = try XCTUnwrap(session.buyableRealLines.first { $0.id == ids[0] }, "\(ids[0]) on sale", file: file, line: line)
+            let offer = session.realLineOffer(for: real)
+            XCTAssertNil(offer.problem, offer.problem ?? "", file: file, line: line)
+            XCTAssertTrue(session.acquireRealLine(offer), session.message?.text ?? "", file: file, line: line)
+        } else {
+            let bundle = try XCTUnwrap(session.realLineBundles.first { $0.first.id == ids[0] }, "\(ids[0]) on sale", file: file, line: line)
+            let offer = session.realLineBundleOffer(for: bundle)
+            XCTAssertNil(offer.problem, offer.problem ?? "", file: file, line: line)
+            XCTAssertTrue(session.acquireRealLines(offer), session.message?.text ?? "", file: file, line: line)
+        }
+        let world = session.world
+        let frame = try XCTUnwrap(RealWorldFrame(world: world), file: file, line: line)
+        let depot = try XCTUnwrap(world.stations.first { $0.isDepot && $0.name == site.chinese }, "\(site.chinese) is laid", file: file, line: line)
+        return Bought(world: world, frame: frame, site: site, depot: depot.id, session: session, grades: grades)
+    }
+
+    /// Each depot on its real tracks by the name its trace has in the
+    /// tool's output: its site, a new game on its map and the lines to buy.
+    static let sites: [String: (site: RealLineDepotSite, game: @MainActor () throws -> GameSession, lines: [String])] = [
+        "chaozhou": (RealLineDepotSite.chaozhouOnRealTracks, { try YilanLineSaleTests.game(at: 22.66, 120.49) }, [RealBranchLine.pingtungLine]),
+    ]
+
+    /// Where a point of `frame`'s world is: latitude, longitude.
+    static func geo(_ point: PlanPoint, in frame: RealWorldFrame) -> (latitude: Double, longitude: Double) {
+        let units = Double(WorldCoordinate.unitsPerMetre), perMetre = frame.mapPointsPerMetre
+        let east = (Double(point.x) - frame.middleX) / units, south = (Double(point.y) - frame.middleY) / units
+        let longitude = (RealWorldFrame.mercatorX(frame.anchor.longitudeDegrees) + east * perMetre) / RealWorldFrame.worldPoints * 360 - 180
+        let y = RealWorldFrame.mercatorY(frame.anchor.latitudeDegrees) + south * perMetre
+        let latitude = atan(sinh(Double.pi * (1 - 2 * y / RealWorldFrame.worldPoints))) * 180 / .pi
+        return (latitude, longitude)
+    }
+
+    /// The game's track within `reach` metres of `bought`'s depot, for
+    /// `tools/rail-depots/plot_real_depot.py`: each edge's points (latitude,
+    /// longitude, metres over the sea, metres over the ground), what
+    /// carries it, and the platforms and stations there.
+    static func dump(_ bought: Bought, reach: Double, at: (latitude: Double, longitude: Double)? = nil) -> [String: Any] {
+        let world = bought.world, frame = bought.frame
+        let units = Double(WorldCoordinate.unitsPerMetre)
+        let middle = frame.worldPosition(
+            latitude: at?.latitude ?? (bought.site.yard.start.latitude + bought.site.yard.end.latitude) / 2,
+            longitude: at?.longitude ?? (bought.site.yard.start.longitude + bought.site.yard.end.longitude) / 2
+        )
+        func near(_ point: PlanPoint) -> Bool {
+            let (dx, dy) = (Double(point.x) - middle.x, Double(point.y) - middle.y)
+            return (dx * dx + dy * dy).squareRoot() / units < reach
+        }
+        func row(_ point: WorldCoordinate) -> [Double] {
+            let at = geo(point.plan, in: frame)
+            let ground = Double(world.groundHeight(at: point.plan) ?? 0)
+            return [at.latitude, at.longitude, Double(point.z) / units, (Double(point.z) - ground) / units]
+        }
+        var edges: [[String: Any]] = []
+        for edge in world.network.edges {
+            guard let geometry = world.network.geometry(of: edge.id), geometry.points.contains(where: { near($0.plan) }) else { continue }
+            let platforms = world.network.platforms.filter { $0.edge == edge.id }.map { platform -> [String: Any] in
+                [
+                    "station": world.station(id: platform.station)?.name ?? "",
+                    "depot": world.station(id: platform.station)?.isDepot ?? false,
+                    "from": row(geometry.location(at: platform.start).position), "to": row(geometry.location(at: platform.end).position),
+                ]
+            }
+            edges.append([
+                "id": "\(edge.id)", "from": "\(edge.from)", "to": "\(edge.to)", "structure": edge.structure.rawValue,
+                "length": Double(edge.length) / units, "points": geometry.points.map(row), "platforms": platforms,
+            ])
+        }
+        let stations = world.stations.filter { near($0.location) }.map { station -> [String: Any] in
+            let at = geo(station.location, in: frame)
+            return ["name": station.name, "depot": station.isDepot, "at": [at.latitude, at.longitude]]
+        }
+        return ["site": bought.site.english, "edges": edges, "stations": stations]
+    }
+}

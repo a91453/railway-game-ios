@@ -89,6 +89,10 @@ public enum Map3DTrainLights {
     /// ``Map3DMeitetsu2200/cabGeneralReach``).
     /// Decision 1691: the E235 series 0 keeps its first passenger door
     /// lit on both cab cars (``Map3DJREastE235/cabReach``).
+    /// Decision 1695: the E233 series 1000 keeps its first passenger door
+    /// lit on both cab cars (``Map3DJREastE2331000/cabReach``).
+    /// Decision 1696: the E233-0's first passenger door lit on both end
+    /// cars (``Map3DJREastE2330/cabReach``).
     /// Decision 1697: and the E233-3000 on all four of its cab cars,
     /// the two coupled nose to nose too (``Map3DJREastE2333000/cabReach``).
     private static let customCabReach: [(prefix: String, reach: Float)] = [
@@ -130,6 +134,8 @@ public enum Map3DTrainLights {
         ("set-" + Map3DMeitetsu2200.key + "-tail", Map3DMeitetsu2200.cabGeneralReach),
         ("set-" + Map3DMeitetsu2200.key + "Far-tail", Map3DMeitetsu2200.cabGeneralReach),
         ("set-" + Map3DJREastE235.key, Map3DJREastE235.cabReach),
+        ("set-" + Map3DJREastE2331000.key, Map3DJREastE2331000.cabReach),
+        ("set-" + Map3DJREastE2330.key, Map3DJREastE2330.cabReach),
         ("set-" + Map3DJREastE2333000.key, Map3DJREastE2333000.cabReach),
     ]
 

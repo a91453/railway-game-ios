@@ -1197,6 +1197,18 @@ public final class GameSession {
     /// taken up though it is joined to that line's).
     @ObservationIgnored var sharesCorridors = true
 
+    /// Decision 1694 (REAL-OSM-DEPOT-TRACKS-ENGINE): whether a depot that
+    /// has a site on its real tracks (``RealLineDepotSite/onRealTracks``)
+    /// is laid there when its line is bought: its lead where the real
+    /// lead leaves the line, its trains on real stabling tracks. Off: a
+    /// real depot joins its line at one end only (the Chaozhou depot at
+    /// Chaozhou's south end), and a train coming from the other way turns
+    /// round at the station to take the lead, which an empty run cannot
+    /// do yet. With it on, the Pingtung Line's trains from Fangliao could
+    /// not reach the depot and stood at Fangliao until the single line
+    /// south of Chaozhou locked up (decision 1694's measurements).
+    @ObservationIgnored var depotsOnRealTracks = false
+
     /// Taiwan's real railways (stations and lines) for real-world maps.
     /// Handed to each session by the launcher; never saved. Once they are
     /// there, a station name still as first suggested is suggested again

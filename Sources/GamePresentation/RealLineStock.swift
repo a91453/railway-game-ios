@@ -200,6 +200,8 @@ public enum RealLineStock {
         case Map3DJRCentral315.key: language.text("JR Central 315 series", "JR 東海 315 系")
         // Decision 1691: the Yamanote Line's eleven-car E235 series 0.
         case Map3DJREastE235.key: language.text("JR East E235 series", "JR 東日本 E235 系")
+        // Decision 1695: the Keihin-Tohoku and Negishi Lines' ten-car E233 series 1000.
+        case Map3DJREastE2331000.key: language.text("JR East E233-1000 series", "JR 東日本 E233 系 1000 番台")
         // Decision 1697: the Tokaido Line's fifteen-car E233-3000 (10 + 5).
         case Map3DJREastE2333000.key: language.text("JR East E233-3000 series", "JR 東日本 E233 系 3000 番台")
         // Decision 1450: the Hankyu Kobe and Takarazuka Lines' trains.
@@ -226,6 +228,8 @@ public enum RealLineStock {
         case Map3DMeitetsu3500.key: language.text("Meitetsu Series 3500", "名鐵 3500 系")
         // Decision 1602: the Meitetsu 2200 series, reserved-seat and commuter cars in one set.
         case Map3DMeitetsu2200.key: language.text("Meitetsu Series 2200", "名鐵 2200 系")
+        // Decision 1696: the Chuo Line Rapid's twelve-car E233-0 with its two Green cars.
+        case Map3DJREastE2330.key: language.text("JR East E233-0 series", "JR 東日本 E233 系 0 番台")
         // Decision 1041 (continued): the Kumamoto City Tram's.
         case Map3DKumamotoTram.key: language.text("Kumamoto low-floor tram", "熊本市電低地板電車")
         // Decision 1116: the Nagasaki trams' three types.

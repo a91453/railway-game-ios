@@ -204,6 +204,8 @@ final class TractionPowerNeutralSectionAdvisorTests: XCTestCase {
             (Map3DMeitetsu2200.key, .dc1500Overhead),
             (Map3DMeitetsu3500.key, .dc1500Overhead),
             (Map3DJREastE235.key, .dc1500Overhead),
+            (Map3DJREastE2331000.key, .dc1500Overhead),
+            (Map3DJREastE2330.key, .dc1500Overhead),
             (Map3DJREastE2333000.key, .dc1500Overhead),
             (Map3DKeikyuNew1000.key, .dc1500Overhead),
             (Map3DFukuokaKaizukaLine.key, .dc1500Overhead),

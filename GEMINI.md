@@ -6,7 +6,7 @@ Read [`AGENTS.md`](AGENTS.md) first and follow it: it is the entry point for
 every agent other than Claude Code, says what Antigravity takes in the
 division of work, and points to [`CLAUDE.md`](CLAUDE.md), the rule book for
 every agent. Then read [`docs/HANDOFF.md`](docs/HANDOFF.md) and claim your
-task in the work registry, issue #2878 (#2118 before 2026-11-29, #1579 before 2026-11-13, #1041 before 2026-10-30, #231 before 2026-10-22), before starting.
+task in the work registry, issue #3733 (#2878 before 2026-12-20, #2118 before 2026-11-29, #1579 before 2026-11-13, #1041 before 2026-10-30, #231 before 2026-10-22), before starting.
 
 On a fresh 2-core cloud Linux container (`nproc <= 2`) without an existing
 `.build` cache, do **not** run a cold `swift build --build-tests` or

@@ -112,6 +112,10 @@ extension GameWorld {
     /// Decision 1125: with its route free as far as `limit`, it takes it
     /// only to `taking` (no farther than `limit`), and the rest block by
     /// block as it goes (see ``extendAuthorities()``).
+    ///
+    /// Decision 1674: it follows no train over single track (see
+    /// ``runsOnSingleTrack(_:along:memo:)``): there it sets off with its
+    /// way free as far as `limit`, or not at all.
     func reservingApproach(_ candidate: Train, envelopes: AuthorityEnvelopes, limit: Int64, taking: Int64, following: Bool,
                            advancingBehindStanding: Bool = false, memo: inout DirectionMemo) -> Reserving {
         // Decision 1199 (TICK-PERF): test the approach via `TrackCover`
@@ -124,7 +128,12 @@ extension GameWorld {
             train.reservation = (taking < limit ? authorityEnvelope(envelopes, to: taking) : Set(approachCover.resources)).sorted()
             return .granted(train)
         }
-        if following, let train = followingAuthority(of: candidate, route: approachCover, limit: advancingBehindStanding ? taking : limit,
+        // Decision 1674: not onto single track, where the end of what it
+        // took may lie between two loops, in the way of the train due on
+        // the track ahead: it crosses at a loop instead (see
+        // ``settingOffToCross(memo:)``).
+        if following, !runsOnSingleTrack(candidate, along: approachStretches(of: candidate, envelopes, to: limit), memo: &memo),
+           let train = followingAuthority(of: candidate, route: approachCover, limit: advancingBehindStanding ? taking : limit,
                                                      envelopes: envelopes, advancingBehindStanding: advancingBehindStanding, memo: &memo) {
             return .granted(train)
         }

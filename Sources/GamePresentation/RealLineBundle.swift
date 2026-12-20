@@ -419,6 +419,7 @@ extension RealLineLaying {
             coverage: coverage, heights: heights
         )
         laying.sharesCorridors = sharesCorridors
+        laying.depotsOnRealTracks = depotsOnRealTracks
         return laying
     }
 
