@@ -147,6 +147,7 @@ enum Map3DTrainOwnGlassList {
         "set-jreastE235", // Decision 1691: the JR East E235 series 0, near and far.
         "set-jreastE233_3000", // Decision 1697: the JR East E233-3000, near and far.
         "set-tokyoMetro1000", // Decision 1710: the Tokyo Metro 1000 series, near and far.
+        "set-tokyoMetro2000", // Decision 1718: the Tokyo Metro 2000 series, near and far.
         "set-jrcentral315", // Decision 1550: the JR Central 315 series, near and far.
     ]
 
@@ -246,6 +247,7 @@ enum Map3DTrainOwnGlassList {
         { far in Map3DJREastE235.Unit.allCases.map { Map3DJREastE235.model($0, far: far) } }, // Decision 1691.
         { far in Map3DJREastE2333000.Unit.allCases.map { Map3DJREastE2333000.model($0, far: far) } }, // Decision 1697.
         { far in Map3DTokyoMetro1000.Unit.allCases.map { Map3DTokyoMetro1000.model($0, far: far) } }, // Decision 1710.
+        { far in Map3DTokyoMetro2000.Unit.allCases.map { Map3DTokyoMetro2000.model($0, far: far) } }, // Decision 1718.
         { far in Map3DJRCentral315.Unit.allCases.map { Map3DJRCentral315.model($0, far: far) } }, // Decision 1550: the JR Central 315 series.
     ]
 
@@ -321,5 +323,6 @@ enum Map3DTrainOwnGlassList {
         "aonami-1000-", // Decision 1553: no charcoal at saloon window height is mistaken for glass in either mesh pair.
         "nagoya-2000-", // Decision 1552: colour matching adds no dark faces on either car at either distance.
         "tokyometro-1000-", // Decision 1710: no dark or charcoal face is guessed as glass on either car at either distance.
+        "tokyometro-2000-", // Decision 1718: no dark or charcoal face is guessed as glass on either car at either distance.
     ]
 }

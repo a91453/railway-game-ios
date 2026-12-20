@@ -1,0 +1,2 @@
+en: The train showcase adds Tokyo Metro's six-car 2000 series from the Marunouchi Line, with doors that open.
+zh: 列車展示新增東京メトロ丸ノ内線 2000 系 6 輛編組，車門可以開關。

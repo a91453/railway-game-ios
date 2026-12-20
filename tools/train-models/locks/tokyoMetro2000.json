@@ -1,0 +1,55 @@
+{
+  "comment" : "Decision 782: the models of the registered train tokyoMetro2000: FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
+  "lampCount" : 6,
+  "lamps" : "5c3d5c97ad475968",
+  "models" : {
+    "light-set-tokyoMetro2000-car" : {
+      "hash" : "672a66978ea7c11",
+      "triangles" : 152
+    },
+    "light-set-tokyoMetro2000-head" : {
+      "hash" : "a22e9c45cb88f905",
+      "triangles" : 120
+    },
+    "light-set-tokyoMetro2000-tail" : {
+      "hash" : "e02b150bec17b905",
+      "triangles" : 120
+    },
+    "light-set-tokyoMetro2000Far-car" : {
+      "hash" : "ffd720b3a3732d01",
+      "triangles" : 72
+    },
+    "light-set-tokyoMetro2000Far-head" : {
+      "hash" : "6b3f14b260b7f569",
+      "triangles" : 56
+    },
+    "light-set-tokyoMetro2000Far-tail" : {
+      "hash" : "27ab1d45c9c07869",
+      "triangles" : 56
+    },
+    "set-tokyoMetro2000-car" : {
+      "hash" : "cee411cc92fb28cd",
+      "triangles" : 3304
+    },
+    "set-tokyoMetro2000-head" : {
+      "hash" : "2365aecfd798cb57",
+      "triangles" : 4716
+    },
+    "set-tokyoMetro2000-tail" : {
+      "hash" : "6f44ab540f9c82c2",
+      "triangles" : 4716
+    },
+    "set-tokyoMetro2000Far-car" : {
+      "hash" : "9ad5c11080ae017e",
+      "triangles" : 1144
+    },
+    "set-tokyoMetro2000Far-head" : {
+      "hash" : "191772acefe6b49f",
+      "triangles" : 1946
+    },
+    "set-tokyoMetro2000Far-tail" : {
+      "hash" : "522578702dd40d6b",
+      "triangles" : 1946
+    }
+  }
+}

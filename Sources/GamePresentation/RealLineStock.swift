@@ -206,6 +206,8 @@ public enum RealLineStock {
         case Map3DJREastE2333000.key: language.text("JR East E233-3000 series", "JR 東日本 E233 系 3000 番台")
         // Decision 1710: the Ginza Line's six-car 1000 series.
         case Map3DTokyoMetro1000.key: language.text("Tokyo Metro 1000 series", "東京メトロ 1000 系")
+        // Decision 1718: the Marunouchi Line's six-car 2000 series.
+        case Map3DTokyoMetro2000.key: language.text("Tokyo Metro 2000 series", "東京メトロ 2000 系")
         // Decision 1450: the Hankyu Kobe and Takarazuka Lines' trains.
         case Map3DHankyu1000.key: language.text("Hankyu Series 1000", "阪急 1000 系")
         // Decision 1465: the Hankyu Kobe Line's alternate 8000 series fleet.
