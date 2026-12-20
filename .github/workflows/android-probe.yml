@@ -291,6 +291,13 @@ jobs:
           tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 | sort -V | tail -1)"
           # Android 15's 16 KB pages: the libraries stored and aligned in the APK.
           "$tools/zipalign" -c -P 16 -v 4 "$apk" | tail -n 3
+          # Decision 1704: every .so's ELF LOAD segments aligned to 16 KB or
+          # more, its RELRO clear of writable data at 16 KB pages, stored at a
+          # 16 KB offset; GameCore, Filament and MapLibre on both ABIs, in
+          # both APKs.
+          python3 -I tools/android-probe/check-apk-16kb.py --selftest
+          python3 -I tools/android-probe/check-apk-16kb.py "$RUNNER_TEMP/app-debug.apk"
+          python3 -I tools/android-probe/check-apk-16kb.py "$RUNNER_TEMP/app-debug-opengl.apk"
           unzip -l "$apk" | grep -E 'lib/(arm64-v8a|x86_64)/lib(GameCoreC|filament-jni)\.so|assets/basemap/taiwan\.pmtiles|assets/saves/demo\.json|assets/materials/map3d_vertex\.filamat|assets/scene3d/taipei_pack\.m3da'
           test "$(unzip -l "$apk" | grep -cE 'lib/(arm64-v8a|x86_64)/lib(GameCoreC|filament-jni)\.so|assets/basemap/taiwan\.pmtiles|assets/saves/demo\.json|assets/materials/map3d_vertex\.filamat|assets/scene3d/taipei_pack\.m3da')" = 8
       - uses: actions/upload-artifact@v7
