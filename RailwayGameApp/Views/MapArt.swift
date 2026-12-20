@@ -85,6 +85,8 @@ enum MapArt {
         latitude: Double = 0,
         lights: Double = 0,
         lineCodes: [LineID: String] = [:],
+        linePalette: LinePalette? = nil,
+        outlinesLines: Bool = false,
         journey: JourneyTrace? = nil,
         journeyProgress: Double = 1,
         buses: BusMapOverlay? = nil,
@@ -98,7 +100,8 @@ enum MapArt {
     ) {
         if part != .trafficAndStations {
             drawRailway(world, network: overlay, expansion: expansion, expansionClear: expansionClear, projection: projection, edges: edges, layers: layers, lines: lines,
-                        routePreview: routePreview, flowStrokes: flowStrokes, lineCodes: lineCodes, journey: journey,
+                        routePreview: routePreview, flowStrokes: flowStrokes, lineCodes: lineCodes,
+                        linePalette: linePalette ?? .current, outlinesLines: outlinesLines, journey: journey,
                         journeyProgress: journeyProgress, buses: buses, roads: roads, cableways: cableways, ferries: ferries, airRoutes: airRoutes, latitude: latitude, in: context)
         }
         if part != .railway {
@@ -106,7 +109,7 @@ enum MapArt {
                 world, selectedTrainID: selectedTrainID, highlightedTrainID: highlightedTrainID, selectedStationID: selectedStationID,
                 network: overlay, building: building, traffic: traffic, projection: projection, edges: edges, layers: layers,
                 waitingCounts: waitingCounts, labels: labels, latitude: latitude, lights: lights, lineCodes: lineCodes,
-                routePreview: routePreview, drawsLabels: drawsLabels, in: context
+                linePalette: linePalette ?? .current, routePreview: routePreview, drawsLabels: drawsLabels, in: context
             )
         }
     }
@@ -137,6 +140,8 @@ enum MapArt {
         routePreview: RoutePreview?,
         flowStrokes: [SectionFlow.Stroke],
         lineCodes: [LineID: String],
+        linePalette: LinePalette,
+        outlinesLines: Bool,
         journey: JourneyTrace?,
         journeyProgress: Double,
         buses: BusMapOverlay?,
@@ -184,7 +189,8 @@ enum MapArt {
         // track has a white edge, as the dark teal bed vanished on navy.
         drawNetwork(world, projection: projection, cached: edges, halo: layers.popTravelMode != nil, in: context)
         if flowStrokes.isEmpty {
-            drawLines(lines, world: world, projection: projection, cached: edges, codes: lineCodes, in: context)
+            drawLines(lines, world: world, projection: projection, cached: edges, codes: lineCodes,
+                      palette: linePalette, outlines: outlinesLines, in: context)
         } else {
             drawSectionFlow(flowStrokes, world: world, projection: projection, cached: edges, in: context)
         }
@@ -245,6 +251,7 @@ enum MapArt {
         latitude: Double,
         lights: Double,
         lineCodes: [LineID: String],
+        linePalette: LinePalette,
         routePreview: RoutePreview?,
         drawsLabels: Bool,
         in context: GraphicsContext
@@ -272,7 +279,7 @@ enum MapArt {
         }
         if drawsLabels {
             drawStationLabels(world, layers: layers, waitingCounts: waitingCounts, labels: labels, latitude: latitude,
-                              lineCodes: lineCodes, projection: projection, in: context)
+                              lineCodes: lineCodes, linePalette: linePalette, projection: projection, in: context)
             drawBuildMarks(world, network: overlay, routePreview: routePreview, projection: projection, cached: edges,
                            showsTrackNumbers: layers.showsTrackNumbers, showsWaitingCounts: layers.showsWaitingCounts, in: context)
         }
@@ -317,6 +324,7 @@ enum MapArt {
         labels: StationLabels,
         latitude: Double,
         lineCodes: [LineID: String],
+        linePalette: LinePalette? = nil,
         projection: some MapProjection,
         names: Bool = true,
         counts: Bool = true,
@@ -327,7 +335,7 @@ enum MapArt {
             if projection.detail == .full {
                 // Decision 216: the badges of the lines calling at each
                 // station, under its name.
-                let badges = stationBadges(world, codes: lineCodes)
+                let badges = stationBadges(world, codes: lineCodes, palette: linePalette ?? .current)
                 for station in world.stations {
                     drawStationName(station, badges: badges[station.id] ?? [], signal: labels.signalStations.contains(station.id),
                                     projection: projection, clearBottom: clearBottom, in: context)
@@ -363,6 +371,7 @@ enum MapArt {
         deadlock: Double = 1,
         pulse: Double? = nil,
         language: DisplayLanguage = .english,
+        lineColours: [LineID: Int] = [:],
         projection: some MapProjection,
         in context: GraphicsContext
     ) {
@@ -374,7 +383,12 @@ enum MapArt {
             if let state = depotRuns[run.train], region.contains(x: head.point.x, y: head.point.y) {
                 plates.append((projection.screenPoint(worldX: head.point.x, worldY: head.point.y), state))
             }
-            let colour = Palette.trainColor(run.look, plain: plain)
+            // Decision 1706: in the line's colour on this map.
+            let colour: Color = if !plain, case .line(let line, _) = run.look, let rgb = lineColours[line] {
+                Palette.rgb(rgb)
+            } else {
+                Palette.trainColor(run.look, plain: plain)
+            }
             let isSelected = run.train == selectedTrainID
             let inView = region.contains(x: head.point.x, y: head.point.y)
             if lights > 0, inView {
@@ -1098,12 +1112,24 @@ enum MapArt {
     /// beside its track on the left of that way, so a double track's two
     /// ways stand apart with the beds between them; many lines on a track
     /// narrower; and the arrows once on the track, not across the lines.
-    private static func drawLines(_ lines: LineMap, world: GameWorld, projection: some MapProjection, cached: [TrackEdgeID: MapEdgeDrawing], codes: [LineID: String] = [:], in context: GraphicsContext) {
+    ///
+    /// Decision 1706: in the colour-blind-safe palette (the player's, or
+    /// the system's Differentiate Without Colour) no two of the map's lines
+    /// share a colour while eight are free (``lineColours(_:palette:)``);
+    /// a line hard to tell from the light map's track under it
+    /// (``LinePalette/needsTrackContrastOutline(rgb:against:)``), and every
+    /// line with `outlines`, has a dark edge under it.
+    private static func drawLines(
+        _ lines: LineMap, world: GameWorld, projection: some MapProjection, cached: [TrackEdgeID: MapEdgeDrawing], codes: [LineID: String] = [:],
+        palette: LinePalette = .current, outlines: Bool = false, in context: GraphicsContext
+    ) {
         guard !lines.stretches.isEmpty else { return }
         let region = drawingRegion(projection)
         let width = lineWidth(projection)
         var drawings: [TrackEdgeID: MapEdgeDrawing] = [:]
-        var drawn: [(path: Path, color: Color, width: Double, isHighSpeed: Bool, inTunnel: Bool)] = []
+        var drawn: [(path: Path, color: Color, width: Double, isHighSpeed: Bool, inTunnel: Bool, outlined: Bool)] = []
+        let colours = lineColours(world, palette: palette)
+        let lightMap = context.environment.colorScheme == .light
         // Decision 216: each line's longest piece on the screen, for its
         // badge (layer 24.5).
         var longest: [LineID: (points: [CGPoint], length: Double, color: Color)] = [:]
@@ -1118,11 +1144,13 @@ enum MapArt {
             guard stretch.start < end else { continue }
             let points = drawing.points(from: stretch.start, to: end, tolerance: tolerance).map { cgPoint(projection.screenPoint(of: $0)) }
             let path = offsetPolyline(points, by: stretch.offset * width)
-            let color = Palette.lineColor(stretch.line, custom: stretch.color)
+            let color = lineColor(stretch.line, custom: stretch.color, colours: colours)
+            let rgb = colours[stretch.line] ?? stretch.color?.rgb ?? LineBadge.automaticColor(of: stretch.line)
+            let outlined = outlines || (lightMap && LinePalette.needsTrackContrastOutline(rgb: rgb))
             // Decision 124: in an automatic edge's tunnel too.
             let middle = (stretch.start + end) / 2
             let inTunnel = drawing.edge.sectionSpans.first { $0.start <= middle && middle <= $0.end }?.kind == .tunnel
-            drawn.append((path, color, stretch.width * width, stretch.isHighSpeed, inTunnel))
+            drawn.append((path, color, stretch.width * width, stretch.isHighSpeed, inTunnel, outlined))
             if !codes.isEmpty, !inTunnel {
                 let shifted = offsetPoints(points, by: stretch.offset * width).filter { view.contains($0) }
                 let length = polylineLength(shifted)
@@ -1135,6 +1163,14 @@ enum MapArt {
             context.stroke(
                 stretch.path, with: .color(stretch.inTunnel ? Palette.ink.opacity(0.5) : Palette.ink),
                 style: StrokeStyle(lineWidth: stretch.width + max(4, stretch.width * 0.9), lineCap: .butt, lineJoin: .round)
+            )
+        }
+        // Decision 1706: the dark edges, under every line's colour, so a
+        // line beside an outlined one still covers its edge there.
+        for stretch in drawn where stretch.outlined && !stretch.isHighSpeed {
+            context.stroke(
+                stretch.path, with: .color(Palette.ink.opacity(stretch.inTunnel ? 0.4 : 0.85)),
+                style: StrokeStyle(lineWidth: stretch.width + max(2, stretch.width * 0.5), lineCap: .butt, lineJoin: .round)
             )
         }
         for stretch in drawn {
@@ -2653,14 +2689,31 @@ enum MapArt {
 
     // MARK: - Line badges (decision 216)
 
+    /// Decision 1706: the colour each of `world`'s lines is drawn in on
+    /// this map with `palette`: in the colour-blind-safe one, no two lines
+    /// in one safe colour while eight are free; none in the standard one,
+    /// whose lines keep ``Palette/lineColor(_:custom:)``'s light and dark.
+    static func lineColours(_ world: GameWorld, palette: LinePalette) -> [LineID: Int] {
+        palette == .colourBlindSafe ? palette.distinctSafeColors(for: world.lines) : [:]
+    }
+
+    /// A line's colour: from `colours` (``lineColours(_:palette:)``), or
+    /// else ``Palette/lineColor(_:custom:)``.
+    static func lineColor(_ id: LineID, custom: LineColor?, colours: [LineID: Int]) -> Color {
+        colours[id].map(Palette.rgb) ?? Palette.lineColor(id, custom: custom)
+    }
+
     /// The code and colour of each line calling at each station, in the
     /// lines' order, for the badges under its name.
-    private static func stationBadges(_ world: GameWorld, codes: [LineID: String]) -> [StationID: [(code: String, color: Color)]] {
+    private static func stationBadges(
+        _ world: GameWorld, codes: [LineID: String], palette: LinePalette
+    ) -> [StationID: [(code: String, color: Color)]] {
         guard !codes.isEmpty else { return [:] }
         var badges: [StationID: [(code: String, color: Color)]] = [:]
+        let colours = lineColours(world, palette: palette)
         for line in world.lines {
             guard let code = codes[line.id] else { continue }
-            let color = Palette.lineColor(line.id, custom: line.color)
+            let color = lineColor(line.id, custom: line.color, colours: colours)
             var seen = Set<StationID>()
             for stop in line.stops where seen.insert(stop).inserted {
                 badges[stop, default: []].append((code, color))

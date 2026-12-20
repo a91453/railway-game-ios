@@ -30,21 +30,41 @@ public struct Map3DLineBands: Hashable, Sendable {
     /// the other joining moves neither its place nor its width (a line one
     /// way beside one ridden both ways): the edge is cut where any stretch
     /// starts or ends, so no two bands cover the same track.
-    public init(lines: LineMap, palette: LinePalette) {
+    ///
+    /// Decision 1706: in the colour-blind-safe palette no two lines share a
+    /// safe colour while eight are free (``LinePalette/distinctSafeColors(for:)``):
+    /// each line's from `colours` (the world's lines, as the 2D map draws
+    /// them), or else from the lines with stretches here, by ID.
+    public init(lines: LineMap, palette: LinePalette, colours: [LineID: Int]? = nil) {
+        func own(_ line: LineID, _ color: LineColor?) -> Int { color?.rgb ?? LineBadge.automaticColor(of: line) }
+        var safe: [LineID: Int] = [:]
+        if palette == .colourBlindSafe {
+            if let colours {
+                safe = colours
+            } else {
+                var seen: [LineID: Int] = [:]
+                for stretch in lines.stretches where seen[stretch.line] == nil { seen[stretch.line] = own(stretch.line, stretch.color) }
+                let ordered = seen.sorted { $0.key < $1.key }
+                safe = Dictionary(uniqueKeysWithValues: zip(ordered.map(\.key), palette.distinctSafeColors(for: ordered.map(\.value))))
+            }
+        }
         var bands: [Band] = []
         for (edge, stretches) in Dictionary(grouping: lines.stretches, by: \.edge) {
             let cuts = Set(stretches.flatMap { [$0.start, $0.end] }).sorted()
             for (start, end) in zip(cuts, cuts.dropFirst()) {
                 guard let top = stretches.filter({ $0.start <= start && end <= $0.end }).max(by: { $0.line < $1.line }) else { continue }
-                bands.append(Band(edge: edge, start: start, end: end, rgb: palette.color(for: top.color?.rgb ?? LineBadge.automaticColor(of: top.line))))
+                let rgb = safe[top.line] ?? palette.color(for: own(top.line, top.color))
+                bands.append(Band(edge: edge, start: start, end: end, rgb: rgb))
             }
         }
         self.bands = bands.sorted { ($0.edge, $0.start) < ($1.edge, $1.start) }
     }
 
-    /// The bands of `world`'s lines through `palette`.
+    /// The bands of `world`'s lines through `palette`, each line in the
+    /// colour the 2D map draws it in (decision 1706).
     public init(world: GameWorld, palette: LinePalette) {
-        self.init(lines: LineMap(world: world), palette: palette)
+        let colours = palette == .colourBlindSafe ? palette.distinctSafeColors(for: world.lines) : nil
+        self.init(lines: LineMap(world: world), palette: palette, colours: colours)
     }
 
     /// The bands on `edge`, along it.

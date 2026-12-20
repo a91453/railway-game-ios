@@ -194,3 +194,151 @@ public enum LinePalette: String, CaseIterable, Sendable {
         }
     }
 }
+
+// MARK: - Decision 1706: no two lines of one map in one safe colour
+
+extension LinePalette {
+    /// The light map's track colour (the app's `Palette.track`), which a
+    /// line drawn over it is told apart from (``needsTrackContrastOutline(rgb:against:)``).
+    public static let lightTrackRGB = 0x10917F
+
+    /// The palette the map draws in: the colour-blind-safe one when the
+    /// system's Differentiate Without Colour is on, whatever the player
+    /// chose in the app, else the player's.
+    public func effective(differentiateWithoutColor: Bool) -> LinePalette {
+        differentiateWithoutColor ? .colourBlindSafe : self
+    }
+
+    /// The colour each of `lines` (in this order) is drawn in on one map.
+    /// ``standard``: each line's own. ``colourBlindSafe``: first each line
+    /// whose nearest safe colour (``safeColor(for:)``) no line before it
+    /// took keeps it; then each of the rest takes the safe colour no line
+    /// has yet that is nearest its own (CIEDE2000), so up to eight lines
+    /// are eight colours (Kaohsiung's red line and the Western Line's
+    /// south, both vermillion before); past eight, the safe colour fewest
+    /// lines have, the nearest of those. The same lines in the same order
+    /// always give the same colours.
+    public func distinctSafeColors(for lines: [(id: String, rgb: Int)]) -> [Int] {
+        switch self {
+        case .standard: lines.map(\.rgb)
+        case .colourBlindSafe: Self.allocateSafeColors(lines.map(\.rgb))
+        }
+    }
+
+    /// ``distinctSafeColors(for:)`` of plain colours, in order.
+    public func distinctSafeColors(for rgbs: [Int]) -> [Int] {
+        distinctSafeColors(for: rgbs.enumerated().map { (id: String($0.offset), rgb: $0.element) })
+    }
+
+    /// The colour each of `lines` is drawn in on one map, keyed by line:
+    /// its own colour, or the app's pick from its ID (``LineBadge/automaticColor(of:)``),
+    /// through ``distinctSafeColors(for:)`` in the lines' order.
+    public func distinctSafeColors(
+        for lines: [ServiceLine], automaticColor: (LineID) -> Int = LineBadge.automaticColor(of:)
+    ) -> [LineID: Int] {
+        let colours = distinctSafeColors(for: lines.map { (id: String($0.id.rawValue), rgb: $0.color?.rgb ?? automaticColor($0.id)) })
+        return Dictionary(zip(lines.map(\.id), colours), uniquingKeysWith: { first, _ in first })
+    }
+
+    static func allocateSafeColors(_ rgbs: [Int]) -> [Int] {
+        var assigned = [Int?](repeating: nil, count: rgbs.count)
+        var uses = [Int: Int]()
+        // Each line keeps its nearest safe colour when no line before it
+        // took it.
+        for (index, rgb) in rgbs.enumerated() {
+            let preferred = safeColor(for: rgb)
+            if uses[preferred, default: 0] == 0 {
+                assigned[index] = preferred
+                uses[preferred] = 1
+            }
+        }
+        // The rest take the nearest of the colours fewest lines have.
+        for (index, rgb) in rgbs.enumerated() where assigned[index] == nil {
+            let fewest = safeColors.map { uses[$0, default: 0] }.min() ?? 0
+            let candidates = safeColors.filter { uses[$0, default: 0] == fewest }
+            var best = candidates[0], bestDistance = Double.infinity
+            for candidate in candidates {
+                let distance = ciede2000(rgbA: rgb, rgbB: candidate)
+                if distance < bestDistance {
+                    best = candidate
+                    bestDistance = distance
+                }
+            }
+            assigned[index] = best
+            uses[best, default: 0] += 1
+        }
+        return assigned.map { $0 ?? safeColors[0] }
+    }
+
+    /// Whether a line of colour `rgb` is hard to tell from the track under
+    /// it, `trackRGB`: CIEDE2000 under 10 (the Southlink Line's teal and
+    /// the Keihan Main Line's green on the light map's teal track), so the
+    /// map draws a dark edge round it.
+    public static func needsTrackContrastOutline(rgb: Int, against trackRGB: Int = lightTrackRGB) -> Bool {
+        ciede2000(rgbA: rgb, rgbB: trackRGB) < 10
+    }
+
+    /// The CIEDE2000 colour difference (Sharma, Wu and Dalal 2005) of two
+    /// sRGB colours, through CIELAB with the D65 white.
+    public static func ciede2000(rgbA: Int, rgbB: Int) -> Double {
+        let (l1, a1, b1) = lab(rgbA), (l2, a2, b2) = lab(rgbB)
+        let c1 = (a1 * a1 + b1 * b1).squareRoot(), c2 = (a2 * a2 + b2 * b2).squareRoot()
+        let meanC = (c1 + c2) / 2
+        let meanC7 = pow(meanC, 7)
+        let g = 0.5 * (1 - (meanC7 / (meanC7 + pow(25, 7))).squareRoot())
+        let a1p = (1 + g) * a1, a2p = (1 + g) * a2
+        let c1p = (a1p * a1p + b1 * b1).squareRoot(), c2p = (a2p * a2p + b2 * b2).squareRoot()
+        func hue(_ b: Double, _ a: Double) -> Double {
+            guard a != 0 || b != 0 else { return 0 }
+            let h = atan2(b, a) * 180 / .pi
+            return h < 0 ? h + 360 : h
+        }
+        let h1 = hue(b1, a1p), h2 = hue(b2, a2p)
+        let deltaL = l2 - l1, deltaC = c2p - c1p
+        var deltaH = 0.0
+        if c1p * c2p != 0 {
+            deltaH = h2 - h1
+            if deltaH > 180 { deltaH -= 360 } else if deltaH < -180 { deltaH += 360 }
+        }
+        let deltaBigH = 2 * (c1p * c2p).squareRoot() * sin(deltaH * .pi / 360)
+        let meanL = (l1 + l2) / 2, meanCp = (c1p + c2p) / 2
+        let meanH: Double
+        if c1p * c2p == 0 {
+            meanH = h1 + h2
+        } else if abs(h1 - h2) <= 180 {
+            meanH = (h1 + h2) / 2
+        } else {
+            meanH = h1 + h2 < 360 ? (h1 + h2 + 360) / 2 : (h1 + h2 - 360) / 2
+        }
+        func cosDegrees(_ x: Double) -> Double { cos(x * .pi / 180) }
+        let t = 1 - 0.17 * cosDegrees(meanH - 30) + 0.24 * cosDegrees(2 * meanH)
+            + 0.32 * cosDegrees(3 * meanH + 6) - 0.20 * cosDegrees(4 * meanH - 63)
+        let deltaTheta = 30 * exp(-pow((meanH - 275) / 25, 2))
+        let meanCp7 = pow(meanCp, 7)
+        let rc = 2 * (meanCp7 / (meanCp7 + pow(25, 7))).squareRoot()
+        let lightness = pow(meanL - 50, 2)
+        let sl = 1 + 0.015 * lightness / (20 + lightness).squareRoot()
+        let sc = 1 + 0.045 * meanCp
+        let sh = 1 + 0.015 * meanCp * t
+        let rt = -sin(2 * deltaTheta * .pi / 180) * rc
+        let l = deltaL / sl, c = deltaC / sc, h = deltaBigH / sh
+        return (l * l + c * c + h * h + rt * c * h).squareRoot()
+    }
+
+    /// CIELAB (D65) of an sRGB colour 0xRRGGBB.
+    static func lab(_ rgb: Int) -> (Double, Double, Double) {
+        func linear(_ shift: Int) -> Double {
+            let c = Double((rgb >> shift) & 0xFF) / 255
+            return c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4)
+        }
+        let r = linear(16), g = linear(8), b = linear(0)
+        let x = 0.4124564 * r + 0.3575761 * g + 0.1804375 * b
+        let y = 0.2126729 * r + 0.7151522 * g + 0.0721750 * b
+        let z = 0.0193339 * r + 0.1191920 * g + 0.9503041 * b
+        func f(_ t: Double) -> Double {
+            t > 216.0 / 24389 ? cbrt(t) : (24389.0 / 27 * t + 16) / 116
+        }
+        let fx = f(x / 0.95047), fy = f(y), fz = f(z / 1.08883)
+        return (116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz))
+    }
+}

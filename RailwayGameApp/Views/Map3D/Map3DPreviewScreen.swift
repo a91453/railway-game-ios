@@ -122,6 +122,13 @@ struct Map3DPreviewScreen: View {
     /// the top row so the middle of the screen stays clear.
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @AppStorage(LinePalette.key) private var linePalette: LinePalette = .standard
+    /// Decision 1706: the system's Differentiate Without Colour draws the
+    /// lines' bands in the colour-blind-safe palette, no two lines in one
+    /// colour (``LinePalette/effective(differentiateWithoutColor:)``).
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
+    private var scenePalette: LinePalette {
+        linePalette.effective(differentiateWithoutColor: differentiateWithoutColor)
+    }
     /// Decision 238's later note: the 3D look chosen in Settings; decision
     /// 365: Off (opened from Settings anyway) draws as Battery Saver.
     @AppStorage(Map3DQuality.key) private var quality: Map3DQuality = .forThisDevice
@@ -365,8 +372,8 @@ struct Map3DPreviewScreen: View {
             guard let builtMiniMap = await MiniMap.build(world: world), !Task.isCancelled else { return }
             miniMap = builtMiniMap
         }
-        .task(id: Map3DSceneKey(world: session.map3DWorld, hasHeights: session.heights != nil, hasRailways: session.railways != nil, focus: focus, palette: linePalette, facades: Map3DQuality.scenesKeepFacades, vintageLines: session.vintageLineIDs, mapPackChanges: MapPackDownloads.changes).pinningWeek(to: quickBuildTool != nil ? built?.key : nil)) {
-            let made = await Map3DSceneCache.shared.scene(for: session, focus: focus, palette: linePalette, base: built, pinWeek: quickBuildTool != nil)
+        .task(id: Map3DSceneKey(world: session.map3DWorld, hasHeights: session.heights != nil, hasRailways: session.railways != nil, focus: focus, palette: scenePalette, facades: Map3DQuality.scenesKeepFacades, vintageLines: session.vintageLineIDs, mapPackChanges: MapPackDownloads.changes).pinningWeek(to: quickBuildTool != nil ? built?.key : nil)) {
+            let made = await Map3DSceneCache.shared.scene(for: session, focus: focus, palette: scenePalette, base: built, pinWeek: quickBuildTool != nil)
             // A newer world or the heights file started another build: a
             // cancelled one may finish after it and must not replace it.
             // Decision 1451: a first build cancelled unbuilt brings none.
@@ -398,16 +405,16 @@ struct Map3DPreviewScreen: View {
         // heights and labels of the world it glides to.
         .onChange(of: session.glideKey, initial: true) { _, key in
             guard !key.goesOn else { return }
-            feed.update(session: session, palette: linePalette)
+            feed.update(session: session, palette: scenePalette)
         }
         // Decision 795: a line put in the Christmas livery, or out of it,
         // at once, paused too.
         .onChange(of: session.christmasLiveryLines) { _, _ in
-            feed.update(session: session, palette: linePalette)
+            feed.update(session: session, palette: scenePalette)
         }
         // Decision 983: and a line's trains repainted.
         .onChange(of: session.trainPaintChosen) { _, _ in
-            feed.update(session: session, palette: linePalette)
+            feed.update(session: session, palette: scenePalette)
         }
         .onChange(of: session.realClockKey, initial: true) { _, key in
             // CABVIEW-2 (decision 379 續三): over the game loop's whole
@@ -418,7 +425,7 @@ struct Map3DPreviewScreen: View {
             feed.updateRealClock(world: session.map3DWorld, shown: showsRealTrains,
                                  glides: !session.map3DWorld.clock.isPaused && !reduceMotion)
             // Decision 400, 10i-6: and the player's buses with it.
-            feed.updateBuses(world: session.map3DWorld, palette: linePalette, roads: session.busRoads, glides: !session.map3DWorld.clock.isPaused && !reduceMotion)
+            feed.updateBuses(world: session.map3DWorld, palette: scenePalette, roads: session.busRoads, glides: !session.map3DWorld.clock.isPaused && !reduceMotion)
         }
         // Decision 517 續: a station picked on the 2D map keeps its tag here,
         // once the scene is up to stand it on.
