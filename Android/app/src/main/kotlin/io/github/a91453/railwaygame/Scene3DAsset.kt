@@ -51,7 +51,16 @@ object Scene3DAsset {
      */
     fun loadPack(file: File): Map<String, PackedMesh3D> = loadPack(file.readBytes())
 
-    fun loadPack(raw: ByteArray): Map<String, PackedMesh3D> {
+    /**
+     * Decision 1721: only the meshes [include] names, the others' bytes
+     * skipped without a buffer (a regional pack's trains, not its landmarks).
+     */
+    fun loadPack(file: File, include: (name: String) -> Boolean): Map<String, PackedMesh3D> =
+        loadPack(file.readBytes(), include)
+
+    fun loadPack(raw: ByteArray): Map<String, PackedMesh3D> = loadPack(raw) { true }
+
+    fun loadPack(raw: ByteArray, include: (name: String) -> Boolean): Map<String, PackedMesh3D> {
         val buf = ByteBuffer.wrap(raw).order(ByteOrder.LITTLE_ENDIAN)
         require(raw.size >= M3DA_HEADER_BYTES) { "M3DA pack too small: ${raw.size} bytes" }
         require(
@@ -85,6 +94,10 @@ object Scene3DAsset {
             val vBytes = vCount * VERTEX_STRIDE_BYTES
             val iBytes = iCount * Int.SIZE_BYTES
             val vPos = buf.position()
+            if (!include(name)) {
+                buf.position(vPos + vBytes + iBytes)
+                return@repeat
+            }
             val vDirect = ByteBuffer.allocateDirect(vBytes).order(ByteOrder.nativeOrder())
             vDirect.put(raw, vPos, vBytes)
             vDirect.flip()
