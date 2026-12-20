@@ -1,0 +1,230 @@
+name: Mirror Swift Linux image to GHCR
+
+# Decision 1665: mirror the official Linux Swift 6.4 container images to this
+# repository's own GitHub Container Registry namespace
+# (`ghcr.io/a91453/railway-game-swift`) so CI workflows no longer depend on
+# anonymous pulls from Docker Hub or AWS ECR Public (which both enforce shared
+# NAT rate limits on GitHub-hosted runners).
+#
+# - Mirrors `6.4-noble` (for `ci.yml`, tracking the latest 6.4.x patch) and
+#   `6.4.4-noble` (pinned tag aligned with the Swift 6.4.4 Android SDK).
+# - Uses `docker buildx imagetools create` for direct registry-to-registry
+#   multi-arch (`linux/amd64`, `linux/arm64`) manifest/blob copying without
+#   pulling image layers to the runner's disk.
+# - Attaches `org.opencontainers.image.source` to the OCI Image Index so GHCR
+#   links the package to this public repository.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tags:
+        description: Space-separated upstream swift tags to mirror
+        type: string
+        default: '6.4-noble 6.4.4-noble'
+      force:
+        description: Re-push even when linux/amd64 and linux/arm64 digests already match
+        type: boolean
+        default: false
+  # Monthly refresh on the 1st at 02:17 Taiwan time (18:17 UTC) to pick up
+  # Swift 6.4.x patch releases and Ubuntu base security updates.
+  schedule:
+    - cron: '17 18 1 * *'
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: mirror-swift-image
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  mirror:
+    name: Mirror Swift Linux images to GHCR
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      IMAGE_NAME: railway-game-swift
+      TAGS_INPUT: ${{ inputs.tags || '6.4-noble 6.4.4-noble' }}
+      FORCE_PUSH: ${{ inputs.force || 'false' }}
+    steps:
+      - name: Log in to GitHub Container Registry
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<<"$GHCR_TOKEN"
+
+      - name: Mirror multi-arch Swift images
+        id: mirror
+        run: |
+          set -euo pipefail
+
+          owner_lc="${GITHUB_REPOSITORY_OWNER,,}"
+          repo_url="https://github.com/${GITHUB_REPOSITORY}"
+          target_repo="ghcr.io/${owner_lc}/${IMAGE_NAME}"
+          upstreams=(
+            "docker.io/library/swift"
+            "public.ecr.aws/docker/library/swift"
+          )
+
+          extract_platform_digests() {
+            jq -r '
+              [
+                .manifests[]?
+                | select(.platform.os == "linux" and (.platform.architecture == "amd64" or .platform.architecture == "arm64"))
+                | "\(.platform.os)/\(.platform.architecture)=\(.digest)"
+              ]
+              | sort
+              | join(",")
+            '
+          }
+
+          # Validate all requested tags before touching any registry.
+          read -r -a tags <<<"$TAGS_INPUT"
+          if [[ "${#tags[@]}" -eq 0 ]]; then
+            echo "::error::No tags specified to mirror."
+            exit 1
+          fi
+          for tag in "${tags[@]}"; do
+            if [[ ! "$tag" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$ ]]; then
+              echo "::error::Invalid container tag: $tag"
+              exit 1
+            fi
+          done
+
+          {
+            echo "### Swift Linux image mirror (${target_repo})"
+            echo
+            echo "| Tag | Source | Status | Platform digests (\`linux/amd64\`, \`linux/arm64\`) |"
+            echo "| --- | --- | --- | --- |"
+          } >>"$GITHUB_STEP_SUMMARY"
+
+          for tag in "${tags[@]}"; do
+            target="${target_repo}:${tag}"
+            echo "=== Processing ${target} ==="
+
+            # Resolve upstream manifest with fallback and backoff.
+            upstream_src=""
+            upstream_digests=""
+            err_file="$RUNNER_TEMP/imagetools-inspect.err"
+            for attempt in 1 2 3; do
+              for base in "${upstreams[@]}"; do
+                candidate="${base}:${tag}"
+                echo "Inspecting upstream ${candidate} (attempt ${attempt})..."
+                if raw="$(docker buildx imagetools inspect --raw "$candidate" 2>"$err_file")"; then
+                  digests="$(extract_platform_digests <<<"$raw" 2>>"$err_file" || true)"
+                  if [[ "$digests" == *"linux/amd64=sha256:"* && "$digests" == *"linux/arm64=sha256:"* ]]; then
+                    upstream_src="$candidate"
+                    upstream_digests="$digests"
+                    break 2
+                  fi
+                  echo "::warning::${candidate} did not list both linux/amd64 and linux/arm64 manifests; trying next source."
+                else
+                  echo "::warning::Failed to inspect ${candidate}: $(tr '\n' ' ' <"$err_file")"
+                fi
+              done
+              if [[ "$attempt" -lt 3 ]]; then
+                sleep $((attempt * 5))
+              fi
+            done
+
+            if [[ -z "$upstream_src" ]]; then
+              echo "::error::Could not inspect ${tag} from any upstream registry."
+              exit 1
+            fi
+
+            # Skip pushing when GHCR already matches upstream platform digests and source annotation.
+            current_digests=""
+            current_source=""
+            if current_raw="$(docker buildx imagetools inspect --raw "$target" 2>/dev/null)"; then
+              current_digests="$(extract_platform_digests <<<"$current_raw")"
+              current_source="$(jq -r '.annotations["org.opencontainers.image.source"] // ""' <<<"$current_raw")"
+            fi
+
+            if [[ "$FORCE_PUSH" != "true" && "$current_digests" == "$upstream_digests" && "$current_source" == "$repo_url" ]]; then
+              echo "${target} is already up to date (${upstream_digests})."
+              echo "| \`${tag}\` | \`${upstream_src}\` | Up to date (skipped) | \`${upstream_digests}\` |" >>"$GITHUB_STEP_SUMMARY"
+              continue
+            fi
+
+            # Copy multi-arch image directly between registries with OCI source annotation.
+            pushed_from=""
+            for attempt in 1 2 3; do
+              # Try the upstream that already succeeded first, then the remaining upstream(s).
+              ordered_sources=("$upstream_src")
+              for base in "${upstreams[@]}"; do
+                candidate="${base}:${tag}"
+                [[ "$candidate" == "$upstream_src" ]] || ordered_sources+=("$candidate")
+              done
+              for src in "${ordered_sources[@]}"; do
+                echo "Copying ${src} -> ${target} (attempt ${attempt})..."
+                if docker buildx imagetools create \
+                  --tag "$target" \
+                  --annotation "index:org.opencontainers.image.source=${repo_url}" \
+                  --annotation "index:org.opencontainers.image.description=Official Linux Swift container image mirror for ${GITHUB_REPOSITORY} CI" \
+                  "$src"; then
+                  pushed_from="$src"
+                  break 2
+                fi
+                echo "::warning::Copy from ${src} failed on attempt ${attempt}."
+              done
+              if [[ "$attempt" -lt 3 ]]; then
+                sleep $((attempt * 5))
+              fi
+            done
+
+            if [[ -z "$pushed_from" ]]; then
+              echo "::error::Failed to mirror ${tag} to ${target} from all upstreams."
+              exit 1
+            fi
+
+            # Verify the pushed manifest preserves both linux/amd64 and linux/arm64 digests.
+            pushed_raw="$(docker buildx imagetools inspect --raw "$target")"
+            pushed_digests="$(extract_platform_digests <<<"$pushed_raw")"
+            if [[ "$pushed_digests" != "$upstream_digests" ]]; then
+              echo "::error::Digest mismatch after mirroring ${target}: expected '${upstream_digests}', got '${pushed_digests}'."
+              exit 1
+            fi
+
+            echo "Mirrored ${target} from ${pushed_from} (${pushed_digests})."
+            echo "| \`${tag}\` | \`${pushed_from}\` | Mirrored | \`${pushed_digests}\` |" >>"$GITHUB_STEP_SUMMARY"
+          done
+
+      - name: Log out of GitHub Container Registry
+        if: always()
+        run: docker logout ghcr.io || true
+
+      - name: Verify anonymous GHCR pullability
+        if: success()
+        run: |
+          set -euo pipefail
+          owner_lc="${GITHUB_REPOSITORY_OWNER,,}"
+          target_repo="ghcr.io/${owner_lc}/${IMAGE_NAME}"
+          read -r -a tags <<<"$TAGS_INPUT"
+
+          echo >>"$GITHUB_STEP_SUMMARY"
+          echo "#### Anonymous pull verification" >>"$GITHUB_STEP_SUMMARY"
+          echo >>"$GITHUB_STEP_SUMMARY"
+
+          all_public=true
+          for tag in "${tags[@]}"; do
+            target="${target_repo}:${tag}"
+            if docker buildx imagetools inspect "$target" >/dev/null 2>&1; then
+              echo "Anonymous pull OK: ${target}"
+              echo "- \`${target}\`: anonymous pull OK (public)" >>"$GITHUB_STEP_SUMMARY"
+            else
+              all_public=false
+              echo "::warning::${target} is not anonymously pullable yet. Set package visibility to Public at https://github.com/users/${owner_lc}/packages/container/${IMAGE_NAME}/settings before switching ci.yml."
+              echo "- \`${target}\`: NOT anonymously pullable (check package visibility settings)" >>"$GITHUB_STEP_SUMMARY"
+            fi
+          done
+
+          if [[ "$all_public" == "true" ]]; then
+            echo "All mirrored tags are publicly pullable without credentials."
+          fi
