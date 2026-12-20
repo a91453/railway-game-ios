@@ -604,6 +604,12 @@ def _point_triangle(points, tri):
     return best
 
 
+def _off_sidewalls(triangles: np.ndarray, wall: float) -> np.ndarray:
+    """只有三點都在同一側牆才排除，保留跨兩側牆的平頭正面。"""
+    z = triangles[:, :, 2]
+    return ~((z.min(1) >= wall) | (z.max(1) <= -wall))
+
+
 def nose(car: Car, old: np.ndarray, nose_from: float, above: float = NOSE_ABOVE):
     """新車鼻與舊版的距離，左右分開。只比離軌面 `above` 以上、門 node 與全寬直側牆以外的
     車殼（轉向架只平移不縮放、車鼻外露的連結器轉檔時拿掉、門與側牆的窗格是轉檔新切的，
@@ -613,8 +619,8 @@ def nose(car: Car, old: np.ndarray, nose_from: float, above: float = NOSE_ABOVE)
     cut = nose_from - car.hi[0]
     body = np.array(["-door-" not in name for name in car.node])  # 門是轉檔新切的，不和舊版比
     wall = 0.99 * car.half_width  # 全寬的直側牆不算車鼻（轉檔會在那裡切門、加窗格）
-    new = new[body & (new[:, :, 0].max(1) > cut) & (new.mean(1)[:, 1] > above) & (np.abs(new[:, :, 2]).min(1) < wall)]
-    old = old[(old[:, :, 0].max(1) > cut - 0.3) & (old.mean(1)[:, 1] > above - 0.05) & (np.abs(old[:, :, 2]).min(1) < wall)]
+    new = new[body & (new[:, :, 0].max(1) > cut) & (new.mean(1)[:, 1] > above) & _off_sidewalls(new, wall)]
+    old = old[(old[:, :, 0].max(1) > cut - 0.3) & (old.mean(1)[:, 1] > above - 0.05) & _off_sidewalls(old, wall)]
     sample = np.concatenate([new.reshape(-1, 3), new.mean(1)])
     sample = sample[sample[:, 0] > cut + 0.3][:: max(1, len(sample) // 300)]
     best = (np.inf, 0.0)

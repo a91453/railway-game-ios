@@ -164,6 +164,7 @@ fun FilamentMap3D(
      */
     onCameraOrbit: ((CameraOrbitalState) -> Unit)? = null,
     modifier: Modifier = Modifier,
+    regionFlow: StateFlow<WorldRegionInfo?>? = null,
 ) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -181,6 +182,13 @@ fun FilamentMap3D(
         )
     }
 
+    LaunchedEffect(controller, regionFlow) {
+        if (regionFlow == null) {
+            controller.showTaipeiDecor(true) // Standalone demo without a session.
+        } else {
+            regionFlow.collect { controller.showTaipeiDecor(isTaipeiBasinRegion(it)) }
+        }
+    }
     LaunchedEffect(controller, frameFlow) {
         frameFlow.collect { controller.updateFrame(it) }
     }
@@ -500,7 +508,6 @@ private class FilamentTaipeiController(
                 .receiveShadows(true)
                 .culling(false)
                 .build(engine, landmarkEntity)
-            scene.addEntity(landmarkEntity)
         }
 
         val trainKeys = listOf(
@@ -533,14 +540,31 @@ private class FilamentTaipeiController(
         }
         // Showcase consists gliding along the Taipei Main Station elevated viaduct (z = -58 m, y = 16.2 m)
         if (cEmu != null && mEmu != null) {
-            showcaseConsists.add(createConsist(cEmu, mEmu, cars = 6, carPitch = 20.6f))
+            showcaseConsists.add(createConsist(cEmu, mEmu, cars = 6, carPitch = 20.6f, attach = false))
         }
         if (c2000 != null && m2000 != null) {
-            showcaseConsists.add(createConsist(c2000, m2000, cars = 4, carPitch = 20.5f))
+            showcaseConsists.add(createConsist(c2000, m2000, cars = 4, carPitch = 20.5f, attach = false))
         }
     }
 
-    private fun createConsist(cab: GpuMesh, mid: GpuMesh, cars: Int, carPitch: Float): ConsistEntities {
+    private var taipeiDecorVisible = false
+
+    fun showTaipeiDecor(visible: Boolean) {
+        if (destroyed || taipeiDecorVisible == visible) return
+        taipeiDecorVisible = visible
+        fun update(entity: Int) {
+            if (visible) scene.addEntity(entity) else scene.remove(entity)
+        }
+        if (landmarkEntity != 0) update(landmarkEntity)
+        for (consist in showcaseConsists) {
+            for (entity in consist.entities) update(entity)
+            trainTriangles += if (visible) consist.triangles else -consist.triangles
+        }
+    }
+
+    private fun createConsist(
+        cab: GpuMesh, mid: GpuMesh, cars: Int, carPitch: Float, attach: Boolean = true,
+    ): ConsistEntities {
         val tm = engine.transformManager
         var triangles = 0
         val entities = IntArray(cars) { idx ->
@@ -557,11 +581,11 @@ private class FilamentTaipeiController(
             tm.create(e)
             // Start parked far below ground until positioned
             tm.setTransform(tm.getInstance(e), HIDDEN_MATRIX)
-            scene.addEntity(e)
+            if (attach) scene.addEntity(e)
             triangles += mesh.triangles
             e
         }
-        trainTriangles += triangles
+        if (attach) trainTriangles += triangles
         return ConsistEntities(entities, carPitch, triangles)
     }
 
@@ -1189,7 +1213,7 @@ private class FilamentTaipeiController(
         val elapsed = System.nanoTime() - fpsWindowStartNanos
         if (elapsed >= 500_000_000L) {
             val fps = ((frameCounter * 1_000_000_000L) / elapsed).toInt()
-            val totalTris = landmarkTriangles + corridorTriangles + trainTriangles
+            val totalTris = corridorTriangles + trainTriangles + (if (taipeiDecorVisible) landmarkTriangles else 0)
             onStats(Stats3D(backendLabel, fps, lastRenderDurationMs, totalTris))
             if (fpsWindowStartNanos > 0L) {
                 Log.i(TAG, "stats: $backendLabel fps=$fps lowPower=$lowPowerMode cpu=${"%.2f".format(lastRenderDurationMs)}ms vp=${viewportWidth}x${viewportHeight} tris=$totalTris drew=$drew")
@@ -1285,12 +1309,12 @@ private class FilamentTaipeiController(
         // 2. Smooth showcase studio trains gliding on Taipei Main Station elevated viaduct
         //    (z = -58 +/- 2.2 m, y = 16.2 m) right beside Taipei Main Station & Shin Kong Tower
         val elapsedSec = ((frameTimeNanos - startWallNanos) / 1_000_000_000.0).toFloat()
-        if (showcaseConsists.size >= 1) {
+        if (taipeiDecorVisible && showcaseConsists.size >= 1) {
             // Westbound TRA EMU3000 (6 cars) gliding past Taipei Main Station
             val xEmu = 320f - ((elapsedSec * 22f) % 1400f)
             placeConsist(tm, showcaseConsists[0], xEmu, 16.2f, -60.2f, PI.toFloat(), 20.6f)
         }
-        if (showcaseConsists.size >= 2) {
+        if (taipeiDecorVisible && showcaseConsists.size >= 2) {
             // Eastbound Taoyuan Airport MRT 2000 Express (4 cars)
             val xMrt = -60f + ((elapsedSec * 26f) % 1400f)
             placeConsist(tm, showcaseConsists[1], xMrt, 16.2f, -55.8f, 0f, 20.5f)
@@ -1580,3 +1604,9 @@ private class FilamentTaipeiController(
         }
     }
 }
+
+// Inclusive E7 bounds mirror Scene3DBuilder.isTaipeiWorld.
+internal fun isTaipeiBasinRegion(region: WorldRegionInfo?): Boolean =
+    region?.regionId == "taiwan" &&
+        region.anchorLongitudeE7 in 1_205_000_000L..1_222_000_000L &&
+        region.anchorLatitudeE7 in 245_000_000L..256_000_000L

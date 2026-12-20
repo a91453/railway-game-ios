@@ -598,11 +598,8 @@ public enum Scene3DBuilder {
         mesh.vertices.reserveCapacity(90_000)
         mesh.indices.reserveCapacity(140_000)
 
-        // Decision 1366: explicit opt-in only. Non-quad worlds skip all quad
-        // paths in O(1) and emit bit-for-bit identical vertices & indices.
         let quadSpecs = QuadSceneLayoutRegistry.activeSpecs(in: world)
-        let hasQuad = !quadSpecs.isEmpty
-        let applyTaipeiDecor = !hasQuad || isTaipeiWorld(world)
+        let applyTaipeiDecor = isTaipeiWorld(world)
         let isTaipeiFocus = (centerX * centerX + centerZ * centerZ) < 7_000.0 * 7_000.0
 
         // 1. Terrain mesh: crisp 120 m grid over active region + wide horizon skirt.
@@ -612,7 +609,7 @@ public enum Scene3DBuilder {
         )
 
         // 2. Major Taipei avenues & riverside boulevards (ground ribbons).
-        //    Suppressed on non-Taipei quad worlds (decision 1366).
+        //    Suppressed on non-Taipei worlds (decision 1682).
         if isTaipeiFocus && applyTaipeiDecor {
             addTaipeiAvenues(world: world, origin: origin, mesh: &mesh)
         }
@@ -981,7 +978,7 @@ public enum Scene3DBuilder {
         // (Civic Blvd / Tamsui River rail corridor) when focusing on Taipei so the
         // first 3D Taipei picture displays elevated tracks + live trains right beside
         // Taipei Main Station & Shin Kong Life Tower.
-        // Suppressed on non-Taipei quad worlds (decision 1366).
+        // Suppressed on non-Taipei worlds (decision 1682).
         if applyTaipeiDecor && (centerX * centerX + centerZ * centerZ) < 6_000.0 * 6_000.0 {
             let yRail: Float = 16.2
             let zLine: Float = -58.0
@@ -1597,7 +1594,7 @@ public enum Scene3DBuilder {
         // 5b. Deterministic low-poly Taipei urban blocks around Taipei Main Station
         //     and Xinyi / Taipei 101 so the Taipei 3D vista has authentic urban density
         //     around the real GamePresentation landmarks.
-        //     Skipped on non-Taipei quad worlds (decision 1366).
+        //     Skipped on non-Taipei worlds (decision 1682).
         guard applyTaipeiDecor else { return }
         struct District {
             let cx: Float, cz: Float, halfSpanX: Float, halfSpanZ: Float, step: Float, maxHeight: Float
