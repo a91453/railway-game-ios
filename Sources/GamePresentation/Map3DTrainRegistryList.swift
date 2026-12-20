@@ -89,5 +89,6 @@ extension Map3DTrainRegistry {
         Map3DNagoya5050.registration,
         Map3DJRCentral315.registration,
         Map3DMeitetsu2200.registration,
+        Map3DJREastE2330.registration,
     ]
 }

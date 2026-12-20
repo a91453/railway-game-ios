@@ -482,6 +482,12 @@ public enum Map3DTrainDoors {
         add(Map3DMeitetsu2200.key, meshes: ["head": "meitetsu-2200-cab-special", "fourth": "meitetsu-2200-mid-special",
                                             "car": "meitetsu-2200-mid-general", "panto": "meitetsu-2200-mid-general-panto",
                                             "tail": "meitetsu-2200-cab-general"], turning: back)
+        // Decision 1696: the E233-0's Green cars 4 and 5 are one mesh, car 5
+        // (fourth) turned round to couple back to back; the tail turns too.
+        add(Map3DJREastE2330.key, meshes: ["head": "jreast-e233-0-cab", "car": "jreast-e233-0-mid",
+                                           "panto": "jreast-e233-0-mid-panto", "centre": "jreast-e233-0-green",
+                                           "fourth": "jreast-e233-0-green", "tail": "jreast-e233-0-cab"],
+            turning: back.union(["fourth"]))
         return table
     }()
 
