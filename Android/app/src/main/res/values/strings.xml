@@ -291,4 +291,22 @@
     <string name="sources_disclaimer_body">This game is an independently made railway simulation. It is not affiliated with, sponsored by or endorsed by any real railway or public transport operator.</string>
     <string name="osm_attribution_label">© OpenStreetMap</string>
     <string name="osm_attribution_description">Map data © OpenStreetMap contributors. Opens sources and licences.</string>
+    <!-- Decision 1715: the train list's Fleet Overview tab and the line's train diagram. -->
+    <string name="trains_tab_list">Trains</string>
+    <string name="trains_tab_fleet">Fleet Overview</string>
+    <string name="fleet_size">Fleet Size</string>
+    <string name="fleet_in_service">In Service</string>
+    <string name="fleet_utilization">Utilization</string>
+    <string name="fleet_active_lines">Operating lines</string>
+    <string name="fleet_filter_all">All lines</string>
+    <string name="fleet_line_unknown">No line</string>
+    <string name="fleet_line_no_trains">No trains</string>
+    <string name="fleet_filter_empty">No train matches.</string>
+    <string name="line_tab_overview">Overview</string>
+    <string name="line_tab_diagram">Train diagram</string>
+    <string name="diagram_now">Now</string>
+    <string name="diagram_outbound">Outbound</string>
+    <string name="diagram_inbound">Inbound</string>
+    <string name="diagram_empty">The diagram appears once the line has two stations.</string>
+    <string name="diagram_a11y_fmt">Train diagram of %1$s</string>
 </resources>

@@ -136,7 +136,8 @@ class StringsAndWiringTest {
         val screen = source("GameScreen.kt")
         assertFalse(screen.contains("train3dCount ?: 0, 16)"))
         assertFalse(screen.contains("trackedTrainIndex"))
-        assertTrue(screen.contains("key = { index -> trainIdAt(liveFrame.trains3d, index) }"))
+        // Decision 1715: the list may be narrowed to a line, and is still keyed by the train's number.
+        assertTrue(screen.contains("key = { index -> trainIdAt(liveFrame.trains3d, rows[index]) }"))
         assertTrue(screen.contains("session.followTrain(id)"))
         assertTrue(screen.contains("followedTrainFlow = session.followedTrain"))
 
@@ -158,11 +159,12 @@ class StringsAndWiringTest {
         )
         val english = strings("values")
         // Decision 1703 added the 20 strings of the sources tab and the 3D map's OpenStreetMap credit;
-        // decision 1712 the clay overview switch's two.
-        assertEquals(273, english.size)
+        // decision 1712 the clay overview switch's two; decision 1715 the fleet overview's and
+        // the train diagram's 17.
+        assertEquals(290, english.size)
         for (folder in languages) {
             val table = strings(folder)
-            assertEquals("$folder: how many strings", 273, table.size)
+            assertEquals("$folder: how many strings", 290, table.size)
             for (name in needed) {
                 val text = table[name]
                 assertTrue("$folder lacks $name", text?.isNotBlank() == true)
@@ -354,6 +356,78 @@ class StringsAndWiringTest {
         val claySwitch = panels.indexOf("R.string.setting_clay_overview_title", settings)
         assertTrue("under the 3D display choices in Settings", tierHeading in settings until claySwitch)
         assertTrue(panels.contains("onToggle = { onClayOverviewChange(!clayOverview) },"))
+    }
+
+    @Test
+    fun fleetOverviewAndTrainDiagram_saidAsOnIos_andWired() {
+        // Decision 1715: the iOS wording (FleetOverviewSheet, TrainDiagramView and the Japanese table).
+        val expected = mapOf(
+            "trains_tab_list" to Triple("Trains", "列車", "列車"),
+            "trains_tab_fleet" to Triple("Fleet Overview", "車隊總覽", "車両一覧"),
+            "fleet_size" to Triple("Fleet Size", "車隊規模", "保有車両数"),
+            "fleet_in_service" to Triple("In Service", "運轉中", "運行中"),
+            "fleet_active_lines" to Triple("Operating lines", "營運中路線", "運行中の路線"),
+            "fleet_filter_all" to Triple("All lines", "全部路線", "全路線"),
+            "fleet_line_unknown" to Triple("No line", "未配屬路線", "路線なし"),
+            "fleet_line_no_trains" to Triple("No trains", "沒有列車", "列車なし"),
+            "fleet_filter_empty" to Triple("No train matches.", "沒有符合的列車。", "該当する列車はありません。"),
+            "line_tab_overview" to Triple("Overview", "總覽", "概要"),
+            "line_tab_diagram" to Triple("Train diagram", "運行圖", "列車ダイヤ"),
+            "diagram_now" to Triple("Now", "現在", "現在"),
+            "diagram_outbound" to Triple("Outbound", "去程", "往路"),
+            "diagram_inbound" to Triple("Inbound", "返程", "復路"),
+            "diagram_a11y_fmt" to Triple("Train diagram of %1\$s", "%1\$s 的運行圖", "%1\$sの列車ダイヤ"),
+        )
+        val en = strings("values")
+        val zh = strings("values-zh-rTW")
+        val ja = strings("values-ja")
+        for ((name, words) in expected) {
+            assertEquals(name, words.first, en.getValue(name))
+            assertEquals(name, words.second, zh.getValue(name))
+            assertEquals(name, words.third, ja.getValue(name))
+        }
+        for (name in listOf("fleet_utilization", "diagram_empty")) {
+            assertTrue(zh.getValue(name) != en.getValue(name))
+            assertTrue(ja.getValue(name) != en.getValue(name))
+        }
+
+        // The train panel: two tabs, the list narrowed by line, the overview's cards.
+        val screen = source("GameScreen.kt")
+        val leaf = screen.substring(
+            screen.indexOf("private fun TrainListPanelLeaf("),
+            screen.indexOf("private fun TrainListRow("),
+        )
+        assertTrue(leaf.contains("R.string.trains_tab_list"))
+        assertTrue(leaf.contains("R.string.trains_tab_fleet"))
+        assertTrue(leaf.contains("FleetOverviewContent("))
+        assertTrue(leaf.contains("TrainListLineFilter("))
+        assertTrue(leaf.contains("FleetOverviewMath.filterRows(liveFrame.trains3d, count, lineFilter, lineOf, knownLines)"))
+        assertTrue(leaf.contains("onFollow = { onFollowTrain(info.id) },"))
+        val panels = source("ui/panels/OperationalPanels.kt")
+        assertTrue(panels.contains("internal fun FleetOverviewContent("))
+        assertTrue(panels.contains("internal fun TrainListLineFilter("))
+        for (name in listOf("fleet_size", "fleet_in_service", "fleet_utilization", "fleet_active_lines",
+            "fleet_filter_all", "fleet_line_unknown", "fleet_line_no_trains")) {
+            assertTrue("$name is not shown", panels.contains("R.string.$name"))
+        }
+
+        // The line detail: Overview or the diagram, which reads the frame in a leaf of its own.
+        val detail = panels.substring(panels.indexOf("private fun LineDetailContent("), panels.indexOf("private fun LineDiagramLeaf("))
+        assertTrue(detail.contains("R.string.line_tab_overview"))
+        assertTrue(detail.contains("R.string.line_tab_diagram"))
+        assertTrue(detail.contains("LineDiagramLeaf("))
+        assertTrue(detail.contains("LineDispatchControlCard("))
+        assertFalse("the detail itself does not read the 10 Hz frame", detail.contains("frameFlow.collectAsStateWithLifecycle()"))
+        assertTrue(panels.contains("LineDiagramMath.build("))
+        assertTrue(panels.contains("LineDiagramView(diagram = diagram, lineName = line.name, lineColor = accent)"))
+        assertTrue(screen.contains("trainLinesFlow = ops.trainLinesFlow,\n            followedTrainFlow = ops.followedTrainFlow,\n        )\n        HudPanel.STATIONS"))
+        val view = source("ui/components/LineDiagramView.kt")
+        for (name in listOf("diagram_empty", "diagram_a11y_fmt", "diagram_now", "diagram_outbound", "diagram_inbound")) {
+            assertTrue("$name is not shown", view.contains("R.string.$name"))
+        }
+        // Direction by the stroke too, not by colour alone.
+        assertTrue(view.contains("PathEffect.dashPathEffect("))
+        assertTrue(view.contains("contentDescription = description"))
     }
 
     @Test

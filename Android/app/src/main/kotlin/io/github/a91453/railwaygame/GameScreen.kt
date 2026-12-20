@@ -46,6 +46,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -91,6 +92,7 @@ import io.github.a91453.railwaygame.ui.components.AlongHudPill
 import io.github.a91453.railwaygame.ui.components.AlongSafeHudBox
 import io.github.a91453.railwaygame.ui.components.AlongStatusBadge
 import io.github.a91453.railwaygame.ui.components.AlongTouchTargetBox
+import io.github.a91453.railwaygame.ui.components.AlongUnderlineTabs
 import io.github.a91453.railwaygame.ui.components.CtaStyle
 import io.github.a91453.railwaygame.ui.components.LocalPanelContentWidth
 import io.github.a91453.railwaygame.ui.components.LeaderPins3DOverlay
@@ -102,11 +104,13 @@ import io.github.a91453.railwaygame.ui.components.rememberPanelLayoutPolicy
 import io.github.a91453.railwaygame.ui.panels.AlongTrainBadge
 import io.github.a91453.railwaygame.ui.panels.BuildPanelLeaf
 import io.github.a91453.railwaygame.ui.panels.FinancePanelLeaf
+import io.github.a91453.railwaygame.ui.panels.FleetOverviewContent
 import io.github.a91453.railwaygame.ui.panels.FinanceStatusPillLeaf
 import io.github.a91453.railwaygame.ui.panels.LinesPanelLeaf
 import io.github.a91453.railwaygame.ui.panels.SETTINGS_TAB_SOURCES
 import io.github.a91453.railwaygame.ui.panels.SettingsSavesPanelContent
 import io.github.a91453.railwaygame.ui.panels.StationPanelLeaf
+import io.github.a91453.railwaygame.ui.panels.TrainListLineFilter
 import io.github.a91453.railwaygame.ui.theme.AlongTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.BufferOverflow
@@ -2874,6 +2878,9 @@ private fun PanelBody(
             onRemoveTrain = ops.onRemoveTrainFromLine,
             onSetLineHeadway = ops.onSetLineHeadway,
             onDismissFeedback = ops.onDismissFeedback,
+            frameFlow = frameFlow,
+            trainLinesFlow = ops.trainLinesFlow,
+            followedTrainFlow = ops.followedTrainFlow,
         )
         HudPanel.STATIONS -> StationPanelLeaf(
             stationDetailFlow = ops.stationDetailFlow,
@@ -3135,6 +3142,17 @@ private fun TrainListPanelLeaf(
     val c = AlongTheme.colors
     val liveFrame = frame
     val count = liveFrame?.train3dCount ?: 0
+    // Decision 1715: the list (as before) or the Fleet Overview, and the line the list is narrowed to.
+    var trainTab by rememberSaveable { mutableIntStateOf(TRAIN_TAB_LIST) }
+    var lineFilter by rememberSaveable { mutableStateOf<Int?>(null) }
+    val lineOf: (Long) -> Int? = { id -> TrainLineBadgeResolver.lineIndexOf(id, followed, trainLines) }
+    val overview = remember(liveFrame, lines, trainLines, followed) {
+        if (liveFrame == null) {
+            FleetOverviewMath.summarize(lines, emptyList())
+        } else {
+            FleetOverviewMath.summarize(lines, liveFrame.trains3d, liveFrame.train3dCount, lineOf)
+        }
+    }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         PanelHeader(
@@ -3143,7 +3161,25 @@ private fun TrainListPanelLeaf(
             subtitle = stringResource(R.string.panel_trains_subtitle),
             onClose = onClose,
         )
-        if (liveFrame == null || count == 0) {
+        AlongUnderlineTabs(
+            tabs = listOf(
+                stringResource(R.string.trains_tab_list),
+                stringResource(R.string.trains_tab_fleet),
+            ),
+            selectedIndex = trainTab,
+            onSelect = { trainTab = it },
+        )
+        if (trainTab == TRAIN_TAB_FLEET) {
+            FleetOverviewContent(
+                overview = overview,
+                lines = lines,
+                onShowLineTrains = { lineIndex ->
+                    lineFilter = lineIndex
+                    trainTab = TRAIN_TAB_LIST
+                },
+                onFollowTrain = { id -> onFollowTrain(id) },
+            )
+        } else if (liveFrame == null || count == 0) {
             Text(
                 text = stringResource(R.string.train_empty_list),
                 color = c.textTertiary,
@@ -3151,6 +3187,23 @@ private fun TrainListPanelLeaf(
                 modifier = Modifier.padding(vertical = 8.dp),
             )
         } else {
+            TrainListLineFilter(
+                overview = overview,
+                selectedLine = lineFilter,
+                onSelectLine = { lineFilter = it },
+            )
+            val knownLines = remember(lines) { lines.mapTo(HashSet()) { it.index } }
+            val rows = remember(liveFrame, lineFilter, trainLines, followed, knownLines) {
+                FleetOverviewMath.filterRows(liveFrame.trains3d, count, lineFilter, lineOf, knownLines)
+            }
+            if (rows.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.fleet_filter_empty),
+                    color = c.textTertiary,
+                    style = AlongTheme.typography.bodyCompact,
+                    modifier = Modifier.padding(vertical = 8.dp),
+                )
+            }
             // Its own bounded height: the panel around it scrolls too.
             LazyColumn(
                 modifier = Modifier
@@ -3159,10 +3212,10 @@ private fun TrainListPanelLeaf(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 items(
-                    count = count,
-                    key = { index -> trainIdAt(liveFrame.trains3d, index) },
+                    count = rows.size,
+                    key = { index -> trainIdAt(liveFrame.trains3d, rows[index]) },
                 ) { index ->
-                    val info = readTrain3DInfo(liveFrame, index)
+                    val info = readTrain3DInfo(liveFrame, rows[index])
                     TrainListRow(
                         info = info,
                         badge = TrainLineBadgeResolver.resolve(
@@ -3178,6 +3231,10 @@ private fun TrainListPanelLeaf(
         }
     }
 }
+
+/** Decision 1715: the train panel's two tabs. */
+private const val TRAIN_TAB_LIST = 0
+private const val TRAIN_TAB_FLEET = 1
 
 @Composable
 private fun TrainListRow(
