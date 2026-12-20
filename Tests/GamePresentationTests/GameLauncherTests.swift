@@ -101,7 +101,7 @@ final class GameLauncherTests: XCTestCase {
 
             launcher.returnToStart()
             let save = try XCTUnwrap(launcher.otherSaves.first { $0.id == "save-2026-10-02 120000.json" })
-            launcher.delete(save)
+            await launcher.delete(save).value
             XCTAssertFalse(launcher.otherSaves.contains(save))
         }
     }

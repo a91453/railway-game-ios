@@ -183,7 +183,7 @@ extension Map3DScene.Builder {
             && Map3DJapanRoadsideRestaurant.fits(kind: kind, storeys: storeys, single: single, area: area, length: box.length, width: box.width)
         var height = restaurant && isFar ? Map3DJapanRoadsideRestaurant.farHeight : tall
         if isFar, let fitted, let top = Map3DNordicHouses.roofTop[fitted] {
-            let gabled = !fitted.isBlock && !Self.isRectangle(outline, box)
+            let gabled = fitted.isLowHouse && !Self.isRectangle(outline, box)
             height = max(2, gabled ? top - box.width / 2 * Map3DNordic.pitch : top)
         }
         // Decision 765: windows a floor high, not stretched up a hall
@@ -417,11 +417,15 @@ extension Map3DScene.Builder {
         // own colours, its back to one side or the other by where it
         // stands; afar, the box below.
         if !far, let unit = fitted, let model = Map3DNordicHouses.models[unit] {
-            let colours = Map3DNordicHouses.colours(wall: wall, roof: unit.isBlock ? Map3DNordic.flatRoof : roof)
+            let unitRoof = unit.isBlock ? Map3DNordic.flatRoof : (pitched ? roof : Self.pick(Map3DNordic.pitchedRoofs, r(1040)))
+            let colours = Map3DNordicHouses.colours(wall: wall, roof: unitRoof)
             let scale = (along: box.length / unit.body.length, across: box.width / unit.body.width)
             let base = Map3DPoint(box.centre.x, ground, box.centre.z)
+            let backLeft = Map3DNordicHouses.prefersBackLeft(
+                for: unit, base: base, along: box.along, length: box.length, width: box.width,
+                streets: state.facades.facadeStreets, fallback: r(1044) < 0.5)
             mesh(at: centre) {
-                $0.appendNordic(model, at: base, forward: box.along, scale: scale, colours: colours, backLeft: r(1044) < 0.5)
+                $0.appendNordic(model, at: base, forward: box.along, scale: scale, colours: colours, backLeft: backLeft)
                 // BUILDING-FOOT-SKIRT: on a slope, a base under its floor.
                 if drop > 0 {
                     $0.addBox(base: base - Map3DPoint(0, drop, 0), forward: box.along, length: box.length, width: box.width, height: drop,

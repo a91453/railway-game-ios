@@ -464,6 +464,7 @@ New best! {0}	新記録！{0}
 New borrowing	新規借入額
 New line	新しい路線
 New line from here	この駅から新しい路線
+New panels add a Shinkansen departure board, freight tonnage and shunting, airport apron turnaround, rail-replacement bus bridges, overtake loops, traction neutral sections, degraded signal advice, multi-line blueprints, and save health checks.	新幹線発車案内、貨物牽引・入換、空港エプロン折り返し、代行バス輸送、待避線、デッドセクション、代用閉塞、複数路線設計図、セーブ健全性の各案内パネルを追加しました。
 New track on the ground	新線路：地平
 New track {0} above the ground	新線路：地上{0}
 New track {0} below the ground	新線路：地下{0}

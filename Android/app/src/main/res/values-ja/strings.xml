@@ -192,15 +192,15 @@
     <string name="build_inspect_line_action">路線を見る</string>
     <string name="finance_expand_network_action">新路線を建設</string>
 
-    <string name="catalog_line_tymc_a">桃園空港メトロ</string>
-    <string name="catalog_line_trtc_bl">台北メトロ 板南線</string>
-    <string name="catalog_line_trtc_r">台北メトロ 淡水信義線</string>
-    <string name="catalog_line_trtc_g">台北メトロ 松山新店線</string>
-    <string name="catalog_line_trtc_br">台北メトロ 文湖線</string>
-    <string name="catalog_line_trtc_y">新北メトロ 環状線</string>
+    <string name="catalog_line_tymc_a">桃園空港MRT</string>
+    <string name="catalog_line_trtc_bl">台北MRT 板南線</string>
+    <string name="catalog_line_trtc_r">台北MRT 淡水信義線</string>
+    <string name="catalog_line_trtc_g">台北MRT 松山新店線</string>
+    <string name="catalog_line_trtc_br">台北MRT 文湖線</string>
+    <string name="catalog_line_trtc_y">新北MRT 環状線</string>
     <string name="catalog_line_ntdlrt_v">淡海LRT 緑山線</string>
     <string name="catalog_line_ntalrt_k">安坑LRT</string>
-    <string name="catalog_line_sanying_lb">新北メトロ 三鶯線</string>
+    <string name="catalog_line_sanying_lb">新北MRT 三鶯線</string>
 
     <string name="dispatch_heading">運行指令・編成管理</string>
     <string name="dispatch_status_operating">運行中</string>
@@ -257,8 +257,8 @@
     <string name="saves_delete_confirm">削除確定</string>
 
     <string name="new_game_heading">新しいゲームを開始</string>
-    <string name="new_game_demo_title">桃園空港メトロ・ライブデモ</string>
-    <string name="new_game_demo_sub">32編成が稼働する桃園空港メトロの実ダイヤ世界</string>
+    <string name="new_game_demo_title">桃園空港MRT・ライブデモ</string>
+    <string name="new_game_demo_sub">32編成が稼働する桃園空港MRTの実ダイヤ世界</string>
     <string name="new_game_taiwan_title">台湾ニューゲーム</string>
     <string name="new_game_taiwan_sub">台北盆地から資金 NT$ 150M で路線網を建設</string>
     <string name="new_game_taiwan_free_sub">台北盆地から資金無制限で路線網を建設</string>

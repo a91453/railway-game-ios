@@ -203,4 +203,51 @@ object GameCoreNative {
      * ([RegionPortalInfo.from]).
      */
     @JvmStatic external fun regionPortal(world: Long, index: Int, out: DoubleArray): ByteArray?
+
+    // Decision 1378 + Decision 1670: versioned per-car 3D pose stream (`rg_world_car_poses_3d_v1`).
+
+    /** Record format version of [carPoses3DV1]: `RG_CAR_POSE_3D_V1_VERSION`. */
+    const val CAR_POSE_3D_V1_VERSION = 1
+    /** Byte size of one snapshot header: `RG_CAR_POSE_HEADER_V1_BYTES`. */
+    const val CAR_POSE_HEADER_V1_BYTES = 48
+    /** Byte size of one car pose record: `RG_CAR_POSE_3D_V1_BYTES`. */
+    const val CAR_POSE_3D_V1_BYTES = 36
+    /** Long count written into `outMeta` (`[requiredCarCount, snapshotSeq]`): `RG_CAR_POSES_META_STRIDE`. */
+    const val CAR_POSES_META_STRIDE = 2
+
+    /** [carPoses3DV1] status: invalid world handle, region, buffer, or array. */
+    const val CAR_POSES_STATUS_INVALID = 0
+    /** [carPoses3DV1] status: counted (`posesBuffer == null`) or copied (`posesBuffer != null`). */
+    const val CAR_POSES_STATUS_OK = 1
+    /** [carPoses3DV1] status: `posesBuffer` holds fewer cars than required; check `outMeta[0]`. */
+    const val CAR_POSES_STATUS_INSUFFICIENT_CAPACITY = 2
+    /** [carPoses3DV1] status: `expectedSnapshotSeq` no longer matches the current snapshot; re-count. */
+    const val CAR_POSES_STATUS_STALE = 3
+
+    /** Scene 3D asset region codes for [carPoses3DV1]: `RG_SCENE3D_REGION_*`. */
+    const val SCENE3D_REGION_TAIPEI_DEMO = 0
+    const val SCENE3D_REGION_KANSAI_QUAD = 1
+
+    /**
+     * Decision 1378 + Decision 1670: two-phase count + copy per-car 3D pose bridge
+     * (`rg_world_car_poses_3d_v1`).
+     *
+     * - Count phase (`posesBuffer == null`): writes the 48-byte header into direct
+     *   [headerBuffer] (when non-null) and `[requiredCarCount, snapshotSeq]` into
+     *   [outMeta] (when non-null, length >= [CAR_POSES_META_STRIDE]).
+     * - Copy phase (`posesBuffer != null`): copies 36-byte per-car records straight
+     *   into direct [posesBuffer] only when [expectedSnapshotSeq] (non-zero) matches
+     *   the current snapshot and capacity suffices.
+     *
+     * Returns one of `CAR_POSES_STATUS_*`.
+     */
+    @JvmStatic external fun carPoses3DV1(
+        world: Long,
+        quadTrainIds: IntArray?,
+        region: Int,
+        expectedSnapshotSeq: Long,
+        headerBuffer: ByteBuffer?,
+        posesBuffer: ByteBuffer?,
+        outMeta: LongArray?,
+    ): Int
 }

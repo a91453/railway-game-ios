@@ -39,6 +39,42 @@ public enum WhatsNew {
     /// The released builds' news, the newest first. The next build's lines
     /// wait in `WhatsNewNext/` until its release.
     public static let entries: [Entry] = [
+        // 176: Taiwan Pingtung Line + Chaozhou Depot (1643), Kaohsiung Metro Red Line & Circular Line with real depots (1640), custom 3D stations for Fenglin/Zhiben (1638), Pingtung/Chaozhou/Fangliao (1650), and Taimali/Dawu (1663); Kyoto Togetsukyo Bridge (1639), Kyoto Toji Pagoda + Nagoya 2000 & Osaka Metro 22 bogie upgrades (1647), JR Central 313 bogie upgrade (1634); 3D corner minimap with FOV cone (1648, 1662), far-horizon fade & Clay Overview mode (1651), urban/harbor ambience & works SFX (1652), 3D miniature street props, vehicles, harbor fleet/cranes, commercial/civic halls & residential/Nordic houses (1664, 1666, 1667, 1668, 1669); operations & planning panels: multi-line blueprint (1627), Shinkansen departure board (1628), freight tonnage/shunting (1629), airport apron turnaround (1630), closure bus bridge (1631), overtake loop (1632), traction neutral sections (1633), degraded signal (1635), save health (1636); UI/perf/l10n & checkup fixes (1637, 1641, 1644, 1645, 1646, 1655, 1658, 1662).
+        Entry(
+            id: "2026-12-20-176",
+            items: [
+                Line(
+                    english: "Taiwan's real-world map adds the TRA Pingtung Line from Xinzuoying to Fangliao with Chaozhou Depot, plus the Kaohsiung Metro Red Line and Circular Line with their depots.",
+                    chinese: "台灣實景地圖新增台鐵屏東線（新左營至枋寮，附潮州基地）、高雄捷運紅線與環狀線，均附線旁實景機廠。"
+                ),
+                Line(
+                    english: "Custom 3D stations debut at Pingtung, Chaozhou, Fangliao, Taimali, Dawu, Fenglin, and Zhiben; Kansai adds Kyoto's Togetsukyo Bridge and Toji Pagoda, and JR Central 313, Nagoya 2000, and Osaka Metro 22 receive bogie upgrades.",
+                    chinese: "3D 新增屏東、潮州、枋寮、太麻里、大武、鳳林與知本站房；京阪神加入渡月橋與東寺五重塔，並精修三款日本列車轉向架。"
+                ),
+                Line(
+                    english: "3D view adds a corner minimap with a live viewing cone, natural horizon fade, optional Clay Overview mode, and urban and harbor ambience with worksite sound effects.",
+                    chinese: "3D 地圖新增帶即時視野扇形的角落小地圖、遠景地平線自然淡出、白模俯瞰模式，以及都會港灣環境音景與施工拆除音效。"
+                ),
+                Line(
+                    english: "3D cities upgrade street furniture, market and park props, emergency and works vehicles, harbor boats and gantry cranes, shops, civic halls, and residential and Nordic houses.",
+                    chinese: "3D 城鎮全面翻新街景道具、救急與工程車輛、海港船隊與龍門吊、商店、公共廳舍，以及住宅與北歐民宅模型。"
+                ),
+                Line(
+                    english: "New panels add a Shinkansen departure board, freight tonnage and shunting, airport apron turnaround, rail-replacement bus bridges, overtake loops, traction neutral sections, degraded signal advice, multi-line blueprints, and save health checks.",
+                    chinese: "新增高鐵與新幹線發車板、貨運調車、機坪折返、中斷接駁、待避線、供電中性區間、號誌降級、多線藍圖與存檔健康面板。"
+                ),
+            ],
+            fixes: [
+                Line(
+                    english: "Smoothed 3D minimap camera updates, tidied compact train diagram and fleet layouts, and improved advisor panel loading and currency display.",
+                    chinese: "優化 3D 小地圖鏡頭更新、精簡窄螢幕運行圖與車隊排版，並改善各顧問面板載入速度與跨區幣別顯示。"
+                ),
+                Line(
+                    english: "Refined Japanese railway terminology and regional IC card labels, added a tutorial skip resume hint, and fixed horizontal photo bar and save summary edge cases.",
+                    chinese: "修正日文鐵道用語與各區電子票證名稱、新增略過教學後的接續提示，並改善橫向拍照列與存檔摘要邊界判斷。"
+                ),
+            ]
+        ),
         // 175: Taiwan South-Link Line + Fangliao sidings + Breezy Blue 6-car (1601), Taichung Green Line + Beitun Depot (1607), Kaohsiung Orange Line + Daliao Depot (1617); 3D cutaway (1615), Meitetsu 2200 (1602) & 5 Kansai/Nagoya bogie R3/R4 upgrades (1608-1613); 12/11 feedback #1 line hours shortcut (1625) & #3 double-track block advance behind standing train (1626); quad-track UI (1606), traffic overlay bottlenecks (1612), station SDO guide (1614), HSR-air pricing (1616), seasonal tourism board (1618), offline map storage budget + PrivacyInfo (1619), diagram anomaly (1620), turnaround crew (1621), holiday ops (1622), IC clearing (1623), reliability 3.01x & TPH capacity insight (1624).
         Entry(
             id: "2026-12-16-175",

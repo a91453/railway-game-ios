@@ -39,7 +39,7 @@ fun parseRenderTier3D(raw: String?): RenderTier3D = when (raw?.trim()?.lowercase
 
 /**
  * Lightweight SharedPreferences persistence for Android display theme, 3D power tier,
- * and optional telemetry overlay.
+ * optional telemetry overlay, and the 3D corner small map's open state.
  */
 class AppPreferencesStore(context: Context) {
     private val prefs: SharedPreferences =
@@ -68,10 +68,19 @@ class AppPreferencesStore(context: Context) {
         prefs.edit().putBoolean(KEY_DEV_TELEMETRY, enabled).apply()
     }
 
+    /** Decision 1672: whether the 3D map's corner small map is open (open on first launch). */
+    fun loadMiniMap3DExpanded(defaultValue: Boolean = true): Boolean =
+        prefs.getBoolean(KEY_MINI_MAP_3D_EXPANDED, defaultValue)
+
+    fun saveMiniMap3DExpanded(expanded: Boolean) {
+        prefs.edit().putBoolean(KEY_MINI_MAP_3D_EXPANDED, expanded).apply()
+    }
+
     private companion object {
         const val PREFS_NAME = "along_the_line_prefs"
         const val KEY_THEME = "theme_preference"
         const val KEY_RENDER_TIER = "render_tier_3d"
         const val KEY_DEV_TELEMETRY = "show_dev_telemetry"
+        const val KEY_MINI_MAP_3D_EXPANDED = "mini_map_3d_expanded"
     }
 }
