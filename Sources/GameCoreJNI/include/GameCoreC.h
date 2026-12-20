@@ -217,6 +217,87 @@ int32_t rg_world_region_portal(
     int32_t to_region_capacity
 );
 
+// Decision 1378 + Decision 1670: versioned per-car 3D pose stream for four-track
+// trains (Sources/GameCoreC/QuadCarPoses.swift). Fixed-layout, zero-padding
+// binary records: 48-byte snapshot header + 36-byte per-car pose.
+#define RG_CAR_POSE_3D_V1_VERSION 1
+#define RG_CAR_POSE_HEADER_V1_BYTES 48
+#define RG_CAR_POSE_3D_V1_BYTES 36
+#define RG_CAR_POSES_META_STRIDE 2
+
+#define RG_CAR_POSES_STATUS_INVALID 0
+#define RG_CAR_POSES_STATUS_OK 1
+#define RG_CAR_POSES_STATUS_INSUFFICIENT_CAPACITY 2
+#define RG_CAR_POSES_STATUS_STALE 3
+
+#define RG_SCENE3D_REGION_TAIPEI_DEMO 0
+#define RG_SCENE3D_REGION_KANSAI_QUAD 1
+
+#define RG_CAR_POSE_HEADER_FLAG_QUAD_ACTIVE (1u << 0)
+#define RG_CAR_POSE_HEADER_FLAG_CONTAINS_PROXY_MODELS (1u << 1)
+#define RG_CAR_POSE_HEADER_REGION_SHIFT 8u
+
+#define RG_CAR_ROLE_MIDDLE 0
+#define RG_CAR_ROLE_CAB_FRONT 1
+#define RG_CAR_ROLE_CAB_REAR 2
+#define RG_CAR_ROLE_SINGLE 3
+
+#define RG_TUNNEL_VISIBILITY_HIDDEN 0
+#define RG_TUNNEL_VISIBILITY_PARTIAL 1
+#define RG_TUNNEL_VISIBILITY_VISIBLE 2
+
+#define RG_CAR_POSE_FLAG_MODEL_FLIPPED (1u << 0)
+#define RG_CAR_POSE_FLAG_REVERSED_TRAVEL (1u << 1)
+#define RG_CAR_POSE_FLAG_PROXY_MODEL (1u << 2)
+
+// Fixed 48-byte snapshot header (matches Swift RGCarPoseHeaderV1).
+typedef struct rg_car_pose_header_v1 {
+    uint32_t version;
+    uint32_t car_count;
+    uint64_t snapshot_seq;
+    double origin_x;
+    double origin_y;
+    int64_t world_seconds;
+    uint32_t flags;
+    uint32_t reserved;
+} rg_car_pose_header_v1_t;
+
+// Fixed 36-byte per-car pose record (matches Swift RGCarPose3DV1).
+typedef struct rg_car_pose_3d_v1 {
+    int32_t train_id;
+    uint16_t car_index;
+    uint8_t car_role;
+    uint8_t tunnel_visibility;
+    uint16_t model_class;
+    uint16_t flags;
+    float front_x;
+    float front_y;
+    float front_z;
+    float back_x;
+    float back_y;
+    float back_z;
+} rg_car_pose_3d_v1_t;
+
+// Two-phase count + copy per-car 3D poses for four-track trains `quad_train_ids`
+// (`quad_train_count` of them) in `region` (RG_SCENE3D_REGION_*).
+// With `out_poses == NULL` (count phase): writes the 48-byte header to `out_header`,
+// the car count to `out_required`, and the snapshot fingerprint to `out_snapshot_seq`.
+// With `out_poses != NULL` (copy phase): copies up to `pose_capacity` 36-byte records
+// only when `expected_snapshot_seq` (non-zero) matches the current snapshot and
+// `pose_capacity` holds all cars. Returns RG_CAR_POSES_STATUS_*.
+int32_t rg_world_car_poses_3d_v1(
+    void *world,
+    const int32_t *quad_train_ids,
+    int32_t quad_train_count,
+    int32_t region,
+    uint64_t expected_snapshot_seq,
+    void *out_header,
+    void *out_poses,
+    int32_t pose_capacity,
+    int32_t *out_required,
+    uint64_t *out_snapshot_seq
+);
+
 #ifdef __cplusplus
 }
 #endif
