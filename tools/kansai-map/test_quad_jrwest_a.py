@@ -135,9 +135,11 @@ class QuadJRWestAContractTests(unittest.TestCase):
         with open(metro_runs_path, encoding="utf-8") as f:
             lines = {line["id"]: line for line in json.load(f)["lines"]}
         a_runs = lines["jrwest:A"]["runs"]
-        self.assertEqual(len(a_runs), 338)
+        # Decision 1711: the line's times hold the game's station, so its
+        # 306 trips take 26 sets (24 before) and 36 positioning runs (32).
+        self.assertEqual(len(a_runs), 342)
         positioning = [r for r in a_runs if r.get("positioning")]
-        self.assertEqual(len(positioning), 32)
+        self.assertEqual(len(positioning), 36)
         self.assertEqual(len(a_runs) - len(positioning), 306)
         # Decision 1693: twelve laps an hour each way all day, 450 (498 before).
         self.assertEqual(len(lines["jrwest:O"]["runs"]), 450)

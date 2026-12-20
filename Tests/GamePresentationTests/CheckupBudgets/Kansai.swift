@@ -94,8 +94,15 @@ extension TimetableCheckupBudgets {
         // 280 and 281, realistic 259 and 266); peak gap +2.5 min (10.0
         // against 7.5 at 神戶 18:56, at 京都 18:57). Its times give a call
         // the staged 25 s, not the game's 36 (decision 1693's next step).
-        "kansai jrwest:A simple": .init(notSent: 2, late: 256, lateOutOfDepot: 0, peakGapMinutes: 3),
-        "kansai jrwest:A realistic": .init(notSent: 2, late: 256, lateOutOfDepot: 0, peakGapMinutes: 3),
+        // Decision 1711: the line's times hold the game's station (36 s a
+        // call, and 2 s more between stations), 26 sets (24 before), 342
+        // runs with their positioning runs. Measured 2026-12-21: under
+        // both rules 0 not sent (2), 0 late (256; worst 0.0 min), peak gap
+        // +0.0 min (+2.5; 7.5 against 7.5 at 京都 and 神戶 07:07). The trips
+        // that came in over five minutes late went from 320 of 336 to
+        // none of 340 (the latest 44 s).
+        "kansai jrwest:A simple": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 0),
+        "kansai jrwest:A realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 0),
         // 阪和線 with 關西機場線 (and 關空特急遙 under the realistic rules,
         // as it is sold). Simple: 阪和線 302 runs, 20 not sent (05:45 to
         // 09:00), 88 late (worst 30.7 min), 16 of 19 out of a depot late,
@@ -111,14 +118,28 @@ extension TimetableCheckupBudgets {
         // 08:18 to 10:22 and from 18:18, simple 72 (worst 9.7 min),
         // realistic 80 (worst 11.2 min); peak gap +2.0 min (8.0 against
         // 6.0 at 淀屋橋).
-        "kansai keihan:KH+keihan:KHN simple": .init(notSent: 0, late: 72, lateOutOfDepot: 0, peakGapMinutes: 2),
-        "kansai keihan:KH+keihan:KHN realistic": .init(notSent: 0, late: 80, lateOutOfDepot: 0, peakGapMinutes: 2),
+        // Decision 1711: the Main Line's times hold the game's station
+        // (36 s a call, and 5 s more between stations), 32 sets (28
+        // before), 374 runs. Measured 2026-12-21: under both rules 0 late
+        // (72 and 80; worst 0.3 min), peak gap +0.0 min (+2.0; 6.0 against
+        // 6.0 at 淀屋橋 17:06); 京阪中之島線 as before. The Main Line's trips
+        // that came in over five minutes late went from 346 of the two
+        // lines' 588 to none of 596 (the latest 49 s).
+        "kansai keihan:KH+keihan:KHN simple": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 0),
+        "kansai keihan:KH+keihan:KHN realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 0),
         // 南海本線 (282 runs) with 南海空港線 (218, none late): 56 runs six
         // to eight minutes late under both rules, 08:22 to 10:10 and 18:22
         // on (worst 8.7 min); peak gap +2.5 min (10.0 against 7.5 at 難波
         // and 和歌山市 08:18).
-        "kansai nankai:NK+nankai:NKA simple": .init(notSent: 0, late: 56, lateOutOfDepot: 0, peakGapMinutes: 3),
-        "kansai nankai:NK+nankai:NKA realistic": .init(notSent: 0, late: 56, lateOutOfDepot: 0, peakGapMinutes: 3),
+        // Decision 1711: the Main Line's times hold the game's station
+        // (36 s a call, and 6 s more between stations), 28 sets (24
+        // before), 290 runs. Measured 2026-12-21: under both rules 0 late
+        // (56; worst 2.0 min simple, 0.0 min realistic), peak gap +0.0
+        // min (+2.5; 7.5 against 7.5 at 難波 07:07); 南海空港線 as before.
+        // The Main Line's trips that came in over five minutes late went
+        // from 266 of the two lines' 500 to none of 508 (the latest 58 s).
+        "kansai nankai:NK+nankai:NKA simple": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 0),
+        "kansai nankai:NK+nankai:NKA realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 0),
         // 山陽新幹線 with 東海道新幹線, sold under the realistic rules
         // only, running through 新大阪. 山陽新幹線（新神戶—新大阪） 246
         // runs, 123 late (every other run five to fifteen minutes, all

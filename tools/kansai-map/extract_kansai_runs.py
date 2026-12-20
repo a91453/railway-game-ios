@@ -68,7 +68,12 @@ GAME_CALL = 11
 # `kansai_lines.json`'s 0.85 m/s² estimate); the Osaka Loop Line's 19 took
 # the staged times to within a second each (89 s against 95), so it has
 # none.
-GAME_RUN = {"hanshin:HS": 6}
+# Decision 1711, the same way on Kansai's own map (`DEPOT_RETURN_MAP=kansai`),
+# the slower way's median of each leg: JR Kyoto–Kobe's 32 legs want 10 to
+# 20 s more each with the call (386 s in all, a mean of 12.1: 13), the
+# Keihan Main Line's 41 from 2 s fewer to 18 more (616 s, 15.0: 16), the
+# Nankai Main Line's 40 from 2 s fewer to 21 more (656 s, 16.4: 17).
+GAME_RUN = {"hanshin:HS": 6, "jrwest:A": 2, "keihan:KH": 5, "nankai:NK": 6}
 
 # Each line's day, by `<system>:<line>`. Every number is this project's
 # estimate unless its note names `kansai_lines.json`'s grade.
@@ -118,7 +123,12 @@ SERVICE = {
                                        {"name": "Hikari, Kodama", "between": ("新大阪", "米原"), "share": 900}]},
     # The Local's eight an hour by day (grade single); its own peak is a
     # gap, so the day's stands all day.
-    "jrwest:A": {"first": 5 * 3600, "last": 24 * 3600, "peak": 450, "offpeak": 450},
+    # Decision 1711: its times hold the game's station. With the staged
+    # times every trip came in some twenty minutes late and from 08:00
+    # every run left five to thirty minutes late; with these none does,
+    # and the line takes 26 sets (24).
+    "jrwest:A": {"first": 5 * 3600, "last": 24 * 3600, "peak": 450, "offpeak": 450,
+                 "game": GAME_CALL + GAME_RUN["jrwest:A"]},
     # 16 an hour in the morning and 12 by day, counted at Osaka on the
     # operator's station timetable (grade official). Decision 1300: laps
     # start and end at Osakajokoen (inner) and Morinomiya (outer), either
@@ -182,9 +192,14 @@ SERVICE = {
     "kintetsu:A": {"first": 5 * 3600, "last": 24 * 3600, "peak": 360, "offpeak": 600},
     # Estimated all-stop equivalents. Nakanoshima combines the two
     # 24-minute local patterns. Both airport services call at all three stops.
-    "keihan:KH": {"first": 5 * 3600, "last": 24 * 3600, "peak": 360, "offpeak": 450},
+    # Decision 1711: the Keihan and Nankai Main Lines' times hold the
+    # game's station (32 and 28 sets, 28 and 24 before); their runs left
+    # five to eleven minutes late from the second half of each peak.
+    "keihan:KH": {"first": 5 * 3600, "last": 24 * 3600, "peak": 360, "offpeak": 450,
+                  "game": GAME_CALL + GAME_RUN["keihan:KH"]},
     "keihan:KHN": {"first": 5 * 3600, "last": 24 * 3600, "peak": 450, "offpeak": 720},
-    "nankai:NK": {"first": 5 * 3600, "last": 24 * 3600, "peak": 450, "offpeak": 600},
+    "nankai:NK": {"first": 5 * 3600, "last": 24 * 3600, "peak": 450, "offpeak": 600,
+                  "game": GAME_CALL + GAME_RUN["nankai:NK"]},
     "nankai:NKA": {"first": 5 * 3600 + 30 * 60, "last": 23 * 3600 + 30 * 60, "peak": 600, "offpeak": 600},
 }
 

@@ -16,8 +16,9 @@ final class KansaiWave2BKeihanNankaiTests: XCTestCase {
     /// What each bundle is: its lines, their Japanese names, their stops
     /// and trains, and the station the two share.
     private static let bundles: [(ids: [String], japanese: [String], stops: [Int], trains: [Int], shared: String)] = [
-        (keihan, ["京阪本線・鴨東線", "京阪中之島線"], [42, 5], [28, 4], "天滿橋"),
-        (nankai, ["南海本線", "南海空港線"], [41, 3], [24, 4], "泉佐野"),
+        // Decision 1711: Keihan Main 28 -> 32 sets, Nankai Main 24 -> 28 sets.
+        (keihan, ["京阪本線・鴨東線", "京阪中之島線"], [42, 5], [32, 4], "天滿橋"),
+        (nankai, ["南海本線", "南海空港線"], [41, 3], [28, 4], "泉佐野"),
     ]
 
     func testBuyOnTheRealGround() throws {
@@ -243,9 +244,13 @@ final class KansaiWave2BDayTests: XCTestCase {
         // 02:39:57, and half an hour is allowed for running late (they
         // came in up to ten minutes late, the last at 02:49). Nothing
         // leaves again before 04:56.
+        // Decision 1711: the two Main Lines' times hold the game's
+        // station, so the midnight departures reach the ends at 01:31
+        // and 01:37 and the last empty run is timetabled into Ishizugawa
+        // at 02:55:39.
         let lines = try ids.map { id in try XCTUnwrap(world.acquisition(of: id)?.line.flatMap { world.line(id: $0) }, id) }
         let lastArrival = try XCTUnwrap(lines.flatMap(\.runs).compactMap { $0.times.last?.arrival }.max())
-        XCTAssertEqual(lastArrival, 95_997, "the timetable's last arrival")
+        XCTAssertEqual(lastArrival, 96_939, "the timetable's last arrival")
         while world.clock.now.seconds < lastArrival + 30 * 60 {
             try world.advance(ticks: 1)
             for train in world.deadlockedTrains() {
