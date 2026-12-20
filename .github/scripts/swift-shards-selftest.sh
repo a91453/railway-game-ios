@@ -503,7 +503,7 @@ fi
 
 # The change filter.
 relevant() { printf '%s\n' "$@" | "$script" relevant; }
-for path in Package.swift Sources/GameCore/World/GameWorld.swift Tests/GameCoreTests/X.swift \
+for path in Package.swift Sources/GameCore/World/GameWorld.swift Sources/GameCoreC/GameCoreC.swift Tests/GameCoreTests/X.swift \
   GoldenScenarios/line-dispatch.json SaveFixtures/v1-demo-90-minutes.json ReplayFixtures/kernel.json .github/workflows/ci.yml .github/scripts/swift-shards.sh \
   .github/scripts/swift-shards-selftest.sh RailwayGameApp/Resources/RealWorld/taiwan_places.json \
   RailwayGameApp/Resources/RealRailways/tra_pingxi_runs.json RailwayGameApp/Views/MapView.swift \
@@ -517,6 +517,7 @@ for path in Package.swift Sources/GameCore/World/GameWorld.swift Tests/GameCoreT
   fi
 done
 for path in README.md docs/ROADMAP.md CLAUDE.md \
+  Android/app/src/main/kotlin/Foo.kt Sources/GameCoreJNI/GameCoreJNI.c \
   .github/workflows/testflight.yml .github/scripts/testflight-archive.sh .github/workflows/ios-build.yml; do
   if [[ "$(relevant "$path")" == false ]]; then
     echo "ok   pass  $path is not relevant"
@@ -812,6 +813,8 @@ expect_plan fixtures "FlexDispatchPropertyTests GoldenScenarioTests ReferenceWor
 expect_plan full "" "mixed: anything with GameCore is full" "${pr403[@]}" Sources/GameCore/World/GameWorld.swift
 expect_plan none "" "docs, tools, the app's code and other workflows" docs/ROADMAP.md tools/golden-checks/city_requests.py \
   RailwayGameApp/Views/MapView.swift .github/workflows/ios-build.yml README.md
+expect_plan none "" "Android app and Android-only JNI glue" Android/app/src/main/kotlin/Foo.kt Sources/GameCoreJNI/GameCoreJNI.c
+expect_plan full "" "GameCoreC bridge remains full" Sources/GameCoreC/GameCoreC.swift
 expect_plan tests-only FreightTests "a test file named only in another file's comments, with its own extension" Tests/GameCoreTests/FreightTests.swift
 expect_plan full "" "a campaign whose static generator another campaign calls" Tests/GameCoreTests/LineDispatchPropertyTests.swift
 expect_plan full "" "a helper other test files use" Tests/GameCoreTests/PropertySupport.swift

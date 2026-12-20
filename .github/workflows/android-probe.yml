@@ -48,8 +48,43 @@ env:
   NDK_SHA1: 5107f898313790e449e87eee2183d9a20602dee9
   TRIPLE: x86_64-unknown-linux-android33
 jobs:
+  changes:
+    name: Changes (does the Swift Android emulator probe need to run?)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      swift_probe: ${{ steps.detect.outputs.swift_probe }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Detect Swift / fixture / probe changes
+        id: detect
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          swift_probe=true
+          if [[ "$EVENT" == pull_request ]]; then
+            if files="$(git diff --name-only HEAD^1 HEAD)"; then
+              echo "Changed files:"
+              echo "$files"
+              if grep -Eq '^(Package\.swift|Sources/GameCore/|Sources/GameCoreC/|Sources/GamePresentation/|Tests/|GoldenScenarios/|SaveFixtures/|ReplayFixtures/|tools/train-models/hashes\.lock\.json|tools/android-probe/|\.github/workflows/android-probe\.yml)' <<<"$files"; then
+                swift_probe=true
+              else
+                swift_probe=false
+              fi
+            else
+              echo "::warning::Could not list changed files; running the Swift Android emulator probe."
+            fi
+          fi
+          echo "swift_probe=$swift_probe" >> "$GITHUB_OUTPUT"
+          echo "Swift Android emulator probe: $swift_probe"
+
   build:
     name: Build for Android (x86_64, API 33)
+    needs: changes
+    if: needs.changes.outputs.swift_probe == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     # Decision 1665: pinned GHCR mirror aligned with SWIFT_VERSION Android SDK.
@@ -94,7 +129,8 @@ jobs:
 
   run:
     name: Fixtures on the Android 13 emulator
-    needs: build
+    needs: [changes, build]
+    if: needs.changes.outputs.swift_probe == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
@@ -214,9 +250,17 @@ jobs:
           # only asks whether GameCore's libraries are built; these tests
           # stand a fake in for GameCore and load none of them.
           export JAVA_HOME="$JAVA_HOME_17_X64"
+          # Decision 1713 (CIOPT-40): back off before retrying so a transient
+          # Maven Central HTTP 429 burst clears instead of getting hammered by
+          # an immediate --refresh-dependencies retry.
           if ! ./gradlew --no-daemon :app:testDebugUnitTest -x checkJniLibs; then
-            echo "::warning::Gradle testDebugUnitTest failed; retrying with --info --refresh-dependencies"
-            ./gradlew --no-daemon --info --refresh-dependencies :app:testDebugUnitTest -x checkJniLibs
+            echo "::warning::Gradle testDebugUnitTest failed; sleeping 15s and retrying with local cache"
+            sleep 15
+            if ! ./gradlew --no-daemon :app:testDebugUnitTest -x checkJniLibs; then
+              echo "::warning::Gradle testDebugUnitTest failed twice; sleeping 45s and retrying with --info --refresh-dependencies"
+              sleep 45
+              ./gradlew --no-daemon --info --refresh-dependencies :app:testDebugUnitTest -x checkJniLibs
+            fi
           fi
       - name: Every test ran, none skipped
         if: always()
@@ -272,16 +316,28 @@ jobs:
         run: |
           # The runner's JDK 17 and Android SDK (platform 37.1, build-tools 36).
           export JAVA_HOME="$JAVA_HOME_17_X64"
+          # Decision 1713 (CIOPT-40): polite backoff before refreshing
+          # dependencies to avoid exacerbating Maven Central HTTP 429 bursts.
           if ! ./gradlew --no-daemon :app:assembleDebug; then
-            echo "::warning::Gradle assembleDebug failed; retrying with --info --refresh-dependencies"
-            ./gradlew --no-daemon --info --refresh-dependencies :app:assembleDebug
+            echo "::warning::Gradle assembleDebug failed; sleeping 15s and retrying with local cache"
+            sleep 15
+            if ! ./gradlew --no-daemon :app:assembleDebug; then
+              echo "::warning::Gradle assembleDebug failed twice; sleeping 45s and retrying with --info --refresh-dependencies"
+              sleep 45
+              ./gradlew --no-daemon --info --refresh-dependencies :app:assembleDebug
+            fi
           fi
           cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/app-debug.apk"
           # The same app with MapLibre's OpenGL ES library, to compare on a
           # device whose Vulkan draws the map wrong.
           if ! ./gradlew --no-daemon :app:assembleDebug -Pmaplibre.opengl; then
-            echo "::warning::Gradle assembleDebug (-Pmaplibre.opengl) failed; retrying with --info --refresh-dependencies"
-            ./gradlew --no-daemon --info --refresh-dependencies :app:assembleDebug -Pmaplibre.opengl
+            echo "::warning::Gradle assembleDebug (-Pmaplibre.opengl) failed; sleeping 15s and retrying with local cache"
+            sleep 15
+            if ! ./gradlew --no-daemon :app:assembleDebug -Pmaplibre.opengl; then
+              echo "::warning::Gradle assembleDebug (-Pmaplibre.opengl) failed twice; sleeping 45s and retrying with --info --refresh-dependencies"
+              sleep 45
+              ./gradlew --no-daemon --info --refresh-dependencies :app:assembleDebug -Pmaplibre.opengl
+            fi
           fi
           cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/app-debug-opengl.apk"
       - name: Check the APK
