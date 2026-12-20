@@ -1289,7 +1289,10 @@ static inline half4 map3dShadeCore(Map3DVertexOut in, constant Map3DUniforms &un
     Map3DWeathered weathered = map3dWeathered(base, mirrored, in.layer, in.lit, kept, normal, in.world, toEye, uniforms, sunShadow,
                                               enableSunShadow, enableReflections);
     Map3DClayShaded clay = map3dApplyClayOverview(weathered.base, glow, weathered.mirrored, in.layer, in.lit, in.color, normal.y, uniforms);
-    return map3dLit(clay.base, clay.glow, clay.mirrored, normal, in.world, sunSeen, uniforms, true, kept);
+    base = clay.base;
+    glow = clay.glow;
+    mirrored = clay.mirrored;
+    return map3dLit(base, glow, mirrored, normal, in.world, sunSeen, uniforms, true, kept);
 }
 
 static inline half4 map3dApplyBackfaceTint(half4 colour, bool frontFacing) {
@@ -1389,7 +1392,10 @@ half4 map3dFarShade(Map3DVertexOut in, constant Map3DUniforms &uniforms, texture
     Map3DWeathered weathered = map3dWeathered(base, mirrored, in.layer, 0.0, 0.0, normal, in.world, float3(0.0, 1.0, 0.0), uniforms, sunShadow,
                                               kEnableSunShadow, false);
     Map3DClayShaded clay = map3dApplyClayOverview(weathered.base, glow, weathered.mirrored, in.layer, 0.0, in.color, normal.y, uniforms);
-    return map3dLit(clay.base, clay.glow, clay.mirrored, normal, in.world, sunSeen, uniforms, true, 0.0);
+    base = clay.base;
+    glow = clay.glow;
+    mirrored = clay.mirrored;
+    return map3dLit(base, glow, mirrored, normal, in.world, sunSeen, uniforms, true, 0.0);
 }
 
 fragment half4 map3dFarFragment(Map3DVertexOut in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]],
