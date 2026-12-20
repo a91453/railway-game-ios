@@ -87,7 +87,7 @@ class SaveSlotRepository(
 ) {
     constructor(context: Context) : this(context.applicationContext.filesDir)
 
-    private val savesDir: File = File(filesRootDir, "saves").apply {
+    private val savesDir: File = File(filesRootDir, SAVES_FOLDER).apply {
         mkdirs()
     }
 
@@ -598,21 +598,23 @@ class SaveSlotRepository(
     }
 
     companion object {
+        /** The folder under the app's files that holds every save (decision 1717 reads it too). */
+        const val SAVES_FOLDER = "saves"
         const val AUTOSAVE_ID = "autosave"
         /** The autosave before the current one (decision 1419). */
         const val AUTOSAVE_PREVIOUS_ID = "autosave_prev"
-        private const val SAVE_EXT = ".railway.json"
-        private const val META_EXT = ".meta"
-        private const val SUSPENDED_EXT = ".suspended.json"
-        private const val STAGED_EXT = ".tmp"
+        internal const val SAVE_EXT = ".railway.json"
+        internal const val META_EXT = ".meta"
+        internal const val SUSPENDED_EXT = ".suspended.json"
+        internal const val STAGED_EXT = ".tmp"
         /** Decision 1421: the mark a cold start leaves while it reads a save. */
         internal const val LAUNCH_MARK_NAME = "loading_slot.sentinel"
         private const val MAX_LAUNCH_SUSPECTS = 32
         private val SLOT_EXTS = listOf(SAVE_EXT, SUSPENDED_EXT, META_EXT)
-        private const val SEAL_SAVE_BYTES = "saveBytes"
-        private const val SEAL_SAVE_CRC = "saveCrc32"
-        private const val SEAL_SUSPENDED_BYTES = "suspendedBytes"
-        private const val SEAL_SUSPENDED_CRC = "suspendedCrc32"
+        internal const val SEAL_SAVE_BYTES = "saveBytes"
+        internal const val SEAL_SAVE_CRC = "saveCrc32"
+        internal const val SEAL_SUSPENDED_BYTES = "suspendedBytes"
+        internal const val SEAL_SUSPENDED_CRC = "suspendedCrc32"
         /** `"lines": []`, with any whitespace between its parts. */
         private val EMPTY_LINES_REGEX = Regex("\"lines\"\\s*:\\s*\\[\\s*\\]")
 

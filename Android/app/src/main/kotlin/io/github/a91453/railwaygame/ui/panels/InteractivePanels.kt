@@ -60,11 +60,18 @@ import io.github.a91453.railwaygame.FeedbackTone
 import io.github.a91453.railwaygame.InteractiveActionFeedback
 import io.github.a91453.railwaygame.LineDispatchState
 import io.github.a91453.railwaygame.LineSummary
+import io.github.a91453.railwaygame.MapPackStorageSnapshot
 import io.github.a91453.railwaygame.MIN_TOUCH_TARGET_DP
 import io.github.a91453.railwaygame.PanelHeader
 import io.github.a91453.railwaygame.R
+import io.github.a91453.railwaygame.RegionalM3daPack
+import io.github.a91453.railwaygame.RegionalPackStatus
 import io.github.a91453.railwaygame.RenderTier3D
+import io.github.a91453.railwaygame.SaveHealthGrade
+import io.github.a91453.railwaygame.SaveHealthIssueKind
+import io.github.a91453.railwaygame.SaveHealthReport
 import io.github.a91453.railwaygame.SaveSlotSummary
+import io.github.a91453.railwaygame.StorageSpaceTier
 import io.github.a91453.railwaygame.ThemePreference
 import io.github.a91453.railwaygame.WorldEconomySummary
 import io.github.a91453.railwaygame.canAddTrainToLine
@@ -73,6 +80,7 @@ import io.github.a91453.railwaygame.canRemoveTrainFromLine
 import io.github.a91453.railwaygame.filterCatalogLines
 import io.github.a91453.railwaygame.formatCompactMoney
 import io.github.a91453.railwaygame.formatSaveTimestamp
+import io.github.a91453.railwaygame.formatStorageBytes
 import io.github.a91453.railwaygame.formatTrackLengthKm
 import io.github.a91453.railwaygame.sortSaveSlots
 import io.github.a91453.railwaygame.stepHeadwayMinutes
@@ -735,9 +743,13 @@ fun LineDispatchControlCard(
 
 /**
  * Unified Settings, 3D Tier, Save Slots & New Game panel (Decision 1253).
- * Uses clean underline tabs (`Display` | `Saves & Game` | `Sources`, the third
- * added by decision 1703) so all controls stay scannable inside tablet
- * floating cards and portrait bottom sheets.
+ * Uses clean underline tabs (`Display` | `Saves & Game` | `Sources` | `Storage`,
+ * the third added by decision 1703, the fourth by decision 1717) so all
+ * controls stay scannable inside tablet floating cards and portrait bottom sheets.
+ *
+ * Decision 1717: [saveHealth] heads the saves' tab, and [storageSnapshot]
+ * fills the storage tab; both are read off the main thread by the caller,
+ * `null` until they are (and for callers that give neither).
  */
 @Composable
 fun SettingsSavesPanelContent(
@@ -764,13 +776,18 @@ fun SettingsSavesPanelContent(
     /** Decision 1712 (YEO-4): the 3D map's clay overview, under the 3D display choices. */
     clayOverview: Boolean = CLAY_OVERVIEW_DEFAULT,
     onClayOverviewChange: (Boolean) -> Unit = {},
+    saveHealth: SaveHealthReport? = null,
+    storageSnapshot: MapPackStorageSnapshot? = null,
+    /** The bytes the last cleanup freed, `null` before any. */
+    lastCleanupFreedBytes: Long? = null,
+    onCleanupStorageRemnants: () -> Unit = {},
 ) {
     val c = AlongTheme.colors
     val locale = rememberPanelLocale()
     val policy = rememberPanelLayoutPolicy()
     val saveSlots by saveSlotsFlow.collectAsStateWithLifecycle()
     val feedback by feedbackFlow.collectAsStateWithLifecycle()
-    var selectedTab by remember(initialTab) { mutableIntStateOf(initialTab.coerceIn(0, SETTINGS_TAB_SOURCES)) }
+    var selectedTab by remember(initialTab) { mutableIntStateOf(initialTab.coerceIn(0, SETTINGS_TAB_STORAGE)) }
     var pendingDeleteId by remember { mutableStateOf<String?>(null) }
     // Decision 1419: the new game's mode is the player's choice, a managed company first.
     var newGameManaged by rememberSaveable { mutableStateOf(true) }
@@ -788,6 +805,7 @@ fun SettingsSavesPanelContent(
                 stringResource(R.string.settings_tab_display),
                 stringResource(R.string.settings_tab_saves),
                 stringResource(R.string.settings_tab_sources),
+                stringResource(R.string.settings_tab_storage),
             ),
             selectedIndex = selectedTab,
             onSelect = { selectedTab = it },
@@ -902,6 +920,8 @@ fun SettingsSavesPanelContent(
                 )
             }
         } else if (selectedTab == 1) {
+            if (saveHealth != null) SaveHealthBanner(report = saveHealth)
+
             ActionFeedbackBanner(
                 feedback = feedback,
                 allowedKinds = SAVE_FEEDBACK_KINDS,
@@ -1095,14 +1115,24 @@ fun SettingsSavesPanelContent(
                 actionLabel = stringResource(R.string.new_game_start_action),
                 onStart = { onStartTaiwanNewGame(taiwanTitle, newGameManaged) },
             )
-        } else {
+        } else if (selectedTab == SETTINGS_TAB_SOURCES) {
             SourcesPrivacyTabContent()
+        } else {
+            StorageTabContent(
+                snapshot = storageSnapshot,
+                saveBytes = saveHealth?.totalBytes,
+                lastCleanupFreedBytes = lastCleanupFreedBytes,
+                onCleanup = onCleanupStorageRemnants,
+            )
         }
     }
 }
 
 /** Decision 1703: the settings tab of sources, licences and privacy (`initialTab` 2). */
 const val SETTINGS_TAB_SOURCES: Int = 2
+
+/** Decision 1717: the settings tab of device storage and the regions' 3D maps (`initialTab` 3). */
+const val SETTINGS_TAB_STORAGE: Int = 3
 
 /** Decision 1703: the website's privacy policy and support pages, as iOS's `GameBrand` names them. */
 const val PRIVACY_POLICY_URL: String = "https://www.alongthelinegame.com/privacy"
@@ -1200,6 +1230,238 @@ private fun SourcesPrivacyTabContent() {
             style = AlongTheme.typography.bodyCompact,
         )
     }
+}
+
+/**
+ * Decision 1717: one line when the saves are sound; otherwise a card that
+ * names each problem with its count, and for a recovery what to do.
+ */
+@Composable
+private fun SaveHealthBanner(report: SaveHealthReport) {
+    val c = AlongTheme.colors
+    val policy = rememberPanelLayoutPolicy()
+    if (report.grade == SaveHealthGrade.HEALTHY) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(c.statusGreenBg, RoundedCornerShape(10.dp))
+                .border(1.dp, c.statusGreen.copy(alpha = 0.45f), RoundedCornerShape(10.dp))
+                .padding(horizontal = 10.dp, vertical = 7.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.size(8.dp).background(c.statusGreen, CircleShape))
+            Text(
+                text = stringResource(
+                    R.string.save_health_healthy_fmt,
+                    report.totalSlots,
+                    formatStorageBytes(report.totalBytes),
+                ),
+                color = c.textPrimary,
+                style = AlongTheme.typography.microLabel.copy(fontWeight = FontWeight.Bold),
+                maxLines = policy.bodyMaxLines,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        return
+    }
+    val recovery = report.grade == SaveHealthGrade.RECOVERY_NEEDED
+    val accent = if (recovery) c.statusRed else c.statusOrange
+    val background = if (recovery) c.statusRedBg else c.statusOrangeBg
+    val issueLines = buildList {
+        if (report.count(SaveHealthIssueKind.FAILED_LAUNCH) > 0) {
+            add(stringResource(R.string.save_health_issue_failed_launch))
+        }
+        report.count(SaveHealthIssueKind.DAMAGED_SAVE).takeIf { it > 0 }?.let {
+            add(stringResource(R.string.save_health_issue_damaged_fmt, it))
+        }
+        report.count(SaveHealthIssueKind.DAMAGED_PAUSED_LINES).takeIf { it > 0 }?.let {
+            add(stringResource(R.string.save_health_issue_paused_lines_fmt, it))
+        }
+        report.count(SaveHealthIssueKind.INTERRUPTED_WRITE).takeIf { it > 0 }?.let {
+            add(stringResource(R.string.save_health_issue_interrupted_fmt, it))
+        }
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(background, RoundedCornerShape(12.dp))
+            .border(1.dp, accent.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
+            .padding(horizontal = 10.dp, vertical = 9.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(
+            text = stringResource(if (recovery) R.string.save_health_recovery_title else R.string.save_health_attention_title),
+            color = accent,
+            // A warning is read whole: never cut short.
+            style = AlongTheme.typography.cardTitle.copy(fontSize = 13.sp, fontWeight = FontWeight.Bold),
+        )
+        issueLines.forEach { line ->
+            Text(text = "• $line", color = c.textPrimary, style = AlongTheme.typography.microLabel)
+        }
+        Text(
+            text = stringResource(
+                if (report.hasAutosaveBackup) R.string.save_health_backup_present else R.string.save_health_backup_missing,
+            ),
+            color = c.textSecondary,
+            style = AlongTheme.typography.microLabel,
+        )
+        if (recovery) {
+            Text(
+                text = stringResource(R.string.save_health_recovery_hint),
+                color = c.textSecondary,
+                style = AlongTheme.typography.microLabel,
+            )
+        }
+    }
+}
+
+/**
+ * Decision 1717: the device's free space with its tier, the six live
+ * regions' 3D maps with their status and size, and a cleanup of damaged and
+ * unfinished map files when there is something to free.
+ */
+@Composable
+private fun StorageTabContent(
+    snapshot: MapPackStorageSnapshot?,
+    saveBytes: Long?,
+    lastCleanupFreedBytes: Long?,
+    onCleanup: () -> Unit,
+) {
+    val c = AlongTheme.colors
+    val policy = rememberPanelLayoutPolicy()
+    val sectionTitle = AlongTheme.typography.cardTitle.copy(fontSize = 12.sp)
+
+    Text(text = stringResource(R.string.storage_device_heading), color = c.textSecondary, style = sectionTitle)
+    SourcesCard {
+        val tier = snapshot?.tier
+        if (snapshot == null || tier == null) {
+            Text(
+                text = stringResource(R.string.storage_unavailable),
+                color = c.textSecondary,
+                style = AlongTheme.typography.bodyCompact,
+            )
+        } else {
+            AlongAdaptiveRow(
+                stacked = policy.stackTrailingContent,
+                leading = { leadingModifier ->
+                    Text(
+                        text = stringResource(
+                            R.string.storage_free_fmt,
+                            formatStorageBytes(snapshot.availableBytes),
+                            formatStorageBytes(snapshot.totalBytes),
+                        ),
+                        color = c.textPrimary,
+                        style = AlongTheme.typography.cardTitle.copy(fontSize = 13.sp, fontWeight = FontWeight.Bold),
+                        modifier = leadingModifier,
+                    )
+                },
+            ) {
+                CompactTagPill(
+                    text = stringResource(
+                        when (tier) {
+                            StorageSpaceTier.COMFORTABLE -> R.string.storage_tier_comfortable
+                            StorageSpaceTier.LOW -> R.string.storage_tier_low
+                            StorageSpaceTier.CRITICAL -> R.string.storage_tier_critical
+                        },
+                    ),
+                    color = when (tier) {
+                        StorageSpaceTier.COMFORTABLE -> c.statusGreen
+                        StorageSpaceTier.LOW -> c.statusOrange
+                        StorageSpaceTier.CRITICAL -> c.statusRed
+                    },
+                )
+            }
+        }
+        if (snapshot != null) {
+            Text(
+                text = stringResource(
+                    R.string.storage_pack_usage_fmt,
+                    formatStorageBytes(snapshot.bundledBytes),
+                    formatStorageBytes(snapshot.installedPackBytes),
+                ),
+                color = c.textSecondary,
+                style = AlongTheme.typography.microLabel,
+            )
+        }
+        if (saveBytes != null) {
+            Text(
+                text = stringResource(R.string.storage_saves_fmt, formatStorageBytes(saveBytes)),
+                color = c.textSecondary,
+                style = AlongTheme.typography.microLabel,
+            )
+        }
+    }
+
+    if (snapshot == null) return
+
+    Text(text = stringResource(R.string.storage_packs_heading), color = c.textSecondary, style = sectionTitle)
+    SourcesCard {
+        snapshot.entries.forEachIndexed { index, entry ->
+            if (index > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(c.divider))
+            val (statusText, statusColor) = when (entry.status) {
+                RegionalPackStatus.BUNDLED -> stringResource(R.string.storage_status_bundled) to c.accentTeal
+                RegionalPackStatus.INSTALLED -> stringResource(R.string.storage_status_installed) to c.statusGreen
+                RegionalPackStatus.NOT_INSTALLED -> stringResource(R.string.storage_status_not_installed) to c.textSecondary
+                RegionalPackStatus.DAMAGED -> stringResource(R.string.storage_status_damaged) to c.statusRed
+                RegionalPackStatus.PARTIAL -> stringResource(R.string.storage_status_partial) to c.statusOrange
+            }
+            AlongAdaptiveRow(
+                stacked = policy.stackTrailingContent,
+                leading = { leadingModifier ->
+                    Column(modifier = leadingModifier, verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                        Text(
+                            text = stringResource(regionNameRes(entry.pack)),
+                            color = c.textPrimary,
+                            style = AlongTheme.typography.cardTitle.copy(fontSize = 13.sp),
+                            maxLines = policy.titleMaxLines,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        if (entry.bytes > 0L) {
+                            Text(
+                                text = formatStorageBytes(entry.bytes),
+                                color = c.textTertiary,
+                                style = AlongTheme.typography.microLabel,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                },
+            ) {
+                CompactTagPill(text = statusText, color = statusColor)
+            }
+        }
+    }
+
+    if (snapshot.reclaimableBytes > 0L) {
+        AlongActionButton(
+            text = stringResource(R.string.storage_cleanup_action_fmt, formatStorageBytes(snapshot.reclaimableBytes)),
+            style = CtaStyle.SECONDARY,
+            modifier = Modifier.fillMaxWidth(),
+            onClick = onCleanup,
+        )
+        Text(
+            text = stringResource(R.string.storage_cleanup_hint),
+            color = c.textTertiary,
+            style = AlongTheme.typography.microLabel,
+        )
+    }
+    if (lastCleanupFreedBytes != null) {
+        Text(
+            text = stringResource(R.string.storage_cleanup_done_fmt, formatStorageBytes(lastCleanupFreedBytes)),
+            color = c.statusGreen,
+            style = AlongTheme.typography.microLabel.copy(fontWeight = FontWeight.Bold),
+        )
+    }
+}
+
+private fun regionNameRes(pack: RegionalM3daPack): Int = when (pack) {
+    RegionalM3daPack.TAIPEI -> R.string.storage_region_taipei
+    RegionalM3daPack.TAIWAN_SOUTH -> R.string.storage_region_taiwan_south
+    RegionalM3daPack.KANSAI -> R.string.storage_region_kansai
+    RegionalM3daPack.KYUSHU -> R.string.storage_region_kyushu
+    RegionalM3daPack.HONG_KONG -> R.string.storage_region_hong_kong
+    RegionalM3daPack.ROVANIEMI -> R.string.storage_region_rovaniemi
 }
 
 @Composable
