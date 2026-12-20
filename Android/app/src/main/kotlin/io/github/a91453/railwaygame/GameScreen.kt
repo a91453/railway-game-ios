@@ -46,6 +46,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -93,6 +94,7 @@ import io.github.a91453.railwaygame.ui.components.AlongTouchTargetBox
 import io.github.a91453.railwaygame.ui.components.CtaStyle
 import io.github.a91453.railwaygame.ui.components.LocalPanelContentWidth
 import io.github.a91453.railwaygame.ui.components.LeaderPins3DOverlay
+import io.github.a91453.railwaygame.ui.components.MiniMap2DBinding
 import io.github.a91453.railwaygame.ui.components.MiniMap3DOverlay
 import io.github.a91453.railwaygame.ui.components.StatusTone
 import io.github.a91453.railwaygame.ui.components.alongPointerHover
@@ -107,6 +109,8 @@ import io.github.a91453.railwaygame.ui.panels.SettingsSavesPanelContent
 import io.github.a91453.railwaygame.ui.panels.StationPanelLeaf
 import io.github.a91453.railwaygame.ui.theme.AlongTheme
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.delay
@@ -260,7 +264,16 @@ fun GameScreen(
         followedTrainId = id
         session.followTrain(id)
     }
+    // Decision 1708: every line's stops the small map has seen (from the open line
+    // card), to draw each line in its own colour; emptied when the world changes.
+    val miniMapLineStopsFlow = remember { MutableStateFlow<Map<Long, MiniMapLineStops>>(emptyMap()) }
+    LaunchedEffect(session) {
+        session.selectedLineDetail.collect { detail ->
+            if (detail != null) miniMapLineStopsFlow.value = withMiniMapLineStops(miniMapLineStopsFlow.value, detail)
+        }
+    }
     val resetSelectionForWorldSwap: () -> Unit = {
+        miniMapLineStopsFlow.value = emptyMap()
         selectedLineIndex = null
         selectedStationIndex = null
         setFollowedTrain(null)
@@ -284,6 +297,15 @@ fun GameScreen(
     }
     // The orbit camera at 10 Hz at most, read only by the small map's fan and the station pins.
     val cameraOrbitFlow = remember { MutableStateFlow<CameraOrbitalState?>(null) }
+    // Decision 1708: the 2D camera's visible area, read only by the small map's box,
+    // and where the small map sends the 2D camera (not replayed when the 2D map opens again).
+    val map2DViewportFlow = remember { MutableStateFlow<MiniMap2DViewport?>(null) }
+    val map2DCameraRequests = remember {
+        MutableSharedFlow<MiniMap2DCameraRequest>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    }
+    LaunchedEffect(mode) {
+        if (mode != ViewMode.MAP_2D) map2DViewportFlow.value = null
+    }
     // Decision 1703: which settings tab opens; the 3D map's OpenStreetMap credit opens the sources tab.
     var settingsInitialTab by remember { mutableIntStateOf(0) }
     val performWorldSwitch: (PendingWorldSwitch, String?) -> Unit = { request, saveFirstAs ->
@@ -505,6 +527,8 @@ fun GameScreen(
                         dark = dark,
                         onStationTap = openStationFromMapOrLine,
                         modifier = Modifier.fillMaxSize(),
+                        onViewportChanged = { viewport -> map2DViewportFlow.value = viewport },
+                        cameraRequests = map2DCameraRequests,
                     )
                 } else {
                     FilamentMap3D(
@@ -547,17 +571,23 @@ fun GameScreen(
                         hudHidden = hudHidden,
                         onOpenSources = openSourcesAndLicences,
                     )
-                    MiniMap3DHudSlot(
-                        map = current.map,
-                        orbitFlow = cameraOrbitFlow,
-                        expanded = miniMap3DExpanded,
-                        onExpandedChange = setMiniMap3DExpanded,
-                        activePanel = activePanel,
-                        hudHidden = hudHidden,
-                        isFollowingTrain = isFollowingTrain,
-                        onFocusWorld = { x, z -> cameraBridge.focusWorld(x, z) },
-                    )
                 }
+                // Decision 1672 / 1708: the corner small map over the 3D and the 2D
+                // map alike, opened or closed once for both.
+                MiniMap3DHudSlot(
+                    map = current.map,
+                    orbitFlow = cameraOrbitFlow,
+                    expanded = miniMap3DExpanded,
+                    onExpandedChange = setMiniMap3DExpanded,
+                    activePanel = activePanel,
+                    hudHidden = hudHidden,
+                    isFollowingTrain = isFollowingTrain,
+                    onFocusWorld = { x, z -> cameraBridge.focusWorld(x, z) },
+                    linesFlow = session.lines,
+                    lineStopsFlow = miniMapLineStopsFlow,
+                    viewport2DFlow = if (mode == ViewMode.MAP_2D) map2DViewportFlow else null,
+                    camera2DRequests = map2DCameraRequests,
+                )
 
                 GameHudOverlay(
                     frameFlow = session.frame,
@@ -822,6 +852,13 @@ private fun UnsavedChangesDialog(
  * corner [resolveMiniMap3DPlacement] leaves free of the HUD of the same window
  * size, font scale and fold posture. What it draws is read from [map] off the
  * main thread whenever the map changes.
+ *
+ * Decision 1708: each line whose stops are in [lineStopsFlow] is drawn in its
+ * colour from [linesFlow] (the routes recomputed only when they change, not
+ * with every second's line figures). With [viewport2DFlow] the small map is
+ * over the 2D map: it shows the 2D camera's box and sends the 2D camera to
+ * [camera2DRequests]; it is not shown when the stations give no
+ * longitude/latitude fit to place it with.
  */
 @Composable
 private fun MiniMap3DHudSlot(
@@ -833,11 +870,31 @@ private fun MiniMap3DHudSlot(
     hudHidden: Boolean,
     isFollowingTrain: Boolean,
     onFocusWorld: (Float, Float) -> Unit,
+    linesFlow: StateFlow<List<LineSummary>>,
+    lineStopsFlow: StateFlow<Map<Long, MiniMapLineStops>>,
+    viewport2DFlow: StateFlow<MiniMap2DViewport?>?,
+    camera2DRequests: MutableSharedFlow<MiniMap2DCameraRequest>,
 ) {
     val content by produceState<MiniMap3DContent?>(initialValue = null, map) {
         value = withContext(Dispatchers.Default) { MiniMap3DContent.from(map.tracks, map.stations) }
     }
+    val linesState = linesFlow.collectAsStateWithLifecycle()
+    val stopsState = lineStopsFlow.collectAsStateWithLifecycle()
+    val linePaths by remember(map) {
+        derivedStateOf { buildMiniMapLinePaths(linesState.value, stopsState.value, map.stations) }
+    }
     val shown = content ?: return
+    val toScene = shown.lonLat
+    if (viewport2DFlow != null && toScene == null) return
+    val map2D = remember(viewport2DFlow, toScene, camera2DRequests) {
+        if (viewport2DFlow == null || toScene == null) {
+            null
+        } else {
+            MiniMap2DBinding(viewport2DFlow, toScene) { target, animated ->
+                camera2DRequests.tryEmit(MiniMap2DCameraRequest(target, animated))
+            }
+        }
+    }
     val foldPosture = rememberFoldPostureInfo()
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     AlongSafeHudBox {
@@ -853,6 +910,7 @@ private fun MiniMap3DHudSlot(
                 fontScale = fontScale,
                 foldPosture = foldPosture,
                 isRtl = isRtl,
+                map2D = map2D != null,
             )
             if (placement.visible) {
                 val alignment = when (placement.corner) {
@@ -875,6 +933,8 @@ private fun MiniMap3DHudSlot(
                     longestSide = placement.longestSide,
                     onFocusWorld = onFocusWorld,
                     modifier = Modifier.align(alignment).then(padding),
+                    linePaths = linePaths,
+                    map2D = map2D,
                 )
             }
         }
