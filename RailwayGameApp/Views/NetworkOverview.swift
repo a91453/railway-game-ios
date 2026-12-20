@@ -91,8 +91,8 @@ private struct NetworkStationButton: View {
             .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
         }
         .buttonStyle(ThemeSelectableButtonStyle(isActive: isSelected))
-        .accessibilityLabel("\(station.name) station, \(place)")
-        .accessibilityHint("Selects it on the map.")
+        .accessibilityLabel(Text(verbatim: session.language.text("\(station.name) station, \(place)", "\(station.name) 車站，\(place)")))
+        .accessibilityHint(Text(verbatim: session.language.text("Selects it on the map.", "在地圖上選取它。")))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }

@@ -560,6 +560,7 @@ extension TranslationTable {
 {0} starts in {1} day{2}: {3}% more passengers at {4}.{5} Add trains before it.	{1}日後に{0}が始まります：{4}で乗客が{3}%増えます。{5}前もって増発しましょう。
 {0} station	{0}駅
 {0} station and a short stretch of track.	{0}駅と短い線路。
+{0} station, {1}	{0}駅、{1}
 {0} stations	{0}駅
 {0} stations · {1} m · {2} min end to end	{0}駅 · {1} m · 全線{2}分
 {0} stations, {1} km, {2} {3}	{0}駅、{1} km、列車{2}本

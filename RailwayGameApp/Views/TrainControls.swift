@@ -41,7 +41,7 @@ struct TrainControls: View {
                         .font(.footnote)
                         .monospacedDigit()
                 }
-                .accessibilityHint("Shows the train's own timetable: its stops, times and whether it repeats.")
+                .accessibilityHint(Text(verbatim: session.language.text("Shows the train's own timetable: its stops, times and whether it repeats.", "顯示列車自己的時刻表：停靠站、時刻與是否重複。")))
                 .accessibilityIdentifier("train.timetable")
                 // Decision 327: a train on no line is sold from here too,
                 // taken off the track first.
@@ -205,7 +205,7 @@ struct TrainControls: View {
                 .padding(.vertical, 6)
             }
             .buttonStyle(ThemeProminentButtonStyle())
-            .accessibilityLabel("Buy a train for \(session.world.economy.costs.train.moneyText)")
+            .accessibilityLabel(Text(verbatim: session.language.text("Buy a train for \(session.world.economy.costs.train.moneyText)", "花 \(session.world.economy.costs.train.moneyText) 購買列車")))
             // The step that asks for it keeps the card off it.
             .tutorialTarget(.buyTrain)
         }
@@ -420,7 +420,7 @@ struct TrainControls: View {
                         .frame(width: 36, height: 28)
                 }
                 .buttonStyle(ThemeSelectableButtonStyle(isActive: isActive))
-                .accessibilityLabel("Face \(heading.name(in: session.language))")
+                .accessibilityLabel(Text(verbatim: session.language.text("Face \(heading.name(in: session.language))", "面向\(heading.name(in: session.language))")))
                 .accessibilityAddTraits(isActive ? .isSelected : [])
             }
         }
@@ -460,7 +460,7 @@ struct TrainControls: View {
             Label("Take Off", systemImage: "xmark.circle")
                 .font(.subheadline)
         }
-        .accessibilityLabel("Take the train off the track")
+        .accessibilityLabel(Text(verbatim: session.language.text("Take the train off the track", "把列車移出軌道")))
         serviceCommand
     }
 
@@ -476,7 +476,7 @@ struct TrainControls: View {
                     Label("Off Line", systemImage: "minus.circle")
                         .font(.subheadline)
                 }
-                .accessibilityLabel("Take the train off its line")
+                .accessibilityLabel(Text(verbatim: session.language.text("Take the train off its line", "把列車移出路線")))
             } else if train.execution != nil {
                 Button {
                     session.stopSelectedTrainService()
@@ -484,7 +484,7 @@ struct TrainControls: View {
                     Label("Stop", systemImage: "stop.circle")
                         .font(.subheadline)
                 }
-                .accessibilityLabel("Stop the train's timetable")
+                .accessibilityLabel(Text(verbatim: session.language.text("Stop the train's timetable", "停止列車的時刻表")))
             } else if !train.timetable.isEmpty {
                 Button {
                     session.startSelectedTrainService()
@@ -492,7 +492,7 @@ struct TrainControls: View {
                     Label("Run", systemImage: "play.circle")
                         .font(.subheadline)
                 }
-                .accessibilityLabel("Run the train's timetable")
+                .accessibilityLabel(Text(verbatim: session.language.text("Run the train's timetable", "讓列車依時刻表運行")))
             }
         }
     }
@@ -596,8 +596,8 @@ private struct TrainPickerMenu: View, Equatable {
                     .strokeBorder(Theme.panelBorder, lineWidth: 1)
             )
         }
-        .accessibilityLabel("Train: \(selectedName)")
-        .accessibilityHint("Chooses the train to control.")
+        .accessibilityLabel(Text(verbatim: session.language.text("Train: \(selectedName)", "列車：\(selectedName)")))
+        .accessibilityHint(Text(verbatim: session.language.text("Chooses the train to control.", "選擇要操作的列車。")))
         .accessibilityIdentifier("train.picker")
     }
 }
@@ -702,7 +702,7 @@ struct TrainPlacementChoices: View {
                         }
                     }
                 }
-                .accessibilityHint("Each car is 16 m long. A train of several cars needs track behind it, and platforms as long as it.")
+                .accessibilityHint(Text(verbatim: session.language.text("Each car is 16 m long. A train of several cars needs track behind it, and platforms as long as it.", "每節車廂長 16 公尺。多節的列車後方要有軌道，月台也要和列車一樣長。")))
                 .accessibilityIdentifier("train.cars")
                 PlacementPlatformPicker(session: session)
             }

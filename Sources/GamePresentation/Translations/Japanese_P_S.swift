@@ -472,6 +472,7 @@ Run on {0}	{0}で運行
 Run the Whole Timetable	全ダイヤで運行
 Run the game a minute to see the riders.	ゲームを1分進めると利用者が見えます。
 Run the simulation again before undoing.	取り消しの前にもう一度試算してください。
+Run the train's timetable	列車を時刻表どおり運行
 Run trains more often to cut the wait.	列車を増発して待ち時間を短くしましょう。
 Run two trains on one line	1路線で列車を2本運行
 Run {0} by hand	手動運転 {0}回目
@@ -534,6 +535,7 @@ Saves	セーブデータ
 Saves made while a passenger waited for a train that never stops there load again.	停車しない列車を待つ乗客がいる状態で保存したセーブデータも、再び読み込めるようになりました。
 Saves the 3D view as a picture to share.	3Dの画面を共有用の写真として保存します。
 Saves the 3D view, without the buttons, to Photos.	3Dの画面をボタンなしで写真に保存します。
+Saves the game, exports it as a file, opens the tutorial or the settings, or goes back to the start screen.	ゲームの保存、ファイルへの書き出し、チュートリアルや設定を開く、タイトルに戻るができます。
 Saves to review · {0} of {1}	要確認 {0} 件（全 {1} 件）
 Saving…	保存中…
 Scenic	観光
@@ -586,6 +588,7 @@ Select a station on the map first.	先に地図で駅を選んでください。
 Select a station on the map to add it to the new line.	地図で駅を選んで新しい路線に追加してください。
 Select the station to send {0} to.	{0}を送る駅を選んでください。
 Selected	選択中
+Selects it on the map.	地図上で選択します。
 Self power required	自力走行が必要
 Sell	売却
 Sell Route	路線を売却
@@ -640,6 +643,7 @@ Sets outbound and inbound melodies for this line; station overrides take priorit
 Sets the camera up again by the track, ahead of where the train is now.	いまの列車の位置より前方の線路脇に、カメラを据え直します。
 Sets the camera up by the track ahead of the train and turns it with the train as it passes.	列車の前方の線路脇にカメラを据え、通過する列車をカメラが追いかけます。
 Sets the fastest its trains are planned to run.	この路線の列車の計画上の最高速度を設定します。
+Sets when its trips start and end over the day.	1日のうち旅客がいつ出発・到着するかを決めます。
 Settings	設定
 Settled at the end of each hour. Staff, energy and the rest of the day's costs are paid at midnight.	毎時の終わりに精算されます。人件費、エネルギーなど1日の費用は深夜0時に支払われます。
 Seven Nagoya-area trains debut in the showcase: JR Central 315 and 313, Nagoya Subway N1000 and 2000, Aonami 1000, Kintetsu 5200, and Meitetsu 2000.	車両展示に名古屋圏の7形式が登場：JR東海315・313系、名古屋市営N1000・2000形、あおなみ線1000形、近鉄5200系、名鉄2000系。
@@ -714,10 +718,12 @@ Shows or hides each ride.	各乗車区間を表示・非表示にします。
 Shows or hides this group's lines.	このグループの路線を表示・折りたたみます。
 Shows or hides where many people are, or where your stations reach.	人の多い場所や、駅が届く範囲を表示・非表示にします。
 Shows the forecast of the next seven days.	今後7日間の予報を表示します。
+Shows the service lines and their timetables.	路線とその時刻表を表示します。
 Shows the station's details.	駅の詳細を表示します。
 Shows the track, train and building tools at the map's edge.	地図の端に線路・列車・建物ツールを表示します。
 Shows the train at its platform in 3D.	列車が停まるホームを3Dで表示します。
 Shows the train with the street around it, as a passer-by sees it.	通行人の目線で、列車と周りの街並みを写します。
+Shows the train's own timetable: its stops, times and whether it repeats.	列車自身の時刻表を表示します：停車駅、時刻、繰り返しの有無。
 Shows up to {0} trains at once. To add another, take one off first.	一度に最大{0}本まで表示します。追加するには先に1本外してください。
 Shows your railway, trains and town in 3D.	あなたの鉄道、列車、町を3Dで表示します。
 Shows {0} {1} of train: {2}.{3}	展示中の列車 {0}形式：{2}。{3}
@@ -829,6 +835,7 @@ Special Class	特等駅
 Speed	速度
 Speed limit	制限速度
 Speed limit {0} km/h	制限速度 {0} km/h
+Speed: {0}	速度：{0}
 Split into {0} parts at the yard	操車場で{0}編成に分割
 Split-Flap	パタパタ
 Sports arena	アリーナ
@@ -941,6 +948,7 @@ Stations ready. Open Lines and join them into a line.	駅の準備ができま�
 Stations served: {0}	営業中の駅：{0}駅
 Stations tapped for a new line after its ends, or added to a line, go where the track passes them, so the line still shows and its trains call there.	起点と終点の後に選んだ駅や路線に追加した駅は、線路の通る順に入るので、路線は表示されたままで列車も停車します。
 Stations under signal control: {0}	信号制御下の駅：{0}駅
+Station…	駅…
 Statistical areas’ boundaries	統計区の境界
 Statistical areas’ population	統計区の人口
 Status	状況
@@ -952,6 +960,7 @@ Steep slope (over 30%): the city does not build here	急斜面（30%超）：都
 Steep slope, over 30%	急斜面（30%超）
 Steepest {0}‰	最急{0}‰
 Step {0} of {1}: {2}	ステップ {0}/{1}：{2}
+Steps through 100, 200, 500, 1,000 and so on, up to 1,000,000 a day.	100、200、500、1,000…と段階的に変わり、最大1日1,000,000人です。
 Still reading the ground here	地面データを読み込み中
 Stop	停止
 Stop Picking	選択をやめる
@@ -966,6 +975,7 @@ Stop in	停止まで
 Stop selling day passes	1日乗車券の販売をやめる
 Stop sending {0}'s trains to the {1} {2}? They stay at the line's ends overnight and run no empty trips there and back, but pay their energy and crew all day.	{0}の列車を車両基地{2}へ送るのをやめますか？夜は路線の両端に留まり、往復の回送はなくなりますが、エネルギーと乗務員の費用が終日かかります。
 Stop the service of every train that calls here or carries its passengers first; take a line's train off its line to stop it.	先に、この駅に停まる列車やこの駅の乗客を乗せた列車の運行を止めてください。路線の列車は路線から外すと止められます。
+Stop the train's timetable	列車の時刻表運行を止める
 Stop {0}	停留所 {0}
 Stopped	運休
 Stopped at	停車中

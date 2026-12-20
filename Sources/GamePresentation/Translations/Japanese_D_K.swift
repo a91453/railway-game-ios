@@ -126,6 +126,7 @@ Direct train	直通
 Discovery	巡礼
 Dismiss building info	建物情報を閉じる
 Dismiss flight card	便情報カードを閉じる
+Dismiss message	メッセージを閉じる
 Dismiss slowdown notice	減速通知を閉じる
 Dispatch Desks	指令卓
 Dispatched by line	路線で配車
@@ -208,6 +209,7 @@ Each block of the ground's heights must lie in the world and be read once.	地�
 Each box is one trip and what it earned for its line. Riders who change trains pay once, where they start.	各枠は1行程で、路線にもたらした収入を表します。乗り換える乗客は出発駅で1回だけ支払います。
 Each car added costs {0}; a change of type costs the new type's price less what the old train would sell for; taking cars off refunds nothing.	1両追加ごとに{0}。車種変更は新車種の価格から旧列車の売却額を引いた額です。減車しても返金はありません。
 Each car added costs {0}; taking cars off refunds nothing.	1両増やすごとに{0}かかります。減らしても返金はありません。
+Each car is 16 m long. A train of several cars needs track behind it, and platforms as long as it.	1両は16 mです。複数両の列車には後方に線路が必要で、ホームも列車と同じ長さが必要です。
 Each cell of land must lie in the world, appear once, and hold 0 to {0} residents and jobs, not both 0.	陸地の各マスは世界内にあり、1回だけ現れ、住民と雇用を0〜{0}（両方0は不可）持つ必要があります。
 Each cell of water must lie in the world, appear once and have no land on it.	水域の各マスは世界内にあり、1回だけ現れ、上に陸地がない必要があります。
 Each day is settled at midnight: fares in, running costs, staff and energy out.	毎日深夜0時に精算します：運賃が入り、運行費・人件費・エネルギー費が出ていきます。
@@ -240,6 +242,7 @@ Easy	やさしい
 Easy starts with {0} and no holidays or weather; Standard with {1} and light ones; Expert with {2} and all of them in full. Open New Game options on the start screen to change each rule separately, and to type a map seed to share a map.	「やさしい」は{0}から始まり、祝日や天気の影響はありません。「標準」は{1}で影響は軽め、「エキスパート」は{2}で影響はすべてフルです。スタート画面の「ニューゲームの設定」を開くと、ルールを1つずつ変えたり、地図のシードを入力して地図を共有したりできます。
 Easy to reach + {0}	交通の便 + {0}
 Edit 1-bar cab chime…	1小節の車内チャイムを編集…
+Edit stop {0}, {1}	停車駅 {0}（{1}）を編集
 Edit {0}	「{0}」を編集
 Eid al-Adha	犠牲祭
 Eid al-Fitr	断食明け祭
@@ -334,6 +337,7 @@ Express Coach	高速バス
 Extend a line and read its card.	路線を延長し、路線カードを読みます。
 Extra {0}	臨時{0}
 Extra, extra! All three towns are connected by rail as of today, and the bus queues have vanished because everyone's on the platforms.	号外、号外！今日、3つの町がすべて鉄道でつながりました。バス停の行列は消えて、みんなホームに集まっています。
+Face {0}	{0}向き
 Failed: {0} {1}	失敗：{0} {1}
 Faint	薄く
 Fair	普通
@@ -527,6 +531,8 @@ Fushimi · Higashiyama and Tsurumai lines	伏見・東山線と鶴舞線
 GSI terms of use	国土地理院の利用規約
 Gain or loss on sale (realized)	売却損益（実現）
 Game Center achievements	Game Centerの実績
+Game menu	ゲームメニュー
+Game speed	ゲーム速度
 Game time cannot advance any further.	ゲーム時間をこれ以上進められません。
 Game time {0}	ゲーム時間 {0}
 Game: {0}	ゲーム：{0}
@@ -601,6 +607,7 @@ HSR	高速鉄道
 Hai-Feng sightseeing train	海風号
 Hakata's Shinkansen platforms have two tracks north to the Sanyo Shinkansen, and the Hakata General Depot keeps trains overnight.	博多の新幹線ホームから山陽新幹線方面へ北側が複線になり、夜間の列車は博多総合車両所に留置できるようになりました。
 Half	2分音符
+Half an hour later or earlier, between the bands around it.	前後の時間帯の間で、30分ずつ前後に動かします。
 Half the trains wait at the last station, and trains leave both ends at the same time.	半数の列車は最後の駅で待ち、両端から同時に発車します。
 Half-height	可動式ホーム柵
 Halls	ホール

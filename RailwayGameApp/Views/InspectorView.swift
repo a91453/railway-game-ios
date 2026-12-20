@@ -387,8 +387,8 @@ struct InspectorView: View {
                             .frame(height: 30)
                         }
                         .buttonStyle(ThemeSelectableButtonStyle(isActive: false))
-                        .accessibilityLabel("Sell")
-                        .accessibilityHint("Opens the building tool's sale of this building, with the price it would bring.")
+                        .accessibilityLabel(Text(verbatim: session.language.text("Sell", "出售")))
+                        .accessibilityHint(Text(verbatim: session.language.text("Opens the building tool's sale of this building, with the price it would bring.", "在建築工具開啟這棟建物的出售，並顯示它能賣的價錢。")))
                     }
                     // Decision 696: the railway museum opens its exhibits.
                     if let id = session.selectedBuildingID, session.world.railwayMuseum?.id == id {
@@ -433,8 +433,8 @@ struct InspectorView: View {
                             .frame(height: 30)
                         }
                         .buttonStyle(ThemeSelectableButtonStyle(isActive: screen.panel == .station))
-                        .accessibilityLabel("Station…")
-                        .accessibilityHint("Opens the station panel: its platforms, shops, transfers, riders, depot and more.")
+                        .accessibilityLabel(Text(verbatim: session.language.text("Station…", "車站…")))
+                        .accessibilityHint(Text(verbatim: session.language.text("Opens the station panel: its platforms, shops, transfers, riders, depot and more.", "打開車站面板：月台、商店、轉乘、客源、機廠等。")))
                         .accessibilityIdentifier("inspector.ridership")
                         // Decision 188: the tutorial's ridership step points at it.
                         .tutorialTarget(.ridership)
