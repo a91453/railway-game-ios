@@ -22,7 +22,8 @@ What it writes for a site (`<name>.json`):
 - `tracks`: every railway way that touches the box: id, `kind` (`main` for
   one with no `service`, else its `service`: `yard`, `siding`, `spur`,
   `crossover`), `level` (`elevated` for `bridge`, `tunnel` for `tunnel` or
-  a covered way, else `surface`; with OSM's `layer`), gauge, length in
+  a covered way under the ground, else `surface`, a track through a shed,
+  `tunnel=building_passage`, too; with OSM's `layer`), gauge, length in
   metres, node ids and points.
 - `switches`: every node two or more of those ways share, or tagged
   `railway=switch`, with the ways there.
@@ -79,8 +80,10 @@ def level(tags):
         layer = 0
     if tags.get("bridge", "no") not in ("no", ""):
         return "elevated", layer
-    if tags.get("tunnel", "no") not in ("no", "") or tags.get("covered", "no") not in ("no", ""):
-        return ("tunnel" if layer < 0 or tags.get("tunnel", "no") not in ("no", "") else "surface"), layer
+    tunnel = tags.get("tunnel", "no")
+    # A track through a shed (`building_passage`) stands on the ground.
+    if tunnel not in ("no", "", "building_passage") or (layer < 0 and tags.get("covered", "no") not in ("no", "")):
+        return "tunnel", layer
     return "surface", layer
 
 
@@ -489,11 +492,24 @@ def main(argv):
     parser.add_argument("--count", type=int, default=8, help="with --suggest: how many tracks")
     parser.add_argument("--need", type=float, default=300.0, help="with --suggest: the metres a train stands on at a track's far end")
     parser.add_argument("--apart", type=float, default=4.5, help="with --suggest: the least metres between two trains standing")
+    parser.add_argument("--also", default="", metavar="WAY,WAY", help="with --suggest and --swift: ways mapped with no `service` that are a depot's own tracks, read as yard tracks")
+    parser.add_argument("--decked", action="append", default=[], metavar="NAME", help="with --swift: a site whose service tracks mapped as tunnels are a yard under a deck, level with the tracks into it: read as on the ground; may repeat")
     arguments = parser.parse_args(argv[1:])
+    also = {int(way) for way in arguments.also.split(",") if way}
+
+    def load(path):
+        with open(path, encoding="utf-8") as file:
+            site = json.load(file)
+        decked = os.path.splitext(os.path.basename(path))[0] in arguments.decked
+        for track in site["tracks"]:
+            if decked and track["kind"] != "main" and track["level"] == "tunnel":
+                track["level"] = "surface"
+            if track["way"] in also and track["kind"] == "main":
+                track["kind"] = "yard"
+        return site
 
     if arguments.suggest:
-        with open(arguments.suggest[0], encoding="utf-8") as file:
-            site = json.load(file)
+        site = load(arguments.suggest[0])
         ways = suggest(site, int(arguments.suggest[1]), arguments.count, arguments.need, arguments.apart)
         if len(ways) < arguments.count:
             print("no %d tracks with %.0f m each %.1f m apart from node %s" % (arguments.count, arguments.need, arguments.apart, arguments.suggest[1]), file=sys.stderr)
@@ -509,8 +525,7 @@ def main(argv):
             berths[name] = (int(root), [int(way) for way in ways.split(",") if way])
         sites = {}
         for path in arguments.swift:
-            with open(path, encoding="utf-8") as file:
-                site = json.load(file)
+            site = load(path)
             name = os.path.splitext(os.path.basename(path))[0]
             if name not in berths:
                 print("no --berths for %s" % name, file=sys.stderr)

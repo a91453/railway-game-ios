@@ -3025,7 +3025,7 @@ extension RealLineLaying {
         let startDirection = traced.tangent(at: 0), endDirection = traced.tangent(at: traced.length)
         // Decision 479: its real depot's leads and yard, where it has one.
         // Decision 535: the Wenhu Line has two, one past each end.
-        let depotSites = RealLineDepotSite.sites(of: line.runsID, onRealTracks: depotsOnRealTracks)
+        let depotSites = RealLineDepotSite.bought(with: line.runsID, onRealTracks: depotsOnRealTracks)
         func worldPoints(_ site: RealLineDepotSite) -> [WorldVector] {
             [site.junction, site.yard.start, site.yard.end].map { WorldVector(frame.worldPosition(latitude: $0.latitude, longitude: $0.longitude)) }
         }
@@ -3126,6 +3126,13 @@ extension RealLineLaying {
             // Decision 1385: straight to its buffer stop, and no further.
             if let buffer = bufferStops[stop] { return [buffer] }
             guard let (_, site, points) = depotEnds.first(where: { $0.stop == stop }) else { return [end + way * runOnLength(at: stop)] }
+            // Decision 1700: a depot on its real tracks past the end: on
+            // along the real lead, the line's own end where it really is.
+            if let trace = site.traced {
+                let real = trace.nodes.map { onMap(($0.latitude, $0.longitude)) }
+                return RealLineDepotLayout.Traced.runOn(of: trace, real: real, from: end, leaving: way, least: runOnLength(at: stop))
+                    ?? [end + way * runOnLength(at: stop)]
+            }
             // Decision 602: a fanned yard's lead along the real leads to
             // its throat, from where the line's track runs on past the end.
             if let fan = site.fan {
@@ -3550,8 +3557,13 @@ extension RealLineLaying {
         // Decision 549 (continued): and the ground under a yard past an
         // end, as far as its ladder may reach (the Muzha depot's, past the
         // real yard, over the Jingmei River), read but not bought.
-        let yardSamples = depotEnds.flatMap { _, site, points in
-            RealLineDepotLayout.groundSamples(
+        let yardSamples = depotEnds.flatMap { _, site, points -> [PlanPoint] in
+            // Decision 1700: under a depot on its real tracks past an end.
+            if let trace = site.traced {
+                let real = trace.nodes.map { onMap(($0.latitude, $0.longitude)) }
+                return RealLineDepotLayout.Traced.groundSamples(of: trace, real: real, step: step).filter { world.bounds.contains($0) }
+            }
+            return RealLineDepotLayout.groundSamples(
                 beyond: points, site: site, length: line.platformLength(real: world.realCarLengths), back: 50 * RealLineAcquisition.metre, step: step,
                 throat: site.fan.map { onMap($0.throat) }
             )
@@ -4796,6 +4808,23 @@ extension RealLineLaying {
         for (end, site, points) in depotEnds where end == 0 || end == runs.stops.count - 1 {
             let last = end == 0 ? 0 : main.nodes.count - 1
             let way = end == 0 ? path.tangent(at: 0).reversed : path.tangent(at: path.length)
+            // Decision 1700: on its real tracks, on from the line's end.
+            if let trace = site.traced {
+                let real = trace.nodes.map { onMap(($0.latitude, $0.longitude)) }
+                let height = Double(main.heights[last])
+                guard let laid = RealLineDepotLayout.lay(
+                    site, traced: trace, real: real, along: path, at: end == 0 ? 0 : path.length,
+                    from: (RealLineAcquisition.NodeAt(piece: 0, node: last), WorldVector(main.nodes[last].point), main.heights[last], way),
+                    lineHeight: { _ in height }, grade: line.rulingGrade, first: pieces.count,
+                    length: site.sidingCars.map { RealBranchLine.platformLength(cars: $0, of: line.trainType, real: world.realCarLengths) } ?? platformLength,
+                    beyond: true, ground: ground, in: language
+                ) else {
+                    return refused("The line's depot does not fit here.", "這條線的機廠放不下。")
+                }
+                pieces += laid.pieces
+                depotsLaid.append((end, laid.depot))
+                continue
+            }
             guard let laid = RealLineDepotLayout.lay(
                 site, beyond: (RealLineAcquisition.NodeAt(piece: 0, node: last), WorldVector(main.nodes[last].point), main.heights[last], way),
                 shed: (points[1] + points[2]) * 0.5, first: pieces.count, length: platformLength, ground: ground, water: water, in: language

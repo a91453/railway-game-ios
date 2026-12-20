@@ -20,6 +20,9 @@ final class RealDepotTrackDumpTests: XCTestCase {
     static let asLaidNow: [String: (site: RealLineDepotSite, game: @MainActor () throws -> GameSession, lines: [String])] = [
         "chaozhou": (RealLineDepotSite.chaozhou, { try YilanLineSaleTests.game(at: 22.66, 120.49) }, [RealBranchLine.pingtungLine]),
         "fangliao": (RealLineDepotSite.fangliao, { try SouthLinkLineSaleTests.game() }, [RealBranchLine.southLinkLine]),
+        "ankeng": (RealLineDepotSite.ankeng, { try RealLineAcquisitionTests.game(round: "ntalrt:K", side: 1 << 21, heights: true) }, ["ntalrt:K"]),
+        "danhai": (RealLineDepotSite.danhai, { try RealLineAcquisitionTests.game(round: "ntdlrt:V", side: 1 << 21, heights: true) }, ["ntdlrt:V"]),
+        "kikugaoka": (RealLineDepotSite.kikugaoka, { try KitakyushuMonorailSaleTests.kokuraSession() }, [KitakyushuMonorailSaleTests.id]),
         "ishiyagawa": (RealLineDepotSite.ishiyagawa, { try KansaiRailwaysTests.kansai(rules: .realistic) }, KansaiWave2AHanshinKintetsuTests.ids),
     ]
 
