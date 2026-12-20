@@ -2,21 +2,33 @@ import GamePresentation
 import SwiftUI
 
 /// Sheet controlling map overlay visibility and display options.
-struct MapLayerSheet: View {
+///
+/// Decision 1687: `mapStyle` is a `@ViewBuilder` generic rather than `AnyView`
+/// so a real-world map's `Section` remains a direct child of `Form` instead of
+/// collapsing into one overlapping row cell.
+struct MapLayerSheet<MapStyle: View>: View {
     @Binding var layers: MapLayerPreferences
     /// Decision 631: whether the small map shows in the corner (it has no
     /// button of its own on the map once put away).
     @Binding var overviewMap: Bool
-    /// A real-world map's style, at the top (decision 226, step 3).
-    var mapStyle: AnyView?
+    /// A real-world map's style section, at the top (decision 226, step 3).
+    private let mapStyle: () -> MapStyle
     @Environment(\.dismiss) private var dismiss
+
+    init(
+        layers: Binding<MapLayerPreferences>,
+        overviewMap: Binding<Bool>,
+        @ViewBuilder mapStyle: @escaping () -> MapStyle
+    ) {
+        self._layers = layers
+        self._overviewMap = overviewMap
+        self.mapStyle = mapStyle
+    }
 
     var body: some View {
         NavigationStack {
             Form {
-                if let mapStyle {
-                    mapStyle
-                }
+                mapStyle()
                 Section {
                     Toggle(isOn: $layers.showsStationNames) {
                         Label("Station Names", systemImage: "character.textbox")

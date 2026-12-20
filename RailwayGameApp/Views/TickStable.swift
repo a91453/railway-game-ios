@@ -16,6 +16,13 @@ import SwiftUI
 /// the world is drawn again every tick whatever its key, and one that reads
 /// a value not in its key would show it out of date. Its actions may call
 /// the session.
+///
+/// Decision 1687: never wrap a `Form` or `List` `Section` (or multiple sibling
+/// rows) inside `TickStable` or `AnyView`. `EquatableView` is an opaque single
+/// view leaf, so SwiftUI `Form`/`List` collapses the entire wrapped subtree
+/// into one list cell and stacks its text and controls on top of each other.
+/// Keep `Section` as a direct child of `Form`/`List` and wrap only the
+/// individual `Picker` or `Menu` row inside it.
 struct TickStable<Key: Equatable & Sendable, Content: View>: View {
     private let key: Key
     private let content: () -> Content

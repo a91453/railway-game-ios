@@ -4166,49 +4166,58 @@ struct StoredMapLayerSheet: View {
                 showsFaresAndStamps = layers.showsFaresAndStamps
                 showsTrackNumbers = layers.showsTrackNumbers
             }
-        ), overviewMap: $showsOverviewMap, mapStyle: mapStyleSection)
+        ), overviewMap: $showsOverviewMap) {
+            mapStyleSection
+        }
     }
 
     /// Decision 226, step 3: how Apple's map under a real-world game looks,
     /// and how strongly Taiwan's real railways show on it where there are
     /// any, at the top of the list, where the map's round style menu was;
     /// with the map's data sources. Nothing for a blank map.
-    private var mapStyleSection: AnyView? {
-        guard let realWorld = RealWorldFrame(world: session.world) else { return nil }
-        // Decision 969: round the middle of the world, which a map that
-        // grew has away from the anchor.
-        let whole = WorldRegion(bounds: session.world.bounds)
-        let showsRailways = session.railways?.lines(near: realWorld.place(atMiddleOf: whole), within: FollowingMapView.railwayReach(of: whole)).isEmpty == false
-        let language = session.language
-        // Decision 184, later: drawn from these values alone, so a running
-        // game's ticks leave an open picker menu alone (the sheet reads
-        // the world, and is drawn again every tick).
-        return AnyView(TickStable(StableKey(mapStyle, trackStyle, showsRailways, language)) { Section {
-            Picker("Map Style", selection: $mapStyle) {
-                ForEach(AppleMapStyle.allCases) { style in
-                    Text(style.title)
-                        .tag(style)
-                }
-            }
-            .accessibilityIdentifier("map.style")
-            if showsRailways {
-                Picker(selection: $trackStyle) {
-                    ForEach(RealRailways.TrackStyle.allCases) { style in
-                        Text(verbatim: style.name(in: language))
-                            .tag(style)
+    @ViewBuilder
+    private var mapStyleSection: some View {
+        if let realWorld = RealWorldFrame(world: session.world) {
+            // Decision 969: round the middle of the world, which a map that
+            // grew has away from the anchor.
+            let whole = WorldRegion(bounds: session.world.bounds)
+            let showsRailways = session.railways?.lines(near: realWorld.place(atMiddleOf: whole), within: FollowingMapView.railwayReach(of: whole)).isEmpty == false
+            let language = session.language
+            // Decision 1687: keep Section as a direct Form child (not wrapped
+            // in AnyView or TickStable) so SwiftUI lays out each control in its
+            // own row; isolate only the two menu Pickers in TickStable so 100ms
+            // game ticks leave an open picker menu alone (decision 184, later).
+            Section {
+                TickStable(StableKey(mapStyle, language)) {
+                    Picker("Map Style", selection: $mapStyle) {
+                        ForEach(AppleMapStyle.allCases) { style in
+                            Text(style.title)
+                                .tag(style)
+                        }
                     }
-                } label: {
-                    Label("Real Railways", systemImage: "tram")
+                    .accessibilityIdentifier("map.style")
                 }
-                .accessibilityIdentifier("map.realRailways")
+                if showsRailways {
+                    TickStable(StableKey(trackStyle, language)) {
+                        Picker(selection: $trackStyle) {
+                            ForEach(RealRailways.TrackStyle.allCases) { style in
+                                Text(verbatim: style.name(in: language))
+                                    .tag(style)
+                            }
+                        } label: {
+                            Label("Real Railways", systemImage: "tram")
+                        }
+                        .accessibilityIdentifier("map.realRailways")
+                    }
+                }
+                Button(action: openDataSources) {
+                    Label("Data Sources", systemImage: "info.circle")
+                }
+                .accessibilityIdentifier("map.dataSources")
+            } header: {
+                Text("Map Style")
             }
-            Button(action: openDataSources) {
-                Label("Data Sources", systemImage: "info.circle")
-            }
-            .accessibilityIdentifier("map.dataSources")
-        } header: {
-            Text("Map Style")
-        } })
+        }
     }
 }
 
