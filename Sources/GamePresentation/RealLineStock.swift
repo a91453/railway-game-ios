@@ -226,6 +226,8 @@ public enum RealLineStock {
         case Map3DMeitetsu3500.key: language.text("Meitetsu Series 3500", "名鐵 3500 系")
         // Decision 1602: the Meitetsu 2200 series, reserved-seat and commuter cars in one set.
         case Map3DMeitetsu2200.key: language.text("Meitetsu Series 2200", "名鐵 2200 系")
+        // Decision 1696: the Chuo Line Rapid's twelve-car E233-0 with its two Green cars.
+        case Map3DJREastE2330.key: language.text("JR East E233-0 series", "JR 東日本 E233 系 0 番台")
         // Decision 1041 (continued): the Kumamoto City Tram's.
         case Map3DKumamotoTram.key: language.text("Kumamoto low-floor tram", "熊本市電低地板電車")
         // Decision 1116: the Nagasaki trams' three types.

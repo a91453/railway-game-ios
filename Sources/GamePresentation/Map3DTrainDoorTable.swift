@@ -1589,6 +1589,45 @@ enum Map3DTrainDoorTable {
             Door(x: -0.6 ... 0.7, z: 1.07...2.9, side: -1, wall: 1.300, right: 3542..<3580),
             Door(x: 5.6...6.9, z: 1.07...2.9, side: -1, wall: 1.300, right: 3580..<3618),
         ],
+        // Decision 1696: the E233-0, 1 cm inside each door's face: four
+        // 1.30 m double doors a side on the single-deck cars, two on the
+        // double-deck Green car, right side first then left.
+        "jreast-e233-0-cab": [
+            Door(x: -7.88 ... -6.58, z: 1.14...2.9, side: -1, wall: 1.378, right: 1914..<1974),
+            Door(x: -3.06 ... -1.76, z: 1.14...2.9, side: -1, wall: 1.378, right: 1974..<2034),
+            Door(x: 1.76...3.06, z: 1.14...2.9, side: -1, wall: 1.378, right: 2034..<2094),
+            Door(x: 5.5...6.8, z: 1.14...2.9, side: -1, wall: 1.378, right: 2094..<2154),
+            Door(x: -7.88 ... -6.58, z: 1.14...2.9, side: 1, wall: 1.378, left: 2154..<2214),
+            Door(x: -3.06 ... -1.76, z: 1.14...2.9, side: 1, wall: 1.378, left: 2214..<2274),
+            Door(x: 1.76...3.06, z: 1.14...2.9, side: 1, wall: 1.378, left: 2274..<2334),
+            Door(x: 5.5...6.8, z: 1.14...2.9, side: 1, wall: 1.378, left: 2334..<2394),
+        ],
+        "jreast-e233-0-mid": [
+            Door(x: -7.88 ... -6.58, z: 1.14...2.9, side: -1, wall: 1.378, right: 1336..<1396),
+            Door(x: -3.06 ... -1.76, z: 1.14...2.9, side: -1, wall: 1.378, right: 1396..<1456),
+            Door(x: 1.76...3.06, z: 1.14...2.9, side: -1, wall: 1.378, right: 1456..<1516),
+            Door(x: 6.58...7.88, z: 1.14...2.9, side: -1, wall: 1.378, right: 1516..<1576),
+            Door(x: -7.88 ... -6.58, z: 1.14...2.9, side: 1, wall: 1.378, left: 1576..<1636),
+            Door(x: -3.06 ... -1.76, z: 1.14...2.9, side: 1, wall: 1.378, left: 1636..<1696),
+            Door(x: 1.76...3.06, z: 1.14...2.9, side: 1, wall: 1.378, left: 1696..<1756),
+            Door(x: 6.58...7.88, z: 1.14...2.9, side: 1, wall: 1.378, left: 1756..<1816),
+        ],
+        "jreast-e233-0-mid-panto": [
+            Door(x: -7.88 ... -6.58, z: 1.14...2.9, side: -1, wall: 1.378, right: 1336..<1396),
+            Door(x: -3.06 ... -1.76, z: 1.14...2.9, side: -1, wall: 1.378, right: 1396..<1456),
+            Door(x: 1.76...3.06, z: 1.14...2.9, side: -1, wall: 1.378, right: 1456..<1516),
+            Door(x: 6.58...7.88, z: 1.14...2.9, side: -1, wall: 1.378, right: 1516..<1576),
+            Door(x: -7.88 ... -6.58, z: 1.14...2.9, side: 1, wall: 1.378, left: 1576..<1636),
+            Door(x: -3.06 ... -1.76, z: 1.14...2.9, side: 1, wall: 1.378, left: 1636..<1696),
+            Door(x: 1.76...3.06, z: 1.14...2.9, side: 1, wall: 1.378, left: 1696..<1756),
+            Door(x: 6.58...7.88, z: 1.14...2.9, side: 1, wall: 1.378, left: 1756..<1816),
+        ],
+        "jreast-e233-0-green": [
+            Door(x: -6.8 ... -5.5, z: 1.14...2.9, side: -1, wall: 1.350, right: 1968..<2060),
+            Door(x: 5.5...6.8, z: 1.14...2.9, side: -1, wall: 1.350, right: 2060..<2152),
+            Door(x: -6.8 ... -5.5, z: 1.14...2.9, side: 1, wall: 1.350, left: 2152..<2244),
+            Door(x: 5.5...6.8, z: 1.14...2.9, side: 1, wall: 1.350, left: 2244..<2336),
+        ],
         // Decision 1691: the E235 series 0, 1 cm inside the recessed door glass:
         // four 1.30 m double doors a side on every car.
         "jreast-e235-0-cab": [
