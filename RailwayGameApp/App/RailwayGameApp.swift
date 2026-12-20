@@ -626,7 +626,11 @@ struct RailwayGameApp: App {
             guard let url = Bundle.main.url(forResource: name, withExtension: ext) else {
                 throw RealRailways.ResourceError.missing("\(name).\(ext)")
             }
-            return try Data(contentsOf: url)
+            // Decision 1690: the grids (`.dat`, the street levels some
+            // 80 MB) are mapped, not read: ``HeightGrid`` keeps the bytes
+            // as they are, so their pages stay clean and the system may
+            // drop them under memory pressure.
+            return try Data(contentsOf: url, options: ext == "dat" ? .alwaysMapped : [])
         }
         // Decision 400's sequel: the base map, whose roads real-world
         // maps' land is read in with, mapped rather than read (the file

@@ -1,7 +1,7 @@
 /* Official localized Home Screen display name. */
 "CFBundleDisplayName" = "鐵道遊戲";
 /* Decision 335: why the real-world picker's "Use My Location" asks for location. */
-"NSLocationWhenInUseUsageDescription" = "用一次你的位置，把實景地圖的起始方框移到你附近。位置不會傳到任何地方。";
+"NSLocationWhenInUseUsageDescription" = "只使用一次你的位置，將地圖起始區域的中心移到你附近。此 App 不會儲存或上傳你的精確位置。";
 /* Why a postcard's Save Image and the photo mode (decision 987) may add a picture to Photos. */
 "NSPhotoLibraryAddUsageDescription" = "你選擇儲存時，把明信片或你拍的鐵道照片存進照片。";
 /* Decision 409: the name of the game's save type, shown in Files and when a save is shared. */

@@ -142,6 +142,37 @@ final class PingtungLineSaleTests: XCTestCase {
         }
     }
 
+    /// Decision 1688: on real terrain with Taiwan water loaded, buying the
+    /// South-Link Line first pins Fangliao near ground level; the Pingtung
+    /// Line's south run-on must stop dry north of the creek south of Fangliao
+    /// so Pingtung still lays cleanly in either buy order (with or without
+    /// Kaohsiung Metro Red Line already laid).
+    func testFangliaoInBothOrdersWithRealGroundAndWater() throws {
+        let south = RealBranchLine.southLinkLine
+        for order in [[south, Self.id], [Self.id, south], [south, "krtc:KR", Self.id]] {
+            let session = try RealLineDualGroundTests.game(.taiwan, flat: false, rules: .realistic, everything: true)
+            XCTAssertNotNil(session.water)
+            let grades = Dictionary(uniqueKeysWithValues: session.buyableRealLines.map { ($0.id, $0.rulingGrade) })
+            let laidBy = try SharedStationLayoutTests.buy(order, on: session)
+            let world = session.world
+            let laid = SharedStationLayoutTests.platforms(of: world, laidBy: laidBy)
+            let stations = world.stations.filter { $0.name == "枋寮" }
+            XCTAssertEqual(stations.count, 1)
+            let station = try XCTUnwrap(stations.first)
+            let gap = try XCTUnwrap(SharedStationLayoutTests.between(south, Self.id, at: station.id, in: laid))
+            XCTAssertTrue((4...20).contains(gap.distance), "\(order) gap=\(gap)")
+            XCTAssertLessThanOrEqual(gap.height, 0.5, "\(order) gap=\(gap)")
+            XCTAssertEqual(SharedStationLayoutTests.stacked(laid, in: world), [])
+            XCTAssertEqual(SharedStationLayoutTests.uneven(laid, in: world), [])
+            let snapshot = world.railwaySnapshot()
+            XCTAssertEqual(Map3DPlacementAuditTests.overGrade(world: world, snapshot: snapshot, grades: grades), [])
+            for place in world.stations where place.name == "枋寮" || place.isDepot {
+                let faults = Map3DPlacementAuditTests.platforms(of: place.id, at: place.point, world: world, session: session, snapshot: snapshot)
+                XCTAssertFalse(faults.floating || faults.buried, "\(order) \(place.name)")
+            }
+        }
+    }
+
     func testKaohsiungAndZuoyingInBothOrders() throws {
         let hsr = RealBranchLine.taiwanHighSpeedRail
         for order in [[Self.id, "krtc:C", "krtc:KR", "krtc:KO", hsr], [hsr, "krtc:KO", "krtc:KR", "krtc:C", RealBranchLine.southLinkLine, Self.id]] {

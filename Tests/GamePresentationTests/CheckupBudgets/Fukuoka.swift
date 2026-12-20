@@ -136,7 +136,13 @@ extension TimetableCheckupBudgets {
         // 98 runs 0/0/0, Mizuho/Sakura 40 runs 2 not sent (a set sent to a
         // depot at Kokura, decision 297) 9 late, peak gap +10.7 min at
         // Kokura 08:07 (`docs/decisions/1279.md` §4).
-        "fukuoka kyushushinkansen:KS+sanyoshinkansen:SY realistic": .init(notSent: 2, late: 11, lateOutOfDepot: 7, peakGapMinutes: 11),
+        // Decision 1675: tightened 2／11／7／+11 → 0／4／3／+5, the same on
+        // three nights running (nightlies 50161817206, 50390229847 and
+        // 50535981007, since decision 1626): KS 68 runs 0 not sent, 1 late
+        // (5.7 min), peak gap +4.7 min (44.7 against 40.0 at 博多 18:40);
+        // SY 98 runs 0／0／0; Mizuho/Sakura 40 runs 0 not sent, 3 late, all
+        // three out of a depot (worst 26.7 min).
+        "fukuoka kyushushinkansen:KS+sanyoshinkansen:SY realistic": .init(notSent: 0, late: 4, lateOutOfDepot: 3, peakGapMinutes: 5),
         // Decision 1041: the Kumamoto City Tram's Lines A and B, bought
         // together from a game begun round Kumamoto (2026-11-27): every run
         // sent; the operator's timetable is to the minute with no time at

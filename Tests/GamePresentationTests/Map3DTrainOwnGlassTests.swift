@@ -165,6 +165,10 @@ final class Map3DTrainOwnGlassTests: XCTestCase {
             // Decision 1602: cab glass (slot 9) shares the colour and stays dark.
             text = mesh
             slot = UInt8(Map3DMeitetsu2200.glassIndex)
+        } else if let mesh = Map3DKyushuYufuinNoMori.encoded[model.name] {
+            // Decision 1689: cab glass (slot 8) shares the colour and stays dark.
+            text = mesh
+            slot = UInt8(Map3DKyushuYufuinNoMori.glassIndex)
         } else if let mesh = Map3DJREastE235.encoded[model.name] {
             // Decision 1691: cab glass (slot 10) shares the colour and stays dark.
             text = mesh

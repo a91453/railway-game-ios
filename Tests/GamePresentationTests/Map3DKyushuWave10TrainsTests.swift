@@ -109,6 +109,33 @@ final class Map3DKyushuWave10TrainsTests: XCTestCase {
                        "Kagoshima City Tram 1000 / 7000 / 7500 types")
     }
 
+    /// Decision 1689: the Yufuin no Mori's third round, none of its
+    /// triangles lost on the way in. Its cab glass is the saloon's colour
+    /// in its own palette index, never lit: at night a cab car lights its
+    /// 64 saloon and passenger-door panes near and far, the middle car its
+    /// 72, the buffet car its 58.
+    func testYufuinNoMoriThirdRoundsWindowsAtNight() throws {
+        typealias Train = Map3DKyushuYufuinNoMori
+        let triangles: [Train.Unit: (Int, Int)] = [.cab: (4_746, 2_158), .middle: (2_896, 1_224), .buffet: (2_984, 1_344)]
+        for unit in Train.Unit.allCases {
+            for far in [false, true] {
+                let model = try XCTUnwrap(Train.model(unit, far: far))
+                XCTAssertEqual(model.triangleCount, far ? triangles[unit]!.1 : triangles[unit]!.0, "\(unit) far=\(far)")
+            }
+        }
+        XCTAssertEqual(Train.meshPalette.count, 9)
+        XCTAssertEqual(Train.meshPalette[Train.cabGlassIndex], Map3DTrainStyle.glass)
+        let windows: [String: Int] = ["head": 64, "tail": 64, "car": 72, "centre": 58]
+        for far in [false, true] {
+            for m in Map3DTrainSet.kyushuYufuinNoMori(far: far).models() {
+                let role = String(m.name.split(separator: "-").last!)
+                let count = try XCTUnwrap(windows[role], m.name)
+                let panes = try XCTUnwrap(Map3DTrainLights.windowModel(of: m), m.name)
+                XCTAssertEqual(panes.triangleCount, count, "\(m.name): its lit windows")
+            }
+        }
+    }
+
     /// Decision 1292: the ASO BOY!'s high-deck cab side windows (more
     /// than 4 m behind the nose, z = 3.61–3.95 m) stay dark at night
     /// while its 1F saloon windows light.

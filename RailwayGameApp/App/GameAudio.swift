@@ -3,6 +3,7 @@ import GameCore
 import GamePresentation
 import Observation
 import SwiftUI
+import UIKit
 
 /// Plays the game's music and sounds (`Resources/Audio/`, made by
 /// `tools/audio/make_game_audio.py`): the soundtrack of the first promo
@@ -172,6 +173,16 @@ final class GameAudio {
             MainActor.assumeIsolated {
                 self.interruptionEnded()
             }
+        }
+        // Decision 1690: memory running short lets go of the cues' players
+        // and the melody instruments' samples not sounding now, made again
+        // when next played. On the cues' own queue, so nothing waits on the
+        // main thread and a cue playing goes on.
+        let players = cues
+        _ = NotificationCenter.default.addObserver(
+            forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main
+        ) { _ in
+            players.releaseMemory()
         }
     }
 
@@ -1276,6 +1287,19 @@ private final class CuePlayers: @unchecked Sendable {
         }
         synths[timbre] = built
         return built
+    }
+
+    /// Decision 1690: lets go of the players not sounding (the
+    /// synthesized melodies and chimes, the bundled cues) and of the
+    /// melody instruments' samples; a player still sounding is kept, so
+    /// nothing is cut off. Each is made again when next played.
+    func releaseMemory() {
+        queue.async { [self] in
+            let sounding: ([AVAudioPlayer]) -> Bool = { $0.contains(where: \.isPlaying) }
+            synthesizedCache.removeAll(where: { !sounding($0) })
+            staticPlayers = staticPlayers.filter { sounding($0.value) }
+            synths.removeAll()
+        }
     }
 
     /// Stops the preview still sounding, if any.

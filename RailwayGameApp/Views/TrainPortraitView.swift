@@ -49,7 +49,15 @@ struct TrainPortraitView: View {
 /// the picture itself made off it.
 @MainActor
 enum TrainPortraitImages {
-    private static let cache = NSCache<NSString, UIImage>()
+    /// Decision 1690: at most ``cacheLimit`` pictures (past it the system
+    /// lets some go), so a long look through the trains does not keep
+    /// every one.
+    static let cacheLimit = 64
+    private static let cache: NSCache<NSString, UIImage> = {
+        let cache = NSCache<NSString, UIImage>()
+        cache.countLimit = cacheLimit
+        return cache
+    }()
 
     /// Decision 338: the train pack's sets drawn as the map draws them
     /// while the pack is locked.

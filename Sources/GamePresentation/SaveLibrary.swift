@@ -429,6 +429,7 @@ public struct SaveLibrary: Sendable {
     public func saveAutosaveSlot(
         _ world: GameWorld, news: NewsLog? = nil, at date: Date, row: String? = nil, sparing: String? = nil
     ) throws(SaveError) -> SlotWrite {
+        guard world.invariantViolation() == nil else { throw .damaged }
         let row = row.flatMap(Self.validRow)
         let data = try Self.encode(world, row: row, at: date)
         let name = Self.slotFile(nextSlot())
