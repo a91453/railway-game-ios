@@ -132,7 +132,8 @@ public enum TractionPowerNeutralSectionAdvisor {
              Map3DOsakaMetro30000A.key, Map3DOsakaMetro400.key:
             return .dc750ThirdRail
         case "klrtCAF", "klrtCitadis": return .dc750LightRail
-        case Map3DNagoyaN1000.key, Map3DNagoya2000.key, Map3DNagoya5050.key, Map3DTokyoMetro1000.key: return .dc600ThirdRail
+        case Map3DNagoyaN1000.key, Map3DNagoya2000.key, Map3DNagoya5050.key, Map3DTokyoMetro1000.key,
+             Map3DTokyoMetro2000.key: return .dc600ThirdRail
         case Map3DNagasakiTram.Unit.type3000.key, Map3DNagasakiTram.Unit.type5000.key, Map3DNagasakiTram.Unit.type6000.key,
              Map3DKagoshimaTram.Unit.type1000.key, Map3DKagoshimaTram.Unit.type7000.key, Map3DKagoshimaTram.Unit.type7500.key:
             return .dc600Tramway

@@ -512,6 +512,10 @@ public enum Map3DTrainDoors {
         // car), three double doors a side, the tail turned round.
         add(Map3DTokyoMetro1000.key, meshes: ["head": "tokyometro-1000-cab", "car": "tokyometro-1000-mid",
                                               "tail": "tokyometro-1000-cab"], turning: back)
+        // Decision 1718: the Tokyo Metro 2000's six cars (no pantograph
+        // car), three double doors a side, the tail turned round.
+        add(Map3DTokyoMetro2000.key, meshes: ["head": "tokyometro-2000-cab", "car": "tokyometro-2000-mid",
+                                              "tail": "tokyometro-2000-cab"], turning: back)
         return table
     }()
 
