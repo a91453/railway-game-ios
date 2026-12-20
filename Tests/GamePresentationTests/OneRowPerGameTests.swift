@@ -661,13 +661,14 @@ final class OneRowPerGameTests: XCTestCase {
     }
 
     @MainActor
-    func testTheLauncherDeletesTheSelection() throws {
+    func testTheLauncherDeletesTheSelection() async throws {
         let library = SaveLibrary(directory: directory)
         let a = try library.save(world(after: 1), as: .manual, at: date(0))
         let b = try library.save(world(after: 2), as: .manual, at: date(60))
         let c = try library.save(world(after: 3), as: .manual, at: date(120))
         let launcher = GameLauncher(library: library, language: .english)
-        launcher.delete([a, c])
+        // Decision 1677: deleted off the main thread, the list read with it.
+        await launcher.delete([a, c]).value
         XCTAssertEqual(launcher.entries.map(\.id), [b.id])
         XCTAssertNil(launcher.message)
     }

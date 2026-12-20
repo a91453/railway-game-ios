@@ -238,7 +238,7 @@ final class LessonTests: XCTestCase {
     /// Decision 266, later: a lesson's minutes, with the app in the
     /// foreground only, the minutes it took to pass and the step its guide
     /// was left on, for the problem report; nothing else.
-    func testTheLessonsTimingsForAProblemReport() throws {
+    func testTheLessonsTimingsForAProblemReport() async throws {
         let folder = directory()
         defer { try? FileManager.default.removeItem(at: folder) }
         let launcher = GameLauncher(library: SaveLibrary(directory: folder), language: .english)
@@ -263,8 +263,11 @@ final class LessonTests: XCTestCase {
         )
         XCTAssertEqual(launcher.lessonReport(in: .traditionalChinese), "1 ★3 9 分，6 分 過關，停在第 1／15 步")
 
+        // Decision 1677: each opens once the lesson being played is written.
         launcher.startLesson(Lesson.all[1])
+        await launcher.gameKept()
         launcher.startLesson(Lesson.all[1])
+        await launcher.gameKept()
         clock += 60
         XCTAssertEqual(
             launcher.lessonReport(in: .english),
