@@ -41,12 +41,22 @@ public struct FreightTonnageShuntingAdvisor: Sendable {
         }
     }
 
+    /// Decision 1655: snapshot the value world on the main actor and run the
+    /// route-grade search off it with structured task cancellation.
+    @concurrent public static func snapshot(world: GameWorld, selection: Selection) async -> Self? {
+        guard !Task.isCancelled else { return nil }
+        return Self(world: world, selection: selection)
+    }
+
     public init?(world: GameWorld, selection: Selection) {
-        guard let train = world.train(id: selection.train) else { return nil }
+        guard !Task.isCancelled, let train = world.train(id: selection.train) else { return nil }
         let journey = selection.line.flatMap { world.lineJourney($0, pattern: world.assignedPattern(of: train.id)) }
+        guard !Task.isCancelled else { return nil }
+        let track = journey.flatMap { Track(journey: $0, world: world) }
+        guard !Task.isCancelled else { return nil }
         self.init(
             region: RailDiscoveryRegion.detect(for: world) ?? .taiwan, type: train.type,
-            cars: train.cars, cargoTons: selection.cargoTons, track: journey.flatMap { Track(journey: $0, world: world) }
+            cars: train.cars, cargoTons: selection.cargoTons, track: track
         )
     }
 
@@ -61,6 +71,7 @@ public struct FreightTonnageShuntingAdvisor: Sendable {
             var steepest = TrackGrade.level
             var slowest = CurveSpeedLimit.highest
             for (traversal, a, b) in pieces {
+                guard !Task.isCancelled else { return nil }
                 guard let alignment = world.trackAlignment(of: traversal.edge) else { return nil }
                 let edge = alignment.edge
                 let start = traversal.direction == .forward ? a : edge.length - b

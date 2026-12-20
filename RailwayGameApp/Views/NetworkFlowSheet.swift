@@ -57,7 +57,7 @@ struct NetworkFlowSheet: View {
                         .frame(maxWidth: .infinity)
                 }
                 if let bridge {
-                    BusBridgeSection(advisor: bridge, language: language)
+                    BusBridgeSection(advisor: bridge, language: language, currency: session.displayCurrency)
                 }
                 // Decision 1345: the direct-or-change comparison
                 // (decision 1316), folded until opened, under every page.
@@ -74,14 +74,21 @@ struct NetworkFlowSheet: View {
             }
             .task(id: refreshKey) {
                 let world = session.world
-                let worked = await Task.detached(priority: .userInitiated) { NetworkFlowReport(world: world) }.value
+                let work = Task.detached(priority: .userInitiated) {
+                    guard !Task.isCancelled else { return nil as NetworkFlowReport? }
+                    return NetworkFlowReport(world: world)
+                }
+                let worked = await withTaskCancellationHandler {
+                    await work.value
+                } onCancel: {
+                    work.cancel()
+                }
+                guard !Task.isCancelled, let worked else { return }
                 report = worked
             }
             .task(id: BridgeRefreshKey(session: session)) {
                 let world = session.world
-                let result = await Task.detached(priority: .userInitiated) {
-                    TrackClosureBusBridgeAdvisor(world: world, language: language)
-                }.value
+                let result = await TrackClosureBusBridgeAdvisor.snapshot(world: world, language: language)
                 guard !Task.isCancelled else { return }
                 bridge = result
             }
@@ -292,6 +299,7 @@ private struct BridgeRefreshKey: Equatable {
 private struct BusBridgeSection: View {
     let advisor: TrackClosureBusBridgeAdvisor
     let language: DisplayLanguage
+    let currency: DisplayCurrency
 
     var body: some View {
         Section {
@@ -316,7 +324,7 @@ private struct BusBridgeSection: View {
     }
 
     @ViewBuilder private var details: some View {
-        ForEach(advisor.estimates) { @Sendable [language] estimate in
+        ForEach(advisor.estimates) { @Sendable [language, currency] estimate in
             VStack(alignment: .leading, spacing: 6) {
                 Text(verbatim: estimate.corridor)
                     .font(.subheadline.bold())
@@ -325,7 +333,7 @@ private struct BusBridgeSection: View {
                     .bold()
                 Text(verbatim: estimate.guidanceText(in: language))
                 Text(verbatim: estimate.turnbackText(in: language))
-                Text(verbatim: estimate.settlementText(in: language))
+                Text(verbatim: estimate.settlementText(in: language, currency: currency))
                     .foregroundStyle(Theme.textSecondary)
             }
             .font(.footnote)
@@ -462,10 +470,16 @@ private struct JourneyFeelSection: View {
         .task(id: inputs) {
             guard inputs != nil, let origin, let destination else { return }
             let world = session.world
-            let worked = await Task.detached(priority: .userInitiated) {
-                JourneyPlan(world: world, from: origin, to: destination)
-            }.value
-            guard !Task.isCancelled else { return }
+            let work = Task.detached(priority: .userInitiated) {
+                guard !Task.isCancelled else { return nil as JourneyPlan? }
+                return JourneyPlan(world: world, from: origin, to: destination)
+            }
+            let worked = await withTaskCancellationHandler {
+                await work.value
+            } onCancel: {
+                work.cancel()
+            }
+            guard !Task.isCancelled, let worked else { return }
             plan = worked
         }
     }

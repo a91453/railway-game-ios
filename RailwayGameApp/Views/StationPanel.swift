@@ -156,7 +156,7 @@ struct StationPanel: View {
                 return
             }
             let board = await StationDepartureBoardAdvisor.snapshot(
-                world: session.world, station: key.station, region: session.overseasCity?.regionID, language: key.language)
+                world: session.world, station: key.station, region: key.region, language: key.language)
             guard !Task.isCancelled, highSpeedBoard != board else { return }
             highSpeedBoard = board
         }
@@ -548,17 +548,22 @@ struct StationPanel: View {
 
     private struct DepartureBoardKey: Equatable {
         let station: StationID
+        let region: RegionID?
         let language: DisplayLanguage
         let revision: Int
-        let seconds: Int64
+        let minute: Int64
     }
 
     private var departureBoardKey: DepartureBoardKey? {
         guard !screen.showsMap3D, !showsPIDSBoard,
               !session.stationPanelCoversScreen || stationPage == .operations,
               let id = session.selectedStationID else { return nil }
-        return DepartureBoardKey(station: id, language: session.language,
-                                 revision: session.commandRevision, seconds: session.world.clock.now.seconds)
+        let region = session.overseasCity?.regionID
+        guard StationDepartureBoardAdvisor.mayApply(world: session.world, station: id, region: region) else {
+            return nil
+        }
+        return DepartureBoardKey(station: id, region: region, language: session.language,
+                                 revision: session.commandRevision, minute: session.world.clock.now.minute)
     }
 
     /// Decision 178: the trains due at the station, a direction at a time,

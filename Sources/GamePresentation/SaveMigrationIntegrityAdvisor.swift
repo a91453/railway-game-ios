@@ -120,8 +120,11 @@ public struct SaveMigrationIntegrityAdvisor: Sendable {
             }
             // The list has game time, not wall-clock play duration. This
             // identifies the metadata only and never certifies the world.
+            // Decision 1655: truncate fractional seconds toward zero to match
+            // ISO-8601 serialization while rejecting non-finite or out-of-range
+            // dates safely.
             if let version, let summary = entry.summary, let date = entry.savedAt,
-               let savedAt = Int(exactly: date.timeIntervalSince1970) {
+               let savedAt = Int(exactly: date.timeIntervalSince1970.rounded(.towardZero)) {
                 let metadata = SaveMetadataSummary(
                     schemaVersion: version, slot: entry.id, playedMinutes: Int(summary.seconds / GameTime.secondsPerMinute),
                     savedAtUnixSec: savedAt, payloadBytes: bytes

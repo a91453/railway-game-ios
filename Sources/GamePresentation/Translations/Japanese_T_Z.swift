@@ -958,6 +958,7 @@ Trips a day that took a scooter or a car, or found the fare too high.	1日のう
 Trips a day these stations could share if a line joined them.	路線で結べば、これらの駅の間に生まれる1日の旅客数です。
 Trips by the hour and who is waiting. More homes and jobs nearby, more riders.	時間帯ごとの乗降人数と、待っている人数です。近くに住む人や働く人が多いほど、利用者も増えます。
 Trips starting in each area, hour by hour.	各地域から出発する旅客数を1時間ごとに表示します。
+Trunk rail sample	幹線鉄道の試算例
 Try Again	再試行
 Try another end.	別の端を試してください。
 Try the other side, This piece only, or another stretch.	反対側、「この区間のみ」、または別の区間を試してください。

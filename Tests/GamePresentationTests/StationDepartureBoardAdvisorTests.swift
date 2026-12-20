@@ -177,4 +177,50 @@ final class StationDepartureBoardAdvisorTests: XCTestCase {
         let later = try XCTUnwrap(Board(world: world, station: line.stops[0], language: .japanese))
         XCTAssertFalse(later.rows(.westbound).contains { $0.id == row.id })
     }
+
+    func testMayApplyMatchesEligibilityAcrossHighSpeedCorridorNormalAndIndependentCases() throws {
+        var (world, line) = try route(["A", "B"])
+        let a = line.stops[0]
+        let b = line.stops[1]
+        XCTAssertFalse(Board.mayApply(world: world, station: a))
+        XCTAssertNil(Board(world: world, station: a, language: .english))
+
+        try world.setLinePerformance(line.id, to: .highSpeed)
+        XCTAssertTrue(Board.mayApply(world: world, station: a))
+        XCTAssertNotNil(Board(world: world, station: a, language: .english))
+
+        try world.setStationOperationMode(a, to: .closed)
+        XCTAssertFalse(Board.mayApply(world: world, station: a))
+        XCTAssertNil(Board(world: world, station: a, language: .english))
+
+        world.enableFreight()
+        try world.setLineFreight(line.id, to: true)
+        XCTAssertFalse(Board.mayApply(world: world, station: b))
+        XCTAssertNil(Board(world: world, station: b, language: .english))
+
+        // Real Shinkansen corridor station matches only on a real map of the same region.
+        var (hakataWorld, hakataLine) = try route(["博多", "小倉"])
+        let hakata = hakataLine.stops[0]
+        XCTAssertFalse(Board.mayApply(world: hakataWorld, station: hakata, region: .fukuoka))
+        hakataWorld.setGeoAnchor(GeoAnchor(latitude: 335_900_000, longitude: 1_304_200_000))
+        XCTAssertFalse(Board.mayApply(world: hakataWorld, station: hakata, region: .jpKansai))
+        XCTAssertTrue(Board.mayApply(world: hakataWorld, station: hakata, region: .fukuoka))
+
+        // Independent running high-speed train calling at a station qualifies until stopped.
+        var ind = try makeWorld(balance: 1_000_000, speed: .normal)
+        let track = TestLine(tiles: 5, gauge: .shinkansen)
+        try track.build(in: &ind)
+        let s1 = try track.buildStation(named: "S1", beside: 1, at: 1, in: &ind)
+        let s2 = try track.buildStation(named: "S2", beside: 3, at: 1, in: &ind)
+        let train = try ind.purchaseTrain(named: "Solo", as: .highSpeed).id
+        try ind.placeTrain(train, at: track.at(1, facingEast: true))
+        try ind.setTrainTimetable(train, to: [
+            ScheduledStop(station: s1, arrival: .zero, departure: GameTime(seconds: 60)),
+            ScheduledStop(station: s2, arrival: GameTime(minutes: 10), departure: GameTime(minutes: 11)),
+        ])
+        XCTAssertFalse(Board.mayApply(world: ind, station: s1))
+        try ind.startTrainService(train)
+        XCTAssertTrue(Board.mayApply(world: ind, station: s1))
+        XCTAssertNotNil(Board(world: ind, station: s1, language: .english))
+    }
 }

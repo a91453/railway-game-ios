@@ -324,7 +324,11 @@ public struct SaveLibrary: Sendable {
         } catch {
             throw .fileSystem
         }
-        return Entry(id: entry.id, kind: entry.kind, savedAt: entry.savedAt, summary: entry.summary, problem: entry.problem, name: cleaned)
+        return Entry(
+            id: entry.id, kind: entry.kind, savedAt: entry.savedAt, summary: entry.summary, problem: entry.problem,
+            name: cleaned, row: entry.row, earlierVersions: entry.earlierVersions,
+            listedVersion: entry.listedVersion, listedBytes: entry.listedBytes
+        )
     }
 
     /// The file name of the name of save file `name`.
@@ -362,12 +366,14 @@ public struct SaveLibrary: Sendable {
     ) throws(SaveError) -> Entry {
         let row = row.flatMap(Self.validRow)
         let name = kind == .autosave ? Self.autosaveFile : (row ?? freeName(for: date))
+        let writtenBytes: Int
         do {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             let staged = kind == .manual ? try stageVersion(of: name) : false
             do {
                 let data = try Self.encode(world, row: kind == .autosave ? row : nil, at: date)
                 try data.write(to: url(of: name), options: .atomic)
+                writtenBytes = data.count
             } catch {
                 if staged { unstageVersion(of: name) }
                 throw error
@@ -395,7 +401,8 @@ public struct SaveLibrary: Sendable {
         }
         let entry = Entry(
             id: name, kind: kind, savedAt: date, summary: summary, problem: nil, name: self.playerName(of: name),
-            row: row, earlierVersions: kind == .manual ? versionFiles(of: name).count : 0
+            row: row, earlierVersions: kind == .manual ? versionFiles(of: name).count : 0,
+            listedVersion: SavedGame.currentVersion, listedBytes: writtenBytes
         )
         // So is its name (decision 184); the autosave has none.
         guard kind == .manual, let playerName else { return entry }
@@ -435,7 +442,13 @@ public struct SaveLibrary: Sendable {
             try? log.write(to: url(of: Self.newsFile(of: name)), options: .atomic)
         }
         let removed = pruneSlots(sparing: sparing.flatMap(Self.slotNumber))
-        return SlotWrite(entry: Entry(id: name, kind: .autosave, savedAt: date, summary: SaveSummary(world: world), problem: nil, row: row), removed: removed)
+        return SlotWrite(
+            entry: Entry(
+                id: name, kind: .autosave, savedAt: date, summary: SaveSummary(world: world), problem: nil, row: row,
+                listedVersion: SavedGame.currentVersion, listedBytes: data.count
+            ),
+            removed: removed
+        )
     }
 
     /// Keeps the latest autosave as the next one taken in turn (decision
@@ -794,14 +807,21 @@ public struct SaveLibrary: Sendable {
     }
 
     private func entryOfVersion(_ name: String, of row: String) -> Entry {
+        let stamp = HeaderCache.Stamp(of: url(of: name))
         guard let scannedHeader = Self.header(ofFile: url(of: name)) else {
-            return Entry(id: name, kind: .manual, savedAt: nil, summary: nil, problem: .fileSystem)
+            return Entry(id: name, kind: .manual, savedAt: nil, summary: nil, problem: .fileSystem, listedBytes: stamp?.size)
         }
         switch scannedHeader {
         case .success(let header):
-            return Entry(id: name, kind: .manual, savedAt: header.savedAt, summary: header.summary, problem: nil, name: playerName(of: row))
+            return Entry(
+                id: name, kind: .manual, savedAt: header.savedAt, summary: header.summary, problem: nil,
+                name: playerName(of: row), listedVersion: header.game.saveVersion, listedBytes: stamp?.size
+            )
         case .failure(let problem):
-            return Entry(id: name, kind: .manual, savedAt: nil, summary: nil, problem: problem, name: playerName(of: row))
+            return Entry(
+                id: name, kind: .manual, savedAt: nil, summary: nil, problem: problem,
+                name: playerName(of: row), listedBytes: stamp?.size
+            )
         }
     }
 

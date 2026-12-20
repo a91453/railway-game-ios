@@ -874,6 +874,8 @@ Starts once the map downloading now has finished.	いまダウンロード中の
 Starts with {0}. 	開始資金{0}。
 Statement	財務諸表
 Station	駅
+Station A	A駅
+Station B	B駅
 Station Bell	駅ベル
 Station Chimes	駅チャイム
 Station Clerk	駅員

@@ -54,7 +54,7 @@ public enum TractionPowerNeutralSectionAdvisor {
             // Only the two Taiwanese families have coasting examples with
             // matching single-system stock. Never mix their train lengths.
             if region == .taiwan, system == .ac25k60Hz {
-                let highSpeed = keys[train.id].map { $0 == "highSpeed" }
+                let highSpeed = keys[train.id].map { $0 == "highSpeed" || $0 == Map3DN700ST.key }
                     ?? (train.type == .highSpeed || (train.type == nil && train.performance.isHighSpeed))
                 let family = highSpeed ? "thsr-700t" : "tra-ac25-emu"
                 if let previous = longest[family], metres(previous) >= metres(train) { continue }
@@ -107,37 +107,64 @@ public enum TractionPowerNeutralSectionAdvisor {
         return result
     }()
 
+    /// Decision 1655: electrification system for every implemented 3D real-stock
+    /// set key, combining ``TractionPowerNeutralSectionSpec/profiles`` with the
+    /// full set of registered Taiwan, Japan, Hong Kong and Finland models.
+    static func supply(forModelKey key: String) -> ElectrificationSystem? {
+        if let system = modelSystems[key] { return system }
+        switch key {
+        case "emu500", "emu700", "emu800", "emu900", "taroko", "puyuma", "pushPull", "pushPullE1000",
+             "E200CK", "E500CK", "MINGRI", "STAR", "HAIFENG", "SHANLAN",
+             Map3DKyushu800.key, Map3DN700ST.key:
+            return .ac25k60Hz
+        case Map3DMTREastRailLine.key, Map3DMTRTuenMaLine.key,
+             Map3DFinlandSr2.key, Map3DFinlandSr3.key, Map3DFinlandSleeper.key, Map3DFinlandSleeper.sr3Key:
+            return .ac25k50Hz
+        case "dieselRailcar", "dieselExpress", "R100CK", "R200CK", "BLUE", "SUMMER", "STEAM", "ALISHAN",
+             Map3DKyushuKiha185.key, Map3DKyushuKiha200.key220, Map3DKyushuAsoboy.key,
+             Map3DKyushuTamatebako.key, Map3DKyushuYufuinNoMori.key:
+            return .nonElectrified
+        case "metroC341", "metroC371", "metroC381", "circular610", "kaohsiung", "taichungGreen", "wenhu",
+             Map3DTrainSet.wenhuVAL256Key, Map3DTrainSet.wenhu370Key,
+             Map3DTrainSet.sanyingKey, Map3DTrainSet.taoyuanAirport1000Key, Map3DTrainSet.taoyuanAirport2000Key,
+             Map3DKitaOsaka8000.key,
+             Map3DOsakaMetro20.key, Map3DOsakaMetro22.key, Map3DOsakaMetro23.key,
+             Map3DOsakaMetro30000A.key, Map3DOsakaMetro400.key:
+            return .dc750ThirdRail
+        case "klrtCAF", "klrtCitadis": return .dc750LightRail
+        case Map3DNagoyaN1000.key, Map3DNagoya2000.key, Map3DNagoya5050.key: return .dc600ThirdRail
+        case Map3DNagasakiTram.Unit.type3000.key, Map3DNagasakiTram.Unit.type5000.key, Map3DNagasakiTram.Unit.type6000.key,
+             Map3DKagoshimaTram.Unit.type1000.key, Map3DKagoshimaTram.Unit.type7000.key, Map3DKagoshimaTram.Unit.type7500.key:
+            return .dc600Tramway
+        case Map3DFukuokaAirportLine.key, Map3DFukuokaKaizukaLine.key, Map3DFukuokaNanakumaLine.key,
+             Map3DKyotoSubway20.key,
+             Map3DJRWest207.key, Map3DJRWest271.key, Map3DJRWest281.key, Map3DJRWest321.key, Map3DJRWest323.key,
+             Map3DHankyu1300.key, Map3DHankyu2300.key, Map3DHankyu8000.key, Map3DHankyu9000.key,
+             Map3DHanshin1000.key, Map3DHanshin5700.key, Map3DHanshin8000.key,
+             Map3DKeihan8000.key, Map3DKeikyuNew1000.key,
+             Map3DKintetsu2610.key, Map3DKintetsu5200.key, Map3DKintetsu5820.key, Map3DKintetsu80000.key, Map3DKintetsu9020.key,
+             Map3DNankai8300.key, Map3DNankai50000.key,
+             Map3DJRCentral313.key, Map3DJRCentral315.key,
+             Map3DMeitetsu2000.key, Map3DMeitetsu2200.key, Map3DMeitetsu3500.key,
+             Map3DAonami1000.key,
+             Map3DMTRAirportLine.expressKey, Map3DMTRAirportLine.tungChungKey,
+             Map3DMTRUrbanLine.key, Map3DMTRSouthIslandLine.key, Map3DMTRDisneylandLine.key:
+            return .dc1500Overhead
+        default: return nil
+        }
+    }
+
     /// RealLineStock knows which set actually runs on a purchased line,
     /// even when the cars in the save are a generic metro type.
     private static func supply(of train: Train, key: String?, region: Region) -> ElectrificationSystem? {
         if let key {
-            if let system = modelSystems[key] { return system }
-            switch key {
-            case "emu500", "emu800", "emu900", "taroko", "puyuma", "pushPull", "E200CK", Map3DKyushu800.key:
-                return .ac25k60Hz
-            case "dieselRailcar", "ALISHAN", Map3DKyushuKiha185.key, Map3DKyushuKiha200.key220, Map3DKyushuAsoboy.key:
-                return .nonElectrified
-            case "metroC341", "metroC371", "metroC381", "circular610", "kaohsiung", "taichungGreen",
-                 Map3DTrainSet.sanyingKey, Map3DTrainSet.taoyuanAirport1000Key, Map3DKitaOsaka8000.key,
-                 Map3DOsakaMetro20.key, Map3DOsakaMetro22.key, Map3DOsakaMetro23.key,
-                 Map3DOsakaMetro30000A.key, Map3DOsakaMetro400.key:
-                return .dc750ThirdRail
-            case "klrtCAF", "klrtCitadis": return .dc750LightRail
-            case Map3DNagoyaN1000.key, Map3DNagoya2000.key, Map3DNagoya5050.key: return .dc600ThirdRail
-            case Map3DNagasakiTram.lineKey, Map3DKagoshimaTram.lineKey: return .dc600Tramway
-            case Map3DFukuokaAirportLine.key, Map3DFukuokaNanakumaLine.key, Map3DKyotoSubway20.key,
-                 Map3DJRWest207.key, Map3DJRWest271.key, Map3DJRWest281.key, Map3DJRWest321.key, Map3DJRWest323.key,
-                 Map3DHankyu1300.key, Map3DHankyu2300.key, Map3DHankyu8000.key, Map3DHankyu9000.key,
-                 Map3DHanshin1000.key, Map3DHanshin5700.key, Map3DHanshin8000.key, Map3DKeihan8000.key,
-                 Map3DNankai8300.key, Map3DNankai50000.key, Map3DJRCentral313.key, Map3DJRCentral315.key:
-                return .dc1500Overhead
-            default: return nil
-            }
+            return supply(forModelKey: key)
         }
 
         if let type = train.type {
             switch type {
-            case .dr1000, .dr3100, .r100ChuKuang, .r200ChuKuang, .blueTrain, .alishan: return .nonElectrified
+            case .dr1000, .dr3100, .r100ChuKuang, .r200ChuKuang, .blueTrain, .alishan, .steam, .midsummerFormosa:
+                return .nonElectrified
             case .emu3000, .emu100, .emu800, .taroko, .puyuma, .pushPull, .e200ChuKuang, .e500ChuKuang,
                  .haiFeng, .shanLan, .mingRi, .formosaStar: return .ac25k60Hz
             case .c381: return .dc750ThirdRail
@@ -149,7 +176,8 @@ public enum TractionPowerNeutralSectionAdvisor {
         }
         guard let preset = PerformancePreset(matching: train.performance) else { return nil }
         switch preset {
-        case .dieselRailcar, .dieselExpress, .forestRailway, .r100ChuKuang, .r200ChuKuang: return .nonElectrified
+        case .dieselRailcar, .dieselExpress, .forestRailway, .r100ChuKuang, .r200ChuKuang, .steam, .midsummerFormosa:
+            return .nonElectrified
         case .highSpeed: return region.highSpeed
         case .metro: return region.metro
         case .metroC381: return .dc750ThirdRail

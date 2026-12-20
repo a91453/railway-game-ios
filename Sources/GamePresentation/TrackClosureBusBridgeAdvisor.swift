@@ -15,10 +15,11 @@ public struct TrackClosureBusBridgeAdvisor: Equatable, Sendable {
         let settlement: TaiwanRailDisasterBusBridgeEngine.SettlementResult
         let firstStation: String
         let secondStation: String?
+        let isTaiwan: Bool
 
         fileprivate init?(
             request: DisasterBusBridgeRequest, corridor: String, metres: Int,
-            turnback: DisasterBusBridgeTurnbackRequest?, firstStation: String, secondStation: String?
+            turnback: DisasterBusBridgeTurnbackRequest?, firstStation: String, secondStation: String?, isTaiwan: Bool
         ) {
             guard let bridge = try? Engine.evaluate(request) else { return nil }
             // One emergency charter for the first hour, both directions.
@@ -37,20 +38,32 @@ public struct TrackClosureBusBridgeAdvisor: Equatable, Sendable {
             self.settlement = settlement
             self.firstStation = firstStation
             self.secondStation = secondStation
+            self.isTaiwan = isTaiwan
         }
     }
 
     public let isDrill: Bool
     public let estimates: [Estimate]
 
+    /// Decision 1655: snapshot the value world on the main actor and run line-gap
+    /// analysis off it with structured task cancellation.
+    @concurrent public static func snapshot(world: GameWorld, language: DisplayLanguage) async -> Self? {
+        guard !Task.isCancelled else { return nil }
+        return Self(world: world, language: language)
+    }
+
     public init?(world: GameWorld, language: DisplayLanguage) {
+        guard !Task.isCancelled else { return nil }
         let passengerLines = world.lines.filter { !$0.isFreight && $0.stops.count >= 2 }
         guard !passengerLines.isEmpty else { return nil }
+        let taiwan = Self.isTaiwanMap(world)
         let edges = world.closedTrack + world.closingTrack
         isDrill = edges.isEmpty
         if isDrill {
-            guard let example = Self.drill(highSpeed: passengerLines.contains(where: \.isHighSpeed), in: language)
-            else { return nil }
+            guard let example = Self.drill(
+                highSpeed: passengerLines.contains(where: \.isHighSpeed),
+                passengerLines: passengerLines, world: world, isTaiwan: taiwan, in: language
+            ) else { return nil }
             estimates = [example]
             return
         }
@@ -59,10 +72,12 @@ public struct TrackClosureBusBridgeAdvisor: Equatable, Sendable {
         // copy only. Compare integer legs, not the network-wide daily total.
         var baseline = world
         for edge in edges {
+            guard !Task.isCancelled else { return nil }
             do { try baseline.openTrack(edge) } catch { return nil }
         }
         var results: [Estimate] = []
         for line in passengerLines {
+            guard !Task.isCancelled else { return nil }
             guard let parts = world.lineDrivenParts(line.id), !parts.broken.isEmpty,
                   let open = baseline.lineDrivenParts(line.id) else { continue }
             let gaps = Self.gaps(open: open, current: parts, ring: line.isRing)
@@ -70,29 +85,76 @@ public struct TrackClosureBusBridgeAdvisor: Equatable, Sendable {
             let headway = baseline.lineHeadway(line.id, at: .peak)
             let pairs = headway.map { max(1, 60 / max(1, Int($0))) } ?? (line.isHighSpeed ? 6 : 2)
             for gap in gaps {
-                if let estimate = Self.live(gap, line: line, parts: parts, pairs: pairs, world: world) {
+                guard !Task.isCancelled else { return nil }
+                if let estimate = Self.live(gap, line: line, parts: parts, pairs: pairs, world: world, isTaiwan: taiwan) {
                     results.append(estimate)
                 }
             }
         }
-        guard !results.isEmpty else { return nil }
+        guard !Task.isCancelled, !results.isEmpty else { return nil }
         estimates = results
+    }
+
+    /// Decision 1655: CountryLookup defaults to TW outside its coverage, so
+    /// check Taiwan's geographic bounds alongside the country code.
+    private static func isTaiwanMap(_ world: GameWorld) -> Bool {
+        guard let anchor = world.geoAnchor else { return false }
+        return (215_000_000...265_000_000).contains(anchor.latitude)
+            && (1_180_000_000...1_225_000_000).contains(anchor.longitude)
+            && CountryLookup.country(at: anchor) == "TW"
+    }
+
+    private static func sampleSection(of line: ServiceLine, in world: GameWorld) -> (from: String, to: String)? {
+        let stops = line.stops
+        guard stops.count >= 2 else { return nil }
+        let preferred = stops.count >= 4 ? stops.count / 2 - 1 : 0
+        let indices = [preferred] + (0..<(stops.count - 1)).filter { $0 != preferred }
+        for index in indices {
+            if let from = world.station(id: stops[index]), let to = world.station(id: stops[index + 1]) {
+                return (from.name, to.name)
+            }
+        }
+        return nil
     }
 
     /// The two complete, road-open exercises from decision 1564. Keep their
     /// inputs together, never read the audit's expected strings for display.
-    private static func drill(highSpeed: Bool, in language: DisplayLanguage) -> Estimate? {
+    /// Decision 1655: keep Taiwan corridor names on Taiwan maps only; use a
+    /// live section from the current network (or neutral fallback) elsewhere.
+    private static func drill(
+        highSpeed: Bool, passengerLines: [ServiceLine], world: GameWorld, isTaiwan: Bool, in language: DisplayLanguage
+    ) -> Estimate? {
         let cases = TaiwanRailDisasterBusBridgeSpec.standardAuditCases
         guard case .bridge(let request)? = cases.first(where: { $0.id == (highSpeed ? "C07" : "C03") })?.input,
               case .turnback(let turnback)? = cases.first(where: { $0.id == (highSpeed ? "C08" : "C04") })?.input,
               request.corridorID == turnback.corridorID else { return nil }
-        let first = highSpeed ? language.text("Miaoli", "苗栗") : language.text("Fenglin", "鳳林")
-        let second = highSpeed ? language.text("Taichung", "台中") : language.text("Yuli", "玉里")
-        let railway = highSpeed ? language.text("Taiwan High Speed Rail", "台灣高鐵")
-                                : language.text("Taiwan Railway", "台鐵")
-        return Estimate(request: request, corridor: "\(railway) · \(first) ↔ \(second)",
+        let first: String
+        let second: String
+        let corridor: String
+        if isTaiwan {
+            first = highSpeed ? language.text("Miaoli", "苗栗") : language.text("Fenglin", "鳳林")
+            second = highSpeed ? language.text("Taichung", "台中") : language.text("Yuli", "玉里")
+            let railway = highSpeed ? language.text("Taiwan High Speed Rail", "台灣高鐵")
+                                    : language.text("Taiwan Railway", "台鐵")
+            corridor = "\(railway) · \(first) ↔ \(second)"
+        } else {
+            let sampleLine = (highSpeed ? passengerLines.first(where: \.isHighSpeed) : nil) ?? passengerLines.first
+            if let sampleLine, let section = Self.sampleSection(of: sampleLine, in: world) {
+                first = section.from
+                second = section.to
+                corridor = "\(sampleLine.name) · \(first) ↔ \(second)"
+            } else {
+                first = language.text("Station A", "甲站")
+                second = language.text("Station B", "乙站")
+                let railway = highSpeed
+                    ? language.text("High-speed rail sample", "高鐵示範路線")
+                    : language.text("Trunk rail sample", "幹線鐵路示範")
+                corridor = "\(railway) · \(first) ↔ \(second)"
+            }
+        }
+        return Estimate(request: request, corridor: corridor,
                         metres: turnback.blockedToMeters - turnback.blockedFromMeters,
-                        turnback: turnback, firstStation: first, secondStation: second)
+                        turnback: turnback, firstStation: first, secondStation: second, isTaiwan: isTaiwan)
     }
 
     private struct Gap {
@@ -124,7 +186,7 @@ public struct TrackClosureBusBridgeAdvisor: Equatable, Sendable {
     }
 
     private static func live(_ gap: Gap, line: ServiceLine, parts: LineDrivenParts,
-                             pairs: Int, world: GameWorld) -> Estimate? {
+                             pairs: Int, world: GameWorld, isTaiwan: Bool) -> Estimate? {
         guard let from = world.station(id: line.stops[gap.from]),
               let to = world.station(id: line.stops[gap.to]),
               gap.metres <= C.maximumInputValue else { return nil }
@@ -179,7 +241,7 @@ public struct TrackClosureBusBridgeAdvisor: Equatable, Sendable {
         }
         return Estimate(request: request, corridor: "\(line.name) · \(from.name) ↔ \(to.name)",
                         metres: gap.metres, turnback: turnback, firstStation: left == nil ? to.name : from.name,
-                        secondStation: turnback?.south == nil ? nil : to.name)
+                        secondStation: turnback?.south == nil ? nil : to.name, isTaiwan: isTaiwan)
     }
 }
 
@@ -216,7 +278,9 @@ extension TrackClosureBusBridgeAdvisor.Estimate {
         case .busBridgeOnly:
             advice = language.text("Direct passengers to the replacement buses.", "引導旅客搭乘接駁公車。")
         case .rerouteViaOtherTrunk:
-            advice = language.text("Direct some passengers to Taiwan Railway express trains.", "引導部分旅客改搭台鐵自強號。")
+            advice = isTaiwan
+                ? language.text("Direct some passengers to Taiwan Railway express trains.", "引導部分旅客改搭台鐵自強號。")
+                : language.text("Direct some passengers to parallel trunk express trains.", "引導部分旅客改搭替代幹線列車。")
         case .suspendOriginTicketing:
             advice = language.text("Pause ticket sales into the closed section.", "建議停售前往中斷區間的車票。")
         case .emergencyEvacWithRefund:
@@ -256,8 +320,8 @@ extension TrackClosureBusBridgeAdvisor.Estimate {
         return rows.joined(separator: "\n")
     }
 
-    public func settlementText(in language: DisplayLanguage) -> String {
-        let payment = Money(Int64(settlement.payableNtd) * 100).moneyText(in: .twd)
+    public func settlementText(in language: DisplayLanguage, currency: DisplayCurrency = .active) -> String {
+        let payment = Money(Int64(settlement.payableNtd) * 100).moneyText(in: currency)
         return language.text("First-hour payment to the bus operator · \(payment) · No extra fare for ticket holders",
                              "首小時客運業者結算 \(payment) · 持票旅客免補差額")
     }

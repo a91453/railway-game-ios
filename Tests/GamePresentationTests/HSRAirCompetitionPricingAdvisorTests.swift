@@ -244,6 +244,7 @@ final class HSRAirCompetitionPricingAdvisorTests: XCTestCase {
         let quote = try XCTUnwrap(section.range(of: "world.corridorCompetitionInsight(for: inputs.proposedRules, in: language)"))
         XCTAssertLessThan(task.lowerBound, background.lowerBound)
         XCTAssertLessThan(background.lowerBound, quote.lowerBound)
+        XCTAssertTrue(section.contains("withTaskCancellationHandler"))
         XCTAssertTrue(section.contains("guard !Task.isCancelled"))
         XCTAssertTrue(text.contains(".accessibilityIdentifier(\"economy.corridorCompetition\")"))
         for color in ["case .premiumRoom: Theme.success", "case .withinCeiling: Theme.textSecondary", "case .overCeiling: Theme.warning"] {
@@ -288,5 +289,16 @@ final class HSRAirCompetitionPricingAdvisorTests: XCTestCase {
         XCTAssertTrue(airDirectJA.contains("高速鉄道") && !airDirectJA.contains("新幹線"), airDirectJA)
         let airDirectZH = try XCTUnwrap(plain.airRouteRailCompetitionHint(for: listing, km: 500, in: .traditionalChinese))
         XCTAssertTrue(airDirectZH.contains("高速鐵路直達車"), airDirectZH)
+    }
+
+    func testCancelledSnapshotReturnsNilAndLiveMatchesSync() async throws {
+        var built = try world(kms: [0, 345])
+        try built.world.setLinePerformance(built.line, to: .highSpeed)
+        let live = await CorridorPricingCompetitionInsight.snapshot(world: built.world, in: .english)
+        XCTAssertEqual(live, built.world.corridorCompetitionInsight(in: .english))
+        let task = Task { await CorridorPricingCompetitionInsight.snapshot(world: built.world, in: .english) }
+        task.cancel()
+        let cancelled = await task.value
+        XCTAssertNil(cancelled)
     }
 }
