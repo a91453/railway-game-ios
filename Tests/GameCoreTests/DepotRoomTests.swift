@@ -121,14 +121,23 @@ final class DepotRoomTests: XCTestCase {
     }
 
     /// The train that stayed at A takes its line's 22:00 run from A.
+    /// Decision 1701: the 22:00 runs from B, behind the depot's points, are
+    /// served too now, by a train that turns back at A, so B's one
+    /// platform is in use at 22:00 and the run from A leaves once it is
+    /// free, within a quarter of an hour.
     func testTheTrainThatStayedTakesTheEveningRun() throws {
         var scene = try makeScene()
         try scene.world.advance(ticks: 30)
         let stayed = try XCTUnwrap(scene.world.trains.first { scene.world.stationsStoppedAt(by: $0.id) == [scene.a] })
-        try scene.world.advance(ticks: 12 * 60 - 30 + 1)
-        XCTAssertEqual(scene.world.train(id: stayed.id)?.timetable.first?.station, scene.a, "it runs from A")
-        XCTAssertEqual(scene.world.train(id: stayed.id)?.timetable.first?.departure, GameTime(minutes: 1_320), "at 22:00")
-        XCTAssertNotNil(scene.world.train(id: stayed.id)?.execution)
+        try scene.world.advance(ticks: 12 * 60 - 30)
+        var tookTheRun = false
+        for _ in 0..<15 where !tookTheRun {
+            try scene.world.advance(ticks: 1)
+            let train = try XCTUnwrap(scene.world.train(id: stayed.id))
+            tookTheRun = !train.isDeadheading && train.execution != nil && train.timetable.first?.station == scene.a
+        }
+        XCTAssertTrue(tookTheRun, "it runs from A on the 22:00 run")
+        XCTAssertTrue(scene.world.deadlockedTrains().isEmpty)
         XCTAssertEqual(WorldInvariants.violations(in: scene.world), [])
     }
 

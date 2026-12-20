@@ -158,10 +158,16 @@ final class EmptyRunOwnPlatformsTests: XCTestCase {
         var scene = try makeScene(runs: [run(from: 0, at: 610)])
         XCTAssertEqual(try boundFor(&scene), .edge(7), "to LA")
         let t1 = try XCTUnwrap(scene.trains["T1"])
-        for _ in 0..<40 { try scene.world.advance(ticks: 1) }
         // It took the run from A, calling at one of its own platforms at M.
-        let train = try XCTUnwrap(scene.world.train(id: t1))
-        XCTAssertEqual(train.timetable.first?.station, scene.a, "it took the Local's run from A")
+        // (Decision 1701: at W, behind the depot's points, it then turns
+        // back for the depot, so its last timetable is no longer the run's.)
+        var tookTheRun = false
+        for _ in 0..<40 {
+            try scene.world.advance(ticks: 1)
+            let train = try XCTUnwrap(scene.world.train(id: t1))
+            if !train.isDeadheading, train.execution != nil, train.timetable.first?.station == scene.a { tookTheRun = true }
+        }
+        XCTAssertTrue(tookTheRun, "it took the Local's run from A")
         XCTAssertEqual(WorldInvariants.violations(in: scene.world), [])
     }
 
