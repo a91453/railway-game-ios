@@ -79,6 +79,8 @@
     <string name="setting_low_power_sub">影とAAを無効化し解像度を抑え 30 fps で駆動</string>
     <string name="setting_telemetry_title">パフォーマンス表示</string>
     <string name="setting_telemetry_sub">レンダラー・FPS・三角形数を表示</string>
+    <string name="setting_clay_overview_title">白模型俯瞰</string>
+    <string name="setting_clay_overview_sub">街の建物や地面を柔らかな白模型に抑え、線路・列車・駅・水辺の色を鮮やかに際立たせます。</string>
     <string name="setting_legacy_2d_title">2D マップ表示（移行用）</string>
     <string name="setting_legacy_2d_sub">移行期間の互換表示（設定から3Dへ戻せます）</string>
     <string name="toggle_on">オン</string>

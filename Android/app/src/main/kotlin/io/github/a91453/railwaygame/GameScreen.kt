@@ -183,6 +183,9 @@ private class OperationalHudProps(
     val onStartFreshDemo: (String) -> Unit,
     val onStartTaiwanNewGame: (String, Boolean) -> Unit,
     val onDismissFeedback: () -> Unit,
+    /** Decision 1712 (YEO-4): the 3D map's clay overview and its switch (Camera and Settings panels). */
+    val clayOverview: Boolean = CLAY_OVERVIEW_DEFAULT,
+    val onClayOverviewChange: (Boolean) -> Unit = {},
 )
 
 /**
@@ -294,6 +297,12 @@ fun GameScreen(
     val setMiniMap3DExpanded: (Boolean) -> Unit = { expanded ->
         miniMap3DExpanded = expanded
         miniMapPrefs?.saveMiniMap3DExpanded(expanded)
+    }
+    // Decision 1712 (YEO-4): the 3D map's clay overview, kept across launches, off at first.
+    var clayOverview by remember { mutableStateOf(miniMapPrefs?.loadClayOverview() ?: CLAY_OVERVIEW_DEFAULT) }
+    val setClayOverview: (Boolean) -> Unit = { enabled ->
+        clayOverview = enabled
+        miniMapPrefs?.saveClayOverview(enabled)
     }
     // The orbit camera at 10 Hz at most, read only by the small map's fan and the station pins.
     val cameraOrbitFlow = remember { MutableStateFlow<CameraOrbitalState?>(null) }
@@ -556,6 +565,8 @@ fun GameScreen(
                         onResolvedTrackedTrain = { trainId -> setFollowedTrain(trainId) },
                         onCameraOrbit = { orbit -> cameraOrbitFlow.value = orbit },
                         modifier = Modifier.fillMaxSize(),
+                        clayOverview = clayOverview,
+                        onCarPoseTrainsChange = { ids -> session.requestCarPoses(ids) },
                     )
                     LeaderPins3DHudSlot(
                         map = current.map,
@@ -600,6 +611,8 @@ fun GameScreen(
                     lowPower3D = lowPower3D,
                     renderTier = renderTier,
                     showDevTelemetry = showDevTelemetry,
+                    clayOverview = clayOverview,
+                    onClayOverviewChange = setClayOverview,
                     hudHidden = hudHidden,
                     isFollowingTrain = isFollowingTrain,
                     followedTrainId = followedTrainId,
@@ -1102,6 +1115,8 @@ fun GameHudOverlay(
     selectedStationIndex: Int? = null,
     settingsInitialTab: Int = 0,
     renderTier: RenderTier3D = if (lowPower3D) RenderTier3D.LOW_POWER else RenderTier3D.AUTO,
+    clayOverview: Boolean = CLAY_OVERVIEW_DEFAULT,
+    onClayOverviewChange: (Boolean) -> Unit = {},
     onSelectLine: (Int?) -> Unit = {},
     onSelectStation: (Int?) -> Unit = {},
     onOpenLineFromStation: (Int) -> Unit = { idx -> onSelectLine(idx) },
@@ -1169,6 +1184,8 @@ fun GameHudOverlay(
         onStartFreshDemo = onStartFreshDemo,
         onStartTaiwanNewGame = onStartTaiwanNewGame,
         onDismissFeedback = onDismissFeedback,
+        clayOverview = clayOverview,
+        onClayOverviewChange = onClayOverviewChange,
     )
 
     AlongSafeHudBox(simulatedSafePadding = simulatedSafePadding) {
@@ -2839,6 +2856,8 @@ private fun PanelBody(
             onPreset = onPreset,
             onLowPower3DChange = onLowPower3DChange,
             onClose = onClose,
+            clayOverview = ops.clayOverview,
+            onClayOverviewChange = ops.onClayOverviewChange,
         )
         HudPanel.LINES -> LinesPanelLeaf(
             linesFlow = ops.linesFlow,
@@ -2895,6 +2914,8 @@ private fun PanelBody(
             themePreference = themePreference,
             renderTier = renderTier,
             showDevTelemetry = showDevTelemetry,
+            clayOverview = ops.clayOverview,
+            onClayOverviewChange = ops.onClayOverviewChange,
             legacy2DEnabled = mode == ViewMode.MAP_2D,
             showKeyboardHints = showKeyboardHints,
             saveSlotsFlow = ops.saveSlotsFlow,
@@ -2985,6 +3006,8 @@ private fun CameraPanelContent(
     onPreset: (CameraPreset3D) -> Unit,
     onLowPower3DChange: (Boolean) -> Unit,
     onClose: () -> Unit,
+    clayOverview: Boolean = CLAY_OVERVIEW_DEFAULT,
+    onClayOverviewChange: (Boolean) -> Unit = {},
 ) {
     val c = AlongTheme.colors
     val items = listOf(
@@ -3059,6 +3082,14 @@ private fun CameraPanelContent(
             pillText = if (lowPower3D) stringResource(R.string.mode_eco_3d) else stringResource(R.string.mode_standard_3d),
             isOn = lowPower3D,
             onToggle = { onLowPower3DChange(!lowPower3D) },
+        )
+        // Decision 1712 (YEO-4): the clay overview, as the iOS 3D toolbar's switch.
+        SettingsSwitchRow(
+            title = stringResource(R.string.setting_clay_overview_title),
+            subtitle = stringResource(R.string.setting_clay_overview_sub),
+            pillText = if (clayOverview) stringResource(R.string.toggle_on) else stringResource(R.string.toggle_off),
+            isOn = clayOverview,
+            onToggle = { onClayOverviewChange(!clayOverview) },
         )
 
         Text(

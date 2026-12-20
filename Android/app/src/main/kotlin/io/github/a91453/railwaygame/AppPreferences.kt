@@ -38,8 +38,15 @@ fun parseRenderTier3D(raw: String?): RenderTier3D = when (raw?.trim()?.lowercase
 }
 
 /**
+ * Decision 1712 (YEO-4): the 3D map's clay overview is off until the player turns
+ * it on, as on iOS (`Map3DClayOverviewConfig.defaultEnabled`).
+ */
+const val CLAY_OVERVIEW_DEFAULT = false
+
+/**
  * Lightweight SharedPreferences persistence for Android display theme, 3D power tier,
- * optional telemetry overlay, and the 3D corner small map's open state.
+ * optional telemetry overlay, the 3D corner small map's open state, and the 3D
+ * map's clay overview.
  */
 class AppPreferencesStore(context: Context) {
     private val prefs: SharedPreferences =
@@ -76,11 +83,20 @@ class AppPreferencesStore(context: Context) {
         prefs.edit().putBoolean(KEY_MINI_MAP_3D_EXPANDED, expanded).apply()
     }
 
+    /** Decision 1712 (YEO-4): whether the 3D map shows the clay overview (off on first launch). */
+    fun loadClayOverview(defaultValue: Boolean = CLAY_OVERVIEW_DEFAULT): Boolean =
+        prefs.getBoolean(KEY_CLAY_OVERVIEW, defaultValue)
+
+    fun saveClayOverview(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_CLAY_OVERVIEW, enabled).apply()
+    }
+
     private companion object {
         const val PREFS_NAME = "along_the_line_prefs"
         const val KEY_THEME = "theme_preference"
         const val KEY_RENDER_TIER = "render_tier_3d"
         const val KEY_DEV_TELEMETRY = "show_dev_telemetry"
         const val KEY_MINI_MAP_3D_EXPANDED = "mini_map_3d_expanded"
+        const val KEY_CLAY_OVERVIEW = "clay_overview_3d"
     }
 }
