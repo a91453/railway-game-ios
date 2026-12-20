@@ -166,15 +166,20 @@ class TrainRenderBudgetTest {
 
     @Test
     fun aTrainKeepsItsModel_whateverItsRow() {
-        // By its number: rows shift when trains are bought, sold or sorted by distance.
+        // Decision 1719: by its line and length, never its number or row; rows shift
+        // when trains are bought, sold or sorted by distance.
+        val table = TrainVariantTable()
+        table.setTrainLines(mapOf(7L to 0))
+        val all = BooleanArray(TrainModelVariant.entries.size) { true }
+        val first = table.variantOf(7L, cars = 4, followed = null, available = all)
         for (id in 0L..300L) {
-            val expected = if (id % 3L == 0L) TrainModelVariant.EXPRESS else TrainModelVariant.COMMUTER
-            assertEquals(expected, trainModelVariant(id))
+            assertEquals(TrainModelVariant.COMMUTER, table.variantOf(id, cars = 4, followed = null, available = all))
         }
-        assertEquals(TrainModelVariant.EXPRESS, trainModelVariant(-3L))
-        assertEquals(TrainModelVariant.COMMUTER, trainModelVariant(-1L))
+        assertEquals(first, table.variantOf(7L, cars = 4, followed = null, available = all))
         val map = StringsAndWiringTestSources.source("FilamentMap3D.kt")
-        assertTrue(map.contains("trainModelVariant(trainIdAt(frame.trains3d, row))"))
+        assertTrue(map.contains("trainVariants.variantOf("))
+        assertTrue(map.contains("val kind = drawnKinds[place]"))
+        assertFalse(map.contains("trainModelVariant("))
     }
 
     // MARK: The models kept
