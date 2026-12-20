@@ -758,10 +758,10 @@ enum Map3DTrainDoorTable {
             Door(x: 9.19...9.99, z: 1.36...3.39, side: 1, wall: 1.35, left: 1304..<1344),
         ],
         "kyushu-yufuin-kiha72-cab": [
-            Door(x: -10.605 ... -9.835, z: 1.36...3.39, side: -1, wall: 1.35, right: 2844..<2892),
-            Door(x: 8.48...9.08, z: 1.39...3.45, crew: true, side: -1, wall: 1.35, right: 2892..<2942),
-            Door(x: -10.605 ... -9.835, z: 1.36...3.39, side: 1, wall: 1.35, left: 2942..<2990),
-            Door(x: 8.48...9.08, z: 1.39...3.45, crew: true, side: 1, wall: 1.35, left: 2990..<3040),
+            Door(x: -10.605 ... -9.835, z: 1.36...3.39, side: -1, wall: 1.35, right: 2858..<2910),
+            Door(x: 8.48...9.08, z: 1.39...3.45, crew: true, side: -1, wall: 1.35, right: 2910..<2964),
+            Door(x: -10.605 ... -9.835, z: 1.36...3.39, side: 1, wall: 1.35, left: 2964..<3016),
+            Door(x: 8.48...9.08, z: 1.39...3.45, crew: true, side: 1, wall: 1.35, left: 3016..<3070),
         ],
         "kyushu-yufuin-kiha72-mid": [
             Door(x: -10.01 ... -9.17, z: 1.36...3.39, side: -1, wall: 1.35, right: 1196..<1232),
