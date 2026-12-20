@@ -1,0 +1,71 @@
+{
+  "comment" : "Decision 782: the models of the registered train jreastE235: FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
+  "lampCount" : 8,
+  "lamps" : "f30200902747528b",
+  "models" : {
+    "light-set-jreastE235-car" : {
+      "hash" : "6a4741f367339da9",
+      "triangles" : 144
+    },
+    "light-set-jreastE235-head" : {
+      "hash" : "9f2cafe55c2bb219",
+      "triangles" : 120
+    },
+    "light-set-jreastE235-panto" : {
+      "hash" : "6a4741f367339da9",
+      "triangles" : 144
+    },
+    "light-set-jreastE235-tail" : {
+      "hash" : "345966b58b7c6619",
+      "triangles" : 120
+    },
+    "light-set-jreastE235Far-car" : {
+      "hash" : "dbfa064855dc3075",
+      "triangles" : 64
+    },
+    "light-set-jreastE235Far-head" : {
+      "hash" : "db47812dab80f455",
+      "triangles" : 56
+    },
+    "light-set-jreastE235Far-panto" : {
+      "hash" : "dbfa064855dc3075",
+      "triangles" : 64
+    },
+    "light-set-jreastE235Far-tail" : {
+      "hash" : "af062ae1940f2b55",
+      "triangles" : 56
+    },
+    "set-jreastE235-car" : {
+      "hash" : "9275d71b5e655b5c",
+      "triangles" : 3076
+    },
+    "set-jreastE235-head" : {
+      "hash" : "6e63f889324cf10d",
+      "triangles" : 4612
+    },
+    "set-jreastE235-panto" : {
+      "hash" : "7b56b934d7dd52ed",
+      "triangles" : 3424
+    },
+    "set-jreastE235-tail" : {
+      "hash" : "415a861c355d0ed",
+      "triangles" : 4612
+    },
+    "set-jreastE235Far-car" : {
+      "hash" : "16559c2d9a85f3e2",
+      "triangles" : 1416
+    },
+    "set-jreastE235Far-head" : {
+      "hash" : "a968c9adb9c59f4a",
+      "triangles" : 1878
+    },
+    "set-jreastE235Far-panto" : {
+      "hash" : "702cc02e59af9213",
+      "triangles" : 1620
+    },
+    "set-jreastE235Far-tail" : {
+      "hash" : "92cede984e790b2b",
+      "triangles" : 1878
+    }
+  }
+}
