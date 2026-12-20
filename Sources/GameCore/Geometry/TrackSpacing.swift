@@ -44,7 +44,7 @@ enum TrackSpacing {
     static let checkpointStep: Int64 = 64
 
     /// Whether edges `a` and `b` keep the spacing: no checkpoint of either
-    /// is close to a piece of the other (see ``closePieces(to:of:)``) at a
+    /// is close to a piece of the other (see ``closePieces(to:underground:of:)``) at a
     /// point more than ``RailwayNetwork/partingReach`` from it along the
     /// track. `distance` gives the length of the shortest way along the
     /// track between two nodes, or `nil` when it is longer than the reach.
@@ -77,6 +77,8 @@ enum TrackSpacing {
         let shape: ClearanceShape
         /// Each checkpoint (see ``checkpoints(along:)``) and where it lies.
         let checkpoints: [(at: Int64, position: WorldCoordinate)]
+        /// Whether each checkpoint is in a tunnel (decision 1709).
+        let checkpointsUnderground: [Bool]
         /// The checkpoints, by index, in runs of ``TrackClearance/runLength``
         /// with the box that holds them.
         let checkpointRuns: [TrackClearance.Run]
@@ -87,6 +89,7 @@ enum TrackSpacing {
             self.shape = shape
             let checkpoints = TrackSpacing.checkpoints(along: shape.geometry.length).map { (at: $0, position: shape.geometry.location(at: $0).position) }
             self.checkpoints = checkpoints
+            checkpointsUnderground = shape.underground.isEmpty ? [] : checkpoints.map { shape.isUnderground(at: $0.at) }
             let length = TrackClearance.runLength
             let indices = Array(checkpoints.indices)
             checkpointRuns = stride(from: 0, to: checkpoints.count, by: length).map { start in
@@ -113,9 +116,9 @@ enum TrackSpacing {
 
     /// Goes through the checkpoints of `a` close to a piece of `b`, and the
     /// chainage along `b` of each such piece's point nearest them, as
-    /// ``closePieces(to:of:)`` finds them, until `body` returns `false`;
+    /// ``closePieces(to:underground:of:)`` finds them, until `body` returns `false`;
     /// whether it never did. The same pairs as ``Pieces/init(_:near:)`` and
-    /// ``closePieces(to:of:)`` find, in another order: only the pieces of
+    /// ``closePieces(to:underground:of:)`` find, in another order: only the pieces of
     /// `b` that come within the spacing of `a`'s box are tried, as
     /// ``Pieces/init(_:near:)`` files them; and only in runs whose boxes
     /// come within the spacing of a run of checkpoints (a point less than
@@ -123,7 +126,7 @@ enum TrackSpacing {
     /// and in y).
     static func closePoints(of a: Prepared, to b: Prepared, _ body: (Int64, Int64) -> Bool) -> Bool {
         let w = RailwayNetwork.trackSpacing
-        let geometry = b.shape.geometry
+        let deep = !a.checkpointsUnderground.isEmpty && !b.shape.underground.isEmpty
         for checkpointRun in a.checkpointRuns {
             for pieceRun in b.pieceRuns
             where pieceRun.minimum.x - w < checkpointRun.maximum.x && checkpointRun.minimum.x < pieceRun.maximum.x + w
@@ -131,7 +134,7 @@ enum TrackSpacing {
                 for c in checkpointRun.pieces {
                     let (s, position) = a.checkpoints[c]
                     for i in pieceRun.pieces where Pieces.piece(i, of: b.shape, isNear: a.shape) {
-                        guard let t = closePoint(to: position, piece: i, of: geometry) else { continue }
+                        guard let t = closePoint(to: position, underground: deep && a.checkpointsUnderground[c], piece: i, of: b.shape) else { continue }
                         if !body(s, t) { return false }
                     }
                 }
@@ -194,7 +197,7 @@ enum TrackSpacing {
         let length = a.geometry.length
         let otherLength = b.geometry.length
         for s in checkpoints(along: length) {
-            for t in closePieces(to: a.geometry.location(at: s).position, of: pieces)
+            for t in closePieces(to: a.geometry.location(at: s).position, underground: a.isUnderground(at: s), of: pieces)
             where !ends.isWithin(RailwayNetwork.partingReach, s, of: length, t, of: otherLength) {
                 return false
             }
@@ -305,7 +308,10 @@ enum TrackSpacing {
 
     /// Where `point` is close to the edge whose `pieces` these are: for each
     /// piece less than ``RailwayNetwork/trackSpacing`` from it in plan where
-    /// the edge is less than ``TrackStructure/clearance`` above or below it,
+    /// the edge is less than the clearance above or below it
+    /// (``TrackStructure/overheadClearance``, or
+    /// ``TrackStructure/compactClearance`` where the point is `underground`
+    /// and the edge is in a tunnel there, decision 1709),
     /// the chainage along the edge of the point of the piece nearest it.
     ///
     /// The nearest point is an end of the piece, or, when the point lies
@@ -313,15 +319,16 @@ enum TrackSpacing {
     /// interpolated along the piece and rounded, halves up. The squared
     /// distance beside a piece is compared as `cross² < w² · |piece|²` in
     /// 128 bits (``WideInteger``), so nothing overflows.
-    static func closePieces(to point: WorldCoordinate, of pieces: Pieces) -> [Int64] {
-        pieces.near(point.plan).compactMap { closePoint(to: point, piece: $0, of: pieces.shape.geometry) }
+    static func closePieces(to point: WorldCoordinate, underground: Bool, of pieces: Pieces) -> [Int64] {
+        pieces.near(point.plan).compactMap { closePoint(to: point, underground: underground, piece: $0, of: pieces.shape) }
     }
 
-    /// The chainage along `geometry` of the point of its piece `i` nearest
-    /// `point`, if that is less than ``RailwayNetwork/trackSpacing`` from it
-    /// in plan where the edge is less than ``TrackStructure/clearance``
-    /// above or below it: one piece of ``closePieces(to:of:)``.
-    static func closePoint(to point: WorldCoordinate, piece i: Int, of geometry: TrackGeometry) -> Int64? {
+    /// The chainage along `shape`'s edge of the point of its piece `i`
+    /// nearest `point`, if that is less than ``RailwayNetwork/trackSpacing``
+    /// from it in plan where the edge is less than the clearance above or
+    /// below it: one piece of ``closePieces(to:underground:of:)``.
+    static func closePoint(to point: WorldCoordinate, underground: Bool, piece i: Int, of shape: ClearanceShape) -> Int64? {
+        let geometry = shape.geometry
         let w = RailwayNetwork.trackSpacing
         let p = point.plan
         let (r, s) = (geometry.points[i].plan, geometry.points[i + 1].plan)
@@ -343,7 +350,11 @@ enum TrackSpacing {
             guard WideInteger.product(cross, cross) < WideInteger.product(w * w, squared) else { return nil }
             chainage = geometry.distances[i] + FixedPoint.roundedProduct(along, times: geometry.distances[i + 1] - geometry.distances[i], over: squared)
         }
-        return abs(point.z - geometry.height(at: chainage)) < TrackStructure.clearance ? chainage : nil
+        let apart = abs(point.z - geometry.height(at: chainage))
+        guard apart < TrackStructure.overheadClearance else { return nil }
+        // Decision 1709: two tunnels may lie 6 m over each other.
+        if apart >= TrackStructure.compactClearance, underground, shape.isUnderground(at: chainage) { return nil }
+        return chainage
     }
 }
 
@@ -375,8 +386,13 @@ extension RailwayNetwork {
     /// ``spacingExemptions`` lists do not help a new edge. The ways along
     /// the track are this network's, without the new edge: a way through it
     /// is never shorter than one leaving the point along it.
-    func firstTooClose(from: TrackNodeID, to: TrackNodeID, curve: TrackCurve, geometry: TrackGeometry) -> TrackEdgeID? {
-        let shape = ClearanceShape(from: from, to: to, curve: curve, geometry: geometry)
+    func firstTooClose(
+        from: TrackNodeID, to: TrackNodeID, curve: TrackCurve, geometry: TrackGeometry,
+        structure: TrackStructure = .surface, sections: [TrackSection] = []
+    ) -> TrackEdgeID? {
+        let shape = ClearanceShape(
+            from: from, to: to, curve: curve, geometry: geometry,
+            underground: ClearanceShape.underground(structure: structure, sections: sections, length: geometry.length))
         let box = PlanBox(shape)
         var reach: [TrackNodeID: [TrackNodeID: Int64]] = [:]
         for edge in edges {
@@ -416,7 +432,7 @@ extension RailwayNetwork {
     /// come close are sampled.
     func tooClosePairs(geometries: [TrackGeometry]) -> [TrackEdgePair] {
         let shapes = zip(edges, geometries).map { edge, geometry in
-            (edge.id, ClearanceShape(from: edge.from, to: edge.to, curve: edge.curve, geometry: geometry))
+            (edge.id, ClearanceShape(edge, geometry: geometry))
         }
         // Every pair that may come close is among the pairs in reach, in
         // the same order as every pair; the rest keep the spacing

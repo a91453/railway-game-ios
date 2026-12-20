@@ -102,7 +102,8 @@ extension ReferenceWorld {
     /// of a node they both end at nothing is checked; elsewhere, wherever a
     /// piece of one meets a piece of the other, the lowest height of one
     /// edge at the meeting points must be at least 512 above the highest of
-    /// the other.
+    /// the other, or 384 where both edges are tunnels (decision 1709; this
+    /// model builds no automatic edge, so an edge is a tunnel or is not).
     static func clear(_ a: NetworkEdge, _ b: NetworkEdge) -> Bool {
         let shared = Set([a.from, a.to]).intersection([b.from, b.to])
         guard let first = checkedLine(of: a, sharing: shared), let second = checkedLine(of: b, sharing: shared) else { return true }
@@ -137,7 +138,9 @@ extension ReferenceWorld {
                 let heightsB = meetings.map { Self.height(of: b, at: $0.1) }
                 let aboveB = heightsA.min()! - heightsB.max()!
                 let aboveA = heightsB.min()! - heightsA.max()!
-                if aboveB < 512, aboveA < 512 { return false }
+                // Decision 1709: two tunnels keep 384, any other two 512.
+                let needed: Int64 = a.structure == .tunnel && b.structure == .tunnel ? 384 : 512
+                if aboveB < needed, aboveA < needed { return false }
             }
         }
         return true

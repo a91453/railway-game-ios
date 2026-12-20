@@ -207,7 +207,7 @@ extension TrackSpacing {
 
     /// The points of `a` and `b` beside each other farther apart along the
     /// track than `limit`: for each checkpoint of either close to the other
-    /// (see ``closePieces(to:of:)``) at a point more than `limit` from it
+    /// (see ``closePieces(to:underground:of:)``) at a point more than `limit` from it
     /// along the track, its chainage along `a` and that point's along `b`.
     /// `distance` gives the shortest way along the track between two nodes,
     /// or `nil` when it is longer than `limit`.
@@ -229,7 +229,7 @@ extension TrackSpacing {
             let length = first.geometry.length
             let otherLength = second.geometry.length
             for s in checkpoints(along: length) {
-                for t in closePieces(to: first.geometry.location(at: s).position, of: pieces)
+                for t in closePieces(to: first.geometry.location(at: s).position, underground: first.isUnderground(at: s), of: pieces)
                 where !way.isWithin(limit, s, of: length, t, of: otherLength) {
                     found.append(swap ? (t, s) : (s, t))
                 }

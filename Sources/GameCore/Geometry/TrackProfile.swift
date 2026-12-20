@@ -135,8 +135,36 @@ public enum TrackStructure: String, Hashable, CaseIterable, Sendable {
     case automatic
 
     /// The least height difference, rail to rail, between two tracks that
-    /// cross in plan without a shared node: 512 units (8 m).
-    public static let clearance: Int64 = 512
+    /// cross in plan without a shared node: 512 units (8 m). Since decision
+    /// 1709 this is the clearance of track that may carry an overhead line
+    /// (``overheadClearance``), and what a caller that does not know what
+    /// carries the two tracks keeps; two tunnels ask less
+    /// (``requiredClearance(between:and:)``).
+    public static let clearance: Int64 = overheadClearance
+
+    /// The clearance, rail to rail, where the lower track may carry an
+    /// overhead line under the upper one's deck: 512 units (8 m).
+    public static let overheadClearance: Int64 = 512
+
+    /// The clearance, rail to rail, between two tunnels, one bore over the
+    /// other: 384 units (6 m) (decision 1709).
+    public static let compactClearance: Int64 = 384
+
+    /// The least height difference, rail to rail, between a stretch of
+    /// track carried as `a` and one carried as `b` where they cross or lie
+    /// over each other: ``compactClearance`` when both are tunnels, else
+    /// ``overheadClearance`` (decision 1709). The same either way round.
+    public static func requiredClearance(between a: TrackSectionKind, and b: TrackSectionKind) -> Int64 {
+        a == .tunnel && b == .tunnel ? compactClearance : overheadClearance
+    }
+
+    /// ``requiredClearance(between:and:)-(TrackSectionKind,_)`` for two
+    /// explicit structures. An automatic edge is judged stretch by stretch
+    /// (``TrackEdge/sectionSpans``): as a whole it asks the overhead
+    /// clearance.
+    public static func requiredClearance(between a: TrackStructure, and b: TrackStructure) -> Int64 {
+        a == .tunnel && b == .tunnel ? compactClearance : overheadClearance
+    }
 
     /// How far above or below the ground surface track may run: 128 units
     /// (2 m) of embankment or cutting. Less than half the clearance, so two
