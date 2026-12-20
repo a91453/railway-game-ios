@@ -180,3 +180,29 @@ python3 -I tools/rail-depots/survey_real_depot_leads.py traces/beitun.json --nee
 - 從一個接點不折返到得了幾股，用抽取工具的 `--suggest`（或 `reach`／`berth` 兩個函式）數。
 
 2026-12-20 用的整包檔（都從 osmtoday.com）：`taiwan.pbf` 見上；`kyushu.pbf` 356,822,243 bytes，sha256 `39242272f1f30bc7ae0d70cc503f991395d68bff0dae767646d861765c45cca5`；`kansai.pbf` 398,752,447 bytes，sha256 `d63cb6892379ca86c58cffe2f4f86378bd7a9e2cb9ebfee428c0ef471335e557`；`hong_kong.pbf`，sha256 `d5cc5b9cb2a0b9ce5d805acf9e078af92d229d25ada242ccca14070f4720655c`。46 座的結論在決策 1700 §4。
+
+## 大寮、北屯、博多綜合車輛所（決策 1714）
+
+同一份臺灣整包檔與九州整包檔（sha256 見上一節）。`RealLineDepotTraces.swift` 前半（六張軌道表）整份重產：
+
+```sh
+python3 -I tools/rail-depots/extract_real_depot_tracks.py taiwan.pbf --out traces/ \
+    --site beitun=24.180,120.698,24.200,120.722 --site daliao=22.606,120.382,22.630,120.406 --site neihu=25.048,121.610,25.068,121.630
+python3 -I tools/rail-depots/extract_real_depot_tracks.py kyushu.pbf --out traces/ --site hakataGeneral=33.500,130.420,33.545,130.455
+python3 -I tools/rail-depots/extract_real_depot_tracks.py --swift traces/chaozhou.json traces/ankeng.json traces/beitun.json traces/daliao.json traces/hakataGeneral.json \
+    --decked ankeng --decked daliao --also 724086716,1140796057 \
+    --berths chaozhou=7444071601:596563786,710709313,596563807,596563818,596563826,838283790,596563858,660882683,660882682,838281835,596563838,596563855 \
+    --berths ankeng=6790847320:1140796069,1140796072,1140796071,1140796078,1140796077,1140796076,1140796075 \
+    --berths beitun=4960911437:506315933,506315964,1595832860,506315961,1595832863,506315957,506315958,506315959,506315953,506315954,506315952,506315951,506315949,506315948,506315946,1595832878 \
+    --berths daliao=1272674329:542835038,1316259188,1316259189,1316259190,1316259191,1316259193,1316259194,1316259196,1316259197,1316259198,1316259199,1316259200 \
+    --berths hakataGeneral=267457957:111062779,111062764,111062760,111062774,111062784
+```
+
+檔尾手寫的兩個 `extension RealLineDepotSite`（潮州、安坑；大寮、北屯、博多）要接回去。
+
+- 大寮機廠（用地 way 124981749）：兩條正線過大寮站在 node 1272674329／4575328166 結束，往東南進場。駐車廠 13 股（way 1316259188 到 1316259200，各 140 m）標 `tunnel=yes`、沒有 `layer`，和地面的股道直接相連，是有屋頂的駐車廠，所以加 `--decked daliao`。13 股裡第 5 與第 8 股離隔壁不到 4.3 m，不用；加上西側的 way 542835038（168 m）共 12 股。
+- 北屯機廠：OpenStreetMap 這裡沒有 `landuse=railway` 的用地。北屯總站的月台就在入出庫線 way 506315968／506315967 上（正線的 way 在站南 30 m 的 node 4963787352／14493983310 結束），所以軌道表從月台北邊的 node 4960911437 起。駐車廠 20 股（各 136 m）四股一組，組內股距 3.6 到 4.4 m、組間約 6 m；`--suggest` 預設的一整排在 4.3 m 下只有 11 股，表裡是用 `--apart 4.0`（GameCore 的下限）挑的最多一組：駐車廠 15 股加南邊的留置線 way 506315933，共 16 股。
+- 內湖機廠沒有做：從 node 3162283811 不折返、兩兩 4.0 m 以上最多 12 股（4.3 m 是 10 股），遊戲要 22；第一股分出的地方離線尾只有 380 m，高架線尾到地面的場差 9.25 m，限制坡度下也下不來（少掉那一股 11 股才鋪得出來，收購檢核「晚上沒有地方停」不讓買）。
+- 博多綜合車輛所：真實的兩條引線在 node 267457957（下行線，way 549393292）與 node 1266176494（上行線，way 549393290）離開正線；上行線那一條跨過兩條正線，遊戲不鋪。軌道表從下行線的 node 267457957 起，5 股是 `--suggest … --count 5 --need 440 --apart 4.3` 建議的那一排。
+
+怎麼數「最多幾股」：`--suggest` 只找同方向的一整排；跨排的最大組合用同一個檔裡的 `reach`、`berth`、`tail`、`beside` 四個函式兩兩比過再取最大的一組（候選各二十個上下，窮舉就夠）。

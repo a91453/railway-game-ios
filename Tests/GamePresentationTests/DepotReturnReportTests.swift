@@ -92,6 +92,7 @@ final class DepotReturnReportTests: XCTestCase {
         try report(id, Self.resumed() ?? {
             guard environment["DEPOT_RETURN_MAP"] == "fukuoka" else { return try TimetableCheckupWorlds.taiwan(id, rules: rules) }
             let session = try TimetableCheckupAllBoughtTests.fukuoka(rules: rules)
+            session.depotsOnRealTracks = environment["DEPOT_RETURN_REAL_DEPOTS"] != nil
             try TimetableCheckupAllBoughtTests.buyTogether([id], in: session)
             return session.world
         }())
@@ -272,6 +273,7 @@ final class DepotReturnReportTests: XCTestCase {
         }
         try report("sanyo", Self.resumed() ?? {
             let session = try TimetableCheckupAllBoughtTests.fukuoka(rules: .realistic)
+            session.depotsOnRealTracks = environment["DEPOT_RETURN_REAL_DEPOTS"] != nil
             try TimetableCheckupAllBoughtTests.buyTogether(["kyushushinkansen:KS"], in: session)
             try TimetableCheckupAllBoughtTests.buyTogether(["sanyoshinkansen:SY"], in: session)
             return session.world

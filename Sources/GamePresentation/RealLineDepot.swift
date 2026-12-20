@@ -1032,14 +1032,16 @@ struct RealLineDepotSite: Sendable {
     /// (``traced``), each in place of the depot of its line and name in
     /// ``all`` where the laying has them on
     /// (``RealLineLaying/depotsOnRealTracks``).
-    static let onRealTracks: [RealLineDepotSite] = [chaozhouOnRealTracks, ankengOnRealTracks]
+    static let onRealTracks: [RealLineDepotSite] = [
+        chaozhouOnRealTracks, ankengOnRealTracks, daliaoOnRealTracks, beitunOnRealTracks, hakataGeneralOnRealTracks,
+    ]
 
     /// Decision 1700: those of ``onRealTracks`` every purchase lays, with
     /// the laying's switch off too: a depot past its line's end whose real
     /// lead runs on from the end station, so that every train runs
     /// straight in, measured no worse than the yard of the game's own it
-    /// takes the place of.
-    static let boughtOnRealTracks: [RealLineDepotSite] = [ankengOnRealTracks]
+    /// takes the place of. Decision 1714: Daliao's and Beitun's too.
+    static let boughtOnRealTracks: [RealLineDepotSite] = [ankengOnRealTracks, daliaoOnRealTracks, beitunOnRealTracks]
 
     /// The depots a purchase of the line whose runs are `line` lays: those
     /// of ``boughtOnRealTracks`` (`onRealTracks`, of ``onRealTracks``) in

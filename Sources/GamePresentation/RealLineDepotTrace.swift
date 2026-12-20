@@ -121,16 +121,19 @@ extension RealLineDepotLayout {
         /// the line no nearer than ``clear``, and from the turnout at `j`
         /// moving out to there over ``ramp``. `nil` where the real track
         /// is across the line (a flyover or dive-under, not laid yet) or
-        /// behind the turnout.
-        static func placed(_ point: WorldVector, along path: WorldPath, at j: Double, way: Double, side: Double) -> WorldVector?? {
+        /// behind the turnout. Decision 1714: `base` how far off the line
+        /// on that side the track the turnout is on runs (the second
+        /// track's offset where the lead leaves the second track; 0 on
+        /// the first), which the lead starts at and stays outside of.
+        static func placed(_ point: WorldVector, along path: WorldPath, at j: Double, way: Double, side: Double, base: Double = 0) -> WorldVector?? {
             let near = path.nearest(point)
             let run = way * (near.along - j)
             let tangent = path.tangent(at: near.along), on = path.point(at: near.along)
             let off = side * (point - on).dot(tangent.normal)
             if near.away >= beside { return run >= firstAfter ? point : nil }
             if run < firstAfter { return .some(nil) }
-            guard off > -clear / 2 else { return nil }
-            let wanted = max(off, clear) * smooth(run / ramp)
+            guard off > base - clear / 2 else { return nil }
+            let wanted = base + max(off - base, clear) * smooth(run / ramp)
             return on + tangent.normal * (side * wanted)
         }
 
@@ -142,11 +145,11 @@ extension RealLineDepotLayout {
         /// laid (see ``placed(_:along:at:way:side:)``).
         static func way(
             of berth: RealLineDepotTrace.Berth, in trace: RealLineDepotTrace, real: [WorldVector], from: WorldVector, along path: WorldPath,
-            at j: Double, bearing: (way: Double, side: Double)
+            at j: Double, bearing: (way: Double, side: Double), base: Double = 0
         ) -> [(id: Int, point: WorldVector, level: RealLineDepotTrace.Level)]? {
             var out: [(id: Int, point: WorldVector, level: RealLineDepotTrace.Level)] = []
             for index in berth.nodes {
-                guard let placed = placed(real[index], along: path, at: j, way: bearing.way, side: bearing.side) else { return nil }
+                guard let placed = placed(real[index], along: path, at: j, way: bearing.way, side: bearing.side, base: base) else { return nil }
                 guard let point = placed else {
                     // Behind the turnout: only before the first one laid.
                     guard out.isEmpty else { return nil }
@@ -161,7 +164,7 @@ extension RealLineDepotLayout {
             var run = firstAfter
             while run < reached - firstAfter {
                 let along = j + bearing.way * run
-                let point = path.point(at: along) + path.tangent(at: along).normal * (bearing.side * clear * smooth(run / ramp))
+                let point = path.point(at: along) + path.tangent(at: along).normal * (bearing.side * (base + clear * smooth(run / ramp)))
                 lead.append((-1 - lead.count, point, first.level))
                 run += firstAfter
             }
@@ -264,8 +267,12 @@ extension RealLineDepotLayout {
             leaving = from.way
         } else {
             guard let bearing = Traced.bearing(of: lead, along: path) else { return nil }
+            // Decision 1714: off the second track, which runs beside the
+            // line on the lead's side: from that track's offset out.
+            let off = bearing.side * (from.point - path.point(at: j)).dot(path.tangent(at: j).normal)
+            let base = off > metre ? off : 0
             for berth in trace.berths {
-                guard let way = Traced.way(of: berth, in: trace, real: real, from: from.point, along: path, at: j, bearing: bearing) else { return nil }
+                guard let way = Traced.way(of: berth, in: trace, real: real, from: from.point, along: path, at: j, bearing: bearing, base: base) else { return nil }
                 ways.append(way)
             }
             leaving = from.way * bearing.way

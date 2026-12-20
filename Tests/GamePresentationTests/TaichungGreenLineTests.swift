@@ -4,9 +4,12 @@ import Foundation
 import XCTest
 
 /// Decision 1607: the Taichung Metro Green Line (`tmrt:TG`) on sale with its
-/// Beitun Depot past Beitun Main Station (`way 343357875`). All 18 trainsets
-/// stand in Beitun Depot overnight (`STABLED_AT`) and excess evening sets at
-/// THSR Taichung return directly (`BACK_EARLY`).
+/// Beitun Depot past Beitun Main Station (`way 343357875`). Its 18 trainsets
+/// stand at Beitun overnight (`STABLED_AT`) and excess evening sets at
+/// THSR Taichung return directly (`BACK_EARLY`). Decision 1714: the depot
+/// on its real tracks (``RealLineDepotSite/beitunOnRealTracks``), which
+/// take 16 of them, a train to a real track; the other two stand at
+/// Beitun Main's platforms.
 @MainActor
 final class TaichungGreenLineTests: XCTestCase {
     func testTheLineIsBoughtWithBeitunDepotAndEighteenTrainsets() throws {
@@ -20,8 +23,8 @@ final class TaichungGreenLineTests: XCTestCase {
 
         let offer = session.realLineOffer(for: line)
         let acquisition = try XCTUnwrap(offer.acquisition, offer.problem ?? "")
-        XCTAssertEqual(acquisition.depot?.platforms.count, RealLineDepotSite.beitun.sidings)
-        XCTAssertEqual(acquisition.depot?.platforms.count, 18)
+        XCTAssertEqual(acquisition.depot?.platforms.count, RealLineDepotSite.beitunOnRealTracks.sidings)
+        XCTAssertEqual(acquisition.depot?.platforms.count, 16)
         XCTAssertEqual(acquisition.trains.count, 18)
         XCTAssertTrue(session.acquireRealLine(offer), session.message?.text ?? "")
 
@@ -40,9 +43,10 @@ final class TaichungGreenLineTests: XCTestCase {
         XCTAssertLessThan(away, 300)
 
         func standing(at id: StationID) -> Int { world.trains.count { world.stationsStoppedAt(by: $0.id).contains(id) } }
-        XCTAssertEqual(standing(at: depotStation.id), 18)
+        XCTAssertEqual(standing(at: depotStation.id), 16)
         for stop in bought.stops {
-            XCTAssertEqual(standing(at: stop), 0, world.station(id: stop)?.name ?? "")
+            let name = world.station(id: stop)?.name ?? ""
+            XCTAssertEqual(standing(at: stop), name == "北屯總站" ? 2 : 0, name)
         }
     }
 
