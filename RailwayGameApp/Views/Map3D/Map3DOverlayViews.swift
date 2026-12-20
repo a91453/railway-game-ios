@@ -1237,49 +1237,74 @@ struct Map3DBuildBar: View {
     let activeTool: Map3DQuickBuildTool
     let switchTool: (Map3DQuickBuildTool) -> Void
     let close: () -> Void
+    /// Decision 1706: at the accessibility text sizes the bar takes two
+    /// rows, the tools over their controls, so it stays on a 390 pt iPhone.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         VStack(spacing: 6) {
             confirmBanner
 
-            HStack(spacing: 5) {
+            if dynamicTypeSize.isAccessibilitySize {
                 modeSwitcher
-
-                switch activeTool {
-                case .track:
-                    trackSpecMenu
-                    heightControl
-                case .station:
-                    stationLayoutMenu
-                case .city:
-                    cityBuildingMenu
+                HStack(spacing: 5) {
+                    toolControls
+                    undoAndDone
                 }
-
-                if session.canUndo {
-                    Button {
-                        session.undo()
-                    } label: {
-                        Image(systemName: "arrow.uturn.backward")
-                            .font(.subheadline.weight(.semibold))
-                            .frame(width: 34, height: 34)
-                            .glassBackground(in: Circle(), interactive: true)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(Text(verbatim: language.text("Undo", "復原")))
-                    .accessibilityIdentifier("map3D.buildBar.undo")
+            } else {
+                HStack(spacing: 5) {
+                    modeSwitcher
+                    toolControls
+                    undoAndDone
                 }
-
-                Button(action: close) {
-                    Image(systemName: "xmark")
-                        .font(.subheadline.weight(.bold))
-                        .frame(width: 34, height: 34)
-                        .glassBackground(in: Circle(), interactive: true)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text(verbatim: language.text("Done building", "完成建設")))
-                .accessibilityIdentifier("map3D.buildBar.done")
             }
         }
+    }
+
+    @ViewBuilder
+    private var toolControls: some View {
+        switch activeTool {
+        case .track:
+            trackSpecMenu
+            heightControl
+        case .station:
+            stationLayoutMenu
+        case .city:
+            cityBuildingMenu
+        }
+    }
+
+    /// Decision 1706: each round button as it looks, a finger's 44 × 44 pt
+    /// round it.
+    @ViewBuilder
+    private var undoAndDone: some View {
+        if session.canUndo {
+            Button {
+                session.undo()
+            } label: {
+                Image(systemName: "arrow.uturn.backward")
+                    .font(.subheadline.weight(.semibold))
+                    .frame(width: 34, height: 34)
+                    .glassBackground(in: Circle(), interactive: true)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text(verbatim: language.text("Undo", "復原")))
+            .accessibilityIdentifier("map3D.buildBar.undo")
+        }
+
+        Button(action: close) {
+            Image(systemName: "xmark")
+                .font(.subheadline.weight(.bold))
+                .frame(width: 34, height: 34)
+                .glassBackground(in: Circle(), interactive: true)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(verbatim: language.text("Done building", "完成建設")))
+        .accessibilityIdentifier("map3D.buildBar.done")
     }
 
     /// Compact grouped 3-pillar mode capsule (Track · Station · City): active
@@ -1643,6 +1668,8 @@ struct Map3DBuildBar: View {
                             .font(.caption.weight(.bold))
                             .frame(width: 30, height: 30)
                             .background(Theme.textSecondary.opacity(0.16), in: Circle())
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(Text(verbatim: language.text("Cancel track draft", "取消軌道預覽")))
@@ -1657,6 +1684,8 @@ struct Map3DBuildBar: View {
                             .padding(.horizontal, 10)
                             .frame(minHeight: 30)
                             .background(canBuild ? Theme.primary : Theme.textSecondary.opacity(0.2), in: Capsule())
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .disabled(!canBuild)
@@ -1817,6 +1846,8 @@ struct Map3DBuildBar: View {
                     .font(.caption.weight(.bold))
                     .frame(width: 30, height: 30)
                     .background(Theme.textSecondary.opacity(0.16), in: Circle())
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text(verbatim: language.text("Cancel building site", "取消建築預覽")))
@@ -1831,6 +1862,8 @@ struct Map3DBuildBar: View {
                     .padding(.horizontal, 10)
                     .frame(minHeight: 30)
                     .background(canBuild ? Theme.primary : Theme.textSecondary.opacity(0.2), in: Capsule())
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .disabled(!canBuild)
@@ -2002,6 +2035,8 @@ private struct Map3DStationConfirmBanner: View {
                     .font(.caption.weight(.bold))
                     .frame(width: 30, height: 30)
                     .background(Theme.textSecondary.opacity(0.16), in: Circle())
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text(verbatim: language.text("Cancel station placement", "取消設站預覽")))
@@ -2016,6 +2051,8 @@ private struct Map3DStationConfirmBanner: View {
                     .padding(.horizontal, 10)
                     .frame(minHeight: 30)
                     .background(canBuild ? Theme.primary : Theme.textSecondary.opacity(0.2), in: Capsule())
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .disabled(!canBuild)

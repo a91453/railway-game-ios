@@ -132,6 +132,13 @@ struct MapView: View {
     /// Decision 216: the lines' colours, the player's or the
     /// colour-blind-safe palette's; the canvases redraw when it changes.
     @AppStorage(LinePalette.key) private var linePalette: LinePalette = .standard
+    /// Decision 1706: the system's Differentiate Without Colour, which
+    /// draws the lines in the colour-blind-safe palette with dark edges.
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
+    /// Decision 1706: the palette the map draws in (``LinePalette/effective(differentiateWithoutColor:)``).
+    private var mapLinePalette: LinePalette {
+        linePalette.effective(differentiateWithoutColor: differentiateWithoutColor)
+    }
     /// Decision 182: the trains' moves in the last tick, to draw them
     /// gliding to where they are, and a number that changes with them.
     @State private var trainMotion = TrainMotion()
@@ -481,7 +488,8 @@ struct MapView: View {
                             flowVersion: flowStrokesVersion,
                             lights: lights,
                             lineCodes: lineCodes,
-                            linePalette: linePalette,
+                            linePalette: mapLinePalette,
+                            differentiateWithoutColor: differentiateWithoutColor,
                             // Only the traced station's: not the last one's while
                             // the next is worked out, nor once its panel closes.
                             journey: journeyTrace.flatMap { $0.station == tracedStationID && $0.line == tracedLineID ? $0 : nil },
@@ -535,7 +543,8 @@ struct MapView: View {
                         reduceMotion: !CoveredMap.glides(!reduceMotion, covered: screen.showsMap3D),
                         running: !session.world.clock.isPaused,
                         language: session.language,
-                        linePalette: linePalette,
+                        linePalette: mapLinePalette,
+                        lineColours: MapArt.lineColours(session.world, palette: mapLinePalette),
                         camera: projection
                     )
                     .equatable()
@@ -567,7 +576,7 @@ struct MapView: View {
                             waitingCounts: waitingCounts,
                             labels: stationLabels,
                             lineCodes: lineCodes,
-                            linePalette: linePalette,
+                            linePalette: mapLinePalette,
                             network: networkOverlay,
                             routePreview: routePreview,
                             edges: edges,
@@ -616,7 +625,8 @@ struct MapView: View {
                                     flowVersion: flowStrokesVersion,
                                     lights: lights,
                                     lineCodes: LineBadge.codes(for: session.world.lines),
-                                    linePalette: linePalette,
+                                    linePalette: mapLinePalette,
+                                    differentiateWithoutColor: differentiateWithoutColor,
                                     journey: nil,
                                     journeyProgress: 1,
                                     buses: session.busMapOverlay,
@@ -1766,7 +1776,7 @@ struct MapView: View {
             try? await Task.sleep(for: .seconds(Map3DHandoff.buildsAfterResting))
             guard !Task.isCancelled, !screen.showsMap3D, map3DQuality.shows3D,
                   let now = camera, Map3DHandoff.buildsAhead(referenceSize: now.referenceSize) else { return }
-            Map3DSceneCache.shared.prepare(for: session, focus: (x: now.centerX, y: now.centerY), palette: linePalette)
+            Map3DSceneCache.shared.prepare(for: session, focus: (x: now.centerX, y: now.centerY), palette: mapLinePalette)
             // Decision 546: and its trains' models.
             Map3DTrainModels.shared.start()
         }
@@ -2728,8 +2738,12 @@ private struct MapCanvas: View, Equatable {
     /// Decision 216: each line's code, for its badges (layers 24.5 and 55).
     let lineCodes: [LineID: String]
     /// Decision 216: compared so that the lines redraw in the new palette
-    /// (``Palette/lineColor(_:custom:)`` reads it).
+    /// (``Palette/lineColor(_:custom:)`` reads it). Decision 1706: the one
+    /// the map draws in, which ``MapArt`` reads.
     let linePalette: LinePalette
+    /// Decision 1706: the system's Differentiate Without Colour: every line
+    /// with a dark edge.
+    var differentiateWithoutColor = false
     /// Decision 220: the held station's busiest trips, and how much of
     /// each arc is drawn yet.
     let journey: JourneyTrace?
@@ -2761,7 +2775,7 @@ private struct MapCanvas: View, Equatable {
     /// the railway.
     nonisolated static func == (lhs: MapCanvas, rhs: MapCanvas) -> Bool {
         guard lhs.part == rhs.part, lhs.drawsLabels == rhs.drawsLabels, lhs.camera == rhs.camera, lhs.layers == rhs.layers,
-              lhs.linePalette == rhs.linePalette else { return false }
+              lhs.linePalette == rhs.linePalette, lhs.differentiateWithoutColor == rhs.differentiateWithoutColor else { return false }
         // Decision 377: the first input found different, for the frame
         // readout to say why the railway was drawn again.
         func railwayChange() -> MapRedrawReason? {
@@ -2811,7 +2825,7 @@ private struct MapCanvas: View, Equatable {
     }
 
     var body: some View {
-        let lights = lights, lineCodes = lineCodes
+        let lights = lights, lineCodes = lineCodes, linePalette = linePalette, differentiateWithoutColor = differentiateWithoutColor
         let world = world, selectedTrainID = selectedTrainID, highlightedTrainID = highlightedTrainID
         let selectedStationID = selectedStationID, network = network, building = building, expansion = expansion, expansionClear = expansionClear, traffic = traffic, camera = camera, edges = edges, layers = layers, waitingCounts = waitingCounts, lines = lines
         let labels = labels, latitude = world.geoAnchor?.latitudeDegrees ?? 0, flowStrokes = flowStrokes
@@ -2843,6 +2857,8 @@ private struct MapCanvas: View, Equatable {
                     latitude: latitude,
                     lights: lights,
                     lineCodes: lineCodes,
+                    linePalette: linePalette,
+                    outlinesLines: differentiateWithoutColor,
                     journey: journey,
                     journeyProgress: journeyProgress,
                     buses: buses,
@@ -2914,7 +2930,7 @@ private struct MapLabelCanvas: View, Equatable {
 
     var body: some View {
         let world = world, camera = camera, layers = layers, waitingCounts = waitingCounts, part = part
-        let labels = labels, lineCodes = lineCodes, latitude = world.geoAnchor?.latitudeDegrees ?? 0
+        let labels = labels, lineCodes = lineCodes, linePalette = linePalette, latitude = world.geoAnchor?.latitudeDegrees ?? 0
         let network = network, routePreview = routePreview, edges = edges, clearBottom = clearBottom
         return Canvas { context, size in
             FrameCostMeter.shared.measure(.labels) {
@@ -2925,7 +2941,7 @@ private struct MapLabelCanvas: View, Equatable {
                 } else {
                     MapArt.drawStationLabels(
                         world, layers: layers, waitingCounts: waitingCounts, labels: labels, latitude: latitude,
-                        lineCodes: lineCodes, projection: camera, names: part == .names, counts: part == .counts,
+                        lineCodes: lineCodes, linePalette: linePalette, projection: camera, names: part == .names, counts: part == .counts,
                         clearBottom: clearBottom, in: context
                     )
                 }
@@ -3086,18 +3102,23 @@ private struct MapTrainCanvas: View, Equatable {
     let language: DisplayLanguage
     /// Decision 216: the trains are in their lines' colours.
     let linePalette: LinePalette
+    /// Decision 1706: each line's colour on this map in the colour-blind-safe
+    /// palette (``MapArt/lineColours(_:palette:)``), so a train is in its
+    /// line's colour.
+    var lineColours: [LineID: Int] = [:]
     let camera: PlanCamera
 
     nonisolated static func == (lhs: MapTrainCanvas, rhs: MapTrainCanvas) -> Bool {
         lhs.version == rhs.version && lhs.animating == rhs.animating && lhs.selectedTrainID == rhs.selectedTrainID
             && lhs.lights == rhs.lights && lhs.plain == rhs.plain && lhs.traffic == rhs.traffic && lhs.depotRuns == rhs.depotRuns
             && lhs.reduceMotion == rhs.reduceMotion && lhs.running == rhs.running && lhs.language == rhs.language
-            && lhs.linePalette == rhs.linePalette && lhs.camera == rhs.camera
+            && lhs.linePalette == rhs.linePalette && lhs.lineColours == rhs.lineColours && lhs.camera == rhs.camera
     }
 
     var body: some View {
         let motion = motion, animating = animating, selectedTrainID = selectedTrainID, lights = lights, plain = plain
         let traffic = traffic, depotRuns = depotRuns, reduceMotion = reduceMotion, running = running, language = language, camera = camera
+        let lineColours = lineColours
         // A deadlock beats even while paused; the other waits pulse while
         // the game runs (decision 210).
         let beats = !reduceMotion && (traffic.waits.contains(where: \.isDeadlocked) || (running && !traffic.waits.isEmpty))
@@ -3117,6 +3138,7 @@ private struct MapTrainCanvas: View, Equatable {
                         deadlock: TrafficOverlay.deadlockStrength(at: timeline.date.timeIntervalSinceReferenceDate, reduceMotion: reduceMotion),
                         pulse: MapProblems.pulse(at: timeline.date.timeIntervalSinceReferenceDate, reduceMotion: reduceMotion, running: running),
                         language: language,
+                        lineColours: lineColours,
                         projection: camera,
                         in: context
                     )
