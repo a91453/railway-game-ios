@@ -692,6 +692,7 @@ Show Underground	地下を表示
 Show fewer stops	停留所を折りたたむ
 Show me	現地を見る
 Show on map	地図で見る
+Show on map first	先に地図で見る
 Show on the map	地図で見る
 Show the Routes	経路を見る
 Show the comparison	比較を表示

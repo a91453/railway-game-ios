@@ -171,12 +171,25 @@ public enum CabAnnouncer: Sendable {
         excluding currentLineID: LineID?,
         in world: GameWorld
     ) -> (lines: [String], hasRealTransfer: Bool) {
+        transferInfo(at: stationID, excluding: currentLineID, in: world, for: nil)
+    }
+
+    /// Decision 1698: connecting passenger lines resolved into `speechLanguage`
+    /// when `speechLanguage` is non-nil (for bilingual PA audio segments), or
+    /// preserving the world's display names when `nil`.
+    static func transferInfo(
+        at stationID: StationID,
+        excluding currentLineID: LineID?,
+        in world: GameWorld,
+        for speechLanguage: CabSpeechLanguage?
+    ) -> (lines: [String], hasRealTransfer: Bool) {
         let complex = Set(world.transferGroup(of: stationID)?.stations ?? [stationID])
         var seen: Set<String> = []
         var lineNames: [String] = []
         for line in world.lines where line.id != currentLineID && !line.isFreight {
             guard line.stops.contains(where: complex.contains) else { continue }
-            let trimmed = line.name.trimmingCharacters(in: .whitespacesAndNewlines)
+            let resolved = speechLanguage.map { localizedLineName(of: line, in: world, for: $0) } ?? line.name
+            let trimmed = resolved.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !trimmed.isEmpty, seen.insert(trimmed).inserted else { continue }
             lineNames.append(trimmed)
             if lineNames.count >= 2 { break }
@@ -348,13 +361,34 @@ public enum CabAnnouncer: Sendable {
             systemID: systemID,
             stationCoordinates: stationCoordinates
         )
+        // Decision 1698: resolve service and transfer line names per PA speech
+        // language so bilingual announcements never leak UI-language tokens
+        // (e.g. English "Express" or Chinese line names) into the other track.
+        var serviceNamesByLanguage: [CabSpeechLanguage: String] = [:]
+        var transferLinesByLanguage: [CabSpeechLanguage: [String]] = [:]
+        for speechLang in speechLanguages {
+            if let localizedService = announcementServiceLabel(
+                of: train,
+                lineID: lineID,
+                in: world,
+                for: speechLang
+            ) {
+                serviceNamesByLanguage[speechLang] = localizedService
+            }
+            transferLinesByLanguage[speechLang] = transferInfo(
+                at: targetStationID,
+                excluding: lineID,
+                in: world,
+                for: speechLang
+            ).lines
+        }
         let plannedSegments = segments(
             phase: phase,
-            serviceName: serviceName,
+            serviceNamesByLanguage: serviceNamesByLanguage,
             destinationName: destinationName,
             stationName: station.name,
             isTerminus: terminusFlag,
-            transferLines: transfers.lines,
+            transferLinesByLanguage: transferLinesByLanguage,
             hasRealTransfer: transfers.hasRealTransfer,
             languages: speechLanguages
         )
@@ -417,6 +451,66 @@ public enum CabAnnouncer: Sendable {
         return nil
     }
 
+    /// Decision 1698: maps a PA speech language to the `DisplayLanguage` used
+    /// to resolve localized real-line names and service-tier suffixes.
+    static func displayLanguage(for speechLanguage: CabSpeechLanguage) -> DisplayLanguage {
+        switch speechLanguage {
+        case .zhTW, .zhHK: .traditionalChinese
+        case .jaJP: .japanese
+        case .enUS, .fiFI: .english
+        }
+    }
+
+    /// Decision 1698: resolves the spoken name of `line` in `speechLanguage`.
+    /// Acquired real-world lines whose stored name still matches one of their
+    /// built-in localized names are mapped to `speechLanguage`'s canonical
+    /// name; custom player lines and player-renamed lines keep `line.name`.
+    static func localizedLineName(
+        of line: ServiceLine,
+        in world: GameWorld,
+        for speechLanguage: CabSpeechLanguage
+    ) -> String {
+        let trimmed = line.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let realLine = world.acquisitions.first(where: { $0.kind == .railway && $0.line == line.id })?.realLine else {
+            return line.name
+        }
+        let targetDisplay = displayLanguage(for: speechLanguage)
+
+        if realLine == ShinkansenThroughRuns.realLineID {
+            let known = Set(DisplayLanguage.allCases.map { ShinkansenThroughRuns.lineName(in: $0) })
+            return known.contains(trimmed) ? ShinkansenThroughRuns.lineName(in: targetDisplay) : line.name
+        }
+        if realLine == KansaiShinkansenThroughRuns.realLineID {
+            let known = Set(DisplayLanguage.allCases.map { KansaiShinkansenThroughRuns.lineName(in: $0) })
+            return known.contains(trimmed) ? KansaiShinkansenThroughRuns.lineName(in: targetDisplay) : line.name
+        }
+
+        let parts = realLine.split(separator: ":", maxSplits: 1)
+        guard parts.count == 2 else { return line.name }
+        let dataSystem = String(parts[0])
+        let network = String(parts[1])
+
+        if let entry = (RealBranchLine.urbanLines + RealBranchLine.overseasLines).first(where: {
+            RealBranchLine.dataSystem(of: $0.system) == dataSystem && $0.network == network
+        }) {
+            let japanese = RealBranchLine.japaneseNames["\(entry.system)|\(entry.network)"]
+                ?? DisplayLanguage.japanese.text(entry.english, entry.chinese)
+            let known: Set<String> = [entry.english, entry.chinese, japanese]
+            guard known.contains(trimmed) else { return line.name }
+            if targetDisplay == .japanese { return japanese }
+            return targetDisplay.text(entry.english, entry.chinese)
+        }
+
+        if dataSystem == "tra", let entry = RealBranchLine.names[network] {
+            let japanese = DisplayLanguage.japanese.text(entry.english, entry.chinese)
+            let known: Set<String> = [entry.english, entry.chinese, japanese]
+            guard known.contains(trimmed) else { return line.name }
+            return targetDisplay.text(entry.english, entry.chinese)
+        }
+
+        return line.name
+    }
+
     private static func announcementServiceLabel(
         of train: Train,
         lineID: LineID?,
@@ -424,32 +518,59 @@ public enum CabAnnouncer: Sendable {
         language: DisplayLanguage
     ) -> String? {
         if let lineID, let line = world.line(id: lineID) {
-            if let patternIndex = world.assignedPattern(of: train.id),
-               line.patterns.indices.contains(patternIndex)
-            {
-                let calls = line.patterns[patternIndex].calls
-                let passes = calls.count >= 2 && calls.count < calls[calls.count - 1] - calls[0] + 1
-                if passes {
-                    let kind: String = switch (calls.count == 2, language) {
-                    case (true, .traditionalChinese): "直達車"
-                    case (true, .english): "Non-stop"
-                    case (true, .japanese): "直通"
-                    case (false, .traditionalChinese): "快速列車"
-                    case (false, .english): "Express"
-                    case (false, .japanese): "快速"
-                    }
-                    switch language {
-                    case .english: return "\(line.name) \(kind)"
-                    case .traditionalChinese, .japanese: return "\(line.name)\(kind)"
-                    }
-                }
-            }
-            return line.name
+            return formatServiceLabel(baseName: line.name, of: train, line: line, in: world, language: language)
         }
         if let type = train.type {
             return type.title(in: language)
         }
         return nil
+    }
+
+    private static func announcementServiceLabel(
+        of train: Train,
+        lineID: LineID?,
+        in world: GameWorld,
+        for speechLanguage: CabSpeechLanguage
+    ) -> String? {
+        let targetDisplay = displayLanguage(for: speechLanguage)
+        if let lineID, let line = world.line(id: lineID) {
+            let localized = localizedLineName(of: line, in: world, for: speechLanguage)
+            return formatServiceLabel(baseName: localized, of: train, line: line, in: world, language: targetDisplay)
+        }
+        if let type = train.type {
+            return type.title(in: targetDisplay)
+        }
+        return nil
+    }
+
+    private static func formatServiceLabel(
+        baseName: String,
+        of train: Train,
+        line: ServiceLine,
+        in world: GameWorld,
+        language: DisplayLanguage
+    ) -> String {
+        if let patternIndex = world.assignedPattern(of: train.id),
+           line.patterns.indices.contains(patternIndex)
+        {
+            let calls = line.patterns[patternIndex].calls
+            let passes = calls.count >= 2 && calls.count < calls[calls.count - 1] - calls[0] + 1
+            if passes {
+                let kind: String = switch (calls.count == 2, language) {
+                case (true, .traditionalChinese): "直達車"
+                case (true, .english): "Non-stop"
+                case (true, .japanese): "直通"
+                case (false, .traditionalChinese): "快速列車"
+                case (false, .english): "Express"
+                case (false, .japanese): "快速"
+                }
+                switch language {
+                case .english: return "\(baseName) \(kind)"
+                case .traditionalChinese, .japanese: return "\(baseName)\(kind)"
+                }
+            }
+        }
+        return baseName
     }
 
     private static func announcementDestinationStation(
@@ -649,18 +770,44 @@ public enum CabAnnouncer: Sendable {
         hasRealTransfer: Bool,
         languages: [CabSpeechLanguage]
     ) -> [CabSpeechSegment] {
+        var services: [CabSpeechLanguage: String] = [:]
+        var transfers: [CabSpeechLanguage: [String]] = [:]
+        for lang in languages {
+            if let serviceName { services[lang] = serviceName }
+            transfers[lang] = transferLines
+        }
+        return segments(
+            phase: phase,
+            serviceNamesByLanguage: services,
+            destinationName: destinationName,
+            stationName: stationName,
+            isTerminus: isTerminus,
+            transferLinesByLanguage: transfers,
+            hasRealTransfer: hasRealTransfer,
+            languages: languages
+        )
+    }
+
+    /// Decision 1698: builds an ordered PA segment sequence across `languages`,
+    /// supplying each speech language with its own localized service label and
+    /// connecting transfer line names.
+    public static func segments(
+        phase: CabAnnouncement.Phase,
+        serviceNamesByLanguage: [CabSpeechLanguage: String],
+        destinationName: String?,
+        stationName: String,
+        isTerminus: Bool,
+        transferLinesByLanguage: [CabSpeechLanguage: [String]],
+        hasRealTransfer: Bool,
+        languages: [CabSpeechLanguage]
+    ) -> [CabSpeechSegment] {
         let rawStation = stationName.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !rawStation.isEmpty else { return [] }
 
-        let serviceTrimmed = serviceName?.trimmingCharacters(in: .whitespacesAndNewlines)
-        let cleanService = (serviceTrimmed?.isEmpty == false) ? serviceTrimmed : nil
         let rawDestinationTrimmed = destinationName?.trimmingCharacters(in: .whitespacesAndNewlines)
         let distinctDestination = (rawDestinationTrimmed?.isEmpty == false && rawDestinationTrimmed != rawStation)
             ? rawDestinationTrimmed
             : nil
-        let cleanTransfers = transferLines
-            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .filter { !$0.isEmpty }
 
         var uniqueLanguages: [CabSpeechLanguage] = []
         for lang in languages where !uniqueLanguages.contains(lang) {
@@ -670,6 +817,11 @@ public enum CabAnnouncer: Sendable {
 
         var result: [CabSpeechSegment] = []
         for (index, speechLanguage) in uniqueLanguages.enumerated() {
+            let serviceTrimmed = serviceNamesByLanguage[speechLanguage]?.trimmingCharacters(in: .whitespacesAndNewlines)
+            let cleanService = (serviceTrimmed?.isEmpty == false) ? serviceTrimmed : nil
+            let cleanTransfers = (transferLinesByLanguage[speechLanguage] ?? [])
+                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                .filter { !$0.isEmpty }
             let block = singleLanguageSegments(
                 language: speechLanguage,
                 phase: phase,

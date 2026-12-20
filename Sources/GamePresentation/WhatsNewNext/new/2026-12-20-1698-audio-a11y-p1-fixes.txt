@@ -1,0 +1,2 @@
+en: Bilingual cabin announcements now match each broadcast language's line and transfer names, with Dynamic Type and VoiceOver fixes.
+zh: 雙語車內廣播會依各語系播報官方路線與轉乘名，並補齊動態字級與 VoiceOver 無障礙標示。

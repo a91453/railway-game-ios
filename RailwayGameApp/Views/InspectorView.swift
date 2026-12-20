@@ -585,9 +585,10 @@ struct TrainCardView: View {
     private func stat(_ title: String, _ value: String, fill: Double? = nil) -> some View {
         VStack(alignment: .leading, spacing: 1) {
             Text(verbatim: title)
-                .font(.system(size: 10))
+                .font(.caption2)
                 .foregroundStyle(Theme.textSecondary)
                 .lineLimit(1)
+                .minimumScaleFactor(0.85)
             Text(verbatim: value)
                 .font(.footnote.weight(.bold).monospacedDigit())
                 .foregroundStyle(Theme.textPrimary)

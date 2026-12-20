@@ -128,9 +128,12 @@ struct MapQuickLayerStrip: View {
                 .font(.system(size: 14, weight: .semibold))
                 .frame(height: 18)
             Text(verbatim: title)
-                .font(.system(size: 9.5, weight: .bold))
+                .font(.caption2.weight(.bold))
                 .lineLimit(1)
-                .minimumScaleFactor(0.8)
+                .minimumScaleFactor(0.75)
+        }
+        .accessibilityShowsLargeContentViewer {
+            Label(title, systemImage: symbol)
         }
         .foregroundStyle(isOn ? Theme.primary : Theme.textSecondary)
         .frame(width: 46, height: 44)

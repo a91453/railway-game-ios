@@ -911,6 +911,7 @@ Opens it right here in 3D.	3Dのまま、ここで開きます。
 Opens once the station has been full, turning people away, on {0} of the last {1} days (so far {2}).	直近{1}日のうち{0}日、満員で人を断ると解放されます（現在{2}日）。
 Opens once {0} people a day pass through (yesterday {1}).	1日{0}人が通過すると解放されます（昨日{1}人）。
 Opens the airports' flights and passengers.	空港の便と旅客を開きます。
+Opens the details.	詳細を開きます。
 Opens the line.	路線を開きます。
 Opens the museum's exhibits, one type of train at a time.	博物館の展示を車種ごとに開きます。
 Opens the sights.	観光地を開きます。
