@@ -45,6 +45,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -64,6 +65,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
@@ -89,6 +91,7 @@ import io.github.a91453.railwaygame.ui.components.AlongStatusBadge
 import io.github.a91453.railwaygame.ui.components.AlongTouchTargetBox
 import io.github.a91453.railwaygame.ui.components.CtaStyle
 import io.github.a91453.railwaygame.ui.components.LocalPanelContentWidth
+import io.github.a91453.railwaygame.ui.components.MiniMap3DOverlay
 import io.github.a91453.railwaygame.ui.components.StatusTone
 import io.github.a91453.railwaygame.ui.components.alongPointerHover
 import io.github.a91453.railwaygame.ui.components.rememberPanelLayoutPolicy
@@ -100,10 +103,12 @@ import io.github.a91453.railwaygame.ui.panels.LinesPanelLeaf
 import io.github.a91453.railwaygame.ui.panels.SettingsSavesPanelContent
 import io.github.a91453.railwaygame.ui.panels.StationPanelLeaf
 import io.github.a91453.railwaygame.ui.theme.AlongTheme
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -264,6 +269,18 @@ fun GameScreen(
     // nothing of the player's would be lost, and after they answered otherwise.
     var pendingWorldSwitch by remember { mutableStateOf<PendingWorldSwitch?>(null) }
     val context = LocalContext.current
+    // Decision 1672: the 3D corner small map's open state, kept across launches.
+    val inspectionMode = LocalInspectionMode.current
+    val miniMapPrefs = remember(context, inspectionMode) {
+        if (inspectionMode) null else AppPreferencesStore(context)
+    }
+    var miniMap3DExpanded by remember { mutableStateOf(miniMapPrefs?.loadMiniMap3DExpanded() ?: true) }
+    val setMiniMap3DExpanded: (Boolean) -> Unit = { expanded ->
+        miniMap3DExpanded = expanded
+        miniMapPrefs?.saveMiniMap3DExpanded(expanded)
+    }
+    // The orbit camera at 10 Hz at most, read only by the small map's fan.
+    val cameraOrbitFlow = remember { MutableStateFlow<CameraOrbitalState?>(null) }
     val performWorldSwitch: (PendingWorldSwitch, String?) -> Unit = { request, saveFirstAs ->
         resetSelectionForWorldSwap()
         when (request) {
@@ -501,7 +518,18 @@ fun GameScreen(
                         onRequestCorridor = { cx, cz -> session.requestScene3D(cx, cz) },
                         onStats = { stats3dFlow.value = it },
                         onResolvedTrackedTrain = { trainId -> setFollowedTrain(trainId) },
+                        onCameraOrbit = { orbit -> cameraOrbitFlow.value = orbit },
                         modifier = Modifier.fillMaxSize(),
+                    )
+                    MiniMap3DHudSlot(
+                        map = current.map,
+                        orbitFlow = cameraOrbitFlow,
+                        expanded = miniMap3DExpanded,
+                        onExpandedChange = setMiniMap3DExpanded,
+                        activePanel = activePanel,
+                        hudHidden = hudHidden,
+                        isFollowingTrain = isFollowingTrain,
+                        onFocusWorld = { x, z -> cameraBridge.focusWorld(x, z) },
                     )
                 }
 
@@ -756,6 +784,70 @@ private fun UnsavedChangesDialog(
                     style = CtaStyle.SECONDARY,
                     modifier = Modifier.fillMaxWidth(),
                     onClick = onCancel,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Decision 1672: the 3D map's corner small map ([MiniMap3DOverlay]) in the
+ * corner [resolveMiniMap3DPlacement] leaves free of the HUD of the same window
+ * size, font scale and fold posture. What it draws is read from [map] off the
+ * main thread whenever the map changes.
+ */
+@Composable
+private fun MiniMap3DHudSlot(
+    map: WorldMap,
+    orbitFlow: StateFlow<CameraOrbitalState?>,
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
+    activePanel: HudPanel,
+    hudHidden: Boolean,
+    isFollowingTrain: Boolean,
+    onFocusWorld: (Float, Float) -> Unit,
+) {
+    val content by produceState<MiniMap3DContent?>(initialValue = null, map) {
+        value = withContext(Dispatchers.Default) { MiniMap3DContent.from(map.tracks, map.stations) }
+    }
+    val shown = content ?: return
+    val foldPosture = rememberFoldPostureInfo()
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    AlongSafeHudBox {
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val fontScale = LocalDensity.current.fontScale
+            val placement = resolveMiniMap3DPlacement(
+                layoutMode = resolveHudLayoutMode(maxWidth, maxHeight, fontScale),
+                activePanel = activePanel,
+                hudHidden = hudHidden,
+                isFollowingTrain = isFollowingTrain,
+                maxWidth = maxWidth,
+                maxHeight = maxHeight,
+                fontScale = fontScale,
+                foldPosture = foldPosture,
+                isRtl = isRtl,
+            )
+            if (placement.visible) {
+                val alignment = when (placement.corner) {
+                    MiniMap3DCorner.BOTTOM_START -> Alignment.BottomStart
+                    MiniMap3DCorner.BOTTOM_END -> Alignment.BottomEnd
+                    MiniMap3DCorner.TOP_END -> Alignment.TopEnd
+                }
+                val padding = if (placement.corner == MiniMap3DCorner.TOP_END) {
+                    Modifier.padding(top = placement.verticalMargin, end = placement.horizontalMargin)
+                } else if (placement.corner == MiniMap3DCorner.BOTTOM_START) {
+                    Modifier.padding(bottom = placement.verticalMargin, start = placement.horizontalMargin)
+                } else {
+                    Modifier.padding(bottom = placement.verticalMargin, end = placement.horizontalMargin)
+                }
+                MiniMap3DOverlay(
+                    content = shown,
+                    orbitFlow = orbitFlow,
+                    expanded = expanded,
+                    onExpandedChange = onExpandedChange,
+                    longestSide = placement.longestSide,
+                    onFocusWorld = onFocusWorld,
+                    modifier = Modifier.align(alignment).then(padding),
                 )
             }
         }
