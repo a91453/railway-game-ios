@@ -157,11 +157,12 @@ class StringsAndWiringTest {
             "unsaved_switch_save_action", "unsaved_switch_discard_action",
         )
         val english = strings("values")
-        // Decision 1703 added the 20 strings of the sources tab and the 3D map's OpenStreetMap credit.
-        assertEquals(271, english.size)
+        // Decision 1703 added the 20 strings of the sources tab and the 3D map's OpenStreetMap credit;
+        // decision 1712 the clay overview switch's two.
+        assertEquals(273, english.size)
         for (folder in languages) {
             val table = strings(folder)
-            assertEquals("$folder: how many strings", 271, table.size)
+            assertEquals("$folder: how many strings", 273, table.size)
             for (name in needed) {
                 val text = table[name]
                 assertTrue("$folder lacks $name", text?.isNotBlank() == true)
@@ -312,6 +313,47 @@ class StringsAndWiringTest {
         val map = source("FilamentMap3D.kt")
         assertFalse(map.contains("LeaderPins"))
         assertFalse(map.contains("OpenStreetMap"))
+    }
+
+    @Test
+    fun clayOverview_isSavedOffByDefault_switchedInTheCameraAndSettingsPanels_andDrawnBy3D() {
+        // Decision 1712 (YEO-4): the iOS wording in all three languages.
+        val en = strings("values")
+        val zh = strings("values-zh-rTW")
+        val ja = strings("values-ja")
+        assertEquals("Clay Overview", en.getValue("setting_clay_overview_title"))
+        assertEquals("白模俯瞰", zh.getValue("setting_clay_overview_title"))
+        assertEquals("白模型俯瞰", ja.getValue("setting_clay_overview_title"))
+        assertEquals(
+            "Softens city buildings and ground into warm architectural clay while keeping tracks, trains, stations and water vivid.",
+            en.getValue("setting_clay_overview_sub"),
+        )
+        assertEquals("將城市建築與地表轉為柔和暖白模，同時保留路線軌道、列車、車站與水體的鮮明著色。", zh.getValue("setting_clay_overview_sub"))
+        assertEquals("街の建物や地面を柔らかな白模型に抑え、線路・列車・駅・水辺の色を鮮やかに際立たせます。", ja.getValue("setting_clay_overview_sub"))
+
+        assertFalse(CLAY_OVERVIEW_DEFAULT)
+        val prefs = source("AppPreferences.kt")
+        assertTrue(prefs.contains("const val KEY_CLAY_OVERVIEW = \"clay_overview_3d\""))
+        assertTrue(prefs.contains("fun loadClayOverview(defaultValue: Boolean = CLAY_OVERVIEW_DEFAULT): Boolean"))
+        assertTrue(prefs.contains("fun saveClayOverview(enabled: Boolean)"))
+
+        val screen = source("GameScreen.kt")
+        assertTrue(screen.contains("miniMapPrefs?.loadClayOverview() ?: CLAY_OVERVIEW_DEFAULT"))
+        assertTrue(screen.contains("miniMapPrefs?.saveClayOverview(enabled)"))
+        val filament = screen.indexOf("FilamentMap3D(")
+        val filamentEnd = screen.indexOf("LeaderPins3DHudSlot(", filament)
+        assertTrue("the 3D map draws it", screen.substring(filament, filamentEnd).contains("clayOverview = clayOverview,"))
+        assertTrue(screen.contains("onClayOverviewChange = setClayOverview,"))
+        val camera = screen.indexOf("private fun CameraPanelContent(")
+        assertTrue("the 3D camera panel switches it", screen.indexOf("R.string.setting_clay_overview_title", camera) > camera)
+        assertTrue(screen.contains("clayOverview = ops.clayOverview,"))
+
+        val panels = source("ui/panels/InteractivePanels.kt")
+        val settings = panels.indexOf("fun SettingsSavesPanelContent(")
+        val tierHeading = panels.indexOf("R.string.settings_render_tier_heading", settings)
+        val claySwitch = panels.indexOf("R.string.setting_clay_overview_title", settings)
+        assertTrue("under the 3D display choices in Settings", tierHeading in settings until claySwitch)
+        assertTrue(panels.contains("onToggle = { onClayOverviewChange(!clayOverview) },"))
     }
 
     @Test

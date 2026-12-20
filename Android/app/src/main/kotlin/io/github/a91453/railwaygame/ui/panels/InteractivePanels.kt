@@ -54,6 +54,7 @@ import androidx.core.os.ConfigurationCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.a91453.railwaygame.BuildCatalogFilter
 import io.github.a91453.railwaygame.BuyableLineSummary
+import io.github.a91453.railwaygame.CLAY_OVERVIEW_DEFAULT
 import io.github.a91453.railwaygame.FeedbackKind
 import io.github.a91453.railwaygame.FeedbackTone
 import io.github.a91453.railwaygame.InteractiveActionFeedback
@@ -760,6 +761,9 @@ fun SettingsSavesPanelContent(
     onStartTaiwanNewGame: (label: String, managementMode: Boolean) -> Unit,
     onDismissFeedback: () -> Unit,
     onClose: () -> Unit,
+    /** Decision 1712 (YEO-4): the 3D map's clay overview, under the 3D display choices. */
+    clayOverview: Boolean = CLAY_OVERVIEW_DEFAULT,
+    onClayOverviewChange: (Boolean) -> Unit = {},
 ) {
     val c = AlongTheme.colors
     val locale = rememberPanelLocale()
@@ -865,6 +869,14 @@ fun SettingsSavesPanelContent(
                     .padding(horizontal = 10.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                InteractiveSwitchRow(
+                    title = stringResource(R.string.setting_clay_overview_title),
+                    subtitle = stringResource(R.string.setting_clay_overview_sub),
+                    pillText = if (clayOverview) stringResource(R.string.toggle_on) else stringResource(R.string.toggle_off),
+                    isOn = clayOverview,
+                    onToggle = { onClayOverviewChange(!clayOverview) },
+                )
+                Box(Modifier.fillMaxWidth().height(1.dp).background(c.divider))
                 InteractiveSwitchRow(
                     title = stringResource(R.string.setting_telemetry_title),
                     subtitle = stringResource(R.string.setting_telemetry_sub),

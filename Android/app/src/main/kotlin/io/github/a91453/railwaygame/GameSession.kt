@@ -180,6 +180,12 @@ class WorldFrame(
     /** How long the last tick took through JNI: advancing the world, and reading the trains. */
     val advanceNanos: Long,
     val readNanos: Long,
+    /**
+     * Decision 1712: the same tick's per-car poses of the trains the 3D map asked
+     * for ([GameSession.requestCarPoses]); `null` when none were asked or GameCore
+     * gave none, and the map then places every car from the train's head.
+     */
+    val carPoses: CarPoseFrame? = null,
 )
 
 /** Static 3D scene mesh built by GameCoreC around ([centerX], [centerZ]), ready for Filament. */
@@ -327,6 +333,9 @@ class GameSession(
     @Volatile private var selectedLineIndex: Int? = null
     @Volatile private var selectedStationIndex: Int? = null
     @Volatile private var operationalDirty = true
+    /** Decision 1712: the trains whose per-car poses each tick reads (the 3D map's drawn trains). */
+    @Volatile private var carPoseTrainIds: IntArray = IntArray(0)
+    private val carPoseSource = CarPoseSource()
 
     @Volatile private var loop = thread(name = "GameCore") { run() }
 
@@ -740,6 +749,15 @@ class GameSession(
         wakeLoop()
     }
 
+    /**
+     * Decision 1712: the trains the 3D map draws, by number; each tick then reads
+     * their per-car poses into [WorldFrame.carPoses]. An empty set (the 3D map
+     * closed) reads none. Read-only: the world does not change.
+     */
+    fun requestCarPoses(trainIds: IntArray) {
+        carPoseTrainIds = trainIds.copyOf()
+    }
+
     /** The app left the screen or came back: game time stands still meanwhile. */
     fun setForeground(foreground: Boolean) {
         this.foreground = foreground
@@ -910,6 +928,8 @@ class GameSession(
                 val safe3d = minOf(count3d, capacity)
                 val trains3d = FloatArray(safe3d * GameCoreNative.TRAIN_3D_STRIDE)
                 buffer3d.asFloatBuffer().get(trains3d)
+                // Decision 1712: the drawn trains' cars where GameCore stands them, this same tick.
+                val carPoses = carPoseSource.fetch(ctx.world, carPoseTrainIds, scene3DRegionFor(_region.value))
                 val tod = GameCoreNative.timeOfDay(ctx.world)
                 GameCoreNative.lighting3d(ctx.world, lightingBuf)
                 _frame.value = WorldFrame(
@@ -923,6 +943,7 @@ class GameSession(
                     trains3d = trains3d,
                     advanceNanos = advanced - start,
                     readNanos = read - advanced,
+                    carPoses = carPoses,
                 )
 
                 followTracker.followedTrainId?.let { id ->

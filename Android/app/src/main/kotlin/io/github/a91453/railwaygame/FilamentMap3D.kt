@@ -170,11 +170,18 @@ fun FilamentMap3D(
      * clay white with trains, lit track and water kept in colour. Off by default.
      */
     clayOverview: Boolean = false,
+    /**
+     * Decision 1712: the trains drawn this frame, by number, told only when the
+     * set changes (and the empty set when the map closes), for
+     * [GameSession.requestCarPoses]. Runs on the main thread.
+     */
+    onCarPoseTrainsChange: ((IntArray) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val latestOnStationTap by rememberUpdatedState(onStationTap)
     val latestOnCameraOrbit by rememberUpdatedState(onCameraOrbit)
+    val latestOnCarPoseTrains by rememberUpdatedState(onCarPoseTrainsChange)
     val controller = remember(preferOpenGL) {
         FilamentTaipeiController(
             context = context,
@@ -184,6 +191,7 @@ fun FilamentMap3D(
             onResolvedTrackedTrain = onResolvedTrackedTrain,
             onStationTap = { stationIdx -> latestOnStationTap?.invoke(stationIdx) },
             onCameraOrbit = { orbit -> latestOnCameraOrbit?.invoke(orbit) },
+            onCarPoseTrains = { ids -> latestOnCarPoseTrains?.invoke(ids) },
         )
     }
 
@@ -262,6 +270,8 @@ fun FilamentMap3D(
         onDispose {
             lifecycle.removeObserver(observer)
             controller.destroy()
+            // Decision 1712: no 3D map, no per-car poses to read.
+            latestOnCarPoseTrains?.invoke(IntArray(0))
         }
     }
 
@@ -276,6 +286,7 @@ private class FilamentTaipeiController(
     private val onResolvedTrackedTrain: (Long) -> Unit,
     private val onStationTap: (Int) -> Unit,
     private val onCameraOrbit: (CameraOrbitalState) -> Unit = {},
+    private val onCarPoseTrains: (IntArray) -> Unit = {},
 ) {
     private class GpuMesh(
         val vertexBuffer: VertexBuffer,
@@ -343,6 +354,10 @@ private class FilamentTaipeiController(
     private val liveUsed = IntArray(TrainModelVariant.entries.size)
     private val livePlaced = IntArray(TrainModelVariant.entries.size)
     private val trainBudget = TrainRenderBudget()
+    // Decision 1712: the drawn trains' numbers (told when they change) and one car's matrix.
+    private val carPoseTrainScratch = IntArray(MAX_DRAWN_TRAINS)
+    private val carPoseTrainRequest = CarPoseTrainRequest()
+    private val carPoseMatrix = FloatArray(16)
     private val showcaseConsists = ArrayList<ConsistEntities>()
     private var trainTriangles: Int = 0
 
@@ -1286,11 +1301,17 @@ private class FilamentTaipeiController(
             0
         }
         liveNeeded.fill(0)
+        var poseTrains = 0
         if (frame != null) {
             for (place in 0 until drawn) {
-                liveNeeded[trainModelVariant(trainIdAt(frame.trains3d, trainBudget.rowAt(place))).ordinal] += 1
+                val id = trainIdAt(frame.trains3d, trainBudget.rowAt(place))
+                liveNeeded[trainModelVariant(id).ordinal] += 1
+                if (id in 0L..Int.MAX_VALUE.toLong() && poseTrains < carPoseTrainScratch.size) {
+                    carPoseTrainScratch[poseTrains++] = id.toInt()
+                }
             }
         }
+        carPoseTrainRequest.update(carPoseTrainScratch, poseTrains)?.let(onCarPoseTrains)
         resizeLivePools()
         liveUsed.fill(0)
         if (frame != null) {
@@ -1314,9 +1335,15 @@ private class FilamentTaipeiController(
                 if (liveUsed[kind] >= pool.size) continue
                 val consist = pool[liveUsed[kind]]
                 liveUsed[kind] += 1
-                val yaw = frame.trains3d[base + 4]
-                val pitch = max(18f, frame.trains3d[base + 7])
-                placeConsist(tm, consist, tx, ty, tz, yaw, pitch)
+                // Decision 1712: each car where GameCore stands it, else straight from the head.
+                val poses = frame.carPoses?.posesFor(trainIdAt(frame.trains3d, row))
+                if (!poses.isNullOrEmpty()) {
+                    placeConsistFromPoses(tm, consist, poses)
+                } else {
+                    val yaw = frame.trains3d[base + 4]
+                    val pitch = max(18f, frame.trains3d[base + 7])
+                    placeConsist(tm, consist, tx, ty, tz, yaw, pitch)
+                }
             }
         }
         // Only the models that drew a train last frame and draw none now are put away.
@@ -1548,6 +1575,30 @@ private class FilamentTaipeiController(
                 cx, y, cz, 1f,
             )
             tm.setTransform(tm.getInstance(consist.entities[cIdx]), mat)
+        }
+    }
+
+    /**
+     * Decision 1712: places [consist]'s models on the train's own cars
+     * ([carPoseSlotFor], [writeCarPoseTransform]); a model with no car, or whose
+     * car a tunnel hides whole, is put away.
+     */
+    private fun placeConsistFromPoses(
+        tm: com.google.android.filament.TransformManager,
+        consist: ConsistEntities,
+        poses: List<CarPose3DV1>,
+    ) {
+        val models = consist.entities.size
+        for (entity in 0 until models) {
+            val instance = tm.getInstance(consist.entities[entity])
+            val slot = carPoseSlotFor(entity, models, poses.size)
+            val pose = if (slot >= 0) poses[slot] else null
+            if (pose == null || !isCarPoseDrawn(pose)) {
+                tm.setTransform(instance, HIDDEN_MATRIX)
+                continue
+            }
+            writeCarPoseTransform(pose, carPoseFlippedFor(entity, models, poses.size, pose), carPoseMatrix)
+            tm.setTransform(instance, carPoseMatrix)
         }
     }
 
