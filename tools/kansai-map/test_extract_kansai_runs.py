@@ -2,7 +2,9 @@
 """`extract_kansai_runs.py` (decisions 1262 and 1266): each line's day laid
 out from its headways, the rings' laps, where each file of the pack says
 it comes from, and the pack's railway files made again from `staged/`
-byte for byte the ones the game bundles.
+byte for byte the ones the game bundles. Decision 1693: the game's longer
+station in a line's times (`game`), a ring's lap, the first trains further
+apart, the trains one way after the other's, and the two lines it changed.
 
     python3 -B -m unittest discover -s tools/kansai-map
 """
@@ -51,6 +53,19 @@ class LeavesTests(unittest.TestCase):
         self.assertEqual(er.leaves({"first": 0, "last": 600, "peak": 300, "offpeak": 300}), [0, 300, 600])
         self.assertEqual(er.leaves({"first": 0, "last": 599, "peak": 300, "offpeak": 300}), [0, 300])
 
+    def test_the_first_trains_further_apart(self):
+        # Decision 1693 (`early`): 450 s apart until 06:00, then the day's.
+        service = {"first": 5 * HOUR, "last": 7 * HOUR, "peak": 300, "offpeak": 300, "early": (6 * HOUR, 450)}
+        times = er.leaves(service)
+        gaps = [b - a for a, b in zip(times, times[1:])]
+        self.assertEqual({gap for at, gap in zip(times, gaps) if at < 6 * HOUR}, {450})
+        self.assertEqual({gap for at, gap in zip(times, gaps) if at >= 6 * HOUR}, {300})
+        self.assertEqual(times[:9], [5 * HOUR + 450 * n for n in range(9)])
+        self.assertEqual(times[8], 6 * HOUR)
+        # Without it, the day's from the first train.
+        del service["early"]
+        self.assertEqual({b - a for a, b in zip(er.leaves(service), er.leaves(service)[1:])}, {300})
+
 
 class KindsTests(unittest.TestCase):
     def test_a_line_of_one_kind(self):
@@ -81,6 +96,39 @@ class DayTripsTests(unittest.TestCase):
                    "kinds": [{"name": "Short", "between": ("A", "B"), "share": None}]}
         trips = er.day_trips(it, service)
         self.assertEqual(trips, [[0, 0, 1, 100], [1, 0, 0, 100]])
+
+    def test_the_game_s_longer_station_is_in_every_time_between_two(self):
+        # Decision 1693 (`game`): each time between two stations 17 s
+        # longer, both ways; the first departures as before.
+        it = line(["A", "B", "C"], [100, 200], [0, 30, 0])
+        service = {"first": 0, "last": 0, "peak": 600, "offpeak": 600, "game": 17}
+        self.assertEqual(er.day_trips(it, service), [[0, 0, 1, 147, 2, 364], [2, 0, 1, 217, 0, 364]])
+
+    def test_the_trains_toward_the_first_station_leave_after_the_others(self):
+        # Decision 1693 (`back`): 300 s after, every one of them.
+        it = line(["A", "B", "C"], [100, 200], [0, 30, 0])
+        service = {"first": 0, "last": 600, "peak": 600, "offpeak": 600, "back": 300}
+        trips = er.day_trips(it, service)
+        self.assertEqual([trip[1] for trip in trips], [0, 600, 300, 900])
+        self.assertEqual(trips[2], [2, 300, 1, 500, 0, 630])
+        del service["back"]
+        self.assertEqual([trip[1] for trip in er.day_trips(it, service)], [0, 600, 0, 600])
+
+    def test_a_ring_s_lap_is_as_long_as_asked(self):
+        # Decision 1693 (`lap`): the ring's own lap is 360 s, with the
+        # game's station 393; one of 400 s gives each time 2 s more and
+        # the first of them the second left over.
+        ring = line(["A", "B", "C"], [100, 100, 100], [20, 20, 20], loop=True)
+        self.assertEqual(er.ring_hops(ring, {}), [120, 120, 120])
+        self.assertEqual(er.ring_hops(ring, {"game": 11}), [131, 131, 131])
+        self.assertEqual(er.ring_hops(ring, {"game": 11}, 400), [134, 133, 133])
+        self.assertEqual(er.ring_hops(ring, {"game": 11}, 393), [131, 131, 131])
+        trips = er.ring_trips(ring, {"first": 0, "last": 0, "peak": 600, "offpeak": 600, "game": 11, "lap": 400})
+        # The other way round takes the same times between the same stations.
+        self.assertEqual(trips, [[0, 0, 1, 134, 2, 267, 0, 400], [0, 0, 2, 133, 1, 266, 0, 400]])
+        # A lap shorter than the ring's own is refused.
+        with self.assertRaises(SystemExit):
+            er.ring_hops(ring, {"game": 11}, 392)
 
     def test_a_ring_laps_back_to_where_it_began(self):
         ring = line(["A", "B", "C"], [100, 100, 100], [20, 20, 20], loop=True)
@@ -120,34 +168,87 @@ class SettingsTests(unittest.TestCase):
 
     def test_the_hanshin_main_line_has_trains_for_the_game_s_dwell(self):
         # Decision 1427: only the Hanshin Main Line is counted by the
-        # game's dwell, with five minutes at each end: its 31 calls 11 s
-        # longer each and the two turns take 20 trains, where the
-        # timetable alone would take 16; twelve of them stand between the
-        # ends overnight, in the Amagasaki Depot's twelve sidings.
+        # game's dwell, with time at each end to make a delay good; twelve
+        # of its 20 trains stand between the ends overnight, in its depots'
+        # sidings. Decision 1693: its times hold the game's station
+        # already (`SERVICE`'s `game`), so its trains are not counted 11 s
+        # a call later again: the times alone take 19 trains, counted
+        # later again 21, with five minutes at Osaka-Umeda and 220 s at
+        # Motomachi 20, and with five minutes at both 21.
         self.assertEqual(er.GAME_DWELL_LINES, {"hanshin:HS"})
         self.assertEqual(set(er.LINE_RECOVERY), {"hanshin:HS"})
+        self.assertEqual(er.LINE_RECOVERY["hanshin:HS"], {"大阪梅田": 300, "元町": 220})
         sys.path.insert(0, os.path.join(HERE, "..", "real-timetables"))
         import extract_branch_runs as branch
         import extract_metro_runs as metro
         line = next(l for l in er.read(BUNDLED, "metro_runs.json")["lines"] if l["id"] == "hanshin:HS")
         trips = [r for r in line["runs"] if not r.get("positioning")]
         late = metro.GAME_DWELL - metro.DWELL
-        self.assertEqual(late, 11)
+        self.assertEqual(late, er.GAME_CALL)
         self.addCleanup(setattr, branch, "LATE_PER_CALL", branch.LATE_PER_CALL)
         self.addCleanup(setattr, branch, "RECOVERY", branch.RECOVERY)
         ends = (line["stops"][0], line["stops"][-1])
         self.assertEqual(sum(line["overnight"].values()), 20)
         self.assertEqual(sum(n for s, n in line["overnight"].items() if s not in ends), 12)
-        for per_call, recovery, trains in ((0, {}, 16), (late, {}, 18), (late, er.LINE_RECOVERY["hanshin:HS"], 20)):
-            branch.LATE_PER_CALL, branch.RECOVERY = per_call, recovery
-            self.assertEqual(max(sum(branch.needs(trips, day).values()) for day in range(7)), trains, (per_call, recovery))
-        # Every run of every weekday finds a train, the game's dwell and
-        # the ends' five minutes counted; Motomachi's 05:40 too, whose
-        # train a positioning run brings with those five minutes to spare.
+        recovery = er.LINE_RECOVERY["hanshin:HS"]
+        for per_call, at_ends, trains in ((0, {}, 19), (late, {}, 21), (0, recovery, 20), (0, dict(recovery, 元町=300), 21)):
+            branch.LATE_PER_CALL, branch.RECOVERY = per_call, at_ends
+            self.assertEqual(max(sum(branch.needs(trips, day).values()) for day in range(7)), trains, (per_call, at_ends))
+        # Every run of every weekday finds a train, the ends' time counted;
+        # Motomachi's first too, whose train a positioning run brings.
+        branch.LATE_PER_CALL, branch.RECOVERY = 0, recovery
         for day in range(7):
             _, stuck = branch.play(line["runs"], day, line["overnight"])
             self.assertIsNone(stuck, day)
         self.assertTrue(all(line["tracks"][end] <= metro.END_TRACKS for end in ends))
+
+    def test_the_lines_whose_times_hold_the_game_s_station(self):
+        # Decision 1693: the Hanshin Main Line and the Osaka Loop Line, and
+        # no other line; `runs` tells `extract_metro_runs.py` of both
+        # (`GAME_DWELL_IN_TIMES`, decision 1157's).
+        timed = {key for key, service in er.SERVICE.items() if service.get("game")}
+        self.assertEqual(timed, {"hanshin:HS", "jrwest:O"})
+        self.assertEqual(er.GAME_CALL, 11)
+        self.assertEqual(er.SERVICE["hanshin:HS"]["game"], er.GAME_CALL + er.GAME_RUN["hanshin:HS"])
+        self.assertEqual(er.SERVICE["jrwest:O"]["game"], er.GAME_CALL)
+        self.assertEqual({key for key, service in er.SERVICE.items() if {"lap", "early", "back"} & set(service)}, timed)
+        # The Hanshin Main Line: each time between two stations the staged
+        # run, the station's dwell and 17 s; a train toward Osaka-Umeda
+        # five minutes after each from it.
+        staged = next(l for l in er.read(os.path.join(er.STAGED, "hanshin"), "hanshin.json")["lines"] if l["id"] == "HS")
+        hop = [seg["run"] + dwell + 17 for seg, dwell in zip(staged["segs"], staged["dwellSec"][1:])]
+        self.assertEqual(sum(hop), 3944)
+        trips = er.read(BUNDLED, "hanshin_times.json")["lines"]["HS"]["sets"]["每日"]
+        last = len(staged["stations"]) - 1
+        out = [trip for trip in trips if trip[0] == 0]
+        back = [trip for trip in trips if trip[0] == last]
+        self.assertEqual((len(out), len(back)), (125, 125))
+        for trip in out:
+            self.assertEqual([b - a for a, b in zip(trip[1::2], trip[3::2])], hop)
+        for trip in back:
+            self.assertEqual([b - a for a, b in zip(trip[1::2], trip[3::2])], hop[::-1])
+        self.assertEqual([trip[1] + 300 for trip in out], [trip[1] for trip in back])
+        # The Osaka Loop Line: a lap of 2,550 s each way, twelve an hour
+        # from 06:00 (eight before), 225 a way; nine sets a way, whose
+        # five minutes apart leave 150 s where a lap began.
+        ring = next(l for l in er.read(os.path.join(er.STAGED, "jrwest"), "jrwest.json")["lines"] if l["id"] == "O")
+        service = er.SERVICE["jrwest:O"]
+        own = er.ring_hops(ring, service)
+        self.assertEqual((sum(own), service["lap"]), (2460, 2550))
+        self.assertEqual(sum(er.ring_hops(ring, service, service["lap"])), 2550)
+        laps = er.read(BUNDLED, "jrwest_times.json")["lines"]["O"]["sets"]["每日"]
+        self.assertEqual(len(laps), 450)
+        self.assertEqual({lap[-1] - lap[1] for lap in laps}, {2550})
+        self.assertEqual({(lap[0], lap[-2]) for lap in laps}, {(laps[0][0], laps[0][0])})
+        starts = sorted({lap[1] for lap in laps})
+        self.assertEqual(len(starts), 225)
+        gaps = [b - a for a, b in zip(starts, starts[1:])]
+        self.assertEqual({gap for at, gap in zip(starts, gaps) if at < 6 * HOUR}, {450})
+        self.assertEqual({gap for at, gap in zip(starts, gaps) if at >= 6 * HOUR}, {300})
+        loop = next(l for l in er.read(BUNDLED, "metro_runs.json")["lines"] if l["id"] == "jrwest:O")
+        self.assertEqual(len(loop["runs"]), 450)
+        self.assertEqual(sum(loop["overnight"].values()), 18)
+        self.assertEqual(9 * 300 - service["lap"], 150)
 
     def test_the_pack_s_own_system_comes_first(self):
         found = er.systems()
@@ -210,6 +311,44 @@ class RemadeTests(unittest.TestCase):
         er.write_manifest(self.pack)
         self.assertTrue(filecmp.cmp(os.path.join(self.pack, "pack.json"), os.path.join(BUNDLED, "pack.json"), shallow=False),
                         "pack.json")
+
+    def test_decision_1693_changed_two_lines_and_no_other(self):
+        # The pack made with the Hanshin Main Line's and the Osaka Loop
+        # Line's days as they were before decision 1693: every other
+        # line's day and runs are the bundled ones, to the byte of each
+        # line, and those two are not.
+        before = {
+            "hanshin:HS": {"first": 5 * HOUR, "last": 24 * HOUR, "peak": 450, "offpeak": 600},
+            "jrwest:O": {"first": 5 * HOUR, "last": 24 * HOUR, "peak": 225, "offpeak": 300, "home": "大阪城公園"},
+        }
+        self.assertEqual({key for key, service in er.SERVICE.items() if service.get("game")}, set(before))
+        self.addCleanup(er.SERVICE.update, {key: er.SERVICE[key] for key in before})
+        self.addCleanup(er.LINE_RECOVERY.update, {"hanshin:HS": er.LINE_RECOVERY["hanshin:HS"]})
+        er.SERVICE.update(before)
+        er.LINE_RECOVERY["hanshin:HS"] = {"大阪梅田": 300, "元町": 300}
+        er.merge(self.pack)
+        er.write_times(self.pack)
+        with contextlib.redirect_stdout(io.StringIO()), warnings.catch_warnings():
+            warnings.simplefilter("ignore", ResourceWarning)
+            er.runs(self.pack)
+        changed = set()
+        for name in sorted(os.listdir(self.pack)):
+            if filecmp.cmp(os.path.join(self.pack, name), os.path.join(BUNDLED, name), shallow=False):
+                continue
+            was, now = er.read(self.pack, name), er.read(BUNDLED, name)
+            self.assertEqual({k: v for k, v in was.items() if k != "lines"}, {k: v for k, v in now.items() if k != "lines"}, name)
+            if name == "metro_runs.json":
+                self.assertEqual([l["id"] for l in was["lines"]], [l["id"] for l in now["lines"]])
+                changed |= {a["id"] for a, b in zip(was["lines"], now["lines"]) if a != b}
+            else:
+                self.assertTrue(name.endswith("_times.json"), name)
+                self.assertEqual(list(was["lines"]), list(now["lines"]), name)
+                changed |= {f"{name[:-len('_times.json')]}:{key}" for key in now["lines"] if was["lines"][key] != now["lines"][key]}
+        self.assertEqual(changed, set(before))
+        # As it was: 498 laps and 22 sets round the ring, 20 on the Main Line.
+        lines = {l["id"]: l for l in er.read(self.pack, "metro_runs.json")["lines"]}
+        self.assertEqual((len(lines["jrwest:O"]["runs"]), sum(lines["jrwest:O"]["overnight"].values())), (498, 22))
+        self.assertEqual(sum(lines["hanshin:HS"]["overnight"].values()), 20)
 
     def test_the_options_are_checked(self):
         with self.assertRaises(SystemExit):

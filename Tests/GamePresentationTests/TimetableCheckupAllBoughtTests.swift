@@ -129,6 +129,34 @@ final class TimetableCheckupAllBoughtTests: XCTestCase {
         return session
     }
 
+    /// A game on Kansai's map, as the launcher starts it (decision 1693).
+    static func kansai(rules: NewGameRules) throws -> GameSession {
+        try KansaiRailwaysTests.kansai(balance: Money(1_000_000_000_000), rules: rules)
+    }
+
+    /// Decision 1693: the lines on sale on Kansai's map that
+    /// ``TimetableCheckupFullTests`` cannot buy alone in a game round
+    /// each (its log says "not played: ... is not on sale"): those sold
+    /// only with other lines, or only on Kansai's own map. No night had
+    /// played their days until `testKansaiLines`.
+    static let kansaiNotAlone: Set<String> = [
+        "hankyu:HK", "jrwest:A", "jrwest:HRK", "jrwest:R", "keihan:KH", "kintetsu:A", "nankai:NK", "tokaidoshinkansen:TK",
+    ]
+
+    /// The lines of Kansai's map ``TimetableCheckupFullTests`` buys alone
+    /// (`CheckupBudgets/Kansai.swift`'s `kansaiFull`, and those with a
+    /// budget of nothing).
+    static let kansaiAlone: Set<String> = [
+        "hanshin:HS", "hanshin:HSN", "jrwest:O", "jrwest:S", "keihan:KHN", "nankai:NKA", "osakametro:M", "sanyoshinkansen:SYK",
+    ]
+
+    /// The groups of lines Kansai's map sells in one purchase that hold a
+    /// line of ``kansaiNotAlone``, each in the order it is laid, the
+    /// groups sorted by their first line.
+    static func kansaiGroups(in session: GameSession) -> [[String]] {
+        session.realLineBundles.map { $0.lines.map(\.id) }.filter { !kansaiNotAlone.isDisjoint(with: $0) }.sorted { $0[0] < $1[0] }
+    }
+
     /// Buys the lines on sale in `session` whose ids `wanted` holds (every
     /// one when `nil`), in the order of their ids, looking at the list
     /// again after each: a line sharing its first stations with one just
@@ -236,6 +264,23 @@ final class TimetableCheckupAllBoughtTests: XCTestCase {
                        "testFukuokaLines, testNippoLine (decision 1147), testKumamotoTram, testNagasakiTram and testKagoshimaTram play them")
     }
 
+    /// Decision 1693: every line on sale on Kansai's map has its whole
+    /// day played: alone (``kansaiAlone``, ``TimetableCheckupFullTests``)
+    /// or with the lines it is sold with (`testKansaiLines`). Red when
+    /// the map sells a line neither knows.
+    func testEveryKansaiLineOnSaleIsPlayed() throws {
+        for (label, rules) in Self.rules {
+            let session = try Self.kansai(rules: rules)
+            let onSale = Set(session.realLineBundles.flatMap { $0.lines.map(\.id) })
+            let groups = Self.kansaiGroups(in: session)
+            FileHandle.standardError.write(Data("TIMETABLE_CHECKUP Kansai \(label): on sale \(onSale.sorted()), played together \(groups)\n".utf8))
+            XCTAssertEqual(onSale.subtracting(groups.flatMap { $0 }).subtracting(Self.kansaiAlone), [], "Kansai lines on sale no world plays (\(label))")
+            // The Tokaido Shinkansen and the Haruka are sold under the
+            // realistic rules only.
+            XCTAssertEqual(Self.kansaiNotAlone.subtracting(onSale).subtracting(rules == .simple ? ["jrwest:HRK", "tokaidoshinkansen:TK"] : []), [], "no longer on sale (\(label))")
+        }
+    }
+
     // MARK: - The whole days
 
     private func wanted(_ name: String) -> Bool {
@@ -325,6 +370,27 @@ final class TimetableCheckupAllBoughtTests: XCTestCase {
                 try check(name, {
                     let session = try Self.fukuoka(rules: rules)
                     try Self.buyAsSold(ids, in: session)
+                    return session.world
+                }())
+            }
+        }
+    }
+
+    /// Decision 1693: the lines of Kansai's map no game round one line
+    /// can buy (``kansaiNotAlone``), each with the lines it is sold with,
+    /// bought in one purchase on Kansai's own map as a player buys them,
+    /// under both rules (the Shinkansen lines under the realistic ones
+    /// only, as they are sold).
+    func testKansaiLines() throws {
+        try full()
+        for (label, rules) in Self.rules {
+            let groups = Self.kansaiGroups(in: try Self.kansai(rules: rules))
+            XCTAssertFalse(groups.isEmpty)
+            for ids in groups {
+                let name = "kansai \(ids.joined(separator: "+")) \(label)"
+                try check(name, {
+                    let session = try Self.kansai(rules: rules)
+                    try Self.buyTogether(ids, in: session)
                     return session.world
                 }())
             }

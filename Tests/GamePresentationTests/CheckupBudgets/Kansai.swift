@@ -45,15 +45,99 @@ extension TimetableCheckupBudgets {
         // (61; worst 15.7 min, in the 07:15 to 09:15 and 17:15 to 19:07
         // peaks), 1 of 22 out of a depot late (9 of 21), peak gap +15.7
         // min (23.2 against 7.5 at 大阪梅田 17:30; 25.0 at 元町 before).
+        // Decision 1693: the line's times hold the game's station (36 s a
+        // call, and 6 s more between stations), and the trains toward
+        // 大阪梅田 leave five minutes after those from it; still 20 sets.
+        // Measured 2026-12-20: realistic 0 late (worst 3.7 min), 0 of 18
+        // out of a depot late, peak gap +2.5 min as before (10.0 against
+        // 7.5 at 大阪梅田 08:02; +3.2 with both ends' trains off together);
+        // simple 14 late (22; worst 10.2 min, 07:22 to 09:07 and 17:22 to
+        // 18:00), 0 of 21 out of a depot late (1), peak gap +10.2 min
+        // (17.7 against 7.5 at 大阪梅田 17:32; +15.7 before). The checkup
+        // counts a run late by when it leaves; the trips that came in over
+        // five minutes late, which it does not see, went from 250 of 250
+        // to none (`DepotReturnReportTests.testARealLineByItsID`).
         "hanshin:HS realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 3),
-        "hanshin:HS simple": .init(notSent: 0, late: 22, lateOutOfDepot: 1, peakGapMinutes: 16),
-        "jrwest:O realistic": .init(notSent: 0, late: 4, lateOutOfDepot: 3, peakGapMinutes: 3),
-        "jrwest:O simple": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 1),
+        "hanshin:HS simple": .init(notSent: 0, late: 14, lateOutOfDepot: 0, peakGapMinutes: 11),
+        // Decision 1693: twelve laps an hour each way all day (eight until
+        // 06:00), 450 runs, a lap 2,550 s, 18 sets in Morinomiya Depot's 22
+        // sidings (498 runs and 22 sets before, 16 an hour in the peaks).
+        // Measured 2026-12-20: realistic 0 late (4; worst 2.6 min, a set out
+        // of the depot before 06:00), peak gap +0.0 min (+2.6); simple 0
+        // late, peak gap +0.0 min (+0.6). The laps that came in over five
+        // minutes late went from 344 of 498 to none of 450.
+        "jrwest:O realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 0),
+        "jrwest:O simple": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 0),
         "osakametro:M realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 1),
         "osakametro:M simple": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 1),
         // Decision 1646: tightened peak gap +1 → +0 (282 runs, 0 / 0 / 0,
         // worst 0.2 min, peak gap +0.0 min across nightlies 49750330616–50390229847
         // and `main` `fd1ad6eb1`).
         "sanyoshinkansen:SYK realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 0),
+    ]
+
+    /// Decision 1693: Kansai's lines no game round one line can buy, each
+    /// with the lines it is sold with, on Kansai's own map
+    /// (`TimetableCheckupAllBoughtTests.testKansaiLines`). No night had
+    /// played these days: the numbers are their first, measured 2026-12-20
+    /// on this decision's branch (Linux, Swift 6.4.4), not targets. Each
+    /// world's lines in the order they are laid; by line where a world
+    /// has more than one.
+    static let kansaiAllBought: [String: TimetableCheckup.Budget] = [
+        // 阪急京都本線 (372 runs): every run sent and on time under both
+        // rules, peak gap +0.0 min. Listed so that a budget of nothing is
+        // a number someone measured.
+        "kansai hankyu:HK simple": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 0),
+        "kansai hankyu:HK realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 0),
+        // JR 京都・神戶線 (338 runs): from 08:00 every run leaves five to
+        // thirty minutes late and two of the last are not sent (simple
+        // 280 and 281, realistic 259 and 266); peak gap +2.5 min (10.0
+        // against 7.5 at 神戶 18:56, at 京都 18:57). Its times give a call
+        // the staged 25 s, not the game's 36 (decision 1693's next step).
+        "kansai jrwest:A simple": .init(notSent: 2, late: 256, lateOutOfDepot: 0, peakGapMinutes: 3),
+        "kansai jrwest:A realistic": .init(notSent: 2, late: 256, lateOutOfDepot: 0, peakGapMinutes: 3),
+        // 阪和線 with 關西機場線 (and 關空特急遙 under the realistic rules,
+        // as it is sold). Simple: 阪和線 302 runs, 20 not sent (05:45 to
+        // 09:00), 88 late (worst 30.7 min), 16 of 19 out of a depot late,
+        // peak gap +42.5 min (50.0 against 7.5 at 天王寺 08:03); 關西機場線
+        // 146 runs, none late. Realistic: 阪和線 1 not sent (run 17), 35
+        // late (worst 28.2 min, 05:07 to 10:15), 13 of 19 out of a depot
+        // late, peak gap +18.7 min (26.2 against 7.5 at 和歌山 08:03);
+        // 關西機場線 and 遙 (76 runs, worst 3.7 min) none late.
+        "kansai jrwest:R+jrwest:S simple": .init(notSent: 20, late: 88, lateOutOfDepot: 16, peakGapMinutes: 43),
+        "kansai jrwest:R+jrwest:S+jrwest:HRK realistic": .init(notSent: 1, late: 35, lateOutOfDepot: 13, peakGapMinutes: 19),
+        // 京阪本線・鴨東線 (366 runs) with 京阪中之島線 (222, none late):
+        // the Main Line's runs leave five to eleven minutes late from
+        // 08:18 to 10:22 and from 18:18, simple 72 (worst 9.7 min),
+        // realistic 80 (worst 11.2 min); peak gap +2.0 min (8.0 against
+        // 6.0 at 淀屋橋).
+        "kansai keihan:KH+keihan:KHN simple": .init(notSent: 0, late: 72, lateOutOfDepot: 0, peakGapMinutes: 2),
+        "kansai keihan:KH+keihan:KHN realistic": .init(notSent: 0, late: 80, lateOutOfDepot: 0, peakGapMinutes: 2),
+        // 南海本線 (282 runs) with 南海空港線 (218, none late): 56 runs six
+        // to eight minutes late under both rules, 08:22 to 10:10 and 18:22
+        // on (worst 8.7 min); peak gap +2.5 min (10.0 against 7.5 at 難波
+        // and 和歌山市 08:18).
+        "kansai nankai:NK+nankai:NKA simple": .init(notSent: 0, late: 56, lateOutOfDepot: 0, peakGapMinutes: 3),
+        "kansai nankai:NK+nankai:NKA realistic": .init(notSent: 0, late: 56, lateOutOfDepot: 0, peakGapMinutes: 3),
+        // 山陽新幹線 with 東海道新幹線, sold under the realistic rules
+        // only, running through 新大阪. 山陽新幹線（新神戶—新大阪） 246
+        // runs, 123 late (every other run five to fifteen minutes, all
+        // day), 1 of 20 out of a depot late, peak gap +2.0 min; 東海道新幹線
+        // 386 runs, 9 late (worst 7.7 min), 1 of 7 out of a depot late,
+        // peak gap +6.1 min (11.6 against 5.5 at 新大阪 19:32); the 36
+        // through runs none late. `sanyoshinkansen:SYK realistic` above
+        // is the Sanyo line alone, on a map of its own, where none is late.
+        "kansai sanyoshinkansen:SYK+tokaidoshinkansen:TK realistic": .init(notSent: 0, late: 132, lateOutOfDepot: 2, peakGapMinutes: 7),
+        // 阪神本線 with 阪神難波線 and 近鐵難波・奈良線, which run through
+        // 大阪難波. Simple: 阪神本線 22 late (14 alone), peak gap +13.2 min;
+        // 阪神難波線 43 late (worst 14.7 min), +3.5 min; 近鐵難波・奈良線 3
+        // not sent (runs 7, 9, 33), 26 late (worst 29.7 min), peak gap
+        // +34.7 min (40.7 against 6.0 at 大阪難波 07:58). Realistic: 阪神
+        // 本線 none late, +2.5 min, as alone; 阪神難波線 38 late (worst 8.7
+        // min); 近鐵難波・奈良線 50 late (worst 24.7 min), 5 of 15 out of a
+        // depot late, peak gap +5.0 min (11.0 against 6.0 at 近鐵奈良
+        // 08:30).
+        "kansai hanshin:HS+hanshin:HSN+kintetsu:A simple": .init(notSent: 3, late: 91, lateOutOfDepot: 0, peakGapMinutes: 35),
+        "kansai hanshin:HS+hanshin:HSN+kintetsu:A realistic": .init(notSent: 0, late: 88, lateOutOfDepot: 5, peakGapMinutes: 5),
     ]
 }

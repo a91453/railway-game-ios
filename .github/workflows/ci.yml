@@ -515,6 +515,16 @@ jobs:
           - group: kyushu
             test: testFukuokaShinkansen|testNishiKyushuShinkansen|testRelayKamome|testHohiLine|testNippoLine|testKumamotoTram|testNagasakiTram|testKagoshimaTram|testSanyoShinkansen
             rules: ""
+          # Decision 1693: Kansai's lines no game round one line can buy
+          # (sold only with others, or only on Kansai's own map), each
+          # with the lines it is sold with on Kansai's map; a job a rule,
+          # as Taiwan's metros and Hong Kong's.
+          - group: kansai-simple
+            test: testKansaiLines
+            rules: simple
+          - group: kansai-realistic
+            test: testKansaiLines
+            rules: realistic
     steps:
       - uses: actions/checkout@v5
 

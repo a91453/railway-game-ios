@@ -54,6 +54,22 @@ GSI_RAIL = "GSI optimal vector tiles"
 # Weekday peaks, as Fukuoka's (`build_fukuoka_rail.PEAKS`).
 PEAKS = [[7 * 3600, 9 * 3600 + 30 * 60], [17 * 3600, 19 * 3600 + 30 * 60]]
 
+# Decision 1693: what a station takes longer in the game than in `staged/`.
+# A call there is `extract_metro_runs.DWELL` (25 s) long and the game's
+# train stands `extract_metro_runs.GAME_DWELL` (36 s, `ServiceDwell.minimum`):
+# `GAME_CALL`, as `build_fukuoka_rail.GAME_CALL` (decision 1157).
+GAME_CALL = 11
+# And what the game's train takes longer from one station to the next than
+# the staged run and the five seconds a staged dwell (30 s) is longer than
+# a call, by `<system>:<line>`: measured over a day of the line bought
+# alone (`DEPOT_RETURN_TRIPS=legs`, `DepotReturnReportTests`), the legs'
+# mean rounded up. The Hanshin Main Line's 32 legs took 9 to 12 s longer
+# each (358 s in all: the game's six-car train gathers speed slower than
+# `kansai_lines.json`'s 0.85 m/s² estimate); the Osaka Loop Line's 19 took
+# the staged times to within a second each (89 s against 95), so it has
+# none.
+GAME_RUN = {"hanshin:HS": 6}
+
 # Each line's day, by `<system>:<line>`. Every number is this project's
 # estimate unless its note names `kansai_lines.json`'s grade.
 #
@@ -67,6 +83,26 @@ PEAKS = [[7 * 3600, 9 * 3600 + 30 * 60], [17 * 3600, 19 * 3600 + 30 * 60]]
 #   kind's name, the stations it runs between and how many of them an
 #   hour; a slot of the line's headway goes to the kind furthest behind
 #   its share.
+# - `game` (decision 1693): the seconds a station takes longer in the game
+#   than `staged/` gives it, added to every time between two stations, so
+#   the line's times are the ones the game's own train keeps: `GAME_CALL`
+#   for its longer call, and what its train takes longer to run from one
+#   station to the next (measured, `GAME_RUN`'s note). A line without it
+#   keeps the staged times.
+# - `lap` (decision 1693, a ring's): the seconds of a lap, its times
+#   between stations lengthened evenly to make it (`ring_hops`). What is
+#   left of the headway times the sets a way round (the Osaka Loop Line's
+#   nine by five minutes, 2,700 s) is how long a train come round stands
+#   where it began before its next lap.
+# - `early` (decision 1693): until which second of the day the trains
+#   leave further apart, and how far; `first` to there by that, then by
+#   `peak` and `offpeak`.
+# - `back` (decision 1693): how many seconds after the trains from the
+#   line's first station those toward it leave its last. Where both ends
+#   send a train off at the same second, a train come in has until the
+#   next one leaves less the time the line takes, the same at both ends,
+#   and the game turns a train round in two minutes at the least (its
+#   call, the whole minute it is sent on a run at, its call again).
 SERVICE = {
     # Eight an hour all day (`kansai_lines.json`: an estimate, no source
     # counts the hour west of Shin-Osaka).
@@ -87,7 +123,29 @@ SERVICE = {
     # operator's station timetable (grade official). Decision 1300: laps
     # start and end at Osakajokoen (inner) and Morinomiya (outer), either
     # side of Morinomiya Depot's wye.
-    "jrwest:O": {"first": 5 * 3600, "last": 24 * 3600, "peak": 225, "offpeak": 300, "home": "大阪城公園"},
+    # Decision 1693: 12 an hour in the peaks too, and 8 until six. A ring's
+    # peak takes more sets round it, and the game does not take them in
+    # again after it: a train come round is sent out on any lap due within
+    # five minutes (`LineRun.earliestDispatch`), and with a lap every five
+    # minutes that is always, so the morning's twelve sets a way stayed on
+    # the ring behind one another all day, a quarter of an hour behind
+    # their times by noon (344 of 498 laps came in over five minutes late).
+    # Laps ending short for the depot (Tamatsukuri, Kyobashi) took them in,
+    # but only at the right second: the game sends trains off on the whole
+    # minute, both ways' trains go in over one track, and the inner way's
+    # cross the outer way's line to reach it (measured: no lap late with
+    # the two ways 60 or 75 s apart, 11 of 498 with 67). So one headway
+    # from six, nine sets a way all day. Before six the trains come out of
+    # the depot one after another over one platform a way, six or seven
+    # minutes each, so the first laps are seven and a half minutes apart.
+    # A lap is 2,550 s: the game's own 2,460 (`ring_hops`) and a second or
+    # so to spare at each station; the train then stands two and a half
+    # minutes where it began, long enough to be sent on its lap in time and
+    # to be counted there for it when it runs a minute or two late (with a
+    # minute, the game took a tenth set a way out of the depot for a late
+    # one, and all day each lap waited three minutes for the platform).
+    "jrwest:O": {"first": 5 * 3600, "last": 24 * 3600, "peak": 300, "offpeak": 300, "home": "大阪城公園",
+                 "early": (6 * 3600, 450), "game": GAME_CALL, "lap": 2550},
     # Decision 1303: JR Hanwa Line (4 tph Rapid + 4 tph Local all day across
     # Tennoji–Wakayama, matching JR Kyoto–Kobe's 450 s spacing; peak short
     # workings to Otori/Hineno later).
@@ -105,7 +163,21 @@ SERVICE = {
     "hankyu:HK": {"first": 5 * 3600, "last": 24 * 3600, "peak": 400, "offpeak": 400},
     # Estimated locals. Both Hanshin lines run eight trains per peak
     # hour, Kintetsu ten. By day all three run every ten minutes.
-    "hanshin:HS": {"first": 5 * 3600, "last": 24 * 3600, "peak": 450, "offpeak": 600},
+    # Decision 1693: the Main Line's trains toward Osaka-Umeda leave
+    # Motomachi five minutes after those from it. The line takes 3,944 s,
+    # so with both ends' trains off together one come in found the peak's
+    # next train 106 s away, sooner than the game turns a train round: it
+    # left a few seconds late each time, and one two or three minutes late
+    # (behind a train out of the depot that a stopping train had held) was
+    # as late on its way back, 3.2 minutes more than the peak's 7.5 at
+    # Motomachi 08:25 where `main` had 2.5. Five minutes apart, a train
+    # has 256 s at Osaka-Umeda and 406 s at Motomachi in the peaks (and
+    # 556 s at both by day), one more train on the line in the peaks, 19
+    # of its 20: 2.5 minutes again (measured with 225, 255 and 300 s, and
+    # half the headway of the hour; 300 s had the fewest runs late under
+    # the simple rules).
+    "hanshin:HS": {"first": 5 * 3600, "last": 24 * 3600, "peak": 450, "offpeak": 600,
+                   "game": GAME_CALL + GAME_RUN["hanshin:HS"], "back": 300},
     "hanshin:HSN": {"first": 5 * 3600, "last": 24 * 3600, "peak": 450, "offpeak": 600},
     "kintetsu:A": {"first": 5 * 3600, "last": 24 * 3600, "peak": 360, "offpeak": 600},
     # Estimated all-stop equivalents. Nakanoshima combines the two
@@ -157,7 +229,13 @@ GAME_DWELL_LINES = {"hanshin:HS"}
 # 2 min at each end, and in the peaks every Motomachi departure left 6 to
 # 7 min late; five minutes at each end take 20, twelve of them in the
 # depot.
-LINE_RECOVERY = {"hanshin:HS": {"大阪梅田": 300, "元町": 300}}
+# Decision 1693: Motomachi's are 220 s. With the trains toward Osaka-Umeda
+# five minutes after the others (`SERVICE`'s `back`), a train stands 406 s
+# at Motomachi in the peaks: a turnaround (180 s) and 220 s fit, and the
+# line still takes 20 trains. Five minutes would count a 21st the day does
+# not need (measured with 19, 20 and 21: the same day under the realistic
+# rules, 16, 14 and 12 runs late under the simple ones).
+LINE_RECOVERY = {"hanshin:HS": {"大阪梅田": 300, "元町": 220}}
 TRACKS_AT_LEAST = {}
 
 TIMES_NOTE = ("No open timetable ({operator} publishes no GTFS and its timetable pages may not be reused): each day's "
@@ -257,11 +335,13 @@ def merge(pack):
 def leaves(service):
     """The seconds of the day a train leaves at, from `first` to `last`,
     `peak` apart in the peaks and `offpeak` otherwise
-    (`build_fukuoka_rail.trips`' `leaves`)."""
+    (`build_fukuoka_rail.trips`' `leaves`), and `early`'s seconds apart
+    until its second of the day (decision 1693)."""
     at, times = service["first"], []
+    until, early = service.get("early", (0, 0))
     while at <= service["last"]:
         times.append(at)
-        at += service["peak"] if any(a <= at < b for a, b in PEAKS) else service["offpeak"]
+        at += early if at < until else service["peak"] if any(a <= at < b for a, b in PEAKS) else service["offpeak"]
     return times
 
 
@@ -291,9 +371,10 @@ def day_trips(line, service):
     trains run between its two stations only; the trains toward the
     line's first station are timed where every kind is on the line (the
     last station all of them call at), so two kinds never leave it
-    together."""
+    together, and `back` seconds after the trains from it (decision
+    1693)."""
     stations = [s["name"] for s in line["stations"]]
-    hop = [seg["run"] + dwell for seg, dwell in zip(line["segs"], line["dwellSec"][1:])]
+    hop = [seg["run"] + dwell + service.get("game", 0) for seg, dwell in zip(line["segs"], line["dwellSec"][1:])]
     times = leaves(service)
     kinds = kinds_of(service, times)
     ranges = [(stations.index(k["between"][0]), stations.index(k["between"][1])) if k else (0, len(stations) - 1) for k in kinds]
@@ -311,21 +392,40 @@ def day_trips(line, service):
     out = []
     for at, (a, b) in zip(times, ranges):
         out.append(trip(list(range(a, b + 1)), at))
+    back = service.get("back", 0)
     for at, (a, b) in zip(times, ranges):
-        out.append(trip(list(range(b, a - 1, -1)), at - sum(hop[shared:b])))
+        out.append(trip(list(range(b, a - 1, -1)), at - sum(hop[shared:b]) + back))
     return out
+
+
+def ring_hops(line, service, lap=None):
+    """A ring's seconds from each station to the next (the staged run, the
+    next station's dwell and the game's longer station, `SERVICE`'s
+    `game`); with `lap`, lengthened evenly to make a lap that long, the
+    seconds left over one each on the first of them. A lap shorter than
+    the ring's own is refused."""
+    count = len(line["stations"])
+    hop = [seg["run"] + dwell + service.get("game", 0)
+           for seg, dwell in zip(line["segs"], line["dwellSec"][1:] + line["dwellSec"][:1])]
+    if len(hop) != count:
+        sys.exit(f"{line['id']}: a ring of {count} stations has {len(hop)} runs between them")
+    if lap is None:
+        return hop
+    more = lap - sum(hop)
+    if more < 0:
+        sys.exit(f"{line['id']}: a lap takes {sum(hop)} s, more than the {lap} s asked for")
+    return [seconds + more // count + (1 if n < more % count else 0) for n, seconds in enumerate(hop)]
 
 
 def ring_trips(line, service):
     """A ring's day: a lap each way from its home station (first station
     by default) at each of the day's times, calling at every station and
-    ending where it began."""
+    ending where it began, as long as `lap` where the line has one
+    (decision 1693)."""
     stations = [s["name"] for s in line["stations"]]
     count = len(stations)
     start = stations.index(service["home"]) if "home" in service else 0
-    hop = [seg["run"] + dwell for seg, dwell in zip(line["segs"], line["dwellSec"][1:] + line["dwellSec"][:1])]
-    if len(hop) != count:
-        sys.exit(f"{line['id']}: a ring of {count} stations has {len(hop)} runs between them")
+    hop = ring_hops(line, service, service.get("lap"))
     out = []
     for way in (1, -1):
         for at in leaves(service):
@@ -380,6 +480,8 @@ def runs(pack, lines=RUN_LINES, out=None):
     tool.MAX_END_OVERNIGHT = dict(getattr(tool, "MAX_END_OVERNIGHT", {}), **MAX_END_OVERNIGHT)
     tool.TRACKS_AT_LEAST = dict(tool.TRACKS_AT_LEAST, **TRACKS_AT_LEAST)
     tool.GAME_DWELL_LINES = set(GAME_DWELL_LINES)
+    # Decision 1693: the lines whose times hold the game's station already.
+    tool.GAME_DWELL_IN_TIMES = {key for key, svc in SERVICE.items() if svc.get("game")}
     tool.LINE_RECOVERY = dict(LINE_RECOVERY)
     tool.DEPOT_BESIDE = set(GAME_DWELL_LINES)
     name = os.path.basename(out) if out else "metro_runs.json"

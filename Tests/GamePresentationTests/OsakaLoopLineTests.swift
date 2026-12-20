@@ -7,6 +7,8 @@ import XCTest
 /// General Rolling Stock Depot Morinomiya Branch (`RealLineDepotSite.morinomiya`),
 /// 8-car 323 series formation, real and flat ground, Osaka interchange with
 /// `jrwest:A`, and full-day bidirectional depot pull-out/pull-in.
+/// Decision 1693: twelve laps an hour each way all day (450 laps, 225 a
+/// way) with 18 sets, nine a way; the depot keeps its 22 sidings.
 @MainActor
 final class OsakaLoopLineTests: XCTestCase {
     static let id = "jrwest:O"
@@ -33,7 +35,8 @@ final class OsakaLoopLineTests: XCTestCase {
 
     /// Offered and bought on both real ground and flat ground: closed 19-stop
     /// ring, 8-car 323 series sets, left-hand running, sold alone (not bundled
-    /// with `jrwest:A`), all 22 sets stabled in Morinomiya Depot overnight.
+    /// with `jrwest:A`), all 18 sets (decision 1693; 22 before) stabled in
+    /// Morinomiya Depot overnight.
     func testOfferAndAcquireOnRealAndFlatGround() throws {
         for flat in [false, true] {
             let session = try KansaiRailwaysTests.kansai(flat: flat, rules: .realistic)
@@ -53,7 +56,8 @@ final class OsakaLoopLineTests: XCTestCase {
             let runs = try XCTUnwrap(session.railways?.metroRuns[Self.id])
             XCTAssertTrue(runs.ring)
             XCTAssertEqual(runs.stops.count, 19)
-            XCTAssertEqual(runs.overnight.values.reduce(0, +), 22)
+            XCTAssertEqual(runs.overnight.values.reduce(0, +), 18)
+            XCTAssertEqual(runs.runs.count, 450)
 
             let offer = session.realLineOffer(for: line)
             XCTAssertNil(offer.problem, "flat=\(flat)")
@@ -61,7 +65,7 @@ final class OsakaLoopLineTests: XCTestCase {
             XCTAssertEqual(acquisition.ring, true)
             XCTAssertEqual(acquisition.cars, 8)
             XCTAssertEqual(acquisition.depot?.platforms.count, RealLineDepotSite.morinomiya.sidings)
-            XCTAssertEqual(acquisition.trains.count, 22)
+            XCTAssertEqual(acquisition.trains.count, 18)
             XCTAssertEqual(acquisition.runs.count, runs.runs.count)
             XCTAssertTrue(session.acquireRealLine(offer), "flat=\(flat): \(session.message?.text ?? "")")
 
@@ -77,7 +81,7 @@ final class OsakaLoopLineTests: XCTestCase {
             XCTAssertEqual(bought.depots, [depot.id])
             XCTAssertEqual(world.network.platforms(of: depot.id).count, RealLineDepotSite.morinomiya.sidings)
             let standing = world.trains.count { world.stationsStoppedAt(by: $0.id).contains(depot.id) }
-            XCTAssertEqual(standing, 22)
+            XCTAssertEqual(standing, 18)
             XCTAssertTrue(world.trains.allSatisfy { $0.cars == 8 })
             // Depot placed near the real Morinomiya Depot centre.
             let frame = try XCTUnwrap(RealWorldFrame(world: world))
@@ -106,7 +110,8 @@ final class OsakaLoopLineTests: XCTestCase {
 
     /// Full 24-hour day under realistic rules: trains pull out of Morinomiya
     /// Depot both ways (inner from Osakajokoen, outer from Morinomiya), run
-    /// all 498 laps with 0 deadlocks, and return into the depot overnight.
+    /// all 450 laps (decision 1693; 498 before) with 0 deadlocks, and
+    /// return into the depot overnight.
     func testFullDayBidirectionalDepotOperations() throws {
         let session = try KansaiRailwaysTests.kansai(flat: false, rules: .realistic)
         let line = try XCTUnwrap(session.buyableRealLines.first { $0.id == Self.id })

@@ -415,8 +415,11 @@ final class RealLineDepotAdditionTests: XCTestCase {
                     most = max(most, standing)
                 }
             }
-            XCTAssertEqual(runs.tracks[end], 5, end)
-            XCTAssertEqual(most, 6, end)
+            // Since decision 1693 (the game's longer call in the line's
+            // times, the two directions five minutes apart): four tracks
+            // at each end, six trains at once at 大阪梅田 and five at 元町.
+            XCTAssertEqual(runs.tracks[end], 4, end)
+            XCTAssertEqual(most, end == runs.stops.first ? 6 : 5, end)
         }
     }
 }

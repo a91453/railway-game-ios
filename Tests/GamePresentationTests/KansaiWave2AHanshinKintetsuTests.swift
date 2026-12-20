@@ -126,7 +126,10 @@ final class KansaiWave2ADayTests: XCTestCase {
                 let runs = line.runs.indices.filter {
                     line.runs[$0].from == from && line.runs[$0].to == line.stops.count - 1 - from
                 }
-                for departure: Int64 in [18_000, 86_400] {
+                // Decision 1693: the Hanshin Main Line's trains toward
+                // 大阪梅田 leave five minutes after those from it.
+                let back: Int64 = id == "hanshin:HS" && world.station(id: line.stops[from])?.name == "元町" ? 300 : 0
+                for departure: Int64 in [18_000 + back, 86_400 + back] {
                     let index = try XCTUnwrap(runs.first { line.runs[$0].times.first?.departure == departure }, "\(id) \(from) \(departure)")
                     XCTAssertEqual(line.runDays[index], 0, "\(id) \(from) \(departure)")
                 }
