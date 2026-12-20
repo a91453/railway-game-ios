@@ -3103,6 +3103,17 @@ extension RealLineLaying {
             // Decision 1272 / 1301: an end whose tracks stop at its platforms,
             // only as far as their margin.
             if endsAtPlatforms(runs.stops[stop]) { return halves[stop] + RealWorldDemo.platformMargin }
+            // Decision 1688: Fangliao on the Pingtung Line has 3 tracks (1 loop
+            // level each side, ~191 m reach), and a coastal creek lies ~276 m
+            // south of the station. Extending the south run-on for a 2-level
+            // end (~351 m) pushed the unused tail past the loop rejoin into the
+            // creek, which could not climb over the water once the South-Link
+            // Line fixed Fangliao at ground level. Stopping 20 m past Fangliao's
+            // level-1 loop rejoin keeps all 3 tracks double-ended while staying
+            // dry on real terrain with Taiwan water in both buy orders.
+            if line.isPingtungLine && runs.stops[stop] == "枋寮" {
+                return layout.reach(level: 1) + 20 * RealLineAcquisition.metre
+            }
             return line.runsOnOnlyPastItsLoops ? past : max(RealLineAcquisition.runOn, past)
         }
         func runOn(from end: WorldVector, leaving way: WorldVector, at stop: Int) -> [WorldVector] {
