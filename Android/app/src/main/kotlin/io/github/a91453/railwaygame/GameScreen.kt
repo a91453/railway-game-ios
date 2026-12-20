@@ -298,6 +298,10 @@ fun GameScreen(
     val context = LocalContext.current
     // Decision 1672: the 3D corner small map's open state, kept across launches.
     val inspectionMode = LocalInspectionMode.current
+    // Decision 1721: where the other regions' 3D packs are downloaded (decision 1717).
+    val regionalPackRoot = remember(context, inspectionMode) {
+        if (inspectionMode) null else RegionalM3daPackLocator.packRoot(context.applicationContext.filesDir)
+    }
     val miniMapPrefs = remember(context, inspectionMode) {
         if (inspectionMode) null else AppPreferencesStore(context)
     }
@@ -575,6 +579,11 @@ fun GameScreen(
                         modifier = Modifier.fillMaxSize(),
                         clayOverview = clayOverview,
                         onCarPoseTrainsChange = { ids -> session.requestCarPoses(ids) },
+                        // Decision 1721: each train by its line's kind (decision 1719), and
+                        // the live region's downloaded 3D pack (decision 1717).
+                        linesFlow = session.lines,
+                        trainLinesFlow = session.trainLines,
+                        regionalPackRoot = regionalPackRoot,
                     )
                     LeaderPins3DHudSlot(
                         map = current.map,

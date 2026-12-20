@@ -1,0 +1,197 @@
+package io.github.a91453.railwaygame
+
+import java.io.File
+
+/** Decision 1721: where the 3D map reads the live world's regional pack from. */
+internal sealed interface RegionalPackSource {
+    val pack: RegionalM3daPack
+
+    /** In the APK (Taipei's): its trains and landmarks are the map's bundled ones. */
+    data class Bundled(override val pack: RegionalM3daPack, val assetPath: String) : RegionalPackSource
+
+    /** A whole pack downloaded into `filesDir/assetpacks/scene3d/`. */
+    data class OnDisk(override val pack: RegionalM3daPack, val file: File) : RegionalPackSource
+
+    /** Not downloaded, damaged or unfinished: the bundled trains, and no landmarks. */
+    data class Unavailable(override val pack: RegionalM3daPack) : RegionalPackSource
+}
+
+/** The cab and middle car mesh names of one train model in a regional pack. */
+internal data class RegionalTrainMeshPair(val cab: String, val mid: String)
+
+/**
+ * Decision 1721: joins the live world ([WorldRegionInfo]) to decision 1717's
+ * packs ([RegionalM3daPack], [RegionalM3daPackLocator]) for the 3D map. Plain
+ * Kotlin, tested without a device; nothing here throws or writes a file.
+ *
+ * - [packFor]: the six live regions only, Taiwan split at 24.5° N as decision
+ *   1716 splits its landmarks; every other region (Tokyo, Nagoya, Hokuriku,
+ *   Sanyō, a blank map, a sandbox) has no pack.
+ * - [sourceFor]: Taipei's pack is in the APK; the others are read from the
+ *   disk only when [RegionalM3daPackLocator.resolveReadablePackFile] finds
+ *   them whole.
+ * - [trainMeshes]: which of a regional pack's train sets stands in for each
+ *   [TrainModelVariant]; a variant with none keeps the bundled model.
+ */
+internal object RegionalM3daRuntimeResolver {
+    /** Decision 1716's `taiwanSouthNorthEdge` (24.5° N, Hsinchu's south edge), in 1e-7 degrees. */
+    const val TAIWAN_SOUTH_NORTH_EDGE_E7 = 245_000_000L
+
+    /**
+     * GameCore's region ids (`MultiRegionContracts.swift`) and decision 1716's
+     * pack keys of the live regions other than Taiwan.
+     */
+    private val REGION_PACKS: Map<String, RegionalM3daPack> = mapOf(
+        "taipei" to RegionalM3daPack.TAIPEI,
+        "taiwanSouth" to RegionalM3daPack.TAIWAN_SOUTH,
+        "kansai" to RegionalM3daPack.KANSAI,
+        "jp-kansai" to RegionalM3daPack.KANSAI,
+        "kyushu" to RegionalM3daPack.KYUSHU,
+        "fukuoka" to RegionalM3daPack.KYUSHU,
+        "hongKong" to RegionalM3daPack.HONG_KONG,
+        "rovaniemi" to RegionalM3daPack.ROVANIEMI,
+    )
+
+    /** The pack of the live world, `null` for no world, an unknown or an unreleased region. */
+    fun packFor(region: WorldRegionInfo?): RegionalM3daPack? =
+        region?.let { packFor(it.regionId, it.anchorLatitudeE7, it.anchorLongitudeE7) }
+
+    fun packFor(regionId: String?, anchorLatitudeE7: Long, anchorLongitudeE7: Long): RegionalM3daPack? {
+        if (regionId.isNullOrEmpty()) return null
+        if (regionId == "taiwan") {
+            // A blank map's anchor is 0, 0: no place to tell north from south.
+            if (anchorLatitudeE7 == 0L && anchorLongitudeE7 == 0L) return null
+            return if (anchorLatitudeE7 >= TAIWAN_SOUTH_NORTH_EDGE_E7) RegionalM3daPack.TAIPEI else RegionalM3daPack.TAIWAN_SOUTH
+        }
+        return REGION_PACKS[regionId]
+    }
+
+    /**
+     * Where [pack] is read from: Taipei's in the APK ([Scene3DAsset.TAIPEI_PACK_PATH]),
+     * another one in [packRoot] when it is whole there; [RegionalPackSource.Unavailable]
+     * when it is not (or there is no [packRoot]). `null` for no pack.
+     */
+    fun sourceFor(pack: RegionalM3daPack?, packRoot: File?): RegionalPackSource? {
+        pack ?: return null
+        if (pack.isBundledInApk) return RegionalPackSource.Bundled(pack, pack.bundledAssetPath ?: Scene3DAsset.TAIPEI_PACK_PATH)
+        val file = packRoot?.let { RegionalM3daPackLocator.resolveReadablePackFile(pack, it) }
+            ?: return RegionalPackSource.Unavailable(pack)
+        return RegionalPackSource.OnDisk(pack, file)
+    }
+
+    fun sourceFor(region: WorldRegionInfo?, packRoot: File?): RegionalPackSource? = sourceFor(packFor(region), packRoot)
+
+    /**
+     * Whether Taipei's bundled landmarks stand in [region]'s world: Taipei's
+     * pack and the Taipei basin ([isTaipeiBasinRegion]); never in another
+     * region's, whether or not its own pack is on the disk.
+     */
+    fun showsTaipeiLandmarks(region: WorldRegionInfo?): Boolean =
+        packFor(region) == RegionalM3daPack.TAIPEI && isTaipeiBasinRegion(region)
+
+    /**
+     * Each region's trains (decision 1716's `trainKeys`, `Map3DTrainSet` keys)
+     * for each [TrainModelVariant], the likeliest first: intercity is the
+     * high-speed or limited-express train, express the airport, rapid or
+     * express one, commuter the metro or stopping one.
+     */
+    private val TRAIN_SETS: Map<RegionalM3daPack, Map<TrainModelVariant, List<String>>> = mapOf(
+        RegionalM3daPack.TAIWAN_SOUTH to mapOf(
+            TrainModelVariant.INTERCITY to listOf("puyuma", "highSpeed"),
+            TrainModelVariant.EXPRESS to listOf("emu900", "puyuma"),
+            TrainModelVariant.COMMUTER to listOf("kaohsiung", "taichungGreen", "klrtCAF", "emu900"),
+        ),
+        RegionalM3daPack.KANSAI to mapOf(
+            TrainModelVariant.INTERCITY to listOf("n700s", "hankyu2300"),
+            TrainModelVariant.EXPRESS to listOf("hankyu2300", "jrWest323"),
+            TrainModelVariant.COMMUTER to listOf("osakaMetro30000", "jrWest323"),
+        ),
+        RegionalM3daPack.KYUSHU to mapOf(
+            TrainModelVariant.INTERCITY to listOf("n700sKamome", "kyushu885", "kyushu787"),
+            TrainModelVariant.EXPRESS to listOf("kyushu787", "kyushu883", "kyushu885"),
+            TrainModelVariant.COMMUTER to listOf("fukuokaKaizukaLine"),
+        ),
+        RegionalM3daPack.HONG_KONG to mapOf(
+            TrainModelVariant.INTERCITY to listOf("mtrEastRailLine", "mtrTuenMaLine"),
+            TrainModelVariant.EXPRESS to listOf("mtrAirportExpress"),
+            TrainModelVariant.COMMUTER to listOf("mtrUrbanLine", "mtrTuenMaLine", "mtrEastRailLine"),
+        ),
+        RegionalM3daPack.ROVANIEMI to mapOf(
+            TrainModelVariant.INTERCITY to listOf("finlandIntercity", "finlandNight", "finlandIntercitySr3"),
+            TrainModelVariant.EXPRESS to listOf("finlandIntercitySr3", "finlandIntercity"),
+            TrainModelVariant.COMMUTER to listOf("finlandIntercitySr3", "finlandIntercity"),
+        ),
+    )
+
+    /** The train set keys [pack] offers [variant], the likeliest first; none for Taipei's. */
+    fun trainSetKeys(pack: RegionalM3daPack, variant: TrainModelVariant): List<String> =
+        TRAIN_SETS[pack]?.get(variant).orEmpty()
+
+    private val CAB_ROLES = listOf("head", "single", "tail")
+    private val MID_ROLES = listOf("car", "mid", "panto", "centre", "fourth")
+
+    /**
+     * Which of [meshNames] (a regional pack's) draw each variant: the first
+     * of [trainSetKeys] whose set, far (`set-<key>Far-…`) or near
+     * (`set-<key>-…`), has a cab (`head`, else `single` or `tail`); its middle
+     * car is `car` (else `mid`, `panto`, `centre`, `fourth`, else the cab).
+     * A variant none of whose sets is in the pack is left out (it keeps the
+     * bundled model).
+     */
+    fun trainMeshes(pack: RegionalM3daPack, meshNames: Collection<String>): Map<TrainModelVariant, RegionalTrainMeshPair> {
+        val names = meshNames as? Set<String> ?: meshNames.toHashSet()
+        val out = LinkedHashMap<TrainModelVariant, RegionalTrainMeshPair>()
+        for (variant in TrainModelVariant.entries) {
+            for (key in trainSetKeys(pack, variant)) {
+                val pair = pairOf(key + "Far", names) ?: pairOf(key, names) ?: continue
+                out[variant] = pair
+                break
+            }
+        }
+        return out
+    }
+
+    /** Every mesh name [trainMeshes] may pick for [pack], to read no other mesh's bytes. */
+    fun isTrainMeshOf(pack: RegionalM3daPack, name: String): Boolean {
+        if (!name.startsWith("set-")) return false
+        val sets = TRAIN_SETS[pack] ?: return false
+        return sets.values.any { keys ->
+            keys.any { key -> name.startsWith("set-$key-") || name.startsWith("set-${key}Far-") }
+        }
+    }
+
+    private fun pairOf(setKey: String, names: Set<String>): RegionalTrainMeshPair? {
+        val cab = CAB_ROLES.firstNotNullOfOrNull { role -> "set-$setKey-$role".takeIf { it in names } } ?: return null
+        val mid = MID_ROLES.firstNotNullOfOrNull { role -> "set-$setKey-$role".takeIf { it in names } } ?: cab
+        return RegionalTrainMeshPair(cab, mid)
+    }
+
+    /**
+     * The train meshes of [source]'s pack, read from the disk ([Scene3DAsset.loadPack]),
+     * only those [trainMeshes] picks; empty for a bundled, unavailable or
+     * unreadable pack, or one with none of its region's trains. Runs off the
+     * main thread; never throws.
+     */
+    fun loadTrainMeshes(source: RegionalPackSource?): RegionalTrainMeshes? {
+        val onDisk = source as? RegionalPackSource.OnDisk ?: return null
+        val pack = onDisk.pack
+        val meshes = runCatching {
+            Scene3DAsset.loadPack(onDisk.file) { name -> isTrainMeshOf(pack, name) }
+        }.getOrNull() ?: return null
+        val picks = trainMeshes(pack, meshes.keys)
+        if (picks.isEmpty()) return null
+        val byVariant = LinkedHashMap<TrainModelVariant, Pair<PackedMesh3D, PackedMesh3D>>()
+        for ((variant, pair) in picks) {
+            val cab = meshes[pair.cab] ?: continue
+            val mid = meshes[pair.mid] ?: continue
+            byVariant[variant] = cab to mid
+        }
+        return if (byVariant.isEmpty()) null else RegionalTrainMeshes(pack, byVariant)
+    }
+}
+
+/** Decision 1721: a regional pack's train meshes, read and ready to upload, by variant. */
+internal class RegionalTrainMeshes(
+    val pack: RegionalM3daPack,
+    val byVariant: Map<TrainModelVariant, Pair<PackedMesh3D, PackedMesh3D>>,
+)

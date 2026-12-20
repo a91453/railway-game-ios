@@ -24,7 +24,12 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import com.google.android.filament.Box
 import com.google.android.filament.Camera
 import com.google.android.filament.ColorGrading
@@ -48,6 +53,7 @@ import com.google.android.filament.View
 import com.google.android.filament.Viewport
 import com.google.android.filament.android.DisplayHelper
 import com.google.android.filament.android.UiHelper
+import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.ArrayDeque
@@ -185,6 +191,12 @@ fun FilamentMap3D(
      */
     linesFlow: StateFlow<List<LineSummary>>? = null,
     trainLinesFlow: StateFlow<Map<Long, Int>>? = null,
+    /**
+     * Decision 1721: where the other live regions' 3D packs are downloaded
+     * ([RegionalM3daPackLocator.packRoot]); `null` draws every region with the
+     * bundled trains.
+     */
+    regionalPackRoot: File? = null,
 ) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -208,8 +220,29 @@ fun FilamentMap3D(
         if (regionFlow == null) {
             controller.showTaipeiDecor(true) // Standalone demo without a session.
         } else {
-            regionFlow.collect { controller.showTaipeiDecor(isTaipeiBasinRegion(it)) }
+            regionFlow.collect { controller.showTaipeiDecor(RegionalM3daRuntimeResolver.showsTaipeiLandmarks(it)) }
         }
+    }
+    // Decision 1721: the live region's own trains from its downloaded pack, read off
+    // the main thread and uploaded on it; the bundled trains while it is missing.
+    LaunchedEffect(controller, regionFlow, regionalPackRoot) {
+        if (regionFlow == null) {
+            controller.applyRegionalTrains(null)
+            return@LaunchedEffect
+        }
+        regionFlow
+            .map { RegionalM3daRuntimeResolver.packFor(it) }
+            .distinctUntilChanged()
+            .collectLatest { pack ->
+                // Another region: never the last region's trains while this one's load.
+                controller.applyRegionalTrains(null)
+                val trains = withContext(Dispatchers.IO) {
+                    RegionalM3daRuntimeResolver.loadTrainMeshes(
+                        RegionalM3daRuntimeResolver.sourceFor(pack, regionalPackRoot),
+                    )
+                }
+                controller.applyRegionalTrains(trains)
+            }
     }
     LaunchedEffect(controller, frameFlow) {
         frameFlow.collect { controller.updateFrame(it) }
@@ -378,6 +411,11 @@ private class FilamentTaipeiController(
     // them ([pooledModelTargets]), a pool for each kind, and the trains drawn
     // in a frame are chosen by [trainBudget].
     private val trainModelMeshes = arrayOfNulls<TrainModelMeshes>(TrainModelVariant.entries.size)
+    // Decision 1721: the APK's models of each kind, and a regional pack's that stand
+    // in for them ([applyRegionalTrains]), whose buffers go with the region.
+    private val bundledTrainModelMeshes = arrayOfNulls<TrainModelMeshes>(TrainModelVariant.entries.size)
+    private val regionalTrainGpuMeshes = ArrayList<GpuMesh>()
+    private var regionalTrainsPack: RegionalM3daPack? = null
     private val livePools = Array(TrainModelVariant.entries.size) { ArrayList<ConsistEntities>() }
     private val liveNeeded = IntArray(TrainModelVariant.entries.size)
     private val liveUsed = IntArray(TrainModelVariant.entries.size)
@@ -610,6 +648,7 @@ private class FilamentTaipeiController(
         if (cEmu != null && mEmu != null) {
             trainModelMeshes[TrainModelVariant.INTERCITY.ordinal] = TrainModelMeshes(cEmu, mEmu)
         }
+        for (kind in trainModelMeshes.indices) bundledTrainModelMeshes[kind] = trainModelMeshes[kind]
         for (kind in trainModelAvailable.indices) trainModelAvailable[kind] = trainModelMeshes[kind] != null
         // Showcase consists gliding along the Taipei Main Station elevated viaduct (z = -58 m, y = 16.2 m)
         if (cEmu != null && mEmu != null) {
@@ -618,6 +657,55 @@ private class FilamentTaipeiController(
         if (c2000 != null && m2000 != null) {
             showcaseConsists.add(createConsist(c2000, m2000, cars = 4, carPitch = 20.5f, attach = false))
         }
+    }
+
+    /**
+     * Decision 1721: draws the live trains with [trains]' meshes (a regional
+     * pack's, [RegionalM3daRuntimeResolver.loadTrainMeshes]) where it has a
+     * kind, the bundled ones elsewhere; `null` puts the bundled ones back. The
+     * models made with outgoing meshes are destroyed before those meshes'
+     * buffers; the next frames make new ones ([resizeLivePools]).
+     */
+    fun applyRegionalTrains(trains: RegionalTrainMeshes?) {
+        if (destroyed) return
+        if (trains == null && regionalTrainsPack == null) return
+        for (kind in livePools.indices) {
+            val incoming = trains?.byVariant?.containsKey(TrainModelVariant.entries[kind]) == true
+            if (incoming || trainModelMeshes[kind] !== bundledTrainModelMeshes[kind]) dropLivePool(kind)
+            trainModelMeshes[kind] = bundledTrainModelMeshes[kind]
+        }
+        destroyRegionalTrainBuffers()
+        if (trains != null) {
+            try {
+                for ((variant, pair) in trains.byVariant) {
+                    val cab = uploadPackedMesh(pair.first).also(regionalTrainGpuMeshes::add)
+                    val mid = if (pair.second === pair.first) cab else uploadPackedMesh(pair.second).also(regionalTrainGpuMeshes::add)
+                    trainModelMeshes[variant.ordinal] = TrainModelMeshes(cab, mid)
+                }
+                regionalTrainsPack = trains.pack
+            } catch (e: Exception) {
+                Log.w(TAG, "Regional train meshes of ${trains.pack.regionKey} could not be uploaded; bundled trains kept", e)
+                for (kind in trainModelMeshes.indices) trainModelMeshes[kind] = bundledTrainModelMeshes[kind]
+                destroyRegionalTrainBuffers()
+            }
+        }
+        for (kind in trainModelAvailable.indices) trainModelAvailable[kind] = trainModelMeshes[kind] != null
+    }
+
+    private fun dropLivePool(kind: Int) {
+        val pool = livePools[kind]
+        for (consist in pool) destroyConsist(consist)
+        pool.clear()
+        livePlaced[kind] = 0
+    }
+
+    private fun destroyRegionalTrainBuffers() {
+        for (m in regionalTrainGpuMeshes) {
+            engine.destroyVertexBuffer(m.vertexBuffer)
+            engine.destroyIndexBuffer(m.indexBuffer)
+        }
+        regionalTrainGpuMeshes.clear()
+        regionalTrainsPack = null
     }
 
     private var taipeiDecorVisible = false
@@ -1795,6 +1883,8 @@ private class FilamentTaipeiController(
             engine.destroyVertexBuffer(m.vertexBuffer)
             engine.destroyIndexBuffer(m.indexBuffer)
         }
+        // Decision 1721: the regional trains' buffers, their models already gone above.
+        destroyRegionalTrainBuffers()
         engine.destroyMaterialInstance(matCity)
         engine.destroyMaterialInstance(matTrain)
         engine.destroyMaterial(material)
