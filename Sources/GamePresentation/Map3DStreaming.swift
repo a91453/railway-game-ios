@@ -493,6 +493,28 @@ public struct Map3DStreaming: Sendable {
         /// to leave critical, 1,250 MiB to leave warning).
         public static let recoveryDivisor: UInt64 = 4
 
+        /// The headroom below which a level is entered with no limit known
+        /// (the Simulator), and the most any limit raises it to.
+        public static let defaultWarning: UInt64 = 1_000 << 20
+        public static let defaultCritical: UInt64 = 500 << 20
+        /// Decision 1690: the least a limit lowers them to.
+        public static let leastWarning: UInt64 = 400 << 20
+        public static let leastCritical: UInt64 = 250 << 20
+
+        /// Decision 1690: the headroom of a warning and of a critical
+        /// level for an app the system lets use `limit` bytes (read anew
+        /// each time: iPadOS may change it): 22 % and 12 % of it, within
+        /// 400–1,000 MiB and 250–500 MiB. A 4 GB iPhone (some 2 GiB) had
+        /// its warning with half of all it may use still free, and built
+        /// small blocks for most of a session; one of 8 GB or more keeps
+        /// the fixed 1,000 and 500 MiB. No limit known: those.
+        public static func thresholds(limit: UInt64?) -> (warning: UInt64, critical: UInt64) {
+            guard let limit, limit > 0 else { return (defaultWarning, defaultCritical) }
+            let warning = min(defaultWarning, max(limit / 100 * 22, leastWarning))
+            let critical = min(defaultCritical, max(limit / 100 * 12, leastCritical))
+            return (warning, critical)
+        }
+
         /// Zero means unknown. Keep a warning in force for the watch's
         /// ten-second cooldown, including after a view is reopened.
         ///
@@ -502,8 +524,9 @@ public struct Map3DStreaming: Sendable {
         /// the chunks let go for it move by hundreds of MiB) does not start
         /// full-size blocks and a second builder each time it reads a
         /// megabyte over. Entering a level is as before.
-        public init(available: UInt64, at seconds: Double = 0, lastWarning: Double? = nil, was: MemoryPressure = .normal) {
-            let critical: UInt64 = 500 << 20, warning: UInt64 = 1_000 << 20
+        public init(available: UInt64, at seconds: Double = 0, lastWarning: Double? = nil, was: MemoryPressure = .normal,
+                    limit: UInt64? = nil) {
+            let (warning, critical) = Self.thresholds(limit: limit)
             let leaveCritical = critical + critical / Self.recoveryDivisor
             let leaveWarning = warning + warning / Self.recoveryDivisor
             if available > 0 && available < (was == .critical ? leaveCritical : critical) {
