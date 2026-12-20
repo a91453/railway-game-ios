@@ -2434,18 +2434,18 @@
         }
       }
     },
-    "High-Speed Rail Demo" : {
+    "Taiwan High Speed Rail" : {
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "高鐵示範"
+            "value" : "台灣高鐵"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "高速鉄道デモ"
+            "value" : "台湾高速鉄道"
           }
         }
       }
