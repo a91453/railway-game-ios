@@ -205,7 +205,9 @@ struct CityWebView: UIViewRepresentable {
         view.scrollView.isScrollEnabled = false
         view.scrollView.contentInsetAdjustmentBehavior = .never
         view.allowsBackForwardNavigationGestures = false
+        #if DEBUG
         view.isInspectable = true
+        #endif
         view.load(URLRequest(url: url))
         return view
     }

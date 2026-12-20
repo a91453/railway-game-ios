@@ -152,7 +152,7 @@ targets:
         # Decision 335: "Use my location" on the real-world picker asks for
         # one fix while the app is in use; the reason is localized in
         # Resources/*.lproj/InfoPlist.strings.
-        INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: Your location is used once to move a real-world map's start square near you. It is not sent anywhere.
+        INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: Your location is used once, only to center the starting map area near you. The app does not store or upload your precise location.
         # A postcard's share sheet offers Save Image, and the 3D map's photo
         # mode (decision 987) saves its pictures: both add a picture to
         # Photos; iOS needs this reason for it. The app never reads Photos.

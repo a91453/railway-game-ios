@@ -1,7 +1,7 @@
 /* Official localized Home Screen display name. */
 "CFBundleDisplayName" = "Railway Game";
 /* Decision 335: why the real-world picker's "Use My Location" asks for location. */
-"NSLocationWhenInUseUsageDescription" = "Your location is used once to move a real-world map's start square near you. It is not sent anywhere.";
+"NSLocationWhenInUseUsageDescription" = "Your location is used once, only to center the starting map area near you. The app does not store or upload your precise location.";
 /* Why a postcard's Save Image and the photo mode (decision 987) may add a picture to Photos. */
 "NSPhotoLibraryAddUsageDescription" = "Saves a postcard or a photo of your railway to Photos when you choose to save it.";
 /* Decision 409: the name of the game's save type, shown in Files and when a save is shared. */

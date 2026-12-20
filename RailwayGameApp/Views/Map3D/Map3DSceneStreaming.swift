@@ -713,7 +713,8 @@ final class Map3DSceneCache {
                     // are not made ahead beside those they replace.
                     let ahead = Map3DWeeklyRebuild.uploadsAhead(
                         chunks: uploadKeys.count, replacing: true, tier: memoryTier,
-                        pressure: Map3DStreaming.MemoryPressure(available: UInt64(os_proc_available_memory())))
+                        pressure: Map3DStreaming.MemoryPressure(available: UInt64(os_proc_available_memory()),
+                                                    limit: FrameTimeRecorder.memoryLimit))
                     let upload: Map3DBuiltScene.Upload? = !ahead ? nil : maker.map { maker in
                         let matching = uploadKeys.isEmpty ? [] : scene.chunks.filter {
                             uploadKeys.contains(Map3DStreaming.Key(column: $0.column, row: $0.row))
@@ -784,7 +785,8 @@ final class Map3DSceneCache {
             // old one (``Map3DMetalView/showStaged(_:keeping:)``).
             let ahead = Map3DWeeklyRebuild.uploadsAhead(
                 chunks: scene.chunks.count, replacing: cancelledFallback != nil, tier: memoryTier,
-                pressure: Map3DStreaming.MemoryPressure(available: UInt64(os_proc_available_memory())))
+                pressure: Map3DStreaming.MemoryPressure(available: UInt64(os_proc_available_memory()),
+                                                    limit: FrameTimeRecorder.memoryLimit))
             let upload: Map3DBuiltScene.Upload? = !ahead ? nil : maker.map { Map3DBuiltScene.Upload($0.make(scene.chunks)) }
             if Task.isCancelled { return cancelledFallback }
             let number = Map3DSceneBuildLog.shared.add(Map3DSceneBuildTime(
@@ -1057,10 +1059,13 @@ final class Map3DChunkStreamer {
     /// The camera this frame, at `time`.
     func step(_ camera: Map3DCamera, at time: CFTimeInterval) {
         guard window != nil, let source else { return }
+        // Decision 1690: the limit read once a frame, for both.
+        let limit = FrameTimeRecorder.memoryLimit
         let memory = Map3DStreaming.MemoryPressure(available: UInt64(os_proc_available_memory()), at: time,
-                                                   lastWarning: Map3DSceneCache.shared.lastMemoryWarning, was: pressure)
+                                                   lastWarning: Map3DSceneCache.shared.lastMemoryWarning, was: pressure,
+                                                   limit: limit)
         pressure = memory
-        let budget = Map3DSceneBudget.bytes(memory: FrameTimeRecorder.memoryTier)
+        let budget = Map3DSceneBudget.bytes(memory: DeviceMemoryTier.of(physical: FrameTimeRecorder.physicalMemory, limit: limit))
         // MEM3D (decision 749 續): over the budget, what the camera has
         // turned from goes, so what it now sees can be built.
         if memory == .normal, (view?.heldBytes ?? 0) > budget, time - shedAt >= Map3DStreaming.interval {
@@ -1111,7 +1116,8 @@ final class Map3DChunkStreamer {
         Task.detached(priority: priority) { [weak self] in
             // A queued task can start after headroom has fallen. Replan
             // instead of building a block sized for the previous level.
-            let current = Map3DStreaming.MemoryPressure(available: UInt64(os_proc_available_memory()))
+            let current = Map3DStreaming.MemoryPressure(available: UInt64(os_proc_available_memory()),
+                                                    limit: FrameTimeRecorder.memoryLimit)
             if current == .critical || (current == .warning && memory == .normal) {
                 await self?.finished(nil, keys: build, generation: generation, coarseOnly: coarseOnly, usedHighPriority: useHighPriority)
                 return

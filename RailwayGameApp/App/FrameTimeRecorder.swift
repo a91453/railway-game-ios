@@ -1,5 +1,6 @@
-// Darwin's `mach_task_self_` is a C global: read once a second here, on the
-// main actor.
+// Darwin's `mach_task_self_` is a C global, set once when the process
+// starts: read once a second here, and for the memory limit on any thread
+// (decision 1690).
 @preconcurrency import Darwin
 import Foundation
 import GamePresentation
@@ -37,11 +38,17 @@ final class FrameTimeRecorder: NSObject {
     private var observers: [NSObjectProtocol] = []
 
     /// Decision 460: the device's memory: how much it has, and the most the
-    /// system lets the app use (what it uses and what is left to it, read
-    /// once; `nil` on the Simulator, which tells nothing left).
-    static let physicalMemory = ProcessInfo.processInfo.physicalMemory
-    static let memoryLimit = DeviceMemoryTier.limit(footprint: footprint(), available: UInt64(os_proc_available_memory()))
-    static let memoryTier = DeviceMemoryTier.of(physical: physicalMemory, limit: memoryLimit)
+    /// system lets the app use (what it uses and what is left to it; `nil`
+    /// on the Simulator, which tells nothing left).
+    nonisolated static let physicalMemory = ProcessInfo.processInfo.physicalMemory
+    /// Decision 1690: read anew each time it is asked, not once when the
+    /// app opens: iPadOS may give the app more or less as it runs.
+    nonisolated static var memoryLimit: UInt64? {
+        DeviceMemoryTier.limit(footprint: footprint(), available: UInt64(os_proc_available_memory()))
+    }
+    nonisolated static var memoryTier: DeviceMemoryTier {
+        DeviceMemoryTier.of(physical: physicalMemory, limit: memoryLimit)
+    }
     /// Decision 460: the device's CPU, by its chip and cores.
     static let cpuTier = DeviceCPUTier.of(gpuFamily: MTLCreateSystemDefaultDevice().map(Map3DMetalView.appleFamily(of:)) ?? 0,
                                           cores: ProcessInfo.processInfo.activeProcessorCount)
@@ -213,8 +220,9 @@ final class FrameTimeRecorder: NSObject {
     }
 
     /// The app's memory as the system counts it against its limit
-    /// (`phys_footprint`), or `nil`.
-    private static func footprint() -> UInt64? {
+    /// (`phys_footprint`), or `nil`. Decision 1690: read on any thread,
+    /// for ``memoryLimit``.
+    private nonisolated static func footprint() -> UInt64? {
         var info = task_vm_info_data_t()
         var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size)
         let result = withUnsafeMutablePointer(to: &info) {

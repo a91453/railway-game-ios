@@ -4349,7 +4349,7 @@ extension GameWorld: Codable {
         }
     }
 
-    private func invariantViolation() -> String? {
+    public func invariantViolation() -> String? {
         let stationIDs = stations.map(\.id.rawValue)
         guard Self.isStrictlyIncreasing(stationIDs, below: nextStationID) else {
             return "Station IDs must be unique, ascending and below nextStationID."

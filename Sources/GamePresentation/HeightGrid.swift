@@ -29,10 +29,16 @@ public struct HeightGrid: Sendable {
     let rows: Int
     let columns: Int
     let version: Int
-    /// Where each row's bytes start in ``body``, and (last) where the last
+    /// Where each row's bytes start in the body, and (last) where the last
     /// ends.
     let offsets: [Int]
-    let body: [UInt8]
+    /// Decision 1690: the file's own bytes, kept as read (a mapped file
+    /// stays mapped, its pages clean and given back under memory
+    /// pressure) rather than copied into an array twice.
+    let storage: Data
+    /// Where the body starts in ``storage``, counted from its first byte
+    /// (not from `storage.startIndex`, which a slice moves).
+    let bodyStart: Int
     /// The blocks' corners ``ground(of:frame:)`` has worked out, shared by
     /// every copy of this grid.
     let groundMemo = GroundMemo()
@@ -87,16 +93,24 @@ public struct HeightGrid: Sendable {
         func corrupt(_ why: String) -> DecodingError {
             DecodingError.dataCorrupted(.init(codingPath: [], debugDescription: why))
         }
-        let bytes = [UInt8](data)
+        // Decision 1690: read in place. A `Data` slice's indices start at
+        // its `startIndex`; `withUnsafeBytes` counts from its first byte.
+        let count = data.count
         func integer(at offset: Int, size: Int) -> UInt64 {
-            (0..<size).reduce(UInt64(0)) { $0 | UInt64(bytes[offset + $1]) << (8 * $1) }
+            data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) -> UInt64 in
+                var value: UInt64 = 0
+                for byte in 0..<size {
+                    value |= UInt64(raw[offset + byte]) << (8 * byte)
+                }
+                return value
+            }
         }
         let header = 4 + 2 + 2 + 8 * 3 + 4 * 2
-        guard bytes.count >= header else {
+        guard count >= header else {
             throw corrupt("The heights file is shorter than its header.")
         }
         let fileVersion = Int(integer(at: 4, size: 2))
-        guard accepted.contains(where: { bytes.prefix(4).elementsEqual($0.magic.utf8) && fileVersion == $0.version }) else {
+        guard accepted.contains(where: { data.prefix(4).elementsEqual($0.magic.utf8) && fileVersion == $0.version }) else {
             let expected = accepted.map { "\($0.magic) v\($0.version)" }.joined(separator: " or ")
             throw corrupt("The file starts with \(expected).")
         }
@@ -107,29 +121,43 @@ public struct HeightGrid: Sendable {
         rows = Int(integer(at: 32, size: 4))
         columns = Int(integer(at: 36, size: 4))
         guard north.isFinite, west.isFinite, cellDegrees > 0, (1...1 << 20).contains(rows), (1...1 << 20).contains(columns),
-              bytes.count >= header + 4 * (rows + 1)
+              count >= header + 4 * (rows + 1)
         else {
             throw corrupt("The heights grid needs a corner, a positive cell size, its rows and columns and their offsets.")
         }
         let start = header + 4 * (rows + 1)
-        offsets = (0...rows).map { Int(integer(at: header + 4 * $0, size: 4)) }
-        guard offsets.first == 0, zip(offsets, offsets.dropFirst()).allSatisfy({ $0 <= $1 }), offsets.last == bytes.count - start else {
+        let rowCount = rows
+        offsets = data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) -> [Int] in
+            (0...rowCount).map { row in
+                let at = header + 4 * row
+                return Int(UInt32(raw[at]) | UInt32(raw[at + 1]) << 8 | UInt32(raw[at + 2]) << 16 | UInt32(raw[at + 3]) << 24)
+            }
+        }
+        guard offsets.first == 0, zip(offsets, offsets.dropFirst()).allSatisfy({ $0 <= $1 }), offsets.last == count - start else {
             throw corrupt("The heights file's rows are in order and fill it.")
         }
-        body = Array(bytes[start...])
+        storage = data
+        bodyStart = start
     }
 
     /// Row `row`'s heights from the west, in metres, or `nil` for a row
     /// that does not decode to ``columns`` heights.
     func row(_ row: Int) -> [Int16]? {
-        var index = offsets[row]
-        let end = offsets[row + 1]
+        storage.withUnsafeBytes { (raw: UnsafeRawBufferPointer) -> [Int16]? in
+            Self.decode(raw, from: bodyStart + offsets[row], to: bodyStart + offsets[row + 1], columns: columns)
+        }
+    }
+
+    /// The heights packed in `raw[from..<end]` (one row's varints), or
+    /// `nil` when they do not come to `columns`.
+    static func decode(_ raw: UnsafeRawBufferPointer, from start: Int, to end: Int, columns: Int) -> [Int16]? {
+        var index = start
         var heights: [Int16] = []
         heights.reserveCapacity(columns)
         func varint() -> Int? {
             var value = 0, shift = 0
             while index < end, shift < 35 {
-                let byte = body[index]
+                let byte = raw[index]
                 index += 1
                 value |= Int(byte & 0x7F) << shift
                 if byte < 0x80 { return value }
