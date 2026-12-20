@@ -1,0 +1,308 @@
+package io.github.a91453.railwaygame
+
+import androidx.compose.ui.unit.dp
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import kotlin.math.PI
+import kotlin.math.cos
+
+/**
+ * Decision 1672: the Android port of iOS decision 1648's small-map geometry
+ * ([MiniMapProjection], [MiniMapCameraCone], [MiniMapCameraPose]); the cases
+ * mirror `Tests/GamePresentationTests/MiniMapTests.swift` with the same numbers.
+ */
+class MiniMap3DMathTest {
+    private val square = MiniMapBounds(0.0, 0.0, 4_000.0, 4_000.0)
+    private val squareProjection = MiniMapProjection(square, MiniMapSize(120.0, 120.0))
+    private val centre = MiniMapPoint(2_000.0, 2_000.0)
+
+    private fun assertPoint(actual: MiniMapPoint, x: Double, y: Double, label: String, accuracy: Double = 1e-6) {
+        assertEquals("$label x", x, actual.x, accuracy)
+        assertEquals("$label y", y, actual.y, accuracy)
+    }
+
+    private fun assertInside(points: List<MiniMapPoint>, size: MiniMapSize) {
+        for (p in points) {
+            assertTrue("finite $p", p.x.isFinite() && p.y.isFinite())
+            assertTrue("x >= 0: $p", p.x >= -1e-9)
+            assertTrue("x <= w: $p", p.x <= size.width + 1e-9)
+            assertTrue("y >= 0: $p", p.y >= -1e-9)
+            assertTrue("y <= h: $p", p.y <= size.height + 1e-9)
+        }
+    }
+
+    @Test
+    fun cone_pointsNorthEastSouthWest_clockwiseFromNorth() {
+        val fov = PI / 3
+        val north = squareProjection.cameraCone(centre, 0.0, fov, 1_000.0, arcSegments = 8)!!
+        assertPoint(north.apex, 60.0, 60.0, "north apex")
+        assertEquals(30.0, north.radius, 1e-6)
+        assertEquals(9, north.arcPoints.size)
+        assertEquals(10, north.polygon.size)
+        assertFalse(north.isApexClamped)
+        assertPoint(north.arcPoints[4], 60.0, 30.0, "north mid ray")
+        assertPoint(north.arcPoints[0], 45.0, 60 - 30 * cos(PI / 6), "north left edge")
+        assertPoint(north.arcPoints[8], 75.0, 60 - 30 * cos(PI / 6), "north right edge")
+
+        val east = squareProjection.cameraCone(centre, PI / 2, fov, 1_000.0, arcSegments = 8)!!
+        assertPoint(east.arcPoints[4], 90.0, 60.0, "east mid ray")
+        assertPoint(east.arcPoints[0], 60 + 30 * cos(PI / 6), 45.0, "east left edge")
+        assertPoint(east.arcPoints[8], 60 + 30 * cos(PI / 6), 75.0, "east right edge")
+
+        val south = squareProjection.cameraCone(centre, PI, fov, 1_000.0, arcSegments = 8)!!
+        val southNeg = squareProjection.cameraCone(centre, -PI, fov, 1_000.0, arcSegments = 8)!!
+        assertPoint(south.arcPoints[4], 60.0, 90.0, "south mid ray")
+        assertPoint(south.arcPoints[0], 75.0, 60 + 30 * cos(PI / 6), "south left edge")
+        assertPoint(south.arcPoints[8], 45.0, 60 + 30 * cos(PI / 6), "south right edge")
+        assertEquals(PI, south.heading, 1e-9)
+        assertEquals(PI, southNeg.heading, 1e-9)
+        assertPoint(southNeg.arcPoints[4], 60.0, 90.0, "south (-π) mid ray")
+
+        val west = squareProjection.cameraCone(centre, -PI / 2, fov, 1_000.0, arcSegments = 8)!!
+        val westWrapped = squareProjection.cameraCone(centre, 3 * PI / 2, fov, 1_000.0, arcSegments = 8)!!
+        assertPoint(west.arcPoints[4], 30.0, 60.0, "west mid ray")
+        assertPoint(west.arcPoints[0], 60 - 30 * cos(PI / 6), 75.0, "west left edge")
+        assertPoint(west.arcPoints[8], 60 - 30 * cos(PI / 6), 45.0, "west right edge")
+        assertEquals(-PI / 2, west.heading, 1e-9)
+        assertEquals(-PI / 2, westWrapped.heading, 1e-9)
+        assertPoint(westWrapped.arcPoints[4], 30.0, 60.0, "west (3π/2) mid ray")
+    }
+
+    @Test
+    fun cone_radiusClampsTo14AndToTheSmallMapsSides_andFovTo10To160Degrees() {
+        val bounds = MiniMapCameraCone.radiusBounds(squareProjection.size)
+        assertEquals(14.0, bounds.start, 0.0)
+        assertEquals(minOf(120 * 0.42, 120 * 0.65), bounds.endInclusive, 1e-9)
+
+        val near = squareProjection.cameraCone(centre, 0.0, PI / 3, 10.0)!!
+        val zero = squareProjection.cameraCone(centre, 0.0, PI / 3, 0.0)!!
+        assertEquals(MiniMapCameraCone.MINIMUM_RADIUS, near.radius, 1e-6)
+        assertEquals(MiniMapCameraCone.MINIMUM_RADIUS, zero.radius, 1e-6)
+        val mid = squareProjection.cameraCone(centre, 0.0, PI / 3, 1_000.0)!!
+        assertEquals(30.0, mid.radius, 1e-6)
+        val far = squareProjection.cameraCone(centre, 0.0, PI / 3, 200_000.0)!!
+        assertEquals(bounds.endInclusive, far.radius, 1e-6)
+        assertTrue(near.radius < mid.radius && mid.radius < far.radius)
+
+        // A long, thin map (Taiwan): the shorter side's 65 % caps the fan.
+        val thinRegion = MiniMapBounds(0.0, 0.0, 1_000.0, 10_000.0)
+        val thinSize = miniMapSize(thinRegion, 120.0)
+        assertEquals(MINI_MAP_SHORTEST_SIDE_DP, thinSize.width, 0.0)
+        val thinFar = MiniMapProjection(thinRegion, thinSize)
+            .cameraCone(MiniMapPoint(500.0, 5_000.0), 0.0, PI / 3, 500_000.0)!!
+        assertEquals(thinSize.width * MiniMapCameraCone.MAXIMUM_SHORTEST_SIDE_SHARE, thinFar.radius, 1e-6)
+
+        assertEquals(MiniMapCameraCone.MINIMUM_FIELD_OF_VIEW, squareProjection.cameraCone(centre, 0.0, 0.01, 1_000.0)!!.fieldOfView, 1e-6)
+        assertEquals(MiniMapCameraCone.MAXIMUM_FIELD_OF_VIEW, squareProjection.cameraCone(centre, 0.0, 3.1, 1_000.0)!!.fieldOfView, 1e-6)
+
+        // A map too small for 14: the lower bound follows the upper one down.
+        val tiny = MiniMapCameraCone.radiusBounds(MiniMapSize(20.0, 20.0))
+        assertEquals(tiny.endInclusive, tiny.start, 0.0)
+    }
+
+    @Test
+    fun cone_clipsAtTheEdges_clampsAnOutsideApex_andRejectsNaNAndInfinity() {
+        val size = squareProjection.size
+        val corner = squareProjection.cameraCone(MiniMapPoint(3_800.0, 200.0), PI / 4, PI / 2, 2_000.0)!!
+        assertFalse(corner.isApexClamped)
+        assertTrue(corner.polygon.size >= 3)
+        assertInside(listOf(corner.apex) + corner.arcPoints + corner.polygon, size)
+
+        val outside = squareProjection.cameraCone(MiniMapPoint(-5_000.0, 9_000.0), PI / 4, PI / 3, 1_000.0)!!
+        assertTrue(outside.isApexClamped)
+        assertPoint(outside.apex, 0.0, 120.0, "clamped apex")
+        assertInside(listOf(outside.apex) + outside.arcPoints + outside.polygon, size)
+
+        assertNull(squareProjection.cameraCone(MiniMapPoint(Double.NaN, 2_000.0), 0.0, 1.0, 500.0))
+        assertNull(squareProjection.cameraCone(MiniMapPoint(2_000.0, Double.POSITIVE_INFINITY), 0.0, 1.0, 500.0))
+        assertNull(squareProjection.cameraCone(centre, Double.NaN, 1.0, 500.0))
+        assertNull(squareProjection.cameraCone(centre, Double.NEGATIVE_INFINITY, 1.0, 500.0))
+        assertNull(squareProjection.cameraCone(centre, 0.0, Double.NaN, 500.0))
+        assertNull(squareProjection.cameraCone(centre, 0.0, 0.0, 500.0))
+        assertNull(squareProjection.cameraCone(centre, 0.0, -0.5, 500.0))
+        assertNull(squareProjection.cameraCone(centre, 0.0, 1.0, Double.NaN))
+        assertNull(squareProjection.cameraCone(centre, 0.0, 1.0, -1.0))
+        assertNull(squareProjection.cameraCone(centre, 0.0, 1.0, Double.POSITIVE_INFINITY))
+        assertNull(MiniMapProjection(square, MiniMapSize(0.0, 120.0)).cameraCone(centre, 0.0, 1.0, 500.0))
+
+        val fallback = squareProjection.worldPoint(MiniMapPoint(Double.NaN, Double.POSITIVE_INFINITY))
+        assertPoint(fallback, 2_000.0, 2_000.0, "non-finite tap goes to the centre")
+    }
+
+    @Test
+    fun tap_turnsIntoTheWorldPointUnderIt_andAnOutsideTapStopsAtTheEdge() {
+        val region = MiniMapBounds(1_000.0, 2_000.0, 9_000.0, 6_000.0)
+        val size = miniMapSize(region, 120.0)
+        assertEquals(MiniMapSize(120.0, 60.0), size)
+        val projection = MiniMapProjection(region, size)
+
+        val jumped = projection.worldPoint(MiniMapPoint(90.0, 15.0))
+        assertPoint(jumped, 7_000.0, 3_000.0, "tap")
+        val cone = projection.cameraCone(jumped, PI / 2, PI / 3, 1_000.0)!!
+        assertPoint(cone.apex, 90.0, 15.0, "apex back at the tap")
+        assertFalse(cone.isApexClamped)
+
+        assertPoint(projection.worldPoint(MiniMapPoint(-40.0, 200.0)), region.minX, region.maxY, "outside tap")
+    }
+
+    @Test
+    fun sutherlandHodgman_keepsAnInsidePolygon_andCutsOneCrossingAnEdge() {
+        val size = MiniMapSize(10.0, 10.0)
+        val inside = listOf(MiniMapPoint(1.0, 1.0), MiniMapPoint(9.0, 1.0), MiniMapPoint(5.0, 9.0))
+        assertEquals(inside, clipPolygonToRect(inside, size))
+
+        val crossing = listOf(MiniMapPoint(5.0, 5.0), MiniMapPoint(15.0, 5.0), MiniMapPoint(15.0, 8.0), MiniMapPoint(5.0, 8.0))
+        val clipped = clipPolygonToRect(crossing, size)
+        assertInside(clipped, size)
+        assertTrue(clipped.contains(MiniMapPoint(10.0, 5.0)))
+        assertTrue(clipped.contains(MiniMapPoint(10.0, 8.0)))
+        assertTrue(clipPolygonToRect(listOf(MiniMapPoint(20.0, 20.0), MiniMapPoint(30.0, 20.0), MiniMapPoint(25.0, 30.0)), size).isEmpty())
+        assertTrue(clipPolygonToRect(emptyList(), size).isEmpty())
+    }
+
+    @Test
+    fun heading_normalizesInto_minusPiExclusive_toPiInclusive() {
+        assertEquals(0.0, MiniMapCameraCone.normalizeHeading(0.0), 0.0)
+        assertTrue("-0 comes back as +0", 1.0 / MiniMapCameraCone.normalizeHeading(-0.0) > 0)
+        assertEquals(0.0, MiniMapCameraCone.normalizeHeading(2 * PI), 1e-12)
+        assertEquals(PI, MiniMapCameraCone.normalizeHeading(PI), 0.0)
+        assertEquals(PI, MiniMapCameraCone.normalizeHeading(-PI), 0.0)
+        assertEquals(-PI / 2, MiniMapCameraCone.normalizeHeading(7 * PI / 2), 1e-12)
+        assertEquals(PI / 4, MiniMapCameraCone.normalizeHeading(-7 * PI / 4), 1e-12)
+    }
+
+    @Test
+    fun pose_fromTheOrbitCamera_headingIsYaw_spanGrowsWithDistance_andBadValuesGiveNull() {
+        val orbit = CameraOrbitalState(
+            targetX = 195.0, targetY = 24.0, targetZ = 125.0,
+            yawDeg = 90.0, pitchDeg = 27.0, distance = 580.0,
+            viewportWidth = 1600, viewportHeight = 900,
+        )
+        val pose = MiniMapCameraPose.fromOrbit(orbit)!!
+        assertPoint(pose.position, 195.0, 125.0, "ground target")
+        assertEquals(PI / 2, pose.heading, 1e-12)
+        // 42° tall at 16:9 is about 69.5° wide.
+        assertEquals(2 * kotlin.math.atan(kotlin.math.tan(Math.toRadians(21.0)) * 1600.0 / 900.0), pose.horizontalFieldOfView, 1e-12)
+        assertTrue(pose.viewRadiusWorld > 0)
+
+        val further = MiniMapCameraPose.fromOrbit(orbit.copy(distance = 1_160.0))!!
+        assertEquals(pose.viewRadiusWorld * 2, further.viewRadiusWorld, 1e-6)
+
+        // Straight down (pitch 90°): the span is the view's own width on the ground.
+        val down = MiniMapCameraPose.fromOrbit(orbit.copy(pitchDeg = 90.0, viewportWidth = 900))!!
+        assertEquals(2 * 580.0 * kotlin.math.tan(Math.toRadians(21.0)), down.viewRadiusWorld, 1e-6)
+
+        // The orbit camera's eye sits behind the target: yaw -90° looks west.
+        assertEquals(-PI / 2, MiniMapCameraPose.fromOrbit(orbit.copy(yawDeg = -90.0))!!.heading, 1e-12)
+        assertEquals(PI / 2, MiniMapCameraPose.fromOrbit(orbit.copy(yawDeg = 450.0))!!.heading, 1e-12)
+
+        assertNull(MiniMapCameraPose.fromOrbit(orbit.copy(targetX = Double.NaN)))
+        assertNull(MiniMapCameraPose.fromOrbit(orbit.copy(yawDeg = Double.POSITIVE_INFINITY)))
+        assertNull(MiniMapCameraPose.fromOrbit(orbit.copy(distance = 0.0)))
+        assertNull(MiniMapCameraPose.fromOrbit(orbit.copy(distance = Double.NaN)))
+        // A zero viewport counts as 1×1 instead of dividing by zero.
+        assertNotNull(MiniMapCameraPose.fromOrbit(orbit.copy(viewportWidth = 0, viewportHeight = 0)))
+    }
+
+    @Test
+    fun content_readsTrackPiecesThroughAFitToTheStations_andSkipsDepotsAndBadRows() {
+        // Scene metres = (lon − 121) × 100 000 east, (25 − lat) × 110 000 south.
+        fun station(lon: Double, lat: Double, depot: Boolean = false) = StationPlace(
+            name = "s", longitude = lon, latitude = lat, isDepot = depot,
+            sceneX = ((lon - 121.0) * 100_000).toFloat(), sceneZ = ((25.0 - lat) * 110_000).toFloat(),
+        )
+        val stations = listOf(station(121.0, 25.0), station(121.02, 24.99), station(121.01, 24.98, depot = true))
+        val fit = LonLatToScene.fit(stations)!!
+        assertPoint(fit.project(121.03, 24.97), 3_000.0, 3_300.0, "fitted", accuracy = 0.5)
+
+        val tracks = doubleArrayOf(
+            2.0, 121.0, 25.0, 121.02, 24.99,
+            1.0, 121.0, 25.0, // one point: not a line
+            3.0, 121.0, 25.0, Double.NaN, 24.99, 121.01, 24.98, // the NaN point is dropped, two are left
+        )
+        val content = MiniMap3DContent.from(tracks, stations)!!
+        assertEquals(2, content.tracks.size)
+        assertEquals(4, content.tracks[1].size)
+        assertEquals(2, content.stations.size)
+        assertTrue(content.hasContent)
+        assertTrue(content.region.minX < 0 && content.region.maxX > 2_000)
+
+        // A truncated array stops instead of reading past its end.
+        assertEquals(0, MiniMap3DContent.from(doubleArrayOf(5.0, 121.0, 25.0), stations)!!.tracks.size)
+        // No scene positions read (all zero): no fit, stations only.
+        val flat = stations.map { StationPlace(it.name, it.longitude, it.latitude, it.isDepot) }
+        assertNull(LonLatToScene.fit(flat))
+        assertEquals(0, MiniMap3DContent.from(tracks, flat)!!.tracks.size)
+        assertNull(MiniMap3DContent.from(DoubleArray(0), emptyList()))
+    }
+
+    @Test
+    fun bounds_padTheContent_andKeepAMinimumSpan() {
+        val one = MiniMapBounds.enclosing(listOf(MiniMapPoint(100.0, 200.0)))!!
+        assertEquals(MiniMapBounds.MINIMUM_SPAN * (1 + 2 * MiniMapBounds.CONTENT_MARGIN_FRACTION), one.width, 1e-9)
+        assertEquals(100.0, (one.minX + one.maxX) / 2, 1e-9)
+        assertNull(MiniMapBounds.enclosing(listOf(MiniMapPoint(Double.NaN, 1.0))))
+        val wide = MiniMapBounds.enclosing(listOf(MiniMapPoint(0.0, 0.0), MiniMapPoint(10_000.0, 100.0)))!!
+        assertEquals(10_000 * 1.12, wide.width, 1e-6)
+        assertEquals(600 * 1.12, wide.height, 1e-6)
+    }
+
+    @Test
+    fun placement_avoidsTheDockTheSideCardTheRailAndTheHinge() {
+        // Tablet, nothing open: trailing, above the 82 dp dock.
+        val tablet = resolveMiniMap3DPlacement(HudLayoutMode.TABLET_FOLDABLE_DOCK, HudPanel.NONE, false, false, 1280.dp, 800.dp)
+        assertTrue(tablet.visible)
+        assertEquals(MiniMap3DCorner.BOTTOM_END, tablet.corner)
+        assertEquals(82.dp, tablet.verticalMargin)
+        assertEquals(168.dp, tablet.longestSide)
+        // Side card open on the trailing edge: the small map moves to the leading corner.
+        val tabletPanel = resolveMiniMap3DPlacement(HudLayoutMode.TABLET_FOLDABLE_DOCK, HudPanel.LINES, false, false, 1280.dp, 800.dp)
+        assertEquals(MiniMap3DCorner.BOTTOM_START, tabletPanel.corner)
+        // Tabletop: top half, below the top HUD, above the hinge.
+        val tabletop = resolveMiniMap3DPlacement(
+            HudLayoutMode.TABLET_FOLDABLE_DOCK, HudPanel.NONE, false, false, 1024.dp, 768.dp,
+            foldPosture = FoldPostureInfo(isSeparating = true, isTabletop = true, hingeBoundsTopDp = 380.dp, hingeBoundsBottomDp = 388.dp),
+        )
+        assertEquals(MiniMap3DCorner.TOP_END, tabletop.corner)
+        assertTrue(tabletop.verticalMargin + tabletop.longestSide <= 380.dp)
+        // Book posture: no wider than the pane it sits in.
+        val book = resolveMiniMap3DPlacement(
+            HudLayoutMode.TABLET_FOLDABLE_DOCK, HudPanel.NONE, false, false, 800.dp, 700.dp,
+            foldPosture = FoldPostureInfo(isSeparating = true, isBookMode = true, hingeBoundsLeftDp = 700.dp, hingeBoundsRightDp = 710.dp),
+        )
+        assertFalse("a 90 dp trailing pane minus margins is too narrow", book.visible)
+        val bookWide = resolveMiniMap3DPlacement(
+            HudLayoutMode.TABLET_FOLDABLE_DOCK, HudPanel.NONE, false, false, 800.dp, 700.dp,
+            foldPosture = FoldPostureInfo(isSeparating = true, isBookMode = true, hingeBoundsLeftDp = 395.dp, hingeBoundsRightDp = 405.dp),
+        )
+        assertTrue(bookWide.visible)
+        assertTrue("stays in the trailing pane", bookWide.longestSide <= 800.dp - 405.dp - 28.dp)
+
+        // Phone landscape: leading bottom, clear of the trailing rail.
+        val rail = resolveMiniMap3DPlacement(HudLayoutMode.PHONE_LANDSCAPE_RAIL, HudPanel.NONE, false, false, 866.dp, 393.dp)
+        assertEquals(MiniMap3DCorner.BOTTOM_START, rail.corner)
+        assertEquals(120.dp, rail.longestSide)
+
+        // Narrow: above the dock; gone while the bottom drawer is open.
+        val narrow = resolveMiniMap3DPlacement(HudLayoutMode.NARROW_BOTTOM_SHEET, HudPanel.NONE, false, false, 393.dp, 866.dp)
+        assertEquals(MiniMap3DCorner.BOTTOM_END, narrow.corner)
+        assertEquals(84.dp, narrow.verticalMargin)
+        assertFalse(resolveMiniMap3DPlacement(HudLayoutMode.NARROW_BOTTOM_SHEET, HudPanel.STATIONS, false, false, 393.dp, 866.dp).visible)
+        assertEquals(100.dp, resolveMiniMap3DPlacement(HudLayoutMode.NARROW_BOTTOM_SHEET, HudPanel.NONE, false, false, 393.dp, 866.dp, fontScale = 1.5f).verticalMargin)
+
+        // Following a train or with the HUD hidden (as iOS): not shown.
+        assertFalse(resolveMiniMap3DPlacement(HudLayoutMode.TABLET_FOLDABLE_DOCK, HudPanel.NONE, false, true, 1280.dp, 800.dp).visible)
+        assertFalse(resolveMiniMap3DPlacement(HudLayoutMode.TABLET_FOLDABLE_DOCK, HudPanel.NONE, true, false, 1280.dp, 800.dp).visible)
+        // Too short a window for a 96 dp map: not shown.
+        assertFalse(resolveMiniMap3DPlacement(HudLayoutMode.NARROW_BOTTOM_SHEET, HudPanel.NONE, false, false, 400.dp, 250.dp).visible)
+        // Every shown map is at least 96 dp and has room for the 44 dp button.
+        for (p in listOf(tablet, tabletPanel, tabletop, rail, narrow)) {
+            assertTrue(p.longestSide >= MINI_MAP_3D_MIN_LONGEST_SIDE_DP)
+            assertTrue(p.longestSide >= MINI_MAP_3D_BUTTON_SIZE_DP)
+        }
+    }
+}

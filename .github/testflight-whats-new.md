@@ -1,26 +1,26 @@
-0.7.0 (175) 測試重點
+0.7.0 (176) 測試重點
 
 這版新增：
-- 台灣實景地圖一次新增三條路線：台鐵南迴線（枋寮至臺東，含枋寮留置線與藍皮解憂號專屬藍色車廂）、台中捷運綠線（含北屯機廠）與高雄捷運橘線（含大寮機廠）。
-- 路線總覽直接顯示營運時間並支援一鍵設定首末班車；四軌路段新增快慢線股道選擇與停靠設定。
-- 複線閉塞區間調度升級：前車停靠車站且將續行時，後車可推進至站外最後安全閉塞分界點等候，不再留在前一站空等。
-- 3D 地圖與拍照模式新增建築剖面透視；展示櫃新增名鐵 2200 系，並精修關西與名古屋五款列車轉向架（大阪地鐵 30000A、20 系、名鐵 2000、青波線 1000、名古屋 N1000）。
-- 營運與財務面板全面接入：車站選擇性車門引導、體感延誤 3.01 倍與容量洞察、假日尖峰預估、交通圖例單線瓶頸、運行圖異常偵測、折返整備、季節觀光專列、高鐵航空比價、電子票證拆帳摘要與離線地圖空間管理。
+- 台灣實景地圖新增三條路線與七座專屬 3D 站房：台鐵屏東線（新左營至枋寮，附潮州基地）、高雄捷運紅線（附南、北機廠）與環狀線（附十四張機廠），以及屏東、潮州、枋寮、太麻里、大武、鳳林與知本七座車站模型。
+- 京阪神 3D 地圖新增京都嵐山渡月橋與東寺五重塔，並精修 JR 東海 313 系、名古屋市營 2000 形與大阪地鐵 22 系轉向架細節。
+- 3D 畫面與音景升級：新增帶即時視野扇形的角落小地圖、遠景地平線自然淡出與白模俯瞰模式，並加入都會與港灣環境音景及施工拆除音效。
+- 3D 微縮城鎮大幅翻新：更新街景道具、救急與工程車輛、海港船隊與橋式龍門吊、商店街廓、公共廳舍，以及住宅與北歐民宅模型。
+- 營運與規劃面板全面擴充：接入高鐵與新幹線發車看板、貨運牽引噸位與調車、機場機坪折返、區間中斷公車接駁、待避線緩急接續、電氣化供電中性區間、單線與號誌降級保安、多線藍圖試算及存檔健康檢查。
 
 修好了：
-- 修正東部與南迴單線對向長途車卡死、回送進機廠受阻及臺東站換股互鎖問題。
-- 修正日文路線容量上限敘述，並補齊離線地圖快取所需的磁碟空間隱私宣告。
+- 優化 3D 小地圖鏡頭更新節流與結構化取消、精簡窄螢幕運行圖與車隊總覽排版，並改善各顧問面板背景載入與跨區幣別顯示。
+- 修正日文鐵道用語與各區電子票證名稱（ICOCA／SUGOCA／Waltti）、補上略過教學後的接續提示，並改善橫向拍照控制列與存檔摘要邊界判斷。
 
 請幫忙看：
-- 台灣地圖試玩南迴線（與臺東線同站轉乘）、中捷綠線與高捷橘線；在路線總覽測試首末班車一鍵設定、複線閉塞跟車推進，以及 3D 建築剖面透視與各營運洞察面板。若遇問題請用 TestFlight 截圖回饋。
+- 台灣地圖試玩屏東線、高雄捷運紅線與環狀線，順道造訪屏東至知本七座新 3D 站房與京阪神渡月橋、東寺五重塔；在 3D 測試角落小地圖視野扇形、白模俯瞰模式、都會港灣環境音與全新城鎮建築，並檢視各項營運顧問面板。若遇問題請用 TestFlight 截圖回饋。
 
-What's new in 0.7.0 (175)
-- Taiwan real-world map adds three new lines: TRA South-Link Line (Fangliao to Taitung with Fangliao sidings and Breezy Blue 6-car coaches), Taichung Metro Green Line (with Beitun Depot), and Kaohsiung Metro Orange Line (with Daliao Depot).
-- Lines list now shows operating hours with one-tap first and last train setup, and quad-track corridors let you pick local or express tracks.
-- Double-track block sections now let following trains advance to the last clear block boundary outside a station behind an active dwelling train instead of waiting at the previous stop.
-- 3D map and photo mode add a building cutaway view; Meitetsu 2200 joins the showcase, and five Kansai and Nagoya trains receive bogie refinements.
-- Wired station SDO guides, perceived 3.01x delay and hourly capacity insights, holiday surge forecasts, traffic bottleneck details, diagram anomaly checks, turnaround crew advice, seasonal special train boards, HSR-air fare advice, IC clearing summaries, and offline map cache budgets.
+What's new in 0.7.0 (176)
+- Taiwan real-world map adds three new lines and seven custom 3D stations: TRA Pingtung Line (Xinzuoying to Fangliao with Chaozhou Depot), Kaohsiung Metro Red Line (South and North Depots), and Circular Line (Shisizhang Depot), plus custom 3D buildings for Pingtung, Chaozhou, Fangliao, Taimali, Dawu, Fenglin, and Zhiben.
+- Kansai 3D map adds Kyoto's Arashiyama Togetsukyo Bridge and Toji Five-Story Pagoda, and refines bogies on JR Central 313, Nagoya Subway 2000, and Osaka Metro 22.
+- 3D view and audio upgrade: corner overview minimap with live viewing cone, natural far-horizon fade, optional Clay Overview mode, and urban and harbor ambience with worksite sound effects.
+- Miniature 3D scenery refresh: new street furniture and market/park props, emergency and works vehicles, harbor fleet, gantry cranes, piers, commercial shops, civic halls, and residential and Nordic houses.
+- New operations and planning panels: Shinkansen/HSR departure board, freight tonnage and shunting, airport apron turnaround, rail-replacement bus bridges, overtake loops, traction power neutral sections, degraded signal advice, multi-line blueprint planner, and save health checks.
 Fixed:
-- Single-track head-on waits, depot return blocking, and Taitung berth deadlocks on Taiwan's eastern and southern lines.
-- Japanese capacity limit phrasing and disk space privacy declaration for offline map storage.
-Please test the new Taiwan lines, first and last train setup, double-track block advance, 3D building cutaway, and new operational insight panels. Report issues with TestFlight screenshot feedback.
+- Throttled 3D minimap camera updates, tidied compact train diagram and fleet layouts, and improved advisor panel background loading and cross-region currency display.
+- Refined Japanese railway terminology and regional IC card labels, added a tutorial skip resume hint, and fixed horizontal photo bar and save summary edge cases.
+Please test the new Taiwan lines and 3D stations, Kyoto landmarks, 3D corner minimap, Clay Overview mode, urban/harbor audio, refreshed 3D city scenery, and new operational advisor panels. Report issues with TestFlight screenshot feedback.
