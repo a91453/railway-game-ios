@@ -133,53 +133,29 @@ DEFAULT_ALLOWLIST: dict[str, dict[str, AllowlistEntry]] = {
             1,
             "Explicit fallback when whole-yen rounding hides a sub-yen shortfall (.centsText(in: .twd))",
         ),
-        "Sources/GamePresentation/TrackClosureBusBridgeAdvisor.swift": AllowlistEntry(
-            1,
-            "Temporary: hardcoded .moneyText(in: .twd) in settlementText; remove once Decision 1655 lands",
-        ),
     },
     RULE_A11Y_TEXT: {
         "RailwayGameApp/Views/LinesPanel.swift": AllowlistEntry(
             2,
             "Legacy system-locale accessibilityLabel Text literals (lines 2601 ternary & 4735)",
         ),
-        "RailwayGameApp/Views/MiniMapView.swift": AllowlistEntry(
-            1,
-            "Temporary: collapsedButton uses Text(\"Overview Map\"); tighten to 0 once localized via language.text",
-        ),
     },
     RULE_DETACHED_TASK: {
         "RailwayGameApp/App/FrameTimeRecorder.swift": AllowlistEntry(1, "Legacy baseline"),
         "RailwayGameApp/App/MapPackDownloader.swift": AllowlistEntry(5, "Legacy baseline"),
         "RailwayGameApp/Views/AmbientModeView.swift": AllowlistEntry(1, "Legacy baseline"),
-        "RailwayGameApp/Views/EconomyPanel.swift": AllowlistEntry(
-            1,
-            "Temporary: corridorCompetitionInsight Task.detached lacks cancellation handler",
-        ),
         "RailwayGameApp/Views/FrameTimeBenchView.swift": AllowlistEntry(1, "Legacy baseline"),
         "RailwayGameApp/Views/LoadChartViews.swift": AllowlistEntry(1, "Legacy baseline"),
         "RailwayGameApp/Views/Map3D/Map3DPhotoMode.swift": AllowlistEntry(1, "Legacy baseline"),
-        "RailwayGameApp/Views/Map3D/Map3DPreviewScreen.swift": AllowlistEntry(
-            1,
-            "Temporary: MiniMap rebuild Task.detached lacks cancellation handler",
-        ),
         "RailwayGameApp/Views/Map3D/Map3DSceneStreaming.swift": AllowlistEntry(3, "Legacy baseline"),
         "RailwayGameApp/Views/Map3D/Map3DTrainFeed.swift": AllowlistEntry(2, "Legacy baseline"),
         "RailwayGameApp/Views/MapView.swift": AllowlistEntry(9, "Legacy baseline"),
-        "RailwayGameApp/Views/NetworkFlowSheet.swift": AllowlistEntry(
-            3,
-            "Legacy baseline + TrackClosureBusBridgeAdvisor Task.detached lacking cancellation handler",
-        ),
         "RailwayGameApp/Views/PostcardView.swift": AllowlistEntry(2, "Legacy baseline"),
         "RailwayGameApp/Views/SettingsView.swift": AllowlistEntry(2, "Legacy baseline"),
         "RailwayGameApp/Views/SharedNetworkViews.swift": AllowlistEntry(2, "Legacy baseline"),
         "RailwayGameApp/Views/StationPairDrawer.swift": AllowlistEntry(1, "Legacy baseline"),
         "RailwayGameApp/Views/StationPanel.swift": AllowlistEntry(2, "Legacy baseline"),
         "RailwayGameApp/Views/StationStampPassportView.swift": AllowlistEntry(1, "Legacy baseline"),
-        "RailwayGameApp/Views/TrainControls.swift": AllowlistEntry(
-            1,
-            "Temporary: FreightTonnageShuntingAdvisor Task.detached lacks cancellation handler",
-        ),
         "RailwayGameApp/Views/TrainPortraitView.swift": AllowlistEntry(1, "Legacy baseline"),
         "RailwayGameApp/Views/TrainRosterView.swift": AllowlistEntry(1, "Legacy baseline"),
     },
