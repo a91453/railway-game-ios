@@ -909,6 +909,7 @@ Its {0} {1} sold with it, for {2}.	その列車{0}本も一緒に{2}で売却さ
 Iwakuni Kintaikyo Airport	岩国錦帯橋空港
 JR Central 313 series	JR東海 313系
 JR Central 315 series	JR東海 315系
+JR East E233-1000 series	JR東日本 E233系1000番台
 JR East E235 series	JR東日本 E235系
 JR Kyushu ASO BOY!	JR九州 あそぼーい！
 JR Kyushu Ibusuki no Tamatebako	JR九州 指宿のたまて箱

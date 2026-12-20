@@ -1621,5 +1621,38 @@ enum Map3DTrainDoorTable {
             Door(x: 1.76...3.06, z: 1.14...2.9, side: 1, wall: 1.341, left: 1528..<1588),
             Door(x: 6.58...7.88, z: 1.14...2.9, side: 1, wall: 1.341, left: 1588..<1648),
         ],
+        // Decision 1695: the E233 series 1000, 1 cm inside the recessed door
+        // glass: four 1.30 m double doors a side on every car, the cab's
+        // fourth further back behind the crew door.
+        "jreast-e233-1000-cab": [
+            Door(x: -7.88 ... -6.58, z: 1.14...2.9, side: -1, wall: 1.378, right: 1682..<1750),
+            Door(x: -3.06 ... -1.76, z: 1.14...2.9, side: -1, wall: 1.378, right: 1750..<1818),
+            Door(x: 1.76...3.06, z: 1.14...2.9, side: -1, wall: 1.378, right: 1818..<1886),
+            Door(x: 5.5...6.8, z: 1.14...2.9, side: -1, wall: 1.378, right: 1886..<1954),
+            Door(x: -7.88 ... -6.58, z: 1.14...2.9, side: 1, wall: 1.378, left: 1954..<2022),
+            Door(x: -3.06 ... -1.76, z: 1.14...2.9, side: 1, wall: 1.378, left: 2022..<2090),
+            Door(x: 1.76...3.06, z: 1.14...2.9, side: 1, wall: 1.378, left: 2090..<2158),
+            Door(x: 5.5...6.8, z: 1.14...2.9, side: 1, wall: 1.378, left: 2158..<2226),
+        ],
+        "jreast-e233-1000-mid": [
+            Door(x: -7.88 ... -6.58, z: 1.14...2.9, side: -1, wall: 1.378, right: 1112..<1180),
+            Door(x: -3.06 ... -1.76, z: 1.14...2.9, side: -1, wall: 1.378, right: 1180..<1248),
+            Door(x: 1.76...3.06, z: 1.14...2.9, side: -1, wall: 1.378, right: 1248..<1316),
+            Door(x: 6.58...7.88, z: 1.14...2.9, side: -1, wall: 1.378, right: 1316..<1384),
+            Door(x: -7.88 ... -6.58, z: 1.14...2.9, side: 1, wall: 1.378, left: 1384..<1452),
+            Door(x: -3.06 ... -1.76, z: 1.14...2.9, side: 1, wall: 1.378, left: 1452..<1520),
+            Door(x: 1.76...3.06, z: 1.14...2.9, side: 1, wall: 1.378, left: 1520..<1588),
+            Door(x: 6.58...7.88, z: 1.14...2.9, side: 1, wall: 1.378, left: 1588..<1656),
+        ],
+        "jreast-e233-1000-mid-panto": [
+            Door(x: -7.88 ... -6.58, z: 1.14...2.9, side: -1, wall: 1.378, right: 1112..<1180),
+            Door(x: -3.06 ... -1.76, z: 1.14...2.9, side: -1, wall: 1.378, right: 1180..<1248),
+            Door(x: 1.76...3.06, z: 1.14...2.9, side: -1, wall: 1.378, right: 1248..<1316),
+            Door(x: 6.58...7.88, z: 1.14...2.9, side: -1, wall: 1.378, right: 1316..<1384),
+            Door(x: -7.88 ... -6.58, z: 1.14...2.9, side: 1, wall: 1.378, left: 1384..<1452),
+            Door(x: -3.06 ... -1.76, z: 1.14...2.9, side: 1, wall: 1.378, left: 1452..<1520),
+            Door(x: 1.76...3.06, z: 1.14...2.9, side: 1, wall: 1.378, left: 1520..<1588),
+            Door(x: 6.58...7.88, z: 1.14...2.9, side: 1, wall: 1.378, left: 1588..<1656),
+        ],
     ]
 }
