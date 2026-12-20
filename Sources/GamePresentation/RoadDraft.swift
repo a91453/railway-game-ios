@@ -492,6 +492,7 @@ extension GameSession {
             }
             guard done != nil else { return false }
             clearRoadDraft()
+            playSound?(.dismantled)
             return true
         }
         guard let shown = roadPreview, shown.canBuild else { return false }
@@ -524,6 +525,7 @@ extension GameSession {
         }
         guard done != nil else { return false }
         clearRoadDraft()
+        playSound?(.heavyWorks)
         return true
     }
 

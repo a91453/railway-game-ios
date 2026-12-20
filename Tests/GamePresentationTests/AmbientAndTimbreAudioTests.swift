@@ -116,12 +116,99 @@ final class AmbientAndTimbreAudioTests: XCTestCase {
         }
     }
 
-    // MARK: - PR-A1: BiomeAmbienceSound
+    func testDecision1652UrbanHarborAndWorksAudioAssetsRegisteredAndValid() throws {
+        let root = Self.repoRoot
+        let manifestData = try Data(contentsOf: root.appendingPathComponent("tools/audio/manifest.json"))
+        let manifest = try XCTUnwrap(JSONSerialization.jsonObject(with: manifestData) as? [String: Any])
+        let entries = try XCTUnwrap(manifest["files"] as? [[String: Any]])
+        let byFile = Dictionary(uniqueKeysWithValues: entries.compactMap { entry in
+            (entry["file"] as? String).map { ($0, entry) }
+        })
+        let placedData = try Data(contentsOf: root.appendingPathComponent("tools/audio/placed.json"))
+        let placed = try XCTUnwrap(JSONSerialization.jsonObject(with: placedData) as? [String: Any])
+        let placedEntries = try XCTUnwrap(placed["files"] as? [[String: Any]])
+        let placedByFile = Dictionary(uniqueKeysWithValues: placedEntries.compactMap { entry in
+            (entry["file"] as? String).map { ($0, entry) }
+        })
+        let project = try String(
+            contentsOf: root.appendingPathComponent("RailwayGameApp/RailwayGame.xcodeproj/project.pbxproj"),
+            encoding: .utf8
+        )
 
-    func testBiomeAmbienceZonesPeriodsMountainWindAndStreamLayer() {
+        let expected: [(String, String, Bool)] = [
+            ("env-urban-bed.m4a", "ambience", true),
+            ("env-harbor-bed.m4a", "ambience", true),
+            ("env-urban-accent-01.m4a", "ambience", false),
+            ("env-urban-accent-02.m4a", "ambience", false),
+            ("env-harbor-accent-01.m4a", "ambience", false),
+            ("works-demolish.wav", "sound", false),
+            ("works-dismantle.wav", "sound", false),
+            ("works-heavy-place.wav", "sound", false),
+        ]
+
+        var totalBytes = 0
+        for (filename, kind, isLoop) in expected {
+            let audioURL = root.appendingPathComponent("RailwayGameApp/Resources/Audio/\(filename)")
+            XCTAssertTrue(FileManager.default.fileExists(atPath: audioURL.path), "missing audio file \(filename)")
+            let data = try Data(contentsOf: audioURL)
+            totalBytes += data.count
+            XCTAssertGreaterThan(data.count, 0, filename)
+            if filename.hasSuffix(".wav") {
+                XCTAssertEqual(String(decoding: data.prefix(4), as: UTF8.self), "RIFF", filename)
+            } else {
+                XCTAssertEqual(String(decoding: data.dropFirst(4).prefix(4), as: UTF8.self), "ftyp", filename)
+            }
+            let entry = try XCTUnwrap(byFile[filename], "missing manifest entry \(filename)")
+            XCTAssertEqual(entry["kind"] as? String, kind, filename)
+            let sha = try XCTUnwrap(entry["sha256"] as? String, filename)
+            XCTAssertEqual(sha.count, 64, filename)
+            let placedRecord = try XCTUnwrap(placedByFile[filename], "missing placed.json entry \(filename)")
+            XCTAssertEqual(placedRecord["decision"] as? Int, 1652, filename)
+            let provenance = try XCTUnwrap(placedRecord["provenance"] as? [String: String], filename)
+            XCTAssertFalse((provenance["made"] ?? "").isEmpty, filename)
+            XCTAssertFalse((provenance["by"] ?? "").isEmpty, filename)
+            XCTAssertFalse((provenance["date"] ?? "").isEmpty, filename)
+            XCTAssertFalse((provenance["license"] ?? "").isEmpty, filename)
+            if isLoop {
+                XCTAssertNotNil(entry["loopSeam"], filename)
+            } else {
+                XCTAssertEqual(entry["endLevel"] as? Double, 0.0, filename)
+            }
+            if filename.hasSuffix(".m4a") {
+                let lufs = try XCTUnwrap(entry["loudnessLufs"] as? Double, filename)
+                XCTAssertEqual(lufs, -22.0, accuracy: 0.5, filename)
+            } else {
+                let peak = try XCTUnwrap(entry["peakDbfs"] as? Double, filename)
+                XCTAssertLessThanOrEqual(peak, -3.0, filename)
+            }
+            XCTAssertTrue(project.contains("\(filename) in Resources"), "missing pbxproj registration \(filename)")
+        }
+        XCTAssertLessThanOrEqual(totalBytes, 1_800_000, "new audio assets must stay within 1.8 MB budget")
+    }
+
+    // MARK: - PR-A1 + Decision 1652: BiomeAmbienceSound
+
+    func testBiomeAmbienceZonesPeriodsMountainWindAndStreamLayer() throws {
         for period in MusicMoodPeriod.allCases {
-            XCTAssertNil(BiomeAmbienceSound.primaryBed(for: .metro, period: period))
-            XCTAssertNil(
+            XCTAssertEqual(BiomeAmbienceSound.primaryBed(for: .metro, period: period), .urbanBed)
+            let metro = try XCTUnwrap(
+                BiomeAmbienceSound.of(
+                    zone: .metro,
+                    period: period,
+                    weather: .clear,
+                    is3D: true,
+                    speed: .x1,
+                    isPaused: false,
+                    inCab: false,
+                    overWaterBridge: false
+                )
+            )
+            XCTAssertEqual(metro.primaryBed, .urbanBed)
+            XCTAssertEqual(metro.primaryVolume, 1.0, accuracy: 1e-9)
+            XCTAssertNil(metro.streamBed)
+            XCTAssertEqual(metro.accents, [.urban01, .urban02])
+
+            let metroWater = try XCTUnwrap(
                 BiomeAmbienceSound.of(
                     zone: .metro,
                     period: period,
@@ -133,7 +220,13 @@ final class AmbientAndTimbreAudioTests: XCTestCase {
                     overWaterBridge: true
                 )
             )
+            XCTAssertEqual(metroWater.primaryBed, .urbanBed)
+            XCTAssertEqual(metroWater.streamBed, .harborBed)
+            XCTAssertEqual(metroWater.streamVolume, BiomeAmbienceSound.streamLayerScale, accuracy: 1e-9)
+            XCTAssertEqual(metroWater.accents, [.urban01, .urban02, .harbor01])
+
             XCTAssertEqual(BiomeAmbienceSound.primaryBed(for: .coastal, period: period), .coastalBed)
+            XCTAssertEqual(BiomeAmbienceSound.primaryBed(for: .coastal, period: period, isHarbor: true), .harborBed)
             XCTAssertEqual(BiomeAmbienceSound.primaryBed(for: .nordic, period: period), .mountainWind)
             XCTAssertNil(BiomeAmbienceSound.secondaryBed(for: .nordic, period: period))
         }
@@ -151,16 +244,72 @@ final class AmbientAndTimbreAudioTests: XCTestCase {
 
         XCTAssertEqual(BiomeAmbienceSound.streamBed(for: .mountain, overWaterBridge: true), .streamBed)
         XCTAssertEqual(BiomeAmbienceSound.streamBed(for: .nordic, overWaterBridge: true), .streamBed)
+        XCTAssertEqual(BiomeAmbienceSound.streamBed(for: .metro, overWaterBridge: true), .harborBed)
+        XCTAssertNil(BiomeAmbienceSound.streamBed(for: .metro, overWaterBridge: false))
         XCTAssertNil(BiomeAmbienceSound.streamBed(for: .mountain, overWaterBridge: false))
         XCTAssertNil(BiomeAmbienceSound.streamBed(for: .coastal, overWaterBridge: true))
         XCTAssertNil(BiomeAmbienceSound.streamBed(for: .countryside, overWaterBridge: true))
 
+        XCTAssertEqual(BiomeAmbienceSound.accents(for: .metro, period: .day, isWet: false), [.urban01, .urban02])
+        XCTAssertEqual(BiomeAmbienceSound.accents(for: .metro, period: .day, isWet: true), [])
+        XCTAssertEqual(BiomeAmbienceSound.accents(for: .metro, period: .day, isWet: false, isHarbor: true), [.urban01, .urban02, .harbor01])
         XCTAssertEqual(BiomeAmbienceSound.accents(for: .coastal, period: .night, isWet: true), [.wave01, .wave02, .wave03])
+        XCTAssertEqual(BiomeAmbienceSound.accents(for: .coastal, period: .day, isWet: false, isHarbor: true), [.wave01, .wave02, .wave03, .harbor01])
         XCTAssertEqual(BiomeAmbienceSound.accents(for: .countryside, period: .day, isWet: false), [.bird01, .bird02, .bird03, .bird04])
         XCTAssertEqual(BiomeAmbienceSound.accents(for: .countryside, period: .day, isWet: true), [])
         XCTAssertEqual(BiomeAmbienceSound.accents(for: .mountain, period: .night, isWet: false), [.owl01])
         XCTAssertEqual(BiomeAmbienceSound.accents(for: .mountain, period: .night, isWet: true), [])
         XCTAssertEqual(BiomeAmbienceSound.accents(for: .nordic, period: .day, isWet: false), [])
+
+        XCTAssertTrue(BiomeAmbienceSound.isHarborPlace(CurrentPlaceName(primary: "基隆港", secondary: "基隆市", kind: .place)))
+        XCTAssertTrue(BiomeAmbienceSound.isHarborPlace(CurrentPlaceName(primary: "Victoria Harbour", secondary: "Hong Kong", kind: .place)))
+        XCTAssertFalse(BiomeAmbienceSound.isHarborPlace(CurrentPlaceName(primary: "台北車站", secondary: "中正區", kind: .station)))
+        XCTAssertFalse(BiomeAmbienceSound.isHarborPlace(nil))
+    }
+
+    func testMetroPlatformAmbienceDuckingWithin120Metres() throws {
+        XCTAssertEqual(BiomeAmbienceSound.platformDuckGain(for: .metro, platformAmbience: nil), 1.0, accuracy: 1e-9)
+        XCTAssertEqual(
+            BiomeAmbienceSound.platformDuckGain(for: .coastal, platformAmbience: PlatformAmbienceSound(volume: 1.0)),
+            1.0,
+            accuracy: 1e-9
+        )
+        XCTAssertEqual(
+            BiomeAmbienceSound.platformDuckGain(for: .metro, platformAmbience: PlatformAmbienceSound(volume: 1.0)),
+            BiomeAmbienceSound.platformDuckMinGain,
+            accuracy: 1e-9
+        )
+        let midDuck = BiomeAmbienceSound.platformDuckGain(for: .metro, platformAmbience: PlatformAmbienceSound(volume: 0.5))
+        XCTAssertEqual(midDuck, pow(10.0, -3.0 / 20.0), accuracy: 1e-9)
+
+        let unducked = try XCTUnwrap(
+            BiomeAmbienceSound.of(
+                zone: .metro,
+                period: .day,
+                weather: .clear,
+                is3D: true,
+                speed: .x1,
+                isPaused: false,
+                inCab: false,
+                platformAmbience: nil
+            )
+        )
+        let fullPlatform = try XCTUnwrap(
+            BiomeAmbienceSound.of(
+                zone: .metro,
+                period: .day,
+                weather: .clear,
+                is3D: true,
+                speed: .x1,
+                isPaused: false,
+                inCab: false,
+                platformAmbience: PlatformAmbienceSound(volume: 1.0)
+            )
+        )
+        XCTAssertEqual(unducked.primaryVolume, 1.0, accuracy: 1e-9)
+        XCTAssertEqual(fullPlatform.primaryVolume, BiomeAmbienceSound.platformDuckMinGain, accuracy: 1e-9)
+        XCTAssertEqual(fullPlatform.accentVolume, BiomeAmbienceSound.platformDuckMinGain, accuracy: 1e-9)
+        XCTAssertLessThan(fullPlatform.primaryVolume, unducked.primaryVolume)
     }
 
     func testBiomeAmbienceGatingAttenuationAndAccentHelpers() throws {

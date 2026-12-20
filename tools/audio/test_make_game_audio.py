@@ -65,9 +65,9 @@ class LayeredCheckTests(unittest.TestCase):
     def test_synthesized_and_placed_layers_pass(self):
         status, out, err = run_check(self.audio, ["S", "H"])
         self.assertEqual(status, 0, err)
-        self.assertIn("files: 121 committed, 121 in the layers (S 56 + P 18 + H 47)", out)
+        self.assertIn("files: 129 committed, 129 in the layers (S 56 + P 18 + H 55)", out)
         self.assertIn("S (synthesized): 56/56 made again byte for byte, 56/56 manifest entries the same", out)
-        self.assertIn("H (placed): 47/47 SHA-256 as placed.json registers, 47/47 manifest entries the same", out)
+        self.assertIn("H (placed): 55/55 SHA-256 as placed.json registers, 55/55 manifest entries the same", out)
         self.assertIn("P (sampled): not checked (not in --layers)", out)
 
     def test_a_placed_file_changed_by_one_byte_fails(self):
@@ -163,32 +163,37 @@ class RegistryTests(unittest.TestCase):
             cls.manifest = {entry["file"]: entry for entry in json.load(f)["files"]}
 
     def test_every_placed_record_is_the_committed_file_and_manifest_entry(self):
-        self.assertEqual(len(self.placed), 47)
+        self.assertEqual(len(self.placed), 55)
         for file, record in self.placed.items():
             self.assertEqual(audio.sha256(os.path.join(AUDIO_DIR, file)), record["sha256"], file)
             self.assertEqual(record["entry"]["sha256"], record["sha256"], file)
             self.assertEqual(audio.entry_text(record["entry"]), audio.entry_text(self.manifest[file]), file)
             self.assertEqual(set(record["provenance"]), set(audio.PROVENANCE_FIELDS), file)
 
-    def test_the_placed_files_are_decision_1243s_and_three_mood_tunes(self):
-        authored = {f for f, r in self.placed.items() if r["decision"] == 1243}
+    def test_the_placed_files_are_authored_decisions_and_three_mood_tunes(self):
+        authored_1243 = {f for f, r in self.placed.items() if r["decision"] == 1243}
+        authored_1652 = {f for f, r in self.placed.items() if r["decision"] == 1652}
         moods = {f for f, r in self.placed.items() if r["decision"] == 1088}
-        self.assertEqual(len(authored), 44)
-        for file in authored:
+        self.assertEqual(len(authored_1243), 44)
+        self.assertEqual(len(authored_1652), 8)
+        for file in authored_1243 | authored_1652:
             self.assertTrue(self.placed[file]["entry"]["authored"].startswith("Author-owned original audio asset"), file)
+        for file in authored_1652:
+            for key in ("made", "by", "date", "license"):
+                self.assertTrue(self.placed[file]["provenance"][key], f"{file}: {key}")
         self.assertEqual(moods, {"music-mood-coastal.m4a", "music-mood-countryside.m4a", "music-mood-metro.m4a"})
         for file in moods:
             self.assertEqual(self.placed[file]["provenance"]["made"], "Apple AAC encoder, re-encode pending")
-        self.assertEqual(authored | moods, set(self.placed))
+        self.assertEqual(authored_1243 | authored_1652 | moods, set(self.placed))
 
     def test_the_layers_partition_the_committed_files(self):
         s, p, h = audio.synth_names(), audio.sampled_names(self.placed), set(self.placed)
-        self.assertEqual((len(s), len(p), len(h)), (56, 18, 47))
+        self.assertEqual((len(s), len(p), len(h)), (56, 18, 55))
         self.assertFalse(s & p)
         self.assertFalse(s & h)
         self.assertFalse(p & h)
         committed = set(os.listdir(AUDIO_DIR))
-        self.assertEqual(len(committed), 121)
+        self.assertEqual(len(committed), 129)
         self.assertEqual(s | p | h, committed)
         self.assertEqual(set(self.manifest), committed)
 
