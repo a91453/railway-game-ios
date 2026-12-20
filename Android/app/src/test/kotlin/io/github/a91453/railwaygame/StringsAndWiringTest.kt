@@ -160,11 +160,12 @@ class StringsAndWiringTest {
         val english = strings("values")
         // Decision 1703 added the 20 strings of the sources tab and the 3D map's OpenStreetMap credit;
         // decision 1712 the clay overview switch's two; decision 1715 the fleet overview's and
-        // the train diagram's 17; decision 1717 the saves' health line's and the storage tab's 34.
-        assertEquals(324, english.size)
+        // the train diagram's 17; decision 1717 the saves' health line's and the storage tab's 34;
+        // decision 1724 the operations advisors' cards' 24.
+        assertEquals(348, english.size)
         for (folder in languages) {
             val table = strings(folder)
-            assertEquals("$folder: how many strings", 324, table.size)
+            assertEquals("$folder: how many strings", 348, table.size)
             for (name in needed) {
                 val text = table[name]
                 assertTrue("$folder lacks $name", text?.isNotBlank() == true)
@@ -499,6 +500,65 @@ class StringsAndWiringTest {
         // Direction by the stroke too, not by colour alone.
         assertTrue(view.contains("PathEffect.dashPathEffect("))
         assertTrue(view.contains("contentDescription = description"))
+    }
+
+    @Test
+    fun decision1724_advisorCards_areSaidInEveryLanguage_andWired() {
+        val expected = mapOf(
+            "advisor_clearing_heading" to Triple("E-ticket clearing", "電子票證清分", "IC乗車券の精算"),
+            "advisor_clearing_empty" to Triple("No fares collected yet today.", "今天還沒有票收。", "本日の運賃収入はまだありません。"),
+            "advisor_disruption_heading" to Triple("Replacement buses", "公車接駁", "バス代行輸送"),
+            "advisor_disruption_turnback_both" to Triple("Turnback at both ends", "雙端折返", "両端で折り返し"),
+            "advisor_diagram_pill_bunching" to Triple("Bunching", "串車", "団子運転"),
+            "advisor_diagram_pill_turnaround" to Triple("Turnaround squeeze", "折返不足", "折り返し不足"),
+            "advisor_diagram_healthy_fmt" to Triple("No anomalies · %1\$d trains checked", "無異常 · 已檢查 %1\$d 列", "異常なし・%1\$d本を確認"),
+        )
+        val en = strings("values")
+        val zh = strings("values-zh-rTW")
+        val ja = strings("values-ja")
+        for ((name, words) in expected) {
+            assertEquals(name, words.first, en.getValue(name))
+            assertEquals(name, words.second, zh.getValue(name))
+            assertEquals(name, words.third, ja.getValue(name))
+        }
+        val added = en.keys.filter { it.startsWith("advisor_") }
+        assertEquals(24, added.size)
+        for (name in added) {
+            for (table in listOf(zh, ja)) {
+                assertTrue("$name is the English", table.getValue(name) != en.getValue(name))
+            }
+        }
+
+        // Every string is shown by the cards.
+        val cards = source("ui/panels/OperationalAdvisorCards.kt")
+        for (name in added) assertTrue("$name is not shown", cards.contains("R.string.$name"))
+
+        // The panels feed the presenters what they already read; GameScreen's calls stay as they were.
+        val panels = source("ui/panels/OperationalPanels.kt")
+        val finance = panels.substring(panels.indexOf("fun FinancePanelLeaf("), panels.indexOf("private fun FinanceKeyValueRow("))
+        assertTrue(finance.contains("region: AdvisorRailRegion? = null,"))
+        assertTrue(finance.contains("FinanceClearingPresenter.present(e, region, OperationalAdvisorLanguage.of(locale.language))"))
+        assertTrue(finance.contains("FinanceClearingCard(state = clearing)"))
+        val list = panels.substring(panels.indexOf("private fun LinesOverviewList("), panels.indexOf("private fun LineDetailContent("))
+        assertTrue(list.contains("LineDisruptionPresenter.disruptedLines(lines)"))
+        assertTrue(list.contains("LineDisruptionOverviewNotice(lineNames = disrupted)"))
+        val detail = panels.substring(panels.indexOf("private fun LineDetailContent("), panels.indexOf("private fun LineDiagramLeaf("))
+        assertTrue(detail.contains("LineDisruptionPresenter.present(line, stops, operating, OperationalAdvisorLanguage.of(locale.language))"))
+        assertTrue(detail.contains("LineDisruptionBridgeCard(state = disruption)"))
+        assertTrue(detail.contains("dispatch?.takeIf { it.lineIndex == line.index }?.isOperating"))
+        val leaf = panels.substring(panels.indexOf("private fun LineDiagramLeaf("), panels.indexOf("fun StationPanelLeaf("))
+        assertTrue(leaf.contains("DiagramAnomalyPresenter.present("))
+        assertTrue(leaf.indexOf("DiagramAnomalyBanner(state = anomalies)") < leaf.indexOf("LineDiagramView(diagram = diagram"))
+        val lines = panels.substring(panels.indexOf("fun LinesPanelLeaf("), panels.indexOf("private fun LinesOverviewList("))
+        assertTrue(lines.contains("region: AdvisorRailRegion? = null,"))
+        val screen = source("GameScreen.kt")
+        assertTrue(screen.contains("HudPanel.FINANCE -> FinancePanelLeaf(\n            economyFlow = ops.economyFlow,"))
+        assertTrue(screen.contains("HudPanel.LINES -> LinesPanelLeaf("))
+
+        // The presenters are pure Kotlin: no Android, no Compose.
+        val presenters = source("OperationalAdvisorPresenters.kt")
+        assertFalse(presenters.contains("import android"))
+        assertFalse(presenters.contains("import androidx"))
     }
 
     @Test

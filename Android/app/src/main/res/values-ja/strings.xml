@@ -344,4 +344,29 @@
     <string name="storage_cleanup_action_fmt">破損ファイルを削除（%1$s）</string>
     <string name="storage_cleanup_hint">破損した地図ファイルや途中までのファイルだけを削除します。セーブデータには触れません。</string>
     <string name="storage_cleanup_done_fmt">%1$s を解放しました。</string>
+    <!-- Decision 1724: the operations advisors' cards. -->
+    <string name="advisor_clearing_heading">IC乗車券の精算</string>
+    <string name="advisor_clearing_estimate_tag">試算</string>
+    <string name="advisor_clearing_gross">本日の運賃収入</string>
+    <string name="advisor_clearing_empty">本日の運賃収入はまだありません。</string>
+    <string name="advisor_disruption_heading">バス代行輸送</string>
+    <string name="advisor_disruption_paused">手動で運休中</string>
+    <string name="advisor_disruption_not_running">運行中の列車なし</string>
+    <string name="advisor_disruption_buses">代行バス</string>
+    <string name="advisor_disruption_headway">バスの運行間隔</string>
+    <string name="advisor_disruption_stranded">滞留客</string>
+    <string name="advisor_disruption_turnback_both">両端で折り返し</string>
+    <string name="advisor_disruption_turnback_one">片側で折り返し</string>
+    <string name="advisor_disruption_turnback_none">折り返し区間なし</string>
+    <string name="advisor_disruption_unavailable">この路線の代行輸送はまだ試算できません。</string>
+    <string name="advisor_disruption_overview_fmt">運転見合わせ中：%1$s</string>
+    <string name="advisor_disruption_overview_hint">路線を開くと代行輸送の試算を表示します。</string>
+    <string name="advisor_diagram_healthy_fmt">異常なし・%1$d本を確認</string>
+    <string name="advisor_diagram_anomalies_fmt">異常 %1$d件</string>
+    <string name="advisor_diagram_no_service">路線が運行間隔どおりに走っている間に診断します。</string>
+    <string name="advisor_diagram_pill_bunching">団子運転</string>
+    <string name="advisor_diagram_pill_gap">間隔の開き</string>
+    <string name="advisor_diagram_pill_turnaround">折り返し不足</string>
+    <string name="advisor_diagram_pill_stall">駅間停車</string>
+    <string name="advisor_diagram_pill_transfer">乗り換え不足</string>
 </resources>
