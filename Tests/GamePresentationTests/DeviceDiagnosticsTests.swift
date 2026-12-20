@@ -259,4 +259,39 @@ final class DeviceDiagnosticsTests: XCTestCase {
         XCTAssertEqual(DeviceDiagnostics.decoded(old).days.count, 1)
         XCTAssertTrue(try XCTUnwrap(DeviceDiagnostics.decoded(old).reportText(in: .english)).contains("Exits 1970-01-01 00:00:01 UTC – 1970-01-01 00:00:02 UTC:"))
     }
+
+    func testMetricKitPeakAndSuspendedMemoryAreRecordedAndReportedAcrossLanguages() throws {
+        let payload = """
+        {
+          "timeStampBegin": "2026-12-20 00:00:00 +0000",
+          "timeStampEnd": "2026-12-21 00:00:00 +0000",
+          "appVersion": "0.7.0",
+          "metaData": { "appBuildVersion": "176" },
+          "memoryMetrics": {
+            "peakMemoryUsage": "1420000 kB",
+            "averageSuspendedMemory": {
+              "averageValue": "248000 kB",
+              "standardDeviation": 12000
+            }
+          }
+        }
+        """
+        var diag = DeviceDiagnostics()
+        diag.record(metrics: Data(payload.utf8))
+        XCTAssertEqual(diag.days.count, 1)
+        XCTAssertEqual(diag.days[0].peakMemory, "1420000 kB")
+        XCTAssertEqual(diag.days[0].averageSuspendedMemory, "248000 kB")
+
+        // Round-trip through JSON file storage.
+        let reloaded = DeviceDiagnostics.decoded(try diag.encoded())
+        XCTAssertEqual(reloaded, diag)
+
+        let en = try XCTUnwrap(reloaded.reportText(in: .english))
+        let zh = try XCTUnwrap(reloaded.reportText(in: .traditionalChinese))
+        let ja = try XCTUnwrap(reloaded.reportText(in: .japanese))
+        XCTAssertTrue(en.contains("Memory that day: peak 1420000 kB, suspended average 248000 kB."))
+        XCTAssertTrue(zh.contains("那天的記憶體：峰值 1420000 kB、暫停平均 248000 kB。"))
+        XCTAssertTrue(ja.contains("その日のメモリ：ピーク 1420000 kB"))
+        XCTAssertTrue(ja.contains("サスペンド平均 248000 kB"))
+    }
 }

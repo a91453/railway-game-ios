@@ -576,4 +576,78 @@ final class QAHarnessTests: XCTestCase {
         XCTAssertNil(decoded.stackSamples)
         XCTAssertNil(decoded.symbolicatedSamples)
     }
+
+    // MARK: - Decision 1699 (Kansai starts, 3D pan, simulated memory warning, hitch ms/s)
+
+    func testKansaiRegionAliasesAnd3DPanAndSimulateMemoryWarningRoundTrip() throws {
+        XCTAssertEqual(QAHarnessParsers.parseRegion("kansai"), .overseas(.kansai, start: 0))
+        XCTAssertEqual(QAHarnessParsers.parseRegion("Osaka"), .overseas(.kansai, start: 0))
+        XCTAssertEqual(QAHarnessParsers.parseRegion("keihanshin"), .overseas(.kansai, start: 0))
+        XCTAssertEqual(QAHarnessParsers.parseRegion("kyoto"), .overseas(.kansai, start: 1))
+        XCTAssertEqual(QAHarnessParsers.parseRegion("kobe"), .overseas(.kansai, start: 2))
+        XCTAssertEqual(QAHarnessParsers.parseRegion("hyogo"), .overseas(.kansai, start: 2))
+        XCTAssertEqual(QAHarnessParsers.parseRegion("nara"), .overseas(.kansai, start: 3))
+        XCTAssertEqual(QAHarnessParsers.parseRegion("otsu"), .overseas(.kansai, start: 4))
+        XCTAssertEqual(QAHarnessParsers.parseRegion("shiga"), .overseas(.kansai, start: 4))
+        XCTAssertEqual(QAHarnessParsers.parseRegion("wakayama"), .overseas(.kansai, start: 5))
+
+        XCTAssertEqual(QAHarnessParsers.parseCamera3DMode("pan"), .pan)
+        XCTAssertEqual(QAHarnessParsers.parseCamera3DMode("drag"), .pan)
+
+        let baseCamera = Map3DCamera(
+            target: Map3DPoint(100, 200, 0),
+            distance: 800,
+            heading: 0,
+            viewport: (width: 1200, height: 800)
+        )
+        let atStart = QAHarnessParsers.camera3D(from: baseCamera, mode: .pan, progress: 0)
+        let atEnd = QAHarnessParsers.camera3D(from: baseCamera, mode: .pan, progress: 1)
+        XCTAssertEqual(atStart.target, baseCamera.target)
+        let moved = hypot(atEnd.target.x - baseCamera.target.x, atEnd.target.y - baseCamera.target.y)
+        XCTAssertGreaterThanOrEqual(moved, 900, "3D pan must sweep across streaming chunks")
+        XCTAssertEqual(atEnd.target.z, baseCamera.target.z)
+
+        let script = QAScenarioScript(
+            name: "qa136-kansai-stress",
+            steps: [
+                QAStep(name: "open-kansai", action: .openNewGame(region: "kansai", realistic: true)),
+                QAStep(name: "pan-3d", action: .camera3D(mode: "pan", durationSeconds: 5), expect: QAStepExpectation(maxHitchMsPerSecond: 10.0)),
+                QAStep(name: "mem-warn", action: .simulateMemoryWarning),
+            ]
+        )
+        let decoded = try QAScenarioScript.decoded(try script.encoded())
+        XCTAssertEqual(decoded, script)
+        XCTAssertEqual(decoded.steps[2].action.summaryText, "simulateMemoryWarning")
+    }
+
+    func testHitchMsPerSecondCalculationAndExpectationThresholdEvaluation() throws {
+        // 60 frames over 1.0 s: 58 smooth (16.0 ms) + 2 hitches (26.67 ms and 36.67 ms)
+        // => excess over 16.6667 ms is ~10.0 + 20.0 = 30.0 ms over 1.0 s => ~30.0 ms/s.
+        let intervals = Array(repeating: 16.0, count: 58) + [1_000.0 / 60.0 + 10.0, 1_000.0 / 60.0 + 20.0]
+        let metrics = try XCTUnwrap(QAStepFrameMetrics.from(frameIntervalsMs: intervals, durationSeconds: 1.0))
+        XCTAssertEqual(metrics.hitchMsPerSecond ?? -1, 30.0, accuracy: 0.05)
+
+        let failed = QAHarnessEvaluator.evaluate(
+            expectation: QAStepExpectation(maxHitchMsPerSecond: 10.0),
+            frameMetrics: metrics,
+            memory: nil,
+            cpuPercent: nil,
+            hangCount: 0,
+            maxHangMs: 0,
+            worldStats: nil
+        )
+        XCTAssertEqual(failed.status, .fail)
+        XCTAssertTrue(failed.failures.contains { $0.contains("hitch") })
+
+        let passed = QAHarnessEvaluator.evaluate(
+            expectation: QAStepExpectation(maxHitchMsPerSecond: 40.0),
+            frameMetrics: metrics,
+            memory: nil,
+            cpuPercent: nil,
+            hangCount: 0,
+            maxHangMs: 0,
+            worldStats: nil
+        )
+        XCTAssertEqual(passed.status, .pass)
+    }
 }

@@ -1042,6 +1042,7 @@ System: {0}, {1}	システム：{0}、{1}
 parked until its line opens	路線開業まで留置
 passenger flow	旅客流動
 passengers	旅客
+peak {0}	ピーク {0}
 peak {0}%	ピーク{0}%
 people	人
 planned	予定
@@ -1090,5 +1091,6 @@ stopped	運休
 stopped by you	手動で停止中
 sun shadow	太陽影
 surface	地平
+suspended average {0}	サスペンド平均 {0}
 """#
 }
