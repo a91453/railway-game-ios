@@ -157,6 +157,9 @@ extension GameWorld {
         /// Decision 1674: whether a line is a single line, for a train of
         /// a length (see ``GameWorld/isSingleLine(_:length:memo:)``).
         var singleLines: [LineAgainst: Bool] = [:]
+        /// Decision 1674: the network's single track (see
+        /// ``GameWorld/singleTrack(memo:)``); `nil` until asked.
+        var singleTrack: Set<TrackEdgeID>?
         struct LineAgainst: Hashable {
             let line: LineID
             let length: Int64

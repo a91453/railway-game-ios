@@ -22,7 +22,8 @@
 // ahead of it, and neither could move.
 //
 // Only on a single line (more than half of the track its plans run along
-// taken both ways): on the Pingtung Line, double but for 18 km past
+// single track, the only way between its ends): on the Pingtung Line,
+// double but for 18 km past
 // Chaozhou, trains for Fangliao went from loop to loop through Kaohsiung,
 // 21 stations one after another, and the night's empty trains, now all
 // sent, found the two sets kept at Pingtung for the morning on both tracks
@@ -68,25 +69,84 @@ extension GameWorld {
     }
 
     /// Decision 1674: whether `line` is a single line, for a train of
-    /// `length`: its plans run both ways (see ``oneWayAgainst(_:length:)``)
-    /// over more than half of the track they run along
-    /// (``plannedEdges(of:length:)``), by length. A double
-    /// line with a stretch of single track at one end is none: its trains
-    /// wait at the end of the double track for the single stretch, as they
-    /// did, and are not sent from loop to loop along the whole line.
+    /// `length`: more than half of the track its plans run along
+    /// (``plannedEdges(of:length:)``), by length, is single track
+    /// (``singleTrack(memo:)``). A double line with a stretch of single
+    /// track at one end is none: its trains wait at the end of the double
+    /// track for the single stretch, as they did, and are not sent from
+    /// loop to loop along the whole line.
+    ///
+    /// By the track and not by which way the plans run along it: a line of
+    /// two stations turns its trains round at both, and its plans run both
+    /// ways along one track of a double line (the Sanyo Shinkansen's 33 km
+    /// between Shin-Kobe and Shin-Osaka, where trains held to cross at
+    /// loops that are not there left 27 runs of a day unsent).
     func isSingleLine(_ line: ServiceLine, length: Int64, memo: inout PathMemo) -> Bool {
         let key = PathMemo.LineAgainst(line: line.id, length: length)
         if let known = memo.singleLines[key] { return known }
-        let oneWay = Set(oneWayAgainst(line, length: length).map(\.edge))
-        var bothWays: Int64 = 0
+        let single = singleTrack(memo: &memo)
+        var alone: Int64 = 0
         var all: Int64 = 0
         for edge in plannedEdges(of: line, length: length) {
             let track = network.edge(edge)?.length ?? 0
             all += track
-            if !oneWay.contains(edge) { bothWays += track }
+            if single.contains(edge) { alone += track }
         }
-        let single = bothWays > all - bothWays
-        memo.singleLines[key] = single
+        let answer = alone > all - alone
+        memo.singleLines[key] = answer
+        return answer
+    }
+
+    /// Decision 1674: the network's single track: the edges that are the
+    /// only way between the track on either side of them. Two tracks side
+    /// by side joined at both ends (a double line between its crossovers,
+    /// a loop at a station) are each a way round the other and neither is
+    /// single; the track between two loops is, and a track that ends at a
+    /// buffer. The bridges of the graph of the network's edges and nodes,
+    /// found in one walk (Tarjan), whatever order the edges are met in;
+    /// kept in `memo`.
+    func singleTrack(memo: inout PathMemo) -> Set<TrackEdgeID> {
+        if let known = memo.singleTrack { return known }
+        var ways: [TrackNodeID: [(edge: TrackEdgeID, to: TrackNodeID)]] = [:]
+        for edge in network.edges {
+            ways[edge.from, default: []].append((edge.id, edge.to))
+            ways[edge.to, default: []].append((edge.id, edge.from))
+        }
+        var met: [TrackNodeID: Int] = [:]
+        var lowest: [TrackNodeID: Int] = [:]
+        var single: Set<TrackEdgeID> = []
+        var count = 0
+        for start in ways.keys where met[start] == nil {
+            // The walk's stack: a node, the edge it was reached by, and
+            // how many of its ways have been tried.
+            var stack: [(node: TrackNodeID, by: TrackEdgeID?, tried: Int)] = [(start, nil, 0)]
+            met[start] = count
+            lowest[start] = count
+            count += 1
+            while let top = stack.last {
+                let from = ways[top.node] ?? []
+                if top.tried < from.count {
+                    stack[stack.count - 1].tried += 1
+                    let way = from[top.tried]
+                    guard way.edge != top.by else { continue }
+                    if let seen = met[way.to] {
+                        lowest[top.node] = min(lowest[top.node] ?? seen, seen)
+                    } else {
+                        met[way.to] = count
+                        lowest[way.to] = count
+                        count += 1
+                        stack.append((way.to, way.edge, 0))
+                    }
+                } else {
+                    stack.removeLast()
+                    guard let parent = stack.last, let by = top.by else { continue }
+                    let low = lowest[top.node] ?? 0
+                    lowest[parent.node] = min(lowest[parent.node] ?? low, low)
+                    if low > (met[parent.node] ?? 0) { single.insert(by) }
+                }
+            }
+        }
+        memo.singleTrack = single
         return single
     }
 
