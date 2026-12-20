@@ -1,0 +1,2 @@
+en: The train showcase adds JR East's ten-car E233-1000 series from the Keihin-Tohoku and Negishi Lines, with doors that open.
+zh: 列車展示新增 JR 東日本京濱東北・根岸線 E233 系 1000 番台 10 輛編組，車門可以開關。

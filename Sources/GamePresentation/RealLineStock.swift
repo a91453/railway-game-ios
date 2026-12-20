@@ -198,6 +198,8 @@ public enum RealLineStock {
         // Decisions 1550 and 1567: Nagoya's JR Central trains.
         case Map3DJRCentral313.key: language.text("JR Central 313 series", "JR 東海 313 系")
         case Map3DJRCentral315.key: language.text("JR Central 315 series", "JR 東海 315 系")
+        // Decision 1695: the Keihin-Tohoku and Negishi Lines' ten-car E233 series 1000.
+        case Map3DJREastE2331000.key: language.text("JR East E233-1000 series", "JR 東日本 E233 系 1000 番台")
         // Decision 1450: the Hankyu Kobe and Takarazuka Lines' trains.
         case Map3DHankyu1000.key: language.text("Hankyu Series 1000", "阪急 1000 系")
         // Decision 1465: the Hankyu Kobe Line's alternate 8000 series fleet.
