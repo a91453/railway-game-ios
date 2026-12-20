@@ -20,12 +20,12 @@ extension Map3DCommercialKit {
         scene(example, far: false)
     }
 
-    /// Decision 1428: what of `example` stands from farther: its buildings
-    /// the studio made a far model of (``Map3DCommercialPilot``), each
-    /// where the scene stands it, turned the same, on the scene's foot
-    /// (its paving, 12 cm thick, is not drawn from farther); its paving,
-    /// road, stalls, signs and bus are left out. `nil` for a scene with no
-    /// such building.
+    /// Decision 1428 & Decision 1669: what of `example` stands from farther:
+    /// its buildings the studio made a far model of (``Map3DCommercialPilot``
+    /// and ``Map3DCommercialWave2``), each where the scene stands it, turned
+    /// the same, on the scene's foot (its paving, 12 cm thick, is not drawn
+    /// from farther); its paving, road, stalls, signs and bus are left out.
+    /// `nil` for a scene with no such building.
     public static func farModel(for example: Example) -> Map3DModelPack.Model? {
         let far = scene(example, far: true)
         return far.vertices.isEmpty ? nil : far
@@ -39,7 +39,7 @@ extension Map3DCommercialKit {
                 b.add(model(for: p), at: Map3DPoint(x, y, z), angle: angle)
                 return
             }
-            guard let studio = Map3DCommercialPilot.model(p, far: true) else { return }
+            guard let studio = Map3DCommercialPilot.model(p, far: true) ?? Map3DCommercialWave2.model(p, far: true) else { return }
             b.add(studio, at: Map3DPoint(x, 0, z), angle: angle)
         }
         // The scene's own paving and road.
@@ -60,9 +60,10 @@ extension Map3DCommercialKit {
             // Buildings on left
             add(.departmentStore, -9, 0.12, -12)
             add(.cinema, -8, 0.12, 10)
-            // Shops & street furniture
+            // Shops & street furniture. Decision 1669: the studio's arcade cafe
+            // reaches z = -3.5; keep the umbrella set clear of its side arcade.
             add(.yellowCafe, 12, 0.12, -10, angle: Float.pi)
-            add(.cafeUmbrellaSet, 12, 0.12, -3)
+            add(.cafeUmbrellaSet, 12, 0.12, -1.5)
             add(.commercialPlanter, 0, 0.12, -6)
             add(.commercialPlanter, 0, 0.12, 6)
             add(.commercialBannerPole, 0, 0.12, -14)
