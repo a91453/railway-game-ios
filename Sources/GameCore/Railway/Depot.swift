@@ -519,7 +519,8 @@ extension GameWorld {
     /// more, so that it stands at the end, its run over, when the trip is
     /// due.
     static func lead(of run: LineTrip.DeadheadRun) -> Int64 {
-        let seconds = ServiceDwell.terminalMinimum + run.seconds
+        // Decision 1701: and, turning back on its way, the way on.
+        let seconds = ServiceDwell.terminalMinimum + run.seconds + run.onward
         return seconds / GameTime.secondsPerMinute + (seconds % GameTime.secondsPerMinute == 0 ? 0 : 1) + 1
     }
 

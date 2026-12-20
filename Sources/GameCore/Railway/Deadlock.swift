@@ -611,6 +611,13 @@ extension GameWorld {
             let forbidden = opposingServiceTraversals(for: train, memo: &dispatch.directions)
             let left = routeLength(of: train)
             let (limit, overflow) = left.addingReportingOverflow(Self.detourAllowance)
+            // Decision 1701: to any free siding of a depot, however much
+            // further: its sidings are one as good as another (decision
+            // 221), and those of a depot on its real tracks lie further
+            // apart than the allowance. At the Chaozhou depot a train ran
+            // up behind a spare on the nearest siding with free ones 600 m
+            // further and stood on the lead all night.
+            let anySiding = self.station(id: station)?.isDepot == true
             var best: (train: Train, distance: Int64)?
             var borrowed: (train: Train, distance: Int64)?
             for berth in berths(of: station, length: train.length) where !taken.contains(berth.traversal.edge) {
@@ -620,7 +627,7 @@ extension GameWorld {
                 guard let free = path(from: position, toStation: station, length: train.length, avoiding: blocking, only: berth),
                       let way = path(from: position, toStation: station, length: train.length, avoiding: blocking,
                                      forbidden: forbidden.subtracting(terminusTraversals(along: free, to: station)), only: berth),
-                      way.distance > 0, overflow || way.distance <= limit, way.distance < shortest,
+                      way.distance > 0, overflow || anySiding || way.distance <= limit, way.distance < shortest,
                       case .granted(let granted) = reserving(stopped ? rerouted(train, along: way, stop: stop, cycle: cycle) : diverted(train, along: way, left: left),
                                                              following: true, memo: &dispatch.directions)
                 else { continue }

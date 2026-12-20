@@ -218,6 +218,16 @@ extension GameWorld {
         if let path = pathIntoDepot(call, from: start, for: train, memo: &memo) {
             return (path, nil)
         }
+        // Decision 1701: an empty run that turns back at the stop, to a
+        // berth it has a way on from turned round, a free one first.
+        if let turning = turnBackBerths(of: train, leaving: stop, to: call, from: start, memo: &memo) {
+            let free = isTrafficControlEnabled ? Set(freeEndBerths(call, for: train, memo: &memo)).intersection(turning) : []
+            for eligible in [free, turning] where !eligible.isEmpty {
+                if let path = path(from: start, toStation: call, length: train.length, eligible: eligible, keepingLeft: true, memo: &memo) {
+                    return (path, nil)
+                }
+            }
+        }
         // Decision 535: out of a depot to a stop of a ring with runs, a
         // berth facing the way of the run it is for; under traffic
         // control a free one of those first (decision 290).

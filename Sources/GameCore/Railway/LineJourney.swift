@@ -125,6 +125,17 @@ struct LineTrip: Hashable, Sendable {
         /// The least whole seconds the line's performance takes over the
         /// path's distance (0 for no distance).
         let seconds: Int64
+        /// Decision 1701: whether the run ends at ``to`` only to turn back
+        /// there for ``bound`` (see ``GameWorld/turnBackRun(of:for:to:paths:)``):
+        /// its timetable turns the train round at ``to``.
+        var turnsBack = false
+        /// Decision 1701: for a run that turns back, the seconds from its
+        /// end to where it is bound: the least dwell at ``to`` and the
+        /// way on from there. 0 for any other run.
+        var onward: Int64 = 0
+        /// Decision 1701: where a run that turns back is bound, by another
+        /// empty run from ``to``; `nil` for any other run.
+        var bound: StationID?
     }
 
     /// The trip's timetable, calling at the line's `stops` that the legs
@@ -163,7 +174,7 @@ struct LineTrip: Hashable, Sendable {
             guard !overflow, !late else { return nil }
             return [
                 ScheduledStop(station: deadhead.from, arrival: dispatch, departure: GameTime(seconds: departure), reverses: turnsFirst),
-                ScheduledStop(station: deadhead.to, arrival: GameTime(seconds: arrival), departure: GameTime(seconds: arrival)),
+                ScheduledStop(station: deadhead.to, arrival: GameTime(seconds: arrival), departure: GameTime(seconds: arrival), reverses: deadhead.turnsBack),
             ]
         }
         let legs = journey.legs
