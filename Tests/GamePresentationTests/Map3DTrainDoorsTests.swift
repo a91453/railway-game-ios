@@ -500,6 +500,7 @@ final class Map3DTrainDoorsTests: XCTestCase {
         + phase2B + kansaiWave3 + [Map3DNankai8300.key, Map3DHankyu8000.key, Map3DHankyu9000.key, Map3DKitaOsaka8000.key, Map3DHankyu1300.key, Map3DOsakaMetro25.key, Map3DKintetsu9020.key, Map3DHanshin8000.key, Map3DOsakaMetro20.key, Map3DOsakaMetro30000A.key] + kitaOsakaHanshin + osakaMetro22And23
         + [Map3DJRCentral313.key, Map3DJRCentral315.key, Map3DNagoyaN1000.key, Map3DNagoya5050.key, Map3DNagoya2000.key, Map3DAonami1000.key, Map3DKintetsu5200.key, Map3DKintetsu2610.key, Map3DMeitetsu2000.key, Map3DMeitetsu3500.key]
         + [Map3DMeitetsu2200.key]
+        + [Map3DJREastE235.key]
 
     /// Decision 1458: the eight Kansai cars of wave 3.
     static let kansaiWave3 = ["osakaMetro400", "osakaMetro66", "jrWest321", "jrWest207", "kintetsu5820", "kintetsu8A",
@@ -600,9 +601,10 @@ final class Map3DTrainDoorsTests: XCTestCase {
         // decision 1600: the Meitetsu 3500 adds 2 meshes and 5 roles of 6 doors;
         // decision 1588: the Kintetsu 2610 adds 4 meshes and 8 doors on each of four roles;
         // decision 1602: the 2200 series adds 5 meshes, 4 doors each on head and
-        // fourth and 6 each on car, panto and tail.
-        XCTAssertEqual(used.count, 200)
-        XCTAssertEqual(doors, 1702)
+        // fourth and 6 each on car, panto and tail;
+        // decision 1691: the E235 series 0 adds 3 meshes and 8 doors on each of four roles.
+        XCTAssertEqual(used.count, 203)
+        XCTAssertEqual(doors, 1734)
     }
 
     /// Decision 1347: whether `car`'s doors (each its left and right
