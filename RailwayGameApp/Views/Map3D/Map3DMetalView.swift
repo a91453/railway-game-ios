@@ -133,6 +133,9 @@ final class Map3DMetalView: MTKView {
     /// Decision 1605: active render style & isometric ink configuration (borrowed per frame by Photo Mode).
     var photoRenderStyle: Map3DPhotoRenderStyle = .standard
     var isometricInkConfig: Map3DIsometricInkConfig = .standard
+    /// Decision 1651 (`YEO-4`): optional Architectural Clay / Transit Overview mode (`false` by default).
+    var showsClayOverview = Map3DClayOverviewConfig.defaultEnabled
+    var clayOverviewConfig: Map3DClayOverviewConfig = .standard
     /// Decision 277: the day's weather. The first is shown at once; a
     /// later one turns the light over ``Map3DWeather/changeSeconds``.
     var weather: Map3DWeather? {
@@ -473,6 +476,10 @@ final class Map3DMetalView: MTKView {
         let coarse: Bool
         /// Decision 1400: a raised deck crosses it (``Map3DScene/Chunk/raisedDeck``).
         var raisedDeck = false
+        /// Decision 1651 (`YEO-4`): station building index ranges in `indices`
+        /// and `far.indices`, kept vivid when Architectural Clay mode is active.
+        var stationNearRange: Range<Int> = 0..<0
+        var stationFarRange: Range<Int> = 0..<0
         /// Decision 610: the real buildings' street fronts, made into
         /// buffers only once the chunk is drawn close up with them on
         /// (``drawsFacades``), and let go when they go off; whether they
@@ -2048,6 +2055,8 @@ final class Map3DMetalView: MTKView {
                                      cityKits?.instances, standIn?.vertices, standIn?.indices, shadows?.vertices, shadows?.indices, props?.instances, signs?.instances]
         made.bytes = buffers.reduce(0) { $0 + ($1?.length ?? 0) }
         made.raisedDeck = chunk.raisedDeck
+        made.stationNearRange = chunk.stationNearRange
+        made.stationFarRange = chunk.stationFarRange
         return made
     }
 
@@ -2605,6 +2614,73 @@ final class Map3DMetalView: MTKView {
                 encoder.setFragmentBytes(base, length: bytes.count, index: 2)
             }
         }
+        // Decision 1651 (`YEO-4`): when Clay Overview Mode is active, station
+        // buildings (`ownColourNear` / `ownColourFar`) temporarily clear the
+        // fragment `clayOverview` row so station halls remain vivid alongside
+        // tracks, trains, platforms and water. Zero overhead when off.
+        let clayActive = showsClayOverview && clayOverviewConfig.strength > 0
+        var clayFragmentPreserved = false
+        func setFragmentClayPreserved(_ preserved: Bool) {
+            guard preserved != clayFragmentPreserved else { return }
+            clayFragmentPreserved = preserved
+            if preserved {
+                Map3DClayOverviewConfig.writeUniforms(into: &drawUniformScratch, base: uniforms, clayOverview: .zero)
+                drawUniformScratch.withUnsafeBytes { bytes in
+                    guard let base = bytes.baseAddress else { return }
+                    encoder.setFragmentBytes(base, length: bytes.count, index: 1)
+                }
+            } else {
+                uniforms.withUnsafeBytes { bytes in
+                    guard let base = bytes.baseAddress else { return }
+                    encoder.setFragmentBytes(base, length: bytes.count, index: 1)
+                }
+            }
+        }
+        func drawIndexedRange(vertices: MTLBuffer, indices: MTLBuffer, indexType: MTLIndexType, indexStride: Int,
+                              start: Int, count: Int, stationRange: Range<Int>) {
+            guard count > 0 else { return }
+            encoder.setVertexBuffer(vertices, offset: 0, index: 0)
+            let end = start + count
+            guard clayActive, !stationRange.isEmpty else {
+                encoder.drawIndexedPrimitives(type: .triangle, indexCount: count, indexType: indexType, indexBuffer: indices,
+                                              indexBufferOffset: start * indexStride)
+                drawCalls += 1
+                triangles += count / 3
+                return
+            }
+            let keepStart = max(start, stationRange.lowerBound)
+            let keepEnd = min(end, stationRange.upperBound)
+            guard keepStart < keepEnd else {
+                setFragmentClayPreserved(false)
+                encoder.drawIndexedPrimitives(type: .triangle, indexCount: count, indexType: indexType, indexBuffer: indices,
+                                              indexBufferOffset: start * indexStride)
+                drawCalls += 1
+                triangles += count / 3
+                return
+            }
+            if start < keepStart {
+                let beforeCount = keepStart - start
+                setFragmentClayPreserved(false)
+                encoder.drawIndexedPrimitives(type: .triangle, indexCount: beforeCount, indexType: indexType, indexBuffer: indices,
+                                              indexBufferOffset: start * indexStride)
+                drawCalls += 1
+                triangles += beforeCount / 3
+            }
+            let stationCount = keepEnd - keepStart
+            setFragmentClayPreserved(true)
+            encoder.drawIndexedPrimitives(type: .triangle, indexCount: stationCount, indexType: indexType, indexBuffer: indices,
+                                          indexBufferOffset: keepStart * indexStride)
+            drawCalls += 1
+            triangles += stationCount / 3
+            if keepEnd < end {
+                let afterCount = end - keepEnd
+                setFragmentClayPreserved(false)
+                encoder.drawIndexedPrimitives(type: .triangle, indexCount: afterCount, indexType: indexType, indexBuffer: indices,
+                                              indexBufferOffset: keepEnd * indexStride)
+                drawCalls += 1
+                triangles += afterCount / 3
+            }
+        }
         // Decision 709: the farther the camera, the larger the smallest
         // thing a chunk drawn from afar draws (nothing left out up to
         // where chunks are drawn in full); decision 1244: each chunk by
@@ -2615,14 +2691,12 @@ final class Map3DMetalView: MTKView {
         func drawCity(_ chunk: Chunk, afar: Map3DFarDetail.Counts, detailed: Bool, seen: Bool) {
             if detailed, seen, chunk.indexCount > chunk.baseIndexCount {
                 let city = chunk.indexCount - chunk.baseIndexCount
-                encoder.setVertexBuffer(chunk.vertices, offset: 0, index: 0)
-                encoder.drawIndexedPrimitives(type: .triangle, indexCount: city, indexType: chunk.indexType, indexBuffer: chunk.indices,
-                                              indexBufferOffset: chunk.baseIndexCount * chunk.indexStride)
-                drawCalls += 1
-                triangles += city / 3
+                drawIndexedRange(vertices: chunk.vertices, indices: chunk.indices, indexType: chunk.indexType, indexStride: chunk.indexStride,
+                                 start: chunk.baseIndexCount, count: city, stationRange: chunk.stationNearRange)
             }
             // The kit buildings' boxes, but not over their models close up.
             if detailed, !chunk.closeUp, let standIn = chunk.standIn {
+                setFragmentClayPreserved(false)
                 encoder.setVertexBuffer(standIn.vertices, offset: 0, index: 0)
                 encoder.drawIndexedPrimitives(type: .triangle, indexCount: standIn.indexCount, indexType: standIn.indexType,
                                               indexBuffer: standIn.indices, indexBufferOffset: 0)
@@ -2630,11 +2704,8 @@ final class Map3DMetalView: MTKView {
                 triangles += standIn.indexCount / 3
             }
             if !detailed, chunk.share < .ground, let far = chunk.far, afar.far > 0 {
-                encoder.setVertexBuffer(far.vertices, offset: 0, index: 0)
-                encoder.drawIndexedPrimitives(type: .triangle, indexCount: afar.far, indexType: far.indexType,
-                                              indexBuffer: far.indices, indexBufferOffset: 0)
-                drawCalls += 1
-                triangles += afar.far / 3
+                drawIndexedRange(vertices: far.vertices, indices: far.indices, indexType: far.indexType, indexStride: far.indexStride,
+                                 start: 0, count: afar.far, stationRange: chunk.stationFarRange)
             }
         }
         // Map3D phone performance, step 3 (2026-12-03): the chunks a cone
@@ -2670,11 +2741,8 @@ final class Map3DMetalView: MTKView {
             }
             let count = detailed ? (!seen && !below ? chunk.indexCount : chunk.baseIndexCount) : afar.base
             if count > 0 {
-                encoder.setVertexBuffer(chunk.vertices, offset: 0, index: 0)
-                encoder.drawIndexedPrimitives(type: .triangle, indexCount: count, indexType: chunk.indexType,
-                                              indexBuffer: chunk.indices, indexBufferOffset: 0)
-                drawCalls += 1
-                triangles += count / 3
+                drawIndexedRange(vertices: chunk.vertices, indices: chunk.indices, indexType: chunk.indexType, indexStride: chunk.indexStride,
+                                 start: 0, count: count, stationRange: chunk.stationNearRange)
             }
             // Decision 394: under the ground, only its ground, track and
             // roads, where the tunnels are.
@@ -2682,6 +2750,7 @@ final class Map3DMetalView: MTKView {
             // Decision 267's closest detail (the overhead line among it)
             // stays solid.
             if chunk.closeUp, let close = chunk.close {
+                setFragmentClayPreserved(false)
                 encoder.setVertexBuffer(close.vertices, offset: 0, index: 0)
                 encoder.drawIndexedPrimitives(type: .triangle, indexCount: close.indexCount, indexType: close.indexType,
                                               indexBuffer: close.indices, indexBufferOffset: 0)
@@ -2689,6 +2758,7 @@ final class Map3DMetalView: MTKView {
                 triangles += close.indexCount / 3
             }
             if chunk.frontsUp, let facade = chunk.facade {
+                setFragmentClayPreserved(false)
                 encoder.setVertexBuffer(facade.vertices, offset: 0, index: 0)
                 encoder.drawIndexedPrimitives(type: .triangle, indexCount: facade.indexCount, indexType: facade.indexType,
                                               indexBuffer: facade.indices, indexBufferOffset: 0)
@@ -2705,6 +2775,7 @@ final class Map3DMetalView: MTKView {
             for (chunk, afar) in seenChunks { drawCity(chunk, afar: afar, detailed: chunk.detailed, seen: true) }
             encoder.setRenderPipelineState(activeChunkPipeline)
         }
+        setFragmentClayPreserved(false)
         // Decision 455 + Phase 2b + Decision 1212: merge distant city boxes
         // across chunks into `.farBoxSolid` (1 DC) and `.farBoxSeeThrough` (1 DC)
         // with outward CCW backface culling, keeping transient revealing chunks
@@ -3304,6 +3375,7 @@ final class Map3DMetalView: MTKView {
             + [relative.origin.x, relative.origin.y, relative.origin.z, 0]
             + [relative.wrapped.x, relative.wrapped.z, 0, 0]
             + inkUniformValues()
+            + clayUniformValues()
             + Map3DCamera.nearTreeRow(height: nil)
     }
 
@@ -3312,6 +3384,10 @@ final class Map3DMetalView: MTKView {
         let row = isometricInkConfig.uniformRow()
         let col = isometricInkConfig.inkUniformRow()
         return [row.x, row.y, row.z, row.w, col.x, col.y, col.z, col.w]
+    }
+
+    private func clayUniformValues() -> [Float] {
+        clayOverviewConfig.uniformFloats(enabled: showsClayOverview)
     }
 
     /// Decision 485: watches the main run loop while the view is in a

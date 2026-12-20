@@ -100,4 +100,305 @@ public enum Map3DGrade {
         let graded = lifted(screen)
         return SIMD3(min(max(graded.x, 0), 1), min(max(graded.y, 0), 1), min(max(graded.z, 0), 1))
     }
+
+    // MARK: - Decision 1651 (YEO-1): Far Horizon Atmospheric Fade
+
+    /// Minimum distance (metres) before the low-elevation horizon fade begins,
+    /// so foreground and midground streets, tracks, stations and buildings
+    /// never lose colour vividness even in close cab or follow views.
+    public static let horizonStartFloor: Float = 800
+    /// Default distance (metres) where a horizon-grazing ray has fully blended
+    /// into the sky fog, aligned ahead of ``Map3DStreaming/around`` (3,000 m)
+    /// so chunk boundaries dissolve without a hard cutoff line.
+    public static let horizonDefaultEnd: Float = 3_200
+    /// Minimum transition width (metres) between horizon fade start and end,
+    /// keeping rainy/misty horizons smooth as well.
+    public static let horizonMinSpan: Float = 900
+    /// Minimum reach (metres) beyond `fogNear` before the horizon blend closes.
+    public static let horizonNearReach: Float = 2_200
+    /// Maximum share of `fogFar` where the horizon blend reaches 1.0.
+    public static let horizonFarShare: Float = 0.85
+    /// Grazing elevation slope band (`|ray.y|`): full blend within ±3.5° of
+    /// horizontal (`<= 0.06`), fading smoothly to 0 by ±17.5° (`>= 0.30`) so
+    /// steep downward and top-down overviews stay untouched.
+    public static let horizonSlopeRange: ClosedRange<Float> = 0.06...0.30
+    /// Fog range over which ``Map3DNightGlow/fogGradeMix`` relaxes back to the
+    /// exact ungraded `fogColor` (`Map3DSky/horizon`) so dawn, dusk and night
+    /// horizons meet the sky dome with zero colour seam.
+    public static let horizonColourMatchRange: ClosedRange<Float> = 0.60...1.0
+    /// Fog range over which emissive city glows taper to 0 right at the far
+    /// horizon boundary so lit windows do not terminate along a hard cliff.
+    public static let horizonGlowFadeRange: ClosedRange<Float> = 0.75...1.0
+
+    /// Decision 1651 (`YEO-1`): extra atmospheric blend (0–1) near the far
+    /// horizon for low-elevation / grazing view rays (`rayY = way.y`).
+    /// Mirrors `map3dHorizonFade` in `Map3DShaders.metal`; change both together.
+    public static func horizonFade(distance: Float, fogNear: Float, fogFar: Float, rayY: Float) -> Float {
+        guard distance.isFinite, fogNear.isFinite, fogFar.isFinite, rayY.isFinite, distance > 0 else { return 0 }
+        let start = max(fogNear, horizonStartFloor)
+        let rawEnd = min(fogFar * horizonFarShare, max(fogNear + horizonNearReach, horizonDefaultEnd))
+        let end = max(start + horizonMinSpan, rawEnd)
+        let farShare = Map3DSeeThrough.smoothstep(start, end, distance)
+        let grazing = 1 - Map3DSeeThrough.smoothstep(horizonSlopeRange.lowerBound, horizonSlopeRange.upperBound, abs(rayY))
+        return farShare * grazing
+    }
+
+    /// Decision 1651 (`YEO-1`): combined distance fog, ground haze (decision
+    /// 349) and low-elevation horizon fade (0–1), matching `map3dLit`.
+    public static func combinedFog(
+        distance: Float,
+        fogNear: Float,
+        fogFar: Float,
+        eyeHeight: Float,
+        way: Map3DPoint,
+        hazeDensity: Float = Map3DGrade.hazeDensity,
+        hazeHeight: Float = Map3DGrade.hazeHeight
+    ) -> Float {
+        guard distance.isFinite, fogNear.isFinite, fogFar.isFinite, eyeHeight.isFinite,
+              way.y.isFinite, hazeDensity.isFinite, hazeHeight.isFinite, hazeHeight > 0 else { return 0 }
+        let d = max(distance, 0)
+        let linear = Map3DSeeThrough.smoothstep(fogNear, fogFar, d)
+        let start = max(eyeHeight / hazeHeight, 0)
+        let k = way.y * d / hazeHeight
+        let end = max(start + k, -8)
+        let through: Float = abs(k) > 1e-3 ? (expf(-start) - expf(-end)) / k : expf(-start)
+        let groundHaze = 1 - expf(-hazeDensity * d * through)
+        let base = 1 - (1 - linear) * (1 - groundHaze)
+        let horizon = horizonFade(distance: d, fogNear: fogNear, fogFar: fogFar, rayY: way.y)
+        return min(max(1 - (1 - base) * (1 - horizon), 0), 1)
+    }
+
+    /// Decision 1651 (`YEO-1`): horizon-matched fog colour for `map3dLit`.
+    /// Preserves decision 1083's `colourGrade` tint through midground fog and
+    /// converges smoothly to exact `fogColor` (`Map3DSky/horizon`) at the far
+    /// horizon edge.
+    public static func horizonFogTint(fogColor: SIMD3<Float>, colourGrade: SIMD3<Float>, fog: Float) -> SIMD3<Float> {
+        let clampedFog = fog.isFinite ? min(max(fog, 0), 1) : 0
+        let one = SIMD3<Float>(repeating: 1)
+        let graded = fogColor * (one + (colourGrade - one) * Map3DNightGlow.fogGradeMix)
+        let match = Map3DSeeThrough.smoothstep(horizonColourMatchRange.lowerBound, horizonColourMatchRange.upperBound, clampedFog)
+        return graded + (fogColor - graded) * match
+    }
+
+    /// Decision 1651 (`YEO-1`): share of emissive glow kept at `fog` (0–1):
+    /// matches `1 - 0.7 * fog` in near/midground and tapers smoothly to 0 right
+    /// at the far horizon edge.
+    public static func glowVisibility(fog: Float) -> Float {
+        let clamped = fog.isFinite ? min(max(fog, 0), 1) : 0
+        return (1 - clamped * 0.7) * (1 - Map3DSeeThrough.smoothstep(horizonGlowFadeRange.lowerBound, horizonGlowFadeRange.upperBound, clamped))
+    }
+}
+
+// MARK: - Decision 1651 (YEO-4): Architectural Clay / Transit Overview Mode
+
+/// Decision 1651 (`YEO-4`): optional Architectural Clay / Transit Overview
+/// shader mode (`false` by default). When enabled, softens general city
+/// buildings, ground, parks, roads, props and signs into warm alabaster clay
+/// while keeping railway tracks, trains, stations and water vivid so the
+/// transit network reads immediately at any zoom.
+///
+/// Packs into `Map3DUniforms.clayOverview` (4 floats at ``uniformOffset``,
+/// directly before `nearTree`) with zero extra render passes or chunk rebuilds.
+public struct Map3DClayOverviewConfig: Equatable, Hashable, Codable, Sendable {
+    /// `@AppStorage` key shared by the 3D toolbar and Photo Mode toggles.
+    public static let storageKey = "map3D.showsClayOverview"
+    /// Strictly disabled by default to preserve the colourful miniature style.
+    public static let defaultEnabled = false
+    /// Float offset of `clayOverview` in `Map3DUniforms` (after `inkColour` at
+    /// 172 and directly before `nearTree` at 180).
+    public static let uniformOffset = 176
+    /// Number of floats in `Map3DUniforms.clayOverview`.
+    public static let uniformFloats = 4
+
+    /// Default architectural clay desaturation blend (retains a whisper of
+    /// original warmth while unifying the urban backdrop).
+    public static let defaultStrength: Float = 0.92
+    /// Default warm alabaster / limestone maquette tint (`0xRRGGBB`, `#EFEAE2`).
+    public static let defaultTintRGB: UInt32 = 0xEFEAE2
+
+    /// Luminance remapping ranges mirrored in `Map3DShaders.metal` so buildings,
+    /// ground and roads keep crisp 3D volume, roof contrast and shadow modeling.
+    public static let buildingLumaRange: ClosedRange<Float> = 0.62...0.98
+    public static let groundLumaRange: ClosedRange<Float> = 0.76...0.96
+    public static let roadLumaRange: ClosedRange<Float> = 0.56...0.78
+    /// Reduction applied to non-preserved building glass mirror reflections and
+    /// emissive glare so water, train glass and signals stand out cleanly.
+    public static let reflectionDamping: Float = 0.75
+    public static let glowDamping: Float = 0.55
+    /// Per-channel tolerance for matching preserved plain transit/station colours.
+    public static let plainMatchTolerance: Float = 0.045
+
+    /// Palette colours on `plain` (and `canopy` on `metalSheet`) that remain
+    /// vivid in Clay Overview Mode (station canopies, platform yellow edges,
+    /// player station accents, rails, railway bridges and level crossings).
+    public static let preservedPlainColours: [UInt32] = [
+        Map3DPalette.canopy,
+        Map3DPalette.platformEdge,
+        Map3DPalette.player,
+        Map3DPalette.playerRoof,
+        Map3DPalette.playerRim,
+        Map3DPalette.railTop,
+        Map3DPalette.rail,
+        Map3DPalette.bridge,
+        Map3DPalette.crossingHatch,
+    ]
+
+    /// Clay desaturation strength when enabled (`0...1`).
+    public var strength: Float
+    /// Warm architectural clay tint (`0xRRGGBB`).
+    public var clayTintRGB: UInt32
+
+    public init(strength: Float = Map3DClayOverviewConfig.defaultStrength, clayTintRGB: UInt32 = Map3DClayOverviewConfig.defaultTintRGB) {
+        let cleanStrength = strength.isFinite ? strength : Self.defaultStrength
+        self.strength = min(max(cleanStrength, 0), 1)
+        self.clayTintRGB = clayTintRGB & 0xFF_FFFF
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case strength, clayTintRGB
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let d = Map3DClayOverviewConfig()
+        self.init(
+            strength: try c.decodeIfPresent(Float.self, forKey: .strength) ?? d.strength,
+            clayTintRGB: try c.decodeIfPresent(UInt32.self, forKey: .clayTintRGB) ?? d.clayTintRGB
+        )
+    }
+
+    /// Standard warm architectural clay configuration.
+    public static let standard = Map3DClayOverviewConfig()
+
+    /// Warm clay tint RGB channels in `0...1`.
+    public var clayTint: SIMD3<Float> {
+        let r = Float((clayTintRGB >> 16) & 0xFF) / 255
+        let g = Float((clayTintRGB >> 8) & 0xFF) / 255
+        let b = Float(clayTintRGB & 0xFF) / 255
+        return SIMD3(r, g, b)
+    }
+
+    /// Uniform row `(strength, tintR, tintG, tintB)` for `Map3DUniforms.clayOverview`;
+    /// strictly all zeros when `enabled == false`.
+    public func uniformRow(enabled: Bool) -> SIMD4<Float> {
+        guard enabled, strength > 0 else { return .zero }
+        let tint = clayTint
+        return SIMD4(strength, tint.x, tint.y, tint.z)
+    }
+
+    /// Four-float slice appended into `Map3DMetalView.uniformValues`.
+    public func uniformFloats(enabled: Bool) -> [Float] {
+        let row = uniformRow(enabled: enabled)
+        return [row.x, row.y, row.z, row.w]
+    }
+
+    /// In-place uniform patcher reusing `drawn` storage when toggling
+    /// `clayOverview` off for preserved station building index ranges.
+    public static func writeUniforms(into drawn: inout [Float], base uniforms: [Float], clayOverview: SIMD4<Float>) {
+        drawn.removeAll(keepingCapacity: true)
+        drawn.append(contentsOf: uniforms)
+        guard drawn.count >= uniformOffset + uniformFloats else { return }
+        drawn[uniformOffset] = clayOverview.x
+        drawn[uniformOffset + 1] = clayOverview.y
+        drawn[uniformOffset + 2] = clayOverview.z
+        drawn[uniformOffset + 3] = clayOverview.w
+    }
+
+    // MARK: - Surface Classification & Colour Rules (mirrors Map3DShaders.metal)
+
+    /// Semantic bucket assigned to a fragment in Clay Overview Mode.
+    public enum SurfaceKind: Equatable, Sendable {
+        case preserved
+        case ground
+        case road
+        case building
+    }
+
+    /// Unpacks a `Map3DColor.rgb` (`0xAABBGGRR`) value to `0...1` RGB floats.
+    public static func paletteRGB(_ packed: UInt32) -> SIMD3<Float> {
+        SIMD3(
+            Float(packed & 0xFF) / 255,
+            Float((packed >> 8) & 0xFF) / 255,
+            Float((packed >> 16) & 0xFF) / 255
+        )
+    }
+
+    private static func matches(_ colour: SIMD3<Float>, target: UInt32) -> Bool {
+        let d = colour - paletteRGB(target)
+        return max(abs(d.x), max(abs(d.y), abs(d.z))) <= plainMatchTolerance
+    }
+
+    /// Classifies a fragment from its shader inputs (`layer`, `lit`, untinted
+    /// `vertexColor`, `normalY`), matching `map3dClaySurfaceKind` in `Map3DShaders.metal`.
+    public static func classify(layer: Float, lit: Float, vertexColor: SIMD3<Float>, normalY: Float) -> SurfaceKind {
+        // Trains (in.lit == 1) and train/native glass & steel materials.
+        if lit > 0.5 || (layer < -12.5 && layer > -17.5) { return .preserved }
+        // Water (-3) and frozen water (-4).
+        if layer < -2.5 && layer > -4.5 { return .preserved }
+        // Glowing signals/lamps (-2) and nightLit track beds / platform edges / boards (-20).
+        if (layer < -1.5 && layer > -2.5) || (layer < -19.5 && layer > -20.5) { return .preserved }
+        if layer >= 0 {
+            let surface = Int((layer + 0.5).rounded(.down)) % 64
+            // Ballast (2) and station platform paving (1) stay vivid.
+            if surface == Map3DSurface.ballast.rawValue || surface == Map3DSurface.paving.rawValue { return .preserved }
+            // Far platform canopies use metalSheet (12) tinted with Map3DPalette.canopy.
+            if surface == Map3DSurface.metalSheet.rawValue, matches(vertexColor, target: Map3DPalette.canopy) { return .preserved }
+            if surface == Map3DSurface.grass.rawValue { return .ground }
+            if surface == Map3DSurface.crosswalk.rawValue || surface == Map3DSurface.laneArrows.rawValue { return .road }
+            return .building
+        }
+        // Plain roads (-11) and road markings (-21).
+        if (layer < -10.5 && layer > -11.5) || (layer < -20.5 && layer > -21.5) { return .road }
+        // Plain vertices (-1): preserve canopies, platform yellow, rails, bridges,
+        // crossing hatches and player station accents; clay-convert ground & buildings.
+        if layer > -1.5 && layer < -0.5 {
+            for colour in preservedPlainColours where matches(vertexColor, target: colour) {
+                return .preserved
+            }
+            return abs(normalY) > 0.7 ? .ground : .building
+        }
+        return .building
+    }
+
+    /// Applies the architectural clay albedo transform to `base` (0–1 RGB),
+    /// returning `base` unchanged when `enabled == false` or for preserved
+    /// transit/station/water fragments. Mirrors `map3dApplyClayOverview`.
+    public func apply(
+        to base: SIMD3<Float>,
+        layer: Float,
+        lit: Float,
+        vertexColor: SIMD3<Float>,
+        normalY: Float,
+        enabled: Bool
+    ) -> SIMD3<Float> {
+        let row = uniformRow(enabled: enabled)
+        guard row.x > 0 else { return base }
+        let kind = Self.classify(layer: layer, lit: lit, vertexColor: vertexColor, normalY: normalY)
+        let range: ClosedRange<Float>
+        switch kind {
+        case .preserved: return base
+        case .ground: range = Self.groundLumaRange
+        case .road: range = Self.roadLumaRange
+        case .building: range = Self.buildingLumaRange
+        }
+        let luma = min(max(Map3DGrade.luminance(base), 0), 1)
+        let clayLuma = range.lowerBound + (range.upperBound - range.lowerBound) * luma
+        let clayColour = SIMD3(row.y, row.z, row.w) * clayLuma
+        return base + (clayColour - base) * row.x
+    }
+
+    // MARK: - Trilingual UI Copy
+
+    /// Short control title (English / Traditional Chinese; Japanese via `TranslationTable`).
+    public static func title(in language: DisplayLanguage) -> String {
+        language.text("Clay Overview", "白模俯瞰")
+    }
+
+    /// Accessibility hint describing the toggle.
+    public static func hint(in language: DisplayLanguage) -> String {
+        language.text(
+            "Softens city buildings and ground into warm architectural clay while keeping tracks, trains, stations and water vivid.",
+            "將城市建築與地表轉為柔和暖白模，同時保留路線軌道、列車、車站與水體的鮮明著色。"
+        )
+    }
 }

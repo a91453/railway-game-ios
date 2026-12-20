@@ -534,6 +534,30 @@ struct Map3DPhotoModeButton: View {
     }
 }
 
+/// Decision 1651 (`YEO-4`): top-leading 3D map toolbar toggle for optional
+/// Architectural Clay / Transit Overview mode (`false` by default).
+struct Map3DClayOverviewButton: View {
+    let isActive: Bool
+    let language: DisplayLanguage
+    let toggle: () -> Void
+
+    var body: some View {
+        Button(action: toggle) {
+            Image(systemName: isActive ? "cube.fill" : "cube")
+                .font(.headline)
+                .foregroundStyle(isActive ? Theme.primary : Theme.textPrimary)
+                .frame(width: 44, height: 44)
+                .glassBackground(in: Circle(), interactive: true)
+                .overlay { if isActive { Circle().strokeBorder(Theme.primary, lineWidth: 2) } }
+        }
+        .accessibilityLabel(Text(verbatim: Map3DClayOverviewConfig.title(in: language)))
+        .accessibilityValue(Text(verbatim: isActive ? language.text("On", "開啟") : language.text("Off", "關閉")))
+        .accessibilityHint(Text(verbatim: Map3DClayOverviewConfig.hint(in: language)))
+        .accessibilityAddTraits(isActive ? .isSelected : [])
+        .accessibilityIdentifier("map3D.clayOverview.toggle")
+    }
+}
+
 /// Decision 987: the photo mode's own controls, over the 3D map at its
 /// lower edge: what it last said, the three spots, and under them the
 /// close button, the shutter and the pause. A tap on the map puts all of
@@ -560,6 +584,9 @@ struct Map3DPhotoBar: View {
     let rotateIsometric: () -> Void
     /// Decision 1615: opens or closes the depots' cutaway buildings.
     let toggleCutaway: () -> Void
+    /// Decision 1651 (`YEO-4`): optional Architectural Clay / Transit Overview toggle.
+    let showsClayOverview: Bool
+    let toggleClayOverview: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Decision 1340: what the trackside buttons ask of the screen.
@@ -590,7 +617,8 @@ struct Map3DPhotoBar: View {
                         Map3DPhotoSettings(state: state, session: session, look: look, sun: sun, language: language,
                                            chooseLens: chooseLens, chooseStyle: chooseStyle,
                                            rotateIsometric: rotateIsometric, toggleCutaway: toggleCutaway,
-                                           showsCutaway: state.showsCutaway, reduceMotion: reduceMotion)
+                                           showsCutaway: state.showsCutaway, showsClayOverview: showsClayOverview,
+                                           toggleClayOverview: toggleClayOverview, reduceMotion: reduceMotion)
                             .disabled(!isReady)
                     }
                     ViewThatFits(in: .horizontal) {
@@ -814,6 +842,8 @@ private struct Map3DPhotoSettings: View {
     let rotateIsometric: () -> Void
     let toggleCutaway: () -> Void
     let showsCutaway: Bool
+    let showsClayOverview: Bool
+    let toggleClayOverview: () -> Void
     let reduceMotion: Bool
 
     private struct Key: Equatable, Sendable {
@@ -821,6 +851,7 @@ private struct Map3DPhotoSettings: View {
         let sun: Map3DSunPath.Day
         let language: DisplayLanguage
         let cutaway: Bool
+        let clayOverview: Bool
     }
 
     var body: some View {
@@ -843,7 +874,7 @@ private struct Map3DPhotoSettings: View {
         }
         // Keep one row even at compact height. The menus contain ForEach,
         // so keep them out of ViewThatFits measurement (CRASH-101).
-        TickStable(Key(look: light, sun: sun, language: language, cutaway: showsCutaway)) {
+        TickStable(Key(look: light, sun: sun, language: language, cutaway: showsCutaway, clayOverview: showsClayOverview)) {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) { controls(light) }
             }
@@ -974,6 +1005,28 @@ private struct Map3DPhotoSettings: View {
                                                         "掀開鏡頭附近機廠建築的屋頂，點建築內部看即時營運數字。")))
         .accessibilityAddTraits(showsCutaway ? .isSelected : [])
         .accessibilityIdentifier("map3D.photoMode.cutaway")
+
+        // Decision 1651 (`YEO-4`): Architectural Clay / Transit Overview mode.
+        let clayTitle = Map3DClayOverviewConfig.title(in: language)
+        Button(action: toggleClayOverview) {
+            Label {
+                Text(verbatim: clayTitle)
+            } icon: {
+                Image(systemName: showsClayOverview ? "cube.fill" : "cube")
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.75)
+            .foregroundStyle(showsClayOverview ? Theme.primary : Theme.textPrimary)
+            .padding(.horizontal, 12)
+            .frame(minWidth: 44, minHeight: 44)
+            .glassBackground(in: Capsule(), interactive: true)
+            .overlay { if showsClayOverview { Capsule().strokeBorder(Theme.primary, lineWidth: 2) } }
+        }
+        .accessibilityLabel(Text(verbatim: clayTitle))
+        .accessibilityValue(Text(verbatim: showsClayOverview ? language.text("On", "開啟") : language.text("Off", "關閉")))
+        .accessibilityHint(Text(verbatim: Map3DClayOverviewConfig.hint(in: language)))
+        .accessibilityAddTraits(showsClayOverview ? .isSelected : [])
+        .accessibilityIdentifier("map3D.photoMode.clay")
 
         if light.isChanged {
             Button { state.reset(reduceMotion: reduceMotion) } label: {

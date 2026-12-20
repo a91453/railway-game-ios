@@ -117,6 +117,9 @@ struct Map3DUniforms {
     // inkColour  = (inkR, inkG, inkB, warmShadowLift)
     float4 inkOutline;
     float4 inkColour;
+    // Decision 1651 (YEO-4, Architectural Clay / Transit Overview mode):
+    // clayOverview = (strength [0 when off], clayTintR, clayTintG, clayTintB)
+    float4 clayOverview;
     // Decision 1233 (nearTreeClearance): for a draw of trees, how near the
     // eye a tree is gone (x) and from how far it stands whole (y), in metres
     // from its trunk, and the model's height (z); all 0 for any other draw.
@@ -446,6 +449,23 @@ float map3dHaze(float eyeHeight, float3 way, float far, float density, float hei
     return 1.0 - exp(-density * far * through);
 }
 
+// Decision 1651 (YEO-1): far-horizon atmospheric fade constants matching
+// Map3DGrade (horizonStartFloor, horizonDefaultEnd, horizonMinSpan,
+// horizonNearReach, horizonFarShare, horizonSlopeRange, horizonColourMatchRange,
+// horizonGlowFadeRange). Change both together.
+constant float4 horizonFadeDistances = {800.0, 3200.0, 900.0, 2200.0};
+constant float3 horizonFadeParams = {0.85, 0.06, 0.30};
+constant float4 horizonFadeTail = {0.60, 1.0, 0.75, 1.0};
+
+static inline float map3dHorizonFade(float far, float fogNear, float fogFar, float rayY) {
+    float start = max(fogNear, horizonFadeDistances.x);
+    float rawEnd = min(fogFar * horizonFadeParams.x, max(fogNear + horizonFadeDistances.w, horizonFadeDistances.y));
+    float end = max(start + horizonFadeDistances.z, rawEnd);
+    float farShare = smoothstep(start, end, far);
+    float grazing = 1.0 - smoothstep(horizonFadeParams.y, horizonFadeParams.z, abs(rayY));
+    return farShare * grazing;
+}
+
 // FP16 (2026-12-03): in half precision, and without its two pow() where
 // the shoulder leaves the colour alone. Taken into linear light (2.2),
 // tinted and taken back (1 / 2.2), a colour comes out as itself times the
@@ -667,9 +687,15 @@ half4 map3dLit(half3 base, half3 glow, half4 mirrored, float3 normal, float3 wor
     // Decision 349: and the haze on the ground on the way.
     float3 way = (world - uniforms.eye.xyz) / max(far, 1e-3);
     fog = 1.0 - (1.0 - fog) * (1.0 - map3dHaze(uniforms.eye.y, way, far, uniforms.fog.z, uniforms.fog.w));
-    half3 fogTint = half3(uniforms.fogColor.rgb * mix(float3(1.0), uniforms.colourGrade.rgb, fogGradeMix));
+    // Decision 1651 (YEO-1): smooth low-elevation horizon fade so distant
+    // buildings, terrain and bridges dissolve seamlessly into sky horizon.
+    fog = 1.0 - (1.0 - fog) * (1.0 - map3dHorizonFade(far, uniforms.fog.x, uniforms.fog.y, way.y));
+    float3 gradedFog = uniforms.fogColor.rgb * mix(float3(1.0), uniforms.colourGrade.rgb, fogGradeMix);
+    float horizonMatch = smoothstep(horizonFadeTail.x, horizonFadeTail.y, fog);
+    half3 fogTint = half3(mix(gradedFog, uniforms.fogColor.rgb, horizonMatch));
     half fogged = half(fog);
-    half3 finished = map3dFinish(mix(lit, fogTint, fogged) + glow * (1.0h - fogged * 0.7h));
+    half glowKeep = (1.0h - fogged * 0.7h) * half(1.0 - smoothstep(horizonFadeTail.z, horizonFadeTail.w, fog));
+    half3 finished = map3dFinish(mix(lit, fogTint, fogged) + glow * glowKeep);
     return half4(map3dApplyIsometricInk(finished, world, normal, fog, uniforms), 1.0h);
 }
 
@@ -940,6 +966,80 @@ static inline Map3DWeathered map3dWeathered(half3 base, half4 mirrored, float la
     return weathered;
 }
 
+// Decision 1651 (YEO-4): Architectural Clay / Transit Overview mode constants
+// matching Map3DClayOverviewConfig in GamePresentation. Change both together.
+constant float2 clayBuildingLuma = {0.62, 0.98};
+constant float2 clayGroundLuma = {0.76, 0.96};
+constant float2 clayRoadLuma = {0.56, 0.78};
+constant float3 clayDamping = {0.75, 0.55, 0.045};
+// Preserved plain palette colours: canopy, platformEdge, player, playerRoof,
+// playerRim, railTop, rail, bridge, crossingHatch.
+constant float3 clayPreservedPlain[9] = {
+    {0.184314, 0.427451, 0.709804},
+    {0.949020, 0.788235, 0.298039},
+    {1.000000, 0.784314, 0.419608},
+    {1.000000, 0.886275, 0.650980},
+    {0.149020, 0.219608, 0.360784},
+    {0.788235, 0.807843, 0.831373},
+    {0.431373, 0.450980, 0.474510},
+    {0.556863, 0.611765, 0.658824},
+    {0.803922, 0.627451, 0.098039},
+};
+
+struct Map3DClayShaded {
+    half3 base;
+    half3 glow;
+    half4 mirrored;
+};
+
+static inline bool map3dClayMatches(float3 c, float3 target) {
+    float3 d = abs(c - target);
+    return max(d.x, max(d.y, d.z)) <= clayDamping.z;
+}
+
+// Returns 0 = preserved (trains, tracks, stations, water), 1 = ground,
+// 2 = road, 3 = building/prop.
+static inline int map3dClaySurfaceKind(float layer, float lit, float3 vertexColor, float normalY) {
+    if (lit > 0.5 || (layer < -12.5 && layer > -17.5)) { return 0; }
+    if (layer < -2.5 && layer > -4.5) { return 0; }
+    if ((layer < -1.5 && layer > -2.5) || (layer < -19.5 && layer > -20.5)) { return 0; }
+    if (layer >= 0.0) {
+        uint surface = uint(layer + 0.5) % 64u;
+        if (surface == 1u || surface == 2u) { return 0; }
+        if (surface == 12u && map3dClayMatches(vertexColor, clayPreservedPlain[0])) { return 0; }
+        if (surface == 0u) { return 1; }
+        if (surface == 22u || surface == 23u) { return 2; }
+        return 3;
+    }
+    if ((layer < -10.5 && layer > -11.5) || (layer < -20.5 && layer > -21.5)) { return 2; }
+    if (layer > -1.5 && layer < -0.5) {
+        for (int i = 0; i < 9; i++) {
+            if (map3dClayMatches(vertexColor, clayPreservedPlain[i])) { return 0; }
+        }
+        return abs(normalY) > 0.7 ? 1 : 3;
+    }
+    return 3;
+}
+
+static inline Map3DClayShaded map3dApplyClayOverview(half3 base, half3 glow, half4 mirrored,
+                                                     float layer, float lit, half3 vertexColor, float normalY,
+                                                     constant Map3DUniforms &uniforms) {
+    Map3DClayShaded result = { base, glow, mirrored };
+    float strength = uniforms.clayOverview.x;
+    if (strength <= 0.0) { return result; }
+    int kind = map3dClaySurfaceKind(layer, lit, float3(vertexColor), normalY);
+    if (kind == 0) { return result; }
+    float2 range = (kind == 1) ? clayGroundLuma : (kind == 2 ? clayRoadLuma : clayBuildingLuma);
+    float luma = clamp(dot(float3(base), float3(0.2126, 0.7152, 0.0722)), 0.0, 1.0);
+    float clayLuma = mix(range.x, range.y, luma);
+    half3 clayColour = half3(uniforms.clayOverview.yzw * clayLuma);
+    half w = half(strength);
+    result.base = mix(base, clayColour, w);
+    result.mirrored.a *= half(1.0 - strength * clayDamping.x);
+    result.glow *= half(1.0 - strength * clayDamping.y);
+    return result;
+}
+
 // FP16 (2026-12-03): the face's colour, its own light and what it mirrors
 // in half precision; where it is, the textures' coordinates, the hashes,
 // the sun's shadow and the glints' sharp lobes (pow up to 1400) in float.
@@ -1188,8 +1288,10 @@ static inline half4 map3dShadeCore(Map3DVertexOut in, constant Map3DUniforms &un
     // pools: a wet road shows its lamps the more).
     Map3DWeathered weathered = map3dWeathered(base, mirrored, in.layer, in.lit, kept, normal, in.world, toEye, uniforms, sunShadow,
                                               enableSunShadow, enableReflections);
-    base = weathered.base;
-    mirrored = weathered.mirrored;
+    Map3DClayShaded clay = map3dApplyClayOverview(weathered.base, glow, weathered.mirrored, in.layer, in.lit, in.color, normal.y, uniforms);
+    base = clay.base;
+    glow = clay.glow;
+    mirrored = clay.mirrored;
     return map3dLit(base, glow, mirrored, normal, in.world, sunSeen, uniforms, true, kept);
 }
 
@@ -1289,8 +1391,10 @@ half4 map3dFarShade(Map3DVertexOut in, constant Map3DUniforms &uniforms, texture
     // Decision 1285: wet or under snow as the city near by is, with no sheen.
     Map3DWeathered weathered = map3dWeathered(base, mirrored, in.layer, 0.0, 0.0, normal, in.world, float3(0.0, 1.0, 0.0), uniforms, sunShadow,
                                               kEnableSunShadow, false);
-    base = weathered.base;
-    mirrored = weathered.mirrored;
+    Map3DClayShaded clay = map3dApplyClayOverview(weathered.base, glow, weathered.mirrored, in.layer, 0.0, in.color, normal.y, uniforms);
+    base = clay.base;
+    glow = clay.glow;
+    mirrored = clay.mirrored;
     return map3dLit(base, glow, mirrored, normal, in.world, sunSeen, uniforms, true, 0.0);
 }
 
@@ -1537,7 +1641,10 @@ static inline float map3dShadowHeightGuard(float3 world, constant Map3DUniforms 
 
 fragment half4 map3dShadowFragment(Map3DShadowOut in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]],
                                      depth2d<float> sunShadow [[texture(1)]]) {
-    float fog = smoothstep(uniforms.fog.x, uniforms.fog.y, distance(in.world, uniforms.eye.xyz));
+    float far = distance(in.world, uniforms.eye.xyz);
+    float fog = smoothstep(uniforms.fog.x, uniforms.fog.y, far);
+    float rayY = (in.world.y - uniforms.eye.y) / max(far, 1e-3);
+    fog = 1.0 - (1.0 - fog) * (1.0 - map3dHorizonFade(far, uniforms.fog.x, uniforms.fog.y, rayY));
     if (any(in.light > 0.0h)) {
         half warm = half(uniforms.colourGrade.w);
         half3 poolColour = mix(in.light, half3(amberPoolTint), warm * half(poolAmberMix));
@@ -1792,7 +1899,8 @@ fragment half4 map3dSignFragment(Map3DSignOut in [[stage_in]], constant Map3DUni
     }
     // Decision 370: by day, halfway to the model look's pale grey.
     base = mix(base, mix(base, half3(0.94h, 0.94h, 0.93h), 0.55h), 1.0h - lights);
-    return map3dLit(base, glow, half4(0.0h), normal, in.world, map3dSunSeenImpl(in.world, normal, uniforms, sunShadow, true, false), uniforms);
+    Map3DClayShaded clay = map3dApplyClayOverview(base, glow, half4(0.0h), 5.0, 0.0, base, normal.y, uniforms);
+    return map3dLit(clay.base, clay.glow, clay.mirrored, normal, in.world, map3dSunSeenImpl(in.world, normal, uniforms, sunShadow, true, false), uniforms);
 }
 
 

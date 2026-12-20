@@ -134,6 +134,8 @@ struct Map3DPreviewScreen: View {
     /// Decision 672: whether the map shows the tunnels and their trains
     /// through the ground (off by default).
     @AppStorage(MapAmbienceSettings.undergroundKey) private var showsUnderground = false
+    /// Decision 1651 (`YEO-4`): optional Architectural Clay / Transit Overview mode (`false` by default).
+    @AppStorage(Map3DClayOverviewConfig.storageKey) private var showsClayOverview = Map3DClayOverviewConfig.defaultEnabled
     /// Decision 333: from where the camera follows a train, kept.
     @AppStorage("map3DFollowView") private var followView: Map3DFollow.View = .back
     /// Decision 1142: the side of a train the window view looks out of.
@@ -180,6 +182,7 @@ struct Map3DPreviewScreen: View {
                       follow: followed(ambient: ambient),
                       departure: departure, world: session.map3DWorld, railways: session.railways, placeNames: session.placeNames, language: language, modelsReady: modelsReady,
                       stationTag: stationTag, airportMarks: airportMarks, alertBubbles: alertBubbles, transitMarks: transitMarks, showsUnderground: effectiveShowsUnderground,
+                      showsClayOverview: showsClayOverview,
                       showsCabInterior: showsCabInterior,
                       isCoveredBySheet: isCoveredBySheet, isGamePaused: session.map3DWorld.clock.isPaused,
                       framingShift: framingShift,
@@ -314,7 +317,9 @@ struct Map3DPreviewScreen: View {
                               openSpots: openCameraSpots, shoot: shootPhoto, close: closePhotoMode,
                               trackside: tracksideCamera, chooseLens: choosePhotoLens,
                               chooseStyle: choosePhotoStyle, rotateIsometric: rotatePhotoIsometric,
-                              toggleCutaway: togglePhotoCutaway)
+                              toggleCutaway: togglePhotoCutaway,
+                              showsClayOverview: showsClayOverview,
+                              toggleClayOverview: { showsClayOverview.toggle() })
             }
             // Decision 1615: the card of a spot tapped inside an open
             // cutaway building, over the photo mode's buttons or alone.
@@ -697,6 +702,13 @@ struct Map3DPreviewScreen: View {
                 language: language,
                 accessibilityID: "map3D.cameraSpots",
                 open: openCameraSpots
+            )
+            // Decision 1651 (`YEO-4`): optional Architectural Clay / Transit
+            // Overview toggle; hidden in clean screenshots and manual driving.
+            Map3DClayOverviewButton(
+                isActive: showsClayOverview,
+                language: language,
+                toggle: { showsClayOverview.toggle() }
             )
             // AIRPORT-TV-SPOTTER: auto-rotating airport spotter TV
             // mode, shown on real-world maps that have airports.
