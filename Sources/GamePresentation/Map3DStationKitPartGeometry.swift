@@ -91,12 +91,26 @@ extension StationKitBuilder {
                 box(x,height-0.12,0,2,0.20,0.12,Map3DPalette.canopy)
             }
         case .safetyFence: fence(length:8,height:1.1)
-        case .bench,.backlessBench: bench(0,0,0,back:part == .bench)
-        case .waitingShelter,.bikeShelter,.busShelter,.taxiCanopy:
+        case .bench: bench(0,0,0,back:true)
+        case .backlessBench:
+            if let model = Map3DStreetFurnitureWaveA1.model(.plazaBench, facingPlusX: true) {
+                add(model, at: .zero)
+            } else {
+                bench(0,0,0,back:false)
+            }
+        case .busShelter:
+            if let model = Map3DStreetFurnitureWaveA1.model(.busShelter, facingPlusX: true) {
+                add(model, at: .zero)
+            } else {
+                for x: Float in [-1.8,1.8] { for z: Float in [-1.4,1.4] { box(x,0,z,0.13,0.13,2.8,Self.steel) }}
+                canopy(0,2.8,0,length:4.5,width:3.4,rise:0.6,color:Map3DPalette.canopy)
+                bench(0,0,0);box(-1.8,0.3,0,0.06,2.8,2.3,Self.glass)
+            }
+        case .waitingShelter,.bikeShelter,.taxiCanopy:
             let length: Float=part == .taxiCanopy ? 8 : 4
             for x: Float in [-length/2+0.2,length/2-0.2] { for z: Float in [-1.4,1.4] { box(x,0,z,0.13,0.13,2.8,Self.steel) }}
             canopy(0,2.8,0,length:length+0.5,width:3.4,rise:0.6,color:part == .bikeShelter ? Map3DPalette.gymGreen : Map3DPalette.canopy)
-            if part == .waitingShelter || part == .busShelter { bench(0,0,0);box(-length/2+0.2,0.3,0,0.06,2.8,2.3,Self.glass) }
+            if part == .waitingShelter { bench(0,0,0);box(-length/2+0.2,0.3,0,0.06,2.8,2.3,Self.glass) }
             if part == .bikeShelter { for x: Float in [-1,0,1] { bikeHoop(x,0,0) } }
         case .baggageLocker:
             box(0,0,0,0.6,3,2,Self.white)
@@ -108,7 +122,11 @@ extension StationKitBuilder {
             box(0,0,0,0.65,0.9,0.8,Self.steel);box(0,0.8,0,0.8,1.0,0.13,Self.white)
             cylinder(-0.15,0.93,0,radius:0.035,height:0.17,color:Self.steel,sides:6)
         case .binPair:
-            for z: Float in [-0.38,0.38] { box(0,0,z,0.55,0.58,0.85,z<0 ? Map3DPalette.canopy : Map3DPalette.gymGreen);box(0,0.85,z,0.58,0.60,0.08,Self.steel) }
+            if let model = Map3DStreetFurnitureWaveA1.model(.trashBin, facingPlusX: true) {
+                add(model, at: .zero)
+            } else {
+                for z: Float in [-0.38,0.38] { box(0,0,z,0.55,0.58,0.85,z<0 ? Map3DPalette.canopy : Map3DPalette.gymGreen);box(0,0.85,z,0.58,0.60,0.08,Self.steel) }
+            }
         case .publicPhone:
             box(0,0,0,1.2,1.2,0.12,Map3DPalette.concrete)
             for z: Float in [-0.55,0.55] { box(-0.5,0.12,z,0.1,0.1,2.1,Self.steel) }
@@ -160,9 +178,13 @@ extension StationKitBuilder {
             box(0,0,0,4,4,0.20,part == .footpathTile ? Map3DPalette.concrete : Map3DPalette.plaza)
             for x: Float in [-1,0,1] { box(x,0.20,0,0.025,4,0.008,Map3DPalette.stone) }
         case .lampPole:
-            box(0,0,0,0.6,0.6,0.15,Map3DPalette.concrete);cylinder(0,0.15,0,radius:0.08,height:4.1,color:Self.steel,sides:8)
-            beam(Map3DPoint(0,4.25,0),Map3DPoint(0.8,4.25,0),0.10,Self.steel)
-            let start=mesh.vertices.count;box(0.8,4.10,0,0.7,0.35,0.15,Map3DProp.lampLight);mesh.makeGlowing(from:start)
+            if let model = Map3DStreetFurnitureWaveA1.retroLamp {
+                add(model, at: .zero)
+            } else {
+                box(0,0,0,0.6,0.6,0.15,Map3DPalette.concrete);cylinder(0,0.15,0,radius:0.08,height:4.1,color:Self.steel,sides:8)
+                beam(Map3DPoint(0,4.25,0),Map3DPoint(0.8,4.25,0),0.10,Self.steel)
+                let start=mesh.vertices.count;box(0.8,4.10,0,0.7,0.35,0.15,Map3DProp.lampLight);mesh.makeGlowing(from:start)
+            }
         case .wallPlain,.wallWindow,.wallTwinWindow,.wallDoor,.wallShopfront,.wallLouver,.wallCorner:
             wallModule(part)
         case .arcadeBay:

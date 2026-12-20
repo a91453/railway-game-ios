@@ -73,6 +73,23 @@ public enum Map3DWorksKit {
         public let normal: Map3DPoint
     }
     public static func model(for part: Part) -> Map3DModelPack.Model {
+        model(for: part, far: false)
+    }
+
+    /// Decision 1664: the bulldozer (`.miniExcavator`), dual-LOD tower crane
+    /// (`.crawlerCrane`) and palletised cargo crates (`.ibcTank`) are Wave A2
+    /// studio models.
+    public static func model(for part: Part, far: Bool) -> Map3DModelPack.Model {
+        switch part {
+        case .miniExcavator:
+            if let m = Map3DMarketParkWorksWaveA2.model(.worksBulldozer, named: part.id) { return m }
+        case .crawlerCrane:
+            if let m = Map3DMarketParkWorksWaveA2.model(.worksTowerCrane, far: far, named: far ? part.id + "-far" : part.id) { return m }
+        case .ibcTank:
+            if let m = Map3DMarketParkWorksWaveA2.model(.freightCargoCrates, named: part.id) { return m }
+        default:
+            break
+        }
         var b=StationKitBuilder();b.works(part)
         return .flat(named:part.id,from:b.mesh)
     }

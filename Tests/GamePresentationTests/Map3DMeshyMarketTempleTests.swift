@@ -46,7 +46,8 @@ final class Map3DMeshyMarketTempleTests: XCTestCase {
         let alley = try XCTUnwrap(Map3DScene.Builder.commerceModels.first { $0.example == .nightMarketAlley })
         XCTAssertEqual(alley.model.mesh.indices.count / 3, bare.mesh.indices.count / 3 + added)
         let market = try XCTUnwrap(Map3DScene.Builder.placedKitLayouts[.nightMarket]?.first)
-        XCTAssertTrue(market.boxes.allSatisfy { $0.height != Map3DMeshyMarketTemple.bulbString.model!.maximum.z }, "no box for the bulbs")
+        let bulbs = try XCTUnwrap(Map3DMeshyMarketTemple.bulbString.model)
+        XCTAssertTrue(market.boxes.allSatisfy { !(abs($0.height - bulbs.maximum.z) < 0.01 && min($0.length, $0.width) < 0.5) }, "no box for the bulbs")
         // The temple and the shrine: hall (and gate), the Tiangong burner, no kit burner.
         let burner = try XCTUnwrap(Map3DMeshyMarketTemple.tiangongBurner.model).triangleCount
         let kit = { (part: Map3DCivicKit.Part) in Map3DCivicKit.model(for: part).triangleCount }

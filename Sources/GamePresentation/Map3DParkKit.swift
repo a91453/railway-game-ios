@@ -62,10 +62,19 @@ public enum Map3DParkKit {
     }
     public struct Connector: Sendable { public let name: String;public let position: Map3DPoint;public let normal: Map3DPoint }
     public static func model(for part: Part) -> Map3DModelPack.Model {
-        // Decision 1171: the pavilion and the slide are the studio's.
+        model(for: part, far: false)
+    }
+
+    /// Decision 1171: the pavilion and the slide are the studio's (`Map3DParkRedesign`).
+    /// Decision 1664: the shade shelter pavilion (`.pergola`) and dual-LOD stepped
+    /// plaza fountain (`.steppedFountain`) are Wave A2 studio models.
+    public static func model(for part: Part, far: Bool) -> Map3DModelPack.Model {
         switch part {
         case .gazebo: if let m=Map3DParkRedesign.model(Map3DParkRedesign.pavilionName,named:part.id) { return m }
         case .slide: if let m=Map3DParkRedesign.model(Map3DParkRedesign.slideName,named:part.id) { return m }
+        case .pergola: if let m=Map3DMarketParkWorksWaveA2.model(.parkShelterPavilion,named:part.id) { return m }
+        case .steppedFountain:
+            if let m=Map3DMarketParkWorksWaveA2.model(.plazaFountain,far:far,named:far ? part.id+"-far" : part.id) { return m }
         default: break
         }
         var b=StationKitBuilder();b.park(part);return .flat(named:part.id,from:b.mesh)
