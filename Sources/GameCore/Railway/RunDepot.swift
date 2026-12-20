@@ -112,7 +112,7 @@ extension GameWorld {
     /// for its route, is not there for the run it would have taken, and a
     /// train out of the depot takes the run instead.
     /// With `way` (decision 535), those that face it round the ring.
-    private func runTrainsReady(of line: ServiceLine, at station: StationID, way: RingDirection? = nil, paths: inout PathMemo) -> [Int64] {
+    func runTrainsReady(of line: ServiceLine, at station: StationID, way: RingDirection? = nil, paths: inout PathMemo) -> [Int64] {
         var times = runTrainsWaiting(of: line, at: station, way: way, paths: &paths).map { _ in clock.now.seconds }
         for id in line.trains {
             guard let train = train(id: id), train.execution != nil, let last = train.timetable.last, last.station == station,
@@ -225,7 +225,9 @@ extension GameWorld {
         // of the line in a depot, the way there is this train's own.
         let run = runPullOut(of: line, to: station, memo: &memo)?.trip.deadhead
             ?? emptyRun(of: line, for: train, to: line.depots, paths: &memo.directions.paths)?.deadhead
-        if let run, run.seconds < Self.dawnKeepDepotRun { return 0 }
+            // Decision 1701: or the way round by a stop it turns back at.
+            ?? turnBackRun(of: line, for: train, to: line.depots, paths: &memo.directions.paths)?.deadhead
+        if let run, run.seconds + run.onward < Self.dawnKeepDepotRun { return 0 }
         let tracks = Set(berths(of: station, length: train.length).map(\.traversal.edge)).count
         return min(needed, tracks)
     }
@@ -245,6 +247,9 @@ extension GameWorld {
     /// however soon its next run there (decision 297).
     func runTrainEnteringDepot(of line: ServiceLine, memo: inout DispatchMemo) -> (index: Int, trip: LineTrip)? {
         for index in runDepotEntryCandidates(of: line, memo: &memo) {
+            // Decision 1701: not one that turned back out of a depot for a
+            // run that still wants it.
+            if turnedBackForARun(of: line, index: index, memo: &memo) { continue }
             guard let entry = runDepotEntry(of: line, index: index, memo: &memo) else { continue }
             if isTrafficControlEnabled, let leaving = entry.leaving, case .held = reservingDeparture(leaving, memo: &memo.directions) {
                 continue
@@ -260,7 +265,11 @@ extension GameWorld {
     /// would leave on it, whether or not its route is free; `nil` where it
     /// has none.
     func runDepotEntry(of line: ServiceLine, index: Int, memo: inout DispatchMemo) -> (trip: LineTrip, leaving: Train?)? {
-        guard var trip = emptyRun(of: line, for: trains[index], to: line.depots, paths: &memo.directions.paths) else { return nil }
+        guard var trip = emptyRun(of: line, for: trains[index], to: line.depots, paths: &memo.directions.paths) else {
+            // Decision 1701: with no way into any depot, to a stop it
+            // turns back at for one.
+            return turnBackDepotEntry(of: line, index: index, memo: &memo)
+        }
         // Decision 280: only with a siding for it; without one it
         // stays where it waits. Decision 547: with traffic control off
         // too, where it ran onto a siding a train stood on and stood
@@ -573,7 +582,11 @@ extension GameWorld {
                 // run due within the look ahead.
                 guard !soon.isEmpty else { continue }
                 let ready = runTrainsReady(of: line, at: station, way: way, paths: &memo.directions.paths)
-                guard Self.runsWithoutTrains(soon, ready: ready) > 0, let (index, trip) = runPullOut(of: line, to: station, way: way, memo: &memo),
+                // Decision 1701: where no train in a depot has a way there,
+                // one that turns back on its way, or has.
+                guard Self.runsWithoutTrains(soon, ready: ready) > 0,
+                      let (index, trip) = runPullOut(of: line, to: station, way: way, memo: &memo)
+                        ?? (way == nil ? turnBackPullOut(of: line, to: station, soon: soon, ready: ready, memo: &memo) : nil),
                       let run = trip.deadhead
                 else { continue }
                 let lead = Self.lead(of: run) * GameTime.secondsPerMinute
@@ -1145,7 +1158,11 @@ extension GameWorld {
                 let starts = pendingRunStarts(of: line, from: station, way: way, paths: &memo.directions.paths)
                 guard !starts.isEmpty else { continue }
                 let lead = runPullOut(of: line, to: station, way: way, memo: &memo)?.trip.deadhead.map { Self.lead(of: $0) * GameTime.secondsPerMinute }
+                // Decision 1701: and of the trains that turn back on their
+                // way there, or have.
+                let turning = lead == nil && way == nil ? turnBackLeads(of: line, to: station, memo: &memo) : []
                 for start in starts {
+                    for lead in turning { wake(at: start - LineRun.earliestDispatch - lead) }
                     wake(at: start - Self.runDepotLookahead)
                     // Decision 609: a run coming within the hour.
                     if isTrafficControlEnabled, Self.countsSurplus(on: line, at: station, way: way, blockSections: blockSections) { wake(at: start - Self.runDepotSurplusLookahead) }

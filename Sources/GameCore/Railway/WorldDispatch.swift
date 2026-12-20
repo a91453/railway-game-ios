@@ -321,6 +321,9 @@ extension GameWorld {
         sent.timetablePeriod = nil
         sent.execution = .waitingAtStop(0)
         sent.times = ServiceTimes(arrival: clock.now)
+        // Decision 1701: an empty run that turns back keeps to the berths
+        // it turns back at, which only an empty run is asked of.
+        if trip.deadhead?.turnsBack == true { sent.isDeadheading = true }
         return leaving(sent, stop: 0, cycle: 0).train
     }
 
