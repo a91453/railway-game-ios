@@ -4,7 +4,8 @@ import Map3DMeshData
 /// Decision 1116: three of JR Kyushu's sightseeing trains, as the local
 /// studio modelled them from photographs (`a91453/railway-assets-private-2`,
 /// `game-art-previews/docs/art/`: `kyushu-ibusuki-tamatebako-2026-12/revision-1`,
-/// `kyushu-yufuin-no-mori-2026-12/revision-2` and `kyushu-asoboy-2026-12/revision-1`
+/// `kyushu-yufuin-no-mori-2026-12/revision-2` (decision 1689: its
+/// `revision-3` in its place) and `kyushu-asoboy-2026-12/revision-1`
 /// (decision 1328: its `revision-2` in its place),
 /// each its `tools/build.py`; lessons in `docs/studio/lessons/` under the
 /// same names), written here by `tools/train-models/glb_to_swift.py`
@@ -73,20 +74,28 @@ public enum Map3DKyushuYufuinNoMori {
 
     /// The colours of the mesh's palette indices, in the order
     /// `glb_to_swift.py --materials` gave them: body, gold, glass, dark,
-    /// steel, under, headlamp, taillamp. The studio's colours as they
-    /// are: the new forest green of the body (sampled from the
+    /// steel, under, headlamp, taillamp, cab_glass. The studio's colours
+    /// as they are: the new forest green of the body (sampled from the
     /// photographs), the gold line, the trains' glass (the studio's
     /// tinted glass was the Hong Kong trains' charcoal, a grey the game
     /// does not light as a window), the palette's dark and steel, the
-    /// slate of the boxes under the floor, and the lamps.
+    /// slate of the boxes under the floor, and the lamps; decision 1689:
+    /// the cab's two-tier front and side windows and the crew doors'
+    /// windows in the trains' glass again, as their own index.
     static let meshPalette: [UInt32] = [
         Map3DPalette.yufuinGreen, Map3DPalette.gold, Map3DTrainStyle.glass, Map3DPalette.dark,
         Map3DPalette.steel, Map3DPalette.slateRoofTile, Map3DPalette.tunnelLamp, Map3DPalette.lantern,
+        Map3DTrainStyle.glass,
     ]
 
     /// The palette index of the glass: its faces, and only they, are the
     /// windows the game lights at night.
     static let glassIndex = 2
+
+    /// Decision 1689: the palette index of the cab's glass, the same
+    /// colour as the saloon's but left out of the glass, so the driver's
+    /// windows stay dark at night.
+    static let cabGlassIndex = 8
 
     /// `unit`'s car, near or `far`. `nil` if its mesh does not decode.
     public static func model(_ unit: Unit, far: Bool = false) -> Map3DModelPack.Model? {
@@ -96,14 +105,14 @@ public enum Map3DKyushuYufuinNoMori {
     }
 
     /// Decision 782: its sets, near and far, its showcase row (five cars)
-    /// and its cars' triangles (1,144 to 4,144) and lengths (the cab car
-    /// 22.48 m, the others 21.30 m).
+    /// and its cars' triangles (decision 1689: 1,224 to 4,746) and
+    /// lengths (the cab car 22.48 m, the others 21.30 m).
     static let registration = Map3DTrainRegistration(
         id: "kyushuYufuinNoMori",
         sets: [Map3DTrainSet.kyushuYufuinNoMori(), .kyushuYufuinNoMori(far: true)],
         showcase: [Map3DShowcase.Entry(key, "JR Kyushu Yufuin no Mori", "JR 九州由布院之森", .japan, cars: 5, fixed: true,
                                        gauge: 1.067)],
-        triangles: 1_100...4_200, length: 21.25...22.55)
+        triangles: 1_200...4_800, length: 21.25...22.55)
 }
 
 public enum Map3DKyushuAsoboy {
