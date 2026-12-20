@@ -175,9 +175,10 @@ extension Map3DScene.Builder {
     /// Each civic kit building's roof and walls, for its box.
     private static let clinicColours = (top: Map3DPalette.concrete, side: Map3DPalette.schoolWalls)
     private static let hallColours = (top: Map3DPalette.terracottaTile, side: Map3DPalette.schoolWalls)
-    private static let policeColours = (top: Map3DPalette.canopy, side: Map3DPalette.concreteWalls[0])
-    private static let postColours = (top: StationKitBuilder.civicGreen, side: StationKitBuilder.white)
-    private static let libraryColours = (top: Map3DPalette.canopy, side: Map3DPalette.concreteWalls[0])
+    private static let municipalHallColours = (top: Map3DPalette.patinaGreen, side: Map3DPalette.limestoneWarm)
+    private static let policeColours = (top: Map3DPalette.canopy, side: Map3DPalette.tileWhite)
+    private static let postColours = (top: Map3DPalette.patinaGreen, side: Map3DPalette.tileWhite)
+    private static let libraryColours = (top: Map3DPalette.concrete, side: Map3DPalette.schoolWalls)
     private static let fireColours = (top: StationKitBuilder.civicRed, side: StationKitBuilder.white)
     private static let classroomColours = (top: Map3DPalette.canopy, side: Map3DPalette.playerRoof)
 
@@ -212,6 +213,12 @@ extension Map3DScene.Builder {
         layouts.append(CityKitLayout(lot: 33, [civic(.library, 0, -7.5, libraryColours), civic(.clinic, 0, 8.5, clinicColours)]))
         layouts.append(CityKitLayout(lot: 26, [civic(.clinic, 0, -6.5, clinicColours), civic(.policePost, 0, 6, policeColours)]))
         layouts.append(CityKitLayout(lot: 26, [civic(.clinic, 0, -6.5, clinicColours), civic(.postOffice, 0, 6.5, postColours)]))
+        // Decision 1669: Wave B3-B colonnaded municipal hall (18 × 15 m) on
+        // medium civic office lots (22–25 m), preserving the 16 m community
+        // hall and 13 m clinic tiers below it.
+        if let municipalHall = Map3DCivicWave2.municipalHall {
+            layouts.append(CityKitLayout(lot: 22, [(municipalHall, 0, 0, 0, municipalHallColours)]))
+        }
         // Decision 1173: the community hall, on a lot the paired offices do
         // not fit; the clinic alone is the other such a lot may draw.
         layouts.append(CityKitLayout(lot: 16, [civic(.communityHall, 0, 0, hallColours)]))
@@ -250,7 +257,7 @@ extension Map3DScene.Builder {
     private static func worksYardLayout() -> CityKitLayout {
         let wall = Map3DPalette.concreteWalls[0]
         let ochre = Map3DContainerWagon.ochre, rust = Map3DContainerWagon.rust
-        return CityKitLayout(lot: 30, pad: nil, [
+        var parts: [CityKitLayout.Part] = [
             works(.maintenanceShed, -7.5, -9, 0, (top: Map3DPalette.canopy, side: wall)),
             works(.warehouse, -8, 5, 0, (top: Map3DPalette.roof, side: wall)),
             works(.loadingCanopy, 6, -9),
@@ -259,7 +266,13 @@ extension Map3DScene.Builder {
             (container(length: 12.192, colour: rust), 6, 13, 0, (top: rust, side: rust)),
             works(.containerOffice, 12.5, 0, 0, (top: Map3DPalette.roof, side: StationKitBuilder.white)),
             works(.forklift, 2.5, 1, .pi / 2),
-        ])
+            // Decision 1664: Wave A2 cargo crates and Wave A1 gate barrier on the apron.
+            works(.ibcTank, 13.0, -7.0, .pi / 2),
+        ]
+        if let barrier = Map3DStreetFurnitureWaveA1.parkingBarrier {
+            parts.append((barrier, 13.8, 6.0, .pi / 2, nil))
+        }
+        return CityKitLayout(lot: 30, pad: nil, parts)
     }
 
     // MARK: Prototypes

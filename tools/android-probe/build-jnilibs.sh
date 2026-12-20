@@ -5,8 +5,8 @@
 #
 #   tools/android-probe/build-jnilibs.sh [arm64-v8a] [x86_64]     (default: both)
 #
-# Needs: SWIFT (the swift of the 6.4.3 toolchain; default `swift`),
-# SWIFT_ANDROID_BUNDLE (the installed swift-6.4.3-RELEASE_android.artifactbundle;
+# Needs: SWIFT (the swift of the 6.4.4 toolchain; default `swift`),
+# SWIFT_ANDROID_BUNDLE (the installed swift-6.4.4-RELEASE_android.artifactbundle;
 # found under ~/Library/org.swift.swiftpm or ~/.swiftpm when not given), and
 # ANDROID_NDK_HOME (NDK r30).
 set -eu

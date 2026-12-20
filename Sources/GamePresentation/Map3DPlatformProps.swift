@@ -566,11 +566,11 @@ extension Map3DScene.Builder {
     /// at the back still leaves 1.5 m inside the yellow line.
     static let binPlatform: Float = 2.8
 
-    /// The commercial kit's recycling bin (`commercialRecycling`), its
-    /// front (+x) facing the track.
+    /// The commercial kit's recycling bin (`commercialRecycling` — Decision 1664:
+    /// Wave A1 dual-stream sorting bin), its front (+x) facing the track.
     static let binMesh: Map3DMesh = {
         var kit = StationKitBuilder()
-        kit.commercial(.commercialRecycling)
+        kit.add(Map3DCommercialKit.model(for: .commercialRecycling), at: .zero)
         return kit.mesh
     }()
 

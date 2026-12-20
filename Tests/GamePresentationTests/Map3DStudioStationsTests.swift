@@ -44,6 +44,8 @@ final class Map3DStudioStationsTests: XCTestCase {
             .fangliao: (2988, 1124, 65.4, 11.4),
             .chaozhou: (3756, 1744, 97.36, 18.8),
             .pingtung: (3916, 1788, 100.0, 21.5),
+            .taimali: (2984, 1180, 56.8, 9.6),
+            .dawu: (2744, 1188, 23.24, 12.8),
         ]
         for own in Map3DStudioStation.allCases {
             let want = try XCTUnwrap(expected[own])
@@ -97,6 +99,8 @@ final class Map3DStudioStationsTests: XCTestCase {
         XCTAssertEqual(try station("station-tra_sched-971e757f").name, "枋寮")
         XCTAssertEqual(try station("station-tra_sched-5c861937").name, "潮州")
         XCTAssertEqual(try station("station-tra_sched-7106c6c3").name, "屏東")
+        XCTAssertEqual(try station("station-tra_sched-d5c25f67").name, "太麻里")
+        XCTAssertEqual(try station("station-tra_sched-90cbc82d").name, "大武")
         for own in Map3DStudioStation.allCases {
             var kit = StationKitBuilder()
             kit.house(try station(own.rawValue))
@@ -933,6 +937,146 @@ final class Map3DStudioStationsTests: XCTestCase {
             XCTAssertFalse(cells.isEmpty)
             XCTAssertEqual(builder.state.stations.houseTriangleCount, 3916)
             XCTAssertEqual(builder.state.stations.houseFootprints.count, 1)
+        }
+    }
+
+    /// Decision 1663: Taimali's seven-bay shallow-arch cream eaves, 8 front/rear
+    /// grey stone corbels and rear pilasters, 3 distinct upper-left white louvres,
+    /// and stepped platform canopy; Dawu's right-side mustard-ochre semi-circular
+    /// glazed stair tower with double-rail parapet railing, rear-right high tower
+    /// with rooftop steel water tanks, deep green marble porch and fascia band,
+    /// and four-bay platform gallery with ochre arch beams.
+    func testTaimaliAndDawuStationsDecodeAndShowArchitecturalFeatures() throws {
+        let paletteHexes = Set(
+            Map3DPaletteGuardTests.paletteHexes(try Map3DPaletteGuardTests.sourceFiles())
+                .map { Map3DColor.rgb(UInt32($0, radix: 16)!) }
+        )
+
+        let taimali = Map3DStudioStation.taimali
+        XCTAssertFalse(taimali.isThroughTrack)
+        XCTAssertTrue(taimali.backsOnThePlatforms)
+        XCTAssertEqual(taimali.perMetre, 1000)
+        XCTAssertEqual(taimali.meshPalette, [
+            Map3DPalette.heritageBrick, Map3DPalette.redBrick, Map3DPalette.limestoneWarm,
+            Map3DPalette.shopAwnings[3], Map3DPalette.concrete, Map3DPalette.portal,
+            Map3DPalette.slateRoofTile, Map3DPalette.tymetroDark, Map3DPalette.paneSky,
+        ])
+        for colour in taimali.meshPalette {
+            XCTAssertTrue(paletteHexes.contains(colour), "taimali colour not in Map3DPalette")
+        }
+        let taimaliEntry = try station(taimali.rawValue)
+        XCTAssertEqual(taimaliEntry.name, "太麻里")
+        XCTAssertEqual(taimaliEntry.system, "tra_sched")
+        XCTAssertEqual(taimaliEntry.lines, ["南迴線"])
+        XCTAssertEqual(taimaliEntry.latitude, 22.618985, accuracy: 0.0005)
+        XCTAssertEqual(taimaliEntry.longitude, 121.004662, accuracy: 0.0005)
+        XCTAssertLessThan(try XCTUnwrap(taimali.model(far: true)).triangleCount * 2,
+                          try XCTUnwrap(taimali.model(far: false)).triangleCount)
+
+        let taimaliBayXs: [Float] = [-19.2, -14.2, -9.2, -4.2, 0.8, 5.8, 10.8, 15.8]
+        for far in [false, true] {
+            let model = try checkedStudioModel(taimali, name: "太麻里", far: far,
+                                               front: -15.1, platformEdge: 5.8,
+                                               farPalette: taimali.meshPalette)
+            let vertices = model.vertices, label = model.name
+            XCTAssertEqual(model.minimum.x, -28.4, accuracy: 0.005, label)
+            XCTAssertEqual(model.maximum.x, 28.4, accuracy: 0.005, label)
+            XCTAssertEqual(model.maximum.z, 9.6, accuracy: 0.005, label)
+
+            // 8 2F grey stone corbels on both front (-Y) and rear (+Y) eaves, plus 8 rear 2F brick pilasters.
+            let frontCorbels = vertices.filter { $0.color == Map3DPalette.portal && $0.y < -12 && $0.z > 8.5 }
+            let rearCorbels = vertices.filter { $0.color == Map3DPalette.portal && $0.y > -5 && $0.z > 8.5 }
+            let rearPilasters = vertices.filter { $0.color == Map3DPalette.redBrick && $0.y > -5 && $0.z > 5.5 }
+            for x in taimaliBayXs {
+                XCTAssertTrue(frontCorbels.contains { abs($0.x - x) < 0.25 }, "2F front corbel \(x) \(label)")
+                XCTAssertTrue(rearCorbels.contains { abs($0.x - x) < 0.25 }, "2F rear corbel \(x) \(label)")
+                XCTAssertTrue(rearPilasters.contains { abs($0.x - x) < 0.35 }, "2F rear pilaster \(x) \(label)")
+            }
+            // 1F 4-bay projecting front porch (X = -9.2..+10.8) carries 5 grey stone corbels.
+            let porchCorbels = vertices.filter { $0.color == Map3DPalette.portal && $0.y < -14 && $0.z > 3.8 && $0.z < 5.5 }
+            for x: Float in [-9.2, -4.2, 0.8, 5.8, 10.8] {
+                XCTAssertTrue(porchCorbels.contains { abs($0.x - x) < 0.25 }, "1F porch corbel \(x) \(label)")
+            }
+            // 3 distinct upper-left white louvres with clear brick gaps at X = -14.20 and X = -11.70.
+            let upperLouvres = vertices.filter { $0.color == Map3DPalette.shopAwnings[3] && $0.x < -9 && $0.z > 5.5 }
+            XCTAssertEqual(Set(upperLouvres.map { ($0.x * 100).rounded() }).count, 6, "3 separate 2F louvres \(label)")
+            XCTAssertFalse(upperLouvres.contains { abs($0.x + 14.2) < 0.2 }, "pier gap at -14.2 \(label)")
+            XCTAssertFalse(upperLouvres.contains { abs($0.x + 11.7) < 0.15 }, "brick mullion gap at -11.7 \(label)")
+            // Full-width cream eaves reach ±28.4 m; platform-side canopy reaches Y = +5.8 m over X ∈ [-24.9, +9.5].
+            let platformCanopy = vertices.filter { $0.color == Map3DPalette.limestoneWarm && $0.y > 5.75 }
+            XCTAssertEqual(platformCanopy.map(\.x).min() ?? 0, -24.9, accuracy: 0.05, "platform canopy left \(label)")
+            XCTAssertEqual(platformCanopy.map(\.x).max() ?? 0, 9.5, accuracy: 0.05, "platform canopy right \(label)")
+            // Platform-side stainless railings are near-only and rise to Z = 1.86 m (1.26 m above 0.60 m plinth).
+            let platformRailings = vertices.filter { $0.color == Map3DPalette.portal && $0.y > 4.5 && $0.z < 2.2 }
+            if far {
+                XCTAssertTrue(platformRailings.isEmpty, "far omits platform corridor railings")
+            } else {
+                XCTAssertEqual(platformRailings.map(\.z).max() ?? 0, 1.86, accuracy: 0.02, "near platform railing top")
+            }
+        }
+
+        let dawu = Map3DStudioStation.dawu
+        XCTAssertFalse(dawu.isThroughTrack)
+        XCTAssertTrue(dawu.backsOnThePlatforms)
+        XCTAssertEqual(dawu.perMetre, 1000)
+        XCTAssertEqual(dawu.meshPalette, [
+            Map3DPalette.hallWalls[0], Map3DPalette.hallWalls[2], Map3DPalette.slatGold,
+            Map3DPalette.taipeiTempleRidgeGold, Map3DPalette.bracketGreen, Map3DPalette.concrete,
+            Map3DPalette.tankSteel, Map3DPalette.slateRoofTile, Map3DPalette.tymetroDark,
+            Map3DPalette.paneSky,
+        ])
+        for colour in dawu.meshPalette {
+            XCTAssertTrue(paletteHexes.contains(colour), "dawu colour not in Map3DPalette")
+        }
+        let dawuEntry = try station(dawu.rawValue)
+        XCTAssertEqual(dawuEntry.name, "大武")
+        XCTAssertEqual(dawuEntry.system, "tra_sched")
+        XCTAssertEqual(dawuEntry.lines, ["南迴線"])
+        XCTAssertEqual(dawuEntry.latitude, 22.365479, accuracy: 0.0005)
+        XCTAssertEqual(dawuEntry.longitude, 120.900655, accuracy: 0.0005)
+        XCTAssertLessThan(try XCTUnwrap(dawu.model(far: true)).triangleCount * 2,
+                          try XCTUnwrap(dawu.model(far: false)).triangleCount)
+
+        for far in [false, true] {
+            let model = try checkedStudioModel(dawu, name: "大武", far: far,
+                                               front: -6.8, platformEdge: 5.8,
+                                               farPalette: dawu.meshPalette)
+            let vertices = model.vertices, label = model.name
+            XCTAssertEqual(model.minimum.x, -11.62, accuracy: 0.005, label)
+            XCTAssertEqual(model.maximum.x, 11.62, accuracy: 0.005, label)
+            XCTAssertEqual(model.maximum.z, 12.8, accuracy: 0.005, label)
+
+            // Right-side (+X) three-storey mustard-ochre semi-circular tower with double-rail balustrade in both LODs.
+            let roundTower = vertices.filter { $0.color == Map3DPalette.slatGold && $0.x > 5 }
+            XCTAssertEqual(roundTower.map(\.x).max() ?? 0, 11.62, accuracy: 0.02, "round tower right \(label)")
+            XCTAssertEqual(roundTower.map(\.z).max() ?? 0, 10.2, accuracy: 0.02, "round tower parapet \(label)")
+            let towerRails = vertices.filter { $0.color == Map3DPalette.tymetroDark && $0.x > 5 && $0.z > 10.4 }
+            XCTAssertTrue(towerRails.contains { $0.z >= 10.65 && $0.z <= 10.75 }, "tower lower rail \(label)")
+            XCTAssertTrue(towerRails.contains { $0.z >= 11.11 && $0.z <= 11.21 }, "tower upper rail \(label)")
+
+            // Rear-right equipment tower peaks at 12.80 m with twin steel water tanks on top.
+            let highTower = vertices.filter { $0.color == Map3DPalette.hallWalls[0] && $0.z > 12.0 }
+            XCTAssertEqual(highTower.map(\.x).min() ?? 0, 0.6, accuracy: 0.05, "high tower left \(label)")
+            XCTAssertEqual(highTower.map(\.x).max() ?? 0, 5.0, accuracy: 0.05, "high tower right \(label)")
+            XCTAssertEqual(highTower.map(\.z).max() ?? 0, 12.8, accuracy: 0.02, "high tower peak \(label)")
+            let waterTanks = vertices.filter { $0.color == Map3DPalette.tankSteel && $0.z > 11.5 }
+            XCTAssertFalse(waterTanks.isEmpty, "rooftop steel water tanks \(label)")
+            XCTAssertEqual(waterTanks.map(\.z).max() ?? 0, 12.55, accuracy: 0.02, "water tank top \(label)")
+
+            // Deep green marble projecting front porch (Y = -6.8 m) and upper horizontal fascia band (Z = 5.1..5.9 m).
+            let marblePorch = vertices.filter { $0.color == Map3DPalette.bracketGreen && $0.y < -6.5 }
+            XCTAssertFalse(marblePorch.isEmpty, "marble green porch \(label)")
+            let marbleBand = vertices.filter { $0.color == Map3DPalette.bracketGreen && $0.z > 5.0 }
+            XCTAssertEqual(marbleBand.map(\.x).min() ?? 0, -5.1, accuracy: 0.05, "marble band left \(label)")
+            XCTAssertEqual(marbleBand.map(\.x).max() ?? 0, 5.4, accuracy: 0.05, "marble band right \(label)")
+
+            // Platform-side 4-bay 5-column gallery reaches Y = +5.80 m with ochre shallow-arch soffit beams.
+            let rearGallery = vertices.filter { $0.color == Map3DPalette.hallWalls[0] && $0.y > 5.75 }
+            XCTAssertEqual(rearGallery.map(\.x).min() ?? 0, -11.0, accuracy: 0.05, "rear gallery left \(label)")
+            XCTAssertEqual(rearGallery.map(\.x).max() ?? 0, 3.4, accuracy: 0.05, "rear gallery right \(label)")
+            let rearBeams = vertices.filter { $0.color == Map3DPalette.slatGold && $0.y > 5.0 && $0.z > 3.0 }
+            XCTAssertEqual(rearBeams.map(\.x).min() ?? 0, -10.65, accuracy: 0.05, "rear ochre beams left \(label)")
+            XCTAssertEqual(rearBeams.map(\.x).max() ?? 0, 2.9, accuracy: 0.05, "rear ochre beams right \(label)")
         }
     }
 

@@ -118,6 +118,8 @@ final class Map3DPaletteGuardTests: XCTestCase {
         check(Map3DWaterfowl.meshPalette, "calm-water waterfowl")
         check(Map3DJapanCars.meshPalette.map { $0 | 0xFF00_0000 }, "Japanese kei vehicles")
         check(Map3DNatureTrees.meshPalette, "studio nature trees and shrubs")
+        check(Map3DStreetFurnitureWaveA1.meshPalette, "Wave A1 street furniture")
+        check(Map3DMarketParkWorksWaveA2.meshPalette, "Wave A2 market, park and works props")
     }
 
     /// Universal architectural palette slots exist, are pairwise distinct,

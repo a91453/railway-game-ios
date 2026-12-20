@@ -131,6 +131,12 @@ public enum Map3DFreightYard {
         lorry.works(.flatbedTruck)
         lorry.container(x: -1.05, length: 6.058, colour: rust, far: true, deck: 0.98)
         mesh.append(lorry.mesh, at: Map3DPoint(-4.2, 0.15, 10), forward: along)
+        // Decision 1664: Wave A2 palletised cargo crates staged at the far apron.
+        if let crates = Map3DMarketParkWorksWaveA2.freightCargoCrates {
+            var staged = StationKitBuilder()
+            staged.add(crates, at: .zero)
+            mesh.append(staged.mesh, at: Map3DPoint(-4.2, 0.15, 16.8), forward: Map3DPoint(1, 0, 0))
+        }
         return mesh
     }()
 
@@ -183,6 +189,12 @@ public enum Map3DFreightYard {
         boxes.openTop(x: 0, length: 6.058, colour: Map3DContainerWagon.rust, far: false, deck: 0.15)
         mesh.append(boxes.mesh, at: Map3DPoint(1.4, 0, -15.5), forward: along)
         mesh.append(boxes.mesh, at: Map3DPoint(4.2, 0, -15.5), forward: along)
+        // Decision 1664: Wave A2 bulldozer working the stone/gravel yard apron.
+        if let dozer = Map3DMarketParkWorksWaveA2.worksBulldozer {
+            var staged = StationKitBuilder()
+            staged.add(dozer, at: .zero)
+            mesh.append(staged.mesh, at: Map3DPoint(-4.0, 0.15, 14.0), forward: Map3DPoint(1, 0, 0))
+        }
         return mesh
     }()
 

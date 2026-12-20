@@ -47,6 +47,39 @@ extension Map3DStreetLife {
 /// Decision 596: when the street's traffic and walkers may go on, and their
 /// trips with the stops the signals make.
 enum Map3DStreetStops {
+    /// Decision 1664: bus shelter architectural variant selected for street stops.
+    enum ShelterVariant: Equatable, Sendable {
+        /// Classic kerbside bus shelter from ``Map3DProp/busStop``.
+        case standard
+        /// Studio Wave A1 cantilevered transit shelter (``Map3DStreetFurnitureWaveA1/busShelter``).
+        case cantileverWaveA1
+    }
+
+    /// Selects a shelter variant deterministically for a bus stop on `roadKind`
+    /// with available pavement width `pavement` metres.
+    static func shelterVariant(for roadKind: Map3DBaseMap.RoadKind, pavement: Double, seed: Int32) -> ShelterVariant {
+        guard pavement >= 2.5 else { return .standard }
+        switch roadKind {
+        case .trunk, .primary:
+            return .cantileverWaveA1
+        case .secondary:
+            return (seed & 1) == 0 ? .cantileverWaveA1 : .standard
+        default:
+            return .standard
+        }
+    }
+
+    /// Returns the decoded model for `variant` (`facingPlusX` rotates the
+    /// open kerbside face from +Y to +X for kit/plaza builders).
+    static func shelterModel(_ variant: ShelterVariant, facingPlusX: Bool = false) -> Map3DModelPack.Model? {
+        switch variant {
+        case .standard:
+            return Map3DProp.busStop.model()
+        case .cantileverWaveA1:
+            return Map3DStreetFurnitureWaveA1.model(.busShelter, facingPlusX: facingPlusX)
+        }
+    }
+
     /// When something may go on at a junction: a stretch of the signals'
     /// cycle and the junction's group.
     struct Window: Equatable, Sendable {

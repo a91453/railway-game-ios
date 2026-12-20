@@ -58,8 +58,9 @@ final class Map3DRoofContrastTests: XCTestCase {
         "landmark/shinKongLifeTower", "landmark/sunYatSenMemorialHall", "landmark/taipei101",
         // Decision 1393: the studio's metro entrance (its slate and glass
         // canopy) passes; taken off.
-        "commercial-kit/commercial-gasStation",
-        "civic-kit/civic-dayCareCenter", "civic-kit/civic-library", "civic-kit/civic-postOffice",
+        // Decision 1669: Wave B3-A's gas station (inset `cityRoof` canopy deck)
+        // and Wave B3-B's library, day-care centre and post office all pass;
+        // taken off.
     ]
 
     func testNoRoofIsLostOnTheGroundRoundIt() throws {

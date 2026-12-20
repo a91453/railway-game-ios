@@ -35,10 +35,15 @@ struct MiniMapView: View {
     /// In 3D, a tap waits for finger release to trigger a smooth camera flight
     /// while a drag switches to live tracking after moving past the tap slop.
     let defersTapToRelease: Bool
+    /// Decision 1662: optional external fold handler used when a parent view
+    /// (``Map3DMiniMapOverlay``) owns collapsed-vs-expanded presentation so
+    /// collapsed rendering never observes live 3D camera poses.
+    let onFold: (() -> Void)?
 
     /// The stored choice, shared with the layer list's switch.
     static let openKey = "map.minimap.open"
     @AppStorage(MiniMapView.openKey) private var isOpen = true
+    @GestureState private var isJumpGestureActive = false
     @State private var isDraggingJump = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -63,6 +68,7 @@ struct MiniMapView: View {
         self.onTapJump = onJump
         self.onDragJump = onJump
         self.defersTapToRelease = false
+        self.onFold = nil
     }
 
     /// Decision 1648 (`YEO-2`): 3D map initializer drawing the camera's live
@@ -76,6 +82,7 @@ struct MiniMapView: View {
         showsCollapsedButton: Bool = true,
         foldAccessibilityID: String = "map3D.minimap.fold",
         openAccessibilityID: String = "map3D.minimap.open",
+        onFold: (() -> Void)? = nil,
         onTap: @escaping (MiniMap.WorldPoint) -> Void,
         onDrag: @escaping (MiniMap.WorldPoint) -> Void
     ) {
@@ -86,6 +93,7 @@ struct MiniMapView: View {
         self.showsCollapsedButton = showsCollapsedButton
         self.foldAccessibilityID = foldAccessibilityID
         self.openAccessibilityID = openAccessibilityID
+        self.onFold = onFold
         self.onTapJump = onTap
         self.onDragJump = onDrag
         self.defersTapToRelease = true
@@ -96,28 +104,36 @@ struct MiniMapView: View {
             // Decision 631: put away in 2D, it leaves no button on the map
             // (the layer list's "Overview Map" brings it back). In 3D there
             // is no layer list, so a compact reopen button brings it back.
-            if isOpen, let map {
+            if onFold != nil {
+                if let map {
+                    content(map)
+                }
+            } else if isOpen, let map {
                 content(map)
             } else if !isOpen, showsCollapsedButton, map != nil {
-                collapsedButton
+                MiniMapCollapsedButton(
+                    language: language,
+                    accessibilityID: openAccessibilityID
+                ) {
+                    isOpen = true
+                }
+                .transition(.pop(from: 0.6, anchor: .bottomTrailing, reduceMotion: reduceMotion))
             }
         }
         .animation(MotionRule.pop.layout(reduceMotion: reduceMotion), value: isOpen)
-    }
-
-    private var collapsedButton: some View {
-        Button {
-            isOpen = true
-        } label: {
-            Image(systemName: "rectangle.inset.bottomright.filled")
-                .font(.headline)
-                .frame(width: 44, height: 44)
-                .glassBackground(in: Circle(), interactive: true)
+        .onChange(of: isJumpGestureActive) { _, active in
+            if !active {
+                isDraggingJump = false
+            }
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text("Overview Map"))
-        .accessibilityIdentifier(openAccessibilityID)
-        .transition(.pop(from: 0.6, anchor: .bottomTrailing, reduceMotion: reduceMotion))
+        .onChange(of: isOpen) { _, open in
+            if !open {
+                isDraggingJump = false
+            }
+        }
+        .onDisappear {
+            isDraggingJump = false
+        }
     }
 
     private func content(_ map: MiniMap) -> some View {
@@ -150,6 +166,9 @@ struct MiniMapView: View {
                 .contentShape(Rectangle())
                 .gesture(
                     DragGesture(minimumDistance: 0)
+                        .updating($isJumpGestureActive) { _, active, _ in
+                            active = true
+                        }
                         .onChanged { drag in
                             let worldPoint = projection.worldPoint(at: ScreenPoint(x: drag.location.x, y: drag.location.y))
                             if !defersTapToRelease {
@@ -168,7 +187,8 @@ struct MiniMapView: View {
                         }
                         .onEnded { drag in
                             guard defersTapToRelease else { return }
-                            let wasDragging = isDraggingJump
+                            let dx = Double(drag.translation.width), dy = Double(drag.translation.height)
+                            let wasDragging = isDraggingJump || dx * dx + dy * dy >= 16
                             isDraggingJump = false
                             if !wasDragging {
                                 let worldPoint = projection.worldPoint(at: ScreenPoint(x: drag.location.x, y: drag.location.y))
@@ -178,7 +198,12 @@ struct MiniMapView: View {
                 )
                 .accessibilityHidden(true)
             Button {
-                isOpen = false
+                isDraggingJump = false
+                if let onFold {
+                    onFold()
+                } else {
+                    isOpen = false
+                }
             } label: {
                 Image(systemName: "chevron.down")
                     .font(.caption2.weight(.bold))
@@ -197,6 +222,27 @@ struct MiniMapView: View {
                 .strokeBorder(Theme.panelBorder, lineWidth: 1)
         )
         .transition(.pop(from: 0.6, anchor: .bottomTrailing, reduceMotion: reduceMotion))
+    }
+}
+
+/// Decision 1662: compact reopen button shown when the 3D corner minimap is
+/// folded, localized through the in-game ``DisplayLanguage`` and isolated from
+/// live 3D camera pose updates.
+struct MiniMapCollapsedButton: View {
+    let language: DisplayLanguage
+    let accessibilityID: String
+    let open: () -> Void
+
+    var body: some View {
+        Button(action: open) {
+            Image(systemName: "rectangle.inset.bottomright.filled")
+                .font(.headline)
+                .frame(width: 44, height: 44)
+                .glassBackground(in: Circle(), interactive: true)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(verbatim: language.text("Show the overview map", "顯示小地圖")))
+        .accessibilityIdentifier(accessibilityID)
     }
 }
 

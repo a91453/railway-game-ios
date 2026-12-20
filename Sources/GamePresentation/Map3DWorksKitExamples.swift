@@ -11,18 +11,35 @@ extension Map3DWorksKit {
         case .riverside: "溪岸動物與植栽"
         } }
     }
+    /// Decision 1664: far LOD model for works scenes carrying dual-LOD studio
+    /// focal structures (`.construction` carries the far tower crane).
+    public static func farModel(for example: Example) -> Map3DModelPack.Model? {
+        guard example == .construction,
+              let crane = Map3DMarketParkWorksWaveA2.model(.worksTowerCrane, far: true, named: Part.crawlerCrane.id + "-far")
+        else { return nil }
+        var b = StationKitBuilder()
+        b.add(crane, at: Map3DPoint(-7, 0, -5))
+        return .flat(named: example.id + "-far", from: b.mesh)
+    }
+
     public static func model(for example: Example) -> Map3DModelPack.Model {
         var b=StationKitBuilder()
         func add(_ part: Part,_ x: Float,_ y: Float,_ z: Float,angle: Float = 0) {
             b.add(model(for:part),at:Map3DPoint(x,y,z),angle:angle)
         }
+        func waveA1(_ unit: Map3DStreetFurnitureWaveA1.Unit,_ x: Float,_ y: Float,_ z: Float,angle: Float = 0) {
+            if let m=Map3DStreetFurnitureWaveA1.model(unit) { b.add(m,at:Map3DPoint(x,y,z),angle:angle) }
+        }
         switch example {
         case .construction:
             b.box(0,0,0,24,20,0.12,Map3DPalette.ballast)
-            add(.excavator,-4,0.12,-4);add(.dumpTruck,4,0.12,-5)
-            add(.roadRoller,4,0.12,3);add(.containerOffice,-7,0.12,4)
-            add(.pipeBundle,-2,0.12,4);add(.cableReel,0,0.12,7)
-            add(.bambooClump,-9,0.12,-7);add(.riverRocks,9,0.12,7)
+            add(.crawlerCrane,-7,0.12,-5)
+            add(.miniExcavator,2,0.12,-3)
+            add(.dumpTruck,5,0.12,1)
+            add(.roadRoller,4,0.12,5.5);add(.containerOffice,-7,0.12,5)
+            add(.pipeBundle,-1,0.12,4.5);add(.cableReel,0,0.12,7.5)
+            add(.bambooClump,-9.5,0.12,-7.5);add(.riverRocks,9,0.12,7.5)
+            waveA1(.parkingBarrier,10.5,0.12,0,angle:Float.pi/2)
         case .cargoDepot:
             b.box(0,0,0,40,30,0.12,Map3DPalette.plaza)
             add(.warehouse,-10,0.12,-7)
@@ -32,6 +49,7 @@ extension Map3DWorksKit {
             add(.gantryCrane,9,0.12,3);add(.container20,9,0.12,2.5)
             add(.forklift,-1,0.12,-1);add(.flatbedTruck,9,0.12,11)
             add(.wheelRack,-6,0.12,11);add(.ibcTank,-1,0.12,9)
+            waveA1(.parkingBarrier,15.5,0.12,11,angle:Float.pi/2)
         case .ruralFarm:
             b.box(0,0,0,24,22,0.12,Map3DPalette.farm)
             add(.barn,-7,0.12,-5);add(.grainSilo,-7,0.12,3)

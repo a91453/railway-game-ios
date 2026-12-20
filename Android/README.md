@@ -34,10 +34,10 @@ Swift   Sources/GameCoreC/{GameCoreC,Scene3D}.swift（@c 匯出）→ GameCore
 
 ## 建置
 
-1. GameCore 與 Swift 執行環境（要 swift.org 的 Swift 6.4.3、同版 Android SDK、NDK r30，見 `tools/android-probe/README.md`）：
+1. GameCore 與 Swift 執行環境（要 swift.org 的 Swift 6.4.4、同版 Android SDK、NDK r30，見 `tools/android-probe/README.md`）：
 
    ```sh
-   SWIFT=~/Library/Developer/Toolchains/swift-6.4.3-RELEASE.xctoolchain/usr/bin/swift \
+   SWIFT=~/Library/Developer/Toolchains/swift-6.4.4-RELEASE.xctoolchain/usr/bin/swift \
    ANDROID_NDK_HOME=~/Library/Android/sdk/ndk/30.0.16248370 \
    tools/android-probe/build-jnilibs.sh arm64-v8a        # 模擬器在 Apple 晶片的 Mac 上是 arm64
    ```

@@ -83,11 +83,11 @@ Its Claude-specific parts translate as follows:
   Code. When a Linux environment actually needs Swift (skip installing Swift
   just for cold compilation on **any** PR in a 2-core no-cache cloud container
   — see above, including `GamePresentation` feature PRs), install the latest
-  Swift 6.4 patch matching CI (e.g. `6.4.3`, avoiding `6.4.0`'s
+  Swift 6.4 patch matching CI (e.g. `6.4.4`, avoiding `6.4.0`'s
   `swift-backtrace` crash; `docs/CODING_ENVIRONMENTS.md` §6.3):
 
   ```sh
-  .github/scripts/install-swift-linux.sh 6.4.3 /opt/swift
+  .github/scripts/install-swift-linux.sh 6.4.4 /opt/swift
   export PATH=/opt/swift/usr/bin:$PATH
   ```
 

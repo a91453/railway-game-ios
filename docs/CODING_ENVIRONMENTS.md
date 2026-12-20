@@ -126,7 +126,7 @@ C 只用在要看的那一段，看完就回雲端：
 ### 6.3 雲端 Linux 容器防呆三條（2026-12-01，PR `#2989` 經驗）
 
 1. **長指令絕不用 `IsDaemon: true`**：背景設成 daemon 結束不會主動喚醒，會讓容器進入休眠卡死；改用 `tmux` 搭配非 daemon 的 `timeout` 監控。
-2. **Linux Swift 工具鏈一律裝與 CI（`swift:6.4-noble`）一致的最新修訂版**（例如 `6.4.3`，不要裝 `6.4.0`）：`6.4.0` 的 `swift-backtrace` 在出錯時自己也會崩潰，會把真正的錯誤堆疊吃掉。
+2. **Linux Swift 工具鏈一律裝與 CI（`ghcr.io/a91453/railway-game-swift:6.4-noble`）一致的最新修訂版**（例如 `6.4.4`，不要裝 `6.4.0`）：`6.4.0` 的 `swift-backtrace` 在出錯時自己也會崩潰，會把真正的錯誤堆疊吃掉。
 3. **容器休眠復原後若 `swift build` 在 `[Starting]` 階段立刻報 `Signal 4`（exit code 132）**：根因是跨核心時鐘偏移導致 `swift-build` 的 `ElapsedTimer.elapsedTime()` 觸發 `UInt64` 減法 trap，**不要浪費時間清 `.build` 或換 build system**；改用 `taskset -c 0 swift build ...` 釘單核（或直接推分支交由 CI 編譯）即可避開。
 
 ### 6.4 全新 2 核容器無 `.build` 快取：不論改哪一層都禁止冷編譯（2026-12-01，PR `#2991`、`#2993` 經驗）

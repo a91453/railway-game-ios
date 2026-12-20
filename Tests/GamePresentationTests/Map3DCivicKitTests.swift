@@ -39,9 +39,11 @@ final class Map3DCivicKitTests: XCTestCase {
         XCTAssertEqual(m.maximum.z,top.position.z,accuracy:0.0001)
     }
     func testBuildingWindowsHaveBackingWithinFrameDepth() {
-        // The studio's two (decision 1173) have their own windows, set back
-        // in the wall: testTheClinicAndCommunityHallAreTheStudios.
-        for p in Map3DCivicKit.Part.allCases where p.category == .building && p != .clinic && p != .communityHall {
+        // The studio's two (decision 1173) and Wave B3-B's four (decision 1669)
+        // have their own closed recessed windows (`Map3DCivicRedesign`,
+        // `Map3DCivicWave2`), no glazing panes.
+        let studioParts: Set<Map3DCivicKit.Part> = Set([.clinic, .communityHall] + Map3DCivicWave2.parts)
+        for p in Map3DCivicKit.Part.allCases where p.category == .building && !studioParts.contains(p) {
             let m=Map3DCivicKit.model(for:p)
             var checked=0
             for i in stride(from:0,to:m.vertices.count,by:3) {

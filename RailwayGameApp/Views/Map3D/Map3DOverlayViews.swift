@@ -1,6 +1,7 @@
 import Foundation
 import GameCore
 import GamePresentation
+import QuartzCore
 import SwiftUI
 
 /// Decision 269, later: the way the 3D map faces, for its compass, and how
@@ -167,48 +168,90 @@ final class Map3DCompassEdgeLabelsState {
     var labels: Map3DCompassEdgeLabels = .empty
 }
 
-/// Decision 1648 (`YEO-2`): mirrors the 3D camera's world-space pose for the
-/// corner minimap's live FOV cone so camera motion redraws only
-/// ``Map3DMiniMapOverlay``, never ``Map3DPreviewScreen`` or ``Map3DTopBarStack``.
+/// Decision 1648 (`YEO-2`) & Decision 1662: mirrors the 3D camera's world-space
+/// pose for the corner minimap's live FOV cone with time-and-delta throttling
+/// and active-state gating so collapsed or hidden minimaps never trigger 60–120 Hz
+/// SwiftUI redraws.
 @MainActor
 @Observable
 final class Map3DMiniMapState {
     private(set) var pose: MiniMapCameraPose?
 
-    @ObservationIgnored private var lastCamera: Map3DCamera?
-    @ObservationIgnored private var lastOrigin: (x: Double, y: Double)?
+    @ObservationIgnored private var tracker = MiniMapCameraPoseTracker()
 
-    func update(camera: Map3DCamera, in scene: Map3DScene) {
-        if let prev = lastCamera,
-           let origin = lastOrigin,
-           origin.x == scene.originX,
-           origin.y == scene.originY,
-           abs(prev.target.x - camera.target.x) < 0.5,
-           abs(prev.target.z - camera.target.z) < 0.5,
-           abs(prev.heading - camera.heading) < 0.004,
-           abs(prev.distance - camera.distance) < max(0.5, prev.distance * 0.005),
-           abs(prev.tilt - camera.tilt) < 0.004,
-           prev.fieldOfViewTall == camera.fieldOfViewTall,
-           prev.viewport.width == camera.viewport.width,
-           prev.viewport.height == camera.viewport.height {
-            return
+    func setActive(_ active: Bool, at time: Double = CACurrentMediaTime()) {
+        if tracker.setActive(active, at: time) {
+            pose = tracker.currentPose
         }
-        let next = MiniMapCameraPose(camera: camera, in: scene)
-        lastCamera = camera
-        lastOrigin = (scene.originX, scene.originY)
-        if pose != next {
-            pose = next
+    }
+
+    func update(camera: Map3DCamera, in scene: Map3DScene, at time: Double, force: Bool = false) {
+        if tracker.update(MiniMapCameraPoseTracker.Sample(camera: camera, in: scene), at: time, force: force) {
+            pose = tracker.currentPose
         }
     }
 }
 
-/// Decision 1648 (`YEO-2`): isolated leaf view reading ``Map3DMiniMapState/pose``
-/// so 3D camera movement only updates the corner minimap's FOV cone overlay.
+/// Decision 1648 (`YEO-2`) & Decision 1662: splits collapsed and expanded 3D
+/// minimap states so the collapsed button never observes
+/// ``Map3DMiniMapState/pose``; expanding immediately syncs the latest camera
+/// pose.
 struct Map3DMiniMapOverlay: View {
     let map: MiniMap
     let state: Map3DMiniMapState
     let language: DisplayLanguage
     let longestSide: Double
+    let onTap: (MiniMap.WorldPoint) -> Void
+    let onDrag: (MiniMap.WorldPoint) -> Void
+
+    @AppStorage(MiniMapView.openKey) private var isOpen = true
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Group {
+            if isOpen {
+                Map3DExpandedMiniMap(
+                    map: map,
+                    state: state,
+                    language: language,
+                    longestSide: longestSide,
+                    onFold: {
+                        state.setActive(false)
+                        isOpen = false
+                    },
+                    onTap: onTap,
+                    onDrag: onDrag
+                )
+                .transition(.pop(from: 0.6, anchor: .bottomTrailing, reduceMotion: reduceMotion))
+            } else {
+                MiniMapCollapsedButton(
+                    language: language,
+                    accessibilityID: "map3D.minimap.open"
+                ) {
+                    state.setActive(true)
+                    isOpen = true
+                }
+                .transition(.pop(from: 0.6, anchor: .bottomTrailing, reduceMotion: reduceMotion))
+            }
+        }
+        .animation(MotionRule.pop.layout(reduceMotion: reduceMotion), value: isOpen)
+        .onChange(of: isOpen, initial: true) { _, expanded in
+            state.setActive(expanded)
+        }
+        .onDisappear {
+            state.setActive(false)
+        }
+    }
+}
+
+/// Decision 1662: mounted only while the 3D corner minimap is expanded, keeping
+/// observation of ``Map3DMiniMapState/pose`` strictly out of collapsed rendering.
+private struct Map3DExpandedMiniMap: View {
+    let map: MiniMap
+    let state: Map3DMiniMapState
+    let language: DisplayLanguage
+    let longestSide: Double
+    let onFold: () -> Void
     let onTap: (MiniMap.WorldPoint) -> Void
     let onDrag: (MiniMap.WorldPoint) -> Void
 
@@ -218,9 +261,10 @@ struct Map3DMiniMapOverlay: View {
             cameraPose: state.pose,
             language: language,
             longestSide: longestSide,
-            showsCollapsedButton: true,
+            showsCollapsedButton: false,
             foldAccessibilityID: "map3D.minimap.fold",
             openAccessibilityID: "map3D.minimap.open",
+            onFold: onFold,
             onTap: onTap,
             onDrag: onDrag
         )

@@ -92,6 +92,46 @@ public struct MiniMap: Equatable, Sendable {
         )
     }
 
+    /// Decision 1662: builds a ``MiniMap`` snapshot off the main actor with
+    /// structured task cancellation so rapid edits or screen dismissal discard
+    /// obsolete builds before overwriting state.
+    @concurrent public static func build(world: GameWorld) async -> MiniMap? {
+        guard !Task.isCancelled else { return nil }
+        let network = world.network
+        var positions: [TrackNodeID: WorldPoint] = [:]
+        positions.reserveCapacity(network.nodes.count)
+        for node in network.nodes {
+            if Task.isCancelled { return nil }
+            positions[node.id] = WorldPoint(x: Double(node.position.x), y: Double(node.position.y))
+        }
+        var track: [Segment] = []
+        track.reserveCapacity(network.edges.count)
+        for edge in network.edges {
+            if Task.isCancelled { return nil }
+            guard let from = positions[edge.from], let to = positions[edge.to] else { continue }
+            track.append(Segment(from: from, to: to))
+        }
+        var lines: [Line] = []
+        lines.reserveCapacity(world.lines.count)
+        for line in world.lines {
+            if Task.isCancelled { return nil }
+            var stops = line.stops.compactMap { world.station(id: $0).map(Self.point) }
+            guard stops.count > 1 else { continue }
+            // A ring runs on from its last stop to its first (decision 49).
+            if line.isRing, let first = stops.first { stops.append(first) }
+            lines.append(Line(id: line.id, color: line.color, stops: stops))
+        }
+        guard !Task.isCancelled else { return nil }
+        let stations = world.stations.map(Self.point)
+        guard !Task.isCancelled else { return nil }
+        return MiniMap(
+            region: WorldRegion.owned(in: world) ?? WorldRegion(bounds: world.bounds),
+            track: track,
+            lines: lines,
+            stations: stations
+        )
+    }
+
     private static func point(_ station: Station) -> WorldPoint {
         WorldPoint(x: Double(station.location.x), y: Double(station.location.y))
     }
@@ -367,11 +407,15 @@ public struct MiniMapCameraPose: Equatable, Sendable {
         self.viewRadiusWorld = viewRadiusWorld
     }
 
-    /// Extracts a minimap camera pose from a live ``Map3DCamera`` in `scene`.
-    /// Returns `nil` when any camera coordinate, angle or distance is non-finite
-    /// or degenerate.
-    public init?(camera: Map3DCamera, in scene: Map3DScene) {
-        let worldPos = scene.worldPosition(of: camera.target)
+    /// Extracts a minimap camera pose from a live ``Map3DCamera`` relative to
+    /// scene origin `(originX, originY)`. Returns `nil` when any coordinate,
+    /// angle or distance is non-finite or degenerate.
+    public init?(camera: Map3DCamera, originX: Double, originY: Double) {
+        let metre = Double(WorldCoordinate.unitsPerMetre)
+        let worldPos = (
+            x: originX + Double(camera.target.x) * metre,
+            y: originY + Double(camera.target.z) * metre
+        )
         let vFov = Double(camera.fieldOfViewTall)
         let distance = Double(camera.distance)
         guard worldPos.x.isFinite, worldPos.y.isFinite,
@@ -396,7 +440,214 @@ public struct MiniMapCameraPose: Equatable, Sendable {
         self.position = MiniMap.WorldPoint(x: worldPos.x, y: worldPos.y)
         self.heading = MiniMapCameraCone.normalizeHeading(Double(camera.heading))
         self.horizontalFieldOfView = hFov
-        self.viewRadiusWorld = groundSpanMetres * Double(WorldCoordinate.unitsPerMetre)
+        self.viewRadiusWorld = groundSpanMetres * metre
+    }
+
+    /// Extracts a minimap camera pose from a live ``Map3DCamera`` in `scene`.
+    /// Returns `nil` when any camera coordinate, angle or distance is non-finite
+    /// or degenerate.
+    public init?(camera: Map3DCamera, in scene: Map3DScene) {
+        self.init(camera: camera, originX: scene.originX, originY: scene.originY)
+    }
+}
+
+/// Decision 1662: O(1), allocation-free key capturing world changes that affect
+/// ``MiniMap`` without copying or deep-comparing ``RailwayNetwork`` on every
+/// simulation tick.
+public struct MiniMapWorldKey: Equatable, Hashable, Sendable {
+    public let commandRevision: Int
+    public let bounds: WorldBounds
+    public let ownedTileCount: Int
+    public let lastOwnedTile: MapTile?
+    public let nodeCount: Int
+    public let lastNodeID: TrackNodeID?
+    public let edgeCount: Int
+    public let lastEdgeID: TrackEdgeID?
+    public let stationCount: Int
+    public let lastStationID: StationID?
+    public let lineCount: Int
+    public let lastLineID: LineID?
+
+    public init(world: GameWorld, commandRevision: Int) {
+        self.commandRevision = commandRevision
+        bounds = world.bounds
+        ownedTileCount = world.mapExpansion?.owned.count ?? 0
+        lastOwnedTile = world.mapExpansion?.owned.last
+        nodeCount = world.network.nodes.count
+        lastNodeID = world.network.nodes.last?.id
+        edgeCount = world.network.edges.count
+        lastEdgeID = world.network.edges.last?.id
+        stationCount = world.stations.count
+        lastStationID = world.stations.last?.id
+        lineCount = world.lines.count
+        lastLineID = world.lines.last?.id
+    }
+}
+
+/// Decision 1662: pure-value time-and-delta throttle for mirroring the 3D
+/// camera into ``MiniMapCameraPose``. Suppresses updates while the minimap is
+/// inactive (hidden or collapsed), records the latest camera/origin without
+/// retaining ``Map3DScene``, and immediately syncs the latest pose upon
+/// activation.
+public struct MiniMapCameraPoseTracker: Sendable {
+    /// Minimum time between published poses during continuous camera motion (~30 Hz).
+    public static let defaultMinimumIntervalSeconds = 1.0 / 30.0
+    /// Minimum horizontal ground movement in metres before publishing a new pose.
+    public static let defaultMinimumMoveMetres: Float = 1.0
+    /// Minimum camera heading change in radians before publishing a new pose (~0.5°).
+    public static let defaultMinimumHeadingDeltaRadians: Float = 0.009
+    /// Minimum camera tilt change in radians before publishing a new pose (~0.5°).
+    public static let defaultMinimumTiltDeltaRadians: Float = 0.009
+    /// Minimum relative camera distance change before publishing a new pose (1%).
+    public static let defaultMinimumDistanceRelativeDelta: Float = 0.01
+    /// Minimum absolute camera distance change in metres before publishing a new pose.
+    public static let defaultMinimumDistanceMetres: Float = 1.0
+
+    /// Lightweight camera snapshot paired with the scene's world origin.
+    public struct Sample: Equatable, Sendable {
+        public let camera: Map3DCamera
+        public let originX: Double
+        public let originY: Double
+
+        public init(camera: Map3DCamera, originX: Double, originY: Double) {
+            self.camera = camera
+            self.originX = originX
+            self.originY = originY
+        }
+
+        public init(camera: Map3DCamera, in scene: Map3DScene) {
+            self.init(camera: camera, originX: scene.originX, originY: scene.originY)
+        }
+    }
+
+    public let minimumIntervalSeconds: Double
+    public let minimumMoveMetres: Float
+    public let minimumHeadingDeltaRadians: Float
+    public let minimumTiltDeltaRadians: Float
+    public let minimumDistanceRelativeDelta: Float
+    public let minimumDistanceMetres: Float
+
+    /// Most recently published pose (updated only while active and when
+    /// throttling permits).
+    public private(set) var currentPose: MiniMapCameraPose?
+    /// Whether the minimap is currently visible and expanded.
+    public private(set) var isActive: Bool
+
+    private var lastPublished: Sample?
+    private var lastPublishedTime: Double?
+    private var latestSample: Sample?
+
+    public init(
+        isActive: Bool = false,
+        minimumIntervalSeconds: Double = defaultMinimumIntervalSeconds,
+        minimumMoveMetres: Float = defaultMinimumMoveMetres,
+        minimumHeadingDeltaRadians: Float = defaultMinimumHeadingDeltaRadians,
+        minimumTiltDeltaRadians: Float = defaultMinimumTiltDeltaRadians,
+        minimumDistanceRelativeDelta: Float = defaultMinimumDistanceRelativeDelta,
+        minimumDistanceMetres: Float = defaultMinimumDistanceMetres
+    ) {
+        self.isActive = isActive
+        self.minimumIntervalSeconds = minimumIntervalSeconds
+        self.minimumMoveMetres = minimumMoveMetres
+        self.minimumHeadingDeltaRadians = minimumHeadingDeltaRadians
+        self.minimumTiltDeltaRadians = minimumTiltDeltaRadians
+        self.minimumDistanceRelativeDelta = minimumDistanceRelativeDelta
+        self.minimumDistanceMetres = minimumDistanceMetres
+    }
+
+    /// Clears cached pose and throttle timestamps while preserving `isActive`.
+    public mutating func reset() {
+        currentPose = nil
+        lastPublished = nil
+        lastPublishedTime = nil
+        latestSample = nil
+    }
+
+    /// Pure-value delta gate determining whether `to` differs enough from
+    /// `from` (in origin, viewport/FOV, position, heading, distance, or tilt)
+    /// to justify recomputing and redrawing the minimap FOV cone.
+    public func hasMeaningfulDelta(from: Sample, to: Sample) -> Bool {
+        if from.originX != to.originX || from.originY != to.originY {
+            return true
+        }
+        if from.camera.fieldOfViewTall != to.camera.fieldOfViewTall
+            || from.camera.viewport.width != to.camera.viewport.width
+            || from.camera.viewport.height != to.camera.viewport.height {
+            return true
+        }
+        let dx = Double(to.camera.target.x) - Double(from.camera.target.x)
+        let dz = Double(to.camera.target.z) - Double(from.camera.target.z)
+        let moveSq = Double(minimumMoveMetres) * Double(minimumMoveMetres)
+        if !dx.isFinite || !dz.isFinite || dx * dx + dz * dz >= moveSq {
+            return true
+        }
+        let rawHeadingDiff = Double(to.camera.heading) - Double(from.camera.heading)
+        if !rawHeadingDiff.isFinite
+            || abs(MiniMapCameraCone.normalizeHeading(rawHeadingDiff)) >= Double(minimumHeadingDeltaRadians) {
+            return true
+        }
+        let distanceDiff = abs(Double(to.camera.distance) - Double(from.camera.distance))
+        let distanceThreshold = max(
+            Double(minimumDistanceMetres),
+            Double(from.camera.distance) * Double(minimumDistanceRelativeDelta)
+        )
+        if !distanceDiff.isFinite || !distanceThreshold.isFinite || distanceDiff >= distanceThreshold {
+            return true
+        }
+        let tiltDiff = abs(Double(to.camera.tilt) - Double(from.camera.tilt))
+        if !tiltDiff.isFinite || tiltDiff >= Double(minimumTiltDeltaRadians) {
+            return true
+        }
+        return false
+    }
+
+    /// Pure-value time-and-delta gate determining whether `sample` at `time`
+    /// should publish a new ``MiniMapCameraPose``.
+    public func shouldPublish(_ sample: Sample, at time: Double, force: Bool = false) -> Bool {
+        guard isActive else { return false }
+        if force { return true }
+        guard let lastPublished, let lastPublishedTime else { return true }
+        guard time.isFinite, time - lastPublishedTime >= minimumIntervalSeconds else { return false }
+        return hasMeaningfulDelta(from: lastPublished, to: sample)
+    }
+
+    /// Records the latest camera sample and, when active and permitted by the
+    /// throttle, recomputes ``currentPose``. Returns `true` only when
+    /// ``currentPose`` actually changed.
+    @discardableResult
+    public mutating func update(_ sample: Sample, at time: Double, force: Bool = false) -> Bool {
+        latestSample = sample
+        guard shouldPublish(sample, at: time, force: force) else { return false }
+        let next = MiniMapCameraPose(camera: sample.camera, originX: sample.originX, originY: sample.originY)
+        lastPublished = sample
+        lastPublishedTime = time
+        if currentPose != next {
+            currentPose = next
+            return true
+        }
+        return false
+    }
+
+    /// Sets whether the minimap is actively observing camera poses (visible
+    /// and expanded). Transitioning to active immediately syncs ``currentPose``
+    /// from the latest recorded sample, returning `true` if ``currentPose``
+    /// changed.
+    @discardableResult
+    public mutating func setActive(_ active: Bool, at time: Double) -> Bool {
+        let wasActive = isActive
+        isActive = active
+        guard active, let latestSample else { return false }
+        if wasActive, currentPose != nil {
+            return false
+        }
+        let next = MiniMapCameraPose(camera: latestSample.camera, originX: latestSample.originX, originY: latestSample.originY)
+        lastPublished = latestSample
+        lastPublishedTime = time
+        if currentPose != next {
+            currentPose = next
+            return true
+        }
+        return false
     }
 }
 
