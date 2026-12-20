@@ -288,6 +288,9 @@ final class Map3DMetalView: MTKView {
     private var cityKitPrototypes: [Int: IndexedMesh] = [:]
     private var cityKitBatchCache = Map3DPropBatch.RingCache<ObjectIdentifier>()
     private var cityKitBatchSources: [[MTLBuffer]] = Array(repeating: [], count: Map3DFrameBuffers<MTLBuffer>.sets)
+    /// Decision 1666: Wave B1 street vehicle prototypes uploaded lazily on
+    /// first draw (`0..<Map3DStreetVehiclesWaveB1.prototypes.count`).
+    private var waveB1VehiclePrototypes: [Int: (vertices: MTLBuffer, vertexCount: Int)] = [:]
     private var glassDrawing: Map3DGlassPipeline?
     /// Decision 672: seeing underground, see-through, neither tested
     /// against the depth nor writing it.
@@ -392,6 +395,8 @@ final class Map3DMetalView: MTKView {
         for index in chunks.indices { total += chunks[index].bytes }
         // Decision 1437: the kit layouts' prototypes, once for every chunk.
         for prototype in cityKitPrototypes.values { total += prototype.vertices.length + prototype.indices.length }
+        // Decision 1666: Wave B1 street vehicle prototypes, once per prototype.
+        for prototype in waveB1VehiclePrototypes.values { total += prototype.vertices.length }
         return total
     }
     /// Decision 578: whether the chunks round the platform the station view
@@ -1378,6 +1383,17 @@ final class Map3DMetalView: MTKView {
         return made
     }
 
+    /// Decision 1666: Wave B1 street vehicle prototype `index`'s vertex buffer
+    /// (``Map3DStreetVehiclesWaveB1/prototypeModel(at:)``), made lazily on first draw.
+    private func waveB1VehiclePrototype(_ index: Int) -> (vertices: MTLBuffer, vertexCount: Int)? {
+        if let made = waveB1VehiclePrototypes[index] { return made }
+        guard let device, let model = Map3DStreetVehiclesWaveB1.prototypeModel(at: index),
+              let vertices = Self.makeBuffer(Map3DPackedVertex.pack(model.vertices), device: device) else { return nil }
+        let made = (vertices, model.vertexCount)
+        waveB1VehiclePrototypes[index] = made
+        return made
+    }
+
     /// The frames a second and the pixels a point that ``quality``, Low
     /// Power Mode, the phone's heat and the GPU's budget ask for.
     /// Decision 417: two steps down when the system warns of memory.
@@ -2318,6 +2334,11 @@ final class Map3DMetalView: MTKView {
         if let instances = life?.instances, !instances.isEmpty, models != nil {
             lifeSorted = Array(instances.sorted { $0.model < $1.model }.prefix(Self.lifeCapacity))
         }
+        var waveB1Sorted: [Map3DInstance] = []
+        if let instances = life?.waveB1Vehicles, !instances.isEmpty, models != nil {
+            waveB1Sorted = Array(instances.sorted { $0.model < $1.model }.prefix(Self.lifeCapacity))
+            for instance in waveB1Sorted { _ = waveB1VehiclePrototype(instance.model) }
+        }
         // Build one globally sorted scene-space glass batch for the selected
         // native model instances. Ordinary model packs fill no batch.
         var glassVertices: [Map3DVertex] = []
@@ -2543,6 +2564,8 @@ final class Map3DMetalView: MTKView {
         if let buffer = fill(.cars, Map3DPackedInstance.pack(carsSorted, paintLUT: paintLUT, in: models?.pack)) { cars = (carsSorted, buffer) }
         var lifeDraw: (sorted: [Map3DInstance], buffer: MTLBuffer)?
         if let buffer = fill(.life, Map3DPackedInstance.pack(lifeSorted, paintLUT: paintLUT, in: models?.pack)) { lifeDraw = (lifeSorted, buffer) }
+        var waveB1Draw: (sorted: [Map3DInstance], buffer: MTLBuffer)?
+        if let buffer = fill(.waveB1Vehicles, Map3DPackedInstance.pack(waveB1Sorted)) { waveB1Draw = (waveB1Sorted, buffer) }
         var glassBuffer: (buffer: MTLBuffer, vertices: Int)?
         if let buffer = fill(.glass, glassVertices) { glassBuffer = (buffer, glassVertices.count) }
         let trainGlows = fill(.glows, trainGlowFloats)
@@ -2918,6 +2941,19 @@ final class Map3DMetalView: MTKView {
                         triangles += vertexCount / 3 * batch.count
                         glowRun(buffer, offset: batch.first * Self.instanceStride, model: model, count: batch.count)
                     }
+                }
+            }
+            if let waveB1Draw {
+                encoder.setRenderPipelineState(lifePipeline)
+                encoder.setVertexBuffer(paintLUTBuffer, offset: 0, index: 3)
+                encoder.setCullMode(.back)
+                for batch in Map3DInstance.carDrawBatches(inSorted: waveB1Draw.sorted) {
+                    guard let prototype = waveB1VehiclePrototypes[batch.model] else { continue }
+                    encoder.setVertexBuffer(prototype.vertices, offset: 0, index: 0)
+                    encoder.setVertexBuffer(waveB1Draw.buffer, offset: batch.first * Self.instanceStride, index: 2)
+                    encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: prototype.vertexCount, instanceCount: batch.count)
+                    drawCalls += 1
+                    triangles += prototype.vertexCount / 3 * batch.count
                 }
             }
             encoder.setCullMode(.none)
