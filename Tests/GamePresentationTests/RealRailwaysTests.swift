@@ -267,15 +267,16 @@ final class RealRailwaysTests: XCTestCase {
         XCTAssertEqual(first.id, "tra_sched|基隆")
         XCTAssertEqual(first.name(in: .english), "Keelung")
 
-        // The site has no English name for these three: the Chinese one.
-        for id in ["tra_sched|左營(舊城)", "tra_sched|新馬", "tra_sched|平鎮"] {
+        // The site has no English name for these two: the Chinese one
+        // (Decision 1707 supplied Zuoying (Jiucheng) below).
+        for id in ["tra_sched|新馬", "tra_sched|平鎮"] {
             let station = try XCTUnwrap(railways.stations.first { $0.id == id }, id)
             XCTAssertEqual(station.name(in: .english), station.name(in: .traditionalChinese), id)
         }
-        XCTAssertEqual(railways.stations.filter { $0.name(in: .english) == $0.name(in: .traditionalChinese) }.count, 3)
-        // Decision 1360: the TRA's own English names for two stations of
-        // the South-Link and North-Link Lines the site lacked.
-        for (id, english) in [("tra_sched|枋野", "Fangye"), ("tra_sched|新城 (太魯閣)", "Xincheng (Taroko)")] {
+        XCTAssertEqual(railways.stations.filter { $0.name(in: .english) == $0.name(in: .traditionalChinese) }.count, 2)
+        // Decision 1360 & Decision 1707: the TRA's own English names for
+        // stations the site lacked.
+        for (id, english) in [("tra_sched|枋野", "Fangye"), ("tra_sched|新城 (太魯閣)", "Xincheng (Taroko)"), ("tra_sched|左營(舊城)", "Zuoying (Jiucheng)")] {
             let station = try XCTUnwrap(railways.stations.first { $0.id == id }, id)
             XCTAssertEqual(station.name(in: .english), english, id)
         }
