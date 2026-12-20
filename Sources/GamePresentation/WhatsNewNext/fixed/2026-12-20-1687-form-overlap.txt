@@ -1,0 +1,2 @@
+en: Fixed overlapping text in the Multi-Line Blueprint Planner and Map Layers forms on iPad and iPhone.
+zh: 修正多線藍圖規劃試算器與地圖圖層表單在 iPad／iPhone 上文字重疊的問題。

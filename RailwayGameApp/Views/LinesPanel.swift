@@ -5120,50 +5120,54 @@ private struct BlueprintMultilinePanel: View {
 
     var body: some View {
         let balance = session.world.economy.balance
+        let result = advisor.trial ?? advisor.quote(balance: balance)
+        let stretches = advisor.stretches
+        // Decision 1687: keep every Section as a direct child of Form so
+        // SwiftUI does not collapse wrapped sections into a single overlapping
+        // row cell; isolate only each individual menu Picker in TickStable.
         Form {
-            TickStable(StableKey(advisor.scenario.id, advisor.selection, language)) {
-                planSection
+            planSection
+            summary(result, balance: balance)
+            if !result.cost.lineIDs.isEmpty {
+                breakdown(result.cost)
+                forecast(result.estimate)
             }
-            TickStable(StableKey(advisor, balance, language)) {
-                let result = advisor.trial ?? advisor.quote(balance: balance)
-                summary(result, balance: balance)
-                if !result.cost.lineIDs.isEmpty {
-                    breakdown(result.cost)
-                    forecast(result.estimate)
-                }
-            }
-            TickStable(StableKey(advisor.draft, advisor.selection, language)) {
-                let stretches = advisor.stretches
-                if !stretches.isEmpty {
-                    constructionSection(stretches)
-                }
+            if !stretches.isEmpty {
+                constructionSection(stretches)
             }
         }
         .hardTopScrollEdge()
     }
 
     private var planSection: some View {
-        Section {
-            Picker(selection: Binding(get: { advisor.scenario.id }, set: { advisor.selectScenario($0) })) {
-                ForEach(BlueprintMultilineDraftSpec.scenarios, id: \.id) { scenario in
-                    Text(verbatim: Advisor.scenarioTitle(scenario.id, in: language)).tag(scenario.id)
+        let scenarioID = advisor.scenario.id
+        let selection = advisor.selection
+        let language = self.language
+        return Section {
+            TickStable(StableKey(scenarioID, language)) {
+                Picker(selection: Binding(get: { scenarioID }, set: { advisor.selectScenario($0) })) {
+                    ForEach(BlueprintMultilineDraftSpec.scenarios, id: \.id) { scenario in
+                        Text(verbatim: Advisor.scenarioTitle(scenario.id, in: language)).tag(scenario.id)
+                    }
+                } label: {
+                    Text(verbatim: language.text("Blueprint", "藍圖方案"))
                 }
-            } label: {
-                Text(verbatim: language.text("Blueprint", "藍圖方案"))
+                .pickerStyle(.menu)
+                .accessibilityIdentifier("blueprint.scenario")
             }
-            .pickerStyle(.menu)
-            .accessibilityIdentifier("blueprint.scenario")
-            Picker(selection: Binding(get: { advisor.selection }, set: { advisor.selectPhase($0) })) {
-                ForEach(BlueprintMultilineDraftSelection.allCases, id: \.self) { phase in
-                    Text(verbatim: Advisor.phaseTitle(phase, in: language)).tag(phase)
+            TickStable(StableKey(selection, language)) {
+                Picker(selection: Binding(get: { selection }, set: { advisor.selectPhase($0) })) {
+                    ForEach(BlueprintMultilineDraftSelection.allCases, id: \.self) { phase in
+                        Text(verbatim: Advisor.phaseTitle(phase, in: language)).tag(phase)
+                    }
+                } label: {
+                    Text(verbatim: language.text("Construction phase", "施工分期"))
                 }
-            } label: {
-                Text(verbatim: language.text("Construction phase", "施工分期"))
+                .pickerStyle(.menu)
+                .accessibilityIdentifier("blueprint.phase")
             }
-            .pickerStyle(.menu)
-            .accessibilityIdentifier("blueprint.phase")
         } footer: {
-            if advisor.selection == .phase2AfterPhase1 {
+            if selection == .phase2AfterPhase1 {
                 Text(verbatim: language.text("Phase 2 excludes stations and track already built in Phase 1.", "第二期不重複計入第一期已建的車站與軌道。"))
             }
         }
@@ -5304,9 +5308,11 @@ private struct BlueprintMultilinePanel: View {
     private func constructionSection(_ stretches: [Advisor.Stretch]) -> some View {
         Section {
             ForEach(stretches) { stretch in
-                let choice = Binding(get: { stretch.construction }, set: { advisor.revise(stretch.id, to: $0) })
+                let stretchID = stretch.id
                 DisclosureGroup {
-                    constructionPickers(choice, id: stretch.id)
+                    constructionPickers(stretch.construction, id: stretchID) { updated in
+                        advisor.revise(stretchID, to: updated)
+                    }
                     amount(language.text("Track", "軌道"), stretch.trackCredits)
                     amount(language.text("Land", "用地"), stretch.landCredits)
                 } label: {
@@ -5337,27 +5343,55 @@ private struct BlueprintMultilinePanel: View {
     }
 
     @ViewBuilder
-    private func constructionPickers(_ choice: Binding<Advisor.Construction>, id: String) -> some View {
-        Picker(language.text("Elevation", "高程"), selection: choice.tier) {
-            ForEach(BlueprintMultilineDraftElevationTier.allCases, id: \.self) { tier in
-                Text(verbatim: Advisor.tierTitle(tier, in: language)).tag(tier)
+    private func constructionPickers(_ construction: Advisor.Construction, id: String, revise: @escaping (Advisor.Construction) -> Void) -> some View {
+        let language = self.language
+        TickStable(StableKey(id, construction.tier, language)) {
+            Picker(language.text("Elevation", "高程"), selection: Binding(
+                get: { construction.tier },
+                set: { tier in
+                    var updated = construction
+                    updated.tier = tier
+                    revise(updated)
+                }
+            )) {
+                ForEach(BlueprintMultilineDraftElevationTier.allCases, id: \.self) { tier in
+                    Text(verbatim: Advisor.tierTitle(tier, in: language)).tag(tier)
+                }
             }
+            .pickerStyle(.menu)
+            .accessibilityIdentifier("blueprint.tier.\(id)")
         }
-        .pickerStyle(.menu)
-        .accessibilityIdentifier("blueprint.tier.\(id)")
-        Picker(language.text("Water crossing", "水域跨越"), selection: choice.water) {
-            ForEach(BlueprintMultilineDraftWaterCrossing.allCases, id: \.self) { water in
-                Text(verbatim: Advisor.waterTitle(water, in: language)).tag(water)
+        TickStable(StableKey(id, construction.water, language)) {
+            Picker(language.text("Water crossing", "水域跨越"), selection: Binding(
+                get: { construction.water },
+                set: { water in
+                    var updated = construction
+                    updated.water = water
+                    revise(updated)
+                }
+            )) {
+                ForEach(BlueprintMultilineDraftWaterCrossing.allCases, id: \.self) { water in
+                    Text(verbatim: Advisor.waterTitle(water, in: language)).tag(water)
+                }
             }
+            .pickerStyle(.menu)
+            .accessibilityIdentifier("blueprint.water.\(id)")
         }
-        .pickerStyle(.menu)
-        .accessibilityIdentifier("blueprint.water.\(id)")
-        Picker(language.text("Track count", "股道"), selection: choice.tracks) {
-            ForEach(BlueprintMultilineDraftTrackCount.allCases, id: \.self) { tracks in
-                Text(verbatim: Advisor.trackTitle(tracks, in: language)).tag(tracks)
+        TickStable(StableKey(id, construction.tracks, language)) {
+            Picker(language.text("Track count", "股道"), selection: Binding(
+                get: { construction.tracks },
+                set: { tracks in
+                    var updated = construction
+                    updated.tracks = tracks
+                    revise(updated)
+                }
+            )) {
+                ForEach(BlueprintMultilineDraftTrackCount.allCases, id: \.self) { tracks in
+                    Text(verbatim: Advisor.trackTitle(tracks, in: language)).tag(tracks)
+                }
             }
+            .pickerStyle(.menu)
+            .accessibilityIdentifier("blueprint.tracks.\(id)")
         }
-        .pickerStyle(.menu)
-        .accessibilityIdentifier("blueprint.tracks.\(id)")
     }
 }
