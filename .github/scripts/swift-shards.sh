@@ -2027,6 +2027,10 @@ relevant_paths() {
   local path
   while IFS= read -r path; do
     case "$path" in
+      # Android-only C JNI glue (Package.swift links GameCoreJNI only for
+      # `.when(platforms: [.android])`; android-probe.yml compiles and checks
+      # it, while Linux Swift CI does not).
+      Sources/GameCoreJNI/*) ;;
       Package.swift | Package.resolved | Sources/* | Tests/* | GoldenScenarios/* | SaveFixtures/* | ReplayFixtures/*) echo true; return ;;
       # The package's tests read the app's bundled data (the real-world
       # grids, the railways and their timetables, the licences).
@@ -2448,6 +2452,8 @@ path_plan() {
       else
         echo full
       fi ;;
+    Sources/GameCoreJNI/*)
+      echo none ;;
     Sources/* | Tests/*)
       echo full ;;
     tools/*)
