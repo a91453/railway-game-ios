@@ -912,6 +912,7 @@ JR Central 313 series	JR東海 313系
 JR Central 315 series	JR東海 315系
 JR East E233-0 series	JR東日本 E233系0番台
 JR East E233-1000 series	JR東日本 E233系1000番台
+JR East E233-3000 series	JR東日本 E233系3000番台
 JR East E235 series	JR東日本 E235系
 JR Kyushu ASO BOY!	JR九州 あそぼーい！
 JR Kyushu Ibusuki no Tamatebako	JR九州 指宿のたまて箱

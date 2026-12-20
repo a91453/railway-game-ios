@@ -92,5 +92,6 @@ extension Map3DTrainRegistry {
         Map3DJREastE2330.registration,
         Map3DJREastE2331000.registration,
         Map3DJREastE235.registration,
+        Map3DJREastE2333000.registration,
     ]
 }

@@ -145,6 +145,7 @@ enum Map3DTrainOwnGlassList {
         "set-jreastE233_0", // Decision 1696: the JR East E233-0, near and far.
         "set-jreastE233_1000", // Decision 1695: the JR East E233 series 1000, near and far.
         "set-jreastE235", // Decision 1691: the JR East E235 series 0, near and far.
+        "set-jreastE233_3000", // Decision 1697: the JR East E233-3000, near and far.
         "set-jrcentral315", // Decision 1550: the JR Central 315 series, near and far.
     ]
 
@@ -242,6 +243,7 @@ enum Map3DTrainOwnGlassList {
         { far in Map3DJREastE2330.Unit.allCases.map { Map3DJREastE2330.model($0, far: far) } }, // Decision 1696.
         { far in Map3DJREastE2331000.Unit.allCases.map { Map3DJREastE2331000.model($0, far: far) } }, // Decision 1695.
         { far in Map3DJREastE235.Unit.allCases.map { Map3DJREastE235.model($0, far: far) } }, // Decision 1691.
+        { far in Map3DJREastE2333000.Unit.allCases.map { Map3DJREastE2333000.model($0, far: far) } }, // Decision 1697.
         { far in Map3DJRCentral315.Unit.allCases.map { Map3DJRCentral315.model($0, far: far) } }, // Decision 1550: the JR Central 315 series.
     ]
 

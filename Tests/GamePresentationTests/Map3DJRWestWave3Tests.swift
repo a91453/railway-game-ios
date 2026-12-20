@@ -69,6 +69,8 @@ final class Map3DJRWestWave3Tests: XCTestCase {
             case .pantograph: try XCTUnwrap(cars.pantograph)
             case .centre: try XCTUnwrap(cars.centre)
             case .fourth: try XCTUnwrap(cars.fourth)
+            case .fifth: try XCTUnwrap(cars.fifth)
+            case .sixth: try XCTUnwrap(cars.sixth)
             }
         }
         return [cars.head] + between + [try XCTUnwrap(cars.tail)]
