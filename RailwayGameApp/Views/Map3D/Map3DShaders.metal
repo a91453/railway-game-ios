@@ -648,7 +648,11 @@ static inline half3 map3dApplyIsometricInk(half3 finalColour, float3 world, floa
 
     float dist = max(distance(world, uniforms.eye.xyz), 1.0);
     float depthDelta = length(float2(dfdx(dist), dfdy(dist))) / dist;
-    float3 unitNormal = normalize(normal);
+    // Decision 1678: a degenerate triangle's normal has no length, and
+    // normalize() of it is a division by zero whose NaN the derivatives
+    // below would spread to the whole quad; it is drawn with no crease.
+    float normalLength = length(normal);
+    float3 unitNormal = normalLength > 1e-5 ? normal / normalLength : float3(0.0, 1.0, 0.0);
     float3 dndx = dfdx(unitNormal);
     float3 dndy = dfdy(unitNormal);
     float normalCrease = clamp(0.5 * (dot(dndx, dndx) + dot(dndy, dndy)), 0.0, 2.0);
@@ -1295,6 +1299,15 @@ static inline half4 map3dShadeCore(Map3DVertexOut in, constant Map3DUniforms &un
     return map3dLit(base, glow, mirrored, normal, in.world, sunSeen, uniforms, true, kept);
 }
 
+// Decision 1678: whether a fragment that is not drawn may be discarded
+// before it is shaded. Not in the isometric ink look: its outline reads
+// dfdx/dfdy of the distance and the normal (map3dApplyIsometricInk), and a
+// derivative taken after discard_fragment() is undefined for the whole
+// quad, so there the fragment is shaded first and discarded after.
+static inline bool map3dDiscardsBeforeShading(constant Map3DUniforms &uniforms) {
+    return uniforms.inkOutline.x <= 0.0;
+}
+
 static inline half4 map3dApplyBackfaceTint(half4 colour, bool frontFacing) {
     if (kBackfaceTint && !frontFacing) {
         return half4(1.0h, 0.0h, 1.0h, colour.a);
@@ -1318,8 +1331,11 @@ fragment half4 map3dOpaqueFragment(Map3DVertexOut in [[stage_in]], constant Map3
 fragment half4 map3dAlphaFragment(Map3DVertexOut in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]],
                                   texture2d_array<half> surfaces [[texture(0)]], depth2d<float> sunShadow [[texture(1)]],
                                   bool frontFacing [[front_facing]]) {
-    if (kEnableAlphaDiscard && map3dIsTransparentGlass(in.layer)) { discard_fragment(); }
-    return map3dApplyBackfaceTint(map3dShade(in, uniforms, surfaces, sunShadow), frontFacing);
+    bool gone = kEnableAlphaDiscard && map3dIsTransparentGlass(in.layer);
+    if (gone && map3dDiscardsBeforeShading(uniforms)) { discard_fragment(); }
+    half4 colour = map3dApplyBackfaceTint(map3dShade(in, uniforms, surfaces, sunShadow), frontFacing);
+    if (gone) { discard_fragment(); }
+    return colour;
 }
 
 // Track 4b: 4×4 Bayer ordered screen-door dissolve for newly streamed chunks
@@ -1342,8 +1358,11 @@ fragment half4 map3dRevealFragment(Map3DVertexOut in [[stage_in]], constant Map3
                                    constant float &reveal [[buffer(3)]],
                                    texture2d_array<half> surfaces [[texture(0)]], depth2d<float> sunShadow [[texture(1)]],
                                    bool frontFacing [[front_facing]]) {
-    if (kEnableRevealDither && reveal < map3dBayer4x4(in.position.xy)) { discard_fragment(); }
-    return map3dApplyBackfaceTint(map3dShade(in, uniforms, surfaces, sunShadow), frontFacing);
+    bool gone = kEnableRevealDither && reveal < map3dBayer4x4(in.position.xy);
+    if (gone && map3dDiscardsBeforeShading(uniforms)) { discard_fragment(); }
+    half4 colour = map3dApplyBackfaceTint(map3dShade(in, uniforms, surfaces, sunShadow), frontFacing);
+    if (gone) { discard_fragment(); }
+    return colour;
 }
 
 // Simplified shading for distant city boxes (Map3DBoxInstance, !chunk.detailed):
@@ -1408,20 +1427,27 @@ fragment half4 map3dFarRevealFragment(Map3DVertexOut in [[stage_in]], constant M
                                       constant float &reveal [[buffer(3)]],
                                       texture2d_array<half> surfaces [[texture(0)]], depth2d<float> sunShadow [[texture(1)]],
                                       bool frontFacing [[front_facing]]) {
-    if (kEnableRevealDither && reveal < map3dBayer4x4(in.position.xy)) { discard_fragment(); }
-    return map3dApplyBackfaceTint(map3dFarShade(in, uniforms, surfaces, sunShadow), frontFacing);
+    bool gone = kEnableRevealDither && reveal < map3dBayer4x4(in.position.xy);
+    if (gone && map3dDiscardsBeforeShading(uniforms)) { discard_fragment(); }
+    half4 colour = map3dApplyBackfaceTint(map3dFarShade(in, uniforms, surfaces, sunShadow), frontFacing);
+    if (gone) { discard_fragment(); }
+    return colour;
 }
 
 fragment half4 map3dFragment(Map3DVertexOut in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]],
                               texture2d_array<half> surfaces [[texture(0)]], depth2d<float> sunShadow [[texture(1)]]) {
     // Glass must not write opaque colour or depth before its sorted pass.
-    if (map3dIsTransparentGlass(in.layer)) { discard_fragment(); }
-    return map3dShadeCore(in, uniforms, surfaces, sunShadow, true, false, true, true, true);
+    bool gone = map3dIsTransparentGlass(in.layer);
+    if (gone && map3dDiscardsBeforeShading(uniforms)) { discard_fragment(); }
+    half4 colour = map3dShadeCore(in, uniforms, surfaces, sunShadow, true, false, true, true, true);
+    if (gone) { discard_fragment(); }
+    return colour;
 }
 
 fragment half4 map3dTransparentGlassFragment(Map3DVertexOut in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]],
                                              texture2d_array<half> surfaces [[texture(0)]], depth2d<float> sunShadow [[texture(1)]]) {
-    if (!map3dIsTransparentGlass(in.layer)) { discard_fragment(); }
+    bool gone = !map3dIsTransparentGlass(in.layer);
+    if (gone && map3dDiscardsBeforeShading(uniforms)) { discard_fragment(); }
     Map3DVertexOut pane = in;
     pane.layer = in.layer < -16.5 ? -15.0 : -13.0;
     pane.surfaceAt = float2(in.surfaceAt.y, 0.0); // original baked reflection shade
@@ -1429,6 +1455,7 @@ fragment half4 map3dTransparentGlassFragment(Map3DVertexOut in [[stage_in]], con
     if (dot(pane.normal, uniforms.eye.xyz - pane.world) < 0.0) { pane.normal = -pane.normal; }
     half4 colour = map3dShadeCore(pane, uniforms, surfaces, sunShadow, true, false, true, true, true);
     colour.a = half(clamp(in.surfaceAt.x, 0.0, 1.0));
+    if (gone) { discard_fragment(); }
     return colour;
 }
 

@@ -59,7 +59,8 @@ struct PMTilesArchive: Sendable {
         minLatitude = e7(106)
         maxLongitude = e7(110)
         maxLatitude = e7(114)
-        guard rootOffset + rootLength <= data.count else { throw .malformed }
+        guard rootOffset >= 0, rootLength >= 0, rootOffset <= data.count - rootLength,
+              leafOffset >= 0, tileDataOffset >= 0, minimumZoom <= maximumZoom, maximumZoom <= 31 else { throw .malformed }
         guard [1, 2].contains(directoryCompression), [1, 2].contains(tileCompression) else { throw .unsupportedCompression }
     }
 
@@ -103,11 +104,11 @@ struct PMTilesArchive: Sendable {
             }
             guard let entry = found else { return nil }
             if entry.runLength == 0 {
-                directory = try entries(offset: leafOffset + entry.offset, length: entry.length)
+                directory = try entries(offset: try Self.sum(leafOffset, entry.offset), length: entry.length)
                 continue
             }
-            guard id < entry.tileID + UInt64(entry.runLength) else { return nil }
-            return try unpack(bytes(at: tileDataOffset + entry.offset, length: entry.length), compression: tileCompression)
+            guard id - entry.tileID < UInt64(entry.runLength) else { return nil }
+            return try unpack(bytes(at: try Self.sum(tileDataOffset, entry.offset), length: entry.length), compression: tileCompression)
         }
         return nil
     }
@@ -174,6 +175,12 @@ struct PMTilesArchive: Sendable {
         }
     }
 
+    private static func sum<T: FixedWidthInteger>(_ a: T, _ b: T) throws(Failure) -> T {
+        let (result, overflow) = a.addingReportingOverflow(b)
+        guard !overflow else { throw .malformed }
+        return result
+    }
+
     private func unpackEntries(offset: Int, length: Int) throws(Failure) -> [Entry] {
         let bytes = try unpack(bytes(at: offset, length: length), compression: directoryCompression)
         var at = 0
@@ -183,30 +190,40 @@ struct PMTilesArchive: Sendable {
                 guard at < bytes.count, shift < 64 else { throw .malformed }
                 let byte = bytes[at]
                 at += 1
+                guard shift != 63 || byte <= 1 else { throw .malformed }
                 value |= UInt64(byte & 0x7F) << shift
                 if byte < 0x80 { return value }
                 shift += 7
             }
         }
-        let count = Int(try varint())
+        func integer() throws(Failure) -> Int {
+            guard let value = Int(exactly: try varint()) else { throw .malformed }
+            return value
+        }
+        let count = try integer()
         guard count <= bytes.count else { throw .malformed }
         var ids: [UInt64] = [], runs: [Int] = [], lengths: [Int] = [], offsets: [Int] = []
         var last: UInt64 = 0
         for _ in 0..<count {
-            last += try varint()
+            last = try Self.sum(last, varint())
             ids.append(last)
         }
-        for _ in 0..<count { runs.append(Int(try varint())) }
-        for _ in 0..<count { lengths.append(Int(try varint())) }
+        for _ in 0..<count { runs.append(try integer()) }
+        for _ in 0..<count { lengths.append(try integer()) }
         for index in 0..<count {
-            let value = Int(try varint())
-            offsets.append(value == 0 && index > 0 ? offsets[index - 1] + lengths[index - 1] : value - 1)
+            let value = try integer()
+            if value == 0 {
+                guard index > 0 else { throw .malformed }
+                offsets.append(try Self.sum(offsets[index - 1], lengths[index - 1]))
+            } else {
+                offsets.append(value - 1)
+            }
         }
         return (0..<count).map { Entry(tileID: ids[$0], offset: offsets[$0], length: lengths[$0], runLength: runs[$0]) }
     }
 
     private func bytes(at offset: Int, length: Int) throws(Failure) -> [UInt8] {
-        guard offset >= 0, length >= 0, offset + length <= data.count else { throw .malformed }
+        guard offset >= 0, length >= 0, offset <= data.count - length else { throw .malformed }
         let start = data.startIndex + offset
         return [UInt8](data[start..<(start + length)])
     }

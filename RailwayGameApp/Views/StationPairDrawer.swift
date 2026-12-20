@@ -82,9 +82,11 @@ struct StationPairDrawer: View {
         .task(id: Pair(from: from, to: to, edits: session.editSerial)) {
             let world = session.world
             let (a, b) = (from, to)
-            comparison = await Task.detached(priority: .userInitiated) {
+            let result = await Task.detached(priority: .userInitiated) {
                 StationPairComparison(world: world, from: a, to: b)
             }.value
+            guard !Task.isCancelled else { return }
+            comparison = result
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("map.stationPair")

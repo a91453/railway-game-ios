@@ -599,6 +599,11 @@ final class Map3DMetalView: MTKView {
     /// (``Map3DReflection/trainStrength(_:lowPower:heat:)``).
     private var trainMaterials: Float = 0
     private var chunks: [Chunk] = []
+    /// Decision 1678: the chunks of a scene shown a part at a time
+    /// (``showStaged(_:keeping:)``) not yet placed, and whether the task
+    /// that places them runs.
+    private var staged: [Map3DScene.Chunk] = []
+    private var staging = false
     /// Decision 1325: the platform guides of the streamed chunks drawn,
     /// kept beside ``chunks`` (placed, kept and let go with them), so a
     /// train stopping beyond the scene's own region opens its doors.
@@ -1398,6 +1403,15 @@ final class Map3DMetalView: MTKView {
     /// Power Mode, the phone's heat and the GPU's budget ask for.
     /// Decision 417: two steps down when the system warns of memory.
     @objc private func memoryRunsShort() {
+        relieveMemory()
+    }
+
+    /// Decision 1678: what the view lets go of when memory runs short, the
+    /// same whether the system warns (``memoryRunsShort()``) or the view's
+    /// own watch does first (decision 460, ``record(cpu:wait:drawCalls:triangles:scene:rest:)``):
+    /// the early warning used to step the look down and shed the chunks
+    /// but keep the street fronts, the per-frame buffers and the batches.
+    private func relieveMemory() {
         load.relieve()
         rememberRung()
         applyQuality()
@@ -1911,6 +1925,8 @@ final class Map3DMetalView: MTKView {
     func show(_ scene: Map3DScene, ready: Map3DReadyChunks? = nil, keeping kept: Set<Map3DStreaming.Key> = []) {
         sunSceneChanged = true
         openings = scene.trackCover.openings
+        // Decision 1678: what an earlier scene still had to hand over.
+        staged.removeAll()
         placing {
             let old = chunks.filter { kept.contains(Map3DStreaming.Key(column: $0.column, row: $0.row)) }
             let held = Set(old.map { Map3DStreaming.Key(column: $0.column, row: $0.row) })
@@ -1925,6 +1941,64 @@ final class Map3DMetalView: MTKView {
                 chunks = scene.chunks.filter { !held.contains(Map3DStreaming.Key(column: $0.column, row: $0.row)) }.compactMap(makeChunk) + old
             }
         }
+    }
+
+    /// Decision 1678: draws `scene` from now on as ``show(_:ready:keeping:)``
+    /// does, but a few chunks a frame (``Map3DWeeklyRebuild/stagedBatch``),
+    /// each in place of the one drawn there, whose buffers go once the
+    /// GPU is done with them: for a scene built with memory short, whose
+    /// buffers were not made ahead, so the old scene's and the new one's
+    /// never stand whole side by side, nor are 600 chunks' made in one
+    /// turn of the main thread. Until a chunk's turn the old one is drawn.
+    func showStaged(_ scene: Map3DScene, keeping kept: Set<Map3DStreaming.Key> = []) {
+        sunSceneChanged = true
+        openings = scene.trackCover.openings
+        staged.removeAll()
+        let wanted = scene.chunks.filter { !kept.contains(Map3DStreaming.Key(column: $0.column, row: $0.row)) }
+        let coming = Set(wanted.map { Map3DStreaming.Key(column: $0.column, row: $0.row) })
+        // What the new scene has nothing at, and is not kept, goes now.
+        let gone = chunks.map { Map3DStreaming.Key(column: $0.column, row: $0.row) }.filter { !coming.contains($0) && !kept.contains($0) }
+        if !gone.isEmpty { remove(gone) }
+        stage(wanted)
+    }
+
+    /// Decision 1678: ``replace(_:from:)`` a few chunks a frame, for many
+    /// chunks built again with memory short.
+    func replaceStaged(_ keys: Set<Map3DStreaming.Key>, from scene: Map3DScene) {
+        openings = scene.trackCover.openings
+        let matching = scene.chunks.filter { keys.contains(Map3DStreaming.Key(column: $0.column, row: $0.row)) }
+        // A key the scene has no chunk at is empty ground, at once.
+        let empty = keys.subtracting(matching.map { Map3DStreaming.Key(column: $0.column, row: $0.row) })
+        if !empty.isEmpty { place([Map3DScene.Chunk](), at: empty.sorted()) }
+        stage(matching)
+    }
+
+    /// Queues `built` to be placed a few a frame; one already queued at a
+    /// key gives way to the newer.
+    private func stage(_ built: [Map3DScene.Chunk]) {
+        guard !built.isEmpty else { return }
+        let keys = Set(built.map { Map3DStreaming.Key(column: $0.column, row: $0.row) })
+        staged.removeAll { keys.contains(Map3DStreaming.Key(column: $0.column, row: $0.row)) }
+        staged.append(contentsOf: built)
+        guard !staging else { return }
+        staging = true
+        Task { @MainActor [weak self] in
+            while let view = self, !view.staged.isEmpty {
+                let batch = Array(view.staged.prefix(Map3DWeeklyRebuild.stagedBatch))
+                view.staged.removeFirst(batch.count)
+                view.place(batch, at: batch.map { Map3DStreaming.Key(column: $0.column, row: $0.row) })
+                // A frame or two, so the buffers just replaced are let go.
+                try? await Task.sleep(for: .milliseconds(34))
+            }
+            self?.staging = false
+        }
+    }
+
+    /// Decision 1678: whatever is placed or let go at `keys` by someone
+    /// else is newer than a chunk still queued there.
+    private func unstage(_ keys: Set<Map3DStreaming.Key>) {
+        guard !staged.isEmpty else { return }
+        staged.removeAll { keys.contains(Map3DStreaming.Key(column: $0.column, row: $0.row)) }
     }
 
     /// Decision 517 續 (PR 3b): draws `scene`'s chunks at `keys` in place
@@ -1950,6 +2024,7 @@ final class Map3DMetalView: MTKView {
         sunSceneChanged = true
         placing {
             let replaced = Set(keys)
+            unstage(replaced)
             let now = CACurrentMediaTime()
             var existed = Set<Map3DStreaming.Key>()
             for chunk in chunks {
@@ -1978,6 +2053,7 @@ final class Map3DMetalView: MTKView {
         sunSceneChanged = true
         placing {
             let replaced = Set(keys)
+            unstage(replaced)
             let now = CACurrentMediaTime()
             var existed = Set<Map3DStreaming.Key>()
             for chunk in chunks {
@@ -2007,6 +2083,7 @@ final class Map3DMetalView: MTKView {
     /// Decision 358: lets go of the chunks at `keys`.
     func remove(_ keys: [Map3DStreaming.Key]) {
         let gone = Set(keys)
+        unstage(gone)
         placing {
             for chunk in chunks where gone.contains(Map3DStreaming.Key(column: chunk.column, row: chunk.row)) {
                 retiredBuffers.append(contentsOf: chunk.allBuffers)
@@ -3507,10 +3584,7 @@ final class Map3DMetalView: MTKView {
         // Decision 460: a step down when little memory is left, before the
         // system's warning.
         if memoryWatch.record(available: UInt64(os_proc_available_memory()), tier: FrameTimeRecorder.memoryTier) {
-            load.relieve()
-            rememberRung()
-            Map3DSceneCache.shared.memoryRunsShort()
-            onMemoryShort?()
+            relieveMemory()
         }
         // Low Power Mode and the heat change while the map is open.
         applyQuality()

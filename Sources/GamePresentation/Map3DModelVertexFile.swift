@@ -16,15 +16,72 @@ import Foundation
 public final class Map3DModelVertexFile: @unchecked Sendable {
     private let data: Data
     private let ranges: [Range<Int>]
+    /// Decision 1678: the kept file's name; `nil` for one removed as soon
+    /// as it was mapped (``write(_:in:)``).
+    private let name: String?
 
     /// How many models it holds, in the pack's order.
     public var count: Int { ranges.count }
     /// Bytes of every model's vertices.
     public var byteCount: Int { data.count }
 
-    private init(data: Data, ranges: [Range<Int>]) {
+    private init(data: Data, ranges: [Range<Int>], name: String? = nil) {
         self.data = data
         self.ranges = ranges
+        self.name = name
+    }
+
+    /// Decision 1678: where a kept file is and where each model's vertices
+    /// are in it, which is all it takes to map it again
+    /// (``kept(layout:in:)``) without the pack it was written from.
+    public struct Layout: Codable, Equatable, Sendable {
+        /// The file's name in its directory.
+        public let name: String
+        /// Each model's first byte, then the file's length: one more than
+        /// there are models, starting at 0 and never falling.
+        public let offsets: [Int]
+
+        public init(name: String, offsets: [Int]) {
+            self.name = name
+            self.offsets = offsets
+        }
+
+        /// How many models it tells of.
+        public var count: Int { max(0, offsets.count - 1) }
+        /// The file's length in bytes.
+        public var byteCount: Int { offsets.last ?? 0 }
+
+        /// Each model's bytes; `nil` when the offsets are not a file's
+        /// (they do not start at 0, fall, or cut a vertex in two) or the
+        /// name is not one this writes (so nothing outside its directory
+        /// is ever opened).
+        var ranges: [Range<Int>]? {
+            let stride = MemoryLayout<Map3DPackedVertex>.stride
+            guard name.hasPrefix(Map3DModelVertexFile.prefix), name.hasSuffix(".bin"), !name.contains("/"), !name.contains(".."),
+                  offsets.first == 0 else { return nil }
+            var ranges: [Range<Int>] = []
+            ranges.reserveCapacity(offsets.count - 1)
+            for index in 1..<offsets.count {
+                let lower = offsets[index - 1], upper = offsets[index]
+                guard upper >= lower, (upper - lower) % stride == 0 else { return nil }
+                ranges.append(lower..<upper)
+            }
+            return ranges
+        }
+    }
+
+    /// Decision 1678: this file's layout, when it is kept.
+    public var layout: Layout? {
+        name.map { Layout(name: $0, offsets: ranges.map(\.lowerBound) + [ranges.last?.upperBound ?? 0]) }
+    }
+
+    /// Decision 1678: the file `layout` tells of, in `directory`, mapped
+    /// without the pack it was written from; `nil` when it is not there,
+    /// is not as long as `layout` says, or `layout` is not a file's.
+    /// Nothing is written and nothing removed.
+    public static func kept(layout: Layout, in directory: URL) -> Map3DModelVertexFile? {
+        guard let ranges = layout.ranges else { return nil }
+        return mapped(directory.appendingPathComponent(layout.name), ranges: ranges, name: layout.name)
     }
 
     /// Writes `pack`'s vertices to a new file in `directory`, maps it and
@@ -57,7 +114,7 @@ public final class Map3DModelVertexFile: @unchecked Sendable {
         }
         let name = keptName(of: pack)
         let url = directory.appendingPathComponent(name)
-        if let file = mapped(url, ranges: ranges) {
+        if let file = mapped(url, ranges: ranges, name: name) {
             removeLegacyAndOtherFiles(in: directory, keeping: name, using: manager)
             return file
         }
@@ -67,7 +124,7 @@ public final class Map3DModelVertexFile: @unchecked Sendable {
         let writing = directory.appendingPathComponent("\(prefix)\(UUID().uuidString).writing")
         defer { try? manager.removeItem(at: writing) }
         guard store(pack, at: writing) != nil, (try? manager.moveItem(at: writing, to: url)) != nil else { return nil }
-        return mapped(url, ranges: ranges)
+        return mapped(url, ranges: ranges, name: name)
     }
 
     /// The kept file's name: every byte of every model in it, and how many
@@ -94,7 +151,7 @@ public final class Map3DModelVertexFile: @unchecked Sendable {
         return "\(prefix)\(String(hash, radix: 16))-\(total).bin"
     }
 
-    private static let prefix = "map3d-models-p32-"
+    fileprivate static let prefix = "map3d-models-p32-"
     private static let legacyPrefix = "map3d-models-"
 
     private static func removeLegacyAndOtherFiles(in directory: URL, keeping keptName: String?, using manager: FileManager) {
@@ -130,11 +187,11 @@ public final class Map3DModelVertexFile: @unchecked Sendable {
     }
 
     /// The file at `url` mapped, when it is as long as `ranges` say.
-    private static func mapped(_ url: URL, ranges: [Range<Int>]) -> Map3DModelVertexFile? {
+    private static func mapped(_ url: URL, ranges: [Range<Int>], name: String? = nil) -> Map3DModelVertexFile? {
         guard let data = try? Data(contentsOf: url, options: .alwaysMapped), data.count == ranges.last?.upperBound ?? 0 else {
             return nil
         }
-        return Map3DModelVertexFile(data: data, ranges: ranges)
+        return Map3DModelVertexFile(data: data, ranges: ranges, name: name)
     }
 
     /// The bytes of model `index`'s vertices, for as long as `body` runs.
@@ -154,5 +211,127 @@ public final class Map3DModelVertexFile: @unchecked Sendable {
                 bytes.loadUnaligned(fromByteOffset: $0 * stride, as: Map3DPackedVertex.self).unpacked
             }
         }
+    }
+}
+
+/// Decision 1678: what a launch keeps beside the mapped vertex files so
+/// the next launch of the same build draws its models from them without
+/// making the pack again. Before it, every launch made every model's
+/// vertices (some 290 MB, on every core) only to work out the name of the
+/// file an earlier launch had already written
+/// (``Map3DModelVertexFile/keptName(of:)`` reads every byte).
+///
+/// It holds what the app keeps once the vertices are in the files: the
+/// pack without them (``Map3DModelPack/Slim``: names, vertex counts,
+/// bounds, lamps, signs, door rigs), where each model's vertices are in
+/// the models' file and each door mesh's in the doors' file, the glass
+/// the transparent pass sorts, the glow spots and the closed models.
+///
+/// Trusted only when all of these hold (``restore(build:in:)``), else the
+/// launch makes the pack as before and writes a new one:
+/// - its ``version`` is ``currentVersion`` (raised whenever what is kept,
+///   or how the vertices are packed, changes);
+/// - its ``build`` is the running app's: another build may make other
+///   models, and the name the file was kept under (its content's hash)
+///   cannot be checked without making them;
+/// - each file is there and exactly as long as its layout says, and each
+///   model's bytes are its vertex count's.
+public struct Map3DModelManifest: Codable, Sendable {
+    /// What this build writes and reads.
+    public static let currentVersion = 1
+    /// The manifest's name in the models' directory. Not one
+    /// ``Map3DModelVertexFile`` removes as another pack's file.
+    public static let fileName = "map3d-manifest.plist"
+    /// The models' and the doors' directories in the app's caches.
+    public static let modelsDirectory = "Map3DModels"
+    public static let doorsDirectory = "Map3DDoors"
+
+    public var version: Int
+    public var build: String
+    public var models: Map3DModelVertexFile.Layout
+    /// The doors' file, when the pack has door rigs.
+    public var doors: Map3DModelVertexFile.Layout?
+    /// Each model with a door rig's place in the doors' file.
+    public var doorSlots: [Int: Int]
+    public var pack: Map3DModelPack.Slim
+    public var glass: Map3DTransparentGlass.Cache
+    public var glows: Map3DGlow.Table
+    public var closedCCW: [Int]
+
+    /// What a manifest gives back: all the app draws its models with.
+    public struct Restored: Sendable {
+        public let pack: Map3DModelPack
+        public let file: Map3DModelVertexFile
+        public let doors: Map3DModelPack.DoorFile?
+        public let glass: Map3DTransparentGlass.Cache
+        public let glows: Map3DGlow.Table
+        public let closedCCW: Set<Int>
+    }
+
+    static func location(in caches: URL) -> URL {
+        caches.appendingPathComponent(modelsDirectory, isDirectory: true).appendingPathComponent(fileName)
+    }
+
+    /// Keeps the manifest of `pack` (already without its vertices), whose
+    /// vertices are in `file` and whose door meshes are in `doors`, for
+    /// `build`. `false` when it cannot be (a file that is not kept, door
+    /// rigs with no file, a full disk): the next launch then makes the
+    /// pack as before. Whatever manifest was there is gone either way.
+    @discardableResult
+    public static func save(build: String, pack: Map3DModelPack, file: Map3DModelVertexFile, doors: Map3DModelPack.DoorFile?,
+                            glass: Map3DTransparentGlass.Cache, glows: Map3DGlow.Table, closedCCW: Set<Int>, in caches: URL) -> Bool {
+        let url = location(in: caches)
+        try? FileManager.default.removeItem(at: url)
+        let slim = pack.slim
+        guard let models = file.layout, models.count == slim.models.count else { return false }
+        let doorLayout = doors?.file.layout
+        guard doors == nil ? slim.doorRigs.isEmpty : doorLayout != nil else { return false }
+        let manifest = Map3DModelManifest(version: currentVersion, build: build, models: models, doors: doorLayout,
+                                          doorSlots: doors?.slots ?? [:], pack: slim, glass: glass, glows: glows,
+                                          closedCCW: closedCCW.sorted())
+        let encoder = PropertyListEncoder()
+        encoder.outputFormat = .binary
+        guard let data = try? encoder.encode(manifest) else { return false }
+        return (try? data.write(to: url, options: .atomic)) != nil
+    }
+
+    /// The models an earlier launch of `build` kept in `caches`, mapped
+    /// from its files without making the pack; `nil` when there is no
+    /// manifest or it cannot be trusted (see the type's own words), and
+    /// then the manifest is removed.
+    public static func restore(build: String, in caches: URL) -> Restored? {
+        let url = location(in: caches)
+        guard let data = try? Data(contentsOf: url) else { return nil }
+        guard let manifest = try? PropertyListDecoder().decode(Map3DModelManifest.self, from: data),
+              let restored = manifest.restored(build: build, in: caches) else {
+            try? FileManager.default.removeItem(at: url)
+            return nil
+        }
+        return restored
+    }
+
+    func restored(build: String, in caches: URL) -> Restored? {
+        guard version == Self.currentVersion, self.build == build else { return nil }
+        let stride = MemoryLayout<Map3DPackedVertex>.stride
+        // Each model's bytes are its vertex count's.
+        guard let ranges = models.ranges, ranges.count == pack.models.count,
+              zip(ranges, pack.models).allSatisfy({ $0.count == $1.vertexCount * stride }),
+              glows.first.count == pack.models.count, glows.count.count == pack.models.count,
+              closedCCW.allSatisfy({ pack.models.indices.contains($0) }),
+              let file = Map3DModelVertexFile.kept(layout: models, in: caches.appendingPathComponent(Self.modelsDirectory, isDirectory: true))
+        else { return nil }
+        var doorFile: Map3DModelPack.DoorFile?
+        if let doors {
+            guard let ranges = doors.ranges, Set(doorSlots.keys) == Set(pack.doorRigs.keys),
+                  doorSlots.allSatisfy({ model, slot in
+                      ranges.indices.contains(slot) && ranges[slot].count == (pack.doorRigs[model]?.mesh.vertexCount ?? -1) * stride
+                  }),
+                  let mapped = Map3DModelVertexFile.kept(layout: doors, in: caches.appendingPathComponent(Self.doorsDirectory, isDirectory: true))
+            else { return nil }
+            doorFile = Map3DModelPack.DoorFile(file: mapped, slots: doorSlots)
+        } else if !pack.doorRigs.isEmpty || !doorSlots.isEmpty {
+            return nil
+        }
+        return Restored(pack: Map3DModelPack(slim: pack), file: file, doors: doorFile, glass: glass, glows: glows, closedCCW: Set(closedCCW))
     }
 }

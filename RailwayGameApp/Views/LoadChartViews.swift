@@ -50,7 +50,9 @@ struct LineLoadProfileChart: View {
         .accessibilityIdentifier("line.load")
         .task(id: refreshKey) {
             let world = session.world, id = line.id
-            profile = await Task.detached(priority: .userInitiated) { LineLoadProfile(world: world, line: id, in: language) }.value
+            let result = await Task.detached(priority: .userInitiated) { LineLoadProfile(world: world, line: id, in: language) }.value
+            guard !Task.isCancelled else { return }
+            profile = result
         }
     }
 

@@ -56,13 +56,15 @@ final class Map3DCameraRelativeShaderTests: XCTestCase {
         XCTAssertEqual(source.components(separatedBy: "[[function_constant(").count - 1, 10, "no eleventh: every one multiplies the pipelines")
     }
 
-    /// Nothing new is discarded pixel by pixel: the same seven, in the
-    /// same five fragment functions (glass, the reveal's dither), each
-    /// behind its switch; the opaque passes and every vertex function
-    /// have none, so the early depth test stays.
+    /// Nothing new is discarded pixel by pixel: only the same five fragment
+    /// functions (glass, the reveal's dither), each behind its switch — ten
+    /// `discard_fragment()` calls (Decision 1678 splits each into early-out
+    /// when ink outlines are off and post-shading when `dfdx`/`dfdy` ink
+    /// outlines are on) plus three comment mentions (13 total); the opaque
+    /// passes and every vertex function have none, so early depth stays.
     func testNoFragmentDiscardIsAdded() throws {
         let source = try shader()
-        XCTAssertEqual(source.components(separatedBy: "discard_fragment()").count - 1, 7)
+        XCTAssertEqual(source.components(separatedBy: "discard_fragment()").count - 1, 13)
         let discarding = functions("fragment", in: source).filter { $0.body.contains("discard_fragment") }.map(\.name).sorted()
         XCTAssertEqual(discarding, ["map3dAlphaFragment", "map3dFarRevealFragment", "map3dFragment", "map3dRevealFragment",
                                     "map3dTransparentGlassFragment"])

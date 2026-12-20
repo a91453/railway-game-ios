@@ -34,7 +34,7 @@ public enum Map3DTransparentGlass {
 
     /// Cached local triangles. The renderer builds this once with its model
     /// buffers; an ordinary pack has none and does no per-frame glass work.
-    public struct Cache: Sendable {
+    public struct Cache: Sendable, Codable {
         /// Each model's glass triangles, three vertices a triangle.
         private let triangles: [Int: [Map3DVertex]]
         public var isEmpty: Bool { triangles.isEmpty }

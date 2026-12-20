@@ -23,7 +23,7 @@ public enum Map3DGlow {
     /// One glow: its middle in its model's space (or the scene's, for a
     /// train's lamps), its radius in metres and its colour, brightest
     /// channel 1.
-    public struct Spot: Equatable, Sendable {
+    public struct Spot: Equatable, Sendable, Codable {
         public var centre: Map3DPoint
         public var radius: Float
         public var red: Float
@@ -175,7 +175,7 @@ public enum Map3DGlow {
         return top > 0 ? (top - min(r, g, b)) / top : 0
     }
 
-    public struct Table: Sendable {
+    public struct Table: Sendable, Codable {
         public let first: [Int]
         public let count: [Int]
         public let floats: [Float]
