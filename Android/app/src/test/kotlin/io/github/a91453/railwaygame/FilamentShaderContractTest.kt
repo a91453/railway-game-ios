@@ -1,0 +1,85 @@
+package io.github.a91453.railwaygame
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * Decision 1702: the 3D material's source (`Android/materials/map3d_vertex.mat`),
+ * its compiled asset (`map3d_vertex.filamat`) and [FilamentTaipeiController]'s
+ * parameters agree. Rebuild the asset with Filament 1.81.1's `matc` whenever the
+ * source changes (the command is in decision 1702).
+ */
+class FilamentShaderContractTest {
+    private val materialSource: String by lazy {
+        StringsAndWiringTestSources.repositoryFile("Android/materials/map3d_vertex.mat").readText()
+    }
+    private val filamat: ByteArray by lazy {
+        java.io.File(StringsAndWiringTestSources.mainDir(), "assets/materials/map3d_vertex.filamat").readBytes()
+    }
+
+    private fun surfaceConstant(name: String): Int? =
+        Regex("""const int $name\s*=\s*(\d+);""").find(materialSource)?.groupValues?.get(1)?.toInt()
+
+    @Test fun deadNightFactorIsGone() {
+        assertFalse(materialSource.contains("nightFactor"))
+        assertFalse(StringsAndWiringTestSources.source("FilamentMap3D.kt").contains("\"nightFactor\""))
+    }
+
+    @Test fun surfaceCodesMatchTheController() {
+        assertEquals(Map3DShaderContract.SURF_TRAIN_GLASS, surfaceConstant("SURF_TRAIN_GLASS"))
+        assertEquals(Map3DShaderContract.SURF_TRAIN_GLASS_LIT, surfaceConstant("SURF_TRAIN_GLASS_LIT"))
+        assertEquals(Map3DShaderContract.SURF_ROAD_MARKING, surfaceConstant("SURF_ROAD_MARKING"))
+        assertEquals(Map3DShaderContract.SURF_ICE, surfaceConstant("SURF_ICE"))
+        // Every SURF_* code is its own: no two layers share a code.
+        val codes = Regex("""const int SURF_\w+\s*=\s*(\d+);""").findAll(materialSource).map { it.groupValues[1] }.toList()
+        assertEquals(18, codes.size)
+        assertEquals(codes.size, codes.toSet().size)
+    }
+
+    @Test fun patternWrapHorizonFadeAndClayAreDeclared() {
+        assertTrue(materialSource.contains("const float PATTERN_WRAP = 7488.0;"))
+        assertEquals(7488f, Map3DShaderContract.PATTERN_WRAP)
+        assertTrue(materialSource.contains("mod(wp.xz, PATTERN_WRAP)"))
+        assertTrue(materialSource.contains("rippleSlope(wrappedXZ"))
+        assertTrue(materialSource.contains("roadPoolAt(wrappedXZ)"))
+        assertTrue(materialSource.contains("{ type : float4, name : horizonFade }"))
+        assertTrue(materialSource.contains("{ type : float,  name : clayMode }"))
+        assertTrue(Map3DShaderContract.HORIZON_FADE_INNER < Map3DShaderContract.HORIZON_FADE_OUTER)
+        assertTrue(Map3DShaderContract.FOG_MAX_OPACITY_DAY <= Map3DShaderContract.FOG_MAX_OPACITY_NIGHT)
+    }
+
+    @Test fun controllerParametersAreAllDeclaredInTheMaterial() {
+        val declared = Regex("""name\s*:\s*(\w+)\s*\}""").findAll(materialSource).map { it.groupValues[1] }.toSet()
+        for (name in Map3DShaderContract.PARAMETERS) {
+            assertTrue("material lacks parameter $name", name in declared)
+        }
+        val controller = StringsAndWiringTestSources.source("FilamentMap3D.kt")
+        val set = Regex("""setParameter\("(\w+)"""").findAll(controller).map { it.groupValues[1] }.toSet()
+        assertEquals(Map3DShaderContract.PARAMETERS.toSet(), set)
+    }
+
+    @Test fun litGlassGlowsAndCabGlassStaysDark() {
+        assertTrue(materialSource.contains("const vec3 SALOON_LIN = vec3(1.0, 0.846873, 0.539479);"))
+        assertTrue(materialSource.contains("emissive += pane * (1.3 * lights);"))
+        assertTrue(materialSource.contains("material.emissive = vec4(emissive, 0.0);"))
+        // The old warm glow on every train glass is gone.
+        assertFalse(materialSource.contains("windowWarmLin * (0.45 * lights)"))
+    }
+
+    @Test fun compiledMaterialIsAFilamentPackageOfTheSameParameters() {
+        assertTrue(filamat.size > 10_000)
+        // Filament packages start with the material version chunk tag ("SREV_TAM").
+        assertEquals("SREV_TAM", String(filamat.copyOfRange(0, 8), Charsets.US_ASCII))
+        // Material version 81 matches filament-android 1.81.1.
+        val version = (filamat[12].toInt() and 0xFF) or ((filamat[13].toInt() and 0xFF) shl 8)
+        assertEquals(81, version)
+        val text = String(filamat, Charsets.ISO_8859_1)
+        assertTrue(text.contains("Map3DVertex"))
+        for (name in Map3DShaderContract.PARAMETERS) {
+            assertTrue("compiled material lacks parameter $name; rebuild it with matc", text.contains(name))
+        }
+        assertFalse("compiled material is stale (nightFactor); rebuild it with matc", text.contains("nightFactor"))
+    }
+}

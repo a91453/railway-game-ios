@@ -8,6 +8,17 @@
 // - Nighttime lit windows, landmark night glow (Taipei 101 modules & floodlit
 //   crown), road streetlight pools, night-lit tracks & trains, and day-night
 //   colour temperature grading driven by the GameCore simulation clock.
+// Decision 1702 (ANDROID-P12B-SHADER-YEO-AND-SURFACE):
+// - Lit passenger glass (SURF_TRAIN_GLASS_LIT = 15) glows warm at night and
+//   mirrors less; cab / dark glass (SURF_TRAIN_GLASS = 12) stays dark.
+// - Road paint (SURF_ROAD_MARKING = 16) fades into asphalt when a pixel
+//   covers too much ground and takes the street lights' pools like a road.
+// - Winter ice (SURF_ICE = 17): smooth, a cool sky sheen.
+// - Ripples and street-light pools read world x, z folded into whole
+//   patternWrap (7488 m) repeats, as Map3DShaders.metal (decision 1233), so
+//   water and roads hundreds of km from the origin no longer stripe.
+// - YEO-1 horizon fade (horizonFade) and YEO-4 clay overview (clayMode),
+//   decision 1651.
 material {
     name : Map3DVertex,
     shadingModel : lit,
@@ -26,14 +37,15 @@ material {
         { type : float,  name : metallic },
         { type : float,  name : reflectance },
         { type : float,  name : time },
-        { type : float,  name : nightFactor },
         { type : float,  name : lights },
         { type : float,  name : mirrorStrength },
         { type : float3, name : skyHorizon },
         { type : float3, name : skyZenith },
         { type : float3, name : sunDir },
         { type : float3, name : sunTint },
-        { type : float4, name : colourGrade }
+        { type : float4, name : colourGrade },
+        { type : float4, name : horizonFade },
+        { type : float,  name : clayMode }
     ]
 }
 
@@ -60,6 +72,26 @@ fragment {
     const int SURF_TRAIN_GLASS        = 12;
     const int SURF_TRAIN_BODY         = 13;
     const int SURF_CONCRETE           = 14;
+    const int SURF_TRAIN_GLASS_LIT    = 15;
+    const int SURF_ROAD_MARKING       = 16;
+    const int SURF_ICE                = 17;
+
+    // Decision 1233 / 1702: every how many metres the ground's patterns
+    // repeat (Map3DShaders.metal patternWrap).
+    const float PATTERN_WRAP = 7488.0;
+    // Decision 1299: road paint blends into asphalt between these metres a pixel.
+    const vec2 ROAD_MARK_FADE = vec2(0.15, 0.45);
+    const vec3 ROAD_MARK_ASPHALT = vec3(0.607843, 0.603922, 0.647059);
+    // Decision 1651 (YEO-4): clay #EFEAE2 (sRGB) and the brightness ranges of
+    // ground, road and building faces under it.
+    const vec3 CLAY_SRGB = vec3(0.937255, 0.917647, 0.886275);
+    const vec2 CLAY_GROUND_LUMA = vec2(0.76, 0.96);
+    const vec2 CLAY_ROAD_LUMA = vec2(0.56, 0.78);
+    const vec2 CLAY_BUILDING_LUMA = vec2(0.62, 0.98);
+    // Decision 1702: a lit saloon's light, Map3DTrainLights.saloon #FFEDC2 in linear RGB.
+    const vec3 SALOON_LIN = vec3(1.0, 0.846873, 0.539479);
+    // Decision 450: how much less a lit pane mirrors at night.
+    const float TRAIN_LIT_GLASS = 0.85;
 
     vec3 srgbToLinear(vec3 c) {
         return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
@@ -83,30 +115,26 @@ fragment {
         return line * antiShimmer;
     }
 
-    // Procedural 4-wave animated water ripple slope in world (x, z) metres.
+    // One ripple wave: its direction `dir`, `k` radians a metre, rounded so it
+    // runs a whole number of times in PATTERN_WRAP metres (decision 1233).
+    vec2 rippleWave(vec2 bent, vec2 dir, float k, float amp, float phase, float footprint, float rippleStep) {
+        float kept = 1.0 - smoothstep(0.25, 0.70, footprint * k / 6.2831853);
+        vec2 runs = floor(dir * k / rippleStep + 0.5) * rippleStep;
+        return dir * (amp * k * cos(dot(runs, bent) + phase) * kept);
+    }
+
+    // Procedural 4-wave animated water ripple slope. `p` is the wrapped world
+    // (x, z) in metres (mod PATTERN_WRAP): small anywhere on the map, and the
+    // waves and the bend are whole in a repeat, so there is no seam.
     vec2 rippleSlope(vec2 p, float t, float footprint) {
-        vec2 bent = p + 2.0 * vec2(sin(p.y * 0.11 + t * 0.03), sin(p.x * 0.11 - t * 0.03 + 9.0));
+        float rippleStep = 6.2831853 / PATTERN_WRAP;
+        float bend = floor(0.11 / rippleStep + 0.5) * rippleStep;
+        vec2 bent = p + 2.0 * vec2(sin(p.y * bend + t * 0.03), sin(p.x * bend - t * 0.03 + 9.0));
         vec2 slope = vec2(0.0);
-        {
-            float k = 1.1;
-            float kept = 1.0 - smoothstep(0.25, 0.70, footprint * k / 6.2831853);
-            slope += vec2(0.92, 0.39) * (0.30 * k * cos(dot(vec2(0.92, 0.39), bent) * k + 1.1 * t) * kept);
-        }
-        {
-            float k = 1.6;
-            float kept = 1.0 - smoothstep(0.25, 0.70, footprint * k / 6.2831853);
-            slope += vec2(-0.45, 0.89) * (0.28 * k * cos(dot(vec2(-0.45, 0.89), bent) * k - 1.4 * t + 1.3) * kept);
-        }
-        {
-            float k = 2.7;
-            float kept = 1.0 - smoothstep(0.25, 0.70, footprint * k / 6.2831853);
-            slope += vec2(0.20, -0.98) * (0.22 * k * cos(dot(vec2(0.20, -0.98), bent) * k + 1.9 * t + 4.0) * kept);
-        }
-        {
-            float k = 4.3;
-            float kept = 1.0 - smoothstep(0.25, 0.70, footprint * k / 6.2831853);
-            slope += vec2(-0.80, -0.60) * (0.14 * k * cos(dot(vec2(-0.80, -0.60), bent) * k - 2.6 * t) * kept);
-        }
+        slope += rippleWave(bent, vec2(0.92, 0.39), 1.1, 0.30, 1.1 * t, footprint, rippleStep);
+        slope += rippleWave(bent, vec2(-0.45, 0.89), 1.6, 0.28, -1.4 * t + 1.3, footprint, rippleStep);
+        slope += rippleWave(bent, vec2(0.20, -0.98), 2.7, 0.22, 1.9 * t + 4.0, footprint, rippleStep);
+        slope += rippleWave(bent, vec2(-0.80, -0.60), 4.3, 0.14, -2.6 * t, footprint, rippleStep);
         return slope * 0.055;
     }
 
@@ -117,14 +145,19 @@ fragment {
         return horizon * (1.0 - 0.45 * smoothstep(0.0, 0.4, -way.y));
     }
 
+    // `at` is the wrapped world (x, z); a square's own number within a repeat
+    // (312 squares of 24 m) says where its pool is, so pools do not jump at
+    // a repeat's edge (Map3DShaders.metal map3dWrappedCell).
     float roadPoolAt(vec2 at) {
+        const float cellsARepeat = PATTERN_WRAP / 24.0;
         vec2 g = at / 24.0;
         vec2 cell = floor(g);
         float nearest = 1.0e30;
         for (int i = -1; i <= 1; i++) {
             for (int j = -1; j <= 1; j++) {
                 vec2 c = cell + vec2(float(i), float(j));
-                vec2 off = g - (c + vec2(hash12(c + 3.1), hash12(c + 7.7)));
+                vec2 own = c - cellsARepeat * floor(c / cellsARepeat);
+                vec2 off = g - (c + vec2(hash12(own + 3.1), hash12(own + 7.7)));
                 nearest = min(nearest, dot(off, off));
             }
         }
@@ -161,7 +194,13 @@ fragment {
         vec2 uv = getUV0();
         // Precompute screen-space derivatives unconditionally before branching.
         vec2 duv = fwidth(uv);
+        // Decision 1702: fold world x, z into whole PATTERN_WRAP repeats before
+        // any pattern reads them (precision 300 km out).
+        vec2 wrappedXZ = mod(wp.xz, PATTERN_WRAP);
+        // Footprints from the unwrapped place: fwidth across a fold would jump.
         float waterFootprint = length(fwidth(wp.xz));
+        float roadPixelMetres = max(length(dFdx(wp.xz)), length(dFdy(wp.xz)));
+        float roadMarkFade = smoothstep(ROAD_MARK_FADE.x, ROAD_MARK_FADE.y, roadPixelMetres);
 
         vec4 meta = variable_vMeta;
         int surf = int(floor(meta.x * 255.0 + 0.5));
@@ -169,7 +208,7 @@ fragment {
 
         // Perturb water normal in tangent space BEFORE prepareMaterial().
         if (surf == SURF_WATER) {
-            vec2 slope = rippleSlope(wp.xz, materialParams.time, waterFootprint);
+            vec2 slope = rippleSlope(wrappedXZ, materialParams.time, waterFootprint);
             material.normal = normalize(vec3(-slope.x, slope.y, 1.0));
         }
 
@@ -270,13 +309,19 @@ fragment {
         } else if (surf == SURF_CONCRETE) {
             rough = 0.92;
             refl = 0.24;
-        } else if (surf == SURF_TRAIN_GLASS) {
+        } else if (surf == SURF_TRAIN_GLASS || surf == SURF_TRAIN_GLASS_LIT) {
+            // Decision 1702: only the lit passenger glass glows (below); a cab's
+            // windscreen or a dark window stays dark glass at night.
             rough = 0.12;
             refl = 0.85;
             kept = 1.0;
-            if (lights > 0.0) {
-                emissive += windowWarmLin * (0.45 * lights);
-            }
+        } else if (surf == SURF_ROAD_MARKING) {
+            // Decision 1299: paint is crisp near, asphalt where a pixel covers
+            // too much ground to hold a thin line (no shimmer far away).
+            srgb = mix(srgb, ROAD_MARK_ASPHALT, roadMarkFade);
+        } else if (surf == SURF_ICE) {
+            rough = 0.16;
+            refl = 0.60;
         } else if (surf == SURF_TRAIN_BODY) {
             rough = 0.42;
             metal = 0.12;
@@ -284,6 +329,23 @@ fragment {
             kept = 1.0;
         } else if (surf == SURF_NIGHT_LIT) {
             kept = 1.0;
+        }
+
+        // Decision 1651 (YEO-4): clay overview. Everything but the line's own
+        // faces (trains, lit track beds, glowing lamps) and water / ice turns a
+        // warm clay white, keeping its own light and shade (the base AO is in
+        // srgb already) in each kind's brightness range.
+        float clay = clamp(materialParams.clayMode, 0.0, 1.0);
+        bool clayKeeps = kept > 0.5 || surf == SURF_WATER || surf == SURF_ICE
+            || surf == SURF_TRAIN_BODY || surf == SURF_TRAIN_GLASS || surf == SURF_TRAIN_GLASS_LIT
+            || surf == SURF_NIGHT_LIT || surf == SURF_GLOWING;
+        float clayShare = (clay > 0.0 && !clayKeeps) ? clay * 0.92 : 0.0;
+        if (clayShare > 0.0) {
+            bool isRoad = surf == SURF_ROAD || surf == SURF_ROAD_MARKING;
+            vec2 range = isRoad ? CLAY_ROAD_LUMA : (abs(geoN.y) > 0.7 && surf == SURF_PLAIN ? CLAY_GROUND_LUMA : CLAY_BUILDING_LUMA);
+            float luma = clamp(dot(srgb, vec3(0.2126, 0.7152, 0.0722)), 0.0, 1.0);
+            srgb = mix(srgb, CLAY_SRGB * mix(range.x, range.y, luma), clayShare);
+            refl = mix(refl, 0.30, clayShare);
         }
 
         vec3 lin = srgbToLinear(srgb);
@@ -300,15 +362,26 @@ fragment {
             lin *= 1.0 - fresnel * 0.45 * mirror;
             rough = 0.08;
             refl = 0.90;
-        } else if ((surf == SURF_CURTAIN_GLASS || surf == SURF_TOWER_GLASS || surf == SURF_URBAN_CURTAIN_WALL || surf == SURF_TRAIN_GLASS) && materialParams.mirrorStrength > 0.0) {
+        } else if (surf == SURF_ICE) {
+            // Winter ice: a faint, cool mirror of the sky and a soft sun sheen.
+            vec3 r = reflect(-toEye, wn);
+            float fresnel = 0.04 + 0.50 * pow(1.0 - max(dot(toEye, wn), 0.0), 5.0);
+            vec3 seen = seenSky(vec3(r.x, abs(r.y), r.z), materialParams.skyHorizon, materialParams.skyZenith);
+            float s = max(dot(r, materialParams.sunDir), 0.0);
+            vec3 glint = materialParams.sunTint * (pow(s, 240.0) * 0.6 + pow(s, 24.0) * 0.05);
+            emissive += (seen * vec3(0.86, 0.94, 1.0) * (fresnel * 0.30) + glint) * materialParams.mirrorStrength;
+        } else if ((surf == SURF_CURTAIN_GLASS || surf == SURF_TOWER_GLASS || surf == SURF_URBAN_CURTAIN_WALL || surf == SURF_TRAIN_GLASS || surf == SURF_TRAIN_GLASS_LIT) && materialParams.mirrorStrength > 0.0) {
             vec3 r = reflect(-toEye, wn);
             float c = max(dot(toEye, wn), 0.0);
             float fresnel = 0.08 + 0.65 * pow(1.0 - c, 4.0);
             vec3 seen = seenSky(r, materialParams.skyHorizon, materialParams.skyZenith);
             float s = max(dot(r, materialParams.sunDir), 0.0);
             float glassReflect = (surf == SURF_URBAN_CURTAIN_WALL || surf == SURF_TOWER_GLASS) ? 0.35 : 0.42;
+            // Decision 450: a lit pane at night shows its room, not the sky.
+            float litPane = surf == SURF_TRAIN_GLASS_LIT ? 1.0 - TRAIN_LIT_GLASS * lights : 1.0;
             vec3 glint = materialParams.sunTint * (pow(s, 360.0) * 0.9 + pow(s, 48.0) * 0.12) * step(0.0, dot(geoN, materialParams.sunDir));
-            emissive += (seen * (fresnel * glassReflect * (1.0 - 0.65 * lights)) + glint) * materialParams.mirrorStrength;
+            float nightMirror = surf == SURF_TRAIN_GLASS_LIT ? litPane : (1.0 - 0.65 * lights);
+            emissive += (seen * (fresnel * glassReflect * nightMirror) + glint * litPane) * materialParams.mirrorStrength;
         }
 
         // Emissive passes: glowing spires/lamps, floodlit landmark crowns, road pools, and night-lit tracks/trains.
@@ -317,9 +390,16 @@ fragment {
             kept = 1.0;
         } else if (surf == SURF_FLOODLIT) {
             emissive += windowWarmLin * (0.72 * lights);
-        } else if (surf == SURF_ROAD && lights > 0.0) {
+        } else if (surf == SURF_TRAIN_GLASS_LIT) {
+            // Decision 1702: a lit passenger window. iOS draws a pane of saloon
+            // light over it (Map3DTrainLights: #FFEDC2 times the lights, glowing
+            // as base * 1.3 * lights); here the glass itself turns that pane.
+            vec3 pane = SALOON_LIN * lights;
+            lin = mix(lin, pane, smoothstep(0.0, 0.1, lights));
+            emissive += pane * (1.3 * lights);
+        } else if ((surf == SURF_ROAD || surf == SURF_ROAD_MARKING) && lights > 0.0) {
             vec3 lampCol = mix(vec3(1.0, 0.67, 0.32), amberPoolLin, materialParams.colourGrade.w * 0.65);
-            emissive += lin * lampCol * (0.55 * lights * roadPoolAt(wp.xz));
+            emissive += lin * lampCol * (0.55 * lights * roadPoolAt(wrappedXZ));
         } else if (surf == SURF_NIGHT_LIT) {
             emissive += lin * (0.30 * nightFall);
         } else if (surf == SURF_TRAIN_BODY) {
@@ -328,6 +408,24 @@ fragment {
 
         // Decision 1083 global colour temperature grade (relaxed on kept rails/trains).
         lin *= mix(materialParams.colourGrade.rgb, vec3(1.0), kept * 0.45);
+
+        // Decision 1651 (YEO-4): the clay overview tones down glass mirrors and city glow.
+        emissive *= 1.0 - clayShare * 0.55;
+
+        // Decision 1651 (YEO-1): far terrain and buildings past horizonFade.x
+        // (metres along the ground from the eye) turn the sky's horizon colour
+        // by horizonFade.y, most at a grazing view (pitchBoost z lifts it for a
+        // low camera), and their own light fades with them: no hard edge where
+        // the streamed land ends. Trains and lit track (kept) are not faded.
+        vec4 hf = materialParams.horizonFade;
+        if (hf.w > 0.0 && kept < 0.5) {
+            float horizDist = length(wp.xz - getWorldCameraPosition().xz);
+            float far = smoothstep(hf.x, max(hf.y, hf.x + 1.0), horizDist);
+            float grazing = 1.0 - smoothstep(0.06, 0.30, abs(toEye.y));
+            float fade = clamp(far * hf.w * max(grazing, clamp(hf.z, 0.0, 1.0)), 0.0, 1.0);
+            lin = mix(lin, materialParams.skyHorizon, fade);
+            emissive *= 1.0 - fade * 0.85;
+        }
 
         material.baseColor = vec4(lin, 1.0);
         material.roughness = rough;

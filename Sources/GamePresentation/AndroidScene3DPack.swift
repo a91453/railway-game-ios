@@ -81,10 +81,15 @@ public enum AndroidScene3DPack {
     /// Maps `Map3DVertex.layer` values to `RGVertexSurface` raw IDs expected by
     /// `Android/materials/map3d_vertex.mat` (`SURF_*`). Kept numeric so
     /// `GamePresentation` has no dependency edge to `GameCoreC`.
-    private static func surfaceCode(for layer: Float, defaultSurface: UInt8) -> UInt8 {
+    /// Decision 1702: lit passenger glass (15) is kept apart from a cab's or a
+    /// dark window's glass (12), and road paint and ice have their own codes.
+    static func surfaceCode(for layer: Float, defaultSurface: UInt8) -> UInt8 {
         switch Int(layer.rounded()) {
+        case -21: 16  // roadMarking -> SURF_ROAD_MARKING
         case -20: 3   // nightLit -> SURF_NIGHT_LIT
-        case -15: 12  // trainGlassLit -> SURF_TRAIN_GLASS
+        case -17: 15  // transparentGlassLit -> SURF_TRAIN_GLASS_LIT
+        case -16: 12  // transparentGlass -> SURF_TRAIN_GLASS
+        case -15: 15  // trainGlassLit -> SURF_TRAIN_GLASS_LIT
         case -14: 13  // trainSteel -> SURF_TRAIN_BODY
         case -13: 12  // trainGlass -> SURF_TRAIN_GLASS
         case -12: 5   // floodlit -> SURF_FLOODLIT
@@ -93,6 +98,7 @@ public enum AndroidScene3DPack {
         case -9:  7   // floorLines -> SURF_FLOOR_LINES
         case -8:  8   // roofTiles -> SURF_ROOF_TILES
         case -5:  6   // curtainGlass -> SURF_CURTAIN_GLASS
+        case -4:  17  // ice -> SURF_ICE
         case -3:  1   // water -> SURF_WATER
         case -2:  4   // glowing -> SURF_GLOWING
         case -1:  defaultSurface
@@ -100,17 +106,50 @@ public enum AndroidScene3DPack {
         }
     }
 
+    /// Decision 1702: the triangles of `model` (a triangle list) that iOS
+    /// lights at night as passenger windows, the panes
+    /// ``Map3DTrainLights/windowModel(of:)`` copies a little proud of their
+    /// glass, in the same order; a cab's windscreen is not among them. The
+    /// pack marks them lit glass (`SURF_TRAIN_GLASS_LIT`), the rest of the
+    /// glass stays dark (`SURF_TRAIN_GLASS`).
+    static func litPaneTriangles(of model: Map3DModelPack.Model) -> Set<Int> {
+        guard let windows = Map3DTrainLights.windowModel(of: model) else { return [] }
+        let source = model.vertices, panes = windows.vertices
+        let proud = Map3DTrainLights.paneProud
+        func matches(_ pane: Map3DVertex, _ v: Map3DVertex) -> Bool {
+            abs(pane.x - (v.x + v.nx * proud)) <= 1e-4
+                && abs(pane.y - (v.y + v.ny * proud)) <= 1e-4
+                && abs(pane.z - (v.z + v.nz * proud)) <= 1e-4
+        }
+        var lit = Set<Int>()
+        var triangle = 0
+        let triangles = source.count / 3
+        for paneStart in stride(from: 0, to: panes.count - 2, by: 3) {
+            while triangle < triangles {
+                let start = triangle * 3
+                triangle += 1
+                if (0..<3).allSatisfy({ matches(panes[paneStart + $0], source[start + $0]) }) {
+                    lit.insert(triangle - 1)
+                    break
+                }
+            }
+        }
+        return lit
+    }
+
     /// Converts a train car model (`x` forward, `y` left, `z` up) into
     /// Filament scene axes (`x` forward, `y` up, `z` right) with sequential
     /// triangle indices.
     private static func trainEntry(named name: String, model: Map3DModelPack.Model) -> Entry {
+        let lit = litPaneTriangles(of: model)
         var verts: [Map3DVertex] = []
         verts.reserveCapacity(model.vertices.count)
-        for v in model.vertices {
+        for (index, v) in model.vertices.enumerated() {
+            let layer = v.layer == Map3DVertex.trainGlass && lit.contains(index / 3) ? Map3DVertex.trainGlassLit : v.layer
             verts.append(Map3DVertex(
                 Map3DPoint(v.x, v.z, -v.y),
                 normal: Map3DPoint(v.nx, v.nz, -v.ny),
-                color: v.color, u: v.u, v: v.v, layer: v.layer
+                color: v.color, u: v.u, v: v.v, layer: layer
             ))
         }
         let inds = (0..<UInt32(verts.count)).map { $0 }

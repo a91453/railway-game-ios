@@ -165,6 +165,11 @@ fun FilamentMap3D(
     onCameraOrbit: ((CameraOrbitalState) -> Unit)? = null,
     modifier: Modifier = Modifier,
     regionFlow: StateFlow<WorldRegionInfo?>? = null,
+    /**
+     * Decision 1702 (YEO-4, decision 1651): the clay overview, the city in warm
+     * clay white with trains, lit track and water kept in colour. Off by default.
+     */
+    clayOverview: Boolean = false,
 ) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -207,6 +212,9 @@ fun FilamentMap3D(
     }
     LaunchedEffect(controller, renderTier) {
         controller.setRenderTier(renderTier)
+    }
+    LaunchedEffect(controller, clayOverview) {
+        controller.setClayOverview(clayOverview)
     }
     LaunchedEffect(controller, framingShiftX, framingShiftY) {
         controller.setFramingShift(framingShiftX, framingShiftY)
@@ -433,7 +441,8 @@ private class FilamentTaipeiController(
             enabled = true
             distance = 2400f
             cutOffDistance = 18_000f
-            maximumOpacity = 0.42f
+            // Decision 1702: with horizonFade the far land fades into the fog colour.
+            maximumOpacity = Map3DShaderContract.FOG_MAX_OPACITY_DAY
             height = 140f
             heightFalloff = 0.008f
             density = 0.00009f
@@ -549,6 +558,30 @@ private class FilamentTaipeiController(
 
     private var taipeiDecorVisible = false
 
+    // Decision 1702 (YEO-4): the clay overview's share in the shader (0 off, 1 on).
+    @Volatile private var clayMode = 0f
+
+    fun setClayOverview(on: Boolean) {
+        clayMode = if (on) 1f else 0f
+    }
+
+    /**
+     * Decision 1702 (YEO-1, decision 1651): where the far land starts and ends
+     * fading into the horizon (metres along the ground from the eye), how much
+     * a low camera lifts it beyond grazing views, and its strength. The fade
+     * starts past the ground under the camera's target, so what the player
+     * looks at is never faded.
+     */
+    private fun applyHorizonAndClay(inst: MaterialInstance) {
+        val pitchRad = Math.toRadians(pitchDeg)
+        val horiz = (distance * cos(pitchRad)).toFloat()
+        val inner = max(Map3DShaderContract.HORIZON_FADE_INNER, horiz + Map3DShaderContract.HORIZON_FADE_MARGIN)
+        val outer = inner + (Map3DShaderContract.HORIZON_FADE_OUTER - Map3DShaderContract.HORIZON_FADE_INNER)
+        val pitchBoost = 1f - smoothstep(20f, 45f, pitchDeg.toFloat())
+        inst.setParameter("horizonFade", inner, outer, pitchBoost, 1f)
+        inst.setParameter("clayMode", clayMode)
+    }
+
     fun showTaipeiDecor(visible: Boolean) {
         if (destroyed || taipeiDecorVisible == visible) return
         taipeiDecorVisible = visible
@@ -647,7 +680,6 @@ private class FilamentTaipeiController(
             setParameter("metallic", metal)
             setParameter("reflectance", refl)
             setParameter("time", 0f)
-            setParameter("nightFactor", 0f)
             setParameter("lights", 0f)
             setParameter("mirrorStrength", 1f)
             setParameter("skyHorizon", 0.72f, 0.79f, 0.81f)
@@ -655,6 +687,8 @@ private class FilamentTaipeiController(
             setParameter("sunDir", 0.46f, 0.74f, 0.49f)
             setParameter("sunTint", 1.0f, 0.89f, 0.70f)
             setParameter("colourGrade", 1f, 1f, 1f, 0f)
+            setParameter("horizonFade", Map3DShaderContract.HORIZON_FADE_INNER, Map3DShaderContract.HORIZON_FADE_OUTER, 0f, 1f)
+            setParameter("clayMode", 0f)
         }
 
     private fun uploadPackedMesh(mesh: PackedMesh3D): GpuMesh {
@@ -1362,6 +1396,8 @@ private class FilamentTaipeiController(
         if (l == null || l.size < GameCoreNative.LIGHTING_3D_FLOATS) {
             matCity.setParameter("time", shaderTimeSec)
             matTrain.setParameter("time", shaderTimeSec)
+            applyHorizonAndClay(matCity)
+            applyHorizonAndClay(matTrain)
             return
         }
 
@@ -1372,7 +1408,6 @@ private class FilamentTaipeiController(
         val sunLightR = l[4]
         val sunLightG = l[5]
         val sunLightB = l[6]
-        val night = l[7]
         val skyLightR = l[8]
         val skyLightG = l[9]
         val skyLightB = l[10]
@@ -1455,7 +1490,7 @@ private class FilamentTaipeiController(
             setClearColor(horLinR.toDouble(), horLinG.toDouble(), horLinB.toDouble(), 1.0)
         }
         view.fogOptions = view.fogOptions.apply {
-            maximumOpacity = 0.42f + 0.14f * nightFall
+            maximumOpacity = Map3DShaderContract.FOG_MAX_OPACITY_DAY + (Map3DShaderContract.FOG_MAX_OPACITY_NIGHT - Map3DShaderContract.FOG_MAX_OPACITY_DAY) * nightFall
             color = floatArrayOf(horLinR, horLinG, horLinB)
         }
 
@@ -1465,7 +1500,6 @@ private class FilamentTaipeiController(
         val tintLinB = srgbToLinear(sunTintB.coerceIn(0f, 1f))
         fun updateParams(inst: MaterialInstance) {
             inst.setParameter("time", shaderTimeSec)
-            inst.setParameter("nightFactor", night)
             inst.setParameter("lights", lights)
             inst.setParameter("mirrorStrength", 1.0f)
             inst.setParameter("skyHorizon", horLinR, horLinG, horLinB)
@@ -1473,6 +1507,7 @@ private class FilamentTaipeiController(
             inst.setParameter("sunDir", sunDirX, sunDirY, sunDirZ)
             inst.setParameter("sunTint", tintLinR, tintLinG, tintLinB)
             inst.setParameter("colourGrade", gradeR, gradeG, gradeB, warmGlow)
+            applyHorizonAndClay(inst)
         }
         updateParams(matCity)
         updateParams(matTrain)
@@ -1603,6 +1638,40 @@ private class FilamentTaipeiController(
             }
         }
     }
+}
+
+/**
+ * Decision 1702: what [FilamentTaipeiController] and
+ * `Android/materials/map3d_vertex.mat` (built into `map3d_vertex.filamat`)
+ * agree on. `FilamentShaderContractTest` reads the material's source and
+ * checks these against it.
+ */
+internal object Map3DShaderContract {
+    /** `RGVertexSurface` codes in the packed vertices' `meta` byte 0. */
+    const val SURF_TRAIN_GLASS = 12
+    const val SURF_TRAIN_GLASS_LIT = 15
+    const val SURF_ROAD_MARKING = 16
+    const val SURF_ICE = 17
+
+    /** Metres in which ripples and street-light pools repeat (Metal `patternWrap`). */
+    const val PATTERN_WRAP = 7488f
+
+    /** YEO-1: where the far land starts and ends fading at the least (metres). */
+    const val HORIZON_FADE_INNER = 2600f
+    const val HORIZON_FADE_OUTER = 6200f
+
+    /** YEO-1: how far past the ground under the camera's target the fade may start. */
+    const val HORIZON_FADE_MARGIN = 1400f
+
+    /** The fog's furthest opacity by day and at night. */
+    const val FOG_MAX_OPACITY_DAY = 0.92f
+    const val FOG_MAX_OPACITY_NIGHT = 0.96f
+
+    /** Every material parameter the controller sets. */
+    val PARAMETERS = listOf(
+        "roughness", "metallic", "reflectance", "time", "lights", "mirrorStrength",
+        "skyHorizon", "skyZenith", "sunDir", "sunTint", "colourGrade", "horizonFade", "clayMode",
+    )
 }
 
 // Inclusive E7 bounds mirror Scene3DBuilder.isTaipeiWorld.
