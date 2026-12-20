@@ -162,7 +162,8 @@ final class RealLineDepotCensusTests: XCTestCase {
         case .taiwan: expected = (26, 24, 354)
         case .hongKong: expected = (6, 2, 36)
         case .fukuoka: expected = (17, 11, 198)
-        case .kansai: expected = (16, 7, 239)
+        // 235 since decision 1693: the Osaka Loop Line keeps 18 sets, not 22.
+        case .kansai: expected = (16, 7, 235)
         case .rovaniemi: return XCTFail("outside this census")
         }
         XCTAssertEqual(ids.count, expected.lines, label)

@@ -9,7 +9,7 @@ enum TimetableCheckupBudgets {
     static let full = merged([taiwanFull, hongKongFull, kansaiFull])
     /// The lines that share a station, bought together
     /// (``TimetableCheckupAllBoughtTests``).
-    static let allBought = merged([taiwanAllBought, fukuokaAllBought])
+    static let allBought = merged([taiwanAllBought, fukuokaAllBought, kansaiAllBought])
 
     /// The maps' tables as one; a world in two of them is a mistake.
     private static func merged(_ tables: [[String: TimetableCheckup.Budget]]) -> [String: TimetableCheckup.Budget] {

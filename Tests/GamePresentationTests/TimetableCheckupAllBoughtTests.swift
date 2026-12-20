@@ -275,7 +275,9 @@ final class TimetableCheckupAllBoughtTests: XCTestCase {
             let groups = Self.kansaiGroups(in: session)
             FileHandle.standardError.write(Data("TIMETABLE_CHECKUP Kansai \(label): on sale \(onSale.sorted()), played together \(groups)\n".utf8))
             XCTAssertEqual(onSale.subtracting(groups.flatMap { $0 }).subtracting(Self.kansaiAlone), [], "Kansai lines on sale no world plays (\(label))")
-            XCTAssertEqual(Self.kansaiNotAlone.subtracting(onSale).subtracting(rules == .simple ? ["tokaidoshinkansen:TK"] : []), [], "no longer on sale (\(label))")
+            // The Tokaido Shinkansen and the Haruka are sold under the
+            // realistic rules only.
+            XCTAssertEqual(Self.kansaiNotAlone.subtracting(onSale).subtracting(rules == .simple ? ["jrwest:HRK", "tokaidoshinkansen:TK"] : []), [], "no longer on sale (\(label))")
         }
     }
 

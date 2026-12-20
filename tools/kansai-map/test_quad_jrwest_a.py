@@ -139,7 +139,8 @@ class QuadJRWestAContractTests(unittest.TestCase):
         positioning = [r for r in a_runs if r.get("positioning")]
         self.assertEqual(len(positioning), 32)
         self.assertEqual(len(a_runs) - len(positioning), 306)
-        self.assertEqual(len(lines["jrwest:O"]["runs"]), 498)
+        # Decision 1693: twelve laps an hour each way all day, 450 (498 before).
+        self.assertEqual(len(lines["jrwest:O"]["runs"]), 450)
 
     # MARK: Negative tests — station names, counts, contiguity
 

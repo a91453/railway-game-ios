@@ -97,6 +97,12 @@ GAME_RUN = {"hanshin:HS": 6}
 # - `early` (decision 1693): until which second of the day the trains
 #   leave further apart, and how far; `first` to there by that, then by
 #   `peak` and `offpeak`.
+# - `back` (decision 1693): how many seconds after the trains from the
+#   line's first station those toward it leave its last. Where both ends
+#   send a train off at the same second, a train come in has until the
+#   next one leaves less the time the line takes, the same at both ends,
+#   and the game turns a train round in two minutes at the least (its
+#   call, the whole minute it is sent on a run at, its call again).
 SERVICE = {
     # Eight an hour all day (`kansai_lines.json`: an estimate, no source
     # counts the hour west of Shin-Osaka).
@@ -157,7 +163,21 @@ SERVICE = {
     "hankyu:HK": {"first": 5 * 3600, "last": 24 * 3600, "peak": 400, "offpeak": 400},
     # Estimated locals. Both Hanshin lines run eight trains per peak
     # hour, Kintetsu ten. By day all three run every ten minutes.
-    "hanshin:HS": {"first": 5 * 3600, "last": 24 * 3600, "peak": 450, "offpeak": 600, "game": GAME_CALL + GAME_RUN["hanshin:HS"]},
+    # Decision 1693: the Main Line's trains toward Osaka-Umeda leave
+    # Motomachi five minutes after those from it. The line takes 3,944 s,
+    # so with both ends' trains off together one come in found the peak's
+    # next train 106 s away, sooner than the game turns a train round: it
+    # left a few seconds late each time, and one two or three minutes late
+    # (behind a train out of the depot that a stopping train had held) was
+    # as late on its way back, 3.2 minutes more than the peak's 7.5 at
+    # Motomachi 08:25 where `main` had 2.5. Five minutes apart, a train
+    # has 256 s at Osaka-Umeda and 406 s at Motomachi in the peaks (and
+    # 556 s at both by day), one more train on the line in the peaks, 19
+    # of its 20: 2.5 minutes again (measured with 225, 255 and 300 s, and
+    # half the headway of the hour; 300 s had the fewest runs late under
+    # the simple rules).
+    "hanshin:HS": {"first": 5 * 3600, "last": 24 * 3600, "peak": 450, "offpeak": 600,
+                   "game": GAME_CALL + GAME_RUN["hanshin:HS"], "back": 300},
     "hanshin:HSN": {"first": 5 * 3600, "last": 24 * 3600, "peak": 450, "offpeak": 600},
     "kintetsu:A": {"first": 5 * 3600, "last": 24 * 3600, "peak": 360, "offpeak": 600},
     # Estimated all-stop equivalents. Nakanoshima combines the two
@@ -209,7 +229,13 @@ GAME_DWELL_LINES = {"hanshin:HS"}
 # 2 min at each end, and in the peaks every Motomachi departure left 6 to
 # 7 min late; five minutes at each end take 20, twelve of them in the
 # depot.
-LINE_RECOVERY = {"hanshin:HS": {"大阪梅田": 300, "元町": 300}}
+# Decision 1693: Motomachi's are 220 s. With the trains toward Osaka-Umeda
+# five minutes after the others (`SERVICE`'s `back`), a train stands 406 s
+# at Motomachi in the peaks: a turnaround (180 s) and 220 s fit, and the
+# line still takes 20 trains. Five minutes would count a 21st the day does
+# not need (measured with 19, 20 and 21: the same day under the realistic
+# rules, 16, 14 and 12 runs late under the simple ones).
+LINE_RECOVERY = {"hanshin:HS": {"大阪梅田": 300, "元町": 220}}
 TRACKS_AT_LEAST = {}
 
 TIMES_NOTE = ("No open timetable ({operator} publishes no GTFS and its timetable pages may not be reused): each day's "
@@ -345,7 +371,8 @@ def day_trips(line, service):
     trains run between its two stations only; the trains toward the
     line's first station are timed where every kind is on the line (the
     last station all of them call at), so two kinds never leave it
-    together."""
+    together, and `back` seconds after the trains from it (decision
+    1693)."""
     stations = [s["name"] for s in line["stations"]]
     hop = [seg["run"] + dwell + service.get("game", 0) for seg, dwell in zip(line["segs"], line["dwellSec"][1:])]
     times = leaves(service)
@@ -365,8 +392,9 @@ def day_trips(line, service):
     out = []
     for at, (a, b) in zip(times, ranges):
         out.append(trip(list(range(a, b + 1)), at))
+    back = service.get("back", 0)
     for at, (a, b) in zip(times, ranges):
-        out.append(trip(list(range(b, a - 1, -1)), at - sum(hop[shared:b])))
+        out.append(trip(list(range(b, a - 1, -1)), at - sum(hop[shared:b]) + back))
     return out
 
 
