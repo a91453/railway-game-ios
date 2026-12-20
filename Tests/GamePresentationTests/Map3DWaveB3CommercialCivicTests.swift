@@ -138,6 +138,155 @@ final class Map3DWaveB3CommercialCivicTests: XCTestCase {
         XCTAssertFalse(ribs.isEmpty, "canopy roof structural steel ribs")
     }
 
+    /// Decision 1692: the C4 revision-1 refinement, checked shell by shell
+    /// (each closed component of the decoded mesh). No free-standing price
+    /// pylon or loose ground part: the only slender grounded shells are the
+    /// four canopy posts, each buried in the canopy, and every shell touches
+    /// another and reaches the ground through them. The `cityRoof` deck sits
+    /// 0.26 m below the 6.00 m white coping inside a 0.35 m frame (87% of the
+    /// canopy), and the near model's three steel ribs and service box stand
+    /// 0.16–0.18 m above the deck, under the coping, the two long ribs buried
+    /// in the frame at both ends; the far model has none.
+    func testWaveB3AGasStationRevision1NoLonePylonAndSunkenCanopyRoof() throws {
+        for far in [false, true] {
+            let label = far ? "gasStation-far" : "gasStation"
+            let m = Map3DCommercialKit.model(for: .gasStation, far: far)
+            XCTAssertEqual(m.triangleCount, far ? 246 : 754, label)
+            if far { XCTAssertTrue((150...260).contains(m.triangleCount), label + " far target band") }
+
+            let shells = Self.shells(of: m)
+            XCTAssertEqual(shells.count, far ? 13 : 31, label + " shells")
+
+            // Exactly seven parts stand on the ground: 4 posts, 2 islands, the store.
+            let grounded = shells.filter { $0.min.z < 0.001 }
+            XCTAssertEqual(grounded.count, 7, label + " grounded parts")
+            let slender = grounded.filter { $0.max.x - $0.min.x <= 0.6 && $0.max.y - $0.min.y <= 0.6 }
+            XCTAssertEqual(slender.count, 4, label + " only the four canopy posts are slender grounded parts")
+
+            let canopy = try XCTUnwrap(shells.first { $0.max.z > 5.99 && $0.min.z > 4.9 }, label + " canopy")
+            XCTAssertEqual(canopy.min.x, -0.90, accuracy: 0.005, label)
+            XCTAssertEqual(canopy.max.x, 6.75, accuracy: 0.005, label)
+            XCTAssertEqual(canopy.min.y, -8.00, accuracy: 0.005, label)
+            XCTAssertEqual(canopy.max.y, 8.00, accuracy: 0.005, label)
+            XCTAssertEqual(canopy.min.z, 5.00, accuracy: 0.005, label)
+            for post in slender {
+                XCTAssertGreaterThanOrEqual(post.max.z, canopy.min.z + 0.1, label + " post buried in canopy")
+                XCTAssertTrue(post.min.x >= canopy.min.x && post.max.x <= canopy.max.x
+                    && post.min.y >= canopy.min.y && post.max.y <= canopy.max.y, label + " post under canopy")
+            }
+            XCTAssertEqual(Set(slender.map { $0.min.y < 0 }).count, 2, label + " posts on both islands")
+
+            // No lone part, and every part reaches the ground through touching parts.
+            var reached = Set(shells.indices.filter { shells[$0].min.z < 0.001 })
+            var frontier = Array(reached)
+            while let i = frontier.popLast() {
+                for j in shells.indices where !reached.contains(j) && Self.touch(shells[i], shells[j]) {
+                    reached.insert(j)
+                    frontier.append(j)
+                }
+            }
+            XCTAssertEqual(reached.count, shells.count, label + " every part supported from the ground")
+            for i in shells.indices {
+                XCTAssertTrue(shells.indices.contains { $0 != i && Self.touch(shells[i], shells[$0]) }, label + " shell \(i) touches another")
+            }
+
+            // Sunken cityRoof deck inside the white coping frame.
+            var deckArea: Float = 0
+            var deckMin = Map3DPoint(.infinity, .infinity, .infinity)
+            var deckMax = Map3DPoint(-.infinity, -.infinity, -.infinity)
+            for t in stride(from: 0, to: m.vertices.count, by: 3) {
+                let a = m.vertices[t], b = m.vertices[t + 1], c = m.vertices[t + 2]
+                guard a.color == Map3DPalette.cityRoof, a.nz > 0.9, a.z > 5.0 else { continue }
+                for v in [a, b, c] {
+                    XCTAssertEqual(v.z, 5.74, accuracy: 0.001, label + " deck height")
+                    deckMin = Map3DPoint(min(deckMin.x, v.x), min(deckMin.y, v.y), min(deckMin.z, v.z))
+                    deckMax = Map3DPoint(max(deckMax.x, v.x), max(deckMax.y, v.y), max(deckMax.z, v.z))
+                }
+                let ux = b.x - a.x, uy = b.y - a.y, wx = c.x - a.x, wy = c.y - a.y
+                deckArea += abs(ux * wy - uy * wx) / 2
+            }
+            XCTAssertEqual(canopy.max.z - deckMax.z, 0.26, accuracy: 0.002, label + " deck drop below coping")
+            XCTAssertEqual(deckMin.x - canopy.min.x, 0.35, accuracy: 0.002, label + " coping frame width")
+            XCTAssertEqual(canopy.max.x - deckMax.x, 0.35, accuracy: 0.002, label + " coping frame width")
+            XCTAssertEqual(deckMin.y - canopy.min.y, 0.35, accuracy: 0.002, label + " coping frame width")
+            XCTAssertEqual(canopy.max.y - deckMax.y, 0.35, accuracy: 0.002, label + " coping frame width")
+            let canopyArea = (canopy.max.x - canopy.min.x) * (canopy.max.y - canopy.min.y)
+            XCTAssertEqual(deckArea / canopyArea, 0.869, accuracy: 0.005, label + " deck share of canopy")
+
+            // Ribs and service box above the deck, under the coping.
+            let roofParts = shells.filter { $0.min.z > 5.5 }
+            XCTAssertEqual(roofParts.count, far ? 0 : 3, label + " roof ribs and box")
+            for part in roofParts {
+                XCTAssertEqual(part.colors, [Map3DPalette.steel], label + " steel")
+                XCTAssertLessThan(part.min.z, deckMax.z, label + " sunk into the deck")
+                XCTAssertGreaterThanOrEqual(part.max.z - deckMax.z, 0.16 - 0.001, label + " stands proud of the deck")
+                XCTAssertLessThanOrEqual(part.max.z, 5.92 + 0.001, label + " below the coping")
+            }
+            let longRibs = roofParts.filter { $0.max.x - $0.min.x > 5 }
+            XCTAssertEqual(longRibs.count, far ? 0 : 2, label + " two long ribs")
+            for rib in longRibs {
+                XCTAssertTrue(rib.min.x < deckMin.x && rib.max.x > deckMax.x, label + " rib ends buried in the frame")
+                XCTAssertTrue(slender.contains { abs(($0.min.y + $0.max.y) / 2 - (rib.min.y + rib.max.y) / 2) < 0.01 },
+                              label + " rib above a row of posts")
+            }
+        }
+    }
+
+    private struct Shell {
+        var min: Map3DPoint
+        var max: Map3DPoint
+        var colors: Set<UInt32>
+    }
+
+    /// The closed components of `model`, joined by shared vertex positions
+    /// (millimetres), with their bounds and colours.
+    private static func shells(of model: Map3DModelPack.Model) -> [Shell] {
+        struct Key: Hashable { let x, y, z: Int32 }
+        func key(_ v: Map3DVertex) -> Key {
+            Key(x: Int32((v.x * 1000).rounded()), y: Int32((v.y * 1000).rounded()), z: Int32((v.z * 1000).rounded()))
+        }
+        var ids: [Key: Int] = [:]
+        var parent: [Int] = []
+        func id(_ k: Key) -> Int {
+            if let i = ids[k] { return i }
+            ids[k] = parent.count
+            parent.append(parent.count)
+            return parent.count - 1
+        }
+        func root(_ i: Int) -> Int {
+            var i = i
+            while parent[i] != i {
+                parent[i] = parent[parent[i]]
+                i = parent[i]
+            }
+            return i
+        }
+        let v = model.vertices
+        for t in stride(from: 0, to: v.count, by: 3) {
+            let a = root(id(key(v[t]))), b = root(id(key(v[t + 1]))), c = root(id(key(v[t + 2])))
+            parent[b] = a
+            parent[c] = a
+        }
+        var shells: [Int: Shell] = [:]
+        for vertex in v {
+            let r = root(id(key(vertex)))
+            var s = shells[r] ?? Shell(min: Map3DPoint(.infinity, .infinity, .infinity),
+                                       max: Map3DPoint(-.infinity, -.infinity, -.infinity), colors: [])
+            s.min = Map3DPoint(min(s.min.x, vertex.x), min(s.min.y, vertex.y), min(s.min.z, vertex.z))
+            s.max = Map3DPoint(max(s.max.x, vertex.x), max(s.max.y, vertex.y), max(s.max.z, vertex.z))
+            s.colors.insert(vertex.color)
+            shells[r] = s
+        }
+        return shells.keys.sorted().map { shells[$0]! }
+    }
+
+    /// Whether two shells' bounds overlap or meet (1 mm).
+    private static func touch(_ a: Shell, _ b: Shell) -> Bool {
+        a.min.x <= b.max.x + 0.001 && b.min.x <= a.max.x + 0.001
+            && a.min.y <= b.max.y + 0.001 && b.min.y <= a.max.y + 0.001
+            && a.min.z <= b.max.z + 0.001 && b.min.z <= a.max.z + 0.001
+    }
+
     // MARK: - Wave B3-B Civic Halls (6 GLBs)
 
     func testWaveB3BAllSixCivicGLBsDecodeWithinBudgetAndClosedBounds() throws {
