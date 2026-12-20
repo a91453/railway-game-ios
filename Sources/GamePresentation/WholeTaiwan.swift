@@ -173,17 +173,28 @@ extension GameSession {
         let wet = water?.cells(frame: frame, bounds: world.bounds, in: wanted) ?? []
         // Decision 115: the steep slopes come from the same file.
         let steep = water?.steepCells(frame: frame, bounds: world.bounds, in: wanted) ?? []
-        do throws(GameError) {
+        world.applyMapPackBatch { world in
             try world.expandLand(wanted.sorted(), cells: cells, water: wet, steep: steep)
             // Decision 1025: and how dear its places are.
             if let prices = coverage?.landPrice {
                 try world.setLandLocations(prices.locations(in: wanted, frame: frame, bounds: world.bounds))
             }
+        }
+    }
+}
+
+extension GameWorld {
+    /// A downloaded batch may fail validation after an earlier edit succeeded.
+    /// Keep rejected blocks unread so a corrected pack can supply them later.
+    @discardableResult
+    mutating func applyMapPackBatch(_ apply: (inout GameWorld) throws -> Void) -> Bool {
+        var candidate = self
+        do {
+            try apply(&candidate)
+            self = candidate
+            return true
         } catch {
-            // The blocks are in the world and not read yet, and the cells
-            // and the water lie in them, the cells off the water, so
-            // failing here is a programming error.
-            preconditionFailure("Could not read in the land: \(error)")
+            return false
         }
     }
 }

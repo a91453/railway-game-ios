@@ -52,7 +52,8 @@ public struct NightSkip: Hashable, Sendable {
     /// When a train first moves after `world` as it is, run ahead on a
     /// copy at the fastest speed and then a minute at a time; `nil` when
     /// no train is placed, one runs now, or none moves within ``horizon``.
-    static func firstMove(after world: GameWorld) -> GameTime? {
+    static func firstMove(after world: GameWorld, cancellable: Bool = false) -> GameTime? {
+        if cancellable && Task.isCancelled { return nil }
         let placed = world.trains.filter { $0.position != nil }
         guard !placed.isEmpty, !placed.contains(where: isRunning) else { return nil }
         let rest = Rest(world)
@@ -70,6 +71,7 @@ public struct NightSkip: Hashable, Sendable {
         probe.setSpeed(.fast)
         var quiet = probe
         while true {
+            if cancellable && Task.isCancelled { return nil }
             guard probe.clock.now.seconds - start < horizon else { return nil }
             quiet = probe
             do { try probe.advance(ticks: 1) } catch { return nil }
@@ -78,6 +80,7 @@ public struct NightSkip: Hashable, Sendable {
         // The move is within that last tick: find the minute it begins.
         quiet.setSpeed(.normal)
         while true {
+            if cancellable && Task.isCancelled { return nil }
             let before = quiet.clock.now
             do { try quiet.advance(ticks: 1) } catch { return nil }
             if Rest(quiet) != rest { return before }
@@ -219,14 +222,30 @@ extension GameSession {
         }
         guard nightSkipLookAhead == nil else { return }
         let world = world, revision = commandRevision
-        nightSkipLookAhead = Task {
-            let memo = await Task.detached(priority: .userInitiated) {
-                NightSkipMemo(revision: revision, from: world.clock.now, firstMove: NightSkip.firstMove(after: world))
-            }.value
+        nightSkipLookAhead = Task { [weak self] in
+            guard !Task.isCancelled, self != nil else { return }
+            let worker = Task.detached(priority: .userInitiated) {
+                NightSkip.firstMove(after: world, cancellable: true)
+            }
+            let firstMove = await withTaskCancellationHandler {
+                await worker.value
+            } onCancel: {
+                worker.cancel()
+            }
+            // A replacement may already own the slot.
+            guard !Task.isCancelled, let self else { return }
             nightSkipLookAhead = nil
-            if commandRevision == revision { nightSkipMemo = memo }
+            if commandRevision == revision {
+                nightSkipMemo = NightSkipMemo(revision: revision, from: world.clock.now, firstMove: firstMove)
+            }
             lookAgainForNightSkip()
         }
+    }
+
+    func cancelNightSkipLookAhead() {
+        nightSkipLookAhead?.cancel()
+        nightSkipLookAhead = nil
+        skipToMorningRequested = nil
     }
 
     /// Runs the game at its fastest speed to the skip's stop (decision
@@ -240,11 +259,13 @@ extension GameSession {
             || world.trains.contains(where: NightSkip.isRunning)
             || nightSkipMemo?.covers(world.clock.now, revision: commandRevision) == true
         guard answered else {
+            if skipToMorningRequested != commandRevision { cancelNightSkipLookAhead() }
             skipToMorningRequested = commandRevision
             lookAgainForNightSkip()
             return
         }
         guard let skip = nightSkip else { return }
+        cancelNightSkipLookAhead()
         // A speed chosen while a tick was worked out is the speed to come
         // back to, not the one before it (``heldSpeed``).
         applyHeldSpeed()
@@ -258,6 +279,7 @@ extension GameSession {
 
     /// Ends the skip under way where it is, back at the speed before it.
     public func stopNightSkip() {
+        if skipToMorningRequested != nil { cancelNightSkipLookAhead() }
         guard nightSkipRun != nil else { return }
         endNightSkip(pausing: false)
         // Decision 497 (P2-4): ending it is a command, which the memo does

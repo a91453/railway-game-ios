@@ -898,6 +898,7 @@ extension GameSession {
     /// app leaves the foreground; restarting later does not replay the time
     /// spent away.
     public func stopGameLoop() {
+        cancelNightSkipLookAhead()
         gameLoop?.cancel()
         gameLoop = nil
         situationAlertsTask?.task.cancel()

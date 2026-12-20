@@ -609,15 +609,14 @@ struct ContentView: View {
     private func open3DOnStartIfEnabled() {
         guard !screen.didAutoOpen3D else { return }
         screen.didAutoOpen3D = true
-        let args = ProcessInfo.processInfo.arguments
         #if DEBUG || QA_HARNESS
-        let qaRequested = QACommandRunner.isRequested
+        let isAutomated = FrameTimeBenchRunner.shared.running != nil || QACommandRunner.isRequested
+            || ProcessInfo.processInfo.arguments.contains {
+                $0.hasPrefix("-ui-test") || $0.hasPrefix("-screenshot") || $0.hasPrefix("-profile-")
+            }
         #else
-        let qaRequested = false
-        #endif
         let isAutomated = FrameTimeBenchRunner.shared.running != nil
-            || qaRequested
-            || args.contains(where: { $0.hasPrefix("-ui-test") || $0.hasPrefix("-screenshot") || $0.hasPrefix("-profile-") })
+        #endif
         guard Map3DPlayableSettings.shouldStartIn3D(
             settingEnabled: startIn3D,
             shows3D: map3DQuality.shows3D,

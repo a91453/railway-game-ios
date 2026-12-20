@@ -397,11 +397,8 @@ extension GameWorld {
             var world = newOverseasGame(ground, balance: balance, eventSeed: eventSeed, start: start)
             let tiles = ground.startTiles
             if world.mapExpansion == nil, !tiles.isEmpty {
-                do throws(GameError) {
+                world.applyMapPackBatch { world in
                     try world.enableMapExpansion(owning: tiles, townSeed: nil, ridersStep: ground.ridersStep(owning: tiles, in: world))
-                } catch {
-                    // Four tiles of the world, side by side, nothing built.
-                    preconditionFailure("Could not buy the map of \(ground.city): \(error)")
                 }
             }
             return world
@@ -414,12 +411,9 @@ extension GameWorld {
         )
         world.setLandOnDemand()
         world.setFarDemand(true)
-        do throws(GameError) {
+        world.applyMapPackBatch { world in
             if world.bounds != ground.bounds { try world.growMap(to: ground.bounds) }
             try world.openWholeMap()
-        } catch {
-            // A new world grows to its own map, and buys none of it.
-            preconditionFailure("Could not open the whole map of \(ground.city): \(error)")
         }
         return world
     }

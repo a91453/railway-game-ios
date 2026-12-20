@@ -190,12 +190,8 @@ extension GameSession {
         // Stopped part way: the world is thrown away, so its roads are
         // not set half read.
         if meter?.isCancelled == true { return }
-        do throws(GameError) {
+        world.applyMapPackBatch { world in
             try world.setRoads(cells.sorted(), in: wanted.sorted())
-        } catch {
-            // The blocks are the world's own, read already, and the cells
-            // lie in them, so failing here is a programming error.
-            preconditionFailure("Could not read in the roads: \(error)")
         }
     }
 }

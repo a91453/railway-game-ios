@@ -306,11 +306,8 @@ extension GameWorld {
     ) -> GameWorld {
         var world = newGame(anchor: expansion.anchor, bounds: expansion.bounds, balance: balance, eventSeed: eventSeed, land: [])
         world.setLandOnDemand()
-        do throws(GameError) {
+        world.applyMapPackBatch { world in
             try world.enableMapExpansion(owning: expansion.startTiles, townSeed: nil, ridersStep: ridersStep)
-        } catch {
-            // A tile of the world, nothing built, a step in range.
-            preconditionFailure("Could not buy the map of a real place: \(error)")
         }
         return world
     }
