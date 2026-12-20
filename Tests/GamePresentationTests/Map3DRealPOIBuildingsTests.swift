@@ -19,7 +19,7 @@ final class Map3DRealPOIBuildingsTests: XCTestCase {
     }
 
     func testMissingEmptyAndUnrelatedSitesLeaveProceduralLotsAlone() throws {
-        for pois: RealPOIs? in [nil, try data([]), try data([0,0,0, 0,0,1, 0,0,3])] {
+        for pois: RealPOIs? in [nil, try data([]), try data([0,0,0, 0,0,1, 0,0,3, 0,0,9, 0,0,10])] {
             let result = Engine.replace(footprints: [lot(0)], pois: pois, project: project)
             XCTAssertTrue(result.placements.isEmpty)
             XCTAssertTrue(result.replacedFootprintIndices.isEmpty)
@@ -87,5 +87,28 @@ final class Map3DRealPOIBuildingsTests: XCTestCase {
         XCTAssertTrue(result.replacedFootprintIndices.isEmpty)
         XCTAssertEqual(result.placements.map(\.center), [.init(x: 100, z: 0)])
         XCTAssertEqual(result.mesh.vertices.map(\.y).min(), 4)
+    }
+
+    func testStandaloneStationNeverStandsOnWater() throws {
+        // A fuel barge in a typhoon shelter: dry ground height is not enough.
+        let pois = try data([0,0,2, 0,100,2])
+        let ground: (Engine.Position) -> Double? = { _ in 3 }
+        let wet = Engine.replace(footprints: [], pois: pois, project: project,
+                                 standaloneGroundY: ground, isWater: { _ in true })
+        XCTAssertTrue(wet.placements.isEmpty)
+        XCTAssertTrue(wet.mesh.isEmpty)
+        let dry = Engine.replace(footprints: [], pois: pois, project: project,
+                                 standaloneGroundY: ground, isWater: { _ in false })
+        XCTAssertEqual(dry.placements.map(\.center), [.init(x: 0, z: 0), .init(x: 100, z: 0)])
+        XCTAssertEqual(dry.placements, Engine.replace(footprints: [], pois: pois, project: project,
+                                                      standaloneGroundY: ground).placements)
+        let shore = Engine.replace(footprints: [], pois: pois, project: project,
+                                   standaloneGroundY: ground, isWater: { $0.x < 50 })
+        XCTAssertEqual(shore.placements.map(\.center), [.init(x: 100, z: 0)])
+        XCTAssertNil(shore.placements.first?.footprintIndex)
+        // Footprint replacement stays on its land lot.
+        let onLot = Engine.replace(footprints: [lot(0)], pois: try data([0,0,2]), project: project,
+                                 isWater: { _ in true })
+        XCTAssertEqual(onLot.replacedFootprintIndices, [0])
     }
 }

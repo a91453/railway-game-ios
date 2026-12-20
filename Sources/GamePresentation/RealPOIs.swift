@@ -12,10 +12,30 @@ public struct RealPOIs: Sendable {
         case postOffice = 6
         case library = 7
         case townHall = 8
+        /// Decision 1705. Ferry piers and terminals.
+        case ferryTerminal = 9
+        /// Decision 1705. Yacht and leisure-boat harbours, formerly counted as fishing.
+        case marina = 10
 
         public static func < (lhs: Self, rhs: Self) -> Bool { lhs.rawValue < rhs.rawValue }
 
-        fileprivate var harbor: Bool { self == .containerPort || self == .fishingHarbor }
+        /// Harbour kinds classify water basins and never replace building footprints.
+        public var isHarbor: Bool {
+            switch self {
+            case .containerPort, .fishingHarbor, .ferryTerminal, .marina: true
+            default: false
+            }
+        }
+
+        /// Equal-distance order: the smaller, more specific harbour wins.
+        fileprivate var harborTieRank: Int {
+            switch self {
+            case .ferryTerminal: 0
+            case .marina: 1
+            case .fishingHarbor: 2
+            default: 3
+            }
+        }
     }
 
     public struct POI: Equatable, Sendable {
@@ -120,15 +140,21 @@ public struct RealPOIFootprintCandidate: Sendable {
 }
 
 public enum HarborDockClassifier {
-    /// Unknown docks stay unclassified. Fishing takes precedence at equal distance.
-    public static func classify(isDock: Bool, at point: RealPOIs.Position, sites: [RealPOIs.Site],
+    /// Unknown water stays unclassified. Only docks count unless the caller opts into
+    /// open water (decision 1705: overseas basemaps draw harbours such as Victoria
+    /// Harbour or Hakata as sea, not dock). At equal distance ferry terminal beats
+    /// marina, marina beats fishing harbour, and fishing harbour beats container port.
+    public static func classify(isDock: Bool, isOpenWater: Bool = false, allowOpenWater: Bool = false,
+                                at point: RealPOIs.Position, sites: [RealPOIs.Site],
                                 maxDistance: Double = 500) -> RealPOIs.Kind? {
-        guard isDock, point.valid, maxDistance.isFinite, maxDistance >= 0 else { return nil }
+        guard isDock || (allowOpenWater && isOpenWater), point.valid,
+              maxDistance.isFinite, maxDistance >= 0 else { return nil }
         var best: RealPOIs.Kind?
         var limit = maxDistance
-        for site in sites where site.kind.harbor && site.position.valid {
+        for site in sites where site.kind.isHarbor && site.position.valid {
             let distance = point.distance(to: site.position)
-            if distance < limit || (distance == limit && (best == nil || site.kind == .fishingHarbor)) {
+            if distance < limit || (distance == limit
+                && (best.map { site.kind.harborTieRank < $0.harborTieRank } ?? true)) {
                 limit = distance
                 best = site.kind
             }
@@ -184,7 +210,7 @@ public enum RealPOIFootprintMatcher {
                              standaloneRadius: Double = 6) -> [Site: Placement] {
         guard (0...1e8).contains(standaloneRadius), exclusions.allSatisfy(\.valid),
               buildings.allSatisfy(\.valid) else { return [:] }
-        let ordered = Set(sites.filter { !$0.kind.harbor && $0.position.valid }).sorted {
+        let ordered = Set(sites.filter { !$0.kind.isHarbor && $0.position.valid }).sorted {
             ($0.kind, $0.position.x, $0.position.z) < ($1.kind, $1.position.x, $1.position.z)
         }
         func clear(_ point: Position, radius: Double) -> Bool {

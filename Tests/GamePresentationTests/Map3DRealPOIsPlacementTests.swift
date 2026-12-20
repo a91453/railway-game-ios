@@ -6,11 +6,14 @@ final class Map3DRealPOIsPlacementTests: XCTestCase {
     private typealias Engine = Map3DRealPOIsPlacement
     private typealias Site = RealPOIs.Site
 
-    private func dock(_ kind: RealPOIs.Kind?, isDock: Bool = true, use: Engine.DockUse = .automatic,
-                      distance: Double = 0) -> Engine.Assembly {
-        Engine.dock(isDock: isDock, center: .init(x: 0, z: 0), anchor: Map3DPoint(10, 4, 20),
+    private func dock(_ kind: RealPOIs.Kind?, isDock: Bool = true, isOpenWater: Bool = false,
+                      allowOpenWater: Bool = false, use: Engine.DockUse = .automatic,
+                      distance: Double = 0, isSnow: Bool = false) -> Engine.Assembly {
+        Engine.dock(isDock: isDock, isOpenWater: isOpenWater, allowOpenWater: allowOpenWater,
+                    center: .init(x: 0, z: 0), anchor: Map3DPoint(10, 4, 20),
                     quayHeading: .pi / 2, seawardNormal: Map3DPoint(2, 0, 0), waterLevel: 1,
-                    sites: kind.map { [Site(position: .init(x: distance, z: 0), kind: $0)] }, use: use)
+                    sites: kind.map { [Site(position: .init(x: distance, z: 0), kind: $0)] }, use: use,
+                    isSnow: isSnow)
     }
 
     private func checkMesh(_ result: Engine.Assembly) {
@@ -64,6 +67,41 @@ final class Map3DRealPOIsPlacementTests: XCTestCase {
         XCTAssertEqual(small.placements.dropFirst().map { $0.origin.z }, [16, 24])
     }
 
+    func testFerryTerminalAndMarinaPickTheirFleetsAutomatically() {
+        let ferry = dock(.ferryTerminal), marina = dock(.marina)
+        checkMesh(ferry)
+        checkMesh(marina)
+        XCTAssertEqual(ferry.placements.map(\.asset), dock(.fishingHarbor, use: .ferry).placements.map(\.asset))
+        XCTAssertEqual(ferry.placements.map(\.asset), [.pierModule, .workboat])
+        XCTAssertEqual(marina.placements.map(\.asset), [.pierModule, .motorDinghy, .motorDinghy])
+        XCTAssertEqual(marina.placements, dock(.fishingHarbor, use: .smallBoats).placements)
+        XCTAssertEqual(dock(.ferryTerminal, use: .smallBoats).placements.map(\.asset),
+                       [.pierModule, .motorDinghy, .motorDinghy])
+    }
+
+    func testFrozenWaterKeepsPierAndCargoButNoBoats() {
+        let boats: [Engine.Asset] = [.motorDinghy, .offshoreTrawler, .workboat]
+        for kind: RealPOIs.Kind in [.fishingHarbor, .ferryTerminal, .marina] {
+            for use: Engine.DockUse in [.automatic, .ferry, .smallBoats] {
+                let result = dock(kind, use: use, isSnow: true)
+                checkMesh(result)
+                XCTAssertEqual(result.placements.map(\.asset), [.pierModule], "\(kind) \(use)")
+                XCTAssertFalse(result.placements.contains { boats.contains($0.asset) })
+            }
+        }
+        XCTAssertEqual(dock(.containerPort, isSnow: true).placements, dock(.containerPort).placements)
+    }
+
+    func testOpenWaterHarborsNeedOptIn() {
+        XCTAssertTrue(dock(.fishingHarbor, isDock: false, isOpenWater: true).placements.isEmpty)
+        XCTAssertTrue(dock(.fishingHarbor, isDock: false, allowOpenWater: true).placements.isEmpty)
+        let open = dock(.fishingHarbor, isDock: false, isOpenWater: true, allowOpenWater: true)
+        checkMesh(open)
+        XCTAssertEqual(open.placements, dock(.fishingHarbor).placements)
+        XCTAssertEqual(dock(.ferryTerminal, isDock: false, isOpenWater: true, allowOpenWater: true)
+            .placements.map(\.asset), [.pierModule, .workboat])
+    }
+
     func testProjectedCampIsDeterministicAndRespectsClearanceAndWater() throws {
         let world = GameWorld.newGame()
         let anchor = try XCTUnwrap(GeoAnchor(latitudeDegrees: 24, longitudeDegrees: 121))
@@ -107,7 +145,10 @@ final class Map3DRealPOIsPlacementTests: XCTestCase {
             RealPOIFootprintCandidate(id: id, centerX: Double(id * 100), centerZ: 0,
                                       length: 50, width: 6, area: 300, axisAngle: .pi / 2)
         }
-        let plan = Engine.footprintPlan(sites: [gas, hall, Site(position: .init(x: 200, z: 0), kind: .campsite)],
+        let harbors = [RealPOIs.Kind.ferryTerminal, .marina, .fishingHarbor, .containerPort].map {
+            Site(position: .init(x: 0, z: 24), kind: $0)
+        }
+        let plan = Engine.footprintPlan(sites: harbors + [gas, hall, Site(position: .init(x: 200, z: 0), kind: .campsite)],
                                         buildings: buildings)
         XCTAssertEqual(plan.count, 2)
         XCTAssertEqual(plan[gas], .replaceFootprint(buildingID: 0, position: .init(x: 0, z: 0), headingRadians: .pi / 2))

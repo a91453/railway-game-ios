@@ -51,12 +51,17 @@ public enum Map3DRealPOIsPlacement: Sendable {
 
     /// Classify at the basin centre. The anchor is the pier module origin
     /// at deck height. The normal points out to water, perpendicular to the quay.
-    public static func dock(isDock: Bool, center: RealPOIs.Position, anchor: Map3DPoint,
+    /// Automatic use gives ferry terminals the ferry fleet and marinas small boats.
+    /// Open water counts only when allowed (decision 1705). On frozen water
+    /// (`isSnow`) no boat is placed; the pier and the quay-side cargo stay.
+    public static func dock(isDock: Bool, isOpenWater: Bool = false, allowOpenWater: Bool = false,
+                            center: RealPOIs.Position, anchor: Map3DPoint,
                             quayHeading: Float, seawardNormal: Map3DPoint, waterLevel: Float,
                             sites: [RealPOIs.Site]?, use: DockUse = .automatic,
-                            maxDistance: Double = 500) -> Assembly {
+                            maxDistance: Double = 500, isSnow: Bool = false) -> Assembly {
         guard let sites, let kind = HarborDockClassifier.classify(
-            isDock: isDock, at: center, sites: sites, maxDistance: maxDistance
+            isDock: isDock, isOpenWater: isOpenWater, allowOpenWater: allowOpenWater,
+            at: center, sites: sites, maxDistance: maxDistance
         ), let normal = Map3DPoint(seawardNormal.x, 0, seawardNormal.z).normalized,
            quayHeading.isFinite, waterLevel.isFinite,
            anchor.x.isFinite, anchor.y.isFinite, anchor.z.isFinite else { return Assembly() }
@@ -69,13 +74,19 @@ public enum Map3DRealPOIsPlacement: Sendable {
             plan.append(Placement(asset: asset, origin: Map3DPoint(p.x, height, p.z), heading: yaw))
         }
         func boat(_ asset: Asset, _ draft: Float, along distance: Float, out: Float) {
+            guard !isSnow else { return }
             place(asset, along: distance, out: out,
                   height: Wave.boatOriginZ(waterLevel: waterLevel, waterline: draft), yaw: quayHeading)
         }
         // The module tiles on local y and the crane boom projects on local x.
         place(.pierModule, along: 0, out: 0,
               height: Wave.pierOriginZ(quayTop: anchor.y), yaw: outward)
-        switch use {
+        let fleet: DockUse = switch (use, kind) {
+        case (.automatic, .ferryTerminal): .ferry
+        case (.automatic, .marina): .smallBoats
+        default: use
+        }
+        switch fleet {
         case .automatic where kind == .containerPort:
             place(.gantryCrane, along: 0, out: 0,
                   height: Wave.craneOriginZ(quayTop: anchor.y), yaw: outward)
@@ -100,12 +111,7 @@ public enum Map3DRealPOIsPlacement: Sendable {
                                      roads: [RealPOIFootprintMatcher.Segment] = [],
                                      exclusions: [RealPOIFootprintMatcher.Segment] = [])
         -> [RealPOIs.Site: RealPOIFootprintMatcher.Placement] {
-        let candidates = (sites ?? []).filter {
-            switch $0.kind {
-            case .containerPort, .fishingHarbor, .campsite: false
-            default: true
-            }
-        }
+        let candidates = (sites ?? []).filter { !$0.kind.isHarbor && $0.kind != .campsite }
         return RealPOIFootprintMatcher.match(sites: candidates, buildings: buildings, roads: roads, exclusions: exclusions)
     }
 
