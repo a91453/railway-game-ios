@@ -219,12 +219,14 @@ final class Map3DTrainSetTests: XCTestCase {
                 }
                 // Decision 1551 & 1552: Nagoya N1000 (2.548 m) & 2000 (2.546 m, 3.430 m high) third-rail cars.
                 // Decision 1587: the 5050 (2.546 m).
+                // Decision 1710: Tokyo Metro 1000 series (Ginza Line small-profile third-rail car, 2.550 m wide).
                 let nagoya2000 = [Map3DNagoya2000.key, Map3DNagoya2000.key + "Far"].contains(set.key)
                 let nagoyaSubwaySmall = nagoya2000 || [Map3DNagoyaN1000.key, Map3DNagoyaN1000.key + "Far",
                                                        Map3DNagoya5050.key, Map3DNagoya5050.key + "Far"].contains(set.key)
+                let tokyoMetro1000 = [Map3DTokyoMetro1000.key, Map3DTokyoMetro1000.key + "Far"].contains(set.key)
                 XCTAssertTrue((alishan ? 2.1...2.35 : nanakuma ? 2.45...2.55 : maglev ? 3.65...3.75 : steamCoach ? 2.36...2.40
                                : kumamoto ? 2.39...2.41 : nagasaki ? 2.29...2.31 : kagoshima ? 2.43...2.48 : wenhu ? 2.53...2.57
-                               : nagoyaSubwaySmall ? 2.54...2.55 : 2.6...3.5).contains(model.maximum.y - model.minimum.y), "\(name): \(model.maximum.y - model.minimum.y) m wide")
+                               : nagoyaSubwaySmall ? 2.54...2.55 : tokyoMetro1000 ? 2.54...2.56 : 2.6...3.5).contains(model.maximum.y - model.minimum.y), "\(name): \(model.maximum.y - model.minimum.y) m wide")
                 XCTAssertEqual(model.minimum.z, 0, accuracy: 0.1, "\(name) stands on the rail")
                 // The low-floor tram is lower than a train.
                 let height: ClosedRange<Float> = name == set.headName && ["E500CK", "STAR", "MINGRI", "E500CKFar", "STARFar", "MINGRIFar", "pushPull", "pushPullFar", "pushPullE1000", "pushPullE1000Far"].contains(set.key) ? 5.2...5.5
