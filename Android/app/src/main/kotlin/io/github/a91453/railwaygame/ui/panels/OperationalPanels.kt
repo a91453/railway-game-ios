@@ -54,6 +54,7 @@ import io.github.a91453.railwaygame.FinanceClearingPresenter
 import io.github.a91453.railwaygame.FleetLineSummary
 import io.github.a91453.railwaygame.FleetOverview
 import io.github.a91453.railwaygame.FleetOverviewMath
+import io.github.a91453.railwaygame.FrameTrainRows
 import io.github.a91453.railwaygame.InteractiveActionFeedback
 import io.github.a91453.railwaygame.LineDetail
 import io.github.a91453.railwaygame.LineDisruptionPresenter
@@ -64,13 +65,17 @@ import io.github.a91453.railwaygame.LineOperationalHealth
 import io.github.a91453.railwaygame.LineSummary
 import io.github.a91453.railwaygame.MIN_TOUCH_TARGET_DP
 import io.github.a91453.railwaygame.OperationalAdvisorLanguage
+import io.github.a91453.railwaygame.OvertakeLoopPriorityPresenter
 import io.github.a91453.railwaygame.PanelHeader
 import io.github.a91453.railwaygame.R
+import io.github.a91453.railwaygame.StationDepartureBoardPresenter
 import io.github.a91453.railwaygame.StationDetail
 import io.github.a91453.railwaygame.StationOperationKind
 import io.github.a91453.railwaygame.StationPlace
 import io.github.a91453.railwaygame.TrainBadge
 import io.github.a91453.railwaygame.TrainFollowState
+import io.github.a91453.railwaygame.TractionPowerNeutralSectionAdvisor
+import io.github.a91453.railwaygame.TractionPowerPresenter
 import io.github.a91453.railwaygame.TrainLineBadgeResolver
 import io.github.a91453.railwaygame.WorldEconomySummary
 import io.github.a91453.railwaygame.WorldFrame
@@ -510,6 +515,7 @@ fun LinesPanelLeaf(
             trainLinesFlow = trainLinesFlow,
             followedTrainFlow = followedTrainFlow,
             region = region,
+            lines = lines,
         )
     } else {
         LinesOverviewList(
@@ -657,6 +663,7 @@ private fun LineDetailContent(
     trainLinesFlow: StateFlow<Map<Long, Int>>,
     followedTrainFlow: StateFlow<TrainFollowState?>,
     region: AdvisorRailRegion?,
+    lines: List<LineSummary> = emptyList(),
 ) {
     val c = AlongTheme.colors
     val locale = rememberUiLocale()
@@ -740,6 +747,7 @@ private fun LineDetailContent(
                 trainLinesFlow = trainLinesFlow,
                 followedTrainFlow = followedTrainFlow,
                 region = region,
+                lines = lines,
             )
         } else {
             // 2x2 Key Metrics Grid (clean sizing inside <= 380dp side panels)
@@ -994,6 +1002,7 @@ private fun LineDiagramLeaf(
     trainLinesFlow: StateFlow<Map<Long, Int>>,
     followedTrainFlow: StateFlow<TrainFollowState?>,
     region: AdvisorRailRegion? = null,
+    lines: List<LineSummary> = emptyList(),
 ) {
     val frame by frameFlow.collectAsStateWithLifecycle()
     val trainLines by trainLinesFlow.collectAsStateWithLifecycle()
@@ -1049,6 +1058,24 @@ private fun LineDiagramLeaf(
     }
     DiagramAnomalyBanner(state = anomalies)
     LineDiagramView(diagram = diagram, lineName = line.name, lineColor = accent)
+    // Decision 1727: beneath the chart, the next overtake where a faster service shares the line's stops.
+    val overtake = remember(liveFrame, trainLines, followed, line, lines, stops, locale) {
+        if (liveFrame == null) {
+            null
+        } else {
+            OvertakeLoopPriorityPresenter.present(
+                line = line,
+                lines = lines,
+                stops = stops,
+                trains = FrameTrainRows.read(liveFrame.trains3d, liveFrame.train3dCount),
+                lineOf = { id -> TrainLineBadgeResolver.lineIndexOf(id, followed, trainLines) },
+                timeOfDaySeconds = liveFrame.timeOfDaySeconds,
+                platformCounts = emptyMap(),
+                language = OperationalAdvisorLanguage.of(locale.language),
+            )
+        }
+    }
+    overtake?.let { OvertakeLoopPriorityCard(report = it) }
 }
 
 @Composable
@@ -1061,6 +1088,9 @@ fun StationPanelLeaf(
     onOpenLine: (Int) -> Unit,
     onFocusStation3D: (StationPlace) -> Unit,
     onClose: () -> Unit,
+    // Decision 1727: the game clock for the departure board's times, and the map's region; none follows Taiwan's.
+    frameFlow: StateFlow<WorldFrame?> = EmptyDispatchFlows.frame,
+    region: AdvisorRailRegion? = null,
 ) {
     val detail by stationDetailFlow.collectAsStateWithLifecycle()
     val lines by linesFlow.collectAsStateWithLifecycle()
@@ -1077,6 +1107,8 @@ fun StationPanelLeaf(
                 stations.getOrNull(activeDetail.stationIndex)?.let(onFocusStation3D)
             },
             onClose = onClose,
+            frameFlow = frameFlow,
+            region = region,
         )
     } else {
         StationDirectoryList(
@@ -1215,6 +1247,8 @@ private fun StationDetailContent(
     onOpenLine: (Int) -> Unit,
     onFocus3D: () -> Unit,
     onClose: () -> Unit,
+    frameFlow: StateFlow<WorldFrame?> = EmptyDispatchFlows.frame,
+    region: AdvisorRailRegion? = null,
 ) {
     val c = AlongTheme.colors
     val locale = rememberUiLocale()
@@ -1400,6 +1434,18 @@ private fun StationDetailContent(
             }
         }
 
+        // Decision 1727: a high-speed station's LED departure board. The clock is read once
+        // per refresh of the station's trains, so the 10 Hz frame does not recompose the panel.
+        val boardClock = remember(detail) { frameFlow.value?.seconds }
+        val board = remember(detail, lines, stations, boardClock, region, locale) {
+            StationDepartureBoardPresenter.present(
+                detail, lines, stations, boardClock, region, OperationalAdvisorLanguage.of(locale.language),
+            )
+        }
+        board?.let {
+            StationLedDepartureBoardCard(board = it, stationKey = detail.stationIndex, showClock = boardClock != null)
+        }
+
         // Live PIDS Upcoming Arrivals
         Text(
             text = stringResource(R.string.station_pids_heading),
@@ -1559,6 +1605,9 @@ internal fun FleetOverviewContent(
     lines: List<LineSummary>,
     onShowLineTrains: (Int) -> Unit,
     onFollowTrain: (Long) -> Unit,
+    // Decision 1727: the frame for each formation's length, and the map's region; none follows Taiwan's.
+    frameFlow: StateFlow<WorldFrame?> = EmptyDispatchFlows.frame,
+    region: AdvisorRailRegion? = null,
 ) {
     val c = AlongTheme.colors
     val locale = rememberUiLocale()
@@ -1600,6 +1649,20 @@ internal fun FleetOverviewContent(
                 modifier = Modifier.padding(vertical = 8.dp),
             )
             return
+        }
+
+        // Decision 1727: the fleet's supply systems and the region's power boundaries. Lengths are
+        // read from the frame once per overview, not each tick.
+        val traction = remember(overview, lines, region, locale) {
+            val frame = frameFlow.value
+            val rows = frame?.let { FrameTrainRows.read(it.trains3d, it.train3dCount) } ?: emptyList()
+            TractionPowerPresenter.present(overview, lines, rows, region, OperationalAdvisorLanguage.of(locale.language))
+        }
+        traction?.let {
+            TractionPowerSummaryCard(
+                report = it,
+                title = TractionPowerNeutralSectionAdvisor.title(OperationalAdvisorLanguage.of(locale.language)),
+            )
         }
 
         overview.lines.forEach { summary ->
