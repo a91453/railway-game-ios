@@ -126,6 +126,20 @@ extension GameWorld {
         return times.sorted()
     }
 
+    /// Decision 1735: the first of `starts` that finds no train of `ready`
+    /// (as ``runsWithoutTrains(_:ready:)`` counts them), or `nil`.
+    static func firstRunWithoutTrain(_ starts: [Int64], ready: [Int64]) -> Int64? {
+        var next = 0
+        for start in starts.sorted() {
+            if next < ready.count, ready[next] <= start {
+                next += 1
+            } else {
+                return start
+            }
+        }
+        return nil
+    }
+
     /// How many of the runs leaving at `starts` find no train of `ready`
     /// (when each can take one, earliest first) there by their first
     /// departure, each train taking the earliest run it can.
@@ -611,18 +625,79 @@ extension GameWorld {
                 // behind its arrival there counts as there now, as before: how
                 // far it still has to go is not known.
                 let covering = isTrafficControlEnabled ? ready.map { $0 > now && $0 <= now + lead ? Int64.min : $0 }.sorted() : ready
-                guard Self.runsWithoutTrains(reachable.filter { $0 - LineRun.earliestDispatch - lead <= now }, ready: covering) > 0 else { continue }
+                let due = reachable.filter { $0 - LineRun.earliestDispatch - lead <= now }
+                guard Self.runsWithoutTrains(due, ready: covering) > 0 else { continue }
                 // Decision 290: under traffic control, only with a berth there
                 // for it; without one it stays in the depot.
                 if isTrafficControlEnabled, !endHasRoom(station, for: trains[index], memo: &memo.directions.paths) { continue }
                 if isTrafficControlEnabled, let leaving = firstDeparture(of: trains[index], on: trip, calling: line.stops),
                    case .held = reservingDeparture(leaving, memo: &memo.directions) {
-                    continue
+                    // Decision 1735: without block sections, held on its way
+                    // to the nearest berth of an end of the line it would
+                    // reach after its run is due to leave, while no run of
+                    // the line comes in there, the way out is asked again to
+                    // a free berth, as the empty run it is sent as goes
+                    // (``pullOutBerths(of:leaving:to:memo:)``). Only the berth
+                    // changes; see ``depotFeedsAlone(_:of:until:)``.
+                    guard !blockSections, !trains[index].isDeadheading, station == line.stops.first || station == line.stops.last,
+                          let uncovered = Self.firstRunWithoutTrain(due, ready: covering), uncovered < now + lead,
+                          depotFeedsAlone(station, of: line, until: now + lead + LineRun.earliestDispatch)
+                    else { continue }
+                    var asked = trains[index]
+                    asked.isDeadheading = true
+                    guard var empty = firstDeparture(of: asked, on: trip, calling: line.stops) else { continue }
+                    empty.isDeadheading = leaving.isDeadheading
+                    if case .held = reservingDeparture(empty, memo: &memo.directions) { continue }
                 }
                 return (index, trip)
             }
         }
         return nil
+    }
+
+    /// Decision 1735: whether `station`, a stop of `line`, is fed by its
+    /// depots alone until `until`: no run of the line comes in to it from
+    /// now until then, by the timetable, nor a train of the line in service
+    /// on its way to end there, as late as it runs.
+    ///
+    /// A train out of a depot is asked its way out to the stop's nearest
+    /// berth, while it is sent to a free one (decision 290). The nearest
+    /// may hold a train standing there overnight, or be the one the last
+    /// train out is bound for, which it may not follow onto (see
+    /// ``isLeading(_:onto:for:)``); the way round to another berth is only
+    /// taken whole (decision 57), and the last train out, still on its way
+    /// along the line, held that. On the Hanwa Line under the simple rules
+    /// (traffic control on, block sections off) each train out of Hineno's
+    /// depot so waited for the one before to arrive, 18 minutes to Wakayama
+    /// and 31 to Tennoji, with 16 trains in the depot and runs from 05:00
+    /// not sent, though no train came in to either end before 06:31. Without
+    /// block sections, where the train would come late for its run anyway,
+    /// at an end only the depots feed, ``runTrainLeavingDepot(of:memo:)``
+    /// asks it again to a free berth. Asked so at every stop and at any time,
+    /// the trains out took the berths the trains coming in needed: Hong
+    /// Kong's South Island Line under the simple rules went from 68 runs
+    /// late to 105.
+    func depotFeedsAlone(_ station: StationID, of line: ServiceLine, until: Int64) -> Bool {
+        let now = clock.now.seconds
+        for id in line.trains {
+            guard let train = train(id: id), train.execution != nil, !train.isDeadheading,
+                  let last = train.timetable.last, last.station == station
+            else { continue }
+            // As late as it runs now: one behind its time there is still
+            // to come in.
+            let late = max(Int64(0), lateness(of: id) ?? 0)
+            let (arrival, overflow) = last.arrival.seconds.addingReportingOverflow(late)
+            if !overflow, arrival <= until { return false }
+        }
+        let today = GameTime.floorDivide(now, GameTime.secondsPerDay)
+        for run in line.runs where line.stops[run.to] == station && line.sends(run) {
+            guard let arrival = run.times.last?.arrival else { continue }
+            for day in (today - 1)...(today + 1) where day >= 0 && run.runs(onDay: day) && run.fits(onDay: day) {
+                let at = day * GameTime.secondsPerDay + arrival
+                if at >= now, at <= until { return false }
+            }
+        }
+        return true
     }
 
     /// Decision 297: the trains without a service holding track that a

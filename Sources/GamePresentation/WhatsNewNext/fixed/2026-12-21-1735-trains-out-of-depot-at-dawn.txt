@@ -1,0 +1,2 @@
+en: At dawn, a depot now sends trains for the same end of the line one after another instead of waiting for each to arrive, so fewer early Hanwa Line runs are skipped.
+zh: 清晨機廠可以接連放車去同一個終點站，不必等前一列到站，阪和線一早沒開的班次變少。
