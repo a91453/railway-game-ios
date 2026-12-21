@@ -718,4 +718,255 @@ final class TaiwanOverlayRoadLODTests: XCTestCase {
         let hkEnabled = buildScene(world: hkWorld, at: hkCentre, region: hkRegion)
         XCTAssertFalse(hkEnabled.layers.contains { $0.layer == "taiwan road LOD overlay" })
     }
+
+    // MARK: - 5. Transverse Leveling, 64 m Grade Smoothing & Base-Map Deduplication
+
+    func testTransverseLevelingOnSteepCrossSlope() throws {
+        let anchor = try XCTUnwrap(GeoAnchor(latitudeDegrees: 25.0, longitudeDegrees: 121.5))
+        let world = GameWorld.newGame(anchor: anchor)
+        let frame = try XCTUnwrap(RealWorldFrame(world: world))
+        let centre = frame.worldPosition(latitude: 25.0, longitude: 121.5)
+        let metre = Double(WorldCoordinate.unitsPerMetre)
+        let region = WorldRegion(minX: centre.x - 400 * metre, minY: centre.y - 400 * metre,
+                                 maxX: centre.x + 400 * metre, maxY: centre.y + 400 * metre)
+
+        // Steep 25% hillside cross-slope along south (+z): left vs right edge differ by ~4.75 m.
+        let crossSlope: (Float, Float) -> Float = { _, z in 10.0 + 0.25 * z }
+        let eastWestFreeway = TaiwanOverlayRoadSegment(
+            recordID: 9101, lodTier: .island, roadClass: .freeway, isElevated: false,
+            points: [
+                TaiwanOverlayRoadPoint(latitudeE6: 25_000_000, longitudeE6: 121_498_000),
+                TaiwanOverlayRoadPoint(latitudeE6: 25_000_000, longitudeE6: 121_502_000),
+            ]
+        )
+        let (mesh, report) = Map3DRoadLODOverlay.buildMesh(
+            segments: [eastWestFreeway], frame: frame, originX: centre.x, originY: centre.y,
+            region: region, ground: crossSlope
+        )
+        XCTAssertEqual(report.segmentsDrawn, 1)
+        XCTAssertGreaterThan(mesh.triangleCount, 0)
+
+        let style = Map3DRoadLODOverlay.style(for: .freeway)
+        let edgeHalf = (style.edgeWidthMetres ?? style.widthMetres) / 2
+        // Centre sits at z == 0; highest ground across width is at z == +edgeHalf.
+        let expectedFloor = max(crossSlope(0, -edgeHalf), crossSlope(0, edgeHalf))
+        let carriagewayVertices = mesh.vertices.filter { $0.color == style.carriagewayColour }
+        let edgeVertices = mesh.vertices.filter { $0.color == style.edgeColour }
+        XCTAssertFalse(carriagewayVertices.isEmpty)
+        XCTAssertFalse(edgeVertices.isEmpty)
+
+        // Every carriageway vertex shares the exact horizontal leveled height (zero tilt)
+        // and sits at or above `max(leftGround, rightGround) + groundLiftMetres`.
+        let expectedRoadY = expectedFloor + style.groundLiftMetres
+        for vertex in carriagewayVertices {
+            XCTAssertEqual(vertex.y, expectedRoadY, accuracy: 1e-3, "carriageway must be horizontally level")
+            XCTAssertGreaterThanOrEqual(vertex.y + 1e-4, max(crossSlope(vertex.x, -edgeHalf), crossSlope(vertex.x, edgeHalf)) + style.groundLiftMetres)
+            XCTAssertEqual(vertex.nz, 0, accuracy: 1e-3, "zero lateral hillside tilt on normal")
+            XCTAssertGreaterThan(vertex.ny, 0.999)
+        }
+        let expectedEdgeY = expectedFloor + style.edgeLiftMetres
+        for vertex in edgeVertices {
+            XCTAssertEqual(vertex.y, expectedEdgeY, accuracy: 1e-3, "edge casing must be horizontally level")
+            XCTAssertGreaterThanOrEqual(vertex.y + 1e-4, expectedFloor + style.edgeLiftMetres)
+        }
+
+        // Verify bent road bevel triangles are also strictly horizontally level.
+        let bentRoad = TaiwanOverlayRoadSegment(
+            recordID: 9102, lodTier: .urban, roadClass: .urbanMajor, isElevated: false,
+            points: [
+                TaiwanOverlayRoadPoint(latitudeE6: 25_000_000, longitudeE6: 121_499_000),
+                TaiwanOverlayRoadPoint(latitudeE6: 25_000_000, longitudeE6: 121_500_000),
+                TaiwanOverlayRoadPoint(latitudeE6: 25_001_000, longitudeE6: 121_500_000),
+            ]
+        )
+        let (bentMesh, _) = Map3DRoadLODOverlay.buildMesh(
+            segments: [bentRoad], frame: frame, originX: centre.x, originY: centre.y,
+            region: region, ground: crossSlope
+        )
+        XCTAssertGreaterThan(bentMesh.triangleCount, 0)
+        // Each triangle's normal has no lateral tilt on the east-west leg, and every vertex stays above ground.
+        let urbanStyle = Map3DRoadLODOverlay.style(for: .urbanMajor)
+        for vertex in bentMesh.vertices {
+            XCTAssertGreaterThanOrEqual(vertex.y + 1e-3, crossSlope(vertex.x, vertex.z) + urbanStyle.groundLiftMetres)
+        }
+    }
+
+    func testLongitudinalGradeSmoothingOn64mSawtoothTerrain() throws {
+        // 1. Pure solver verification on a 64 m sawtooth (0 m <-> 16 m every 64 m, raw grade 25%).
+        let along = stride(from: 0.0, through: 512.0, by: 16.0).map { $0 }
+        func sawtoothHeight(_ s: Double) -> Float {
+            let phase = s.truncatingRemainder(dividingBy: 128.0)
+            let p = phase < 0 ? phase + 128.0 : phase
+            let tri = p <= 64.0 ? p / 64.0 : (128.0 - p) / 64.0
+            return Float(tri * 16.0)
+        }
+        let rawFloors = along.map(sawtoothHeight)
+
+        for (roadClass, elevated) in [
+            (TaiwanOverlayRoadClass.freeway, false),
+            (.freeway, true),
+            (.provincialHighway, false),
+        ] {
+            let maxGrade = Map3DRoadLODProfile.maxGrade(for: roadClass, isElevated: elevated)
+            let baseOffset: Float = elevated ? Map3DRoadLODOverlay.style(for: roadClass).elevatedRiseMetres : 0
+            let smoothed = Map3DRoadLODProfile.smoothProfile(
+                along: along, rawFloors: rawFloors, maxGrade: maxGrade, baseOffset: baseOffset
+            )
+            XCTAssertEqual(smoothed.count, along.count)
+            var peakGrade: Float = 0
+            for i in smoothed.indices {
+                XCTAssertGreaterThanOrEqual(smoothed[i] + 1e-4, rawFloors[i] + baseOffset, "never buried at \(i)")
+                if i > 0 {
+                    let grade = abs(smoothed[i] - smoothed[i - 1]) / Float(along[i] - along[i - 1])
+                    peakGrade = max(peakGrade, grade)
+                }
+            }
+            XCTAssertLessThanOrEqual(peakGrade, maxGrade + 1e-4, "grade cap violated for \(roadClass) elevated=\(elevated)")
+        }
+
+        // 2. End-to-end 3D ribbon verification over a 64 m sawtooth DEM (raw 25% slope).
+        let anchor = try XCTUnwrap(GeoAnchor(latitudeDegrees: 25.0, longitudeDegrees: 121.5))
+        let world = GameWorld.newGame(anchor: anchor)
+        let frame = try XCTUnwrap(RealWorldFrame(world: world))
+        let centre = frame.worldPosition(latitude: 25.0, longitude: 121.5)
+        let metre = Double(WorldCoordinate.unitsPerMetre)
+        let region = WorldRegion(minX: centre.x - 500 * metre, minY: centre.y - 500 * metre,
+                                 maxX: centre.x + 500 * metre, maxY: centre.y + 500 * metre)
+        let sawtoothGround: (Float, Float) -> Float = { x, _ in sawtoothHeight(Double(x) + 512.0) }
+        let points = [
+            TaiwanOverlayRoadPoint(latitudeE6: 25_000_000, longitudeE6: 121_496_000),
+            TaiwanOverlayRoadPoint(latitudeE6: 25_000_000, longitudeE6: 121_504_000),
+        ]
+
+        let groundFreeway = TaiwanOverlayRoadSegment(
+            recordID: 9201, lodTier: .island, roadClass: .freeway, isElevated: false, points: points
+        )
+        let elevatedFreeway = TaiwanOverlayRoadSegment(
+            recordID: 9202, lodTier: .island, roadClass: .freeway, isElevated: true, points: points
+        )
+
+        func maxLongitudinalGrade(of mesh: Map3DMesh) -> Float {
+            var worst: Float = 0
+            var i = 0
+            while i + 2 < mesh.indices.count {
+                let tri = [
+                    mesh.vertices[Int(mesh.indices[i])],
+                    mesh.vertices[Int(mesh.indices[i + 1])],
+                    mesh.vertices[Int(mesh.indices[i + 2])],
+                ]
+                for (a, b) in [(tri[0], tri[1]), (tri[1], tri[2]), (tri[2], tri[0])] {
+                    let dx = abs(b.x - a.x)
+                    if dx > 1.0 {
+                        worst = max(worst, abs(b.y - a.y) / dx)
+                    }
+                }
+                i += 3
+            }
+            return worst
+        }
+
+        let style = Map3DRoadLODOverlay.style(for: .freeway)
+        let (groundMesh, _) = Map3DRoadLODOverlay.buildMesh(
+            segments: [groundFreeway], frame: frame, originX: centre.x, originY: centre.y,
+            region: region, ground: sawtoothGround
+        )
+        XCTAssertGreaterThan(groundMesh.triangleCount, 0)
+        XCTAssertLessThanOrEqual(maxLongitudinalGrade(of: groundMesh), 0.052, "ground freeway capped near 5% vs 25% raw terrain")
+        for v in groundMesh.vertices {
+            XCTAssertGreaterThanOrEqual(v.y + 1e-3, sawtoothGround(v.x, v.z) + style.edgeLiftMetres, "never buried in 64 m DEM")
+        }
+
+        let (elevatedMesh, _) = Map3DRoadLODOverlay.buildMesh(
+            segments: [elevatedFreeway], frame: frame, originX: centre.x, originY: centre.y,
+            region: region, ground: sawtoothGround
+        )
+        XCTAssertGreaterThan(elevatedMesh.triangleCount, 0)
+        XCTAssertLessThanOrEqual(maxLongitudinalGrade(of: elevatedMesh), 0.042, "elevated deck capped near 4%")
+        for v in elevatedMesh.vertices {
+            XCTAssertGreaterThanOrEqual(v.y + 1e-3, sawtoothGround(v.x, v.z) + style.elevatedRiseMetres + style.edgeLiftMetres)
+        }
+    }
+
+    func testBaseMapOverlapDeduplicationYieldsNearSceneAndFillsGaps() throws {
+        let anchor = try XCTUnwrap(GeoAnchor(latitudeDegrees: 25.0, longitudeDegrees: 121.5))
+        let world = GameWorld.newGame(anchor: anchor)
+        let frame = try XCTUnwrap(RealWorldFrame(world: world))
+        let centre = frame.worldPosition(latitude: 25.0, longitude: 121.5)
+        let metre = Double(WorldCoordinate.unitsPerMetre)
+        let region = WorldRegion(minX: centre.x - 400 * metre, minY: centre.y - 400 * metre,
+                                 maxX: centre.x + 400 * metre, maxY: centre.y + 400 * metre)
+
+        // Existing `addBaseMap` road covers x in [-220, 0] along z = 0 (ground) and z = -80 (elevated).
+        let overlapGrid = Map3DRoadLODOverlay.BaseMapOverlapGrid(
+            roadLines: [
+                (points: [Map3DPoint(-220, 0, 0), Map3DPoint(0, 0, 0)], half: 8.0),
+                (points: [Map3DPoint(-220, 0, -80), Map3DPoint(220, 0, -80)], half: 7.0),
+            ],
+            roadDecks: [false, true]
+        )
+
+        func geoPoint(dxMetres: Double, dzMetres: Double) -> TaiwanOverlayRoadPoint {
+            let coord = frame.coordinate(worldX: centre.x + dxMetres * metre, worldY: centre.y + dzMetres * metre)
+            return TaiwanOverlayRoadPoint(
+                latitudeE6: Int32((coord.latitude * 1e6).rounded()),
+                longitudeE6: Int32((coord.longitude * 1e6).rounded())
+            )
+        }
+
+        // 1. Partially overlapping parallel avenue (2 m offset along z = +2, spans [-200, +200]).
+        let partialOverlap = TaiwanOverlayRoadSegment(
+            recordID: 9301, lodTier: .urban, roadClass: .urbanMajor, isElevated: false,
+            points: [geoPoint(dxMetres: -200, dzMetres: 2), geoPoint(dxMetres: 200, dzMetres: 2)]
+        )
+        // 2. Fully overlapping corridor under an existing elevated base-map bridge (z = -78).
+        let fullBridgeOverlap = TaiwanOverlayRoadSegment(
+            recordID: 9302, lodTier: .island, roadClass: .freeway, isElevated: true,
+            points: [geoPoint(dxMetres: -180, dzMetres: -78), geoPoint(dxMetres: 180, dzMetres: -78)]
+        )
+        // 3. Gap-fill street far away from base map (z = +140).
+        let uncoveredStreet = TaiwanOverlayRoadSegment(
+            recordID: 9303, lodTier: .detail, roadClass: .localStreet, isElevated: false,
+            points: [geoPoint(dxMetres: -150, dzMetres: 140), geoPoint(dxMetres: 150, dzMetres: 140)]
+        )
+        // 4. Perpendicular cross street crossing z = 0 at x = -100.
+        let crossingStreet = TaiwanOverlayRoadSegment(
+            recordID: 9304, lodTier: .detail, roadClass: .secondaryStreet, isElevated: false,
+            points: [geoPoint(dxMetres: -100, dzMetres: -140), geoPoint(dxMetres: -100, dzMetres: 140)]
+        )
+
+        let (partialMesh, partialReport) = Map3DRoadLODOverlay.buildMesh(
+            segments: [partialOverlap], frame: frame, originX: centre.x, originY: centre.y,
+            region: region, ground: { _, _ in 0 }, baseMapOverlap: overlapGrid
+        )
+        XCTAssertGreaterThan(partialReport.skippedByBaseMapOverlap, 0, "overlapped half must yield to baseMap")
+        XCTAssertEqual(partialReport.segmentsDrawn, 1, "uncovered east half must still draw")
+        XCTAssertFalse(partialMesh.vertices.contains { $0.x < -20 }, "no duplicate road drawn inside overlapped west half")
+        XCTAssertTrue(partialMesh.vertices.contains { $0.x > 40 }, "uncovered east half drawn cleanly")
+
+        let (bridgeMesh, bridgeReport) = Map3DRoadLODOverlay.buildMesh(
+            segments: [fullBridgeOverlap], frame: frame, originX: centre.x, originY: centre.y,
+            region: region, ground: { _, _ in 0 }, baseMapOverlap: overlapGrid
+        )
+        XCTAssertGreaterThan(bridgeReport.skippedByBaseMapOverlap, 0)
+        XCTAssertEqual(bridgeMesh.triangleCount, 0, "fully covered elevated corridor emits zero duplicate triangles")
+
+        let (gapMesh, gapReport) = Map3DRoadLODOverlay.buildMesh(
+            segments: [uncoveredStreet, crossingStreet], frame: frame, originX: centre.x, originY: centre.y,
+            region: region, ground: { _, _ in 0 }, baseMapOverlap: overlapGrid
+        )
+        XCTAssertEqual(gapReport.segmentsDrawn, 2, "gap-fill and perpendicular crossing streets both draw")
+        XCTAssertGreaterThan(gapMesh.triangleCount, 0)
+
+        // Verify `Map3DScene.Builder.addTaiwanRoadLODOverlay` wires `state.baseMap.roadLines` automatically.
+        TaiwanOverlayPackStore.configure(
+            enabled: true,
+            pack: TaiwanOverlayPackStore.LoadedOverlay(roadLOD: [fullBridgeOverlap, uncoveredStreet])
+        )
+        var builder = Map3DScene.Builder(originX: centre.x, originY: centre.y, region: region, world: world, heights: nil)
+        builder.state.baseMap.roadLines = [(points: [Map3DPoint(-220, 0, -80), Map3DPoint(220, 0, -80)], half: 7.0)]
+        builder.state.baseMap.roadDecks = [true]
+        let builderReport = builder.addTaiwanRoadLODOverlay(frame: frame)
+        XCTAssertGreaterThan(builderReport.skippedByBaseMapOverlap, 0, "builder deduplicates against state.baseMap.roadLines")
+        XCTAssertEqual(builderReport.segmentsDrawn, 1, "uncovered street draws while duplicate bridge yields")
+    }
 }

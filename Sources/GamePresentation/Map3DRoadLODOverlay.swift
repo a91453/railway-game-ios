@@ -4,8 +4,12 @@
 // When the pack is absent, disabled, lacks `roads-lod.twx`, or the scene is
 // outside Taiwan, this pass exits immediately with zero allocations and zero
 // geometry changes. When active on Taiwan, segments are styled in
-// ``Map3DPalette``'s navy-slate road scale, lifted slightly over the drawn
-// ground (or raised to deck height when flagged elevated), checked against
+// ``Map3DPalette``'s navy-slate road scale, transversely leveled so hillside
+// cross-slopes never tilt carriageways, longitudinally smoothed with
+// bidirectional grade capping (`Map3DRoadLODProfile`, inspired by
+// `Map3DRoadGrade` so 64 m terrain corners never create roller-coaster zigzags
+// while guaranteeing zero terrain burial), deduplicated against already-drawn
+// near-scene `addBaseMap` roads (`BaseMapOverlapGrid`), checked against
 // same-level railway structure-gauge clearance, bounded by a strict triangle
 // budget, and ranked into ``Map3DFarDetail`` so coarse island backbones stay
 // visible from afar while fine urban/local tiers thin out smoothly.
@@ -13,8 +17,92 @@
 import Foundation
 import GameCore
 
-/// Decision 1787: styling, far-detail rank mapping, and low-poly ribbon mesh
-/// generation for L5 Taiwan road LOD polylines.
+/// Decision 1787: reusable transverse-leveling and bidirectional grade-capped
+/// longitudinal elevation profile solver for multi-tier 3D road overlays.
+/// Designed to be shared across Taiwan and future overseas LOD road layers.
+public struct Map3DRoadLODProfile: Equatable, Sendable {
+    /// One sampled point along a continuous road polyline.
+    public struct Sample: Equatable, Sendable {
+        public let x: Double
+        public let z: Double
+        /// Cumulative distance from the start of the continuous run (metres).
+        public let along: Double
+        /// Transversely leveled raw terrain floor `max(center, left, right)` (metres).
+        public let rawFloor: Float
+        /// Grade-capped longitudinal base elevation (includes `elevatedRiseMetres`
+        /// when elevated, excludes carriageway `groundLiftMetres`), guaranteed
+        /// `>= rawFloor + baseOffset`.
+        public let elevation: Float
+
+        public init(x: Double, z: Double, along: Double, rawFloor: Float, elevation: Float) {
+            self.x = x
+            self.z = z
+            self.along = along
+            self.rawFloor = rawFloor
+            self.elevation = elevation
+        }
+    }
+
+    /// Maximum sampling interval along a clipped polyline run (metres).
+    public static let maxSampleSpacing: Double = 24.0
+    /// Vertical collinear simplification tolerance on uniform-grade spans (metres).
+    public static let verticalBendTolerance: Float = 0.02
+
+    /// Maximum permitted longitudinal grade (rise / run) by road class and
+    /// elevation flag:
+    /// - Elevated viaducts (`isElevated == true`): `4%` (`0.04`).
+    /// - Freeways and expressways (`0...1`): `5%` (`0.05`, aligned with ``Map3DRoadGrade``).
+    /// - Provincial, county, and urban arterials (`2...6`): `8%` (`0.08`).
+    /// - Secondary and local streets (`7...11`): `12%` (`0.12`).
+    public static func maxGrade(for roadClass: TaiwanOverlayRoadClass, isElevated: Bool) -> Float {
+        if isElevated { return 0.04 }
+        switch roadClass {
+        case .freeway, .expressway:
+            return 0.05
+        case .provincialHighway, .countyHighway, .urbanMajor, .urbanArterial, .urbanCollector:
+            return 0.08
+        case .secondaryMajor, .secondaryStreet, .localStreet, .lane, .alley:
+            return 0.12
+        }
+    }
+
+    /// Computes a smooth, never-buried longitudinal elevation profile from
+    /// cumulative `along` distances (metres) and transversely leveled `rawFloors`
+    /// (metres) using bidirectional `slop-taipei` grade-cap propagation.
+    ///
+    /// Guarantees for every sample `i`:
+    /// 1. `result[i] >= rawFloors[i] + baseOffset` (never cuts into or buries below terrain).
+    /// 2. `|result[i] - result[i - 1]| <= maxGrade * (along[i] - along[i - 1])`
+    ///    whenever `along[i] > along[i - 1]` (zero 64 m sawtooth zigzags).
+    public static func smoothProfile(
+        along: [Double],
+        rawFloors: [Float],
+        maxGrade: Float,
+        baseOffset: Float = 0
+    ) -> [Float] {
+        guard along.count == rawFloors.count, !rawFloors.isEmpty else { return [] }
+        let grade = max(0, maxGrade)
+        var heights = rawFloors.map { $0 + baseOffset }
+        guard heights.count > 1, grade.isFinite else { return heights }
+        // Forward pass: cap downhill drop from preceding crests.
+        for index in 1..<heights.count {
+            let ds = max(0, along[index] - along[index - 1])
+            let floorFromPrev = heights[index - 1] - grade * Float(ds)
+            if floorFromPrev > heights[index] { heights[index] = floorFromPrev }
+        }
+        // Backward pass: cap uphill climb toward upcoming crests.
+        for index in stride(from: heights.count - 2, through: 0, by: -1) {
+            let ds = max(0, along[index + 1] - along[index])
+            let floorFromNext = heights[index + 1] - grade * Float(ds)
+            if floorFromNext > heights[index] { heights[index] = floorFromNext }
+        }
+        return heights
+    }
+}
+
+/// Decision 1787: styling, far-detail rank mapping, base-map overlap
+/// deduplication, and low-poly ribbon mesh generation for L5 Taiwan road LOD
+/// polylines.
 public enum Map3DRoadLODOverlay {
     /// Visual and elevation parameters for one ``TaiwanOverlayRoadClass``.
     public struct Style: Equatable, Sendable {
@@ -26,9 +114,9 @@ public enum Map3DRoadLODOverlay {
         public let carriagewayColour: UInt32
         /// Optional light edge casing colour.
         public let edgeColour: UInt32?
-        /// Height above drawn ground for ground-level carriageway (metres).
+        /// Height above smoothed road floor for ground-level carriageway (metres).
         public let groundLiftMetres: Float
-        /// Height above drawn ground for optional edge casing (metres).
+        /// Height above smoothed road floor for optional edge casing (metres).
         public let edgeLiftMetres: Float
         /// Additional deck rise above ground when `segment.isElevated` is `true` (metres).
         public let elevatedRiseMetres: Float
@@ -52,18 +140,166 @@ public enum Map3DRoadLODOverlay {
         public var segmentsDrawn: Int = 0
         public var trianglesEmitted: Int = 0
         public var skippedByTrackClearance: Int = 0
+        public var skippedByBaseMapOverlap: Int = 0
         public var truncatedByBudget: Bool = false
         public var trianglesByTier: [TaiwanOverlayRoadLODTier: Int] = [:]
 
         public init(segmentsConsidered: Int = 0, segmentsDrawn: Int = 0, trianglesEmitted: Int = 0,
-                    skippedByTrackClearance: Int = 0, truncatedByBudget: Bool = false,
+                    skippedByTrackClearance: Int = 0, skippedByBaseMapOverlap: Int = 0,
+                    truncatedByBudget: Bool = false,
                     trianglesByTier: [TaiwanOverlayRoadLODTier: Int] = [:]) {
             self.segmentsConsidered = segmentsConsidered
             self.segmentsDrawn = segmentsDrawn
             self.trianglesEmitted = trianglesEmitted
             self.skippedByTrackClearance = skippedByTrackClearance
+            self.skippedByBaseMapOverlap = skippedByBaseMapOverlap
             self.truncatedByBudget = truncatedByBudget
             self.trianglesByTier = trianglesByTier
+        }
+    }
+
+    /// Decision 1787: lightweight 32 m spatial hash of existing `addBaseMap`
+    /// roads so near-scene L5 road LOD ribbons yield cleanly where base-map
+    /// roads/bridges are already drawn (eliminating double-layered road ghosting)
+    /// while still filling missing alleys and far/coarse areas.
+    public struct BaseMapOverlapGrid: Sendable {
+        /// One straight leg of an already-drawn base-map road (scene metres).
+        public struct Segment: Sendable {
+            public let ax: Double
+            public let az: Double
+            public let bx: Double
+            public let bz: Double
+            public let dirX: Double
+            public let dirZ: Double
+            public let halfWidth: Double
+            public let isElevated: Bool
+        }
+
+        /// Spatial hash cell width (metres).
+        public static let cellSize: Double = 32.0
+        /// Extra lateral deduplication margin beyond `existingHalf + roadHalf` (metres).
+        public static let lateralMargin: Double = 4.0
+        /// Minimum `|cos(angle)|` (~45°) to treat an L5 road as running along
+        /// the same corridor as an existing base-map road rather than crossing it.
+        public static let parallelCosineThreshold: Double = 0.70
+
+        public let segments: [Segment]
+        private let cells: [Int64: [Int]]
+
+        public var isEmpty: Bool { segments.isEmpty }
+
+        /// Builds a spatial index from `Map3DScene.Builder`'s recorded base-map
+        /// roads (`state.baseMap.roadLines` and `state.baseMap.roadDecks`).
+        public init(roadLines: [(points: [Map3DPoint], half: Float)], roadDecks: [Bool] = []) {
+            var segments: [Segment] = []
+            var cells: [Int64: [Int]] = [:]
+            for (lineIndex, line) in roadLines.enumerated() where line.points.count >= 2 {
+                let half = max(0.0, Double(line.half))
+                let isElevated = lineIndex < roadDecks.count ? roadDecks[lineIndex] : false
+                let indexPad = half + Self.lateralMargin
+                for i in 1..<line.points.count {
+                    let p0 = line.points[i - 1], p1 = line.points[i]
+                    let ax = Double(p0.x), az = Double(p0.z)
+                    let bx = Double(p1.x), bz = Double(p1.z)
+                    let dx = bx - ax, dz = bz - az
+                    let len = (dx * dx + dz * dz).squareRoot()
+                    guard len > 0.05 else { continue }
+                    let segIndex = segments.count
+                    segments.append(Segment(
+                        ax: ax, az: az, bx: bx, bz: bz,
+                        dirX: dx / len, dirZ: dz / len,
+                        halfWidth: half, isElevated: isElevated
+                    ))
+                    let minCol = Self.cellCoord(min(ax, bx) - indexPad)
+                    let maxCol = Self.cellCoord(max(ax, bx) + indexPad)
+                    let minRow = Self.cellCoord(min(az, bz) - indexPad)
+                    let maxRow = Self.cellCoord(max(az, bz) + indexPad)
+                    guard maxCol - minCol < 256, maxRow - minRow < 256 else { continue }
+                    for row in minRow...maxRow {
+                        for col in minCol...maxCol {
+                            cells[Self.key(col, row), default: []].append(segIndex)
+                        }
+                    }
+                }
+            }
+            self.segments = segments
+            self.cells = cells
+        }
+
+        /// Whether point `(x, z)` along unit direction `along` lies within the
+        /// deduplication band of an existing base-map road:
+        /// - Either within `existingHalf + roadHalf + 4 m` of a roughly aligned
+        ///   road (`|dot| >= 0.70`), OR
+        /// - Directly inside an already-drawn elevated/same-level deck footprint
+        ///   (`distance <= existingHalf`).
+        public func coversPoint(
+            x: Double,
+            z: Double,
+            along: (x: Double, z: Double)?,
+            roadHalf: Double,
+            isElevated: Bool
+        ) -> Bool {
+            guard !segments.isEmpty else { return false }
+            let queryPad = max(0, roadHalf)
+            let minCol = Self.cellCoord(x - queryPad), maxCol = Self.cellCoord(x + queryPad)
+            let minRow = Self.cellCoord(z - queryPad), maxRow = Self.cellCoord(z + queryPad)
+            for row in minRow...maxRow {
+                for col in minCol...maxCol {
+                    guard let list = cells[Self.key(col, row)] else { continue }
+                    for idx in list {
+                        let seg = segments[idx]
+                        let distSq = Self.pointToSegmentSq(px: x, pz: z, seg: seg)
+                        let aligned: Bool
+                        if let along {
+                            aligned = abs(along.x * seg.dirX + along.z * seg.dirZ) >= Self.parallelCosineThreshold
+                        } else {
+                            aligned = true
+                        }
+                        if aligned {
+                            let reach = seg.halfWidth + roadHalf + Self.lateralMargin
+                            if distSq <= reach * reach { return true }
+                        } else if seg.isElevated == isElevated {
+                            let coreReach = seg.halfWidth
+                            if distSq <= coreReach * coreReach { return true }
+                        }
+                    }
+                }
+            }
+            return false
+        }
+
+        /// Evaluates how span `(a, b)` overlaps existing base-map roads:
+        /// returns `(midpointCovered, startCovered, endCovered)` so callers can
+        /// skip fully covered spans immediately or subdivide partially covered
+        /// transitions cleanly.
+        func spanCoverage(
+            a: Map3DBaseMap.Point,
+            b: Map3DBaseMap.Point,
+            along: (x: Double, z: Double),
+            roadHalf: Double,
+            isElevated: Bool
+        ) -> (mid: Bool, start: Bool, end: Bool) {
+            let midX = (a.x + b.x) * 0.5, midZ = (a.z + b.z) * 0.5
+            let mid = coversPoint(x: midX, z: midZ, along: along, roadHalf: roadHalf, isElevated: isElevated)
+            let start = coversPoint(x: a.x, z: a.z, along: along, roadHalf: roadHalf, isElevated: isElevated)
+            let end = coversPoint(x: b.x, z: b.z, along: along, roadHalf: roadHalf, isElevated: isElevated)
+            return (mid, start, end)
+        }
+
+        private static func pointToSegmentSq(px: Double, pz: Double, seg: Segment) -> Double {
+            let abx = seg.bx - seg.ax, abz = seg.bz - seg.az
+            let lenSq = abx * abx + abz * abz
+            let t = lenSq > 0 ? min(max(((px - seg.ax) * abx + (pz - seg.az) * abz) / lenSq, 0), 1) : 0
+            let dx = px - (seg.ax + abx * t), dz = pz - (seg.az + abz * t)
+            return dx * dx + dz * dz
+        }
+
+        private static func cellCoord(_ value: Double) -> Int {
+            Int((value / cellSize).rounded(.down))
+        }
+
+        private static func key(_ col: Int, _ row: Int) -> Int64 {
+            Int64(col) << 32 | Int64(UInt32(truncatingIfNeeded: row))
         }
     }
 
@@ -98,10 +334,9 @@ public enum Map3DRoadLODOverlay {
     static let bevelCosineThreshold: Double = 0.9848
 
     /// Adaptive subdivision limits when a sub-segment intrudes on a same-level
-    /// railway track: splits only crossing spans down to ~8 m so roads approach
-    /// the track clearance envelope cleanly without leaving 64 m gaps.
-    private static let clearanceSubdivideMinLength: Double = 8.0
-    private static let clearanceSubdivideMaxDepth = 3
+    /// railway track or transitions cleanly into/out of a base-map overlap zone.
+    private static let adaptiveSubdivideMinLength: Double = 8.0
+    private static let adaptiveSubdivideMaxDepth = 3
 
     /// Styling rule for each of the 12 ``TaiwanOverlayRoadClass`` tiers (`0...11`).
     /// Ground lifts sit in `[0.283 m, 0.324 m]`: strictly above land cover
@@ -163,9 +398,10 @@ public enum Map3DRoadLODOverlay {
         }
     }
 
-    /// Builds a standalone ribbon mesh for `segments` inside `region`, respecting
-    /// terrain height (`ground`), railway structure-gauge `clearance`, and
-    /// `triangleBudget`. Useful for direct verification and offline inspection.
+    /// Builds a standalone ribbon mesh for `segments` inside `region`, applying
+    /// transverse leveling, bidirectional longitudinal grade smoothing,
+    /// near-scene `baseMapOverlap` deduplication, railway structure-gauge
+    /// `clearance`, and `triangleBudget`.
     public static func buildMesh(
         segments: [TaiwanOverlayRoadSegment],
         frame: RealWorldFrame,
@@ -174,6 +410,7 @@ public enum Map3DRoadLODOverlay {
         region: WorldRegion,
         ground: (Float, Float) -> Float,
         clearance: Map3DTrackClearance.Grid? = nil,
+        baseMapOverlap: BaseMapOverlapGrid? = nil,
         triangleBudget: Int = TaiwanOverlayPackStore.maximumRoadLODTrianglesPerScene
     ) -> (mesh: Map3DMesh, report: Report) {
         withoutActuallyEscaping(ground) { escapingGround in
@@ -185,6 +422,7 @@ public enum Map3DRoadLODOverlay {
                 originY: originY,
                 region: region,
                 clearance: clearance,
+                baseMapOverlap: baseMapOverlap,
                 triangleBudget: triangleBudget,
                 sink: &sink
             )
@@ -201,6 +439,7 @@ public enum Map3DRoadLODOverlay {
         originY: Double,
         region: WorldRegion,
         clearance: Map3DTrackClearance.Grid?,
+        baseMapOverlap: BaseMapOverlapGrid?,
         triangleBudget: Int,
         sink: inout Sink
     ) -> Report {
@@ -214,6 +453,7 @@ public enum Map3DRoadLODOverlay {
             maxZ: (region.maxY - originY) / metre
         )
         guard bounds.minX < bounds.maxX, bounds.minZ < bounds.maxZ else { return report }
+        let activeBaseMap = baseMapOverlap?.isEmpty == false ? baseMapOverlap : nil
 
         for segment in segments {
             guard segment.points.count >= TaiwanOverlaySpec.minimumRoadVertices else { continue }
@@ -234,86 +474,96 @@ public enum Map3DRoadLODOverlay {
                 projected.append(Map3DBaseMap.Point(x: (world.x - originX) / metre, z: (world.y - originY) / metre))
             }
 
-            let rise: Float = segment.isElevated ? style.elevatedRiseMetres : 0
-            let roadLift = style.groundLiftMetres + rise
-            let edgeLift = style.edgeLiftMetres + rise
+            let runs = clippedRuns(of: projected, to: bounds)
+            guard !runs.isEmpty else { continue }
+
             let roadHalf = Double(style.widthMetres) / 2
             let edgeHalf = style.edgeWidthMetres.map { Double($0) / 2 }
             let clearanceHalf = edgeHalf ?? roadHalf
+            let maxGrade = Map3DRoadLODProfile.maxGrade(for: segment.roadClass, isElevated: segment.isElevated)
+            let baseOffset: Float = segment.isElevated ? style.elevatedRiseMetres : 0
 
             var drewAnyPartOfSegment = false
-            var previousDirection: (x: Double, z: Double)?
-            var previousJoint: Map3DBaseMap.Point?
-            var previousWasDrawn = false
 
-            for index in 1..<projected.count {
-                guard let (start, end) = Map3DScene.Builder.clipSegment(projected[index - 1], projected[index], to: bounds) else {
-                    previousWasDrawn = false
-                    continue
-                }
-                let dx = end.x - start.x, dz = end.z - start.z
-                let length = (dx * dx + dz * dz).squareRoot()
-                guard length >= minimumSegmentLength else {
-                    previousWasDrawn = false
-                    continue
-                }
-                let along = (x: dx / length, z: dz / length)
-                let leftX = along.z, leftZ = -along.x
+            for run in runs {
+                let sampledRun = sampleAndSmoothRun(
+                    run,
+                    clearanceHalf: clearanceHalf,
+                    maxGrade: maxGrade,
+                    baseOffset: baseOffset,
+                    originX: originX,
+                    originY: originY,
+                    sink: &sink
+                )
+                guard !sampledRun.legs.isEmpty else { continue }
 
-                // Check whether a bevel triangle should bridge the outer bend from the prior leg.
-                let startMatchesPrevious = previousWasDrawn && previousJoint.map {
-                    abs($0.x - start.x) < 1e-4 && abs($0.z - start.z) < 1e-4
-                } ?? false
-                if startMatchesPrevious, let prevDir = previousDirection {
-                    let dot = prevDir.x * along.x + prevDir.z * along.z
-                    if dot < bevelCosineThreshold, dot > -0.99 {
-                        let bevelCost = hasEdge ? 2 : 1
-                        if report.trianglesEmitted + bevelCost <= triangleBudget {
-                            let jointMid = Map3DPoint(Float(start.x), 0, Float(start.z))
-                            if !sink.shouldSkip(tier: segment.lodTier, at: jointMid) {
-                                let added = emitBevel(
-                                    at: start, before: prevDir, after: along,
-                                    roadHalf: roadHalf, edgeHalf: edgeHalf,
-                                    roadLift: roadLift, edgeLift: edgeLift,
-                                    roadColour: style.carriagewayColour, edgeColour: style.edgeColour,
-                                    tier: segment.lodTier, clearance: clearance,
-                                    sink: &sink
-                                )
-                                if added > 0 {
-                                    report.trianglesEmitted += added
-                                    report.trianglesByTier[segment.lodTier, default: 0] += added
+                var previousDirection: (x: Double, z: Double)?
+                var previousWasDrawn = false
+
+                for leg in sampledRun.legs {
+                    let along = leg.direction
+                    let leftX = along.z, leftZ = -along.x
+
+                    // Close outer bend with a flat horizontal bevel triangle sharing the exact joint height.
+                    if previousWasDrawn, let prevDir = previousDirection, let firstPoint = leg.points.first {
+                        let dot = prevDir.x * along.x + prevDir.z * along.z
+                        if dot < bevelCosineThreshold, dot > -0.99 {
+                            let bevelCost = hasEdge ? 2 : 1
+                            if report.trianglesEmitted + bevelCost <= triangleBudget {
+                                let jointMid = Map3DPoint(Float(firstPoint.x), 0, Float(firstPoint.z))
+                                let blockedByBaseMap = activeBaseMap?.coversPoint(
+                                    x: firstPoint.x, z: firstPoint.z, along: along,
+                                    roadHalf: clearanceHalf, isElevated: segment.isElevated
+                                ) ?? false
+                                if !blockedByBaseMap, !sink.shouldSkip(tier: segment.lodTier, at: jointMid) {
+                                    let added = emitBevel(
+                                        at: Map3DBaseMap.Point(x: firstPoint.x, z: firstPoint.z),
+                                        baseElevation: firstPoint.elevation,
+                                        before: prevDir, after: along,
+                                        roadHalf: roadHalf, edgeHalf: edgeHalf,
+                                        roadLift: style.groundLiftMetres, edgeLift: style.edgeLiftMetres,
+                                        roadColour: style.carriagewayColour, edgeColour: style.edgeColour,
+                                        tier: segment.lodTier, clearance: clearance,
+                                        sink: &sink
+                                    )
+                                    if added > 0 {
+                                        report.trianglesEmitted += added
+                                        report.trianglesByTier[segment.lodTier, default: 0] += added
+                                    }
                                 }
                             }
                         }
                     }
-                }
 
-                let cuts = gridSplits(from: start, to: end, originX: originX, originY: originY)
-                var legEndedDrawn = false
-                for step in 1..<cuts.count {
-                    guard report.trianglesEmitted + trianglesPerQuad <= triangleBudget else {
-                        report.truncatedByBudget = true
-                        break
+                    var legEndedDrawn = false
+                    for step in 1..<leg.points.count {
+                        guard report.trianglesEmitted + trianglesPerQuad <= triangleBudget else {
+                            report.truncatedByBudget = true
+                            break
+                        }
+                        let pA = leg.points[step - 1], pB = leg.points[step]
+                        let a = Map3DBaseMap.Point(x: pA.x, z: pA.z)
+                        let b = Map3DBaseMap.Point(x: pB.x, z: pB.z)
+                        let drewEnd = emitSpan(
+                            a: a, b: b, yA: pA.elevation, yB: pB.elevation,
+                            along: along, leftX: leftX, leftZ: leftZ,
+                            roadHalf: roadHalf, edgeHalf: edgeHalf, clearanceHalf: clearanceHalf,
+                            style: style, isElevated: segment.isElevated,
+                            trianglesPerQuad: trianglesPerQuad,
+                            tier: segment.lodTier,
+                            clearance: clearance,
+                            baseMapOverlap: activeBaseMap,
+                            triangleBudget: triangleBudget,
+                            depth: 0, drewAny: &drewAnyPartOfSegment, report: &report, sink: &sink
+                        )
+                        if report.truncatedByBudget { break }
+                        legEndedDrawn = (step == leg.points.count - 1) && drewEnd
                     }
-                    let t0 = cuts[step - 1], t1 = cuts[step]
-                    guard t1 - t0 > 1e-6 else { continue }
-                    let a = Map3DBaseMap.Point(x: start.x + dx * t0, z: start.z + dz * t0)
-                    let b = Map3DBaseMap.Point(x: start.x + dx * t1, z: start.z + dz * t1)
-                    let drewEnd = emitSpan(
-                        a: a, b: b, leftX: leftX, leftZ: leftZ,
-                        roadHalf: roadHalf, edgeHalf: edgeHalf, clearanceHalf: clearanceHalf,
-                        roadLift: roadLift, edgeLift: edgeLift,
-                        style: style, trianglesPerQuad: trianglesPerQuad,
-                        tier: segment.lodTier, clearance: clearance, triangleBudget: triangleBudget,
-                        depth: 0, drewAny: &drewAnyPartOfSegment, report: &report, sink: &sink
-                    )
                     if report.truncatedByBudget { break }
-                    legEndedDrawn = (step == cuts.count - 1) && drewEnd
+                    previousDirection = along
+                    previousWasDrawn = legEndedDrawn
                 }
                 if report.truncatedByBudget { break }
-                previousDirection = along
-                previousJoint = end
-                previousWasDrawn = legEndedDrawn
             }
 
             if drewAnyPartOfSegment {
@@ -324,22 +574,253 @@ public enum Map3DRoadLODOverlay {
         return report
     }
 
-    /// Emits one straight ribbon span `(a, b)`, adaptively subdividing spans
-    /// that touch a same-level railway track so only the intruding slice is omitted.
+    /// Groups clipped polyline legs into maximal continuous runs inside `bounds`.
+    private static func clippedRuns(
+        of projected: [Map3DBaseMap.Point],
+        to bounds: Map3DBaseMap.Bounds
+    ) -> [[Map3DBaseMap.Point]] {
+        var runs: [[Map3DBaseMap.Point]] = []
+        var current: [Map3DBaseMap.Point] = []
+        for index in 1..<projected.count {
+            guard let (start, end) = Map3DScene.Builder.clipSegment(projected[index - 1], projected[index], to: bounds) else {
+                if current.count >= 2 { runs.append(current) }
+                current.removeAll(keepingCapacity: true)
+                continue
+            }
+            let dx = end.x - start.x, dz = end.z - start.z
+            guard (dx * dx + dz * dz).squareRoot() >= minimumSegmentLength else {
+                if current.count >= 2 { runs.append(current) }
+                current.removeAll(keepingCapacity: true)
+                continue
+            }
+            if let last = current.last, abs(last.x - start.x) < 1e-4, abs(last.z - start.z) < 1e-4 {
+                current.append(end)
+            } else {
+                if current.count >= 2 { runs.append(current) }
+                current = [start, end]
+            }
+        }
+        if current.count >= 2 { runs.append(current) }
+        return runs
+    }
+
+    private struct SampledLeg {
+        let direction: (x: Double, z: Double)
+        let points: [Map3DRoadLODProfile.Sample]
+    }
+
+    /// Samples a continuous clipped run at original vertices, 64 m ground-grid
+    /// crossings, and `<= 24 m` sub-intervals, levels each sample transversely
+    /// (`max(center, left, right)`), applies bidirectional `slop-taipei` grade
+    /// capping, and drops strictly redundant collinear sub-samples on flat legs
+    /// without ever dipping below the raw terrain floor.
+    private static func sampleAndSmoothRun<Sink: RoadLODSink>(
+        _ run: [Map3DBaseMap.Point],
+        clearanceHalf: Double,
+        maxGrade: Float,
+        baseOffset: Float,
+        originX: Double,
+        originY: Double,
+        sink: inout Sink
+    ) -> (legs: [SampledLeg], samples: [Map3DRoadLODProfile.Sample]) {
+        guard run.count >= 2 else { return ([], []) }
+
+        // Precompute unit directions for each leg of the continuous run.
+        var legDirs: [(x: Double, z: Double)] = []
+        var legLengths: [Double] = []
+        legDirs.reserveCapacity(run.count - 1)
+        legLengths.reserveCapacity(run.count - 1)
+        for index in 1..<run.count {
+            let a = run[index - 1], b = run[index]
+            let dx = b.x - a.x, dz = b.z - a.z
+            let len = (dx * dx + dz * dz).squareRoot()
+            if len > 1e-9 {
+                legDirs.append((dx / len, dz / len))
+                legLengths.append(len)
+            } else {
+                legDirs.append((1, 0))
+                legLengths.append(0)
+            }
+        }
+
+        func transverseFloor(at p: Map3DBaseMap.Point, dirs: [(x: Double, z: Double)]) -> Float {
+            var highest = sink.ground(x: Float(p.x), z: Float(p.z))
+            for dir in dirs {
+                let lx = dir.z, lz = -dir.x
+                let leftG = sink.ground(x: Float(p.x + lx * clearanceHalf), z: Float(p.z + lz * clearanceHalf))
+                let rightG = sink.ground(x: Float(p.x - lx * clearanceHalf), z: Float(p.z - lz * clearanceHalf))
+                if leftG > highest { highest = leftG }
+                if rightG > highest { highest = rightG }
+            }
+            return highest
+        }
+
+        var rawPoints: [Map3DBaseMap.Point] = []
+        var alongs: [Double] = []
+        var rawFloors: [Float] = []
+        var vertexSampleIndices: [Int] = []
+        vertexSampleIndices.reserveCapacity(run.count)
+
+        var cumulativeAlong = 0.0
+        let firstPoint = run[0]
+        rawPoints.append(firstPoint)
+        alongs.append(0)
+        rawFloors.append(transverseFloor(at: firstPoint, dirs: [legDirs[0]]))
+        vertexSampleIndices.append(0)
+
+        for legIndex in 0..<(run.count - 1) {
+            let a = run[legIndex], b = run[legIndex + 1]
+            let len = legLengths[legIndex]
+            let dir = legDirs[legIndex]
+            guard len >= minimumSegmentLength else {
+                vertexSampleIndices.append(rawPoints.count - 1)
+                continue
+            }
+            let cuts = denseSampleCuts(from: a, to: b, length: len, originX: originX, originY: originY)
+            // Interior samples strictly between 0 and 1.
+            for t in cuts.dropFirst().dropLast() {
+                let p = Map3DBaseMap.Point(x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t)
+                rawPoints.append(p)
+                alongs.append(cumulativeAlong + len * t)
+                rawFloors.append(transverseFloor(at: p, dirs: [dir]))
+            }
+            cumulativeAlong += len
+            let nextDir = legIndex + 1 < legDirs.count ? legDirs[legIndex + 1] : nil
+            let jointDirs = nextDir.map { [dir, $0] } ?? [dir]
+            rawPoints.append(b)
+            alongs.append(cumulativeAlong)
+            rawFloors.append(transverseFloor(at: b, dirs: jointDirs))
+            vertexSampleIndices.append(rawPoints.count - 1)
+        }
+
+        let smoothed = Map3DRoadLODProfile.smoothProfile(
+            along: alongs,
+            rawFloors: rawFloors,
+            maxGrade: maxGrade,
+            baseOffset: baseOffset
+        )
+        var allSamples: [Map3DRoadLODProfile.Sample] = []
+        allSamples.reserveCapacity(rawPoints.count)
+        for index in rawPoints.indices {
+            allSamples.append(Map3DRoadLODProfile.Sample(
+                x: rawPoints[index].x,
+                z: rawPoints[index].z,
+                along: alongs[index],
+                rawFloor: rawFloors[index],
+                elevation: smoothed[index]
+            ))
+        }
+
+        var legs: [SampledLeg] = []
+        legs.reserveCapacity(run.count - 1)
+        for legIndex in 0..<(run.count - 1) {
+            let first = vertexSampleIndices[legIndex]
+            let last = vertexSampleIndices[legIndex + 1]
+            guard last > first else { continue }
+            let simplified = simplifyLegSamples(
+                allSamples,
+                first: first,
+                last: last,
+                baseOffset: baseOffset
+            )
+            legs.append(SampledLeg(direction: legDirs[legIndex], points: simplified))
+        }
+        return (legs, allSamples)
+    }
+
+    /// Merges 64 m ground-grid/diagonal crossings with `<= 24 m` uniform
+    /// subdivisions so both terrain creases and smooth longitudinal curves are
+    /// faithfully captured.
+    private static func denseSampleCuts(
+        from a: Map3DBaseMap.Point,
+        to b: Map3DBaseMap.Point,
+        length: Double,
+        originX: Double,
+        originY: Double
+    ) -> [Double] {
+        let baseCuts = gridSplits(from: a, to: b, originX: originX, originY: originY)
+        var dense: [Double] = [0]
+        let maxStep = Map3DRoadLODProfile.maxSampleSpacing
+        for step in 1..<baseCuts.count {
+            let t0 = baseCuts[step - 1], t1 = baseCuts[step]
+            let subLen = (t1 - t0) * length
+            if subLen > maxStep {
+                let divisions = max(2, Int((subLen / maxStep).rounded(.up)))
+                for d in 1..<divisions {
+                    dense.append(t0 + (t1 - t0) * Double(d) / Double(divisions))
+                }
+            }
+            dense.append(t1)
+        }
+        return dense
+    }
+
+    /// Non-burial-preserving Douglas-Peucker simplification along one straight
+    /// leg: drops interior samples only when the linear chord stays within
+    /// `verticalBendTolerance` of the smoothed profile AND never dips below
+    /// any dropped sample's `rawFloor + baseOffset`.
+    private static func simplifyLegSamples(
+        _ samples: [Map3DRoadLODProfile.Sample],
+        first: Int,
+        last: Int,
+        baseOffset: Float
+    ) -> [Map3DRoadLODProfile.Sample] {
+        guard last - first > 1 else {
+            return Array(samples[first...last])
+        }
+        var keptIndices: [Int] = [first, last]
+        var stack: [(Int, Int)] = [(first, last)]
+        let tolerance = Map3DRoadLODProfile.verticalBendTolerance
+        while let (lo, hi) = stack.popLast() {
+            guard hi - lo > 1 else { continue }
+            let s0 = samples[lo].along, s1 = samples[hi].along
+            let span = s1 - s0
+            guard span > 1e-9 else { continue }
+            let y0 = samples[lo].elevation, y1 = samples[hi].elevation
+            var splitAt: Int?
+            var worstError: Float = 0
+            for idx in (lo + 1)..<hi {
+                let share = Float((samples[idx].along - s0) / span)
+                let chord = y0 + (y1 - y0) * share
+                let requiredFloor = samples[idx].rawFloor + baseOffset
+                let burial = requiredFloor - chord
+                let profileDev = abs(samples[idx].elevation - chord)
+                let error = max(profileDev, burial > 1e-4 ? tolerance + burial : 0)
+                if error > tolerance, error > worstError {
+                    worstError = error
+                    splitAt = idx
+                }
+            }
+            if let mid = splitAt {
+                keptIndices.append(mid)
+                stack.append((lo, mid))
+                stack.append((mid, hi))
+            }
+        }
+        keptIndices.sort()
+        return keptIndices.map { samples[$0] }
+    }
+
+    /// Emits one straight horizontally-leveled ribbon span `(a, b)`,
+    /// deduplicating against `baseMapOverlap` and respecting same-level railway
+    /// `clearance`, with adaptive subdivision only at boundary transitions.
     private static func emitSpan<Sink: RoadLODSink>(
         a: Map3DBaseMap.Point,
         b: Map3DBaseMap.Point,
+        yA: Float,
+        yB: Float,
+        along: (x: Double, z: Double),
         leftX: Double,
         leftZ: Double,
         roadHalf: Double,
         edgeHalf: Double?,
         clearanceHalf: Double,
-        roadLift: Float,
-        edgeLift: Float,
         style: Style,
+        isElevated: Bool,
         trianglesPerQuad: Int,
         tier: TaiwanOverlayRoadLODTier,
         clearance: Map3DTrackClearance.Grid?,
+        baseMapOverlap: BaseMapOverlapGrid?,
         triangleBudget: Int,
         depth: Int,
         drewAny: inout Bool,
@@ -350,38 +831,90 @@ public enum Map3DRoadLODOverlay {
             report.truncatedByBudget = true
             return false
         }
-        let middle = Map3DPoint(Float((a.x + b.x) / 2), 0, Float((a.z + b.z) / 2))
+        let middle = Map3DPoint(Float((a.x + b.x) * 0.5), 0, Float((a.z + b.z) * 0.5))
         if sink.shouldSkip(tier: tier, at: middle) { return false }
 
-        let checkCorners = ribbonCorners(a: a, b: b, leftX: leftX, leftZ: leftZ,
-                                         half: clearanceHalf, lift: roadLift, sink: &sink)
+        let spanLength = ((b.x - a.x) * (b.x - a.x) + (b.z - a.z) * (b.z - a.z)).squareRoot()
+        guard spanLength >= minimumSegmentLength else { return false }
+
+        // 1. Deduplicate against existing `addBaseMap` roads in near scenes.
+        if let baseMapOverlap {
+            let cov = baseMapOverlap.spanCoverage(
+                a: a, b: b, along: along, roadHalf: clearanceHalf, isElevated: isElevated
+            )
+            if cov.mid && cov.start && cov.end {
+                report.skippedByBaseMapOverlap += 1
+                return false
+            }
+            if cov.mid || cov.start || cov.end {
+                if depth < adaptiveSubdivideMaxDepth, spanLength >= adaptiveSubdivideMinLength * 2 {
+                    let mid = Map3DBaseMap.Point(x: (a.x + b.x) * 0.5, z: (a.z + b.z) * 0.5)
+                    let yMid = (yA + yB) * 0.5
+                    _ = emitSpan(
+                        a: a, b: mid, yA: yA, yB: yMid,
+                        along: along, leftX: leftX, leftZ: leftZ,
+                        roadHalf: roadHalf, edgeHalf: edgeHalf, clearanceHalf: clearanceHalf,
+                        style: style, isElevated: isElevated,
+                        trianglesPerQuad: trianglesPerQuad, tier: tier,
+                        clearance: clearance, baseMapOverlap: baseMapOverlap,
+                        triangleBudget: triangleBudget, depth: depth + 1,
+                        drewAny: &drewAny, report: &report, sink: &sink
+                    )
+                    if report.truncatedByBudget { return false }
+                    return emitSpan(
+                        a: mid, b: b, yA: yMid, yB: yB,
+                        along: along, leftX: leftX, leftZ: leftZ,
+                        roadHalf: roadHalf, edgeHalf: edgeHalf, clearanceHalf: clearanceHalf,
+                        style: style, isElevated: isElevated,
+                        trianglesPerQuad: trianglesPerQuad, tier: tier,
+                        clearance: clearance, baseMapOverlap: baseMapOverlap,
+                        triangleBudget: triangleBudget, depth: depth + 1,
+                        drewAny: &drewAny, report: &report, sink: &sink
+                    )
+                }
+                if cov.mid || (cov.start && cov.end) {
+                    report.skippedByBaseMapOverlap += 1
+                    return false
+                }
+            }
+        }
+
+        // 2. Build horizontally-leveled corners and verify same-level railway clearance.
+        let checkCorners = ribbonCorners(
+            a: a, b: b, yA: yA + style.groundLiftMetres, yB: yB + style.groundLiftMetres,
+            leftX: leftX, leftZ: leftZ, half: clearanceHalf
+        )
         guard checkCorners.allSatisfy({ $0.x.isFinite && $0.y.isFinite && $0.z.isFinite }) else { return false }
         if let clearance {
-            let yMin = min(checkCorners[0].y, checkCorners[1].y, checkCorners[2].y, checkCorners[3].y)
-            let yMax = max(checkCorners[0].y, checkCorners[1].y, checkCorners[2].y, checkCorners[3].y)
+            let yMin = min(checkCorners[0].y, checkCorners[2].y)
+            let yMax = max(checkCorners[0].y, checkCorners[2].y)
             if clearance.intrudesPolygon(
                 checkCorners, yMin: yMin, yMax: yMax,
                 radius: trackClearanceRadius, belowRail: belowRail
             ) {
-                let spanLength = ((b.x - a.x) * (b.x - a.x) + (b.z - a.z) * (b.z - a.z)).squareRoot()
-                if depth < clearanceSubdivideMaxDepth, spanLength >= clearanceSubdivideMinLength * 2 {
-                    let mid = Map3DBaseMap.Point(x: (a.x + b.x) / 2, z: (a.z + b.z) / 2)
+                if depth < adaptiveSubdivideMaxDepth, spanLength >= adaptiveSubdivideMinLength * 2 {
+                    let mid = Map3DBaseMap.Point(x: (a.x + b.x) * 0.5, z: (a.z + b.z) * 0.5)
+                    let yMid = (yA + yB) * 0.5
                     _ = emitSpan(
-                        a: a, b: mid, leftX: leftX, leftZ: leftZ,
+                        a: a, b: mid, yA: yA, yB: yMid,
+                        along: along, leftX: leftX, leftZ: leftZ,
                         roadHalf: roadHalf, edgeHalf: edgeHalf, clearanceHalf: clearanceHalf,
-                        roadLift: roadLift, edgeLift: edgeLift,
-                        style: style, trianglesPerQuad: trianglesPerQuad,
-                        tier: tier, clearance: clearance, triangleBudget: triangleBudget,
-                        depth: depth + 1, drewAny: &drewAny, report: &report, sink: &sink
+                        style: style, isElevated: isElevated,
+                        trianglesPerQuad: trianglesPerQuad, tier: tier,
+                        clearance: clearance, baseMapOverlap: baseMapOverlap,
+                        triangleBudget: triangleBudget, depth: depth + 1,
+                        drewAny: &drewAny, report: &report, sink: &sink
                     )
                     if report.truncatedByBudget { return false }
                     return emitSpan(
-                        a: mid, b: b, leftX: leftX, leftZ: leftZ,
+                        a: mid, b: b, yA: yMid, yB: yB,
+                        along: along, leftX: leftX, leftZ: leftZ,
                         roadHalf: roadHalf, edgeHalf: edgeHalf, clearanceHalf: clearanceHalf,
-                        roadLift: roadLift, edgeLift: edgeLift,
-                        style: style, trianglesPerQuad: trianglesPerQuad,
-                        tier: tier, clearance: clearance, triangleBudget: triangleBudget,
-                        depth: depth + 1, drewAny: &drewAny, report: &report, sink: &sink
+                        style: style, isElevated: isElevated,
+                        trianglesPerQuad: trianglesPerQuad, tier: tier,
+                        clearance: clearance, baseMapOverlap: baseMapOverlap,
+                        triangleBudget: triangleBudget, depth: depth + 1,
+                        drewAny: &drewAny, report: &report, sink: &sink
                     )
                 }
                 report.skippedByTrackClearance += 1
@@ -391,11 +924,15 @@ public enum Map3DRoadLODOverlay {
 
         let roadCorners = edgeHalf == nil
             ? checkCorners
-            : ribbonCorners(a: a, b: b, leftX: leftX, leftZ: leftZ,
-                            half: roadHalf, lift: roadLift, sink: &sink)
+            : ribbonCorners(
+                a: a, b: b, yA: yA + style.groundLiftMetres, yB: yB + style.groundLiftMetres,
+                leftX: leftX, leftZ: leftZ, half: roadHalf
+            )
         let edgeCorners = edgeHalf.map { half in
-            ribbonCorners(a: a, b: b, leftX: leftX, leftZ: leftZ,
-                          half: half, lift: edgeLift, sink: &sink)
+            ribbonCorners(
+                a: a, b: b, yA: yA + style.edgeLiftMetres, yB: yB + style.edgeLiftMetres,
+                leftX: leftX, leftZ: leftZ, half: half
+            )
         }
 
         var emittedHere = 0
@@ -423,29 +960,30 @@ public enum Map3DRoadLODOverlay {
         return false
     }
 
-    private static func ribbonCorners<Sink: RoadLODSink>(
+    /// Horizontally leveled ribbon quad corners: both edges at `a` share exact
+    /// elevation `yA` and both edges at `b` share exact elevation `yB`.
+    private static func ribbonCorners(
         a: Map3DBaseMap.Point,
         b: Map3DBaseMap.Point,
+        yA: Float,
+        yB: Float,
         leftX: Double,
         leftZ: Double,
-        half: Double,
-        lift: Float,
-        sink: inout Sink
+        half: Double
     ) -> [Map3DPoint] {
-        func lifted(_ x: Double, _ z: Double) -> Map3DPoint {
-            let fx = Float(x), fz = Float(z)
-            return Map3DPoint(fx, sink.ground(x: fx, z: fz) + lift, fz)
-        }
-        return [
-            lifted(a.x + leftX * half, a.z + leftZ * half),
-            lifted(a.x - leftX * half, a.z - leftZ * half),
-            lifted(b.x - leftX * half, b.z - leftZ * half),
-            lifted(b.x + leftX * half, b.z + leftZ * half),
+        [
+            Map3DPoint(Float(a.x + leftX * half), yA, Float(a.z + leftZ * half)),
+            Map3DPoint(Float(a.x - leftX * half), yA, Float(a.z - leftZ * half)),
+            Map3DPoint(Float(b.x - leftX * half), yB, Float(b.z - leftZ * half)),
+            Map3DPoint(Float(b.x + leftX * half), yB, Float(b.z + leftZ * half)),
         ]
     }
 
+    /// Horizontally leveled outer bevel triangle at `joint`, sharing exact
+    /// `baseElevation` with both adjoining ribbon quads (zero hillside tilt).
     private static func emitBevel<Sink: RoadLODSink>(
         at joint: Map3DBaseMap.Point,
+        baseElevation: Float,
         before: (x: Double, z: Double),
         after: (x: Double, z: Double),
         roadHalf: Double,
@@ -460,30 +998,26 @@ public enum Map3DRoadLODOverlay {
     ) -> Int {
         let left1 = (x: before.z, z: -before.x), left2 = (x: after.z, z: -after.x)
         let sign: Double = left1.x * after.x + left1.z * after.z < 0 ? 1.0 : -1.0
-        func triangle(half: Double, lift: Float) -> [Map3DPoint] {
+        func triangle(half: Double, y: Float) -> [Map3DPoint] {
             let o1x = joint.x + left1.x * sign * half, o1z = joint.z + left1.z * sign * half
             let o2x = joint.x + left2.x * sign * half, o2z = joint.z + left2.z * sign * half
-            let jx = Float(joint.x), jz = Float(joint.z)
-            let p1x = Float(o1x), p1z = Float(o1z)
-            let p2x = Float(o2x), p2z = Float(o2z)
             return [
-                Map3DPoint(jx, sink.ground(x: jx, z: jz) + lift, jz),
-                Map3DPoint(p1x, sink.ground(x: p1x, z: p1z) + lift, p1z),
-                Map3DPoint(p2x, sink.ground(x: p2x, z: p2z) + lift, p2z),
+                Map3DPoint(Float(joint.x), y, Float(joint.z)),
+                Map3DPoint(Float(o1x), y, Float(o1z)),
+                Map3DPoint(Float(o2x), y, Float(o2z)),
             ]
         }
-        let checkTri = triangle(half: edgeHalf ?? roadHalf, lift: roadLift)
+        let roadY = baseElevation + roadLift
+        let checkTri = triangle(half: edgeHalf ?? roadHalf, y: roadY)
         guard checkTri.allSatisfy({ $0.x.isFinite && $0.y.isFinite && $0.z.isFinite }) else { return 0 }
         if let clearance {
-            let yMin = min(checkTri[0].y, checkTri[1].y, checkTri[2].y)
-            let yMax = max(checkTri[0].y, checkTri[1].y, checkTri[2].y)
-            if clearance.intrudesPolygon(checkTri, yMin: yMin, yMax: yMax,
+            if clearance.intrudesPolygon(checkTri, yMin: roadY, yMax: roadY,
                                          radius: trackClearanceRadius, belowRail: belowRail) {
                 return 0
             }
         }
-        let roadTri = edgeHalf == nil ? checkTri : triangle(half: roadHalf, lift: roadLift)
-        let edgeTri = edgeHalf.map { triangle(half: $0, lift: edgeLift) }
+        let roadTri = edgeHalf == nil ? checkTri : triangle(half: roadHalf, y: roadY)
+        let edgeTri = edgeHalf.map { triangle(half: $0, y: baseElevation + edgeLift) }
         var emitted = 0
         sink.appendRibbon(tier: tier, at: Map3DPoint(Float(joint.x), 0, Float(joint.z))) { mesh in
             if let edgeTri, let edgeColour {
@@ -569,8 +1103,10 @@ extension Map3DScene.Builder: RoadLODSink {
 
 extension Map3DScene.Builder {
     /// Decision 1787: lays active L5 Taiwan road LOD polylines into the scene's
-    /// `.base` chunk meshes with per-tier ``Map3DFarDetail`` ranking, railway
-    /// structure-gauge clearance, and a strict triangle budget.
+    /// `.base` chunk meshes with transverse leveling, bidirectional grade
+    /// smoothing, near-scene `addBaseMap` overlap deduplication, per-tier
+    /// ``Map3DFarDetail`` ranking, railway structure-gauge clearance, and a
+    /// strict triangle budget.
     ///
     /// Returns an empty report immediately with zero allocations when outside
     /// Taiwan, when the overlay switch is off, or when the loaded pack carries
@@ -610,6 +1146,12 @@ extension Map3DScene.Builder {
 
         let grid = trackClearanceGrid()
         let clearance = grid.segments.isEmpty ? nil : grid
+        let baseMapOverlap: Map3DRoadLODOverlay.BaseMapOverlapGrid? = state.baseMap.roadLines.isEmpty
+            ? nil
+            : Map3DRoadLODOverlay.BaseMapOverlapGrid(
+                roadLines: state.baseMap.roadLines,
+                roadDecks: state.baseMap.roadDecks
+            )
         let savedTarget = target
         let savedSizing = sizing
         target = .base
@@ -625,6 +1167,7 @@ extension Map3DScene.Builder {
             originY: originY,
             region: region,
             clearance: clearance,
+            baseMapOverlap: baseMapOverlap,
             triangleBudget: triangleBudget,
             sink: &self
         )
