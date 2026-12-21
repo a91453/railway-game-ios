@@ -24,6 +24,16 @@ final class RealDepotTrackDumpTests: XCTestCase {
         "danhai": (RealLineDepotSite.danhai, { try RealLineAcquisitionTests.game(round: "ntdlrt:V", side: 1 << 21, heights: true) }, ["ntdlrt:V"]),
         "kikugaoka": (RealLineDepotSite.kikugaoka, { try KitakyushuMonorailSaleTests.kokuraSession() }, [KitakyushuMonorailSaleTests.id]),
         "ishiyagawa": (RealLineDepotSite.ishiyagawa, { try KansaiRailwaysTests.kansai(rules: .realistic) }, KansaiWave2AHanshinKintetsuTests.ids),
+        // Decision 1767: Taitung's and Hualien's, and Tomiai's lead.
+        "taitung": (
+            RealLineDepotSite.taitung,
+            { try RealLineAcquisitionTests.game(round: "臺東線", balance: Money(1_000_000_000_000), side: 1 << 24, heights: true) }, [RealBranchLine.taitungLine]
+        ),
+        "hualien": (
+            RealLineDepotSite.hualien,
+            { try RealLineAcquisitionTests.game(round: "北迴線", balance: Money(1_000_000_000_000), side: 1 << 23, heights: true) }, [RealBranchLine.northLinkLine]
+        ),
+        "tomiai": (RealLineDepotSite.tomiai, { try TimetableCheckupAllBoughtTests.fukuoka(rules: .realistic) }, ["kyushushinkansen:KS"]),
     ]
 
     func testDumpTheDepotTrack() throws {

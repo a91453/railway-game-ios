@@ -93,6 +93,23 @@ final class KyushuShinkansenTests: XCTestCase {
         XCTAssertEqual(RealBranchLine.platformLength(cars: 8, of: .highSpeed, real: true), 200 * WorldCoordinate.unitsPerMetre, "eight 25 m cars")
     }
 
+    /// Decision 1767 (TOMIAI-LEAD-OVER-GRADE): the wye of the Kumamoto
+    /// General Depot at Tomiai stands 2.2 km from its yard's platforms,
+    /// beyond a depot's own 3 % (``RealLineDepotLayout/depotGradeReach``),
+    /// so its arms keep the line's 25 ‰: the arm off the second track fell
+    /// 28 ‰ (13.8 m to 10.9 m in 106 m, at 32.7165, 130.6742). The
+    /// placement audit's R4 on the line bought alone finds nothing over.
+    func testTheTomiaiWyeKeepsTheLinesGrade() throws {
+        let session = try FukuokaRailwaysTests.fukuoka(balance: RelayKamomeTests.everyLine)
+        let real = try XCTUnwrap(session.buyableRealLines.first { $0.id == Self.id })
+        XCTAssertTrue(session.acquireRealLine(session.realLineOffer(for: real)), session.message?.text ?? "")
+        let world = session.world
+        let depots = world.stations.filter(\.isDepot).map(\.name)
+        XCTAssertTrue(depots.contains("熊本綜合車輛所"), "\(depots)")
+        let steep = Map3DPlacementAuditTests.overGrade(world: world, snapshot: world.railwaySnapshot(), grades: [Self.id: real.rulingGrade])
+        XCTAssertEqual(steep, [], "edges over the line's grade away from a depot")
+    }
+
     /// Bought alone from a new game's four tiles round central Fukuoka:
     /// all twelve stations with their real platforms (Sendai at ground level,
     /// the other eleven on viaducts; 400 m at Hakata, 200 m elsewhere), the

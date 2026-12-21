@@ -130,6 +130,14 @@ final class RealDepotOSMAlignmentTests: XCTestCase {
         try Self.assertStandsOnItsRealTracks("danhai")
     }
 
+    func testTaitungStandsOnItsRealTracks() throws {
+        try Self.assertStandsOnItsRealTracks("taitung")
+    }
+
+    func testHualienStandsOnItsRealTracks() throws {
+        try Self.assertStandsOnItsRealTracks("hualien")
+    }
+
     /// Decision 1694's check of the depot `name`: each of its platforms'
     /// ends and middle within ``nearest`` metres of one real stabling
     /// track, a track to each platform; each as that track stands (on the
@@ -295,6 +303,15 @@ final class RealDepotOSMAlignmentTests: XCTestCase {
         "neihu": (RealLineDepotSite.neihuOnRealTracks, { try RealLineAcquisitionTests.game(round: "trtc:BR", side: 1 << 21, heights: true) }, ["trtc:BR"]),
         "muzha": (RealLineDepotSite.muzhaOnRealTracks, { try RealLineAcquisitionTests.game(round: "trtc:BR", side: 1 << 21, heights: true) }, ["trtc:BR"]),
         "danhai": (RealLineDepotSite.danhaiOnRealTracks, { try RealLineAcquisitionTests.game(round: "ntdlrt:V", side: 1 << 21, heights: true) }, ["ntdlrt:V"]),
+        // Decision 1767: on the maps the depot reports buy the two lines on.
+        "taitung": (
+            RealLineDepotSite.taitungOnRealTracks,
+            { try RealLineAcquisitionTests.game(round: "臺東線", balance: Money(1_000_000_000_000), side: 1 << 24, heights: true) }, [RealBranchLine.taitungLine]
+        ),
+        "hualien": (
+            RealLineDepotSite.hualienOnRealTracks,
+            { try RealLineAcquisitionTests.game(round: "北迴線", balance: Money(1_000_000_000_000), side: 1 << 23, heights: true) }, [RealBranchLine.northLinkLine]
+        ),
     ]
 
     /// Where a point of `frame`'s world is: latitude, longitude.
