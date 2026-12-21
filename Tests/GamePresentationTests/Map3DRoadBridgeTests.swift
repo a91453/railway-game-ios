@@ -591,6 +591,41 @@ final class Map3DRoadBridgeTests: XCTestCase {
         XCTAssertGreaterThan(rampAt510, 4.5)
         XCTAssertEqual(builder.roadRise(at: Point(x: 510, z: 500), along: (0, 1), onDeck: false).rise, 0, accuracy: 0.01)
     }
+
+    /// Decision 1764: a side street that, lifted to meet a ramp, would stand
+    /// more than 2 m over another street on the ground where that one
+    /// meets it stays on the ground (decision 607's step at the ramp, not
+    /// a new one in the street, where Taipei Main Station's buses turned
+    /// 3.5 m up and down); one that has come down to within 2 m by then is
+    /// lifted as before.
+    func testASideStreetIsNotLiftedToAStepOverAnotherStreet() throws {
+        typealias Point = Map3DBaseMap.Point
+        let world = try flatWorld(track: false)
+        // The same ramp as above, and two side streets off it: at x = 530
+        // (the ramp some 4 m up) with a street ending on it 12 m on, and at
+        // x = 540 with one ending on it 45 m on, where it is nearly down.
+        var builder = built(world, roads: [
+            road([(350, 420), (350, 580)]),
+            road([(200, 500), (500, 500)], level: 1),
+            road([(500, 500), (510, 500), (550, 500), (700, 500)]),
+            road([(530, 500), (530, 580)], kind: .tertiary),
+            road([(515, 512), (530, 512)], kind: .minor),
+            road([(540, 500), (540, 580)], kind: .tertiary),
+            road([(555, 545), (540, 545)], kind: .minor),
+        ])
+        let rampAt530 = builder.roadRise(at: Point(x: 530, z: 500), along: (1, 0), onDeck: false).rise
+        let rampAt540 = builder.roadRise(at: Point(x: 540, z: 500), along: (1, 0), onDeck: false).rise
+        XCTAssertTrue(Map3DRoadBridges.sideStreetRise.contains(rampAt530) && Map3DRoadBridges.sideStreetRise.contains(rampAt540), "\(rampAt530), \(rampAt540)")
+        let plateau = Map3DRoadBridges.half(.secondary, ramp: false)
+        let grade = Map3DRoadBridges.sideStreetGrade(.tertiary)
+        XCTAssertGreaterThan(rampAt530 - grade * (12 - plateau), Map3DRoadBridges.sideStreetStep, "lifted, it would stand a step over the street at 12 m")
+        XCTAssertEqual(builder.roadRise(at: Point(x: 530, z: 505), along: (0, 1), onDeck: false).rise, 0, accuracy: 0.01, "so it stays on the ground")
+        XCTAssertEqual(builder.roadRise(at: Point(x: 530, z: 512), along: (0, 1), onDeck: false).rise, 0, accuracy: 0.01)
+        XCTAssertLessThan(rampAt540 - grade * (45 - plateau), Map3DRoadBridges.sideStreetStep)
+        XCTAssertEqual(builder.roadRise(at: Point(x: 540, z: 500), along: (0, 1), onDeck: false).rise, rampAt540, accuracy: 0.05, "lifted to meet the ramp")
+        XCTAssertEqual(builder.roadRise(at: Point(x: 540, z: 520), along: (0, 1), onDeck: false).rise,
+                       max(0, rampAt540 - grade * (20 - plateau)), accuracy: 0.05, "and down at its grade")
+    }
 }
 
 /// Decision 391 on the real map, beside the memory test that opens the

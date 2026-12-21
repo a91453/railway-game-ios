@@ -55,6 +55,12 @@ extension Map3DRoadBridges {
     /// higher passes under.
     static let sideStreetRise: ClosedRange<Float> = 0.5...4.5
 
+    /// Decision 1764: the step over another street on the ground, metres,
+    /// past which a side street is not lifted to meet a ramp after all and
+    /// keeps decision 607's step at the ramp instead (2 m measured best of
+    /// 0.5 to 3 m on the high-speed demo's interchanges and the bus audit).
+    static let sideStreetStep: Float = 2
+
     /// Decision 1065: the grade each road class falls back to the ground at
     /// from a ramp junction: steep enough to land quickly without taking away
     /// street trees or bus stops, yet within each class's D11 grade limit
@@ -485,7 +491,66 @@ extension Map3DScene.Builder {
                 }
             }
         }
-        for join in best.values.sorted(by: { ($0.point.x, $0.point.z, $0.height) < ($1.point.x, $1.point.z, $1.height) }) {
+        var joins = best.values.sorted(by: { ($0.point.x, $0.point.z, $0.height) < ($1.point.x, $1.point.z, $1.height) })
+        // Decision 1764: a side street lifted where it meets another street
+        // on the ground stands a step over it (Taipei Main Station's buses,
+        // 3.5 m over a street they turn into, 28 points off after decision
+        // 1065). Where the step would be more than
+        // ``Map3DRoadBridges/sideStreetStep`` it stays on the ground, as
+        // decision 607 had it; other side streets lifted there count at
+        // their own height.
+        var lifted: [String: [(join: Int, way: (from: Double, to: Double))]] = [:]
+        for (number, join) in joins.enumerated() {
+            for (segment, way) in zip(join.roads, join.ways) { lifted["\(segment.road) \(segment.index)", default: []].append((number, way)) }
+        }
+        // Roads a ramp or a deck lifts on its own: their height here is not
+        // known yet, so they are not judged.
+        var ramps = Set(result.ends.flatMap { $0.roads.map(\.road) })
+        ramps.formUnion(existingJoins.flatMap { $0.roads.map(\.road) })
+        func rise(of join: Map3DRoadBridges.Join, at out: Double) -> Float {
+            max(0, join.height - join.grade * max(0, Float(abs(out)) - join.plateau))
+        }
+        var kept: [Map3DRoadBridges.Join] = []
+        for (number, join) in joins.enumerated() {
+            let own = Set(join.roads.map(\.road))
+            var steps = false
+            for (segment, way) in zip(join.roads, join.ways) {
+                let line = grounds[segment.road].points
+                let a = line[segment.index - 1], b = line[segment.index]
+                guard distance(a, b) > 0.01 else { continue }
+                let low = Map3DRoadBridges.key(min(a.x, b.x) - pad, min(a.z, b.z) - pad)
+                let high = Map3DRoadBridges.key(max(a.x, b.x) + pad, max(a.z, b.z) + pad)
+                for row in low.row...high.row {
+                    for column in low.column...high.column {
+                        for (other, index) in result.groundCells[Map3DScene.ChunkKey(column: column, row: row)] ?? []
+                        where !own.contains(other) && !ramps.contains(other) {
+                            let points = grounds[other].points
+                            let c = points[index - 1], d = points[index]
+                            // Where they meet: shares of this segment and of the other.
+                            var meets: [(Double, Double)] = []
+                            if let share = Map3DRoadBridges.crossing(a, b, c, d), let there = Map3DRoadBridges.crossing(c, d, a, b) {
+                                meets.append((share, there))
+                            }
+                            // A street ending on it (a T junction).
+                            for (end, there) in [(c, 0.0), (d, 1.0)] {
+                                let on = Map3DRoadBridges.nearest(end, a, b)
+                                if on.distance <= 1 { meets.append((distance(on.point, a) / distance(a, b), there)) }
+                            }
+                            for (share, there) in meets {
+                                let out = way.from + (way.to - way.from) * share
+                                guard Float(abs(out)) > join.plateau + 1 else { continue }
+                                let otherRise = (lifted["\(other) \(index)"] ?? []).filter { $0.join != number }
+                                    .map { rise(of: joins[$0.join], at: $0.way.from + ($0.way.to - $0.way.from) * there) }.max() ?? 0
+                                if abs(rise(of: join, at: out) - otherRise) > Map3DRoadBridges.sideStreetStep { steps = true }
+                            }
+                        }
+                    }
+                }
+            }
+            if !steps { kept.append(join) }
+        }
+        joins = kept
+        for join in joins {
             let reach = Double(join.reach + join.half) + 4
             let low = Map3DRoadBridges.key(join.point.x - reach, join.point.z - reach)
             let high = Map3DRoadBridges.key(join.point.x + reach, join.point.z + reach)

@@ -122,7 +122,7 @@ public enum TractionPowerNeutralSectionAdvisor {
             return .ac25k50Hz
         case "dieselRailcar", "dieselExpress", "R100CK", "R200CK", "BLUE", "SUMMER", "STEAM", "ALISHAN",
              Map3DKyushuKiha185.key, Map3DKyushuKiha200.key220, Map3DKyushuAsoboy.key,
-             Map3DKyushuTamatebako.key, Map3DKyushuYufuinNoMori.key:
+             Map3DKyushuTamatebako.key, Map3DKyushuYufuinNoMori.key, Map3DKyushuKawasemiYamasemi.key:
             return .nonElectrified
         case "metroC341", "metroC371", "metroC381", "circular610", "kaohsiung", "taichungGreen", "wenhu",
              Map3DTrainSet.wenhuVAL256Key, Map3DTrainSet.wenhu370Key,

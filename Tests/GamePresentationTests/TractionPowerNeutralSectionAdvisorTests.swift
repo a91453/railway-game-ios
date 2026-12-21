@@ -225,6 +225,7 @@ final class TractionPowerNeutralSectionAdvisorTests: XCTestCase {
             ("SHANLAN", .ac25k60Hz),
             (Map3DKyushuTamatebako.key, .nonElectrified),
             (Map3DKyushuYufuinNoMori.key, .nonElectrified),
+            (Map3DKyushuKawasemiYamasemi.key, .nonElectrified),
             ("dieselExpress", .nonElectrified),
             ("R100CK", .nonElectrified),
             ("R200CK", .nonElectrified),

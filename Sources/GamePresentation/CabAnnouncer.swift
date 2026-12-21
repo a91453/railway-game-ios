@@ -452,7 +452,10 @@ public enum CabAnnouncer: Sendable {
     }
 
     /// Decision 1698: maps a PA speech language to the `DisplayLanguage` used
-    /// to resolve localized real-line names and service-tier suffixes.
+    /// to resolve localized real-line names and fallback train-type titles.
+    /// Decision 1776: skip-stop service-tier suffixes are resolved directly per
+    /// ``CabSpeechLanguage`` in ``formatServiceLabel(baseName:of:line:in:speechLanguage:)``
+    /// so Hong Kong Cantonese (`zh-HK`) does not inherit Taiwan's suffixes.
     static func displayLanguage(for speechLanguage: CabSpeechLanguage) -> DisplayLanguage {
         switch speechLanguage {
         case .zhTW, .zhHK: .traditionalChinese
@@ -522,7 +525,13 @@ public enum CabAnnouncer: Sendable {
         language: DisplayLanguage
     ) -> String? {
         if let lineID, let line = world.line(id: lineID) {
-            return formatServiceLabel(baseName: line.name, of: train, line: line, in: world, language: language)
+            return formatServiceLabel(
+                baseName: line.name,
+                of: train,
+                line: line,
+                in: world,
+                speechLanguage: CabSpeechLanguage(displayLanguage: language)
+            )
         }
         if let type = train.type {
             return type.title(in: language)
@@ -536,23 +545,32 @@ public enum CabAnnouncer: Sendable {
         in world: GameWorld,
         for speechLanguage: CabSpeechLanguage
     ) -> String? {
-        let targetDisplay = displayLanguage(for: speechLanguage)
         if let lineID, let line = world.line(id: lineID) {
             let localized = localizedLineName(of: line, in: world, for: speechLanguage)
-            return formatServiceLabel(baseName: localized, of: train, line: line, in: world, language: targetDisplay)
+            return formatServiceLabel(
+                baseName: localized,
+                of: train,
+                line: line,
+                in: world,
+                speechLanguage: speechLanguage
+            )
         }
         if let type = train.type {
-            return type.title(in: targetDisplay)
+            return type.title(in: displayLanguage(for: speechLanguage))
         }
         return nil
     }
 
+    /// Decision 1776: formats `baseName` with any skip-stop service-tier suffix
+    /// for `speechLanguage`. Hong Kong Cantonese (`zh-HK`) keeps the clean line
+    /// name as MTR announcements do, without Taiwan's 「直達車」/「快速列車」
+    /// suffixes.
     private static func formatServiceLabel(
         baseName: String,
         of train: Train,
         line: ServiceLine,
         in world: GameWorld,
-        language: DisplayLanguage
+        speechLanguage: CabSpeechLanguage
     ) -> String {
         if let patternIndex = world.assignedPattern(of: train.id),
            line.patterns.indices.contains(patternIndex)
@@ -560,17 +578,14 @@ public enum CabAnnouncer: Sendable {
             let calls = line.patterns[patternIndex].calls
             let passes = calls.count >= 2 && calls.count < calls[calls.count - 1] - calls[0] + 1
             if passes {
-                let kind: String = switch (calls.count == 2, language) {
-                case (true, .traditionalChinese): "直達車"
-                case (true, .english): "Non-stop"
-                case (true, .japanese): "直通"
-                case (false, .traditionalChinese): "快速列車"
-                case (false, .english): "Express"
-                case (false, .japanese): "快速"
-                }
-                switch language {
-                case .english: return "\(baseName) \(kind)"
-                case .traditionalChinese, .japanese: return "\(baseName)\(kind)"
+                switch (calls.count == 2, speechLanguage) {
+                case (true, .zhTW): return "\(baseName)直達車"
+                case (false, .zhTW): return "\(baseName)快速列車"
+                case (_, .zhHK): return baseName
+                case (true, .enUS), (true, .fiFI): return "\(baseName) Non-stop"
+                case (false, .enUS), (false, .fiFI): return "\(baseName) Express"
+                case (true, .jaJP): return "\(baseName)直通"
+                case (false, .jaJP): return "\(baseName)快速"
                 }
             }
         }

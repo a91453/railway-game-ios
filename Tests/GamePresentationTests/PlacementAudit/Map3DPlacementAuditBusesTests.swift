@@ -64,8 +64,13 @@ final class Map3DPlacementAuditBusesTests: XCTestCase {
     /// 2026-11-29, where the roads drawn themselves part (two roads joined
     /// at different heights, a lane with no road drawn under it). On
     /// `main` before, in the same order: 16,233, 407, 299, 1,159 and 431.
-    /// It may only go down.
-    static let ceilings = ["Hong Kong Mid-Levels": 1_123, "Rovaniemi E75": 148, "Taipei Muzha": 6, "Fukuoka Tenjin": 302, "Taipei Main Station": 54]
+    /// It may only go down. Decision 1764 (2026-12-21): `main` had come to
+    /// 1,045, 96, 0, 315 and 58, Fukuoka Tenjin and Taipei Main Station
+    /// over (a deck's end cut on one side only, decision 1182; a side
+    /// street lifted to a step over another, decision 1065); with both
+    /// put right, lowered to what it measured, the nightly run now
+    /// holding every place to it.
+    static let ceilings = ["Hong Kong Mid-Levels": 1_023, "Rovaniemi E75": 92, "Taipei Muzha": 0, "Fukuoka Tenjin": 70, "Taipei Main Station": 30]
     /// The audit's bound on the 99th percentile of the gap, metres.
     static let p99: Float = 0.15
 

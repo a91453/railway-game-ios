@@ -42,6 +42,10 @@ final class Map3DStudioStationPlacementTests: XCTestCase {
         let world: GameWorld
         /// The cells the track, the stations and the studies clear.
         let cleared: Set<Map3DScene.ChunkKey>
+        /// The cells the real building footprints avoid (``Map3DSceneAssembly``'s
+        /// `realClear`: station cells without `outlineOnlyCells`), so outlined
+        /// station houses suppress real footprints only through `underRailway`.
+        let realClear: Set<Map3DScene.ChunkKey>
 
         /// A place of the real world in the scene, on level ground.
         func point(latitude: Double, longitude: Double) -> Map3DPoint {
@@ -82,8 +86,11 @@ final class Map3DStudioStationPlacementTests: XCTestCase {
         builder.state.realTrains.realTrackLines = realTrains?.shownLanes ?? []
         builder.addViaducts()
         for cells in builder.addStationExteriors(snapshot, frame: frame).values { cleared.formUnion(cells) }
-        cleared.formUnion(builder.addStations(snapshot, frame: frame, shops: false))
-        return Scene(builder: builder, frame: frame, world: world, cleared: cleared)
+        let stationCells = builder.addStations(snapshot, frame: frame, shops: false)
+        cleared.formUnion(stationCells)
+        let realClear = stationCells.subtracting(builder.state.stations.outlineOnlyCells)
+        builder.indexTrackOutline()
+        return Scene(builder: builder, frame: frame, world: world, cleared: cleared, realClear: realClear)
     }
 
     /// The demo's game at a real station, its real lines laid 4 km each
@@ -305,6 +312,238 @@ final class Map3DStudioStationPlacementTests: XCTestCase {
         }
     }
 
+    /// The app's own real buildings drawn within `reach` metres of `centre`
+    /// under `Map3DSceneAssembly`'s `realClear` + `underRailway` rules
+    /// (``Map3DScene/Builder/addFootprints(_:clearOf:takenBy:)``).
+    static func drawnRealBuildings(of centre: Map3DPoint, within reach: Float, in scene: Scene,
+                                   tiles: FootprintTiles) -> [[Map3DPoint]] {
+        let builder = scene.builder
+        let metre = Builder.metre, cell = Double(Land.cellLength)
+        let x = builder.originX + Double(centre.x) * metre, y = builder.originY + Double(centre.z) * metre, r = Double(reach) * metre
+        let region = WorldRegion(minX: x - r, minY: y - r, maxX: x + r, maxY: y + r)
+        return Map3DFootprints(tiles: tiles, frame: scene.frame, region: region).buildings.compactMap { building in
+            guard let outline = building.rings.first, outline.count >= 3 else { return nil }
+            let cleared = outline.contains { scene.realClear.contains(Map3DScene.ChunkKey(column: Int(($0.x / cell).rounded(.down)), row: Int(($0.y / cell).rounded(.down)))) }
+            let ring = outline.map { builder.point(x: $0.x, y: $0.y, height: 0) }
+            return cleared || builder.underRailway(ring) ? nil : ring
+        }
+    }
+
+    // MARK: - Decision 1772: seven Taiwan studio stations aligned to their real building side
+
+    /// The seven Taiwan kit-placed studio stations whose side of the tracks
+    /// is anchored to their OpenStreetMap station building (decision 1772).
+    static let realSideAlignedStations: [(station: Map3DStudioStation, osmID: String)] = [
+        (.fenglin, "w509776363"),
+        (.fangliao, "w101917176"),
+        (.shuili, "w1004986902"),
+        (.fuli, "w747024863"),
+        (.guangfu, "w1434068725"),
+        (.chishang, "w299297063"),
+        (.yuli, "w646361636"),
+    ]
+
+    /// The kit house footprint nearest `station` in `scene`, its bounding box,
+    /// and the laid platform axis there.
+    static func kitHouse(near station: Map3DPoint, in scene: Scene) throws -> (corners: [Map3DPoint], box: Box, along: Map3DPoint, across: Map3DPoint) {
+        let footprints = scene.builder.state.stations.houseFootprints.map { $0.map(Self.flat) }
+        func middle(_ f: [Map3DPoint]) -> Map3DPoint { f.reduce(Map3DPoint(0, 0, 0)) { $0 + $1 } * (1 / Float(f.count)) }
+        let corners = try XCTUnwrap(
+            footprints.min(by: { (middle($0) - station).length < (middle($1) - station).length }),
+            "no kit house footprint near station"
+        )
+        XCTAssertLessThan((middle(corners) - station).length, Float(Map3DStationKit.realReach))
+        let box = Self.box(round: corners, along: corners[3] - corners[0])
+        let platforms = scene.builder.state.platforms.laidPlatforms.compactMap { Map3DStreetLife.Path($0.line) }
+        let nearest = try XCTUnwrap(platforms.map { $0.at($0.length / 2) }.min { ($0.point - station).length < ($1.point - station).length })
+        let axis = Self.flat(nearest.along).normalized ?? box.long
+        let across = Map3DPoint(-axis.z, 0, axis.x)
+        return (corners, box, axis, across)
+    }
+
+    /// Decision 1772: each of the seven aligned Taiwan studio stations stands
+    /// on the same side of the laid tracks as its OpenStreetMap building
+    /// (`taiwan.json`), within 25 m of the real building's centre, clear of
+    /// every track by at least the structure gauge half-width (2.2 m), and
+    /// suppresses the real station footprint via `stationOutlines` (2.8 m
+    /// margin) so no duplicate base-map building is drawn underneath it.
+    /// When both South-Link and Pingtung lines widen Fangliao to six platforms,
+    /// Fangliao still stays on the real south-west side, clear of all tracks,
+    /// with the real station building suppressed by `underRailway`.
+    func testSevenTaiwanStudioStationsStandOnTheirRealBuildingSideClearOfTrack() throws {
+        let lines: Set<String> = ["tra:JIJI", RealBranchLine.taitungLine, RealBranchLine.southLinkLine]
+        let (session, _) = try Map3DPlacementAuditTests.game(.taiwan, start: 0, buying: lines, owned: [])
+        let tiles = try FootprintTiles(
+            data: Data(contentsOf: Map3DRealTrainsTests.resources.appendingPathComponent("BaseMap/taiwan_buildings.pmtiles"),
+                       options: .alwaysMapped)
+        )
+        for (own, osmID) in Self.realSideAlignedStations {
+            let real = try XCTUnwrap(Map3DStationKit.stations.first { $0.id == own.rawValue }, "\(own)")
+            let scene = try Self.scene(latitude: real.latitude, longitude: real.longitude, in: session)
+            let station = scene.point(latitude: real.latitude, longitude: real.longitude)
+            let placed = try Self.kitHouse(near: station, in: scene)
+            let realOutline = try Self.outline(of: osmID, in: scene)
+            let realBox = Self.box(round: realOutline)
+
+            let modelAcross = (placed.box.centre - station).dot(placed.across)
+            let realAcross = (realBox.centre - station).dot(placed.across)
+            XCTAssertGreaterThan(modelAcross * realAcross, 0, "\(own.name): model across \(modelAcross) vs real \(realAcross)")
+
+            let centreDistance = (placed.box.centre - realBox.centre).length
+            XCTAssertLessThanOrEqual(centreDistance, 25, "\(own.name): centre \(centreDistance) m from OSM \(osmID)")
+
+            let track = scene.openTrack
+            XCTAssertFalse(track.isEmpty, own.name)
+            let nearestTrack = placed.box.corners.map { corner in
+                track.map { Self.distance(from: corner, to: $0) }.min() ?? .infinity
+            }.min() ?? .infinity
+            XCTAssertGreaterThanOrEqual(nearestTrack, Map3DStationExteriorsTests.gaugeHalf,
+                                        "\(own.name): nearest corner \(nearestTrack) m from track centre")
+
+            let coveredByOutline = scene.builder.state.stations.stationOutlines.contains { $0.overlaps(realOutline) }
+            XCTAssertTrue(coveredByOutline, "\(own.name): OSM \(osmID) must be covered by stationOutlines (2.8 m margin)")
+            XCTAssertTrue(scene.builder.underRailway(realOutline), "\(own.name): OSM \(osmID) must be suppressed by underRailway")
+
+            let drawn = Self.drawnRealBuildings(of: placed.box.centre, within: 150, in: scene, tiles: tiles)
+            for ring in drawn {
+                XCTAssertFalse(Self.overlap(ring, placed.corners), "\(own.name): drawn real building overlaps studio house")
+                XCTAssertFalse(Self.overlap(ring, realOutline), "\(own.name): drawn real building overlaps OSM station \(osmID)")
+            }
+        }
+
+        // Wide six-platform interchange at Fangliao (South-Link + Pingtung):
+        // catalog-relative side selection keeps Fangliao on the real south-west
+        // side rather than flipping back north-east when the longest platform
+        // lies further south-west than the real station building.
+        let pingtungBundle = try XCTUnwrap(session.realLineBundles.first { bundle in
+            bundle.lines.contains { $0.id == RealBranchLine.pingtungLine }
+        })
+        XCTAssertTrue(session.acquireRealLines(session.realLineBundleOffer(for: pingtungBundle)))
+        let fangliao = try XCTUnwrap(Map3DStationKit.stations.first { $0.id == Map3DStudioStation.fangliao.rawValue })
+        let wideScene = try Self.scene(latitude: fangliao.latitude, longitude: fangliao.longitude, in: session)
+        let fangliaoPoint = wideScene.point(latitude: fangliao.latitude, longitude: fangliao.longitude)
+        let widePlaced = try Self.kitHouse(near: fangliaoPoint, in: wideScene)
+        let fangliaoReal = try Self.outline(of: "w101917176", in: wideScene)
+        let fangliaoRealBox = Self.box(round: fangliaoReal)
+        XCTAssertGreaterThan((widePlaced.box.centre - fangliaoPoint).dot(widePlaced.across)
+                             * (fangliaoRealBox.centre - fangliaoPoint).dot(widePlaced.across),
+                             0, "Fangliao (6 platforms) stays on the real south-west side")
+        let wideNearest = widePlaced.box.corners.map { corner in
+            wideScene.openTrack.map { Self.distance(from: corner, to: $0) }.min() ?? .infinity
+        }.min() ?? .infinity
+        XCTAssertGreaterThanOrEqual(wideNearest, Map3DStationExteriorsTests.gaugeHalf, "Fangliao (6 platforms) clear of tracks")
+        XCTAssertTrue(wideScene.builder.underRailway(fangliaoReal), "Fangliao (6 platforms) suppresses real station footprint")
+    }
+
+    /// Decision 1772: when a freight facility is built at Chishang, the
+    /// freight yard stands on the opposite side of the tracks from the
+    /// real-side station house and does not overlap the house's footprint.
+    func testChishangFreightYardStandsOppositeTheRealSideStationHouse() throws {
+        let (session, _) = try Map3DPlacementAuditTests.game(.taiwan, start: 0, buying: [RealBranchLine.taitungLine], owned: [])
+        let chishang = try XCTUnwrap(Map3DStationKit.stations.first { $0.id == Map3DStudioStation.chishang.rawValue })
+        let chishangGame = try XCTUnwrap(session.world.stations.first { $0.name == "池上" }, "Chishang station on Taitung Line")
+        try session.world.buildFreightFacility(at: chishangGame.id)
+
+        let scene = try Self.scene(latitude: chishang.latitude, longitude: chishang.longitude, in: session)
+        let station = scene.point(latitude: chishang.latitude, longitude: chishang.longitude)
+        let houseFront = try XCTUnwrap(
+            scene.builder.state.stations.stationFronts.min { ($0.centre - station).length < ($1.centre - station).length }
+        )
+        let yard = try XCTUnwrap(scene.builder.state.freight.freightYardPlaces.first { $0.station == chishangGame.id })
+        let realOutline = try Self.outline(of: "w299297063", in: scene)
+        let realBox = Self.box(round: realOutline)
+
+        let platforms = scene.builder.state.platforms.laidPlatforms.compactMap { Map3DStreetLife.Path($0.line) }
+        let nearest = try XCTUnwrap(platforms.map { $0.at($0.length / 2) }.min { ($0.point - station).length < ($1.point - station).length })
+        let axis = Self.flat(nearest.along).normalized ?? Map3DPoint(1, 0, 0)
+        let across = Map3DPoint(-axis.z, 0, axis.x)
+
+        let houseAcross = (Self.flat(houseFront.centre) - station).dot(across)
+        let realAcross = (realBox.centre - station).dot(across)
+        let yardAcross = (Self.flat(yard.centre) - station).dot(across)
+        XCTAssertGreaterThan(houseAcross * realAcross, 0, "Chishang house stands on the real south-east side")
+        XCTAssertLessThan(houseAcross * yardAcross, 0, "Chishang freight yard stands on the opposite north-west side")
+        XCTAssertLessThan(houseFront.forward.dot(yard.forward), -0.9, "freight yard faces away from the station house")
+
+        let houseCorners = Map3DMesh.footprint(centre: Self.flat(houseFront.centre), forward: houseFront.forward,
+                                               length: houseFront.depth, width: houseFront.wide).map(Self.flat)
+        let yardCorners = Map3DMesh.footprint(centre: Self.flat(yard.centre), forward: yard.forward,
+                                              length: Map3DFreightYard.depth, width: Map3DFreightYard.length).map(Self.flat)
+        XCTAssertFalse(Self.overlap(houseCorners, yardCorners), "freight yard must not overlap the station house footprint")
+    }
+
+    /// Decision 1772: `realHouseCoordinate` covers exactly the seven aligned
+    /// Taiwan stations (each point inside its `taiwan.json` OSM outline); side
+    /// selection is invariant when track direction reverses and safely falls
+    /// back to the opposite side when a blocking track occupies the real side.
+    func testRealHouseSideIsDirectionInvariantAndFallsBackWhenBlocked() throws {
+        let configured = Set(Map3DStudioStation.allCases.filter { $0.realHouseCoordinate != nil })
+        XCTAssertEqual(configured, Set(Self.realSideAlignedStations.map(\.station)))
+
+        // Each configured coordinate lies inside its OSM building outline.
+        let osmBuildings = try Self.osm.get().buildings
+        for (own, osmID) in Self.realSideAlignedStations {
+            let coord = try XCTUnwrap(own.realHouseCoordinate, own.name)
+            let building = try XCTUnwrap(osmBuildings.first { $0.id == osmID }, osmID)
+            let ring = try XCTUnwrap(building.rings?.first, osmID)
+            let anchor = try XCTUnwrap(GeoAnchor(latitudeDegrees: coord.latitude, longitudeDegrees: coord.longitude))
+            let frame = try XCTUnwrap(RealWorldFrame(world: GameWorld.newGame(anchor: anchor)))
+            let pts = ring.map { p -> Map3DPoint in
+                let wp = frame.worldPosition(latitude: p[0], longitude: p[1])
+                return Map3DPoint(Float(wp.x / Builder.metre), 0, Float(wp.y / Builder.metre))
+            }
+            let targetWp = frame.worldPosition(latitude: coord.latitude, longitude: coord.longitude)
+            let targetPt = Map3DPoint(Float(targetWp.x / Builder.metre), 0, Float(targetWp.y / Builder.metre))
+            XCTAssertEqual(Map3DStationExterior.distance(from: targetPt, to: pts), 0,
+                           "\(own.name): realHouseCoordinate should sit inside OSM \(osmID)")
+        }
+
+        // Direction invariance and blocked-side fallback at Fenglin.
+        let fenglin = try XCTUnwrap(Map3DStationKit.stations.first { $0.id == Map3DStudioStation.fenglin.rawValue })
+        let anchor = try XCTUnwrap(GeoAnchor(latitudeDegrees: fenglin.latitude, longitudeDegrees: fenglin.longitude))
+        let world = GameWorld.newGame(anchor: anchor)
+        let frame = try XCTUnwrap(RealWorldFrame(world: world))
+        let at = frame.worldPosition(latitude: fenglin.latitude, longitude: fenglin.longitude)
+        let reach = 400 * Double(WorldCoordinate.unitsPerMetre)
+        let region = WorldRegion(minX: at.x - reach, minY: at.y - reach, maxX: at.x + reach, maxY: at.y + reach)
+        let axisNNE = Map3DPoint(0.4226, 0, -0.9063) // ~25° NNE along Taitung Line at Fenglin
+
+        func placeFenglin(reversed: Bool, blockRealSide: Bool) throws -> Map3DPoint {
+            var builder = Builder(originX: at.x.rounded(), originY: at.y.rounded(), region: region, world: world)
+            let along = reversed ? -axisNNE : axisNNE
+            let line = [along * (-80), along * 80]
+            let stationID = StationID(rawValue: 1)
+            builder.state.platforms.laidPlatforms = [
+                Builder.LaidPlatform(station: stationID, line: line, offset: -3.2, width: 3.2, structure: .surface),
+                Builder.LaidPlatform(station: stationID, line: line, offset: 3.2, width: 3.2, structure: .surface),
+            ]
+            builder.state.track.trackLines = [(points: line, kind: .surface)]
+            if blockRealSide {
+                // Place a parallel blocking track 14 m to ESE (outside the 5 m clear step
+                // from the platform edge, directly inside the 12 m building footprint).
+                let ese = Map3DPoint(-axisNNE.z, 0, axisNNE.x)
+                let blocking = stride(from: Float(-80), through: 80, by: 4).map { axisNNE * $0 + ese * 14 }
+                builder.state.track.trackLines.append((points: blocking, kind: .surface))
+            }
+            _ = builder.addStations(world.railwaySnapshot(), frame: frame, shops: false)
+            let front = try XCTUnwrap(builder.state.stations.stationFronts.first, "reversed=\(reversed), block=\(blockRealSide)")
+            return front.forward
+        }
+
+        let forwardNormal = try placeFenglin(reversed: false, blockRealSide: false)
+        let forwardReversed = try placeFenglin(reversed: true, blockRealSide: false)
+        let targetCoord = try XCTUnwrap(Map3DStudioStation.fenglin.realHouseCoordinate)
+        let targetWp = frame.worldPosition(latitude: targetCoord.latitude, longitude: targetCoord.longitude)
+        let expectedDir = Map3DPoint(Float((targetWp.x - at.x) / Builder.metre), 0, Float((targetWp.y - at.y) / Builder.metre)).normalized!
+
+        XCTAssertGreaterThan(forwardNormal.dot(expectedDir), 0.9, "normal direction faces real ESE building side")
+        XCTAssertGreaterThan(forwardReversed.dot(expectedDir), 0.9, "reversed direction still faces real ESE building side")
+        XCTAssertGreaterThan(forwardNormal.dot(forwardReversed), 0.99, "side selection is direction-invariant")
+
+        let forwardBlocked = try placeFenglin(reversed: false, blockRealSide: true)
+        XCTAssertLessThan(forwardBlocked.dot(expectedDir), -0.9, "blocked real side safely falls back to the clear opposite side")
+    }
+
     // MARK: - The report
 
     /// The study that stands a studio station where OpenStreetMap has it.
@@ -333,7 +572,10 @@ final class Map3DStudioStationPlacementTests: XCTestCase {
         // `STUDIO_STATION_PLACEMENT_DEMO=1`: every station in the demo's game
         // (quicker for a station whose line is not on sale).
         let demoOnly = ProcessInfo.processInfo.environment["STUDIO_STATION_PLACEMENT_DEMO"] != nil
-        let bought = demoOnly ? nil : try Map3DPlacementAuditTests.game(.taiwan, start: 0, buying: nil, owned: []).session
+        // `STUDIO_STATION_PLACEMENT_LINES=...`: comma-separated real line IDs
+        // to buy instead of every line on sale (quicker for a targeted subset).
+        let lines = (ProcessInfo.processInfo.environment["STUDIO_STATION_PLACEMENT_LINES"] ?? "").split(separator: ",").map(String.init)
+        let bought = demoOnly ? nil : try Map3DPlacementAuditTests.game(.taiwan, start: 0, buying: lines.isEmpty ? nil : Set(lines), owned: []).session
         let buildings = try Self.osm.get().buildings
         print("STUDIO-STATION\tcase\tname\tworld\tstood as\tmodel m\tmodel middle (lat, lon)\tfrom the station point: m (along/across)\tplatform's middle from the station point m\tnearest track m\tOSM buildings: middle to middle m (along/across), middle to outline m")
         for own in Map3DStudioStation.allCases where only.isEmpty || only.contains("\(own)") {
@@ -416,8 +658,13 @@ final class Map3DStudioStationPlacementTests: XCTestCase {
                 let realBox = Self.box(round: outline)
                 guard (realBox.centre - station).length < 250 else { continue }
                 let off = box.centre - realBox.centre
+                let modelAcross = (box.centre - station).dot(across)
+                let realAcross = (realBox.centre - station).dot(across)
+                let sameSide = (modelAcross > 0) == (realAcross > 0)
+                let covered = scene.builder.state.stations.stationOutlines.contains { $0.overlaps(outline) }
+                let suppressed = scene.builder.underRailway(outline)
                 let wanted = Self.realBuilding[own] == building.id
-                let text = "\(wanted ? "*" : "")\(building.id) \(building.name) \(String(format: "%.0f×%.0f", realBox.halfLong * 2, realBox.halfShort * 2)): \(split(off)), \(String(format: "%.1f", Map3DStationExterior.distance(from: box.centre, to: outline)))"
+                let text = "\(wanted ? "*" : "")\(building.id) \(building.name) \(String(format: "%.0f×%.0f", realBox.halfLong * 2, realBox.halfShort * 2)): \(split(off)), \(String(format: "%.1f", Map3DStationExterior.distance(from: box.centre, to: outline))), real=\(split(realBox.centre - station)), sameSide=\(sameSide ? "是" : "否"), covered=\(covered ? "是" : "否"), suppressed=\(suppressed ? "是" : "否")"
                 found.append((wanted ? -1 : off.length, text))
             }
             if let studyOutline {

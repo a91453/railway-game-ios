@@ -533,6 +533,11 @@ public enum Map3DTrainDoors {
         add(Map3DTokyu2020.key, meshes: ["head": "tokyu-2020-cab", "car": "tokyu-2020-mid",
                                          "panto": "tokyu-2020-mid-panto2", "centre": "tokyu-2020-mid-panto",
                                          "tail": "tokyu-2020-cab"], turning: back)
+        // Decision 1773: one passenger door a side on each Kawasemi Yamasemi
+        // KiHa 47 car; car 2 turns round at the tail.
+        add(Map3DKyushuKawasemiYamasemi.key,
+            meshes: ["head": "kyushu-kawasemi-kiha47-1", "tail": "kyushu-yamasemi-kiha47-2"],
+            turning: back)
         return table
     }()
 

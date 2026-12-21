@@ -392,6 +392,21 @@ public enum GarageTrainStories {
             ]
         ),
         Story(
+            key: Map3DKyushuKawasemiYamasemi.key,
+            tagline: Trilingual("Indigo & Pine-Green Sightseeing Duo", "靛藍與墨綠雙色觀光特急", "藍と深緑が映える2両の観光特急"),
+            summary: Trilingual(
+                "Converted from two KiHa 47 diesel railcars by designer Eiji Mitooka, Kawasemi (Car 1, royal indigo) and Yamasemi (Car 2, pine green) celebrate Kyushu's riverside kingfishers with gold crests and warm cedar interiors.",
+                "由水戶岡銳治操刀將兩輛キハ47 柴油客車改造而成：1 號車「翡翠」披上深邃靛藍、2 號車「山翡翠」換上松林墨綠，頂端金色雙鳥冠飾與木質內裝洋溢九州山溪風情。",
+                "水戸岡鋭治氏がキハ47形2両を改装したD&S列車。1号車「かわせみ」の深い藍色と2号車「やませみ」の松林の深緑、屋根の金色エンブレムと木目調の客室が九州の渓谷に映えます。"
+            ),
+            route: Trilingual("Kumamoto – Miyaji (Hohi Main Line)", "熊本 — 阿蘇 — 宮地（豐肥本線）", "熊本〜阿蘇〜宮地（豊肥本線）"),
+            era: Trilingual("2017–Present", "2017 年登場・九州觀光列車", "2017年〜運行中"),
+            highlights: [
+                Trilingual("Two contrasting KiHa 47 liveries coupled back to back: indigo Kawasemi and green Yamasemi", "藍綠雙色キハ47 背靠背固定兩輛編成，一眼辨認 1、2 號車", "藍の1号車と深緑の2号車が背中合わせに組まれた2両固定編成"),
+                Trilingual("Self-powered diesel cars cruise non-electrified mountain gradients to Aso and Miyaji", "柴油動力直登阿蘇外輪山，穿梭立野折返線與非電化區間", "非電化区間と立野スイッチバックを駆け抜けるディーゼル観光特急")
+            ]
+        ),
+        Story(
             key: Map3DKeikyuNew1000.key,
             tagline: Trilingual("Tokyo Bay's Scarlet Airport Flyer", "奔馳東京灣的赤紅京急電車", "羽田と都心を結ぶ赤い快特・京急新1000形"),
             summary: Trilingual(

@@ -46,12 +46,17 @@ extension Map3DRealTrains {
             // Decision 1164: and its local trains east of Miyaji the
             // KiHa 220, one car, those from the Oita side the KiHa 200's
             // two (``hohiKiha220Runs``, ``hohiKiha200Runs``).
+            // Decision 1773: the afternoon Kumamoto–Miyaji sightseeing round
+            // trip (``hohiKawasemiYamasemiRuns``) runs the two-car Kawasemi
+            // Yamasemi while the morning round trip (``hohiAsoboyRuns``)
+            // stays the four-car ASO BOY!.
             if id == "HH" {
                 let asoboy = Formation(key: Map3DKyushuAsoboy.key, cars: 4)
+                let kawasemi = Formation(key: Map3DKyushuKawasemiYamasemi.key, cars: Map3DKyushuKawasemiYamasemi.cars)
                 let kiha220 = Formation(key: Map3DKyushuKiha200.key220, cars: Map3DKyushuKiha200.cars220)
                 let kiha200 = Formation(key: Map3DKyushuKiha200.key, cars: Map3DKyushuKiha200.cars)
-                let runs = hohiAsoboyRuns.map { ($0, asoboy) } + hohiKiha220Runs.map { ($0, kiha220) }
-                    + hohiKiha200Runs.map { ($0, kiha200) }
+                let runs = hohiAsoboyRuns.map { ($0, asoboy) } + hohiKawasemiYamasemiRuns.map { ($0, kawasemi) }
+                    + hohiKiha220Runs.map { ($0, kiha220) } + hohiKiha200Runs.map { ($0, kiha200) }
                 return Formation(key: Map3DKyushuKiha185.key, cars: Map3DKyushuKiha185.cars,
                                  runs: Dictionary(uniqueKeysWithValues: runs))
             }
@@ -259,12 +264,17 @@ extension Map3DRealTrains {
     /// Shin-Yamaguchi only, stay the N700S's sixteen.
     static let sanyoMizuhoSakuraRuns: [Int] = [1] + Array(stride(from: 3, to: 49, by: 3)) + Array(stride(from: 50, to: 98, by: 3))
 
-    /// Decision 1152 (continued): the Hohi Line's ASO BOY! runs, by their
-    /// number in its day (`tools/fukuoka-map/build_hohi_line.py` `TRIPS`,
-    /// sorted by when they set off): its two round trips between Kumamoto
-    /// and Miyaji, among the Kyushu Odan's three between Kumamoto and
-    /// Oita.
-    static let hohiAsoboyRuns: Set<Int> = [4, 8, 11, 15]
+    /// Decision 1152 (continued) & decision 1773: the Hohi Line's morning
+    /// ASO BOY! round trip between Kumamoto and Miyaji (09:57 from Kumamoto,
+    /// 12:02 from Miyaji), by its number in the day
+    /// (`tools/fukuoka-map/build_hohi_line.py` `TRIPS`, sorted by departure).
+    static let hohiAsoboyRuns: Set<Int> = [4, 8]
+
+    /// Decision 1773: the Hohi Line's afternoon Kawasemi Yamasemi round trip
+    /// between Kumamoto and Miyaji (13:36 from Kumamoto, 15:48 from Miyaji),
+    /// two cars, sharing the Kumamoto–Miyaji sightseeing corridor with the
+    /// morning ASO BOY!.
+    static let hohiKawasemiYamasemiRuns: Set<Int> = [11, 15]
 
     /// Decision 1164: the Hohi Line's local runs between Miyaji and
     /// Bungo-Taketa, by their number in its day as ``hohiAsoboyRuns``: the
