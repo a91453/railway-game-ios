@@ -133,11 +133,17 @@ extension Map3DPlacementAuditBaseline {
     /// and the old start-0 log was not reread (UNVERIFIED). 熊本站's five
     /// D2 road steps over 3 m are real and players can see them; they
     /// are left for a later fix, which lowers D2 here to 11.
+    ///
+    /// Decision 1767 (2026-12-21): R4 1 → 0. The one edge over its grade
+    /// was the arm of the Tomiai depot's wye off the Kyushu Shinkansen's
+    /// second track (28 ‰ on the line's 25 ‰, 2.2 km from the yard); a
+    /// wye that far keeps the line's grade now. Measured on Linux with
+    /// ``overGrade(world:snapshot:grades:)`` over the four starts' games.
     static let wholeJapan = CountryCounts(
         r1: 54,
         r2: 0,
         r3: 0,
-        r4: 1,
+        r4: 0,
         d1: 12,
         d2: 16,
         d3: 0,
