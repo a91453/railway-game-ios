@@ -50,6 +50,8 @@ final class Map3DStudioStationsTests: XCTestCase {
             .yuanlin: (3982, 1788, 100.0, 17.5),
             .douliu: (3848, 1768, 38.48, 16.2),
             .xinying: (1990, 976, 76.2, 15.2),
+            .fengyuan: (4552, 2096, 120.0, 19.5),
+            .miaoli: (4480, 2000, 82.8, 15.2),
         ]
         for own in Map3DStudioStation.allCases {
             let want = try XCTUnwrap(expected[own])
@@ -109,6 +111,8 @@ final class Map3DStudioStationsTests: XCTestCase {
         XCTAssertEqual(try station("station-tra_sched-7a9dd77a").name, "員林")
         XCTAssertEqual(try station("station-tra_sched-d0fb15e0").name, "斗六")
         XCTAssertEqual(try station("station-tra_sched-37e750cd").name, "新營")
+        XCTAssertEqual(try station("station-tra_sched-388c1855").name, "豐原")
+        XCTAssertEqual(try station("station-tra_sched-dfa4984b").name, "苗栗")
         for own in Map3DStudioStation.allCases {
             var kit = StationKitBuilder()
             kit.house(try station(own.rawValue))
@@ -1384,6 +1388,245 @@ final class Map3DStudioStationsTests: XCTestCase {
             XCTAssertFalse(douliuBuilder.addThroughTrackStudioStation(ground).isEmpty)
             XCTAssertEqual(douliuBuilder.state.stations.houseTriangleCount, 3848)
             XCTAssertEqual(douliuBuilder.state.stations.houseFootprints.count, 1)
+        }
+    }
+
+    /// Decision 1770: Fengyuan's elevated through-track hall keeps its
+    /// `Y ±12.50, Z 7.55–13.80 m` corridor clear before and after stretching
+    /// to `railTop = 10 m`, its street-level 1F concourse and west four-peak
+    /// origami canopy grounded, and its `-Y` west front facing WNW (Zhongzheng
+    /// Rd plaza); Miaoli's ground-level cross-track concourse keeps
+    /// `Y -33.00..+18.00, Z 0–6.50 m` clear under its `6.80 m` bridge soffit,
+    /// is not stretched, skips the kit footbridge, faces its `+Y` tung-blossom
+    /// east hall ENE and its `-Y` terrace west, whichever way the platforms
+    /// were laid.
+    func testFengyuanAndMiaoliThroughTrackStationsDecodeClearanceAndPlacement() throws {
+        let paletteHexes = Set(
+            Map3DPaletteGuardTests.paletteHexes(try Map3DPaletteGuardTests.sourceFiles())
+                .map { Map3DColor.rgb(UInt32($0, radix: 16)!) }
+        )
+        func centroids(_ vertices: [Map3DVertex]) -> [(x: Float, y: Float, z: Float)] {
+            stride(from: 0, to: vertices.count, by: 3).map { start in
+                let a = vertices[start], b = vertices[start + 1], c = vertices[start + 2]
+                return ((a.x + b.x + c.x) / 3, (a.y + b.y + c.y) / 3, (a.z + b.z + c.z) / 3)
+            }
+        }
+
+        let fengyuan = Map3DStudioStation.fengyuan
+        XCTAssertTrue(fengyuan.isThroughTrack)
+        XCTAssertFalse(fengyuan.backsOnThePlatforms)
+        XCTAssertEqual(fengyuan.perMetre, 100)
+        let fengyuanLayout = try XCTUnwrap(fengyuan.throughTrackLayout)
+        XCTAssertFalse(fengyuanLayout.groundLevel)
+        XCTAssertEqual(fengyuanLayout.trackCenterY, 0, accuracy: 0.01)
+        XCTAssertEqual(fengyuanLayout.halfLength, 60, accuracy: 0.01)
+        XCTAssertEqual(fengyuanLayout.pierHalfWidth, 13.4, accuracy: 0.01)
+        XCTAssertEqual(fengyuan.meshPalette, [
+            Map3DPalette.concrete, Map3DPalette.mtrSilver, Map3DPalette.slateRoofTile,
+            Map3DPalette.heritageBrick, Map3DPalette.concreteWalls[2], Map3DPalette.tymetroDark,
+            Map3DPalette.roofSlate, Map3DPalette.patinaGreen, Map3DPalette.paneSky,
+        ])
+
+        let miaoli = Map3DStudioStation.miaoli
+        XCTAssertTrue(miaoli.isThroughTrack)
+        XCTAssertFalse(miaoli.backsOnThePlatforms)
+        XCTAssertEqual(miaoli.perMetre, 100)
+        let miaoliLayout = try XCTUnwrap(miaoli.throughTrackLayout)
+        XCTAssertTrue(miaoliLayout.groundLevel)
+        XCTAssertEqual(miaoliLayout.trackCenterY, -7.5, accuracy: 0.01)
+        XCTAssertEqual(miaoliLayout.pierHalfWidth, 25.5, accuracy: 0.01)
+        XCTAssertEqual(miaoli.meshPalette, [
+            Map3DPalette.mtrSilver, Map3DPalette.tankSteel, Map3DPalette.tileWhite,
+            Map3DPalette.concrete, Map3DPalette.slatGold, Map3DPalette.heritageBrick,
+            Map3DPalette.portal, Map3DPalette.tymetroDark, Map3DPalette.paneSky,
+        ])
+
+        for own in [fengyuan, miaoli] {
+            for colour in own.meshPalette {
+                XCTAssertTrue(paletteHexes.contains(colour), "\(own.name): colour not in Map3DPalette")
+            }
+            XCTAssertLessThan(try XCTUnwrap(own.model(far: true)).triangleCount * 2,
+                              try XCTUnwrap(own.model(far: false)).triangleCount, own.name)
+        }
+
+        let fengyuanEntry = try station(fengyuan.rawValue)
+        XCTAssertEqual(fengyuanEntry.name, "豐原")
+        XCTAssertEqual(fengyuanEntry.system, "tra_sched")
+        XCTAssertEqual(fengyuanEntry.lines, ["山線"])
+        XCTAssertEqual(fengyuanEntry.latitude, 24.254532, accuracy: 0.0005)
+        XCTAssertEqual(fengyuanEntry.longitude, 120.723706, accuracy: 0.0005)
+
+        let miaoliEntry = try station(miaoli.rawValue)
+        XCTAssertEqual(miaoliEntry.name, "苗栗")
+        XCTAssertEqual(miaoliEntry.system, "tra_sched")
+        XCTAssertEqual(miaoliEntry.lines, ["山線"])
+        XCTAssertEqual(miaoliEntry.latitude, 24.569234, accuracy: 0.0005)
+        XCTAssertEqual(miaoliEntry.longitude, 120.822282, accuracy: 0.0005)
+
+        for far in [false, true] {
+            let model = try XCTUnwrap(fengyuan.model(far: far))
+            let label = "豐原 far=\(far)"
+            XCTAssertEqual(model.minimum.x, -60, accuracy: 0.005, label)
+            XCTAssertEqual(model.maximum.x, 60, accuracy: 0.005, label)
+            XCTAssertEqual(model.minimum.y, -16, accuracy: 0.005, label)
+            XCTAssertEqual(model.maximum.y, 15, accuracy: 0.005, label)
+            XCTAssertEqual(model.maximum.z, 19.5, accuracy: 0.005, label)
+            XCTAssertEqual(Set(model.vertices.map(\.color)), Set(fengyuan.meshPalette), label)
+            // Through-track clearance corridor Y ±12.50, Z 7.55..13.80 m.
+            for c in centroids(model.vertices) {
+                XCTAssertFalse(abs(c.y) < 12.45 && c.z > 7.56 && c.z < 13.75, "\(label) centroid (\(c.y), \(c.z)) inside clearance")
+            }
+            // Architectural features: west origami timber canopy (-Y), protruding silver cap boxes
+            // atop shorter west columns, slanted teal skylights, and east open H-frame crossbeams (+Y).
+            let canopy = model.vertices.filter { $0.color == Map3DPalette.heritageBrick }
+            XCTAssertEqual(canopy.map(\.y).min() ?? 0, -16, accuracy: 0.02, "west canopy front \(label)")
+            XCTAssertEqual(canopy.map(\.y).max() ?? 0, -11.5, accuracy: 0.02, "west canopy rear \(label)")
+            XCTAssertEqual(canopy.map(\.z).max() ?? 0, 5.4, accuracy: 0.02, "west canopy peak \(label)")
+            let capBoxes = model.vertices.filter { $0.color == Map3DPalette.mtrSilver && $0.y < -13.9 }
+            XCTAssertEqual(capBoxes.map(\.z).max() ?? 0, 18.7, accuracy: 0.02, "west silver cap box top \(label)")
+            XCTAssertTrue(model.vertices.contains { $0.color == Map3DPalette.patinaGreen && $0.z > 17.5 }, "teal skylights \(label)")
+            XCTAssertTrue(model.vertices.contains { $0.color == Map3DPalette.concrete && $0.y > 13.7 && $0.z > 18.8 }, "east H-frame \(label)")
+
+            // Stretched to railTop = 10 m: deck top 9.6 m, everything above 5.80 m rises 2.1 m.
+            var stretched = Map3DMesh()
+            fengyuan.appendThroughTrack(model, to: &stretched, at: .zero,
+                                        forward: Map3DPoint(1, 0, 0), left: Map3DPoint(0, 0, -1), railTop: 10)
+            XCTAssertEqual(stretched.triangleCount, model.triangleCount, label)
+            let bounds = try XCTUnwrap(stretched.bounds)
+            XCTAssertEqual(bounds.min.y, 0, accuracy: 0.02, "grounded \(label)")
+            XCTAssertEqual(bounds.max.y, 19.5 + 2.1, accuracy: 0.05, "lifted top \(label)")
+            for c in centroids(stretched.vertices) {
+                // World z = -model y because left = (0, 0, -1); world y is up.
+                XCTAssertFalse(abs(c.z) < 12.45 && c.y > 9.66 && c.y < 15.85, "\(label) stretched centroid inside lifted clearance")
+            }
+            // West origami timber canopy and canopy steel frame (≤ 5.70 m) remain grounded.
+            let canopyAfter = stretched.vertices.filter { $0.color == Map3DPalette.heritageBrick }.map(\.y)
+            XCTAssertEqual(canopyAfter.max() ?? 0, 5.4, accuracy: 0.01, "canopy grounded \(label)")
+            XCTAssertEqual(canopyAfter.min() ?? 0, 3.82, accuracy: 0.01, "canopy base grounded \(label)")
+            let canopyFrameAfter = stretched.vertices.filter {
+                $0.color == Map3DPalette.slateRoofTile && $0.z > 11.5 && $0.y < 7.0
+            }.map(\.y)
+            XCTAssertEqual(canopyFrameAfter.max() ?? 0, 5.7, accuracy: 0.02, "canopy frame grounded \(label)")
+        }
+
+        for far in [false, true] {
+            let model = try XCTUnwrap(miaoli.model(far: far))
+            let label = "苗栗 far=\(far)"
+            XCTAssertEqual(model.minimum.x, -56.4, accuracy: 0.005, label)
+            XCTAssertEqual(model.maximum.x, 26.4, accuracy: 0.005, label)
+            XCTAssertEqual(model.minimum.y, -72, accuracy: 0.005, label)
+            XCTAssertEqual(model.maximum.y, 42.45, accuracy: 0.005, label)
+            XCTAssertEqual(model.maximum.z, 15.2, accuracy: 0.005, label)
+            XCTAssertEqual(Set(model.vertices.map(\.color)), Set(miaoli.meshPalette), label)
+            // Ground track corridor Y -33.00..+18.00, Z 0..6.50 m is 100% clear; bridge soffit sits at 6.80 m.
+            for c in centroids(model.vertices) {
+                XCTAssertFalse(c.y > -32.95 && c.y < 17.95 && c.z < 6.45, "\(label) centroid (\(c.y), \(c.z)) inside clearance")
+            }
+            XCTAssertFalse(model.vertices.contains { $0.y > -32.95 && $0.y < 17.95 && $0.z < 6.5 }, "\(label): no geometry inside corridor")
+            let bridgeOverTrack = model.vertices.filter { $0.y > -32 && $0.y < 17 }
+            XCTAssertEqual(bridgeOverTrack.map(\.z).min() ?? 0, 6.8, accuracy: 0.02, "bridge soffit \(label)")
+            // East hall tung blossoms (+Y), west terrace wine-red soffit (-Y), and low north annex (-X).
+            let blossoms = model.vertices.filter { $0.color == Map3DPalette.slatGold }
+            XCTAssertFalse(blossoms.isEmpty, label)
+            XCTAssertTrue(blossoms.allSatisfy { $0.y > 37 }, "east tung blossoms \(label)")
+            let wineSoffit = model.vertices.filter { $0.color == Map3DPalette.heritageBrick }
+            XCTAssertFalse(wineSoffit.isEmpty, label)
+            XCTAssertTrue(wineSoffit.allSatisfy { $0.y < -49 }, "west wine soffit \(label)")
+            let northAnnex = model.vertices.filter { $0.x < -27 && $0.y > 18 }
+            XCTAssertFalse(northAnnex.isEmpty, label)
+            XCTAssertLessThan(northAnnex.map(\.z).max() ?? 99, 5.5, "low north wing \(label)")
+            // Ground-level station is never stretched.
+            var placed = Map3DMesh()
+            miaoli.appendThroughTrack(model, to: &placed, at: .zero,
+                                      forward: Map3DPoint(1, 0, 0), left: Map3DPoint(0, 0, -1), railTop: 0.3)
+            XCTAssertEqual(placed.triangleCount, model.triangleCount, label)
+            let bounds = try XCTUnwrap(placed.bounds)
+            XCTAssertEqual(bounds.min.y, 0, accuracy: 0.02, label)
+            XCTAssertEqual(bounds.max.y, 15.2, accuracy: 0.02, label)
+        }
+
+        let reach = 400 * Double(WorldCoordinate.unitsPerMetre)
+        func builder(at entry: Map3DStationKit.Station) throws -> Map3DScene.Builder {
+            let anchor = try XCTUnwrap(GeoAnchor(latitudeDegrees: entry.latitude, longitudeDegrees: entry.longitude))
+            let world = GameWorld.newGame(anchor: anchor)
+            let frame = try XCTUnwrap(RealWorldFrame(world: world))
+            let at = frame.worldPosition(latitude: entry.latitude, longitude: entry.longitude)
+            let region = WorldRegion(minX: at.x - reach, minY: at.y - reach, maxX: at.x + reach, maxY: at.y + reach)
+            return Map3DScene.Builder(originX: at.x.rounded(), originY: at.y.rounded(), region: region, world: world)
+        }
+        func platforms(_ id: Int, along: Map3DPoint, height: Float, structure: TrackStructure,
+                       reversed: Bool) -> [Map3DScene.Builder.LaidPlatform] {
+            let across = Map3DPoint(-along.z, 0, along.x)
+            return [-2.5, 2.5].map { (side: Float) in
+                let start = across * side + along * (reversed ? 100 : -100) + Map3DPoint(0, height, 0)
+                let end = across * side + along * (reversed ? -100 : 100) + Map3DPoint(0, height, 0)
+                return Map3DScene.Builder.LaidPlatform(station: StationID(rawValue: id), line: [start, end],
+                                                       offset: side < 0 ? -2 : 2, width: 3, structure: structure,
+                                                       island: false, edge: nil, tramStop: false)
+            }
+        }
+
+        let fengyuanSSW = Map3DPoint(-0.4524, 0, 0.8918)
+        let miaoliSSE = Map3DPoint(0.1925, 0, 0.9813)
+        for reversed in [false, true] {
+            var fyBuilder = try builder(at: fengyuanEntry)
+            fyBuilder.state.platforms.laidPlatforms = platforms(5, along: fengyuanSSW, height: 10, structure: .bridge, reversed: reversed)
+            XCTAssertNil(fyBuilder.planThroughTrackStudioStation(.miaoli, indices: [0, 1]))
+            let fyPlaced = try XCTUnwrap(fyBuilder.planThroughTrackStudioStation(.fengyuan, indices: [0, 1]))
+            XCTAssertEqual(fyPlaced.railTop, 10, accuracy: 0.05)
+            XCTAssertEqual(fyPlaced.forward.dot(fengyuanSSW), 1, accuracy: 0.01, "Fengyuan forward SSW (reversed=\(reversed))")
+            // -Y west front (origami canopy + cap boxes) faces WNW (-x, -z); +Y east rear (H-frames) faces ESE (+x, +z).
+            XCTAssertLessThan((-fyPlaced.left).x, -0.85, "Fengyuan -Y west front faces west (reversed=\(reversed))")
+            XCTAssertLessThan((-fyPlaced.left).z, -0.4, "Fengyuan -Y west front faces north-west (reversed=\(reversed))")
+            XCTAssertGreaterThan(fyPlaced.left.x, 0.85, "Fengyuan +Y east rear faces east (reversed=\(reversed))")
+            XCTAssertEqual(fyPlaced.origin.x, 0, accuracy: 0.1)
+            XCTAssertEqual(fyPlaced.origin.y, 0, accuracy: 0.05)
+            XCTAssertEqual(fyPlaced.origin.z, 0, accuracy: 0.1)
+            XCTAssertTrue(fyPlaced.pierExclusion.contains(Map3DPoint(0, 5, 0)))
+            XCTAssertTrue(fyPlaced.pierExclusion.contains(fengyuanSSW * 59 + Map3DPoint(0, 5, 0)))
+            XCTAssertFalse(fyPlaced.pierExclusion.contains(fengyuanSSW * 63 + Map3DPoint(0, 5, 0)))
+            XCTAssertFalse(fyBuilder.addThroughTrackStudioStation(fyPlaced).isEmpty)
+            XCTAssertEqual(fyBuilder.state.stations.houseTriangleCount, 4552)
+            XCTAssertEqual(fyBuilder.state.stations.houseFootprints.count, 1)
+
+            let mlPlatforms = platforms(6, along: miaoliSSE, height: 0.3, structure: .surface, reversed: reversed).map {
+                let outward: Float = ($0.offset < 0 ? -3.2 : 3.2) * (reversed ? -1 : 1)
+                return Map3DScene.Builder.LaidPlatform(station: $0.station, line: $0.line,
+                                                       offset: outward, width: 3.2,
+                                                       structure: .surface, island: false, edge: nil, tramStop: false)
+            }
+            let mlTracks: [(points: [Map3DPoint], kind: TrackSectionKind)] = mlPlatforms.map { (points: $0.line, kind: .surface) }
+            var mlBuilder = try builder(at: miaoliEntry)
+            mlBuilder.state.platforms.laidPlatforms = mlPlatforms
+            mlBuilder.state.track.trackLines = mlTracks
+            XCTAssertNil(mlBuilder.planThroughTrackStudioStation(.fengyuan, indices: [0, 1]))
+            let mlPlaced = try XCTUnwrap(mlBuilder.planThroughTrackStudioStation(.miaoli, indices: [0, 1]))
+            XCTAssertEqual(mlPlaced.forward.dot(miaoliSSE), 1, accuracy: 0.01, "Miaoli forward SSE (reversed=\(reversed))")
+            // +Y east main hall faces ENE (+x, -z); -Y west terrace faces WSW (-x, +z).
+            XCTAssertGreaterThan(mlPlaced.left.x, 0.95, "Miaoli +Y east hall faces east (reversed=\(reversed))")
+            XCTAssertLessThan(mlPlaced.left.z, -0.15, "Miaoli +Y east hall faces north-east (reversed=\(reversed))")
+            XCTAssertLessThan((-mlPlaced.left).x, -0.95, "Miaoli -Y west terrace faces west (reversed=\(reversed))")
+            XCTAssertEqual(mlPlaced.railTop, 0.3, accuracy: 0.05)
+            XCTAssertEqual(mlPlaced.origin.y, 0, accuracy: 0.05)
+            // Corridor midpoint (model Y = -7.50) sits squarely over the track centre (0, 0).
+            let corridor = mlPlaced.origin + mlPlaced.left * miaoliLayout.trackCenterY
+            XCTAssertEqual(corridor.x, 0, accuracy: 0.1)
+            XCTAssertEqual(corridor.z, 0, accuracy: 0.1)
+            mlBuilder.state.stations.throughTrackStudioStations[StationID(rawValue: 6)] = mlPlaced
+            XCTAssertFalse(mlBuilder.addThroughTrackStudioStation(mlPlaced).isEmpty)
+            XCTAssertEqual(mlBuilder.state.stations.houseTriangleCount, 4480)
+            XCTAssertEqual(mlBuilder.state.stations.houseFootprints.count, 1)
+            // Kit footbridge is skipped when Miaoli's cross-track concourse spans the platforms
+            // (a twin builder without throughTrackStudioStations places a footbridge there).
+            var withoutConcourse = try builder(at: miaoliEntry)
+            withoutConcourse.state.platforms.laidPlatforms = mlPlatforms
+            withoutConcourse.state.track.trackLines = mlTracks
+            withoutConcourse.addStationCrossings(withoutConcourse.world.railwaySnapshot())
+            XCTAssertFalse(withoutConcourse.state.stationCrossings.crossingKeepOut.isEmpty,
+                           "Control without concourse places kit footbridge (reversed=\(reversed))")
+            mlBuilder.addStationCrossings(mlBuilder.world.railwaySnapshot())
+            XCTAssertTrue(mlBuilder.state.stationCrossings.crossingKeepOut.isEmpty,
+                          "Miaoli skips kit footbridge (reversed=\(reversed))")
         }
     }
 
