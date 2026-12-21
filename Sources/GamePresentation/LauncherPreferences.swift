@@ -49,6 +49,13 @@ public struct LauncherPreferences: Codable, Equatable, Sendable {
     /// (``TrainPaint/id``). `nil` before any. Only how trains look: not in
     /// any save.
     public var trainPaints: [String: [String: [String: String]]]?
+    /// Decision 1785: whether the player turned on Taiwan's extra layers
+    /// (``ExtraMapPack/taiwanPlus``); `nil` until they choose, and in
+    /// preferences written before, which is off.
+    public var taiwanPlusEnabled: Bool?
+
+    /// Decision 1785: ``taiwanPlusEnabled``, off unless turned on.
+    public var isTaiwanPlusEnabled: Bool { taiwanPlusEnabled ?? false }
 
     public init() {}
 
