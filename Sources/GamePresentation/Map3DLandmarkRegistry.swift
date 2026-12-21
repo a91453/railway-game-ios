@@ -271,13 +271,23 @@ public struct Map3DStationLandmark: Sendable {
     /// over it had stretched the whole station 3.75 times.
     public let maxRailAboveGround: Float?
 
+    /// Decision 1789: how far across the track under it this station landmark
+    /// may shift to reduce clearance intrusion (metres, capped by
+    /// ``Map3DScene/Builder/stationShift``). `nil` keeps the default 6 m
+    /// search; a narrow single-track side-platform station aligned to real
+    /// survey tiles (JR Shin-Suizenji, whose northwest wall sits 4.00 m from
+    /// the track centreline) sets `0` so the lateral search cannot push the
+    /// building off its own elevated track.
+    public let maxShift: Float?
+
     public init(railHeight: Float? = nil, suppressesPlatforms: PlatformSuppression = .none, guideway: Guideway? = nil,
-                keepsBelow: Float = 0, maxRailAboveGround: Float? = nil) {
+                keepsBelow: Float = 0, maxRailAboveGround: Float? = nil, maxShift: Float? = nil) {
         self.railHeight = railHeight
         self.suppressesPlatforms = suppressesPlatforms
         self.guideway = guideway
         self.keepsBelow = keepsBelow
         self.maxRailAboveGround = maxRailAboveGround
+        self.maxShift = maxShift
     }
 }
 

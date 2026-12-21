@@ -968,6 +968,7 @@ JR Kyushu’s Nippo Line from Kokura to Oita and on to Miyazaki Airport, with it
 JR Kyushu’s Relay Kamome from Hakata to Takeo-Onsen, with its six stations’ names in Chinese, English and Japanese. Its trains meet the Nishi-Kyushu Shinkansen across the platform at Takeo-Onsen, at estimated times.	博多〜武雄温泉間のJR九州リレーかもめで、6駅の駅名は中国語・英語・日本語です。武雄温泉で西九州新幹線と対面乗り換えで接続し、推定の時刻で走ります。
 JR Miyazaki Airport Station on Kyushu's map now has its elevated terminal hall and sweeping east sail.	九州マップの宮崎空港駅に、東端の斜めアルミ翼壁・階段アプローチ・高架曲面ホーム屋根を備えた駅舎が加わりました。
 JR Shin-Shimonoseki Station on Kyushu's map now has its elevated twin-canopy Sanyo Shinkansen hall.	九州マップの新下関駅に、白い鉄骨とガラス張りの壁面、二連ホーム屋根を備えた山陽新幹線高架駅舎が加わりました。
+JR Shin-Suizenji Station on Kyushu's map now has its elevated Hohi Line hall and tram footbridge.	九州マップの新水前寺駅に、豊肥本線の高架ホームと二色のエレベーター塔、市電連絡歩道橋を備えた駅舎が加わりました。
 JR Shin-Tosu Station on Kyushu's map now has its elevated white wing-framed Shinkansen hall.	九州マップの新鳥栖駅に、流線形の白い弧枠とガラス張りの九州新幹線高架駅舎が加わりました。
 JR West 207 series refurbished	JR西日本 207系体質改善車
 JR West 223 series 2000	JR西日本 223系2000番台

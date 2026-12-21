@@ -241,6 +241,7 @@ extension Map3DLandmarkRegistry {
         Map3DMiyazakiAirportStation.registration,
         Map3DShinShimonosekiStation.registration,
         Map3DShinTosuStation.registration,
+        Map3DShinSuizenjiStation.registration,
         Map3DHyugashiStation.registration,
     ]
 }

@@ -36,6 +36,8 @@ final class Map3DStationLandmarksTests: XCTestCase {
             "jp-station-miyazaki-airport",
             // Decision 1788: JR Hyugashi Station (Map3DHyugashiStationTests).
             "jp-station-hyugashi",
+            // Decision 1789: JR Shin-Suizenji Station (Map3DShinSuizenjiStationTests).
+            "jp-station-shin-suizenji",
         ])
         XCTAssertNil(Map3DKumamotoStationTower.registration.station)
         XCTAssertEqual(Map3DDuoliangStation.registration.station?.railHeight, 2.5)
@@ -55,6 +57,9 @@ final class Map3DStationLandmarksTests: XCTestCase {
         XCTAssertEqual(Map3DMiyazakiAirportStation.registration.station?.railHeight, 7.9)
         XCTAssertEqual(Map3DHyugashiStation.registration.station?.railHeight, 7.0)
         XCTAssertEqual(Map3DHyugashiStation.registration.station?.suppressesPlatforms, .all)
+        XCTAssertEqual(Map3DShinSuizenjiStation.registration.station?.railHeight, 6.8)
+        XCTAssertEqual(Map3DShinSuizenjiStation.registration.station?.suppressesPlatforms, .elevated)
+        XCTAssertEqual(Map3DShinSuizenjiStation.registration.station?.maxShift, 0)
         XCTAssertEqual(Map3DKokuraStation.registration.station?.suppressesPlatforms, .elevated)
         XCTAssertEqual(Map3DTosuStation.registration.station?.suppressesPlatforms, .all)
         XCTAssertEqual(Map3DKagoshimaChuoStation.registration.station?.suppressesPlatforms, .elevated)
@@ -88,7 +93,7 @@ final class Map3DStationLandmarksTests: XCTestCase {
             "jp-station-saga", "jp-station-miyazaki", "jp-station-beppu", "jp-station-sasebo",
             "jp-station-osaka", "jp-station-shin-osaka", "jp-station-kyoto", "jp-station-hankyu-osaka-umeda",
             "jp-station-kansai-airport", "jp-station-nankai-namba", "jp-station-shin-imamiya", "jp-station-tennoji",
-            "jp-station-hyugashi",
+            "jp-station-hyugashi", "jp-station-shin-suizenji",
         ]
         for landmark in Map3DLandmarkRegistry.landmarks where landmark.station != nil && !suppressing.contains(landmark.id) {
             XCTAssertEqual(landmark.station?.suppressesPlatforms, Map3DStationLandmark.PlatformSuppression.none, landmark.id)
