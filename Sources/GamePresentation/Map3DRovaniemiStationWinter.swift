@@ -2,7 +2,7 @@ import Foundation
 import GameCore
 import Map3DMeshData
 
-/// Rovaniemi station (ROI, 1954 brick-and-stucco fifth-generation station
+/// Rovaniemi station (ROI, 1953 brick-and-stucco fifth-generation station
 /// building, winter snow-roofed edition), modelled by the local studio
 /// (`a91453/railway-assets-private-2`
 /// `game-art-previews/docs/art/rovaniemi-station-winter-2026-12/revision-1`,

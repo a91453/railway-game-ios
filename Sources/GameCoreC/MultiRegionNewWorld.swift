@@ -22,7 +22,11 @@ public struct NewWorldRegion: Equatable, Sendable {
     /// Its world's size, in world units (1/64 m).
     public let width: Int64
     public let height: Int64
-    /// Whether trains keep left on double track.
+    /// The world's ``GameWorld/keepLeft`` (decision 202): on for all five,
+    /// as iOS's `GameWorld.newGame` sets it for every map. Off does not
+    /// mean keep right, only no side preferred; Finland's VR lines keep
+    /// right by their own ``ServiceLine/keepsRight`` (decision 564) with
+    /// it on or off (decision 1743).
     public let keepLeft: Bool
     /// The country whose holidays its passengers keep
     /// (``HolidayCalendar/countries``).
@@ -55,10 +59,12 @@ public struct NewWorldRegion: Equatable, Sendable {
         region: .jpKansai, anchorLatitude: 349_791_555, anchorLongitude: 1_357_300_000,
         width: 8_522_739, height: 11_755_547, keepLeft: true, countryCode: "JP", defaultUnlocked: false
     )
-    /// `MapPacks/rovaniemi`. Finland's railways run on the right.
+    /// `MapPacks/rovaniemi`. Finland's railways run on the right: its VR
+    /// lines keep right line by line (decision 564), and the world keeps
+    /// left as iOS's does (decision 1743).
     public static let rovaniemi = NewWorldRegion(
         region: .rovaniemi, anchorLatitude: 665_512_574, anchorLongitude: 264_000_000,
-        width: 6_804_050, height: 3_562_176, keepLeft: false, countryCode: "FI", defaultUnlocked: true
+        width: 6_804_050, height: 3_562_176, keepLeft: true, countryCode: "FI", defaultUnlocked: true
     )
 
     /// The map `code` names: ``RegionID``'s raw value or one of its short
