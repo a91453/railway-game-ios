@@ -383,4 +383,21 @@
     <string name="traction_fleet_count_fmt">%1$d編成</string>
     <string name="traction_crossings_heading">電源切替区間</string>
     <string name="traction_min_entry_fmt">最低進入 %1$d km/h</string>
+    <string name="hsr_air_heading">高速鉄道と航空の運賃競争</string>
+    <string name="hsr_air_badge_room">値上げ余地あり</string>
+    <string name="hsr_air_badge_within">上限内</string>
+    <string name="hsr_air_badge_over">上限超過</string>
+    <string name="hsr_air_rail_share">鉄道のシェア</string>
+    <string name="hsr_air_air_share">航空のシェア</string>
+    <string name="hsr_air_parallel_share">並行路線</string>
+    <string name="hsr_air_fare_now">全区間の運賃</string>
+    <string name="hsr_air_fare_ceiling">利用者が払える上限</string>
+    <string name="hsr_air_partial_note">路線パネルで開いた路線だけを計測しています。</string>
+    <string name="hsr_air_estimate_note">標準運賃で試算しています。</string>
+    <string name="turnaround_cars_assumed_fmt">地図上に列車がないため、%1$d両編成として試算しています。</string>
+    <string name="turnaround_platform_assumed">ホーム長が不明なため、列車が収まるものとして試算しています。</string>
+    <string name="turnaround_estimate_note">最も遅れている列車が終着駅に着いた場合の試算です。</string>
+    <string name="holiday_ops_heading">休日の輸送予測</string>
+    <string name="holiday_ops_forecast_tag">予測</string>
+    <string name="holiday_ops_assumed_note">複線・両端2番線ずつとして試算しています。</string>
 </resources>

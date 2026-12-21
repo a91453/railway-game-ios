@@ -28,6 +28,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,6 +56,7 @@ import io.github.a91453.railwaygame.FleetLineSummary
 import io.github.a91453.railwaygame.FleetOverview
 import io.github.a91453.railwaygame.FleetOverviewMath
 import io.github.a91453.railwaygame.FrameTrainRows
+import io.github.a91453.railwaygame.HsrAirPricingPresenter
 import io.github.a91453.railwaygame.InteractiveActionFeedback
 import io.github.a91453.railwaygame.LineDetail
 import io.github.a91453.railwaygame.LineDisruptionPresenter
@@ -70,6 +72,7 @@ import io.github.a91453.railwaygame.PanelHeader
 import io.github.a91453.railwaygame.R
 import io.github.a91453.railwaygame.StationDepartureBoardPresenter
 import io.github.a91453.railwaygame.StationDetail
+import io.github.a91453.railwaygame.StationHolidayOpsPresenter
 import io.github.a91453.railwaygame.StationOperationKind
 import io.github.a91453.railwaygame.StationPlace
 import io.github.a91453.railwaygame.TrainBadge
@@ -77,6 +80,7 @@ import io.github.a91453.railwaygame.TrainFollowState
 import io.github.a91453.railwaygame.TractionPowerNeutralSectionAdvisor
 import io.github.a91453.railwaygame.TractionPowerPresenter
 import io.github.a91453.railwaygame.TrainLineBadgeResolver
+import io.github.a91453.railwaygame.TimetableTurnaroundPresenter
 import io.github.a91453.railwaygame.WorldEconomySummary
 import io.github.a91453.railwaygame.WorldFrame
 import io.github.a91453.railwaygame.classifyLineHealth
@@ -247,8 +251,14 @@ fun FinancePanelLeaf(
     onClose: () -> Unit,
     // Decision 1724: the map's region picks the e-ticket card; none follows Taiwan's rules.
     region: AdvisorRailRegion? = null,
+    // Decision 1729: the lines, and the stops of the line last opened, for the rail-against-air card.
+    linesFlow: StateFlow<List<LineSummary>> = EmptyDispatchFlows.lines,
+    lineDetailFlow: StateFlow<LineDetail?> = EmptyDispatchFlows.lineDetail,
+    stations: List<StationPlace> = emptyList(),
 ) {
     val economy by economyFlow.collectAsStateWithLifecycle()
+    val financeLines by linesFlow.collectAsStateWithLifecycle()
+    val financeLineDetail by lineDetailFlow.collectAsStateWithLifecycle()
     val c = AlongTheme.colors
     val locale = rememberUiLocale()
     val policy = rememberPanelLayoutPolicy()
@@ -345,6 +355,15 @@ fun FinancePanelLeaf(
             FinanceClearingPresenter.present(e, region, OperationalAdvisorLanguage.of(locale.language))
         }
         if (clearing != null) FinanceClearingCard(state = clearing)
+
+        // Decision 1729: the longest line's fare against what riders will pay and its share against flights (decision 1616).
+        val hsrAir = remember(e.managementMode, financeLines, financeLineDetail, stations, locale) {
+            val known = financeLineDetail?.let { d ->
+                mapOf(d.summary.index to d.stops.mapNotNull { stations.getOrNull(it.stationIndex) })
+            } ?: emptyMap()
+            HsrAirPricingPresenter.present(e, financeLines, known, OperationalAdvisorLanguage.of(locale.language))
+        }
+        hsrAir?.let { HsrAirPricingCard(state = it) }
 
         Surface(
             modifier = Modifier.fillMaxWidth(),
@@ -465,6 +484,8 @@ private object EmptyDispatchFlows {
     val frame: StateFlow<WorldFrame?> = MutableStateFlow(null)
     val trainLines: StateFlow<Map<Long, Int>> = MutableStateFlow(emptyMap())
     val followed: StateFlow<TrainFollowState?> = MutableStateFlow(null)
+    val lines: StateFlow<List<LineSummary>> = MutableStateFlow(emptyList())
+    val lineDetail: StateFlow<LineDetail?> = MutableStateFlow(null)
 }
 
 /** Decision 1715: the line detail's two tabs. */
@@ -826,6 +847,16 @@ private fun LineDetailContent(
             }
             if (disruption != null) LineDisruptionBridgeCard(state = disruption)
 
+            // Decision 1729: whether the trains have time to turn back at the last stop (decision 1621).
+            TimetableTurnaroundLeaf(
+                line = line,
+                terminusName = detail.stops.lastOrNull()?.let { stations.getOrNull(it.stationIndex)?.name } ?: "",
+                frameFlow = frameFlow,
+                trainLinesFlow = trainLinesFlow,
+                followedTrainFlow = followedTrainFlow,
+                region = region,
+            )
+
             // Revenue / Cost / Boardings strip
             Surface(
                 modifier = Modifier.fillMaxWidth(),
@@ -1076,6 +1107,39 @@ private fun LineDiagramLeaf(
         }
     }
     overtake?.let { OvertakeLoopPriorityCard(report = it) }
+}
+
+/**
+ * Decision 1729: the line's terminus turnaround card. The 10 Hz frame is read
+ * only for the line's longest formation, so the card recomposes when that
+ * changes, not every tick.
+ */
+@Composable
+private fun TimetableTurnaroundLeaf(
+    line: LineSummary,
+    terminusName: String,
+    frameFlow: StateFlow<WorldFrame?>,
+    trainLinesFlow: StateFlow<Map<Long, Int>>,
+    followedTrainFlow: StateFlow<TrainFollowState?>,
+    region: AdvisorRailRegion?,
+) {
+    val frameState = frameFlow.collectAsStateWithLifecycle()
+    val trainLinesState = trainLinesFlow.collectAsStateWithLifecycle()
+    val followedState = followedTrainFlow.collectAsStateWithLifecycle()
+    val cars by remember(line.index) {
+        derivedStateOf {
+            frameState.value?.let { frame ->
+                TimetableTurnaroundPresenter.cars(line, FrameTrainRows.read(frame.trains3d, frame.train3dCount)) { id ->
+                    TrainLineBadgeResolver.lineIndexOf(id, followedState.value, trainLinesState.value)
+                }
+            }
+        }
+    }
+    val locale = rememberUiLocale()
+    val turnaround = remember(line, terminusName, cars, region, locale) {
+        TimetableTurnaroundPresenter.present(line, terminusName, cars, region, OperationalAdvisorLanguage.of(locale.language))
+    }
+    turnaround?.let { TimetableTurnaroundCard(state = it) }
 }
 
 @Composable
@@ -1445,6 +1509,13 @@ private fun StationDetailContent(
         board?.let {
             StationLedDepartureBoardCard(board = it, stationKey = detail.stationIndex, showClock = boardClock != null)
         }
+
+        // Decision 1729: today's holiday or weekend, or the next holiday, for the station's busiest line (decision 1622).
+        val holidayDay = boardClock?.let { StationHolidayOpsPresenter.dayOf(it) }
+        val holiday = remember(detail, lines, holidayDay, region, locale) {
+            StationHolidayOpsPresenter.present(detail, lines, holidayDay, region, OperationalAdvisorLanguage.of(locale.language))
+        }
+        holiday?.let { StationHolidayOpsCard(state = it) }
 
         // Live PIDS Upcoming Arrivals
         Text(

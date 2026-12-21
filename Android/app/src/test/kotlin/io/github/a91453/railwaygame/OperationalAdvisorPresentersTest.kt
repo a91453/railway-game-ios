@@ -3,6 +3,7 @@ package io.github.a91453.railwaygame
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -544,5 +545,145 @@ class OperationalAdvisorPresentersTest {
         assertNull(TractionPowerPresenter.present(FleetOverview.EMPTY, lines, emptyList(), null, en))
         val kyushu = TractionPowerPresenter.present(overview, lines, rows, AdvisorRailRegion.KYUSHU, en)!!
         assertEquals("moji", kyushu.crossings.single().id)
+    }
+
+    // MARK: - Decision 1729: rail against air, terminus turnaround, holiday operations
+
+    private fun place(name: String, index: Int, xMetres: Float) =
+        StationPlace(name, 0.0, 0.0, false, sceneX = xMetres, sceneZ = 0f, index = index)
+
+    @Test
+    fun hsrAir_needsManagementAKnownLineAndAHighSpeedOrFlightLengthCorridor() {
+        val hsr = summary(0, "THSR", highSpeed = true).copy(activeTrains = 4, lateTrains = 2, maxLatenessSeconds = 600)
+        val stops = listOf(place("Nangang", 0, 0f), place("Taichung", 1, 160_000f), place("Zuoying", 2, 345_000f))
+        val known = mapOf(0 to stops)
+        assertNull(HsrAirPricingPresenter.present(null, listOf(hsr), known, en))
+        assertNull(HsrAirPricingPresenter.present(economy(1, 1).copy(managementMode = false), listOf(hsr), known, en))
+        assertNull(HsrAirPricingPresenter.present(economy(1, 1), listOf(hsr), emptyMap(), en))
+        // A local line of 20 km is neither high-speed nor long enough for flights.
+        val local = summary(1, "Harbour")
+        val localStops = mapOf(1 to listOf(place("A", 0, 0f), place("B", 1, 20_000f)))
+        assertNull(HsrAirPricingPresenter.present(economy(1, 1), listOf(local), localStops, en))
+
+        val state = HsrAirPricingPresenter.present(economy(1, 1), listOf(hsr), known, en)!!
+        assertFalse(state.partialNetwork)
+        assertEquals(345, state.insight.km)
+        assertEquals(HSRAirCompetitionPricingRailTier.HIGH_SPEED_SHINKANSEN, state.insight.tier)
+        assertEquals(HSRAirCompetitionPricingServicePattern.ALL_STOP, state.insight.pattern)
+        assertTrue(state.insight.comparesWithFlights)
+        // Two of four trains ten minutes late: five minutes on average.
+        assertEquals(5, state.insight.averageDelayMinutes)
+        assertEquals(CorridorDelaySource.TrainsRunning(4), state.insight.delaySource)
+        val fare = HSRAirCompetitionPricingAdvisor.defaultCorridorFareCents(
+            HsrAirPricingPresenter.squaredDistanceUnits(stops.first(), stops.last()), true,
+        )
+        val direct = HSRAirCompetitionPricingAdvisor.insight(
+            hsr.id, "THSR", 345, HSRAirCompetitionPricingRailTier.HIGH_SPEED_SHINKANSEN,
+            HSRAirCompetitionPricingServicePattern.ALL_STOP, 5, CorridorDelaySource.TrainsRunning(4), fare, fare, en,
+        )
+        assertEquals(direct, state.insight)
+        assertEquals(fare, state.insight.health.fareNowCents)
+        assertNotNull(state.insight.airText)
+
+        // A second passenger line with no known stops: the card says only opened lines were measured.
+        val partial = HsrAirPricingPresenter.present(economy(1, 1), listOf(hsr, local), known, zh)!!
+        assertTrue(partial.partialNetwork)
+        assertTrue(partial.insight.corridorText.contains("THSR"))
+        // No train running: no delay recorded.
+        val quiet = HsrAirPricingPresenter.present(economy(1, 1), listOf(hsr.copy(activeTrains = 0)), known, en)!!
+        assertEquals(CorridorDelaySource.NoRecord, quiet.insight.delaySource)
+    }
+
+    @Test
+    fun hsrAir_measuresStopToStopAndPicksTheLongestLine() {
+        val a = listOf(place("A", 0, 0f), place("B", 1, 3_000f), place("C", 2, 0f))
+        assertEquals(6_000L * TrackClosureBusBridgeAdvisor.UNITS_PER_METRE, HsrAirPricingPresenter.lengthUnits(a))
+        val short = summary(0, "Short", highSpeed = true)
+        val long = summary(1, "Long", highSpeed = true)
+        val state = HsrAirPricingPresenter.present(
+            economy(1, 1), listOf(short, long),
+            mapOf(0 to listOf(place("A", 0, 0f), place("B", 1, 50_000f)), 1 to listOf(place("C", 2, 0f), place("D", 3, 200_000f))),
+            en,
+        )!!
+        assertEquals("Long", state.insight.lineName)
+    }
+
+    @Test
+    fun turnaround_readsTheLinesTerminusLatestTrainAndLongestFormation() {
+        val plain = summary(0, "Harbour")
+        assertNull(TimetableTurnaroundPresenter.present(plain.copy(isFreight = true), "End", 6, null, en))
+        assertNull(TimetableTurnaroundPresenter.present(plain.copy(isRing = true), "End", 6, null, en))
+        assertNull(TimetableTurnaroundPresenter.present(plain.copy(stopCount = 1), "End", 6, null, en))
+
+        assertEquals(TerminusTurnaroundStockClass.LIMITED_EXPRESS, TimetableTurnaroundPresenter.stockClassOf(summary(1, "THSR", highSpeed = true), null))
+        assertEquals(TerminusTurnaroundStockClass.URBAN_COMMUTER, TimetableTurnaroundPresenter.stockClassOf(summary(2, "Taipei Metro Red"), null))
+        assertEquals(TerminusTurnaroundStockClass.TRA_LOCAL, TimetableTurnaroundPresenter.stockClassOf(plain, AdvisorRailRegion.TAIWAN))
+        assertEquals(TerminusTurnaroundStockClass.URBAN_COMMUTER, TimetableTurnaroundPresenter.stockClassOf(plain, AdvisorRailRegion.KANSAI))
+
+        val rows = listOf(
+            FrameTrainRow(1, 0f, 0f, 0f, moving = true, deadhead = false, cars = 4, lengthMetres = 80),
+            FrameTrainRow(2, 0f, 0f, 0f, moving = true, deadhead = false, cars = 8, lengthMetres = 160),
+            FrameTrainRow(3, 0f, 0f, 0f, moving = true, deadhead = true, cars = 12, lengthMetres = 240),
+            FrameTrainRow(4, 0f, 0f, 0f, moving = true, deadhead = false, cars = 10, lengthMetres = 200),
+        )
+        val lineOf = mapOf(1L to 0, 2L to 0, 3L to 0, 4L to 5)
+        assertEquals(8, TimetableTurnaroundPresenter.cars(plain, rows) { lineOf[it] })
+        assertNull(TimetableTurnaroundPresenter.cars(plain, emptyList()) { null })
+
+        val late = plain.copy(lateTrains = 1, maxLatenessSeconds = 90)
+        val state = TimetableTurnaroundPresenter.present(late, "Keelung", 8, AdvisorRailRegion.TAIWAN, zh)!!
+        assertFalse(state.carsAssumed)
+        assertTrue(state.platformAssumed)
+        val direct = TimetableTurnaroundAdvisor.summary(
+            TerminusTurnaroundStockClass.TRA_LOCAL, 8, TimetableTurnaroundPresenter.TERMINAL_DWELL_SECONDS, 90,
+            TerminusTurnaroundCrewEngine.trainLengthM(8, TerminusTurnaroundStockClass.TRA_LOCAL), zh, "Keelung", true,
+        )
+        assertEquals(direct, state.summary)
+        assertTrue(state.summary.title.endsWith("Keelung"))
+        assertNotEquals(TurnaroundStatusCode.REJECTED, state.summary.decision.statusCode)
+
+        val assumed = TimetableTurnaroundPresenter.present(plain, "Keelung", null, null, en)!!
+        assertTrue(assumed.carsAssumed)
+        assertEquals(
+            TimetableTurnaroundAdvisor.summary(
+                TerminusTurnaroundStockClass.TRA_LOCAL, TimetableTurnaroundPresenter.USUAL_CARS,
+                TimetableTurnaroundPresenter.TERMINAL_DWELL_SECONDS, 0,
+                TerminusTurnaroundCrewEngine.trainLengthM(TimetableTurnaroundPresenter.USUAL_CARS, TerminusTurnaroundStockClass.TRA_LOCAL),
+                en, "Keelung", true,
+            ),
+            assumed.summary,
+        )
+    }
+
+    @Test
+    fun holiday_forecastsForTheStationsBusiestLineOnTheGameDay() {
+        val nationalDay = GameHolidayCalendar.day(0, 10, 10)
+        val busy = summary(0, "Blue").copy(headwayMinutes = 10)
+        val quiet = summary(1, "Green").copy(headwayMinutes = 20)
+        val freight = summary(2, "Freight", freight = true).copy(headwayMinutes = 5)
+        val lines = listOf(busy, quiet, freight)
+        val here = station("Taipei", 0, listOf(1, 0, 2), emptyList())
+
+        assertEquals(108, StationHolidayOpsPresenter.baseTrains(busy))
+        assertEquals(21, StationHolidayOpsPresenter.baseTrains(busy.copy(hasRuns = true, runCount = 41)))
+        assertEquals(0, StationHolidayOpsPresenter.baseTrains(busy.copy(headwayMinutes = 0)))
+        assertEquals(busy, StationHolidayOpsPresenter.primaryLine(here, lines))
+
+        assertNull(StationHolidayOpsPresenter.present(here, lines, null, null, zh))
+        assertNull(StationHolidayOpsPresenter.present(here.copy(operationMode = StationOperationKind.CLOSED), lines, nationalDay, null, zh))
+        assertNull(StationHolidayOpsPresenter.present(here.copy(isDepot = true), lines, nationalDay, null, zh))
+        assertNull(StationHolidayOpsPresenter.present(here, lines, nationalDay, AdvisorRailRegion.ROVANIEMI, zh))
+        assertNull(StationHolidayOpsPresenter.present(here.copy(servingLineIndices = listOf(2)), lines, nationalDay, null, zh))
+
+        val state = StationHolidayOpsPresenter.present(here, lines, nationalDay, null, zh)!!
+        assertEquals(0, state.lineIndex)
+        assertEquals(0L, state.daysAhead)
+        assertTrue(state.advisory.title, state.advisory.title.startsWith("國慶日 · 今日生效"))
+        assertTrue(state.advisory.service.startsWith("Blue · "))
+        val event = StationHolidayOperationsAdvisor.event(AdvisorRailRegion.TAIWAN, nationalDay)!!
+        assertEquals(StationHolidayOperationsAdvisor.advisory(event, StationHolidayOpsPresenter.service(busy), zh), state.advisory)
+        // Seconds of the clock to the game day.
+        assertEquals(nationalDay, StationHolidayOpsPresenter.dayOf(nationalDay * 86_400L + 3_600L))
+        assertEquals(-1L, StationHolidayOpsPresenter.dayOf(-1L))
     }
 }

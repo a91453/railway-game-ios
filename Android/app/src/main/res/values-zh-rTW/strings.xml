@@ -383,4 +383,21 @@
     <string name="traction_fleet_count_fmt">%1$d 列</string>
     <string name="traction_crossings_heading">供電交界</string>
     <string name="traction_min_entry_fmt">最低進相 %1$d km/h</string>
+    <string name="hsr_air_heading">高鐵與飛機票價競爭</string>
+    <string name="hsr_air_badge_room">可調高</string>
+    <string name="hsr_air_badge_within">在上限內</string>
+    <string name="hsr_air_badge_over">超過上限</string>
+    <string name="hsr_air_rail_share">火車分擔</string>
+    <string name="hsr_air_air_share">飛機分擔</string>
+    <string name="hsr_air_parallel_share">平行路線</string>
+    <string name="hsr_air_fare_now">全程票價</string>
+    <string name="hsr_air_fare_ceiling">旅客願付上限</string>
+    <string name="hsr_air_partial_note">只計算在路線面板開過的路線。</string>
+    <string name="hsr_air_estimate_note">以標準票價估算。</string>
+    <string name="turnaround_cars_assumed_fmt">地圖上沒有列車：以 %1$d 輛編組估算。</string>
+    <string name="turnaround_platform_assumed">月台長度未知：假設容得下列車。</string>
+    <string name="turnaround_estimate_note">以誤點最多的列車抵達終點站估算。</string>
+    <string name="holiday_ops_heading">假日運輸預測</string>
+    <string name="holiday_ops_forecast_tag">預測</string>
+    <string name="holiday_ops_assumed_note">以雙線、兩端各兩股月台估算。</string>
 </resources>
