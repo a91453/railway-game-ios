@@ -52,6 +52,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.os.ConfigurationCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.a91453.railwaygame.ApronAirRoute
+import io.github.a91453.railwaygame.ApronAirport
 import io.github.a91453.railwaygame.BuildCatalogFilter
 import io.github.a91453.railwaygame.BuyableLineSummary
 import io.github.a91453.railwaygame.CLAY_OVERVIEW_DEFAULT
@@ -258,6 +260,12 @@ fun BuildPanelLeaf(
     onOpenOwnedLine: (Int) -> Unit,
     onDismissFeedback: () -> Unit,
     onClose: () -> Unit,
+    // Decision 1731: the blueprint and apron cards under the catalogue; the
+    // world's airports and air routes when a caller has them (none yet).
+    showSpecialAdvisors: Boolean = true,
+    specialAdvisorAirports: List<ApronAirport> = emptyList(),
+    specialAdvisorAirRoutes: List<ApronAirRoute> = emptyList(),
+    specialAdvisorStandCounts: Map<String, Int> = emptyMap(),
 ) {
     val economy by economyFlow.collectAsStateWithLifecycle()
     val catalog by buyableLinesFlow.collectAsStateWithLifecycle()
@@ -361,10 +369,7 @@ fun BuildPanelLeaf(
                     modifier = Modifier.padding(10.dp),
                 )
             }
-            return
-        }
-
-        Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        } else Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
             filtered.forEach { item ->
                 val accent = if (item.colorRgb >= 0) Color(0xFF000000L or item.colorRgb.toLong()) else c.accentTeal
                 val displayName = localizedCatalogLineName(item)
@@ -480,6 +485,17 @@ fun BuildPanelLeaf(
                     }
                 }
             }
+        }
+
+        if (showSpecialAdvisors) {
+            BuildSpecialAdvisorSection(
+                catalog = catalog,
+                balanceCents = balanceCents,
+                unlimitedFunds = unlimitedFunds,
+                airports = specialAdvisorAirports,
+                routes = specialAdvisorAirRoutes,
+                standCounts = specialAdvisorStandCounts,
+            )
         }
     }
 }
