@@ -916,6 +916,7 @@ OpenMapTiles schema	OpenMapTiles スキーマ
 OpenStreetMap copyright	OpenStreetMap 著作権
 OpenStreetMap data © OpenStreetMap contributors, under the Open Database License.	OpenStreetMap データは © OpenStreetMap contributors、Open Database License に基づき利用。
 Opening 3D view on a large network no longer piles up cancelled scene builds or drops automatic graphics quality while the first frame loads.	大きな路線網で3Dを開いてもキャンセルされた構築が重なって落ちず、初回読み込み中に自動画質が下がらなくなりました。
+Opening financing of {0} ({1}-year term) has been approved to help acquire your first real line. Repay when due or early in Finance.	最初の実在路線の買収に向けて、開業建設融資 {0}（期間{1}年の定期借入）が承認されました。満期時に返済するか、「財務」から繰上返済できます。
 Opening the 3D map no longer rewrites the train models to storage at every launch.	3D地図を開くたび、列車モデルをストレージへ書き直さなくなりました。
 Opening the network	路線網を開いています
 Opens in lesson {0}	レッスン{0}で解放
