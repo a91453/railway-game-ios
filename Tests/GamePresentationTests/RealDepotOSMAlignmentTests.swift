@@ -41,7 +41,7 @@ final class RealDepotOSMAlignmentTests: XCTestCase {
         XCTAssertTrue(RealLineDepotSite.all.allSatisfy { $0.traced == nil })
         // Decision 1730: and one beside the line measured no worse under
         // either rules, named here (docs/decisions/1730.md).
-        XCTAssertEqual(RealLineDepotSite.boughtOnRealTracks.map(\.chinese), ["安坑機廠", "大寮機廠", "北屯機廠", "博多綜合車輛所", "內湖機廠", "木柵機廠"])
+        XCTAssertEqual(RealLineDepotSite.boughtOnRealTracks.map(\.chinese), ["安坑機廠", "大寮機廠", "北屯機廠", "博多綜合車輛所"])
         XCTAssertTrue(RealLineDepotSite.boughtOnRealTracks.allSatisfy { $0.traced != nil })
         let bought = Set(RealLineDepotSite.boughtOnRealTracks.map(\.english))
         for site in RealLineDepotSite.onRealTracks {
