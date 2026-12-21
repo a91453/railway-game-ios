@@ -162,9 +162,18 @@ public enum Map3DPlayableSettings {
     /// playable 3D view.
     public static let startIn3DKey = "map3D.startIn3D"
 
+    /// Decision 1782: UserDefaults key (UI-only, not stored in saves) for
+    /// whether the player has already seen the first-visit 3D gesture hint
+    /// capsule while managing a game in 3D.
+    public static let hasSeenGestureHintKey = "map3D.hasSeenGestureHint"
+
+    /// Decision 1782: seconds before the first-visit in-3D gesture hint
+    /// capsule automatically dismisses if the player has not gestured yet.
+    public static let gestureHintAutoDismissSeconds: Double = 8
+
     /// Decision 1231: real-world maps start directly in 3D by default unless
-    /// the player turns the preference off in Settings; tutorials and blank
-    /// maps stay in 2D.
+    /// the player turns the preference off in Settings; tutorials, blank maps,
+    /// and brand-new games with no lines yet (decision 1782) stay in 2D.
     public static let defaultStartIn3D = true
 
     /// Whether `world` is a real-world map (laid over the Earth with a
@@ -175,16 +184,43 @@ public enum Map3DPlayableSettings {
 
     /// Whether a newly entered game should open straight into 3D.
     ///
-    /// Tutorials, blank maps, automated tests/benchmarks, and devices with 3D
-    /// disabled (`shows3D == false`) stay in 2D regardless of `settingEnabled`.
+    /// Tutorials, blank maps, brand-new real-world games without any lines yet
+    /// (`hasLines == false`, decision 1782), automated tests/benchmarks, and
+    /// devices with 3D disabled (`shows3D == false`) stay in 2D regardless of
+    /// `settingEnabled`.
     public static func shouldStartIn3D(
         settingEnabled: Bool,
         shows3D: Bool,
         hasTutorial: Bool,
         isRealWorldMap: Bool = true,
-        isAutomatedTest: Bool = false
+        isAutomatedTest: Bool = false,
+        hasLines: Bool = true
     ) -> Bool {
-        settingEnabled && shows3D && !hasTutorial && isRealWorldMap && !isAutomatedTest
+        settingEnabled && shows3D && !hasTutorial && isRealWorldMap && !isAutomatedTest && hasLines
+    }
+
+    /// Decision 1782: whether to show the first-visit 3D gesture hint capsule
+    /// above the playable 3D management dock (`canManageIn3D == true`).
+    ///
+    /// Previously the `else if` in `Map3DBottomBarStack` hid the gesture hint
+    /// whenever `canManageIn3D == true`. Showing it once on the first in-game
+    /// 3D visit teaches drag/pinch/tilt/rotate without cluttering later visits.
+    public static func shouldShowIn3DGestureHint(
+        canManageIn3D: Bool,
+        hasSeenGestureHint: Bool,
+        screenshotClean: Bool = false,
+        hasTutorial: Bool = false,
+        isQuickBuilding: Bool = false,
+        isDrivingOrFollowing: Bool = false,
+        hasDiscoveryTour: Bool = false
+    ) -> Bool {
+        canManageIn3D
+            && !hasSeenGestureHint
+            && !screenshotClean
+            && !hasTutorial
+            && !isQuickBuilding
+            && !isDrivingOrFollowing
+            && !hasDiscoveryTour
     }
 
     /// Initial 3D camera target when opening a game directly into 3D

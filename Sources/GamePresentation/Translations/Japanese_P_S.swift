@@ -275,6 +275,7 @@ Real-price registry	実価登録
 Real-world map	実在の地図
 Real-world maps now open directly in 3D by default (tutorials and blank maps stay in 2D; toggleable in Settings).	実在マップは初期設定で直接3D視点から開くようになりました（チュートリアルと白紙マップは2Dのまま、設定で切り替え可能）。
 Real-world maps of Taiwan show the lines and stations of the railways below; Real Railways in the map style menu fades or hides them. With Real Trains on in Settings, their trains run on the map to their timetables.	台湾の実在の地図には以下の鉄道の路線と駅を表示します。地図スタイルメニューの「実在の鉄道」で薄くしたり隠したりできます。設定で「実在の列車」をオンにすると、時刻表どおりに列車が地図上を走ります。
+Real-world maps with lines start in 3D; new games with no lines yet, tutorials, and blank maps stay in 2D.	路線のある実在の地図は3Dで始まります。まだ路線のない新規ゲーム、チュートリアル、白紙の地図は2Dのままです。
 Real: track rises and falls with the hills, with tunnels and viaducts where they are steep. Flat: track is always level, with no grades or tunnels to think about. Blank maps are always flat.	実在：線路は起伏に沿って上下し、急な所はトンネルや高架になります。平坦：線路は常に水平で、勾配もトンネルも気にしません。白紙の地図は常に平坦です。
 Real: {0} ({1})	実際：{0}（{1}）
 Realistic	リアル
@@ -577,7 +578,7 @@ See the game's trains up close: turn them round, change the time of day and take
 See the train types	車種一覧を見る
 See what your line earns and what it costs to run.	路線の収入と運行費を見てみましょう。
 See who rides from it.	この駅から誰が乗っているか見てみましょう。
-See your own railway, trains and town in 3D. Pinch closer and the map tilts. The number in the corner shows how smoothly it runs on this device. Pinch closer for 3D: pinching on past the flat map's closest view and letting go opens the 3D map; off, only the 3D button does. Start real-world maps in 3D: opens real-world maps directly in 3D; tutorials and blank maps stay in 2D. Show underground: looking over the map, your tunnels, the trains in them and the underground platforms show through the ground. The flat map is not affected.	あなたの鉄道、列車、町を3Dで見られます。ピンチで寄ると地図が傾きます。隅の数字はこの端末での動作のなめらかさです。ピンチで寄って3D：平面地図の最大まで寄ってさらにピンチし、指を放すと3D地図が開きます。オフのときは3Dボタンでのみ開きます。実在の地図を3Dで始める：実在の地図を開くとそのまま3Dで始まります。チュートリアルと白紙の地図は2Dのままです。地下を表示：地図を見下ろすと、トンネル、その中の列車、地下ホームが地面越しに見えます。平面地図には影響しません。
+See your own railway, trains and town in 3D. Pinch closer and the map tilts. The number in the corner shows how smoothly it runs on this device. Pinch closer for 3D: pinching on past the flat map's closest view and letting go opens the 3D map; off, only the 3D button does. Start real-world maps in 3D: opens real-world maps with lines directly in 3D; new games with no lines yet, tutorials and blank maps stay in 2D. Show underground: looking over the map, your tunnels, the trains in them and the underground platforms show through the ground. The flat map is not affected.	あなたの鉄道、列車、町を3Dで見られます。ピンチで寄ると地図が傾きます。隅の数字はこの端末での動作のなめらかさです。ピンチで寄って3D：平面地図の最大まで寄ってさらにピンチし、指を放すと3D地図が開きます。オフのときは3Dボタンでのみ開きます。実在の地図を3Dで始める：路線のある実在の地図を開くとそのまま3Dで始まります。まだ路線のない新規ゲーム、チュートリアル、白紙の地図は2Dのままです。地下を表示：地図を見下ろすと、トンネル、その中の列車、地下ホームが地面越しに見えます。平面地図には影響しません。
 See {0} in 3D	{0}を3Dで見る
 Seed {0}.	シード {0}。
 Seen at 	見られる空港：
@@ -884,6 +885,7 @@ Start at the station nearest the third town, so the track joins your line.	3つ�
 Start crossover	始点側渡り線
 Start from	元にするメロディ
 Start in {0} on your first real-world map?	最初の実在の地図に{0}を選びますか？
+Start in {0} on your first real-world map? Real lines here cost more than starting cash, so you'll need to build your own line or borrow first, or start with Taiwan, Hong Kong, or Rovaniemi (always available).	最初の実在の地図に{0}を選びますか？この地域の実在路線は初期資金より高額なため、最初は自前で路線を敷くか融資を受ける必要があります。台湾・香港や、いつでも遊べるロヴァニエミから始めることもできます。
 Started slowly ({0}) at {1}	{1}に起動が遅延（{0}）
 Starting cash	初期資金
 Starts a new shift from this train's next departure.	この列車の次の発車から新しい乗務を始めます。

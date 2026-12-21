@@ -151,6 +151,9 @@ struct Map3DPreviewScreen: View {
     @AppStorage(Map3DCabViewMode.storageKey) private var showsCabInterior = Map3DCabViewMode.defaultShowsCabInterior
     /// Decision 1190 (`TRAIN-SIM-CAB-ANNOUNCER`): whether native TTS cabin announcements speak while following a train.
     @AppStorage(CabAnnouncerMode.storageKey) private var cabAnnouncerEnabled = CabAnnouncerMode.defaultEnabled
+    /// Decision 1782: UI-only flag (not stored in saves) tracking whether the
+    /// player has already seen the first-visit 3D gesture hint while managing in 3D.
+    @AppStorage(Map3DPlayableSettings.hasSeenGestureHintKey) private var hasSeenGestureHint = false
     /// Decision 710: whether a run driven by hand that has just stopped is
     /// being looked at from beside the train (``ManualDrive/StopLook``).
     @State private var looksAtStop = false
@@ -182,6 +185,15 @@ struct Map3DPreviewScreen: View {
             && activeBuilding.card == nil
             && !showsAircraftCard
             && (miniMap?.hasContent == true)
+        let showsIn3DGestureHint = Map3DPlayableSettings.shouldShowIn3DGestureHint(
+            canManageIn3D: openStation != nil,
+            hasSeenGestureHint: hasSeenGestureHint,
+            screenshotClean: Self.screenshotClean,
+            hasTutorial: session.tutorial != nil,
+            isQuickBuilding: quickBuildTool != nil,
+            isDrivingOrFollowing: driving != nil || session.isFollowingVehicle,
+            hasDiscoveryTour: discoveryTour != nil
+        )
         ZStack {
             Map3DView(built: built, sceneVersion: sceneVersion, lighting: Map3DLighting(at: session.map3DWorld.clock.now, place: Map3DSunPlace(world: session.map3DWorld)),
                       weather: Map3DWeather(world: session.map3DWorld), rain: Map3DRain(world: session.map3DWorld),
@@ -200,6 +212,11 @@ struct Map3DPreviewScreen: View {
                       buildPreviewRevision: activePreview.revision,
                       onTap: mapTap(ambient: ambient), tapsWhileFollowing: photoMode.isOpen,
                       manualDriveSpeedKMH: { [weak session = self.session] in session?.manualDriveLiveSpeedKMH },
+                      onCameraGesture: {
+                          if !hasSeenGestureHint, openStation != nil, session.tutorial == nil, built != nil {
+                              hasSeenGestureHint = true
+                          }
+                      },
                       onStats: { statsState.update($0) })
                 .ignoresSafeArea()
                 .accessibilityIdentifier("map3D.view")
@@ -269,6 +286,7 @@ struct Map3DPreviewScreen: View {
                     showsAircraftCard: showsAircraftCard,
                     screenshotClean: Self.screenshotClean,
                     canManageIn3D: openStation != nil,
+                    showsIn3DGestureHint: showsIn3DGestureHint,
                     handedOver: handedOver != nil,
                     quickBuildTool: quickBuildTool,
                     discoveryTour: discoveryTour,
@@ -287,6 +305,7 @@ struct Map3DPreviewScreen: View {
                         }
                     },
                     closeTour: { discoveryTour = nil },
+                    dismissGestureHint: { hasSeenGestureHint = true },
                     startQuickBuild: enterQuickBuild,
                     closeQuickBuild: exitQuickBuild,
                     openLines: { map3DScreen.panel = .lines },
@@ -303,6 +322,7 @@ struct Map3DPreviewScreen: View {
             .padding(CGFloat(HUDMargins.edge))
             .padding(reservedInsets)
             .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: quickBuildTool)
+            .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: showsIn3DGestureHint)
             .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: session.followedTrain?.id)
             .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: session.busFollowBar != nil)
             .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: session.cabinFollowBar != nil)
@@ -536,6 +556,15 @@ struct Map3DPreviewScreen: View {
             guard looksAtStop else { return }
             try? await Task.sleep(for: .seconds(ManualDrive.StopLook.seconds))
             if !Task.isCancelled { looksAtStop = false }
+        }
+        // Decision 1782: auto-dismiss the first-visit in-3D gesture hint after
+        // 8 seconds once the 3D map is on screen if the player hasn't gestured yet.
+        .task(id: showsIn3DGestureHint && ambient == nil && !photoMode.isOpen && built != nil) {
+            guard showsIn3DGestureHint, ambient == nil, !photoMode.isOpen, built != nil else { return }
+            try? await Task.sleep(for: .seconds(Map3DPlayableSettings.gestureHintAutoDismissSeconds))
+            if !Task.isCancelled, !hasSeenGestureHint {
+                hasSeenGestureHint = true
+            }
         }
         // Decision 360: following a train here runs at 10× at most, and
         // closing gives the 2D map its speed back.
@@ -2103,6 +2132,7 @@ private struct Map3DBottomBarStack<AircraftCard: View>: View {
     let showsAircraftCard: Bool
     let screenshotClean: Bool
     let canManageIn3D: Bool
+    let showsIn3DGestureHint: Bool
     let handedOver: Bool
     let quickBuildTool: Map3DQuickBuildTool?
     let discoveryTour: RailDiscoveryTour?
@@ -2117,6 +2147,7 @@ private struct Map3DBottomBarStack<AircraftCard: View>: View {
     let stepDiscoveryTour: (_ forward: Bool) -> Void
     let bookmarkCurrentSpot: (RealWorldFrame) -> Void
     let closeTour: () -> Void
+    let dismissGestureHint: () -> Void
     let startQuickBuild: (Map3DQuickBuildTool) -> Void
     let closeQuickBuild: () -> Void
     let openLines: () -> Void
@@ -2206,6 +2237,28 @@ private struct Map3DBottomBarStack<AircraftCard: View>: View {
                     )
                     .transition(.card(from: .bottom, reduceMotion: reduceMotion))
                 } else {
+                    if showsIn3DGestureHint {
+                        Button(action: dismissGestureHint) {
+                            HStack(spacing: 6) {
+                                Text(verbatim: gestureHintText())
+                                    .font(.footnote)
+                                    .multilineTextAlignment(.leading)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                Image(systemName: "xmark.circle.fill")
+                                    .font(.footnote)
+                                    .foregroundStyle(Theme.textSecondary)
+                                    .accessibilityHidden(true)
+                            }
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 8)
+                            .glassBackground(in: Capsule())
+                        }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(Theme.textPrimary)
+                        .padding(.bottom, 8)
+                        .accessibilityIdentifier("map3D.gestureHint")
+                        .transition(.card(from: .bottom, reduceMotion: reduceMotion))
+                    }
                     Map3DManageDock(
                         language: language,
                         startTrack: { startQuickBuild(.track) },
@@ -2217,17 +2270,21 @@ private struct Map3DBottomBarStack<AircraftCard: View>: View {
                     .transition(.card(from: .bottom, reduceMotion: reduceMotion))
                 }
             } else if !screenshotClean {
-                Text(verbatim: !handedOver
-                     ? language.text("Pinch closer to tilt the map, and push two fingers up to tilt it more. Drag to move, two fingers to turn.",
-                                     "兩指拉近，地圖就會傾斜；兩指往上推，斜得更多。拖曳移動，兩指旋轉。")
-                     : language.text("Pinch closer to tilt the map and push two fingers up to tilt it more, or pinch out and let go to go back. Drag to move, two fingers to turn.",
-                                     "兩指拉近地圖就傾斜，兩指往上推斜得更多，拉遠放手就回到平面地圖。拖曳移動，兩指旋轉。"))
+                Text(verbatim: gestureHintText())
                     .font(.footnote)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 8)
                     .glassBackground(in: Capsule())
             }
         }
+    }
+
+    private func gestureHintText() -> String {
+        !handedOver
+            ? language.text("Pinch closer to tilt the map, and push two fingers up to tilt it more. Drag to move, two fingers to turn.",
+                            "兩指拉近，地圖就會傾斜；兩指往上推，斜得更多。拖曳移動，兩指旋轉。")
+            : language.text("Pinch closer to tilt the map and push two fingers up to tilt it more, or pinch out and let go to go back. Drag to move, two fingers to turn.",
+                            "兩指拉近地圖就傾斜，兩指往上推斜得更多，拉遠放手就回到平面地圖。拖曳移動，兩指旋轉。")
     }
 }
 
