@@ -303,6 +303,15 @@ enum MapPackDownloader {
         }
     }
 
+    /// Decision 1413 / 1792: removes damaged app-owned copies of `target`
+    /// under `owned` so `Copier` can refresh them from the system download.
+    private static func removeDamagedFiles(_ target: Target, within owned: [URL]) -> MapPackCleanup {
+        switch target {
+        case let .city(city): MapPackDownloads.removeDamagedFiles(city, within: owned)
+        case let .part(part): MapPackDownloads.removeDamagedFiles(part, within: owned)
+        }
+    }
+
     private static func isRemoved(_ target: Target) -> Bool {
         switch target {
         case let .city(city):
@@ -1115,7 +1124,20 @@ enum MapPackDownloader {
     /// Decision 1288: asks the system for its packs' newest versions, and
     /// says what went wrong rather than drop it (on 0.6.0 (167) this is
     /// where the system could not write the app's `Manifest.json`).
-    private static func checkForUpdates(_ manager: AssetPackManager, for target: Target) async -> String? {
+    /// Decision 1792: from iOS 26.4, `ensure(..., latest: true)` passes
+    /// `requireLatestVersion: true` for `target` alone, so calling
+    /// `manager.checkForUpdates()` before it schedules system-wide updates
+    /// and causes the next `ensure` call to hit `BAErrorDomain (100)`
+    /// (`DownloadAlreadyScheduled`, decision 1451). Skip it on iOS 26.4+
+    /// unless `forceRefresh` is requested by the last-resort clean-retry path
+    /// after both `ensure(..., latest: false)` and `ensure(..., latest: true)`
+    /// have already failed (e.g. stale cached manifest / `-88404`).
+    private static func checkForUpdates(
+        _ manager: AssetPackManager, for target: Target, forceRefresh: Bool = false
+    ) async -> String? {
+        if #available(iOS 26.4, *), !forceRefresh {
+            return nil
+        }
         do {
             // Decision 1331: given up on after a while.
             try await MapPackPhaseDeadline.run(.checkForUpdates) { _ = try await manager.checkForUpdates() }
@@ -1210,7 +1232,7 @@ enum MapPackDownloader {
                         for id in ids {
                             try? await removePack(id, from: manager)
                         }
-                        if let problem = await checkForUpdates(manager, for: target) { updateProblems.append(problem) }
+                        if let problem = await checkForUpdates(manager, for: target, forceRefresh: true) { updateProblems.append(problem) }
                         // Decision 1341: a cancel while it waited goes no further.
                         try checkCancelled(target)
                         do {
@@ -1270,6 +1292,25 @@ enum MapPackDownloader {
                     refusal = take(target, from: manager)
                 }
             }
+            // Decision 1413 / 1792: when an automatic fetch (`!refetch`) finds
+            // `.damaged`, first remove only damaged app-owned copies under
+            // `copiesFolder` and retry `take()` once so `Copier` refreshes them
+            // from the system download. Only escalate to a whole-pack refetch
+            // below when cleanup is incomplete, any damaged file lies in the
+            // system's download (`notOwned`), or the retry still fails.
+            if case .damaged = refusal, !refetch, !refetched {
+                let ownedCopies = copiesFolder.map { [$0.appendingPathComponent(target.folderName, isDirectory: true)] } ?? []
+                let cleanup = removeDamagedFiles(target, within: ownedCopies)
+                if cleanup.isComplete, cleanup.notOwned.isEmpty, !cleanup.removed.isEmpty {
+                    try checkCancelled(target)
+                    refusal = take(target, from: manager)
+                    if refusal == nil {
+                        noteWay(target, ["re-copied damaged file(s)", way(of: target)].compactMap { $0 }.joined(separator: "; "))
+                    }
+                } else if !cleanup.isComplete {
+                    log.notice("map pack \(target.assetPackID, privacy: .public) could not remove \(cleanup.failed.count) damaged copy file(s); escalating to whole refetch")
+                }
+            }
             // MAP-PACK-UPDATE: at the player's word, a pack the newest
             // version of which did not come by asking, or that was not
             // taken, is removed and fetched whole: what removing it and
@@ -1280,7 +1321,10 @@ enum MapPackDownloader {
                 refetched = true
                 try checkCancelled(target)
                 forgetForCleanRetry(target)
-                Copier(city: target.city, manager: manager, onlyFolder: target.folderName).removeCopies()
+                let copyRemovalErrors = Copier(city: target.city, manager: manager, onlyFolder: target.folderName).removeCopies()
+                if !copyRemovalErrors.isEmpty {
+                    log.notice("map pack \(target.assetPackID, privacy: .public) could not remove copies before refetch: \(copyRemovalErrors.joined(separator: "; "), privacy: .public)")
+                }
                 note(target, .downloading)
                 restartProgress(target)
                 for id in ids {
@@ -1307,18 +1351,27 @@ enum MapPackDownloader {
                         way(of: target),
                     ].compactMap { $0 }
                     noteWay(target, parts.joined(separator: "; "))
+                } else if !copyRemovalErrors.isEmpty {
+                    addToClue(target, "remove copies: \(copyRemovalErrors.joined(separator: "; "))")
                 }
             }
-            // DEBUG-150: a pack said to be on the device whose files could not
-            // be found is thrown away and fetched again once.
+            // DEBUG-150 / Decision 1792: a pack said to be on the device whose
+            // files are missing, wrong-sized, or damaged is cleared (including
+            // any app-owned `Copier` copies) and fetched again once.
             let missingAfterEnsure: Bool = switch (target, refusal) {
-            case (.city, .some(.noManifest)): true
+            case (.city, .some(.noManifest)), (.city, .some(.incomplete)): true
             case (.part, .some(.noManifest)), (.part, .some(.incomplete)): true
+            case (_, .some(.damaged)): true
             default: false
             }
             if missingAfterEnsure, !refetched, !target.isCarried || refetchOnceThisBuild(target) {
                 try checkCancelled(target)
-                log.notice("map pack \(target.assetPackID, privacy: .public) said to be on the device but not found; fetching it again")
+                log.notice("map pack \(target.assetPackID, privacy: .public) not usable after ensure (\(String(describing: refusal), privacy: .public)); clearing copies and fetching it again")
+                forgetForCleanRetry(target)
+                let copyRemovalErrors = Copier(city: target.city, manager: manager, onlyFolder: target.folderName).removeCopies()
+                if !copyRemovalErrors.isEmpty {
+                    log.notice("map pack \(target.assetPackID, privacy: .public) could not remove copies before clean retry: \(copyRemovalErrors.joined(separator: "; "), privacy: .public)")
+                }
                 note(target, .downloading)
                 restartProgress(target)
                 for id in ids {
@@ -1331,6 +1384,9 @@ enum MapPackDownloader {
                 try checkCancelled(target)
                 refusal = take(target, from: manager)
                 if refusal != nil {
+                    if !copyRemovalErrors.isEmpty {
+                        addToClue(target, "remove copies: \(copyRemovalErrors.joined(separator: "; "))")
+                    }
                     addToClue(target, "fetched again")
                 } else {
                     noteWay(target, ["fetched again", way(of: target)].compactMap { $0 }.joined(separator: ", "))
@@ -1517,7 +1573,7 @@ enum MapPackDownloader {
             }
         }
         let needsDiagnostics: Bool = switch (target, refusal) {
-        case (.city, .some(.noManifest)): true
+        case (.city, .some(.noManifest)), (.city, .some(.incomplete)): true
         case (.part, .some(.noManifest)), (.part, .some(.incomplete)): true
         default: false
         }
@@ -1589,10 +1645,17 @@ enum MapPackDownloader {
             return ([city.packFolder] + city.partFolders).map { root.appendingPathComponent($0, isDirectory: true) }
         }
 
-        func removeCopies() {
+        @discardableResult
+        func removeCopies() -> [String] {
+            var failures: [String] = []
             for folder in folders where FileManager.default.fileExists(atPath: folder.path) {
-                try? FileManager.default.removeItem(at: folder)
+                do {
+                    try FileManager.default.removeItem(at: folder)
+                } catch {
+                    failures.append("\(folder.lastPathComponent): \(MapPackErrorText.codesFirst(String(describing: error)).prefix(120))")
+                }
             }
+            return failures
         }
 
         private func copy(_ name: String) -> URL? {

@@ -11,6 +11,8 @@
 
   只包其中幾包：後面接 `assetPackID`（`tools/asset-packs/package.sh /tmp/asset-packs mappack-hongkong`）。
 
+  打包前會自動執行 `python3 -I tools/asset-packs/verify_manifests.py`（決策 1792），逐一核對每個 `pack.json` 的逐檔 `bytes`、頂層總和與漏登檔案；只要有任何 1 位元組誤差立即失敗阻擋，不打出壞 `.aar`。
+
 - 上傳由 `testflight.yml` 做（決策 858）：**只上傳內容有變的那幾包**，因為 App Store Connect 每上傳一次就多一個版本、每個版本都要審。哪幾包有變由 `.github/scripts/testflight-map-packs.py` 判斷（和上一次成功發版的 commit 比 git 雜湊）；要全部重傳，按 workflow 時 `map_packs` 選 `all`。手動上傳是：
 
   ```sh

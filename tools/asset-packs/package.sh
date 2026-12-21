@@ -14,6 +14,9 @@ shift
 wanted=" $* "
 packed=0
 repo="$(cd "$(dirname "$0")/../.." && pwd)"
+# Decision 1792: fail fast before packaging any .aar if any pack.json byte count
+# disagrees with its disk files (otherwise Release iOS refuses the download).
+python3 -I "$repo/tools/asset-packs/verify_manifests.py" --root "$repo/RailwayGameApp/Resources/MapPacks"
 mkdir -p "$out"
 out="$(cd "$out" && pwd)"
 cd "$repo/RailwayGameApp/Resources"
