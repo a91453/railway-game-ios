@@ -1486,4 +1486,234 @@ final class CabAnnouncerTests: XCTestCase {
         XCTAssertEqual(jaSpoken, ["大阪環状線", "特急はるか"])
         XCTAssertEqual(enSpoken, ["Osaka Loop Line", "Limited Express Haruka"])
     }
+
+    // MARK: - Decision 1750 (spoken names per PA speech language)
+
+    private static let japanSystems: Set<String> = [
+        "fksubway", "kyushushinkansen", "jrkyushu", "sanyoshinkansen", "kumamotocity", "nagasakitram",
+        "kagoshimatram", "kitakyushumonorail", "osakametro", "tokaidoshinkansen", "jrwest", "hankyu",
+        "hanshin", "kintetsu", "keihan", "nankai",
+    ]
+
+    /// Every real line a game can buy, by the id its acquisition records.
+    private static var everyRealLineID: [String] {
+        RealBranchLine.names.keys.sorted().map { "tra:\($0)" }
+            + (RealBranchLine.urbanLines + RealBranchLine.overseasLines).map { "\(RealBranchLine.dataSystem(of: $0.system)):\($0.network)" }
+            + [ShinkansenThroughRuns.realLineID, KansaiShinkansenThroughRuns.realLineID]
+    }
+
+    private func spokenTexts(_ announcement: CabAnnouncement, _ language: CabSpeechLanguage) -> [String] {
+        announcement.segments.compactMap { segment -> String? in
+            if case .spokenText(let text, let spokenLanguage) = segment, spokenLanguage == language { return text }
+            return nil
+        }
+    }
+
+    private func containsHan(_ text: String) -> Bool {
+        text.unicodeScalars.contains { (0x4E00...0x9FFF).contains($0.value) || (0x3400...0x4DBF).contains($0.value) }
+    }
+
+    /// Lower-case Latin: an English word ("Express", "Line"); real
+    /// names written in Chinese may hold a capital ("熊本市電A系統", "JR").
+    private func containsLatin(_ text: String) -> Bool {
+        text.unicodeScalars.contains { ("a"..."z").contains($0) }
+    }
+
+    private func containsKana(_ text: String) -> Bool {
+        text.unicodeScalars.contains { (0x3040...0x30FF).contains($0.value) }
+    }
+
+    /// A corridor world whose line 1 is the real line `realLine`, named as
+    /// bought in `language`, its train on a non-stop pattern (stops A and
+    /// C); line 2, calling at C and A, is the real line `transfer`, or
+    /// `transferName` when that is a player's own line.
+    private func makeRealExpressWorld(
+        anchor: (latitude: Double, longitude: Double),
+        names: (String, String, String),
+        realLine: String,
+        transfer: String?,
+        transferName: String? = nil,
+        language: DisplayLanguage
+    ) throws -> GameWorld {
+        let mainName = try XCTUnwrap(CabAnnouncer.purchasedName(ofRealLine: realLine))(language)
+        var world = try makeCorridorWorld(speed: .x10, names: names, lineName: mainName, transferLineName: nil)
+        world.setGeoAnchor(try XCTUnwrap(GeoAnchor(latitudeDegrees: anchor.latitude, longitudeDegrees: anchor.longitude)))
+        let mainLineID = LineID(rawValue: 1)
+        try setMinimalRuns(for: mainLineID, in: &world)
+        try world.recordLineAcquisition(line: mainLineID, realLine: realLine, dailyRiders: 10, tier: .metro)
+        // A pattern needs a line without runs; the acquisition needed them.
+        try world.setLineRuns(mainLineID, to: [])
+        let patternIndex = try world.addLinePattern(mainLineID, calling: [0, 2])
+        try world.unassignTrain(Self.trainID)
+        try world.assignTrain(Self.trainID, to: mainLineID, pattern: patternIndex)
+        try world.setLineTrainsInService(mainLineID, to: TrainsInService(peak: 1, offPeak: 1, low: 1), pattern: patternIndex)
+        if let transfer {
+            let name = try XCTUnwrap(CabAnnouncer.purchasedName(ofRealLine: transfer))(language)
+            let line = try world.createLine(named: name, stops: [Self.stationC, Self.stationA])
+            try setMinimalRuns(for: line.id, in: &world)
+            try world.recordLineAcquisition(line: line.id, realLine: transfer, dailyRiders: 10, tier: .metro)
+        } else if let transferName {
+            _ = try world.createLine(named: transferName, stops: [Self.stationC, Self.stationA])
+        }
+        return world
+    }
+
+    private func firstAnnouncement(in world: GameWorld, language: DisplayLanguage) throws -> CabAnnouncement {
+        var world = world
+        for _ in 0..<900 {
+            try world.advance(ticks: 1)
+            if let fired = CabAnnouncer.evaluate(following: world.train(id: Self.trainID), in: world, view: .cab, language: language) {
+                return fired
+            }
+        }
+        XCTFail("no announcement fired")
+        throw CancellationError()
+    }
+
+    func testEveryRealLineIsSpokenByItsPurchasedNameInEachSpeechLanguage() throws {
+        for language in DisplayLanguage.allCases {
+            var world = try makeCorridorWorld(speed: .x10, transferLineName: nil)
+            var lines: [(id: LineID, realLine: String)] = []
+            for realLine in Self.everyRealLineID {
+                let name = try XCTUnwrap(CabAnnouncer.purchasedName(ofRealLine: realLine), realLine)(language)
+                let line = try world.createLine(named: name, stops: [Self.stationA, Self.stationC])
+                try setMinimalRuns(for: line.id, in: &world)
+                try world.recordLineAcquisition(line: line.id, realLine: realLine, dailyRiders: 10, tier: .metro)
+                lines.append((line.id, realLine))
+            }
+            for (lineID, realLine) in lines {
+                let line = try XCTUnwrap(world.line(id: lineID))
+                let name = try XCTUnwrap(CabAnnouncer.purchasedName(ofRealLine: realLine))
+                for speech in CabSpeechLanguage.allCases {
+                    let spoken = CabAnnouncer.localizedLineName(of: line, in: world, for: speech)
+                    let expected = speech == .jaJP
+                        ? CabAnnouncer.spokenJapaneseRouteNames[realLine] ?? name(.japanese)
+                        : name(CabAnnouncer.displayLanguage(for: speech))
+                    XCTAssertEqual(spoken, expected, "\(realLine) bought in \(language), spoken in \(speech)")
+                    switch speech {
+                    case .zhTW, .zhHK:
+                        XCTAssertFalse(containsLatin(spoken), "\(realLine) \(speech): \(spoken)")
+                    case .enUS, .fiFI:
+                        XCTAssertFalse(containsHan(spoken) || containsKana(spoken), "\(realLine) \(speech): \(spoken)")
+                    case .jaJP:
+                        let system = String(realLine.split(separator: ":")[0])
+                        if Self.japanSystems.contains(system) {
+                            XCTAssertTrue(containsHan(spoken) || containsKana(spoken), "\(realLine) jaJP: \(spoken)")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    func testSpokenJapaneseRouteNamesMatchTheMapPacksRoutes() throws {
+        let packs = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("RailwayGameApp/Resources/MapPacks")
+        let sources: [String: (pack: String, system: String, route: String)] = [
+            "jrwest:A": ("kansai", "jrwest", "JR 京都・神戶線"),
+            "hankyu:HK": ("kansai", "hankyu", "阪急京都本線"),
+            "osakametro:M": ("kansai", "osakametro", "御堂筋線"),
+            "kyushushinkansen:KS2": ("fukuoka", "kyushushinkansen", "九州新幹線"),
+        ]
+        XCTAssertEqual(Set(sources.keys), Set(CabAnnouncer.spokenJapaneseRouteNames.keys))
+        for (realLine, source) in sources {
+            let data = try Data(contentsOf: packs.appendingPathComponent("\(source.pack)/station_names.json"))
+            let file = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+            let routes = try XCTUnwrap(file["routes"] as? [String: [String: [String: String]]])
+            let japanese = try XCTUnwrap(routes[source.system]?[source.route]?["ja"], realLine)
+            XCTAssertEqual(CabAnnouncer.spokenJapaneseRouteNames[realLine], japanese, realLine)
+            // Only lines the game itself has no Japanese name for.
+            let gameJapanese = try XCTUnwrap(CabAnnouncer.purchasedName(ofRealLine: realLine))(.japanese)
+            XCTAssertFalse(containsKana(gameJapanese) || gameJapanese == japanese, realLine)
+        }
+    }
+
+    func testTaiwanRealExpressAndTransferAreSpokenPerLanguageInEnglishAndJapaneseUI() throws {
+        for language in [DisplayLanguage.english, .japanese] {
+            let world = try makeRealExpressWorld(
+                anchor: (22.6273, 120.3014), names: ("左營", "美麗島", "小港"),
+                realLine: "krtc:KR", transfer: "krtc:KO", language: language
+            )
+            let announcement = try firstAnnouncement(in: world, language: language)
+            XCTAssertEqual(announcement.speechLanguages, [.zhTW, .enUS])
+            let zh = spokenTexts(announcement, .zhTW)
+            let en = spokenTexts(announcement, .enUS)
+            XCTAssertEqual(zh.first, "高雄捷運紅線直達車", "\(language)")
+            XCTAssertEqual(en.first, "Kaohsiung Metro Red Line Non-stop", "\(language)")
+            for text in zh {
+                XCTAssertFalse(containsLatin(text) || containsKana(text), "\(language) zh-TW: \(text)")
+                XCTAssertFalse(text.contains("直通") || text.hasSuffix("快速"), "\(language) zh-TW: \(text)")
+            }
+            for text in en {
+                XCTAssertFalse(containsHan(text) || containsKana(text), "\(language) en-US: \(text)")
+            }
+            XCTAssertFalse(announcement.transferLines.isEmpty)
+            XCTAssertTrue(zh.contains("高雄捷運橘線"), "\(zh)")
+            XCTAssertTrue(en.contains("Kaohsiung Metro Orange Line"), "\(en)")
+            // The subtitle stays in the player's language.
+            switch language {
+            case .english: XCTAssertTrue(announcement.text.contains("Kaohsiung Metro Red Line Non-stop"), announcement.text)
+            case .japanese: XCTAssertTrue(announcement.text.contains("高雄MRTレッドライン直通"), announcement.text)
+            case .traditionalChinese: break
+            }
+        }
+    }
+
+    func testKansaiAndKyushuRealLinesAreSpokenInJapaneseAndEnglishInChineseUI() throws {
+        let kansai = try makeRealExpressWorld(
+            anchor: (34.6937, 135.5023), names: ("京都", "新大阪", "大阪"),
+            realLine: "jrwest:A", transfer: "jrwest:S", language: .traditionalChinese
+        )
+        XCTAssertEqual(RailDiscoveryRegion.detect(for: kansai), .kansai)
+        let kansaiAnnouncement = try firstAnnouncement(in: kansai, language: .traditionalChinese)
+        XCTAssertEqual(kansaiAnnouncement.speechLanguages, [.jaJP, .enUS])
+        XCTAssertTrue(kansaiAnnouncement.text.contains("JR 京都・神戶線直達車"), kansaiAnnouncement.text)
+        let kansaiJa = spokenTexts(kansaiAnnouncement, .jaJP)
+        let kansaiEn = spokenTexts(kansaiAnnouncement, .enUS)
+        XCTAssertEqual(kansaiJa.first, "JR京都線・JR神戸線直通")
+        XCTAssertEqual(kansaiEn.first, "JR Kyoto and Kobe Lines Non-stop")
+        XCTAssertTrue(kansaiAnnouncement.text.contains("關西機場線"), kansaiAnnouncement.text)
+        XCTAssertTrue(kansaiJa.contains("関西空港線"), "\(kansaiJa)")
+        XCTAssertTrue(kansaiEn.contains("Kansai Airport Line"), "\(kansaiEn)")
+        for text in kansaiJa {
+            XCTAssertFalse(text.contains("關") || text.contains("戶") || text.contains("直達車"), text)
+        }
+        for text in kansaiEn {
+            XCTAssertFalse(containsHan(text) || containsKana(text), text)
+        }
+
+        let kyushu = try makeRealExpressWorld(
+            anchor: (33.5902, 130.4207), names: ("博多", "新鳥栖", "武雄溫泉"),
+            realLine: "jrkyushu:RK", transfer: "kyushushinkansen:NK", language: .traditionalChinese
+        )
+        let kyushuAnnouncement = try firstAnnouncement(in: kyushu, language: .traditionalChinese)
+        XCTAssertEqual(kyushuAnnouncement.speechLanguages, [.jaJP, .enUS])
+        XCTAssertTrue(kyushuAnnouncement.text.contains("海鷗接力號"), kyushuAnnouncement.text)
+        let kyushuJa = spokenTexts(kyushuAnnouncement, .jaJP)
+        let kyushuEn = spokenTexts(kyushuAnnouncement, .enUS)
+        XCTAssertEqual(kyushuJa.first, "リレーかもめ直通")
+        XCTAssertEqual(kyushuEn.first, "Relay Kamome Non-stop")
+        XCTAssertTrue(kyushuJa.contains("西九州新幹線"), "\(kyushuJa)")
+        XCTAssertTrue(kyushuEn.contains("Nishi-Kyushu Shinkansen"), "\(kyushuEn)")
+        XCTAssertFalse(kyushuJa.contains { $0.contains("海鷗接力號") })
+        for text in kyushuEn {
+            XCTAssertFalse(containsHan(text) || containsKana(text), text)
+        }
+    }
+
+    func testPlayerNamedLinesKeepTheirNamesInEverySpeechLanguage() throws {
+        var world = try makeRealExpressWorld(
+            anchor: (22.6273, 120.3014), names: ("左營", "美麗島", "小港"),
+            realLine: "krtc:KR", transfer: nil, transferName: "我的接駁線", language: .english
+        )
+        try world.renameLine(LineID(rawValue: 1), to: "Harbour Shuttle")
+        let announcement = try firstAnnouncement(in: world, language: .english)
+        XCTAssertTrue(announcement.text.contains("Harbour Shuttle Non-stop"), announcement.text)
+        XCTAssertEqual(spokenTexts(announcement, .zhTW).first, "Harbour Shuttle直達車")
+        XCTAssertEqual(spokenTexts(announcement, .enUS).first, "Harbour Shuttle Non-stop")
+        let custom = try XCTUnwrap(world.lines.first { $0.name == "我的接駁線" })
+        for speech in CabSpeechLanguage.allCases {
+            XCTAssertEqual(CabAnnouncer.localizedLineName(of: custom, in: world, for: speech), "我的接駁線")
+        }
+    }
 }
