@@ -73,6 +73,11 @@ android {
         getByName("release") {
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // Decision 1737: the native libraries' symbol table goes into the
+            // bundle, so Play Console can read a native crash's stack.
+            ndk {
+                debugSymbolLevel = "SYMBOL_TABLE"
+            }
         }
     }
 
@@ -101,6 +106,56 @@ android {
     }
 }
 
+// Decision 1737: permissions the merged manifest must never hold (Data safety
+// says the game collects no location and no advertising id). A library update
+// that brings one back fails the build of every variant, and the JVM tests.
+abstract class VerifyMergedManifestPermissions : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val mergedManifest: RegularFileProperty
+
+    @get:Input
+    abstract val forbidden: ListProperty<String>
+
+    @get:OutputFile
+    abstract val report: RegularFileProperty
+
+    @TaskAction
+    fun verify() {
+        val text = mergedManifest.get().asFile.readText()
+        val declared = Regex("""<uses-permission(?:-sdk-\d+)?\b[^>]*android:name="([^"]+)"""")
+            .findAll(text).map { it.groupValues[1] }.toSortedSet()
+        val found = forbidden.get().filter { it in declared }
+        check(found.isEmpty()) {
+            "The merged manifest ${mergedManifest.get().asFile} holds $found: remove them with tools:node=\"remove\" in src/main/AndroidManifest.xml (decision 1737)."
+        }
+        report.get().asFile.writeText(declared.joinToString("\n", postfix = "\n"))
+    }
+}
+
+val forbiddenPermissions = listOf(
+    "android.permission.ACCESS_FINE_LOCATION",
+    "android.permission.ACCESS_COARSE_LOCATION",
+    "android.permission.ACCESS_WIFI_STATE",
+    "com.google.android.gms.permission.AD_ID",
+)
+val verifyManifestTasks = mutableListOf<TaskProvider<VerifyMergedManifestPermissions>>()
+androidComponents {
+    onVariants { variant ->
+        val suffix = variant.name.replaceFirstChar { it.uppercase() }
+        val verify = tasks.register<VerifyMergedManifestPermissions>("verify${suffix}MergedManifestPermissions") {
+            group = "verification"
+            description = "Fails when the ${variant.name} merged manifest holds a permission the game must not ask for (decision 1737)."
+            mergedManifest.set(variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.MERGED_MANIFEST))
+            forbidden.set(forbiddenPermissions)
+            report.set(layout.buildDirectory.file("reports/manifestPermissions/${variant.name}.txt"))
+        }
+        verifyManifestTasks += verify
+        tasks.matching { it.name == "assemble$suffix" || it.name == "bundle$suffix" || it.name == "check" }
+            .configureEach { dependsOn(verify) }
+    }
+}
+
 tasks.named("preBuild") {
     dependsOn(copyGameAssets, taiwanTiles, checkJniLibs)
 }
@@ -121,6 +176,12 @@ tasks.withType<Test>().configureEach {
         repository.resolve("tools/android-probe/check-apk-16kb.py"),
     )
         .withPropertyName("filesTheTestsRead")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+    // Decision 1737: MergedManifestPermissionsTest reads every variant's merged
+    // manifest permissions, so they are made (and checked) first.
+    dependsOn(verifyManifestTasks)
+    inputs.files(provider { verifyManifestTasks.map { task -> task.flatMap { it.report } } })
+        .withPropertyName("mergedManifestPermissions")
         .withPathSensitivity(PathSensitivity.RELATIVE)
 }
 

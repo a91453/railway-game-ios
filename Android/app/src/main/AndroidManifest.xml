@@ -1,5 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Decision 1737: MapLibre's library manifest asks for location and Wi-Fi
+         state, which the game never uses and Data safety says it does not
+         collect; removed from the merged manifest. INTERNET and
+         ACCESS_NETWORK_STATE (MapLibre's connectivity check) stay. The
+         build's verifyMergedManifestPermissions tasks fail if any comes back. -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" tools:node="remove" />
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />
 
     <uses-feature
         android:name="android.hardware.touchscreen"

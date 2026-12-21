@@ -62,12 +62,16 @@ data class RegionalPackInspection(
  * Decision 1717: finds each region's 3D pack, in the APK or in
  * `filesDir/assetpacks/scene3d/`, and tells a whole one from a damaged or
  * unfinished one by walking its records' headers, never reading the meshes
- * themselves into memory. Nothing here writes or removes a file.
+ * themselves into memory. Nothing here writes or removes a file. Decision
+ * 1737: a pack may also be read in place from an external, read-only root
+ * per pack (where Play Asset Delivery unpacks it), which is tried first.
  */
 object RegionalM3daPackLocator {
     const val PACK_DIRECTORY = "assetpacks/scene3d"
     const val PART_SUFFIX = ".part"
     const val PACK_EXTENSION = ".m3da"
+    private const val SCENE3D_DIRECTORY = "scene3d"
+    private const val ASSETS_DIRECTORY = "assets"
 
     /** Taipei's bundled pack as decision 1716 measured it, for an APK whose asset size cannot be read. */
     const val TAIPEI_BUNDLED_ESTIMATE_BYTES = 3_456_732L
@@ -155,12 +159,20 @@ object RegionalM3daPackLocator {
      */
     fun inspect(
         packRoot: File,
+        externalRoots: Map<RegionalM3daPack, File> = emptyMap(),
         bundledAssetSize: (assetPath: String) -> Long? = { null },
-    ): List<RegionalPackInspection> = RegionalM3daPack.entries.map { pack -> inspect(pack, packRoot, bundledAssetSize) }
+    ): List<RegionalPackInspection> =
+        RegionalM3daPack.entries.map { pack -> inspect(pack, packRoot, externalRoots, bundledAssetSize) }
 
+    /**
+     * Decision 1737: a whole pack under [externalRoots]' folder for [pack]
+     * counts as installed; [RegionalPackInspection.remnantBytes] is only ever
+     * what lies in [packRoot], never anything in an external folder.
+     */
     fun inspect(
         pack: RegionalM3daPack,
         packRoot: File,
+        externalRoots: Map<RegionalM3daPack, File> = emptyMap(),
         bundledAssetSize: (assetPath: String) -> Long? = { null },
     ): RegionalPackInspection {
         val file = File(packRoot, pack.fileName)
@@ -169,10 +181,12 @@ object RegionalM3daPackLocator {
         val check = if (file.isFile) validateM3daHeader(file) else null
         val damagedBytes = if (check != null && !check.isValid) file.length() else 0L
         val remnantBytes = partBytes + damagedBytes
+        val external = externalRoots[pack]?.let { resolveExternalPackFile(pack, it) }
 
         val bundledBytes = pack.bundledAssetPath?.let { path -> runCatching { bundledAssetSize(path) }.getOrNull() }
         val (status, bytes) = when {
             bundledBytes != null -> RegionalPackStatus.BUNDLED to bundledBytes.coerceAtLeast(0L)
+            external != null -> RegionalPackStatus.INSTALLED to external.length()
             check?.isValid == true -> RegionalPackStatus.INSTALLED to check.byteCount
             check != null -> RegionalPackStatus.DAMAGED to 0L
             part.isFile -> RegionalPackStatus.PARTIAL to 0L
@@ -182,12 +196,36 @@ object RegionalM3daPackLocator {
     }
 
     /**
-     * [pack]'s file in [packRoot] when it is a whole pack, to hand to
-     * [Scene3DAsset.loadPack]; `null` for a missing, damaged or unfinished one.
+     * [pack]'s whole file, to hand to [Scene3DAsset.loadPack]: first the one
+     * under [externalRoots]' folder for [pack] (decision 1737, a Play Asset
+     * Delivery pack's `assetsPath()`, read where it lies, never copied), else
+     * the one in [packRoot]; `null` for a missing, damaged or unfinished one.
      * Never throws.
      */
-    fun resolveReadablePackFile(pack: RegionalM3daPack, packRoot: File): File? {
+    fun resolveReadablePackFile(
+        pack: RegionalM3daPack,
+        packRoot: File,
+        externalRoots: Map<RegionalM3daPack, File> = emptyMap(),
+    ): File? {
+        externalRoots[pack]?.let { root -> resolveExternalPackFile(pack, root)?.let { return it } }
         val file = File(packRoot, pack.fileName)
         return runCatching { file.takeIf { validateM3daHeader(it).isValid } }.getOrNull()
     }
+
+    /**
+     * Decision 1737: where [pack] may lie under an external, read-only root
+     * (a Play Asset Delivery pack's folder), in the order they are tried:
+     * `<root>/<file>`, `<root>/scene3d/<file>`, `<root>/assets/scene3d/<file>`.
+     */
+    fun externalCandidates(pack: RegionalM3daPack, externalRoot: File): List<File> = listOf(
+        File(externalRoot, pack.fileName),
+        File(File(externalRoot, SCENE3D_DIRECTORY), pack.fileName),
+        File(File(File(externalRoot, ASSETS_DIRECTORY), SCENE3D_DIRECTORY), pack.fileName),
+    )
+
+    /** The first of [externalCandidates] that is a whole pack, `null` for none. Never throws, never writes. */
+    fun resolveExternalPackFile(pack: RegionalM3daPack, externalRoot: File): File? =
+        runCatching {
+            externalCandidates(pack, externalRoot).firstOrNull { validateM3daHeader(it).isValid }
+        }.getOrNull()
 }
