@@ -78,19 +78,67 @@ struct ICloudSaveFolder: SaveSyncFolder {
         }
     }
 
-    func otherVersions(of name: String) -> [Data] {
+    func otherVersions(of name: String) -> [SaveSyncConflictVersion] {
         let url = directory.appendingPathComponent(name)
-        return (NSFileVersion.unresolvedConflictVersionsOfItem(at: url) ?? []).compactMap { version in
-            try? coordinated(name, writing: false) { _ in try Data(contentsOf: version.url) }
+        guard let initial = NSFileVersion.unresolvedConflictVersionsOfItem(at: url), !initial.isEmpty else {
+            return []
+        }
+        return (try? coordinated(name, writing: false) { coordinatedURL in
+            (NSFileVersion.unresolvedConflictVersionsOfItem(at: coordinatedURL) ?? []).compactMap { version in
+                guard let data = try? Data(contentsOf: version.url) else { return nil }
+                return SaveSyncConflictVersion(id: Self.versionIdentifier(for: version), data: data)
+            }
+        }) ?? []
+    }
+
+    func discardOtherVersions(of name: String, ids: Set<String>?) {
+        let url = directory.appendingPathComponent(name)
+        if let ids {
+            guard !ids.isEmpty else { return }
+            guard let initial = NSFileVersion.unresolvedConflictVersionsOfItem(at: url), !initial.isEmpty else {
+                return
+            }
+            try? coordinated(name, writing: true) { coordinatedURL in
+                // Decision 1795: only mark and remove conflict versions that
+                // were actually saved as copies; never call
+                // `removeOtherVersionsOfItem(at:)`, which would silently wipe
+                // a conflict version that arrived after `otherVersions(of:)`.
+                for version in NSFileVersion.unresolvedConflictVersionsOfItem(at: coordinatedURL) ?? []
+                    where ids.contains(Self.versionIdentifier(for: version)) {
+                    version.isResolved = true
+                    try? version.remove()
+                }
+            }
+            return
+        }
+        // Sidecar files (`.news.json`, `.name`) do not keep conflict copies:
+        // resolve and remove all other versions.
+        let hasUnresolved = !(NSFileVersion.unresolvedConflictVersionsOfItem(at: url) ?? []).isEmpty
+        let hasOther = !(NSFileVersion.otherVersionsOfItem(at: url) ?? []).isEmpty
+        guard hasUnresolved || hasOther else { return }
+        try? coordinated(name, writing: true) { coordinatedURL in
+            for version in NSFileVersion.unresolvedConflictVersionsOfItem(at: coordinatedURL) ?? [] {
+                version.isResolved = true
+            }
+            try NSFileVersion.removeOtherVersionsOfItem(at: coordinatedURL)
         }
     }
 
-    func discardOtherVersions(of name: String) {
-        let url = directory.appendingPathComponent(name)
-        for version in NSFileVersion.unresolvedConflictVersionsOfItem(at: url) ?? [] {
-            version.isResolved = true
+    /// A stable identifier for `version` across separate
+    /// `unresolvedConflictVersionsOfItem(at:)` calls (which may return fresh
+    /// `NSFileVersion` instances for the same underlying version).
+    private static func versionIdentifier(for version: NSFileVersion) -> String {
+        let persistentID = version.persistentIdentifier
+        // XML property lists sort dictionary keys deterministically (unlike
+        // binary property lists or raw `NSKeyedArchiver` archives).
+        if PropertyListSerialization.propertyList(persistentID, isValidFor: .xml),
+           let xml = try? PropertyListSerialization.data(fromPropertyList: persistentID, format: .xml, options: 0) {
+            return "plist:" + xml.base64EncodedString()
         }
-        try? coordinated(name, writing: true) { try NSFileVersion.removeOtherVersionsOfItem(at: $0) }
+        if let archived = try? NSKeyedArchiver.archivedData(withRootObject: persistentID, requiringSecureCoding: false) {
+            return "archive:" + archived.base64EncodedString()
+        }
+        return "url:" + version.url.standardizedFileURL.path
     }
 
     /// Runs `body` on file `name` while iCloud keeps off it.

@@ -281,17 +281,150 @@ final class SaveSyncTests: XCTestCase {
         sync(phone)
         let cloud = TestFolder(directory: cloudDirectory)
         cloud.versions = [
-            "autosave.json": [try SaveLibrary.encode(world(cash: 75), at: date(30))],
+            "autosave.json": [SaveSyncConflictVersion(id: "v1", data: try SaveLibrary.encode(world(cash: 75), at: date(30)))],
         ]
         // Only a name written at the same moment: forgotten too.
         try phone.library.save(world(cash: 1), as: .manual, at: date(1), named: "Named")
         sync(phone)
-        cloud.versions["save-2026-10-02 120001.name"] = [Data("Other".utf8)]
+        cloud.versions["save-2026-10-02 120001.name"] = [SaveSyncConflictVersion(id: "name-v1", data: Data("Other".utf8))]
         let outcome = sync(phone, with: cloud)
         XCTAssertEqual(outcome.keptBoth, ["save-2026-10-02 120030-other.json"])
         XCTAssertTrue(cloud.versions.isEmpty, "then forgotten by iCloud")
         XCTAssertEqual(try cash(on: phone), [1, 60, 75])
         XCTAssertTrue(cloudFiles().contains("save-2026-10-02 120030-other.json"))
+    }
+
+    /// Decision 1795: a third conflict version arriving from iCloud between
+    /// enumerating `otherVersions(of:)` and finishing `keepAsCopy` must stay
+    /// unresolved so the next round saves it instead of silently deleting it.
+    func testConflictVersionArrivingDuringKeepAsCopyIsNotDiscarded() throws {
+        let phone = device("phone")
+        try phone.library.save(world(cash: 60), as: .autosave, at: date(0))
+        sync(phone)
+
+        let cloud = TestFolder(directory: cloudDirectory)
+        let versionA = SaveSyncConflictVersion(id: "ver-a", data: try SaveLibrary.encode(world(cash: 75), at: date(30)))
+        let versionB = SaveSyncConflictVersion(id: "ver-b", data: try SaveLibrary.encode(world(cash: 85), at: date(40)))
+        let versionC = SaveSyncConflictVersion(id: "ver-c", data: try SaveLibrary.encode(world(cash: 95), at: date(50)))
+        cloud.versions["autosave.json"] = [versionA, versionB]
+
+        // Simulate iCloud delivering a third conflict version C while the
+        // first round is writing A's kept copy.
+        var injectedC = false
+        cloud.onWrite = { [unowned cloud] writtenName in
+            if !injectedC, writtenName == "save-2026-10-02 120030-other.json" {
+                injectedC = true
+                cloud.versions["autosave.json", default: []].append(versionC)
+            }
+        }
+
+        let first = sync(phone, with: cloud)
+        XCTAssertTrue(injectedC, "version C arrived mid-round during keepAsCopy")
+        XCTAssertFalse(first.isIncomplete)
+        XCTAssertEqual(first.keptBoth, ["save-2026-10-02 120030-other.json", "save-2026-10-02 120040-other.json"])
+        XCTAssertEqual(
+            cloud.discardCalls.filter { $0.name == "autosave.json" }.map(\.ids),
+            [Set(["ver-a", "ver-b"])],
+            "only the versions actually saved as copies are discarded"
+        )
+        XCTAssertEqual(
+            cloud.versions["autosave.json"]?.map(\.id),
+            ["ver-c"],
+            "the concurrently arrived version C stays unresolved in iCloud"
+        )
+        XCTAssertEqual(try cash(on: phone), [60, 75, 85])
+
+        // Next round picks up C, keeps it as its own copy, and discards C.
+        let second = sync(phone, with: cloud)
+        XCTAssertFalse(second.isIncomplete)
+        XCTAssertEqual(second.keptBoth, ["save-2026-10-02 120050-other.json"])
+        XCTAssertTrue(cloud.versions.isEmpty, "C is discarded only after it is saved")
+        XCTAssertEqual(try cash(on: phone), [60, 75, 85, 95])
+        XCTAssertTrue(cloudFiles().contains("save-2026-10-02 120050-other.json"))
+        XCTAssertEqual(copies(sync(phone, with: cloud)), SaveSync.Outcome(), "converged with zero duplicates")
+    }
+
+    /// Decision 1795: when one conflict version saves cleanly and another
+    /// fails to write locally, only the saved version is discarded; the failed
+    /// one stays unresolved and is retried next round without duplicating the
+    /// first.
+    func testPartialConflictCopyFailureDiscardsOnlySavedVersionAndRetriesFailedOne() throws {
+        let phone = device("phone")
+        try phone.library.save(world(cash: 60), as: .autosave, at: date(0))
+        sync(phone)
+
+        let cloud = TestFolder(directory: cloudDirectory)
+        cloud.versions["autosave.json"] = [
+            SaveSyncConflictVersion(id: "ver-a", data: try SaveLibrary.encode(world(cash: 75), at: date(30))),
+            SaveSyncConflictVersion(id: "ver-b", data: try SaveLibrary.encode(world(cash: 85), at: date(40))),
+        ]
+
+        let local = TestFolder(directory: phone.library.directory)
+        local.failsWritesOf = ["save-2026-10-02 120040-other.json"]
+
+        let first = SaveSync.run(
+            local: local, cloud: cloud, state: &phone.state,
+            language: .english, now: date(100)
+        )
+        XCTAssertTrue(first.isIncomplete)
+        XCTAssertEqual(first.keptBoth, ["save-2026-10-02 120030-other.json"])
+        XCTAssertEqual(
+            cloud.discardCalls.filter { $0.name == "autosave.json" }.map(\.ids),
+            [Set(["ver-a"])],
+            "A is discarded once saved; B is not"
+        )
+        XCTAssertEqual(cloud.versions["autosave.json"]?.map(\.id), ["ver-b"], "B remains for retry")
+        XCTAssertEqual(try cash(on: phone), [60, 75])
+        XCTAssertFalse(phone.files().contains("save-2026-10-02 120040-other.name"), "failed copy rolled back cleanly")
+
+        // Once the local folder accepts writes again, only B is retried.
+        local.failsWritesOf = []
+        let second = SaveSync.run(
+            local: local, cloud: cloud, state: &phone.state,
+            language: .english, now: date(110)
+        )
+        XCTAssertFalse(second.isIncomplete)
+        XCTAssertEqual(second.keptBoth, ["save-2026-10-02 120040-other.json"], "A is not copied a second time")
+        XCTAssertTrue(cloud.versions.isEmpty)
+        XCTAssertEqual(try cash(on: phone), [60, 75, 85])
+        XCTAssertEqual(copies(sync(phone, with: cloud)), SaveSync.Outcome())
+    }
+
+    /// Decision 1795: if every conflict version fails to write locally,
+    /// `discardOtherVersions` is not called for the save file at all and all
+    /// conflict versions remain unresolved for the next round.
+    func testAllConflictCopyFailuresLeaveAllVersionsUnresolved() throws {
+        let phone = device("phone")
+        try phone.library.save(world(cash: 60), as: .autosave, at: date(0))
+        sync(phone)
+
+        let cloud = TestFolder(directory: cloudDirectory)
+        cloud.versions["autosave.json"] = [
+            SaveSyncConflictVersion(id: "ver-a", data: try SaveLibrary.encode(world(cash: 75), at: date(30))),
+            SaveSyncConflictVersion(id: "ver-b", data: try SaveLibrary.encode(world(cash: 85), at: date(40))),
+        ]
+
+        let local = TestFolder(directory: phone.library.directory)
+        local.failsWrites = true
+
+        let first = SaveSync.run(
+            local: local, cloud: cloud, state: &phone.state,
+            language: .english, now: date(100)
+        )
+        XCTAssertTrue(first.isIncomplete)
+        XCTAssertTrue(first.keptBoth.isEmpty)
+        XCTAssertTrue(cloud.discardCalls.filter { $0.name == "autosave.json" }.isEmpty)
+        XCTAssertEqual(cloud.versions["autosave.json"]?.map(\.id), ["ver-a", "ver-b"])
+
+        local.failsWrites = false
+        let second = SaveSync.run(
+            local: local, cloud: cloud, state: &phone.state,
+            language: .english, now: date(110)
+        )
+        XCTAssertFalse(second.isIncomplete)
+        XCTAssertEqual(second.keptBoth, ["save-2026-10-02 120030-other.json", "save-2026-10-02 120040-other.json"])
+        XCTAssertTrue(cloud.versions.isEmpty)
+        XCTAssertEqual(try cash(on: phone), [60, 75, 85])
     }
 
     func testAnEmptyICloudOrAnotherAccountsDeletesNothingHere() throws {
@@ -718,7 +851,9 @@ private final class TestFolder: SaveSyncFolder, @unchecked Sendable {
     var failsWrites = false
     var failsWritesOf: Set<String> = []
     var failsListing = false
-    var versions: [String: [Data]] = [:]
+    var versions: [String: [SaveSyncConflictVersion]] = [:]
+    var discardCalls: [(name: String, ids: Set<String>?)] = []
+    var onWrite: ((String) -> Void)?
     var notUploaded: Set<String> = []
     var owner: UInt64?
 
@@ -747,6 +882,7 @@ private final class TestFolder: SaveSyncFolder, @unchecked Sendable {
     func write(_ data: Data, to name: String) throws {
         if failsWrites || failsWritesOf.contains(name) { throw Refused() }
         try base.write(data, to: name)
+        onWrite?(name)
     }
 
     func remove(_ name: String) throws {
@@ -754,12 +890,19 @@ private final class TestFolder: SaveSyncFolder, @unchecked Sendable {
         try base.remove(name)
     }
 
-    func otherVersions(of name: String) -> [Data] {
+    func otherVersions(of name: String) -> [SaveSyncConflictVersion] {
         versions[name] ?? []
     }
 
-    func discardOtherVersions(of name: String) {
-        versions[name] = nil
+    func discardOtherVersions(of name: String, ids: Set<String>?) {
+        discardCalls.append((name: name, ids: ids))
+        guard let ids else {
+            versions[name] = nil
+            return
+        }
+        guard var list = versions[name] else { return }
+        list.removeAll { ids.contains($0.id) }
+        versions[name] = list.isEmpty ? nil : list
     }
 }
 
@@ -779,6 +922,6 @@ private struct UnknownUploadFolder: SaveSyncFolder {
     func read(_ name: String) throws -> Data { try base.read(name) }
     func write(_ data: Data, to name: String) throws { try base.write(data, to: name) }
     func remove(_ name: String) throws { try base.remove(name) }
-    func otherVersions(of name: String) -> [Data] { [] }
-    func discardOtherVersions(of name: String) {}
+    func otherVersions(of name: String) -> [SaveSyncConflictVersion] { [] }
+    func discardOtherVersions(of name: String, ids: Set<String>?) {}
 }
