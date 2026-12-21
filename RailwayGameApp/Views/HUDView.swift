@@ -417,6 +417,7 @@ private struct HUDRequestsButton: View {
     var body: some View {
         if let held = session.cityRequestsInHand {
             let offers = session.hasCityRequestOffers
+            let label = session.language.text("City requests", "委託案")
             Button {
                 screen.panel = .goals
             } label: {
@@ -429,17 +430,21 @@ private struct HUDRequestsButton: View {
                     .overlay(alignment: .topTrailing) {
                         if held > 0 {
                             Text(verbatim: "\(held)")
-                                .font(.system(size: 9, weight: .bold).monospacedDigit())
+                                .font(.caption2.weight(.bold).monospacedDigit())
                                 .foregroundStyle(theme.colors.onAccentTeal)
                                 .padding(.horizontal, 4)
                                 .background(Capsule().fill(theme.colors.accentTeal))
                                 .offset(x: 4, y: -2)
+                                .accessibilityHidden(true)
                         }
                     }
             }
             .buttonStyle(TouchTargetButtonStyle(size: CGSize(width: 34, height: 32)))
-            .accessibilityLabel(Text(verbatim: session.language.text("City requests", "委託案")))
+            .accessibilityLabel(Text(verbatim: label))
             .accessibilityValue(Text(verbatim: session.cityRequestsButtonValue))
+            .accessibilityShowsLargeContentViewer {
+                Text(verbatim: label)
+            }
             .accessibilityIdentifier("hud.requests")
             // Decision 376: lesson 10's step points at it.
             .tutorialTarget(.requestsButton)
@@ -457,6 +462,7 @@ private struct HUDSightsButton: View {
     @ViewBuilder
     var body: some View {
         if session.showsSightsButton {
+            let label = session.language.text("Sights", "觀光景點")
             Button {
                 screen.sightFocus = nil
                 screen.panel = .tourism
@@ -467,7 +473,10 @@ private struct HUDSightsButton: View {
                     .frame(width: 34, height: 32)
             }
             .buttonStyle(TouchTargetButtonStyle(size: CGSize(width: 34, height: 32)))
-            .accessibilityLabel(Text(verbatim: session.language.text("Sights", "觀光景點")))
+            .accessibilityLabel(Text(verbatim: label))
+            .accessibilityShowsLargeContentViewer {
+                Label(label, systemImage: "star.fill")
+            }
             .accessibilityIdentifier("hud.sights")
         }
     }
@@ -483,6 +492,7 @@ private struct HUDNewsBell: View {
     var body: some View {
         let unread = session.news.unread
         let language = session.language
+        let label = language.text("News", "新聞紀錄")
         return Button {
             screen.panel = .news
         } label: {
@@ -496,17 +506,21 @@ private struct HUDNewsBell: View {
                         // whose text keeps 4.5:1 on the solid fill in
                         // both appearances (decision 1260).
                         Text(verbatim: unread > 99 ? "99+" : "\(unread)")
-                            .font(.system(size: 9, weight: .bold).monospacedDigit())
+                            .font(.caption2.weight(.bold).monospacedDigit())
                             .foregroundStyle(Theme.onError)
                             .padding(.horizontal, 4)
                             .background(Capsule().fill(Theme.error))
                             .offset(x: 4, y: -2)
+                            .accessibilityHidden(true)
                     }
                 }
         }
         .buttonStyle(TouchTargetButtonStyle(size: CGSize(width: 34, height: 32)))
-        .accessibilityLabel(Text(verbatim: language.text("News", "新聞紀錄")))
+        .accessibilityLabel(Text(verbatim: label))
         .accessibilityValue(Text(verbatim: unread > 0 ? language.text("\(unread) unread", "\(unread) 則未讀") : ""))
+        .accessibilityShowsLargeContentViewer {
+            Label(label, systemImage: "bell.fill")
+        }
         .accessibilityIdentifier("hud.news")
     }
 }
@@ -982,16 +996,21 @@ struct SpeedControl: View {
         // The speed just chosen, though a tick being worked out holds it.
         let clock = session.shownClock
         let language = session.language
+        let pauseLabel = clock.isPaused ? language.text("Resume", "繼續") : language.text("Pause", "暫停")
+        let pauseSymbol = clock.isPaused ? "play.fill" : "pause.fill"
         HStack(spacing: 4) {
             Button {
                 session.togglePause()
             } label: {
-                Image(systemName: clock.isPaused ? "play.fill" : "pause.fill")
+                Image(systemName: pauseSymbol)
                     .font(.subheadline.weight(.bold))
                     .frame(width: 38, height: 32)
             }
             .buttonStyle(PauseButtonStyle(isActive: clock.isPaused))
-            .accessibilityLabel(clock.isPaused ? "Resume" : "Pause")
+            .accessibilityLabel(Text(verbatim: pauseLabel))
+            .accessibilityShowsLargeContentViewer {
+                Label(pauseLabel, systemImage: pauseSymbol)
+            }
             SpeedMenu(session: session, speed: clock.speed, runningSpeed: clock.runningSpeed, isPaused: clock.isPaused,
                       cap: session.speedCap, language: language)
                 .equatable()

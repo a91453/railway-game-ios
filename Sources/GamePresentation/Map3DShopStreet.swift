@@ -83,7 +83,7 @@ extension Map3DScene.Builder {
     /// on `centre` (`depth` along `forward`, `wide` across) leaves.
     mutating func addShopStreet(_ station: Map3DStationKit.Station, centre: Map3DPoint, forward: Map3DPoint, depth: Float, wide: Float,
                                 cells: Set<Map3DScene.ChunkKey>) {
-        guard !station.isLandmark else { return }
+        guard !station.isLandmark, Map3DStudioStation(rawValue: station.id)?.suppressesShopStreet != true else { return }
         let seed = Int32(truncatingIfNeeded: Int64(station.seed) & 0x7FFF_FFFF)
         var placed = 0, triangles = 0
         for slot in Self.shopSlots(centre: centre, forward: forward, depth: depth, wide: wide) {

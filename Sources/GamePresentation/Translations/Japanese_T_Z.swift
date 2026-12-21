@@ -1095,6 +1095,7 @@ Use Bar 1 of {0}	{0}の1小節目を使う
 Use My Location	現在地を使う
 Use in Compose	作曲に読み込む
 Use sample funds instead	シナリオの資金で試算
+Use the actions to move the map.	アクションで地図を移動できます。
 Use the depot {0}	車両基地{0}を使う
 Use the longer siding at {0}	{0}の長い待避線で待避
 Use the riders waiting now	いまの待ち客数に戻す
@@ -1173,6 +1174,7 @@ Weekly Challenge · {0} · {1}	週間チャレンジ · {0} · {1}
 Welcome!	ようこそ！
 Welcome! Tap Build, the hammer, and lay some track to begin.	ようこそ！ハンマーの「建設」をタップして、線路を敷いてみましょう。
 Well-driven runs	好運転
+Wenhu Line	文湖線
 Wenhu Line Type 370	文湖線 370型
 Wenhu Line VAL256	文湖線 VAL256
 Wenhu Line VAL256 / Type 370	文湖線 VAL256／370型
@@ -1290,9 +1292,11 @@ Write a melody…	メロディを作る…
 Write one in Compose	作曲タブで作ってみる
 Wrote a lot to storage at {0}	{0}にストレージへ大量に書き込み
 Wulai Cable Car	烏来ロープウェイ
+Xiaobitan Branch Line	小碧潭支線
 Xiaowei	小葳
 Xiaoyu	小宇
 Xiluo Bridge and the old Dashu iron bridge now stand over their rivers, and long Taiwan ferry routes sail a Xiaoliuqiu fast ferry.	西螺大橋と大樹旧鉄橋が川に架かり、台湾の長距離フェリーは小琉球の高速船になりました。
+Xinbeitou Branch Line	新北投支線
 Xiulan	秀蘭
 Yamaguchi Ube Airport	山口宇部空港
 Yard entry speed too high	構内進入時の制限速度を超過
@@ -1380,7 +1384,9 @@ Zoned: {0}	用途地域：{0}
 Zones near a station fill in once its trains carry passengers and the town grows.	駅の近くの用途地域は、列車が乗客を運び都市が成長すると埋まっていきます。
 Zoning	用途地域
 Zoning tool	用途地域ツール
+Zoom in	拡大
 Zoom in closer: the real lines are laid for a view up to 40 km across.	もっと拡大してください：実在の路線は表示範囲40km以内で敷きます。
+Zoom out	縮小
 Zoom out to see both towns	地図を縮小して2つの町を見渡す
 Zoom out to see the town	地図を縮小して町を見渡す
 Zoomed out in 3D, hillsides, riverbanks and street trees stay green to the horizon instead of going bare 1.6 km away.	3Dで引いて見ても、山の斜面や川岸、街路樹が1.6 km先で急に消えず、地平線まで緑が続きます。

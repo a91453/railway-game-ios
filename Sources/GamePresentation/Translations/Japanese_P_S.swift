@@ -456,6 +456,7 @@ Rovaniemi	ロヴァニエミ
 Rovaniemi Airport	ロヴァニエミ空港
 Rovaniemi in Finnish Lapland and the country round it, from Muurola to Kemijärvi, about 107 by 55 km, all open from the start. You can buy the line to Kemijärvi and the main line to Muurola.	フィンランド・ラップランドのロヴァニエミとその周辺、ムーロラからケミヤルヴィまでの約107×55 km。最初から全域が開いています。ケミヤルヴィ方面の路線とムーロラ方面の本線を買収できます。
 Rovaniemi station now has its snowy 1954 station building and VR double-deck car-carrier loading ramp.	ロヴァニエミ駅が雪化粧の1954年駅舎になり、東側構内にVR2階建てカートレイン積込スロープを追加しました。
+Rovaniemi–Muurola	ロヴァニエミ〜ムーロラ
 Rovaniemi’s Railways	ロヴァニエミの鉄道
 Rovaniemi’s buildings	ロヴァニエミの建物
 Rovaniemi’s map	ロヴァニエミの地図
@@ -511,6 +512,7 @@ Same level as {0}	{0}と同じ階
 Sample cash	シナリオの現金
 Sandiaoling · end of electrification	三貂嶺・電化区間終端
 Santa's sleigh	サンタのそり
+Sanying Line	三鶯線
 Sanying Line train	三鶯線の車両
 Sanyo	山陽
 Sanyo Shinkansen	山陽新幹線
@@ -654,6 +656,7 @@ Seven Nagoya-area trains debut in the showcase: JR Central 315 and 313, Nagoya S
 Seven-section blue tram	7車体連接の青い路面電車
 Seven-section light rail	7車体連接のライトレール
 Several lines end near {0}: tap one to make this its depot.	{0}の近くで終わる路線が複数あります：タップしてこの車両基地を割り当てます。
+Shalun Line	沙崙線
 Shan-Lan sightseeing train	山嵐号
 Shandao Temple	善導寺
 Shaping the ground	地形を作成中
@@ -695,6 +698,7 @@ Show	表示
 Show Buttons	ボタンを表示
 Show Cab	運転台を表示
 Show Cab / Clean View	運転台を表示／クリア視界
+Show Controls	操作を表示
 Show Me (5 min)	案内する（5分）
 Show Photo Buttons	撮影ボタンを表示
 Show Tutorial: {0}	チュートリアルを表示：{0}
@@ -955,6 +959,8 @@ Stations ready. Open Lines and join them into a line.	駅の準備ができま�
 Stations served: {0}	営業中の駅：{0}駅
 Stations tapped for a new line after its ends, or added to a line, go where the track passes them, so the line still shows and its trains call there.	起点と終点の後に選んだ駅や路線に追加した駅は、線路の通る順に入るので、路線は表示されたままで列車も停車します。
 Stations under signal control: {0}	信号制御下の駅：{0}駅
+Stations: {0}. Lines: {1}.	駅 {0}、路線 {1}。
+Stations: {0}. Lines: {1}. Showing the {2}.	駅 {0}、路線 {1}。{2}を表示中。
 Station…	駅…
 Statistical areas’ boundaries	統計区の境界
 Statistical areas’ population	統計区の人口

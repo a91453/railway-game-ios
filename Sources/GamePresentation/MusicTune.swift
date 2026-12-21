@@ -48,6 +48,21 @@ public enum MusicTune: String, CaseIterable, Sendable {
     }
 }
 
+/// Decision 1775: a bundled music recording with an explicit seamless-loop
+/// flag so playback never infers looping behaviour from its file extension.
+public struct MusicTrack: Hashable, Sendable {
+    public let name: String
+    public let fileExtension: String
+    /// Made to loop with no seam (the tools cut it so); played with `numberOfLoops = -1`.
+    public let loopsSeamlessly: Bool
+
+    public init(name: String, fileExtension: String, loopsSeamlessly: Bool) {
+        self.name = name
+        self.fileExtension = fileExtension
+        self.loopsSeamlessly = loopsSeamlessly
+    }
+}
+
 /// What the game's music plays (decision 815): a tune, and whether it
 /// loops on its own or, played once, gives way to the next
 /// (``MusicTune/play(after:at:calendar:)``).
@@ -60,15 +75,29 @@ public struct MusicPlay: Equatable, Sendable {
         self.loops = loops
     }
 
-    /// The bundled file it plays (`Resources/Audio/`): the theme's
-    /// seamless loop (ALAC), or a tune's file made to be played once (AAC,
-    /// ringing out at its end). The winter tune is only ever played once.
-    public var resource: (name: String, extension: String) {
+    /// The bundled track it plays (`Resources/Audio/`): the theme's
+    /// seamless loop, or a tune's recording made to be played once (ringing
+    /// out at its end). The winter tune is only ever played once.
+    public var track: MusicTrack {
         switch (tune, loops) {
-        case (.theme, true): ("music-loop", "caf")
-        case (.theme, false): ("music-theme", "m4a")
-        case (.winter, _): ("music-winter", "m4a")
+        case (.theme, true): MusicTrack(name: "music-loop", fileExtension: "caf", loopsSeamlessly: true)
+        case (.theme, false): MusicTrack(name: "music-theme", fileExtension: "m4a", loopsSeamlessly: false)
+        case (.winter, _): MusicTrack(name: "music-winter", fileExtension: "m4a", loopsSeamlessly: false)
         }
+    }
+
+    /// The bundled file it plays (`Resources/Audio/`), kept as a tuple for
+    /// callers that only need the bundle lookup key.
+    public var resource: (name: String, extension: String) {
+        let track = self.track
+        return (track.name, track.fileExtension)
+    }
+
+    /// Whether `track` should loop seamlessly when played for this slot: only
+    /// when both the slot loops and `track` itself was authored to loop
+    /// without a seam.
+    public func loopsSeamlessly(playing track: MusicTrack) -> Bool {
+        loops && track.loopsSeamlessly
     }
 }
 
