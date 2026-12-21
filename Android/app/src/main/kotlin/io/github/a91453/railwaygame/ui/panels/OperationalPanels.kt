@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -211,7 +212,7 @@ fun FinanceStatusPillLeaf(
             .heightIn(min = MIN_TOUCH_TARGET_DP)
             .clip(shape)
             .alongPointerHover(interactionSource)
-            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick),
+            .clickable(interactionSource = interactionSource, indication = null, role = Role.Button, onClick = onClick),
         backgroundColor = bg,
         borderColor = border,
         contentPadding = PaddingValues(horizontal = if (compact) 9.dp else 11.dp, vertical = 6.dp),
@@ -603,7 +604,7 @@ private fun LinesOverviewList(
                         .heightIn(min = MIN_TOUCH_TARGET_DP)
                         .clip(RoundedCornerShape(10.dp))
                         .alongPointerHover(interactionSource)
-                        .clickable(interactionSource = interactionSource, indication = null) {
+                        .clickable(interactionSource = interactionSource, indication = null, role = Role.Button) {
                             onSelectLine(line.index)
                         },
                     shape = RoundedCornerShape(10.dp),
@@ -946,7 +947,7 @@ private fun LineDetailContent(
                             .clip(RoundedCornerShape(8.dp))
                             .background(if (hovered) accent.copy(alpha = 0.08f) else Color.Transparent)
                             .alongPointerHover(interactionSource)
-                            .clickable(interactionSource = interactionSource, indication = null) {
+                            .clickable(interactionSource = interactionSource, indication = null, role = Role.Button) {
                                 if (stop.stationIndex >= 0) onSelectStation(stop.stationIndex)
                             }
                             .padding(horizontal = 2.dp),
@@ -1323,7 +1324,7 @@ private fun StationDirectoryList(
                         .heightIn(min = MIN_TOUCH_TARGET_DP)
                         .clip(RoundedCornerShape(10.dp))
                         .alongPointerHover(interactionSource)
-                        .clickable(interactionSource = interactionSource, indication = null) {
+                        .clickable(interactionSource = interactionSource, indication = null, role = Role.Button) {
                             onSelectStation(st.index)
                         },
                     shape = RoundedCornerShape(10.dp),
@@ -1553,7 +1554,7 @@ private fun StationDetailContent(
                             .heightIn(min = MIN_TOUCH_TARGET_DP)
                             .clip(RoundedCornerShape(9.dp))
                             .alongPointerHover(interactionSource)
-                            .clickable(interactionSource = interactionSource, indication = null) {
+                            .clickable(interactionSource = interactionSource, indication = null, role = Role.Button) {
                                 onOpenLine(line.index)
                             },
                         shape = RoundedCornerShape(9.dp),
@@ -1878,7 +1879,7 @@ private fun FleetLineCard(
             .heightIn(min = MIN_TOUCH_TARGET_DP)
             .clip(RoundedCornerShape(10.dp))
             .alongPointerHover(interactionSource)
-            .clickable(interactionSource = interactionSource, indication = null, onClick = onShowTrains),
+            .clickable(interactionSource = interactionSource, indication = null, role = Role.Button, onClick = onShowTrains),
         shape = RoundedCornerShape(10.dp),
         color = if (hovered) accent.copy(alpha = 0.08f).compositeOver(c.surfaceInset) else c.surfaceInset,
         border = BorderStroke(1.dp, if (hovered) accent.copy(alpha = 0.65f) else c.divider),

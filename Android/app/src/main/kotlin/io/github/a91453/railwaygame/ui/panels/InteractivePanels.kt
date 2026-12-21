@@ -1827,7 +1827,7 @@ private fun CompactActionPill(
             .background(bg, shape)
             .border(if (hovered) 1.5.dp else 1.dp, accent.copy(alpha = 0.65f), shape)
             .alongPointerHover(interactionSource)
-            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
+            .clickable(interactionSource = interactionSource, indication = null, role = Role.Button, onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 5.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -1998,7 +1998,7 @@ private fun RenderTierTile(
             .heightIn(min = MIN_TOUCH_TARGET_DP)
             .clip(shape)
             .alongPointerHover(interactionSource)
-            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick),
+            .clickable(interactionSource = interactionSource, indication = null, role = Role.Button, onClick = onClick),
         shape = shape,
         color = when {
             selected -> c.surfaceChip
@@ -2075,7 +2075,7 @@ private fun ThemeSwatchTile(
             .heightIn(min = MIN_TOUCH_TARGET_DP)
             .clip(shape)
             .alongPointerHover(interactionSource)
-            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick),
+            .clickable(interactionSource = interactionSource, indication = null, role = Role.Button, onClick = onClick),
         shape = shape,
         color = when {
             selected -> c.surfaceChip
