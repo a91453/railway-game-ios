@@ -845,10 +845,11 @@ enum Map3DMiaoliStation {
 /// A model has no place of its own (decision 1756). The kit stands it
 /// beside the middle of the station's laid platforms, on the side with the
 /// least other track (``Map3DScene/Builder/besidePlatforms(depth:wide:platforms:middle:sides:)``),
-/// which is not always the side the real building is on; a through-track
-/// station stands over its track; and Hsinchu's, old Taichung's, Chiayi's,
-/// Tainan's and Beimen's stand on OpenStreetMap's outlines of the real
-/// buildings, where the exterior studies put them.
+/// preferring the real building's side when ``realHouseCoordinate`` is set
+/// and clear of other tracks (decision 1772); a through-track station stands
+/// over its track; and Hsinchu's, old Taichung's, Chiayi's, Tainan's and
+/// Beimen's stand on OpenStreetMap's outlines of the real buildings, where
+/// the exterior studies put them.
 enum Map3DStudioStation: String, CaseIterable, Sendable {
     case pingxi = "station-tra_sched-a5dcd0a9"
     case rinan = "station-tra_sched-333125bf"
@@ -907,6 +908,25 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
     /// How far behind the origin the platform side's clear line is for
     /// platform-side buildings.
     static let platformLine: Float = 6
+
+    /// Decision 1772: OpenStreetMap centre (latitude, longitude) of the real
+    /// station building (from `tools/station-alignment/data/taiwan.json`,
+    /// © OpenStreetMap contributors, ODbL 1.0) for kit-placed studio stations
+    /// whose side of the tracks is aligned to the real building rather than
+    /// the kit's default left-of-line tie-break. Stored as world coordinates
+    /// so side selection stays invariant if track direction reverses.
+    var realHouseCoordinate: (latitude: Double, longitude: Double)? {
+        switch self {
+        case .shuili: (23.818511, 120.853377)      // OSM way 1004986902
+        case .chishang: (23.126188, 121.219653)    // OSM way 299297063
+        case .fuli: (23.179022, 121.248510)        // OSM way 747024863
+        case .yuli: (23.331455, 121.311770)        // OSM way 646361636
+        case .guangfu: (23.666462, 121.421193)     // OSM way 1434068725
+        case .fenglin: (23.746213, 121.446886)     // OSM way 509776363
+        case .fangliao: (22.368043, 120.595095)    // OSM way 101917176
+        default: nil
+        }
+    }
 
     /// Whether the model is an elevated through-track canopy straddling the
     /// viaduct (`Y = 0` or offset ``ThroughTrackLayout/trackCenterY`` on track
