@@ -176,9 +176,15 @@ extension Map3DScene.Builder {
     mutating func addHongKongLandmarks(frame: RealWorldFrame, snapshot: RailwaySnapshot? = nil) -> Set<String> {
         typealias Placed = (id: String, latitude: Double, longitude: Double, baseHeight: Float, sink: Float, deck: Float?,
                             model: (Bool) -> LandmarkMesh, registration: Map3DLandmarkRegistration?)
+        // Decision 1785: and the Taiwan extra pack's, while it is on
+        // (empty, and nothing added, while off).
+        let packLandmarks = TaiwanOverlayPackStore.activeLandmarkRegistrations().filter { landmark in
+            landmark.map == ExtraMapPack.taiwanPlus.map
+        }
+        let registered = packLandmarks.isEmpty ? Map3DLandmarkRegistry.landmarks : Map3DLandmarkRegistry.landmarks + packLandmarks
         let landmarks: [Placed] = Map3DHongKongLandmark.allCases.map { landmark in
             (landmark.rawValue, landmark.latitude, landmark.longitude, landmark.baseHeight, 0, nil, landmark.model(full:), nil)
-        } + Map3DLandmarkRegistry.landmarks.map { landmark in
+        } + registered.map { landmark in
             (landmark.id, landmark.latitude, landmark.longitude, landmark.baseHeight, landmark.sink, landmark.deck, landmark.model(full:), landmark)
         }
         var built = Set<String>()
