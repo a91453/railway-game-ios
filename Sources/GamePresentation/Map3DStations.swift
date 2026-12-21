@@ -838,24 +838,34 @@ extension Map3DScene.Builder {
         kit.house(station, expansion: gameStation?.expansion)
         guard let bounds = kit.mesh.bounds else { return [] }
         let depth = bounds.max.x - bounds.min.x, wide = bounds.max.z - bounds.min.z
-        // Decision 1772: when a studio station declares its real building's
+        // Decision 1772 & 1779: when a studio station declares its real building's
         // geographic centre, determine which side of `middle.right` the real
         // building lies on relative to the catalog station point (invariant to
         // track direction and to which platform is longest on wide interchange
         // yards) and use that side whenever clear of other tracks
         // (`blocked == 0`), falling back to the default `[-1, 1]` choice otherwise.
+        // Stations with `alignsAlongRealHouse` also try sliding along the laid
+        // platforms towards the real building centre when every corner clears
+        // every open track by at least structure gauge half-width (2.2 m).
+        let studio = Map3DStudioStation(rawValue: station.id)
         var preferred: (forward: Map3DPoint, back: Map3DPoint)?
-        if let frame, !platforms.isEmpty,
-           let target = Map3DStudioStation(rawValue: station.id)?.realHouseCoordinate {
+        if let frame, !platforms.isEmpty, let own = studio, let target = own.realHouseCoordinate {
             let stationPlace = frame.worldPosition(latitude: station.latitude, longitude: station.longitude)
             let targetPlace = frame.worldPosition(latitude: target.latitude, longitude: target.longitude)
-            let offset = point(x: targetPlace.x, y: targetPlace.y, height: 0) - point(x: stationPlace.x, y: stationPlace.y, height: 0)
+            let targetPoint = point(x: targetPlace.x, y: targetPlace.y, height: 0)
+            let offset = targetPoint - point(x: stationPlace.x, y: stationPlace.y, height: 0)
             let lateral = offset.dot(middle.right)
             if lateral != 0 {
                 let preferredSide: Float = lateral > 0 ? 1 : -1
-                let candidate = bestBeside(depth: depth, wide: wide, platforms: platforms, middle: middle, sides: [preferredSide])
-                if candidate.blocked == 0 {
-                    preferred = (candidate.forward, candidate.back)
+                if own.alignsAlongRealHouse,
+                   let aligned = alignedBeside(depth: depth, wide: wide, platforms: platforms, middle: middle,
+                                               side: preferredSide, target: targetPoint) {
+                    preferred = aligned
+                } else {
+                    let candidate = bestBeside(depth: depth, wide: wide, platforms: platforms, middle: middle, sides: [preferredSide])
+                    if candidate.blocked == 0 {
+                        preferred = (candidate.forward, candidate.back)
+                    }
                 }
             }
         }
@@ -931,6 +941,7 @@ extension Map3DScene.Builder {
         var cells = Set<Map3DScene.ChunkKey>()
         for row in rows.min()!...rows.max()! { for column in columns.min()!...columns.max()! { cells.insert(Map3DScene.ChunkKey(column: column, row: row)) } }
         state.stations.houseFootprints.append(corners)
+        if let frame, let own = studio { registerExcludedRealFootprints(of: own, frame: frame) }
         // Decision 322: the shop street on the plaza they leave.
         state.stations.shopStreets.append((station, centre, forward, depth, wide, cells))
         // WINTER-LIGHTS-2: the lights on the building's own front.
@@ -985,12 +996,78 @@ extension Map3DScene.Builder {
         return (best.forward, best.back)
     }
 
+    /// Decision 1779: structure gauge half-width (metres) used when checking
+    /// whether an along-track aligned studio station clears every open track.
+    private static let alignedHouseTrackClearance: Float = 2.2
+
+    /// Decision 1779: registers extra real station building footprints in
+    /// ``StationState/houseFootprints`` (as ``addStationExterior(_:snapshot:frame:)``
+    /// does) so ``outlining(_:)`` records them in ``StationState/stationOutlines``
+    /// and the base map never redraws a second station building beside the model.
+    private mutating func registerExcludedRealFootprints(of own: Map3DStudioStation, frame: RealWorldFrame) {
+        for polygon in own.excludedRealStationFootprints where polygon.count >= 3 {
+            let outline = polygon.map { coord -> Map3DPoint in
+                let place = frame.worldPosition(latitude: coord.latitude, longitude: coord.longitude)
+                return point(x: place.x, y: place.y, height: 0)
+            }
+            state.stations.houseFootprints.append(Map3DStationExterior.rectangle(round: outline))
+        }
+    }
+
+    /// Decision 1779: slides a studio building along `middle.along` towards
+    /// `target` on `side` (`+1` or `-1`), returning that placement only when
+    /// `blocked == 0` and every corner stays at least ``alignedHouseTrackClearance``
+    /// from every open track (both laid and background real-line tracks).
+    private func alignedBeside(depth: Float, wide: Float, platforms: [LaidPlatform],
+                               middle: (point: Map3DPoint, along: Map3DPoint, right: Map3DPoint),
+                               side: Float, target: Map3DPoint) -> (forward: Map3DPoint, back: Map3DPoint)? {
+        let half = platforms.compactMap { Map3DStreetLife.Path($0.line)?.length }.max().map { $0 / 2 } ?? 0
+        let rawAlong = (target - middle.point).dot(middle.along)
+        let slide = min(max(rawAlong, -max(half, 1)), max(half, 1))
+        let candidate = bestBeside(depth: depth, wide: wide, platforms: platforms, middle: middle,
+                                   sides: [side], slides: [slide])
+        guard candidate.blocked == 0 else { return nil }
+        let forward = candidate.forward
+        let right = forward.cross(.up)
+        let centre = Map3DPoint(candidate.back.x, 0, candidate.back.z) + forward * (depth / 2)
+        let corners = [(-0.5, -0.5), (0.5, -0.5), (0.5, 0.5), (-0.5, 0.5)].map {
+            centre + forward * (Float($0.0) * depth) + right * (Float($0.1) * wide)
+        }
+        guard isFootprintClearOfTracks(corners, clearance: Self.alignedHouseTrackClearance) else { return nil }
+        return (candidate.forward, candidate.back)
+    }
+
+    /// Decision 1779: whether the convex horizontal footprint `corners` keeps at
+    /// least `clearance` metres from every non-tunnel track segment and neither
+    /// crosses nor encloses one.
+    private func isFootprintClearOfTracks(_ corners: [Map3DPoint], clearance: Float) -> Bool {
+        guard corners.count >= 3 else { return true }
+        let openLines: [[Map3DPoint]] = state.track.trackLines.compactMap { $0.kind == .tunnel ? nil : $0.points }
+            + state.realTrains.realTrackLines
+        for line in openLines where line.count >= 2 {
+            for (a, b) in zip(line, line.dropFirst()) {
+                if Self.inside(a, [corners]) || Self.inside(b, [corners]) { return false }
+                for i in corners.indices {
+                    let c = corners[i], d = corners[(i + 1) % corners.count]
+                    if StationOutline.cross(a, b, c, d)
+                        || Self.distance(c, a, b) < clearance
+                        || Self.distance(a, c, d) < clearance
+                        || Self.distance(b, c, d) < clearance {
+                        return false
+                    }
+                }
+            }
+        }
+        return true
+    }
+
     /// ``besidePlatforms(depth:wide:platforms:middle:sides:)``'s choice
     /// and how many points of other track lie where the building stands
     /// there (decision 1043: none when there is room beside them).
     func bestBeside(depth: Float, wide: Float, platforms: [LaidPlatform],
                     middle: (point: Map3DPoint, along: Map3DPoint, right: Map3DPoint),
-                    sides: [Float] = [-1, 1]) -> (forward: Map3DPoint, back: Map3DPoint, blocked: Int) {
+                    sides: [Float] = [-1, 1],
+                    slides customSlides: [Float]? = nil) -> (forward: Map3DPoint, back: Map3DPoint, blocked: Int) {
         if platforms.isEmpty {
             let forward = middle.right
             return (forward, middle.point - forward * (depth / 2), 0)
@@ -1038,7 +1115,7 @@ extension Map3DScene.Builder {
         // where it would stand, then opening onto a platform, then
         // the least slid, then the left.
         let half = platforms.compactMap { Map3DStreetLife.Path($0.line)?.length }.max().map { $0 / 2 } ?? 0
-        let slides = [Float(0), 1, -1, 2, -2].map { $0 * (wide / 2 + 4) }.filter { abs($0) <= max(half, 1) }
+        let slides = customSlides ?? [Float(0), 1, -1, 2, -2].map { $0 * (wide / 2 + 4) }.filter { abs($0) <= max(half, 1) }
         let choices = slides.flatMap { slide in
             sides.map { side in
                 let anchor = middle.point + middle.along * slide, edge = clear(side, at: anchor)
