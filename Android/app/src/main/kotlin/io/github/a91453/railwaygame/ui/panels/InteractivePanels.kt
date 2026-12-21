@@ -59,8 +59,10 @@ import io.github.a91453.railwaygame.ApronAirport
 import io.github.a91453.railwaygame.BuildCatalogFilter
 import io.github.a91453.railwaygame.BuyableLineSummary
 import io.github.a91453.railwaygame.CLAY_OVERVIEW_DEFAULT
+import io.github.a91453.railwaygame.DeviceMemoryTier
 import io.github.a91453.railwaygame.FeedbackKind
 import io.github.a91453.railwaygame.FeedbackTone
+import io.github.a91453.railwaygame.GuardSnapshot
 import io.github.a91453.railwaygame.InteractiveActionFeedback
 import io.github.a91453.railwaygame.LaunchRegions
 import io.github.a91453.railwaygame.RegionPickStatus
@@ -818,6 +820,8 @@ fun SettingsSavesPanelContent(
     onResetTrainLiveries: () -> Unit = {},
     /** Decision 1762: the open map's region, whose sources the sources tab lists first. */
     activeRegionId: String? = null,
+    /** Decision 1769: device memory tier and previous low-memory exit count for Settings diagnostics. */
+    runtimeDiagnostics: GuardSnapshot? = null,
 ) {
     val c = AlongTheme.colors
     val locale = rememberPanelLocale()
@@ -956,6 +960,11 @@ fun SettingsSavesPanelContent(
                 onChoose = onChooseTrainLivery,
                 onReset = onResetTrainLiveries,
             )
+
+            // Decision 1769: compact device memory tier & prior low-memory exit diagnostics.
+            if (runtimeDiagnostics != null) {
+                DeviceMemoryDiagnosticsCard(snapshot = runtimeDiagnostics)
+            }
 
             if (showKeyboardHints) {
                 Text(
@@ -1179,6 +1188,55 @@ fun SettingsSavesPanelContent(
                 onCleanup = onCleanupStorageRemnants,
             )
         }
+    }
+}
+
+/** Decision 1769: compact read-only memory tier & prior low-memory exit summary in Settings. */
+@Composable
+private fun DeviceMemoryDiagnosticsCard(snapshot: GuardSnapshot) {
+    val c = AlongTheme.colors
+    val tierLabel = stringResource(
+        when (snapshot.deviceMemoryTier) {
+            DeviceMemoryTier.LOW_RAM_4GB -> R.string.memory_tier_low_ram
+            DeviceMemoryTier.STANDARD -> R.string.memory_tier_standard
+            DeviceMemoryTier.UNKNOWN -> R.string.memory_tier_unknown
+        },
+    )
+    val memoryLine = if (snapshot.totalMemoryBytes > 0L) {
+        stringResource(R.string.memory_total_ram_fmt, tierLabel, formatStorageBytes(snapshot.totalMemoryBytes))
+    } else {
+        tierLabel
+    }
+    val lmkCount = snapshot.exitSummary.lowMemoryExitCount
+    Text(
+        text = stringResource(R.string.settings_device_memory_heading),
+        color = c.textSecondary,
+        style = AlongTheme.typography.cardTitle.copy(fontSize = 12.sp),
+    )
+    SourcesCard {
+        Text(
+            text = memoryLine,
+            color = c.textPrimary,
+            style = AlongTheme.typography.microLabel.copy(fontWeight = FontWeight.SemiBold),
+        )
+        if (snapshot.thermalThrottled) {
+            Text(
+                text = stringResource(R.string.memory_guard_throttled_thermal),
+                color = c.statusOrange,
+                style = AlongTheme.typography.microLabel,
+            )
+        } else if (snapshot.memoryDegraded) {
+            Text(
+                text = stringResource(R.string.memory_guard_throttled_low_mem),
+                color = c.statusOrange,
+                style = AlongTheme.typography.microLabel,
+            )
+        }
+        Text(
+            text = stringResource(R.string.memory_previous_lmk_fmt, lmkCount),
+            color = if (lmkCount > 0) c.statusOrange else c.textSecondary,
+            style = AlongTheme.typography.microLabel,
+        )
     }
 }
 
