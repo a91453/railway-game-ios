@@ -93,9 +93,10 @@ object MapPackStorageAdvisor {
         packRoot: File,
         bundledEstimateBytes: Long,
         probe: StorageSpaceProbe,
+        externalRoots: Map<RegionalM3daPack, File> = emptyMap(),
         bundledAssetSize: (assetPath: String) -> Long? = { bundledEstimateBytes },
     ): MapPackStorageSnapshot {
-        val inspections = RegionalM3daPackLocator.inspect(packRoot, bundledAssetSize)
+        val inspections = RegionalM3daPackLocator.inspect(packRoot, externalRoots, bundledAssetSize)
         val entries = inspections.map { RegionalPackEntry(it.pack, it.status, it.bytes, it.remnantBytes) }
         val remnants = remnantFiles(packRoot)
         val available = runCatching { probe.availableBytes() }.getOrDefault(-1L)
@@ -115,7 +116,8 @@ object MapPackStorageAdvisor {
     /**
      * Removes the `.part` files and damaged `.m3da` files lying directly in
      * [packRoot]. A whole pack, a folder, a link, any other file, anything
-     * outside [packRoot] and any saves' folder are never touched.
+     * outside [packRoot] and any saves' folder are never touched; nor is an
+     * external, read-only pack root (decision 1737), which this never takes.
      */
     fun cleanupRemnants(packRoot: File): CleanupResult {
         if (isSavesFolder(packRoot)) return CleanupResult(0, 0L, 0, refused = true)

@@ -9,7 +9,7 @@ internal sealed interface RegionalPackSource {
     /** In the APK (Taipei's): its trains and landmarks are the map's bundled ones. */
     data class Bundled(override val pack: RegionalM3daPack, val assetPath: String) : RegionalPackSource
 
-    /** A whole pack downloaded into `filesDir/assetpacks/scene3d/`. */
+    /** A whole pack downloaded into `filesDir/assetpacks/scene3d/`, or (decision 1737) read in place under its external root. */
     data class OnDisk(override val pack: RegionalM3daPack, val file: File) : RegionalPackSource
 
     /** Not downloaded, damaged or unfinished: the bundled trains, and no landmarks. */
@@ -29,7 +29,7 @@ internal data class RegionalTrainMeshPair(val cab: String, val mid: String)
  *   Sanyō, a blank map, a sandbox) has no pack.
  * - [sourceFor]: Taipei's pack is in the APK; the others are read from the
  *   disk only when [RegionalM3daPackLocator.resolveReadablePackFile] finds
- *   them whole.
+ *   them whole, an external (Play Asset Delivery) root first (decision 1737).
  * - [trainMeshes]: which of a regional pack's train sets stands in for each
  *   [TrainModelVariant]; a variant with none keeps the bundled model.
  */
@@ -71,15 +71,27 @@ internal object RegionalM3daRuntimeResolver {
      * another one in [packRoot] when it is whole there; [RegionalPackSource.Unavailable]
      * when it is not (or there is no [packRoot]). `null` for no pack.
      */
-    fun sourceFor(pack: RegionalM3daPack?, packRoot: File?): RegionalPackSource? {
+    fun sourceFor(
+        pack: RegionalM3daPack?,
+        packRoot: File?,
+        externalRootFor: (RegionalM3daPack) -> File? = { null },
+    ): RegionalPackSource? {
         pack ?: return null
         if (pack.isBundledInApk) return RegionalPackSource.Bundled(pack, pack.bundledAssetPath ?: Scene3DAsset.TAIPEI_PACK_PATH)
-        val file = packRoot?.let { RegionalM3daPackLocator.resolveReadablePackFile(pack, it) }
+        // Decision 1737: a whole pack under its external (Play Asset Delivery) root first, read in place.
+        val external = runCatching { externalRootFor(pack) }.getOrNull()
+            ?.let { RegionalM3daPackLocator.resolveExternalPackFile(pack, it) }
+        val file = external
+            ?: packRoot?.let { RegionalM3daPackLocator.resolveReadablePackFile(pack, it) }
             ?: return RegionalPackSource.Unavailable(pack)
         return RegionalPackSource.OnDisk(pack, file)
     }
 
-    fun sourceFor(region: WorldRegionInfo?, packRoot: File?): RegionalPackSource? = sourceFor(packFor(region), packRoot)
+    fun sourceFor(
+        region: WorldRegionInfo?,
+        packRoot: File?,
+        externalRootFor: (RegionalM3daPack) -> File? = { null },
+    ): RegionalPackSource? = sourceFor(packFor(region), packRoot, externalRootFor)
 
     /**
      * Whether Taipei's bundled landmarks stand in [region]'s world: Taipei's
