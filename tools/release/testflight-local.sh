@@ -86,6 +86,7 @@ record="$HOME/RailwayTestFlight/last-release.json"
 local_release() { python3 -I tools/release/local_release.py "$@" --record "$record"; }
 
 step "Checks"
+python3 -I tools/asset-packs/verify_manifests.py
 git fetch -q origin main
 [[ -z "$(git status --porcelain)" ]] || die "the working copy has changes; release from a clean checkout."
 # A commit of main (origin/main or an older one), or a branch on one that

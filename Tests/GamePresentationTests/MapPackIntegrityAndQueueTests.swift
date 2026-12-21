@@ -72,6 +72,118 @@ final class MapPackIntegrityAndQueueTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(checked, 130, "the 139 files the packs list")
     }
 
+    /// Decision 1792: every shipped map pack's `pack.json` must match the exact
+    /// disk byte size of every listed file (including prefecture part folders),
+    /// have a top-level `bytes` equal to their sum, leave no unlisted file on
+    /// disk, and pass `MapPackDownloads.use` / `usePart` with zero refusals.
+    /// Guards against editing a pack file (e.g. `station_names.json`) without
+    /// updating `pack.json`, which made Release iOS refuse downloads with
+    /// `.incomplete(...)`.
+    func testEveryShippedMapPackManifestMatchesDiskBytesAndPassesUse() throws {
+        struct ShippedManifest: Decodable {
+            struct Entry: Decodable {
+                let bytes: Int64
+            }
+
+            let id: String
+            let bytes: Int64
+            let files: [String: Entry]
+        }
+
+        let packs = Self.packsFolder()
+        let fileManager = FileManager.default
+        for city in OverseasMap.allCases {
+            let root = packs.appendingPathComponent(city.packFolder)
+            let manifestURL = root.appendingPathComponent("pack.json")
+            let manifestData = try Data(contentsOf: manifestURL)
+            let manifest = try JSONDecoder().decode(ShippedManifest.self, from: manifestData)
+            XCTAssertEqual(manifest.id, city.packFolder, "\(city.packFolder)/pack.json id mismatch")
+            XCTAssertFalse(manifest.files.isEmpty, "\(city.packFolder)/pack.json lists no files")
+
+            var listedSum: Int64 = 0
+            var listedPaths: Set<String> = []
+            for (name, entry) in manifest.files.sorted(by: { $0.key < $1.key }) {
+                let url = MapPack.place(of: name, root: root)
+                XCTAssertTrue(
+                    fileManager.fileExists(atPath: url.path),
+                    "\(city.packFolder)/pack.json lists \(name), but the file is missing on disk"
+                )
+                let attributes = try fileManager.attributesOfItem(atPath: url.path)
+                let diskBytes = try XCTUnwrap(
+                    (attributes[.size] as? NSNumber)?.int64Value,
+                    "\(city.packFolder) \(name): unreadable size"
+                )
+                XCTAssertEqual(
+                    entry.bytes,
+                    diskBytes,
+                    "\(city.packFolder)/pack.json lists \(name) as \(entry.bytes) B, but disk file is \(diskBytes) B"
+                )
+                listedSum += entry.bytes
+                listedPaths.insert(url.resolvingSymlinksInPath().standardizedFileURL.path)
+            }
+            XCTAssertEqual(
+                manifest.bytes,
+                listedSum,
+                "\(city.packFolder)/pack.json top-level bytes \(manifest.bytes) != sum of listed files \(listedSum)"
+            )
+
+            // Every regular file in the city folder and its part folders (other
+            // than `pack.json` itself) must be listed in `pack.json`.
+            let manifestPath = manifestURL.resolvingSymlinksInPath().standardizedFileURL.path
+            for folderName in [city.packFolder] + city.partFolders {
+                let folder = packs.appendingPathComponent(folderName)
+                var isDir: ObjCBool = false
+                XCTAssertTrue(
+                    fileManager.fileExists(atPath: folder.path, isDirectory: &isDir) && isDir.boolValue,
+                    "\(city.packFolder): expected folder \(folderName) on disk"
+                )
+                let walker = try XCTUnwrap(
+                    fileManager.enumerator(
+                        at: folder,
+                        includingPropertiesForKeys: [.isRegularFileKey],
+                        options: []
+                    ),
+                    "\(folderName): failed to enumerate directory"
+                )
+                for case let url as URL in walker {
+                    let values = try url.resourceValues(forKeys: [.isRegularFileKey])
+                    guard values.isRegularFile == true else { continue }
+                    let resolved = url.resolvingSymlinksInPath().standardizedFileURL.path
+                    if resolved == manifestPath { continue }
+                    XCTAssertTrue(
+                        listedPaths.contains(resolved),
+                        "\(city.packFolder): disk file \(folderName)/\(url.lastPathComponent) is not listed in pack.json"
+                    )
+                }
+            }
+
+            // Direct `use` and `usePart` verification against the shipped manifest.
+            let locator: MapPackDownloads.Locator = { MapPack.place(of: $0, root: root) }
+            let cityRefusal = MapPackDownloads.use(city, locators: [locator], expected: manifestData)
+            XCTAssertNil(
+                cityRefusal,
+                "\(city.packFolder): MapPackDownloads.use refused with \(String(describing: cityRefusal)) (\(MapPackDownloads.clue(city) ?? ""))"
+            )
+            XCTAssertEqual(MapPackDownloads.damagedFiles(city), [], "\(city.packFolder): damaged files")
+            if city.supportsPartDownloads {
+                XCTAssertEqual(
+                    MapPack.current(city)?.activeParts,
+                    Set(city.partFolders),
+                    "\(city.packFolder): expected all part folders active after use"
+                )
+            }
+            for part in city.parts {
+                let partRefusal = MapPackDownloads.usePart(part, locators: [locator], expected: manifestData)
+                XCTAssertNil(
+                    partRefusal,
+                    "\(part.folder): MapPackDownloads.usePart refused with \(String(describing: partRefusal)) (\(MapPackDownloads.clue(part) ?? ""))"
+                )
+                XCTAssertEqual(MapPackDownloads.damagedFiles(part), [], "\(part.folder): damaged files")
+            }
+            MapPackDownloads.forget(city)
+        }
+    }
+
     // MARK: - Each kind of file, sound and damaged at the same size
 
     func testAJSONFileCutShortOrZeroedAtItsSizeIsDamaged() {
