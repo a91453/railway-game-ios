@@ -949,6 +949,7 @@ JR East E233-0 series	JR東日本 E233系0番台
 JR East E233-1000 series	JR東日本 E233系1000番台
 JR East E233-3000 series	JR東日本 E233系3000番台
 JR East E235 series	JR東日本 E235系
+JR Hyugashi Station on Kyushu's map now has its elevated cedar-ribbed Nippo Line hall.	九州マップの日向市駅に、日向杉のアーチ梁とガラス張りの壁面を備えた日豊本線高架駅舎が加わりました。
 JR Kyoto and Kobe Lines	JR京都線・JR神戸線
 JR Kyushu 787 series	JR九州 787系
 JR Kyushu 815 series	JR九州 815系
