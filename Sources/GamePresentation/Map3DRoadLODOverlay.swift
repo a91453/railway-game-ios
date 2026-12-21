@@ -303,10 +303,11 @@ public enum Map3DRoadLODOverlay {
         }
     }
 
-    /// Deeper navy-slate asphalt tones anchored to ``Map3DPalette/road(_:)``'s
-    /// `#262C57` navy hue so freeways and expressways stand out cleanly from afar.
-    public static let freewayColour: UInt32 = Map3DColor.rgb(0x808294)
-    public static let expresswayColour: UInt32 = Map3DColor.rgb(0x8A8B9A)
+    /// Deeper navy-slate asphalt tones taken directly from ``Map3DPalette``
+    /// so freeways and expressways stand out cleanly from afar with zero
+    /// custom palette hex literals.
+    public static let freewayColour: UInt32 = Map3DPalette.tunnelLining
+    public static let expresswayColour: UInt32 = Map3DPalette.steel
     public static let edgeCasingColour: UInt32 = Map3DPalette.sidewalk
 
     /// All colours used by this overlay that ``Map3DLook/restyle(_:keeping:strength:)``
