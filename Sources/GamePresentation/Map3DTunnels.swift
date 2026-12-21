@@ -15,6 +15,34 @@ extension Map3DScene.Builder {
     /// How far in from the walls the roof's flat reaches each way.
     static let boreSlope: Float = 1.4
     static let boreFloor: Float = 1.2
+    /// Decision 1753: the bore where another tunnel or an underground
+    /// station runs over or under it closer than ``closeStack``: the roof
+    /// 5.1 m over the rails (over the 4.85 m of the tallest train with
+    /// its pantograph up) where one is over it, the floor 0.8 m under them
+    /// where one is under it, so two tracks 6 m apart (decision 1709) keep
+    /// 0.1 m between the lower roof and the upper floor.
+    static let stackedCrown: Float = 5.1
+    static let stackedFloor: Float = 0.8
+    /// Decision 1753: rails closer than this over or under another
+    /// tunnel's or station's, metres, take the stacked profile; the
+    /// standard one reaches 7.2 m (``boreFloor`` + ``boreCrown``).
+    static let closeStack: Float = 7.5
+    /// Decision 1753: whether rails `rise` metres over (negative: under)
+    /// others are stacked with them: not at their level
+    /// (``Map3DUndergroundStations/sameLevel``), closer than
+    /// ``closeStack``.
+    static func isStacked(rise: Float) -> Bool {
+        abs(rise) > Map3DUndergroundStations.sameLevel && abs(rise) < closeStack
+    }
+    /// Decision 1753: whether another tunnel track or an underground
+    /// station runs over (`above`) or under (`below`) the bore at `point`
+    /// on its rails: a track whose bore would overlap this one seen from
+    /// above, or a station box that reaches within a bore's half width.
+    func boreStacking(at point: Map3DPoint) -> Map3DUndergroundStations.Stacking {
+        let tracks = trackCover.tunnelsStacked(over: point, within: 2 * Self.boreHalfWidth)
+        let stations = state.underground.undergroundStations.boxesStacked(over: point, margin: Self.boreHalfWidth)
+        return Map3DUndergroundStations.Stacking(above: tracks.above || stations.above, below: tracks.below || stations.below)
+    }
     /// The earth over a bore too shallow for the drawn ground to cover (a
     /// cut-and-cover tunnel's backfill), metres over its roof and past
     /// its walls; its sides fall 1 : 1 to the ground, as an embankment's.
@@ -301,7 +329,27 @@ extension Map3DScene.Builder {
     /// its floor, walls, roof and lamps; where another tunnel track runs
     /// beside it, no wall between them but the roof to halfway; where the
     /// drawn ground does not cover it, a bank of earth over it.
-    mutating func addBore(_ line: [Map3DPoint], into mesh: inout Map3DMesh) {
+    mutating func addBore(_ original: [Map3DPoint], into mesh: inout Map3DMesh) {
+        // Decision 1753: where the bore passes into or out from under (or
+        // over) a stacked track or station, a point on either side of
+        // where it does, so its roof and floor step there rather than
+        // slope over the whole piece. Elsewhere the line as it came.
+        var line = original.isEmpty ? [] : [original[0]]
+        var stackingBefore = original.first.map { boreStacking(at: $0) }
+        for (a, b) in zip(original, original.dropFirst()) {
+            let stackingAfter = boreStacking(at: b)
+            if let before = stackingBefore, before != stackingAfter {
+                var low: Float = 0, high: Float = 1
+                for _ in 0..<12 {
+                    let middle = (low + high) / 2
+                    if boreStacking(at: a + (b - a) * middle) == before { low = middle } else { high = middle }
+                }
+                if low > 0 { line.append(a + (b - a) * low) }
+                if high < 1 { line.append(a + (b - a) * high) }
+            }
+            line.append(b)
+            stackingBefore = stackingAfter
+        }
         let across = Map3DMesh.acrossDirections(line)
         // How far each side the bore reaches at each point: halfway to a
         // tunnel beside it, or `nil` for its own wall.
@@ -309,6 +357,11 @@ extension Map3DScene.Builder {
         let grounds = line.map { drawnGround(x: $0.x, z: $0.z) }
         let hw = Self.boreHalfWidth, crown = Self.boreCrown, floor = -Self.boreFloor, roofEdge = hw - Self.boreSlope
         let top = crown + Self.coverThickness, outer = hw + Self.coverThickness
+        // Decision 1753: the roof and floor at each point, lowered and
+        // raised where another track or station is stacked over or under.
+        let stacking = line.map { boreStacking(at: $0) }
+        let crowns = stacking.map { $0.above ? Self.stackedCrown : crown }
+        let floors = stacking.map { $0.below ? -Self.stackedFloor : floor }
         var travelled: Float = 0, nextLamp: Float = Self.lampSpacing / 2, lampSide: Float = -1
         for index in 1..<line.count {
             let a = line[index - 1], b = line[index]
@@ -316,7 +369,9 @@ extension Map3DScene.Builder {
             guard step > 0 else { continue }
             func at(_ end: Int, _ u: Float, _ y: Float) -> Map3DPoint { line[end] + across[end] * u + Map3DPoint(0, y, 0) }
             let ends = [index - 1, index]
-            let covered = ends.allSatisfy { line[$0].y + top <= grounds[$0] }
+            // Decision 1753: under another bore or station, no bank of
+            // its own: what is over it covers it.
+            let covered = ends.allSatisfy { line[$0].y + top <= grounds[$0] } || ends.contains { stacking[$0].above }
             // Decision 672: where the ground is cut away round the bank
             // (``boreCutsGround``), the bank comes up to the ground at an
             // end it is under, so the cut leaves no step.
@@ -331,25 +386,32 @@ extension Map3DScene.Builder {
                 let shared = ends.map { side < 0 ? beside[$0].minus : beside[$0].plus }
                 let reach = shared.compactMap { $0 }.map { $0 / 2 }
                 let inward = across[index] * -side
-                func strip(_ p: (Float, Float), _ q: (Float, Float), facing: Map3DPoint, color: UInt32, paint: Map3DPaint? = nil) {
-                    Self.face(&mesh, [at(ends[0], side * p.0, p.1), at(ends[0], side * q.0, q.1), at(ends[1], side * q.0, q.1), at(ends[1], side * p.0, p.1)],
+                // Decision 1753: a height of `nil` is the roof or the floor
+                // at each end (``crowns``, ``floors``).
+                func strip(_ p: (Float, Float?), _ q: (Float, Float?), facing: Map3DPoint, color: UInt32, paint: Map3DPaint? = nil,
+                           levels: [Float] = []) {
+                    func y(_ height: Float?, _ end: Int) -> Float { height ?? levels[end] }
+                    Self.face(&mesh, [at(ends[0], side * p.0, y(p.1, 0)), at(ends[0], side * q.0, y(q.1, 0)), at(ends[1], side * q.0, y(q.1, 1)),
+                                      at(ends[1], side * p.0, y(p.1, 1))],
                               facing: facing, color: color, paint: paint)
                 }
+                let floorLevels = ends.map { floors[$0] }, crownLevels = ends.map { crowns[$0] }
                 if let far = reach.max() {
-                    strip((0, floor), (far, floor), facing: Map3DPoint.up, color: Map3DPalette.tunnelLining)
-                    strip((0, crown), (far, crown), facing: Map3DPoint.up * -1, color: Map3DPalette.tunnelLining)
+                    strip((0, nil), (far, nil), facing: Map3DPoint.up, color: Map3DPalette.tunnelLining, levels: floorLevels)
+                    strip((0, nil), (far, nil), facing: Map3DPoint.up * -1, color: Map3DPalette.tunnelLining, levels: crownLevels)
                     if !covered { bank(0, far, facing: Map3DPoint.up, side: side) }
                     continue
                 }
-                strip((0, floor), (hw, floor), facing: Map3DPoint.up, color: Map3DPalette.tunnelLining)
-                strip((hw, floor), (hw, Self.boreSpring), facing: inward, color: Map3DPalette.tunnelWall, paint: Self.concrete)
-                strip((hw, Self.boreSpring), (roofEdge, crown), facing: inward + Map3DPoint.up * -1, color: Map3DPalette.tunnelWall, paint: Self.concrete)
-                strip((roofEdge, crown), (0, crown), facing: Map3DPoint.up * -1, color: Map3DPalette.tunnelLining)
+                strip((0, nil), (hw, nil), facing: Map3DPoint.up, color: Map3DPalette.tunnelLining, levels: floorLevels)
+                strip((hw, nil), (hw, Self.boreSpring), facing: inward, color: Map3DPalette.tunnelWall, paint: Self.concrete, levels: floorLevels)
+                strip((hw, Self.boreSpring), (roofEdge, nil), facing: inward + Map3DPoint.up * -1, color: Map3DPalette.tunnelWall,
+                      paint: Self.concrete, levels: crownLevels)
+                strip((roofEdge, nil), (0, nil), facing: Map3DPoint.up * -1, color: Map3DPalette.tunnelLining, levels: crownLevels)
                 if !covered {
                     bank(0, outer, facing: Map3DPoint.up, side: side)
                     // Its side down to a little under the ground.
                     let feet = ends.enumerated().map { number, end in
-                        let foot = max(min(grounds[end] - line[end].y - 0.3, tops[number]), floor - Self.coverThickness)
+                        let foot = max(min(grounds[end] - line[end].y - 0.3, tops[number]), floors[end] - Self.coverThickness)
                         return at(end, side * (outer + tops[number] - foot), foot)
                     }
                     Self.face(&mesh, [at(ends[0], side * outer, tops[0]), feet[0], feet[1], at(ends[1], side * outer, tops[1])],
@@ -605,6 +667,35 @@ extension Map3DTrackCover {
             }
         }
         return (minus, plus)
+    }
+
+    /// Decision 1753: whether another tunnel track runs over (`above`) or
+    /// under (`below`) `point` on the rails, within `within` metres of it
+    /// seen from above, its rails stacked with these
+    /// (``Map3DScene/Builder/isStacked(rise:)``).
+    func tunnelsStacked(over point: Map3DPoint, within: Float) -> (above: Bool, below: Bool) {
+        guard !pieces.isEmpty else { return (false, false) }
+        let low = Self.key(x: point.x - within, z: point.z - within), high = Self.key(x: point.x + within, z: point.z + within)
+        var above = false, below = false
+        var seen = Set<Int>()
+        for row in low.row...high.row {
+            for column in low.column...high.column {
+                for index in cells[Map3DScene.ChunkKey(column: column, row: row)] ?? [] where seen.insert(index).inserted {
+                    let piece = pieces[index]
+                    guard piece.isTunnel else { continue }
+                    let along = Map3DPoint(piece.b.x - piece.a.x, 0, piece.b.z - piece.a.z)
+                    let squared = along.dot(along)
+                    let share = squared > 0 ? min(max(Map3DPoint(point.x - piece.a.x, 0, point.z - piece.a.z).dot(along) / squared, 0), 1) : 0
+                    let on = piece.a + (piece.b - piece.a) * share
+                    guard Map3DPoint(on.x - point.x, 0, on.z - point.z).length <= within else { continue }
+                    let rise = on.y - point.y
+                    guard Map3DScene.Builder.isStacked(rise: rise) else { continue }
+                    if rise > 0 { above = true } else { below = true }
+                    if above && below { return (true, true) }
+                }
+            }
+        }
+        return (above, below)
     }
 
     /// Decision 1096 (`REF-FOLLOW-FRAMING-PORTAL`): clearance prisms of every

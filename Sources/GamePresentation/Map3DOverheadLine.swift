@@ -557,9 +557,23 @@ extension Map3DScene.Builder {
                 ? [] : lowBridges(over: line.path)
             let supports = Self.wireSupports(regular, under: bridges)
             var wires: [(contact: Map3DPoint, messenger: Map3DPoint, lowered: Bool)?] = []
-            for (order, support) in supports.enumerated() {
+            for (order, planned) in supports.enumerated() {
+                var support = planned
                 let distance = support.distance
                 let (p, along, right) = line.path.at(distance)
+                // Decision 1753: under a stacked track or station, the
+                // bore's roof is lower (``stackedCrown``): the wires hang
+                // under it as under a low bridge, from the supports either
+                // side of it too, so no wire rises into it between them.
+                let stackedRoof = inTunnel && [distance - Self.mastSpacing, distance, distance + Self.mastSpacing].contains { at in
+                    let q = line.path.at(min(max(at, 0), line.path.length)).point
+                    return boreStacking(at: q).above || state.underground.undergroundStations.isUnderStackedBox(q)
+                }
+                if stackedRoof {
+                    let room = LowBridge(from: distance, to: distance, room: Self.stackedCrown)
+                    support.contact = room.contact
+                    support.messenger = room.messenger
+                }
                 // None where the ground is drawn over the track (the
                 // heights file's ground above a track the world laid lower),
                 // but in a trench cut for it (decision 375) or a tunnel
@@ -594,7 +608,8 @@ extension Map3DScene.Builder {
                             : max(line.path.length - Self.tunnelEndInset, line.path.length / 2)
                         at = line.path.at(inward).point
                     }
-                    addTunnelHanger(at: at, right: right, contact: contact + (at - p))
+                    addTunnelHanger(at: at, right: right, contact: contact + (at - p),
+                                    crown: stackedRoof ? Self.stackedCrown : Self.boreCrown)
                     continue
                 }
                 // OHL-MAST-ON-DECK: under a road's bridge, from its girder;
@@ -808,8 +823,9 @@ extension Map3DScene.Builder {
     /// Decision 395: what holds the wires over `p` in a tunnel: a bar
     /// across under the bore's roof, its white insulator, and a drop to
     /// the contact wire.
-    mutating func addTunnelHanger(at p: Map3DPoint, right: Map3DPoint, contact: Map3DPoint) {
-        addHanger(at: p, roof: p.y + Self.boreCrown - Self.tunnelBracketDepth / 2, right: right, contact: contact)
+    /// Decision 1753: under `crown`, the bore's roof over the rails there.
+    mutating func addTunnelHanger(at p: Map3DPoint, right: Map3DPoint, contact: Map3DPoint, crown: Float = Map3DScene.Builder.boreCrown) {
+        addHanger(at: p, roof: p.y + crown - Self.tunnelBracketDepth / 2, right: right, contact: contact)
     }
 
     /// Decision 395, and OHL-MAST-ON-DECK under a road bridge's girder:
