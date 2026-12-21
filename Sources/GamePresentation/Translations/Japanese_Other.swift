@@ -59,6 +59,7 @@ extension TranslationTable {
  Target headways from {0}: {1}.	目標運転間隔は{0}に準拠：{1}。
  The game pauses while you expand, and a tile bought can be undone.	拡張中はゲームが一時停止し、購入したマスは取り消せます。
  The largest size there is.	これが最大の規模です。
+ The latest timetable needs {0} more trains: they are bought with it, for {1}.	最新のダイヤにはあと {0} 編成必要で、{1}で一緒に購入します。
  The line calls at the stations picked; its trains run once track joins them.	路線は選んだ駅に停車します。線路がつながると列車が走ります。
  The line's timetable changes with it: add it after the day's last train is in.	ダイヤも変わります：その日の最終列車の入庫後に追加してください。
  The line's timetable changes with it: rebuild after the day's last train is in.	ダイヤも変わります：その日の最終列車の入庫後に改良してください。
@@ -75,6 +76,7 @@ extension TranslationTable {
  To lay a whole line yourself, start a new game on a Blank Map.	路線全体を自分で敷くには、白紙の地図でニューゲームを始めてください。
  Traffic control is off, so each line's trains set off one after another.	運行管理がオフのため、各路線の列車は順番に発車します。
  Try again once it has left.	発車してからもう一度試してください。
+ Update it after the day's last train is in.	本日の最終列車が入庫してから更新してください。
  Website opens {0} in the game.	「ウェブサイト」はゲーム内で{0}を開きます。
  Website, Privacy Policy and Support open {0} in the game.	「ウェブサイト」「プライバシーポリシー」「サポート・お問い合わせ」はいずれもゲーム内で{0}を開きます。
  With a second track beside it.	並行して2本目も敷きました。
@@ -89,6 +91,7 @@ extension TranslationTable {
  {0} is set to run {1} {2}: tap Run {3} on the train card, or set it in the Lines panel.	{0}は{1}本運行の設定です：列車カードの「{3}本運行」をタップするか、路線パネルで設定してください。
  {0} left the track: the line already runs every train it can there. Give {1} another line, or sell {2}.	{0}は線路から外れました：この路線はそこで走れる列車をすべて運行中です。別の路線に配属するか、売却してください。
  {0} more make it a {1}.	あと{0}人で{1}になります。
+ {0} more of its trains have nowhere to stand now, so some trains may run late.	ほかに {0} 編成は今は留置する場所がなく、一部の列車が遅れることがあります。
  {0} more {1} off the track, not assigned to the line: 	ほか{0}本は線路外で、路線に未割り当て：
  {0} now runs {1}.	{0}は{1}本運行になりました。
  {0} of them go on by your trains and {1} come by your trains to catch a coach.	うち{0}人があなたの列車に乗り継ぎ、{1}人があなたの列車で来てバスに乗ります。

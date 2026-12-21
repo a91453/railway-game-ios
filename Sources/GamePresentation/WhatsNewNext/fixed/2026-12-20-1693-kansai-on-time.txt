@@ -1,2 +1,2 @@
-en: On the Kansai map, Hanshin Main Line and Osaka Loop Line trains now arrive on time. The Osaka Loop Line runs every five minutes all day.
-zh: 京阪神地圖的阪神本線、大阪環狀線不再班班晚到；大阪環狀線改為整天每 5 分鐘一班。
+en: On the Kansai map, Hanshin Main Line and Osaka Loop Line trains now arrive on time, and the Loop Line runs every five minutes. Lines already bought: tap Update to the latest timetable on the line's page.
+zh: 京阪神阪神本線、大阪環狀線準點，環狀線每 5 分鐘一班。新買的直接生效；已買的線到路線頁按「更新至最新時刻表」。

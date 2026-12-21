@@ -1,2 +1,2 @@
-en: On the Kansai map, Limited Express Haruka trains no longer wait at Hineno for a platform and reach Kansai Airport on time. They now leave Kyoto at 11 and 41 minutes past each hour.
-zh: 京阪神地圖的關空特急遙不再在日根野等月台，準點抵達關西機場；京都改每小時 11、41 分發車。
+en: On the Kansai map, Limited Express Haruka no longer waits at Hineno and leaves Kyoto at 11 and 41 past each hour. Already bought: tap Update to the latest timetable on the line's page.
+zh: 京阪神關空特急遙不再在日根野等月台，京都每小時 11、41 分發車。已買的到路線頁按「更新至最新時刻表」。

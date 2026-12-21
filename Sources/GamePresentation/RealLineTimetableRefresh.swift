@@ -558,16 +558,47 @@ extension RealLineTimetableRefresh {
                 !taken.contains(platform.edge) && platform.start + length <= min(platform.end, world.network.edge(platform.edge)?.length ?? 0)
             }
         }
-        // The stations to stand them at, each as often as it lacks a set.
-        var places: [(station: StationID, own: Bool)] = []
+        // The stations to stand them at, each as often as it lacks a set,
+        // with the stop it is of the line's, where it starts the day.
+        var places: [(station: StationID, stop: Int?)] = []
         if line.depots.isEmpty {
             for index in latest.overnight.keys.sorted() where line.stops.indices.contains(index) {
                 let station = line.stops[index]
                 let lacks = (latest.overnight[index] ?? 0) - (standing[station] ?? 0)
-                if lacks > 0 { places += Array(repeating: (station, true), count: lacks) }
+                if lacks > 0 { places += Array(repeating: (station, index), count: lacks) }
             }
         } else {
-            places = line.depots.flatMap { depot in Array(repeating: (depot, false), count: world.trackPlatforms(of: depot).count) }
+            places = line.depots.flatMap { depot in Array(repeating: (depot, nil), count: world.trackPlatforms(of: depot).count) }
+        }
+        // At a stop between the ends, a train stands where the line's
+        // trains coming the way its first run of the day goes stop, facing
+        // that way: the platform the line names for the leg in, or, where
+        // it names none, any of its own facing the next stop. Turned the
+        // other way, or on the other way's track, it is never sent
+        // (the Nankai Main Line's 樽井 and 岡田浦, measured).
+        func heading(from stop: Int) -> Int? {
+            let first = latest.runs.filter { $0.way == nil && $0.from == stop && $0.from != $0.to && !$0.times.isEmpty }
+                .min { $0.times[0].departure < $1.times[0].departure }
+            return first.map { $0.to > stop ? 1 : -1 }
+        }
+        func standings(at place: (station: StationID, stop: Int?), in world: GameWorld) -> [(platform: TrackPlatform, forward: Bool)] {
+            let open = free(place.station, in: world).filter { place.stop == nil || ownTrack?.contains($0.edge) ?? true }
+            guard let stop = place.stop, stop > 0, stop < line.stops.count - 1, let way = heading(from: stop) else {
+                return open.flatMap { [($0, true), ($0, false)] }
+            }
+            guard let here = world.station(id: line.stops[stop]), let next = world.station(id: line.stops[stop + way]) else { return [] }
+            let toward = WorldVector(next.location) - WorldVector(here.location)
+            func facing(_ platform: TrackPlatform) -> (TrackPlatform, Bool)? {
+                guard let geometry = world.trackGeometry(of: platform.edge) else { return nil }
+                let direction = geometry.location(at: (platform.start + platform.end) / 2).direction
+                let along = Double(direction.dx) * toward.x + Double(direction.dy) * toward.y
+                return along == 0 ? nil : (platform, along > 0)
+            }
+            guard let named = line.routePreferences.first(where: { $0.from == stop - way && $0.to == stop && $0.lane == nil }) else {
+                return open.compactMap(facing)
+            }
+            let listed = [named.platform] + named.alternates
+            return open.filter { platform in listed.contains { $0.edge == platform.edge } }.compactMap(facing)
         }
         var trial = world
         var berths: [Berth] = []
@@ -575,30 +606,27 @@ extension RealLineTimetableRefresh {
         for place in places where short > 0 {
             let name = RealLineDepotAddition.newTrainNames(line: line.name, count: 1, taken: taken, in: language)[0]
             var placed: (world: GameWorld, berth: Berth)?
-            for platform in free(place.station, in: trial) where !place.own || ownTrack?.contains(platform.edge) ?? true {
+            for (platform, forward) in standings(at: place, in: trial) {
                 guard case .edge(let number) = platform.edge else { continue }
-                for forward in [true, false] {
-                    let edgeLength = trial.network.edge(platform.edge)?.length ?? 0
-                    let offset = forward ? platform.start + length : edgeLength - platform.start
-                    var attempt = trial
-                    do throws(GameError) {
-                        let train: TrainID
-                        if let type = own.type {
-                            train = try attempt.purchaseTrain(named: name, as: type).id
-                        } else {
-                            train = try attempt.purchaseTrain(named: name).id
-                        }
-                        try attempt.setTrainCars(train, to: own.cars)
-                        try attempt.setTrainPerformance(train, to: own.performance)
-                        try attempt.placeTrain(train, at: .onEdge(TrackTraversal(edge: platform.edge, direction: forward ? .forward : .backward), offset: offset))
-                        try attempt.setTrainContinuation(train, along: [], stoppingAt: offset)
-                        try attempt.setTrainMovementRate(train, to: 512)
-                    } catch {
-                        continue
+                let edgeLength = trial.network.edge(platform.edge)?.length ?? 0
+                let offset = forward ? platform.start + length : edgeLength - platform.start
+                var attempt = trial
+                do throws(GameError) {
+                    let train: TrainID
+                    if let type = own.type {
+                        train = try attempt.purchaseTrain(named: name, as: type).id
+                    } else {
+                        train = try attempt.purchaseTrain(named: name).id
                     }
-                    placed = (attempt, Berth(name: name, edge: number, offset: offset, forward: forward))
-                    break
+                    try attempt.setTrainCars(train, to: own.cars)
+                    try attempt.setTrainPerformance(train, to: own.performance)
+                    try attempt.placeTrain(train, at: .onEdge(TrackTraversal(edge: platform.edge, direction: forward ? .forward : .backward), offset: offset))
+                    try attempt.setTrainContinuation(train, along: [], stoppingAt: offset)
+                    try attempt.setTrainMovementRate(train, to: 512)
+                } catch {
+                    continue
                 }
+                placed = (attempt, Berth(name: name, edge: number, offset: offset, forward: forward))
                 if placed != nil { break }
             }
             guard let placed else { continue }
