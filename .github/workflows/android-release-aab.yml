@@ -1,0 +1,216 @@
+name: Android release bundle
+# Decision 1739: the Google Play release bundle (AAB), by hand only. GameCore's
+# C interface built for arm64 and x86_64 as in android-probe.yml's jnilibs job,
+# its libraries kept unstripped as well (SYMBOLS_DIR); then the JVM tests, the
+# release merged manifest's permission guard (decision 1737) and bundleRelease
+# with the version given here. Signed only when the repository's four
+# ANDROID_* secrets are all set; with none, an unsigned bundle to check
+# (decision 1704). AGP reads no symbols from a library already stripped, so
+# the bundle is built from the unstripped libraries with NDK r30 named
+# (-PandroidNdkVersion): AGP strips them for the bundle and writes their symbol
+# tables into it. The bundle must carry GameCore's for both ABIs
+# (check-apk-16kb.py --require-debug-symbols), and the unstripped libraries
+# are zipped as Play Console takes native debug symbols by hand.
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: 'versionName (for example 1.0.0)'
+        type: string
+        required: true
+        default: '1.0.0'
+      version_code:
+        description: 'versionCode (a whole number of 1 or more, higher than any upload before)'
+        type: string
+        required: true
+        default: '1'
+      require_signing:
+        description: 'Fail unless the release key secrets are set'
+        type: boolean
+        required: false
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: android-release-aab-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  SWIFT_VERSION: 6.4.4
+  # swift.org releases.json, "Android SDK" of 6.4.4.
+  SWIFT_ANDROID_SDK_SHA256: 02cbb6152920de71709c135d21e4b6797ee136825f834ed68396246f4a20f770
+  NDK: android-ndk-r30
+  # Google's repository2-3.xml, ndk;30.0.16248370, android-ndk-r30-linux.zip.
+  NDK_SHA1: 5107f898313790e449e87eee2183d9a20602dee9
+  # The same r30, as the SDK manager names it, for AGP's strip and symbols.
+  NDK_VERSION: 30.0.16248370
+jobs:
+  jnilibs:
+    name: GameCore's C interface with its symbols (arm64, x86_64)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    # Decision 1665: pinned GHCR mirror aligned with SWIFT_VERSION Android SDK.
+    container: ghcr.io/a91453/railway-game-swift:6.4.4-noble
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Swift SDK for Android and NDK r30
+        run: |
+          apt-get update -qq && apt-get install -y -qq unzip curl >/dev/null
+          swift sdk install "https://download.swift.org/swift-${SWIFT_VERSION}-release/android-sdk/swift-${SWIFT_VERSION}-RELEASE/swift-${SWIFT_VERSION}-RELEASE_android.artifactbundle.tar.gz" --checksum "$SWIFT_ANDROID_SDK_SHA256"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/ndk.zip" "https://dl.google.com/android/repository/${NDK}-linux.zip"
+          echo "$NDK_SHA1  $RUNNER_TEMP/ndk.zip" | sha1sum -c -
+          unzip -q "$RUNNER_TEMP/ndk.zip" -d "$RUNNER_TEMP"
+          bundle="$(find "$HOME" /root -maxdepth 4 -type d -name "swift-${SWIFT_VERSION}-RELEASE_android.artifactbundle" 2>/dev/null | head -1)"
+          test -n "$bundle" || { echo "Swift SDK bundle not found"; swift sdk list; exit 1; }
+          ANDROID_NDK_HOME="$RUNNER_TEMP/$NDK" "$bundle/swift-android/scripts/setup-android-sdk.sh"
+          {
+            echo "SWIFT_ANDROID_BUNDLE=$bundle"
+            echo "ANDROID_NDK_ROOT=$RUNNER_TEMP/$NDK"
+            echo "ANDROID_NDK_HOME=$RUNNER_TEMP/$NDK"
+          } >> "$GITHUB_ENV"
+      - name: Build, keep unstripped, strip and check the libraries
+        run: SYMBOLS_DIR=native-debug-symbols tools/android-probe/build-jnilibs.sh arm64-v8a x86_64
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android-release-jnilibs
+          path: Android/app/src/main/jniLibs
+          retention-days: 3
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android-release-native-debug-symbols
+          path: native-debug-symbols
+          retention-days: 3
+
+  bundle-release:
+    name: Release AAB
+    needs: jnilibs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: android-release-jnilibs
+          path: Android/app/src/main/jniLibs
+      - uses: actions/download-artifact@v8
+        with:
+          name: android-release-native-debug-symbols
+          path: native-debug-symbols
+      - name: Give AGP the unstripped libraries and NDK r30
+        run: |
+          # The stripped and the unstripped sets hold the same libraries.
+          for abi in arm64-v8a x86_64; do
+            diff <(ls Android/app/src/main/jniLibs/$abi) <(ls native-debug-symbols/$abi)
+          done
+          rm -rf Android/app/src/main/jniLibs
+          cp -R native-debug-symbols Android/app/src/main/jniLibs
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK_VERSION" >/dev/null
+          test -x "$ANDROID_HOME/ndk/$NDK_VERSION/ndk-build"
+      - name: Check the version
+        env:
+          VERSION_CODE: ${{ inputs.version_code }}
+          VERSION_NAME: ${{ inputs.version_name }}
+        run: |
+          [[ "$VERSION_CODE" =~ ^[1-9][0-9]{0,9}$ ]] && [ "$VERSION_CODE" -le 2100000000 ] \
+            || { echo "::error::version_code must be a whole number from 1 to 2100000000"; exit 1; }
+          [[ "$VERSION_NAME" =~ ^[0-9A-Za-z][0-9A-Za-z._+-]{0,49}$ ]] \
+            || { echo "::error::version_name may hold only letters, digits and . _ + - (at most 50)"; exit 1; }
+          echo "versionCode $VERSION_CODE, versionName $VERSION_NAME"
+      - name: Release key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          REQUIRE_SIGNING: ${{ inputs.require_signing }}
+        run: |
+          # The key goes to the runner's temporary folder, never into the
+          # checkout; the passwords reach Gradle only as the build step's env.
+          missing=""
+          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            [ -n "${!name}" ] || missing="$missing ANDROID_${name}"
+          done
+          if [ -z "$missing" ]; then
+            umask 077
+            printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+            test -s "$RUNNER_TEMP/release.keystore" || { echo "::error::ANDROID_KEYSTORE_BASE64 decodes to nothing"; exit 1; }
+            echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+            echo "SIGNED=true" >> "$GITHUB_ENV"
+            echo "Signing with the release key."
+          elif [ "$REQUIRE_SIGNING" = true ]; then
+            echo "::error::require_signing is on and these secrets are not set:$missing"; exit 1
+          elif [ "$missing" != " ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD" ]; then
+            echo "::error::The release key secrets are half set; missing:$missing"; exit 1
+          else
+            echo "SIGNED=false" >> "$GITHUB_ENV"
+            echo "::warning::No release key secrets: building an unsigned bundle to check, not to upload."
+          fi
+      - name: Cache Gradle packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('Android/**/*.gradle.kts', 'Android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+      - name: Self-test the tile tool the build runs
+        run: python3 -I tools/basemap/sea_box.py --selftest
+      - name: Test and build the release bundle
+        working-directory: Android
+        env:
+          VERSION_CODE: ${{ inputs.version_code }}
+          VERSION_NAME: ${{ inputs.version_name }}
+          # Empty when no key is set; build.gradle.kts reads blank as not set.
+          ANDROID_KEYSTORE_PASSWORD: ${{ env.SIGNED == 'true' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
+          ANDROID_KEY_ALIAS: ${{ env.SIGNED == 'true' && secrets.ANDROID_KEY_ALIAS || '' }}
+          ANDROID_KEY_PASSWORD: ${{ env.SIGNED == 'true' && secrets.ANDROID_KEY_PASSWORD || '' }}
+        run: |
+          # The runner's JDK 17 and Android SDK, as android-probe.yml's apk job.
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          tasks=(:app:testDebugUnitTest :app:verifyReleaseMergedManifestPermissions :app:bundleRelease
+            "-PandroidVersionCode=$VERSION_CODE" "-PandroidVersionName=$VERSION_NAME" "-PandroidNdkVersion=$NDK_VERSION")
+          # Decision 1713 (CIOPT-40): back off before retrying a Maven Central 429.
+          if ! ./gradlew --no-daemon "${tasks[@]}"; then
+            echo "::warning::Gradle failed; sleeping 30s and retrying with --refresh-dependencies"
+            sleep 30
+            ./gradlew --no-daemon --refresh-dependencies "${tasks[@]}"
+          fi
+          ls -l app/build/outputs/bundle/release/app-release.aab
+      - name: Check the bundle
+        run: |
+          aab=Android/app/build/outputs/bundle/release/app-release.aab
+          # Decision 1704: 16 KB pages, every library on both ABIs; decision
+          # 1739: BundleConfig.pb and GameCore's symbols in BUNDLE-METADATA.
+          python3 -I tools/android-probe/check-apk-16kb.py --selftest
+          python3 -I tools/android-probe/check-apk-16kb.py --require-debug-symbols Android/app/build/outputs/bundle/release/app-release.aab
+          if [ "$SIGNED" = true ]; then
+            # jarsigner says "jar is unsigned" and still exits 0: read what it says.
+            "$JAVA_HOME_17_X64/bin/jarsigner" -verify "$aab" > "$RUNNER_TEMP/jarsigner.txt" || true
+            tail -n 3 "$RUNNER_TEMP/jarsigner.txt"
+            grep -q '^jar verified' "$RUNNER_TEMP/jarsigner.txt"
+          fi
+      - name: Zip the unstripped native debug symbols
+        run: |
+          out="$RUNNER_TEMP/release-out"
+          mkdir -p "$out"
+          cp Android/app/build/outputs/bundle/release/app-release.aab "$out/app-release.aab"
+          # arm64-v8a/ and x86_64/ at the zip's root, as Play Console takes them.
+          test -f native-debug-symbols/arm64-v8a/libGameCoreC.so
+          test -f native-debug-symbols/x86_64/libGameCoreC.so
+          (cd native-debug-symbols && zip -qr "$out/native-debug-symbols-unstripped.zip" arm64-v8a x86_64)
+          unzip -l "$out/native-debug-symbols-unstripped.zip"
+      - name: Remove the release key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.keystore"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: railway-game-android-release-${{ inputs.version_code }}
+          path: |
+            ${{ runner.temp }}/release-out/app-release.aab
+            ${{ runner.temp }}/release-out/native-debug-symbols-unstripped.zip
+          retention-days: 14

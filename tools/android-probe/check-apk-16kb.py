@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Android 16 KB page check of an APK, AAB or AAR (decision 1704).
 
-    python3 -I tools/android-probe/check-apk-16kb.py [--no-require] FILE...
+    python3 -I tools/android-probe/check-apk-16kb.py [--no-require] [--require-debug-symbols] FILE...
     python3 -I tools/android-probe/check-apk-16kb.py --selftest
 
 Reads every native library in the archive (`lib/<abi>/*.so` of an APK,
@@ -20,7 +20,12 @@ ELF64 program headers, with Python's standard library only:
    a multiple of 16384 in the file (what `zipalign -c -P 16` checks);
 4. an APK or AAB, unless --no-require: GameCore's `libGameCoreC.so`,
    Filament's `libfilament-jni.so` and MapLibre's `libmaplibre*.so` are
-   there for both arm64-v8a and x86_64.
+   there for both arm64-v8a and x86_64;
+5. an AAB with --require-debug-symbols (decision 1739): it holds
+   `BundleConfig.pb`, and its native debug symbols,
+   `BUNDLE-METADATA/com.android.tools.build.debugsymbols/<abi>/`, hold a
+   non-empty `libGameCoreC.so.sym` or `.so.dbg` for both arm64-v8a and
+   x86_64. Any other archive fails with the flag.
 
 32-bit libraries (armeabi-v7a, x86) are listed and not judged: 16 KB page
 devices run 64-bit code. Exits 1 when anything fails.
@@ -44,6 +49,8 @@ REQUIRED_LIBS = (
     ("libmaplibre*.so", re.compile(r"libmaplibre[^/]*\.so")),
 )
 LIBRARY = re.compile(r"^(?:base/)?(?:lib|jni)/([^/]+)/([^/]+\.so)$")
+DEBUG_SYMBOLS = re.compile(r"^BUNDLE-METADATA/com\.android\.tools\.build\.debugsymbols/([^/]+)/([^/]+\.so)\.(?:sym|dbg)$")
+REQUIRED_SYMBOLS = ("libGameCoreC.so",)
 
 
 def page_down(value):
@@ -146,12 +153,16 @@ def data_offset(stream, info):
     return info.header_offset + 30 + name_length + extra_length
 
 
-def check_archive(stream, name, require=True):
+def check_archive(stream, name, require=True, debug_symbols=False):
     """(problems, lines) of one APK, AAB or AAR read from a binary stream."""
     kind = name.lower().rsplit(".", 1)[-1]
-    problems, lines, found = [], [], set()
+    problems, lines, found, symbols = [], [], set(), {}
     with zipfile.ZipFile(stream) as archive:
+        names = set(archive.namelist())
         for info in archive.infolist():
+            symbol = DEBUG_SYMBOLS.match(info.filename)
+            if symbol and info.file_size > 0:
+                symbols.setdefault(symbol.group(1), set()).add(symbol.group(2))
             match = LIBRARY.match(info.filename)
             if not match:
                 continue
@@ -179,12 +190,25 @@ def check_archive(stream, name, require=True):
             for label, pattern in REQUIRED_LIBS:
                 if not any(a == abi and pattern.fullmatch(lib) for a, lib in found):
                     problems.append(f"{abi}/{label} is missing")
+    if debug_symbols:
+        if kind != "aab":
+            problems.append("native debug symbols are only checked in an .aab")
+        else:
+            if "BundleConfig.pb" not in names:
+                problems.append("no BundleConfig.pb: not an Android App Bundle")
+            for abi in REQUIRED_ABIS:
+                for library in REQUIRED_SYMBOLS:
+                    if library not in symbols.get(abi, set()):
+                        problems.append(f"no debug symbols {abi}/{library}.sym or .dbg in BUNDLE-METADATA")
+            count = sum(len(v) for v in symbols.values())
+            lines.append(f"  {'ok  ' if count else 'FAIL'} debug symbols: {count} libraries "
+                         f"({', '.join(f'{abi} {len(v)}' for abi, v in sorted(symbols.items())) or 'none'})")
     return problems, lines
 
 
-def check_file(path, require=True):
+def check_file(path, require=True, debug_symbols=False):
     with open(path, "rb") as stream:
-        problems, lines = check_archive(stream, path, require)
+        problems, lines = check_archive(stream, path, require, debug_symbols)
     print(f"{path}:")
     for line in lines:
         print(line)
@@ -284,7 +308,33 @@ def selftest():
         if (not problems) != expected:
             failures += 1
             print(f"selftest FAIL: {label}: expected {'pass' if expected else 'fail'}, got {problems}")
-    total = len(cases) + 1 + len(archives)
+
+    # Decision 1739: --require-debug-symbols on an App Bundle.
+    bundle = [("base/" + n, d, False, False) for n, d, _, _ in full] + [("BundleConfig.pb", b"\x0a\x00", False, False)]
+    sym = "BUNDLE-METADATA/com.android.tools.build.debugsymbols/{}/{}"
+    symbols = [(sym.format(abi, "libGameCoreC.so.sym"), b"sym", False, False) for abi in REQUIRED_ABIS]
+    bundles = [
+        ("AAB, symbols of both ABIs", "app.aab", bundle + symbols, True),
+        ("AAB, .dbg symbols", "app.aab",
+         bundle + [(sym.format(abi, "libGameCoreC.so.dbg"), b"dbg", False, False) for abi in REQUIRED_ABIS], True),
+        ("AAB, no symbols", "app.aab", bundle, False),
+        ("AAB, x86_64 symbols missing", "app.aab", bundle + symbols[:1], False),
+        ("AAB, x86_64 symbols empty", "app.aab", bundle + symbols[:1] + [(symbols[1][0], b"", False, False)], False),
+        ("AAB, only another library's symbols", "app.aab",
+         bundle + [(sym.format(abi, "libmaplibre.so.sym"), b"sym", False, False) for abi in REQUIRED_ABIS], False),
+        ("AAB, no BundleConfig.pb", "app.aab", bundle[:-1] + symbols, False),
+        ("APK with --require-debug-symbols", "app.apk", full, False),
+    ]
+    for label, name, entries, expected in bundles:
+        problems, _ = check_archive(synthetic_archive(entries), name, True, True)
+        if (not problems) != expected:
+            failures += 1
+            print(f"selftest FAIL: {label}: expected {'pass' if expected else 'fail'}, got {problems}")
+    # Without the flag, an AAB with no symbols and no BundleConfig.pb still passes.
+    if check_archive(synthetic_archive(bundle[:-1]), "app.aab", True, False)[0]:
+        failures += 1
+        print("selftest FAIL: an AAB was judged on its symbols without --require-debug-symbols")
+    total = len(cases) + 1 + len(archives) + len(bundles) + 1
     print(f"selftest: {total - failures} of {total} cases as expected")
     return failures == 0
 
@@ -293,11 +343,12 @@ def main(argv):
     if argv == ["--selftest"]:
         return 0 if selftest() else 1
     require = "--no-require" not in argv
-    paths = [a for a in argv if a != "--no-require"]
+    debug_symbols = "--require-debug-symbols" in argv
+    paths = [a for a in argv if a not in ("--no-require", "--require-debug-symbols")]
     if not paths or any(p.startswith("-") for p in paths):
         print("\n".join(__doc__.strip().splitlines()[2:4]), file=sys.stderr)
         return 2
-    results = [check_file(path, require) for path in paths]
+    results = [check_file(path, require, debug_symbols) for path in paths]
     return 0 if all(results) else 1
 
 

@@ -44,12 +44,56 @@ val checkJniLibs = tasks.register("checkJniLibs") {
     }
 }
 
+// Decision 1739: what a release bundle is given from outside, never written
+// here. The version for Play (-PandroidVersionCode, -PandroidVersionName, or
+// ANDROID_VERSION_CODE, ANDROID_VERSION_NAME): without them defaultConfig's
+// own values stand. The upload key only from the environment, all four or
+// none: none builds the unsigned bundle of decision 1704; one to three stop
+// the build, so a release meant to be signed never goes out unsigned.
+fun releaseInput(property: String, environment: String): String? =
+    providers.gradleProperty(property).orNull
+        ?: providers.environmentVariable(environment).orNull?.takeIf { it.isNotEmpty() }
+
+val releaseVersionCode: Int? = releaseInput("androidVersionCode", "ANDROID_VERSION_CODE")?.let { raw ->
+    raw.trim().toIntOrNull()?.takeIf { it >= 1 }
+        ?: throw GradleException("androidVersionCode must be a whole number of 1 or more, not \"$raw\" (decision 1739).")
+}
+val releaseVersionName: String? = releaseInput("androidVersionName", "ANDROID_VERSION_NAME")?.let { raw ->
+    raw.trim().takeIf { it.isNotEmpty() }
+        ?: throw GradleException("androidVersionName must not be blank (decision 1739).")
+}
+
+class ReleaseKey(val path: File, val storePassword: String, val alias: String, val password: String)
+
+val releaseKeyVariables = listOf("ANDROID_KEYSTORE_PATH", "ANDROID_KEYSTORE_PASSWORD", "ANDROID_KEY_ALIAS", "ANDROID_KEY_PASSWORD")
+val releaseKey: ReleaseKey? = run {
+    val given = releaseKeyVariables.associateWith { providers.environmentVariable(it).orNull?.takeIf(String::isNotBlank) }
+    val missing = given.filterValues { it == null }.keys
+    when {
+        missing.size == releaseKeyVariables.size -> null
+        missing.isNotEmpty() -> throw GradleException(
+            "Release signing is half set: ${missing.joinToString()} missing. Set all four of ${releaseKeyVariables.joinToString()} or none (decision 1739)."
+        )
+        else -> {
+            val path = File(given.getValue("ANDROID_KEYSTORE_PATH")!!)
+            if (!path.isFile) throw GradleException("ANDROID_KEYSTORE_PATH names no file (decision 1739).")
+            ReleaseKey(path, given.getValue("ANDROID_KEYSTORE_PASSWORD")!!, given.getValue("ANDROID_KEY_ALIAS")!!, given.getValue("ANDROID_KEY_PASSWORD")!!)
+        }
+    }
+}
+
 android {
     namespace = "io.github.a91453.railwaygame"
     // Compose 1.13 needs API 37.1 to compile against.
     compileSdk {
         version = release(37) { minorApiLevel = 1 }
     }
+
+    // Decision 1739: the release workflow names the NDK (r30, the one
+    // build-jnilibs.sh builds with) so that AGP strips the unstripped libraries
+    // it is given and writes their symbol tables; AGP will not read symbols from
+    // a library already stripped. Without it AGP's own default stands.
+    providers.gradleProperty("androidNdkVersion").orNull?.let { ndkVersion = it }
 
     defaultConfig {
         applicationId = "io.github.a91453.railwaygame"
@@ -58,9 +102,24 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "0.6.0-spike3"
+        // Decision 1739: a release bundle's version, when one is given.
+        releaseVersionCode?.let { versionCode = it }
+        releaseVersionName?.let { versionName = it }
         ndk {
             // The two the Swift SDK for Android builds (decision 1103).
             abiFilters += listOf("arm64-v8a", "x86_64")
+        }
+    }
+
+    signingConfigs {
+        // Decision 1739: made only when the environment gives all four.
+        releaseKey?.let { key ->
+            create("release") {
+                storeFile = key.path
+                storePassword = key.storePassword
+                keyAlias = key.alias
+                keyPassword = key.password
+            }
         }
     }
 
@@ -78,6 +137,8 @@ android {
             ndk {
                 debugSymbolLevel = "SYMBOL_TABLE"
             }
+            // Decision 1739: the upload key when given, else unsigned (1704).
+            signingConfig = signingConfigs.findByName("release")
         }
     }
 
@@ -174,6 +235,10 @@ tasks.withType<Test>().configureEach {
         // Decision 1704: ReleaseAnd16KbGuardTest reads these two as well.
         "proguard-rules.pro",
         repository.resolve("tools/android-probe/check-apk-16kb.py"),
+        // Decision 1739: ReleaseBundleWiringTest reads these.
+        "build.gradle.kts",
+        repository.resolve("tools/android-probe/build-jnilibs.sh"),
+        repository.resolve(".github/workflows/android-release-aab.yml"),
     )
         .withPropertyName("filesTheTestsRead")
         .withPathSensitivity(PathSensitivity.RELATIVE)

@@ -9,6 +9,10 @@
 # SWIFT_ANDROID_BUNDLE (the installed swift-6.4.4-RELEASE_android.artifactbundle;
 # found under ~/Library/org.swift.swiftpm or ~/.swiftpm when not given), and
 # ANDROID_NDK_HOME (NDK r30).
+#
+# Decision 1739: SYMBOLS_DIR (default: unset, nothing kept) keeps each library
+# as built, before it is stripped, in $SYMBOLS_DIR/<abi>/, for a release's
+# native debug symbols. A relative SYMBOLS_DIR is from the repository's root.
 set -eu
 
 cd "$(dirname "$0")/../.."
@@ -39,6 +43,10 @@ for abi in "$@"; do
     out="Android/app/src/main/jniLibs/$abi"
     rm -rf "$out"
     mkdir -p "$out"
+    if [ -n "${SYMBOLS_DIR:-}" ]; then
+        rm -rf "$SYMBOLS_DIR/$abi"
+        mkdir -p "$SYMBOLS_DIR/$abi"
+    fi
 
     # The library and every library it needs, and theirs: the system's own
     # (libc, libm, libdl, liblog, libandroid) are found nowhere here and stay out.
@@ -50,6 +58,7 @@ for abi in "$@"; do
         for folder in "$products" "$runtime" "$ndk"; do
             if [ -f "$folder/$name" ]; then
                 cp "$folder/$name" "$out/$name"
+                [ -z "${SYMBOLS_DIR:-}" ] || cp "$folder/$name" "$SYMBOLS_DIR/$abi/$name"
                 "$strip" --strip-unneeded "$out/$name"
                 needed="$("$readelf" -d "$out/$name" | sed -n 's/.*(NEEDED).*\[\(.*\)\]/\1/p' | tr '\n' ' ')"
                 queue="${queue:+$queue }$needed"; queue="${queue% }"
@@ -75,4 +84,7 @@ for abi in "$@"; do
     done
     echo "$abi:"
     ls -l "$out" | awk 'NR > 1 { printf "  %9d  %s\n", $5, $NF; total += $5 } END { printf "  %9d  in all\n", total }'
+    if [ -n "${SYMBOLS_DIR:-}" ]; then
+        echo "  unstripped: $(ls "$SYMBOLS_DIR/$abi" | wc -l | tr -d ' ') libraries kept in $SYMBOLS_DIR/$abi"
+    fi
 done
