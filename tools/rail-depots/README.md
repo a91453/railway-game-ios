@@ -286,3 +286,20 @@ python3 -I tools/rail-depots/extract_real_depot_tracks.py --swift traces/taitung
 - 花蓮機務段：引線在花蓮站南邊 200 m 的雙線上（node 3916782811）。10 股約 15 列（5 長股各兩列、5 股各一列）。再加 1352895854、1352895845 或 1352895846 到 1352895849 任一股，鋪出來會和別股交叉而高差不到 8 公尺，收購被拒。
 - 兩座的道岔都在站的咽喉：原本機廠道岔兩側要放的渡線，夾在站內待避線與第二條正線的坡道之間放不下，所以只放一個道岔、不放渡線（`RealLineDepotSite.throatTurnout`）。
 - 富合（熊本綜合車輛所，決策 1082 的遊戲自己的場）：28‰ 的是三角線離開第二條正線的那一臂（13.8 m 降到 10.9 m、106 m），不是 1.4 km 的引線；三角線離場的月台中段 2.2 km，在稽核 800 m 之外。改成離月台中段 800 m 外的三角線照路線限坡（`RealLineDepotLayout.depotGradeReach`）。
+
+## Phase 2g：三峽機廠；青埔、蘆竹與橋本引擎阻塞紀錄（決策 1777）
+
+使用臺灣與九州整包檔（`taiwan.pbf` 329,297,018 bytes，sha256 `e9722f1fb49409660ac3c5e8deb9bf9d8d0d9308fbf1f6b16f4b3e36c09cc7bd`；`kyushu.pbf` 354,968,480 bytes，sha256 `b44db297c59e46149ac3578f90dab7688c3665d1c500c544cf05928284d842c9`）：
+
+```sh
+python3 -I tools/rail-depots/extract_real_depot_tracks.py taiwan.pbf --out traces/ \
+    --site sanxia=24.9283,121.3791,24.9463,121.3971
+python3 -I tools/rail-depots/extract_real_depot_tracks.py --swift traces/sanxia.json \
+    --berths sanxia=10596808385:1320105952,1320105951,1320105950,1320105949
+```
+
+輸出是 `RealLineDepotTracesSanying.swift` 前半；檔尾手寫 `extension RealLineDepotSite`（`sanxiaOnRealTracks`）。
+
+- 三峽機廠（用地 way `619043484`）：南側高架引線 way `1320105943` 自 node `10596808385`（橫溪西北 438 m、龍埔東南 476 m）離開正線，平順降至地面進入主駐車棚 4 股筆直股道（ways `1320105952`、`1320105951`、`1320105950`、`1320105949`，股距 4.4–4.9 m，自有長 186–284 m）；4 個月台離真實軌道均 0.0 m、離地 0.0 m。`--suggest` 預設回傳的東南側 4 股維修線（ways `1320105962`–`1320105965`）因彎向正線分岔點後方（`run = -74.5 m < 20 m`）被 `placed` 拒絕，改取主駐車棚 4 股。因擬真規則單向西北引線清晨折返造成 36 班誤點與 6 列互等，留在開關後面（`onRealTracks`）。
+- 青埔機廠、蘆竹機廠（`tymc:A`）：兩座真實高架引線皆於過站（領航／坑口）後立體下穿高架機場捷運正線（青埔 way `497402821` `layer=-1`、蘆竹 way `497336751` `layer=-1` 穿過 `layer=1` 正線），現行 `RealLineDepotLayout.Traced.placed` 拒絕跨正線引線，未納入。
+- 橋本車輛基地（`fksubway:N`）：真實隧道引線（ways `826154325`、`707246450`、`826154326`，未標 `service`）接點位於橋本站 5 股終點道岔區內（0–118.5 m，站區道岔延伸至 180.1 m），且基地為折返式（switchback），不折返僅可達南端 4 股牽出線（滿足 4.0 m 股距僅 3 股 `168923190`/`168923184`/`168923179`，`tandem` 實測僅容 7 組，無法容納過夜 19 組），未納入。

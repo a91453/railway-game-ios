@@ -138,6 +138,10 @@ final class RealDepotOSMAlignmentTests: XCTestCase {
         try Self.assertStandsOnItsRealTracks("hualien")
     }
 
+    func testSanxiaStandsOnItsRealTracks() throws {
+        try Self.assertStandsOnItsRealTracks("sanxia")
+    }
+
     /// Decision 1694's check of the depot `name`: each of its platforms'
     /// ends and middle within ``nearest`` metres of one real stabling
     /// track, a track to each platform; each as that track stands (on the
@@ -312,6 +316,7 @@ final class RealDepotOSMAlignmentTests: XCTestCase {
             RealLineDepotSite.hualienOnRealTracks,
             { try RealLineAcquisitionTests.game(round: "北迴線", balance: Money(1_000_000_000_000), side: 1 << 23, heights: true) }, [RealBranchLine.northLinkLine]
         ),
+        "sanxia": (RealLineDepotSite.sanxiaOnRealTracks, { try RealLineAcquisitionTests.game(round: "sanying:LB", side: 1 << 21, heights: true) }, ["sanying:LB"]),
     ]
 
     /// Where a point of `frame`'s world is: latitude, longitude.
