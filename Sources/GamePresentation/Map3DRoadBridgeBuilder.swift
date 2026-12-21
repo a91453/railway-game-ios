@@ -415,7 +415,8 @@ extension Map3DScene.Builder {
             result.decks.append(.init(lifts: lifts, grade: Map3DRoadBridges.grade(kind), bounds: bounds[deck]))
         }
         result.pieces = bridges.enumerated().map { number, bridge in
-            .init(kind: bridge.kind, points: bridge.points, deck: deckOf[root(number)]!, isRamp: bridge.isRamp, level: max(bridge.level, 1))
+            .init(kind: bridge.kind, points: bridge.points, deck: deckOf[root(number)]!, isRamp: bridge.isRamp,
+                  level: min(max(bridge.level, 1), Map3DRoadBridges.maxLevel))
         }
         result.segments = cells
         for (number, last) in openEnds {
@@ -1336,7 +1337,10 @@ extension Map3DScene.Builder {
     /// deck's height; on a road running on from a bridge's end, its ramp
     /// down; else 0. Only a road `onDeck` (a bridge's) is on a deck: one
     /// on the ground under it is not.
-    mutating func roadRise(at p: Map3DBaseMap.Point, along: (x: Double, z: Double)?, onDeck: Bool) -> (rise: Float, onBridge: Bool) {
+    /// Decision 1790: when `level` (`1...maxLevel`) is supplied for a deck
+    /// road, candidates at that level take precedence so stacked multi-level
+    /// decks (L1–L5) sharing a plan alignment keep their own elevations.
+    mutating func roadRise(at p: Map3DBaseMap.Point, along: (x: Double, z: Double)?, onDeck: Bool, level requestedLevel: Int? = nil) -> (rise: Float, onBridge: Bool) {
         guard !state.roadBridges.isEmpty || !state.roadGrade.isEmpty else { return (0, false) }
         let key = Map3DRoadBridges.key(p.x, p.z)
         // Decision 876 (later, PERF-3D-BLOCK-FIXED): the bridges copied
@@ -1379,7 +1383,13 @@ extension Map3DScene.Builder {
             candidates.append((piece.deck, distance, number))
         }
         var nearest: [Int: (distance: Double, piece: Int)] = [:]
-        if let closest = candidates.min(by: { ($0.distance, $0.piece) < ($1.distance, $1.piece) }) {
+        let matched: [(deck: Int, distance: Double, piece: Int)]? = requestedLevel.flatMap { want in
+            guard want > 0 else { return nil }
+            let clamped = min(want, Map3DRoadBridges.maxLevel)
+            let exact = candidates.filter { bridges.pieces[$0.piece].level == clamped }
+            return exact.isEmpty ? nil : exact
+        }
+        if let closest = (matched ?? candidates).min(by: { ($0.distance, $0.piece) < ($1.distance, $1.piece) }) {
             let level = bridges.pieces[closest.piece].level
             // But every level's on a deck a suspension bridge's cables
             // carry (decision 869): that is one deck at one height, the
@@ -1391,7 +1401,8 @@ extension Map3DScene.Builder {
             // pier to stand on, and one holding the ends lifted them into
             // it: a chunk built apart finds what the whole scene does.
             let hung = candidates.contains { bridges.pieces[$0.piece].level != level } && hangsFromCables(x: Float(p.x), z: Float(p.z))
-            for found in candidates where hung || bridges.pieces[found.piece].level == level {
+            let pool = hung ? candidates : (matched ?? candidates.filter { bridges.pieces[$0.piece].level == level })
+            for found in pool {
                 if let kept = nearest[found.deck], (kept.distance, kept.piece) <= (found.distance, found.piece) { continue }
                 nearest[found.deck] = (found.distance, found.piece)
             }
