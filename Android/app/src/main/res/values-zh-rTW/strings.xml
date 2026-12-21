@@ -344,6 +344,17 @@
     <string name="storage_cleanup_action_fmt">清除損壞檔案（%1$s）</string>
     <string name="storage_cleanup_hint">只刪除損壞或未完成的地圖檔，不會動到存檔。</string>
     <string name="storage_cleanup_done_fmt">已釋放 %1$s。</string>
+    <!-- Decision 1745: the launch maps' 2D and 3D storage rows. -->
+    <string name="storage_maps_heading">各地圖的資料</string>
+    <string name="storage_region_taiwan">台灣</string>
+    <string name="storage_layer_2d_fmt">2D 地圖：%1$s · %2$s</string>
+    <string name="storage_layer_3d_fmt">3D 地圖：%1$s · %2$s</string>
+    <string name="storage_region_total_fmt">共 %1$s</string>
+    <string name="storage_maps_total_fmt">所有地圖共 %1$s</string>
+    <string name="storage_store_managed">由應用程式商店管理</string>
+    <string name="storage_store_managed_hint">由應用程式商店管理的地圖要從商店移除，這裡不會刪除。</string>
+    <string name="storage_pressure_low">空間不多了。移除不玩的地圖可以騰出空間。</string>
+    <string name="storage_pressure_critical">空間幾乎用完了，存檔與下載地圖可能會失敗。</string>
     <!-- Decision 1724: the operations advisors' cards. -->
     <string name="advisor_clearing_heading">電子票證清分</string>
     <string name="advisor_clearing_estimate_tag">試算</string>

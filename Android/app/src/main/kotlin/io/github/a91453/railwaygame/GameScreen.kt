@@ -3045,6 +3045,7 @@ private fun PanelBody(
                 onClose = onClose,
                 saveHealth = storage.saveHealth,
                 storageSnapshot = storage.snapshot,
+                storageCombined = storage.combined,
                 lastCleanupFreedBytes = storage.lastCleanupFreedBytes,
                 onCleanupStorageRemnants = storage.onCleanup,
                 liveryLines = ops.linesFlow.collectAsStateWithLifecycle().value,
@@ -3065,6 +3066,8 @@ private class SettingsStorageState(
     val snapshot: MapPackStorageSnapshot?,
     val lastCleanupFreedBytes: Long?,
     val onCleanup: () -> Unit,
+    /** Decision 1745: the five launch maps' 2D and 3D packs together. */
+    val combined: CombinedMapPackStorageReport? = null,
 )
 
 /**
@@ -3085,6 +3088,7 @@ private fun SettingsPanelLeaf(
     val scope = rememberCoroutineScope()
     var saveHealth by remember { mutableStateOf<SaveHealthReport?>(null) }
     var snapshot by remember { mutableStateOf<MapPackStorageSnapshot?>(null) }
+    var combined by remember { mutableStateOf<CombinedMapPackStorageReport?>(null) }
     var lastFreed by remember { mutableStateOf<Long?>(null) }
     var storageRevision by remember { mutableIntStateOf(0) }
 
@@ -3106,6 +3110,17 @@ private fun SettingsPanelLeaf(
                 )
             }.getOrNull()
         }
+        // Decision 1745: the 2D base maps (decision 1744) beside the 3D packs.
+        combined = withContext(Dispatchers.IO) {
+            runCatching {
+                MapPackStorageAdvisor.inspectCombined(
+                    sceneRoot = RegionalM3daPackLocator.packRoot(filesDir),
+                    basemapRoot = RegionalBasemapPackLocator.packRoot(filesDir),
+                    probe = StatFsStorageSpaceProbe(filesDir),
+                    bundledAssetSize = { path -> basemapOrSceneAssetSize(appContext.assets, path) },
+                )
+            }.getOrNull()
+        }
     }
     val onCleanup: () -> Unit = remember(filesDir) {
         {
@@ -3113,12 +3128,15 @@ private fun SettingsPanelLeaf(
                 val result = withContext(Dispatchers.IO) {
                     runCatching { MapPackStorageAdvisor.cleanupRemnants(RegionalM3daPackLocator.packRoot(filesDir)) }.getOrNull()
                 }
-                lastFreed = result?.freedBytes
+                val basemapResult = withContext(Dispatchers.IO) {
+                    runCatching { MapPackStorageAdvisor.cleanupBasemapRemnants(RegionalBasemapPackLocator.packRoot(filesDir)) }.getOrNull()
+                }
+                lastFreed = if (result == null && basemapResult == null) null else (result?.freedBytes ?: 0L) + (basemapResult?.freedBytes ?: 0L)
                 storageRevision += 1
             }
         }
     }
-    content(SettingsStorageState(saveHealth, snapshot, lastFreed, onCleanup))
+    content(SettingsStorageState(saveHealth, snapshot, lastFreed, onCleanup, combined))
 }
 
 /**
@@ -3132,6 +3150,16 @@ private fun bundledAssetSize(assets: AssetManager, path: String): Long? {
     if (!present) return null
     return runCatching { assets.openFd(path).use { it.length } }.getOrNull()
         ?: RegionalM3daPackLocator.TAIPEI_BUNDLED_ESTIMATE_BYTES
+}
+
+/**
+ * Decision 1745: a bundled 3D pack's size as [bundledAssetSize] reads it; a
+ * bundled 2D base map's from its file descriptor, `null` when the APK does
+ * not carry it or it is compressed (the storage tab then leaves it out).
+ */
+private fun basemapOrSceneAssetSize(assets: AssetManager, path: String): Long? {
+    if (!path.startsWith("basemap/")) return bundledAssetSize(assets, path)
+    return runCatching { assets.openFd(path).use { it.length } }.getOrNull()
 }
 
 @Composable

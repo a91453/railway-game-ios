@@ -66,6 +66,9 @@ import io.github.a91453.railwaygame.RegionPickerState
 import io.github.a91453.railwaygame.LineDispatchState
 import io.github.a91453.railwaygame.LineSummary
 import io.github.a91453.railwaygame.MapPackStorageSnapshot
+import io.github.a91453.railwaygame.CombinedMapPackStorageReport
+import io.github.a91453.railwaygame.CombinedRegionStorageRow
+import io.github.a91453.railwaygame.LaunchStorageRegion
 import io.github.a91453.railwaygame.MIN_TOUCH_TARGET_DP
 import io.github.a91453.railwaygame.PanelHeader
 import io.github.a91453.railwaygame.R
@@ -801,6 +804,8 @@ fun SettingsSavesPanelContent(
     onClayOverviewChange: (Boolean) -> Unit = {},
     saveHealth: SaveHealthReport? = null,
     storageSnapshot: MapPackStorageSnapshot? = null,
+    /** Decision 1745: the five launch maps' 2D and 3D packs; `null` keeps the 3D list alone. */
+    storageCombined: CombinedMapPackStorageReport? = null,
     /** The bytes the last cleanup freed, `null` before any. */
     lastCleanupFreedBytes: Long? = null,
     onCleanupStorageRemnants: () -> Unit = {},
@@ -1164,6 +1169,7 @@ fun SettingsSavesPanelContent(
         } else {
             StorageTabContent(
                 snapshot = storageSnapshot,
+                combined = storageCombined,
                 saveBytes = saveHealth?.totalBytes,
                 lastCleanupFreedBytes = lastCleanupFreedBytes,
                 onCleanup = onCleanupStorageRemnants,
@@ -1371,6 +1377,7 @@ private fun StorageTabContent(
     saveBytes: Long?,
     lastCleanupFreedBytes: Long?,
     onCleanup: () -> Unit,
+    combined: CombinedMapPackStorageReport? = null,
 ) {
     val c = AlongTheme.colors
     val policy = rememberPanelLayoutPolicy()
@@ -1439,17 +1446,17 @@ private fun StorageTabContent(
 
     if (snapshot == null) return
 
+    // Decision 1745: the five launch maps' 2D and 3D packs together, with the space warning.
+    if (combined != null) {
+        CombinedStorageSection(combined = combined, lastCleanupFreedBytes = lastCleanupFreedBytes, onCleanup = onCleanup)
+        return
+    }
+
     Text(text = stringResource(R.string.storage_packs_heading), color = c.textSecondary, style = sectionTitle)
     SourcesCard {
         snapshot.entries.forEachIndexed { index, entry ->
             if (index > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(c.divider))
-            val (statusText, statusColor) = when (entry.status) {
-                RegionalPackStatus.BUNDLED -> stringResource(R.string.storage_status_bundled) to c.accentTeal
-                RegionalPackStatus.INSTALLED -> stringResource(R.string.storage_status_installed) to c.statusGreen
-                RegionalPackStatus.NOT_INSTALLED -> stringResource(R.string.storage_status_not_installed) to c.textSecondary
-                RegionalPackStatus.DAMAGED -> stringResource(R.string.storage_status_damaged) to c.statusRed
-                RegionalPackStatus.PARTIAL -> stringResource(R.string.storage_status_partial) to c.statusOrange
-            }
+            val (statusText, statusColor) = packStatusLabel(entry.status)
             AlongAdaptiveRow(
                 stacked = policy.stackTrailingContent,
                 leading = { leadingModifier ->
@@ -1497,6 +1504,152 @@ private fun StorageTabContent(
             style = AlongTheme.typography.microLabel.copy(fontWeight = FontWeight.Bold),
         )
     }
+}
+
+@Composable
+private fun packStatusLabel(status: RegionalPackStatus): Pair<String, Color> {
+    val c = AlongTheme.colors
+    return when (status) {
+        RegionalPackStatus.BUNDLED -> stringResource(R.string.storage_status_bundled) to c.accentTeal
+        RegionalPackStatus.INSTALLED -> stringResource(R.string.storage_status_installed) to c.statusGreen
+        RegionalPackStatus.NOT_INSTALLED -> stringResource(R.string.storage_status_not_installed) to c.textSecondary
+        RegionalPackStatus.DAMAGED -> stringResource(R.string.storage_status_damaged) to c.statusRed
+        RegionalPackStatus.PARTIAL -> stringResource(R.string.storage_status_partial) to c.statusOrange
+    }
+}
+
+/**
+ * Decision 1745: the space warning, each launch map's 2D map and 3D map with
+ * their status and size, the maps' total, and a cleanup of damaged and
+ * unfinished files under the app's own folders; maps the app store manages
+ * are said to be removed through it.
+ */
+@Composable
+private fun CombinedStorageSection(
+    combined: CombinedMapPackStorageReport,
+    lastCleanupFreedBytes: Long?,
+    onCleanup: () -> Unit,
+) {
+    val c = AlongTheme.colors
+    val policy = rememberPanelLayoutPolicy()
+    val sectionTitle = AlongTheme.typography.cardTitle.copy(fontSize = 12.sp)
+
+    when (combined.tier) {
+        StorageSpaceTier.LOW -> Text(
+            text = stringResource(R.string.storage_pressure_low),
+            color = c.statusOrange,
+            style = AlongTheme.typography.microLabel.copy(fontWeight = FontWeight.Bold),
+        )
+        StorageSpaceTier.CRITICAL -> Text(
+            text = stringResource(R.string.storage_pressure_critical),
+            color = c.statusRed,
+            style = AlongTheme.typography.microLabel.copy(fontWeight = FontWeight.Bold),
+        )
+        else -> Unit
+    }
+
+    Text(text = stringResource(R.string.storage_maps_heading), color = c.textSecondary, style = sectionTitle)
+    SourcesCard {
+        combined.rows.forEachIndexed { index, row ->
+            if (index > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(c.divider))
+            CombinedRegionRow(row = row)
+        }
+        Text(
+            text = stringResource(R.string.storage_maps_total_fmt, formatStorageBytes(combined.totalInstalledBytes)),
+            color = c.textSecondary,
+            style = AlongTheme.typography.microLabel,
+        )
+    }
+    if (combined.rows.any { it.isExternallyManaged }) {
+        Text(
+            text = stringResource(R.string.storage_store_managed_hint),
+            color = c.textTertiary,
+            style = AlongTheme.typography.microLabel,
+        )
+    }
+    if (combined.totalRemnantBytes > 0L) {
+        AlongActionButton(
+            text = stringResource(R.string.storage_cleanup_action_fmt, formatStorageBytes(combined.totalRemnantBytes)),
+            style = CtaStyle.SECONDARY,
+            modifier = Modifier.fillMaxWidth(),
+            onClick = onCleanup,
+        )
+        Text(
+            text = stringResource(R.string.storage_cleanup_hint),
+            color = c.textTertiary,
+            style = AlongTheme.typography.microLabel,
+        )
+    }
+    if (lastCleanupFreedBytes != null) {
+        Text(
+            text = stringResource(R.string.storage_cleanup_done_fmt, formatStorageBytes(lastCleanupFreedBytes)),
+            color = c.statusGreen,
+            style = AlongTheme.typography.microLabel.copy(fontWeight = FontWeight.Bold),
+        )
+    }
+}
+
+@Composable
+private fun CombinedRegionRow(row: CombinedRegionStorageRow) {
+    val c = AlongTheme.colors
+    val policy = rememberPanelLayoutPolicy()
+    val (basemapText, _) = packStatusLabel(row.basemapStatus)
+    val (sceneText, _) = packStatusLabel(row.sceneStatus)
+    val worst = listOf(row.basemapStatus, row.sceneStatus).firstOrNull {
+        it == RegionalPackStatus.DAMAGED || it == RegionalPackStatus.PARTIAL
+    }
+    AlongAdaptiveRow(
+        stacked = policy.stackTrailingContent,
+        leading = { leadingModifier ->
+            Column(modifier = leadingModifier, verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Text(
+                    text = stringResource(launchRegionNameRes(row.region)),
+                    color = c.textPrimary,
+                    style = AlongTheme.typography.cardTitle.copy(fontSize = 13.sp),
+                    maxLines = policy.titleMaxLines,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = stringResource(R.string.storage_layer_2d_fmt, basemapText, formatStorageBytes(row.basemapBytes)),
+                    color = c.textTertiary,
+                    style = AlongTheme.typography.microLabel,
+                    maxLines = policy.bodyMaxLines,
+                )
+                Text(
+                    text = stringResource(R.string.storage_layer_3d_fmt, sceneText, formatStorageBytes(row.sceneBytes)),
+                    color = c.textTertiary,
+                    style = AlongTheme.typography.microLabel,
+                    maxLines = policy.bodyMaxLines,
+                )
+                if (row.isExternallyManaged) {
+                    Text(
+                        text = stringResource(R.string.storage_store_managed),
+                        color = c.textTertiary,
+                        style = AlongTheme.typography.microLabel,
+                        maxLines = 1,
+                    )
+                }
+            }
+        },
+    ) {
+        if (worst != null) {
+            val (text, color) = packStatusLabel(worst)
+            CompactTagPill(text = text, color = color)
+        } else {
+            CompactTagPill(
+                text = stringResource(R.string.storage_region_total_fmt, formatStorageBytes(row.totalBytes)),
+                color = if (row.totalBytes > 0L) c.accentTeal else c.textSecondary,
+            )
+        }
+    }
+}
+
+private fun launchRegionNameRes(region: LaunchStorageRegion): Int = when (region) {
+    LaunchStorageRegion.TAIWAN -> R.string.storage_region_taiwan
+    LaunchStorageRegion.HONG_KONG -> R.string.storage_region_hong_kong
+    LaunchStorageRegion.FUKUOKA -> R.string.storage_region_kyushu
+    LaunchStorageRegion.KANSAI -> R.string.storage_region_kansai
+    LaunchStorageRegion.ROVANIEMI -> R.string.storage_region_rovaniemi
 }
 
 private fun regionNameRes(pack: RegionalM3daPack): Int = when (pack) {
