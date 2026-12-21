@@ -76,6 +76,35 @@ extension RealLineLaying {
         /// Midosuji Line passes under the Shinkansen 246 m from the
         /// middle of the Shinkansen's platforms, 30 m past their end).
         let crossings: [WorldVector]
+        /// Decision 1722: where `over` is by the graded rule
+        /// (``VerticalInterchangeRule/graded``) and that differs from the
+        /// whole clearance's, the whole clearance's; `nil` elsewhere.
+        var whole: Double?
+        /// Decision 1722: where a tunnel of the station crosses over
+        /// another (the same for each of its lines): `over` stands only
+        /// where the highest tunnel is a tunnel at every one of them
+        /// (``isGraded(ground:datum:)``).
+        var tunnelCrossings: [WorldVector] = []
+
+        /// Decision 1722: whether the station's tunnels stand the two
+        /// tunnels' clearance apart, its ground at `datum`: where the
+        /// ground at each place a tunnel crosses over another, and 32 m
+        /// each way of it, is no more than a metre under `datum`. The
+        /// highest tunnel is ``VerticalInterchangeRule/underground`` (13 m)
+        /// under `datum`, and GameCore's ground makes a tunnel of track
+        /// more than 11 m under it (``TrackSectionRules/deepestCutting``):
+        /// in a dip the upper track is in a cutting, which GameCore asks
+        /// the whole clearance over, and the storeys stand that apart, as
+        /// before the decision. The same whichever line asks.
+        func isGraded(ground: (WorldVector) -> Double, datum: Double) -> Bool {
+            let dip = TrackRise.carriedDepth - Double(TrackSectionRules.deepestCutting) - RealLineAcquisition.metre
+            let around = 32 * RealLineAcquisition.metre
+            return tunnelCrossings.allSatisfy { crossing in
+                [(0.0, 0.0), (around, 0), (-around, 0), (0, around), (0, -around)].allSatisfy { dx, dy in
+                    ground(WorldVector(x: crossing.x + dx, y: crossing.y + dy)) >= datum - dip
+                }
+            }
+        }
 
         /// Use the same ground datum and clearance on both sides of a
         /// crossing, including the closed path of the Osaka Loop Line.
@@ -85,7 +114,9 @@ extension RealLineLaying {
                 let there = path.nearest(crossing).along
                 range = max(0, min(range.lowerBound, there - RealLineLaying.storeyReach))...min(path.length, max(range.upperBound, there + RealLineLaying.storeyReach))
             }
-            return TrackRise.Level(range, at: (stations.map(ground).max() ?? fallback) + over)
+            let datum = stations.map(ground).max() ?? fallback
+            if let whole, !isGraded(ground: ground, datum: datum) { return TrackRise.Level(range, at: datum + whole) }
+            return TrackRise.Level(range, at: datum + over)
         }
     }
 
@@ -225,10 +256,31 @@ extension RealLineLaying {
               lines.contains(where: { $0.id != own.id && rule.relation(own, $0) == .stacked }) else { return nil }
         let arrangement = rule.heights(of: lines)
         guard arrangement.issues.isEmpty, let over = arrangement.height(of: line.id) else { return nil }
+        func crossing(of a: VerticalInterchangeRule.Line, with b: VerticalInterchangeRule.Line) -> WorldVector {
+            let way = a.way.unit, across = b.way.unit.normal
+            return a.at + way * ((b.at - a.at).dot(across) / way.dot(across))
+        }
         let crossings = lines.compactMap { other -> WorldVector? in
             guard other.id != own.id, rule.relation(own, other) == .stacked else { return nil }
-            let way = own.way.unit, across = other.way.unit.normal
-            return own.at + way * ((other.at - own.at).dot(across) / way.dot(across))
+            return crossing(of: own, with: other)
+        }
+        // Decision 1722: a station whose tunnels are all of systems that
+        // grade their clearance has them the two tunnels' clearance
+        // apart, where the highest is a tunnel over each of the others
+        // (``Storey/isGraded(ground:datum:)``); the same for every line of
+        // the station, whichever is bought first.
+        let tunnels = lines.filter { $0.level == .underground }
+        if grades(line), tunnels.allSatisfy({ gradedSystems.contains(String($0.id.prefix { $0 != ":" })) }) {
+            let graded = VerticalInterchangeRule.graded.heights(of: lines)
+            if graded.issues.isEmpty, let close = graded.height(of: line.id), close != over {
+                var tunnelCrossings: [WorldVector] = []
+                for (index, a) in tunnels.enumerated() {
+                    for b in tunnels.dropFirst(index + 1) where rule.relation(a, b) == .stacked {
+                        tunnelCrossings.append(crossing(of: a, with: b))
+                    }
+                }
+                return Storey(level: own.level, over: close, stations: lines.map(\.at), crossings: crossings, whole: over, tunnelCrossings: tunnelCrossings)
+            }
         }
         // Haruka passes through Nishikujo without calling. Its approach
         // beside the Loop Line climbs another 3 m before the crossing.

@@ -237,6 +237,65 @@ extension GameError {
         )
     }
 
+    /// Decision 1722: ``playerMessage(in:)`` for a stretch of track
+    /// refused where it and the other track are both in tunnels
+    /// (`betweenTunnels`), which need 6 m between them, not 8 m (decision
+    /// 1709, ``TrackStructure/requiredClearance(between:and:)``): the two
+    /// refusals that name the height say 6 m. Every other refusal, and
+    /// these two anywhere else, as ``playerMessage(in:)``.
+    public func playerMessage(in language: DisplayLanguage, betweenTunnels: Bool) -> String {
+        guard betweenTunnels else { return playerMessage(in: language) }
+        switch self {
+        case .trackConflict:
+            return language.text(
+                "Both tracks are in tunnels there and would cross without 6 m between them. Pass over or under it, or join the two tracks where they meet.",
+                "這段軌道會與另一段軌道交叉，兩段都在隧道裡，但高度差不到 6 公尺。請從上方或下方通過，或讓兩段軌道在交會處相接。"
+            )
+        case .trackTooClose:
+            return language.text(
+                "Both tracks are in tunnels there and would run less than 4 m beside each other. Keep parallel tracks 4 m apart, centre to centre, or pass 6 m over or under.",
+                "這段軌道與另一段軌道並行時距離不到 4 公尺，兩段都在隧道裡。平行的軌道中心之間至少要 4 公尺，或上下相差 6 公尺。"
+            )
+        default:
+            return playerMessage(in: language)
+        }
+    }
+
+    /// Decision 1722: whether this refuses track built as `structure`
+    /// along `geometry` for meeting a track of `world` where both are in
+    /// tunnels: a tunnel (``TrackStructure/tunnel``; what the ground
+    /// makes of an automatic stretch is not known before it is built, and
+    /// 8 m is always enough), refused for crossing or running beside
+    /// (``trackConflict(_:)``, ``trackTooClose(_:)``) an edge that is in a
+    /// tunnel (``TrackEdge/sectionSpans``) wherever it is within 6 m of
+    /// the stretch in the plan, a portal not counted in its tunnel, as
+    /// GameCore judges it.
+    public func isBetweenTunnels(building geometry: TrackGeometry?, structure: TrackStructure, in world: GameWorld) -> Bool {
+        let other: TrackEdgeID
+        switch self {
+        case .trackConflict(let id), .trackTooClose(let id): other = id
+        default: return false
+        }
+        guard structure == .tunnel, let edge = world.network.edge(other) else { return false }
+        let tunnels = edge.sectionSpans.filter { $0.kind == .tunnel }
+        guard !tunnels.isEmpty else { return false }
+        if tunnels.count == 1, tunnels[0].start == 0, tunnels[0].end >= edge.length { return true }
+        guard let geometry, let theirs = world.trackGeometry(of: other) else { return false }
+        let step = 2 * WorldCoordinate.unitsPerMetre, near = 6 * WorldCoordinate.unitsPerMetre
+        let own = stride(from: Int64(0), through: geometry.length, by: Int(step)).map { geometry.location(at: $0).position.plan }
+        var met = false
+        for distance in stride(from: Int64(0), through: theirs.length, by: Int(step)) {
+            let point = theirs.location(at: distance).position.plan
+            guard own.contains(where: { abs($0.x - point.x) <= near && abs($0.y - point.y) <= near }) else { continue }
+            met = true
+            let inside = tunnels.contains { span in
+                (span.start < distance || span.start == 0) && (distance < span.end || span.end >= edge.length)
+            }
+            if !inside { return false }
+        }
+        return met
+    }
+
     /// What went wrong, in words a player can act on. GameError itself
     /// carries only structured data.
     public func playerMessage(in language: DisplayLanguage) -> String {
