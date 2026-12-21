@@ -368,7 +368,9 @@ extension RealLineLaying {
         if clearingTrack {
             // At a declared interchange the levels already provide the
             // required clearance. Only other crossings need extra margin.
-            let crossings = RealLineLaying.crossingLevels(of: world.network, along: path, rise: rise).filter { crossing in
+            let crossings = RealLineLaying.crossingLevels(
+                of: world.network, along: path, rise: rise, ground: grades(line) ? ground : nil
+            ).filter { crossing in
                 !storeyLevels.contains {
                     $0.range.contains(crossing.range.lowerBound)
                         && $0.low >= crossing.low - Self.crossingMargin && $0.high <= crossing.high + Self.crossingMargin

@@ -512,6 +512,8 @@ Both ends are on track already, so their height cannot change. Tap a new point o
 Both ends join track: heights can't change	両端が線路に接続：高さ変更不可
 Both feel about the same.	どちらも体感はほぼ同じです。
 Both maps start with these options.	どちらの地図もこの設定で始まります。
+Both tracks are in tunnels there and would cross without 6 m between them. Pass over or under it, or join the two tracks where they meet.	どちらの線路もトンネル内にあり、6 mの間隔なしに交差します。上か下を通すか、交わる所で2本をつなげてください。
+Both tracks are in tunnels there and would run less than 4 m beside each other. Keep parallel tracks 4 m apart, centre to centre, or pass 6 m over or under.	どちらの線路もトンネル内にあり、4 m未満で並びます。並行する線路は中心間を4 m空けるか、6 m上下に離してください。
 Both tracks open	上下線とも通行可
 Both · {0}, two sides	両方・{0}、両側
 Bought	買収済み

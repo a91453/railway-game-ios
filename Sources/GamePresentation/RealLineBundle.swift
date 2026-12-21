@@ -420,6 +420,8 @@ extension RealLineLaying {
         )
         laying.sharesCorridors = sharesCorridors
         laying.depotsOnRealTracks = depotsOnRealTracks
+        laying.gradedSystems = gradedSystems
+        laying.gradesClearance = gradesClearance
         return laying
     }
 

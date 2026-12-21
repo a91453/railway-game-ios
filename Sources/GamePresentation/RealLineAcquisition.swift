@@ -2210,6 +2210,33 @@ struct RealLineLaying: Sendable {
     /// them (``RealRailways/platformEnds``), not round the station's
     /// point; a line refused so is laid round the points as before.
     var alignsPlatforms = true
+    /// Decision 1722 (GRADED-VERTICAL-CLEARANCE-PRESENTATION): the
+    /// systems whose lines keep two tunnels' clearance (GameCore's 6 m,
+    /// decision 1709) from a tunnel they cross or stand over in a tunnel,
+    /// not the whole clearance (8 m): where the purchase holds a line
+    /// clear of the company's track
+    /// (``crossingLevels(of:along:rise:ground:)``) and where the storeys
+    /// of a station stand (``VerticalInterchangeRule/tunnelClearance``).
+    /// ``gradedClearanceSystems`` in the game; a line refused so is laid
+    /// with the whole clearance, as before the decision
+    /// (``gradesClearance``).
+    var gradedSystems = RealLineLaying.gradedClearanceSystems
+    var gradesClearance = true
+
+    /// Whether `line` is laid by decision 1722's graded clearance.
+    func grades(_ line: RealBranchLine) -> Bool {
+        gradesClearance && gradedSystems.contains(line.system)
+    }
+
+    /// Decision 1722: the systems of ``gradedSystems`` in the game: those
+    /// of the Tokyo map's lines (decision 1477: the Tokyo Metro, the Toei
+    /// subway and the railways that run through them, none on sale yet),
+    /// whose tunnels lie over each other as no map's before it. The
+    /// lines of the maps open before the decision keep the whole
+    /// clearance everywhere, so each is laid to the unit as it was: their
+    /// timetables' checkups and the 3D placement audit's baselines were
+    /// measured on that track.
+    static let gradedClearanceSystems: Set<String> = ["jreast", "keikyu", "keisei", "metro", "mm", "toei", "tokyu"]
     /// SHARED-CORRIDOR-AEL-WIRING (decision 1281): whether a line that
     /// runs on another line's track between stations is laid onto that
     /// track where that line is the company's
@@ -2282,6 +2309,8 @@ extension RealLineLaying {
             )
             laying.sharesCorridors = sharesCorridors
             laying.depotsOnRealTracks = depotsOnRealTracks
+            laying.gradedSystems = gradedSystems
+            laying.gradesClearance = gradesClearance
             let again = laying.laidOffer(for: line)
             // LIUJIA-REBUY (decision 528, later): still refused, the line
             // is laid where it stood, on its real way, no station moved
@@ -2357,6 +2386,19 @@ extension RealLineLaying {
     /// With `whereItStood`, on its real way, no station moved beside the
     /// company's track (decision 528, later).
     private func laidOffer(for line: RealBranchLine, whereItStood: Bool = false) -> (offer: RealLineOffer, laid: RealLineAcquisition?) {
+        let laid = laidOfferSharingCorridors(for: line, whereItStood: whereItStood)
+        // Decision 1722: refused with its tunnels held two tunnels'
+        // clearance from the tunnels they cross, laid with the whole
+        // clearance everywhere, as before the decision: the graded rule
+        // takes no line off sale.
+        guard laid.offer.acquisition == nil, grades(line), !landCheckOnly else { return laid }
+        var plain = self
+        plain.gradesClearance = false
+        let again = plain.laidOfferSharingCorridors(for: line, whereItStood: whereItStood)
+        return again.offer.acquisition == nil ? laid : again
+    }
+
+    private func laidOfferSharingCorridors(for line: RealBranchLine, whereItStood: Bool) -> (offer: RealLineOffer, laid: RealLineAcquisition?) {
         let laid = laidOfferOnItsWay(for: line, whereItStood: whereItStood)
         // SHARED-CORRIDOR-AEL-WIRING (decision 1281): refused onto the
         // track of the line it runs on (that line's track taken where a
@@ -4319,7 +4361,9 @@ extension RealLineLaying {
             )
         }
         if clearingTrack {
-            var crossings = RealLineLaying.crossingLevels(of: world.network, along: path, rise: rise)
+            var crossings = RealLineLaying.crossingLevels(
+                of: world.network, along: path, rise: rise, ground: grades(line) ? pointGround : nil
+            )
             // Decision 1272: a guideway's clearance where it lies short of
             // GameCore's not widened by its stations' slack (the Kitakyushu
             // Monorail's over the Nippo Line north of Jono was laid 4 m
@@ -5353,16 +5397,59 @@ extension RealLineLaying {
     /// samples (``TrackRise/fit``) and its height rounding.
     static let crossingMargin = 2 * RealLineAcquisition.metre
 
+    /// Decision 1722: what the laying keeps between the rails of two
+    /// tracks carried by `a` and `b` where one passes over the other:
+    /// GameCore's clearance for the two (decision 1709: 6 m between two
+    /// tunnels, 8 m between any others) and ``crossingMargin``.
+    static func keptClearance(between a: TrackSectionKind, and b: TrackSectionKind) -> Double {
+        Double(TrackStructure.requiredClearance(between: a, and: b)) + crossingMargin
+    }
+
+    /// Decision 1722: whether `edge` is in a tunnel `distance` along it,
+    /// and as far as ``crossingReach`` and a sample's step either way
+    /// (what of it counts as crossing a path there,
+    /// ``crossingLevels(of:along:rise:ground:)``); a tunnel that runs to
+    /// the edge's end runs to it. An edge built as a tunnel is one whole;
+    /// an automatic edge's sections say where it is (decision 124).
+    static func isInTunnel(_ edge: TrackEdge, at distance: Int64) -> Bool {
+        let within = Int64(crossingReach + 4 * RealLineAcquisition.metre)
+        return edge.sectionSpans.contains { span in
+            span.kind == .tunnel
+                && (span.start == 0 || span.start + within <= distance)
+                && (span.end >= edge.length || distance + within <= span.end)
+                && span.start <= distance && distance <= span.end
+        }
+    }
+
     /// Decision 552 (continued): where `path` crosses a track of
     /// `network`, the height the line must keep there, as a level of no
     /// length at each point of that track within ``crossingReach`` of the
     /// path: at least ``TrackStructure/clearance`` and ``crossingMargin``
     /// over it where `rise` runs above it there, as far under it where
     /// it runs below. Sampled every 4 m along each track.
-    static func crossingLevels(of network: RailwayNetwork, along path: WorldPath, rise: TrackRise) -> [TrackRise.Level] {
+    ///
+    /// Decision 1722 (GRADED-VERTICAL-CLEARANCE-PRESENTATION): with
+    /// `ground`, the ground under the line, the height kept is graded as
+    /// GameCore's rule is (decision 1709,
+    /// ``TrackStructure/requiredClearance(between:and:)``): where the
+    /// other track is in a tunnel there (``isInTunnel(_:at:)``) and the
+    /// line is as deep under its own ground as the laying lays a real
+    /// tunnel (``TrackRise/carriedDepth``, 2 m under where GameCore's
+    /// ground makes a cutting a tunnel) both as `rise` has it and laid
+    /// ``keptClearance(between:and:)`` of two tunnels from the other,
+    /// that; over the tunnel no higher than that depth, so the line stays
+    /// in its tunnel there. Everywhere else as without `ground`: a line
+    /// on a viaduct or in a cutting over a tunnel keeps the whole. Where
+    /// a track that asks the whole clearance and one that asks the
+    /// tunnels' are sampled at one metre of the path, the whole.
+    static func crossingLevels(
+        of network: RailwayNetwork, along path: WorldPath, rise: TrackRise, ground: ((WorldVector) -> Double)? = nil
+    ) -> [TrackRise.Level] {
         let step = Int64(4 * RealLineAcquisition.metre)
-        let keep = Double(TrackStructure.clearance) + crossingMargin
+        let keep = keptClearance(between: .surface, and: .surface)
+        let compact = keptClearance(between: .tunnel, and: .tunnel)
         var found: [Int: TrackRise.Level] = [:]
+        var whole: Set<Int> = []
         let xs = path.points.map(\.x), ys = path.points.map(\.y)
         guard let minX = xs.min(), let maxX = xs.max(), let minY = ys.min(), let maxY = ys.max() else { return [] }
         let box = (x: (minX - crossingReach)...(maxX + crossingReach), y: (minY - crossingReach)...(maxY + crossingReach))
@@ -5442,11 +5529,24 @@ extension RealLineLaying {
                 let near = nearest(to: WorldVector(position.plan), in: segments)
                 guard near.away <= crossingReach, near.along > 0, near.along < path.length else { continue }
                 let other = Double(position.z)
-                let level = rise.height(at: near.along) >= other
+                let above = rise.height(at: near.along) >= other
+                // One level a metre of the path (the last track sampled there).
+                let metre = Int((near.along / RealLineAcquisition.metre).rounded())
+                // Decision 1722: two tunnels' clearance where both are.
+                if let ground, isInTunnel(edge, at: distance) {
+                    let roof = ground(path.point(at: near.along)) - TrackRise.carriedDepth
+                    if rise.height(at: near.along) <= roof, above ? other + compact <= roof : other - compact <= roof {
+                        guard !whole.contains(metre) else { continue }
+                        found[metre] = above
+                            ? TrackRise.Level(near.along...near.along, from: other + compact, to: roof)
+                            : TrackRise.Level(near.along...near.along, from: other - compact - TrackRise.highest, to: other - compact)
+                        continue
+                    }
+                }
+                whole.insert(metre)
+                found[metre] = above
                     ? TrackRise.Level(near.along...near.along, from: other + keep, to: other + keep + TrackRise.highest)
                     : TrackRise.Level(near.along...near.along, from: other - keep - TrackRise.highest, to: other - keep)
-                // One level a metre of the path (the last track sampled there).
-                found[Int((near.along / RealLineAcquisition.metre).rounded())] = level
             }
         }
         return found.keys.sorted().compactMap { found[$0] }

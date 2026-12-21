@@ -770,6 +770,12 @@ struct VerticalInterchangeRule: Hashable, Sendable {
     /// The least height between two levels: the track's crossing
     /// clearance (``TrackStructure/clearance``, 8 m).
     var clearance = Double(TrackStructure.clearance)
+    /// The least height between a tunnel and a tunnel it crosses under
+    /// (decision 1722): ``clearance`` in ``standard``, and GameCore's
+    /// clearance of two tunnels (decision 1709,
+    /// ``TrackStructure/requiredClearance(between:and:)``, 6 m) in
+    /// ``graded``.
+    var tunnelClearance = Double(TrackStructure.clearance)
     /// How near a line's way another's station must be to stand beside it
     /// (``RealLineLaying/sharedEndReach``).
     var besideReach = RealLineLaying.sharedEndReach
@@ -780,6 +786,16 @@ struct VerticalInterchangeRule: Hashable, Sendable {
     var underground = TrackRise.carriedDepth
 
     static let standard = VerticalInterchangeRule()
+
+    /// Decision 1722: ``standard`` with a tunnel under a tunnel the two
+    /// tunnels' clearance apart: the storeys of a station whose lines
+    /// grade their clearance (``RealLineLaying/gradedSystems``), as the
+    /// Tokyo subways' stations under each other are.
+    static let graded: VerticalInterchangeRule = {
+        var rule = VerticalInterchangeRule()
+        rule.tunnelClearance = Double(TrackStructure.requiredClearance(between: TrackSectionKind.tunnel, and: .tunnel))
+        return rule
+    }()
 
     /// The angle between two lines' ways, 0 to a right angle.
     func angle(_ a: Line, _ b: Line) -> Double {
@@ -806,8 +822,9 @@ struct VerticalInterchangeRule: Hashable, Sendable {
     /// `ground`: a line on the ground at it, one on a viaduct at least
     /// ``elevated`` over it and ``clearance`` over every line it crosses
     /// below it, one in a tunnel at least ``underground`` under it and
-    /// ``clearance`` under every line it crosses above it; lines side by
-    /// side at one height.
+    /// ``clearance`` under every line it crosses above it
+    /// (``tunnelClearance`` under one in a tunnel, decision 1722); lines
+    /// side by side at one height.
     func heights(of lines: [Line], ground: Double = 0) -> Arrangement {
         var issues: [Issue] = []
         // Lines side by side on one level are one group.
@@ -845,8 +862,10 @@ struct VerticalInterchangeRule: Hashable, Sendable {
         }
         // Tunnels from the highest down, each under what it crosses.
         for r in ordered(.underground).reversed() {
-            let above = roots.filter { height[$0] != nil && crosses(r, $0) }.compactMap { height[$0] }.min()
-            height[r] = min(ground - underground, above.map { $0 - clearance } ?? .infinity)
+            let above = roots.filter { height[$0] != nil && crosses(r, $0) }.compactMap { s in
+                height[s].map { $0 - (lines[s].level == .underground ? tunnelClearance : clearance) }
+            }.min()
+            height[r] = min(ground - underground, above ?? .infinity)
         }
         let range = RailwayNetwork.heightRange
         let levels = Set(height.values).sorted()

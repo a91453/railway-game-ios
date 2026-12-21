@@ -1,0 +1,2 @@
+en: A tunnel can now pass 6 m over or under another tunnel; any other pair of tracks still needs 8 m.
+zh: 兩條隧道上下只要相差 6 公尺就能交叉或相疊，其他軌道仍要 8 公尺。

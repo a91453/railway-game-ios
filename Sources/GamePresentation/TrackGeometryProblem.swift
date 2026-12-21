@@ -79,10 +79,13 @@ public enum TrackGeometryProblem: Hashable, Sendable {
 extension GameError {
     /// What the player reads when `stretch` is refused with this error:
     /// for ``GameError/invalidTrackGeometry``, which check refused it
-    /// (decision 513); otherwise ``playerMessage(in:)``.
+    /// (decision 513); otherwise ``playerMessage(in:)``, a tunnel refused
+    /// for another tunnel told the 6 m two tunnels need (decision 1722,
+    /// ``playerMessage(in:betweenTunnels:)``).
     func playerMessage(building stretch: PlayerCommand.TrackStretch, in world: GameWorld, heights: HeightGrid?, language: DisplayLanguage) -> String {
         guard self == .invalidTrackGeometry, let problem = TrackGeometryProblem.of(stretch, in: world, heights: heights) else {
-            return playerMessage(in: language)
+            let geometry = TrackGeometry(from: stretch.from, to: stretch.to, curve: stretch.curve, profile: stretch.profile)
+            return playerMessage(in: language, betweenTunnels: isBetweenTunnels(building: geometry, structure: stretch.structure, in: world))
         }
         return problem.text(in: language)
     }
