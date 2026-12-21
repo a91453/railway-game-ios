@@ -16,8 +16,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
@@ -81,6 +83,20 @@ data class Stats3D(
     val fps: Int,
     val frameMs: Float,
     val triangles: Int,
+    /** Decision 1769: process PSS in MiB sampled at most once per 5 seconds (-1 before first sample). */
+    val pssMb: Int = -1,
+    /** Decision 1769: native heap allocated in MiB (-1 before first sample). */
+    val nativeHeapMb: Int = -1,
+    /** Decision 1769: system available RAM in MiB (-1 before first sample). */
+    val availMb: Int = -1,
+    /** Decision 1769: whether `ActivityManager.MemoryInfo.lowMemory` is currently true. */
+    val lowMemory: Boolean = false,
+    /** Decision 1769: latest `PowerManager.THERMAL_STATUS_*` code. */
+    val thermalStatus: Int = RuntimeMemoryThermalGuard.THERMAL_STATUS_NONE,
+    /** Decision 1769: cumulative `onTrimMemory` / `onLowMemory` count this process run. */
+    val trimCount: Int = 0,
+    /** Decision 1769: effective 3D render tier after 4 GB, thermal, and memory guards. */
+    val effectiveTier: RenderTier3D = RenderTier3D.AUTO,
 )
 
 /** One-shot focus target for centering the 3D camera on a selected station. */
@@ -203,13 +219,18 @@ fun FilamentMap3D(
      * Empty (the default) draws every line with its automatic model.
      */
     trainLiveryChoices: Map<String, TrainLiveryChoice> = emptyMap(),
+    /**
+     * Decision 1769: shared memory/thermal/4 GB device guard driving effective
+     * render tier, shadow cascades, cache trim, and telemetry sampling.
+     */
+    runtimeGuard: RuntimeMemoryThermalController? = null,
 ) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val latestOnStationTap by rememberUpdatedState(onStationTap)
     val latestOnCameraOrbit by rememberUpdatedState(onCameraOrbit)
     val latestOnCarPoseTrains by rememberUpdatedState(onCarPoseTrainsChange)
-    val controller = remember(preferOpenGL) {
+    val controller = remember(preferOpenGL, runtimeGuard) {
         FilamentTaipeiController(
             context = context,
             preferOpenGL = preferOpenGL,
@@ -219,8 +240,12 @@ fun FilamentMap3D(
             onStationTap = { stationIdx -> latestOnStationTap?.invoke(stationIdx) },
             onCameraOrbit = { orbit -> latestOnCameraOrbit?.invoke(orbit) },
             onCarPoseTrains = { ids -> latestOnCarPoseTrains?.invoke(ids) },
+            runtimeGuard = runtimeGuard,
         )
     }
+    // Decision 1769: bumped when returning to foreground (or exiting memory pressure)
+    // after a trim released rebuildable regional train GPU buffers.
+    var regionalReloadEpoch by remember(controller) { mutableIntStateOf(0) }
 
     LaunchedEffect(controller, regionFlow) {
         if (regionFlow == null) {
@@ -231,7 +256,7 @@ fun FilamentMap3D(
     }
     // Decision 1721: the live region's own trains from its downloaded pack, read off
     // the main thread and uploaded on it; the bundled trains while it is missing.
-    LaunchedEffect(controller, regionFlow, regionalPackRoot) {
+    LaunchedEffect(controller, regionFlow, regionalPackRoot, regionalReloadEpoch) {
         if (regionFlow == null) {
             controller.applyRegionalTrains(null)
             return@LaunchedEffect
@@ -242,12 +267,22 @@ fun FilamentMap3D(
             .collectLatest { pack ->
                 // Another region: never the last region's trains while this one's load.
                 controller.applyRegionalTrains(null)
+                if (runtimeGuard?.state?.value?.memoryDegraded == true) {
+                    if (pack != null && !pack.isBundledInApk) controller.markRegionalReloadNeeded()
+                    return@collectLatest
+                }
                 val trains = withContext(Dispatchers.IO) {
                     RegionalM3daRuntimeResolver.loadTrainMeshes(
                         RegionalM3daRuntimeResolver.sourceFor(pack, regionalPackRoot),
                     )
                 }
-                controller.applyRegionalTrains(trains)
+                if (runtimeGuard?.state?.value?.memoryDegraded == true ||
+                    !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+                ) {
+                    if (trains != null) controller.markRegionalReloadNeeded()
+                } else {
+                    controller.applyRegionalTrains(trains)
+                }
             }
     }
     LaunchedEffect(controller, frameFlow) {
@@ -280,8 +315,30 @@ fun FilamentMap3D(
     LaunchedEffect(controller, stations) {
         controller.updateStations(stations)
     }
-    LaunchedEffect(controller, renderTier) {
-        controller.setRenderTier(renderTier)
+    LaunchedEffect(controller, renderTier, runtimeGuard) {
+        if (runtimeGuard == null) {
+            controller.setRenderTier(renderTier)
+        }
+    }
+    // Decision 1769: observe guard state off the Compose body so 5 s memory polls
+    // never recompose FilamentMap3D; apply effective tier, shadow cascades, and
+    // safe main-thread cache trims directly to the Filament controller.
+    LaunchedEffect(controller, runtimeGuard) {
+        val guard = runtimeGuard ?: return@LaunchedEffect
+        var lastHandledTrimSeq = guard.state.value.filamentCacheReleaseSeq
+        guard.state.collect { snapshot ->
+            controller.setRenderTier(snapshot.effectiveTier, snapshot.shadowCascades)
+            if (snapshot.filamentCacheReleaseSeq > lastHandledTrimSeq) {
+                lastHandledTrimSeq = snapshot.filamentCacheReleaseSeq
+                controller.trimRebuildableCaches()
+            } else if (!snapshot.memoryDegraded &&
+                controller.hasPendingRegionalReload() &&
+                lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+            ) {
+                controller.clearPendingRegionalReload()
+                regionalReloadEpoch += 1
+            }
+        }
     }
     LaunchedEffect(controller, clayOverview) {
         controller.setClayOverview(clayOverview)
@@ -323,7 +380,13 @@ fun FilamentMap3D(
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 // Multi-Resume (Play Tier 3): keep rendering while visible in split-screen/DeX
-                Lifecycle.Event.ON_START -> controller.resume()
+                Lifecycle.Event.ON_START -> {
+                    controller.resume()
+                    if (controller.hasPendingRegionalReload() && runtimeGuard?.state?.value?.memoryDegraded != true) {
+                        controller.clearPendingRegionalReload()
+                        regionalReloadEpoch += 1
+                    }
+                }
                 Lifecycle.Event.ON_STOP -> controller.pause()
                 else -> {}
             }
@@ -352,7 +415,9 @@ private class FilamentTaipeiController(
     private val onStationTap: (Int) -> Unit,
     private val onCameraOrbit: (CameraOrbitalState) -> Unit = {},
     private val onCarPoseTrains: (IntArray) -> Unit = {},
+    private val runtimeGuard: RuntimeMemoryThermalController? = null,
 ) {
+    private val appContext: Context = context.applicationContext
     private class GpuMesh(
         val vertexBuffer: VertexBuffer,
         val indexBuffer: IndexBuffer,
@@ -464,6 +529,10 @@ private class FilamentTaipeiController(
     private var appliedShiftX = Float.NaN
     private var appliedShiftY = Float.NaN
     @Volatile private var lowPowerMode = false
+    private var appliedRenderTier: RenderTier3D? = null
+    private var appliedShadowCascades: Int =
+        runtimeGuard?.state?.value?.shadowCascades ?: RuntimeMemoryThermalGuard.SHADOW_CASCADES_STANDARD
+    private var regionalReloadNeeded = false
     private var lastRenderedFrameNanos = 0L
 
     // Touch / stylus / pointer gesture state
@@ -569,14 +638,7 @@ private class FilamentTaipeiController(
 
         // Warm Taipei sunlight with cascaded soft shadows (updated every frame from GameCore clock)
         sunEntity = EntityManager.get().create()
-        val shadowOpts = LightManager.ShadowOptions().apply {
-            mapSize = 2048
-            shadowCascades = 3
-            stable = true
-            shadowFar = 2600f
-            constantBias = 0.0012f
-            normalBias = 0.8f
-        }
+        val shadowOpts = buildSunShadowOptions(appliedShadowCascades)
         LightManager.Builder(LightManager.Type.SUN)
             .color(1.0f, 0.93f, 0.82f)
             .intensity(78_000f)
@@ -692,6 +754,7 @@ private class FilamentTaipeiController(
                     trainModelMeshes[variant.ordinal] = TrainModelMeshes(cab, mid)
                 }
                 regionalTrainsPack = trains.pack
+                regionalReloadNeeded = false
             } catch (e: Exception) {
                 Log.w(TAG, "Regional train meshes of ${trains.pack.regionKey} could not be uploaded; bundled trains kept", e)
                 for (kind in trainModelMeshes.indices) trainModelMeshes[kind] = bundledTrainModelMeshes[kind]
@@ -715,6 +778,39 @@ private class FilamentTaipeiController(
         }
         regionalTrainGpuMeshes.clear()
         regionalTrainsPack = null
+    }
+
+    /**
+     * Decision 1769: safely drops live train pools before destroying regional
+     * train GPU buffers on memory trim (`UI_HIDDEN`, `>= BACKGROUND`, or
+     * `RUNNING_LOW`), then marks regional meshes for reload once foregrounded
+     * and out of memory pressure. Never touches Filament handles after [destroy].
+     */
+    fun trimRebuildableCaches() {
+        if (destroyed) return
+        val hadRegional = regionalTrainsPack != null || regionalTrainGpuMeshes.isNotEmpty()
+        for (kind in livePools.indices) {
+            dropLivePool(kind)
+            trainModelMeshes[kind] = bundledTrainModelMeshes[kind]
+        }
+        destroyRegionalTrainBuffers()
+        for (kind in trainModelAvailable.indices) {
+            trainModelAvailable[kind] = trainModelMeshes[kind] != null
+        }
+        if (hadRegional) {
+            regionalReloadNeeded = true
+        }
+        Log.i(TAG, "Trimmed Filament rebuildable caches (hadRegional=$hadRegional)")
+    }
+
+    fun markRegionalReloadNeeded() {
+        if (!destroyed) regionalReloadNeeded = true
+    }
+
+    fun hasPendingRegionalReload(): Boolean = !destroyed && regionalReloadNeeded
+
+    fun clearPendingRegionalReload() {
+        regionalReloadNeeded = false
     }
 
     private var taipeiDecorVisible = false
@@ -992,8 +1088,23 @@ private class FilamentTaipeiController(
         onCameraOrbit(orbit)
     }
 
-    fun setRenderTier(tier: RenderTier3D) {
+    private fun buildSunShadowOptions(cascades: Int): LightManager.ShadowOptions =
+        LightManager.ShadowOptions().apply {
+            mapSize = 2048
+            shadowCascades = cascades.coerceIn(1, 4)
+            stable = true
+            shadowFar = 2600f
+            constantBias = 0.0012f
+            normalBias = 0.8f
+        }
+
+    fun setRenderTier(
+        tier: RenderTier3D,
+        shadowCascades: Int = appliedShadowCascades,
+    ) {
         if (destroyed) return
+        val clampedCascades = shadowCascades.coerceIn(1, 4)
+        if (appliedRenderTier == tier && appliedShadowCascades == clampedCascades) return
         val eco = tier == RenderTier3D.LOW_POWER
         val balanced = tier == RenderTier3D.BALANCED
         lowPowerMode = eco
@@ -1019,7 +1130,16 @@ private class FilamentTaipeiController(
         renderer.frameRateOptions = renderer.frameRateOptions.apply {
             interval = if (eco) 2 else 1
         }
-        Log.i(TAG, "3D render tier=$tier (shadows=${!eco}, aa=${view.antiAliasing}, scale=$scale, interval=${if (eco) 2 else 1})")
+        if (clampedCascades != appliedShadowCascades) {
+            val lm = engine.lightManager
+            val li = lm.getInstance(sunEntity)
+            if (li != 0) {
+                lm.setShadowOptions(li, buildSunShadowOptions(clampedCascades))
+            }
+            appliedShadowCascades = clampedCascades
+        }
+        appliedRenderTier = tier
+        Log.i(TAG, "3D render tier=$tier (shadows=${!eco}, cascades=$appliedShadowCascades, aa=${view.antiAliasing}, scale=$scale, interval=${if (eco) 2 else 1})")
     }
 
     fun applyPreset(preset: CameraPreset3D, requestedTrainId: Long? = null) {
@@ -1426,9 +1546,34 @@ private class FilamentTaipeiController(
         if (elapsed >= 500_000_000L) {
             val fps = ((frameCounter * 1_000_000_000L) / elapsed).toInt()
             val totalTris = corridorTriangles + trainTriangles + (if (taipeiDecorVisible) landmarkTriangles else 0)
-            onStats(Stats3D(backendLabel, fps, lastRenderDurationMs, totalTris))
+            val memSample = runtimeGuard?.sampleMemoryIfDue(appContext, SystemClock.elapsedRealtime())
+            val guardSnap = runtimeGuard?.state?.value
+            if (guardSnap != null && (guardSnap.effectiveTier != appliedRenderTier || guardSnap.shadowCascades != appliedShadowCascades)) {
+                setRenderTier(guardSnap.effectiveTier, guardSnap.shadowCascades)
+            }
+            val effectiveTier = guardSnap?.effectiveTier ?: appliedRenderTier ?: if (lowPowerMode) RenderTier3D.LOW_POWER else RenderTier3D.AUTO
+            val stats = Stats3D(
+                backend = backendLabel,
+                fps = fps,
+                frameMs = lastRenderDurationMs,
+                triangles = totalTris,
+                pssMb = memSample?.pssMb ?: -1,
+                nativeHeapMb = memSample?.nativeHeapMb ?: -1,
+                availMb = memSample?.availMb ?: guardSnap?.availableMemoryMb ?: -1,
+                lowMemory = memSample?.lowMemory ?: guardSnap?.systemLowMemory ?: false,
+                thermalStatus = guardSnap?.thermalLevel?.code ?: RuntimeMemoryThermalGuard.THERMAL_STATUS_NONE,
+                trimCount = guardSnap?.trimCount ?: 0,
+                effectiveTier = effectiveTier,
+            )
+            onStats(stats)
             if (fpsWindowStartNanos > 0L) {
-                Log.i(TAG, "stats: $backendLabel fps=$fps lowPower=$lowPowerMode cpu=${"%.2f".format(lastRenderDurationMs)}ms vp=${viewportWidth}x${viewportHeight} tris=$totalTris drew=$drew")
+                Log.i(
+                    TAG,
+                    "stats: $backendLabel fps=$fps tier=$effectiveTier lowPower=$lowPowerMode " +
+                        "cpu=${"%.2f".format(lastRenderDurationMs)}ms vp=${viewportWidth}x${viewportHeight} " +
+                        "tris=$totalTris pss=${stats.pssMb}MB nat=${stats.nativeHeapMb}MB avail=${stats.availMb}MB " +
+                        "thermal=${stats.thermalStatus} trim=${stats.trimCount} drew=$drew",
+                )
             }
             frameCounter = 0
             fpsWindowStartNanos = System.nanoTime()

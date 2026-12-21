@@ -531,4 +531,13 @@
     <string name="coach_step_a11y_fmt">Tip %1$d of %2$d</string>
     <string name="coach_got_it">Got it</string>
     <string name="coach_dismiss_a11y">Close this tip</string>
+    <!-- Decision 1769: device memory tier, guard status, and prior low-memory exit diagnostics. -->
+    <string name="settings_device_memory_heading">Device memory &amp; stability</string>
+    <string name="memory_tier_low_ram">4 GB memory class (Balanced default)</string>
+    <string name="memory_tier_standard">Standard memory class</string>
+    <string name="memory_tier_unknown">Memory tier unavailable</string>
+    <string name="memory_total_ram_fmt">%1$s · %2$s RAM</string>
+    <string name="memory_guard_throttled_thermal">Thermal protection active (Low-Power 3D)</string>
+    <string name="memory_guard_throttled_low_mem">Low-memory protection active (Low-Power 3D)</string>
+    <string name="memory_previous_lmk_fmt">Previous low-memory exits: %1$d</string>
 </resources>

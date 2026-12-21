@@ -531,4 +531,13 @@
     <string name="coach_step_a11y_fmt">ヒント %2$d 件中 %1$d 件目</string>
     <string name="coach_got_it">わかりました</string>
     <string name="coach_dismiss_a11y">このヒントを閉じる</string>
+    <!-- Decision 1769: device memory tier, guard status, and prior low-memory exit diagnostics. -->
+    <string name="settings_device_memory_heading">端末メモリと安定性</string>
+    <string name="memory_tier_low_ram">4 GB メモリ区分（自動時はバランス）</string>
+    <string name="memory_tier_standard">標準メモリ区分</string>
+    <string name="memory_tier_unknown">メモリ区分を確認できません</string>
+    <string name="memory_total_ram_fmt">%1$s · RAM %2$s</string>
+    <string name="memory_guard_throttled_thermal">発熱保護が作動中（省電力 3D に制限）</string>
+    <string name="memory_guard_throttled_low_mem">低メモリ保護が作動中（省電力 3D に制限）</string>
+    <string name="memory_previous_lmk_fmt">前回のメモリ不足終了：%1$d 回</string>
 </resources>
