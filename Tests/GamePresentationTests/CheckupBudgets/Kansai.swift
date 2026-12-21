@@ -157,9 +157,9 @@ extension TimetableCheckupBudgets {
         // through runs none late. `sanyoshinkansen:SYK realistic` above
         // is the Sanyo line alone, on a map of its own, where none is late.
         // Decision 1723: 山陽新幹線's trains toward 新神戶 leave 新大阪
-        // seven and a half minutes after those from it, so the two runs
-        // an hour the through train takes are no longer one set's runs
-        // one after the other. Measured 2026-12-21: 山陽新幹線 246 runs,
+        // seven and a half minutes after those from it, so three sets
+        // start the day at 新神戶 and one at 新大阪 (two and two before).
+        // Measured 2026-12-21: 山陽新幹線 246 runs,
         // none late (123; worst 4.7 min), none of 19 out of a depot late,
         // peak gap +0.2 min; 東海道新幹線 386 runs, 2 late (9; runs 2 and
         // 12, due 06:00 and 06:27, worst 7.7 min), 1 of 7 out of a depot

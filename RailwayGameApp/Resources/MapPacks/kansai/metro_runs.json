@@ -1,5 +1,5 @@
 {"source":"Trips laid out from headways this project estimated and times between stations worked out from the distance, via osakametro_times.json, sanyoshinkansen_times.json, tokaidoshinkansen_times.json, jrwest_times.json, hankyu_times.json, hanshin_times.json, kintetsu_times.json, keihan_times.json, nankai_times.json; not the operators' timetables","licence":"this project's estimate; stations: National Land Numerical Information N02 (MLIT), CC BY 4.0","lines":[
-{"id":"sanyoshinkansen:SYK","network":"SYK","stops":["新神戶","新大阪"],"overnight":{"新大阪":1,"新神戶":3},"tracks":{"新神戶":4,"新大阪":2},"runs":[
+{"id":"sanyoshinkansen:SYK","network":"SYK","stops":["新神戶","新大阪"],"overnight":{"新大阪":1,"新神戶":3},"tracks":{"新神戶":3,"新大阪":3},"runs":[
 {"train":"1","type":"捷運","calls":[["新神戶",21600,21600],["新大阪",22294,22294]],"days":[0,1,2,3,4,5,6]},
 {"train":"142","type":"捷運","calls":[["新大阪",22050,22050],["新神戶",22744,22744]],"days":[0,1,2,3,4,5,6]},
 {"train":"2","type":"捷運","calls":[["新神戶",22050,22050],["新大阪",22744,22744]],"days":[0,1,2,3,4,5,6]},

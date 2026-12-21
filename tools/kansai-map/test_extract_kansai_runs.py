@@ -289,7 +289,7 @@ class SettingsTests(unittest.TestCase):
             self.assertEqual(sum(line["overnight"].values()), sets, key)
 
     def test_decision_1723_s_sanyo_shinkansen(self):
-        # The trains toward Shin-Kobe leave Shin-Osaka half a headway
+        # The trains toward Shin-Kobe leave Shin-Osaka a headway (450 s)
         # after those from it, as many as before; three sets stand at
         # Shin-Kobe overnight and one at Shin-Osaka; and the runs the
         # hourly through train takes (`ShinkansenThroughRuns`: Shin-Kobe's
@@ -314,7 +314,10 @@ class SettingsTests(unittest.TestCase):
         line = next(l for l in er.read(BUNDLED, "metro_runs.json")["lines"] if l["id"] == "sanyoshinkansen:SYK")
         self.assertEqual(len(line["runs"]), 282)
         self.assertEqual(line["overnight"], {"新神戶": 3, "新大阪": 1})
-        self.assertEqual(line["tracks"], {"新神戶": 4, "新大阪": 2})
+        # Shin-Osaka keeps three tracks (`TRACKS_AT_LEAST`), one more
+        # than the day stands trains at: both ends are laid as before.
+        self.assertEqual(er.TRACKS_AT_LEAST, {"sanyoshinkansen:SYK": {"新大阪": 3}})
+        self.assertEqual(line["tracks"], {"新神戶": 3, "新大阪": 3})
         for key in ("hanshin:HSN", "kintetsu:A", "jrwest:R"):
             self.assertEqual(set(er.SERVICE[key]), {"first", "last", "peak", "offpeak"}, key)
 

@@ -124,9 +124,15 @@ SERVICE = {
     # with nothing to run, was sent 30 km empty to Shin-Osaka's sidings to
     # clear the platform and back again, and Shin-Osaka was a train short
     # all day (every other run five to fifteen minutes late, 123 of 246).
-    # Half a headway apart, three sets stand at Shin-Kobe overnight and
-    # one at Shin-Osaka (two and two before), and the day's 282 runs are
-    # the same but for Shin-Osaka's, 06:07:30 to 23:37:30.
+    # A headway later (the same minutes of the hour, the day's first and
+    # last one train on), three sets stand at Shin-Kobe overnight and one
+    # at Shin-Osaka (two and two before), both keep their three tracks
+    # (`TRACKS_AT_LEAST`), and the day's 282 runs are the same but for
+    # Shin-Osaka's, 06:07:30 to 23:37:30. Measured: none of this line's
+    # runs late bought with the Tokaido (123 before); which of the two,
+    # the sets' places overnight or the later first train, does it was
+    # not traced. Open: bought after the Tokaido on its own, Shin-Osaka
+    # deadlocks seven minutes from 06:18 (decision 1723 §1).
     "sanyoshinkansen:SYK": {"first": 6 * 3600, "last": 23 * 3600 + 30 * 60, "peak": 450, "offpeak": 450,
                             "back": 450},
     # 11 an hour all day, the count at midday (grade single): every 327 s.
@@ -282,7 +288,14 @@ GAME_DWELL_LINES = {"hanshin:HS"}
 # not need (measured with 19, 20 and 21: the same day under the realistic
 # rules, 16, 14 and 12 runs late under the simple ones).
 LINE_RECOVERY = {"hanshin:HS": {"大阪梅田": 300, "元町": 220}}
-TRACKS_AT_LEAST = {}
+# Decision 1723: Shin-Osaka keeps the Sanyo Shinkansen's three tracks.
+# With the trains toward Shin-Kobe a headway after the others
+# (`SERVICE`'s `back`) the timetable stands two there at once and three
+# at Shin-Kobe, and the tool would lay two and four: both ends stay as
+# they were laid. It is not what clears
+# `KansaiShinkansenThroughTests.testTheTokaidoBoughtFirstRunsADay`, red
+# with two tracks and with three (decision 1723 §1, open).
+TRACKS_AT_LEAST = {"sanyoshinkansen:SYK": {"新大阪": 3}}
 
 TIMES_NOTE = ("No open timetable ({operator} publishes no GTFS and its timetable pages may not be reused): each day's "
               "trips are laid out from headways, first and last trains this project estimated "
