@@ -24,10 +24,12 @@ final class RealLineBoughtAgainKansaiTests: XCTestCase {
 
     /// Decision 1350: the Nozomi and Hikari through service (decision
     /// 1301) removed gives the Sanyo Shinkansen back the 36 runs it took
-    /// (18 each way): its 246 are its 282 again, each run as bought, the
+    /// (18 each way): its 244 are its 280 again, each run as bought, the
     /// ones given back first sent on the day a line bought now would be.
     /// Then the Tokaido Shinkansen removed and bought again plans the
-    /// through service again, which takes the same 36 (246 + 36).
+    /// through service again, which takes the same 36 (244 + 36).
+    /// (Decision 1723: Shin-Kobe's 06:00 and 06:07:30 are not run, two
+    /// runs fewer than before.)
     func testTheShinkansenThroughServiceRemovedGivesTheSanyoRunsBack() throws {
         let sanyo = KansaiShinkansenThroughTests.sanyo, tokaido = KansaiShinkansenThroughTests.tokaido
         let session = try KansaiRailwaysTests.kansai(flat: false, rules: .realistic)
@@ -37,7 +39,7 @@ final class RealLineBoughtAgainKansaiTests: XCTestCase {
         let sanyoPlan = try XCTUnwrap(plans.first { $0.realLine == sanyo })
         let taken = try XCTUnwrap(plans.first { $0.realLine == tokaido }?.through?.takesRuns)
         let bought = sanyoPlan.runs.map { RealLineLaying.turned($0, last: sanyoPlan.stops.count - 1) }
-        XCTAssertEqual(bought.count, 282)
+        XCTAssertEqual(bought.count, 280)
         XCTAssertEqual(taken.count, 2 * KansaiShinkansenThroughRuns.runsEachWay)
         XCTAssertTrue(session.acquireRealLines(offer), session.message?.text ?? "")
 
@@ -52,7 +54,7 @@ final class RealLineBoughtAgainKansaiTests: XCTestCase {
         XCTAssertNil(session.world.acquisition(of: KansaiShinkansenThroughRuns.realLineID))
 
         let restored = try XCTUnwrap(session.world.line(id: sanyoLine))
-        XCTAssertEqual(restored.runs.count, 282)
+        XCTAssertEqual(restored.runs.count, 280)
         func counted(_ runs: [LineRun]) -> [LineRun: Int] { runs.reduce(into: [:]) { $0[$1, default: 0] += 1 } }
         XCTAssertEqual(counted(restored.runs), counted(bought), "every run as bought")
         let done = LineAcquisition.firstServiceDay(at: session.world.clock.now) - 1
@@ -79,7 +81,7 @@ final class RealLineBoughtAgainKansaiTests: XCTestCase {
         let throughAgain = try XCTUnwrap(world.acquisition(of: KansaiShinkansenThroughRuns.realLineID)?.line.flatMap { world.line(id: $0) })
         XCTAssertEqual(throughAgain.runs.count, 2 * KansaiShinkansenThroughRuns.runsEachWay)
         let sanyoAgain = try XCTUnwrap(world.line(id: sanyoLine))
-        XCTAssertEqual(sanyoAgain.runs.count, 282 - 2 * KansaiShinkansenThroughRuns.runsEachWay)
+        XCTAssertEqual(sanyoAgain.runs.count, 280 - 2 * KansaiShinkansenThroughRuns.runsEachWay)
         XCTAssertEqual(counted(sanyoAgain.runs), counted(bought.indices.filter { !kept.contains($0) }.map { bought[$0] }))
     }
 }
