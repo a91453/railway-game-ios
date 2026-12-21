@@ -161,11 +161,12 @@ class StringsAndWiringTest {
         // Decision 1703 added the 20 strings of the sources tab and the 3D map's OpenStreetMap credit;
         // decision 1712 the clay overview switch's two; decision 1715 the fleet overview's and
         // the train diagram's 17; decision 1717 the saves' health line's and the storage tab's 34;
-        // decision 1724 the operations advisors' cards' 24.
-        assertEquals(348, english.size)
+        // decision 1724 the operations advisors' cards' 24; decision 1727 the departure board's,
+        // overtaking's and traction power's 13.
+        assertEquals(361, english.size)
         for (folder in languages) {
             val table = strings(folder)
-            assertEquals("$folder: how many strings", 348, table.size)
+            assertEquals("$folder: how many strings", 361, table.size)
             for (name in needed) {
                 val text = table[name]
                 assertTrue("$folder lacks $name", text?.isNotBlank() == true)
@@ -559,6 +560,83 @@ class StringsAndWiringTest {
         val presenters = source("OperationalAdvisorPresenters.kt")
         assertFalse(presenters.contains("import android"))
         assertFalse(presenters.contains("import androidx"))
+    }
+
+    @Test
+    fun decision1727_departureBoardOvertakeAndTraction_areSaidInEveryLanguage_andWired() {
+        val expected = mapOf(
+            "board_led_live_tag" to Triple("Live", "即時", "リアルタイム"),
+            "board_led_countdown_fmt" to Triple("in %1\$d min", "%1\$d 分後", "%1\$d分後"),
+            "overtake_badge_refuge" to Triple("Wait in loop", "待避", "待避"),
+            "overtake_layout_assumed" to Triple(
+                "Track layout not known: two main tracks assumed.",
+                "站內股道未知：以兩股正線估算。",
+                "配線が不明なため、本線2線として試算しています。",
+            ),
+            "traction_fleet_count_fmt" to Triple("%1\$d trains", "%1\$d 列", "%1\$d編成"),
+            "traction_crossings_heading" to Triple("Power boundaries", "供電交界", "電源切替区間"),
+        )
+        val en = strings("values")
+        val zh = strings("values-zh-rTW")
+        val ja = strings("values-ja")
+        for ((name, words) in expected) {
+            assertEquals(name, words.first, en.getValue(name))
+            assertEquals(name, words.second, zh.getValue(name))
+            assertEquals(name, words.third, ja.getValue(name))
+        }
+        val added = en.keys.filter { it.startsWith("board_led_") || it.startsWith("overtake_") || it.startsWith("traction_") }
+        assertEquals(13, added.size)
+        for (name in added) {
+            assertEquals(name, arguments(en.getValue(name)), arguments(zh.getValue(name)))
+            assertEquals(name, arguments(en.getValue(name)), arguments(ja.getValue(name)))
+        }
+
+        // Every string is shown by the cards.
+        val cards = source("ui/panels/OperationalAdvisorCards.kt")
+        for (name in added) assertTrue("$name is not shown", cards.contains("R.string.$name"))
+        assertTrue(cards.contains("fun StationLedDepartureBoardCard("))
+        assertTrue(cards.contains("fun OvertakeLoopPriorityCard("))
+        assertTrue(cards.contains("fun TractionPowerSummaryCard("))
+        // The direction chips keep the 48 dp touch target.
+        val chip = cards.substring(cards.indexOf("private fun BoardDirectionChip("), cards.indexOf("private fun boardStatusColor("))
+        assertTrue(chip.contains(".heightIn(min = MIN_TOUCH_TARGET_DP)"))
+
+        // Station panel: the board above the arrivals list; the clock is read once, not every frame.
+        val panels = source("ui/panels/OperationalPanels.kt")
+        val stationLeaf = panels.substring(panels.indexOf("fun StationPanelLeaf("), panels.indexOf("private fun StationDirectoryList("))
+        assertTrue(stationLeaf.contains("frameFlow: StateFlow<WorldFrame?> = EmptyDispatchFlows.frame,"))
+        assertTrue(stationLeaf.contains("region: AdvisorRailRegion? = null,"))
+        val station = panels.substring(panels.indexOf("private fun StationDetailContent("), panels.indexOf("internal fun FleetOverviewContent("))
+        assertTrue(station.contains("val boardClock = remember(detail) { frameFlow.value?.seconds }"))
+        assertTrue(station.contains("StationDepartureBoardPresenter.present("))
+        assertTrue(station.indexOf("StationLedDepartureBoardCard(") < station.indexOf("R.string.station_pids_heading"))
+        // Lines panel: the overtake card beneath the train diagram.
+        val leaf = panels.substring(panels.indexOf("private fun LineDiagramLeaf("), panels.indexOf("fun StationPanelLeaf("))
+        assertTrue(leaf.contains("OvertakeLoopPriorityPresenter.present("))
+        assertTrue(leaf.indexOf("LineDiagramView(diagram = diagram") < leaf.indexOf("OvertakeLoopPriorityCard(report = it)"))
+        val detail = panels.substring(panels.indexOf("private fun LineDetailContent("), panels.indexOf("private fun LineDiagramLeaf("))
+        assertTrue(detail.contains("lines = lines,"))
+        // Fleet overview: the traction card, its lengths read once per overview.
+        val fleet = panels.substring(panels.indexOf("internal fun FleetOverviewContent("), panels.indexOf("private fun FleetLineCard("))
+        assertTrue(fleet.contains("frameFlow: StateFlow<WorldFrame?> = EmptyDispatchFlows.frame,"))
+        assertTrue(fleet.contains("TractionPowerPresenter.present(overview, lines, rows, region, OperationalAdvisorLanguage.of(locale.language))"))
+        assertTrue(fleet.contains("TractionPowerSummaryCard("))
+        assertTrue(fleet.contains("val frame = frameFlow.value"))
+
+        // GameScreen's calls stay as they were.
+        val screen = source("GameScreen.kt")
+        assertTrue(screen.contains("FleetOverviewContent(\n                overview = overview,"))
+        assertFalse(screen.contains("StationLedDepartureBoardCard"))
+
+        // The advisors and presenters are pure Kotlin: no Android, no Compose.
+        for (file in listOf(
+            "StationDepartureBoardAdvisor.kt", "OvertakeLoopPriorityAdvisor.kt", "TractionPowerNeutralSectionAdvisor.kt",
+            "OperationalAdvisorPresenters.kt",
+        )) {
+            val text = source(file)
+            assertFalse(file, text.contains("import android"))
+            assertFalse(file, text.contains("import androidx"))
+        }
     }
 
     @Test

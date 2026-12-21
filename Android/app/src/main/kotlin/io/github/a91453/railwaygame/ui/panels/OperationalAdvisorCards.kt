@@ -29,7 +29,23 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.os.ConfigurationCompat
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.text.font.FontFamily
+import io.github.a91453.railwaygame.BoardDirection
+import io.github.a91453.railwaygame.BoardStatus
+import io.github.a91453.railwaygame.DepartureBoardRow
 import io.github.a91453.railwaygame.DiagramAnomalyPill
+import io.github.a91453.railwaygame.OvertakeAction
+import io.github.a91453.railwaygame.OvertakeLoopPriorityReport
+import io.github.a91453.railwaygame.StationDepartureBoard
+import io.github.a91453.railwaygame.TractionPowerNeutralSectionAdvisor
 import io.github.a91453.railwaygame.DiagramAnomalyPillKind
 import io.github.a91453.railwaygame.DiagramAnomalySummaryState
 import io.github.a91453.railwaygame.FinanceClearingCardState
@@ -398,5 +414,231 @@ fun DiagramAnomalyBanner(state: DiagramAnomalySummaryState, modifier: Modifier =
                 }
             }
         }
+    }
+}
+
+// MARK: - Decision 1727
+
+/** Decision 1727 (iOS decision 1628): the station's LED departure board, down and up. */
+@Composable
+fun StationLedDepartureBoardCard(
+    board: StationDepartureBoard,
+    stationKey: Int,
+    showClock: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val c = AlongTheme.colors
+    var direction by rememberSaveable(stationKey) { mutableStateOf(board.initialDirection) }
+    AdvisorCardSurface(accent = c.accentAmber, modifier = modifier) {
+        AdvisorHeading(board.title) {
+            AlongStatusBadge(text = stringResource(R.string.board_led_live_tag), tone = StatusTone.ON_TIME)
+        }
+        val label = stringResource(R.string.board_led_direction_label)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            BoardDirectionChip(board.down, label, direction == BoardDirection.WESTBOUND, Modifier.weight(1f)) {
+                direction = BoardDirection.WESTBOUND
+            }
+            BoardDirectionChip(board.up, label, direction == BoardDirection.EASTBOUND, Modifier.weight(1f)) {
+                direction = BoardDirection.EASTBOUND
+            }
+        }
+        val rows = board.rows(direction)
+        if (rows.isEmpty()) {
+            AdvisorCaption(board.empty)
+        } else {
+            rows.forEach { LedBoardRow(it, showClock) }
+        }
+        if (!showClock) AdvisorCaption(stringResource(R.string.board_led_relative_note))
+    }
+}
+
+@Composable
+private fun BoardDirectionChip(text: String, label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val c = AlongTheme.colors
+    val shape = RoundedCornerShape(AlongTheme.dimens.cornerChip)
+    Box(
+        modifier = modifier
+            .heightIn(min = MIN_TOUCH_TARGET_DP)
+            .background(if (selected) c.accentAmber.copy(alpha = 0.2f) else c.surfaceChip, shape)
+            .border(1.dp, if (selected) c.accentAmber else c.divider, shape)
+            .clickable(role = Role.Tab, onClick = onClick)
+            .semantics {
+                this.selected = selected
+                contentDescription = "$label $text"
+            }
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = text,
+            color = if (selected) c.textPrimary else c.textSecondary,
+            style = AlongTheme.typography.chipLabel.copy(fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun boardStatusColor(status: BoardStatus): Color {
+    val c = AlongTheme.colors
+    return when (status) {
+        BoardStatus.OnTime -> c.statusGreen
+        BoardStatus.Departing -> c.accentAmber
+        BoardStatus.Departed -> c.textTertiary
+        is BoardStatus.Delayed -> if (status.minutes >= 5) c.statusRed else c.statusOrange
+    }
+}
+
+@Composable
+private fun LedBoardRow(row: DepartureBoardRow, showClock: Boolean) {
+    val c = AlongTheme.colors
+    val policy = rememberPanelLayoutPolicy()
+    val countdown = if (row.secondsUntil < 60L) {
+        stringResource(R.string.board_led_countdown_now)
+    } else {
+        stringResource(R.string.board_led_countdown_fmt, ((row.secondsUntil + 59L) / 60L).coerceAtMost(999L).toInt())
+    }
+    val led = AlongTheme.typography.chipLabel.copy(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(8.dp),
+        color = c.surfaceChip,
+        border = BorderStroke(1.dp, c.divider),
+    ) {
+        AlongAdaptiveRow(
+            stacked = policy.stackTrailingContent,
+            spacing = if (policy.stackTrailingContent) 2.dp else 8.dp,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+            leading = { leadingModifier ->
+                Row(
+                    modifier = leadingModifier,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = if (showClock) row.departureHHMM else countdown,
+                        color = c.accentAmber,
+                        style = led,
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.width(56.dp),
+                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                        Text(
+                            text = "${row.service} ${row.numberText}",
+                            color = c.accentAmber,
+                            style = led,
+                            maxLines = policy.titleMaxLines,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = row.destination,
+                            color = c.textPrimary,
+                            style = AlongTheme.typography.microLabel.copy(fontWeight = FontWeight.SemiBold),
+                            maxLines = policy.titleMaxLines,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            },
+        ) {
+            Column(horizontalAlignment = if (policy.stackTrailingContent) Alignment.Start else Alignment.End) {
+                Text(
+                    text = row.statusText,
+                    color = boardStatusColor(row.status),
+                    style = AlongTheme.typography.chipLabel,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+                Text(
+                    text = if (showClock) "${row.platform} · $countdown" else row.platform,
+                    color = if (row.platformKnown) c.textSecondary else c.textTertiary,
+                    style = AlongTheme.typography.microLabel,
+                    maxLines = policy.titleMaxLines,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+/** Decision 1727 (iOS decision 1632): beneath the train diagram, the next overtake and what the slower train should do. */
+@Composable
+fun OvertakeLoopPriorityCard(report: OvertakeLoopPriorityReport, modifier: Modifier = Modifier) {
+    val c = AlongTheme.colors
+    val (badge, tone, accent) = when (report.decision.selectedAction) {
+        OvertakeAction.ESCAPE_TO_NEXT_REFUGE ->
+            Triple(stringResource(R.string.overtake_badge_escape), StatusTone.ON_TIME, c.statusGreen)
+        OvertakeAction.PASS_THROUGH_REFUGE, OvertakeAction.TIMED_TRANSFER_REFUGE, OvertakeAction.SKIP_TO_NEXT_LONG_SIDING ->
+            Triple(stringResource(R.string.overtake_badge_refuge), StatusTone.WARNING, c.accentAmber)
+        OvertakeAction.HOLD_AT_UPSTREAM_STATION, OvertakeAction.REJECT_INPUT ->
+            Triple(stringResource(R.string.overtake_badge_hold), StatusTone.DELAY, c.statusOrange)
+    }
+    AdvisorCardSurface(accent = accent, modifier = modifier) {
+        AdvisorHeading(report.title) { AlongStatusBadge(text = badge, tone = tone) }
+        AdvisorCaption(report.corridor, c.textSecondary)
+        Text(
+            text = report.trains,
+            color = c.textPrimary,
+            style = AlongTheme.typography.microLabel,
+            maxLines = rememberPanelLayoutPolicy().bodyMaxLines,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = report.recommendation,
+            color = accent,
+            style = AlongTheme.typography.chipLabel.copy(fontWeight = FontWeight.Bold),
+            maxLines = rememberPanelLayoutPolicy().titleMaxLines,
+            overflow = TextOverflow.Ellipsis,
+        )
+        AdvisorCaption(report.timing, c.textSecondary)
+        report.transfer?.let { AdvisorCaption(it) }
+        AdvisorCaption(report.clearance)
+        report.warning?.let { AdvisorCaption(it, c.statusOrange) }
+        if (report.layoutAssumed) AdvisorCaption(stringResource(R.string.overtake_layout_assumed))
+    }
+}
+
+/** Decision 1727 (iOS decision 1633): the fleet's supply systems and the region's power boundaries. */
+@Composable
+fun TractionPowerSummaryCard(
+    report: TractionPowerNeutralSectionAdvisor.Report,
+    title: String,
+    modifier: Modifier = Modifier,
+) {
+    val c = AlongTheme.colors
+    AdvisorCardSurface(accent = c.accentTeal, modifier = modifier) {
+        AdvisorHeading(title) {
+            AlongStatusBadge(text = stringResource(R.string.traction_estimate_tag), tone = StatusTone.ON_TIME)
+        }
+        AdvisorCaption(report.heading, c.textSecondary)
+        report.supplies.forEach { supply ->
+            AdvisorKeyValue(
+                supply.label,
+                stringResource(R.string.traction_fleet_count_fmt, supply.count),
+                if (supply.system == null) c.textTertiary else c.textPrimary,
+            )
+        }
+        if (report.crossings.isNotEmpty()) {
+            Text(
+                text = stringResource(R.string.traction_crossings_heading),
+                color = c.textSecondary,
+                style = AlongTheme.typography.microLabel.copy(fontWeight = FontWeight.SemiBold),
+            )
+        }
+        report.crossings.forEach { crossing ->
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                AdvisorHeading(crossing.title) {
+                    crossing.minimumEntryKmh?.let {
+                        AlongStatusBadge(text = stringResource(R.string.traction_min_entry_fmt, it), tone = StatusTone.ON_TIME)
+                    }
+                }
+                AdvisorCaption(crossing.supply, c.textSecondary)
+                crossing.detail?.let { AdvisorCaption(it) }
+                crossing.warning?.let { AdvisorCaption(it, c.statusOrange) }
+            }
+        }
+        AdvisorCaption(report.caption)
     }
 }

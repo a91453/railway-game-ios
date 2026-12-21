@@ -580,3 +580,233 @@ object DiagramAnomalyPresenter {
         )
     }
 }
+
+// MARK: - Decision 1727: LED departure board, overtaking, traction power
+
+/** One train row of the 3D frame ([WorldFrame.trains3d]) as the decision 1727 presenters read it. */
+data class FrameTrainRow(
+    val trainId: Long,
+    val x: Float,
+    val z: Float,
+    val yawRadians: Float,
+    val moving: Boolean,
+    val deadhead: Boolean,
+    val cars: Int,
+    /** The formation's length, car ends included, whole metres rounded up (0 when not known). */
+    val lengthMetres: Int,
+)
+
+object FrameTrainRows {
+    private const val CARS_OFFSET = 6
+    private const val PITCH_OFFSET = 7
+
+    /** The first [count] rows of [trains3d] ([GameCoreNative.TRAIN_3D_STRIDE] floats each). */
+    fun read(trains3d: FloatArray, count: Int): List<FrameTrainRow> {
+        val rows = FleetOverviewMath.rowCount(trains3d, count)
+        val out = ArrayList<FrameTrainRow>(rows)
+        for (row in 0 until rows) {
+            val base = row * GameCoreNative.TRAIN_3D_STRIDE
+            val state = FleetOverviewMath.stateAt(trains3d, row)
+            val carsRaw = trains3d[base + CARS_OFFSET]
+            val pitchRaw = trains3d[base + PITCH_OFFSET]
+            val cars = if (carsRaw.isFinite() && carsRaw > 0f) carsRaw.roundToLong().toInt() else 0
+            val pitch = if (pitchRaw.isFinite() && pitchRaw > 0f) pitchRaw.toDouble() else 0.0
+            out.add(
+                FrameTrainRow(
+                    trainId = trainIdAt(trains3d, row),
+                    x = trains3d[base + 1],
+                    z = trains3d[base + 3],
+                    yawRadians = trains3d[base + 4],
+                    moving = (state and 1) != 0,
+                    deadhead = (state and 2) != 0,
+                    cars = cars,
+                    lengthMetres = kotlin.math.ceil(cars * pitch).toInt().coerceAtLeast(0),
+                ),
+            )
+        }
+        return out
+    }
+}
+
+/** Decision 1727 (iOS decision 1628): the station panel's LED departure board. */
+object StationDepartureBoardPresenter {
+    private val shinkansenWords = listOf("新幹線", "shinkansen")
+
+    /** A line Japan runs as a Shinkansen, by its name or code. */
+    fun isShinkansen(line: LineSummary): Boolean {
+        val text = "${line.name} ${line.code}".lowercase(Locale.ROOT)
+        return shinkansenWords.any { text.contains(it) }
+    }
+
+    /**
+     * The board of the station [detail] from its upcoming trains (their
+     * line, destination, time to arrive and lateness). Android knows no
+     * timetable seconds: a train's expected departure is now plus its time
+     * to arrive (now for one at the platform), its scheduled one that less
+     * its lateness. Down is towards a corridor station further from Tokyo,
+     * else towards a station later in the map's list. [nowSeconds] is the
+     * game clock; `null` keeps the board's times relative to 0.
+     */
+    fun present(
+        detail: StationDetail,
+        lines: List<LineSummary>,
+        stations: List<StationPlace>,
+        nowSeconds: Long?,
+        region: AdvisorRailRegion?,
+        language: AdvisorLanguage,
+    ): StationDepartureBoard? {
+        val byIndex = lines.associateBy { it.index }
+        val serving = detail.servingLineIndices.mapNotNull { byIndex[it] }.filter { !it.isFreight }
+        val highSpeed = serving.any { it.isHighSpeed }
+        val shinkansen = serving.any { it.isHighSpeed && isShinkansen(it) }
+        val corridorRegion = ShinkansenBoardRules.corridorRegion(region)
+        val node = ShinkansenBoardRules.corridorNode(detail.name)
+        val corridor = corridorRegion != null && node?.region == corridorRegion
+        val now = nowSeconds ?: 0L
+        val hereOnCorridor = ShinkansenBoardRules.corridorIndex(detail.name)
+        val calls = detail.arrivals.mapNotNull { arrival ->
+            val line = byIndex[arrival.lineIndex]
+            if (line != null && line.isFreight) return@mapNotNull null
+            val fast = line?.isHighSpeed == true || corridor
+            if (!fast) return@mapNotNull null
+            // A train ending here is an arrival, not a departure.
+            if (arrival.destStationIndex < 0 || arrival.destStationIndex == detail.stationIndex) return@mapNotNull null
+            val destination = stations.getOrNull(arrival.destStationIndex)?.name ?: return@mapNotNull null
+            val thereOnCorridor = ShinkansenBoardRules.corridorIndex(destination)
+            val down = if (hereOnCorridor != null && thereOnCorridor != null && hereOnCorridor != thereOnCorridor) {
+                thereOnCorridor > hereOnCorridor
+            } else {
+                arrival.destStationIndex > detail.stationIndex
+            }
+            val direction = if (down) BoardDirection.WESTBOUND else BoardDirection.EASTBOUND
+            val expected = now + if (arrival.isAtStation) 0L else maxOf(0L, arrival.etaSeconds)
+            val japanese = corridor || (line != null && isShinkansen(line))
+            DepartureBoardCall(
+                id = "t${arrival.trainId}|${arrival.destStationIndex}",
+                direction = direction,
+                number = ShinkansenBoardRules.trainNumber(arrival.trainId.coerceIn(0L, 100_000L).toInt(), direction),
+                japanese = japanese,
+                trainId = arrival.trainId,
+                destinationName = destination,
+                scheduledSeconds = expected - maxOf(0L, arrival.latenessSeconds),
+                expectedSeconds = expected,
+            )
+        }
+        val station = DepartureBoardStation(
+            name = detail.name,
+            closed = detail.operationMode == StationOperationKind.CLOSED,
+            isDepot = detail.isDepot,
+            isSignal = detail.isSignal,
+            platformCount = detail.platformCount,
+        )
+        return StationDepartureBoardAdvisor.board(station, highSpeed, shinkansen, corridor, calls, now, language)
+    }
+}
+
+/** Decision 1727 (iOS decision 1632): the train diagram's overtaking card. */
+object OvertakeLoopPriorityPresenter {
+    /** A line's tier as the overtaking rules rank it. */
+    fun tierOf(line: LineSummary): TrainServiceClass =
+        OvertakeLoopPriorityAdvisor.tierOf(line.isFreight, line.isHighSpeed, line.name, line.code)
+
+    /**
+     * The first upcoming overtake on [line]'s stops: its own trains and
+     * every other line's trains running along its stops ([trains], the
+     * frame's rows; [lineOf] tells a train's line). Trains running empty are
+     * left out, as iOS leaves out empty runs. [platformCounts] gives the
+     * stations' platforms where known (station index → count).
+     */
+    fun present(
+        line: LineSummary,
+        lines: List<LineSummary>,
+        stops: List<DiagramStopInput>,
+        trains: List<FrameTrainRow>,
+        lineOf: (Long) -> Int?,
+        timeOfDaySeconds: Double,
+        platformCounts: Map<Int, Int>,
+        language: AdvisorLanguage,
+    ): OvertakeLoopPriorityReport? {
+        if (line.isFreight || stops.size < 2) return null
+        val byIndex = lines.associateBy { it.index }
+        val corridorTrains = trains.mapNotNull { row ->
+            if (row.deadhead) return@mapNotNull null
+            val index = lineOf(row.trainId) ?: return@mapNotNull null
+            val owner = (if (index == line.index) line else byIndex[index]) ?: return@mapNotNull null
+            val tier = tierOf(owner)
+            OvertakeCorridorTrain(
+                trainId = row.trainId,
+                name = owner.name,
+                lineIndex = index,
+                tier = tier,
+                speedKmh = OvertakeLoopPriorityAdvisor.speedKmh(tier, owner.isHighSpeed),
+                lengthMetres = row.lengthMetres,
+                x = row.x,
+                z = row.z,
+                yawRadians = row.yawRadians,
+                moving = row.moving,
+                callsAtCorridorStops = index == line.index,
+            )
+        }
+        val corridor = stops.map { stop ->
+            OvertakeCorridorStop(stop.name, stop.stationIndex, stop.x, stop.z, platformCounts[stop.stationIndex])
+        }
+        val time = if (timeOfDaySeconds.isFinite()) timeOfDaySeconds.toLong() else 0L
+        return OvertakeLoopPriorityAdvisor.report(line.index, corridor, corridorTrains, time, language)
+    }
+}
+
+/** Decision 1727 (iOS decision 1633): the fleet overview's traction power card. */
+object TractionPowerPresenter {
+    private val metroWords = listOf(
+        "捷運", "地下鐵", "地下鉄", "地铁", "メトロ", "輕軌", "轻轨", "路面電車", "文湖", "環狀",
+        "mrt", "metro", "subway", "lrt", "light rail", "tram",
+    )
+    private val dieselWords = listOf(
+        "柴油", "柴聯", "非電化", "阿里山", "平溪", "集集", "內灣", "深澳", "diesel", "alishan", "pingxi", "jiji", "neiwan",
+    )
+
+    /** What a train of [line] is for its supply; a train of no known line is unclassified. */
+    fun kindOf(line: LineSummary?): TractionTrainKind {
+        if (line == null) return TractionTrainKind.UNKNOWN
+        if (line.isHighSpeed) return TractionTrainKind.HIGH_SPEED
+        val text = "${line.name} ${line.code}".lowercase(Locale.ROOT)
+        if (dieselWords.any { text.contains(it) }) return TractionTrainKind.DIESEL
+        if (metroWords.any { text.contains(it) }) return TractionTrainKind.METRO
+        return TractionTrainKind.LOCAL
+    }
+
+    /**
+     * The report of the fleet overview's trains: each line's trains are the
+     * kind its line is, a train of no known line is unclassified. [rows]
+     * (the frame's trains, when the caller has them) give each formation's
+     * cars and length; without them the regional examples use their
+     * reference train. `null` with no train (iOS shows no card then).
+     */
+    fun present(
+        overview: FleetOverview,
+        lines: List<LineSummary>,
+        rows: List<FrameTrainRow>,
+        region: AdvisorRailRegion?,
+        language: AdvisorLanguage,
+    ): TractionPowerNeutralSectionAdvisor.Report? {
+        val byIndex = lines.associateBy { it.index }
+        val byId = rows.associateBy { it.trainId }
+        fun train(id: Long, line: LineSummary?): TractionFleetTrain {
+            val row = byId[id]
+            return TractionFleetTrain(
+                trainId = id,
+                name = line?.name ?: "#$id",
+                kind = kindOf(line),
+                cars = row?.cars ?: 0,
+                lengthMetres = row?.lengthMetres ?: 0,
+            )
+        }
+        val fleet = ArrayList<TractionFleetTrain>()
+        for (summary in overview.lines) {
+            val line = byIndex[summary.lineIndex]
+            summary.trainIds.forEach { fleet.add(train(it, line)) }
+        }
+        overview.unassignedTrainIds.forEach { fleet.add(train(it, null)) }
+        return TractionPowerNeutralSectionAdvisor.report(fleet, TractionRegion.of(region), language)
+    }
+}

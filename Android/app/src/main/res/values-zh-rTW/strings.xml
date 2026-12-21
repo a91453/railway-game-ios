@@ -369,4 +369,18 @@
     <string name="advisor_diagram_pill_turnaround">折返不足</string>
     <string name="advisor_diagram_pill_stall">區間停滯</string>
     <string name="advisor_diagram_pill_transfer">轉乘不足</string>
+    <!-- Decision 1727: LED departure board, overtaking and traction power cards. -->
+    <string name="board_led_live_tag">即時</string>
+    <string name="board_led_direction_label">方向</string>
+    <string name="board_led_countdown_now">即將</string>
+    <string name="board_led_countdown_fmt">%1$d 分後</string>
+    <string name="board_led_relative_note">時刻未顯示時，以現在起算的分鐘數為準。</string>
+    <string name="overtake_badge_escape">先行</string>
+    <string name="overtake_badge_refuge">待避</string>
+    <string name="overtake_badge_hold">等候</string>
+    <string name="overtake_layout_assumed">站內股道未知：以兩股正線估算。</string>
+    <string name="traction_estimate_tag">估算</string>
+    <string name="traction_fleet_count_fmt">%1$d 列</string>
+    <string name="traction_crossings_heading">供電交界</string>
+    <string name="traction_min_entry_fmt">最低進相 %1$d km/h</string>
 </resources>

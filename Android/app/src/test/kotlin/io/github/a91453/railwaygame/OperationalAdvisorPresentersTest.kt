@@ -1,6 +1,7 @@
 package io.github.a91453.railwaygame
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -388,5 +389,160 @@ class OperationalAdvisorPresentersTest {
         assertTrue(state.pills.zipWithNext().all { (a, b) -> a.severity >= b.severity })
         assertNotEquals(0, state.anomalyCount)
         assertTrue(state.lines.size <= DiagramAnomalyPresenter.MAX_LINES)
+    }
+
+    // MARK: - Decision 1727: LED departure board, overtaking, traction power
+
+    private fun summary(
+        index: Int,
+        name: String,
+        code: String = "L$index",
+        highSpeed: Boolean = false,
+        freight: Boolean = false,
+    ) = line(freight = freight).copy(index = index, id = index + 100L, name = name, code = code, isHighSpeed = highSpeed)
+
+    private fun arrival(train: Long, line: Int, dest: Int, eta: Long, late: Long = 0, at: Boolean = false) =
+        StationArrivalInfo(train, line, dest, eta, late, 500, 12, at)
+
+    private fun station(
+        name: String,
+        index: Int,
+        lines: List<Int>,
+        arrivals: List<StationArrivalInfo>,
+        mode: StationOperationKind = StationOperationKind.NORMAL_FLOW,
+        platforms: Int = 2,
+    ) = StationDetail(
+        stationIndex = index, stationId = index.toLong(), name = name, isDepot = false, isSignal = false,
+        operationMode = mode, platformCount = platforms, waitingCount = 0, capacity = 100, expansionLevel = 0,
+        commerceLevel = 0, transferPoints = 0, todayBoarded = 0, todayAlighted = 0, todayTransferred = 0,
+        yesterdayBoarded = 0, yesterdayAlighted = 0, servingLineIndices = lines, arrivals = arrivals,
+        sceneX = 0f, sceneY = 0f, sceneZ = 0f,
+    )
+
+    private fun places(vararg names: String) = names.mapIndexed { i, n -> StationPlace(n, 0.0, 0.0, false, index = i) }
+
+    @Test
+    fun frameRows_readLengthMovingAndEmptyRuns() {
+        val stride = GameCoreNative.TRAIN_3D_STRIDE
+        val raw = FloatArray(stride * 2)
+        floatArrayOf(5f, 10f, 0f, 20f, 0.5f, 1f, 12f, 20.3f).copyInto(raw, 0)
+        floatArrayOf(6f, -4f, 0f, 3f, 0f, 2f, Float.NaN, 0f).copyInto(raw, stride)
+        val rows = FrameTrainRows.read(raw, 5)
+        assertEquals(2, rows.size)
+        assertEquals(FrameTrainRow(5, 10f, 20f, 0.5f, moving = true, deadhead = false, cars = 12, lengthMetres = 244), rows[0])
+        assertEquals(0, rows[1].cars)
+        assertEquals(0, rows[1].lengthMetres)
+        assertTrue(rows[1].deadhead)
+        assertEquals(false, rows[1].moving)
+    }
+
+    @Test
+    fun departureBoard_onlyHighSpeedStationsAndDeparturesFromTheirTrains() {
+        val lines = listOf(summary(0, "Taiwan High Speed Rail", "THSR", highSpeed = true), summary(1, "Harbour"))
+        val stations = places("Nangang", "Taipei", "Banqiao", "Zuoying")
+        val detail = station(
+            "Taipei", 1, listOf(0, 1),
+            listOf(
+                arrival(3, 0, 3, eta = 400, late = 315),
+                arrival(4, 0, 0, eta = 90, at = true),
+                arrival(5, 0, 1, eta = 30),
+                arrival(6, 1, 3, eta = 60),
+            ),
+        )
+        val board = StationDepartureBoardPresenter.present(detail, lines, stations, 3_600L, null, zh)!!
+        assertEquals("高鐵發車資訊", board.title)
+        // Down (towards Zuoying, later in the list): train 3, expected 4,000 s, scheduled 3,685 s.
+        val down = board.rows(BoardDirection.WESTBOUND).single()
+        assertEquals("往 Zuoying", down.destination)
+        assertEquals("01:01", down.departureHHMM)
+        assertEquals(BoardStatus.Delayed(5), down.status)
+        assertEquals("誤點 +5 分", down.statusText)
+        assertEquals(7, down.trainNumber)
+        // Up: train 4 at the platform departs now; train 5 ends here, train 6 is not high speed.
+        val up = board.rows(BoardDirection.EASTBOUND).single()
+        assertEquals("往 Nangang", up.destination)
+        assertEquals(BoardStatus.Departing, up.status)
+        assertEquals(10, up.trainNumber)
+        assertNull(StationDepartureBoardPresenter.present(station("Banqiao", 2, listOf(1), emptyList()), lines, stations, 0L, null, en))
+        assertNull(
+            StationDepartureBoardPresenter.present(
+                station("Taipei", 1, listOf(0), emptyList(), StationOperationKind.CLOSED), lines, stations, 0L, null, en,
+            ),
+        )
+    }
+
+    @Test
+    fun departureBoard_corridorStationsUseCorridorOrderAndNames() {
+        val lines = listOf(summary(0, "山陽新幹線", "SY", highSpeed = true))
+        val stations = places("博多", "小倉", "新岩国")
+        val detail = station("小倉", 1, listOf(0), listOf(arrival(0, 0, 0, eta = 600), arrival(1, 0, 2, eta = 900)))
+        val board = StationDepartureBoardPresenter.present(detail, lines, stations, 0L, AdvisorRailRegion.KYUSHU, ja)!!
+        assertEquals("新幹線の発車案内", board.title)
+        // Hakata is further from Tokyo than Kokura: down, even though it is earlier in the list.
+        assertEquals("博多行き", board.rows(BoardDirection.WESTBOUND).single().destination)
+        assertEquals("新幹線", board.rows(BoardDirection.WESTBOUND).single().service)
+        assertEquals("新岩国行き", board.rows(BoardDirection.EASTBOUND).single().destination)
+        assertEquals("1 号", board.rows(BoardDirection.WESTBOUND).single().numberText)
+        // In Chinese the corridor writes its own names.
+        val zhBoard = StationDepartureBoardPresenter.present(detail, lines, stations, 0L, AdvisorRailRegion.KYUSHU, zh)!!
+        assertEquals("往 新岩國", zhBoard.rows(BoardDirection.EASTBOUND).single().destination)
+        assertTrue(StationDepartureBoardPresenter.isShinkansen(lines.first()))
+    }
+
+    @Test
+    fun overtake_presenterTakesOtherLinesTrainsAlongTheStopsAndLeavesEmptyRunsOut() {
+        val local = summary(0, "Harbour")
+        val express = summary(1, "自強號", "TC")
+        val stops = listOf(
+            DiagramStopInput("A", 0, 0f, 0f), DiagramStopInput("B", 1, 2_000f, 0f), DiagramStopInput("C", 2, 6_000f, 0f),
+        )
+        val rows = listOf(
+            FrameTrainRow(1, 1_500f, 0f, 0f, moving = true, deadhead = false, cars = 4, lengthMetres = 80),
+            FrameTrainRow(2, 0f, 0f, 0f, moving = true, deadhead = false, cars = 8, lengthMetres = 160),
+        )
+        val lineOf = mapOf(1L to 0, 2L to 1)::get
+        val report = OvertakeLoopPriorityPresenter.present(local, listOf(local, express), stops, rows, lineOf, 0.0, emptyMap(), en)!!
+        assertEquals("Harbour (Local) followed by 自強號 (Limited express)", report.trains)
+        assertEquals(OvertakeAction.HOLD_AT_UPSTREAM_STATION, report.decision.selectedAction)
+        val known = OvertakeLoopPriorityPresenter.present(local, listOf(local, express), stops, rows, lineOf, 0.0, mapOf(1 to 4), en)!!
+        assertEquals(OvertakeAction.PASS_THROUGH_REFUGE, known.decision.selectedAction)
+        assertFalse(known.layoutAssumed)
+        val empty = rows.mapIndexed { i, row -> if (i == 1) row.copy(deadhead = true) else row }
+        assertNull(OvertakeLoopPriorityPresenter.present(local, listOf(local, express), stops, empty, lineOf, 0.0, emptyMap(), en))
+        assertNull(OvertakeLoopPriorityPresenter.present(local.copy(isFreight = true), listOf(local, express), stops, rows, lineOf, 0.0, emptyMap(), en))
+        assertEquals(TrainServiceClass.LIMITED_EXPRESS, OvertakeLoopPriorityPresenter.tierOf(express))
+    }
+
+    @Test
+    fun traction_presenterClassifiesTrainsByTheirLine() {
+        assertEquals(TractionTrainKind.UNKNOWN, TractionPowerPresenter.kindOf(null))
+        assertEquals(TractionTrainKind.HIGH_SPEED, TractionPowerPresenter.kindOf(summary(0, "THSR", highSpeed = true)))
+        assertEquals(TractionTrainKind.METRO, TractionPowerPresenter.kindOf(summary(0, "台北捷運 板南線", "BL")))
+        assertEquals(TractionTrainKind.METRO, TractionPowerPresenter.kindOf(summary(0, "Danhai Light Rail", "V")))
+        assertEquals(TractionTrainKind.DIESEL, TractionPowerPresenter.kindOf(summary(0, "平溪線", "PX")))
+        assertEquals(TractionTrainKind.LOCAL, TractionPowerPresenter.kindOf(summary(0, "縱貫線", "WL")))
+
+        val lines = listOf(summary(0, "縱貫線", "WL"), summary(1, "台北捷運 板南線", "BL"))
+        val overview = FleetOverview(
+            totalTrains = 4, movingTrains = 4, stoppedTrains = 0, activeLines = 2, utilization = 1f,
+            lines = listOf(
+                FleetLineSummary(0, 100, "縱貫線", "WL", -1, 2, 2, 0, listOf(10L, 11L)),
+                FleetLineSummary(1, 101, "台北捷運 板南線", "BL", -1, 1, 1, 0, listOf(12L)),
+            ),
+            unassignedTrainIds = listOf(13L),
+        )
+        val rows = listOf(FrameTrainRow(11, 0f, 0f, 0f, moving = true, deadhead = false, cars = 12, lengthMetres = 192))
+        val report = TractionPowerPresenter.present(overview, lines, rows, null, en)!!
+        assertEquals(
+            listOf(ElectrificationSystem.DC750_THIRD_RAIL, ElectrificationSystem.AC25K_60HZ, null),
+            report.supplies.map { it.system },
+        )
+        assertEquals(listOf(1, 2, 1), report.supplies.map { it.count })
+        val qidu = report.crossings.first { it.id == "tra-qidu" }
+        assertEquals(252, qidu.breakerOpenMetres)
+        assertTrue(qidu.detail!!.startsWith("縱貫線 · 12 cars"))
+        assertNull(TractionPowerPresenter.present(FleetOverview.EMPTY, lines, emptyList(), null, en))
+        val kyushu = TractionPowerPresenter.present(overview, lines, rows, AdvisorRailRegion.KYUSHU, en)!!
+        assertEquals("moji", kyushu.crossings.single().id)
     }
 }

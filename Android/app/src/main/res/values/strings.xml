@@ -369,4 +369,18 @@
     <string name="advisor_diagram_pill_turnaround">Turnaround squeeze</string>
     <string name="advisor_diagram_pill_stall">Stopped between stations</string>
     <string name="advisor_diagram_pill_transfer">Missed connection</string>
+    <!-- Decision 1727: LED departure board, overtaking and traction power cards. -->
+    <string name="board_led_live_tag">Live</string>
+    <string name="board_led_direction_label">Direction</string>
+    <string name="board_led_countdown_now">Now</string>
+    <string name="board_led_countdown_fmt">in %1$d min</string>
+    <string name="board_led_relative_note">Times count from now until the clock is shown.</string>
+    <string name="overtake_badge_escape">Run ahead</string>
+    <string name="overtake_badge_refuge">Wait in loop</string>
+    <string name="overtake_badge_hold">Hold</string>
+    <string name="overtake_layout_assumed">Track layout not known: two main tracks assumed.</string>
+    <string name="traction_estimate_tag">Estimate</string>
+    <string name="traction_fleet_count_fmt">%1$d trains</string>
+    <string name="traction_crossings_heading">Power boundaries</string>
+    <string name="traction_min_entry_fmt">Min. entry %1$d km/h</string>
 </resources>

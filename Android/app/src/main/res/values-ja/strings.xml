@@ -369,4 +369,18 @@
     <string name="advisor_diagram_pill_turnaround">折り返し不足</string>
     <string name="advisor_diagram_pill_stall">駅間停車</string>
     <string name="advisor_diagram_pill_transfer">乗り換え不足</string>
+    <!-- Decision 1727: LED departure board, overtaking and traction power cards. -->
+    <string name="board_led_live_tag">リアルタイム</string>
+    <string name="board_led_direction_label">方面</string>
+    <string name="board_led_countdown_now">まもなく</string>
+    <string name="board_led_countdown_fmt">%1$d分後</string>
+    <string name="board_led_relative_note">時計が表示されるまでは、今からの分数で表示します。</string>
+    <string name="overtake_badge_escape">先行</string>
+    <string name="overtake_badge_refuge">待避</string>
+    <string name="overtake_badge_hold">待機</string>
+    <string name="overtake_layout_assumed">配線が不明なため、本線2線として試算しています。</string>
+    <string name="traction_estimate_tag">推定</string>
+    <string name="traction_fleet_count_fmt">%1$d編成</string>
+    <string name="traction_crossings_heading">電源切替区間</string>
+    <string name="traction_min_entry_fmt">最低進入 %1$d km/h</string>
 </resources>
