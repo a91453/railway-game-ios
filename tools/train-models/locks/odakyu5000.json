@@ -1,0 +1,71 @@
+{
+  "comment" : "Decision 782: the models of the registered train odakyu5000: FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
+  "lampCount" : 8,
+  "lamps" : "e8c08785f6a61a46",
+  "models" : {
+    "light-set-odakyu5000-car" : {
+      "hash" : "ce0e19ddd8a1c0dd",
+      "triangles" : 144
+    },
+    "light-set-odakyu5000-head" : {
+      "hash" : "6d1c6b71194a8cc5",
+      "triangles" : 124
+    },
+    "light-set-odakyu5000-panto" : {
+      "hash" : "ce0e19ddd8a1c0dd",
+      "triangles" : 144
+    },
+    "light-set-odakyu5000-tail" : {
+      "hash" : "d5cbb3b8a0dc7cc5",
+      "triangles" : 124
+    },
+    "light-set-odakyu5000Far-car" : {
+      "hash" : "e3061275b82e66d",
+      "triangles" : 64
+    },
+    "light-set-odakyu5000Far-head" : {
+      "hash" : "6e6a26baddd80709",
+      "triangles" : 60
+    },
+    "light-set-odakyu5000Far-panto" : {
+      "hash" : "e3061275b82e66d",
+      "triangles" : 64
+    },
+    "light-set-odakyu5000Far-tail" : {
+      "hash" : "845c8f26345c7a09",
+      "triangles" : 60
+    },
+    "set-odakyu5000-car" : {
+      "hash" : "3d949631b9ff82af",
+      "triangles" : 3408
+    },
+    "set-odakyu5000-head" : {
+      "hash" : "b2e09c66a37b864e",
+      "triangles" : 4344
+    },
+    "set-odakyu5000-panto" : {
+      "hash" : "76db2276e957f89b",
+      "triangles" : 3732
+    },
+    "set-odakyu5000-tail" : {
+      "hash" : "fbf93975b0d2e36d",
+      "triangles" : 4344
+    },
+    "set-odakyu5000Far-car" : {
+      "hash" : "85e3ae74b5ee4a0c",
+      "triangles" : 1272
+    },
+    "set-odakyu5000Far-head" : {
+      "hash" : "d1329c6d42d4fe7e",
+      "triangles" : 1910
+    },
+    "set-odakyu5000Far-panto" : {
+      "hash" : "258746976c10c6d2",
+      "triangles" : 1476
+    },
+    "set-odakyu5000Far-tail" : {
+      "hash" : "edf436def5c1a9e9",
+      "triangles" : 1910
+    }
+  }
+}

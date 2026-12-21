@@ -1823,5 +1823,38 @@ enum Map3DTrainDoorTable {
             Door(x: -6.45 ... -5.25, z: 1.1...3.03, side: 1, wall: 1.325, left: 1196..<1266),
             Door(x: 5.25...6.45, z: 1.1...3.03, side: 1, wall: 1.325, left: 1266..<1336),
         ],
+        // Decision 1742: the Odakyu 5000, 1 cm inside the door faces: four
+        // 1.30 m double doors a side on every car, the cab's at its own
+        // places on the 20.400 m car.
+        "odakyu-5000-cab": [
+            Door(x: -8.08 ... -6.78, z: 1.13...3.03, side: -1, wall: 1.36, right: 1684..<1784),
+            Door(x: -3.26 ... -1.96, z: 1.13...3.03, side: -1, wall: 1.36, right: 1784..<1884),
+            Door(x: 1.56...2.86, z: 1.13...3.03, side: -1, wall: 1.36, right: 1884..<1984),
+            Door(x: 6.38...7.68, z: 1.13...3.03, side: -1, wall: 1.36, right: 1984..<2084),
+            Door(x: -8.08 ... -6.78, z: 1.13...3.03, side: 1, wall: 1.36, left: 2084..<2184),
+            Door(x: -3.26 ... -1.96, z: 1.13...3.03, side: 1, wall: 1.36, left: 2184..<2284),
+            Door(x: 1.56...2.86, z: 1.13...3.03, side: 1, wall: 1.36, left: 2284..<2384),
+            Door(x: 6.38...7.68, z: 1.13...3.03, side: 1, wall: 1.36, left: 2384..<2484),
+        ],
+        "odakyu-5000-mid": [
+            Door(x: -7.88 ... -6.58, z: 1.13...3.03, side: -1, wall: 1.36, right: 1048..<1148),
+            Door(x: -3.06 ... -1.76, z: 1.13...3.03, side: -1, wall: 1.36, right: 1148..<1248),
+            Door(x: 1.76...3.06, z: 1.13...3.03, side: -1, wall: 1.36, right: 1248..<1348),
+            Door(x: 6.58...7.88, z: 1.13...3.03, side: -1, wall: 1.36, right: 1348..<1448),
+            Door(x: -7.88 ... -6.58, z: 1.13...3.03, side: 1, wall: 1.36, left: 1448..<1548),
+            Door(x: -3.06 ... -1.76, z: 1.13...3.03, side: 1, wall: 1.36, left: 1548..<1648),
+            Door(x: 1.76...3.06, z: 1.13...3.03, side: 1, wall: 1.36, left: 1648..<1748),
+            Door(x: 6.58...7.88, z: 1.13...3.03, side: 1, wall: 1.36, left: 1748..<1848),
+        ],
+        "odakyu-5000-mid-panto": [
+            Door(x: -7.88 ... -6.58, z: 1.13...3.03, side: -1, wall: 1.36, right: 1048..<1148),
+            Door(x: -3.06 ... -1.76, z: 1.13...3.03, side: -1, wall: 1.36, right: 1148..<1248),
+            Door(x: 1.76...3.06, z: 1.13...3.03, side: -1, wall: 1.36, right: 1248..<1348),
+            Door(x: 6.58...7.88, z: 1.13...3.03, side: -1, wall: 1.36, right: 1348..<1448),
+            Door(x: -7.88 ... -6.58, z: 1.13...3.03, side: 1, wall: 1.36, left: 1448..<1548),
+            Door(x: -3.06 ... -1.76, z: 1.13...3.03, side: 1, wall: 1.36, left: 1548..<1648),
+            Door(x: 1.76...3.06, z: 1.13...3.03, side: 1, wall: 1.36, left: 1648..<1748),
+            Door(x: 6.58...7.88, z: 1.13...3.03, side: 1, wall: 1.36, left: 1748..<1848),
+        ],
     ]
 }

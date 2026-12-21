@@ -718,6 +718,7 @@ OK	OK
 Ocean Park on the Hong Kong map now has its theatre, water slides, roller coaster, pirate ship and spinning rides, and its buildings wear the park's colours.	香港地図のオーシャンパークに、シアター、ウォータースライダー、ジェットコースター、海賊船、回転アトラクションが加わり、園内の建物はパークの配色になりました。
 Ocean Park stands on the Hong Kong map, with its tower, aquarium, coaster, turning Ferris wheel and moving cable car.	香港マップにオーシャンパークが登場しました。タワー、水族館、ジェットコースター、回る観覧車、動くロープウェイがあります。
 Oceania and Africa	オセアニア・アフリカ
+Odakyu 5000 series	小田急 5000形
 Of which business tax	うち事業税
 Of which sold outside	うち域外販売収入
 Of which storage rent	うち保管料

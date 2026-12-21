@@ -502,7 +502,7 @@ final class Map3DTrainDoorsTests: XCTestCase {
         + [Map3DMeitetsu2200.key]
         + [Map3DJREastE235.key, Map3DJREastE2331000.key, Map3DJREastE2330.key, Map3DJREastE2333000.key]
         + [Map3DTokyoMetro1000.key, Map3DTokyoMetro2000.key]
-        + [Map3DKeio5000.key, Map3DKeikyu2100.key]
+        + [Map3DKeio5000.key, Map3DKeikyu2100.key, Map3DOdakyu5000.key]
 
     /// Decision 1458: the eight Kansai cars of wave 3.
     static let kansaiWave3 = ["osakaMetro400", "osakaMetro66", "jrWest321", "jrWest207", "kintetsu5820", "kintetsu8A",
@@ -613,9 +613,10 @@ final class Map3DTrainDoorsTests: XCTestCase {
         // decision 1710: the Tokyo Metro 1000 adds 2 meshes and 6 doors on each of three roles;
         // decision 1718: the Tokyo Metro 2000 adds 2 meshes and 6 doors on each of three roles;
         // decision 1726: the Keio 5000 adds 3 meshes and 8 doors on each of four roles;
-        // decision 1733: the Keikyu 2100 adds 3 meshes and 4 doors on each of four roles.
-        XCTAssertEqual(used.count, 224)
-        XCTAssertEqual(doors, 1946)
+        // decision 1733: the Keikyu 2100 adds 3 meshes and 4 doors on each of four roles;
+        // decision 1742: the Odakyu 5000 adds 3 meshes and 8 doors on each of four roles.
+        XCTAssertEqual(used.count, 227)
+        XCTAssertEqual(doors, 1978)
     }
 
     /// Decision 1347: whether `car`'s doors (each its left and right
