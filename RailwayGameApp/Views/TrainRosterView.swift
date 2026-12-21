@@ -472,7 +472,7 @@ struct TrainRosterView: View {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 4) {
                     if let line = row.line, let code = row.lineCode {
-                        LineCodeBadge(code: code, color: Palette.lineColor(line, custom: session.world.line(id: line)?.color), size: .small)
+                        LineCodeBadge(code: code, color: Palette.lineColor(line, custom: session.world.line(id: line)?.color, among: session.world.lines), size: .small)
                     }
                     Text(verbatim: row.name)
                         .font(.caption.weight(.bold))

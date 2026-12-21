@@ -31,7 +31,7 @@ struct StationLineChips: View {
     }
 
     private func chip(_ line: ServiceLine, codes: [LineID: String]) -> some View {
-        let color = Palette.lineColor(line.id, custom: line.color)
+        let color = Palette.lineColor(line.id, custom: line.color, among: session.world.lines)
         return Button {
             session.openLine(line.id)
             screen.panel = .lines

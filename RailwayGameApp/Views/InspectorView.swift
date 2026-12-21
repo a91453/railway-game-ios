@@ -223,7 +223,7 @@ struct InspectorView: View {
                         } label: {
                             HStack(spacing: 4) {
                                 // Decision 216: the line's badge.
-                                LineCodeBadge(code: codes[id] ?? "", color: Palette.lineColor(id, custom: line.color), size: .small)
+                                LineCodeBadge(code: codes[id] ?? "", color: Palette.lineColor(id, custom: line.color, among: session.world.lines), size: .small)
                                 Text(verbatim: opens ? TrackHoldHint.openTitle(line.name, in: session.language) : line.name)
                                     .font(.caption.weight(.semibold))
                                     .lineLimit(1)

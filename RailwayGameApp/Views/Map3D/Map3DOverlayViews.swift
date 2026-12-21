@@ -844,7 +844,7 @@ struct Map3DTrainLabelsView: View {
 
     private func tag(_ info: Map3DTrainLabels.Info) -> some View {
         HStack(spacing: 4) {
-            LineCodeBadge(code: info.code, color: Palette.lineColor(info.line, custom: world.line(id: info.line)?.color), size: .small)
+            LineCodeBadge(code: info.code, color: Palette.lineColor(info.line, custom: world.line(id: info.line)?.color, among: world.lines), size: .small)
             Text(verbatim: DisplayLanguage.app.text("\(info.riders)/\(info.capacity)", "\(info.riders)／\(info.capacity)"))
                 .font(.system(size: 11, weight: .semibold, design: .rounded).monospacedDigit())
                 .foregroundStyle(Palette.ink)
@@ -2182,12 +2182,12 @@ struct Map3DTransitMarksView: View {
         switch anchor.target {
         case .railStation:
             if let lineID = anchor.lineID {
-                return Palette.lineColor(lineID, custom: world.line(id: lineID)?.color)
+                return Palette.lineColor(lineID, custom: world.line(id: lineID)?.color, among: world.lines)
             }
             return Theme.primary
         case .busStop:
             if let lineID = anchor.lineID {
-                return Palette.lineColor(lineID, custom: world.line(id: lineID)?.color)
+                return Palette.lineColor(lineID, custom: world.line(id: lineID)?.color, among: world.lines)
             }
             return Theme.accent
         case .ferryPier:

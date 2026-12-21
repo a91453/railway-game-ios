@@ -1531,7 +1531,7 @@ struct LinesPanel: View {
     /// its riders' trend line. Its stops in full, fares, peak and trend in
     /// words are on its own page.
     private func lineRow(_ line: ServiceLine) -> some View {
-        let color = Palette.lineColor(line.id, custom: line.color)
+        let color = Palette.lineColor(line.id, custom: line.color, among: session.world.lines)
         let report = line.isFreight ? nil : session.world.lineReport(line.id)
         return HStack(spacing: 10) {
             // Decision 216: the line's code on its badge, where a disc of
@@ -2044,7 +2044,7 @@ struct LinesPanel: View {
                 } label: {
                     HStack(spacing: 6) {
                         Text(verbatim: session.language.text("Code", "線號"))
-                        LineCodeBadge(code: code, color: Palette.lineColor(line.id, custom: line.color), size: .small)
+                        LineCodeBadge(code: code, color: Palette.lineColor(line.id, custom: line.color, among: session.world.lines), size: .small)
                     }
                 }
                 .accessibilityLabel(Text(verbatim: session.language.text("Line code \(code)", "線號 \(code)")))
@@ -2076,7 +2076,7 @@ struct LinesPanel: View {
                             Text(verbatim: language.text("Colour", "顏色"))
                         } icon: {
                             Circle()
-                                .fill(Palette.lineColor(line.id, custom: line.color))
+                                .fill(Palette.lineColor(line.id, custom: line.color, among: session.world.lines))
                                 .frame(width: 16, height: 16)
                         }
                     }
@@ -2295,8 +2295,8 @@ struct LinesPanel: View {
             // with its trains on it (decision 113).
             RouteStrip(
                 names: line.stops.map { name(of: $0) },
-                color: Palette.lineColor(line.id, custom: line.color),
-                mark: Palette.lineMark(line.id, custom: line.color),
+                color: Palette.lineColor(line.id, custom: line.color, among: session.world.lines),
+                mark: Palette.lineMark(line.id, custom: line.color, among: session.world.lines),
                 trains: session.world.lineTrainDots(line.id)
             )
             // Decision 206: the line's train diagram, view only.
@@ -2349,7 +2349,7 @@ struct LinesPanel: View {
             // a train calling at one ringed in the station gold (the
             // train's own marker, AlongTrainProgressBar), each name a way
             // to its station.
-            let lineColor = Palette.lineColor(line.id, custom: line.color)
+            let lineColor = Palette.lineColor(line.id, custom: line.color, among: session.world.lines)
             let calling = Set(session.world.lineTrainDots(line.id).compactMap { dot in
                 dot.position == dot.position.rounded() ? Int(dot.position) : nil
             })
