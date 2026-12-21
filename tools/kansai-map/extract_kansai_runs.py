@@ -199,7 +199,46 @@ SERVICE = {
     # Decision 1303: JR Kansai Airport Line (15-min Kanku Rapid & shuttle).
     "jrwest:S": {"first": 5 * 3600 + 30 * 60, "last": 23 * 3600 + 30 * 60, "peak": 900, "offpeak": 900},
     # Decision 1303: Limited Express Haruka (30-min official daytime headway).
-    "jrwest:HRK": {"first": 5 * 3600 + 45 * 60, "last": 22 * 3600 + 16 * 60, "peak": 1800, "offpeak": 1800},
+    # Decision 1746: its trains leave Kyoto at :11 and :41 and Kansai
+    # Airport at :23 and :53 (`back`), not both at :15 and :45. Past Hineno
+    # it runs on the Kansai Airport Line's track to that line's two
+    # platforms, whose own train comes in at :10, :25, :40 and :55 and
+    # leaves five minutes later. Leaving the airport with that train, a
+    # Haruka stood 27 minutes at the other platform and left it three
+    # minutes before the next was due in: bought with the Hanwa and Kansai
+    # Airport lines, 30 of a day's 34 trains from Kyoto waited at Hineno
+    # for the platform and came in 8 or 14 minutes late (the checkup counts
+    # departures, so it showed none). Now one comes in at :16 and :46,
+    # six minutes after the airport line's train and a minute after it has
+    # left, stands six and a half minutes and leaves eight minutes after
+    # that train and seven before the next; none waits at Hineno but the
+    # day's last (below), and of the day's 69 that one comes in late
+    # (decision 1746 §1's table).
+    # `game`: its times hold the game's train, which takes 152 s longer
+    # over the five legs to the airport than `staged/` (128 s the other
+    # way; a staged call's 60 s already holds the game's), so its calls
+    # between are on time too and a round trip is 150 minutes, five sets
+    # (six). `skip`: no train from Kyoto at 05:11, so its first is the
+    # 05:41 (05:45) and the airport's the 05:23; the last are the 22:11
+    # and 22:23 (both 22:15). With the same first train both ways three
+    # sets begin the day on Kyoto's side and three end it there, and the
+    # stations between take a set from beyond them (`facing`): one ran
+    # empty from Kyoto to the airport after midnight to come back to
+    # Osaka, found both platforms taken and stood on the line till
+    # morning, and the first empty run from Hineno was not sent. Begun
+    # this way three sets start on the airport's side (the airport,
+    # Hineno and Tennoji) and two on Kyoto's (Kyoto and Shin-Osaka), and
+    # each night's three empty runs end at a station between.
+    # Left as it is: the last train from Kyoto (22:11, due in 23:16)
+    # comes in a quarter of an hour late. The set that stands at the
+    # airport overnight is in from 22:46 at one platform, the airport
+    # line's train comes and goes at the other, and the last Haruka waits
+    # at Hineno until that line's last train has left. With no set at the
+    # airport overnight (`MAX_END_OVERNIGHT`) three empty runs come in
+    # before the first trains instead and the morning deadlocked there
+    # (seven minutes, three runs not sent; measured, not taken).
+    "jrwest:HRK": {"first": 5 * 3600 + 11 * 60, "last": 22 * 3600 + 11 * 60, "peak": 1800, "offpeak": 1800,
+                   "back": 720, "game": 30, "skip": [5 * 3600 + 11 * 60]},
     # Every 4 min 30 s in the morning and 8 min by day (grade single), the
     # whole line's; the short workings between Shin-Osaka and Tennoji,
     # which halve it, are left for later.
@@ -308,7 +347,12 @@ LINE_RECOVERY = {"hanshin:HS": {"大阪梅田": 300, "元町": 220}}
 # the ends by that: both stay as they were laid, so the line's track is
 # `main`'s. (Two tracks at Shin-Osaka is not what deadlocked it bought
 # after the Tokaido: it did with two and with three, decision 1723 §1.)
-TRACKS_AT_LEAST = {"sanyoshinkansen:SYK": {"新神戶": 3, "新大阪": 3}}
+# Decision 1746: the Haruka's stations between keep the two tracks each
+# they were laid with. Its new times stand no two trains at once at
+# Shin-Osaka, Osaka or Tennoji, which counted alone would lay them one
+# track: a change of timetable, not of the line a player has bought.
+TRACKS_AT_LEAST = {"sanyoshinkansen:SYK": {"新神戶": 3, "新大阪": 3},
+                   "jrwest:HRK": {"新大阪": 2, "大阪": 2, "天王寺": 2}}
 
 TIMES_NOTE = ("No open timetable ({operator} publishes no GTFS and its timetable pages may not be reused): each day's "
               "trips are laid out from headways, first and last trains this project estimated "

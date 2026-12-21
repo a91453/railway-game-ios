@@ -72,7 +72,9 @@ final class KansaiHanwaKankuTests: XCTestCase {
             let haruka = try XCTUnwrap(world.acquisition(of: "jrwest:HRK")?.line.flatMap { world.line(id: $0) })
             let harukaPlan = try XCTUnwrap(offers[2].acquisition)
             XCTAssertEqual(kanku.assignedTrains.count, 2)
-            XCTAssertEqual(haruka.assignedTrains.count, 6)
+            // Decision 1746: five sets, not six (a round trip of 150
+            // minutes, the trains half an hour apart).
+            XCTAssertEqual(haruka.assignedTrains.count, 5)
             XCTAssertTrue(haruka.stops.contains(kix.id))
             XCTAssertTrue(kanku.stops.contains(kix.id))
             XCTAssertEqual(harukaPlan.pieces.prefix(2).compactMap(\.gaps).count, 2, "flat=\(flat)")
@@ -211,8 +213,24 @@ final class KansaiHanwaKankuDayTests: XCTestCase {
             // set overnight at each of its six stations (Kyoto's bay and
             // the track beside it hold two trains, not four). With three
             // overnight at Kyoto one of its 74 runs was not sent.
+            // Decision 1746: at five of them (not Osaka), 75 runs.
             if id == "jrwest:HRK" { XCTAssertEqual(sent, line.runs.count, id) }
         }
+        // Decision 1746: the Haruka's trains come in on time. Leaving the
+        // airport with the Kansai Airport Line's train they shared its two
+        // platforms so that 30 of a day's 34 from Kyoto waited at Hineno
+        // for one and came in 8 or 14 minutes late (its runs' departures,
+        // which the checkup counts, were on time). Its day now fits
+        // between that line's trains: none in service comes in over two
+        // minutes late but the last from Kyoto (22:11), which waits for
+        // the set that stands at the airport overnight.
+        let haruka = try XCTUnwrap(world.acquisition(of: "jrwest:HRK")?.line)
+        let trips = world.tripLog.filter { $0.line == haruka && !$0.isDeadhead && !$0.isInterrupted && $0.arrival != nil }
+        let late = trips.filter { ($0.delay ?? 0) > 2 * GameTime.secondsPerMinute }
+        XCTAssertGreaterThanOrEqual(trips.count, 60, "the day's trains in service")
+        XCTAssertLessThanOrEqual(late.count, 1, "\(late.map { "\($0.scheduledDeparture.seconds) +\($0.delay ?? 0) s" })")
+        XCTAssertTrue(late.allSatisfy { $0.scheduledDeparture.seconds % GameTime.secondsPerDay >= 22 * 3600 }, "only the day's last")
+        summary.append("jrwest:HRK in service \(trips.count), over 2 min late in \(late.count), worst \(trips.compactMap(\.delay).max() ?? 0) s")
         FileHandle.standardError.write(Data("KANSAI_HANWA_KANKU_DAY: stuck=\(stuck); \(summary.joined(separator: ", "))\n".utf8))
     }
 }

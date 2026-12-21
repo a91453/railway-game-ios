@@ -122,6 +122,13 @@ extension TimetableCheckupBudgets {
         // Every 15 minutes until 06:00 was measured and is not kept:
         // simple 19 / 100 / 15 / +20, realistic 2 / 22 / 7 / +23, a
         // column worse under each.
+        // Decision 1746: 遙 leaves 京都 at :11 and :41 and 關西機場 at :23
+        // and :53, between 關西機場線's trains at the airport's two
+        // platforms, with five sets (six): 75 runs, none late (worst 0.0
+        // min, 3.7 before), and 關西機場線 as it was. These numbers count
+        // departures and stay; what the change mends is arrivals (30 of
+        // 34 trains from 京都 came in 8 or 14 minutes late, now only the
+        // last), held by `KansaiHanwaKankuDayTests`.
         "kansai jrwest:R+jrwest:S simple": .init(notSent: 20, late: 88, lateOutOfDepot: 16, peakGapMinutes: 43),
         "kansai jrwest:R+jrwest:S+jrwest:HRK realistic": .init(notSent: 1, late: 35, lateOutOfDepot: 13, peakGapMinutes: 19),
         // 京阪本線・鴨東線 (366 runs) with 京阪中之島線 (222, none late):
