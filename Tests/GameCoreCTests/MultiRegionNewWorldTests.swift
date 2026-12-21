@@ -60,7 +60,9 @@ final class MultiRegionNewWorldTests: XCTestCase {
         let anchor = try XCTUnwrap(GeoAnchor(latitude: taiwan.anchorLatitude, longitude: taiwan.anchorLongitude))
         XCTAssertEqual(taiwan.countryCode, CountryLookup.country(at: anchor))
         XCTAssertEqual(taiwan.countryCode, HolidayCalendar.home)
-        XCTAssertEqual(NewWorldRegion.all.map(\.keepLeft), [true, true, true, true, false])
+        // Decision 1743: every map keeps left as iOS's newGame sets it;
+        // Rovaniemi's VR lines keep right by line (decision 564).
+        XCTAssertEqual(NewWorldRegion.all.map(\.keepLeft), [true, true, true, true, true])
     }
 
     func testEveryCodeAndNoOther() {
