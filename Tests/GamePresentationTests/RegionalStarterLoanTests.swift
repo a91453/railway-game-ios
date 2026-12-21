@@ -334,18 +334,20 @@ final class RegionalStarterLoanTests: XCTestCase {
         let en = grant.noticeText(in: .english, currency: .twd)
         let zh = grant.noticeText(in: .traditionalChinese, currency: .twd)
         let ja = grant.noticeText(in: .japanese, currency: .twd)
+        let expectedAmount = Money(8_400_000_000).moneyText(in: .twd)
 
+        XCTAssertEqual(loan.principal, Money(8_400_000_000))
         XCTAssertEqual(
             en,
-            "Opening financing of NT$ 84,000,000 (10-year term) has been approved to help acquire your first real line. Repay when due or early in Finance."
+            "Opening financing of \(expectedAmount) (10-year term) has been approved to help acquire your first real line. Repay when due or early in Finance."
         )
         XCTAssertEqual(
             zh,
-            "已核撥開局建設融資 NT$ 84,000,000（10 年期），協助收購首條真實路線，往後依期償還或於「財務」提前還款。"
+            "已核撥開局建設融資 \(expectedAmount)（10 年期），協助收購首條真實路線，往後依期償還或於「財務」提前還款。"
         )
         XCTAssertEqual(
             ja,
-            "最初の実在路線の買収に向けて、開業建設融資 NT$ 84,000,000（期間10年の定期借入）が承認されました。満期時に返済するか、「財務」から繰上返済できます。"
+            "最初の実在路線の買収に向けて、開業建設融資 \(expectedAmount)（期間10年の定期借入）が承認されました。満期時に返済するか、「財務」から繰上返済できます。"
         )
         XCTAssertFalse(ja.contains("Opening financing"), "Japanese must not fall back to English")
 
