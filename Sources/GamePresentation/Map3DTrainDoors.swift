@@ -528,6 +528,11 @@ public enum Map3DTrainDoors {
         // cars; car 1 uses the cab mesh turned round.
         add(Map3DOdakyu5000.key, meshes: ["head": "odakyu-5000-cab", "car": "odakyu-5000-mid",
                                           "panto": "odakyu-5000-mid-panto", "tail": "odakyu-5000-cab"], turning: back)
+        // Decision 1757: four double doors a side on all ten Tokyu 2020
+        // cars; car 1 uses the cab mesh turned round.
+        add(Map3DTokyu2020.key, meshes: ["head": "tokyu-2020-cab", "car": "tokyu-2020-mid",
+                                         "panto": "tokyu-2020-mid-panto2", "centre": "tokyu-2020-mid-panto",
+                                         "tail": "tokyu-2020-cab"], turning: back)
         return table
     }()
 
