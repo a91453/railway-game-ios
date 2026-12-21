@@ -88,6 +88,11 @@ public enum PlayerCommand: Hashable, Sendable {
     /// beside the overtaking station's platforms and the timetable whose
     /// expresses overtake there, all or none.
     case rebuildRealLine(RealLineRebuild)
+    /// A line bought with an older timetable given the latest one
+    /// (decision 1761, ``GameSession/selectedLineTimetableRefreshOffer``):
+    /// its runs replaced and the trains the latest timetable needs
+    /// bought, all or none.
+    case refreshRealLineTimetable(RealLineTimetableRefresh)
     /// A real station bought (decision 400 A.8, ``GameSession/realStationOffer(for:system:)``):
     /// a short stretch of track along the real line, traced as
     /// ``buildTrackChain(_:)`` lays it, and the station's platform the
@@ -283,6 +288,7 @@ public enum PlayerCommand: Hashable, Sendable {
         case .acquireRealLines: "acquireRealLines"
         case .addRealLineDepot: "addRealLineDepot"
         case .rebuildRealLine: "rebuildRealLine"
+        case .refreshRealLineTimetable: "refreshRealLineTimetable"
         case .buyRealStation: "buyRealStation"
         case .buildStationLayout: "buildStationLayout"
         case .buildStationCrossovers: "buildStationCrossovers"
@@ -413,6 +419,9 @@ extension GameSession {
         case .rebuildRealLine(let rebuild):
             try build(rebuild, in: &world)
             outcome.line = world.line(id: rebuild.line)
+        case .refreshRealLineTimetable(let refresh):
+            try Self.build(refresh, in: &world)
+            outcome.line = world.line(id: refresh.line)
         case .buyRealStation(let purchase):
             outcome.station = try build(purchase, in: &world)
         case .buildStationLayout(let plan):
@@ -520,6 +529,8 @@ extension PlayerCommand: Codable {
         var realDepot: RealLineDepotAddition?
         /// Decision 605.
         var realRebuild: RealLineRebuild?
+        /// Decision 1761.
+        var realTimetable: RealLineTimetableRefresh?
         var depotYard: DepotYardPlan?
         var levelling: PlatformLevelling?
         /// Decision 285: the platform's twin on the track beside it;
@@ -696,6 +707,9 @@ extension PlayerCommand: Codable {
         case "rebuildRealLine":
             guard let rebuild = record.realRebuild else { throw invalid("a line rebuilt needs its layout") }
             self = .rebuildRealLine(rebuild)
+        case "refreshRealLineTimetable":
+            guard let refresh = record.realTimetable else { throw invalid("a timetable updated needs its runs") }
+            self = .refreshRealLineTimetable(refresh)
         case "buyRealStation":
             let stretches = try (record.stretches ?? []).map { command in
                 guard case .buildTrack(let stretch) = command else { throw invalid("a chain's piece is a stretch") }
@@ -888,6 +902,8 @@ extension PlayerCommand: Codable {
             record.realDepot = addition
         case .rebuildRealLine(let rebuild):
             record.realRebuild = rebuild
+        case .refreshRealLineTimetable(let refresh):
+            record.realTimetable = refresh
         case .buyRealStation(let purchase):
             record.stretches = purchase.stretches.map(PlayerCommand.buildTrack)
             record.platformStretch = purchase.platform
@@ -983,6 +999,8 @@ extension PlayerCommand {
             language.text("add \(addition.depot.name)", "加建\(addition.depot.name)")
         case .rebuildRealLine:
             language.text("rebuild the line as real", "照真實改建")
+        case .refreshRealLineTimetable:
+            language.text("update the timetable", "更新時刻表")
         case .buyRealStation(let purchase):
             language.text("buy \(purchase.name) station", "收購\(purchase.name)站")
         case .extendPlatformLoop:
