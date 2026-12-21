@@ -262,6 +262,7 @@ extension GameWorld {
         var standing: [TrackResource]?
         var path: TrackCover?
         var kept: [[TrackResource]]?
+        var reach: Int64?
         var lastPlace = -1
         for place in places {
             if place == lastPlace { continue }
@@ -270,12 +271,17 @@ extension GameWorld {
             guard other.id != candidate.id, other.position != nil,
                   let entry = index.entries[place],
                   entry.envelopes.length > Self.approachReach else { continue }
+            // Decision 1752: on a single line, more than a throat's length
+            // of it: the two would meet between loops.
+            if reach == nil {
+                reach = crossesAtLoops(candidate) && runsOnSingleTrack(candidate, along: stretches, memo: &memo) ? Self.crossingSharedTrack : Self.approachReach
+            }
             var opposingLength: Int64 = 0
             for stretch in entry.envelopes.stretches where opposingTraversals.contains(stretch.traversal) {
                 opposingLength &+= stretch.to - stretch.from
-                if opposingLength > Self.approachReach { break }
+                if opposingLength > reach! { break }
             }
-            guard opposingLength > Self.approachReach else { continue }
+            guard opposingLength > reach! else { continue }
             let route = entry.cover
             if standing == nil { standing = occupied(candidate) }
             if standing!.contains(where: route.contains), !standsOnTheBerth(of: other, candidate) { continue }
@@ -298,7 +304,7 @@ extension GameWorld {
 
     /// Decision 1199 (TICK-PERF): maintains the spatial index of currently
     /// following trains in `memo`, updating incrementally when trains change.
-    private func followingIndex(memo: inout DirectionMemo) -> DirectionMemo.FollowingIndex {
+    func followingIndex(memo: inout DirectionMemo) -> DirectionMemo.FollowingIndex {
         func insertSorted(_ place: Int, into list: inout [Int]) {
             var i = list.count
             while i > 0, list[i - 1] > place { i -= 1 }
@@ -574,6 +580,12 @@ extension GameWorld {
         guard blockSections else {
             keepHeld(candidate, to: station, memo: &memo)
             return planned
+        }
+        // Decision 1752: on a single line, kept only from the berth a train
+        // coming the other way is bound for or through (decision 562), the
+        // loop's other track.
+        if let granted = takingTheLoopsOtherTrack(candidate, stop: stop, cycle: cycle, memo: &memo) {
+            return .granted(granted)
         }
         let standing = Set(trains.filter { train in
             guard case .travellingToStop? = train.execution, train.movement.rate > 0 else { return true }

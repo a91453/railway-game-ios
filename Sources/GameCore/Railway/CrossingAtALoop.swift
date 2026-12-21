@@ -247,8 +247,7 @@ extension GameWorld {
         guard isTrafficControlEnabled, blockSections else { return nil }
         for index in trains.indices {
             let train = trains[index]
-            guard train.position != nil, train.movement.rate > 0,
-                  !train.isDeadheading || (train.execution != nil && train.timetable.last.map { station(id: $0.station)?.isDepot == true } == true),
+            guard train.position != nil, train.movement.rate > 0, crossesAtLoops(train),
                   let lineIndex = assignedLineIndex(of: train.id, known: &memo.directions.paths.trainLines), lines[lineIndex].hasRuns,
                   let here = stationsStoppedAt(by: train.id).first
             else { continue }
@@ -259,7 +258,7 @@ extension GameWorld {
                 else {
                     // A train with no run to take, at an end of its line
                     // with a train on every track.
-                    if everyTrackIsTaken(at: here, of: line),
+                    if everyTrackIsTaken(at: here, of: line), aTrainComesInBeforeOneLeaves(here, of: line, memo: &memo),
                        emptyRunSettingOffForALoop(index, of: line, from: here, memo: &memo) { return train.id }
                     continue
                 }
@@ -293,6 +292,13 @@ extension GameWorld {
             return train.id
         }
         return nil
+    }
+
+    /// Decision 1674: whether `train` is one ``settingOffToCross(memo:)``
+    /// sends to a loop: a service, or an empty run into a depot, and no
+    /// other empty run.
+    func crossesAtLoops(_ train: Train) -> Bool {
+        !train.isDeadheading || (train.execution != nil && train.timetable.last.map { station(id: $0.station)?.isDepot == true } == true)
     }
 
     /// Decision 1674: `trains[index]`, without a service at the stop `here`
@@ -357,6 +363,84 @@ extension GameWorld {
             for stretch in bodyStretches(of: other) { taken.insert(stretch.traversal.edge) }
         }
         return tracks.allSatisfy(taken.contains)
+    }
+
+    /// Decision 1752: whether a train of `line` on its way to end at
+    /// `station` is due there before the next run of the line leaves it
+    /// (or no run is left to leave): only then does a full end need a
+    /// track now. A run that leaves first frees one, and the train with no
+    /// run to take stays for a later run rather than going 98 km to the
+    /// sidings and another coming back for that run. A train running late
+    /// is due later by as much (``lateness(of:)``).
+    func aTrainComesInBeforeOneLeaves(_ station: StationID, of line: ServiceLine, memo: inout DispatchMemo) -> Bool {
+        guard let leaves = pendingRunStarts(of: line, from: station, paths: &memo.directions.paths).min() else { return true }
+        for id in line.trains {
+            guard let train = train(id: id), train.execution != nil, train.position != nil,
+                  let last = train.timetable.last, last.station == station
+            else { continue }
+            var arrival = last.arrival.seconds
+            if let late = lateness(of: id), late > 0 {
+                arrival = arrival.addingReportingOverflow(late).overflow ? .max : arrival + late
+            }
+            if arrival <= leaves { return true }
+        }
+        return false
+    }
+
+    /// Decision 1752: `candidate`, a service of a single line (see
+    /// ``isSingleLine(_:length:memo:)``) about to set off for stop `stop`,
+    /// with block sections, kept from its way only because the berth it
+    /// would stand on lies on the route of a train coming the other way
+    /// that holds part of that route yet (decision 562, see
+    /// ``followerCutOff(by:routeStretches:memo:)``): given its way to
+    /// another berth of the station instead, off that route, which it can
+    /// take whole now, or `nil`. The shortest such way, no more than
+    /// ``detourAllowance`` longer than its own, borrowing no track against
+    /// another train's planned direction (decision 57), from where it can
+    /// go on to its next call (``goesOn(_:along:stop:paths:)``).
+    ///
+    /// That is how a single line crosses its trains: one stands on the
+    /// loop, the other runs through on the track beside it. Before, the
+    /// train for the loop was only given the other track when the first
+    /// was held already (decision 57); with the train coming at it still
+    /// 80 km off, its route held 14 km ahead of it at most (decision
+    /// 1125), nothing held the berth, and the train waited at the stop
+    /// before until that one had come all the way. On the South-Link Line
+    /// the 10:14 out of Taitung, calling next at Zhiben 12 km on, waited so
+    /// for an empty train from Fangliao's sidings bound for Zhiben's main
+    /// track, and was dropped at 10:44.
+    func takingTheLoopsOtherTrack(_ candidate: Train, stop: Int, cycle: Int64, memo: inout DirectionMemo) -> Train? {
+        guard isTrafficControlEnabled, blockSections, let position = candidate.position,
+              let line = assignedLine(of: candidate.id, memo: &memo), line.hasRuns,
+              isSingleLine(line, length: candidate.length, memo: &memo.paths),
+              followerCutOff(by: candidate, memo: &memo) != nil
+        else { return nil }
+        let station = candidate.timetable[stop].station
+        let own = routeLength(of: candidate)
+        let (limit, long) = own.addingReportingOverflow(Self.detourAllowance)
+        let blocked = blockedTrack(except: candidate.id, holders: trackHolders(memo: &memo))
+        let forbidden = opposingServiceTraversals(for: candidate, memo: &memo)
+        let following = followingIndex(memo: &memo)
+        var best: (train: Train, distance: Int64)?
+        for berth in berths(of: station, length: candidate.length) {
+            guard let way = path(from: position, toStation: station, length: candidate.length, avoiding: blocked, forbidden: forbidden, only: berth),
+                  way.distance > 0, long || way.distance <= limit, way.distance < best?.distance ?? .max,
+                  goesOn(candidate, along: way, stop: stop, paths: &memo.paths)
+            else { continue }
+            let other = rerouted(candidate, along: way, stop: stop, cycle: cycle)
+            // Nowhere on the route of a train that holds only part of its
+            // own yet: on track such a train is still to come along, the
+            // two would meet between loops.
+            let stretches = routeStretches(of: other).stretches
+            let track = resources(covering: stretches) + foulingNodes(covering: stretches)
+            guard !trains.indices.contains(where: { place in
+                guard trains[place].id != candidate.id, let entry = following.entries[place] else { return false }
+                return track.contains(where: entry.cover.contains)
+            }), case .granted(let granted) = reserving(other, memo: &memo)
+            else { continue }
+            best = (granted, way.distance)
+        }
+        return best?.train
     }
 
     /// Decision 1674: the stop of `line` just past the last one, from its
