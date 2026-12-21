@@ -192,4 +192,69 @@ class TrainVariantResolverTest {
         assertFalse(map.contains("% 2"))
         assertEquals(3, TrainModelVariant.entries.size)
     }
+
+    @Test
+    fun aPlayersLiveryChoice_comesBeforeTheAutomaticModel() {
+        val bannan = line(2, "板南線", "BL")
+        val thsr = line(0, "台灣高鐵", "THSR", highSpeed = true)
+        val overrides = mapOf(
+            TrainLiveryOverride.lineKey(bannan) to TrainModelVariant.EXPRESS,
+            TrainLiveryOverride.lineKey(thsr) to TrainModelVariant.COMMUTER,
+        )
+        // No choice (the default): unchanged.
+        assertEquals(TrainModelVariant.COMMUTER, TrainVariantResolver.resolve(bannan, 6))
+        assertEquals(TrainModelVariant.INTERCITY, TrainVariantResolver.resolve(thsr, 12))
+        // A choice wins over the name, the flags and the length.
+        assertEquals(TrainModelVariant.EXPRESS, TrainVariantResolver.resolve(bannan, 6, overrides))
+        assertEquals(TrainModelVariant.COMMUTER, TrainVariantResolver.resolve(thsr, 12, overrides))
+        assertEquals(
+            TrainModelVariant.COMMUTER,
+            TrainVariantResolver.resolve("台灣高鐵", "THSR", isHighSpeed = true, isFreight = false, cars = 12, liveryOverrides = overrides),
+        )
+        // Another line, or no line, keeps its automatic model.
+        assertEquals(TrainModelVariant.EXPRESS, TrainVariantResolver.resolve(line(1, "Airport Express"), 4, overrides))
+        assertEquals(TrainModelVariant.INTERCITY, TrainVariantResolver.resolve(null, 12, overrides))
+        // The key follows the code (any case), else the name; a line with neither has none.
+        assertEquals("code:bl", TrainLiveryOverride.lineKey(bannan))
+        assertEquals(TrainLiveryOverride.lineKey("Other name", " bl "), TrainLiveryOverride.lineKey(bannan))
+        assertEquals("name:Blue Line", TrainLiveryOverride.lineKey("Blue Line", ""))
+        assertEquals("", TrainLiveryOverride.lineKey("  ", " "))
+        assertNull(TrainVariantResolver.overrideOf("", mapOf("" to TrainModelVariant.EXPRESS)))
+    }
+
+    @Test
+    fun aChosenModelThatDidNotLoad_fallsBackToTheAutomaticAnswer() {
+        fun only(vararg kinds: TrainModelVariant) =
+            BooleanArray(TrainModelVariant.entries.size) { i -> TrainModelVariant.entries[i] in kinds }
+        val i = TrainModelVariant.INTERCITY
+        val e = TrainModelVariant.EXPRESS
+        val c = TrainModelVariant.COMMUTER
+        assertEquals(e, TrainVariantResolver.withOverride(e, c, all))
+        // The chosen express is missing: the automatic commuter, as if nothing were chosen.
+        assertEquals(c, TrainVariantResolver.withOverride(e, c, only(c, i)))
+        // Neither the choice nor the automatic answer loaded: the automatic answer's nearest.
+        assertEquals(e, TrainVariantResolver.withOverride(c, i, only(e)))
+        assertEquals(TrainVariantResolver.withAvailable(i, only(e)), TrainVariantResolver.withOverride(null, i, only(e)))
+        // Nothing loaded: the automatic answer (it is not drawn).
+        assertEquals(i, TrainVariantResolver.withOverride(c, i, BooleanArray(0)))
+
+        val table = TrainVariantTable()
+        table.setLines(listOf(line(0, "台灣高鐵", "THSR", highSpeed = true), line(1, "板南線", "BL")))
+        table.setTrainLines(mapOf(10L to 0, 11L to 1, 12L to TrainLineBadgeResolver.NO_LINE))
+        val overrides = mapOf("code:bl" to i, "code:thsr" to e)
+        // Without the map the table answers as before.
+        assertEquals(i, table.variantOf(10L, 12, null, all))
+        assertEquals(c, table.variantOf(11L, 6, null, all))
+        assertEquals(e, table.variantOf(10L, 12, null, all, overrides))
+        assertEquals(i, table.variantOf(11L, 6, null, all, overrides))
+        // A train on no line has no choice to follow.
+        assertEquals(c, table.variantOf(12L, 4, null, all, overrides))
+        // The chosen intercity missing for the Bannan line: its automatic commuter.
+        assertEquals(c, table.variantOf(11L, 6, null, only(e, c), overrides))
+        // A renamed line keeps a choice made by its code; a new code loses it.
+        table.setLines(listOf(line(0, "台灣高鐵", "THSR", highSpeed = true), line(1, "藍線", "BL")))
+        assertEquals(i, table.variantOf(11L, 6, null, all, overrides))
+        table.setLines(listOf(line(0, "台灣高鐵", "THSR", highSpeed = true), line(1, "藍線", "BR")))
+        assertEquals(c, table.variantOf(11L, 6, null, all, overrides))
+    }
 }
