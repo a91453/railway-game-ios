@@ -46,6 +46,11 @@ struct MiniMapView: View {
     @GestureState private var isJumpGestureActive = false
     @State private var isDraggingJump = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Decision 1751: the lines in the big map's colours: the player's
+    /// palette, or the colour-blind-safe one while the system's
+    /// Differentiate Without Colour is on (the stored choice unchanged).
+    @AppStorage(LinePalette.key) private var linePalette: LinePalette = .standard
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
 
     /// The small map's longer side, in points.
     static let longestSide = 120.0
@@ -140,7 +145,11 @@ struct MiniMapView: View {
         let size = MiniMap.size(of: map.region, longestSide: longestSide)
         let projection = MiniMapProjection(region: map.region, size: size)
         return ZStack(alignment: .topTrailing) {
-            MiniMapCanvas(map: map, projection: projection)
+            MiniMapCanvas(
+                map: map, projection: projection,
+                lineColours: map.lineColours(palette: linePalette.effective(differentiateWithoutColor: differentiateWithoutColor)),
+                outlinesLines: differentiateWithoutColor
+            )
                 .equatable()
                 .overlay {
                     switch indicator {
@@ -308,6 +317,12 @@ private struct CornerFoldButtonStyle: ButtonStyle {
 private struct MiniMapCanvas: View, Equatable {
     let map: MiniMap
     let projection: MiniMapProjection
+    /// Decision 1751: each line's colour in the colour-blind-safe palette
+    /// (``MiniMap/lineColours(palette:)``); empty in the standard one.
+    var lineColours: [LineID: Int] = [:]
+    /// Decision 1751: a dark edge under every line (Differentiate Without
+    /// Colour), not only under those faint on the light map.
+    var outlinesLines = false
 
     var body: some View {
         Canvas { context, _ in
@@ -323,10 +338,24 @@ private struct MiniMapCanvas: View, Equatable {
                 track.addLine(to: point(segment.to))
             }
             context.stroke(track, with: .color(Palette.track.opacity(0.7)), lineWidth: 1)
+            // Decision 1751: a line faint on the light map (its ground or
+            // its track), or every line with Differentiate Without Colour,
+            // on a dark edge, all edges under all lines as on the big map.
+            let lightMap = context.environment.colorScheme == .light
+            var drawn: [(path: Path, color: Color, outlined: Bool)] = []
             for line in map.lines {
                 var path = Path()
                 path.addLines(line.stops.map(point))
-                context.stroke(path, with: .color(Palette.lineColor(line.id, custom: line.color)),
+                let rgb = lineColours[line.id] ?? line.color?.rgb ?? LineBadge.automaticColor(of: line.id)
+                let color = lineColours[line.id].map(Palette.rgb) ?? Palette.lineColor(line.id, custom: line.color)
+                drawn.append((path, color, outlinesLines || (lightMap && LineBadge.needsLightMapContrastCasing(rgb: rgb))))
+            }
+            for line in drawn where line.outlined {
+                context.stroke(line.path, with: .color(Palette.ink.opacity(0.85)),
+                               style: StrokeStyle(lineWidth: 3.5, lineCap: .round, lineJoin: .round))
+            }
+            for line in drawn {
+                context.stroke(line.path, with: .color(line.color),
                                style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
             }
             for station in map.stations {

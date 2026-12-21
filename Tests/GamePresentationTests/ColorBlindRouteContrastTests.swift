@@ -169,7 +169,8 @@ final class ColorBlindRouteContrastTests: XCTestCase {
             XCTAssertTrue(text.contains("effective(differentiateWithoutColor: differentiateWithoutColor)"), path)
         }
         let art = try source("RailwayGameApp/Views/MapArt.swift")
-        XCTAssertTrue(art.contains("LinePalette.needsTrackContrastOutline(rgb:"))
+        // Decision 1751: the track check is now part of the light map's casing.
+        XCTAssertTrue(art.contains("LineBadge.needsLightMapContrastCasing(rgb:"))
         XCTAssertTrue(art.contains("distinctSafeColors(for: world.lines)"))
     }
 

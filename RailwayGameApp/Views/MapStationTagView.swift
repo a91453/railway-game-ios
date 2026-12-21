@@ -107,7 +107,7 @@ struct StationTagCard: View {
                         let codes = LineBadge.codes(for: session.world.lines)
                         VStack(alignment: .leading, spacing: 2) {
                             ForEach(tag.lines.prefix(3), id: \.id) { line in
-                                LineCodeBadge(code: codes[line.id] ?? "", color: Palette.lineColor(line.id, custom: line.color), size: .small)
+                                LineCodeBadge(code: codes[line.id] ?? "", color: Palette.lineColor(line.id, custom: line.color, among: session.world.lines), size: .small)
                             }
                         }
                     }

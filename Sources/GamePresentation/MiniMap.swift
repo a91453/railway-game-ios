@@ -57,12 +57,35 @@ public struct MiniMap: Equatable, Sendable {
     public let lines: [Line]
     /// The stations, by ID.
     public let stations: [WorldPoint]
+    /// Decision 1751: every line's own colour (the player's, or the app's
+    /// pick from its ID), those with fewer than two stops too, so the
+    /// colour-blind-safe palette gives each line the colour the big map does
+    /// (``lineColours(palette:)``).
+    public let ownColours: [LineID: Int]
 
-    public init(region: WorldRegion, track: [Segment] = [], lines: [Line] = [], stations: [WorldPoint] = []) {
+    public init(
+        region: WorldRegion, track: [Segment] = [], lines: [Line] = [], stations: [WorldPoint] = [], ownColours: [LineID: Int]? = nil
+    ) {
         self.region = region
         self.track = track
         self.lines = lines
         self.stations = stations
+        self.ownColours = ownColours ?? Dictionary(
+            lines.map { ($0.id, $0.color?.rgb ?? LineBadge.automaticColor(of: $0.id)) }, uniquingKeysWith: { first, _ in first }
+        )
+    }
+
+    /// Decision 1751: the colour each line is drawn in with `palette`, as
+    /// on the big map: in the colour-blind-safe one no two lines in one
+    /// safe colour while eight are free (``LinePalette/distinctSafeColors(byLine:)``);
+    /// none in the standard one, whose lines keep their own.
+    public func lineColours(palette: LinePalette) -> [LineID: Int] {
+        palette == .colourBlindSafe ? palette.distinctSafeColors(byLine: ownColours) : [:]
+    }
+
+    /// Each of `world`'s lines' own colour, by line.
+    static func ownColours(of world: GameWorld) -> [LineID: Int] {
+        Dictionary(world.lines.map { ($0.id, $0.color?.rgb ?? LineBadge.automaticColor(of: $0.id)) }, uniquingKeysWith: { first, _ in first })
     }
 
     /// What `world` shows on its small map.
@@ -88,7 +111,8 @@ public struct MiniMap: Equatable, Sendable {
             region: WorldRegion.owned(in: world) ?? WorldRegion(bounds: world.bounds),
             track: track,
             lines: lines,
-            stations: world.stations.map(Self.point)
+            stations: world.stations.map(Self.point),
+            ownColours: Self.ownColours(of: world)
         )
     }
 
@@ -128,7 +152,8 @@ public struct MiniMap: Equatable, Sendable {
             region: WorldRegion.owned(in: world) ?? WorldRegion(bounds: world.bounds),
             track: track,
             lines: lines,
-            stations: stations
+            stations: stations,
+            ownColours: ownColours(of: world)
         )
     }
 

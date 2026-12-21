@@ -92,7 +92,7 @@ struct TodaySettlementsSection: View {
             if let line = entry.line {
                 LineCodeBadge(
                     code: entry.lineCode ?? "",
-                    color: Palette.lineColor(line, custom: session.world.line(id: line)?.color),
+                    color: Palette.lineColor(line, custom: session.world.line(id: line)?.color, among: session.world.lines),
                     size: .small
                 )
             } else {
