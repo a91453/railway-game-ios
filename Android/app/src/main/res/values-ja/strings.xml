@@ -344,6 +344,17 @@
     <string name="storage_cleanup_action_fmt">破損ファイルを削除（%1$s）</string>
     <string name="storage_cleanup_hint">破損した地図ファイルや途中までのファイルだけを削除します。セーブデータには触れません。</string>
     <string name="storage_cleanup_done_fmt">%1$s を解放しました。</string>
+    <!-- Decision 1745: the launch maps' 2D and 3D storage rows. -->
+    <string name="storage_maps_heading">地図ごとのデータ</string>
+    <string name="storage_region_taiwan">台湾</string>
+    <string name="storage_layer_2d_fmt">2D地図：%1$s · %2$s</string>
+    <string name="storage_layer_3d_fmt">3D地図：%1$s · %2$s</string>
+    <string name="storage_region_total_fmt">計 %1$s</string>
+    <string name="storage_maps_total_fmt">地図の合計：%1$s</string>
+    <string name="storage_store_managed">アプリストアが管理</string>
+    <string name="storage_store_managed_hint">アプリストアが管理する地図はストアから削除します。ここでは削除されません。</string>
+    <string name="storage_pressure_low">空き容量が少なくなっています。遊ばない地図を削除すると空きが増えます。</string>
+    <string name="storage_pressure_critical">空き容量がほとんどありません。セーブや地図のダウンロードに失敗することがあります。</string>
     <!-- Decision 1724: the operations advisors' cards. -->
     <string name="advisor_clearing_heading">IC乗車券の精算</string>
     <string name="advisor_clearing_estimate_tag">試算</string>

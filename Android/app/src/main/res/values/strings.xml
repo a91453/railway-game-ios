@@ -344,6 +344,17 @@
     <string name="storage_cleanup_action_fmt">Clean damaged files (%1$s)</string>
     <string name="storage_cleanup_hint">Removes only damaged or unfinished map files. Saves are never touched.</string>
     <string name="storage_cleanup_done_fmt">Freed %1$s.</string>
+    <!-- Decision 1745: the launch maps' 2D and 3D storage rows. -->
+    <string name="storage_maps_heading">Maps by region</string>
+    <string name="storage_region_taiwan">Taiwan</string>
+    <string name="storage_layer_2d_fmt">2D map: %1$s · %2$s</string>
+    <string name="storage_layer_3d_fmt">3D map: %1$s · %2$s</string>
+    <string name="storage_region_total_fmt">Total %1$s</string>
+    <string name="storage_maps_total_fmt">All maps: %1$s</string>
+    <string name="storage_store_managed">Managed by the app store</string>
+    <string name="storage_store_managed_hint">Maps the app store manages are removed through the store, not here.</string>
+    <string name="storage_pressure_low">Space is running low. Removing maps you don\'t play frees room.</string>
+    <string name="storage_pressure_critical">Almost no space left. Saving and downloading maps may fail.</string>
     <!-- Decision 1724: the operations advisors' cards. -->
     <string name="advisor_clearing_heading">E-ticket clearing</string>
     <string name="advisor_clearing_estimate_tag">Estimate</string>

@@ -163,11 +163,12 @@ class StringsAndWiringTest {
         // the train diagram's 17; decision 1717 the saves' health line's and the storage tab's 34;
         // decision 1724 the operations advisors' cards' 24; decision 1727 the departure board's,
         // overtaking's and traction power's 13; decision 1734 the train look picker's and the
-        // last six advisor cards' 86; decision 1741 the map picker's 14 and the live advisor notes' 3.
-        assertEquals(481, english.size)
+        // last six advisor cards' 86; decision 1741 the map picker's 14 and the live advisor notes' 3;
+        // decision 1745 the launch maps' 2D and 3D storage rows' 10.
+        assertEquals(491, english.size)
         for (folder in languages) {
             val table = strings(folder)
-            assertEquals("$folder: how many strings", 481, table.size)
+            assertEquals("$folder: how many strings", 491, table.size)
             for (name in needed) {
                 val text = table[name]
                 assertTrue("$folder lacks $name", text?.isNotBlank() == true)
@@ -264,6 +265,47 @@ class StringsAndWiringTest {
         )) {
             assertTrue("$wire is not wired", screen.contains(wire))
         }
+    }
+
+    @Test
+    fun decision1745_launchMapsStorageRows_areSaidInEveryLanguage_andWired() {
+        val needed = listOf(
+            "storage_maps_heading", "storage_region_taiwan", "storage_layer_2d_fmt", "storage_layer_3d_fmt",
+            "storage_region_total_fmt", "storage_maps_total_fmt", "storage_store_managed", "storage_store_managed_hint",
+            "storage_pressure_low", "storage_pressure_critical",
+        )
+        assertEquals(10, needed.toSet().size)
+        val english = strings("values")
+        for (folder in languages) {
+            val table = strings(folder)
+            for (name in needed) {
+                val text = table[name]
+                assertTrue("$folder lacks $name", text?.isNotBlank() == true)
+                val lower = text!!.lowercase()
+                for (word in listOf("pmtiles", "m3da", ".part", "assetpacks", "mappack", "scene3d", "statfs", "play asset", "maplibre")) {
+                    assertFalse("$folder/$name says $word", lower.contains(word))
+                }
+            }
+            assertEquals(2, arguments(table.getValue("storage_layer_2d_fmt")).size)
+            assertEquals(2, arguments(table.getValue("storage_layer_3d_fmt")).size)
+        }
+        for (folder in languages.drop(1)) {
+            val table = strings(folder)
+            for (name in needed) {
+                assertTrue("$folder/$name is the English", table.getValue(name) != english.getValue(name))
+            }
+        }
+        val panel = source("ui/panels/InteractivePanels.kt")
+        for (name in needed) assertTrue("$name is not shown", panel.contains("R.string.$name"))
+        assertTrue(panel.contains("storageCombined: CombinedMapPackStorageReport? = null,"))
+        assertTrue(panel.contains("CombinedStorageSection(combined = combined"))
+        assertTrue(panel.contains("if (combined.totalRemnantBytes > 0L) {"))
+
+        val screen = source("GameScreen.kt")
+        val leaf = screen.substring(screen.indexOf("private fun SettingsPanelLeaf("), screen.indexOf("private fun bundledAssetSize("))
+        assertTrue(leaf.contains("MapPackStorageAdvisor.inspectCombined("))
+        assertTrue(leaf.contains("MapPackStorageAdvisor.cleanupBasemapRemnants(RegionalBasemapPackLocator.packRoot(filesDir))"))
+        assertTrue(screen.contains("storageCombined = storage.combined,"))
     }
 
     @Test
