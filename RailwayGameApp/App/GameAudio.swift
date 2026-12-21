@@ -106,7 +106,7 @@ final class GameAudio {
     /// to 6 January the winter tune and the theme in turns, the theme
     /// looping otherwise.
     @ObservationIgnored private var musicPlay: MusicPlay?
-    @ObservationIgnored private var musicTrack: MusicTrack?
+    @ObservationIgnored private var musicTrack: GamePresentation.MusicTrack?
     /// Tells this object when a turn of the music has played to its end
     /// (made with the first player).
     @ObservationIgnored private var musicEnd: MusicEnd?
@@ -603,7 +603,7 @@ final class GameAudio {
     /// zone track is bundled for any theme turn (both year-round and
     /// alternating with the winter tune during 1 Dec–6 Jan); falls back
     /// cleanly to ``MusicPlay/track``.
-    private func resolvedMusicTrack(for play: MusicPlay) -> MusicTrack {
+    private func resolvedMusicTrack(for play: MusicPlay) -> GamePresentation.MusicTrack {
         guard play.tune == .theme else { return play.track }
         for candidate in activeMoodPool.bundledTracks {
             if Bundle.main.url(forResource: candidate.name, withExtension: candidate.fileExtension) != nil {
@@ -618,7 +618,7 @@ final class GameAudio {
     /// written for its place and plays at its own speed; slowing it
     /// stretched its harp and piano and made dusk and night sound heavier
     /// on a phone (decision 1088, later).
-    private func musicRate(for play: MusicPlay, track: MusicTrack) -> Float {
+    private func musicRate(for play: MusicPlay, track: GamePresentation.MusicTrack) -> Float {
         play.tune == .theme && track == play.track ? activeMoodPool.profile.tempoRate : 1.0
     }
 
