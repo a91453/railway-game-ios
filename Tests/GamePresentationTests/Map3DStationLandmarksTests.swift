@@ -32,13 +32,10 @@ final class Map3DStationLandmarksTests: XCTestCase {
             "jp-station-shin-tosu",
             // Decision 1778: JR Shin-Shimonoseki Station (Map3DShinShimonosekiStationTests).
             "jp-station-shin-shimonoseki",
-<<<<<<< HEAD
-            // Decision 1788: JR Hyugashi Station (Map3DHyugashiStationTests).
-            "jp-station-hyugashi",
-=======
             // Decision 1780: JR Miyazaki Airport Station (Map3DMiyazakiAirportStationTests).
             "jp-station-miyazaki-airport",
->>>>>>> origin/main
+            // Decision 1788: JR Hyugashi Station (Map3DHyugashiStationTests).
+            "jp-station-hyugashi",
         ])
         XCTAssertNil(Map3DKumamotoStationTower.registration.station)
         XCTAssertEqual(Map3DDuoliangStation.registration.station?.railHeight, 2.5)
