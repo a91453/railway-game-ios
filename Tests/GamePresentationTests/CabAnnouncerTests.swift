@@ -1716,4 +1716,126 @@ final class CabAnnouncerTests: XCTestCase {
             XCTAssertEqual(CabAnnouncer.localizedLineName(of: custom, in: world, for: speech), "我的接駁線")
         }
     }
+
+    // MARK: - Decision 1776 (Hong Kong zh-HK phrasing without Taiwan express suffixes)
+
+    /// Builds a four-station corridor with an optional acquired `realLine` and
+    /// skip-stop `calling` pattern (`[0, 3]` for non-stop, `[0, 1, 3]` for express).
+    private func makeFourStationPatternWorld(
+        anchor: (latitude: Double, longitude: Double),
+        names: (String, String, String, String),
+        lineName: String,
+        realLine: String?,
+        calling: [Int]
+    ) throws -> GameWorld {
+        let base = try makeWorld(width: 700_000, height: 32_768, balance: 100_000_000, speed: .x10)
+        var world = try LineBuilder.line(
+            through: [
+                PlanPoint(x: 20_000, y: 8_192),
+                PlanPoint(x: 220_000, y: 8_192),
+                PlanPoint(x: 420_000, y: 8_192),
+                PlanPoint(x: 620_000, y: 8_192),
+            ],
+            in: base
+        )
+        world.setRealisticOperation(true)
+        world.setGeoAnchor(try XCTUnwrap(GeoAnchor(latitudeDegrees: anchor.latitude, longitudeDegrees: anchor.longitude)))
+        try world.renameStation(StationID(rawValue: 1), to: names.0)
+        try world.renameStation(StationID(rawValue: 2), to: names.1)
+        try world.renameStation(StationID(rawValue: 3), to: names.2)
+        try world.renameStation(StationID(rawValue: 4), to: names.3)
+        let mainLineID = LineID(rawValue: 1)
+        try world.renameLine(mainLineID, to: lineName)
+        if let realLine {
+            try setMinimalRuns(for: mainLineID, in: &world)
+            try world.recordLineAcquisition(line: mainLineID, realLine: realLine, dailyRiders: 10, tier: .metro)
+            try world.setLineRuns(mainLineID, to: [])
+        }
+        let patternIndex = try world.addLinePattern(mainLineID, calling: calling)
+        try world.unassignTrain(Self.trainID)
+        try world.assignTrain(Self.trainID, to: mainLineID, pattern: patternIndex)
+        try world.setLineTrainsInService(
+            mainLineID,
+            to: TrainsInService(peak: 1, offPeak: 1, low: 1),
+            pattern: patternIndex
+        )
+        return world
+    }
+
+    func testHongKongCantoneseAnnouncementsOmitTaiwanExpressSuffixesWhileTaiwanPreservesThem() throws {
+        let hkAnchor = (latitude: 22.2819, longitude: 114.1589)
+        let mtrCases: [(realLine: String, expectedHK: String, stops: (String, String, String, String))] = [
+            ("hkmtr:AEL", "機場快綫", ("香港", "九龍", "青衣", "博覽館")),
+            ("hkmtr:TCL", "東涌綫", ("香港", "青衣", "欣澳", "東涌")),
+            ("hkmtr:SIL", "南港島綫", ("金鐘", "海洋公園", "黃竹坑", "海怡半島")),
+            ("hkmtr:DRL", "迪士尼綫", ("欣澳", "中站甲", "中站乙", "迪士尼")),
+            ("hkmtr:EAL_LMC", "東鐵綫（落馬洲）", ("紅磡", "沙田", "上水", "落馬洲")),
+            ("hkmtr:TKL_LHP", "將軍澳綫（康城）", ("北角", "油塘", "將軍澳", "康城")),
+        ]
+
+        // Both 2-stop non-stop ([0, 3]) and multi-stop express ([0, 1, 3]) in Hong Kong
+        // keep clean MTR Cantonese line names without Taiwan's 「直達車」/「快速列車」.
+        for calling in [[0, 3], [0, 1, 3]] {
+            for item in mtrCases {
+                for uiLang in [DisplayLanguage.traditionalChinese, .english] {
+                    let boughtName = try XCTUnwrap(CabAnnouncer.purchasedName(ofRealLine: item.realLine))(uiLang)
+                    let world = try makeFourStationPatternWorld(
+                        anchor: hkAnchor,
+                        names: item.stops,
+                        lineName: boughtName,
+                        realLine: item.realLine,
+                        calling: calling
+                    )
+                    XCTAssertEqual(RailDiscoveryRegion.detect(for: world), .hongKong)
+                    let announcement = try firstAnnouncement(in: world, language: uiLang)
+                    XCTAssertEqual(announcement.speechLanguages, [.zhHK, .enUS])
+                    let hkSpoken = spokenTexts(announcement, .zhHK)
+                    XCTAssertEqual(hkSpoken, [item.expectedHK], "\(item.realLine) calling=\(calling) ui=\(uiLang)")
+                    for text in hkSpoken {
+                        XCTAssertFalse(text.contains("直達車"), "\(item.realLine): \(text)")
+                        XCTAssertFalse(text.contains("快速列車"), "\(item.realLine): \(text)")
+                    }
+                    XCTAssertTrue(announcement.segments.contains(.phrase(.zhHkGreeting)))
+                    XCTAssertTrue(announcement.segments.contains(.phrase(.zhHkWelcomeAboard)))
+                }
+            }
+
+            // Custom player lines on the Hong Kong map also omit Taiwan's express suffixes in zh-HK.
+            let customHK = try makeFourStationPatternWorld(
+                anchor: hkAnchor,
+                names: ("香港", "九龍", "荃灣", "屯門"),
+                lineName: "西九龍綫",
+                realLine: nil,
+                calling: calling
+            )
+            let customAnnouncement = try firstAnnouncement(in: customHK, language: .traditionalChinese)
+            XCTAssertEqual(spokenTexts(customAnnouncement, .zhHK), ["西九龍綫"])
+        }
+
+        // Taiwan zh-TW announcements preserve both 「直達車」 (non-stop) and 「快速列車」 (express).
+        let twAnchor = (latitude: 25.0478, longitude: 121.5170)
+        let twNonStop = try makeFourStationPatternWorld(
+            anchor: twAnchor,
+            names: ("台北車站", "新北產業園區", "長庚醫院", "機場第一航廈站"),
+            lineName: "桃園機場捷運",
+            realLine: "tymc:A",
+            calling: [0, 3]
+        )
+        let twNonStopAnn = try firstAnnouncement(in: twNonStop, language: .english)
+        XCTAssertEqual(twNonStopAnn.speechLanguages, [.zhTW, .enUS])
+        XCTAssertEqual(spokenTexts(twNonStopAnn, .zhTW), ["桃園機場捷運直達車"])
+        XCTAssertEqual(spokenTexts(twNonStopAnn, .enUS), ["Taoyuan Airport MRT Non-stop"])
+
+        let twExpress = try makeFourStationPatternWorld(
+            anchor: twAnchor,
+            names: ("台北車站", "新北產業園區", "長庚醫院", "機場第一航廈站"),
+            lineName: "桃園機場捷運",
+            realLine: "tymc:A",
+            calling: [0, 1, 3]
+        )
+        let twExpressAnn = try firstAnnouncement(in: twExpress, language: .traditionalChinese)
+        XCTAssertEqual(twExpressAnn.speechLanguages, [.zhTW, .enUS])
+        XCTAssertEqual(spokenTexts(twExpressAnn, .zhTW), ["桃園機場捷運快速列車"])
+        XCTAssertEqual(spokenTexts(twExpressAnn, .enUS), ["Taoyuan Airport MRT Express"])
+    }
 }
