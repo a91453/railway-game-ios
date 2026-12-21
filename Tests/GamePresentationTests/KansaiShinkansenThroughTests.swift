@@ -72,8 +72,10 @@ final class KansaiShinkansenThroughTests: XCTestCase {
         var played = world
         var stuck = 0
         var firstDeadlock = ""
-        for minute in 0..<(24 * 60) {
+        let days = ProcessInfo.processInfo.environment["KANSAI_SHINKANSEN_DAYS"].flatMap { Int($0) } ?? 1
+        for minute in 0..<(24 * 60 * days) {
             try played.advance(ticks: 1)
+            Self.watch(played, minute: minute, lines: [syLine.id, tkLine.id, throughLine.id])
             let dead = played.deadlockedTrains()
             if !dead.isEmpty {
                 stuck += 1
@@ -113,6 +115,11 @@ final class KansaiShinkansenThroughTests: XCTestCase {
     /// runs under the realistic rules with zero Shin-Osaka deadlocks, no
     /// regression against main's pre-existing Kyoto 4-minute congestion
     /// (`min=670`, tracked separately), and every run on both lines sent.
+    /// Decision 1723: with the Sanyo's trains toward Shin-Kobe a headway
+    /// after the others and Shin-Kobe's 06:00 and 06:07:30 still run,
+    /// Shin-Osaka deadlocked seven minutes from 06:18 on every day played;
+    /// `KANSAI_SHINKANSEN_DAYS` plays more days than one (Kyoto's four
+    /// minutes each), and ``watch(_:minute:lines:)`` prints the trains.
     func testTheTokaidoBoughtFirstRunsADay() throws {
         let session = try KansaiRailwaysTests.kansai(flat: false, rules: .realistic)
         _ = try SharedStationLayoutTests.buy([Self.tokaido, Self.sanyo], on: session)
@@ -122,8 +129,10 @@ final class KansaiShinkansenThroughTests: XCTestCase {
         var stuck = 0
         var shinOsakaStuck = 0
         var firstDeadlock = ""
-        for minute in 0..<(24 * 60) {
+        let days = ProcessInfo.processInfo.environment["KANSAI_SHINKANSEN_DAYS"].flatMap { Int($0) } ?? 1
+        for minute in 0..<(24 * 60 * days) {
             try played.advance(ticks: 1)
+            Self.watch(played, minute: minute, lines: lines)
             let dead = played.deadlockedTrains()
             guard !dead.isEmpty else { continue }
             stuck += 1
@@ -151,11 +160,58 @@ final class KansaiShinkansenThroughTests: XCTestCase {
         XCTAssertEqual(shinOsakaStuck, 0, "Shin-Osaka deadlock minutes=\(shinOsakaStuck); first=\(firstDeadlock); \(summary)")
         // Baseline on main before Decision 1415 already reports 4 deadlock
         // minutes at Kyoto (min=670) under this reversed purchase order.
-        XCTAssertLessThanOrEqual(stuck, 4, "deadlock minutes=\(stuck); first=\(firstDeadlock); \(summary)")
+        XCTAssertLessThanOrEqual(stuck, 4 * days, "deadlock minutes=\(stuck); first=\(firstDeadlock); \(summary)")
         for id in lines {
             let line = try XCTUnwrap(played.line(id: id))
             XCTAssertEqual(zip(line.runs, line.runDays).filter { $0.1 != nil }.count, line.runs.count, "\(line.name): \(summary)")
         }
+    }
+
+    /// `KANSAI_SHINKANSEN_WATCH=<from>-<to>` (minutes from the purchase,
+    /// 360 is 06:00 of the first day): each train of the given lines,
+    /// where it stands, what it runs next and whom it waits for, minute
+    /// by minute; `KANSAI_SHINKANSEN_WATCH_LINE` keeps the lines whose
+    /// name holds it. How decision 1723 found what deadlocked Shin-Osaka.
+    static func watch(_ world: GameWorld, minute: Int, lines: [LineID]) {
+        let environment = ProcessInfo.processInfo.environment
+        guard let window = environment["KANSAI_SHINKANSEN_WATCH"]?.split(separator: "-").compactMap({ Int($0) }), window.count == 2,
+              (window[0]...window[1]).contains(minute) else { return }
+        func clock(_ seconds: Int64) -> String {
+            let s = seconds % 86_400
+            return String(format: "%02d:%02d:%02d", Int(s / 3600), Int(s % 3600 / 60), Int(s % 60))
+        }
+        let waits = Dictionary(world.routeWaits().map { ($0.train, $0) }, uniquingKeysWith: { a, _ in a })
+        var text = "WATCH min=\(minute) \(clock(world.clock.now.seconds))\n"
+        for lineID in lines {
+            guard let line = world.line(id: lineID) else { continue }
+            if environment["KANSAI_SHINKANSEN_WATCH_LINE"].map({ !line.name.contains($0) }) ?? false { continue }
+            for id in line.trains {
+                guard let train = world.train(id: id) else { continue }
+                let at = world.stationsStoppedAt(by: id).compactMap { world.station(id: $0)?.name }
+                let edge: String = if case .onEdge(let t, let o)? = train.position { "\(t.edge)\(t.direction == .forward ? "+" : "-")@\(o)" } else { "-" }
+                var wait = waits[id].map { "waits for \(world.train(id: $0.holder)?.name ?? "?") on \($0.contested.prefix(2))" } ?? "no wait"
+                var memo = GameWorld.DirectionMemo()
+                if let departing = world.departureRequest(of: train, memo: &memo) {
+                    if case .held(let by) = world.reservingDeparture(departing, memo: &memo) { wait += " departure held by \(world.train(id: by)?.name ?? "?")" }
+                    if let cut = world.followerCutOff(by: departing, memo: &memo) { wait += " cutting off \(world.train(id: cut)?.name ?? "?")" }
+                }
+                if train.execution == nil, line.hasRuns, let index = world.trains.firstIndex(where: { $0.id == id }), !world.isInDepot(train, of: line) {
+                    var dispatch = GameWorld.DispatchMemo()
+                    if !world.runDepotEntryCandidates(of: line, memo: &dispatch).contains(index) {
+                        wait += " not sent into a depot"
+                    } else if let entry = world.runDepotEntry(of: line, index: index, memo: &dispatch) {
+                        if let leaving = entry.leaving, case .held(let by) = world.reservingDeparture(leaving, memo: &dispatch.directions) {
+                            wait += " way into the depot held by \(world.train(id: by)?.name ?? "?")"
+                        }
+                    } else {
+                        wait += " no way into a depot"
+                    }
+                }
+                let tt = train.timetable.map { "\(world.station(id: $0.station)?.name ?? "?")@\(clock($0.departure.seconds))" }.joined(separator: " ")
+                text += "  \(line.name) \(train.name) on \(edge) at \(at.joined(separator: "/")) exec \(String(describing: train.execution).prefix(60)) dead \(train.isDeadheading) inDepot \(world.isInDepot(train, of: line)) \(wait) edges \(train.movement.edges.dropFirst(train.movement.cursor).prefix(8).map { "\($0)" }.joined(separator: ",")) tt \(tt.prefix(300))\n"
+            }
+        }
+        FileHandle.standardError.write(Data(text.utf8))
     }
 
     /// Decision 1341: the bundle's card counts the
