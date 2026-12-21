@@ -73,6 +73,10 @@ GAME_CALL = 11
 # 20 s more each with the call (386 s in all, a mean of 12.1: 13), the
 # Keihan Main Line's 41 from 2 s fewer to 18 more (616 s, 15.0: 16), the
 # Nankai Main Line's 40 from 2 s fewer to 21 more (656 s, 16.4: 17).
+# Decision 1723, the same way with the lines they are sold with, measured
+# and not taken (`SERVICE`'s note): the Hanshin Namba Line's 10 legs want
+# 15 to 27 s more each (176 s, 17.6: 18), the Kintetsu Namba and Nara
+# Line's 23 from 12 s fewer to 18 more (317 s, 13.8: 14).
 GAME_RUN = {"hanshin:HS": 6, "jrwest:A": 2, "keihan:KH": 5, "nankai:NK": 6}
 
 # Each line's day, by `<system>:<line>`. Every number is this project's
@@ -108,10 +112,42 @@ GAME_RUN = {"hanshin:HS": 6, "jrwest:A": 2, "keihan:KH": 5, "nankai:NK": 6}
 #   next one leaves less the time the line takes, the same at both ends,
 #   and the game turns a train round in two minutes at the least (its
 #   call, the whole minute it is sent on a run at, its call again).
+# - `skip` (decision 1723): seconds of the day at which the line's first
+#   station sends no train, though the headway has one. The trains toward
+#   it are not thinned.
 SERVICE = {
     # Eight an hour all day (`kansai_lines.json`: an estimate, no source
     # counts the hour west of Shin-Osaka).
-    "sanyoshinkansen:SYK": {"first": 6 * 3600, "last": 23 * 3600 + 30 * 60, "peak": 450, "offpeak": 450},
+    # Decision 1723: the trains toward Shin-Kobe leave Shin-Osaka seven
+    # and a half minutes after those from it (`back`), and Shin-Kobe's
+    # first two trains of the day, 06:00 and 06:07:30, are not run
+    # (`skip`): its first is the 06:15. Bought with the Tokaido
+    # Shinkansen, the hourly through train takes this line's :15 from
+    # Shin-Kobe and :30 from Shin-Osaka (`ShinkansenThroughRuns`): with
+    # both ends' trains off together those two were one set's runs one
+    # after the other, the set stood eleven minutes at Shin-Kobe each hour
+    # with nothing to run, was sent 30 km empty to Shin-Osaka's sidings to
+    # clear the platform and back again, and Shin-Osaka was a train short
+    # all day (every other run five to fifteen minutes late, 123 of 246).
+    # What decides the day is its dawn. The line's sidings are at
+    # Shin-Osaka, so each train Shin-Kobe sends before the first one from
+    # Shin-Osaka is there (06:19) is a set brought 30 km. With `back`
+    # alone (the first form of decision 1723) none was late bought with
+    # the Tokaido, but bought after it on its own Shin-Osaka deadlocked
+    # seven minutes from 06:18 every morning: the 06:00 from Shin-Kobe
+    # held the 06:07:30 at Shin-Osaka's platform, and the 06:07:30 from
+    # Shin-Kobe was sent up the other track into that platform. Without
+    # the 06:07:30 from Shin-Kobe alone that order runs, but the line on
+    # its own has three runs late at dawn and bought with the Tokaido one.
+    # Without both, Shin-Osaka's 06:07:30 and 06:15 are away before any
+    # train comes in: no order deadlocks and none of the line's runs is
+    # late (decision 1723 §1's table of the settings measured). One set
+    # stands at Shin-Kobe overnight and three at Shin-Osaka (two and two
+    # before; two empty runs after the last trains bring them over), both
+    # keep their three tracks (`TRACKS_AT_LEAST`), and the day has 280
+    # runs: Shin-Kobe's 06:15 to 23:30, Shin-Osaka's 06:07:30 to 23:37:30.
+    "sanyoshinkansen:SYK": {"first": 6 * 3600, "last": 23 * 3600 + 30 * 60, "peak": 450, "offpeak": 450,
+                            "back": 450, "skip": [6 * 3600, 6 * 3600 + 450]},
     # 11 an hour all day, the count at midday (grade single): every 327 s.
     # The Hikari and Kodama, four an hour, run to Maibara; the Nozomi,
     # the other seven, turn at Kyoto. Not the peak's 17 an hour (every
@@ -188,6 +224,20 @@ SERVICE = {
     # the simple rules).
     "hanshin:HS": {"first": 5 * 3600, "last": 24 * 3600, "peak": 450, "offpeak": 600,
                    "game": GAME_CALL + GAME_RUN["hanshin:HS"], "back": 300},
+    # Decision 1723: the Namba Line and the Kintetsu line keep the staged
+    # times. With the game's station in the Namba Line's (18 s more) its
+    # trains from Osaka-Namba no longer reach Amagasaki 46 s behind a Main
+    # Line train on the track the two share from Daimotsu, and under the
+    # simple rules 2 of its runs left late where 43 had; but it takes
+    # eight sets, four of them at Osaka-Namba overnight with the Kintetsu
+    # line's four on the station's eight tracks, and the last trains in
+    # found no platform (deadlocked from 00:22 until the morning). Seven
+    # sets (its trains toward Amagasaki 90 s after those from it) put
+    # them 134 s ahead of a Main Line train and 66 runs left late. With
+    # 14 s more the Kintetsu line's trains came in on time, and under the
+    # simple rules 82 of its 270 runs then left thirteen minutes late in
+    # the peaks (26 before): the trains Saidaiji Depot sends Osaka-Namba,
+    # 27 km away, are what it waits for (decision 1723's next steps).
     "hanshin:HSN": {"first": 5 * 3600, "last": 24 * 3600, "peak": 450, "offpeak": 600},
     "kintetsu:A": {"first": 5 * 3600, "last": 24 * 3600, "peak": 360, "offpeak": 600},
     # Estimated all-stop equivalents. Nakanoshima combines the two
@@ -251,7 +301,14 @@ GAME_DWELL_LINES = {"hanshin:HS"}
 # not need (measured with 19, 20 and 21: the same day under the realistic
 # rules, 16, 14 and 12 runs late under the simple ones).
 LINE_RECOVERY = {"hanshin:HS": {"大阪梅田": 300, "元町": 220}}
-TRACKS_AT_LEAST = {}
+# Decision 1723: both ends of the Sanyo Shinkansen keep their three
+# tracks. With the trains toward Shin-Kobe a headway after the others
+# and Shin-Kobe's first two not run (`SERVICE`'s `back` and `skip`) the
+# timetable stands the sets otherwise than it did, and the tool would lay
+# the ends by that: both stay as they were laid, so the line's track is
+# `main`'s. (Two tracks at Shin-Osaka is not what deadlocked it bought
+# after the Tokaido: it did with two and with three, decision 1723 §1.)
+TRACKS_AT_LEAST = {"sanyoshinkansen:SYK": {"新神戶": 3, "新大阪": 3}}
 
 TIMES_NOTE = ("No open timetable ({operator} publishes no GTFS and its timetable pages may not be reused): each day's "
               "trips are laid out from headways, first and last trains this project estimated "
@@ -406,7 +463,8 @@ def day_trips(line, service):
 
     out = []
     for at, (a, b) in zip(times, ranges):
-        out.append(trip(list(range(a, b + 1)), at))
+        if at not in service.get("skip", ()):
+            out.append(trip(list(range(a, b + 1)), at))
     back = service.get("back", 0)
     for at, (a, b) in zip(times, ranges):
         out.append(trip(list(range(b, a - 1, -1)), at - sum(hop[shared:b]) + back))
