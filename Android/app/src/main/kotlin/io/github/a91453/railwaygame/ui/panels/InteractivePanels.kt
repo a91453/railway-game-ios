@@ -60,6 +60,9 @@ import io.github.a91453.railwaygame.CLAY_OVERVIEW_DEFAULT
 import io.github.a91453.railwaygame.FeedbackKind
 import io.github.a91453.railwaygame.FeedbackTone
 import io.github.a91453.railwaygame.InteractiveActionFeedback
+import io.github.a91453.railwaygame.LaunchRegions
+import io.github.a91453.railwaygame.RegionPickStatus
+import io.github.a91453.railwaygame.RegionPickerState
 import io.github.a91453.railwaygame.LineDispatchState
 import io.github.a91453.railwaygame.LineSummary
 import io.github.a91453.railwaygame.MapPackStorageSnapshot
@@ -790,6 +793,9 @@ fun SettingsSavesPanelContent(
     onStartTaiwanNewGame: (label: String, managementMode: Boolean) -> Unit,
     onDismissFeedback: () -> Unit,
     onClose: () -> Unit,
+    /** Decision 1741: the five launch maps and what the player owns; `null` keeps the Taiwan row alone. */
+    regionPicker: RegionPickerState? = null,
+    onStartRegionNewGame: (label: String, regionId: String, managementMode: Boolean) -> Unit = { _, _, _ -> },
     /** Decision 1712 (YEO-4): the 3D map's clay overview, under the 3D display choices. */
     clayOverview: Boolean = CLAY_OVERVIEW_DEFAULT,
     onClayOverviewChange: (Boolean) -> Unit = {},
@@ -1137,14 +1143,22 @@ fun SettingsSavesPanelContent(
                     modifier = tileModifier,
                 )
             }
-            NewGameLauncherRow(
-                title = taiwanTitle,
-                subtitle = stringResource(
-                    if (newGameManaged) R.string.new_game_taiwan_sub else R.string.new_game_taiwan_free_sub,
-                ),
-                actionLabel = stringResource(R.string.new_game_start_action),
-                onStart = { onStartTaiwanNewGame(taiwanTitle, newGameManaged) },
-            )
+            if (regionPicker == null) {
+                NewGameLauncherRow(
+                    title = taiwanTitle,
+                    subtitle = stringResource(
+                        if (newGameManaged) R.string.new_game_taiwan_sub else R.string.new_game_taiwan_free_sub,
+                    ),
+                    actionLabel = stringResource(R.string.new_game_start_action),
+                    onStart = { onStartTaiwanNewGame(taiwanTitle, newGameManaged) },
+                )
+            } else {
+                RegionPickerSection(
+                    picker = regionPicker,
+                    managementMode = newGameManaged,
+                    onStart = onStartRegionNewGame,
+                )
+            }
         } else if (selectedTab == SETTINGS_TAB_SOURCES) {
             SourcesPrivacyTabContent()
         } else {
@@ -1673,12 +1687,88 @@ private fun CompactActionPill(
     }
 }
 
+/** Decision 1741: the player-facing name of a launch map. */
+internal fun regionNameRes(regionId: String): Int = when (regionId) {
+    "hongKong" -> R.string.region_pick_name_hongkong
+    "fukuoka" -> R.string.region_pick_name_fukuoka
+    "jp-kansai" -> R.string.region_pick_name_kansai
+    "rovaniemi" -> R.string.region_pick_name_rovaniemi
+    else -> R.string.region_pick_name_taiwan
+}
+
+/**
+ * Decision 1741: a new game on any of the five launch maps. Rovaniemi is always
+ * free; with no free map chosen, the first paid map started becomes it (a second
+ * tap confirms, since the choice is kept); the others then wait for Unlock All Maps.
+ */
+@Composable
+private fun RegionPickerSection(
+    picker: RegionPickerState,
+    managementMode: Boolean,
+    onStart: (label: String, regionId: String, managementMode: Boolean) -> Unit,
+) {
+    val c = AlongTheme.colors
+    var confirmingFreePick by remember { mutableStateOf<String?>(null) }
+    Text(
+        text = stringResource(R.string.region_pick_heading),
+        color = c.textSecondary,
+        style = AlongTheme.typography.microLabel,
+    )
+    for (row in picker.rows) {
+        val title = stringResource(regionNameRes(row.regionId))
+        val subtitle = stringResource(
+            when (row.status) {
+                RegionPickStatus.ALWAYS_FREE -> R.string.region_pick_always_free
+                RegionPickStatus.OWNED -> R.string.region_pick_owned
+                RegionPickStatus.FREE_PICK_AVAILABLE -> R.string.region_pick_free_first
+                RegionPickStatus.LOCKED -> R.string.region_pick_locked
+            },
+        )
+        val confirming = confirmingFreePick == row.regionId
+        val actionLabel = stringResource(
+            when {
+                row.status == RegionPickStatus.LOCKED -> R.string.region_pick_locked_action
+                row.status != RegionPickStatus.FREE_PICK_AVAILABLE -> R.string.new_game_start_action
+                confirming -> R.string.region_pick_confirm_free
+                else -> R.string.region_pick_start_free
+            },
+        )
+        NewGameLauncherRow(
+            title = title,
+            subtitle = subtitle,
+            actionLabel = actionLabel,
+            enabled = row.canStart,
+            onStart = {
+                if (row.status == RegionPickStatus.FREE_PICK_AVAILABLE && !confirming) {
+                    confirmingFreePick = row.regionId
+                } else {
+                    confirmingFreePick = null
+                    onStart(title, row.regionId, managementMode)
+                }
+            },
+        )
+    }
+    val chosen = picker.chosenFreeMap
+    if (chosen != null && !picker.unlockedAll) {
+        Text(
+            text = stringResource(
+                R.string.region_pick_unlock_note_fmt,
+                stringResource(regionNameRes(LaunchRegions.regionIdOf(chosen))),
+            ),
+            color = c.textTertiary,
+            style = AlongTheme.typography.microLabel,
+        )
+    }
+}
+
 @Composable
 private fun NewGameLauncherRow(
     title: String,
     subtitle: String,
     actionLabel: String,
     onStart: () -> Unit,
+    /** Decision 1741: a map not yet owned shows why instead of a start button. */
+    enabled: Boolean = true,
 ) {
     val c = AlongTheme.colors
     val policy = rememberPanelLayoutPolicy()
@@ -1716,13 +1806,21 @@ private fun NewGameLauncherRow(
                 }
             },
         ) {
-            CompactActionPill(
-                label = actionLabel,
-                accent = c.accentTeal,
-                bg = c.accentTeal.copy(alpha = 0.14f),
-                onClick = onStart,
-                modifier = if (policy.stackTrailingContent) Modifier.fillMaxWidth() else Modifier,
-            )
+            if (enabled) {
+                CompactActionPill(
+                    label = actionLabel,
+                    accent = c.accentTeal,
+                    bg = c.accentTeal.copy(alpha = 0.14f),
+                    onClick = onStart,
+                    modifier = if (policy.stackTrailingContent) Modifier.fillMaxWidth() else Modifier,
+                )
+            } else {
+                Text(
+                    text = actionLabel,
+                    color = c.textTertiary,
+                    style = AlongTheme.typography.chipLabel.copy(fontWeight = FontWeight.Bold),
+                )
+            }
         }
     }
 }

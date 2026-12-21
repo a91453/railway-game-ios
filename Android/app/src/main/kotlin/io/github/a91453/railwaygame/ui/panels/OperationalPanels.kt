@@ -55,6 +55,7 @@ import io.github.a91453.railwaygame.FreightTonnageCardState
 import io.github.a91453.railwaygame.FreightTonnagePresenter
 import io.github.a91453.railwaygame.LineCapacityPresenter
 import io.github.a91453.railwaygame.LineSpecialAdvisorInputs
+import io.github.a91453.railwaygame.LiveAdvisorInputs
 import io.github.a91453.railwaygame.StationDwellPresenter
 import io.github.a91453.railwaygame.DiagramAnomalyPresenter
 import io.github.a91453.railwaygame.DiagramStopInput
@@ -1195,15 +1196,24 @@ private fun LineSpecialAdvisorsLeaf(
     }
     val located = remember(detail.stops, stations) { detail.stops.mapNotNull { stations.getOrNull(it.stationIndex) } }
 
-    val capacity = remember(line, located) { LineCapacityPresenter.present(line, located.map { it.name }) }
+    // Decision 1741: GameCore's journey of the line and its freight loads when the world gives them.
+    val live = liveAdvisorTelemetry()
+    val liveCapacity = LiveAdvisorInputs.lineCapacity(line, live?.lineCapacity)
+    val capacity = remember(line, located, liveCapacity) {
+        LineCapacityPresenter.present(line, located.map { it.name }, liveCapacity)
+    }
     capacity?.let { LineCapacityCard(state = it) }
 
-    val freight = remember(line, cars, region, locale) {
-        LineSpecialAdvisorInputs.freight(line, cars, region)?.let { FreightTonnagePresenter.present(it, language) }
+    val liveFreight = LiveAdvisorInputs.freightLine(line, live?.airFreight)
+    val freight = remember(line, cars, region, locale, liveFreight) {
+        LineSpecialAdvisorInputs.freight(line, cars, region, liveFreight)?.let { FreightTonnagePresenter.present(it, language) }
     }
     if (freight != null && freight != FreightTonnageCardState.Hidden) {
         FreightTonnageShuntingCard(state = freight)
-        AdvisorCaption(stringResource(R.string.freight_cargo_assumed), c.textTertiary)
+        AdvisorCaption(
+            stringResource(if (liveFreight != null) R.string.live_freight_note else R.string.freight_cargo_assumed),
+            c.textTertiary,
+        )
     }
 
     val signal = remember(located, region, locale) {
@@ -1592,7 +1602,9 @@ private fun StationDetailContent(
         holiday?.let { StationHolidayOpsCard(state = it) }
 
         // Decision 1734: one door's dwell at the next train, wider or with doors on both sides (iOS decision 1314).
-        val dwell = remember(detail) { StationDwellPresenter.present(detail) }
+        // Decision 1741: the station's own next train and waiting riders when the world gives them.
+        val liveDwell = liveAdvisorTelemetry()?.stationDwell
+        val dwell = remember(detail, liveDwell) { StationDwellPresenter.present(detail, liveDwell) }
         dwell?.let { StationDwellCard(state = it) }
 
         // Live PIDS Upcoming Arrivals

@@ -668,6 +668,91 @@ static jint car_poses_3d_v1(
     return (jint)status;
 }
 
+// Decision 1736 / 1738: a JSON snapshot under decision 1736's buffer
+// convention, asked twice: its length first, then the whole of it into a
+// buffer one byte longer. NULL when GameCore has none, it grew between the
+// two calls, or memory ran out.
+static jbyteArray json_bytes(JNIEnv *env, const char *buf, int32_t written, int32_t capacity) {
+    if (written < 0 || written >= capacity) return NULL;
+    jbyteArray result = (*env)->NewByteArray(env, (jsize)written);
+    if (result != NULL && written > 0) {
+        (*env)->SetByteArrayRegion(env, result, 0, (jsize)written, (const jbyte *)buf);
+    }
+    return result;
+}
+
+static char *json_buffer(int32_t needed) {
+    if (needed < 0 || needed == INT32_MAX) return NULL;
+    return malloc((size_t)needed + 1);
+}
+
+static jbyteArray line_capacity_json(JNIEnv *env, jclass type, jlong world, jint line_index) {
+    (void)type;
+    int32_t needed = rg_world_line_capacity_json(world_of(world), line_index, NULL, 0);
+    char *buf = json_buffer(needed);
+    if (buf == NULL) return NULL;
+    int32_t written = rg_world_line_capacity_json(world_of(world), line_index, buf, needed + 1);
+    jbyteArray result = json_bytes(env, buf, written, needed + 1);
+    free(buf);
+    return result;
+}
+
+static jbyteArray station_dwell_json(JNIEnv *env, jclass type, jlong world, jint station_index) {
+    (void)type;
+    int32_t needed = rg_world_station_dwell_json(world_of(world), station_index, NULL, 0);
+    char *buf = json_buffer(needed);
+    if (buf == NULL) return NULL;
+    int32_t written = rg_world_station_dwell_json(world_of(world), station_index, buf, needed + 1);
+    jbyteArray result = json_bytes(env, buf, written, needed + 1);
+    free(buf);
+    return result;
+}
+
+static jbyteArray bus_routes_json(JNIEnv *env, jclass type, jlong world) {
+    (void)type;
+    int32_t needed = rg_world_bus_routes_json(world_of(world), NULL, 0);
+    char *buf = json_buffer(needed);
+    if (buf == NULL) return NULL;
+    int32_t written = rg_world_bus_routes_json(world_of(world), buf, needed + 1);
+    jbyteArray result = json_bytes(env, buf, written, needed + 1);
+    free(buf);
+    return result;
+}
+
+static jbyteArray air_freight_json(JNIEnv *env, jclass type, jlong world) {
+    (void)type;
+    int32_t needed = rg_world_air_freight_json(world_of(world), NULL, 0);
+    char *buf = json_buffer(needed);
+    if (buf == NULL) return NULL;
+    int32_t written = rg_world_air_freight_json(world_of(world), buf, needed + 1);
+    jbyteArray result = json_bytes(env, buf, written, needed + 1);
+    free(buf);
+    return result;
+}
+
+// 0 for no code, a map the game does not sell, or a world GameCore refused,
+// as create_taiwan_new_world.
+static jlong create_region_new_world(JNIEnv *env, jclass type, jstring region_key, jboolean management_mode) {
+    (void)type;
+    if (region_key == NULL) return 0;
+    const char *key = (*env)->GetStringUTFChars(env, region_key, NULL);
+    if (key == NULL) return 0;
+    void *world = rg_world_create_region_new(key, management_mode ? 1 : 0);
+    (*env)->ReleaseStringUTFChars(env, region_key, key);
+    return (jlong)(intptr_t)world;
+}
+
+static jbyteArray supported_regions_json(JNIEnv *env, jclass type) {
+    (void)type;
+    int32_t needed = rg_world_supported_regions_json(NULL, 0);
+    char *buf = json_buffer(needed);
+    if (buf == NULL) return NULL;
+    int32_t written = rg_world_supported_regions_json(buf, needed + 1);
+    jbyteArray result = json_bytes(env, buf, written, needed + 1);
+    free(buf);
+    return result;
+}
+
 static const JNINativeMethod methods[] = {
     {"load", "([B)J", (void *)load},
     {"free", "(J)V", (void *)release},
@@ -710,6 +795,12 @@ static const JNINativeMethod methods[] = {
     {"region", "(J[J)[B", (void *)region},
     {"regionPortal", "(JI[D)[B", (void *)region_portal},
     {"carPoses3DV1", "(J[IIJLjava/nio/ByteBuffer;Ljava/nio/ByteBuffer;[J)I", (void *)car_poses_3d_v1},
+    {"lineCapacityJson", "(JI)[B", (void *)line_capacity_json},
+    {"stationDwellJson", "(JI)[B", (void *)station_dwell_json},
+    {"busRoutesJson", "(J)[B", (void *)bus_routes_json},
+    {"airFreightJson", "(J)[B", (void *)air_freight_json},
+    {"createRegionNewWorld", "(Ljava/lang/String;Z)J", (void *)create_region_new_world},
+    {"supportedRegionsJson", "()[B", (void *)supported_regions_json},
 };
 
 JNIEXPORT jint JNI_OnLoad(JavaVM *vm, void *reserved) {

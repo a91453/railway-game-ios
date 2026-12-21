@@ -109,6 +109,7 @@ import io.github.a91453.railwaygame.ui.panels.FinancePanelLeaf
 import io.github.a91453.railwaygame.ui.panels.FleetOverviewContent
 import io.github.a91453.railwaygame.ui.panels.FinanceStatusPillLeaf
 import io.github.a91453.railwaygame.ui.panels.LinesPanelLeaf
+import io.github.a91453.railwaygame.ui.panels.LocalLiveAdvisorTelemetry
 import io.github.a91453.railwaygame.ui.panels.SETTINGS_TAB_SOURCES
 import io.github.a91453.railwaygame.ui.panels.SettingsSavesPanelContent
 import io.github.a91453.railwaygame.ui.panels.StationPanelLeaf
@@ -139,6 +140,13 @@ private sealed interface PendingWorldSwitch {
     class LoadSave(val slot: SaveSlotSummary) : PendingWorldSwitch
     class FreshDemo(val label: String) : PendingWorldSwitch
     class TaiwanNewGame(val label: String, val managementMode: Boolean) : PendingWorldSwitch
+    /** Decision 1741: one of the five launch maps; [claimedFreeMap] is recorded once its world opens. */
+    class RegionNewGame(
+        val label: String,
+        val regionId: String,
+        val managementMode: Boolean,
+        val claimedFreeMap: IapRegion?,
+    ) : PendingWorldSwitch
 }
 
 /**
@@ -198,6 +206,9 @@ private class OperationalHudProps(
     val trainLiveryChoices: Map<String, TrainLiveryChoice> = emptyMap(),
     val onChooseTrainLivery: (String, TrainLiveryChoice) -> Unit = { _, _ -> },
     val onResetTrainLiveries: () -> Unit = {},
+    /** Decision 1741: the new-game map picker of the settings panel. */
+    val regionPicker: RegionPickerState? = null,
+    val onStartRegionNewGame: (String, String, Boolean) -> Unit = { _, _, _ -> },
 )
 
 /**
@@ -346,6 +357,20 @@ fun GameScreen(
     }
     // Decision 1703: which settings tab opens; the 3D map's OpenStreetMap credit opens the sources tab.
     var settingsInitialTab by remember { mutableIntStateOf(0) }
+    // Decision 1741: the five launch maps (GameCore's list, else decision 1738's own) and the
+    // free first map kept on the device (decision 1672's first layer); no store is wired yet.
+    val launchRegions = remember(inspectionMode) {
+        if (inspectionMode) LaunchRegions.FALLBACK else LaunchRegions.load { GameCoreNative.supportedRegionsJson() }
+    }
+    var starterFreeMap by remember { mutableStateOf(miniMapPrefs?.loadStarterFreeMap()) }
+    val regionEntitlement = RegionEntitlement(chosenFreeMap = starterFreeMap, unlockedAll = false)
+    val regionPicker = remember(launchRegions, regionEntitlement) { NewRegionPicker.state(launchRegions, regionEntitlement) }
+    val recordFreeMap: (IapRegion) -> Unit = { region ->
+        if (starterFreeMap == null) {
+            starterFreeMap = region
+            miniMapPrefs?.saveStarterFreeMap(region)
+        }
+    }
     val performWorldSwitch: (PendingWorldSwitch, String?) -> Unit = { request, saveFirstAs ->
         resetSelectionForWorldSwap()
         when (request) {
@@ -355,6 +380,13 @@ fun GameScreen(
                 session.startFreshDemo(request.label, saveFirstAs = saveFirstAs)
             is PendingWorldSwitch.TaiwanNewGame ->
                 session.startTaiwanNewGame(request.label, managementMode = request.managementMode, saveFirstAs = saveFirstAs)
+            is PendingWorldSwitch.RegionNewGame ->
+                session.startRegionNewGame(
+                    request.label,
+                    request.regionId,
+                    managementMode = request.managementMode,
+                    saveFirstAs = saveFirstAs,
+                ) { request.claimedFreeMap?.let(recordFreeMap) }
         }
     }
     val requestWorldSwitch: (PendingWorldSwitch) -> Unit = { request ->
@@ -364,6 +396,17 @@ fun GameScreen(
             performWorldSwitch(request, null)
         }
     }
+    // Decision 1741: a locked map starts nothing (the picker shows it locked); an unknown one neither.
+    val startRegionNewGame: (String, String, Boolean) -> Unit = { label, regionId, managementMode ->
+        val decision = NewRegionPicker.decide(regionId, regionEntitlement)
+        if (decision is RegionLaunchDecision.Launch) {
+            requestWorldSwitch(
+                PendingWorldSwitch.RegionNewGame(label, decision.regionId, managementMode, decision.claimedFreeMap),
+            )
+        }
+    }
+    // Decision 1741: the advisor cards read GameCore's live snapshots through LocalLiveAdvisorTelemetry.
+    val advisorTelemetryState = session.advisorTelemetry.collectAsStateWithLifecycle()
 
     // Decision 1421: the game drew a frame and ran on for a while, so the save
     // it opened did not end the app; the cold start's mark goes.
@@ -635,83 +678,87 @@ fun GameScreen(
                     camera2DRequests = map2DCameraRequests,
                 )
 
-                GameHudOverlay(
-                    frameFlow = session.frame,
-                    stats3dFlow = stats3dFlow,
-                    speed = speed,
-                    mode = mode,
-                    preset = preset,
-                    activePanel = activePanel,
-                    themePreference = themePreference,
-                    lowPower3D = lowPower3D,
-                    renderTier = renderTier,
-                    showDevTelemetry = showDevTelemetry,
-                    clayOverview = clayOverview,
-                    onClayOverviewChange = setClayOverview,
-                    trainLiveryChoices = trainLiveryChoices,
-                    onChooseTrainLivery = chooseTrainLivery,
-                    onResetTrainLiveries = resetTrainLiveries,
-                    hudHidden = hudHidden,
-                    isFollowingTrain = isFollowingTrain,
-                    followedTrainId = followedTrainId,
-                    stations = current.map.stations,
-                    economyFlow = session.economy,
-                    linesFlow = session.lines,
-                    lineDetailFlow = session.selectedLineDetail,
-                    lineDispatchFlow = session.selectedLineDispatch,
-                    stationDetailFlow = session.selectedStationDetail,
-                    buyableLinesFlow = session.buyableLines,
-                    saveSlotsFlow = session.saveSlots,
-                    actionFeedbackFlow = session.actionFeedback,
-                    followedTrainFlow = session.followedTrain,
-                    trainLinesFlow = session.trainLines,
-                    selectedLineIndex = selectedLineIndex,
-                    selectedStationIndex = selectedStationIndex,
-                    settingsInitialTab = settingsInitialTab,
-                    onSelectLine = selectLine,
-                    onSelectStation = selectStation,
-                    onOpenLineFromStation = openLineFromStation,
-                    onOpenStationFromLine = openStationFromMapOrLine,
-                    onFocusStation3D = focusStationIn3D,
-                    onBuyCatalogLine = { key, name -> session.buyCatalogLine(key, name) },
-                    onSetLineOperating = { idx, op, name -> session.setLineOperating(idx, op, name) },
-                    onAddTrainToLine = { idx, name -> session.addTrainToLine(idx, name) },
-                    onRemoveTrainFromLine = { idx, name -> session.removeTrainFromLine(idx, name) },
-                    onSetLineHeadway = { idx, mins, name -> session.setLineHeadway(idx, mins, name) },
-                    onSaveCurrentGame = { slotName, isAutosave -> session.saveCurrentGame(slotName, isAutosave) },
-                    onLoadSaveSlot = { slot -> requestWorldSwitch(PendingWorldSwitch.LoadSave(slot)) },
-                    onDeleteSaveSlot = { slot -> session.deleteSaveSlot(slot) },
-                    onStartFreshDemo = { label -> requestWorldSwitch(PendingWorldSwitch.FreshDemo(label)) },
-                    onStartTaiwanNewGame = { label, managementMode ->
-                        requestWorldSwitch(PendingWorldSwitch.TaiwanNewGame(label, managementMode))
-                    },
-                    onDismissFeedback = { session.clearActionFeedback() },
-                    onSpeed = setSpeedTrackingLast,
-                    onPreset = selectPreset,
-                    onTogglePanel = togglePanel,
-                    onClosePanel = { activePanel = HudPanel.NONE },
-                    onToggleFollow = toggleFollow,
-                    onFollowTrain = followTrainById,
-                    onStopFollow = stopFollow,
-                    onThemePreferenceChange = onThemePreferenceChange,
-                    onLowPower3DChange = { eco ->
-                        updateRenderTier(if (eco) RenderTier3D.LOW_POWER else RenderTier3D.AUTO)
-                    },
-                    onRenderTierChange = updateRenderTier,
-                    onShowDevTelemetryChange = { enabled ->
-                        showDevTelemetry = enabled
-                        onShowDevTelemetryChange(enabled)
-                    },
-                    onLegacy2DChange = { use2d ->
-                        mode = if (use2d) ViewMode.MAP_2D else ViewMode.MAP_3D
-                    },
-                    onHideHud = {
-                        activePanel = HudPanel.NONE
-                        hudHidden = true
-                    },
-                    onShowHud = { hudHidden = false },
-                    onCameraFramingShiftChange = { cameraFramingShift = it },
-                )
+                CompositionLocalProvider(LocalLiveAdvisorTelemetry provides advisorTelemetryState) {
+                    GameHudOverlay(
+                        frameFlow = session.frame,
+                        stats3dFlow = stats3dFlow,
+                        speed = speed,
+                        mode = mode,
+                        preset = preset,
+                        activePanel = activePanel,
+                        themePreference = themePreference,
+                        lowPower3D = lowPower3D,
+                        renderTier = renderTier,
+                        showDevTelemetry = showDevTelemetry,
+                        clayOverview = clayOverview,
+                        onClayOverviewChange = setClayOverview,
+                        trainLiveryChoices = trainLiveryChoices,
+                        onChooseTrainLivery = chooseTrainLivery,
+                        onResetTrainLiveries = resetTrainLiveries,
+                        regionPicker = regionPicker,
+                        onStartRegionNewGame = startRegionNewGame,
+                        hudHidden = hudHidden,
+                        isFollowingTrain = isFollowingTrain,
+                        followedTrainId = followedTrainId,
+                        stations = current.map.stations,
+                        economyFlow = session.economy,
+                        linesFlow = session.lines,
+                        lineDetailFlow = session.selectedLineDetail,
+                        lineDispatchFlow = session.selectedLineDispatch,
+                        stationDetailFlow = session.selectedStationDetail,
+                        buyableLinesFlow = session.buyableLines,
+                        saveSlotsFlow = session.saveSlots,
+                        actionFeedbackFlow = session.actionFeedback,
+                        followedTrainFlow = session.followedTrain,
+                        trainLinesFlow = session.trainLines,
+                        selectedLineIndex = selectedLineIndex,
+                        selectedStationIndex = selectedStationIndex,
+                        settingsInitialTab = settingsInitialTab,
+                        onSelectLine = selectLine,
+                        onSelectStation = selectStation,
+                        onOpenLineFromStation = openLineFromStation,
+                        onOpenStationFromLine = openStationFromMapOrLine,
+                        onFocusStation3D = focusStationIn3D,
+                        onBuyCatalogLine = { key, name -> session.buyCatalogLine(key, name) },
+                        onSetLineOperating = { idx, op, name -> session.setLineOperating(idx, op, name) },
+                        onAddTrainToLine = { idx, name -> session.addTrainToLine(idx, name) },
+                        onRemoveTrainFromLine = { idx, name -> session.removeTrainFromLine(idx, name) },
+                        onSetLineHeadway = { idx, mins, name -> session.setLineHeadway(idx, mins, name) },
+                        onSaveCurrentGame = { slotName, isAutosave -> session.saveCurrentGame(slotName, isAutosave) },
+                        onLoadSaveSlot = { slot -> requestWorldSwitch(PendingWorldSwitch.LoadSave(slot)) },
+                        onDeleteSaveSlot = { slot -> session.deleteSaveSlot(slot) },
+                        onStartFreshDemo = { label -> requestWorldSwitch(PendingWorldSwitch.FreshDemo(label)) },
+                        onStartTaiwanNewGame = { label, managementMode ->
+                            requestWorldSwitch(PendingWorldSwitch.TaiwanNewGame(label, managementMode))
+                        },
+                        onDismissFeedback = { session.clearActionFeedback() },
+                        onSpeed = setSpeedTrackingLast,
+                        onPreset = selectPreset,
+                        onTogglePanel = togglePanel,
+                        onClosePanel = { activePanel = HudPanel.NONE },
+                        onToggleFollow = toggleFollow,
+                        onFollowTrain = followTrainById,
+                        onStopFollow = stopFollow,
+                        onThemePreferenceChange = onThemePreferenceChange,
+                        onLowPower3DChange = { eco ->
+                            updateRenderTier(if (eco) RenderTier3D.LOW_POWER else RenderTier3D.AUTO)
+                        },
+                        onRenderTierChange = updateRenderTier,
+                        onShowDevTelemetryChange = { enabled ->
+                            showDevTelemetry = enabled
+                            onShowDevTelemetryChange(enabled)
+                        },
+                        onLegacy2DChange = { use2d ->
+                            mode = if (use2d) ViewMode.MAP_2D else ViewMode.MAP_3D
+                        },
+                        onHideHud = {
+                            activePanel = HudPanel.NONE
+                            hudHidden = true
+                        },
+                        onShowHud = { hudHidden = false },
+                        onCameraFramingShiftChange = { cameraFramingShift = it },
+                    )
+                }
 
                 notice?.let { shown ->
                     SessionNoticeCard(
@@ -1159,6 +1206,8 @@ fun GameHudOverlay(
     trainLiveryChoices: Map<String, TrainLiveryChoice> = emptyMap(),
     onChooseTrainLivery: (String, TrainLiveryChoice) -> Unit = { _, _ -> },
     onResetTrainLiveries: () -> Unit = {},
+    regionPicker: RegionPickerState? = null,
+    onStartRegionNewGame: (String, String, Boolean) -> Unit = { _, _, _ -> },
     onSelectLine: (Int?) -> Unit = {},
     onSelectStation: (Int?) -> Unit = {},
     onOpenLineFromStation: (Int) -> Unit = { idx -> onSelectLine(idx) },
@@ -1231,6 +1280,8 @@ fun GameHudOverlay(
         trainLiveryChoices = trainLiveryChoices,
         onChooseTrainLivery = onChooseTrainLivery,
         onResetTrainLiveries = onResetTrainLiveries,
+        regionPicker = regionPicker,
+        onStartRegionNewGame = onStartRegionNewGame,
     )
 
     AlongSafeHudBox(simulatedSafePadding = simulatedSafePadding) {
@@ -2992,6 +3043,8 @@ private fun PanelBody(
                 liveryChoices = ops.trainLiveryChoices,
                 onChooseTrainLivery = ops.onChooseTrainLivery,
                 onResetTrainLiveries = ops.onResetTrainLiveries,
+                regionPicker = ops.regionPicker,
+                onStartRegionNewGame = ops.onStartRegionNewGame,
             )
         }
         HudPanel.NONE -> Unit

@@ -486,4 +486,21 @@
     <string name="air_estimate_note">One aircraft’s example day. Nothing in the game changes.</string>
     <string name="freight_cargo_assumed">Cargo weight not known yet: worked out for empty wagons.</string>
     <string name="signal_corridor_assumed">Worked out on the line’s longest gap between stops, as single track.</string>
+    <string name="live_air_route_note">Your busiest air route today, flown out and back from when its airport opens.</string>
+    <string name="live_bus_route_note">Your busiest bus route today: its length, departures and buses.</string>
+    <string name="live_freight_note">The line’s most loaded train and its cargo right now.</string>
+    <string name="region_pick_heading">Choose a map</string>
+    <string name="region_pick_name_taiwan">Taiwan</string>
+    <string name="region_pick_name_hongkong">Hong Kong</string>
+    <string name="region_pick_name_fukuoka">Kyushu &amp; Yamaguchi</string>
+    <string name="region_pick_name_kansai">Kansai</string>
+    <string name="region_pick_name_rovaniemi">Rovaniemi</string>
+    <string name="region_pick_always_free">Always free</string>
+    <string name="region_pick_owned">Ready to play</string>
+    <string name="region_pick_free_first">Free first map: the first one you start stays free</string>
+    <string name="region_pick_locked">Opens with Unlock All Maps</string>
+    <string name="region_pick_unlock_note_fmt">Your free map is %1$s. Unlock All Maps opens every map, and your saves stay as they are.</string>
+    <string name="region_pick_start_free">Start free</string>
+    <string name="region_pick_confirm_free">Tap again to keep this map</string>
+    <string name="region_pick_locked_action">Locked</string>
 </resources>

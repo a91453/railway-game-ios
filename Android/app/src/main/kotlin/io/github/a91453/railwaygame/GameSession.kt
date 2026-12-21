@@ -305,6 +305,13 @@ class GameSession(
      * Decision 1421: the line index of each train on the track, by the train's
      * number ([TrainLineDirectory]); a train not in it has not been asked yet.
      */
+    /**
+     * Decision 1741: GameCore's read-only advisor snapshots (decision 1736) for the
+     * selected line and station, the bus routes and the airports and freight lines,
+     * read on the GameCore thread with the panels' data; `null` while none was read.
+     */
+    private val _advisorTelemetry = MutableStateFlow<LiveAdvisorTelemetry?>(null)
+    val advisorTelemetry: StateFlow<LiveAdvisorTelemetry?> = _advisorTelemetry
     private val _trainLines = MutableStateFlow<Map<Long, Int>>(emptyMap())
     val trainLines: StateFlow<Map<Long, Int>> = _trainLines
     private val trainLineDirectory = TrainLineDirectory()
@@ -721,6 +728,34 @@ class GameSession(
         }
     }
 
+    /**
+     * Decision 1741: starts a fresh game on one of decision 1738's five launch maps
+     * ([LaunchRegions.IDS]) in management mode or free play. A map the game does not
+     * sell opens nothing and says the game could not start. Whether the player may
+     * start it ([NewRegionPicker.decide]) is asked before; [onStarted] runs once the
+     * world is open (the free first map is recorded then).
+     * Decision 1421: [saveFirstAs] as for [loadSaveSlot].
+     */
+    fun startRegionNewGame(
+        label: String,
+        regionId: String,
+        managementMode: Boolean = true,
+        saveFirstAs: String? = null,
+        onStarted: (() -> Unit)? = null,
+    ) {
+        startNewWorld(label, saveFirstAs, onStarted) {
+            if (regionId !in LaunchRegions.IDS) {
+                null
+            } else {
+                try {
+                    GameCoreNative.createRegionNewWorld(regionId, managementMode)
+                } catch (_: LinkageError) {
+                    null
+                }
+            }
+        }
+    }
+
     private fun startNewWorld(label: String, saveFirstAs: String?, onStarted: (() -> Unit)?, create: () -> Long?) {
         enqueueCommand { ctx ->
             val outcome = switchWorld(
@@ -1058,6 +1093,16 @@ class GameSession(
         } else {
             null
         }
+
+        // Decision 1741: the advisor cards' live snapshots of the same moment.
+        _advisorTelemetry.value = LiveAdvisorTelemetryReader.read(
+            lineIndex = lineIdx?.takeIf { it in linesSnapshot.indices },
+            stationIndex = stationIdx?.takeIf { it in stations.indices }?.let { stations[it].index },
+            lineCapacity = { GameCoreNative.lineCapacityJson(world, it) },
+            stationDwell = { GameCoreNative.stationDwellJson(world, it) },
+            busRoutes = { GameCoreNative.busRoutesJson(world) },
+            airFreight = { GameCoreNative.airFreightJson(world) },
+        )
 
         if (includeCatalog || _buyableLines.value.isEmpty()) {
             refreshCatalogLines(world)

@@ -10,9 +10,12 @@ import java.util.Locale
  * every number is decided here; the cards ([io.github.a91453.railwaygame.ui.panels.LineCapacityCard]
  * and the rest) only lay the states out with the three languages' strings.
  *
- * Android has no JNI yet for a line's journey, a station's doors, the bus
- * routes or the airports' rotations, so each card is worked out from what
- * the panels already read, and says it is an estimate.
+ * Decision 1741: when GameCore's read-only snapshots of decision 1736 are
+ * there ([LiveAdvisorTelemetry]), each card uses the live world: the line's
+ * journey, the station's next train, the busiest bus route, the busiest air
+ * route and the freight line's loads. Without them (a new, empty world, or
+ * no native library) each card is worked out from what the panels already
+ * read, and says it is an estimate.
  */
 
 // MARK: - Line capacity (iOS decision 1315)
@@ -126,6 +129,8 @@ data class StationDwellCardState(
     val baselineWidthCm: Long,
     val proposedWidthCm: Long,
     val comparison: StationDwellAdvisor.Comparison,
+    /** Decision 1741: worked out from GameCore's snapshot of the station rather than the estimate. */
+    val live: Boolean = false,
 ) {
     val widenedByCm: Long get() = proposedWidthCm - baselineWidthCm
 }
@@ -151,8 +156,11 @@ object StationDwellPresenter {
      * `null` for a depot, a signal box, or a station with no train due and
      * nobody waiting.
      */
-    fun present(detail: StationDetail): StationDwellCardState? {
+    fun present(detail: StationDetail, live: StationDwellTelemetry? = null): StationDwellCardState? {
         if (detail.isDepot || detail.isSignal) return null
+        LiveAdvisorInputs.stationDwell(detail, live)?.let { snapshot ->
+            presentLive(detail, snapshot)?.let { return it }
+        }
         val next = detail.arrivals
             .filter { it.etaSeconds >= 0L || it.isAtStation }
             .minWithOrNull(compareBy<StationArrivalInfo>({ if (it.isAtStation) 0 else 1 }, { it.etaSeconds }))
@@ -160,15 +168,50 @@ object StationDwellPresenter {
         if (next == null && waiting == 0L) return null
         val carsAssumed = next == null || next.cars <= 0
         val cars = if (carsAssumed) USUAL_CARS else next.cars
-        val doors = cars * DOORS_PER_CAR
         val lines = maxOf(1, detail.servingLineIndices.size).toLong()
+        val load = next?.loadPermille?.coerceIn(0L, 2_000L) ?: 0L
+        return compare(detail, waiting, lines, cars, carsAssumed, load, live = false)
+    }
+
+    /**
+     * Decision 1741: the card from GameCore's snapshot: those waiting at the
+     * station over the lines it serves, the next train's own cars, and its
+     * load as riders on board over its capacity. `null` for a freight train
+     * due, or no train due and nobody waiting (the estimate then decides).
+     */
+    private fun presentLive(detail: StationDetail, snapshot: StationDwellTelemetry): StationDwellCardState? {
+        if (snapshot.isDepot || snapshot.isSignal) return null
+        val next = snapshot.nextTrain
+        if (next != null && next.isFreight) return null
+        val waiting = snapshot.waitingPassengers.coerceAtLeast(0L)
+        if (next == null && waiting == 0L) return null
+        val carsAssumed = next == null || next.cars <= 0
+        val cars = if (carsAssumed) USUAL_CARS else next.cars
+        val lines = maxOf(1, snapshot.servedLineCount).toLong()
+        val load = if (next != null && next.capacity > 0L) {
+            (next.boardedPassengers.coerceIn(0L, MAX_RIDERS) * 1_000L / next.capacity).coerceIn(0L, 2_000L)
+        } else {
+            0L
+        }
+        return compare(detail, waiting, lines, cars, carsAssumed, load, live = true)
+    }
+
+    private fun compare(
+        detail: StationDetail,
+        waiting: Long,
+        lines: Long,
+        cars: Int,
+        carsAssumed: Boolean,
+        load: Long,
+        live: Boolean,
+    ): StationDwellCardState? {
+        val doors = cars * DOORS_PER_CAR
         val boarding = roundUpDiv(roundUpDiv(waiting, lines), doors).coerceAtMost(MAX_RIDERS)
         val alighting = if (detail.todayBoarded > 0L) {
             roundUpDiv(boarding * detail.todayAlighted.coerceIn(0L, MAX_RIDERS), detail.todayBoarded).coerceAtMost(MAX_RIDERS)
         } else {
             boarding
         }
-        val load = next?.loadPermille?.coerceIn(0L, 2_000L) ?: 0L
         val standing = load * STANDING_AT_FULL_LOAD / 1_000
         val baseline = StationDwellAdvisor.DEFAULT_WIDTH_CM
         val proposed = baseline + WIDENING_CM
@@ -180,7 +223,7 @@ object StationDwellPresenter {
             proposedWidthCM = proposed,
             proposedBoarding = StationDwellAdvisor.Boarding.DUAL_SIDE,
         ) ?: return null
-        return StationDwellCardState(alighting, boarding, standing, cars, carsAssumed, baseline, proposed, comparison)
+        return StationDwellCardState(alighting, boarding, standing, cars, carsAssumed, baseline, proposed, comparison, live)
     }
 
     /** The advisor accepts up to a million riders a door. */
@@ -204,6 +247,8 @@ data class BusOperatingCardState(
     val departures: Long,
     val buses: Long,
     val daily: BusDailyOperatingEstimate,
+    /** Decision 1741: the route is the world's busiest bus route rather than the 12 km example. */
+    val liveRoute: Boolean = false,
 ) {
     val isPlanned: Boolean get() = vehicle is BusOperatingVehicle.Planned
 }
@@ -241,11 +286,16 @@ object BusOperatingPresenter {
      * [region]: its height against the legal limit, the example stop with
      * the bus full, and the example route's day.
      */
-    fun present(vehicleIndex: Int, region: AdvisorRailRegion?): BusOperatingCardState {
+    fun present(vehicleIndex: Int, region: AdvisorRailRegion?, route: BusRouteTelemetry? = null): BusOperatingCardState {
         val all = BusOperatingVehicle.allCases
         val index = wrap(vehicleIndex)
         val vehicle = all[index]
         val profile = BusOperatingProfile.profile(vehicle)
+        // Decision 1741: the world's own route when it runs one, else the example.
+        val live = route?.takeIf { it.lengthMetres > 0L && it.dailyDepartures > 0L && it.busCount > 0L }
+        val routeMetres = live?.lengthMetres?.coerceAtMost(MAX_ROUTE_METRES) ?: ROUTE_METRES
+        val departures = live?.dailyDepartures?.coerceAtMost(MAX_DEPARTURES) ?: DEPARTURES
+        val buses = live?.busCount?.coerceAtMost(MAX_BUSES) ?: BUSES
         return BusOperatingCardState(
             vehicle = vehicle,
             vehicleIndex = index,
@@ -255,12 +305,18 @@ object BusOperatingPresenter {
             boarding = STOP_BOARDING,
             alighting = STOP_ALIGHTING,
             dwell = BusOperatingAdvisor.dwell(profile, STOP_BOARDING, STOP_ALIGHTING, profile.capacity),
-            routeMetres = ROUTE_METRES,
-            departures = DEPARTURES,
-            buses = BUSES,
-            daily = BusOperatingAdvisor.dailyEstimate(profile, ROUTE_METRES, DEPARTURES, BUSES),
+            routeMetres = routeMetres,
+            departures = departures,
+            buses = buses,
+            daily = BusOperatingAdvisor.dailyEstimate(profile, routeMetres, departures, buses),
+            liveRoute = live != null,
         )
     }
+
+    /** No bus route is longer than this; a damaged snapshot does not overflow the estimate. */
+    private const val MAX_ROUTE_METRES: Long = 1_000_000
+    private const val MAX_DEPARTURES: Long = 10_000
+    private const val MAX_BUSES: Long = 10_000
 }
 
 // MARK: - Aircraft rotation (iOS decision 1407)
@@ -299,6 +355,8 @@ data class AirRotationCardState(
     val lateStartMinutes: Long,
     /** The last landing's delay when the first leg leaves [lateStartMinutes] late. */
     val lateFinalDelayMinutes: Long,
+    /** Decision 1741: the day is the world's busiest air route rather than the region's example. */
+    val live: Boolean = false,
 )
 
 object AirRotationPresenter {
@@ -367,10 +425,13 @@ object AirRotationPresenter {
         region: AdvisorRailRegion?,
         size: ApronAircraftSize? = null,
         service: AirRotationAdvisory.ServiceLevel = AirRotationAdvisory.ServiceLevel.QUICK,
+        live: AirRouteTelemetry? = null,
+        liveAirport: AirportTelemetry? = null,
     ): AirRotationCardState? {
         val key = regionKey(region)
-        val legs = example(key) ?: return null
-        val aircraft = size ?: defaultSize(key)
+        val liveLegs = live?.let { liveDay(it, liveAirport) }
+        val legs = liveLegs ?: example(key) ?: return null
+        val aircraft = size ?: liveLegs?.let { ApronAircraftSize.entries.firstOrNull { s -> s.raw == live.aircraftSize } } ?: defaultSize(key)
         val result = AirRotationAdvisory.evaluateRotation(legs, aircraft, service)
         val late = AirRotationAdvisory.evaluateRotation(legs, aircraft, service, LATE_START_MINUTES)
         val rows = result.legs.mapIndexed { index, outcome ->
@@ -391,8 +452,37 @@ object AirRotationPresenter {
             feasible = result.isFeasible,
             lateStartMinutes = LATE_START_MINUTES,
             lateFinalDelayMinutes = late.finalArrivalDelayMinutes,
+            live = liveLegs != null,
         )
     }
+
+    /** Most legs the live day lays out: two round trips. */
+    const val LIVE_MAX_LEGS: Int = 4
+
+    /**
+     * Decision 1741: one aircraft's day on the world's air route [route]:
+     * out and back from the first hour its airport opens (07:00 when it is
+     * not known), each leg its flight time, each turn GameCore's turnaround,
+     * up to two round trips or as many legs as its departures each way
+     * allow. `null` for a route with no departure or flight time.
+     */
+    fun liveDay(route: AirRouteTelemetry, airport: AirportTelemetry?): List<AirRotationAdvisory.RotationLeg>? {
+        if (route.departures <= 0L || route.flightMinutes <= 0L || route.flightMinutes > MAX_FLIGHT_MINUTES) return null
+        val legCount = minOf(LIVE_MAX_LEGS.toLong(), route.departures * 2).toInt()
+        val home = route.airportName?.takeIf { it.isNotBlank() } ?: airport?.name ?: return null
+        val away = route.destination.takeIf { it.isNotBlank() } ?: return null
+        val turn = route.turnaroundMinutes.coerceIn(0L, MAX_FLIGHT_MINUTES)
+        var departure = (airport?.firstHour?.coerceIn(0, 23) ?: 7).toLong() * 60
+        return List(legCount) { index ->
+            val outbound = index % 2 == 0
+            val arrival = departure + route.flightMinutes
+            val leg = leg(if (outbound) home else away, if (outbound) away else home, departure, arrival)
+            departure = arrival + turn
+            leg
+        }
+    }
+
+    private const val MAX_FLIGHT_MINUTES: Long = 24 * 60
 
     private fun issueRow(issue: AirRotationAdvisory.RotationIssue): AirRotationIssueRow {
         val number = issue.leg + 1
@@ -425,11 +515,30 @@ enum class AirRotationRegionKey { TAIWAN, KYUSHU, KANSAI, HONG_KONG, NONE }
 object LineSpecialAdvisorInputs {
     /**
      * The freight card's input for a freight line: its trains' length and
-     * no cargo weight (Android has no JNI for a train's load yet, so the
-     * empty wagons are rated). `null` for a passenger line or no length.
+     * no cargo weight (the empty wagons are rated), unless decision 1741's
+     * [live] snapshot of the line gives its most loaded train's cars and
+     * cargo. `null` for a passenger line or no length.
      */
-    fun freight(line: LineSummary, cars: Int?, region: AdvisorRailRegion?): FreightTrainSnapshot? {
+    fun freight(
+        line: LineSummary,
+        cars: Int?,
+        region: AdvisorRailRegion?,
+        live: FreightLineTelemetry? = null,
+    ): FreightTrainSnapshot? {
         if (!line.isFreight) return null
+        // Decision 1741: the line's most loaded train, its cars and its cargo, from GameCore.
+        val loaded = live?.takeIf { it.lineIndex == line.index && it.lineId == line.id }?.trains
+            ?.filter { it.cars > 0 }
+            ?.maxWithOrNull(compareBy<FreightTrainTelemetry> { it.cargoTons }.thenByDescending { it.trainId })
+        if (loaded != null) {
+            return FreightTrainSnapshot(
+                region = region ?: AdvisorRailRegion.TAIWAN,
+                assignedLineIsFreight = true,
+                leadType = null,
+                cars = loaded.cars.toLong(),
+                cargoTons = loaded.cargoTons.coerceAtLeast(0L),
+            )
+        }
         val length = cars?.takeIf { it > 0 } ?: return null
         return FreightTrainSnapshot(
             region = region ?: AdvisorRailRegion.TAIWAN,

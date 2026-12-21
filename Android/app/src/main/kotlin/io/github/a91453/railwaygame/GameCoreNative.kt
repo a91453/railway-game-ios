@@ -250,4 +250,32 @@ object GameCoreNative {
         posesBuffer: ByteBuffer?,
         outMeta: LongArray?,
     ): Int
+
+    // Decision 1736 + Decision 1741: read-only advisor snapshots, UTF-8 JSON of
+    // schema 1 ([AdvisorTelemetryJson] reads them). `null` for no world or an
+    // index out of range.
+
+    /** Line [lineIndex]'s capacity snapshot (`rg_world_line_capacity_json`). */
+    @JvmStatic external fun lineCapacityJson(world: Long, lineIndex: Int): ByteArray?
+
+    /** Station [stationIndex]'s dwell snapshot (`rg_world_station_dwell_json`). */
+    @JvmStatic external fun stationDwellJson(world: Long, stationIndex: Int): ByteArray?
+
+    /** Every bus route's summary (`rg_world_bus_routes_json`). */
+    @JvmStatic external fun busRoutesJson(world: Long): ByteArray?
+
+    /** Airports, air routes and freight lines (`rg_world_air_freight_json`). */
+    @JvmStatic external fun airFreightJson(world: Long): ByteArray?
+
+    // Decision 1738 + Decision 1741: a new game on any of the five launch maps.
+
+    /**
+     * A new game on the map [regionKey] names (`rg_world_create_region_new`): a
+     * handle, or `0` for a map the game does not sell or a world GameCore refused,
+     * as [createTaiwanNewWorld].
+     */
+    @JvmStatic external fun createRegionNewWorld(regionKey: String, managementMode: Boolean): Long
+
+    /** The five launch maps as UTF-8 JSON (`rg_world_supported_regions_json`). */
+    @JvmStatic external fun supportedRegionsJson(): ByteArray?
 }
