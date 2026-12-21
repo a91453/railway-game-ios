@@ -39,6 +39,8 @@ struct LinesPanel: View {
     @State private var realDepotOffer: RealLineDepotOffer?
     /// Decision 605: the rebuild as real being offered to the selected line.
     @State private var realRebuildOffer: RealLineRebuildOffer?
+    /// Decision 1761: the latest timetable being offered to the selected line.
+    @State private var timetableRefreshOffer: RealLineTimetableRefreshOffer?
     /// The panel removal asking first (UI review 2026-10-28, A): Undo is
     /// emptied by the next tick, and the panel leaves the game running.
     @State private var confirmingPanelRemoval: RemovalConfirmation?
@@ -607,7 +609,7 @@ struct LinesPanel: View {
             hasReport: session.world.lineReport(line.id) != nil,
             showsTrains: showsTrains,
             showsDepots: showsDepots,
-            rebuildsAsReal: session.rebuildsAsReal(line.id),
+            rebuildsAsReal: session.rebuildsAsReal(line.id) || session.refreshesRealTimetable(line.id),
             hasServices: hasServices
         ))
     }
@@ -1717,6 +1719,54 @@ struct LinesPanel: View {
                             Text(verbatim: language.text("Rebuild for \(offer.price?.moneyText ?? "")", "改建（\(offer.price?.moneyText ?? "")）"))
                         }
                         .accessibilityIdentifier("line.rebuildAsReal.confirm")
+                    }
+                    Button(role: .cancel) {} label: {
+                        Text(verbatim: language.text("Cancel", "取消"))
+                    }
+                } message: { offer in
+                    Text(verbatim: [offer.summaryText(in: language), offer.shortfallText(balance: session.world.economy.balance, in: language)]
+                        .compactMap(\.self).joined(separator: "\n"))
+                }
+            }
+        }
+        timetableRefreshSection(line)
+    }
+
+    /// Decision 1761: a line bought with an older timetable can be given
+    /// the latest one, as it can be rebuilt as real (decision 605).
+    @ViewBuilder
+    private func timetableRefreshSection(_ line: ServiceLine) -> some View {
+        if session.refreshesRealTimetable(line.id) {
+            let language = session.language
+            Section {
+                Button {
+                    timetableRefreshOffer = session.selectedLineTimetableRefreshOffer
+                } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: "calendar.badge.clock")
+                            .foregroundStyle(Theme.primary)
+                            .frame(width: 18, height: 18)
+                            .accessibilityHidden(true)
+                        Text(verbatim: RealLineTimetableRefreshOffer.buttonTitle(in: language))
+                            .foregroundStyle(Theme.primary)
+                        Spacer(minLength: 8)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .accessibilityIdentifier("line.refreshTimetable")
+                .confirmationDialog(
+                    Text(verbatim: RealLineTimetableRefreshOffer.questionText(in: language)),
+                    isPresented: Binding(get: { timetableRefreshOffer != nil }, set: { if !$0 { timetableRefreshOffer = nil } }),
+                    titleVisibility: .visible,
+                    presenting: timetableRefreshOffer
+                ) { offer in
+                    if offer.canRefresh(balance: session.world.economy.balance) {
+                        Button {
+                            session.refreshRealTimetable(offer)
+                        } label: {
+                            Text(verbatim: offer.confirmTitle(in: language))
+                        }
+                        .accessibilityIdentifier("line.refreshTimetable.confirm")
                     }
                     Button(role: .cancel) {} label: {
                         Text(verbatim: language.text("Cancel", "取消"))

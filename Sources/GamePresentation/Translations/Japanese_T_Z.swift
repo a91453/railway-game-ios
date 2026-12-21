@@ -510,6 +510,7 @@ The line from Nangang to Zuoying and its 12 stations, in the High Speed Rail’s
 The line from Rovaniemi to Misi and Kemijärvi, and the main line south to Muurola, with every passenger train of a week in December at its real times.	ロヴァニエミからミシを経てケミヤルヴィへの路線と、南のムーロラへの本線。12月の1週間の旅客列車すべてが実際の時刻で走ります。
 The line from {0} to {1} is ready. Check its stops and create it.	{0}〜{1}の路線を用意しました。停車駅を確認して作成してください。
 The line has changed since the card opened: open it again for its price now.	カードを開いた後に路線が変わりました：開き直して現在の価格を確認してください。
+The line has changed since the card opened: open it again.	カードを開いてから路線が変わりました。もう一度開いてください。
 The line has no pattern #{0}.	この路線に停車パターン #{0} はありません。
 The line has no trains.	この路線には列車がありません。
 The line is filling up, and people are waiting on platforms. Lengthen the train or add another: a short train alone cannot carry everyone who wants to ride.	路線が混んできて、ホームで待つ人が出ています。列車を長くするか、もう1本増やしましょう。短い列車1本では、乗りたい人を全員は運べません。
@@ -611,6 +612,7 @@ The theme and the departure melodies are original compositions for the game. The
 The third town has no railway yet. Open a second line to it from the station nearest it: riders change trains there.	3つ目の町にはまだ鉄道がありません。いちばん近い駅から2本目の路線を開設しましょう。乗客はその駅で乗り換えます。
 The third town has no station yet. Track goes there first.	3つ目の町にはまだ駅がありません。まず線路を延ばしましょう。
 The third town needs track from the first town's station.	3つ目の町へは、1つ目の町の駅から線路を延ばします。
+The timetable cannot be updated: 	ダイヤを更新できません：
 The top of the railway world.	鉄道界の頂点です。
 The total covers the stretch before it.	合計はその前の1区間のみです。
 The total covers the {0} stretches before it.	合計はその前の{0}区間のみです。
@@ -711,6 +713,7 @@ This is the city's road; it can't be taken up.	これは都市の道路なので
 This is too near the end of another platform to level the track between them: tap a little further from it.	他のホームの端に近すぎて、間の線路を水平にできません：少し離れた場所をタップしてください。
 This land isn't yours yet	まだ自分の土地ではない
 This layout needs double track here.	この配線にはここが複線である必要があります。
+This line already runs the latest timetable.	この路線はすでに最新のダイヤです。
 This line came without its real depot. Add it and the line's trains go back to it at night.	この路線は実在の車両基地なしで買収されました。増設すると、路線の列車が夜にそこへ戻ります。
 This line can run at most {0} {1}: one every {2} min. Double track or passing loops let it run more.	この路線は最大{0}本、{2}分間隔です。複線や待避線でさらに増やせます。
 This line can't be bought as it is.	この路線は今のままでは買収できません。
@@ -723,6 +726,7 @@ This line is already yours.	この路線はすでにあなたのものです。
 This line lost {0} yesterday: the stations are too close and too few ride. Extend it to the next town{1}.{2}	この路線は昨日{0}の赤字でした：駅が近すぎ、利用者が少なすぎます。次の町へ延伸しましょう{1}。{2}
 This line runs on mountain track, which only a mountain train such as the Alishan Forest Railway's can climb. Choose that type.	この路線には山岳線路があり、阿里山森林鉄道のような登山列車しか登れません。その車種を選んでください。
 This line runs to a fixed timetable or cannot run yet, so there is nothing to estimate.	この路線は固定ダイヤで運行しているか、まだ運行できないため試算できません。
+This line still runs the timetable it was bought with. Updated, it runs the latest one. Its track, stations and trains stay as they are.	この路線は買収したときのダイヤのまま運行しています。更新すると最新のダイヤで運行します。線路・駅・今ある列車はそのままです。
 This line's round trip isn't known yet, so how many trains it can run can't be told.	この路線の往復所要時間がまだ不明なため、運行可能な最大列車本数を算出できません。
 This line's route cannot be measured yet.	この路線の経路はまだ測れません。
 This map has no roads of its own. Turn roads on, then lay your own in the Transit tool and run buses on them.	この地図には元々道路がありません。道路をオンにして、交通ツールで道路を敷き、バスを走らせてください。
@@ -1074,9 +1078,14 @@ Up to {0} while following in 3D	3D追従時は最大{0}
 Upbound	上り
 Update	更新
 Update available	更新があります
+Update for free	無料で更新
+Update for {0}	{0}で更新
 Update the app to sync	同期にはアプリの更新が必要
+Update this line's timetable?	この路線のダイヤを更新しますか？
+Update to the latest timetable	最新のダイヤに更新
 Updated the platforms trains stop at in {0}, in order.	{0}で列車が停まるホームを順に更新しました。
 Updated the tracks the line takes between these stops.	この停車駅間で路線が通る線路を更新しました。
+Updated: {0} runs the latest timetable from now on.	更新しました：{0}はこれから最新のダイヤで運行します。
 Updating an installed map pack no longer stalls on a duplicate download error, so new city scenery installs cleanly.	インストール済みマップパックの更新時に重複ダウンロードエラーで止まらなくなり、新しい街並みがそのまま入ります。
 Upgrade to a {0}	{0}にアップグレード
 Upgraded 3D landmarks across Taiwan, Hong Kong, Kyushu and Rovaniemi with sky-reflective glass, heritage brick, weathered patina bronze, warm limestone, terracotta and slate tile tones.	台湾・香港・九州・ロヴァニエミの3Dランドマーク配色を刷新し、青空ガラス・赤レンガ・緑青・石材・瓦の質感を向上しました。
@@ -1408,6 +1417,7 @@ under 1%	1%未満
 unlimited funds, no achievements	資金無制限、実績なし
 up to {0} km/h	最高{0} km/h
 update	更新
+update the timetable	ダイヤを更新
 upgrade the station's shops	駅の店舗を改装
 very few riders	とても少ない
 viaduct	高架

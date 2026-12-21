@@ -1228,6 +1228,10 @@ public final class GameSession {
     @ObservationIgnored private(set) var railwaysRevision = 0
     /// ``buyableRealLines`` as last worked out, and from what.
     @ObservationIgnored var buyableRealLinesMemo: (key: BuyableRealLinesKey, sale: RealLineSale)?
+    /// Each bought line's latest timetable (decision 1761,
+    /// ``latestRealTimetable(of:)``), kept until a command or the real
+    /// data changes.
+    @ObservationIgnored var timetableRefreshMemo: (key: [Int], lines: [LineID: RealLineTimetableLatest?]) = ([], [:])
 
     /// Taiwan's place names (decision 159), which a new station on a
     /// real-world map is named after when no real station is right there.
