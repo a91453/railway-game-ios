@@ -73,6 +73,10 @@ GAME_CALL = 11
 # 20 s more each with the call (386 s in all, a mean of 12.1: 13), the
 # Keihan Main Line's 41 from 2 s fewer to 18 more (616 s, 15.0: 16), the
 # Nankai Main Line's 40 from 2 s fewer to 21 more (656 s, 16.4: 17).
+# Decision 1723, the same way with the lines they are sold with, measured
+# and not taken (`SERVICE`'s note): the Hanshin Namba Line's 10 legs want
+# 15 to 27 s more each (176 s, 17.6: 18), the Kintetsu Namba and Nara
+# Line's 23 from 12 s fewer to 18 more (317 s, 13.8: 14).
 GAME_RUN = {"hanshin:HS": 6, "jrwest:A": 2, "keihan:KH": 5, "nankai:NK": 6}
 
 # Each line's day, by `<system>:<line>`. Every number is this project's
@@ -111,7 +115,20 @@ GAME_RUN = {"hanshin:HS": 6, "jrwest:A": 2, "keihan:KH": 5, "nankai:NK": 6}
 SERVICE = {
     # Eight an hour all day (`kansai_lines.json`: an estimate, no source
     # counts the hour west of Shin-Osaka).
-    "sanyoshinkansen:SYK": {"first": 6 * 3600, "last": 23 * 3600 + 30 * 60, "peak": 450, "offpeak": 450},
+    # Decision 1723: the trains toward Shin-Kobe leave Shin-Osaka seven
+    # and a half minutes after those from it. Bought with the Tokaido
+    # Shinkansen, the hourly through train takes this line's :15 from
+    # Shin-Kobe and :30 from Shin-Osaka (`ShinkansenThroughRuns`): with
+    # both ends' trains off together those two were one set's runs one
+    # after the other, the set stood eleven minutes at Shin-Kobe each hour
+    # with nothing to run, was sent 30 km empty to Shin-Osaka's sidings to
+    # clear the platform and back again, and Shin-Osaka was a train short
+    # all day (every other run five to fifteen minutes late, 123 of 246).
+    # Half a headway apart, three sets stand at Shin-Kobe overnight and
+    # one at Shin-Osaka (two and two before), and the day's 282 runs are
+    # the same but for Shin-Osaka's, 06:07:30 to 23:37:30.
+    "sanyoshinkansen:SYK": {"first": 6 * 3600, "last": 23 * 3600 + 30 * 60, "peak": 450, "offpeak": 450,
+                            "back": 450},
     # 11 an hour all day, the count at midday (grade single): every 327 s.
     # The Hikari and Kodama, four an hour, run to Maibara; the Nozomi,
     # the other seven, turn at Kyoto. Not the peak's 17 an hour (every
@@ -188,6 +205,20 @@ SERVICE = {
     # the simple rules).
     "hanshin:HS": {"first": 5 * 3600, "last": 24 * 3600, "peak": 450, "offpeak": 600,
                    "game": GAME_CALL + GAME_RUN["hanshin:HS"], "back": 300},
+    # Decision 1723: the Namba Line and the Kintetsu line keep the staged
+    # times. With the game's station in the Namba Line's (18 s more) its
+    # trains from Osaka-Namba no longer reach Amagasaki 46 s behind a Main
+    # Line train on the track the two share from Daimotsu, and under the
+    # simple rules 2 of its runs left late where 43 had; but it takes
+    # eight sets, four of them at Osaka-Namba overnight with the Kintetsu
+    # line's four on the station's eight tracks, and the last trains in
+    # found no platform (deadlocked from 00:22 until the morning). Seven
+    # sets (its trains toward Amagasaki 90 s after those from it) put
+    # them 134 s ahead of a Main Line train and 66 runs left late. With
+    # 14 s more the Kintetsu line's trains came in on time, and under the
+    # simple rules 82 of its 270 runs then left thirteen minutes late in
+    # the peaks (26 before): the trains Saidaiji Depot sends Osaka-Namba,
+    # 27 km away, are what it waits for (decision 1723's next steps).
     "hanshin:HSN": {"first": 5 * 3600, "last": 24 * 3600, "peak": 450, "offpeak": 600},
     "kintetsu:A": {"first": 5 * 3600, "last": 24 * 3600, "peak": 360, "offpeak": 600},
     # Estimated all-stop equivalents. Nakanoshima combines the two

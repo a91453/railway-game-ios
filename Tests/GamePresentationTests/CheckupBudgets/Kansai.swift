@@ -111,6 +111,14 @@ extension TimetableCheckupBudgets {
         // late (worst 28.2 min, 05:07 to 10:15), 13 of 19 out of a depot
         // late, peak gap +18.7 min (26.2 against 7.5 at 和歌山 08:03);
         // 關西機場線 and 遙 (76 runs, worst 3.7 min) none late.
+        // Decision 1723: not changed. 日根野支所 sends a train out some 18
+        // minutes after its last toward 和歌山 and 31 after its last toward
+        // 天王寺 (simple, the second day: 05:09, 05:27, 05:46, 06:05 and
+        // 05:11, 05:42), and each end wants eight before the first train
+        // from the other end comes in at 06:31.
+        // Every 15 minutes until 06:00 was measured and is not kept:
+        // simple 19 / 100 / 15 / +20, realistic 2 / 22 / 7 / +23, a
+        // column worse under each.
         "kansai jrwest:R+jrwest:S simple": .init(notSent: 20, late: 88, lateOutOfDepot: 16, peakGapMinutes: 43),
         "kansai jrwest:R+jrwest:S+jrwest:HRK realistic": .init(notSent: 1, late: 35, lateOutOfDepot: 13, peakGapMinutes: 19),
         // 京阪本線・鴨東線 (366 runs) with 京阪中之島線 (222, none late):
@@ -148,7 +156,16 @@ extension TimetableCheckupBudgets {
         // peak gap +6.1 min (11.6 against 5.5 at 新大阪 19:32); the 36
         // through runs none late. `sanyoshinkansen:SYK realistic` above
         // is the Sanyo line alone, on a map of its own, where none is late.
-        "kansai sanyoshinkansen:SYK+tokaidoshinkansen:TK realistic": .init(notSent: 0, late: 132, lateOutOfDepot: 2, peakGapMinutes: 7),
+        // Decision 1723: 山陽新幹線's trains toward 新神戶 leave 新大阪
+        // seven and a half minutes after those from it, so the two runs
+        // an hour the through train takes are no longer one set's runs
+        // one after the other. Measured 2026-12-21: 山陽新幹線 246 runs,
+        // none late (123; worst 4.7 min), none of 19 out of a depot late,
+        // peak gap +0.2 min; 東海道新幹線 386 runs, 2 late (9; runs 2 and
+        // 12, due 06:00 and 06:27, worst 7.7 min), 1 of 7 out of a depot
+        // late, peak gap +3.2 min (8.7 against 5.5 at 新大阪 08:46); the
+        // 36 through runs none late.
+        "kansai sanyoshinkansen:SYK+tokaidoshinkansen:TK realistic": .init(notSent: 0, late: 2, lateOutOfDepot: 1, peakGapMinutes: 4),
         // 阪神本線 with 阪神難波線 and 近鐵難波・奈良線, which run through
         // 大阪難波. Simple: 阪神本線 22 late (14 alone), peak gap +13.2 min;
         // 阪神難波線 43 late (worst 14.7 min), +3.5 min; 近鐵難波・奈良線 3
@@ -158,6 +175,12 @@ extension TimetableCheckupBudgets {
         // min); 近鐵難波・奈良線 50 late (worst 24.7 min), 5 of 15 out of a
         // depot late, peak gap +5.0 min (11.0 against 6.0 at 近鐵奈良
         // 08:30).
+        // Decision 1723: not changed. With the game's station in 阪神
+        // 難波線's times (18 s more) the simple rules had 3 / 40 / 0 / +35
+        // (阪神難波線 2 late) and 大阪難波 was full after midnight (eight
+        // sets, a deadlock from 00:22 to the morning); with seven sets
+        // 4 / 112 / 2 / +38. With it in 近鐵難波・奈良線's (14 s more)
+        // 2 / 93 / 0 / +13, its own runs 82 late.
         "kansai hanshin:HS+hanshin:HSN+kintetsu:A simple": .init(notSent: 3, late: 91, lateOutOfDepot: 0, peakGapMinutes: 35),
         "kansai hanshin:HS+hanshin:HSN+kintetsu:A realistic": .init(notSent: 0, late: 88, lateOutOfDepot: 5, peakGapMinutes: 5),
     ]

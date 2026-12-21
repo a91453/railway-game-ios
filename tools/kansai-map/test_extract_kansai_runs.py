@@ -208,13 +208,15 @@ class SettingsTests(unittest.TestCase):
         # (`GAME_DWELL_IN_TIMES`, decision 1157's).
         # Decision 1711: and JR Kyoto–Kobe, the Keihan Main Line and the
         # Nankai Main Line (`test_decision_1711_s_three_lines`).
+        # Decision 1723: the Sanyo Shinkansen has `back` too
+        # (`test_decision_1723_s_sanyo_shinkansen`).
         timed = {key for key, service in er.SERVICE.items() if service.get("game")}
         self.assertEqual(timed, {"hanshin:HS", "jrwest:O", "jrwest:A", "keihan:KH", "nankai:NK"})
         self.assertEqual(er.GAME_CALL, 11)
         self.assertEqual(er.SERVICE["hanshin:HS"]["game"], er.GAME_CALL + er.GAME_RUN["hanshin:HS"])
         self.assertEqual(er.SERVICE["jrwest:O"]["game"], er.GAME_CALL)
         self.assertEqual({key for key, service in er.SERVICE.items() if {"lap", "early", "back"} & set(service)},
-                         {"hanshin:HS", "jrwest:O"})
+                         {"hanshin:HS", "jrwest:O", "sanyoshinkansen:SYK"})
         # The Hanshin Main Line: each time between two stations the staged
         # run, the station's dwell and 17 s; a train toward Osaka-Umeda
         # five minutes after each from it.
@@ -285,6 +287,36 @@ class SettingsTests(unittest.TestCase):
             line = runs[key]
             self.assertEqual(len([r for r in line["runs"] if r["type"] != "回送"]), trips, key)
             self.assertEqual(sum(line["overnight"].values()), sets, key)
+
+    def test_decision_1723_s_sanyo_shinkansen(self):
+        # The trains toward Shin-Kobe leave Shin-Osaka half a headway
+        # after those from it, as many as before; three sets stand at
+        # Shin-Kobe overnight and one at Shin-Osaka; and the runs the
+        # hourly through train takes (`ShinkansenThroughRuns`: Shin-Kobe's
+        # :15:00 and Shin-Osaka's :30:00) are still in the day. The
+        # Hanshin Namba Line, the Kintetsu Namba and Nara Line and the
+        # Hanwa Line, measured by the same decision, keep their days.
+        service = er.SERVICE["sanyoshinkansen:SYK"]
+        self.assertEqual((service["back"], service["peak"], service["offpeak"]), (450, 450, 450))
+        self.assertNotIn("game", service)
+        staged = next(l for l in er.read(os.path.join(er.STAGED, "sanyoshinkansen"), "sanyoshinkansen.json")["lines"] if l["id"] == "SYK")
+        self.assertEqual([s["name"] for s in staged["stations"]], ["新神戶", "新大阪"])
+        days = er.read(BUNDLED, "sanyoshinkansen_times.json")["lines"]["SYK"]["sets"]["每日"]
+        out = [trip for trip in days if trip[0] == 0]
+        back = [trip for trip in days if trip[0] == 1]
+        self.assertEqual((len(out), len(back)), (141, 141))
+        self.assertEqual([trip[1] + 450 for trip in out], [trip[1] for trip in back])
+        self.assertEqual((out[0][1], out[-1][1]), (6 * HOUR, 23 * HOUR + 1800))
+        self.assertEqual((back[0][1], back[-1][1]), (6 * HOUR + 450, 23 * HOUR + 2250))
+        for hour in range(7, 24):
+            self.assertIn(hour * HOUR + 900, [trip[1] for trip in out], hour)
+            self.assertIn(hour * HOUR + 1800, [trip[1] for trip in back], hour)
+        line = next(l for l in er.read(BUNDLED, "metro_runs.json")["lines"] if l["id"] == "sanyoshinkansen:SYK")
+        self.assertEqual(len(line["runs"]), 282)
+        self.assertEqual(line["overnight"], {"新神戶": 3, "新大阪": 1})
+        self.assertEqual(line["tracks"], {"新神戶": 4, "新大阪": 2})
+        for key in ("hanshin:HSN", "kintetsu:A", "jrwest:R"):
+            self.assertEqual(set(er.SERVICE[key]), {"first", "last", "peak", "offpeak"}, key)
 
     def test_the_pack_s_own_system_comes_first(self):
         found = er.systems()
@@ -417,6 +449,37 @@ class RemadeTests(unittest.TestCase):
         # As they were: 24, 28 and 24 sets.
         lines = {l["id"]: l for l in er.read(self.pack, "metro_runs.json")["lines"]}
         self.assertEqual([sum(lines[key]["overnight"].values()) for key in sorted(before)], [24, 28, 24])
+
+    def test_decision_1723_changed_one_line_and_no_other(self):
+        # The pack made with the Sanyo Shinkansen's day as it was before
+        # decision 1723: every other line's day and runs are the bundled
+        # ones, to the byte of each line, and that one is not.
+        before = {"sanyoshinkansen:SYK": {k: v for k, v in er.SERVICE["sanyoshinkansen:SYK"].items() if k != "back"}}
+        self.assertTrue(er.SERVICE["sanyoshinkansen:SYK"].get("back"))
+        self.addCleanup(er.SERVICE.update, {key: er.SERVICE[key] for key in before})
+        er.SERVICE.update(before)
+        er.merge(self.pack)
+        er.write_times(self.pack)
+        with contextlib.redirect_stdout(io.StringIO()), warnings.catch_warnings():
+            warnings.simplefilter("ignore", ResourceWarning)
+            er.runs(self.pack)
+        changed = set()
+        for name in sorted(os.listdir(self.pack)):
+            if filecmp.cmp(os.path.join(self.pack, name), os.path.join(BUNDLED, name), shallow=False):
+                continue
+            was, now = er.read(self.pack, name), er.read(BUNDLED, name)
+            self.assertEqual({k: v for k, v in was.items() if k != "lines"}, {k: v for k, v in now.items() if k != "lines"}, name)
+            if name == "metro_runs.json":
+                self.assertEqual([l["id"] for l in was["lines"]], [l["id"] for l in now["lines"]])
+                changed |= {a["id"] for a, b in zip(was["lines"], now["lines"]) if a != b}
+            else:
+                self.assertTrue(name.endswith("_times.json"), name)
+                self.assertEqual(list(was["lines"]), list(now["lines"]), name)
+                changed |= {f"{name[:-len('_times.json')]}:{key}" for key in now["lines"] if was["lines"][key] != now["lines"][key]}
+        self.assertEqual(changed, set(before))
+        # As it was: two sets at each end.
+        lines = {l["id"]: l for l in er.read(self.pack, "metro_runs.json")["lines"]}
+        self.assertEqual(lines["sanyoshinkansen:SYK"]["overnight"], {"新神戶": 2, "新大阪": 2})
 
     def test_the_options_are_checked(self):
         with self.assertRaises(SystemExit):
