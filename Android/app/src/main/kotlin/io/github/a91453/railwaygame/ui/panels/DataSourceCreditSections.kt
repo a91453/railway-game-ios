@@ -30,6 +30,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -97,6 +98,8 @@ private fun CreditSectionCard(
     var expanded by rememberSaveable(section.id.name) { mutableStateOf(isActiveRegion) }
     val expandedText = stringResource(R.string.sources_section_expanded)
     val collapsedText = stringResource(R.string.sources_section_collapsed)
+    val expandAction = stringResource(R.string.a11y_expand)
+    val collapseAction = stringResource(R.string.a11y_collapse)
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
@@ -108,7 +111,10 @@ private fun CreditSectionCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = TOUCH_TARGET_DP.dp)
-                    .clickable(role = Role.Button) { expanded = !expanded }
+                    .clickable(
+                        role = Role.Button,
+                        onClickLabel = if (expanded) collapseAction else expandAction,
+                    ) { expanded = !expanded }
                     .semantics {
                         heading()
                         stateDescription = if (expanded) expandedText else collapsedText
@@ -133,6 +139,7 @@ private fun CreditSectionCard(
                     text = if (expanded) "▾" else "▸",
                     color = c.textSecondary,
                     style = AlongTheme.typography.cardTitle,
+                    modifier = Modifier.clearAndSetSemantics {},
                 )
             }
             if (expanded) {
@@ -175,18 +182,19 @@ private fun CreditEntry(
             color = c.textTertiary,
             style = AlongTheme.typography.microLabel,
         )
+        val openInBrowserLabel = stringResource(R.string.a11y_open_in_browser)
         for (link in credit.links) {
             Box(
                 contentAlignment = Alignment.CenterStart,
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = TOUCH_TARGET_DP.dp)
-                    .clickable(role = Role.Button) { onOpenUrl(link.url) },
+                    .clickable(role = Role.Button, onClickLabel = openInBrowserLabel) { onOpenUrl(link.url) },
             ) {
                 Text(
                     text = link.title.of(language),
                     color = c.accentTeal,
-                    style = AlongTheme.typography.microLabel.copy(textDecoration = TextDecoration.Underline),
+                    style = AlongTheme.typography.bodyCompact.copy(textDecoration = TextDecoration.Underline),
                 )
             }
         }

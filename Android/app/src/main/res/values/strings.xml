@@ -540,4 +540,11 @@
     <string name="memory_guard_throttled_thermal">Thermal protection active (Low-Power 3D)</string>
     <string name="memory_guard_throttled_low_mem">Low-memory protection active (Low-Power 3D)</string>
     <string name="memory_previous_lmk_fmt">Previous low-memory exits: %1$d</string>
+    <!-- Decision 1771: TalkBack action labels for follow card, headway stepper, and data source links. -->
+    <string name="a11y_stop_follow">Stop following</string>
+    <string name="a11y_headway_shorter">Shorter headway</string>
+    <string name="a11y_headway_longer">Longer headway</string>
+    <string name="a11y_expand">Expand</string>
+    <string name="a11y_collapse">Collapse</string>
+    <string name="a11y_open_in_browser">Open in browser</string>
 </resources>

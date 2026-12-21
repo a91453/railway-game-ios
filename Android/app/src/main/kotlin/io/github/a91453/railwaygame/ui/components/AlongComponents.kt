@@ -32,6 +32,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
@@ -313,6 +315,8 @@ fun AlongTouchTargetBox(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    role: Role? = Role.Button,
+    onClickLabel: String? = null,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     content: @Composable BoxScope.() -> Unit,
 ) {
@@ -322,6 +326,8 @@ fun AlongTouchTargetBox(
             .then(if (enabled) Modifier.alongPointerHover(interactionSource) else Modifier)
             .clickable(
                 enabled = enabled,
+                onClickLabel = onClickLabel,
+                role = role,
                 interactionSource = interactionSource,
                 indication = null,
                 onClick = onClick,
@@ -672,6 +678,7 @@ fun AlongActionButton(
             .then(if (enabled) Modifier.alongPointerHover(interactionSource) else Modifier)
             .clickable(
                 enabled = enabled,
+                role = Role.Button,
                 interactionSource = interactionSource,
                 indication = null,
                 onClick = onClick,
@@ -717,7 +724,8 @@ fun AlongUnderlineTabs(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
+                .horizontalScroll(rememberScrollState())
+                .selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             tabs.forEachIndexed { index, title ->
@@ -726,7 +734,11 @@ fun AlongUnderlineTabs(
                     modifier = Modifier
                         .width(IntrinsicSize.Max)
                         .sizeIn(minWidth = MIN_TOUCH_TARGET_DP, minHeight = MIN_TOUCH_TARGET_DP)
-                        .clickable { onSelect(index) }
+                        .selectable(
+                            selected = selected,
+                            role = Role.Tab,
+                            onClick = { onSelect(index) },
+                        )
                         .padding(top = 6.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Bottom,

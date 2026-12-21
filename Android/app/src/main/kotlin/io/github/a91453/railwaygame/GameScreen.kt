@@ -36,6 +36,8 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -80,8 +82,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -1245,7 +1250,15 @@ private fun LeaderPins3DHudSlot(
     val sysBottom = with(density) { system.getBottom(this).toDp() }
     val sysLeft = with(density) { system.getLeft(this, layoutDirection).toDp() }
     val sysRight = with(density) { system.getRight(this, layoutDirection).toDp() }
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+    // Decision 1771: keep station pins after top HUD and tool dock in TalkBack traversal.
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxSize()
+            .semantics {
+                isTraversalGroup = true
+                traversalIndex = 1f
+            },
+    ) {
         // The HUD lays itself out inside the safe area, so its rules read that size.
         val hudWidth = (maxWidth - sysLeft - sysRight).coerceAtLeast(0.dp)
         val hudHeight = (maxHeight - sysTop - sysBottom).coerceAtLeast(0.dp)
@@ -1462,7 +1475,10 @@ fun GameHudOverlay(
         runtimeGuard = runtimeGuard,
     )
 
-    AlongSafeHudBox(simulatedSafePadding = simulatedSafePadding) {
+    AlongSafeHudBox(
+        modifier = Modifier.semantics { isTraversalGroup = true },
+        simulatedSafePadding = simulatedSafePadding,
+    ) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             // Decision 1406: the user's font scale joins the window size in every layout choice.
             val fontScale = LocalDensity.current.fontScale
@@ -1664,7 +1680,8 @@ private fun TabletFoldableHudLayout(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                    .padding(horizontal = 14.dp, vertical = 10.dp)
+                    .semantics { isTraversalGroup = true },
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.Top,
             ) {
@@ -1715,7 +1732,8 @@ private fun TabletFoldableHudLayout(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                    .padding(horizontal = 14.dp, vertical = 10.dp)
+                    .semantics { isTraversalGroup = true },
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Row(
@@ -1907,7 +1925,8 @@ private fun PhoneLandscapeRailHudLayout(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+                .padding(horizontal = 12.dp, vertical = 10.dp)
+                .semantics { isTraversalGroup = true },
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.Top,
         ) {
@@ -2102,7 +2121,8 @@ private fun NarrowBottomSheetHudLayout(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+                .padding(horizontal = 12.dp, vertical = 10.dp)
+                .semantics { isTraversalGroup = true },
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (topHud == NarrowTopHudLayout.SINGLE_ROW) {
@@ -2367,7 +2387,8 @@ private fun TrailingToolRail(
     val spacing = computeToolRailItemSpacing(availableHeight, TRAILING_TOOL_RAIL_ITEMS)
     val scrolls = toolRailNeedsScroll(availableHeight, TRAILING_TOOL_RAIL_ITEMS)
     Column(
-        modifier = if (scrolls) Modifier.verticalScroll(rememberScrollState()) else Modifier,
+        modifier = (if (scrolls) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+            .semantics { isTraversalGroup = true },
         verticalArrangement = Arrangement.spacedBy(spacing),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -2437,7 +2458,9 @@ private fun TabletBottomDock(
 ) {
     val minBtnW = if (compactButtons) 42.dp else 50.dp
     AlongFloatingCard(
-        modifier = Modifier.wrapContentWidth(),
+        modifier = Modifier
+            .wrapContentWidth()
+            .semantics { isTraversalGroup = true },
         contentPadding = PaddingValues(horizontal = 6.dp, vertical = 5.dp),
     ) {
         Row(
@@ -2511,7 +2534,9 @@ private fun PortraitBottomDock(
     onTogglePanel: (HudPanel) -> Unit,
 ) {
     AlongFloatingCard(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics { isTraversalGroup = true },
         contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
     ) {
         Row(
@@ -2590,7 +2615,10 @@ private fun DockButton(
         modifier = modifier
             // Decision 1406: was 44 dp. Icon-only buttons keep their name for TalkBack.
             .defaultMinSize(minWidth = MIN_TOUCH_TARGET_DP, minHeight = MIN_TOUCH_TARGET_DP)
-            .then(if (showLabel) Modifier else Modifier.semantics { contentDescription = label })
+            .semantics {
+                if (!showLabel) contentDescription = label
+                selected = active
+            }
             .clip(shape)
             .background(bg, shape)
             .border(if (active || hovered) 1.5.dp else 1.dp, border, shape)
@@ -2598,6 +2626,7 @@ private fun DockButton(
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
+                role = Role.Button,
                 onClick = onClick,
             )
             .padding(horizontal = 6.dp, vertical = 6.dp),
@@ -2737,7 +2766,9 @@ private fun SpeedChipsRow(
 ) {
     val c = AlongTheme.colors
     Row(
-        modifier = Modifier.horizontalScroll(rememberScrollState()),
+        modifier = Modifier
+            .horizontalScroll(rememberScrollState())
+            .selectableGroup(),
         // The 48 dp targets already space the chips apart.
         horizontalArrangement = Arrangement.spacedBy(0.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -2760,7 +2791,9 @@ private fun SpeedChipsRow(
             // Decision 1406: each speed chip is drawn inside a 48 dp touch target.
             AlongTouchTargetBox(
                 onClick = { onSpeed(choice) },
+                role = Role.RadioButton,
                 interactionSource = interactionSource,
+                modifier = Modifier.semantics { selected = active },
             ) {
                 Box(
                     modifier = Modifier
@@ -2801,7 +2834,9 @@ private fun CameraViewModesPill(
     )
     AlongHudPill(contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp)) {
         Row(
-            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            modifier = Modifier
+                .horizontalScroll(rememberScrollState())
+                .selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -2825,7 +2860,9 @@ private fun CameraViewModesPill(
                 // Decision 1406: each preset chip is drawn inside a 48 dp touch target.
                 AlongTouchTargetBox(
                     onClick = { onSelect(presetOption) },
+                    role = Role.RadioButton,
                     interactionSource = interactionSource,
+                    modifier = Modifier.semantics { this.selected = active },
                 ) {
                     Box(
                         modifier = Modifier
@@ -3097,12 +3134,12 @@ private fun TrainFollowMiniCardLeaf(
                     }
                     val closeInteraction = remember { MutableInteractionSource() }
                     val closeHovered by closeInteraction.collectIsHoveredAsState()
-                    val closeLabel = stringResource(R.string.action_close)
+                    val stopFollowLabel = stringResource(R.string.a11y_stop_follow)
                     // Decision 1406: was a 28 dp tap circle; 28 dp face in a 48 dp target.
                     AlongTouchTargetBox(
                         onClick = onStopFollow,
                         interactionSource = closeInteraction,
-                        modifier = Modifier.semantics { contentDescription = closeLabel },
+                        modifier = Modifier.semantics { contentDescription = stopFollowLabel },
                     ) {
                         Box(
                             modifier = Modifier
@@ -3461,52 +3498,63 @@ private fun CameraPanelContent(
             subtitle = stringResource(R.string.panel_camera_subtitle),
             onClose = onClose,
         )
-        for ((option, title, desc) in items) {
-            val active = option == selected
-            val interactionSource = remember { MutableInteractionSource() }
-            val hovered by interactionSource.collectIsHoveredAsState()
-            val shape = RoundedCornerShape(10.dp)
-            val bg = when {
-                active -> c.accentTeal.copy(alpha = 0.16f)
-                hovered -> c.accentTeal.copy(alpha = 0.08f).compositeOver(c.surfaceInset)
-                else -> c.surfaceInset
-            }
-            val border = when {
-                active -> c.accentTeal
-                hovered -> c.accentTeal.copy(alpha = 0.65f)
-                else -> c.divider
-            }
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = MIN_TOUCH_TARGET_DP)
-                    .clip(shape)
-                    .background(bg, shape)
-                    .border(if (active || hovered) 1.5.dp else 1.dp, border, shape)
-                    .alongPointerHover(interactionSource)
-                    .clickable(interactionSource = interactionSource, indication = null) { onPreset(option) }
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = title,
-                        color = if (active || hovered) c.accentTeal else c.textPrimary,
-                        style = AlongTheme.typography.cardTitle.copy(fontSize = 13.sp),
-                        maxLines = policy.titleMaxLines,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = desc,
-                        color = c.textTertiary,
-                        style = AlongTheme.typography.microLabel,
-                        maxLines = policy.bodyMaxLines,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+        Column(
+            modifier = Modifier.selectableGroup(),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            for ((option, title, desc) in items) {
+                val active = option == selected
+                val interactionSource = remember { MutableInteractionSource() }
+                val hovered by interactionSource.collectIsHoveredAsState()
+                val shape = RoundedCornerShape(10.dp)
+                val bg = when {
+                    active -> c.accentTeal.copy(alpha = 0.16f)
+                    hovered -> c.accentTeal.copy(alpha = 0.08f).compositeOver(c.surfaceInset)
+                    else -> c.surfaceInset
                 }
-                if (active) {
-                    AlongGlyphIcon(glyph = AlongGlyph.Check, tint = c.accentTeal, size = 15.dp)
+                val border = when {
+                    active -> c.accentTeal
+                    hovered -> c.accentTeal.copy(alpha = 0.65f)
+                    else -> c.divider
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = MIN_TOUCH_TARGET_DP)
+                        .clip(shape)
+                        .background(bg, shape)
+                        .border(if (active || hovered) 1.5.dp else 1.dp, border, shape)
+                        .alongPointerHover(interactionSource)
+                        .selectable(
+                            selected = active,
+                            interactionSource = interactionSource,
+                            indication = null,
+                            role = Role.RadioButton,
+                            onClick = { onPreset(option) },
+                        )
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = title,
+                            color = if (active || hovered) c.accentTeal else c.textPrimary,
+                            style = AlongTheme.typography.cardTitle.copy(fontSize = 13.sp),
+                            maxLines = policy.titleMaxLines,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = desc,
+                            color = c.textTertiary,
+                            style = AlongTheme.typography.microLabel,
+                            maxLines = policy.bodyMaxLines,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    if (active) {
+                        AlongGlyphIcon(glyph = AlongGlyph.Check, tint = c.accentTeal, size = 15.dp)
+                    }
                 }
             }
         }
@@ -3687,6 +3735,7 @@ private fun TrainListRow(
         hovered -> c.accentTeal.copy(alpha = 0.65f)
         else -> c.divider
     }
+    val followLabel = stringResource(R.string.tool_follow)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -3695,7 +3744,13 @@ private fun TrainListRow(
             .background(bg, shape)
             .border(if (isFollowed || hovered) 1.5.dp else 1.dp, border, shape)
             .alongPointerHover(interactionSource)
-            .clickable(interactionSource = interactionSource, indication = null, onClick = onFollow)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClickLabel = followLabel,
+                role = Role.Button,
+                onClick = onFollow,
+            )
             .padding(horizontal = 10.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,

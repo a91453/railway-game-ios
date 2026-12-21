@@ -167,11 +167,12 @@ class StringsAndWiringTest {
         // decision 1745 the launch maps' 2D and 3D storage rows' 10; decision 1748 the first
         // five minutes' coach cards' 9 and the 3D station pin's action name; decision 1762 the
         // sources tab's 7 by-map and licence-viewer strings, and took the corner's own label away;
-        // decision 1769 the device memory tier, guard status and prior low-memory exit strings (8).
-        assertEquals(515, english.size)
+        // decision 1769 the device memory tier, guard status and prior low-memory exit strings (8);
+        // decision 1771 TalkBack action labels for follow card, headway stepper and source links (6).
+        assertEquals(521, english.size)
         for (folder in languages) {
             val table = strings(folder)
-            assertEquals("$folder: how many strings", 515, table.size)
+            assertEquals("$folder: how many strings", 521, table.size)
             for (name in needed) {
                 val text = table[name]
                 assertTrue("$folder lacks $name", text?.isNotBlank() == true)
@@ -1119,5 +1120,165 @@ class StringsAndWiringTest {
         assertTrue(panel.contains("runtimeDiagnostics: GuardSnapshot? = null"))
         assertTrue(panel.contains("DeviceMemoryDiagnosticsCard(snapshot = runtimeDiagnostics)"))
         for (name in added) assertTrue("$name not shown in InteractivePanels", panel.contains("R.string.$name"))
+    }
+
+    @Test
+    fun decision1771_talkBackRolesStateLabelsAndTraversal_areWiredAndTrilingual() {
+        val added = listOf(
+            "a11y_stop_follow",
+            "a11y_headway_shorter",
+            "a11y_headway_longer",
+            "a11y_expand",
+            "a11y_collapse",
+            "a11y_open_in_browser",
+        )
+        val en = strings("values")
+        val zh = strings("values-zh-rTW")
+        val ja = strings("values-ja")
+        for (name in added) {
+            assertTrue("values lacks $name", en[name]?.isNotBlank() == true)
+            assertTrue("values-zh-rTW lacks $name", zh[name]?.isNotBlank() == true)
+            assertTrue("values-ja lacks $name", ja[name]?.isNotBlank() == true)
+            assertTrue("en/$name takes arguments", arguments(en.getValue(name)).isEmpty() && !en.getValue(name).contains('%'))
+            assertTrue("zh/$name is still English", zh.getValue(name) != en.getValue(name))
+            assertTrue("ja/$name is still English", ja.getValue(name) != en.getValue(name))
+        }
+
+        // AlongComponents: AlongTouchTargetBox & AlongActionButton pass role; AlongUnderlineTabs uses Role.Tab.
+        val components = source("ui/components/AlongComponents.kt")
+        val touchBox = components.substring(
+            components.indexOf("fun AlongTouchTargetBox("),
+            components.indexOf("fun AlongHudIconTile("),
+        )
+        assertTrue(touchBox.contains("role: Role? = Role.Button"))
+        assertTrue(touchBox.contains("onClickLabel: String? = null"))
+        assertTrue(touchBox.contains("role = role,"))
+        assertTrue(touchBox.contains("onClickLabel = onClickLabel,"))
+
+        val actionButton = components.substring(
+            components.indexOf("fun AlongActionButton("),
+            components.indexOf("fun AlongUnderlineTabs("),
+        )
+        assertTrue(actionButton.contains("role = Role.Button,"))
+
+        val underlineTabs = components.substring(
+            components.indexOf("fun AlongUnderlineTabs("),
+            components.indexOf("fun AlongTrainConsistDiagram("),
+        )
+        assertTrue(underlineTabs.contains(".selectableGroup()"))
+        assertTrue(underlineTabs.contains(".selectable("))
+        assertTrue(underlineTabs.contains("role = Role.Tab,"))
+        assertFalse(underlineTabs.contains(".clickable { onSelect(index) }"))
+
+        // GameScreen: DockButton, SpeedChipsRow, CameraViewModesPill, TrainFollowMiniCardLeaf, CameraPanelContent,
+        // TrainListRow, and HUD / LeaderPins traversal grouping.
+        val screen = source("GameScreen.kt")
+        val dockButton = screen.substring(
+            screen.indexOf("private fun DockButton("),
+            screen.indexOf("private fun ClockSpeedStatusPillLeaf("),
+        )
+        assertTrue(dockButton.contains("role = Role.Button,"))
+        assertTrue(dockButton.contains("selected = active"))
+
+        val speedRow = screen.substring(
+            screen.indexOf("private fun SpeedChipsRow("),
+            screen.indexOf("private fun CameraViewModesPill("),
+        )
+        assertTrue(speedRow.contains(".selectableGroup()"))
+        assertTrue(speedRow.contains("role = Role.RadioButton,"))
+        assertTrue(speedRow.contains("selected = active"))
+
+        val cameraModes = screen.substring(
+            screen.indexOf("private fun CameraViewModesPill("),
+            screen.indexOf("private fun Legacy2DFallbackPill("),
+        )
+        assertTrue(cameraModes.contains(".selectableGroup()"))
+        assertTrue(cameraModes.contains("role = Role.RadioButton,"))
+        assertTrue(cameraModes.contains("this.selected = active"))
+
+        val followCard = screen.substring(
+            screen.indexOf("private fun TrainFollowMiniCardLeaf("),
+            screen.indexOf("private fun PanelBody("),
+        )
+        assertTrue(followCard.contains("R.string.a11y_stop_follow"))
+
+        val cameraPanel = screen.substring(
+            screen.indexOf("private fun CameraPanelContent("),
+            screen.indexOf("private fun TrainListPanelLeaf("),
+        )
+        assertTrue(cameraPanel.contains(".selectableGroup()"))
+        assertTrue(cameraPanel.contains(".selectable("))
+        assertTrue(cameraPanel.contains("role = Role.RadioButton,"))
+
+        val trainRow = screen.substring(
+            screen.indexOf("private fun TrainListRow("),
+            screen.indexOf("private val TRAIN_LIST_MAX_HEIGHT"),
+        )
+        assertTrue(trainRow.contains("role = Role.Button,"))
+        assertTrue(trainRow.contains("onClickLabel = followLabel,"))
+        assertTrue(trainRow.contains("R.string.tool_follow"))
+
+        assertTrue(screen.contains("isTraversalGroup = true"))
+        val leaderSlot = screen.substring(
+            screen.indexOf("private fun LeaderPins3DHudSlot("),
+            screen.indexOf("private fun OsmAttribution3DHudSlot("),
+        )
+        assertTrue(leaderSlot.contains("isTraversalGroup = true"))
+        assertTrue(leaderSlot.contains("traversalIndex = 1f"))
+
+        // InteractivePanels: StepperButton contentDescription, InteractiveFilterChip RadioButton,
+        // DeviceMemoryDiagnosticsCard heading + merged descendants + bodyCompact.
+        val interactive = source("ui/panels/InteractivePanels.kt")
+        assertTrue(interactive.contains("R.string.a11y_headway_shorter"))
+        assertTrue(interactive.contains("R.string.a11y_headway_longer"))
+        val stepper = interactive.substring(
+            interactive.indexOf("private fun StepperButton("),
+            interactive.indexOf("private fun CompactActionPill("),
+        )
+        assertTrue(stepper.contains("description: String,"))
+        assertTrue(stepper.contains("contentDescription = description"))
+        assertTrue(stepper.contains("clearAndSetSemantics {}"))
+
+        val interactiveChip = interactive.substring(
+            interactive.indexOf("private fun InteractiveFilterChip("),
+            interactive.indexOf("private fun CompactTagPill("),
+        )
+        assertTrue(interactiveChip.contains("role = Role.RadioButton,"))
+        assertTrue(interactiveChip.contains("this.selected = selected"))
+
+        val memoryCard = interactive.substring(
+            interactive.indexOf("private fun DeviceMemoryDiagnosticsCard("),
+            interactive.indexOf("const val SETTINGS_TAB_SOURCES"),
+        )
+        assertTrue(memoryCard.contains("heading()"))
+        assertTrue(memoryCard.contains("semantics(mergeDescendants = true)"))
+        assertTrue(memoryCard.contains("AlongTheme.typography.bodyCompact"))
+        assertFalse(memoryCard.contains("AlongTheme.typography.microLabel"))
+
+        // OperationalPanels: FilterPill RadioButton + selected, BackChip without decorative chevron.
+        val operational = source("ui/panels/OperationalPanels.kt")
+        val backChip = operational.substring(
+            operational.indexOf("private fun BackChip("),
+            operational.indexOf("private fun FilterPill("),
+        )
+        assertTrue(backChip.contains("role = Role.Button,"))
+        assertTrue(backChip.contains("contentDescription = label"))
+        assertTrue(backChip.contains("clearAndSetSemantics {}"))
+
+        val filterPill = operational.substring(
+            operational.indexOf("private fun FilterPill("),
+            operational.indexOf("private fun MicroTag("),
+        )
+        assertTrue(filterPill.contains("role = Role.RadioButton,"))
+        assertTrue(filterPill.contains("this.selected = selected"))
+
+        // DataSourceCreditSections: decorative chevron cleared, expand/collapse & browser action labels, bodyCompact links.
+        val credits = source("ui/panels/DataSourceCreditSections.kt")
+        assertTrue(credits.contains("clearAndSetSemantics {}"))
+        assertTrue(credits.contains("R.string.a11y_expand"))
+        assertTrue(credits.contains("R.string.a11y_collapse"))
+        assertTrue(credits.contains("R.string.a11y_open_in_browser"))
+        assertTrue(credits.contains("onClickLabel = openInBrowserLabel"))
+        assertTrue(credits.contains("AlongTheme.typography.bodyCompact.copy(textDecoration = TextDecoration.Underline)"))
     }
 }

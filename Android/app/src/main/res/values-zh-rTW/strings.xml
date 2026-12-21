@@ -540,4 +540,11 @@
     <string name="memory_guard_throttled_thermal">高溫保護啟動中（暫降極致省電 3D）</string>
     <string name="memory_guard_throttled_low_mem">低記憶體保護啟動中（暫降極致省電 3D）</string>
     <string name="memory_previous_lmk_fmt">前次低記憶體終止次數：%1$d 次</string>
+    <!-- Decision 1771: TalkBack action labels for follow card, headway stepper, and data source links. -->
+    <string name="a11y_stop_follow">停止跟隨</string>
+    <string name="a11y_headway_shorter">縮短班距</string>
+    <string name="a11y_headway_longer">拉長班距</string>
+    <string name="a11y_expand">展開</string>
+    <string name="a11y_collapse">收合</string>
+    <string name="a11y_open_in_browser">在瀏覽器開啟</string>
 </resources>
