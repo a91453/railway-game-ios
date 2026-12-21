@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark jp-station-shin-tosu: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "jp-station-shin-tosu" : {
+      "hash" : "ddc71f6fc14dd282",
+      "triangles" : 4080
+    },
+    "jp-station-shin-tosu-far" : {
+      "hash" : "83f41da28b7d1460",
+      "triangles" : 1860
+    }
+  }
+}
