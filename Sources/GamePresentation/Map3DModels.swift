@@ -232,7 +232,7 @@ public struct Map3DModelPack: Sendable {
         return Map3DParallel.map(made.count) { made[$0]() }.flatMap { $0 }
     }
 
-    private static func recipeGroups(styles: [Map3DTrainStyle]) -> [@Sendable () -> [Model]] {
+    static func recipeGroups(styles: [Map3DTrainStyle]) -> [@Sendable () -> [Model]] {
         // Decision 546: each group of recipes below made on whichever core
         // is free, put together in this order (the same models, to the
         // bit, as made one after another).
@@ -472,7 +472,7 @@ public struct Map3DModelPack: Sendable {
         self.init(recipes: models, baked: baked)
     }
 
-    private init(recipes models: [Model], baked: Bool) {
+    init(recipes models: [Model], baked: Bool) {
         // Decision 450: their glass and stainless marked, then decision
         // 439's soft shade baked into their colour.
         if baked {

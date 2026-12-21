@@ -289,8 +289,15 @@
     <string name="credit_swift_detail">Runtime libraries · Apache 2.0</string>
     <string name="sources_disclaimer_heading">Independent simulation</string>
     <string name="sources_disclaimer_body">This game is an independently made railway simulation. It is not affiliated with, sponsored by or endorsed by any real railway or public transport operator.</string>
-    <string name="osm_attribution_label">© OpenStreetMap</string>
     <string name="osm_attribution_description">Map data © OpenStreetMap contributors. Opens sources and licences.</string>
+    <!-- Decision 1762: every map's sources and the bundled licence texts. -->
+    <string name="sources_by_region_heading">Data sources by map</string>
+    <string name="sources_active_map_badge">This map</string>
+    <string name="sources_section_expanded">Expanded</string>
+    <string name="sources_section_collapsed">Collapsed</string>
+    <string name="sources_view_license">Read the licence text</string>
+    <string name="sources_license_close">Close</string>
+    <string name="sources_license_unavailable">This licence text could not be opened.</string>
     <!-- Decision 1715: the train list's Fleet Overview tab and the line's train diagram. -->
     <string name="trains_tab_list">Trains</string>
     <string name="trains_tab_fleet">Fleet Overview</string>
@@ -524,4 +531,13 @@
     <string name="coach_step_a11y_fmt">Tip %1$d of %2$d</string>
     <string name="coach_got_it">Got it</string>
     <string name="coach_dismiss_a11y">Close this tip</string>
+    <!-- Decision 1769: device memory tier, guard status, and prior low-memory exit diagnostics. -->
+    <string name="settings_device_memory_heading">Device memory &amp; stability</string>
+    <string name="memory_tier_low_ram">4 GB memory class (Balanced default)</string>
+    <string name="memory_tier_standard">Standard memory class</string>
+    <string name="memory_tier_unknown">Memory tier unavailable</string>
+    <string name="memory_total_ram_fmt">%1$s · %2$s RAM</string>
+    <string name="memory_guard_throttled_thermal">Thermal protection active (Low-Power 3D)</string>
+    <string name="memory_guard_throttled_low_mem">Low-memory protection active (Low-Power 3D)</string>
+    <string name="memory_previous_lmk_fmt">Previous low-memory exits: %1$d</string>
 </resources>

@@ -1331,10 +1331,17 @@ struct Map3DBuildBar: View {
                 id: "map3D.buildBar.city"
             )
         }
-        .padding(3)
-        .glassBackground(in: Capsule(), interactive: true)
+        .padding(.horizontal, 3)
+        // The glass stays 36 pt high round the 44 pt hit areas.
+        .background {
+            Color.clear
+                .glassBackground(in: Capsule(), interactive: true)
+                .padding(.vertical, 4)
+        }
     }
 
+    /// Decision 1760: each segment's pill stays 30 pt high, its hit area
+    /// 44 pt.
     private func modeSegment(tool: Map3DQuickBuildTool, title: String, systemImage: String, id: String) -> some View {
         let selected = activeTool == tool
         return Button {
@@ -1353,7 +1360,8 @@ struct Map3DBuildBar: View {
             .padding(.horizontal, selected ? 9 : 7)
             .frame(minHeight: 30)
             .background(selected ? AnyShapeStyle(Theme.primary) : AnyShapeStyle(Color.clear), in: Capsule())
-            .contentShape(Capsule())
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(verbatim: title))
@@ -1435,6 +1443,8 @@ struct Map3DBuildBar: View {
                 .padding(.horizontal, 9)
                 .frame(minHeight: 34)
                 .glassBackground(in: Capsule(), interactive: true)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
             }
             .accessibilityIdentifier("map3D.buildBar.trackSpec")
         }
@@ -1523,6 +1533,8 @@ struct Map3DBuildBar: View {
                 .padding(.horizontal, 10)
                 .frame(minHeight: 34)
                 .glassBackground(in: Capsule(), interactive: true)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
             }
             .accessibilityIdentifier("map3D.buildBar.stationLayout")
         }
@@ -1615,6 +1627,8 @@ struct Map3DBuildBar: View {
                 .padding(.horizontal, 10)
                 .frame(minHeight: 34)
                 .glassBackground(in: Capsule(), interactive: true)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
             }
             .accessibilityIdentifier("map3D.buildBar.buildingKind")
         }
@@ -1888,7 +1902,7 @@ struct Map3DBuildBar: View {
                 Image(systemName: "minus")
                     .font(.caption.weight(.bold))
                     .foregroundStyle(canLower ? Theme.textPrimary : Theme.textSecondary.opacity(0.45))
-                    .frame(width: 24, height: 34)
+                    .frame(width: 32, height: 44)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -1929,7 +1943,7 @@ struct Map3DBuildBar: View {
                         .monospacedDigit()
                         .foregroundStyle(currentHeight == 0 ? Theme.textPrimary : Theme.primary)
                         .padding(.horizontal, 3)
-                        .frame(minHeight: 34)
+                        .frame(minHeight: 44)
                         .contentShape(Rectangle())
                 }
                 .accessibilityIdentifier("map3D.buildBar.height")
@@ -1941,7 +1955,7 @@ struct Map3DBuildBar: View {
                 Image(systemName: "plus")
                     .font(.caption.weight(.bold))
                     .foregroundStyle(canRaise ? Theme.textPrimary : Theme.textSecondary.opacity(0.45))
-                    .frame(width: 24, height: 34)
+                    .frame(width: 32, height: 44)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -1950,7 +1964,12 @@ struct Map3DBuildBar: View {
             .accessibilityIdentifier("map3D.buildBar.heightUp")
         }
         .padding(.horizontal, 2)
-        .glassBackground(in: Capsule(), interactive: true)
+        // Decision 1760: the glass stays 34 pt high round the 44 pt hit areas.
+        .background {
+            Color.clear
+                .glassBackground(in: Capsule(), interactive: true)
+                .padding(.vertical, 5)
+        }
     }
 
     private func presetLabel(_ metres: Int) -> String {

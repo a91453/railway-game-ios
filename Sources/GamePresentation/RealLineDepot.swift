@@ -1053,11 +1053,13 @@ struct RealLineDepotSite: Sendable {
     /// Decision 1730: and Hakata General's, off the Kyushu Shinkansen's
     /// second track, measured no worse under either rules on `main`
     /// since (docs/decisions/1730.md §2). Decision 1740 laid the Wenhu
-    /// Line's two, Neihu and Muzha, two and three to a track, but leaves
-    /// them behind the switch: bought into some worlds (the Taipei opening,
-    /// the high-speed demo) they find no room (docs/decisions/1740.md §4).
+    /// Line's two, Neihu and Muzha, two and three to a track, and
+    /// Danhai's. Decision 1754: those three too, a purchase they are
+    /// refused with laid with the line's own yards instead
+    /// (``RealLineLaying/laysRealDepots``; docs/decisions/1754.md).
     static let boughtOnRealTracks: [RealLineDepotSite] = [
         ankengOnRealTracks, daliaoOnRealTracks, beitunOnRealTracks, hakataGeneralOnRealTracks,
+        neihuOnRealTracks, muzhaOnRealTracks, danhaiOnRealTracks,
     ]
 
     /// The depots a purchase of the line whose runs are `line` lays: those

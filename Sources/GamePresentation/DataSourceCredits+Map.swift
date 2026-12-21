@@ -194,7 +194,21 @@ extension DataSourceCredits {
                         DataSourceCredit.Link(title: "CC BY 3.0 IGO", url: ccByIGOURL),
                     ]
                 ),
-            ]
+            ],
+            footer: naturalEarthNote(in: language)
+        )
+    }
+
+    /// Decision 1763: the country borders ``CountryLookup`` reads to give a
+    /// real-world game its country's public holidays. Natural Earth is in
+    /// the public domain and asks for no credit; it is named so the page
+    /// lists every source the app carries.
+    static func naturalEarthNote(in language: DisplayLanguage) -> String {
+        written(
+            "Country borders, which decide whose public holidays a real-world game keeps: Natural Earth (naturalearthdata.com), public domain, simplified for the game.",
+            "國界（決定實景遊戲過哪一國的國定假日）：Natural Earth（naturalearthdata.com），公眾領域，為遊戲簡化過。",
+            "国境（実景ゲームがどの国の祝日に従うかを決める）：Natural Earth（naturalearthdata.com）、パブリックドメイン、ゲーム用に簡略化。",
+            in: language
         )
     }
 }

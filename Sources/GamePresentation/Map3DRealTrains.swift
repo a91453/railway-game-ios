@@ -292,14 +292,27 @@ public struct Map3DRealTrains: Sendable {
     /// 800 series six, as it always runs. Decision 1152 (continued): and
     /// a run of its own (``Formation/runs``), as that run's. Decision
     /// 1457: and the Hanshin 5700 series four, as it always runs.
+    /// Decision 1755: and the sets whose cars are fixed, as they always
+    /// run (``fixedCars``): the 883 series' seven, the Kintetsu 9020's two.
     static func formation(of line: Formation, system: String, number: Int, locked: Set<String> = []) -> Formation {
         if let own = line.runs[number] { return own }
         let key = line.alternate.map { number % 2 != 0 ? $0 : line.key }
             ?? variantKey(system: system, key: line.key, number: number, locked: locked)
         let cars = key == "emu900" ? Map3DEMU900.sequence.count : key == "emu700" ? Map3DEMU700.formationCars
-            : key == Map3DKyushu800.key ? Map3DKyushu800.cars : key == Map3DHanshin5700.key ? Map3DHanshin5700.cars : line.cars
+            : fixedCars[key] ?? line.cars
         return Formation(key: key, cars: cars)
     }
+
+    /// The sets drawn with as many cars as they always run, whatever the
+    /// line's formation: decision 978's 800 series, decision 1457's
+    /// Hanshin 5700, and decision 1755's 883 series (a seven-car AO set
+    /// on the Nippo Line, where the 885's six stood) and Kintetsu 9020.
+    static let fixedCars: [String: Int] = [
+        Map3DKyushu800.key: Map3DKyushu800.cars,
+        Map3DHanshin5700.key: Map3DHanshin5700.cars,
+        Map3DKyushu883.key: Map3DKyushu883.cars,
+        Map3DKintetsu9020.key: Map3DKintetsu9020.cars,
+    ]
 
     /// The formation the train at `place` (its key in
     /// ``RealTrainTraffic/places(of:at:on:dayBefore:)``) of a line whose

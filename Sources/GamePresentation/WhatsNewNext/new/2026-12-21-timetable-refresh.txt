@@ -1,0 +1,2 @@
+en: A bought real line still running an older timetable shows Update to the latest timetable on its line page, free of charge.
+zh: 已買的真實路線若還跑舊時刻表，路線頁會出現「更新至最新時刻表」，免費換成最新班次。

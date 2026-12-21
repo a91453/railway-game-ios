@@ -62,29 +62,38 @@ extension Map3DRealTrains {
             if id == "NP" { return Formation(key: Map3DKyushu885.key, cars: 6, alternate: Map3DKyushu883.key) }
             return Formation(key: Map3DKyushu885.key, cars: Map3DKyushu885.cars, alternate: Map3DKyushu787.key)
         case "sanyoshinkansen":
-            // Decision 1029: the Sanyo Shinkansen's N700S, sixteen cars,
-            // its odd-numbered trains the 700 series' sixteen (the
-            // garage's, first drawn on a line here), the line's two
-            // fleets as the game has them.
+            // Decision 1029: the Sanyo Shinkansen's N700S, sixteen cars.
             // Decision 1301: on Kansai's `SYK` section, background real
             // traffic also includes 8-car Kyushu N700 (Mizuho/Sakura) and
-            // 500 series V-sets (Kodama) on selected runs while keeping
-            // 16-car N700S / 700 series as the primary and alternate fleets.
-            if id == "SYK" {
-                let kyushuN700 = Formation(key: Map3DKyushuN700.key, cars: Map3DKyushuN700.cars)
-                let series500 = Formation(key: Map3DShinkansen500.key, cars: Map3DShinkansen500.cars)
-                var runs: [Int: Formation] = [:]
+            // 500 series V-sets (Kodama) on selected runs.
+            // Decision 1755: the 700 series left the Sanyo and Tokaido
+            // Shinkansen's sixteen-car service (its last run 2020-03-01),
+            // so no line draws it as an alternate any more; every
+            // sixteen-car train is an N700S (the 700 series stays in the
+            // garage and showcase). And the Hakata side's `SY` draws its
+            // runs as Kansai's do, but by what each run is: the Kodama
+            // the 500 series' eight, the faster run calling at Tokuyama
+            // (the Mizuho/Sakura) Kyushu's eight-car N700, the other
+            // faster run (the Nozomi) the N700S's sixteen.
+            let kyushuN700 = Formation(key: Map3DKyushuN700.key, cars: Map3DKyushuN700.cars)
+            let series500 = Formation(key: Map3DShinkansen500.key, cars: Map3DShinkansen500.cars)
+            var runs: [Int: Formation] = [:]
+            switch id {
+            case "SYK":
                 for run in stride(from: 2, to: 282, by: 8) { runs[run] = kyushuN700 }
                 for run in stride(from: 6, to: 282, by: 16) { runs[run] = series500 }
-                return Formation(key: Map3DN700S.key, cars: 16, alternate: Map3DSeries700.key, runs: runs)
+            case "SY":
+                for run in sanyoKodamaRuns { runs[run] = series500 }
+                for run in sanyoMizuhoSakuraRuns { runs[run] = kyushuN700 }
+            default:
+                break
             }
-            return Formation(key: Map3DN700S.key, cars: 16, alternate: Map3DSeries700.key)
+            return Formation(key: Map3DN700S.key, cars: 16, runs: runs)
         case "tokaidoshinkansen":
             // Decision 1301: the Tokaido Shinkansen runs strictly 16-car
-            // sets — N700S (primary) and 700 series (alternate); through
-            // Nozomi/Hikari sets (`THROUGH`) run 16-car N700S formations.
-            if id == "THROUGH" { return Formation(key: Map3DN700S.key, cars: 16) }
-            return Formation(key: Map3DN700S.key, cars: 16, alternate: Map3DSeries700.key)
+            // sets; decision 1755: all of them N700S, the 700 series
+            // retired from it; through Nozomi/Hikari sets (`THROUGH`) too.
+            return Formation(key: Map3DN700S.key, cars: 16)
         case "kumamotocity":
             // Decision 1041: the Kumamoto City Tram's low-floor trams,
             // one model a train (decision 1041, continued: the studio's
@@ -134,10 +143,27 @@ extension Map3DRealTrains {
             })
             return Formation(key: Map3DHanshin1000.key, cars: 6, alternate: Map3DHanshin5700.key, runs: runs,
                              runsFollowTrainNumber: true)
-        case "hanshin" where id == "HSN", "kintetsu" where id == "A":
-            // The pack has all-stop services only. Use the shared commuter
-            // stock here and reserve the 80000 for limited expresses.
-            return Formation(key: Map3DHanshin1000.key, cars: Map3DHanshin1000.cars)
+        case "hanshin" where id == "HSN":
+            // The pack has all-stop services only; the 80000 is kept for
+            // limited expresses. Decision 1755: the Hanshin Namba Line's
+            // own 1000 series, six cars, its odd-numbered trains
+            // Kintetsu's 5820 series running through from Nara, and every
+            // fourth (2, 6, 10, ...) Kintetsu's 9020 series (the 8A has no
+            // equipment for running onto Hanshin, so never here).
+            let series9020 = Formation(key: Map3DKintetsu9020.key, cars: Map3DKintetsu9020.cars)
+            let runs = Dictionary(uniqueKeysWithValues: stride(from: 2, to: 300, by: 4).map { ($0, series9020) })
+            return Formation(key: Map3DHanshin1000.key, cars: 6, alternate: Map3DKintetsu5820.key, runs: runs,
+                             runsFollowTrainNumber: true)
+        case "kintetsu" where id == "A":
+            // Decision 1755: the Namba and Nara Lines' own trains, where
+            // Hanshin's 1000 series stood in: the 5820 series' six cars,
+            // its odd-numbered trains the 9020 series and every fourth
+            // (2, 6, 10, ...) the 8A series, which runs Kintetsu's own
+            // line only.
+            let series8A = Formation(key: Map3DKintetsu8A.key, cars: Map3DKintetsu8A.cars)
+            let runs = Dictionary(uniqueKeysWithValues: stride(from: 2, to: 300, by: 4).map { ($0, series8A) })
+            return Formation(key: Map3DKintetsu5820.key, cars: Map3DKintetsu5820.cars, alternate: Map3DKintetsu9020.key,
+                             runs: runs, runsFollowTrainNumber: true)
         case "keihan":
             // Decision 1349: the 8000 series, eight cars with its double
             // decker and Premium Car, on the Main and Oto Lines; it stands
@@ -220,6 +246,18 @@ extension Map3DRealTrains {
             return nil
         }
     }
+
+    /// Decision 1755: the Hakata side's Sanyo Shinkansen (`SY`) Kodama
+    /// runs, by their number in its day (their trip's place in
+    /// `fukuoka/sanyoshinkansen_times.json`'s set, the key a run with a
+    /// kind has): those calling at every station, drawn as the 500 series.
+    static let sanyoKodamaRuns: [Int] = [0] + Array(stride(from: 2, to: 48, by: 3)) + Array(stride(from: 49, to: 98, by: 3))
+
+    /// Decision 1755: the `SY` runs as ``sanyoKodamaRuns`` that skip the
+    /// Kodama's stations but call at Tokuyama (the Mizuho/Sakura), drawn
+    /// as Kyushu's eight-car N700. The others, calling at Kokura and
+    /// Shin-Yamaguchi only, stay the N700S's sixteen.
+    static let sanyoMizuhoSakuraRuns: [Int] = [1] + Array(stride(from: 3, to: 49, by: 3)) + Array(stride(from: 50, to: 98, by: 3))
 
     /// Decision 1152 (continued): the Hohi Line's ASO BOY! runs, by their
     /// number in its day (`tools/fukuoka-map/build_hohi_line.py` `TRIPS`,

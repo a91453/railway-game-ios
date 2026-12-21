@@ -1,2 +1,0 @@
-en: The train showcase adds Keikyu's eight-car 2100 series, the red express with an ivory window band, with doors that open.
-zh: 列車展示新增京急 2100 形 8 輛編組（紅色車身配象牙白窗帶的快特用車），車門可以開關。

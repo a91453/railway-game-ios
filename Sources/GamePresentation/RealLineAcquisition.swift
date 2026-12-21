@@ -2265,6 +2265,10 @@ struct RealLineLaying: Sendable {
     /// (``RealLineDepotSite/onRealTracks``) is laid there. Off but where
     /// the session has it on (``GameSession/depotsOnRealTracks``).
     var depotsOnRealTracks = false
+    /// Decision 1754: whether the depots of ``RealLineDepotSite/bought(with:onRealTracks:)``
+    /// are laid; off, the line's own yards (``RealLineDepotSite/sites(of:onRealTracks:)``)
+    /// in their place, where a purchase with them was refused.
+    var laysRealDepots = true
 
     static func realPoint(of name: String, system: String, railways: RealRailways, frame: RealWorldFrame) -> WorldVector? {
         railways.stations.first { $0.id == "\(system)|\(name)" }.map {
@@ -2403,6 +2407,24 @@ extension RealLineLaying {
     /// With `whereItStood`, on its real way, no station moved beside the
     /// company's track (decision 528, later).
     private func laidOffer(for line: RealBranchLine, whereItStood: Bool = false) -> (offer: RealLineOffer, laid: RealLineAcquisition?) {
+        let laid = laidOfferGrading(for: line, whereItStood: whereItStood)
+        // Decision 1754: refused with a depot on its real tracks
+        // (``RealLineDepotSite/boughtOnRealTracks``), laid with the line's
+        // own yards, as before that depot moved: a world whose ground was
+        // not read (the line's viaduct end stands higher over the yard
+        // than its lead can come down), or whose trains are longer than
+        // their real cars (the real sidings hold fewer), takes the line as
+        // it did. The real depots take no line off sale.
+        guard laid.offer.acquisition == nil, laysRealDepots, !landCheckOnly,
+              RealLineDepotSite.bought(with: line.runsID, onRealTracks: depotsOnRealTracks).contains(where: { $0.traced != nil })
+        else { return laid }
+        var plain = self
+        plain.laysRealDepots = false
+        let again = plain.laidOfferGrading(for: line, whereItStood: whereItStood)
+        return again.offer.acquisition == nil ? laid : again
+    }
+
+    private func laidOfferGrading(for line: RealBranchLine, whereItStood: Bool) -> (offer: RealLineOffer, laid: RealLineAcquisition?) {
         let laid = laidOfferSharingCorridors(for: line, whereItStood: whereItStood)
         // Decision 1722: refused with its tunnels held two tunnels'
         // clearance from the tunnels they cross, laid with the whole
@@ -3084,7 +3106,9 @@ extension RealLineLaying {
         let startDirection = traced.tangent(at: 0), endDirection = traced.tangent(at: traced.length)
         // Decision 479: its real depot's leads and yard, where it has one.
         // Decision 535: the Wenhu Line has two, one past each end.
-        let depotSites = RealLineDepotSite.bought(with: line.runsID, onRealTracks: depotsOnRealTracks)
+        let depotSites = laysRealDepots
+            ? RealLineDepotSite.bought(with: line.runsID, onRealTracks: depotsOnRealTracks)
+            : RealLineDepotSite.sites(of: line.runsID)
         func worldPoints(_ site: RealLineDepotSite) -> [WorldVector] {
             [site.junction, site.yard.start, site.yard.end].map { WorldVector(frame.worldPosition(latitude: $0.latitude, longitude: $0.longitude)) }
         }

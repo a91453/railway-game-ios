@@ -1,2 +1,0 @@
-en: Buying the Pingtung Line after the South-Link Line on real Taiwan terrain now lays cleanly at Fangliao.
-zh: 修復全台灣真實地形下先收購南迴線後無法收購屏東線的問題，枋寮站南端軌道可正常鋪設。

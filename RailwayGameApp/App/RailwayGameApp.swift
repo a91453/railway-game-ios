@@ -1219,8 +1219,12 @@ private struct RootView: View {
             } else {
                 StartView(launcher: launcher)
                     // Decision 269, later: the last game's 3D scene is not
-                    // kept on the start screen.
-                    .onAppear { Map3DSceneCache.shared.clear() }
+                    // kept on the start screen. Decision 1759: nor its
+                    // models' buffers; the next map makes what it draws.
+                    .onAppear {
+                        Map3DSceneCache.shared.clear()
+                        Map3DTrainModels.shared.uploaded?.buffers.releaseAllBuffers()
+                    }
             }
         }
         // Decision 419: no taps while a save is read, before its loading

@@ -1,2 +1,0 @@
-en: An empty train can turn back at a station to reach a depot that joins the line from one side only.
-zh: 機廠只接路線一側時，空車會先到車站折返再進出機廠。

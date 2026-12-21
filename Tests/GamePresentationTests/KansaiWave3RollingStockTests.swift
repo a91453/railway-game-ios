@@ -273,22 +273,22 @@ final class KansaiWave3RollingStockTests: XCTestCase {
         XCTAssertEqual(drawn["hankyu:HK"], [Map3DHankyu2300.key, Map3DHankyu1300.key])
         XCTAssertEqual(drawn["osakametro:M"], [Map3DOsakaMetro30000.key, Map3DKitaOsaka9000.key])
         XCTAssertEqual(drawn["hanshin:HS"], [Map3DHanshin1000.key, Map3DHanshin5700.key, Map3DHanshin8000.key])
-        for id in ["hanshin:HSN", "kintetsu:A"] {
-            XCTAssertEqual(drawn[id], [Map3DHanshin1000.key], id)
-        }
+        // Decision 1755: Kintetsu's own stock on its line, and through
+        // onto the Hanshin Namba Line (never the 8A there).
+        XCTAssertEqual(drawn["hanshin:HSN"], [Map3DHanshin1000.key, Map3DKintetsu5820.key, Map3DKintetsu9020.key])
+        XCTAssertEqual(drawn["kintetsu:A"], [Map3DKintetsu5820.key, Map3DKintetsu9020.key, Map3DKintetsu8A.key])
         XCTAssertEqual(drawn["osakametro:K"], [Map3DOsakaMetro66.key, Map3DHankyu1300.key])
         XCTAssertEqual(drawn["osakametro:T"], [Map3DOsakaMetro22.key])
         XCTAssertEqual(drawn["osakametro:Y"], [Map3DOsakaMetro23.key])
         XCTAssertEqual(drawn["osakametro:S"], [Map3DOsakaMetro25.key])
         XCTAssertEqual(spec.notYetDrawn, [])
         // Modelled, but not what the map draws on the line: the JR Kobe
-        // Line's 223 and 225, and Kintetsu's 5820 and 8A, which no line
-        // draws yet.
+        // Line's 223 and 225, and on Kintetsu's line Hanshin's 1000
+        // (drawn on the Hanshin side only, decision 1755).
         XCTAssertEqual(spec.modelledButNotDrawn, [
             "osakametro:T": ["大阪地鐵 30000 系"],
             "jrwest:G": ["JR 223 系", "JR 225 系"],
-            "hanshin:HSN": ["近鐵 5820 系", "近鐵 9020 系"],
-            "kintetsu:A": ["近鐵 8A 系", "近鐵 5820 系", "近鐵 9020 系"],
+            "kintetsu:A": ["阪神 1000 系"],
         ])
     }
 

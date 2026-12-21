@@ -60,6 +60,7 @@ Taiwan Railway (data.gov.tw)	台湾鉄路（data.gov.tw）
 Taiwan Railway Corporation, 2026: train timetables and level crossings, from TRA open data (ods.railway.gov.tw). 	国営台湾鉄路股份有限公司、2026年：列車時刻表および踏切、台鉄オープンデータ（ods.railway.gov.tw）より。
 Taiwan Railway Corporation, 2026: train timetables, from TRA open data (ods.railway.gov.tw). 	国営台湾鉄路股份有限公司、2026年：列車時刻表、台鉄オープンデータ（ods.railway.gov.tw）より。
 Taiwan Railway Corporation, daily entries and exits by station; Taipei Rapid Transit Corporation, hourly entries and exits by station; Taichung Mass Rapid Transit Corporation, riders by station; Kaohsiung City Government, entries and exits by station of the Kaohsiung Metro: used under the Open Government Data License, version 1.0. Taiwan High Speed Rail Corporation, passengers entering and leaving each station; New Taipei Metro Corporation, daily riders by station; Taoyuan Metro Corporation, riders by station: from their published operating statistics.	台湾鉄路股份有限公司「台鉄毎日各站点進出站人数」、台北大衆捷運股份有限公司「台北捷運各站分時進出量統計」、台中捷運股份有限公司「捷運各站旅運量」、高雄市政府「高雄都会区大衆捷運系統各站旅運量」：Open Government Data License, version 1.0 に基づき利用。台湾高速鉄路股份有限公司「各站進出旅客人数」、新北大衆捷運股份有限公司「每日全線各站運量統計表」、桃園大衆捷運股份有限公司「各站旅運量統計」：各社が公表している営業統計によります。
+Taiwan adds custom 3D stations at Changhua, Yuanlin, Douliu, and Xinying, plus real-track depots with multi-train stabling.	台湾に彰化・員林・斗六・新営の専用3D駅舎を追加。安坑・淡海・文湖・北屯・大寮・博多は実在配線の車両基地となり複数編成を縦列留置できます。
 Taiwan railway history	台湾の鉄道史
 Taiwan's 3D maps show the latest buildings: ones put up or mapped since September appear, and ones pulled down are gone.	台湾の3D地図の建物を最新にしました。9月以降に建った・描かれた建物が現れ、取り壊された建物は消えました。
 Taiwan's real-world map adds the TRA Pingtung Line from Xinzuoying to Fangliao with Chaozhou Depot, plus the Kaohsiung Metro Red Line and Circular Line with their depots.	台湾の実在の地図に台鉄屏東線（新左営〜枋寮、潮州基地付き）、高雄MRTレッドラインと環状線を車両基地付きで追加しました。
@@ -268,6 +269,7 @@ Temple square	寺院前広場
 Temples	寺廟
 Temples and landmarks on a slope now stand on a stone base, their uphill side no longer in the ground.	斜面の寺社やランドマークが石の基壇の上に建ち、上り側が地面に埋まらなくなりました。
 Temples have dragons on their roofs and dragon columns at their gates, shrines a Tudigong figure, and some squares a dog and pigeons. Elevated stations with shops have a row of shops under the viaduct.	廟の屋根には剪黏の双龍、門には龍柱が立ち、土地公廟には土地公が祀られ、廟の広場には犬や鳩がいることもあります。店舗のある高架駅は高架下に店が並びます。
+Ten Tokyo commuter and express trains with animated doors join the 3D showcase, from JR East E235/E233 to Tokyu 2020.	3Dショーケースに開閉ドア付きの東京圏車両10形式を追加しました（JR東日本E235・E233系から東急2020系まで）。
 Term Loans	定期借入
 Term loans	定期借入
 Term {0}	期間 {0}
@@ -808,6 +810,7 @@ Today, to {0}:00	今日（{0}:00まで）
 Tohoku	東北
 Tokyo Metro 1000 series	東京メトロ 1000系
 Tokyo Metro 2000 series	東京メトロ 2000系
+Tokyu 2020 series	東急 2020系
 Too close to the track beside it	隣の線路に近すぎる
 Too far from a station	駅から遠すぎる
 Too far from the sight. Tap your track beside it.	名所から遠すぎます。名所のそばの線路をタップしてください。
@@ -1019,6 +1022,7 @@ Two tracks and no platform: a train waits there for the one coming the other way
 Two tracks of {0} m with a platform on each side, as the real {1}, to extend both ways from here.	{0} mの線路2本と相対式ホーム2面。実際の{1}どおりで、ここから両方向へ延ばせます。
 Two tracks of {0} m with an island platform between, as the real {1}, to extend both ways from here.	{0} mの線路2本と島式ホーム1面。実際の{1}どおりで、ここから両方向へ延ばせます。
 Two trains need the same track, so traffic control can't be turned on. Move one of them first.	2本の列車が同じ線路を必要とするため、運行管理をオンにできません。先にどちらかを動かしてください。
+Two tunnels can now stack with 6 m clearance, Rovaniemi gets 1.0 polish, and maps add harbour, civic, and service-station landmarks.	トンネル同士の上下離隔を6mに緩和し、ロヴァニエミの1.0仕上げと港湾・給油所・公共施設の実在ランドマークを追加しました。
 Two years on, and when the fireflies come out in spring the trains are full of people who came for them. Next time you're up, I'll take you to see Hexing after dark.	2年たって、春にホタルが出るころには、ホタルを見に来た人で列車が満員です。今度来たら、夜の合興に連れていきますね。
 Two years on, every shop on the old street says business is steady. Next Lantern Festival, I'll write 'Safe travels, Pingxi Line' on a lantern for you.	2年たって、老街のどの店も商売は順調だって。次の天灯祭りには、あなたのために「平渓線、道中ご無事に」って天灯に書くね。
 Two years on, the square in front of Jiji station is lively again. Earthquake or landslide, this line always finds its way back.	2年たって、集集駅前の広場がまたにぎわっています。地震でも土砂崩れでも、この線はいつも戻ってくるんです。

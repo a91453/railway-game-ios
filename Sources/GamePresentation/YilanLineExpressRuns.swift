@@ -42,6 +42,14 @@ enum YilanLineExpressRuns {
     /// The timetable's model of the run from `start` to `end` (seconds
     /// since the game began), `nil` when that is no limited express.
     static func model(start: Int64, end: Int64) -> String? {
+        model(start: start, end: end, in: byPath)
+    }
+
+    /// Decision 1765: the same, in another line's table `byPath` (runs by
+    /// ``key(start:end:)``), so the North-Link, Taitung, South-Link and
+    /// Pingtung lines look their runs up the same way
+    /// (``TaiwanTrunkExpressRuns``).
+    static func model(start: Int64, end: Int64, in byPath: [Int64: [Run]]) -> String? {
         guard let runs = byPath[key(start: start, end: end)] else { return nil }
         let day = (start - second(ofDay: start)) / GameTime.secondsPerDay
         let weekday = StationDemand.weekday(ofDay: day)

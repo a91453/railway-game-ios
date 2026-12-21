@@ -59,8 +59,10 @@ import io.github.a91453.railwaygame.ApronAirport
 import io.github.a91453.railwaygame.BuildCatalogFilter
 import io.github.a91453.railwaygame.BuyableLineSummary
 import io.github.a91453.railwaygame.CLAY_OVERVIEW_DEFAULT
+import io.github.a91453.railwaygame.DeviceMemoryTier
 import io.github.a91453.railwaygame.FeedbackKind
 import io.github.a91453.railwaygame.FeedbackTone
+import io.github.a91453.railwaygame.GuardSnapshot
 import io.github.a91453.railwaygame.InteractiveActionFeedback
 import io.github.a91453.railwaygame.LaunchRegions
 import io.github.a91453.railwaygame.RegionPickStatus
@@ -816,6 +818,10 @@ fun SettingsSavesPanelContent(
     liveryChoices: Map<String, TrainLiveryChoice> = emptyMap(),
     onChooseTrainLivery: (lineKey: String, choice: TrainLiveryChoice) -> Unit = { _, _ -> },
     onResetTrainLiveries: () -> Unit = {},
+    /** Decision 1762: the open map's region, whose sources the sources tab lists first. */
+    activeRegionId: String? = null,
+    /** Decision 1769: device memory tier and previous low-memory exit count for Settings diagnostics. */
+    runtimeDiagnostics: GuardSnapshot? = null,
 ) {
     val c = AlongTheme.colors
     val locale = rememberPanelLocale()
@@ -954,6 +960,11 @@ fun SettingsSavesPanelContent(
                 onChoose = onChooseTrainLivery,
                 onReset = onResetTrainLiveries,
             )
+
+            // Decision 1769: compact device memory tier & prior low-memory exit diagnostics.
+            if (runtimeDiagnostics != null) {
+                DeviceMemoryDiagnosticsCard(snapshot = runtimeDiagnostics)
+            }
 
             if (showKeyboardHints) {
                 Text(
@@ -1167,7 +1178,7 @@ fun SettingsSavesPanelContent(
                 )
             }
         } else if (selectedTab == SETTINGS_TAB_SOURCES) {
-            SourcesPrivacyTabContent()
+            SourcesPrivacyTabContent(activeRegionId = activeRegionId)
         } else {
             StorageTabContent(
                 snapshot = storageSnapshot,
@@ -1177,6 +1188,55 @@ fun SettingsSavesPanelContent(
                 onCleanup = onCleanupStorageRemnants,
             )
         }
+    }
+}
+
+/** Decision 1769: compact read-only memory tier & prior low-memory exit summary in Settings. */
+@Composable
+private fun DeviceMemoryDiagnosticsCard(snapshot: GuardSnapshot) {
+    val c = AlongTheme.colors
+    val tierLabel = stringResource(
+        when (snapshot.deviceMemoryTier) {
+            DeviceMemoryTier.LOW_RAM_4GB -> R.string.memory_tier_low_ram
+            DeviceMemoryTier.STANDARD -> R.string.memory_tier_standard
+            DeviceMemoryTier.UNKNOWN -> R.string.memory_tier_unknown
+        },
+    )
+    val memoryLine = if (snapshot.totalMemoryBytes > 0L) {
+        stringResource(R.string.memory_total_ram_fmt, tierLabel, formatStorageBytes(snapshot.totalMemoryBytes))
+    } else {
+        tierLabel
+    }
+    val lmkCount = snapshot.exitSummary.lowMemoryExitCount
+    Text(
+        text = stringResource(R.string.settings_device_memory_heading),
+        color = c.textSecondary,
+        style = AlongTheme.typography.cardTitle.copy(fontSize = 12.sp),
+    )
+    SourcesCard {
+        Text(
+            text = memoryLine,
+            color = c.textPrimary,
+            style = AlongTheme.typography.microLabel.copy(fontWeight = FontWeight.SemiBold),
+        )
+        if (snapshot.thermalThrottled) {
+            Text(
+                text = stringResource(R.string.memory_guard_throttled_thermal),
+                color = c.statusOrange,
+                style = AlongTheme.typography.microLabel,
+            )
+        } else if (snapshot.memoryDegraded) {
+            Text(
+                text = stringResource(R.string.memory_guard_throttled_low_mem),
+                color = c.statusOrange,
+                style = AlongTheme.typography.microLabel,
+            )
+        }
+        Text(
+            text = stringResource(R.string.memory_previous_lmk_fmt, lmkCount),
+            color = if (lmkCount > 0) c.statusOrange else c.textSecondary,
+            style = AlongTheme.typography.microLabel,
+        )
     }
 }
 
@@ -1204,9 +1264,12 @@ private fun openExternalUrl(context: Context, url: String) {
  * account, advertising or tracking, saves on the device) with the privacy
  * policy and support pages, the map data and open-source credits with their
  * licences, and that the game is an independent work tied to no operator.
+ * Decision 1762: then every region's open-data sources and every bundled
+ * library with its licence text ([DataSourceCreditSections]), the open map's
+ * region first.
  */
 @Composable
-private fun SourcesPrivacyTabContent() {
+private fun SourcesPrivacyTabContent(activeRegionId: String?) {
     val c = AlongTheme.colors
     val context = LocalContext.current
     val policy = rememberPanelLayoutPolicy()
@@ -1269,6 +1332,16 @@ private fun SourcesPrivacyTabContent() {
             }
         }
     }
+
+    Text(
+        text = stringResource(R.string.sources_by_region_heading),
+        color = c.textSecondary,
+        style = sectionTitle,
+    )
+    DataSourceCreditSections(
+        activeRegionId = activeRegionId,
+        onOpenUrl = { url -> openExternalUrl(context, url) },
+    )
 
     Text(
         text = stringResource(R.string.sources_disclaimer_heading),
@@ -1827,7 +1900,7 @@ private fun CompactActionPill(
             .background(bg, shape)
             .border(if (hovered) 1.5.dp else 1.dp, accent.copy(alpha = 0.65f), shape)
             .alongPointerHover(interactionSource)
-            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
+            .clickable(interactionSource = interactionSource, indication = null, role = Role.Button, onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 5.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -1998,7 +2071,7 @@ private fun RenderTierTile(
             .heightIn(min = MIN_TOUCH_TARGET_DP)
             .clip(shape)
             .alongPointerHover(interactionSource)
-            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick),
+            .clickable(interactionSource = interactionSource, indication = null, role = Role.Button, onClick = onClick),
         shape = shape,
         color = when {
             selected -> c.surfaceChip
@@ -2075,7 +2148,7 @@ private fun ThemeSwatchTile(
             .heightIn(min = MIN_TOUCH_TARGET_DP)
             .clip(shape)
             .alongPointerHover(interactionSource)
-            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick),
+            .clickable(interactionSource = interactionSource, indication = null, role = Role.Button, onClick = onClick),
         shape = shape,
         color = when {
             selected -> c.surfaceChip
