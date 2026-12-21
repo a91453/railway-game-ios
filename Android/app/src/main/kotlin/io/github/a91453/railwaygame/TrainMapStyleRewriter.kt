@@ -1,12 +1,15 @@
 package io.github.a91453.railwaygame
 
+import io.github.a91453.railwaygame.data.DataSourceCreditsCatalog
+
 /**
  * Decision 1744: points the bundled 2D style (`assets/basemap/style-*.json`,
  * Taiwan's tiles) at a launch map's own, as iOS's `BaseMapStyle.style`
  * builds it for a pack:
  *
  * - `sources.openmaptiles.url` becomes the pack's base map;
- * - `sources.terrain.url` its hill shading, or, for a pack without one, the
+ * - `sources.terrain.url` its hill shading, and `sources.terrain.attribution`
+ *   that shading's source (decision 1762), or, for a pack without one, the
  *   terrain source and every layer drawing from it go (iOS draws no shading
  *   then);
  * - each installed prefecture part is a source of its own,
@@ -40,6 +43,8 @@ object TrainMapStyleRewriter {
         val terrain = styleSources[TERRAIN_SOURCE] as? MutableMap<String, Any?>
         if (terrainUrl != null && terrain != null) {
             terrain["url"] = terrainUrl
+            // Decision 1762: the shading's own source in MapLibre's attribution.
+            terrain["attribution"] = DataSourceCreditsCatalog.terrainAttribution(sources.regionId)
         } else if (terrainUrl == null) {
             styleSources.remove(TERRAIN_SOURCE)
             layers = layers.filterNot { (it as? Map<*, *>)?.get("source") == TERRAIN_SOURCE }.toMutableList()

@@ -165,11 +165,12 @@ class StringsAndWiringTest {
         // overtaking's and traction power's 13; decision 1734 the train look picker's and the
         // last six advisor cards' 86; decision 1741 the map picker's 14 and the live advisor notes' 3;
         // decision 1745 the launch maps' 2D and 3D storage rows' 10; decision 1748 the first
-        // five minutes' coach cards' 9 and the 3D station pin's action name.
-        assertEquals(501, english.size)
+        // five minutes' coach cards' 9 and the 3D station pin's action name; decision 1762 the
+        // sources tab's 7 by-map and licence-viewer strings, and took the corner's own label away.
+        assertEquals(507, english.size)
         for (folder in languages) {
             val table = strings(folder)
-            assertEquals("$folder: how many strings", 501, table.size)
+            assertEquals("$folder: how many strings", 507, table.size)
             for (name in needed) {
                 val text = table[name]
                 assertTrue("$folder lacks $name", text?.isNotBlank() == true)
@@ -476,7 +477,8 @@ class StringsAndWiringTest {
             "credit_swift_title", "credit_swift_detail",
             "sources_disclaimer_heading", "sources_disclaimer_body",
         )
-        val creditStrings = listOf("osm_attribution_label", "osm_attribution_description")
+        // Decision 1762: the corner's words come from DataSourceCreditsCatalog.map3DCorner, per map.
+        val creditStrings = listOf("osm_attribution_description")
         val english = strings("values")
         for (folder in languages) {
             val table = strings(folder)
@@ -491,7 +493,6 @@ class StringsAndWiringTest {
             assertTrue(table.getValue("credit_maplibre_detail").contains("BSD-2-Clause"))
             assertTrue(table.getValue("credit_filament_detail").contains("Apache 2.0"))
             assertTrue(table.getValue("credit_swift_detail").contains("Apache 2.0"))
-            assertTrue(table.getValue("osm_attribution_label").contains("© OpenStreetMap"))
             assertTrue(table.getValue("osm_attribution_description").contains("© OpenStreetMap"))
         }
         // What is said, not named, is said in each language's own words.
@@ -521,7 +522,7 @@ class StringsAndWiringTest {
         val opener = panel.substring(panel.indexOf("private fun openExternalUrl("), panel.indexOf("private fun SourcesPrivacyTabContent("))
         assertTrue(opener.contains("runCatching {"))
         assertTrue(opener.contains("Intent(Intent.ACTION_VIEW, Uri.parse(url))"))
-        assertTrue(panel.contains("SourcesPrivacyTabContent()"))
+        assertTrue(panel.contains("SourcesPrivacyTabContent(activeRegionId = activeRegionId)"))
 
         // The 3D map's credit opens that tab, and it and the station pins are mounted with the 3D map only.
         val screen = source("GameScreen.kt")

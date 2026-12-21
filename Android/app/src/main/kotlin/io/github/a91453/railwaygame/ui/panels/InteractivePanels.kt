@@ -816,6 +816,8 @@ fun SettingsSavesPanelContent(
     liveryChoices: Map<String, TrainLiveryChoice> = emptyMap(),
     onChooseTrainLivery: (lineKey: String, choice: TrainLiveryChoice) -> Unit = { _, _ -> },
     onResetTrainLiveries: () -> Unit = {},
+    /** Decision 1762: the open map's region, whose sources the sources tab lists first. */
+    activeRegionId: String? = null,
 ) {
     val c = AlongTheme.colors
     val locale = rememberPanelLocale()
@@ -1167,7 +1169,7 @@ fun SettingsSavesPanelContent(
                 )
             }
         } else if (selectedTab == SETTINGS_TAB_SOURCES) {
-            SourcesPrivacyTabContent()
+            SourcesPrivacyTabContent(activeRegionId = activeRegionId)
         } else {
             StorageTabContent(
                 snapshot = storageSnapshot,
@@ -1204,9 +1206,12 @@ private fun openExternalUrl(context: Context, url: String) {
  * account, advertising or tracking, saves on the device) with the privacy
  * policy and support pages, the map data and open-source credits with their
  * licences, and that the game is an independent work tied to no operator.
+ * Decision 1762: then every region's open-data sources and every bundled
+ * library with its licence text ([DataSourceCreditSections]), the open map's
+ * region first.
  */
 @Composable
-private fun SourcesPrivacyTabContent() {
+private fun SourcesPrivacyTabContent(activeRegionId: String?) {
     val c = AlongTheme.colors
     val context = LocalContext.current
     val policy = rememberPanelLayoutPolicy()
@@ -1269,6 +1274,16 @@ private fun SourcesPrivacyTabContent() {
             }
         }
     }
+
+    Text(
+        text = stringResource(R.string.sources_by_region_heading),
+        color = c.textSecondary,
+        style = sectionTitle,
+    )
+    DataSourceCreditSections(
+        activeRegionId = activeRegionId,
+        onOpenUrl = { url -> openExternalUrl(context, url) },
+    )
 
     Text(
         text = stringResource(R.string.sources_disclaimer_heading),

@@ -17,6 +17,11 @@ val copyGameAssets = tasks.register<Copy>("copyGameAssets") {
         into("saves")
         rename { "demo.json" }
     }
+    // Decision 1762: the base map labels' font licence (SIL OFL 1.1), the
+    // iOS app's own copy, read offline by the sources tab's licence viewer.
+    from(repository.resolve("RailwayGameApp/Resources/Licenses/NotoSans-OFL.txt")) {
+        into("licenses")
+    }
     into(gameAssets)
 }
 
@@ -239,6 +244,10 @@ tasks.withType<Test>().configureEach {
         "build.gradle.kts",
         repository.resolve("tools/android-probe/build-jnilibs.sh"),
         repository.resolve(".github/workflows/android-release-aab.yml"),
+        // Decision 1762: DataSourceCreditsCatalogTest reads the licence texts.
+        fileTree("src/main/assets/licenses"),
+        repository.resolve("RailwayGameApp/Resources/Licenses/NotoSans-OFL.txt"),
+        fileTree("src/main/assets/basemap") { include("style-*.json") },
     )
         .withPropertyName("filesTheTestsRead")
         .withPathSensitivity(PathSensitivity.RELATIVE)
