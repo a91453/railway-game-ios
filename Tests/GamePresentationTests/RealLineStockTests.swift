@@ -217,8 +217,14 @@ final class RealLineStockTests: XCTestCase {
             ("kitaosaka:NB", "Kita-Osaka 9000 / 8000, Osaka Metro 30000", "北大阪急行 9000 形／8000 形、大阪 Metro 30000 系", "北大阪急行9000形・8000形、Osaka Metro 30000系"),
             ("hanshin:HS", "Hanshin Series 1000 / 5700 / 8000", "阪神 1000 系／5700 系／8000 系", "阪神1000系／5700系／8000系"),
             ("hankyu:HK", "Hankyu Series 2300 / 1300", "阪急 2300 系／1300 系", "阪急2300系／1300系"),
-            // A line of the 1000 series only keeps its one name.
-            ("hanshin:HSN", "Hanshin Series 1000", "阪神 1000 系", "阪神1000系"),
+            // Decision 1765: the fleets decision 1755 gave the Hanshin
+            // Namba, Kintetsu and Sanyo Shinkansen lines; the Tokaido
+            // Shinkansen the N700S only, the 700 series retired.
+            ("hanshin:HSN", "Hanshin Series 1000, Kintetsu 5820 / 9020", "阪神 1000 系、近鐵 5820 系／9020 系", "阪神1000系、近鉄5820系・9020系"),
+            ("kintetsu:A", "Kintetsu Series 5820 / 9020 / 8A", "近鐵 5820 系／9020 系／8A 系", "近鉄5820系・9020系・8A系"),
+            ("sanyoshinkansen:SY", "N700S / N700 / Series 500", "N700S／N700／500 系", "N700S・N700・500系"),
+            ("sanyoshinkansen:SYK", "N700S / N700 / Series 500", "N700S／N700／500 系", "N700S・N700・500系"),
+            ("tokaidoshinkansen:TK", "N700S", "N700S", "N700S"),
         ]
         for (line, english, chinese, japanese) in names {
             XCTAssertEqual(RealLineStock.lineName(ofRealLine: line, in: .english), english, line)

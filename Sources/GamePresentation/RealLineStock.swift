@@ -45,7 +45,9 @@ public enum RealLineStock {
     /// Decision 1127: but a train of the Yilan Line on a limited express
     /// run, as that run's own stock. Decision 1152 (continued): and a
     /// train of the Hohi Line on an ASO BOY! run, decision 1164: or a
-    /// local one (``hohiKey(of:in:)``).
+    /// local one (``hohiKey(of:in:)``). Decision 1765: and a train of the
+    /// North-Link, Taitung, South-Link or Pingtung Line on a limited
+    /// express run, as that run's own stock (``TaiwanTrunkExpressRuns``).
     static func setKeys(in world: GameWorld) -> [TrainID: String] {
         var keys: [TrainID: String] = [:]
         for acquisition in world.acquisitions where acquisition.kind == .railway {
@@ -55,8 +57,15 @@ public enum RealLineStock {
             // run each train is on (``YilanLineExpressRuns``).
             let yilan = acquisition.realLine == RealBranchLine.yilanLine
             let hohi = acquisition.realLine == Self.hohiLine
+            // Decision 1765: the four eastern and southern trunk lines',
+            // each by its own table.
+            let trunk = TaiwanTrunkExpressRuns.byLine[acquisition.realLine] != nil
             for train in line.assignedTrains {
                 if yilan, let own = world.train(id: train).flatMap(YilanLineExpressRuns.setKey(of:)) {
+                    keys[train] = own
+                    continue
+                }
+                if trunk, let own = world.train(id: train).flatMap({ TaiwanTrunkExpressRuns.setKey(of: $0, onRealLine: acquisition.realLine) }) {
                     keys[train] = own
                     continue
                 }
@@ -85,7 +94,32 @@ public enum RealLineStock {
         if id == "hanshin:HS" {
             return language.text("Hanshin Series 1000 / 5700 / 8000", "阪神 1000 系／5700 系／8000 系")
         }
+        // Decision 1765: the fleets decision 1755 gave the Hanshin Namba
+        // Line (its 1000 series, Kintetsu's 5820 and 9020 through from
+        // Nara), the Kintetsu Namba and Nara Lines (the 5820, 9020 and 8A)
+        // and the Sanyo Shinkansen (the N700S, Kyushu's N700 on the
+        // Mizuho and Sakura, the 500 series on the Kodama).
+        switch id {
+        case "hanshin:HSN":
+            return trilingual(language, "Hanshin Series 1000, Kintetsu 5820 / 9020", "阪神 1000 系、近鐵 5820 系／9020 系", "阪神1000系、近鉄5820系・9020系")
+        case "kintetsu:A":
+            return trilingual(language, "Kintetsu Series 5820 / 9020 / 8A", "近鐵 5820 系／9020 系／8A 系", "近鉄5820系・9020系・8A系")
+        case "sanyoshinkansen:SY", "sanyoshinkansen:SYK":
+            return trilingual(language, "N700S / N700 / Series 500", "N700S／N700／500 系", "N700S・N700・500系")
+        default:
+            break
+        }
         return setKey(ofRealLine: id).flatMap { lineName(ofSet: $0, in: language) }
+    }
+
+    /// Decision 1765: a name written out in each language, for names the
+    /// translation table does not hold.
+    private static func trilingual(_ language: DisplayLanguage, _ english: String, _ chinese: String, _ japanese: String) -> String {
+        switch language {
+        case .english: english
+        case .traditionalChinese: chinese
+        case .japanese: japanese
+        }
     }
 
     /// The Hohi Line (decision 1144).
@@ -131,6 +165,35 @@ public enum RealLineStock {
         case Map3DTrainSet.taoyuanAirport1000Key: language.text("Airport MRT Type 1000", "機場捷運 1000 型")
         case "klrtCAF": language.text("Kaohsiung light rail CAF Urbos", "高雄輕軌 CAF Urbos")
         case "klrtCitadis": language.text("Kaohsiung light rail Citadis", "高雄輕軌 Citadis")
+        // Decision 1765: the Taiwan Railway's limited expresses (decisions
+        // 1127 and 1765), its fourth local fleet, the High Speed Rail's and
+        // the Alishan Forest Railway's trains.
+        case "emu700": language.text("EMU700 local", "EMU700 區間車")
+        case "emu3000": language.text("EMU3000 Tze-Chiang", "EMU3000 新自強號")
+        case "puyuma": language.text("TEMU2000 Puyuma", "TEMU2000 普悠瑪號")
+        case "taroko": language.text("TEMU1000 Taroko", "TEMU1000 太魯閣號")
+        case "pushPull", "pushPullE1000": language.text("Push-pull Tze-Chiang", "推拉式自強號")
+        case Map3DRealTrains.dr3100.key: language.text("DR3100 diesel Tze-Chiang", "DR3100 柴聯自強號")
+        case "E200CK": language.text("Chu-Kuang, E200 locomotive", "莒光號（E200 電力機車）")
+        case "BLUE": language.text("Blue Train sightseeing train", "藍皮解憂號")
+        case Map3DTHSR700T.key: language.text("THSR 700T", "台灣高鐵 700T")
+        case "ALISHAN": language.text("Alishan Forest Railway mountain train", "阿里山林鐵登山列車")
+        // Decision 1765: Hong Kong's, Fukuoka's, the Kitakyushu Monorail's
+        // and Finland's trains, by the garage's names; the resort line's
+        // by what it is, not the resort's name.
+        case Map3DMTRAirportLine.expressKey: language.text("Hong Kong Airport Express train", "香港機場快綫列車")
+        case Map3DMTRAirportLine.tungChungKey: language.text("Hong Kong Tung Chung line train", "香港東涌綫列車")
+        case Map3DMTREastRailLine.key: language.text("Hong Kong East Rail line train", "香港東鐵綫列車")
+        case Map3DMTRUrbanLine.key: language.text("Hong Kong urban line train", "香港市區綫列車")
+        case Map3DMTRSouthIslandLine.key: language.text("Hong Kong South Island line train", "香港南港島綫列車")
+        case Map3DMTRDisneylandLine.key: trilingual(language, "Hong Kong bay resort shuttle train", "香港海灣樂園接駁列車", "香港ベイリゾート連絡電車")
+        case Map3DFukuokaAirportLine.key: language.text("Fukuoka subway Airport line train", "福岡市地鐵空港線列車")
+        case Map3DFukuokaNanakumaLine.key: language.text("Fukuoka subway Nanakuma line train", "福岡市地鐵七隈線列車")
+        case Map3DGuidedMonorail.key: language.text("Monorail train", "單軌列車")
+        case Map3DFinlandSr2.key: language.text("Finnish intercity, Sr2 electric", "芬蘭城際列車（Sr2 電力機車）")
+        case Map3DFinlandSr3.key: language.text("Finnish intercity, Sr3 electric", "芬蘭城際列車（Sr3 電力機車）")
+        case Map3DFinlandSleeper.key: language.text("Finnish night train, double-deck sleepers (Sr2)", "芬蘭夜車（雙層臥鋪車，Sr2）")
+        case Map3DFinlandSleeper.sr3Key: language.text("Finnish night train, double-deck sleepers (Sr3)", "芬蘭夜車（雙層臥鋪車，Sr3）")
         // TAP-FREEZE-151: the Kyushu and Nishi-Kyushu Shinkansen's
         // (decisions 977, 978 and 998).
         case Map3DN700S.key: language.text("N700S", "N700S")
@@ -266,7 +329,6 @@ public enum RealLineStock {
         case Map3DTrainSet.wenhu370Key: language.text("Wenhu Line VAL256 / Type 370", "文湖線 VAL256／370 型")
         case "klrtCitadis": language.text("Kaohsiung light rail CAF / Citadis", "高雄輕軌 CAF／Citadis")
         case Map3DKyushuN700.key: language.text("N700 / Series 800", "N700／800 系")
-        case Map3DN700S.key: language.text("N700S / Series 700", "N700S／700 系")
         case Map3DKyushu885.key: language.text("Series 885 / 787", "885／787 系")
         // Decision 1455: the Midosuji and Kita-Osaka Kyuko lines' two fleets.
         case Map3DOsakaMetro30000.key: language.text("Series 30000 / Kita-Osaka 9000", "30000 系／北大阪急行 9000 形")
