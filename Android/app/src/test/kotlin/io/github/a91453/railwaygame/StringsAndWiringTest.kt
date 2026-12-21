@@ -391,6 +391,37 @@ class StringsAndWiringTest {
     }
 
     @Test
+    fun decision1758_followWordingRowRolesAndMappedPacks() {
+        // Follow is 跟隨 / 追従 everywhere, as iOS says it; 追蹤 stays only where it means tracking a person.
+        val zh = strings("values-zh-rTW")
+        val ja = strings("values-ja")
+        assertEquals("跟隨列車", zh["preset_train"])
+        assertEquals("跟隨", zh["train_follow_action"])
+        assertEquals("跟隨中", zh["train_follow_active"])
+        assertEquals("列車追従", ja["preset_train"])
+        assertEquals("追従", ja["train_follow_action"])
+        assertEquals("追従中", ja["train_follow_active"])
+        assertEquals(emptyList<String>(), ja.filterValues { it.contains("追尾") }.keys.toList())
+        assertEquals(listOf("sources_privacy_body"), zh.filterValues { it.contains("追蹤") }.keys.toList())
+
+        // Every clickable row, card and pill in the two panel files is announced as a button.
+        for (path in listOf("ui/panels/OperationalPanels.kt", "ui/panels/InteractivePanels.kt")) {
+            val text = source(path)
+            val clicks = Regex("""\.clickable\(([^)]*)\)""").findAll(text).map { it.groupValues[1] }.toList()
+            assertTrue("$path has no clickable", clicks.isNotEmpty())
+            for (args in clicks) assertTrue("$path: .clickable($args) has no Role.Button", args.contains("role = Role.Button"))
+            assertTrue(text.contains("import androidx.compose.ui.semantics.Role"))
+        }
+        assertTrue(source("ui/panels/InteractivePanels.kt").contains("role = Role.Switch"))
+
+        // A regional pack on the disk is mapped, not read onto the heap.
+        val asset = source("Scene3DAsset.kt")
+        assertTrue(asset.contains("FileChannel.MapMode.READ_ONLY"))
+        assertTrue(asset.contains("RandomAccessFile(file, \"r\").channel.use"))
+        assertFalse(asset.contains("file.readBytes()"))
+    }
+
+    @Test
     fun theProbeWorkflowRunsTheseTests() {
         val workflow = StringsAndWiringTestSources.repositoryFile(".github/workflows/android-probe.yml")
         assertTrue("${workflow.path} was not found", workflow.isFile)

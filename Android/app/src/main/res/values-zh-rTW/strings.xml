@@ -28,7 +28,7 @@
     <string name="preset_overview">俯瞰戰略</string>
     <string name="preset_taipei">台北車站</string>
     <string name="preset_101">台北101</string>
-    <string name="preset_train">追蹤列車</string>
+    <string name="preset_train">跟隨列車</string>
     <string name="stats_3d">%1$s · %2$d fps (%3$.1f ms) · %4$dk 三角面</string>
     <string name="low_power_badge">省電 3D</string>
 
@@ -57,8 +57,8 @@
     <string name="train_status_moving">行駛中</string>
     <string name="train_status_stopped">停靠中</string>
     <string name="train_status_empty">回送中</string>
-    <string name="train_follow_active">跟車中</string>
-    <string name="train_follow_action">追蹤</string>
+    <string name="train_follow_active">跟隨中</string>
+    <string name="train_follow_action">跟隨</string>
     <string name="train_next_action">下一列</string>
     <string name="train_empty_list">等待列車回報即時位置…</string>
     <string name="follow_card_header">3D 即時跟車</string>

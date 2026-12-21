@@ -28,7 +28,7 @@
     <string name="preset_overview">俯瞰戦略</string>
     <string name="preset_taipei">台北駅</string>
     <string name="preset_101">台北101</string>
-    <string name="preset_train">列車追尾</string>
+    <string name="preset_train">列車追従</string>
     <string name="stats_3d">%1$s · %2$d fps (%3$.1f ms) · %4$dk 面</string>
     <string name="low_power_badge">省電力3D</string>
 
@@ -42,26 +42,26 @@
     <string name="action_close">閉じる</string>
 
     <string name="panel_camera_title">3D 視点切替</string>
-    <string name="panel_camera_subtitle">俯瞰・台北ランドマーク・列車追尾を切替</string>
+    <string name="panel_camera_subtitle">俯瞰・台北ランドマーク・列車追従を切替</string>
     <string name="camera_desc_overview">台北盆地と路線全体を高空俯瞰</string>
     <string name="camera_desc_taipei">台北駅と高架鉄道群</string>
     <string name="camera_desc_101">信義エリアと台北101</string>
-    <string name="camera_desc_train">走行中の列車を3Dで追尾</string>
+    <string name="camera_desc_train">走行中の列車を3Dで追従</string>
     <string name="camera_gesture_hint">ドラッグで回転 · ピンチ／ホイールで拡大縮小 · 2本指で移動</string>
     <string name="input_shortcuts_hint">ショートカット：Space 停止 · 1–4 速度 · E 建設 · L/P/T/B/C/F/M/H パネル（Shift+S 設定）· WASD／矢印で移動 · +/- 拡大縮小 · Esc 閉じる</string>
 
     <string name="panel_trains_title">運行中の列車</string>
-    <string name="panel_trains_subtitle">列車を選んで3D追尾を開始</string>
+    <string name="panel_trains_subtitle">列車を選んで3D追従を開始</string>
     <string name="train_item_label">列車 #%1$d</string>
     <string name="train_cars_elevation">%1$d 両編成 · 高度 %2$d m</string>
     <string name="train_status_moving">走行中</string>
     <string name="train_status_stopped">停車中</string>
     <string name="train_status_empty">回送中</string>
-    <string name="train_follow_active">追尾中</string>
-    <string name="train_follow_action">追尾</string>
+    <string name="train_follow_active">追従中</string>
+    <string name="train_follow_action">追従</string>
     <string name="train_next_action">次の列車</string>
     <string name="train_empty_list">列車位置を受信中…</string>
-    <string name="follow_card_header">3D リアルタイム追尾</string>
+    <string name="follow_card_header">3D リアルタイム追従</string>
     <string name="train_follow_unavailable">現在は線路上にいません</string>
 
     <string name="panel_settings_title">表示と設定</string>
