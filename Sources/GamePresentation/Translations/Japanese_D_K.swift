@@ -1019,6 +1019,7 @@ Keihan Electric Railway	京阪電気鉄道
 Keihan Main and Oto Lines	京阪本線・鴨東線
 Keihan Nakanoshima Line	京阪中之島線
 Keihan Series 8000	京阪8000系
+Keikyu 2100 series	京急 2100形
 Keikyu New 1000	京急新1000形
 Keio 5000 series	京王 5000系
 Kept a month, {0} of interest in all; kept a year, {1}, and {2} with the loan repaid. Repay it whenever you like.	1か月借りると利息は合計{0}、1年なら{1}、元金と合わせて{2}です。いつでも返済できます。
