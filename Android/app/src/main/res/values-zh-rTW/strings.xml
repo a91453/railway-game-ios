@@ -289,8 +289,15 @@
     <string name="credit_swift_detail">執行環境程式庫 · Apache 2.0</string>
     <string name="sources_disclaimer_heading">獨立模擬作品</string>
     <string name="sources_disclaimer_body">本遊戲為獨立製作的鐵道模擬作品，與任何真實鐵道或大眾運輸業者並無隸屬、贊助或背書關係。</string>
-    <string name="osm_attribution_label">© OpenStreetMap</string>
     <string name="osm_attribution_description">地圖資料 © OpenStreetMap 貢獻者，開啟來源與授權。</string>
+    <!-- Decision 1762: every map's sources and the bundled licence texts. -->
+    <string name="sources_by_region_heading">各地圖的資料來源</string>
+    <string name="sources_active_map_badge">目前地圖</string>
+    <string name="sources_section_expanded">已展開</string>
+    <string name="sources_section_collapsed">已收合</string>
+    <string name="sources_view_license">閱讀授權條款全文</string>
+    <string name="sources_license_close">關閉</string>
+    <string name="sources_license_unavailable">無法開啟這份授權條款。</string>
     <!-- Decision 1715: the train list's Fleet Overview tab and the line's train diagram. -->
     <string name="trains_tab_list">列車</string>
     <string name="trains_tab_fleet">車隊總覽</string>

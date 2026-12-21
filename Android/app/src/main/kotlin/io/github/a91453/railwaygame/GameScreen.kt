@@ -108,6 +108,7 @@ import io.github.a91453.railwaygame.ui.components.MiniMap3DOverlay
 import io.github.a91453.railwaygame.ui.components.StatusTone
 import io.github.a91453.railwaygame.ui.components.alongPointerHover
 import io.github.a91453.railwaygame.ui.components.rememberPanelLayoutPolicy
+import io.github.a91453.railwaygame.data.DataSourceCreditsCatalog
 import io.github.a91453.railwaygame.ui.panels.AlongTrainBadge
 import io.github.a91453.railwaygame.ui.panels.BuildPanelLeaf
 import io.github.a91453.railwaygame.ui.panels.FinancePanelLeaf
@@ -118,6 +119,7 @@ import io.github.a91453.railwaygame.ui.panels.LocalLiveAdvisorTelemetry
 import io.github.a91453.railwaygame.ui.panels.SETTINGS_TAB_SOURCES
 import io.github.a91453.railwaygame.ui.panels.SettingsSavesPanelContent
 import io.github.a91453.railwaygame.ui.panels.StationPanelLeaf
+import io.github.a91453.railwaygame.ui.panels.rememberCreditLanguage
 import io.github.a91453.railwaygame.ui.panels.TrainListLineFilter
 import io.github.a91453.railwaygame.ui.theme.AlongTheme
 import kotlinx.coroutines.Dispatchers
@@ -216,6 +218,8 @@ private class OperationalHudProps(
     /** Decision 1741: the new-game map picker of the settings panel. */
     val regionPicker: RegionPickerState? = null,
     val onStartRegionNewGame: (String, String, Boolean) -> Unit = { _, _, _ -> },
+    /** Decision 1762: the open map's region, whose sources the sources tab lists first. */
+    val activeRegionId: String? = null,
 )
 
 /**
@@ -681,6 +685,7 @@ fun GameScreen(
                     )
                     OsmAttribution3DHudSlot(
                         hudHidden = hudHidden,
+                        regionId = liveRegion?.regionId,
                         onOpenSources = openSourcesAndLicences,
                     )
                 }
@@ -720,6 +725,7 @@ fun GameScreen(
                         onResetTrainLiveries = resetTrainLiveries,
                         regionPicker = regionPicker,
                         onStartRegionNewGame = startRegionNewGame,
+                        activeRegionId = liveRegion?.regionId,
                         hudHidden = hudHidden,
                         isFollowingTrain = isFollowingTrain,
                         followedTrainId = followedTrainId,
@@ -1278,15 +1284,18 @@ private fun LeaderPins3DHudSlot(
  * a small capsule in the top start corner under the top HUD
  * ([resolveOsmAttributionPlacement]), away from the small map's corners. A
  * tap opens the settings at the sources tab, with the full ODbL credit and
- * the privacy policy.
+ * the privacy policy. Decision 1762: it names the open map's own sources, as
+ * iOS's `DataSourceCredits.map3DPhoto` does ([DataSourceCreditsCatalog.map3DCorner]).
  */
 @Composable
 private fun OsmAttribution3DHudSlot(
     hudHidden: Boolean,
+    regionId: String?,
     onOpenSources: () -> Unit,
 ) {
     val c = AlongTheme.colors
-    val description = stringResource(R.string.osm_attribution_description)
+    val label = DataSourceCreditsCatalog.map3DCorner(regionId, rememberCreditLanguage())
+    val description = label + ". " + stringResource(R.string.osm_attribution_description)
     AlongSafeHudBox {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val fontScale = LocalDensity.current.fontScale
@@ -1303,15 +1312,17 @@ private fun OsmAttribution3DHudSlot(
                     .align(Alignment.TopStart)
                     .padding(start = placement.startMarginDp.dp, top = placement.topMarginDp.dp)
                     .height(OSM_ATTRIBUTION_HEIGHT_DP.dp)
-                    .clickable(onClick = onOpenSources)
+                    .widthIn(max = (maxWidth * 0.72f))
+                    .clickable(role = Role.Button, onClick = onOpenSources)
                     .semantics { contentDescription = description },
             ) {
                 Text(
-                    text = stringResource(R.string.osm_attribution_label),
+                    text = label,
                     color = c.textSecondary,
                     style = AlongTheme.typography.microLabel.copy(fontSize = 10.sp),
                     maxLines = 1,
                     softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
                         .background(c.surfaceHud.copy(alpha = 0.78f), RoundedCornerShape(50))
                         .border(1.dp, c.borderSubtle, RoundedCornerShape(50))
@@ -1364,6 +1375,7 @@ fun GameHudOverlay(
     onResetTrainLiveries: () -> Unit = {},
     regionPicker: RegionPickerState? = null,
     onStartRegionNewGame: (String, String, Boolean) -> Unit = { _, _, _ -> },
+    activeRegionId: String? = null,
     onSelectLine: (Int?) -> Unit = {},
     onSelectStation: (Int?) -> Unit = {},
     onOpenLineFromStation: (Int) -> Unit = { idx -> onSelectLine(idx) },
@@ -1438,6 +1450,7 @@ fun GameHudOverlay(
         onResetTrainLiveries = onResetTrainLiveries,
         regionPicker = regionPicker,
         onStartRegionNewGame = onStartRegionNewGame,
+        activeRegionId = activeRegionId,
     )
 
     AlongSafeHudBox(simulatedSafePadding = simulatedSafePadding) {
@@ -3202,6 +3215,7 @@ private fun PanelBody(
                 onResetTrainLiveries = ops.onResetTrainLiveries,
                 regionPicker = ops.regionPicker,
                 onStartRegionNewGame = ops.onStartRegionNewGame,
+                activeRegionId = ops.activeRegionId,
             )
         }
         HudPanel.NONE -> Unit

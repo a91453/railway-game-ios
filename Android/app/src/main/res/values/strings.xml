@@ -289,8 +289,15 @@
     <string name="credit_swift_detail">Runtime libraries · Apache 2.0</string>
     <string name="sources_disclaimer_heading">Independent simulation</string>
     <string name="sources_disclaimer_body">This game is an independently made railway simulation. It is not affiliated with, sponsored by or endorsed by any real railway or public transport operator.</string>
-    <string name="osm_attribution_label">© OpenStreetMap</string>
     <string name="osm_attribution_description">Map data © OpenStreetMap contributors. Opens sources and licences.</string>
+    <!-- Decision 1762: every map's sources and the bundled licence texts. -->
+    <string name="sources_by_region_heading">Data sources by map</string>
+    <string name="sources_active_map_badge">This map</string>
+    <string name="sources_section_expanded">Expanded</string>
+    <string name="sources_section_collapsed">Collapsed</string>
+    <string name="sources_view_license">Read the licence text</string>
+    <string name="sources_license_close">Close</string>
+    <string name="sources_license_unavailable">This licence text could not be opened.</string>
     <!-- Decision 1715: the train list's Fleet Overview tab and the line's train diagram. -->
     <string name="trains_tab_list">Trains</string>
     <string name="trains_tab_fleet">Fleet Overview</string>
