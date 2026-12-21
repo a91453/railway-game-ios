@@ -383,4 +383,21 @@
     <string name="traction_fleet_count_fmt">%1$d trains</string>
     <string name="traction_crossings_heading">Power boundaries</string>
     <string name="traction_min_entry_fmt">Min. entry %1$d km/h</string>
+    <string name="hsr_air_heading">Rail against air fares</string>
+    <string name="hsr_air_badge_room">Room to raise</string>
+    <string name="hsr_air_badge_within">Within limit</string>
+    <string name="hsr_air_badge_over">Over limit</string>
+    <string name="hsr_air_rail_share">Trains</string>
+    <string name="hsr_air_air_share">Planes</string>
+    <string name="hsr_air_parallel_share">Other line</string>
+    <string name="hsr_air_fare_now">Fare end to end</string>
+    <string name="hsr_air_fare_ceiling">Most riders will pay</string>
+    <string name="hsr_air_partial_note">Only lines opened in Lines are measured.</string>
+    <string name="hsr_air_estimate_note">Estimate at standard fares.</string>
+    <string name="turnaround_cars_assumed_fmt">No train on the map: %1$d cars assumed.</string>
+    <string name="turnaround_platform_assumed">Platform length not known: assumed to fit the train.</string>
+    <string name="turnaround_estimate_note">For the most delayed train reaching the last stop.</string>
+    <string name="holiday_ops_heading">Holiday operations</string>
+    <string name="holiday_ops_forecast_tag">Forecast</string>
+    <string name="holiday_ops_assumed_note">Double track and two platforms at each end assumed.</string>
 </resources>

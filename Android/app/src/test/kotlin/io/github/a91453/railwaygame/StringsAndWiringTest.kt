@@ -163,10 +163,10 @@ class StringsAndWiringTest {
         // the train diagram's 17; decision 1717 the saves' health line's and the storage tab's 34;
         // decision 1724 the operations advisors' cards' 24; decision 1727 the departure board's,
         // overtaking's and traction power's 13.
-        assertEquals(361, english.size)
+        assertEquals(378, english.size)
         for (folder in languages) {
             val table = strings(folder)
-            assertEquals("$folder: how many strings", 361, table.size)
+            assertEquals("$folder: how many strings", 378, table.size)
             for (name in needed) {
                 val text = table[name]
                 assertTrue("$folder lacks $name", text?.isNotBlank() == true)
@@ -631,6 +631,86 @@ class StringsAndWiringTest {
         // The advisors and presenters are pure Kotlin: no Android, no Compose.
         for (file in listOf(
             "StationDepartureBoardAdvisor.kt", "OvertakeLoopPriorityAdvisor.kt", "TractionPowerNeutralSectionAdvisor.kt",
+            "OperationalAdvisorPresenters.kt",
+        )) {
+            val text = source(file)
+            assertFalse(file, text.contains("import android"))
+            assertFalse(file, text.contains("import androidx"))
+        }
+    }
+
+    @Test
+    fun decision1729_railAgainstAirTurnaroundAndHoliday_areSaidInEveryLanguage_andWired() {
+        val expected = mapOf(
+            "hsr_air_heading" to Triple("Rail against air fares", "高鐵與飛機票價競爭", "高速鉄道と航空の運賃競争"),
+            "hsr_air_badge_over" to Triple("Over limit", "超過上限", "上限超過"),
+            "hsr_air_air_share" to Triple("Planes", "飛機分擔", "航空のシェア"),
+            "turnaround_cars_assumed_fmt" to Triple(
+                "No train on the map: %1\$d cars assumed.",
+                "地圖上沒有列車：以 %1\$d 輛編組估算。",
+                "地図上に列車がないため、%1\$d両編成として試算しています。",
+            ),
+            "turnaround_platform_assumed" to Triple(
+                "Platform length not known: assumed to fit the train.",
+                "月台長度未知：假設容得下列車。",
+                "ホーム長が不明なため、列車が収まるものとして試算しています。",
+            ),
+            "holiday_ops_heading" to Triple("Holiday operations", "假日運輸預測", "休日の輸送予測"),
+            "holiday_ops_forecast_tag" to Triple("Forecast", "預測", "予測"),
+        )
+        val en = strings("values")
+        val zh = strings("values-zh-rTW")
+        val ja = strings("values-ja")
+        for ((name, words) in expected) {
+            assertEquals(name, words.first, en.getValue(name))
+            assertEquals(name, words.second, zh.getValue(name))
+            assertEquals(name, words.third, ja.getValue(name))
+        }
+        val added = en.keys.filter { it.startsWith("hsr_air_") || it.startsWith("turnaround_") || it.startsWith("holiday_ops_") }
+        assertEquals(17, added.size)
+        for (name in added) {
+            assertTrue(name, zh.containsKey(name) && ja.containsKey(name))
+            assertEquals(name, arguments(en.getValue(name)), arguments(zh.getValue(name)))
+            assertEquals(name, arguments(en.getValue(name)), arguments(ja.getValue(name)))
+        }
+
+        // Every string is shown by the cards.
+        val cards = source("ui/panels/OperationalAdvisorCards.kt")
+        for (name in added) assertTrue("$name is not shown", cards.contains("R.string.$name"))
+        assertTrue(cards.contains("fun HsrAirPricingCard("))
+        assertTrue(cards.contains("fun TimetableTurnaroundCard("))
+        assertTrue(cards.contains("fun StationHolidayOpsCard("))
+
+        val panels = source("ui/panels/OperationalPanels.kt")
+        // Finance panel: the card after the e-ticket card; new parameters all defaulted.
+        val finance = panels.substring(panels.indexOf("fun FinancePanelLeaf("), panels.indexOf("private fun FinanceKeyValueRow("))
+        assertTrue(finance.contains("linesFlow: StateFlow<List<LineSummary>> = EmptyDispatchFlows.lines,"))
+        assertTrue(finance.contains("lineDetailFlow: StateFlow<LineDetail?> = EmptyDispatchFlows.lineDetail,"))
+        assertTrue(finance.contains("stations: List<StationPlace> = emptyList(),"))
+        assertTrue(finance.contains("HsrAirPricingPresenter.present("))
+        assertTrue(finance.indexOf("FinanceClearingCard(state = clearing)") < finance.indexOf("HsrAirPricingCard(state = it)"))
+        // Lines panel: the turnaround card in the overview, its frame read through derivedStateOf only.
+        val detail = panels.substring(panels.indexOf("private fun LineDetailContent("), panels.indexOf("private fun LineDiagramLeaf("))
+        assertTrue(detail.indexOf("LineDisruptionBridgeCard(state = disruption)") < detail.indexOf("TimetableTurnaroundLeaf("))
+        assertFalse(detail.contains("frameFlow.collectAsStateWithLifecycle()"))
+        val turnaround = panels.substring(panels.indexOf("private fun TimetableTurnaroundLeaf("), panels.indexOf("fun StationPanelLeaf("))
+        assertTrue(turnaround.contains("derivedStateOf {"))
+        assertTrue(turnaround.contains("TimetableTurnaroundPresenter.present("))
+        assertTrue(turnaround.contains("TimetableTurnaroundCard(state = it)"))
+        // Station panel: the holiday card after the departure board, on the clock read once per refresh.
+        val station = panels.substring(panels.indexOf("private fun StationDetailContent("), panels.indexOf("internal fun FleetOverviewContent("))
+        assertTrue(station.contains("StationHolidayOpsPresenter.present(detail, lines, holidayDay, region,"))
+        assertTrue(station.indexOf("StationLedDepartureBoardCard(") < station.indexOf("StationHolidayOpsCard(state = it)"))
+        assertTrue(station.indexOf("StationHolidayOpsCard(state = it)") < station.indexOf("R.string.station_pids_heading"))
+
+        // GameScreen's calls stay as they were.
+        val screen = source("GameScreen.kt")
+        assertFalse(screen.contains("HsrAirPricingCard"))
+        assertTrue(screen.contains("HudPanel.FINANCE -> FinancePanelLeaf(\n            economyFlow = ops.economyFlow,"))
+
+        // The advisors and presenters are pure Kotlin: no Android, no Compose.
+        for (file in listOf(
+            "HSRAirCompetitionPricingAdvisor.kt", "TimetableTurnaroundAdvisor.kt", "StationHolidayOperationsAdvisor.kt",
             "OperationalAdvisorPresenters.kt",
         )) {
             val text = source(file)

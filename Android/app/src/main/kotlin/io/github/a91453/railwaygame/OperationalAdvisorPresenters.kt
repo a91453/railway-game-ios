@@ -810,3 +810,271 @@ object TractionPowerPresenter {
         return TractionPowerNeutralSectionAdvisor.report(fleet, TractionRegion.of(region), language)
     }
 }
+
+// MARK: - Decision 1729: HSR against flights, terminus turnaround, holiday operations
+
+/** Decision 1729 (iOS decision 1616): the finance panel's corridor pricing card. */
+data class HsrAirPricingCardState(
+    val insight: CorridorPricingCompetitionInsight,
+    /** True when fewer lines were measured than run passengers (only lines whose stops are known). */
+    val partialNetwork: Boolean,
+)
+
+object HsrAirPricingPresenter {
+    /** World units between two stations' scene positions (metres), squared. */
+    fun squaredDistanceUnits(a: StationPlace, b: StationPlace): Long {
+        val dx = Math.round(((a.sceneX - b.sceneX).toDouble()).takeIf { it.isFinite() } ?: 0.0) *
+            TrackClosureBusBridgeAdvisor.UNITS_PER_METRE
+        val dz = Math.round(((a.sceneZ - b.sceneZ).toDouble()).takeIf { it.isFinite() } ?: 0.0) *
+            TrackClosureBusBridgeAdvisor.UNITS_PER_METRE
+        return dx * dx + dz * dz
+    }
+
+    /** iOS `lengthUnits(of:in:)`: the line's length stop to stop along straight lines, in world units. */
+    fun lengthUnits(stops: List<StationPlace>): Long {
+        var total = 0L
+        for (i in 1 until stops.size) {
+            total += HSRAirCompetitionPricingAdvisor.squareRoot(squaredDistanceUnits(stops[i - 1], stops[i]))
+        }
+        return total
+    }
+
+    /**
+     * Android's reading of iOS `averageDelay`: no trip log, so the trains
+     * running now. Only the latest train's lateness is known, so the late
+     * trains count as that late and the others as on time (an upper bound).
+     */
+    fun delay(line: LineSummary): Pair<Int, CorridorDelaySource> {
+        if (line.activeTrains <= 0) return 0 to CorridorDelaySource.NoRecord
+        val late = line.lateTrains.coerceIn(0, line.activeTrains).toLong()
+        val total = line.maxLatenessSeconds.coerceAtLeast(0L).coerceAtMost(Long.MAX_VALUE / maxOf(1L, late)) * late
+        return HSRAirCompetitionPricingAdvisor.averageDelayMinutes(total, line.activeTrains.toLong()) to
+            CorridorDelaySource.TrainsRunning(line.activeTrains)
+    }
+
+    /**
+     * The card for the longest passenger line whose stops are known
+     * ([knownStops]: line index → its stops' stations in order). `null`
+     * outside management (fares change no one's trip in free play), without
+     * such a line, or when the line is neither high-speed nor long enough to
+     * compare with flights. Fares are the game's standard ones: Android
+     * cannot read the player's fare rules, so the fare on the card is the
+     * fare charged now.
+     */
+    fun present(
+        economy: WorldEconomySummary?,
+        lines: List<LineSummary>,
+        knownStops: Map<Int, List<StationPlace>>,
+        language: AdvisorLanguage,
+    ): HsrAirPricingCardState? {
+        if (economy == null || !economy.managementMode) return null
+        val passenger = lines.filter { !it.isFreight && it.stopCount >= 2 }
+        var best: Pair<LineSummary, Long>? = null
+        for (line in passenger) {
+            val stops = knownStops[line.index] ?: continue
+            val units = lengthUnits(stops)
+            if (units <= 0L) continue
+            val current = best
+            if (current == null || units > current.second || (units == current.second && line.id < current.first.id)) {
+                best = line to units
+            }
+        }
+        val (line, units) = best ?: return null
+        val stops = knownStops.getValue(line.index)
+        val km = HSRAirCompetitionPricingAdvisor.kilometres(units)
+        val serviceTier = OvertakeLoopPriorityPresenter.tierOf(line)
+        val tier = HSRAirCompetitionPricingAdvisor.tierOf(
+            isHighSpeed = line.isHighSpeed,
+            limitedExpressFare = serviceTier == TrainServiceClass.LIMITED_EXPRESS,
+            dearerThanStandard = serviceTier == TrainServiceClass.EXPRESS || serviceTier == TrainServiceClass.RAPID,
+            mostStationsPassed = 0,
+            km = km,
+        ) ?: return null
+        val pattern = HSRAirCompetitionPricingAdvisor.pattern(tier, 0, stops.size)
+        // The trip the fare is read for: the first stop to the one farthest from it.
+        val first = stops.first()
+        val far = stops.maxByOrNull { squaredDistanceUnits(first, it) } ?: return null
+        if (far === first || squaredDistanceUnits(first, far) == 0L) return null
+        val fare = HSRAirCompetitionPricingAdvisor.defaultCorridorFareCents(squaredDistanceUnits(first, far), line.isHighSpeed)
+        val (minutes, source) = delay(line)
+        val insight = HSRAirCompetitionPricingAdvisor.insight(
+            lineId = line.id,
+            lineName = line.name,
+            km = km,
+            tier = tier,
+            pattern = pattern,
+            averageDelayMinutes = minutes,
+            delaySource = source,
+            fareNowCents = fare,
+            fareProposedCents = fare,
+            language = language,
+        ) ?: return null
+        if (!line.isHighSpeed && !insight.comparesWithFlights) return null
+        return HsrAirPricingCardState(insight, partialNetwork = knownStops.keys.count { k -> passenger.any { it.index == k } } < passenger.size)
+    }
+}
+
+/** Decision 1729 (iOS decision 1621): the line detail's terminus turnaround card. */
+data class TimetableTurnaroundCardState(
+    val summary: TimetableTurnaroundSummary,
+    /** The platform's length is not known on Android: taken as long enough for the train. */
+    val platformAssumed: Boolean,
+    /** No train of the line was on the map: the formation is the game's usual length. */
+    val carsAssumed: Boolean,
+)
+
+object TimetableTurnaroundPresenter {
+    /** iOS `ServiceLine.terminalDwellMinutes` × 60: the least a line's trains stay at either end. */
+    const val TERMINAL_DWELL_SECONDS = 120
+
+    /** A formation's cars when none of the line's trains is on the map (the game's new trains). */
+    const val USUAL_CARS = 6
+
+    /**
+     * iOS `stockClass(for:)` with the train type read from the line: a
+     * high-speed line's trains are cleaned as limited expresses (iOS has no
+     * high-speed profile), a metro or light rail's as urban commuters, an
+     * express's as reserved-seat trains; other lines in Taiwan are local
+     * trains, elsewhere urban commuters.
+     */
+    fun stockClassOf(line: LineSummary, region: AdvisorRailRegion?): TerminusTurnaroundStockClass {
+        if (line.isHighSpeed) return TerminusTurnaroundStockClass.LIMITED_EXPRESS
+        if (TractionPowerPresenter.kindOf(line) == TractionTrainKind.METRO) return TerminusTurnaroundStockClass.URBAN_COMMUTER
+        return when (OvertakeLoopPriorityPresenter.tierOf(line)) {
+            TrainServiceClass.LIMITED_EXPRESS, TrainServiceClass.EXPRESS -> TerminusTurnaroundStockClass.TRA_RESERVED
+            else -> if (region == null || region == AdvisorRailRegion.TAIWAN) {
+                TerminusTurnaroundStockClass.TRA_LOCAL
+            } else {
+                TerminusTurnaroundStockClass.URBAN_COMMUTER
+            }
+        }
+    }
+
+    /** The longest formation of [line]'s trains on the map, or `null` when none is. */
+    fun cars(line: LineSummary, rows: List<FrameTrainRow>, lineOf: (Long) -> Int?): Int? =
+        rows.filter { !it.deadhead && it.cars > 0 && lineOf(it.trainId) == line.index }.maxOfOrNull { it.cars }
+
+    /**
+     * The turnaround at [line]'s last stop ([terminusName]) for its latest
+     * train: iOS's estimate for a line without a timetable (the terminal
+     * dwell, never less than two minutes) less that train's lateness. `null`
+     * for a freight line, a ring (it never turns back) or fewer than two stops.
+     */
+    fun present(
+        line: LineSummary,
+        terminusName: String,
+        cars: Int?,
+        region: AdvisorRailRegion?,
+        language: AdvisorLanguage,
+    ): TimetableTurnaroundCardState? {
+        if (line.isFreight || line.isRing || line.stopCount < 2) return null
+        val stock = stockClassOf(line, region)
+        val formation = (cars ?: USUAL_CARS).coerceIn(TimetableTurnaroundAdvisor.MINIMUM_CARS, TimetableTurnaroundAdvisor.MAXIMUM_CARS)
+        val delay = if (line.lateTrains > 0) line.maxLatenessSeconds.coerceIn(0L, Int.MAX_VALUE.toLong()).toInt() else 0
+        val platform = TerminusTurnaroundCrewEngine.trainLengthM(formation, stock)
+        val summary = TimetableTurnaroundAdvisor.summary(
+            stock = stock,
+            cars = formation,
+            scheduledTurnaroundSec = TERMINAL_DWELL_SECONDS,
+            arrivalDelaySec = delay,
+            platformLengthM = platform,
+            language = language,
+            stationName = terminusName,
+            estimated = true,
+        ) ?: return null
+        return TimetableTurnaroundCardState(summary, platformAssumed = true, carsAssumed = cars == null)
+    }
+}
+
+/** Decision 1729 (iOS decision 1622): the station panel's holiday forecast. */
+data class StationHolidayOpsCardState(
+    val advisory: StationHolidayAdvisory,
+    val lineIndex: Int,
+    val daysAhead: Long,
+)
+
+object StationHolidayOpsPresenter {
+    /** iOS `ServiceWindow.standard`: 06:00 to midnight. */
+    const val FIRST_MINUTE = 360
+    const val LAST_MINUTE = 1440
+
+    /** iOS's load when no ordinary weekday is recorded: 900 permille. */
+    const val USUAL_LOAD_PERMILLE = 900
+
+    /** Terminal platforms where the line's ends are not known: two. */
+    const val USUAL_TURNBACK_SLOTS = 2
+
+    private val lightRailWords = listOf("輕軌", "轻轨", "路面電車", "lrt", "light rail", "tram")
+
+    /** iOS `serviceClass(type:highSpeed:)` with the train type read from the line's kind and name. */
+    fun serviceClassOf(line: LineSummary): MultiRegionHolidayServiceClass {
+        val text = "${line.name} ${line.code}".lowercase(Locale.ROOT)
+        val tier = OvertakeLoopPriorityPresenter.tierOf(line)
+        return StationHolidayOperationsAdvisor.serviceClass(
+            highSpeed = line.isHighSpeed,
+            guidewayOrApm = lightRailWords.any { text.contains(it) },
+            metro = TractionPowerPresenter.kindOf(line) == TractionTrainKind.METRO,
+            dearerRailway = tier == TrainServiceClass.LIMITED_EXPRESS || tier == TrainServiceClass.EXPRESS,
+        )
+    }
+
+    /**
+     * One direction's trains over the standard service day: a timetabled
+     * line's runs split between the two directions, else the day at the
+     * line's headway (never under the game's two-minute least).
+     */
+    fun baseTrains(line: LineSummary): Int {
+        if (line.hasRuns && line.runCount > 0) return (line.runCount + 1) / 2
+        if (line.headwayMinutes <= 0L) return 0
+        val headway = maxOf(line.headwayMinutes, StationHolidayOperationsAdvisor.MINIMUM_HEADWAY_MINUTES.toLong())
+        return ((LAST_MINUTE - FIRST_MINUTE + headway - 1) / headway).toInt()
+    }
+
+    /** The station's busiest passenger line as iOS `primaryService` picks it (the lower id among equals). */
+    fun primaryLine(detail: StationDetail, lines: List<LineSummary>): LineSummary? {
+        val byIndex = lines.associateBy { it.index }
+        return detail.servingLineIndices.mapNotNull { byIndex[it] }
+            .filter { !it.isFreight && it.assignedTrains > 0 && baseTrains(it) > 0 }
+            .sortedWith(compareByDescending<LineSummary> { baseTrains(it) }.thenBy { it.id })
+            .firstOrNull()
+    }
+
+    fun service(line: LineSummary): StationHolidayOperationsAdvisor.Service = StationHolidayOperationsAdvisor.Service(
+        name = line.name,
+        serviceClass = serviceClassOf(line),
+        baseTrains = baseTrains(line),
+        firstMinute = FIRST_MINUTE,
+        lastMinute = LAST_MINUTE,
+        singleTrackSeconds = emptyList(),
+        spareConsists = if (line.isOpenNow) (line.assignedTrains - line.activeTrains).coerceAtLeast(0) else 0,
+        turnbackSlots = USUAL_TURNBACK_SLOTS,
+        loadPermille = USUAL_LOAD_PERMILLE,
+        stops = line.stopCount,
+    )
+
+    /**
+     * The forecast for [detail] on game day [day] (`null` without a clock):
+     * today's holiday or weekend, or the nearest holiday within the notice,
+     * for the station's busiest line. A closed station, a depot or a signal
+     * has none; nor has a map without a holiday profile (Rovaniemi). No
+     * region follows Taiwan's calendar.
+     */
+    fun present(
+        detail: StationDetail,
+        lines: List<LineSummary>,
+        day: Long?,
+        region: AdvisorRailRegion?,
+        language: AdvisorLanguage,
+    ): StationHolidayOpsCardState? {
+        val today = day ?: return null
+        if (detail.isDepot || detail.isSignal || detail.operationMode == StationOperationKind.CLOSED) return null
+        val map = region ?: AdvisorRailRegion.TAIWAN
+        val event = StationHolidayOperationsAdvisor.event(map, today) ?: return null
+        val line = primaryLine(detail, lines) ?: return null
+        val advisory = StationHolidayOperationsAdvisor.advisory(event, service(line), language) ?: return null
+        return StationHolidayOpsCardState(advisory, line.index, event.daysAhead)
+    }
+
+    /** Game day of the clock's [seconds]. */
+    fun dayOf(seconds: Long): Long = Math.floorDiv(seconds, 86_400L)
+}

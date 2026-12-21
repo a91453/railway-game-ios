@@ -56,6 +56,13 @@ import io.github.a91453.railwaygame.MIN_TOUCH_TARGET_DP
 import io.github.a91453.railwaygame.R
 import io.github.a91453.railwaygame.TimetableAnomalySeverity
 import io.github.a91453.railwaygame.TurnbackCoverage
+import io.github.a91453.railwaygame.AdvisorText
+import io.github.a91453.railwaygame.CorridorPricingHealth
+import io.github.a91453.railwaygame.HsrAirPricingCardState
+import io.github.a91453.railwaygame.StationHolidayOpsCardState
+import io.github.a91453.railwaygame.TimetableTurnaroundCardState
+import io.github.a91453.railwaygame.TimetableTurnaroundPresenter
+import io.github.a91453.railwaygame.TurnaroundStatusCode
 import io.github.a91453.railwaygame.formatIntegerCount
 import io.github.a91453.railwaygame.ui.components.AlongAdaptiveRow
 import io.github.a91453.railwaygame.ui.components.AlongMeterBar
@@ -640,5 +647,106 @@ fun TractionPowerSummaryCard(
             }
         }
         AdvisorCaption(report.caption)
+    }
+}
+
+/** Decision 1729 (iOS decision 1616): the longest line's fare against what riders will pay, and its share against flights. */
+@Composable
+fun HsrAirPricingCard(state: HsrAirPricingCardState, modifier: Modifier = Modifier) {
+    val c = AlongTheme.colors
+    val insight = state.insight
+    val (badge, tone, accent) = when (insight.health.level) {
+        CorridorPricingHealth.Level.PREMIUM_ROOM ->
+            Triple(stringResource(R.string.hsr_air_badge_room), StatusTone.ON_TIME, c.statusGreen)
+        CorridorPricingHealth.Level.WITHIN_CEILING ->
+            Triple(stringResource(R.string.hsr_air_badge_within), StatusTone.ON_TIME, c.accentTeal)
+        CorridorPricingHealth.Level.OVER_CEILING ->
+            Triple(stringResource(R.string.hsr_air_badge_over), StatusTone.DELAY, c.statusOrange)
+    }
+    AdvisorCardSurface(accent = accent, modifier = modifier) {
+        AdvisorHeading(stringResource(R.string.hsr_air_heading)) {
+            AlongStatusBadge(text = badge, tone = tone)
+        }
+        AdvisorCaption(insight.corridorText, c.textSecondary)
+        val railPercent = (insight.railShareBps + 50) / 100
+        val rivalPercent = (insight.rivalShareBps + 50) / 100
+        val rivalLabel = stringResource(if (insight.comparesWithFlights) R.string.hsr_air_air_share else R.string.hsr_air_parallel_share)
+        val railLabel = stringResource(R.string.hsr_air_rail_share)
+        AdvisorKeyValue(railLabel, "$railPercent%", c.accentTeal)
+        AdvisorKeyValue(rivalLabel, "$rivalPercent%", c.textSecondary)
+        AlongMeterBar(
+            fraction = (insight.railShareBps / 10_000f).coerceIn(0f, 1f),
+            fillColor = c.accentTeal,
+            trackColor = c.textTertiary.copy(alpha = 0.35f),
+            modifier = Modifier.semantics { contentDescription = "$railLabel $railPercent%, $rivalLabel $rivalPercent%" },
+        )
+        AdvisorKeyValue(stringResource(R.string.hsr_air_fare_now), AdvisorText.moneyText(insight.health.fareProposedCents), c.textPrimary)
+        AdvisorKeyValue(stringResource(R.string.hsr_air_fare_ceiling), AdvisorText.moneyText(insight.health.fareCeilingCents), accent)
+        AdvisorCaption(insight.healthText, c.textSecondary)
+        AdvisorCaption(insight.delayText, if (insight.isPunctual) c.textTertiary else c.statusOrange)
+        insight.airText?.let { AdvisorCaption(it) }
+        if (state.partialNetwork) AdvisorCaption(stringResource(R.string.hsr_air_partial_note))
+        AdvisorCaption(stringResource(R.string.hsr_air_estimate_note))
+    }
+}
+
+/** Decision 1729 (iOS decision 1621): whether the line's trains have time to turn back at its last stop. */
+@Composable
+fun TimetableTurnaroundCard(state: TimetableTurnaroundCardState, modifier: Modifier = Modifier) {
+    val c = AlongTheme.colors
+    val summary = state.summary
+    val (tone, accent) = when (summary.decision.statusCode) {
+        TurnaroundStatusCode.ON_TIME -> StatusTone.ON_TIME to c.statusGreen
+        TurnaroundStatusCode.RECOVERED -> StatusTone.WARNING to c.accentAmber
+        TurnaroundStatusCode.DELAYED_OUTBOUND -> StatusTone.DELAY to c.statusOrange
+        TurnaroundStatusCode.RESERVE_SUBSTITUTED, TurnaroundStatusCode.RETURN_RUN_CANCELLED, TurnaroundStatusCode.REJECTED ->
+            StatusTone.DELAY to c.statusRed
+    }
+    AdvisorCardSurface(accent = accent, modifier = modifier) {
+        AdvisorHeading(summary.title) {
+            AlongStatusBadge(text = summary.statusText, tone = tone)
+        }
+        Text(
+            text = summary.conclusion,
+            color = accent,
+            style = AlongTheme.typography.chipLabel.copy(fontWeight = FontWeight.Bold),
+            maxLines = rememberPanelLayoutPolicy().titleMaxLines,
+            overflow = TextOverflow.Ellipsis,
+        )
+        AdvisorCaption(summary.windowText, c.textSecondary)
+        AdvisorCaption(summary.minimumText, c.textSecondary)
+        AdvisorCaption(summary.clearanceText)
+        AdvisorCaption(summary.parallelText)
+        AdvisorCaption(summary.relayText)
+        if (state.carsAssumed) {
+            AdvisorCaption(stringResource(R.string.turnaround_cars_assumed_fmt, TimetableTurnaroundPresenter.USUAL_CARS))
+        }
+        if (state.platformAssumed) AdvisorCaption(stringResource(R.string.turnaround_platform_assumed))
+        AdvisorCaption(stringResource(R.string.turnaround_estimate_note))
+    }
+}
+
+/** Decision 1729 (iOS decision 1622): today's holiday or weekend, or the next holiday, for the station's busiest line. */
+@Composable
+fun StationHolidayOpsCard(state: StationHolidayOpsCardState, modifier: Modifier = Modifier) {
+    val c = AlongTheme.colors
+    val accent = if (state.daysAhead == 0L) c.accentAmber else c.accentTeal
+    AdvisorCardSurface(accent = accent, modifier = modifier) {
+        AdvisorHeading(stringResource(R.string.holiday_ops_heading)) {
+            AlongStatusBadge(
+                text = stringResource(R.string.holiday_ops_forecast_tag),
+                tone = if (state.daysAhead == 0L) StatusTone.WARNING else StatusTone.ON_TIME,
+            )
+        }
+        Text(
+            text = state.advisory.title,
+            color = accent,
+            style = AlongTheme.typography.chipLabel.copy(fontWeight = FontWeight.Bold),
+            maxLines = rememberPanelLayoutPolicy().titleMaxLines,
+            overflow = TextOverflow.Ellipsis,
+        )
+        AdvisorCaption(state.advisory.service, c.textSecondary)
+        AdvisorCaption(state.advisory.operations, c.textSecondary)
+        AdvisorCaption(stringResource(R.string.holiday_ops_assumed_note))
     }
 }
