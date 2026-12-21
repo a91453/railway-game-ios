@@ -16,7 +16,7 @@ final class AppStoreIAPWiringTests: XCTestCase {
         var appTransaction: IAPStoreAppTransactionResult = .unavailable
 
         func fetchProduct(productID: String) async -> IAPStoreProductFetchResult {
-            .found(IAPStoreProductInfo(productID: productID, displayName: "Unlock All Maps", displayPrice: "$4.99", isFamilyShareable: false))
+            .found(IAPStoreProductInfo(productID: productID, displayName: "Unlock All Maps", displayPrice: "NT$150", isFamilyShareable: false))
         }
 
         func purchase(productID: String) async -> IAPStoreTransactionEvent {
