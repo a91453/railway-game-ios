@@ -54,9 +54,12 @@ final class KansaiWave2AHanshinKintetsuTests: XCTestCase {
     }
 
     func testCommuterFormationsAndReadings() throws {
-        for (id, cars) in zip(Self.ids, [6, 8, 8]) {
+        // Decision 1755: six cars on all three, and the Nara Line's own
+        // 5820 series where Hanshin's 1000 stood in.
+        let expected = [("hanshin1000", 6), ("hanshin1000", 6), ("kintetsu5820", 6)]
+        for (id, (key, cars)) in zip(Self.ids, expected) {
             let formation = try XCTUnwrap(RealLineStock.formation(ofRealLine: id))
-            XCTAssertEqual(formation.key, "hanshin1000")
+            XCTAssertEqual(formation.key, key, id)
             XCTAssertEqual(formation.cars, cars)
             XCTAssertEqual(Map3DTrainSet.set(forKey: formation.key, count: cars)?.fixedCars, cars)
         }

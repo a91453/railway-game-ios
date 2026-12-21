@@ -222,11 +222,11 @@ enum KansaiWave3RollingStockSpec {
             standInKey: nil, depot: .measured(english: "Amagasaki Depot")),
         KansaiWave3StockLine(
             id: "hanshin:HSN", chinese: "阪神難波線", scope: .gameExisting, traction: .standardOverhead,
-            cars: Map3DHanshin1000.cars, fleet: [hanshin1000, kintetsu5820, kintetsu9020], standInKey: nil,
+            cars: 6, fleet: [hanshin1000, kintetsu5820, kintetsu9020], standInKey: nil,
             depot: .surveyPending(candidate: "尼崎車庫（阪神本線）")),
         KansaiWave3StockLine(
             id: "kintetsu:A", chinese: "近鐵難波・奈良線", scope: .gameExisting, traction: .standardOverhead,
-            cars: Map3DHanshin1000.cars,
+            cars: Map3DKintetsu5820.cars,
             fleet: [hanshin1000, stock("近鐵 8A 系", .standardOverhead, Map3DKintetsu8A.key), kintetsu5820, kintetsu9020],
             standInKey: nil, depot: .measured(english: "Saidaiji Depot")),
         // Named by the work order, in neither file yet.
