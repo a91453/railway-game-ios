@@ -212,6 +212,59 @@ final class Map3DPlayableStep1Tests: XCTestCase {
         XCTAssertFalse(Map3DPlayableSettings.shouldStartIn3D(settingEnabled: true, shows3D: false, hasTutorial: false, isRealWorldMap: true, isAutomatedTest: false))
         XCTAssertFalse(Map3DPlayableSettings.shouldStartIn3D(settingEnabled: true, shows3D: true, hasTutorial: true, isRealWorldMap: true, isAutomatedTest: false))
         XCTAssertFalse(Map3DPlayableSettings.shouldStartIn3D(settingEnabled: true, shows3D: true, hasTutorial: false, isRealWorldMap: true, isAutomatedTest: true))
+        // Decision 1782: brand-new real-world games with no lines yet stay in 2D
+        // so beginners see the Station Master and Next Step bar; once the player
+        // has a line, re-entering opens straight into 3D again.
+        XCTAssertFalse(Map3DPlayableSettings.shouldStartIn3D(
+            settingEnabled: true, shows3D: true, hasTutorial: false, isRealWorldMap: true, isAutomatedTest: false, hasLines: false
+        ))
+        XCTAssertTrue(Map3DPlayableSettings.shouldStartIn3D(
+            settingEnabled: true, shows3D: true, hasTutorial: false, isRealWorldMap: true, isAutomatedTest: false, hasLines: true
+        ))
+        // Setting off or blank map still stays in 2D even when lines exist.
+        XCTAssertFalse(Map3DPlayableSettings.shouldStartIn3D(
+            settingEnabled: false, shows3D: true, hasTutorial: false, isRealWorldMap: true, isAutomatedTest: false, hasLines: true
+        ))
+        XCTAssertFalse(Map3DPlayableSettings.shouldStartIn3D(
+            settingEnabled: true, shows3D: true, hasTutorial: false, isRealWorldMap: false, isAutomatedTest: false, hasLines: true
+        ))
+    }
+
+    func testIn3DGestureHintShowsOnceOnFirstPlayableVisitAndHidesAfterSeen() {
+        XCTAssertEqual(Map3DPlayableSettings.hasSeenGestureHintKey, "map3D.hasSeenGestureHint")
+        XCTAssertEqual(Map3DPlayableSettings.gestureHintAutoDismissSeconds, 8)
+
+        // First visit to playable in-game 3D shows the gesture hint above the dock.
+        XCTAssertTrue(Map3DPlayableSettings.shouldShowIn3DGestureHint(
+            canManageIn3D: true,
+            hasSeenGestureHint: false
+        ))
+        // Once seen (after first camera gesture, tap dismiss, or 8s timeout), stays hidden.
+        XCTAssertFalse(Map3DPlayableSettings.shouldShowIn3DGestureHint(
+            canManageIn3D: true,
+            hasSeenGestureHint: true
+        ))
+        // Settings preview (`canManageIn3D == false`) uses the non-dock branch instead.
+        XCTAssertFalse(Map3DPlayableSettings.shouldShowIn3DGestureHint(
+            canManageIn3D: false,
+            hasSeenGestureHint: false
+        ))
+        // Suppressed during clean screenshots, tutorials, quick build, follow/drive, or tour.
+        XCTAssertFalse(Map3DPlayableSettings.shouldShowIn3DGestureHint(
+            canManageIn3D: true, hasSeenGestureHint: false, screenshotClean: true
+        ))
+        XCTAssertFalse(Map3DPlayableSettings.shouldShowIn3DGestureHint(
+            canManageIn3D: true, hasSeenGestureHint: false, hasTutorial: true
+        ))
+        XCTAssertFalse(Map3DPlayableSettings.shouldShowIn3DGestureHint(
+            canManageIn3D: true, hasSeenGestureHint: false, isQuickBuilding: true
+        ))
+        XCTAssertFalse(Map3DPlayableSettings.shouldShowIn3DGestureHint(
+            canManageIn3D: true, hasSeenGestureHint: false, isDrivingOrFollowing: true
+        ))
+        XCTAssertFalse(Map3DPlayableSettings.shouldShowIn3DGestureHint(
+            canManageIn3D: true, hasSeenGestureHint: false, hasDiscoveryTour: true
+        ))
     }
 
     @MainActor

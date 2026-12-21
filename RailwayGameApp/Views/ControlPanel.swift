@@ -165,29 +165,34 @@ struct TabLabel: View {
     @Environment(\.toolColumnStyle) private var column
 
     var body: some View {
-        if column?.compact == true {
-            // 32 points and the style's 4 above and below: the buttons in
-            // the room a phone held sideways leaves (decision 123); the
-            // names stay the buttons' accessibility labels.
-            Image(systemName: systemImage)
-                .font(.subheadline.weight(.semibold))
-                .frame(width: column?.buttonWidth)
-                .frame(minHeight: 32)
-        } else {
-            VStack(spacing: 2) {
+        Group {
+            if column?.compact == true {
+                // 32 points and the style's 4 above and below: the buttons in
+                // the room a phone held sideways leaves (decision 123); the
+                // names stay the buttons' accessibility labels.
                 Image(systemName: systemImage)
                     .font(.subheadline.weight(.semibold))
-                // Decision 106: caption, not caption2, so the name reads on glass.
-                Text(verbatim: title)
-                    .font(.caption.weight(isActive ? .bold : .medium))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+                    .frame(width: column?.buttonWidth)
+                    .frame(minHeight: 32)
+            } else {
+                VStack(spacing: 2) {
+                    Image(systemName: systemImage)
+                        .font(.subheadline.weight(.semibold))
+                    // Decision 106: caption, not caption2, so the name reads on glass.
+                    Text(verbatim: title)
+                        .font(.caption.weight(isActive ? .bold : .medium))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                }
+                .padding(.horizontal, 4)
+                .frame(minWidth: 48, maxWidth: .infinity, minHeight: 40)
+                // In the column, one width whether chosen or not: a chosen
+                // button's bolder name made it wider (TestFlight, 2026-10-16).
+                .frame(width: column?.buttonWidth)
             }
-            .padding(.horizontal, 4)
-            .frame(minWidth: 48, maxWidth: .infinity, minHeight: 40)
-            // In the column, one width whether chosen or not: a chosen
-            // button's bolder name made it wider (TestFlight, 2026-10-16).
-            .frame(width: column?.buttonWidth)
+        }
+        .accessibilityShowsLargeContentViewer {
+            Label(title, systemImage: systemImage)
         }
     }
 }

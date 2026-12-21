@@ -507,14 +507,12 @@ public enum CabAnnouncer: Sendable {
         return nil
     }
 
-    /// Decision 1750: the Japanese a line in Japan is announced by where the
-    /// game has no Japanese name for it (it shows the English one in
-    /// Japanese): the route's `ja` in its map pack's `station_names.json`
-    /// (`routes`), which a test keeps these equal to.
+    /// Decision 1750 & 1775: the Japanese a line in Japan is announced by
+    /// where its spoken route name differs from the catalog display name (for
+    /// example the legacy Shin-Minamata Shinkansen omits the parenthetical
+    /// suffix when spoken): the route's `ja` in its map pack's
+    /// `station_names.json` (`routes`), which a test keeps this equal to.
     static let spokenJapaneseRouteNames: [String: String] = [
-        "jrwest:A": "JR京都線・JR神戸線",
-        "hankyu:HK": "阪急京都本線",
-        "osakametro:M": "御堂筋線",
         "kyushushinkansen:KS2": "九州新幹線",
     ]
 

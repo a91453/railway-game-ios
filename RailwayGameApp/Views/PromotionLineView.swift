@@ -10,6 +10,7 @@ import SwiftUI
 struct PromotionLineView: View {
     let line: PromotionLine
     let language: DisplayLanguage
+    @ScaledMetric(relativeTo: .caption2) private var height: CGFloat = 44
 
     var body: some View {
         // A sendable closure, not main-actor code (CRASHSWEEP-3): SwiftUI
@@ -21,7 +22,7 @@ struct PromotionLineView: View {
         GeometryReader { @Sendable proxy in
             PromotionLineTrack(line: line, language: language, size: proxy.size)
         }
-        .frame(height: 44)
+        .frame(height: height)
         .accessibilityHidden(true)
     }
 }
@@ -31,6 +32,8 @@ private struct PromotionLineTrack: View {
     let line: PromotionLine
     let language: DisplayLanguage
     let size: CGSize
+    @ScaledMetric(relativeTo: .caption2) private var titleWidth: CGFloat = 80
+    @ScaledMetric(relativeTo: .caption2) private var titleHeight: CGFloat = 18
 
     var body: some View {
         let count = line.titles.count
@@ -57,11 +60,15 @@ private struct PromotionLineTrack: View {
                     .offset(x: x(Double(index)) - 7, y: 7)
                 if index == Int(line.position) || index == Int(line.position) + 1 {
                     Text(verbatim: title.title(in: language))
-                        .font(.system(size: 10, weight: index == Int(line.position) ? .heavy : .medium))
+                        .font(.caption2.weight(index == Int(line.position) ? .heavy : .medium))
                         .foregroundStyle(index == Int(line.position) ? Theme.textPrimary : Theme.textSecondary)
-                        .fixedSize()
-                        .frame(width: 80)
-                        .offset(x: min(max(0, x(Double(index)) - 40), size.width - 80), y: 26)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                        .frame(width: titleWidth)
+                        .offset(
+                            x: min(max(0, x(Double(index)) - titleWidth / 2), max(0, size.width - titleWidth)),
+                            y: max(26, size.height - titleHeight)
+                        )
                 }
             }
             MapGlyph.train.image
@@ -84,6 +91,8 @@ private struct PromotionLineTrack: View {
 struct ScoreTrainView: View {
     let rank: CompanyRank
     let language: DisplayLanguage
+    @ScaledMetric(relativeTo: .caption2) private var carWidth: CGFloat = 92
+    @ScaledMetric(relativeTo: .caption2) private var carHeight: CGFloat = 74
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
@@ -107,7 +116,7 @@ struct ScoreTrainView: View {
                                                                topTrailing: isFront ? 18 : 6), style: .continuous)
         return VStack(alignment: .leading, spacing: 3) {
             Text(verbatim: part.measure.title(in: language))
-                .font(.system(size: 10, weight: .heavy))
+                .font(.caption2.weight(.heavy))
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
             HStack(alignment: .firstTextBaseline, spacing: 1) {
@@ -130,7 +139,7 @@ struct ScoreTrainView: View {
         .foregroundStyle(Theme.textPrimary)
         .padding(.horizontal, 7)
         .padding(.vertical, 6)
-        .frame(width: 92, height: 74, alignment: .topLeading)
+        .frame(width: carWidth, height: carHeight, alignment: .topLeading)
         .background(Theme.panel, in: shape)
         .overlay(shape.strokeBorder(Palette.ink, lineWidth: 2))
         .overlay(alignment: .bottom) {

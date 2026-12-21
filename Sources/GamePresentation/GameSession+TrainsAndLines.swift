@@ -167,9 +167,16 @@ extension GameSession {
     /// Borrows one ``CompanyAccounts/loanStep`` through
     /// `GameWorld.borrow(_:)` (decision 67).
     public func borrowLoanStep() {
-        perform(.borrow(CompanyAccounts.loanStep)) { _, _, _ in
-            language.text("Borrowed \(CompanyAccounts.loanStep.moneyText).", "借入 \(CompanyAccounts.loanStep.moneyText)。")
-        }
+        borrow(CompanyAccounts.loanStep)
+    }
+
+    /// Borrows `amount` (a whole multiple of ``CompanyAccounts/loanStep``)
+    /// through `GameWorld.borrow(_:)` (decision 67 / decision 1782).
+    @discardableResult
+    public func borrow(_ amount: Money) -> Bool {
+        perform(.borrow(amount)) { _, _, _ in
+            language.text("Borrowed \(amount.moneyText).", "借入 \(amount.moneyText)。")
+        } != nil
     }
 
     /// Repays one ``CompanyAccounts/loanStep`` through

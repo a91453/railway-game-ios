@@ -276,6 +276,7 @@ Added {0} to {1} as pattern {2}.	{1}に{0}を停車パターン{2}として追�
 Adding a depot to an existing real-world line now buys the trains its timetable needs, and the Hanshin Main Line no longer runs without its Amagasaki depot.	既存の実景路線に車庫を追加するとダイヤに必要な編成も補充され、阪神本線が尼崎車庫なしで売られることもなくなりました。
 Address: {0}	住所：{0}
 Adds {0}	{0}延長
+Adds {0} a day in interest, paid at midnight.	毎日{0}の利息が加わり、深夜0時に支払います。
 Adjust track sections	区間ごとの工法を調整
 Adjusts to what this device can do: more while it runs smoothly, a little less when it struggles.	端末の性能に合わせます：なめらかなときは多めに、重いときは少し控えめにします。
 Adopt Bar 1 from My Melodies	マイメロディの1小節目を使う
@@ -369,6 +370,7 @@ An estimate from today's riders and fares. Weather, holidays and late trains cha
 An estimate only: nothing is built until you tap ✓.	見積のみです。✓を押すまで建設されません。
 An estimate with the trains spaced evenly; nothing on the line changes. After a change, the new spacing takes about {0} min to settle.	列車を等間隔で運転した場合の試算で、路線は変わりません。変更後、新しい間隔に落ち着くまで約 {0} 分かかります。
 Angle station	角度付きの駅
+Ankeng LRT	安坑ライトレール
 Ankeng Light Rail	安坑ライトレール
 Ankeng light rail train	安坑ライトレール車両
 Announcements Muted	車内放送ミュート
@@ -504,6 +506,7 @@ Bookmarked	登録済み
 Bookmarks	ブックマーク
 Borrow	借り入れ
 Borrow {0}	{0}を借り入れ
+Borrow {0} and Buy	{0}を借りて買収
 Borrow {0}…	{0}を借り入れ…
 Borrowed	借入
 Borrowed for 1 to {0} years. The interest is fixed when you sign, and the loan and its interest are paid in one sum on the due day. A longer term costs more a year. The bank lends up to half of what the company is worth.	期間は1〜{0}年。利息は契約時に固定され、元金と利息は期日に一括で支払います。期間が長いほど年利は高くなります。融資額は会社の価値の半分までです。
@@ -774,6 +777,7 @@ Choose stops	停車駅を選ぶ
 Choose the instrument voice used for your custom melodies and 1-bar cab chimes on this device.	自作の発車メロディと1小節の車内チャイムに使う音色をこの端末で選びます。
 Choose this	これにする
 Choose what kind of place {0} serves first.	先に{0}が担う地域の種類を選んでください。
+Choose your first real-world map ({0}). Flights unlock the others. New here? Taiwan or Hong Kong is a great place to start. Rovaniemi is always available and doesn't count as your first choice.	{0}から最初の実在の地図を選びます。ほかの地域は航空路線の開通で解放されます。初めての方は台湾か香港から始めるのがおすすめです。ロヴァニエミはいつでも遊べます（最初の選択には含まれません）。
 Choose your first real-world map ({0}). Flights unlock the others. Rovaniemi is always available.	{0}から最初の実在の地図を選びます。ほかの地域は航空路線の開通で解放されます。ロヴァニエミはいつでも遊べます。
 Chooses how fast game time runs.	ゲーム時間の速さを選びます。
 Chooses the train to control.	操作する列車を選びます。
@@ -1020,6 +1024,7 @@ buy {0} station	{0}駅を買収
 buying lines and maps	路線購入と地図導入
 c	c
 career goal: {0}	経営目標：{0}
+centre	中央
 change bus model	バス車種を変更
 change the aircraft	機材を変更
 change the train's type	車種を変更

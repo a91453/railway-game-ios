@@ -20,7 +20,18 @@ struct RealLineOfferCard: View {
 
     var body: some View {
         let language = session.language
-        let shortfall = offer?.shortfallText(balance: session.world.economy.balance, in: language)
+        let shortfall: String? = if session.world.economy.unlimitedFunds {
+            nil
+        } else if session.world.accounts.mode == .management {
+            offer?.shortfallText(
+                balance: session.world.economy.balance,
+                availableLoan: session.world.availableLoan,
+                in: language
+            )
+        } else {
+            offer?.shortfallText(balance: session.world.economy.balance, in: language)
+        }
+        let loanPlan = offer?.loanPlan(in: session.world)
         NavigationStack {
             Form {
                 if let together = bundle.togetherText(in: language) {
@@ -143,7 +154,26 @@ struct RealLineOfferCard: View {
                         Text(verbatim: shortfall)
                             .font(.footnote)
                             .foregroundStyle(Theme.warning)
+                            .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("acquire.shortfall")
+                    }
+                    if let loanPlan, offer?.problem == nil {
+                        Text(verbatim: loanPlan.interestNote(in: language))
+                            .font(.caption)
+                            .monospacedDigit()
+                            .foregroundStyle(Theme.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("acquire.loanInterest")
+                        Button {
+                            if let offer, session.borrowAndAcquireRealLines(offer) { bought() }
+                        } label: {
+                            Text(verbatim: loanPlan.buttonTitle(in: language))
+                                .font(.headline)
+                                .monospacedDigit()
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                        }
+                        .buttonStyle(ThemeProminentButtonStyle())
+                        .accessibilityIdentifier("acquire.borrowAndBuy")
                     }
                     Button {
                         if let offer, session.acquireRealLines(offer) { bought() }

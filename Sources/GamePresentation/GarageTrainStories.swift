@@ -79,6 +79,10 @@ public enum GarageTrainStories {
         if abs(gauge - 1.372) < 0.01 {
             return Trilingual("1,372 mm Scotch gauge", "1,372 mm 蘇格蘭軌距", "1,372 mm 馬車軌間").text(in: language)
         }
+        // Decision 1783: Hong Kong MTR's 1,432 mm gauge (urban, Airport Express, Tung Chung & Disneyland Resort lines).
+        if abs(gauge - 1.432) < 0.002 {
+            return Trilingual("1,432 mm MTR gauge", "1,432 mm 港鐵軌距", "1,432 mm MTR軌間").text(in: language)
+        }
         if abs(gauge - 1.524) < 0.02 {
             return Trilingual("1,524 mm broad gauge", "1,524 mm 芬蘭寬軌", "1,524 mm 広軌").text(in: language)
         }

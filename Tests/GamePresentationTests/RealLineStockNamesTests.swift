@@ -70,7 +70,7 @@ final class RealLineStockNamesTests: XCTestCase {
             (Map3DMTRDisneylandLine.key, "Hong Kong bay resort shuttle train", "香港海灣樂園接駁列車", "香港ベイリゾート連絡電車"),
             (Map3DFukuokaAirportLine.key, "Fukuoka subway Airport line train", "福岡市地鐵空港線列車", "福岡市地下鉄空港線の車両"),
             (Map3DFukuokaNanakumaLine.key, "Fukuoka subway Nanakuma line train", "福岡市地鐵七隈線列車", "福岡市地下鉄七隈線の車両"),
-            (Map3DGuidedMonorail.key, "Monorail train", "單軌列車", "モノレール"),
+            (Map3DGuidedMonorail.key, "Kitakyushu Monorail 1000 series", "北九州單軌 1000 形", "北九州モノレール 1000形"),
             (Map3DFinlandSr2.key, "Finnish intercity, Sr2 electric", "芬蘭城際列車（Sr2 電力機車）", "フィンランドのインターシティ（Sr2電気機関車）"),
         ]
         for (key, english, chinese, japanese) in names {
@@ -90,6 +90,62 @@ final class RealLineStockNamesTests: XCTestCase {
                 let other = name.replacingOccurrences(of: "5700", with: "")
                 XCTAssertFalse(other.contains("Series 700") || other.contains("700 系") || other.contains("700系"), "\(id): \(name)")
             }
+        }
+    }
+
+    /// Decision 1783: Kitakyushu Monorail names its 1000 series in all three
+    /// languages, Kumamoto City Tram's line stock name uses the system name
+    /// without altering the garage's dedicated low-floor tram card, and
+    /// Taiwan / Kansai stock names stay unchanged.
+    func testKitakyushuMonorail1000AndKumamotoCityTramNamesPreserveShowcaseAndOtherRegions() throws {
+        // Kitakyushu Monorail 1000 series (set and line names).
+        let monorailNames: [(DisplayLanguage, String)] = [
+            (.english, "Kitakyushu Monorail 1000 series"),
+            (.traditionalChinese, "北九州單軌 1000 形"),
+            (.japanese, "北九州モノレール 1000形"),
+        ]
+        for (language, expected) in monorailNames {
+            XCTAssertEqual(RealLineStock.name(ofSet: Map3DGuidedMonorail.key, in: language), expected)
+            XCTAssertEqual(RealLineStock.lineName(ofSet: Map3DGuidedMonorail.key, in: language), expected)
+            XCTAssertEqual(RealLineStock.lineName(ofRealLine: "kitakyushumonorail:KM", in: language), expected)
+        }
+        let monorailShowcase = try XCTUnwrap(Map3DShowcase.entry(Map3DGuidedMonorail.key))
+        XCTAssertEqual(monorailShowcase.name(in: .english), "Monorail train")
+        XCTAssertEqual(monorailShowcase.name(in: .traditionalChinese), "單軌列車")
+        XCTAssertEqual(monorailShowcase.name(in: .japanese), "モノレール")
+
+        // Kumamoto City Tram line stock name in all three languages.
+        let kumamotoLineNames: [(DisplayLanguage, String)] = [
+            (.english, "Kumamoto City Tram"),
+            (.traditionalChinese, "熊本市電"),
+            (.japanese, "熊本市電"),
+        ]
+        for (language, expected) in kumamotoLineNames {
+            XCTAssertEqual(RealLineStock.lineName(ofSet: Map3DKumamotoTram.key, in: language), expected)
+            XCTAssertEqual(RealLineStock.lineName(ofRealLine: "kumamotocity:A", in: language), expected)
+            XCTAssertEqual(RealLineStock.lineName(ofRealLine: "kumamotocity:B", in: language), expected)
+        }
+        // Individual 0800 low-floor model name and garage showcase card stay intact.
+        XCTAssertEqual(RealLineStock.name(ofSet: Map3DKumamotoTram.key, in: .english), "Kumamoto low-floor tram")
+        XCTAssertEqual(RealLineStock.name(ofSet: Map3DKumamotoTram.key, in: .traditionalChinese), "熊本市電低地板電車")
+        XCTAssertEqual(RealLineStock.name(ofSet: Map3DKumamotoTram.key, in: .japanese), "熊本市電 超低床電車")
+        let kumamotoShowcase = try XCTUnwrap(Map3DShowcase.entry(Map3DKumamotoTram.key))
+        XCTAssertEqual(kumamotoShowcase.name(in: .english), "Kumamoto City Tram low-floor tram")
+        XCTAssertEqual(kumamotoShowcase.name(in: .traditionalChinese), "熊本市電低地板電車")
+        XCTAssertEqual(kumamotoShowcase.name(in: .japanese), "熊本市電 超低床電車")
+
+        // Taiwan and Kansai real-line stock names remain unchanged.
+        let preserved: [(String, String, String, String)] = [
+            ("tra:NEIWAN", "DR1000 railcar", "DR1000 柴油客車", "DR1000形気動車"),
+            ("trtc:BR", "Wenhu Line VAL256 / Type 370", "文湖線 VAL256／370 型", "文湖線 VAL256／370型"),
+            ("hanshin:HS", "Hanshin Series 1000 / 5700 / 8000", "阪神 1000 系／5700 系／8000 系", "阪神1000系／5700系／8000系"),
+            ("kintetsu:A", "Kintetsu Series 5820 / 9020 / 8A", "近鐵 5820 系／9020 系／8A 系", "近鉄5820系・9020系・8A系"),
+            ("hankyu:HK", "Hankyu Series 2300 / 1300", "阪急 2300 系／1300 系", "阪急2300系／1300系"),
+        ]
+        for (line, english, chinese, japanese) in preserved {
+            XCTAssertEqual(RealLineStock.lineName(ofRealLine: line, in: .english), english, line)
+            XCTAssertEqual(RealLineStock.lineName(ofRealLine: line, in: .traditionalChinese), chinese, line)
+            XCTAssertEqual(RealLineStock.lineName(ofRealLine: line, in: .japanese), japanese, line)
         }
     }
 }

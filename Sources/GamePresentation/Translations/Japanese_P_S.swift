@@ -275,6 +275,7 @@ Real-price registry	実価登録
 Real-world map	実在の地図
 Real-world maps now open directly in 3D by default (tutorials and blank maps stay in 2D; toggleable in Settings).	実在マップは初期設定で直接3D視点から開くようになりました（チュートリアルと白紙マップは2Dのまま、設定で切り替え可能）。
 Real-world maps of Taiwan show the lines and stations of the railways below; Real Railways in the map style menu fades or hides them. With Real Trains on in Settings, their trains run on the map to their timetables.	台湾の実在の地図には以下の鉄道の路線と駅を表示します。地図スタイルメニューの「実在の鉄道」で薄くしたり隠したりできます。設定で「実在の列車」をオンにすると、時刻表どおりに列車が地図上を走ります。
+Real-world maps with lines start in 3D; new games with no lines yet, tutorials, and blank maps stay in 2D.	路線のある実在の地図は3Dで始まります。まだ路線のない新規ゲーム、チュートリアル、白紙の地図は2Dのままです。
 Real: track rises and falls with the hills, with tunnels and viaducts where they are steep. Flat: track is always level, with no grades or tunnels to think about. Blank maps are always flat.	実在：線路は起伏に沿って上下し、急な所はトンネルや高架になります。平坦：線路は常に水平で、勾配もトンネルも気にしません。白紙の地図は常に平坦です。
 Real: {0} ({1})	実際：{0}（{1}）
 Realistic	リアル
@@ -455,6 +456,7 @@ Rovaniemi	ロヴァニエミ
 Rovaniemi Airport	ロヴァニエミ空港
 Rovaniemi in Finnish Lapland and the country round it, from Muurola to Kemijärvi, about 107 by 55 km, all open from the start. You can buy the line to Kemijärvi and the main line to Muurola.	フィンランド・ラップランドのロヴァニエミとその周辺、ムーロラからケミヤルヴィまでの約107×55 km。最初から全域が開いています。ケミヤルヴィ方面の路線とムーロラ方面の本線を買収できます。
 Rovaniemi station now has its snowy 1954 station building and VR double-deck car-carrier loading ramp.	ロヴァニエミ駅が雪化粧の1954年駅舎になり、東側構内にVR2階建てカートレイン積込スロープを追加しました。
+Rovaniemi–Muurola	ロヴァニエミ〜ムーロラ
 Rovaniemi’s Railways	ロヴァニエミの鉄道
 Rovaniemi’s buildings	ロヴァニエミの建物
 Rovaniemi’s map	ロヴァニエミの地図
@@ -510,6 +512,7 @@ Same level as {0}	{0}と同じ階
 Sample cash	シナリオの現金
 Sandiaoling · end of electrification	三貂嶺・電化区間終端
 Santa's sleigh	サンタのそり
+Sanying Line	三鶯線
 Sanying Line train	三鶯線の車両
 Sanyo	山陽
 Sanyo Shinkansen	山陽新幹線
@@ -577,7 +580,7 @@ See the game's trains up close: turn them round, change the time of day and take
 See the train types	車種一覧を見る
 See what your line earns and what it costs to run.	路線の収入と運行費を見てみましょう。
 See who rides from it.	この駅から誰が乗っているか見てみましょう。
-See your own railway, trains and town in 3D. Pinch closer and the map tilts. The number in the corner shows how smoothly it runs on this device. Pinch closer for 3D: pinching on past the flat map's closest view and letting go opens the 3D map; off, only the 3D button does. Start real-world maps in 3D: opens real-world maps directly in 3D; tutorials and blank maps stay in 2D. Show underground: looking over the map, your tunnels, the trains in them and the underground platforms show through the ground. The flat map is not affected.	あなたの鉄道、列車、町を3Dで見られます。ピンチで寄ると地図が傾きます。隅の数字はこの端末での動作のなめらかさです。ピンチで寄って3D：平面地図の最大まで寄ってさらにピンチし、指を放すと3D地図が開きます。オフのときは3Dボタンでのみ開きます。実在の地図を3Dで始める：実在の地図を開くとそのまま3Dで始まります。チュートリアルと白紙の地図は2Dのままです。地下を表示：地図を見下ろすと、トンネル、その中の列車、地下ホームが地面越しに見えます。平面地図には影響しません。
+See your own railway, trains and town in 3D. Pinch closer and the map tilts. The number in the corner shows how smoothly it runs on this device. Pinch closer for 3D: pinching on past the flat map's closest view and letting go opens the 3D map; off, only the 3D button does. Start real-world maps in 3D: opens real-world maps with lines directly in 3D; new games with no lines yet, tutorials and blank maps stay in 2D. Show underground: looking over the map, your tunnels, the trains in them and the underground platforms show through the ground. The flat map is not affected.	あなたの鉄道、列車、町を3Dで見られます。ピンチで寄ると地図が傾きます。隅の数字はこの端末での動作のなめらかさです。ピンチで寄って3D：平面地図の最大まで寄ってさらにピンチし、指を放すと3D地図が開きます。オフのときは3Dボタンでのみ開きます。実在の地図を3Dで始める：路線のある実在の地図を開くとそのまま3Dで始まります。まだ路線のない新規ゲーム、チュートリアル、白紙の地図は2Dのままです。地下を表示：地図を見下ろすと、トンネル、その中の列車、地下ホームが地面越しに見えます。平面地図には影響しません。
 See {0} in 3D	{0}を3Dで見る
 Seed {0}.	シード {0}。
 Seen at 	見られる空港：
@@ -653,6 +656,7 @@ Seven Nagoya-area trains debut in the showcase: JR Central 315 and 313, Nagoya S
 Seven-section blue tram	7車体連接の青い路面電車
 Seven-section light rail	7車体連接のライトレール
 Several lines end near {0}: tap one to make this its depot.	{0}の近くで終わる路線が複数あります：タップしてこの車両基地を割り当てます。
+Shalun Line	沙崙線
 Shan-Lan sightseeing train	山嵐号
 Shandao Temple	善導寺
 Shaping the ground	地形を作成中
@@ -694,6 +698,7 @@ Show	表示
 Show Buttons	ボタンを表示
 Show Cab	運転台を表示
 Show Cab / Clean View	運転台を表示／クリア視界
+Show Controls	操作を表示
 Show Me (5 min)	案内する（5分）
 Show Photo Buttons	撮影ボタンを表示
 Show Tutorial: {0}	チュートリアルを表示：{0}
@@ -884,6 +889,7 @@ Start at the station nearest the third town, so the track joins your line.	3つ�
 Start crossover	始点側渡り線
 Start from	元にするメロディ
 Start in {0} on your first real-world map?	最初の実在の地図に{0}を選びますか？
+Start in {0} on your first real-world map? Real lines here cost more than starting cash, so you'll need to build your own line or borrow first, or start with Taiwan, Hong Kong, or Rovaniemi (always available).	最初の実在の地図に{0}を選びますか？この地域の実在路線は初期資金より高額なため、最初は自前で路線を敷くか融資を受ける必要があります。台湾・香港や、いつでも遊べるロヴァニエミから始めることもできます。
 Started slowly ({0}) at {1}	{1}に起動が遅延（{0}）
 Starting cash	初期資金
 Starts a new shift from this train's next departure.	この列車の次の発車から新しい乗務を始めます。
@@ -953,6 +959,8 @@ Stations ready. Open Lines and join them into a line.	駅の準備ができま�
 Stations served: {0}	営業中の駅：{0}駅
 Stations tapped for a new line after its ends, or added to a line, go where the track passes them, so the line still shows and its trains call there.	起点と終点の後に選んだ駅や路線に追加した駅は、線路の通る順に入るので、路線は表示されたままで列車も停車します。
 Stations under signal control: {0}	信号制御下の駅：{0}駅
+Stations: {0}. Lines: {1}.	駅 {0}、路線 {1}。
+Stations: {0}. Lines: {1}. Showing the {2}.	駅 {0}、路線 {1}。{2}を表示中。
 Station…	駅…
 Statistical areas’ boundaries	統計区の境界
 Statistical areas’ population	統計区の人口

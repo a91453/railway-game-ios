@@ -408,6 +408,8 @@ struct PopulationLegendView: View {
             }
             .accessibilityIdentifier("map.landUseLegend")
         case .landValue:
+            let lowest = CityMap.valueSteps.first ?? 0
+            let highest = CityMap.valueSteps.last ?? 0
             VStack(spacing: 2) {
                 HStack(spacing: 0) {
                     ForEach(Array(CityMap.valueColors.enumerated()), id: \.offset) { _, color in
@@ -419,7 +421,9 @@ struct PopulationLegendView: View {
                 HStack(spacing: 0) {
                     ForEach(CityMap.valueSteps, id: \.self) { step in
                         Text(verbatim: "\(step)")
-                            .font(.system(size: 8).monospacedDigit())
+                            .font(.caption2.monospacedDigit())
+                            .minimumScaleFactor(0.6)
+                            .lineLimit(1)
                             .foregroundStyle(Theme.textSecondary)
                             .frame(maxWidth: .infinity)
                     }
@@ -427,6 +431,7 @@ struct PopulationLegendView: View {
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(verbatim: language.text("Land value, \(Money.currencySymbol) a square metre", "地價，每平方公尺多少 \(Money.currencySymbol)")))
+            .accessibilityValue(Text(verbatim: language.text("From \(lowest) to \(highest)", "從 \(lowest) 到 \(highest)")))
             .accessibilityIdentifier("map.landValueLegend")
         case .coverage:
             VStack(alignment: .leading, spacing: 3) {

@@ -142,6 +142,14 @@ final class RealDepotOSMAlignmentTests: XCTestCase {
         try Self.assertStandsOnItsRealTracks("sanxia")
     }
 
+    func testHinenoStandsOnItsRealTracks() throws {
+        try Self.assertStandsOnItsRealTracks("hineno")
+    }
+
+    func testSaidaijiStandsOnItsRealTracks() throws {
+        try Self.assertStandsOnItsRealTracks("saidaiji")
+    }
+
     /// Decision 1694's check of the depot `name`: each of its platforms'
     /// ends and middle within ``nearest`` metres of one real stabling
     /// track, a track to each platform; each as that track stands (on the
@@ -317,6 +325,8 @@ final class RealDepotOSMAlignmentTests: XCTestCase {
             { try RealLineAcquisitionTests.game(round: "北迴線", balance: Money(1_000_000_000_000), side: 1 << 23, heights: true) }, [RealBranchLine.northLinkLine]
         ),
         "sanxia": (RealLineDepotSite.sanxiaOnRealTracks, { try RealLineAcquisitionTests.game(round: "sanying:LB", side: 1 << 21, heights: true) }, ["sanying:LB"]),
+        "hineno": (RealLineDepotSite.hinenoOnRealTracks, { try TimetableCheckupAllBoughtTests.kansai(rules: .realistic) }, ["jrwest:R"]),
+        "saidaiji": (RealLineDepotSite.saidaijiOnRealTracks, { try TimetableCheckupAllBoughtTests.kansai(rules: .realistic) }, ["hanshin:HS", "hanshin:HSN", "kintetsu:A"]),
     ]
 
     /// Where a point of `frame`'s world is: latitude, longitude.
