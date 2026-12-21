@@ -23,6 +23,10 @@
 //     3 cityLandmarks  a mesh record; flags bit 0 must be 0; far required
 //     4 placeNames     latitude i32, longitude i32 (1e-6°), kind u8,
 //                      name length u8 (1–96), the name in UTF-8
+//     5 roadLOD        id u32 (unique), lodTier u8 (1–4), roadClass u8
+//                      (0–11), flags u8 (bit 0 elevated, bits 1..7 0),
+//                      vertexCount u16 (2–256), then vertexCount pairs
+//                      of latitude i32, longitude i32 (1e-6°, Taiwan box)
 //
 //     mesh record      id u32 (unique), latitude i32, longitude i32
 //                      (1e-6°), flags u8 (bit 0 station, bit 1 glass),
@@ -42,7 +46,7 @@
 
 import Foundation
 
-/// Decision 1573: the four layers of the Taiwan overlay.
+/// Decision 1573 / 1787: the five layers of the Taiwan overlay.
 public enum TaiwanOverlayLayer: UInt8, Sendable, CaseIterable {
     /// L1: storeys for buildings whose height was only guessed or tagged.
     case heights = 1
@@ -52,6 +56,8 @@ public enum TaiwanOverlayLayer: UInt8, Sendable, CaseIterable {
     case cityLandmarks = 3
     /// L4: names and places of sights, temples and schools.
     case placeNames = 4
+    /// L5 (Decision 1787): multi-tier road LOD polylines (L1–L4).
+    case roadLOD = 5
 }
 
 /// Decision 1573: why a container was refused.
@@ -100,6 +106,12 @@ public enum TaiwanOverlayError: Error, Equatable, Sendable {
         case farWiderThanNear
         case placeKind
         case name
+        /// L5 roadLOD: tier byte outside 1...4.
+        case roadLODTier
+        /// L5 roadLOD: class byte outside 0...11.
+        case roadClass
+        /// L5 roadLOD: vertex count outside 2...256.
+        case vertexCount
     }
 }
 
@@ -115,6 +127,14 @@ public enum TaiwanOverlaySpec {
     public static let maximumMaterials = 6
     public static let maximumStoreys: UInt8 = 200
     public static let maximumNameBytes = 96
+    /// Decision 1787: minimum and maximum vertices in one L5 road polyline.
+    public static let minimumRoadVertices = 2
+    public static let maximumRoadVertices = 256
+    /// Decision 1787: valid geographic bounds (1e-6°) for L5 Taiwan road
+    /// polylines (covers Taiwan, Penghu, Kinmen, Matsu and outlying islets
+    /// while rejecting out-of-region or hostile coordinates).
+    public static let taiwanLatitudeE6Range: ClosedRange<Int32> = 21_500_000...26_500_000
+    public static let taiwanLongitudeE6Range: ClosedRange<Int32> = 118_000_000...122_500_000
 
     /// The building colours of ``Map3DPalette`` a mesh may use (the flat,
     /// low-poly look; no other colour, no texture, decision 1573).
@@ -139,6 +159,24 @@ public enum TaiwanOverlaySpec {
             hash = hash &* 0x0100_0193
         }
         return hash
+    }
+
+    /// Decision 1787: canonical spatial chunk ID for L5 `roadLOD` containers.
+    /// Bits 28..31 carry `tier` (1...4), bits 14..27 carry `row` (0...16383),
+    /// and bits 0..13 carry `column` (0...16383). Sorting chunks by
+    /// `(tier, row, column)` naturally produces strictly ascending chunk IDs.
+    public static func roadLODChunkID(tier: TaiwanOverlayRoadLODTier, row: UInt16, column: UInt16) -> UInt32 {
+        (UInt32(tier.rawValue) << 28) | (UInt32(row & 0x3FFF) << 14) | UInt32(column & 0x3FFF)
+    }
+
+    /// Decision 1787: decodes a canonical L5 `roadLOD` chunk ID back into its
+    /// LOD tier and spatial grid cell, or `nil` when bits 28..31 do not hold
+    /// a valid ``TaiwanOverlayRoadLODTier``.
+    public static func decodeRoadLODChunkID(_ id: UInt32) -> (tier: TaiwanOverlayRoadLODTier, row: UInt16, column: UInt16)? {
+        guard let tier = TaiwanOverlayRoadLODTier(rawValue: UInt8((id >> 28) & 0x0F)) else { return nil }
+        let row = UInt16((id >> 14) & 0x3FFF)
+        let column = UInt16(id & 0x3FFF)
+        return (tier, row, column)
     }
 }
 
@@ -232,12 +270,158 @@ public struct TaiwanOverlayPlace: Equatable, Sendable {
     }
 }
 
+/// Decision 1787: multi-level road LOD tiers carried inside L5 `roadLOD`.
+public enum TaiwanOverlayRoadLODTier: UInt8, Equatable, Hashable, Comparable, Sendable, CaseIterable {
+    /// L1: close-up detailed streets and lanes.
+    case detail = 1
+    /// L2: metropolitan arterials and collectors.
+    case urban = 2
+    /// L3: intercity provincial and county highways.
+    case regional = 3
+    /// L4: island-wide national freeways and expressway backbone.
+    case island = 4
+
+    /// Camera height threshold (metres) at or above which only L4 (`island`) is active.
+    public static let islandThresholdMetres: Double = 6_000
+    /// Camera height threshold (metres) at or above which L3 (`regional`) becomes the finest tier.
+    public static let regionalThresholdMetres: Double = 2_000
+    /// Camera height threshold (metres) at or above which L2 (`urban`) becomes the finest tier.
+    public static let urbanThresholdMetres: Double = 700
+
+    public static func < (lhs: Self, rhs: Self) -> Bool {
+        lhs.rawValue < rhs.rawValue
+    }
+
+    /// The finest LOD tier active for a camera at `cameraHeightMetres`.
+    public static func tier(forCameraHeightMetres cameraHeightMetres: Double) -> TaiwanOverlayRoadLODTier {
+        if cameraHeightMetres >= islandThresholdMetres { return .island }
+        if cameraHeightMetres >= regionalThresholdMetres { return .regional }
+        if cameraHeightMetres >= urbanThresholdMetres { return .urban }
+        return .detail
+    }
+
+    /// The set of LOD tiers active for `cameraHeightMetres`.
+    /// When `includeHigherBackbone` is `true` (default), includes the selected
+    /// tier and every coarser higher-order backbone tier above it so freeways
+    /// and highways remain continuous as the camera zooms in.
+    public static func activeTiers(forCameraHeightMetres cameraHeightMetres: Double,
+                                   includeHigherBackbone: Bool = true) -> Set<TaiwanOverlayRoadLODTier> {
+        let finest = tier(forCameraHeightMetres: cameraHeightMetres)
+        guard includeHigherBackbone else { return [finest] }
+        return Set(Self.allCases.filter { $0 >= finest })
+    }
+}
+
+/// Decision 1787: road classification (0...11) for L5 `roadLOD` polylines.
+public enum TaiwanOverlayRoadClass: UInt8, Equatable, Hashable, Comparable, Sendable, CaseIterable {
+    /// 0: National freeway (國道).
+    case freeway = 0
+    /// 1: Expressway (快速道路).
+    case expressway = 1
+    /// 2: Provincial highway (省道).
+    case provincialHighway = 2
+    /// 3: County highway or major trunk arterial (縣道／主幹道).
+    case countyHighway = 3
+    /// 4: Metropolitan major arterial (都會幹道一級).
+    case urbanMajor = 4
+    /// 5: Metropolitan arterial (都會幹道二級).
+    case urbanArterial = 5
+    /// 6: Metropolitan collector (都會幹道三級).
+    case urbanCollector = 6
+    /// 7: Secondary major street (次要幹道).
+    case secondaryMajor = 7
+    /// 8: Secondary street (次要街道).
+    case secondaryStreet = 8
+    /// 9: Local street (地區道路).
+    case localStreet = 9
+    /// 10: Lane (巷道).
+    case lane = 10
+    /// 11: Alley (弄／細巷).
+    case alley = 11
+
+    public static func < (lhs: Self, rhs: Self) -> Bool {
+        lhs.rawValue < rhs.rawValue
+    }
+}
+
+/// Decision 1787: one WGS-84 polyline vertex stored in 1e-6 degrees.
+public struct TaiwanOverlayRoadPoint: Equatable, Hashable, Sendable {
+    public var latitudeE6: Int32
+    public var longitudeE6: Int32
+
+    public init(latitudeE6: Int32, longitudeE6: Int32) {
+        self.latitudeE6 = latitudeE6
+        self.longitudeE6 = longitudeE6
+    }
+
+    public var latitude: Double { Double(latitudeE6) / 1e6 }
+    public var longitude: Double { Double(longitudeE6) / 1e6 }
+}
+
+/// Decision 1787: one L5 road LOD polyline segment.
+public struct TaiwanOverlayRoadSegment: Equatable, Hashable, Sendable {
+    /// Bit 0 of `flags`: road deck is elevated (viaduct / overpass).
+    public static let elevatedFlag: UInt8 = 1 << 0
+    /// Valid flag bits (bits 1..7 are reserved and must be 0).
+    public static let allowedFlagsMask: UInt8 = elevatedFlag
+
+    public var recordID: UInt32
+    public var lodTier: TaiwanOverlayRoadLODTier
+    public var roadClass: TaiwanOverlayRoadClass
+    public var isElevated: Bool
+    public var points: [TaiwanOverlayRoadPoint]
+
+    public init(recordID: UInt32, lodTier: TaiwanOverlayRoadLODTier, roadClass: TaiwanOverlayRoadClass,
+                isElevated: Bool = false, points: [TaiwanOverlayRoadPoint]) {
+        self.recordID = recordID
+        self.lodTier = lodTier
+        self.roadClass = roadClass
+        self.isElevated = isElevated
+        self.points = points
+    }
+
+    /// Geographic bounding box of `points` in 1e-6 degrees, or `nil` when empty.
+    public var boundsE6: (minLatitudeE6: Int32, maxLatitudeE6: Int32, minLongitudeE6: Int32, maxLongitudeE6: Int32)? {
+        guard let first = points.first else { return nil }
+        var minLat = first.latitudeE6, maxLat = first.latitudeE6
+        var minLon = first.longitudeE6, maxLon = first.longitudeE6
+        for point in points.dropFirst() {
+            if point.latitudeE6 < minLat { minLat = point.latitudeE6 }
+            if point.latitudeE6 > maxLat { maxLat = point.latitudeE6 }
+            if point.longitudeE6 < minLon { minLon = point.longitudeE6 }
+            if point.longitudeE6 > maxLon { maxLon = point.longitudeE6 }
+        }
+        return (minLat, maxLat, minLon, maxLon)
+    }
+}
+
+/// Decision 1787: WGS-84 geographic bounding box (degrees) for querying road LOD segments.
+public struct TaiwanOverlayGeoBounds: Equatable, Hashable, Sendable {
+    public var minLatitude: Double
+    public var maxLatitude: Double
+    public var minLongitude: Double
+    public var maxLongitude: Double
+
+    public init(minLatitude: Double, maxLatitude: Double, minLongitude: Double, maxLongitude: Double) {
+        self.minLatitude = min(minLatitude, maxLatitude)
+        self.maxLatitude = max(minLatitude, maxLatitude)
+        self.minLongitude = min(minLongitude, maxLongitude)
+        self.maxLongitude = max(minLongitude, maxLongitude)
+    }
+
+    public var minLatitudeE6: Int32 { Int32(clamping: Int64((minLatitude * 1e6).rounded(.down))) }
+    public var maxLatitudeE6: Int32 { Int32(clamping: Int64((maxLatitude * 1e6).rounded(.up))) }
+    public var minLongitudeE6: Int32 { Int32(clamping: Int64((minLongitude * 1e6).rounded(.down))) }
+    public var maxLongitudeE6: Int32 { Int32(clamping: Int64((maxLongitude * 1e6).rounded(.up))) }
+}
+
 /// A read container.
 public enum TaiwanOverlayPack: Equatable, Sendable {
     case heights(TaiwanOverlayHeights)
     case railCorridor([TaiwanOverlayMesh])
     case cityLandmarks([TaiwanOverlayMesh])
     case placeNames([TaiwanOverlayPlace])
+    case roadLOD([TaiwanOverlayRoadSegment])
 
     public var layer: TaiwanOverlayLayer {
         switch self {
@@ -245,6 +429,7 @@ public enum TaiwanOverlayPack: Equatable, Sendable {
         case .railCorridor: .railCorridor
         case .cityLandmarks: .cityLandmarks
         case .placeNames: .placeNames
+        case .roadLOD: .roadLOD
         }
     }
 }
@@ -400,6 +585,7 @@ public enum TaiwanOverlayReader {
         var storeys: [UInt8] = []
         var meshes: [TaiwanOverlayMesh] = []
         var places: [TaiwanOverlayPlace] = []
+        var roadSegments: [TaiwanOverlayRoadSegment] = []
         var recordIDs: Set<UInt32> = []
         var stations: Set<UInt32> = []
 
@@ -409,6 +595,7 @@ public enum TaiwanOverlayReader {
             case .railCorridor: .railCorridor(meshes)
             case .cityLandmarks: .cityLandmarks(meshes)
             case .placeNames: .placeNames(places)
+            case .roadLOD: .roadLOD(roadSegments)
             }
         }
 
@@ -474,11 +661,41 @@ public enum TaiwanOverlayReader {
                 let glass = Set((0..<paletteCount).filter { glassMask >> $0 & 1 != 0 })
                 meshes.append(TaiwanOverlayMesh(recordID: id, latitudeE6: latitude, longitudeE6: longitude,
                                                 stationKey: stationKey, palette: palette, glass: glass, near: near, far: far))
+            case .roadLOD:
+                let id = try c.u32()
+                let tierByte = try c.u8()
+                guard let lodTier = TaiwanOverlayRoadLODTier(rawValue: tierByte) else { throw bad(.roadLODTier) }
+                let classByte = try c.u8()
+                guard let roadClass = TaiwanOverlayRoadClass(rawValue: classByte) else { throw bad(.roadClass) }
+                let flags = try c.u8()
+                guard flags & ~TaiwanOverlayRoadSegment.allowedFlagsMask == 0 else { throw bad(.flags) }
+                let vertexCount = Int(try c.u16())
+                guard (TaiwanOverlaySpec.minimumRoadVertices...TaiwanOverlaySpec.maximumRoadVertices).contains(vertexCount) else {
+                    throw bad(.vertexCount)
+                }
+                guard vertexCount <= c.remaining / 8 else { throw TaiwanOverlayError.truncated(at: c.end) }
+                var points: [TaiwanOverlayRoadPoint] = []
+                points.reserveCapacity(vertexCount)
+                for _ in 0..<vertexCount {
+                    let latitude = try c.i32(), longitude = try c.i32()
+                    guard Self.validTaiwanCoordinate(latitude, longitude) else { throw bad(.coordinate) }
+                    points.append(TaiwanOverlayRoadPoint(latitudeE6: latitude, longitudeE6: longitude))
+                }
+                guard recordIDs.insert(id).inserted else { throw bad(.duplicateRecordID) }
+                roadSegments.append(TaiwanOverlayRoadSegment(
+                    recordID: id, lodTier: lodTier, roadClass: roadClass,
+                    isElevated: flags & TaiwanOverlayRoadSegment.elevatedFlag != 0, points: points
+                ))
             }
         }
 
         static func validCoordinate(_ latitude: Int32, _ longitude: Int32) -> Bool {
             (-90_000_000...90_000_000).contains(latitude) && (-180_000_000...180_000_000).contains(longitude)
+        }
+
+        static func validTaiwanCoordinate(_ latitude: Int32, _ longitude: Int32) -> Bool {
+            TaiwanOverlaySpec.taiwanLatitudeE6Range.contains(latitude)
+                && TaiwanOverlaySpec.taiwanLongitudeE6Range.contains(longitude)
         }
 
         struct Shape {
@@ -527,6 +744,9 @@ private extension TaiwanOverlayLayer {
         // id, position, flags, one colour, glass mask, two lengths, and
         // the smallest mesh (3 vertices, 1 triangle).
         case .railCorridor, .cityLandmarks: 4 + 8 + 1 + 1 + 4 + 1 + 4 + 4 + (2 + 18 + 2 + 7)
+        // id (4), lodTier (1), roadClass (1), flags (1), vertexCount (2),
+        // and at least 2 vertices (2 * 8).
+        case .roadLOD: 4 + 1 + 1 + 1 + 2 + TaiwanOverlaySpec.minimumRoadVertices * 8
         }
     }
 }
@@ -597,6 +817,24 @@ public enum TaiwanOverlayWriter {
             let name = Array(place.name.utf8)
             out.append(UInt8(clamping: name.count))
             out += name
+        }
+        return out
+    }
+
+    /// Decision 1787: encodes one L5 `roadLOD` chunk payload (little-endian).
+    public static func roadLODChunk(_ segments: [TaiwanOverlayRoadSegment]) -> [UInt8] {
+        var out: [UInt8] = []
+        put(&out, UInt32(clamping: segments.count))
+        for segment in segments {
+            put(&out, segment.recordID)
+            out.append(segment.lodTier.rawValue)
+            out.append(segment.roadClass.rawValue)
+            out.append(segment.isElevated ? TaiwanOverlayRoadSegment.elevatedFlag : 0)
+            put(&out, UInt16(clamping: segment.points.count))
+            for point in segment.points {
+                put(&out, UInt32(bitPattern: point.latitudeE6))
+                put(&out, UInt32(bitPattern: point.longitudeE6))
+            }
         }
         return out
     }

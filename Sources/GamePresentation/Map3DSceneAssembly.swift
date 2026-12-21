@@ -464,6 +464,13 @@ extension Map3DScene {
         // Decision 1210: final railway structure-gauge clearance pass over
         // vegetation props and pedestrian / platform crowd spots.
         builder.clearPropsAndStreetLifeOffTracks()
+        // Decision 1787: optional Taiwan multi-tier road LOD overlay from
+        // `mappack-taiwan-plus`; zero-cost no-op when disabled, absent, or
+        // outside Taiwan.
+        if let worldFrame, RoadsOffer.isTaiwanBaseMap(at: worldFrame.anchor), TaiwanOverlayPackStore.hasActiveRoadLOD {
+            let report = builder.addTaiwanRoadLODOverlay(frame: worldFrame)
+            if report.trianglesEmitted > 0 { builder.mark("taiwan road LOD overlay") }
+        }
         // Decision 1356: the field edges, only when asked, last of all, so
         // the ground, track and city have the budget first.
         if let fieldEdgeRequest {
