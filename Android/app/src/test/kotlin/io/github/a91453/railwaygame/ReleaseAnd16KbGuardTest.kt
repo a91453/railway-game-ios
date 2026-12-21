@@ -49,9 +49,13 @@ class ReleaseAnd16KbGuardTest {
         val release = block(block(gradle, "buildTypes"), "getByName(\"release\")")
         assertTrue(release.contains("isMinifyEnabled = false"))
         assertTrue(release.contains("proguardFiles(getDefaultProguardFile(\"proguard-android-optimize.txt\"), \"proguard-rules.pro\")"))
-        // Unsigned here: the release key is given from outside at release time.
-        for (secret in listOf("signingConfig", "storeFile", "storePassword", "keyPassword", "keyAlias", ".jks", ".keystore")) {
+        // No key here: the release key is given from outside at release time
+        // (decision 1739 reads it from the environment; ReleaseBundleWiringTest).
+        for (secret in listOf(".jks", ".keystore")) {
             assertFalse("build.gradle.kts names $secret", gradle.contains(secret))
+        }
+        for (field in listOf("storeFile", "storePassword", "keyPassword", "keyAlias")) {
+            assertFalse("build.gradle.kts gives $field a literal", Regex("""\b$field\s*=\s*(?:file\()?"""").containsMatchIn(gradle))
         }
         // The libraries stay stored and page-aligned in the APK.
         val packaging = block(block(gradle, "packaging"), "jniLibs")
