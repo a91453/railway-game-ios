@@ -628,6 +628,7 @@ Series 400 / 20 / 30000A	400系／20系／30000A系
 Series 500	500系
 Series 66	66系
 Series 700	700系
+Series 783	783系
 Series 787	787系
 Series 800	800系
 Series 815	815系

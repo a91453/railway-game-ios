@@ -568,7 +568,7 @@ public enum Map3DCabModels {
              "pushpull", "pushpulle1000", "dr3100", "dr1000",
              "dieselloco", "dieselelectricset", "dieselexpress", "dieselrailcar",
              "freight", "bulk", "cement", "empty",
-             "kyushu787", "kyushu883", "kyushukiha185", "kyushukiha200", "kyushukiha220",
+             "kyushu783", "kyushu787", "kyushu883", "kyushukiha185", "kyushukiha200", "kyushukiha220",
              "finlandintercity", "finlandintercitysr3", "finlandnight":
             return .standard
         default:

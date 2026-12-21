@@ -538,6 +538,12 @@ public enum Map3DTrainDoors {
         add(Map3DKyushuKawasemiYamasemi.key,
             meshes: ["head": "kyushu-kawasemi-kiha47-1", "tail": "kyushu-yamasemi-kiha47-2"],
             turning: back)
+        // Decision 1793: one 0.94 m centre single passenger door a side on
+        // each JR Kyushu 783 series car; car 4 (cab-b) turns round at the tail.
+        add(Map3DKyushu783.key,
+            meshes: ["head": "jrkyushu-783-cab-a", "panto": "jrkyushu-783-mid-panto",
+                     "car": "jrkyushu-783-mid", "tail": "jrkyushu-783-cab-b"],
+            turning: back)
         return table
     }()
 

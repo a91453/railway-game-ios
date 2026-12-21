@@ -951,6 +951,7 @@ JR East E233-3000 series	JR東日本 E233系3000番台
 JR East E235 series	JR東日本 E235系
 JR Hyugashi Station on Kyushu's map now has its elevated cedar-ribbed Nippo Line hall.	九州マップの日向市駅に、日向杉のアーチ梁とガラス張りの壁面を備えた日豊本線高架駅舎が加わりました。
 JR Kyoto and Kobe Lines	JR京都線・JR神戸線
+JR Kyushu 783 series	JR九州 783系
 JR Kyushu 787 series	JR九州 787系
 JR Kyushu 815 series	JR九州 815系
 JR Kyushu 883 series	JR九州 883系
@@ -962,6 +963,7 @@ JR Kyushu KiHa 185 series	JR九州 キハ185系
 JR Kyushu KiHa 200 series	JR九州 キハ200系
 JR Kyushu KiHa 220	JR九州 キハ220形
 JR Kyushu Yufuin no Mori	JR九州 ゆふいんの森
+JR Kyushu's four-car 783 series Hyper Saloon joins the garage and Nippo Line south runs, with opening centre doors.	列車展示と日豊本線南区間にJR九州783系ハイパーサルーン4両編成が加わり、中央ドアが開閉します。
 JR Kyushu's two-car Kawasemi Yamasemi sightseeing train joins the garage and afternoon Hohi Line runs, with opening doors.	列車展示と豊肥本線の午後の観光列車に、JR九州の2両編成「かわせみ やませみ」が加わり、ドアが開閉します。
 JR Kyushu’s Hohi Line from Kumamoto over Aso to Oita, with its eleven stations’ names in Chinese, English and Japanese. Its trains are the ASO BOY! and run to JR Kyushu’s timetable of its limited expresses; it has overhead wire only from Kumamoto to Higo-Ozu.	熊本から阿蘇を越えて大分へ向かうJR九州豊肥本線で、11駅の駅名は中国語・英語・日本語です。列車はあそぼーい！で、JR九州の特急の時刻表どおりに走ります。架線があるのは熊本〜肥後大津間だけです。
 JR Kyushu’s Nippo Line from Kokura to Oita and on to Miyazaki Airport, with its stations’ names in Chinese, English and Japanese. Its trains are the Sonic, the Nichirin and the Hyuga and run to JR Kyushu’s timetable of its limited expresses.	小倉から大分を経て宮崎空港へ向かうJR九州日豊本線で、駅名は中国語・英語・日本語です。列車はソニック・にちりん・ひゅうがで、JR九州の特急の時刻表どおりに走ります。

@@ -396,6 +396,21 @@ public enum GarageTrainStories {
             ]
         ),
         Story(
+            key: Map3DKyushu783.key,
+            tagline: Trilingual("Hyper Saloon with Panoramic Cab & Four-Colour Blocks", "全景展望車頭與四色彩塊・九州交流特急", "前面展望と4色ブロックのハイパーサルーン"),
+            summary: Trilingual(
+                "JR Kyushu's first in-house AC limited express introduced wrap-around panoramic cab windows and a single centre passenger door dividing each car into A and B saloons, refreshed in brushed silver with crisp black, blue, red and green blocks.",
+                "JR 九州首代自社設計交流特急電車，首創大傾角三片曲面全景展望車頭與每節正中央單開客門分隔 A、B 兩室；不鏽鋼銀車身配俐落黑藍紅綠四色方塊，奔馳日豐本線等九州特急路線。",
+                "JR九州初の自社設計交流特急電車。大面積の前面展望窓と車両中央の1か所ドアによるA・B室分離が特徴で、ステンレス銀の車体に黒・青・赤・緑の4色ブロックを配した更新色で日豊本線などを走ります。"
+            ),
+            route: Trilingual("Oita – Miyazaki Airport (Nippo Main Line)", "大分 — 宮崎機場（日豐本線）", "大分〜宮崎空港（日豊本線）"),
+            era: Trilingual("1988–Present", "1988 年登場・九州首代自社特急", "1988年〜現役"),
+            highlights: [
+                Trilingual("Wrap-around three-pane panoramic cab with upper lamp clusters and lower round fog lights", "三片曲面環景展望前擋風玻璃，搭配上排矩形主燈與下排雙圓霧燈", "3枚構成の前面展望ガラスと角型ヘッドライト・丸型フォグランプ"),
+                Trilingual("Single centre door per side splits each coach into A and B saloons on the 4-car 20 kV AC set", "每節車正中央單開客門將車廂分切為 A、B 兩室，4 輛編成於 2 號車配置 20 kV 交流集電弓", "車両中央の片開きドアでA室・B室を分け、2号車に交流20 kVパンタグラフを搭載する4両編成")
+            ]
+        ),
+        Story(
             key: Map3DKyushuKawasemiYamasemi.key,
             tagline: Trilingual("Indigo & Pine-Green Sightseeing Duo", "靛藍與墨綠雙色觀光特急", "藍と深緑が映える2両の観光特急"),
             summary: Trilingual(
