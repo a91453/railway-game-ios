@@ -86,13 +86,16 @@ extension TimetableCheckupBudgets {
         // Decision 1279: with the Hakata General Depot keeping the trains
         // that stay overnight at Hakata, 10／31／7／+24 (peak gap 34→24, 3
         // more late); still KS-SIMPLE-NOT-SENT-10.
-        "fukuoka kyushushinkansen:KS simple": .init(notSent: 10, late: 31, lateOutOfDepot: 7, peakGapMinutes: 24),
+        // Decision 1730: 8／28／7／+15 with the depot on its real tracks
+        // (peak gap 66.7 against 52.0 at 熊本 08:42).
+        "fukuoka kyushushinkansen:KS simple": .init(notSent: 8, late: 28, lateOutOfDepot: 7, peakGapMinutes: 15),
         // Decision 1125: 0／17／6／+3 on `main` since the Sanyo Shinkansen ran to Shin-Iwakuni (decision 1120).
         // Decision 1279: 0／3／2／+1 with the Hakata General Depot: late 11→3,
         // but runs 87 (due 19:40, 29 min) and 96 (21:08, 14 min) leave a
         // depot late, where `main` had run 60 (5 min); left in
         // `docs/decisions/1279.md` §7.
-        "fukuoka kyushushinkansen:KS realistic": .init(notSent: 0, late: 3, lateOutOfDepot: 2, peakGapMinutes: 1),
+        // Decision 1730: 0／2／1／+1 with the depot on its real tracks.
+        "fukuoka kyushushinkansen:KS realistic": .init(notSent: 0, late: 2, lateOutOfDepot: 1, peakGapMinutes: 1),
         // Decision 998: the Nishi-Kyushu Shinkansen bought alone from Nagasaki (2026-11-26: all 0).
         "fukuoka kyushushinkansen:NK simple": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 0),
         "fukuoka kyushushinkansen:NK realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 0),

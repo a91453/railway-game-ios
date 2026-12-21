@@ -95,6 +95,8 @@ final class DepotReturnReportTests: XCTestCase {
             // sold with, as `testKansaiLines` buys it.
             if environment["DEPOT_RETURN_MAP"] == "kansai" {
                 let session = try TimetableCheckupAllBoughtTests.kansai(rules: rules)
+                // Decision 1730: and the depots on their real tracks there.
+                session.depotsOnRealTracks = environment["DEPOT_RETURN_REAL_DEPOTS"] != nil
                 let bundle = try XCTUnwrap(session.realLineBundles.first { $0.lines.contains { $0.id == id } }, "\(id) on sale")
                 try TimetableCheckupAllBoughtTests.buyTogether(bundle.lines.map(\.id), in: session)
                 return session.world

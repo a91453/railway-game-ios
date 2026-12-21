@@ -1034,6 +1034,7 @@ struct RealLineDepotSite: Sendable {
     /// (``RealLineLaying/depotsOnRealTracks``).
     static let onRealTracks: [RealLineDepotSite] = [
         chaozhouOnRealTracks, ankengOnRealTracks, daliaoOnRealTracks, beitunOnRealTracks, hakataGeneralOnRealTracks,
+        torikaiOnRealTracks, kaohsiungSouthOnRealTracks, kaohsiungNorthOnRealTracks,
     ]
 
     /// Decision 1700: those of ``onRealTracks`` every purchase lays, with
@@ -1041,7 +1042,10 @@ struct RealLineDepotSite: Sendable {
     /// lead runs on from the end station, so that every train runs
     /// straight in, measured no worse than the yard of the game's own it
     /// takes the place of. Decision 1714: Daliao's and Beitun's too.
-    static let boughtOnRealTracks: [RealLineDepotSite] = [ankengOnRealTracks, daliaoOnRealTracks, beitunOnRealTracks]
+    /// Decision 1730: and Hakata General's, off the Kyushu Shinkansen's
+    /// second track, measured no worse under either rules on `main`
+    /// since (docs/decisions/1730.md §2).
+    static let boughtOnRealTracks: [RealLineDepotSite] = [ankengOnRealTracks, daliaoOnRealTracks, beitunOnRealTracks, hakataGeneralOnRealTracks]
 
     /// The depots a purchase of the line whose runs are `line` lays: those
     /// of ``boughtOnRealTracks`` (`onRealTracks`, of ``onRealTracks``) in

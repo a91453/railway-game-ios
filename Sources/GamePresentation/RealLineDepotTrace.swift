@@ -148,12 +148,30 @@ extension RealLineDepotLayout {
             at j: Double, bearing: (way: Double, side: Double), base: Double = 0
         ) -> [(id: Int, point: WorldVector, level: RealLineDepotTrace.Level)]? {
             var out: [(id: Int, point: WorldVector, level: RealLineDepotTrace.Level)] = []
+            var behind: Int?
             for index in berth.nodes {
                 guard let placed = placed(real[index], along: path, at: j, way: bearing.way, side: bearing.side, base: base) else { return nil }
                 guard let point = placed else {
                     // Behind the turnout: only before the first one laid.
                     guard out.isEmpty else { return nil }
+                    behind = index
                     continue
+                }
+                // Decision 1730: where the real lead leaves the line at a
+                // narrow angle in one long straight (Kaohsiung's South
+                // Depot: 72 m off it after 803 m, none of its nodes
+                // between), it is laid along that straight, moving off
+                // as the real one does, not beside the line all the way
+                // and then across.
+                if out.isEmpty, let behind, path.nearest(real[index]).away >= beside {
+                    let a = real[behind], b = real[index]
+                    let parts = Int(((b - a).length / stride).rounded(.up))
+                    for k in 1..<max(1, parts) {
+                        let t = Double(k) / Double(parts)
+                        guard let between = Self.placed(a + (b - a) * t, along: path, at: j, way: bearing.way, side: bearing.side, base: base) else { return nil }
+                        guard let at = between else { continue }
+                        out.append((-1_000_000 - behind * 1_000 - k, at, trace.nodes[index].level))
+                    }
                 }
                 out.append((index, point, trace.nodes[index].level))
             }
