@@ -618,9 +618,17 @@ extension GameWorld {
             // up behind a spare on the nearest siding with free ones 600 m
             // further and stood on the lead all night.
             let anySiding = self.station(id: station)?.isDepot == true
+            // Decision 1725: at a depot with a siding for two, only the
+            // berths a train runs in to: an empty siding's far end, or
+            // behind the trains standing on one (``freeDepotBerths(_:for:)``).
+            var slots: [Berth]?
+            if anySiding, hasTandemSidings(station, length: train.length) {
+                let berths = tandemBerths(station, for: train)
+                slots = berths.empty.isEmpty ? berths.behind : berths.empty
+            }
             var best: (train: Train, distance: Int64)?
             var borrowed: (train: Train, distance: Int64)?
-            for berth in berths(of: station, length: train.length) where !taken.contains(berth.traversal.edge) {
+            for berth in slots ?? berths(of: station, length: train.length) where !taken.contains(berth.traversal.edge) {
                 let yields = fallback.contains(berth.traversal.edge)
                 if yields && best != nil { continue }
                 let shortest = (yields ? borrowed?.distance : best?.distance) ?? Int64.max

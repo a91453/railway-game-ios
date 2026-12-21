@@ -336,6 +336,13 @@ extension GameWorld {
         for berth in berths(of: id, length: length) where (only == nil || berth == only) && eligible?.contains(berth) != false {
             berthsAlong[berth.traversal, default: []].append(berth.offset)
         }
+        // Decision 1725: a slot behind another train on a depot's siding
+        // is an end only for who asks for it by name.
+        if only != nil || eligible?.isEmpty == false {
+            for berth in tandemBerths(of: id, length: length) where (only == nil || berth == only) && eligible?.contains(berth) != false {
+                berthsAlong[berth.traversal, default: []].append(berth.offset)
+            }
+        }
         guard !berthsAlong.isEmpty else { return nil }
         berthsAlong = berthsAlong.mapValues { $0.sorted() }
         // Decision 209: a way to any other station keeps off the depots'

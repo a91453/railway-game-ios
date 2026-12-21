@@ -40,8 +40,18 @@ extension GameWorld {
     /// station is not a depot or every berth is taken: a train running
     /// into a depot takes a free siding, not the one where the trains
     /// before it stand.
+    ///
+    /// Decision 1725: at a depot with a siding for two such trains
+    /// (``hasTandemSidings(_:length:)``), slot 0 of its empty sidings, and
+    /// only when it has none the slot behind the trains standing on a
+    /// siding (``tandemBerths(_:for:)``).
     func freeDepotBerths(_ station: StationID, for train: Train) -> Set<Berth>? {
         guard self.station(id: station)?.isDepot == true else { return nil }
+        if hasTandemSidings(station, length: train.length) {
+            let berths = tandemBerths(station, for: train)
+            let free = berths.empty.isEmpty ? berths.behind : berths.empty
+            return free.isEmpty ? nil : Set(free)
+        }
         var taken: Set<TrackEdgeID> = []
         for other in trains where other.id != train.id {
             if case .onEdge(let traversal, _)? = other.position { taken.insert(traversal.edge) }
@@ -67,7 +77,12 @@ extension GameWorld {
     /// trains before it still wait out their least dwell ran for the same
     /// last siding behind them and stood where its run began, waiting for
     /// a siding that never came free.
+    ///
+    /// Decision 1725: at a depot with a siding for two such trains, more
+    /// sidings have a berth for it now (``tandemBerths(_:for:)``) than
+    /// trains bound there have no siding yet (``depotSidingsLeft(_:for:)``).
     func depotHasRoom(_ station: StationID, for train: Train) -> Bool {
+        if hasTandemSidings(station, length: train.length) { return depotSidingsLeft(station, for: train) > 0 }
         let sidings = Set(berths(of: station, length: train.length).map(\.traversal.edge))
         var taken: Set<TrackEdgeID> = []
         var coming = 0
@@ -326,14 +341,17 @@ extension GameWorld {
     /// runs, for a run going that way round), the path to a berth the
     /// train stands at facing that way (see ``ringBerths(of:facing:on:length:)``),
     /// as a train sent out of a depot to it takes (``ringPullOutBerths(of:leaving:to:)``).
-    func emptyRun(of line: ServiceLine, for train: Train, to targets: [StationID], facing way: RingDirection? = nil) -> LineTrip? {
+    ///
+    /// With `turning` (decision 1725: off a siding another train stands
+    /// on), only as it stands (`false`) or only turned round (`true`).
+    func emptyRun(of line: ServiceLine, for train: Train, to targets: [StationID], facing way: RingDirection? = nil, turning only: Bool? = nil) -> LineTrip? {
         var paths = PathMemo()
-        return emptyRun(of: line, for: train, to: targets, facing: way, paths: &paths)
+        return emptyRun(of: line, for: train, to: targets, facing: way, turning: only, paths: &paths)
     }
 
     /// Decision 1199 (TICK-PERF): ``emptyRun(of:for:to:facing:)`` keeping
     /// shortest-path queries in `paths`.
-    func emptyRun(of line: ServiceLine, for train: Train, to targets: [StationID], facing way: RingDirection? = nil, paths: inout PathMemo) -> LineTrip? {
+    func emptyRun(of line: ServiceLine, for train: Train, to targets: [StationID], facing way: RingDirection? = nil, turning only: Bool? = nil, paths: inout PathMemo) -> LineTrip? {
         guard let placement = train.placement, let here = stationsStoppedAt(by: train.id).first else { return nil }
         var best: (seconds: Int64, turns: Bool, end: StationID)?
         // With a way, a facing berth first, as it stands or turned round,
@@ -353,7 +371,7 @@ extension GameWorld {
                 } else {
                     own = nil
                 }
-                for turns in [false, true] {
+                for turns in [false, true] where only == nil || only == turns {
                     let from = turns ? turnedRound(placement) : placement
                     let found = facing.map { self.path(from: from.position, toStation: end, length: train.length, eligible: $0, keepingLeft: true, memo: &paths) }
                         ?? path(from: from.position, toStation: end, length: train.length, memo: &paths)
@@ -610,9 +628,17 @@ extension GameWorld {
         }
         for id in ids {
             guard let index = trains.firstIndex(where: { $0.id == id }), trains[index].movement.rate > 0, isInDepot(trains[index], of: line),
-                  let trip = pullOutTrip(of: trains[index], on: line, stream.service, memo: &memo), let run = trip.deadhead,
-                  isPullOutDue(line, stream, lead: Self.lead(of: run), memo: &memo)
+                  var trip = pullOutTrip(of: trains[index], on: line, stream.service, memo: &memo)
             else { continue }
+            // Decision 1725: not one boxed in on its siding; the other way
+            // off it where that way is clear.
+            if let depot = line.depots.first(where: { isStopped(trains[index], at: $0) }), isBoxedIn(trains[index], at: depot, turned: trip.turnsFirst) {
+                guard !isBoxedIn(trains[index], at: depot, turned: !trip.turnsFirst),
+                      let other = emptyRun(of: line, for: trains[index], to: pullOutTargets(of: line, service: stream.service), turning: !trip.turnsFirst)
+                else { continue }
+                trip = other
+            }
+            guard let run = trip.deadhead, isPullOutDue(line, stream, lead: Self.lead(of: run), memo: &memo) else { continue }
             if isTrafficControlEnabled, let leaving = firstDeparture(of: trains[index], on: trip, calling: line.stops),
                case .held = reservingDeparture(leaving, memo: &memo.directions) {
                 continue

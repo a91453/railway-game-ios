@@ -176,7 +176,18 @@ extension GameWorld {
     /// `station`'s sidings that `train` fits have no train's head on them
     /// than trains bound there (other than `train`) have yet to reach one
     /// (``depotHasRoom(_:for:)`` is whether it is above 0).
+    ///
+    /// Decision 1725: at a depot with a siding for two such trains
+    /// (``hasTandemSidings(_:length:)``), how many more of its sidings have
+    /// a berth `train` may run to now, on an empty siding or behind the
+    /// trains standing on one (``tandemBerths(_:for:)``), than trains
+    /// bound there have no siding yet (``depotUse(_:besides:)``): a siding
+    /// takes one train on its way at a time, so that the one bound for
+    /// its far slot is there first.
     func depotSidingsLeft(_ station: StationID, for train: Train) -> Int {
+        if hasTandemSidings(station, length: train.length) {
+            return tandemBerths(station, for: train).left
+        }
         let sidings = Set(berths(of: station, length: train.length).map(\.traversal.edge))
         var taken: Set<TrackEdgeID> = []
         var coming = 0
@@ -220,11 +231,16 @@ extension GameWorld {
         guard Self.runsWithoutTrains(soon, ready: (ready + Array(repeating: clock.now.seconds, count: turning)).sorted()) > 0 else { return nil }
         var best: (index: Int, trip: LineTrip, seconds: Int64)?
         for depot in line.depots {
-            guard let index = line.trains.lazy.compactMap({ self.trainIndexFast(of: $0) }).first(where: {
-                self.trains[$0].execution == nil && self.trains[$0].movement.rate > 0 && self.isStopped(self.trains[$0], at: depot)
-            }), let trip = turnBackRun(of: line, for: trains[index], to: [station], paths: &memo.directions.paths), let run = trip.deadhead,
-                best.map({ run.seconds + run.onward < $0.seconds }) ?? true
-            else { continue }
+            // Decision 1725: the first that is not boxed in on its siding.
+            var first: (index: Int, trip: LineTrip)?
+            for id in line.trains {
+                guard let index = trainIndexFast(of: id), trains[index].execution == nil, trains[index].movement.rate > 0, isStopped(trains[index], at: depot) else { continue }
+                guard let trip = turnBackRun(of: line, for: trains[index], to: [station], paths: &memo.directions.paths) else { break }
+                if isBoxedIn(trains[index], at: depot, turned: trip.turnsFirst) { continue }
+                first = (index, trip)
+                break
+            }
+            guard let (index, trip) = first, let run = trip.deadhead, best.map({ run.seconds + run.onward < $0.seconds }) ?? true else { continue }
             best = (index, trip, run.seconds + run.onward)
         }
         return best.map { ($0.index, $0.trip) }
@@ -247,8 +263,12 @@ extension GameWorld {
             if isTurningBack(train, of: line, outOfDepot: true), !isStopped(train, at: station) {
                 run = emptyRun(of: line, for: train, to: [station], paths: &memo.directions.paths)?.deadhead
             } else if let depot = depots.first(where: { isStopped(train, at: $0) }) {
+                let trip = turnBackRun(of: line, for: train, to: [station], paths: &memo.directions.paths)
+                // Decision 1725: as ``turnBackPullOut(of:to:soon:ready:memo:)``
+                // passes over one boxed in on its siding.
+                if let trip, isBoxedIn(train, at: depot, turned: trip.turnsFirst) { continue }
                 depots.remove(depot)
-                run = turnBackRun(of: line, for: train, to: [station], paths: &memo.directions.paths)?.deadhead
+                run = trip?.deadhead
             }
             if let run { leads.append(Self.lead(of: run) * GameTime.secondsPerMinute) }
         }
