@@ -197,6 +197,12 @@ fun FilamentMap3D(
      * bundled trains.
      */
     regionalPackRoot: File? = null,
+    /**
+     * Decision 1734: the player's train look per line ([TrainLiveryPicker],
+     * decision 1732's choices kept on the device), applied on the next frame.
+     * Empty (the default) draws every line with its automatic model.
+     */
+    trainLiveryChoices: Map<String, TrainLiveryChoice> = emptyMap(),
 ) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -279,6 +285,9 @@ fun FilamentMap3D(
     }
     LaunchedEffect(controller, clayOverview) {
         controller.setClayOverview(clayOverview)
+    }
+    LaunchedEffect(controller, trainLiveryChoices) {
+        controller.updateTrainLiveryOverrides(TrainLiveryPicker.overridesOf(trainLiveryChoices))
     }
     LaunchedEffect(controller, framingShiftX, framingShiftY) {
         controller.setFramingShift(framingShiftX, framingShiftY)
@@ -917,6 +926,13 @@ private class FilamentTaipeiController(
         trainVariants.setLines(lines)
     }
 
+    /** Decision 1734: the player's train look per line ([TrainVariantTable.variantOf]'s `liveryOverrides`). */
+    @Volatile private var trainLiveryOverrides: Map<String, TrainModelVariant> = emptyMap()
+
+    fun updateTrainLiveryOverrides(overrides: Map<String, TrainModelVariant>) {
+        trainLiveryOverrides = overrides
+    }
+
     /** Decision 1719: which line each train runs on, for its model. */
     fun updateTrainLines(trainLines: Map<Long, Int>) {
         trainVariants.setTrainLines(trainLines)
@@ -1451,6 +1467,7 @@ private class FilamentTaipeiController(
         var poseTrains = 0
         if (frame != null) {
             val followedState = followedTrain
+            val liveryOverrides = trainLiveryOverrides
             for (place in 0 until drawn) {
                 val row = trainBudget.rowAt(place)
                 val id = trainIdAt(frame.trains3d, row)
@@ -1461,6 +1478,7 @@ private class FilamentTaipeiController(
                     if (cars.isFinite()) cars.toInt() else 0,
                     followedState,
                     trainModelAvailable,
+                    liveryOverrides,
                 ).ordinal
                 drawnKinds[place] = kind
                 liveNeeded[kind] += 1

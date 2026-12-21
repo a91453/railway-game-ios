@@ -49,6 +49,13 @@ import androidx.compose.ui.unit.sp
 import androidx.core.os.ConfigurationCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.a91453.railwaygame.AdvisorRailRegion
+import io.github.a91453.railwaygame.DegradedSignalCardState
+import io.github.a91453.railwaygame.DegradedSignalPresenter
+import io.github.a91453.railwaygame.FreightTonnageCardState
+import io.github.a91453.railwaygame.FreightTonnagePresenter
+import io.github.a91453.railwaygame.LineCapacityPresenter
+import io.github.a91453.railwaygame.LineSpecialAdvisorInputs
+import io.github.a91453.railwaygame.StationDwellPresenter
 import io.github.a91453.railwaygame.DiagramAnomalyPresenter
 import io.github.a91453.railwaygame.DiagramStopInput
 import io.github.a91453.railwaygame.FinanceClearingPresenter
@@ -364,6 +371,9 @@ fun FinancePanelLeaf(
             HsrAirPricingPresenter.present(e, financeLines, known, OperationalAdvisorLanguage.of(locale.language))
         }
         hsrAir?.let { HsrAirPricingCard(state = it) }
+
+        // Decision 1734: one aircraft's example day against the airports' hours (iOS decision 1407).
+        AirRotationCard(region = region)
 
         Surface(
             modifier = Modifier.fillMaxWidth(),
@@ -857,6 +867,16 @@ private fun LineDetailContent(
                 region = region,
             )
 
+            // Decision 1734: capacity (iOS decision 1315), and decision 1731's freight and signalling cards.
+            LineSpecialAdvisorsLeaf(
+                detail = detail,
+                stations = stations,
+                frameFlow = frameFlow,
+                trainLinesFlow = trainLinesFlow,
+                followedTrainFlow = followedTrainFlow,
+                region = region,
+            )
+
             // Revenue / Cost / Boardings strip
             Surface(
                 modifier = Modifier.fillMaxWidth(),
@@ -1140,6 +1160,60 @@ private fun TimetableTurnaroundLeaf(
         TimetableTurnaroundPresenter.present(line, terminusName, cars, region, OperationalAdvisorLanguage.of(locale.language))
     }
     turnaround?.let { TimetableTurnaroundCard(state = it) }
+}
+
+/**
+ * Decision 1734: the line's capacity card, and for a freight line decision
+ * 1731's tonnage card, then the signalling card on the line's longest gap.
+ * The 10 Hz frame is read only for the line's longest formation, as
+ * [TimetableTurnaroundLeaf] does.
+ */
+@Composable
+private fun LineSpecialAdvisorsLeaf(
+    detail: LineDetail,
+    stations: List<StationPlace>,
+    frameFlow: StateFlow<WorldFrame?>,
+    trainLinesFlow: StateFlow<Map<Long, Int>>,
+    followedTrainFlow: StateFlow<TrainFollowState?>,
+    region: AdvisorRailRegion?,
+) {
+    val line = detail.summary
+    val c = AlongTheme.colors
+    val locale = rememberUiLocale()
+    val language = OperationalAdvisorLanguage.of(locale.language)
+    val frameState = frameFlow.collectAsStateWithLifecycle()
+    val trainLinesState = trainLinesFlow.collectAsStateWithLifecycle()
+    val followedState = followedTrainFlow.collectAsStateWithLifecycle()
+    val cars by remember(line.index) {
+        derivedStateOf {
+            frameState.value?.let { frame ->
+                TimetableTurnaroundPresenter.cars(line, FrameTrainRows.read(frame.trains3d, frame.train3dCount)) { id ->
+                    TrainLineBadgeResolver.lineIndexOf(id, followedState.value, trainLinesState.value)
+                }
+            }
+        }
+    }
+    val located = remember(detail.stops, stations) { detail.stops.mapNotNull { stations.getOrNull(it.stationIndex) } }
+
+    val capacity = remember(line, located) { LineCapacityPresenter.present(line, located.map { it.name }) }
+    capacity?.let { LineCapacityCard(state = it) }
+
+    val freight = remember(line, cars, region, locale) {
+        LineSpecialAdvisorInputs.freight(line, cars, region)?.let { FreightTonnagePresenter.present(it, language) }
+    }
+    if (freight != null && freight != FreightTonnageCardState.Hidden) {
+        FreightTonnageShuntingCard(state = freight)
+        AdvisorCaption(stringResource(R.string.freight_cargo_assumed), c.textTertiary)
+    }
+
+    val signal = remember(located, region, locale) {
+        val corridor = LineSpecialAdvisorInputs.signalCorridor(located.map { it.sceneX to it.sceneZ }, region)
+        DegradedSignalPresenter.present(corridor, language)
+    }
+    if (signal != DegradedSignalCardState.Hidden) {
+        DegradedSignalSingleTrackCard(state = signal)
+        AdvisorCaption(stringResource(R.string.signal_corridor_assumed), c.textTertiary)
+    }
 }
 
 @Composable
@@ -1517,6 +1591,10 @@ private fun StationDetailContent(
         }
         holiday?.let { StationHolidayOpsCard(state = it) }
 
+        // Decision 1734: one door's dwell at the next train, wider or with doors on both sides (iOS decision 1314).
+        val dwell = remember(detail) { StationDwellPresenter.present(detail) }
+        dwell?.let { StationDwellCard(state = it) }
+
         // Live PIDS Upcoming Arrivals
         Text(
             text = stringResource(R.string.station_pids_heading),
@@ -1735,6 +1813,9 @@ internal fun FleetOverviewContent(
                 title = TractionPowerNeutralSectionAdvisor.title(OperationalAdvisorLanguage.of(locale.language)),
             )
         }
+
+        // Decision 1734: a bus body's height, stop time and day on an example route (iOS decision 1409).
+        BusOperatingCard(region = region)
 
         overview.lines.forEach { summary ->
             val line = lines.firstOrNull { it.index == summary.lineIndex }

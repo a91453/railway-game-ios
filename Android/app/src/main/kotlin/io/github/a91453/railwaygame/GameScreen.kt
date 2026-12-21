@@ -194,6 +194,10 @@ private class OperationalHudProps(
     /** Decision 1712 (YEO-4): the 3D map's clay overview and its switch (Camera and Settings panels). */
     val clayOverview: Boolean = CLAY_OVERVIEW_DEFAULT,
     val onClayOverviewChange: (Boolean) -> Unit = {},
+    /** Decision 1734: the train look picker of the settings panel (decision 1732's choices). */
+    val trainLiveryChoices: Map<String, TrainLiveryChoice> = emptyMap(),
+    val onChooseTrainLivery: (String, TrainLiveryChoice) -> Unit = { _, _ -> },
+    val onResetTrainLiveries: () -> Unit = {},
 )
 
 /**
@@ -315,6 +319,19 @@ fun GameScreen(
     val setClayOverview: (Boolean) -> Unit = { enabled ->
         clayOverview = enabled
         miniMapPrefs?.saveClayOverview(enabled)
+    }
+    // Decision 1734: the player's train look per line (decision 1732), kept on the device and
+    // never in a save; a choice is written at once and the 3D map draws it on its next frame.
+    val trainLiveryStore = remember(context, inspectionMode) {
+        if (inspectionMode) InMemoryTrainLiveryPreferenceStore() else SharedPreferencesTrainLiveryPreferenceStore(context)
+    }
+    var trainLiveryOverrides by remember(trainLiveryStore) { mutableStateOf(trainLiveryStore.load()) }
+    val trainLiveryChoices = remember(trainLiveryOverrides) { TrainLiveryPicker.choicesOf(trainLiveryOverrides) }
+    val chooseTrainLivery: (String, TrainLiveryChoice) -> Unit = { lineKey, choice ->
+        trainLiveryOverrides = TrainLiveryPicker.choose(trainLiveryStore, lineKey, choice)
+    }
+    val resetTrainLiveries: () -> Unit = {
+        trainLiveryOverrides = TrainLiveryPicker.reset(trainLiveryStore)
     }
     // The orbit camera at 10 Hz at most, read only by the small map's fan and the station pins.
     val cameraOrbitFlow = remember { MutableStateFlow<CameraOrbitalState?>(null) }
@@ -584,6 +601,7 @@ fun GameScreen(
                         linesFlow = session.lines,
                         trainLinesFlow = session.trainLines,
                         regionalPackRoot = regionalPackRoot,
+                        trainLiveryChoices = trainLiveryChoices,
                     )
                     LeaderPins3DHudSlot(
                         map = current.map,
@@ -630,6 +648,9 @@ fun GameScreen(
                     showDevTelemetry = showDevTelemetry,
                     clayOverview = clayOverview,
                     onClayOverviewChange = setClayOverview,
+                    trainLiveryChoices = trainLiveryChoices,
+                    onChooseTrainLivery = chooseTrainLivery,
+                    onResetTrainLiveries = resetTrainLiveries,
                     hudHidden = hudHidden,
                     isFollowingTrain = isFollowingTrain,
                     followedTrainId = followedTrainId,
@@ -1134,6 +1155,10 @@ fun GameHudOverlay(
     renderTier: RenderTier3D = if (lowPower3D) RenderTier3D.LOW_POWER else RenderTier3D.AUTO,
     clayOverview: Boolean = CLAY_OVERVIEW_DEFAULT,
     onClayOverviewChange: (Boolean) -> Unit = {},
+    // Decision 1734: the settings panel's train look picker.
+    trainLiveryChoices: Map<String, TrainLiveryChoice> = emptyMap(),
+    onChooseTrainLivery: (String, TrainLiveryChoice) -> Unit = { _, _ -> },
+    onResetTrainLiveries: () -> Unit = {},
     onSelectLine: (Int?) -> Unit = {},
     onSelectStation: (Int?) -> Unit = {},
     onOpenLineFromStation: (Int) -> Unit = { idx -> onSelectLine(idx) },
@@ -1203,6 +1228,9 @@ fun GameHudOverlay(
         onDismissFeedback = onDismissFeedback,
         clayOverview = clayOverview,
         onClayOverviewChange = onClayOverviewChange,
+        trainLiveryChoices = trainLiveryChoices,
+        onChooseTrainLivery = onChooseTrainLivery,
+        onResetTrainLiveries = onResetTrainLiveries,
     )
 
     AlongSafeHudBox(simulatedSafePadding = simulatedSafePadding) {
@@ -2960,6 +2988,10 @@ private fun PanelBody(
                 storageSnapshot = storage.snapshot,
                 lastCleanupFreedBytes = storage.lastCleanupFreedBytes,
                 onCleanupStorageRemnants = storage.onCleanup,
+                liveryLines = ops.linesFlow.collectAsStateWithLifecycle().value,
+                liveryChoices = ops.trainLiveryChoices,
+                onChooseTrainLivery = ops.onChooseTrainLivery,
+                onResetTrainLiveries = ops.onResetTrainLiveries,
             )
         }
         HudPanel.NONE -> Unit

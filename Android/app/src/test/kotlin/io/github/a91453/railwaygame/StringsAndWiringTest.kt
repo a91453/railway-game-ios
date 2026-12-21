@@ -162,11 +162,12 @@ class StringsAndWiringTest {
         // decision 1712 the clay overview switch's two; decision 1715 the fleet overview's and
         // the train diagram's 17; decision 1717 the saves' health line's and the storage tab's 34;
         // decision 1724 the operations advisors' cards' 24; decision 1727 the departure board's,
-        // overtaking's and traction power's 13.
-        assertEquals(378, english.size)
+        // overtaking's and traction power's 13; decision 1734 the train look picker's and the
+        // last six advisor cards' 86.
+        assertEquals(464, english.size)
         for (folder in languages) {
             val table = strings(folder)
-            assertEquals("$folder: how many strings", 378, table.size)
+            assertEquals("$folder: how many strings", 464, table.size)
             for (name in needed) {
                 val text = table[name]
                 assertTrue("$folder lacks $name", text?.isNotBlank() == true)
@@ -713,6 +714,122 @@ class StringsAndWiringTest {
             "HSRAirCompetitionPricingAdvisor.kt", "TimetableTurnaroundAdvisor.kt", "StationHolidayOperationsAdvisor.kt",
             "OperationalAdvisorPresenters.kt",
         )) {
+            val text = source(file)
+            assertFalse(file, text.contains("import android"))
+            assertFalse(file, text.contains("import androidx"))
+        }
+    }
+
+    @Test
+    fun decision1734_liveryPickerAndLastSixCards_areSaidInEveryLanguage_andWired() {
+        val prefixes = listOf(
+            "settings_livery_", "livery_", "capacity_", "dwell_", "bus_ops_", "bus_vehicle_", "air_rotation_",
+            "air_size_", "air_service_", "air_turn_", "air_issue_", "air_late_", "air_estimate_",
+            "freight_cargo_assumed", "signal_corridor_assumed",
+        )
+        val en = strings("values")
+        val zh = strings("values-zh-rTW")
+        val ja = strings("values-ja")
+        val added = en.keys.filter { name -> prefixes.any { name.startsWith(it) } }
+        assertEquals(86, added.size)
+        for (name in added) {
+            for ((folder, table) in listOf("values-zh-rTW" to zh, "values-ja" to ja)) {
+                val text = table[name]
+                assertTrue("$folder lacks $name", text?.isNotBlank() == true)
+                assertEquals("$folder/$name takes other arguments", arguments(en.getValue(name)), arguments(text!!))
+                // Each language says it in its own words.
+                assertTrue("$folder/$name is the English", text != en.getValue(name))
+            }
+            // What the player reads names no program, file or internal unit.
+            for (table in listOf(en, zh, ja)) {
+                val text = table.getValue(name).lowercase()
+                for (word in listOf("gamecore", "jni", "kotlin", "sharedpreferences", "permille", "tph", ".json")) {
+                    assertFalse("$name says $word", text.contains(word))
+                }
+            }
+        }
+        val expected = mapOf(
+            "settings_livery_heading" to Triple("Train look on the 3D map", "3D 地圖的列車外觀", "3Dマップの車両の見た目"),
+            "livery_reset_action" to Triple("Restore defaults", "恢復預設", "初期設定に戻す"),
+            "capacity_heading" to Triple("Line capacity", "路線容量", "路線の輸送力"),
+            "dwell_heading" to Triple("Platform dwell time", "月台停站時間", "ホームの停車時間"),
+            "bus_ops_heading" to Triple("Bus operations", "公車營運試算", "バス運行の試算"),
+            "air_rotation_heading" to Triple("Aircraft rotation", "飛機輪轉", "機材ローテーション"),
+        )
+        for ((name, words) in expected) {
+            assertEquals(name, words.first, en.getValue(name))
+            assertEquals(name, words.second, zh.getValue(name))
+            assertEquals(name, words.third, ja.getValue(name))
+        }
+
+        // Every new string is shown by the picker, the cards or the line leaf.
+        val shown = source("ui/panels/TrainLiverySettings.kt") + source("ui/panels/FinalAdvisorCards.kt") +
+            source("ui/panels/OperationalPanels.kt")
+        for (name in added) assertTrue("$name is not shown", shown.contains("R.string.$name"))
+
+        // The picker: in the display tab, its parameters defaulted, chips named with their line and role.
+        val panel = source("ui/panels/InteractivePanels.kt")
+        val settings = panel.substring(panel.indexOf("fun SettingsSavesPanelContent("), panel.indexOf("} else if (selectedTab == 1) {"))
+        assertTrue(settings.contains("liveryLines: List<LineSummary> = emptyList(),"))
+        assertTrue(settings.contains("liveryChoices: Map<String, TrainLiveryChoice> = emptyMap(),"))
+        assertTrue(settings.contains("onChooseTrainLivery: (lineKey: String, choice: TrainLiveryChoice) -> Unit = { _, _ -> },"))
+        assertTrue(settings.contains("onResetTrainLiveries: () -> Unit = {},"))
+        assertTrue(settings.indexOf("R.string.setting_legacy_2d_title") < settings.indexOf("TrainLiverySettingsSection("))
+        val picker = source("ui/panels/TrainLiverySettings.kt")
+        assertTrue(picker.contains("role = Role.RadioButton"))
+        assertTrue(picker.contains("this.selected = selected"))
+        assertTrue(picker.contains("contentDescription = description"))
+        assertTrue(picker.contains("AlongTouchTargetBox("))
+        assertTrue(picker.contains("enabled = TrainLiveryPicker.hasChoices(choices),"))
+
+        // GameScreen keeps the choices on the device and gives them to the settings panel and the 3D map.
+        val screen = source("GameScreen.kt")
+        assertTrue(screen.contains("SharedPreferencesTrainLiveryPreferenceStore(context)"))
+        assertTrue(screen.contains("trainLiveryOverrides = TrainLiveryPicker.choose(trainLiveryStore, lineKey, choice)"))
+        assertTrue(screen.contains("trainLiveryOverrides = TrainLiveryPicker.reset(trainLiveryStore)"))
+        assertTrue(screen.contains("trainLiveryChoices = trainLiveryChoices,\n                    )"))
+        assertTrue(screen.contains("liveryChoices = ops.trainLiveryChoices,"))
+        assertTrue(screen.contains("onChooseTrainLivery = ops.onChooseTrainLivery,"))
+        assertTrue(screen.contains("onResetTrainLiveries = ops.onResetTrainLiveries,"))
+        val map = source("FilamentMap3D.kt")
+        assertTrue(map.contains("trainLiveryChoices: Map<String, TrainLiveryChoice> = emptyMap(),"))
+        assertTrue(map.contains("controller.updateTrainLiveryOverrides(TrainLiveryPicker.overridesOf(trainLiveryChoices))"))
+        assertTrue(map.contains("                    liveryOverrides,\n                ).ordinal"))
+        // Not in the save: GameCore's bridge and the save slots never see it.
+        assertFalse(source("GameSession.kt").contains("TrainLivery"))
+        assertFalse(source("SaveSlotRepository.kt").contains("TrainLivery"))
+
+        // The six cards are mounted where their data is.
+        val cards = source("ui/panels/FinalAdvisorCards.kt")
+        for (card in listOf("LineCapacityCard(", "StationDwellCard(", "BusOperatingCard(", "AirRotationCard(")) {
+            assertTrue(card, cards.contains("fun $card"))
+        }
+        val panels = source("ui/panels/OperationalPanels.kt")
+        val detail = panels.substring(panels.indexOf("private fun LineDetailContent("), panels.indexOf("private fun LineDiagramLeaf("))
+        assertTrue(detail.indexOf("TimetableTurnaroundLeaf(") < detail.indexOf("LineSpecialAdvisorsLeaf("))
+        val leaf = panels.substring(panels.indexOf("private fun LineSpecialAdvisorsLeaf("), panels.indexOf("fun StationPanelLeaf("))
+        assertTrue(leaf.contains("LineCapacityCard(state = it)"))
+        assertTrue(leaf.contains("FreightTonnageShuntingCard(state = freight)"))
+        assertTrue(leaf.contains("DegradedSignalSingleTrackCard(state = signal)"))
+        assertTrue(leaf.contains("derivedStateOf {"))
+        assertFalse(leaf.contains("frameFlow.collectAsStateWithLifecycle().value"))
+        val station = panels.substring(panels.indexOf("private fun StationDetailContent("), panels.indexOf("internal fun FleetOverviewContent("))
+        assertTrue(station.indexOf("StationHolidayOpsCard(state = it)") < station.indexOf("StationDwellCard(state = it)"))
+        assertTrue(station.indexOf("StationDwellCard(state = it)") < station.indexOf("R.string.station_pids_heading"))
+        val finance = panels.substring(panels.indexOf("fun FinancePanelLeaf("), panels.indexOf("private fun FinanceKeyValueRow("))
+        assertTrue(finance.indexOf("HsrAirPricingCard(state = it)") < finance.indexOf("AirRotationCard(region = region)"))
+        val fleet = panels.substring(panels.indexOf("internal fun FleetOverviewContent("), panels.indexOf("private fun FleetLineCard("))
+        assertTrue(fleet.indexOf("TractionPowerSummaryCard(") < fleet.indexOf("BusOperatingCard(region = region)"))
+        // Decision 1731's two cards are no longer only exported.
+        for (card in listOf("FreightTonnageShuntingCard(", "DegradedSignalSingleTrackCard(")) {
+            assertTrue(card, panels.contains(card))
+        }
+        // The bus and aircraft choices are 48 dp targets with their role.
+        assertTrue(cards.contains("SpecialStepButton(forward = false, description = stringResource(R.string.bus_ops_previous)"))
+        assertTrue(cards.contains("SpecialChoiceChip(label = aircraftName(size), selected = size == state.size"))
+
+        // The presenters are pure Kotlin.
+        for (file in listOf("FinalAdvisorPresenters.kt", "TrainLiveryPicker.kt")) {
             val text = source(file)
             assertFalse(file, text.contains("import android"))
             assertFalse(file, text.contains("import androidx"))
