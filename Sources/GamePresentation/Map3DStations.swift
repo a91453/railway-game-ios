@@ -838,7 +838,28 @@ extension Map3DScene.Builder {
         kit.house(station, expansion: gameStation?.expansion)
         guard let bounds = kit.mesh.bounds else { return [] }
         let depth = bounds.max.x - bounds.min.x, wide = bounds.max.z - bounds.min.z
-        let (forward, back) = besidePlatforms(depth: depth, wide: wide, platforms: platforms, middle: middle)
+        // Decision 1772: when a studio station declares its real building's
+        // geographic centre, determine which side of `middle.right` the real
+        // building lies on relative to the catalog station point (invariant to
+        // track direction and to which platform is longest on wide interchange
+        // yards) and use that side whenever clear of other tracks
+        // (`blocked == 0`), falling back to the default `[-1, 1]` choice otherwise.
+        var preferred: (forward: Map3DPoint, back: Map3DPoint)?
+        if let frame, !platforms.isEmpty,
+           let target = Map3DStudioStation(rawValue: station.id)?.realHouseCoordinate {
+            let stationPlace = frame.worldPosition(latitude: station.latitude, longitude: station.longitude)
+            let targetPlace = frame.worldPosition(latitude: target.latitude, longitude: target.longitude)
+            let offset = point(x: targetPlace.x, y: targetPlace.y, height: 0) - point(x: stationPlace.x, y: stationPlace.y, height: 0)
+            let lateral = offset.dot(middle.right)
+            if lateral != 0 {
+                let preferredSide: Float = lateral > 0 ? 1 : -1
+                let candidate = bestBeside(depth: depth, wide: wide, platforms: platforms, middle: middle, sides: [preferredSide])
+                if candidate.blocked == 0 {
+                    preferred = (candidate.forward, candidate.back)
+                }
+            }
+        }
+        let (forward, back) = preferred ?? besidePlatforms(depth: depth, wide: wide, platforms: platforms, middle: middle)
         // The building's back on `back`, its middle across it there.
         let shift = Map3DPoint(-bounds.min.x, 0, -(bounds.min.z + bounds.max.z) / 2)
         var moved = Map3DMesh()
