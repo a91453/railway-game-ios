@@ -8,6 +8,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -17,8 +18,10 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.withContext
 import kotlin.math.hypot
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraUpdateFactory
@@ -49,6 +52,12 @@ import java.io.File
  * shows each time it moves (for the corner small map), and [cameraRequests]
  * moves it there: flown for a tap on the small map, at once while dragging.
  * The zoom and turn are kept.
+ *
+ * Decision 1744: [regionId] picks the launch map's own 2D base map and hill
+ * shading ([RegionalBasemapPackLocator]: under [basemapExternalRoots] first,
+ * then [basemapPackRoot]); Taiwan, a blank map or a pack not yet installed
+ * draws Taiwan's bundled tiles. Another region or another pack reloads the
+ * style, the game's track, stations and trains added over it again.
  */
 @Composable
 fun TrainMap(
@@ -59,6 +68,9 @@ fun TrainMap(
     modifier: Modifier = Modifier,
     onViewportChanged: ((MiniMap2DViewport) -> Unit)? = null,
     cameraRequests: Flow<MiniMap2DCameraRequest>? = null,
+    regionId: String? = null,
+    basemapPackRoot: File? = null,
+    basemapExternalRoots: Map<String, File> = emptyMap(),
 ) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -69,6 +81,15 @@ fun TrainMap(
     val latestMap by rememberUpdatedState(map)
     val latestOnViewport by rememberUpdatedState(onViewportChanged)
     var cameraMap by remember { mutableStateOf<MapLibreMap?>(null) }
+    var clickListener by remember { mutableStateOf<MapLibreMap.OnMapClickListener?>(null) }
+    // Decision 1744: the sources resolved off the main thread (a few header
+    // reads); `null` until then, so the style is set once, with the right tiles.
+    val basemapSources by produceState<ResolvedBasemapSources?>(null, regionId, basemapPackRoot, basemapExternalRoots) {
+        value = withContext(Dispatchers.IO) {
+            runCatching { RegionalBasemapPackLocator.resolve(regionId, basemapPackRoot, basemapExternalRoots) }
+                .getOrElse { ResolvedBasemapSources(regionId) }
+        }
+    }
 
     val view = remember {
         MapLibre.getInstance(context)
@@ -92,12 +113,13 @@ fun TrainMap(
         }
     }
 
-    LaunchedEffect(view, dark) {
+    LaunchedEffect(view, dark, basemapSources) {
+        val styleKey = basemapSources ?: return@LaunchedEffect
         trains = null
         trackSource = null
         stationSource = null
         view.getMapAsync { mapLibre ->
-            mapLibre.setStyle(Style.Builder().fromJson(styleJson(context, dark))) { style ->
+            mapLibre.setStyle(Style.Builder().fromJson(styleJson(context, dark, styleKey))) { style ->
                 val colors = if (dark) MapColors.dark else MapColors.light
                 val trkSrc = GeoJsonSource(TRACK, trackFeatures(latestMap))
                 val stnSrc = GeoJsonSource(STATIONS, stationFeatures(latestMap))
@@ -153,8 +175,10 @@ fun TrainMap(
 
                 bounds(latestMap)?.let { mapLibre.moveCamera(CameraUpdateFactory.newLatLngBounds(it, 96)) }
                 val tapRadiusPx = 44f * context.resources.displayMetrics.density.coerceAtLeast(1f)
-                mapLibre.addOnMapClickListener { clickedLatLng ->
-                    val tapHandler = latestOnStationTap ?: return@addOnMapClickListener false
+                // Decision 1744: one tap listener per map, however often the style is set.
+                clickListener?.let { mapLibre.removeOnMapClickListener(it) }
+                val onClick = MapLibreMap.OnMapClickListener { clickedLatLng ->
+                    val tapHandler = latestOnStationTap ?: return@OnMapClickListener false
                     val projection = mapLibre.projection
                     val tapScreen = projection.toScreenLocation(clickedLatLng)
                     var bestIdx: Int? = null
@@ -180,6 +204,8 @@ fun TrainMap(
                         false
                     }
                 }
+                mapLibre.addOnMapClickListener(onClick)
+                clickListener = onClick
                 trackSource = trkSrc
                 stationSource = stnSrc
                 trains = source
@@ -285,13 +311,16 @@ private class MapColors(
  * The style: the app's own, or in a debuggable build the file
  * `style-override.json` in the app's external files folder when there is
  * one (`adb push`), to try a change to the style without building again.
+ * Decision 1744: the app's own is pointed at [sources]
+ * ([TrainMapStyleRewriter]); an override is drawn as it is written.
  */
-private fun styleJson(context: Context, dark: Boolean): String {
+private fun styleJson(context: Context, dark: Boolean, sources: ResolvedBasemapSources): String {
     if (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
         val override = File(context.getExternalFilesDir(null), "style-override.json")
         if (override.isFile) return override.readText()
     }
-    return context.assets.open("basemap/style-${if (dark) "dark" else "light"}.json").use { it.readBytes().toString(Charsets.UTF_8) }
+    val bundled = context.assets.open("basemap/style-${if (dark) "dark" else "light"}.json").use { it.readBytes().toString(Charsets.UTF_8) }
+    return TrainMapStyleRewriter.rewrite(bundled, sources)
 }
 
 /** [WorldMap.tracks]: for each piece its point count, then longitude and latitude of each point. */

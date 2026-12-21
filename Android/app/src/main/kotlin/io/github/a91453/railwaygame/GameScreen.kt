@@ -251,6 +251,8 @@ fun GameScreen(
     val state by session.state.collectAsStateWithLifecycle()
     val speed by session.speed.collectAsStateWithLifecycle()
     val scene3d by session.scene3d.collectAsStateWithLifecycle()
+    // Decision 1744: the live world's map, for the 2D base map's tiles.
+    val liveRegion by session.region.collectAsStateWithLifecycle()
     val notice by session.notice.collectAsStateWithLifecycle()
 
     var mode by remember { mutableStateOf(initialMode) }
@@ -316,6 +318,10 @@ fun GameScreen(
     // Decision 1721: where the other regions' 3D packs are downloaded (decision 1717).
     val regionalPackRoot = remember(context, inspectionMode) {
         if (inspectionMode) null else RegionalM3daPackLocator.packRoot(context.applicationContext.filesDir)
+    }
+    // Decision 1744: where the other maps' 2D base maps are downloaded.
+    val basemapPackRoot = remember(context, inspectionMode) {
+        if (inspectionMode) null else RegionalBasemapPackLocator.packRoot(context.applicationContext.filesDir)
     }
     val miniMapPrefs = remember(context, inspectionMode) {
         if (inspectionMode) null else AppPreferencesStore(context)
@@ -610,6 +616,8 @@ fun GameScreen(
                         modifier = Modifier.fillMaxSize(),
                         onViewportChanged = { viewport -> map2DViewportFlow.value = viewport },
                         cameraRequests = map2DCameraRequests,
+                        regionId = liveRegion?.regionId,
+                        basemapPackRoot = basemapPackRoot,
                     )
                 } else {
                     FilamentMap3D(
