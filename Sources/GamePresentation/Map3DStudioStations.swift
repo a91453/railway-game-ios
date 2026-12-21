@@ -350,6 +350,13 @@ enum Map3DChishangStation {
 /// centre with seven tall arched windows and a clock, the porch's three
 /// arches between two bullseye windows under a canopy with rounded
 /// corners, thirteen arched windows on the platform side (no lettering).
+///
+/// Where it stands (decision 1756): not beside the platforms as the kit's
+/// buildings do, but on OpenStreetMap's outline of the real building
+/// (relation 6477070), where the second batch's study puts it
+/// (``StationKitBuilder/tainan1936(_:)``); the kit draws no building at a
+/// station the study stands for. The line's track is under the ground
+/// there, so nothing of it meets a track.
 enum Map3DTainanStation {
     /// The mesh's palette, in the order given to `glb_to_swift.py`:
     /// wallWhite, trimStone, plinthGrey, roofConcrete, clockFace, paneSky,
@@ -367,6 +374,13 @@ enum Map3DTainanStation {
 /// arched windows front and back with a clock over the middle one, the
 /// entrance in its terracotta Beitou-tile frame under a flat slate canopy
 /// (no lettering).
+///
+/// Where it stands (decision 1756): on OpenStreetMap's outline of the real
+/// building (way 286891391), where the second batch's study puts it
+/// (``StationKitBuilder/chiayi1933(_:)``), some 95 m down the line from the
+/// station's own point (the platforms' middle), as the real one is. The
+/// kit draws no building at a station the study stands for, so it is never
+/// stood beside the platforms' middle.
 enum Map3DChiayiStation {
     /// The mesh's palette, in the order given to `glb_to_swift.py`:
     /// wallCream, trimOchre, trimTerracotta, roofGreen, canopySlate,
@@ -400,6 +414,13 @@ enum Map3DBeimenStation {
 
 /// Decision 1549: Guanshan's old station, with a peach porch below the
 /// white gable and a green timber canopy facing the platforms.
+///
+/// Where it stands (decision 1756): as the building of the game's one
+/// Guanshan station, beside the platforms the line is laid with, which are
+/// today's station's. The real old house (OpenStreetMap way 407749113,
+/// kept beside the line) is some 118 m up the line from there, so in the
+/// game it stands where today's station building is, not where the old
+/// one is.
 enum Map3DGuanshanOldStation {
     /// GLB order: greenClapboard, gableWhite, porchPeach, roofGrey,
     /// plinthConcrete, canopyRail, woodTrim, paneDark.
@@ -632,6 +653,14 @@ enum Map3DDawuStation {
 /// body's plan, the platform side clear from y 6 on (but eaves) — except
 /// through-track elevated stations (``isThroughTrack``), which straddle the
 /// elevated tracks around y 0.
+///
+/// A model has no place of its own (decision 1756). The kit stands it
+/// beside the middle of the station's laid platforms, on the side with the
+/// least other track (``Map3DScene/Builder/besidePlatforms(depth:wide:platforms:middle:sides:)``),
+/// which is not always the side the real building is on; a through-track
+/// station stands over its track; and Hsinchu's, old Taichung's, Chiayi's,
+/// Tainan's and Beimen's stand on OpenStreetMap's outlines of the real
+/// buildings, where the exterior studies put them.
 enum Map3DStudioStation: String, CaseIterable, Sendable {
     case pingxi = "station-tra_sched-a5dcd0a9"
     case rinan = "station-tra_sched-333125bf"
