@@ -369,6 +369,7 @@ An estimate from today's riders and fares. Weather, holidays and late trains cha
 An estimate only: nothing is built until you tap ✓.	見積のみです。✓を押すまで建設されません。
 An estimate with the trains spaced evenly; nothing on the line changes. After a change, the new spacing takes about {0} min to settle.	列車を等間隔で運転した場合の試算で、路線は変わりません。変更後、新しい間隔に落ち着くまで約 {0} 分かかります。
 Angle station	角度付きの駅
+Ankeng LRT	安坑ライトレール
 Ankeng Light Rail	安坑ライトレール
 Ankeng light rail train	安坑ライトレール車両
 Announcements Muted	車内放送ミュート
@@ -1020,6 +1021,7 @@ buy {0} station	{0}駅を買収
 buying lines and maps	路線購入と地図導入
 c	c
 career goal: {0}	経営目標：{0}
+centre	中央
 change bus model	バス車種を変更
 change the aircraft	機材を変更
 change the train's type	車種を変更

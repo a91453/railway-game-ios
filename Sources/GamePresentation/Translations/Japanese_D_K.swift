@@ -16,6 +16,8 @@ Daily revenue	1日の収入
 Daily riders	1日の予想利用者数
 Daily upkeep	1日の維持費
 Dajia Mazu Pilgrimage	大甲媽祖巡礼
+Danhai LRT Blue Coast Line	淡海ライトレール藍海線
+Danhai LRT Green Mountain Line	淡海ライトレール緑山線
 Danhai Light Rail	淡海ライトレール
 Danhai Light Rail and Taoyuan Airport MRT trains keep better time: trains going back to the depot no longer hold up the others.	淡海ライトレールと桃園空港MRTの定時性が向上しました。車庫へ戻る回送列車がほかの列車を妨げなくなりました。
 Danhai light rail train	淡海ライトレール車両
@@ -497,6 +499,7 @@ From a soy-sauce-factory town to home of a railway giant. It took you a while, b
 From another device	他の端末から
 From both ends at once	両端から同時に
 From my window I can't even count the towers anymore. Turns out a train really can bring a city with it.	窓から見えるビルは、もう数えきれん。鉄道は本当に都市を連れてくるんだな。
+From {0} to {1}	{0}から{1}まで
 From {0} to {1} planned trips a day within {2} days.	{2}日以内に、1日の予定旅客数を{0}から{1}にしてください。
 From {0} to {1} residents within 800 m within {2} days.	{2}日以内に800m圏の住民を{0}人から{1}人に増やしてください。
 From {0} · {1}	{0}から · {1}
@@ -574,6 +577,7 @@ Go back to the standard day?	標準ダイヤに戻しますか？
 Go to Build	「建設」へ
 Go to Station	駅を見る
 Go to Train	列車を見る
+Go to the {0}	{0}へ移動
 Go to {0}	{0}へ移動
 Go to…	移動…
 Goal met: {0}	目標達成：{0}
@@ -635,6 +639,7 @@ Hankyu 1300 series	阪急 1300系
 Hankyu 2300 series	阪急 2300系
 Hankyu 8000 series	阪急 8000系
 Hankyu 9000 series	阪急 9000系
+Hankyu Kyoto Main Line	阪急京都本線
 Hankyu Series 1000	阪急1000系
 Hankyu Series 1300	阪急1300系
 Hankyu Series 2300	阪急2300系
@@ -668,6 +673,7 @@ Helper locomotive required	補機の連結が必要
 Hidden, they keep working as set.	隠しても設定どおりに動きます。
 Hide	非表示
 Hide Buttons	ボタンを隠す
+Hide Controls	操作を隠す
 Hide from map	地図から隠す
 Hide the layer buttons	レイヤーボタンを隠す
 Hide the overview map	ミニマップを隠す
@@ -943,6 +949,7 @@ JR East E233-0 series	JR東日本 E233系0番台
 JR East E233-1000 series	JR東日本 E233系1000番台
 JR East E233-3000 series	JR東日本 E233系3000番台
 JR East E235 series	JR東日本 E235系
+JR Kyoto and Kobe Lines	JR京都線・JR神戸線
 JR Kyushu 787 series	JR九州 787系
 JR Kyushu 815 series	JR九州 815系
 JR Kyushu 883 series	JR九州 883系
@@ -988,6 +995,7 @@ Japanese interface translations now reach 100% coverage across all screens, incl
 Japanese lines wire in real rolling stock including Kintetsu 5820, 9020, and 8A, Sanyo N700 and 500, and 7-car JR Kyushu 883.	日本の実在路線に近鉄5820・9020・8A系、山陽N700・500系、7両のJR九州883系を配備し、ゆふいんの森も刷新しました。
 Japanese tall-box kei wagons and kei trucks now drive along roads on Japan maps.	日本マップの道路にトールワゴン軽自動車と軽トラックが走るようになりました。
 Japanese yen	日本円
+Jiji Line	集集線
 Jiji Line: Timber and Water	集集線：木材と水力
 Jobs	雇用
 Join another town, or a busy place on the way.	別の町か、途中のにぎやかな場所につなぎましょう。
@@ -1030,6 +1038,7 @@ Kansai’s station buildings	京阪神の駅舎
 Kansai’s street levels	京阪神の道路の高さ
 Kansai’s terrain	京阪神の地形
 Kanto	関東
+Kaohsiung Circular Light Rail	高雄ライトレール環状線
 Kaohsiung International Airport	高雄国際空港
 Kaohsiung Light Rail Citadis 305	高雄ライトレール Citadis 305
 Kaohsiung Light Rail Urbos 3	高雄ライトレール Urbos 3
@@ -1060,6 +1069,7 @@ Keihan Series 8000	京阪8000系
 Keikyu 2100 series	京急 2100形
 Keikyu New 1000	京急新1000形
 Keio 5000 series	京王 5000系
+Kemijärvi Line	ケミヤルヴィ線
 Kept a month, {0} of interest in all; kept a year, {1}, and {2} with the loan repaid. Repay it whenever you like.	1か月借りると利息は合計{0}、1年なら{1}、元金と合わせて{2}です。いつでも返済できます。
 Kept for your track and buildings: the city builds nothing new here.	線路や建物のために確保：都市はここに新しい建物を建てません。
 KiHa 185 series	キハ185系
@@ -1104,6 +1114,7 @@ Kyoto Municipal Subway 20 series	京都市営地下鉄 20系
 Kyoto Subway Series 20	京都市営地下鉄20系
 Kyushu Saga International Airport	九州佐賀国際空港
 Kyushu Shinkansen	九州新幹線
+Kyushu Shinkansen (Shin-Minamata)	九州新幹線（新水俣）
 Kyushu Shinkansen 800 series	九州新幹線 800系
 Kyushu Shinkansen N700 series	九州新幹線 N700系
 Kyushu and Yamaguchi	九州・山口
