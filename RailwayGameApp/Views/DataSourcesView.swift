@@ -131,10 +131,8 @@ private struct BundledLicenceView: View {
                         .font(.footnote)
                         .foregroundStyle(Theme.textSecondary)
                 }
-                ForEach(paragraphs.indices, id: \.self) { index in
-                    Text(verbatim: paragraphs[index])
-                        .font(.footnote.monospaced())
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                ForEach(Array(paragraphs.enumerated()), id: \.offset) { @Sendable entry in
+                    BundledLicenceParagraphRow(text: entry.element)
                 }
             }
             .textSelection(.enabled)
@@ -142,5 +140,17 @@ private struct BundledLicenceView: View {
         }
         .navigationTitle(Text(verbatim: licence.title))
         .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// CRASHSWEEP-2: one paragraph row built by a `@Sendable` `ForEach` inside a
+/// `LazyVStack`, so SwiftUI's async layout never trips a main-actor check.
+private struct BundledLicenceParagraphRow: View {
+    let text: String
+
+    var body: some View {
+        Text(verbatim: text)
+            .font(.footnote.monospaced())
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
